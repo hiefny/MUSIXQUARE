@@ -27,7 +27,7 @@ git switch -c agent/describe-the-fix
 # make the fix
 
 # For public/PWA runtime inputs or product copy, bump SERVICE_WORKER_CACHE_VERSION
-# and set the product patch to that new epoch (9.0.847 with v847) in the same
+# and set the product patch to that new epoch (9.0.848 with v848) in the same
 # commit, with both package-lock entries and both admin mirrors. A Worker-only
 # change bumps neither. See "Client Update Behavior" below.
 
@@ -725,7 +725,7 @@ Use this when stale clients are likely to keep hitting a severe bug.
 
 1. Make the minimal code fix.
 2. Bump `SERVICE_WORKER_CACHE_VERSION` in `scripts/service-worker-asset.ts`.
-3. Set the product patch to that new epoch (9.0.847 with v847) with every
+3. Set the product patch to that new epoch (9.0.848 with v848) with every
    required mirror, as defined by [release versioning](release-versioning.md).
 4. Run the repository's non-E2E verification baseline:
 
@@ -1261,6 +1261,11 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   same holds for 9.0.846 and its tabs, and step (1) of both orders does not go to the 9.0.846
   release's checkpoint App (9.0.845, `b1e9a743`, as inferred from the release log; it reads only
   schemaVersion 2).
+  9.0.846 stayed live until 9.0.847 (build 847, the `app` release of merge `7a6d0cb9` (#650),
+  Production Release 46148258737, which deployed App version `5bccc9fc` on 2026-11-28 at 22:12 KST)
+  replaced it. 9.0.847 does not read schemaVersion 1 either, so the same holds for 9.0.847 and its
+  tabs, and step (1) of both orders does not go to the 9.0.847 release's checkpoint App (9.0.846,
+  `e8449371`, as inferred from the release log; it reads only schemaVersion 2).
 - The service-control object that holds the floor (`MusixquareServiceControl`) lives in the PRO
   Worker script; every other Worker binds it with `script_name = "musixquare-pro-room"`. Rolling
   the PRO Worker back below 9.0.14 therefore turns the floor off for every Worker, Signaling

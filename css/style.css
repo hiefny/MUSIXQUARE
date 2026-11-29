@@ -8355,8 +8355,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      past the limit (an undone trim) keeps the red line until it fits. The red
      is the underline itself, a line in --danger-foreground: the gauge bar
      over it steps aside, so the flash also shows in forced colors (ButtonText
-     after Highlight) and stays 2.4:1 or more from the gauge it replaces in
-     dark more contrast. */
+     after Highlight, drawn in dashes there) and stays 2.4:1 or more from the
+     gauge it replaces in dark more contrast. */
   .chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over) {
     border-bottom-color: var(--danger-foreground);
     transition: border-bottom-color 80ms ease-out;
@@ -13770,6 +13770,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       [role='combobox']
     )[aria-invalid='true'] {
     outline-width: 2px;
+  }
+
+  /* Highlight (the full gauge) and ButtonText (a hit) can be about as light
+     as each other in a contrast theme, so a hit or text over the limit also
+     turns the chat line into dashes. */
+  .chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over) {
+    border-bottom-style: dashed;
   }
 
   ::placeholder,

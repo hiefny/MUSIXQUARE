@@ -226,6 +226,8 @@ interface Underline {
   barOpacity: string;
   /** What the 2px line shows: the gauge bar while it is drawn, else the underline itself. */
   shown: string;
+  /** The underline's style; a hit draws it dashed in forced colors. */
+  lineStyle: string;
   /** The first opaque background behind the composer. */
   surface: string;
   shakes: number;
@@ -248,6 +250,7 @@ async function underline(page: Page): Promise<Underline> {
         Number(after.opacity) > 0
           ? after.backgroundColor
           : getComputedStyle(wrapper).borderBottomColor,
+      lineStyle: getComputedStyle(wrapper).borderBottomStyle,
       surface: surface || 'rgb(0, 0, 0)',
       shakes: wrapper
         .getAnimations()
@@ -641,11 +644,15 @@ test.describe('Chat message limit', () => {
     expect(hit.classes).toContain('limit-flash');
     expect(hit.shakes).toBe(0);
     // The full gauge (Highlight) steps aside for the underline itself
-    // (ButtonText), so the hit shows as a change on the line.
+    // (ButtonText), so the hit shows as a change on the line. The two system
+    // colours can be about as light as each other, so the line also turns
+    // into dashes.
     expect(rest.barOpacity).toBe('1');
     expect(hit.barOpacity).toBe('0');
     expect(hit.shown).not.toBe(rest.shown);
     expect(hit.shown).not.toBe(hit.surface);
+    expect(rest.lineStyle).toBe('solid');
+    expect(hit.lineStyle).toBe('dashed');
     await expect(page.locator('#chat-limit-status')).toHaveText('Message length limit reached');
     expectNoPageErrors(page);
   });
@@ -677,6 +684,8 @@ test.describe('Chat message limit', () => {
       expect(hit.shown, palette).not.toBe(rest.shown);
       // The red line (--danger-foreground) keeps 3:1 on the composer.
       expect(contrastRatio(hit.shown, hit.surface), palette).toBeGreaterThanOrEqual(3);
+      // Only forced colors draw it dashed.
+      expect(hit.lineStyle, palette).toBe('solid');
     }
     expectNoPageErrors(page);
   });

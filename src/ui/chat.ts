@@ -1887,11 +1887,14 @@ export function initChat(): void {
     // The phone sheet takes #chat-limit-status off screen when it closes. A
     // pause still running then would say the limit where no one hears it and
     // count it as said, and its flash would leave a cut for a later send to
-    // report. Closing settles the flash at once and says nothing. Reopening
-    // says nothing either: the number left and its description are back on
-    // the field, and the episode's next stopped key is announced as usual.
+    // report. Closing settles the flash at once and says nothing. Opening
+    // waits again, so an episode the close cut short is announced once the
+    // sheet is back.
     const onChatSheetVisibility = (visible: boolean): void => {
-      if (visible) return;
+      if (visible) {
+        if (_limitEpisodeLength >= 0 && !_limitAnnounced) armLimitSettle();
+        return;
+      }
       clearLimitFlash();
       wrapper?.classList.remove('limit-shake');
     };

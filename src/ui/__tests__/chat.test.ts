@@ -1196,7 +1196,7 @@ describe('Chat Module', () => {
       );
     });
 
-    it('says nothing into a closed phone sheet, and nothing when it opens again', async () => {
+    it('says nothing into a closed phone sheet, and announces the limit once it is open again', async () => {
       vi.useFakeTimers({
         toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
       });
@@ -1226,16 +1226,23 @@ describe('Chat Module', () => {
         expect(status.textContent).toBe('');
         expect(spoken('chat.limit_reached')).toBe(0);
 
-        // Open again, the number left is back on the field and nothing is
-        // said. Nothing counted as said either: the next stopped key is
-        // announced, once.
+        // Open again, the pause starts over and the episode the close cut
+        // short is announced once. Its next stopped key adds nothing.
         toggleChatDrawer();
-        input.focus();
-        vi.advanceTimersByTime(HOLD * 2);
+        vi.advanceTimersByTime(HOLD - 1);
         expect(status.textContent).toBe('');
+        vi.advanceTimersByTime(1);
+        expect(status.textContent).toBe('chat.limit_reached');
+        expect(spoken('chat.limit_reached')).toBe(1);
+        input.focus();
         expect(typed(input, 'z').defaultPrevented).toBe(true);
         vi.advanceTimersByTime(HOLD);
-        expect(status.textContent).toBe('chat.limit_reached');
+        expect(spoken('chat.limit_reached')).toBe(1);
+
+        // An episode already announced is not announced again.
+        toggleChatDrawer();
+        toggleChatDrawer();
+        vi.advanceTimersByTime(HOLD * 2);
         expect(spoken('chat.limit_reached')).toBe(1);
 
         // A send that lands after the sheet closed reports no cut from before.
@@ -1252,7 +1259,7 @@ describe('Chat Module', () => {
       }
     });
 
-    it('says nothing for a commit that lands after the phone sheet closed', async () => {
+    it('says nothing for a commit that lands after the phone sheet closed, until it opens', async () => {
       vi.useFakeTimers({
         toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
       });
@@ -1290,6 +1297,14 @@ describe('Chat Module', () => {
         expect(countValue.textContent).toBe('-1');
         vi.advanceTimersByTime(HOLD * 2);
         expect(status.textContent).toBe('');
+
+        // Open again, the text over the limit is announced once the pause
+        // has run.
+        toggleChatDrawer();
+        vi.advanceTimersByTime(HOLD - 1);
+        expect(status.textContent).toBe('');
+        vi.advanceTimersByTime(1);
+        expect(status.textContent).toBe('chat.limit_reached');
       } finally {
         if (drawer.classList.contains('open')) toggleChatDrawer();
       }

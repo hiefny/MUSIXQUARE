@@ -881,6 +881,39 @@ describe('Chat Module', () => {
       expect(showToast).not.toHaveBeenCalled();
     });
 
+    it('counts no spaces or line breaks at either end of a paste, which the send drops', async () => {
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+
+      // Only the line break after the limit is left out: nothing is lost.
+      pasted(input, 'a'.repeat(MAX_MSG_LENGTH) + '\n');
+      expect(input.textContent).toBe('a'.repeat(MAX_MSG_LENGTH));
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
+      expect(showToast).not.toHaveBeenCalled();
+
+      // A line break at the start of the message gives its room back.
+      setDraft(input, '', 'deleteContentBackward');
+      pasted(input, '\n' + 'q'.repeat(MAX_MSG_LENGTH));
+      expect(input.textContent).toBe('q'.repeat(MAX_MSG_LENGTH));
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
+      expect(showToast).not.toHaveBeenCalled();
+
+      // A real cut still flashes and says so.
+      setDraft(input, '', 'deleteContentBackward');
+      pasted(input, '\n' + 'q'.repeat(MAX_MSG_LENGTH + 100));
+      expect(input.textContent).toBe('q'.repeat(MAX_MSG_LENGTH));
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+
+      // Inside the message the space stays, as the send keeps it there.
+      setDraft(input, 'ab');
+      placeCaret(input, 1);
+      pasted(input, '\n' + 'q'.repeat(MAX_MSG_LENGTH + 100));
+      expect(input.textContent).toBe(`a ${'q'.repeat(MAX_MSG_LENGTH - 3)}b`);
+    });
+
     it('takes no paste while muted', async () => {
       const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
       const { wrapper, input } = mountComposer();

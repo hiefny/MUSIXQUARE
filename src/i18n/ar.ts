@@ -885,7 +885,7 @@ const ar: Record<I18nKey, string> = {
   'chat.participant_connection_unstable_recovering':
     'اتصال {{name}} غير مستقر. جارٍ محاولة استعادته.',
   'chat.empty_html': 'لا توجد رسائل بعد.<br>أرسل الرسالة الأولى!',
-  'chat.msg_truncated': 'اختُصرت الرسالة (الحد الأقصى {{max}} حرفًا)',
+  'chat.msg_truncated': 'اختُصرت الرسالة (الحد الأقصى {{max}} حرف)',
   'chat.limit_remaining': 'المتبقي: {{count}}',
   'chat.limit_reached': 'بلغت الرسالة الحد الأقصى للطول',
   'chat.scroll_to_bottom': 'التمرير إلى الأسفل',

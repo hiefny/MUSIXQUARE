@@ -4,6 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { CHAT_LIMIT_FLASH_HOLD_MS, CHAT_LIMIT_WARN_START } from '../../chat/message-length.ts';
+import { MAX_MSG_LENGTH } from '../../core/constants.ts';
 import en from '../../i18n/en.ts';
 
 const PLAY_PATH = 'M8 5v14l11-7z';
@@ -1368,8 +1370,13 @@ describe('public design-system page contract', () => {
     ]);
     const notes = [...(buttons?.querySelectorAll(':scope > .input-note') ?? [])].map(text);
     expect(notes[1]).toBe(
-      "From 400 to 500 the chat underline fills with a 2px warning gauge, and the number left shows above the send arrow. The number counts what the message sends, so an emoji takes 2 or more. Input that does not fit is cut where a whole character ends. The line then flashes red for 560ms and the field shakes for 400ms, or only flashes with reduced motion. A cut paste shows a toast. Text typed with an input method is trimmed once it is committed. Screen readers read the number left as the field's description and hear once, after typing pauses, that the limit is reached. When input was cut and the message is sent before that pause, the toast says so instead.",
+      "From 400 the chat underline fills with a 2px warning gauge, and the number left shows above the send arrow. The number counts UTF-16 units, the same unit the app sends, so an emoji can take 2 or more. At 500 typing stops. Input that does not fit is cut where a whole character ends: a paste puts in only what fits, and a toast says the message was cut. A cut or a stopped key flashes the line red for 560ms and shakes the field; with reduced motion the line only flashes. Text typed with an input method is trimmed once it is committed. Screen readers read the number left as the field's description and hear once, after a 560ms pause, that the limit is reached. When input was cut and the message is sent before that pause, the toast says so instead.",
     );
+    // The note's numbers are the app's.
+    expect(notes[1]).toContain(`From ${CHAT_LIMIT_WARN_START} `);
+    expect(notes[1]).toContain(`At ${MAX_MSG_LENGTH} typing stops`);
+    expect(notes[1]).toContain(`red for ${CHAT_LIMIT_FLASH_HOLD_MS}ms`);
+    expect(notes[1]).toContain(`after a ${CHAT_LIMIT_FLASH_HOLD_MS}ms pause`);
 
     // Spec: the parts, then the color roles with the values of every palette.
     const tables = [...(spec?.querySelectorAll<HTMLElement>(':scope > .tokens') ?? [])];

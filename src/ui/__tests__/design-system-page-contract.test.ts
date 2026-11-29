@@ -1293,6 +1293,8 @@ describe('public design-system page contract', () => {
         return {
           count: count ? text(count) : null,
           countBeforeSend: count ? count.nextElementSibling === send : null,
+          // As in the app, screen readers do not read the digits.
+          countHidden: count?.getAttribute('aria-hidden') ?? null,
           flash: wrapper.classList.contains('limit-flash'),
           focus: wrapper.dataset.state === 'focus' && send.dataset.state === 'focus',
           placeholder: wrapper.querySelector('.chat-input')?.getAttribute('data-placeholder'),
@@ -1307,6 +1309,7 @@ describe('public design-system page contract', () => {
       {
         count: null,
         countBeforeSend: null,
+        countHidden: null,
         flash: false,
         focus: false,
         placeholder: en['chat.placeholder'],
@@ -1319,6 +1322,7 @@ describe('public design-system page contract', () => {
       {
         count: null,
         countBeforeSend: null,
+        countHidden: null,
         flash: false,
         focus: true,
         placeholder: en['chat.placeholder'],
@@ -1332,6 +1336,7 @@ describe('public design-system page contract', () => {
       {
         count: '35',
         countBeforeSend: true,
+        countHidden: 'true',
         flash: false,
         focus: false,
         placeholder: en['chat.placeholder'],
@@ -1345,6 +1350,7 @@ describe('public design-system page contract', () => {
       {
         count: '0',
         countBeforeSend: true,
+        countHidden: 'true',
         flash: false,
         focus: false,
         placeholder: en['chat.placeholder'],
@@ -1358,6 +1364,7 @@ describe('public design-system page contract', () => {
       {
         count: '0',
         countBeforeSend: true,
+        countHidden: 'true',
         flash: true,
         focus: false,
         placeholder: en['chat.placeholder'],
@@ -1416,6 +1423,12 @@ describe('public design-system page contract', () => {
     );
     expect(parts[0]?.[1]).toMatch(/^32 \/ 700, box 56; join code 24 \/ 700 \/ 32 under 360px/u);
     expect(parts[7]?.[2]).toMatch(/^--danger-foreground/u);
+    expect(parts[8]?.[2]).toBe(
+      'Rest --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled, value error or limit hit --danger-foreground, disabled --surface-3',
+    );
+    expect(parts[11]?.[2]).toBe(
+      `From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, above the send arrow; --text-sub, --warning-foreground at 0`,
+    );
     const palette = (token: string): string =>
       ['dark', 'light', 'contrast-dark', 'contrast-light']
         .map(

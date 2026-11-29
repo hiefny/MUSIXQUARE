@@ -1653,7 +1653,11 @@ export function initChat(): void {
       selection.addRange(range);
     }
 
-    /** Replaces the selection without the editing commands (jsdom); not undoable. */
+    /**
+     * Replaces the selection without the editing commands, so native undo
+     * does not record it: for jsdom, which has none, and for a browser that
+     * refuses the command although the composer is editable.
+     */
     function replaceSelectionWithoutHistory(text: string): void {
       const span = getSelectionSpan();
       if (!span) return;
@@ -1685,7 +1689,9 @@ export function initChat(): void {
       } finally {
         _isProgrammaticEdit = false;
       }
-      if (!applied) replaceSelectionWithoutHistory(text);
+      // A browser refuses the command where nothing is editable, as in a
+      // muted composer, and the text then stays as it is.
+      if (!applied && chatInput!.isContentEditable !== false) replaceSelectionWithoutHistory(text);
     }
 
     /**
@@ -2044,6 +2050,9 @@ export function initChat(): void {
       'paste',
       (e) => {
         e.preventDefault();
+        // A muted composer is not editable (it stays focusable) and takes no
+        // paste. jsdom has no isContentEditable, so only a real false stops.
+        if (chatInput.isContentEditable === false) return;
         _pendingInsertStart = null;
         const text = e.clipboardData?.getData('text/plain') || '';
         // An image or an empty clipboard leaves the draft and its selection alone.

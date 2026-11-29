@@ -428,6 +428,32 @@ test.describe('Chat message limit', () => {
     expectNoPageErrors(page);
   });
 
+  test('a muted composer takes no paste', async ({ page }) => {
+    await openComposer(page);
+    await resetComposer(page);
+    await page.keyboard.type('draft');
+    // The app's own mute: the editor stops being editable but stays focusable.
+    await page.evaluate(() => {
+      const runtime = window as typeof window & {
+        __MUSIXQUARE_SET_STATE__: (path: string, value: unknown) => void;
+      };
+      runtime.__MUSIXQUARE_SET_STATE__('network.chatMuted', true);
+    });
+    const editor = page.locator('#chat-input');
+    await expect(editor).toHaveAttribute('contenteditable', 'false');
+    await editor.focus();
+    await expect(editor).toBeFocused();
+    await clearProbe(page);
+    await paste(page, 'x'.repeat(LIMIT + 100));
+    await page.waitForTimeout(SETTLED_MS);
+    const state = await composerState(page);
+    expect(state.text).toBe('draft');
+    expect(state.classes).toEqual([]);
+    expect((await probe(page)).toasts).toEqual([]);
+    await expect(page.locator('#toast')).not.toHaveClass(/\bshow\b/u);
+    expectNoPageErrors(page);
+  });
+
   test('says the message was cut when it is sent before the limit was announced', async ({
     page,
   }) => {

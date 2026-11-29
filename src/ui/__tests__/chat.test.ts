@@ -868,6 +868,34 @@ describe('Chat Module', () => {
       expect(showToast).not.toHaveBeenCalled();
     });
 
+    it('takes no paste while muted', async () => {
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      setDraft(input, 'draft');
+      setState('network.chatMuted', true);
+      expect(input.dataset.disabled).toBe('true');
+      // A browser refuses insertText where nothing is editable.
+      const execCommand = vi.fn(() => false);
+      const original = Object.getOwnPropertyDescriptor(document, 'execCommand');
+      Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+      // jsdom has no isContentEditable; the mute sets contentEditable to false.
+      Object.defineProperty(input, 'isContentEditable', { configurable: true, get: () => false });
+      try {
+        // The native paste is cancelled and nothing else happens, not even
+        // the flash and the toast for a paste that would have been cut.
+        expect(pasted(input, 'x'.repeat(MAX_MSG_LENGTH + 100)).defaultPrevented).toBe(true);
+        expect(execCommand).not.toHaveBeenCalled();
+        expect(input.textContent).toBe('draft');
+        expect([...wrapper.classList].filter((name) => name.startsWith('limit-'))).toEqual([]);
+        expect(showToast).not.toHaveBeenCalled();
+      } finally {
+        if (original) Object.defineProperty(document, 'execCommand', original);
+        else Reflect.deleteProperty(document, 'execCommand');
+      }
+    });
+
     it('reads replacement text from dataTransfer and replaces only its target range', async () => {
       const { input } = mountComposer();
       const { initChat } = await import('../chat.ts');

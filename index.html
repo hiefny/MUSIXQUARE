@@ -3079,6 +3079,7 @@
             aria-controls="chat-command-suggestions"
             aria-label="Chat message"
             data-i18n-aria-label="chat.input_label"
+            aria-describedby="chat-limit-count"
             data-placeholder="Message or '/' for commands..."
             data-i18n-data-placeholder="chat.placeholder"
             autocomplete="off"
@@ -3087,6 +3088,24 @@
             spellcheck="false"
             inputmode="text"
           ></div>
+          <!-- The number left in the last 100 of the 500 a message can send.
+               It counts UTF-16 units, the unit the app sends (an emoji takes 2
+               or more), so it shows a plain number. Screen readers get the
+               sentence beside it as the field's description, and
+               #chat-limit-status speaks once, after typing pauses, when the
+               message reaches the limit or the limit stops input.
+               src/ui/chat.ts fills both. -->
+          <span class="chat-limit-count" id="chat-limit-count" hidden
+            ><span class="chat-limit-count-value" aria-hidden="true"></span
+            ><span class="chat-limit-count-text sr-only"></span
+          ></span>
+          <span
+            class="sr-only"
+            id="chat-limit-status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></span>
           <button
             class="chat-send-btn"
             id="btn-chat-send"
@@ -3097,18 +3116,6 @@
               <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
             </svg>
           </button>
-          <!-- The soft message limit (src/ui/chat.ts): the count above the send
-                     arrow from 400 is a plain number for the eye; the polite status
-                     says what an over-limit message means. -->
-          <span class="chat-limit-count" aria-hidden="true" hidden
-            ><span class="chat-limit-count-value"></span
-          ></span>
-          <div
-            class="sr-only chat-limit-status"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          ></div>
         </div>
       </div>
     </div>

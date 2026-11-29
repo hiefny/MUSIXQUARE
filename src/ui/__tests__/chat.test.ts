@@ -3,14 +3,15 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { CHAT_LIMIT_FLASH_HOLD_MS as HOLD } from '../../chat/message-length.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
-import { t } from '../../i18n/index.ts';
 import { sendToHost } from '../../network/peer.ts';
 import type { DataConnection } from '../../types/index.ts';
 import { showToast } from '../toast.ts';
+import { t } from '../../i18n/index.ts';
 import type { ScreensaverEntry } from '../screensaver-entry.ts';
 import { __resetModalStackForTests, offerBackToTopWindow, whenBackSurfaceSettled } from '../dom.ts';
 
@@ -94,10 +95,6 @@ vi.mock('../../player/transport.ts', () => ({
 vi.mock('../../youtube/oembed.ts', () => ({
   fetchOEmbedTitle: vi.fn(async () => 'Mock Title'),
 }));
-
-/** The soft limit's count, as index.html marks it up. */
-const LIMIT_COUNT =
-  '<span class="chat-limit-count" aria-hidden="true" hidden><span class="chat-limit-count-value"></span></span>';
 
 function expectFontClasses(element: Element | null | undefined, ...classes: string[]): void {
   expect(element).not.toBeNull();
@@ -462,85 +459,35 @@ describe('Chat Module', () => {
     },
   );
 
-  it('keeps a pasted notice past the limit and refuses its send until it fits', async () => {
+  it('bounds a pasted notice at paste time and flashes the limit underline', async () => {
     const { MAX_MSG_LENGTH, MSG } = await import('../../core/constants.ts');
     document.body.innerHTML =
-      '<div class="chat-drawer-input"><div class="chat-input-wrapper"><div id="chat-input" contenteditable="true">/notice </div><button id="btn-chat-send"></button>' +
-      LIMIT_COUNT +
-      '</div></div>';
+      '<div class="chat-drawer-input"><div class="chat-input-wrapper"><div id="chat-input" contenteditable="true">/notice </div></div></div>';
     setState('network.appRole', 'host');
-    const { initChat } = await import('../chat.ts');
+    const { initChat, sendChatMessage } = await import('../chat.ts');
     initChat();
     const wrapper = document.querySelector<HTMLElement>('.chat-input-wrapper')!;
     const input = document.getElementById('chat-input')!;
-    const send = document.getElementById('btn-chat-send')!;
-    const count = wrapper.querySelector<HTMLElement>('.chat-limit-count')!;
-    const commands: Array<[string, boolean, string]> = [];
-    const original = Object.getOwnPropertyDescriptor(document, 'execCommand');
-    // A paste goes in as an editing command, so the browser's undo sees it.
-    Object.defineProperty(document, 'execCommand', {
-      configurable: true,
-      value: (command: string, showUi: boolean, text: string) => {
-        commands.push([command, showUi, text]);
-        input.append(text);
-        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
-        return true;
-      },
-    });
     const sent = vi.fn();
     bus.on('network:broadcast', sent);
-    try {
-      for (let index = 0; index < 2; index += 1) {
-        const paste = new Event('paste', { bubbles: true, cancelable: true });
-        Object.defineProperty(paste, 'clipboardData', {
-          value: { getData: () => 'x'.repeat(MAX_MSG_LENGTH) },
-        });
-        input.dispatchEvent(paste);
-        expect(paste.defaultPrevented).toBe(true);
-      }
-      expect(commands).toEqual([
-        ['insertText', false, 'x'.repeat(MAX_MSG_LENGTH)],
-        ['insertText', false, 'x'.repeat(MAX_MSG_LENGTH)],
-      ]);
-      const draft = '/notice ' + 'x'.repeat(MAX_MSG_LENGTH * 2);
-      expect(input.textContent).toBe(draft);
-      expect(showToast).not.toHaveBeenCalledWith('chat.msg_truncated');
-      expect(wrapper.classList.contains('limit-over')).toBe(true);
-      expect(wrapper.classList.contains('limit-warning')).toBe(false);
-      expect(count.hidden).toBe(false);
-      expect(count.textContent).toBe(`\u2212${draft.length - MAX_MSG_LENGTH}`);
-      expect(input.getAttribute('aria-invalid')).toBe('true');
-      expect(send.getAttribute('aria-disabled')).toBe('true');
-
-      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
-      input.dispatchEvent(enter);
-      expect(enter.defaultPrevented).toBe(true);
-      expect(sent).not.toHaveBeenCalled();
-      expect(input.textContent).toBe(draft);
-      expect(wrapper.classList.contains('limit-shake')).toBe(true);
-
-      // Back to the limit: the same draft, shortened by its writer, sends whole.
-      const fits = '/notice ' + 'x'.repeat(MAX_MSG_LENGTH - '/notice '.length);
-      input.textContent = fits;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      expect(wrapper.classList.contains('limit-over')).toBe(false);
-      expect(wrapper.classList.contains('limit-shake')).toBe(false);
-      expect(count.textContent).toBe('0');
-      expect(input.hasAttribute('aria-invalid')).toBe(false);
-      expect(send.hasAttribute('aria-disabled')).toBe(false);
-      input.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-      );
-      const notice = sent.mock.calls.find(([frame]) => frame.type === MSG.CHAT_NOTICE)?.[0];
-      expect(notice).toBeDefined();
-      expect(notice.text).toBe('x'.repeat(MAX_MSG_LENGTH - '/notice '.length));
-      expect(showToast).not.toHaveBeenCalledWith('chat.msg_truncated');
-      expect(wrapper.classList.contains('limit-warning')).toBe(false);
-      expect(count.hidden).toBe(true);
-    } finally {
-      if (original) Object.defineProperty(document, 'execCommand', original);
-      else Reflect.deleteProperty(document, 'execCommand');
+    for (let index = 0; index < 2; index += 1) {
+      const paste = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, 'clipboardData', {
+        value: { getData: () => 'x'.repeat(MAX_MSG_LENGTH) },
+      });
+      input.dispatchEvent(paste);
     }
+    expect(input.textContent).toBe('/notice ' + 'x'.repeat(MAX_MSG_LENGTH - '/notice '.length));
+    expect(wrapper.classList.contains('limit-warning')).toBe(true);
+    expect(wrapper.classList.contains('limit-flash')).toBe(true);
+    expect(wrapper.classList.contains('limit-shake')).toBe(true);
+    sendChatMessage();
+    const notice = sent.mock.calls.find(([frame]) => frame.type === MSG.CHAT_NOTICE)?.[0];
+    expect(notice).toBeDefined();
+    expect(notice.text).toBe('x'.repeat(MAX_MSG_LENGTH - '/notice '.length));
+    expect(wrapper.classList.contains('limit-warning')).toBe(false);
+    expect(wrapper.classList.contains('limit-flash')).toBe(false);
+    expect(wrapper.classList.contains('limit-shake')).toBe(false);
   });
 
   it('still bounds an oversized programmatic notice before its local command intercept', async () => {
@@ -626,550 +573,584 @@ describe('Chat Module', () => {
   });
 
   it.each([
-    ['whole input'],
-    ['partial input'],
-    ['collapsed cursor'],
-    ['outside input'],
-    ['crossing input boundary'],
-    ['IME composition'],
-  ] as const)('never cancels typing at the message limit with %s selected', async (scope) => {
+    ['whole input', false],
+    ['partial input', false],
+    ['collapsed cursor', true],
+    ['outside input', true],
+    ['crossing input boundary', true],
+    ['IME composition', false],
+  ] as const)(
+    'bounds replacement with %s selected at the message limit',
+    async (scope, prevented) => {
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      document.body.innerHTML =
+        '<div id="outside">external text</div><div class="chat-input-wrapper"><div id="chat-input" contenteditable="true"></div></div>';
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      input.textContent = 'a'.repeat(MAX_MSG_LENGTH);
+      const range = document.createRange();
+      range.selectNodeContents(input);
+      if (scope === 'partial input') {
+        range.setStart(input.firstChild!, 5);
+        range.setEnd(input.firstChild!, 10);
+      } else if (scope === 'collapsed cursor') {
+        range.collapse(false);
+      } else if (scope === 'outside input') {
+        range.selectNodeContents(document.getElementById('outside')!);
+      } else if (scope === 'crossing input boundary') {
+        range.setStart(document.getElementById('outside')!.firstChild!, 0);
+      }
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const beforeInput = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        inputType: scope === 'IME composition' ? 'insertCompositionText' : 'insertText',
+        data: 'b',
+      });
+      input.dispatchEvent(beforeInput);
+      expect(beforeInput.defaultPrevented).toBe(prevented);
+      selection.removeAllRanges();
+    },
+  );
+
+  it('clips replacement text to the room left by the selected characters', async () => {
     const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
-    document.body.innerHTML =
-      '<div id="outside">external text</div><div class="chat-input-wrapper"><div id="chat-input" contenteditable="true"></div></div>';
-    const { initChat } = await import('../chat.ts');
-    initChat();
-    const input = document.getElementById('chat-input')!;
-    input.textContent = 'a'.repeat(MAX_MSG_LENGTH);
-    const range = document.createRange();
-    range.selectNodeContents(input);
-    if (scope === 'partial input') {
-      range.setStart(input.firstChild!, 5);
-      range.setEnd(input.firstChild!, 10);
-    } else if (scope === 'collapsed cursor') {
-      range.collapse(false);
-    } else if (scope === 'outside input') {
-      range.selectNodeContents(document.getElementById('outside')!);
-    } else if (scope === 'crossing input boundary') {
-      range.setStart(document.getElementById('outside')!.firstChild!, 0);
-    }
-    const selection = window.getSelection()!;
-    selection.removeAllRanges();
-    selection.addRange(range);
-    const beforeInput = new InputEvent('beforeinput', {
-      bubbles: true,
-      cancelable: true,
-      inputType: scope === 'IME composition' ? 'insertCompositionText' : 'insertText',
-      data: 'b',
-    });
-    input.dispatchEvent(beforeInput);
-    // The limit is soft: the browser inserts, and only the send waits.
-    expect(beforeInput.defaultPrevented).toBe(false);
-    expect(input.textContent).toBe('a'.repeat(MAX_MSG_LENGTH));
-    selection.removeAllRanges();
-  });
-
-  it('still keeps the message on one line', async () => {
-    document.body.innerHTML =
-      '<div class="chat-input-wrapper"><div id="chat-input" contenteditable="true"></div></div>';
-    const { initChat } = await import('../chat.ts');
-    initChat();
-    const input = document.getElementById('chat-input')!;
-    for (const inputType of ['insertParagraph', 'insertLineBreak']) {
-      const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType });
-      input.dispatchEvent(event);
-      expect(event.defaultPrevented, inputType).toBe(true);
-    }
-  });
-
-  it('cuts only a huge paste, on a grapheme boundary, and says so', async () => {
-    const { CHAT_PASTE_MAX_LENGTH } = await import('../../chat/message-length.ts');
     document.body.innerHTML =
       '<div class="chat-drawer-input"><div class="chat-input-wrapper"><div id="chat-input" contenteditable="true"></div></div></div>';
     const { initChat } = await import('../chat.ts');
     initChat();
-    const input = document.getElementById('chat-input')!;
-    const paste = (text: string): Event => {
-      const event = new Event('paste', { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
-      input.dispatchEvent(event);
-      return event;
-    };
-    const place = (start: number, end = start): void => {
-      input.normalize();
-      const range = document.createRange();
-      range.setStart(input.firstChild!, start);
-      range.setEnd(input.firstChild!, end);
-      window.getSelection()!.removeAllRanges();
-      window.getSelection()!.addRange(range);
-    };
-    try {
-      // Without an editing command (jsdom) the paste still lands at the caret,
-      // one line, and nothing near the limit is cut.
-      input.textContent = 'ab';
-      place(1);
-      paste('one\r\ntwo\n\nthree');
-      expect(input.textContent).toBe('aone two threeb');
-      expect(showToast).not.toHaveBeenCalled();
-
-      // A paste without text (an image) changes nothing.
-      place(0, 3);
-      expect(paste('').defaultPrevented).toBe(true);
-      expect(input.textContent).toBe('aone two threeb');
-
-      // Six units of room: the emoji does not fit whole, so it stays out.
-      input.textContent = 'a'.repeat(CHAT_PASTE_MAX_LENGTH - 6);
-      place(CHAT_PASTE_MAX_LENGTH - 6);
-      paste('bbbbb\u{1F600}cc');
-      expect(input.textContent).toBe('a'.repeat(CHAT_PASTE_MAX_LENGTH - 6) + 'bbbbb');
-      // The toast says the paste did not all go in and names no number: the
-      // cap is not the message limit.
-      expect(showToast).toHaveBeenCalledWith('chat.paste_truncated');
-      expect(t).toHaveBeenCalledWith('chat.paste_truncated');
-      expect(showToast).not.toHaveBeenCalledWith('chat.msg_truncated');
-
-      // A selection gives its room back to the paste.
-      vi.mocked(showToast).mockClear();
-      place(0, 10);
-      paste('z'.repeat(10));
-      expect(input.textContent).toBe(
-        'z'.repeat(10) + 'a'.repeat(CHAT_PASTE_MAX_LENGTH - 16) + 'bbbbb',
-      );
-      expect(showToast).not.toHaveBeenCalled();
-    } finally {
-      window.getSelection()!.removeAllRanges();
-    }
-  });
-
-  it('takes no paste while muted and never forces one past a refused editing command', async () => {
-    const { CHAT_PASTE_MAX_LENGTH } = await import('../../chat/message-length.ts');
-    document.body.innerHTML =
-      '<div class="chat-drawer-input"><div class="chat-input-wrapper"><div id="chat-input" contenteditable="true">draft</div></div></div>';
-    const { initChat } = await import('../chat.ts');
-    initChat();
-    const input = document.getElementById('chat-input')!;
-    const range = document.createRange();
-    range.selectNodeContents(input);
-    range.collapse(false);
-    window.getSelection()!.removeAllRanges();
-    window.getSelection()!.addRange(range);
-    const paste = (text: string): Event => {
-      const event = new Event('paste', { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
-      input.dispatchEvent(event);
-      return event;
-    };
-    // A browser refuses insertText where nothing is editable.
-    const execCommand = vi.fn(() => false);
-    const original = Object.getOwnPropertyDescriptor(document, 'execCommand');
-    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
-    // jsdom has no isContentEditable; the mute sets contentEditable to false.
-    let editable = false;
-    Object.defineProperty(input, 'isContentEditable', { configurable: true, get: () => editable });
-    try {
-      // Muted: the native paste is cancelled and nothing else happens, not
-      // even the toast for a paste that would have been cut.
-      const muted = paste('x'.repeat(CHAT_PASTE_MAX_LENGTH + 1));
-      expect(muted.defaultPrevented).toBe(true);
-      expect(execCommand).not.toHaveBeenCalled();
-      expect(input.textContent).toBe('draft');
-      expect(showToast).not.toHaveBeenCalled();
-
-      // Editable, but the browser refuses the command: nothing is forced in.
-      editable = true;
-      paste('more');
-      expect(execCommand).toHaveBeenCalledExactlyOnceWith('insertText', false, 'more');
-      expect(input.textContent).toBe('draft');
-    } finally {
-      window.getSelection()!.removeAllRanges();
-      if (original) Object.defineProperty(document, 'execCommand', original);
-      else Reflect.deleteProperty(document, 'execCommand');
-    }
-  });
-
-  it('mirrors the draft length without editing it, announces once and refuses an over-limit send', async () => {
-    vi.useFakeTimers({
-      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
-    });
-    const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
-    const { CHAT_LIMIT_ANNOUNCE_DELAY_MS, CHAT_LIMIT_WARN_START } =
-      await import('../../chat/message-length.ts');
-    document.body.innerHTML =
-      '<div id="chat-messages"></div><div class="chat-drawer-input"><div class="chat-input-wrapper">' +
-      '<input id="chat-ime-dummy" type="text" class="visually-offscreen" />' +
-      '<div id="chat-input" contenteditable="true"></div>' +
-      '<button id="btn-chat-send"></button>' +
-      LIMIT_COUNT +
-      '</div></div>';
-    setState('network.appRole', 'host');
-    const { initChat } = await import('../chat.ts');
-    initChat();
     const wrapper = document.querySelector<HTMLElement>('.chat-input-wrapper')!;
     const input = document.getElementById('chat-input')!;
-    const send = document.getElementById('btn-chat-send')!;
-    const dummy = document.getElementById('chat-ime-dummy')!;
-    const count = wrapper.querySelector<HTMLElement>('.chat-limit-count')!;
-    const status = wrapper.querySelector<HTMLElement>('.chat-limit-status')!;
-    const dummyFocus = vi.spyOn(dummy, 'focus');
-    const sent = vi.fn();
-    bus.on('network:broadcast', sent);
-    const type = (text: string, init: InputEventInit = {}): void => {
-      input.textContent = text;
-      input.dispatchEvent(new InputEvent('input', { bubbles: true, ...init }));
-    };
-    const enter = (init: KeyboardEventInit = {}): KeyboardEvent => {
-      const event = new KeyboardEvent('keydown', {
-        key: 'Enter',
+    input.textContent = 'a'.repeat(MAX_MSG_LENGTH);
+    const range = document.createRange();
+    range.setStart(input.firstChild!, 5);
+    range.setEnd(input.firstChild!, 10);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try {
+      const event = new InputEvent('beforeinput', {
         bubbles: true,
         cancelable: true,
-        ...init,
+        inputType: 'insertText',
+        data: '12345678',
+      });
+      input.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(input.textContent).toBe('aaaaa12345' + 'a'.repeat(MAX_MSG_LENGTH - 10));
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      expect(wrapper.classList.contains('limit-shake')).toBe(true);
+    } finally {
+      selection.removeAllRanges();
+    }
+  });
+
+  describe('message limit', () => {
+    const GRIN = '\u{1F600}';
+
+    function mountComposer() {
+      document.body.innerHTML =
+        '<div id="chat-messages"></div>' +
+        '<div class="chat-drawer-input"><div class="chat-input-wrapper">' +
+        '<input id="chat-ime-dummy" type="text" class="visually-offscreen" />' +
+        '<div id="chat-input" contenteditable="true" aria-describedby="chat-limit-count"></div>' +
+        '<span class="chat-limit-count" id="chat-limit-count" hidden>' +
+        '<span class="chat-limit-count-value" aria-hidden="true"></span>' +
+        '<span class="chat-limit-count-text sr-only"></span></span>' +
+        '<span class="sr-only" id="chat-limit-status" role="status" aria-live="polite" aria-atomic="true"></span>' +
+        '<button class="chat-send-btn" id="btn-chat-send"></button>' +
+        '</div></div>';
+      const wrapper = document.querySelector<HTMLElement>('.chat-input-wrapper')!;
+      const count = document.getElementById('chat-limit-count')!;
+      return {
+        wrapper,
+        count,
+        countValue: count.querySelector<HTMLElement>('.chat-limit-count-value')!,
+        countText: count.querySelector<HTMLElement>('.chat-limit-count-text')!,
+        dummy: document.getElementById('chat-ime-dummy') as HTMLInputElement,
+        input: document.getElementById('chat-input')!,
+        status: document.getElementById('chat-limit-status')!,
+      };
+    }
+
+    function placeCaret(input: HTMLElement, start: number, end = start): void {
+      const node = input.firstChild ?? input;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    /** The editor's text as the browser leaves it after an edit of this type. */
+    function setDraft(input: HTMLElement, text: string, inputType = 'insertText'): void {
+      input.textContent = text;
+      placeCaret(input, text.length);
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType }));
+    }
+
+    function typed(input: HTMLElement, data: string): InputEvent {
+      const event = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        inputType: 'insertText',
+        data,
       });
       input.dispatchEvent(event);
       return event;
-    };
-    const announcements = (): number =>
-      vi.mocked(t).mock.calls.filter(([key]) => key === 'chat.over_limit').length;
+    }
 
-    try {
-      expect(status.getAttribute('role')).toBe('status');
-      expect(status.getAttribute('aria-live')).toBe('polite');
-      expect(count.getAttribute('aria-hidden')).toBe('true');
+    function pasted(input: HTMLElement, text: string): Event {
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', {
+        value: { getData: (type: string) => (type === 'text/plain' ? text : '') },
+      });
+      input.dispatchEvent(event);
+      return event;
+    }
 
-      // Below the last 100: no gauge and no count.
-      type('a'.repeat(CHAT_LIMIT_WARN_START - 1));
+    const spoken = (key: string): number =>
+      vi.mocked(t).mock.calls.filter(([called]) => called === key).length;
+
+    afterEach(() => {
+      vi.useRealTimers();
+      window.getSelection()?.removeAllRanges();
+    });
+
+    it('shows the number left from 400 and gives screen readers its sentence', async () => {
+      const { wrapper, count, countValue, countText, input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+
+      setDraft(input, 'a'.repeat(399));
+      expect(count.hidden).toBe(true);
+      expect(count.textContent).toBe('');
       expect(wrapper.classList.contains('limit-warning')).toBe(false);
       expect(wrapper.style.getPropertyValue('--chat-limit-progress')).toBe('0.0000');
-      expect(count.hidden).toBe(true);
 
-      // The last 100: the gauge starts at 1 / 101 and the count shows what is left.
-      type('a'.repeat(CHAT_LIMIT_WARN_START));
+      setDraft(input, 'a'.repeat(400));
+      expect(count.hidden).toBe(false);
+      expect(countValue.textContent).toBe('100');
+      expect(countText.textContent).toBe('chat.limit_remaining');
+      expect(t).toHaveBeenCalledWith('chat.limit_remaining', { count: 100 });
       expect(wrapper.classList.contains('limit-warning')).toBe(true);
       expect(wrapper.style.getPropertyValue('--chat-limit-progress')).toBe((1 / 101).toFixed(4));
-      expect(count.hidden).toBe(false);
-      expect(count.textContent).toBe('100');
 
-      // Exactly the limit: full gauge, sendable.
-      type('a'.repeat(MAX_MSG_LENGTH));
+      // Sendable at exactly 500: full gauge, 0 left, no red.
+      setDraft(input, 'a'.repeat(500));
+      expect(countValue.textContent).toBe('0');
+      expect(t).toHaveBeenCalledWith('chat.limit_remaining', { count: 0 });
       expect(wrapper.style.getPropertyValue('--chat-limit-progress')).toBe('1.0000');
-      expect(count.textContent).toBe('0');
+      expect(wrapper.classList.contains('limit-reached')).toBe(true);
       expect(wrapper.classList.contains('limit-over')).toBe(false);
-      expect(input.hasAttribute('aria-invalid')).toBe(false);
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
 
-      // One past: the text stays as typed, the line turns red and stays red.
-      type('a'.repeat(MAX_MSG_LENGTH) + 'b');
-      expect(input.textContent).toBe('a'.repeat(MAX_MSG_LENGTH) + 'b');
-      expect(wrapper.classList.contains('limit-over')).toBe(true);
-      expect(wrapper.classList.contains('limit-warning')).toBe(false);
-      expect(wrapper.classList.contains('limit-shake')).toBe(false);
-      expect(count.textContent).toBe('\u22121');
-      expect(input.getAttribute('aria-invalid')).toBe('true');
-      expect(send.getAttribute('aria-disabled')).toBe('true');
-
-      // The announcement waits for a pause in typing, then speaks once.
-      vi.advanceTimersByTime(CHAT_LIMIT_ANNOUNCE_DELAY_MS - 1);
-      type('a'.repeat(MAX_MSG_LENGTH) + 'bc');
-      vi.advanceTimersByTime(CHAT_LIMIT_ANNOUNCE_DELAY_MS - 1);
-      expect(announcements()).toBe(0);
-      vi.advanceTimersByTime(1);
-      vi.advanceTimersToNextFrame();
-      expect(announcements()).toBe(1);
-      expect(t).toHaveBeenLastCalledWith('chat.over_limit', { count: 2 });
-      expect(status.textContent).toBe('chat.over_limit');
-      type('a'.repeat(MAX_MSG_LENGTH) + 'bcd');
-      vi.advanceTimersByTime(CHAT_LIMIT_ANNOUNCE_DELAY_MS * 2);
-      vi.advanceTimersToNextFrame();
-      expect(announcements()).toBe(1);
-
-      // Enter and the send arrow refuse with one shake and one announcement each.
-      const refused = enter();
-      expect(refused.defaultPrevented).toBe(true);
-      expect(wrapper.classList.contains('limit-shake')).toBe(true);
-      expect(status.textContent).toBe('');
-      vi.advanceTimersToNextFrame();
-      expect(status.textContent).toBe('chat.over_limit');
-      expect(announcements()).toBe(2);
-      expect(t).toHaveBeenLastCalledWith('chat.over_limit', { count: 3 });
-      // A held Enter is not a new attempt.
-      enter({ repeat: true });
-      vi.advanceTimersToNextFrame();
-      expect(announcements()).toBe(2);
-      send.dispatchEvent(
-        new MouseEvent('pointerdown', { button: 0, bubbles: true, cancelable: true }),
-      );
-      vi.advanceTimersToNextFrame();
-      expect(announcements()).toBe(3);
-      expect(sent).not.toHaveBeenCalled();
-      expect(input.textContent).toBe('a'.repeat(MAX_MSG_LENGTH) + 'bcd');
-
-      // Composition past the limit is never trimmed or interrupted, and an
-      // Enter that waited for the commit is refused like any other.
-      type('a'.repeat(MAX_MSG_LENGTH - 1));
-      expect(status.textContent).toBe('');
-      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
-      type('a'.repeat(MAX_MSG_LENGTH - 1) + '가나', {
-        inputType: 'insertCompositionText',
-        isComposing: true,
-      });
-      expect(input.textContent).toBe('a'.repeat(MAX_MSG_LENGTH - 1) + '가나');
-      expect(wrapper.classList.contains('limit-over')).toBe(true);
-      enter({ isComposing: true });
-      input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '가나' }));
-      vi.advanceTimersByTime(0);
-      vi.advanceTimersToNextFrame();
-      expect(input.textContent).toBe('a'.repeat(MAX_MSG_LENGTH - 1) + '가나');
-      expect(sent).not.toHaveBeenCalled();
-      expect(announcements()).toBe(4);
-      expect(dummyFocus).not.toHaveBeenCalled();
-
-      // Deleting back to the limit clears the state; the next Enter sends it all.
-      type('a'.repeat(MAX_MSG_LENGTH - 1) + '가');
-      expect(wrapper.classList.contains('limit-over')).toBe(false);
-      expect(wrapper.classList.contains('limit-shake')).toBe(false);
-      expect(status.textContent).toBe('');
-      expect(send.hasAttribute('aria-disabled')).toBe(false);
-      enter();
-      expect(sent).toHaveBeenCalledWith(
-        expect.objectContaining({ text: 'a'.repeat(MAX_MSG_LENGTH - 1) + '가' }),
-      );
-      expect(showToast).not.toHaveBeenCalledWith('chat.msg_truncated');
-      expect(input.textContent).toBe('');
+      setDraft(input, '', 'deleteContentBackward');
       expect(count.hidden).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('says nothing stale when a refused draft is shortened before the announcement', async () => {
-    vi.useFakeTimers({
-      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
+      expect(countText.textContent).toBe('');
+      expect(wrapper.classList.contains('limit-reached')).toBe(false);
     });
-    const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
-    document.body.innerHTML =
-      '<div class="chat-drawer-input"><div class="chat-input-wrapper">' +
-      '<div id="chat-input" contenteditable="true"></div><button id="btn-chat-send"></button>' +
-      '</div></div>';
-    const { initChat } = await import('../chat.ts');
-    initChat();
-    const input = document.getElementById('chat-input')!;
-    const status = document.querySelector<HTMLElement>('.chat-limit-status')!;
-    const type = (text: string): void => {
-      input.textContent = text;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    };
-    try {
-      type('a'.repeat(MAX_MSG_LENGTH + 1));
-      input.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-      );
-      // Shortened in the same frame: the refusal is moot and stays unsaid.
-      type('a'.repeat(MAX_MSG_LENGTH));
-      vi.advanceTimersToNextFrame();
-      vi.runOnlyPendingTimers();
-      expect(status.textContent).toBe('');
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 
-  it('waits again for the over-limit announcement when the phone sheet closes first', async () => {
-    vi.useFakeTimers({
-      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
-    });
-    const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
-    const { CHAT_LIMIT_ANNOUNCE_DELAY_MS } = await import('../../chat/message-length.ts');
-    document.body.innerHTML =
-      '<div id="chat-drawer" tabindex="-1"><div class="chat-drawer-header"></div>' +
-      '<div class="chat-drawer-input"><div class="chat-input-wrapper">' +
-      '<div id="chat-input" contenteditable="true"></div><button id="btn-chat-send"></button>' +
-      LIMIT_COUNT +
-      '</div></div></div>';
-    const { initChat, toggleChatDrawer } = await import('../chat.ts');
-    initChat();
-    const drawer = document.getElementById('chat-drawer')!;
-    const input = document.getElementById('chat-input')!;
-    const status = document.querySelector<HTMLElement>('.chat-limit-status')!;
-    const announcements = (): number =>
-      vi.mocked(t).mock.calls.filter(([key]) => key === 'chat.over_limit').length;
-    const type = (text: string): void => {
-      input.textContent = text;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    };
-    try {
-      if (!drawer.classList.contains('open')) toggleChatDrawer();
-      type('a'.repeat(MAX_MSG_LENGTH + 1));
-      // The sheet closes before typing has paused long enough: nothing is said
-      // into the hidden status region, and nothing counts as said.
-      vi.advanceTimersByTime(CHAT_LIMIT_ANNOUNCE_DELAY_MS - 1);
-      toggleChatDrawer();
-      vi.advanceTimersByTime(CHAT_LIMIT_ANNOUNCE_DELAY_MS * 2);
-      vi.advanceTimersToNextFrame();
-      expect(announcements()).toBe(0);
+    it('inserts only whole characters that fit, flashes, and announces once after the hits pause', async () => {
+      vi.useFakeTimers();
+      const { wrapper, input, status } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      setDraft(input, 'a'.repeat(499));
+
+      // Half an emoji never goes in.
+      expect(typed(input, GRIN).defaultPrevented).toBe(true);
+      expect(input.textContent).toBe('a'.repeat(499));
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      expect(wrapper.classList.contains('limit-shake')).toBe(true);
+      vi.advanceTimersByTime(HOLD - 1);
       expect(status.textContent).toBe('');
 
-      // Back on screen, the draft is still over and is announced once.
-      toggleChatDrawer();
-      vi.advanceTimersByTime(CHAT_LIMIT_ANNOUNCE_DELAY_MS);
-      vi.advanceTimersToNextFrame();
-      expect(announcements()).toBe(1);
-      expect(status.textContent).toBe('chat.over_limit');
-    } finally {
-      if (drawer.classList.contains('open')) toggleChatDrawer();
-      vi.useRealTimers();
-    }
-  });
+      // A second hit restarts the hold, so the announcement waits for the pause.
+      expect(typed(input, 'zz').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe('a'.repeat(499) + 'z');
+      vi.advanceTimersByTime(HOLD - 1);
+      expect(status.textContent).toBe('');
+      vi.advanceTimersByTime(1);
+      expect(status.textContent).toBe('chat.limit_reached');
+      expect(spoken('chat.limit_reached')).toBe(1);
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
+      expect(wrapper.classList.contains('limit-warning')).toBe(true);
 
-  it('measures what a send carries, so whitespace at either end never holds a message back', async () => {
-    const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
-    document.body.innerHTML =
-      '<div id="chat-messages"></div><div class="chat-drawer-input"><div class="chat-input-wrapper">' +
-      '<div id="chat-input" contenteditable="true"></div><button id="btn-chat-send"></button>' +
-      LIMIT_COUNT +
-      '</div></div>';
-    setState('network.appRole', 'host');
-    const { initChat } = await import('../chat.ts');
-    initChat();
-    const wrapper = document.querySelector<HTMLElement>('.chat-input-wrapper')!;
-    const input = document.getElementById('chat-input')!;
-    const send = document.getElementById('btn-chat-send')!;
-    const count = wrapper.querySelector<HTMLElement>('.chat-limit-count')!;
-    const sent = vi.fn();
-    bus.on('network:broadcast', sent);
-    const type = (text: string): void => {
-      input.textContent = text;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    };
+      // More hits in the same episode stay quiet.
+      typed(input, 'z');
+      vi.advanceTimersByTime(HOLD);
+      expect(spoken('chat.limit_reached')).toBe(1);
 
-    // A space after the last word counts once a word follows it.
-    type('v'.repeat(MAX_MSG_LENGTH - 1) + ' ');
-    expect(count.textContent).toBe('1');
-    type('v'.repeat(MAX_MSG_LENGTH - 1) + ' v');
-    expect(wrapper.classList.contains('limit-over')).toBe(true);
-    expect(count.textContent).toBe('\u22121');
+      // Deleting ends the episode at once; the next hit is announced again.
+      typed(input, 'z');
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      setDraft(input, 'a'.repeat(499), 'deleteContentBackward');
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
+      expect(status.textContent).toBe('');
+      typed(input, 'zz');
+      vi.advanceTimersByTime(HOLD);
+      expect(status.textContent).toBe('chat.limit_reached');
+      expect(spoken('chat.limit_reached')).toBe(2);
+    });
 
-    // A pasted line with its line breaks (a space at each end) and a typed
-    // space after a full message: exactly the limit, so each sends whole.
-    for (const draft of [
-      ' ' + 'w'.repeat(MAX_MSG_LENGTH) + ' ',
-      'y'.repeat(MAX_MSG_LENGTH) + ' \u00A0',
-    ]) {
-      sent.mockClear();
-      type(draft);
+    it('announces reaching the limit once typing pauses, and again only after dropping below it', async () => {
+      vi.useFakeTimers();
+      const { wrapper, input, status } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+
+      setDraft(input, 'a'.repeat(499));
+      setDraft(input, 'a'.repeat(500));
+      // Reaching 500 is not an error: no red, and nothing is spoken mid-typing.
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
+      vi.advanceTimersByTime(HOLD - 1);
+      expect(status.textContent).toBe('');
+      // Typing on at the limit restarts the pause.
+      expect(typed(input, 'z').defaultPrevented).toBe(true);
+      vi.advanceTimersByTime(HOLD - 1);
+      expect(status.textContent).toBe('');
+      vi.advanceTimersByTime(1);
+      expect(status.textContent).toBe('chat.limit_reached');
+      expect(spoken('chat.limit_reached')).toBe(1);
+
+      // Below the limit the status clears; reaching it again speaks again.
+      setDraft(input, 'a'.repeat(499), 'deleteContentBackward');
+      expect(status.textContent).toBe('');
+      setDraft(input, 'a'.repeat(500));
+      vi.advanceTimersByTime(HOLD);
+      expect(status.textContent).toBe('chat.limit_reached');
+      expect(spoken('chat.limit_reached')).toBe(2);
+
+      // A paste that is cut speaks through its toast instead.
+      setDraft(input, 'a'.repeat(450), 'deleteContentBackward');
+      expect(status.textContent).toBe('');
+      pasted(input, 'b'.repeat(80));
+      expect(input.textContent).toBe('a'.repeat(450) + 'b'.repeat(50));
+      expect(showToast).toHaveBeenCalledWith('chat.msg_truncated');
+      vi.advanceTimersByTime(HOLD);
+      expect(status.textContent).toBe('');
+      expect(spoken('chat.limit_reached')).toBe(2);
+    });
+
+    it('pastes plain text as one edit, cut at a whole character, and says when it was cut', async () => {
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+
+      expect(pasted(input, 'line one\r\nline two\n\nthree').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe('line one line two three');
+      expect(showToast).not.toHaveBeenCalled();
+
+      setDraft(input, 'a'.repeat(497));
+      pasted(input, `X${GRIN}${GRIN}`);
+      expect(input.textContent).toBe('a'.repeat(497) + `X${GRIN}`);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      expect(showToast).toHaveBeenCalledWith('chat.msg_truncated');
+      expect(t).toHaveBeenCalledWith('chat.msg_truncated', { max: MAX_MSG_LENGTH });
+
+      // An image or an empty clipboard leaves the draft and its selection alone.
+      vi.mocked(showToast).mockClear();
+      setDraft(input, 'keep this');
+      placeCaret(input, 0, 4);
+      expect(pasted(input, '').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe('keep this');
+      expect(showToast).not.toHaveBeenCalled();
+    });
+
+    it('reads replacement text from dataTransfer and replaces only its target range', async () => {
+      const { input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      setDraft(input, 'a'.repeat(495) + 'teh');
+      placeCaret(input, 498);
+      const event = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        inputType: 'insertReplacementText',
+      });
+      // In a contenteditable the replacement is in dataTransfer and data is null.
+      Object.defineProperty(event, 'dataTransfer', {
+        value: { getData: (type: string) => (type === 'text/plain' ? 'theater' : '') },
+      });
+      const target = document.createRange();
+      target.setStart(input.firstChild!, 495);
+      target.setEnd(input.firstChild!, 498);
+      Object.defineProperty(event, 'getTargetRanges', { value: () => [target] });
+      input.dispatchEvent(event);
+      expect(event.data).toBeNull();
+      expect(event.defaultPrevented).toBe(true);
+      expect(input.textContent).toBe('a'.repeat(495) + 'theat');
+    });
+
+    it('trims text inserted without a beforeinput, as a page script or an extension inserts it', async () => {
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, countValue, input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      // Chromium runs a script's editing command with no beforeinput: the
+      // text is already in, and the caret sits after it.
+      const insertedByScript = (
+        base: string,
+        data: string,
+        at: number,
+        caret = at + data.length,
+      ) => {
+        input.textContent = base.slice(0, at) + data + base.slice(at);
+        placeCaret(input, caret);
+        input.dispatchEvent(
+          new InputEvent('input', { bubbles: true, inputType: 'insertText', data }),
+        );
+      };
+
+      // At 498 the start of the insertion that fits stays.
+      const short = 'a'.repeat(MAX_MSG_LENGTH - 2);
+      setDraft(input, short);
+      insertedByScript(short, 'EXT', short.length);
+      expect(input.textContent).toBe(`${short}EX`);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+
+      // In the middle of the text, only what was inserted is cut.
+      const full = 'b'.repeat(250) + 'c'.repeat(MAX_MSG_LENGTH - 250);
+      setDraft(input, full);
+      insertedByScript(full, 'XYZ', 250);
+      expect(input.textContent).toBe(full);
       expect(wrapper.classList.contains('limit-over')).toBe(false);
-      expect(count.textContent).toBe('0');
-      expect(input.hasAttribute('aria-invalid')).toBe(false);
-      expect(send.hasAttribute('aria-disabled')).toBe(false);
-      input.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-      );
-      expect(sent).toHaveBeenCalledWith(expect.objectContaining({ text: draft.trim() }));
-      expect(input.textContent).toBe('');
-    }
-    expect(showToast).not.toHaveBeenCalledWith('chat.msg_truncated');
-  });
 
-  it('waits for an IME commit before it flags or announces the limit, and leaves no stale number', async () => {
-    vi.useFakeTimers({
-      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
-    });
-    const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
-    const { CHAT_LIMIT_ANNOUNCE_DELAY_MS } = await import('../../chat/message-length.ts');
-    document.body.innerHTML =
-      '<div class="chat-drawer-input"><div class="chat-input-wrapper">' +
-      '<div id="chat-input" contenteditable="true"></div><button id="btn-chat-send"></button>' +
-      LIMIT_COUNT +
-      '</div></div>';
-    const { initChat } = await import('../chat.ts');
-    initChat();
-    const wrapper = document.querySelector<HTMLElement>('.chat-input-wrapper')!;
-    const input = document.getElementById('chat-input')!;
-    const send = document.getElementById('btn-chat-send')!;
-    const count = wrapper.querySelector<HTMLElement>('.chat-limit-count')!;
-    const status = wrapper.querySelector<HTMLElement>('.chat-limit-status')!;
-    const spoken = (): number[] =>
-      vi
-        .mocked(t)
-        .mock.calls.filter(([key]) => key === 'chat.over_limit')
-        .map(([, values]) => (values as { count: number }).count);
-    const edit = (text: string, init: InputEventInit = {}): void => {
-      input.textContent = text;
-      input.dispatchEvent(new InputEvent('input', { bubbles: true, ...init }));
-    };
-    const startComposing = (): void => {
-      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
-    };
-    const compose = (text: string): void =>
-      edit(text, { inputType: 'insertCompositionText', isComposing: true });
-    const commit = (text: string): void => {
-      compose(text);
-      input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
-    };
-    const pause = (): void => {
-      vi.advanceTimersByTime(CHAT_LIMIT_ANNOUNCE_DELAY_MS);
-      vi.advanceTimersToNextFrame();
-    };
-
-    try {
-      // Pinyin runs to 502 while a candidate is chosen; 你好 commits at 499.
-      const base = 'a'.repeat(MAX_MSG_LENGTH - 3);
-      edit(base);
-      startComposing();
-      compose(base + 'nihao');
-      // The count, the line and the arrow follow the editor as it is ...
+      // When the inserted text is not just before the caret, nothing is cut:
+      // the text stays marked over the limit, and the send cuts it.
+      setDraft(input, full);
+      insertedByScript(full, 'XYZ', MAX_MSG_LENGTH, 0);
+      expect(input.textContent).toBe(`${full}XYZ`);
       expect(wrapper.classList.contains('limit-over')).toBe(true);
-      expect(count.textContent).toBe('\u22122');
-      expect(send.getAttribute('aria-disabled')).toBe('true');
-      // ... but nothing is flagged or said before the commit.
-      expect(input.hasAttribute('aria-invalid')).toBe(false);
-      pause();
-      pause();
-      expect(spoken()).toEqual([]);
-      commit(base + '你好');
-      pause();
-      expect(spoken()).toEqual([]);
+      expect(countValue.textContent).toBe('-3');
+    });
+
+    it('never edits an open composition and trims only its commit at compositionend', async () => {
+      const { wrapper, countValue, dummy, input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const dummyFocus = vi.spyOn(dummy, 'focus');
+      const compose = (text: string, base: string) => {
+        input.textContent = base + text;
+        placeCaret(input, base.length + text.length);
+        input.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            inputType: 'insertCompositionText',
+            data: text,
+            isComposing: true,
+          }),
+        );
+      };
+
+      // Chinese: the reading runs past 500, the commit fits.
+      const chinese = 'a'.repeat(497);
+      setDraft(input, chinese);
+      input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+      compose('nihao', chinese);
+      expect(input.textContent).toBe(chinese + 'nihao');
+      expect(countValue.textContent).toBe('0');
       expect(wrapper.classList.contains('limit-over')).toBe(false);
-      expect(input.hasAttribute('aria-invalid')).toBe(false);
-      expect(status.textContent).toBe('');
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
+      compose('你好', chinese);
+      input.dispatchEvent(new CompositionEvent('compositionend', { data: '你好' }));
+      expect(input.textContent).toBe(chinese + '你好');
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
 
-      // にほんご is 502 while composing; 日本語 commits at 501, and the pause
-      // after the commit says 1, not 2.
-      const longer = 'b'.repeat(MAX_MSG_LENGTH - 2);
-      edit(longer);
-      startComposing();
-      compose(longer + 'にほんご');
-      pause();
-      expect(spoken()).toEqual([]);
-      commit(longer + '日本語');
-      expect(input.getAttribute('aria-invalid')).toBe('true');
-      pause();
-      expect(spoken()).toEqual([1]);
-      expect(status.textContent).toBe('chat.over_limit');
+      // Korean at 500: the syllable shows while composing, then the commit is cut.
+      const korean = 'a'.repeat(500);
+      setDraft(input, korean);
+      input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+      compose('ㄱ', korean);
+      compose('가', korean);
+      expect(input.textContent).toBe(korean + '가');
+      input.dispatchEvent(new CompositionEvent('compositionend', { data: '가' }));
+      expect(input.textContent).toBe(korean);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      expect(dummyFocus).not.toHaveBeenCalled();
+    });
 
-      // One more past it: the spoken 1 no longer holds, so it is cleared,
-      // and the crossing is not announced again.
-      edit(longer + '日本語!');
-      expect(status.textContent).toBe('');
-      pause();
-      expect(spoken()).toEqual([1]);
+    it('leaves a commit that lands after focus has left over the limit, without taking focus back', async () => {
+      const { wrapper, countValue, input } = mountComposer();
+      const other = document.createElement('button');
+      document.body.append(other);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const korean = 'a'.repeat(500);
+      setDraft(input, korean);
+      input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+      input.textContent = korean + '가';
+      placeCaret(input, 501);
+      input.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          inputType: 'insertCompositionText',
+          data: '가',
+          isComposing: true,
+        }),
+      );
+      // An input method may confirm only after focus has moved on (blur first).
+      other.focus();
+      // Cutting selects inside the editor, which focuses it in Chromium and
+      // WebKit (jsdom moves no focus for it), so no selection may be made.
+      const addRange = vi.spyOn(Selection.prototype, 'addRange');
+      const focus = vi.spyOn(input, 'focus');
+      try {
+        input.dispatchEvent(new CompositionEvent('compositionend', { data: '가' }));
+        expect(addRange).not.toHaveBeenCalled();
+        expect(focus).not.toHaveBeenCalled();
+      } finally {
+        addRange.mockRestore();
+        focus.mockRestore();
+      }
+      expect(input.textContent).toBe(korean + '가');
+      expect(wrapper.classList.contains('limit-over')).toBe(true);
+      expect(countValue.textContent).toBe('-1');
+    });
 
-      // A composition whose compositionend never comes: the next input
-      // outside a composition, or leaving the editor, catches up.
-      edit(base);
-      startComposing();
-      compose(base + 'abcd');
-      expect(input.hasAttribute('aria-invalid')).toBe(false);
-      edit(base + 'abcd', { inputType: 'insertText' });
-      expect(input.getAttribute('aria-invalid')).toBe('true');
-      pause();
-      expect(spoken()).toEqual([1, 1]);
-      edit(base);
-      startComposing();
-      compose(base + 'efgh');
-      input.dispatchEvent(new FocusEvent('blur'));
-      expect(input.getAttribute('aria-invalid')).toBe('true');
-      pause();
-      expect(spoken()).toEqual([1, 1, 1]);
-    } finally {
-      vi.useRealTimers();
-    }
+    it('keeps the deferred Enter send after a trimmed commit and says it was cut', async () => {
+      vi.useFakeTimers();
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { input } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const enterWhileComposing = (base: string, composing: string): void => {
+        setDraft(input, base);
+        input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+        input.textContent = base + composing;
+        placeCaret(input, base.length + composing.length);
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Enter',
+            isComposing: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      };
+
+      // A commit that fits goes out whole, and nothing is said.
+      const short = 'a'.repeat(MAX_MSG_LENGTH - 1);
+      enterWhileComposing(short, 'ㄱ');
+      input.dispatchEvent(new CompositionEvent('compositionend', { data: 'ㄱ' }));
+      vi.advanceTimersByTime(0);
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: `${short}ㄱ` }));
+      expect(showToast).not.toHaveBeenCalled();
+
+      // A commit cut at the limit is sent cut, and the send says so: the
+      // composer clears before the cut could be seen.
+      vi.advanceTimersByTime(1000);
+      const draft = 'a'.repeat(MAX_MSG_LENGTH);
+      enterWhileComposing(draft, 'ㄴ');
+      expect(sent).toHaveBeenCalledTimes(1);
+      input.dispatchEvent(new CompositionEvent('compositionend', { data: 'ㄴ' }));
+      expect(input.textContent).toBe(draft);
+      vi.advanceTimersByTime(0);
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: draft }));
+      expect(input.textContent).toBe('');
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+      expect(t).toHaveBeenCalledWith('chat.msg_truncated', { max: MAX_MSG_LENGTH });
+    });
+
+    it('says a send right after a cut was cut, once, until the pause has announced it', async () => {
+      vi.useFakeTimers();
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { input, status } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const enter = (): void => {
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      };
+      // Letters no other test sends, so the send guard against a double send
+      // never takes these for a repeat.
+      const full = 'h'.repeat(MAX_MSG_LENGTH);
+
+      // An input method that confirms a word and then sends Enter (Android
+      // keyboards): the commit is cut, and the send that follows says so.
+      setDraft(input, full);
+      input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+      input.textContent = `${full}hello`;
+      placeCaret(input, MAX_MSG_LENGTH + 5);
+      input.dispatchEvent(new CompositionEvent('compositionend', { data: 'hello' }));
+      expect(input.textContent).toBe(full);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: full }));
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+
+      // A key the limit stopped, then Enter before the pause ends: the same.
+      vi.advanceTimersByTime(HOLD * 2);
+      const second = `${'b'.repeat(MAX_MSG_LENGTH - 1)}c`;
+      setDraft(input, second);
+      expect(typed(input, 'z').defaultPrevented).toBe(true);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: second }));
+      expect(showToast).toHaveBeenCalledTimes(2);
+
+      // Once the pause has announced the limit, the send says nothing more.
+      vi.advanceTimersByTime(HOLD * 2);
+      const third = `${'d'.repeat(MAX_MSG_LENGTH - 1)}e`;
+      setDraft(input, third);
+      typed(input, 'z');
+      vi.advanceTimersByTime(HOLD);
+      expect(status.textContent).toBe('chat.limit_reached');
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: third }));
+      expect(showToast).toHaveBeenCalledTimes(2);
+
+      // A cut paste said so with its own toast; its send does not repeat it.
+      vi.advanceTimersByTime(HOLD * 2);
+      setDraft(input, 'f'.repeat(450));
+      pasted(input, 'g'.repeat(100));
+      expect(showToast).toHaveBeenCalledTimes(3);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(
+        expect.objectContaining({ text: 'f'.repeat(450) + 'g'.repeat(50) }),
+      );
+      expect(showToast).toHaveBeenCalledTimes(3);
+      expect(sent).toHaveBeenCalledTimes(4);
+    });
+
+    it('leaves an undone trim past 500 to the send guard and marks it over the limit', async () => {
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, countValue, countText, input } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat, sendChatMessage } = await import('../chat.ts');
+      initChat();
+      setDraft(input, 'a'.repeat(MAX_MSG_LENGTH - 1) + GRIN, 'historyUndo');
+      expect(input.textContent).toHaveLength(MAX_MSG_LENGTH + 1);
+      expect(wrapper.classList.contains('limit-over')).toBe(true);
+      expect(countValue.textContent).toBe('-1');
+      expect(countText.textContent).toBe('chat.limit_reached');
+      sendChatMessage();
+      expect(showToast).toHaveBeenCalledWith('chat.msg_truncated');
+      // The send cuts where the emoji starts, never inside it.
+      expect(sent).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'a'.repeat(MAX_MSG_LENGTH - 1) }),
+      );
+    });
+
   });
 
   it('installs bubble copy gestures when the desktop chat starts already visible', async () => {

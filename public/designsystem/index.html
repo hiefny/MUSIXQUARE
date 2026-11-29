@@ -2105,7 +2105,7 @@
                   <div class="block-title">Approaching limit</div>
                   <div
                     class="chat-input-wrapper limit-warning"
-                    style="--chat-limit-progress: 0.8812"
+                    style="--chat-limit-progress: 0.6535"
                   >
                     <div
                       class="chat-input"
@@ -2114,54 +2114,72 @@
                       aria-label="Chat message"
                       data-placeholder="Message or '/' for commands..."
                     >
-                      From 400 the line fills and the count above the arrow shows how much room is
-                      left before the message is too long to send
+                      see you at the gate
                     </div>
+                    <span class="chat-limit-count">35</span>
                     <button type="button" class="chat-send-btn" aria-label="Send message">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
                       </svg>
                     </button>
-                    <span class="chat-limit-count" aria-hidden="true"
-                      ><span class="chat-limit-count-value">12</span></span
-                    >
                   </div>
                 </div>
                 <div class="input-specimen">
-                  <div class="block-title">Over the limit</div>
-                  <div class="chat-input-wrapper limit-over" style="--chat-limit-progress: 1">
+                  <div class="block-title">At limit</div>
+                  <div
+                    class="chat-input-wrapper limit-warning limit-reached"
+                    style="--chat-limit-progress: 1"
+                  >
                     <div
                       class="chat-input"
                       contenteditable="true"
                       role="textbox"
                       aria-label="Chat message"
-                      aria-invalid="true"
                       data-placeholder="Message or '/' for commands..."
                     >
-                      Past 500 the line turns red, the count goes below zero and the message waits
-                      until it is short enough to send
+                      see you at the gate
                     </div>
-                    <button
-                      type="button"
-                      class="chat-send-btn"
-                      aria-label="Send message"
-                      aria-disabled="true"
-                    >
+                    <span class="chat-limit-count">0</span>
+                    <button type="button" class="chat-send-btn" aria-label="Send message">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
                       </svg>
                     </button>
-                    <span class="chat-limit-count" aria-hidden="true"
-                      ><span class="chat-limit-count-value">&minus;12</span></span
+                  </div>
+                </div>
+                <div class="input-specimen">
+                  <div class="block-title">Limit hit</div>
+                  <div
+                    class="chat-input-wrapper limit-warning limit-reached limit-flash"
+                    style="--chat-limit-progress: 1"
+                  >
+                    <div
+                      class="chat-input"
+                      contenteditable="true"
+                      role="textbox"
+                      aria-label="Chat message"
+                      data-placeholder="Message or '/' for commands..."
                     >
+                      see you at the gate
+                    </div>
+                    <span class="chat-limit-count">0</span>
+                    <button type="button" class="chat-send-btn" aria-label="Send message">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
+                      </svg>
+                    </button>
                   </div>
                 </div>
               </div>
               <p class="input-note">
-                The message limit is soft: nothing typed is cut, and only a paste that would make
-                the message longer than 2000 is shortened. The count uses the same unit the app
-                sends, so an emoji can take 2 or more. A send over the limit shakes the composer
-                once and is announced; with reduced motion only the red line and the count show.
+                From 400 to 500 the chat underline fills with a 2px warning gauge, and the number
+                left shows above the send arrow. The number counts what the message sends, so an
+                emoji takes 2 or more. Input that does not fit is cut where a whole character ends.
+                The line then flashes red for 560ms and the field shakes for 400ms, or only flashes
+                with reduced motion. A cut paste shows a toast. Text typed with an input method is
+                trimmed once it is committed. Screen readers read the number left as the field's
+                description and hear once, after typing pauses, that the limit is reached. When
+                input was cut and the message is sent before that pause, the toast says so instead.
               </p>
             </div>
 
@@ -2210,15 +2228,7 @@
                   <span class="tok">Underline</span><span class="val">2px</span
                   ><span class="use"
                     >Rest --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled,
-                    value error or message over the limit --danger-foreground, disabled
-                    --surface-3</span
-                  >
-                </div>
-                <div class="token-row">
-                  <span class="tok">Limit count</span><span class="val">12 / 600 / 18</span
-                  ><span class="use"
-                    >--warning-foreground from 400, --danger-foreground below zero; over the send
-                    arrow, tabular figures</span
+                    value error or limit hit --danger-foreground, disabled --surface-3</span
                   >
                 </div>
                 <div class="token-row">
@@ -2233,6 +2243,14 @@
                     --primary keyboard ring inside</span
                   >
                 </div>
+                <div class="token-row">
+                  <span class="tok">Number left</span
+                  ><span class="val">12 / 600 / 18, tabular figures</span
+                  ><span class="use"
+                    >From 100 left, above the send arrow; --text-sub, --warning-foreground at
+                    0</span
+                  >
+                </div>
               </div>
               <div class="tokens">
                 <div class="token-header" aria-hidden="true">
@@ -2244,7 +2262,7 @@
                   ><span class="use">#eeeeee / #303540 / #ffffff / #000000</span>
                 </div>
                 <div class="token-row">
-                  <span class="tok">Label, hint and progress</span
+                  <span class="tok">Label, hint, progress and number left</span
                   ><span class="val">--text-sub</span
                   ><span class="use">#a1a1aa / #495057 / #f2f2f2 / #111111</span>
                 </div>
@@ -2266,7 +2284,8 @@
                   ><span class="use">#f59e0b / #f59e0b / #6b4100 / #6b4100</span>
                 </div>
                 <div class="token-row">
-                  <span class="tok">Limit count</span><span class="val">--warning-foreground</span
+                  <span class="tok">Number left at 0</span
+                  ><span class="val">--warning-foreground</span
                   ><span class="use">#f59e0b / #6b4100 / #f59e0b / #6b4100</span>
                 </div>
                 <div class="token-row">
@@ -2298,10 +2317,9 @@
                 </li>
                 <li>The blue underline is the focus mark. No field draws a ring.</li>
                 <li>
-                  The chat limit is soft. From 400 a 2px --warning-filled gauge fills the underline
-                  and the count shows what is left; past 500 the line stays --danger-foreground
-                  until the message is short enough, the count goes below zero and the send waits.
-                  Nothing typed is cut.
+                  The chat composer draws a 2px --warning-filled gauge over its underline from 400
+                  to 500 and shows the number left. Input past 500 is cut, turns the underline
+                  --danger-foreground and shakes briefly before settling on full warning.
                 </li>
               </ul>
             </div>

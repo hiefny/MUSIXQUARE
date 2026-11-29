@@ -935,8 +935,8 @@ describe('the design-system page mirrors the field family', () => {
       ['.dialog-input.invalid', '.dialog-input:focus'],
       ['.dialog-input-split.invalid .dialog-input-segment', '.dialog-input-segment:focus'],
       [SYNC_INVALID, '.chat-input-wrapper:focus-within'],
-      // A message over the limit: the same red, until it is short enough.
-      ['.chat-input-wrapper.limit-over', '.chat-input-wrapper:focus-within'],
+      // A chat limit hit, and text an undo left past the limit: the same red.
+      ['.chat-input-wrapper:is(.limit-flash, .limit-over)', '.chat-input-wrapper:focus-within'],
       [YOUTUBE_INVALID, '.yt-search-input-wrapper:focus-within'],
     ];
     for (const [selector, focused] of invalid) {
@@ -1005,8 +1005,8 @@ describe('the design-system page mirrors the field family', () => {
         '.clearable-editor-button:focus-visible',
         all(`${KEYBOARD} .clearable-editor-button:focus-visible`, BASE),
       ],
-      // The soft message limit: the gauge, the red line past 500, the count
-      // above the send arrow and the idle arrow while the message is too long.
+      // The chat limit: the gauge, the red line of a hit, the number left
+      // above the send arrow and the room the row keeps for it.
       [
         '.chat-drawer-input .chat-input-wrapper::after',
         BASE,
@@ -1020,46 +1020,29 @@ describe('the design-system page mirrors the field family', () => {
         ['opacity'],
       ],
       [
-        '.chat-drawer-input .chat-input-wrapper.limit-over',
+        '.chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over)',
         BASE,
-        '.chat-input-wrapper.limit-over',
-        ['border-bottom-color'],
+        '.chat-input-wrapper:is(.limit-flash, .limit-over)',
+        ['border-bottom-color', 'transition'],
       ],
       [
-        '.chat-drawer-input .chat-input-wrapper.limit-over::after',
+        '.chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over)::after',
         BASE,
-        '.chat-input-wrapper.limit-over::after',
-        ['opacity'],
+        '.chat-input-wrapper:is(.limit-flash, .limit-over)::after',
+        ['opacity', 'transition'],
+      ],
+      ['.chat-limit-count', BASE, '.chat-limit-count', all('.chat-limit-count', BASE)],
+      [
+        '.chat-drawer-input .chat-input-wrapper.limit-warning',
+        BASE,
+        '.chat-input-wrapper.limit-warning',
+        ['min-height'],
       ],
       [
-        '.chat-limit-count',
+        '.chat-input-wrapper.limit-reached .chat-limit-count',
         BASE,
-        '.chat-limit-count',
-        [
-          'position',
-          'right',
-          'bottom',
-          'min-width',
-          'color',
-          'font-size',
-          'font-weight',
-          'line-height',
-          'font-variant-numeric',
-          'text-align',
-          'white-space',
-        ],
-      ],
-      [
-        '.chat-drawer-input .chat-input-wrapper.limit-over > .chat-limit-count',
-        BASE,
-        '.chat-input-wrapper.limit-over > .chat-limit-count',
+        '.chat-input-wrapper.limit-reached .chat-limit-count',
         ['color'],
-      ],
-      [
-        '.chat-drawer-input .chat-input-wrapper.limit-over > .chat-send-btn',
-        BASE,
-        '.chat-input-wrapper.limit-over > .chat-send-btn',
-        ['color', 'cursor'],
       ],
     ];
     const drift: string[] = [];
@@ -1075,6 +1058,11 @@ describe('the design-system page mirrors the field family', () => {
       }
     }
     expect(drift).toEqual([]);
+    // The number left is placed by an explicit side, which rtl.css mirrors: a
+    // logical inset compiles to :is() selectors the legacy TV build refuses.
+    const countProperties = all('.chat-limit-count', BASE);
+    expect(countProperties).toContain('right');
+    expect(countProperties.filter((property) => property.startsWith('inset'))).toEqual([]);
     // The clear button's 44px target, which the app's script sizes.
     const clear = pageDeclarations('.clearable-editor-button');
     expect([clear.width, clear.height]).toEqual(['44px', '44px']);

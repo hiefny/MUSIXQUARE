@@ -4,7 +4,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CHAT_LIMIT_WARN_START, CHAT_PASTE_MAX_LENGTH } from '../../chat/message-length.ts';
 import en from '../../i18n/en.ts';
 
 const PLAY_PATH = 'M8 5v14l11-7z';
@@ -1095,14 +1094,7 @@ describe('public design-system page contract', () => {
       'Connection problem',
       'Joining (disabled)',
     ]);
-    // No field is aria-disabled; only the send arrow of a message over the
-    // limit, which the app marks so while it refuses to send.
-    expect(
-      [...card.querySelectorAll('[aria-disabled]')].map((element) => [
-        element.className,
-        text(element.closest('.input-specimen')?.querySelector('.block-title')),
-      ]),
-    ).toEqual([['chat-send-btn', 'Over the limit']]);
+    expect(card.querySelector('[aria-disabled]')).toBeNull();
     const nickname = stateFrames.slice(0, 4).map((frame) => {
       const box = frame.querySelector<HTMLElement>('.dialog-input')!;
       const hint = frame.querySelector<HTMLElement>(':scope > .dialog-hint');
@@ -1180,7 +1172,7 @@ describe('public design-system page contract', () => {
       [...card.querySelectorAll<HTMLElement>('[aria-invalid="true"]')].map((field) =>
         text(field.closest('.input-specimen')?.querySelector('.block-title')),
       ),
-    ).toEqual(['Code entry', 'Error', 'Wrong code', 'Over the limit']);
+    ).toEqual(['Code entry', 'Error', 'Wrong code']);
     expect(card.querySelectorAll('[data-state="focus"]')).toHaveLength(3);
     expect(card.querySelectorAll('.dialog-input[data-state="focus"]')).toHaveLength(1);
 
@@ -1283,28 +1275,28 @@ describe('public design-system page contract', () => {
       'Message',
       'Send focused',
       'Approaching limit',
-      'Over the limit',
+      'At limit',
+      'Limit hit',
     ]);
-    // The message row and the send-focused row share one grid; the limit
-    // specimens wrap to two lines and sit in their own, so the row stays 48.
-    expect(composers[0]?.parentElement).toBe(composers[1]?.parentElement);
-    expect(composers[2]?.parentElement).toBe(composers[3]?.parentElement);
+    // The limit specimens keep their own grid, so the message row stays 48.
     expect(composers[2]?.parentElement).not.toBe(composers[0]?.parentElement);
+    expect(composers.slice(2).map((frame) => frame.parentElement)).toEqual(
+      Array(3).fill(composers[2]?.parentElement),
+    );
     expect(
       composers.map((frame) => {
         const wrapper = frame.querySelector<HTMLElement>('.chat-input-wrapper')!;
         const send = wrapper.querySelector<HTMLButtonElement>('.chat-send-btn')!;
-        const count = wrapper.querySelector<HTMLElement>(':scope > .chat-limit-count');
+        const count = wrapper.querySelector('.chat-limit-count');
         return {
           count: count ? text(count) : null,
-          countHidden: count?.getAttribute('aria-hidden') ?? null,
+          countBeforeSend: count ? count.nextElementSibling === send : null,
+          flash: wrapper.classList.contains('limit-flash'),
           focus: wrapper.dataset.state === 'focus' && send.dataset.state === 'focus',
-          invalid: wrapper.querySelector('.chat-input')?.getAttribute('aria-invalid') ?? null,
-          over: wrapper.classList.contains('limit-over'),
           placeholder: wrapper.querySelector('.chat-input')?.getAttribute('data-placeholder'),
           progress: wrapper.style.getPropertyValue('--chat-limit-progress').trim(),
+          reached: wrapper.classList.contains('limit-reached'),
           send: send.getAttribute('aria-label'),
-          sendDisabled: send.getAttribute('aria-disabled'),
           value: text(wrapper.querySelector('.chat-input')),
           warning: wrapper.classList.contains('limit-warning'),
         };
@@ -1312,67 +1304,72 @@ describe('public design-system page contract', () => {
     ).toEqual([
       {
         count: null,
-        countHidden: null,
+        countBeforeSend: null,
+        flash: false,
         focus: false,
-        invalid: null,
-        over: false,
         placeholder: en['chat.placeholder'],
         progress: '',
+        reached: false,
         send: en['chat.send'],
-        sendDisabled: null,
         value: '',
         warning: false,
       },
       {
         count: null,
-        countHidden: null,
+        countBeforeSend: null,
+        flash: false,
         focus: true,
-        invalid: null,
-        over: false,
         placeholder: en['chat.placeholder'],
         progress: '',
+        reached: false,
         send: en['chat.send'],
-        sendDisabled: null,
         value: 'on my way',
         warning: false,
       },
+      // 465 of 500: (465 - 399) / 101 of the gauge, 35 left.
       {
-        // 488 of 500: (488 - 399) / 101 of the line, 12 left.
-        count: '12',
-        countHidden: 'true',
+        count: '35',
+        countBeforeSend: true,
+        flash: false,
         focus: false,
-        invalid: null,
-        over: false,
         placeholder: en['chat.placeholder'],
-        progress: ((488 - 399) / 101).toFixed(4),
+        progress: '0.6535',
+        reached: false,
         send: en['chat.send'],
-        sendDisabled: null,
-        value:
-          'From 400 the line fills and the count above the arrow shows how much room is left before the message is too long to send',
+        value: 'see you at the gate',
         warning: true,
       },
+      // At 500 the message still sends: full yellow, no red.
       {
-        count: '\u221212',
-        countHidden: 'true',
+        count: '0',
+        countBeforeSend: true,
+        flash: false,
         focus: false,
-        invalid: 'true',
-        over: true,
         placeholder: en['chat.placeholder'],
         progress: '1',
+        reached: true,
         send: en['chat.send'],
-        sendDisabled: 'true',
-        value:
-          'Past 500 the line turns red, the count goes below zero and the message waits until it is short enough to send',
-        warning: false,
+        value: 'see you at the gate',
+        warning: true,
+      },
+      // The red lasts 560ms after input that did not fit.
+      {
+        count: '0',
+        countBeforeSend: true,
+        flash: true,
+        focus: false,
+        placeholder: en['chat.placeholder'],
+        progress: '1',
+        reached: true,
+        send: en['chat.send'],
+        value: 'see you at the gate',
+        warning: true,
       },
     ]);
     const notes = [...(buttons?.querySelectorAll(':scope > .input-note') ?? [])].map(text);
     expect(notes[1]).toBe(
-      'The message limit is soft: nothing typed is cut, and only a paste that would make the message longer than 2000 is shortened. The count uses the same unit the app sends, so an emoji can take 2 or more. A send over the limit shakes the composer once and is announced; with reduced motion only the red line and the count show.',
+      "From 400 to 500 the chat underline fills with a 2px warning gauge, and the number left shows above the send arrow. The number counts what the message sends, so an emoji takes 2 or more. Input that does not fit is cut where a whole character ends. The line then flashes red for 560ms and the field shakes for 400ms, or only flashes with reduced motion. A cut paste shows a toast. Text typed with an input method is trimmed once it is committed. Screen readers read the number left as the field's description and hear once, after typing pauses, that the limit is reached. When input was cut and the message is sent before that pause, the toast says so instead.",
     );
-    // The note's numbers are the app's.
-    expect(notes[1]).toContain(String(CHAT_PASTE_MAX_LENGTH));
-    expect(CHAT_LIMIT_WARN_START).toBe(400);
 
     // Spec: the parts, then the color roles with the values of every palette.
     const tables = [...(spec?.querySelectorAll<HTMLElement>(':scope > .tokens') ?? [])];
@@ -1394,9 +1391,9 @@ describe('public design-system page contract', () => {
       'Line, progress and result',
       'Line, error',
       'Underline',
-      'Limit count',
       'Disabled',
       'Buttons in a field',
+      'Number left',
     ]);
     expect(Object.fromEntries(parts.map(([part, value]) => [part, value]))).toEqual(
       expect.objectContaining({
@@ -1407,17 +1404,11 @@ describe('public design-system page contract', () => {
         'Line, progress and result': '12 / 600 / 18',
         'Line, error': '12 / 600 / 18',
         Underline: '2px',
-        'Limit count': '12 / 600 / 18',
+        'Number left': '12 / 600 / 18, tabular figures',
       }),
     );
     expect(parts[0]?.[1]).toMatch(/^32 \/ 700, box 56; join code 24 \/ 700 \/ 32 under 360px/u);
     expect(parts[7]?.[2]).toMatch(/^--danger-foreground/u);
-    expect(parts[8]?.[2]).toBe(
-      'Rest --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled, value error or message over the limit --danger-foreground, disabled --surface-3',
-    );
-    expect(parts[9]?.[2]).toBe(
-      '--warning-foreground from 400, --danger-foreground below zero; over the send arrow, tabular figures',
-    );
     const palette = (token: string): string =>
       ['dark', 'light', 'contrast-dark', 'contrast-light']
         .map(
@@ -1430,14 +1421,15 @@ describe('public design-system page contract', () => {
         .join(' / ');
     expect(rows(tables[1])).toEqual([
       ['Value and caret', '--text-main', palette('--text-main')],
-      ['Label, hint and progress', '--text-sub', palette('--text-sub')],
+      ['Label, hint, progress and number left', '--text-sub', palette('--text-sub')],
       ['Placeholder and clear', '--text-muted', palette('--text-muted')],
       ['Rest underline and idle buttons', '--surface-3', palette('--surface-3')],
       ['Focus', '--primary', palette('--primary')],
       ['Limit gauge', '--warning-filled', '#f59e0b / #f59e0b / #6b4100 / #6b4100'],
-      // Light, in both contrasts, reads the warning brown as text.
-      ['Limit count', '--warning-foreground', '#f59e0b / #6b4100 / #f59e0b / #6b4100'],
-      // Only high contrast light darkens the red (#a4001d).
+      // 7.9:1 or more on --surface-1 and --bg in every palette.
+      ['Number left at 0', '--warning-foreground', '#f59e0b / #6b4100 / #f59e0b / #6b4100'],
+      // The value error and the limit hit line. Only high contrast light
+      // darkens the red (#a4001d).
       ['Error', '--danger-foreground', '#ff3b30 / #ff3b30 / #ff3b30 / #a4001d'],
     ]);
 
@@ -1451,7 +1443,7 @@ describe('public design-system page contract', () => {
       "The line follows the field: centered under a code, at the text's start under an entry.",
       'Dialogs keep one line of space under the field, so nothing moves when an error appears.',
       'The blue underline is the focus mark. No field draws a ring.',
-      'The chat limit is soft. From 400 a 2px --warning-filled gauge fills the underline and the count shows what is left; past 500 the line stays --danger-foreground until the message is short enough, the count goes below zero and the send waits. Nothing typed is cut.',
+      'The chat composer draws a 2px --warning-filled gauge over its underline from 400 to 500 and shows the number left. Input past 500 is cut, turns the underline --danger-foreground and shakes briefly before settling on full warning.',
     ]);
     // Lines under a field end without a full stop (the copy policy).
     expect(

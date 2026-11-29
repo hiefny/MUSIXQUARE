@@ -648,6 +648,19 @@ describe('Chat Module', () => {
     }
   });
 
+  it('still keeps the message on one line', async () => {
+    document.body.innerHTML =
+      '<div class="chat-input-wrapper"><div id="chat-input" contenteditable="true"></div></div>';
+    const { initChat } = await import('../chat.ts');
+    initChat();
+    const input = document.getElementById('chat-input')!;
+    for (const inputType of ['insertParagraph', 'insertLineBreak']) {
+      const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType });
+      input.dispatchEvent(event);
+      expect(event.defaultPrevented, inputType).toBe(true);
+    }
+  });
+
   describe('message limit', () => {
     const GRIN = '\u{1F600}';
 

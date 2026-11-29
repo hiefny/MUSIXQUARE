@@ -1245,7 +1245,8 @@ describe('Chat Module', () => {
         vi.advanceTimersByTime(HOLD * 2);
         expect(spoken('chat.limit_reached')).toBe(1);
 
-        // A send that lands after the sheet closed reports no cut from before.
+        // A send that lands after the sheet closed still says that the
+        // stopped key's input was cut: the close settled it unsaid.
         const full = 'n'.repeat(MAX_MSG_LENGTH);
         setDraft(input, 'n'.repeat(MAX_MSG_LENGTH - 1), 'deleteContentBackward');
         setDraft(input, full);
@@ -1253,7 +1254,76 @@ describe('Chat Module', () => {
         toggleChatDrawer();
         sendChatMessage();
         expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: full }));
-        expect(showToast).not.toHaveBeenCalled();
+        expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+      } finally {
+        if (drawer.classList.contains('open')) toggleChatDrawer();
+      }
+    });
+
+    it('says a cut the phone sheet closed on once, by the send or by the pause after it opens', async () => {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
+      });
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { input, status } = mountComposer(true);
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat, sendChatMessage, toggleChatDrawer } = await import('../chat.ts');
+      initChat();
+      const drawer = document.getElementById('chat-drawer')!;
+      // An input method commit cut at the limit, and the sheet closes before
+      // the pause has run: nothing is said while it is closed.
+      const cutThenClose = (letter: string): string => {
+        input.focus();
+        const base = letter.repeat(MAX_MSG_LENGTH - 2);
+        setDraft(input, base);
+        input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+        input.textContent = `${base}日本語`;
+        placeCaret(input, base.length + 3);
+        input.dispatchEvent(new CompositionEvent('compositionend', { data: '日本語' }));
+        expect(input.textContent).toBe(`${base}日本`);
+        toggleChatDrawer();
+        expect(drawer.classList.contains('open')).toBe(false);
+        vi.advanceTimersByTime(HOLD * 2);
+        expect(status.textContent).toBe('');
+        return `${base}日本`;
+      };
+      try {
+        toggleChatDrawer();
+
+        // Sent at once after the sheet opens: the send says it was cut.
+        const first = cutThenClose('r');
+        toggleChatDrawer();
+        input.focus();
+        sendChatMessage();
+        expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: first }));
+        expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+        vi.advanceTimersByTime(HOLD * 2);
+        expect(spoken('chat.limit_reached')).toBe(0);
+
+        // Left until the pause after opening has run: announced once, and the
+        // send says nothing more.
+        const second = cutThenClose('s');
+        toggleChatDrawer();
+        input.focus();
+        vi.advanceTimersByTime(HOLD);
+        expect(status.textContent).toBe('chat.limit_reached');
+        expect(spoken('chat.limit_reached')).toBe(1);
+        sendChatMessage();
+        expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: second }));
+        expect(showToast).toHaveBeenCalledTimes(1);
+
+        // A message that only reached the limit lost nothing: its send says nothing.
+        const plain = 't'.repeat(MAX_MSG_LENGTH);
+        setDraft(input, plain);
+        toggleChatDrawer();
+        toggleChatDrawer();
+        input.focus();
+        sendChatMessage();
+        expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: plain }));
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(sent).toHaveBeenCalledTimes(3);
       } finally {
         if (drawer.classList.contains('open')) toggleChatDrawer();
       }

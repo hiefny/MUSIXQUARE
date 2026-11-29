@@ -1130,10 +1130,11 @@ let _lastSentTs = 0;
 
 /**
  * Set by the composer: true, once per limit episode, when the limit cut or
- * refused input in the last moments (its red flash is still on) and nothing
- * has said so yet. A send then clears the composer before that could be
- * seen or heard, for example when an input method's commit is cut and Enter
- * follows at once, so the send says so, as its own cut does.
+ * refused input in the last moments (its red flash is still on, or the phone
+ * sheet's close settled it before the pause ran out) and nothing has said so
+ * yet. A send then clears the composer before that could be seen or heard,
+ * for example when an input method's commit is cut and Enter follows at
+ * once, so the send says so, as its own cut does.
  */
 let _takeUnspokenLimitCut: () => boolean = () => false;
 
@@ -1565,6 +1566,9 @@ export function initChat(): void {
     // red flash and one polite announcement. -1: no episode.
     let _limitEpisodeLength = -1;
     let _limitAnnounced = false;
+    // A cut or a stopped key whose flash the phone sheet's close settled
+    // before anything said so: a send that comes first still says it.
+    let _limitHitUnspoken = false;
     const limitCount = getUiElement('chat-limit-count');
     const limitCountValue =
       limitCount?.querySelector<HTMLElement>('.chat-limit-count-value') ?? null;
@@ -1811,6 +1815,7 @@ export function initChat(): void {
       if (_limitEpisodeLength >= 0 && len < _limitEpisodeLength) {
         _limitEpisodeLength = -1;
         _limitAnnounced = false;
+        _limitHitUnspoken = false;
         clearLimitFlash();
         if (limitStatus?.textContent) limitStatus.textContent = '';
       }
@@ -1840,7 +1845,7 @@ export function initChat(): void {
     // instead (boundChatSubmission): the send ends the episode.
     _takeUnspokenLimitCut = () => {
       if (_limitAnnounced || _limitEpisodeLength < 0) return false;
-      if (!wrapper?.classList.contains('limit-flash')) return false;
+      if (!_limitHitUnspoken && !wrapper?.classList.contains('limit-flash')) return false;
       _limitAnnounced = true;
       return true;
     };
@@ -1886,14 +1891,17 @@ export function initChat(): void {
 
     // The phone sheet takes #chat-limit-status off screen when it closes. A
     // pause still running then would say the limit where no one hears it and
-    // count it as said, and its flash would leave a cut for a later send to
-    // report. Closing settles the flash at once and says nothing. Opening
-    // waits again, so an episode the close cut short is announced once the
-    // sheet is back.
+    // count it as said. Closing settles the flash at once and says nothing,
+    // but a cut or a stopped key it settled unsaid stays owed to a send that
+    // comes first. Opening waits again, so an episode the close cut short is
+    // announced once the sheet is back.
     const onChatSheetVisibility = (visible: boolean): void => {
       if (visible) {
         if (_limitEpisodeLength >= 0 && !_limitAnnounced) armLimitSettle();
         return;
+      }
+      if (!_limitAnnounced && wrapper?.classList.contains('limit-flash')) {
+        _limitHitUnspoken = true;
       }
       clearLimitFlash();
       wrapper?.classList.remove('limit-shake');

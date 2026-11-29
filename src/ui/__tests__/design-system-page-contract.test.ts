@@ -1446,7 +1446,7 @@ describe('public design-system page contract', () => {
       ['Rest underline and idle buttons', '--surface-3', palette('--surface-3')],
       ['Focus', '--primary', palette('--primary')],
       ['Limit gauge', '--warning-filled', '#f59e0b / #f59e0b / #6b4100 / #6b4100'],
-      // 7.9:1 or more on --surface-1 and --bg in every palette.
+      // 7.8:1 or more on --surface-1 and --bg in every palette.
       ['Number left at 0', '--warning-foreground', '#f59e0b / #6b4100 / #f59e0b / #6b4100'],
       // The value error and the limit hit line. Only high contrast light
       // darkens the red (#a4001d).

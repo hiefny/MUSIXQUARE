@@ -225,6 +225,71 @@ describe('OS contrast accessibility styles', () => {
     }
   });
 
+  it('keeps the chat number left readable on the composer and the page in every palette', async () => {
+    const root = parseCss(await readFile('css/style.css', 'utf8'));
+    const declarations = (selector: string, context = ''): Record<string, string> => {
+      const found: Record<string, string> = {};
+      root.walkRules((rule) => {
+        const parent = rule.parent;
+        const inMedia = parent?.type === 'atrule' && (parent as { name?: string }).name === 'media';
+        if (inMedia !== Boolean(context)) return;
+        if (context && (parent as { params?: string }).params !== context) return;
+        if (!rule.selectors.map((item) => item.replace(/\s+/gu, ' ')).includes(selector)) return;
+        rule.walkDecls((declaration) => {
+          found[declaration.prop] = declaration.value.trim();
+        });
+      });
+      return found;
+    };
+    // The palettes cascade in this order: base dark, light, more contrast
+    // (a later layer), light more contrast.
+    const base = declarations(':root');
+    const light = declarations("html[data-theme='light']");
+    const more = declarations("html[data-contrast='more']");
+    const lightMore = declarations("html[data-theme='light'][data-contrast='more']");
+    const palettes = {
+      dark: { ...base },
+      light: { ...base, ...light },
+      'more contrast dark': { ...base, ...more },
+      'more contrast light': { ...base, ...light, ...more, ...lightMore },
+    };
+    // The composer paints --surface-1. The number left reads --text-sub, and
+    // --warning-foreground once nothing is left.
+    expect(declarations('.chat-drawer-input').background).toBe('var(--surface-1)');
+    expect(declarations('.chat-limit-count').color).toBe('var(--text-sub)');
+    expect(declarations('.chat-input-wrapper.limit-reached .chat-limit-count').color).toBe(
+      'var(--warning-foreground)',
+    );
+    const rounded = (foreground: string, background: string): number =>
+      Math.round(contrastRatio(foreground, background) * 100) / 100;
+    expect(
+      Object.fromEntries(
+        Object.entries(palettes).map(([name, tokens]) => [
+          name,
+          {
+            left: rounded(tokens['--text-sub']!, tokens['--surface-1']!),
+            atZero: rounded(tokens['--warning-foreground']!, tokens['--surface-1']!),
+          },
+        ]),
+      ),
+    ).toEqual({
+      dark: { left: 6.79, atZero: 8.1 },
+      light: { left: 8.18, atZero: 8.82 },
+      'more contrast dark': { left: 17.68, atZero: 9.22 },
+      'more contrast light': { left: 18.88, atZero: 8.82 },
+    });
+    // The margins the stylesheet and the design-system page give, on the page
+    // background as well: 6.7:1 or more, and 7.8:1 or more at 0.
+    for (const [name, tokens] of Object.entries(palettes)) {
+      for (const surface of ['--surface-1', '--bg']) {
+        const left = contrastRatio(tokens['--text-sub']!, tokens[surface]!);
+        const atZero = contrastRatio(tokens['--warning-foreground']!, tokens[surface]!);
+        expect(left, `${name} on ${surface}`).toBeGreaterThanOrEqual(6.7);
+        expect(atZero, `${name} on ${surface} at 0`).toBeGreaterThanOrEqual(7.8);
+      }
+    }
+  });
+
   it('lets Windows forced colors own the palette while retaining control structure', async () => {
     const css = await readFile('css/style.css', 'utf8');
 

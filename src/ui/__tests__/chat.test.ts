@@ -651,8 +651,9 @@ describe('Chat Module', () => {
   describe('message limit', () => {
     const GRIN = '\u{1F600}';
 
-    function mountComposer() {
-      document.body.innerHTML =
+    /** The composer, alone or inside the chat sheet (a phone layout here). */
+    function mountComposer(inSheet = false) {
+      const composer =
         '<div id="chat-messages"></div>' +
         '<div class="chat-drawer-input"><div class="chat-input-wrapper">' +
         '<input id="chat-ime-dummy" type="text" class="visually-offscreen" />' +
@@ -663,6 +664,9 @@ describe('Chat Module', () => {
         '<span class="sr-only" id="chat-limit-status" role="status" aria-live="polite" aria-atomic="true"></span>' +
         '<button class="chat-send-btn" id="btn-chat-send"></button>' +
         '</div></div>';
+      document.body.innerHTML = inSheet
+        ? `<div id="chat-drawer" tabindex="-1"><div class="chat-drawer-header"></div>${composer}</div>`
+        : composer;
       const wrapper = document.querySelector<HTMLElement>('.chat-input-wrapper')!;
       const count = document.getElementById('chat-limit-count')!;
       return {
@@ -1151,6 +1155,104 @@ describe('Chat Module', () => {
       );
     });
 
+    it('says nothing into a closed phone sheet, and nothing when it opens again', async () => {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
+      });
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, input, status } = mountComposer(true);
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat, sendChatMessage, toggleChatDrawer } = await import('../chat.ts');
+      initChat();
+      const drawer = document.getElementById('chat-drawer')!;
+      try {
+        toggleChatDrawer();
+        expect(drawer.classList.contains('open')).toBe(true);
+        input.focus();
+        setDraft(input, 'k'.repeat(MAX_MSG_LENGTH));
+        expect(typed(input, 'z').defaultPrevented).toBe(true);
+        expect(wrapper.classList.contains('limit-flash')).toBe(true);
+
+        // The sheet closes while the pause runs: the flash settles at once,
+        // and nothing is said into the hidden status region.
+        vi.advanceTimersByTime(HOLD - 1);
+        toggleChatDrawer();
+        expect(wrapper.classList.contains('limit-flash')).toBe(false);
+        expect(wrapper.classList.contains('limit-shake')).toBe(false);
+        vi.advanceTimersByTime(HOLD * 2);
+        expect(status.textContent).toBe('');
+        expect(spoken('chat.limit_reached')).toBe(0);
+
+        // Open again, the number left is back on the field and nothing is
+        // said. Nothing counted as said either: the next stopped key is
+        // announced, once.
+        toggleChatDrawer();
+        input.focus();
+        vi.advanceTimersByTime(HOLD * 2);
+        expect(status.textContent).toBe('');
+        expect(typed(input, 'z').defaultPrevented).toBe(true);
+        vi.advanceTimersByTime(HOLD);
+        expect(status.textContent).toBe('chat.limit_reached');
+        expect(spoken('chat.limit_reached')).toBe(1);
+
+        // A send that lands after the sheet closed reports no cut from before.
+        const full = 'n'.repeat(MAX_MSG_LENGTH);
+        setDraft(input, 'n'.repeat(MAX_MSG_LENGTH - 1), 'deleteContentBackward');
+        setDraft(input, full);
+        expect(typed(input, 'z').defaultPrevented).toBe(true);
+        toggleChatDrawer();
+        sendChatMessage();
+        expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: full }));
+        expect(showToast).not.toHaveBeenCalled();
+      } finally {
+        if (drawer.classList.contains('open')) toggleChatDrawer();
+      }
+    });
+
+    it('says nothing for a commit that lands after the phone sheet closed', async () => {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
+      });
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, countValue, input, status } = mountComposer(true);
+      const { initChat, toggleChatDrawer } = await import('../chat.ts');
+      initChat();
+      const drawer = document.getElementById('chat-drawer')!;
+      try {
+        toggleChatDrawer();
+        input.focus();
+        const base = 'a'.repeat(MAX_MSG_LENGTH - 2);
+        setDraft(input, base);
+        input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+        input.textContent = `${base}ㄱ`;
+        placeCaret(input, base.length + 1);
+        input.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            inputType: 'insertCompositionText',
+            data: 'ㄱ',
+            isComposing: true,
+          }),
+        );
+
+        // The sheet closes mid-composition, and the input method confirms
+        // later, past the limit. Focus has left, so the commit is not cut and
+        // stays marked over the limit, and the pause it starts says nothing.
+        toggleChatDrawer();
+        expect(drawer.classList.contains('open')).toBe(false);
+        input.textContent = `${base}가나다`;
+        input.dispatchEvent(new CompositionEvent('compositionend', { data: '가나다' }));
+        expect(input.textContent).toHaveLength(MAX_MSG_LENGTH + 1);
+        expect(wrapper.classList.contains('limit-over')).toBe(true);
+        expect(countValue.textContent).toBe('-1');
+        vi.advanceTimersByTime(HOLD * 2);
+        expect(status.textContent).toBe('');
+      } finally {
+        if (drawer.classList.contains('open')) toggleChatDrawer();
+      }
+    });
   });
 
   it('installs bubble copy gestures when the desktop chat starts already visible', async () => {

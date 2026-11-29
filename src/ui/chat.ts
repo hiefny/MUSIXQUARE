@@ -611,6 +611,9 @@ export function toggleChatDrawer(
   const backdrop = getUiElement('chat-backdrop');
   if (backdrop) backdrop.classList.toggle('open', opening);
 
+  // The phone sheet carries the composer's status region away when it closes.
+  if (isMobileChatDrawer()) _chatSheetVisibility?.(opening);
+
   if (opening) {
     resetUnread();
     const messages = getUiElement('chat-messages');
@@ -1134,6 +1137,13 @@ let _lastSentTs = 0;
  */
 let _takeUnspokenLimitCut: () => boolean = () => false;
 
+/**
+ * The composer's answer to the phone sheet closing (false) and opening
+ * (true), wired by initChat. The sheet takes the composer's status region
+ * with it, so a limit pause still running must not end in it unheard.
+ */
+let _chatSheetVisibility: ((visible: boolean) => void) | null = null;
+
 function boundChatSubmission(text: string): string {
   if (text.length > MAX_MSG_LENGTH || _takeUnspokenLimitCut()) {
     // The composer's cut: whole characters only, so the sender's own copy
@@ -1560,6 +1570,8 @@ export function initChat(): void {
       limitCount?.querySelector<HTMLElement>('.chat-limit-count-value') ?? null;
     const limitCountText = limitCount?.querySelector<HTMLElement>('.chat-limit-count-text') ?? null;
     const limitStatus = getUiElement('chat-limit-status');
+    // On a phone the composer and its status region live in the chat sheet.
+    const sheet = chatInput.closest<HTMLElement>('#chat-drawer');
 
     /** Read text from contenteditable div */
     function getInputValue(): string {
@@ -1811,6 +1823,9 @@ export function initChat(): void {
     /** One polite announcement per limit episode, once input pauses. */
     function announceLimitReached(): void {
       if (_limitAnnounced || _limitEpisodeLength < 0 || !limitStatus) return;
+      // A closed phone sheet hears nothing, so nothing counts as said there,
+      // even for a commit that lands after the sheet closed.
+      if (sheet && isMobileChatDrawer() && !isChatDrawerOpen()) return;
       _limitAnnounced = true;
       limitStatus.textContent = t('chat.limit_reached');
     }
@@ -1863,6 +1878,19 @@ export function initChat(): void {
       updateLimitGauge();
     }
 
+    // The phone sheet takes #chat-limit-status off screen when it closes. A
+    // pause still running then would say the limit where no one hears it and
+    // count it as said, and its flash would leave a cut for a later send to
+    // report. Closing settles the flash at once and says nothing. Reopening
+    // says nothing either: the number left and its description are back on
+    // the field, and the episode's next stopped key is announced as usual.
+    const onChatSheetVisibility = (visible: boolean): void => {
+      if (visible) return;
+      clearLimitFlash();
+      wrapper?.classList.remove('limit-shake');
+    };
+    _chatSheetVisibility = onChatSheetVisibility;
+
     // Only a shake that ran to its end on the composer row clears the class.
     wrapper?.addEventListener(
       'animationend',
@@ -1880,6 +1908,7 @@ export function initChat(): void {
       () => {
         clearManagedTimer(CHAT_LIMIT_FLASH_TIMER);
         _takeUnspokenLimitCut = () => false;
+        if (_chatSheetVisibility === onChatSheetVisibility) _chatSheetVisibility = null;
         _isLimitShaking = false;
         _limitEpisodeLength = -1;
         wrapper?.classList.remove(

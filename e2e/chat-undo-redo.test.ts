@@ -4,10 +4,16 @@
  *
  * The app makes those edits through the browser's editing commands, so the
  * undo history only holds states the editor really had: undo after a send
- * brings the sent text back, redo empties it again, and redo never replays
+ * brings the sent text back, redo empties it again, and redo does not replay
  * text the app removed. Before App 9.0.849 these edits went around the editing
  * commands, and redo put detached text back: a sent 'hello' came back as
- * 'hellohello', and sent text stacked past the 500 limit.
+ * 'hellohello', and sent text stacked past the 500 limit. One browser path is
+ * left: an undo pressed while the composer cannot be edited (muted, or inert
+ * behind a dialog) is used up without changing it, and a later redo applies
+ * on top of the text. The send still cuts at 500.
+ *
+ * The manual sync value redraws its own text, so it takes no undo or redo at
+ * all (a put-back value merged with the redrawn one into another offset).
  *
  * jsdom has no undo history, so this runs in real engines: the Chromium
  * project (desktop, and a phone viewport for the chat sheet) and the WebKit
@@ -15,10 +21,13 @@
  * need devices. Synthetic text only.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 import { MAX_MSG_LENGTH } from '../src/core/constants.ts';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 import { getPageErrors, trackPageErrors } from './helpers/context-factory.ts';
-import { openChatDrawer } from './helpers/wait.ts';
+import { injectPeerServer } from './helpers/peer-server.ts';
+import { setupHostAndStart } from './helpers/setup-flow.ts';
+import { openChatDrawer, readState } from './helpers/wait.ts';
 
 const UNDO = 'ControlOrMeta+Z';
 const REDO_CANDIDATES = ['ControlOrMeta+Shift+Z', 'ControlOrMeta+Y'] as const;
@@ -405,6 +414,77 @@ test.describe('Chat composer undo and redo', () => {
       seen.push(await fieldText());
     }
     expect(seen).toEqual(['', 'first value', '', 'second', 'second']);
+    expectNoPageErrors(page);
+  });
+});
+
+/** The demo room, whose settings open the manual sync panel (as demo-settings.test.ts). */
+async function enterDemo(page: Page): Promise<void> {
+  await injectPeerServer(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
+  });
+  await page.route('https://demo.musixquare.com/linelight/*.m4a', (route) =>
+    route.fulfill({
+      path: fileURLToPath(new URL('./fixtures/demo-track.mp3', import.meta.url)),
+      contentType: 'audio/mpeg',
+    }),
+  );
+  await setupHostAndStart(page);
+  await page.evaluate(() => {
+    (
+      window as unknown as { __MUSIXQUARE_BUS__: { emit(event: string): void } }
+    ).__MUSIXQUARE_BUS__.emit('demo:enter');
+  });
+  await expect.poll(() => readState(page, 'demo.loading')).toBe(false);
+}
+
+test.describe('Manual sync value undo (Chromium)', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'The demo panel runs in Chromium');
+
+  test('takes no undo or redo, so a redrawn offset never merges with a cleared one', async ({
+    page,
+  }) => {
+    trackPageErrors(page);
+    const redo = await redoKey(page);
+    await enterDemo(page);
+    await page.locator('#btn-demo-settings').click();
+    await page.locator('#btn-demo-sync').click();
+    await expect(page.locator('#manual-sync-overlay')).toHaveClass(/show/);
+    const editor = page.locator('#manual-sync-value');
+    await editor.fill('120');
+    await editor.press('Enter');
+    await expect.poll(() => readState(page, 'sync.localOffset')).toBe(0.12);
+
+    // The clear button, then leaving the field, which redraws the value.
+    await editor.click();
+    const clear = page.locator('#manual-sync-value + .clearable-editor-button');
+    await expect(clear).toBeVisible();
+    await clear.click();
+    await expect(editor).toHaveText('');
+    await page.keyboard.press('Tab');
+    await expect(editor).toHaveText('+120');
+    await editor.click();
+    await page.keyboard.press(UNDO);
+    await expect(editor).toHaveText('+120');
+    await page.keyboard.press(redo);
+    await expect(editor).toHaveText('+120');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => readState(page, 'sync.localOffset')).toBe(0.12);
+
+    // A keyboard delete, as on 9.0.848, is safe the same way.
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Tab');
+    await expect(editor).toHaveText('+120');
+    await editor.click();
+    await page.keyboard.press(UNDO);
+    await page.keyboard.press(UNDO);
+    await page.keyboard.press(redo);
+    await expect(editor).toHaveText('+120');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => readState(page, 'sync.localOffset')).toBe(0.12);
     expectNoPageErrors(page);
   });
 });

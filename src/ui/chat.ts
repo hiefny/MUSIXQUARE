@@ -1172,8 +1172,10 @@ function boundChatSubmission(text: string): string {
 /**
  * Empties the composer for a local command. `asEdit` clears it through the
  * editing commands first (see _clearComposerAsEdit), which may focus it;
- * false where focus has moved on, as into a dialog the command opened, which
- * a selection inside the composer would take back.
+ * false where focus has moved on. The account dialog that PRO /nick opens
+ * already makes the composer inert, so neither focus nor a selection inside
+ * it could take focus back there; this guards a later command that moves
+ * focus without that.
  */
 function resetChatEditable(input: HTMLDivElement, asEdit = true): void {
   if (asEdit) _clearComposerAsEdit(input);

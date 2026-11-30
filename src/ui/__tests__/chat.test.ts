@@ -719,6 +719,37 @@ describe('Chat Module', () => {
       expect(document.activeElement).toBe(input);
     });
 
+    it('clears directly when a command moved focus into a dialog (jsdom model)', async () => {
+      // In the app the account dialog also makes the composer inert, which
+      // blocks focus and the command there. jsdom has no inert, so this pins
+      // the argument that keeps the selection out of the composer.
+      const { sendChatMessage, input } = await mountAppComposer('/nick Alice');
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: [],
+      });
+      const dialogInput = document.createElement('input');
+      document.body.appendChild(dialogInput);
+      const unsubscribe = bus.on('account:open', () => dialogInput.focus());
+      const { calls } = installEditingCommands();
+      const clear = vi.spyOn(input, 'replaceChildren');
+      try {
+        sendChatMessage();
+
+        expect(calls).toEqual([]);
+        expect(clear).toHaveBeenCalledOnce();
+        expect(input.textContent).toBe('');
+        expect(document.activeElement).toBe(dialogInput);
+      } finally {
+        unsubscribe();
+      }
+    });
+
     it('leaves a composer that initChat did not wire to the direct clear', async () => {
       await mountAppComposer('wired');
       const { calls } = installEditingCommands();

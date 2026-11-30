@@ -23,7 +23,7 @@ afterEach(async () => {
   runtime = undefined;
 });
 
-async function harness(owned = true) {
+async function harness(owned = true, options: { frontControl?: boolean } = {}) {
   const bundled = await build({
     absWorkingDir: repository,
     stdin: {
@@ -56,6 +56,7 @@ async function harness(owned = true) {
           }
           return front.fetch(request, {
             MUSIXQUARE_ADMIN_DB: db,
+            MUSIXQUARE_SERVICE_CONTROL: ${options.frontControl ? 'binding' : 'undefined'},
             PRO_ROOM_RATE_LIMIT_SECRET: 'test-only-secret-with-at-least-32-bytes',
             ALLOWED_ORIGINS: 'https://musixquare.test',
             PRO_ROOMS: {
@@ -123,20 +124,22 @@ async function harness(owned = true) {
             if (path === '/counts') return Response.json(counts);
             counts[path] = (counts[path] || 0) + 1;
             const snapshot = { ...config };
-            await new Promise(resolve => setTimeout(resolve, snapshot.delay));
+            const statusRead = path.includes('service-maintenance');
+            const delay = statusRead && snapshot.maintenanceDelay !== undefined ? snapshot.maintenanceDelay : snapshot.delay;
+            await new Promise(resolve => setTimeout(resolve, delay));
             if (snapshot.controlFailure && path.startsWith('/internal/')) {
               return Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 });
             }
             const row = { room_code: '000000', room_generation: snapshot.generation, status: snapshot.status };
             if (path === '/list') return Response.json({ results: [row] });
             if (path === '/recheck') return Response.json(row);
-            if (path.includes('service-maintenance')) {
+            if (statusRead) {
               return new Response(null, { headers: {
                 'X-Musixquare-Service-Control-Version': '1',
-                'X-Musixquare-Service-Control-Enabled': '0',
-                'X-Musixquare-Service-Control-Revision': '1',
+                'X-Musixquare-Service-Control-Enabled': snapshot.maintenance ? '1' : '0',
+                'X-Musixquare-Service-Control-Revision': snapshot.maintenance ? '2' : '1',
                 'X-Musixquare-Service-Control-Updated-At': '1800000000000',
-                'X-Musixquare-Service-Control-Activated-At': 'null',
+                'X-Musixquare-Service-Control-Activated-At': snapshot.maintenance ? '1800000000000' : 'null',
               } });
             }
             return Response.json({ announcementState: {
@@ -160,8 +163,8 @@ async function harness(owned = true) {
     async counts() {
       return (await (await slow.fetch('http://slow/counts')).json()) as Record<string, number>;
     },
-    async expire() {
-      await front.fetch('http://front/clock?offset=6000');
+    async expire(offset = 6000) {
+      await front.fetch(`http://front/clock?offset=${offset}`);
     },
     async read(path = '/v1/rooms/000000/snapshot', deadline = 4000) {
       const response = await runtime!.dispatchFetch(`http://localhost${path}?deadline=${deadline}`);
@@ -324,6 +327,41 @@ describe('request lifetime of shared Worker reads (workerd)', () => {
       ).toBe(2);
     },
   );
+
+  it('serves the PRO front from the last known maintenance state while its owned refresh stalls', async () => {
+    const test = await harness(true, { frontControl: true });
+    expect((await test.read()).status).toBe(200);
+
+    // The control read now stalls past its own 2 s deadline. A front that
+    // waited for it would miss the App's 1.8 s deadline here and answer 502.
+    await test.expire(6_000);
+    await test.configure({ maintenanceDelay: 2_700 });
+    expect(await test.read(undefined, 1_800)).toMatchObject({
+      status: 200,
+      body: { objectName: '000000:generation:0' },
+    });
+    // The refresh, kept alive by its request's waitUntil, times out on its own
+    // while the front keeps serving the last known state.
+    await pause(2_300);
+    expect((await test.read(undefined, 1_800)).status).toBe(200);
+
+    // A refresh that sees maintenance closes the gate for the requests after
+    // it. Requests are served until one lands, however long a stalled refresh
+    // still in flight takes to time out first.
+    await test.configure({ maintenanceDelay: 0, maintenance: true });
+    await test.expire(20_000);
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 12 && statuses.at(-1) !== 503; attempt += 1) {
+      if (attempt > 0) await pause(500);
+      const response = await test.read(undefined, 1_800);
+      statuses.push(response.status);
+      if (response.status === 503) {
+        expect(response.body).toMatchObject({ error: 'SERVICE_MAINTENANCE' });
+      }
+    }
+    expect(statuses.at(-1)).toBe(503);
+    expect(statuses.slice(0, -1).every((status) => status === 200)).toBe(true);
+  });
 
   it.each(['maintenance', 'announcement'] as const)(
     'does not let an older unowned %s timeout overwrite a newer successful read',

@@ -1,4 +1,4 @@
-import { ProRoomDiagnostics } from './pro-room-diagnostics.ts';
+import { ProRoomDiagnostics, maintenanceGateDiagnostic } from './pro-room-diagnostics.ts';
 import {
   deriveStandardRoomMemberId,
   verifyStandardRoomAccountAssertion,
@@ -19,9 +19,13 @@ import {
 } from './signaling-diagnostics.ts';
 import {
   consumeAbuseRateLimit,
+  gateFailStaticServiceMaintenance,
   gateServiceMaintenance,
   readAppBuildFloor,
+  readFailStaticServiceMaintenance,
   readServiceMaintenance,
+  serviceMaintenanceResponse,
+  type FailStaticServiceMaintenanceRead,
 } from './service-maintenance.ts';
 import {
   APP_UPDATE_REQUIRED_CODE,
@@ -652,6 +656,11 @@ const MAX_GUEST_BINDINGS = 256;
 // closed until an inactive binding expires.
 const GUEST_BINDING_RECONNECT_TTL_MS = 5 * 60_000;
 const METRICS_TABLE = 'mxqr_metric_buckets';
+// PRO sockets the maintenance gate closes. They happen exactly while
+// maintenance reads as enabled, when every other metric is skipped; the
+// `_unavailable` detail marks a close without a usable maintenance state.
+const PRO_MAINTENANCE_CLOSE_METRIC = 'pro_realtime_maintenance_closed';
+const PRO_MAINTENANCE_UNAVAILABLE_CLOSE_METRIC = 'pro_realtime_maintenance_closed_unavailable';
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
   'x-content-type-options': 'nosniff',
@@ -1635,7 +1644,9 @@ async function recordMetric(
   now = Date.now(),
   detailEvent?: string,
 ): Promise<void> {
-  if ((await readServiceMaintenance(env)).enabled) return;
+  if (event !== PRO_MAINTENANCE_CLOSE_METRIC && (await readServiceMaintenance(env)).enabled) {
+    return;
+  }
   const db = getMetricsDb(env);
   if (!db || !event) return;
   const bucketMinute = Math.floor(now / 60000);
@@ -2505,6 +2516,13 @@ export class MusixquareRoom {
     roomGeneration: this.proRoomMeta?.roomGeneration,
     versionId: workerVersionFields(this.env).workerVersionId,
   }));
+  // Lets concurrent PRO frames share one maintenance refresh. The object's own
+  // I/O context keeps that read alive.
+  private readonly maintenanceReadOwner = {
+    waitUntil: (promise: Promise<unknown>) => {
+      this.state.waitUntil?.(promise);
+    },
+  };
   private readonly state: DurableObjectStatePort;
   private readonly env: SignalingEnvPort;
   private readonly standardHttpBridgeOnly: boolean;
@@ -3399,6 +3417,28 @@ export class MusixquareRoom {
 
   private recordMetric(event: string, now = Date.now(), detailEvent?: string): void {
     this.defer(recordMetric(this.env, event, now, detailEvent), 'metrics_background');
+  }
+
+  /**
+   * The fail-static maintenance gate of PRO in-session traffic: frames, socket
+   * upgrades and room broadcasts. The last known state decides without
+   * waiting, and concurrent refreshes of this object share one read.
+   */
+  private async readProSessionMaintenance(status?: number) {
+    const maintenance = await readFailStaticServiceMaintenance(this.env, {
+      context: this.maintenanceReadOwner,
+    });
+    const diagnostic = maintenanceGateDiagnostic(maintenance, status);
+    if (diagnostic) this.proAdmissionDiagnostics.record(diagnostic.event, diagnostic.detail);
+    return maintenance;
+  }
+
+  private recordProMaintenanceClose(maintenance: FailStaticServiceMaintenanceRead): void {
+    this.recordMetric(
+      PRO_MAINTENANCE_CLOSE_METRIC,
+      Date.now(),
+      maintenance.basis === 'unavailable' ? PRO_MAINTENANCE_UNAVAILABLE_CLOSE_METRIC : undefined,
+    );
   }
 
   private admittedGuestIds(): Set<string> {
@@ -5651,8 +5691,20 @@ export class MusixquareRoom {
       }
       return this.consumeStandardWsOpenRate();
     }
-    const maintenanceResponse = await gateServiceMaintenance(request, this.env, { format: 'json' });
-    if (maintenanceResponse) return maintenanceResponse;
+    const proRealtimeBroadcast = url.pathname === '/internal/realtime/v1/broadcast';
+    // PRO socket upgrades and room broadcasts are in-session traffic and use
+    // the fail-static gate; every other route keeps the blocking one.
+    if (proRealtimeBroadcast || PRO_ROOM_PATH.test(url.pathname)) {
+      const maintenance = await this.readProSessionMaintenance(503);
+      if (maintenance.state.enabled) {
+        return serviceMaintenanceResponse(request, maintenance.state, { format: 'json' });
+      }
+    } else {
+      const maintenanceResponse = await gateServiceMaintenance(request, this.env, {
+        format: 'json',
+      });
+      if (maintenanceResponse) return maintenanceResponse;
+    }
     if (url.pathname.startsWith('/internal/')) {
       if (request.method !== 'POST' || url.search || url.hash) {
         return json({ error: 'NOT_FOUND' }, 404);
@@ -5663,7 +5715,7 @@ export class MusixquareRoom {
       if (url.pathname === '/internal/developer/v1/invalidate') {
         return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
       }
-      if (url.pathname === '/internal/realtime/v1/broadcast') {
+      if (proRealtimeBroadcast) {
         return this.enqueueProAdmission(() => this.handleInternalProRealtimeBroadcast(request));
       }
       if (url.pathname === '/internal/admin/v1/decommission') {
@@ -7238,8 +7290,10 @@ export class MusixquareRoom {
     if (!attachment) return;
 
     if (attachment.roomKind === 'pro') {
-      if ((await readServiceMaintenance(this.env)).enabled) {
+      const maintenance = await this.readProSessionMaintenance();
+      if (maintenance.state.enabled) {
         closeWithError(ws, 'service-maintenance', 'SERVICE_MAINTENANCE', 1012);
+        this.recordProMaintenanceClose(maintenance);
         return;
       }
       return this.handleProRealtimeMessage(ws, raw, attachment);
@@ -8430,10 +8484,11 @@ const signalingHandler = {
     if (url.pathname.startsWith('/internal/')) {
       return json({ error: 'NOT_FOUND' }, 404);
     }
-    const maintenanceResponse = await gateServiceMaintenance(request, env, {
-      format: 'json',
-      context,
-    });
+    // A PRO socket upgrade belongs to a session already admitted by the PRO
+    // room, so it takes the fail-static gate; everything else keeps blocking.
+    const maintenanceResponse = proMatch
+      ? await gateFailStaticServiceMaintenance(request, env, { format: 'json', context })
+      : await gateServiceMaintenance(request, env, { format: 'json', context });
     if (maintenanceResponse) return maintenanceResponse;
     if (!match && !proMatch) {
       if (hostname === ALTERNATE_STANDARD_SIGNALING_HOST) {

@@ -3,6 +3,8 @@
  * eviction/cancellation can lose an unflushed window, and Logs retention and
  * platform sampling still apply. No storage, network, timers, or heartbeat logs.
  */
+import type { FailStaticServiceMaintenanceRead } from './service-maintenance.ts';
+
 const WINDOW_MS = 60_000;
 const REPEATED_DETAILS_PER_WINDOW = 4;
 const MAX_COUNT = 2_147_483_647;
@@ -53,7 +55,13 @@ const EVENT_REASONS = {
   // claim that the browser received or rejected the response.
   snapshot_contract_invalid: ['peer_ordinal', 'member_display_number'],
   registry_failure: ['lookup', 'refresh', 'timeout'],
-  maintenance_unavailable: [],
+  // A fail-static maintenance gate refused without a usable state: a cold
+  // isolate's first read failed (timeout, error, status or invalid answer,
+  // or a shared read its owner could not keep), or a local mutation is fenced.
+  maintenance_unavailable: ['timeout', 'error', 'status', 'invalid', 'cancelled', 'fenced'],
+  // A gate admitted a request from the last known state although its newest
+  // refresh failed, where the fail-closed rule it replaced refused or waited.
+  maintenance_stale: ['timeout', 'error', 'status', 'invalid'],
   upstream_timeout: ['response', 'body'],
   upstream_failure: ['fetch', 'response', 'body'],
   // One record per browser completion copy attempt, because the presigned R2
@@ -103,6 +111,10 @@ const MEDIA_COPY_EVENTS = new Set<ProRoomDiagnosticEvent>(['media_copy', 'media_
 // repeated-detail budget nor count as suppressed. Copy failures and fallbacks
 // keep that budget in a room with many successful uploads.
 const MEDIA_COPY_SAMPLES = new Set<string>(['media_copy:ok']);
+// Served requests counted the same way, per reason: a control outage serves
+// every request from the stale state and must not spend the failures' budget.
+// The isolate reporters accept these beside failures.
+const SAMPLE_EVENTS = new Set<ProRoomDiagnosticEvent>(['maintenance_stale']);
 // The 1 GiB room quota bounds a single file well below the largest bucket.
 const MAX_SIZE_BUCKET_MIB = 4_096;
 const MAX_ELAPSED_MS = 3_600_000;
@@ -286,9 +298,10 @@ export class ProRoomDiagnostics {
         this.peakPresence = Math.max(this.peakPresence ?? 0, metrics.livePresence);
       }
       const mediaCopy = MEDIA_COPY_EVENTS.has(event);
-      if (!FAILURES.has(event) && !mediaCopy) return;
+      const sample = SAMPLE_EVENTS.has(event);
+      if (!FAILURES.has(event) && !mediaCopy && !sample) return;
       const first = !this.seenFailures.has(key);
-      if (!first && MEDIA_COPY_SAMPLES.has(key)) return;
+      if (!first && (sample || MEDIA_COPY_SAMPLES.has(key))) return;
       if (!first && this.repeatedDetails >= REPEATED_DETAILS_PER_WINDOW) {
         this.suppressedDetails = Math.min(MAX_COUNT, this.suppressedDetails + 1);
         return;
@@ -385,13 +398,48 @@ const frontDiagnostics = new ProRoomDiagnostics(() => ({
 }));
 const appDiagnostics = new ProRoomDiagnostics(() => ({ scope: 'app', versionId: appVersionId }));
 
+/**
+ * The one diagnostic a fail-static maintenance gate leaves, if any: a refusal
+ * without a usable state, or a request served from the last known state
+ * because the newest refresh failed. Known maintenance, also when it comes from
+ * a stale state, is the operator's intent and stays silent.
+ */
+export function maintenanceGateDiagnostic(
+  read: Pick<FailStaticServiceMaintenanceRead, 'basis' | 'failure'> & {
+    readonly state: { readonly enabled: boolean };
+  },
+  status?: number,
+): {
+  event: 'maintenance_unavailable' | 'maintenance_stale';
+  detail: ProRoomDiagnosticDetail;
+} | null {
+  const reason = read.failure ?? undefined;
+  if (read.basis === 'unavailable') {
+    return {
+      event: 'maintenance_unavailable',
+      detail: {
+        operation: 'maintenance_gate',
+        ...(reason === undefined ? {} : { reason }),
+        ...(status === undefined ? {} : { status }),
+      },
+    };
+  }
+  if (read.basis === 'stale' && !read.state.enabled) {
+    return {
+      event: 'maintenance_stale',
+      detail: { operation: 'maintenance_gate', ...(reason === undefined ? {} : { reason }) },
+    };
+  }
+  return null;
+}
+
 export function reportProRoomFrontDiagnostic(
   context: ProRoomDiagnosticContext,
   event: ProRoomDiagnosticEvent,
   detail: ProRoomDiagnosticDetail = {},
 ): void {
   try {
-    if (!FAILURES.has(event)) return;
+    if (!FAILURES.has(event) && !SAMPLE_EVENTS.has(event)) return;
     const scope = property(context, 'scope');
     if (scope === 'front') {
       frontVersionId = contextFields(context).versionId;

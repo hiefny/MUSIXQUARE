@@ -115,6 +115,7 @@ import {
 } from './developer-api-credential.ts';
 import {
   readAppBuildFloor,
+  readFailStaticServiceMaintenance,
   readServiceMaintenance,
   serviceMaintenanceResponse,
 } from './service-maintenance.ts';
@@ -123,7 +124,7 @@ import {
   APP_UPDATE_REQUIRED_CODE,
   parseAppBuild,
 } from './app-build-floor-contract.ts';
-import { reportProRoomFrontDiagnostic } from './pro-room-diagnostics.ts';
+import { maintenanceGateDiagnostic, reportProRoomFrontDiagnostic } from './pro-room-diagnostics.ts';
 import {
   PRO_ROOM_FILE_DURATION_READER,
   readProRoomFileDuration,
@@ -4542,21 +4543,24 @@ export default {
         ...(typeof workerVersionId === 'string' && workerVersionId ? { workerVersionId } : {}),
       });
     }
-    const maintenance = await readServiceMaintenance(env, { context });
-    if (maintenance.enabled) {
-      if (maintenance.controlUnavailable === true) {
-        const code = url.pathname.match(/^\/v1\/rooms\/(\d{6})(?:\/|$)/)?.[1];
-        reportProRoomFrontDiagnostic(
-          {
-            scope: 'front',
-            roomCode: isProRoomCode(code) ? code : null,
-            versionId: env.CF_VERSION_METADATA?.id,
-          },
-          'maintenance_unavailable',
-          { operation: 'maintenance_gate', status: 503 },
-        );
-      }
-      return serviceMaintenanceResponse(request, maintenance, { format: 'json' });
+    // Fail-static: the last known state decides without waiting on the
+    // control read, and the App's own gate stays in front of this one.
+    const maintenance = await readFailStaticServiceMaintenance(env, { context });
+    const maintenanceDiagnostic = maintenanceGateDiagnostic(maintenance, 503);
+    if (maintenanceDiagnostic) {
+      const code = url.pathname.match(/^\/v1\/rooms\/(\d{6})(?:\/|$)/)?.[1];
+      reportProRoomFrontDiagnostic(
+        {
+          scope: 'front',
+          roomCode: isProRoomCode(code) ? code : null,
+          versionId: env.CF_VERSION_METADATA?.id,
+        },
+        maintenanceDiagnostic.event,
+        maintenanceDiagnostic.detail,
+      );
+    }
+    if (maintenance.state.enabled) {
+      return serviceMaintenanceResponse(request, maintenance.state, { format: 'json' });
     }
     const origin = allowedOrigin(request, env);
     if (request.method === 'OPTIONS') {
@@ -4678,6 +4682,13 @@ export class MusixquareProRoom {
     roomGeneration: this.room?.roomGeneration,
     versionId: this.env.CF_VERSION_METADATA?.id,
   }));
+  // Lets concurrent requests share one maintenance refresh. The object's own
+  // I/O context keeps that read alive; waitUntil is a no-op here.
+  private readonly maintenanceReadOwner = {
+    waitUntil: (promise: Promise<unknown>) => {
+      this.state.waitUntil?.(promise);
+    },
+  };
   readonly state: DurableObjectStatePort;
   readonly storage: DurableObjectStoragePort;
   readonly env: ProRoomEnvPort;
@@ -7513,17 +7524,17 @@ export class MusixquareProRoom {
   }
 
   async fetch(request: Request) {
-    const maintenance = await readServiceMaintenance(this.env);
-    if (maintenance.enabled) {
-      if (maintenance.controlUnavailable === true) {
-        // Initialization has not necessarily run yet. The diagnostic provider
-        // leaves room fields null until this object has an established identity.
-        this.diagnostics.record('maintenance_unavailable', {
-          operation: 'maintenance_gate',
-          status: 503,
-        });
-      }
-      return serviceMaintenanceResponse(request, maintenance, { format: 'json' });
+    const maintenance = await readFailStaticServiceMaintenance(this.env, {
+      context: this.maintenanceReadOwner,
+    });
+    const maintenanceDiagnostic = maintenanceGateDiagnostic(maintenance, 503);
+    // Initialization has not necessarily run yet. The diagnostic provider
+    // leaves room fields null until this object has an established identity.
+    if (maintenanceDiagnostic) {
+      this.diagnostics.record(maintenanceDiagnostic.event, maintenanceDiagnostic.detail);
+    }
+    if (maintenance.state.enabled) {
+      return serviceMaintenanceResponse(request, maintenance.state, { format: 'json' });
     }
     // Normalization replaces mutable records, so it must share the same
     // serialization boundary as requests awaiting external service responses.

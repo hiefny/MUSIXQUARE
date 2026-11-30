@@ -1,12 +1,12 @@
 # Resource Ownership Registry
 
-| Field              | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status             | Maintained contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Applies to         | Every shared runtime resource in `src/`, `browser/` and `cloudflare/` that more than one recovery, retry, timeout, watchdog or lifecycle flow can drive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Last source review | 2026-11-27 (RO-57 extended against the App 9.0.846 / v846 train's code, branched from `main` `27a25dee`: the App minute cron's start of the browser job, the workflow schedule as its fallback, and the dispatch bound's home); 2026-11-26 (RO-57 added against the App 9.0.845 / v845 train's code, branched from `main` `b92c1083`: the public status check ledger, its two writers and its reader, and the status probe claim on the signaling room object); 2026-11-21 (RO-56 added and RO-27's custom scrollbar flows re-checked against `main` `884015a0`, App 9.0.833, with the hold of a pressed custom scrollbar on its scroller); 2026-11-18 (RO-21 re-checked and extended against `main` `eae02e897`, App 9.0.830: the hold for this device's own PRO share, its requesters and anchor tests); 2026-11-11 (the names RO-01, RO-10 and RO-36 cite re-checked against the App 9.0.44 / v819 train's code after the audio recovery owner's rename, branched from `main` `c4a3d6f0`: every cited identifier exists, no owner or flow changed); 2026-11-10 (RO-01, RO-36 and RO-44 re-verified and RO-37 closed against the Phase 7 7C train's code, App 9.0.41 / v814, branched from `main` `f11a5cba`); whole registry 2026-10-22 (`main` `c08b6c39`, App 9.0.1) |
-| Executable sources | The `resource-ownership` ID block below, the anchor tests named in each record, and the [resource-ownership guard](#resource-ownership-guard) (`scripts/check-resource-ownership.mts`, run in CI)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Related documents  | [Realtime runtime ownership](realtime-runtime-ownership.md), [Playback concurrency invariants](playback-concurrency-invariants.md), [Source complexity safety limits](source-complexity-ratchet.md), [Known and accepted risks](../known-accepted.md), [Competing recovery flows, 9.0.1](ownership-gap-fixes-2026-10-22.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Field              | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status             | Maintained contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Applies to         | Every shared runtime resource in `src/`, `browser/` and `cloudflare/` that more than one recovery, retry, timeout, watchdog or lifecycle flow can drive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Last source review | 2026-12-01 (RO-58 added against the App 9.0.850 / v850 train's code, branched from `main` `1e5bbabb`: the maintenance state's isolate view, its blocking, cached and fail-static readers, the mutation fence and the PRO gates' diagnostics); 2026-11-27 (RO-57 extended against the App 9.0.846 / v846 train's code, branched from `main` `27a25dee`: the App minute cron's start of the browser job, the workflow schedule as its fallback, and the dispatch bound's home); 2026-11-26 (RO-57 added against the App 9.0.845 / v845 train's code, branched from `main` `b92c1083`: the public status check ledger, its two writers and its reader, and the status probe claim on the signaling room object); 2026-11-21 (RO-56 added and RO-27's custom scrollbar flows re-checked against `main` `884015a0`, App 9.0.833, with the hold of a pressed custom scrollbar on its scroller); 2026-11-18 (RO-21 re-checked and extended against `main` `eae02e897`, App 9.0.830: the hold for this device's own PRO share, its requesters and anchor tests); 2026-11-11 (the names RO-01, RO-10 and RO-36 cite re-checked against the App 9.0.44 / v819 train's code after the audio recovery owner's rename, branched from `main` `c4a3d6f0`: every cited identifier exists, no owner or flow changed); 2026-11-10 (RO-01, RO-36 and RO-44 re-verified and RO-37 closed against the Phase 7 7C train's code, App 9.0.41 / v814, branched from `main` `f11a5cba`); whole registry 2026-10-22 (`main` `c08b6c39`, App 9.0.1) |
+| Executable sources | The `resource-ownership` ID block below, the anchor tests named in each record, and the [resource-ownership guard](#resource-ownership-guard) (`scripts/check-resource-ownership.mts`, run in CI)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Related documents  | [Realtime runtime ownership](realtime-runtime-ownership.md), [Playback concurrency invariants](playback-concurrency-invariants.md), [Source complexity safety limits](source-complexity-ratchet.md), [Known and accepted risks](../known-accepted.md), [Competing recovery flows, 9.0.1](ownership-gap-fixes-2026-10-22.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 This registry names one owner for each shared runtime resource and records where that is not
 yet true. A 2026-10-22 survey of `1bd9cd6f` found 9 resources where the same protocol is
@@ -148,6 +148,7 @@ each record also states the step in words.
 | RO-55 | Boot splash wordmark and loader                       | UI             | accepted-exception | None (by design)               |
 | RO-56 | Custom-scroll container user scrolling                | UI             | accepted-exception | None (by design)               |
 | RO-57 | Public status check ledger                            | Workers        | owner-in-place     | None                           |
+| RO-58 | Service maintenance state, isolate view               | Workers        | owner-in-place     | None                           |
 
 ## Machine-readable ID list
 
@@ -217,6 +218,7 @@ RO-54 accepted-exception
 RO-55 accepted-exception
 RO-56 accepted-exception
 RO-57 owner-in-place
+RO-58 owner-in-place
 ```
 
 ## Resource records
@@ -5260,6 +5262,107 @@ entry needs the owner's acceptance and is not implied by this registry.
   route became a second writer on the ledger beside the App cron. With App 9.0.846 / v846 the
   App's minute cron became the browser job's starter and the workflow's schedule its fallback;
   the ledger's writers and its single owner did not change.
+
+### RO-58 Service maintenance state, isolate view
+
+- **Resource:** the global maintenance state in the main service-control object
+  (`MusixquareServiceControl`, `cloudflare/service-control-object.ts`: enabled, revision, request
+  journal and history), and each isolate's view of it: the `ServiceStatusCache` per control
+  binding in `cloudflare/service-maintenance.ts`, which holds the last canonical state
+  (`canonicalValue`, whose revision never goes back), the newest settled read's answer, its expiry
+  and why it failed (`value`, `expiresAt`, `lastReadFailure`), the shared read in flight
+  (`refresh`, `refreshVersion`) and the mutation fences (`activeMutationGeneration`,
+  `uncertainMutations`). Fail-static PRO gates, App 9.0.850 / v850 train.
+- **Current owners/flows:** the object owns the stored state, and its one writer is
+  `updateServiceMaintenance` from the App's admin routes. `cloudflare/service-maintenance.ts` is
+  the single owner of the isolate view: nothing else caches the state, times a read or holds a
+  refresh. Inside it:
+  - the read, `readServiceMaintenance`: answers from the cache while it is fresh, otherwise starts
+    one bounded read, shared through `refresh` when the caller names an owner (`context`). A failed
+    read is cached as the unavailable state for the same window, with its reason (`timeout`,
+    `error`, `status`, `invalid`);
+  - the mutation fence: while a local `updateServiceMaintenance` is in flight, or its outcome is
+    unknown, every gate of the isolate stays closed, until a read past the revision it expected
+    reconciles it.
+
+  Three gates read the view, each with its own rule:
+  - blocking and fail-closed, `readServiceMaintenance` and `gateServiceMaintenance`: the Standard
+    signaling paths (the edge, the room object's fetch gate, frames and alarms), the remote-share
+    and Developer API Workers, the PRO room object's background work and its alarm, and signaling's
+    `recordMetric`;
+  - the App's public gate, `readCachedServiceMaintenance` in `cloudflare/app-worker.ts`: answers
+    from the last canonical state, starts a refresh owned by `ctx.waitUntil` and detached from the
+    request, and admits in a cold isolate;
+  - fail-static, for in-session PRO traffic (owner decision 2026-12-01: when the state cannot be
+    read in time, serve from the last known one), `readFailStaticServiceMaintenance` and
+    `gateFailStaticServiceMaintenance`. With a last known canonical state it never waits and never
+    refuses because a refresh failed: it answers from that state at once and, once the cache has
+    expired, starts the shared refresh without waiting for it, so the requests after a refresh that
+    sees maintenance are refused. It refuses only when that state says maintenance, while a
+    mutation is fenced, or in an isolate with no known state whose bounded first read fails
+    (`cancelled` when a shared first read is rejected because its owner could not keep it; that
+    read is then dropped so the next request reads again). Its callers are the PRO front door
+    (`default.fetch` in `cloudflare/pro-room-worker.ts`, owned by `ctx`), the PRO room object's
+    `fetch` (owned by its `maintenanceReadOwner`), and in `cloudflare/signaling-worker.ts` the PRO
+    realtime frames and the room object's fetch gate for PRO socket upgrades and room broadcasts
+    (both through `readProSessionMaintenance`, owned by the object's `maintenanceReadOwner`) and the
+    edge gate for PRO socket upgrades (owned by `ctx`).
+
+  Diagnostics: `maintenanceGateDiagnostic` in `cloudflare/pro-room-diagnostics.ts` turns a
+  fail-static read into `maintenance_unavailable` (a refusal, with its reason) or
+  `maintenance_stale` (a request admitted from the last known state after a failed refresh, which
+  the earlier fail-closed rule refused or held; counted per reason without spending the failures'
+  detail budget). Known maintenance stays silent. Signaling counts every PRO socket its gate closes as
+  `pro_realtime_maintenance_closed`, with the detail `pro_realtime_maintenance_closed_unavailable`
+  when no state could be used; `recordMetric` writes that one event while maintenance reads as
+  enabled, when it skips every other.
+
+- **Target single owner:** reached. A new gate uses one of the three reads; nothing else keeps a
+  maintenance cache, a refresh or a timer.
+- **Allowed requesters:** the readers above; writes only through `updateServiceMaintenance`.
+- **Lifecycle operations:** read (blocking, cached or fail-static), refresh in the background,
+  share a read in flight, cache a failed read for one window, fence and reconcile a mutation,
+  drop a shared first read that was rejected.
+- **Deadline owner:** `fetchServiceControlResponse` bounds every control call by
+  `SERVICE_CONTROL_READ_TIMEOUT_MS`; a status read makes at most two calls (the versioned `HEAD`,
+  then a `GET` to an older object). The cached and fail-static gates own no deadline: the cached
+  gate never waits, and the fail-static gate waits only for a cold isolate's first read.
+- **Timing-constant home:** `cloudflare/service-maintenance.ts`: `SERVICE_CONTROL_CACHE_TTL_MS`
+  (1 s, how long an answer or a failed read is reused), `SERVICE_CONTROL_READ_TIMEOUT_MS` (2 s per
+  call) and `SERVICE_CONTROL_EDGE_PROPAGATION_MS` (2 s, the operator view's grace, not a
+  propagation bound). Callers import none of them.
+- **Anchor tests:**
+  - Supersession: `src/core/__tests__/service-maintenance.test.ts` "never lets an older status
+    read reopen maintenance after a mutation", "keeps public cached reads closed when a status read
+    overtakes an ambiguous mutation", "never reopens while a local maintenance mutation is in
+    flight or uncertain" and "applies a refresh that sees maintenance switched on to the next
+    request".
+  - User pause/stop: n/a (server). Maintenance is the operator's pause: "keeps refusing without
+    waiting while the last known state says maintenance";
+    `src/pro-room/__tests__/pro-room-do-diagnostics.test.ts` "serves front heartbeats from the
+    last known state while a refresh fails, and refuses once a refresh sees maintenance" and
+    "serves an in-session room heartbeat from the last known state after a failed refresh";
+    `src/network/transport/__tests__/cloudflare-signaling-worker.test.ts` "answers PRO frames from
+    the last known maintenance state while a refresh fails, and closes once a refresh sees
+    maintenance".
+  - Teardown (a cold isolate after a deploy or an eviction): "refuses a cold isolate whose bounded
+    first read fails (%s) and names why" and "refuses a cold isolate whose first read its owner
+    could not keep, then answers from that read"; `pro-room-do-diagnostics.test.ts` "names why a
+    cold front refused, and keeps refusing only for the failure cache";
+    `src/core/__tests__/worker-shared-read-lifetime.test.ts` "recovers %s reads after cancellation
+    with ownership=%s" (workerd).
+  - Visibility: n/a.
+  - One read per isolate: "shares one refresh among concurrent requests of an isolate", and the
+    room object's stale burst in "serves an in-session room heartbeat from the last known state
+    after a failed refresh".
+  - Scope, with the real sibling gates: `cloudflare-signaling-worker.test.ts` "admits PRO socket
+    upgrades and room broadcasts from the last known state, while Standard admission still fails
+    closed" and "admits a PRO socket upgrade at the edge from the last known state"; the closes it
+    counts: "counts a PRO socket the maintenance gate closes for %s, while maintenance reads as
+    enabled".
+- **Status:** `owner-in-place`. Added with the App 9.0.850 / v850 train, when the fail-static PRO
+  gates, with their own refresh in the background, became the third reading machine on the view
+  beside the blocking read and the App's cached gate.
 
 ## Checked side flows without a record
 

@@ -1,3 +1,5 @@
+// Resource owner: RO-58 (each isolate's view of the maintenance state; see
+// docs/design/resource-ownership-registry.md).
 import { parseAppBuild } from './app-build-floor-contract.ts';
 
 export const SERVICE_CONTROL_OBJECT_NAME = 'musixquare-global-service-control-v1';
@@ -101,8 +103,16 @@ interface ServiceControlResponse {
   payload: unknown;
 }
 
+/**
+ * Why a control call gave no usable answer, from a fixed set and never error
+ * text: the call's deadline passed, the binding threw or rejected, the object
+ * answered with an unusable status, or its answer was malformed.
+ */
+export type ServiceMaintenanceReadFailure = 'timeout' | 'error' | 'status' | 'invalid';
+
 interface ServiceControlUnavailable {
   kind: 'unavailable';
+  reason: ServiceMaintenanceReadFailure;
 }
 
 type ServiceControlOutcome = ServiceControlResponse | ServiceControlUnavailable;
@@ -220,6 +230,27 @@ export interface CachedServiceMaintenanceRead {
 }
 
 /**
+ * Why a fail-static gate could not use a state: a failed read, a shared first
+ * read that its owner could not keep (`cancelled`), or a local mutation whose
+ * outcome is not known yet (`fenced`).
+ */
+export type ServiceMaintenanceGateFailure = ServiceMaintenanceReadFailure | 'cancelled' | 'fenced';
+
+export interface FailStaticServiceMaintenanceRead {
+  /** The state the gate applies; `enabled` refuses. */
+  state: ServiceMaintenanceState;
+  /**
+   * `known`: this isolate's last known canonical state, which its newest read
+   * answered or which a refresh is still checking. `stale`: the last known
+   * canonical state, although the newest refresh failed. `unavailable`: no
+   * state can be used, so `state` refuses.
+   */
+  basis: 'known' | 'stale' | 'unavailable';
+  /** Why the newest refresh failed (`stale`), or why nothing could be used. */
+  failure: ServiceMaintenanceGateFailure | null;
+}
+
+/**
  * One isolate's view of the App build floor. `live` is this read's answer;
  * `stale` keeps the last live answer after a failed read (floor 0 when this
  * isolate never read one); `unsupported` is an object without the floor
@@ -283,6 +314,8 @@ interface ServiceStatusCache {
   uncertainMutations: Map<number, ServiceStatusMutationFence>;
   canonicalRevision: number;
   canonicalValue: ServiceMaintenanceState | null;
+  /** Why the newest settled read failed; null after a read that answered. */
+  lastReadFailure: ServiceMaintenanceReadFailure | null;
 }
 
 interface ServiceStatusMutationFence {
@@ -543,6 +576,7 @@ function serviceStatusCache(binding: ServiceControlBinding): ServiceStatusCache 
       uncertainMutations: new Map(),
       canonicalRevision: -1,
       canonicalValue: null,
+      lastReadFailure: null,
     };
     serviceStatusCacheByBinding.set(binding, cache);
   }
@@ -778,7 +812,9 @@ async function fetchServiceControlResponse(
     // never surface as an unhandled rejection.
     .then(
       async (response): Promise<ServiceControlOutcome> => {
-        if (!isServiceControlHttpResponse(response)) return { kind: 'unavailable' };
+        if (!isServiceControlHttpResponse(response)) {
+          return { kind: 'unavailable', reason: 'invalid' };
+        }
         if (timedOut) {
           if (!options.readStatusHeaders && !options.readAbuseRateHeaders && !options.headersOnly) {
             cancelServiceControlBody(response.body);
@@ -788,12 +824,12 @@ async function fetchServiceControlResponse(
               deferServiceControlBodyCancellation(response.body);
             }
           }
-          return { kind: 'unavailable' };
+          return { kind: 'unavailable', reason: 'timeout' };
         }
         if (options.headersOnly) return { kind: 'response', response, payload: null };
         if (options.readStatusHeaders) {
           const headerResult = serviceControlStatusFromHeaders(response);
-          if (headerResult.kind === 'invalid') return { kind: 'unavailable' };
+          if (headerResult.kind === 'invalid') return { kind: 'unavailable', reason: 'invalid' };
           if (headerResult.kind === 'state') {
             return { kind: 'response', response, payload: headerResult.state };
           }
@@ -811,7 +847,7 @@ async function fetchServiceControlResponse(
           // exists to remove.
           if (!response.ok) return { kind: 'response', response, payload: null };
           const headerResult = abuseRateResultFromHeaders(response);
-          if (headerResult.kind === 'invalid') return { kind: 'unavailable' };
+          if (headerResult.kind === 'invalid') return { kind: 'unavailable', reason: 'invalid' };
           if (headerResult.kind === 'payload') {
             return { kind: 'response', response, payload: headerResult.payload };
           }
@@ -822,14 +858,16 @@ async function fetchServiceControlResponse(
         const payload = await readServiceControlJson(response, (reader) => {
           activeReader = reader;
         });
-        return timedOut ? { kind: 'unavailable' } : { kind: 'response', response, payload };
+        return timedOut
+          ? { kind: 'unavailable', reason: 'timeout' }
+          : { kind: 'response', response, payload };
       },
-      (): ServiceControlUnavailable => ({ kind: 'unavailable' }),
+      (): ServiceControlUnavailable => ({ kind: 'unavailable', reason: 'error' }),
     );
   const timeoutOutcome = new Promise<ServiceControlUnavailable>((resolve) => {
     timeoutId = setTimeout(() => {
       timedOut = true;
-      resolve({ kind: 'unavailable' });
+      resolve({ kind: 'unavailable', reason: 'timeout' });
       if (!options.readStatusHeaders && !options.readAbuseRateHeaders) {
         cancelServiceControlBody(activeReader);
       } else if (options.readAbuseRateHeaders && abuseLegacyBodyReadStarted) {
@@ -1443,7 +1481,9 @@ async function fetchServiceControlStatus(stub: ServiceControlStub): Promise<Serv
   ) {
     return headerOutcome;
   }
-  if (![404, 405].includes(headerOutcome.response.status)) return { kind: 'unavailable' };
+  if (![404, 405].includes(headerOutcome.response.status)) {
+    return { kind: 'unavailable', reason: 'status' };
+  }
   return fetchServiceControlResponse(
     stub,
     new Request(`${SERVICE_CONTROL_ORIGIN}${SERVICE_CONTROL_STATUS_PATH}`, { method: 'GET' }),
@@ -1451,23 +1491,37 @@ async function fetchServiceControlStatus(stub: ServiceControlStub): Promise<Serv
   );
 }
 
+interface ServiceMaintenanceFetch {
+  state: ServiceMaintenanceState;
+  /** Null when `state` is the object's answer. */
+  failure: ServiceMaintenanceReadFailure | null;
+}
+
+function failedServiceMaintenanceFetch(
+  failure: ServiceMaintenanceReadFailure,
+): ServiceMaintenanceFetch {
+  return { state: unavailableServiceMaintenanceState(), failure };
+}
+
 async function fetchServiceMaintenanceState(
   binding: ServiceControlBinding,
-): Promise<ServiceMaintenanceState> {
+): Promise<ServiceMaintenanceFetch> {
   try {
     const stub = serviceControlStub(binding);
-    if (!isServiceControlStub(stub)) return unavailableServiceMaintenanceState();
+    if (!isServiceControlStub(stub)) return failedServiceMaintenanceFetch('error');
     const outcome = await fetchServiceControlStatus(stub);
-    if (outcome.kind !== 'response') return unavailableServiceMaintenanceState();
+    if (outcome.kind !== 'response') return failedServiceMaintenanceFetch(outcome.reason);
     const { response } = outcome;
-    if (!response.ok) return unavailableServiceMaintenanceState();
+    if (!response.ok) return failedServiceMaintenanceFetch('status');
     const payload = outcome.payload;
     const normalized = normalizeServiceMaintenanceState(
       recordProperty(payload, 'serviceStatus') || payload,
     );
-    return normalized || unavailableServiceMaintenanceState();
+    return normalized
+      ? { state: normalized, failure: null }
+      : failedServiceMaintenanceFetch('invalid');
   } catch {
-    return unavailableServiceMaintenanceState();
+    return failedServiceMaintenanceFetch('error');
   }
 }
 
@@ -1543,7 +1597,7 @@ export async function readServiceMaintenance(
     const version = cache.version;
     const readSequence = ++cache.readSequence;
     const refresh = fetchServiceMaintenanceState(binding)
-      .then((value) => {
+      .then(({ state: value, failure }) => {
         const advanced = rememberCanonicalServiceStatus(cache, value);
         // A maintenance mutation is authoritative over any read that began on
         // the previous generation. Returning that old value could reopen the
@@ -1575,6 +1629,7 @@ export async function readServiceMaintenance(
             : unavailableServiceMaintenanceState();
         }
         cache.settledReadSequence = readSequence;
+        cache.lastReadFailure = failure;
         const canonical = value.controlUnavailable === true ? null : cache.canonicalValue || value;
         if (canonical) {
           for (const [generation, mutation] of cache.uncertainMutations) {
@@ -1639,6 +1694,96 @@ export function readCachedServiceMaintenance(
   }
   const state = cache.canonicalValue;
   return { state, refreshNeeded };
+}
+
+function lastKnownServiceMaintenance(
+  cache: ServiceStatusCache,
+): FailStaticServiceMaintenanceRead | null {
+  // A local mutation may be enabling maintenance. Until a read settles its
+  // outcome the gate stays closed, as it does for every other reader.
+  if (cache.activeMutationGeneration !== null || cache.uncertainMutations.size > 0) {
+    return { state: unavailableServiceMaintenanceState(), basis: 'unavailable', failure: 'fenced' };
+  }
+  const state = cache.canonicalValue;
+  if (!state) return null;
+  // Without a fence the cached value is the newest settled read's outcome.
+  return cache.value?.controlUnavailable === true
+    ? { state, basis: 'stale', failure: cache.lastReadFailure ?? 'error' }
+    : { state, basis: 'known', failure: null };
+}
+
+function refreshServiceMaintenanceInBackground(
+  env: ServiceMaintenanceEnvironment,
+  cache: ServiceStatusCache,
+  context: ServiceMaintenanceReadOptions['context'],
+): void {
+  if (
+    cache.activeMutationGeneration !== null ||
+    cache.expiresAt > Date.now() ||
+    (cache.refresh !== null && cache.refreshVersion === cache.version)
+  ) {
+    return;
+  }
+  // Never awaited. With an owner the read is shared and outlives the request
+  // that started it; the next request reads its outcome from the cache.
+  void readServiceMaintenance(env, { context }).catch(() => undefined);
+}
+
+/**
+ * The maintenance gate of in-session PRO traffic (heartbeats, entries, tickets,
+ * realtime frames, socket upgrades and room broadcasts). An isolate that knows
+ * a canonical state answers from it at once and refreshes it in the
+ * background, so a slow or failing control read never refuses or delays a
+ * request; a refresh that sees maintenance closes the gate for the requests
+ * after it. It refuses only on a known state of maintenance, while a local
+ * mutation is fenced, or in an isolate with no known state whose bounded first
+ * read fails. Pass a `context` (a request's `ctx`, or a Durable Object's
+ * `waitUntil`) so that concurrent refreshes of an isolate share one read.
+ */
+export async function readFailStaticServiceMaintenance(
+  env: ServiceMaintenanceEnvironment,
+  options: Pick<ServiceMaintenanceReadOptions, 'context'> = {},
+): Promise<FailStaticServiceMaintenanceRead> {
+  const binding = serviceControlBinding(env);
+  if (!binding) return { state: inactiveServiceMaintenanceState(), basis: 'known', failure: null };
+  const cache = serviceStatusCache(binding);
+  const known = lastKnownServiceMaintenance(cache);
+  if (known) {
+    refreshServiceMaintenanceInBackground(env, cache, options.context);
+    return known;
+  }
+  // No state in this isolate yet: only its first read, bounded by the control
+  // deadline, can open the gate.
+  let failure: ServiceMaintenanceGateFailure | null = null;
+  const read = readServiceMaintenance(env, { context: options.context });
+  const shared = cache.refresh;
+  try {
+    await read;
+  } catch {
+    // The read is a promise of another request when it is shared. workerd
+    // rejects it once that request ended; drop it so the next request reads.
+    if (shared !== null && cache.refresh === shared) {
+      cache.refresh = null;
+      cache.refreshVersion = -1;
+    }
+    failure = 'cancelled';
+  }
+  return (
+    lastKnownServiceMaintenance(cache) ?? {
+      state: unavailableServiceMaintenanceState(),
+      basis: 'unavailable',
+      failure: failure ?? cache.lastReadFailure ?? 'error',
+    }
+  );
+}
+
+export async function gateFailStaticServiceMaintenance(
+  request: Request,
+  env: ServiceMaintenanceEnvironment,
+  options: Pick<ServiceMaintenanceReadOptions, 'context'> & ServiceMaintenanceResponseOptions = {},
+): Promise<Response | null> {
+  const { state } = await readFailStaticServiceMaintenance(env, options);
+  return state.enabled ? serviceMaintenanceResponse(request, state, options) : null;
 }
 
 function updateCachedServiceStatus(

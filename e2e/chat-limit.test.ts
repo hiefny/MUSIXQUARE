@@ -485,6 +485,16 @@ test.describe('Chat message limit', () => {
     await expect.poll(async () => (await probe(page)).sent).toEqual(['a'.repeat(LIMIT)]);
     expect(await truncated()).toEqual(['Message truncated to 500 characters']);
 
+    // A space the limit stops is no cut: the send drops a space at the end
+    // anyway, so the message goes out whole and nothing is said.
+    await page.waitForTimeout(SETTLED_MS);
+    await setDraft(page, LIMIT, 'y'.repeat(LIMIT));
+    await clearProbe(page);
+    await page.keyboard.type(' ');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await probe(page)).sent).toEqual(['y'.repeat(LIMIT)]);
+    expect((await probe(page)).toasts).toEqual([]);
+
     // After the pause has announced it, the send says nothing more.
     await page.waitForTimeout(SETTLED_MS);
     await setDraft(page, LIMIT, `${'b'.repeat(LIMIT - 1)}c`);

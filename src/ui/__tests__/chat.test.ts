@@ -1258,6 +1258,146 @@ describe('Chat Module', () => {
       expect(sent).toHaveBeenCalledTimes(4);
     });
 
+    it('says nothing for a send right after the limit stopped only a space', async () => {
+      vi.useFakeTimers();
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, input } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const enter = (): void => {
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      };
+
+      // A space typed at 500, then Enter at once: the send drops a space at
+      // the end anyway, so the message goes out whole and nothing is said.
+      // The stopped key still flashes and shakes.
+      const full = 'j'.repeat(MAX_MSG_LENGTH);
+      setDraft(input, full);
+      expect(typed(input, ' ').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe(full);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      expect(wrapper.classList.contains('limit-shake')).toBe(true);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: full }));
+      expect(showToast).not.toHaveBeenCalled();
+
+      // A letter typed at 500, then Enter at once: the send says so, once.
+      vi.advanceTimersByTime(HOLD * 2);
+      const second = 'k'.repeat(MAX_MSG_LENGTH);
+      setDraft(input, second);
+      expect(typed(input, 'z').defaultPrevented).toBe(true);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: second }));
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+      expect(sent).toHaveBeenCalledTimes(2);
+    });
+
+    it('says nothing for a word at 496 whose only part past the limit is its space', async () => {
+      vi.useFakeTimers();
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, input } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const enter = (): void => {
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      };
+
+      // Typed (a keyboard's suggestion, say): the word goes in, its space not.
+      const typedBase = 'u'.repeat(MAX_MSG_LENGTH - 4);
+      setDraft(input, typedBase);
+      expect(typed(input, 'abcd ').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe(`${typedBase}abcd`);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: `${typedBase}abcd` }));
+      expect(showToast).not.toHaveBeenCalled();
+
+      // Committed by an input method: the commit's space is trimmed.
+      vi.advanceTimersByTime(HOLD * 2);
+      const committedBase = 'v'.repeat(MAX_MSG_LENGTH - 4);
+      setDraft(input, committedBase);
+      input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+      input.textContent = `${committedBase}abcd `;
+      placeCaret(input, MAX_MSG_LENGTH + 1);
+      input.dispatchEvent(new CompositionEvent('compositionend', { data: 'abcd ' }));
+      expect(input.textContent).toBe(`${committedBase}abcd`);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(
+        expect.objectContaining({ text: `${committedBase}abcd` }),
+      );
+      expect(showToast).not.toHaveBeenCalled();
+
+      // Inserted by a page script, with no beforeinput: trimmed after the fact.
+      vi.advanceTimersByTime(HOLD * 2);
+      const scriptBase = 'w'.repeat(MAX_MSG_LENGTH - 4);
+      setDraft(input, scriptBase);
+      input.textContent = `${scriptBase}abcd `;
+      placeCaret(input, MAX_MSG_LENGTH + 1);
+      input.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'abcd ' }),
+      );
+      expect(input.textContent).toBe(`${scriptBase}abcd`);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: `${scriptBase}abcd` }));
+      expect(showToast).not.toHaveBeenCalled();
+      expect(sent).toHaveBeenCalledTimes(3);
+    });
+
+    it('says nothing for a space the limit stopped before the phone sheet closed and opened', async () => {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
+      });
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { input } = mountComposer(true);
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat, sendChatMessage, toggleChatDrawer } = await import('../chat.ts');
+      initChat();
+      const drawer = document.getElementById('chat-drawer')!;
+      try {
+        toggleChatDrawer();
+        input.focus();
+        const full = 'm'.repeat(MAX_MSG_LENGTH);
+        setDraft(input, full);
+        expect(typed(input, ' ').defaultPrevented).toBe(true);
+        toggleChatDrawer();
+        toggleChatDrawer();
+        input.focus();
+        sendChatMessage();
+        expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: full }));
+        expect(showToast).not.toHaveBeenCalled();
+
+        // A letter the limit stopped stays owed through the close: the send
+        // after the sheet opens again says so, once.
+        vi.advanceTimersByTime(HOLD * 2);
+        const second = 'p'.repeat(MAX_MSG_LENGTH);
+        setDraft(input, second);
+        expect(typed(input, 'z').defaultPrevented).toBe(true);
+        toggleChatDrawer();
+        toggleChatDrawer();
+        input.focus();
+        sendChatMessage();
+        expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: second }));
+        expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+        expect(sent).toHaveBeenCalledTimes(2);
+      } finally {
+        if (drawer.classList.contains('open')) toggleChatDrawer();
+      }
+    });
+
     it('leaves an undone trim past 500 to the send guard and marks it over the limit', async () => {
       const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
       const { wrapper, countValue, countText, input } = mountComposer();

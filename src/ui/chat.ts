@@ -1130,11 +1130,12 @@ let _lastSentTs = 0;
 
 /**
  * Set by the composer: true, once per limit episode, when the limit cut or
- * refused input in the last moments (its red flash is still on, or the phone
- * sheet's close settled it before the pause ran out) and nothing has said so
- * yet. A send then clears the composer before that could be seen or heard,
+ * stopped text the send would have carried and nothing has said so yet (the
+ * pause that announces the limit has not run, or the phone sheet closed
+ * first). A send then clears the composer before that could be seen or heard,
  * for example when an input method's commit is cut and Enter follows at
- * once, so the send says so, as its own cut does.
+ * once, so the send says so, as its own cut does. Spaces alone that did not
+ * fit are no cut.
  */
 let _takeUnspokenLimitCut: () => boolean = () => false;
 
@@ -1601,9 +1602,9 @@ export function initChat(): void {
     // red flash and one polite announcement. -1: no episode.
     let _limitEpisodeLength = -1;
     let _limitAnnounced = false;
-    // A cut or a stopped key whose flash the phone sheet's close settled
-    // before anything said so: a send that comes first still says it.
-    let _limitHitUnspoken = false;
+    // Text the limit cut or stopped that the send would have carried, not
+    // said yet: a send that comes first says it (boundChatSubmission).
+    let _limitCutUnspoken = false;
     const limitCount = getUiElement('chat-limit-count');
     const limitCountValue =
       limitCount?.querySelector<HTMLElement>('.chat-limit-count-value') ?? null;
@@ -1760,25 +1761,25 @@ export function initChat(): void {
     /**
      * Cuts the end of the text just inserted at [start, end) until the message
      * fits, as one undoable edit. Text outside that range is never removed.
-     * Returns true when it cut.
+     * Returns the text it cut, or null when it cut nothing.
      */
-    function trimInsertionOverflow(start: number, end?: number): boolean {
+    function trimInsertionOverflow(start: number, end?: number): string | null {
       // Selecting inside the editor focuses it (Chromium and WebKit), so a
       // commit that lands after focus has left (an input method confirming on
       // blur) is not cut here: it stays marked as over the limit, and the send
       // path bounds it, rather than pulling focus back.
-      if (document.activeElement !== chatInput) return false;
+      if (document.activeElement !== chatInput) return null;
       const value = getInputValue();
       const overflow = value.length - MAX_MSG_LENGTH;
-      if (overflow <= 0) return false;
+      if (overflow <= 0) return null;
       const stop = Math.min(end ?? getSelectionSpan()?.end ?? value.length, value.length);
-      if (stop <= start) return false;
+      if (stop <= start) return null;
       const inserted = value.slice(start, stop);
       const kept = fitToMessageLength(inserted, inserted.length - overflow);
-      if (kept.length === inserted.length) return false;
+      if (kept.length === inserted.length) return null;
       selectSpan({ start: start + kept.length, end: stop });
       runEditingCommand('delete');
-      return true;
+      return inserted.slice(kept.length);
     }
 
     /**
@@ -1853,7 +1854,7 @@ export function initChat(): void {
       if (_limitEpisodeLength >= 0 && len < _limitEpisodeLength) {
         _limitEpisodeLength = -1;
         _limitAnnounced = false;
-        _limitHitUnspoken = false;
+        _limitCutUnspoken = false;
         clearLimitFlash();
         if (limitStatus?.textContent) limitStatus.textContent = '';
       }
@@ -1876,6 +1877,7 @@ export function initChat(): void {
       // even for a commit that lands after the sheet closed.
       if (sheet && isMobileChatDrawer() && !isChatDrawerOpen()) return;
       _limitAnnounced = true;
+      _limitCutUnspoken = false;
       limitStatus.textContent = t('chat.limit_reached');
     }
 
@@ -1883,7 +1885,7 @@ export function initChat(): void {
     // instead (boundChatSubmission): the send ends the episode.
     _takeUnspokenLimitCut = () => {
       if (_limitAnnounced || _limitEpisodeLength < 0) return false;
-      if (!_limitHitUnspoken && !wrapper?.classList.contains('limit-flash')) return false;
+      if (!_limitCutUnspoken) return false;
       _limitAnnounced = true;
       return true;
     };
@@ -1909,9 +1911,15 @@ export function initChat(): void {
       );
     }
 
-    function triggerLimitHit(fromRepeat = false): void {
+    /**
+     * Flashes and shakes for input the limit cut or stopped. `cut`: text the
+     * send would have carried was lost, which the send says if the pause has
+     * not; spaces alone that did not fit are no cut.
+     */
+    function triggerLimitHit(fromRepeat = false, cut = true): void {
       if (!wrapper) return;
       _limitEpisodeLength = Math.min(getInputValue().length, MAX_MSG_LENGTH);
+      if (cut) _limitCutUnspoken = true;
       wrapper.classList.add('limit-flash');
       // Every hit restarts the pause, so the announcement waits for it.
       armLimitSettle();
@@ -1929,17 +1937,14 @@ export function initChat(): void {
 
     // The phone sheet takes #chat-limit-status off screen when it closes. A
     // pause still running then would say the limit where no one hears it and
-    // count it as said. Closing settles the flash at once and says nothing,
-    // but a cut or a stopped key it settled unsaid stays owed to a send that
-    // comes first. Opening waits again, so an episode the close cut short is
+    // count it as said. Closing settles the flash at once and says nothing; a
+    // cut not said yet stays owed (_limitCutUnspoken) to a send that comes
+    // first. Opening waits again, so an episode the close cut short is
     // announced once the sheet is back.
     const onChatSheetVisibility = (visible: boolean): void => {
       if (visible) {
         if (_limitEpisodeLength >= 0 && !_limitAnnounced) armLimitSettle();
         return;
-      }
-      if (!_limitAnnounced && wrapper?.classList.contains('limit-flash')) {
-        _limitHitUnspoken = true;
       }
       clearLimitFlash();
       wrapper?.classList.remove('limit-shake');
@@ -2155,8 +2160,8 @@ export function initChat(): void {
         e.preventDefault();
         _pendingInsertStart = null;
         _sawBeforeInput = false;
-        insertWithinLimit(incoming, target);
-        triggerLimitHit(_lastKeyRepeat);
+        const cut = insertWithinLimit(incoming, target);
+        triggerLimitHit(_lastKeyRepeat, cut);
       },
       { signal: uiSignal },
     );
@@ -2191,9 +2196,10 @@ export function initChat(): void {
           if (insertStart === null && !announced) {
             insertStart = unannouncedInsertStart(inputEvent);
           }
-          if (insertStart !== null && trimInsertionOverflow(insertStart)) {
+          const trimmed = insertStart === null ? null : trimInsertionOverflow(insertStart);
+          if (trimmed !== null) {
             // The trim's own input event already synced the composer.
-            triggerLimitHit(_lastKeyRepeat);
+            triggerLimitHit(_lastKeyRepeat, trimmed.trim() !== '');
             return;
           }
         }
@@ -2316,8 +2322,9 @@ export function initChat(): void {
         const end = _compositionStart + committed.length;
         const inPlace =
           committed !== '' && getInputValue().slice(_compositionStart, end) === committed;
-        if (inPlace && trimInsertionOverflow(_compositionStart, end)) {
-          triggerLimitHit(false);
+        const trimmed = inPlace ? trimInsertionOverflow(_compositionStart, end) : null;
+        if (trimmed !== null) {
+          triggerLimitHit(false, trimmed.trim() !== '');
         } else {
           if (!inPlace && committed) _pendingInsertStart = _compositionStart;
           updateLimitGauge();

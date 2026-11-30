@@ -400,6 +400,8 @@ function answerClockRequest(
   socket: FakeWebSocket,
   request: Record<string, unknown>,
   serverTimeMs: number,
+  // Absent for an older server; any JSON value otherwise.
+  serverProcessingMs?: unknown,
 ): void {
   const payload = request.payload as Record<string, unknown>;
   socket.dispatch(
@@ -410,6 +412,7 @@ function answerClockRequest(
       requestId: payload.requestId,
       clientSentAtMs: payload.clientSentAtMs,
       serverTimeMs,
+      ...(serverProcessingMs === undefined ? {} : { serverProcessingMs }),
     }),
   );
 }
@@ -1229,6 +1232,109 @@ describe('coordinator-free PRO server channel', () => {
     expect(bridge.serverNowMs).toBe(1_595);
     bridge.disconnect();
   });
+
+  it('removes the server processing time from a clock sample round trip and keeps the offset formula', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    await vi.advanceTimersByTimeAsync(0);
+    const request = clockRequests(socket).at(-1)!;
+    expect(request.payload).toMatchObject({ clientSentAtMs: 1_000 });
+    await vi.advanceTimersByTimeAsync(60);
+    // The server held the frame for 50 of the 60 ms, and its stamp is the
+    // midpoint of the frame's arrival and the reply.
+    answerClockRequest(socket, request, 1_530, 50);
+    expect(bridge.clockDiagnostics).toMatchObject({
+      calibrated: true,
+      bestOffsetMs: 500,
+      bestRttMs: 10,
+    });
+    expect(
+      getProStartObservations()
+        .filter((record) => record.kind === 'clock-sample')
+        .at(-1)?.detail,
+    ).toMatchObject({
+      wallElapsedMs: 60,
+      serverProcessingMs: 50,
+      rttMs: 10,
+      uncertaintyMs: 5,
+      offsetMs: 500,
+    });
+    bridge.disconnect();
+  });
+
+  it('selects the clock sample with the lowest network round trip, not the shortest wait', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    await vi.advanceTimersByTimeAsync(0);
+    const calibrated = bridge.waitForFreshClockCalibration({
+      serverDeadlineAtMs: 2_000,
+      fallbackTimeoutMs: 750,
+    });
+    await Promise.resolve();
+    const first = clockRequests(socket).at(-1)!;
+    await vi.advanceTimersByTimeAsync(60);
+    // 60 ms elapsed, 55 of them inside the server: a 5 ms network round trip.
+    answerClockRequest(socket, first, 1_430, 55);
+    await vi.advanceTimersByTimeAsync(20);
+    const second = clockRequests(socket).at(-1)!;
+    expect((second.payload as Record<string, unknown>).requestId).not.toBe(
+      (first.payload as Record<string, unknown>).requestId,
+    );
+    await vi.advanceTimersByTimeAsync(10);
+    // 10 ms elapsed with no server time: a 10 ms round trip.
+    answerClockRequest(socket, second, 1_590, 0);
+
+    await expect(calibrated).resolves.toBe(true);
+    expect(bridge.clockDiagnostics).toMatchObject({ bestRttMs: 5, bestOffsetMs: 400 });
+    expect(bridge.serverNowMs).toBe(Date.now() + 400);
+    bridge.disconnect();
+  });
+
+  it.each([
+    [0, 60],
+    [60, 0],
+  ])('accepts a server processing time of %ims within a 60 ms round trip', async (ms, rtt) => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    await vi.advanceTimersByTimeAsync(0);
+    const request = clockRequests(socket).at(-1)!;
+    await vi.advanceTimersByTimeAsync(60);
+    answerClockRequest(socket, request, 1_530, ms);
+    expect(bridge.clockDiagnostics).toMatchObject({ bestOffsetMs: 500, bestRttMs: rtt });
+    bridge.disconnect();
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['negative', -1],
+    ['longer than the round trip', 61],
+    ['a string', '10'],
+    ['null', null],
+    ['a boolean', true],
+    ['an object', { ms: 10 }],
+  ] as const)(
+    'keeps the whole elapsed time as the round trip when the server processing time is %s',
+    async (_label, serverProcessingMs) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      await vi.advanceTimersByTimeAsync(0);
+      const request = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(60);
+      answerClockRequest(socket, request, 1_530, serverProcessingMs);
+      // The sample itself stays valid; only the field is ignored.
+      expect(bridge.clockDiagnostics).toMatchObject({
+        calibrated: true,
+        bestOffsetMs: 500,
+        bestRttMs: 60,
+      });
+      expect(
+        getProStartObservations()
+          .filter((record) => record.kind === 'clock-sample')
+          .at(-1)?.detail,
+      ).toMatchObject({ rttMs: 60, uncertaintyMs: 30, serverProcessingMs: null });
+      bridge.disconnect();
+    },
+  );
 
   it('uses the best available sample after the bounded 220ms decision window', async () => {
     const bridge = new ServerProRoomNetworkBridge();

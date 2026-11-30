@@ -1262,6 +1262,24 @@ describe('coordinator-free PRO server channel', () => {
     bridge.disconnect();
   });
 
+  it('calibrates from a midpoint stamp that ends in half a millisecond', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    await vi.advanceTimersByTimeAsync(0);
+    const request = clockRequests(socket).at(-1)!;
+    expect(request.payload).toMatchObject({ clientSentAtMs: 1_000 });
+    await vi.advanceTimersByTimeAsync(60);
+    // The server held the frame for an odd 41 ms, so the midpoint of its
+    // arrival and its reply ends in .5 ms.
+    answerClockRequest(socket, request, 1_530.5, 41);
+    expect(bridge.clockDiagnostics).toMatchObject({
+      calibrated: true,
+      bestOffsetMs: 500.5,
+      bestRttMs: 19,
+    });
+    bridge.disconnect();
+  });
+
   it('selects the clock sample with the lowest network round trip, not the shortest wait', async () => {
     const bridge = new ServerProRoomNetworkBridge();
     const socket = await openBridge(bridge);

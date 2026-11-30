@@ -733,6 +733,9 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       const requestId = value.requestId;
       const clientSentAtMs = value.clientSentAtMs;
       const serverTimeMs = value.serverTimeMs;
+      // The server's stamp is the midpoint of the frame's arrival and its
+      // reply, so it can end in .5 ms: this check must stay Number.isFinite,
+      // never an integer check like the other server times.
       if (
         !Number.isSafeInteger(requestId) ||
         typeof clientSentAtMs !== 'number' ||

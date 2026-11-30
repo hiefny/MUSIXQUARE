@@ -158,7 +158,7 @@ own rejoin (Decision 4).
    `context-recovery.ts` retires a demo output attempt on seven of them (all but the queue item
    and the current file). Their scopes differ: the dialog follows the playing item, the demo
    attempt follows the demo.
-10. **Background playback in PRO rooms (App 9.0.850, owner decision 2026-12-01).** One addition
+10. **Background playback in PRO rooms (App 9.0.850, owner decision 2026-12-01).** Two additions
     to the one owner, with no second machine, no timer and no native call:
     - A local-file PLAY's clock check cannot sample a hidden page. A server-committed PRO start
       goes on while the page is hidden when the context runs and its clock kept up with the wall
@@ -168,6 +168,15 @@ own rejoin (Decision 4).
       restart after a re-entry, alone passes `hiddenStart: 'continuous-clock'`. Every other answer
       stays: a frozen clock, a gap past the tolerance, an incident with no hidden sample and every
       Standard PLAY stop, and a suspended or interrupted context answers not running.
+    - The output keepalive: while the engine's binding has seated a context (after the start
+      tap's audio activation) and the room context is a PRO room, one sine at
+      `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` and `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` plays straight
+      into that context's destination, so a PRO room's output is never exact digital silence. It
+      stops when the room is left, at pagehide, when its binding is disposed and when its context
+      closes, and follows the next binding to a new context. It never calls native `resume()` or
+      `suspend()`, so Decision 2 is unchanged and a context parked for a recovery tap stays
+      parked; UI sounds keep their own graph and their ask. It reads no `context.ts` export, so
+      the mock trap below holds.
 
 ## Rules for tests
 
@@ -243,7 +252,7 @@ own rejoin (Decision 4).
 - **Browser evidence is Chromium only.** Local Playwright WebKit on Windows has no AudioContext
   (checked 2026-11-02), and the weekly WebKit lane does not play files.
 - **Background playback is pinned on the fake only (Decision 10).** No device has run the hidden
-  PRO start yet: Android Chrome and Samsung Internet with the screen off
+  PRO start or the output keepalive yet: Android Chrome and Samsung Internet with the screen off
   for more than 10 minutes across track changes, and iOS Safari and Home Screen mode while
   locked, are the checks before relying on them.
 - **`app.ts` has no unit seam.** It is import-terminal, so the recovery dialog's own half (its
@@ -276,4 +285,5 @@ own rejoin (Decision 4).
 - Engine handoffs to YouTube audio: `src/audio/__tests__/engine-youtube-audio-handoff.test.ts`.
 - Background playback in PRO rooms (Decision 10): the hidden-page rows of
   `src/audio/__tests__/audio-output-recovery-file-start.test.ts` and
-  `src/player/__tests__/output-recovery-transport-boundary.test.ts`.
+  `src/player/__tests__/output-recovery-transport-boundary.test.ts`, and
+  `src/audio/__tests__/audio-output-keepalive.test.ts`.

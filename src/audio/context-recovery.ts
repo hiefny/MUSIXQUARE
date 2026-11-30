@@ -7,8 +7,10 @@
  * three-step protocol: finish one native suspend, resume synchronously from a
  * trusted gesture, then commit only after a clock probe succeeds.
  *
- * Since App 9.0.850 the owner lets a server-committed PRO start go on while
- * the page is hidden on a clock that kept running.
+ * Since App 9.0.850 the owner also keeps a PRO room's output from going fully
+ * silent (the output keepalive, which the engine's binding seats), and lets a
+ * server-committed PRO start go on while the page is hidden on a clock that
+ * kept running.
  */
 
 import { bus } from '../core/events.ts';
@@ -24,6 +26,8 @@ import {
 } from '../player/local-file-output-identity.ts';
 import {
   AUDIO_LATE_SUSPEND_FENCE_MS,
+  AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ,
+  AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS,
   AUDIO_RECOVERY_CLOCK_REQUIREMENT_WAIT_MS,
   AUDIO_RECOVERY_GESTURE_WAIT_MS,
   AUDIO_RECOVERY_RESUME_DEADLINE_MS,
@@ -2624,6 +2628,103 @@ export async function armPlaybackScopeAttemptFromBackground(
   return prepared && ownsAttempt(recovery) ? recovery.attemptToken : null;
 }
 
+// ── The PRO room output keepalive (RO-01; App 9.0.850) ──
+
+/** The keepalive's two nodes on the context they play on. */
+interface OutputKeepalive {
+  readonly context: AudioContext;
+  readonly oscillator: OscillatorNode;
+  readonly gain: GainNode;
+}
+
+/**
+ * The context the engine's latest binding seated, while that binding lasts.
+ * The engine binds a context once the start tap's audio activation has
+ * resumed it (the first user-gesture audio start), so nothing plays before.
+ */
+let outputKeepaliveSeat: { readonly context: AudioContext; readonly bindingToken: object } | null =
+  null;
+/** The keepalive while it plays: one at most, on the seated context. */
+let outputKeepalive: OutputKeepalive | null = null;
+/** A pagehide stops the keepalive until a pageshow returns the page. */
+let outputKeepalivePageHidden = false;
+
+/**
+ * The PRO room output keepalive (owner decision 2026-12-01): while a PRO
+ * room session is active (the room context the PRO runtime projects, from
+ * its entry until its leave, a terminal end or a re-entry that fails), one
+ * sub-audible sine plays straight into the seated context's destination, past
+ * the effects, the visualizer and every tap, so the room's output is never
+ * exact digital silence between tracks or during a pause. Its level and
+ * frequency, and why, are in context-protocol.ts. Every change that can
+ * start or stop it calls this: the binding, a room change, the context's
+ * close, pagehide and pageshow. It never resumes or suspends the context: a
+ * context parked for a recovery tap stays parked, and its nodes play again
+ * when the context runs, through any suspend and resume of its own context.
+ */
+function syncOutputKeepalive(): void {
+  const seat = outputKeepaliveSeat;
+  const context =
+    seat &&
+    !outputKeepalivePageHidden &&
+    String(seat.context.state) !== 'closed' &&
+    getState('room.context').kind === 'pro'
+      ? seat.context
+      : null;
+  const playing = outputKeepalive;
+  if (playing && playing.context !== context) {
+    outputKeepalive = null;
+    stopOutputKeepalive(playing);
+  }
+  if (context && !outputKeepalive) outputKeepalive = startOutputKeepalive(context);
+}
+
+function startOutputKeepalive(context: AudioContext): OutputKeepalive | null {
+  let oscillator: OscillatorNode | null = null;
+  let gain: GainNode | null = null;
+  try {
+    oscillator = context.createOscillator();
+    gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ;
+    // The sine's peak is 1 (full scale); its level in dBFS sets the gain.
+    gain.gain.value = 10 ** (AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS / 20);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start();
+    return { context, oscillator, gain };
+  } catch (error) {
+    // Nothing plays; the next change that calls the sync tries again.
+    if (oscillator) disconnectOutputKeepaliveNode(oscillator);
+    if (gain) disconnectOutputKeepaliveNode(gain);
+    log.debug('[Audio] Output keepalive could not start', error);
+    return null;
+  }
+}
+
+/**
+ * A sine stopped at any phase leaves a step of at most its own peak
+ * (AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS), so no fade is needed; a fade would
+ * never finish on a suspended context.
+ */
+function stopOutputKeepalive(keepalive: OutputKeepalive): void {
+  try {
+    keepalive.oscillator.stop();
+  } catch {
+    // A closed context has already stopped it.
+  }
+  disconnectOutputKeepaliveNode(keepalive.oscillator);
+  disconnectOutputKeepaliveNode(keepalive.gain);
+}
+
+function disconnectOutputKeepaliveNode(node: AudioNode): void {
+  try {
+    node.disconnect();
+  } catch {
+    // Already out of the graph.
+  }
+}
+
 /** Bind one context and return an exact disposer for engine re-initialization. */
 export function bindAudioContextInterruptionRecovery(context: AudioContext): () => void {
   let disposed = false;
@@ -2843,6 +2944,9 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
         retirePlaybackScopeAttempt(pendingPlaybackScopeAttempt);
       if (activePlaybackScopeAttempt?.context === context) activePlaybackScopeAttempt = null;
       if (activeBindingToken === bindingToken) activeBindingToken = null;
+      // The output keepalive's nodes went with the context; the next
+      // binding seats it on the new one.
+      syncOutputKeepalive();
       return;
     }
 
@@ -2902,6 +3006,24 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
     takeLateSuspend,
   });
   document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  // The output keepalive plays on the context this binding seats while a PRO
+  // room session is active (App 9.0.850); a room change, a pagehide or a
+  // pageshow asks again, and the disposer takes it off this context.
+  const handleKeepalivePageHide = (): void => {
+    outputKeepalivePageHidden = true;
+    syncOutputKeepalive();
+  };
+  const handleKeepalivePageShow = (): void => {
+    outputKeepalivePageHidden = false;
+    syncOutputKeepalive();
+  };
+  outputKeepaliveSeat = { context, bindingToken };
+  const disposeKeepaliveRoomObserver = bus.on('state:room.context', syncOutputKeepalive);
+  window.addEventListener('pagehide', handleKeepalivePageHide);
+  window.addEventListener('pageshow', handleKeepalivePageShow);
+  syncOutputKeepalive();
+
   return () => {
     disposed = true;
     for (const dispose of disposeDemoIdentityObservers) dispose();
@@ -2913,6 +3035,13 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       retirePlaybackScopeAttempt(pendingPlaybackScopeAttempt);
     if (activePlaybackScopeAttempt?.context === context) activePlaybackScopeAttempt = null;
     if (activeBindingToken === bindingToken) activeBindingToken = null;
+    disposeKeepaliveRoomObserver();
+    window.removeEventListener('pagehide', handleKeepalivePageHide);
+    window.removeEventListener('pageshow', handleKeepalivePageShow);
+    if (outputKeepaliveSeat?.bindingToken === bindingToken) {
+      outputKeepaliveSeat = null;
+      syncOutputKeepalive();
+    }
     disposeStateDispatch();
     document.removeEventListener('visibilitychange', handleVisibilityChange);
   };

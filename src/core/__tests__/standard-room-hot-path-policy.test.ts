@@ -224,6 +224,20 @@ describe('standard-room security/performance policy', () => {
     );
   });
 
+  it('rejects a fail-static maintenance read on the standard WebSocket path', async () => {
+    const current = await sources();
+    const stacked = replaceOrThrow(
+      current.signalingWorker,
+      '    const rate = await checkStandardWsRateLimit(request, env);',
+      '    await readFailStaticServiceMaintenance(env, { context });\n' +
+        '    const rate = await checkStandardWsRateLimit(request, env);',
+    );
+
+    expect(() => assertStandardRoomHotPath({ ...current, signalingWorker: stacked })).toThrow(
+      /standard WebSocket path must not reach Service-Control outside maintenance; found readFailStaticServiceMaintenance/u,
+    );
+  });
+
   it('rejects a direct Service-Control consume before the public fetch observer', async () => {
     const current = await sources();
     const stacked = replaceOrThrow(

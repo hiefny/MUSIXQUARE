@@ -8497,10 +8497,11 @@ const signalingHandler = {
     if (url.pathname.startsWith('/internal/')) {
       return json({ error: 'NOT_FOUND' }, 404);
     }
-    // A PRO socket upgrade belongs to a session already admitted by the PRO
-    // room, so it takes the fail-static gate; everything else keeps blocking.
+    // Everything but a PRO socket upgrade keeps the blocking gate here. A PRO
+    // upgrade belongs to a session the PRO room already admitted: the PRO
+    // branch below opens with its own fail-static gate.
     const maintenanceResponse = proMatch
-      ? await gateFailStaticServiceMaintenance(request, env, { format: 'json', context })
+      ? null
       : await gateServiceMaintenance(request, env, { format: 'json', context });
     if (maintenanceResponse) return maintenanceResponse;
     if (!match && !proMatch) {
@@ -8531,6 +8532,11 @@ const signalingHandler = {
     const roomId = match?.[1] ?? proMatch?.[1];
     if (!roomId) return json({ error: 'Bad request' }, 400);
     if (proMatch) {
+      const proMaintenanceResponse = await gateFailStaticServiceMaintenance(request, env, {
+        format: 'json',
+        context,
+      });
+      if (proMaintenanceResponse) return proMaintenanceResponse;
       if (!isProNamespaceRoomCode(roomId)) {
         return json({ error: 'PRO_ROOM_NOT_CONFIGURED' }, 404);
       }

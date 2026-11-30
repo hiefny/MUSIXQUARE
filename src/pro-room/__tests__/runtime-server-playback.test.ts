@@ -49,7 +49,6 @@ import { captureProRoomLocalPlaybackTimeline } from '../local-playback-timeline.
 import { refreshProSystemAudioState } from '../system-audio-service.ts';
 import { restoreProPlaybackAfterSystemAudioRelease } from '../system-audio-bridge.ts';
 import {
-  acceptProRoomRealtimeFrameForTests,
   joinProRoom,
   getActiveProRoomAdministrators,
   updateActiveProRoomAdministrator,
@@ -60,6 +59,8 @@ import {
   requestFirstAppendSelectionForTests,
   requestProRoomBackgroundReturnSync,
 } from '../runtime.ts';
+// Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
+import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { idleProSystemAudio, proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import {
   proAdministratorDirectory,

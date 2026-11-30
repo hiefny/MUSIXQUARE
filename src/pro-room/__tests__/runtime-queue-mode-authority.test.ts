@@ -17,7 +17,9 @@ import { requestProRoomLeave } from '../lifecycle-hook.ts';
 import { captureProRoomMediaHookSession, handleProRoomYouTubeForSession } from '../media-hooks.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
 import type { ProRoomQueueModeSnapshot } from '../queue-mode.ts';
-import { acceptProRoomRealtimeFrameForTests, joinProRoom } from '../runtime.ts';
+import { joinProRoom } from '../runtime.ts';
+// Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
+import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import { proSnapshot, recountProPlaylist } from './__helpers__/pro-snapshot.ts';
 

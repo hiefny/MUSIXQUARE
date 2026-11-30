@@ -1329,6 +1329,14 @@ interface RequestOptions<T> {
   simpleTextBody?: boolean;
   /** Attach the tab-local incarnation lease to a live-session request. */
   activeRoomCode?: string;
+  /** This request's own deadline instead of the generic control-request lifetime. */
+  timeoutMs?: number;
+}
+
+/** Per-call options of a presence heartbeat request. */
+export interface ProRoomHeartbeatRequestOptions {
+  /** The heartbeat's own deadline; the generic control-request lifetime otherwise. */
+  readonly timeoutMs?: number;
 }
 
 export class ProRoomApiClient {
@@ -1405,7 +1413,7 @@ export class ProRoomApiClient {
         },
         {
           signal: options.signal,
-          timeoutMs: DEFAULT_CONTROL_REQUEST_TIMEOUT_MS,
+          timeoutMs: options.timeoutMs ?? DEFAULT_CONTROL_REQUEST_TIMEOUT_MS,
           timeoutReason: 'PRO_ROOM_REQUEST_TIMEOUT',
         },
       );
@@ -1824,10 +1832,12 @@ export class ProRoomApiClient {
     code: string,
     signal?: AbortSignal,
     knownSnapshot?: ProRoomSnapshot,
+    options: ProRoomHeartbeatRequestOptions = {},
   ): Promise<ProRoomHeartbeat> {
     const path = roomPath(code);
     return this.#request(`${path}/presence/heartbeat`, {
       method: 'POST',
+      ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(knownSnapshot === undefined
         ? {}
         : {

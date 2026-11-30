@@ -855,6 +855,70 @@ describe('PRO room session controller', () => {
     expect(transport.reconfigure).toHaveBeenCalledTimes(2);
   });
 
+  it('commits a heartbeat without touching a lost channel when the caller keeps it', async () => {
+    const { api, transport, observer, controller } = fixtures();
+    await controller.join({ code: ROOM_CODE, pin: '12345678' });
+    api.createSignalingTicket.mockClear();
+    transport.reconfigure.mockClear();
+    observer.snapshot.mockClear();
+    const next = snapshot({
+      revision: 2,
+      presence: { ...snapshot().presence, revision: 2 },
+    });
+    api.heartbeat.mockResolvedValue(proHeartbeat(next));
+
+    controller.invalidateControlChannel();
+    await expect(
+      controller.heartbeat(undefined, { rebuildControlChannel: false }),
+    ).resolves.toEqual(next);
+
+    expect(api.createSignalingTicket).not.toHaveBeenCalled();
+    expect(transport.reconfigure).not.toHaveBeenCalled();
+    expect(observer.snapshot).toHaveBeenCalledWith(next);
+    expect(observer.systemAudio).toHaveBeenLastCalledWith(idleProSystemAudio(), next);
+    expect(controller.snapshot).toEqual(next);
+
+    // The channel is still marked lost: a heartbeat that may rebuild does.
+    await controller.heartbeat();
+    expect(api.createSignalingTicket).toHaveBeenCalledOnce();
+    expect(transport.reconfigure).toHaveBeenCalledOnce();
+  });
+
+  it('passes the caller deadline of a heartbeat request to the API', async () => {
+    const { api, controller } = fixtures();
+    await controller.join({ code: ROOM_CODE, pin: '12345678' });
+
+    await controller.heartbeat(undefined, { timeoutMs: 8_000 });
+
+    expect(api.heartbeat).toHaveBeenLastCalledWith(ROOM_CODE, undefined, snapshot(), {
+      timeoutMs: 8_000,
+    });
+  });
+
+  it('never closes or revokes the session when a channel rebuild fails after entry', async () => {
+    // Only an entry (#open) closes a session whose ticket or socket failed.
+    // Every later rebuild keeps the session and its accepted snapshot.
+    const { api, transport, observer, controller } = fixtures();
+    await controller.join({ code: ROOM_CODE, pin: '12345678' });
+    transport.refreshCredentials.mockResolvedValue(false);
+
+    api.createSignalingTicket.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+    await expect(controller.refreshSignaling()).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    transport.reconfigure.mockRejectedValueOnce(new Error('PRO_SIGNALING_START_FAILED'));
+    await expect(controller.refreshSignaling()).rejects.toThrow('PRO_SIGNALING_START_FAILED');
+    controller.invalidateControlChannel();
+    api.createSignalingTicket.mockRejectedValueOnce(
+      new ProRoomApiError('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE', 503),
+    );
+    await expect(controller.heartbeat()).rejects.toMatchObject({ status: 503 });
+
+    expect(api.closeSessionFenced).not.toHaveBeenCalled();
+    expect(transport.disconnect).not.toHaveBeenCalled();
+    expect(observer.cleared).not.toHaveBeenCalled();
+    expect(controller.snapshot).toEqual(snapshot());
+    expect(controller.captureSessionLease()).toEqual(expect.any(Number));
+  });
+
   it('does not publish system audio from a heartbeat that resolves after leave', async () => {
     const { api, observer, controller } = fixtures();
     await controller.join({ code: ROOM_CODE, pin: '12345678' });

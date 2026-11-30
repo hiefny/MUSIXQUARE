@@ -63,11 +63,12 @@ import {
 import { restoreProPlaybackAfterSystemAudioRelease } from '../system-audio-bridge.ts';
 import { getProSystemAudioViewState, refreshProSystemAudioState } from '../system-audio-service.ts';
 import {
-  acceptProRoomRealtimeFrameForTests,
   joinProRoom,
   requestActiveProRoomPlaybackReconciliation,
   requestProRoomBackgroundReturnSync,
 } from '../runtime.ts';
+// Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
+import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';

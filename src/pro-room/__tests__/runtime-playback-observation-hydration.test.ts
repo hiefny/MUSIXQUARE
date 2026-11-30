@@ -27,7 +27,9 @@ import {
   type ProPlaybackCommitRequest,
   type ProPlaybackCommitResult,
 } from '../playback-authority-hooks.ts';
-import { acceptProRoomRealtimeFrameForTests, joinProRoom } from '../runtime.ts';
+import { joinProRoom } from '../runtime.ts';
+// Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
+import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { setPlaybackYouTubePlaying } from '../../player/ownership.ts';
 import { loadYouTubeVideo, updateYouTubeUIForTests } from '../../youtube/iframe.ts';
 import { applyProPlaybackYouTubeCommit } from '../../youtube/player.ts';

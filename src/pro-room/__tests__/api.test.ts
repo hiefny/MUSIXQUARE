@@ -344,6 +344,42 @@ describe('PRO room endpoint boundary', () => {
     await rejected;
   });
 
+  it('bounds a presence heartbeat by the deadline its caller gives', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+    await establishPresence(client, fetchMock);
+    // A request that never answers: only its deadline settles it.
+    fetchMock.mockImplementation(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), {
+            once: true,
+          });
+        }),
+    );
+    let ownSettled = false;
+    let genericSettled = false;
+    const own = client
+      .heartbeat(ROOM_CODE, undefined, undefined, { timeoutMs: 8_000 })
+      .catch((error: unknown) => error)
+      .finally(() => (ownSettled = true));
+    const generic = client
+      .heartbeat(ROOM_CODE)
+      .catch((error: unknown) => error)
+      .finally(() => (genericSettled = true));
+
+    await vi.advanceTimersByTimeAsync(7_999);
+    expect(ownSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ownSettled).toBe(true);
+    await expect(own).resolves.toMatchObject({ code: 'NETWORK_ERROR', status: 0 });
+    // Without its own deadline a heartbeat keeps the generic 15 s one.
+    expect(genericSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(7_000);
+    await expect(generic).resolves.toMatchObject({ code: 'NETWORK_ERROR', status: 0 });
+  });
+
   it('uses production off loopback and only accepts trusted HTTPS or loopback overrides', () => {
     expect(resolveProRoomEndpoint(undefined)).toBe(PRO_ROOM_PRODUCTION_ENDPOINT);
     expect(resolveProRoomEndpoint(undefined, 'https://musixquare.com/room/000001', 'false')).toBe(

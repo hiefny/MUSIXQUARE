@@ -237,6 +237,8 @@ describe('PRO runtime takeover validation', { concurrent: false }, () => {
       expect.objectContaining({
         viewer: expect.objectContaining({ presenceIncarnationId: 'presence_latest_handoff' }),
       }),
+      // The presence heartbeat's own request deadline (RO-29).
+      { timeoutMs: 8_000 },
     );
     expect(getState('room.context').kind).toBe('pro');
     expect(close).toHaveBeenCalledTimes(closeCalls);

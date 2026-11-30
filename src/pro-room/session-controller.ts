@@ -1,6 +1,7 @@
 import {
   ProRoomApiError,
   type ProRoomAccountDetachResult,
+  type ProRoomHeartbeatRequestOptions,
   type ProRoomPresenceIdentity,
   type ActivateProRoomInput,
   type CloseProRoomSessionFencedInput,
@@ -28,6 +29,7 @@ interface ProRoomSessionApi {
     code: string,
     signal?: AbortSignal,
     knownSnapshot?: ProRoomSnapshot,
+    options?: ProRoomHeartbeatRequestOptions,
   ): Promise<ProRoomHeartbeat>;
   createSignalingTicket(code: string, signal?: AbortSignal): Promise<ProRoomSignalingAccess>;
   closeSessionFenced(input: CloseProRoomSessionFencedInput, signal?: AbortSignal): Promise<void>;
@@ -53,6 +55,17 @@ export interface ProRoomTransportBridge {
     signal?: AbortSignal,
   ): boolean | Promise<boolean>;
   disconnect(): void | Promise<void>;
+}
+
+/** How one presence heartbeat runs (RO-29: the PRO runtime decides both). */
+interface ProRoomHeartbeatOptions extends ProRoomHeartbeatRequestOptions {
+  /**
+   * False keeps the server control channel as it is: the heartbeat commits and
+   * returns its snapshot even when the channel is lost or names an older room
+   * incarnation. The runtime then rebuilds the channel as its own step, so a
+   * failed rebuild cannot discard the accepted snapshot. True by default.
+   */
+  readonly rebuildControlChannel?: boolean;
 }
 
 export interface ProRoomSessionObserver {
@@ -188,12 +201,19 @@ export class ProRoomSessionController {
     return this.#accept(incoming, false, signal, operationEpoch);
   }
 
-  async heartbeat(signal?: AbortSignal): Promise<ProRoomSnapshot> {
+  async heartbeat(
+    signal?: AbortSignal,
+    options: ProRoomHeartbeatOptions = {},
+  ): Promise<ProRoomSnapshot> {
     const operationEpoch = this.#operationEpoch;
     const roomCode = this.#requireRoomCode();
+    const knownSnapshot = this.#snapshot ?? undefined;
+    const { timeoutMs } = options;
     let incoming: ProRoomHeartbeat;
     try {
-      incoming = await this.api.heartbeat(roomCode, signal, this.#snapshot ?? undefined);
+      incoming = await (timeoutMs === undefined
+        ? this.api.heartbeat(roomCode, signal, knownSnapshot)
+        : this.api.heartbeat(roomCode, signal, knownSnapshot, { timeoutMs }));
     } catch (error) {
       this.#assertOperationCurrent(operationEpoch);
       throw error;
@@ -202,8 +222,12 @@ export class ProRoomSessionController {
     // The heartbeat is the backstop for a lost system-audio invalidation.
     // Publish its state once the snapshot commits, so a control-channel
     // rebuild that fails afterwards cannot discard it.
-    return this.#accept(incoming.snapshot, true, signal, operationEpoch, (accepted) =>
-      this.observer.systemAudio?.(incoming.systemAudio, accepted),
+    return this.#accept(
+      incoming.snapshot,
+      options.rebuildControlChannel !== false,
+      signal,
+      operationEpoch,
+      (accepted) => this.observer.systemAudio?.(incoming.systemAudio, accepted),
     );
   }
 

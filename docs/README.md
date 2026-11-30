@@ -96,6 +96,49 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.848 / v848 train: a hard 500-unit chat limit that stops typing like maxlength and pastes only what fits, a toast kept above the chat composer on the open sheet and the desktop panel, and the limit gauge in the warning mark colour with more contrast (2026-11-30)](design/app-9-0-848-train-2026-11-30.md):
+  before deploy, on the branch `agent/chat-hard-limit` over main `a8a052fa` (#651, 9.0.847 release record); the owner
+  handed the release over on the afternoon of 2026-11-30, with the PR, the merge and the release to follow once this docs update is pushed. On 2026-11-29 the owner found the 9.0.847 soft
+  limit messier than a hard one (a paste could grow the draft to 2000 units while only 500 can be sent, so the excess
+  had to be deleted by hand, and pasted text stays in the clipboard anyway) and chose prototype A, the hard limit the
+  9.0.847 train built and reviewed but did not ship, for App 9.0.848 / v848 (target `app`). The port applies the
+  soft-to-hard prototype diff (`1eb7d3ef` to `56d2cb02`) onto main and carries forward main's later fixes (the number
+  left at an explicit side with its RTL rule, the corrected translations, the hold while the phone and tablet chat sheet
+  is closed, the design-system note). Typing stops at 500 UTF-16 units like a browser `maxlength`; a key at 500 flashes
+  the underline red and shakes the composer (no shake under reduced motion) and one polite announcement
+  (`chat.limit_reached`) follows after a 560 ms pause; a paste puts in only what fits, cut on a grapheme boundary, with
+  one toast (`chat.msg_truncated`), and undo takes it back; an open IME composition is never cut, only its commit, once.
+  The gauge and the number left from 400 (`chat.limit_remaining`) stay; the soft limit's `aria-invalid`, resting
+  arrow, refused send, count below zero, overflow highlight, 2000-unit paste cap and the strings `chat.over_limit` and
+  `chat.paste_truncated` are gone (42 catalogs). Spaces the send drops anyway (at the end of the message, or before a
+  draft of only spaces) are no cut; a space stopped inside the message is reported like a letter. A four-way review
+  (behavior against the prototype's repro harness and probes, code with mutation runs, translations, visual with pixel
+  comparisons) and a refuting verification confirmed 12 of 16 findings, and ten fixes followed, each shown to fail first
+  (a muted composer takes no paste again, the phone sheet announces a limit its close cut short and reports a cut it
+  settled once, a hit draws the line dashed in forced colors, the Arabic truncation toast uses the singular noun after
+  500). On 2026-11-30, after a decision sheet, the owner chose to fix the gauge only with more contrast (dark more
+  contrast drew `#6b4100`, 2.24:1 on its composer; it now takes `#f59e0b`, 9.22:1, light keeps the amber of the owner's
+  PR as decoration, and forced colors keep Highlight), to keep the full gauge over the focus underline at 500, and to
+  lift the cut-paste toast, which covered the top lines of the draft, above the composer. An independent final review
+  (four reviewers, a skeptic per finding) then confirmed 13 of 14 findings and twelve more commits fixed them: the
+  toast is also lifted on the always-visible desktop chat panel, which never takes `.open` (the Chromium lane had hidden
+  this by clicking the hidden opener from script), follows padding-only changes through a border-box ResizeObserver,
+  and its height is written on `#toast` instead of the root; a space typed after a full message no longer shows a false
+  truncation toast; an IME composition left without a compositionend ends at the next input again (a 9.0.847 catch-up
+  the port had dropped); the cut fallback without `Intl.Segmenter` keeps Thai and Lao AM and the halfwidth katakana
+  sound marks with their letter; the open-sheet toast rule names one id, as the legacy TV build requires; and the
+  design-system page mirrors the gauge in more contrast and the dashed hit in forced colors, pinned by a contract row.
+  The wire limit stays 500 UTF-16 units, so mixed rooms with 9.0.847 and earlier still work. The final local gate at the bump `0b40a35f` (2026-11-30 14:44 to
+  17:04 KST) passed with no failed step: static and architecture guards, the full unit suite (824 files, 20,407
+  passed, 1 skipped), Worker coverage (3,917 passed), `build:checked` with the legacy TV check, deploy scope (target
+  `app` compatible, 52 App runtime paths, the other five Workers 0), the WebKit lane (28 files, 252 passed, 32
+  skipped), the WebKit service-worker smoke (1 passed), `candidate` (20 passed, 11 skipped), the critical paths (101
+  passed) and all 133 Chromium files (1,237 passed, 3 skipped). Redo after
+  a send or a clear can still bring cleared text back past 500 (a browser history issue older than this train; the send
+  cuts it with the toast), left for an owner decision because the fix changes what undo does after a send. No real
+  iPhone, iPad or Android device, screen reader or Windows contrast theme was used; those checks remain, as listed in
+  the report. The default rollback is a forward revert at 9.0.849 / v849 or the next free number; the checkpoint App
+  `5bccc9fc` (9.0.847) is the reviewed CLI rollback target when urgent, which would bring the soft limit back.
 - [App 9.0.847 / v847 train: one view transition at a time with the iOS view-transition, host QR and scrollbar flicker fix, instant transitions under reduced motion, a soft chat message limit, and the iPad Playlist bottom edge (2026-11-28)](design/app-9-0-847-train-2026-11-28.md):
   released on 2026-11-28 22:12 KST in Release 46148258737 (PR #650, squash `7a6d0cb9`, exact-main CI 46147486231
   attempt 1, candidate artifact 15264471629) as App 9.0.847 / v847 (App build 847, target `app`, one update dialog;

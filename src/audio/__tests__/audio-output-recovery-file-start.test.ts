@@ -7,17 +7,25 @@
  * over the real owners and one FakeNativeAudioContext with no module mocks:
  * its answer for each probe reason, the currency it reads and when, and the
  * incident it consumes or keeps. A foreground incident is armed the way the
- * page arms one: the engine's binding and a hidden -> visible return.
+ * page arms one: the engine's binding and a hidden -> visible return. Since
+ * App 9.0.850 (owner decision 2026-12-01) a server-committed PRO start may
+ * start while the page is hidden on a clock that kept running; its rows are
+ * the hidden-page describe below.
  * Transport's side (the notice, the retry, the `/debug sync` counts) is
  * pinned over the real transport in src/player/__tests__/
  * (output-recovery-transport-boundary, output-recovery-play-counts).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUDIO_CLOCK_SAMPLE_MS, AUDIO_SUSPEND_PREPARE_DEADLINE_MS } from '../context-protocol.ts';
+import {
+  AUDIO_CLOCK_SAMPLE_MS,
+  AUDIO_SUSPEND_PREPARE_DEADLINE_MS,
+  BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS,
+} from '../context-protocol.ts';
 import { FakeNativeAudioContext } from './__helpers__/fake-audio-context.ts';
 import {
   bind,
   dialogTakesPlayRequest,
+  foregroundIncident,
   loadOwners,
   setVisibility,
   setupOwnerTest,
@@ -61,6 +69,33 @@ function playCaller(current: (read: number) => boolean = () => true): {
     },
     reads: () => reads,
   };
+}
+
+/**
+ * A server-committed PRO start (its PLAY, a seek, the restart after a
+ * re-entry) as transport asks for it since App 9.0.850: a PLAY caller that
+ * may start while the page is hidden on a clock that kept running.
+ */
+function proCommitCaller(current: (read: number) => boolean = () => true): {
+  readonly isCurrent: () => boolean;
+  readonly hiddenStart: 'continuous-clock';
+  reads(): number;
+} {
+  return { ...playCaller(current), hiddenStart: 'continuous-clock' };
+}
+
+/** Fresh owners bound to `fake`, hidden for `hiddenMs` with the incident the hidden edge armed. */
+async function hiddenFor(
+  hiddenMs: number,
+  fake = new FakeNativeAudioContext(),
+  whileHidden: (fake: FakeNativeAudioContext) => void = () => undefined,
+): Promise<Returned> {
+  const o = await loadOwners(fake);
+  bind(o, fake);
+  setVisibility('hidden');
+  whileHidden(fake);
+  await vi.advanceTimersByTimeAsync(hiddenMs);
+  return { o, fake };
 }
 
 function track<T>(promise: Promise<T> | null): {
@@ -271,21 +306,6 @@ describe("a local-file PLAY's foreground clock check (owner rows, real owners)",
     expect(fake.ops.slice(before)).toEqual([]);
   });
 
-  it('stops at once when the page is hidden as the check starts', async () => {
-    const fake = new FakeNativeAudioContext();
-    const o = await loadOwners(fake);
-    bind(o, fake);
-    // The hidden edge arms the incident; the check runs while the page stays hidden.
-    setVisibility('hidden');
-    await vi.advanceTimersByTimeAsync(1_000);
-
-    const answer = track(o.recovery.checkForegroundClockBeforeFileStart(playCaller()));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(answer.settled()).toBe(true);
-    await expect(answer.promise).resolves.toEqual({ kind: 'abort' });
-    expect(fake.ops).toEqual([]);
-  });
-
   it('stops when a newer incident replaces the one it samples', async () => {
     const { o, fake } = await returned();
     const before = fake.ops.length;
@@ -298,6 +318,138 @@ describe("a local-file PLAY's foreground clock check (owner rows, real owners)",
     await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS);
     await expect(answer.promise).resolves.toEqual({ kind: 'abort' });
     expect(fake.ops.slice(before)).toEqual([]);
+  });
+});
+
+// A hidden page cannot sample the clock. Until App 9.0.850 every local-file
+// start stopped while hidden, so a phone with its screen off went silent at
+// the next track the room committed and after a re-entry. Since then (owner
+// decision 2026-12-01) a server-committed PRO start goes on when the context
+// runs and its clock kept up with the wall clock since the hidden edge, within
+// the background continuity tolerance, and keeps the incident for the visible
+// return; every other answer stays as it was.
+describe('a local-file start while the page is hidden (owner rows, real owners; App 9.0.850)', () => {
+  it('a Standard PLAY stops at once on a clock that kept running, and keeps the incident', async () => {
+    // The hidden edge arms the incident; the check runs while the page stays hidden.
+    const { o, fake } = await hiddenFor(1_000);
+    const incident = foregroundIncident(o);
+    expect(incident).not.toBeNull();
+
+    const answer = track(o.recovery.checkForegroundClockBeforeFileStart(playCaller()));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(answer.settled()).toBe(true);
+    await expect(answer.promise).resolves.toEqual({ kind: 'abort' });
+    expect(foregroundIncident(o)).toBe(incident);
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a server-committed PRO start proceeds at once on a running clock that kept up since the hidden edge, and keeps the incident for the visible return', async () => {
+    // A minute in a pocket with the output running.
+    const { o, fake } = await hiddenFor(60_000);
+    const incident = foregroundIncident(o);
+    expect(incident).not.toBeNull();
+    const play = proCommitCaller();
+
+    const answer = track(o.recovery.checkForegroundClockBeforeFileStart(play));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(answer.settled()).toBe(true);
+    await expect(answer.promise).resolves.toEqual({ kind: 'proceed' });
+    // The probe's one read (no sample while hidden), then one after it.
+    expect(play.reads()).toBe(2);
+    expect(foregroundIncident(o)).toBe(incident);
+    expect(fake.ops).toEqual([]);
+
+    // The visible return keeps that incident, and the next check samples and
+    // consumes it.
+    setVisibility('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(foregroundIncident(o)).toBe(incident);
+    const visible = track(o.recovery.checkForegroundClockBeforeFileStart(playCaller()));
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS);
+    await expect(visible.promise).resolves.toEqual({ kind: 'proceed' });
+    expect(foregroundIncident(o)).toBeNull();
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a server-committed PRO start stops on a clock that froze while hidden (a locked phone with no playback)', async () => {
+    const { o, fake } = await hiddenFor(1_000, undefined, (context) => context.freezeClock());
+    const incident = foregroundIncident(o);
+
+    const answer = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(answer.promise).resolves.toEqual({ kind: 'abort' });
+    expect(fake.state).toBe('running');
+    expect(foregroundIncident(o)).toBe(incident);
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a server-committed PRO start proceeds just inside the continuity tolerance and stops just past it', async () => {
+    const toleranceMs = BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS * 1_000;
+    // The clock stops for a moment while hidden (a route change), then runs on.
+    const { o, fake } = await hiddenFor(toleranceMs - 10, undefined, (context) =>
+      context.freezeClock(),
+    );
+    fake.runClock();
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    const inside = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(inside.promise).resolves.toEqual({ kind: 'proceed' });
+
+    // Twenty more milliseconds behind the wall clock: past the tolerance.
+    fake.freezeClock();
+    await vi.advanceTimersByTimeAsync(20);
+    fake.runClock();
+    const past = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(past.promise).resolves.toEqual({ kind: 'abort' });
+    expect(foregroundIncident(o)).not.toBeNull();
+    expect(fake.ops).toEqual([]);
+  });
+
+  it.each(['suspended', 'interrupted'] as const)(
+    'a server-committed PRO start on a %s context does not start: context-not-running, with no resume',
+    async (state) => {
+      const { o, fake } = await hiddenFor(1_000);
+      // The context stopped with no event the binding saw.
+      fake.transition(state, { statechange: false });
+      const before = fake.ops.length;
+
+      const answer = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(answer.promise).resolves.toEqual({ kind: 'context-not-running' });
+      expect(fake.ops.slice(before)).toEqual([]);
+      expect(fake.state).toBe(state);
+    },
+  );
+
+  it('a server-committed PRO start stops when its incident holds no hidden sample (armed while visible)', async () => {
+    const fake = new FakeNativeAudioContext();
+    const o = await loadOwners(fake);
+    // An incident armed with no hidden boundary (the binding's visible
+    // fallback, or a dialog's re-arm), then a hidden page the binding never saw.
+    o.context.armForegroundAudioContextClockHealthCheck(fake.native);
+    setVisibility('hidden', false);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    const answer = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(answer.promise).resolves.toEqual({ kind: 'abort' });
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a server-committed PRO start that went stale during its check stops and keeps the incident', async () => {
+    const { o, fake } = await hiddenFor(1_000);
+    const incident = foregroundIncident(o);
+    // Current through the probe's one read, stale from the next one.
+    const play = proCommitCaller((read) => read <= 1);
+
+    const answer = track(o.recovery.checkForegroundClockBeforeFileStart(play));
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(answer.promise).resolves.toEqual({ kind: 'abort' });
+    expect(play.reads()).toBe(2);
+    expect(foregroundIncident(o)).toBe(incident);
+    expect(fake.ops).toEqual([]);
   });
 });
 

@@ -6,7 +6,9 @@
  * playback scope in context-recovery.ts (since 7C-2 also the recovery
  * dialog's waits after its tap, which app.ts imported before), import their
  * waits from here, with the prepared-state predicate the two owners share.
- * Equal values with different jobs keep separate names.
+ * Since App 9.0.850 it also holds the hidden clock's continuity tolerance
+ * (from output-health.ts). Equal values with different jobs keep separate
+ * names.
  *
  * A leaf on purpose. Tests replace context.ts with factories that lack these
  * names, so they cannot live there; and audio/constants.ts sits in another
@@ -45,6 +47,15 @@ export const AUDIO_RECOVERY_GESTURE_WAIT_MS = 1_000;
  * still in flight after the 1 s wait, which that resume ends sooner.
  */
 export const AUDIO_RECOVERY_CLOCK_REQUIREMENT_WAIT_MS = 5_000;
+
+/**
+ * How far the audio clock may fall behind the wall clock across a hidden
+ * interval and still count as having kept running: the background output
+ * inspection's rejoin test on the visible return (output-health.ts), and
+ * since App 9.0.850 a server-committed PRO start while the page is hidden
+ * (checkForegroundClockBeforeFileStart).
+ */
+export const BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS = 0.25;
 
 /**
  * Both owners' prepared state: the context is parked (suspended, or WebKit's

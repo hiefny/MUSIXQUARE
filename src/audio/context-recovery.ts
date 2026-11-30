@@ -6,6 +6,9 @@
  * whose state says `running` while its clock is frozen follows a stricter
  * three-step protocol: finish one native suspend, resume synchronously from a
  * trusted gesture, then commit only after a clock probe succeeds.
+ *
+ * Since App 9.0.850 the owner lets a server-committed PRO start go on while
+ * the page is hidden on a clock that kept running.
  */
 
 import { bus } from '../core/events.ts';
@@ -28,6 +31,7 @@ import {
   AUDIO_SUSPEND_MAX_ATTEMPTS,
   AUDIO_SUSPEND_PREPARE_DEADLINE_MS,
   AUDIO_SUSPEND_WATCHDOG_MS,
+  BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS,
   isAudioContextPrepared,
 } from './context-protocol.ts';
 import {
@@ -2488,10 +2492,21 @@ export function beginAudioOutputGestureRecovery(
 
 // ── A local-file PLAY's foreground clock check (transport; RO-01, Phase 7 7C-3) ──
 
+/**
+ * Whether a PLAY may start while the page is hidden. `continuous-clock`: a
+ * server-committed PRO start (its PLAY, a seek, the restart after a
+ * re-entry; App 9.0.850, owner decision 2026-12-01) starts when the context
+ * runs and its clock kept up with the wall clock since the hidden edge.
+ * Every other PLAY stops while hidden, as before.
+ */
+export type FileStartHiddenPolicy = 'continuous-clock';
+
 /** The PLAY, as its clock check reads it. */
 interface FileStartClockCaller {
   /** The PLAY still acts (transport: its recovery intent, its invocation, its output). */
   readonly isCurrent: () => boolean;
+  /** Absent: the PLAY stops while the page is hidden. */
+  readonly hiddenStart?: FileStartHiddenPolicy;
 }
 
 /**
@@ -2519,7 +2534,10 @@ const FILE_START_NOT_RUNNING: FileStartClockVerdict = { kind: 'context-not-runni
  * play-request restart park the context before any dialog shows, so the
  * button's gesture resumes it synchronously, and the answer carries that
  * preparation (nothing is read after it); an inconclusive sample proceeds and
- * keeps the incident for a later PLAY.
+ * keeps the incident for a later PLAY. A hidden page cannot be sampled: the
+ * PLAY stops, unless the caller is a server-committed PRO start and the
+ * clock kept running while hidden (clockKeptRunningWhileHidden), which
+ * proceeds and keeps the incident for the visible return (App 9.0.850).
  */
 export function checkForegroundClockBeforeFileStart(
   caller: FileStartClockCaller,
@@ -2541,11 +2559,33 @@ export function checkForegroundClockBeforeFileStart(
         return preparation ? { kind: 'clock-stalled', preparation } : FILE_START_ABORT;
       }
       if (health.reason === 'not-running') return FILE_START_NOT_RUNNING;
-      // `hidden` and `superseded` stop. `inconclusive` is not evidence of a
-      // fault: proceed, and keep the token so a later PLAY samples it again.
+      if (health.reason === 'hidden') {
+        // The screen is off. A server-committed PRO start follows the room
+        // when the clock provably kept running since the hidden edge; the
+        // incident stays for the return to sample. A frozen clock (a locked
+        // iPhone with nothing playing), a Standard PLAY and an incident with
+        // no hidden sample stop, as before. A suspended or interrupted
+        // context answered not-running above.
+        return caller.hiddenStart === 'continuous-clock' && clockKeptRunningWhileHidden(check)
+          ? FILE_START_PROCEED
+          : FILE_START_ABORT;
+      }
+      // `superseded` stops. `inconclusive` is not evidence of a fault:
+      // proceed, and keep the token so a later PLAY samples it again.
       return health.reason === 'inconclusive' ? FILE_START_PROCEED : FILE_START_ABORT;
     })()
   );
+}
+
+/**
+ * The context runs, and its clock kept up with the wall clock since the
+ * hidden edge that armed this incident, within the background continuity
+ * tolerance. An incident armed with no hidden sample proves nothing.
+ */
+function clockKeptRunningWhileHidden(check: ForegroundAudioContextClockHealthCheck): boolean {
+  if (String(check.context.state) !== 'running') return false;
+  const gapSeconds = check.getHiddenContinuityGapSeconds();
+  return gapSeconds !== null && gapSeconds <= BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS;
 }
 
 /**

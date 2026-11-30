@@ -454,6 +454,137 @@ describe('the local-file PLAY clock check after a foreground return (real owners
   });
 });
 
+/** The synthetic PRO room the hidden rows play in. */
+const PRO_ROOM_CODE = '123456';
+
+/** The open file's room becomes a PRO room, as the PRO runtime's authority projection sets it. */
+function enterProRoom(o: Owners): void {
+  o.setState('room.context', {
+    kind: 'pro',
+    roomId: PRO_ROOM_CODE,
+    role: 'member',
+    coordinatorId: null,
+    epoch: 1,
+    snapshotRevision: 4,
+    capabilities: [],
+  });
+}
+
+/**
+ * A server COMMIT that plays the open file from `positionSeconds`, through
+ * transport's PRO entry, the one every server-committed PRO start reaches
+ * (a PLAY, a seek, the restart after a re-entry, a reconcile or a Sync).
+ */
+async function commitProPlay(
+  transport: FileRoom['transport'],
+  positionSeconds: number,
+): Promise<boolean> {
+  const { createProPlaybackAuthorityToken } =
+    await import('../../pro-room/playback-authority-hooks.ts');
+  return transport.applyProPlaybackFileCommit({
+    authority: createProPlaybackAuthorityToken({
+      roomId: PRO_ROOM_CODE,
+      roomEpoch: 1,
+      basePlaybackRevision: 4,
+      transitionId: null,
+    }),
+    committedPlaybackRevision: 5,
+    queueItemId: QUEUE_A,
+    state: 'playing',
+    positionSeconds,
+    scheduleDelayMs: 0,
+    timingMode: 'scheduled-control',
+    isCurrent: () => true,
+  });
+}
+
+// Owner decision 2026-12-01 (App 9.0.850): a phone with its screen off keeps
+// following a PRO room when its audio kept running. Transport marks only the
+// server-committed PRO start for the owner's hidden-start rule; a Standard
+// PLAY still stops while the page is hidden.
+describe('a local-file start while the page is hidden, over the real transport (App 9.0.850)', () => {
+  it('a PRO server COMMIT starts its file source on a clock that kept running, with no notice and no native call', async () => {
+    const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+    enterProRoom(o);
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const incident = o.context.getPendingForegroundAudioContextClockHealthCheck()?.token;
+    expect(incident).toEqual(expect.any(Object));
+    const before = fake.ops.length;
+
+    const applied = commitProPlay(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(applied).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(o.getState('playback.activity')).toBe('playing');
+    // The visible return still samples the incident the hidden edge armed.
+    expect(o.context.getPendingForegroundAudioContextClockHealthCheck()?.token).toBe(incident);
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
+  it('a Standard PLAY on the same running clock still stops while hidden, with no notice', async () => {
+    const { fake, transport, bus, requests, sources } = await openFile('paused');
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const before = fake.ops.length;
+
+    const started = transport.play(30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(started).resolves.toBe(false);
+    expect(sources()).toBe(0);
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
+  it('a PRO server COMMIT queued behind a PLAY that holds the play lock keeps its hidden start', async () => {
+    const { fake, o, transport, requests, sources } = await openFile('paused');
+    enterProRoom(o);
+    await returnToForeground();
+    const before = fake.ops.length;
+
+    // A PLAY samples the foreground clock and holds the play lock meanwhile.
+    const first = track(transport.play(4));
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
+    // The screen goes off: the hidden edge replaces the incident that PLAY
+    // samples, and the room's COMMIT arrives while the lock is still held.
+    setVisibility('hidden');
+    const committed = commitProPlay(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(committed).resolves.toBe(false);
+    expect(sources()).toBe(0);
+
+    // The first PLAY stops on its replaced incident; the queued COMMIT then
+    // plays while hidden on the clock that kept running.
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS);
+    await expect(first.promise).resolves.toBe(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sources()).toBe(1);
+    expect(o.getState('playback.activity')).toBe('playing');
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+  });
+
+  it('a PRO server COMMIT on a clock that froze while hidden stops with no notice', async () => {
+    const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+    enterProRoom(o);
+    setVisibility('hidden');
+    fake.freezeClock();
+    await vi.advanceTimersByTimeAsync(1_000);
+    const before = fake.ops.length;
+
+    const applied = commitProPlay(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(applied).resolves.toBe(false);
+    expect(sources()).toBe(0);
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+});
+
 describe('the background output inspection beside these owners (real owners)', () => {
   it('requests gesture recovery for a frozen demo clock with one native suspend', async () => {
     const { fake, o, health, bus } = await openFile('playing');

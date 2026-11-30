@@ -6,8 +6,9 @@
  * src/chat/protocol.ts and the PRO signaling check
  * (`value.text.length > PRO_REALTIME_TEXT_MAX_LENGTH` in
  * cloudflare/signaling-protocol.ts). A common emoji costs 2 units and a
- * family emoji 11, so the composer shows a plain number and its copy never
- * promises "characters".
+ * family emoji 11, so the number left is a plain number and its copy never
+ * promises "characters". The cut toast (chat.msg_truncated) names the limit
+ * in characters, as the send path's toast always has.
  *
  * The composer keeps a message within the limit the way a browser keeps a
  * field within maxlength: typing stops at the limit, and a paste or an input

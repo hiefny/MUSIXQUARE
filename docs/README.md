@@ -146,7 +146,8 @@ runbooks. Neither belongs in a general setup document.
   Audit 46383574569 (32 pass / 0 fail / 5 manual-only; the App secret-name inventory matches all 19 names, live build
   848) passed. PR CI 46379044488 passed at the last head `4577326e` (11 jobs, no Codex findings). Redo after
   a send or a clear can still bring cleared text back past 500 (a browser history issue older than this train; the send
-  cuts it with the toast), left for an owner decision because the fix changes what undo does after a send. No real
+  cuts it with the toast), left for an owner decision because the fix changes what undo does after a send; after the
+  release the owner chose to fix it in the next App update, so that undo after a send brings the sent text back. No real
   iPhone, iPad or Android device, screen reader or Windows contrast theme was used; those checks and the manual Full
   E2E decision remain, as listed in the report. The default rollback is a forward revert at 9.0.849 / v849 or the next free number; the checkpoint App
   `5bccc9fc` (9.0.847) is the reviewed CLI rollback target when urgent, which would bring the soft limit back.

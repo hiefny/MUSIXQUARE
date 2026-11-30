@@ -16,6 +16,7 @@ export default defineConfig({
     'youtube-landscape-full-bleed.test.ts',
     'playlist-title-marquee.test.ts',
     'chat-copy-tap.test.ts',
+    // Undo, whole characters at the cut and the number left; its IME rows skip.
     'chat-limit.test.ts',
     'debug-overlay-copy.test.ts',
     'maintenance-inline-logo.test.ts',

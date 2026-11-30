@@ -32,12 +32,9 @@ import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { filterProfanity } from '../chat/profanity.ts';
 import {
-  CHAT_LIMIT_ANNOUNCE_DELAY_MS,
+  CHAT_LIMIT_FLASH_HOLD_MS,
   CHAT_LIMIT_WARN_START,
-  CHAT_PASTE_MAX_LENGTH,
   fitToMessageLength,
-  isOverMessageLimit,
-  trimChatDraft,
 } from '../chat/message-length.ts';
 import { clearLatestPinnedNotice, registerChatProtocolHandlers } from '../chat/protocol.ts';
 import {
@@ -78,13 +75,8 @@ import { initChatCopyGestures } from './chat-copy.ts';
 
 // ─── Chat State ──────────────────────────────────────────────────
 
-// The message limit is soft in the composer: what someone types is never
-// edited. From CHAT_LIMIT_WARN_START the count and the 2px gauge appear; past
-// MAX_MSG_LENGTH the line turns red, the count goes below zero and the send
-// waits until the draft is short enough again (src/chat/message-length.ts).
-const CHAT_LIMIT_ANNOUNCE_TIMER = 'chat-limit-announce';
-/** CSS Custom Highlight name for the part past the limit (progressive enhancement). */
-const CHAT_OVERFLOW_HIGHLIGHT = 'chat-overflow';
+/** The red flash after a limit hit, and the pause before the limit is announced. */
+const CHAT_LIMIT_FLASH_TIMER = 'chat-limit-flash';
 
 let _unreadCount = 0;
 let _chatDrawerState: 'closed' | ChatDrawerDetent = 'closed';
@@ -1137,14 +1129,31 @@ let _lastSentText = '';
 let _lastSentTs = 0;
 
 /**
- * The send path's last safety net. The composer blocks an over-limit send, so
- * typing and pasting never reach this cut; a programmatic send can. It keeps
- * whole graphemes within the wire's MAX_MSG_LENGTH UTF-16 units.
+ * Set by the composer: true, once per limit episode, when the limit cut or
+ * stopped text the send would have carried and nothing has said so yet (the
+ * pause that announces the limit has not run, or the phone sheet closed
+ * first). A send then clears the composer before that could be seen or heard,
+ * for example when an input method's commit is cut and Enter follows at
+ * once, so the send says so, as its own cut does. Spaces alone that did not
+ * fit where they would end the message are no cut, as the send drops them.
  */
+let _takeUnspokenLimitCut: () => boolean = () => false;
+
+/**
+ * The composer's answer to the phone sheet closing (false) and opening
+ * (true), wired by initChat. The sheet takes the composer's status region
+ * with it, so a limit pause still running must not end in it unheard.
+ */
+let _chatSheetVisibility: ((visible: boolean) => void) | null = null;
+
 function boundChatSubmission(text: string): string {
-  if (!isOverMessageLimit(text)) return text;
-  showToast(t('chat.msg_truncated', { max: MAX_MSG_LENGTH }));
-  return fitToMessageLength(text, MAX_MSG_LENGTH);
+  if (text.length > MAX_MSG_LENGTH || _takeUnspokenLimitCut()) {
+    // The composer's cut: whole characters only, so the sender's own copy
+    // and every receiver show the same text.
+    text = fitToMessageLength(text, MAX_MSG_LENGTH);
+    showToast(t('chat.msg_truncated', { max: MAX_MSG_LENGTH }));
+  }
+  return text;
 }
 
 function resetChatEditable(input: HTMLDivElement): void {
@@ -1157,7 +1166,7 @@ function resetChatEditable(input: HTMLDivElement): void {
 export function sendChatMessage(): void {
   const input = getUiElement('chat-input') as HTMLDivElement | null;
   if (!input) return;
-  let text = trimChatDraft(input.textContent || '');
+  let text = (input.textContent || '').trim();
   if (!text) return;
   const submissionText = text;
 
@@ -1337,32 +1346,6 @@ export function sendChatMessage(): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-/** The composer's refusal (shake and announcement), wired by initChat. */
-let _refuseOverLimitSend: (() => void) | null = null;
-
-/**
- * The composer's answer to the phone sheet closing (false) and opening
- * (true), wired by initChat. The over-limit announcement waits for a pause in
- * typing; a wait that ended while the sheet was closed would speak into a
- * hidden status region and count as said.
- */
-let _chatSheetVisibility: ((visible: boolean) => void) | null = null;
-
-/**
- * Send from the composer (Enter, the send arrow, an Enter that waited for an
- * IME commit). A draft whose sent text would pass MAX_MSG_LENGTH stays as
- * typed and is refused, so the person decides what to cut; sendChatMessage's
- * bound never sees it.
- */
-function submitChatComposer(): void {
-  const input = getUiElement('chat-input') as HTMLDivElement | null;
-  if (input && isOverMessageLimit(trimChatDraft(input.textContent || ''))) {
-    _refuseOverLimitSend?.();
-    return;
-  }
-  sendChatMessage();
-}
-
 // ─── Event Delegation ────────────────────────────────────────────
 
 let _chatDelegationAC: AbortController | null = null;
@@ -1413,6 +1396,40 @@ function initChatEventDelegation(): void {
   );
 }
 
+/**
+ * Writes the composer's height as --chat-composer-height on #toast, where
+ * css/style.css (the open phone sheet) and css/desktop.css (the chat panel)
+ * keep a toast above the composer. The composer grows with the message, and
+ * a toast at its usual place would sit on the draft (a cut paste's toast, for
+ * one). The toast is the property's only reader, and a property on the root
+ * would restyle every element on each write. The observer watches the border
+ * box, so a change of padding alone (an open keyboard dropping --safe-bottom,
+ * the Android bar's --safe-nav-bottom) moves the toast too. offsetHeight is
+ * that box in layout px, the unit of the toast's bottom even under a scaled
+ * body.
+ */
+function followComposerHeight(drawer: HTMLElement | null, signal: AbortSignal): void {
+  const composer = drawer?.querySelector<HTMLElement>('.chat-drawer-input');
+  const toast = document.getElementById('toast');
+  if (!composer || !toast || typeof ResizeObserver !== 'function') return;
+  let written = '';
+  const observer = new ResizeObserver(() => {
+    const value = `${composer.offsetHeight}px`;
+    if (value === written) return;
+    written = value;
+    toast.style.setProperty('--chat-composer-height', value);
+  });
+  observer.observe(composer, { box: 'border-box' });
+  signal.addEventListener(
+    'abort',
+    () => {
+      observer.disconnect();
+      toast.style.removeProperty('--chat-composer-height');
+    },
+    { once: true },
+  );
+}
+
 // ─── Init ────────────────────────────────────────────────────────
 
 const _busScope = createBusScope();
@@ -1453,6 +1470,7 @@ export function initChat(): void {
       uiSignal,
     );
   }
+  followComposerHeight(chatDrawer, uiSignal);
   document.addEventListener('keydown', handleChatDrawerKeyboard, { signal: uiSignal });
 
   // Backdrop tap to close
@@ -1504,7 +1522,7 @@ export function initChat(): void {
     const handleSend = (e: Event) => {
       if (e instanceof MouseEvent && e.button !== 0) return;
       e.preventDefault(); // Prevent input blur
-      submitChatComposer();
+      sendChatMessage();
       const chatInput = getUiElement('chat-input') as HTMLDivElement | null;
       if (chatInput) chatInput.focus();
     };
@@ -1535,7 +1553,7 @@ export function initChat(): void {
     );
   }
 
-  // Chat input: send on Enter + command autocomplete + the soft message limit
+  // Chat input: send on Enter + command autocomplete + 400->500 limit gauge/feedback
   const chatInput = getUiElement('chat-input') as HTMLDivElement | null;
   if (chatInput) {
     // Create autocomplete dropdown
@@ -1564,53 +1582,40 @@ export function initChat(): void {
     ghost.className = 'chat-cmd-ghost';
     if (wrapper) wrapper.appendChild(ghost);
 
-    // The soft limit's count and its polite announcements (index.html). Both
-    // sit beside the editor, so updating them never touches the text or an
-    // open IME composition. The count is a plain number of UTF-16 units left
-    // (the wire's unit) and stays out of the accessibility tree; the status
-    // region says what it means. A composer without the count still refuses.
-    const composerRow = wrapper ?? chatInput.parentElement;
-    const limitCount =
-      composerRow?.querySelector<HTMLElement>(':scope > .chat-limit-count') ?? null;
+    // The 500-unit cap works like a browser's maxlength: every edit goes
+    // through the editing commands, so native undo keeps working; an open IME
+    // composition is never cut, and only its commit is trimmed, once, at
+    // compositionend; a cut lands where a whole character ends
+    // (fitToMessageLength, shared with boundChatSubmission). Nothing here moves
+    // focus: the #chat-ime-dummy hand-off belongs to sendChatMessage alone.
+    let _isComposing = false;
+    let _compositionStart = 0;
+    let _pendingInsertStart: number | null = null;
+    // Whether the next 'input' was announced by a beforeinput.
+    let _sawBeforeInput = false;
+    let _isProgrammaticEdit = false;
+    let _isLimitShaking = false;
+    let _lastKeyRepeat = false;
+    // A limit episode starts when the message reaches the limit or the limit
+    // stops input, at the length it had then (never more than the limit), and
+    // ends when deleting takes the message below that length. It carries the
+    // red flash and one polite announcement. -1: no episode.
+    let _limitEpisodeLength = -1;
+    let _limitAnnounced = false;
+    // Text the limit cut or stopped that the send would have carried, not
+    // said yet: a send that comes first says it (boundChatSubmission).
+    let _limitCutUnspoken = false;
+    const limitCount = getUiElement('chat-limit-count');
     const limitCountValue =
-      limitCount?.querySelector<HTMLElement>('.chat-limit-count-value') ?? limitCount;
-    const status =
-      composerRow?.querySelector<HTMLElement>(':scope > .chat-limit-status') ??
-      document.createElement('div');
-    if (!status.isConnected) {
-      status.className = 'sr-only chat-limit-status';
-      status.setAttribute('role', 'status');
-      status.setAttribute('aria-live', 'polite');
-      status.setAttribute('aria-atomic', 'true');
-      (composerRow ?? document.body).append(status);
-    }
-
-    // Progressive enhancement: paint the part past the limit with a CSS
-    // highlight, which changes no DOM, so typing, undo and the IME are untouched.
-    const highlights =
-      typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highlight === 'function'
-        ? CSS.highlights
-        : null;
-
-    let _overLimitAnnounced = false;
-    /** How far over the limit the status region says the draft is; 0 when silent. */
-    let _spokenOverBy = 0;
-    /**
-     * An IME composition is open. Its reading (pinyin, kana) is often longer
-     * than the text it commits, so until compositionend the count and the line
-     * follow the editor as it is, but the editor's invalid state and anything
-     * said about the limit wait for the commit.
-     */
-    let _composing = false;
+      limitCount?.querySelector<HTMLElement>('.chat-limit-count-value') ?? null;
+    const limitCountText = limitCount?.querySelector<HTMLElement>('.chat-limit-count-text') ?? null;
+    const limitStatus = getUiElement('chat-limit-status');
+    // On a phone the composer and its status region live in the chat sheet.
+    const sheet = chatInput.closest<HTMLElement>('#chat-drawer');
 
     /** Read text from contenteditable div */
     function getInputValue(): string {
       return chatInput!.textContent || '';
-    }
-
-    /** What a send would carry; the limit, the count and the gauge measure this. */
-    function getSendableValue(): string {
-      return trimChatDraft(getInputValue());
     }
 
     /** Write text to contenteditable div and place cursor at end */
@@ -1630,212 +1635,334 @@ export function initChat(): void {
       }
     }
 
-    /** UTF-16 units the current selection would replace inside the editor. */
-    function selectedLength(): number {
+    interface TextSpan {
+      start: number;
+      end: number;
+    }
+
+    /** A DOM range as text offsets in the editor, or null when it leaves the editor. */
+    function spanOf(range: AbstractRange): TextSpan | null {
+      if (!chatInput!.contains(range.startContainer) || !chatInput!.contains(range.endContainer)) {
+        return null;
+      }
+      try {
+        const before = document.createRange();
+        before.selectNodeContents(chatInput!);
+        before.setEnd(range.startContainer, range.startOffset);
+        const start = before.toString().length;
+        before.setEnd(range.endContainer, range.endOffset);
+        return { start, end: before.toString().length };
+      } catch {
+        return null;
+      }
+    }
+
+    function getSelectionSpan(): TextSpan | null {
       const selection = window.getSelection();
-      const range = selection?.rangeCount === 1 ? selection.getRangeAt(0) : null;
-      return range && chatInput!.contains(range.commonAncestorContainer)
-        ? range.toString().length
-        : 0;
+      return selection?.rangeCount === 1 ? spanOf(selection.getRangeAt(0)) : null;
+    }
+
+    /** What an input event replaces: its target range, else the selection. */
+    function getTargetSpan(e: InputEvent): TextSpan | null {
+      const target = typeof e.getTargetRanges === 'function' ? e.getTargetRanges()[0] : undefined;
+      return (target && spanOf(target)) || getSelectionSpan();
+    }
+
+    function domPointAt(offset: number): [Node, number] {
+      const walker = document.createTreeWalker(chatInput!, NodeFilter.SHOW_TEXT);
+      let remaining = offset;
+      let last: Text | null = null;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node as Text;
+        if (remaining <= text.data.length) return [text, remaining];
+        remaining -= text.data.length;
+        last = text;
+      }
+      // An empty editor may still hold the browser's placeholder <br>; insert
+      // in front of it, not on the line after it.
+      return last ? [last, last.data.length] : [chatInput!, 0];
+    }
+
+    function selectSpan(span: TextSpan): void {
+      const selection = window.getSelection();
+      if (!selection) return;
+      const range = document.createRange();
+      range.setStart(...domPointAt(span.start));
+      range.setEnd(...domPointAt(span.end));
+      selection.removeAllRanges();
+      selection.addRange(range);
     }
 
     /**
-     * Insert plain text at the selection through the browser's editing
-     * pipeline, so undo, the caret and an IME stay in step with the text.
-     * Where the browser refuses the command, nothing goes in.
+     * Replaces the selection without the editing commands, so native undo
+     * does not record it: for jsdom, which has none, and for a browser that
+     * refuses the command although the composer is editable.
      */
-    function insertPlainText(text: string): void {
-      if (typeof document.execCommand === 'function') {
-        document.execCommand('insertText', false, text);
-        return;
+    function replaceSelectionWithoutHistory(text: string): void {
+      const span = getSelectionSpan();
+      if (!span) return;
+      const value = getInputValue();
+      chatInput!.textContent = value.slice(0, span.start) + text + value.slice(span.end);
+      const caret = span.start + text.length;
+      selectSpan({ start: caret, end: caret });
+      _isProgrammaticEdit = true;
+      try {
+        chatInput!.dispatchEvent(new Event('input', { bubbles: true }));
+      } finally {
+        _isProgrammaticEdit = false;
       }
-      // jsdom has no editing commands: replace the selection directly. Undo
-      // cannot see this path, and no browser takes it.
-      const selection = window.getSelection();
-      let range = selection?.rangeCount === 1 ? selection.getRangeAt(0) : null;
-      if (!range || !chatInput!.contains(range.commonAncestorContainer)) {
-        range = document.createRange();
-        range.selectNodeContents(chatInput!);
-        range.collapse(false);
+    }
+
+    /**
+     * One edit through the browser's editing commands, which native undo
+     * records. WebKit dispatches a nested, trusted beforeinput for it, which
+     * the flag lets through untouched.
+     */
+    function runEditingCommand(command: 'insertText' | 'delete', text = ''): void {
+      let applied: boolean;
+      _isProgrammaticEdit = true;
+      try {
+        applied =
+          typeof document.execCommand === 'function' && document.execCommand(command, false, text);
+      } catch {
+        applied = false;
+      } finally {
+        _isProgrammaticEdit = false;
       }
-      range.deleteContents();
-      const node = document.createTextNode(text);
-      range.insertNode(node);
-      range.setStartAfter(node);
-      range.collapse(true);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      chatInput!.dispatchEvent(
-        new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste', data: text }),
+      // A browser refuses the command where nothing is editable, as in a
+      // muted composer, and the text then stays as it is.
+      if (!applied && chatInput!.isContentEditable !== false) replaceSelectionWithoutHistory(text);
+    }
+
+    /**
+     * Inserts `raw` over `span` (the selection when null), cut to the room the
+     * limit leaves, as one undoable edit. The send trims the message, so when
+     * the text does not fit, spaces that would start the message (with
+     * nothing but spaces before them) take no room, and spaces alone past the
+     * room are no cut where they would end it. Returns true when text the send
+     * would have carried did not fit.
+     */
+    function insertWithinLimit(raw: string, span: TextSpan | null): boolean {
+      let text = raw.replace(/[\r\n]+/g, ' ');
+      const value = getInputValue();
+      const selection = getSelectionSpan();
+      const target = span ?? selection ?? { start: value.length, end: value.length };
+      const room = MAX_MSG_LENGTH - (value.length - (target.end - target.start));
+      if (text.length > room && value.slice(0, target.start).trim() === '') {
+        text = text.trimStart();
+      }
+      const fitted = fitToMessageLength(text, room);
+      if (fitted) {
+        if (!selection || selection.start !== target.start || selection.end !== target.end) {
+          selectSpan(target);
+        }
+        runEditingCommand('insertText', fitted);
+      }
+      if (fitted.length === text.length) return false;
+      return text.slice(fitted.length).trim() !== '' || value.slice(target.end).trim() !== '';
+    }
+
+    /**
+     * Cuts the end of the text just inserted at [start, end) until the message
+     * fits, as one undoable edit. Text outside that range is never removed.
+     * Returns null when it cut nothing, else whether the cut took text the
+     * send would have carried: more than spaces, or spaces inside the message.
+     */
+    function trimInsertionOverflow(start: number, end?: number): boolean | null {
+      // Selecting inside the editor focuses it (Chromium and WebKit), so a
+      // commit that lands after focus has left (an input method confirming on
+      // blur) is not cut here: it stays marked as over the limit, and the send
+      // path bounds it, rather than pulling focus back.
+      if (document.activeElement !== chatInput) return null;
+      const value = getInputValue();
+      const overflow = value.length - MAX_MSG_LENGTH;
+      if (overflow <= 0) return null;
+      const stop = Math.min(end ?? getSelectionSpan()?.end ?? value.length, value.length);
+      if (stop <= start) return null;
+      const inserted = value.slice(start, stop);
+      const kept = fitToMessageLength(inserted, inserted.length - overflow);
+      if (kept.length === inserted.length) return null;
+      const carried = inserted.slice(kept.length).trim() !== '' || value.slice(stop).trim() !== '';
+      selectSpan({ start: start + kept.length, end: stop });
+      runEditingCommand('delete');
+      return carried;
+    }
+
+    /**
+     * Where an insertion that came without a beforeinput starts: Chromium
+     * fires none for an editing command run by a page script or an extension.
+     * The insertion ends at the caret, so it starts where the event's text
+     * does, when that text is just before the caret. Null when that cannot be
+     * told; the text then stays marked as over the limit for the send to cut.
+     */
+    function unannouncedInsertStart(e: InputEvent): number | null {
+      const data = e.data;
+      if (!data) return null;
+      const caret = getSelectionSpan();
+      if (!caret || caret.start !== caret.end || caret.end < data.length) return null;
+      const start = caret.end - data.length;
+      return getInputValue().slice(start, caret.end) === data ? start : null;
+    }
+
+    /** The number left in the last 100, and its spoken description. */
+    function renderLimitCount(remaining: number | null): void {
+      if (!limitCount) return;
+      // Write only what changed: every keystroke lands here, and the
+      // clearable-editor observer watches `hidden` across the page.
+      const hidden = remaining === null;
+      if (limitCount.hidden !== hidden) limitCount.hidden = hidden;
+      const value = hidden ? '' : String(remaining);
+      if (limitCountValue && limitCountValue.textContent !== value) {
+        limitCountValue.textContent = value;
+      }
+      const sentence = hidden
+        ? ''
+        : remaining >= 0
+          ? t('chat.limit_remaining', { count: remaining })
+          : t('chat.limit_reached');
+      if (limitCountText && limitCountText.textContent !== sentence) {
+        limitCountText.textContent = sentence;
+      }
+    }
+
+    function clearLimitFlash(): void {
+      clearManagedTimer(CHAT_LIMIT_FLASH_TIMER);
+      // A running shake ends on its own animationend.
+      _isLimitShaking = false;
+      wrapper?.classList.remove('limit-flash');
+    }
+
+    function updateLimitGauge(): void {
+      if (!wrapper) return;
+      const len = getInputValue().length;
+      const remaining = MAX_MSG_LENGTH - len;
+      const inWarning = len >= CHAT_LIMIT_WARN_START;
+      const progress = inWarning
+        ? Math.min(
+            1,
+            (len - (CHAT_LIMIT_WARN_START - 1)) / (MAX_MSG_LENGTH - (CHAT_LIMIT_WARN_START - 1)),
+          )
+        : 0;
+
+      const progressValue = progress.toFixed(4);
+      if (wrapper.style.getPropertyValue('--chat-limit-progress') !== progressValue) {
+        wrapper.style.setProperty('--chat-limit-progress', progressValue);
+      }
+      wrapper.classList.toggle('limit-warning', inWarning);
+      wrapper.classList.toggle('limit-reached', remaining <= 0);
+      // An open composition may run past the limit until it is committed and
+      // trimmed, so only text that stays too long turns the line red.
+      wrapper.classList.toggle('limit-over', remaining < 0 && !_isComposing);
+      renderLimitCount(inWarning ? (_isComposing ? Math.max(0, remaining) : remaining) : null);
+
+      // Deleting below the length the episode started at ends it: the red
+      // flash goes at once, and the next episode is announced again.
+      if (_limitEpisodeLength >= 0 && len < _limitEpisodeLength) {
+        _limitEpisodeLength = -1;
+        _limitAnnounced = false;
+        _limitCutUnspoken = false;
+        clearLimitFlash();
+        if (limitStatus?.textContent) limitStatus.textContent = '';
+      }
+      // Reaching the limit starts an episode. An open composition does not:
+      // its commit may still be trimmed.
+      if (remaining <= 0 && !_isComposing && _limitEpisodeLength < 0) {
+        _limitEpisodeLength = MAX_MSG_LENGTH;
+        armLimitSettle();
+      }
+      if (len === 0) {
+        _isLimitShaking = false;
+        wrapper.classList.remove('limit-shake');
+      }
+    }
+
+    /** One polite announcement per limit episode, once input pauses. */
+    function announceLimitReached(): void {
+      if (_limitAnnounced || _limitEpisodeLength < 0 || !limitStatus) return;
+      // A closed phone sheet hears nothing, so nothing counts as said there,
+      // even for a commit that lands after the sheet closed.
+      if (sheet && isMobileChatDrawer() && !isChatDrawerOpen()) return;
+      _limitAnnounced = true;
+      _limitCutUnspoken = false;
+      limitStatus.textContent = t('chat.limit_reached');
+    }
+
+    // A send in the pause after a cut, before it was announced, says so
+    // instead (boundChatSubmission): the send ends the episode.
+    _takeUnspokenLimitCut = () => {
+      if (_limitAnnounced || _limitEpisodeLength < 0) return false;
+      if (!_limitCutUnspoken) return false;
+      _limitAnnounced = true;
+      return true;
+    };
+
+    /**
+     * (Re)starts the pause after the latest limit event. When it runs out the
+     * red flash ends and the episode's announcement is spoken, so fast typing
+     * or a held key at the limit is announced once, after it stops.
+     */
+    function armLimitSettle(): void {
+      if (!wrapper) return;
+      setManagedTimer(
+        CHAT_LIMIT_FLASH_TIMER,
+        () => {
+          wrapper.classList.remove('limit-flash');
+          // Safety reset when reduced-motion disables animationend delivery.
+          _isLimitShaking = false;
+          wrapper.classList.remove('limit-shake');
+          announceLimitReached();
+          updateLimitGauge();
+        },
+        CHAT_LIMIT_FLASH_HOLD_MS,
       );
     }
 
-    /** The editor's text between two offsets into its textContent, or null. */
-    function textRange(from: number, to: number): Range | null {
-      const range = document.createRange();
-      let started = false;
-      let seen = 0;
-      const walker = document.createTreeWalker(chatInput!, NodeFilter.SHOW_TEXT);
-      for (
-        let node = walker.nextNode() as Text | null;
-        node;
-        node = walker.nextNode() as Text | null
-      ) {
-        const end = seen + node.length;
-        if (!started && from <= end) {
-          range.setStart(node, from - seen);
-          started = true;
-        }
-        if (started && to <= end) {
-          range.setEnd(node, to - seen);
-          return range;
-        }
-        seen = end;
-      }
-      return null;
-    }
-
     /**
-     * Paint the part of the sent text that does not fit, and nothing of the
-     * spaces around it that a send drops. Clear when nothing is over.
+     * Flashes and shakes for input the limit cut or stopped. `cut`: text the
+     * send would have carried was lost, which the send says if the pause has
+     * not; spaces alone that did not fit at the end of the message are no cut.
      */
-    function paintOverflow(text: string, sendable: string | null): void {
-      if (!highlights) return;
-      // trimChatDraft keeps one slice of the draft: it starts where the
-      // whitespace before it ends.
-      const start = sendable === null ? -1 : text.indexOf(sendable);
-      const range =
-        sendable === null || start < 0
-          ? null
-          : textRange(
-              start + fitToMessageLength(sendable, MAX_MSG_LENGTH).length,
-              start + sendable.length,
-            );
-      if (range) highlights.set(CHAT_OVERFLOW_HIGHLIGHT, new Highlight(range));
-      else highlights.delete(CHAT_OVERFLOW_HIGHLIGHT);
-    }
+    function triggerLimitHit(fromRepeat = false, cut = true): void {
+      if (!wrapper) return;
+      _limitEpisodeLength = Math.min(getInputValue().length, MAX_MSG_LENGTH);
+      if (cut) _limitCutUnspoken = true;
+      wrapper.classList.add('limit-flash');
+      // Every hit restarts the pause, so the announcement waits for it.
+      armLimitSettle();
 
-    /**
-     * Say through the status region how far over the limit the draft is.
-     * Clearing it first repeats the same words. The number is read when it is
-     * spoken, so a draft changed before the next frame says nothing stale, and
-     * one back within the limit says nothing.
-     */
-    function announceOverLimit(): void {
-      status.textContent = '';
-      _spokenOverBy = 0;
-      window.requestAnimationFrame(() => {
-        const overBy = getSendableValue().length - MAX_MSG_LENGTH;
-        if (uiSignal.aborted || overBy <= 0) return;
-        status.textContent = t('chat.over_limit', { count: overBy });
-        _spokenOverBy = overBy;
-      });
-    }
-
-    /**
-     * Mirror the length of what a send would carry (the draft without the
-     * whitespace at its ends): the gauge and the count from
-     * CHAT_LIMIT_WARN_START, and past MAX_MSG_LENGTH the red line, the
-     * negative count, aria-invalid on the editor and an idle send arrow. The
-     * first time a draft goes over, it is announced once typing pauses with
-     * no composition open.
-     */
-    function syncLimitState(text = getInputValue()): void {
-      const sendable = trimChatDraft(text);
-      const length = sendable.length;
-      const over = isOverMessageLimit(sendable);
-      const near = !over && length >= CHAT_LIMIT_WARN_START;
-      if (wrapper) {
-        const progress = over
-          ? 1
-          : near
-            ? (length - (CHAT_LIMIT_WARN_START - 1)) /
-              (MAX_MSG_LENGTH - (CHAT_LIMIT_WARN_START - 1))
-            : 0;
-        wrapper.style.setProperty('--chat-limit-progress', progress.toFixed(4));
-        wrapper.classList.toggle('limit-warning', near);
-        wrapper.classList.toggle('limit-over', over);
-        if (!over) wrapper.classList.remove('limit-shake');
-      }
-      if (limitCount) limitCount.hidden = !near && !over;
-      if (limitCountValue) {
-        limitCountValue.textContent = over
-          ? `\u2212${length - MAX_MSG_LENGTH}`
-          : near
-            ? String(MAX_MSG_LENGTH - length)
-            : '';
-      }
-      if (over) sendBtn?.setAttribute('aria-disabled', 'true');
-      else sendBtn?.removeAttribute('aria-disabled');
-      // A screen reader may speak a change of the focused editor's invalid
-      // state, so a reading longer than its commit does not flip it.
-      if (!_composing) {
-        if (over) chatInput!.setAttribute('aria-invalid', 'true');
-        else chatInput!.removeAttribute('aria-invalid');
-      }
-      paintOverflow(text, over ? sendable : null);
-
-      if (!over) {
-        clearManagedTimer(CHAT_LIMIT_ANNOUNCE_TIMER);
-        _overLimitAnnounced = false;
-        _spokenOverBy = 0;
-        if (status.textContent) status.textContent = '';
-        return;
-      }
-      // A number that no longer matches the draft is cleared rather than left
-      // for a screen reader to find; the next refusal says the current one.
-      if (_spokenOverBy && _spokenOverBy !== length - MAX_MSG_LENGTH) {
-        _spokenOverBy = 0;
-        status.textContent = '';
-      }
-      if (_composing) {
-        clearManagedTimer(CHAT_LIMIT_ANNOUNCE_TIMER);
-      } else if (!_overLimitAnnounced) {
-        // Debounced: each keystroke while over restarts the wait.
-        setManagedTimer(
-          CHAT_LIMIT_ANNOUNCE_TIMER,
-          () => {
-            if (_overLimitAnnounced || _composing) return;
-            if (!isOverMessageLimit(getSendableValue())) return;
-            _overLimitAnnounced = true;
-            announceOverLimit();
-          },
-          CHAT_LIMIT_ANNOUNCE_DELAY_MS,
-        );
-      }
-    }
-
-    /** A refused send: one shake (none with reduced motion) and one announcement. */
-    function refuseOverLimitSend(): void {
-      syncLimitState();
-      if (wrapper) {
+      // While holding down a key, let each 400ms shake cycle finish before starting the next.
+      if (!(fromRepeat && _isLimitShaking)) {
         wrapper.classList.remove('limit-shake');
-        void wrapper.offsetWidth; // Restart the animation on a repeated attempt.
+        void wrapper.offsetWidth;
+        _isLimitShaking = true;
         wrapper.classList.add('limit-shake');
       }
-      clearManagedTimer(CHAT_LIMIT_ANNOUNCE_TIMER);
-      _overLimitAnnounced = true;
-      announceOverLimit();
-    }
-    _refuseOverLimitSend = refuseOverLimitSend;
 
-    // Closing drops a waiting over-limit announcement; opening waits again,
-    // so a draft that went over just before the close is announced once the
-    // sheet is back.
+      updateLimitGauge();
+    }
+
+    // The phone sheet takes #chat-limit-status off screen when it closes. A
+    // pause still running then would say the limit where no one hears it and
+    // count it as said. Closing settles the flash at once and says nothing; a
+    // cut not said yet stays owed (_limitCutUnspoken) to a send that comes
+    // first. Opening waits again, so an episode the close cut short is
+    // announced once the sheet is back.
     const onChatSheetVisibility = (visible: boolean): void => {
-      if (visible) syncLimitState();
-      else clearManagedTimer(CHAT_LIMIT_ANNOUNCE_TIMER);
+      if (visible) {
+        if (_limitEpisodeLength >= 0 && !_limitAnnounced) armLimitSettle();
+        return;
+      }
+      clearLimitFlash();
+      wrapper?.classList.remove('limit-shake');
     };
     _chatSheetVisibility = onChatSheetVisibility;
 
-    // Only a shake that ran to its end clears the class. A restart cancels the
-    // running shake, and that late cancel must not stop the new one. With
-    // reduced motion nothing runs; the next attempt or the end of the
-    // over-limit state clears the class.
+    // Only a shake that ran to its end on the composer row clears the class.
     wrapper?.addEventListener(
       'animationend',
       (e) => {
         if (e.target === wrapper && e.animationName === 'shake') {
+          _isLimitShaking = false;
           wrapper.classList.remove('limit-shake');
         }
       },
@@ -1845,14 +1972,21 @@ export function initChat(): void {
     uiSignal.addEventListener(
       'abort',
       () => {
-        clearManagedTimer(CHAT_LIMIT_ANNOUNCE_TIMER);
-        highlights?.delete(CHAT_OVERFLOW_HIGHLIGHT);
-        if (_refuseOverLimitSend === refuseOverLimitSend) _refuseOverLimitSend = null;
+        clearManagedTimer(CHAT_LIMIT_FLASH_TIMER);
+        _takeUnspokenLimitCut = () => false;
         if (_chatSheetVisibility === onChatSheetVisibility) _chatSheetVisibility = null;
-        wrapper?.classList.remove('limit-warning', 'limit-over', 'limit-shake');
+        _isLimitShaking = false;
+        _limitEpisodeLength = -1;
+        wrapper?.classList.remove(
+          'limit-flash',
+          'limit-shake',
+          'limit-warning',
+          'limit-reached',
+          'limit-over',
+        );
         wrapper?.style.removeProperty('--chat-limit-progress');
-        chatInput.removeAttribute('aria-invalid');
-        sendBtn?.removeAttribute('aria-disabled');
+        renderLimitCount(null);
+        if (limitStatus) limitStatus.textContent = '';
       },
       { once: true },
     );
@@ -1951,7 +2085,7 @@ export function initChat(): void {
       const val = getInputValue();
       applyUserTextFontFallback(chatInput!, val);
       updateGhost();
-      syncLimitState(val);
+      updateLimitGauge();
       if (!val.startsWith('/') || val.includes(' ')) {
         hideSuggest();
         return;
@@ -1968,14 +2102,10 @@ export function initChat(): void {
       chatInput.focus();
       hideSuggest();
       updateGhost();
-      syncLimitState();
+      updateLimitGauge();
     }
 
-    // Paste handler: plain text on one line, inserted as an editing command so
-    // undo keeps working. The limit is soft, so a paste may go past it; only a
-    // huge paste is cut, on a grapheme boundary, at CHAT_PASTE_MAX_LENGTH,
-    // and the toast says that not all of it went in. It names no number: the
-    // cap is not the message limit, and it counts UTF-16 units.
+    // Paste handler: plain text only, cut to the room left, as one undoable edit
     chatInput.addEventListener(
       'paste',
       (e) => {
@@ -1983,27 +2113,68 @@ export function initChat(): void {
         // A muted composer is not editable (it stays focusable) and takes no
         // paste. jsdom has no isContentEditable, so only a real false stops.
         if (chatInput.isContentEditable === false) return;
-        const pasted = (e.clipboardData?.getData('text/plain') || '').replace(/[\r\n]+/g, ' ');
-        if (!pasted) return;
-        const room = Math.max(
-          0,
-          CHAT_PASTE_MAX_LENGTH - (getInputValue().length - selectedLength()),
-        );
-        const text = fitToMessageLength(pasted, room);
-        if (text) insertPlainText(text);
-        if (text.length < pasted.length) showToast(t('chat.paste_truncated'));
+        _pendingInsertStart = null;
+        const text = e.clipboardData?.getData('text/plain') || '';
+        // An image or an empty clipboard leaves the draft and its selection alone.
+        if (!text) return;
+        if (insertWithinLimit(text, null)) {
+          triggerLimitHit(false);
+          // The toast is the polite announcement for this episode.
+          _limitAnnounced = true;
+          showToast(t('chat.msg_truncated', { max: MAX_MSG_LENGTH }));
+        }
       },
       { signal: uiSignal },
     );
 
-    // Keep the message on one line. Nothing else is cancelled: typing, IME
-    // commits and replacements always go in, and the limit only blocks the send.
+    // Typed and replacement text that would pass the limit (all of these are
+    // cancelable). Anything else is trimmed after the fact in 'input'.
+    const LIMITED_INPUT_TYPES = new Set([
+      'insertText',
+      'insertReplacementText',
+      'insertFromYank',
+      'insertFromPasteAsQuotation',
+    ]);
+
+    // Prevent line breaks and keep insertions within MAX_MSG_LENGTH
     chatInput.addEventListener(
       'beforeinput',
       (e) => {
+        if (_isProgrammaticEdit) return;
         if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
           e.preventDefault();
+          return;
         }
+        _sawBeforeInput = true;
+        _pendingInsertStart = null;
+        // Input outside any composition means none is open, even when one
+        // ended without a compositionend, as Chromium ends one whose text is
+        // removed with focus kept (the clear button, a local command sent
+        // with the arrow).
+        if (_isComposing && !e.isComposing && !e.inputType.includes('Composition')) {
+          _isComposing = false;
+        }
+        if (!e.inputType.startsWith('insert')) return;
+        const target = getTargetSpan(e);
+        if (e.isComposing || _isComposing) {
+          // Composition text is never cut while it is open: Chinese and
+          // Japanese readings are longer than what they commit to.
+          if (target && e.inputType === 'insertCompositionText') {
+            _compositionStart = Math.min(_compositionStart, target.start);
+          }
+          return;
+        }
+        _pendingInsertStart = target ? target.start : null;
+        // In a contenteditable, replacement text arrives in dataTransfer.
+        const incoming = e.data ?? e.dataTransfer?.getData('text/plain') ?? null;
+        if (incoming === null || !e.cancelable || !LIMITED_INPUT_TYPES.has(e.inputType)) return;
+        const replaced = target ? target.end - target.start : 0;
+        if (getInputValue().length - replaced + incoming.length <= MAX_MSG_LENGTH) return;
+        e.preventDefault();
+        _pendingInsertStart = null;
+        _sawBeforeInput = false;
+        const cut = insertWithinLimit(incoming, target);
+        triggerLimitHit(_lastKeyRepeat, cut);
       },
       { signal: uiSignal },
     );
@@ -2017,15 +2188,46 @@ export function initChat(): void {
       { signal: uiSignal },
     );
 
-    // Input event: normalize empty, then the limit state, commands and ghost text
+    // Input event: normalize empty, trim an uncancelable or unannounced
+    // insertion past the limit, update gauge + commands + ghost
     chatInput.addEventListener(
       'input',
       (e) => {
         // Stray-<br> placeholder restore — shared helper, see dom.ts.
         normalizeEmptyContentEditable(chatInput, e);
-        // Input outside a composition means none is open, even if an IME
-        // never sent its compositionend.
-        if (e instanceof InputEvent && !e.isComposing) _composing = false;
+        let insertStart = _pendingInsertStart;
+        _pendingInsertStart = null;
+        const announced = _sawBeforeInput;
+        _sawBeforeInput = false;
+        const inputEvent = e as InputEvent;
+        // As in beforeinput; the clear button and the send announce their
+        // edit with an input alone. A composition's own events carry
+        // insertCompositionText or deleteCompositionText (Chromium) and
+        // insertFromComposition or deleteByComposition (WebKit).
+        if (
+          _isComposing &&
+          !_isProgrammaticEdit &&
+          !inputEvent.isComposing &&
+          !(inputEvent.inputType ?? '').includes('Composition')
+        ) {
+          _isComposing = false;
+        }
+        if (
+          !_isProgrammaticEdit &&
+          !_isComposing &&
+          !inputEvent.isComposing &&
+          (inputEvent.inputType ?? '').startsWith('insert')
+        ) {
+          if (insertStart === null && !announced) {
+            insertStart = unannouncedInsertStart(inputEvent);
+          }
+          const trimmed = insertStart === null ? null : trimInsertionOverflow(insertStart);
+          if (trimmed !== null) {
+            // The trim's own input event already synced the composer.
+            triggerLimitHit(_lastKeyRepeat, trimmed);
+            return;
+          }
+        }
         syncComposerState();
       },
       { signal: uiSignal },
@@ -2050,13 +2252,14 @@ export function initChat(): void {
     chatInput.addEventListener(
       'blur',
       () => {
-        setManagedTimer('chat-hide-suggest', hideSuggest, 150);
-        // Leaving the editor ends any composition; catch up if no
-        // compositionend came.
-        if (_composing) {
-          _composing = false;
-          syncLimitState();
+        _lastKeyRepeat = false;
+        // Leaving the field ends any composition, even one whose
+        // compositionend never arrives, so the limit cannot stay switched off.
+        if (_isComposing) {
+          _isComposing = false;
+          updateLimitGauge();
         }
+        setManagedTimer('chat-hide-suggest', hideSuggest, 150);
       },
       { signal: uiSignal },
     );
@@ -2064,6 +2267,8 @@ export function initChat(): void {
     chatInput.addEventListener(
       'keydown',
       (e) => {
+        _lastKeyRepeat = e.repeat;
+
         // Autocomplete navigation
         if (_suggestItems.length && !suggest.hidden) {
           if (e.key === 'Tab') {
@@ -2106,21 +2311,25 @@ export function initChat(): void {
           }
 
           e.preventDefault();
-          // A held Enter repeats keydown: over the limit that is not a new attempt.
-          if (e.repeat && isOverMessageLimit(getSendableValue())) return;
-          submitChatComposer();
+          sendChatMessage();
         }
       },
       { signal: uiSignal },
     );
 
-    // An open composition holds back the limit's invalid state and its
-    // announcement (see _composing); the commit syncs them.
+    chatInput.addEventListener(
+      'keyup',
+      () => {
+        _lastKeyRepeat = false;
+      },
+      { signal: uiSignal },
+    );
+
     chatInput.addEventListener(
       'compositionstart',
       () => {
-        _composing = true;
-        clearManagedTimer(CHAT_LIMIT_ANNOUNCE_TIMER);
+        _isComposing = true;
+        _compositionStart = getSelectionSpan()?.start ?? getInputValue().length;
       },
       { signal: uiSignal },
     );
@@ -2128,9 +2337,23 @@ export function initChat(): void {
     let _isConfirmingIME = false;
     chatInput.addEventListener(
       'compositionend',
-      () => {
-        _composing = false;
-        syncLimitState();
+      (e) => {
+        _isComposing = false;
+        // Chromium and WebKit (Editor::setComposition) insert the commit
+        // before compositionend. Like maxlength, keep only the part of the
+        // committed text that fits, as one edit. When the commit is not in
+        // place yet, the 'input' that inserts it trims it instead.
+        const committed = e.data || '';
+        const end = _compositionStart + committed.length;
+        const inPlace =
+          committed !== '' && getInputValue().slice(_compositionStart, end) === committed;
+        const trimmed = inPlace ? trimInsertionOverflow(_compositionStart, end) : null;
+        if (trimmed !== null) {
+          triggerLimitHit(false, trimmed);
+        } else {
+          if (!inPlace && committed) _pendingInsertStart = _compositionStart;
+          updateLimitGauge();
+        }
         // If Enter was pressed during composition, trigger send now that it's finished.
         if (_isConfirmingIME) {
           _isConfirmingIME = false;
@@ -2138,7 +2361,7 @@ export function initChat(): void {
           setManagedTimer(
             'chat-ime-send',
             () => {
-              submitChatComposer();
+              sendChatMessage();
             },
             0,
           );
@@ -2147,13 +2370,16 @@ export function initChat(): void {
       { signal: uiSignal },
     );
 
-    syncLimitState();
+    updateLimitGauge();
 
     // Re-render ghost text on language change. Store the observer ref so
     // re-init (HMR, future re-wiring) disconnects the prior one instead of
     // stacking. Matches the connect.ts _langObserver pattern.
     if (_langObserver) _langObserver.disconnect();
-    _langObserver = new MutationObserver(() => updateGhost());
+    _langObserver = new MutationObserver(() => {
+      updateGhost();
+      updateLimitGauge();
+    });
     _langObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['lang'],

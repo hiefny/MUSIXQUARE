@@ -1,58 +1,79 @@
 /**
- * E2E: the chat message limit is soft (src/ui/chat.ts).
+ * E2E: the chat composer's 500 limit in real engines (jsdom has no IME, no
+ * undo stack and no editing commands).
  *
- * The composer never edits what someone types to keep a message within
- * MAX_MSG_LENGTH UTF-16 units. Past the limit the text stays, the line turns
- * red, the count goes below zero and the send waits; nothing is sent until the
- * writer shortens the message. Chromium drives a stateless IME through CDP
- * (Input.imeSetComposition, then Input.insertText as the commit); WebKit runs
- * every test that needs no IME. Neither stands in for an iOS, iPadOS or
- * Android keyboard.
+ * The cap works like a browser's maxlength: edits go through the editing
+ * commands, so undo keeps working; an open IME composition is never cut and
+ * only its commit is trimmed, at compositionend; a cut lands where a whole
+ * character ends. The budget counts UTF-16 code units, as the wire does.
+ *
+ * Chromium drives IME composition through CDP (Input.imeSetComposition, then
+ * Input.insertText to commit). Playwright has no composition API for WebKit,
+ * so those cases run in Chromium only; the rest also run in the WebKit lane
+ * (playwright.webkit.config.ts). Real iOS, iPadOS and Android keyboards still
+ * need devices. The composer opens without a room, as the WebKit lane does.
+ * Synthetic text only.
  */
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
-import {
-  CHAT_LIMIT_ANNOUNCE_DELAY_MS,
-  CHAT_LIMIT_WARN_START,
-  CHAT_PASTE_MAX_LENGTH,
-} from '../src/chat/message-length.ts';
+import { CHAT_LIMIT_FLASH_HOLD_MS } from '../src/chat/message-length.ts';
 import { MAX_MSG_LENGTH } from '../src/core/constants.ts';
-import en from '../src/i18n/en.ts';
+import { DESKTOP_LAYOUT_QUERY } from '../src/core/layout-breakpoints.ts';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
-import { getPageErrors, trackPageErrors } from './helpers/context-factory.ts';
+import {
+  cleanupContexts,
+  createHostGuestContexts,
+  getPageErrors,
+  trackPageErrors,
+} from './helpers/context-factory.ts';
+import { connectHostAndGuest } from './helpers/setup-flow.ts';
 import { openChatDrawer } from './helpers/wait.ts';
 
-const MINUS = '\u{2212}';
+const LIMIT = MAX_MSG_LENGTH;
+/** Past the red flash and the pause that announces the limit. */
+const SETTLED_MS = CHAT_LIMIT_FLASH_HOLD_MS + 90;
 const GRIN = '\u{1F600}';
-const FAMILY = '\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{200D}\u{1F466}';
+const FAMILY = '\u{1F468}\u200d\u{1F469}\u200d\u{1F467}\u200d\u{1F466}';
 const KOREA = '\u{1F1F0}\u{1F1F7}';
-
-const overLimit = (count: number): string =>
-  en['chat.over_limit'].replace('{{count}}', String(count));
-
-interface Counters {
-  announcements: string[];
-  compositionstart: number;
-  compositionend: number;
-  dummyFocus: number;
-  shakes: number;
-}
+const JAPAN = '\u{1F1EF}\u{1F1F5}';
 
 interface ComposerState {
   text: string;
-  warning: boolean;
-  over: boolean;
-  /** The visible count, or null while it is hidden. */
-  count: string | null;
-  invalid: string | null;
-  sendDisabled: string | null;
+  caret: number | null;
+  lone: boolean;
+  classes: string[];
+  count: string;
+  countHidden: boolean;
   status: string;
-  loneSurrogates: number;
-  /** The text the CSS highlight paints as over the limit; undefined without the API. */
-  highlight: string | null | undefined;
-  counters: Counters;
+  active: string;
 }
 
-async function openComposer(page: Page): Promise<void> {
+interface Probe {
+  focus: string[];
+  composition: string[];
+  sent: string[];
+  /** Every text #chat-limit-status takes, in order (what a screen reader hears). */
+  statuses: string[];
+  /** Every toast shown, in order (the toast is a polite status too). */
+  toasts: string[];
+}
+
+interface ProbeWindow extends Window {
+  __chatLimitProbe?: Probe;
+  __MUSIXQUARE_BUS__?: { on(event: string, handler: (frame: unknown) => void): void };
+}
+
+/** The wide desktop layout, where the chat is a panel beside the playlist. */
+async function isDesktopLayout(page: Page): Promise<boolean> {
+  return page.evaluate((query) => matchMedia(query).matches, DESKTOP_LAYOUT_QUERY);
+}
+
+/**
+ * Loads the app and focuses the composer in the chat sheet. With `panel`, the
+ * desktop layout keeps its chat as the always-visible panel it is there, which
+ * never opens (openChatDrawer would open it with the hidden preview button),
+ * and the composer is only focused.
+ */
+async function openComposer(page: Page, { panel = false } = {}): Promise<void> {
   trackPageErrors(page);
   await page.route('https://static.cloudflareinsights.com/**', (route) =>
     route.fulfill({ contentType: 'application/javascript', body: '' }),
@@ -60,98 +81,105 @@ async function openComposer(page: Page): Promise<void> {
   await page.goto('/');
   await page.waitForLoadState('domcontentloaded');
   await waitForBootstrapReady(page);
-  // No room is needed: a send with no host goes to the local bubble list.
   await page.evaluate(() => {
     document.getElementById('setup-overlay')?.classList.remove('active');
     document.body.classList.remove('overlay-open');
   });
-  await openChatDrawer(page, 10_000);
-  // WebKit can keep the editor hidden for a moment after the sheet opens
-  // (seen with reduced motion); it takes focus once it shows.
-  const editor = page.locator('#chat-input');
-  await expect(editor).toBeVisible();
-  await editor.focus();
-  await expect(editor).toBeFocused();
+  if (!panel || !(await isDesktopLayout(page))) await openChatDrawer(page, 10_000);
+  await page.locator('#chat-input').focus();
   await page.evaluate(() => {
-    const input = document.getElementById('chat-input')!;
-    const wrapper = input.closest<HTMLElement>('.chat-input-wrapper')!;
-    const status = wrapper.querySelector<HTMLElement>('.chat-limit-status')!;
-    const counters: Counters = {
-      announcements: [],
-      compositionstart: 0,
-      compositionend: 0,
-      dummyFocus: 0,
-      shakes: 0,
-    };
-    (window as Window & { __chatLimit?: Counters }).__chatLimit = counters;
-    input.addEventListener('compositionstart', () => (counters.compositionstart += 1));
-    input.addEventListener('compositionend', () => (counters.compositionend += 1));
-    document
-      .getElementById('chat-ime-dummy')
-      ?.addEventListener('focus', () => (counters.dummyFocus += 1));
-    wrapper.addEventListener('animationstart', (event) => {
-      if (event.target === wrapper && event.animationName === 'shake') counters.shakes += 1;
+    const root = window as ProbeWindow;
+    const probe: Probe = { focus: [], composition: [], sent: [], statuses: [], toasts: [] };
+    root.__chatLimitProbe = probe;
+    const status = document.getElementById('chat-limit-status')!;
+    new MutationObserver(() => probe.statuses.push(status.textContent ?? '')).observe(status, {
+      childList: true,
+      characterData: true,
+      subtree: true,
     });
+    const toast = document.getElementById('toast')!;
     new MutationObserver(() => {
-      const text = status.textContent ?? '';
-      if (text) counters.announcements.push(text);
-    }).observe(status, { childList: true, characterData: true, subtree: true });
+      if (toast.classList.contains('show')) probe.toasts.push(toast.textContent?.trim() ?? '');
+    }).observe(toast, { attributes: true, attributeFilter: ['class'] });
+    for (const type of ['focusin', 'focusout']) {
+      document.addEventListener(
+        type,
+        (event) => {
+          const id = (event.target as HTMLElement | null)?.id;
+          if (id === 'chat-input' || id === 'chat-ime-dummy') probe.focus.push(`${type}:${id}`);
+        },
+        true,
+      );
+    }
+    const input = document.getElementById('chat-input')!;
+    for (const type of ['compositionstart', 'compositionend']) {
+      input.addEventListener(type, () => probe.composition.push(type));
+    }
+    root.__MUSIXQUARE_BUS__?.on('network:broadcast', (frame) => {
+      const text = (frame as { text?: unknown } | null)?.text;
+      if (typeof text === 'string') probe.sent.push(text);
+    });
   });
 }
 
-async function composer(page: Page): Promise<ComposerState> {
+async function composerState(page: Page): Promise<ComposerState> {
   return page.evaluate(() => {
     const input = document.getElementById('chat-input')!;
-    const wrapper = input.closest<HTMLElement>('.chat-input-wrapper')!;
-    const count = wrapper.querySelector<HTMLElement>('.chat-limit-count')!;
     const text = input.textContent ?? '';
-    let loneSurrogates = 0;
+    let lone = false;
     for (let index = 0; index < text.length; index += 1) {
       const unit = text.charCodeAt(index);
       if (unit >= 0xd800 && unit <= 0xdbff) {
         const next = text.charCodeAt(index + 1);
         if (next >= 0xdc00 && next <= 0xdfff) index += 1;
-        else loneSurrogates += 1;
-      } else if (unit >= 0xdc00 && unit <= 0xdfff) {
-        loneSurrogates += 1;
-      }
+        else lone = true;
+      } else if (unit >= 0xdc00 && unit <= 0xdfff) lone = true;
     }
-    const registry = (globalThis.CSS as unknown as { highlights?: Map<string, Set<AbstractRange>> })
-      .highlights;
-    let highlight: string | null | undefined;
-    if (registry) {
-      const painted = registry.get('chat-overflow');
-      highlight = painted
-        ? [...painted].map((range) => (range instanceof Range ? range.toString() : '')).join('')
-        : null;
+    let caret: number | null = null;
+    const selection = getSelection();
+    if (selection?.rangeCount && input.contains(selection.getRangeAt(0).startContainer)) {
+      const before = document.createRange();
+      before.selectNodeContents(input);
+      const range = selection.getRangeAt(0);
+      before.setEnd(range.startContainer, range.startOffset);
+      caret = before.toString().length;
     }
+    const wrapper = input.closest('.chat-input-wrapper')!;
+    const count = document.getElementById('chat-limit-count');
     return {
       text,
-      warning: wrapper.classList.contains('limit-warning'),
-      over: wrapper.classList.contains('limit-over'),
-      count: count.hidden ? null : (count.textContent ?? ''),
-      invalid: input.getAttribute('aria-invalid'),
-      sendDisabled: document.getElementById('btn-chat-send')!.getAttribute('aria-disabled'),
-      status: wrapper.querySelector('.chat-limit-status')?.textContent ?? '',
-      loneSurrogates,
-      highlight,
-      counters: { ...(window as Window & { __chatLimit?: Counters }).__chatLimit! },
+      caret,
+      lone,
+      classes: [...wrapper.classList].filter((name) => name.startsWith('limit-')).sort(),
+      count: count?.querySelector('.chat-limit-count-value')?.textContent ?? '',
+      countHidden: count ? count.hidden !== false : true,
+      status: document.getElementById('chat-limit-status')?.textContent ?? '',
+      active: document.activeElement?.id ?? '',
     };
   });
 }
 
-function sentMessages(page: Page): Promise<string[]> {
-  return page.locator('#chat-messages .chat-group:not(.system) .chat-text').allTextContents();
-}
-
-/** Empties the composer through the app's own input path. */
-async function clearComposer(page: Page): Promise<void> {
+/** Empties the composer through the app's own input path and lets the limit timers settle. */
+async function resetComposer(page: Page): Promise<void> {
   await page.evaluate(() => {
     const input = document.getElementById('chat-input')!;
     input.focus();
     input.replaceChildren();
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContent' }));
+    const range = document.createRange();
+    range.selectNodeContents(input);
+    range.collapse(false);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(range);
   });
+  await page.waitForTimeout(SETTLED_MS);
+}
+
+/** A draft of `length` ASCII letters, inserted in one native edit. */
+async function setDraft(page: Page, length: number, text = 'a'.repeat(length)): Promise<void> {
+  await resetComposer(page);
+  if (text) await page.keyboard.insertText(text);
+  await expect.poll(async () => (await composerState(page)).text).toBe(text);
 }
 
 /**
@@ -161,641 +189,926 @@ async function clearComposer(page: Page): Promise<void> {
 async function paste(page: Page, text: string): Promise<void> {
   await page.evaluate((value) => {
     const input = document.getElementById('chat-input')!;
-    const data = new DataTransfer();
-    data.setData('text/plain', value);
-    input.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
+    let event: Event;
+    try {
+      const data = new DataTransfer();
+      data.setData('text/plain', value);
+      event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+      if ((event as ClipboardEvent).clipboardData?.getData('text/plain') !== value) throw 0;
+    } catch {
+      event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', {
+        value: { getData: (type: string) => (type === 'text/plain' ? value : '') },
+      });
+    }
+    input.dispatchEvent(event);
   }, text);
 }
 
-async function compose(cdp: CDPSession, text: string): Promise<void> {
-  await cdp.send('Input.imeSetComposition', {
-    text,
-    selectionStart: text.length,
-    selectionEnd: text.length,
+async function probe(page: Page): Promise<Probe> {
+  return page.evaluate(() => {
+    const found = (window as ProbeWindow).__chatLimitProbe!;
+    return {
+      focus: [...found.focus],
+      composition: [...found.composition],
+      sent: [...found.sent],
+      statuses: [...found.statuses],
+      toasts: [...found.toasts],
+    };
   });
 }
 
-test.afterEach(async ({ page }) => {
-  expect(getPageErrors(page).map((error) => error.message)).toEqual([]);
-});
-
-test('typing past the limit keeps the text, counts below zero and waits to send', async ({
-  page,
-}) => {
-  await openComposer(page);
-  await page.keyboard.insertText('a'.repeat(CHAT_LIMIT_WARN_START - 1));
-  expect(await composer(page)).toMatchObject({ warning: false, over: false, count: null });
-  await page.keyboard.type('a');
-  expect(await composer(page)).toMatchObject({
-    warning: true,
-    count: String(MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START),
-  });
-
-  await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START - 1));
-  await page.keyboard.type('bc');
-  const typed = 'a'.repeat(MAX_MSG_LENGTH - 1) + 'bc';
-  expect(await composer(page)).toMatchObject({
-    text: typed,
-    over: true,
-    warning: false,
-    count: `${MINUS}1`,
-    invalid: 'true',
-    sendDisabled: 'true',
-    loneSurrogates: 0,
-  });
-  // Once their transitions end, the underline is the field family's error
-  // red, the count is red, the gauge has given way and the arrow is idle.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const wrapper = document.querySelector<HTMLElement>(
-          '.chat-drawer-input .chat-input-wrapper',
-        )!;
-        const probe = document.createElement('span');
-        wrapper.append(probe);
-        probe.style.color = 'var(--danger-foreground)';
-        const danger = getComputedStyle(probe).color;
-        probe.style.color = 'var(--surface-3)';
-        const idle = getComputedStyle(probe).color;
-        probe.remove();
-        return {
-          line: getComputedStyle(wrapper).borderBottomColor === danger,
-          count: getComputedStyle(wrapper.querySelector('.chat-limit-count')!).color === danger,
-          gauge: getComputedStyle(wrapper, '::after').opacity,
-          send: getComputedStyle(document.getElementById('btn-chat-send')!).color === idle,
-        };
-      }),
-    )
-    .toEqual({ line: true, count: true, gauge: '0', send: true });
-  // The first pause in typing announces it once.
-  await expect
-    .poll(async () => (await composer(page)).counters.announcements)
-    .toEqual([overLimit(1)]);
-  expect((await composer(page)).status).toBe(overLimit(1));
-
-  // Enter and the arrow refuse: one shake and one announcement each, no send.
-  // Each attempt waits for its shake to start; a browser folds restarts
-  // within one frame into one animation, faster than any hand presses.
-  const attempts = async () => {
-    const { counters } = await composer(page);
-    return { announcements: counters.announcements.length, shakes: counters.shakes };
-  };
-  await page.keyboard.press('Enter');
-  await expect.poll(attempts).toEqual({ announcements: 2, shakes: 1 });
-  // Playwright waits for an aria-disabled control to enable; a person can
-  // still press the idle arrow, so force the click.
-  await page.locator('#btn-chat-send').click({ force: true });
-  await expect.poll(attempts).toEqual({ announcements: 3, shakes: 2 });
-  // A held Enter: the first keydown is an attempt, its repeats are not.
-  await page.keyboard.down('Enter');
-  await page.keyboard.down('Enter');
-  await page.keyboard.down('Enter');
-  await page.keyboard.up('Enter');
-  await expect.poll(attempts).toEqual({ announcements: 4, shakes: 3 });
-  let state = await composer(page);
-  expect(state.counters.announcements).toEqual(Array(4).fill(overLimit(1)));
-  expect(state.text).toBe(typed);
-  expect(await sentMessages(page)).toEqual([]);
-
-  // Back to exactly the limit: the state clears and the next Enter sends it whole.
-  await page.keyboard.press('Backspace');
-  state = await composer(page);
-  expect(state).toMatchObject({ over: false, warning: true, count: '0', invalid: null });
-  expect(state.sendDisabled).toBeNull();
-  expect(state.status).toBe('');
-  await page.keyboard.press('Enter');
-  await expect.poll(() => sentMessages(page)).toEqual(['a'.repeat(MAX_MSG_LENGTH - 1) + 'b']);
-  expect(await composer(page)).toMatchObject({ text: '', count: null, over: false });
-});
-
-test('composition across the limit is never trimmed (CJK and Korean, CDP IME)', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'Playwright has no IME composition API for WebKit');
-  await openComposer(page);
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    // Chinese: the pinyin runs to 502 while composing; 你好 commits at 499.
-    // The count and the line follow the reading, but the editor is not
-    // flagged invalid until a commit is.
-    await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - 3));
-    for (const reading of ['n', 'ni', 'nih', 'niha', 'nihao']) await compose(cdp, reading);
-    let state = await composer(page);
-    expect(state.text).toBe('a'.repeat(MAX_MSG_LENGTH - 3) + 'nihao');
-    expect(state).toMatchObject({ over: true, count: `${MINUS}2`, invalid: null });
-    await cdp.send('Input.insertText', { text: '\u{4F60}\u{597D}' });
-    state = await composer(page);
-    expect(state.text).toBe('a'.repeat(MAX_MSG_LENGTH - 3) + '\u{4F60}\u{597D}');
-    expect(state).toMatchObject({ over: false, count: '1', invalid: null });
-
-    // Japanese: きょうは is 501 while composing; 今日は commits at exactly 500.
-    await clearComposer(page);
-    await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - 3));
-    for (const reading of ['\u{304D}', '\u{304D}\u{3087}', '\u{304D}\u{3087}\u{3046}']) {
-      await compose(cdp, reading);
-    }
-    await compose(cdp, '\u{304D}\u{3087}\u{3046}\u{306F}');
-    expect(await composer(page)).toMatchObject({ over: true, count: `${MINUS}1` });
-    await cdp.send('Input.insertText', { text: '\u{4ECA}\u{65E5}\u{306F}' });
-    state = await composer(page);
-    expect(state.text).toBe('a'.repeat(MAX_MSG_LENGTH - 3) + '\u{4ECA}\u{65E5}\u{306F}');
-    expect(state).toMatchObject({ over: false, count: '0' });
-
-    // Korean at the limit: the syllable goes in and stays; the send waits.
-    await clearComposer(page);
-    await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH));
-    for (const jamo of ['\u{3131}', '\u{AC00}']) await compose(cdp, jamo);
-    expect(await composer(page)).toMatchObject({ over: true, count: `${MINUS}1`, invalid: null });
-    await cdp.send('Input.insertText', { text: '\u{AC00}' });
-    state = await composer(page);
-    expect(state.text).toBe('a'.repeat(MAX_MSG_LENGTH) + '\u{AC00}');
-    expect(state).toMatchObject({
-      over: true,
-      count: `${MINUS}1`,
-      invalid: 'true',
-      loneSurrogates: 0,
-    });
-
-    // Every composition ended normally and nothing moved focus to the IME dummy.
-    expect(state.counters.compositionstart).toBe(3);
-    expect(state.counters.compositionend).toBe(3);
-    expect(state.counters.dummyFocus).toBe(0);
-    expect(await sentMessages(page)).toEqual([]);
-  } finally {
-    await cdp.detach().catch(() => {});
-  }
-});
-
-test('an Enter during a composition waits for the commit, then sends or refuses', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'Playwright has no IME composition API for WebKit');
-  await openComposer(page);
-  const cdp = await page.context().newCDPSession(page);
-  const reading = '\u{306B}\u{307B}\u{3093}\u{3054}';
-  const converted = '\u{65E5}\u{672C}\u{8A9E}';
-  try {
-    // 497 + 日本語 = 500: the Enter that confirmed the conversion sends it.
-    await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - 3));
-    await compose(cdp, reading);
-    await page.keyboard.press('Enter');
-    await cdp.send('Input.insertText', { text: converted });
-    await expect
-      .poll(() => sentMessages(page))
-      .toEqual(['a'.repeat(MAX_MSG_LENGTH - 3) + converted]);
-    let state = await composer(page);
-    expect(state.text).toBe('');
-    // The send itself hands focus through the IME dummy once (iOS reset).
-    expect(state.counters.dummyFocus).toBe(1);
-
-    // 498 + 日本語 = 501: the waiting Enter is refused and the text stays.
-    await page.keyboard.insertText('b'.repeat(MAX_MSG_LENGTH - 2));
-    await compose(cdp, reading);
-    await page.keyboard.press('Enter');
-    await cdp.send('Input.insertText', { text: converted });
-    await expect
-      .poll(async () => (await composer(page)).counters.announcements)
-      .toEqual([overLimit(1)]);
-    state = await composer(page);
-    expect(state.text).toBe('b'.repeat(MAX_MSG_LENGTH - 2) + converted);
-    expect(state).toMatchObject({ over: true, count: `${MINUS}1` });
-    expect(state.counters.compositionend).toBe(state.counters.compositionstart);
-    // A refusal moves no focus.
-    expect(state.counters.dummyFocus).toBe(1);
-    expect(await sentMessages(page)).toHaveLength(1);
-  } finally {
-    await cdp.detach().catch(() => {});
-  }
-});
-
-test('a pause in an open composition says nothing about the limit; a pause after its commit does', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'Playwright has no IME composition API for WebKit');
-  await openComposer(page);
-  const cdp = await page.context().newCDPSession(page);
-  // Longer than the announcement's typing pause.
-  const pause = () => page.waitForTimeout(CHAT_LIMIT_ANNOUNCE_DELAY_MS + 500);
-  try {
-    // 497 + nihao is 502 while a candidate is picked; 你好 commits at 499.
-    await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - 3));
-    for (const reading of ['n', 'ni', 'nih', 'niha', 'nihao']) await compose(cdp, reading);
-    await pause();
-    expect(await composer(page)).toMatchObject({ over: true, invalid: null, status: '' });
-    await cdp.send('Input.insertText', { text: '\u{4F60}\u{597D}' });
-    await pause();
-    let state = await composer(page);
-    expect(state).toMatchObject({ over: false, count: '1', invalid: null, status: '' });
-    expect(state.counters.announcements).toEqual([]);
-
-    // 498 + にほんご is 502; 日本語 commits at 501, and the pause after the
-    // commit says 1, not the reading's 2.
-    await clearComposer(page);
-    await page.keyboard.insertText('b'.repeat(MAX_MSG_LENGTH - 2));
-    await compose(cdp, '\u{306B}\u{307B}\u{3093}\u{3054}');
-    await pause();
-    expect((await composer(page)).counters.announcements).toEqual([]);
-    await cdp.send('Input.insertText', { text: '\u{65E5}\u{672C}\u{8A9E}' });
-    await expect
-      .poll(async () => (await composer(page)).counters.announcements)
-      .toEqual([overLimit(1)]);
-    state = await composer(page);
-    expect(state).toMatchObject({
-      over: true,
-      count: `${MINUS}1`,
-      invalid: 'true',
-      status: overLimit(1),
-    });
-
-    // Typing on: the spoken number no longer holds, so it is cleared rather
-    // than left for a screen reader to find, and the crossing is not repeated.
-    await page.keyboard.type('!');
-    expect(await composer(page)).toMatchObject({ count: `${MINUS}2`, status: '' });
-    await pause();
-    state = await composer(page);
-    expect(state.counters.announcements).toEqual([overLimit(1)]);
-    expect(state.counters.compositionend).toBe(state.counters.compositionstart);
-    expect(await sentMessages(page)).toEqual([]);
-  } finally {
-    await cdp.detach().catch(() => {});
-  }
-});
-
-test('undo after a paste takes the paste back and keeps the caret', async ({
-  page,
-  browserName,
-}) => {
-  await openComposer(page);
-  await page.keyboard.type('hello ');
-  await paste(page, 'world');
-  expect((await composer(page)).text).toBe('hello world');
-  await page.keyboard.press('Control+Z');
-  const undone = (await composer(page)).text;
-  // Chromium undoes the paste; this WebKit build merges typing and paste.
-  expect(undone).not.toContain('world');
-  expect('hello '.startsWith(undone)).toBe(true);
-  await page.keyboard.type('!');
-  expect((await composer(page)).text).toBe(`${undone}!`);
-
-  // A paste that goes past the limit is kept, and one undo takes it back.
-  await clearComposer(page);
-  await page.keyboard.insertText('a'.repeat(450));
-  await paste(page, 'B'.repeat(100));
-  expect(await composer(page)).toMatchObject({ over: true, count: `${MINUS}50` });
-  await page.keyboard.press('Control+Z');
-  const state = await composer(page);
-  expect(state.text).not.toContain('B');
-  if (browserName === 'chromium') expect(state.text).toBe('a'.repeat(450));
-  expect(state.over).toBe(false);
-});
-
-test('a huge paste is cut on a grapheme boundary and the toast says so', async ({ page }) => {
-  await openComposer(page);
-  await paste(page, 'x'.repeat(CHAT_PASTE_MAX_LENGTH - 1) + GRIN + 'tail');
-  const state = await composer(page);
-  expect(state.text).toBe('x'.repeat(CHAT_PASTE_MAX_LENGTH - 1));
-  expect(state).toMatchObject({
-    loneSurrogates: 0,
-    over: true,
-    count: `${MINUS}${CHAT_PASTE_MAX_LENGTH - 1 - MAX_MSG_LENGTH}`,
-  });
-  // The toast names no number: 2000 is the paste's cap, not the message limit.
-  await expect(page.locator('#toast-msg')).toHaveText(en['chat.paste_truncated']);
-  // The one unit left takes one letter; after that a paste adds nothing.
-  await paste(page, 'more');
-  expect((await composer(page)).text).toBe('x'.repeat(CHAT_PASTE_MAX_LENGTH - 1) + 'm');
-  await paste(page, 'more');
-  expect((await composer(page)).text).toHaveLength(CHAT_PASTE_MAX_LENGTH);
-});
-
-test('a muted composer takes no paste', async ({ page }) => {
-  await openComposer(page);
-  await page.keyboard.type('draft');
-  // The app's own mute: the editor stops being editable but stays focusable.
+async function clearProbe(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const runtime = window as typeof window & {
-      __MUSIXQUARE_SET_STATE__: (path: string, value: unknown) => void;
+    const found = (window as ProbeWindow).__chatLimitProbe!;
+    found.focus.length = 0;
+    found.composition.length = 0;
+    found.sent.length = 0;
+    found.statuses.length = 0;
+    found.toasts.length = 0;
+  });
+}
+
+function expectNoPageErrors(page: Page): void {
+  expect(getPageErrors(page).map((error) => error.message)).toEqual([]);
+}
+
+interface Underline {
+  classes: string[];
+  barOpacity: string;
+  /** What the 2px line shows: the gauge bar while it is drawn, else the underline itself. */
+  shown: string;
+  /** The underline's style; a hit draws it dashed in forced colors. */
+  lineStyle: string;
+  /** The first opaque background behind the composer. */
+  surface: string;
+  shakes: number;
+}
+
+async function underline(page: Page): Promise<Underline> {
+  return page.evaluate(() => {
+    const wrapper = document.querySelector<HTMLElement>('.chat-drawer-input .chat-input-wrapper')!;
+    const after = getComputedStyle(wrapper, '::after');
+    let surface = '';
+    for (let node: Element | null = wrapper; node && !surface; node = node.parentElement) {
+      const color = getComputedStyle(node).backgroundColor;
+      const channels = (color.match(/[\d.]+/gu) ?? []).map(Number);
+      if (channels.length >= 3 && (channels[3] ?? 1) > 0) surface = color;
+    }
+    return {
+      classes: [...wrapper.classList].filter((name) => name.startsWith('limit-')).sort(),
+      barOpacity: after.opacity,
+      shown:
+        Number(after.opacity) > 0
+          ? after.backgroundColor
+          : getComputedStyle(wrapper).borderBottomColor,
+      lineStyle: getComputedStyle(wrapper).borderBottomStyle,
+      surface: surface || 'rgb(0, 0, 0)',
+      shakes: wrapper
+        .getAnimations()
+        .filter(
+          (animation) => animation instanceof CSSAnimation && animation.animationName === 'shake',
+        ).length,
     };
-    runtime.__MUSIXQUARE_SET_STATE__('network.chatMuted', true);
   });
-  const editor = page.locator('#chat-input');
-  await expect(editor).toHaveAttribute('contenteditable', 'false');
-  await editor.focus();
-  await expect(editor).toBeFocused();
-  await paste(page, 'x'.repeat(CHAT_PASTE_MAX_LENGTH + 1));
-  expect(await composer(page)).toMatchObject({ text: 'draft', over: false, count: null });
-  await expect(page.locator('#toast')).not.toHaveClass(/\bshow\b/u);
-});
+}
 
-test('an emoji at the limit stays whole, and the message sends once it fits', async ({ page }) => {
-  await openComposer(page);
-  await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - 1));
-  await page.keyboard.insertText(GRIN);
-  let state = await composer(page);
-  expect(state.text).toBe('a'.repeat(MAX_MSG_LENGTH - 1) + GRIN);
-  expect(state).toMatchObject({ over: true, count: `${MINUS}1`, loneSurrogates: 0 });
-  // Where CSS highlights exist, the emoji that does not fit is painted whole.
-  if (state.highlight !== undefined) expect(state.highlight).toBe(GRIN);
-  await page.keyboard.press('Enter');
-  expect(await sentMessages(page)).toEqual([]);
-  await page.keyboard.press('Backspace');
-  state = await composer(page);
-  expect(state).toMatchObject({ over: false, count: '1', loneSurrogates: 0 });
-  if (state.highlight !== undefined) expect(state.highlight).toBeNull();
-  await page.keyboard.press('Enter');
-  await expect.poll(() => sentMessages(page)).toEqual(['a'.repeat(MAX_MSG_LENGTH - 1)]);
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+}
 
-  // A family emoji and a flag across the limit stay whole too.
-  await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - 5) + FAMILY);
-  state = await composer(page);
-  expect(state).toMatchObject({ over: true, count: `${MINUS}6`, loneSurrogates: 0 });
-  if (state.highlight !== undefined) expect(state.highlight).toBe(FAMILY);
-  await clearComposer(page);
-  await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH - 2) + KOREA);
-  state = await composer(page);
-  expect(state).toMatchObject({ over: true, count: `${MINUS}2`, loneSurrogates: 0 });
-  if (state.highlight !== undefined) expect(state.highlight).toBe(KOREA);
-});
-
-test('whitespace that the send drops at either end does not count toward the limit', async ({
-  page,
-}) => {
-  await openComposer(page);
-  // A line copied with its line break: the break becomes a space, which the
-  // send drops, so this is exactly the limit and sends whole.
-  await paste(page, 'x'.repeat(MAX_MSG_LENGTH) + '\n');
-  expect(await composer(page)).toMatchObject({
-    over: false,
-    count: '0',
-    invalid: null,
-    sendDisabled: null,
+/** Where the message, the number left, the send arrow and their row are. */
+async function countLayout(
+  page: Page,
+): Promise<{ input: Box; count: Box; send: Box; wrapper: Box }> {
+  return page.evaluate(() => {
+    const box = (element: Element): Box => {
+      const { left, right, top, bottom, width } = element.getBoundingClientRect();
+      return { left, right, top, bottom, width };
+    };
+    const input = document.getElementById('chat-input')!;
+    return {
+      input: box(input),
+      count: box(document.getElementById('chat-limit-count')!),
+      send: box(document.getElementById('btn-chat-send')!),
+      wrapper: box(input.closest('.chat-input-wrapper')!),
+    };
   });
-  await page.keyboard.press('Enter');
-  await expect.poll(() => sentMessages(page)).toEqual(['x'.repeat(MAX_MSG_LENGTH)]);
+}
 
-  // A habitual space after a full message.
-  await page.keyboard.insertText('y'.repeat(MAX_MSG_LENGTH));
-  await page.keyboard.type(' ');
-  expect(await composer(page)).toMatchObject({ over: false, count: '0', invalid: null });
-  await page.keyboard.press('Enter');
-  await expect
-    .poll(() => sentMessages(page))
-    .toEqual(['x'.repeat(MAX_MSG_LENGTH), 'y'.repeat(MAX_MSG_LENGTH)]);
+/** The number left sits in the send arrow's column, just above it. */
+function expectCountOverSend(layout: { count: Box; send: Box; wrapper: Box }): void {
+  expect(layout.count.width).toBeGreaterThan(0);
+  expect(layout.count.left).toBeGreaterThanOrEqual(layout.send.left - 0.5);
+  expect(layout.count.right).toBeLessThanOrEqual(layout.send.right + 0.5);
+  expect(layout.count.bottom).toBeLessThanOrEqual(layout.send.top + 0.5);
+  expect(layout.count.top).toBeGreaterThanOrEqual(layout.wrapper.top - 0.5);
+}
 
-  // One over between a leading and a trailing space: only the letter past the
-  // limit is painted, and the send still waits.
-  await paste(page, '\n' + 'z'.repeat(MAX_MSG_LENGTH + 1));
-  await page.keyboard.type(' ');
-  const state = await composer(page);
-  expect(state).toMatchObject({ over: true, count: `${MINUS}1`, invalid: 'true' });
-  if (state.highlight !== undefined) expect(state.highlight).toBe('z');
-  await page.keyboard.press('Enter');
-  await expect
-    .poll(async () => (await composer(page)).counters.announcements)
-    .toContain(overLimit(1));
-  expect(new Set((await composer(page)).counters.announcements)).toEqual(new Set([overLimit(1)]));
-  expect(await sentMessages(page)).toHaveLength(2);
-});
+/**
+ * The description Chromium's own accessibility tree gives the composer, which
+ * is what a screen reader reads (toHaveAccessibleDescription computes it in
+ * the page instead). Empty when there is none.
+ */
+async function axDescription(page: Page): Promise<string> {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('Accessibility.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await cdp.send('DOM.querySelector', {
+      nodeId: root.nodeId,
+      selector: '#chat-input',
+    });
+    const { nodes } = await cdp.send('Accessibility.getPartialAXTree', {
+      nodeId,
+      fetchRelatives: false,
+    });
+    const value: unknown = nodes[0]?.description?.value;
+    return typeof value === 'string' ? value : '';
+  } finally {
+    await cdp.detach();
+  }
+}
 
-test('with reduced motion a refused send does not shake; the red line and count stay', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openComposer(page);
-  await page.keyboard.insertText('a'.repeat(MAX_MSG_LENGTH + 3));
-  await page.keyboard.press('Enter');
-  await expect
-    .poll(async () => (await composer(page)).counters.announcements)
-    .toContain(overLimit(3));
-  const state = await composer(page);
-  expect(state).toMatchObject({ over: true, count: `${MINUS}3`, invalid: 'true' });
-  expect(state.counters.shakes).toBe(0);
-  expect(
-    await page.evaluate(
-      () =>
-        getComputedStyle(document.querySelector('.chat-drawer-input .chat-input-wrapper')!)
-          .animationName,
-    ),
-  ).toBe('none');
-  expect(await sentMessages(page)).toEqual([]);
-});
+function contrastRatio(first: string, second: string): number {
+  const luminance = (color: string): number =>
+    (color.match(/[\d.]+/gu) ?? [])
+      .map(Number)
+      .slice(0, 3)
+      .map((channel) => channel / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index]!, 0);
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return Math.round(((light! + 0.05) / (dark! + 0.05)) * 100) / 100;
+}
 
-test('in forced colors the gauge, the count and the thick invalid edge still show', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'Playwright emulates forced colors in Chromium only');
-  await page.emulateMedia({ forcedColors: 'active' });
-  await openComposer(page);
-  const read = () =>
-    page.evaluate(() => {
+test.describe('Chat message limit', () => {
+  test('undo takes back a paste, a cut paste and a cut insertion', async ({ page }) => {
+    await openComposer(page);
+
+    await resetComposer(page);
+    await page.keyboard.type('hello ');
+    await paste(page, 'world');
+    expect((await composerState(page)).text).toBe('hello world');
+    await page.keyboard.press('ControlOrMeta+Z');
+    const undone = await composerState(page);
+    // Engines differ in how much one undo takes back, never in where it ends.
+    expect(undone.text).not.toContain('world');
+    expect(undone.caret ?? undone.text.length).toBe(undone.text.length);
+    await page.keyboard.type('!');
+    expect((await composerState(page)).text).toBe(`${undone.text}!`);
+
+    await setDraft(page, 450);
+    await paste(page, 'B'.repeat(100));
+    const cut = await composerState(page);
+    expect(cut.text).toBe('a'.repeat(450) + 'B'.repeat(50));
+    expect(cut.classes).toContain('limit-flash');
+    await expect(page.locator('#toast')).toContainText('Message truncated to 500 characters');
+    await page.keyboard.press('ControlOrMeta+Z');
+    const pasteUndone = await composerState(page);
+    expect(pasteUndone.text).not.toContain('B');
+    expect(pasteUndone.text.length).toBeLessThanOrEqual(450);
+
+    await setDraft(page, 495);
+    await page.keyboard.insertText('0123456789');
+    expect((await composerState(page)).text).toBe('a'.repeat(495) + '01234');
+    await page.keyboard.press('ControlOrMeta+Z');
+    const insertUndone = await composerState(page);
+    expect(insertUndone.text).not.toMatch(/\d/u);
+    expect(insertUndone.text.length).toBeLessThanOrEqual(495);
+    expectNoPageErrors(page);
+  });
+
+  test('keeps whole characters at the cut for emoji, joined emoji and flags', async ({ page }) => {
+    await openComposer(page);
+    const cases: Array<{
+      name: string;
+      draft: number;
+      how: 'type' | 'paste';
+      add: string;
+      tail: string;
+    }> = [
+      { name: 'emoji typed at 499', draft: 499, how: 'type', add: GRIN, tail: 'a' },
+      { name: 'emoji typed at 498', draft: 498, how: 'type', add: GRIN, tail: GRIN },
+      { name: 'family typed at 495', draft: 495, how: 'type', add: FAMILY, tail: 'a' },
+      { name: 'family pasted at 489', draft: 489, how: 'paste', add: `${FAMILY}z`, tail: FAMILY },
+      { name: 'flags pasted at 497', draft: 497, how: 'paste', add: KOREA + JAPAN, tail: 'a' },
+      { name: 'flags pasted at 496', draft: 496, how: 'paste', add: KOREA + JAPAN, tail: KOREA },
+      {
+        name: 'emoji pasted at 497',
+        draft: 497,
+        how: 'paste',
+        add: `X${GRIN}${GRIN}`,
+        tail: `X${GRIN}`,
+      },
+    ];
+    for (const entry of cases) {
+      await setDraft(page, entry.draft);
+      if (entry.how === 'type') await page.keyboard.insertText(entry.add);
+      else await paste(page, entry.add);
+      const state = await composerState(page);
+      expect(state.lone, entry.name).toBe(false);
+      expect(state.text.length, entry.name).toBeLessThanOrEqual(LIMIT);
+      expect(state.text.endsWith(entry.tail), entry.name).toBe(true);
+      expect(state.text.startsWith('a'.repeat(entry.draft)), entry.name).toBe(true);
+    }
+    expectNoPageErrors(page);
+  });
+
+  test('cuts text a page script inserts past the limit, as it cuts typing', async ({ page }) => {
+    await openComposer(page);
+    // An extension or a page script inserting through an editing command.
+    // Chromium fires no beforeinput for it, so the text is cut once it is in;
+    // WebKit fires one, so the part that does not fit never goes in.
+    const insertByScript = (text: string) =>
+      page.evaluate((value) => document.execCommand('insertText', false, value), text);
+
+    await setDraft(page, LIMIT - 2);
+    await insertByScript('EXT');
+    let state = await composerState(page);
+    expect(state.text).toBe(`${'a'.repeat(LIMIT - 2)}EX`);
+    expect(state.classes).toContain('limit-flash');
+
+    await setDraft(page, LIMIT);
+    await insertByScript('EXT');
+    state = await composerState(page);
+    expect(state.text).toBe('a'.repeat(LIMIT));
+    expect(state.classes).toContain('limit-flash');
+    expect(state.classes).not.toContain('limit-over');
+    expect(state.count).toBe('0');
+    expectNoPageErrors(page);
+  });
+
+  test('a muted composer takes no paste', async ({ page }) => {
+    await openComposer(page);
+    await resetComposer(page);
+    await page.keyboard.type('draft');
+    // The app's own mute: the editor stops being editable but stays focusable.
+    await page.evaluate(() => {
+      const runtime = window as typeof window & {
+        __MUSIXQUARE_SET_STATE__: (path: string, value: unknown) => void;
+      };
+      runtime.__MUSIXQUARE_SET_STATE__('network.chatMuted', true);
+    });
+    const editor = page.locator('#chat-input');
+    await expect(editor).toHaveAttribute('contenteditable', 'false');
+    await editor.focus();
+    await expect(editor).toBeFocused();
+    await clearProbe(page);
+    await paste(page, 'x'.repeat(LIMIT + 100));
+    await page.waitForTimeout(SETTLED_MS);
+    const state = await composerState(page);
+    expect(state.text).toBe('draft');
+    expect(state.classes).toEqual([]);
+    expect((await probe(page)).toasts).toEqual([]);
+    await expect(page.locator('#toast')).not.toHaveClass(/\bshow\b/u);
+    expectNoPageErrors(page);
+  });
+
+  test('says the message was cut when it is sent before the limit was announced', async ({
+    page,
+  }) => {
+    await openComposer(page);
+    const truncated = async (): Promise<string[]> =>
+      (await probe(page)).toasts.filter((text) => text.includes('truncated'));
+
+    // A key the limit stops, then Enter at once: the send clears the composer
+    // before the pause could announce the limit, so the send says so.
+    await setDraft(page, LIMIT);
+    await clearProbe(page);
+    await page.keyboard.type('z');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await probe(page)).sent).toEqual(['a'.repeat(LIMIT)]);
+    expect(await truncated()).toEqual(['Message truncated to 500 characters']);
+
+    // A space the limit stops is no cut: the send drops a space at the end
+    // anyway, so the message goes out whole and nothing is said.
+    await page.waitForTimeout(SETTLED_MS);
+    await setDraft(page, LIMIT, 'y'.repeat(LIMIT));
+    await clearProbe(page);
+    await page.keyboard.type(' ');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await probe(page)).sent).toEqual(['y'.repeat(LIMIT)]);
+    expect((await probe(page)).toasts).toEqual([]);
+
+    // After the pause has announced it, the send says nothing more.
+    await page.waitForTimeout(SETTLED_MS);
+    await setDraft(page, LIMIT, `${'b'.repeat(LIMIT - 1)}c`);
+    await clearProbe(page);
+    await page.keyboard.type('z');
+    await expect(page.locator('#chat-limit-status')).toHaveText('Message length limit reached');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await probe(page)).sent).toEqual([`${'b'.repeat(LIMIT - 1)}c`]);
+    expect(await truncated()).toEqual([]);
+    expectNoPageErrors(page);
+  });
+
+  test('shows the number left, describes it and announces the limit once', async ({
+    page,
+    browserName,
+  }) => {
+    await openComposer(page);
+    // Chromium's accessibility tree, beside the computed description.
+    const described = async (expected: string): Promise<void> => {
+      if (browserName === 'chromium') expect(await axDescription(page)).toBe(expected);
+    };
+    const input = page.locator('#chat-input');
+    const count = page.locator('#chat-limit-count');
+    // The visible number; the sentence beside it is for screen readers only.
+    const number = count.locator('.chat-limit-count-value');
+
+    await setDraft(page, 399);
+    await expect(count).toBeHidden();
+    await expect(input).toHaveAccessibleDescription('');
+    await described('');
+    const before = await countLayout(page);
+    await page.keyboard.type('a');
+    await expect(count).toBeVisible();
+    await expect(number).toHaveText('100');
+    await expect(input).toHaveAccessibleDescription('100 left');
+    // The number takes no width from the message, so nothing rewraps at 400.
+    const shown = await countLayout(page);
+    expect(shown.input.width).toBe(before.input.width);
+    expectCountOverSend(shown);
+
+    await setDraft(page, 465);
+    await expect(number).toHaveText('35');
+    await expect(input).toHaveAccessibleDescription('35 left');
+    await described('35 left');
+    expectCountOverSend(await countLayout(page));
+
+    const status = page.locator('#chat-limit-status');
+    await setDraft(page, 499);
+    await clearProbe(page);
+    await page.keyboard.type('a');
+    // Reaching 500 is not an error: a full gauge, 0 left, and one polite
+    // announcement once typing pauses.
+    await expect(number).toHaveText('0');
+    await expect(input).toHaveAccessibleDescription('0 left');
+    await described('0 left');
+    expect((await composerState(page)).classes).toEqual(['limit-reached', 'limit-warning']);
+    await expect(status).toHaveText('Message length limit reached');
+
+    // Input the limit stops flashes red, and the same episode is not announced again.
+    await page.keyboard.type('z');
+    const hit = await composerState(page);
+    expect(hit.text).toBe('a'.repeat(LIMIT));
+    expect(hit.classes).toContain('limit-flash');
+    await expect.poll(async () => (await composerState(page)).classes).not.toContain('limit-flash');
+    expect((await probe(page)).statuses).toEqual(['Message length limit reached']);
+
+    // Deleting ends the episode and clears the status; reaching 500 again speaks again.
+    await page.keyboard.press('Backspace');
+    await expect(status).toHaveText('');
+    await expect(number).toHaveText('1');
+    await page.keyboard.type('a');
+    await expect(status).toHaveText('Message length limit reached');
+    expect((await probe(page)).statuses).toEqual([
+      'Message length limit reached',
+      '',
+      'Message length limit reached',
+    ]);
+    expectNoPageErrors(page);
+  });
+
+  test('keeps the number left readable in every palette', async ({ page }) => {
+    await openComposer(page);
+    // Read settled colours: no transition between palettes.
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+    const ratios: Record<string, number> = {};
+    for (const draft of [465, LIMIT]) {
+      await setDraft(page, draft);
+      for (const [theme, contrast] of [
+        ['dark', 'normal'],
+        ['light', 'normal'],
+        ['dark', 'more'],
+        ['light', 'more'],
+      ] as const) {
+        ratios[`${draft} ${theme} ${contrast}`] = await page.evaluate(
+          ([themeName, contrastName]) => {
+            const root = document.documentElement;
+            root.setAttribute('data-theme', themeName);
+            root.setAttribute('data-contrast', contrastName);
+            const parse = (value: string): number[] =>
+              (value.match(/[\d.]+/gu) ?? []).map(Number).slice(0, 4);
+            const count = document.querySelector<HTMLElement>('#chat-limit-count')!;
+            let background = [0, 0, 0, 0];
+            for (let node: Element | null = count; node; node = node.parentElement) {
+              const color = parse(getComputedStyle(node).backgroundColor);
+              if ((color[3] ?? 1) > 0 && color.length >= 3) {
+                background = color;
+                break;
+              }
+            }
+            const foreground = parse(getComputedStyle(count).color);
+            const luminance = ([r, g, b]: number[]): number =>
+              [r!, g!, b!]
+                .map((channel) => channel / 255)
+                .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+                .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index]!, 0);
+            const [light, dark] = [luminance(foreground), luminance(background)].sort(
+              (a, b) => b - a,
+            );
+            return Math.round(((light! + 0.05) / (dark! + 0.05)) * 100) / 100;
+          },
+          [theme, contrast] as const,
+        );
+      }
+    }
+    for (const [palette, ratio] of Object.entries(ratios)) {
+      expect(ratio, palette).toBeGreaterThanOrEqual(4.5);
+    }
+    expectNoPageErrors(page);
+  });
+
+  test('keeps the limit feedback in forced colors and with reduced motion', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Forced colors emulation is Chromium-only here');
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await openComposer(page);
+    await setDraft(page, 465);
+    const forced = await page.evaluate(() => {
       const wrapper = document.querySelector<HTMLElement>(
         '.chat-drawer-input .chat-input-wrapper',
       )!;
-      const probe = document.createElement('span');
-      document.body.append(probe);
-      // Name each system color the state may resolve to.
-      const system: Array<[string, string]> = [
-        'Highlight',
-        'LinkText',
-        'ButtonText',
-        'ButtonFace',
-        'GrayText',
-      ].map((name) => {
-        probe.style.color = name;
-        return [getComputedStyle(probe).color, name];
-      });
-      probe.remove();
-      const named = (color: string): string =>
-        system.find(([value]) => value === color)?.[1] ?? color;
-      const gauge = getComputedStyle(wrapper, '::after');
-      const count = wrapper.querySelector<HTMLElement>('.chat-limit-count')!;
+      const count = document.getElementById('chat-limit-count')!;
+      const after = getComputedStyle(wrapper, '::after');
+      const box = count.getBoundingClientRect();
       return {
-        gauge: named(gauge.backgroundColor),
-        gaugeOpacity: gauge.opacity,
-        forcedAdjust: gauge.getPropertyValue('forced-color-adjust'),
-        line: named(getComputedStyle(wrapper).borderBottomColor),
-        outlineWidth: getComputedStyle(document.getElementById('chat-input')!).outlineWidth,
-        countVisible: !count.hidden,
-        count: named(getComputedStyle(count).color),
-        send: named(getComputedStyle(document.getElementById('btn-chat-send')!).color),
+        adjust: after.getPropertyValue('forced-color-adjust'),
+        gauge: after.backgroundColor,
+        countColor: getComputedStyle(count).color,
+        countBox: box.width > 0 && box.height > 0,
+        composer: getComputedStyle(document.querySelector('.chat-drawer-input')!).backgroundColor,
       };
     });
-  // At rest the line is the idle ButtonFace edge.
-  await page.locator('#chat-input').blur();
-  await expect.poll(read).toMatchObject({ line: 'ButtonFace', countVisible: false });
-  await page.locator('#chat-input').focus();
-  await page.keyboard.insertText('a'.repeat(450));
-  // The token remap paints the gauge with the system Highlight and the count
-  // with LinkText (--warning-foreground); no opt-out.
-  await expect.poll(read).toMatchObject({
-    gauge: 'Highlight',
-    gaugeOpacity: '1',
-    forcedAdjust: 'auto',
-    countVisible: true,
-    count: 'LinkText',
-  });
-  // Over the limit the red roles remap to ButtonText: the line and the count
-  // keep their state, aria-invalid thickens the resting field edge as for a
-  // wrong value (focus draws its own 3px ring), and the aria-disabled arrow
-  // takes the system disabled color.
-  await page.keyboard.insertText('a'.repeat(51));
-  await page.locator('#chat-input').blur();
-  await expect.poll(read).toMatchObject({
-    gaugeOpacity: '0',
-    line: 'ButtonText',
-    outlineWidth: '2px',
-    countVisible: true,
-    count: 'ButtonText',
-    send: 'GrayText',
-  });
-  expect(await composer(page)).toMatchObject({ over: true, count: `${MINUS}1`, invalid: 'true' });
-});
-
-test('in RTL the count stands over the send arrow and keeps its minus sign first', async ({
-  page,
-}) => {
-  await openComposer(page);
-  // An RTL locale sets both; rtl.css moves the count to the left by [dir].
-  await page.evaluate(() => {
-    document.documentElement.setAttribute('lang', 'ar');
-    document.documentElement.setAttribute('dir', 'rtl');
-  });
-  await page.keyboard.insertText('a'.repeat(450));
-  const approaching = await page.evaluate(() => {
-    const wrapper = document.querySelector<HTMLElement>('.chat-drawer-input .chat-input-wrapper')!;
-    return {
-      origin: getComputedStyle(wrapper, '::after').transformOrigin,
-      width: wrapper.getBoundingClientRect().width,
-    };
-  });
-  // The gauge grows from the reading start, the right edge.
-  expect(approaching.origin.startsWith(`${approaching.width}px`)).toBe(true);
-  await page.keyboard.insertText('a'.repeat(62));
-  const layout = await page.evaluate(() => {
-    const count = document.querySelector<HTMLElement>('.chat-limit-count')!;
-    const value = count.querySelector<HTMLElement>('.chat-limit-count-value')!;
-    const send = document.getElementById('btn-chat-send')!.getBoundingClientRect();
-    const box = count.getBoundingClientRect();
-    const text = value.firstChild!;
-    const glyph = (index: number) => {
-      const range = document.createRange();
-      range.setStart(text, index);
-      range.setEnd(text, index + 1);
-      return range.getBoundingClientRect().left;
-    };
-    return {
-      text: value.textContent,
-      direction: getComputedStyle(value).direction,
-      countCenter: box.left + box.width / 2,
-      sendCenter: send.left + send.width / 2,
-      countBottom: box.bottom,
-      sendTop: send.top,
-      minusLeft: glyph(0),
-      lastDigitLeft: glyph((value.textContent ?? '').length - 1),
-    };
-  });
-  expect(layout.text).toBe(`${MINUS}12`);
-  expect(layout.direction).toBe('ltr');
-  expect(Math.abs(layout.countCenter - layout.sendCenter)).toBeLessThanOrEqual(1);
-  expect(layout.countBottom).toBeLessThanOrEqual(layout.sendTop + 1);
-  expect(layout.minusLeft).toBeLessThan(layout.lastDigitLeft);
-});
-
-test('the count stays readable on the composer in all four palettes', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'one engine is enough for computed palette colors');
-  const measure = async (theme: 'dark' | 'light', more: boolean, length: number) => {
-    await page.evaluate(
-      ([mode, contrastMore]) => {
-        const root = document.documentElement;
-        root.setAttribute('data-theme', mode as string);
-        if (contrastMore) root.setAttribute('data-contrast', 'more');
-        else root.removeAttribute('data-contrast');
-      },
-      [theme, more] as const,
-    );
-    await clearComposer(page);
-    await page.keyboard.insertText('a'.repeat(length));
-    return page.evaluate(() => {
-      const channels = (value: string): number[] => (value.match(/[\d.]+/gu) ?? []).map(Number);
-      const luminance = (value: string): number => {
-        const [r, g, b] = channels(value)
-          .slice(0, 3)
-          .map((channel) => {
-            const c = channel / 255;
-            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-          });
-        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    expect(forced.adjust).not.toBe('none');
+    expect(forced.countBox).toBe(true);
+    await expect(page.locator('#chat-limit-count .chat-limit-count-value')).toHaveText('35');
+    expect(forced.countColor).not.toBe(forced.composer);
+    // The gauge keeps its system colour (Highlight) instead of the page's.
+    expect(forced.gauge).not.toBe('rgba(0, 0, 0, 0)');
+    expect(forced.gauge).not.toBe(forced.composer);
+    // More contrast draws the gauge in the warning mark colour, which is
+    // LinkText here, the focus line's own colour: it stays on Highlight.
+    const more = await page.evaluate(() => {
+      const root = document.documentElement;
+      const before = root.getAttribute('data-contrast');
+      root.setAttribute('data-contrast', 'more');
+      const wrapper = document.querySelector<HTMLElement>(
+        '.chat-drawer-input .chat-input-wrapper',
+      )!;
+      const found = {
+        gauge: getComputedStyle(wrapper, '::after').backgroundColor,
+        focus: getComputedStyle(wrapper).borderBottomColor,
       };
-      // The composer paints --surface-1 on a phone and is transparent over
-      // the chat column on a desktop: read the first painted background.
-      let surface = 'rgb(0, 0, 0)';
-      for (
-        let element: Element | null = document.querySelector('.chat-drawer-input');
-        element;
-        element = element.parentElement
-      ) {
-        const background = getComputedStyle(element).backgroundColor;
-        const alpha = channels(background)[3];
-        if (alpha === undefined || alpha > 0) {
-          surface = background;
-          break;
-        }
+      if (before === null) root.removeAttribute('data-contrast');
+      else root.setAttribute('data-contrast', before);
+      return found;
+    });
+    expect(more.gauge).toBe(forced.gauge);
+    expect(more.gauge).not.toBe(more.focus);
+
+    // Read settled colours from here on.
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+    await setDraft(page, LIMIT);
+    const rest = await underline(page);
+    await page.keyboard.type('z');
+    const hit = await underline(page);
+    // Reduced motion: the red flash without the shake.
+    expect(hit.classes).toContain('limit-flash');
+    expect(hit.shakes).toBe(0);
+    // The full gauge (Highlight) steps aside for the underline itself
+    // (ButtonText), so the hit shows as a change on the line. The two system
+    // colours can be about as light as each other, so the line also turns
+    // into dashes.
+    expect(rest.barOpacity).toBe('1');
+    expect(hit.barOpacity).toBe('0');
+    expect(hit.shown).not.toBe(rest.shown);
+    expect(hit.shown).not.toBe(hit.surface);
+    expect(rest.lineStyle).toBe('solid');
+    expect(hit.lineStyle).toBe('dashed');
+    await expect(page.locator('#chat-limit-status')).toHaveText('Message length limit reached');
+    expectNoPageErrors(page);
+  });
+
+  test('flashes the underline itself, apart from the gauge, in every palette', async ({ page }) => {
+    await openComposer(page);
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+    // The gauge is amber; more contrast draws it in the warning mark colour,
+    // which keeps 3:1 on the composer there (its filled colour was 2.24:1 in
+    // dark more contrast).
+    const gauge: Record<string, string> = {
+      'dark normal': 'rgb(245, 158, 11)',
+      'light normal': 'rgb(245, 158, 11)',
+      'dark more': 'rgb(245, 158, 11)',
+      'light more': 'rgb(107, 65, 0)',
+    };
+    for (const [theme, contrast] of [
+      ['dark', 'normal'],
+      ['light', 'normal'],
+      ['dark', 'more'],
+      ['light', 'more'],
+    ] as const) {
+      const palette = `${theme} ${contrast}`;
+      await page.evaluate(
+        ([themeName, contrastName]) => {
+          document.documentElement.setAttribute('data-theme', themeName);
+          document.documentElement.setAttribute('data-contrast', contrastName);
+        },
+        [theme, contrast] as const,
+      );
+      await setDraft(page, LIMIT);
+      const rest = await underline(page);
+      await page.keyboard.type('z');
+      const hit = await underline(page);
+      expect(hit.classes, palette).toContain('limit-flash');
+      expect(rest.barOpacity, palette).toBe('1');
+      expect(rest.shown, palette).toBe(gauge[palette]);
+      if (contrast === 'more') {
+        expect(contrastRatio(rest.shown, rest.surface), palette).toBeGreaterThanOrEqual(3);
       }
-      const count = getComputedStyle(document.querySelector('.chat-limit-count')!).color;
-      const [light, dark] = [luminance(count), luminance(surface)].sort((a, b) => b - a);
-      return Math.round(((light! + 0.05) / (dark! + 0.05)) * 100) / 100;
-    });
-  };
-  const palettes = [
-    ['dark', 'dark', false],
-    ['light', 'light', false],
-    ['more contrast dark', 'dark', true],
-    ['more contrast light', 'light', true],
-  ] as const;
-  const measureAll = async (): Promise<Record<string, { left: number; over: number }>> => {
-    const measured: Record<string, { left: number; over: number }> = {};
-    for (const [name, theme, more] of palettes) {
-      measured[name] = {
-        left: await measure(theme, more, 450),
-        over: await measure(theme, more, MAX_MSG_LENGTH + 12),
-      };
+      expect(hit.barOpacity, palette).toBe('0');
+      expect(hit.shown, palette).not.toBe(rest.shown);
+      // The red line (--danger-foreground) keeps 3:1 on the composer.
+      expect(contrastRatio(hit.shown, hit.surface), palette).toBeGreaterThanOrEqual(3);
+      // Only forced colors draw it dashed.
+      expect(hit.lineStyle, palette).toBe('solid');
     }
-    return measured;
-  };
-  // Palette switches are instant here so no colour is read mid-transition.
-  const still = '*, *::before, *::after { transition: none !important; }';
-
-  // Phone: the composer's own --surface-1, the values the unit contract computes.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openComposer(page);
-  await page.addStyleTag({ content: still });
-  expect(await measureAll()).toEqual({
-    dark: { left: 8.1, over: 4.91 },
-    // The ordinary light palette keeps the brand red for every red text.
-    light: { left: 8.82, over: 3.55 },
-    'more contrast dark': { left: 9.22, over: 5.58 },
-    'more contrast light': { left: 8.82, over: 8.09 },
+    // More contrast from the system setting draws the gauge the same way.
+    await page.emulateMedia({ contrast: 'more' });
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.removeAttribute('data-contrast');
+    });
+    await setDraft(page, LIMIT);
+    const system = await underline(page);
+    expect(system.shown).toBe(gauge['dark more']);
+    expect(contrastRatio(system.shown, system.surface)).toBeGreaterThanOrEqual(3);
+    expectNoPageErrors(page);
   });
 
-  // Desktop: the chat column's own background behind the transparent composer.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openComposer(page);
-  await page.addStyleTag({ content: still });
-  const desktop = await measureAll();
-  for (const [name, { left, over }] of Object.entries(desktop)) {
-    expect(left, `${name} count`).toBeGreaterThanOrEqual(4.5);
-    expect(over, `${name} count below zero`).toBeGreaterThanOrEqual(
-      name.startsWith('more contrast') ? 4.5 : 3,
+  test('keeps a toast above the composer in the chat sheet and the desktop panel', async ({
+    page,
+  }) => {
+    // The real layouts: the phone sheet opens, and the desktop panel, always
+    // on screen, never does.
+    await openComposer(page, { panel: true });
+    const desktop = await isDesktopLayout(page);
+    expect(
+      await page.locator('#chat-drawer').evaluate((drawer) => drawer.classList.contains('open')),
+    ).toBe(!desktop);
+    const place = async (): Promise<{ bottom: string; gap: number; shown: boolean }> =>
+      page.evaluate(() => {
+        const toast = document.getElementById('toast')!;
+        const pill = document.getElementById('toast-msg')!.getBoundingClientRect();
+        const composer = document.querySelector('.chat-drawer-input')!.getBoundingClientRect();
+        return {
+          bottom: getComputedStyle(toast).bottom,
+          gap: composer.top - pill.bottom,
+          shown: toast.classList.contains('show'),
+        };
+      });
+    /** A cut paste's toast, once it has risen into place, 16px above the composer. */
+    const expectToastAboveComposer = async (): Promise<void> => {
+      await expect.poll(async () => (await place()).shown).toBe(true);
+      await expect
+        .poll(() => page.evaluate(() => document.getElementById('toast')!.getAnimations().length))
+        .toBe(0);
+      const { gap } = await place();
+      expect(gap).toBeGreaterThanOrEqual(8);
+      expect(gap).toBeLessThanOrEqual(24);
+    };
+    // A short draft leaves a toast at its usual place.
+    await setDraft(page, 20);
+    await expect.poll(async () => (await place()).bottom).toBe('110px');
+    // A cut paste grows the draft to its tallest; its toast keeps above it
+    // instead of covering the first lines.
+    await setDraft(page, 450);
+    await paste(page, 'b'.repeat(100));
+    await expectToastAboveComposer();
+    expect((await probe(page)).toasts).toEqual(['Message truncated to 500 characters']);
+
+    // A change of padding alone: an open keyboard drops the home indicator's
+    // inset from the composer, and closing it gives the inset back. The
+    // desktop layout redefines --safe-bottom on <body>.
+    const setInset = (inset: string | null): Promise<void> =>
+      page.evaluate((value) => {
+        for (const element of [document.documentElement, document.body]) {
+          if (value === null) element.style.removeProperty('--safe-bottom');
+          else element.style.setProperty('--safe-bottom', value);
+        }
+        document.documentElement.classList.toggle('keyboard-open', value !== null);
+      }, inset);
+    try {
+      await setInset('34px');
+      await setDraft(page, 450);
+      await paste(page, 'c'.repeat(100));
+      await expectToastAboveComposer();
+      await page.evaluate(() => document.documentElement.classList.remove('keyboard-open'));
+      // Past the composer's 0.25s padding transition.
+      await page.waitForTimeout(400);
+      await paste(page, 'zz');
+      await expectToastAboveComposer();
+    } finally {
+      await setInset(null);
+    }
+
+    // Closing the phone sheet puts a toast back at its usual place. The half
+    // sheet's top edge sits at the backdrop's centre, where a click lands, so
+    // the tap is dispatched.
+    if (!desktop) {
+      await page.locator('#chat-backdrop').dispatchEvent('click');
+      await expect(page.locator('#chat-drawer')).not.toHaveClass(/\bopen\b/u);
+      await expect.poll(async () => (await place()).bottom).toBe('110px');
+    }
+    expectNoPageErrors(page);
+  });
+
+  test('keeps the count over the send arrow in right-to-left text', async ({ page }) => {
+    await openComposer(page);
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    await setDraft(page, 465);
+    const layout = await countLayout(page);
+    const origin = await page.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector<HTMLElement>('.chat-drawer-input .chat-input-wrapper')!,
+          '::after',
+        ).transformOrigin,
     );
-  }
-  test.info().annotations.push({ type: 'desktop contrast', description: JSON.stringify(desktop) });
+    // The arrow ends the row on the left, and the number stays over it.
+    expect(layout.send.right).toBeLessThanOrEqual(layout.input.left + 0.5);
+    expectCountOverSend(layout);
+    // The gauge grows from the reading edge.
+    expect(Number.parseFloat(origin)).toBeCloseTo(layout.wrapper.width, 0);
+    expectNoPageErrors(page);
+  });
+
+  test.describe('IME composition (Chromium CDP)', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright has no WebKit IME API');
+
+    async function compose(cdp: CDPSession, text: string, at = text.length): Promise<void> {
+      await cdp.send('Input.imeSetComposition', { text, selectionStart: at, selectionEnd: at });
+    }
+
+    async function commit(cdp: CDPSession, text: string): Promise<void> {
+      await cdp.send('Input.insertText', { text });
+    }
+
+    test('lets Korean, Japanese and Chinese finish composing and trims only the commit', async ({
+      page,
+      context,
+    }) => {
+      await openComposer(page);
+      const cdp = await context.newCDPSession(page);
+
+      // Chinese: the pinyin runs past 500 while composing; 你好 fits.
+      await setDraft(page, 497);
+      await clearProbe(page);
+      for (const reading of ['n', 'ni', 'nih', 'niha', 'nihao']) await compose(cdp, reading);
+      const composing = await composerState(page);
+      expect(composing.text).toBe('a'.repeat(497) + 'nihao');
+      expect(composing.classes).not.toContain('limit-over');
+      expect(composing.count).toBe('0');
+      await commit(cdp, '你好');
+      let state = await composerState(page);
+      expect(state.text).toBe('a'.repeat(497) + '你好');
+      expect(state.classes).not.toContain('limit-flash');
+
+      // Japanese: 今日は lands whole at exactly 500.
+      await setDraft(page, 497);
+      for (const reading of ['き', 'きょ', 'きょう', 'きょうは', '今日は'])
+        await compose(cdp, reading);
+      await commit(cdp, '今日は');
+      state = await composerState(page);
+      expect(state.text).toBe('a'.repeat(497) + '今日は');
+      expect(state.classes).not.toContain('limit-flash');
+
+      // Korean at 499: the syllable fits.
+      await setDraft(page, 499);
+      for (const jamo of ['ㄱ', '가']) await compose(cdp, jamo);
+      await commit(cdp, '가');
+      expect((await composerState(page)).text).toBe('a'.repeat(499) + '가');
+
+      // Korean at 500: shown while composing, cut at commit.
+      await setDraft(page, LIMIT);
+      await compose(cdp, 'ㄱ');
+      expect((await composerState(page)).text).toBe('a'.repeat(LIMIT) + 'ㄱ');
+      await compose(cdp, '가');
+      await commit(cdp, '가');
+      state = await composerState(page);
+      expect(state.text).toBe('a'.repeat(LIMIT));
+      expect(state.classes).toContain('limit-flash');
+      expect(state.count).toBe('0');
+
+      // A conversion with its cursor at the start never deletes committed text.
+      await setDraft(page, 499, 'a'.repeat(494) + 'WXYZ!');
+      await compose(cdp, 'ありがとう', 0);
+      await commit(cdp, 'ありがとう');
+      expect((await composerState(page)).text).toBe('a'.repeat(494) + 'WXYZ!あ');
+
+      const seen = await probe(page);
+      // No focus bounce through #chat-ime-dummy, and every composition ends.
+      expect(seen.focus).toEqual([]);
+      const starts = seen.composition.filter((type) => type === 'compositionstart').length;
+      expect(seen.composition.filter((type) => type === 'compositionend')).toHaveLength(starts);
+      expect((await composerState(page)).active).toBe('chat-input');
+      await cdp.detach();
+      expectNoPageErrors(page);
+    });
+
+    test('defers Enter during a composition at the limit and sends the trimmed text', async ({
+      page,
+      context,
+    }) => {
+      await openComposer(page);
+      const cdp = await context.newCDPSession(page);
+      const truncated = async (): Promise<string[]> =>
+        (await probe(page)).toasts.filter((text) => text.includes('truncated'));
+
+      // A commit that fits is sent whole, and nothing is said.
+      await setDraft(page, LIMIT - 3);
+      await clearProbe(page);
+      for (const reading of ['き', 'きょ', 'きょう']) await compose(cdp, reading);
+      await page.keyboard.press('Enter');
+      await commit(cdp, '今日は');
+      await expect
+        .poll(async () => (await probe(page)).sent)
+        .toEqual(['a'.repeat(LIMIT - 3) + '今日は']);
+      expect(await truncated()).toEqual([]);
+
+      // Japanese at 498: 日本語 is cut to 日本 on the way to the send. The
+      // composer clears before the cut could be seen, so the send says so.
+      await page.waitForTimeout(SETTLED_MS);
+      await setDraft(page, LIMIT - 2);
+      await clearProbe(page);
+      for (const reading of ['に', 'にほ', 'にほん', 'にほんご']) await compose(cdp, reading);
+      await page.keyboard.press('Enter');
+      await commit(cdp, '日本語');
+      await expect
+        .poll(async () => (await probe(page)).sent)
+        .toEqual(['a'.repeat(LIMIT - 2) + '日本']);
+      expect(await truncated()).toEqual(['Message truncated to 500 characters']);
+
+      // Korean at 500: nothing of the syllable fits.
+      await page.waitForTimeout(SETTLED_MS);
+      await setDraft(page, LIMIT);
+      await clearProbe(page);
+      await compose(cdp, 'ㄱ');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+      expect((await probe(page)).sent).toEqual([]);
+      await commit(cdp, 'ㄱ');
+      await expect.poll(async () => (await probe(page)).sent).toEqual(['a'.repeat(LIMIT)]);
+      await expect.poll(async () => (await composerState(page)).text).toBe('');
+      expect(await truncated()).toEqual(['Message truncated to 500 characters']);
+      // Nothing from the cut syllable comes back in the next message.
+      await page.keyboard.type('b');
+      expect((await composerState(page)).text).toBe('b');
+      await cdp.detach();
+      expectNoPageErrors(page);
+    });
+
+    test('says the message was cut when Enter follows a trimmed commit at once', async ({
+      page,
+      context,
+    }) => {
+      await openComposer(page);
+      const cdp = await context.newCDPSession(page);
+      // Android keyboards confirm the word first, then send Enter, so this
+      // Enter is not part of the composition.
+      await setDraft(page, LIMIT - 3);
+      await clearProbe(page);
+      for (const reading of ['h', 'he', 'hel', 'hell', 'hello']) await compose(cdp, reading);
+      await commit(cdp, 'hello');
+      await page.keyboard.press('Enter');
+      const kept = `${'a'.repeat(LIMIT - 3)}hel`;
+      await expect.poll(async () => (await probe(page)).sent).toEqual([kept]);
+      expect((await probe(page)).toasts.filter((text) => text.includes('truncated'))).toEqual([
+        'Message truncated to 500 characters',
+      ]);
+      await cdp.detach();
+      expectNoPageErrors(page);
+    });
+
+    test('lets undo bring back a trimmed commit and marks the text over the limit', async ({
+      page,
+      context,
+    }) => {
+      await openComposer(page);
+      const cdp = await context.newCDPSession(page);
+      await setDraft(page, LIMIT);
+      await compose(cdp, '가');
+      await commit(cdp, '가');
+      expect((await composerState(page)).text).toBe('a'.repeat(LIMIT));
+      await page.keyboard.press('ControlOrMeta+Z');
+      const over = await composerState(page);
+      // The trim is its own undo step; undo is never trimmed again.
+      expect(over.text).toBe('a'.repeat(LIMIT) + '가');
+      expect(over.classes).toContain('limit-over');
+      expect(over.count).toBe('-1');
+      await expect(page.locator('#chat-input')).toHaveAccessibleDescription(
+        'Message length limit reached',
+      );
+      await cdp.detach();
+      expectNoPageErrors(page);
+    });
+
+    test('keeps the limit after the clear button ends a composition without a compositionend', async ({
+      page,
+      context,
+    }) => {
+      await openComposer(page);
+      const cdp = await context.newCDPSession(page);
+      await resetComposer(page);
+      await page.keyboard.type('hello ');
+      for (const jamo of ['ㄱ', '가']) await compose(cdp, jamo);
+      // The clear button keeps focus in the composer, and Chromium drops the
+      // composition with the text and fires no compositionend.
+      await page.locator('button.clearable-editor-button[aria-controls="chat-input"]').click();
+      expect((await composerState(page)).text).toBe('');
+      await page.keyboard.insertText('a'.repeat(LIMIT + 100));
+      const state = await composerState(page);
+      expect(state.text).toBe('a'.repeat(LIMIT));
+      expect(state.classes).toContain('limit-flash');
+      expect(state.active).toBe('chat-input');
+      await cdp.detach();
+      expectNoPageErrors(page);
+    });
+
+    test('lets a composition commit as focus leaves without pulling focus back', async ({
+      page,
+      context,
+    }) => {
+      await openComposer(page);
+      const cdp = await context.newCDPSession(page);
+      await setDraft(page, LIMIT);
+      await clearProbe(page);
+      await compose(cdp, 'ㄱ');
+      await compose(cdp, '가');
+      // Focus moves on mid-composition. Chromium confirms the syllable while
+      // the composer still has focus, so the commit is cut before the blur; a
+      // commit after the blur stays marked over the limit (chat.test.ts).
+      await page.locator('#chat-messages').focus();
+      const state = await composerState(page);
+      expect(state.active).toBe('chat-messages');
+      expect(state.text).toBe('a'.repeat(LIMIT));
+      expect(state.classes).not.toContain('limit-over');
+      const seen = await probe(page);
+      expect(seen.focus).toEqual(['focusout:chat-input']);
+      expect(seen.composition).toEqual(['compositionstart', 'compositionend']);
+      await cdp.detach();
+      expectNoPageErrors(page);
+    });
+  });
+
+  test.describe('in a room (Chromium)', () => {
+    test.skip(
+      ({ browserName }) => browserName !== 'chromium',
+      'Needs CDP composition and WebRTC, which this WebKit build lacks',
+    );
+
+    test('sends whole characters, so the sender and the host show the same text', async ({
+      browser,
+    }) => {
+      const pair = await createHostGuestContexts(browser);
+      try {
+        await connectHostAndGuest(pair.hostPage, pair.guestPage);
+        const guest = pair.guestPage;
+        await openChatDrawer(guest);
+        await guest.locator('#chat-input').focus();
+        const cdp = await pair.guestContext.newCDPSession(guest);
+        const kept = 'a'.repeat(LIMIT - 1);
+        await setDraft(guest, LIMIT - 1);
+        // The emoji commit does not fit whole, so it is trimmed; undo brings it
+        // back past the limit, and the send path must not split it either.
+        await cdp.send('Input.imeSetComposition', {
+          text: GRIN,
+          selectionStart: GRIN.length,
+          selectionEnd: GRIN.length,
+        });
+        await cdp.send('Input.insertText', { text: GRIN });
+        expect((await composerState(guest)).text).toBe(kept);
+        await guest.keyboard.press('ControlOrMeta+Z');
+        expect((await composerState(guest)).text).toBe(kept + GRIN);
+        await guest.keyboard.press('Enter');
+        await expect(guest.locator('#toast')).toContainText('Message truncated to 500 characters');
+        for (const page of [guest, pair.hostPage]) {
+          await expect(
+            page.locator('#chat-messages .chat-group:not(.system) .chat-text'),
+          ).toHaveText([kept]);
+        }
+        await cdp.detach();
+      } finally {
+        await cleanupContexts(pair);
+      }
+    });
+  });
 });

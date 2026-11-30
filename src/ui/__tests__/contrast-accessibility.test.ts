@@ -225,7 +225,7 @@ describe('OS contrast accessibility styles', () => {
     }
   });
 
-  it('keeps the chat limit count readable on the composer in every palette', async () => {
+  it('keeps the chat number left readable on the composer and the page in every palette', async () => {
     const root = parseCss(await readFile('css/style.css', 'utf8'));
     const declarations = (selector: string, context = ''): Record<string, string> => {
       const found: Record<string, string> = {};
@@ -253,41 +253,39 @@ describe('OS contrast accessibility styles', () => {
       'more contrast dark': { ...base, ...more },
       'more contrast light': { ...base, ...light, ...more, ...lightMore },
     };
-    // The composer paints --surface-1; the count reads the warning text role,
-    // and the danger red below zero.
+    // The composer paints --surface-1. The number left reads --text-sub, and
+    // --warning-foreground once nothing is left.
     expect(declarations('.chat-drawer-input').background).toBe('var(--surface-1)');
-    expect(declarations('.chat-limit-count').color).toBe('var(--warning-foreground)');
-    expect(
-      declarations('.chat-drawer-input .chat-input-wrapper.limit-over > .chat-limit-count').color,
-    ).toBe('var(--danger-foreground)');
-    const ratios = Object.fromEntries(
-      Object.entries(palettes).map(([name, tokens]) => [
-        name,
-        {
-          left:
-            Math.round(
-              contrastRatio(tokens['--warning-foreground']!, tokens['--surface-1']!) * 100,
-            ) / 100,
-          over:
-            Math.round(
-              contrastRatio(tokens['--danger-foreground']!, tokens['--surface-1']!) * 100,
-            ) / 100,
-        },
-      ]),
+    expect(declarations('.chat-limit-count').color).toBe('var(--text-sub)');
+    expect(declarations('.chat-input-wrapper.limit-reached .chat-limit-count').color).toBe(
+      'var(--warning-foreground)',
     );
-    expect(ratios).toEqual({
-      dark: { left: 8.1, over: 4.91 },
-      // The ordinary light palette keeps the brand red (#ff3b30) for every red
-      // text, as its other error lines do; the minus sign, the red line and the
-      // announcement say it too. More contrast is the contract.
-      light: { left: 8.82, over: 3.55 },
-      'more contrast dark': { left: 9.22, over: 5.58 },
-      'more contrast light': { left: 8.82, over: 8.09 },
+    const rounded = (foreground: string, background: string): number =>
+      Math.round(contrastRatio(foreground, background) * 100) / 100;
+    expect(
+      Object.fromEntries(
+        Object.entries(palettes).map(([name, tokens]) => [
+          name,
+          {
+            left: rounded(tokens['--text-sub']!, tokens['--surface-1']!),
+            atZero: rounded(tokens['--warning-foreground']!, tokens['--surface-1']!),
+          },
+        ]),
+      ),
+    ).toEqual({
+      dark: { left: 6.79, atZero: 8.1 },
+      light: { left: 8.18, atZero: 8.82 },
+      'more contrast dark': { left: 17.68, atZero: 9.22 },
+      'more contrast light': { left: 18.88, atZero: 8.82 },
     });
-    for (const [name, { left, over }] of Object.entries(ratios)) {
-      expect(left, `${name} count`).toBeGreaterThanOrEqual(4.5);
-      if (name.startsWith('more contrast')) {
-        expect(over, `${name} count below zero`).toBeGreaterThanOrEqual(4.5);
+    // The margins the stylesheet and the design-system page give, on the page
+    // background as well: 6.7:1 or more, and 7.8:1 or more at 0.
+    for (const [name, tokens] of Object.entries(palettes)) {
+      for (const surface of ['--surface-1', '--bg']) {
+        const left = contrastRatio(tokens['--text-sub']!, tokens[surface]!);
+        const atZero = contrastRatio(tokens['--warning-foreground']!, tokens[surface]!);
+        expect(left, `${name} on ${surface}`).toBeGreaterThanOrEqual(6.7);
+        expect(atZero, `${name} on ${surface} at 0`).toBeGreaterThanOrEqual(7.8);
       }
     }
   });

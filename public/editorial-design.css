@@ -2171,9 +2171,8 @@
   border-bottom-color: var(--danger-foreground);
 }
 
-/* The message limit is soft: from 400 the 2px gauge fills over the chat
-   underline; past 500 the underline turns red, as for a wrong value, and
-   stays red until the message is short enough. Nothing typed is cut. */
+/* Chat 400 to 500 underline gauge, the transient red limit-hit flash and the
+   red line of text that stays past the limit. */
 .chat-input-wrapper::after {
   content: '';
   position: absolute;
@@ -2194,12 +2193,67 @@
   opacity: 1;
 }
 
-.chat-input-wrapper.limit-over {
+.chat-input-wrapper:is(.limit-flash, .limit-over) {
   border-bottom-color: var(--danger-foreground);
+  transition: border-bottom-color 80ms ease-out;
 }
 
-.chat-input-wrapper.limit-over::after {
+.chat-input-wrapper:is(.limit-flash, .limit-over)::after {
   opacity: 0;
+  transition: opacity 80ms ease-out;
+}
+
+/* With more contrast the gauge takes the warning mark colour, as in the app:
+   the filled one, #6b4100, is 2.38:1 on this page's dark more contrast
+   background. In forced colors the warning mark colour is LinkText, the
+   focus line's own colour, so the gauge stays on Highlight there: the same
+   selector weight, after the more contrast rules. A hit, or text over the
+   limit, also turns the line into dashes there, as in the app: Highlight
+   and ButtonText can be about as light as each other. */
+html[data-contrast='more'] .chat-input-wrapper::after {
+  background: var(--warning-foreground);
+}
+
+@media (prefers-contrast: more) {
+  html:not([data-contrast='normal']) .chat-input-wrapper::after {
+    background: var(--warning-foreground);
+  }
+}
+
+@media (forced-colors: active) {
+  html:not([data-contrast='normal']) .chat-input-wrapper::after {
+    background: Highlight;
+  }
+
+  .chat-input-wrapper:is(.limit-flash, .limit-over) {
+    border-bottom-style: dashed;
+  }
+}
+
+/* The number left, from 100 left, over the send arrow: --text-sub,
+   --warning-foreground at 0. */
+.chat-limit-count {
+  position: absolute;
+  right: 0;
+  bottom: 44px;
+  min-width: 36px;
+  color: var(--text-sub);
+  font-size: var(--fs-12);
+  font-weight: var(--font-weight-label);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.chat-input-wrapper.limit-warning {
+  min-height: 64px;
+}
+
+.chat-input-wrapper.limit-reached .chat-limit-count {
+  color: var(--warning-foreground);
 }
 
 /* Disabled: the content at half strength; the underline stays --surface-3.
@@ -2300,33 +2354,6 @@
 .chat-send-btn[data-state='focus'] {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
-}
-
-/* The count stands just above the send arrow: what is left in warning text
-   from 400, the danger red once it goes below zero. Over the limit the arrow
-   goes idle. */
-.chat-limit-count {
-  position: absolute;
-  right: 0;
-  bottom: 44px;
-  min-width: 36px;
-  color: var(--warning-foreground);
-  font-size: var(--fs-12);
-  font-weight: var(--font-weight-label);
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.chat-input-wrapper.limit-over > .chat-limit-count {
-  color: var(--danger-foreground);
-}
-
-.chat-input-wrapper.limit-over > .chat-send-btn {
-  color: var(--surface-3);
-  cursor: default;
 }
 
 /* The YouTube sheet: a picked result and the Cancel / primary pair. */

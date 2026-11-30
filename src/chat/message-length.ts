@@ -6,13 +6,15 @@
  * src/chat/protocol.ts and the PRO signaling check
  * (`value.text.length > PRO_REALTIME_TEXT_MAX_LENGTH` in
  * cloudflare/signaling-protocol.ts). A common emoji costs 2 units and a
- * family emoji 11, so the composer shows a plain number and its copy never
- * promises "characters".
+ * family emoji 11, so the number left is a plain number and its copy never
+ * promises "characters". The cut toast (chat.msg_truncated) names the limit
+ * in characters, as the send path's toast always has.
  *
- * The composer never edits what someone types to enforce the limit; it blocks
- * the send instead. Only text that the app itself inserts (a paste past
- * CHAT_PASTE_MAX_LENGTH) and the send path's last safety net are cut, and they
- * are cut here, on a grapheme boundary, so no emoji is left half sent.
+ * The composer keeps a message within the limit the way a browser keeps a
+ * field within maxlength: typing stops at the limit, and a paste or an input
+ * method commit keeps only the part that fits. That cut and the send path's
+ * last safety net both happen here, on a grapheme boundary, so no emoji is
+ * left half sent and the sender sees the text every receiver gets.
  */
 
 import { MAX_MSG_LENGTH } from '../core/constants.ts';
@@ -20,25 +22,11 @@ import { MAX_MSG_LENGTH } from '../core/constants.ts';
 /** The composer's count appears and its gauge starts to fill 100 units before the limit. */
 export const CHAT_LIMIT_WARN_START = MAX_MSG_LENGTH - 100;
 
-/** A paste never grows the draft past this many UTF-16 units (four messages). */
-export const CHAT_PASTE_MAX_LENGTH = MAX_MSG_LENGTH * 4;
-
-/** Typing pause before the composer says, once, that a draft went over the limit. */
-export const CHAT_LIMIT_ANNOUNCE_DELAY_MS = 1000;
-
-/** True when the text cannot be sent: more UTF-16 units than the wire allows. */
-export function isOverMessageLimit(text: string): boolean {
-  return text.length > MAX_MSG_LENGTH;
-}
-
 /**
- * The text a send carries: the draft without the spaces and line breaks at
- * either end. It is one slice of the draft. The composer measures the limit on
- * it, so a space after the last word never holds back a message that fits.
+ * How long the red underline holds after input the limit cut or stopped, and
+ * the typing pause before the composer says, once, that the limit is reached.
  */
-export function trimChatDraft(draft: string): string {
-  return draft.trim();
-}
+export const CHAT_LIMIT_FLASH_HOLD_MS = 560;
 
 let _segmenter: Intl.Segmenter | null | undefined;
 
@@ -57,13 +45,20 @@ function graphemeSegmenter(): Intl.Segmenter | null {
 
 const COMBINING_MARK = /^\p{M}$/u;
 
-/** A code point that continues the cluster before it: a combining mark, the
- *  zero-width joiner, a variation selector, an emoji skin tone or an emoji tag. */
+/** A code point that continues the cluster before it: a combining mark, a
+ *  zero-width joiner or non-joiner, a variation selector, an emoji skin tone,
+ *  an emoji tag, or one of the letters whose Grapheme_Cluster_Break joins
+ *  them to the character before (THAI CHARACTER SARA AM, LAO VOWEL SIGN AM,
+ *  and the halfwidth katakana voiced and semi-voiced sound marks). */
 function continuesCluster(point: string): boolean {
   const code = point.codePointAt(0) ?? 0;
   return (
     COMBINING_MARK.test(point) ||
+    code === 0x200c ||
     code === 0x200d ||
+    code === 0x0e33 ||
+    code === 0x0eb3 ||
+    (code >= 0xff9e && code <= 0xff9f) ||
     (code >= 0xfe00 && code <= 0xfe0f) ||
     (code >= 0x1f3fb && code <= 0x1f3ff) ||
     (code >= 0xe0020 && code <= 0xe007f)
@@ -78,8 +73,10 @@ function isRegionalIndicator(point: string | undefined): boolean {
 /**
  * Engines without Intl.Segmenter (the Chrome 79 legacy target) cut on code
  * points and step back over an unfinished cluster: never before a combining
- * mark, joiner, selector or skin tone, never after a joiner, and never between
- * the two regional indicators of a flag.
+ * mark, joiner, selector, skin tone or joining letter (Thai SARA AM, Lao AM,
+ * a halfwidth katakana sound mark), never after a joiner, and never between
+ * the two regional indicators of a flag. Hangul jamo sequences are not
+ * grouped; typed Korean arrives as whole syllables.
  */
 function fitByCodePoints(text: string, limit: number): string {
   const points: string[] = [];
@@ -111,7 +108,8 @@ function fitByCodePoints(text: string, limit: number): string {
 
 /**
  * The longest start of `text` that keeps whole grapheme clusters and fits in
- * `limit` UTF-16 units. A cluster that does not fit is dropped whole.
+ * `limit` UTF-16 units. A cluster that does not fit is dropped whole, and text
+ * that fits comes back unchanged.
  */
 export function fitToMessageLength(text: string, limit: number = MAX_MSG_LENGTH): string {
   if (text.length <= limit) return text;

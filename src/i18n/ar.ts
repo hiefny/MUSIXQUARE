@@ -885,9 +885,9 @@ const ar: Record<I18nKey, string> = {
   'chat.participant_connection_unstable_recovering':
     'اتصال {{name}} غير مستقر. جارٍ محاولة استعادته.',
   'chat.empty_html': 'لا توجد رسائل بعد.<br>أرسل الرسالة الأولى!',
-  'chat.msg_truncated': 'اختُصرت الرسالة (الحد الأقصى {{max}} حرفًا)',
-  'chat.over_limit': 'الرسالة تتجاوز الحد بمقدار {{count}} ولا يمكن إرسالها',
-  'chat.paste_truncated': 'كان النص الملصق طويلًا جدًا، لذا لم تتم إضافته كله',
+  'chat.msg_truncated': 'اختُصرت الرسالة (الحد الأقصى {{max}} حرف)',
+  'chat.limit_remaining': 'المتبقي: {{count}}',
+  'chat.limit_reached': 'بلغت الرسالة الحد الأقصى للطول',
   'chat.scroll_to_bottom': 'التمرير إلى الأسفل',
   'setup.invite_share_desc_html':
     'صِل أجهزة متعددة لاسلكيًا<br>لإنشاء نظام صوتي ضخم.<br>استخدم رمز دعوة من 6 أرقام للاتصال.',

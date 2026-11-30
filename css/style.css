@@ -5229,6 +5229,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* While the chat sheet is open, a toast keeps 16px above its composer once
+     the composer grows that close to the toast's usual place, so a cut
+     paste's toast never sits on the draft. The sheet and the toast are both
+     fixed to the bottom, and src/ui/chat.ts writes the composer's height on
+     the toast. One id only: the legacy TV build pads every lowered selector
+     by the most ids any one selector names. The playlist bar's place outranks
+     this, but only on the Playlist tab with its selection bar up, and the
+     sheet opens from the Play tab. The desktop chat panel never opens, so
+     css/desktop.css keeps the toast above its composer the same way. */
+  body:has(.chat-drawer.open) #toast {
+    bottom: max(var(--toast-rest-bottom), calc(var(--chat-composer-height, 0px) + 16px));
+  }
+
   /* ========================================
    App Dialog (replaces alert())
    ======================================== */
@@ -8324,12 +8337,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-bottom-color: var(--primary);
   }
 
-  /* The soft message limit (src/ui/chat.ts), scoped to .chat-drawer-input so
-     .sync-manual-input-wrapper is untouched. From 400 the 2px gauge fills
-     over the underline and the count above the send arrow shows what is left.
-     Past 500 the gauge gives way to the red underline of a wrong value, the
-     count goes below zero and the arrow goes idle until the message is short
-     enough. Nothing typed is ever cut. */
+  /* 400 -> 500 amber gauge drawn directly over the 2px chat underline. It is
+     decoration: the number left above the send arrow carries the meaning.
+     Scoped to .chat-drawer-input so .sync-manual-input-wrapper is untouched. */
   .chat-drawer-input .chat-input-wrapper {
     position: relative;
   }
@@ -8354,51 +8364,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
-  .chat-drawer-input .chat-input-wrapper.limit-over {
+  /* Red flash on limit hit, then settles back to the full gauge. Text that
+     stays past the limit (an undone trim) keeps the red line until it fits.
+     The red is the underline itself, a line in --danger-foreground: the gauge
+     bar over it steps aside, so the flash also shows in forced colors
+     (ButtonText after Highlight, drawn in dashes there). The red is about
+     1.65:1 from the amber gauge in light, dark and dark more contrast, and
+     1.09:1 from the brown gauge in light more contrast, a change of hue only. */
+  .chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over) {
     border-bottom-color: var(--danger-foreground);
+    transition: border-bottom-color 80ms ease-out;
   }
 
-  .chat-drawer-input .chat-input-wrapper.limit-over::after {
+  .chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over)::after {
     opacity: 0;
+    transition: opacity 80ms ease-out;
   }
 
-  /* The count stands in the send arrow's column, just above the arrow (the
-     wrapper's 6px padding, the arrow's 2px margin and its 36px). A plain
-     number in warning text, in the danger red once it goes below zero. An
-     explicit side, mirrored in rtl.css: a logical inset compiles to :is()
-     selectors that the legacy TV browsers cannot read. */
-  .chat-limit-count {
-    position: absolute;
-    right: 0;
-    bottom: 44px;
-    min-width: 36px;
-    color: var(--warning-foreground);
-    font-size: 12px;
-    font-weight: var(--font-weight-label);
-    line-height: 18px;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
-  .chat-drawer-input .chat-input-wrapper.limit-over > .chat-limit-count {
-    color: var(--danger-foreground);
-  }
-
-  .chat-drawer-input .chat-input-wrapper.limit-over > .chat-send-btn {
-    color: var(--surface-3);
-    cursor: default;
-  }
-
-  /* Where the browser supports CSS highlights, the part past the limit takes
-     the danger tint. The count and the announcement carry the meaning. */
-  ::highlight(chat-overflow) {
-    background-color: var(--control-danger);
-  }
-
-  /* One shake for a refused send. With reduced motion the red line and the
-     count stay and nothing moves. */
   .chat-drawer-input .chat-input-wrapper.limit-shake {
     animation: shake 0.4s ease;
   }
@@ -8407,6 +8389,40 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .chat-drawer-input .chat-input-wrapper.limit-shake {
       animation: none;
     }
+  }
+
+  /* The number left, shown from 100 left: the line style for progress
+     (12 / 600 / 18, --text-sub), centred in the send arrow's column just
+     above it. Out of flow, it takes no width from the message, so the text
+     does not rewrap when it appears. An explicit side, mirrored in rtl.css:
+     a logical inset compiles to :is() selectors that the legacy TV browsers
+     cannot read. At the limit it takes --warning-foreground. Both keep 6.7:1
+     or more on --surface-1 and --bg in every palette. */
+  .chat-limit-count {
+    position: absolute;
+    right: 0;
+    /* The arrow's top: the wrapper's 6px padding, its 2px margin and 36px. */
+    bottom: 44px;
+    min-width: 36px;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: var(--font-weight-label);
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: color 0.2s ease;
+  }
+
+  /* Room for the number over the arrow (2 + 6 + 2 + 36 + 18), should a
+     message of 400 or more still be one line long. */
+  .chat-drawer-input .chat-input-wrapper.limit-warning {
+    min-height: 64px;
+  }
+
+  .chat-input-wrapper.limit-reached .chat-limit-count {
+    color: var(--warning-foreground);
   }
 
   /* ── Command Autocomplete Dropdown ── */
@@ -12308,6 +12324,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--warning-foreground);
   }
 
+  /* More contrast darkens the filled palette for text on fills (#6b4100),
+     which would sink the chat limit gauge, a thin bar, on the near-black
+     composer of dark more contrast (2.24:1). With more contrast the gauge
+     takes the warning mark colour instead: #f59e0b in dark (9.22:1), the same
+     #6b4100 in light (owner decision 2026-11-30). The OS path repeats this
+     rule, and the forced-colors block keeps the gauge on Highlight. */
+  html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper::after {
+    background: var(--warning-foreground);
+  }
+
   @media (prefers-contrast: more) {
     html:not([data-contrast='normal']) {
       --bg: #000000;
@@ -12410,6 +12436,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     html[data-theme='light']:not([data-contrast='normal'])
       :is(.chat-pinned-notice-label, .chat-pinned-notice-time, .chat-pinned-notice-close) {
       color: var(--warning-foreground);
+    }
+
+    html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after {
+      background: var(--warning-foreground);
     }
   }
 }
@@ -13768,6 +13798,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       [role='combobox']
     )[aria-invalid='true'] {
     outline-width: 2px;
+  }
+
+  /* Highlight (the full gauge) and ButtonText (a hit) can be about as light
+     as each other in a contrast theme, so a hit or text over the limit also
+     turns the chat line into dashes. */
+  .chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over) {
+    border-bottom-style: dashed;
+  }
+
+  /* The gauge stays on Highlight. More contrast draws it in the warning mark
+     colour, which is LinkText here, the focus line's own colour. */
+  .chat-drawer-input .chat-input-wrapper::after {
+    background: Highlight;
   }
 
   ::placeholder,

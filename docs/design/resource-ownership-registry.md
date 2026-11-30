@@ -5392,17 +5392,25 @@ entry needs the owner's acceptance and is not implied by this registry.
   journal and history), and each isolate's view of it: the `ServiceStatusCache` per control
   binding in `cloudflare/service-maintenance.ts`, which holds the last canonical state
   (`canonicalValue`, whose revision never goes back), the newest settled read's answer, its expiry
-  and why it failed (`value`, `expiresAt`, `lastReadFailure`), the shared read in flight
-  (`refresh`, `refreshVersion`) and the mutation fences (`activeMutationGeneration`,
-  `uncertainMutations`). Fail-static PRO gates, App 9.0.850 / v850 train.
+  and why it failed (`value`, `expiresAt`, `lastReadFailure`), the shared read in flight and when
+  it started (`refresh`, `refreshVersion`, `refreshStartedAt`) and the mutation fences
+  (`activeMutationGeneration`, `uncertainMutations`). Fail-static PRO gates, App 9.0.850 / v850
+  train.
 - **Current owners/flows:** the object owns the stored state, and its one writer is
   `updateServiceMaintenance` from the App's admin routes. `cloudflare/service-maintenance.ts` is
   the single owner of the isolate view: nothing else caches the state, times a read or holds a
   refresh. Inside it:
-  - the read, `readServiceMaintenance`: answers from the cache while it is fresh, otherwise starts
-    one bounded read, shared through `refresh` when the caller names an owner (`context`). A failed
-    read is cached as the unavailable state for the same window, with its reason (`timeout`,
-    `error`, `status`, `invalid`);
+  - the read, `readServiceMaintenance`: answers from the cache while it is fresh, otherwise joins
+    the isolate's shared read or starts one bounded read, shared through `refresh` when the caller
+    names an owner (`context`). A shared read is trusted only for
+    `SERVICE_CONTROL_SHARED_READ_MAX_MS`: an older one was kept by an owner that can no longer
+    settle it, and is dropped so that the next reader starts a new read. A shared read that workerd
+    rejects because its owner ended is dropped too, and the reader reads once more instead of
+    throwing. A failed read is cached as the unavailable state for the same window, with its reason
+    (`timeout`, `error`, `status`, `invalid`);
+  - the settled look, `readSettledServiceMaintenance`: the newest settled answer however old,
+    without waiting for a read or starting one; no answer yet, a failed read and a fence all read
+    as closed;
   - the mutation fence: while a local `updateServiceMaintenance` is in flight, or its outcome is
     unknown, every gate of the isolate stays closed, until a read past the revision it expected
     reconciles it.
@@ -5411,7 +5419,11 @@ entry needs the owner's acceptance and is not implied by this registry.
   - blocking and fail-closed, `readServiceMaintenance` and `gateServiceMaintenance`: the Standard
     signaling paths (the edge, the room object's fetch gate, frames and alarms), the remote-share
     and Developer API Workers, the PRO room object's background work and its alarm, and signaling's
-    `recordMetric`;
+    `recordMetric`. The PRO room object's background work waits for this read only outside its
+    mutation queue; inside the queue it re-checks with the settled look, so a slow control read
+    never holds the heartbeats queued behind it (the heartbeat durability flush, the alarm
+    maintenance retry, `settlePresenceBroadcast`, and the asset and playback duration probes). A
+    re-check that reads closed skips the work and leaves it dirty for its existing retry;
   - the App's public gate, `readCachedServiceMaintenance` in `cloudflare/app-worker.ts`: answers
     from the last canonical state, starts a refresh owned by `ctx.waitUntil` and detached from the
     request, and admits in a cold isolate;
@@ -5422,37 +5434,54 @@ entry needs the owner's acceptance and is not implied by this registry.
     expired, starts the shared refresh without waiting for it, so the requests after a refresh that
     sees maintenance are refused. It refuses only when that state says maintenance, while a
     mutation is fenced, or in an isolate with no known state whose bounded first read fails
-    (`cancelled` when a shared first read is rejected because its owner could not keep it; that
-    read is then dropped so the next request reads again). Its callers are the PRO front door
-    (`default.fetch` in `cloudflare/pro-room-worker.ts`, owned by `ctx`), the PRO room object's
-    `fetch` (owned by its `maintenanceReadOwner`), and in `cloudflare/signaling-worker.ts` the PRO
-    realtime frames and the room object's fetch gate for PRO socket upgrades and room broadcasts
-    (both through `readProSessionMaintenance`, owned by the object's `maintenanceReadOwner`) and the
-    edge gate for PRO socket upgrades (owned by `ctx`).
+    (`cancelled` when that read is rejected because its owner could not keep it; the next request
+    reads again). Its callers are the PRO front door (`default.fetch` in
+    `cloudflare/pro-room-worker.ts`, owned by `ctx`), the PRO room object's `fetch` (owned by its
+    `maintenanceReadOwner`), and in `cloudflare/signaling-worker.ts` the PRO realtime frames and
+    the room object's fetch gate for PRO socket upgrades and room broadcasts (both through
+    `readProSessionMaintenance`, owned by the object's `maintenanceReadOwner`) and the edge gate for
+    PRO socket upgrades (`gateProEdgeMaintenance`, owned by `ctx`). The edge's outer gate is
+    Standard-only; the PRO gate is the first step of its PRO branch, before the ticket and the rate
+    decision, so the Standard hot path still reaches one Service-Control call
+    (`scripts/check-standard-room-hot-path.mts`).
 
   Diagnostics: `maintenanceGateDiagnostic` in `cloudflare/pro-room-diagnostics.ts` turns a
-  fail-static read into `maintenance_unavailable` (a refusal, with its reason) or
+  fail-static read into `maintenance_unavailable` (a refusal without a usable state, with its
+  reason), `maintenance_stale_refused` (a refusal on a last known maintenance state whose newest
+  refresh failed, so maintenance may have been switched off since; a failure with its reason) or
   `maintenance_stale` (a request admitted from the last known state after a failed refresh, which
   the earlier fail-closed rule refused or held; counted per reason without spending the failures'
-  detail budget). Known maintenance stays silent. Signaling counts every PRO socket its gate closes as
+  detail budget). Maintenance that the newest read answered stays silent. The PRO front and the
+  signaling edge report through their isolate reporters (scopes `front` and `signaling_edge`), the
+  room objects through their own. Signaling counts every PRO socket its gate closes as
   `pro_realtime_maintenance_closed`, with the detail `pro_realtime_maintenance_closed_unavailable`
-  when no state could be used; `recordMetric` writes that one event while maintenance reads as
-  enabled, when it skips every other.
+  when no state could be used and `pro_realtime_maintenance_closed_stale` when the state was
+  stale; `recordMetric` writes that one event while maintenance reads as enabled, when it skips
+  every other. The edge writes no metric: `recordMetric` would add a blocking read and a D1 write
+  to every refusal.
 
-- **Target single owner:** reached. A new gate uses one of the three reads; nothing else keeps a
-  maintenance cache, a refresh or a timer.
+- **Target single owner:** reached. A new gate uses one of the three reads, and work inside a
+  serialized queue re-checks with the settled look; nothing else keeps a maintenance cache, a
+  refresh or a timer.
 - **Allowed requesters:** the readers above; writes only through `updateServiceMaintenance`.
-- **Lifecycle operations:** read (blocking, cached or fail-static), refresh in the background,
-  share a read in flight, cache a failed read for one window, fence and reconcile a mutation,
-  drop a shared first read that was rejected.
+- **Lifecycle operations:** read (blocking, cached or fail-static), re-check from the newest
+  settled answer, refresh in the background, share a read in flight, drop a shared read that
+  outlived its span or that workerd rejected, cache a failed read for one window, fence and
+  reconcile a mutation.
 - **Deadline owner:** `fetchServiceControlResponse` bounds every control call by
   `SERVICE_CONTROL_READ_TIMEOUT_MS`; a status read makes at most two calls (the versioned `HEAD`,
-  then a `GET` to an older object). The cached and fail-static gates own no deadline: the cached
-  gate never waits, and the fail-static gate waits only for a cold isolate's first read.
+  then a `GET` to an older object). `SERVICE_CONTROL_SHARED_READ_MAX_MS` bounds how long an
+  isolate trusts its shared read: those two calls and a 1 s margin. A Durable Object owner
+  (`maintenanceReadOwner`, whose `waitUntil` keeps nothing alive) does not keep a read alive across
+  an object reset, and a reset in flight leaves a read whose own deadline never runs; past the
+  bound the next reader drops it and starts a new one. This adds no steady requests: an extra read
+  follows only an abandoned one. The cached and fail-static gates own no deadline: the cached gate
+  never waits, and the fail-static gate waits only for a cold isolate's first read.
 - **Timing-constant home:** `cloudflare/service-maintenance.ts`: `SERVICE_CONTROL_CACHE_TTL_MS`
   (1 s, how long an answer or a failed read is reused), `SERVICE_CONTROL_READ_TIMEOUT_MS` (2 s per
-  call) and `SERVICE_CONTROL_EDGE_PROPAGATION_MS` (2 s, the operator view's grace, not a
-  propagation bound). Callers import none of them.
+  call), `SERVICE_CONTROL_SHARED_READ_MAX_MS` (5 s, derived from the call timeout) and
+  `SERVICE_CONTROL_EDGE_PROPAGATION_MS` (2 s, the operator view's grace, not a propagation bound).
+  Callers import none of them; tests import the call timeout and the shared read's bound.
 - **Anchor tests:**
   - Supersession: `src/core/__tests__/service-maintenance.test.ts` "never lets an older status
     read reopen maintenance after a mutation", "keeps public cached reads closed when a status read
@@ -5462,17 +5491,23 @@ entry needs the owner's acceptance and is not implied by this registry.
   - User pause/stop: n/a (server). Maintenance is the operator's pause: "keeps refusing without
     waiting while the last known state says maintenance";
     `src/pro-room/__tests__/pro-room-do-diagnostics.test.ts` "serves front heartbeats from the
-    last known state while a refresh fails, and refuses once a refresh sees maintenance" and
-    "serves an in-session room heartbeat from the last known state after a failed refresh";
+    last known state while a refresh fails, and refuses once a refresh sees maintenance", "serves
+    an in-session room heartbeat from the last known state after a failed refresh" and "names a
+    front refusal that rests on an old maintenance state after a failed refresh";
     `src/network/transport/__tests__/cloudflare-signaling-worker.test.ts` "answers PRO frames from
     the last known maintenance state while a refresh fails, and closes once a refresh sees
     maintenance".
-  - Teardown (a cold isolate after a deploy or an eviction): "refuses a cold isolate whose bounded
-    first read fails (%s) and names why" and "refuses a cold isolate whose first read its owner
-    could not keep, then answers from that read"; `pro-room-do-diagnostics.test.ts` "names why a
-    cold front refused, and keeps refusing only for the failure cache";
-    `src/core/__tests__/worker-shared-read-lifetime.test.ts` "recovers %s reads after cancellation
-    with ownership=%s" (workerd).
+  - Teardown (a cold isolate after a deploy or an eviction, or an owner reset mid-read): "refuses a
+    cold isolate whose bounded first read fails (%s) and names why", "refuses a cold isolate whose
+    first read its owner could not keep, then answers from that read", "drops a shared refresh its
+    owner can no longer settle once it outlives its longest span", "lets a blocking reader read
+    again instead of joining a shared refresh past its span" and "lets the App's cached gate ask for
+    a new refresh once a shared one outlives its span"; `pro-room-do-diagnostics.test.ts` "names
+    why a cold front refused, and keeps refusing only for the failure cache";
+    `src/core/__tests__/worker-shared-read-lifetime.test.ts` (workerd) "recovers %s reads after
+    cancellation with ownership=%s", "drops a refresh whose room object was reset in flight once it
+    outlives its span, so another room closes on maintenance" and "lets a blocking reader in
+    another room read again instead of throwing on a refresh its owner abandoned".
   - Visibility: n/a.
   - One read per isolate: "shares one refresh among concurrent requests of an isolate", and the
     room object's stale burst in "serves an in-session room heartbeat from the last known state
@@ -5480,14 +5515,23 @@ entry needs the owner's acceptance and is not implied by this registry.
     `worker-shared-read-lifetime.test.ts` "serves the PRO front from the last known maintenance
     state while its owned refresh stalls" (the refresh its request's `waitUntil` keeps outlives
     the response, times out on its own, and a later one that sees maintenance closes the gate).
+  - No wait inside a queue: "answers the newest settled read without waiting for or starting a
+    read"; `pro-room-do-diagnostics.test.ts` "lets a queued heartbeat pass a flush whose
+    maintenance re-check would wait for a stalled read" and "keeps a queued flush closed when a
+    refresh that sees maintenance lands before its turn".
   - Scope, with the real sibling gates: `cloudflare-signaling-worker.test.ts` "admits PRO socket
     upgrades and room broadcasts from the last known state, while Standard admission still fails
-    closed" and "admits a PRO socket upgrade at the edge from the last known state"; the closes it
-    counts: "counts a PRO socket the maintenance gate closes for %s, while maintenance reads as
-    enabled".
+    closed", "admits a PRO socket upgrade at the edge from the last known state" and "names why a
+    cold edge refused a PRO socket upgrade, and writes no metric";
+    `src/core/__tests__/standard-room-hot-path-policy.test.ts` "rejects a fail-static maintenance
+    read on the standard WebSocket path"; the closes it counts: "counts a PRO socket the
+    maintenance gate closes for %s, while maintenance reads as enabled" and "counts a PRO socket
+    closed on an old maintenance state after a failed refresh apart, and names why".
 - **Status:** `owner-in-place`. Added with the App 9.0.850 / v850 train, when the fail-static PRO
   gates, with their own refresh in the background, became the third reading machine on the view
-  beside the blocking read and the App's cached gate.
+  beside the blocking read and the App's cached gate. In the same train the shared read got its
+  bound, the PRO room's in-queue re-checks stopped waiting for a read, and the edge's PRO gate moved
+  into its PRO branch with its own reporter.
 
 ## Checked side flows without a record
 

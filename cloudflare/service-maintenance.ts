@@ -55,6 +55,11 @@ const ADMIN_ANNOUNCEMENT_SOURCE_POSITIVE_SEPARATED = 2;
 // bounding a corrupted internal response.
 const SERVICE_CONTROL_RESPONSE_MAX_BYTES = 256 * 1024;
 export const SERVICE_CONTROL_READ_TIMEOUT_MS = 2_000;
+// The longest an isolate's shared status read can take: two bounded control
+// calls (the versioned HEAD, then a GET to an older object) and a margin. A
+// shared read older than this was kept by an owner that can no longer settle
+// it, such as a Durable Object reset while its read was in flight.
+export const SERVICE_CONTROL_SHARED_READ_MAX_MS = 2 * SERVICE_CONTROL_READ_TIMEOUT_MS + 1_000;
 // This is an operator-UI grace window, not a hard propagation bound. The App
 // refreshes maintenance state off the public request path, so a cold isolate
 // can admit traffic before its first snapshot arrives. An R2 PUT authorized
@@ -230,8 +235,8 @@ export interface CachedServiceMaintenanceRead {
 }
 
 /**
- * Why a fail-static gate could not use a state: a failed read, a shared first
- * read that its owner could not keep (`cancelled`), or a local mutation whose
+ * Why a fail-static gate could not use a state: a failed read, a first read
+ * that its owner could not keep (`cancelled`), or a local mutation whose
  * outcome is not known yet (`fenced`).
  */
 export type ServiceMaintenanceGateFailure = ServiceMaintenanceReadFailure | 'cancelled' | 'fenced';
@@ -306,6 +311,8 @@ interface ServiceStatusCache {
   expiresAt: number;
   refresh: Promise<ServiceMaintenanceState> | null;
   refreshVersion: number;
+  /** When the shared `refresh` started; it is trusted for SERVICE_CONTROL_SHARED_READ_MAX_MS. */
+  refreshStartedAt: number;
   readSequence: number;
   settledReadSequence: number;
   version: number;
@@ -568,6 +575,7 @@ function serviceStatusCache(binding: ServiceControlBinding): ServiceStatusCache 
       expiresAt: 0,
       refresh: null,
       refreshVersion: -1,
+      refreshStartedAt: 0,
       readSequence: 0,
       settledReadSequence: 0,
       version: 0,
@@ -1576,6 +1584,71 @@ export async function readServiceMaintenanceHistory(
   }
 }
 
+function dropSharedServiceStatusRead(
+  cache: ServiceStatusCache,
+  refresh: Promise<ServiceMaintenanceState>,
+): void {
+  if (cache.refresh === refresh) {
+    cache.refresh = null;
+    cache.refreshVersion = -1;
+  }
+}
+
+/**
+ * The isolate's shared read of the current version, or null. A shared read
+ * that outlived SERVICE_CONTROL_SHARED_READ_MAX_MS can no longer settle: its
+ * deadline never ran because its owner could not keep it (a room object's
+ * waitUntil keeps nothing alive, so a reset in flight strands its read). It is
+ * dropped here, so the next reader starts a new read instead of waiting on it
+ * or skipping its refresh.
+ */
+function liveSharedServiceStatusRead(
+  cache: ServiceStatusCache,
+  now: number,
+): Promise<ServiceMaintenanceState> | null {
+  const refresh = cache.refresh;
+  if (refresh === null || cache.refreshVersion !== cache.version) return null;
+  if (now - cache.refreshStartedAt <= SERVICE_CONTROL_SHARED_READ_MAX_MS) return refresh;
+  dropSharedServiceStatusRead(cache, refresh);
+  return null;
+}
+
+/** A rejected shared read is dropped, so that no later reader is handed it. */
+async function joinSharedServiceStatusRead(
+  cache: ServiceStatusCache,
+  refresh: Promise<ServiceMaintenanceState>,
+): Promise<ServiceMaintenanceState> {
+  try {
+    return await refresh;
+  } catch (error) {
+    dropSharedServiceStatusRead(cache, refresh);
+    throw error;
+  }
+}
+
+/** The fresh answer, the live shared read to join, or a read this call starts. */
+function serviceStatusRead(
+  binding: ServiceControlBinding,
+  cache: ServiceStatusCache,
+  options: ServiceMaintenanceReadOptions,
+): {
+  read: ServiceMaintenanceState | Promise<ServiceMaintenanceState>;
+  shared: Promise<ServiceMaintenanceState> | null;
+} {
+  const now = Date.now();
+  // A local mutation may be enabling maintenance. Until its bounded outcome
+  // is known, an older status response must not reopen the request gate.
+  if (cache.activeMutationGeneration !== null) {
+    return { read: cache.value || unavailableServiceMaintenanceState(), shared: null };
+  }
+  if (options.fresh !== true && cache.value && cache.expiresAt > now) {
+    return { read: cache.value, shared: null };
+  }
+  const shared = liveSharedServiceStatusRead(cache, now);
+  if (shared !== null) return { read: shared, shared };
+  return { read: startServiceStatusRead(binding, cache, options), shared: null };
+}
+
 export async function readServiceMaintenance(
   env: ServiceMaintenanceEnvironment,
   options: ServiceMaintenanceReadOptions = {},
@@ -1585,82 +1658,88 @@ export async function readServiceMaintenance(
   // omit the binding. Every production Worker config binds the control object.
   if (!binding) return inactiveServiceMaintenanceState();
 
-  const now = Date.now();
   const cache = serviceStatusCache(binding);
-  // A local mutation may be enabling maintenance. Until its bounded outcome
-  // is known, an older status response must not reopen the request gate.
-  if (cache.activeMutationGeneration !== null) {
-    return cache.value || unavailableServiceMaintenanceState();
+  const first = serviceStatusRead(binding, cache, options);
+  if (first.shared === null) return first.read;
+  try {
+    return await joinSharedServiceStatusRead(cache, first.shared);
+  } catch {
+    // workerd rejects a shared read whose owner ended before it settled, such
+    // as a room object reset while its read was in flight. Read once more for
+    // this caller instead of throwing; a second rejection reaches the caller.
+    const second = serviceStatusRead(binding, cache, options);
+    return second.shared === null ? second.read : joinSharedServiceStatusRead(cache, second.shared);
   }
-  if (options.fresh !== true && cache.value && cache.expiresAt > now) return cache.value;
-  if (!cache.refresh || cache.refreshVersion !== cache.version) {
-    const version = cache.version;
-    const readSequence = ++cache.readSequence;
-    const refresh = fetchServiceMaintenanceState(binding)
-      .then(({ state: value, failure }) => {
-        const advanced = rememberCanonicalServiceStatus(cache, value);
-        // A maintenance mutation is authoritative over any read that began on
-        // the previous generation. Returning that old value could reopen the
-        // gate after maintenance was enabled.
-        if (cache.version !== version) {
-          if (
-            advanced &&
-            cache.activeMutationGeneration === null &&
-            cache.value?.controlUnavailable !== true
-          ) {
-            cache.value = cache.canonicalValue;
-            cache.expiresAt = Date.now() + SERVICE_CONTROL_CACHE_TTL_MS;
+}
+
+function startServiceStatusRead(
+  binding: ServiceControlBinding,
+  cache: ServiceStatusCache,
+  options: ServiceMaintenanceReadOptions,
+): Promise<ServiceMaintenanceState> {
+  const version = cache.version;
+  const readSequence = ++cache.readSequence;
+  const refresh = fetchServiceMaintenanceState(binding)
+    .then(({ state: value, failure }) => {
+      const advanced = rememberCanonicalServiceStatus(cache, value);
+      // A maintenance mutation is authoritative over any read that began on
+      // the previous generation. Returning that old value could reopen the
+      // gate after maintenance was enabled.
+      if (cache.version !== version) {
+        if (
+          advanced &&
+          cache.activeMutationGeneration === null &&
+          cache.value?.controlUnavailable !== true
+        ) {
+          cache.value = cache.canonicalValue;
+          cache.expiresAt = Date.now() + SERVICE_CONTROL_CACHE_TTL_MS;
+        }
+        return cache.value || unavailableServiceMaintenanceState();
+      }
+      if (readSequence < cache.settledReadSequence) {
+        // Unowned reads may finish out of order. Keep a newer outcome and
+        // its expiry; an older failure must not close a recovered gate.
+        // Still remember authoritative revision advances, without opening
+        // an unavailable/uncertain gate from a superseded read.
+        if (
+          advanced &&
+          cache.value?.controlUnavailable !== true &&
+          cache.uncertainMutations.size === 0
+        )
+          cache.value = cache.canonicalValue;
+        return cache.value && cache.expiresAt > Date.now()
+          ? cache.value
+          : unavailableServiceMaintenanceState();
+      }
+      cache.settledReadSequence = readSequence;
+      cache.lastReadFailure = failure;
+      const canonical = value.controlUnavailable === true ? null : cache.canonicalValue || value;
+      if (canonical) {
+        for (const [generation, mutation] of cache.uncertainMutations) {
+          if (serviceStatusReconcilesMutation(canonical, mutation)) {
+            cache.uncertainMutations.delete(generation);
           }
-          return cache.value || unavailableServiceMaintenanceState();
         }
-        if (readSequence < cache.settledReadSequence) {
-          // Unowned reads may finish out of order. Keep a newer outcome and
-          // its expiry; an older failure must not close a recovered gate.
-          // Still remember authoritative revision advances, without opening
-          // an unavailable/uncertain gate from a superseded read.
-          if (
-            advanced &&
-            cache.value?.controlUnavailable !== true &&
-            cache.uncertainMutations.size === 0
-          )
-            cache.value = cache.canonicalValue;
-          return cache.value && cache.expiresAt > Date.now()
-            ? cache.value
-            : unavailableServiceMaintenanceState();
-        }
-        cache.settledReadSequence = readSequence;
-        cache.lastReadFailure = failure;
-        const canonical = value.controlUnavailable === true ? null : cache.canonicalValue || value;
-        if (canonical) {
-          for (const [generation, mutation] of cache.uncertainMutations) {
-            if (serviceStatusReconcilesMutation(canonical, mutation)) {
-              cache.uncertainMutations.delete(generation);
-            }
-          }
-        }
-        cache.value =
-          value.controlUnavailable === true
-            ? value
-            : cache.uncertainMutations.size > 0
-              ? unavailableServiceMaintenanceState()
-              : canonical || value;
-        cache.expiresAt = Date.now() + SERVICE_CONTROL_CACHE_TTL_MS;
-        return cache.value;
-      })
-      .finally(() => {
-        if (cache.refresh === refresh) {
-          cache.refresh = null;
-          cache.refreshVersion = -1;
-        }
-      });
-    if (options.context) {
-      options.context.waitUntil(refresh);
-      cache.refresh = refresh;
-      cache.refreshVersion = version;
-    }
-    return refresh;
+      }
+      cache.value =
+        value.controlUnavailable === true
+          ? value
+          : cache.uncertainMutations.size > 0
+            ? unavailableServiceMaintenanceState()
+            : canonical || value;
+      cache.expiresAt = Date.now() + SERVICE_CONTROL_CACHE_TTL_MS;
+      return cache.value;
+    })
+    .finally(() => {
+      dropSharedServiceStatusRead(cache, refresh);
+    });
+  if (options.context) {
+    options.context.waitUntil(refresh);
+    cache.refresh = refresh;
+    cache.refreshVersion = version;
+    cache.refreshStartedAt = Date.now();
   }
-  return cache.refresh;
+  return refresh;
 }
 
 /**
@@ -1683,9 +1762,8 @@ export function readCachedServiceMaintenance(
       refreshNeeded: false,
     };
   }
-  const refreshNeeded =
-    cache.expiresAt <= Date.now() &&
-    (cache.refresh === null || cache.refreshVersion !== cache.version);
+  const now = Date.now();
+  const refreshNeeded = cache.expiresAt <= now && liveSharedServiceStatusRead(cache, now) === null;
   if (cache.uncertainMutations.size > 0) {
     return {
       state: cache.value || unavailableServiceMaintenanceState(),
@@ -1717,10 +1795,11 @@ function refreshServiceMaintenanceInBackground(
   cache: ServiceStatusCache,
   context: ServiceMaintenanceReadOptions['context'],
 ): void {
+  const now = Date.now();
   if (
     cache.activeMutationGeneration !== null ||
-    cache.expiresAt > Date.now() ||
-    (cache.refresh !== null && cache.refreshVersion === cache.version)
+    cache.expiresAt > now ||
+    liveSharedServiceStatusRead(cache, now) !== null
   ) {
     return;
   }
@@ -1753,19 +1832,13 @@ export async function readFailStaticServiceMaintenance(
     return known;
   }
   // No state in this isolate yet: only its first read, bounded by the control
-  // deadline, can open the gate.
+  // deadline, can open the gate. The read rejects only when its owner could
+  // not keep it; a rejected shared read is already dropped, so the next
+  // request reads again.
   let failure: ServiceMaintenanceGateFailure | null = null;
-  const read = readServiceMaintenance(env, { context: options.context });
-  const shared = cache.refresh;
   try {
-    await read;
+    await readServiceMaintenance(env, { context: options.context });
   } catch {
-    // The read is a promise of another request when it is shared. workerd
-    // rejects it once that request ended; drop it so the next request reads.
-    if (shared !== null && cache.refresh === shared) {
-      cache.refresh = null;
-      cache.refreshVersion = -1;
-    }
     failure = 'cancelled';
   }
   return (
@@ -1784,6 +1857,26 @@ export async function gateFailStaticServiceMaintenance(
 ): Promise<Response | null> {
   const { state } = await readFailStaticServiceMaintenance(env, options);
   return state.enabled ? serviceMaintenanceResponse(request, state, options) : null;
+}
+
+/**
+ * The newest settled answer of this isolate's view, without waiting for a read
+ * or starting one: an expired answer still counts and a refresh in flight is
+ * not waited for. An isolate that has not read yet, a failed read and a fenced
+ * mutation all give the unavailable state, so the caller stays closed. Work in
+ * a serialized queue re-checks with this after a blocking read outside the
+ * queue admitted it, so a slow control read never holds the queue.
+ */
+export function readSettledServiceMaintenance(
+  env: ServiceMaintenanceEnvironment,
+): ServiceMaintenanceState {
+  const binding = serviceControlBinding(env);
+  if (!binding) return inactiveServiceMaintenanceState();
+  const cache = serviceStatusCacheByBinding.get(binding);
+  const fenced =
+    cache !== undefined &&
+    (cache.activeMutationGeneration !== null || cache.uncertainMutations.size > 0);
+  return (!fenced && cache?.value) || unavailableServiceMaintenanceState();
 }
 
 function updateCachedServiceStatus(

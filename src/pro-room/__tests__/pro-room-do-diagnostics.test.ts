@@ -456,12 +456,13 @@ describe('PRO Durable Object admission diagnostics', () => {
   });
 });
 
-type ControlMode = 'open' | 'maintenance' | 'error';
+type ControlMode = 'open' | 'maintenance' | 'error' | 'hang';
 
 function switchableControl(initial: ControlMode = 'open') {
   let mode = initial;
   const fetch = vi.fn(async (_request: Request) => {
     if (mode === 'error') throw new Error('private-control-error https://private.example');
+    if (mode === 'hang') return new Promise<Response>(() => {});
     const enabled = mode === 'maintenance';
     return new Response(null, {
       headers: {
@@ -540,6 +541,39 @@ describe('PRO fail-static maintenance gate', () => {
     expect(downstream).toHaveBeenCalledTimes(4);
     expect(control.fetch).toHaveBeenCalledTimes(3);
     expect(maintenanceRecords()).toHaveLength(1);
+    expectPrivateDataAbsent();
+  });
+
+  it('names a front refusal that rests on an old maintenance state after a failed refresh', async () => {
+    vi.setSystemTime(7_000_000);
+    const control = switchableControl('maintenance');
+    const { env, downstream } = frontEnv(control);
+    const context = { waitUntil: vi.fn() };
+    const heartbeat = () =>
+      proRoomWorker.fetch(request('/presence/heartbeat', {}), env as never, context);
+    expect((await heartbeat()).status).toBe(503);
+    // Maintenance the newest read answered is the operator's intent.
+    expect(maintenanceRecords()).toEqual([]);
+
+    control.set('error');
+    vi.setSystemTime(Date.now() + 1_001);
+    expect((await heartbeat()).status).toBe(503);
+    await settle();
+    const refused = await heartbeat();
+    expect(refused.status).toBe(503);
+    await expect(refused.json()).resolves.toMatchObject({ error: 'SERVICE_MAINTENANCE' });
+    expect(maintenanceRecords()).toEqual([
+      expect.objectContaining({
+        scope: 'front',
+        event: 'maintenance_stale_refused',
+        reason: 'error',
+        operation: 'maintenance_gate',
+        status: 503,
+        roomCode: ROOM,
+        versionId: VERSION_ID,
+      }),
+    ]);
+    expect(downstream).not.toHaveBeenCalled();
     expectPrivateDataAbsent();
   });
 
@@ -625,5 +659,108 @@ describe('PRO fail-static maintenance gate', () => {
     expect(refused.status).toBe(503);
     await expect(refused.json()).resolves.toMatchObject({ error: 'SERVICE_MAINTENANCE' });
     expectPrivateDataAbsent();
+  });
+});
+
+describe('PRO room background work in the mutation queue', () => {
+  /**
+   * Arms the heartbeat durability flush and lets its timer fire while another
+   * mutation holds the queue: the flush's own maintenance read, outside the
+   * queue, answers from a fresh cache, and the flush then waits for its turn
+   * while that cache expires. Returns once the queue is free again.
+   */
+  async function flushQueuedPastExpiredCache(nextControl: 'hang' | 'maintenance') {
+    const { worker, env, storage } = await fixture();
+    const admitted = await join(worker);
+    const payload = (await admitted.response.json()) as {
+      snapshot: { viewer: { participantId: string; presenceIncarnationId: string } };
+    };
+    const viewer = payload.snapshot.viewer;
+    const heartbeat = () => {
+      const heartbeatRequest = request('/presence/heartbeat', undefined, admitted.cookie, 'POST');
+      heartbeatRequest.headers.set('x-mxqr-pro-participant-id', viewer.participantId);
+      heartbeatRequest.headers.set('x-mxqr-pro-presence-incarnation', viewer.presenceIncarnationId);
+      return worker.fetch(heartbeatRequest);
+    };
+    const storedLastSeenAtMs = () =>
+      (storage.data.get('pro-room:v2:core') as Record<string, any>).core.presence.participants[
+        viewer.participantId
+      ].lastSeenAtMs as number;
+    const control = switchableControl();
+    env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
+    const startedAtMs = Date.now();
+
+    // The first heartbeat persists, and a second one inside the next second
+    // arms the flush timer for the rest of that second.
+    expect((await heartbeat()).status).toBe(200);
+    expect(storedLastSeenAtMs()).toBe(startedAtMs);
+    vi.setSystemTime(startedAtMs + 100);
+    expect((await heartbeat()).status).toBe(200);
+    // A later heartbeat refreshes the maintenance cache before the flush runs.
+    vi.setSystemTime(startedAtMs + 2_100);
+    expect((await heartbeat()).status).toBe(200);
+    await settle();
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+
+    let release!: () => void;
+    const held = worker.withMutation(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await vi.advanceTimersByTimeAsync(900);
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+    expect(storedLastSeenAtMs()).toBe(startedAtMs);
+
+    // The cache expires while the flush waits; the next refresh stalls or
+    // sees maintenance.
+    control.set(nextControl);
+    vi.setSystemTime(Date.now() + 200);
+    return { worker, control, heartbeat, held, release, storedLastSeenAtMs, startedAtMs };
+  }
+
+  it('lets a queued heartbeat pass a flush whose maintenance re-check would wait for a stalled read', async () => {
+    const setup = await flushQueuedPastExpiredCache('hang');
+    // Queue order: the held mutation, the flush, this probe, the heartbeat.
+    let probe: 'waiting' | 'passed' = 'waiting';
+    const probed = setup.worker
+      .withMutation(() => 'passed' as const)
+      .then((value) => {
+        probe = value;
+      });
+    // The heartbeat's own gate answers from the last known state and starts
+    // the refresh, which stalls.
+    const queuedHeartbeat = setup.heartbeat();
+    await settle();
+    expect(setup.control.fetch).toHaveBeenCalledTimes(3);
+
+    setup.release();
+    await setup.held;
+    await settle();
+    // The flush re-checked from the newest settled answer and ran; nothing in
+    // the queue waits for the stalled refresh.
+    expect(probe).toBe('passed');
+    await probed;
+    expect(setup.storedLastSeenAtMs()).toBe(setup.startedAtMs + 2_100);
+    expect((await queuedHeartbeat).status).toBe(200);
+    expect(setup.control.fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps a queued flush closed when a refresh that sees maintenance lands before its turn', async () => {
+    const setup = await flushQueuedPastExpiredCache('maintenance');
+    // A request starts the refresh and is answered from the last known state;
+    // the refresh lands while the flush still waits.
+    const admitted = setup.heartbeat();
+    await settle();
+    expect(setup.control.fetch).toHaveBeenCalledTimes(3);
+    setup.release();
+    await setup.held;
+    expect((await admitted).status).toBe(200);
+    expect(setup.storedLastSeenAtMs()).toBe(setup.startedAtMs);
+    expect(
+      (setup.worker as unknown as { heartbeatDurabilityDirty: boolean }).heartbeatDurabilityDirty,
+    ).toBe(true);
+    expect((await setup.heartbeat()).status).toBe(503);
   });
 });

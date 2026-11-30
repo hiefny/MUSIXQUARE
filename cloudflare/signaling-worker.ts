@@ -1,4 +1,8 @@
-import { ProRoomDiagnostics, maintenanceGateDiagnostic } from './pro-room-diagnostics.ts';
+import {
+  ProRoomDiagnostics,
+  maintenanceGateDiagnostic,
+  reportProRoomFrontDiagnostic,
+} from './pro-room-diagnostics.ts';
 import {
   deriveStandardRoomMemberId,
   verifyStandardRoomAccountAssertion,
@@ -19,7 +23,6 @@ import {
 } from './signaling-diagnostics.ts';
 import {
   consumeAbuseRateLimit,
-  gateFailStaticServiceMaintenance,
   gateServiceMaintenance,
   readAppBuildFloor,
   readFailStaticServiceMaintenance,
@@ -658,9 +661,12 @@ const GUEST_BINDING_RECONNECT_TTL_MS = 5 * 60_000;
 const METRICS_TABLE = 'mxqr_metric_buckets';
 // PRO sockets the maintenance gate closes. They happen exactly while
 // maintenance reads as enabled, when every other metric is skipped; the
-// `_unavailable` detail marks a close without a usable maintenance state.
+// `_unavailable` detail marks a close without a usable maintenance state, and
+// `_stale` a close on a last known maintenance state whose newest refresh
+// failed, so maintenance may have been switched off since.
 const PRO_MAINTENANCE_CLOSE_METRIC = 'pro_realtime_maintenance_closed';
 const PRO_MAINTENANCE_UNAVAILABLE_CLOSE_METRIC = 'pro_realtime_maintenance_closed_unavailable';
+const PRO_MAINTENANCE_STALE_CLOSE_METRIC = 'pro_realtime_maintenance_closed_stale';
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
   'x-content-type-options': 'nosniff',
@@ -3437,7 +3443,11 @@ export class MusixquareRoom {
     this.recordMetric(
       PRO_MAINTENANCE_CLOSE_METRIC,
       Date.now(),
-      maintenance.basis === 'unavailable' ? PRO_MAINTENANCE_UNAVAILABLE_CLOSE_METRIC : undefined,
+      maintenance.basis === 'unavailable'
+        ? PRO_MAINTENANCE_UNAVAILABLE_CLOSE_METRIC
+        : maintenance.basis === 'stale'
+          ? PRO_MAINTENANCE_STALE_CLOSE_METRIC
+          : undefined,
     );
   }
 
@@ -8474,6 +8484,36 @@ export class MusixquareRoom {
   }
 }
 
+/**
+ * The edge's fail-static maintenance gate for a PRO socket upgrade, before its
+ * ticket and rate decision. It reports through the isolate's signaling edge
+ * reporter, never through recordMetric, which would add a blocking maintenance
+ * read and a D1 write to every refusal.
+ */
+async function gateProEdgeMaintenance(
+  request: Request,
+  env: SignalingWorkerEnvPort,
+  context: { waitUntil(promise: Promise<unknown>): void } | undefined,
+  roomId: string,
+): Promise<Response | null> {
+  const maintenance = await readFailStaticServiceMaintenance(env, { context });
+  const diagnostic = maintenanceGateDiagnostic(maintenance, 503);
+  if (diagnostic) {
+    reportProRoomFrontDiagnostic(
+      {
+        scope: 'signaling_edge',
+        roomCode: isProNamespaceRoomCode(roomId) ? roomId : null,
+        versionId: workerVersionFields(env).workerVersionId,
+      },
+      diagnostic.event,
+      diagnostic.detail,
+    );
+  }
+  return maintenance.state.enabled
+    ? serviceMaintenanceResponse(request, maintenance.state, { format: 'json' })
+    : null;
+}
+
 const signalingHandler = {
   async fetch(
     request: Request,
@@ -8532,10 +8572,7 @@ const signalingHandler = {
     const roomId = match?.[1] ?? proMatch?.[1];
     if (!roomId) return json({ error: 'Bad request' }, 400);
     if (proMatch) {
-      const proMaintenanceResponse = await gateFailStaticServiceMaintenance(request, env, {
-        format: 'json',
-        context,
-      });
+      const proMaintenanceResponse = await gateProEdgeMaintenance(request, env, context, roomId);
       if (proMaintenanceResponse) return proMaintenanceResponse;
       if (!isProNamespaceRoomCode(roomId)) {
         return json({ error: 'PRO_ROOM_NOT_CONFIGURED' }, 404);

@@ -117,6 +117,7 @@ import {
   readAppBuildFloor,
   readFailStaticServiceMaintenance,
   readServiceMaintenance,
+  readSettledServiceMaintenance,
   serviceMaintenanceResponse,
 } from './service-maintenance.ts';
 import {
@@ -6223,6 +6224,9 @@ export class MusixquareProRoom {
           // No answer: the evidence stays as it was for a later report.
         }
       }
+      // Background work waits for a maintenance read only outside the queue;
+      // inside it, the newest settled answer decides without waiting.
+      if ((await readServiceMaintenance(this.env)).enabled) return;
       await this.withMutation(async () => {
         if (
           !this.room ||
@@ -6230,7 +6234,7 @@ export class MusixquareProRoom {
           !this.activeRoom.pendingAssetDurationProbes?.includes(assetId)
         )
           return;
-        if ((await readServiceMaintenance(this.env)).enabled) return;
+        if (readSettledServiceMaintenance(this.env).enabled) return;
         // Before this completion's persist reconciles: playback may queue a
         // read with no answer again only after a backoff.
         if (!answered && read) this.deferAssetDurationRead(read, Date.now());
@@ -6369,6 +6373,9 @@ export class MusixquareProRoom {
       const youtubeQuickRetryMs = PLAYBACK_DURATION_YOUTUBE_QUICK_RETRY_MS[probe.attempts];
       if (identity.mediaKind === 'youtube' && unanswered && youtubeQuickRetryMs !== undefined)
         retryMs = youtubeQuickRetryMs;
+      // Background work waits for a maintenance read only outside the queue;
+      // inside it, the newest settled answer decides without waiting.
+      if ((await readServiceMaintenance(this.env)).enabled) return;
       await this.withMutation(async () => {
         if (!this.room || this.activeRoom.roomGeneration !== roomGeneration) return;
         const currentProbe = this.activeRoom.playbackDurationProbe;
@@ -6388,7 +6395,7 @@ export class MusixquareProRoom {
           durationSeconds > 0 &&
           durationSeconds <= PLAYBACK_MAX_POSITION_SECONDS;
         if (!appliesToQueue && !appliesToAsset) return;
-        if ((await readServiceMaintenance(this.env)).enabled) return;
+        if (readSettledServiceMaintenance(this.env).enabled) return;
         const applied = await this.withStateCapacityRollback(
           async () => {
             const nowMs = Date.now();
@@ -6976,7 +6983,8 @@ export class MusixquareProRoom {
           .then((maintenance) => {
             if (maintenance.enabled) return undefined;
             return this.withMutation(async () => {
-              if ((await readServiceMaintenance(this.env)).enabled) return;
+              // Never wait for a read inside the queue: heartbeats queue here.
+              if (readSettledServiceMaintenance(this.env).enabled) return;
               await this.flushHeartbeatDurability(generation);
             });
           })
@@ -7122,7 +7130,8 @@ export class MusixquareProRoom {
         .then((maintenance) => {
           if (maintenance.enabled) return undefined;
           return this.withMutation(async () => {
-            if ((await readServiceMaintenance(this.env)).enabled) return;
+            // Never wait for a read inside the queue: heartbeats queue here.
+            if (readSettledServiceMaintenance(this.env).enabled) return;
             if (!this.room || !this.alarmMaintenanceDirty) return;
             await this.maintainAlarm();
           });
@@ -13074,7 +13083,8 @@ export class MusixquareProRoom {
   async settlePresenceBroadcast(event: JsonRecord, coordinatorEpoch: number, delivered: boolean) {
     if ((await readServiceMaintenance(this.env)).enabled) return;
     await this.withMutation(async () => {
-      if ((await readServiceMaintenance(this.env)).enabled) return;
+      // Never wait for a read inside the queue: heartbeats queue here.
+      if (readSettledServiceMaintenance(this.env).enabled) return;
       if (
         !this.room ||
         event.type !== 'pro-presence-snapshot' ||

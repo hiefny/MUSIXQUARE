@@ -622,6 +622,48 @@ describe('bounded PRO server diagnostics', () => {
     },
   );
 
+  it('keeps refusals on a stale maintenance state apart from admissions, as failures with a reason', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const diagnostics = new ProRoomDiagnostics(() => context);
+    diagnostics.record('maintenance_stale', { operation: 'maintenance_gate', reason: 'error' });
+    diagnostics.record('maintenance_stale_refused', {
+      operation: 'maintenance_gate',
+      reason: 'error',
+      status: 503,
+    });
+    diagnostics.record('maintenance_stale_refused', {
+      operation: 'maintenance_gate',
+      reason: 'error',
+      status: 503,
+    });
+    // Only the read failures name a stale refusal.
+    diagnostics.record('maintenance_stale_refused', {
+      reason: 'fenced',
+    } as unknown as ProRoomDiagnosticDetail);
+    expect(
+      log.mock.calls
+        .map(([record]) => record as Record<string, unknown>)
+        .filter((record) => record.kind === 'event')
+        .map((record) => [record.event, record.reason, record.status]),
+    ).toEqual([
+      ['maintenance_stale', 'error', null],
+      ['maintenance_stale_refused', 'error', 503],
+      // A repeated refusal spends the failures' detail budget.
+      ['maintenance_stale_refused', 'error', 503],
+      ['maintenance_stale_refused', null, null],
+    ]);
+    vi.advanceTimersByTime(60_000);
+    diagnostics.flushIfDue();
+    expect(log.mock.calls.at(-1)?.[0]).toMatchObject({
+      kind: 'summary',
+      counts: {
+        'maintenance_stale:error': 1,
+        'maintenance_stale_refused:error': 2,
+        maintenance_stale_refused: 1,
+      },
+    });
+  });
+
   it('lets the isolate reporter count front requests served from a stale maintenance state', () => {
     // Isolate reporters outlive each test; a later window keeps these lines apart.
     vi.setSystemTime(9_000_000);
@@ -656,6 +698,48 @@ describe('bounded PRO server diagnostics', () => {
     });
   });
 
+  it("gives the signaling edge's gate its own isolate reporter", () => {
+    vi.setSystemTime(11_000_000);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    for (let i = 0; i < 2; i += 1) {
+      reportProRoomFrontDiagnostic(
+        { ...context, scope: 'signaling_edge' },
+        'maintenance_unavailable',
+        {
+          operation: 'maintenance_gate',
+          reason: 'timeout',
+          status: 503,
+        },
+      );
+    }
+    // The room objects' own scope is never an isolate reporter.
+    reportProRoomFrontDiagnostic({ ...context, scope: 'signaling' }, 'maintenance_unavailable');
+    expect(log.mock.calls.map(([record]) => record)).toEqual([
+      expect.objectContaining({
+        kind: 'event',
+        scope: 'signaling_edge',
+        roomCode: '098765',
+        event: 'maintenance_unavailable',
+        reason: 'timeout',
+        operation: 'maintenance_gate',
+        status: 503,
+      }),
+      expect.objectContaining({ kind: 'event', scope: 'signaling_edge', reason: 'timeout' }),
+    ]);
+    vi.setSystemTime(11_060_000);
+    reportProRoomFrontDiagnostic({ ...context, scope: 'signaling_edge' }, 'maintenance_stale', {
+      operation: 'maintenance_gate',
+      reason: 'error',
+    });
+    expect(log.mock.calls[2]?.[0]).toMatchObject({
+      kind: 'summary',
+      scope: 'signaling_edge',
+      roomCode: null,
+      roomGeneration: null,
+      counts: { 'maintenance_unavailable:timeout': 2 },
+    });
+  });
+
   it('maps a fail-static maintenance read to the one diagnostic it leaves', () => {
     const open = { enabled: false };
     const closed = { enabled: true };
@@ -677,10 +761,21 @@ describe('bounded PRO server diagnostics', () => {
       event: 'maintenance_stale',
       detail: { operation: 'maintenance_gate', reason: 'error' },
     });
-    // Known maintenance, also from a stale state, is an intended refusal and stays silent.
+    // A refusal that rests on an old maintenance state, because the newest
+    // refresh failed, is told apart from the operator's maintenance.
     expect(
-      maintenanceGateDiagnostic({ state: closed, basis: 'stale', failure: 'error' }),
-    ).toBeNull();
+      maintenanceGateDiagnostic({ state: closed, basis: 'stale', failure: 'error' }, 503),
+    ).toEqual({
+      event: 'maintenance_stale_refused',
+      detail: { operation: 'maintenance_gate', reason: 'error', status: 503 },
+    });
+    expect(
+      maintenanceGateDiagnostic({ state: closed, basis: 'stale', failure: 'timeout' }),
+    ).toEqual({
+      event: 'maintenance_stale_refused',
+      detail: { operation: 'maintenance_gate', reason: 'timeout' },
+    });
+    // Maintenance the newest read answered is the operator's intent and stays silent.
     expect(maintenanceGateDiagnostic({ state: closed, basis: 'known', failure: null })).toBeNull();
     expect(maintenanceGateDiagnostic({ state: open, basis: 'known', failure: null })).toBeNull();
   });

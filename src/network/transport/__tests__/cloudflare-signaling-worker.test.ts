@@ -20,6 +20,7 @@ import {
   APP_BUILD_FLOOR_STATUS_PATH,
   clearServiceMaintenanceCacheForTests,
   readAppBuildFloor,
+  readFailStaticServiceMaintenance,
   SERVICE_CONTROL_READ_TIMEOUT_MS,
   SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER,
   SERVICE_CONTROL_STATUS_ENABLED_HEADER,
@@ -13427,15 +13428,11 @@ describe('PRO signaling fail-static maintenance gate', () => {
     });
   });
 
-  it('admits a PRO socket upgrade at the edge from the last known state', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
-    const routed = workerEnv();
-    const control = switchableProControl();
-    routed.env.PRO_SIGNALING_SECRET = PRO_SIGNALING_SECRET;
-    routed.env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
-    const context = { waitUntil: vi.fn() };
-    const upgrade = async (participantId: string) =>
+  function edgeUpgrade(
+    routed: ReturnType<typeof workerEnv>,
+    context: { waitUntil(task: Promise<unknown>): void },
+  ) {
+    return async (participantId: string) =>
       workerModule.default.fetch(
         requestLike('https://signal.example.test/api/pro-rooms/000001/ws', {
           Origin: 'https://musixquare.com',
@@ -13446,6 +13443,19 @@ describe('PRO signaling fail-static maintenance gate', () => {
         routed.env,
         context,
       );
+  }
+
+  it('admits a PRO socket upgrade at the edge from the last known state', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const log = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(log);
+    const routed = workerEnv();
+    const control = switchableProControl();
+    routed.env.PRO_SIGNALING_SECRET = PRO_SIGNALING_SECRET;
+    routed.env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
+    const context = { waitUntil: vi.fn() };
+    const upgrade = edgeUpgrade(routed, context);
     expect((await upgrade('edge-fail-static-first')).status).toBe(101);
 
     control.set('error');
@@ -13455,6 +13465,17 @@ describe('PRO signaling fail-static maintenance gate', () => {
     expect((await upgrade('edge-fail-static-third')).status).toBe(101);
     expect(routed.roomFetch).toHaveBeenCalledTimes(3);
     expect(control.statusReads).toHaveBeenCalledTimes(2);
+    // The edge's own isolate reporter counts the admission from a stale state.
+    expect(diagnosticEvents(log)).toEqual([
+      expect.objectContaining({
+        scope: 'signaling_edge',
+        event: 'maintenance_stale',
+        reason: 'error',
+        operation: 'maintenance_gate',
+        status: null,
+        roomCode: '000001',
+      }),
+    ]);
 
     // A Standard upgrade at the same edge keeps the blocking rule.
     const standard = await workerModule.default.fetch(
@@ -13467,6 +13488,81 @@ describe('PRO signaling fail-static maintenance gate', () => {
     );
     expect(standard.status).toBe(503);
     expect(routed.roomFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('names why a cold edge refused a PRO socket upgrade, and writes no metric', async () => {
+    vi.useFakeTimers();
+    // The edge reporter outlives each test; a later window keeps this line its own.
+    vi.setSystemTime(new Date('2026-12-01T01:00:00.000Z'));
+    const log = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(log);
+    const routed = workerEnv();
+    const metrics = createMetricsEnv();
+    const control = switchableProControl('error');
+    Object.assign(routed.env, metrics.env, {
+      PRO_SIGNALING_SECRET,
+      MUSIXQUARE_SERVICE_CONTROL: control.binding,
+    });
+    const refused = await edgeUpgrade(routed, { waitUntil: vi.fn() })('edge-cold-refused');
+    expect(refused.status).toBe(503);
+    expect(JSON.parse(String(refused.body))).toMatchObject({
+      error: 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE',
+    });
+    expect(routed.roomFetch).not.toHaveBeenCalled();
+    expect(control.statusReads).toHaveBeenCalledTimes(1);
+    expect(diagnosticEvents(log)).toEqual([
+      expect.objectContaining({
+        scope: 'signaling_edge',
+        event: 'maintenance_unavailable',
+        reason: 'error',
+        operation: 'maintenance_gate',
+        status: 503,
+        roomCode: '000001',
+      }),
+    ]);
+    expect(metrics.events).toEqual([]);
+  });
+
+  it('counts a PRO socket closed on an old maintenance state after a failed refresh apart, and names why', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const log = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(log);
+    const metrics = createMetricsEnv();
+    const env: Record<string, unknown> = { PRO_SIGNALING_SECRET, ...metrics.env };
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, env);
+    const member = await joinProMember(room, {
+      participantId: 'maintenance-closed-stale',
+      presenceIncarnationId: 'maintenance-closed-stale-presence',
+      jti: 'maintenance-closed-stale-ticket',
+    });
+    const control = switchableProControl('maintenance');
+    env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
+    // The isolate read maintenance before; its next refresh fails.
+    await readFailStaticServiceMaintenance(env);
+    control.set('error');
+    vi.setSystemTime(Date.now() + 1_001);
+    await readFailStaticServiceMaintenance(env, { context: { waitUntil: vi.fn() } });
+    await vi.advanceTimersByTimeAsync(0);
+
+    await room.webSocketMessage(member, clockFrame(1));
+    expect(member.closeEvents.at(-1)).toEqual({ code: 1012, reason: 'SERVICE_MAINTENANCE' });
+    await state.flushWaitUntil();
+    expect(
+      metrics.events
+        .map((entry) => entry.event)
+        .filter((event) => event.startsWith('pro_realtime_maintenance')),
+    ).toEqual(['pro_realtime_maintenance_closed', 'pro_realtime_maintenance_closed_stale']);
+    expect(diagnosticEvents(log)).toEqual([
+      expect.objectContaining({
+        scope: 'signaling',
+        event: 'maintenance_stale_refused',
+        reason: 'error',
+        operation: 'maintenance_gate',
+      }),
+    ]);
+    expect(control.statusReads).toHaveBeenCalledTimes(2);
   });
 
   it.each([

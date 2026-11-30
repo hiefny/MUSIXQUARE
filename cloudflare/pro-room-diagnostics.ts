@@ -62,6 +62,9 @@ const EVENT_REASONS = {
   // A gate admitted a request from the last known state although its newest
   // refresh failed, where the fail-closed rule it replaced refused or waited.
   maintenance_stale: ['timeout', 'error', 'status', 'invalid'],
+  // A gate refused because the last known state says maintenance, although
+  // its newest refresh failed: maintenance may have been switched off since.
+  maintenance_stale_refused: ['timeout', 'error', 'status', 'invalid'],
   upstream_timeout: ['response', 'body'],
   upstream_failure: ['fetch', 'response', 'body'],
   // One record per browser completion copy attempt, because the presigned R2
@@ -89,7 +92,7 @@ export type ProRoomDiagnosticEvent = keyof typeof EVENT_REASONS;
 export type ProRoomDiagnosticReason = (typeof EVENT_REASONS)[ProRoomDiagnosticEvent][number];
 export type ProRoomDiagnosticEventReason<Event extends ProRoomDiagnosticEvent> =
   (typeof EVENT_REASONS)[Event][number];
-export type ProRoomDiagnosticScope = 'room' | 'front' | 'app' | 'signaling';
+export type ProRoomDiagnosticScope = 'room' | 'front' | 'app' | 'signaling' | 'signaling_edge';
 
 const FAILURES = new Set<ProRoomDiagnosticEvent>([
   'room_full',
@@ -100,6 +103,7 @@ const FAILURES = new Set<ProRoomDiagnosticEvent>([
   'snapshot_contract_invalid',
   'registry_failure',
   'maintenance_unavailable',
+  'maintenance_stale_refused',
   'upstream_timeout',
   'upstream_failure',
 ]);
@@ -205,7 +209,11 @@ function contextFields(context: unknown) {
   const version = property(context, 'versionId');
   return {
     scope:
-      scope === 'room' || scope === 'front' || scope === 'app' || scope === 'signaling'
+      scope === 'room' ||
+      scope === 'front' ||
+      scope === 'app' ||
+      scope === 'signaling' ||
+      scope === 'signaling_edge'
         ? scope
         : 'unknown',
     roomCode: typeof code === 'string' && /^\d{6}$/.test(code) ? code : null,
@@ -387,22 +395,31 @@ export class ProRoomDiagnostics {
   }
 }
 
-// Exactly two reporters per isolate, never a map keyed by room, URL, or user.
-// Detailed failures retain room context; facade summaries intentionally combine
-// rooms and use null room fields. They are not room-specific failure totals.
+// Exactly three isolate reporters, one per stateless handler that reports (the
+// PRO front, the App's PRO facade and the signaling edge), never a map keyed by
+// room, URL, or user. Detailed failures retain room context; isolate summaries
+// intentionally combine rooms and use null room fields. They are not
+// room-specific failure totals.
 let frontVersionId: unknown;
 let appVersionId: unknown;
+let signalingEdgeVersionId: unknown;
 const frontDiagnostics = new ProRoomDiagnostics(() => ({
   scope: 'front',
   versionId: frontVersionId,
 }));
 const appDiagnostics = new ProRoomDiagnostics(() => ({ scope: 'app', versionId: appVersionId }));
+const signalingEdgeDiagnostics = new ProRoomDiagnostics(() => ({
+  scope: 'signaling_edge',
+  versionId: signalingEdgeVersionId,
+}));
 
 /**
  * The one diagnostic a fail-static maintenance gate leaves, if any: a refusal
- * without a usable state, or a request served from the last known state
- * because the newest refresh failed. Known maintenance, also when it comes from
- * a stale state, is the operator's intent and stays silent.
+ * without a usable state, a refusal on a stale maintenance state (the newest
+ * refresh failed, so maintenance may have been switched off since), or a
+ * request served from the last known state because the newest refresh failed.
+ * Maintenance the newest read answered is the operator's intent and stays
+ * silent.
  */
 export function maintenanceGateDiagnostic(
   read: Pick<FailStaticServiceMaintenanceRead, 'basis' | 'failure'> & {
@@ -410,24 +427,25 @@ export function maintenanceGateDiagnostic(
   },
   status?: number,
 ): {
-  event: 'maintenance_unavailable' | 'maintenance_stale';
+  event: 'maintenance_unavailable' | 'maintenance_stale_refused' | 'maintenance_stale';
   detail: ProRoomDiagnosticDetail;
 } | null {
   const reason = read.failure ?? undefined;
-  if (read.basis === 'unavailable') {
+  const reasonDetail = reason === undefined ? {} : { reason };
+  if (read.basis === 'unavailable' || (read.basis === 'stale' && read.state.enabled)) {
     return {
-      event: 'maintenance_unavailable',
+      event: read.basis === 'unavailable' ? 'maintenance_unavailable' : 'maintenance_stale_refused',
       detail: {
         operation: 'maintenance_gate',
-        ...(reason === undefined ? {} : { reason }),
+        ...reasonDetail,
         ...(status === undefined ? {} : { status }),
       },
     };
   }
-  if (read.basis === 'stale' && !read.state.enabled) {
+  if (read.basis === 'stale') {
     return {
       event: 'maintenance_stale',
-      detail: { operation: 'maintenance_gate', ...(reason === undefined ? {} : { reason }) },
+      detail: { operation: 'maintenance_gate', ...reasonDetail },
     };
   }
   return null;
@@ -447,6 +465,9 @@ export function reportProRoomFrontDiagnostic(
     } else if (scope === 'app') {
       appVersionId = contextFields(context).versionId;
       appDiagnostics.record(event, detail, context);
+    } else if (scope === 'signaling_edge') {
+      signalingEdgeVersionId = contextFields(context).versionId;
+      signalingEdgeDiagnostics.record(event, detail, context);
     }
   } catch {
     // Preserve the facade's response even if observability is unavailable.

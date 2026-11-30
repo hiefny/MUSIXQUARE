@@ -39,11 +39,35 @@ import {
 const PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS = 20_000;
 // Automatic retry of a transient entry failure (owner decision 2026-12-01):
 // at most twice, each after a random 1 to 3 s, inside the operation's own
-// 20 s deadline, and only while a retry still has time to get an answer.
+// 20 s deadline, and only while the whole retry still fits in it.
 const PRO_ROOM_ENTRY_MAX_RETRIES = 2;
 const PRO_ROOM_ENTRY_RETRY_MIN_DELAY_MS = 1_000;
 const PRO_ROOM_ENTRY_RETRY_MAX_DELAY_MS = 3_000;
-const PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS = 5_000;
+/**
+ * The App's wait for the PRO room Worker, after which it answers 502
+ * PRO_ROOM_API_UNAVAILABLE. A copy: its home, cloudflare/app-worker.ts, is
+ * Worker code this bundle cannot import, and setup-flow.test.ts pins the two.
+ */
+const PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS = 5_000;
+/**
+ * Time for a signaling socket that opens at all to open. The bridge itself
+ * waits up to its SOCKET_OPEN_TIMEOUT_MS (15 s) before it gives up.
+ */
+const PRO_ROOM_ENTRY_SOCKET_OPEN_MS = 2_000;
+/**
+ * How much of the entry deadline a retry must still have left to start, so
+ * the deadline never cuts the attempt it starts. A read is one request,
+ * answered within the App's wait. A cookie resume or an admission is a whole
+ * entry: the entry request and the ticket request, each answered within the
+ * App's wait, then the socket's open. Cut after its presence entry committed,
+ * such an entry sends the fenced close, which revokes the cookie session (the
+ * next Start then asks for the PIN again). So after a failure at the App's
+ * wait an entry retries once, and only fast failures leave time for two.
+ */
+const PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS = {
+  read: PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS,
+  entry: 2 * PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS + PRO_ROOM_ENTRY_SOCKET_OPEN_MS,
+} as const;
 const PENDING_SESSION_REQUEST_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const pendingSessionRequestIds = new Map<string, string>();
 const pendingPinAdmissions = new Set<string>();
@@ -263,16 +287,17 @@ function waitForEntryRetry(delayMs: number, signal: AbortSignal): Promise<void> 
  * deadline so time spent entering a PIN or confirming a takeover never counts
  * as a connection failure. With `retryTransientFailures`, a transient failure
  * (isTransientEntryFailure) runs the operation again after a random 1 to 3 s,
- * at most twice, inside the same deadline; a retry that would start with too
- * little of it left is not started, and the failure stands. Only operations
- * that are safe to repeat opt in: a read, a cookie resume (a retry repeats the
- * same request and takes over another tab only when the user chose that) and
- * an admission replayed under its request id. A one-time claim keeps its own
- * retry dialog.
+ * at most twice, inside the same deadline; a retry that would start with less
+ * of it left than its kind of operation needs (PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS)
+ * is not started, and the failure stands. Only operations that are safe to
+ * repeat opt in: a read, a cookie resume (a retry repeats the same request and
+ * takes over another tab only when the user chose that) and an admission
+ * replayed under its request id, the last two as a whole entry. A one-time
+ * claim keeps its own retry dialog.
  */
 async function runEntryOperation<T>(
   operation: (signal: AbortSignal) => Promise<T>,
-  options: { retryTransientFailures?: boolean } = {},
+  options: { retryTransientFailures?: keyof typeof PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS } = {},
 ): Promise<T> {
   const abort = new AbortController();
   const timeoutError = new ProRoomApiError('PRO_ROOM_ENTRY_TIMEOUT', 408);
@@ -286,13 +311,14 @@ async function runEntryOperation<T>(
       reject(timeoutError);
     }, PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS);
   });
+  const retryKind = options.retryTransientFailures;
   const attempts = async (): Promise<T> => {
     for (let retries = 0; ; retries += 1) {
       try {
         return await operation(abort.signal);
       } catch (error) {
         if (
-          options.retryTransientFailures !== true ||
+          retryKind === undefined ||
           retries >= PRO_ROOM_ENTRY_MAX_RETRIES ||
           abort.signal.aborted ||
           !isTransientEntryFailure(error)
@@ -305,7 +331,7 @@ async function runEntryOperation<T>(
         );
         const elapsedMs = Date.now() - startedAtMs;
         if (
-          elapsedMs + delayMs + PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS >
+          elapsedMs + delayMs + PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS[retryKind] >
           PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS
         ) {
           throw error;
@@ -658,7 +684,7 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
     const resumeExistingSession = async (options: { takeover?: boolean } = {}) => {
       const result = await runEntryOperation(
         (signal) => runtime.resumeProRoom(code, { ...options, signal }),
-        { retryTransientFailures: true },
+        { retryTransientFailures: 'entry' },
       );
       // A successful cookie-backed resume proves that no earlier PIN admission
       // remains outcome-unknown. Retaining its request id would let a later,
@@ -675,7 +701,7 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
     const returningFromSameTabLogin = accountLoginReturn?.allowSilentTakeover === true;
     const readBootstrap = () =>
       runEntryOperation((signal) => runtime.getProRoomBootstrap(code, signal), {
-        retryTransientFailures: true,
+        retryTransientFailures: 'read',
       });
     const bootstrapResult = hasClaimCredential
       ? await runClaimProtectedOperation(readBootstrap, existingOwnerLoginPolicy)
@@ -938,7 +964,7 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
               },
               signal,
             ),
-          { retryTransientFailures: true },
+          { retryTransientFailures: 'entry' },
         );
         clearPendingSessionRequestId(code);
         clearProRoomRemovalAcknowledgement(code);

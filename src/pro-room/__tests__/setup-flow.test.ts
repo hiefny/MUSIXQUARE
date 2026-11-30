@@ -1,7 +1,21 @@
 /** @vitest-environment jsdom */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProRoomApiError } from '../api.ts';
+import { ProRoomApiError, type ProRoomSignalingAccess } from '../api.ts';
+import {
+  PRO_ROOM_MAX_ASSET_BYTES,
+  PRO_ROOM_QUOTA_BYTES,
+  capabilitiesForProRoomRole,
+  type ProRoomSnapshot,
+} from '../contracts.ts';
+import {
+  ProRoomSessionController,
+  type ProRoomSessionApiForTests,
+  type ProRoomTransportBridge,
+} from '../session-controller.ts';
+import { proSnapshot } from './__helpers__/pro-snapshot.ts';
 import { createLazyFeatureLoadError } from '../../core/lazy-feature-failure.ts';
 import { registerPendingClaimReloadPreparation } from '../../core/document-reload.ts';
 import { stubNavigationSinks } from '../../core/__tests__/__helpers__/navigation-sinks.ts';
@@ -2117,6 +2131,245 @@ describe('PRO entry retries after a transient failure', () => {
     expect(await entering).toMatchObject({ code: 'PRO_ROOM_ENTRY_TIMEOUT', status: 408 });
     expect(resumeSignals[0]?.aborted).toBe(true);
     expect(mocks.resume).toHaveBeenCalledTimes(2);
+  });
+
+  /** An operation that the App gives up on after `failAtMs`. */
+  function appGivesUpAfter(failAtMs: number) {
+    return () =>
+      new Promise<never>((_resolve, reject) => {
+        globalThis.setTimeout(
+          () => reject(new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502)),
+          failAtMs,
+        );
+      });
+  }
+
+  // A resume or an admission runs the whole entry: the entry request and the
+  // ticket request, each answered within the App's 5 s wait for the PRO room
+  // Worker, and the socket's open. Its retry starts only while 12 s of the
+  // 20 s deadline are left, so the deadline never cuts a committed entry.
+  it.each([
+    [6_000, 2],
+    [6_001, 1],
+  ])(
+    'starts a resume retry only while the whole entry fits (first failure at %i ms: %i attempts)',
+    async (failAtMs, attempts) => {
+      mocks.resume.mockImplementationOnce(appGivesUpAfter(failAtMs)).mockResolvedValueOnce({});
+
+      await settleEntry();
+      expect(mocks.resume).toHaveBeenCalledTimes(attempts);
+    },
+  );
+
+  it.each([
+    [6_000, 2],
+    [6_001, 1],
+  ])(
+    'starts an admission retry only while the whole entry fits (first failure at %i ms: %i attempts)',
+    async (failAtMs, attempts) => {
+      mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+      mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
+      mocks.join.mockImplementationOnce(appGivesUpAfter(failAtMs)).mockResolvedValueOnce({});
+
+      await settleEntry();
+      expect(mocks.join).toHaveBeenCalledTimes(attempts);
+    },
+  );
+
+  it('lets a bootstrap read retry while one request still fits', async () => {
+    // A read is one request: 13 s + 2 s + 5 s still fits the 20 s deadline.
+    mocks.bootstrap.mockImplementationOnce(appGivesUpAfter(13_000));
+
+    await expect(settleEntry()).resolves.toBe(true);
+    expect(mocks.bootstrap).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps its copy of the App wait for the PRO room Worker equal to the App Worker value', () => {
+    const declared = (path: string): number[] =>
+      [
+        ...readFileSync(resolve(path), 'utf8').matchAll(
+          /\bconst PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS = ([\d_]+);/gu,
+        ),
+      ].map((match) => Number(match[1]!.replaceAll('_', '')));
+    const home = declared('cloudflare/app-worker.ts');
+    expect(home).toHaveLength(1);
+    expect(declared('src/pro-room/setup-flow.ts')).toEqual(home);
+  });
+});
+
+/**
+ * The entry retry through the real session controller: a cookie resume whose
+ * entry request the App gives up on twice at its 5 s wait (owner decision
+ * 2026-12-01, the conditions of the 2026-11-27 event). The second retry would
+ * start with less of the 20 s deadline left than a whole entry needs, so it is
+ * not started: the entry deadline never cuts an attempt after its presence
+ * entry committed, which would send the fenced close and revoke the cookie
+ * session.
+ */
+describe('PRO entry retry through the session controller', () => {
+  const PRESENCE = 'presence_0000000009';
+
+  function enteredSnapshot(): ProRoomSnapshot {
+    const capabilities = [...capabilitiesForProRoomRole('owner')];
+    return proSnapshot({
+      roomCode: ROOM_CODE,
+      status: 'active',
+      runtime: 'awake',
+      revision: 7,
+      playlistRevision: 0,
+      effectsRevision: 0,
+      queueModeRevision: 0,
+      playlist: [],
+      currentQueueItemId: null,
+      playback: {
+        coordinatorEpoch: 1,
+        revision: 0,
+        state: 'idle',
+        queueItemId: null,
+        positionSeconds: 0,
+        youtubeVideoId: null,
+        youtubeSubIndex: null,
+        updatedAtMs: 1,
+      },
+      presence: {
+        coordinatorEpoch: 1,
+        revision: 1,
+        participants: [
+          {
+            participantId: 'participant_00001',
+            memberId: 'member_0000000001',
+            memberDisplayNumber: 0,
+            isAuthenticated: true,
+            displayName: 'Owner',
+            devicePlatform: 'other',
+            role: 'owner',
+            capabilities,
+            joinedAtMs: 1,
+          },
+        ],
+      },
+      quota: {
+        limitBytes: PRO_ROOM_QUOTA_BYTES,
+        perAssetLimitBytes: PRO_ROOM_MAX_ASSET_BYTES,
+        usedBytes: 0,
+        reservedBytes: 0,
+      },
+      viewer: {
+        memberId: 'member_0000000001',
+        memberDisplayNumber: 0,
+        isAuthenticated: true,
+        participantId: 'participant_00001',
+        presenceIncarnationId: PRESENCE,
+        displayName: 'Owner',
+        role: 'owner',
+        capabilities,
+      },
+      administrators: [
+        {
+          memberId: 'member_0000000001',
+          memberDisplayNumber: 0,
+          isAuthenticated: true,
+          displayName: 'Owner',
+          role: 'owner',
+          permissions: {
+            'media.add': true,
+            'playback.control': true,
+            'members.kick': true,
+            'chat.notice': true,
+          },
+          inheritedPermissions: ['media.add', 'playback.control', 'members.kick', 'chat.notice'],
+          onlineDeviceCount: 1,
+        },
+      ],
+    });
+  }
+
+  function access(): ProRoomSignalingAccess {
+    return {
+      ticket: `v1.${'a'.repeat(32)}.${'B'.repeat(43)}` as ProRoomSignalingAccess['ticket'],
+      expiresAtMs: Date.now() + 60_000,
+      role: 'member',
+      coordinatorEpoch: 1,
+      presenceIncarnationId: PRESENCE,
+      ticketSequence: 1,
+      pendingPlaybackTransition: null,
+    };
+  }
+
+  /** Resolve after `ms`, or reject when the entry deadline aborts the request. */
+  function answerAfter<T>(ms: number, signal: AbortSignal | undefined, answer: () => T) {
+    return new Promise<T>((resolveAnswer, reject) => {
+      const timer = globalThis.setTimeout(() => {
+        try {
+          resolveAnswer(answer());
+        } catch (error) {
+          reject(error);
+        }
+      }, ms);
+      signal?.addEventListener(
+        'abort',
+        () => {
+          globalThis.clearTimeout(timer);
+          reject(new ProRoomApiError('ABORTED'));
+        },
+        { once: true },
+      );
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // 0.45 draws a 1.9 s wait before each retry.
+    vi.spyOn(Math, 'random').mockReturnValue(0.45);
+    mocks.bootstrap.mockReset().mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
+  });
+
+  it('starts no resume retry that the entry deadline could cut after its entry committed', async () => {
+    const startedAt = Date.now();
+    const entryStarts: number[] = [];
+    // The App gives up at 5.1 s on the first two entries; a third would commit
+    // after 4 s and then wait 3 s for its ticket.
+    const entryAnswerMs = [5_100, 5_100, 4_000];
+    const api = {
+      enterPresence: vi.fn<ProRoomSessionApiForTests['enterPresence']>((_code, options = {}) => {
+        const attempt = entryStarts.push(Date.now() - startedAt) - 1;
+        return answerAfter(entryAnswerMs[attempt] ?? 4_000, options.signal, () => {
+          if (attempt < 2) throw new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502);
+          return enteredSnapshot();
+        });
+      }),
+      createSignalingTicket: vi.fn<ProRoomSessionApiForTests['createSignalingTicket']>(
+        (_code, signal) => answerAfter(3_000, signal, access),
+      ),
+      closeSessionFenced: vi.fn<ProRoomSessionApiForTests['closeSessionFenced']>(
+        async () => undefined,
+      ),
+    };
+    const transport = {
+      connect: vi.fn(async () => undefined),
+      reconfigure: vi.fn(async () => undefined),
+      disconnect: vi.fn(),
+    } satisfies ProRoomTransportBridge;
+    const controller = new ProRoomSessionController(
+      api as unknown as ProRoomSessionApiForTests,
+      transport,
+      { snapshot: vi.fn(), authority: vi.fn(), cleared: vi.fn() },
+    );
+    mocks.resume
+      .mockReset()
+      .mockImplementation((code: string, options) =>
+        controller.resume(code, options as { signal?: AbortSignal }),
+      );
+
+    const failure = await settleEntry();
+
+    // The first retry starts at 7 s with 13 s left; the second would start
+    // at 14 s with 6 s left, less than a whole entry needs.
+    expect(entryStarts).toEqual([0, 7_000]);
+    expect(failure).toMatchObject({ code: 'PRO_ROOM_API_UNAVAILABLE', status: 502 });
+    expect(api.createSignalingTicket).not.toHaveBeenCalled();
+    expect(api.closeSessionFenced).not.toHaveBeenCalled();
+    expect(controller.snapshot).toBeNull();
   });
 });
 

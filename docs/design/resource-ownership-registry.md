@@ -5627,13 +5627,27 @@ get a record only if a change adds a second machine:
   (`PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS`) and, since that train (owner decision 2026-12-01), its
   automatic retry of a transient failure (no answer, 502 `PRO_ROOM_API_UNAVAILABLE`, 503
   `SERVICE_MAINTENANCE_STATUS_UNAVAILABLE` or `ACCOUNT_AUTHORITY_UNAVAILABLE`): at most twice, each
-  after a random 1 to 3 s, inside that deadline and only while at least 5 s of it would be left,
-  for the bootstrap read, the cookie resume and the admission replayed under its request id. A
-  one-time claim keeps its own retry dialog, and the 750 ms grace retry of an answer that the
-  presence is active elsewhere stays as it was. Anchor tests: `setup-flow.test.ts` "PRO entry
-  retries after a transient failure". The in-room re-entry after an expired presence
-  (`recoverTerminalSession` in `src/pro-room/runtime.ts`) runs in a room, never beside a Start
-  screen entry of the same tab. A second machine on an entry operation needs a record.
+  after a random 1 to 3 s, inside that deadline, for the bootstrap read, the cookie resume and the
+  admission replayed under its request id. A retry starts only while the attempt it starts still
+  fits in what is left of the deadline (`PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS`): 5 s for the read,
+  one request answered within the App's wait for the PRO room Worker
+  (`PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS`, home `cloudflare/app-worker.ts`, which the App bundle
+  cannot import; the copy in `setup-flow.ts` is pinned by the `setup-flow.test.ts` row "keeps its
+  copy of the App wait for the PRO room Worker equal to the App Worker value"), and 12 s for the
+  resume and the admission, two such requests (the entry and its ticket) plus 2 s for the socket
+  to open (`PRO_ROOM_ENTRY_SOCKET_OPEN_MS`; the bridge itself gives up after its
+  `SOCKET_OPEN_TIMEOUT_MS`). A deadline that cut an entry after its presence entry committed would
+  send the fenced close and revoke the cookie session, so after a failure at the App's wait an entry
+  retries once, and only fast failures leave time for two. A socket slower than the allowance can
+  still be cut. A one-time claim keeps its own retry dialog, and the 750 ms grace retry of an
+  answer that the presence is active elsewhere stays as it was. Anchor tests: `setup-flow.test.ts`
+  "PRO entry retries after a transient failure" (with the window rows "starts a resume retry only
+  while the whole entry fits", "starts an admission retry only while the whole entry fits" and
+  "lets a bootstrap read retry while one request still fits") and "PRO entry retry through the
+  session controller" (no retry starts with less than the window left, and no fenced close is
+  sent). The in-room re-entry after an expired presence (`recoverTerminalSession` in
+  `src/pro-room/runtime.ts`, RO-29) runs in a room, never beside a Start screen entry of the same
+  tab. A second machine on an entry operation needs a record.
 
 ## Before adding a flow
 

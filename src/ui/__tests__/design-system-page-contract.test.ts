@@ -1424,7 +1424,7 @@ describe('public design-system page contract', () => {
     expect(parts[0]?.[1]).toMatch(/^32 \/ 700, box 56; join code 24 \/ 700 \/ 32 under 360px/u);
     expect(parts[7]?.[2]).toMatch(/^--danger-foreground/u);
     expect(parts[8]?.[2]).toBe(
-      'Rest --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled, value error or limit hit --danger-foreground, disabled --surface-3',
+      'Rest and disabled --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled (--warning-foreground in high contrast), value error or limit hit --danger-foreground',
     );
     expect(parts[11]?.[2]).toBe(
       `From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, above the send arrow; --text-sub, --warning-foreground at 0`,
@@ -1445,7 +1445,13 @@ describe('public design-system page contract', () => {
       ['Placeholder and clear', '--text-muted', palette('--text-muted')],
       ['Rest underline and idle buttons', '--surface-3', palette('--surface-3')],
       ['Focus', '--primary', palette('--primary')],
-      ['Limit gauge', '--warning-filled', '#f59e0b / #f59e0b / #6b4100 / #6b4100'],
+      // High contrast draws the gauge in the warning mark colour: the filled
+      // one is #6b4100, 2.24:1 on the high contrast dark composer.
+      [
+        'Limit gauge',
+        '--warning-filled, --warning-foreground in high contrast',
+        '#f59e0b / #f59e0b / #f59e0b / #6b4100',
+      ],
       // 7.8:1 or more on --surface-1 and --bg in every palette.
       ['Number left at 0', '--warning-foreground', '#f59e0b / #6b4100 / #f59e0b / #6b4100'],
       // The value error and the limit hit line. Only high contrast light
@@ -1463,7 +1469,7 @@ describe('public design-system page contract', () => {
       "The line follows the field: centered under a code, at the text's start under an entry.",
       'Dialogs keep one line of space under the field, so nothing moves when an error appears.',
       'The blue underline is the focus mark. No field draws a ring.',
-      'The chat composer draws a 2px --warning-filled gauge over its underline from 400 to 500 and shows the number left. Input past 500 is cut, turns the underline --danger-foreground and shakes briefly before settling on full warning.',
+      'The chat composer draws a 2px --warning-filled gauge (--warning-foreground in high contrast) over its underline from 400 to 500 and shows the number left. Input past 500 is cut, turns the underline --danger-foreground and shakes briefly before settling on full warning.',
     ]);
     // Lines under a field end without a full stop (the copy policy).
     expect(

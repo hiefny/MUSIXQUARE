@@ -12310,6 +12310,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--warning-foreground);
   }
 
+  /* More contrast darkens the filled palette for text on fills (#6b4100),
+     which would sink the chat limit gauge, a thin bar, on the near-black
+     composer of dark more contrast (2.24:1). With more contrast the gauge
+     takes the warning mark colour instead: #f59e0b in dark (9.22:1), the same
+     #6b4100 in light (owner decision 2026-11-30). The OS path repeats this
+     rule, and the forced-colors block keeps the gauge on Highlight. */
+  html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper::after {
+    background: var(--warning-foreground);
+  }
+
   @media (prefers-contrast: more) {
     html:not([data-contrast='normal']) {
       --bg: #000000;
@@ -12412,6 +12422,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     html[data-theme='light']:not([data-contrast='normal'])
       :is(.chat-pinned-notice-label, .chat-pinned-notice-time, .chat-pinned-notice-close) {
       color: var(--warning-foreground);
+    }
+
+    html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after {
+      background: var(--warning-foreground);
     }
   }
 }
@@ -13777,6 +13791,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      turns the chat line into dashes. */
   .chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over) {
     border-bottom-style: dashed;
+  }
+
+  /* The gauge stays on Highlight. More contrast draws it in the warning mark
+     colour, which is LinkText here, the focus line's own colour. */
+  .chat-drawer-input .chat-input-wrapper::after {
+    background: Highlight;
   }
 
   ::placeholder,

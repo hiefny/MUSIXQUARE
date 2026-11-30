@@ -633,6 +633,25 @@ test.describe('Chat message limit', () => {
     // The gauge keeps its system colour (Highlight) instead of the page's.
     expect(forced.gauge).not.toBe('rgba(0, 0, 0, 0)');
     expect(forced.gauge).not.toBe(forced.composer);
+    // More contrast draws the gauge in the warning mark colour, which is
+    // LinkText here, the focus line's own colour: it stays on Highlight.
+    const more = await page.evaluate(() => {
+      const root = document.documentElement;
+      const before = root.getAttribute('data-contrast');
+      root.setAttribute('data-contrast', 'more');
+      const wrapper = document.querySelector<HTMLElement>(
+        '.chat-drawer-input .chat-input-wrapper',
+      )!;
+      const found = {
+        gauge: getComputedStyle(wrapper, '::after').backgroundColor,
+        focus: getComputedStyle(wrapper).borderBottomColor,
+      };
+      if (before === null) root.removeAttribute('data-contrast');
+      else root.setAttribute('data-contrast', before);
+      return found;
+    });
+    expect(more.gauge).toBe(forced.gauge);
+    expect(more.gauge).not.toBe(more.focus);
 
     // Read settled colours from here on.
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
@@ -660,6 +679,15 @@ test.describe('Chat message limit', () => {
   test('flashes the underline itself, apart from the gauge, in every palette', async ({ page }) => {
     await openComposer(page);
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+    // The gauge is amber; more contrast draws it in the warning mark colour,
+    // which keeps 3:1 on the composer there (its filled colour was 2.24:1 in
+    // dark more contrast).
+    const gauge: Record<string, string> = {
+      'dark normal': 'rgb(245, 158, 11)',
+      'light normal': 'rgb(245, 158, 11)',
+      'dark more': 'rgb(245, 158, 11)',
+      'light more': 'rgb(107, 65, 0)',
+    };
     for (const [theme, contrast] of [
       ['dark', 'normal'],
       ['light', 'normal'],
@@ -680,6 +708,10 @@ test.describe('Chat message limit', () => {
       const hit = await underline(page);
       expect(hit.classes, palette).toContain('limit-flash');
       expect(rest.barOpacity, palette).toBe('1');
+      expect(rest.shown, palette).toBe(gauge[palette]);
+      if (contrast === 'more') {
+        expect(contrastRatio(rest.shown, rest.surface), palette).toBeGreaterThanOrEqual(3);
+      }
       expect(hit.barOpacity, palette).toBe('0');
       expect(hit.shown, palette).not.toBe(rest.shown);
       // The red line (--danger-foreground) keeps 3:1 on the composer.
@@ -687,6 +719,16 @@ test.describe('Chat message limit', () => {
       // Only forced colors draw it dashed.
       expect(hit.lineStyle, palette).toBe('solid');
     }
+    // More contrast from the system setting draws the gauge the same way.
+    await page.emulateMedia({ contrast: 'more' });
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.removeAttribute('data-contrast');
+    });
+    await setDraft(page, LIMIT);
+    const system = await underline(page);
+    expect(system.shown).toBe(gauge['dark more']);
+    expect(contrastRatio(system.shown, system.surface)).toBeGreaterThanOrEqual(3);
     expectNoPageErrors(page);
   });
 

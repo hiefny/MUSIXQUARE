@@ -1395,6 +1395,35 @@ function initChatEventDelegation(): void {
   );
 }
 
+/**
+ * Writes the composer's height as --chat-composer-height on the root, where
+ * css/style.css keeps a toast above the composer while the chat sheet is open.
+ * The composer grows with the message, and a toast at its usual place would
+ * sit on the draft (a cut paste's toast, for one). offsetHeight is in layout
+ * px, the unit of the toast's bottom even under a scaled body.
+ */
+function followComposerHeight(drawer: HTMLElement | null, signal: AbortSignal): void {
+  const composer = drawer?.querySelector<HTMLElement>('.chat-drawer-input');
+  if (!composer || typeof ResizeObserver !== 'function') return;
+  const root = document.documentElement;
+  let written = '';
+  const observer = new ResizeObserver(() => {
+    const value = `${composer.offsetHeight}px`;
+    if (value === written) return;
+    written = value;
+    root.style.setProperty('--chat-composer-height', value);
+  });
+  observer.observe(composer);
+  signal.addEventListener(
+    'abort',
+    () => {
+      observer.disconnect();
+      root.style.removeProperty('--chat-composer-height');
+    },
+    { once: true },
+  );
+}
+
 // ─── Init ────────────────────────────────────────────────────────
 
 const _busScope = createBusScope();
@@ -1435,6 +1464,7 @@ export function initChat(): void {
       uiSignal,
     );
   }
+  followComposerHeight(chatDrawer, uiSignal);
   document.addEventListener('keydown', handleChatDrawerKeyboard, { signal: uiSignal });
 
   // Backdrop tap to close

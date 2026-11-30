@@ -738,6 +738,48 @@ describe('Chat Module', () => {
       window.getSelection()?.removeAllRanges();
     });
 
+    it('writes the composer height that keeps a toast above it, and drops it on teardown', async () => {
+      const callbacks: Array<() => void> = [];
+      const disconnectSpy = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            callbacks.push(callback);
+          }
+          observe(): void {}
+          disconnect(): void {
+            disconnectSpy();
+          }
+        },
+      );
+      const root = document.documentElement;
+      try {
+        mountComposer(true);
+        const composer = document.querySelector<HTMLElement>('.chat-drawer-input')!;
+        let height = 68;
+        Object.defineProperty(composer, 'offsetHeight', { configurable: true, get: () => height });
+        const { initChat } = await import('../chat.ts');
+        initChat();
+        expect(callbacks).toHaveLength(1);
+        callbacks[0]!();
+        expect(root.style.getPropertyValue('--chat-composer-height')).toBe('68px');
+        // The draft grows to five lines: the toast's place follows.
+        height = 148;
+        callbacks[0]!();
+        expect(root.style.getPropertyValue('--chat-composer-height')).toBe('148px');
+
+        // A new init releases the old observer and its value.
+        initChat();
+        expect(disconnectSpy).toHaveBeenCalledTimes(1);
+        expect(root.style.getPropertyValue('--chat-composer-height')).toBe('');
+        expect(callbacks).toHaveLength(2);
+      } finally {
+        vi.unstubAllGlobals();
+        root.style.removeProperty('--chat-composer-height');
+      }
+    });
+
     it('shows the number left from 400 and gives screen readers its sentence', async () => {
       const { wrapper, count, countValue, countText, input } = mountComposer();
       const { initChat } = await import('../chat.ts');

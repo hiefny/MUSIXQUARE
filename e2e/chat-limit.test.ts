@@ -732,6 +732,32 @@ test.describe('Chat message limit', () => {
     expectNoPageErrors(page);
   });
 
+  test('keeps a toast above the composer while the chat sheet is open', async ({ page }) => {
+    await openComposer(page);
+    const place = async (): Promise<{ bottom: string; gap: number; shown: boolean }> =>
+      page.evaluate(() => {
+        const toast = document.getElementById('toast')!;
+        const pill = document.getElementById('toast-msg')!.getBoundingClientRect();
+        const composer = document.querySelector('.chat-drawer-input')!.getBoundingClientRect();
+        return {
+          bottom: getComputedStyle(toast).bottom,
+          gap: composer.top - pill.bottom,
+          shown: toast.classList.contains('show'),
+        };
+      });
+    // A short draft leaves a toast at its usual place.
+    await setDraft(page, 20);
+    await expect.poll(async () => (await place()).bottom).toBe('110px');
+    // A cut paste grows the draft to its tallest; its toast keeps above it
+    // instead of covering the first lines.
+    await setDraft(page, 450);
+    await paste(page, 'b'.repeat(100));
+    await expect.poll(async () => (await place()).shown).toBe(true);
+    await expect.poll(async () => (await place()).gap).toBeGreaterThanOrEqual(8);
+    expect((await probe(page)).toasts).toEqual(['Message truncated to 500 characters']);
+    expectNoPageErrors(page);
+  });
+
   test('keeps the count over the send arrow in right-to-left text', async ({ page }) => {
     await openComposer(page);
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));

@@ -5229,6 +5229,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* While the chat sheet is open, a toast keeps 16px above its composer once
+     the composer grows that close to the toast's usual place, so a cut
+     paste's toast never sits on the draft. The sheet and the toast are both
+     fixed to the bottom, and src/ui/chat.ts writes the composer's height.
+     The IDs win over the playlist bar's place: the open sheet covers the bar. */
+  body:has(#chat-drawer.open) #toast {
+    bottom: max(var(--toast-rest-bottom), calc(var(--chat-composer-height, 0px) + 16px));
+  }
+
   /* ========================================
    App Dialog (replaces alert())
    ======================================== */

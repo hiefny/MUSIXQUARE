@@ -9,12 +9,14 @@
  * heartbeat request by its own 8 s deadline, renews a presence whose last
  * heartbeat failed as soon as the network is back ('online', or a channel the
  * slow rebuild opened), keeps heartbeating after the control channel's
- * recovery budget is spent (those heartbeats never rebuild the channel; a
- * rebuild runs as its own step every 60 s, on 'online' and on a visible
- * return, and never closes or revokes the session), keeps the new presence of
- * an in-room re-entry whose ticket or socket then failed (no fenced close, no
- * reload, hidden or not), adds 0 to 15 percent to each recovery wait, and
- * spreads the heartbeats that answer a realtime invalidation over 0 to 3 s.
+ * recovery budget is spent (the first such heartbeat after the first failure
+ * window when the recovery's last presence request had no answer, else after
+ * 15 s; those heartbeats never rebuild the channel; a rebuild runs as its own
+ * step every 60 s, on 'online' and on a visible return, and never closes or
+ * revokes the session), keeps the new presence of an in-room re-entry whose
+ * ticket or socket then failed (no fenced close, no reload, hidden or not),
+ * adds 0 to 15 percent to each recovery wait, and spreads the heartbeats that
+ * answer a realtime invalidation over 0 to 3 s.
  *
  * The real runtime, session controller and playback controller run here
  * against API and socket fakes. Math.random is pinned per row, so each jittered
@@ -218,15 +220,30 @@ async function join(): Promise<void> {
   reconfigure().mockClear();
 }
 
+/** The recovery's waits with Math.random pinned to 0.5: 7.5 percent added to each. */
+const RECOVERY_WAITS_AT_HALF_MS = [1_075, 2_150, 4_300, 8_600] as const;
+
 /**
  * The server control socket drops and every rebuild fails at its ticket
  * (the same refusal as the heartbeats get, or no answer). Recovery tries five
  * times (at once, then after 1, 2, 4 and 8 s with Math.random pinned to 0, or
- * the waits a row's draw gives) and then spends its budget.
+ * the waits a row's draw gives) and then spends its budget. The recovery's
+ * last `failedPresenceRequests` heartbeats get no answer, so they ask for no
+ * ticket; the ones before them have their answer.
  */
 async function loseControlChannelUntilExhausted(
   waitsMs: readonly number[] = [1_000, 2_000, 4_000, 8_000],
+  failedPresenceRequests = 0,
 ): Promise<void> {
+  if (failedPresenceRequests > 0) {
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      if (attempt <= 5 - failedPresenceRequests) {
+        heartbeat().mockResolvedValueOnce(proHeartbeat(snapshot()));
+      } else {
+        heartbeat().mockRejectedValueOnce(NO_ANSWER());
+      }
+    }
+  }
   ticket().mockRejectedValue(NO_ANSWER());
   socketOpen = false;
   expect(requestProRoomTransportRecovery()).toBe(true);
@@ -234,7 +251,7 @@ async function loseControlChannelUntilExhausted(
   for (const wait of waitsMs) {
     await vi.advanceTimersByTimeAsync(wait);
   }
-  expect(ticket()).toHaveBeenCalledTimes(5);
+  expect(ticket()).toHaveBeenCalledTimes(5 - failedPresenceRequests);
   expect(getState('network.signalingHealth').status).toBe('exhausted');
 }
 
@@ -549,6 +566,50 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
       expect(sentAfterExhaustion).toEqual([15_000, 17_000, 22_000, 37_000]);
     });
 
+    it.each([
+      { failed: 5, firstAfterMs: 3_000, row: 'none of the five answered: 3 s' },
+      { failed: 2, firstAfterMs: 3_000, row: 'the last two not answered: 3 s' },
+      { failed: 0, firstAfterMs: 15_000, row: 'all five answered: 15 s' },
+    ])(
+      'brings the first heartbeat after a spent budget forward only after a failed presence request ($row)',
+      async ({ failed, firstAfterMs }) => {
+        // 0.5 adds 7.5 percent to each recovery wait and draws the middle of
+        // the first failure window: 3 s.
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        await join();
+        await loseControlChannelUntilExhausted(RECOVERY_WAITS_AT_HALF_MS, failed);
+        const exhaustedAt = Date.now();
+        const sentAfterExhaustion: number[] = [];
+        heartbeat().mockImplementation(async () => {
+          sentAfterExhaustion.push(Date.now() - exhaustedAt);
+          return proHeartbeat(snapshot());
+        });
+
+        await vi.advanceTimersByTimeAsync(30_000);
+        // The loop goes on from that heartbeat at its interval.
+        expect(sentAfterExhaustion).toEqual([firstAfterMs, firstAfterMs + 15_000]);
+        expect(ticket()).toHaveBeenCalledTimes(5 - failed);
+      },
+    );
+
+    it('adds one early heartbeat after a spent budget, then keeps 15 s while the network stays down', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      await join();
+      await loseControlChannelUntilExhausted(RECOVERY_WAITS_AT_HALF_MS, 5);
+      const exhaustedAt = Date.now();
+      const sentAfterExhaustion: number[] = [];
+      heartbeat().mockImplementation(async () => {
+        sentAfterExhaustion.push(Date.now() - exhaustedAt);
+        throw NO_ANSWER();
+      });
+
+      await vi.advanceTimersByTimeAsync(50_000);
+      // It fails too, and the failure count is past the margin's two windows,
+      // so the loop is back on its interval.
+      expect(sentAfterExhaustion).toEqual([3_000, 18_000, 33_000, 48_000]);
+      expect(ticket()).not.toHaveBeenCalled();
+    });
+
     it('renews a presence whose heartbeats failed as soon as the network returns, before it lapses', async () => {
       // 0.5 adds 7.5 percent to each recovery wait: 1.075, 2.15, 4.3 and 8.6 s.
       vi.spyOn(Math, 'random').mockReturnValue(0.5);
@@ -596,6 +657,66 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
       expect(lastAcceptedAt).toBe(acceptedAt + 61_100);
       expect(enter()).not.toHaveBeenCalled();
       expect(getState('room.context').kind).toBe('pro');
+    });
+
+    it('renews a presence whose recovery heartbeats failed when the network is back with no online event, before it lapses', async () => {
+      // 0.5 adds 7.5 percent to each recovery wait (1.075, 2.15, 4.3 and 8.6 s)
+      // and draws the middle of the first failure window: 3 s.
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      await join();
+      // The room keeps a presence 45 s after the last heartbeat it accepted.
+      let online = true;
+      let lastAcceptedAt = Date.now();
+      heartbeat().mockImplementation(async () => {
+        if (!online) throw NO_ANSWER();
+        if (Date.now() - lastAcceptedAt > PRESENCE_TTL_MS) throw EXPIRED();
+        lastAcceptedAt = Date.now();
+        return proHeartbeat(snapshot());
+      });
+      ticket().mockImplementation(async () => {
+        if (!online) throw NO_ANSWER();
+        return signalingAccess();
+      });
+
+      // T: the loop heartbeat 15 s after joining is the last one accepted, and
+      // the radio drops right after it.
+      await vi.advanceTimersByTimeAsync(15_000);
+      const acceptedAt = Date.now();
+      expect(lastAcceptedAt).toBe(acceptedAt);
+      online = false;
+      // The phone finds its socket lost at T+14.9 s, just before the next loop
+      // heartbeat, and the recovery takes the slot.
+      await vi.advanceTimersByTimeAsync(14_900);
+      socketOpen = false;
+      expect(requestProRoomTransportRecovery()).toBe(true);
+      // None of its five presence requests has an answer; the budget is spent
+      // at T+31.025 s.
+      await vi.advanceTimersByTimeAsync(16_125);
+      expect(getState('network.signalingHealth').status).toBe('exhausted');
+      // The heartbeat accepted at T and the recovery's five.
+      expect(heartbeat()).toHaveBeenCalledTimes(6);
+
+      // The radio is back at T+31.1 s, and no 'online' event fires.
+      await vi.advanceTimersByTimeAsync(75);
+      online = true;
+      // The exhausted phase's first heartbeat waits the first failure window,
+      // not 15 s (T+46.025 s, after the lapse), and renews the presence at
+      // T+34.025 s.
+      await vi.advanceTimersByTimeAsync(2_924);
+      expect(heartbeat()).toHaveBeenCalledTimes(6);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(heartbeat()).toHaveBeenCalledTimes(7);
+      expect(lastAcceptedAt).toBe(acceptedAt + 34_025);
+
+      // The loop goes on from it at its interval, with no ticket, and the
+      // presence never lapsed.
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(heartbeat()).toHaveBeenCalledTimes(8);
+      expect(lastAcceptedAt).toBe(acceptedAt + 49_025);
+      expect(ticket()).not.toHaveBeenCalled();
+      expect(enter()).not.toHaveBeenCalled();
+      expect(getState('room.context').kind).toBe('pro');
+      expect(getState('network.signalingHealth').status).toBe('exhausted');
     });
 
     it('renews once a rebuilt channel shows the network is back while the last heartbeat failed', async () => {
@@ -649,6 +770,20 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
       expect(ticket()).toHaveBeenCalledTimes(5);
       expect(heartbeat()).toHaveBeenCalledTimes(heartbeats);
       expect(getManagedTimer(REBUILD_TIMER)).toBeNull();
+      expect(getManagedTimer(HEARTBEAT_TIMER)).toBeNull();
+    });
+
+    it('drops the early first heartbeat of a spent budget when the room is left', async () => {
+      await join();
+      await loseControlChannelUntilExhausted(undefined, 5);
+      // Its first heartbeat would go out 2 s from now (Math.random pinned to 0).
+      expect(getManagedTimer(HEARTBEAT_TIMER)).not.toBeNull();
+      requestProRoomLeave();
+      await vi.advanceTimersByTimeAsync(0);
+      const heartbeats = heartbeat().mock.calls.length;
+
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(heartbeat()).toHaveBeenCalledTimes(heartbeats);
       expect(getManagedTimer(HEARTBEAT_TIMER)).toBeNull();
     });
   });

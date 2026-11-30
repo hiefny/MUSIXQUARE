@@ -4085,7 +4085,13 @@ RO-58 owner-in-place
     `CONTROL_CHANNEL_RECOVERY_RETRY_MS` grows by a random 0 to
     `CONTROL_CHANNEL_RECOVERY_JITTER_RATIO`. When the budget is spent (phase `exhausted`) it still
     publishes exhaustion, then returns the slot to the ordinary loop and arms the rebuild timer
-    instead of clearing the slot. While exhausted every heartbeat passes
+    instead of clearing the slot. The phase's first heartbeat waits a draw from the first
+    `HEARTBEAT_FAILURE_RETRY_WINDOWS_MS` window, not the interval, when the failure count is above
+    zero (the recovery's last presence request had no answer): the last accepted heartbeat can
+    then be over 30 s old, and a network that returns without `online` must renew it before the
+    45 s lapse. With a count of zero (only the channel failed) it waits the interval. The loop and
+    its failure margin go on from that heartbeat, so a network that stays down gets this one early
+    request and no more. While exhausted every heartbeat passes
     `rebuildControlChannel: false` through `ProRoomSessionController.heartbeat` into `#accept`, so
     it commits and applies its snapshot without a ticket, and the channel is rebuilt as its own
     step (`rebuildExhaustedControlChannel` through `refreshSignalingCredential`: one ticket and one
@@ -4135,12 +4141,13 @@ RO-58 owner-in-place
   continue without a channel after a kept re-entry, publish signaling exhaustion and recovery.
 - **Deadline owner:** `runtime.ts`: each heartbeat request's `HEARTBEAT_REQUEST_TIMEOUT_MS`
   (longer than the App's 5 s wait for the PRO room Worker, shorter than the generic 15 s lifetime;
-  passed down per call), the failure windows (each armed after the failed request settled, so no
-  retry overlaps a request's deadline), the recovery budget `SIGNALING_RECOVERY_MAX_ATTEMPTS`, and
-  after it the rebuild timer. `stopLifecycle` and `startLifecycle` clear the three timers and reset
-  the failure count and the recovery phase.
+  passed down per call), the failure windows (each armed after the failed request settled, as is
+  the exhausted phase's first heartbeat, so no retry overlaps a request's deadline), the recovery
+  budget `SIGNALING_RECOVERY_MAX_ATTEMPTS`, and after it the rebuild timer. `stopLifecycle` and
+  `startLifecycle` clear the three timers and reset the failure count and the recovery phase.
 - **Timing-constant home:** `HEARTBEAT_INTERVAL_MS` (15 s), `HEARTBEAT_REQUEST_TIMEOUT_MS` (8 s),
-  `HEARTBEAT_FAILURE_RETRY_WINDOWS_MS` (2 to 4 s, then 5 to 8 s),
+  `HEARTBEAT_FAILURE_RETRY_WINDOWS_MS` (2 to 4 s, then 5 to 8 s; the first window also times the
+  exhausted phase's first heartbeat after a failed presence request),
   `INVALIDATION_HEARTBEAT_MAX_DELAY_MS` (3 s), `CONTROL_CHANNEL_RECOVERY_RETRY_MS`,
   `CONTROL_CHANNEL_RECOVERY_JITTER_RATIO` (15 percent) and `CONTROL_CHANNEL_REBUILD_INTERVAL_MS`
   (60 s), all in `runtime.ts`. The same `[1_000, 2_000, 4_000, 8_000, 15_000]` is the Standard
@@ -4160,7 +4167,8 @@ RO-58 owner-in-place
     the full recovery budget on Reconnect and stops the slow rebuild".
   - Teardown: `heartbeat-single-flight.test.ts` "does not let a reset flight enqueue work into the
     next room lifecycle"; `runtime-heartbeat-resilience.test.ts` "stops the slow rebuild and the
-    loop when the room is left" and "drops a waiting invalidation heartbeat when the room is left".
+    loop when the room is left", "drops the early first heartbeat of a spent budget when the room
+    is left" and "drops a waiting invalidation heartbeat when the room is left".
   - Visibility: `src/pro-room/__tests__/runtime-local-share-hold.test.ts` row "C: … keeps the
     presence heartbeat" and the two hide-and-show "D: … keeps the presence heartbeat" rows (the slot
     armed again after RO-21's hold stops the foreground repair, 2026-11-18);
@@ -4168,13 +4176,19 @@ RO-58 owner-in-place
     return", "keeps the slot a running recovery holds across a visible return" and "rebuilds the
     channel every 60 s, on online and on a visible return, until it is back".
   - The failure count and the network's return: `runtime-heartbeat-resilience.test.ts` "gives the
-    first failure after the budget is spent its quick retries", "renews at once on online after a
-    failed heartbeat instead of waiting for its retry", "sends no heartbeat on online while the
-    last presence request had its answer", "renews a presence whose heartbeats failed as soon as the
-    network returns, before it lapses" (a 16 s radio gap after a socket loss, against the room's
-    45 s lapse) and "renews once a rebuilt channel shows the network is back while the last
-    heartbeat failed"; `session-controller.test.ts` "tells the caller when the presence request has
-    its answer, before a failed channel rebuild".
+    first failure after the budget is spent its quick retries", "brings the first heartbeat after
+    a spent budget forward only after a failed presence request" (none of the recovery's five
+    presence requests answered, or the last two not: the first window; all five answered: the
+    interval), "adds one early heartbeat after a spent budget, then keeps 15 s while the network
+    stays down", "renews at once on online after a failed heartbeat instead of waiting for its
+    retry", "sends no heartbeat on online while the last presence request had its answer", "renews
+    a presence whose heartbeats failed as soon as the network returns, before it lapses" (a 16 s
+    radio gap after a socket loss, against the room's 45 s lapse), "renews a presence whose
+    recovery heartbeats failed when the network is back with no online event, before it lapses"
+    (a budget spent at T+31 s after the last accepted heartbeat at T, the network back with no
+    `online`, the presence renewed at T+34 s) and "renews once a rebuilt channel shows the network
+    is back while the last heartbeat failed"; `session-controller.test.ts` "tells the caller when
+    the presence request has its answer, before a failed channel rebuild".
   - The session is never closed by a rebuild: `runtime-heartbeat-resilience.test.ts` "never closes
     or revokes the session when a background rebuild fails" and
     `src/pro-room/__tests__/session-controller.test.ts` "never closes or revokes the session when a

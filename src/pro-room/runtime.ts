@@ -210,6 +210,8 @@ const HEARTBEAT_REQUEST_TIMEOUT_MS = 8_000;
  * The waits after one and after two failed heartbeats in a row, each drawn
  * at random inside its window so retries leave the failing second; after a
  * third failure the loop is back on HEARTBEAT_INTERVAL_MS. A success resets it.
+ * A spent control-channel recovery whose last presence request failed also
+ * waits the first window before the exhausted phase's first heartbeat.
  */
 const HEARTBEAT_FAILURE_RETRY_WINDOWS_MS = [
   [2_000, 4_000],
@@ -3343,12 +3345,13 @@ function withRecoveryJitter(delayMs: number): number {
 /**
  * Arm the presence loop in the RO-29 slot after a heartbeat settled:
  * HEARTBEAT_INTERVAL_MS, or a failure window after one or two failed requests
- * in a row. A running control-channel recovery holds the slot instead; it arms
- * the loop itself when it succeeds or spends its budget.
+ * in a row (`failuresInRow`, the failure count unless a caller passes its own).
+ * A running control-channel recovery holds the slot instead; it arms the loop
+ * itself when it succeeds or spends its budget.
  */
-function scheduleHeartbeatLoop(): void {
+function scheduleHeartbeatLoop(failuresInRow = heartbeatFailureStreak): void {
   if (controlChannelRecoveryPhase === 'recovering') return;
-  const retryWindow = HEARTBEAT_FAILURE_RETRY_WINDOWS_MS[heartbeatFailureStreak - 1];
+  const retryWindow = HEARTBEAT_FAILURE_RETRY_WINDOWS_MS[failuresInRow - 1];
   setManagedTimer(
     HEARTBEAT_TIMER,
     () => runHeartbeat(),
@@ -3411,7 +3414,14 @@ async function runControlChannelRecovery(generation: number): Promise<void> {
       // 'online' and on a visible return. Reconnect restarts the budget.
       controlChannelRecoveryPhase = 'exhausted';
       markProRoomTransportExhausted();
-      scheduleHeartbeatLoop();
+      // With a failure count above zero (the recovery's last presence request
+      // had no answer), the last accepted heartbeat can be over 30 s old by
+      // now, and a network that returns without 'online' must still renew it
+      // before the room's 45 s lapse: the phase's first heartbeat waits the
+      // first failure window, not the interval. The loop and its failure
+      // margin go on from it. With a count of zero (only the channel failed)
+      // it keeps the interval.
+      scheduleHeartbeatLoop(heartbeatFailureStreak > 0 ? 1 : 0);
       scheduleControlChannelRebuild();
       return;
     }

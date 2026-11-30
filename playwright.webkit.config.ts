@@ -18,6 +18,7 @@ export default defineConfig({
     'chat-copy-tap.test.ts',
     // Undo, whole characters at the cut and the number left; its IME rows skip.
     'chat-limit.test.ts',
+    'chat-undo-redo.test.ts',
     'debug-overlay-copy.test.ts',
     'maintenance-inline-logo.test.ts',
     'setup-carousel-autoplay.test.ts',

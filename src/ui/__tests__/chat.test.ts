@@ -459,6 +459,286 @@ describe('Chat Module', () => {
     },
   );
 
+  describe('composer clears through the editing commands', () => {
+    interface EditingCall {
+      command: string;
+      value: string | undefined;
+      /** The text the selection covered when the command ran. */
+      selected: string;
+      /** The focused element's id when the command ran. */
+      active: string;
+      /** The editing host's contentEditable when the command ran. */
+      editable: string | null;
+    }
+
+    /**
+     * jsdom has no contentEditable property: the app's writes land as a plain
+     * property, so read that first and the attribute otherwise.
+     */
+    function editableOf(host: HTMLElement): string | null {
+      const written = (host as { contentEditable?: unknown }).contentEditable;
+      return typeof written === 'string' ? written : host.getAttribute('contenteditable');
+    }
+
+    let savedExecCommand: PropertyDescriptor | undefined;
+
+    beforeEach(() => {
+      savedExecCommand = Object.getOwnPropertyDescriptor(document, 'execCommand');
+    });
+
+    afterEach(() => {
+      if (savedExecCommand) Object.defineProperty(document, 'execCommand', savedExecCommand);
+      else Reflect.deleteProperty(document, 'execCommand');
+    });
+
+    /**
+     * A browser's editing commands, as jsdom has none: 'apply' edits the
+     * selection and fires the trusted input a browser would, 'refuse' returns
+     * false, 'throw' throws, 'noop' reports success without editing. Like a
+     * browser, it refuses where the host is not editable (a muted composer).
+     */
+    function installEditingCommands(mode: 'apply' | 'refuse' | 'throw' | 'noop' = 'apply') {
+      const calls: EditingCall[] = [];
+      const execCommand = vi.fn((command: string, _showUi?: boolean, value?: string): boolean => {
+        const selection = window.getSelection();
+        const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+        const container = range?.commonAncestorContainer ?? null;
+        const element =
+          container instanceof Element ? container : (container?.parentElement ?? null);
+        const host = element?.closest<HTMLElement>('[contenteditable]') ?? null;
+        calls.push({
+          command,
+          value,
+          selected: range?.toString() ?? '',
+          active: (document.activeElement as HTMLElement | null)?.id ?? '',
+          editable: host ? editableOf(host) : null,
+        });
+        if (mode === 'refuse' || !range || !host) return false;
+        if (editableOf(host) === 'false') return false;
+        if (mode === 'throw') throw new DOMException('refused', 'InvalidStateError');
+        if (mode === 'noop') return true;
+        range.deleteContents();
+        if (command === 'insertText' && value) {
+          const node = document.createTextNode(value);
+          range.insertNode(node);
+          range.setStartAfter(node);
+          range.collapse(true);
+          selection!.removeAllRanges();
+          selection!.addRange(range);
+        }
+        host.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            inputType: command === 'delete' ? 'deleteContentBackward' : 'insertText',
+            data: command === 'insertText' ? (value ?? null) : null,
+          }),
+        );
+        return true;
+      });
+      Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+      return { execCommand, calls };
+    }
+
+    /** The app's own markup, with initChat run and the composer holding `draft`. */
+    async function mountAppComposer(draft: string) {
+      const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+      document.body.innerHTML = page.body.innerHTML;
+      setState('network.appRole', 'host');
+      const chat = await import('../chat.ts');
+      chat.initChat();
+      const input = document.getElementById('chat-input') as HTMLDivElement;
+      const dummy = document.getElementById('chat-ime-dummy') as HTMLInputElement;
+      input.focus();
+      input.textContent = draft;
+      return { ...chat, input, dummy };
+    }
+
+    function callOrder(mock: { mock: { invocationCallOrder: number[] } }): number[] {
+      return mock.mock.invocationCallOrder;
+    }
+
+    it('empties a sent message as one edit before the dummy hand-off', async () => {
+      const { sendChatMessage, input, dummy } = await mountAppComposer('hello there');
+      const { execCommand, calls } = installEditingCommands();
+      const clear = vi.spyOn(input, 'replaceChildren');
+      const dummyFocus = vi.spyOn(dummy, 'focus');
+      const inputFocus = vi.spyOn(input, 'focus');
+      const textAtDummyFocus: string[] = [];
+      dummy.addEventListener('focus', () => textAtDummyFocus.push(input.textContent ?? ''));
+
+      sendChatMessage();
+
+      expect(calls).toEqual([
+        {
+          command: 'delete',
+          value: undefined,
+          selected: 'hello there',
+          active: 'chat-input',
+          editable: 'true',
+        },
+      ]);
+      expect(clear).not.toHaveBeenCalled();
+      expect(input.textContent).toBe('');
+      expect(input.innerHTML).toBe('');
+      // The clear comes first; the hand-off then finds an empty composer.
+      expect(textAtDummyFocus).toEqual(['']);
+      expect(dummyFocus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(inputFocus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(callOrder(execCommand)[0]).toBeLessThan(callOrder(dummyFocus)[0]!);
+      expect(callOrder(dummyFocus)[0]).toBeLessThan(callOrder(inputFocus)[0]!);
+      expect(document.activeElement).toBe(input);
+      // The caret sits in the empty composer, which ends the delete's typing step.
+      const selection = window.getSelection()!;
+      expect(selection.rangeCount).toBe(1);
+      expect(selection.getRangeAt(0).collapsed).toBe(true);
+      expect(input.contains(selection.anchorNode)).toBe(true);
+    });
+
+    it.each(['refuse', 'throw', 'noop'] as const)(
+      'clears directly inside the hand-off when the command does not (%s)',
+      async (mode) => {
+        // A draft of its own: the same text sent again within 500 ms is dropped.
+        const { sendChatMessage, input, dummy } = await mountAppComposer(`still here (${mode})`);
+        const { calls } = installEditingCommands(mode);
+        const order: string[] = [];
+        const replaceChildren = input.replaceChildren.bind(input);
+        vi.spyOn(input, 'replaceChildren').mockImplementation((...nodes) => {
+          order.push('clear');
+          replaceChildren(...nodes);
+        });
+        const focusDummy = dummy.focus.bind(dummy);
+        vi.spyOn(dummy, 'focus').mockImplementation((options) => {
+          order.push('dummy-focus');
+          focusDummy(options);
+        });
+        const focusInput = input.focus.bind(input);
+        vi.spyOn(input, 'focus').mockImplementation((options) => {
+          order.push('focus');
+          focusInput(options);
+        });
+
+        expect(() => sendChatMessage()).not.toThrow();
+
+        expect(calls.map((call) => call.command)).toEqual(['delete']);
+        expect(order).toEqual(['dummy-focus', 'clear', 'focus']);
+        expect(input.textContent).toBe('');
+        expect(document.activeElement).toBe(input);
+      },
+    );
+
+    it('clears through the command when the send button is pressed from the keyboard', async () => {
+      const { input } = await mountAppComposer('from the button');
+      const { calls } = installEditingCommands();
+      const sendButton = document.getElementById('btn-chat-send')!;
+      sendButton.focus();
+      expect(document.activeElement).toBe(sendButton);
+
+      sendButton.dispatchEvent(
+        new MouseEvent('click', { button: 0, detail: 0, bubbles: true, cancelable: true }),
+      );
+
+      expect(calls).toEqual([
+        expect.objectContaining({
+          command: 'delete',
+          selected: 'from the button',
+          active: 'chat-input',
+        }),
+      ]);
+      expect(input.textContent).toBe('');
+      expect(document.activeElement).toBe(input);
+    });
+
+    it('clears a local command as one edit before the editable reset', async () => {
+      const { sendChatMessage, input } = await mountAppComposer('/help');
+      const { calls } = installEditingCommands();
+      const clear = vi.spyOn(input, 'replaceChildren');
+
+      sendChatMessage();
+
+      // The delete ran while the composer was still editable, before the
+      // false/true toggle; nothing was cleared directly.
+      expect(calls).toEqual([
+        expect.objectContaining({ command: 'delete', selected: '/help', editable: 'true' }),
+      ]);
+      expect(clear).not.toHaveBeenCalled();
+      expect(input.textContent).toBe('');
+      expect(input.contentEditable).toBe('true');
+      expect(document.activeElement).toBe(input);
+      expect(document.querySelector('.chat-group.system')?.textContent).toContain(
+        'chat.cmd_help_title',
+      );
+    });
+
+    it('clears a muted local command directly and keeps the composer read-only', async () => {
+      // Not '/help' again: the same text sent again within 500 ms is dropped.
+      const { sendChatMessage, input } = await mountAppComposer('/users');
+      setState('network.chatMuted', true);
+      expect(input.contentEditable).toBe('false');
+      const { calls } = installEditingCommands();
+      const clear = vi.spyOn(input, 'replaceChildren');
+
+      sendChatMessage();
+
+      // A browser refuses the command on a composer that is not editable.
+      expect(calls.map((call) => call.editable)).toEqual(['false']);
+      expect(clear).toHaveBeenCalledOnce();
+      expect(input.textContent).toBe('');
+      expect(input.contentEditable).toBe('false');
+    });
+
+    it('replaces the draft with a completed command as one edit', async () => {
+      const { input } = await mountAppComposer('/');
+      const { calls } = installEditingCommands();
+      const selection = window.getSelection()!;
+      const caret = document.createRange();
+      caret.setStart(input.firstChild!, 1);
+      caret.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(caret);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.getAttribute('aria-expanded')).toBe('true');
+      const textBefore = vi.spyOn(input, 'textContent', 'set');
+
+      const complete = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(complete);
+
+      expect(complete.defaultPrevented).toBe(true);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toEqual(
+        expect.objectContaining({ command: 'insertText', selected: '/', active: 'chat-input' }),
+      );
+      expect(calls[0]!.value).toMatch(/^\/\w+ $/);
+      expect(input.textContent).toBe(calls[0]!.value);
+      // The whole text went through the command, not a direct write.
+      expect(textBefore).not.toHaveBeenCalled();
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(input);
+    });
+
+    it('leaves a composer that initChat did not wire to the direct clear', async () => {
+      await mountAppComposer('wired');
+      const { calls } = installEditingCommands();
+      // Another composer element, as after the markup was replaced.
+      document.body.innerHTML =
+        '<div id="chat-messages"></div><div id="chat-input" contenteditable="true" tabindex="0">' +
+        'other</div><input id="chat-ime-dummy">';
+      const { sendChatMessage } = await import('../chat.ts');
+      const other = document.getElementById('chat-input') as HTMLDivElement;
+      other.focus();
+      const clear = vi.spyOn(other, 'replaceChildren');
+
+      sendChatMessage();
+
+      expect(calls).toEqual([]);
+      expect(clear).toHaveBeenCalledOnce();
+      expect(other.textContent).toBe('');
+    });
+  });
+
   it('bounds a pasted notice at paste time and flashes the limit underline', async () => {
     const { MAX_MSG_LENGTH, MSG } = await import('../../core/constants.ts');
     document.body.innerHTML =

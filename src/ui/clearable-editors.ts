@@ -128,16 +128,56 @@ function focusWithoutScrolling(editor: ClearableEditor): void {
   }
 }
 
+/**
+ * Clears a focused contenteditable editor as one edit through the browser's
+ * editing commands, so native undo records it: undo brings the text back and
+ * redo clears it again. A direct DOM clear leaves history steps that point at
+ * the removed text, and redo then puts it back on top of what was typed since
+ * (the chat composer doubled, past its 500 limit). False when text is left
+ * (no editing commands, as in jsdom, or a refused command); the caller then
+ * clears it directly. The collapsed caret placed afterwards ends the delete's
+ * typing step, so the next keystroke starts an undo step of its own.
+ */
+function clearContentEditorAsEdit(editor: HTMLElement): boolean {
+  const ownerDocument = editor.ownerDocument;
+  // Selecting inside an editor focuses it, so act only where focus already is.
+  if (ownerDocument.activeElement !== editor) return false;
+  if (typeof ownerDocument.execCommand !== 'function') return false;
+  const selection = ownerDocument.defaultView?.getSelection();
+  if (!selection) return false;
+  try {
+    const all = ownerDocument.createRange();
+    all.selectNodeContents(editor);
+    selection.removeAllRanges();
+    selection.addRange(all);
+    ownerDocument.execCommand('delete', false);
+  } catch {
+    return false;
+  }
+  // A command run from a script can report success without removing
+  // anything, and an editor's own beforeinput can cancel it.
+  if (editorText(editor) !== '') return false;
+  const caret = ownerDocument.createRange();
+  caret.selectNodeContents(editor);
+  caret.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(caret);
+  return true;
+}
+
 function clearEditor(editor: ClearableEditor): void {
   if (!isClearableEditor(editor)) return;
 
   focusWithoutScrolling(editor);
   if (isInputElement(editor) || isTextAreaElement(editor)) {
     editor.value = '';
-  } else {
+  } else if (!clearContentEditorAsEdit(editor)) {
     editor.replaceChildren();
   }
 
+  // Kept after a clear through the editing commands too: every editor's
+  // handler is harmless on an empty value, and this is the one input that
+  // never reports a composition, which the chat composer ends on.
   dispatchEditingEvent(editor, 'input');
   dispatchEditingEvent(editor, 'change');
 }

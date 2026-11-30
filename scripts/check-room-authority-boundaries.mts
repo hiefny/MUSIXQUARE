@@ -344,9 +344,9 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
   [
     'src/pro-room/network-bridge.ts',
     [
-      "write-object:appRole @ method:#open :: 'network.appRole': 'host'",
+      "write-object:appRole @ method:#projectRoom :: 'network.appRole': 'host'",
       "write-object:appRole @ method:disconnect :: 'network.appRole': 'idle'",
-      "write-object:isOperator @ method:#open :: 'network.isOperator': true",
+      "write-object:isOperator @ method:#projectRoom :: 'network.isOperator': true",
       "write-object:isOperator @ method:disconnect :: 'network.isOperator': false",
     ],
   ],

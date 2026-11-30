@@ -152,6 +152,129 @@ describe('clear button behavior', () => {
     expect(document.activeElement).toBe(editor);
   });
 
+  describe('contenteditable clears through the editing commands', () => {
+    let savedExecCommand: PropertyDescriptor | undefined;
+
+    beforeEach(() => {
+      savedExecCommand = Object.getOwnPropertyDescriptor(document, 'execCommand');
+    });
+
+    afterEach(() => {
+      if (savedExecCommand) Object.defineProperty(document, 'execCommand', savedExecCommand);
+      else Reflect.deleteProperty(document, 'execCommand');
+    });
+
+    /**
+     * A browser's editing commands, as jsdom has none: 'apply' deletes the
+     * selection and fires the trusted input a browser would, 'refuse' returns
+     * false, 'throw' throws, 'noop' reports success without editing.
+     */
+    function installEditingCommands(mode: 'apply' | 'refuse' | 'throw' | 'noop') {
+      const calls: Array<{ command: string; selected: string; active: Element | null }> = [];
+      const execCommand = vi.fn((command: string): boolean => {
+        const selection = window.getSelection();
+        const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+        calls.push({ command, selected: range?.toString() ?? '', active: document.activeElement });
+        if (mode === 'refuse' || !range) return false;
+        if (mode === 'throw') throw new DOMException('refused', 'InvalidStateError');
+        if (mode === 'noop') return true;
+        const container = range.commonAncestorContainer;
+        const host = (container instanceof Element ? container : container.parentElement)?.closest(
+          '[contenteditable]',
+        );
+        range.deleteContents();
+        host?.dispatchEvent(
+          new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+        );
+        return true;
+      });
+      Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+      return { execCommand, calls };
+    }
+
+    function mountRichEditor(): { editor: HTMLDivElement; events: string[] } {
+      const editor = document.createElement('div');
+      editor.id = 'rich-editor';
+      editor.setAttribute('contenteditable', 'true');
+      editor.innerHTML = '<span>hello</span><br><b>world</b>';
+      renderRect(editor);
+      document.body.appendChild(editor);
+      const events: string[] = [];
+      editor.addEventListener('input', (event) =>
+        events.push(`input:${(event as InputEvent).isTrusted ? 'trusted' : 'synthetic'}`),
+      );
+      editor.addEventListener('change', () => events.push('change'));
+      return { editor, events };
+    }
+
+    it('deletes the whole text as one edit, keeps the event contract and ends the typing step', () => {
+      const { editor, events } = mountRichEditor();
+      const { calls } = installEditingCommands('apply');
+      const clear = vi.spyOn(editor, 'replaceChildren');
+      controller = initClearableEditors();
+
+      clearButtonFor(editor.id)?.click();
+
+      expect(calls).toEqual([{ command: 'delete', selected: 'helloworld', active: editor }]);
+      expect(clear).not.toHaveBeenCalled();
+      expect(editor.innerHTML).toBe('');
+      // The command's own input (synthetic here, trusted in a browser), then
+      // the clear button's input and change, as before.
+      expect(events).toEqual(['input:synthetic', 'input:synthetic', 'change']);
+      expect(document.activeElement).toBe(editor);
+      const selection = window.getSelection()!;
+      expect(selection.getRangeAt(0).collapsed).toBe(true);
+      expect(editor.contains(selection.anchorNode)).toBe(true);
+    });
+
+    it.each(['refuse', 'throw', 'noop'] as const)(
+      'clears directly when the command does not (%s)',
+      (mode) => {
+        const { editor, events } = mountRichEditor();
+        const { calls } = installEditingCommands(mode);
+        const clear = vi.spyOn(editor, 'replaceChildren');
+        controller = initClearableEditors();
+
+        expect(() => clearButtonFor(editor.id)?.click()).not.toThrow();
+
+        expect(calls.map((call) => call.command)).toEqual(['delete']);
+        expect(clear).toHaveBeenCalledOnce();
+        expect(editor.innerHTML).toBe('');
+        expect(events).toEqual(['input:synthetic', 'change']);
+      },
+    );
+
+    it('does not select inside an editor that did not take focus', () => {
+      const { editor, events } = mountRichEditor();
+      const { calls } = installEditingCommands('apply');
+      const clear = vi.spyOn(editor, 'replaceChildren');
+      vi.spyOn(editor, 'focus').mockImplementation(() => undefined);
+      controller = initClearableEditors();
+
+      clearButtonFor(editor.id)?.click();
+
+      expect(calls).toEqual([]);
+      expect(clear).toHaveBeenCalledOnce();
+      expect(editor.innerHTML).toBe('');
+      expect(events).toEqual(['input:synthetic', 'change']);
+    });
+
+    it('leaves native inputs to their value', () => {
+      const input = document.createElement('input');
+      input.id = 'plain';
+      input.value = 'plain text';
+      renderRect(input);
+      document.body.appendChild(input);
+      const { calls } = installEditingCommands('apply');
+      controller = initClearableEditors();
+
+      clearButtonFor(input.id)?.click();
+
+      expect(calls).toEqual([]);
+      expect(input.value).toBe('');
+    });
+  });
+
   it('does not clear a field that becomes ineligible before activation', () => {
     const password = document.createElement('input');
     password.id = 'sensitive';

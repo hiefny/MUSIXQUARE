@@ -1146,6 +1146,19 @@ let _takeUnspokenLimitCut: () => boolean = () => false;
  */
 let _chatSheetVisibility: ((visible: boolean) => void) | null = null;
 
+/**
+ * Empties the composer as one edit through the browser's editing commands,
+ * wired by initChat. Native undo then records the clear like any other edit:
+ * undo after a send brings the sent text back, redo empties it again, and
+ * neither can replay text that a direct DOM clear left behind in the history
+ * (redo used to put a sent message back twice, past the 500 limit). It
+ * focuses the composer first when focus is elsewhere, as selecting inside it
+ * would. False when text is left: no editing commands (jsdom), a composer
+ * that is not editable (muted), a refused command, or an element that is not
+ * the composer initChat wired. The caller then clears it directly, as before.
+ */
+let _clearComposerAsEdit: (input: HTMLElement) => boolean = () => false;
+
 function boundChatSubmission(text: string): string {
   if (text.length > MAX_MSG_LENGTH || _takeUnspokenLimitCut()) {
     // The composer's cut: whole characters only, so the sender's own copy
@@ -1156,9 +1169,19 @@ function boundChatSubmission(text: string): string {
   return text;
 }
 
-function resetChatEditable(input: HTMLDivElement): void {
+/**
+ * Empties the composer for a local command. `asEdit` clears it through the
+ * editing commands first (see _clearComposerAsEdit), which may focus it;
+ * false where focus has moved on. The account dialog that PRO /nick opens
+ * already makes the composer inert, so neither focus nor a selection inside
+ * it could take focus back there; this guards a later command that moves
+ * focus without that.
+ */
+function resetChatEditable(input: HTMLDivElement, asEdit = true): void {
+  if (asEdit) _clearComposerAsEdit(input);
   input.contentEditable = 'false';
-  input.replaceChildren();
+  // Only text the editing commands did not clear goes directly.
+  if (input.textContent) input.replaceChildren();
   void input.offsetHeight; // Force reflow
   input.contentEditable = getState('network.chatMuted') ? 'false' : 'true';
 }
@@ -1202,7 +1225,7 @@ export function sendChatMessage(): void {
     _lastSentText = submissionText;
     _lastSentTs = now;
     const restoreInputFocus = !needsTransportAdmission || document.activeElement === input;
-    resetChatEditable(input);
+    resetChatEditable(input, restoreInputFocus);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     // Commands may open an account dialog; do not steal its newly moved focus.
     if (restoreInputFocus) input.focus();
@@ -1331,12 +1354,17 @@ export function sendChatMessage(): void {
   // Keyboard stays up because iOS preserves it across focusable
   // elements inside the same user-gesture stack.
   //
+  // The clear comes first, through the editing commands, so undo records it
+  // (_clearComposerAsEdit). The hand-off then ends the keyboard session that
+  // typed the message, and focus comes back to an empty composer, as before.
+  _clearComposerAsEdit(input);
   const dummy = getUiElement('chat-ime-dummy') as HTMLInputElement | null;
   if (dummy) {
     // Keep the synchronous IME handoff without scrolling RTL overflow containers
     // toward the off-screen dummy or shifting the visible composer afterward.
     dummy.focus({ preventScroll: true });
-    input.replaceChildren();
+    // Text the editing commands did not clear goes here, as it always did.
+    if (input.textContent) input.replaceChildren();
     input.focus({ preventScroll: true });
   } else {
     // Last-resort reset for unexpected DOM; it may not fully clear the iOS buffer.
@@ -1587,7 +1615,9 @@ export function initChat(): void {
     // composition is never cut, and only its commit is trimmed, once, at
     // compositionend; a cut lands where a whole character ends
     // (fitToMessageLength, shared with boundChatSubmission). Nothing here moves
-    // focus: the #chat-ime-dummy hand-off belongs to sendChatMessage alone.
+    // focus on its own: only the clear that a send or a local command asks for
+    // (clearAsEdit) focuses the composer when focus is elsewhere, and the
+    // #chat-ime-dummy hand-off belongs to sendChatMessage alone.
     let _isComposing = false;
     let _compositionStart = 0;
     let _pendingInsertStart: number | null = null;
@@ -1618,10 +1648,20 @@ export function initChat(): void {
       return chatInput!.textContent || '';
     }
 
-    /** Write text to contenteditable div and place cursor at end */
+    /**
+     * Replaces the whole text as one undoable edit (undo brings back what it
+     * replaced) and places the caret at the end. A muted composer keeps its text.
+     */
     function setInputValue(text: string): void {
-      chatInput!.textContent = text;
-      applyUserTextFontFallback(chatInput!, text);
+      const selection = window.getSelection();
+      if (selection) {
+        const all = document.createRange();
+        all.selectNodeContents(chatInput!);
+        selection.removeAllRanges();
+        selection.addRange(all);
+      }
+      runEditingCommand('insertText', text);
+      applyUserTextFontFallback(chatInput!, getInputValue());
       // Place cursor at end
       if (text) {
         const sel = window.getSelection();
@@ -1733,6 +1773,45 @@ export function initChat(): void {
       // muted composer, and the text then stays as it is.
       if (!applied && chatInput!.isContentEditable !== false) replaceSelectionWithoutHistory(text);
     }
+
+    /**
+     * The composer's clear as one edit (see _clearComposerAsEdit). There is no
+     * fallback here: the caller clears what is left directly, at the point it
+     * always did. The collapsed caret placed afterwards ends the delete's
+     * typing step, so the next keystroke starts an undo step of its own.
+     */
+    function clearAsEdit(input: HTMLElement): boolean {
+      if (input !== chatInput) return false;
+      if (!getInputValue()) return true;
+      // jsdom has no isContentEditable, so only a real false stops here.
+      if (chatInput!.isContentEditable === false) return false;
+      if (typeof document.execCommand !== 'function') return false;
+      const selection = window.getSelection();
+      if (!selection) return false;
+      if (document.activeElement !== chatInput) chatInput!.focus({ preventScroll: true });
+      const all = document.createRange();
+      all.selectNodeContents(chatInput!);
+      selection.removeAllRanges();
+      selection.addRange(all);
+      _isProgrammaticEdit = true;
+      try {
+        document.execCommand('delete', false);
+      } catch {
+        // The text stays for the caller to clear.
+      } finally {
+        _isProgrammaticEdit = false;
+      }
+      // A command run from a script can report success without removing
+      // anything, so the result is what the composer holds now.
+      if (getInputValue()) return false;
+      const caret = document.createRange();
+      caret.selectNodeContents(chatInput!);
+      caret.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(caret);
+      return true;
+    }
+    _clearComposerAsEdit = clearAsEdit;
 
     /**
      * Inserts `raw` over `span` (the selection when null), cut to the room the
@@ -1974,6 +2053,7 @@ export function initChat(): void {
       () => {
         clearManagedTimer(CHAT_LIMIT_FLASH_TIMER);
         _takeUnspokenLimitCut = () => false;
+        if (_clearComposerAsEdit === clearAsEdit) _clearComposerAsEdit = () => false;
         if (_chatSheetVisibility === onChatSheetVisibility) _chatSheetVisibility = null;
         _isLimitShaking = false;
         _limitEpisodeLength = -1;

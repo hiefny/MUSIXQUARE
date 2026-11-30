@@ -227,6 +227,16 @@ function bindEditor(editor: HTMLElement): void {
     normalizeDraft(editor);
   });
   editor.addEventListener('beforeinput', (event) => {
+    // No undo or redo in this short number field. It rewrites its own text
+    // directly (renderEditorValue on blur, normalizeDraft on input), so native
+    // undo and redo would put back text nodes it has already replaced, and
+    // normalizeDraft would merge them into another offset: "+120" put back
+    // beside a redrawn "+120" became "+12012", committed as 9999 ms. Typing a
+    // value, the nudge buttons and Reset stay.
+    if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
+      event.preventDefault();
+      return;
+    }
     if (event.inputType !== 'insertParagraph' && event.inputType !== 'insertLineBreak') return;
     event.preventDefault();
     if (!event.isComposing && !isComposing) completeEdit();

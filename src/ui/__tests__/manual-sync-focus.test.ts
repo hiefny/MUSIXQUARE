@@ -169,6 +169,37 @@ describe('manual sync initial editor selection', () => {
     },
   );
 
+  it('takes no native undo or redo, so a redrawn value is never merged with a removed one', () => {
+    setState('sync.localOffset', 0.12);
+    openDemoSyncRuntime();
+    const commits = vi.fn();
+    const unsubscribe = bus.on('sync:set-manual-offset', commits);
+    try {
+      for (const inputType of ['historyUndo', 'historyRedo']) {
+        const history = new InputEvent('beforeinput', {
+          inputType,
+          bubbles: true,
+          cancelable: true,
+        });
+        editor().dispatchEvent(history);
+        expect(history.defaultPrevented, inputType).toBe(true);
+      }
+      // Ordinary edits still reach the browser.
+      const typing = new InputEvent('beforeinput', {
+        inputType: 'insertText',
+        data: '5',
+        bubbles: true,
+        cancelable: true,
+      });
+      editor().dispatchEvent(typing);
+      expect(typing.defaultPrevented).toBe(false);
+      expect(editor().textContent).toBe('+120');
+      expect(commits).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it('rejects a draft for a different offset target even before the UI refreshes', () => {
     setState('playback.mode', 'file');
     setState('sync.youtubeLocalOffset', 0.75);

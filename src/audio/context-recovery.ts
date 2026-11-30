@@ -2720,7 +2720,11 @@ let outputKeepaliveSeat: { readonly context: AudioContext; readonly bindingToken
   null;
 /** The keepalive while it plays: one at most, on the seated context. */
 let outputKeepalive: OutputKeepalive | null = null;
-/** A pagehide stops the keepalive until a pageshow returns the page. */
+/**
+ * A pagehide stops the keepalive until a pageshow or a visible return brings
+ * the page back: a stalled iOS navigation can foreground the same document
+ * with no pageshow (session-reset.ts).
+ */
 let outputKeepalivePageHidden = false;
 
 /**
@@ -2732,9 +2736,10 @@ let outputKeepalivePageHidden = false;
  * exact digital silence between tracks or during a pause. Its level and
  * frequency, and why, are in context-protocol.ts. Every change that can
  * start or stop it calls this: the binding, a room change, the context's
- * close, pagehide and pageshow. It never resumes or suspends the context: a
- * context parked for a recovery tap stays parked, and its nodes play again
- * when the context runs, through any suspend and resume of its own context.
+ * close, pagehide, pageshow and a visible return. It never resumes or
+ * suspends the context: a context parked for a recovery tap stays parked,
+ * and its nodes play again when the context runs, through any suspend and
+ * resume of its own context.
  */
 function syncOutputKeepalive(): void {
   const seat = outputKeepaliveSeat;
@@ -3082,8 +3087,9 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
   // The output keepalive plays on the context this binding seats while a PRO
-  // room session is active (App 9.0.850); a room change, a pagehide or a
-  // pageshow asks again, and the disposer takes it off this context.
+  // room session is active (App 9.0.850); a room change, a pagehide, a
+  // pageshow or a visible return asks again, and the disposer takes it off
+  // this context.
   const handleKeepalivePageHide = (): void => {
     outputKeepalivePageHidden = true;
     syncOutputKeepalive();
@@ -3092,10 +3098,16 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
     outputKeepalivePageHidden = false;
     syncOutputKeepalive();
   };
+  // Apart from handleVisibilityChange, which returns early once this
+  // binding is no longer the active one (a closed context clears it).
+  const handleKeepaliveVisibleReturn = (): void => {
+    if (document.visibilityState === 'visible') handleKeepalivePageShow();
+  };
   outputKeepaliveSeat = { context, bindingToken };
   const disposeKeepaliveRoomObserver = bus.on('state:room.context', syncOutputKeepalive);
   window.addEventListener('pagehide', handleKeepalivePageHide);
   window.addEventListener('pageshow', handleKeepalivePageShow);
+  document.addEventListener('visibilitychange', handleKeepaliveVisibleReturn);
   syncOutputKeepalive();
 
   return () => {
@@ -3112,6 +3124,7 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
     disposeKeepaliveRoomObserver();
     window.removeEventListener('pagehide', handleKeepalivePageHide);
     window.removeEventListener('pageshow', handleKeepalivePageShow);
+    document.removeEventListener('visibilitychange', handleKeepaliveVisibleReturn);
     if (outputKeepaliveSeat?.bindingToken === bindingToken) {
       outputKeepaliveSeat = null;
       syncOutputKeepalive();

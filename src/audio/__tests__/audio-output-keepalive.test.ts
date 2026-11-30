@@ -344,6 +344,64 @@ describe('the PRO room output keepalive (RO-01 owner rows, real owners; App 9.0.
     expect(nativeCalls(fake)).toEqual([]);
   });
 
+  it('plays again in the next PRO room after a pagehide that only a visible return followed (a stalled navigation, no pageshow)', async () => {
+    const fake = new FakeNativeAudioContext();
+    const record = recordNodes(fake);
+    const o = await loadOwners(fake);
+    bind(o, fake);
+    o.setState('room.context', PRO_ROOM);
+    const first = expectKeepalive(record);
+
+    // An iOS session-reset navigation: the page hides, reaches pagehide and
+    // leaves the room.
+    setVisibility('hidden');
+    window.dispatchEvent(new Event('pagehide'));
+    o.setState('room.context', NO_ROOM);
+    expectStopped(first.oscillator);
+
+    // The replacement never commits, and Safari only foregrounds the old
+    // document: a visible visibilitychange and no pageshow. Out of a room,
+    // nothing plays.
+    setVisibility('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(playing(record)).toEqual([]);
+
+    // The user joins a PRO room again from that screen.
+    o.setState('room.context', { ...PRO_ROOM, roomId: '234567' });
+    const second = expectKeepalive(record);
+    expect(second.oscillator).not.toBe(first.oscillator);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(oscillators(record)).toEqual([first.oscillator, second.oscillator]);
+    expectKeepalive(record);
+    expect(nativeCalls(fake)).toEqual([]);
+  });
+
+  it('plays again at a visible return with no pageshow while the room lasts', async () => {
+    const fake = new FakeNativeAudioContext();
+    const record = recordNodes(fake);
+    const o = await loadOwners(fake);
+    bind(o, fake);
+    o.setState('room.context', PRO_ROOM);
+    const first = expectKeepalive(record);
+
+    setVisibility('hidden');
+    window.dispatchEvent(new Event('pagehide'));
+    expectStopped(first.oscillator);
+    // Still hidden: nothing plays yet.
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(playing(record)).toEqual([]);
+
+    // The same document comes back to the front with no pageshow.
+    setVisibility('visible');
+    const second = expectKeepalive(record);
+    expect(second.oscillator).not.toBe(first.oscillator);
+    // A pageshow after it adds no second one.
+    window.dispatchEvent(new Event('pageshow'));
+    expect(oscillators(record)).toEqual([first.oscillator, second.oscillator]);
+    expectKeepalive(record);
+    expect(nativeCalls(fake)).toEqual([]);
+  });
+
   it('keeps playing while the page is hidden (the screen off) and when it shows again', async () => {
     const fake = new FakeNativeAudioContext();
     const record = recordNodes(fake);

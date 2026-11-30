@@ -367,8 +367,10 @@ RO-58 owner-in-place
   entry, keeps it through an in-room re-entry and resets it through `resetRoomContext` when the
   session ends (its `cleared` observer: a leave, a terminal end, a re-entry that fails), and the
   session leave in `src/network/peer.ts` resets it too. It stops when the room context leaves a
-  PRO room, at pagehide (and plays again at a pageshow while the room lasts), when its binding
-  is disposed and when its context closes; the next binding seats it on a new context. It never
+  PRO room, at pagehide (and plays again at a pageshow or a visible return while the room lasts:
+  a stalled iOS navigation can bring the same document back with only a visible
+  `visibilitychange`, as `src/core/session-reset.ts` handles), when its binding is disposed and
+  when its context closes; the next binding seats it on a new context. It never
   resumes or suspends the context: a context parked for a recovery tap stays parked, its nodes
   play again whenever their context runs, and UI sounds keep their own graph and their own ask
   before they wake the context. It never runs in a Standard room or outside a room.
@@ -523,7 +525,8 @@ RO-58 owner-in-place
   - The PRO room output keepalive (App 9.0.850):
     `src/audio/__tests__/audio-output-keepalive.test.ts`. Supersession: the next binding's new
     context takes it and the old one is left at once. Teardown: the room left, pagehide (pageshow
-    plays it again while the room lasts), the binding disposed, the context closed. Visibility: it
+    plays it again while the room lasts, and so does a visible return with no pageshow, the next
+    PRO room joined after it included), the binding disposed, the context closed. Visibility: it
     plays on while the page is hidden and through a suspend and resume of its own context, and
     never wakes a context parked for a recovery tap. User pause or stop: none, by design (a paused
     room keeps it). It starts only once the binding exists in a PRO room, never in a Standard

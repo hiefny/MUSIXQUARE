@@ -181,8 +181,9 @@ own rejoin (Decision 4).
       tap's audio activation) and the room context is a PRO room, one sine at
       `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` and `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` plays straight
       into that context's destination, so a PRO room's output is never exact digital silence. It
-      stops when the room is left, at pagehide, when its binding is disposed and when its context
-      closes, and follows the next binding to a new context. It never calls native `resume()` or
+      stops when the room is left, at pagehide (a pageshow or a visible return plays it again
+      while the room lasts), when its binding is disposed and when its context closes, and
+      follows the next binding to a new context. It never calls native `resume()` or
       `suspend()`, so Decision 2 is unchanged and a context parked for a recovery tap stays
       parked; UI sounds keep their own graph and their ask. It reads no `context.ts` export, so
       the mock trap below holds.

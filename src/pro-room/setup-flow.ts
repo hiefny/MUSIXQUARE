@@ -37,9 +37,11 @@ import {
 } from '../account/session.ts';
 
 const PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS = 20_000;
-// Automatic retry of a transient entry failure (owner decision 2026-12-01):
-// at most twice, each after a random 1 to 3 s, inside the operation's own
-// 20 s deadline, and only while the whole retry still fits in it.
+// Automatic retry of a transient failure of the Start screen's bootstrap read
+// (owner decision 2026-12-01): at most twice, each after a random 1 to 3 s,
+// inside the read's own 20 s deadline, and only while the retried read still
+// fits in it. A cookie resume and an admission are not retried (see
+// PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS).
 const PRO_ROOM_ENTRY_MAX_RETRIES = 2;
 const PRO_ROOM_ENTRY_RETRY_MIN_DELAY_MS = 1_000;
 const PRO_ROOM_ENTRY_RETRY_MAX_DELAY_MS = 3_000;
@@ -50,24 +52,17 @@ const PRO_ROOM_ENTRY_RETRY_MAX_DELAY_MS = 3_000;
  */
 const PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS = 5_000;
 /**
- * Time for a signaling socket that opens at all to open. The bridge itself
- * waits up to its SOCKET_OPEN_TIMEOUT_MS (15 s) before it gives up.
+ * How much of the deadline a read retry must still have left to start, so the
+ * deadline never cuts the read it starts: one request, answered within the
+ * App's wait. A cookie resume or an admission is never retried. Its whole
+ * entry is the entry request and the ticket request, each answered within the
+ * App's wait, then the signaling socket's open, which the bridge allows up to
+ * its SOCKET_OPEN_TIMEOUT_MS (15 s): 25 s in the worst case, more than the
+ * 20 s deadline. A retry that the deadline cut after its presence entry
+ * committed would send the fenced close and revoke the cookie session (the
+ * next Start then asks for the PIN again).
  */
-const PRO_ROOM_ENTRY_SOCKET_OPEN_MS = 2_000;
-/**
- * How much of the entry deadline a retry must still have left to start, so
- * the deadline never cuts the attempt it starts. A read is one request,
- * answered within the App's wait. A cookie resume or an admission is a whole
- * entry: the entry request and the ticket request, each answered within the
- * App's wait, then the socket's open. Cut after its presence entry committed,
- * such an entry sends the fenced close, which revokes the cookie session (the
- * next Start then asks for the PIN again). So after a failure at the App's
- * wait an entry retries once, and only fast failures leave time for two.
- */
-const PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS = {
-  read: PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS,
-  entry: 2 * PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS + PRO_ROOM_ENTRY_SOCKET_OPEN_MS,
-} as const;
+const PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS = PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS;
 const PENDING_SESSION_REQUEST_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const pendingSessionRequestIds = new Map<string, string>();
 const pendingPinAdmissions = new Set<string>();
@@ -288,16 +283,14 @@ function waitForEntryRetry(delayMs: number, signal: AbortSignal): Promise<void> 
  * as a connection failure. With `retryTransientFailures`, a transient failure
  * (isTransientEntryFailure) runs the operation again after a random 1 to 3 s,
  * at most twice, inside the same deadline; a retry that would start with less
- * of it left than its kind of operation needs (PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS)
- * is not started, and the failure stands. Only operations that are safe to
- * repeat opt in: a read, a cookie resume (a retry repeats the same request and
- * takes over another tab only when the user chose that) and an admission
- * replayed under its request id, the last two as a whole entry. A one-time
- * claim keeps its own retry dialog.
+ * of it left than one read needs (PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS) is not
+ * started, and the failure stands. Only the bootstrap read opts in: a cookie
+ * resume and an admission are whole entries whose worst case does not fit the
+ * deadline, and a one-time claim keeps its own retry dialog.
  */
 async function runEntryOperation<T>(
   operation: (signal: AbortSignal) => Promise<T>,
-  options: { retryTransientFailures?: keyof typeof PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS } = {},
+  options: { retryTransientFailures?: boolean } = {},
 ): Promise<T> {
   const abort = new AbortController();
   const timeoutError = new ProRoomApiError('PRO_ROOM_ENTRY_TIMEOUT', 408);
@@ -311,14 +304,14 @@ async function runEntryOperation<T>(
       reject(timeoutError);
     }, PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS);
   });
-  const retryKind = options.retryTransientFailures;
+  const retryable = options.retryTransientFailures === true;
   const attempts = async (): Promise<T> => {
     for (let retries = 0; ; retries += 1) {
       try {
         return await operation(abort.signal);
       } catch (error) {
         if (
-          retryKind === undefined ||
+          !retryable ||
           retries >= PRO_ROOM_ENTRY_MAX_RETRIES ||
           abort.signal.aborted ||
           !isTransientEntryFailure(error)
@@ -331,7 +324,7 @@ async function runEntryOperation<T>(
         );
         const elapsedMs = Date.now() - startedAtMs;
         if (
-          elapsedMs + delayMs + PRO_ROOM_ENTRY_RETRY_MIN_ATTEMPT_MS[retryKind] >
+          elapsedMs + delayMs + PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS >
           PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS
         ) {
           throw error;
@@ -682,9 +675,8 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
     if (!runtimeResult.ok) return false;
     const runtime = runtimeResult.value;
     const resumeExistingSession = async (options: { takeover?: boolean } = {}) => {
-      const result = await runEntryOperation(
-        (signal) => runtime.resumeProRoom(code, { ...options, signal }),
-        { retryTransientFailures: 'entry' },
+      const result = await runEntryOperation((signal) =>
+        runtime.resumeProRoom(code, { ...options, signal }),
       );
       // A successful cookie-backed resume proves that no earlier PIN admission
       // remains outcome-unknown. Retaining its request id would let a later,
@@ -701,7 +693,7 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
     const returningFromSameTabLogin = accountLoginReturn?.allowSilentTakeover === true;
     const readBootstrap = () =>
       runEntryOperation((signal) => runtime.getProRoomBootstrap(code, signal), {
-        retryTransientFailures: 'read',
+        retryTransientFailures: true,
       });
     const bootstrapResult = hasClaimCredential
       ? await runClaimProtectedOperation(readBootstrap, existingOwnerLoginPolicy)
@@ -953,18 +945,15 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
       }
       const requestId = getOrCreatePendingSessionRequestId(code, pin !== undefined);
       try {
-        // A retry replays this admission under the same request id.
-        await runEntryOperation(
-          (signal) =>
-            runtime.joinProRoom(
-              {
-                code,
-                ...(pin === undefined ? {} : { pin }),
-                requestId,
-              },
-              signal,
-            ),
-          { retryTransientFailures: 'entry' },
+        await runEntryOperation((signal) =>
+          runtime.joinProRoom(
+            {
+              code,
+              ...(pin === undefined ? {} : { pin }),
+              requestId,
+            },
+            signal,
+          ),
         );
         clearPendingSessionRequestId(code);
         clearProRoomRemovalAcknowledgement(code);

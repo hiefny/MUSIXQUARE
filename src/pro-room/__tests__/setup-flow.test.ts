@@ -86,25 +86,15 @@ function setOnline(online: boolean): void {
 }
 
 /**
- * A cookie resume, an admission or a bootstrap read runs once and, after a
- * failure that the server or the network may clear in a moment, at most twice
- * more (owner decision 2026-12-01).
+ * The Start screen's bootstrap read runs once and, after a failure that the
+ * server or the network may clear in a moment, at most twice more (owner
+ * decision 2026-12-01). A cookie resume and an admission are not retried.
  */
-const ENTRY_ATTEMPTS = 3;
-
-/** Refuse every attempt of one entry operation, its automatic retries included. */
-function failEveryEntryAttempt(
-  operation: { mockRejectedValueOnce(value: unknown): unknown },
-  error: unknown,
-): void {
-  for (let attempt = 0; attempt < ENTRY_ATTEMPTS; attempt += 1) {
-    operation.mockRejectedValueOnce(error);
-  }
-}
+const BOOTSTRAP_READ_ATTEMPTS = 3;
 
 /**
- * Run one entry on fake timers through the waits of its automatic retries
- * (each 1 to 3 s, all inside the 20 s entry deadline) and return its result,
+ * Run one entry on fake timers through the waits of its bootstrap read retries
+ * (each 1 to 3 s, all inside the 20 s deadline) and return its result,
  * or the failure it ends with.
  */
 async function settleEntry(): Promise<unknown> {
@@ -589,27 +579,23 @@ describe('PRO room setup flow', () => {
   });
 
   it('reuses the tab-scoped admission id after an uncertain response and clears it on success', async () => {
-    vi.useFakeTimers();
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
     mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
     mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
-    failEveryEntryAttempt(mocks.join, new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502));
-    mocks.join.mockResolvedValueOnce({});
+    mocks.join
+      .mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502))
+      .mockResolvedValueOnce({});
 
-    await expect(settleEntry()).resolves.toMatchObject({
+    await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toMatchObject({
       code: 'PRO_ROOM_API_UNAVAILABLE',
       status: 502,
     });
     const retainedRequestId = mocks.join.mock.calls[0]?.[0].requestId;
     expect(retainedRequestId).toMatch(/^mxqr-pro-[a-f0-9]{48}$/u);
-    // Its automatic retries replayed the same admission.
-    expect(mocks.join.mock.calls.map(([input]) => input.requestId)).toEqual(
-      Array(ENTRY_ATTEMPTS).fill(retainedRequestId),
-    );
     expect(sessionStorage.getItem(`mxqr-pro-session-request:${ROOM_CODE}`)).toBe(retainedRequestId);
 
     await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
-    expect(mocks.join.mock.calls[ENTRY_ATTEMPTS]?.[0].requestId).toBe(retainedRequestId);
+    expect(mocks.join.mock.calls[1]?.[0].requestId).toBe(retainedRequestId);
     expect(sessionStorage.getItem(`mxqr-pro-session-request:${ROOM_CODE}`)).toBeNull();
   });
 
@@ -628,20 +614,19 @@ describe('PRO room setup flow', () => {
   });
 
   it('clears an outcome-unknown admission id when its cookie session resumes', async () => {
-    vi.useFakeTimers();
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
     mocks.resume.mockRejectedValueOnce(new ProRoomApiError('SESSION_REQUIRED', 401));
     mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
-    failEveryEntryAttempt(mocks.join, new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502));
+    mocks.join.mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502));
 
-    await expect(settleEntry()).resolves.toMatchObject({ status: 502 });
+    await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toMatchObject({ status: 502 });
     const retainedRequestId = sessionStorage.getItem(`mxqr-pro-session-request:${ROOM_CODE}`);
     expect(retainedRequestId).toMatch(/^mxqr-pro-[a-f0-9]{48}$/u);
 
     mocks.resume.mockResolvedValueOnce({});
     await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
 
-    expect(mocks.join).toHaveBeenCalledTimes(ENTRY_ATTEMPTS);
+    expect(mocks.join).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem(`mxqr-pro-session-request:${ROOM_CODE}`)).toBeNull();
   });
 
@@ -655,18 +640,16 @@ describe('PRO room setup flow', () => {
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError');
     });
-    vi.useFakeTimers();
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'pin_required' });
     mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
     mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
-    failEveryEntryAttempt(mocks.join, new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502));
-    mocks.join.mockResolvedValueOnce({});
+    mocks.join
+      .mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502))
+      .mockResolvedValueOnce({});
 
-    await expect(settleEntry()).resolves.toMatchObject({ status: 502 });
+    await expect(enterProRoomFromSetup(ROOM_CODE)).rejects.toMatchObject({ status: 502 });
     await expect(enterProRoomFromSetup(ROOM_CODE)).resolves.toBe(true);
-    expect(mocks.join.mock.calls[ENTRY_ATTEMPTS]?.[0].requestId).toBe(
-      mocks.join.mock.calls[0]?.[0].requestId,
-    );
+    expect(mocks.join.mock.calls[1]?.[0].requestId).toBe(mocks.join.mock.calls[0]?.[0].requestId);
   });
 
   it('rotates the pending admission id after a definitive replay fence', async () => {
@@ -1874,7 +1857,7 @@ describe('PRO join failure copy', () => {
       const failure = await settleEntry();
 
       expect(failure).toMatchObject({ code: 'NETWORK_ERROR', status: 0 });
-      expect(mocks.bootstrap).toHaveBeenCalledTimes(ENTRY_ATTEMPTS);
+      expect(mocks.bootstrap).toHaveBeenCalledTimes(BOOTSTRAP_READ_ATTEMPTS);
       expect(describeProRoomJoinFailure(failure)).toBe('error.network_issue');
       expect(mocks.showDialog).not.toHaveBeenCalled();
     });
@@ -1920,7 +1903,7 @@ describe('PRO join failure copy', () => {
       await expect(settleEntry()).resolves.toBe(false);
 
       // The read is retried automatically before the dialog offers the claim again.
-      expect(mocks.bootstrap).toHaveBeenCalledTimes(ENTRY_ATTEMPTS);
+      expect(mocks.bootstrap).toHaveBeenCalledTimes(BOOTSTRAP_READ_ATTEMPTS);
       expect(mocks.showDialog).toHaveBeenCalledOnce();
       expect(mocks.showDialog.mock.calls[0]?.[0]).toMatchObject({
         title: 'pro.claim_retry_title',
@@ -1965,23 +1948,20 @@ describe('PRO entry retries after a transient failure', () => {
     mocks.join.mockReset().mockResolvedValue({});
   });
 
+  // A cookie resume or an admission runs a whole entry: the entry request and
+  // the ticket request, each answered within the App's 5 s wait, then the
+  // signaling socket's open, which the bridge allows 15 s. That worst case is
+  // more than the 20 s deadline, and a retry the deadline cut after its
+  // presence entry committed would send the fenced close and revoke the cookie
+  // session, so neither is retried.
   it.each(transientFailures)(
-    'resumes the cookie session after a moment when it met %s',
+    'leaves a cookie resume that met %s to the existing error, without a retry',
     async (_label, failure) => {
-      mocks.resume.mockRejectedValueOnce(failure()).mockResolvedValueOnce({});
+      const refusal = failure();
+      mocks.resume.mockRejectedValueOnce(refusal).mockResolvedValueOnce({});
 
-      const entering = enterProRoomFromSetup(ROOM_CODE);
-      await vi.advanceTimersByTimeAsync(0);
+      await expect(settleEntry()).resolves.toBe(refusal);
       expect(mocks.resume).toHaveBeenCalledOnce();
-      await vi.advanceTimersByTimeAsync(1_999);
-      expect(mocks.resume).toHaveBeenCalledOnce();
-      await vi.advanceTimersByTimeAsync(1);
-
-      await expect(entering).resolves.toBe(true);
-      expect(mocks.resume).toHaveBeenCalledTimes(2);
-      expect(mocks.resume).toHaveBeenNthCalledWith(2, ROOM_CODE, {
-        signal: expect.any(AbortSignal),
-      });
       expect(mocks.showDialog).not.toHaveBeenCalled();
     },
   );
@@ -2001,35 +1981,33 @@ describe('PRO entry retries after a transient failure', () => {
     },
   );
 
-  it('replays a refused PIN admission with the same request id and asks once', async () => {
+  it('leaves a PIN admission that met a transient failure to the existing error, without a retry', async () => {
+    const refusal = new ProRoomApiError('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE', 503);
     mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
     mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
-    mocks.join
-      .mockRejectedValueOnce(new ProRoomApiError('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE', 503))
-      .mockResolvedValueOnce({});
+    mocks.join.mockRejectedValueOnce(refusal).mockResolvedValueOnce({});
 
-    await expect(settleEntry()).resolves.toBe(true);
-    expect(mocks.join).toHaveBeenCalledTimes(2);
-    expect(mocks.join.mock.calls[1]?.[0]).toEqual(mocks.join.mock.calls[0]?.[0]);
+    await expect(settleEntry()).resolves.toBe(refusal);
+    expect(mocks.join).toHaveBeenCalledOnce();
     expect(mocks.showDialog).toHaveBeenCalledOnce();
-    expect(sessionStorage.getItem(`mxqr-pro-session-request:${ROOM_CODE}`)).toBeNull();
   });
 
-  it('shows the existing error after two retries', async () => {
+  it('shows the existing error after two bootstrap read retries', async () => {
     const refusal = new ProRoomApiError('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE', 503);
-    mocks.resume.mockRejectedValue(refusal);
+    mocks.bootstrap.mockReset().mockRejectedValue(refusal);
 
     const entering = enterProRoomFromSetup(ROOM_CODE).catch((error: unknown) => error);
     await vi.advanceTimersByTimeAsync(0);
-    expect(mocks.resume).toHaveBeenCalledOnce();
+    expect(mocks.bootstrap).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(mocks.resume).toHaveBeenCalledTimes(2);
+    expect(mocks.bootstrap).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(mocks.resume).toHaveBeenCalledTimes(3);
+    expect(mocks.bootstrap).toHaveBeenCalledTimes(3);
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(await entering).toBe(refusal);
-    expect(mocks.resume).toHaveBeenCalledTimes(3);
+    expect(mocks.bootstrap).toHaveBeenCalledTimes(3);
+    expect(mocks.resume).not.toHaveBeenCalled();
     expect(describeProRoomJoinFailure(refusal)).toBe('pro.connect_failed');
     expect(mocks.showDialog).not.toHaveBeenCalled();
   });
@@ -2098,10 +2076,10 @@ describe('PRO entry retries after a transient failure', () => {
     expect(mocks.showDialog.mock.calls[0]?.[0]).toMatchObject({ title: 'pro.claim_retry_title' });
   });
 
-  it('starts no retry that the 20 s entry deadline could cut short', async () => {
+  it('starts no bootstrap read retry that the 20 s deadline could cut short', async () => {
     const noAnswer = new ProRoomApiError('NETWORK_ERROR');
     // A request the API client gave up on after its own 15 s deadline.
-    mocks.resume.mockImplementationOnce(
+    mocks.bootstrap.mockReset().mockImplementationOnce(
       () =>
         new Promise((_resolve, reject) => {
           globalThis.setTimeout(() => reject(noAnswer), 15_000);
@@ -2109,28 +2087,30 @@ describe('PRO entry retries after a transient failure', () => {
     );
 
     await expect(settleEntry()).resolves.toBe(noAnswer);
-    expect(mocks.resume).toHaveBeenCalledOnce();
+    expect(mocks.bootstrap).toHaveBeenCalledOnce();
   });
 
-  it('ends a retry that does not answer at the same 20 s entry deadline', async () => {
-    const resumeSignals: AbortSignal[] = [];
-    mocks.resume
+  it('ends a bootstrap read retry that does not answer at the same 20 s deadline', async () => {
+    const readSignals: AbortSignal[] = [];
+    mocks.bootstrap
+      .mockReset()
       .mockRejectedValueOnce(new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502))
-      .mockImplementationOnce((_code: string, options: { signal: AbortSignal }) => {
-        resumeSignals.push(options.signal);
+      .mockImplementationOnce((_code: string, signal: AbortSignal) => {
+        readSignals.push(signal);
         return new Promise<never>(() => undefined);
       });
 
     const entering = enterProRoomFromSetup(ROOM_CODE).catch((error: unknown) => error);
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(mocks.resume).toHaveBeenCalledTimes(2);
+    expect(mocks.bootstrap).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(17_999);
-    expect(resumeSignals[0]?.aborted).toBe(false);
+    expect(readSignals[0]?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
 
     expect(await entering).toMatchObject({ code: 'PRO_ROOM_ENTRY_TIMEOUT', status: 408 });
-    expect(resumeSignals[0]?.aborted).toBe(true);
-    expect(mocks.resume).toHaveBeenCalledTimes(2);
+    expect(readSignals[0]?.aborted).toBe(true);
+    expect(mocks.bootstrap).toHaveBeenCalledTimes(2);
+    expect(mocks.resume).not.toHaveBeenCalled();
   });
 
   /** An operation that the App gives up on after `failAtMs`. */
@@ -2144,45 +2124,42 @@ describe('PRO entry retries after a transient failure', () => {
       });
   }
 
-  // A resume or an admission runs the whole entry: the entry request and the
-  // ticket request, each answered within the App's 5 s wait for the PRO room
-  // Worker, and the socket's open. Its retry starts only while 12 s of the
-  // 20 s deadline are left, so the deadline never cuts a committed entry.
-  it.each([
-    [6_000, 2],
-    [6_001, 1],
-  ])(
-    'starts a resume retry only while the whole entry fits (first failure at %i ms: %i attempts)',
-    async (failAtMs, attempts) => {
-      mocks.resume.mockImplementationOnce(appGivesUpAfter(failAtMs)).mockResolvedValueOnce({});
+  it('never retries a cookie resume that the App gave up on early', async () => {
+    mocks.resume.mockImplementationOnce(appGivesUpAfter(100)).mockResolvedValueOnce({});
 
-      await settleEntry();
-      expect(mocks.resume).toHaveBeenCalledTimes(attempts);
-    },
-  );
-
-  it.each([
-    [6_000, 2],
-    [6_001, 1],
-  ])(
-    'starts an admission retry only while the whole entry fits (first failure at %i ms: %i attempts)',
-    async (failAtMs, attempts) => {
-      mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
-      mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
-      mocks.join.mockImplementationOnce(appGivesUpAfter(failAtMs)).mockResolvedValueOnce({});
-
-      await settleEntry();
-      expect(mocks.join).toHaveBeenCalledTimes(attempts);
-    },
-  );
-
-  it('lets a bootstrap read retry while one request still fits', async () => {
-    // A read is one request: 13 s + 2 s + 5 s still fits the 20 s deadline.
-    mocks.bootstrap.mockImplementationOnce(appGivesUpAfter(13_000));
-
-    await expect(settleEntry()).resolves.toBe(true);
-    expect(mocks.bootstrap).toHaveBeenCalledTimes(2);
+    await expect(settleEntry()).resolves.toMatchObject({
+      code: 'PRO_ROOM_API_UNAVAILABLE',
+      status: 502,
+    });
+    expect(mocks.resume).toHaveBeenCalledOnce();
   });
+
+  it('never retries an admission that the App gave up on early', async () => {
+    mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+    mocks.showDialog.mockResolvedValue({ action: 'ok', inputValue: '12345678' });
+    mocks.join.mockImplementationOnce(appGivesUpAfter(100)).mockResolvedValueOnce({});
+
+    await expect(settleEntry()).resolves.toMatchObject({
+      code: 'PRO_ROOM_API_UNAVAILABLE',
+      status: 502,
+    });
+    expect(mocks.join).toHaveBeenCalledOnce();
+  });
+
+  // A read is one request: its retry starts only while a whole read, answered
+  // within the App's 5 s wait, still fits in what is left of the 20 s deadline.
+  it.each([
+    [13_000, 2],
+    [13_001, 1],
+  ])(
+    'lets a bootstrap read retry only while one request still fits (failure at %i ms: %i reads)',
+    async (failAtMs, reads) => {
+      mocks.bootstrap.mockImplementationOnce(appGivesUpAfter(failAtMs));
+
+      await settleEntry();
+      expect(mocks.bootstrap).toHaveBeenCalledTimes(reads);
+    },
+  );
 
   it('keeps its copy of the App wait for the PRO room Worker equal to the App Worker value', () => {
     const declared = (path: string): number[] =>
@@ -2198,13 +2175,12 @@ describe('PRO entry retries after a transient failure', () => {
 });
 
 /**
- * The entry retry through the real session controller: a cookie resume whose
- * entry request the App gives up on twice at its 5 s wait (owner decision
- * 2026-12-01, the conditions of the 2026-11-27 event). The second retry would
- * start with less of the 20 s deadline left than a whole entry needs, so it is
- * not started: the entry deadline never cuts an attempt after its presence
- * entry committed, which would send the fenced close and revoke the cookie
- * session.
+ * A cookie resume through the real session controller whose entry request the
+ * App gives up on at its 5 s wait (the conditions of the 2026-11-27 session).
+ * The resume is not retried: a whole entry (two requests and a socket open
+ * the bridge allows 15 s) may not fit the 20 s deadline, and a retry the
+ * deadline cut after its presence entry committed would send the fenced close
+ * and revoke the cookie session.
  */
 describe('PRO entry retry through the session controller', () => {
   const PRESENCE = 'presence_0000000009';
@@ -2363,9 +2339,8 @@ describe('PRO entry retry through the session controller', () => {
 
     const failure = await settleEntry();
 
-    // The first retry starts at 7 s with 13 s left; the second would start
-    // at 14 s with 6 s left, less than a whole entry needs.
-    expect(entryStarts).toEqual([0, 7_000]);
+    // No retry: one entry attempt, refused before its presence committed.
+    expect(entryStarts).toEqual([0]);
     expect(failure).toMatchObject({ code: 'PRO_ROOM_API_UNAVAILABLE', status: 502 });
     expect(api.createSignalingTicket).not.toHaveBeenCalled();
     expect(api.closeSessionFenced).not.toHaveBeenCalled();

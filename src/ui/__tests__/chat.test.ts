@@ -1146,6 +1146,77 @@ describe('Chat Module', () => {
       expect(countValue.textContent).toBe('-1');
     });
 
+    it('takes input outside a composition as its end, when the composition ended without a compositionend', async () => {
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, countValue, input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const startComposing = (draft: string, composing = ''): void => {
+        setDraft(input, draft);
+        input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+        if (!composing) return;
+        input.textContent = draft + composing;
+        placeCaret(input, draft.length + composing.length);
+        input.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            inputType: 'insertCompositionText',
+            data: composing,
+            isComposing: true,
+          }),
+        );
+      };
+      /** Text past the limit shows as over it, and a key at the limit is stopped. */
+      const expectLimitHolds = (letter: string): void => {
+        // Undo is never cut, so the text an undo brings back stays over the limit.
+        setDraft(input, letter.repeat(MAX_MSG_LENGTH + 1), 'historyUndo');
+        expect(wrapper.classList.contains('limit-over')).toBe(true);
+        expect(countValue.textContent).toBe('-1');
+        const full = letter.repeat(MAX_MSG_LENGTH);
+        setDraft(input, full);
+        expect(typed(input, 'z').defaultPrevented).toBe(true);
+        expect(input.textContent).toBe(full);
+        expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      };
+
+      // The clear button empties the composer with focus kept, and Chromium
+      // ends the composition without a compositionend (clearable-editors.ts).
+      startComposing('a'.repeat(10), '가');
+      input.replaceChildren();
+      input.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          composed: true,
+          inputType: 'deleteContentBackward',
+          data: null,
+        }),
+      );
+      expectLimitHolds('b');
+
+      // So does a local command sent with the send arrow.
+      startComposing('/hel', 'p');
+      document
+        .getElementById('btn-chat-send')!
+        .dispatchEvent(
+          new MouseEvent('pointerdown', { button: 0, bubbles: true, cancelable: true }),
+        );
+      expect(input.textContent).toBe('');
+      expectLimitHolds('c');
+
+      // A mute takes editing away mid-composition and the unmute gives it
+      // back, with no input in between: the next key at the limit is stopped.
+      setDraft(input, '', 'deleteContentBackward');
+      expect(wrapper.classList.contains('limit-flash')).toBe(false);
+      const full = 'd'.repeat(MAX_MSG_LENGTH);
+      startComposing(full);
+      setState('network.chatMuted', true);
+      setState('network.chatMuted', false);
+      expect(typed(input, 'z').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe(full);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+    });
+
     it('keeps the deferred Enter send after a trimmed commit and says it was cut', async () => {
       vi.useFakeTimers();
       const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');

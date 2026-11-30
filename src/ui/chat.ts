@@ -2141,6 +2141,13 @@ export function initChat(): void {
         }
         _sawBeforeInput = true;
         _pendingInsertStart = null;
+        // Input outside any composition means none is open, even when one
+        // ended without a compositionend, as Chromium ends one whose text is
+        // removed with focus kept (the clear button, a local command sent
+        // with the arrow).
+        if (_isComposing && !e.isComposing && !e.inputType.includes('Composition')) {
+          _isComposing = false;
+        }
         if (!e.inputType.startsWith('insert')) return;
         const target = getTargetSpan(e);
         if (e.isComposing || _isComposing) {
@@ -2187,6 +2194,18 @@ export function initChat(): void {
         const announced = _sawBeforeInput;
         _sawBeforeInput = false;
         const inputEvent = e as InputEvent;
+        // As in beforeinput; the clear button and the send announce their
+        // edit with an input alone. A composition's own events carry
+        // insertCompositionText or deleteCompositionText (Chromium) and
+        // insertFromComposition or deleteByComposition (WebKit).
+        if (
+          _isComposing &&
+          !_isProgrammaticEdit &&
+          !inputEvent.isComposing &&
+          !(inputEvent.inputType ?? '').includes('Composition')
+        ) {
+          _isComposing = false;
+        }
         if (
           !_isProgrammaticEdit &&
           !_isComposing &&

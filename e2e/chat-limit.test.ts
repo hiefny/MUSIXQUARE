@@ -1020,6 +1020,28 @@ test.describe('Chat message limit', () => {
       expectNoPageErrors(page);
     });
 
+    test('keeps the limit after the clear button ends a composition without a compositionend', async ({
+      page,
+      context,
+    }) => {
+      await openComposer(page);
+      const cdp = await context.newCDPSession(page);
+      await resetComposer(page);
+      await page.keyboard.type('hello ');
+      for (const jamo of ['ㄱ', '가']) await compose(cdp, jamo);
+      // The clear button keeps focus in the composer, and Chromium drops the
+      // composition with the text and fires no compositionend.
+      await page.locator('button.clearable-editor-button[aria-controls="chat-input"]').click();
+      expect((await composerState(page)).text).toBe('');
+      await page.keyboard.insertText('a'.repeat(LIMIT + 100));
+      const state = await composerState(page);
+      expect(state.text).toBe('a'.repeat(LIMIT));
+      expect(state.classes).toContain('limit-flash');
+      expect(state.active).toBe('chat-input');
+      await cdp.detach();
+      expectNoPageErrors(page);
+    });
+
     test('lets a composition commit as focus leaves without pulling focus back', async ({
       page,
       context,

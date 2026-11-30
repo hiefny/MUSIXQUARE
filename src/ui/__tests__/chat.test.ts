@@ -1529,6 +1529,34 @@ describe('Chat Module', () => {
       expect(showToast).toHaveBeenCalledTimes(3);
     });
 
+    it('owes no cut once a clear ends the limit episode', async () => {
+      vi.useFakeTimers();
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { input } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      setDraft(input, 'm'.repeat(MAX_MSG_LENGTH));
+      expect(typed(input, 'z').defaultPrevented).toBe(true);
+      // The clear button empties the composer with its own input event.
+      input.replaceChildren();
+      input.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+      );
+      // The limit reached again with no key stopped, then Enter at once: the
+      // cut before the clear is not owed to this message.
+      const again = 'n'.repeat(MAX_MSG_LENGTH);
+      setDraft(input, again);
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: again }));
+      expect(showToast).not.toHaveBeenCalled();
+    });
+
     it('leaves an undone trim past 500 to the send guard and marks it over the limit', async () => {
       const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
       const { wrapper, countValue, countText, input } = mountComposer();

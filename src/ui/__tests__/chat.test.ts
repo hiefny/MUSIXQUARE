@@ -738,8 +738,9 @@ describe('Chat Module', () => {
       window.getSelection()?.removeAllRanges();
     });
 
-    it('writes the composer height that keeps a toast above it, and drops it on teardown', async () => {
+    it('writes the composer height on the toast that keeps above it, and drops it on teardown', async () => {
       const callbacks: Array<() => void> = [];
+      const observed: Array<[Element, ResizeObserverOptions | undefined]> = [];
       const disconnectSpy = vi.fn();
       vi.stubGlobal(
         'ResizeObserver',
@@ -747,36 +748,43 @@ describe('Chat Module', () => {
           constructor(callback: () => void) {
             callbacks.push(callback);
           }
-          observe(): void {}
+          observe(target: Element, options?: ResizeObserverOptions): void {
+            observed.push([target, options]);
+          }
           disconnect(): void {
             disconnectSpy();
           }
         },
       );
-      const root = document.documentElement;
       try {
         mountComposer(true);
+        const toast = document.createElement('div');
+        toast.id = 'toast';
+        document.body.append(toast);
         const composer = document.querySelector<HTMLElement>('.chat-drawer-input')!;
         let height = 68;
         Object.defineProperty(composer, 'offsetHeight', { configurable: true, get: () => height });
         const { initChat } = await import('../chat.ts');
         initChat();
         expect(callbacks).toHaveLength(1);
+        // The border box, so a change of padding alone moves the toast too.
+        expect(observed).toEqual([[composer, { box: 'border-box' }]]);
         callbacks[0]!();
-        expect(root.style.getPropertyValue('--chat-composer-height')).toBe('68px');
+        expect(toast.style.getPropertyValue('--chat-composer-height')).toBe('68px');
         // The draft grows to five lines: the toast's place follows.
         height = 148;
         callbacks[0]!();
-        expect(root.style.getPropertyValue('--chat-composer-height')).toBe('148px');
+        expect(toast.style.getPropertyValue('--chat-composer-height')).toBe('148px');
+        // Only the toast reads it; on the root every write would restyle the page.
+        expect(document.documentElement.style.getPropertyValue('--chat-composer-height')).toBe('');
 
         // A new init releases the old observer and its value.
         initChat();
         expect(disconnectSpy).toHaveBeenCalledTimes(1);
-        expect(root.style.getPropertyValue('--chat-composer-height')).toBe('');
+        expect(toast.style.getPropertyValue('--chat-composer-height')).toBe('');
         expect(callbacks).toHaveLength(2);
       } finally {
         vi.unstubAllGlobals();
-        root.style.removeProperty('--chat-composer-height');
       }
     });
 

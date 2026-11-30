@@ -17,6 +17,7 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { CHAT_LIMIT_FLASH_HOLD_MS } from '../src/chat/message-length.ts';
 import { MAX_MSG_LENGTH } from '../src/core/constants.ts';
+import { DESKTOP_LAYOUT_QUERY } from '../src/core/layout-breakpoints.ts';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 import {
   cleanupContexts,
@@ -61,7 +62,18 @@ interface ProbeWindow extends Window {
   __MUSIXQUARE_BUS__?: { on(event: string, handler: (frame: unknown) => void): void };
 }
 
-async function openComposer(page: Page): Promise<void> {
+/** The wide desktop layout, where the chat is a panel beside the playlist. */
+async function isDesktopLayout(page: Page): Promise<boolean> {
+  return page.evaluate((query) => matchMedia(query).matches, DESKTOP_LAYOUT_QUERY);
+}
+
+/**
+ * Loads the app and focuses the composer in the chat sheet. With `panel`, the
+ * desktop layout keeps its chat as the always-visible panel it is there, which
+ * never opens (openChatDrawer would open it with the hidden preview button),
+ * and the composer is only focused.
+ */
+async function openComposer(page: Page, { panel = false } = {}): Promise<void> {
   trackPageErrors(page);
   await page.route('https://static.cloudflareinsights.com/**', (route) =>
     route.fulfill({ contentType: 'application/javascript', body: '' }),
@@ -73,7 +85,7 @@ async function openComposer(page: Page): Promise<void> {
     document.getElementById('setup-overlay')?.classList.remove('active');
     document.body.classList.remove('overlay-open');
   });
-  await openChatDrawer(page, 10_000);
+  if (!panel || !(await isDesktopLayout(page))) await openChatDrawer(page, 10_000);
   await page.locator('#chat-input').focus();
   await page.evaluate(() => {
     const root = window as ProbeWindow;
@@ -732,8 +744,16 @@ test.describe('Chat message limit', () => {
     expectNoPageErrors(page);
   });
 
-  test('keeps a toast above the composer while the chat sheet is open', async ({ page }) => {
-    await openComposer(page);
+  test('keeps a toast above the composer in the chat sheet and the desktop panel', async ({
+    page,
+  }) => {
+    // The real layouts: the phone sheet opens, and the desktop panel, always
+    // on screen, never does.
+    await openComposer(page, { panel: true });
+    const desktop = await isDesktopLayout(page);
+    expect(
+      await page.locator('#chat-drawer').evaluate((drawer) => drawer.classList.contains('open')),
+    ).toBe(!desktop);
     const place = async (): Promise<{ bottom: string; gap: number; shown: boolean }> =>
       page.evaluate(() => {
         const toast = document.getElementById('toast')!;
@@ -745,6 +765,16 @@ test.describe('Chat message limit', () => {
           shown: toast.classList.contains('show'),
         };
       });
+    /** A cut paste's toast, once it has risen into place, 16px above the composer. */
+    const expectToastAboveComposer = async (): Promise<void> => {
+      await expect.poll(async () => (await place()).shown).toBe(true);
+      await expect
+        .poll(() => page.evaluate(() => document.getElementById('toast')!.getAnimations().length))
+        .toBe(0);
+      const { gap } = await place();
+      expect(gap).toBeGreaterThanOrEqual(8);
+      expect(gap).toBeLessThanOrEqual(24);
+    };
     // A short draft leaves a toast at its usual place.
     await setDraft(page, 20);
     await expect.poll(async () => (await place()).bottom).toBe('110px');
@@ -752,9 +782,41 @@ test.describe('Chat message limit', () => {
     // instead of covering the first lines.
     await setDraft(page, 450);
     await paste(page, 'b'.repeat(100));
-    await expect.poll(async () => (await place()).shown).toBe(true);
-    await expect.poll(async () => (await place()).gap).toBeGreaterThanOrEqual(8);
+    await expectToastAboveComposer();
     expect((await probe(page)).toasts).toEqual(['Message truncated to 500 characters']);
+
+    // A change of padding alone: an open keyboard drops the home indicator's
+    // inset from the composer, and closing it gives the inset back. The
+    // desktop layout redefines --safe-bottom on <body>.
+    const setInset = (inset: string | null): Promise<void> =>
+      page.evaluate((value) => {
+        for (const element of [document.documentElement, document.body]) {
+          if (value === null) element.style.removeProperty('--safe-bottom');
+          else element.style.setProperty('--safe-bottom', value);
+        }
+        document.documentElement.classList.toggle('keyboard-open', value !== null);
+      }, inset);
+    try {
+      await setInset('34px');
+      await setDraft(page, 450);
+      await paste(page, 'c'.repeat(100));
+      await expectToastAboveComposer();
+      await page.evaluate(() => document.documentElement.classList.remove('keyboard-open'));
+      // Past the composer's 0.25s padding transition.
+      await page.waitForTimeout(400);
+      await paste(page, 'zz');
+      await expectToastAboveComposer();
+    } finally {
+      await setInset(null);
+    }
+
+    // Closing the phone sheet puts a toast back at its usual place. A sheet
+    // at its full height covers the backdrop, so its tap is dispatched.
+    if (!desktop) {
+      await page.locator('#chat-backdrop').dispatchEvent('click');
+      await expect(page.locator('#chat-drawer')).not.toHaveClass(/\bopen\b/u);
+      await expect.poll(async () => (await place()).bottom).toBe('110px');
+    }
     expectNoPageErrors(page);
   });
 

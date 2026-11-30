@@ -368,6 +368,13 @@
       grid-area: tab-chat;
     }
 
+    /* The chat panel never opens: it is always on screen, its composer at the
+       bottom edge. A toast keeps 16px above that composer, as above the open
+       phone sheet's (css/style.css). */
+    #toast {
+      bottom: max(var(--toast-rest-bottom), calc(var(--chat-composer-height, 0px) + 16px));
+    }
+
     /* Desktop entrance animation for chat (can't use .app-entrance
        because mobile .chat-drawer has its own transform/transition
        for the slide-up drawer that conflicts) */

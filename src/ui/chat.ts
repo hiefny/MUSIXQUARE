@@ -1396,29 +1396,34 @@ function initChatEventDelegation(): void {
 }
 
 /**
- * Writes the composer's height as --chat-composer-height on the root, where
- * css/style.css keeps a toast above the composer while the chat sheet is open.
- * The composer grows with the message, and a toast at its usual place would
- * sit on the draft (a cut paste's toast, for one). offsetHeight is in layout
- * px, the unit of the toast's bottom even under a scaled body.
+ * Writes the composer's height as --chat-composer-height on #toast, where
+ * css/style.css (the open phone sheet) and css/desktop.css (the chat panel)
+ * keep a toast above the composer. The composer grows with the message, and
+ * a toast at its usual place would sit on the draft (a cut paste's toast, for
+ * one). The toast is the property's only reader, and a property on the root
+ * would restyle every element on each write. The observer watches the border
+ * box, so a change of padding alone (an open keyboard dropping --safe-bottom,
+ * the Android bar's --safe-nav-bottom) moves the toast too. offsetHeight is
+ * that box in layout px, the unit of the toast's bottom even under a scaled
+ * body.
  */
 function followComposerHeight(drawer: HTMLElement | null, signal: AbortSignal): void {
   const composer = drawer?.querySelector<HTMLElement>('.chat-drawer-input');
-  if (!composer || typeof ResizeObserver !== 'function') return;
-  const root = document.documentElement;
+  const toast = document.getElementById('toast');
+  if (!composer || !toast || typeof ResizeObserver !== 'function') return;
   let written = '';
   const observer = new ResizeObserver(() => {
     const value = `${composer.offsetHeight}px`;
     if (value === written) return;
     written = value;
-    root.style.setProperty('--chat-composer-height', value);
+    toast.style.setProperty('--chat-composer-height', value);
   });
-  observer.observe(composer);
+  observer.observe(composer, { box: 'border-box' });
   signal.addEventListener(
     'abort',
     () => {
       observer.disconnect();
-      root.style.removeProperty('--chat-composer-height');
+      toast.style.removeProperty('--chat-composer-height');
     },
     { once: true },
   );

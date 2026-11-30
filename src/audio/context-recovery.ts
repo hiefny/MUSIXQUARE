@@ -25,6 +25,8 @@ import {
   type LocalFileOutputIdentity,
 } from '../player/local-file-output-identity.ts';
 import {
+  AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE,
+  AUDIO_HIDDEN_START_MIN_WINDOW_MS,
   AUDIO_LATE_SUSPEND_FENCE_MS,
   AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ,
   AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS,
@@ -72,13 +74,40 @@ import {
 
 let foregroundClockHealthGeneration = 0;
 
+/** The wall clock (Date.now()) and the context's clock, read together while hidden. */
+interface HiddenClockSample {
+  readonly wallMs: number;
+  readonly contextSeconds: number;
+}
+
+/** Where a hidden start's clock check measures from (App 9.0.850). */
+interface HiddenStartClockSample extends HiddenClockSample {
+  /**
+   * The clock kept up over the window that set this point; the hidden edge
+   * counts as kept up. false after a refusal: a start measured from here then
+   * needs a window of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS.
+   */
+  readonly keptUp: boolean;
+}
+
 interface ForegroundClockHealthIncident {
   readonly context: AudioContext;
   readonly token: object;
   readonly generation: number;
-  /** Exact hidden-boundary samples for proving that the native clock continued. */
-  readonly hiddenAtWallMs: number | null;
-  readonly hiddenAtContextSeconds: number | null;
+  /**
+   * Proof that the native clock continued while hidden, null for an incident
+   * armed with no hidden boundary. The visible return's continuity test
+   * measures from here: the hidden edge, moved since App 9.0.850 to each
+   * hidden start the clock check lets through, so it measures the output that
+   * start began (admitHiddenFileStart).
+   */
+  hiddenSample: HiddenClockSample | null;
+  /**
+   * A hidden start's clock check measures from here (App 9.0.850): the hidden
+   * edge, then each check over a window of at least
+   * AUDIO_HIDDEN_START_MIN_WINDOW_MS, whatever it answered.
+   */
+  hiddenStartSample: HiddenStartClockSample | null;
 }
 
 /**
@@ -351,9 +380,11 @@ interface ForegroundAudioContextClockHealthCheck {
   readonly token: object;
   readonly isCurrent: () => boolean;
   /**
-   * Wall time which was not matched by AudioContext.currentTime while hidden.
-   * `null` means this token was armed as a visible fallback without a hidden
-   * boundary, so callers must not infer an output discontinuity from it.
+   * Wall time which was not matched by AudioContext.currentTime while hidden:
+   * since the hidden edge, or since App 9.0.850 since the last hidden start
+   * the clock check let through. `null` means this token was armed as a
+   * visible fallback without a hidden boundary, so callers must not infer an
+   * output discontinuity from it.
    */
   readonly getHiddenContinuityGapSeconds: () => number | null;
 }
@@ -1015,18 +1046,30 @@ function armForegroundAudioContextClockHealthCheck(
   if (pendingPlayRequestAttempt) {
     retirePlayRequestAttempt(pendingPlayRequestAttempt, false, 'superseded');
   }
+  const hiddenSample =
+    options.captureHiddenContinuity === true ? readHiddenClockSample(context) : null;
   const incident: ForegroundClockHealthIncident = {
     context,
     token: {},
     generation: ++foregroundClockHealthGeneration,
-    hiddenAtWallMs: options.captureHiddenContinuity === true ? Date.now() : null,
-    hiddenAtContextSeconds:
-      options.captureHiddenContinuity === true && Number.isFinite(context.currentTime)
-        ? context.currentTime
-        : null,
+    hiddenSample,
+    hiddenStartSample: hiddenSample ? { ...hiddenSample, keptUp: true } : null,
   };
   pendingForegroundClockHealthIncident = incident;
   return incident.token;
+}
+
+/** Both clocks now, or null when the context's clock gives no number. */
+function readHiddenClockSample(context: AudioContext): HiddenClockSample | null {
+  const contextSeconds = context.currentTime;
+  return Number.isFinite(contextSeconds) ? { wallMs: Date.now(), contextSeconds } : null;
+}
+
+/** Wall time since `from` that the context's clock did not match by `to`, in seconds. */
+function hiddenClockGapSeconds(from: HiddenClockSample, to: HiddenClockSample): number {
+  const wallElapsedSeconds = Math.max(0, to.wallMs - from.wallMs) / 1_000;
+  const contextElapsedSeconds = Math.max(0, to.contextSeconds - from.contextSeconds);
+  return Math.max(0, wallElapsedSeconds - contextElapsedSeconds);
 }
 
 /** Peek without consuming so an async probe can carry an exact successor fence. */
@@ -1041,20 +1084,18 @@ export function getPendingForegroundAudioContextClockHealthCheck(): ForegroundAu
       foregroundClockHealthGeneration === incident.generation &&
       String(incident.context.state) !== 'closed',
     getHiddenContinuityGapSeconds: () => {
+      const from = incident.hiddenSample;
       if (
         pendingForegroundClockHealthIncident !== incident ||
         foregroundClockHealthGeneration !== incident.generation ||
-        incident.hiddenAtWallMs === null ||
-        incident.hiddenAtContextSeconds === null
+        from === null
       ) {
         return null;
       }
-      const wallElapsedSeconds = Math.max(0, Date.now() - incident.hiddenAtWallMs) / 1_000;
-      const contextElapsedSeconds = Math.max(
-        0,
-        incident.context.currentTime - incident.hiddenAtContextSeconds,
-      );
-      return Math.max(0, wallElapsedSeconds - contextElapsedSeconds);
+      return hiddenClockGapSeconds(from, {
+        wallMs: Date.now(),
+        contextSeconds: incident.context.currentTime,
+      });
     },
   };
 }
@@ -2500,8 +2541,8 @@ export function beginAudioOutputGestureRecovery(
  * Whether a PLAY may start while the page is hidden. `continuous-clock`: a
  * server-committed PRO start (its PLAY, a seek, the restart after a
  * re-entry; App 9.0.850, owner decision 2026-12-01) starts when the context
- * runs and its clock kept up with the wall clock since the hidden edge.
- * Every other PLAY stops while hidden, as before.
+ * runs and its clock kept up with the wall clock over a recent window
+ * (admitHiddenFileStart). Every other PLAY stops while hidden, as before.
  */
 export type FileStartHiddenPolicy = 'continuous-clock';
 
@@ -2540,7 +2581,7 @@ const FILE_START_NOT_RUNNING: FileStartClockVerdict = { kind: 'context-not-runni
  * preparation (nothing is read after it); an inconclusive sample proceeds and
  * keeps the incident for a later PLAY. A hidden page cannot be sampled: the
  * PLAY stops, unless the caller is a server-committed PRO start and the
- * clock kept running while hidden (clockKeptRunningWhileHidden), which
+ * clock kept running over a recent window (admitHiddenFileStart), which
  * proceeds and keeps the incident for the visible return (App 9.0.850).
  */
 export function checkForegroundClockBeforeFileStart(
@@ -2565,12 +2606,12 @@ export function checkForegroundClockBeforeFileStart(
       if (health.reason === 'not-running') return FILE_START_NOT_RUNNING;
       if (health.reason === 'hidden') {
         // The screen is off. A server-committed PRO start follows the room
-        // when the clock provably kept running since the hidden edge; the
+        // when the clock provably kept running over a recent window; the
         // incident stays for the return to sample. A frozen clock (a locked
         // iPhone with nothing playing), a Standard PLAY and an incident with
         // no hidden sample stop, as before. A suspended or interrupted
         // context answered not-running above.
-        return caller.hiddenStart === 'continuous-clock' && clockKeptRunningWhileHidden(check)
+        return caller.hiddenStart === 'continuous-clock' && admitHiddenFileStart(check.token)
           ? FILE_START_PROCEED
           : FILE_START_ABORT;
       }
@@ -2582,14 +2623,47 @@ export function checkForegroundClockBeforeFileStart(
 }
 
 /**
- * The context runs, and its clock kept up with the wall clock since the
- * hidden edge that armed this incident, within the background continuity
- * tolerance. An incident armed with no hidden sample proves nothing.
+ * A server-committed PRO start while the page is hidden (App 9.0.850): true
+ * when the incident with this token is current, its context runs and its
+ * clock kept up with the wall clock over a recent window, within the
+ * background continuity tolerance plus AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE
+ * of that window. The window starts at the incident's hidden start sample:
+ * the hidden edge, or the last check over a window of at least
+ * AUDIO_HIDDEN_START_MIN_WINDOW_MS, which moves the sample to now whatever it
+ * answers. So one loss of audio time (a call, a step of the wall clock, a
+ * long route change) stops only the start that saw it and any start less
+ * than a full window after that refusal, where measuring from the hidden
+ * edge stopped every start after it until the screen came on. A shorter
+ * window leaves the sample where it was, so a chain of quick starts on a
+ * frozen clock cannot slide it forward, and after a refusal the next start
+ * needs a full window, over which a frozen clock falls a whole window
+ * behind. A start it lets through also moves the incident's hidden sample,
+ * so the visible return's continuity test measures the output that start
+ * began. An incident armed with no hidden sample proves nothing.
  */
-function clockKeptRunningWhileHidden(check: ForegroundAudioContextClockHealthCheck): boolean {
-  if (String(check.context.state) !== 'running') return false;
-  const gapSeconds = check.getHiddenContinuityGapSeconds();
-  return gapSeconds !== null && gapSeconds <= BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS;
+function admitHiddenFileStart(token: object): boolean {
+  const incident = pendingForegroundClockHealthIncident;
+  if (
+    !incident ||
+    incident.token !== token ||
+    incident.generation !== foregroundClockHealthGeneration ||
+    String(incident.context.state) !== 'running'
+  ) {
+    return false;
+  }
+  const from = incident.hiddenStartSample;
+  const now = readHiddenClockSample(incident.context);
+  if (!from || !now) return false;
+  const windowMs = Math.max(0, now.wallMs - from.wallMs);
+  const keptUp =
+    hiddenClockGapSeconds(from, now) <=
+    BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS +
+      (windowMs / 1_000) * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE;
+  const fullWindow = windowMs >= AUDIO_HIDDEN_START_MIN_WINDOW_MS;
+  const proceed = keptUp && (from.keptUp || fullWindow);
+  if (fullWindow) incident.hiddenStartSample = { ...now, keptUp: proceed };
+  if (proceed) incident.hiddenSample = now;
+  return proceed;
 }
 
 /**

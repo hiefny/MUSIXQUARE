@@ -583,6 +583,54 @@ describe('a local-file start while the page is hidden, over the real transport (
     expect(requests).toEqual([]);
     expect(bus.rejoins).toEqual([]);
   });
+
+  it('two PRO server COMMITs while hidden, each after a loss under the tolerance, both start their source, and the visible return asks no rejoin', async () => {
+    const { fake, o, transport, health, bus, requests, sources } = await openFile('paused');
+    enterProRoom(o);
+    setVisibility('hidden');
+    /** Twenty seconds in a pocket, 200 ms of them lost (a route change). */
+    const pocket = async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(10_000);
+      fake.freezeClock();
+      await vi.advanceTimersByTimeAsync(200);
+      fake.runClock();
+      await vi.advanceTimersByTimeAsync(10_000);
+    };
+    await pocket();
+    const before = fake.ops.length;
+
+    const first = commitProPlay(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(first).resolves.toBe(true);
+    expect(sources()).toBe(1);
+
+    // 400 ms lost since the hidden edge, past the tolerance; 200 ms since the
+    // first start, which the second one's check measures from.
+    await pocket();
+    const second = commitProPlay(transport, 51);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(second).resolves.toBe(true);
+    expect(sources()).toBe(2);
+    expect(o.getState('playback.activity')).toBe('playing');
+
+    // The screen comes on. The inspection measures the output the second
+    // start began, which kept its continuity: no rejoin.
+    setVisibility('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    const inspection = track(health.inspectBackgroundFileOutput());
+    await vi.advanceTimersByTimeAsync(2 * AUDIO_CLOCK_SAMPLE_MS);
+    await expect(inspection.promise).resolves.toEqual({
+      status: 'healthy',
+      reason: 'healthy',
+      rejoinRequired: false,
+      rejoinEmitted: false,
+      isCurrent: expect.any(Function),
+      isPlaybackCurrent: expect.any(Function),
+    });
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
 });
 
 describe('the background output inspection beside these owners (real owners)', () => {

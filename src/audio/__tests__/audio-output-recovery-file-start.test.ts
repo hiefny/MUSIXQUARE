@@ -10,7 +10,8 @@
  * page arms one: the engine's binding and a hidden -> visible return. Since
  * App 9.0.850 (owner decision 2026-12-01) a server-committed PRO start may
  * start while the page is hidden on a clock that kept running; its rows are
- * the hidden-page describe below.
+ * the hidden-page describe below, and the rows of the recent window it
+ * measures (a phone in a pocket for hours) the describe after it.
  * Transport's side (the notice, the retry, the `/debug sync` counts) is
  * pinned over the real transport in src/player/__tests__/
  * (output-recovery-transport-boundary, output-recovery-play-counts).
@@ -18,6 +19,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AUDIO_CLOCK_SAMPLE_MS,
+  AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE,
+  AUDIO_HIDDEN_START_MIN_WINDOW_MS,
   AUDIO_SUSPEND_PREPARE_DEADLINE_MS,
   BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS,
 } from '../context-protocol.ts';
@@ -113,6 +116,36 @@ function track<T>(promise: Promise<T> | null): {
     },
   );
   return { promise, settled: () => settled };
+}
+
+const MINUTE_MS = 60_000;
+const TOLERANCE_MS = BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS * 1_000;
+
+/**
+ * One server-committed PRO start's clock check while the page is hidden: the
+ * kind of its answer, which comes at once (a hidden page takes no sample).
+ */
+async function hiddenStart(o: Owners): Promise<string> {
+  const answer = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(answer.settled()).toBe(true);
+  return (await answer.promise).kind;
+}
+
+/**
+ * The audio clock stops for `ms` while the wall clock runs on (a route
+ * change, a render stall), then runs again.
+ */
+async function stall(fake: FakeNativeAudioContext, ms: number): Promise<void> {
+  fake.freezeClock();
+  await vi.advanceTimersByTimeAsync(ms);
+  fake.runClock();
+}
+
+/** What the visible return's continuity test (output-health) would read now. */
+function continuityGapSeconds(o: Owners): number | null {
+  const check = o.context.getPendingForegroundAudioContextClockHealthCheck();
+  return check ? check.getHiddenContinuityGapSeconds() : null;
 }
 
 describe("a local-file PLAY's foreground clock check (owner rows, real owners)", () => {
@@ -325,7 +358,8 @@ describe("a local-file PLAY's foreground clock check (owner rows, real owners)",
 // start stopped while hidden, so a phone with its screen off went silent at
 // the next track the room committed and after a re-entry. Since then (owner
 // decision 2026-12-01) a server-committed PRO start goes on when the context
-// runs and its clock kept up with the wall clock since the hidden edge, within
+// runs and its clock kept up with the wall clock since the hidden edge (or,
+// in the describe after this one, the last check over a full window), within
 // the background continuity tolerance, and keeps the incident for the visible
 // return; every other answer stays as it was.
 describe('a local-file start while the page is hidden (owner rows, real owners; App 9.0.850)', () => {
@@ -383,26 +417,39 @@ describe('a local-file start while the page is hidden (owner rows, real owners; 
     expect(fake.ops).toEqual([]);
   });
 
-  it('a server-committed PRO start proceeds just inside the continuity tolerance and stops just past it', async () => {
-    const toleranceMs = BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS * 1_000;
-    // The clock stops for a moment while hidden (a route change), then runs on.
-    const { o, fake } = await hiddenFor(toleranceMs - 10, undefined, (context) =>
+  it.each([
+    { where: 'inside', marginMs: -10, kind: 'proceed' },
+    { where: 'past', marginMs: 10, kind: 'abort' },
+  ] as const)(
+    'a server-committed PRO start right after the clock stopped at the hidden edge for just $where the continuity tolerance: $kind',
+    async ({ marginMs, kind }) => {
+      // The clock stops for a moment at the hidden edge (a route change).
+      const { o, fake } = await hiddenFor(TOLERANCE_MS + marginMs, undefined, (context) =>
+        context.freezeClock(),
+      );
+      fake.runClock();
+      const incident = foregroundIncident(o);
+
+      await expect(hiddenStart(o)).resolves.toBe(kind);
+      expect(foregroundIncident(o)).toBe(incident);
+      expect(fake.ops).toEqual([]);
+    },
+  );
+
+  it('a later server-committed PRO start measures from the start the check let through: twenty more milliseconds lost still proceed', async () => {
+    // The clock stops at the hidden edge for just inside the tolerance (a
+    // route change), then runs on.
+    const { o, fake } = await hiddenFor(TOLERANCE_MS - 10, undefined, (context) =>
       context.freezeClock(),
     );
     fake.runClock();
     await vi.advanceTimersByTimeAsync(5_000);
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
 
-    const inside = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
-    await vi.advanceTimersByTimeAsync(0);
-    await expect(inside.promise).resolves.toEqual({ kind: 'proceed' });
-
-    // Twenty more milliseconds behind the wall clock: past the tolerance.
-    fake.freezeClock();
-    await vi.advanceTimersByTimeAsync(20);
-    fake.runClock();
-    const past = track(o.recovery.checkForegroundClockBeforeFileStart(proCommitCaller()));
-    await vi.advanceTimersByTimeAsync(0);
-    await expect(past.promise).resolves.toEqual({ kind: 'abort' });
+    // Twenty more milliseconds behind the wall clock: past the tolerance
+    // since the hidden edge, but not since the start the check let through.
+    await stall(fake, 20);
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
     expect(foregroundIncident(o)).not.toBeNull();
     expect(fake.ops).toEqual([]);
   });
@@ -451,6 +498,174 @@ describe('a local-file start while the page is hidden (owner rows, real owners; 
     expect(foregroundIncident(o)).toBe(incident);
     expect(fake.ops).toEqual([]);
   });
+});
+
+// The hidden start's check measures a recent window, not the whole time the
+// screen was off: from the hidden edge, or from the last check over a window
+// of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS, whatever that check answered,
+// with AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE of the window on top of the
+// tolerance. Before, every loss of audio time since the hidden edge added up,
+// and once the total passed the tolerance every later start stopped until
+// the screen came on. A phone in a pocket for hours keeps starting tracks on
+// a clock that runs; a frozen clock still never starts one.
+describe("a hidden start's clock check over a recent window (owner rows, real owners; App 9.0.850)", () => {
+  it('starts every track of an hour in a pocket when each track loses a little under the tolerance', async () => {
+    const { o, fake } = await hiddenFor(0);
+    const lostMs = TOLERANCE_MS - 50;
+
+    const answers: string[] = [];
+    for (let track = 0; track < 20; track += 1) {
+      // Three minutes a track, some of it lost (a route change, render stalls).
+      await vi.advanceTimersByTimeAsync(MINUTE_MS);
+      await stall(fake, lostMs);
+      await vi.advanceTimersByTimeAsync(2 * MINUTE_MS - lostMs);
+      answers.push(await hiddenStart(o));
+    }
+    expect(answers).toEqual(Array<string>(20).fill('proceed'));
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a step of the wall clock stops only the start that saw it, and the next start a reconcile later goes on', async () => {
+    const { o, fake } = await hiddenFor(MINUTE_MS);
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(continuityGapSeconds(o)).toBeCloseTo(0, 6);
+
+    // Network time steps the wall clock two seconds forward; the audio clock
+    // runs on.
+    vi.setSystemTime(Date.now() + 2_000);
+    await expect(hiddenStart(o)).resolves.toBe('abort');
+    // The controller's catch-up right after it: too soon after a refusal to
+    // prove anything about the clock.
+    await expect(hiddenStart(o)).resolves.toBe('abort');
+    // The visible return would still measure from the last start the check
+    // let through, not from a refusal.
+    expect(continuityGapSeconds(o)).toBeCloseTo(2, 3);
+
+    // The reconcile on the next heartbeat.
+    await vi.advanceTimersByTimeAsync(15_000);
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    expect(continuityGapSeconds(o)).toBeCloseTo(0, 6);
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('after a refusal the next start needs a full window: one sooner stops even on a clock that runs again, and one at it goes on', async () => {
+    const { o, fake } = await hiddenFor(MINUTE_MS);
+    // The audio clock loses three seconds (a long route change, or a call the
+    // binding resumed from), then runs again.
+    await stall(fake, 3_000);
+    await expect(hiddenStart(o)).resolves.toBe('abort');
+
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS - 1);
+    await expect(hiddenStart(o)).resolves.toBe('abort');
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a clock that freezes after a start the check let through stops every later start: each reconcile, the next track and quick retries', async () => {
+    const { o, fake } = await hiddenFor(3 * MINUTE_MS);
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    fake.freezeClock();
+
+    const answers: string[] = [];
+    // Reconciles on heartbeats, a catch-up right after each refusal, the next
+    // track's COMMIT and a retry a full window later.
+    for (const waitMs of [
+      15_000,
+      50,
+      15_000,
+      300,
+      15_000,
+      3 * MINUTE_MS,
+      100,
+      AUDIO_HIDDEN_START_MIN_WINDOW_MS,
+    ]) {
+      await vi.advanceTimersByTimeAsync(waitMs);
+      answers.push(await hiddenStart(o));
+    }
+    expect(answers).toEqual(Array<string>(8).fill('abort'));
+    expect(fake.state).toBe('running');
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a chain of quick starts on a frozen clock cannot slide the window forward', async () => {
+    const { o, fake } = await hiddenFor(MINUTE_MS);
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    fake.freezeClock();
+
+    const answers: string[] = [];
+    // A start every 100 ms for two and a half seconds.
+    for (let start = 0; start < 25; start += 1) {
+      await vi.advanceTimersByTimeAsync(100);
+      answers.push(await hiddenStart(o));
+    }
+    // Within the tolerance of the last start the check let through (the
+    // first two), then never again: the quick ones leave the window where it
+    // was, and each full window on the frozen clock falls a whole window
+    // behind.
+    const withinTolerance = Math.floor(TOLERANCE_MS / 100);
+    expect(withinTolerance).toBeGreaterThan(0);
+    expect(answers).toEqual([
+      ...Array<string>(withinTolerance).fill('proceed'),
+      ...Array<string>(25 - withinTolerance).fill('abort'),
+    ]);
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('a phone whose screen stays off for three hours on a clock 100 ppm slow starts every track, after a long pause too, and its visible return measures from the last start', async () => {
+    const fake = new FakeNativeAudioContext();
+    fake.setClockRate(1 - 100e-6);
+    const { o } = await hiddenFor(0, fake);
+
+    const answers: string[] = [];
+    let elapsedMs = 0;
+    for (let track = 0; elapsedMs < 180 * MINUTE_MS; track += 1) {
+      // Tracks of three to five and a half minutes, a 30 ms render stall in
+      // every third one.
+      const lengthMs = (180 + ((track * 47) % 150)) * 1_000;
+      const stalledMs = track % 3 === 1 ? 30 : 0;
+      if (stalledMs > 0) await stall(fake, stalledMs);
+      await vi.advanceTimersByTimeAsync(lengthMs - stalledMs);
+      elapsedMs += lengthMs;
+      // Once, the room pauses for fifty minutes and then plays on.
+      if (track === 12) {
+        await vi.advanceTimersByTimeAsync(50 * MINUTE_MS);
+        elapsedMs += 50 * MINUTE_MS;
+      }
+      answers.push(`${Math.round(elapsedMs / MINUTE_MS)} min: ${await hiddenStart(o)}`);
+    }
+    expect(answers.length).toBeGreaterThan(25);
+    expect(answers.filter((answer) => !answer.endsWith(': proceed'))).toEqual([]);
+
+    // Two minutes into the last track the screen comes on: the continuity
+    // test measures the output that last start began, not three hours of
+    // drift.
+    await vi.advanceTimersByTimeAsync(2 * MINUTE_MS);
+    setVisibility('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(continuityGapSeconds(o)).toBeLessThan(
+      BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS,
+    );
+    expect(fake.ops).toEqual([]);
+  });
+
+  it.each([
+    { where: 'inside', marginMs: -50, kind: 'proceed' },
+    { where: 'past', marginMs: 50, kind: 'abort' },
+  ] as const)(
+    'over an hour-long window the clock may fall behind by the tolerance plus the rate allowance of that window, and no more: a loss just $where it: $kind',
+    async ({ marginMs, kind }) => {
+      const windowMs = 60 * MINUTE_MS;
+      const budgetMs = TOLERANCE_MS + windowMs * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE;
+      // An hour in step, then the clock stops just before the start.
+      const { o, fake } = await hiddenFor(windowMs - (budgetMs + marginMs));
+      await stall(fake, budgetMs + marginMs);
+
+      await expect(hiddenStart(o)).resolves.toBe(kind);
+      expect(fake.ops).toEqual([]);
+    },
+  );
 });
 
 describe("the currency a local-file PLAY's clock check reads (owner rows, real owners)", () => {

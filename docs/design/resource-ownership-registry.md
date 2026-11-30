@@ -335,11 +335,23 @@ RO-58 owner-in-place
   read after the preparation.
   Since App 9.0.850 (owner decision 2026-12-01) that check has a rule for a hidden page, which
   its probe cannot sample: a server-committed PRO start goes on when the context runs and its
-  clock kept up with the wall clock since the hidden edge, within
-  `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS` (the incident's
-  `getHiddenContinuityGapSeconds`), and keeps the incident for the visible return; a frozen
-  clock, a gap past the tolerance, an incident with no hidden sample and every other PLAY stop as
-  before, and a suspended or interrupted context still answers not running. Every server-committed
+  clock kept up with the wall clock over a recent window (`admitHiddenFileStart`), within
+  `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS` plus
+  `AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE` of the window, and keeps the incident for the visible
+  return. The window runs since the hidden edge or the last hidden check over a window of at least
+  `AUDIO_HIDDEN_START_MIN_WINDOW_MS` (1 s), which moves the incident's hidden start sample to its
+  own reading whatever it answered, so one loss of audio time (a call, a step of the wall clock, a
+  long route change) stops only the start that saw it and any start less than a full window after
+  that refusal (the controller's catch-up), and the next start a reconcile later goes
+  on (measured from the hidden edge for the whole screen-off time, such losses added up and
+  stopped every later start until the screen came on; App 9.0.850 review). A shorter window
+  leaves the sample where it was, so a chain of quick starts on a frozen clock cannot slide it
+  forward, and after a refusal the next start needs a full window, over which a frozen clock
+  falls a whole window behind. A start it lets through also moves the incident's hidden sample,
+  which the visible return's continuity test reads (`getHiddenContinuityGapSeconds`), so that
+  test measures the output the start began; a refusal leaves it. A frozen clock, a loss past
+  that budget, an incident with no hidden sample and every other PLAY stop as before, and a
+  suspended or interrupted context still answers not running. Every server-committed
   PRO start reaches the file through transport's `applyProPlaybackFileCommit` (a PLAY or a seek,
   the restart after a re-entry, a reconcile on a heartbeat, a Sync), which alone passes
   `hiddenStart: 'continuous-clock'` (`FileStartHiddenPolicy`) through `play()`; a Standard host's
@@ -411,7 +423,8 @@ RO-58 owner-in-place
   retired-suspend cleanup's, in `context.ts` from 7B-5 until then; and in `ui-sounds.ts`) and
   `suspend()` (since Phase 7 7B-4 only the ledger's, in `context-recovery.ts` since 7C-4),
   suspend lease create, settle and abandon, the late-suspend fence, clock-health arm and consume,
-  confirm, retire and cancel; since App 9.0.850 the output keepalive's start (an `OscillatorNode`
+  confirm, retire and cancel; since App 9.0.850 a hidden start check's moves of the incident's two
+  hidden samples, and the output keepalive's start (an `OscillatorNode`
   and a `GainNode` created, connected straight to the destination and started) and stop (the
   oscillator stopped and both disconnected), with no native `resume()` or `suspend()` of its own.
 - **Deadline owner:** `src/audio/context-recovery.ts`, for every attempt. Each scope times its
@@ -443,7 +456,11 @@ RO-58 owner-in-place
   Phase 7 7B-5). The three 500 ms values keep their own names. Since App 9.0.850 it also holds
   `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS` (0.25 s, moved from
   `src/audio/output-health.ts`, which imports it for its rejoin test on the visible return, as
-  the owner does for a hidden PRO start) and the output keepalive's
+  the owner does for a hidden PRO start), the hidden start check's
+  `AUDIO_HIDDEN_START_MIN_WINDOW_MS` (1 s: the shortest window that moves its point, and the
+  window a start needs after a refusal) and `AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE` (1e-3 of
+  the window on top of the tolerance, for crystal drift, a time daemon's slew and scattered
+  render underruns over a long track or pause), and the output keepalive's
   `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` (20 Hz) and `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` (-80 dBFS,
   a gain of 1e-4 the owner derives), with the reasoning for both beside them: inaudible at
   maximum volume on phone speakers, earphones and Bluetooth speakers (about 28 dB under the
@@ -489,11 +506,20 @@ RO-58 owner-in-place
     page is hidden' in `audio-output-recovery-file-start.test.ts` (a server-committed PRO start
     proceeds on a running clock that kept up since the hidden edge and keeps the incident, which
     the visible return then samples; it stops on a frozen clock, just past the tolerance, with no
-    hidden sample and when its caller went stale; a Standard PLAY stops; a suspended or
-    interrupted context answers not running), and over the real transport the describe of the
-    same name in `src/player/__tests__/output-recovery-transport-boundary.test.ts` (a PRO COMMIT
-    starts its source while hidden with no notice and no native call; a Standard PLAY and a PRO
-    COMMIT on a frozen clock stop). Visibility is the case itself.
+    hidden sample and when its caller went stale; a later start measures from the start the check
+    let through; a Standard PLAY stops; a suspended or interrupted context answers not running),
+    the describe after it, "a hidden start's clock check over a recent window" (every track of an
+    hour in a pocket with a loss under the tolerance each; a step of the wall clock and a lost
+    stretch of audio time that stop only the start that saw them, with the visible return's
+    measure kept from the last start let through; a full window after a refusal; a clock frozen
+    after a start, and a chain of quick starts on it, that never start again; three hours on a
+    clock 100 ppm slow with a fifty-minute pause, measured on the return from the last start; the
+    rate allowance's bound over an hour), and over the real transport the describe 'a local-file
+    start while the page is hidden' in
+    `src/player/__tests__/output-recovery-transport-boundary.test.ts` (a PRO COMMIT starts its
+    source while hidden with no notice and no native call; two hidden COMMITs, each after a loss
+    under the tolerance, both start and the visible return asks no rejoin; a Standard PLAY and a
+    PRO COMMIT on a frozen clock stop). Visibility is the case itself.
   - The PRO room output keepalive (App 9.0.850):
     `src/audio/__tests__/audio-output-keepalive.test.ts`. Supersession: the next binding's new
     context takes it and the old one is left at once. Teardown: the room left, pagehide (pageshow
@@ -560,8 +586,9 @@ RO-58 owner-in-place
   branch carry no attempt (it was Known gap C1-I6).
   App 9.0.850 (owner decision 2026-12-01, complete background playback in PRO rooms) extends the
   one owner and adds no second machine: the hidden-start rule is a branch of the owner's clock
-  check, and the output keepalive is a part of the owner's binding with no timer, no attempt and
-  no native call; the guard's counts are unchanged.
+  check (its recent window moves only the incident's own samples, with no timer), and the output
+  keepalive is a part of the owner's binding with no timer, no attempt and no native call; the
+  guard's counts are unchanged.
   Exceptions RO-36, RO-44; RO-37 was deleted with 7C-7 (Phase 7 train 7C): since 7C-2 a failed
   PLAY's retry cancels a pending attempt inside the owner and carries none, by the owner's carry
   type until 7C-K8 left the ordinary branch carrying no attempt. The guard counts the native calls per file

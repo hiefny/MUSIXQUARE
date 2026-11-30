@@ -162,11 +162,20 @@ own rejoin (Decision 4).
     to the one owner, with no second machine, no timer and no native call:
     - A local-file PLAY's clock check cannot sample a hidden page. A server-committed PRO start
       goes on while the page is hidden when the context runs and its clock kept up with the wall
-      clock since the hidden edge, within `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS`,
-      and keeps the incident for the visible return to sample. Transport's
+      clock since the hidden edge or the last hidden check over a window of at least
+      `AUDIO_HIDDEN_START_MIN_WINDOW_MS` (1 s), within
+      `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS` plus
+      `AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE` of that window, and keeps the incident for the
+      visible return to sample. A check over a full window moves its point whatever it answers,
+      so one loss of audio time stops only the start that saw it (and a start less than a full
+      window after that refusal) and a phone in a pocket for hours keeps starting tracks; a
+      shorter window moves nothing and a start after a refusal needs a full window, so a frozen
+      clock never starts one. A start it lets through also
+      moves the point the visible return's continuity test measures from, to the output that
+      start began. Transport's
       `applyProPlaybackFileCommit`, the one entry of every PRO PLAY, seek, reconcile, Sync and
       restart after a re-entry, alone passes `hiddenStart: 'continuous-clock'`. Every other answer
-      stays: a frozen clock, a gap past the tolerance, an incident with no hidden sample and every
+      stays: a frozen clock, a loss past that budget, an incident with no hidden sample and every
       Standard PLAY stop, and a suspended or interrupted context answers not running.
     - The output keepalive: while the engine's binding has seated a context (after the start
       tap's audio activation) and the room context is a PRO room, one sine at
@@ -253,8 +262,11 @@ own rejoin (Decision 4).
   (checked 2026-11-02), and the weekly WebKit lane does not play files.
 - **Background playback is pinned on the fake only (Decision 10).** No device has run the hidden
   PRO start or the output keepalive yet: Android Chrome and Samsung Internet with the screen off
-  for more than 10 minutes across track changes, and iOS Safari and Home Screen mode while
-  locked, are the checks before relying on them.
+  for an hour or more across track changes and a pause, iOS Safari and Home Screen mode while
+  locked, a YouTube track in a PRO room on iOS (lock, unlock and the lock-screen controls) and a
+  Bluetooth reconnect while the screen is off are the checks before relying on them. The drift
+  the hidden start's window allows for (`AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE`) is not
+  measured on a device either.
 - **`app.ts` has no unit seam.** It is import-terminal, so the recovery dialog's own half (its
   slot, follow-up queue, retry and rejoin) is pinned only in a real browser: the local Chromium lab
   (`e2e/audio-lab/output-recovery.lab.ts`, and `output-recovery-counts.lab.ts` for the

@@ -16,6 +16,11 @@ const JAPAN = '\u{1F1EF}\u{1F1F5}';
 const E_ACUTE = 'e\u0301';
 const KEYCAP_ONE = '1\uFE0F\u20E3';
 const NON_JOINER = '\u0645\u200C';
+// Letters, not marks, that join the letter before them: THAI CHARACTER SARA
+// AM, LAO VOWEL SIGN AM and HALFWIDTH KATAKANA VOICED SOUND MARK.
+const THAI_KAM = '\u0E01\u0E33';
+const LAO_KHAM = '\u0E84\u0EB3';
+const HALFWIDTH_GA = '\uFF76\uFF9E';
 
 const hasLoneSurrogate = (text: string): boolean =>
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text);
@@ -52,6 +57,9 @@ describe('chat message length', () => {
     ['a combining accent', 'a'.repeat(499) + E_ACUTE, 500, 'a'.repeat(499)],
     ['a keycap', 'a'.repeat(498) + KEYCAP_ONE, 500, 'a'.repeat(498)],
     ['a zero-width non-joiner', 'a'.repeat(499) + NON_JOINER, 500, 'a'.repeat(499)],
+    ['a Thai vowel AM', 'a'.repeat(499) + THAI_KAM, 500, 'a'.repeat(499)],
+    ['a Lao vowel AM', 'a'.repeat(499) + LAO_KHAM, 500, 'a'.repeat(499)],
+    ['a halfwidth katakana sound mark', 'a'.repeat(499) + HALFWIDTH_GA, 500, 'a'.repeat(499)],
     ['Korean syllables', '가나다라', 3, '가나다'],
     ['nothing fits', GRIN, 1, ''],
     ['no room', 'abc', 0, ''],

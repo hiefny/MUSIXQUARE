@@ -45,14 +45,19 @@ function graphemeSegmenter(): Intl.Segmenter | null {
 const COMBINING_MARK = /^\p{M}$/u;
 
 /** A code point that continues the cluster before it: a combining mark, a
- *  zero-width joiner or non-joiner, a variation selector, an emoji skin tone
- *  or an emoji tag. */
+ *  zero-width joiner or non-joiner, a variation selector, an emoji skin tone,
+ *  an emoji tag, or one of the letters whose Grapheme_Cluster_Break joins
+ *  them to the character before (THAI CHARACTER SARA AM, LAO VOWEL SIGN AM,
+ *  and the halfwidth katakana voiced and semi-voiced sound marks). */
 function continuesCluster(point: string): boolean {
   const code = point.codePointAt(0) ?? 0;
   return (
     COMBINING_MARK.test(point) ||
     code === 0x200c ||
     code === 0x200d ||
+    code === 0x0e33 ||
+    code === 0x0eb3 ||
+    (code >= 0xff9e && code <= 0xff9f) ||
     (code >= 0xfe00 && code <= 0xfe0f) ||
     (code >= 0x1f3fb && code <= 0x1f3ff) ||
     (code >= 0xe0020 && code <= 0xe007f)
@@ -67,7 +72,8 @@ function isRegionalIndicator(point: string | undefined): boolean {
 /**
  * Engines without Intl.Segmenter (the Chrome 79 legacy target) cut on code
  * points and step back over an unfinished cluster: never before a combining
- * mark, joiner, selector or skin tone, never after a joiner, and never between
+ * mark, joiner, selector, skin tone or joining letter (Thai SARA AM, Lao AM,
+ * a halfwidth katakana sound mark), never after a joiner, and never between
  * the two regional indicators of a flag. Hangul jamo sequences are not
  * grouped; typed Korean arrives as whole syllables.
  */

@@ -513,6 +513,40 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     return generation === this.#generation && this.#socket === socket;
   }
 
+  /**
+   * Keep an accepted room's local state while no socket opens: a kept in-room
+   * re-entry whose ticket failed waits for the runtime's channel rebuild with
+   * the state an attempt that failed at its socket leaves (RO-29).
+   */
+  holdRoomWithoutChannel(snapshot: ProRoomSnapshot): void {
+    const viewer = snapshot.viewer;
+    if (!viewer || this.#socket) return;
+    this.#projectRoom(snapshot, viewer, false);
+  }
+
+  #projectRoom(
+    snapshot: ProRoomSnapshot,
+    viewer: NonNullable<ProRoomSnapshot['viewer']>,
+    connecting: boolean,
+  ): void {
+    const currentLabel = (getState('network.myDeviceLabel') || '').trim();
+    batchSetState({
+      // This is a local media-engine compatibility mode, never room authority.
+      // No host socket, peer facade, or participant hierarchy is created.
+      'network.appRole': 'host',
+      'network.myId': viewer.participantId,
+      'network.myDeviceLabel': viewer.displayName || currentLabel || 'Peer',
+      'network.sessionCode': snapshot.roomCode,
+      'network.lastJoinCode': snapshot.roomCode,
+      'network.hostConn': null,
+      'network.connectedPeers': [],
+      'network.isOperator': true,
+      'network.isConnecting': connecting,
+      'network.isIntentionalDisconnect': false,
+      'network.connectionType': 'remote',
+    });
+  }
+
   async #open(
     snapshot: ProRoomSnapshot,
     access: ProRoomSignalingAccess,
@@ -576,22 +610,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     const socket = new WebSocket(url, proSignalingWebSocketProtocols(access.ticket));
     this.#socket = socket;
 
-    const currentLabel = (getState('network.myDeviceLabel') || '').trim();
-    batchSetState({
-      // This is a local media-engine compatibility mode, never room authority.
-      // No host socket, peer facade, or participant hierarchy is created.
-      'network.appRole': 'host',
-      'network.myId': viewer.participantId,
-      'network.myDeviceLabel': viewer.displayName || currentLabel || 'Peer',
-      'network.sessionCode': snapshot.roomCode,
-      'network.lastJoinCode': snapshot.roomCode,
-      'network.hostConn': null,
-      'network.connectedPeers': [],
-      'network.isOperator': true,
-      'network.isConnecting': true,
-      'network.isIntentionalDisconnect': false,
-      'network.connectionType': 'remote',
-    });
+    this.#projectRoom(snapshot, viewer, true);
 
     try {
       await new Promise<void>((resolve, reject) => {

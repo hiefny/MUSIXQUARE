@@ -11,9 +11,10 @@
  * slow rebuild opened), keeps heartbeating after the control channel's
  * recovery budget is spent (those heartbeats never rebuild the channel; a
  * rebuild runs as its own step every 60 s, on 'online' and on a visible
- * return, and never closes or revokes the session), adds 0 to 15 percent to
- * each recovery wait, and spreads the heartbeats that answer a realtime
- * invalidation over 0 to 3 s.
+ * return, and never closes or revokes the session), keeps the new presence of
+ * an in-room re-entry whose ticket or socket then failed (no fenced close, no
+ * reload, hidden or not), adds 0 to 15 percent to each recovery wait, and
+ * spreads the heartbeats that answer a realtime invalidation over 0 to 3 s.
  *
  * The real runtime, session controller and playback controller run here
  * against API and socket fakes. Math.random is pinned per row, so each jittered
@@ -48,6 +49,8 @@ const ROOM_CODE = '000001';
 const PARTICIPANT_ID = 'participant_beat_1';
 const MEMBER_ID = 'member_beat_000001';
 const PRESENCE_ID = 'presence_beat_0001';
+/** The same participant's presence after this tab re-entered the room. */
+const PRESENCE_REENTERED = 'presence_beat_0002';
 const QUEUE_ITEM_ID = '51000000-0000-4000-8000-000000000001' as QueueItemId;
 const HEARTBEAT_TIMER = 'pro-room-heartbeat';
 const REBUILD_TIMER = 'pro-room-control-channel-rebuild';
@@ -152,13 +155,21 @@ function snapshotWithOneVideo(): ProRoomSnapshot {
   });
 }
 
-function signalingAccess(): ProRoomSignalingAccess {
+/** The room after this tab re-entered with a new presence incarnation. */
+function reenteredSnapshot(): ProRoomSnapshot {
+  return snapshot({
+    revision: 9,
+    viewer: { ...snapshot().viewer!, presenceIncarnationId: PRESENCE_REENTERED },
+  });
+}
+
+function signalingAccess(presenceIncarnationId = PRESENCE_ID): ProRoomSignalingAccess {
   return {
     ticket: `v1.${'e'.repeat(32)}.${'F'.repeat(43)}` as ProRoomSignalingAccess['ticket'],
     expiresAtMs: Date.now() + 60_000,
     role: 'member',
     coordinatorEpoch: 1,
-    presenceIncarnationId: PRESENCE_ID,
+    presenceIncarnationId,
     ticketSequence: 1,
     pendingPlaybackTransition: null,
   };
@@ -185,7 +196,14 @@ let socketOpen = false;
 const heartbeat = () => vi.mocked(ProRoomApiClient.prototype.heartbeat);
 const ticket = () => vi.mocked(ProRoomApiClient.prototype.createSignalingTicket);
 const enter = () => vi.mocked(ProRoomApiClient.prototype.enterPresence);
+const fencedClose = () => vi.mocked(ProRoomApiClient.prototype.closeSessionFenced);
+const connect = () => vi.mocked(ServerProRoomNetworkBridge.prototype.connect);
 const reconfigure = () => vi.mocked(ServerProRoomNetworkBridge.prototype.reconfigure);
+
+/** The presence incarnation the latest heartbeat request named. */
+function lastHeartbeatPresence(): string | undefined {
+  return heartbeat().mock.lastCall?.[2]?.viewer?.presenceIncarnationId;
+}
 
 async function join(): Promise<void> {
   await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
@@ -196,6 +214,7 @@ async function join(): Promise<void> {
   setState('setup.sessionStarted', true);
   heartbeat().mockClear();
   ticket().mockClear();
+  connect().mockClear();
   reconfigure().mockClear();
 }
 
@@ -631,6 +650,164 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
       expect(heartbeat()).toHaveBeenCalledTimes(heartbeats);
       expect(getManagedTimer(REBUILD_TIMER)).toBeNull();
       expect(getManagedTimer(HEARTBEAT_TIMER)).toBeNull();
+    });
+  });
+
+  /**
+   * With the budget spent, a loop heartbeat or the slow rebuild's ticket can be
+   * the first request to hear that the presence lapsed, also while the page is
+   * hidden. The in-room re-entry then enters a new presence. When its ticket or
+   * socket fails after that entry committed, the phone keeps the new presence
+   * and stays in the room in the exhausted phase (owner decision 2026-12-01):
+   * no fenced close, no reload, heartbeats without a ticket, the slow rebuild.
+   */
+  describe('re-entering a lapsed presence after the budget is spent', () => {
+    beforeEach(() => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+    });
+
+    /** The room admits the re-entry, and the restarted room's account attach. */
+    function admitReentry(): void {
+      enter().mockResolvedValue(reenteredSnapshot());
+      vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount).mockResolvedValue(
+        reenteredSnapshot(),
+      );
+    }
+
+    async function exhaustWithPage(visibility: DocumentVisibilityState): Promise<void> {
+      await join();
+      await loseControlChannelUntilExhausted();
+      if (visibility === 'hidden') setVisibility('hidden');
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    /** The room, its new presence and the exhausted phase stay; nothing closes it. */
+    async function expectKeptInExhaustedPhase(visibility: DocumentVisibilityState): Promise<void> {
+      expect(enter()).toHaveBeenCalledOnce();
+      expect(enter().mock.calls[0]?.[1]).not.toHaveProperty('takeover');
+      expect(fencedClose()).not.toHaveBeenCalled();
+      expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
+      expect(sessionReset.scheduleSessionReset).not.toHaveBeenCalled();
+      expect(document.visibilityState).toBe(visibility);
+      expect(getState('room.context').kind).toBe('pro');
+      expect(getState('network.appRole')).toBe('host');
+      expect(getState('network.signalingHealth').status).toBe('exhausted');
+      expect(getManagedTimer(HEARTBEAT_TIMER)).not.toBeNull();
+      expect(getManagedTimer(REBUILD_TIMER)).not.toBeNull();
+
+      // The loop keeps the new presence alive without asking for a ticket.
+      heartbeat().mockResolvedValue(proHeartbeat(reenteredSnapshot()));
+      const heartbeats = heartbeat().mock.calls.length;
+      const tickets = ticket().mock.calls.length;
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(heartbeat().mock.calls.length).toBeGreaterThan(heartbeats);
+      expect(lastHeartbeatPresence()).toBe(PRESENCE_REENTERED);
+      expect(ticket()).toHaveBeenCalledTimes(tickets);
+      expect(getState('room.context').kind).toBe('pro');
+      expect(getState('network.signalingHealth').status).toBe('exhausted');
+    }
+
+    it.each(['hidden', 'visible'] as const)(
+      'keeps the new presence when a loop heartbeat hears the lapse and the socket then fails (%s page)',
+      async (visibility) => {
+        await exhaustWithPage(visibility);
+        admitReentry();
+        heartbeat().mockRejectedValueOnce(EXPIRED());
+        heartbeat().mockResolvedValue(proHeartbeat(reenteredSnapshot()));
+        // The ticket is issued, but the signaling edge refuses every upgrade.
+        ticket().mockResolvedValue(signalingAccess(PRESENCE_REENTERED));
+        connect().mockRejectedValue(new Error('PRO_SIGNALING_START_FAILED'));
+        reconfigure().mockRejectedValue(new Error('PRO_SIGNALING_START_FAILED'));
+
+        await vi.advanceTimersByTimeAsync(15_000);
+        expect(connect()).toHaveBeenCalledOnce();
+        await expectKeptInExhaustedPhase(visibility);
+      },
+    );
+
+    it.each(['hidden', 'visible'] as const)(
+      'keeps the new presence when the 60 s rebuild hears the lapse and the ticket then fails (%s page)',
+      async (visibility) => {
+        await exhaustWithPage(visibility);
+        admitReentry();
+        // The HTTP outage goes on: every loop heartbeat meets no answer.
+        heartbeat().mockRejectedValue(NO_ANSWER());
+        // The rebuild's ticket is the first request to hear the lapse; the
+        // App then gives up on every ticket.
+        ticket().mockRejectedValue(APP_GAVE_UP());
+        ticket().mockRejectedValueOnce(EXPIRED());
+
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(connect()).not.toHaveBeenCalled();
+        await expectKeptInExhaustedPhase(visibility);
+      },
+    );
+
+    it('rebuilds the channel of the kept presence on the slow timer', async () => {
+      await exhaustWithPage('hidden');
+      admitReentry();
+      heartbeat().mockRejectedValueOnce(EXPIRED());
+      heartbeat().mockResolvedValue(proHeartbeat(reenteredSnapshot()));
+      ticket().mockRejectedValue(APP_GAVE_UP());
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(getState('network.signalingHealth').status).toBe('exhausted');
+
+      // The App answers again by the next rebuild, 60 s after the re-entry.
+      const access = signalingAccess(PRESENCE_REENTERED);
+      ticket().mockResolvedValue(access);
+      reconfigure().mockImplementation(async () => {
+        socketOpen = true;
+      });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(reconfigure()).toHaveBeenLastCalledWith(reenteredSnapshot(), access, undefined);
+      expect(getState('network.signalingHealth').status).toBe('recovered');
+      expect(getManagedTimer(REBUILD_TIMER)).toBeNull();
+      expect(fencedClose()).not.toHaveBeenCalled();
+    });
+
+    it('re-enters in place while hidden when the ticket and the socket work', async () => {
+      await exhaustWithPage('hidden');
+      admitReentry();
+      heartbeat().mockRejectedValueOnce(EXPIRED());
+      heartbeat().mockResolvedValue(proHeartbeat(reenteredSnapshot()));
+      ticket().mockResolvedValue(signalingAccess(PRESENCE_REENTERED));
+      connect().mockImplementation(async () => {
+        socketOpen = true;
+      });
+
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(enter()).toHaveBeenCalledOnce();
+      expect(fencedClose()).not.toHaveBeenCalled();
+      expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
+      expect(sessionReset.scheduleSessionReset).not.toHaveBeenCalled();
+      expect(document.visibilityState).toBe('hidden');
+      expect(getState('room.context').kind).toBe('pro');
+      expect(socketOpen).toBe(true);
+      expect(getState('network.signalingHealth').status).toBe('recovered');
+      expect(getManagedTimer(REBUILD_TIMER)).toBeNull();
+
+      const heartbeats = heartbeat().mock.calls.length;
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(heartbeat().mock.calls.length).toBeGreaterThan(heartbeats);
+      expect(lastHeartbeatPresence()).toBe(PRESENCE_REENTERED);
+    });
+
+    it('keeps the entry handling when the ticket answers that the session ended', async () => {
+      await exhaustWithPage('hidden');
+      admitReentry();
+      heartbeat().mockRejectedValueOnce(EXPIRED());
+      ticket().mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));
+
+      await vi.advanceTimersByTimeAsync(15_000);
+      // The entry committed, so its fenced close names the new presence.
+      expect(fencedClose()).toHaveBeenCalledOnce();
+      expect(fencedClose().mock.calls[0]?.[0]).toEqual({
+        code: ROOM_CODE,
+        expectedParticipantId: PARTICIPANT_ID,
+        expectedPresenceIncarnationId: PRESENCE_REENTERED,
+      });
+      expect(sessionReset.scheduleDocumentReload).toHaveBeenCalledOnce();
+      expect(getState('room.context').kind).toBe('standard');
     });
   });
 

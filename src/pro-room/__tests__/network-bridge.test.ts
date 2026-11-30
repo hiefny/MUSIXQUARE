@@ -1706,6 +1706,40 @@ describe('coordinator-free PRO server channel', () => {
     bridge.disconnect();
   });
 
+  it('holds an accepted room with no socket until a ticket opens one (RO-29 kept re-entry)', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const connected: boolean[] = [];
+    const unsubscribe = onProRoomRealtimeConnection((value) => connected.push(value));
+    // The in-room re-entry dropped the old channel before its new entry.
+    bridge.disconnect();
+    expect(getState('network.appRole')).toBe('idle');
+
+    bridge.holdRoomWithoutChannel(snapshot());
+
+    // The state an attempt that failed at its socket leaves, with no socket.
+    expect(FakeWebSocket.instances).toHaveLength(0);
+    expect(bridge.connected).toBe(false);
+    expect(connected).toEqual([]);
+    expect(getState('network.appRole')).toBe('host');
+    expect(getState('network.myId')).toBe(PARTICIPANT_ID);
+    expect(getState('network.sessionCode')).toBe(ROOM_CODE);
+    expect(getState('network.isConnecting')).toBe(false);
+    expect(getState('network.connectionType')).toBe('remote');
+
+    // The next ticket's socket opens as any attempt does, and an attempt in
+    // flight keeps its own state.
+    const opening = bridge.connect(snapshot(), access());
+    expect(getState('network.isConnecting')).toBe(true);
+    bridge.holdRoomWithoutChannel(snapshot());
+    expect(getState('network.isConnecting')).toBe(true);
+    FakeWebSocket.instances.at(-1)!.dispatch('open');
+    await opening;
+    expect(bridge.connected).toBe(true);
+    expect(connected).toEqual([true]);
+    unsubscribe();
+    bridge.disconnect();
+  });
+
   it('clears compatibility state without reporting an intentional leave as a failure', async () => {
     const bridge = new ServerProRoomNetworkBridge();
     const connected: boolean[] = [];

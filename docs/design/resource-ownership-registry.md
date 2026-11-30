@@ -4061,11 +4061,27 @@ RO-58 owner-in-place
     step (`rebuildExhaustedControlChannel` through `refreshSignalingCredential`: one ticket and one
     socket for the accepted snapshot, no presence request) every
     `CONTROL_CHANNEL_REBUILD_INTERVAL_MS` with the same jitter, at once on window `online`
-    (`bindNetworkRefresh`) and on a visible return. A failed rebuild only waits for the next
-    attempt. It never reaches the entry path (`#open`), whose failed ticket or socket sends the
-    fenced session close, so the session, its presence and its accepted snapshot stay. A channel
-    that opens ends the phase, and the explicit Reconnect (`restartProRoomTransportRecovery`)
-    starts a full budget again and stops the rebuild timer.
+    (`bindNetworkRefresh`) and on a visible return. The exhaustion holds the transport recovery's
+    one-shot (`markProRoomTransportExhausted` in `src/pro-room/transport-recovery.ts`), so the
+    close of a failed rebuild's socket starts no new budget. A failed rebuild only waits for the
+    next attempt and never closes the session: the session, its presence and its accepted snapshot
+    stay. A channel that opens ends the phase, and the explicit Reconnect
+    (`restartProRoomTransportRecovery`) starts a full budget again and stops the rebuild timer.
+  - A lapsed presence in a room (owner decision 2026-12-01): a terminal answer to a heartbeat or to
+    a rebuild's ticket goes to `recoverTerminalSession`, in the exhausted phase too and also while
+    the page is hidden. PRESENCE_EXPIRED there runs the in-room re-entry
+    (`ProRoomSessionController.reenterAfterDetachedPresence`), which is an entry through `#open`.
+    Once its presence entry committed, a ticket or socket that fails without a terminal answer only
+    lost the channel (`keepsEntryAfterChannelFailure`, the runtime's `isTerminalSessionError`): the
+    new presence and its snapshot stay, with no local clear, no fenced close and no reload, the
+    bridge holds the room without a socket (`holdRoomWithoutChannel`), and the restarted room goes
+    on in the exhausted phase (`continueWithoutControlChannel`: the heartbeat-only loop, the slow
+    rebuild, the exhausted signaling state and the held one-shot). The fenced close exists so a
+    presence cannot outlive its tab and block the next Start as active elsewhere; this runtime
+    keeps heartbeating the kept presence. A terminal answer after the commit, an abort, or a
+    failure before the entry committed keeps the entry's handling: the fenced close where an entry
+    committed, then the reload, or the notice that another tab took over. The account path's
+    re-entry (a detach whose presence is gone) keeps the entry's handling as well.
   - The visibility handler clears and re-arms the slot (through the foreground repair's forced
     heartbeat, or the ordinary heartbeat when RO-21's hold stops that repair before its heartbeat
     ran), except while a recovery holds it; a visible return while exhausted also rebuilds at once.
@@ -4078,12 +4094,15 @@ RO-58 owner-in-place
     broadcast that races a running request still gets a fresh one after it.
 - **Target single owner:** unchanged (`runtime.ts`).
 - **Allowed requesters:** none outside `runtime.ts`. The session controller and the API client only
-  carry the per-call options (`rebuildControlChannel`, `onAnswered`, and `timeoutMs` in place of
-  `DEFAULT_CONTROL_REQUEST_TIMEOUT_MS` from `src/core/request-lifetime.ts`).
+  carry the per-call options (`rebuildControlChannel`, `onAnswered`, the re-entry's
+  `keepsEntryAfterChannelFailure`, and `timeoutMs` in place of
+  `DEFAULT_CONTROL_REQUEST_TIMEOUT_MS` from `src/core/request-lifetime.ts`); the bridge's
+  `holdRoomWithoutChannel` and the transport recovery's `markProRoomTransportExhausted` only set
+  state that the runtime asks for.
 - **Lifecycle operations:** set and clear the three timers, run a heartbeat, retry a failed
   heartbeat, renew the presence when the network answers again, delay an invalidation's heartbeat,
   begin, complete and exhaust control-channel recovery, rebuild the channel after exhaustion,
-  publish signaling exhaustion and recovery.
+  continue without a channel after a kept re-entry, publish signaling exhaustion and recovery.
 - **Deadline owner:** `runtime.ts`: each heartbeat request's `HEARTBEAT_REQUEST_TIMEOUT_MS`
   (longer than the App's 5 s wait for the PRO room Worker, shorter than the generic 15 s lifetime;
   passed down per call), the failure windows (each armed after the failed request settled, so no
@@ -4130,6 +4149,17 @@ RO-58 owner-in-place
     or revokes the session when a background rebuild fails" and
     `src/pro-room/__tests__/session-controller.test.ts` "never closes or revokes the session when a
     channel rebuild fails after entry".
+  - A lapsed presence's re-entry, hidden and visible: `runtime-heartbeat-resilience.test.ts` "keeps
+    the new presence when a loop heartbeat hears the lapse and the socket then fails" and "keeps the
+    new presence when the 60 s rebuild hears the lapse and the ticket then fails" (a hidden and a
+    visible page row each: no fenced close, no reload, the heartbeat-only loop and the slow
+    rebuild), "rebuilds the channel of the kept presence on the slow timer", "re-enters in place
+    while hidden when the ticket and the socket work" and "keeps the entry handling when the ticket
+    answers that the session ended"; `session-controller.test.ts` "PRO room re-entry after a lapsed
+    presence" (a kept entry after a failed ticket or socket, and the entry's handling for a
+    terminal answer, a caller that does not keep it, an abort and an entry that did not commit);
+    `src/pro-room/__tests__/network-bridge.test.ts` "holds an accepted room with no socket until a
+    ticket opens one (RO-29 kept re-entry)".
 - **Status:** `owner-in-place`. Copy triage (Phase 0d): the Standard copy moved to its home in
   Phase 4 (C5-2); the PRO copy stays separate and the guard keeps the pair listed.
 

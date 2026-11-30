@@ -200,13 +200,16 @@ function fixtures() {
     })),
     getSnapshot: vi.fn(async () => initial),
     heartbeat: vi.fn<ProRoomSessionApi['heartbeat']>(async () => proHeartbeat(initial)),
-    createSignalingTicket: vi.fn(async () => signaling()),
+    createSignalingTicket: vi.fn<ProRoomSessionApi['createSignalingTicket']>(async () =>
+      signaling(),
+    ),
     closeSessionFenced: vi.fn<ProRoomSessionApi['closeSessionFenced']>(async () => undefined),
   } satisfies ProRoomSessionApi;
   const transport = {
-    connect: vi.fn(async () => undefined),
+    connect: vi.fn<ProRoomTransportBridge['connect']>(async () => undefined),
     reconfigure: vi.fn<ProRoomTransportBridge['reconfigure']>(async () => undefined),
     refreshCredentials: vi.fn(async () => true),
+    holdRoomWithoutChannel: vi.fn(),
     disconnect: vi.fn(async () => undefined),
   } satisfies ProRoomTransportBridge;
   const observer = {
@@ -1475,5 +1478,168 @@ describe('PRO room session controller', () => {
     await expect(heartbeat).rejects.toThrow('PRO_ROOM_SESSION_SUPERSEDED');
     expect(controller.snapshot?.roomCode).toBe('000000');
     expect(observer.snapshot).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * The in-room re-entry after the room dropped this tab's presence (RO-29,
+ * owner decision 2026-12-01). Its presence entry commits a new incarnation.
+ * When the caller says a later failure only lost the control channel (the
+ * runtime: any answer but a terminal one), a ticket or socket that then fails
+ * keeps the committed snapshot and the owned presence: no local clear, no
+ * fenced close, and the transport holds the room without a channel while the
+ * runtime heartbeats the presence and rebuilds the channel. A terminal answer,
+ * an abort, or a failure before the entry committed keeps the entry's handling.
+ */
+describe('PRO room re-entry after a lapsed presence', () => {
+  const REENTERED_INCARNATION = 'presence_0000000002';
+
+  function reentered(): ProRoomSnapshot {
+    return snapshot({
+      revision: 2,
+      viewer: { ...snapshot().viewer!, presenceIncarnationId: REENTERED_INCARNATION },
+    });
+  }
+
+  function reenteredAccess(ticketSequence = 1): ProRoomSignalingAccess {
+    return { ...signaling(), presenceIncarnationId: REENTERED_INCARNATION, ticketSequence };
+  }
+
+  /** The runtime's answer: only an ended session is more than a lost channel. */
+  const keepsEntryAfterChannelFailure = (error: unknown): boolean =>
+    !(error instanceof ProRoomApiError && error.code === 'SESSION_REQUIRED');
+
+  const reenteredFence = {
+    code: ROOM_CODE,
+    expectedParticipantId: PARTICIPANT_ID,
+    expectedPresenceIncarnationId: REENTERED_INCARNATION,
+  };
+
+  async function joinedRoom() {
+    const fixture = fixtures();
+    await fixture.controller.join({ code: ROOM_CODE, pin: '12345678' });
+    fixture.transport.connect.mockClear();
+    return fixture;
+  }
+
+  it.each([
+    [
+      'its ticket gets no answer',
+      (fixture: ReturnType<typeof fixtures>) => {
+        fixture.api.createSignalingTicket.mockRejectedValueOnce(
+          new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502),
+        );
+      },
+    ],
+    [
+      'its socket does not open',
+      (fixture: ReturnType<typeof fixtures>) => {
+        fixture.api.createSignalingTicket.mockResolvedValueOnce(reenteredAccess());
+        fixture.transport.connect.mockRejectedValueOnce(new Error('PRO_SIGNALING_START_FAILED'));
+      },
+    ],
+  ])('keeps the committed entry and its presence when %s', async (_label, failChannel) => {
+    const fixture = await joinedRoom();
+    const { api, transport, observer, controller } = fixture;
+    api.enterPresence.mockResolvedValueOnce(reentered());
+    failChannel(fixture);
+
+    await expect(
+      controller.reenterAfterDetachedPresence(undefined, { keepsEntryAfterChannelFailure }),
+    ).resolves.toEqual(reentered());
+
+    expect(api.enterPresence.mock.calls[0]?.[1]).not.toHaveProperty('takeover');
+    expect(api.closeSessionFenced).not.toHaveBeenCalled();
+    expect(observer.cleared).not.toHaveBeenCalled();
+    expect(controller.snapshot).toEqual(reentered());
+    expect(transport.holdRoomWithoutChannel).toHaveBeenCalledWith(reentered());
+
+    // The presence it owns goes on heartbeating without a channel...
+    api.heartbeat.mockResolvedValueOnce(proHeartbeat(reentered()));
+    await expect(
+      controller.heartbeat(undefined, { rebuildControlChannel: false }),
+    ).resolves.toEqual(reentered());
+    // ...and its channel is rebuilt as its own step.
+    transport.refreshCredentials.mockResolvedValueOnce(false);
+    api.createSignalingTicket.mockResolvedValueOnce(reenteredAccess(2));
+    await controller.refreshSignaling();
+    expect(transport.reconfigure).toHaveBeenLastCalledWith(
+      reentered(),
+      reenteredAccess(2),
+      undefined,
+    );
+    expect(api.closeSessionFenced).not.toHaveBeenCalled();
+  });
+
+  it('keeps the entry handling when the ticket answers that the session ended', async () => {
+    const { api, transport, observer, controller } = await joinedRoom();
+    api.enterPresence.mockResolvedValueOnce(reentered());
+    api.createSignalingTicket.mockRejectedValueOnce(new ProRoomApiError('SESSION_REQUIRED', 401));
+
+    await expect(
+      controller.reenterAfterDetachedPresence(undefined, { keepsEntryAfterChannelFailure }),
+    ).rejects.toMatchObject({ code: 'SESSION_REQUIRED' });
+
+    expect(api.closeSessionFenced).toHaveBeenCalledExactlyOnceWith(reenteredFence);
+    expect(observer.cleared).toHaveBeenCalledOnce();
+    expect(transport.holdRoomWithoutChannel).not.toHaveBeenCalled();
+    expect(controller.snapshot).toBeNull();
+  });
+
+  it('keeps the entry handling when the caller does not keep a committed entry', async () => {
+    const { api, observer, controller } = await joinedRoom();
+    api.enterPresence.mockResolvedValueOnce(reentered());
+    api.createSignalingTicket.mockRejectedValueOnce(
+      new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502),
+    );
+
+    await expect(controller.reenterAfterDetachedPresence()).rejects.toMatchObject({
+      code: 'PRO_ROOM_API_UNAVAILABLE',
+    });
+
+    expect(api.closeSessionFenced).toHaveBeenCalledExactlyOnceWith(reenteredFence);
+    expect(observer.cleared).toHaveBeenCalledOnce();
+    expect(controller.snapshot).toBeNull();
+  });
+
+  it('keeps the entry handling when the re-entry is aborted after its entry committed', async () => {
+    const { api, transport, observer, controller } = await joinedRoom();
+    api.enterPresence.mockResolvedValueOnce(reentered());
+    const abort = new AbortController();
+    api.createSignalingTicket.mockImplementationOnce(
+      (_code, signal) =>
+        new Promise<ProRoomSignalingAccess>((_resolve, reject) => {
+          signal?.addEventListener('abort', () => reject(new ProRoomApiError('ABORTED')), {
+            once: true,
+          });
+        }),
+    );
+
+    const reentering = controller.reenterAfterDetachedPresence(abort.signal, {
+      keepsEntryAfterChannelFailure,
+    });
+    await vi.waitFor(() => expect(api.createSignalingTicket).toHaveBeenCalledTimes(2));
+    abort.abort();
+
+    await expect(reentering).rejects.toMatchObject({ code: 'ABORTED' });
+    expect(api.closeSessionFenced).toHaveBeenCalledExactlyOnceWith(reenteredFence);
+    expect(observer.cleared).toHaveBeenCalledOnce();
+    expect(transport.holdRoomWithoutChannel).not.toHaveBeenCalled();
+  });
+
+  it('never keeps an entry that did not commit', async () => {
+    const { api, transport, observer, controller } = await joinedRoom();
+    api.enterPresence.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+
+    await expect(
+      controller.reenterAfterDetachedPresence(undefined, { keepsEntryAfterChannelFailure }),
+    ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+
+    // No entry was answered, so there is no presence to close.
+    expect(api.closeSessionFenced).not.toHaveBeenCalled();
+    expect(api.createSignalingTicket).toHaveBeenCalledOnce();
+    expect(observer.cleared).toHaveBeenCalledOnce();
+    expect(transport.holdRoomWithoutChannel).not.toHaveBeenCalled();
+    expect(controller.snapshot).toBeNull();
   });
 });

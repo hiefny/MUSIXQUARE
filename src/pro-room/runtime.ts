@@ -71,7 +71,6 @@ import {
   type ProQueueAdditionFrame,
 } from '../network/transport/types.ts';
 import {
-  publishSignalingExhausted,
   publishSignalingReconnectAttempt,
   SIGNALING_RECOVERY_MAX_ATTEMPTS,
 } from '../network/signaling-health.ts';
@@ -176,6 +175,7 @@ import {
 } from './playlist-transition.ts';
 import { ProRoomSessionController, type ProRoomSessionObserver } from './session-controller.ts';
 import {
+  markProRoomTransportExhausted,
   markProRoomTransportRecovered,
   requestProRoomTransportRecovery,
   resetProRoomTransportRecovery,
@@ -3120,11 +3120,20 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     resetPlaylistRuntime();
     try {
       // Exact-identity expiry is recoverable. The normal entry endpoint still
-      // rejects a live sibling tab; recovery never requests takeover.
-      const snapshot = await controller.reenterAfterDetachedPresence(recoveryAbort.signal);
+      // rejects a live sibling tab; recovery never requests takeover. The
+      // re-entry is an entry, also while the page is hidden. Once its new
+      // presence committed, a ticket or socket that fails without a terminal
+      // answer only lost the channel (owner decision 2026-12-01): the new
+      // presence stays, with no fenced close and no reload, and the room goes
+      // on without a channel in the exhausted phase (RO-29). A terminal
+      // answer, or a failure before the entry committed, ends below as before.
+      const snapshot = await controller.reenterAfterDetachedPresence(recoveryAbort.signal, {
+        keepsEntryAfterChannelFailure: (failure) => !isTerminalSessionError(failure),
+      });
       if (recoveryAbort.signal.aborted) return;
-      await finalizeOpenedRoom(snapshot);
-      if (bridge.connected) markProRoomTransportRecovered();
+      const controlChannel = bridge.connected ? 'open' : 'lost';
+      await finalizeOpenedRoom(snapshot, controlChannel);
+      if (controlChannel === 'open' && bridge.connected) markProRoomTransportRecovered();
       return;
     } catch (recoveryError) {
       if (terminalRecoveryOwner !== recoveryOwner) return;
@@ -3401,7 +3410,7 @@ async function runControlChannelRecovery(generation: number): Promise<void> {
       // the channel) and the channel is retried on its own slow timer, on
       // 'online' and on a visible return. Reconnect restarts the budget.
       controlChannelRecoveryPhase = 'exhausted';
-      publishSignalingExhausted(SIGNALING_RECOVERY_MAX_ATTEMPTS);
+      markProRoomTransportExhausted();
       scheduleHeartbeatLoop();
       scheduleControlChannelRebuild();
       return;
@@ -3456,10 +3465,13 @@ function scheduleControlChannelRebuild(): void {
 /**
  * One channel rebuild after the recovery budget is spent: a fresh one-use
  * ticket and socket for the accepted snapshot (refreshSignaling), with no
- * presence request. Unlike an entry, whose failed ticket or socket closes the
- * session, a failure here only waits for the next attempt: the session, its
- * presence and its accepted snapshot stay. A channel that opens while the last
- * heartbeat failed also renews the presence at once.
+ * presence request. A failure here only waits for the next attempt: the
+ * session, its presence and its accepted snapshot stay, and nothing closes the
+ * session. A terminal answer to its ticket goes to recoverTerminalSession
+ * instead, like one to a loop heartbeat of this phase, also while the page is
+ * hidden: PRESENCE_EXPIRED runs the in-room re-entry, which is an entry (see
+ * there). A channel that opens while the last heartbeat failed also renews the
+ * presence at once.
  */
 async function rebuildExhaustedControlChannel(): Promise<void> {
   if (!active || controlChannelRecoveryPhase !== 'exhausted') return;
@@ -3482,6 +3494,23 @@ function endExhaustedControlChannelRecovery(): void {
   controlChannelRecoveryAttempt = 0;
   clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
   markProRoomTransportRecovered();
+}
+
+/**
+ * A committed in-room re-entry whose ticket or socket then failed kept its new
+ * presence without a channel (owner decision 2026-12-01). The room goes on in
+ * the exhausted phase, as after a spent recovery budget: heartbeats keep the
+ * presence and the room's state without a ticket, the channel is rebuilt on
+ * the slow timer, on 'online' and on a visible return, and the one-shot of the
+ * transport recovery is held, so a failed rebuild's close starts no new
+ * budget. Reconnect restarts the budget as after any exhaustion.
+ */
+function continueWithoutControlChannel(): void {
+  controlChannelRecoveryPhase = 'exhausted';
+  controlChannelRecoveryAttempt = 0;
+  controlChannelRecoveryGeneration = playbackController.beginControlChannelRecovery();
+  markProRoomTransportExhausted();
+  scheduleControlChannelRebuild();
 }
 
 /**
@@ -4214,7 +4243,13 @@ function bindNetworkRefresh(): void {
   });
 }
 
-function startLifecycle(): void {
+/**
+ * Whether an opened room has its server control channel. A committed in-room
+ * re-entry can keep its new presence after its channel failed (RO-29).
+ */
+type OpenedRoomControlChannel = 'open' | 'lost';
+
+function startLifecycle(controlChannel: OpenedRoomControlChannel = 'open'): void {
   active = true;
   visibilityPlaybackRecoveryPending =
     typeof document !== 'undefined' && document.visibilityState !== 'visible';
@@ -4236,6 +4271,8 @@ function startLifecycle(): void {
   clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
   clearManagedTimer(HEARTBEAT_TIMER);
   setManagedTimer(HEARTBEAT_TIMER, () => runHeartbeat(), HEARTBEAT_INTERVAL_MS);
+  // Before the first heartbeat below reads the phase.
+  if (controlChannel === 'lost') continueWithoutControlChannel();
   scheduleAccountIdentityLeaseRenewal();
   // Reconcile the authenticated display name immediately so queue notices
   // never stay pinned to the login-time generic "Peer" value.
@@ -4349,7 +4386,10 @@ export async function kickActiveProRoomPresence(
   await acceptPlaylistSnapshot(snapshot, true);
 }
 
-async function finalizeOpenedRoom(snapshot: ProRoomSnapshot): Promise<ProRoomSnapshot> {
+async function finalizeOpenedRoom(
+  snapshot: ProRoomSnapshot,
+  controlChannel: OpenedRoomControlChannel = 'open',
+): Promise<ProRoomSnapshot> {
   const viewer = snapshot.viewer;
   const currentViewer = controller.snapshot?.viewer;
   if (
@@ -4373,7 +4413,7 @@ async function finalizeOpenedRoom(snapshot: ProRoomSnapshot): Promise<ProRoomSna
   // Playlist projection can yield while the user leaves or opens a successor.
   // An obsolete completion must neither restart timers nor tear down that room.
   if (!isCurrent()) throw new Error('PRO_ROOM_SESSION_SUPERSEDED');
-  startLifecycle();
+  startLifecycle(controlChannel);
   // These dedicated resources are optional adjunct state. In particular, a
   // mobile document can suspend their fetches while an OAuth popup owns the
   // foreground. Never keep an already-authenticated room behind the setup
@@ -4384,7 +4424,10 @@ async function finalizeOpenedRoom(snapshot: ProRoomSnapshot): Promise<ProRoomSna
   void refreshPersistedQueueMode(snapshot).catch((error) => {
     log.warn('[PRO] Initial queue mode refresh failed', error);
   });
-  const pendingTransition = bridge.consumePendingPlaybackTransition();
+  // A channel that did not open delivers no transition: the ticket that opens
+  // it carries the room's pending one, and the snapshot's playback is restored.
+  const pendingTransition =
+    controlChannel === 'open' ? bridge.consumePendingPlaybackTransition() : null;
   if (pendingTransition) playbackController.acceptPrepare(pendingTransition);
   void refreshSystemAudioState().catch((error) => {
     log.warn('[PRO] Initial system-audio state refresh failed', error);

@@ -54,6 +54,12 @@ export interface ProRoomTransportBridge {
     access: ProRoomSignalingAccess,
     signal?: AbortSignal,
   ): boolean | Promise<boolean>;
+  /**
+   * Keep the room's local state for an accepted snapshot whose channel did not
+   * open: a kept in-room re-entry (see reenterAfterDetachedPresence) waits for
+   * its rebuild with no socket.
+   */
+  holdRoomWithoutChannel?(snapshot: ProRoomSnapshot): void;
   disconnect(): void | Promise<void>;
 }
 
@@ -72,6 +78,22 @@ interface ProRoomHeartbeatOptions extends ProRoomHeartbeatRequestOptions {
    * when a later step fails. The runtime counts failed heartbeats by it.
    */
   readonly onAnswered?: () => void;
+}
+
+/** How an in-room re-entry ends when its control channel cannot be built (RO-29). */
+interface ProRoomReentryOptions {
+  /**
+   * Whether a failure after the re-entry's presence entry committed only lost
+   * the control channel (owner decision 2026-12-01). The runtime answers true
+   * for every failure but a terminal answer. True keeps the committed snapshot
+   * and the presence this tab now owns: no local clear and no fenced close,
+   * because the caller keeps heartbeating that presence, so it cannot outlive
+   * the tab and block a later Start as active elsewhere. The snapshot is
+   * returned with no channel installed, and the caller rebuilds the channel as
+   * its own step. An abort, a superseded operation and a failure before the
+   * entry committed keep the entry's handling.
+   */
+  readonly keepsEntryAfterChannelFailure?: (error: unknown) => boolean;
 }
 
 export interface ProRoomSessionObserver {
@@ -288,8 +310,16 @@ export class ProRoomSessionController {
    * then use the ordinary, non-takeover presence entry endpoint to obtain a
    * new signed snapshot and signaling ticket. Account-detach callers must
    * separately require that the resulting viewer remains anonymous.
+   *
+   * The re-entry is an entry: a failed ticket or socket after its presence
+   * entry committed sends the fenced close, unless the caller keeps the entry
+   * (options.keepsEntryAfterChannelFailure). A kept entry returns its snapshot
+   * with no channel, and the transport holds the room meanwhile.
    */
-  async reenterAfterDetachedPresence(signal?: AbortSignal): Promise<ProRoomSnapshot> {
+  async reenterAfterDetachedPresence(
+    signal?: AbortSignal,
+    options: ProRoomReentryOptions = {},
+  ): Promise<ProRoomSnapshot> {
     const roomCode = this.#requireRoomCode();
     const replacementEpoch = ++this.#operationEpoch;
     this.#openAbort?.abort();
@@ -314,7 +344,12 @@ export class ProRoomSessionController {
     try {
       // Deliberately omit takeover. A genuinely active sibling tab keeps the
       // existing single-tab protection and must win over this recovery.
-      return await this.resume(roomCode, { signal });
+      return await this.#open(
+        (operationSignal) => this.api.enterPresence(roomCode, { signal: operationSignal }),
+        roomCode,
+        signal,
+        options.keepsEntryAfterChannelFailure,
+      );
     } catch (error) {
       // #open() already publishes cleared() when it committed a snapshot and
       // later failed to connect. Authentication/network failures before that
@@ -475,6 +510,7 @@ export class ProRoomSessionController {
     authenticate: (signal: AbortSignal) => Promise<ProRoomSnapshot>,
     expectedRoomCode: string,
     signal?: AbortSignal,
+    keepsEntryAfterChannelFailure?: (error: unknown) => boolean,
   ): Promise<ProRoomSnapshot> {
     if (this.#snapshot || this.#ownedPresence || this.#pendingRoomCode) {
       throw new Error('PRO_ROOM_SESSION_ALREADY_ACTIVE');
@@ -489,7 +525,7 @@ export class ProRoomSessionController {
     else signal?.addEventListener('abort', forwardAbort, { once: true });
     let authenticated = false;
     let authenticatedSnapshot: ProRoomSnapshot | null = null;
-    let committed = false;
+    let committed: ProRoomSnapshot | null = null;
 
     try {
       const incoming = await authenticate(operationAbort.signal);
@@ -499,7 +535,7 @@ export class ProRoomSessionController {
       if (incoming.roomCode !== expectedRoomCode) throw new Error('PRO_ROOM_SESSION_MISMATCH');
 
       const accepted = this.#commit(incoming);
-      committed = true;
+      committed = accepted;
       const access = await this.api.createSignalingTicket(expectedRoomCode, operationAbort.signal);
       this.#assertOperationCurrent(operationEpoch);
       this.#assertAccessMatches(accepted, access);
@@ -511,6 +547,17 @@ export class ProRoomSessionController {
       return accepted;
     } catch (error) {
       if (operationEpoch === this.#operationEpoch) {
+        if (
+          committed &&
+          !operationAbort.signal.aborted &&
+          keepsEntryAfterChannelFailure?.(error) === true
+        ) {
+          // Only the channel was lost (owner decision 2026-12-01): keep the
+          // committed snapshot and the owned presence, which the caller keeps
+          // heartbeating while it rebuilds the channel (RO-29).
+          this.transport.holdRoomWithoutChannel?.(committed);
+          return committed;
+        }
         if (committed) this.#clear();
         if (authenticated) {
           const viewer = authenticatedSnapshot?.viewer;

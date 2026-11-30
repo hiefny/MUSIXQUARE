@@ -1476,6 +1476,59 @@ describe('Chat Module', () => {
       }
     });
 
+    it('says a space the limit stopped inside the message was cut, as a letter is', async () => {
+      vi.useFakeTimers();
+      const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
+      const { wrapper, input } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      const enter = (): void => {
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      };
+      const half = MAX_MSG_LENGTH / 2;
+
+      // A space typed between two words of a full message, then Enter at once.
+      const full = 'q'.repeat(half) + 'r'.repeat(half);
+      setDraft(input, full);
+      placeCaret(input, half);
+      expect(typed(input, ' ').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe(full);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      enter();
+      expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text: full }));
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.msg_truncated');
+
+      // A word and its space pasted inside a 499-unit message: the word goes
+      // in, the space does not, and the cut says so.
+      vi.advanceTimersByTime(HOLD * 2);
+      setDraft(input, 's'.repeat(half - 1) + 't'.repeat(half));
+      placeCaret(input, half - 1);
+      pasted(input, 'x ');
+      expect(input.textContent).toBe(`${'s'.repeat(half - 1)}x${'t'.repeat(half)}`);
+      expect(wrapper.classList.contains('limit-flash')).toBe(true);
+      expect(showToast).toHaveBeenCalledTimes(2);
+
+      // An input method commit inside the message whose only cut part is its
+      // space: the send after it says so.
+      vi.advanceTimersByTime(HOLD * 2);
+      const base = 'u'.repeat(half - 2) + 'v'.repeat(half);
+      setDraft(input, base);
+      placeCaret(input, half - 2);
+      input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+      input.textContent = `${'u'.repeat(half - 2)}ab ${'v'.repeat(half)}`;
+      placeCaret(input, half + 1);
+      input.dispatchEvent(new CompositionEvent('compositionend', { data: 'ab ' }));
+      expect(input.textContent).toBe(`${'u'.repeat(half - 2)}ab${'v'.repeat(half)}`);
+      enter();
+      expect(showToast).toHaveBeenCalledTimes(3);
+    });
+
     it('leaves an undone trim past 500 to the send guard and marks it over the limit', async () => {
       const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
       const { wrapper, countValue, countText, input } = mountComposer();

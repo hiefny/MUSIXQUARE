@@ -1135,7 +1135,7 @@ let _lastSentTs = 0;
  * first). A send then clears the composer before that could be seen or heard,
  * for example when an input method's commit is cut and Enter follows at
  * once, so the send says so, as its own cut does. Spaces alone that did not
- * fit are no cut.
+ * fit where they would end the message are no cut, as the send drops them.
  */
 let _takeUnspokenLimitCut: () => boolean = () => false;
 
@@ -1739,7 +1739,8 @@ export function initChat(): void {
      * limit leaves, as one undoable edit. The send trims the message, so when
      * the text does not fit, spaces that would start the message (with
      * nothing but spaces before them) take no room, and spaces alone past the
-     * room are no cut. Returns true when more than spaces did not fit.
+     * room are no cut where they would end it. Returns true when text the send
+     * would have carried did not fit.
      */
     function insertWithinLimit(raw: string, span: TextSpan | null): boolean {
       let text = raw.replace(/[\r\n]+/g, ' ');
@@ -1757,15 +1758,17 @@ export function initChat(): void {
         }
         runEditingCommand('insertText', fitted);
       }
-      return fitted.length < text.length && text.slice(fitted.length).trim() !== '';
+      if (fitted.length === text.length) return false;
+      return text.slice(fitted.length).trim() !== '' || value.slice(target.end).trim() !== '';
     }
 
     /**
      * Cuts the end of the text just inserted at [start, end) until the message
      * fits, as one undoable edit. Text outside that range is never removed.
-     * Returns the text it cut, or null when it cut nothing.
+     * Returns null when it cut nothing, else whether the cut took text the
+     * send would have carried: more than spaces, or spaces inside the message.
      */
-    function trimInsertionOverflow(start: number, end?: number): string | null {
+    function trimInsertionOverflow(start: number, end?: number): boolean | null {
       // Selecting inside the editor focuses it (Chromium and WebKit), so a
       // commit that lands after focus has left (an input method confirming on
       // blur) is not cut here: it stays marked as over the limit, and the send
@@ -1779,9 +1782,10 @@ export function initChat(): void {
       const inserted = value.slice(start, stop);
       const kept = fitToMessageLength(inserted, inserted.length - overflow);
       if (kept.length === inserted.length) return null;
+      const carried = inserted.slice(kept.length).trim() !== '' || value.slice(stop).trim() !== '';
       selectSpan({ start: start + kept.length, end: stop });
       runEditingCommand('delete');
-      return inserted.slice(kept.length);
+      return carried;
     }
 
     /**
@@ -1916,7 +1920,7 @@ export function initChat(): void {
     /**
      * Flashes and shakes for input the limit cut or stopped. `cut`: text the
      * send would have carried was lost, which the send says if the pause has
-     * not; spaces alone that did not fit are no cut.
+     * not; spaces alone that did not fit at the end of the message are no cut.
      */
     function triggerLimitHit(fromRepeat = false, cut = true): void {
       if (!wrapper) return;
@@ -2220,7 +2224,7 @@ export function initChat(): void {
           const trimmed = insertStart === null ? null : trimInsertionOverflow(insertStart);
           if (trimmed !== null) {
             // The trim's own input event already synced the composer.
-            triggerLimitHit(_lastKeyRepeat, trimmed.trim() !== '');
+            triggerLimitHit(_lastKeyRepeat, trimmed);
             return;
           }
         }
@@ -2345,7 +2349,7 @@ export function initChat(): void {
           committed !== '' && getInputValue().slice(_compositionStart, end) === committed;
         const trimmed = inPlace ? trimInsertionOverflow(_compositionStart, end) : null;
         if (trimmed !== null) {
-          triggerLimitHit(false, trimmed.trim() !== '');
+          triggerLimitHit(false, trimmed);
         } else {
           if (!inPlace && committed) _pendingInsertStart = _compositionStart;
           updateLimitGauge();

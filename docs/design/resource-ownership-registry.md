@@ -5354,7 +5354,10 @@ entry needs the owner's acceptance and is not implied by this registry.
   - Visibility: n/a.
   - One read per isolate: "shares one refresh among concurrent requests of an isolate", and the
     room object's stale burst in "serves an in-session room heartbeat from the last known state
-    after a failed refresh".
+    after a failed refresh". In workerd, with the real PRO front behind an App-like proxy:
+    `worker-shared-read-lifetime.test.ts` "serves the PRO front from the last known maintenance
+    state while its owned refresh stalls" (the refresh its request's `waitUntil` keeps outlives
+    the response, times out on its own, and a later one that sees maintenance closes the gate).
   - Scope, with the real sibling gates: `cloudflare-signaling-worker.test.ts` "admits PRO socket
     upgrades and room broadcasts from the last known state, while Standard admission still fails
     closed" and "admits a PRO socket upgrade at the edge from the last known state"; the closes it

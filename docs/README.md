@@ -96,6 +96,25 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.849 / v849 train: undo and redo in the chat composer and the rich text fields stay whole after a send, a clear, a command or an autocomplete, and the manual sync value takes no undo (2026-11-30)](design/app-9-0-849-train-2026-11-30.md):
+  before deploy, on the branch `agent/chat-undo-redo-849` over main `a4851029` (#654, 9.0.848 release record); the
+  owner handed the fix and its release over on the evening of 2026-11-30, with the PR, the merge and the release to
+  follow once this docs update is pushed. A send, a local command, a command autocomplete and the clear button emptied
+  or rewrote the chat composer outside the browser's editing commands, so the undo history kept steps that pointed at
+  the removed text, and redo put it back on top of the draft: a sent 'hello' came back as 'hellohello', and sent text
+  stacked past the 500-unit limit (the 9.0.848 report's limit 9). All four now go through the editing commands (a
+  select-all `delete`, and `insertText` for the autocomplete) and clear directly only when a command is refused. The
+  send clears first and then runs the iOS Korean keyboard reset (the `#chat-ime-dummy` hand-off) as before, so focus
+  still comes back to an empty composer. The owner accepted the visible change: undo after a send brings the sent text
+  back, and redo clears it again. The clear button takes the same path on all four contenteditable fields (the
+  composer, the YouTube link, the manual sync value and the dialog text field). An independent review (two code
+  reviewers, a prober in real engines and a skeptic per finding) found that the manual sync value, which redraws its
+  own text, could merge a value that undo put back with the redrawn one into another offset (`+120` twice became
+  `+12012`, committed as 9999 ms; 9.0.848 already reached this with a Backspace), so that field now cancels undo and
+  redo. New e2e rows (Chromium desktop and phone, and the WebKit lane) and unit rows fail before the fix and pass after
+  it. The final local gate at the bump `4568529d` (2026-11-30 22:02 to 22:39 KST) passed with no failed step: static and architecture guards, the full unit suite (824 files, 20,425 passed), Worker coverage (3,917 passed), critical coverage (4,910 passed), `build:checked` with the legacy TV check, deploy scope (target `app` compatible, 7 App runtime paths, the other five Workers 0), the WebKit lane (29 files, 259 passed, 34 skipped), the WebKit service-worker smoke (1 passed), `candidate` (20 passed, 11 skipped), the critical paths (101 passed) and the 19 Chromium files that cover the composer and the clear button (232 passed). Remaining limits: real devices (above all the iPhone Korean keyboard reset), Safari with
+  VoiceOver on macOS may read the cleared text aloud, and an undo used up while the composer cannot be edited (muted,
+  or inert behind a dialog) can still let a later redo stack text, as on 9.0.848, with the send still cut at 500.
 - [App 9.0.848 / v848 train: a hard 500-unit chat limit that stops typing like maxlength and pastes only what fits, a toast kept above the chat composer on the open sheet and the desktop panel, and the limit gauge in the warning mark colour with more contrast (2026-11-30)](design/app-9-0-848-train-2026-11-30.md):
   released on 2026-11-30 17:37 KST in Release 46382972786 (PR #653, squash `eaaeba72`, exact-main CI 46380729256
   attempt 2, candidate artifact 15358522232 from attempt 1) as App 9.0.848 / v848 (App build 848, target `app`, one

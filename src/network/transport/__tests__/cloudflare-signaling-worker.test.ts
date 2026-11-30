@@ -4511,12 +4511,15 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         payload: { requestId: 17, clientSentAtMs: 1234 },
       }),
     );
+    // Nothing waited between the frame's arrival and the reply, so the
+    // midpoint is the arrival time and the server held the frame for 0 ms.
     expect(sent(alice).at(-1)).toEqual({
       type: 'pro-clock',
       version: 1,
       requestId: 17,
       clientSentAtMs: 1234,
       serverTimeMs: Date.now(),
+      serverProcessingMs: 0,
     });
     expect(bob.sent).toHaveLength(bobCount);
     expect(carol.sent).toHaveLength(carolCount);
@@ -13512,4 +13515,66 @@ describe('PRO signaling fail-static maintenance gate', () => {
       );
     },
   );
+});
+
+describe('PRO signaling four-timestamp clock replies', () => {
+  it('replies to a PRO clock request with the midpoint of its arrival and reply and the time between them', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const env: Record<string, unknown> = { PRO_SIGNALING_SECRET };
+    const room = new workerModule.MusixquareRoom(new FakeDurableObjectState(), env);
+    const member = await joinProMember(room, {
+      participantId: 'clock-midpoint-member',
+      presenceIncarnationId: 'clock-midpoint-presence-01',
+      jti: 'clock-midpoint-ticket-0001',
+    });
+    // A cold isolate's first maintenance read stands in for any wait between
+    // the frame's arrival and the reply: 41 ms here.
+    env.MUSIXQUARE_SERVICE_CONTROL = {
+      getByName: vi.fn(() => ({
+        fetch: vi.fn(async () => {
+          vi.setSystemTime(Date.now() + 41);
+          return new originalResponse(null, {
+            headers: {
+              [SERVICE_CONTROL_STATUS_VERSION_HEADER]: '1',
+              [SERVICE_CONTROL_STATUS_ENABLED_HEADER]: '0',
+              [SERVICE_CONTROL_STATUS_REVISION_HEADER]: '0',
+              [SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER]: 'null',
+              [SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER]: 'null',
+            },
+          });
+        }),
+      })),
+    };
+    const arrivedAtMs = Date.now();
+    await room.webSocketMessage(
+      member,
+      JSON.stringify({
+        type: 'pro-realtime',
+        version: 1,
+        eventId: 'clock-midpoint-event-0001',
+        channel: 'clock',
+        payload: { requestId: 7, clientSentAtMs: 1234 },
+      }),
+    );
+    expect(Date.now()).toBe(arrivedAtMs + 41);
+    expect(sent(member).at(-1)).toEqual({
+      type: 'pro-clock',
+      version: 1,
+      requestId: 7,
+      clientSentAtMs: 1234,
+      serverTimeMs: arrivedAtMs + 20.5,
+      serverProcessingMs: 41,
+    });
+    // The request frame keeps its exact keys.
+    expect(
+      signalingProtocol.normalizeProRealtimeFrame({
+        type: 'pro-realtime',
+        version: 1,
+        eventId: 'clock-midpoint-request-01',
+        channel: 'clock',
+        payload: { requestId: 8, clientSentAtMs: 1234, serverProcessingMs: 0 },
+      }),
+    ).toBeNull();
+  });
 });

@@ -7203,6 +7203,9 @@ export class MusixquareRoom {
       return Promise.resolve();
     }
     if (attachment?.roomKind === 'pro') {
+      // The frame's arrival, before anything awaits: a clock reply stamps the
+      // midpoint between this and its own send.
+      const receivedAtMs = Date.now();
       const pendingIngress = this.proRealtimeIngressDepth.get(ws) ?? 0;
       if (pendingIngress >= PRO_REALTIME_INGRESS_PENDING_LIMIT) {
         closeWithError(ws, 'rate-limited', 'SIGNALING_RATE_LIMITED', 1008);
@@ -7211,7 +7214,7 @@ export class MusixquareRoom {
         return Promise.resolve();
       }
       this.proRealtimeIngressDepth.set(ws, pendingIngress + 1);
-      return this.processWebSocketMessage(ws, raw).finally(() => {
+      return this.processWebSocketMessage(ws, raw, undefined, receivedAtMs).finally(() => {
         const remaining = Math.max(0, (this.proRealtimeIngressDepth.get(ws) ?? 1) - 1);
         if (remaining === 0) this.proRealtimeIngressDepth.delete(ws);
         else this.proRealtimeIngressDepth.set(ws, remaining);
@@ -7285,6 +7288,7 @@ export class MusixquareRoom {
     ws: SocketPort,
     raw: unknown,
     ingress: StandardOrderedIngress = { preclaimedAuth: false },
+    receivedAtMs = Date.now(),
   ): Promise<void> {
     let attachment = readAttachment(ws);
     if (!attachment) return;
@@ -7296,7 +7300,7 @@ export class MusixquareRoom {
         this.recordProMaintenanceClose(maintenance);
         return;
       }
-      return this.handleProRealtimeMessage(ws, raw, attachment);
+      return this.handleProRealtimeMessage(ws, raw, attachment, receivedAtMs);
     }
 
     const isPendingHost = attachment.role === 'host' && attachment.auth === 'pending';
@@ -7440,6 +7444,7 @@ export class MusixquareRoom {
     ws: SocketPort,
     raw: unknown,
     attachment: ProSocketAttachment,
+    receivedAtMs: number,
   ): Promise<void> {
     const rawBytes = rawMessageByteLength(raw);
     if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
@@ -7450,7 +7455,7 @@ export class MusixquareRoom {
     }
     const normalized = normalizeProRealtimeFrame(this.parse(raw));
     if (normalized?.channel !== 'system-audio-signal') {
-      return this.handleProRealtimeMessageNow(ws, raw, attachment);
+      return this.handleProRealtimeMessageNow(ws, raw, attachment, false, receivedAtMs);
     }
     const pendingSignals = this.proSystemAudioSignalIngressDepth.get(ws) ?? 0;
     if (pendingSignals >= PRO_SYSTEM_AUDIO_SIGNAL_PENDING_LIMIT) {
@@ -7474,8 +7479,8 @@ export class MusixquareRoom {
     const previous = this.proSystemAudioSignalIngressSync.get(ws) ?? Promise.resolve();
     this.proSystemAudioSignalIngressDepth.set(ws, pendingSignals + 1);
     const run = previous.then(
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true),
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true),
+      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
+      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
     );
     const settled = run.finally(() => {
       const remaining = Math.max(0, (this.proSystemAudioSignalIngressDepth.get(ws) ?? 1) - 1);
@@ -7493,7 +7498,8 @@ export class MusixquareRoom {
     ws: SocketPort,
     raw: unknown,
     attachment: ProSocketAttachment,
-    messageTokenPreconsumed = false,
+    messageTokenPreconsumed: boolean,
+    receivedAtMs: number,
   ): Promise<void> {
     let ownerAccountDeletionFence;
     try {
@@ -7564,12 +7570,19 @@ export class MusixquareRoom {
     }
     if (!normalized) return;
     if (normalized.channel === 'clock') {
+      // Four-timestamp reply: the midpoint of the frame's arrival and this
+      // send, and the time between them, which the client takes out of its
+      // round trip. The midpoint alone already gives a client that ignores
+      // the processing time the unbiased offset. It can end in .5 ms; the
+      // client accepts any finite number.
+      const serverProcessingMs = Math.max(0, Date.now() - receivedAtMs);
       sendChecked(ws, {
         type: 'pro-clock',
         version: 1,
         requestId: normalized.payload.requestId,
         clientSentAtMs: normalized.payload.clientSentAtMs,
-        serverTimeMs: Date.now(),
+        serverTimeMs: receivedAtMs + serverProcessingMs / 2,
+        serverProcessingMs,
       });
       return;
     }

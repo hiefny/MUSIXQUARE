@@ -1346,7 +1346,7 @@ describe('public design-system page contract', () => {
         value: 'see you at the gate',
         warning: true,
       },
-      // At 500 the message still sends: full yellow, no red.
+      // At 500 the message still sends: a full gauge, no red.
       {
         count: '0',
         countBeforeSend: true,

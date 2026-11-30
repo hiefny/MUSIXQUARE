@@ -8337,7 +8337,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-bottom-color: var(--primary);
   }
 
-  /* 400 -> 500 yellow gauge drawn directly over the 2px chat underline. It is
+  /* 400 -> 500 amber gauge drawn directly over the 2px chat underline. It is
      decoration: the number left above the send arrow carries the meaning.
      Scoped to .chat-drawer-input so .sync-manual-input-wrapper is untouched. */
   .chat-drawer-input .chat-input-wrapper {

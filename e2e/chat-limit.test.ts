@@ -545,7 +545,7 @@ test.describe('Chat message limit', () => {
     await setDraft(page, 499);
     await clearProbe(page);
     await page.keyboard.type('a');
-    // Reaching 500 is not an error: full yellow, 0 left, and one polite
+    // Reaching 500 is not an error: a full gauge, 0 left, and one polite
     // announcement once typing pauses.
     await expect(number).toHaveText('0');
     await expect(input).toHaveAccessibleDescription('0 left');
@@ -820,8 +820,9 @@ test.describe('Chat message limit', () => {
       await setInset(null);
     }
 
-    // Closing the phone sheet puts a toast back at its usual place. A sheet
-    // at its full height covers the backdrop, so its tap is dispatched.
+    // Closing the phone sheet puts a toast back at its usual place. The half
+    // sheet's top edge sits at the backdrop's centre, where a click lands, so
+    // the tap is dispatched.
     if (!desktop) {
       await page.locator('#chat-backdrop').dispatchEvent('click');
       await expect(page.locator('#chat-drawer')).not.toHaveClass(/\bopen\b/u);

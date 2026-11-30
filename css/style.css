@@ -8362,12 +8362,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
-  /* Red flash on limit hit, then settles back to full yellow. Text that stays
-     past the limit (an undone trim) keeps the red line until it fits. The red
-     is the underline itself, a line in --danger-foreground: the gauge bar
-     over it steps aside, so the flash also shows in forced colors (ButtonText
-     after Highlight, drawn in dashes there) and stays 2.4:1 or more from the
-     gauge it replaces in dark more contrast. */
+  /* Red flash on limit hit, then settles back to the full gauge. Text that
+     stays past the limit (an undone trim) keeps the red line until it fits.
+     The red is the underline itself, a line in --danger-foreground: the gauge
+     bar over it steps aside, so the flash also shows in forced colors
+     (ButtonText after Highlight, drawn in dashes there). The red is about
+     1.65:1 from the amber gauge in light, dark and dark more contrast, and
+     1.09:1 from the brown gauge in light more contrast, a change of hue only. */
   .chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over) {
     border-bottom-color: var(--danger-foreground);
     transition: border-bottom-color 80ms ease-out;

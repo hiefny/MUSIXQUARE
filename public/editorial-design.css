@@ -2203,6 +2203,27 @@
   transition: opacity 80ms ease-out;
 }
 
+/* With more contrast the gauge takes the warning mark colour, as in the app:
+   the filled one, #6b4100, is 2.38:1 on this page's dark more contrast
+   background. In forced colors the warning mark colour is LinkText, the
+   focus line's own colour, so the gauge stays on Highlight there: the same
+   selector weight, after the more contrast rules. */
+html[data-contrast='more'] .chat-input-wrapper::after {
+  background: var(--warning-foreground);
+}
+
+@media (prefers-contrast: more) {
+  html:not([data-contrast='normal']) .chat-input-wrapper::after {
+    background: var(--warning-foreground);
+  }
+}
+
+@media (forced-colors: active) {
+  html:not([data-contrast='normal']) .chat-input-wrapper::after {
+    background: Highlight;
+  }
+}
+
 /* The number left, from 100 left, over the send arrow: --text-sub,
    --warning-foreground at 0. */
 .chat-limit-count {

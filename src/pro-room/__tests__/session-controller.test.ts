@@ -895,6 +895,30 @@ describe('PRO room session controller', () => {
     });
   });
 
+  it('tells the caller when the presence request has its answer, before a failed channel rebuild', async () => {
+    // RO-29 counts a failed heartbeat only when its presence request got no
+    // answer; a channel rebuild that fails after the answer is no lapse.
+    const { api, transport, controller } = fixtures();
+    await controller.join({ code: ROOM_CODE, pin: '12345678' });
+    const answered = vi.fn();
+    api.heartbeat.mockImplementation(async (_code, _signal, known) => proHeartbeat(known!));
+    transport.reconfigure.mockRejectedValueOnce(new Error('PRO_SIGNALING_START_FAILED'));
+
+    controller.invalidateControlChannel();
+    await expect(controller.heartbeat(undefined, { onAnswered: answered })).rejects.toThrow(
+      'PRO_SIGNALING_START_FAILED',
+    );
+    expect(answered).toHaveBeenCalledOnce();
+
+    api.heartbeat.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+    await expect(controller.heartbeat(undefined, { onAnswered: answered })).rejects.toMatchObject({
+      code: 'NETWORK_ERROR',
+    });
+    expect(answered).toHaveBeenCalledOnce();
+    // The hook stays in the runtime: the API request carries no option.
+    expect(api.heartbeat).toHaveBeenLastCalledWith(ROOM_CODE, undefined, snapshot());
+  });
+
   it('never closes or revokes the session when a channel rebuild fails after entry', async () => {
     // Only an entry (#open) closes a session whose ticket or socket failed.
     // Every later rebuild keeps the session and its accepted snapshot.

@@ -57,7 +57,7 @@ export interface ProRoomTransportBridge {
   disconnect(): void | Promise<void>;
 }
 
-/** How one presence heartbeat runs (RO-29: the PRO runtime decides both). */
+/** How one presence heartbeat runs (RO-29: the PRO runtime decides them). */
 interface ProRoomHeartbeatOptions extends ProRoomHeartbeatRequestOptions {
   /**
    * False keeps the server control channel as it is: the heartbeat commits and
@@ -66,6 +66,12 @@ interface ProRoomHeartbeatOptions extends ProRoomHeartbeatRequestOptions {
    * failed rebuild cannot discard the accepted snapshot. True by default.
    */
   readonly rebuildControlChannel?: boolean;
+  /**
+   * Called once the presence request has its answer, before the snapshot
+   * commits and before any channel rebuild: the room renewed the presence even
+   * when a later step fails. The runtime counts failed heartbeats by it.
+   */
+  readonly onAnswered?: () => void;
 }
 
 export interface ProRoomSessionObserver {
@@ -219,6 +225,7 @@ export class ProRoomSessionController {
       throw error;
     }
     this.#assertOperationCurrent(operationEpoch);
+    options.onAnswered?.();
     // The heartbeat is the backstop for a lost system-audio invalidation.
     // Publish its state once the snapshot commits, so a control-channel
     // rebuild that fails afterwards cannot discard it.

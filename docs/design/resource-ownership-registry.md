@@ -4038,9 +4038,17 @@ RO-58 owner-in-place
     (`heartbeatFailureStreak`, counted once per request inside the single flight, so callers that
     joined one request count it once), after a random wait in the first or the second
     `HEARTBEAT_FAILURE_RETRY_WINDOWS_MS` window. A third failure in a row returns the loop to the
-    interval and a success resets the count. A terminal answer (`isTerminalSessionError`) keeps its
-    handling (`recoverTerminalSession`) and arms no retry. Every heartbeat request carries its own
-    `HEARTBEAT_REQUEST_TIMEOUT_MS` deadline.
+    interval and a success resets the count. Only a presence request that got no answer counts as
+    failed: one that has its answer (`onAnswered`, passed through
+    `ProRoomSessionController.heartbeat` before the snapshot commits) resets the count even when a
+    channel rebuild after it fails, because the room renewed the presence. A terminal answer
+    (`isTerminalSessionError`) keeps its handling (`recoverTerminalSession`) and arms no retry.
+    Every heartbeat request carries its own `HEARTBEAT_REQUEST_TIMEOUT_MS` deadline.
+  - The network's return: after a failed presence request, a window `online` event
+    (`bindNetworkRefresh`) or a channel that the exhausted phase's rebuild opened sends one
+    heartbeat at once (`renewPresenceAfterNetworkReturn`, through the single flight, so it joins a
+    running request), except while a recovery holds the slot. The loop then starts over from it.
+    It adds a request only after a failure.
   - Control-channel recovery (`runControlChannelRecovery`, phase `recovering`) holds the slot for
     its bounded attempts: the loop's re-arm and the visibility handler leave the slot alone while
     it runs, and it arms the loop itself when it succeeds. Each wait of
@@ -4070,11 +4078,12 @@ RO-58 owner-in-place
     broadcast that races a running request still gets a fresh one after it.
 - **Target single owner:** unchanged (`runtime.ts`).
 - **Allowed requesters:** none outside `runtime.ts`. The session controller and the API client only
-  carry the two per-call options (`rebuildControlChannel`, and `timeoutMs` in place of
+  carry the per-call options (`rebuildControlChannel`, `onAnswered`, and `timeoutMs` in place of
   `DEFAULT_CONTROL_REQUEST_TIMEOUT_MS` from `src/core/request-lifetime.ts`).
 - **Lifecycle operations:** set and clear the three timers, run a heartbeat, retry a failed
-  heartbeat, delay an invalidation's heartbeat, begin, complete and exhaust control-channel
-  recovery, rebuild the channel after exhaustion, publish signaling exhaustion and recovery.
+  heartbeat, renew the presence when the network answers again, delay an invalidation's heartbeat,
+  begin, complete and exhaust control-channel recovery, rebuild the channel after exhaustion,
+  publish signaling exhaustion and recovery.
 - **Deadline owner:** `runtime.ts`: each heartbeat request's `HEARTBEAT_REQUEST_TIMEOUT_MS`
   (longer than the App's 5 s wait for the PRO room Worker, shorter than the generic 15 s lifetime;
   passed down per call), the failure windows (each armed after the failed request settled, so no
@@ -4109,6 +4118,14 @@ RO-58 owner-in-place
     `runtime-heartbeat-resilience.test.ts` "clears and re-arms the ordinary loop on a visible
     return", "keeps the slot a running recovery holds across a visible return" and "rebuilds the
     channel every 60 s, on online and on a visible return, until it is back".
+  - The failure count and the network's return: `runtime-heartbeat-resilience.test.ts` "gives the
+    first failure after the budget is spent its quick retries", "renews at once on online after a
+    failed heartbeat instead of waiting for its retry", "sends no heartbeat on online while the
+    last presence request had its answer", "renews a presence whose heartbeats failed as soon as the
+    network returns, before it lapses" (a 16 s radio gap after a socket loss, against the room's
+    45 s lapse) and "renews once a rebuilt channel shows the network is back while the last
+    heartbeat failed"; `session-controller.test.ts` "tells the caller when the presence request has
+    its answer, before a failed channel rebuild".
   - The session is never closed by a rebuild: `runtime-heartbeat-resilience.test.ts` "never closes
     or revokes the session when a background rebuild fails" and
     `src/pro-room/__tests__/session-controller.test.ts` "never closes or revokes the session when a

@@ -1737,9 +1737,9 @@ export function initChat(): void {
     /**
      * Inserts `raw` over `span` (the selection when null), cut to the room the
      * limit leaves, as one undoable edit. The send trims the message, so when
-     * the text does not fit, spaces that would start the message take no
-     * room, and spaces alone past the room are no cut. Returns true when more
-     * than spaces did not fit.
+     * the text does not fit, spaces that would start the message (with
+     * nothing but spaces before them) take no room, and spaces alone past the
+     * room are no cut. Returns true when more than spaces did not fit.
      */
     function insertWithinLimit(raw: string, span: TextSpan | null): boolean {
       let text = raw.replace(/[\r\n]+/g, ' ');
@@ -1747,7 +1747,9 @@ export function initChat(): void {
       const selection = getSelectionSpan();
       const target = span ?? selection ?? { start: value.length, end: value.length };
       const room = MAX_MSG_LENGTH - (value.length - (target.end - target.start));
-      if (text.length > room && target.start === 0) text = text.trimStart();
+      if (text.length > room && value.slice(0, target.start).trim() === '') {
+        text = text.trimStart();
+      }
       const fitted = fitToMessageLength(text, room);
       if (fitted) {
         if (!selection || selection.start !== target.start || selection.end !== target.end) {

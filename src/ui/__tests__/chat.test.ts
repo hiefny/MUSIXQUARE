@@ -962,6 +962,13 @@ describe('Chat Module', () => {
       placeCaret(input, 1);
       pasted(input, '\n' + 'q'.repeat(MAX_MSG_LENGTH + 100));
       expect(input.textContent).toBe(`a ${'q'.repeat(MAX_MSG_LENGTH - 3)}b`);
+
+      // After a draft of spaces alone, the paste still starts the message:
+      // its line break takes no room, and the send carries 499 letters.
+      setDraft(input, ' ');
+      pasted(input, '\n' + 's'.repeat(MAX_MSG_LENGTH));
+      expect(input.textContent).toBe(` ${'s'.repeat(MAX_MSG_LENGTH - 1)}`);
+      expect(input.textContent!.trim()).toHaveLength(MAX_MSG_LENGTH - 1);
     });
 
     it('takes no paste while muted', async () => {

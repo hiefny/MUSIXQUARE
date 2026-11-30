@@ -2207,7 +2207,9 @@
    the filled one, #6b4100, is 2.38:1 on this page's dark more contrast
    background. In forced colors the warning mark colour is LinkText, the
    focus line's own colour, so the gauge stays on Highlight there: the same
-   selector weight, after the more contrast rules. */
+   selector weight, after the more contrast rules. A hit, or text over the
+   limit, also turns the line into dashes there, as in the app: Highlight
+   and ButtonText can be about as light as each other. */
 html[data-contrast='more'] .chat-input-wrapper::after {
   background: var(--warning-foreground);
 }
@@ -2221,6 +2223,10 @@ html[data-contrast='more'] .chat-input-wrapper::after {
 @media (forced-colors: active) {
   html:not([data-contrast='normal']) .chat-input-wrapper::after {
     background: Highlight;
+  }
+
+  .chat-input-wrapper:is(.limit-flash, .limit-over) {
+    border-bottom-style: dashed;
   }
 }
 

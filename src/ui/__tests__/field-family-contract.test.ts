@@ -1106,4 +1106,42 @@ describe('the design-system page mirrors the field family', () => {
     expect(DOCUMENTATION_STEPS.has('--fs-32')).toBe(false);
     expect(pageDeclarations('.setup-join-input')['font-size']).toBe('32px');
   });
+
+  it('mirrors the chat gauge and the hit line of more contrast and forced colours', () => {
+    // The app's more contrast rules, their OS twins and its forced-colors
+    // rules. The page's forced-colors gauge rule takes the more contrast
+    // rules' weight, so it names the root as they do.
+    const OS_MORE = '@media (prefers-contrast: more)';
+    const PAGE_TWIN = "html:not([data-contrast='normal']) .chat-input-wrapper::after";
+    const pairs: Array<[string, string, string, string, string]> = [
+      [
+        "html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper::after",
+        COMPONENTS,
+        "html[data-contrast='more'] .chat-input-wrapper::after",
+        '',
+        'background',
+      ],
+      [
+        "html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after",
+        `${COMPONENTS} > ${OS_MORE}`,
+        PAGE_TWIN,
+        OS_MORE,
+        'background',
+      ],
+      ['.chat-drawer-input .chat-input-wrapper::after', FORCED, PAGE_TWIN, FORCED, 'background'],
+      [
+        '.chat-drawer-input .chat-input-wrapper:is(.limit-flash, .limit-over)',
+        FORCED,
+        '.chat-input-wrapper:is(.limit-flash, .limit-over)',
+        FORCED,
+        'border-bottom-style',
+      ],
+    ];
+    for (const [appSelector, appContext, pageSelector, pageContext, property] of pairs) {
+      expect(
+        pageDeclarations(pageSelector, pageContext)[property],
+        `${pageContext} ${pageSelector}`,
+      ).toBe(theRule(appSelector, appContext).declarations[property]);
+    }
+  });
 });

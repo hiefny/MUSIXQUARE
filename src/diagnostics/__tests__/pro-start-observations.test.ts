@@ -212,7 +212,7 @@ describe('PRO start observations', () => {
     ]);
   });
 
-  it.each(['within-tolerance', 'no-faster-reply', 'no-reference', 'budget'])(
+  it.each(['within-tolerance', 'no-faster-reply', 'no-reference', 'budget', 'deadline'])(
     'keeps how a waited READY round decided (%s) and how long it waited',
     (waitEnd) => {
       const detail = {
@@ -231,7 +231,7 @@ describe('PRO start observations', () => {
     },
   );
 
-  it('drops a READY round wait end outside the four', () => {
+  it('drops a READY round wait end outside the five', () => {
     recordProStartObservation('clock-round', {
       generation: 1,
       roundId: 2,

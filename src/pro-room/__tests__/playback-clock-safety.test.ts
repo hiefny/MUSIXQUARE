@@ -679,7 +679,8 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
 
   /**
    * Holds the fixture's next media preparation until the test settles it:
-   * ready with the fixture's YouTube result, failed for a reason, or rejected.
+   * ready with the fixture's YouTube result or a file result, failed for a
+   * reason, or rejected.
    */
   function deferredMedia(fixture: ReturnType<typeof createSnapshotPlaybackController>) {
     let request!: Parameters<ProPlaybackMediaEndpoint['prepare']>[0];
@@ -693,15 +694,15 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
       });
     });
     return {
-      finish: () =>
+      finish: (mediaKind: 'youtube' | 'file' = 'youtube') =>
         settle({
           status: 'ready',
           authority: request.authority,
           queueItemId: request.queueItemId,
-          mediaKind: 'youtube',
+          mediaKind,
           durationSeconds: 180,
-          youtubeSubIndex: 0,
-          youtubeVideoId: 'dQw4w9WgXcQ',
+          youtubeSubIndex: mediaKind === 'youtube' ? 0 : null,
+          youtubeVideoId: mediaKind === 'youtube' ? 'dQw4w9WgXcQ' : null,
         }),
       fail: (reason: ProPlaybackPrepareFailureReason) =>
         settle({
@@ -831,7 +832,7 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
     { label: 'a failed result', status: 'failed' },
     { label: 'a rejection', status: null },
   ])(
-    'ends its READY wait when media settles with $label and reports at once without the clock',
+    'ends its READY wait and sends no more READY requests when media settles with $label',
     async ({ status }) => {
       const socket = await openBridge(proRoomServerBridge);
       const fixture = createSnapshotPlaybackController();
@@ -869,6 +870,57 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
       }
     },
   );
+
+  it('keeps the PREPARE target in queue projection when its media fails', async () => {
+    await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    // The first track stays committed while the PREPARE targets a second one.
+    const target = '40000000-0000-4000-8000-000000000002' as QueueItemId;
+    fixture.current.playlist.push({
+      queueItemId: target,
+      name: 'Next track',
+      source: { kind: 'youtube', videoId: 'M7lc1UVf-VE' },
+    });
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      const media = deferredMedia(fixture);
+      const event = prepareEvent(fixture, {
+        transitionId: `transition_${'n'.repeat(22)}`,
+        basePlaybackRevision: 1,
+        revision: 2,
+        positionSeconds: 0,
+      });
+      fixture.controller.acceptPrepare({
+        ...event,
+        target: { ...event.target, queueItemId: target, youtubeVideoId: 'M7lc1UVf-VE' },
+      });
+      // The media endpoint selects the target while it prepares it. The
+      // fixture's endpoint does not, so the row does.
+      setState('playlist.currentQueueItemId', target);
+      await vi.advanceTimersByTimeAsync(0);
+      // A queue-only snapshot, as another member's queue edit brings it: the
+      // first track is still the committed one.
+      const queueEdit = {
+        ...fixture.current,
+        revision: fixture.current.revision + 1,
+        playlistRevision: fixture.current.playlistRevision + 1,
+      };
+      expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
+      await vi.advanceTimersByTimeAsync(30);
+      media.fail('decode-failed');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ transitionId: event.transitionId, status: 'failed' }),
+      );
+      expect(clockRows('prepare')).toMatchObject([{ outcome: 'aborted', mediaSettled: true }]);
+      // The failure ends the READY wait, not the transition: until its COMMIT
+      // or CANCEL, projection keeps the target this device is on.
+      expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
 
   it('lets a newer PREPARE delivered with no CANCEL first join the READY round still open, sending no new burst', async () => {
     const socket = await openBridge(proRoomServerBridge);
@@ -1050,6 +1102,90 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
     }
   });
 
+  it('commits on the READY decision kept in the transition when media settles more than five seconds after it', async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    // A file track, whose download and decode can outlast the barrier.
+    fixture.current.playlist[0]!.source = {
+      kind: 'pro-r2',
+      assetId: 'asset_00000001',
+      version: 1,
+      byteLength: 1000,
+      mime: 'audio/mpeg',
+    };
+    fixture.current.playback.youtubeSubIndex = null;
+    fixture.current.playback.youtubeVideoId = null;
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      const connection = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(8);
+      // c1: delay 8 and offset +5, the lowest delay in the passive pool.
+      answerClockRequest(socket, connection, 1_009);
+      const media = deferredMedia(fixture);
+      const prepared = prepareControllerTransition(fixture);
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(20);
+      // r1: delay 20 and offset 0.
+      answerReady(socket, 0, 1_018);
+      await vi.advanceTimersByTimeAsync(70);
+      // r2, sent at 1,088: delay 10 and offset 0, 2 ms over c1, so the round
+      // decides on it at once.
+      answerReady(socket, 1, 1_093);
+      await vi.advanceTimersByTimeAsync(0);
+      const decidedAtMs = Date.now();
+      expect(clockRows('prepare')).toMatchObject([
+        {
+          outcome: 'selected',
+          sampleId: readyRequestRows()[1]?.requestId,
+          offsetMs: 0,
+          rttMs: 10,
+          mediaSettled: false,
+        },
+      ]);
+      // The matching COMMIT at the PREPARE's deadline.
+      await vi.advanceTimersByTimeAsync(prepared.deadlineAtMs - Date.now());
+      const executeAtMs = prepared.deadlineAtMs + COMMIT_LEAD_MS;
+      fixture.controller.acceptCommit({
+        type: 'pro-playback-commit',
+        transitionId: prepared.transitionId,
+        serverTimeMs: prepared.deadlineAtMs,
+        executeAtMs,
+        playback: { ...prepared.target, updatedAtMs: executeAtMs },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      // The media settles 5,100 ms after the decision. By then the bridge
+      // hands a passive acquisition c1, not the decision.
+      const mediaAtMs = decidedAtMs + 5_100;
+      await vi.advanceTimersByTimeAsync(mediaAtMs - Date.now());
+      expect(proRoomServerBridge.clockDiagnostics).toMatchObject({
+        bestRttMs: 8,
+        bestOffsetMs: 5,
+        readyCalibrationAgeMs: 5_100,
+      });
+      media.finish('file');
+      await vi.advanceTimersByTimeAsync(0);
+      // It starts late, at the position the decision's offset 0 gives, and
+      // takes no clock of its own.
+      const lateMs = mediaAtMs - executeAtMs;
+      expect(fixture.commit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ scheduleDelayMs: 0, positionSeconds: lateMs / 1_000 }),
+      );
+      expect(clockRows('commit')).toEqual([
+        expect.objectContaining({
+          outcome: 'selected',
+          sampleId: clockRows('prepare')[0]?.sampleId,
+          offsetMs: 0,
+          signedDelayMs: -lateMs,
+          scheduleDelayMs: 0,
+        }),
+      ]);
+      expect(fixture.reportReady).not.toHaveBeenCalled();
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
   it("starts on the round's clean reply when the PREPARE's first two READY replies were held", async () => {
     const socket = await openBridge(proRoomServerBridge);
     const fixture = createSnapshotPlaybackController();
@@ -1154,7 +1290,7 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
       second: 0,
     },
   ])(
-    'spends on a PREPARE cancelled before its READY decision only the requests its round had sent ($label)',
+    'spends on a cancelled PREPARE only the READY requests its round had sent ($label)',
     async ({ cancelAtMs, answered, first, second }) => {
       const socket = await openBridge(proRoomServerBridge);
       const fixture = createSnapshotPlaybackController();

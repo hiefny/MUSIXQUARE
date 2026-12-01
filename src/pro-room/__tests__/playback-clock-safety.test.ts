@@ -871,56 +871,68 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
     },
   );
 
-  it('keeps the PREPARE target in queue projection when its media fails', async () => {
-    await openBridge(proRoomServerBridge);
-    const fixture = createSnapshotPlaybackController();
-    // The first track stays committed while the PREPARE targets a second one.
-    const target = '40000000-0000-4000-8000-000000000002' as QueueItemId;
-    fixture.current.playlist.push({
-      queueItemId: target,
-      name: 'Next track',
-      source: { kind: 'youtube', videoId: 'M7lc1UVf-VE' },
-    });
-    try {
-      await vi.advanceTimersByTimeAsync(0);
-      const media = deferredMedia(fixture);
-      const event = prepareEvent(fixture, {
-        transitionId: `transition_${'n'.repeat(22)}`,
-        basePlaybackRevision: 1,
-        revision: 2,
-        positionSeconds: 0,
+  it.each([
+    { label: 'a failed result', status: 'failed' },
+    { label: 'a rejection', status: null },
+  ])(
+    'keeps the PREPARE target in queue projection when its media settles with $label',
+    async ({ status }) => {
+      await openBridge(proRoomServerBridge);
+      const fixture = createSnapshotPlaybackController();
+      // The first track stays committed while the PREPARE targets a second one.
+      const target = '40000000-0000-4000-8000-000000000002' as QueueItemId;
+      fixture.current.playlist.push({
+        queueItemId: target,
+        name: 'Next track',
+        source: { kind: 'youtube', videoId: 'M7lc1UVf-VE' },
       });
-      fixture.controller.acceptPrepare({
-        ...event,
-        target: { ...event.target, queueItemId: target, youtubeVideoId: 'M7lc1UVf-VE' },
-      });
-      // The media endpoint selects the target while it prepares it. The
-      // fixture's endpoint does not, so the row does.
-      setState('playlist.currentQueueItemId', target);
-      await vi.advanceTimersByTimeAsync(0);
-      // A queue-only snapshot, as another member's queue edit brings it: the
-      // first track is still the committed one.
-      const queueEdit = {
-        ...fixture.current,
-        revision: fixture.current.revision + 1,
-        playlistRevision: fixture.current.playlistRevision + 1,
-      };
-      expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
-      await vi.advanceTimersByTimeAsync(30);
-      media.fail('decode-failed');
-      await vi.advanceTimersByTimeAsync(0);
-      expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ transitionId: event.transitionId, status: 'failed' }),
-      );
-      expect(clockRows('prepare')).toMatchObject([{ outcome: 'aborted', mediaSettled: true }]);
-      // The failure ends the READY wait, not the transition: until its COMMIT
-      // or CANCEL, projection keeps the target this device is on.
-      expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
-    } finally {
-      fixture.controller.resetPlaylistRuntime();
-      fixture.unregister();
-    }
-  });
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        const media = deferredMedia(fixture);
+        const event = prepareEvent(fixture, {
+          transitionId: `transition_${'n'.repeat(22)}`,
+          basePlaybackRevision: 1,
+          revision: 2,
+          positionSeconds: 0,
+        });
+        fixture.controller.acceptPrepare({
+          ...event,
+          target: { ...event.target, queueItemId: target, youtubeVideoId: 'M7lc1UVf-VE' },
+        });
+        // The media endpoint selects the target while it prepares it. The
+        // fixture's endpoint does not, so the row does.
+        setState('playlist.currentQueueItemId', target);
+        await vi.advanceTimersByTimeAsync(0);
+        // A queue-only snapshot, as another member's queue edit brings it: the
+        // first track is still the committed one.
+        const queueEdit = {
+          ...fixture.current,
+          revision: fixture.current.revision + 1,
+          playlistRevision: fixture.current.playlistRevision + 1,
+        };
+        expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
+        await vi.advanceTimersByTimeAsync(30);
+        if (status === 'failed') media.fail('decode-failed');
+        else media.reject(new Error('decode crashed'));
+        await vi.advanceTimersByTimeAsync(0);
+        if (status === 'failed') {
+          expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ transitionId: event.transitionId, status: 'failed' }),
+          );
+        } else {
+          // A rejection reports nothing.
+          expect(fixture.reportReady).not.toHaveBeenCalled();
+        }
+        expect(clockRows('prepare')).toMatchObject([{ outcome: 'aborted', mediaSettled: true }]);
+        // Either ends the READY wait, not the transition: until its COMMIT or
+        // CANCEL, projection keeps the target this device is on.
+        expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
+      } finally {
+        fixture.controller.resetPlaylistRuntime();
+        fixture.unregister();
+      }
+    },
+  );
 
   it('lets a newer PREPARE delivered with no CANCEL first join the READY round still open, sending no new burst', async () => {
     const socket = await openBridge(proRoomServerBridge);

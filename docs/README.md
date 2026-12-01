@@ -96,6 +96,41 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.850 / v850 train: PRO rooms keep their phones (the maintenance check serves its last known state, a failed heartbeat is retried after 2 to 4 s and keeps going without the realtime socket, a lapsed presence's re-entry keeps the room), a four-timestamp PRO clock, and screen-off PRO phones keep playing (2026-12-01)](design/app-9-0-850-train-2026-12-01.md):
+  before deploy, on the branch `agent/pro-train-850` over main `1e5bbabb` (#656, 9.0.849 release record), target
+  `all` (all six Workers change, because they share `cloudflare/service-maintenance.ts`), one update dialog, floor
+  795 unchanged. Early on 2026-12-01 the owner passed on a user group's report of their 2026-11-27 evening session in
+  a PRO room (drops for the host once and for listeners several times, an occasional error when re-entering) and
+  asked for the cause, a four-timestamp clock and background playback protection. The production Workers Logs for
+  that evening, read through the owner's browser session, showed at least 362 PRO front 503 refusals at the
+  maintenance gate (362 of the week's 370, mostly heartbeats: the front reads the one global service-control object
+  with a 1 s cache and a 2 s limit and refused whenever that read failed or was late), 99 App 502 heartbeat timeouts
+  and 15 'active elsewhere' 409s on re-entry, with presence expiries in 17 summary minutes. A phone retried a failed
+  heartbeat only after 15 s, so two failures in a row let the 45 s presence lapse, and a hidden page refused every
+  local-file start, so a screen-off phone went silent at the next track and after a re-entry. The owner decided
+  (1) to keep serving from the last known maintenance state, (2) to retry a failed heartbeat after 2 to 4 s and keep
+  heartbeating when the realtime socket's reconnects run out, (3) complete background playback in PRO rooms and
+  (4) the four-timestamp clock; the 30 s clock refresh, the 45 s TTL and the request budget stay. The PRO front, the
+  room object and signaling's PRO frames, upgrades and broadcasts now answer from the isolate's last known state
+  without waiting (a cold isolate whose first bounded read fails still refuses; a local maintenance mutation still
+  fences; a shared read is dropped after 5 s), with new diagnostics (`maintenance_stale`, `maintenance_stale_refused`,
+  reasons on `maintenance_unavailable`, the `signaling_edge` scope and a signaling close metric). Signaling stamps a
+  PRO frame on arrival and before the reply and sends their midpoint as `serverTimeMs` with `serverProcessingMs`,
+  so shipped clients get the four-timestamp offset and new clients take the server's time out of the round trip.
+  The client retries a failed heartbeat after 2 to 4 s and 5 to 8 s with an 8 s request deadline, keeps the 15 s
+  heartbeat after its socket recovery runs out (a 60 s rebuild, on 'online' and on a visible return; 2 to 4 s first
+  heartbeat when those heartbeats failed too), keeps a lapsed presence's committed re-entry when only its ticket or
+  socket fails, spreads invalidation heartbeats over 0 to 3 s, and retries a transient failure of the Start screen's
+  bootstrap read once or twice (a cookie resume and an admission are not retried: their worst case, two requests and
+  the bridge's 15 s socket open, does not fit the 20 s deadline, and a cut after the entry committed would revoke the
+  session). A screen-off PRO phone starts server-committed files while its audio clock
+  kept running over a recent window (at least 1 s, 0.1 percent allowance), and a PRO room plays an inaudible 20 Hz,
+  -80 dBFS keepalive straight to the output so it never goes fully silent. An independent review (four reviewers
+  and a refuting check per area) confirmed 11 of 13 findings, all fixed before the gate. The final local gate at the bump `983d1296` (2026-12-01 07:05 to 07:42 KST) passed with no failed step: static and architecture guards, the full unit suite (826 files, 20,596 passed), Worker coverage (3,958 passed), critical coverage (5,000 passed), `build:checked` with the legacy TV check, the WebKit lane (259 passed, 34 skipped), the WebKit service-worker smoke, `candidate` (20 passed, 11 skipped), the critical paths (101 passed) and the 27 Chromium files that cover PRO entry, background, maintenance and audio lifecycle (232 passed, 3 skipped). Its first run at the first bump `b2dd84fa` had stopped on the room-authority guard (the PRO bridge's local projection moved into `#projectRoom`), on critical coverage of `src/audio/context-recovery.ts` (the keepalive tests were not enrolled) and on one WebKit chat toast row that passed three times alone; `e5e84a1d` fixed the first two without a runtime change. The automated review of PR #657 then found that an entry retry could still be cut after its entry committed when the socket opens slowly, so `03842b37` keeps the retry for the bootstrap read alone and the bump moved after it. Remaining
+  limits: no real device was used (Android and iPhone with the screen off for an hour or more are the checks before
+  the next session), a control-object outage keeps PRO traffic on its last known state, a first entry whose socket opens
+  near the bridge's 15 s limit can still be cut by the 20 s deadline as before, and the Android media element and the
+  edge rate limiter's unavailability stay as they are.
 - [App 9.0.849 / v849 train: undo and redo in the chat composer and the rich text fields stay whole after a send, a clear, a command or an autocomplete, and the manual sync value takes no undo (2026-11-30)](design/app-9-0-849-train-2026-11-30.md):
   released on 2026-11-30 23:12 KST in Release 46436088690 (PR #655, squash `319f9d2d`, exact-main CI 46433945429
   attempt 1, candidate artifact 15386842005) as App 9.0.849 / v849 (App build 849, target `app`, one update dialog;

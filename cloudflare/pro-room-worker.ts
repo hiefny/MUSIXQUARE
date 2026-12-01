@@ -115,7 +115,9 @@ import {
 } from './developer-api-credential.ts';
 import {
   readAppBuildFloor,
+  readFailStaticServiceMaintenance,
   readServiceMaintenance,
+  readSettledServiceMaintenance,
   serviceMaintenanceResponse,
 } from './service-maintenance.ts';
 import {
@@ -123,7 +125,7 @@ import {
   APP_UPDATE_REQUIRED_CODE,
   parseAppBuild,
 } from './app-build-floor-contract.ts';
-import { reportProRoomFrontDiagnostic } from './pro-room-diagnostics.ts';
+import { maintenanceGateDiagnostic, reportProRoomFrontDiagnostic } from './pro-room-diagnostics.ts';
 import {
   PRO_ROOM_FILE_DURATION_READER,
   readProRoomFileDuration,
@@ -4542,21 +4544,24 @@ export default {
         ...(typeof workerVersionId === 'string' && workerVersionId ? { workerVersionId } : {}),
       });
     }
-    const maintenance = await readServiceMaintenance(env, { context });
-    if (maintenance.enabled) {
-      if (maintenance.controlUnavailable === true) {
-        const code = url.pathname.match(/^\/v1\/rooms\/(\d{6})(?:\/|$)/)?.[1];
-        reportProRoomFrontDiagnostic(
-          {
-            scope: 'front',
-            roomCode: isProRoomCode(code) ? code : null,
-            versionId: env.CF_VERSION_METADATA?.id,
-          },
-          'maintenance_unavailable',
-          { operation: 'maintenance_gate', status: 503 },
-        );
-      }
-      return serviceMaintenanceResponse(request, maintenance, { format: 'json' });
+    // Fail-static: the last known state decides without waiting on the
+    // control read, and the App's own gate stays in front of this one.
+    const maintenance = await readFailStaticServiceMaintenance(env, { context });
+    const maintenanceDiagnostic = maintenanceGateDiagnostic(maintenance, 503);
+    if (maintenanceDiagnostic) {
+      const code = url.pathname.match(/^\/v1\/rooms\/(\d{6})(?:\/|$)/)?.[1];
+      reportProRoomFrontDiagnostic(
+        {
+          scope: 'front',
+          roomCode: isProRoomCode(code) ? code : null,
+          versionId: env.CF_VERSION_METADATA?.id,
+        },
+        maintenanceDiagnostic.event,
+        maintenanceDiagnostic.detail,
+      );
+    }
+    if (maintenance.state.enabled) {
+      return serviceMaintenanceResponse(request, maintenance.state, { format: 'json' });
     }
     const origin = allowedOrigin(request, env);
     if (request.method === 'OPTIONS') {
@@ -4678,6 +4683,13 @@ export class MusixquareProRoom {
     roomGeneration: this.room?.roomGeneration,
     versionId: this.env.CF_VERSION_METADATA?.id,
   }));
+  // Lets concurrent requests share one maintenance refresh. The object's own
+  // I/O context keeps that read alive; waitUntil is a no-op here.
+  private readonly maintenanceReadOwner = {
+    waitUntil: (promise: Promise<unknown>) => {
+      this.state.waitUntil?.(promise);
+    },
+  };
   readonly state: DurableObjectStatePort;
   readonly storage: DurableObjectStoragePort;
   readonly env: ProRoomEnvPort;
@@ -6212,6 +6224,9 @@ export class MusixquareProRoom {
           // No answer: the evidence stays as it was for a later report.
         }
       }
+      // Background work waits for a maintenance read only outside the queue;
+      // inside it, the newest settled answer decides without waiting.
+      if ((await readServiceMaintenance(this.env)).enabled) return;
       await this.withMutation(async () => {
         if (
           !this.room ||
@@ -6219,7 +6234,7 @@ export class MusixquareProRoom {
           !this.activeRoom.pendingAssetDurationProbes?.includes(assetId)
         )
           return;
-        if ((await readServiceMaintenance(this.env)).enabled) return;
+        if (readSettledServiceMaintenance(this.env).enabled) return;
         // Before this completion's persist reconciles: playback may queue a
         // read with no answer again only after a backoff.
         if (!answered && read) this.deferAssetDurationRead(read, Date.now());
@@ -6358,6 +6373,9 @@ export class MusixquareProRoom {
       const youtubeQuickRetryMs = PLAYBACK_DURATION_YOUTUBE_QUICK_RETRY_MS[probe.attempts];
       if (identity.mediaKind === 'youtube' && unanswered && youtubeQuickRetryMs !== undefined)
         retryMs = youtubeQuickRetryMs;
+      // Background work waits for a maintenance read only outside the queue;
+      // inside it, the newest settled answer decides without waiting.
+      if ((await readServiceMaintenance(this.env)).enabled) return;
       await this.withMutation(async () => {
         if (!this.room || this.activeRoom.roomGeneration !== roomGeneration) return;
         const currentProbe = this.activeRoom.playbackDurationProbe;
@@ -6377,7 +6395,7 @@ export class MusixquareProRoom {
           durationSeconds > 0 &&
           durationSeconds <= PLAYBACK_MAX_POSITION_SECONDS;
         if (!appliesToQueue && !appliesToAsset) return;
-        if ((await readServiceMaintenance(this.env)).enabled) return;
+        if (readSettledServiceMaintenance(this.env).enabled) return;
         const applied = await this.withStateCapacityRollback(
           async () => {
             const nowMs = Date.now();
@@ -6965,7 +6983,8 @@ export class MusixquareProRoom {
           .then((maintenance) => {
             if (maintenance.enabled) return undefined;
             return this.withMutation(async () => {
-              if ((await readServiceMaintenance(this.env)).enabled) return;
+              // Never wait for a read inside the queue: heartbeats queue here.
+              if (readSettledServiceMaintenance(this.env).enabled) return;
               await this.flushHeartbeatDurability(generation);
             });
           })
@@ -7111,7 +7130,8 @@ export class MusixquareProRoom {
         .then((maintenance) => {
           if (maintenance.enabled) return undefined;
           return this.withMutation(async () => {
-            if ((await readServiceMaintenance(this.env)).enabled) return;
+            // Never wait for a read inside the queue: heartbeats queue here.
+            if (readSettledServiceMaintenance(this.env).enabled) return;
             if (!this.room || !this.alarmMaintenanceDirty) return;
             await this.maintainAlarm();
           });
@@ -7513,17 +7533,17 @@ export class MusixquareProRoom {
   }
 
   async fetch(request: Request) {
-    const maintenance = await readServiceMaintenance(this.env);
-    if (maintenance.enabled) {
-      if (maintenance.controlUnavailable === true) {
-        // Initialization has not necessarily run yet. The diagnostic provider
-        // leaves room fields null until this object has an established identity.
-        this.diagnostics.record('maintenance_unavailable', {
-          operation: 'maintenance_gate',
-          status: 503,
-        });
-      }
-      return serviceMaintenanceResponse(request, maintenance, { format: 'json' });
+    const maintenance = await readFailStaticServiceMaintenance(this.env, {
+      context: this.maintenanceReadOwner,
+    });
+    const maintenanceDiagnostic = maintenanceGateDiagnostic(maintenance, 503);
+    // Initialization has not necessarily run yet. The diagnostic provider
+    // leaves room fields null until this object has an established identity.
+    if (maintenanceDiagnostic) {
+      this.diagnostics.record(maintenanceDiagnostic.event, maintenanceDiagnostic.detail);
+    }
+    if (maintenance.state.enabled) {
+      return serviceMaintenanceResponse(request, maintenance.state, { format: 'json' });
     }
     // Normalization replaces mutable records, so it must share the same
     // serialization boundary as requests awaiting external service responses.
@@ -13063,7 +13083,8 @@ export class MusixquareProRoom {
   async settlePresenceBroadcast(event: JsonRecord, coordinatorEpoch: number, delivered: boolean) {
     if ((await readServiceMaintenance(this.env)).enabled) return;
     await this.withMutation(async () => {
-      if ((await readServiceMaintenance(this.env)).enabled) return;
+      // Never wait for a read inside the queue: heartbeats queue here.
+      if (readSettledServiceMaintenance(this.env).enabled) return;
       if (
         !this.room ||
         event.type !== 'pro-presence-snapshot' ||

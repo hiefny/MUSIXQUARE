@@ -16,6 +16,7 @@ import {
   APP_BUILD_FLOOR_STATUS_PATH,
   SERVICE_CONTROL_OBJECT_NAME,
   SERVICE_CONTROL_READ_TIMEOUT_MS,
+  SERVICE_CONTROL_SHARED_READ_MAX_MS,
   SERVICE_CONTROL_HISTORY_PATH,
   SERVICE_CONTROL_STATE_PATH,
   SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER,
@@ -28,6 +29,7 @@ import {
   clearServiceMaintenanceCacheForTests,
   consumeAbuseRateLimit,
   consumeAbuseRateLimitPair,
+  gateFailStaticServiceMaintenance,
   gateServiceMaintenance,
   inactiveServiceMaintenanceState,
   normalizeServiceMaintenanceState,
@@ -35,8 +37,10 @@ import {
   readAppBuildFloor,
   readAppBuildFloorHistory,
   readCachedServiceMaintenance,
+  readFailStaticServiceMaintenance,
   readServiceMaintenance,
   readServiceMaintenanceHistory,
+  readSettledServiceMaintenance,
   readStatusNoteControl,
   serviceMaintenancePreviewResponse,
   serviceMaintenanceResponse,
@@ -2535,6 +2539,414 @@ describe('shared service-maintenance control', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('Content-Language')).toBe('ja');
     expect(await response.text()).toBe('');
+  });
+});
+
+describe('fail-static maintenance gate for PRO sessions', () => {
+  type ControlMode = 'open' | 'maintenance' | 'hang' | 'error' | 'status' | 'invalid';
+  const openState = activeState({ enabled: false, activatedAt: null, revision: 4 });
+  const maintenanceState = activeState({
+    revision: 5,
+    updatedAt: 1_800_000_001_000,
+    activatedAt: 1_800_000_001_000,
+    settlesAt: 1_800_000_003_000,
+  });
+
+  function switchableControl(initial: ControlMode = 'open') {
+    let mode = initial;
+    const control = serviceControlEnv((request) => {
+      expect(new URL(request.url).pathname).toBe(SERVICE_CONTROL_STATUS_PATH);
+      if (mode === 'hang') return new Promise<Response>(() => {});
+      if (mode === 'error') return Promise.reject(new Error('control unavailable'));
+      if (mode === 'status') {
+        return Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 });
+      }
+      if (mode === 'invalid') return Response.json({ serviceStatus: { enabled: 'yes' } });
+      return Response.json({
+        serviceStatus: mode === 'maintenance' ? maintenanceState : openState,
+      });
+    });
+    return {
+      ...control,
+      set(next: ControlMode) {
+        mode = next;
+      },
+    };
+  }
+
+  function gateRequest() {
+    return new Request('https://pro-room.internal/v1/rooms/123456/presence/heartbeat', {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+    });
+  }
+
+  // Lets settled reads apply without moving time past any deadline.
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+
+  it('answers from the last known state at once while a refresh stalls, then names the failed refresh', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const context = { waitUntil: vi.fn() };
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: openState,
+      basis: 'known',
+      failure: null,
+    });
+    expect(control.fetch).toHaveBeenCalledTimes(1);
+
+    control.set('hang');
+    await vi.advanceTimersByTimeAsync(1_000);
+    let answered: unknown = 'waiting';
+    const pending = readFailStaticServiceMaintenance(control.env, { context }).then((read) => {
+      answered = read;
+    });
+    await settle();
+    expect(answered).toEqual({ state: openState, basis: 'known', failure: null });
+    await pending;
+    // The refresh started without being waited on, and its owner keeps it.
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+    expect(context.waitUntil).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(SERVICE_CONTROL_READ_TIMEOUT_MS);
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: openState,
+      basis: 'stale',
+      failure: 'timeout',
+    });
+    await expect(gateFailStaticServiceMaintenance(gateRequest(), control.env)).resolves.toBeNull();
+    // A failed refresh is not retried before its short failure cache expires.
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps refusing without waiting while the last known state says maintenance', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl('maintenance');
+    const context = { waitUntil: vi.fn() };
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: maintenanceState,
+      basis: 'known',
+      failure: null,
+    });
+
+    control.set('error');
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: maintenanceState,
+      basis: 'known',
+      failure: null,
+    });
+    await settle();
+    const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
+      context,
+      format: 'json',
+    });
+    expect(refused?.status).toBe(503);
+    await expect(refused?.json()).resolves.toMatchObject({
+      error: 'SERVICE_MAINTENANCE',
+      maintenance: true,
+      revision: 5,
+    });
+  });
+
+  it.each([
+    ['error', 'error'],
+    ['status', 'status'],
+    ['invalid', 'invalid'],
+    ['hang', 'timeout'],
+  ] as const)(
+    'refuses a cold isolate whose bounded first read fails (%s) and names why',
+    async (mode, failure) => {
+      vi.useFakeTimers();
+      const control = switchableControl(mode);
+      const context = { waitUntil: vi.fn() };
+      let answered: unknown = 'waiting';
+      const pending = readFailStaticServiceMaintenance(control.env, { context }).then((read) => {
+        answered = read;
+      });
+      await settle();
+      if (mode === 'hang') {
+        expect(answered).toBe('waiting');
+        await vi.advanceTimersByTimeAsync(SERVICE_CONTROL_READ_TIMEOUT_MS);
+      }
+      await pending;
+      expect(answered).toEqual({
+        state: expect.objectContaining({ enabled: true, controlUnavailable: true }),
+        basis: 'unavailable',
+        failure,
+      });
+
+      const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
+        context,
+        format: 'json',
+      });
+      expect(refused?.status).toBe(503);
+      await expect(refused?.json()).resolves.toMatchObject({
+        error: 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE',
+      });
+      expect(control.fetch).toHaveBeenCalledTimes(1);
+
+      // Once a read succeeds, that state is the last known one.
+      control.set('open');
+      await vi.advanceTimersByTimeAsync(1_000);
+      await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+        state: openState,
+        basis: 'known',
+        failure: null,
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it('applies a refresh that sees maintenance switched on to the next request', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const context = { waitUntil: vi.fn() };
+    await readFailStaticServiceMaintenance(control.env, { context });
+
+    control.set('maintenance');
+    await vi.advanceTimersByTimeAsync(1_000);
+    // The request that starts the refresh is answered before it lands.
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: openState,
+      basis: 'known',
+      failure: null,
+    });
+    await settle();
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: maintenanceState,
+      basis: 'known',
+      failure: null,
+    });
+    const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
+      format: 'json',
+    });
+    await expect(refused?.json()).resolves.toMatchObject({ error: 'SERVICE_MAINTENANCE' });
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares one refresh among concurrent requests of an isolate', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const first = { waitUntil: vi.fn() };
+    await readFailStaticServiceMaintenance(control.env, { context: first });
+
+    control.set('hang');
+    await vi.advanceTimersByTimeAsync(1_000);
+    const contexts = Array.from({ length: 4 }, () => ({ waitUntil: vi.fn() }));
+    const reads = await Promise.all(
+      contexts.map((context) => readFailStaticServiceMaintenance(control.env, { context })),
+    );
+    expect(reads.every((read) => read.basis === 'known' && !read.state.enabled)).toBe(true);
+    await settle();
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+    expect(contexts.map((context) => context.waitUntil.mock.calls.length)).toEqual([1, 0, 0, 0]);
+  });
+
+  it('never reopens while a local maintenance mutation is in flight or uncertain', async () => {
+    vi.useFakeTimers();
+    let statusState: ServiceMaintenanceState = openState;
+    let finishMutation!: (response: Response) => void;
+    const control = serviceControlEnv((request) => {
+      if (new URL(request.url).pathname === SERVICE_CONTROL_STATE_PATH) {
+        return new Promise<Response>((resolve) => {
+          finishMutation = resolve;
+        });
+      }
+      return Response.json({ serviceStatus: statusState });
+    });
+    const context = { waitUntil: vi.fn() };
+    await readFailStaticServiceMaintenance(control.env, { context });
+
+    const mutation = updateServiceMaintenance(control.env, {
+      enabled: true,
+      expectedRevision: openState.revision,
+      requestId: 'fail-static-fence-0001',
+    });
+    await settle();
+    const fenced = {
+      state: expect.objectContaining({ enabled: true, controlUnavailable: true }),
+      basis: 'unavailable',
+      failure: 'fenced',
+    };
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual(
+      fenced,
+    );
+
+    // The outcome stays unknown: the gate stays closed, and a read that only
+    // repeats the revision the mutation expected cannot reconcile it.
+    finishMutation(Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 }));
+    await expect(mutation).resolves.toMatchObject({ status: 'unavailable' });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual(
+      fenced,
+    );
+    await settle();
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual(
+      fenced,
+    );
+
+    // A read past the expected revision settles the mutation.
+    statusState = maintenanceState;
+    await vi.advanceTimersByTimeAsync(1_000);
+    await readFailStaticServiceMaintenance(control.env, { context });
+    await settle();
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: maintenanceState,
+      basis: 'known',
+      failure: null,
+    });
+  });
+
+  it('refuses a cold isolate whose first read its owner could not keep, then answers from that read', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const ended = {
+      waitUntil: vi.fn(() => {
+        throw new Error('request already ended');
+      }),
+    };
+    await expect(
+      readFailStaticServiceMaintenance(control.env, { context: ended }),
+    ).resolves.toEqual({
+      state: expect.objectContaining({ enabled: true, controlUnavailable: true }),
+      basis: 'unavailable',
+      failure: 'cancelled',
+    });
+    await settle();
+    await expect(
+      readFailStaticServiceMaintenance(control.env, { context: { waitUntil: vi.fn() } }),
+    ).resolves.toEqual({ state: openState, basis: 'known', failure: null });
+  });
+
+  // A shared refresh whose owner was reset in flight (a room object, whose
+  // waitUntil keeps nothing alive) never answers, and its deadline timer never
+  // runs: the clock moves on without firing it.
+  async function abandonSharedRefresh(control: ReturnType<typeof switchableControl>) {
+    const owner = { waitUntil: vi.fn() };
+    await readFailStaticServiceMaintenance(control.env, { context: owner });
+    control.set('hang');
+    vi.setSystemTime(Date.now() + 1_000);
+    await expect(
+      readFailStaticServiceMaintenance(control.env, { context: owner }),
+    ).resolves.toEqual({ state: openState, basis: 'known', failure: null });
+    await settle();
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+    expect(owner.waitUntil).toHaveBeenCalledTimes(2);
+    return { owner, startedAt: Date.now() };
+  }
+
+  it('drops a shared refresh its owner can no longer settle once it outlives its longest span', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const { owner, startedAt } = await abandonSharedRefresh(control);
+    control.set('maintenance');
+
+    // Within its span the refresh is still trusted, and nothing reads again.
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_SHARED_READ_MAX_MS);
+    await expect(
+      readFailStaticServiceMaintenance(control.env, { context: owner }),
+    ).resolves.toEqual({ state: openState, basis: 'known', failure: null });
+    await settle();
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+
+    // The first request after it starts exactly one new read, which applies
+    // maintenance to the requests after it.
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_SHARED_READ_MAX_MS + 1);
+    const context = { waitUntil: vi.fn() };
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: openState,
+      basis: 'known',
+      failure: null,
+    });
+    await readFailStaticServiceMaintenance(control.env, { context });
+    await settle();
+    expect(control.fetch).toHaveBeenCalledTimes(3);
+    expect(context.waitUntil).toHaveBeenCalledTimes(1);
+    await expect(readFailStaticServiceMaintenance(control.env, { context })).resolves.toEqual({
+      state: maintenanceState,
+      basis: 'known',
+      failure: null,
+    });
+    const refused = await gateFailStaticServiceMaintenance(gateRequest(), control.env, {
+      context,
+      format: 'json',
+    });
+    await expect(refused?.json()).resolves.toMatchObject({ error: 'SERVICE_MAINTENANCE' });
+    expect(control.fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('lets a blocking reader read again instead of joining a shared refresh past its span', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const { startedAt } = await abandonSharedRefresh(control);
+    control.set('maintenance');
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_SHARED_READ_MAX_MS + 1);
+    let answered: unknown = 'waiting';
+    const pending = readServiceMaintenance(control.env).then((state) => {
+      answered = state;
+    });
+    await settle();
+    expect(answered).toEqual(maintenanceState);
+    expect(control.fetch).toHaveBeenCalledTimes(3);
+    await pending;
+  });
+
+  it("lets the App's cached gate ask for a new refresh once a shared one outlives its span", async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const { startedAt } = await abandonSharedRefresh(control);
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_SHARED_READ_MAX_MS);
+    expect(readCachedServiceMaintenance(control.env)).toEqual({
+      state: openState,
+      refreshNeeded: false,
+    });
+    vi.setSystemTime(startedAt + SERVICE_CONTROL_SHARED_READ_MAX_MS + 1);
+    expect(readCachedServiceMaintenance(control.env)).toEqual({
+      state: openState,
+      refreshNeeded: true,
+    });
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers the newest settled read without waiting for or starting a read', async () => {
+    vi.useFakeTimers();
+    const control = switchableControl();
+    const unavailable = expect.objectContaining({ enabled: true, controlUnavailable: true });
+    // An isolate that has not read yet knows no state, so it stays closed.
+    expect(readSettledServiceMaintenance(control.env)).toEqual(unavailable);
+    expect(control.fetch).not.toHaveBeenCalled();
+
+    await readServiceMaintenance(control.env);
+    expect(readSettledServiceMaintenance(control.env)).toEqual(openState);
+    // An expired answer is still the newest settled one; a refresh in flight
+    // is not waited for.
+    control.set('hang');
+    vi.setSystemTime(Date.now() + 10_000);
+    const stalled = readServiceMaintenance(control.env, { context: { waitUntil: vi.fn() } });
+    await settle();
+    expect(readSettledServiceMaintenance(control.env)).toEqual(openState);
+    expect(control.fetch).toHaveBeenCalledTimes(2);
+
+    // A failed read closes it, as it closes every other background reader.
+    await vi.advanceTimersByTimeAsync(SERVICE_CONTROL_READ_TIMEOUT_MS);
+    await expect(stalled).resolves.toEqual(unavailable);
+    expect(readSettledServiceMaintenance(control.env)).toEqual(unavailable);
+    control.set('maintenance');
+    vi.setSystemTime(Date.now() + 1_000);
+    await readServiceMaintenance(control.env);
+    expect(readSettledServiceMaintenance(control.env)).toEqual(maintenanceState);
+    expect(control.fetch).toHaveBeenCalledTimes(3);
+    expect(readSettledServiceMaintenance({})).toEqual(inactiveServiceMaintenanceState());
+  });
+
+  it('keeps an unbound local environment open', async () => {
+    await expect(readFailStaticServiceMaintenance({})).resolves.toEqual({
+      state: inactiveServiceMaintenanceState(),
+      basis: 'known',
+      failure: null,
+    });
+    await expect(gateFailStaticServiceMaintenance(gateRequest(), {})).resolves.toBeNull();
   });
 });
 

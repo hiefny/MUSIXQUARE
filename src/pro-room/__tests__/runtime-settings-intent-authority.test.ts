@@ -23,6 +23,7 @@ import {
 import { requestProRoomLeave } from '../lifecycle-hook.ts';
 import { joinProRoom } from '../runtime.ts';
 import { idleProSystemAudio } from './__helpers__/pro-heartbeat.ts';
+import { withoutInvalidationSpread } from './__helpers__/pro-invalidation-spread.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';
 
 const ROOM = '000001';
@@ -355,15 +356,18 @@ describe('PRO settings field intent across authority and HTTP responses', () => 
     resetState();
   });
   function frame(event: unknown) {
-    FakeWebSocket.instances.at(-1)!.dispatch(
-      'message',
-      JSON.stringify({
-        type: 'pro-server-event',
-        version: 1,
-        roomCode: ROOM,
-        coordinatorEpoch: 1,
-        event,
-      }),
+    // The RO-29 invalidation spread is drawn at 0 while the frame is handled.
+    withoutInvalidationSpread(() =>
+      FakeWebSocket.instances.at(-1)!.dispatch(
+        'message',
+        JSON.stringify({
+          type: 'pro-server-event',
+          version: 1,
+          roomCode: ROOM,
+          coordinatorEpoch: 1,
+          event,
+        }),
+      ),
     );
   }
   async function authority(allow: boolean) {

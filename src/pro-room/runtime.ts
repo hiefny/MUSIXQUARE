@@ -71,7 +71,6 @@ import {
   type ProQueueAdditionFrame,
 } from '../network/transport/types.ts';
 import {
-  publishSignalingExhausted,
   publishSignalingReconnectAttempt,
   SIGNALING_RECOVERY_MAX_ATTEMPTS,
 } from '../network/signaling-health.ts';
@@ -176,6 +175,7 @@ import {
 } from './playlist-transition.ts';
 import { ProRoomSessionController, type ProRoomSessionObserver } from './session-controller.ts';
 import {
+  markProRoomTransportExhausted,
   markProRoomTransportRecovered,
   requestProRoomTransportRecovery,
   resetProRoomTransportRecovery,
@@ -195,10 +195,45 @@ import {
   resumeHiddenProSystemAudioPlaybackRestore,
 } from './system-audio-service.ts';
 
+// RO-29 timings (owner decision 2026-12-01). The room drops a presence 45 s
+// after its last accepted heartbeat, so one failed heartbeat must not leave
+// the next one 15 s away.
 const HEARTBEAT_INTERVAL_MS = 15_000;
+/**
+ * The presence heartbeat request's own deadline: longer than the App's 5 s
+ * wait for the PRO room Worker, so a slow answer still arrives, and shorter
+ * than the generic 15 s request lifetime, so a hung request leaves time for a
+ * retry before the presence lapses.
+ */
+const HEARTBEAT_REQUEST_TIMEOUT_MS = 8_000;
+/**
+ * The waits after one and after two failed heartbeats in a row, each drawn
+ * at random inside its window so retries leave the failing second; after a
+ * third failure the loop is back on HEARTBEAT_INTERVAL_MS. A success resets it.
+ * A spent control-channel recovery whose last presence request failed also
+ * waits the first window before the exhausted phase's first heartbeat.
+ */
+const HEARTBEAT_FAILURE_RETRY_WINDOWS_MS = [
+  [2_000, 4_000],
+  [5_000, 8_000],
+] as const;
+/**
+ * Every phone answers the same invalidation broadcast with a heartbeat, so
+ * each waits a random time up to this long first.
+ */
+const INVALIDATION_HEARTBEAT_MAX_DELAY_MS = 3_000;
+const INVALIDATION_HEARTBEAT_TIMER = 'pro-room-invalidation-heartbeat';
 const VISIBILITY_PLAYBACK_RECOVERY_RETRY_MS = [1_000, 3_000, 10_000, 15_000] as const;
 const VISIBILITY_PLAYBACK_RECOVERY_TIMER = 'pro-room-visibility-playback-recovery';
 const CONTROL_CHANNEL_RECOVERY_RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000] as const;
+/** Each control-channel recovery wait grows by a random 0 to 15 percent. */
+const CONTROL_CHANNEL_RECOVERY_JITTER_RATIO = 0.15;
+/**
+ * Once the recovery budget is spent, one channel rebuild this often (with the
+ * same jitter), and at once on 'online' or a visible return.
+ */
+const CONTROL_CHANNEL_REBUILD_INTERVAL_MS = 60_000;
+const CONTROL_CHANNEL_REBUILD_TIMER = 'pro-room-control-channel-rebuild';
 const HEARTBEAT_TIMER = 'pro-room-heartbeat';
 const ACCOUNT_IDENTITY_LEASE_TIMER = 'pro-room-account-identity-lease';
 const EFFECTS_CHECKPOINT_DEBOUNCE_MS = 350;
@@ -365,6 +400,19 @@ let terminalRecoveryOwner: symbol | null = null;
 /** Cancels a session-end explanation once another open or leave owns the tab. */
 let terminalRecoveryDialogAbort: AbortController | null = null;
 let presenceRecoveryAbort: AbortController | null = null;
+/**
+ * Presence heartbeat requests in a row that got no answer (RO-29). One that
+ * has its answer resets it, even when a channel rebuild after it fails: the
+ * room renewed the presence.
+ */
+let heartbeatFailureStreak = 0;
+/**
+ * The control channel's recovery (RO-29): `recovering` holds the heartbeat
+ * slot for its bounded attempts; `exhausted` has spent them, returned the
+ * slot to the presence loop and rebuilds the channel on its own slow timer.
+ */
+let controlChannelRecoveryPhase: 'idle' | 'recovering' | 'exhausted' = 'idle';
+let networkRefreshBound = false;
 let controlChannelRecoveryAttempt = 0;
 let controlChannelRecoveryGeneration: number | null = null;
 let accountAuthorityStatus: 'confirmed' | 'pending' | 'denied' = 'confirmed';
@@ -2728,9 +2776,13 @@ function stopLifecycle(): void {
   accountIdentityLeaseRetryAttempt = 0;
   heartbeatSingleFlight.reset();
   refreshInFlight = false;
+  heartbeatFailureStreak = 0;
+  controlChannelRecoveryPhase = 'idle';
   controlChannelRecoveryAttempt = 0;
   controlChannelRecoveryGeneration = null;
   clearManagedTimer(HEARTBEAT_TIMER);
+  clearManagedTimer(INVALIDATION_HEARTBEAT_TIMER);
+  clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
   clearManagedTimer(VISIBILITY_PLAYBACK_RECOVERY_TIMER);
   clearManagedTimer(ACCOUNT_IDENTITY_LEASE_TIMER);
   clearManagedTimer(QUEUE_MODE_CHECKPOINT_DEBOUNCE_TIMER);
@@ -3070,11 +3122,20 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     resetPlaylistRuntime();
     try {
       // Exact-identity expiry is recoverable. The normal entry endpoint still
-      // rejects a live sibling tab; recovery never requests takeover.
-      const snapshot = await controller.reenterAfterDetachedPresence(recoveryAbort.signal);
+      // rejects a live sibling tab; recovery never requests takeover. The
+      // re-entry is an entry, also while the page is hidden. Once its new
+      // presence committed, a ticket or socket that fails without a terminal
+      // answer only lost the channel (owner decision 2026-12-01): the new
+      // presence stays, with no fenced close and no reload, and the room goes
+      // on without a channel in the exhausted phase (RO-29). A terminal
+      // answer, or a failure before the entry committed, ends below as before.
+      const snapshot = await controller.reenterAfterDetachedPresence(recoveryAbort.signal, {
+        keepsEntryAfterChannelFailure: (failure) => !isTerminalSessionError(failure),
+      });
       if (recoveryAbort.signal.aborted) return;
-      await finalizeOpenedRoom(snapshot);
-      if (bridge.connected) markProRoomTransportRecovered();
+      const controlChannel = bridge.connected ? 'open' : 'lost';
+      await finalizeOpenedRoom(snapshot, controlChannel);
+      if (controlChannel === 'open' && bridge.connected) markProRoomTransportRecovered();
       return;
     } catch (recoveryError) {
       if (terminalRecoveryOwner !== recoveryOwner) return;
@@ -3203,7 +3264,30 @@ async function runHeartbeat(
     await heartbeatSingleFlight.run(
       async () => {
         if (!isCurrent()) return;
-        const snapshot = await controller.heartbeat();
+        // A request that starts after an invalidation arrived answers it.
+        clearManagedTimer(INVALIDATION_HEARTBEAT_TIMER);
+        let answered = false;
+        let snapshot: ProRoomSnapshot;
+        try {
+          snapshot = await controller.heartbeat(undefined, {
+            timeoutMs: HEARTBEAT_REQUEST_TIMEOUT_MS,
+            // With the recovery budget spent, a heartbeat keeps the presence
+            // and the room's state only. The channel is rebuilt as its own
+            // step, so a failed rebuild cannot discard this snapshot.
+            rebuildControlChannel: controlChannelRecoveryPhase !== 'exhausted',
+            onAnswered: () => {
+              answered = true;
+              if (isCurrent()) heartbeatFailureStreak = 0;
+            },
+          });
+        } catch (error) {
+          // Counted once per request (callers that joined this flight share
+          // it), and only when the presence request itself got no answer.
+          if (isCurrent() && !answered && !isTerminalSessionError(error)) {
+            heartbeatFailureStreak += 1;
+          }
+          throw error;
+        }
         if (!isCurrent()) return;
         await acceptPlaylistSnapshot(snapshot);
       },
@@ -3245,10 +3329,50 @@ async function runHeartbeat(
     }
     if (propagateFailure) throw error;
   } finally {
-    if (isCurrent()) {
-      setManagedTimer(HEARTBEAT_TIMER, () => runHeartbeat(), HEARTBEAT_INTERVAL_MS);
-    }
+    if (isCurrent()) scheduleHeartbeatLoop();
   }
+}
+
+/** A uniform random wait in [minMs, maxMs]: the one jitter source of RO-29. */
+function randomDelayMs(minMs: number, maxMs: number): number {
+  return Math.round(minMs + Math.random() * (maxMs - minMs));
+}
+
+function withRecoveryJitter(delayMs: number): number {
+  return randomDelayMs(delayMs, delayMs * (1 + CONTROL_CHANNEL_RECOVERY_JITTER_RATIO));
+}
+
+/**
+ * Arm the presence loop in the RO-29 slot after a heartbeat settled:
+ * HEARTBEAT_INTERVAL_MS, or a failure window after one or two failed requests
+ * in a row (`failuresInRow`, the failure count unless a caller passes its own).
+ * A running control-channel recovery holds the slot instead; it arms the loop
+ * itself when it succeeds or spends its budget.
+ */
+function scheduleHeartbeatLoop(failuresInRow = heartbeatFailureStreak): void {
+  if (controlChannelRecoveryPhase === 'recovering') return;
+  const retryWindow = HEARTBEAT_FAILURE_RETRY_WINDOWS_MS[failuresInRow - 1];
+  setManagedTimer(
+    HEARTBEAT_TIMER,
+    () => runHeartbeat(),
+    retryWindow ? randomDelayMs(retryWindow[0], retryWindow[1]) : HEARTBEAT_INTERVAL_MS,
+  );
+}
+
+/**
+ * The heartbeat that answers a realtime invalidation. Every phone in the room
+ * receives the same broadcast, so each waits a random 0 to 3 s; the forced
+ * heartbeat's re-arm then carries that offset into the 15 s loop, so the
+ * room's phones do not stay in step. A wait already running keeps its time,
+ * and a heartbeat request that starts first answers it (it clears this timer).
+ */
+function scheduleInvalidationHeartbeat(): void {
+  if (getManagedTimer(INVALIDATION_HEARTBEAT_TIMER) !== null) return;
+  setManagedTimer(
+    INVALIDATION_HEARTBEAT_TIMER,
+    () => observeProRoomRuntimeTask(runHeartbeat(true), 'realtime invalidation heartbeat'),
+    randomDelayMs(0, INVALIDATION_HEARTBEAT_MAX_DELAY_MS),
+  );
 }
 
 async function runControlChannelRecovery(generation: number): Promise<void> {
@@ -3269,6 +3393,8 @@ async function runControlChannelRecovery(generation: number): Promise<void> {
     const pendingTransition = bridge.consumePendingPlaybackTransition();
     if (pendingTransition) playbackController.acceptPrepare(pendingTransition);
     controlChannelRecoveryAttempt = 0;
+    controlChannelRecoveryPhase = 'idle';
+    scheduleHeartbeatLoop();
     if (bridge.connected) {
       playbackController.completeControlChannelRecovery(generation);
       markProRoomTransportRecovered();
@@ -3282,8 +3408,21 @@ async function runControlChannelRecovery(generation: number): Promise<void> {
       return;
     controlChannelRecoveryAttempt += 1;
     if (controlChannelRecoveryAttempt >= SIGNALING_RECOVERY_MAX_ATTEMPTS) {
-      clearManagedTimer(HEARTBEAT_TIMER);
-      publishSignalingExhausted(SIGNALING_RECOVERY_MAX_ATTEMPTS);
+      // The bounded budget is spent, but the presence must not lapse: the
+      // ordinary loop takes the slot back (its heartbeats no longer rebuild
+      // the channel) and the channel is retried on its own slow timer, on
+      // 'online' and on a visible return. Reconnect restarts the budget.
+      controlChannelRecoveryPhase = 'exhausted';
+      markProRoomTransportExhausted();
+      // With a failure count above zero (the recovery's last presence request
+      // had no answer), the last accepted heartbeat can be over 30 s old by
+      // now, and a network that returns without 'online' must still renew it
+      // before the room's 45 s lapse: the phase's first heartbeat waits the
+      // first failure window, not the interval. The loop and its failure
+      // margin go on from it. With a count of zero (only the channel failed)
+      // it keeps the interval.
+      scheduleHeartbeatLoop(heartbeatFailureStreak > 0 ? 1 : 0);
+      scheduleControlChannelRebuild();
       return;
     }
     const delay =
@@ -3293,7 +3432,8 @@ async function runControlChannelRecovery(generation: number): Promise<void> {
     // Every ticket is a one-use server-control-channel credential. Retry via
     // heartbeat to mint a fresh ticket until this participant's channel is
     // attached again, the authenticated presence expires, or the bounded
-    // automatic budget is exhausted for an explicit user retry.
+    // automatic budget is spent. The jitter keeps phones that lost their
+    // sockets together from retrying together.
     setManagedTimer(
       HEARTBEAT_TIMER,
       () => {
@@ -3303,7 +3443,7 @@ async function runControlChannelRecovery(generation: number): Promise<void> {
         );
         return runControlChannelRecovery(generation);
       },
-      delay,
+      withRecoveryJitter(delay),
     );
   }
 }
@@ -3313,13 +3453,88 @@ function beginControlChannelRecovery(): Promise<void> {
   effectsNotificationBaselinePending = true;
   cancelSettingsChangeNotification();
   controlChannelRecoveryAttempt = 0;
+  controlChannelRecoveryPhase = 'recovering';
   clearManagedTimer(HEARTBEAT_TIMER);
+  clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
   const generation = playbackController.beginControlChannelRecovery();
   controlChannelRecoveryGeneration = generation;
   // The authenticated server channel is known dead even when the room
   // incarnation is unchanged. Force the next accepted heartbeat to rebuild it.
   controller.invalidateControlChannel();
   return runControlChannelRecovery(generation);
+}
+
+function scheduleControlChannelRebuild(): void {
+  setManagedTimer(
+    CONTROL_CHANNEL_REBUILD_TIMER,
+    () => rebuildExhaustedControlChannel(),
+    withRecoveryJitter(CONTROL_CHANNEL_REBUILD_INTERVAL_MS),
+  );
+}
+
+/**
+ * One channel rebuild after the recovery budget is spent: a fresh one-use
+ * ticket and socket for the accepted snapshot (refreshSignaling), with no
+ * presence request. A failure here only waits for the next attempt: the
+ * session, its presence and its accepted snapshot stay, and nothing closes the
+ * session. A terminal answer to its ticket goes to recoverTerminalSession
+ * instead, like one to a loop heartbeat of this phase, also while the page is
+ * hidden: PRESENCE_EXPIRED runs the in-room re-entry, which is an entry (see
+ * there). A channel that opens while the last heartbeat failed also renews the
+ * presence at once.
+ */
+async function rebuildExhaustedControlChannel(): Promise<void> {
+  if (!active || controlChannelRecoveryPhase !== 'exhausted') return;
+  clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
+  const generation = controlChannelRecoveryGeneration;
+  const rebuilt = await refreshSignalingCredential();
+  if (!active || generation !== controlChannelRecoveryGeneration) return;
+  if (rebuilt && bridge.connected) {
+    // The socket's open may already have ended the phase (its listener).
+    if (controlChannelRecoveryPhase === 'exhausted') endExhaustedControlChannelRecovery();
+    // The network answers again, and 'online' often never fires on a weak signal.
+    renewPresenceAfterNetworkReturn('rebuilt channel heartbeat');
+    return;
+  }
+  if (controlChannelRecoveryPhase === 'exhausted') scheduleControlChannelRebuild();
+}
+
+function endExhaustedControlChannelRecovery(): void {
+  controlChannelRecoveryPhase = 'idle';
+  controlChannelRecoveryAttempt = 0;
+  clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
+  markProRoomTransportRecovered();
+}
+
+/**
+ * A committed in-room re-entry whose ticket or socket then failed kept its new
+ * presence without a channel (owner decision 2026-12-01). The room goes on in
+ * the exhausted phase, as after a spent recovery budget: heartbeats keep the
+ * presence and the room's state without a ticket, the channel is rebuilt on
+ * the slow timer, on 'online' and on a visible return, and the one-shot of the
+ * transport recovery is held, so a failed rebuild's close starts no new
+ * budget. Reconnect restarts the budget as after any exhaustion.
+ */
+function continueWithoutControlChannel(): void {
+  controlChannelRecoveryPhase = 'exhausted';
+  controlChannelRecoveryAttempt = 0;
+  controlChannelRecoveryGeneration = playbackController.beginControlChannelRecovery();
+  markProRoomTransportExhausted();
+  scheduleControlChannelRebuild();
+}
+
+/**
+ * The network answers again after a failed presence heartbeat (RO-29): a window
+ * 'online' event, or a channel that a rebuild opened. One heartbeat at once
+ * through the single flight renews a presence whose loop would still wait,
+ * before it lapses. It runs only after a failed request, and not while a
+ * recovery holds the slot (that recovery's next attempt is a heartbeat).
+ */
+function renewPresenceAfterNetworkReturn(context: string): void {
+  if (!active || controlChannelRecoveryPhase === 'recovering' || heartbeatFailureStreak === 0) {
+    return;
+  }
+  observeProRoomRuntimeTask(runHeartbeat(), context);
 }
 
 function scheduleAccountIdentityLeaseRenewal(delayMs?: number | null): void {
@@ -4000,7 +4215,9 @@ function bindVisibilityRefresh(): void {
     retryWaitingEffectsCheckpoint();
     // A playback restoration after a share ended waits while hidden.
     resumeHiddenProSystemAudioPlaybackRestore();
-    clearManagedTimer(HEARTBEAT_TIMER);
+    // A running control-channel recovery keeps the slot and its next attempt;
+    // otherwise the heartbeat below re-arms the presence loop from now.
+    if (controlChannelRecoveryPhase !== 'recovering') clearManagedTimer(HEARTBEAT_TIMER);
     // A hidden WebKit iframe may be locally paused while the exact same server
     // revision keeps advancing. A normal heartbeat intentionally deduplicates
     // that revision, so foreground recovery must explicitly re-apply it.
@@ -4011,12 +4228,38 @@ function bindVisibilityRefresh(): void {
     } else {
       observeProRoomRuntimeTask(runHeartbeat(), 'foreground heartbeat');
     }
+    if (controlChannelRecoveryPhase === 'exhausted') {
+      observeProRoomRuntimeTask(rebuildExhaustedControlChannel(), 'foreground channel rebuild');
+    }
     clearManagedTimer(ACCOUNT_IDENTITY_LEASE_TIMER);
     observeProRoomRuntimeTask(renewAccountIdentityLease(), 'foreground account lease renewal');
   });
 }
 
-function startLifecycle(): void {
+/**
+ * A network that comes back renews a presence whose last heartbeat failed and
+ * retries a control channel whose recovery budget is spent (RO-29). A phone
+ * can also lose its network without these events, so the failure windows, the
+ * loop and the slow rebuild timer remain the backstop.
+ */
+function bindNetworkRefresh(): void {
+  if (networkRefreshBound || typeof window === 'undefined') return;
+  networkRefreshBound = true;
+  window.addEventListener('online', () => {
+    if (!active) return;
+    renewPresenceAfterNetworkReturn('online heartbeat');
+    if (controlChannelRecoveryPhase !== 'exhausted') return;
+    observeProRoomRuntimeTask(rebuildExhaustedControlChannel(), 'online channel rebuild');
+  });
+}
+
+/**
+ * Whether an opened room has its server control channel. A committed in-room
+ * re-entry can keep its new presence after its channel failed (RO-29).
+ */
+type OpenedRoomControlChannel = 'open' | 'lost';
+
+function startLifecycle(controlChannel: OpenedRoomControlChannel = 'open'): void {
   active = true;
   visibilityPlaybackRecoveryPending =
     typeof document !== 'undefined' && document.visibilityState !== 'visible';
@@ -4031,8 +4274,15 @@ function startLifecycle(): void {
   playbackController.startLifecycle();
   releaseTerminalRecovery();
   bindVisibilityRefresh();
+  bindNetworkRefresh();
+  heartbeatFailureStreak = 0;
+  controlChannelRecoveryPhase = 'idle';
+  clearManagedTimer(INVALIDATION_HEARTBEAT_TIMER);
+  clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
   clearManagedTimer(HEARTBEAT_TIMER);
   setManagedTimer(HEARTBEAT_TIMER, () => runHeartbeat(), HEARTBEAT_INTERVAL_MS);
+  // Before the first heartbeat below reads the phase.
+  if (controlChannel === 'lost') continueWithoutControlChannel();
   scheduleAccountIdentityLeaseRenewal();
   // Reconcile the authenticated display name immediately so queue notices
   // never stay pinned to the login-time generic "Peer" value.
@@ -4146,7 +4396,10 @@ export async function kickActiveProRoomPresence(
   await acceptPlaylistSnapshot(snapshot, true);
 }
 
-async function finalizeOpenedRoom(snapshot: ProRoomSnapshot): Promise<ProRoomSnapshot> {
+async function finalizeOpenedRoom(
+  snapshot: ProRoomSnapshot,
+  controlChannel: OpenedRoomControlChannel = 'open',
+): Promise<ProRoomSnapshot> {
   const viewer = snapshot.viewer;
   const currentViewer = controller.snapshot?.viewer;
   if (
@@ -4170,7 +4423,7 @@ async function finalizeOpenedRoom(snapshot: ProRoomSnapshot): Promise<ProRoomSna
   // Playlist projection can yield while the user leaves or opens a successor.
   // An obsolete completion must neither restart timers nor tear down that room.
   if (!isCurrent()) throw new Error('PRO_ROOM_SESSION_SUPERSEDED');
-  startLifecycle();
+  startLifecycle(controlChannel);
   // These dedicated resources are optional adjunct state. In particular, a
   // mobile document can suspend their fetches while an OAuth popup owns the
   // foreground. Never keep an already-authenticated room behind the setup
@@ -4181,7 +4434,10 @@ async function finalizeOpenedRoom(snapshot: ProRoomSnapshot): Promise<ProRoomSna
   void refreshPersistedQueueMode(snapshot).catch((error) => {
     log.warn('[PRO] Initial queue mode refresh failed', error);
   });
-  const pendingTransition = bridge.consumePendingPlaybackTransition();
+  // A channel that did not open delivers no transition: the ticket that opens
+  // it carries the room's pending one, and the snapshot's playback is restored.
+  const pendingTransition =
+    controlChannel === 'open' ? bridge.consumePendingPlaybackTransition() : null;
   if (pendingTransition) playbackController.acceptPrepare(pendingTransition);
   void refreshSystemAudioState().catch((error) => {
     log.warn('[PRO] Initial system-audio state refresh failed', error);
@@ -4510,6 +4766,8 @@ function acceptQueueAddition(frame: ProQueueAdditionFrame): void {
 onProRoomRealtimeConnection((connected) => {
   if (!active) return;
   if (connected) {
+    // A channel that opened ends a spent recovery's slow rebuild (RO-29).
+    if (controlChannelRecoveryPhase === 'exhausted') endExhaustedControlChannelRecovery();
     markProRoomTransportRecovered();
     // The network is likely back: restart waiting retries from their start.
     retryWaitingEffectsCheckpoint();
@@ -4557,7 +4815,7 @@ function acceptProRoomRealtimeFrame(
   if (queueAddition) acceptQueueAddition(queueAddition);
 
   if (frame.event.type === 'pro-room-invalidated' || frame.event.type === 'pro-presence-snapshot') {
-    observeProRoomRuntimeTask(runHeartbeat(true), 'realtime invalidation heartbeat');
+    scheduleInvalidationHeartbeat();
     return;
   }
   if (frame.event.type === 'system-audio-invalidated') {

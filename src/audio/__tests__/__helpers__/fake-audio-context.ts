@@ -220,6 +220,9 @@ export function createFakeAudioContext(sampleRate = 48_000): FakeAudioContext {
  * - The clock advances with fake wall time (`performance.now()`) only while
  *   the state is `running`; `freezeClock()` stops it while the state still
  *   says `running` (the WebKit frozen clock, `probeAudioContextHealth`).
+ *   `setClockRate()` sets how fast it advances against that wall time (1 by
+ *   default; 0.9999 is a clock 100 ppm slow, crystal drift between the audio
+ *   output and the system clock).
  * - `transition()` is an OS or user-agent change (interruption, lock, a
  *   route change) that no caller requested.
  *
@@ -272,6 +275,7 @@ export class FakeNativeAudioContext {
   readonly defaultPlans: Record<NativeCallKind, FakeNativeCallPlan> = { resume: {}, suspend: {} };
   private nativeState: FakeNativeState;
   private clockMode: 'advancing' | 'frozen';
+  private clockRate = 1;
   private clockSeconds: number;
   private clockSegmentStartMs: number | null = null;
   private readonly listeners = new Set<StateListener>();
@@ -307,7 +311,7 @@ export class FakeNativeAudioContext {
   get currentTime(): number {
     const running =
       this.clockSegmentStartMs === null ? 0 : performance.now() - this.clockSegmentStartMs;
-    return this.clockSeconds + Math.max(0, running) / 1_000;
+    return this.clockSeconds + (Math.max(0, running) * this.clockRate) / 1_000;
   }
 
   get statechangeListenerCount(): number {
@@ -364,6 +368,13 @@ export class FakeNativeAudioContext {
   runClock(): void {
     this.stopClockSegment();
     this.clockMode = 'advancing';
+    this.restartClockSegment();
+  }
+
+  /** How fast the clock advances against fake wall time from now on (1: in step). */
+  setClockRate(rate: number): void {
+    this.stopClockSegment();
+    this.clockRate = rate;
     this.restartClockSegment();
   }
 
@@ -440,7 +451,8 @@ export class FakeNativeAudioContext {
 
   private stopClockSegment(): void {
     if (this.clockSegmentStartMs !== null) {
-      this.clockSeconds += Math.max(0, performance.now() - this.clockSegmentStartMs) / 1_000;
+      this.clockSeconds +=
+        (Math.max(0, performance.now() - this.clockSegmentStartMs) * this.clockRate) / 1_000;
     }
     this.clockSegmentStartMs = null;
   }

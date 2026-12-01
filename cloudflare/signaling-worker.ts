@@ -1,4 +1,8 @@
-import { ProRoomDiagnostics } from './pro-room-diagnostics.ts';
+import {
+  ProRoomDiagnostics,
+  maintenanceGateDiagnostic,
+  reportProRoomFrontDiagnostic,
+} from './pro-room-diagnostics.ts';
 import {
   deriveStandardRoomMemberId,
   verifyStandardRoomAccountAssertion,
@@ -21,7 +25,10 @@ import {
   consumeAbuseRateLimit,
   gateServiceMaintenance,
   readAppBuildFloor,
+  readFailStaticServiceMaintenance,
   readServiceMaintenance,
+  serviceMaintenanceResponse,
+  type FailStaticServiceMaintenanceRead,
 } from './service-maintenance.ts';
 import {
   APP_UPDATE_REQUIRED_CODE,
@@ -652,6 +659,14 @@ const MAX_GUEST_BINDINGS = 256;
 // closed until an inactive binding expires.
 const GUEST_BINDING_RECONNECT_TTL_MS = 5 * 60_000;
 const METRICS_TABLE = 'mxqr_metric_buckets';
+// PRO sockets the maintenance gate closes. They happen exactly while
+// maintenance reads as enabled, when every other metric is skipped; the
+// `_unavailable` detail marks a close without a usable maintenance state, and
+// `_stale` a close on a last known maintenance state whose newest refresh
+// failed, so maintenance may have been switched off since.
+const PRO_MAINTENANCE_CLOSE_METRIC = 'pro_realtime_maintenance_closed';
+const PRO_MAINTENANCE_UNAVAILABLE_CLOSE_METRIC = 'pro_realtime_maintenance_closed_unavailable';
+const PRO_MAINTENANCE_STALE_CLOSE_METRIC = 'pro_realtime_maintenance_closed_stale';
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
   'x-content-type-options': 'nosniff',
@@ -1635,7 +1650,9 @@ async function recordMetric(
   now = Date.now(),
   detailEvent?: string,
 ): Promise<void> {
-  if ((await readServiceMaintenance(env)).enabled) return;
+  if (event !== PRO_MAINTENANCE_CLOSE_METRIC && (await readServiceMaintenance(env)).enabled) {
+    return;
+  }
   const db = getMetricsDb(env);
   if (!db || !event) return;
   const bucketMinute = Math.floor(now / 60000);
@@ -2505,6 +2522,13 @@ export class MusixquareRoom {
     roomGeneration: this.proRoomMeta?.roomGeneration,
     versionId: workerVersionFields(this.env).workerVersionId,
   }));
+  // Lets concurrent PRO frames share one maintenance refresh. The object's own
+  // I/O context keeps that read alive.
+  private readonly maintenanceReadOwner = {
+    waitUntil: (promise: Promise<unknown>) => {
+      this.state.waitUntil?.(promise);
+    },
+  };
   private readonly state: DurableObjectStatePort;
   private readonly env: SignalingEnvPort;
   private readonly standardHttpBridgeOnly: boolean;
@@ -3399,6 +3423,32 @@ export class MusixquareRoom {
 
   private recordMetric(event: string, now = Date.now(), detailEvent?: string): void {
     this.defer(recordMetric(this.env, event, now, detailEvent), 'metrics_background');
+  }
+
+  /**
+   * The fail-static maintenance gate of PRO in-session traffic: frames, socket
+   * upgrades and room broadcasts. The last known state decides without
+   * waiting, and concurrent refreshes of this object share one read.
+   */
+  private async readProSessionMaintenance(status?: number) {
+    const maintenance = await readFailStaticServiceMaintenance(this.env, {
+      context: this.maintenanceReadOwner,
+    });
+    const diagnostic = maintenanceGateDiagnostic(maintenance, status);
+    if (diagnostic) this.proAdmissionDiagnostics.record(diagnostic.event, diagnostic.detail);
+    return maintenance;
+  }
+
+  private recordProMaintenanceClose(maintenance: FailStaticServiceMaintenanceRead): void {
+    this.recordMetric(
+      PRO_MAINTENANCE_CLOSE_METRIC,
+      Date.now(),
+      maintenance.basis === 'unavailable'
+        ? PRO_MAINTENANCE_UNAVAILABLE_CLOSE_METRIC
+        : maintenance.basis === 'stale'
+          ? PRO_MAINTENANCE_STALE_CLOSE_METRIC
+          : undefined,
+    );
   }
 
   private admittedGuestIds(): Set<string> {
@@ -5651,8 +5701,20 @@ export class MusixquareRoom {
       }
       return this.consumeStandardWsOpenRate();
     }
-    const maintenanceResponse = await gateServiceMaintenance(request, this.env, { format: 'json' });
-    if (maintenanceResponse) return maintenanceResponse;
+    const proRealtimeBroadcast = url.pathname === '/internal/realtime/v1/broadcast';
+    // PRO socket upgrades and room broadcasts are in-session traffic and use
+    // the fail-static gate; every other route keeps the blocking one.
+    if (proRealtimeBroadcast || PRO_ROOM_PATH.test(url.pathname)) {
+      const maintenance = await this.readProSessionMaintenance(503);
+      if (maintenance.state.enabled) {
+        return serviceMaintenanceResponse(request, maintenance.state, { format: 'json' });
+      }
+    } else {
+      const maintenanceResponse = await gateServiceMaintenance(request, this.env, {
+        format: 'json',
+      });
+      if (maintenanceResponse) return maintenanceResponse;
+    }
     if (url.pathname.startsWith('/internal/')) {
       if (request.method !== 'POST' || url.search || url.hash) {
         return json({ error: 'NOT_FOUND' }, 404);
@@ -5663,7 +5725,7 @@ export class MusixquareRoom {
       if (url.pathname === '/internal/developer/v1/invalidate') {
         return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
       }
-      if (url.pathname === '/internal/realtime/v1/broadcast') {
+      if (proRealtimeBroadcast) {
         return this.enqueueProAdmission(() => this.handleInternalProRealtimeBroadcast(request));
       }
       if (url.pathname === '/internal/admin/v1/decommission') {
@@ -7151,6 +7213,9 @@ export class MusixquareRoom {
       return Promise.resolve();
     }
     if (attachment?.roomKind === 'pro') {
+      // The frame's arrival, before anything awaits: a clock reply stamps the
+      // midpoint between this and its own send.
+      const receivedAtMs = Date.now();
       const pendingIngress = this.proRealtimeIngressDepth.get(ws) ?? 0;
       if (pendingIngress >= PRO_REALTIME_INGRESS_PENDING_LIMIT) {
         closeWithError(ws, 'rate-limited', 'SIGNALING_RATE_LIMITED', 1008);
@@ -7159,7 +7224,7 @@ export class MusixquareRoom {
         return Promise.resolve();
       }
       this.proRealtimeIngressDepth.set(ws, pendingIngress + 1);
-      return this.processWebSocketMessage(ws, raw).finally(() => {
+      return this.processWebSocketMessage(ws, raw, undefined, receivedAtMs).finally(() => {
         const remaining = Math.max(0, (this.proRealtimeIngressDepth.get(ws) ?? 1) - 1);
         if (remaining === 0) this.proRealtimeIngressDepth.delete(ws);
         else this.proRealtimeIngressDepth.set(ws, remaining);
@@ -7233,16 +7298,19 @@ export class MusixquareRoom {
     ws: SocketPort,
     raw: unknown,
     ingress: StandardOrderedIngress = { preclaimedAuth: false },
+    receivedAtMs = Date.now(),
   ): Promise<void> {
     let attachment = readAttachment(ws);
     if (!attachment) return;
 
     if (attachment.roomKind === 'pro') {
-      if ((await readServiceMaintenance(this.env)).enabled) {
+      const maintenance = await this.readProSessionMaintenance();
+      if (maintenance.state.enabled) {
         closeWithError(ws, 'service-maintenance', 'SERVICE_MAINTENANCE', 1012);
+        this.recordProMaintenanceClose(maintenance);
         return;
       }
-      return this.handleProRealtimeMessage(ws, raw, attachment);
+      return this.handleProRealtimeMessage(ws, raw, attachment, receivedAtMs);
     }
 
     const isPendingHost = attachment.role === 'host' && attachment.auth === 'pending';
@@ -7386,6 +7454,7 @@ export class MusixquareRoom {
     ws: SocketPort,
     raw: unknown,
     attachment: ProSocketAttachment,
+    receivedAtMs: number,
   ): Promise<void> {
     const rawBytes = rawMessageByteLength(raw);
     if (rawBytes !== null && rawBytes > WS_MESSAGE_MAX_BYTES) {
@@ -7396,7 +7465,7 @@ export class MusixquareRoom {
     }
     const normalized = normalizeProRealtimeFrame(this.parse(raw));
     if (normalized?.channel !== 'system-audio-signal') {
-      return this.handleProRealtimeMessageNow(ws, raw, attachment);
+      return this.handleProRealtimeMessageNow(ws, raw, attachment, false, receivedAtMs);
     }
     const pendingSignals = this.proSystemAudioSignalIngressDepth.get(ws) ?? 0;
     if (pendingSignals >= PRO_SYSTEM_AUDIO_SIGNAL_PENDING_LIMIT) {
@@ -7420,8 +7489,8 @@ export class MusixquareRoom {
     const previous = this.proSystemAudioSignalIngressSync.get(ws) ?? Promise.resolve();
     this.proSystemAudioSignalIngressDepth.set(ws, pendingSignals + 1);
     const run = previous.then(
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true),
-      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true),
+      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
+      () => this.handleProRealtimeMessageNow(ws, raw, attachment, true, receivedAtMs),
     );
     const settled = run.finally(() => {
       const remaining = Math.max(0, (this.proSystemAudioSignalIngressDepth.get(ws) ?? 1) - 1);
@@ -7439,7 +7508,8 @@ export class MusixquareRoom {
     ws: SocketPort,
     raw: unknown,
     attachment: ProSocketAttachment,
-    messageTokenPreconsumed = false,
+    messageTokenPreconsumed: boolean,
+    receivedAtMs: number,
   ): Promise<void> {
     let ownerAccountDeletionFence;
     try {
@@ -7510,12 +7580,19 @@ export class MusixquareRoom {
     }
     if (!normalized) return;
     if (normalized.channel === 'clock') {
+      // Four-timestamp reply: the midpoint of the frame's arrival and this
+      // send, and the time between them, which the client takes out of its
+      // round trip. The midpoint alone already gives a client that ignores
+      // the processing time the unbiased offset. It can end in .5 ms; the
+      // client accepts any finite number.
+      const serverProcessingMs = Math.max(0, Date.now() - receivedAtMs);
       sendChecked(ws, {
         type: 'pro-clock',
         version: 1,
         requestId: normalized.payload.requestId,
         clientSentAtMs: normalized.payload.clientSentAtMs,
-        serverTimeMs: Date.now(),
+        serverTimeMs: receivedAtMs + serverProcessingMs / 2,
+        serverProcessingMs,
       });
       return;
     }
@@ -8407,6 +8484,36 @@ export class MusixquareRoom {
   }
 }
 
+/**
+ * The edge's fail-static maintenance gate for a PRO socket upgrade, before its
+ * ticket and rate decision. It reports through the isolate's signaling edge
+ * reporter, never through recordMetric, which would add a blocking maintenance
+ * read and a D1 write to every refusal.
+ */
+async function gateProEdgeMaintenance(
+  request: Request,
+  env: SignalingWorkerEnvPort,
+  context: { waitUntil(promise: Promise<unknown>): void } | undefined,
+  roomId: string,
+): Promise<Response | null> {
+  const maintenance = await readFailStaticServiceMaintenance(env, { context });
+  const diagnostic = maintenanceGateDiagnostic(maintenance, 503);
+  if (diagnostic) {
+    reportProRoomFrontDiagnostic(
+      {
+        scope: 'signaling_edge',
+        roomCode: isProNamespaceRoomCode(roomId) ? roomId : null,
+        versionId: workerVersionFields(env).workerVersionId,
+      },
+      diagnostic.event,
+      diagnostic.detail,
+    );
+  }
+  return maintenance.state.enabled
+    ? serviceMaintenanceResponse(request, maintenance.state, { format: 'json' })
+    : null;
+}
+
 const signalingHandler = {
   async fetch(
     request: Request,
@@ -8430,10 +8537,12 @@ const signalingHandler = {
     if (url.pathname.startsWith('/internal/')) {
       return json({ error: 'NOT_FOUND' }, 404);
     }
-    const maintenanceResponse = await gateServiceMaintenance(request, env, {
-      format: 'json',
-      context,
-    });
+    // Everything but a PRO socket upgrade keeps the blocking gate here. A PRO
+    // upgrade belongs to a session the PRO room already admitted: the PRO
+    // branch below opens with its own fail-static gate.
+    const maintenanceResponse = proMatch
+      ? null
+      : await gateServiceMaintenance(request, env, { format: 'json', context });
     if (maintenanceResponse) return maintenanceResponse;
     if (!match && !proMatch) {
       if (hostname === ALTERNATE_STANDARD_SIGNALING_HOST) {
@@ -8463,6 +8572,8 @@ const signalingHandler = {
     const roomId = match?.[1] ?? proMatch?.[1];
     if (!roomId) return json({ error: 'Bad request' }, 400);
     if (proMatch) {
+      const proMaintenanceResponse = await gateProEdgeMaintenance(request, env, context, roomId);
+      if (proMaintenanceResponse) return proMaintenanceResponse;
       if (!isProNamespaceRoomCode(roomId)) {
         return json({ error: 'PRO_ROOM_NOT_CONFIGURED' }, 404);
       }

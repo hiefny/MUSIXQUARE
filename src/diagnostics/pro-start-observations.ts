@@ -43,6 +43,7 @@ const METRIC_FIELDS = new Set([
   'sentAtMs',
   'receivedAtMs',
   'serverTimeMs',
+  'serverProcessingMs',
   'sentPerformanceMs',
   'receivedPerformanceMs',
   'rttMs',

@@ -37,6 +37,32 @@ import {
 } from '../account/session.ts';
 
 const PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS = 20_000;
+// Automatic retry of a transient failure of the Start screen's bootstrap read
+// (owner decision 2026-12-01): at most twice, each after a random 1 to 3 s,
+// inside the read's own 20 s deadline, and only while the retried read still
+// fits in it. A cookie resume and an admission are not retried (see
+// PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS).
+const PRO_ROOM_ENTRY_MAX_RETRIES = 2;
+const PRO_ROOM_ENTRY_RETRY_MIN_DELAY_MS = 1_000;
+const PRO_ROOM_ENTRY_RETRY_MAX_DELAY_MS = 3_000;
+/**
+ * The App's wait for the PRO room Worker, after which it answers 502
+ * PRO_ROOM_API_UNAVAILABLE. A copy: its home, cloudflare/app-worker.ts, is
+ * Worker code this bundle cannot import, and setup-flow.test.ts pins the two.
+ */
+const PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS = 5_000;
+/**
+ * How much of the deadline a read retry must still have left to start, so the
+ * deadline never cuts the read it starts: one request, answered within the
+ * App's wait. A cookie resume or an admission is never retried. Its whole
+ * entry is the entry request and the ticket request, each answered within the
+ * App's wait, then the signaling socket's open, which the bridge allows up to
+ * its SOCKET_OPEN_TIMEOUT_MS (15 s): 25 s in the worst case, more than the
+ * 20 s deadline. A retry that the deadline cut after its presence entry
+ * committed would send the fenced close and revoke the cookie session (the
+ * next Start then asks for the PIN again).
+ */
+const PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS = PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS;
 const PENDING_SESSION_REQUEST_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const pendingSessionRequestIds = new Map<string, string>();
 const pendingPinAdmissions = new Set<string>();
@@ -220,13 +246,55 @@ export function clearPendingSessionRequestIdsForTests(): void {
 }
 
 /**
+ * An entry failure that the network or a server may clear in a moment: no
+ * answer (api.ts raises NETWORK_ERROR with status 0 for a failed fetch and for
+ * its own request deadline), the App giving up on the PRO room Worker, or a
+ * PRO room Worker that could not read the maintenance state or the room
+ * owner's account in time. Every answer about this entry itself (a PIN or
+ * password, a full room, another open tab, an update requirement, a throttle,
+ * a maintenance window) is final for this attempt.
+ */
+function isTransientEntryFailure(error: unknown): boolean {
+  if (!(error instanceof ProRoomApiError)) return false;
+  if (error.code === 'NETWORK_ERROR') return error.status === 0;
+  if (error.code === 'PRO_ROOM_API_UNAVAILABLE') return error.status === 502;
+  return (
+    error.status === 503 &&
+    (error.code === 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE' ||
+      error.code === 'ACCOUNT_AUTHORITY_UNAVAILABLE')
+  );
+}
+
+function waitForEntryRetry(delayMs: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      globalThis.clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timer = globalThis.setTimeout(finish, delayMs);
+    signal.addEventListener('abort', finish, { once: true });
+  });
+}
+
+/**
  * Bound only one network-facing entry operation. Each prompt gets a fresh
  * deadline so time spent entering a PIN or confirming a takeover never counts
- * as a connection failure.
+ * as a connection failure. With `retryTransientFailures`, a transient failure
+ * (isTransientEntryFailure) runs the operation again after a random 1 to 3 s,
+ * at most twice, inside the same deadline; a retry that would start with less
+ * of it left than one read needs (PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS) is not
+ * started, and the failure stands. Only the bootstrap read opts in: a cookie
+ * resume and an admission are whole entries whose worst case does not fit the
+ * deadline, and a one-time claim keeps its own retry dialog.
  */
-async function runEntryOperation<T>(operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
+async function runEntryOperation<T>(
+  operation: (signal: AbortSignal) => Promise<T>,
+  options: { retryTransientFailures?: boolean } = {},
+): Promise<T> {
   const abort = new AbortController();
   const timeoutError = new ProRoomApiError('PRO_ROOM_ENTRY_TIMEOUT', 408);
+  const startedAtMs = Date.now();
   let timedOut = false;
   let timeout: ReturnType<typeof setTimeout> | null = null;
   const deadline = new Promise<never>((_resolve, reject) => {
@@ -236,9 +304,39 @@ async function runEntryOperation<T>(operation: (signal: AbortSignal) => Promise<
       reject(timeoutError);
     }, PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS);
   });
+  const retryable = options.retryTransientFailures === true;
+  const attempts = async (): Promise<T> => {
+    for (let retries = 0; ; retries += 1) {
+      try {
+        return await operation(abort.signal);
+      } catch (error) {
+        if (
+          !retryable ||
+          retries >= PRO_ROOM_ENTRY_MAX_RETRIES ||
+          abort.signal.aborted ||
+          !isTransientEntryFailure(error)
+        ) {
+          throw error;
+        }
+        const delayMs = Math.round(
+          PRO_ROOM_ENTRY_RETRY_MIN_DELAY_MS +
+            Math.random() * (PRO_ROOM_ENTRY_RETRY_MAX_DELAY_MS - PRO_ROOM_ENTRY_RETRY_MIN_DELAY_MS),
+        );
+        const elapsedMs = Date.now() - startedAtMs;
+        if (
+          elapsedMs + delayMs + PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS >
+          PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS
+        ) {
+          throw error;
+        }
+        await waitForEntryRetry(delayMs, abort.signal);
+        if (abort.signal.aborted) throw error;
+      }
+    }
+  };
 
   try {
-    return await Promise.race([Promise.resolve().then(() => operation(abort.signal)), deadline]);
+    return await Promise.race([Promise.resolve().then(attempts), deadline]);
   } catch (error) {
     // Abort-aware fetches can reject synchronously from abort before the
     // deadline promise wins the race. Preserve one stable user-facing cause.
@@ -593,15 +691,13 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
     // confirmation boundary.
     const accountLoginReturn = consumeAccountLoginReturnForRoom(code);
     const returningFromSameTabLogin = accountLoginReturn?.allowSilentTakeover === true;
+    const readBootstrap = () =>
+      runEntryOperation((signal) => runtime.getProRoomBootstrap(code, signal), {
+        retryTransientFailures: true,
+      });
     const bootstrapResult = hasClaimCredential
-      ? await runClaimProtectedOperation(
-          () => runEntryOperation((signal) => runtime.getProRoomBootstrap(code, signal)),
-          existingOwnerLoginPolicy,
-        )
-      : {
-          ok: true as const,
-          value: await runEntryOperation((signal) => runtime.getProRoomBootstrap(code, signal)),
-        };
+      ? await runClaimProtectedOperation(readBootstrap, existingOwnerLoginPolicy)
+      : { ok: true as const, value: await readBootstrap() };
     if (!bootstrapResult.ok) return false;
     const bootstrap = bootstrapResult.value;
 
@@ -708,9 +804,7 @@ export async function enterProRoomFromSetup(code: string): Promise<ProRoomSetupE
               if (!accountIntent.isCurrent())
                 throw new ProRoomApiError('ACCOUNT_SESSION_CHANGED', 409);
               if (activationAttempts > 0) {
-                const freshBootstrap = await runEntryOperation((signal) =>
-                  runtime.getProRoomBootstrap(code, signal),
-                );
+                const freshBootstrap = await readBootstrap();
                 if (freshBootstrap.status === 'pin_required' || freshBootstrap.status === 'open') {
                   try {
                     return await resumeExistingSession();

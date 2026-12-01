@@ -23,7 +23,9 @@ import {
   registerProPlaybackMediaEndpoint,
   routeProPlaybackCommand,
 } from '../playback-authority-hooks.ts';
-import { acceptProRoomRealtimeFrameForTests, joinProRoom } from '../runtime.ts';
+import { joinProRoom } from '../runtime.ts';
+// Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
+import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { idleProSystemAudio, proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';
 

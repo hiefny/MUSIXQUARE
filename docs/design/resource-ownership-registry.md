@@ -1,12 +1,12 @@
 # Resource Ownership Registry
 
-| Field              | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status             | Maintained contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Applies to         | Every shared runtime resource in `src/`, `browser/` and `cloudflare/` that more than one recovery, retry, timeout, watchdog or lifecycle flow can drive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Last source review | 2026-11-27 (RO-57 extended against the App 9.0.846 / v846 train's code, branched from `main` `27a25dee`: the App minute cron's start of the browser job, the workflow schedule as its fallback, and the dispatch bound's home); 2026-11-26 (RO-57 added against the App 9.0.845 / v845 train's code, branched from `main` `b92c1083`: the public status check ledger, its two writers and its reader, and the status probe claim on the signaling room object); 2026-11-21 (RO-56 added and RO-27's custom scrollbar flows re-checked against `main` `884015a0`, App 9.0.833, with the hold of a pressed custom scrollbar on its scroller); 2026-11-18 (RO-21 re-checked and extended against `main` `eae02e897`, App 9.0.830: the hold for this device's own PRO share, its requesters and anchor tests); 2026-11-11 (the names RO-01, RO-10 and RO-36 cite re-checked against the App 9.0.44 / v819 train's code after the audio recovery owner's rename, branched from `main` `c4a3d6f0`: every cited identifier exists, no owner or flow changed); 2026-11-10 (RO-01, RO-36 and RO-44 re-verified and RO-37 closed against the Phase 7 7C train's code, App 9.0.41 / v814, branched from `main` `f11a5cba`); whole registry 2026-10-22 (`main` `c08b6c39`, App 9.0.1) |
-| Executable sources | The `resource-ownership` ID block below, the anchor tests named in each record, and the [resource-ownership guard](#resource-ownership-guard) (`scripts/check-resource-ownership.mts`, run in CI)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Related documents  | [Realtime runtime ownership](realtime-runtime-ownership.md), [Playback concurrency invariants](playback-concurrency-invariants.md), [Source complexity safety limits](source-complexity-ratchet.md), [Known and accepted risks](../known-accepted.md), [Competing recovery flows, 9.0.1](ownership-gap-fixes-2026-10-22.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Field              | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status             | Maintained contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Applies to         | Every shared runtime resource in `src/`, `browser/` and `cloudflare/` that more than one recovery, retry, timeout, watchdog or lifecycle flow can drive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Last source review | 2026-12-01 (RO-58 added against the App 9.0.850 / v850 train's code, branched from `main` `1e5bbabb`: the maintenance state's isolate view, its blocking, cached and fail-static readers, the mutation fence and the PRO gates' diagnostics); 2026-12-01 (RO-29 extended against the App 9.0.850 train's code, branched from `main` `1e5bbabb`: the heartbeat failure margin and request deadline, the presence loop kept after a spent control-channel recovery with its slow rebuild, and the spread of invalidation heartbeats; the PRO Start-screen entry retry checked as a side flow); 2026-12-01 (RO-01 extended against the App 9.0.850 train's code, branched from `main` `1e5bbabb`: a server-committed PRO start while the page is hidden, the PRO room output keepalive, and the continuity tolerance's move into the timing home); 2026-11-27 (RO-57 extended against the App 9.0.846 / v846 train's code, branched from `main` `27a25dee`: the App minute cron's start of the browser job, the workflow schedule as its fallback, and the dispatch bound's home); 2026-11-26 (RO-57 added against the App 9.0.845 / v845 train's code, branched from `main` `b92c1083`: the public status check ledger, its two writers and its reader, and the status probe claim on the signaling room object); 2026-11-21 (RO-56 added and RO-27's custom scrollbar flows re-checked against `main` `884015a0`, App 9.0.833, with the hold of a pressed custom scrollbar on its scroller); 2026-11-18 (RO-21 re-checked and extended against `main` `eae02e897`, App 9.0.830: the hold for this device's own PRO share, its requesters and anchor tests); 2026-11-11 (the names RO-01, RO-10 and RO-36 cite re-checked against the App 9.0.44 / v819 train's code after the audio recovery owner's rename, branched from `main` `c4a3d6f0`: every cited identifier exists, no owner or flow changed); 2026-11-10 (RO-01, RO-36 and RO-44 re-verified and RO-37 closed against the Phase 7 7C train's code, App 9.0.41 / v814, branched from `main` `f11a5cba`); whole registry 2026-10-22 (`main` `c08b6c39`, App 9.0.1) |
+| Executable sources | The `resource-ownership` ID block below, the anchor tests named in each record, and the [resource-ownership guard](#resource-ownership-guard) (`scripts/check-resource-ownership.mts`, run in CI)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Related documents  | [Realtime runtime ownership](realtime-runtime-ownership.md), [Playback concurrency invariants](playback-concurrency-invariants.md), [Source complexity safety limits](source-complexity-ratchet.md), [Known and accepted risks](../known-accepted.md), [Competing recovery flows, 9.0.1](ownership-gap-fixes-2026-10-22.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 This registry names one owner for each shared runtime resource and records where that is not
 yet true. A 2026-10-22 survey of `1bd9cd6f` found 9 resources where the same protocol is
@@ -148,6 +148,7 @@ each record also states the step in words.
 | RO-55 | Boot splash wordmark and loader                       | UI             | accepted-exception | None (by design)               |
 | RO-56 | Custom-scroll container user scrolling                | UI             | accepted-exception | None (by design)               |
 | RO-57 | Public status check ledger                            | Workers        | owner-in-place     | None                           |
+| RO-58 | Service maintenance state, isolate view               | Workers        | owner-in-place     | None                           |
 
 ## Machine-readable ID list
 
@@ -217,6 +218,7 @@ RO-54 accepted-exception
 RO-55 accepted-exception
 RO-56 accepted-exception
 RO-57 owner-in-place
+RO-58 owner-in-place
 ```
 
 ## Resource records
@@ -224,7 +226,8 @@ RO-57 owner-in-place
 ### RO-01 AudioContext running state
 
 - **Resource:** the singleton AudioContext's native running or suspended state, its suspend
-  leases, its `statechange` listeners and the one-shot foreground clock-health incident.
+  leases, its `statechange` listeners and the one-shot foreground clock-health incident; since
+  App 9.0.850 also the PRO room output keepalive on the bound context's destination.
 - **Current owners/flows:** two flows in `src/audio/context-recovery.ts`: the play-request
   foreground restart (`preparePlayRequestRestart*`,
   `resumePreparedPlayRequestRestartFromGesture`; in `src/audio/context.ts`, under earlier names, until
@@ -330,6 +333,47 @@ RO-57 owner-in-place
   park the context for a frozen one and answers with that preparation, and keeps it on an
   inconclusive sample. Transport keeps the notice, its generation and retry, and the one intent
   read after the preparation.
+  Since App 9.0.850 (owner decision 2026-12-01) that check has a rule for a hidden page, which
+  its probe cannot sample: a server-committed PRO start goes on when the context runs and its
+  clock kept up with the wall clock over a recent window (`admitHiddenFileStart`), within
+  `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS` plus
+  `AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE` of the window, and keeps the incident for the visible
+  return. The window runs since the hidden edge or the last hidden check over a window of at least
+  `AUDIO_HIDDEN_START_MIN_WINDOW_MS` (1 s), which moves the incident's hidden start sample to its
+  own reading whatever it answered, so one loss of audio time (a call, a step of the wall clock, a
+  long route change) stops only the start that saw it and any start less than a full window after
+  that refusal (the controller's catch-up), and the next start a reconcile later goes
+  on (measured from the hidden edge for the whole screen-off time, such losses added up and
+  stopped every later start until the screen came on; App 9.0.850 review). A shorter window
+  leaves the sample where it was, so a chain of quick starts on a frozen clock cannot slide it
+  forward, and after a refusal the next start needs a full window, over which a frozen clock
+  falls a whole window behind. A start it lets through also moves the incident's hidden sample,
+  which the visible return's continuity test reads (`getHiddenContinuityGapSeconds`), so that
+  test measures the output the start began; a refusal leaves it. A frozen clock, a loss past
+  that budget, an incident with no hidden sample and every other PLAY stop as before, and a
+  suspended or interrupted context still answers not running. Every server-committed
+  PRO start reaches the file through transport's `applyProPlaybackFileCommit` (a PLAY or a seek,
+  the restart after a re-entry, a reconcile on a heartbeat, a Sync), which alone passes
+  `hiddenStart: 'continuous-clock'` (`FileStartHiddenPolicy`) through `play()`; a Standard host's
+  or guest's PLAY passes none, so its hidden policy is unchanged.
+  Since App 9.0.850 the owner also keeps a PRO room's output from going fully silent (the output
+  keepalive, `syncOutputKeepalive` in `context-recovery.ts`): while a binding has seated its
+  context (`bindAudioContextInterruptionRecovery`, which the engine calls once the start tap's
+  audio activation has resumed the context, the first user-gesture audio start) and the room
+  context is a PRO room, one sine at `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` through one gain at
+  `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` plays straight into that context's destination, past the
+  effects, the analyser and every tap. The room context is the PRO session's projection: the
+  PRO runtime (`src/pro-room/runtime.ts`) writes a PRO room through `setRoomContext` from its
+  entry, keeps it through an in-room re-entry and resets it through `resetRoomContext` when the
+  session ends (its `cleared` observer: a leave, a terminal end, a re-entry that fails), and the
+  session leave in `src/network/peer.ts` resets it too. It stops when the room context leaves a
+  PRO room, at pagehide (and plays again at a pageshow or a visible return while the room lasts:
+  a stalled iOS navigation can bring the same document back with only a visible
+  `visibilitychange`, as `src/core/session-reset.ts` handles), when its binding is disposed and
+  when its context closes; the next binding seats it on a new context. It never
+  resumes or suspends the context: a context parked for a recovery tap stays parked, its nodes
+  play again whenever their context runs, and UI sounds keep their own graph and their own ask
+  before they wake the context. It never runs in a Standard room or outside a room.
   Since Phase 7 7B-6, when a PLAY clears a local pause and the attempt it resumed was for the
   output that pause stopped (which can never prove its clock), the owner retires that attempt and
   arms the next PLAY's clock check unless one is pending for the context (since 7C-1 in the second
@@ -381,7 +425,10 @@ RO-57 owner-in-place
   retired-suspend cleanup's, in `context.ts` from 7B-5 until then; and in `ui-sounds.ts`) and
   `suspend()` (since Phase 7 7B-4 only the ledger's, in `context-recovery.ts` since 7C-4),
   suspend lease create, settle and abandon, the late-suspend fence, clock-health arm and consume,
-  confirm, retire and cancel.
+  confirm, retire and cancel; since App 9.0.850 a hidden start check's moves of the incident's two
+  hidden samples, and the output keepalive's start (an `OscillatorNode`
+  and a `GainNode` created, connected straight to the destination and started) and stop (the
+  oscillator stopped and both disconnected), with no native `resume()` or `suspend()` of its own.
 - **Deadline owner:** `src/audio/context-recovery.ts`, for every attempt. Each scope times its
   own suspend preparation (500 ms). Since Phase 7 7B-4 the suspend ledger times the suspend
   itself for both, its lease watchdog (750 ms) and the late fence after it (250 ms): either
@@ -395,7 +442,9 @@ RO-57 owner-in-place
   (`continueRecoveryInForeground`). Both use the owner's existing automatic probe, with no new
   timer. Since 7C-2 the owner also times the recovery dialog's 1 s wait for its tap's flight and
   its wait of at most 5 s for the clock requirement, which `app.ts` timed before; since 7B-5
-  that wait ends on the owner's answer, not on a 50 ms poll.
+  that wait ends on the owner's answer, not on a 50 ms poll. The App 9.0.850 additions add no
+  timer: a hidden PRO start's check answers at once, and the keepalive runs until a change
+  stops it.
 - **Timing-constant home:** the leaf `src/audio/context-protocol.ts` since Phase 7 7A-2 (C1-I1),
   one named export per value: `AUDIO_RESUME_DEADLINE_MS` (`ensureRunning` and a probe that may
   resume), the probe's `AUDIO_CLOCK_SAMPLE_MS` and `AUDIO_CLOCK_MIN_ADVANCE_SECONDS`, both
@@ -406,7 +455,19 @@ RO-57 owner-in-place
   one), `AUDIO_RETIRED_SUSPEND_CLEANUP_DEADLINE_MS`, and the recovery dialog's waits after its
   tap (`AUDIO_RECOVERY_GESTURE_WAIT_MS`, `AUDIO_RECOVERY_CLOCK_REQUIREMENT_WAIT_MS`), which the
   owner times since Phase 7 7C-2 and `app.ts` before (the 50 ms poll's value left with the poll in
-  Phase 7 7B-5). The three 500 ms values keep their own names. The
+  Phase 7 7B-5). The three 500 ms values keep their own names. Since App 9.0.850 it also holds
+  `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS` (0.25 s, moved from
+  `src/audio/output-health.ts`, which imports it for its rejoin test on the visible return, as
+  the owner does for a hidden PRO start), the hidden start check's
+  `AUDIO_HIDDEN_START_MIN_WINDOW_MS` (1 s: the shortest window that moves its point, and the
+  window a start needs after a refusal) and `AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE` (1e-3 of
+  the window on top of the tolerance, for crystal drift, a time daemon's slew and scattered
+  render underruns over a long track or pause), and the output keepalive's
+  `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` (20 Hz) and `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` (-80 dBFS,
+  a gain of 1e-4 the owner derives), with the reasoning for both beside them: inaudible at
+  maximum volume on phone speakers, earphones and Bluetooth speakers (about 28 dB under the
+  threshold of hearing at 20 Hz even at a pessimistic 130 dB SPL for full scale in the ear), no
+  DC offset, and never exact zero, a 16-bit stage included. The
   leaf also holds the one prepared-state predicate both owners read, `isAudioContextPrepared`. It
   is not `src/audio/constants.ts` because that file sits in another eager chunk than `context.ts`
   (importing it there moved every audio constant across the chunks), and none of it may move into
@@ -443,6 +504,34 @@ RO-57 owner-in-place
     real transport, `src/player/__tests__/output-recovery-play-counts.test.ts` (the `/debug sync`
     counts, notices and native calls of each path) beside
     `output-recovery-transport-boundary.test.ts`.
+  - A start while the page is hidden (App 9.0.850): the describe 'a local-file start while the
+    page is hidden' in `audio-output-recovery-file-start.test.ts` (a server-committed PRO start
+    proceeds on a running clock that kept up since the hidden edge and keeps the incident, which
+    the visible return then samples; it stops on a frozen clock, just past the tolerance, with no
+    hidden sample and when its caller went stale; a later start measures from the start the check
+    let through; a Standard PLAY stops; a suspended or interrupted context answers not running),
+    the describe after it, "a hidden start's clock check over a recent window" (every track of an
+    hour in a pocket with a loss under the tolerance each; a step of the wall clock and a lost
+    stretch of audio time that stop only the start that saw them, with the visible return's
+    measure kept from the last start let through; a full window after a refusal; a clock frozen
+    after a start, and a chain of quick starts on it, that never start again; three hours on a
+    clock 100 ppm slow with a fifty-minute pause, measured on the return from the last start; the
+    rate allowance's bound over an hour), and over the real transport the describe 'a local-file
+    start while the page is hidden' in
+    `src/player/__tests__/output-recovery-transport-boundary.test.ts` (a PRO COMMIT starts its
+    source while hidden with no notice and no native call; two hidden COMMITs, each after a loss
+    under the tolerance, both start and the visible return asks no rejoin; a Standard PLAY and a
+    PRO COMMIT on a frozen clock stop). Visibility is the case itself.
+  - The PRO room output keepalive (App 9.0.850):
+    `src/audio/__tests__/audio-output-keepalive.test.ts`. Supersession: the next binding's new
+    context takes it and the old one is left at once. Teardown: the room left, pagehide (pageshow
+    plays it again while the room lasts, and so does a visible return with no pageshow, the next
+    PRO room joined after it included), the binding disposed, the context closed. Visibility: it
+    plays on while the page is hidden and through a suspend and resume of its own context, and
+    never wakes a context parked for a recovery tap. User pause or stop: none, by design (a paused
+    room keeps it). It starts only once the binding exists in a PRO room, never in a Standard
+    room or outside a room, goes straight into the destination, plays its level and frequency,
+    and leaves UI sounds alone.
   - The two attempt scopes on one context (Phase 7 7C-5):
     `src/audio/__tests__/audio-output-recovery-attempt-type.test.ts` (retiring either scope's
     attempt leaves the other current; each scope's phase changes counted once; a clock-stall
@@ -498,6 +587,11 @@ RO-57 owner-in-place
   holds an attempt and one retire by token, each scope keeping its own slot and generation; and
   7C-K8, its one intended change (the owner's decision of 2026-11-07), lets a restore's ordinary
   branch carry no attempt (it was Known gap C1-I6).
+  App 9.0.850 (owner decision 2026-12-01, complete background playback in PRO rooms) extends the
+  one owner and adds no second machine: the hidden-start rule is a branch of the owner's clock
+  check (its recent window moves only the incident's own samples, with no timer), and the output
+  keepalive is a part of the owner's binding with no timer, no attempt and no native call; the
+  guard's counts are unchanged.
   Exceptions RO-36, RO-44; RO-37 was deleted with 7C-7 (Phase 7 train 7C): since 7C-2 a failed
   PLAY's retry cancels a pending attempt inside the owner and carries none, by the owner's carry
   type until 7C-K8 left the ordinary branch carrying no attempt. The guard counts the native calls per file
@@ -3962,34 +4056,154 @@ RO-57 owner-in-place
 ### RO-29 PRO presence heartbeat timer slot
 
 - **Resource:** the PRO runtime's `HEARTBEAT_TIMER` slot (`'pro-room-heartbeat'`) in
-  `src/pro-room/runtime.ts`.
-- **Current owners/flows:** the ordinary presence loop (`runHeartbeat` every
-  `HEARTBEAT_INTERVAL_MS`) and control-channel recovery (`runControlChannelRecovery`, which takes
-  the slot until it succeeds or exhausts) share the slot; the visibility handler clears and re-arms
-  it (through the foreground repair's forced heartbeat, or the ordinary heartbeat when RO-21's hold
-  stops that repair before its heartbeat ran). Both live in `runtime.ts`;
-  `src/pro-room/heartbeat-single-flight.ts` single-flights the presence request itself.
+  `src/pro-room/runtime.ts`, and since the App 9.0.850 train (owner decision 2026-12-01) the two
+  timers that feed it: the wait of the heartbeat that answers a realtime invalidation
+  (`INVALIDATION_HEARTBEAT_TIMER`, `'pro-room-invalidation-heartbeat'`) and the slow
+  control-channel rebuild after a spent recovery budget (`CONTROL_CHANNEL_REBUILD_TIMER`,
+  `'pro-room-control-channel-rebuild'`).
+- **Current owners/flows:** all in `runtime.ts`; `src/pro-room/heartbeat-single-flight.ts`
+  single-flights the presence request itself.
+  - The ordinary presence loop: when `runHeartbeat` settles, `scheduleHeartbeatLoop` arms the slot
+    `HEARTBEAT_INTERVAL_MS` later, or, after one or two failed heartbeat requests in a row
+    (`heartbeatFailureStreak`, counted once per request inside the single flight, so callers that
+    joined one request count it once), after a random wait in the first or the second
+    `HEARTBEAT_FAILURE_RETRY_WINDOWS_MS` window. A third failure in a row returns the loop to the
+    interval and a success resets the count. Only a presence request that got no answer counts as
+    failed: one that has its answer (`onAnswered`, passed through
+    `ProRoomSessionController.heartbeat` before the snapshot commits) resets the count even when a
+    channel rebuild after it fails, because the room renewed the presence. A terminal answer
+    (`isTerminalSessionError`) keeps its handling (`recoverTerminalSession`) and arms no retry.
+    Every heartbeat request carries its own `HEARTBEAT_REQUEST_TIMEOUT_MS` deadline.
+  - The network's return: after a failed presence request, a window `online` event
+    (`bindNetworkRefresh`) or a channel that the exhausted phase's rebuild opened sends one
+    heartbeat at once (`renewPresenceAfterNetworkReturn`, through the single flight, so it joins a
+    running request), except while a recovery holds the slot. The loop then starts over from it.
+    It adds a request only after a failure.
+  - Control-channel recovery (`runControlChannelRecovery`, phase `recovering`) holds the slot for
+    its bounded attempts: the loop's re-arm and the visibility handler leave the slot alone while
+    it runs, and it arms the loop itself when it succeeds. Each wait of
+    `CONTROL_CHANNEL_RECOVERY_RETRY_MS` grows by a random 0 to
+    `CONTROL_CHANNEL_RECOVERY_JITTER_RATIO`. When the budget is spent (phase `exhausted`) it still
+    publishes exhaustion, then returns the slot to the ordinary loop and arms the rebuild timer
+    instead of clearing the slot. The phase's first heartbeat waits a draw from the first
+    `HEARTBEAT_FAILURE_RETRY_WINDOWS_MS` window, not the interval, when the failure count is above
+    zero (the recovery's last presence request had no answer): the last accepted heartbeat can
+    then be over 30 s old, and a network that returns without `online` must renew it before the
+    45 s lapse. With a count of zero (only the channel failed) it waits the interval. The loop and
+    its failure margin go on from that heartbeat, so a network that stays down gets this one early
+    request and no more. While exhausted every heartbeat passes
+    `rebuildControlChannel: false` through `ProRoomSessionController.heartbeat` into `#accept`, so
+    it commits and applies its snapshot without a ticket, and the channel is rebuilt as its own
+    step (`rebuildExhaustedControlChannel` through `refreshSignalingCredential`: one ticket and one
+    socket for the accepted snapshot, no presence request) every
+    `CONTROL_CHANNEL_REBUILD_INTERVAL_MS` with the same jitter, at once on window `online`
+    (`bindNetworkRefresh`) and on a visible return. The exhaustion holds the transport recovery's
+    one-shot (`markProRoomTransportExhausted` in `src/pro-room/transport-recovery.ts`), so the
+    close of a failed rebuild's socket starts no new budget. A failed rebuild only waits for the
+    next attempt and never closes the session: the session, its presence and its accepted snapshot
+    stay. A channel that opens ends the phase, and the explicit Reconnect
+    (`restartProRoomTransportRecovery`) starts a full budget again and stops the rebuild timer.
+  - A lapsed presence in a room (owner decision 2026-12-01): a terminal answer to a heartbeat or to
+    a rebuild's ticket goes to `recoverTerminalSession`, in the exhausted phase too and also while
+    the page is hidden. PRESENCE_EXPIRED there runs the in-room re-entry
+    (`ProRoomSessionController.reenterAfterDetachedPresence`), which is an entry through `#open`.
+    Once its presence entry committed, a ticket or socket that fails without a terminal answer only
+    lost the channel (`keepsEntryAfterChannelFailure`, the runtime's `isTerminalSessionError`): the
+    new presence and its snapshot stay, with no local clear, no fenced close and no reload, the
+    bridge holds the room without a socket (`holdRoomWithoutChannel`), and the restarted room goes
+    on in the exhausted phase (`continueWithoutControlChannel`: the heartbeat-only loop, the slow
+    rebuild, the exhausted signaling state and the held one-shot). The fenced close exists so a
+    presence cannot outlive its tab and block the next Start as active elsewhere; this runtime
+    keeps heartbeating the kept presence. A terminal answer after the commit, an abort, or a
+    failure before the entry committed keeps the entry's handling: the fenced close where an entry
+    committed, then the reload, or the notice that another tab took over. The account path's
+    re-entry (a detach whose presence is gone) keeps the entry's handling as well.
+  - The visibility handler clears and re-arms the slot (through the foreground repair's forced
+    heartbeat, or the ordinary heartbeat when RO-21's hold stops that repair before its heartbeat
+    ran), except while a recovery holds it; a visible return while exhausted also rebuilds at once.
+  - A realtime invalidation (`pro-room-invalidated`, `pro-presence-snapshot`) no longer forces its
+    heartbeat at once: `scheduleInvalidationHeartbeat` waits a random 0 to
+    `INVALIDATION_HEARTBEAT_MAX_DELAY_MS`, a wait already running keeps its time, and a heartbeat
+    request that starts first answers it (the single flight's operation clears the timer). The
+    forced heartbeat's re-arm carries the offset into the loop, so the room's phones no longer
+    heartbeat in step after each broadcast. Requests stay at one per broadcast or fewer, and a
+    broadcast that races a running request still gets a fresh one after it.
 - **Target single owner:** unchanged (`runtime.ts`).
-- **Allowed requesters:** none outside `runtime.ts`.
-- **Lifecycle operations:** set and clear the timer, run a heartbeat, begin and complete
-  control-channel recovery, publish signaling exhaustion.
-- **Deadline owner:** `runtime.ts`; recovery is bounded by `SIGNALING_RECOVERY_MAX_ATTEMPTS`.
-- **Timing-constant home:** `HEARTBEAT_INTERVAL_MS` and `CONTROL_CHANNEL_RECOVERY_RETRY_MS`
-  (`runtime.ts`). The same `[1_000, 2_000, 4_000, 8_000, 15_000]` is the Standard signaling
-  reconnect schedule `SIGNALING_RECOVERY_BACKOFF_MS` in `src/network/signaling-health.ts` (Phase 4,
-  C5-2; `src/network/peer.ts` reads it and `SIGNALING_RECOVERY_MAX_ATTEMPTS` is its length).
-  Phase 4 keeps the PRO copy separate and leaves the PRO runtime alone (owner decision,
-  2026-10-24); adopting the shared schedule there would be a later PRO change.
+- **Allowed requesters:** none outside `runtime.ts`. The session controller and the API client only
+  carry the per-call options (`rebuildControlChannel`, `onAnswered`, the re-entry's
+  `keepsEntryAfterChannelFailure`, and `timeoutMs` in place of
+  `DEFAULT_CONTROL_REQUEST_TIMEOUT_MS` from `src/core/request-lifetime.ts`); the bridge's
+  `holdRoomWithoutChannel` and the transport recovery's `markProRoomTransportExhausted` only set
+  state that the runtime asks for.
+- **Lifecycle operations:** set and clear the three timers, run a heartbeat, retry a failed
+  heartbeat, renew the presence when the network answers again, delay an invalidation's heartbeat,
+  begin, complete and exhaust control-channel recovery, rebuild the channel after exhaustion,
+  continue without a channel after a kept re-entry, publish signaling exhaustion and recovery.
+- **Deadline owner:** `runtime.ts`: each heartbeat request's `HEARTBEAT_REQUEST_TIMEOUT_MS`
+  (longer than the App's 5 s wait for the PRO room Worker, shorter than the generic 15 s lifetime;
+  passed down per call), the failure windows (each armed after the failed request settled, as is
+  the exhausted phase's first heartbeat, so no retry overlaps a request's deadline), the recovery
+  budget `SIGNALING_RECOVERY_MAX_ATTEMPTS`, and after it the rebuild timer. `stopLifecycle` and
+  `startLifecycle` clear the three timers and reset the failure count and the recovery phase.
+- **Timing-constant home:** `HEARTBEAT_INTERVAL_MS` (15 s), `HEARTBEAT_REQUEST_TIMEOUT_MS` (8 s),
+  `HEARTBEAT_FAILURE_RETRY_WINDOWS_MS` (2 to 4 s, then 5 to 8 s; the first window also times the
+  exhausted phase's first heartbeat after a failed presence request),
+  `INVALIDATION_HEARTBEAT_MAX_DELAY_MS` (3 s), `CONTROL_CHANNEL_RECOVERY_RETRY_MS`,
+  `CONTROL_CHANNEL_RECOVERY_JITTER_RATIO` (15 percent) and `CONTROL_CHANNEL_REBUILD_INTERVAL_MS`
+  (60 s), all in `runtime.ts`. The same `[1_000, 2_000, 4_000, 8_000, 15_000]` is the Standard
+  signaling reconnect schedule `SIGNALING_RECOVERY_BACKOFF_MS` in `src/network/signaling-health.ts`
+  (Phase 4, C5-2; `src/network/peer.ts` reads it and `SIGNALING_RECOVERY_MAX_ATTEMPTS` is its
+  length). Phase 4 kept the PRO copy separate and left the PRO runtime alone (owner decision,
+  2026-10-24). The owner decision of 2026-12-01 (App 9.0.850 train) supersedes the second part for
+  the flows above; it keeps the 15 s interval, the 45 s presence lapse of the PRO room Worker and
+  the separate PRO copy, and adds requests only after a failure.
 - **Anchor tests:**
   - Supersession: `src/pro-room/__tests__/heartbeat-single-flight.test.ts` "guarantees a fresh
-    reconciliation after an epoch event races an old heartbeat".
-  - User pause/stop: n/a.
+    reconciliation after an epoch event races an old heartbeat";
+    `src/pro-room/__tests__/runtime-heartbeat-resilience.test.ts` "still forces a fresh heartbeat
+    after one that was already running" and "schedules no retry of a failure that belongs to a
+    room this tab already left".
+  - User pause/stop: n/a. The explicit Reconnect: `runtime-heartbeat-resilience.test.ts` "restarts
+    the full recovery budget on Reconnect and stops the slow rebuild".
   - Teardown: `heartbeat-single-flight.test.ts` "does not let a reset flight enqueue work into the
-    next room lifecycle".
-  - Visibility: partly. `src/pro-room/__tests__/runtime-local-share-hold.test.ts` row "C: …
-    keeps the presence heartbeat" and the two hide-and-show "D: … keeps the presence heartbeat" rows
-    pin the slot armed again after RO-21's hold stops the foreground repair (2026-11-18); the clear
-    and re-arm on an ordinary return, and recovery holding the slot, are still missing.
+    next room lifecycle"; `runtime-heartbeat-resilience.test.ts` "stops the slow rebuild and the
+    loop when the room is left", "drops the early first heartbeat of a spent budget when the room
+    is left" and "drops a waiting invalidation heartbeat when the room is left".
+  - Visibility: `src/pro-room/__tests__/runtime-local-share-hold.test.ts` row "C: … keeps the
+    presence heartbeat" and the two hide-and-show "D: … keeps the presence heartbeat" rows (the slot
+    armed again after RO-21's hold stops the foreground repair, 2026-11-18);
+    `runtime-heartbeat-resilience.test.ts` "clears and re-arms the ordinary loop on a visible
+    return", "keeps the slot a running recovery holds across a visible return" and "rebuilds the
+    channel every 60 s, on online and on a visible return, until it is back".
+  - The failure count and the network's return: `runtime-heartbeat-resilience.test.ts` "gives the
+    first failure after the budget is spent its quick retries", "brings the first heartbeat after
+    a spent budget forward only after a failed presence request" (none of the recovery's five
+    presence requests answered, or the last two not: the first window; all five answered: the
+    interval), "adds one early heartbeat after a spent budget, then keeps 15 s while the network
+    stays down", "renews at once on online after a failed heartbeat instead of waiting for its
+    retry", "sends no heartbeat on online while the last presence request had its answer", "renews
+    a presence whose heartbeats failed as soon as the network returns, before it lapses" (a 16 s
+    radio gap after a socket loss, against the room's 45 s lapse), "renews a presence whose
+    recovery heartbeats failed when the network is back with no online event, before it lapses"
+    (a budget spent at T+31 s after the last accepted heartbeat at T, the network back with no
+    `online`, the presence renewed at T+34 s) and "renews once a rebuilt channel shows the network
+    is back while the last heartbeat failed"; `session-controller.test.ts` "tells the caller when
+    the presence request has its answer, before a failed channel rebuild".
+  - The session is never closed by a rebuild: `runtime-heartbeat-resilience.test.ts` "never closes
+    or revokes the session when a background rebuild fails" and
+    `src/pro-room/__tests__/session-controller.test.ts` "never closes or revokes the session when a
+    channel rebuild fails after entry".
+  - A lapsed presence's re-entry, hidden and visible: `runtime-heartbeat-resilience.test.ts` "keeps
+    the new presence when a loop heartbeat hears the lapse and the socket then fails" and "keeps the
+    new presence when the 60 s rebuild hears the lapse and the ticket then fails" (a hidden and a
+    visible page row each: no fenced close, no reload, the heartbeat-only loop and the slow
+    rebuild), "rebuilds the channel of the kept presence on the slow timer", "re-enters in place
+    while hidden when the ticket and the socket work" and "keeps the entry handling when the ticket
+    answers that the session ended"; `session-controller.test.ts` "PRO room re-entry after a lapsed
+    presence" (a kept entry after a failed ticket or socket, and the entry's handling for a
+    terminal answer, a caller that does not keep it, an abort and an entry that did not commit);
+    `src/pro-room/__tests__/network-bridge.test.ts` "holds an accepted room with no socket until a
+    ticket opens one (RO-29 kept re-entry)".
 - **Status:** `owner-in-place`. Copy triage (Phase 0d): the Standard copy moved to its home in
   Phase 4 (C5-2); the PRO copy stays separate and the guard keeps the pair listed.
 
@@ -4232,7 +4446,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   `src/pro-room/runtime.ts`), and no heartbeat replays it. A failed or epoch-stale send therefore
   drops the notice; it is not delayed.
 - **Evidence:** the events are refresh hints, not state. `acceptProRoomRealtimeFrame` in
-  `src/pro-room/runtime.ts` answers them with a heartbeat or a system-audio read, and every 15 s
+  `src/pro-room/runtime.ts` answers them with a heartbeat (since the App 9.0.850 train after a
+  random 0 to 3 s wait, RO-29) or a system-audio read, and every 15 s
   presence heartbeat reconciles the playlist, effects, queue mode, playback and system audio (the
   comment on `refreshSystemAudioState` names it the backstop for a lost invalidation).
   `src/pro-room/__tests__/runtime-account-lease.test.ts` "applies a share end from the next
@@ -5261,6 +5476,154 @@ entry needs the owner's acceptance and is not implied by this registry.
   App's minute cron became the browser job's starter and the workflow's schedule its fallback;
   the ledger's writers and its single owner did not change.
 
+### RO-58 Service maintenance state, isolate view
+
+- **Resource:** the global maintenance state in the main service-control object
+  (`MusixquareServiceControl`, `cloudflare/service-control-object.ts`: enabled, revision, request
+  journal and history), and each isolate's view of it: the `ServiceStatusCache` per control
+  binding in `cloudflare/service-maintenance.ts`, which holds the last canonical state
+  (`canonicalValue`, whose revision never goes back), the newest settled read's answer, its expiry
+  and why it failed (`value`, `expiresAt`, `lastReadFailure`), the shared read in flight and when
+  it started (`refresh`, `refreshVersion`, `refreshStartedAt`) and the mutation fences
+  (`activeMutationGeneration`, `uncertainMutations`). Fail-static PRO gates, App 9.0.850 / v850
+  train.
+- **Current owners/flows:** the object owns the stored state, and its one writer is
+  `updateServiceMaintenance` from the App's admin routes. `cloudflare/service-maintenance.ts` is
+  the single owner of the isolate view: nothing else caches the state, times a read or holds a
+  refresh. Inside it:
+  - the read, `readServiceMaintenance`: answers from the cache while it is fresh, otherwise joins
+    the isolate's shared read or starts one bounded read, shared through `refresh` when the caller
+    names an owner (`context`). A shared read is trusted only for
+    `SERVICE_CONTROL_SHARED_READ_MAX_MS`: an older one was kept by an owner that can no longer
+    settle it, and is dropped so that the next reader starts a new read. A shared read that workerd
+    rejects because its owner ended is dropped too, and the reader reads once more instead of
+    throwing. A failed read is cached as the unavailable state for the same window, with its reason
+    (`timeout`, `error`, `status`, `invalid`);
+  - the settled look, `readSettledServiceMaintenance`: the newest settled answer however old,
+    without waiting for a read or starting one; no answer yet, a failed read and a fence all read
+    as closed;
+  - the mutation fence: while a local `updateServiceMaintenance` is in flight, or its outcome is
+    unknown, every gate of the isolate stays closed, until a read past the revision it expected
+    reconciles it.
+
+  Three gates read the view, each with its own rule:
+  - blocking and fail-closed, `readServiceMaintenance` and `gateServiceMaintenance`: the Standard
+    signaling paths (the edge, the room object's fetch gate, frames and alarms), the remote-share
+    and Developer API Workers, the PRO room object's background work and its alarm, and signaling's
+    `recordMetric`. The PRO room object's background work waits for this read only outside its
+    mutation queue; inside the queue it re-checks with the settled look, so a slow control read
+    never holds the heartbeats queued behind it (the heartbeat durability flush, the alarm
+    maintenance retry, `settlePresenceBroadcast`, and the asset and playback duration probes). A
+    re-check that reads closed skips the work and leaves it dirty for its existing retry;
+  - the App's public gate, `readCachedServiceMaintenance` in `cloudflare/app-worker.ts`: answers
+    from the last canonical state, starts a refresh owned by `ctx.waitUntil` and detached from the
+    request, and admits in a cold isolate;
+  - fail-static, for in-session PRO traffic (owner decision 2026-12-01: when the state cannot be
+    read in time, serve from the last known one), `readFailStaticServiceMaintenance` and
+    `gateFailStaticServiceMaintenance`. With a last known canonical state it never waits and never
+    refuses because a refresh failed: it answers from that state at once and, once the cache has
+    expired, starts the shared refresh without waiting for it, so the requests after a refresh that
+    sees maintenance are refused. It refuses only when that state says maintenance, while a
+    mutation is fenced, or in an isolate with no known state whose bounded first read fails
+    (`cancelled` when that read is rejected because its owner could not keep it; the next request
+    reads again). Its callers are the PRO front door (`default.fetch` in
+    `cloudflare/pro-room-worker.ts`, owned by `ctx`), the PRO room object's `fetch` (owned by its
+    `maintenanceReadOwner`), and in `cloudflare/signaling-worker.ts` the PRO realtime frames and
+    the room object's fetch gate for PRO socket upgrades and room broadcasts (both through
+    `readProSessionMaintenance`, owned by the object's `maintenanceReadOwner`) and the edge gate for
+    PRO socket upgrades (`gateProEdgeMaintenance`, owned by `ctx`). The edge's outer gate is
+    Standard-only; the PRO gate is the first step of its PRO branch, before the ticket and the rate
+    decision, so the Standard hot path still reaches one Service-Control call
+    (`scripts/check-standard-room-hot-path.mts`).
+
+  Diagnostics: `maintenanceGateDiagnostic` in `cloudflare/pro-room-diagnostics.ts` turns a
+  fail-static read into `maintenance_unavailable` (a refusal without a usable state, with its
+  reason), `maintenance_stale_refused` (a refusal on a last known maintenance state whose newest
+  refresh failed, so maintenance may have been switched off since; a failure with its reason) or
+  `maintenance_stale` (a request admitted from the last known state after a failed refresh, which
+  the earlier fail-closed rule refused or held; counted per reason without spending the failures'
+  detail budget). Maintenance that the newest read answered stays silent. The PRO front and the
+  signaling edge report through their isolate reporters (scopes `front` and `signaling_edge`), the
+  room objects through their own. Signaling counts every PRO socket its gate closes as
+  `pro_realtime_maintenance_closed`, with the detail `pro_realtime_maintenance_closed_unavailable`
+  when no state could be used and `pro_realtime_maintenance_closed_stale` when the state was
+  stale; `recordMetric` writes that one event while maintenance reads as enabled, when it skips
+  every other. The edge writes no metric: `recordMetric` would add a blocking read and a D1 write
+  to every refusal.
+
+- **Target single owner:** reached. A new gate uses one of the three reads, and work inside a
+  serialized queue re-checks with the settled look; nothing else keeps a maintenance cache, a
+  refresh or a timer.
+- **Allowed requesters:** the readers above; writes only through `updateServiceMaintenance`.
+- **Lifecycle operations:** read (blocking, cached or fail-static), re-check from the newest
+  settled answer, refresh in the background, share a read in flight, drop a shared read that
+  outlived its span or that workerd rejected, cache a failed read for one window, fence and
+  reconcile a mutation.
+- **Deadline owner:** `fetchServiceControlResponse` bounds every control call by
+  `SERVICE_CONTROL_READ_TIMEOUT_MS`; a status read makes at most two calls (the versioned `HEAD`,
+  then a `GET` to an older object). `SERVICE_CONTROL_SHARED_READ_MAX_MS` bounds how long an
+  isolate trusts its shared read: those two calls and a 1 s margin. A Durable Object owner
+  (`maintenanceReadOwner`, whose `waitUntil` keeps nothing alive) does not keep a read alive across
+  an object reset, and a reset in flight leaves a read whose own deadline never runs; past the
+  bound the next reader drops it and starts a new one. This adds no steady requests: an extra read
+  follows only an abandoned one. The cached and fail-static gates own no deadline: the cached gate
+  never waits, and the fail-static gate waits only for a cold isolate's first read.
+- **Timing-constant home:** `cloudflare/service-maintenance.ts`: `SERVICE_CONTROL_CACHE_TTL_MS`
+  (1 s, how long an answer or a failed read is reused), `SERVICE_CONTROL_READ_TIMEOUT_MS` (2 s per
+  call), `SERVICE_CONTROL_SHARED_READ_MAX_MS` (5 s, derived from the call timeout) and
+  `SERVICE_CONTROL_EDGE_PROPAGATION_MS` (2 s, the operator view's grace, not a propagation bound).
+  Callers import none of them; tests import the call timeout and the shared read's bound.
+- **Anchor tests:**
+  - Supersession: `src/core/__tests__/service-maintenance.test.ts` "never lets an older status
+    read reopen maintenance after a mutation", "keeps public cached reads closed when a status read
+    overtakes an ambiguous mutation", "never reopens while a local maintenance mutation is in
+    flight or uncertain" and "applies a refresh that sees maintenance switched on to the next
+    request".
+  - User pause/stop: n/a (server). Maintenance is the operator's pause: "keeps refusing without
+    waiting while the last known state says maintenance";
+    `src/pro-room/__tests__/pro-room-do-diagnostics.test.ts` "serves front heartbeats from the
+    last known state while a refresh fails, and refuses once a refresh sees maintenance", "serves
+    an in-session room heartbeat from the last known state after a failed refresh" and "names a
+    front refusal that rests on an old maintenance state after a failed refresh";
+    `src/network/transport/__tests__/cloudflare-signaling-worker.test.ts` "answers PRO frames from
+    the last known maintenance state while a refresh fails, and closes once a refresh sees
+    maintenance".
+  - Teardown (a cold isolate after a deploy or an eviction, or an owner reset mid-read): "refuses a
+    cold isolate whose bounded first read fails (%s) and names why", "refuses a cold isolate whose
+    first read its owner could not keep, then answers from that read", "drops a shared refresh its
+    owner can no longer settle once it outlives its longest span", "lets a blocking reader read
+    again instead of joining a shared refresh past its span" and "lets the App's cached gate ask for
+    a new refresh once a shared one outlives its span"; `pro-room-do-diagnostics.test.ts` "names
+    why a cold front refused, and keeps refusing only for the failure cache";
+    `src/core/__tests__/worker-shared-read-lifetime.test.ts` (workerd) "recovers %s reads after
+    cancellation with ownership=%s", "drops a refresh whose room object was reset in flight once it
+    outlives its span, so another room closes on maintenance" and "lets a blocking reader in
+    another room read again instead of throwing on a refresh its owner abandoned".
+  - Visibility: n/a.
+  - One read per isolate: "shares one refresh among concurrent requests of an isolate", and the
+    room object's stale burst in "serves an in-session room heartbeat from the last known state
+    after a failed refresh". In workerd, with the real PRO front behind an App-like proxy:
+    `worker-shared-read-lifetime.test.ts` "serves the PRO front from the last known maintenance
+    state while its owned refresh stalls" (the refresh its request's `waitUntil` keeps outlives
+    the response, times out on its own, and a later one that sees maintenance closes the gate).
+  - No wait inside a queue: "answers the newest settled read without waiting for or starting a
+    read"; `pro-room-do-diagnostics.test.ts` "lets a queued heartbeat pass a flush whose
+    maintenance re-check would wait for a stalled read" and "keeps a queued flush closed when a
+    refresh that sees maintenance lands before its turn".
+  - Scope, with the real sibling gates: `cloudflare-signaling-worker.test.ts` "admits PRO socket
+    upgrades and room broadcasts from the last known state, while Standard admission still fails
+    closed", "admits a PRO socket upgrade at the edge from the last known state" and "names why a
+    cold edge refused a PRO socket upgrade, and writes no metric";
+    `src/core/__tests__/standard-room-hot-path-policy.test.ts` "rejects a fail-static maintenance
+    read on the standard WebSocket path"; the closes it counts: "counts a PRO socket the
+    maintenance gate closes for %s, while maintenance reads as enabled" and "counts a PRO socket
+    closed on an old maintenance state after a failed refresh apart, and names why".
+- **Status:** `owner-in-place`. Added with the App 9.0.850 / v850 train, when the fail-static PRO
+  gates, with their own refresh in the background, became the third reading machine on the view
+  beside the blocking read and the App's cached gate. In the same train the shared read got its
+  bound, the PRO room's in-queue re-checks stopped waiting for a read, and the edge's PRO gate moved
+  into its PRO branch with its own reporter.
+
 ## Checked side flows without a record
 
 The survey also checked these and found one owner with a side flow (WEAK) or a single owner. They
@@ -5303,6 +5666,28 @@ get a record only if a change adds a second machine:
   page), `setup-host-invite.test.ts` and `setup-host-recovery.test.ts` (the spinner waits for the
   step's transition on the Host tap and on Retry). A second module with pending or timer state on
   these transitions or their waiting work needs a record.
+- PRO entry operations on the Start screen (`runEntryOperation` in `src/pro-room/setup-flow.ts`,
+  checked 2026-12-01 for the App 9.0.850 train): one owner holds each operation's 20 s deadline
+  (`PRO_ROOM_ENTRY_OPERATION_TIMEOUT_MS`) and, since that train (owner decision 2026-12-01), the
+  bootstrap read's automatic retry of a transient failure (no answer, 502 `PRO_ROOM_API_UNAVAILABLE`,
+  503 `SERVICE_MAINTENANCE_STATUS_UNAVAILABLE` or `ACCOUNT_AUTHORITY_UNAVAILABLE`): at most twice,
+  each after a random 1 to 3 s, inside that deadline, and only while a whole read still fits in what
+  is left of it (`PRO_ROOM_READ_RETRY_MIN_ATTEMPT_MS`, one request answered within the App's wait for
+  the PRO room Worker, `PRO_ROOM_SERVICE_RESPONSE_TIMEOUT_MS`, home `cloudflare/app-worker.ts`, which
+  the App bundle cannot import; the copy in `setup-flow.ts` is pinned by the `setup-flow.test.ts` row
+  "keeps its copy of the App wait for the PRO room Worker equal to the App Worker value"). A cookie
+  resume and an admission are not retried: each is a whole entry (the entry request and its ticket,
+  each answered within the App's wait, then the signaling socket's open, which the bridge allows up
+  to its `SOCKET_OPEN_TIMEOUT_MS` of 15 s), 25 s in the worst case and more than the deadline, and a
+  retry that the deadline cut after its presence entry committed would send the fenced close and
+  revoke the cookie session. A one-time claim keeps its own retry dialog, and the 750 ms grace retry
+  of an answer that the presence is active elsewhere stays as it was. Anchor tests:
+  `setup-flow.test.ts` "PRO entry retries after a transient failure" (the read retry rows, "lets a
+  bootstrap read retry only while one request still fits", and the rows that leave a cookie resume
+  and an admission to the existing error without a retry) and "PRO entry retry through the session
+  controller" (one entry attempt, no fenced close). The in-room re-entry after an expired presence
+  (`recoverTerminalSession` in `src/pro-room/runtime.ts`, RO-29) runs in a room, never beside a Start
+  screen entry of the same tab. A second machine on an entry operation needs a record.
 
 ## Before adding a flow
 

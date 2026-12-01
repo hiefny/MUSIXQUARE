@@ -1,5 +1,6 @@
 import { getRoomContext } from '../rooms/authority.ts';
 import {
+  publishSignalingExhausted,
   publishSignalingReconnectAttempt,
   publishSignalingRecovered,
   resetSignalingHealth,
@@ -37,6 +38,16 @@ export function restartProRoomTransportRecovery(): boolean {
 export function markProRoomTransportRecovered(): void {
   recoveryRequested = false;
   publishSignalingRecovered();
+}
+
+/**
+ * The automatic budget is spent and the runtime rebuilds the channel on its
+ * own slow timer (RO-29): hold the one-shot, so the close of a failed rebuild
+ * starts no new budget (only Reconnect does), and show the exhausted state.
+ */
+export function markProRoomTransportExhausted(): void {
+  recoveryRequested = true;
+  publishSignalingExhausted(SIGNALING_RECOVERY_MAX_ATTEMPTS);
 }
 
 /** Clear room-scoped recovery ownership after leave/terminal teardown. */

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Log, LogLevel, Miniflare } from 'miniflare';
 import { afterEach, describe, expect, it } from 'vitest';
+import { SERVICE_CONTROL_SHARED_READ_MAX_MS } from '../../../cloudflare/service-maintenance.ts';
 
 // Exercise the shipped handlers in actual workerd request contexts. A service
 // binding stands in for slow D1/control I/O; these are not native D1 tests.
@@ -23,7 +24,9 @@ afterEach(async () => {
   runtime = undefined;
 });
 
-async function harness(owned = true) {
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function harness(owned = true, options: { frontControl?: boolean } = {}) {
   const bundled = await build({
     absWorkingDir: repository,
     stdin: {
@@ -56,6 +59,7 @@ async function harness(owned = true) {
           }
           return front.fetch(request, {
             MUSIXQUARE_ADMIN_DB: db,
+            MUSIXQUARE_SERVICE_CONTROL: ${options.frontControl ? 'binding' : 'undefined'},
             PRO_ROOM_RATE_LIMIT_SECRET: 'test-only-secret-with-at-least-32-bytes',
             ALLOWED_ORIGINS: 'https://musixquare.test',
             PRO_ROOMS: {
@@ -123,20 +127,22 @@ async function harness(owned = true) {
             if (path === '/counts') return Response.json(counts);
             counts[path] = (counts[path] || 0) + 1;
             const snapshot = { ...config };
-            await new Promise(resolve => setTimeout(resolve, snapshot.delay));
+            const statusRead = path.includes('service-maintenance');
+            const delay = statusRead && snapshot.maintenanceDelay !== undefined ? snapshot.maintenanceDelay : snapshot.delay;
+            await new Promise(resolve => setTimeout(resolve, delay));
             if (snapshot.controlFailure && path.startsWith('/internal/')) {
               return Response.json({ error: 'CONTROL_UNAVAILABLE' }, { status: 503 });
             }
             const row = { room_code: '000000', room_generation: snapshot.generation, status: snapshot.status };
             if (path === '/list') return Response.json({ results: [row] });
             if (path === '/recheck') return Response.json(row);
-            if (path.includes('service-maintenance')) {
+            if (statusRead) {
               return new Response(null, { headers: {
                 'X-Musixquare-Service-Control-Version': '1',
-                'X-Musixquare-Service-Control-Enabled': '0',
-                'X-Musixquare-Service-Control-Revision': '1',
+                'X-Musixquare-Service-Control-Enabled': snapshot.maintenance ? '1' : '0',
+                'X-Musixquare-Service-Control-Revision': snapshot.maintenance ? '2' : '1',
                 'X-Musixquare-Service-Control-Updated-At': '1800000000000',
-                'X-Musixquare-Service-Control-Activated-At': 'null',
+                'X-Musixquare-Service-Control-Activated-At': snapshot.maintenance ? '1800000000000' : 'null',
               } });
             }
             return Response.json({ announcementState: {
@@ -160,8 +166,8 @@ async function harness(owned = true) {
     async counts() {
       return (await (await slow.fetch('http://slow/counts')).json()) as Record<string, number>;
     },
-    async expire() {
-      await front.fetch('http://front/clock?offset=6000');
+    async expire(offset = 6000) {
+      await front.fetch(`http://front/clock?offset=${offset}`);
     },
     async read(path = '/v1/rooms/000000/snapshot', deadline = 4000) {
       const response = await runtime!.dispatchFetch(`http://localhost${path}?deadline=${deadline}`);
@@ -171,7 +177,138 @@ async function harness(owned = true) {
   };
 }
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// Room objects of one isolate that read maintenance the way the PRO and
+// signaling room objects do: the fail-static gate shares its refresh through an
+// owner shaped like their maintenanceReadOwner, whose waitUntil keeps nothing
+// alive. The control is a real Durable Object namespace binding.
+async function roomHarness() {
+  const bundled = await build({
+    absWorkingDir: repository,
+    stdin: {
+      resolveDir: repository,
+      contents: `
+        import { readFailStaticServiceMaintenance, readServiceMaintenance } from './cloudflare/service-maintenance.ts';
+        const realNow = Date.now;
+        let offset = 0;
+        Date.now = () => realNow() + offset;
+        let config = { delay: 0, maintenance: false };
+        let reads = 0;
+        export class Control {
+          async fetch() {
+            reads += 1;
+            const snapshot = { ...config };
+            await new Promise((resolve) => setTimeout(resolve, snapshot.delay));
+            return new Response(null, { headers: {
+              'X-Musixquare-Service-Control-Version': '1',
+              'X-Musixquare-Service-Control-Enabled': snapshot.maintenance ? '1' : '0',
+              'X-Musixquare-Service-Control-Revision': snapshot.maintenance ? '2' : '1',
+              'X-Musixquare-Service-Control-Updated-At': '1800000000000',
+              'X-Musixquare-Service-Control-Activated-At': snapshot.maintenance ? '1800000000000' : 'null',
+            } });
+          }
+        }
+        export class Room {
+          constructor(state, env) {
+            this.state = state;
+            this.env = env;
+            this.maintenanceReadOwner = { waitUntil: (promise) => { this.state.waitUntil?.(promise); } };
+          }
+          async fetch(request) {
+            const url = new URL(request.url);
+            if (url.pathname === '/blocking') {
+              const read = readServiceMaintenance(this.env).then(
+                (state) => ({ settled: true, enabled: state.enabled }),
+                (error) => ({ settled: false, error: String(error?.message).slice(0, 80) }),
+              );
+              const deadline = new Promise((resolve) => setTimeout(() => resolve({ settled: false, error: 'waiting' }), 3000));
+              return Response.json(await Promise.race([read, deadline]));
+            }
+            const read = await readFailStaticServiceMaintenance(this.env, { context: this.maintenanceReadOwner });
+            if (url.searchParams.get('reset') === '1') {
+              await new Promise((resolve) => setTimeout(resolve, 200));
+              this.state.abort('reset while the refresh it owns is in flight');
+            }
+            return Response.json({ enabled: read.state.enabled, basis: read.basis });
+          }
+        }
+        export default { async fetch(request, env) {
+          const url = new URL(request.url);
+          if (url.pathname === '/configure') {
+            config = { ...config, ...await request.json() };
+            return new Response('ok');
+          }
+          if (url.pathname === '/clock') {
+            offset = Number(url.searchParams.get('offset'));
+            return new Response('ok');
+          }
+          if (url.pathname === '/reads') return Response.json(reads);
+          const name = url.searchParams.get('object') || 'a';
+          url.searchParams.delete('object');
+          return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(new Request(url, request));
+        } };
+      `,
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+  });
+  runtime = new Miniflare(
+    convertV4MiniflareOptions({
+      log: new Log(LogLevel.NONE),
+      workers: [
+        {
+          name: 'rooms',
+          modules: true,
+          compatibilityDate: proDate,
+          script: bundled.outputFiles[0]!.text,
+          durableObjects: {
+            ROOMS: { className: 'Room', useSQLite: true },
+            MUSIXQUARE_SERVICE_CONTROL: { className: 'Control', useSQLite: true },
+          },
+        },
+      ],
+    }),
+  );
+  await runtime.ready;
+  const call = async (path: string, postBody?: string) => {
+    const response = await runtime!.dispatchFetch(
+      `http://localhost${path}`,
+      postBody === undefined ? undefined : { method: 'POST', body: postBody },
+    );
+    const body = await response.text();
+    return { status: response.status, body: body.startsWith('{') ? JSON.parse(body) : body };
+  };
+  const configure = (config: Record<string, unknown>) => call('/configure', JSON.stringify(config));
+  const clock = (offset: number) => call(`/clock?offset=${offset}`);
+  const reads = async () => Number((await call('/reads')).body);
+  const room = (object: string, query = '') => call(`/read?object=${object}${query}`);
+  return {
+    clock,
+    reads,
+    room,
+    blocking: (object: string) => call(`/blocking?object=${object}`),
+    /**
+     * Room a reads cold, then starts the isolate's shared refresh and is reset
+     * while that read is in flight; maintenance is switched on meanwhile.
+     */
+    async resetOwnerMidRefresh() {
+      expect(await room('a')).toMatchObject({
+        status: 200,
+        body: { enabled: false, basis: 'known' },
+      });
+      await clock(6_000);
+      await configure({ delay: 1_500 });
+      expect((await room('a', '&reset=1')).status).toBe(500);
+      expect(await reads()).toBe(2);
+      await configure({ delay: 0, maintenance: true });
+      // Long enough for the read to have answered, had its owner kept it.
+      await pause(1_600);
+    },
+  };
+}
 
 describe('request lifetime of shared Worker reads (workerd)', () => {
   it.each(['list', 'recheck'] as const)(
@@ -324,6 +461,83 @@ describe('request lifetime of shared Worker reads (workerd)', () => {
       ).toBe(2);
     },
   );
+
+  it('serves the PRO front from the last known maintenance state while its owned refresh stalls', async () => {
+    const test = await harness(true, { frontControl: true });
+    expect((await test.read()).status).toBe(200);
+
+    // The control read now stalls past its own 2 s deadline. A front that
+    // waited for it would miss the App's 1.8 s deadline here and answer 502.
+    await test.expire(6_000);
+    await test.configure({ maintenanceDelay: 2_700 });
+    expect(await test.read(undefined, 1_800)).toMatchObject({
+      status: 200,
+      body: { objectName: '000000:generation:0' },
+    });
+    // The refresh, kept alive by its request's waitUntil, times out on its own
+    // while the front keeps serving the last known state.
+    await pause(2_300);
+    expect((await test.read(undefined, 1_800)).status).toBe(200);
+
+    // A refresh that sees maintenance closes the gate for the requests after
+    // it. Requests are served until one lands, however long a stalled refresh
+    // still in flight takes to time out first.
+    await test.configure({ maintenanceDelay: 0, maintenance: true });
+    await test.expire(20_000);
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 12 && statuses.at(-1) !== 503; attempt += 1) {
+      if (attempt > 0) await pause(500);
+      const response = await test.read(undefined, 1_800);
+      statuses.push(response.status);
+      if (response.status === 503) {
+        expect(response.body).toMatchObject({ error: 'SERVICE_MAINTENANCE' });
+      }
+    }
+    expect(statuses.at(-1)).toBe(503);
+    expect(statuses.slice(0, -1).every((status) => status === 200)).toBe(true);
+  });
+
+  it('drops a refresh whose room object was reset in flight once it outlives its span, so another room closes on maintenance', async () => {
+    const test = await roomHarness();
+    await test.resetOwnerMidRefresh();
+    // Inside the span the read is still trusted: another room answers from the
+    // last known state and starts nothing.
+    expect(await test.room('b')).toMatchObject({
+      status: 200,
+      body: { enabled: false, basis: 'known' },
+    });
+    expect(await test.reads()).toBe(2);
+
+    // After it, the next request starts one new read, and the gate closes for
+    // the requests after that read.
+    await test.clock(6_000 + SERVICE_CONTROL_SHARED_READ_MAX_MS);
+    expect(await test.room('b')).toMatchObject({
+      status: 200,
+      body: { enabled: false, basis: 'known' },
+    });
+    await pause(300);
+    expect(await test.room('b')).toMatchObject({
+      status: 200,
+      body: { enabled: true, basis: 'known' },
+    });
+    expect(await test.reads()).toBe(3);
+  });
+
+  it('lets a blocking reader in another room read again instead of throwing on a refresh its owner abandoned', async () => {
+    const test = await roomHarness();
+    await test.resetOwnerMidRefresh();
+    // Inside the span the blocking reader joins the abandoned read, which the
+    // runtime rejects; it reads again, and its answer closes the gate.
+    expect(await test.blocking('c')).toMatchObject({
+      status: 200,
+      body: { settled: true, enabled: true },
+    });
+    expect(await test.reads()).toBe(3);
+    expect(await test.room('b')).toMatchObject({
+      status: 200,
+      body: { enabled: true, basis: 'known' },
+    });
+  });
 
   it.each(['maintenance', 'announcement'] as const)(
     'does not let an older unowned %s timeout overwrite a newer successful read',

@@ -347,6 +347,14 @@ interface PlayRecoveryOptions {
    */
   readonly timing?: PlayRecoveryTiming;
   readonly recoveryGeneration?: number;
+  /**
+   * Only a server-committed PRO start (applyProPlaybackFileCommit) passes
+   * one: while the page is hidden, the owner's clock check lets it start on
+   * a clock that kept running (RO-01, App 9.0.850). Every other PLAY stops
+   * while hidden. A queued intent keeps it; a failed PLAY's retry, which a
+   * visible dialog's tap starts, does not need it.
+   */
+  readonly hiddenStart?: FileStartHiddenPolicy;
 }
 
 let pendingPlayIntent: PendingPlayIntent | null = null;
@@ -505,6 +513,7 @@ import { ensureRunning, getAudioContext, getCurrentTime } from '../audio/context
 import {
   checkForegroundClockBeforeFileStart,
   confirmPlayRequestAttemptHealth,
+  type FileStartHiddenPolicy,
 } from '../audio/context-recovery.ts';
 import { showLoader, showToast } from '../ui/toast.ts';
 import { transition } from './lifecycle.ts';
@@ -1496,11 +1505,14 @@ async function _internalPlay(
   // visibility change; ordinary PLAY calls stay latency-free (no incident, no
   // await). A confirmed stall is suspended before showing recovery UI so the
   // button's trusted gesture can perform the native resume synchronously.
+  // While the page is hidden it stops every PLAY but a server-committed PRO
+  // start on a clock that kept running.
   const foregroundClockCheck = checkForegroundClockBeforeFileStart({
     isCurrent: () =>
       recoveryIntentIsCurrent() &&
       isCurrentPlayInvocation(expectedPlayInvocation) &&
       recoveryOutputIsCurrent(),
+    hiddenStart: recoveryOptions?.hiddenStart,
   });
   if (foregroundClockCheck) {
     const clock = await foregroundClockCheck;
@@ -1892,11 +1904,16 @@ export async function applyProPlaybackFileCommit(
 
   if (request.state === 'playing') {
     const scheduleDeadlineMs = performance.now() + delayMs;
+    // Every server-committed PRO start reaches the file here: a PLAY or a
+    // seek, a reconcile, a Sync and the restart after a re-entry. A phone
+    // with its screen off follows them while its audio kept running (RO-01,
+    // App 9.0.850, owner decision 2026-12-01).
     const started = await play(
       positionSeconds,
       delayMs / 1000,
       scheduleDeadlineMs,
       isCurrentAuthority,
+      { hiddenStart: 'continuous-clock' },
     );
     return (
       started &&

@@ -6,6 +6,11 @@
  * whose state says `running` while its clock is frozen follows a stricter
  * three-step protocol: finish one native suspend, resume synchronously from a
  * trusted gesture, then commit only after a clock probe succeeds.
+ *
+ * Since App 9.0.850 the owner also keeps a PRO room's output from going fully
+ * silent (the output keepalive, which the engine's binding seats), and lets a
+ * server-committed PRO start go on while the page is hidden on a clock that
+ * kept running.
  */
 
 import { bus } from '../core/events.ts';
@@ -20,7 +25,11 @@ import {
   type LocalFileOutputIdentity,
 } from '../player/local-file-output-identity.ts';
 import {
+  AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE,
+  AUDIO_HIDDEN_START_MIN_WINDOW_MS,
   AUDIO_LATE_SUSPEND_FENCE_MS,
+  AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ,
+  AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS,
   AUDIO_RECOVERY_CLOCK_REQUIREMENT_WAIT_MS,
   AUDIO_RECOVERY_GESTURE_WAIT_MS,
   AUDIO_RECOVERY_RESUME_DEADLINE_MS,
@@ -28,6 +37,7 @@ import {
   AUDIO_SUSPEND_MAX_ATTEMPTS,
   AUDIO_SUSPEND_PREPARE_DEADLINE_MS,
   AUDIO_SUSPEND_WATCHDOG_MS,
+  BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS,
   isAudioContextPrepared,
 } from './context-protocol.ts';
 import {
@@ -64,13 +74,40 @@ import {
 
 let foregroundClockHealthGeneration = 0;
 
+/** The wall clock (Date.now()) and the context's clock, read together while hidden. */
+interface HiddenClockSample {
+  readonly wallMs: number;
+  readonly contextSeconds: number;
+}
+
+/** Where a hidden start's clock check measures from (App 9.0.850). */
+interface HiddenStartClockSample extends HiddenClockSample {
+  /**
+   * The clock kept up over the window that set this point; the hidden edge
+   * counts as kept up. false after a refusal: a start measured from here then
+   * needs a window of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS.
+   */
+  readonly keptUp: boolean;
+}
+
 interface ForegroundClockHealthIncident {
   readonly context: AudioContext;
   readonly token: object;
   readonly generation: number;
-  /** Exact hidden-boundary samples for proving that the native clock continued. */
-  readonly hiddenAtWallMs: number | null;
-  readonly hiddenAtContextSeconds: number | null;
+  /**
+   * Proof that the native clock continued while hidden, null for an incident
+   * armed with no hidden boundary. The visible return's continuity test
+   * measures from here: the hidden edge, moved since App 9.0.850 to each
+   * hidden start the clock check lets through, so it measures the output that
+   * start began (admitHiddenFileStart).
+   */
+  hiddenSample: HiddenClockSample | null;
+  /**
+   * A hidden start's clock check measures from here (App 9.0.850): the hidden
+   * edge, then each check over a window of at least
+   * AUDIO_HIDDEN_START_MIN_WINDOW_MS, whatever it answered.
+   */
+  hiddenStartSample: HiddenStartClockSample | null;
 }
 
 /**
@@ -343,9 +380,11 @@ interface ForegroundAudioContextClockHealthCheck {
   readonly token: object;
   readonly isCurrent: () => boolean;
   /**
-   * Wall time which was not matched by AudioContext.currentTime while hidden.
-   * `null` means this token was armed as a visible fallback without a hidden
-   * boundary, so callers must not infer an output discontinuity from it.
+   * Wall time which was not matched by AudioContext.currentTime while hidden:
+   * since the hidden edge, or since App 9.0.850 since the last hidden start
+   * the clock check let through. `null` means this token was armed as a
+   * visible fallback without a hidden boundary, so callers must not infer an
+   * output discontinuity from it.
    */
   readonly getHiddenContinuityGapSeconds: () => number | null;
 }
@@ -1007,18 +1046,30 @@ function armForegroundAudioContextClockHealthCheck(
   if (pendingPlayRequestAttempt) {
     retirePlayRequestAttempt(pendingPlayRequestAttempt, false, 'superseded');
   }
+  const hiddenSample =
+    options.captureHiddenContinuity === true ? readHiddenClockSample(context) : null;
   const incident: ForegroundClockHealthIncident = {
     context,
     token: {},
     generation: ++foregroundClockHealthGeneration,
-    hiddenAtWallMs: options.captureHiddenContinuity === true ? Date.now() : null,
-    hiddenAtContextSeconds:
-      options.captureHiddenContinuity === true && Number.isFinite(context.currentTime)
-        ? context.currentTime
-        : null,
+    hiddenSample,
+    hiddenStartSample: hiddenSample ? { ...hiddenSample, keptUp: true } : null,
   };
   pendingForegroundClockHealthIncident = incident;
   return incident.token;
+}
+
+/** Both clocks now, or null when the context's clock gives no number. */
+function readHiddenClockSample(context: AudioContext): HiddenClockSample | null {
+  const contextSeconds = context.currentTime;
+  return Number.isFinite(contextSeconds) ? { wallMs: Date.now(), contextSeconds } : null;
+}
+
+/** Wall time since `from` that the context's clock did not match by `to`, in seconds. */
+function hiddenClockGapSeconds(from: HiddenClockSample, to: HiddenClockSample): number {
+  const wallElapsedSeconds = Math.max(0, to.wallMs - from.wallMs) / 1_000;
+  const contextElapsedSeconds = Math.max(0, to.contextSeconds - from.contextSeconds);
+  return Math.max(0, wallElapsedSeconds - contextElapsedSeconds);
 }
 
 /** Peek without consuming so an async probe can carry an exact successor fence. */
@@ -1033,20 +1084,18 @@ export function getPendingForegroundAudioContextClockHealthCheck(): ForegroundAu
       foregroundClockHealthGeneration === incident.generation &&
       String(incident.context.state) !== 'closed',
     getHiddenContinuityGapSeconds: () => {
+      const from = incident.hiddenSample;
       if (
         pendingForegroundClockHealthIncident !== incident ||
         foregroundClockHealthGeneration !== incident.generation ||
-        incident.hiddenAtWallMs === null ||
-        incident.hiddenAtContextSeconds === null
+        from === null
       ) {
         return null;
       }
-      const wallElapsedSeconds = Math.max(0, Date.now() - incident.hiddenAtWallMs) / 1_000;
-      const contextElapsedSeconds = Math.max(
-        0,
-        incident.context.currentTime - incident.hiddenAtContextSeconds,
-      );
-      return Math.max(0, wallElapsedSeconds - contextElapsedSeconds);
+      return hiddenClockGapSeconds(from, {
+        wallMs: Date.now(),
+        contextSeconds: incident.context.currentTime,
+      });
     },
   };
 }
@@ -2488,10 +2537,21 @@ export function beginAudioOutputGestureRecovery(
 
 // ── A local-file PLAY's foreground clock check (transport; RO-01, Phase 7 7C-3) ──
 
+/**
+ * Whether a PLAY may start while the page is hidden. `continuous-clock`: a
+ * server-committed PRO start (its PLAY, a seek, the restart after a
+ * re-entry; App 9.0.850, owner decision 2026-12-01) starts when the context
+ * runs and its clock kept up with the wall clock over a recent window
+ * (admitHiddenFileStart). Every other PLAY stops while hidden, as before.
+ */
+export type FileStartHiddenPolicy = 'continuous-clock';
+
 /** The PLAY, as its clock check reads it. */
 interface FileStartClockCaller {
   /** The PLAY still acts (transport: its recovery intent, its invocation, its output). */
   readonly isCurrent: () => boolean;
+  /** Absent: the PLAY stops while the page is hidden. */
+  readonly hiddenStart?: FileStartHiddenPolicy;
 }
 
 /**
@@ -2519,7 +2579,10 @@ const FILE_START_NOT_RUNNING: FileStartClockVerdict = { kind: 'context-not-runni
  * play-request restart park the context before any dialog shows, so the
  * button's gesture resumes it synchronously, and the answer carries that
  * preparation (nothing is read after it); an inconclusive sample proceeds and
- * keeps the incident for a later PLAY.
+ * keeps the incident for a later PLAY. A hidden page cannot be sampled: the
+ * PLAY stops, unless the caller is a server-committed PRO start and the
+ * clock kept running over a recent window (admitHiddenFileStart), which
+ * proceeds and keeps the incident for the visible return (App 9.0.850).
  */
 export function checkForegroundClockBeforeFileStart(
   caller: FileStartClockCaller,
@@ -2541,11 +2604,66 @@ export function checkForegroundClockBeforeFileStart(
         return preparation ? { kind: 'clock-stalled', preparation } : FILE_START_ABORT;
       }
       if (health.reason === 'not-running') return FILE_START_NOT_RUNNING;
-      // `hidden` and `superseded` stop. `inconclusive` is not evidence of a
-      // fault: proceed, and keep the token so a later PLAY samples it again.
+      if (health.reason === 'hidden') {
+        // The screen is off. A server-committed PRO start follows the room
+        // when the clock provably kept running over a recent window; the
+        // incident stays for the return to sample. A frozen clock (a locked
+        // iPhone with nothing playing), a Standard PLAY and an incident with
+        // no hidden sample stop, as before. A suspended or interrupted
+        // context answered not-running above.
+        return caller.hiddenStart === 'continuous-clock' && admitHiddenFileStart(check.token)
+          ? FILE_START_PROCEED
+          : FILE_START_ABORT;
+      }
+      // `superseded` stops. `inconclusive` is not evidence of a fault:
+      // proceed, and keep the token so a later PLAY samples it again.
       return health.reason === 'inconclusive' ? FILE_START_PROCEED : FILE_START_ABORT;
     })()
   );
+}
+
+/**
+ * A server-committed PRO start while the page is hidden (App 9.0.850): true
+ * when the incident with this token is current, its context runs and its
+ * clock kept up with the wall clock over a recent window, within the
+ * background continuity tolerance plus AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE
+ * of that window. The window starts at the incident's hidden start sample:
+ * the hidden edge, or the last check over a window of at least
+ * AUDIO_HIDDEN_START_MIN_WINDOW_MS, which moves the sample to now whatever it
+ * answers. So one loss of audio time (a call, a step of the wall clock, a
+ * long route change) stops only the start that saw it and any start less
+ * than a full window after that refusal, where measuring from the hidden
+ * edge stopped every start after it until the screen came on. A shorter
+ * window leaves the sample where it was, so a chain of quick starts on a
+ * frozen clock cannot slide it forward, and after a refusal the next start
+ * needs a full window, over which a frozen clock falls a whole window
+ * behind. A start it lets through also moves the incident's hidden sample,
+ * so the visible return's continuity test measures the output that start
+ * began. An incident armed with no hidden sample proves nothing.
+ */
+function admitHiddenFileStart(token: object): boolean {
+  const incident = pendingForegroundClockHealthIncident;
+  if (
+    !incident ||
+    incident.token !== token ||
+    incident.generation !== foregroundClockHealthGeneration ||
+    String(incident.context.state) !== 'running'
+  ) {
+    return false;
+  }
+  const from = incident.hiddenStartSample;
+  const now = readHiddenClockSample(incident.context);
+  if (!from || !now) return false;
+  const windowMs = Math.max(0, now.wallMs - from.wallMs);
+  const keptUp =
+    hiddenClockGapSeconds(from, now) <=
+    BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS +
+      (windowMs / 1_000) * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE;
+  const fullWindow = windowMs >= AUDIO_HIDDEN_START_MIN_WINDOW_MS;
+  const proceed = keptUp && (from.keptUp || fullWindow);
+  if (fullWindow) incident.hiddenStartSample = { ...now, keptUp: proceed };
+  if (proceed) incident.hiddenSample = now;
+  return proceed;
 }
 
 /**
@@ -2582,6 +2700,108 @@ export async function armPlaybackScopeAttemptFromBackground(
 
   const prepared = await prepareStalledPlaybackScopeAttempt(recovery);
   return prepared && ownsAttempt(recovery) ? recovery.attemptToken : null;
+}
+
+// ── The PRO room output keepalive (RO-01; App 9.0.850) ──
+
+/** The keepalive's two nodes on the context they play on. */
+interface OutputKeepalive {
+  readonly context: AudioContext;
+  readonly oscillator: OscillatorNode;
+  readonly gain: GainNode;
+}
+
+/**
+ * The context the engine's latest binding seated, while that binding lasts.
+ * The engine binds a context once the start tap's audio activation has
+ * resumed it (the first user-gesture audio start), so nothing plays before.
+ */
+let outputKeepaliveSeat: { readonly context: AudioContext; readonly bindingToken: object } | null =
+  null;
+/** The keepalive while it plays: one at most, on the seated context. */
+let outputKeepalive: OutputKeepalive | null = null;
+/**
+ * A pagehide stops the keepalive until a pageshow or a visible return brings
+ * the page back: a stalled iOS navigation can foreground the same document
+ * with no pageshow (session-reset.ts).
+ */
+let outputKeepalivePageHidden = false;
+
+/**
+ * The PRO room output keepalive (owner decision 2026-12-01): while a PRO
+ * room session is active (the room context the PRO runtime projects, from
+ * its entry until its leave, a terminal end or a re-entry that fails), one
+ * sub-audible sine plays straight into the seated context's destination, past
+ * the effects, the visualizer and every tap, so the room's output is never
+ * exact digital silence between tracks or during a pause. Its level and
+ * frequency, and why, are in context-protocol.ts. Every change that can
+ * start or stop it calls this: the binding, a room change, the context's
+ * close, pagehide, pageshow and a visible return. It never resumes or
+ * suspends the context: a context parked for a recovery tap stays parked,
+ * and its nodes play again when the context runs, through any suspend and
+ * resume of its own context.
+ */
+function syncOutputKeepalive(): void {
+  const seat = outputKeepaliveSeat;
+  const context =
+    seat &&
+    !outputKeepalivePageHidden &&
+    String(seat.context.state) !== 'closed' &&
+    getState('room.context').kind === 'pro'
+      ? seat.context
+      : null;
+  const playing = outputKeepalive;
+  if (playing && playing.context !== context) {
+    outputKeepalive = null;
+    stopOutputKeepalive(playing);
+  }
+  if (context && !outputKeepalive) outputKeepalive = startOutputKeepalive(context);
+}
+
+function startOutputKeepalive(context: AudioContext): OutputKeepalive | null {
+  let oscillator: OscillatorNode | null = null;
+  let gain: GainNode | null = null;
+  try {
+    oscillator = context.createOscillator();
+    gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ;
+    // The sine's peak is 1 (full scale); its level in dBFS sets the gain.
+    gain.gain.value = 10 ** (AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS / 20);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start();
+    return { context, oscillator, gain };
+  } catch (error) {
+    // Nothing plays; the next change that calls the sync tries again.
+    if (oscillator) disconnectOutputKeepaliveNode(oscillator);
+    if (gain) disconnectOutputKeepaliveNode(gain);
+    log.debug('[Audio] Output keepalive could not start', error);
+    return null;
+  }
+}
+
+/**
+ * A sine stopped at any phase leaves a step of at most its own peak
+ * (AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS), so no fade is needed; a fade would
+ * never finish on a suspended context.
+ */
+function stopOutputKeepalive(keepalive: OutputKeepalive): void {
+  try {
+    keepalive.oscillator.stop();
+  } catch {
+    // A closed context has already stopped it.
+  }
+  disconnectOutputKeepaliveNode(keepalive.oscillator);
+  disconnectOutputKeepaliveNode(keepalive.gain);
+}
+
+function disconnectOutputKeepaliveNode(node: AudioNode): void {
+  try {
+    node.disconnect();
+  } catch {
+    // Already out of the graph.
+  }
 }
 
 /** Bind one context and return an exact disposer for engine re-initialization. */
@@ -2803,6 +3023,9 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
         retirePlaybackScopeAttempt(pendingPlaybackScopeAttempt);
       if (activePlaybackScopeAttempt?.context === context) activePlaybackScopeAttempt = null;
       if (activeBindingToken === bindingToken) activeBindingToken = null;
+      // The output keepalive's nodes went with the context; the next
+      // binding seats it on the new one.
+      syncOutputKeepalive();
       return;
     }
 
@@ -2862,6 +3085,31 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
     takeLateSuspend,
   });
   document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  // The output keepalive plays on the context this binding seats while a PRO
+  // room session is active (App 9.0.850); a room change, a pagehide, a
+  // pageshow or a visible return asks again, and the disposer takes it off
+  // this context.
+  const handleKeepalivePageHide = (): void => {
+    outputKeepalivePageHidden = true;
+    syncOutputKeepalive();
+  };
+  const handleKeepalivePageShow = (): void => {
+    outputKeepalivePageHidden = false;
+    syncOutputKeepalive();
+  };
+  // Apart from handleVisibilityChange, which returns early once this
+  // binding is no longer the active one (a closed context clears it).
+  const handleKeepaliveVisibleReturn = (): void => {
+    if (document.visibilityState === 'visible') handleKeepalivePageShow();
+  };
+  outputKeepaliveSeat = { context, bindingToken };
+  const disposeKeepaliveRoomObserver = bus.on('state:room.context', syncOutputKeepalive);
+  window.addEventListener('pagehide', handleKeepalivePageHide);
+  window.addEventListener('pageshow', handleKeepalivePageShow);
+  document.addEventListener('visibilitychange', handleKeepaliveVisibleReturn);
+  syncOutputKeepalive();
+
   return () => {
     disposed = true;
     for (const dispose of disposeDemoIdentityObservers) dispose();
@@ -2873,6 +3121,14 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       retirePlaybackScopeAttempt(pendingPlaybackScopeAttempt);
     if (activePlaybackScopeAttempt?.context === context) activePlaybackScopeAttempt = null;
     if (activeBindingToken === bindingToken) activeBindingToken = null;
+    disposeKeepaliveRoomObserver();
+    window.removeEventListener('pagehide', handleKeepalivePageHide);
+    window.removeEventListener('pageshow', handleKeepalivePageShow);
+    document.removeEventListener('visibilitychange', handleKeepaliveVisibleReturn);
+    if (outputKeepaliveSeat?.bindingToken === bindingToken) {
+      outputKeepaliveSeat = null;
+      syncOutputKeepalive();
+    }
     disposeStateDispatch();
     document.removeEventListener('visibilitychange', handleVisibilityChange);
   };

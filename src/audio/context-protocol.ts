@@ -6,7 +6,10 @@
  * playback scope in context-recovery.ts (since 7C-2 also the recovery
  * dialog's waits after its tap, which app.ts imported before), import their
  * waits from here, with the prepared-state predicate the two owners share.
- * Equal values with different jobs keep separate names.
+ * Since App 9.0.850 it also holds the hidden clock's continuity tolerance
+ * (from output-health.ts), the window and rate allowance of a hidden PRO
+ * start's clock check, and the PRO room output keepalive's level and
+ * frequency. Equal values with different jobs keep separate names.
  *
  * A leaf on purpose. Tests replace context.ts with factories that lack these
  * names, so they cannot live there; and audio/constants.ts sits in another
@@ -45,6 +48,62 @@ export const AUDIO_RECOVERY_GESTURE_WAIT_MS = 1_000;
  * still in flight after the 1 s wait, which that resume ends sooner.
  */
 export const AUDIO_RECOVERY_CLOCK_REQUIREMENT_WAIT_MS = 5_000;
+
+/**
+ * How far the audio clock may fall behind the wall clock while the page is
+ * hidden and still count as having kept running: the background output
+ * inspection's rejoin test on the visible return (output-health.ts), from the
+ * hidden edge or the last hidden start the check below let through, and
+ * since App 9.0.850 a server-committed PRO start while the page is hidden
+ * (checkForegroundClockBeforeFileStart), over its window.
+ */
+export const BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS = 0.25;
+
+/**
+ * A hidden PRO start's clock check (App 9.0.850) measures a recent window,
+ * not the whole time the screen was off: from the hidden edge, or from the
+ * last check whose window was at least this long, whatever that check
+ * answered. A shorter window leaves the point where it was, so a chain of
+ * quick starts on a frozen clock cannot slide it forward, and a start after
+ * a refusal needs a window this long, over which a frozen clock falls a whole
+ * second behind. One loss of audio time (a call, a step of the wall clock, a
+ * long route change) then stops only the start that saw it and any start
+ * less than this after it, and the next start a reconcile later goes on.
+ */
+export const AUDIO_HIDDEN_START_MIN_WINDOW_MS = 1_000;
+
+/**
+ * How much more than the continuity tolerance the audio clock may fall behind
+ * per second of a hidden PRO start's window (App 9.0.850): 1 ms a second.
+ * Crystal drift between the audio output and the system clock (about 1e-4 at
+ * most), a time daemon slewing the wall clock (5e-4 at most) and scattered
+ * render underruns add up over a long track or pause; at a tenth of a percent
+ * they cannot stop the first start after an hour, while a clock frozen since
+ * the window began falls behind a thousand times faster than that.
+ */
+export const AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE = 1e-3;
+
+/**
+ * The PRO room output keepalive (App 9.0.850, owner decision 2026-12-01): a
+ * sine straight into the destination while a PRO room session is active, so
+ * the room's output is never exact digital silence between tracks or during
+ * a pause. Some output paths treat exact zero samples as silence and stop or
+ * idle the real output after a while (for example a Web Audio sink that
+ * switches to a fake device), which can also let the platform treat the page
+ * as no longer playing.
+ *
+ * 20 Hz: the threshold of hearing there is about 78.5 dB SPL (ISO 226), and
+ * phone speakers and most Bluetooth speakers reproduce little or nothing that
+ * low. In-ear earphones do, but even if a full-scale 20 Hz sine reached a
+ * pessimistic 130 dB SPL at maximum volume with a bass boost, -80 dBFS is
+ * 50 dB SPL, about 28 dB under that threshold. A sine has no DC offset and
+ * starts at zero, so it adds no click; a stop at any phase leaves a step of
+ * at most its own peak. At a 16-bit output stage that peak is about three
+ * steps, so it stays non-zero there too.
+ */
+export const AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ = 20;
+/** The keepalive's peak against full scale: a gain of 1e-4 on its sine. */
+export const AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS = -80;
 
 /**
  * Both owners' prepared state: the context is parked (suspended, or WebKit's

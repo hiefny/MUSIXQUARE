@@ -20,6 +20,7 @@ import {
   APP_BUILD_FLOOR_STATUS_PATH,
   clearServiceMaintenanceCacheForTests,
   readAppBuildFloor,
+  readFailStaticServiceMaintenance,
   SERVICE_CONTROL_READ_TIMEOUT_MS,
   SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER,
   SERVICE_CONTROL_STATUS_ENABLED_HEADER,
@@ -4511,12 +4512,15 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         payload: { requestId: 17, clientSentAtMs: 1234 },
       }),
     );
+    // Nothing waited between the frame's arrival and the reply, so the
+    // midpoint is the arrival time and the server held the frame for 0 ms.
     expect(sent(alice).at(-1)).toEqual({
       type: 'pro-clock',
       version: 1,
       requestId: 17,
       clientSentAtMs: 1234,
       serverTimeMs: Date.now(),
+      serverProcessingMs: 0,
     });
     expect(bob.sent).toHaveLength(bobCount);
     expect(carol.sent).toHaveLength(carolCount);
@@ -13267,5 +13271,406 @@ describe('Standard signaling App build floor (forced update)', () => {
     expect(host.closeEvents).toEqual([{ code: 1001, reason: 'client gone' }]);
     expect(await state.storage.get('roomMeta')).toBeUndefined();
     expect(metrics.events.some((entry) => entry.event === 'app_update_required')).toBe(false);
+  });
+});
+
+describe('PRO signaling fail-static maintenance gate', () => {
+  type ControlMode = 'open' | 'maintenance' | 'error';
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Answers the status read from its mode and every PRO open-rate consume as
+  // allowed, so only the maintenance read can refuse.
+  function switchableProControl(initial: ControlMode = 'open') {
+    let mode = initial;
+    const statusReads = vi.fn();
+    const fetch = vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path === ABUSE_RATE_CONSUME_PATH) {
+        const body = (await request.json()) as { limit: number; windowMs: number };
+        return originalResponse.json({
+          allowed: true,
+          limit: body.limit,
+          remaining: body.limit - 1,
+          resetAtMs: Date.now() + body.windowMs,
+          retryAfterSeconds: 0,
+        });
+      }
+      expect(path).toBe(SERVICE_CONTROL_STATUS_PATH);
+      statusReads();
+      if (mode === 'error') throw new Error('service control unavailable');
+      const enabled = mode === 'maintenance';
+      return new originalResponse(null, {
+        headers: {
+          [SERVICE_CONTROL_STATUS_VERSION_HEADER]: '1',
+          [SERVICE_CONTROL_STATUS_ENABLED_HEADER]: enabled ? '1' : '0',
+          [SERVICE_CONTROL_STATUS_REVISION_HEADER]: enabled ? '2' : '1',
+          [SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER]: '1800000000000',
+          [SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER]: enabled ? '1800000000000' : 'null',
+        },
+      });
+    });
+    return {
+      binding: { getByName: vi.fn(() => ({ fetch })) },
+      statusReads,
+      set(next: ControlMode) {
+        mode = next;
+      },
+    };
+  }
+
+  let eventSequence = 0;
+  function clockFrame(requestId: number): string {
+    eventSequence += 1;
+    return JSON.stringify({
+      type: 'pro-realtime',
+      version: 1,
+      eventId: `fail-static-clock-${String(eventSequence).padStart(6, '0')}`,
+      channel: 'clock',
+      payload: { requestId, clientSentAtMs: 1234 },
+    });
+  }
+
+  function diagnosticEvents(log: ReturnType<typeof vi.fn>) {
+    return log.mock.calls
+      .map(([entry]) => entry as Record<string, unknown>)
+      .filter((entry) => entry?.diagnostic === 'pro_room' && entry.kind === 'event');
+  }
+
+  it('answers PRO frames from the last known maintenance state while a refresh fails, and closes once a refresh sees maintenance', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const log = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(log);
+    const env: Record<string, unknown> = { PRO_SIGNALING_SECRET };
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, env);
+    const member = await joinProMember(room, {
+      participantId: 'fail-static-member',
+      presenceIncarnationId: 'fail-static-presence-0001',
+      jti: 'fail-static-ticket-000001',
+    });
+    const control = switchableProControl();
+    env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
+    await room.webSocketMessage(member, clockFrame(1));
+    expect(sent(member).at(-1)).toMatchObject({ type: 'pro-clock', requestId: 1 });
+
+    control.set('error');
+    vi.setSystemTime(Date.now() + 1_001);
+    await room.webSocketMessage(member, clockFrame(2));
+    expect(member.closed).toBe(false);
+    expect(sent(member).at(-1)).toMatchObject({ type: 'pro-clock', requestId: 2 });
+    await state.flushWaitUntil();
+    await room.webSocketMessage(member, clockFrame(3));
+    expect(member.closed).toBe(false);
+    expect(sent(member).at(-1)).toMatchObject({ type: 'pro-clock', requestId: 3 });
+    expect(control.statusReads).toHaveBeenCalledTimes(2);
+    expect(diagnosticEvents(log)).toEqual([
+      expect.objectContaining({
+        scope: 'signaling',
+        event: 'maintenance_stale',
+        reason: 'error',
+        operation: 'maintenance_gate',
+      }),
+    ]);
+
+    control.set('maintenance');
+    vi.setSystemTime(Date.now() + 1_001);
+    // The frame that starts the refresh is answered before it lands.
+    await room.webSocketMessage(member, clockFrame(4));
+    expect(sent(member).at(-1)).toMatchObject({ type: 'pro-clock', requestId: 4 });
+    await state.flushWaitUntil();
+    await room.webSocketMessage(member, clockFrame(5));
+    expect(member.closeEvents.at(-1)).toEqual({ code: 1012, reason: 'SERVICE_MAINTENANCE' });
+    expect(sent(member).filter((frame) => frame.type === 'pro-clock')).toHaveLength(4);
+  });
+
+  it('admits PRO socket upgrades and room broadcasts from the last known state, while Standard admission still fails closed', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const control = switchableProControl();
+    const env: Record<string, unknown> = {
+      PRO_SIGNALING_SECRET,
+      MUSIXQUARE_SERVICE_CONTROL: control.binding,
+    };
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, env);
+    const upgrade = (participantId: string) =>
+      proWsRequest({
+        participantId,
+        presenceIncarnationId: `${participantId}-presence`,
+        jti: `${participantId}-ticket`,
+      }).then((request) => room.fetch(request));
+    expect((await upgrade('fail-static-upgrade-first')).status).toBe(101);
+
+    control.set('error');
+    vi.setSystemTime(Date.now() + 1_001);
+    expect((await upgrade('fail-static-upgrade-second')).status).toBe(101);
+    await state.flushWaitUntil();
+    expect(
+      (
+        await broadcastProPresence(room, 2, [
+          'fail-static-upgrade-first-presence',
+          'fail-static-upgrade-second-presence',
+        ])
+      ).status,
+    ).toBe(200);
+    expect(control.statusReads).toHaveBeenCalledTimes(2);
+
+    // A Standard room object in the same isolate keeps the blocking rule.
+    const standard = new workerModule.MusixquareRoom(new FakeDurableObjectState(), env);
+    const refused = await standard.fetch(wsRequest('123456', 'host', 'fail-static-host'));
+    expect(refused.status).toBe(503);
+    expect(JSON.parse(String(refused.body))).toMatchObject({
+      error: 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE',
+    });
+  });
+
+  function edgeUpgrade(
+    routed: ReturnType<typeof workerEnv>,
+    context: { waitUntil(task: Promise<unknown>): void },
+  ) {
+    return async (participantId: string) =>
+      workerModule.default.fetch(
+        requestLike('https://signal.example.test/api/pro-rooms/000001/ws', {
+          Origin: 'https://musixquare.com',
+          Upgrade: 'websocket',
+          'CF-Connecting-IP': '203.0.113.7',
+          'Sec-WebSocket-Protocol': proProtocolHeader(await proTicket({ participantId })),
+        }),
+        routed.env,
+        context,
+      );
+  }
+
+  it('admits a PRO socket upgrade at the edge from the last known state', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const log = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(log);
+    const routed = workerEnv();
+    const control = switchableProControl();
+    routed.env.PRO_SIGNALING_SECRET = PRO_SIGNALING_SECRET;
+    routed.env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
+    const context = { waitUntil: vi.fn() };
+    const upgrade = edgeUpgrade(routed, context);
+    expect((await upgrade('edge-fail-static-first')).status).toBe(101);
+
+    control.set('error');
+    vi.setSystemTime(Date.now() + 1_001);
+    expect((await upgrade('edge-fail-static-second')).status).toBe(101);
+    await Promise.all(context.waitUntil.mock.calls.map(([task]) => task as Promise<unknown>));
+    expect((await upgrade('edge-fail-static-third')).status).toBe(101);
+    expect(routed.roomFetch).toHaveBeenCalledTimes(3);
+    expect(control.statusReads).toHaveBeenCalledTimes(2);
+    // The edge's own isolate reporter counts the admission from a stale state.
+    expect(diagnosticEvents(log)).toEqual([
+      expect.objectContaining({
+        scope: 'signaling_edge',
+        event: 'maintenance_stale',
+        reason: 'error',
+        operation: 'maintenance_gate',
+        status: null,
+        roomCode: '000001',
+      }),
+    ]);
+
+    // A Standard upgrade at the same edge keeps the blocking rule.
+    const standard = await workerModule.default.fetch(
+      requestLike(
+        'https://signal.example.test/api/rooms/123456/ws?role=host&peerId=edge-fail-static-host',
+        { Origin: 'https://musixquare.com', Upgrade: 'websocket' },
+      ),
+      routed.env,
+      context,
+    );
+    expect(standard.status).toBe(503);
+    expect(routed.roomFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('names why a cold edge refused a PRO socket upgrade, and writes no metric', async () => {
+    vi.useFakeTimers();
+    // The edge reporter outlives each test; a later window keeps this line its own.
+    vi.setSystemTime(new Date('2026-12-01T01:00:00.000Z'));
+    const log = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(log);
+    const routed = workerEnv();
+    const metrics = createMetricsEnv();
+    const control = switchableProControl('error');
+    Object.assign(routed.env, metrics.env, {
+      PRO_SIGNALING_SECRET,
+      MUSIXQUARE_SERVICE_CONTROL: control.binding,
+    });
+    const refused = await edgeUpgrade(routed, { waitUntil: vi.fn() })('edge-cold-refused');
+    expect(refused.status).toBe(503);
+    expect(JSON.parse(String(refused.body))).toMatchObject({
+      error: 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE',
+    });
+    expect(routed.roomFetch).not.toHaveBeenCalled();
+    expect(control.statusReads).toHaveBeenCalledTimes(1);
+    expect(diagnosticEvents(log)).toEqual([
+      expect.objectContaining({
+        scope: 'signaling_edge',
+        event: 'maintenance_unavailable',
+        reason: 'error',
+        operation: 'maintenance_gate',
+        status: 503,
+        roomCode: '000001',
+      }),
+    ]);
+    expect(metrics.events).toEqual([]);
+  });
+
+  it('counts a PRO socket closed on an old maintenance state after a failed refresh apart, and names why', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const log = vi.fn();
+    vi.spyOn(console, 'log').mockImplementation(log);
+    const metrics = createMetricsEnv();
+    const env: Record<string, unknown> = { PRO_SIGNALING_SECRET, ...metrics.env };
+    const state = new FakeDurableObjectState();
+    const room = new workerModule.MusixquareRoom(state, env);
+    const member = await joinProMember(room, {
+      participantId: 'maintenance-closed-stale',
+      presenceIncarnationId: 'maintenance-closed-stale-presence',
+      jti: 'maintenance-closed-stale-ticket',
+    });
+    const control = switchableProControl('maintenance');
+    env.MUSIXQUARE_SERVICE_CONTROL = control.binding;
+    // The isolate read maintenance before; its next refresh fails.
+    await readFailStaticServiceMaintenance(env);
+    control.set('error');
+    vi.setSystemTime(Date.now() + 1_001);
+    await readFailStaticServiceMaintenance(env, { context: { waitUntil: vi.fn() } });
+    await vi.advanceTimersByTimeAsync(0);
+
+    await room.webSocketMessage(member, clockFrame(1));
+    expect(member.closeEvents.at(-1)).toEqual({ code: 1012, reason: 'SERVICE_MAINTENANCE' });
+    await state.flushWaitUntil();
+    expect(
+      metrics.events
+        .map((entry) => entry.event)
+        .filter((event) => event.startsWith('pro_realtime_maintenance')),
+    ).toEqual(['pro_realtime_maintenance_closed', 'pro_realtime_maintenance_closed_stale']);
+    expect(diagnosticEvents(log)).toEqual([
+      expect.objectContaining({
+        scope: 'signaling',
+        event: 'maintenance_stale_refused',
+        reason: 'error',
+        operation: 'maintenance_gate',
+      }),
+    ]);
+    expect(control.statusReads).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [
+      'an unreadable control state',
+      'error',
+      ['pro_realtime_maintenance_closed', 'pro_realtime_maintenance_closed_unavailable'],
+    ],
+    ['maintenance', 'maintenance', ['pro_realtime_maintenance_closed']],
+  ] as const)(
+    'counts a PRO socket the maintenance gate closes for %s, while maintenance reads as enabled',
+    async (_label, mode, expected) => {
+      const log = vi.fn();
+      vi.spyOn(console, 'log').mockImplementation(log);
+      const metrics = createMetricsEnv();
+      const env: Record<string, unknown> = { PRO_SIGNALING_SECRET, ...metrics.env };
+      const state = new FakeDurableObjectState();
+      const room = new workerModule.MusixquareRoom(state, env);
+      const member = await joinProMember(room, {
+        participantId: `maintenance-closed-${mode}`,
+        presenceIncarnationId: `maintenance-closed-${mode}-presence`,
+        jti: `maintenance-closed-${mode}-ticket`,
+      });
+      env.MUSIXQUARE_SERVICE_CONTROL = switchableProControl(mode).binding;
+      await room.webSocketMessage(member, clockFrame(1));
+      expect(member.closeEvents.at(-1)).toEqual({ code: 1012, reason: 'SERVICE_MAINTENANCE' });
+      await state.flushWaitUntil();
+      expect(
+        metrics.events
+          .map((entry) => entry.event)
+          .filter((event) => event.startsWith('pro_realtime_maintenance')),
+      ).toEqual(expected);
+      // Only the refusal without a usable state is a diagnostic; known
+      // maintenance is the operator's intent.
+      expect(diagnosticEvents(log)).toEqual(
+        mode === 'error'
+          ? [
+              expect.objectContaining({
+                scope: 'signaling',
+                event: 'maintenance_unavailable',
+                reason: 'error',
+                operation: 'maintenance_gate',
+              }),
+            ]
+          : [],
+      );
+    },
+  );
+});
+
+describe('PRO signaling four-timestamp clock replies', () => {
+  it('replies to a PRO clock request with the midpoint of its arrival and reply and the time between them', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+    const env: Record<string, unknown> = { PRO_SIGNALING_SECRET };
+    const room = new workerModule.MusixquareRoom(new FakeDurableObjectState(), env);
+    const member = await joinProMember(room, {
+      participantId: 'clock-midpoint-member',
+      presenceIncarnationId: 'clock-midpoint-presence-01',
+      jti: 'clock-midpoint-ticket-0001',
+    });
+    // A cold isolate's first maintenance read stands in for any wait between
+    // the frame's arrival and the reply: 41 ms here.
+    env.MUSIXQUARE_SERVICE_CONTROL = {
+      getByName: vi.fn(() => ({
+        fetch: vi.fn(async () => {
+          vi.setSystemTime(Date.now() + 41);
+          return new originalResponse(null, {
+            headers: {
+              [SERVICE_CONTROL_STATUS_VERSION_HEADER]: '1',
+              [SERVICE_CONTROL_STATUS_ENABLED_HEADER]: '0',
+              [SERVICE_CONTROL_STATUS_REVISION_HEADER]: '0',
+              [SERVICE_CONTROL_STATUS_UPDATED_AT_HEADER]: 'null',
+              [SERVICE_CONTROL_STATUS_ACTIVATED_AT_HEADER]: 'null',
+            },
+          });
+        }),
+      })),
+    };
+    const arrivedAtMs = Date.now();
+    await room.webSocketMessage(
+      member,
+      JSON.stringify({
+        type: 'pro-realtime',
+        version: 1,
+        eventId: 'clock-midpoint-event-0001',
+        channel: 'clock',
+        payload: { requestId: 7, clientSentAtMs: 1234 },
+      }),
+    );
+    expect(Date.now()).toBe(arrivedAtMs + 41);
+    expect(sent(member).at(-1)).toEqual({
+      type: 'pro-clock',
+      version: 1,
+      requestId: 7,
+      clientSentAtMs: 1234,
+      serverTimeMs: arrivedAtMs + 20.5,
+      serverProcessingMs: 41,
+    });
+    // The request frame keeps its exact keys.
+    expect(
+      signalingProtocol.normalizeProRealtimeFrame({
+        type: 'pro-realtime',
+        version: 1,
+        eventId: 'clock-midpoint-request-01',
+        channel: 'clock',
+        payload: { requestId: 8, clientSentAtMs: 1234, serverProcessingMs: 0 },
+      }),
+    ).toBeNull();
   });
 });

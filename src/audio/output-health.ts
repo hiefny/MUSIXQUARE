@@ -23,13 +23,12 @@ import {
   probeAudioContextHealth,
   type AudioContextHealthReason,
 } from './context.ts';
+import { BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS } from './context-protocol.ts';
 
 interface LocalFileOutputSample {
   readonly playback: LocalFileOutputIdentity;
   readonly source: FilePlaybackSource | null;
 }
-
-const BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS = 0.25;
 
 interface BackgroundFileOutputHealth {
   readonly status: 'not-applicable' | 'healthy' | 'needs-gesture' | 'stale';

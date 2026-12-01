@@ -136,6 +136,13 @@ function isSafeIntegerBetween(value: unknown, minimum: number, maximum: number):
   );
 }
 
+/** A clock reply's server processing time, when it fits the measured round trip. */
+function serverProcessingWithin(value: unknown, roundTripMs: number): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= roundTripMs
+    ? value
+    : null;
+}
+
 function isProServerEventEnvelope(value: JsonRecord): value is JsonRecord & ProServerEventEnvelope {
   return (
     value.type === 'pro-server-event' &&
@@ -506,6 +513,40 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     return generation === this.#generation && this.#socket === socket;
   }
 
+  /**
+   * Keep an accepted room's local state while no socket opens: a kept in-room
+   * re-entry whose ticket failed waits for the runtime's channel rebuild with
+   * the state an attempt that failed at its socket leaves (RO-29).
+   */
+  holdRoomWithoutChannel(snapshot: ProRoomSnapshot): void {
+    const viewer = snapshot.viewer;
+    if (!viewer || this.#socket) return;
+    this.#projectRoom(snapshot, viewer, false);
+  }
+
+  #projectRoom(
+    snapshot: ProRoomSnapshot,
+    viewer: NonNullable<ProRoomSnapshot['viewer']>,
+    connecting: boolean,
+  ): void {
+    const currentLabel = (getState('network.myDeviceLabel') || '').trim();
+    batchSetState({
+      // This is a local media-engine compatibility mode, never room authority.
+      // No host socket, peer facade, or participant hierarchy is created.
+      'network.appRole': 'host',
+      'network.myId': viewer.participantId,
+      'network.myDeviceLabel': viewer.displayName || currentLabel || 'Peer',
+      'network.sessionCode': snapshot.roomCode,
+      'network.lastJoinCode': snapshot.roomCode,
+      'network.hostConn': null,
+      'network.connectedPeers': [],
+      'network.isOperator': true,
+      'network.isConnecting': connecting,
+      'network.isIntentionalDisconnect': false,
+      'network.connectionType': 'remote',
+    });
+  }
+
   async #open(
     snapshot: ProRoomSnapshot,
     access: ProRoomSignalingAccess,
@@ -569,22 +610,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     const socket = new WebSocket(url, proSignalingWebSocketProtocols(access.ticket));
     this.#socket = socket;
 
-    const currentLabel = (getState('network.myDeviceLabel') || '').trim();
-    batchSetState({
-      // This is a local media-engine compatibility mode, never room authority.
-      // No host socket, peer facade, or participant hierarchy is created.
-      'network.appRole': 'host',
-      'network.myId': viewer.participantId,
-      'network.myDeviceLabel': viewer.displayName || currentLabel || 'Peer',
-      'network.sessionCode': snapshot.roomCode,
-      'network.lastJoinCode': snapshot.roomCode,
-      'network.hostConn': null,
-      'network.connectedPeers': [],
-      'network.isOperator': true,
-      'network.isConnecting': true,
-      'network.isIntentionalDisconnect': false,
-      'network.connectionType': 'remote',
-    });
+    this.#projectRoom(snapshot, viewer, true);
 
     try {
       await new Promise<void>((resolve, reject) => {
@@ -726,6 +752,9 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       const requestId = value.requestId;
       const clientSentAtMs = value.clientSentAtMs;
       const serverTimeMs = value.serverTimeMs;
+      // The server's stamp is the midpoint of the frame's arrival and its
+      // reply, so it can end in .5 ms: this check must stay Number.isFinite,
+      // never an integer check like the other server times.
       if (
         !Number.isSafeInteger(requestId) ||
         typeof clientSentAtMs !== 'number' ||
@@ -757,7 +786,13 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       }
       const wallElapsedMs = receivedAt - pending.sentAtMs;
       const monotonicElapsedMs = receivedPerformanceMs - pending.sentPerformanceMs;
-      const rtt = Math.max(0, wallElapsedMs);
+      // The server's own time between the request's arrival and its reply is
+      // not network delay, so the round trip that ranks samples leaves it out.
+      // Only a value inside this measured round trip counts; without one (an
+      // older server, or a bad value) the round trip is the whole wait. Its
+      // stamp is already the midpoint, so the offset formula stays the same.
+      const serverProcessingMs = serverProcessingWithin(value.serverProcessingMs, wallElapsedMs);
+      const rtt = Math.max(0, wallElapsedMs - (serverProcessingMs ?? 0));
       const offset = serverTimeMs - (pending.sentAtMs + receivedAt) / 2;
       const sample: ProRoomClockSnapshot = Object.freeze({
         generation: pending.generation,
@@ -779,6 +814,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         sentAtMs: pending.sentAtMs,
         receivedAtMs: receivedAt,
         serverTimeMs,
+        serverProcessingMs,
         sentPerformanceMs: pending.sentPerformanceMs,
         receivedPerformanceMs,
         wallElapsedMs,

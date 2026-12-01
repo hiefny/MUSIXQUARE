@@ -25,7 +25,9 @@ import { ProRoomMediaTransfer } from '../media-transfer.ts';
 import * as serverClock from '../network-bridge.ts';
 import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
-import { acceptProRoomRealtimeFrameForTests, joinProRoom } from '../runtime.ts';
+import { joinProRoom } from '../runtime.ts';
+// Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
+import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import { proSnapshot, recountProPlaylist } from './__helpers__/pro-snapshot.ts';
 // The Worker's barrier, from the copy pro-room-playback-timing.test.ts pins.

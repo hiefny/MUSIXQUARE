@@ -186,6 +186,92 @@ describe('PRO start observations', () => {
     });
   });
 
+  it('keeps a READY round waiting record: the slow best it waits past, the delay reference and the horizon', () => {
+    const detail = {
+      generation: 1,
+      roundId: 2,
+      // The slow best the round waits past.
+      sampleId: 6,
+      reason: 'waiting',
+      responseCount: 1,
+      rttMs: 200,
+      offsetMs: -30,
+      // The delay reference: the lowest-delay sample among the connection's others.
+      bestCandidateSampleId: 1,
+      bestCandidateRttMs: 140,
+      bestCandidateOffsetMs: 0,
+      bestCandidateAgeMs: 2_080,
+      excessDelayToleranceMs: 20,
+      // Requests the round already sent that could still come back faster.
+      outstandingRequestCount: 2,
+      horizonMs: 160,
+    };
+    recordProStartObservation('clock-round', detail);
+    expect(getProStartObservations()).toEqual([
+      { at: expect.any(String), kind: 'clock-round', detail },
+    ]);
+  });
+
+  it.each(['within-tolerance', 'no-faster-reply', 'no-reference', 'budget'])(
+    'keeps how a waited READY round decided (%s) and how long it waited',
+    (waitEnd) => {
+      const detail = {
+        generation: 1,
+        roundId: 2,
+        sampleId: 7,
+        reason: 'complete',
+        responseCount: 2,
+        waitedMs: 10,
+        rttMs: 150,
+        offsetMs: 0,
+        waitEnd,
+      };
+      recordProStartObservation('clock-round', detail);
+      expect(getProStartObservations()[0]?.detail).toEqual(detail);
+    },
+  );
+
+  it('drops a READY round wait end outside the four', () => {
+    recordProStartObservation('clock-round', {
+      generation: 1,
+      roundId: 2,
+      sampleId: 7,
+      reason: 'complete',
+      responseCount: 2,
+      waitedMs: 10,
+      rttMs: 150,
+      offsetMs: 0,
+      waitEnd: 'other',
+    });
+    expect(getProStartObservations()[0]?.detail).toEqual({
+      generation: 1,
+      roundId: 2,
+      sampleId: 7,
+      reason: 'complete',
+      responseCount: 2,
+      waitedMs: 10,
+      rttMs: 150,
+      offsetMs: 0,
+    });
+  });
+
+  it('keeps a PREPARE READY clock row with the time since the PREPARE and whether its media had settled', () => {
+    const detail = {
+      purpose: 'prepare',
+      revision: 2,
+      outcome: 'selected',
+      sampleId: 8,
+      generation: 1,
+      offsetMs: 0,
+      rttMs: 140,
+      sampledAtMs: 3_320,
+      elapsedMs: 320,
+      mediaSettled: false,
+    };
+    recordProStartObservation('playback-clock', detail);
+    expect(getProStartObservations()[0]?.detail).toEqual(detail);
+  });
+
   it('ignores inherited fields, accessors, and nonprimitive data without executing getters', () => {
     const getter = vi.fn(() => 'private');
     const detail = Object.create({ offsetMs: 99 }) as Record<

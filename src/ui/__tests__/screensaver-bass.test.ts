@@ -13,6 +13,29 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../audio/engine.ts', () => ({ getAnalyser: () => mocks.analyser }));
 
+/** The fake display draws one animation frame every FRAME_MS of fake time. */
+const FRAME_MS = 16;
+/** The filter shows three decimals, so a difference of two readings may be off by 0.001. */
+const BRIGHTNESS_ROUNDING = 0.001;
+/**
+ * WCAG 2.3.1 allows no more than three general flashes in any one second. On
+ * the shipped clock backgrounds a rise of up to 0.15 in brightness stays under
+ * the general flash threshold (a 0.1 change in relative luminance over a large
+ * enough area), so only larger rises count as flashes.
+ */
+const FLASH_RISE = 0.15;
+/** Smaller steps back do not end a rise or a fall. */
+const TURN = 0.005;
+/** Sparse kick-led music: 100 ms kicks well above a quiet bass bed. */
+const KICK_MS = 100;
+const KICK_DB = -42;
+const BED_DB = -65;
+
+interface BrightnessSample {
+  t: number;
+  value: number;
+}
+
 function fakeAnalyser(sampleRate = 48000): AnalyserNode {
   return {
     frequencyBinCount: 2048,
@@ -45,10 +68,48 @@ function brightness(target: HTMLElement): number {
   return match ? Number(match[1]) : 1;
 }
 
+/** Settles the bass bed for 3 s, then kicks on every beat and reads each frame. */
+function playKicks(target: HTMLElement, bpm: number, durationMs: number): BrightnessSample[] {
+  mocks.bassDb = BED_DB;
+  vi.advanceTimersByTime(3_000);
+  const beatMs = 60_000 / bpm;
+  const trace: BrightnessSample[] = [];
+  for (let t = 0; t < durationMs; t += FRAME_MS) {
+    mocks.bassDb = t % beatMs < KICK_MS ? KICK_DB : BED_DB;
+    vi.advanceTimersByTime(FRAME_MS);
+    trace.push({ t: t + FRAME_MS, value: brightness(target) });
+  }
+  return trace;
+}
+
+/** Each rise from a trough to the next peak, with the time it starts. */
+function rises(trace: readonly BrightnessSample[]): { start: number; size: number }[] {
+  const found: { start: number; size: number }[] = [];
+  let trough = trace[0]!;
+  let peak = trace[0]!;
+  let rising = false;
+  for (const sample of trace) {
+    if (rising) {
+      if (sample.value >= peak.value) peak = sample;
+      else if (peak.value - sample.value > TURN) {
+        found.push({ start: trough.t, size: peak.value - trough.value });
+        rising = false;
+        trough = sample;
+      }
+    } else if (sample.value <= trough.value) trough = sample;
+    else if (sample.value - trough.value > TURN) {
+      rising = true;
+      peak = sample;
+    }
+  }
+  if (rising) found.push({ start: trough.t, size: peak.value - trough.value });
+  return found;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-    setTimeout(() => callback(Date.now()), 16),
+    setTimeout(() => callback(Date.now()), FRAME_MS),
   );
   vi.stubGlobal('cancelAnimationFrame', (handle: number) => clearTimeout(handle));
   resetState();
@@ -123,14 +184,46 @@ describe('screensaver bass glow', () => {
       mocks.bassDb = -60;
       const target = document.createElement('div');
       const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
-      vi.advanceTimersByTime(150);
+      // Read after the opening swell leaves its capped attack, so the level of
+      // the band rather than the cap sets the brightness: averaging one bin
+      // above 140 Hz would read lower here.
+      vi.advanceTimersByTime(1_000);
       const value = brightness(target);
       stop();
       return value;
     });
-    expect(measured[0]).toBeGreaterThan(1.2);
+    for (const value of measured) expect(value).toBeCloseTo(1.194, 2);
     expect(measured[1]).toBeCloseTo(measured[0]!, 3);
     expect(measured[2]).toBeCloseTo(measured[0]!, 3);
+  });
+
+  it('lets fast kicks flash no more than three times in any second', () => {
+    const target = document.createElement('iframe');
+    const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
+
+    const flashes = rises(playKicks(target, 210, 4_000))
+      .filter((rise) => rise.size > FLASH_RISE + BRIGHTNESS_ROUNDING)
+      .map((rise) => rise.start);
+    // The kicks still flash, but never four times within one second. Each
+    // pair listed is the start of the first and the fourth flash in ms.
+    expect(flashes.length).toBeGreaterThan(0);
+    expect(
+      flashes
+        .slice(3)
+        .flatMap((start, i) => (start - flashes[i]! < 1_000 ? [[flashes[i], start]] : [])),
+    ).toEqual([]);
+    stop();
+  });
+
+  it('keeps a full pulse on every kick at 120 BPM', () => {
+    const target = document.createElement('iframe');
+    const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
+
+    // Two kicks a second stay under the flash limit, so none is held back.
+    const pulses = rises(playKicks(target, 120, 4_000)).map((rise) => rise.size);
+    expect(pulses).toHaveLength(8);
+    expect(Math.min(...pulses)).toBeGreaterThan(FLASH_RISE + BRIGHTNESS_ROUNDING);
+    stop();
   });
 
   it('rejects the noise floor and caps even over-range input at 38 percent', () => {

@@ -87,6 +87,26 @@ async function holdRoomCodes(page: Page): Promise<Array<() => void>> {
   return codes;
 }
 
+// A camera request that never settles keeps the scanner open without a capture
+// device, with or without navigator.mediaDevices in the engine. Closing it then
+// runs the same code as a camera error and the close 420 ms after a scan.
+async function holdCameraRequest(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const getUserMedia = () => new Promise<MediaStream>(() => {});
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        configurable: true,
+        value: getUserMedia,
+      });
+    } else {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia },
+      });
+    }
+  });
+}
+
 for (const mode of ['tab', 'standalone'] as const) {
   test.describe(`iPhone setup QR motion in a ${mode}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -212,6 +232,74 @@ for (const mode of ['tab', 'standalone'] as const) {
       await expect(scan).toBeDisabled();
       await expect(spinner).toHaveCSS('opacity', '1');
       await expect(camera).toBeHidden();
+    });
+
+    test('closing the QR camera brings the camera icon back without a spinner fade', async ({
+      page,
+    }) => {
+      await holdCameraRequest(page);
+      await page.goto('/');
+      await waitForBootstrapReady(page);
+      const scan = page.locator('#btn-setup-qr-scan');
+      const camera = scan.locator('.setup-qr-scan-symbol');
+      const spinner = scan.locator('.setup-qr-join-spinner');
+      const cameraView = page.locator('#setup-qr-camera');
+      await page.locator('#btn-setup-guest').click();
+      await expect(spinner).toHaveCSS('opacity', '1');
+      await releaseFakeYtReadiness(page, 'player');
+      await expect(scan).toBeEnabled();
+      await expect(camera).toHaveCSS('opacity', '1');
+      await expect(spinner).toHaveClass(/\bis-paused\b/);
+
+      await scan.click();
+      await expect(cameraView).toBeVisible();
+      // Let any fade of the covered indicators finish while the camera is open.
+      await expect
+        .poll(() =>
+          scan.evaluate((control) =>
+            Array.from(control.querySelectorAll('.setup-qr-indicator')).some((indicator) =>
+              indicator.getAnimations().some((animation) => animation instanceof CSSTransition),
+            ),
+          ),
+        )
+        .toBe(false);
+      // The open camera covers the scan button. A hidden button that stays
+      // rendered there fades its busy spinner in under the camera.
+      expect.soft(await scan.evaluate((control) => getComputedStyle(control).display)).toBe('none');
+
+      // Read the indicators in the task that closes the camera, before a frame.
+      const closing = await page.evaluateHandle(() => {
+        const control = document.getElementById('btn-setup-qr-scan')!;
+        const target = control.querySelector('.setup-qr-join-spinner')!;
+        const symbol = control.querySelector('.setup-qr-scan-symbol')!;
+        let shown: { spinnerFading: boolean; cameraOpacity: string } | null = null;
+        const observer = new MutationObserver(() => {
+          if (control.hidden || shown) return;
+          shown = {
+            spinnerFading: target
+              .getAnimations()
+              .some(
+                (animation) =>
+                  animation instanceof CSSTransition && animation.transitionProperty === 'opacity',
+              ),
+            cameraOpacity: getComputedStyle(symbol).opacity,
+          };
+        });
+        observer.observe(control, { attributes: true, attributeFilter: ['hidden'] });
+        return {
+          stop: () => {
+            observer.disconnect();
+            return shown;
+          },
+        };
+      });
+      await page.locator('#btn-setup-qr-close').click();
+      await expect(cameraView).toBeHidden();
+      await expect(scan).toBeVisible();
+      expect(await closing.evaluate((probe) => probe.stop())).toEqual({
+        spinnerFading: false,
+        cameraOpacity: '1',
+      });
     });
   });
 }

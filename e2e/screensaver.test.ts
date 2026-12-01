@@ -1158,6 +1158,10 @@ test('brightens visibly and smoothly with ordinary bass while a file plays, exce
   expect(await readState(page, 'playback.activity')).toBe('playing');
 
   // A continuous bass bed settles low enough that kicks above it visibly pulse.
+  // The bed opens with a swell that is still fading two seconds in, so the bed
+  // is read on the last frame before a kick 3.5 s in. The kick lasts 160 ms
+  // from the frame that starts it, and its peak is read over the 400 ms after,
+  // so a late or dropped frame neither shortens the kick nor misses its peak.
   const bedContrast = await page.evaluate(async () => {
     const node = document.querySelector<HTMLIFrameElement>('#screensaver-overlay iframe')!;
     const read = () => {
@@ -1166,23 +1170,30 @@ test('brightens visibly and smoothly with ordinary bass while a file plays, exce
     };
     const start = performance.now();
     let bed = 1;
+    let kickStart: number | null = null;
     let kickPeak = 1;
     await new Promise<void>((resolve) => {
       const step = (now: number) => {
         const t = now - start;
-        const kicking = t >= 1_800 && t < 1_960;
+        if (kickStart === null && t >= 3_500) kickStart = t;
+        const sinceKick = kickStart === null ? -1 : t - kickStart;
+        const kicking = sinceKick >= 0 && sinceKick < 160;
         Object.assign(window, { __syntheticBassDb: kicking ? -42 : -55 });
         const value = read();
-        if (t >= 1_500 && t < 1_800) bed = value;
-        if (t >= 1_800 && t < 2_050 && value > kickPeak) kickPeak = value;
-        if (t < 2_050) requestAnimationFrame(step);
+        if (kickStart === null) bed = value;
+        else kickPeak = Math.max(kickPeak, value);
+        if (sinceKick < 400) requestAnimationFrame(step);
         else resolve();
       };
       requestAnimationFrame(step);
     });
     return { bed, kickPeak };
   });
-  expect(bedContrast.bed).toBeLessThan(1.1);
+  await testInfo.attach('bass-bed-contrast', {
+    body: JSON.stringify(bedContrast),
+    contentType: 'application/json',
+  });
+  expect(bedContrast.bed).toBeLessThan(1.06);
   expect(bedContrast.kickPeak - bedContrast.bed).toBeGreaterThan(0.12);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -2750,6 +2750,57 @@ describe('leased PRO clock estimates', () => {
     },
   );
 
+  it('decides a single caller budget on one reading of both clocks, so a move between two readings cannot leave the caller waiting', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    try {
+      await vi.advanceTimersByTimeAsync(2_000);
+      const settled = vi.fn();
+      const acquired = bridge.acquireClock({ fresh: true, timeoutMs: 150 }).then(settled);
+      const first = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(60);
+      answerClockStamps(socket, first, 3_030, 3_030);
+      const roundId = clockRecords('clock-sample').at(-1)?.roundId;
+      expect(roundId).toEqual(expect.any(Number));
+      await vi.advanceTimersByTimeAsync(80);
+      // The second request (sent at 80 ms) is still out when the budget ends
+      // at 150 ms. From here, every monotonic reading after the first lands
+      // 100 ms behind: a move that only a second reading would see.
+      const monotonicNow = performance.now.bind(performance);
+      let readings = 0;
+      const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => {
+        readings += 1;
+        return readings === 1 ? monotonicNow() : monotonicNow() - 100;
+      });
+      try {
+        await vi.advanceTimersByTimeAsync(10);
+      } finally {
+        nowSpy.mockRestore();
+      }
+      // The budget's decision takes the best on its one reading.
+      expect(settled).toHaveBeenCalledOnce();
+      await acquired;
+      expect(settled.mock.calls[0]?.[0]).toMatchObject({
+        sampleId: requestIdOf(first),
+        offsetMs: 0,
+        rttMs: 60,
+        source: 'ready',
+      });
+      expect(clockRecords('clock-discontinuity')).toEqual([]);
+      expect(clockRecords('clock-round')).toEqual([
+        {
+          generation: 1,
+          roundId,
+          sampleId: requestIdOf(first),
+          reason: 'complete',
+          responseCount: 1,
+        },
+      ]);
+    } finally {
+      bridge.disconnect();
+    }
+  });
+
   it('checks a shared READY round best before a short budget takes it across a wall-clock step', async () => {
     const bridge = new ServerProRoomNetworkBridge();
     const socket = await openBridge(bridge);

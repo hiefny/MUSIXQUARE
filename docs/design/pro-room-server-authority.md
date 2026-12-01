@@ -307,24 +307,47 @@ with `serverReceivedAtMs` (t1, the frame's arrival, stamped before anything
 awaits) and `serverSentAtMs` (t2, stamped at the send), both integer
 milliseconds. With its own receive time t3 the browser computes the RFC 5905
 offset ((t1 - t0) + (t2 - t3)) / 2 and delay (t3 - t0) - (t2 - t1). It refuses
-a sample whose server stamps run backwards, whose server hold exceeds the round
-trip, or whose wall-clock round trip differs from the monotonic one by more
-than 50 ms; when the two clocks move apart by more than 50 ms between two
-accepted samples, it clears the older candidates and an open READY round's
-earlier responses (an issued READY decision stays as it is). It keeps the
-lowest-delay sample in the current sampling window, samples at
-0/120/300/700/1,500 ms after connect, refreshes the window every 30 seconds,
-and maps PREPARE deadlines and COMMIT timestamps through that offset. A sample
-is READY-fresh for five seconds.
+a sample whose wall-clock round trip differs from the monotonic one by more
+than 50 ms, whose server stamps run backwards, or whose server hold exceeds the
+round trip, checked in that order. It keeps the lowest-delay sample in the
+current sampling window, samples at 0/120/300/700/1,500 ms after connect,
+refreshes the window every 30 seconds, and maps PREPARE deadlines and COMMIT
+timestamps through that offset. A sample is READY-fresh for five seconds.
+
+Each candidate keeps its receipt on both device clocks (t3 on `Date.now()` and
+on `performance.now()`). Every reply that matches a pending request, refused or
+not, is a new reading of both clocks: before the reply itself is judged, each
+candidate whose wall time moved more than 50 ms against its monotonic time
+since its own receipt (a step, or a pause only one clock counted) is dropped.
+Measuring each candidate from its own receipt keeps moves of 50 ms or less from
+adding up unnoticed, and a refused reply that spans a step still drops the
+samples from before it. An open READY round whose best sample is dropped starts
+its tally again. Each detection is recorded once (`clock-discontinuity`),
+measured against the newest sample dropped. The check runs only at such a
+reading and at a READY decision, never when a candidate is read: after a device
+sleep that paused the monotonic clock it would drop valid candidates at every
+read. So after a step that only a refused reply shows, the pool can stay empty
+until the next accepted sample (a scheduled connection or 30-second refresh
+request, or a fresh READY round), and a passive acquisition fails closed
+instead of playing off by the step. An issued lease, the READY decision
+included, stays as it is, and fresh acquisitions keep reusing a READY decision
+for its five seconds.
 
 Fresh calibration sends requests at 0/80/180 ms. Two usable responses finish the
 round early with the lowest-delay estimate; otherwise 220 ms ends sample
 selection only if a usable response has arrived (a refused sample is not one).
-With no usable response yet, the round remains pending until its first one or
-the callers' individual bounded budgets. Expired/aborted callers cannot cancel
-a surviving caller's wait, and each success still checks that caller's server
-deadline. Disconnecting or closing the last wait discards
-the round's outstanding requests, so late replies cannot revive it.
+Before a decision uses the round's best (on the second usable response, at the
+window, or when a caller's budget takes it), the best is compared with both
+clocks again, because a slow route may not have shown a step yet; a best that
+moved is dropped as above and the round keeps waiting. With no usable response
+yet, the round remains pending until its first one or the callers' individual
+bounded budgets while a request is still out. Past its window with no usable
+response and no request left to answer, it closes as cancelled at once: its
+callers get no clock, and the next fresh caller starts its own burst.
+Expired/aborted callers cannot cancel a surviving caller's wait, and each
+success still checks that caller's server deadline. Disconnecting or closing
+the last wait discards the round's outstanding requests, so late replies cannot
+revive it.
 
 A browser may prepare media without a fresh sample, but it reports READY only
 after calibration is fresh at the decision boundary; otherwise it reports

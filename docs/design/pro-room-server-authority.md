@@ -352,11 +352,13 @@ nothing. It ends with a decision on the round's lowest-delay sample at the first
 usable reply that brings the best within those 20 ms, once no request still out
 could come back faster (each is answered, refused or expired, or past its send
 plus the best's delay, a horizon that moves as the best improves), or at a
-caller's budget. The other sample is only a reference for the delay the route
-allows, never the round's result: with none, the round decides as before; a
-uniformly slow route, whose samples are as slow, decides on its first usable
-reply past the window as before; and a round whose replies are all slow decides
-on its best. Before a decision uses the round's best, the best is compared with
+caller's budget. A wait never carries the decision past a server deadline that
+deciding at once would meet for one of its callers. The other sample is only a
+reference for the delay the route allows, never the round's result: with none,
+the round decides as before; a uniformly slow route, whose samples are as slow,
+decides on its first usable reply past the window as before; and a round whose
+replies are all slow decides on its best.
+Before a decision uses the round's best, the best is compared with
 one reading of both clocks. A decision on a reply (the second usable response, a
 usable one past the window or during a wait, or a refused or expired reply that
 reaches a round past its window or waiting) uses that reply's receipt, which the
@@ -380,12 +382,14 @@ decodes. It joins a round still open for the work the PREPARE replaces (a
 PREPARE delivered with no CANCEL first, or a reconciliation) before that work's
 wait ends, reports READY once both the media and the round are done, keeps that
 decision for its COMMIT, and ends the wait at once when its media cannot play.
-A browser may prepare media without a fresh sample, but it reports READY only
-after calibration is fresh at the decision boundary; otherwise it reports
-failed and later uses exact-checkpoint catch-up. READY v1 reports only
-`ready | failed`, not an asserted uncertainty value. Existing platform-specific
-YouTube output-delay compensation remains local execution data and must not
-change the canonical room timeline.
+A browser may prepare media without a fresh sample. Since 9.0.851, with that
+round opened at acceptance, it reports READY only with the decision the round
+selected (READY-fresh when selected), which the transition keeps through its
+media preparation and its COMMIT, and only while that decision meets the PREPARE
+deadline; otherwise it reports failed and later uses exact-checkpoint catch-up.
+READY v1 reports only `ready | failed`, not an asserted uncertainty value.
+Existing platform-specific YouTube output-delay compensation remains local
+execution data and must not change the canonical room timeline.
 
 ### 6. PREPARE → READY → COMMIT
 

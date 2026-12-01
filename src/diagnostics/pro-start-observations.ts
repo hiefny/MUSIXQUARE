@@ -141,7 +141,7 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
   // A clock discontinuity's move: since the dropped sample's receipt or its send.
   measuredFrom: new Set(['receipt', 'send']),
   // How a READY round that waited past a slow best came to decide.
-  waitEnd: new Set(['within-tolerance', 'no-faster-reply', 'no-reference', 'budget']),
+  waitEnd: new Set(['within-tolerance', 'no-faster-reply', 'no-reference', 'budget', 'deadline']),
   reason: new Set([
     'eligible',
     'hidden',

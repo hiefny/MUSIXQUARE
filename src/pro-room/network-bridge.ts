@@ -19,9 +19,11 @@ const CLOCK_READY_DECISION_WINDOW_MS = 220;
 // How far a READY round's best delay may sit above the lowest delay among
 // this connection's other samples of the last CLOCK_CANDIDATE_MAX_AGE_MS
 // before a due decision waits for the round's own requests already out. A
-// reply held on one side by d ms moves its offset by d / 2, so a decision
-// that does not wait lets at most 10 ms of such a hold through beyond the
-// reference's own.
+// reply held on one side by d ms moves its offset by d / 2, so only a best
+// within this margin carries at most 10 ms of such a hold beyond the
+// reference's own. A round with nothing still out that could beat its best,
+// with no reference, at a sole caller's budget, or whose wait would miss a
+// caller's server deadline decides on its best whatever the excess.
 const CLOCK_READY_EXCESS_DELAY_MS = 20;
 const CLOCK_READY_FRESHNESS_MS = 5_000;
 const CLOCK_WAIT_MAX_MS = 10_000;
@@ -141,7 +143,8 @@ interface ClockMove {
 }
 
 /** How a READY round that waited past a slow best came to decide. */
-type ClockRoundWaitEnd = 'within-tolerance' | 'no-faster-reply' | 'no-reference' | 'budget';
+type ClockRoundWaitEnd =
+  'within-tolerance' | 'no-faster-reply' | 'no-reference' | 'budget' | 'deadline';
 
 /** A READY round waiting past a slow best for its own requests already out. */
 interface ClockRoundWait {
@@ -1134,11 +1137,15 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * A refused or expired reply is not a response, but it has left its round.
    * Past the window, or while the round waits past a slow best, the round
    * decides again on that reply's receipt, the reading every sample was just
-   * compared with: on its best once nothing still out can come back faster,
-   * waiting while something can, or closing as cancelled at once with
-   * neither a usable best nor a request left, so its callers fail closed now
-   * instead of at their budgets and the next fresh caller starts its own
-   * burst. Before its window a round that is not waiting waits for it.
+   * compared with: on its best once nothing still out can come back faster
+   * (or once waiting would miss a server deadline one of its callers could
+   * still meet), waiting while something can. Past its window, a round with
+   * neither a usable best nor a request left closes as cancelled at once, so
+   * its callers fail closed now instead of at their budgets and the next
+   * fresh caller starts its own burst. A round that began waiting before its
+   * window and then loses everything (a step drops its best, and its last
+   * request is refused or expires) closes at the window. Before its window a
+   * round that is not waiting waits for it.
    */
   #reconsiderClockRound(round: ClockCalibrationRound | null, reading: ClockReading): void {
     if (round && (round.decisionWindowElapsed || round.wait !== null)) {
@@ -1275,7 +1282,14 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * could still come back faster than that best: until the latest such send
    * plus the best's delay (the horizon, re-armed as the best improves), a
    * reply that brings the best within the margin, or a caller's budget. With
-   * no other sample it decides as before. Uses the decision's one reading.
+   * no other sample it decides as before. It never waits when deciding now
+   * meets a server deadline of one of the round's callers that deciding at
+   * the horizon would miss ('deadline'); a caller already past its deadline
+   * does not stop the wait. The horizon only moves earlier while the round
+   * waits, and every due decision runs this check again, so a caller that
+   * joins a waiting round is checked at the round's next due decision: a
+   * reply, its window or its horizon. Uses the decision's one reading, which
+   * also places the horizon on the wall clock.
    */
   #waitsPastSlowClockBest(
     round: ClockCalibrationRound,
@@ -1300,6 +1314,20 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       horizonMs = Math.max(horizonMs, latestMs);
     }
     if (outstandingRequestCount === 0) return 'no-faster-reply';
+    // The horizon on the wall clock, through the decision's one reading.
+    const horizonWallMs = at.wallMs + (horizonMs - at.monotonicMs);
+    for (const waiter of this.#clockWaiters) {
+      if (waiter.generation !== round.generation || waiter.roundId !== round.id) continue;
+      // Decide now when that meets this caller's server deadline and the
+      // horizon would not. A caller already past its deadline does not stop
+      // the wait.
+      if (
+        at.wallMs + best.offsetMs <= waiter.serverDeadlineAtMs &&
+        horizonWallMs + best.offsetMs > waiter.serverDeadlineAtMs
+      ) {
+        return 'deadline';
+      }
+    }
     if (round.wait === null) {
       round.wait = { sinceMonotonicMs: at.monotonicMs, horizonTimer: null };
       recordProStartObservation('clock-round', {
@@ -1348,9 +1376,11 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * with both device clocks on the decision's one reading (the deciding
    * reply's receipt, or a fresh reading). Unless a sole caller's budget
    * decides, a best clearly slower than this connection's recent lowest
-   * delay waits instead for the round's own requests already out
+   * delay waits instead for the round's own requests already out, never past
+   * a server deadline that deciding now meets for one of its callers
    * (#waitsPastSlowClockBest). Without a usable best the round keeps waiting
-   * while it can still get one, and closes as cancelled once it cannot.
+   * while it can still get one, and closes as cancelled once it cannot and
+   * its window has passed.
    */
   #finalizeClockCalibrationRound(
     round: ClockCalibrationRound,

@@ -335,18 +335,20 @@ sleep that paused the monotonic clock it would drop valid candidates at every
 read. So after a step that only a refused reply shows, the pool can stay empty
 until the next accepted sample (a scheduled connection or 30-second refresh
 request, or a fresh READY round). An issued lease, the READY decision included,
-stays as it is: for its five seconds a READY decision is what
-`captureClockSnapshot` and every acquisition, passive or fresh, return, across
-such a step too. Past them, while the pool is empty, a passive acquisition
-fails closed instead of playing off by the step.
+stays as it is: for its five seconds on the wall clock a READY decision is
+what `captureClockSnapshot` and every acquisition, passive or fresh, return,
+across such a step too. Past them, while the pool is empty, a passive
+acquisition fails closed instead of playing off by the step.
 
 Fresh calibration sends requests at 0/80/180 ms. Two usable responses finish the
 round early with the lowest-delay estimate; otherwise 220 ms ends sample
 selection only if a usable response has arrived (a refused sample is not one).
-Before a decision uses the round's best (on the second usable response, at the
-window, or when a caller's budget takes it), the best is compared with both
-clocks again, because a slow route may not have shown a step yet; a best that
-moved is dropped as above and the round keeps waiting. With no usable response
+Before a decision uses the round's best, the best is compared with one reading
+of both clocks. A decision on a reply (the second usable response, or a usable
+one past the window) uses that reply's receipt, which the check above has just
+compared every sample with; the window and a caller's budget take a fresh
+reading, because a slow route may not have shown a step yet. A best that moved
+is dropped as above and the round keeps waiting. With no usable response
 yet, the round remains pending until its first one or the callers' individual
 bounded budgets while a request is still out. Past its window with no usable
 response and no request left to answer, it closes as cancelled at once: its

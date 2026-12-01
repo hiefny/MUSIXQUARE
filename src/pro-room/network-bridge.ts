@@ -118,6 +118,12 @@ interface ClockCandidate {
   readonly receivedMonotonicMs: number;
 }
 
+/** One reading of both device clocks: Date.now() and performance.now(). */
+interface ClockReading {
+  readonly wallMs: number;
+  readonly monotonicMs: number;
+}
+
 /** How far each device clock advanced since a sample's receipt or send. */
 interface ClockMove {
   measuredFrom: 'receipt' | 'send';
@@ -957,7 +963,11 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         round.bestSnapshot = sample;
       }
       if (round.responseCount >= CLOCK_READY_MIN_RESPONSES || round.decisionWindowElapsed) {
-        this.#finalizeClockCalibrationRound(round);
+        // Decide on this receipt's reading, which every sample was just compared with.
+        this.#finalizeClockCalibrationRound(round, {
+          wallMs: t3,
+          monotonicMs: receivedPerformanceMs,
+        });
       }
     }
     const selected = this.captureClockSnapshot();
@@ -993,11 +1003,11 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    *
    * A step that only a refused reply shows can leave the pool empty until the
    * next accepted sample (a scheduled connection or 30 s refresh request, or
-   * a fresh READY round). While a READY decision is within its five seconds,
-   * captureClockSnapshot and every acquisition, passive or fresh, still
-   * return it. Otherwise passive acquisitions, which only observe requests
-   * already scheduled, fail closed instead of playing off by the step.
-   * The check runs at such a reading only, never when a candidate is read
+   * a fresh READY round). While a READY decision is within its five seconds
+   * on the wall clock, captureClockSnapshot and every acquisition, passive or
+   * fresh, still return it. Otherwise passive acquisitions, which only
+   * observe requests already scheduled, fail closed instead of playing off by
+   * the step. The check runs at such a reading only, never when a candidate is read
    * (captureClockSnapshot, passive acquireClock): after a device sleep that
    * paused performance.now(), it would drop valid candidates at every read.
    */
@@ -1080,13 +1090,22 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
   }
 
   /**
-   * A READY decision (the second usable response, the decision window, or a
-   * caller's budget) compares the round's best with both clocks before using
-   * it: on a slow route no reply may have shown a step yet.
+   * A READY decision compares the round's best with one reading of both
+   * clocks before using it. A decision on a reply (the second usable
+   * response, or a usable one past the window) passes that reply's receipt,
+   * which the receipt check has just compared every sample with, so a move
+   * between two readings microseconds apart cannot undo a response it has
+   * just counted. The decision window, a caller's budget and a shared
+   * hand-off take a fresh reading: on a slow route no reply may have shown a
+   * step yet.
    */
-  #recheckClockRoundBest(round: ClockCalibrationRound): void {
+  #recheckClockRoundBest(round: ClockCalibrationRound, reading?: ClockReading): void {
     if (round === this.#clockCalibrationRound && round.bestSnapshot) {
-      this.#dropClockSamplesAcrossStep(Date.now(), performance.now(), null);
+      this.#dropClockSamplesAcrossStep(
+        reading?.wallMs ?? Date.now(),
+        reading?.monotonicMs ?? performance.now(),
+        null,
+      );
     }
   }
 
@@ -1202,14 +1221,16 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
 
   /**
    * Decide a READY round on its best sample, once that best still agrees
-   * with both device clocks. Without a usable best the round keeps waiting
-   * while it can still get one, and closes as cancelled once it cannot.
+   * with both device clocks on the decision's one reading (the deciding
+   * reply's receipt, or a fresh reading). Without a usable best the round
+   * keeps waiting while it can still get one, and closes as cancelled once
+   * it cannot.
    */
-  #finalizeClockCalibrationRound(round: ClockCalibrationRound): void {
+  #finalizeClockCalibrationRound(round: ClockCalibrationRound, reading?: ClockReading): void {
     if (round !== this.#clockCalibrationRound || round.generation !== this.#generation) {
       return;
     }
-    this.#recheckClockRoundBest(round);
+    this.#recheckClockRoundBest(round, reading);
     const snapshot = round.bestSnapshot;
     if (!snapshot && !isDeadClockRound(round)) return;
     if (snapshot) {

@@ -1366,13 +1366,6 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       this.#settleClockWaiter(waiter, null, 'timeout');
       return;
     }
-    // Handing the round's best to this caller is a READY decision too.
-    this.#recheckClockRoundBest(round);
-    if (!Number.isFinite(round.bestRttMs) || round.bestReceivedAtMs <= 0) {
-      this.#settleClockWaiter(waiter, null, 'timeout');
-      return;
-    }
-
     const otherRoundWaiters = [...this.#clockWaiters].some(
       (candidate) => candidate !== waiter && candidate.roundId === round.id,
     );
@@ -1380,8 +1373,16 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       // A short PREPARE remainder cannot wait out the normal 220ms decision
       // window. Finalize the best sample already available at its own bounded
       // budget instead of either missing the server deadline or discarding a
-      // usable estimate.
+      // usable estimate. Finalizing checks that best against both clocks on
+      // its one reading; when no usable best is left, this budget still ends.
       this.#finalizeClockCalibrationRound(round);
+      if (this.#clockWaiters.has(waiter)) this.#settleClockWaiter(waiter, null, 'timeout');
+      return;
+    }
+    // Handing the round's best to this caller is a READY decision too.
+    this.#recheckClockRoundBest(round);
+    if (!Number.isFinite(round.bestRttMs) || round.bestReceivedAtMs <= 0) {
+      this.#settleClockWaiter(waiter, null, 'timeout');
       return;
     }
     this.#settleClockWaiter(

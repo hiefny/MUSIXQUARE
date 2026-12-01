@@ -69,14 +69,17 @@ class FakeWebSocket {
       // These command-response tests model a reachable, calibrated server.
       queueMicrotask(() => {
         if (this.readyState !== FakeWebSocket.OPEN) return;
+        // One reading for both stamps: the server held the request for no time.
+        const serverTimeMs = Date.now();
         this.dispatch(
           'message',
           JSON.stringify({
             type: 'pro-clock',
-            version: 1,
+            version: 2,
             requestId,
             clientSentAtMs,
-            serverTimeMs: Date.now(),
+            serverReceivedAtMs: serverTimeMs,
+            serverSentAtMs: serverTimeMs,
           }),
         );
       });

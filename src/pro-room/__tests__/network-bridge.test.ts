@@ -396,24 +396,6 @@ function clockRequests(socket: FakeWebSocket): Array<Record<string, unknown>> {
     .filter((frame) => frame.channel === 'clock');
 }
 
-function answerClockRequest(
-  socket: FakeWebSocket,
-  request: Record<string, unknown>,
-  serverTimeMs: number,
-): void {
-  const payload = request.payload as Record<string, unknown>;
-  socket.dispatch(
-    'message',
-    JSON.stringify({
-      type: 'pro-clock',
-      version: 1,
-      requestId: payload.requestId,
-      clientSentAtMs: payload.clientSentAtMs,
-      serverTimeMs,
-    }),
-  );
-}
-
 /**
  * A four-timestamp reply (RFC 5905): the server's integer wall time at the
  * request's arrival (t1) and at the reply's send (t2).
@@ -436,6 +418,15 @@ function answerClockStamps(
       serverSentAtMs,
     }),
   );
+}
+
+/** A reply from a server that held the request for no time: t1 = t2. */
+function answerClockRequest(
+  socket: FakeWebSocket,
+  request: Record<string, unknown>,
+  serverTimeMs: number,
+): void {
+  answerClockStamps(socket, request, serverTimeMs, serverTimeMs);
 }
 
 function clockRecords(kind: 'clock-sample' | 'clock-discontinuity' | 'clock-round') {
@@ -1200,10 +1191,11 @@ describe('coordinator-free PRO server channel', () => {
       'message',
       JSON.stringify({
         type: 'pro-clock',
-        version: 1,
+        version: 2,
         requestId: 1,
         clientSentAtMs: 1_000,
-        serverTimeMs: 1_500,
+        serverReceivedAtMs: 1_500,
+        serverSentAtMs: 1_500,
       }),
     );
 

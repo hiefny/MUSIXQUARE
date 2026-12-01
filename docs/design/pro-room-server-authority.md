@@ -301,19 +301,29 @@ authority.
 ### 5. Server clock synchronization
 
 Audible scheduling uses the server clock, not another browser's clock. The
-client sends a `pro-clock` request ID and `clientSentAtMs` over its signaling
-socket; signaling echoes those fields with `serverTimeMs`. The browser computes
-an NTP-style midpoint offset and RTT, keeps the lowest-RTT sample in the current
-sampling window, samples at 0/120/300/700/1,500 ms after connect, refreshes the
-window every 30 seconds, and maps PREPARE deadlines and COMMIT timestamps
-through that offset. A sample is READY-fresh for five seconds.
+client sends a clock request ID and `clientSentAtMs` (t0) over its signaling
+socket; signaling answers with a version 2 `pro-clock` reply that echoes them
+with `serverReceivedAtMs` (t1, the frame's arrival, stamped before anything
+awaits) and `serverSentAtMs` (t2, stamped at the send), both integer
+milliseconds. With its own receive time t3 the browser computes the RFC 5905
+offset ((t1 - t0) + (t2 - t3)) / 2 and delay (t3 - t0) - (t2 - t1). It refuses
+a sample whose server stamps run backwards, whose server hold exceeds the round
+trip, or whose wall-clock round trip differs from the monotonic one by more
+than 50 ms; when the two clocks move apart by more than 50 ms between two
+accepted samples, it clears the older candidates and an open READY round's
+earlier responses (an issued READY decision stays as it is). It keeps the
+lowest-delay sample in the current sampling window, samples at
+0/120/300/700/1,500 ms after connect, refreshes the window every 30 seconds,
+and maps PREPARE deadlines and COMMIT timestamps through that offset. A sample
+is READY-fresh for five seconds.
 
-Fresh calibration sends requests at 0/80/180 ms. Two responses finish the round
-early with the lowest-RTT estimate; otherwise 220 ms ends sample selection only
-if a response has arrived. With no response yet, the round remains pending until
-its first response or the callers' individual bounded budgets. Expired/aborted
-callers cannot cancel a surviving caller's wait, and each success still checks
-that caller's server deadline. Disconnecting or closing the last wait discards
+Fresh calibration sends requests at 0/80/180 ms. Two usable responses finish the
+round early with the lowest-delay estimate; otherwise 220 ms ends sample
+selection only if a usable response has arrived (a refused sample is not one).
+With no usable response yet, the round remains pending until its first one or
+the callers' individual bounded budgets. Expired/aborted callers cannot cancel
+a surviving caller's wait, and each success still checks that caller's server
+deadline. Disconnecting or closing the last wait discards
 the round's outstanding requests, so late replies cannot revive it.
 
 A browser may prepare media without a fresh sample, but it reports READY only

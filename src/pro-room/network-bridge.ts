@@ -21,14 +21,22 @@ const CLOCK_WAIT_MAX_MS = 10_000;
 const CLOCK_CANDIDATE_MAX_AGE_MS = 60_000;
 const CLOCK_CANDIDATE_LIMIT = 16;
 const CLOCK_LATE_RESPONSE_MAX_AGE_MS = 5_000;
-// Diagnostic margins tolerate timer precision; neither changes clock selection or lease validity.
+// A diagnostic margin for timer precision; it never changes clock selection or lease validity.
 const CLOCK_COMPARISON_TOLERANCE_MS = 5;
+// How far the wall clock (Date.now) may move against the monotonic clock
+// (performance.now) during one ping, or between two accepted samples, before
+// the sample is refused or the older candidates are cleared. It never revokes
+// an issued lease, the READY decision included.
 const CLOCK_CONTINUITY_TOLERANCE_MS = 50;
+// The four-timestamp clock reply. Version 1 (up to 9.0.850) sent a midpoint.
+const CLOCK_REPLY_VERSION = 2;
 
 export interface ProRoomClockSnapshot {
   readonly generation: number;
   readonly sampleId: number;
+  /** Server minus device wall time, RFC 5905: ((t1 - t0) + (t2 - t3)) / 2. */
   readonly offsetMs: number;
+  /** RFC 5905 delay, the round trip without the server's hold: (t3 - t0) - (t2 - t1). */
   readonly rttMs: number;
   readonly sampledAtMs: number;
   readonly roundId: number | null;
@@ -99,6 +107,12 @@ interface ClockPendingSample {
   expiresAtMs: number | null;
 }
 
+interface ClockReceiveStamps {
+  generation: number;
+  wallMs: number;
+  monotonicMs: number;
+}
+
 interface ClockCalibrationRound {
   id: number;
   generation: number;
@@ -136,11 +150,24 @@ function isSafeIntegerBetween(value: unknown, minimum: number, maximum: number):
   );
 }
 
-/** A clock reply's server processing time, when it fits the measured round trip. */
-function serverProcessingWithin(value: unknown, roundTripMs: number): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= roundTripMs
-    ? value
-    : null;
+type ClockSampleRefusal =
+  'wall-monotonic-mismatch' | 'server-stamps-reversed' | 'server-hold-exceeds-round-trip';
+
+/** Why a matched four-timestamp exchange cannot be used, or null when it can. */
+function clockSampleRefusal(
+  wallElapsedMs: number,
+  monotonicElapsedMs: number,
+  serverHoldMs: number,
+): ClockSampleRefusal | null {
+  // A wall-clock step, or a pause only one clock counted, during the ping:
+  // t0 and t3 are not on one clock.
+  if (Math.abs(wallElapsedMs - monotonicElapsedMs) > CLOCK_CONTINUITY_TOLERANCE_MS) {
+    return 'wall-monotonic-mismatch';
+  }
+  if (serverHoldMs < 0) return 'server-stamps-reversed';
+  // The server cannot have held the request longer than the whole round trip.
+  if (serverHoldMs > wallElapsedMs) return 'server-hold-exceeds-round-trip';
+  return null;
 }
 
 function isProServerEventEnvelope(value: JsonRecord): value is JsonRecord & ProServerEventEnvelope {
@@ -258,6 +285,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
   #clockCalibrationRoundSequence = 0;
   #clockCalibrationRound: ClockCalibrationRound | null = null;
   #clockCandidates: ProRoomClockSnapshot[] = [];
+  #clockLastAccepted: ClockReceiveStamps | null = null;
   #clockConfirmed: ProRoomClockSnapshot | null = null;
   #clockSnapshotTokens = new WeakSet<ProRoomClockSnapshot>();
   #lastClockSelectionId: number | null = null;
@@ -601,6 +629,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     this.#clockPending.clear();
     this.#clockCalibrationRound = null;
     this.#clockCandidates = [];
+    this.#clockLastAccepted = null;
     this.#clockConfirmed = null;
     this.#lastClockSelectionId = null;
     this.#lastClockCandidateId = null;
@@ -686,6 +715,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         this.#clockPending.clear();
         this.#clockCalibrationRound = null;
         this.#clockCandidates = [];
+        this.#clockLastAccepted = null;
         this.#clockConfirmed = null;
         this.#clockReadyCalibratedAtMs = 0;
         batchSetState({ 'network.isConnecting': false });
@@ -748,113 +778,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       return;
     }
 
-    if (isRecord(value) && value.type === 'pro-clock' && value.version === 1) {
-      const requestId = value.requestId;
-      const clientSentAtMs = value.clientSentAtMs;
-      const serverTimeMs = value.serverTimeMs;
-      // The server's stamp is the midpoint of the frame's arrival and its
-      // reply, so it can end in .5 ms: this check must stay Number.isFinite,
-      // never an integer check like the other server times.
-      if (
-        !Number.isSafeInteger(requestId) ||
-        typeof clientSentAtMs !== 'number' ||
-        !Number.isFinite(clientSentAtMs) ||
-        typeof serverTimeMs !== 'number' ||
-        !Number.isFinite(serverTimeMs)
-      ) {
-        return;
-      }
-      const pending = this.#clockPending.get(requestId as number);
-      if (
-        !pending ||
-        pending.sentAtMs !== clientSentAtMs ||
-        pending.generation !== this.#generation
-      ) {
-        return;
-      }
-      this.#clockPending.delete(requestId as number);
-      const receivedAt = Date.now();
-      const receivedPerformanceMs = performance.now();
-      if (pending.expiresAtMs !== null && receivedAt > pending.expiresAtMs) {
-        recordProStartObservation('clock-sample', {
-          requestId: requestId as number,
-          generation: pending.generation,
-          roundId: pending.roundId,
-          reason: 'expired',
-        });
-        return;
-      }
-      const wallElapsedMs = receivedAt - pending.sentAtMs;
-      const monotonicElapsedMs = receivedPerformanceMs - pending.sentPerformanceMs;
-      // The server's own time between the request's arrival and its reply is
-      // not network delay, so the round trip that ranks samples leaves it out.
-      // Only a value inside this measured round trip counts; without one (an
-      // older server, or a bad value) the round trip is the whole wait. Its
-      // stamp is already the midpoint, so the offset formula stays the same.
-      const serverProcessingMs = serverProcessingWithin(value.serverProcessingMs, wallElapsedMs);
-      const rtt = Math.max(0, wallElapsedMs - (serverProcessingMs ?? 0));
-      const offset = serverTimeMs - (pending.sentAtMs + receivedAt) / 2;
-      const sample: ProRoomClockSnapshot = Object.freeze({
-        generation: pending.generation,
-        sampleId: requestId as number,
-        offsetMs: offset,
-        rttMs: rtt,
-        sampledAtMs: receivedAt,
-        roundId: pending.roundId,
-        source: pending.source,
-      });
-      this.#clockSnapshotTokens.add(sample);
-      this.#storeClockCandidate(sample);
-      recordProStartObservation('clock-sample', {
-        requestId: requestId as number,
-        sampleId: sample.sampleId,
-        generation: sample.generation,
-        roundId: sample.roundId,
-        source: sample.source,
-        sentAtMs: pending.sentAtMs,
-        receivedAtMs: receivedAt,
-        serverTimeMs,
-        serverProcessingMs,
-        sentPerformanceMs: pending.sentPerformanceMs,
-        receivedPerformanceMs,
-        wallElapsedMs,
-        monotonicElapsedMs,
-        continuityToleranceMs: CLOCK_CONTINUITY_TOLERANCE_MS,
-        clockContinuitySuspect:
-          Math.abs(wallElapsedMs - monotonicElapsedMs) > CLOCK_CONTINUITY_TOLERANCE_MS,
-        rttMs: rtt,
-        offsetMs: offset,
-        uncertaintyMs: rtt / 2,
-      });
-
-      const round = this.#clockCalibrationRound;
-      if (
-        pending.roundId !== null &&
-        round?.id === pending.roundId &&
-        round.generation === pending.generation
-      ) {
-        round.requestIds.delete(requestId as number);
-        round.responseCount += 1;
-        if (rtt <= round.bestRttMs) {
-          round.bestRttMs = rtt;
-          round.bestOffsetMs = offset;
-          round.bestReceivedAtMs = receivedAt;
-          round.bestSnapshot = sample;
-        }
-        if (round.responseCount >= CLOCK_READY_MIN_RESPONSES || round.decisionWindowElapsed) {
-          this.#finalizeClockCalibrationRound(round);
-        }
-      }
-      const selected = this.captureClockSnapshot();
-      if (selected) {
-        for (const waiter of [...this.#clockWaiters]) {
-          if (waiter.roundId !== null || waiter.generation !== this.#generation) continue;
-          this.#settleClockWaiter(
-            waiter,
-            Date.now() + selected.offsetMs <= waiter.serverDeadlineAtMs ? selected : null,
-          );
-        }
-      }
+    if (isRecord(value) && value.type === 'pro-clock') {
+      this.#acceptClockReply(value);
       return;
     }
 
@@ -880,6 +805,179 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         log.warn('[PRO] Realtime listener failed', error);
       }
     }
+  }
+
+  /**
+   * RFC 5905 four-timestamp exchange: t0 and t3 are this device's wall time
+   * at the request's send and the reply's receipt, t1 and t2 the server's
+   * integer wall time at the request's arrival and the reply's send. A reply
+   * of another version or shape is ignored and leaves its request pending.
+   */
+  #acceptClockReply(value: JsonRecord): void {
+    const requestId = value.requestId;
+    const clientSentAtMs = value.clientSentAtMs;
+    const t1 = value.serverReceivedAtMs;
+    const t2 = value.serverSentAtMs;
+    if (
+      value.version !== CLOCK_REPLY_VERSION ||
+      !Number.isSafeInteger(requestId) ||
+      typeof clientSentAtMs !== 'number' ||
+      !isSafeIntegerBetween(t1, 0, Number.MAX_SAFE_INTEGER) ||
+      !isSafeIntegerBetween(t2, 0, Number.MAX_SAFE_INTEGER)
+    ) {
+      return;
+    }
+    const pending = this.#clockPending.get(requestId as number);
+    if (
+      !pending ||
+      pending.sentAtMs !== clientSentAtMs ||
+      pending.generation !== this.#generation
+    ) {
+      return;
+    }
+    this.#clockPending.delete(requestId as number);
+    const t0 = pending.sentAtMs;
+    const t3 = Date.now();
+    const receivedPerformanceMs = performance.now();
+    if (pending.expiresAtMs !== null && t3 > pending.expiresAtMs) {
+      recordProStartObservation('clock-sample', {
+        requestId: requestId as number,
+        generation: pending.generation,
+        roundId: pending.roundId,
+        accepted: false,
+        reason: 'expired',
+      });
+      return;
+    }
+    const wallElapsedMs = t3 - t0;
+    const monotonicElapsedMs = receivedPerformanceMs - pending.sentPerformanceMs;
+    const serverHoldMs = t2 - t1;
+    const exchange = {
+      requestId: requestId as number,
+      generation: pending.generation,
+      roundId: pending.roundId,
+      source: pending.source,
+      sentAtMs: t0,
+      receivedAtMs: t3,
+      serverReceivedAtMs: t1,
+      serverSentAtMs: t2,
+      sentPerformanceMs: pending.sentPerformanceMs,
+      receivedPerformanceMs,
+      wallElapsedMs,
+      monotonicElapsedMs,
+      continuityToleranceMs: CLOCK_CONTINUITY_TOLERANCE_MS,
+    };
+    const refusal = clockSampleRefusal(wallElapsedMs, monotonicElapsedMs, serverHoldMs);
+    if (refusal) {
+      recordProStartObservation('clock-sample', { ...exchange, accepted: false, reason: refusal });
+      // Answered, so it leaves its READY round, but it is not one of the
+      // round's responses: the round waits for a usable sample.
+      const round = this.#clockCalibrationRound;
+      if (round?.id === pending.roundId && round.generation === pending.generation) {
+        round.requestIds.delete(requestId as number);
+      }
+      return;
+    }
+    // RFC 5905, nearby stamps first: each server stamp minus the device stamp
+    // next to it, the offset as their mean, and the delay as the round trip
+    // without the server's hold.
+    const towardServerMs = t1 - t0;
+    const backFromServerMs = t2 - t3;
+    const offsetMs = (towardServerMs + backFromServerMs) / 2;
+    const delayMs = wallElapsedMs - serverHoldMs;
+    const sample: ProRoomClockSnapshot = Object.freeze({
+      generation: pending.generation,
+      sampleId: requestId as number,
+      offsetMs,
+      rttMs: delayMs,
+      sampledAtMs: t3,
+      roundId: pending.roundId,
+      source: pending.source,
+    });
+    this.#clockSnapshotTokens.add(sample);
+    this.#clearClockCandidatesAcrossJump(sample, receivedPerformanceMs);
+    this.#storeClockCandidate(sample);
+    recordProStartObservation('clock-sample', {
+      ...exchange,
+      sampleId: sample.sampleId,
+      accepted: true,
+      rttMs: delayMs,
+      offsetMs,
+      uncertaintyMs: delayMs / 2,
+    });
+
+    const round = this.#clockCalibrationRound;
+    if (
+      pending.roundId !== null &&
+      round?.id === pending.roundId &&
+      round.generation === pending.generation
+    ) {
+      round.requestIds.delete(requestId as number);
+      round.responseCount += 1;
+      if (delayMs <= round.bestRttMs) {
+        round.bestRttMs = delayMs;
+        round.bestOffsetMs = offsetMs;
+        round.bestReceivedAtMs = t3;
+        round.bestSnapshot = sample;
+      }
+      if (round.responseCount >= CLOCK_READY_MIN_RESPONSES || round.decisionWindowElapsed) {
+        this.#finalizeClockCalibrationRound(round);
+      }
+    }
+    const selected = this.captureClockSnapshot();
+    if (selected) {
+      for (const waiter of [...this.#clockWaiters]) {
+        if (waiter.roundId !== null || waiter.generation !== this.#generation) continue;
+        this.#settleClockWaiter(
+          waiter,
+          Date.now() + selected.offsetMs <= waiter.serverDeadlineAtMs ? selected : null,
+        );
+      }
+    }
+  }
+
+  /**
+   * Between two accepted samples, a move of the wall clock against the
+   * monotonic clock (a step, or a pause only one clock counted) shifts
+   * Date.now() under every older candidate's offset. Clear those candidates,
+   * and the open READY round's tally, before the new sample is stored. An
+   * issued lease, the READY decision included, stays as it is.
+   */
+  #clearClockCandidatesAcrossJump(
+    sample: ProRoomClockSnapshot,
+    receivedPerformanceMs: number,
+  ): void {
+    const previous = this.#clockLastAccepted;
+    this.#clockLastAccepted = {
+      generation: sample.generation,
+      wallMs: sample.sampledAtMs,
+      monotonicMs: receivedPerformanceMs,
+    };
+    if (!previous || previous.generation !== sample.generation) return;
+    const wallDeltaMs = sample.sampledAtMs - previous.wallMs;
+    const monotonicDeltaMs = receivedPerformanceMs - previous.monotonicMs;
+    const clockJumpMs = wallDeltaMs - monotonicDeltaMs;
+    if (Math.abs(clockJumpMs) <= CLOCK_CONTINUITY_TOLERANCE_MS) return;
+    const clearedCandidateCount = this.#clockCandidates.length;
+    this.#clockCandidates = [];
+    const round = this.#clockCalibrationRound;
+    if (round?.generation === sample.generation) {
+      round.responseCount = 0;
+      round.bestRttMs = Number.POSITIVE_INFINITY;
+      round.bestOffsetMs = 0;
+      round.bestReceivedAtMs = 0;
+      round.bestSnapshot = null;
+    }
+    recordProStartObservation('clock-discontinuity', {
+      generation: sample.generation,
+      sampleId: sample.sampleId,
+      roundId: sample.roundId,
+      wallDeltaMs,
+      monotonicDeltaMs,
+      clockJumpMs,
+      continuityToleranceMs: CLOCK_CONTINUITY_TOLERANCE_MS,
+      clearedCandidateCount,
+    });
   }
 
   #scheduleClockBurst(generation: number): void {

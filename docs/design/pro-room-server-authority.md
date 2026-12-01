@@ -314,24 +314,31 @@ current sampling window, samples at 0/120/300/700/1,500 ms after connect,
 refreshes the window every 30 seconds, and maps PREPARE deadlines and COMMIT
 timestamps through that offset. A sample is READY-fresh for five seconds.
 
-Each candidate keeps its receipt on both device clocks (t3 on `Date.now()` and
-on `performance.now()`). Every reply that matches a pending request, refused or
-not, is a new reading of both clocks: before the reply itself is judged, each
-candidate whose wall time moved more than 50 ms against its monotonic time
-since its own receipt (a step, or a pause only one clock counted) is dropped.
-Measuring each candidate from its own receipt keeps moves of 50 ms or less from
-adding up unnoticed, and a refused reply that spans a step still drops the
-samples from before it. An open READY round whose best sample is dropped starts
-its tally again. Each detection is recorded once (`clock-discontinuity`),
-measured against the newest sample dropped. The check runs only at such a
+Each candidate keeps its send and its receipt on both device clocks (t0 and t3
+on `Date.now()`, and `performance.now()` at each). Every reply that matches a
+pending request, refused or not, is a new reading of both clocks: before the
+reply itself is judged, each candidate whose wall time moved more than 50 ms
+against its monotonic time since its own receipt (a step, or a pause only one
+clock counted), or since its own send, is dropped. The move since the send adds
+the move inside the candidate's own ping, which the per-ping check lets through
+with half of it in the offset. Measuring each candidate from both keeps moves
+of 50 ms or less, inside its ping or after it, from adding up unnoticed: they
+leave a kept candidate's offset off by at most 50 ms (half the move inside its
+ping plus the move since its receipt), beyond the uncertainty of its delay. A
+refused reply that spans a step still drops the samples from before it. An open
+READY round whose best sample is dropped starts its tally again. Each detection
+is recorded once (`clock-discontinuity`), against the newest sample dropped,
+with its move from that sample's receipt or, when only the move from its send
+is past 50 ms, from its send (`measuredFrom`). The check runs only at such a
 reading and at a READY decision, never when a candidate is read: after a device
 sleep that paused the monotonic clock it would drop valid candidates at every
 read. So after a step that only a refused reply shows, the pool can stay empty
 until the next accepted sample (a scheduled connection or 30-second refresh
-request, or a fresh READY round), and a passive acquisition fails closed
-instead of playing off by the step. An issued lease, the READY decision
-included, stays as it is, and fresh acquisitions keep reusing a READY decision
-for its five seconds.
+request, or a fresh READY round). An issued lease, the READY decision included,
+stays as it is: for its five seconds a READY decision is what
+`captureClockSnapshot` and every acquisition, passive or fresh, return, across
+such a step too. Past them, while the pool is empty, a passive acquisition
+fails closed instead of playing off by the step.
 
 Fresh calibration sends requests at 0/80/180 ms. Two usable responses finish the
 round early with the lowest-delay estimate; otherwise 220 ms ends sample

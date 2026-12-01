@@ -24,9 +24,9 @@ const CLOCK_LATE_RESPONSE_MAX_AGE_MS = 5_000;
 // A diagnostic margin for timer precision; it never changes clock selection or lease validity.
 const CLOCK_COMPARISON_TOLERANCE_MS = 5;
 // How far the wall clock (Date.now) may move against the monotonic clock
-// (performance.now) during one ping, or since a sample's receipt, before the
-// ping is refused or the sample is dropped. It never revokes an issued lease,
-// the READY decision included.
+// (performance.now) during one ping, or since a sample's send or receipt,
+// before the ping is refused or the sample is dropped. It never revokes an
+// issued lease, the READY decision included.
 const CLOCK_CONTINUITY_TOLERANCE_MS = 50;
 // The four-timestamp clock reply. Version 1 (up to 9.0.850) sent a midpoint.
 const CLOCK_REPLY_VERSION = 2;
@@ -107,15 +107,20 @@ interface ClockPendingSample {
   expiresAtMs: number | null;
 }
 
-/** An accepted sample and its receipt on the monotonic clock. */
+/** An accepted sample with its send and its receipt on both device clocks. */
 interface ClockCandidate {
   readonly snapshot: ProRoomClockSnapshot;
-  /** performance.now() at t3; snapshot.sampledAtMs is t3 on the wall clock. */
+  /** t0 on the wall clock; snapshot.sampledAtMs is t3. */
+  readonly sentAtMs: number;
+  /** performance.now() at t0. */
+  readonly sentMonotonicMs: number;
+  /** performance.now() at t3. */
   readonly receivedMonotonicMs: number;
 }
 
-/** How far each device clock advanced since a sample's receipt. */
+/** How far each device clock advanced since a sample's receipt or send. */
 interface ClockMove {
+  measuredFrom: 'receipt' | 'send';
   wallDeltaMs: number;
   monotonicDeltaMs: number;
   /** The wall clock's move against the monotonic clock: wallDeltaMs - monotonicDeltaMs. */
@@ -130,6 +135,8 @@ interface ClockCalibrationRound {
   responseCount: number;
   bestRttMs: number;
   bestOffsetMs: number;
+  bestSentAtMs: number;
+  bestSentMonotonicMs: number;
   bestReceivedAtMs: number;
   bestReceivedMonotonicMs: number;
   bestSnapshot: ProRoomClockSnapshot | null;
@@ -302,7 +309,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
   #clockPending = new Map<number, ClockPendingSample>();
   #clockCalibrationRoundSequence = 0;
   #clockCalibrationRound: ClockCalibrationRound | null = null;
-  // Accepted samples in arrival order, each with its receipt on both clocks.
+  // Accepted samples in arrival order, each with its send and receipt on both clocks.
   #clockCandidates: ClockCandidate[] = [];
   #clockConfirmed: ProRoomClockSnapshot | null = null;
   #clockSnapshotTokens = new WeakSet<ProRoomClockSnapshot>();
@@ -923,7 +930,12 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       source: pending.source,
     });
     this.#clockSnapshotTokens.add(sample);
-    this.#storeClockCandidate({ snapshot: sample, receivedMonotonicMs: receivedPerformanceMs });
+    this.#storeClockCandidate({
+      snapshot: sample,
+      sentAtMs: t0,
+      sentMonotonicMs: pending.sentPerformanceMs,
+      receivedMonotonicMs: receivedPerformanceMs,
+    });
     recordProStartObservation('clock-sample', {
       ...exchange,
       sampleId: sample.sampleId,
@@ -938,6 +950,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       if (delayMs <= round.bestRttMs) {
         round.bestRttMs = delayMs;
         round.bestOffsetMs = offsetMs;
+        round.bestSentAtMs = t0;
+        round.bestSentMonotonicMs = pending.sentPerformanceMs;
         round.bestReceivedAtMs = t3;
         round.bestReceivedMonotonicMs = receivedPerformanceMs;
         round.bestSnapshot = sample;
@@ -961,36 +975,63 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
   /**
    * Compare a new reading of both device clocks (a matched reply's receipt,
    * or the moment a READY decision uses its best) with each candidate's own
-   * receipt and with an open READY round's best. A sample whose wall time
-   * moved more than CLOCK_CONTINUITY_TOLERANCE_MS against its monotonic time
-   * since its receipt (a step, or a pause only one clock counted) holds an
-   * offset to a wall clock that is gone: drop it, and start the round's tally
-   * again when its best is one of them. Each sample is measured from its own
-   * receipt, so moves within the tolerance cannot add up unnoticed. Each
-   * detection is recorded once, measured against the newest sample dropped.
-   * An issued lease, the READY decision included, stays as it is.
+   * receipt and send, and with an open READY round's best. A sample whose
+   * wall time moved more than CLOCK_CONTINUITY_TOLERANCE_MS against its
+   * monotonic time since its receipt (a step, or a pause only one clock
+   * counted), or since its send, holds an offset to a wall clock that is
+   * gone: drop it, and start the round's tally again when its best is one of
+   * them. The move since the send adds the move inside the sample's own
+   * ping, which the per-ping check let through with half of it in the
+   * offset. Measured from both readings, moves within the tolerance, inside
+   * the ping or after it, cannot add up unnoticed: they leave a kept sample's
+   * offset off by at most the tolerance (half the move inside its ping plus
+   * the move since its receipt), beyond its delay's own uncertainty. Each
+   * detection is recorded once, against the newest sample dropped, with its
+   * move from its receipt or, when only the move from its send is past the
+   * tolerance, from its send (measuredFrom). An issued lease, the READY
+   * decision included, stays as it is.
    *
    * A step that only a refused reply shows can leave the pool empty until the
    * next accepted sample (a scheduled connection or 30 s refresh request, or
-   * a fresh READY round). Passive acquisitions, which only observe requests
-   * already scheduled, then fail closed instead of playing off by the step.
+   * a fresh READY round). While a READY decision is within its five seconds,
+   * captureClockSnapshot and every acquisition, passive or fresh, still
+   * return it. Otherwise passive acquisitions, which only observe requests
+   * already scheduled, fail closed instead of playing off by the step.
    * The check runs at such a reading only, never when a candidate is read
    * (captureClockSnapshot, passive acquireClock): after a device sleep that
    * paused performance.now(), it would drop valid candidates at every read.
    */
   #dropClockSamplesAcrossStep(wallMs: number, monotonicMs: number, requestId: number | null): void {
-    const moveSince = (receivedAtMs: number, receivedMonotonicMs: number): ClockMove | null => {
-      const wallDeltaMs = wallMs - receivedAtMs;
-      const monotonicDeltaMs = monotonicMs - receivedMonotonicMs;
+    const moveFrom = (
+      measuredFrom: ClockMove['measuredFrom'],
+      fromWallMs: number,
+      fromMonotonicMs: number,
+    ): ClockMove | null => {
+      const wallDeltaMs = wallMs - fromWallMs;
+      const monotonicDeltaMs = monotonicMs - fromMonotonicMs;
       const clockJumpMs = wallDeltaMs - monotonicDeltaMs;
       return Math.abs(clockJumpMs) > CLOCK_CONTINUITY_TOLERANCE_MS
-        ? { wallDeltaMs, monotonicDeltaMs, clockJumpMs }
+        ? { measuredFrom, wallDeltaMs, monotonicDeltaMs, clockJumpMs }
         : null;
     };
+    // The receipt first; the send adds the sample's own ping.
+    const moveAcross = (
+      sentAtMs: number,
+      sentMonotonicMs: number,
+      receivedAtMs: number,
+      receivedMonotonicMs: number,
+    ): ClockMove | null =>
+      moveFrom('receipt', receivedAtMs, receivedMonotonicMs) ??
+      moveFrom('send', sentAtMs, sentMonotonicMs);
     let newest: { sampleId: number; move: ClockMove } | null = null;
     const kept: ClockCandidate[] = [];
     for (const candidate of this.#clockCandidates) {
-      const move = moveSince(candidate.snapshot.sampledAtMs, candidate.receivedMonotonicMs);
+      const move = moveAcross(
+        candidate.sentAtMs,
+        candidate.sentMonotonicMs,
+        candidate.snapshot.sampledAtMs,
+        candidate.receivedMonotonicMs,
+      );
       // In arrival order, so the last one dropped is the newest.
       if (move) newest = { sampleId: candidate.snapshot.sampleId, move };
       else kept.push(candidate);
@@ -1000,7 +1041,12 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     const round = this.#clockCalibrationRound;
     let resetRoundId: number | null = null;
     if (round?.bestSnapshot && round.generation === this.#generation) {
-      const move = moveSince(round.bestReceivedAtMs, round.bestReceivedMonotonicMs);
+      const move = moveAcross(
+        round.bestSentAtMs,
+        round.bestSentMonotonicMs,
+        round.bestReceivedAtMs,
+        round.bestReceivedMonotonicMs,
+      );
       if (move) {
         // The best is normally one of the candidates just dropped.
         newest ??= { sampleId: round.bestSnapshot.sampleId, move };
@@ -1008,6 +1054,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         round.responseCount = 0;
         round.bestRttMs = Number.POSITIVE_INFINITY;
         round.bestOffsetMs = 0;
+        round.bestSentAtMs = 0;
+        round.bestSentMonotonicMs = 0;
         round.bestReceivedAtMs = 0;
         round.bestReceivedMonotonicMs = 0;
         round.bestSnapshot = null;
@@ -1021,6 +1069,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       sampleId: newest.sampleId,
       // The READY round whose tally started again, if any.
       roundId: resetRoundId,
+      // The newest dropped sample's own reading the move is measured from.
+      measuredFrom: newest.move.measuredFrom,
       wallDeltaMs: newest.move.wallDeltaMs,
       monotonicDeltaMs: newest.move.monotonicDeltaMs,
       clockJumpMs: newest.move.clockJumpMs,
@@ -1071,6 +1121,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       responseCount: 0,
       bestRttMs: Number.POSITIVE_INFINITY,
       bestOffsetMs: 0,
+      bestSentAtMs: 0,
+      bestSentMonotonicMs: 0,
       bestReceivedAtMs: 0,
       bestReceivedMonotonicMs: 0,
       bestSnapshot: null,

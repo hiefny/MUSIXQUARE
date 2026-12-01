@@ -132,6 +132,8 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
   purpose: new Set(['prepare', 'commit', 'restore', 'reconcile', 'catch-up']),
   state: new Set(['playing', 'paused', 'idle']),
   outcome: new Set(['selected', 'timeout', 'aborted', 'stale', 'retry']),
+  // A clock discontinuity's move: since the dropped sample's receipt or its send.
+  measuredFrom: new Set(['receipt', 'send']),
   reason: new Set([
     'eligible',
     'hidden',

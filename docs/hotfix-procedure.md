@@ -571,6 +571,43 @@ full-snapshot mutation route. Cached pre-cut clients are unsupported and must
 reload. Do not roll the PRO Worker back to a pre-v2 version: use a v2-aware
 forward fix or an explicit operator data-restore procedure instead.
 
+The PRO clock reply version 2 (App 9.0.851 / v851) is a coordinated hard cut
+between Signaling and the App, in both directions. The 9.0.851 Signaling Worker
+answers a PRO clock request only with a version 2 `pro-clock` reply (integer
+`serverReceivedAtMs` and `serverSentAtMs`), which Apps up to 9.0.850 drop, and
+the 9.0.851 App accepts only version 2, which earlier Signaling Workers never
+send. A page with no usable reply has no PRO clock: it reports failed for every
+PRO start and stays silent, and while it stays in a room's cohort that room's
+starts wait for the 3 s transition deadline. Ship it with target `all`, which
+deploys Signaling before the App (an emergency `all-workers` deployment keeps
+that order; no narrower target holds both Workers, and the partial-release gate
+refuses `app` or `signaling` while the other has undeployed changes). From that
+Signaling step every page below 9.0.851 has no PRO clock until it reloads onto
+9.0.851. The App build floor cannot bridge the cut, because it never goes above
+the live App; the owner's floor decision for this release and its cost are in
+the [train report](design/app-9-0-851-train-2026-12-01.md#5-배포-범위와-호환성).
+Once that Signaling Worker is live (its deployment record adds the merge SHA,
+the Release ID, the Signaling version and the chosen floor here, and the chosen
+floor to that report's section 5; until then its Production Release run and
+the live Signaling Worker's deployment message `git:<sha>` tell whether it
+shipped), never roll either side back across 9.0.851 alone: an App-only
+rollback leaves every page opened after it without a PRO clock, and a
+Signaling-only rollback every 9.0.851 page. Roll both back, the App first and
+then Signaling, which is the order the automated recovery already uses (it
+restores Signaling only after the App's restore is verified; see the app and
+signaling rollback floor under [Normal Hotfix](#normal-hotfix)), and expect
+open 9.0.851 tabs to need a reload. This pairing takes precedence over every
+other rollback order in this document, those under
+[App Build Floor](#app-build-floor) included: in each of them, Signaling's step
+to the version in the 9.0.851 release's recovery checkpoint comes right after
+the first step that takes the App below 9.0.851, before any later step, so such
+an App step is never a whole rollback on its own. If an automated recovery
+restores the App and then fails to restore Signaling, restore Signaling by CLI
+at once to the version in that release's recovery checkpoint, or repair
+forward with target `all`. A code revert of 9.0.851 is the same cut back to
+version 1: it ships only with target `all`, and open 9.0.851 tabs have no PRO
+clock from its Signaling step until they reload.
+
 Before an emergency local deploy, save the version reported by
 `npm run wrangler -- deployments status --config <config> --json`. Confirm that the
 saved version is compatible with every migration already applied before using
@@ -987,7 +1024,9 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   other clears stay as they are: the exit for a stopped App report or an unreadable status
   above, and the release that stops the App accepting schemaVersion 1 (9.0.25). Once 9.0.25 is
   live, do not follow this bullet's order literally: the merged order of the next bullet
-  replaces it. The repair is keyed on `main`, not on what is live: once 9.0.25's change is
+  replaces it. Once the 9.0.851 Signaling Worker is live, that merged order also has the
+  9.0.851 Signaling step right after its step (1) (see the end of the next bullet). The
+  repair is keyed on `main`, not on what is live: once 9.0.25's change is
   merged, the repair is the one in the next bullet even if 9.0.25 did not stay live (a failed
   `app` run's automated recovery returns the App to its checkpoint, but `main` keeps an App that
   reads only schemaVersion 2 and an empty value, so the check stops nothing and this bullet's
@@ -1295,6 +1334,13 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   same holds for 9.0.850 and its tabs, and step (1) of both orders does not go to the 9.0.850
   release's checkpoint App (9.0.849, `f36c1085`, as inferred from the release log; it reads only
   schemaVersion 2).
+  Once the 9.0.851 Signaling Worker (PRO clock reply version 2; see
+  [Worker scope and order](#worker-scope-and-order)) is live, the App and Signaling cross 9.0.851
+  only together, so both orders of this bullet gain a Signaling step: right after step (1), which
+  takes the App below 9.0.851, Signaling goes to the version in the 9.0.851 release's recovery
+  checkpoint, before step (2) and any later step. Step (1) alone is then no longer a whole
+  rollback, even when the target is the checkpoint App, and open 9.0.851 tabs need a reload. The
+  merged order's step (3), the Signaling step below 9.0.15, keeps its place.
 - The service-control object that holds the floor (`MusixquareServiceControl`) lives in the PRO
   Worker script; every other Worker binds it with `script_name = "musixquare-pro-room"`. Rolling
   the PRO Worker back below 9.0.14 therefore turns the floor off for every Worker, Signaling
@@ -1371,8 +1417,17 @@ If a deployment is bad:
 Avoid `git reset --hard` plus force push on `main` unless there is no reasonable alternative.
 
 For an explicitly reviewed CLI rollback with no active forward floor, deploy the
-saved known-good version at 100%. When the App goes below the stored App build
-floor, run its `lower` first and wait for that run to succeed (see
+saved known-good version at 100%. Once the 9.0.851 Signaling Worker (PRO clock
+reply version 2; see [Worker scope and order](#worker-scope-and-order)) is live,
+the App and Signaling cross 9.0.851 only together, and this pairing takes
+precedence over every other rollback order in this document, the orders below
+and those under [App Build Floor](#app-build-floor) included: the step that
+takes the App below 9.0.851 comes first (with its `lower` before it when it
+needs one), Signaling's step to the version in the 9.0.851 release's recovery
+checkpoint comes next, before any later step, Signaling never goes below 9.0.851
+while the App is on 9.0.851 or later, and open 9.0.851 tabs need a reload
+afterwards. When the App goes below the stored App build floor, run its `lower`
+first and wait for that run to succeed (see
 [App Build Floor](#app-build-floor)). After 9.0.22, an App rollback below 9.0.15
 rolls Signaling back to its checkpoint version first, then runs the `lower`, then
 rolls the App back. Once the PRO Worker that first sends PRO snapshot

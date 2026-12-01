@@ -96,6 +96,68 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.851 / v851 train: the PRO clock moves to the plain RFC 5905 four-timestamp exchange with integer server receive and send stamps (clock reply version 2, no compatibility with older apps), and PRO phones refuse or drop clock samples across device wall-clock steps (2026-12-01)](design/app-9-0-851-train-2026-12-01.md):
+  before deploy and held by the owner, on the branch `agent/pro-clock-continuity` over main `4150c9d8` (#658, 9.0.850
+  release record), draft PR #659, target `all` (only the App and Signaling change; no narrower target holds both, and the
+  partial-release gate refuses either alone), one update dialog, App build floor chosen at ship time (795 kept, or 851 right
+  after the release). After 9.0.850 shipped on 2026-12-01 the owner agreed to harden the PRO clock against device wall-clock
+  steps and asked for it to be built and held, not merged or deployed; since PRO rooms have only testers so far, the owner
+  then asked to move the exchange to the plain RFC 5905 form and to drop compatibility with older apps. The 30 s refresh with
+  one sample, the request budget, the 5 s READY lease and Standard rooms stay. Signaling now answers a PRO clock request with
+  version 2: t1 (`serverReceivedAtMs`, taken at the frame's arrival before any await) and t2 (`serverSentAtMs`, taken right
+  before the send), both integers, in place of the 9.0.850 midpoint and processing time. The client accepts only version 2
+  replies with safe non-negative integer stamps that match a pending request, computes the delay (t3 - t0) - (t2 - t1) and
+  the offset ((t1 - t0) + (t2 - t3)) / 2, and refuses a sample whose wall and monotonic round trips differ by more than 50 ms,
+  whose server stamps run backwards, or whose server hold exceeds the round trip. Each new reply, accepted or refused, is
+  compared with every candidate's own wall and monotonic send and receive pairs, and a candidate across a move of more than
+  50 ms since either is dropped (an open READY round restarts its tally when its best is among them), so small moves that add
+  up, inside a sample's own ping or after it, are caught too; after a refused step the pool stays empty until the next
+  accepted sample (a READY decision from the last 5 s is still returned), a READY round re-checks its best sample on one
+  reading of both clocks when it decides and is cancelled when its window ends with no request out and no usable reply, and
+  an issued READY lease is never touched. The cut runs both ways: from the release's Signaling step every app up to 9.0.850
+  drops the reply until it reloads onto 9.0.851 (it stays silent in PRO rooms, and while it stays in a room's cohort that
+  room's starts wait for the 3 s deadline), and a 9.0.851 app under an earlier Signaling Worker gets no usable reply. No live
+  build reads version 2, so the release-versioning rule that sets the floor beforehand cannot hold; the record carries this
+  as the owner's exception. The release therefore merges only right before its dispatch, with nothing else merged until its
+  record PR, runs when no PRO session is live, every tester device is checked on 9.0.851 before the next session, a rollback
+  moves the App first and then Signaling across 9.0.851 together, ahead of every other rollback order (open 9.0.851 tabs
+  reload), and a code revert of 9.0.851 is itself an `all` hard cut (reverting 9.0.850 now needs this whole train reversed
+  first). Tests first `997c547d` failed 38 of 463 rows on the old code for the expected reasons; at `0196d335` the 138
+  related files passed (4,083), with `typecheck:tests`, the signaling TypeScript project, lint, format and the
+  resource-ownership, Standard-room hot-path and room-authority guards passing at unchanged counts. An independent review
+  (two reviewers and a refuting check) confirmed 7 of 10 findings: five minor clock findings (C1 to C5), pinned by
+  `5bd4fcfc` (16 rows failing on `0196d335`) and fixed in `14a8525f` (C5 by the test rows alone), and two documentation
+  findings (the paired crossing of 9.0.851 and the floor exception), fixed by this report, the release record and the hotfix
+  procedure; 3 were refuted. A second review of `14a8525f` and these documents (three reviewers for the clock, regressions
+  and documents, each finding checked by a refuting check; the regression reviewer ran the whole unit suite at `14a8525f`,
+  826 files and 20,631 tests passing) confirmed all 11 of its findings: two minor clock findings (a move inside a sample's
+  own ping was not counted again, so with a later move a kept sample could be up to 75 ms off, and the design note said
+  passive acquisitions fail closed even while a READY decision is within its 5 s), pinned by `b66d920f` (18 rows failing on
+  `14a8525f`) and fixed in `1311893a`, where each sample is also measured from its own send and the 138 related files
+  passed (4,104), and nine documentation findings, among them the App Build Floor rollback orders that lacked the 9.0.851
+  Signaling step, fixed in this report, the release record and the hotfix procedure. A read of `1311893a` then found that a
+  single caller's READY budget read both clocks twice, once at the budget and again in the decision, so a move between the
+  two readings could leave that caller waiting past its budget; tests first `c5add1f3` (failing on `1311893a`) and fix
+  `35d41703` decide on one reading and end the budget when no usable best is left (the 212 files that touch the changed
+  sources passed, 6,001 tests). A third, final-code review (one reviewer who proved each finding with a probe, then a
+  reproduce check and an intent check per finding) confirmed none outright. Of its two split findings, one was fixed the
+  same one-reading way: a reply-driven READY decision re-read both clocks microseconds after the receipt check, so a best
+  moving exactly at the tolerance could pass one reading and fail the next and forget a usable response just counted (tests
+  first `4ebd03a3` failing on `35d41703`, fix `eaf03d37` deciding on that reply's receipt reading, 212 related files and
+  6,003 tests passing; two separate checks of the fix, by code reading and by probes with fuzzing, found no defect). The other, a reply across a wall-clock step longer than its request's 60 s lifetime
+  recorded as expired, is unchanged from main and kept; the refuted one led only to stating that the READY decision's five
+  seconds run on the wall clock. The final local gate at the bump `73ecc7ca` (2026-12-01 19:14 to 19:56 KST) passed with no failed step: static and
+  architecture guards, the full unit suite (826 files, 20,642 passed), Worker coverage (3,958 passed), critical coverage
+  (5,000 passed), `build:checked`, the deploy scope (App 6 runtime paths with the version mirrors, signaling 1, the other
+  four 0), the WebKit lane (259 passed, 34 skipped), the WebKit service-worker smoke, `candidate` (20 passed, 11
+  skipped), the critical paths (101 passed) and the 27 Chromium files that cover PRO entry, background, maintenance and
+  audio lifecycle (232 passed, 3 skipped); `typecheck` and `check:worker-bundles` passed in the foreground. Remaining limits: passive paths with no READY decision from the
+  last 5 s fail closed after a refused step until the next sample, a step with no reply in flight is caught only at the next
+  sample (up to 30 s), a READY lease keeps its offset for its 5 s, 50 ms is stricter than the normal rooms' 100 ms for
+  browsers with coarse clocks, moves within 50 ms since a sample's send and since its receipt are not caught (they leave it at
+  most 50 ms off), a device sleep that pauses the monotonic clock during an open READY round can drop its valid best at the
+  decision, Playwright does not exercise the clock (the e2e PRO mocks answer a frame type the app never sends), and no real
+  device was used.
 - [App 9.0.850 / v850 train: PRO rooms keep their phones (the maintenance check serves its last known state, a failed heartbeat is retried after 2 to 4 s and keeps going without the realtime socket, a lapsed presence's re-entry keeps the room), a four-timestamp PRO clock, and screen-off PRO phones keep playing (2026-12-01)](design/app-9-0-850-train-2026-12-01.md):
   released on 2026-12-01 10:50 KST in Release 46556005830 (PR #657, squash `3682d6d7`, exact-main CI 46554246547,
   which passed on attempt 2 after a transient npm registry error in its signature check, candidate artifact

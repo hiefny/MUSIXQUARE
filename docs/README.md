@@ -140,7 +140,7 @@ runbooks. Neither belongs in a general setup document.
   reads (`bootstrap.js?cache=v850`, the entry `main-BInwT67v.js` and the main CSS `main-CTLfMRJU.css` that the final
   gate built, the preflight pin unchanged, service worker v850, live build 850, floor 795), headless first visits in
   Chromium, WebKit iPhone and five locales, PRO health `8eca2c6c`, Developer API health `d5feae24`, the public status
-  (all passing) and Drift Audit 46556766671 (32 pass / 0 fail / 5 manual-only; all six Workers match their secret-name
+  (all passing, with the first server checks of rooms and PRO after the deploy at 11:00 KST) and Drift Audit 46556766671 (32 pass / 0 fail / 5 manual-only; all six Workers match their secret-name
   inventories, live build 850) passed. No manual Full E2E was run, as it is not a rule. The default rollback is a
   forward revert at 9.0.851 / v851 or the next free number; the checkpoint (App `f36c1085` and the 9.0.845 versions of
   the other five Workers) is the reviewed CLI rollback target when urgent.

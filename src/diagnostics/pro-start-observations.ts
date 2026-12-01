@@ -65,15 +65,21 @@ const METRIC_FIELDS = new Set([
   'bestCandidateSampleId',
   'bestCandidateRttMs',
   'bestCandidateOffsetMs',
+  'bestCandidateAgeMs',
   'excessDistanceMs',
   'confirmed',
   'readyCalibrationAgeMs',
   'candidateCount',
   'responseCount',
+  'excessDelayToleranceMs',
+  'outstandingRequestCount',
+  'horizonMs',
+  'waitedMs',
   'sampledAtMs',
   'signedDelayMs',
   'scheduleDelayMs',
   'elapsedMs',
+  'mediaSettled',
   'commitGeneration',
   'checkpointMs',
   'plannedSampleAtMs',
@@ -134,6 +140,8 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
   outcome: new Set(['selected', 'timeout', 'aborted', 'stale', 'retry']),
   // A clock discontinuity's move: since the dropped sample's receipt or its send.
   measuredFrom: new Set(['receipt', 'send']),
+  // How a READY round that waited past a slow best came to decide.
+  waitEnd: new Set(['within-tolerance', 'no-faster-reply', 'no-reference', 'budget']),
   reason: new Set([
     'eligible',
     'hidden',
@@ -167,6 +175,8 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
     'candidate',
     'complete',
     'cancelled',
+    // A READY round waiting past a slow best for its own requests already out.
+    'waiting',
   ]),
 };
 const DETAIL_FIELDS = [...Object.keys(CATEGORIES), ...METRIC_FIELDS];

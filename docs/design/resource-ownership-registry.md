@@ -1001,8 +1001,9 @@ RO-58 owner-in-place
   `src/pro-room/__tests__/pro-room-playback-timing.test.ts` since Phase 6 6A-3: "keeps the App's
   2.3 s barriered YouTube prepare budget inside the 3 s barrier" and "leaves 700 ms between that
   budget and the barrier: the room for a READY, not the COMMIT lead". The 700 ms is the room for
-  fresh clock samples and the READY upload before the deadline; the COMMIT lead only has the same
-  value.
+  the READY upload, and for a READY clock round still deciding, before the deadline (since 9.0.851
+  the App opens that round when it accepts the PREPARE, beside the media preparation); the COMMIT
+  lead only has the same value.
 
 - **Anchor tests:**
   - Timing home: `src/pro-room/__tests__/pro-room-playback-timing.test.ts` (the barrier and the

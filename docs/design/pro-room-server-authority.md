@@ -343,21 +343,43 @@ acquisition fails closed instead of playing off by the step.
 Fresh calibration sends requests at 0/80/180 ms. Two usable responses finish the
 round early with the lowest-delay estimate; otherwise 220 ms ends sample
 selection only if a usable response has arrived (a refused sample is not one).
-Before a decision uses the round's best, the best is compared with one reading
-of both clocks. A decision on a reply (the second usable response, or a usable
-one past the window) uses that reply's receipt, which the check above has just
-compared every sample with; the window and a caller's budget take a fresh
-reading, because a slow route may not have shown a step yet. A best that moved
-is dropped as above and the round keeps waiting. With no usable response
-yet, the round remains pending until its first one or the callers' individual
-bounded budgets while a request is still out. Past its window with no usable
-response and no request left to answer, it closes as cancelled at once: its
-callers get no clock, and the next fresh caller starts its own burst.
-Expired/aborted callers cannot cancel a surviving caller's wait, and each
-success still checks that caller's server deadline. Disconnecting or closing
-the last wait discards the round's outstanding requests, so late replies cannot
-revive it.
+Either decision waits instead while the round's best delay is more than 20 ms
+above the lowest delay among the connection's other samples of the last 60
+seconds and a request the round has already sent is unanswered and could still
+come back faster than that best: a reply held on one side (a busy main thread, a
+dozing radio, a queue) moves its offset by half the hold. The wait sends
+nothing. It ends with a decision on the round's lowest-delay sample at the first
+usable reply that brings the best within those 20 ms, once no request still out
+could come back faster (each is answered, refused or expired, or past its send
+plus the best's delay, a horizon that moves as the best improves), or at a
+caller's budget. The other sample is only a reference for the delay the route
+allows, never the round's result: with none, the round decides as before; a
+uniformly slow route, whose samples are as slow, decides on its first usable
+reply past the window as before; and a round whose replies are all slow decides
+on its best. Before a decision uses the round's best, the best is compared with
+one reading of both clocks. A decision on a reply (the second usable response, a
+usable one past the window or during a wait, or a refused or expired reply that
+reaches a round past its window or waiting) uses that reply's receipt, which the
+check above has just compared every sample with; the window, a wait's horizon
+and a caller's budget take a fresh reading, because a slow route may not have
+shown a step yet. A best that moved is dropped as above and the round keeps
+waiting. With no usable response yet, the round remains pending until its first
+one or the callers' individual bounded budgets while a request is still out.
+Past its window with no usable response and no request left to answer, it closes
+as cancelled at once: its callers get no clock, and the next fresh caller starts
+its own burst. A caller's budget never waits: a sole caller decides on the best
+it has, or gets no clock without one, and a shorter budget among several is
+handed the round's current best while the round goes on. Expired/aborted callers
+cannot cancel a surviving caller's wait, and each success still checks that
+caller's server deadline. Disconnecting or closing the last wait discards the
+round's outstanding requests, so late replies cannot revive it.
 
+The App opens a PREPARE's READY round when it accepts the PREPARE, beside the
+media preparation, as the visible-return reconciliation calibrates before it
+decodes. It joins a round still open for the work the PREPARE replaces (a
+PREPARE delivered with no CANCEL first, or a reconciliation) before that work's
+wait ends, reports READY once both the media and the round are done, keeps that
+decision for its COMMIT, and ends the wait at once when its media cannot play.
 A browser may prepare media without a fresh sample, but it reports READY only
 after calibration is fresh at the decision boundary; otherwise it reports
 failed and later uses exact-checkpoint catch-up. READY v1 reports only
@@ -379,11 +401,11 @@ transition:
    derived by asking the PRO object to enumerate signaling sockets. A presence
    that joins later cannot delay that transition; a departing presence is
    removed from the cohort.
-3. Each browser loads or resolves the exact server-fixed source, seeks
-   silently, calibrates its clock, and sends one `playback.ready` result. The
-   server fences it to the authenticated presence incarnation, transition ID,
-   and base playback revision; the local preparation token carries the target
-   identity.
+3. Each browser loads or resolves the exact server-fixed source and seeks
+   silently while it calibrates its clock, then sends one `playback.ready`
+   result. The server fences it to the authenticated presence incarnation,
+   transition ID, and base playback revision; the local preparation token
+   carries the target identity.
 4. When every candidate is ready, every candidate has returned a terminal
    `ready | failed` report, or the bounded decision deadline arrives, the
    server fixes the canonical target and chooses a future `executeAtMs` using

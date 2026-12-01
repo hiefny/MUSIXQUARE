@@ -41,7 +41,23 @@ describe('welcome carousel spacing', () => {
     expect(desktop).toMatch(/--setup-nav-mt: calc\(var\(--setup-ob-title\) \* 1\.5 - 16px\);/);
     expect(desktop).toMatch(/--setup-nav-arrow: flex;/);
     expect(desktop).toMatch(/\.ob-nav-arrow \{\s*width: 22px;\s*height: 22px;/);
+    expect(desktop).not.toMatch(
+      /\.desktop-diagram-area #ob-slider-area\s*\{[^}]*transform:\s*scale\(/u,
+    );
+    expect(desktop).toMatch(
+      /@media \(min-height: 750px\)[\s\S]*\.desktop-diagram-area \.ob-nav-arrow \{\s*width: 24px;\s*height: 24px;/u,
+    );
+    expect(desktop).toMatch(
+      /@media \(min-height: 900px\)[\s\S]*\.desktop-diagram-area \.ob-nav-arrow \{\s*width: 26px;\s*height: 26px;/u,
+    );
     expect(`${css}\n${desktop}`).not.toContain('--setup-ob-title-mb');
+  });
+
+  it('optically centers the carousel chevrons symmetrically for LTR and RTL', async () => {
+    const html = await readFile('index.html', 'utf8');
+
+    expect(html).toMatch(/id="ob-prev"[\s\S]*?d="M14\.25 6l-6 6 6 6"/u);
+    expect(html).toMatch(/id="ob-next"[\s\S]*?d="M9\.75 6l6 6-6 6"/u);
   });
 
   it('keeps the icon circle as faint in dark as in light', async () => {

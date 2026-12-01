@@ -1119,20 +1119,19 @@ test('brightens visibly and smoothly with ordinary bass while a file plays, exce
     contentType: 'application/json',
   });
   const peak = Math.max(...samples.map((sample) => sample.brightness));
-  expect(peak).toBeGreaterThan(1.06);
-  expect(peak).toBeLessThanOrEqual(1.16);
+  expect(peak).toBeGreaterThan(1.2);
+  expect(peak).toBeLessThanOrEqual(1.38);
   // Eased per frame: the lift never lands in one step. The glow moves toward its
-  // goal with a 60 ms attack and a 0.16 ceiling (src/ui/screensaver-bass.ts), so
+  // goal with a 45 ms attack and a 0.38 ceiling (src/ui/screensaver-bass.ts), so
   // a frame of `interval` ms can change the brightness by at most
-  // 0.16 × (1 − e^(−interval/60)): about 0.039 at 60 Hz, against about 0.09 for
-  // this kick if the lift landed at once. Bound each step by the frame interval
-  // actually sampled instead of a fixed 0.04, which one dropped frame on a busy
-  // CI runner reaches. The glow's own frame callback may run just before or just
-  // after this sampler, so allow the longer of the two adjacent intervals. The
-  // tolerance covers rounding to 3 decimals and a cleared filter, which stands
-  // for any brightness below 1.001.
-  const BASS_MAX_LIFT = 0.16;
-  const BASS_ATTACK_MS = 60;
+  // 0.38 × (1 − e^(−interval/45)). Bound each step by the frame interval
+  // actually sampled instead of a fixed threshold, which one dropped frame on a
+  // busy CI runner reaches. The glow's own frame callback may run just before or
+  // just after this sampler, so allow the longer of the two adjacent intervals.
+  // The tolerance covers rounding to 3 decimals and a cleared filter, which
+  // stands for any brightness below 1.001.
+  const BASS_MAX_LIFT = 0.38;
+  const BASS_ATTACK_MS = 45;
   const BRIGHTNESS_ROUNDING = 0.0015;
   const oversizedSteps = samples.slice(1).flatMap((sample, index) => {
     const previous = samples[index]!;
@@ -1157,6 +1156,34 @@ test('brightens visibly and smoothly with ordinary bass while a file plays, exce
   expect(beforeSecondKick.brightness).toBeGreaterThan(1);
   await expect(frame).toHaveCSS('filter', 'none');
   expect(await readState(page, 'playback.activity')).toBe('playing');
+
+  // A continuous bass bed settles low enough that kicks above it visibly pulse.
+  const bedContrast = await page.evaluate(async () => {
+    const node = document.querySelector<HTMLIFrameElement>('#screensaver-overlay iframe')!;
+    const read = () => {
+      const match = /brightness\(([\d.]+)\)/u.exec(node.style.filter);
+      return match ? Number(match[1]) : 1;
+    };
+    const start = performance.now();
+    let bed = 1;
+    let kickPeak = 1;
+    await new Promise<void>((resolve) => {
+      const step = (now: number) => {
+        const t = now - start;
+        const kicking = t >= 1_800 && t < 1_960;
+        Object.assign(window, { __syntheticBassDb: kicking ? -42 : -55 });
+        const value = read();
+        if (t >= 1_500 && t < 1_800) bed = value;
+        if (t >= 1_800 && t < 2_050 && value > kickPeak) kickPeak = value;
+        if (t < 2_050) requestAnimationFrame(step);
+        else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+    return { bed, kickPeak };
+  });
+  expect(bedContrast.bed).toBeLessThan(1.1);
+  expect(bedContrast.kickPeak - bedContrast.bed).toBeGreaterThan(0.12);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => Object.assign(window, { __syntheticBassDb: -60 }));

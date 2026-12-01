@@ -543,28 +543,75 @@
       box-shadow: none;
     }
 
-    /* Desktop-only: slider scale by viewport height */
-    .desktop-diagram-area #ob-slider-area {
-      transform: scale(1);
-      transform-origin: center center;
+    /* Desktop-only: nav arrow sizing (landscape hides them via token) */
+    .ob-nav-arrow {
+      width: 22px;
+      height: 22px;
     }
 
+    /* Desktop-only: grow the carousel with real layout sizes instead of
+       transform: scale(1.1 / 1.2) so the nav arrows, dots and focus rings
+       stay on integer pixels with symmetric left/right snapping. */
     @media (min-height: 750px) {
       .desktop-diagram-area #ob-slider-area {
-        transform: scale(1.1);
+        --setup-icon: clamp(80px, 8.8vw, 110px);
+        --setup-icon-svg: clamp(36px, 3.85vw, 48px);
+        --setup-slider-w: clamp(352px, 66%, 616px);
+        --setup-ob-title: clamp(24px, 2.42vw, 31px);
+        --setup-ob-desc: clamp(14px, 1.21vw, 17px);
+        --setup-nav-mt: calc(var(--setup-ob-title) * 1.5 - 17px);
+        --setup-dot: 8px;
+        --setup-dot-active: 26px;
+      }
+
+      .desktop-diagram-area .ob-nav-row {
+        gap: 12px;
+      }
+
+      .desktop-diagram-area .ob-dots {
+        gap: 8px;
+      }
+
+      .desktop-diagram-area .ob-nav-arrow {
+        width: 24px;
+        height: 24px;
+      }
+
+      .desktop-diagram-area .ob-nav-arrow svg {
+        width: 16px;
+        height: 16px;
       }
     }
 
     @media (min-height: 900px) {
       .desktop-diagram-area #ob-slider-area {
-        transform: scale(1.2);
+        --setup-icon: clamp(86px, 9.6vw, 120px);
+        --setup-icon-svg: clamp(38px, 4.2vw, 52px);
+        --setup-slider-w: clamp(384px, 72%, 672px);
+        --setup-ob-title: clamp(26px, 2.64vw, 34px);
+        --setup-ob-desc: clamp(16px, 1.32vw, 18px);
+        --setup-nav-mt: calc(var(--setup-ob-title) * 1.5 - 18px);
+        --setup-dot: 10px;
+        --setup-dot-active: 28px;
       }
-    }
 
-    /* Desktop-only: nav arrow sizing (landscape hides them via token) */
-    .ob-nav-arrow {
-      width: 22px;
-      height: 22px;
+      .desktop-diagram-area .ob-nav-row {
+        gap: 12px;
+      }
+
+      .desktop-diagram-area .ob-dots {
+        gap: 10px;
+      }
+
+      .desktop-diagram-area .ob-nav-arrow {
+        width: 26px;
+        height: 26px;
+      }
+
+      .desktop-diagram-area .ob-nav-arrow svg {
+        width: 16px;
+        height: 16px;
+      }
     }
 
     /* Map media/youtube overlays into the main Play grid area instead of full-screen popups */

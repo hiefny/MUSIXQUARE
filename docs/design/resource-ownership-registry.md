@@ -5744,8 +5744,8 @@ get a record only if a change adds a second machine:
   release frame (one frame after `finished`, at once on a hidden page) and its deadline
   (`VIEW_TRANSITION_DEADLINE_MS`). The only requester of its waiting work (`afterViewTransitions`)
   is the host QR loading spinner's reveal in `src/ui/setup-host-invite.ts`, which keeps only the
-  cancel handle. The spinner's pause after its fade-out lives in the same module, and
-  `setHostInviteLoading` cancels both. `src/ui/custom-scrollbar.ts` only reads
+  cancel handle. The fade-out pause helper (`pauseSetupQrSpinnerAfterHide`, shared by the host and
+  guest QR spinners) lives in `src/ui/setup-qr-spinner.ts`, and `setHostInviteLoading` cancels both. `src/ui/custom-scrollbar.ts` only reads
   `isInsideViewTransitionUpdate`. The RO-30 Back guard waits for closing windows to settle before
   it re-arms (`whenBackSurfaceSettled`), and a window that closes during a transition settles with
   that transition, so the deadline also bounds that wait. Anchor tests: `tab-transitions.test.ts`

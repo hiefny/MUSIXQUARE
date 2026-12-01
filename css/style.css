@@ -760,8 +760,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* initPlatform() keeps transitions and backdrop filters off while initial
-     viewport and safe-area measurements settle. */
-  html.is-booting :not(.app-entrance),
+     viewport and safe-area measurements settle. Setup QR indicators and host
+     QR layers only fade in place, so they keep their opacity transitions. */
+  html.is-booting :not(.app-entrance):not(.setup-qr-indicator):not(.setup-host-qr),
   html.is-booting :not(.app-entrance)::before,
   html.is-booting :not(.app-entrance)::after {
     transition: none !important;
@@ -1067,6 +1068,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .material-elastic-spinner .material-elastic-tail > .material-elastic-ring,
   .material-elastic-spinner .material-elastic-head > .material-elastic-ring {
     transform-origin: calc(var(--material-elastic-size) / 2) calc(var(--material-elastic-size) / 2);
+    animation-play-state: var(--material-elastic-play-state, running);
   }
 
   /* Each wedge's drawing fills the box that turns it and sits still in it:
@@ -7564,34 +7566,55 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     grid-area: 1 / 1;
   }
 
-  .setup-host-qr-loading-spinner {
-    --material-elastic-size: 42px;
+  /* The QR indicators only fade in place, including during iOS viewport setup. */
+  .setup-qr-indicator {
+    --setup-qr-fade-duration: 0.18s;
     grid-area: 1 / 1;
-    z-index: 2;
-    color: var(--text-main);
-    opacity: 0;
-    visibility: hidden;
     transition:
-      opacity 0.18s ease-out,
-      visibility 0s linear 0.18s;
+      opacity var(--setup-qr-fade-duration) ease-out,
+      visibility 0s linear;
     pointer-events: none;
   }
 
-  .setup-host-invite-stage.is-room-qr-loading > .setup-host-qr-loading-spinner {
-    opacity: 1;
-    visibility: visible;
-    transition:
-      opacity 0.18s ease-out,
-      visibility 0s linear 0s;
+  .setup-host-qr-loading-spinner,
+  .setup-qr-join-spinner {
+    --material-elastic-size: 42px;
+    color: var(--text-main);
   }
 
-  /* Set after the fade-out (setup-host-invite.ts): the hidden loop holds its
-     place and continues from it on the next fade-in. */
-  .setup-host-qr-loading-spinner.is-paused .material-elastic-turn,
-  .setup-host-qr-loading-spinner.is-paused .material-elastic-arc,
-  .setup-host-qr-loading-spinner.is-paused .material-elastic-tail > .material-elastic-ring,
-  .setup-host-qr-loading-spinner.is-paused .material-elastic-head > .material-elastic-ring {
-    animation-play-state: paused;
+  .setup-host-qr-loading-spinner {
+    z-index: 2;
+  }
+
+  .setup-host-qr-loading-spinner,
+  .setup-qr-join-spinner,
+  html:not(.in-view-transition) .setup-qr-scan-button[aria-busy='true'] .setup-qr-scan-symbol {
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, var(--setup-qr-fade-duration);
+  }
+
+  /* The guest camera stays in the page snapshot. Fade to the live spinner
+     only if preparation or joining is still pending when the page settles. */
+  .setup-host-invite-stage.is-room-qr-loading > .setup-host-qr-loading-spinner,
+  html:not(.in-view-transition) .setup-qr-scan-button[aria-busy='true'] .setup-qr-join-spinner {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  /* A browser without a native view transition can reveal the busy guest
+     and its previously unrendered parent in the same style update. */
+  @starting-style {
+    html:not(.in-view-transition) .setup-qr-scan-button[aria-busy='true'] .setup-qr-join-spinner {
+      opacity: 0;
+    }
+  }
+
+  .setup-host-qr-loading-spinner.is-paused,
+  .setup-qr-join-spinner.is-paused,
+  html.in-view-transition .setup-qr-scan-button {
+    --material-elastic-play-state: paused;
   }
 
   .setup-host-qr {
@@ -7644,7 +7667,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   @media (prefers-reduced-motion: reduce) {
     .setup-host-qr,
-    .setup-host-qr-loading-spinner {
+    .setup-qr-indicator {
       transition: none !important;
     }
   }
@@ -7696,20 +7719,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 46%;
     height: 46%;
     fill: currentColor;
-  }
-
-  .setup-qr-join-spinner {
-    --material-elastic-size: 42px;
-    display: none;
-    color: var(--text-main);
-  }
-
-  .setup-qr-scan-button[aria-busy='true'] .setup-qr-scan-symbol {
-    display: none;
-  }
-
-  .setup-qr-scan-button[aria-busy='true'] .setup-qr-join-spinner {
-    display: block;
   }
 
   .setup-qr-camera-corners {
@@ -13288,12 +13297,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .desktop-diagram-area .ob-dot {
-      width: 8px;
-      height: 8px;
+      width: var(--setup-dot, 8px);
+      height: var(--setup-dot, 8px);
     }
 
     .desktop-diagram-area .ob-dot.active {
-      width: 24px;
+      width: var(--setup-dot-active, 24px);
     }
 
     body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {

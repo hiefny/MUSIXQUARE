@@ -862,4 +862,23 @@ describe('a QR decoder that could not load', () => {
 
     expect(onError).toHaveBeenCalledExactlyOnceWith('permission-denied');
   });
+
+  it('keeps the guest join spinner paused while the camera scanner opens and closes', async () => {
+    const button = document.getElementById('btn-setup-qr-scan') as HTMLButtonElement;
+    button.innerHTML =
+      '<span class="material-elastic-spinner setup-qr-join-spinner is-paused" aria-hidden="true"></span>';
+    const spinner = button.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
+    const camera = fakeCamera();
+    initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError: vi.fn() });
+
+    await openScannerWithReadyCamera(camera);
+    expect(button.hidden).toBe(true);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(spinner.classList.contains('is-paused')).toBe(true);
+
+    stopGuestQrScanner();
+    expect(button.hidden).toBe(false);
+    expect(button.hasAttribute('aria-busy')).toBe(false);
+    expect(spinner.classList.contains('is-paused')).toBe(true);
+  });
 });

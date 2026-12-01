@@ -191,4 +191,98 @@ describe('setup YouTube gesture gate', () => {
     expect(controls.scanButton.disabled).toBe(false);
     expect(controls.startButton.textContent).toBe('Start');
   });
+
+  it('keeps the guest QR spinner turning through its fade-out and pauses once hidden', async () => {
+    document.body.innerHTML = `
+      <button id="start">Start</button>
+      <button id="scan" aria-busy="false">
+        <span class="material-elastic-spinner setup-qr-join-spinner is-paused" aria-hidden="true"></span>
+      </button>
+    `;
+    const readiness = deferred();
+    mocks.waitForYouTubePrimeReady.mockReturnValue(readiness.promise);
+    const controls = buttons();
+    const spinner = controls.scanButton.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
+    const endTransition = (propertyName: string): void => {
+      const event = new Event('transitionend');
+      Object.defineProperty(event, 'propertyName', { value: propertyName });
+      spinner.dispatchEvent(event);
+    };
+
+    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+
+    readiness.resolve();
+    await Promise.resolve();
+    expect(controls.scanButton.getAttribute('aria-busy')).toBe('false');
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+
+    endTransition('opacity');
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+    endTransition('visibility');
+    expect(spinner.classList.contains('is-paused')).toBe(true);
+  });
+
+  it('pauses the guest QR spinner via fallback timer and cancels it if gated again', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `
+      <button id="start">Start</button>
+      <button id="scan" aria-busy="false">
+        <span class="material-elastic-spinner setup-qr-join-spinner is-paused" aria-hidden="true"></span>
+      </button>
+    `;
+    const first = deferred();
+    const second = deferred();
+    mocks.waitForYouTubePrimeReady
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const controls = buttons();
+    const spinner = controls.scanButton.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
+
+    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    first.resolve();
+    await Promise.resolve();
+    vi.advanceTimersByTime(249);
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(spinner.classList.contains('is-paused')).toBe(true);
+
+    // Re-gating while a fade-out timer is still pending must not pause the live spinner.
+    const third = deferred();
+    mocks.waitForYouTubePrimeReady.mockReturnValueOnce(third.promise);
+    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+    second.resolve();
+    await Promise.resolve();
+    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    vi.advanceTimersByTime(1_000);
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+    third.resolve();
+    await Promise.resolve();
+  });
+
+  it('pauses the guest QR spinner immediately when readiness settles during a view transition', async () => {
+    document.body.innerHTML = `
+      <button id="start">Start</button>
+      <button id="scan" aria-busy="false">
+        <span class="material-elastic-spinner setup-qr-join-spinner is-paused" aria-hidden="true"></span>
+      </button>
+    `;
+    document.documentElement.classList.add('in-view-transition');
+    try {
+      const readiness = deferred();
+      mocks.waitForYouTubePrimeReady.mockReturnValue(readiness.promise);
+      const controls = buttons();
+      const spinner = controls.scanButton.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
+
+      gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+      readiness.resolve();
+      await Promise.resolve();
+
+      expect(controls.scanButton.getAttribute('aria-busy')).toBe('false');
+      expect(spinner.classList.contains('is-paused')).toBe(true);
+    } finally {
+      document.documentElement.classList.remove('in-view-transition');
+    }
+  });
 });

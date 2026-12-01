@@ -94,24 +94,18 @@ test.describe('Host-Guest Connection', () => {
     await pair.guestPage.click('#btn-setup-guest');
     await pair.guestPage.waitForSelector('#setup-join-area', { state: 'visible', timeout: 10_000 });
     await pair.guestPage.fill('#setup-join-code', '999999');
-    const joiningVisual = await pair.guestPage.evaluate(() => {
+    const joiningControls = await pair.guestPage.evaluate(() => {
       document.getElementById('btn-setup-confirm')?.click();
       const scan = document.getElementById('btn-setup-qr-scan') as HTMLButtonElement | null;
-      const cameraIcon = scan?.querySelector<HTMLElement>('.setup-qr-scan-symbol');
-      const spinner = scan?.querySelector<HTMLElement>('.setup-qr-join-spinner');
       return {
         busy: scan?.getAttribute('aria-busy'),
         disabled: scan?.disabled,
-        cameraDisplay: cameraIcon ? getComputedStyle(cameraIcon).display : null,
-        spinnerDisplay: spinner ? getComputedStyle(spinner).display : null,
       };
     });
 
-    expect(joiningVisual).toEqual({
+    expect(joiningControls).toEqual({
       busy: 'true',
       disabled: true,
-      cameraDisplay: 'none',
-      spinnerDisplay: 'block',
     });
 
     // A negative assertion needs a bounded observation window because there is

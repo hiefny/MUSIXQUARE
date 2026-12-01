@@ -78,17 +78,17 @@ describe('screensaver bass glow', () => {
       mocks.bassDb = -60;
       vi.advanceTimersByTime(100);
       const attacked = brightness(target);
-      expect(attacked).toBeGreaterThan(1.045);
-      vi.advanceTimersByTime(400);
+      expect(attacked).toBeGreaterThan(1.18);
+      vi.advanceTimersByTime(100);
       const peak = brightness(target);
       expect(peak).toBeGreaterThanOrEqual(attacked);
-      expect(peak).toBeGreaterThan(1.08);
-      expect(peak).toBeLessThanOrEqual(1.16);
+      expect(peak).toBeGreaterThan(1.24);
+      expect(peak).toBeLessThanOrEqual(1.38);
 
       mocks.bassDb = -100;
       vi.advanceTimersByTime(100);
       // 100 ms after the kick ends, most of the lift remains (release is slower than attack).
-      expect(brightness(target) - 1).toBeGreaterThan((peak - 1) * 0.6);
+      expect(brightness(target) - 1).toBeGreaterThan((peak - 1) * 0.55);
       vi.advanceTimersByTime(4_000);
       expect(target.style.filter).toBe('');
 
@@ -96,17 +96,44 @@ describe('screensaver bass glow', () => {
     },
   );
 
-  it.each([44100, 48000, 96000])('keeps the bass response below 140 Hz at %i Hz', (sampleRate) => {
-    mocks.analyser = fakeAnalyser(sampleRate);
-    mocks.bassDb = -60;
-    const target = document.createElement('div');
+  it('keeps beats visibly distinct above a continuous bass bed', () => {
+    const target = document.createElement('iframe');
     const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
-    vi.advanceTimersByTime(500);
-    expect(brightness(target)).toBeCloseTo(1.093, 2);
+
+    // Dense track bed around -55 dB settles to a low ambient glow instead of pinning high.
+    mocks.bassDb = -55;
+    vi.advanceTimersByTime(2_000);
+    const bed = brightness(target);
+    expect(bed).toBeGreaterThan(1.01);
+    expect(bed).toBeLessThan(1.09);
+
+    // A +13 dB kick above that bed produces a clear brightness surge.
+    mocks.bassDb = -42;
+    vi.advanceTimersByTime(120);
+    const kick = brightness(target);
+    expect(kick - bed).toBeGreaterThan(0.14);
+    expect(kick).toBeLessThanOrEqual(1.38);
+
     stop();
   });
 
-  it('rejects the noise floor and caps even over-range input at 16 percent', () => {
+  it('keeps the bass response consistent below 140 Hz across sample rates', () => {
+    const measured = [44100, 48000, 96000].map((sampleRate) => {
+      mocks.analyser = fakeAnalyser(sampleRate);
+      mocks.bassDb = -60;
+      const target = document.createElement('div');
+      const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
+      vi.advanceTimersByTime(150);
+      const value = brightness(target);
+      stop();
+      return value;
+    });
+    expect(measured[0]).toBeGreaterThan(1.2);
+    expect(measured[1]).toBeCloseTo(measured[0]!, 3);
+    expect(measured[2]).toBeCloseTo(measured[0]!, 3);
+  });
+
+  it('rejects the noise floor and caps even over-range input at 38 percent', () => {
     const target = document.createElement('div');
     mocks.bassDb = -95;
     const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
@@ -115,7 +142,7 @@ describe('screensaver bass glow', () => {
 
     mocks.bassDb = 40;
     vi.advanceTimersByTime(1_000);
-    expect(brightness(target)).toBe(1.16);
+    expect(brightness(target)).toBe(1.38);
     stop();
   });
 
@@ -211,8 +238,8 @@ describe('screensaver bass glow', () => {
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
     mocks.bassDb = -60;
     const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
-    vi.advanceTimersByTime(300);
-    expect(brightness(target)).toBeGreaterThan(1.08);
+    vi.advanceTimersByTime(150);
+    expect(brightness(target)).toBeGreaterThan(1.2);
 
     hidden.mockReturnValue(true);
     document.dispatchEvent(new Event('visibilitychange'));

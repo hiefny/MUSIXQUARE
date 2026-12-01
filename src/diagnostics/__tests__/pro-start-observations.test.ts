@@ -143,18 +143,22 @@ describe('PRO start observations', () => {
 
   it.each([
     // The reply whose receipt showed the move, and the READY round it reset.
-    { requestId: 5, roundId: 2 },
+    { requestId: 5, roundId: 2, measuredFrom: 'receipt' },
     // A READY decision's own check, with no reply and no round reset.
-    { requestId: null, roundId: null },
+    { requestId: null, roundId: null, measuredFrom: 'receipt' },
+    // A sample past the tolerance only since its send: its own ping's move
+    // and the move after its receipt add up.
+    { requestId: 6, roundId: null, measuredFrom: 'send' },
   ])(
-    'keeps a clock discontinuity record with request $requestId and round $roundId',
-    ({ requestId, roundId }) => {
+    'keeps a clock discontinuity record with request $requestId and round $roundId, measured from the $measuredFrom',
+    ({ requestId, roundId, measuredFrom }) => {
       const detail = {
         generation: 1,
         requestId,
         // The newest sample dropped, which the move is measured against.
         sampleId: 4,
         roundId,
+        measuredFrom,
         wallDeltaMs: 1_720,
         monotonicDeltaMs: 720,
         clockJumpMs: 1_000,
@@ -167,6 +171,20 @@ describe('PRO start observations', () => {
       ]);
     },
   );
+
+  it('drops a clock discontinuity reference other than the receipt or the send', () => {
+    recordProStartObservation('clock-discontinuity', {
+      generation: 1,
+      sampleId: 4,
+      measuredFrom: 'arrival',
+      clockJumpMs: 1_000,
+    });
+    expect(getProStartObservations()[0]?.detail).toEqual({
+      generation: 1,
+      sampleId: 4,
+      clockJumpMs: 1_000,
+    });
+  });
 
   it('ignores inherited fields, accessors, and nonprimitive data without executing getters', () => {
     const getter = vi.fn(() => 'private');

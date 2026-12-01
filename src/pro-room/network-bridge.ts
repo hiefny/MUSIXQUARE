@@ -22,9 +22,14 @@ const CLOCK_READY_DECISION_WINDOW_MS = 220;
 // reply held on one side by d ms moves its offset by d / 2, so only a best
 // within this margin carries at most 10 ms of such a hold beyond the
 // reference's own. A round with nothing still out that could beat its best,
-// with no reference, at a sole caller's budget, or whose wait would miss a
-// caller's server deadline decides on its best whatever the excess.
+// with no reference, at a sole caller's budget, or at the last moment a
+// caller's server deadline allows decides on its best whatever the excess.
 const CLOCK_READY_EXCESS_DELAY_MS = 20;
+// Room for the decision timer to fire late. A READY wait past a slow best
+// ends this long before the server reaches, on the best's offset, the
+// deadline of a caller that deciding at once would meet, so that caller still
+// meets its deadline when the timer fires up to this much late.
+const CLOCK_READY_DEADLINE_ALLOWANCE_MS = 20;
 const CLOCK_READY_FRESHNESS_MS = 5_000;
 const CLOCK_WAIT_MAX_MS = 10_000;
 const CLOCK_CANDIDATE_MAX_AGE_MS = 60_000;
@@ -142,7 +147,11 @@ interface ClockMove {
   clockJumpMs: number;
 }
 
-/** How a READY round that waited past a slow best came to decide. */
+/**
+ * How a READY round that waited past a slow best came to decide. 'deadline'
+ * also marks a round that a caller's server deadline decided at its first due
+ * decision, without waiting.
+ */
 type ClockRoundWaitEnd =
   'within-tolerance' | 'no-faster-reply' | 'no-reference' | 'budget' | 'deadline';
 
@@ -150,7 +159,10 @@ type ClockRoundWaitEnd =
 interface ClockRoundWait {
   /** performance.now() at the decision that first waited. */
   readonly sinceMonotonicMs: number;
-  /** The horizon: this round's decision timer while it waits. */
+  /**
+   * This round's decision timer while it waits: at its horizon, or earlier at
+   * the last moment a caller's server deadline allows.
+   */
   horizonTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -463,7 +475,14 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       signal?.addEventListener('abort', waiter.onAbort, { once: true });
       // Passive acquisition only observes the connection's already scheduled requests.
       // Install ownership before a fresh round can receive a synchronous reply.
-      if (round && !round.started) this.#startClockCalibrationRound(round);
+      if (round && !round.started) {
+        this.#startClockCalibrationRound(round);
+      } else if (round?.wait) {
+        // A caller that joins a round waiting past a slow best is checked as
+        // it joins: the round's due decision runs at once on a fresh reading,
+        // so this caller's server deadline caps the wait or ends it now.
+        this.#finalizeClockCalibrationRound(round);
+      }
     });
   }
 
@@ -1119,9 +1138,11 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * expired reply that reaches a round past its window or waiting) passes
    * that reply's receipt, which the receipt check has just compared every
    * sample with, so a move between two readings microseconds apart cannot
-   * undo a response it has just counted. The decision window, a wait's
-   * horizon, a caller's budget and a shared hand-off take a fresh reading:
-   * on a slow route no reply may have shown a step yet.
+   * undo a response it has just counted. The decision window, a wait's timer
+   * (at its horizon, or at the last moment a caller's server deadline
+   * allows), a caller joining a waiting round, a caller's budget and a shared
+   * hand-off take a fresh reading: on a slow route no reply may have shown a
+   * step yet.
    */
   #recheckClockRoundBest(round: ClockCalibrationRound, reading?: ClockReading): void {
     if (round === this.#clockCalibrationRound && round.bestSnapshot) {
@@ -1138,11 +1159,11 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * Past the window, or while the round waits past a slow best, the round
    * decides again on that reply's receipt, the reading every sample was just
    * compared with: on its best once nothing still out can come back faster
-   * (or once waiting would miss a server deadline one of its callers could
-   * still meet), waiting while something can. Past its window, a round with
-   * neither a usable best nor a request left closes as cancelled at once, so
-   * its callers fail closed now instead of at their budgets and the next
-   * fresh caller starts its own burst. A round that began waiting before its
+   * (or at the last moment a server deadline of one of its callers allows),
+   * waiting while something can. Past its window, a round with neither a
+   * usable best nor a request left closes as cancelled at once, so its
+   * callers fail closed now instead of at their budgets and the next fresh
+   * caller starts its own burst. A round that began waiting before its
    * window and then loses everything (a step drops its best, and its last
    * request is refused or expires) closes at the window. Before its window a
    * round that is not waiting waits for it.
@@ -1221,8 +1242,9 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         // each waiter exhausts its own budget (or is aborted/disconnected).
         // Finalizing decides on a usable sample (or waits past a best clearly
         // slower than this connection's recent lowest delay while a request
-        // already sent could still beat it), keeps waiting while a request is
-        // still out, or closes a round with neither as cancelled.
+        // already sent could still beat it and its callers' server deadlines
+        // allow), keeps waiting while a request is still out, or closes a
+        // round with neither as cancelled.
         round.decisionWindowElapsed = true;
         this.#finalizeClockCalibrationRound(round);
       },
@@ -1282,14 +1304,19 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * could still come back faster than that best: until the latest such send
    * plus the best's delay (the horizon, re-armed as the best improves), a
    * reply that brings the best within the margin, or a caller's budget. With
-   * no other sample it decides as before. It never waits when deciding now
-   * meets a server deadline of one of the round's callers that deciding at
-   * the horizon would miss ('deadline'); a caller already past its deadline
-   * does not stop the wait. The horizon only moves earlier while the round
-   * waits, and every due decision runs this check again, so a caller that
-   * joins a waiting round is checked at the round's next due decision: a
-   * reply, its window or its horizon. Uses the decision's one reading, which
-   * also places the horizon on the wall clock.
+   * no other sample it decides as before.
+   *
+   * A wait never carries the decision past a server deadline that deciding
+   * now meets for one of the round's callers. On the best's offset, such a
+   * caller's last meetable moment is CLOCK_READY_DEADLINE_ALLOWANCE_MS before
+   * the server reaches its deadline. The wait's timer is armed at the earlier
+   * of the horizon and the earliest such moment, and a due decision at or
+   * past one decides now ('deadline'), so the bound holds while the timer
+   * fires no more than the allowance late. A caller already past its deadline
+   * neither holds nor cuts the wait. Every due decision computes these
+   * moments again on the best it has, and acquireClock checks a caller that
+   * joins a waiting round as it joins. Uses the decision's one reading, which
+   * also places each deadline on the monotonic clock.
    */
   #waitsPastSlowClockBest(
     round: ClockCalibrationRound,
@@ -1314,19 +1341,23 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       horizonMs = Math.max(horizonMs, latestMs);
     }
     if (outstandingRequestCount === 0) return 'no-faster-reply';
-    // The horizon on the wall clock, through the decision's one reading.
-    const horizonWallMs = at.wallMs + (horizonMs - at.monotonicMs);
+    // The wait's next due decision: the horizon, or earlier the last moment
+    // a caller's server deadline allows.
+    let decisionMs = horizonMs;
     for (const waiter of this.#clockWaiters) {
       if (waiter.generation !== round.generation || waiter.roundId !== round.id) continue;
-      // Decide now when that meets this caller's server deadline and the
-      // horizon would not. A caller already past its deadline does not stop
-      // the wait.
-      if (
-        at.wallMs + best.offsetMs <= waiter.serverDeadlineAtMs &&
-        horizonWallMs + best.offsetMs > waiter.serverDeadlineAtMs
-      ) {
-        return 'deadline';
-      }
+      // A caller already past its deadline on this best neither holds nor
+      // cuts the wait.
+      if (at.wallMs + best.offsetMs > waiter.serverDeadlineAtMs) continue;
+      // When the server reaches this deadline on the best's offset, placed on
+      // the monotonic clock through the decision's one reading, less the
+      // allowance for a late timer.
+      const lastMs =
+        at.monotonicMs +
+        (waiter.serverDeadlineAtMs - best.offsetMs - at.wallMs) -
+        CLOCK_READY_DEADLINE_ALLOWANCE_MS;
+      if (lastMs <= at.monotonicMs) return 'deadline';
+      decisionMs = Math.min(decisionMs, lastMs);
     }
     if (round.wait === null) {
       round.wait = { sinceMonotonicMs: at.monotonicMs, horizonTimer: null };
@@ -1346,6 +1377,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         bestCandidateAgeMs: at.wallMs - reference.sampledAtMs,
         excessDelayToleranceMs: CLOCK_READY_EXCESS_DELAY_MS,
         outstandingRequestCount,
+        // The horizon itself, even when a caller's deadline arms the timer earlier.
         horizonMs: horizonMs - at.monotonicMs,
       });
     }
@@ -1357,7 +1389,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     }
     const timer = this.#schedule(
       () => this.#finalizeClockCalibrationRound(round),
-      Math.ceil(horizonMs - at.monotonicMs),
+      Math.ceil(decisionMs - at.monotonicMs),
       round.generation,
     );
     round.timers.add(timer);
@@ -1377,10 +1409,10 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * reply's receipt, or a fresh reading). Unless a sole caller's budget
    * decides, a best clearly slower than this connection's recent lowest
    * delay waits instead for the round's own requests already out, never past
-   * a server deadline that deciding now meets for one of its callers
-   * (#waitsPastSlowClockBest). Without a usable best the round keeps waiting
-   * while it can still get one, and closes as cancelled once it cannot and
-   * its window has passed.
+   * the last moment allowed by a server deadline that deciding now meets for
+   * one of its callers (#waitsPastSlowClockBest). Without a usable best the
+   * round keeps waiting while it can still get one, and closes as cancelled
+   * once it cannot and its window has passed.
    */
   #finalizeClockCalibrationRound(
     round: ClockCalibrationRound,
@@ -1413,12 +1445,12 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       sampleId: snapshot?.sampleId ?? null,
       reason: snapshot ? 'complete' : 'cancelled',
       responseCount: round.responseCount,
-      // Only a round that waited past a slow best says how long, and what it decided on.
-      ...(round.wait
-        ? {
-            waitedMs: at.monotonicMs - round.wait.sinceMonotonicMs,
-            ...(snapshot ? { rttMs: snapshot.rttMs, offsetMs: snapshot.offsetMs, waitEnd } : {}),
-          }
+      // A round that waited past a slow best says how long. One that waited,
+      // or that a server deadline decided without waiting, says how it came
+      // to decide and on what.
+      ...(round.wait ? { waitedMs: at.monotonicMs - round.wait.sinceMonotonicMs } : {}),
+      ...(snapshot && (round.wait || waitEnd === 'deadline')
+        ? { rttMs: snapshot.rttMs, offsetMs: snapshot.offsetMs, waitEnd }
         : {}),
     });
     this.#closeClockCalibrationRound(round, snapshot !== null);

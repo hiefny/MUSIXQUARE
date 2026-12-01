@@ -353,20 +353,29 @@ usable reply that brings the best within those 20 ms, once no request still out
 could come back faster (each is answered, refused or expired, or past its send
 plus the best's delay, a horizon that moves as the best improves), or at a
 caller's budget. A wait never carries the decision past a server deadline that
-deciding at once would meet for one of its callers. The other sample is only a
-reference for the delay the route allows, never the round's result: with none,
-the round decides as before; a uniformly slow route, whose samples are as slow,
-decides on its first usable reply past the window as before; and a round whose
-replies are all slow decides on its best.
+deciding at once would meet for one of its callers. On the best's offset, such
+a caller's last meetable moment is 20 ms before the server reaches its
+deadline, which leaves room for the decision timer to fire late: the wait's
+timer is armed at the earlier of the horizon and the earliest such moment, and
+a due decision at or past one decides on the best at once, so the deadline
+holds while that timer fires no more than 20 ms late. A caller already past its
+deadline neither holds nor cuts the wait. Each due decision computes these
+moments again on the best it has, and a caller that joins a waiting round is
+checked when it joins. The other sample is only a reference for the delay the
+route allows, never the round's result: with none, the round decides as
+before; a uniformly slow route, whose samples are as slow, decides on its first
+usable reply past the window as before; and a round whose replies are all slow
+decides on its best.
 Before a decision uses the round's best, the best is compared with
 one reading of both clocks. A decision on a reply (the second usable response, a
 usable one past the window or during a wait, or a refused or expired reply that
 reaches a round past its window or waiting) uses that reply's receipt, which the
-check above has just compared every sample with; the window, a wait's horizon
-and a caller's budget take a fresh reading, because a slow route may not have
-shown a step yet. A best that moved is dropped as above and the round keeps
-waiting. With no usable response yet, the round remains pending until its first
-one or the callers' individual bounded budgets while a request is still out.
+check above has just compared every sample with; the window, a wait's timer, a
+caller that joins a waiting round and a caller's budget take a fresh reading,
+because a slow route may not have shown a step yet. A best that moved is
+dropped as above and the round keeps waiting. With no usable response yet, the
+round remains pending until its first one or the callers' individual bounded
+budgets while a request is still out.
 Past its window with no usable response and no request left to answer, it closes
 as cancelled at once: its callers get no clock, and the next fresh caller starts
 its own burst. A caller's budget never waits: a sole caller decides on the best

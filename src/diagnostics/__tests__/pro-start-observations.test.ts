@@ -141,22 +141,32 @@ describe('PRO start observations', () => {
     },
   );
 
-  it('keeps a clock discontinuity record between two samples', () => {
-    const detail = {
-      generation: 1,
-      sampleId: 4,
-      roundId: null,
-      wallDeltaMs: 1_720,
-      monotonicDeltaMs: 720,
-      clockJumpMs: 1_000,
-      continuityToleranceMs: 50,
-      clearedCandidateCount: 1,
-    };
-    recordProStartObservation('clock-discontinuity', detail);
-    expect(getProStartObservations()).toEqual([
-      { at: expect.any(String), kind: 'clock-discontinuity', detail },
-    ]);
-  });
+  it.each([
+    // The reply whose receipt showed the move, and the READY round it reset.
+    { requestId: 5, roundId: 2 },
+    // A READY decision's own check, with no reply and no round reset.
+    { requestId: null, roundId: null },
+  ])(
+    'keeps a clock discontinuity record with request $requestId and round $roundId',
+    ({ requestId, roundId }) => {
+      const detail = {
+        generation: 1,
+        requestId,
+        // The newest sample dropped, which the move is measured against.
+        sampleId: 4,
+        roundId,
+        wallDeltaMs: 1_720,
+        monotonicDeltaMs: 720,
+        clockJumpMs: 1_000,
+        continuityToleranceMs: 50,
+        clearedCandidateCount: 1,
+      };
+      recordProStartObservation('clock-discontinuity', detail);
+      expect(getProStartObservations()).toEqual([
+        { at: expect.any(String), kind: 'clock-discontinuity', detail },
+      ]);
+    },
+  );
 
   it('ignores inherited fields, accessors, and nonprimitive data without executing getters', () => {
     const getter = vi.fn(() => 'private');

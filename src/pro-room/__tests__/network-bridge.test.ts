@@ -2801,6 +2801,93 @@ describe('leased PRO clock estimates', () => {
     }
   });
 
+  it.each([
+    {
+      label: 'a 50 ms step back, with each later monotonic reading 1 us later',
+      stepMs: -50,
+      tickWallAfterReceipt: false,
+      secondOffsetMs: 50,
+    },
+    {
+      label: 'a 50 ms step forward, with the wall clock ticking 1 ms right after the receipt',
+      stepMs: 50,
+      tickWallAfterReceipt: true,
+      secondOffsetMs: -50,
+    },
+  ])(
+    "decides a READY round on the reply that completes it at that reply's own reading of both clocks after $label",
+    async ({ stepMs, tickWallAfterReceipt, secondOffsetMs }) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      try {
+        await vi.advanceTimersByTimeAsync(2_000);
+        const settled = vi.fn();
+        const acquired = bridge.acquireClock({ fresh: true, timeoutMs: 150 }).then(settled);
+        const first = clockRequests(socket).at(-1)!;
+        expect(first.payload).toMatchObject({ clientSentAtMs: 3_000 });
+        await vi.advanceTimersByTimeAsync(10);
+        // A clean 10 ms ping at offset 0.
+        answerClockStamps(socket, first, 3_005, 3_005);
+        const roundId = clockRecords('clock-sample').at(-1)?.roundId;
+        expect(roundId).toEqual(expect.any(Number));
+        await vi.advanceTimersByTimeAsync(20);
+        // Between pings the wall clock steps by exactly the tolerance.
+        vi.setSystemTime(Date.now() + stepMs);
+        await vi.advanceTimersByTimeAsync(50);
+        const second = clockRequests(socket).at(-1)!;
+        expect(second.payload).toMatchObject({ clientSentAtMs: 3_080 + stepMs });
+        await vi.advanceTimersByTimeAsync(20);
+        // While the second reply is handled, both device clocks keep running:
+        // every monotonic reading after the receipt's lands 1 us later, and in
+        // the forward case the wall clock ticks 1 ms right after the receipt.
+        const monotonicNow = performance.now.bind(performance);
+        let readings = 0;
+        const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => {
+          const value = monotonicNow() + readings * 0.001;
+          if (readings === 0 && tickWallAfterReceipt) vi.setSystemTime(Date.now() + 1);
+          readings += 1;
+          return value;
+        });
+        try {
+          // A clean 20 ms ping on the stepped wall clock.
+          answerClockStamps(socket, second, 3_090, 3_090);
+        } finally {
+          nowSpy.mockRestore();
+        }
+        await vi.advanceTimersByTimeAsync(0);
+        expect(clockRecords('clock-sample').at(-1)).toMatchObject({
+          requestId: requestIdOf(second),
+          accepted: true,
+          rttMs: 20,
+          offsetMs: secondOffsetMs,
+        });
+        // At that receipt the first sample has moved exactly 50 ms since its
+        // send and since its receipt, within the tolerance. The second usable
+        // response decides on that same reading, not on a later one.
+        expect(settled).toHaveBeenCalledOnce();
+        await acquired;
+        expect(settled.mock.calls[0]?.[0]).toMatchObject({
+          sampleId: requestIdOf(first),
+          offsetMs: 0,
+          rttMs: 10,
+          source: 'ready',
+        });
+        expect(clockRecords('clock-discontinuity')).toEqual([]);
+        expect(clockRecords('clock-round')).toEqual([
+          {
+            generation: 1,
+            roundId,
+            sampleId: requestIdOf(first),
+            reason: 'complete',
+            responseCount: 2,
+          },
+        ]);
+      } finally {
+        bridge.disconnect();
+      }
+    },
+  );
+
   it('checks a shared READY round best before a short budget takes it across a wall-clock step', async () => {
     const bridge = new ServerProRoomNetworkBridge();
     const socket = await openBridge(bridge);

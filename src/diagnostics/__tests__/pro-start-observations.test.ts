@@ -112,6 +112,52 @@ describe('PRO start observations', () => {
     expect(getProStartObservations()).toHaveLength(1);
   });
 
+  it.each(['wall-monotonic-mismatch', 'server-stamps-reversed', 'server-hold-exceeds-round-trip'])(
+    'keeps the four-timestamp fields of a clock sample refused for %s, never the 9.0.850 midpoint fields',
+    (reason) => {
+      recordProStartObservation('clock-sample', {
+        requestId: 3,
+        accepted: false,
+        reason,
+        serverReceivedAtMs: 1_530,
+        serverSentAtMs: 1_571,
+        wallElapsedMs: 60,
+        monotonicElapsedMs: 60,
+        continuityToleranceMs: 50,
+        serverTimeMs: 1_550.5,
+        serverProcessingMs: 41,
+        clockContinuitySuspect: true,
+      });
+      expect(getProStartObservations()[0]?.detail).toEqual({
+        requestId: 3,
+        accepted: false,
+        reason,
+        serverReceivedAtMs: 1_530,
+        serverSentAtMs: 1_571,
+        wallElapsedMs: 60,
+        monotonicElapsedMs: 60,
+        continuityToleranceMs: 50,
+      });
+    },
+  );
+
+  it('keeps a clock discontinuity record between two samples', () => {
+    const detail = {
+      generation: 1,
+      sampleId: 4,
+      roundId: null,
+      wallDeltaMs: 1_720,
+      monotonicDeltaMs: 720,
+      clockJumpMs: 1_000,
+      continuityToleranceMs: 50,
+      clearedCandidateCount: 1,
+    };
+    recordProStartObservation('clock-discontinuity', detail);
+    expect(getProStartObservations()).toEqual([
+      { at: expect.any(String), kind: 'clock-discontinuity', detail },
+    ]);
+  });
+
   it('ignores inherited fields, accessors, and nonprimitive data without executing getters', () => {
     const getter = vi.fn(() => 'private');
     const detail = Object.create({ offsetMs: 99 }) as Record<

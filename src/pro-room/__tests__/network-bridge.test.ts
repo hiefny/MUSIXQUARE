@@ -400,8 +400,6 @@ function answerClockRequest(
   socket: FakeWebSocket,
   request: Record<string, unknown>,
   serverTimeMs: number,
-  // Absent for an older server; any JSON value otherwise.
-  serverProcessingMs?: unknown,
 ): void {
   const payload = request.payload as Record<string, unknown>;
   socket.dispatch(
@@ -412,9 +410,38 @@ function answerClockRequest(
       requestId: payload.requestId,
       clientSentAtMs: payload.clientSentAtMs,
       serverTimeMs,
-      ...(serverProcessingMs === undefined ? {} : { serverProcessingMs }),
     }),
   );
+}
+
+/**
+ * A four-timestamp reply (RFC 5905): the server's integer wall time at the
+ * request's arrival (t1) and at the reply's send (t2).
+ */
+function answerClockStamps(
+  socket: FakeWebSocket,
+  request: Record<string, unknown>,
+  serverReceivedAtMs: number,
+  serverSentAtMs: number,
+): void {
+  const payload = request.payload as Record<string, unknown>;
+  socket.dispatch(
+    'message',
+    JSON.stringify({
+      type: 'pro-clock',
+      version: 2,
+      requestId: payload.requestId,
+      clientSentAtMs: payload.clientSentAtMs,
+      serverReceivedAtMs,
+      serverSentAtMs,
+    }),
+  );
+}
+
+function clockRecords(kind: 'clock-sample' | 'clock-discontinuity' | 'clock-round') {
+  return getProStartObservations()
+    .filter((record) => record.kind === kind)
+    .map((record) => record.detail);
 }
 
 function createSnapshotPlaybackController(state: 'playing' | 'paused' = 'playing') {
@@ -1233,54 +1260,58 @@ describe('coordinator-free PRO server channel', () => {
     bridge.disconnect();
   });
 
-  it('removes the server processing time from a clock sample round trip and keeps the offset formula', async () => {
-    const bridge = new ServerProRoomNetworkBridge();
-    const socket = await openBridge(bridge);
-    await vi.advanceTimersByTimeAsync(0);
-    const request = clockRequests(socket).at(-1)!;
-    expect(request.payload).toMatchObject({ clientSentAtMs: 1_000 });
-    await vi.advanceTimersByTimeAsync(60);
-    // The server held the frame for 50 of the 60 ms, and its stamp is the
-    // midpoint of the frame's arrival and the reply.
-    answerClockRequest(socket, request, 1_530, 50);
-    expect(bridge.clockDiagnostics).toMatchObject({
-      calibrated: true,
-      bestOffsetMs: 500,
-      bestRttMs: 10,
-    });
-    expect(
-      getProStartObservations()
-        .filter((record) => record.kind === 'clock-sample')
-        .at(-1)?.detail,
-    ).toMatchObject({
-      wallElapsedMs: 60,
-      serverProcessingMs: 50,
-      rttMs: 10,
-      uncertaintyMs: 5,
-      offsetMs: 500,
-    });
-    bridge.disconnect();
-  });
+  it.each([
+    // A 30 ms hold inside a 60 ms wait.
+    { startMs: 1_000, t1: 1_520, t2: 1_550, offsetMs: 505, delayMs: 30 },
+    // An odd sum of the two differences ends the offset in half a millisecond.
+    { startMs: 1_000, t1: 1_530, t2: 1_571, offsetMs: 520.5, delayMs: 19 },
+    // Wall-clock magnitudes keep every difference exact.
+    {
+      startMs: 1_800_000_000_000,
+      t1: 1_800_000_000_520,
+      t2: 1_800_000_000_550,
+      offsetMs: 505,
+      delayMs: 30,
+    },
+  ])(
+    'calibrates the RFC 5905 offset $offsetMs ms and delay $delayMs ms from t0 = $startMs to t3',
+    async ({ startMs, t1, t2, offsetMs, delayMs }) => {
+      vi.setSystemTime(startMs);
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      await vi.advanceTimersByTimeAsync(0);
+      const request = clockRequests(socket).at(-1)!;
+      expect(request.payload).toMatchObject({ clientSentAtMs: startMs });
+      await vi.advanceTimersByTimeAsync(60);
+      // t3 = t0 + 60: offset ((t1 - t0) + (t2 - t3)) / 2, delay (t3 - t0) - (t2 - t1).
+      answerClockStamps(socket, request, t1, t2);
+      expect(bridge.clockDiagnostics).toMatchObject({
+        calibrated: true,
+        bestOffsetMs: offsetMs,
+        bestRttMs: delayMs,
+      });
+      expect(bridge.serverNowMs).toBe(startMs + 60 + offsetMs);
+      const sample = clockRecords('clock-sample').at(-1);
+      expect(sample).toMatchObject({
+        accepted: true,
+        sentAtMs: startMs,
+        receivedAtMs: startMs + 60,
+        serverReceivedAtMs: t1,
+        serverSentAtMs: t2,
+        wallElapsedMs: 60,
+        monotonicElapsedMs: 60,
+        rttMs: delayMs,
+        uncertaintyMs: delayMs / 2,
+        offsetMs,
+      });
+      expect(sample).not.toHaveProperty('serverTimeMs');
+      expect(sample).not.toHaveProperty('serverProcessingMs');
+      expect(sample).not.toHaveProperty('reason');
+      bridge.disconnect();
+    },
+  );
 
-  it('calibrates from a midpoint stamp that ends in half a millisecond', async () => {
-    const bridge = new ServerProRoomNetworkBridge();
-    const socket = await openBridge(bridge);
-    await vi.advanceTimersByTimeAsync(0);
-    const request = clockRequests(socket).at(-1)!;
-    expect(request.payload).toMatchObject({ clientSentAtMs: 1_000 });
-    await vi.advanceTimersByTimeAsync(60);
-    // The server held the frame for an odd 41 ms, so the midpoint of its
-    // arrival and its reply ends in .5 ms.
-    answerClockRequest(socket, request, 1_530.5, 41);
-    expect(bridge.clockDiagnostics).toMatchObject({
-      calibrated: true,
-      bestOffsetMs: 500.5,
-      bestRttMs: 19,
-    });
-    bridge.disconnect();
-  });
-
-  it('selects the clock sample with the lowest network round trip, not the shortest wait', async () => {
+  it('selects the clock sample with the lowest network delay, not the shortest wait', async () => {
     const bridge = new ServerProRoomNetworkBridge();
     const socket = await openBridge(bridge);
     await vi.advanceTimersByTimeAsync(0);
@@ -1291,65 +1322,275 @@ describe('coordinator-free PRO server channel', () => {
     await Promise.resolve();
     const first = clockRequests(socket).at(-1)!;
     await vi.advanceTimersByTimeAsync(60);
-    // 60 ms elapsed, 55 of them inside the server: a 5 ms network round trip.
-    answerClockRequest(socket, first, 1_430, 55);
+    // 60 ms elapsed, 54 of them inside the server: a 6 ms delay, offset +400 ms.
+    answerClockStamps(socket, first, 1_403, 1_457);
     await vi.advanceTimersByTimeAsync(20);
     const second = clockRequests(socket).at(-1)!;
     expect((second.payload as Record<string, unknown>).requestId).not.toBe(
       (first.payload as Record<string, unknown>).requestId,
     );
     await vi.advanceTimersByTimeAsync(10);
-    // 10 ms elapsed with no server time: a 10 ms round trip.
-    answerClockRequest(socket, second, 1_590, 0);
+    // 10 ms elapsed and no server hold: a 10 ms delay, offset +505 ms.
+    answerClockStamps(socket, second, 1_590, 1_590);
 
+    expect(bridge.clockDiagnostics).toMatchObject({ bestRttMs: 6, bestOffsetMs: 400 });
     await expect(calibrated).resolves.toBe(true);
-    expect(bridge.clockDiagnostics).toMatchObject({ bestRttMs: 5, bestOffsetMs: 400 });
     expect(bridge.serverNowMs).toBe(Date.now() + 400);
     bridge.disconnect();
   });
 
   it.each([
-    [0, 60],
-    [60, 0],
-  ])('accepts a server processing time of %ims within a 60 ms round trip', async (ms, rtt) => {
-    const bridge = new ServerProRoomNetworkBridge();
-    const socket = await openBridge(bridge);
-    await vi.advanceTimersByTimeAsync(0);
-    const request = clockRequests(socket).at(-1)!;
-    await vi.advanceTimersByTimeAsync(60);
-    answerClockRequest(socket, request, 1_530, ms);
-    expect(bridge.clockDiagnostics).toMatchObject({ bestOffsetMs: 500, bestRttMs: rtt });
-    bridge.disconnect();
-  });
-
-  it.each([
-    ['absent', undefined],
-    ['negative', -1],
-    ['longer than the round trip', 61],
-    ['a string', '10'],
-    ['null', null],
-    ['a boolean', true],
-    ['an object', { ms: 10 }],
-  ] as const)(
-    'keeps the whole elapsed time as the round trip when the server processing time is %s',
-    async (_label, serverProcessingMs) => {
+    { holdMs: 0, delayMs: 60 },
+    { holdMs: 60, delayMs: 0 },
+  ])(
+    'accepts a server hold of $holdMs ms within a 60 ms round trip',
+    async ({ holdMs, delayMs }) => {
       const bridge = new ServerProRoomNetworkBridge();
       const socket = await openBridge(bridge);
       await vi.advanceTimersByTimeAsync(0);
       const request = clockRequests(socket).at(-1)!;
       await vi.advanceTimersByTimeAsync(60);
-      answerClockRequest(socket, request, 1_530, serverProcessingMs);
-      // The sample itself stays valid; only the field is ignored.
+      answerClockStamps(socket, request, 1_530 - holdMs / 2, 1_530 + holdMs / 2);
       expect(bridge.clockDiagnostics).toMatchObject({
         calibrated: true,
         bestOffsetMs: 500,
-        bestRttMs: 60,
+        bestRttMs: delayMs,
       });
-      expect(
-        getProStartObservations()
-          .filter((record) => record.kind === 'clock-sample')
-          .at(-1)?.detail,
-      ).toMatchObject({ rttMs: 60, uncertaintyMs: 30, serverProcessingMs: null });
+      bridge.disconnect();
+    },
+  );
+
+  it.each([
+    { label: 'run backwards', t1: 1_530, t2: 1_529, reason: 'server-stamps-reversed' },
+    {
+      label: 'hold the request longer than the whole round trip',
+      t1: 1_500,
+      t2: 1_561,
+      reason: 'server-hold-exceeds-round-trip',
+    },
+  ])(
+    'refuses a sample whose server stamps $label, and asks for no other',
+    async ({ t1, t2, reason }) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      await vi.advanceTimersByTimeAsync(0);
+      const request = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(60);
+      answerClockStamps(socket, request, t1, t2);
+      const sample = clockRecords('clock-sample').at(-1);
+      expect(sample).toMatchObject({
+        requestId: (request.payload as Record<string, unknown>).requestId,
+        accepted: false,
+        reason,
+        serverReceivedAtMs: t1,
+        serverSentAtMs: t2,
+        wallElapsedMs: 60,
+        monotonicElapsedMs: 60,
+      });
+      // A refused sample is never used.
+      expect(sample).not.toHaveProperty('offsetMs');
+      expect(sample).not.toHaveProperty('rttMs');
+      expect(bridge.clockCalibrated).toBe(false);
+      // Only the schedule sends the next request.
+      expect(clockRequests(socket)).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(60);
+      expect(clockRequests(socket)).toHaveLength(2);
+      const next = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, next, 1_630, 1_630);
+      expect(bridge.clockDiagnostics).toMatchObject({
+        calibrated: true,
+        bestOffsetMs: 500,
+        bestRttMs: 20,
+      });
+      bridge.disconnect();
+    },
+  );
+
+  it.each([
+    { direction: 'back', stepMs: -51 },
+    { direction: 'forward', stepMs: 51 },
+  ])(
+    'refuses a sample whose ping spans a wall-clock step $direction by 51 ms',
+    async ({ stepMs }) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      await vi.advanceTimersByTimeAsync(0);
+      const request = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(60);
+      // Only the wall clock moves; the monotonic clock still measures 60 ms.
+      vi.setSystemTime(Date.now() + stepMs);
+      answerClockStamps(socket, request, 1_530, 1_530);
+      expect(clockRecords('clock-sample').at(-1)).toMatchObject({
+        accepted: false,
+        reason: 'wall-monotonic-mismatch',
+        wallElapsedMs: 60 + stepMs,
+        monotonicElapsedMs: 60,
+        continuityToleranceMs: 50,
+      });
+      expect(bridge.clockCalibrated).toBe(false);
+      expect(clockRequests(socket)).toHaveLength(1);
+      bridge.disconnect();
+    },
+  );
+
+  it.each([
+    { direction: 'back', stepMs: -50, offsetMs: 525, delayMs: 10 },
+    { direction: 'forward', stepMs: 50, offsetMs: 475, delayMs: 110 },
+  ])(
+    'keeps a sample whose ping spans a wall-clock step $direction by 50 ms, the tolerance',
+    async ({ stepMs, offsetMs, delayMs }) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      await vi.advanceTimersByTimeAsync(0);
+      const request = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(60);
+      vi.setSystemTime(Date.now() + stepMs);
+      answerClockStamps(socket, request, 1_530, 1_530);
+      expect(clockRecords('clock-sample').at(-1)).toMatchObject({
+        accepted: true,
+        wallElapsedMs: 60 + stepMs,
+        monotonicElapsedMs: 60,
+      });
+      expect(bridge.clockDiagnostics).toMatchObject({
+        calibrated: true,
+        bestOffsetMs: offsetMs,
+        bestRttMs: delayMs,
+      });
+      bridge.disconnect();
+    },
+  );
+
+  it.each<{ label: string; reply: Record<string, unknown> }>([
+    {
+      label: 'the 9.0.850 midpoint reply',
+      reply: { version: 1, serverTimeMs: 1_530, serverProcessingMs: 0 },
+    },
+    {
+      label: 'a version 1 reply with both stamps',
+      reply: { version: 1, serverReceivedAtMs: 1_530, serverSentAtMs: 1_530 },
+    },
+    { label: 'a midpoint without stamps', reply: { version: 2, serverTimeMs: 1_530 } },
+    { label: 'a missing send stamp', reply: { version: 2, serverReceivedAtMs: 1_530 } },
+    {
+      label: 'a fractional stamp',
+      reply: { version: 2, serverReceivedAtMs: 1_529.5, serverSentAtMs: 1_530 },
+    },
+    {
+      label: 'a negative stamp',
+      reply: { version: 2, serverReceivedAtMs: -1, serverSentAtMs: 1_530 },
+    },
+    {
+      label: 'a stamp past the safe integers',
+      reply: { version: 2, serverReceivedAtMs: 1_530, serverSentAtMs: 2 ** 53 },
+    },
+    {
+      label: 'a string stamp',
+      reply: { version: 2, serverReceivedAtMs: '1530', serverSentAtMs: 1_530 },
+    },
+    {
+      label: 'a null stamp',
+      reply: { version: 2, serverReceivedAtMs: 1_530, serverSentAtMs: null },
+    },
+  ])('ignores $label without spending its request', async ({ reply }) => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    await vi.advanceTimersByTimeAsync(0);
+    const request = clockRequests(socket).at(-1)!;
+    const payload = request.payload as Record<string, unknown>;
+    await vi.advanceTimersByTimeAsync(60);
+    socket.dispatch(
+      'message',
+      JSON.stringify({
+        type: 'pro-clock',
+        requestId: payload.requestId,
+        clientSentAtMs: payload.clientSentAtMs,
+        ...reply,
+      }),
+    );
+    expect(bridge.clockCalibrated).toBe(false);
+    expect(clockRecords('clock-sample')).toEqual([]);
+    // The request still takes a well-formed reply.
+    answerClockStamps(socket, request, 1_530, 1_530);
+    expect(bridge.clockDiagnostics).toMatchObject({
+      calibrated: true,
+      bestOffsetMs: 500,
+      bestRttMs: 60,
+    });
+    bridge.disconnect();
+  });
+
+  it.each([
+    { label: 'forward by 1 s', stepMs: 1_000 },
+    { label: 'back by 500 ms', stepMs: -500 },
+    { label: 'forward by 20 s while the monotonic clock stood still (a pause)', stepMs: 20_000 },
+  ])(
+    'clears the older candidates when the wall clock moves $label between two samples',
+    async ({ stepMs }) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      await vi.advanceTimersByTimeAsync(0);
+      const first = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(20);
+      // Offset 0 with a 20 ms delay, before the move.
+      answerClockStamps(socket, first, 1_010, 1_010);
+      expect(bridge.clockDiagnostics).toMatchObject({ bestOffsetMs: 0, bestRttMs: 20 });
+      // Only the wall clock moves.
+      vi.setSystemTime(Date.now() + stepMs);
+      // The 700 ms connection request leaves after the move and returns in
+      // 40 ms. The server's clock did not move, so its offset is -stepMs.
+      await vi.advanceTimersByTimeAsync(680);
+      const after = clockRequests(socket).at(-1)!;
+      expect(after.payload).toMatchObject({ clientSentAtMs: 1_700 + stepMs });
+      const requests = clockRequests(socket).length;
+      await vi.advanceTimersByTimeAsync(40);
+      answerClockStamps(socket, after, 1_720, 1_720);
+      // The sample from before the move has the lower delay, but its offset
+      // belongs to the wall clock before the move.
+      expect(bridge.clockDiagnostics).toMatchObject({ bestOffsetMs: -stepMs, bestRttMs: 40 });
+      expect(bridge.serverNowMs).toBe(Date.now() - stepMs);
+      expect(clockRecords('clock-discontinuity')).toEqual([
+        {
+          generation: 1,
+          sampleId: (after.payload as Record<string, unknown>).requestId,
+          roundId: null,
+          wallDeltaMs: 720 + stepMs,
+          monotonicDeltaMs: 720,
+          clockJumpMs: stepMs,
+          continuityToleranceMs: 50,
+          clearedCandidateCount: 1,
+        },
+      ]);
+      // Clearing asks for no sample: only the schedule sends requests, the
+      // five connection requests and the first 30 s refresh.
+      expect(clockRequests(socket)).toHaveLength(requests);
+      await vi.advanceTimersByTimeAsync(30_000 - 740);
+      expect(clockRequests(socket)).toHaveLength(6);
+      bridge.disconnect();
+    },
+  );
+
+  it.each([50, -50])(
+    'keeps the older candidates when the wall clock moves %i ms between two samples',
+    async (stepMs) => {
+      const bridge = new ServerProRoomNetworkBridge();
+      const socket = await openBridge(bridge);
+      await vi.advanceTimersByTimeAsync(0);
+      const first = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, first, 1_010, 1_010);
+      vi.setSystemTime(Date.now() + stepMs);
+      await vi.advanceTimersByTimeAsync(680);
+      const after = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(40);
+      answerClockStamps(socket, after, 1_720, 1_720);
+      expect(clockRecords('clock-sample').at(-1)).toMatchObject({
+        requestId: (after.payload as Record<string, unknown>).requestId,
+        accepted: true,
+      });
+      // Within the tolerance the lower-delay sample from before still wins.
+      expect(bridge.clockDiagnostics).toMatchObject({ bestOffsetMs: 0, bestRttMs: 20 });
+      expect(clockRecords('clock-discontinuity')).toEqual([]);
       bridge.disconnect();
     },
   );
@@ -1818,38 +2059,214 @@ describe('leased PRO clock estimates', () => {
     },
   );
 
-  it.each([50, 51])(
-    'records a %ims wall/monotonic difference without invalidating a lease',
-    async (differenceMs) => {
+  it.each([
+    { differenceMs: 50, accepted: true },
+    { differenceMs: 51, accepted: false },
+  ])(
+    'keeps or refuses a sample with a $differenceMs ms wall/monotonic difference without invalidating a lease',
+    async ({ differenceMs, accepted }) => {
       const bridge = new ServerProRoomNetworkBridge();
       const socket = await openBridge(bridge);
-      const monotonic = vi.spyOn(performance, 'now').mockReturnValue(100);
       try {
         await vi.advanceTimersByTimeAsync(0);
         const first = clockRequests(socket).at(-1)!;
         await vi.advanceTimersByTimeAsync(20);
-        monotonic.mockReturnValue(120);
-        vi.setSystemTime(Date.now() + differenceMs);
         answerClockRequest(socket, first, 1_010);
         const leased = bridge.captureClockSnapshot();
-        expect(leased).not.toBeNull();
-        expect(
-          getProStartObservations()
-            .filter((record) => record.kind === 'clock-sample')
-            .at(-1)?.detail,
-        ).toMatchObject({
+        expect(leased).toMatchObject({ offsetMs: 0, rttMs: 20 });
+        await vi.advanceTimersByTimeAsync(100);
+        const second = clockRequests(socket).at(-1)!;
+        expect(second.payload).toMatchObject({ clientSentAtMs: 1_120 });
+        await vi.advanceTimersByTimeAsync(20);
+        // The wall clock moves while the second ping is in flight.
+        vi.setSystemTime(Date.now() + differenceMs);
+        answerClockStamps(socket, second, 1_130, 1_130);
+        expect(clockRecords('clock-sample').at(-1)).toMatchObject({
+          requestId: (second.payload as Record<string, unknown>).requestId,
+          accepted,
           wallElapsedMs: 20 + differenceMs,
           monotonicElapsedMs: 20,
           continuityToleranceMs: 50,
-          clockContinuitySuspect: differenceMs > 50,
+          ...(accepted ? {} : { reason: 'wall-monotonic-mismatch' }),
         });
+        // Either way the issued lease stays current, and still selected.
         expect(bridge.isClockSnapshotCurrent(leased!)).toBe(true);
+        expect(bridge.captureClockSnapshot()).toBe(leased);
       } finally {
-        monotonic.mockRestore();
         bridge.disconnect();
       }
     },
   );
+
+  it('clears the candidates from before a wall-clock step under a READY lease and leaves the lease as it is', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    try {
+      await vi.advanceTimersByTimeAsync(29_000);
+      const leased = await readyRound(bridge, socket);
+      expect(leased).toMatchObject({ offsetMs: 0, rttMs: 20 });
+      expect(Date.now()).toBe(30_100);
+      await vi.advanceTimersByTimeAsync(400);
+      // The wall clock steps forward by 1 s; the server's does not.
+      vi.setSystemTime(Date.now() + 1_000);
+      await vi.advanceTimersByTimeAsync(500);
+      const refresh = clockRequests(socket).at(-1)!;
+      expect(refresh.payload).toMatchObject({ clientSentAtMs: 32_000 });
+      await vi.advanceTimersByTimeAsync(30);
+      answerClockStamps(socket, refresh, 31_015, 31_015);
+      expect(clockRecords('clock-discontinuity')).toEqual([
+        expect.objectContaining({
+          sampleId: (refresh.payload as Record<string, unknown>).requestId,
+          clockJumpMs: 1_000,
+          clearedCandidateCount: 2,
+        }),
+      ]);
+      // The READY decision stays immutable for its five seconds.
+      expect(bridge.captureClockSnapshot()).toBe(leased);
+      expect(leased.offsetMs).toBe(0);
+      expect(bridge.isClockSnapshotCurrent(leased)).toBe(true);
+      const requests = clockRequests(socket).length;
+      await expect(bridge.acquireClock({ fresh: true, timeoutMs: 1_000 })).resolves.toBe(leased);
+      expect(clockRequests(socket)).toHaveLength(requests);
+      // After them, only the sample from after the step is left to select.
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(bridge.captureClockSnapshot()).toMatchObject({
+        sampleId: (refresh.payload as Record<string, unknown>).requestId,
+        offsetMs: -1_000,
+        rttMs: 30,
+      });
+      expect(bridge.serverNowMs).toBe(Date.now() - 1_000);
+      expect(bridge.isClockSnapshotCurrent(leased)).toBe(true);
+    } finally {
+      bridge.disconnect();
+    }
+  });
+
+  it('counts only the samples after a wall-clock step toward an open READY round', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    try {
+      await vi.advanceTimersByTimeAsync(2_000);
+      const settled = vi.fn();
+      const acquired = bridge.acquireClock({ fresh: true, timeoutMs: 1_000 }).then(settled);
+      const first = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(10);
+      // Offset 0 with a 10 ms delay: the round's best before the step.
+      answerClockStamps(socket, first, 3_005, 3_005);
+      await vi.advanceTimersByTimeAsync(20);
+      vi.setSystemTime(Date.now() + 1_000);
+      await vi.advanceTimersByTimeAsync(50);
+      const second = clockRequests(socket).at(-1)!;
+      expect(second.payload).toMatchObject({ clientSentAtMs: 4_080 });
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, second, 3_090, 3_090);
+      await vi.advanceTimersByTimeAsync(0);
+      // Two replies, but only one since the step.
+      expect(settled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(80);
+      const third = clockRequests(socket).at(-1)!;
+      expect(third.payload).toMatchObject({ clientSentAtMs: 4_180 });
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, third, 3_190, 3_190);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toHaveBeenCalledOnce();
+      await acquired;
+      expect(settled.mock.calls[0]?.[0]).toMatchObject({
+        sampleId: (third.payload as Record<string, unknown>).requestId,
+        offsetMs: -1_000,
+        rttMs: 20,
+        source: 'ready',
+      });
+      expect(clockRecords('clock-round').at(-1)).toMatchObject({
+        reason: 'complete',
+        responseCount: 2,
+      });
+    } finally {
+      bridge.disconnect();
+    }
+  });
+
+  it('does not count a refused sample as a READY response', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    try {
+      await vi.advanceTimersByTimeAsync(2_000);
+      const settled = vi.fn();
+      const acquired = bridge.acquireClock({ fresh: true, timeoutMs: 1_000 }).then(settled);
+      const first = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(20);
+      // The server held it 21 ms of a 20 ms round trip.
+      answerClockStamps(socket, first, 3_000, 3_021);
+      await vi.advanceTimersByTimeAsync(60);
+      const second = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, second, 3_090, 3_090);
+      await vi.advanceTimersByTimeAsync(0);
+      // Two replies, one usable: the round waits for its decision window.
+      expect(settled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(120);
+      expect(settled).toHaveBeenCalledOnce();
+      await acquired;
+      expect(settled.mock.calls[0]?.[0]).toMatchObject({
+        sampleId: (second.payload as Record<string, unknown>).requestId,
+        offsetMs: 0,
+        rttMs: 20,
+      });
+      expect(clockRecords('clock-sample').filter((detail) => detail.accepted === false)).toEqual([
+        expect.objectContaining({
+          requestId: (first.payload as Record<string, unknown>).requestId,
+          roundId: expect.any(Number),
+          reason: 'server-hold-exceeds-round-trip',
+        }),
+      ]);
+      expect(clockRecords('clock-round').at(-1)).toMatchObject({
+        reason: 'complete',
+        responseCount: 1,
+      });
+    } finally {
+      bridge.disconnect();
+    }
+  });
+
+  it('keeps a READY round with only refused samples open past its decision window', async () => {
+    const bridge = new ServerProRoomNetworkBridge();
+    const socket = await openBridge(bridge);
+    try {
+      await vi.advanceTimersByTimeAsync(2_000);
+      const settled = vi.fn();
+      const acquired = bridge.acquireClock({ fresh: true, timeoutMs: 1_000 }).then(settled);
+      const first = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, first, 3_000, 3_021);
+      await vi.advanceTimersByTimeAsync(60);
+      const second = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, second, 3_090, 3_089);
+      await vi.advanceTimersByTimeAsync(120);
+      // No usable reply by the window: the round neither decides nor fails.
+      expect(settled).not.toHaveBeenCalled();
+      expect(clockRecords('clock-round')).toEqual([]);
+      const third = clockRequests(socket).at(-1)!;
+      expect(third.payload).toMatchObject({ clientSentAtMs: 3_180 });
+      await vi.advanceTimersByTimeAsync(20);
+      answerClockStamps(socket, third, 3_210, 3_210);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toHaveBeenCalledOnce();
+      await acquired;
+      expect(settled.mock.calls[0]?.[0]).toMatchObject({
+        sampleId: (third.payload as Record<string, unknown>).requestId,
+        offsetMs: 0,
+        rttMs: 60,
+      });
+      expect(
+        clockRecords('clock-sample')
+          .filter((detail) => detail.accepted === false)
+          .map((detail) => detail.reason),
+      ).toEqual(['server-hold-exceeds-round-trip', 'server-stamps-reversed']);
+    } finally {
+      bridge.disconnect();
+    }
+  });
 
   it('keeps a READY decision immutable across a worse 30-second refresh and the five-second reuse boundary', async () => {
     const bridge = new ServerProRoomNetworkBridge();

@@ -4512,15 +4512,15 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         payload: { requestId: 17, clientSentAtMs: 1234 },
       }),
     );
-    // Nothing waited between the frame's arrival and the reply, so the
-    // midpoint is the arrival time and the server held the frame for 0 ms.
+    // Nothing waited between the frame's arrival and the reply, so both
+    // server stamps are the same millisecond.
     expect(sent(alice).at(-1)).toEqual({
       type: 'pro-clock',
-      version: 1,
+      version: 2,
       requestId: 17,
       clientSentAtMs: 1234,
-      serverTimeMs: Date.now(),
-      serverProcessingMs: 0,
+      serverReceivedAtMs: Date.now(),
+      serverSentAtMs: Date.now(),
     });
     expect(bob.sent).toHaveLength(bobCount);
     expect(carol.sent).toHaveLength(carolCount);
@@ -13614,16 +13614,22 @@ describe('PRO signaling fail-static maintenance gate', () => {
 });
 
 describe('PRO signaling four-timestamp clock replies', () => {
-  it('replies to a PRO clock request with the midpoint of its arrival and reply and the time between them', async () => {
+  it('stamps a PRO clock reply with its arrival before any await and with its send', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
     const env: Record<string, unknown> = { PRO_SIGNALING_SECRET };
     const room = new workerModule.MusixquareRoom(new FakeDurableObjectState(), env);
     const member = await joinProMember(room, {
-      participantId: 'clock-midpoint-member',
-      presenceIncarnationId: 'clock-midpoint-presence-01',
-      jti: 'clock-midpoint-ticket-0001',
+      participantId: 'clock-stamps-member',
+      presenceIncarnationId: 'clock-stamps-presence-001',
+      jti: 'clock-stamps-ticket-00001',
     });
+    const sendTimes: number[] = [];
+    const send = member.send.bind(member);
+    member.send = (data: string) => {
+      sendTimes.push(Date.now());
+      send(data);
+    };
     // A cold isolate's first maintenance read stands in for any wait between
     // the frame's arrival and the reply: 41 ms here.
     env.MUSIXQUARE_SERVICE_CONTROL = {
@@ -13648,29 +13654,47 @@ describe('PRO signaling four-timestamp clock replies', () => {
       JSON.stringify({
         type: 'pro-realtime',
         version: 1,
-        eventId: 'clock-midpoint-event-0001',
+        eventId: 'clock-stamps-event-000001',
         channel: 'clock',
         payload: { requestId: 7, clientSentAtMs: 1234 },
       }),
     );
     expect(Date.now()).toBe(arrivedAtMs + 41);
+    // t1 is the arrival, taken before the read; t2 is taken after it, at the
+    // send itself. Both are integer milliseconds, and nothing else is sent.
     expect(sent(member).at(-1)).toEqual({
       type: 'pro-clock',
-      version: 1,
+      version: 2,
       requestId: 7,
       clientSentAtMs: 1234,
-      serverTimeMs: arrivedAtMs + 20.5,
-      serverProcessingMs: 41,
+      serverReceivedAtMs: arrivedAtMs,
+      serverSentAtMs: arrivedAtMs + 41,
     });
+    expect(sendTimes.at(-1)).toBe(arrivedAtMs + 41);
     // The request frame keeps its exact keys.
+    for (const extra of [
+      { serverProcessingMs: 0 },
+      { serverReceivedAtMs: 0 },
+      { serverSentAtMs: 0 },
+    ]) {
+      expect(
+        signalingProtocol.normalizeProRealtimeFrame({
+          type: 'pro-realtime',
+          version: 1,
+          eventId: 'clock-stamps-request-0001',
+          channel: 'clock',
+          payload: { requestId: 8, clientSentAtMs: 1234, ...extra },
+        }),
+      ).toBeNull();
+    }
     expect(
       signalingProtocol.normalizeProRealtimeFrame({
         type: 'pro-realtime',
         version: 1,
-        eventId: 'clock-midpoint-request-01',
+        eventId: 'clock-stamps-request-0002',
         channel: 'clock',
-        payload: { requestId: 8, clientSentAtMs: 1234, serverProcessingMs: 0 },
+        payload: { requestId: 8, clientSentAtMs: 1234 },
       }),
-    ).toBeNull();
+    ).toMatchObject({ channel: 'clock', payload: { requestId: 8, clientSentAtMs: 1234 } });
   });
 });

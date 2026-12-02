@@ -26,9 +26,9 @@ const CLOCK_READY_DECISION_WINDOW_MS = 220;
 // caller's server deadline allows decides on its best whatever the excess.
 const CLOCK_READY_EXCESS_DELAY_MS = 20;
 // Room for the decision timer to fire late. A READY wait past a slow best
-// ends this long before the server reaches, on the best's offset, the
-// deadline of a caller that deciding at once would meet, so that caller still
-// meets its deadline when the timer fires up to this much late.
+// ends this long before the server reaches, on the latest offset that best
+// allows, the deadline of a caller that deciding at once would meet, so that
+// caller still meets its deadline when the timer fires up to this much late.
 const CLOCK_READY_DEADLINE_ALLOWANCE_MS = 20;
 const CLOCK_READY_FRESHNESS_MS = 5_000;
 const CLOCK_WAIT_MAX_MS = 10_000;
@@ -1307,16 +1307,20 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
    * no other sample it decides as before.
    *
    * A wait never carries the decision past a server deadline that deciding
-   * now meets for one of the round's callers. On the best's offset, such a
-   * caller's last meetable moment is CLOCK_READY_DEADLINE_ALLOWANCE_MS before
-   * the server reaches its deadline. The wait's timer is armed at the earlier
-   * of the horizon and the earliest such moment, and a due decision at or
-   * past one decides now ('deadline'), so the bound holds while the timer
-   * fires no more than the allowance late. A caller already past its deadline
-   * neither holds nor cuts the wait. Every due decision computes these
-   * moments again on the best it has, and acquireClock checks a caller that
-   * joins a waiting round as it joins. Uses the decision's one reading, which
-   * also places each deadline on the monotonic clock.
+   * now meets for one of the round's callers, judged on the best's own
+   * offset, which the decision uses. Such a caller's last meetable moment is
+   * CLOCK_READY_DEADLINE_ALLOWANCE_MS before the server reaches its deadline
+   * on the latest offset the best allows: its offset plus half its delay's
+   * excess over the reference, the most a hold on its receipt beyond the
+   * reference's own can have lowered it. So a reply within the margin that
+   * comes back before then still meets the deadline. The wait's timer is
+   * armed at the earlier of the horizon and the earliest such moment, and a
+   * due decision at or past one decides now ('deadline'), so the bound holds
+   * while the timer fires no more than the allowance late. A caller already
+   * past its deadline neither holds nor cuts the wait. Every due decision
+   * computes these moments again on the best it has, and acquireClock checks
+   * a caller that joins a waiting round as it joins. Uses the decision's one
+   * reading, which also places each deadline on the monotonic clock.
    */
   #waitsPastSlowClockBest(
     round: ClockCalibrationRound,
@@ -1341,20 +1345,25 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       horizonMs = Math.max(horizonMs, latestMs);
     }
     if (outstandingRequestCount === 0) return 'no-faster-reply';
+    // The latest offset this best allows. A hold on its receipt lowers its
+    // offset by half the hold, and the whole of its delay's excess over the
+    // reference (more than CLOCK_READY_EXCESS_DELAY_MS here) may be such a
+    // hold.
+    const latestOffsetMs = best.offsetMs + Math.max(0, best.rttMs - reference.rttMs) / 2;
     // The wait's next due decision: the horizon, or earlier the last moment
     // a caller's server deadline allows.
     let decisionMs = horizonMs;
     for (const waiter of this.#clockWaiters) {
       if (waiter.generation !== round.generation || waiter.roundId !== round.id) continue;
-      // A caller already past its deadline on this best neither holds nor
-      // cuts the wait.
+      // A caller already past its deadline on this best's own offset, which a
+      // decision now would use, neither holds nor cuts the wait.
       if (at.wallMs + best.offsetMs > waiter.serverDeadlineAtMs) continue;
-      // When the server reaches this deadline on the best's offset, placed on
-      // the monotonic clock through the decision's one reading, less the
-      // allowance for a late timer.
+      // When the server reaches this deadline on the latest offset this best
+      // allows, placed on the monotonic clock through the decision's one
+      // reading, less the allowance for a late timer.
       const lastMs =
         at.monotonicMs +
-        (waiter.serverDeadlineAtMs - best.offsetMs - at.wallMs) -
+        (waiter.serverDeadlineAtMs - latestOffsetMs - at.wallMs) -
         CLOCK_READY_DEADLINE_ALLOWANCE_MS;
       if (lastMs <= at.monotonicMs) return 'deadline';
       decisionMs = Math.min(decisionMs, lastMs);

@@ -353,15 +353,19 @@ usable reply that brings the best within those 20 ms, once no request still out
 could come back faster (each is answered, refused or expired, or past its send
 plus the best's delay, a horizon that moves as the best improves), or at a
 caller's budget. A wait never carries the decision past a server deadline that
-deciding at once would meet for one of its callers. On the best's offset, such
-a caller's last meetable moment is 20 ms before the server reaches its
-deadline, which leaves room for the decision timer to fire late: the wait's
-timer is armed at the earlier of the horizon and the earliest such moment, and
-a due decision at or past one decides on the best at once, so the deadline
-holds while that timer fires no more than 20 ms late. A caller already past its
-deadline neither holds nor cuts the wait. Each due decision computes these
-moments again on the best it has, and a caller that joins a waiting round is
-checked when it joins. The other sample is only a reference for the delay the
+deciding at once would meet for one of its callers, judged on the best's own
+offset, which the decision uses. Such a caller's last meetable moment is 20 ms
+before the server reaches its deadline on the latest offset the best allows,
+which leaves room for the decision timer to fire late. That latest offset is
+the best's offset plus half its delay's excess over that lowest delay, the most
+a hold on its receipt can have lowered it, so a reply within 20 ms of that
+lowest delay that comes back before then still meets the deadline. The
+wait's timer is armed at the earlier of the horizon and the earliest such
+moment, and a due decision at or past one decides on the best at once, so the
+deadline holds while that timer fires no more than 20 ms late. A caller already
+past its deadline neither holds nor cuts the wait. Each due decision computes
+these moments again on the best it has, and a caller that joins a waiting round
+is checked when it joins. The other sample is only a reference for the delay the
 route allows, never the round's result: with none, the round decides as
 before; a uniformly slow route, whose samples are as slow, decides on its first
 usable reply past the window as before; and a round whose replies are all slow

@@ -240,10 +240,44 @@ describe('guest view of a Standard host', () => {
 
     setVisibility('visible');
     expect(getManagedTimer(WATCHDOG_TIMER)).not.toBeNull();
-    // The silence window restarted and was judged without waiting a tick.
-    expect(getHostPresence()).toBe('ok');
-    vi.advanceTimersByTime(silenceMs);
+    // Judged without waiting a tick. Coming back on screen proves nothing
+    // about the host, so a silent host stays silent until a frame arrives.
     expect(getHostPresence()).toBe('unresponsive');
+    expect(changes.map(([next]) => next)).toEqual(['unresponsive']);
+
+    noteHostFrame(host, { type: MSG.SYNC_PONG });
+    expect(getHostPresence()).toBe('ok');
+    expect(changes.at(-1)).toEqual(['ok', 'unresponsive', 'host']);
+  });
+
+  it('gives a silent host a fresh minute before the leave offer when this page comes back', () => {
+    const host = connection('host');
+    joinAsGuest(host);
+    vi.advanceTimersByTime(silenceMs);
+    setVisibility('hidden');
+    vi.advanceTimersByTime(longSilenceMs * 2);
+
+    setVisibility('visible');
+    expect(getHostPresence()).toBe('unresponsive');
+    expect(longSilences).toBe(0);
+
+    vi.advanceTimersByTime(longSilenceMs - silenceMs - 1_000);
+    expect(longSilences).toBe(0);
+    vi.advanceTimersByTime(1_000);
+    expect(longSilences).toBe(1);
+  });
+
+  it('keeps a host in the background there when this page comes back', () => {
+    const host = connection('host');
+    joinAsGuest(host);
+    noteHostFrame(host, { type: MSG.SYNC_PONG, hostHidden: true });
+    setVisibility('hidden');
+    vi.advanceTimersByTime(silenceMs * 2);
+
+    setVisibility('visible');
+
+    expect(getHostPresence()).toBe('background');
+    expect(changes.map(([next]) => next)).toEqual(['background']);
   });
 
   it('starts the watchdog for a link that opened while hidden only once shown', () => {

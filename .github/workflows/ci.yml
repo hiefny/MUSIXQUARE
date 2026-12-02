@@ -47,7 +47,14 @@ jobs:
         run: npm run security:audit -- --omit=dev
 
       - name: Verify dependency registry signatures
-        run: npm run security:signatures
+        # Runs `npm run security:signatures` once more only when npm stopped on
+        # the registry's non-JSON attestation answer (FETCH_ERROR, invalid json
+        # response body), reading the attestation bundles from the other
+        # registry host while the signing keys still come from Sigstore TUF.
+        # Every other failure is final at once; see the script's header.
+        # Called directly: an npm alias would edit package.json, a runtime path
+        # for guard:sw-cache-version, so it joins the next runtime change.
+        run: node scripts/verify-registry-signatures.mts
 
       - name: Worker syntax and policy checks
         # typecheck already checks every Worker tsconfig and declaration owner.

@@ -58,6 +58,14 @@ The repair identifies each expected dialog before acting:
 3. Require the overlay to close before continuing with the unchanged transfer
    and promotion assertions.
 
+Later change (App 9.0.852, 2026-12-03): local files no longer open the
+keep-open notice, which now appears only when YouTube first appears on a
+device. `acceptLargeRoomUploadConsent` in
+`e2e/helpers/production-r2-dialogs.ts` therefore drops step 2 and requires
+the overlay to close right after the consent, still clicking through nothing
+else. Against production this holds only once 9.0.852 is live
+([App 9.0.852 train report](app-9-0-852-train-2026-12-02.md#35-youtube를-처음-만날-때-기기마다-한-번의-켜-두기-안내-화면-바뀜)).
+
 The initial tour dismissal also checks the expected title and Later button.
 An arbitrary error or permission dialog is not clicked through. Three
 synthetic browser regressions verify the shared-overlay handoff, refusal of an

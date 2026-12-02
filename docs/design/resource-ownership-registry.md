@@ -368,13 +368,26 @@ RO-58 owner-in-place
   - every SYNC_PONG start (`startFileSyncAttempt` in `src/network/sync.ts`: the bootstrap, the
     initial re-lock, hard and soft resyncs, and so the realignment a lock-screen PLAY asks for).
 
-  Playback outside a room, the guided demo, the host's output-only refresh, the manual offset
-  replays and a failed PLAY's retry pass none and stop while hidden, as before.
+  Playback outside a room, the guided demo's own starts in `src/demo/mode.ts` (the demo host's
+  starts and a demo guest's DEMO_PLAY), the host's output-only refresh, the manual offset replays
+  and a failed PLAY's retry pass none and stop while hidden, as before. A demo guest's ping
+  replies go through `startFileSyncAttempt` as a Standard guest's do, so since App 9.0.851 a
+  hidden demo guest whose DEMO_PLAY start stopped still starts its host's demo track from the
+  next reply on a clock that kept running; the demo host's own next track still stops.
 
   A refused Standard guest start is tried again by a later ping reply (the bootstrap, or a
   correction once the room runs ahead), with no new flow. A refused Standard host start is not
   retried, so its room waits at that track until the host plays again, the lock-screen PLAY
   included.
+
+  A Standard guest without playback control that pauses from the lock screen or a hardware media
+  button (a Media Session Pause) pauses only its own phone (`setLocalFilePaused`). That local
+  pause holds, as on a visible page, until its own Play, the host's next PLAY or next PAUSE for
+  the current item, or a reconnect clears it (`handlePlayMsg` and `handlePauseMsg` in
+  `src/player/playback.ts`, `resetSyncClockRuntime` in `src/network/sync.ts`). Since App 9.0.851
+  the start that follows also goes while the page is hidden on a clock that kept running: a
+  locked phone that paused plays again from the host's next PLAY (a seek, the next track) or,
+  after a reconnect, from the next ping reply, without being unlocked.
 
   Since App 9.0.851 (owner answer 2026-12-02) the window also starts again at a hidden resume
   after a loss past that budget (a call, an alarm or a long route change took the context out of
@@ -575,7 +588,9 @@ RO-58 owner-in-place
       again;
     - two such starts, each after a loss under the tolerance, both go, and the return asks no
       rejoin;
-    - the primitive outside a room session still stops;
+    - the primitive outside a room session still stops: with no room role, as a host before its
+      Start tap and in a PRO room's leftover projection (its policy follows owning the canonical
+      timeline, not the host role);
     - the callers' policy rows in `src/network/__tests__/sync.test.ts`,
       `src/player/__tests__/playback-replay-resync.test.ts` and
       `src/player/__tests__/decode.test.ts`;

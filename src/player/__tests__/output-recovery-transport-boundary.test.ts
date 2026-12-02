@@ -849,22 +849,61 @@ describe('a local-file start while the page is hidden, over the real transport (
     expect(bus.rejoins).toEqual([]);
   });
 
-  it('the same host-start primitive outside a room session still stops while hidden and publishes nothing', async () => {
-    const { fake, transport, bus, requests, sources } = await openFile('paused');
-    setVisibility('hidden');
-    const before = fake.ops.length;
-    await vi.advanceTimersByTimeAsync(60_000);
+  // The primitive's hidden policy follows owning the canonical timeline
+  // (isActiveStandardRoomCoordinator), not the host role: the setup flow
+  // before the Start tap and a PRO room's leftover projection both have the
+  // host role and no Standard room session, as the keepalive's guard row
+  // stages them too. stageFile started the session.
+  it.each<{ readonly session: string; readonly stage: (o: Owners) => void }>([
+    { session: 'with no room role', stage: () => undefined },
+    {
+      session: 'as a host before its Start tap',
+      stage: (o) => {
+        // The setup flow has the role and a Standard code before the session starts.
+        o.setState('network.appRole', 'host');
+        o.setState('network.sessionCode', STANDARD_ROOM_CODE);
+        o.setState('setup.sessionStarted', false);
+      },
+    },
+    {
+      session: "in a PRO room's leftover projection",
+      stage: (o) => {
+        // After the PRO runtime reset its room context: the host side, a
+        // started session and a PRO-shaped code until disconnect.
+        o.setState('room.context', {
+          kind: 'standard',
+          roomId: null,
+          role: 'idle',
+          coordinatorId: null,
+          epoch: 0,
+          snapshotRevision: 0,
+          capabilities: [],
+        });
+        o.setState('network.appRole', 'host');
+        o.setState('network.sessionCode', '012345');
+        o.setState('setup.sessionStarted', true);
+      },
+    },
+  ])(
+    'the same host-start primitive outside a room session ($session) still stops while hidden and publishes nothing',
+    async ({ stage }) => {
+      const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+      stage(o);
+      setVisibility('hidden');
+      const before = fake.ops.length;
+      await vi.advanceTimersByTimeAsync(60_000);
 
-    // The local play toggle with no room reaches the same primitive.
-    const started = startHostFile(transport, 30, 'local play toggle');
-    await vi.advanceTimersByTimeAsync(0);
-    await expect(started).resolves.toBe(false);
-    expect(sources()).toBe(0);
-    expect(playFrames()).toEqual([]);
-    expect(requests).toEqual([]);
-    expect(fake.ops.slice(before)).toEqual([]);
-    expect(bus.rejoins).toEqual([]);
-  });
+      // A local start outside a room session reaches the same primitive.
+      const started = startHostFile(transport, 30, 'local play toggle');
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(started).resolves.toBe(false);
+      expect(sources()).toBe(0);
+      expect(playFrames()).toEqual([]);
+      expect(requests).toEqual([]);
+      expect(fake.ops.slice(before)).toEqual([]);
+      expect(bus.rejoins).toEqual([]);
+    },
+  );
 });
 
 describe('the background output inspection beside these owners (real owners)', () => {

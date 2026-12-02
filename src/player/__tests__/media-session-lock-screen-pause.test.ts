@@ -148,9 +148,13 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
         // While the screen stays locked this probe cannot sample. Since App
         // 9.0.851 the realignment's start (startFileSyncAttempt in sync.ts)
         // carries the hidden-start policy, so the track starts while locked
-        // on a clock that kept running (standard-background-playback.test.ts);
-        // after an interruption, once the clock has run a full window past
-        // the check that saw the loss. Opening the app needs no second PLAY.
+        // on a clock that kept running (standard-background-playback.test.ts).
+        // This interruption lost two seconds, past a start's budget, and this
+        // PLAY's resume ended it while hidden, so the window starts again at
+        // that resume (restartHiddenStartWindowAfterLoss): the start goes
+        // once the clock has run a full window past it. Only a resume with no
+        // statechange leaves the start to a full window past the check that
+        // saw the loss. Opening the app needs no second PLAY.
         expect(await startCheck(o)).toBe('hidden');
         setVisibility('visible');
         await vi.advanceTimersByTimeAsync(1_000);
@@ -278,8 +282,11 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
     // carries the hidden-start policy, so the owner lets it go on a clock
     // that kept running and keeps the incident for the visible return; the
     // start itself is proven in standard-background-playback.test.ts. After
-    // an interruption it starts once the clock has run a full window past
-    // the check that saw the loss. The probe itself still answers hidden.
+    // an interruption whose loss is past a start's budget, it starts once
+    // the clock has run a full window past the hidden resume that ended it
+    // (restartHiddenStartWindowAfterLoss), or past the check that saw the
+    // loss when the context ran again with no statechange. The probe itself
+    // still answers hidden.
     expect(await startCheck(o)).toBe('hidden');
     expect(foregroundIncident(o)).toBe(lockedIncident);
     const roomStart = o.recovery.checkForegroundClockBeforeFileStart({

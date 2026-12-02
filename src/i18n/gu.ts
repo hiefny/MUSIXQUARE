@@ -449,10 +449,9 @@ const gu: Record<I18nKey, string> = {
     'દૂરસ્થ શેરિંગની મર્યાદા આવી ગઈ છે.\nસ્થાનિક ફાઇલ શેરિંગ હજી ઉપલબ્ધ છે.',
   'chat.remote_upload_failed_system_message':
     'દૂરસ્થ ફાઇલ અપલોડ નિષ્ફળ\nદૂરસ્થ સહભાગીઓએ થોડી વારમાં ફરી પ્રયાસ કરવો',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'હોસ્ટ પૃષ્ઠભૂમિમાં છે. રૂમ અસ્થિર હોઈ શકે છે',
+  'chat.host_unresponsive_system_message': 'હોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી. રૂમ અસ્થિર હોઈ શકે છે',
+  'chat.host_back_system_message': 'હોસ્ટ પાછા આવી ગયા છે',
   'chat.pinned_close': 'સૂચના બંધ કરો',
   'chat.cmd_whisper_from': '{{name}} તરફથી ખાનગી સંદેશ',
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
@@ -612,7 +611,7 @@ const gu: Record<I18nKey, string> = {
   'dialog.continue': 'આગળ વધો',
   'toast.sync_reset': 'સિંક ઑફસેટ મૂળ સ્થિતિમાં લાવ્યો',
   'toast.stop_sent': 'રોકવાની વિનંતી મોકલી',
-  'toast.hprecision_sync': 'ઉચ્ચ-ચોકસાઈ સિંક: ઑડિયો તૈયાર થઈ રહ્યો છે…',
+  'toast.hprecision_sync': 'ઑડિયો તૈયાર થઈ રહ્યો છે…',
   'toast.file_ready': 'તમારી ફાઇલ તૈયાર છે!\nચલાવો બટન દબાવો',
   'toast.sync_not_in_system_audio': 'સિસ્ટમ ઑડિયો શેરિંગ મોડમાં સિંક ઉપલબ્ધ નથી',
   'toast.sync_not_ready': 'હજી તૈયાર નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
@@ -725,9 +724,9 @@ const gu: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'રાહ જોતા રહો',
   'dialog.keep_open_title': 'ઍપ ખુલ્લી રાખો',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'બીજી ઍપ પર જવાથી કે સ્ક્રીન બંધ થવાથી YouTube ટ્રૅક અટકી શકે છે અથવા સિંક બગડી શકે છે.\nહોસ્ટ ડિવાઇસ પૃષ્ઠભૂમિમાં જાય તો આખો રૂમ અટકી શકે છે.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'બીજી ઍપ પર જવાથી કે સ્ક્રીન બંધ થવાથી YouTube ટ્રૅક અટકી શકે છે અથવા સિંક બગડી શકે છે.',
   'dialog.sw_update_title': 'અપડેટ',
   'dialog.sw_update_msg': 'નવી આવૃત્તિ તૈયાર છે\nઅપડેટ કરવા રિફ્રેશ કરો',
   'dialog.sw_update_apply': 'લાગુ કરો',

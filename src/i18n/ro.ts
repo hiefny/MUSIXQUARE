@@ -466,10 +466,10 @@ const ro: Record<I18nKey, string> = {
     'S-a atins limita de partajare la distanță.\nPartajarea fișierelor locale este în continuare disponibilă.',
   'chat.remote_upload_failed_system_message':
     'Încărcarea fișierului la distanță a eșuat\nParticipanții de la distanță trebuie să încerce din nou în curând',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'Gazda este în fundal. Camera poate fi instabilă',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Dispozitivul gazdă nu răspunde. Camera poate fi instabilă',
+  'chat.host_back_system_message': 'Gazda a revenit',
   'chat.pinned_close': 'Închide anunțul',
   'chat.cmd_whisper_from': 'Șoaptă de la {{name}}',
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
@@ -643,7 +643,7 @@ const ro: Record<I18nKey, string> = {
   'dialog.continue': 'Continuă',
   'toast.sync_reset': 'Decalajul de sincronizare a fost resetat',
   'toast.stop_sent': 'Cererea de oprire a fost trimisă',
-  'toast.hprecision_sync': 'Sincronizare de înaltă precizie: se pregătește sunetul…',
+  'toast.hprecision_sync': 'Se pregătește sunetul…',
   'toast.file_ready': 'Fișierul este gata!\nApasă Redare',
   'toast.sync_not_in_system_audio':
     'Sincronizarea nu e disponibilă la partajarea sunetului sistemului',
@@ -768,9 +768,9 @@ const ro: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Așteaptă în continuare',
   'dialog.keep_open_title': 'Ține aplicația deschisă',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Dacă treci la altă aplicație sau ecranul se stinge, pistele YouTube se pot opri sau pot pierde sincronizarea.\nDacă dispozitivul gazdă trece în fundal, întreaga cameră se poate opri.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Dacă treci la altă aplicație sau ecranul se stinge, pistele YouTube se pot opri sau pot pierde sincronizarea.',
   'dialog.sw_update_title': 'Actualizare',
   'dialog.sw_update_msg': 'Este disponibilă o versiune nouă\nReîncarcă pentru actualizare',
   'dialog.sw_update_apply': 'Aplică',

@@ -468,10 +468,10 @@ const bg: Record<I18nKey, string> = {
     'Лимитът за отдалечено споделяне е достигнат.\nСподелянето на локални файлове остава достъпно.',
   'chat.remote_upload_failed_system_message':
     'Качването на отдалечения файл е неуспешно\nОтдалечените участници трябва да опитат отново след малко',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'Хостът е във фонов режим. Стаята може да е нестабилна',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Устройството на хоста не отговаря. Стаята може да е нестабилна',
+  'chat.host_back_system_message': 'Хостът се върна',
   'chat.pinned_close': 'Скриване на известието',
   'chat.cmd_whisper_from': 'Лично съобщение от {{name}}',
   'chat.cmd_whisper_to': 'Лично съобщение до {{name}}',
@@ -643,7 +643,7 @@ const bg: Record<I18nKey, string> = {
   'dialog.continue': 'Продължаване',
   'toast.sync_reset': 'Отместването за синхрон е нулирано',
   'toast.stop_sent': 'Заявката за спиране е изпратена',
-  'toast.hprecision_sync': 'Високоточен синхрон: подготовка на звука…',
+  'toast.hprecision_sync': 'Подготовка на звука…',
   'toast.file_ready': 'Файлът е готов!\nНатисни „Пускане“',
   'toast.sync_not_in_system_audio': 'Синхронизирането не е достъпно при споделяне на системен звук',
   'toast.sync_not_ready': 'Все още не е готово\nОпитай след малко',
@@ -762,9 +762,9 @@ const bg: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Изчакване',
   'dialog.keep_open_title': 'Дръж приложението отворено',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Песните от YouTube може да спрат или синхронът им да се наруши, ако превключиш към друго приложение или екранът изгасне.\nАко устройството на хоста премине във фонов режим, цялата стая може да спре.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Песните от YouTube може да спрат или синхронът им да се наруши, ако превключиш към друго приложение или екранът изгасне.',
   'dialog.sw_update_title': 'Актуализация',
   'dialog.sw_update_msg': 'Нова версия е готова\nОпресни, за да актуализираш',
   'dialog.sw_update_apply': 'Приложи',

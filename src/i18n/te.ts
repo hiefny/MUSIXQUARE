@@ -447,10 +447,9 @@ const te: Record<I18nKey, string> = {
     'రిమోట్ షేరింగ్ పరిమితి చేరుకుంది.\nలోకల్ ఫైల్ షేరింగ్ ఇంకా అందుబాటులో ఉంది.',
   'chat.remote_upload_failed_system_message':
     'రిమోట్ ఫైల్ అప్‌లోడ్ విఫలమైంది\nరిమోట్‌గా చేరినవారు కాసేపట్లో మళ్లీ ప్రయత్నించండి',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'హోస్ట్ బ్యాక్‌గ్రౌండ్‌లో ఉన్నారు. గది అస్థిరంగా ఉండవచ్చు',
+  'chat.host_unresponsive_system_message': 'హోస్ట్ పరికరం స్పందించడం లేదు. గది అస్థిరంగా ఉండవచ్చు',
+  'chat.host_back_system_message': 'హోస్ట్ తిరిగి వచ్చారు',
   'chat.pinned_close': 'నోటీస్‌ను తీసివేయి',
   'chat.cmd_whisper_from': '{{name}} నుండి ప్రైవేట్ సందేశం',
   'chat.cmd_whisper_to': '{{name}}కు ప్రైవేట్ సందేశం',
@@ -610,7 +609,7 @@ const te: Record<I18nKey, string> = {
   'dialog.continue': 'కొనసాగించు',
   'toast.sync_reset': 'సింక్ ఆఫ్‌సెట్ రీసెట్ అయింది',
   'toast.stop_sent': 'ఆపే అభ్యర్థన పంపబడింది',
-  'toast.hprecision_sync': 'అత్యంత ఖచ్చితమైన సింక్: ఆడియో సిద్ధమవుతోంది\u2026',
+  'toast.hprecision_sync': 'ఆడియో సిద్ధమవుతోంది\u2026',
   'toast.file_ready': 'మీ ఫైల్ సిద్ధంగా ఉంది!\nప్లే నొక్కండి',
   'toast.sync_not_in_system_audio': 'సిస్టమ్ ఆడియో షేరింగ్ మోడ్‌లో సింక్ అందుబాటులో ఉండదు',
   'toast.sync_not_ready': 'ఇంకా సిద్ధంగా లేదు\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
@@ -722,9 +721,9 @@ const te: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ఇంకా వేచి ఉండు',
   'dialog.keep_open_title': 'యాప్‌ను తెరిచే ఉంచండి',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'వేరే యాప్‌కు మారినా లేదా స్క్రీన్ ఆఫ్ అయినా YouTube ట్రాక్‌లు ఆగిపోవచ్చు లేదా సింక్ తప్పవచ్చు.\nహోస్ట్ పరికరం బ్యాక్‌గ్రౌండ్‌కు వెళ్తే గది మొత్తం ఆగిపోవచ్చు.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'వేరే యాప్‌కు మారినా లేదా స్క్రీన్ ఆఫ్ అయినా YouTube ట్రాక్‌లు ఆగిపోవచ్చు లేదా సింక్ తప్పవచ్చు.',
   'dialog.sw_update_title': 'అప్‌డేట్',
   'dialog.sw_update_msg': 'కొత్త వెర్షన్ సిద్ధంగా ఉంది\nఅప్‌డేట్ చేయడానికి రిఫ్రెష్ చేయండి',
   'dialog.sw_update_apply': 'వర్తింపజేయండి',

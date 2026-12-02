@@ -455,10 +455,10 @@ const ur: Record<I18nKey, string> = {
     'دور سے شیئر کرنے کی اسٹوریج حد پوری ہو گئی۔\nمقامی فائل شیئرنگ اب بھی دستیاب ہے۔',
   'chat.remote_upload_failed_system_message':
     'دور سے شیئر کرنے کے لیے فائل اپ لوڈ ناکام ہوا\nدور کے شرکا کچھ دیر بعد دوبارہ کوشش کریں',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'میزبان پس منظر میں ہیں۔ کمرہ غیر مستحکم ہو سکتا ہے',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'میزبان کا آلہ جواب نہیں دے رہا۔ کمرہ غیر مستحکم ہو سکتا ہے',
+  'chat.host_back_system_message': 'میزبان واپس آ گئے',
   'chat.pinned_close': 'اطلاع ہٹائیں',
   'chat.cmd_whisper_from': '{{name}} کی جانب سے نجی پیغام',
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
@@ -628,7 +628,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.continue': 'جاری رکھیں',
   'toast.sync_reset': 'سنک آفسیٹ ری سیٹ ہو گیا',
   'toast.stop_sent': 'روکنے کی درخواست بھیج دی گئی',
-  'toast.hprecision_sync': 'انتہائی درست سنک: آڈیو تیار ہو رہی ہے…',
+  'toast.hprecision_sync': 'آڈیو تیار ہو رہی ہے…',
   'toast.file_ready': 'آپ کی فائل تیار ہے!\nچلانے کا بٹن دبائیں',
   'toast.sync_not_in_system_audio': 'سسٹم آڈیو شیئرنگ موڈ میں سنک دستیاب نہیں',
   'toast.sync_not_ready': 'ابھی تیار نہیں\nکچھ دیر بعد دوبارہ کوشش کریں',
@@ -743,9 +743,9 @@ const ur: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'انتظار جاری رکھیں',
   'dialog.keep_open_title': 'ایپ کھلی رکھیں',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'دوسری ایپ پر جانے یا اسکرین بند کرنے سے YouTube ٹریک رک سکتے ہیں یا سنک بگڑ سکتا ہے۔\nاگر میزبان کا آلہ پس منظر میں چلا جائے تو پورا کمرہ رک سکتا ہے۔',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'دوسری ایپ پر جانے یا اسکرین بند کرنے سے YouTube ٹریک رک سکتے ہیں یا سنک بگڑ سکتا ہے۔',
   'dialog.sw_update_title': 'اپ ڈیٹ',
   'dialog.sw_update_msg': 'نیا ورژن تیار ہے\nاپ ڈیٹ کے لیے ریفریش کریں',
   'dialog.sw_update_apply': 'لاگو کریں',

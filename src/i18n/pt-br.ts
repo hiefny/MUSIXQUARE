@@ -605,7 +605,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Não há arquivos de áudio compatíveis para adicionar',
   'toast.sync_reset': 'Compensação de sincronização redefinida',
   'toast.stop_sent': 'Solicitação para parar enviada',
-  'toast.hprecision_sync': 'Sincronização de alta precisão: preparando áudio…',
+  'toast.hprecision_sync': 'Preparando áudio…',
   'toast.file_ready': 'Seu arquivo está pronto!\nToque em Reproduzir',
   'toast.sync_not_in_system_audio':
     'Sincronização indisponível no modo de compartilhamento de áudio do sistema',
@@ -695,9 +695,9 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Continuar esperando',
   'dialog.keep_open_title': 'Mantenha o app aberto',
   'dialog.keep_open_message':
-    'Se você trocar de app ou a tela apagar, o som pode ser interrompido ou perder a sincronização.\nSe o dispositivo do anfitrião for para segundo plano, a sala inteira pode parar.',
+    'Se você trocar de app ou a tela apagar, as faixas do YouTube podem ser interrompidas ou perder a sincronização.\nSe o dispositivo do anfitrião for para segundo plano, a sala inteira pode parar.',
   'dialog.keep_open_message_pro':
-    'Se você trocar de app ou a tela apagar, o som pode ser interrompido ou perder a sincronização.',
+    'Se você trocar de app ou a tela apagar, as faixas do YouTube podem ser interrompidas ou perder a sincronização.',
   'dialog.sw_update_title': 'Atualização',
   'dialog.sw_update_msg': 'Uma nova versão está pronta\nAtualize a página para aplicar',
   'dialog.sw_update_apply': 'Aplicar',
@@ -882,10 +882,11 @@ const ptBr: Record<I18nKey, string> = {
     'O limite de compartilhamento remoto foi atingido.\nO compartilhamento de arquivos locais continua disponível.',
   'chat.remote_upload_failed_system_message':
     'Falha no envio do arquivo remoto\nOs participantes remotos devem tentar novamente em breve',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'O anfitrião está em segundo plano. A sala pode ficar instável',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'O dispositivo do anfitrião não está respondendo. A sala pode ficar instável',
+  'chat.host_back_system_message': 'O anfitrião voltou',
   'chat.pinned_close': 'Dispensar aviso',
   'chat.cmd_whisper_from': 'Mensagem privada de {{name}}',
   'chat.cmd_whisper_to': 'Mensagem privada para {{name}}',

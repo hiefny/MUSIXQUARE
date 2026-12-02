@@ -475,10 +475,11 @@ const fil: Record<I18nKey, string> = {
     'Naabot ang limitasyon sa malayuang pagbabahagi.\nAvailable pa rin ang lokal na pagbabahagi ng file.',
   'chat.remote_upload_failed_system_message':
     'Nabigo ang malayuang pag-upload ng file\nSubukan muli maya-maya ng mga kalahok sa malayo',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'Nasa background ang host. Maaaring hindi maging stable ang kuwarto',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Hindi tumutugon ang host device. Maaaring hindi maging stable ang kuwarto',
+  'chat.host_back_system_message': 'Bumalik na ang host',
   'chat.pinned_close': 'Isara ang abiso',
   'chat.cmd_whisper_from': 'Pribadong mensahe mula kay {{name}}',
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
@@ -651,7 +652,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.continue': 'Magpatuloy',
   'toast.sync_reset': 'Na-reset ang sync offset',
   'toast.stop_sent': 'Ipinadala ang hiling na huminto',
-  'toast.hprecision_sync': 'High-precision sync: inihahanda ang audio…',
+  'toast.hprecision_sync': 'Inihahanda ang audio…',
   'toast.file_ready': 'Handa na ang file mo!\nPindutin ang I-play',
   'toast.sync_not_in_system_audio':
     'Hindi available ang sync sa mode ng pagbabahagi ng system audio',
@@ -770,9 +771,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Maghintay pa',
   'dialog.keep_open_title': 'Panatilihing bukas ang app',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Maaaring huminto o mawala sa sync ang mga YouTube track kapag lumipat ka sa ibang app o nag-off ang screen.\nKapag napunta sa background ang host device, maaaring huminto ang buong kuwarto.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Maaaring huminto o mawala sa sync ang mga YouTube track kapag lumipat ka sa ibang app o nag-off ang screen.',
   'dialog.sw_update_title': 'I-update',
   'dialog.sw_update_msg': 'Handa na ang bagong bersyon\nI-refresh para mag-update',
   'dialog.sw_update_apply': 'Ilapat',

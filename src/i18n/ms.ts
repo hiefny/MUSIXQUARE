@@ -469,10 +469,10 @@ const ms: Record<I18nKey, string> = {
     'Had perkongsian jarak jauh dicapai.\nPerkongsian fail setempat masih tersedia.',
   'chat.remote_upload_failed_system_message':
     'Muat naik fail jarak jauh gagal\nPeserta jarak jauh perlu cuba lagi sebentar nanti',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'Hos berada di latar belakang. Bilik mungkin tidak stabil',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Peranti hos tidak memberikan respons. Bilik mungkin tidak stabil',
+  'chat.host_back_system_message': 'Hos telah kembali',
   'chat.pinned_close': 'Tutup notis',
   'chat.cmd_whisper_from': 'Bisikan daripada {{name}}',
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
@@ -644,7 +644,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.continue': 'Teruskan',
   'toast.sync_reset': 'Ofset penyegerakan ditetapkan semula',
   'toast.stop_sent': 'Permintaan berhenti dihantar',
-  'toast.hprecision_sync': 'Penyegerakan berketepatan tinggi: menyediakan audio…',
+  'toast.hprecision_sync': 'Menyediakan audio…',
   'toast.file_ready': 'Fail anda sudah sedia!\nTekan Main',
   'toast.sync_not_in_system_audio':
     'Penyegerakan tidak tersedia dalam mod perkongsian audio sistem',
@@ -765,9 +765,9 @@ const ms: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Terus menunggu',
   'dialog.keep_open_title': 'Biarkan aplikasi kekal terbuka',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Trek YouTube boleh terhenti atau hilang penyegerakan apabila anda beralih ke aplikasi lain atau mematikan skrin.\nJika peranti hos beralih ke latar belakang, seluruh bilik boleh terhenti.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Trek YouTube boleh terhenti atau hilang penyegerakan apabila anda beralih ke aplikasi lain atau mematikan skrin.',
   'dialog.sw_update_title': 'Kemas Kini',
   'dialog.sw_update_msg': 'Versi baharu sudah sedia\nMuat semula untuk mengemas kini',
   'dialog.sw_update_apply': 'Gunakan',

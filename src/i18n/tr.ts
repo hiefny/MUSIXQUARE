@@ -456,10 +456,10 @@ const tr: Record<I18nKey, string> = {
     'Uzaktan paylaşım sınırına ulaşıldı.\nYerel dosya paylaşımını kullanmaya devam edebilirsin.',
   'chat.remote_upload_failed_system_message':
     'Dosya uzaktan yüklenemedi\nUzaktaki katılımcılar kısa süre sonra tekrar deneyebilir',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'Oda sahibi arka planda. Oda kararsız olabilir',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Oda sahibinin cihazı yanıt vermiyor. Oda kararsız olabilir',
+  'chat.host_back_system_message': 'Oda sahibi geri döndü',
   'chat.pinned_close': 'Duyuruyu Kapat',
   'chat.cmd_whisper_from': '{{name}} adlı katılımcıdan özel mesaj',
   'chat.cmd_whisper_to': '{{name}} adlı katılımcıya özel mesaj',
@@ -623,7 +623,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.continue': 'Devam et',
   'toast.sync_reset': 'Senkronizasyon ofseti sıfırlandı',
   'toast.stop_sent': 'Durdurma isteği gönderildi',
-  'toast.hprecision_sync': 'Yüksek hassasiyetli senkronizasyon: ses hazırlanıyor…',
+  'toast.hprecision_sync': 'Ses hazırlanıyor…',
   'toast.file_ready': 'Dosyan hazır!\nOynat düğmesine bas',
   'toast.sync_not_in_system_audio': 'Sistem sesi paylaşım modunda senkronizasyon kullanılamaz',
   'toast.sync_not_ready': 'Henüz hazır değil\nBirazdan tekrar dene',
@@ -741,9 +741,9 @@ const tr: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Beklemeye devam et',
   'dialog.keep_open_title': 'Uygulamayı açık tut',
   'dialog.keep_open_message':
-    'Başka bir uygulamaya geçersen veya ekranı kapatırsan ses durabilir ya da senkronizasyon bozulabilir.\nOda sahibinin cihazı arka plana geçerse tüm oda durabilir.',
+    'Başka bir uygulamaya geçersen veya ekranı kapatırsan YouTube medyası durabilir ya da senkronizasyonu bozulabilir.\nOda sahibinin cihazı arka plana geçerse tüm oda durabilir.',
   'dialog.keep_open_message_pro':
-    'Başka bir uygulamaya geçersen veya ekranı kapatırsan ses durabilir ya da senkronizasyon bozulabilir.',
+    'Başka bir uygulamaya geçersen veya ekranı kapatırsan YouTube medyası durabilir ya da senkronizasyonu bozulabilir.',
   'dialog.sw_update_title': 'Yeni Güncelleme',
   'dialog.sw_update_msg': 'Yeni bir sürüm hazır\nGüncellemek için sayfayı yenile',
   'dialog.sw_update_apply': 'Uygula',

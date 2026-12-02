@@ -464,10 +464,11 @@ const cs: Record<I18nKey, string> = {
     'Byl dosažen limit vzdáleného sdílení.\nSdílení místních souborů je stále dostupné.',
   'chat.remote_upload_failed_system_message':
     'Nahrání vzdáleného souboru se nezdařilo\nVzdálení účastníci by to měli za chvíli zkusit znovu',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'Hostitel má aplikaci na pozadí. Místnost může být nestabilní',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Zařízení hostitele neodpovídá. Místnost může být nestabilní',
+  'chat.host_back_system_message': 'Hostitel je zpět',
   'chat.pinned_close': 'Zavřít oznámení',
   'chat.cmd_whisper_from': 'Soukromá zpráva od {{name}}',
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
@@ -637,7 +638,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.continue': 'Pokračovat',
   'toast.sync_reset': 'Posun synchronizace byl vynulován',
   'toast.stop_sent': 'Požadavek na zastavení byl odeslán',
-  'toast.hprecision_sync': 'Přesná synchronizace: připravuje se zvuk…',
+  'toast.hprecision_sync': 'Připravuje se zvuk…',
   'toast.file_ready': 'Soubor je připraven!\nStiskněte Přehrát',
   'toast.sync_not_in_system_audio': 'Synchronizace není při sdílení systémového zvuku dostupná',
   'toast.sync_not_ready': 'Ještě není připraveno\nZkuste to za chvíli',
@@ -758,9 +759,9 @@ const cs: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Čekat dál',
   'dialog.keep_open_title': 'Nechte aplikaci otevřenou',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Když přepnete do jiné aplikace nebo zhasne obrazovka, skladby z YouTube se mohou zastavit nebo ztratit synchronizaci.\nPokud zařízení hostitele přejde do pozadí, může se zastavit celá místnost.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Když přepnete do jiné aplikace nebo zhasne obrazovka, skladby z YouTube se mohou zastavit nebo ztratit synchronizaci.',
   'dialog.sw_update_title': 'Aktualizace',
   'dialog.sw_update_msg': 'Je připravena nová verze\nPro aktualizaci načtěte stránku znovu',
   'dialog.sw_update_apply': 'Použít',

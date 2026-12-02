@@ -465,10 +465,11 @@ const nl: Record<I18nKey, string> = {
     'Limiet voor delen op afstand bereikt.\nLokaal delen van bestanden blijft beschikbaar.',
   'chat.remote_upload_failed_system_message':
     'Upload van een bestand op afstand mislukt\nDeelnemers op afstand moeten het zo opnieuw proberen',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'De host staat op de achtergrond. De kamer kan instabiel zijn',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Het hostapparaat reageert niet. De kamer kan instabiel zijn',
+  'chat.host_back_system_message': 'De host is terug',
   'chat.pinned_close': 'Aankondiging sluiten',
   'chat.cmd_whisper_from': 'Privébericht van {{name}}',
   'chat.cmd_whisper_to': 'Privébericht aan {{name}}',
@@ -646,7 +647,7 @@ const nl: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Geen ondersteunde audiobestanden gevonden',
   'toast.sync_reset': 'Synchronisatiecorrectie teruggezet',
   'toast.stop_sent': 'Stopverzoek verzonden',
-  'toast.hprecision_sync': 'Nauwkeurige synchronisatie: audio voorbereiden…',
+  'toast.hprecision_sync': 'Audio voorbereiden…',
   'toast.file_ready': 'Je bestand is klaar!\nDruk op Afspelen',
   'toast.sync_not_in_system_audio':
     'Synchronisatie is niet beschikbaar tijdens het delen van systeemaudio',
@@ -769,9 +770,9 @@ const nl: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Blijven wachten',
   'dialog.keep_open_title': 'Houd de app open',
   'dialog.keep_open_message':
-    'Als je naar een andere app overschakelt of het scherm uitgaat, kan het geluid stoppen of de synchronisatie niet meer kloppen.\nAls het hostapparaat naar de achtergrond gaat, kan de hele kamer stilvallen.',
+    'Als je naar een andere app overschakelt of het scherm uitgaat, kunnen YouTube-tracks stoppen of niet meer synchroon lopen.\nAls het hostapparaat naar de achtergrond gaat, kan de hele kamer stilvallen.',
   'dialog.keep_open_message_pro':
-    'Als je naar een andere app overschakelt of het scherm uitgaat, kan het geluid stoppen of de synchronisatie niet meer kloppen.',
+    'Als je naar een andere app overschakelt of het scherm uitgaat, kunnen YouTube-tracks stoppen of niet meer synchroon lopen.',
   'dialog.sw_update_title': 'Update',
   'dialog.sw_update_msg': 'Er staat een nieuwe versie klaar\nVernieuw om deze bij te werken',
   'dialog.sw_update_apply': 'Toepassen',

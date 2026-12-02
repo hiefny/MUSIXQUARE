@@ -583,7 +583,7 @@ const vi: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Không có tệp âm thanh được hỗ trợ để thêm',
   'toast.sync_reset': 'Đã đặt lại độ lệch đồng bộ',
   'toast.stop_sent': 'Đã gửi yêu cầu dừng',
-  'toast.hprecision_sync': 'Đồng bộ độ chính xác cao: đang chuẩn bị âm thanh...',
+  'toast.hprecision_sync': 'Đang chuẩn bị âm thanh...',
   'toast.file_ready': 'Tệp của bạn đã sẵn sàng!\nNhấn Phát',
   'toast.sync_not_in_system_audio': 'Không thể dùng đồng bộ trong chế độ chia sẻ âm thanh hệ thống',
   'toast.sync_not_ready': 'Chưa sẵn sàng\nHãy thử lại sau',
@@ -668,9 +668,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Tiếp tục chờ',
   'dialog.keep_open_title': 'Hãy giữ ứng dụng luôn mở',
   'dialog.keep_open_message':
-    'Chuyển sang ứng dụng khác hoặc tắt màn hình có thể khiến âm thanh bị dừng hoặc đồng bộ bị lệch.\nNếu thiết bị của chủ phòng chuyển sang nền, cả phòng có thể dừng lại.',
+    'Bản nhạc YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.\nNếu thiết bị của chủ phòng chuyển sang nền, cả phòng có thể dừng lại.',
   'dialog.keep_open_message_pro':
-    'Chuyển sang ứng dụng khác hoặc tắt màn hình có thể khiến âm thanh bị dừng hoặc đồng bộ bị lệch.',
+    'Bản nhạc YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.',
   'dialog.sw_update_title': 'Cập nhật',
   'dialog.sw_update_msg': 'Phiên bản mới đã sẵn sàng\nLàm mới để cập nhật',
   'dialog.sw_update_apply': 'Áp dụng',
@@ -851,10 +851,10 @@ const vi: Record<I18nKey, string> = {
     'Đã đạt giới hạn chia sẻ từ xa.\nBạn vẫn có thể chia sẻ tệp cục bộ.',
   'chat.remote_upload_failed_system_message':
     'Không thể tải tệp từ xa lên\nNgười tham gia từ xa nên thử lại sau giây lát',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'Chủ phòng đã chuyển sang nền. Phòng có thể không ổn định',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Thiết bị của chủ phòng không phản hồi. Phòng có thể không ổn định',
+  'chat.host_back_system_message': 'Chủ phòng đã quay lại',
   'chat.pinned_close': 'Ẩn thông báo',
   'chat.cmd_whisper_from': 'Tin riêng từ {{name}}',
   'chat.cmd_whisper_to': 'Tin riêng tới {{name}}',

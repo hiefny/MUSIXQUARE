@@ -453,10 +453,9 @@ const bn: Record<I18nKey, string> = {
     'রিমোট শেয়ারিংয়ের সীমা শেষ হয়েছে।\nলোকাল ফাইল শেয়ারিং এখনো পাওয়া যাচ্ছে।',
   'chat.remote_upload_failed_system_message':
     'রিমোট ফাইল আপলোড ব্যর্থ হয়েছে\nদূর থেকে যুক্ত অংশগ্রহণকারীরা একটু পর আবার চেষ্টা করুন',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'হোস্ট ব্যাকগ্রাউন্ডে আছেন। রুম অস্থিতিশীল হতে পারে',
+  'chat.host_unresponsive_system_message': 'হোস্ট ডিভাইস সাড়া দিচ্ছে না। রুম অস্থিতিশীল হতে পারে',
+  'chat.host_back_system_message': 'হোস্ট আবার ফিরে এসেছেন',
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
@@ -620,7 +619,7 @@ const bn: Record<I18nKey, string> = {
   'dialog.continue': 'চালিয়ে যান',
   'toast.sync_reset': 'সিঙ্ক অফসেট রিসেট হয়েছে',
   'toast.stop_sent': 'থামানোর অনুরোধ পাঠানো হয়েছে',
-  'toast.hprecision_sync': 'উচ্চ-নির্ভুলতার সিঙ্ক: অডিও প্রস্তুত হচ্ছে\u2026',
+  'toast.hprecision_sync': 'অডিও প্রস্তুত হচ্ছে\u2026',
   'toast.file_ready': 'আপনার ফাইল প্রস্তুত!\nচালানোর বোতাম চাপুন',
   'toast.sync_not_in_system_audio': 'সিস্টেম অডিও শেয়ারিং মোডে সিঙ্ক পাওয়া যায় না',
   'toast.sync_not_ready': 'এখনো প্রস্তুত নয়\nএকটু পর আবার চেষ্টা করুন',
@@ -734,9 +733,9 @@ const bn: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'অপেক্ষা চালিয়ে যান',
   'dialog.keep_open_title': 'অ্যাপটি খোলা রাখুন',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে YouTube ট্র্যাক থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।\nহোস্ট ডিভাইস ব্যাকগ্রাউন্ডে গেলে পুরো রুম থেমে যেতে পারে।',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে YouTube ট্র্যাক থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।',
   'dialog.sw_update_title': 'আপডেট',
   'dialog.sw_update_msg': 'নতুন সংস্করণ প্রস্তুত\nআপডেট করতে রিফ্রেশ করুন',
   'dialog.sw_update_apply': 'প্রয়োগ করুন',

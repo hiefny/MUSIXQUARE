@@ -452,10 +452,9 @@ const ml: Record<I18nKey, string> = {
     'റിമോട്ട് പങ്കിടൽ പരിധിയിലെത്തി.\nലോക്കൽ ഫയൽ പങ്കിടൽ ഇപ്പോഴും ലഭ്യമാണ്.',
   'chat.remote_upload_failed_system_message':
     'റിമോട്ട് ഫയൽ അപ്‌ലോഡ് പരാജയപ്പെട്ടു\nറിമോട്ട് പങ്കാളികൾ അൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'ഹോസ്റ്റ് പശ്ചാത്തലത്തിലാണ്. റൂം അസ്ഥിരമായേക്കാം',
+  'chat.host_unresponsive_system_message': 'ഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല. റൂം അസ്ഥിരമായേക്കാം',
+  'chat.host_back_system_message': 'ഹോസ്റ്റ് തിരിച്ചെത്തി',
   'chat.pinned_close': 'അറിയിപ്പ് ഒഴിവാക്കുക',
   'chat.cmd_whisper_from': '{{name}}-ൽ നിന്നുള്ള സ്വകാര്യ സന്ദേശം',
   'chat.cmd_whisper_to': '{{name}}-നുള്ള സ്വകാര്യ സന്ദേശം',
@@ -620,7 +619,7 @@ const ml: Record<I18nKey, string> = {
   'dialog.continue': 'തുടരുക',
   'toast.sync_reset': 'സിങ്ക് ഓഫ്‌സെറ്റ് പുനഃസജ്ജമാക്കി',
   'toast.stop_sent': 'നിർത്താനുള്ള അഭ്യർത്ഥന അയച്ചു',
-  'toast.hprecision_sync': 'ഉയർന്ന കൃത്യതയുള്ള സിങ്ക്: ഓഡിയോ തയ്യാറാക്കുന്നു…',
+  'toast.hprecision_sync': 'ഓഡിയോ തയ്യാറാക്കുന്നു…',
   'toast.file_ready': 'നിങ്ങളുടെ ഫയൽ തയ്യാറാണ്!\nപ്ലേ അമർത്തുക',
   'toast.sync_not_in_system_audio': 'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ മോഡിൽ സിങ്ക് ലഭ്യമല്ല',
   'toast.sync_not_ready': 'ഇതുവരെ തയ്യാറായിട്ടില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
@@ -734,9 +733,9 @@ const ml: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'കാത്തിരിപ്പ് തുടരുക',
   'dialog.keep_open_title': 'ആപ്പ് തുറന്നുവയ്ക്കുക',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'മറ്റൊരു ആപ്പിലേക്ക് മാറുകയോ സ്ക്രീൻ ഓഫാകുകയോ ചെയ്താൽ YouTube ട്രാക്കുകൾ നിലയ്ക്കുകയോ സിങ്ക് തെറ്റുകയോ ചെയ്യാം.\nഹോസ്റ്റ് ഡിവൈസ് പശ്ചാത്തലത്തിലേക്ക് പോയാൽ റൂം മുഴുവൻ നിലച്ചേക്കാം.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'മറ്റൊരു ആപ്പിലേക്ക് മാറുകയോ സ്ക്രീൻ ഓഫാകുകയോ ചെയ്താൽ YouTube ട്രാക്കുകൾ നിലയ്ക്കുകയോ സിങ്ക് തെറ്റുകയോ ചെയ്യാം.',
   'dialog.sw_update_title': 'അപ്‌ഡേറ്റ്',
   'dialog.sw_update_msg': 'പുതിയ പതിപ്പ് തയ്യാറാണ്\nഅപ്‌ഡേറ്റ് ചെയ്യാൻ പുതുക്കുക',
   'dialog.sw_update_apply': 'പ്രയോഗിക്കുക',

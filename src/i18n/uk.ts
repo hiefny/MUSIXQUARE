@@ -463,10 +463,11 @@ const uk: Record<I18nKey, string> = {
     'Досягнуто ліміту віддаленого обміну.\nЛокальний обмін файлами все ще доступний.',
   'chat.remote_upload_failed_system_message':
     'Не вдалося надіслати файл віддаленим учасникам\nЇм слід повторити спробу трохи пізніше',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'Хост у фоновому режимі. Кімната може працювати нестабільно',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Пристрій хоста не відповідає. Кімната може працювати нестабільно',
+  'chat.host_back_system_message': 'Хост повернувся',
   'chat.pinned_close': 'Закрити оголошення',
   'chat.cmd_whisper_from': 'Приватне повідомлення від {{name}}',
   'chat.cmd_whisper_to': 'Приватне повідомлення для {{name}}',
@@ -636,7 +637,7 @@ const uk: Record<I18nKey, string> = {
   'dialog.continue': 'Продовжити',
   'toast.sync_reset': 'Зміщення синхронізації скинуто',
   'toast.stop_sent': 'Запит на зупинку надіслано',
-  'toast.hprecision_sync': 'Високоточна синхронізація: підготовка аудіо…',
+  'toast.hprecision_sync': 'Підготовка аудіо…',
   'toast.file_ready': 'Файл готовий!\nНатисніть «Відтворити»',
   'toast.sync_not_in_system_audio': 'Синхронізація недоступна в режимі трансляції системного аудіо',
   'toast.sync_not_ready': 'Ще не готово\nСпробуйте трохи пізніше',
@@ -753,9 +754,9 @@ const uk: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Чекати далі',
   'dialog.keep_open_title': 'Тримайте застосунок відкритим',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Якщо перейти до іншого застосунку або вимкнути екран, треки з YouTube можуть зупинитися або втратити синхронізацію.\nЯкщо пристрій хоста перейде у фоновий режим, уся кімната може перестати працювати.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Якщо перейти до іншого застосунку або вимкнути екран, треки з YouTube можуть зупинитися або втратити синхронізацію.',
   'dialog.sw_update_title': 'Оновлення',
   'dialog.sw_update_msg': 'Нова версія готова\nОновіть сторінку, щоб застосувати її',
   'dialog.sw_update_apply': 'Застосувати',

@@ -466,10 +466,11 @@ const ru: Record<I18nKey, string> = {
     'Достигнут лимит удалённого обмена файлами.\nЛокальный обмен файлами по-прежнему доступен.',
   'chat.remote_upload_failed_system_message':
     'Не удалось загрузить удалённый файл\nУдалённые участники могут повторить попытку позже',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'Хост в фоновом режиме. Комната может работать нестабильно',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Устройство хоста не отвечает. Комната может работать нестабильно',
+  'chat.host_back_system_message': 'Хост снова на связи',
   'chat.pinned_close': 'Закрыть объявление',
   'chat.cmd_whisper_from': 'Личное сообщение от {{name}}',
   'chat.cmd_whisper_to': 'Личное сообщение для {{name}}',
@@ -640,7 +641,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.continue': 'Продолжить',
   'toast.sync_reset': 'Смещение синхронизации сброшено',
   'toast.stop_sent': 'Запрос на остановку воспроизведения отправлен',
-  'toast.hprecision_sync': 'Высокоточная синхронизация: подготовка аудио…',
+  'toast.hprecision_sync': 'Подготовка аудио…',
   'toast.file_ready': 'Файл готов!\nНажмите кнопку «Воспроизвести»',
   'toast.sync_not_in_system_audio':
     'Синхронизация не поддерживается в режиме трансляции системного звука',
@@ -760,9 +761,9 @@ const ru: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Ждать дальше',
   'dialog.keep_open_title': 'Держите приложение открытым',
   'dialog.keep_open_message':
-    'Если переключиться на другое приложение или выключить экран, может прерваться звук или сбиться синхронизация.\nЕсли устройство хоста перейдёт в фоновый режим, может перестать работать вся комната.',
+    'Если переключиться на другое приложение или выключить экран, воспроизведение материалов с YouTube может остановиться или сбиться синхронизация.\nЕсли устройство хоста перейдёт в фоновый режим, может перестать работать вся комната.',
   'dialog.keep_open_message_pro':
-    'Если переключиться на другое приложение или выключить экран, может прерваться звук или сбиться синхронизация.',
+    'Если переключиться на другое приложение или выключить экран, воспроизведение материалов с YouTube может остановиться или сбиться синхронизация.',
   'dialog.sw_update_title': 'Новое обновление',
   'dialog.sw_update_msg': 'Доступна новая версия\nОбновите страницу для применения',
   'dialog.sw_update_apply': 'Применить',

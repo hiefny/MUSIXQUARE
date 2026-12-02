@@ -454,10 +454,9 @@ const fa: Record<I18nKey, string> = {
     'فضای اشتراک‌گذاری راه دور پر شده است.\nاشتراک‌گذاری محلی فایل همچنان در دسترس است.',
   'chat.remote_upload_failed_system_message':
     'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد\nشرکت‌کنندگان راه دور کمی بعد دوباره تلاش کنند',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'میزبان در پس‌زمینه است. ممکن است اتاق پایدار نباشد',
+  'chat.host_unresponsive_system_message': 'دستگاه میزبان پاسخ نمی‌دهد. ممکن است اتاق پایدار نباشد',
+  'chat.host_back_system_message': 'میزبان برگشت',
   'chat.pinned_close': 'بستن اعلان',
   'chat.cmd_whisper_from': 'پیام خصوصی از {{name}}',
   'chat.cmd_whisper_to': 'پیام خصوصی به {{name}}',
@@ -623,7 +622,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.continue': 'ادامه',
   'toast.sync_reset': 'اختلاف همگام‌سازی بازنشانی شد',
   'toast.stop_sent': 'درخواست توقف فرستاده شد',
-  'toast.hprecision_sync': 'همگام‌سازی دقیق: صدا در حال آماده‌سازی است…',
+  'toast.hprecision_sync': 'صدا در حال آماده‌سازی است…',
   'toast.file_ready': 'فایل آماده است!\nپخش را بزنید',
   'toast.sync_not_in_system_audio': 'همگام‌سازی در حالت اشتراک‌گذاری صدای سیستم در دسترس نیست',
   'toast.sync_not_ready': 'هنوز آماده نیست\nکمی بعد دوباره تلاش کنید',
@@ -739,9 +738,9 @@ const fa: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ادامهٔ انتظار',
   'dialog.keep_open_title': 'برنامه را باز نگه دارید',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است قطعه‌های YouTube قطع یا ناهمگام شوند.\nاگر دستگاه میزبان به پس‌زمینه برود، ممکن است کل اتاق متوقف شود.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است قطعه‌های YouTube قطع یا ناهمگام شوند.',
   'dialog.sw_update_title': 'به‌روزرسانی',
   'dialog.sw_update_msg': 'نسخهٔ جدید آماده است\nبرای به‌روزرسانی، تازه‌سازی کنید',
   'dialog.sw_update_apply': 'اعمال',

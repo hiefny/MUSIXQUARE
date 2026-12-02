@@ -465,10 +465,9 @@ const da: Record<I18nKey, string> = {
     'Grænsen for fjerndeling er nået.\nLokal fildeling er stadig tilgængelig.',
   'chat.remote_upload_failed_system_message':
     'Upload af fjernfilen mislykkedes\nFjerndeltagere bør prøve igen om lidt',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'Værten er i baggrunden. Rummet kan være ustabilt',
+  'chat.host_unresponsive_system_message': 'Værtens enhed svarer ikke. Rummet kan være ustabilt',
+  'chat.host_back_system_message': 'Værten er tilbage',
   'chat.pinned_close': 'Luk meddelelsen',
   'chat.cmd_whisper_from': 'Privat besked fra {{name}}',
   'chat.cmd_whisper_to': 'Privat besked til {{name}}',
@@ -636,7 +635,7 @@ const da: Record<I18nKey, string> = {
   'dialog.continue': 'Fortsæt',
   'toast.sync_reset': 'Synkroniseringsforskydningen er nulstillet',
   'toast.stop_sent': 'Anmodningen om at stoppe er sendt',
-  'toast.hprecision_sync': 'Højpræcisionssynkronisering: forbereder lyd…',
+  'toast.hprecision_sync': 'Forbereder lyd…',
   'toast.file_ready': 'Din fil er klar!\nTryk på Afspil',
   'toast.sync_not_in_system_audio': 'Synkronisering er ikke tilgængelig, mens systemlyd deles',
   'toast.sync_not_ready': 'Ikke klar endnu\nPrøv igen om lidt',
@@ -755,9 +754,9 @@ const da: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Vent videre',
   'dialog.keep_open_title': 'Hold appen åben',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Hvis du skifter app, eller skærmen slukker, kan YouTube-numre stoppe eller miste synkroniseringen.\nHvis værtens enhed går i baggrunden, kan hele rummet stoppe.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Hvis du skifter app, eller skærmen slukker, kan YouTube-numre stoppe eller miste synkroniseringen.',
   'dialog.sw_update_title': 'Opdatering',
   'dialog.sw_update_msg': 'En ny version er klar\nOpdater siden for at installere den',
   'dialog.sw_update_apply': 'Anvend',

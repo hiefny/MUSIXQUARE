@@ -456,10 +456,9 @@ const ta: Record<I18nKey, string> = {
     'தொலைநிலைப் பகிர்வு வரம்பை எட்டிவிட்டது.\nஉள்ளூர் கோப்புப் பகிர்வு இன்னும் கிடைக்கிறது.',
   'chat.remote_upload_failed_system_message':
     'தொலைநிலைக் கோப்புப் பதிவேற்றம் தோல்வியடைந்தது\nதொலைநிலைப் பங்கேற்பாளர்கள் சிறிது நேரத்தில் மீண்டும் முயலவும்',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'ஹோஸ்ட் பின்னணியில் உள்ளார். அறை நிலையற்றதாக இருக்கலாம்',
+  'chat.host_unresponsive_system_message': 'ஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை. அறை நிலையற்றதாக இருக்கலாம்',
+  'chat.host_back_system_message': 'ஹோஸ்ட் மீண்டும் வந்துவிட்டார்',
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
   'chat.cmd_whisper_to': '{{name}}-க்குத் தனிச் செய்தி',
@@ -627,7 +626,7 @@ const ta: Record<I18nKey, string> = {
   'dialog.continue': 'தொடர்',
   'toast.sync_reset': 'ஒத்திசைவு ஆஃப்செட் மீட்டமைக்கப்பட்டது',
   'toast.stop_sent': 'நிறுத்தும் கோரிக்கை அனுப்பப்பட்டது',
-  'toast.hprecision_sync': 'உயர் துல்லிய ஒத்திசைவு: ஆடியோ தயாராகிறது\u2026',
+  'toast.hprecision_sync': 'ஆடியோ தயாராகிறது…',
   'toast.file_ready': 'உங்கள் கோப்பு தயாராக உள்ளது!\nஇயக்கு என்பதை அழுத்தவும்',
   'toast.sync_not_in_system_audio': 'சிஸ்டம் ஆடியோ பகிர்வு பயன்முறையில் ஒத்திசைவு கிடைக்காது',
   'toast.sync_not_ready': 'இன்னும் தயாராகவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
@@ -743,9 +742,9 @@ const ta: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'தொடர்ந்து காத்திரு',
   'dialog.keep_open_title': 'பயன்பாட்டைத் திறந்தே வைத்திருக்கவும்',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'வேறு பயன்பாட்டுக்கு மாறினால் அல்லது திரை அணைந்தால் YouTube டிராக்குகள் நின்றுவிடலாம் அல்லது ஒத்திசைவு தவறலாம்.\nஹோஸ்ட் சாதனம் பின்னணிக்குச் சென்றால் முழு அறையும் நின்றுவிடலாம்.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'வேறு பயன்பாட்டுக்கு மாறினால் அல்லது திரை அணைந்தால் YouTube டிராக்குகள் நின்றுவிடலாம் அல்லது ஒத்திசைவு தவறலாம்.',
   'dialog.sw_update_title': 'புதுப்பிப்பு',
   'dialog.sw_update_msg': 'புதிய பதிப்பு தயாராக உள்ளது\nபுதுப்பிக்க மீண்டும் ஏற்றவும்',
   'dialog.sw_update_apply': 'பயன்படுத்து',

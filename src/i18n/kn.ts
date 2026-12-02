@@ -452,10 +452,9 @@ const kn: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message': 'ದೂರಸ್ಥ ಹಂಚಿಕೆ ಮಿತಿ ತಲುಪಿದೆ.\nಸ್ಥಳೀಯ ಫೈಲ್ ಹಂಚಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿದೆ.',
   'chat.remote_upload_failed_system_message':
     'ದೂರಸ್ಥ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ\nದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕು',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'ಹೋಸ್ಟ್ ಹಿನ್ನೆಲೆಯಲ್ಲಿದ್ದಾರೆ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
+  'chat.host_unresponsive_system_message': 'ಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
+  'chat.host_back_system_message': 'ಹೋಸ್ಟ್ ಮರಳಿ ಬಂದಿದ್ದಾರೆ',
   'chat.pinned_close': 'ಸೂಚನೆಯನ್ನು ಮುಚ್ಚಿ',
   'chat.cmd_whisper_from': '{{name}} ಅವರಿಂದ ಖಾಸಗಿ ಸಂದೇಶ',
   'chat.cmd_whisper_to': '{{name}} ಅವರಿಗೆ ಖಾಸಗಿ ಸಂದೇಶ',
@@ -616,7 +615,7 @@ const kn: Record<I18nKey, string> = {
   'dialog.continue': 'ಮುಂದುವರಿಸಿ',
   'toast.sync_reset': 'ಸಿಂಕ್ ಆಫ್‌ಸೆಟ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ',
   'toast.stop_sent': 'ನಿಲ್ಲಿಸುವ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ',
-  'toast.hprecision_sync': 'ಹೆಚ್ಚಿನ ನಿಖರತೆಯ ಸಿಂಕ್: ಆಡಿಯೊ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',
+  'toast.hprecision_sync': 'ಆಡಿಯೊ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',
   'toast.file_ready': 'ನಿಮ್ಮ ಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ!\nಪ್ಲೇ ಬಟನ್ ಒತ್ತಿರಿ',
   'toast.sync_not_in_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮೋಡ್‌ನಲ್ಲಿ ಸಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ',
   'toast.sync_not_ready': 'ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
@@ -730,9 +729,9 @@ const kn: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ಕಾಯುತ್ತಿರಿ',
   'dialog.keep_open_title': 'ಆ್ಯಪ್ ಅನ್ನು ತೆರೆದೇ ಇಡಿ',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ YouTube ಟ್ರ್ಯಾಕ್‌ಗಳು ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.\nಹೋಸ್ಟ್ ಸಾಧನ ಹಿನ್ನೆಲೆಗೆ ಹೋದರೆ ಇಡೀ ರೂಮ್ ನಿಲ್ಲಬಹುದು.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ YouTube ಟ್ರ್ಯಾಕ್‌ಗಳು ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.',
   'dialog.sw_update_title': 'ನವೀಕರಿಸಿ',
   'dialog.sw_update_msg': 'ಹೊಸ ಆವೃತ್ತಿ ಸಿದ್ಧವಾಗಿದೆ\nನವೀಕರಿಸಲು ರಿಫ್ರೆಶ್ ಮಾಡಿ',
   'dialog.sw_update_apply': 'ಅನ್ವಯಿಸಿ',

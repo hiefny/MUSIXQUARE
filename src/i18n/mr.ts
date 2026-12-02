@@ -450,10 +450,9 @@ const mr: Record<I18nKey, string> = {
     'दूरस्थ शेअरिंगची मर्यादा गाठली आहे.\nस्थानिक फाइल शेअरिंग अजूनही उपलब्ध आहे.',
   'chat.remote_upload_failed_system_message':
     'दूरस्थ फाइल अपलोड अयशस्वी\nदूरस्थ सहभागींनी थोड्या वेळाने पुन्हा प्रयत्न करावा',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'होस्ट पार्श्वभूमीत आहेत. रूम अस्थिर असू शकते',
+  'chat.host_unresponsive_system_message': 'होस्ट डिव्हाइस प्रतिसाद देत नाही. रूम अस्थिर असू शकते',
+  'chat.host_back_system_message': 'होस्ट परत आले',
   'chat.pinned_close': 'सूचना बंद करा',
   'chat.cmd_whisper_from': '{{name}} यांच्याकडून खासगी संदेश',
   'chat.cmd_whisper_to': '{{name}} यांना खासगी संदेश',
@@ -613,7 +612,7 @@ const mr: Record<I18nKey, string> = {
   'dialog.continue': 'पुढे जा',
   'toast.sync_reset': 'सिंक ऑफसेट पूर्ववत केला',
   'toast.stop_sent': 'थांबवण्याची विनंती पाठवली',
-  'toast.hprecision_sync': 'उच्च-अचूकता सिंक: ऑडिओ तयार होत आहे…',
+  'toast.hprecision_sync': 'ऑडिओ तयार होत आहे…',
   'toast.file_ready': 'तुमची फाइल तयार आहे!\nप्ले दाबा',
   'toast.sync_not_in_system_audio': 'सिस्टम ऑडिओ शेअरिंग मोडमध्ये सिंक उपलब्ध नाही',
   'toast.sync_not_ready': 'अद्याप तयार नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',
@@ -729,9 +728,9 @@ const mr: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'प्रतीक्षा करत राहा',
   'dialog.keep_open_title': 'अ‍ॅप उघडे ठेवा',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास YouTube ट्रॅक थांबू शकतात किंवा त्यांचे सिंक बिघडू शकते.\nहोस्ट डिव्हाइस पार्श्वभूमीत गेल्यास संपूर्ण रूम थांबू शकते.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास YouTube ट्रॅक थांबू शकतात किंवा त्यांचे सिंक बिघडू शकते.',
   'dialog.sw_update_title': 'अद्ययावत करा',
   'dialog.sw_update_msg': 'नवीन आवृत्ती तयार आहे\nअद्ययावत करण्यासाठी रीफ्रेश करा',
   'dialog.sw_update_apply': 'लागू करा',

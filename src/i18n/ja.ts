@@ -592,7 +592,7 @@ const ja: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': '追加できるオーディオファイルがありません',
   'toast.sync_reset': '同期オフセットをリセットしました',
   'toast.stop_sent': '停止リクエストを送信しました',
-  'toast.hprecision_sync': '高精度同期: オーディオを準備中...',
+  'toast.hprecision_sync': 'オーディオを準備しています...',
   'toast.file_ready': 'ファイルの準備ができました！\n再生ボタンを押してください',
   'toast.sync_not_in_system_audio': 'システムオーディオ共有モードでは同期を利用できません',
   'toast.sync_not_ready': 'まだ準備中です\nしばらくしてからもう一度お試しください',
@@ -678,9 +678,9 @@ const ja: Record<I18nKey, string> = {
   'dialog.keep_waiting': '待ち続ける',
   'dialog.keep_open_title': 'アプリを開いたままお使いください',
   'dialog.keep_open_message':
-    '他のアプリに切り替えたり画面がオフになったりすると、音が止まったり同期がずれたりすることがあります。\nホストデバイスがバックグラウンドに移動すると、ルーム全体が止まることがあります。',
+    'YouTubeのトラックは、他のアプリに切り替えたり画面がオフになったりすると、止まったり同期がずれたりすることがあります。\nホストデバイスがバックグラウンドに移動すると、ルーム全体が止まることがあります。',
   'dialog.keep_open_message_pro':
-    '他のアプリに切り替えたり画面がオフになったりすると、音が止まったり同期がずれたりすることがあります。',
+    'YouTubeのトラックは、他のアプリに切り替えたり画面がオフになったりすると、止まったり同期がずれたりすることがあります。',
   'dialog.sw_update_title': 'アップデート',
   'dialog.sw_update_msg':
     '新しいバージョンの準備ができました\nページを再読み込みするとアップデートが適用されます',
@@ -868,10 +868,11 @@ const ja: Record<I18nKey, string> = {
     'リモート共有の上限に達しました。\nローカルファイルの共有は引き続き利用できます。',
   'chat.remote_upload_failed_system_message':
     'リモートファイルのアップロードに失敗しました\nリモート参加者はしばらくしてからもう一度お試しください',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'ホストがバックグラウンドにいます。ルームが不安定になることがあります',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'ホストデバイスが応答していません。ルームが不安定になることがあります',
+  'chat.host_back_system_message': 'ホストが戻ってきました',
   'chat.pinned_close': 'お知らせを閉じる',
   'chat.cmd_whisper_from': '{{name}}からの個別メッセージ',
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',

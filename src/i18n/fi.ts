@@ -463,10 +463,9 @@ const fi: Record<I18nKey, string> = {
     'Etäjaon tallennusraja täyttyi.\nPaikallisten tiedostojen jakaminen on edelleen käytettävissä.',
   'chat.remote_upload_failed_system_message':
     'Tiedoston etälähetys epäonnistui\nEtäosallistujien kannattaa yrittää pian uudelleen',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'Isäntä on taustalla. Huone voi toimia epävakaasti',
+  'chat.host_unresponsive_system_message': 'Isäntälaite ei vastaa. Huone voi toimia epävakaasti',
+  'chat.host_back_system_message': 'Isäntä palasi',
   'chat.pinned_close': 'Sulje ilmoitus',
   'chat.cmd_whisper_from': 'Yksityisviesti käyttäjältä {{name}}',
   'chat.cmd_whisper_to': 'Yksityisviesti käyttäjälle {{name}}',
@@ -635,7 +634,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.continue': 'Jatka',
   'toast.sync_reset': 'Synkronoinnin poikkeama nollattiin',
   'toast.stop_sent': 'Pysäytyspyyntö lähetettiin',
-  'toast.hprecision_sync': 'Erittäin tarkka synkronointi: valmistellaan ääntä…',
+  'toast.hprecision_sync': 'Valmistellaan ääntä…',
   'toast.file_ready': 'Tiedosto on valmis!\nPaina Toista',
   'toast.sync_not_in_system_audio':
     'Synkronointi ei ole käytettävissä järjestelmän äänen jakotilassa',
@@ -754,9 +753,9 @@ const fi: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Odota vielä',
   'dialog.keep_open_title': 'Pidä sovellus auki',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'YouTube-kappaleiden toisto voi katketa tai synkronointi mennä sekaisin, jos vaihdat toiseen sovellukseen tai näyttö sammuu.\nJos isäntälaite siirtyy taustalle, koko huone voi pysähtyä.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'YouTube-kappaleiden toisto voi katketa tai synkronointi mennä sekaisin, jos vaihdat toiseen sovellukseen tai näyttö sammuu.',
   'dialog.sw_update_title': 'Päivitys',
   'dialog.sw_update_msg': 'Uusi versio on valmis\nPäivitä sivu ottaaksesi sen käyttöön',
   'dialog.sw_update_apply': 'Ota käyttöön',

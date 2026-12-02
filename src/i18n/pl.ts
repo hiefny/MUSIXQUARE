@@ -469,10 +469,10 @@ const pl: Record<I18nKey, string> = {
     'Osiągnięto limit udostępniania zdalnego.\nNadal możesz udostępniać pliki lokalnie.',
   'chat.remote_upload_failed_system_message':
     'Nie udało się przesłać pliku zdalnego\nZdalni uczestnicy mogą spróbować ponownie za chwilę',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'Host działa w tle. Pokój może działać niestabilnie',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Urządzenie hosta nie odpowiada. Pokój może działać niestabilnie',
+  'chat.host_back_system_message': 'Host jest z powrotem',
   'chat.pinned_close': 'Ukryj ogłoszenie',
   'chat.cmd_whisper_from': 'Wiadomość prywatna od {{name}}',
   'chat.cmd_whisper_to': 'Wiadomość prywatna do {{name}}',
@@ -645,7 +645,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.continue': 'Kontynuuj',
   'toast.sync_reset': 'Przesunięcie synchronizacji zostało wyzerowane',
   'toast.stop_sent': 'Wysłano polecenie zatrzymania odtwarzania',
-  'toast.hprecision_sync': 'Synchronizacja o wysokiej precyzji: przygotowywanie dźwięku…',
+  'toast.hprecision_sync': 'Przygotowywanie dźwięku…',
   'toast.file_ready': 'Plik jest gotowy!\nNaciśnij przycisk Odtwórz',
   'toast.sync_not_in_system_audio':
     'Synchronizacja niedostępna podczas udostępniania dźwięku systemowego',
@@ -766,9 +766,9 @@ const pl: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Czekaj dalej',
   'dialog.keep_open_title': 'Pozostaw aplikację otwartą',
   'dialog.keep_open_message':
-    'Jeśli przełączysz się na inną aplikację lub ekran zgaśnie, dźwięk może zostać przerwany lub stracić synchronizację.\nJeśli urządzenie hosta przejdzie w tło, cały pokój może się zatrzymać.',
+    'Materiały z YouTube mogą się zatrzymać lub stracić synchronizację, gdy przełączysz się na inną aplikację lub ekran zgaśnie.\nJeśli urządzenie hosta przejdzie w tło, cały pokój może się zatrzymać.',
   'dialog.keep_open_message_pro':
-    'Jeśli przełączysz się na inną aplikację lub ekran zgaśnie, dźwięk może zostać przerwany lub stracić synchronizację.',
+    'Materiały z YouTube mogą się zatrzymać lub stracić synchronizację, gdy przełączysz się na inną aplikację lub ekran zgaśnie.',
   'dialog.sw_update_title': 'Aktualizacja',
   'dialog.sw_update_msg': 'Dostępna jest nowa wersja\nOdśwież stronę, aby ją zastosować',
   'dialog.sw_update_apply': 'Zastosuj',

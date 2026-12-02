@@ -465,10 +465,10 @@ const hu: Record<I18nKey, string> = {
     'Elérted a távoli megosztás korlátját.\nA helyi fájlmegosztás továbbra is elérhető.',
   'chat.remote_upload_failed_system_message':
     'A távoli fájl feltöltése sikertelen\nA távoli résztvevők próbálják újra hamarosan',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'A házigazda háttérbe váltott. A szoba instabil lehet',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'A házigazda eszköze nem válaszol. A szoba instabil lehet',
+  'chat.host_back_system_message': 'A házigazda visszatért',
   'chat.pinned_close': 'Közlemény bezárása',
   'chat.cmd_whisper_from': 'Privát üzenet tőle: {{name}}',
   'chat.cmd_whisper_to': 'Privát üzenet neki: {{name}}',
@@ -642,7 +642,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.continue': 'Folytatás',
   'toast.sync_reset': 'Szinkronizálási eltolás nullázva',
   'toast.stop_sent': 'Leállítási kérés elküldve',
-  'toast.hprecision_sync': 'Nagy pontosságú szinkronizálás: hang előkészítése…',
+  'toast.hprecision_sync': 'Hang előkészítése…',
   'toast.file_ready': 'A fájl készen áll!\nNyomd meg a Lejátszás gombot',
   'toast.sync_not_in_system_audio': 'Rendszerhang megosztásakor a szinkronizálás nem érhető el',
   'toast.sync_not_ready': 'Még nincs kész\nPróbáld újra egy pillanat múlva',
@@ -761,9 +761,9 @@ const hu: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Tovább várok',
   'dialog.keep_open_title': 'Tartsd nyitva az alkalmazást',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'Ha másik alkalmazásra váltasz, vagy kikapcsol a képernyő, a YouTube-számok leállhatnak, vagy elcsúszhat a szinkronizálásuk.\nHa a házigazda eszköze háttérbe kerül, az egész szoba leállhat.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'Ha másik alkalmazásra váltasz, vagy kikapcsol a képernyő, a YouTube-számok leállhatnak, vagy elcsúszhat a szinkronizálásuk.',
   'dialog.sw_update_title': 'Frissítés',
   'dialog.sw_update_msg': 'Új verzió érhető el\nA frissítéshez töltsd újra az oldalt',
   'dialog.sw_update_apply': 'Alkalmaz',

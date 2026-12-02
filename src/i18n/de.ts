@@ -606,7 +606,7 @@ const de: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Keine unterstützten Audiodateien gefunden',
   'toast.sync_reset': 'Sync-Versatz zurückgesetzt',
   'toast.stop_sent': 'Stoppanfrage gesendet',
-  'toast.hprecision_sync': 'Präzisionssynchronisierung: Audio wird vorbereitet…',
+  'toast.hprecision_sync': 'Audio wird vorbereitet…',
   'toast.file_ready': 'Deine Datei ist bereit!\nDrücke auf Wiedergabe',
   'toast.sync_not_in_system_audio': 'Sync ist im Systemaudio-Freigabemodus nicht verfügbar',
   'toast.sync_not_ready': 'Noch nicht bereit\nVersuche es gleich erneut',
@@ -696,9 +696,9 @@ const de: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Weiter warten',
   'dialog.keep_open_title': 'Lass die App geöffnet',
   'dialog.keep_open_message':
-    'Wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht, kann der Ton aussetzen oder der Sync nicht mehr stimmen.\nGeht das Host-Gerät in den Hintergrund, kann der ganze Raum stoppen.',
+    'YouTube-Titel können aussetzen oder aus dem Sync geraten, wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht.\nGeht das Host-Gerät in den Hintergrund, kann der ganze Raum stoppen.',
   'dialog.keep_open_message_pro':
-    'Wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht, kann der Ton aussetzen oder der Sync nicht mehr stimmen.',
+    'YouTube-Titel können aussetzen oder aus dem Sync geraten, wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht.',
   'dialog.sw_update_title': 'Update',
   'dialog.sw_update_msg': 'Eine neue Version ist bereit\nLade die Seite neu, um sie anzuwenden',
   'dialog.sw_update_apply': 'Anwenden',
@@ -886,10 +886,10 @@ const de: Record<I18nKey, string> = {
     'Limit für die netzwerkübergreifende Freigabe erreicht.\nLokale Dateien können weiterhin geteilt werden.',
   'chat.remote_upload_failed_system_message':
     'Datei-Upload über ein anderes Netzwerk fehlgeschlagen\nDie betroffenen Teilnehmer sollten es gleich erneut versuchen',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message': 'Der Host ist im Hintergrund. Der Raum kann instabil sein',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Das Host-Gerät antwortet nicht. Der Raum kann instabil sein',
+  'chat.host_back_system_message': 'Der Host ist wieder da',
   'chat.pinned_close': 'Ankündigung schließen',
   'chat.cmd_whisper_from': 'Private Nachricht von {{name}}',
   'chat.cmd_whisper_to': 'Private Nachricht an {{name}}',

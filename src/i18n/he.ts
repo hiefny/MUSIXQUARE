@@ -450,10 +450,9 @@ const he: Record<I18nKey, string> = {
     'הגעתם למגבלת האחסון לשיתוף מרחוק.\nשיתוף קבצים מקומי עדיין זמין.',
   'chat.remote_upload_failed_system_message':
     'העלאת הקובץ לשיתוף מרחוק נכשלה\nמשתתפים מרוחקים יוכלו לנסות שוב בעוד רגע',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'המארח נמצא ברקע. החדר עלול להיות לא יציב',
+  'chat.host_unresponsive_system_message': 'מכשיר המארח אינו מגיב. החדר עלול להיות לא יציב',
+  'chat.host_back_system_message': 'המארח חזר',
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
@@ -615,7 +614,7 @@ const he: Record<I18nKey, string> = {
   'dialog.continue': 'המשך',
   'toast.sync_reset': 'היסט הסנכרון אופס',
   'toast.stop_sent': 'בקשת העצירה נשלחה',
-  'toast.hprecision_sync': 'סנכרון מדויק: השמע בהכנה…',
+  'toast.hprecision_sync': 'מכינים את השמע…',
   'toast.file_ready': 'הקובץ מוכן!\nלחצו על הפעלה',
   'toast.sync_not_in_system_audio': 'סנכרון אינו זמין במצב שיתוף שמע המערכת',
   'toast.sync_not_ready': 'עדיין לא מוכן\nכדאי לנסות שוב בעוד רגע',
@@ -728,9 +727,9 @@ const he: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'המשך המתנה',
   'dialog.keep_open_title': 'כדאי להשאיר את האפליקציה פתוחה',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'רצועות YouTube עלולות להיעצר או לצאת מסנכרון במעבר לאפליקציה אחרת או בכיבוי המסך.\nאם מכשיר המארח יעבור לרקע, כל החדר עלול להיעצר.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'רצועות YouTube עלולות להיעצר או לצאת מסנכרון במעבר לאפליקציה אחרת או בכיבוי המסך.',
   'dialog.sw_update_title': 'עדכון',
   'dialog.sw_update_msg': 'גרסה חדשה מוכנה\nיש לרענן כדי לעדכן',
   'dialog.sw_update_apply': 'החלה',

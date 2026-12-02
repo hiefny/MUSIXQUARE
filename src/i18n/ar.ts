@@ -447,10 +447,9 @@ const ar: Record<I18nKey, string> = {
     'تم بلوغ حد التخزين للمشاركة عن بُعد.\nلا تزال مشاركة الملفات محليًا متاحة.',
   'chat.remote_upload_failed_system_message':
     'فشل رفع الملف للمشاركة عن بُعد\nعلى المشاركين عن بُعد المحاولة بعد قليل',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
-  'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+  'chat.host_background_system_message': 'المضيف في الخلفية. قد تكون الغرفة غير مستقرة',
+  'chat.host_unresponsive_system_message': 'جهاز المضيف لا يستجيب. قد تكون الغرفة غير مستقرة',
+  'chat.host_back_system_message': 'عاد المضيف',
   'chat.pinned_close': 'إغلاق الإشعار',
   'chat.cmd_whisper_from': 'رسالة خاصة من {{name}}',
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
@@ -618,7 +617,7 @@ const ar: Record<I18nKey, string> = {
   'dialog.continue': 'متابعة',
   'toast.sync_reset': 'تمت إعادة ضبط إزاحة المزامنة',
   'toast.stop_sent': 'تم إرسال طلب الإيقاف',
-  'toast.hprecision_sync': 'مزامنة عالية الدقة: جارٍ تحضير الصوت…',
+  'toast.hprecision_sync': 'جارٍ تحضير الصوت…',
   'toast.file_ready': 'ملفك جاهز!\nاضغط تشغيل',
   'toast.sync_not_in_system_audio': 'المزامنة غير متاحة في وضع مشاركة صوت النظام',
   'toast.sync_not_ready': 'ليست جاهزة بعد\nحاول مجددًا بعد قليل',
@@ -732,9 +731,9 @@ const ar: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'مواصلة الانتظار',
   'dialog.keep_open_title': 'أبقِ التطبيق مفتوحًا',
   'dialog.keep_open_message':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    'قد تتوقف مقاطع YouTube أو تختل مزامنتها عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.\nإذا انتقل جهاز المضيف إلى الخلفية، فقد تتوقف الغرفة بأكملها.',
   'dialog.keep_open_message_pro':
-    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    'قد تتوقف مقاطع YouTube أو تختل مزامنتها عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.',
   'dialog.sw_update_title': 'تحديث',
   'dialog.sw_update_msg': 'يتوفر إصدار جديد\nحدّث الصفحة لتثبيته',
   'dialog.sw_update_apply': 'تطبيق',

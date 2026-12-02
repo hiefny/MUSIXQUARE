@@ -471,10 +471,11 @@ const it: Record<I18nKey, string> = {
     'Limite di condivisione remota raggiunto.\nPuoi continuare a condividere file in locale.',
   'chat.remote_upload_failed_system_message':
     'Impossibile caricare il file remoto\nI partecipanti remoti possono riprovare tra qualche istante',
-  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_background_system_message':
+    'L’host è in background. La stanza potrebbe essere instabile',
   'chat.host_unresponsive_system_message':
-    "The host device isn't responding. The room may be unstable",
-  'chat.host_back_system_message': 'The host is back',
+    'Il dispositivo dell’host non risponde. La stanza potrebbe essere instabile',
+  'chat.host_back_system_message': 'L’host è tornato',
   'chat.pinned_close': 'Chiudi avviso',
   'chat.cmd_whisper_from': 'Messaggio privato da {{name}}',
   'chat.cmd_whisper_to': 'Messaggio privato per {{name}}',
@@ -649,7 +650,7 @@ const it: Record<I18nKey, string> = {
   'dialog.continue': 'Continua',
   'toast.sync_reset': 'Offset di sincronizzazione azzerato',
   'toast.stop_sent': 'Richiesta di arresto inviata',
-  'toast.hprecision_sync': 'Sincronizzazione ad alta precisione: preparazione dell’audio…',
+  'toast.hprecision_sync': 'Preparazione dell’audio…',
   'toast.file_ready': 'Il file è pronto!\nPremi il pulsante Riproduci',
   'toast.sync_not_in_system_audio': 'Sincronizzazione non disponibile con l’audio di sistema',
   'toast.sync_not_ready': 'Non ancora pronto\nRiprova tra qualche istante',
@@ -770,9 +771,9 @@ const it: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Continua ad aspettare',
   'dialog.keep_open_title': 'Tieni l’app aperta',
   'dialog.keep_open_message':
-    'Se passi a un’altra app o lo schermo si spegne, l’audio può interrompersi o perdere la sincronizzazione.\nSe il dispositivo dell’host passa in background, l’intera stanza può fermarsi.',
+    'Le tracce di YouTube possono interrompersi o perdere la sincronizzazione se passi a un’altra app o lo schermo si spegne.\nSe il dispositivo dell’host passa in background, l’intera stanza può fermarsi.',
   'dialog.keep_open_message_pro':
-    'Se passi a un’altra app o lo schermo si spegne, l’audio può interrompersi o perdere la sincronizzazione.',
+    'Le tracce di YouTube possono interrompersi o perdere la sincronizzazione se passi a un’altra app o lo schermo si spegne.',
   'dialog.sw_update_title': 'Nuovo aggiornamento',
   'dialog.sw_update_msg': 'È disponibile una nuova versione\nAggiorna la pagina per applicarla',
   'dialog.sw_update_apply': 'Applica',

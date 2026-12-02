@@ -11,7 +11,8 @@
  * App 9.0.850 (owner decision 2026-12-01) a server-committed PRO start may
  * start while the page is hidden on a clock that kept running; its rows are
  * the hidden-page describe below, and the rows of the recent window it
- * measures (a phone in a pocket for hours) the describe after it.
+ * measures (a phone in a pocket for hours, and since App 9.0.851 a call the
+ * context resumed from) the describe after it.
  * Transport's side (the notice, the retry, the `/debug sync` counts) is
  * pinned over the real transport in src/player/__tests__/
  * (output-recovery-transport-boundary, output-recovery-play-counts).
@@ -32,6 +33,7 @@ import {
   loadOwners,
   setVisibility,
   setupOwnerTest,
+  stageFile,
   teardownOwnerTest,
   type Owners,
 } from './__helpers__/audio-output-owners.ts';
@@ -146,6 +148,29 @@ async function stall(fake: FakeNativeAudioContext, ms: number): Promise<void> {
 function continuityGapSeconds(o: Owners): number | null {
   const check = o.context.getPendingForegroundAudioContextClockHealthCheck();
   return check ? check.getHiddenContinuityGapSeconds() : null;
+}
+
+/** How long a call or an alarm keeps the context out of running. */
+const CALL_MS = 3_000;
+
+/**
+ * The OS takes the context out of running for `ms` (a call or an alarm
+ * interrupts it, or a route change suspends it), so its clock stops, then
+ * resumes it: a running statechange while the page stays hidden.
+ */
+async function outOfRunning(
+  fake: FakeNativeAudioContext,
+  ms: number,
+  state: 'interrupted' | 'suspended' = 'interrupted',
+): Promise<void> {
+  fake.transition(state);
+  await vi.advanceTimersByTimeAsync(ms);
+  fake.transition('running');
+}
+
+/** The op log of outOfRunning: the OS's two state changes, with no native call. */
+function outOfRunningOps(state: 'interrupted' | 'suspended' = 'interrupted'): string[] {
+  return [`os:${state}`, `statechange:${state}`, 'os:running', 'statechange:running'];
 }
 
 describe("a local-file PLAY's foreground clock check (owner rows, real owners)", () => {
@@ -509,7 +534,15 @@ describe('a local-file start while the page is hidden (owner rows, real owners; 
 // tolerance. Before, every loss of audio time since the hidden edge added up,
 // and once the total passed the tolerance every later start stopped until
 // the screen came on. A phone in a pocket for hours keeps starting tracks on
-// a clock that runs; a frozen clock still never starts one.
+// a clock that runs; a frozen clock still never starts one. Since App 9.0.851
+// (owner answer 2026-12-02) the window also starts again where the context
+// resumes while hidden after an interruption that lost more than that budget
+// (a call, an alarm), so the first start a full window after the resume goes
+// on; before, it measured across the loss and stopped. A smaller loss leaves
+// the window where it was, and the visible return still measures the loss.
+// A room start is one rule for every caller that passes the policy: a
+// server-committed PRO start (the caller these rows use) and a Standard
+// room's starts.
 describe("a hidden start's clock check over a recent window (owner rows, real owners; App 9.0.850)", () => {
   it('starts every track of an hour in a pocket when each track loses a little under the tolerance', async () => {
     const { o, fake } = await hiddenFor(0);
@@ -668,6 +701,98 @@ describe("a hidden start's clock check over a recent window (owner rows, real ow
       expect(fake.ops).toEqual([]);
     },
   );
+
+  it.each([
+    {
+      when: 'a millisecond short of a full window',
+      afterResumeMs: AUDIO_HIDDEN_START_MIN_WINDOW_MS - 1,
+      kind: 'abort',
+    },
+    { when: 'a full window', afterResumeMs: AUDIO_HIDDEN_START_MIN_WINDOW_MS, kind: 'proceed' },
+  ] as const)(
+    'after a call while hidden (the context interrupted for three seconds, then running again) the window starts again at the resume: a room start $when after it: $kind (App 9.0.851)',
+    async ({ afterResumeMs, kind }) => {
+      const { o, fake } = await hiddenFor(MINUTE_MS);
+      const incident = foregroundIncident(o);
+      await outOfRunning(fake, CALL_MS);
+      await vi.advanceTimersByTimeAsync(afterResumeMs);
+      // The visible return would still measure the call's loss: the resume
+      // moves the window a start measures, not the continuity test's sample.
+      expect(continuityGapSeconds(o)).toBeCloseTo(CALL_MS / 1_000, 3);
+
+      await expect(hiddenStart(o)).resolves.toBe(kind);
+      expect(foregroundIncident(o)).toBe(incident);
+      expect(fake.ops).toEqual(outOfRunningOps());
+    },
+  );
+
+  it("the window starts again at the resume when the owner's own hidden resume of a playing file lands as the call ends: a room start a full window later goes on (App 9.0.851)", async () => {
+    const { o, fake } = await hiddenFor(MINUTE_MS);
+    stageFile(o);
+    const incident = foregroundIncident(o);
+    // The call interrupts the context of the playing file, and the owner
+    // resumes it while hidden. That resume takes effect only when the call
+    // ends: WebKit resumes an interrupted context only after the interruption.
+    fake.planResume({ latencyMs: CALL_MS });
+    fake.transition('interrupted');
+    await vi.advanceTimersByTimeAsync(CALL_MS);
+    expect(fake.state).toBe('running');
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    expect(foregroundIncident(o)).toBe(incident);
+    expect(fake.ops).toEqual([
+      'os:interrupted',
+      'statechange:interrupted',
+      'resume()',
+      'statechange:running',
+      'resume:resolved',
+    ]);
+  });
+
+  it('a context the OS resumes after a call on a clock that stays frozen never admits a room start: right after the resume, a full window after it, or later (App 9.0.851)', async () => {
+    const { o, fake } = await hiddenFor(MINUTE_MS);
+    // The call ends and the state says running again, but the clock does not move.
+    fake.freezeClock();
+    await outOfRunning(fake, CALL_MS);
+
+    const answers: string[] = [];
+    for (const waitMs of [
+      0,
+      AUDIO_HIDDEN_START_MIN_WINDOW_MS,
+      AUDIO_HIDDEN_START_MIN_WINDOW_MS,
+      15_000,
+    ]) {
+      await vi.advanceTimersByTimeAsync(waitMs);
+      answers.push(await hiddenStart(o));
+    }
+    expect(answers).toEqual(Array<string>(4).fill('abort'));
+    expect(fake.state).toBe('running');
+    expect(fake.ops).toEqual(outOfRunningOps());
+  });
+
+  it('a suspension within the budget a start allows over its window leaves the window where it was, so it never delays a room start: one right after the resume goes on (App 9.0.851)', async () => {
+    const windowMs = MINUTE_MS;
+    const budgetMs = TOLERANCE_MS + windowMs * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE;
+    // A minute in step, then a route change suspends the context for just
+    // under that budget, and the OS resumes it.
+    const { o, fake } = await hiddenFor(windowMs - (budgetMs - 10));
+    await outOfRunning(fake, budgetMs - 10, 'suspended');
+
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    expect(fake.ops).toEqual(outOfRunningOps('suspended'));
+  });
+
+  it('a suspension just past the budget a start allows over its window starts the window again at the resume: a room start a full window after it goes on (App 9.0.851)', async () => {
+    const windowMs = MINUTE_MS;
+    const budgetMs = TOLERANCE_MS + windowMs * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE;
+    const { o, fake } = await hiddenFor(windowMs - (budgetMs + 10));
+    await outOfRunning(fake, budgetMs + 10, 'suspended');
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+
+    await expect(hiddenStart(o)).resolves.toBe('proceed');
+    expect(fake.ops).toEqual(outOfRunningOps('suspended'));
+  });
 });
 
 describe("the currency a local-file PLAY's clock check reads (owner rows, real owners)", () => {

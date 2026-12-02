@@ -535,12 +535,30 @@ function startHostFile(
   return transport.startHostFileAndBroadcastPlay({ time, queueItemId: QUEUE_A, context });
 }
 
+/** How long a call or an alarm keeps the context out of running. */
+const CALL_MS = 3_000;
+
+/** The op log of callWhileHidden: the OS's two state changes, with no native call. */
+const CALL_OPS = ['os:interrupted', 'statechange:interrupted', 'os:running', 'statechange:running'];
+
+/**
+ * A call or an alarm while the page is hidden: the OS interrupts the context
+ * for CALL_MS, so its clock loses that time, then resumes it.
+ */
+async function callWhileHidden(fake: FakeNativeAudioContext): Promise<void> {
+  fake.transition('interrupted');
+  await vi.advanceTimersByTimeAsync(CALL_MS);
+  fake.transition('running');
+}
+
 // Owner decision 2026-12-01 (App 9.0.850): a phone with its screen off keeps
 // following a PRO room when its audio kept running, and since App 9.0.851
 // (owner request 2026-12-02) a Standard room too. Transport marks the room
 // starts for the owner's hidden-start rule: the server-committed PRO start,
 // and the Standard host's start while it owns the canonical timeline. A PLAY
-// with no policy still stops while the page is hidden.
+// with no policy still stops while the page is hidden. Since App 9.0.851
+// (owner answer 2026-12-02) a room start a full window after the context
+// resumed from a call or an alarm while hidden goes on too.
 describe('a local-file start while the page is hidden, over the real transport (App 9.0.850; Standard rooms 9.0.851)', () => {
   it('a PRO server COMMIT starts its file source on a clock that kept running, with no notice and no native call', async () => {
     const { fake, o, transport, bus, requests, sources } = await openFile('paused');
@@ -671,6 +689,27 @@ describe('a local-file start while the page is hidden, over the real transport (
     expect(bus.rejoins).toEqual([]);
   });
 
+  it('a PRO server COMMIT a full window after a call the context resumed from while hidden starts its file source at once, with no notice and no native call (App 9.0.851)', async () => {
+    const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+    enterProRoom(o);
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const before = fake.ops.length;
+    // The call loses three seconds of audio time, far past what a start's
+    // check allows since the hidden edge; the clock then runs again.
+    await callWhileHidden(fake);
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+
+    const applied = commitProPlay(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(applied).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(o.getState('playback.activity')).toBe('playing');
+    expect(fake.ops.slice(before)).toEqual(CALL_OPS);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
   it("a Standard host's start (the one its natural advance and lock-screen controls use) starts its file source while hidden on a clock that kept running, then publishes the room PLAY once, with no notice and no native call (App 9.0.851)", async () => {
     const { fake, o, transport, bus, requests, sources } = await openFile('paused');
     enterStandardHost(o);
@@ -775,6 +814,37 @@ describe('a local-file start while the page is hidden, over the real transport (
       isPlaybackCurrent: expect.any(Function),
     });
     expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
+  it("a Standard host's start a full window after a call the context resumed from while hidden starts its file source and publishes the room PLAY once, with no notice and no native call (App 9.0.851)", async () => {
+    const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+    enterStandardHost(o);
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const before = fake.ops.length;
+    // The call loses three seconds of audio time, far past what a start's
+    // check allows since the hidden edge; the clock then runs again. The
+    // host's start (its next track, a lock-screen Next) is one attempt, and
+    // nothing retries it before the screen comes on.
+    await callWhileHidden(fake);
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+
+    const started = startHostFile(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(started).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(o.getState('playback.activity')).toBe('playing');
+    expect(playFrames()).toEqual([
+      expect.objectContaining({
+        type: MSG.PLAY,
+        time: 30,
+        queueItemId: QUEUE_A,
+        hostStartAt: expect.any(Number),
+      }),
+    ]);
+    expect(fake.ops.slice(before)).toEqual(CALL_OPS);
     expect(requests).toEqual([]);
     expect(bus.rejoins).toEqual([]);
   });

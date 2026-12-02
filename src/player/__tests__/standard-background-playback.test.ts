@@ -57,6 +57,9 @@ vi.mock('../../network/peer.ts', async (importOriginal) => ({
 /** The synthetic code of the Standard room the rows play in. */
 const STANDARD_ROOM_CODE = '654321';
 
+/** How long a call or an alarm keeps the context out of running. */
+const CALL_MS = 3_000;
+
 /** What the fake's decodeAudioData returns: 60 s of stereo PCM. */
 const DECODED_TRACK = {
   duration: 60,
@@ -278,6 +281,64 @@ describe('Standard room playback with the screen off, over the real owners and p
     expect(foregroundIncident(o)).toBe(incident);
     expect(bus.needed).toEqual([]);
     expect(fake.ops.slice(before)).toEqual([]);
+  }, 30_000);
+
+  it('a Standard host with its screen off whose track a call interrupts for three seconds still advances to the next track at the natural end, starts it and publishes its PLAY (App 9.0.851)', async () => {
+    const { fake, o, bus, sources, playlist } = await openHost();
+    await playlist.playTrack(QUEUE_A);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sources()).toBe(1);
+
+    setVisibility('hidden');
+    const incident = foregroundIncident(o);
+    expect(incident).not.toBeNull();
+    const before = fake.ops.length;
+    await vi.advanceTimersByTimeAsync(20_000);
+    // A call: the OS interrupts the context of the playing track, and the
+    // owner resumes it while hidden. That resume takes effect only when the
+    // call ends three seconds later (WebKit resumes an interrupted context
+    // only after the interruption). The clock lost those seconds, far past
+    // what a start's check allows since the hidden edge.
+    fake.planResume({ latencyMs: CALL_MS });
+    fake.transition('interrupted');
+    await vi.advanceTimersByTimeAsync(CALL_MS);
+    expect(fake.state).toBe('running');
+    // The rest of track A on the room's wall clock, the 500 ms advance and
+    // track B's decode: B starts long after a full window from the resume.
+    await vi.advanceTimersByTimeAsync(61_000 - 20_000 - CALL_MS);
+
+    expect(o.getState('playlist.currentQueueItemId')).toBe(QUEUE_B);
+    expect(sources()).toBe(2);
+    expect(o.getState('playback.activity')).toBe('playing');
+    const frames = broadcastFrames();
+    const stop = frames.findIndex(
+      (frame) =>
+        frame.type === MSG.PAUSE && frame.queueItemId === QUEUE_A && frame.reason === 'stop',
+    );
+    expect(stop).toBeGreaterThanOrEqual(0);
+    const playsOfB = frames.filter(
+      (frame) => frame.type === MSG.PLAY && frame.queueItemId === QUEUE_B,
+    );
+    expect(playsOfB).toEqual([
+      expect.objectContaining({
+        type: MSG.PLAY,
+        queueItemId: QUEUE_B,
+        time: 0,
+        hostStartAt: expect.any(Number),
+      }),
+    ]);
+    expect(frames.indexOf(playsOfB[0]!)).toBeGreaterThan(stop);
+    // The visible return still samples the incident the hidden edge armed.
+    expect(foregroundIncident(o)).toBe(incident);
+    expect(bus.needed).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+    expect(fake.ops.slice(before)).toEqual([
+      'os:interrupted',
+      'statechange:interrupted',
+      'resume()',
+      'statechange:running',
+      'resume:resolved',
+    ]);
   }, 30_000);
 
   it("a locked Standard guest's realignment after a lock-screen PLAY starts its file while the screen stays off (it was Known gap C1-I5, locked start; App 9.0.851)", async () => {

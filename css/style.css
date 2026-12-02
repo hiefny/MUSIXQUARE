@@ -2979,15 +2979,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      the rest of the current title in a narrow layout. Animate the exact playing
      sub-row when an expanded YouTube playlist exposes it; otherwise animate the
      current top-level row. Wide desktop layouts remain static until hover or
-     keyboard focus, even on touch or TV-style hardware. */
+     keyboard focus, even on touch or TV-style hardware. A folded track list
+     stays in the page until the next render, so only an open one counts. */
   @media (max-width: 1279.98px), (max-height: 719.98px) {
     :where(html:not([data-hover-pointer]))
-      .playlist-entry:not(:has(.sub-track-item.active))
+      .playlist-entry:not(:has(> .sub-playlist-reveal:not(.collapsed) .sub-track-item.active))
       > .track-item:has(.playlist-current-leading.is-current-playing)
       .track-name-text.is-playlist-title-overflowing
       > .playlist-title-marquee-content,
     :where(html:not([data-hover-pointer]))
       .playlist-entry:has(> .track-item .playlist-current-leading.is-current-playing)
+      > .sub-playlist-reveal:not(.collapsed)
       .sub-track-item.active
       .sub-name.is-playlist-title-overflowing
       > .playlist-title-marquee-content {

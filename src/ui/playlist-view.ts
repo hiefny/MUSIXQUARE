@@ -276,17 +276,21 @@ function renderedPlaylistEntry(queueItemId: QueueItemId): HTMLElement | null {
  * request, 2026-12-03). A list in the page, open or still folding, turns in
  * place, so a second press reverses it from where it is; it stays folded and
  * inert until the next full render drops it. A list that is not there is
- * built closed and then opened. While a reorder owns the rows the change
- * waits for the render after it, as before.
+ * built closed and then opened, as is one whose tracks changed as it was asked
+ * for. While a reorder owns the rows the change waits for the render after it,
+ * as before.
  */
 function showExpansionChange(queueItemId: QueueItemId, expanding: boolean): void {
   if (interactionPolicy().renderDeferred) {
     updatePlaylistUI();
     return;
   }
+  // Tracks that landed as the list was asked for queued a full render, which
+  // would rebuild the list open a frame later. Render them now instead.
+  const renderQueued = expanding && cancelQueuedPlaylistRender();
   const entry = renderedPlaylistEntry(queueItemId);
   const reveal = entry?.querySelector<HTMLElement>(':scope > .sub-playlist-reveal');
-  if (entry && reveal) {
+  if (entry && reveal && !renderQueued) {
     setRevealPanelOpen(reveal, expanding);
     const toggle = entry.querySelector<HTMLElement>('.expand-toggle');
     toggle?.classList.toggle('active', expanding);
@@ -322,17 +326,20 @@ function toggleExpansion(queueItemId: QueueItemId): void {
 
   const expanding = !isExpanded(item);
   _expansionOverrides.set(queueItemId, expanding);
+  const playlistId = item.playlistId;
+  const key = playlistId ? getPlaylistSubItemsKey(item)! : null;
+  // Ask for the tracks before the list opens: a cached list can arrive at
+  // once, and the opening render then shows it.
+  if (expanding && playlistId && key) {
+    if (getPlaylistSubItems(item)?.loadError) setSubItemsLoadError(key, false);
+    bus.emit('youtube:populate-sub-items', playlistId, queueItemId);
+  }
   showExpansionChange(queueItemId, expanding);
 
-  const playlistId = item.playlistId;
-  if (!playlistId) return;
+  if (!playlistId || !key) return;
   const timerKey = `sub-items-timeout-${queueItemId}`;
 
   if (expanding) {
-    const key = getPlaylistSubItemsKey(item)!;
-    const existing = getPlaylistSubItems(item);
-    if (existing?.loadError) setSubItemsLoadError(key, false);
-    bus.emit('youtube:populate-sub-items', playlistId, queueItemId);
     setManagedTimer(
       timerKey,
       () => {
@@ -1325,6 +1332,15 @@ function schedulePlaylistUpdate(): void {
     _playlistRaf = 0;
     updatePlaylistUI();
   });
+}
+
+/** Drops a queued full render because the caller renders at once instead. */
+function cancelQueuedPlaylistRender(): boolean {
+  if (!_pendingPlaylistUpdate) return false;
+  cancelAnimationFrame(_playlistRaf);
+  _playlistRaf = 0;
+  _pendingPlaylistUpdate = false;
+  return true;
 }
 
 function updateSubPlaylistUI(): void {

@@ -1,43 +1,64 @@
 import { readFile } from 'node:fs/promises';
-import { parse as parseCss, type AtRule, type Node, type Root } from 'postcss';
+import { parse as parseCss, type AtRule, type Node, type Root, type Rule } from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 const DESKTOP = '@media (min-width: 1280px) and (min-height: 720px)';
+const TWO_COLUMN = '@media (min-width: 720px)';
 const SLIDER_AREA = '.desktop-diagram-area #ob-slider-area';
+/** The desktop sizes 9.0.850 laid the slides out with at every window height. */
+const BASE_SIZES = {
+  '--setup-icon': 'clamp(72px, 8vw, 100px)',
+  '--setup-icon-svg': 'clamp(32px, 3.5vw, 44px)',
+  '--setup-slider-w': 'clamp(320px, 60%, 560px)',
+  '--setup-ob-title': 'clamp(22px, 2.2vw, 28px)',
+  '--setup-ob-desc': 'clamp(13px, 1.1vw, 15px)',
+  '--setup-nav-mt': 'calc(var(--setup-ob-title) * 1.5 - 16px)',
+};
 
 /** The desktop carousel tier for windows at least `height` px tall. */
-const heightTier = (height: number): string => `@media (min-height: ${height}px)`;
+const heightTier = (height: number): string => `${DESKTOP} @media (min-height: ${height}px)`;
 
-/** The at-rule a rule sits in, cascade layers aside; null at the top. */
+const normalize = (text: string): string => text.replace(/\s+/gu, ' ').trim();
+
+/** The at-rules a rule sits in, outermost first, cascade layers aside; null at the top. */
 function conditionOf(node: Node): string | null {
+  const conditions: string[] = [];
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (parent.type !== 'atrule') continue;
     const atRule = parent as AtRule;
-    if (atRule.name !== 'layer') return `@${atRule.name} ${atRule.params}`;
+    if (atRule.name !== 'layer') conditions.unshift(`@${atRule.name} ${atRule.params}`);
   }
-  return null;
+  return conditions.length > 0 ? conditions.join(' ') : null;
+}
+
+function declarationsOf(rule: Rule, values: Record<string, string> = {}) {
+  rule.each((child) => {
+    if (child.type === 'decl') values[child.prop] = normalize(child.value);
+  });
+  return values;
 }
 
 /** The declarations of the rules that list `selector` under `condition`. */
 function declarations(root: Root, selector: string, condition: string | null) {
   const values: Record<string, string> = {};
   root.walkRules((rule) => {
-    const selectors = rule.selectors.map((entry) => entry.replace(/\s+/gu, ' ').trim());
-    if (!selectors.includes(selector) || conditionOf(rule) !== condition) return;
-    rule.each((child) => {
-      if (child.type === 'decl') values[child.prop] = child.value.replace(/\s+/gu, ' ').trim();
-    });
+    if (!rule.selectors.map(normalize).includes(selector) || conditionOf(rule) !== condition) {
+      return;
+    }
+    declarationsOf(rule, values);
   });
   return values;
 }
 
-/** The arguments of a clamp() size as [number, unit] pairs, times `scale`. */
-function clampArguments(value: string | undefined, scale = 1): [number, string][] {
-  const parts = /^clamp\((.*)\)$/u.exec(value ?? '')?.[1]?.split(',') ?? [];
-  return parts.map((part) => {
-    const [, number = 'NaN', unit = ''] = /^\s*([\d.]+)([a-z%]+)\s*$/u.exec(part) ?? [];
-    return [Number((Number(number) * scale).toFixed(4)), unit];
+/** Every rule under `condition`, by selector, with its declarations. */
+function rulesUnder(root: Root, condition: string) {
+  const rules: Record<string, Record<string, string>> = {};
+  root.walkRules((rule) => {
+    if (conditionOf(rule) !== condition) return;
+    const selector = normalize(rule.selector);
+    rules[selector] = declarationsOf(rule, rules[selector]);
   });
+  return rules;
 }
 
 describe('welcome carousel spacing', () => {
@@ -84,68 +105,46 @@ describe('welcome carousel spacing', () => {
       width: '22px',
       height: '22px',
     });
-    expect(desktop).not.toMatch(
-      /\.desktop-diagram-area #ob-slider-area\s*\{[^}]*transform:\s*scale\(/u,
-    );
-    // Each taller tier sizes its arrows inside its own block, so they stay
-    // 22px below 750px.
-    expect(
-      declarations(desktopRules, '.desktop-diagram-area .ob-nav-arrow', heightTier(750)),
-    ).toEqual({ width: '24px', height: '24px' });
-    expect(
-      declarations(desktopRules, '.desktop-diagram-area .ob-nav-arrow', heightTier(900)),
-    ).toEqual({ width: '26px', height: '26px' });
     expect(`${css}\n${desktop}`).not.toContain('--setup-ob-title-mb');
   });
 
   it.each([
-    { height: 750, scale: 1.1 },
-    { height: 900, scale: 1.2 },
+    { height: 750, scale: '1.1' },
+    { height: 900, scale: '1.2' },
   ])(
-    'sizes the text and icon glyph exactly $scale times the base in the $height px tier',
+    'scales the whole carousel by $scale in the $height px tier, as 9.0.850 did',
     async ({ height, scale }) => {
-      // 9.0.850 scaled the whole slider area by this factor. Rounding a size,
-      // such as a 17px description cap for 16.5px, moves where translated
-      // descriptions wrap.
+      // A transform moves no line break, so the slides keep the base tier's
+      // sizes, padding and font optical size, and translated text wraps as it
+      // does below 750px at the same width. Any size of the tier's own, even an
+      // exact multiple of a base size, wraps some translations differently.
       const desktopRules = parseCss(await readFile('css/desktop.css', 'utf8'));
-      const base = declarations(desktopRules, '#setup-overlay', DESKTOP);
-      const tier = declarations(desktopRules, SLIDER_AREA, heightTier(height));
-      const sizes = ['--setup-ob-title', '--setup-ob-desc', '--setup-icon-svg'];
 
-      for (const size of sizes) expect(clampArguments(base[size]), size).toHaveLength(3);
-      expect(Object.fromEntries(sizes.map((size) => [size, clampArguments(tier[size])]))).toEqual(
-        Object.fromEntries(sizes.map((size) => [size, clampArguments(base[size], scale)])),
-      );
+      expect(rulesUnder(desktopRules, heightTier(height))).toEqual({
+        [SLIDER_AREA]: { transform: `scale(${scale})` },
+      });
+      expect(declarations(desktopRules, SLIDER_AREA, DESKTOP)).toEqual({
+        transform: 'scale(1)',
+        'transform-origin': 'center center',
+      });
+      expect(declarations(desktopRules, '#setup-overlay', DESKTOP)).toMatchObject(BASE_SIZES);
     },
   );
 
-  it.each([
-    { height: 750, dot: '8px', activeDot: '26px', dotGap: '8px' },
-    { height: 900, dot: '10px', activeDot: '28px', dotGap: '10px' },
-  ])(
-    'keeps the chevrons, dots and their gaps on whole pixels in the $height px tier',
-    async ({ height, dot, activeDot, dotGap }) => {
-      // These boxes snap to whole pixels, so the arrows and dots stay sharp and
-      // evenly spaced. The rhythm test above pins the arrows themselves.
-      const desktopRules = parseCss(await readFile('css/desktop.css', 'utf8'));
-      const tier = heightTier(height);
+  it('sizes the dots as 9.0.850 did, with no tier sizes of their own', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const desktop = await readFile('css/desktop.css', 'utf8');
+    const styleRules = parseCss(css);
 
-      expect(declarations(desktopRules, SLIDER_AREA, tier)).toMatchObject({
-        '--setup-dot': dot,
-        '--setup-dot-active': activeDot,
-      });
-      expect(declarations(desktopRules, '.desktop-diagram-area .ob-dots', tier)).toEqual({
-        gap: dotGap,
-      });
-      expect(declarations(desktopRules, '.desktop-diagram-area .ob-nav-row', tier)).toEqual({
-        gap: '12px',
-      });
-      expect(declarations(desktopRules, '.desktop-diagram-area .ob-nav-arrow svg', tier)).toEqual({
-        width: '16px',
-        height: '16px',
-      });
-    },
-  );
+    expect(declarations(styleRules, '.desktop-diagram-area .ob-dot', TWO_COLUMN)).toEqual({
+      width: '8px',
+      height: '8px',
+    });
+    expect(declarations(styleRules, '.desktop-diagram-area .ob-dot.active', TWO_COLUMN)).toEqual({
+      width: '24px',
+    });
+    expect(`${css}\n${desktop}`).not.toMatch(/--setup-dot\b/u);
+  });
 
   it('optically centers the carousel chevrons symmetrically for LTR and RTL', async () => {
     const html = await readFile('index.html', 'utf8');

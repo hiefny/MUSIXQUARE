@@ -15,16 +15,22 @@ vi.mock('../../audio/engine.ts', () => ({ getAnalyser: () => mocks.analyser }));
 
 /** The fake display draws one animation frame every FRAME_MS of fake time. */
 const FRAME_MS = 16;
-/** The filter shows three decimals, so a difference of two readings may be off by 0.001. */
-const BRIGHTNESS_ROUNDING = 0.001;
+/** The filter shows three decimals, so a reading may be off by 0.0005. */
+const READING_ROUNDING = 0.0005;
 /**
- * WCAG 2.3.1 allows no more than three general flashes in any one second. On
- * the shipped clock backgrounds a rise of up to 0.15 in brightness stays under
- * the general flash threshold (a 0.1 change in relative luminance over a large
- * enough area), so only larger rises count as flashes.
+ * The brightest the glow may draw, 9.0.850's peak. WCAG 2.3.1 counts a
+ * general flash only where relative luminance changes by 0.1 or more, and a
+ * brightness lift of 0.17 or less changes no pixel of a shipped clock
+ * background by that much, so under this cap no swing of the glow is a flash
+ * at any rate.
  */
-const FLASH_RISE = 0.15;
-/** Smaller steps back do not end a rise or a fall. */
+const CAP = 1.16;
+/**
+ * A clear pulse: half the cap's lift, as much as 9.0.850 lifted ordinary
+ * bass in all (its test asked for more than 1.08 at -60 dB).
+ */
+const PULSE = 0.08;
+/** Smaller steps back do not end a rise. */
 const TURN = 0.005;
 /** Sparse kick-led music: 100 ms kicks well above a quiet bass bed. */
 const KICK_MS = 100;
@@ -68,18 +74,37 @@ function brightness(target: HTMLElement): number {
   return match ? Number(match[1]) : 1;
 }
 
-/** Settles the bass bed for 3 s, then kicks on every beat and reads each frame. */
-function playKicks(target: HTMLElement, bpm: number, durationMs: number): BrightnessSample[] {
-  mocks.bassDb = BED_DB;
-  vi.advanceTimersByTime(3_000);
-  const beatMs = 60_000 / bpm;
+/** Reads each frame for `durationMs`, setting the bass level of each frame first. */
+function readFrames(
+  target: HTMLElement,
+  durationMs: number,
+  levelAt: (t: number) => number,
+): BrightnessSample[] {
   const trace: BrightnessSample[] = [];
   for (let t = 0; t < durationMs; t += FRAME_MS) {
-    mocks.bassDb = t % beatMs < KICK_MS ? KICK_DB : BED_DB;
+    mocks.bassDb = levelAt(t);
     vi.advanceTimersByTime(FRAME_MS);
     trace.push({ t: t + FRAME_MS, value: brightness(target) });
   }
   return trace;
+}
+
+/** Settles the bass bed for 3 s, then kicks on every beat and reads each frame. */
+function playKicks(
+  target: HTMLElement,
+  bpm: number,
+  durationMs: number,
+  kickDb = KICK_DB,
+  bedDb = BED_DB,
+): BrightnessSample[] {
+  mocks.bassDb = bedDb;
+  vi.advanceTimersByTime(3_000);
+  const beatMs = 60_000 / bpm;
+  return readFrames(target, durationMs, (t) => (t % beatMs < KICK_MS ? kickDb : bedDb));
+}
+
+function peakOf(trace: readonly BrightnessSample[]): number {
+  return Math.max(...trace.map((sample) => sample.value));
 }
 
 /** Each rise from a trough to the next peak, with the time it starts. */
@@ -139,12 +164,12 @@ describe('screensaver bass glow', () => {
       mocks.bassDb = -60;
       vi.advanceTimersByTime(100);
       const attacked = brightness(target);
-      expect(attacked).toBeGreaterThan(1.18);
+      expect(attacked).toBeGreaterThan(1.075);
       vi.advanceTimersByTime(100);
       const peak = brightness(target);
       expect(peak).toBeGreaterThanOrEqual(attacked);
-      expect(peak).toBeGreaterThan(1.24);
-      expect(peak).toBeLessThanOrEqual(1.38);
+      expect(peak).toBeGreaterThan(1.1);
+      expect(peak).toBeLessThanOrEqual(CAP);
 
       mocks.bassDb = -100;
       vi.advanceTimersByTime(100);
@@ -165,15 +190,15 @@ describe('screensaver bass glow', () => {
     mocks.bassDb = -55;
     vi.advanceTimersByTime(2_000);
     const bed = brightness(target);
-    expect(bed).toBeGreaterThan(1.01);
-    expect(bed).toBeLessThan(1.09);
+    expect(bed).toBeGreaterThan(1.004);
+    expect(bed).toBeLessThan(1.038);
 
     // A +13 dB kick above that bed produces a clear brightness surge.
     mocks.bassDb = -42;
     vi.advanceTimersByTime(120);
     const kick = brightness(target);
-    expect(kick - bed).toBeGreaterThan(0.14);
-    expect(kick).toBeLessThanOrEqual(1.38);
+    expect(kick - bed).toBeGreaterThan(0.059);
+    expect(kick).toBeLessThanOrEqual(CAP);
 
     stop();
   });
@@ -192,41 +217,55 @@ describe('screensaver bass glow', () => {
       stop();
       return value;
     });
-    for (const value of measured) expect(value).toBeCloseTo(1.194, 2);
+    for (const value of measured) expect(value).toBeCloseTo(1.082, 2);
     expect(measured[1]).toBeCloseTo(measured[0]!, 3);
     expect(measured[2]).toBeCloseTo(measured[0]!, 3);
   });
 
-  it('lets fast kicks flash no more than three times in any second', () => {
-    const target = document.createElement('iframe');
-    const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
+  it('never brightens past the cap, from full-scale bass to kicks at 60 to 240 BPM', () => {
+    // The highest reading of each input, listed when it passes the cap.
+    const peaks: Record<string, number> = {};
+    const play = (label: string, run: (target: HTMLElement) => BrightnessSample[]) => {
+      const target = document.createElement('iframe');
+      const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
+      peaks[label] = peakOf(run(target));
+      stop();
+    };
 
-    const flashes = rises(playKicks(target, 210, 4_000))
-      .filter((rise) => rise.size > FLASH_RISE + BRIGHTNESS_ROUNDING)
-      .map((rise) => rise.start);
-    // The kicks still flash, but never four times within one second. Each
-    // pair listed is the start of the first and the fourth flash in ms.
-    expect(flashes.length).toBeGreaterThan(0);
-    expect(
-      flashes
-        .slice(3)
-        .flatMap((start, i) => (start - flashes[i]! < 1_000 ? [[flashes[i], start]] : [])),
-    ).toEqual([]);
-    stop();
+    // The adaptive floor starts at zero, so bass arriving from silence opens
+    // with the largest swell, up to full scale and past it.
+    for (const db of [-60, -30, 0, 40]) {
+      play(`opening swell at ${db} dB`, (target) => readFrames(target, 2_000, () => db));
+    }
+    // Sparse kicks over a quiet bed, and full-scale kicks over silence.
+    for (let bpm = 60; bpm <= 240; bpm += 30) {
+      play(`${bpm} BPM kicks on a quiet bed`, (target) => playKicks(target, bpm, 4_000));
+      play(`${bpm} BPM full-scale kicks`, (target) => playKicks(target, bpm, 4_000, 0, -100));
+    }
+    // Any level from silence to past full scale, changing every frame.
+    let seed = 1;
+    play('random levels', (target) =>
+      readFrames(target, 6_000, () => {
+        seed = (seed * 48_271) % 2_147_483_647;
+        return -100 + (seed / 2_147_483_647) * 140;
+      }),
+    );
+
+    expect(Object.entries(peaks).filter(([, peak]) => peak > CAP + READING_ROUNDING)).toEqual([]);
   });
 
-  it('keeps a full pulse on every kick at 120 BPM', () => {
+  it('keeps a clear pulse on every kick at 120 BPM', () => {
     const target = document.createElement('iframe');
     const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
 
-    // Two kicks a second stay under the flash limit, so none is held back.
+    // Each kick lifts the glow by more than PULSE above the bed it starts from.
     const pulses = rises(playKicks(target, 120, 4_000)).map((rise) => rise.size);
     expect(pulses).toHaveLength(8);
-    expect(Math.min(...pulses)).toBeGreaterThan(FLASH_RISE + BRIGHTNESS_ROUNDING);
+    expect(Math.min(...pulses)).toBeGreaterThan(PULSE);
     stop();
   });
 
-  it('rejects the noise floor and caps even over-range input at 38 percent', () => {
+  it('rejects the noise floor and caps even over-range input at 16 percent', () => {
     const target = document.createElement('div');
     mocks.bassDb = -95;
     const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
@@ -235,7 +274,7 @@ describe('screensaver bass glow', () => {
 
     mocks.bassDb = 40;
     vi.advanceTimersByTime(1_000);
-    expect(brightness(target)).toBe(1.38);
+    expect(brightness(target)).toBe(CAP);
     stop();
   });
 
@@ -332,7 +371,7 @@ describe('screensaver bass glow', () => {
     mocks.bassDb = -60;
     const stop = startScreensaverBassGlow(target, motionQuery() as unknown as MediaQueryList);
     vi.advanceTimersByTime(150);
-    expect(brightness(target)).toBeGreaterThan(1.2);
+    expect(brightness(target)).toBeGreaterThan(1.08);
 
     hidden.mockReturnValue(true);
     document.dispatchEvent(new Event('visibilitychange'));

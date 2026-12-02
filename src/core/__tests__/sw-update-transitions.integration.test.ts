@@ -3521,7 +3521,10 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
    * hidden or offline when its offer reaches the floor shows nothing and
    * takes no prompt lease until its next return, and then goes by the floor
    * that return gives. T9 (rewritten: it pinned the dialog with Later while
-   * away) and T12 to T16 failed on 5fa82c08.
+   * away) and T12 to T16 failed on 5fa82c08. After the review of cf372ecf:
+   * the T10 row whose read still answers after the page went offline failed
+   * on it; the offline T11 and T16 rows, the T13 rows at 786 and T17 passed
+   * on it and pin what code mutations showed unpinned.
    */
   describe('the floor read when the page finds a new version (App 9.0.852)', () => {
     /** Past the load read's window, so the gate allows the next read. */
@@ -3872,6 +3875,51 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       expect(tab.floor.reads()).toBe(1);
     });
 
+    it('T13 the page is hidden when the worker installs, inside the start wait of a load read of 786: nothing while hidden; the gate refuses the return read, so that 786 decides: the forced dialog is the first and only one, with no further read', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.floor.answer(786);
+      const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      expect(tab.floor.reads()).toBe(1);
+      await at(100);
+      page.hidden();
+      const leases = recordPromptLeaseWrites();
+      tab.install('v786');
+      await at(200);
+      expect(mocks.dialogs).toHaveLength(0);
+
+      page.visible();
+      await at(200 + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(1);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      await at(8_000);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(tab.floor.reads()).toBe(1);
+      expect(leases).toEqual([]);
+    });
+
+    it('T13 in a room, the same with another tab applying the worker while this page is hidden: the activated-elsewhere offer goes by that 786 on return, and the forced dialog is the first and only one', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.floor.answer(786);
+      const page = await tab.open({ app: ROOM_GUEST, build: PAGE_BUILD });
+      expect(tab.floor.reads()).toBe(1);
+      await at(100);
+      page.hidden();
+      tab.install('v786');
+      await at(150);
+      tab.activate();
+      await at(200);
+      expect(mocks.dialogs).toHaveLength(0);
+
+      page.visible();
+      await at(200 + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(1);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_GUEST}`]);
+      await at(8_000);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_GUEST}`]);
+      expect(tab.floor.reads()).toBe(1);
+      expect(tab.navigations()).toEqual([]);
+    });
+
     it('T14 the page is hidden when the worker installs and never returns: no read, no dialog and no prompt lease, however long it stays away', async () => {
       tab = createTab(PAGE_BUILD);
       const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
@@ -3914,17 +3962,33 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       });
     });
 
-    it.each([
-      { floor: 786, first: `doc1 forced ${MSG_GUEST}` },
-      { floor: 0, first: `doc1 later ${MSG_GUEST}` },
-    ])(
-      'T16 in a room, the page is hidden when the worker installs and another tab applies it: the activated-elsewhere offer shows nothing while hidden; the return reads once, and its floor of $floor decides the first dialog',
-      async ({ floor, first }) => {
+    it.each(
+      [786, 0].flatMap((floor) => [
+        {
+          name: 'hidden',
+          floor,
+          away: (page: PageDocument) => page.hidden(),
+          back: (page: PageDocument) => page.visible(),
+        },
+        {
+          name: 'offline',
+          floor,
+          away: () => setOnline(false),
+          back: () => {
+            setOnline(true);
+            actualWindow.dispatchEvent(new Event('online'));
+          },
+        },
+      ]),
+    )(
+      'T16 in a room, the page is $name when the worker installs and another tab applies it: the activated-elsewhere offer shows nothing while away; the return reads once, and its floor of $floor decides the first dialog',
+      async ({ floor, away, back }) => {
+        const first = floor === 786 ? `doc1 forced ${MSG_GUEST}` : `doc1 later ${MSG_GUEST}`;
         tab = createTab(PAGE_BUILD);
         const page = await tab.open({ app: ROOM_GUEST, build: PAGE_BUILD });
         await at(AFTER_WINDOW);
         tab.floor.answer(floor);
-        page.hidden();
+        away(page);
         tab.install('v786');
         await at(AFTER_WINDOW + 200);
         tab.activate();
@@ -3932,7 +3996,7 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
         expect(mocks.dialogs).toHaveLength(0);
         expect(tab.floor.reads()).toBe(1);
 
-        page.visible();
+        back(page);
         expect(tab.floor.reads()).toBe(2);
         await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
         expect(dialogLog()).toEqual([first]);
@@ -3942,6 +4006,27 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
         expect(tab.navigations()).toEqual([]);
       },
     );
+
+    it('T17 in a room, visible and online, another tab holds the prompt lease and applies the worker in a fresh read window with no read in flight: the activated-elsewhere offer starts no read and shows the ordinary dialog, as before (owner question 2 stays open)', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: ROOM_GUEST, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.answer(0);
+      foreignPromptLease('v786');
+      tab.install('v786');
+      await at(AFTER_WINDOW + 10_000);
+      expect(tab.floor.reads()).toBe(2);
+      expect(mocks.dialogs).toHaveLength(0);
+
+      await at(2 * AFTER_WINDOW + 10_000);
+      tab.activate();
+      await at(2 * AFTER_WINDOW + 10_000 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_GUEST}`]);
+      await at(2 * AFTER_WINDOW + 20_000);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_GUEST}`]);
+      expect(tab.navigations()).toEqual([]);
+    });
 
     it('T1 with a slow read: the offer waits for its own read, and when it lands 786 400 ms later the forced dialog is the first and only one', async () => {
       tab = createTab(PAGE_BUILD);
@@ -4051,6 +4136,30 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
     });
 
+    it('T10 the page goes offline while the offer waits for its own read, and that read still answers 0: no dialog and no prompt lease while offline; back online, the gate refuses a new read, and that 0 gives the ordinary dialog and only then the lease', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.hold();
+      tab.install('v786');
+      await at(AFTER_WINDOW + 200);
+      expect(tab.floor.reads()).toBe(2);
+      setOnline(false);
+      const leases = recordPromptLeaseWrites();
+      tab.floor.release(0);
+      await at(AFTER_WINDOW + 10_000);
+      expect(mocks.dialogs).toHaveLength(0);
+      expect(leases).toEqual([]);
+
+      setOnline(true);
+      actualWindow.dispatchEvent(new Event('online'));
+      await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(leases.length).toBeGreaterThan(0);
+      expect(leases.every((lease) => lease.identity === 'v786')).toBe(true);
+    });
+
     it.each([
       { floor: 786, first: `doc1 forced ${MSG_GUEST}` },
       { floor: 0, first: `doc1 later ${MSG_GUEST}` },
@@ -4076,6 +4185,28 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
         expect(tab.navigations()).toEqual([]);
       },
     );
+
+    it('T11 in a room, another tab applies the worker while the offer waits for its read, and the page goes offline before that read answers 0: nothing while offline; back online, that 0 gives the ordinary dialog', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: ROOM_GUEST, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.hold();
+      tab.install('v786');
+      await at(AFTER_WINDOW + 200);
+      tab.activate();
+      await at(AFTER_WINDOW + 400);
+      setOnline(false);
+      tab.floor.release(0);
+      await at(AFTER_WINDOW + 10_000);
+      expect(mocks.dialogs).toHaveLength(0);
+
+      setOnline(true);
+      actualWindow.dispatchEvent(new Event('online'));
+      await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_GUEST}`]);
+      expect(tab.navigations()).toEqual([]);
+    });
 
     it('T11 in a room, another tab applies the worker while the offer waits for its read, and the page hides before it lands: nothing while away; the return read of 786 gives the forced dialog only', async () => {
       tab = createTab(PAGE_BUILD);

@@ -7736,6 +7736,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: #fff;
   }
 
+  /* Hidden takes either out of rendering, although the scan button sets its
+     own display. Drawn under the open camera, the button would fade its busy
+     spinner out over the camera icon when the camera closes; out of
+     rendering, it comes back idle with nothing to fade. */
+  .setup-qr-scan-button[hidden],
   .setup-qr-camera[hidden] {
     display: none;
   }

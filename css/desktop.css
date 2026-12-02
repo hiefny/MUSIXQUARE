@@ -551,14 +551,16 @@
 
     /* Desktop-only: grow the carousel with real layout sizes instead of
        transform: scale(1.1 / 1.2) so the nav arrows, dots and focus rings
-       stay on integer pixels with symmetric left/right snapping. */
+       stay on integer pixels with symmetric left/right snapping. The title,
+       description and icon glyph stay exactly 1.1 and 1.2 times the base
+       sizes, as the scale drew them, so translated lines wrap as before. */
     @media (min-height: 750px) {
       .desktop-diagram-area #ob-slider-area {
         --setup-icon: clamp(80px, 8.8vw, 110px);
-        --setup-icon-svg: clamp(36px, 3.85vw, 48px);
+        --setup-icon-svg: clamp(35.2px, 3.85vw, 48.4px);
         --setup-slider-w: clamp(352px, 66%, 616px);
-        --setup-ob-title: clamp(24px, 2.42vw, 31px);
-        --setup-ob-desc: clamp(14px, 1.21vw, 17px);
+        --setup-ob-title: clamp(24.2px, 2.42vw, 30.8px);
+        --setup-ob-desc: clamp(14.3px, 1.21vw, 16.5px);
         --setup-nav-mt: calc(var(--setup-ob-title) * 1.5 - 17px);
         --setup-dot: 8px;
         --setup-dot-active: 26px;
@@ -586,10 +588,10 @@
     @media (min-height: 900px) {
       .desktop-diagram-area #ob-slider-area {
         --setup-icon: clamp(86px, 9.6vw, 120px);
-        --setup-icon-svg: clamp(38px, 4.2vw, 52px);
+        --setup-icon-svg: clamp(38.4px, 4.2vw, 52.8px);
         --setup-slider-w: clamp(384px, 72%, 672px);
-        --setup-ob-title: clamp(26px, 2.64vw, 34px);
-        --setup-ob-desc: clamp(16px, 1.32vw, 18px);
+        --setup-ob-title: clamp(26.4px, 2.64vw, 33.6px);
+        --setup-ob-desc: clamp(15.6px, 1.32vw, 18px);
         --setup-nav-mt: calc(var(--setup-ob-title) * 1.5 - 18px);
         --setup-dot: 10px;
         --setup-dot-active: 28px;

@@ -545,10 +545,16 @@ export function registerServiceWorker(): void {
   // foreground, read the effective App build floor, and below it ask the
   // forced entry above, which decides everything else (loop guard, latch,
   // update check, navigation wait, dialog). Armed before the support checks,
-  // so a page with no machine checks too. Its only state is the read gate and
-  // the read in flight: no timer, no retry; a failed read waits for a trigger.
+  // so a page with no machine checks too. Its only state is the read gate,
+  // the read in flight and the last floor read: no timer, no retry; a failed
+  // read waits for a trigger. Since App 9.0.852 the update offer is a
+  // trigger too (`floorForUpdateOffer`).
   const floorGate = createAppBuildFloorCheckGate(APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS);
   let floorRead: AbortController | null = null;
+  /** The floor the read in flight answers (null: none to act on). */
+  let floorReadAnswer: Promise<number | null> | null = null;
+  /** The floor the last read that gave one answered. */
+  let lastReadFloor: number | null = null;
   const checkAppBuildFloor = (atStart: boolean): void => {
     if (
       APP_BUILD === 0 ||
@@ -564,10 +570,22 @@ export function registerServiceWorker(): void {
     }
     const read = new AbortController();
     floorRead = read;
-    readEffectiveAppBuildFloor(read.signal, APP_BUILD_FLOOR_READ_TIMEOUT_MS)
-      .then(async ({ floor, spent }) => {
-        if (floorRead === read) floorRead = null;
+    const answer = readEffectiveAppBuildFloor(read.signal, APP_BUILD_FLOOR_READ_TIMEOUT_MS).then(
+      ({ floor, spent }) => {
+        if (floorRead === read) {
+          floorRead = null;
+          floorReadAnswer = null;
+        }
         floorGate.settle(spent);
+        // Kept before the start wait below, so an update offer in that window
+        // goes by this floor instead of showing Later first (App 9.0.852).
+        if (floor !== null) lastReadFloor = floor;
+        return floor;
+      },
+    );
+    floorReadAnswer = answer;
+    answer
+      .then(async (floor) => {
         if (floor === null || floor <= APP_BUILD) return;
         // At start, once the page's own loads are quiet, so Apply is prompt (P3-9 A).
         if (atStart) await waitForQuietPageLoad();
@@ -591,6 +609,20 @@ export function registerServiceWorker(): void {
     if (event.persisted) checkAppBuildFloor(false);
   });
   window.addEventListener('online', () => checkAppBuildFloor(false));
+
+  /**
+   * The floor an update offer goes by (App 9.0.852, owner decision
+   * 2026-12-02: a page below the floor gets the forced dialog first, never
+   * Later): the read in flight, else a read the check starts now under its
+   * own conditions and gate, as a promise to wait for; else the last floor
+   * read, or null. A hidden or offline page starts no read here either: it is
+   * offered by the last floor, and the read on its return replaces that
+   * dialog with the forced one.
+   */
+  const floorForUpdateOffer = (): Promise<number | null> | number | null => {
+    if (!floorReadAnswer) checkAppBuildFloor(false);
+    return floorReadAnswer ?? lastReadFloor;
+  };
 
   if (!('serviceWorker' in navigator)) {
     log.info('[SW] Service Worker not supported');
@@ -1016,8 +1048,9 @@ export function registerServiceWorker(): void {
        * Offer a waiting worker with the update dialog, or promote it quietly.
        * `forced` (train 9.0.14) is the forced entry's dialog for this worker:
        * it goes past the handled-worker and phase checks, the quiet
-       * promotions, Later, the startup wait and the cross-tab prompt lease,
-       * and is not published as `openPrompt` (nothing withdraws it).
+       * promotions, Later, the startup wait, the floor read and the cross-tab
+       * prompt lease, and is not published as `openPrompt` (nothing
+       * withdraws it).
        * `approved`: the forced Apply was already given, to the dialog without
        * a worker, before this worker installed; no dialog is shown.
        */
@@ -1121,6 +1154,26 @@ export function registerServiceWorker(): void {
               return;
             }
             if (activationState !== 'passive') return;
+          }
+          // Below the App build floor the forced entry offers this worker
+          // instead, and the dialog with Later never shows (App 9.0.852). A
+          // read is waited for up to its deadline; a failed one, a floor this
+          // build meets or the loop guard leaves the offer as it was.
+          let floor = floorForUpdateOffer();
+          if (floor instanceof Promise) {
+            floor = await floor;
+            if (forced || navigator.serviceWorker.controller !== activeController) return;
+            if (!waitingWorkerIsCurrent() || promptPhase() !== 'passive') {
+              continueWithReplacement();
+              return;
+            }
+          }
+          if (
+            floor !== null &&
+            floor > APP_BUILD &&
+            forcedHandler.request({ minAppBuild: floor, admitted: true, returnCode: null })
+          ) {
+            return;
           }
           const abort = new AbortController();
           if (!(await updateLedger.acquirePrompt(resolved, () => abort.abort()))) {

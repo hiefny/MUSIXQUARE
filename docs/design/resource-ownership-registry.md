@@ -3575,6 +3575,33 @@ RO-58 owner-in-place
     navigation wait and the dialog. It holds no dialog, prompt, phase, reload or timer state; a
     failed or offline read shows nothing and is never retried by itself.
 
+  Since App 9.0.852 (owner decision 2026-12-02: a page that stayed on screen after the floor rose
+  offered the new worker with the ordinary dialog with Later, because it read the floor only at
+  load and on returns):
+  - The update offer is a third trigger of the same check (`floorForUpdateOffer` in
+    `sw-register.ts`), not a second reader. In `handleWaitingWorker`'s ordinary path, after the
+    quiet promotions, the Later and presentation-failure checks and the startup quiet wait, and
+    before the prompt lease, it waits for the read in flight (no second read), else asks the
+    check for a read under the check's own conditions and gate (the same claim and settle, the
+    same abort on hide and the same `APP_BUILD_FLOOR_READ_TIMEOUT_MS` deadline, so still at most
+    two starts and one spent read a window, no timer and no retry), else goes by the last floor
+    a read gave in this page. The check keeps that floor as soon as a read lands, before its
+    start wait, so a worker offered in that window (the startup race) goes by it. Below the
+    floor the offer calls the forced entry with `{ admitted: true, returnCode: null }`; when that
+    latches, the offer ends and the forced entry presents the worker through
+    `forcedMachine.present`, so the dialog with Later is never shown first. A failed or
+    timed-out read, a floor this build meets and a loop-guard refusal leave the ordinary offer
+    as it was, at most one read deadline later. After waiting for a read the offer re-checks the
+    latch, the controller, the worker and the prompt phase, as after its other waits. The only
+    state added is the read's answer (shared by the offers that wait for it) and the last floor.
+  - A hidden or offline page starts no read for the offer, as on the check's other triggers (a
+    hidden page's read can be suspended with it, and an offline page gets no answer): the offer
+    goes by the last floor, so with no higher floor known it shows the ordinary dialog as before,
+    and the read on the return (`visibilitychange`, `pageshow` with `persisted`, `online`)
+    replaces it with the forced dialog, as before. Chosen over holding the offer until the page
+    is visible and online, which would add a wait and a listener to the machine and change when
+    a hidden tab at or above the floor takes the prompt lease.
+
   `guard:navigation-sinks` counts the one literal in the sink and the one in the hard reset's own
   promotion, the four calls of the sink (Apply and Apply to a replacement in `handleWaitingWorker`,
   the quiet promotions in `activateWhenQuiet`, the logo port in `claimForHardReset`), and keeps
@@ -3588,10 +3615,11 @@ RO-58 owner-in-place
   other tabs through the prompt lease, and refusals below the App build floor through the
   forced-update port in `src/core/app-build.ts` (the PRO entry from forced update Inc 5, the
   Standard signaling transport from Inc 6), and the machine's own start and resume floor check
-  (Inc 7).
+  (Inc 7; since App 9.0.852 also run by its update offer).
 - **Lifecycle operations:** `SKIP_WAITING`, `reg.update()` (also once each time the forced
   latch's floor rises), the reload, completion markers, the forced update's loop-guard key, and
-  the start and resume check's floor read (started through its gate, aborted on hide).
+  the start and resume check's floor read (started through its gate by its triggers and, since
+  App 9.0.852, the update offer; aborted on hide).
 - **Deadline owner:** the update machine (with the Chromium rule that `SKIP_WAITING` waits until
   page loads settle: the startup prompt, the quiet promotions and the logo port all follow it)
   and, for the logo reset, the navigation owner's prepare window. Since Phase 2 C6-8 the logo
@@ -3603,7 +3631,8 @@ RO-58 owner-in-place
   promotion: after it aborts nothing is promoted or awaited, and an Apply in flight is waited for
   until it aborts. The start and resume floor read has one deadline,
   `APP_BUILD_FLOOR_READ_TIMEOUT_MS`, and no retry: a failed read waits for the next trigger (in
-  the next window when it was spent).
+  the next window when it was spent). Since App 9.0.852 the update offer waits for a read no
+  longer than that deadline, which it does not copy: it waits for the read itself.
 - **Timing-constant home:** `src/core/navigation-contract.ts` (the next-document markers
   `SW_UPDATE_KEY`, `SW_CONTROLLER_CONFIRMED_KEY`, `UPDATE_COMPLETION_KEY` and, since forced
   update Inc 5, `FORCED_UPDATE_APPLY_KEY`; the lazy
@@ -3694,6 +3723,18 @@ RO-58 owner-in-place
     the production candidate browser suite (CI), `e2e/forced-update-resume.test.ts`: a return
     reads once per window and shows the forced dialog below the floor (Escape and Back keep it),
     and a forced Apply on a controlled page reloads once into a guarded document.
+  - The update offer's floor read (App 9.0.852): the transition test file's "the floor read when
+    the page finds a new version (App 9.0.852)" rows T1 to T9, and `sw-register.test.ts` C19
+    (the forced dialog's options, and no dialog with Later asked for). Supersession: T4 (a read
+    in flight is waited for, with no second read), T5 (the gate refuses after a spent read and
+    the last floor decides: the start read's 786 during its start wait, an offer read's 785
+    within its minute) and T6 (the startup race, with the start read landed or still in
+    flight). User pause/stop: T7 (the loop guard leaves the ordinary dialog). Teardown: T3 (a
+    failed read gives the ordinary dialog at once, one with no answer at its deadline).
+    Visibility: T9 (a hidden or offline page reads nothing for the offer, and the read on its
+    return replaces the dialog). The prompt lease: T2 (held while the ordinary dialog is open)
+    and T8 (a tab without it shows nothing at or above the floor, and the forced dialog below
+    it). T1 to T8 and C19 failed on main 49e8ad8b (App 9.0.851); T9 passes before and after.
 - **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
   activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
   removed in a later Phase 3 release after two clean production update cycles, which leaves the
@@ -4706,7 +4747,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   started it ended drops it and reads again. The edge cache is a reader's cache with one lifetime,
   not a writer. A setter's or reporter's answer refreshes its own isolate's cached view. Since
   forced update Inc 7 the client read's one product caller is the page's start and resume check
-  (RO-22), at most two reads per page per minute.
+  (RO-22; since App 9.0.852 the update offer also runs it, through the same gate), at most two
+  reads per page per minute.
 
 - **Target single owner:** reached. A new writer goes through `updateAppBuildFloor` or
   `reportLiveAppBuild`; nothing else posts to the object's floor paths.

@@ -7,8 +7,10 @@
  * playlist holds a YouTube track in a started session, it gets one dialog
  * saying so, whether this user added the track, the host did, or the room had
  * one on joining; in a PRO room, where the server keeps the room, the dialog
- * leaves out the host sentence. The device keeps a record that it was told and
- * is not told again (owner decision 2026-12-02).
+ * leaves out the host sentence. Once the dialog was shown, the device keeps a
+ * record that it was told and is not told again (owner decision 2026-12-02).
+ * A notice still waiting behind another dialog when the page goes is told on
+ * the next page.
  *
  * Standard-room guests also get a chat row in their own chat when the host
  * goes to the background or stops answering, and another when it returns, and
@@ -34,9 +36,12 @@ const BACKGROUND_NOTICE_TIMER = 'host-presence-notice-delay';
 
 // ─── First YouTube ──────────────────────────────────────────────────
 
-/** This device's record that it was told; '1' once the dialog opened. */
+/** This device's record that it was told; '1' once the dialog was shown. */
 const KEEP_OPEN_SHOWN_KEY = 'musixquare-keep-open-seen-v1';
-/** Covers this page when local storage cannot be read or written. */
+/**
+ * This page asked for the notice or found the record. It also covers this
+ * page when local storage cannot be read or written.
+ */
 let keepOpenShown = false;
 
 function hasShownKeepOpenNotice(): boolean {
@@ -49,8 +54,12 @@ function hasShownKeepOpenNotice(): boolean {
   return keepOpenShown;
 }
 
+/**
+ * Written once the dialog settles, not when it is asked for: a dialog queued
+ * behind another one is lost with its page, so this device would never see
+ * it. A page that goes while the dialog is open tells once more.
+ */
 function recordKeepOpenNoticeShown(): void {
-  keepOpenShown = true;
   try {
     localStorage.setItem(KEEP_OPEN_SHOWN_KEY, '1');
   } catch {
@@ -63,14 +72,19 @@ function offerKeepOpenOnFirstYouTube(): void {
   if (!getState('setup.sessionStarted') || getState('demo.active')) return;
   if (!getState('playlist.items').some((item) => item.type === 'youtube')) return;
   if (hasShownKeepOpenNotice()) return;
-  recordKeepOpenNoticeShown();
+  keepOpenShown = true;
   showDialog({
     title: t('dialog.keep_open_title'),
     message: t(
       getRoomContext().kind === 'pro' ? 'dialog.keep_open_message_pro' : 'dialog.keep_open_message',
     ),
     buttonText: t('dialog.got_it'),
-  }).catch((error: unknown) => log.warn('[KeepOpen] First-YouTube notice failed', error));
+  })
+    .then((result) => {
+      // A fallback still showed the copy, as a toast.
+      if (result.action !== 'superseded') recordKeepOpenNoticeShown();
+    })
+    .catch((error: unknown) => log.warn('[KeepOpen] First-YouTube notice failed', error));
 }
 
 // ─── Host presence ──────────────────────────────────────────────────

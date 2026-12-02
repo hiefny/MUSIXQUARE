@@ -459,7 +459,6 @@ const fr: Record<I18nKey, string> = {
     'Ce salon compte déjà le maximum de 100 appareils connectés, hôte compris.',
   'network.op_granted': 'Droits d’administrateur accordés',
   'network.op_revoked': 'Droits d’administrateur retirés',
-  'network.host_waiting': 'En attente de l’hôte…',
 
   // Transfer
   'transfer.demo_loading': 'Chargement de la piste de démo depuis le serveur…',
@@ -560,7 +559,6 @@ const fr: Record<I18nKey, string> = {
     'Impossible d’envoyer le message\nL’appareil de l’hôte ne répond pas',
   'toast.host_unresponsive_blocked':
     'Impossible d’envoyer la demande\nL’appareil de l’hôte ne répond pas',
-  'toast.host_back': 'L’appareil de l’hôte est de retour',
   'toast.announcement_available': 'Nouvelle annonce\nConsultez le chat',
   'toast.copy_failed': 'Impossible de copier',
   'toast.email_copied': 'Adresse e-mail copiée !',
@@ -882,6 +880,10 @@ const fr: Record<I18nKey, string> = {
     'La limite de partage distant est atteinte.\nLe partage de fichiers en local reste disponible.',
   'chat.remote_upload_failed_system_message':
     'Échec de l’envoi du fichier à distance\nLes participants distants peuvent réessayer dans un instant',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Masquer l’annonce',
   'chat.cmd_whisper_from': 'Message privé de {{name}}',
   'chat.cmd_whisper_to': 'Message privé envoyé à {{name}}',

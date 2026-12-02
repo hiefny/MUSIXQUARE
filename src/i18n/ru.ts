@@ -466,6 +466,10 @@ const ru: Record<I18nKey, string> = {
     'Достигнут лимит удалённого обмена файлами.\nЛокальный обмен файлами по-прежнему доступен.',
   'chat.remote_upload_failed_system_message':
     'Не удалось загрузить удалённый файл\nУдалённые участники могут повторить попытку позже',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Закрыть объявление',
   'chat.cmd_whisper_from': 'Личное сообщение от {{name}}',
   'chat.cmd_whisper_to': 'Личное сообщение для {{name}}',
@@ -564,7 +568,6 @@ const ru: Record<I18nKey, string> = {
     'В этой комнате уже подключено максимальное число устройств: 100, включая хоста.',
   'network.op_granted': 'Вам предоставлены права администратора',
   'network.op_revoked': 'Права администратора были отозваны',
-  'network.host_waiting': 'Ожидание хоста...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Заставка недоступна во время воспроизведения YouTube',
@@ -590,7 +593,6 @@ const ru: Record<I18nKey, string> = {
     'Устройство хоста в фоновом режиме\nУправление заработает, когда хост вернётся в приложение',
   'toast.host_unresponsive_chat': 'Не удалось отправить сообщение\nУстройство хоста не отвечает',
   'toast.host_unresponsive_blocked': 'Не удалось отправить запрос\nУстройство хоста не отвечает',
-  'toast.host_back': 'Устройство хоста снова на связи',
   'toast.announcement_available': 'Есть новое объявление\nПроверьте чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────

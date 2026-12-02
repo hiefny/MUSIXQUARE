@@ -460,7 +460,6 @@ const de: Record<I18nKey, string> = {
     'In diesem Raum sind bereits 100 Geräte verbunden, einschließlich des Hosts.',
   'network.op_granted': 'Administratorrechte erteilt',
   'network.op_revoked': 'Administratorrechte entzogen',
-  'network.host_waiting': 'Warten auf den Host...',
 
   // Transfer
   'transfer.demo_loading': 'Demo-Titel wird vom Server geladen...',
@@ -565,7 +564,6 @@ const de: Record<I18nKey, string> = {
     'Nachricht konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
   'toast.host_unresponsive_blocked':
     'Anfrage konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
-  'toast.host_back': 'Das Host-Gerät ist wieder da',
   'toast.announcement_available': 'Neue Ankündigung\nBitte Chatfenster prüfen',
   'toast.copy_failed': 'Kopieren fehlgeschlagen',
   'toast.email_copied': 'E-Mail-Adresse kopiert!',
@@ -888,6 +886,10 @@ const de: Record<I18nKey, string> = {
     'Limit für die netzwerkübergreifende Freigabe erreicht.\nLokale Dateien können weiterhin geteilt werden.',
   'chat.remote_upload_failed_system_message':
     'Datei-Upload über ein anderes Netzwerk fehlgeschlagen\nDie betroffenen Teilnehmer sollten es gleich erneut versuchen',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Ankündigung schließen',
   'chat.cmd_whisper_from': 'Private Nachricht von {{name}}',
   'chat.cmd_whisper_to': 'Private Nachricht an {{name}}',

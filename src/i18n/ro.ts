@@ -466,6 +466,10 @@ const ro: Record<I18nKey, string> = {
     'S-a atins limita de partajare la distanță.\nPartajarea fișierelor locale este în continuare disponibilă.',
   'chat.remote_upload_failed_system_message':
     'Încărcarea fișierului la distanță a eșuat\nParticipanții de la distanță trebuie să încerce din nou în curând',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Închide anunțul',
   'chat.cmd_whisper_from': 'Șoaptă de la {{name}}',
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
@@ -565,7 +569,6 @@ const ro: Record<I18nKey, string> = {
     'Această cameră a atins deja limita de 100 de dispozitive conectate, inclusiv gazda.',
   'network.op_granted': 'Drepturile de administrator au fost acordate',
   'network.op_revoked': 'Drepturile de administrator au fost retrase',
-  'network.host_waiting': 'Se așteaptă gazda...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Economizorul de ecran nu este disponibil în timpul redării YouTube',
@@ -592,7 +595,6 @@ const ro: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Mesajul nu a putut fi trimis\nDispozitivul gazdă nu răspunde',
   'toast.host_unresponsive_blocked':
     'Cererea nu a putut fi trimisă\nDispozitivul gazdă nu răspunde',
-  'toast.host_back': 'Dispozitivul gazdă a revenit',
   'toast.announcement_available': 'Anunț nou\nVerifică panoul de chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -766,9 +768,9 @@ const ro: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Așteaptă în continuare',
   'dialog.keep_open_title': 'Ține aplicația deschisă',
   'dialog.keep_open_message':
-    'Dacă treci la altă aplicație sau ecranul se stinge, sunetul se poate întrerupe sau poate pierde sincronizarea.\nDacă dispozitivul gazdă trece în fundal, întreaga cameră se poate opri.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Dacă treci la altă aplicație sau ecranul se stinge, sunetul se poate întrerupe sau poate pierde sincronizarea.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'Actualizare',
   'dialog.sw_update_msg': 'Este disponibilă o versiune nouă\nReîncarcă pentru actualizare',
   'dialog.sw_update_apply': 'Aplică',

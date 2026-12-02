@@ -457,6 +457,10 @@ const en: Record<I18nKey, string> = {
     'Remote sharing limit reached.\nLocal file sharing is still available.',
   'chat.remote_upload_failed_system_message':
     'Remote file upload failed\nRemote participants should try again shortly',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Close notice',
   'chat.cmd_whisper_from': 'Whisper from {{name}}',
   'chat.cmd_whisper_to': 'Whisper to {{name}}',
@@ -553,7 +557,6 @@ const en: Record<I18nKey, string> = {
     'This room already has the maximum of 100 connected devices, including the host.',
   'network.op_granted': 'Administrator permissions granted',
   'network.op_revoked': 'Administrator permissions revoked',
-  'network.host_waiting': 'Waiting for the host...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Screensaver is unavailable during YouTube playback',
@@ -579,7 +582,6 @@ const en: Record<I18nKey, string> = {
     'The host device is in the background\nControls work again once the host reopens the app',
   'toast.host_unresponsive_chat': "Couldn't send the message\nThe host device isn't responding",
   'toast.host_unresponsive_blocked': "Couldn't send the request\nThe host device isn't responding",
-  'toast.host_back': 'The host device is back',
   'toast.announcement_available': 'New notice posted\nCheck the chat panel',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -626,7 +628,7 @@ const en: Record<I18nKey, string> = {
   'dialog.continue': 'Continue',
   'toast.sync_reset': 'Sync offset reset',
   'toast.stop_sent': 'Stop request sent',
-  'toast.hprecision_sync': 'High-precision sync: preparing audio\u2026',
+  'toast.hprecision_sync': 'Preparing audio\u2026',
   'toast.file_ready': 'Your file is ready!\nPress Play',
   'toast.sync_not_in_system_audio': 'Sync is unavailable in system audio sharing mode',
   'toast.sync_not_ready': 'Not ready yet\nTry again in a moment',
@@ -741,9 +743,9 @@ const en: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Keep waiting',
   'dialog.keep_open_title': 'Please keep the app open',
   'dialog.keep_open_message':
-    'Switching apps or turning off the screen can stop the sound or break the sync.\nIf the host device goes to the background, the whole room can stop.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Switching apps or turning off the screen can stop the sound or break the sync.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'Update',
   'dialog.sw_update_msg': 'A new version is ready\nRefresh to update',
   'dialog.sw_update_apply': 'Apply',

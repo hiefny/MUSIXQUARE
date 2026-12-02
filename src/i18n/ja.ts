@@ -455,7 +455,6 @@ const ja: Record<I18nKey, string> = {
     'このルームには、ホストを含め最大100台のデバイスがすでに接続されています。',
   'network.op_granted': '管理者権限が付与されました',
   'network.op_revoked': '管理者権限が解除されました',
-  'network.host_waiting': 'ホストの応答を待っています...',
 
   // Transfer
   'transfer.demo_loading': 'サーバーからデモトラックを読み込み中...',
@@ -552,7 +551,6 @@ const ja: Record<I18nKey, string> = {
     'メッセージを送信できませんでした\nホストデバイスが応答していません',
   'toast.host_unresponsive_blocked':
     'リクエストを送信できませんでした\nホストデバイスが応答していません',
-  'toast.host_back': 'ホストデバイスが復帰しました',
   'toast.announcement_available': '新しいお知らせがあります\nチャット欄を確認してください',
   'toast.copy_failed': 'コピーできませんでした',
   'toast.email_copied': 'メールアドレスをコピーしました！',
@@ -870,6 +868,10 @@ const ja: Record<I18nKey, string> = {
     'リモート共有の上限に達しました。\nローカルファイルの共有は引き続き利用できます。',
   'chat.remote_upload_failed_system_message':
     'リモートファイルのアップロードに失敗しました\nリモート参加者はしばらくしてからもう一度お試しください',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'お知らせを閉じる',
   'chat.cmd_whisper_from': '{{name}}からの個別メッセージ',
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',

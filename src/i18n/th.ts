@@ -440,6 +440,10 @@ const th: Record<I18nKey, string> = {
     'ถึงขีดจำกัดการแชร์ระยะไกลแล้ว\nการแชร์ไฟล์ภายในเครือข่ายยังใช้งานได้',
   'chat.remote_upload_failed_system_message':
     'อัปโหลดไฟล์ระยะไกลไม่สำเร็จ\nผู้เข้าร่วมระยะไกลควรลองอีกครั้งในอีกสักครู่',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'ปิดประกาศ',
   'chat.cmd_whisper_from': 'กระซิบจาก {{name}}',
   'chat.cmd_whisper_to': 'กระซิบถึง {{name}}',
@@ -535,7 +539,6 @@ const th: Record<I18nKey, string> = {
   'network.session_full_detail': 'ห้องนี้มีอุปกรณ์เชื่อมต่อครบสูงสุด 100 เครื่องแล้ว รวมเจ้าของห้อง',
   'network.op_granted': 'ให้สิทธิ์ผู้ดูแลแล้ว',
   'network.op_revoked': 'ถอนสิทธิ์ผู้ดูแลแล้ว',
-  'network.host_waiting': 'กำลังรอเจ้าของห้อง...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'ใช้โปรแกรมรักษาหน้าจอไม่ได้ขณะเล่น YouTube',
@@ -559,7 +562,6 @@ const th: Record<I18nKey, string> = {
   'toast.host_background_blocked': 'อุปกรณ์ของเจ้าของห้องไปอยู่เบื้องหลัง\nควบคุมได้เมื่อเจ้าของห้องเปิดแอปอีกครั้ง',
   'toast.host_unresponsive_chat': 'ส่งข้อความไม่ได้\nอุปกรณ์ของเจ้าของห้องไม่ตอบสนอง',
   'toast.host_unresponsive_blocked': 'ส่งคำขอไม่ได้\nอุปกรณ์ของเจ้าของห้องไม่ตอบสนอง',
-  'toast.host_back': 'อุปกรณ์ของเจ้าของห้องกลับมาแล้ว',
   'toast.announcement_available': 'มีประกาศใหม่\nตรวจสอบแชต',
 
   // ─── Toast (static) ─────────────────────────────────────────────

@@ -471,6 +471,10 @@ const it: Record<I18nKey, string> = {
     'Limite di condivisione remota raggiunto.\nPuoi continuare a condividere file in locale.',
   'chat.remote_upload_failed_system_message':
     'Impossibile caricare il file remoto\nI partecipanti remoti possono riprovare tra qualche istante',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Chiudi avviso',
   'chat.cmd_whisper_from': 'Messaggio privato da {{name}}',
   'chat.cmd_whisper_to': 'Messaggio privato per {{name}}',
@@ -569,7 +573,6 @@ const it: Record<I18nKey, string> = {
     'Questa stanza ha già raggiunto il massimo di 100 dispositivi connessi, incluso quello dell’host.',
   'network.op_granted': 'Ti sono stati concessi i permessi di amministratore',
   'network.op_revoked': 'I permessi di amministratore sono stati revocati',
-  'network.host_waiting': 'In attesa dell’host...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube':
@@ -598,7 +601,6 @@ const it: Record<I18nKey, string> = {
     'Impossibile inviare il messaggio\nIl dispositivo dell’host non risponde',
   'toast.host_unresponsive_blocked':
     'Impossibile inviare la richiesta\nIl dispositivo dell’host non risponde',
-  'toast.host_back': 'Il dispositivo dell’host è di nuovo attivo',
   'toast.announcement_available': 'Nuovo avviso\nControlla la chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────

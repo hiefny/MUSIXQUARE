@@ -463,7 +463,6 @@ const es: Record<I18nKey, string> = {
     'Esta sala ya tiene el máximo de 100 dispositivos conectados, incluido el anfitrión.',
   'network.op_granted': 'Permiso de administrador concedido',
   'network.op_revoked': 'Permiso de administrador revocado',
-  'network.host_waiting': 'Esperando al anfitrión...',
 
   // Transfer
   'transfer.demo_loading': 'Cargando pista demo desde el servidor...',
@@ -567,7 +566,6 @@ const es: Record<I18nKey, string> = {
     'No se pudo enviar el mensaje\nEl dispositivo del anfitrión no responde',
   'toast.host_unresponsive_blocked':
     'No se pudo enviar la solicitud\nEl dispositivo del anfitrión no responde',
-  'toast.host_back': 'El dispositivo del anfitrión está de vuelta',
   'toast.announcement_available': 'Hay un nuevo aviso\nRevisa el chat',
   'toast.copy_failed': 'No se pudo copiar',
   'toast.email_copied': '¡Dirección de correo copiada!',
@@ -888,6 +886,10 @@ const es: Record<I18nKey, string> = {
     'Se alcanzó el límite de uso compartido remoto.\nAún puedes compartir archivos localmente.',
   'chat.remote_upload_failed_system_message':
     'Falló la subida del archivo remoto\nLos participantes remotos deberían intentarlo dentro de poco',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Descartar aviso',
   'chat.cmd_whisper_from': 'Mensaje privado de {{name}}',
   'chat.cmd_whisper_to': 'Mensaje privado para {{name}}',

@@ -464,6 +464,10 @@ const cs: Record<I18nKey, string> = {
     'Byl dosažen limit vzdáleného sdílení.\nSdílení místních souborů je stále dostupné.',
   'chat.remote_upload_failed_system_message':
     'Nahrání vzdáleného souboru se nezdařilo\nVzdálení účastníci by to měli za chvíli zkusit znovu',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Zavřít oznámení',
   'chat.cmd_whisper_from': 'Soukromá zpráva od {{name}}',
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
@@ -562,7 +566,6 @@ const cs: Record<I18nKey, string> = {
     'V této místnosti už je připojen maximální počet 100 zařízení včetně hostitele.',
   'network.op_granted': 'Oprávnění správce bylo uděleno',
   'network.op_revoked': 'Oprávnění správce bylo odebráno',
-  'network.host_waiting': 'Čeká se na hostitele...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Spořič obrazovky není během přehrávání YouTube dostupný',
@@ -589,7 +592,6 @@ const cs: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Zprávu se nepodařilo odeslat\nZařízení hostitele neodpovídá',
   'toast.host_unresponsive_blocked':
     'Požadavek se nepodařilo odeslat\nZařízení hostitele neodpovídá',
-  'toast.host_back': 'Zařízení hostitele je zpět',
   'toast.announcement_available': 'Nové oznámení\nPodívejte se do panelu chatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -756,9 +758,9 @@ const cs: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Čekat dál',
   'dialog.keep_open_title': 'Nechte aplikaci otevřenou',
   'dialog.keep_open_message':
-    'Pokud přepnete do jiné aplikace nebo zhasne obrazovka, může se zastavit zvuk nebo narušit synchronizace.\nPokud zařízení hostitele přejde do pozadí, může se zastavit celá místnost.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Pokud přepnete do jiné aplikace nebo zhasne obrazovka, může se zastavit zvuk nebo narušit synchronizace.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'Aktualizace',
   'dialog.sw_update_msg': 'Je připravena nová verze\nPro aktualizaci načtěte stránku znovu',
   'dialog.sw_update_apply': 'Použít',

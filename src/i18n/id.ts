@@ -459,7 +459,6 @@ const id: Record<I18nKey, string> = {
     'Ruang ini sudah mencapai batas 100 perangkat yang terhubung, termasuk host.',
   'network.op_granted': 'Izin admin diberikan',
   'network.op_revoked': 'Izin admin dicabut',
-  'network.host_waiting': 'Menunggu respons host...',
 
   // Transfer
   'transfer.demo_loading': 'Memuat media demo dari server...',
@@ -556,7 +555,6 @@ const id: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Tidak dapat mengirim pesan\nPerangkat host tidak merespons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat mengirim permintaan\nPerangkat host tidak merespons',
-  'toast.host_back': 'Perangkat host sudah kembali',
   'toast.announcement_available': 'Ada pengumuman baru\nPeriksa panel chat',
   'toast.copy_failed': 'Tidak dapat menyalin',
   'toast.email_copied': 'Alamat email disalin!',
@@ -867,6 +865,10 @@ const id: Record<I18nKey, string> = {
     'Batas berbagi jarak jauh tercapai.\nBerbagi file lokal tetap dapat digunakan.',
   'chat.remote_upload_failed_system_message':
     'Unggahan file jarak jauh gagal\nPeserta jarak jauh sebaiknya mencoba lagi sebentar lagi',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Tutup pengumuman',
   'chat.cmd_whisper_from': 'Pesan pribadi dari {{name}}',
   'chat.cmd_whisper_to': 'Pesan pribadi kepada {{name}}',

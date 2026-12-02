@@ -450,6 +450,10 @@ const he: Record<I18nKey, string> = {
     'הגעתם למגבלת האחסון לשיתוף מרחוק.\nשיתוף קבצים מקומי עדיין זמין.',
   'chat.remote_upload_failed_system_message':
     'העלאת הקובץ לשיתוף מרחוק נכשלה\nמשתתפים מרוחקים יוכלו לנסות שוב בעוד רגע',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
@@ -545,7 +549,6 @@ const he: Record<I18nKey, string> = {
   'network.session_full_detail': 'בחדר כבר מחובר המספר המרבי של 100 מכשירים, כולל המארח.',
   'network.op_granted': 'הרשאת מנהל הוענקה',
   'network.op_revoked': 'הרשאת מנהל בוטלה',
-  'network.host_waiting': 'ממתינים למארח...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'שומר המסך אינו זמין בזמן ניגון YouTube',
@@ -571,7 +574,6 @@ const he: Record<I18nKey, string> = {
     'מכשיר המארח נמצא ברקע\nהשליטה תחזור כשהמארח יפתח שוב את האפליקציה',
   'toast.host_unresponsive_chat': 'שליחת ההודעה נכשלה\nמכשיר המארח אינו מגיב',
   'toast.host_unresponsive_blocked': 'שליחת הבקשה נכשלה\nמכשיר המארח אינו מגיב',
-  'toast.host_back': 'מכשיר המארח חזר',
   'toast.announcement_available': 'יש הכרזה חדשה\nאפשר לצפות בה בחלונית הצ׳אט',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -726,9 +728,9 @@ const he: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'המשך המתנה',
   'dialog.keep_open_title': 'כדאי להשאיר את האפליקציה פתוחה',
   'dialog.keep_open_message':
-    'מעבר לאפליקציה אחרת או כיבוי המסך עלולים לעצור את השמע או לשבש את הסנכרון.\nאם מכשיר המארח יעבור לרקע, כל החדר עלול להיעצר.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'מעבר לאפליקציה אחרת או כיבוי המסך עלולים לעצור את השמע או לשבש את הסנכרון.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'עדכון',
   'dialog.sw_update_msg': 'גרסה חדשה מוכנה\nיש לרענן כדי לעדכן',
   'dialog.sw_update_apply': 'החלה',

@@ -469,6 +469,10 @@ const pl: Record<I18nKey, string> = {
     'Osiągnięto limit udostępniania zdalnego.\nNadal możesz udostępniać pliki lokalnie.',
   'chat.remote_upload_failed_system_message':
     'Nie udało się przesłać pliku zdalnego\nZdalni uczestnicy mogą spróbować ponownie za chwilę',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Ukryj ogłoszenie',
   'chat.cmd_whisper_from': 'Wiadomość prywatna od {{name}}',
   'chat.cmd_whisper_to': 'Wiadomość prywatna do {{name}}',
@@ -567,7 +571,6 @@ const pl: Record<I18nKey, string> = {
     'Ten pokój osiągnął limit 100 połączonych urządzeń, wliczając hosta.',
   'network.op_granted': 'Nadano Ci uprawnienia administratora',
   'network.op_revoked': 'Odebrano Ci uprawnienia administratora',
-  'network.host_waiting': 'Oczekiwanie na hosta…',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Wygaszacz ekranu jest niedostępny podczas odtwarzania YouTube',
@@ -594,7 +597,6 @@ const pl: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Nie udało się wysłać wiadomości\nUrządzenie hosta nie odpowiada',
   'toast.host_unresponsive_blocked':
     'Nie udało się wysłać polecenia\nUrządzenie hosta nie odpowiada',
-  'toast.host_back': 'Urządzenie hosta znów jest dostępne',
   'toast.announcement_available': 'Nowe ogłoszenie\nSprawdź panel czatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────

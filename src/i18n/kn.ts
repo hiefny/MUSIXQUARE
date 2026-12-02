@@ -452,6 +452,10 @@ const kn: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message': 'ದೂರಸ್ಥ ಹಂಚಿಕೆ ಮಿತಿ ತಲುಪಿದೆ.\nಸ್ಥಳೀಯ ಫೈಲ್ ಹಂಚಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿದೆ.',
   'chat.remote_upload_failed_system_message':
     'ದೂರಸ್ಥ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ\nದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕು',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'ಸೂಚನೆಯನ್ನು ಮುಚ್ಚಿ',
   'chat.cmd_whisper_from': '{{name}} ಅವರಿಂದ ಖಾಸಗಿ ಸಂದೇಶ',
   'chat.cmd_whisper_to': '{{name}} ಅವರಿಗೆ ಖಾಸಗಿ ಸಂದೇಶ',
@@ -545,7 +549,6 @@ const kn: Record<I18nKey, string> = {
   'network.session_full_detail': 'ಈ ರೂಮ್‌ನಲ್ಲಿ ಹೋಸ್ಟ್ ಸೇರಿ ಗರಿಷ್ಠ 100 ಸಾಧನಗಳು ಈಗಾಗಲೇ ಸಂಪರ್ಕಗೊಂಡಿವೆ.',
   'network.op_granted': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ನೀಡಲಾಗಿದೆ',
   'network.op_revoked': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
-  'network.host_waiting': 'ಹೋಸ್ಟ್‌ಗಾಗಿ ನಿರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ...',
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ಪ್ಲೇ ಆಗುತ್ತಿರುವಾಗ ಸ್ಕ್ರೀನ್‌ಸೇವರ್ ಲಭ್ಯವಿಲ್ಲ',
@@ -570,7 +573,6 @@ const kn: Record<I18nKey, string> = {
   'toast.host_background_blocked': 'ಹೋಸ್ಟ್ ಸಾಧನ ಹಿನ್ನೆಲೆಯಲ್ಲಿದೆ\nಹೋಸ್ಟ್ ಆ್ಯಪ್ ಅನ್ನು ಮತ್ತೆ ತೆರೆದ ನಂತರ ನಿಯಂತ್ರಿಸಬಹುದು',
   'toast.host_unresponsive_chat': 'ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
   'toast.host_unresponsive_blocked': 'ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
-  'toast.host_back': 'ಹೋಸ್ಟ್ ಸಾಧನ ಮರಳಿ ಬಂದಿದೆ',
   'toast.announcement_available': 'ಹೊಸ ಸೂಚನೆ ಇದೆ\nಚಾಟ್ ಫಲಕ ಪರಿಶೀಲಿಸಿ',
   'toast.copy_failed': 'ನಕಲಿಸಲಾಗಲಿಲ್ಲ',
   'toast.email_copied': 'ಇಮೇಲ್ ವಿಳಾಸ ನಕಲಿಸಲಾಗಿದೆ!',
@@ -728,9 +730,9 @@ const kn: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ಕಾಯುತ್ತಿರಿ',
   'dialog.keep_open_title': 'ಆ್ಯಪ್ ಅನ್ನು ತೆರೆದೇ ಇಡಿ',
   'dialog.keep_open_message':
-    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ ಧ್ವನಿ ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.\nಹೋಸ್ಟ್ ಸಾಧನ ಹಿನ್ನೆಲೆಗೆ ಹೋದರೆ ಇಡೀ ರೂಮ್ ನಿಲ್ಲಬಹುದು.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ ಧ್ವನಿ ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'ನವೀಕರಿಸಿ',
   'dialog.sw_update_msg': 'ಹೊಸ ಆವೃತ್ತಿ ಸಿದ್ಧವಾಗಿದೆ\nನವೀಕರಿಸಲು ರಿಫ್ರೆಶ್ ಮಾಡಿ',
   'dialog.sw_update_apply': 'ಅನ್ವಯಿಸಿ',

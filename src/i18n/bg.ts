@@ -468,6 +468,10 @@ const bg: Record<I18nKey, string> = {
     'Лимитът за отдалечено споделяне е достигнат.\nСподелянето на локални файлове остава достъпно.',
   'chat.remote_upload_failed_system_message':
     'Качването на отдалечения файл е неуспешно\nОтдалечените участници трябва да опитат отново след малко',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Скриване на известието',
   'chat.cmd_whisper_from': 'Лично съобщение от {{name}}',
   'chat.cmd_whisper_to': 'Лично съобщение до {{name}}',
@@ -565,7 +569,6 @@ const bg: Record<I18nKey, string> = {
     'Към тази стая вече са свързани 100 устройства: максималният разрешен брой заедно с хоста.',
   'network.op_granted': 'Предоставени са администраторски права',
   'network.op_revoked': 'Администраторските права са отнети',
-  'network.host_waiting': 'Изчакване на хоста...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube':
@@ -592,7 +595,6 @@ const bg: Record<I18nKey, string> = {
     'Устройството на хоста е във фонов режим\nЩе можеш да управляваш, щом хостът отвори приложението',
   'toast.host_unresponsive_chat': 'Съобщението не бе изпратено\nУстройството на хоста не отговаря',
   'toast.host_unresponsive_blocked': 'Заявката не бе изпратена\nУстройството на хоста не отговаря',
-  'toast.host_back': 'Устройството на хоста се върна',
   'toast.announcement_available': 'Ново известие\nПровери панела за чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -760,9 +762,9 @@ const bg: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Изчакване',
   'dialog.keep_open_title': 'Дръж приложението отворено',
   'dialog.keep_open_message':
-    'Ако превключиш към друго приложение или екранът изгасне, звукът може да спре или синхронът да се наруши.\nАко устройството на хоста премине във фонов режим, цялата стая може да спре.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Ако превключиш към друго приложение или екранът изгасне, звукът може да спре или синхронът да се наруши.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'Актуализация',
   'dialog.sw_update_msg': 'Нова версия е готова\nОпресни, за да актуализираш',
   'dialog.sw_update_apply': 'Приложи',

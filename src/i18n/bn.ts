@@ -453,6 +453,10 @@ const bn: Record<I18nKey, string> = {
     'রিমোট শেয়ারিংয়ের সীমা শেষ হয়েছে।\nলোকাল ফাইল শেয়ারিং এখনো পাওয়া যাচ্ছে।',
   'chat.remote_upload_failed_system_message':
     'রিমোট ফাইল আপলোড ব্যর্থ হয়েছে\nদূর থেকে যুক্ত অংশগ্রহণকারীরা একটু পর আবার চেষ্টা করুন',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
@@ -548,7 +552,6 @@ const bn: Record<I18nKey, string> = {
   'network.session_full_detail': 'হোস্টসহ সর্বোচ্চ 100টি ডিভাইস ইতিমধ্যে এই রুমে সংযুক্ত আছে।',
   'network.op_granted': 'অ্যাডমিন অনুমতি দেওয়া হয়েছে',
   'network.op_revoked': 'অ্যাডমিন অনুমতি প্রত্যাহার করা হয়েছে',
-  'network.host_waiting': 'হোস্টের অপেক্ষায়...',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube চলার সময় স্ক্রিনসেভার ব্যবহার করা যায় না',
@@ -574,7 +577,6 @@ const bn: Record<I18nKey, string> = {
     'হোস্ট ডিভাইস ব্যাকগ্রাউন্ডে আছে\nহোস্ট অ্যাপটি আবার খুললে নিয়ন্ত্রণ করা যাবে',
   'toast.host_unresponsive_chat': 'বার্তা পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
   'toast.host_unresponsive_blocked': 'অনুরোধ পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
-  'toast.host_back': 'হোস্ট ডিভাইস ফিরে এসেছে',
   'toast.announcement_available': 'নতুন নোটিশ এসেছে\nচ্যাট প্যানেল দেখুন',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -732,9 +734,9 @@ const bn: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'অপেক্ষা চালিয়ে যান',
   'dialog.keep_open_title': 'অ্যাপটি খোলা রাখুন',
   'dialog.keep_open_message':
-    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে অডিও থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।\nহোস্ট ডিভাইস ব্যাকগ্রাউন্ডে গেলে পুরো রুম থেমে যেতে পারে।',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে অডিও থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'আপডেট',
   'dialog.sw_update_msg': 'নতুন সংস্করণ প্রস্তুত\nআপডেট করতে রিফ্রেশ করুন',
   'dialog.sw_update_apply': 'প্রয়োগ করুন',

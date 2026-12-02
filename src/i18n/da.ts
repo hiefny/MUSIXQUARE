@@ -465,6 +465,10 @@ const da: Record<I18nKey, string> = {
     'Grænsen for fjerndeling er nået.\nLokal fildeling er stadig tilgængelig.',
   'chat.remote_upload_failed_system_message':
     'Upload af fjernfilen mislykkedes\nFjerndeltagere bør prøve igen om lidt',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Luk meddelelsen',
   'chat.cmd_whisper_from': 'Privat besked fra {{name}}',
   'chat.cmd_whisper_to': 'Privat besked til {{name}}',
@@ -562,7 +566,6 @@ const da: Record<I18nKey, string> = {
     'Rummet har allerede det maksimale antal på 100 forbundne enheder inklusive værten.',
   'network.op_granted': 'Administratorrettigheder er tildelt',
   'network.op_revoked': 'Administratorrettigheder er tilbagekaldt',
-  'network.host_waiting': 'Venter på værten…',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Pauseskærmen er ikke tilgængelig under afspilning af YouTube',
@@ -588,7 +591,6 @@ const da: Record<I18nKey, string> = {
     'Værtens enhed er i baggrunden\nNår værten åbner appen igen, kan du styre afspilningen',
   'toast.host_unresponsive_chat': 'Kunne ikke sende beskeden\nVærtens enhed svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende anmodningen\nVærtens enhed svarer ikke',
-  'toast.host_back': 'Værtens enhed er tilbage',
   'toast.announcement_available': 'Ny meddelelse\nSe chatpanelet',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -753,9 +755,9 @@ const da: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Vent videre',
   'dialog.keep_open_title': 'Hold appen åben',
   'dialog.keep_open_message':
-    'Hvis du skifter app, eller skærmen slukker, kan lyden stoppe, eller synkroniseringen kan svigte.\nHvis værtens enhed går i baggrunden, kan hele rummet stoppe.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Hvis du skifter app, eller skærmen slukker, kan lyden stoppe, eller synkroniseringen kan svigte.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'Opdatering',
   'dialog.sw_update_msg': 'En ny version er klar\nOpdater siden for at installere den',
   'dialog.sw_update_apply': 'Anvend',

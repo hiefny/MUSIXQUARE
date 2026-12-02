@@ -450,6 +450,10 @@ const mr: Record<I18nKey, string> = {
     'दूरस्थ शेअरिंगची मर्यादा गाठली आहे.\nस्थानिक फाइल शेअरिंग अजूनही उपलब्ध आहे.',
   'chat.remote_upload_failed_system_message':
     'दूरस्थ फाइल अपलोड अयशस्वी\nदूरस्थ सहभागींनी थोड्या वेळाने पुन्हा प्रयत्न करावा',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'सूचना बंद करा',
   'chat.cmd_whisper_from': '{{name}} यांच्याकडून खासगी संदेश',
   'chat.cmd_whisper_to': '{{name}} यांना खासगी संदेश',
@@ -543,7 +547,6 @@ const mr: Record<I18nKey, string> = {
   'network.session_full_detail': 'या रूममध्ये होस्टसह कमाल 100 डिव्हाइस आधीच कनेक्ट आहेत.',
   'network.op_granted': 'प्रशासकीय परवानगी मंजूर केली',
   'network.op_revoked': 'प्रशासकीय परवानगी रद्द केली',
-  'network.host_waiting': 'होस्टची प्रतीक्षा आहे...',
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube सुरू असताना स्क्रीनसेव्हर वापरता येत नाही',
@@ -569,7 +572,6 @@ const mr: Record<I18nKey, string> = {
     'होस्ट डिव्हाइस पार्श्वभूमीत आहे\nहोस्टने अ‍ॅप पुन्हा उघडल्यावर नियंत्रण करता येईल',
   'toast.host_unresponsive_chat': 'संदेश पाठवता आला नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
   'toast.host_unresponsive_blocked': 'विनंती पाठवता आली नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
-  'toast.host_back': 'होस्ट डिव्हाइस परत आले आहे',
   'toast.announcement_available': 'नवीन सूचना आहे\nचॅट पॅनेल तपासा',
   'toast.copy_failed': 'कॉपी करता आले नाही',
   'toast.email_copied': 'ईमेल पत्ता कॉपी केला!',
@@ -727,9 +729,9 @@ const mr: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'प्रतीक्षा करत राहा',
   'dialog.keep_open_title': 'अ‍ॅप उघडे ठेवा',
   'dialog.keep_open_message':
-    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास आवाज थांबू शकतो किंवा सिंक बिघडू शकते.\nहोस्ट डिव्हाइस पार्श्वभूमीत गेल्यास संपूर्ण रूम थांबू शकते.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास आवाज थांबू शकतो किंवा सिंक बिघडू शकते.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'अद्ययावत करा',
   'dialog.sw_update_msg': 'नवीन आवृत्ती तयार आहे\nअद्ययावत करण्यासाठी रीफ्रेश करा',
   'dialog.sw_update_apply': 'लागू करा',

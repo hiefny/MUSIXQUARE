@@ -435,7 +435,6 @@ const zhHant: Record<I18nKey, string> = {
   'network.session_full_detail': '此房間已達連線上限，共 100 台裝置（包含房主）。',
   'network.op_granted': '已授予管理員權限',
   'network.op_revoked': '已撤銷管理員權限',
-  'network.host_waiting': '正在等待房主回應…',
 
   // Transfer
   'transfer.demo_loading': '正在從伺服器載入體驗曲目…',
@@ -519,7 +518,6 @@ const zhHant: Record<I18nKey, string> = {
   'toast.host_background_blocked': '房主裝置已進入背景\n房主重新開啟應用程式後即可恢復操作',
   'toast.host_unresponsive_chat': '無法傳送訊息\n房主裝置沒有回應',
   'toast.host_unresponsive_blocked': '無法送出請求\n房主裝置沒有回應',
-  'toast.host_back': '房主裝置已恢復回應',
   'toast.announcement_available': '有新的公告\n請查看聊天視窗',
   'toast.copy_failed': '無法複製',
   'toast.email_copied': '電子郵件地址已複製！',
@@ -790,6 +788,10 @@ const zhHant: Record<I18nKey, string> = {
   'chat.remote_upload_limited_system_message': '檔案上傳已達限制\n遠端參與者請稍後再試',
   'chat.remote_storage_quota_system_message': '已達遠端分享上限。\n仍可繼續使用本機檔案分享。',
   'chat.remote_upload_failed_system_message': '遠端檔案上傳失敗\n遠端參與者請稍後重試',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': '關閉公告',
   'chat.cmd_whisper_from': '來自 {{name}} 的私訊',
   'chat.cmd_whisper_to': '傳給 {{name}} 的私訊',

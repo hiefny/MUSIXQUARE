@@ -436,7 +436,6 @@ const zhHans: Record<I18nKey, string> = {
   'network.session_full_detail': '此房间已达到 100 台设备的连接上限（包括房主设备）。',
   'network.op_granted': '已授予管理员权限',
   'network.op_revoked': '已撤销管理员权限',
-  'network.host_waiting': '正在等待房主响应...',
 
   // Transfer
   'transfer.demo_loading': '正在从服务器加载演示曲目...',
@@ -520,7 +519,6 @@ const zhHans: Record<I18nKey, string> = {
   'toast.host_background_blocked': '房主设备已进入后台\n房主重新打开应用后即可恢复操作',
   'toast.host_unresponsive_chat': '无法发送消息\n房主设备无响应',
   'toast.host_unresponsive_blocked': '无法发送请求\n房主设备无响应',
-  'toast.host_back': '房主设备已恢复响应',
   'toast.announcement_available': '有新的公告\n请查看聊天窗口',
   'toast.copy_failed': '无法复制',
   'toast.email_copied': '邮箱地址已复制！',
@@ -790,6 +788,10 @@ const zhHans: Record<I18nKey, string> = {
   'chat.remote_upload_limited_system_message': '文件上传已达到限制\n远程参与者请稍后再试',
   'chat.remote_storage_quota_system_message': '已达到远程共享限额。\n本地文件共享仍可继续使用。',
   'chat.remote_upload_failed_system_message': '远程文件上传失败\n远程参与者请稍后重试',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': '关闭公告',
   'chat.cmd_whisper_from': '来自 {{name}} 的私聊',
   'chat.cmd_whisper_to': '私聊 {{name}}',

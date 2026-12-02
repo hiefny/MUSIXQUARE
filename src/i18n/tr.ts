@@ -456,6 +456,10 @@ const tr: Record<I18nKey, string> = {
     'Uzaktan paylaşım sınırına ulaşıldı.\nYerel dosya paylaşımını kullanmaya devam edebilirsin.',
   'chat.remote_upload_failed_system_message':
     'Dosya uzaktan yüklenemedi\nUzaktaki katılımcılar kısa süre sonra tekrar deneyebilir',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Duyuruyu Kapat',
   'chat.cmd_whisper_from': '{{name}} adlı katılımcıdan özel mesaj',
   'chat.cmd_whisper_to': '{{name}} adlı katılımcıya özel mesaj',
@@ -552,7 +556,6 @@ const tr: Record<I18nKey, string> = {
   'network.session_full_detail': 'Bu odada oda sahibi dâhil en fazla 100 cihaz zaten bağlı.',
   'network.op_granted': 'Yönetici yetkisi verildi',
   'network.op_revoked': 'Yönetici yetkisi geri alındı',
-  'network.host_waiting': 'Oda sahibi bekleniyor...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube oynatılırken ekran koruyucu kullanılamaz',
@@ -578,7 +581,6 @@ const tr: Record<I18nKey, string> = {
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',
   'toast.host_unresponsive_chat': 'Mesaj gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.host_unresponsive_blocked': 'İstek gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
-  'toast.host_back': 'Oda sahibinin cihazı geri döndü',
   'toast.announcement_available': 'Yeni bir duyuru var\nSohbet panelini kontrol et',
 
   // ─── Toast (static) ─────────────────────────────────────────────

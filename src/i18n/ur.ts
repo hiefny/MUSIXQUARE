@@ -455,6 +455,10 @@ const ur: Record<I18nKey, string> = {
     'دور سے شیئر کرنے کی اسٹوریج حد پوری ہو گئی۔\nمقامی فائل شیئرنگ اب بھی دستیاب ہے۔',
   'chat.remote_upload_failed_system_message':
     'دور سے شیئر کرنے کے لیے فائل اپ لوڈ ناکام ہوا\nدور کے شرکا کچھ دیر بعد دوبارہ کوشش کریں',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'اطلاع ہٹائیں',
   'chat.cmd_whisper_from': '{{name}} کی جانب سے نجی پیغام',
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
@@ -551,7 +555,6 @@ const ur: Record<I18nKey, string> = {
     'اس کمرے میں میزبان سمیت زیادہ سے زیادہ 100 آلات پہلے ہی منسلک ہیں۔',
   'network.op_granted': 'منتظم کی اجازت دے دی گئی',
   'network.op_revoked': 'منتظم کی اجازت واپس لے لی گئی',
-  'network.host_waiting': 'میزبان کا انتظار ہے...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube چلنے کے دوران اسکرین سیور دستیاب نہیں ہے',
@@ -577,7 +580,6 @@ const ur: Record<I18nKey, string> = {
     'میزبان کا آلہ پس منظر میں ہے\nمیزبان ایپ دوبارہ کھولے تو آپ کنٹرول کر سکیں گے',
   'toast.host_unresponsive_chat': 'پیغام نہیں بھیجا جا سکا\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.host_unresponsive_blocked': 'درخواست نہیں بھیجی جا سکی\nمیزبان کا آلہ جواب نہیں دے رہا',
-  'toast.host_back': 'میزبان کا آلہ واپس آ گیا',
   'toast.announcement_available': 'نئی اطلاع موجود ہے\nچیٹ پینل دیکھیں',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -741,9 +743,9 @@ const ur: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'انتظار جاری رکھیں',
   'dialog.keep_open_title': 'ایپ کھلی رکھیں',
   'dialog.keep_open_message':
-    'دوسری ایپ پر جانے یا اسکرین بند کرنے سے آواز رک سکتی ہے یا سنک بگڑ سکتا ہے۔\nاگر میزبان کا آلہ پس منظر میں چلا جائے تو پورا کمرہ رک سکتا ہے۔',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'دوسری ایپ پر جانے یا اسکرین بند کرنے سے آواز رک سکتی ہے یا سنک بگڑ سکتا ہے۔',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'اپ ڈیٹ',
   'dialog.sw_update_msg': 'نیا ورژن تیار ہے\nاپ ڈیٹ کے لیے ریفریش کریں',
   'dialog.sw_update_apply': 'لاگو کریں',

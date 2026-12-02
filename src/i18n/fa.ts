@@ -454,6 +454,10 @@ const fa: Record<I18nKey, string> = {
     'فضای اشتراک‌گذاری راه دور پر شده است.\nاشتراک‌گذاری محلی فایل همچنان در دسترس است.',
   'chat.remote_upload_failed_system_message':
     'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد\nشرکت‌کنندگان راه دور کمی بعد دوباره تلاش کنند',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'بستن اعلان',
   'chat.cmd_whisper_from': 'پیام خصوصی از {{name}}',
   'chat.cmd_whisper_to': 'پیام خصوصی به {{name}}',
@@ -551,7 +555,6 @@ const fa: Record<I18nKey, string> = {
     'این اتاق هم‌اکنون به سقف 100 دستگاه متصل، با احتساب میزبان، رسیده است.',
   'network.op_granted': 'مجوز مدیریت اعطا شد',
   'network.op_revoked': 'مجوز مدیریت لغو شد',
-  'network.host_waiting': 'در انتظار میزبان...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'هنگام پخش YouTube نمی‌توان از محافظ صفحه استفاده کرد',
@@ -577,7 +580,6 @@ const fa: Record<I18nKey, string> = {
     'دستگاه میزبان در پس‌زمینه است\nوقتی میزبان به برنامه برگردد، کنترل‌ها فعال می‌شوند',
   'toast.host_unresponsive_chat': 'پیام ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
   'toast.host_unresponsive_blocked': 'درخواست ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
-  'toast.host_back': 'دستگاه میزبان برگشت',
   'toast.announcement_available': 'اعلان تازه‌ای دارید\nپنل گفت‌وگو را ببینید',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -737,9 +739,9 @@ const fa: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ادامهٔ انتظار',
   'dialog.keep_open_title': 'برنامه را باز نگه دارید',
   'dialog.keep_open_message':
-    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است صدا قطع یا ناهمگام شود.\nاگر دستگاه میزبان به پس‌زمینه برود، ممکن است کل اتاق متوقف شود.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است صدا قطع یا ناهمگام شود.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'به‌روزرسانی',
   'dialog.sw_update_msg': 'نسخهٔ جدید آماده است\nبرای به‌روزرسانی، تازه‌سازی کنید',
   'dialog.sw_update_apply': 'اعمال',

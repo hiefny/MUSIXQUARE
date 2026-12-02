@@ -471,6 +471,10 @@ const el: Record<I18nKey, string> = {
     'Συμπληρώθηκε το όριο απομακρυσμένης κοινοποίησης.\nΗ κοινοποίηση τοπικών αρχείων παραμένει διαθέσιμη.',
   'chat.remote_upload_failed_system_message':
     'Η αποστολή απομακρυσμένου αρχείου απέτυχε\nΤα απομακρυσμένα μέλη πρέπει να δοκιμάσουν ξανά σε λίγο',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Κλείσιμο ανακοίνωσης',
   'chat.cmd_whisper_from': 'Ιδιωτικό μήνυμα από {{name}}',
   'chat.cmd_whisper_to': 'Ιδιωτικό μήνυμα προς {{name}}',
@@ -570,7 +574,6 @@ const el: Record<I18nKey, string> = {
     'Αυτό το δωμάτιο έχει ήδη το μέγιστο όριο των 100 συνδεδεμένων συσκευών, μαζί με τον οικοδεσπότη.',
   'network.op_granted': 'Τα δικαιώματα διαχειριστή παραχωρήθηκαν',
   'network.op_revoked': 'Τα δικαιώματα διαχειριστή ανακλήθηκαν',
-  'network.host_waiting': 'Αναμονή για τον οικοδεσπότη...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube':
@@ -599,7 +602,6 @@ const el: Record<I18nKey, string> = {
     'Δεν ήταν δυνατή η αποστολή του μηνύματος\nΗ συσκευή του οικοδεσπότη δεν αποκρίνεται',
   'toast.host_unresponsive_blocked':
     'Δεν ήταν δυνατή η αποστολή του αιτήματος\nΗ συσκευή του οικοδεσπότη δεν αποκρίνεται',
-  'toast.host_back': 'Η συσκευή του οικοδεσπότη επέστρεψε',
   'toast.announcement_available': 'Νέα ανακοίνωση\nΕλέγξτε το πλαίσιο συνομιλίας',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -773,9 +775,9 @@ const el: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Συνέχιση αναμονής',
   'dialog.keep_open_title': 'Κρατήστε την εφαρμογή ανοιχτή',
   'dialog.keep_open_message':
-    'Αν αλλάξετε εφαρμογή ή σβήσει η οθόνη, ο ήχος μπορεί να σταματήσει ή να χαθεί ο συγχρονισμός.\nΑν η συσκευή του οικοδεσπότη περάσει στο παρασκήνιο, μπορεί να σταματήσει όλο το δωμάτιο.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Αν αλλάξετε εφαρμογή ή σβήσει η οθόνη, ο ήχος μπορεί να σταματήσει ή να χαθεί ο συγχρονισμός.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'Ενημέρωση',
   'dialog.sw_update_msg': 'Μια νέα έκδοση είναι έτοιμη\nΑνανεώστε για ενημέρωση',
   'dialog.sw_update_apply': 'Εφαρμογή',

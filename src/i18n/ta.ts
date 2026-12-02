@@ -456,6 +456,10 @@ const ta: Record<I18nKey, string> = {
     'தொலைநிலைப் பகிர்வு வரம்பை எட்டிவிட்டது.\nஉள்ளூர் கோப்புப் பகிர்வு இன்னும் கிடைக்கிறது.',
   'chat.remote_upload_failed_system_message':
     'தொலைநிலைக் கோப்புப் பதிவேற்றம் தோல்வியடைந்தது\nதொலைநிலைப் பங்கேற்பாளர்கள் சிறிது நேரத்தில் மீண்டும் முயலவும்',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
   'chat.cmd_whisper_to': '{{name}}-க்குத் தனிச் செய்தி',
@@ -551,7 +555,6 @@ const ta: Record<I18nKey, string> = {
   'network.session_full_detail': 'ஹோஸ்ட் உட்பட அதிகபட்சம் 100 சாதனங்கள் ஏற்கனவே இந்த அறையில் இணைந்துள்ளன.',
   'network.op_granted': 'நிர்வாகி அனுமதி வழங்கப்பட்டது',
   'network.op_revoked': 'நிர்வாகி அனுமதி திரும்பப் பெறப்பட்டது',
-  'network.host_waiting': 'ஹோஸ்டுக்காகக் காத்திருக்கிறது...',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube இயங்கும்போது திரைக்காப்பானைப் பயன்படுத்த முடியாது',
@@ -577,7 +580,6 @@ const ta: Record<I18nKey, string> = {
     'ஹோஸ்ட் சாதனம் பின்னணியில் உள்ளது\nஹோஸ்ட் பயன்பாட்டை மீண்டும் திறந்ததும் கட்டுப்படுத்தலாம்',
   'toast.host_unresponsive_chat': 'செய்தியை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
   'toast.host_unresponsive_blocked': 'கோரிக்கையை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
-  'toast.host_back': 'ஹோஸ்ட் சாதனம் திரும்பி வந்துவிட்டது',
   'toast.announcement_available': 'புதிய அறிவிப்பு\nஅரட்டைப் பலகையைப் பார்க்கவும்',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -741,9 +743,9 @@ const ta: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'தொடர்ந்து காத்திரு',
   'dialog.keep_open_title': 'பயன்பாட்டைத் திறந்தே வைத்திருக்கவும்',
   'dialog.keep_open_message':
-    'வேறு பயன்பாட்டுக்கு மாறினால் அல்லது திரை அணைந்தால் ஒலி நின்றுவிடலாம் அல்லது ஒத்திசைவு தவறலாம்.\nஹோஸ்ட் சாதனம் பின்னணிக்குச் சென்றால் முழு அறையும் நின்றுவிடலாம்.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'வேறு பயன்பாட்டுக்கு மாறினால் அல்லது திரை அணைந்தால் ஒலி நின்றுவிடலாம் அல்லது ஒத்திசைவு தவறலாம்.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'புதுப்பிப்பு',
   'dialog.sw_update_msg': 'புதிய பதிப்பு தயாராக உள்ளது\nபுதுப்பிக்க மீண்டும் ஏற்றவும்',
   'dialog.sw_update_apply': 'பயன்படுத்து',

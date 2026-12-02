@@ -463,6 +463,10 @@ const uk: Record<I18nKey, string> = {
     'Досягнуто ліміту віддаленого обміну.\nЛокальний обмін файлами все ще доступний.',
   'chat.remote_upload_failed_system_message':
     'Не вдалося надіслати файл віддаленим учасникам\nЇм слід повторити спробу трохи пізніше',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Закрити оголошення',
   'chat.cmd_whisper_from': 'Приватне повідомлення від {{name}}',
   'chat.cmd_whisper_to': 'Приватне повідомлення для {{name}}',
@@ -561,7 +565,6 @@ const uk: Record<I18nKey, string> = {
     'У цій кімнаті вже підключено максимальну кількість пристроїв: 100 разом із хостом.',
   'network.op_granted': 'Права адміністратора надано',
   'network.op_revoked': 'Права адміністратора відкликано',
-  'network.host_waiting': 'Очікування хоста...',
 
   // ─── Динамічні сповіщення ────────────────────────────────────────
   'toast.screensaver_youtube': 'Заставка недоступна під час відтворення YouTube',
@@ -587,7 +590,6 @@ const uk: Record<I18nKey, string> = {
     'Пристрій хоста у фоновому режимі\nКерування запрацює, коли хост повернеться до застосунку',
   'toast.host_unresponsive_chat': 'Не вдалося надіслати повідомлення\nПристрій хоста не відповідає',
   'toast.host_unresponsive_blocked': 'Не вдалося надіслати запит\nПристрій хоста не відповідає',
-  'toast.host_back': 'Пристрій хоста знову на зв’язку',
   'toast.announcement_available': 'Нове оголошення\nПерегляньте панель чату',
 
   // ─── Статичні сповіщення ─────────────────────────────────────────
@@ -751,9 +753,9 @@ const uk: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Чекати далі',
   'dialog.keep_open_title': 'Тримайте застосунок відкритим',
   'dialog.keep_open_message':
-    'Якщо перейти до іншого застосунку або вимкнути екран, може перерватися звук або порушитися синхронізація.\nЯкщо пристрій хоста перейде у фоновий режим, уся кімната може перестати працювати.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Якщо перейти до іншого застосунку або вимкнути екран, може перерватися звук або порушитися синхронізація.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'Оновлення',
   'dialog.sw_update_msg': 'Нова версія готова\nОновіть сторінку, щоб застосувати її',
   'dialog.sw_update_apply': 'Застосувати',

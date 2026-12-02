@@ -452,7 +452,6 @@ const vi: Record<I18nKey, string> = {
     'Phòng này đã có tối đa 100 thiết bị kết nối, bao gồm cả thiết bị của chủ phòng.',
   'network.op_granted': 'Đã cấp quyền quản trị',
   'network.op_revoked': 'Đã thu hồi quyền quản trị',
-  'network.host_waiting': 'Đang chờ chủ phòng phản hồi...',
 
   // Transfer
   'transfer.demo_loading': 'Đang tải bài demo từ máy chủ...',
@@ -548,7 +547,6 @@ const vi: Record<I18nKey, string> = {
     'Thiết bị của chủ phòng đã chuyển sang nền\nCó thể điều khiển khi chủ phòng mở lại ứng dụng',
   'toast.host_unresponsive_chat': 'Không thể gửi tin nhắn\nThiết bị của chủ phòng không phản hồi',
   'toast.host_unresponsive_blocked': 'Không thể gửi yêu cầu\nThiết bị của chủ phòng không phản hồi',
-  'toast.host_back': 'Thiết bị của chủ phòng đã quay lại',
   'toast.announcement_available': 'Có thông báo mới\nHãy kiểm tra khung trò chuyện',
   'toast.copy_failed': 'Không thể sao chép',
   'toast.email_copied': 'Đã sao chép địa chỉ email!',
@@ -853,6 +851,10 @@ const vi: Record<I18nKey, string> = {
     'Đã đạt giới hạn chia sẻ từ xa.\nBạn vẫn có thể chia sẻ tệp cục bộ.',
   'chat.remote_upload_failed_system_message':
     'Không thể tải tệp từ xa lên\nNgười tham gia từ xa nên thử lại sau giây lát',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Ẩn thông báo',
   'chat.cmd_whisper_from': 'Tin riêng từ {{name}}',
   'chat.cmd_whisper_to': 'Tin riêng tới {{name}}',

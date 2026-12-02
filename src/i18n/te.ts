@@ -447,6 +447,10 @@ const te: Record<I18nKey, string> = {
     'రిమోట్ షేరింగ్ పరిమితి చేరుకుంది.\nలోకల్ ఫైల్ షేరింగ్ ఇంకా అందుబాటులో ఉంది.',
   'chat.remote_upload_failed_system_message':
     'రిమోట్ ఫైల్ అప్‌లోడ్ విఫలమైంది\nరిమోట్‌గా చేరినవారు కాసేపట్లో మళ్లీ ప్రయత్నించండి',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'నోటీస్‌ను తీసివేయి',
   'chat.cmd_whisper_from': '{{name}} నుండి ప్రైవేట్ సందేశం',
   'chat.cmd_whisper_to': '{{name}}కు ప్రైవేట్ సందేశం',
@@ -542,7 +546,6 @@ const te: Record<I18nKey, string> = {
   'network.session_full_detail': 'హోస్ట్‌తో కలిపి గరిష్ఠంగా 100 పరికరాలు ఇప్పటికే ఈ గదిలో కనెక్ట్ అయ్యాయి.',
   'network.op_granted': 'అడ్మిన్ అనుమతి మంజూరు చేయబడింది',
   'network.op_revoked': 'అడ్మిన్ అనుమతి ఉపసంహరించబడింది',
-  'network.host_waiting': 'హోస్ట్ కోసం వేచి ఉంది...',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ప్లే అవుతున్నప్పుడు స్క్రీన్‌సేవర్ అందుబాటులో ఉండదు',
@@ -566,7 +569,6 @@ const te: Record<I18nKey, string> = {
   'toast.host_background_blocked': 'హోస్ట్ పరికరం బ్యాక్‌గ్రౌండ్‌లో ఉంది\nహోస్ట్ యాప్‌ను మళ్లీ తెరిచాక నియంత్రించవచ్చు',
   'toast.host_unresponsive_chat': 'సందేశాన్ని పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
   'toast.host_unresponsive_blocked': 'అభ్యర్థనను పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
-  'toast.host_back': 'హోస్ట్ పరికరం తిరిగి వచ్చింది',
   'toast.announcement_available': 'కొత్త నోటీస్\nచాట్ ప్యానెల్‌ను చూడండి',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -720,8 +722,9 @@ const te: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ఇంకా వేచి ఉండు',
   'dialog.keep_open_title': 'యాప్‌ను తెరిచే ఉంచండి',
   'dialog.keep_open_message':
-    'వేరే యాప్‌కు మారినా లేదా స్క్రీన్ ఆఫ్ అయినా సౌండ్ ఆగిపోవచ్చు లేదా సింక్ తప్పవచ్చు.\nహోస్ట్ పరికరం బ్యాక్‌గ్రౌండ్‌కు వెళ్తే గది మొత్తం ఆగిపోవచ్చు.',
-  'dialog.keep_open_message_pro': 'వేరే యాప్‌కు మారినా లేదా స్క్రీన్ ఆఫ్ అయినా సౌండ్ ఆగిపోవచ్చు లేదా సింక్ తప్పవచ్చు.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+  'dialog.keep_open_message_pro':
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'అప్‌డేట్',
   'dialog.sw_update_msg': 'కొత్త వెర్షన్ సిద్ధంగా ఉంది\nఅప్‌డేట్ చేయడానికి రిఫ్రెష్ చేయండి',
   'dialog.sw_update_apply': 'వర్తింపజేయండి',

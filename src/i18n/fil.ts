@@ -475,6 +475,10 @@ const fil: Record<I18nKey, string> = {
     'Naabot ang limitasyon sa malayuang pagbabahagi.\nAvailable pa rin ang lokal na pagbabahagi ng file.',
   'chat.remote_upload_failed_system_message':
     'Nabigo ang malayuang pag-upload ng file\nSubukan muli maya-maya ng mga kalahok sa malayo',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Isara ang abiso',
   'chat.cmd_whisper_from': 'Pribadong mensahe mula kay {{name}}',
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
@@ -574,7 +578,6 @@ const fil: Record<I18nKey, string> = {
     'Nasa maximum na 100 nakakonektang device na ang kuwartong ito, kasama ang host.',
   'network.op_granted': 'Ibinigay ang pahintulot ng administrator',
   'network.op_revoked': 'Binawi ang pahintulot ng administrator',
-  'network.host_waiting': 'Hinihintay ang host...',
 
   // ─── Dynamic na notification ─────────────────────────────────────
   'toast.screensaver_youtube': 'Hindi magagamit ang screensaver habang nagpe-play ang YouTube',
@@ -600,7 +603,6 @@ const fil: Record<I18nKey, string> = {
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',
   'toast.host_unresponsive_chat': 'Hindi maipadala ang mensahe\nHindi tumutugon ang host device',
   'toast.host_unresponsive_blocked': 'Hindi maipadala ang hiling\nHindi tumutugon ang host device',
-  'toast.host_back': 'Bumalik na ang host device',
   'toast.announcement_available': 'May bagong abiso\nTingnan ang chat panel',
 
   // ─── Static na notification ──────────────────────────────────────
@@ -768,9 +770,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Maghintay pa',
   'dialog.keep_open_title': 'Panatilihing bukas ang app',
   'dialog.keep_open_message':
-    'Kapag lumipat ka sa ibang app o nag-off ang screen, maaaring huminto ang tunog o mawala sa sync.\nKapag napunta sa background ang host device, maaaring huminto ang buong kuwarto.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'Kapag lumipat ka sa ibang app o nag-off ang screen, maaaring huminto ang tunog o mawala sa sync.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'I-update',
   'dialog.sw_update_msg': 'Handa na ang bagong bersyon\nI-refresh para mag-update',
   'dialog.sw_update_apply': 'Ilapat',

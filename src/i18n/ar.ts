@@ -447,6 +447,10 @@ const ar: Record<I18nKey, string> = {
     'تم بلوغ حد التخزين للمشاركة عن بُعد.\nلا تزال مشاركة الملفات محليًا متاحة.',
   'chat.remote_upload_failed_system_message':
     'فشل رفع الملف للمشاركة عن بُعد\nعلى المشاركين عن بُعد المحاولة بعد قليل',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'إغلاق الإشعار',
   'chat.cmd_whisper_from': 'رسالة خاصة من {{name}}',
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
@@ -543,7 +547,6 @@ const ar: Record<I18nKey, string> = {
     'بلغت هذه الغرفة الحد الأقصى وهو 100 جهاز متصل، بما فيها جهاز المضيف.',
   'network.op_granted': 'تم منح صلاحية المسؤول',
   'network.op_revoked': 'تم سحب صلاحية المسؤول',
-  'network.host_waiting': 'جارٍ انتظار المضيف...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'لا يمكن استخدام شاشة التوقف أثناء تشغيل YouTube',
@@ -569,7 +572,6 @@ const ar: Record<I18nKey, string> = {
     'جهاز المضيف في الخلفية\nيمكنك التحكم مجددًا عندما يعيد المضيف فتح التطبيق',
   'toast.host_unresponsive_chat': 'تعذّر إرسال الرسالة\nجهاز المضيف لا يستجيب',
   'toast.host_unresponsive_blocked': 'تعذّر إرسال الطلب\nجهاز المضيف لا يستجيب',
-  'toast.host_back': 'عاد جهاز المضيف',
   'toast.announcement_available': 'هناك إشعار جديد\nراجعه في لوحة الدردشة',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -730,9 +732,9 @@ const ar: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'مواصلة الانتظار',
   'dialog.keep_open_title': 'أبقِ التطبيق مفتوحًا',
   'dialog.keep_open_message':
-    'قد يتوقف الصوت أو تختل المزامنة عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.\nإذا انتقل جهاز المضيف إلى الخلفية، فقد تتوقف الغرفة بأكملها.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
   'dialog.keep_open_message_pro':
-    'قد يتوقف الصوت أو تختل المزامنة عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.',
+    'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
   'dialog.sw_update_title': 'تحديث',
   'dialog.sw_update_msg': 'يتوفر إصدار جديد\nحدّث الصفحة لتثبيته',
   'dialog.sw_update_apply': 'تطبيق',

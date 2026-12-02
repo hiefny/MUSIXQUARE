@@ -465,6 +465,10 @@ const nl: Record<I18nKey, string> = {
     'Limiet voor delen op afstand bereikt.\nLokaal delen van bestanden blijft beschikbaar.',
   'chat.remote_upload_failed_system_message':
     'Upload van een bestand op afstand mislukt\nDeelnemers op afstand moeten het zo opnieuw proberen',
+  'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
+  'chat.host_unresponsive_system_message':
+    "The host device isn't responding. The room may be unstable",
+  'chat.host_back_system_message': 'The host is back',
   'chat.pinned_close': 'Aankondiging sluiten',
   'chat.cmd_whisper_from': 'Privébericht van {{name}}',
   'chat.cmd_whisper_to': 'Privébericht aan {{name}}',
@@ -572,7 +576,6 @@ const nl: Record<I18nKey, string> = {
     'Deze kamer heeft al het maximum van 100 verbonden apparaten, inclusief de host.',
   'network.op_granted': 'Beheerdersrechten toegekend',
   'network.op_revoked': 'Beheerdersrechten ingetrokken',
-  'network.host_waiting': 'Wachten op de host...',
 
   // Toast
   'toast.screensaver_youtube':
@@ -601,7 +604,6 @@ const nl: Record<I18nKey, string> = {
     'Bericht kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_unresponsive_blocked':
     'Verzoek kon niet worden verzonden\nHet hostapparaat reageert niet',
-  'toast.host_back': 'Het hostapparaat is terug',
   'toast.announcement_available': 'Nieuwe aankondiging\nBekijk het chatvenster',
   'toast.copy_failed': 'Kopiëren mislukt',
   'toast.email_copied': 'E-mailadres gekopieerd!',

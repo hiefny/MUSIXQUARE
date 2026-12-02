@@ -677,6 +677,7 @@ describe('app UX markup contract', () => {
       'opacity 0.25s ease',
       `padding-top 0.35s ${curve}`,
       `padding-bottom 0.35s ${curve}`,
+      `margin-top 0.35s ${curve}`,
     ].join(', ');
 
     // Opening shows the content at once; closing keeps it visible until the
@@ -696,6 +697,7 @@ describe('app UX markup contract', () => {
       opacity: '0',
       'padding-top': '0',
       'padding-bottom': '0',
+      'margin-top': '0',
       'pointer-events': 'none',
       visibility: 'hidden',
       transition: `${motion}, visibility 0s 0.35s`,
@@ -714,7 +716,15 @@ describe('app UX markup contract', () => {
     // Each place keeps only its open spacing; .collapsed folds it to 0.
     expect(rules('.reverb-sliders-area')).toEqual([{ 'padding-top': '24px' }]);
     expect(rules('.device-sublist-reveal')).toEqual([{ 'padding-bottom': '16px' }]);
-    expect(rules('.sub-playlist-reveal')).toEqual([{ 'padding-bottom': '16px' }]);
+    // The track list's reveal reaches 4px past the list on the top and both
+    // sides, so a sub-row's focus ring is not clipped; padding puts the list
+    // back where it was, and those 4px leave taps to the parent row.
+    expect(rules('.sub-playlist-reveal')).toEqual([
+      { padding: '4px 4px 16px', margin: '-4px -4px 0', 'pointer-events': 'none' },
+    ]);
+    expect(rules('.sub-playlist-reveal:not(.collapsed) > .sub-playlist')).toEqual([
+      { 'pointer-events': 'auto' },
+    ]);
     const [deviceList] = rules('.device-sublist');
     expect(deviceList).toMatchObject({ padding: '0', margin: '0' });
     expect(deviceList).not.toHaveProperty('transition');

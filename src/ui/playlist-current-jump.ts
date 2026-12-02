@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { getEffectiveScrollViewport } from './scroll-viewport.ts';
+import { isInsideCollapsedReveal } from './reveal-panel.ts';
 
 const VISIBILITY_TOLERANCE_PX = 2;
 
@@ -48,7 +49,10 @@ function targetForSelection(
   const subIndex = normalizeSubIndex(selection.subIndex);
   if (subIndex >= 0) {
     for (const subItem of entry.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]')) {
-      if (Number(subItem.dataset.subIndex) === subIndex) return subItem;
+      // A row in a folding list counts as gone: the locator uses the parent.
+      if (Number(subItem.dataset.subIndex) === subIndex && !isInsideCollapsedReveal(subItem)) {
+        return subItem;
+      }
     }
     if (!allowParentFallback) return null;
   }

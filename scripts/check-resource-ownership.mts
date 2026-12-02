@@ -268,6 +268,7 @@ const INERT_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
     { count: 1, reason: 'element-local: the YouTube container under its overlay' },
   ],
   ['src/ui/playlist-removal.ts', { count: 2, reason: 'element-local: the removal exit layer' }],
+  ['src/ui/reveal-panel.ts', { count: 1, reason: 'element-local: a closed downward reveal' }],
   ['src/ui/setup-shared.ts', { count: 2, reason: 'element-local: off-screen carousel slides' }],
   [
     'src/ui/sharing-action-motion-port.ts',

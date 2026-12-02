@@ -41,6 +41,7 @@ import {
   MATERIAL_ELASTIC_TURN_PERIOD_MS,
 } from './material-elastic-spinner.ts';
 import { renderPlaylistSlotName } from './playlist-slot-names.ts';
+import { createRevealPanel, openInsertedRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
 import { SELECTION_TOGGLE_PATHS } from './selection-mark.ts';
 import { getFileDisplayName, getTrackDisplayTitle } from '../player/track-display.ts';
 import {
@@ -104,6 +105,9 @@ let _playButtonLoading = false;
 // Expansion is view-local. It must not increment the authoritative playlist
 // revision or clone a queue item while a drag owns that item's identity.
 const _expansionOverrides = new Map<QueueItemId, boolean>();
+// One render only: the track list a chevron is opening is built closed, then
+// opened in the page so it slides open (toggleExpansion).
+const _revealOpeningIds = new Set<QueueItemId>();
 const _busScope = createBusScope();
 
 function canEditQueueStructure(): boolean {
@@ -258,6 +262,59 @@ function ensureFollowController(
   return _followController;
 }
 
+function renderedPlaylistEntry(queueItemId: QueueItemId): HTMLElement | null {
+  const list = document.getElementById('playlist-ui');
+  if (!list) return null;
+  for (const child of list.children) {
+    if (child instanceof HTMLElement && child.dataset.queueItemId === queueItemId) return child;
+  }
+  return null;
+}
+
+/**
+ * A track list opens and closes with the settings Advanced motion (owner
+ * request, 2026-12-03). A list in the page, open or still folding, turns in
+ * place, so a second press reverses it from where it is; it stays folded and
+ * inert until the next full render drops it. A list that is not there is
+ * built closed and then opened. While a reorder owns the rows the change
+ * waits for the render after it, as before.
+ */
+function showExpansionChange(queueItemId: QueueItemId, expanding: boolean): void {
+  if (interactionPolicy().renderDeferred) {
+    updatePlaylistUI();
+    return;
+  }
+  const entry = renderedPlaylistEntry(queueItemId);
+  const reveal = entry?.querySelector<HTMLElement>(':scope > .sub-playlist-reveal');
+  if (entry && reveal) {
+    setRevealPanelOpen(reveal, expanding);
+    const toggle = entry.querySelector<HTMLElement>('.expand-toggle');
+    toggle?.classList.toggle('active', expanding);
+    toggle?.setAttribute('aria-expanded', String(expanding));
+    // What a render would do for the follow and the current-track locator.
+    const selection = currentFollowSelection();
+    _followController?.updateSelection(selection.queueItemId, selection.subIndex);
+    _followController?.afterRender();
+    _currentJumpController?.afterRender();
+    return;
+  }
+  if (!expanding) {
+    updatePlaylistUI();
+    return;
+  }
+  _revealOpeningIds.add(queueItemId);
+  try {
+    updatePlaylistUI();
+  } finally {
+    _revealOpeningIds.delete(queueItemId);
+  }
+  const opened = renderedPlaylistEntry(queueItemId);
+  const openedReveal = opened?.querySelector<HTMLElement>(':scope > .sub-playlist-reveal');
+  if (openedReveal) openInsertedRevealPanel(openedReveal);
+  // After that read, so the chevron turns as well.
+  opened?.querySelector('.expand-toggle')?.classList.add('active');
+}
+
 function toggleExpansion(queueItemId: QueueItemId): void {
   const idx = resolveQueueIndex(queueItemId);
   const item = idx >= 0 ? getState('playlist.items')[idx] : undefined;
@@ -265,7 +322,7 @@ function toggleExpansion(queueItemId: QueueItemId): void {
 
   const expanding = !isExpanded(item);
   _expansionOverrides.set(queueItemId, expanding);
-  updatePlaylistUI();
+  showExpansionChange(queueItemId, expanding);
 
   const playlistId = item.playlistId;
   if (!playlistId) return;
@@ -558,7 +615,11 @@ function appendSubPlaylist(
     loading.textContent = t('playlist.loading_info');
     subUl.appendChild(loading);
   }
-  entry.appendChild(subUl);
+  // Open in its end state, so a render never replays the motion, unless a
+  // chevron is opening it now (showExpansionChange).
+  entry.appendChild(
+    createRevealPanel(subUl, !_revealOpeningIds.has(item.queueItemId), 'sub-playlist-reveal'),
+  );
 }
 
 /**
@@ -931,8 +992,10 @@ export function updatePlaylistUI(): void {
     row.className = `track-item ${isCurrent ? 'active' : ''}`;
     row.dataset.queueItemId = item.queueItemId;
     const displayName = getTrackDisplayTitle(item, t('common.unknown'));
+    // A chevron opening its list turns once the list is in the page.
+    const chevronTurned = isExpanded(item) && !_revealOpeningIds.has(item.queueItemId);
     const expandButton = item.playlistId
-      ? `<button type="button" class="expand-toggle ${isExpanded(item) ? 'active' : ''}"
+      ? `<button type="button" class="expand-toggle ${chevronTurned ? 'active' : ''}"
           data-action="expand" data-queue-item-id="${escapeHtml(item.queueItemId)}"
           aria-label="${escapeHtml(t('playlist.item_tracks_aria', { title: displayName }))}" aria-expanded="${isExpanded(item)}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9 5.5 5.5L17.5 9"/></svg>

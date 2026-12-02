@@ -3973,7 +3973,9 @@ RO-58 owner-in-place
   body children, follows fullscreen changes through `onFullscreenSurfaceHostChange`, and moves the
   overlay back when it settles; it never requests or exits fullscreen. The app shell wires both
   through `setSessionResetWindowLayer`. Element-local writers (`src/player/video.ts`, `src/ui/playlist-removal.ts`,
-  `src/ui/setup-shared.ts` and others) lock their own subtrees and are out of scope.
+  `src/ui/setup-shared.ts` and others) lock their own subtrees and are out of scope. Since App
+  9.0.852 `src/ui/reveal-panel.ts` is one of them: a closed downward reveal (a device or playlist
+  track list) makes only its own content inert.
 - **Target single owner:** unchanged.
 - **Allowed requesters:** surfaces that cover the page, each with its own owner key.
 - **Lifecycle operations:** claim, release.

@@ -1,6 +1,7 @@
 import type { QueueItemId } from '../types/index.ts';
 import { getEffectiveScrollViewport } from './scroll-viewport.ts';
 import { cancelNativeSmoothScroll, scrollToWithPreferredMotion } from './scroll-motion.ts';
+import { isInsideCollapsedReveal } from './reveal-panel.ts';
 
 const FOLLOW_TOLERANCE_PX = 2;
 const FOLLOW_SCROLL_IDLE_MS = 160;
@@ -62,7 +63,10 @@ function targetForRequest(list: HTMLElement, request: FollowRequest): HTMLElemen
 
   if (request.subIndex >= 0) {
     for (const subItem of entry.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]')) {
-      if (Number(subItem.dataset.subIndex) === request.subIndex) return subItem;
+      if (Number(subItem.dataset.subIndex) !== request.subIndex) continue;
+      // A folding list stays in the page until the next render. Its rows are
+      // no target, as when the list was gone: the request stays pending.
+      return isInsideCollapsedReveal(subItem) ? null : subItem;
     }
     // An expanded YouTube playlist can render its loading row before the
     // requested sub-track arrives. Keep the request pending across that DOM

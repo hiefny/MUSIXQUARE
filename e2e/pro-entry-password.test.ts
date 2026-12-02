@@ -64,6 +64,7 @@ async function openRoom(
     localStorage.setItem('musixquare-lang', 'en');
     localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
     localStorage.setItem('musixquare-app-used-v1', '1');
+    localStorage.setItem('musixquare-keep-open-seen-v1', '1');
     (window as unknown as Record<string, unknown>).__MUSIXQUARE_TRANSPORT__ = {
       provider: 'cloudflare',
       signalingUrl,

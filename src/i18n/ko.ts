@@ -452,6 +452,9 @@ const ko = {
     '원격 공유 한도에 도달했어요.\n로컬 파일 공유는 계속 사용할 수 있어요.',
   'chat.remote_upload_failed_system_message':
     '원격 파일 업로드에 실패했어요\n원격 참여자는 잠시 후 다시 시도해주세요',
+  'chat.host_background_system_message': '방장이 백그라운드에 있어요. 방이 불안정할 수 있어요',
+  'chat.host_unresponsive_system_message': '방장 기기가 응답하지 않아요. 방이 불안정할 수 있어요',
+  'chat.host_back_system_message': '방장이 다시 돌아왔어요',
   'chat.pinned_close': '공지 닫기',
   'chat.cmd_whisper_from': '{{name}} 님의 귓속말',
   'chat.cmd_whisper_to': '{{name}} 님에게 귓속말',
@@ -547,7 +550,6 @@ const ko = {
   'network.session_full_detail': '이 방에는 이미 방장 포함 최대 100대가 연결되어 있어요.',
   'network.op_granted': '관리자 권한이 부여되었어요',
   'network.op_revoked': '관리자 권한이 해제되었어요',
-  'network.host_waiting': '방장 응답 대기 중...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': '유튜브 재생 중에는 화면 보호기를 사용할 수 없어요',
@@ -563,7 +565,6 @@ const ko = {
   'toast.moved_tracks': '트랙 {{count}}개를 옮겼어요',
   'toast.preparing': '준비 중: {{name}}',
   'toast.file_save_error': '파일 저장 오류: {{name}}',
-  'toast.decoding_audio': '오디오 디코딩 중...',
   'toast.preparing_next': '다음 트랙 준비 중... ({{name}})',
   'toast.preparing_next_pct': '다음 트랙 준비 중... {{pct}}%',
   'toast.op_status': '{{label}} 권한 {{status}}',
@@ -573,7 +574,6 @@ const ko = {
     '방장 기기가 백그라운드에 있어요\n방장이 앱을 다시 열면 조작할 수 있어요',
   'toast.host_unresponsive_chat': '메시지를 보낼 수 없었어요\n방장 기기가 응답하지 않아요',
   'toast.host_unresponsive_blocked': '요청을 보낼 수 없었어요\n방장 기기가 응답하지 않아요',
-  'toast.host_back': '방장 기기가 돌아왔어요',
   'toast.announcement_available': '새로운 공지가 있어요\n채팅창을 확인해주세요',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -616,7 +616,7 @@ const ko = {
   'dialog.continue': '계속하기',
   'toast.sync_reset': '싱크 오프셋 초기화 완료',
   'toast.stop_sent': '정지 요청을 보냈어요',
-  'toast.hprecision_sync': '고정밀 동기화: 오디오를 준비하고 있어요...',
+  'toast.hprecision_sync': '오디오를 준비하고 있어요...',
   'toast.file_ready': '파일이 준비됐어요!\n재생 버튼을 눌러 보세요',
   'toast.sync_not_in_system_audio': '시스템 오디오 공유 모드는 동기화를 사용할 수 없어요',
   'toast.sync_not_ready': '아직 준비 중이에요\n잠시 후 다시 시도해주세요',
@@ -731,9 +731,9 @@ const ko = {
   'dialog.keep_waiting': '계속 기다리기',
   'dialog.keep_open_title': '앱을 켜 둔 채로 사용해 주세요',
   'dialog.keep_open_message':
-    '다른 앱으로 넘어가거나 화면이 꺼지면 소리가 멈추거나 싱크가 어긋날 수 있어요.\n방장 기기가 백그라운드로 가면 방 전체가 멈출 수 있어요.',
+    '유튜브 트랙은 다른 앱으로 넘어가거나 화면이 꺼지면 멈추거나 싱크가 어긋날 수 있어요.\n방장 기기가 백그라운드로 가면 방 전체가 멈출 수 있어요.',
   'dialog.keep_open_message_pro':
-    '다른 앱으로 넘어가거나 화면이 꺼지면 소리가 멈추거나 싱크가 어긋날 수 있어요.',
+    '유튜브 트랙은 다른 앱으로 넘어가거나 화면이 꺼지면 멈추거나 싱크가 어긋날 수 있어요.',
   'dialog.sw_update_title': '업데이트',
   'dialog.sw_update_msg': '새 버전이 준비되었어요\n새로고침하면 업데이트가 적용돼요',
   'dialog.sw_update_apply': '적용하기',
@@ -801,6 +801,7 @@ const ko = {
   'pro.suspended_message': '방 소유자에게 문의해 주세요.',
   'pro.loading': 'PRO 방을 불러오는 중...',
   'pro.reconnecting': '다시 연결 중...',
+  'pro.connecting_server': '서버와 연결 중...',
   'pro.resume_tap': '재생을 계속하려면 눌러 주세요',
   'pro.pin_title': '방 암호 입력',
   'pro.pin_message': '이 PRO 방의 8자리 암호를 입력해 주세요.',
@@ -851,13 +852,13 @@ const ko = {
     '트랙을 추가하기 전에 다른 재생목록으로 전환됐어요. 파일을 다시 선택해 주세요.',
   'pro.upload.permission_required': '미디어 관리 권한이 필요해요.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
-  'pro.upload.confirming': '업로드 확정 중 {{current}}/{{total}}',
+  'pro.upload.confirming': '업로드 마무리 중 {{current}}/{{total}}',
   'pro.upload.batch_progress': '트랙 업로드 중 {{current}}/{{total}}',
   'pro.upload.batch_failed_title': '일부 트랙을 업로드하지 못했어요',
   'pro.upload.batch_failed_message':
     '요청하신 {{total}}개 트랙 중 {{failed}}개를 업로드하지 못했어요.',
   'pro.upload.cancel_file': '{{name}} 업로드 취소',
-  'pro.upload.confirming_file': '{{name}} 업로드 확정 중',
+  'pro.upload.confirming_file': '{{name}} 업로드 마무리 중',
   'pro.downloading': '파일 불러오는 중...',
   'pro.quota_exceeded': 'PRO 방의 1GB 저장 공간을 모두 사용했어요',
   'pro.file_too_large': '이 파일은 파일당 200MB 제한을 넘어요',

@@ -447,6 +447,9 @@ const ar: Record<I18nKey, string> = {
     'تم بلوغ حد التخزين للمشاركة عن بُعد.\nلا تزال مشاركة الملفات محليًا متاحة.',
   'chat.remote_upload_failed_system_message':
     'فشل رفع الملف للمشاركة عن بُعد\nعلى المشاركين عن بُعد المحاولة بعد قليل',
+  'chat.host_background_system_message': 'المضيف في الخلفية. قد تكون الغرفة غير مستقرة',
+  'chat.host_unresponsive_system_message': 'جهاز المضيف لا يستجيب. قد تكون الغرفة غير مستقرة',
+  'chat.host_back_system_message': 'عاد المضيف',
   'chat.pinned_close': 'إغلاق الإشعار',
   'chat.cmd_whisper_from': 'رسالة خاصة من {{name}}',
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
@@ -543,7 +546,6 @@ const ar: Record<I18nKey, string> = {
     'بلغت هذه الغرفة الحد الأقصى وهو 100 جهاز متصل، بما فيها جهاز المضيف.',
   'network.op_granted': 'تم منح صلاحية المسؤول',
   'network.op_revoked': 'تم سحب صلاحية المسؤول',
-  'network.host_waiting': 'جارٍ انتظار المضيف...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'لا يمكن استخدام شاشة التوقف أثناء تشغيل YouTube',
@@ -559,7 +561,6 @@ const ar: Record<I18nKey, string> = {
   'toast.moved_tracks': 'تم نقل {{count}} من المقاطع',
   'toast.preparing': 'جارٍ التحضير: {{name}}',
   'toast.file_save_error': 'خطأ في حفظ الملف: {{name}}',
-  'toast.decoding_audio': 'جارٍ فك ترميز الصوت...',
   'toast.preparing_next': 'جارٍ تحضير المقطع التالي... ({{name}})',
   'toast.preparing_next_pct': 'جارٍ تحضير المقطع التالي... {{pct}}%',
   'toast.op_status': 'إذن {{label}}: {{status}}',
@@ -569,7 +570,6 @@ const ar: Record<I18nKey, string> = {
     'جهاز المضيف في الخلفية\nيمكنك التحكم مجددًا عندما يعيد المضيف فتح التطبيق',
   'toast.host_unresponsive_chat': 'تعذّر إرسال الرسالة\nجهاز المضيف لا يستجيب',
   'toast.host_unresponsive_blocked': 'تعذّر إرسال الطلب\nجهاز المضيف لا يستجيب',
-  'toast.host_back': 'عاد جهاز المضيف',
   'toast.announcement_available': 'هناك إشعار جديد\nراجعه في لوحة الدردشة',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -616,7 +616,7 @@ const ar: Record<I18nKey, string> = {
   'dialog.continue': 'متابعة',
   'toast.sync_reset': 'تمت إعادة ضبط إزاحة المزامنة',
   'toast.stop_sent': 'تم إرسال طلب الإيقاف',
-  'toast.hprecision_sync': 'مزامنة عالية الدقة: جارٍ تحضير الصوت…',
+  'toast.hprecision_sync': 'جارٍ تحضير الصوت…',
   'toast.file_ready': 'ملفك جاهز!\nاضغط تشغيل',
   'toast.sync_not_in_system_audio': 'المزامنة غير متاحة في وضع مشاركة صوت النظام',
   'toast.sync_not_ready': 'ليست جاهزة بعد\nحاول مجددًا بعد قليل',
@@ -730,9 +730,9 @@ const ar: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'مواصلة الانتظار',
   'dialog.keep_open_title': 'أبقِ التطبيق مفتوحًا',
   'dialog.keep_open_message':
-    'قد يتوقف الصوت أو تختل المزامنة عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.\nإذا انتقل جهاز المضيف إلى الخلفية، فقد تتوقف الغرفة بأكملها.',
+    'قد تتوقف مقاطع YouTube أو تختل مزامنتها عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.\nإذا انتقل جهاز المضيف إلى الخلفية، فقد تتوقف الغرفة بأكملها.',
   'dialog.keep_open_message_pro':
-    'قد يتوقف الصوت أو تختل المزامنة عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.',
+    'قد تتوقف مقاطع YouTube أو تختل مزامنتها عند التبديل إلى تطبيق آخر أو إطفاء الشاشة.',
   'dialog.sw_update_title': 'تحديث',
   'dialog.sw_update_msg': 'يتوفر إصدار جديد\nحدّث الصفحة لتثبيته',
   'dialog.sw_update_apply': 'تطبيق',
@@ -801,6 +801,7 @@ const ar: Record<I18nKey, string> = {
   'pro.suspended_message': 'اطلب المساعدة من مالك الغرفة.',
   'pro.loading': 'جارٍ تحميل غرفة PRO...',
   'pro.reconnecting': 'جارٍ إعادة الاتصال...',
+  'pro.connecting_server': 'جارٍ الاتصال بالخادم...',
   'pro.resume_tap': 'اضغط لاستئناف التشغيل',
   'pro.pin_title': 'إدخال كلمة مرور الغرفة',
   'pro.pin_message': 'أدخل كلمة المرور المؤلفة من 8 أرقام لغرفة PRO هذه.',

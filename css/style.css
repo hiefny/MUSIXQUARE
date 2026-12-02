@@ -2979,15 +2979,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      the rest of the current title in a narrow layout. Animate the exact playing
      sub-row when an expanded YouTube playlist exposes it; otherwise animate the
      current top-level row. Wide desktop layouts remain static until hover or
-     keyboard focus, even on touch or TV-style hardware. */
+     keyboard focus, even on touch or TV-style hardware. A folded track list
+     stays in the page until the next render, so only an open one counts. */
   @media (max-width: 1279.98px), (max-height: 719.98px) {
     :where(html:not([data-hover-pointer]))
-      .playlist-entry:not(:has(.sub-track-item.active))
+      .playlist-entry:not(:has(> .sub-playlist-reveal:not(.collapsed) .sub-track-item.active))
       > .track-item:has(.playlist-current-leading.is-current-playing)
       .track-name-text.is-playlist-title-overflowing
       > .playlist-title-marquee-content,
     :where(html:not([data-hover-pointer]))
       .playlist-entry:has(> .track-item .playlist-current-leading.is-current-playing)
+      > .sub-playlist-reveal:not(.collapsed)
       .sub-track-item.active
       .sub-name.is-playlist-title-overflowing
       > .playlist-title-marquee-content {
@@ -3055,11 +3057,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: opacity 0.14s ease;
   }
 
+  /* A YouTube playlist's track list opens and closes with the settings
+     Advanced reveal (.reveal-panel); its 16px below folds away with it. The
+     list's own opacity stays for the reorder dimming. The reveal clips, so it
+     reaches 4px past the list on the top and both sides, with padding to
+     match: a sub-row's focus ring is drawn whole and the list sits where it
+     did. Closing folds margin-top with padding-top, so the two always sum to
+     0. Those 4px overlap the parent row's padding, which still takes the tap:
+     only the open list does. */
+  .sub-playlist-reveal {
+    padding: 4px 4px 16px;
+    margin: -4px -4px 0;
+    pointer-events: none;
+  }
+
+  .sub-playlist-reveal:not(.collapsed) > .sub-playlist {
+    pointer-events: auto;
+  }
+
   .sub-playlist {
     list-style: none;
-    padding: 0 0 8px;
+    padding: 0;
     padding-inline-start: 48px;
-    margin: 0 0 8px;
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -3211,18 +3231,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-entry.is-reorder-source > .track-item,
-  .playlist-entry.is-reorder-source > .sub-playlist {
+  .playlist-entry.is-reorder-source > .sub-playlist-reveal > .sub-playlist {
     opacity: 0.28;
   }
 
   .playlist-entry.is-reorder-source.is-reorder-settling-source > .track-item,
-  .playlist-entry.is-reorder-source.is-reorder-settling-source > .sub-playlist {
+  .playlist-entry.is-reorder-source.is-reorder-settling-source > .sub-playlist-reveal > .sub-playlist {
     opacity: 0;
     transition: none;
   }
 
   .playlist-entry.is-reorder-source.is-reorder-settling-source.is-reorder-handoff > .track-item,
-  .playlist-entry.is-reorder-source.is-reorder-settling-source.is-reorder-handoff > .sub-playlist {
+  .playlist-entry.is-reorder-source.is-reorder-settling-source.is-reorder-handoff > .sub-playlist-reveal > .sub-playlist {
     opacity: 1;
     transition: opacity 0.09s ease-out 0.18s;
   }
@@ -3284,7 +3304,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   @media (prefers-reduced-motion: reduce) {
     .playlist-entry > .track-item,
-    .playlist-entry > .sub-playlist,
+    .playlist-entry > .sub-playlist-reveal > .sub-playlist,
     .playlist-reorder-handle .track-idx,
     .track-playback-state-icon,
     .playlist-reorder-grip,
@@ -3545,7 +3565,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: none;
   }
 
-  .playlist-exit-layer :is(.sub-playlist, .expand-toggle) {
+  .playlist-exit-layer :is(.sub-playlist-reveal, .expand-toggle) {
     display: none;
   }
 
@@ -3560,7 +3580,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Edit mode folds YouTube playlists: their track lists and disclosure
      chevrons step aside, and each one's own expansion returns afterwards. */
-  .playlist-ul.has-removal-selection .sub-playlist,
+  .playlist-ul.has-removal-selection .sub-playlist-reveal,
   .playlist-ul.has-removal-selection .expand-toggle {
     display: none;
   }
@@ -4071,12 +4091,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     pointer-events: none;
   }
 
-  .reverb-sliders-area {
+  /* The one downward reveal (owner request 2026-12-03): the settings Advanced
+     panels and the Woofer cutoff, a member's device list and a YouTube
+     playlist's track list open and close on these grid rows. The panel holds
+     exactly one child (src/ui/reveal-panel.ts). Each place sets only its open
+     spacing with a one-class rule (padding-top, padding-bottom or margin-top),
+     and .collapsed, the more specific rule, folds it to 0 on the same curve,
+     so no gap stays when closed. */
+  .reveal-panel {
     display: grid;
     grid-template-rows: 1fr;
     overflow: hidden;
     opacity: 1;
-    padding-top: 24px;
     visibility: visible;
     /* visibility transitions instantly when opening so Tab/screen-reader
            access returns the moment the panel starts expanding. Closing gets
@@ -4086,19 +4112,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
       opacity 0.25s ease,
       padding-top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      padding-bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      margin-top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
       visibility 0s;
   }
 
-  .reverb-sliders-area > .collapsible-slider-content {
+  .reveal-panel > * {
     min-height: 0;
     min-width: 0;
     overflow: visible;
   }
 
-  .reverb-sliders-area.collapsed {
+  .reveal-panel.collapsed {
     grid-template-rows: 0fr;
     opacity: 0;
     padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 0;
     pointer-events: none;
     visibility: hidden;
     /* Override just the visibility channel to delay until collapse finishes;
@@ -4107,7 +4137,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       grid-template-rows 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
       opacity 0.25s ease,
       padding-top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      padding-bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      margin-top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
       visibility 0s 0.35s;
+  }
+
+  /* Reduced motion opens and closes every reveal at once, hiding included,
+     and the device chevron turns at once like the playlist one. */
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-panel,
+    .reveal-panel.collapsed,
+    .device-expand-toggle svg {
+      transition: none !important;
+    }
+  }
+
+  .reverb-sliders-area {
+    padding-top: 24px;
   }
 
   /* Graphic EQ */
@@ -4428,20 +4474,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex-shrink: 0;
   }
 
+  /* The device list opens and closes with the settings Advanced reveal
+     (.reveal-panel); its 16px below folds away with it. */
+  .device-sublist-reveal {
+    padding-bottom: 16px;
+  }
+
   .device-sublist {
     list-style: none;
-    padding: 0 0 8px;
+    padding: 0;
     padding-inline-start: 56px;
     padding-inline-end: 16px;
-    margin: 0 0 8px;
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    transition: opacity 0.18s ease;
-  }
-
-  .device-sublist[hidden] {
-    display: none;
   }
 
   .device-subrow {

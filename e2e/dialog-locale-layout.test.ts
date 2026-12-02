@@ -42,6 +42,7 @@ async function localAccount(page: Page, incomplete: boolean, protectedRoom = fal
     localStorage.setItem('musixquare-lang', 'system');
     localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
     localStorage.setItem('musixquare-app-used-v1', '1');
+    localStorage.setItem('musixquare-keep-open-seen-v1', '1');
     Object.defineProperty(navigator, 'languages', { value: ['en-US'], configurable: true });
     Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true });
   });

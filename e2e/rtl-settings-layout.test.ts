@@ -85,7 +85,7 @@ test.describe('RTL settings and directional controls', () => {
               />
             </div>
             <div id="settings-subtab-panel-audio">
-              <div id="reverb-sliders-area" class="reverb-sliders-area">
+              <div id="reverb-sliders-area" class="reveal-panel reverb-sliders-area">
                 <div class="collapsible-slider-content">
                   ${effectSlider('reverb-slider', 'المزج')}
                   ${effectSlider('reverb-decay-slider', 'زمن الاضمحلال')}
@@ -95,7 +95,7 @@ test.describe('RTL settings and directional controls', () => {
                 </div>
               </div>
               <div id="after-reverb">Equalizer</div>
-              <div id="eq-sliders-area" class="reverb-sliders-area">
+              <div id="eq-sliders-area" class="reveal-panel reverb-sliders-area">
                 <div class="collapsible-slider-content">
                   <div class="eq-container">
                     ${eqBand(0, '60')}

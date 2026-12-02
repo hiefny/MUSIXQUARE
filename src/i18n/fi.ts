@@ -463,6 +463,9 @@ const fi: Record<I18nKey, string> = {
     'Etäjaon tallennusraja täyttyi.\nPaikallisten tiedostojen jakaminen on edelleen käytettävissä.',
   'chat.remote_upload_failed_system_message':
     'Tiedoston etälähetys epäonnistui\nEtäosallistujien kannattaa yrittää pian uudelleen',
+  'chat.host_background_system_message': 'Isäntä on taustalla. Huone voi toimia epävakaasti',
+  'chat.host_unresponsive_system_message': 'Isäntälaite ei vastaa. Huone voi toimia epävakaasti',
+  'chat.host_back_system_message': 'Isäntä palasi',
   'chat.pinned_close': 'Sulje ilmoitus',
   'chat.cmd_whisper_from': 'Yksityisviesti käyttäjältä {{name}}',
   'chat.cmd_whisper_to': 'Yksityisviesti käyttäjälle {{name}}',
@@ -559,7 +562,6 @@ const fi: Record<I18nKey, string> = {
     'Huoneeseen on jo yhdistetty enimmäismäärä eli 100 laitetta isäntä mukaan lukien.',
   'network.op_granted': 'Ylläpitäjäoikeudet myönnettiin',
   'network.op_revoked': 'Ylläpitäjäoikeudet peruttiin',
-  'network.host_waiting': 'Odotetaan isäntää…',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Näytönsäästäjä ei ole käytettävissä YouTuben toiston aikana',
@@ -575,7 +577,6 @@ const fi: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Siirrettiin {{count}} kappaletta',
   'toast.preparing': 'Valmistellaan: {{name}}',
   'toast.file_save_error': 'Tiedoston tallennusvirhe: {{name}}',
-  'toast.decoding_audio': 'Puretaan ääntä…',
   'toast.preparing_next': 'Valmistellaan seuraavaa kappaletta… ({{name}})',
   'toast.preparing_next_pct': 'Valmistellaan seuraavaa kappaletta… {{pct}} %',
   'toast.op_status': 'Oikeus ”{{label}}” {{status}}',
@@ -585,7 +586,6 @@ const fi: Record<I18nKey, string> = {
     'Isäntälaite on taustalla\nVoit hallita toistoa, kun isäntä palaa sovellukseen',
   'toast.host_unresponsive_chat': 'Viestiä ei voitu lähettää\nIsäntälaite ei vastaa',
   'toast.host_unresponsive_blocked': 'Pyyntöä ei voitu lähettää\nIsäntälaite ei vastaa',
-  'toast.host_back': 'Isäntälaite palasi',
   'toast.announcement_available': 'Uusi ilmoitus\nTarkista chat-paneeli',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -633,7 +633,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.continue': 'Jatka',
   'toast.sync_reset': 'Synkronoinnin poikkeama nollattiin',
   'toast.stop_sent': 'Pysäytyspyyntö lähetettiin',
-  'toast.hprecision_sync': 'Erittäin tarkka synkronointi: valmistellaan ääntä…',
+  'toast.hprecision_sync': 'Valmistellaan ääntä…',
   'toast.file_ready': 'Tiedosto on valmis!\nPaina Toista',
   'toast.sync_not_in_system_audio':
     'Synkronointi ei ole käytettävissä järjestelmän äänen jakotilassa',
@@ -752,9 +752,9 @@ const fi: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Odota vielä',
   'dialog.keep_open_title': 'Pidä sovellus auki',
   'dialog.keep_open_message':
-    'Jos vaihdat toiseen sovellukseen tai näyttö sammuu, ääni voi katketa tai synkronointi voi mennä sekaisin.\nJos isäntälaite siirtyy taustalle, koko huone voi pysähtyä.',
+    'YouTube-kappaleiden toisto voi katketa tai synkronointi mennä sekaisin, jos vaihdat toiseen sovellukseen tai näyttö sammuu.\nJos isäntälaite siirtyy taustalle, koko huone voi pysähtyä.',
   'dialog.keep_open_message_pro':
-    'Jos vaihdat toiseen sovellukseen tai näyttö sammuu, ääni voi katketa tai synkronointi voi mennä sekaisin.',
+    'YouTube-kappaleiden toisto voi katketa tai synkronointi mennä sekaisin, jos vaihdat toiseen sovellukseen tai näyttö sammuu.',
   'dialog.sw_update_title': 'Päivitys',
   'dialog.sw_update_msg': 'Uusi versio on valmis\nPäivitä sivu ottaaksesi sen käyttöön',
   'dialog.sw_update_apply': 'Ota käyttöön',
@@ -827,6 +827,7 @@ const fi: Record<I18nKey, string> = {
   'pro.suspended_message': 'Pyydä apua huoneen omistajalta.',
   'pro.loading': 'Ladataan PRO-huonetta…',
   'pro.reconnecting': 'Yhdistetään uudelleen…',
+  'pro.connecting_server': 'Yhdistetään palvelimeen…',
   'pro.resume_tap': 'Jatka toistoa napauttamalla',
   'pro.pin_title': 'Anna huoneen salasana',
   'pro.pin_message': 'Anna tämän PRO-huoneen 8-numeroinen salasana.',

@@ -461,7 +461,6 @@ const ptBr: Record<I18nKey, string> = {
     'Esta sala já atingiu o máximo de 100 dispositivos conectados, incluindo o anfitrião.',
   'network.op_granted': 'Permissão de administrador concedida',
   'network.op_revoked': 'Permissão de administrador revogada',
-  'network.host_waiting': 'Aguardando o anfitrião...',
 
   // Transfer
   'transfer.demo_loading': 'Carregando faixa demo do servidor...',
@@ -553,7 +552,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} faixas movidas',
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Erro ao salvar arquivo: {{name}}',
-  'toast.decoding_audio': 'Decodificando áudio...',
   'toast.preparing_next': 'Preparando próxima faixa... ({{name}})',
   'toast.preparing_next_pct': 'Preparando próxima faixa... {{pct}}%',
   'toast.op_status': 'Permissão de {{label}} {{status}}',
@@ -565,7 +563,6 @@ const ptBr: Record<I18nKey, string> = {
     'Não foi possível enviar a mensagem\nO dispositivo do anfitrião não está respondendo',
   'toast.host_unresponsive_blocked':
     'Não foi possível enviar a solicitação\nO dispositivo do anfitrião não está respondendo',
-  'toast.host_back': 'O dispositivo do anfitrião voltou',
   'toast.announcement_available': 'Há um novo aviso\nConfira o chat',
   'toast.copy_failed': 'Não foi possível copiar',
   'toast.email_copied': 'Endereço de e-mail copiado!',
@@ -607,7 +604,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Não há arquivos de áudio compatíveis para adicionar',
   'toast.sync_reset': 'Compensação de sincronização redefinida',
   'toast.stop_sent': 'Solicitação para parar enviada',
-  'toast.hprecision_sync': 'Sincronização de alta precisão: preparando áudio…',
+  'toast.hprecision_sync': 'Preparando áudio…',
   'toast.file_ready': 'Seu arquivo está pronto!\nToque em Reproduzir',
   'toast.sync_not_in_system_audio':
     'Sincronização indisponível no modo de compartilhamento de áudio do sistema',
@@ -697,9 +694,9 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Continuar esperando',
   'dialog.keep_open_title': 'Mantenha o app aberto',
   'dialog.keep_open_message':
-    'Se você trocar de app ou a tela apagar, o som pode ser interrompido ou perder a sincronização.\nSe o dispositivo do anfitrião for para segundo plano, a sala inteira pode parar.',
+    'Se você trocar de app ou a tela apagar, as faixas do YouTube podem ser interrompidas ou perder a sincronização.\nSe o dispositivo do anfitrião for para segundo plano, a sala inteira pode parar.',
   'dialog.keep_open_message_pro':
-    'Se você trocar de app ou a tela apagar, o som pode ser interrompido ou perder a sincronização.',
+    'Se você trocar de app ou a tela apagar, as faixas do YouTube podem ser interrompidas ou perder a sincronização.',
   'dialog.sw_update_title': 'Atualização',
   'dialog.sw_update_msg': 'Uma nova versão está pronta\nAtualize a página para aplicar',
   'dialog.sw_update_apply': 'Aplicar',
@@ -771,6 +768,7 @@ const ptBr: Record<I18nKey, string> = {
   'pro.suspended_message': 'Peça ajuda ao proprietário.',
   'pro.loading': 'Carregando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
+  'pro.connecting_server': 'Conectando ao servidor...',
   'pro.resume_tap': 'Toque para retomar a reprodução',
   'pro.pin_title': 'Senha da sala',
   'pro.pin_message': 'Digite a senha de 8 dígitos desta sala PRO.',
@@ -884,6 +882,11 @@ const ptBr: Record<I18nKey, string> = {
     'O limite de compartilhamento remoto foi atingido.\nO compartilhamento de arquivos locais continua disponível.',
   'chat.remote_upload_failed_system_message':
     'Falha no envio do arquivo remoto\nOs participantes remotos devem tentar novamente em breve',
+  'chat.host_background_system_message':
+    'O anfitrião está em segundo plano. A sala pode ficar instável',
+  'chat.host_unresponsive_system_message':
+    'O dispositivo do anfitrião não está respondendo. A sala pode ficar instável',
+  'chat.host_back_system_message': 'O anfitrião voltou',
   'chat.pinned_close': 'Dispensar aviso',
   'chat.cmd_whisper_from': 'Mensagem privada de {{name}}',
   'chat.cmd_whisper_to': 'Mensagem privada para {{name}}',

@@ -450,6 +450,9 @@ const mr: Record<I18nKey, string> = {
     'दूरस्थ शेअरिंगची मर्यादा गाठली आहे.\nस्थानिक फाइल शेअरिंग अजूनही उपलब्ध आहे.',
   'chat.remote_upload_failed_system_message':
     'दूरस्थ फाइल अपलोड अयशस्वी\nदूरस्थ सहभागींनी थोड्या वेळाने पुन्हा प्रयत्न करावा',
+  'chat.host_background_system_message': 'होस्ट पार्श्वभूमीत आहेत. रूम अस्थिर असू शकते',
+  'chat.host_unresponsive_system_message': 'होस्ट डिव्हाइस प्रतिसाद देत नाही. रूम अस्थिर असू शकते',
+  'chat.host_back_system_message': 'होस्ट परत आले',
   'chat.pinned_close': 'सूचना बंद करा',
   'chat.cmd_whisper_from': '{{name}} यांच्याकडून खासगी संदेश',
   'chat.cmd_whisper_to': '{{name}} यांना खासगी संदेश',
@@ -543,7 +546,6 @@ const mr: Record<I18nKey, string> = {
   'network.session_full_detail': 'या रूममध्ये होस्टसह कमाल 100 डिव्हाइस आधीच कनेक्ट आहेत.',
   'network.op_granted': 'प्रशासकीय परवानगी मंजूर केली',
   'network.op_revoked': 'प्रशासकीय परवानगी रद्द केली',
-  'network.host_waiting': 'होस्टची प्रतीक्षा आहे...',
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube सुरू असताना स्क्रीनसेव्हर वापरता येत नाही',
@@ -559,7 +561,6 @@ const mr: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ट्रॅक हलवले',
   'toast.preparing': 'तयार करत आहे: {{name}}',
   'toast.file_save_error': 'फाइल जतन करताना त्रुटी: {{name}}',
-  'toast.decoding_audio': 'ऑडिओ डीकोड होत आहे...',
   'toast.preparing_next': 'पुढील ट्रॅक तयार करत आहे... ({{name}})',
   'toast.preparing_next_pct': 'पुढील ट्रॅक तयार करत आहे... {{pct}}%',
   'toast.op_status': '{{label}} परवानगी {{status}}',
@@ -569,7 +570,6 @@ const mr: Record<I18nKey, string> = {
     'होस्ट डिव्हाइस पार्श्वभूमीत आहे\nहोस्टने अ‍ॅप पुन्हा उघडल्यावर नियंत्रण करता येईल',
   'toast.host_unresponsive_chat': 'संदेश पाठवता आला नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
   'toast.host_unresponsive_blocked': 'विनंती पाठवता आली नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
-  'toast.host_back': 'होस्ट डिव्हाइस परत आले आहे',
   'toast.announcement_available': 'नवीन सूचना आहे\nचॅट पॅनेल तपासा',
   'toast.copy_failed': 'कॉपी करता आले नाही',
   'toast.email_copied': 'ईमेल पत्ता कॉपी केला!',
@@ -611,7 +611,7 @@ const mr: Record<I18nKey, string> = {
   'dialog.continue': 'पुढे जा',
   'toast.sync_reset': 'सिंक ऑफसेट पूर्ववत केला',
   'toast.stop_sent': 'थांबवण्याची विनंती पाठवली',
-  'toast.hprecision_sync': 'उच्च-अचूकता सिंक: ऑडिओ तयार होत आहे…',
+  'toast.hprecision_sync': 'ऑडिओ तयार होत आहे…',
   'toast.file_ready': 'तुमची फाइल तयार आहे!\nप्ले दाबा',
   'toast.sync_not_in_system_audio': 'सिस्टम ऑडिओ शेअरिंग मोडमध्ये सिंक उपलब्ध नाही',
   'toast.sync_not_ready': 'अद्याप तयार नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',
@@ -727,9 +727,9 @@ const mr: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'प्रतीक्षा करत राहा',
   'dialog.keep_open_title': 'अ‍ॅप उघडे ठेवा',
   'dialog.keep_open_message':
-    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास आवाज थांबू शकतो किंवा सिंक बिघडू शकते.\nहोस्ट डिव्हाइस पार्श्वभूमीत गेल्यास संपूर्ण रूम थांबू शकते.',
+    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास YouTube ट्रॅक थांबू शकतात किंवा त्यांचे सिंक बिघडू शकते.\nहोस्ट डिव्हाइस पार्श्वभूमीत गेल्यास संपूर्ण रूम थांबू शकते.',
   'dialog.keep_open_message_pro':
-    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास आवाज थांबू शकतो किंवा सिंक बिघडू शकते.',
+    'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास YouTube ट्रॅक थांबू शकतात किंवा त्यांचे सिंक बिघडू शकते.',
   'dialog.sw_update_title': 'अद्ययावत करा',
   'dialog.sw_update_msg': 'नवीन आवृत्ती तयार आहे\nअद्ययावत करण्यासाठी रीफ्रेश करा',
   'dialog.sw_update_apply': 'लागू करा',
@@ -800,6 +800,7 @@ const mr: Record<I18nKey, string> = {
   'pro.suspended_message': 'मदतीसाठी रूमच्या मालकाशी संपर्क साधा.',
   'pro.loading': 'PRO रूम लोड होत आहे...',
   'pro.reconnecting': 'पुन्हा कनेक्ट होत आहे...',
+  'pro.connecting_server': 'सर्व्हरशी कनेक्ट होत आहे...',
   'pro.resume_tap': 'प्लेबॅक पुन्हा सुरू करण्यासाठी टॅप करा',
   'pro.pin_title': 'रूमचा पासवर्ड प्रविष्ट करा',
   'pro.pin_message': 'या PRO रूमचा 8-अंकी पासवर्ड प्रविष्ट करा.',

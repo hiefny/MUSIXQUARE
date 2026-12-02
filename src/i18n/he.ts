@@ -450,6 +450,9 @@ const he: Record<I18nKey, string> = {
     'הגעתם למגבלת האחסון לשיתוף מרחוק.\nשיתוף קבצים מקומי עדיין זמין.',
   'chat.remote_upload_failed_system_message':
     'העלאת הקובץ לשיתוף מרחוק נכשלה\nמשתתפים מרוחקים יוכלו לנסות שוב בעוד רגע',
+  'chat.host_background_system_message': 'המארח נמצא ברקע. החדר עלול להיות לא יציב',
+  'chat.host_unresponsive_system_message': 'מכשיר המארח אינו מגיב. החדר עלול להיות לא יציב',
+  'chat.host_back_system_message': 'המארח חזר',
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
@@ -545,7 +548,6 @@ const he: Record<I18nKey, string> = {
   'network.session_full_detail': 'בחדר כבר מחובר המספר המרבי של 100 מכשירים, כולל המארח.',
   'network.op_granted': 'הרשאת מנהל הוענקה',
   'network.op_revoked': 'הרשאת מנהל בוטלה',
-  'network.host_waiting': 'ממתינים למארח...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'שומר המסך אינו זמין בזמן ניגון YouTube',
@@ -561,7 +563,6 @@ const he: Record<I18nKey, string> = {
   'toast.moved_tracks': 'הועברו {{count}} רצועות',
   'toast.preparing': 'בהכנה: {{name}}',
   'toast.file_save_error': 'שגיאה בשמירת הקובץ: {{name}}',
-  'toast.decoding_audio': 'השמע מפוענח...',
   'toast.preparing_next': 'הרצועה הבאה בהכנה... ({{name}})',
   'toast.preparing_next_pct': 'הרצועה הבאה בהכנה... {{pct}}%',
   'toast.op_status': 'הרשאת {{label}} {{status}}',
@@ -571,7 +572,6 @@ const he: Record<I18nKey, string> = {
     'מכשיר המארח נמצא ברקע\nהשליטה תחזור כשהמארח יפתח שוב את האפליקציה',
   'toast.host_unresponsive_chat': 'שליחת ההודעה נכשלה\nמכשיר המארח אינו מגיב',
   'toast.host_unresponsive_blocked': 'שליחת הבקשה נכשלה\nמכשיר המארח אינו מגיב',
-  'toast.host_back': 'מכשיר המארח חזר',
   'toast.announcement_available': 'יש הכרזה חדשה\nאפשר לצפות בה בחלונית הצ׳אט',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -613,7 +613,7 @@ const he: Record<I18nKey, string> = {
   'dialog.continue': 'המשך',
   'toast.sync_reset': 'היסט הסנכרון אופס',
   'toast.stop_sent': 'בקשת העצירה נשלחה',
-  'toast.hprecision_sync': 'סנכרון מדויק: השמע בהכנה…',
+  'toast.hprecision_sync': 'מכינים את השמע…',
   'toast.file_ready': 'הקובץ מוכן!\nלחצו על הפעלה',
   'toast.sync_not_in_system_audio': 'סנכרון אינו זמין במצב שיתוף שמע המערכת',
   'toast.sync_not_ready': 'עדיין לא מוכן\nכדאי לנסות שוב בעוד רגע',
@@ -726,9 +726,9 @@ const he: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'המשך המתנה',
   'dialog.keep_open_title': 'כדאי להשאיר את האפליקציה פתוחה',
   'dialog.keep_open_message':
-    'מעבר לאפליקציה אחרת או כיבוי המסך עלולים לעצור את השמע או לשבש את הסנכרון.\nאם מכשיר המארח יעבור לרקע, כל החדר עלול להיעצר.',
+    'רצועות YouTube עלולות להיעצר או לצאת מסנכרון במעבר לאפליקציה אחרת או בכיבוי המסך.\nאם מכשיר המארח יעבור לרקע, כל החדר עלול להיעצר.',
   'dialog.keep_open_message_pro':
-    'מעבר לאפליקציה אחרת או כיבוי המסך עלולים לעצור את השמע או לשבש את הסנכרון.',
+    'רצועות YouTube עלולות להיעצר או לצאת מסנכרון במעבר לאפליקציה אחרת או בכיבוי המסך.',
   'dialog.sw_update_title': 'עדכון',
   'dialog.sw_update_msg': 'גרסה חדשה מוכנה\nיש לרענן כדי לעדכן',
   'dialog.sw_update_apply': 'החלה',
@@ -795,6 +795,7 @@ const he: Record<I18nKey, string> = {
   'pro.suspended_message': 'יש לפנות לבעל החדר לקבלת עזרה.',
   'pro.loading': 'חדר ה-PRO נטען...',
   'pro.reconnecting': 'מתבצע חיבור מחדש...',
+  'pro.connecting_server': 'מתבצע חיבור לשרת...',
   'pro.resume_tap': 'לחצו כדי להמשיך את ההפעלה',
   'pro.pin_title': 'הזנת סיסמת החדר',
   'pro.pin_message': 'יש להזין את הסיסמה בת 8 הספרות של חדר ה-PRO.',

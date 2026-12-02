@@ -465,6 +465,11 @@ const nl: Record<I18nKey, string> = {
     'Limiet voor delen op afstand bereikt.\nLokaal delen van bestanden blijft beschikbaar.',
   'chat.remote_upload_failed_system_message':
     'Upload van een bestand op afstand mislukt\nDeelnemers op afstand moeten het zo opnieuw proberen',
+  'chat.host_background_system_message':
+    'De host staat op de achtergrond. De kamer kan instabiel zijn',
+  'chat.host_unresponsive_system_message':
+    'Het hostapparaat reageert niet. De kamer kan instabiel zijn',
+  'chat.host_back_system_message': 'De host is terug',
   'chat.pinned_close': 'Aankondiging sluiten',
   'chat.cmd_whisper_from': 'Privébericht van {{name}}',
   'chat.cmd_whisper_to': 'Privébericht aan {{name}}',
@@ -572,7 +577,6 @@ const nl: Record<I18nKey, string> = {
     'Deze kamer heeft al het maximum van 100 verbonden apparaten, inclusief de host.',
   'network.op_granted': 'Beheerdersrechten toegekend',
   'network.op_revoked': 'Beheerdersrechten ingetrokken',
-  'network.host_waiting': 'Wachten op de host...',
 
   // Toast
   'toast.screensaver_youtube':
@@ -589,7 +593,6 @@ const nl: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} tracks verplaatst',
   'toast.preparing': 'Voorbereiden: {{name}}',
   'toast.file_save_error': 'Bestand opslaan mislukt: {{name}}',
-  'toast.decoding_audio': 'Audio decoderen...',
   'toast.preparing_next': 'Volgende track voorbereiden... ({{name}})',
   'toast.preparing_next_pct': 'Volgende track voorbereiden... {{pct}}%',
   'toast.op_status': 'Toestemming voor {{label}}: {{status}}',
@@ -601,7 +604,6 @@ const nl: Record<I18nKey, string> = {
     'Bericht kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_unresponsive_blocked':
     'Verzoek kon niet worden verzonden\nHet hostapparaat reageert niet',
-  'toast.host_back': 'Het hostapparaat is terug',
   'toast.announcement_available': 'Nieuwe aankondiging\nBekijk het chatvenster',
   'toast.copy_failed': 'Kopiëren mislukt',
   'toast.email_copied': 'E-mailadres gekopieerd!',
@@ -644,7 +646,7 @@ const nl: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Geen ondersteunde audiobestanden gevonden',
   'toast.sync_reset': 'Synchronisatiecorrectie teruggezet',
   'toast.stop_sent': 'Stopverzoek verzonden',
-  'toast.hprecision_sync': 'Nauwkeurige synchronisatie: audio voorbereiden…',
+  'toast.hprecision_sync': 'Audio voorbereiden…',
   'toast.file_ready': 'Je bestand is klaar!\nDruk op Afspelen',
   'toast.sync_not_in_system_audio':
     'Synchronisatie is niet beschikbaar tijdens het delen van systeemaudio',
@@ -767,9 +769,9 @@ const nl: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Blijven wachten',
   'dialog.keep_open_title': 'Houd de app open',
   'dialog.keep_open_message':
-    'Als je naar een andere app overschakelt of het scherm uitgaat, kan het geluid stoppen of de synchronisatie niet meer kloppen.\nAls het hostapparaat naar de achtergrond gaat, kan de hele kamer stilvallen.',
+    'Als je naar een andere app overschakelt of het scherm uitgaat, kunnen YouTube-tracks stoppen of niet meer synchroon lopen.\nAls het hostapparaat naar de achtergrond gaat, kan de hele kamer stilvallen.',
   'dialog.keep_open_message_pro':
-    'Als je naar een andere app overschakelt of het scherm uitgaat, kan het geluid stoppen of de synchronisatie niet meer kloppen.',
+    'Als je naar een andere app overschakelt of het scherm uitgaat, kunnen YouTube-tracks stoppen of niet meer synchroon lopen.',
   'dialog.sw_update_title': 'Update',
   'dialog.sw_update_msg': 'Er staat een nieuwe versie klaar\nVernieuw om deze bij te werken',
   'dialog.sw_update_apply': 'Toepassen',
@@ -842,6 +844,7 @@ const nl: Record<I18nKey, string> = {
   'pro.suspended_message': 'Neem contact op met de kamereigenaar.',
   'pro.loading': 'PRO-kamer laden...',
   'pro.reconnecting': 'Opnieuw verbinden...',
+  'pro.connecting_server': 'Verbinden met de server...',
   'pro.resume_tap': 'Tik om het afspelen te hervatten',
   'pro.pin_title': 'Kamerwachtwoord invoeren',
   'pro.pin_message': 'Voer het 8-cijferige wachtwoord van deze PRO-kamer in.',

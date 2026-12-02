@@ -449,6 +449,9 @@ const gu: Record<I18nKey, string> = {
     'દૂરસ્થ શેરિંગની મર્યાદા આવી ગઈ છે.\nસ્થાનિક ફાઇલ શેરિંગ હજી ઉપલબ્ધ છે.',
   'chat.remote_upload_failed_system_message':
     'દૂરસ્થ ફાઇલ અપલોડ નિષ્ફળ\nદૂરસ્થ સહભાગીઓએ થોડી વારમાં ફરી પ્રયાસ કરવો',
+  'chat.host_background_system_message': 'હોસ્ટ પૃષ્ઠભૂમિમાં છે. રૂમ અસ્થિર હોઈ શકે છે',
+  'chat.host_unresponsive_system_message': 'હોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી. રૂમ અસ્થિર હોઈ શકે છે',
+  'chat.host_back_system_message': 'હોસ્ટ પાછા આવી ગયા છે',
   'chat.pinned_close': 'સૂચના બંધ કરો',
   'chat.cmd_whisper_from': '{{name}} તરફથી ખાનગી સંદેશ',
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
@@ -542,7 +545,6 @@ const gu: Record<I18nKey, string> = {
   'network.session_full_detail': 'આ રૂમમાં હોસ્ટ સહિત વધુમાં વધુ 100 ડિવાઇસ પહેલેથી જોડાયેલા છે.',
   'network.op_granted': 'સંચાલક પરવાનગી આપવામાં આવી',
   'network.op_revoked': 'સંચાલક પરવાનગી રદ કરવામાં આવી',
-  'network.host_waiting': 'હોસ્ટની રાહ જોવાઈ રહી છે...',
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ચાલુ હોય ત્યારે સ્ક્રીનસેવર ઉપલબ્ધ નથી',
@@ -558,7 +560,6 @@ const gu: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ટ્રૅક ખસેડ્યા',
   'toast.preparing': 'તૈયાર થઈ રહ્યું છે: {{name}}',
   'toast.file_save_error': 'ફાઇલ સાચવવામાં ભૂલ: {{name}}',
-  'toast.decoding_audio': 'ઑડિયો ડિકોડ થઈ રહ્યો છે...',
   'toast.preparing_next': 'આગળનો ટ્રૅક તૈયાર થઈ રહ્યો છે... ({{name}})',
   'toast.preparing_next_pct': 'આગળનો ટ્રૅક તૈયાર થઈ રહ્યો છે... {{pct}}%',
   'toast.op_status': '{{label}} પરવાનગી {{status}}',
@@ -567,7 +568,6 @@ const gu: Record<I18nKey, string> = {
   'toast.host_background_blocked': 'હોસ્ટ ડિવાઇસ પૃષ્ઠભૂમિમાં છે\nહોસ્ટ ઍપ ફરી ખોલશે ત્યારે નિયંત્રણ કરી શકાશે',
   'toast.host_unresponsive_chat': 'સંદેશ મોકલી શકાયો નથી\nહોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી',
   'toast.host_unresponsive_blocked': 'વિનંતી મોકલી શકાઈ નથી\nહોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી',
-  'toast.host_back': 'હોસ્ટ ડિવાઇસ પાછું આવી ગયું છે',
   'toast.announcement_available': 'નવી સૂચના છે\nચૅટ પૅનલ તપાસો',
   'toast.copy_failed': 'કૉપિ થઈ શક્યું નથી',
   'toast.email_copied': 'ઈમેલ સરનામું કૉપિ થયું!',
@@ -610,7 +610,7 @@ const gu: Record<I18nKey, string> = {
   'dialog.continue': 'આગળ વધો',
   'toast.sync_reset': 'સિંક ઑફસેટ મૂળ સ્થિતિમાં લાવ્યો',
   'toast.stop_sent': 'રોકવાની વિનંતી મોકલી',
-  'toast.hprecision_sync': 'ઉચ્ચ-ચોકસાઈ સિંક: ઑડિયો તૈયાર થઈ રહ્યો છે…',
+  'toast.hprecision_sync': 'ઑડિયો તૈયાર થઈ રહ્યો છે…',
   'toast.file_ready': 'તમારી ફાઇલ તૈયાર છે!\nચલાવો બટન દબાવો',
   'toast.sync_not_in_system_audio': 'સિસ્ટમ ઑડિયો શેરિંગ મોડમાં સિંક ઉપલબ્ધ નથી',
   'toast.sync_not_ready': 'હજી તૈયાર નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
@@ -723,9 +723,9 @@ const gu: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'રાહ જોતા રહો',
   'dialog.keep_open_title': 'ઍપ ખુલ્લી રાખો',
   'dialog.keep_open_message':
-    'બીજી ઍપ પર જવાથી કે સ્ક્રીન બંધ થવાથી અવાજ અટકી શકે છે અથવા સિંક બગડી શકે છે.\nહોસ્ટ ડિવાઇસ પૃષ્ઠભૂમિમાં જાય તો આખો રૂમ અટકી શકે છે.',
+    'બીજી ઍપ પર જવાથી કે સ્ક્રીન બંધ થવાથી YouTube ટ્રૅક અટકી શકે છે અથવા સિંક બગડી શકે છે.\nહોસ્ટ ડિવાઇસ પૃષ્ઠભૂમિમાં જાય તો આખો રૂમ અટકી શકે છે.',
   'dialog.keep_open_message_pro':
-    'બીજી ઍપ પર જવાથી કે સ્ક્રીન બંધ થવાથી અવાજ અટકી શકે છે અથવા સિંક બગડી શકે છે.',
+    'બીજી ઍપ પર જવાથી કે સ્ક્રીન બંધ થવાથી YouTube ટ્રૅક અટકી શકે છે અથવા સિંક બગડી શકે છે.',
   'dialog.sw_update_title': 'અપડેટ',
   'dialog.sw_update_msg': 'નવી આવૃત્તિ તૈયાર છે\nઅપડેટ કરવા રિફ્રેશ કરો',
   'dialog.sw_update_apply': 'લાગુ કરો',
@@ -792,6 +792,7 @@ const gu: Record<I18nKey, string> = {
   'pro.suspended_message': 'મદદ માટે રૂમના માલિકને પૂછો.',
   'pro.loading': 'PRO રૂમ લોડ થઈ રહ્યો છે...',
   'pro.reconnecting': 'ફરી જોડાઈ રહ્યું છે...',
+  'pro.connecting_server': 'સર્વર સાથે જોડાઈ રહ્યું છે...',
   'pro.resume_tap': 'પ્લેબૅક ફરી શરૂ કરવા ટૅપ કરો',
   'pro.pin_title': 'રૂમનો પાસવર્ડ દાખલ કરો',
   'pro.pin_message': 'આ PRO રૂમનો 8-અંકનો પાસવર્ડ દાખલ કરો.',

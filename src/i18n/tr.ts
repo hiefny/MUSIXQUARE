@@ -456,6 +456,10 @@ const tr: Record<I18nKey, string> = {
     'Uzaktan paylaşım sınırına ulaşıldı.\nYerel dosya paylaşımını kullanmaya devam edebilirsin.',
   'chat.remote_upload_failed_system_message':
     'Dosya uzaktan yüklenemedi\nUzaktaki katılımcılar kısa süre sonra tekrar deneyebilir',
+  'chat.host_background_system_message': 'Oda sahibi arka planda. Oda kararsız olabilir',
+  'chat.host_unresponsive_system_message':
+    'Oda sahibinin cihazı yanıt vermiyor. Oda kararsız olabilir',
+  'chat.host_back_system_message': 'Oda sahibi geri döndü',
   'chat.pinned_close': 'Duyuruyu Kapat',
   'chat.cmd_whisper_from': '{{name}} adlı katılımcıdan özel mesaj',
   'chat.cmd_whisper_to': '{{name}} adlı katılımcıya özel mesaj',
@@ -552,7 +556,6 @@ const tr: Record<I18nKey, string> = {
   'network.session_full_detail': 'Bu odada oda sahibi dâhil en fazla 100 cihaz zaten bağlı.',
   'network.op_granted': 'Yönetici yetkisi verildi',
   'network.op_revoked': 'Yönetici yetkisi geri alındı',
-  'network.host_waiting': 'Oda sahibi bekleniyor...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube oynatılırken ekran koruyucu kullanılamaz',
@@ -568,7 +571,6 @@ const tr: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} medya öğesi taşındı',
   'toast.preparing': 'Hazırlanıyor: {{name}}',
   'toast.file_save_error': 'Dosya kaydetme hatası: {{name}}',
-  'toast.decoding_audio': 'Sesin kodu çözülüyor...',
   'toast.preparing_next': 'Sonraki medya hazırlanıyor... ({{name}})',
   'toast.preparing_next_pct': 'Sonraki medya hazırlanıyor... %{{pct}}',
   'toast.op_status': '{{label}} yetkisi {{status}}',
@@ -578,7 +580,6 @@ const tr: Record<I18nKey, string> = {
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',
   'toast.host_unresponsive_chat': 'Mesaj gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.host_unresponsive_blocked': 'İstek gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
-  'toast.host_back': 'Oda sahibinin cihazı geri döndü',
   'toast.announcement_available': 'Yeni bir duyuru var\nSohbet panelini kontrol et',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -621,7 +622,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.continue': 'Devam et',
   'toast.sync_reset': 'Senkronizasyon ofseti sıfırlandı',
   'toast.stop_sent': 'Durdurma isteği gönderildi',
-  'toast.hprecision_sync': 'Yüksek hassasiyetli senkronizasyon: ses hazırlanıyor…',
+  'toast.hprecision_sync': 'Ses hazırlanıyor…',
   'toast.file_ready': 'Dosyan hazır!\nOynat düğmesine bas',
   'toast.sync_not_in_system_audio': 'Sistem sesi paylaşım modunda senkronizasyon kullanılamaz',
   'toast.sync_not_ready': 'Henüz hazır değil\nBirazdan tekrar dene',
@@ -739,9 +740,9 @@ const tr: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Beklemeye devam et',
   'dialog.keep_open_title': 'Uygulamayı açık tut',
   'dialog.keep_open_message':
-    'Başka bir uygulamaya geçersen veya ekranı kapatırsan ses durabilir ya da senkronizasyon bozulabilir.\nOda sahibinin cihazı arka plana geçerse tüm oda durabilir.',
+    'Başka bir uygulamaya geçersen veya ekranı kapatırsan YouTube medyası durabilir ya da senkronizasyonu bozulabilir.\nOda sahibinin cihazı arka plana geçerse tüm oda durabilir.',
   'dialog.keep_open_message_pro':
-    'Başka bir uygulamaya geçersen veya ekranı kapatırsan ses durabilir ya da senkronizasyon bozulabilir.',
+    'Başka bir uygulamaya geçersen veya ekranı kapatırsan YouTube medyası durabilir ya da senkronizasyonu bozulabilir.',
   'dialog.sw_update_title': 'Yeni Güncelleme',
   'dialog.sw_update_msg': 'Yeni bir sürüm hazır\nGüncellemek için sayfayı yenile',
   'dialog.sw_update_apply': 'Uygula',
@@ -812,6 +813,7 @@ const tr: Record<I18nKey, string> = {
   'pro.suspended_message': 'Oda sahibinden yardım iste.',
   'pro.loading': 'PRO odası yükleniyor...',
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
+  'pro.connecting_server': 'Sunucuya bağlanılıyor...',
   'pro.resume_tap': 'Oynatmayı sürdürmek için dokun',
   'pro.pin_title': 'Oda parolası',
   'pro.pin_message': 'Bu PRO odasının 8 haneli parolasını gir.',

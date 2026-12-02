@@ -465,6 +465,9 @@ const da: Record<I18nKey, string> = {
     'Grænsen for fjerndeling er nået.\nLokal fildeling er stadig tilgængelig.',
   'chat.remote_upload_failed_system_message':
     'Upload af fjernfilen mislykkedes\nFjerndeltagere bør prøve igen om lidt',
+  'chat.host_background_system_message': 'Værten er i baggrunden. Rummet kan være ustabilt',
+  'chat.host_unresponsive_system_message': 'Værtens enhed svarer ikke. Rummet kan være ustabilt',
+  'chat.host_back_system_message': 'Værten er tilbage',
   'chat.pinned_close': 'Luk meddelelsen',
   'chat.cmd_whisper_from': 'Privat besked fra {{name}}',
   'chat.cmd_whisper_to': 'Privat besked til {{name}}',
@@ -562,7 +565,6 @@ const da: Record<I18nKey, string> = {
     'Rummet har allerede det maksimale antal på 100 forbundne enheder inklusive værten.',
   'network.op_granted': 'Administratorrettigheder er tildelt',
   'network.op_revoked': 'Administratorrettigheder er tilbagekaldt',
-  'network.host_waiting': 'Venter på værten…',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Pauseskærmen er ikke tilgængelig under afspilning af YouTube',
@@ -578,7 +580,6 @@ const da: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} numre blev flyttet',
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke gemme filen: {{name}}',
-  'toast.decoding_audio': 'Afkoder lyd…',
   'toast.preparing_next': 'Forbereder næste nummer… ({{name}})',
   'toast.preparing_next_pct': 'Forbereder næste nummer… {{pct}} %',
   'toast.op_status': 'Tilladelse {{label}}: {{status}}',
@@ -588,7 +589,6 @@ const da: Record<I18nKey, string> = {
     'Værtens enhed er i baggrunden\nNår værten åbner appen igen, kan du styre afspilningen',
   'toast.host_unresponsive_chat': 'Kunne ikke sende beskeden\nVærtens enhed svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende anmodningen\nVærtens enhed svarer ikke',
-  'toast.host_back': 'Værtens enhed er tilbage',
   'toast.announcement_available': 'Ny meddelelse\nSe chatpanelet',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -634,7 +634,7 @@ const da: Record<I18nKey, string> = {
   'dialog.continue': 'Fortsæt',
   'toast.sync_reset': 'Synkroniseringsforskydningen er nulstillet',
   'toast.stop_sent': 'Anmodningen om at stoppe er sendt',
-  'toast.hprecision_sync': 'Højpræcisionssynkronisering: forbereder lyd…',
+  'toast.hprecision_sync': 'Forbereder lyd…',
   'toast.file_ready': 'Din fil er klar!\nTryk på Afspil',
   'toast.sync_not_in_system_audio': 'Synkronisering er ikke tilgængelig, mens systemlyd deles',
   'toast.sync_not_ready': 'Ikke klar endnu\nPrøv igen om lidt',
@@ -753,9 +753,9 @@ const da: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Vent videre',
   'dialog.keep_open_title': 'Hold appen åben',
   'dialog.keep_open_message':
-    'Hvis du skifter app, eller skærmen slukker, kan lyden stoppe, eller synkroniseringen kan svigte.\nHvis værtens enhed går i baggrunden, kan hele rummet stoppe.',
+    'Hvis du skifter app, eller skærmen slukker, kan YouTube-numre stoppe eller miste synkroniseringen.\nHvis værtens enhed går i baggrunden, kan hele rummet stoppe.',
   'dialog.keep_open_message_pro':
-    'Hvis du skifter app, eller skærmen slukker, kan lyden stoppe, eller synkroniseringen kan svigte.',
+    'Hvis du skifter app, eller skærmen slukker, kan YouTube-numre stoppe eller miste synkroniseringen.',
   'dialog.sw_update_title': 'Opdatering',
   'dialog.sw_update_msg': 'En ny version er klar\nOpdater siden for at installere den',
   'dialog.sw_update_apply': 'Anvend',
@@ -827,6 +827,7 @@ const da: Record<I18nKey, string> = {
   'pro.suspended_message': 'Bed rummets ejer om hjælp.',
   'pro.loading': 'Indlæser PRO-rummet…',
   'pro.reconnecting': 'Opretter forbindelse igen…',
+  'pro.connecting_server': 'Opretter forbindelse til serveren…',
   'pro.resume_tap': 'Tryk for at genoptage afspilningen',
   'pro.pin_title': 'Indtast adgangskoden til rummet',
   'pro.pin_message': 'Indtast den 8-cifrede adgangskode til dette PRO-rum.',

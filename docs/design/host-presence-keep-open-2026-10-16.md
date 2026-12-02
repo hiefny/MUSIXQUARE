@@ -54,6 +54,12 @@ Protocol (Standard rooms only; PRO rooms are untouched):
   playlist edits, uploads, repeat/shuffle, kicks, demo, chat) and shows a
   toast. Pings, file chunks and recovery requests keep flowing.
 
+Later change (App 9.0.852, 2026-12-03): the hidden host also refuses a
+guest's demo entry (`REQUEST_DEMO_ENTER`, for a guest with room
+configuration) with `host-command-rejected`, since entering the demo stops
+the room's track on every device. Leaving the demo stays allowed
+([train report](app-9-0-852-train-2026-12-02.md#38-숨은-방장의-데모-입장-거절-화면-바뀜)).
+
 Guest interface:
 
 - The header loader shows "방장 응답 대기 중..." in front of any other loader:
@@ -69,6 +75,14 @@ Guest interface:
 - After 60 s without a frame, one dialog offers to keep waiting or leave the
   session. It closes by itself when the host answers again.
 
+Later change (App 9.0.852, 2026-12-03): the waiting loader and the return
+toast are gone. Each guest now posts local chat system rows instead, with no
+sound and no unread count: the host is in the background (after 2 s), the
+host device is not responding, and the host is back.
+`network.host_waiting` and `toast.host_back` left all 42 catalogs. The
+toasts for refused and held commands and the 60 s dialog are unchanged
+([train report](app-9-0-852-train-2026-12-02.md#36-방장-상태를-알리는-채팅-줄-화면-바뀜)).
+
 Everyone:
 
 - First-media dialog, for visitors with no app-use record at boot: shown once
@@ -78,6 +92,13 @@ Everyone:
   button stay; `--header-actions-inset` (measured from `.header-right`)
   shortens the loader text. The design-system loading-header sample keeps its
   pill too.
+
+Later change (App 9.0.852, 2026-12-03): the first-media dialog is gone. Since
+local files play in the background (App 9.0.851), the keep-open dialog opens
+only the first time a device's playlist holds a YouTube track in a started
+session outside the demo, for anyone, once per device (record
+`musixquare-keep-open-seen-v1`, written once the dialog was shown), and its
+bodies name YouTube ([train report](app-9-0-852-train-2026-12-02.md#35-youtube를-처음-만날-때-기기마다-한-번의-켜-두기-안내-화면-바뀜)).
 
 Strings: ten new keys in all 42 locales (`network.host_waiting`, four
 `toast.*`, five `dialog.*`). Translations follow each locale's existing words
@@ -229,3 +250,11 @@ clock that kept running (RO-01), so the premise that a hidden host tab cannot
 restart local-file audio no longer holds for its own starts. The refusals, the
 waiting loader and the dialog copy above are unchanged until the owner looks
 at them again.
+
+## Later change (App 9.0.852, 2026-12-03)
+
+The owner looked at the guest display again before the 9.0.852 deploy. The
+waiting loader and the return toast became chat rows, the keep-open dialog
+became a YouTube notice once per device, and a hidden host now also refuses a
+guest's demo entry. The notes above say where. The other refusals and toasts
+are unchanged ([App 9.0.852 train report](app-9-0-852-train-2026-12-02.md)).

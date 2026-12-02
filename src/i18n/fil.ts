@@ -475,6 +475,11 @@ const fil: Record<I18nKey, string> = {
     'Naabot ang limitasyon sa malayuang pagbabahagi.\nAvailable pa rin ang lokal na pagbabahagi ng file.',
   'chat.remote_upload_failed_system_message':
     'Nabigo ang malayuang pag-upload ng file\nSubukan muli maya-maya ng mga kalahok sa malayo',
+  'chat.host_background_system_message':
+    'Nasa background ang host. Maaaring hindi maging stable ang kuwarto',
+  'chat.host_unresponsive_system_message':
+    'Hindi tumutugon ang host device. Maaaring hindi maging stable ang kuwarto',
+  'chat.host_back_system_message': 'Bumalik na ang host',
   'chat.pinned_close': 'Isara ang abiso',
   'chat.cmd_whisper_from': 'Pribadong mensahe mula kay {{name}}',
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
@@ -574,7 +579,6 @@ const fil: Record<I18nKey, string> = {
     'Nasa maximum na 100 nakakonektang device na ang kuwartong ito, kasama ang host.',
   'network.op_granted': 'Ibinigay ang pahintulot ng administrator',
   'network.op_revoked': 'Binawi ang pahintulot ng administrator',
-  'network.host_waiting': 'Hinihintay ang host...',
 
   // ─── Dynamic na notification ─────────────────────────────────────
   'toast.screensaver_youtube': 'Hindi magagamit ang screensaver habang nagpe-play ang YouTube',
@@ -590,7 +594,6 @@ const fil: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} track ang nailipat',
   'toast.preparing': 'Inihahanda: {{name}}',
   'toast.file_save_error': 'Hindi ma-save ang file: {{name}}',
-  'toast.decoding_audio': 'Dine-decode ang audio...',
   'toast.preparing_next': 'Inihahanda ang susunod na track... ({{name}})',
   'toast.preparing_next_pct': 'Inihahanda ang susunod na track... {{pct}}%',
   'toast.op_status': 'Pahintulot na {{label}}: {{status}}',
@@ -600,7 +603,6 @@ const fil: Record<I18nKey, string> = {
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',
   'toast.host_unresponsive_chat': 'Hindi maipadala ang mensahe\nHindi tumutugon ang host device',
   'toast.host_unresponsive_blocked': 'Hindi maipadala ang hiling\nHindi tumutugon ang host device',
-  'toast.host_back': 'Bumalik na ang host device',
   'toast.announcement_available': 'May bagong abiso\nTingnan ang chat panel',
 
   // ─── Static na notification ──────────────────────────────────────
@@ -649,7 +651,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.continue': 'Magpatuloy',
   'toast.sync_reset': 'Na-reset ang sync offset',
   'toast.stop_sent': 'Ipinadala ang hiling na huminto',
-  'toast.hprecision_sync': 'High-precision sync: inihahanda ang audio…',
+  'toast.hprecision_sync': 'Inihahanda ang audio…',
   'toast.file_ready': 'Handa na ang file mo!\nPindutin ang I-play',
   'toast.sync_not_in_system_audio':
     'Hindi available ang sync sa mode ng pagbabahagi ng system audio',
@@ -768,9 +770,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Maghintay pa',
   'dialog.keep_open_title': 'Panatilihing bukas ang app',
   'dialog.keep_open_message':
-    'Kapag lumipat ka sa ibang app o nag-off ang screen, maaaring huminto ang tunog o mawala sa sync.\nKapag napunta sa background ang host device, maaaring huminto ang buong kuwarto.',
+    'Maaaring huminto o mawala sa sync ang mga YouTube track kapag lumipat ka sa ibang app o nag-off ang screen.\nKapag napunta sa background ang host device, maaaring huminto ang buong kuwarto.',
   'dialog.keep_open_message_pro':
-    'Kapag lumipat ka sa ibang app o nag-off ang screen, maaaring huminto ang tunog o mawala sa sync.',
+    'Maaaring huminto o mawala sa sync ang mga YouTube track kapag lumipat ka sa ibang app o nag-off ang screen.',
   'dialog.sw_update_title': 'I-update',
   'dialog.sw_update_msg': 'Handa na ang bagong bersyon\nI-refresh para mag-update',
   'dialog.sw_update_apply': 'Ilapat',
@@ -845,6 +847,7 @@ const fil: Record<I18nKey, string> = {
   'pro.suspended_message': 'Humingi ng tulong sa may-ari ng kuwarto.',
   'pro.loading': 'Nilo-load ang PRO room...',
   'pro.reconnecting': 'Muling kumokonekta...',
+  'pro.connecting_server': 'Kumokonekta sa server...',
   'pro.resume_tap': 'I-tap para ipagpatuloy ang pag-play',
   'pro.pin_title': 'Ilagay ang password ng kuwarto',
   'pro.pin_message': 'Ilagay ang 8-digit na password para sa PRO room na ito.',

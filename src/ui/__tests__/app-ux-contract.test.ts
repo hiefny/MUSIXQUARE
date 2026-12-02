@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -646,14 +646,115 @@ describe('app UX markup contract', () => {
   it('uses content-sized wrappers for every collapsible audio control panel', () => {
     for (const id of ['woofer-cutoff-control', 'reverb-sliders-area', 'eq-sliders-area']) {
       const panel = appDocument.getElementById(id);
+      // The settings Advanced panels are the shared downward reveal, closed
+      // until their chip opens them.
+      expect(panel?.classList.contains('reveal-panel'), id).toBe(true);
+      expect(panel?.classList.contains('reverb-sliders-area'), id).toBe(true);
+      expect(panel?.classList.contains('collapsed'), id).toBe(true);
       expect(panel?.children).toHaveLength(1);
       expect(panel?.firstElementChild?.classList.contains('collapsible-slider-content')).toBe(true);
     }
-    expect(appStylesheet).toMatch(/\.reverb-sliders-area\s*\{[\s\S]*?grid-template-rows:\s*1fr;/u);
-    expect(appStylesheet).toMatch(
-      /\.reverb-sliders-area\.collapsed\s*\{[\s\S]*?grid-template-rows:\s*0fr;/u,
-    );
     expect(appStylesheet).not.toMatch(/#reverb-sliders-area:not\(\.collapsed\)[^{]*\{/u);
+  });
+
+  it('opens and closes every downward reveal on the one settings Advanced motion', () => {
+    const declarationMap = (body: string | undefined): Record<string, string> => {
+      const map: Record<string, string> = {};
+      for (const part of (body ?? '').replace(/\/\*[\s\S]*?\*\//gu, '').split(';')) {
+        const colon = part.indexOf(':');
+        if (colon < 0) continue;
+        map[part.slice(0, colon).trim()] = part
+          .slice(colon + 1)
+          .replace(/\s+/gu, ' ')
+          .trim();
+      }
+      return map;
+    };
+    const rules = (selector: string) => declarationsForSelector(selector).map(declarationMap);
+    const curve = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+    const motion = [
+      `grid-template-rows 0.35s ${curve}`,
+      'opacity 0.25s ease',
+      `padding-top 0.35s ${curve}`,
+      `padding-bottom 0.35s ${curve}`,
+      `margin-top 0.35s ${curve}`,
+    ].join(', ');
+
+    // Opening shows the content at once; closing keeps it visible until the
+    // rows have folded, and only then hides it.
+    const [open, reducedOpen, ...extraOpen] = rules('.reveal-panel');
+    expect(open).toEqual({
+      display: 'grid',
+      'grid-template-rows': '1fr',
+      overflow: 'hidden',
+      opacity: '1',
+      visibility: 'visible',
+      transition: `${motion}, visibility 0s`,
+    });
+    const [closed, reducedClosed, ...extraClosed] = rules('.reveal-panel.collapsed');
+    expect(closed).toEqual({
+      'grid-template-rows': '0fr',
+      opacity: '0',
+      'padding-top': '0',
+      'padding-bottom': '0',
+      'margin-top': '0',
+      'pointer-events': 'none',
+      visibility: 'hidden',
+      transition: `${motion}, visibility 0s 0.35s`,
+    });
+    expect(rules('.reveal-panel > *')).toEqual([
+      { 'min-height': '0', 'min-width': '0', overflow: 'visible' },
+    ]);
+    // Under reduced motion every reveal and the device chevron change at once.
+    expect(reducedOpen).toEqual({ transition: 'none !important' });
+    expect(reducedClosed).toEqual({ transition: 'none !important' });
+    expect([...extraOpen, ...extraClosed]).toEqual([]);
+    expect(appStylesheet).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.reveal-panel,\s*\.reveal-panel\.collapsed,\s*\.device-expand-toggle svg \{\s*transition: none !important;\s*\}\s*\}/u,
+    );
+
+    // Each place keeps only its open spacing; .collapsed folds it to 0.
+    expect(rules('.reverb-sliders-area')).toEqual([{ 'padding-top': '24px' }]);
+    expect(rules('.device-sublist-reveal')).toEqual([{ 'padding-bottom': '16px' }]);
+    // The track list's reveal reaches 4px past the list on the top and both
+    // sides, so a sub-row's focus ring is not clipped; padding puts the list
+    // back where it was, and those 4px leave taps to the parent row.
+    expect(rules('.sub-playlist-reveal')).toEqual([
+      { padding: '4px 4px 16px', margin: '-4px -4px 0', 'pointer-events': 'none' },
+    ]);
+    expect(rules('.sub-playlist-reveal:not(.collapsed) > .sub-playlist')).toEqual([
+      { 'pointer-events': 'auto' },
+    ]);
+    const [deviceList] = rules('.device-sublist');
+    expect(deviceList).toMatchObject({ padding: '0', margin: '0' });
+    expect(deviceList).not.toHaveProperty('transition');
+    expect(rules('.sub-playlist')[0]).toMatchObject({
+      padding: '0',
+      margin: '0',
+      transition: 'opacity 0.18s ease',
+    });
+
+    // One reveal rule: no second grid-row motion and no display toggle that
+    // would snap the device list.
+    const allStylesheets = readdirSync(resolve('css'))
+      .filter((name) => name.endsWith('.css'))
+      .map((name) => readFileSync(resolve('css', name), 'utf8'))
+      .join('\n');
+    expect(allStylesheets.match(/grid-template-rows:\s*0fr/gu)).toHaveLength(1);
+    expect(allStylesheets).not.toMatch(/\.device-sublist\[hidden\]/u);
+
+    // The playlist's dimming and reduced-motion rules reach the track list
+    // through its reveal, so they never fight the reveal's own opacity.
+    expect(appStylesheet).not.toMatch(/\.playlist-entry[.\w-]*\s*>\s*\.sub-playlist(?![-\w])/u);
+    expect(
+      rules('.playlist-entry.is-reorder-source > .sub-playlist-reveal > .sub-playlist'),
+    ).toEqual([{ opacity: '0.28' }]);
+    expect(
+      declarationsForSelector('.playlist-entry > .sub-playlist-reveal > .sub-playlist'),
+    ).toHaveLength(1);
+    expect(appStylesheet).toMatch(
+      /\.playlist-exit-layer :is\(\.sub-playlist-reveal, \.expand-toggle\) \{\s*display: none;\s*\}/u,
+    );
   });
 
   it('uses the official centered contenteditable for manual sync without an auto column', () => {

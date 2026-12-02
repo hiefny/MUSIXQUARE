@@ -449,6 +449,9 @@ const pa: Record<I18nKey, string> = {
     'ਦੂਰੋਂ ਸਾਂਝਾ ਕਰਨ ਦੀ ਹੱਦ ਪੂਰੀ ਹੋ ਗਈ ਹੈ।\nਸਥਾਨਕ ਫ਼ਾਈਲ ਸਾਂਝੀ ਕਰਨਾ ਹਾਲੇ ਵੀ ਉਪਲਬਧ ਹੈ।',
   'chat.remote_upload_failed_system_message':
     'ਦੂਰਲੀ ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਅਸਫਲ ਰਿਹਾ\nਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ',
+  'chat.host_background_system_message': 'ਹੋਸਟ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਹਨ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
+  'chat.host_unresponsive_system_message': 'ਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
+  'chat.host_back_system_message': 'ਹੋਸਟ ਵਾਪਸ ਆ ਗਏ ਹਨ',
   'chat.pinned_close': 'ਸੂਚਨਾ ਬੰਦ ਕਰੋ',
   'chat.cmd_whisper_from': '{{name}} ਵੱਲੋਂ ਨਿੱਜੀ ਸੁਨੇਹਾ',
   'chat.cmd_whisper_to': '{{name}} ਨੂੰ ਨਿੱਜੀ ਸੁਨੇਹਾ',
@@ -542,7 +545,6 @@ const pa: Record<I18nKey, string> = {
   'network.session_full_detail': 'ਇਸ ਰੂਮ ਵਿੱਚ ਹੋਸਟ ਸਮੇਤ ਵੱਧ ਤੋਂ ਵੱਧ 100 ਡਿਵਾਈਸਾਂ ਪਹਿਲਾਂ ਹੀ ਜੁੜੀਆਂ ਹੋਈਆਂ ਹਨ।',
   'network.op_granted': 'ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤ ਦਿੱਤੀ ਗਈ',
   'network.op_revoked': 'ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤ ਵਾਪਸ ਲਈ ਗਈ',
-  'network.host_waiting': 'ਹੋਸਟ ਦੀ ਉਡੀਕ ਹੈ...',
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ਚੱਲਣ ਦੌਰਾਨ ਸਕ੍ਰੀਨਸੇਵਰ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
@@ -558,7 +560,6 @@ const pa: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ਟਰੈਕ ਲਿਜਾਏ ਗਏ',
   'toast.preparing': 'ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ: {{name}}',
   'toast.file_save_error': 'ਫ਼ਾਈਲ ਸੰਭਾਲਣ ਵਿੱਚ ਗੜਬੜ: {{name}}',
-  'toast.decoding_audio': 'ਆਡੀਓ ਡੀਕੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'toast.preparing_next': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ... ({{name}})',
   'toast.preparing_next_pct': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ... {{pct}}%',
   'toast.op_status': '{{label}} ਇਜਾਜ਼ਤ {{status}}',
@@ -567,7 +568,6 @@ const pa: Record<I18nKey, string> = {
   'toast.host_background_blocked': 'ਹੋਸਟ ਡਿਵਾਈਸ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਹੈ\nਹੋਸਟ ਐਪ ਦੁਬਾਰਾ ਖੋਲ੍ਹੇ ਤਾਂ ਕੰਟਰੋਲ ਫਿਰ ਕੰਮ ਕਰਨਗੇ',
   'toast.host_unresponsive_chat': 'ਸੁਨੇਹਾ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ\nਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ',
   'toast.host_unresponsive_blocked': 'ਬੇਨਤੀ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ\nਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ',
-  'toast.host_back': 'ਹੋਸਟ ਡਿਵਾਈਸ ਵਾਪਸ ਆ ਗਈ ਹੈ',
   'toast.announcement_available': 'ਨਵੀਂ ਸੂਚਨਾ ਹੈ\nਚੈਟ ਪੈਨਲ ਵੇਖੋ',
   'toast.copy_failed': 'ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕੀ',
   'toast.email_copied': 'ਈਮੇਲ ਪਤਾ ਕਾਪੀ ਹੋ ਗਿਆ!',
@@ -610,7 +610,7 @@ const pa: Record<I18nKey, string> = {
   'dialog.continue': 'ਅੱਗੇ ਵਧੋ',
   'toast.sync_reset': 'ਸਿੰਕ ਆਫ਼ਸੈੱਟ ਮੁੜ ਸੈੱਟ ਹੋ ਗਿਆ',
   'toast.stop_sent': 'ਰੋਕਣ ਦੀ ਬੇਨਤੀ ਭੇਜੀ ਗਈ',
-  'toast.hprecision_sync': 'ਉੱਚ-ਸਟੀਕਤਾ ਸਿੰਕ: ਆਡੀਓ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ…',
+  'toast.hprecision_sync': 'ਆਡੀਓ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ…',
   'toast.file_ready': 'ਤੁਹਾਡੀ ਫ਼ਾਈਲ ਤਿਆਰ ਹੈ!\nਚਲਾਓ ਬਟਨ ਦਬਾਓ',
   'toast.sync_not_in_system_audio': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨ ਵਾਲੇ ਮੋਡ ਵਿੱਚ ਸਿੰਕ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
   'toast.sync_not_ready': 'ਹਾਲੇ ਤਿਆਰ ਨਹੀਂ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
@@ -724,9 +724,9 @@ const pa: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ਉਡੀਕ ਕਰਦੇ ਰਹੋ',
   'dialog.keep_open_title': 'ਐਪ ਖੁੱਲ੍ਹੀ ਰੱਖੋ',
   'dialog.keep_open_message':
-    'ਕਿਸੇ ਹੋਰ ਐਪ ਉੱਤੇ ਜਾਣ ਜਾਂ ਸਕ੍ਰੀਨ ਬੰਦ ਹੋਣ ਨਾਲ ਆਵਾਜ਼ ਰੁਕ ਸਕਦੀ ਹੈ ਜਾਂ ਸਿੰਕ ਵਿਗੜ ਸਕਦਾ ਹੈ।\nਜੇ ਹੋਸਟ ਡਿਵਾਈਸ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਚਲੀ ਜਾਵੇ ਤਾਂ ਪੂਰਾ ਰੂਮ ਰੁਕ ਸਕਦਾ ਹੈ।',
+    'ਕਿਸੇ ਹੋਰ ਐਪ ਉੱਤੇ ਜਾਣ ਜਾਂ ਸਕ੍ਰੀਨ ਬੰਦ ਹੋਣ ਨਾਲ YouTube ਟਰੈਕ ਰੁਕ ਸਕਦੇ ਹਨ ਜਾਂ ਉਨ੍ਹਾਂ ਦਾ ਸਿੰਕ ਵਿਗੜ ਸਕਦਾ ਹੈ।\nਜੇ ਹੋਸਟ ਡਿਵਾਈਸ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਚਲੀ ਜਾਵੇ ਤਾਂ ਪੂਰਾ ਰੂਮ ਰੁਕ ਸਕਦਾ ਹੈ।',
   'dialog.keep_open_message_pro':
-    'ਕਿਸੇ ਹੋਰ ਐਪ ਉੱਤੇ ਜਾਣ ਜਾਂ ਸਕ੍ਰੀਨ ਬੰਦ ਹੋਣ ਨਾਲ ਆਵਾਜ਼ ਰੁਕ ਸਕਦੀ ਹੈ ਜਾਂ ਸਿੰਕ ਵਿਗੜ ਸਕਦਾ ਹੈ।',
+    'ਕਿਸੇ ਹੋਰ ਐਪ ਉੱਤੇ ਜਾਣ ਜਾਂ ਸਕ੍ਰੀਨ ਬੰਦ ਹੋਣ ਨਾਲ YouTube ਟਰੈਕ ਰੁਕ ਸਕਦੇ ਹਨ ਜਾਂ ਉਨ੍ਹਾਂ ਦਾ ਸਿੰਕ ਵਿਗੜ ਸਕਦਾ ਹੈ।',
   'dialog.sw_update_title': 'ਅੱਪਡੇਟ',
   'dialog.sw_update_msg': 'ਨਵਾਂ ਵਰਜਨ ਤਿਆਰ ਹੈ\nਅੱਪਡੇਟ ਕਰਨ ਲਈ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ',
   'dialog.sw_update_apply': 'ਲਾਗੂ ਕਰੋ',
@@ -794,6 +794,7 @@ const pa: Record<I18nKey, string> = {
   'pro.suspended_message': 'ਮਦਦ ਲਈ ਰੂਮ ਦੇ ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ।',
   'pro.loading': 'PRO ਰੂਮ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.reconnecting': 'ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
+  'pro.connecting_server': 'ਸਰਵਰ ਨਾਲ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.resume_tap': 'ਪਲੇਬੈਕ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ',
   'pro.pin_title': 'ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ',
   'pro.pin_message': 'ਇਸ PRO ਰੂਮ ਦਾ 8-ਅੰਕਾਂ ਵਾਲਾ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ।',

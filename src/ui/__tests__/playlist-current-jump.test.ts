@@ -205,6 +205,49 @@ describe('playlist current-track jump affordance', () => {
     }
   });
 
+  it('looks at the parent row while the sub-track sits in a closed reveal', () => {
+    const { panel, scroller, list, selection, onActivate } = setup();
+    const entry = Array.from(list.children).find(
+      (child) => child instanceof HTMLElement && child.dataset.queueItemId === QUEUE_B,
+    ) as HTMLElement;
+    const reveal = document.createElement('div');
+    reveal.className = 'reveal-panel sub-playlist-reveal collapsed';
+    reveal.setAttribute('inert', '');
+    const subPlaylist = document.createElement('ul');
+    subPlaylist.className = 'sub-playlist';
+    const subItem = document.createElement('li');
+    subItem.className = 'sub-track-item active';
+    subItem.dataset.subIndex = '3';
+    subItem.getBoundingClientRect = () => domRect(100 + 860 - scroller.scrollTop, 40);
+    subPlaylist.appendChild(subItem);
+    reveal.appendChild(subPlaylist);
+    entry.appendChild(reveal);
+
+    scroller.scrollTop = 540; // Parent is centered, the folded sub-track below.
+    selection.subIndex = 3;
+    const controller = createPlaylistCurrentJumpController({
+      panel,
+      list,
+      scrollContainer: scroller,
+      getSelection: () => selection,
+      isVisible: () => true,
+      onActivate,
+    });
+    try {
+      vi.advanceTimersByTime(16);
+      const button = document.getElementById('btn-playlist-current-track')!;
+      expect(button.classList).not.toContain('show');
+
+      reveal.classList.remove('collapsed');
+      reveal.removeAttribute('inert');
+      controller.afterRender();
+      vi.advanceTimersByTime(16);
+      expect(button.classList).toContain('show');
+    } finally {
+      controller.destroy();
+    }
+  });
+
   it('stays hidden while playlist interactions own the view', () => {
     const { panel, scroller, list, selection, onActivate } = setup();
     let blocked = true;

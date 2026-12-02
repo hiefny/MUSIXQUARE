@@ -464,13 +464,16 @@ for (const { language, width, height } of [
           sublist.innerHTML =
             '<li class="device-subrow"><span class="device-sub-index">1</span>' +
             '<span class="device-sub-name" dir="auto">Phone</span></li>';
-          document.querySelector('#connect-device-list .device-entry')!.appendChild(sublist);
+          const reveal = document.createElement('div');
+          reveal.className = 'reveal-panel device-sublist-reveal';
+          reveal.appendChild(sublist);
+          document.querySelector('#connect-device-list .device-entry')!.appendChild(reveal);
           const style = getComputedStyle(sublist);
           const padding = {
             start: fromRight ? style.paddingRight : style.paddingLeft,
             end: fromRight ? style.paddingLeft : style.paddingRight,
           };
-          sublist.remove();
+          reveal.remove();
           return padding;
         }, rtl),
         'the device sub-list padding',

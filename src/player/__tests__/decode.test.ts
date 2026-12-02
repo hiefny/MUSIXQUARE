@@ -7,6 +7,7 @@ import { LOCAL_LARGE_TRACK_WARNING_BYTES, MSG } from '../../core/constants.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { DEMO_TRACK } from '../../demo/tracks.ts';
+import { t } from '../../i18n/index.ts';
 import { handleData } from '../../network/protocol.ts';
 import {
   getCurrentLoadEpoch,
@@ -948,6 +949,46 @@ describe('host preload activation result (SA-05)', () => {
     await expect(pending).resolves.toBe(false);
     expect(getState('files.current')).toBeNull();
   });
+});
+
+describe('audio-preparing toast', () => {
+  beforeEach(() => {
+    resetState();
+    bus.clear();
+    clearAllManagedTimers();
+    vi.clearAllMocks();
+    mocks.decodeAudioData.mockResolvedValue({ duration: 120 });
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn(() => 'blob:preparing-toast'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: vi.fn(),
+    });
+  });
+
+  // Both paths decode the chosen track into Buffer Mode at the same moment, so
+  // the user sees one plain toast whichever path runs (owner, 2026-12-03).
+  it.each(['direct', 'preload'] as const)(
+    'shows the audio-preparing toast once on the %s decode path',
+    async (path) => {
+      const file = new File([new Uint8Array([1, 2, 3])], `${path}.mp3`, { type: 'audio/mpeg' });
+      const item = makeFileTrack(file);
+      setState('playlist.items', [item]);
+      setCurrentIndex(0);
+      if (path === 'preload') stagePreload(item, file);
+
+      const { loadAndBroadcastFile, loadPreloadedTrack } = await import('../decode.ts');
+      expect(
+        await (path === 'preload'
+          ? loadPreloadedTrack(item.queueItemId)
+          : loadAndBroadcastFile(file, item.queueItemId, 1)),
+      ).toBe(true);
+
+      expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(t('toast.hprecision_sync'));
+    },
+  );
 });
 
 describe('guest preload activation failure recovery', () => {

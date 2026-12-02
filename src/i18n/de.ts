@@ -460,7 +460,6 @@ const de: Record<I18nKey, string> = {
     'In diesem Raum sind bereits 100 Geräte verbunden, einschließlich des Hosts.',
   'network.op_granted': 'Administratorrechte erteilt',
   'network.op_revoked': 'Administratorrechte entzogen',
-  'network.host_waiting': 'Warten auf den Host...',
 
   // Transfer
   'transfer.demo_loading': 'Demo-Titel wird vom Server geladen...',
@@ -553,7 +552,6 @@ const de: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} Titel verschoben',
   'toast.preparing': 'Wird vorbereitet: {{name}}',
   'toast.file_save_error': 'Fehler beim Speichern der Datei: {{name}}',
-  'toast.decoding_audio': 'Audio wird dekodiert...',
   'toast.preparing_next': 'Nächster Titel wird vorbereitet... ({{name}})',
   'toast.preparing_next_pct': 'Nächster Titel wird vorbereitet... {{pct}}%',
   'toast.op_status': 'Berechtigung für {{label}} {{status}}',
@@ -565,7 +563,6 @@ const de: Record<I18nKey, string> = {
     'Nachricht konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
   'toast.host_unresponsive_blocked':
     'Anfrage konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
-  'toast.host_back': 'Das Host-Gerät ist wieder da',
   'toast.announcement_available': 'Neue Ankündigung\nBitte Chatfenster prüfen',
   'toast.copy_failed': 'Kopieren fehlgeschlagen',
   'toast.email_copied': 'E-Mail-Adresse kopiert!',
@@ -608,7 +605,7 @@ const de: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Keine unterstützten Audiodateien gefunden',
   'toast.sync_reset': 'Sync-Versatz zurückgesetzt',
   'toast.stop_sent': 'Stoppanfrage gesendet',
-  'toast.hprecision_sync': 'Präzisionssynchronisierung: Audio wird vorbereitet…',
+  'toast.hprecision_sync': 'Audio wird vorbereitet…',
   'toast.file_ready': 'Deine Datei ist bereit!\nDrücke auf Wiedergabe',
   'toast.sync_not_in_system_audio': 'Sync ist im Systemaudio-Freigabemodus nicht verfügbar',
   'toast.sync_not_ready': 'Noch nicht bereit\nVersuche es gleich erneut',
@@ -698,9 +695,9 @@ const de: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Weiter warten',
   'dialog.keep_open_title': 'Lass die App geöffnet',
   'dialog.keep_open_message':
-    'Wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht, kann der Ton aussetzen oder der Sync nicht mehr stimmen.\nGeht das Host-Gerät in den Hintergrund, kann der ganze Raum stoppen.',
+    'YouTube-Titel können aussetzen oder aus dem Sync geraten, wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht.\nGeht das Host-Gerät in den Hintergrund, kann der ganze Raum stoppen.',
   'dialog.keep_open_message_pro':
-    'Wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht, kann der Ton aussetzen oder der Sync nicht mehr stimmen.',
+    'YouTube-Titel können aussetzen oder aus dem Sync geraten, wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht.',
   'dialog.sw_update_title': 'Update',
   'dialog.sw_update_msg': 'Eine neue Version ist bereit\nLade die Seite neu, um sie anzuwenden',
   'dialog.sw_update_apply': 'Anwenden',
@@ -774,6 +771,7 @@ const de: Record<I18nKey, string> = {
   'pro.suspended_message': 'Bitte wende dich an den Raumbesitzer.',
   'pro.loading': 'PRO-Raum wird geladen...',
   'pro.reconnecting': 'Verbindung wird wiederhergestellt...',
+  'pro.connecting_server': 'Verbindung zum Server wird hergestellt...',
   'pro.resume_tap': 'Tippe, um die Wiedergabe fortzusetzen',
   'pro.pin_title': 'Raumpasswort eingeben',
   'pro.pin_message': 'Gib das 8-stellige Passwort für diesen PRO-Raum ein.',
@@ -888,6 +886,10 @@ const de: Record<I18nKey, string> = {
     'Limit für die netzwerkübergreifende Freigabe erreicht.\nLokale Dateien können weiterhin geteilt werden.',
   'chat.remote_upload_failed_system_message':
     'Datei-Upload über ein anderes Netzwerk fehlgeschlagen\nDie betroffenen Teilnehmer sollten es gleich erneut versuchen',
+  'chat.host_background_system_message': 'Der Host ist im Hintergrund. Der Raum kann instabil sein',
+  'chat.host_unresponsive_system_message':
+    'Das Host-Gerät antwortet nicht. Der Raum kann instabil sein',
+  'chat.host_back_system_message': 'Der Host ist wieder da',
   'chat.pinned_close': 'Ankündigung schließen',
   'chat.cmd_whisper_from': 'Private Nachricht von {{name}}',
   'chat.cmd_whisper_to': 'Private Nachricht an {{name}}',

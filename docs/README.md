@@ -96,6 +96,67 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.852 / v852 train: a page that finds a new version reads the App build floor first and a page below the floor
+  gets the forced update dialog from the start, a page that was away offers the update after its return, and the owner's
+  requests before the deploy (Korean PRO upload status that says finishing, the keep-open notice once per device when
+  YouTube first appears, the guests' host status as chat rows, one audio-preparing toast), a hidden host that refuses a
+  guest's demo entry, one downward reveal for chevron lists, and a connecting loader while a PRO room entry waits
+  (2026-12-02 to 2026-12-03)](design/app-9-0-852-train-2026-12-02.md): before deploy, on the branch
+  `agent/floor-forced-852` (27 commits over main `49e8ad8b`, #659, App 9.0.851) with main `94361cc7` (#661, the 9.0.851
+  release record) merged in; target `app` (57 App runtime paths, the other five Workers 0, no dependency change); the
+  version bump `2ff9206b` is the last runtime commit, and the App build floor stays 851 (`raise_app_build_floor` false,
+  a release operator choice the owner can change). The branch was rebuilt three times before any push, keeping each
+  commit's patch: the hidden-tab commits went before the first bump; later the first bump and report were set aside so
+  the owner's requests, the demo fix and the reveal motion (made on two side branches over `9553861e`) could land before
+  the bump; and last the PRO entry loader (made on a side branch over `74e7821b`) went before the bump `fe3319e0`, which
+  became `2ff9206b`. After 9.0.851 raised the floor to 851, a 9.0.850 tab that had stayed on screen in a Standard room
+  offered the new version with the ordinary dialog (Later and Apply), because the page read the floor only at load and
+  on a return to the foreground. The owner decided on the evening of 2026-12-02 that the update offer reads the floor
+  too and shows the forced dialog first below it, and handed the build and release over the same evening. The offer now
+  waits for a read in flight, starts one through the same once-a-minute gate, or goes by the last floor read; below the
+  floor it hands the waiting worker to the existing forced entry, and a read that fails or passes
+  `APP_BUILD_FLOOR_READ_TIMEOUT_MS` leaves the ordinary dialog. Later that evening the owner chose to fix in this train
+  the brief dialog with Later on a tab that was away, accepting that such a tab offers the update only after its return,
+  also at or above the floor: a page hidden or offline when it finds the worker, or when the read its offer waits for
+  settles, shows no ordinary dialog and takes no prompt lease until it comes back (a read that answers above this build
+  while offline can still show the forced dialog, as before). RO-22 records the offer as a third trigger of the same
+  floor check. Before the deploy the owner asked for four more changes and then two: the Korean PRO upload status says
+  finishing instead of confirming (English already said Finishing upload); since local files now play in the background,
+  the keep-open dialog no longer opens on a room's first media for first-time visitors but the first time a device's
+  playlist holds a YouTube track, for anyone, once per device (record `musixquare-keep-open-seen-v1`, written only once
+  the dialog was shown), with bodies that name YouTube; Standard-room guests lose the host-waiting header loader and the
+  host-back toast and post local chat system rows instead (background after 2 s, unresponsive, back), silent and without
+  an unread count; the direct decode path's high-precision sync toast and the preload path's decoding toast become one
+  plain preparing-audio toast, and `toast.decoding_audio` leaves all 42 catalogs; the account device list and the
+  YouTube playlist track list open and close with the settings Advanced reveal, now the shared `.reveal-panel` rule (the
+  settings panels look the same, and under reduced motion every reveal is instant). The owner also found that a guest
+  with room configuration pressing the demo entry while the Standard host is hidden stopped the whole room; the hidden
+  host now refuses it with `host-command-rejected` like other commands that would start its audio, and the demo exit
+  stays allowed. Early on 2026-12-03 the owner asked for one more change: a device entering a PRO room sat on a blank
+  room screen until its track download began, so the header loading bar now says Connecting to the server...
+  (`pro.connecting_server`, 서버와 연결 중... in Korean, all 42 locales) from the Start-screen entry until the room lands with
+  nothing to download here, or until the track download's own loader takes over with no gap; it also closes on a live
+  system-audio share, a failed entry or the end of the room, never opens on an in-room re-entry, a channel recovery, a
+  background return, a Standard room or the demo, and keeps no timer (RO-47 names it among the header holders). Every
+  code change came after a failing test, and the copy translated into the other 40 locales was pinned in all 42 right
+  after it landed. Independent reviews found and fixed, each after a failing row: two offer faults that could show the
+  dialog with Later first and one that let it through while offline, a keep-open record written before a queued dialog
+  opened, a false host-back row when a guest's own page returned while the host stayed silent (in
+  `src/network/host-presence.ts`), a folded playing track list that held the touch marquee, and an opening list that a
+  queued render rebuilt at full height. A full local gate at `fe3319e0`, before the PRO entry loader, passed all 85
+  steps (830 unit files with 20,828 passed and 1 skipped; 44 related Chromium e2e files with 438 passed and 3 skipped;
+  the WebKit lane with 265 passed and 34 skipped; the WebKit service worker smoke; the candidate with 20 passed and 11
+  skipped; 101 critical paths; nothing failed or flaky). The final run at the bump `2ff9206b` (2026-12-03 03:20 to 04:26 KST) passed all 85 steps too, with 830 unit files and 20,843 tests passed. Left as owner questions or limits: the dialog for
+  an update another tab applied does not read when no read is in flight; a page that finds the worker between the App
+  deploy and the floor raise reads the old floor; with two tabs, Later in one does not cover the other; the host rows
+  play no sound and a host that keeps switching away posts a row pair each time; the Korean body spells YouTube in
+  Hangul, as the owner wrote it, where most Korean strings use the Latin name; the public FAQ and Developers accordions
+  and the admin PRO room rows are not animated in this train; the chevrons keep their own 0.3 s curve; the
+  production-live large-room R2 helper expects no keep-open dialog for local files, which holds only once 9.0.852 is
+  live; the PRO entry loader shows the wait but does not shorten it: a playing room's restore that misses its 1 s clock
+  wait gives up silently, so the download can wait for a later heartbeat, up to about 16 s (read from the code, not
+  measured), left as a follow-up after the 2026-12-06 PRO session because a fix changes PRO playback timing. Nothing
+  was checked on real devices.
 - [App 9.0.851 / v851 train: the PRO clock in the plain RFC 5905 four-timestamp form with integer server stamps (clock
   reply version 2, no compatibility with older apps) and safe across device wall-clock steps, PRO READY clock rounds that
   open with the PREPARE and wait past a slow best, the setup QR spinner fades, nudged desktop carousel chevrons and a

@@ -1,13 +1,21 @@
 /**
  * Keep-the-app-open guidance.
  *
- * A hidden tab can stop its own audio, and in a Standard room a hidden or
- * frozen host can stop the whole room. First-time visitors get one dialog
- * saying so when the room's first media appears; in a PRO room, where the
- * server keeps the room, it leaves out the host sentence. Standard-room guests
- * then see the header loader while the host is in the background or not
- * answering, a toast when it returns, and an offer to leave after a long
- * silence.
+ * Background playback of local files is supported since App 9.0.851, so only
+ * YouTube still needs the app on screen, and in a Standard room a hidden or
+ * frozen host can still stop the whole room. The first time this device's
+ * playlist holds a YouTube track in a started session, it gets one dialog
+ * saying so, whether this user added the track, the host did, or the room had
+ * one on joining; in a PRO room, where the server keeps the room, the dialog
+ * leaves out the host sentence. Once the dialog was shown, the device keeps a
+ * record that it was told and is not told again (owner decision 2026-12-02).
+ * A notice still waiting behind another dialog when the page goes is told on
+ * the next page.
+ *
+ * Standard-room guests also get a chat row in their own chat when the host
+ * goes to the background or stops answering, and another when it returns, and
+ * an offer to leave after a long silence. These rows are local to each guest
+ * and never sent to the room.
  */
 
 import { log } from '../core/log.ts';
@@ -15,61 +23,99 @@ import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
-import { hasAppUseRecord } from '../demo/storage.ts';
+import { announceSystemMessageLocally } from '../chat/protocol.ts';
 import { t } from '../i18n/index.ts';
 import { getHostPresence } from '../network/host-presence.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import type { HostPresence } from '../types/index.ts';
 import { showDialog } from './dialog.ts';
-import { showLoader, showToast } from './toast.ts';
 
-const HOST_WAIT_LOADER_ID = 'host-presence';
-/** A host that only glances at another app should not flash the loader. */
-const BACKGROUND_LOADER_DELAY_MS = 2_000;
-const BACKGROUND_LOADER_TIMER = 'host-presence-loader-delay';
+/** A host that only glances at another app should not post a chat row. */
+const BACKGROUND_NOTICE_DELAY_MS = 2_000;
+const BACKGROUND_NOTICE_TIMER = 'host-presence-notice-delay';
 
-// ─── First media ────────────────────────────────────────────────────
+// ─── First YouTube ──────────────────────────────────────────────────
 
-/** Read at boot, before the Start gesture records this visit as app use. */
-let firstVisit = false;
-let keepOpenOffered = false;
+/** This device's record that it was told; '1' once the dialog was shown. */
+const KEEP_OPEN_SHOWN_KEY = 'musixquare-keep-open-seen-v1';
+/**
+ * This page asked for the notice or found the record. It also covers this
+ * page when local storage cannot be read or written.
+ */
+let keepOpenShown = false;
 
-function offerKeepOpenOnFirstMedia(): void {
-  if (!firstVisit || keepOpenOffered) return;
-  if (!getState('setup.sessionStarted')) return;
-  if (getState('demo.active') || getState('playlist.items').length === 0) return;
-  keepOpenOffered = true;
+function hasShownKeepOpenNotice(): boolean {
+  if (keepOpenShown) return true;
+  try {
+    keepOpenShown = localStorage.getItem(KEEP_OPEN_SHOWN_KEY) === '1';
+  } catch {
+    // Blocked storage: this page still tells only once.
+  }
+  return keepOpenShown;
+}
+
+/**
+ * Written once the dialog settles, not when it is asked for: a dialog queued
+ * behind another one is lost with its page, so this device would never see
+ * it. A page that goes while the dialog is open tells once more.
+ */
+function recordKeepOpenNoticeShown(): void {
+  try {
+    localStorage.setItem(KEEP_OPEN_SHOWN_KEY, '1');
+  } catch {
+    // Blocked storage: a later page may tell again, once.
+  }
+}
+
+function offerKeepOpenOnFirstYouTube(): void {
+  if (keepOpenShown) return;
+  if (!getState('setup.sessionStarted') || getState('demo.active')) return;
+  if (!getState('playlist.items').some((item) => item.type === 'youtube')) return;
+  if (hasShownKeepOpenNotice()) return;
+  keepOpenShown = true;
   showDialog({
     title: t('dialog.keep_open_title'),
     message: t(
       getRoomContext().kind === 'pro' ? 'dialog.keep_open_message_pro' : 'dialog.keep_open_message',
     ),
     buttonText: t('dialog.got_it'),
-  }).catch((error: unknown) => log.warn('[KeepOpen] First-media notice failed', error));
+  })
+    .then((result) => {
+      // A fallback still showed the copy, as a toast.
+      if (result.action !== 'superseded') recordKeepOpenNoticeShown();
+    })
+    .catch((error: unknown) => log.warn('[KeepOpen] First-YouTube notice failed', error));
 }
 
 // ─── Host presence ──────────────────────────────────────────────────
 
-let hostWaitShown = false;
+/**
+ * The away row this guest last posted while the host has been away, or null
+ * when it posted none. One row per change: going silent after the background
+ * row posts once more, and answering again from the background adds nothing.
+ */
+let awayNotice: Exclude<HostPresence, 'ok'> | null = null;
 let leaveOffer: AbortController | null = null;
 
-function showHostWait(): void {
-  clearManagedTimer(BACKGROUND_LOADER_TIMER);
-  if (hostWaitShown) return;
-  hostWaitShown = true;
-  // Nothing else in the room can progress while the host is away, so this
-  // loader stays in front of any transfer the guest is also running. Waiting
-  // has no progress to show, so its bar stays empty, like a preparing loader.
-  showLoader(true, t('network.host_waiting'), HOST_WAIT_LOADER_ID, { priority: true });
+function postHostBackground(): void {
+  if (awayNotice !== null || getHostPresence() !== 'background') return;
+  awayNotice = 'background';
+  announceSystemMessageLocally('chat.host_background_system_message');
 }
 
-/** Returns whether the loader was on screen. */
-function hideHostWait(): boolean {
-  clearManagedTimer(BACKGROUND_LOADER_TIMER);
-  if (!hostWaitShown) return false;
-  hostWaitShown = false;
-  showLoader(false, undefined, HOST_WAIT_LOADER_ID);
-  return true;
+function postHostUnresponsive(): void {
+  clearManagedTimer(BACKGROUND_NOTICE_TIMER);
+  if (awayNotice === 'unresponsive') return;
+  awayNotice = 'unresponsive';
+  announceSystemMessageLocally('chat.host_unresponsive_system_message');
+}
+
+/** Ends the away episode; a reset of the connection posts no return. */
+function endHostAway(cause: 'host' | 'reset'): void {
+  clearManagedTimer(BACKGROUND_NOTICE_TIMER);
+  const posted = awayNotice !== null;
+  awayNotice = null;
+  if (posted && cause === 'host') announceSystemMessageLocally('chat.host_back_system_message');
 }
 
 function withdrawLeaveOffer(): void {
@@ -109,21 +155,15 @@ function handlePresenceChanged(
 ): void {
   if (next !== 'unresponsive') withdrawLeaveOffer();
   if (next === 'ok') {
-    if (hideHostWait() && cause === 'host') showToast(t('toast.host_back'));
+    endHostAway(cause);
     return;
   }
   if (next === 'unresponsive') {
-    showHostWait();
+    postHostUnresponsive();
     return;
   }
-  if (!hostWaitShown) {
-    setManagedTimer(
-      BACKGROUND_LOADER_TIMER,
-      () => {
-        if (getHostPresence() !== 'ok') showHostWait();
-      },
-      BACKGROUND_LOADER_DELAY_MS,
-    );
+  if (awayNotice === null) {
+    setManagedTimer(BACKGROUND_NOTICE_TIMER, postHostBackground, BACKGROUND_NOTICE_DELAY_MS);
   }
 }
 
@@ -134,15 +174,11 @@ let initialized = false;
 export function initKeepOpenNotice(): void {
   if (initialized) return;
   initialized = true;
-  firstVisit = !hasAppUseRecord();
-  bus.on('state:playlist.items', offerKeepOpenOnFirstMedia);
-  bus.on('state:demo.active', offerKeepOpenOnFirstMedia);
+  bus.on('state:playlist.items', offerKeepOpenOnFirstYouTube);
+  bus.on('state:demo.active', offerKeepOpenOnFirstYouTube);
   // A guest joining a room with media gets the playlist before its session
   // counts as started, so check again once it does.
-  bus.on('state:setup.sessionStarted', offerKeepOpenOnFirstMedia);
+  bus.on('state:setup.sessionStarted', offerKeepOpenOnFirstYouTube);
   bus.on('host-presence:changed', handlePresenceChanged);
   bus.on('host-presence:long-unresponsive', offerToLeave);
-  bus.on('i18n:changed', () => {
-    if (hostWaitShown) showLoader(true, t('network.host_waiting'), HOST_WAIT_LOADER_ID);
-  });
 }

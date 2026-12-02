@@ -66,6 +66,7 @@ async function openPage(browser: Browser, pageErrors: string[]): Promise<Page> {
       localStorage.setItem('musixquare-lang', 'en');
       localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
       localStorage.setItem('musixquare-app-used-v1', '1');
+      localStorage.setItem('musixquare-keep-open-seen-v1', '1');
     } catch {
       // Opaque documents have no storage.
     }

@@ -452,6 +452,9 @@ const kn: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message': 'ದೂರಸ್ಥ ಹಂಚಿಕೆ ಮಿತಿ ತಲುಪಿದೆ.\nಸ್ಥಳೀಯ ಫೈಲ್ ಹಂಚಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿದೆ.',
   'chat.remote_upload_failed_system_message':
     'ದೂರಸ್ಥ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ವಿಫಲವಾಗಿದೆ\nದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕು',
+  'chat.host_background_system_message': 'ಹೋಸ್ಟ್ ಹಿನ್ನೆಲೆಯಲ್ಲಿದ್ದಾರೆ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
+  'chat.host_unresponsive_system_message': 'ಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
+  'chat.host_back_system_message': 'ಹೋಸ್ಟ್ ಮರಳಿ ಬಂದಿದ್ದಾರೆ',
   'chat.pinned_close': 'ಸೂಚನೆಯನ್ನು ಮುಚ್ಚಿ',
   'chat.cmd_whisper_from': '{{name}} ಅವರಿಂದ ಖಾಸಗಿ ಸಂದೇಶ',
   'chat.cmd_whisper_to': '{{name}} ಅವರಿಗೆ ಖಾಸಗಿ ಸಂದೇಶ',
@@ -545,7 +548,6 @@ const kn: Record<I18nKey, string> = {
   'network.session_full_detail': 'ಈ ರೂಮ್‌ನಲ್ಲಿ ಹೋಸ್ಟ್ ಸೇರಿ ಗರಿಷ್ಠ 100 ಸಾಧನಗಳು ಈಗಾಗಲೇ ಸಂಪರ್ಕಗೊಂಡಿವೆ.',
   'network.op_granted': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ನೀಡಲಾಗಿದೆ',
   'network.op_revoked': 'ನಿರ್ವಾಹಕ ಅನುಮತಿ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
-  'network.host_waiting': 'ಹೋಸ್ಟ್‌ಗಾಗಿ ನಿರೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ...',
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ಪ್ಲೇ ಆಗುತ್ತಿರುವಾಗ ಸ್ಕ್ರೀನ್‌ಸೇವರ್ ಲಭ್ಯವಿಲ್ಲ',
@@ -561,7 +563,6 @@ const kn: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸರಿಸಲಾಗಿದೆ',
   'toast.preparing': 'ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ: {{name}}',
   'toast.file_save_error': 'ಫೈಲ್ ಉಳಿಸುವಲ್ಲಿ ದೋಷ: {{name}}',
-  'toast.decoding_audio': 'ಆಡಿಯೊ ಡಿಕೋಡ್ ಆಗುತ್ತಿದೆ...',
   'toast.preparing_next': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ... ({{name}})',
   'toast.preparing_next_pct': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ... {{pct}}%',
   'toast.op_status': '{{label}} ಅನುಮತಿ {{status}}',
@@ -570,7 +571,6 @@ const kn: Record<I18nKey, string> = {
   'toast.host_background_blocked': 'ಹೋಸ್ಟ್ ಸಾಧನ ಹಿನ್ನೆಲೆಯಲ್ಲಿದೆ\nಹೋಸ್ಟ್ ಆ್ಯಪ್ ಅನ್ನು ಮತ್ತೆ ತೆರೆದ ನಂತರ ನಿಯಂತ್ರಿಸಬಹುದು',
   'toast.host_unresponsive_chat': 'ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
   'toast.host_unresponsive_blocked': 'ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
-  'toast.host_back': 'ಹೋಸ್ಟ್ ಸಾಧನ ಮರಳಿ ಬಂದಿದೆ',
   'toast.announcement_available': 'ಹೊಸ ಸೂಚನೆ ಇದೆ\nಚಾಟ್ ಫಲಕ ಪರಿಶೀಲಿಸಿ',
   'toast.copy_failed': 'ನಕಲಿಸಲಾಗಲಿಲ್ಲ',
   'toast.email_copied': 'ಇಮೇಲ್ ವಿಳಾಸ ನಕಲಿಸಲಾಗಿದೆ!',
@@ -614,7 +614,7 @@ const kn: Record<I18nKey, string> = {
   'dialog.continue': 'ಮುಂದುವರಿಸಿ',
   'toast.sync_reset': 'ಸಿಂಕ್ ಆಫ್‌ಸೆಟ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ',
   'toast.stop_sent': 'ನಿಲ್ಲಿಸುವ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ',
-  'toast.hprecision_sync': 'ಹೆಚ್ಚಿನ ನಿಖರತೆಯ ಸಿಂಕ್: ಆಡಿಯೊ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',
+  'toast.hprecision_sync': 'ಆಡಿಯೊ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',
   'toast.file_ready': 'ನಿಮ್ಮ ಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ!\nಪ್ಲೇ ಬಟನ್ ಒತ್ತಿರಿ',
   'toast.sync_not_in_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮೋಡ್‌ನಲ್ಲಿ ಸಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ',
   'toast.sync_not_ready': 'ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
@@ -728,9 +728,9 @@ const kn: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ಕಾಯುತ್ತಿರಿ',
   'dialog.keep_open_title': 'ಆ್ಯಪ್ ಅನ್ನು ತೆರೆದೇ ಇಡಿ',
   'dialog.keep_open_message':
-    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ ಧ್ವನಿ ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.\nಹೋಸ್ಟ್ ಸಾಧನ ಹಿನ್ನೆಲೆಗೆ ಹೋದರೆ ಇಡೀ ರೂಮ್ ನಿಲ್ಲಬಹುದು.',
+    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ YouTube ಟ್ರ್ಯಾಕ್‌ಗಳು ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.\nಹೋಸ್ಟ್ ಸಾಧನ ಹಿನ್ನೆಲೆಗೆ ಹೋದರೆ ಇಡೀ ರೂಮ್ ನಿಲ್ಲಬಹುದು.',
   'dialog.keep_open_message_pro':
-    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ ಧ್ವನಿ ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.',
+    'ಬೇರೆ ಆ್ಯಪ್‌ಗೆ ಬದಲಾಯಿಸಿದರೆ ಅಥವಾ ಪರದೆ ಆಫ್ ಆದರೆ YouTube ಟ್ರ್ಯಾಕ್‌ಗಳು ನಿಲ್ಲಬಹುದು ಅಥವಾ ಸಿಂಕ್ ತಪ್ಪಬಹುದು.',
   'dialog.sw_update_title': 'ನವೀಕರಿಸಿ',
   'dialog.sw_update_msg': 'ಹೊಸ ಆವೃತ್ತಿ ಸಿದ್ಧವಾಗಿದೆ\nನವೀಕರಿಸಲು ರಿಫ್ರೆಶ್ ಮಾಡಿ',
   'dialog.sw_update_apply': 'ಅನ್ವಯಿಸಿ',
@@ -796,6 +796,7 @@ const kn: Record<I18nKey, string> = {
   'pro.suspended_message': 'ಸಹಾಯಕ್ಕಾಗಿ ರೂಮ್ ಮಾಲೀಕರನ್ನು ಕೇಳಿ.',
   'pro.loading': 'PRO ರೂಮ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'pro.reconnecting': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
+  'pro.connecting_server': 'ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.resume_tap': 'ಪ್ಲೇಬ್ಯಾಕ್ ಪುನರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'pro.pin_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'pro.pin_message': 'ಈ PRO ರೂಮ್‌ನ 8-ಅಂಕಿಯ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',

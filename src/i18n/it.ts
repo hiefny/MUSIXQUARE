@@ -471,6 +471,11 @@ const it: Record<I18nKey, string> = {
     'Limite di condivisione remota raggiunto.\nPuoi continuare a condividere file in locale.',
   'chat.remote_upload_failed_system_message':
     'Impossibile caricare il file remoto\nI partecipanti remoti possono riprovare tra qualche istante',
+  'chat.host_background_system_message':
+    'L’host è in background. La stanza potrebbe essere instabile',
+  'chat.host_unresponsive_system_message':
+    'Il dispositivo dell’host non risponde. La stanza potrebbe essere instabile',
+  'chat.host_back_system_message': 'L’host è tornato',
   'chat.pinned_close': 'Chiudi avviso',
   'chat.cmd_whisper_from': 'Messaggio privato da {{name}}',
   'chat.cmd_whisper_to': 'Messaggio privato per {{name}}',
@@ -569,7 +574,6 @@ const it: Record<I18nKey, string> = {
     'Questa stanza ha già raggiunto il massimo di 100 dispositivi connessi, incluso quello dell’host.',
   'network.op_granted': 'Ti sono stati concessi i permessi di amministratore',
   'network.op_revoked': 'I permessi di amministratore sono stati revocati',
-  'network.host_waiting': 'In attesa dell’host...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube':
@@ -586,7 +590,6 @@ const it: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} tracce spostate',
   'toast.preparing': 'Preparazione: {{name}}',
   'toast.file_save_error': 'Errore di salvataggio del file: {{name}}',
-  'toast.decoding_audio': 'Decodifica audio in corso...',
   'toast.preparing_next': 'Preparazione traccia successiva... ({{name}})',
   'toast.preparing_next_pct': 'Preparazione traccia successiva... {{pct}}%',
   'toast.op_status': 'Permessi di {{label}} {{status}}',
@@ -598,7 +601,6 @@ const it: Record<I18nKey, string> = {
     'Impossibile inviare il messaggio\nIl dispositivo dell’host non risponde',
   'toast.host_unresponsive_blocked':
     'Impossibile inviare la richiesta\nIl dispositivo dell’host non risponde',
-  'toast.host_back': 'Il dispositivo dell’host è di nuovo attivo',
   'toast.announcement_available': 'Nuovo avviso\nControlla la chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -647,7 +649,7 @@ const it: Record<I18nKey, string> = {
   'dialog.continue': 'Continua',
   'toast.sync_reset': 'Offset di sincronizzazione azzerato',
   'toast.stop_sent': 'Richiesta di arresto inviata',
-  'toast.hprecision_sync': 'Sincronizzazione ad alta precisione: preparazione dell’audio…',
+  'toast.hprecision_sync': 'Preparazione dell’audio…',
   'toast.file_ready': 'Il file è pronto!\nPremi il pulsante Riproduci',
   'toast.sync_not_in_system_audio': 'Sincronizzazione non disponibile con l’audio di sistema',
   'toast.sync_not_ready': 'Non ancora pronto\nRiprova tra qualche istante',
@@ -768,9 +770,9 @@ const it: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Continua ad aspettare',
   'dialog.keep_open_title': 'Tieni l’app aperta',
   'dialog.keep_open_message':
-    'Se passi a un’altra app o lo schermo si spegne, l’audio può interrompersi o perdere la sincronizzazione.\nSe il dispositivo dell’host passa in background, l’intera stanza può fermarsi.',
+    'Le tracce di YouTube possono interrompersi o perdere la sincronizzazione se passi a un’altra app o lo schermo si spegne.\nSe il dispositivo dell’host passa in background, l’intera stanza può fermarsi.',
   'dialog.keep_open_message_pro':
-    'Se passi a un’altra app o lo schermo si spegne, l’audio può interrompersi o perdere la sincronizzazione.',
+    'Le tracce di YouTube possono interrompersi o perdere la sincronizzazione se passi a un’altra app o lo schermo si spegne.',
   'dialog.sw_update_title': 'Nuovo aggiornamento',
   'dialog.sw_update_msg': 'È disponibile una nuova versione\nAggiorna la pagina per applicarla',
   'dialog.sw_update_apply': 'Applica',
@@ -845,6 +847,7 @@ const it: Record<I18nKey, string> = {
   'pro.suspended_message': 'Chiedi aiuto al proprietario della stanza.',
   'pro.loading': 'Caricamento stanza PRO...',
   'pro.reconnecting': 'Riconnessione...',
+  'pro.connecting_server': 'Connessione al server...',
   'pro.resume_tap': 'Tocca per riprendere la riproduzione',
   'pro.pin_title': 'Password della stanza',
   'pro.pin_message': 'Inserisci la password di 8 cifre di questa stanza PRO.',

@@ -199,6 +199,31 @@ describe('completed translation factual contracts', () => {
     );
   });
 
+  it('says in every locale that a PRO room entry is still connecting to the server', () => {
+    // The header loading bar from a PRO room entry until the room is usable
+    // (owner request 2026-12-03): one short line in the locale's own word for
+    // the server, ended the way the locale ends its other PRO progress lines.
+    const key = 'pro.connecting_server';
+    const dictionaries: Readonly<Record<string, Readonly<Record<string, string>>>> =
+      APP_DICTIONARIES;
+    expect(dictionaries.ko?.[key]).toBe('서버와 연결 중...');
+    expect(dictionaries.en?.[key]).toBe('Connecting to the server...');
+    expect(Object.keys(dictionaries)).toHaveLength(42);
+
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
+      const text = dictionary[key] ?? '';
+      expect(text, `${language}.${key}`).not.toBe('');
+      expect(text.trim(), `${language}.${key} spacing`).toBe(text);
+      expect(text, `${language}.${key} one plain line`).not.toMatch(/[\r\n<>]|\{\{/u);
+      expect(text, `${language}.${key} dash`).not.toMatch(/[–—]/u);
+      const ellipsis = dictionary['pro.reconnecting']?.endsWith('…') ? '…' : '...';
+      expect(text.endsWith(ellipsis), `${language}.${key} ends with ${ellipsis}`).toBe(true);
+      if (language !== 'en') {
+        expect(text, `${language}.${key} English copy`).not.toBe(dictionaries.en?.[key]);
+      }
+    }
+  });
+
   it('gives the Standard wrong-password lockout its own copy in every locale', () => {
     const english = APP_DICTIONARIES.en;
     const keys = [

@@ -3575,6 +3575,68 @@ RO-58 owner-in-place
     navigation wait and the dialog. It holds no dialog, prompt, phase, reload or timer state; a
     failed or offline read shows nothing and is never retried by itself.
 
+  Since App 9.0.852 (owner decision 2026-12-02: a page that stayed on screen after the floor rose
+  offered the new worker with the ordinary dialog with Later, because it read the floor only at
+  load and on returns):
+  - The update offer is a third trigger of the same check (`floorForUpdateOffer` in
+    `sw-register.ts`), not a second reader. In `handleWaitingWorker`'s ordinary path, after the
+    quiet promotions, the Later and presentation-failure checks and the startup quiet wait, and
+    before the prompt lease, it waits for the read in flight (no second read), else asks the
+    check for a read under the check's own conditions and gate (the same claim and settle, the
+    same abort on hide and the same `APP_BUILD_FLOOR_READ_TIMEOUT_MS` deadline, so still at most
+    two starts and one spent read a window, no timer and no retry), else goes by the last floor
+    a read gave in this page. The check keeps that floor as soon as a read lands, before its
+    start wait, so a worker offered in that window (the startup race) goes by it. Below the
+    floor the offer calls the forced entry with `{ admitted: true, returnCode: null }`; when that
+    latches, the offer ends and the forced entry presents the worker through
+    `forcedMachine.present`, so the dialog with Later is never shown first. A failed or
+    timed-out read, a floor this build meets and a loop-guard refusal leave the ordinary offer
+    as it was, at most one read deadline later. After waiting for a read the offer re-checks the
+    latch, the controller, the worker and the prompt phase, as after its other waits. The latch
+    and phase checks overlap on purpose: a forced entry that latches while this worker waits
+    presents it through this machine, which sets the phase to `prompting`, so either check ends
+    the stale offer; the latch check alone covers a latch whose presentation failed (the phase
+    back to passive), and the offer checks the latch once more after it takes the lease. The only
+    state added is the read's answer (shared by the offers that wait for it) and the last floor.
+  - A page that is hidden or offline when its offer reaches the floor step starts no read for
+    it, as on the check's other triggers (a hidden page's read can be suspended with it, and an
+    offline page gets no answer), and since the owner's second decision of 2026-12-02 (about
+    22:1x KST, given to B) the offer waits for the return: `floorForUpdateOffer` gives such a
+    page no floor, so the offer (`settledFloor`) shows no dialog and takes no prompt lease while
+    away, and on the next return trigger goes by the floor that return gives (the return's read,
+    or the last floor when the gate refuses that read), with the offer's usual re-checks (the
+    latch, the controller, the worker, the prompt phase, a replacement). Below the floor the
+    forced dialog is then the first and only one; at or above it, or with no floor known, the
+    ordinary dialog, and only then the prompt lease. This replaces the earlier choice (review of
+    1694a2ea, R1) to offer such a page by the last floor while away, which showed the dialog
+    with Later at the return until the return read replaced it. The cost the owner accepted: a
+    tab that is hidden when the worker installs offers it only after it comes back, also at or
+    above the floor, and a visible tab that wants the lease meanwhile gets it first.
+  - A read the offer already waits for does not let the ordinary dialog through while the page
+    is away when it settles, whatever it answered: one the page abandons on hide, or loses
+    offline, gives no floor, and one that still answers after the page went offline only sets
+    the last floor (since the review of cf372ecf; before, that floor let the dialog with Later
+    and the lease through while offline). The offer waits the same way for the next return
+    trigger, and then goes by the return's read, or by that floor when the gate refuses the
+    return read. The three return triggers (`checkOnReturn`) read first and then let such offers
+    go on: no listener, timer or read is added, and an offer resumed while the page is still
+    away waits for the next one.
+  - Not held back (older than App 9.0.852, left as it was in the review of cf372ecf): a page
+    that is on screen at the floor step and leaves during the prompt election that follows (one
+    Web Locks round trip, or the 50 ms election wait without them) still takes the lease and
+    gets its dialog while away, as before. The hold applies to a page away at the floor step or
+    when the read it waits for settles.
+  - The activated-elsewhere offer (`offerActivatedUpdate`, a room or the demo while another tab
+    applies the worker) waits the same way for a read already in flight, and on a page away
+    (hidden or offline) for its return (the return's read, else the last floor), and below the
+    floor asks the forced entry instead of showing its dialog with Later. It starts no read: on
+    a visible, online page with none in flight it shows its dialog as before (T17; whether it
+    should read is an open owner question).
+  - Not covered (open, for the owner): a page on screen that found the worker, and read the old
+    floor, before a release raised the floor (Production Release raises it after the App deploy
+    and its checks) shows the ordinary dialog correctly and never reads again until a return,
+    a reload or a refusal.
+
   `guard:navigation-sinks` counts the one literal in the sink and the one in the hard reset's own
   promotion, the four calls of the sink (Apply and Apply to a replacement in `handleWaitingWorker`,
   the quiet promotions in `activateWhenQuiet`, the logo port in `claimForHardReset`), and keeps
@@ -3588,10 +3650,11 @@ RO-58 owner-in-place
   other tabs through the prompt lease, and refusals below the App build floor through the
   forced-update port in `src/core/app-build.ts` (the PRO entry from forced update Inc 5, the
   Standard signaling transport from Inc 6), and the machine's own start and resume floor check
-  (Inc 7).
+  (Inc 7; since App 9.0.852 also run by its update offer).
 - **Lifecycle operations:** `SKIP_WAITING`, `reg.update()` (also once each time the forced
   latch's floor rises), the reload, completion markers, the forced update's loop-guard key, and
-  the start and resume check's floor read (started through its gate, aborted on hide).
+  the start and resume check's floor read (started through its gate by its triggers and, since
+  App 9.0.852, the update offer; aborted on hide).
 - **Deadline owner:** the update machine (with the Chromium rule that `SKIP_WAITING` waits until
   page loads settle: the startup prompt, the quiet promotions and the logo port all follow it)
   and, for the logo reset, the navigation owner's prepare window. Since Phase 2 C6-8 the logo
@@ -3603,7 +3666,8 @@ RO-58 owner-in-place
   promotion: after it aborts nothing is promoted or awaited, and an Apply in flight is waited for
   until it aborts. The start and resume floor read has one deadline,
   `APP_BUILD_FLOOR_READ_TIMEOUT_MS`, and no retry: a failed read waits for the next trigger (in
-  the next window when it was spent).
+  the next window when it was spent). Since App 9.0.852 the update offer waits for a read no
+  longer than that deadline, which it does not copy: it waits for the read itself.
 - **Timing-constant home:** `src/core/navigation-contract.ts` (the next-document markers
   `SW_UPDATE_KEY`, `SW_CONTROLLER_CONFIRMED_KEY`, `UPDATE_COMPLETION_KEY` and, since forced
   update Inc 5, `FORCED_UPDATE_APPLY_KEY`; the lazy
@@ -3694,6 +3758,40 @@ RO-58 owner-in-place
     the production candidate browser suite (CI), `e2e/forced-update-resume.test.ts`: a return
     reads once per window and shows the forced dialog below the floor (Escape and Back keep it),
     and a forced Apply on a controlled page reloads once into a guarded document.
+  - The update offer's floor read (App 9.0.852): the transition test file's "the floor read when
+    the page finds a new version (App 9.0.852)" rows T1 to T17, and `sw-register.test.ts` C19
+    and C20 (the forced dialog's options, and no dialog with Later asked for, on a page visible
+    at the install or hidden then; C20 also no prompt lease written). Supersession: T4 (a read
+    in flight is waited for, with no second read), T5 and T13 (the gate refuses after a spent
+    read and the last floor decides: the start read's 786 during its start wait, an offer
+    read's 785 within its minute, the load read's 785 on a return within its minute, and the
+    load read's 786 on a return inside its start wait, which gives the forced dialog first,
+    also for the activated-elsewhere offer in a room) and T6 (the startup race, with the start
+    read landed or still in flight). User pause/stop: T7 (the loop guard leaves the ordinary
+    dialog). Teardown: T3 (a failed read gives the ordinary dialog at once, one with no answer
+    at its deadline) and T14 (a page that never returns: no dialog and no lease). Visibility:
+    T9 and C20 (a page hidden or offline when the worker installs: no read, no dialog and no
+    lease while away; the return read gives the forced dialog only), T12 (the same at or above
+    the floor: the ordinary dialog after the return read) and T10 (a read the offer waits for,
+    abandoned on hide or lost offline: nothing while away, the return read decides; or one that
+    still answers 0 after the page went offline: nothing while offline, then the gate-refused
+    return goes by that 0). The prompt lease: T2 (held while the ordinary dialog is open), T8 (a
+    tab without it shows nothing at or above the floor, and the forced dialog below it), T12
+    (written only after the return), T15 (a visible tab takes it while this tab is hidden: this
+    tab writes none and shows nothing, also after its return) and the two T4 rows on a newer
+    worker and a refusal during the read (the stale offer takes no lease). The offer waits for
+    its own read: T1 with a read that lands 400 ms later. The activated-elsewhere offer: T11 (it
+    waits for the read in flight, also through a hide, or a read that answers while offline),
+    T16 (hidden or offline in a room when another tab applies: nothing while away, the return
+    read decides forced or ordinary) and T17 (visible and online with no read in flight: no
+    read, the ordinary dialog). T1 to T8 and C19 failed on main 49e8ad8b (App 9.0.851); T10 and
+    T11 failed on 1694a2ea; T9 (rewritten: it had pinned the dialog with Later while away), T12
+    to T16 and C20 failed on 5fa82c08; the T10 row whose read answers while offline failed on
+    cf372ecf. The review of cf372ecf added the offline T11 and T16 rows, the T13 rows at 786,
+    T17 and C20's lease check, which passed on it and fail under code mutations that the
+    earlier rows let through (an away check for hidden pages only, ignoring the last floor on a
+    return, dropping the activated offer's forced branch, a read started by that offer, an offer
+    that ignores the return read).
 - **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
   activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
   removed in a later Phase 3 release after two clean production update cycles, which leaves the
@@ -3875,7 +3973,9 @@ RO-58 owner-in-place
   body children, follows fullscreen changes through `onFullscreenSurfaceHostChange`, and moves the
   overlay back when it settles; it never requests or exits fullscreen. The app shell wires both
   through `setSessionResetWindowLayer`. Element-local writers (`src/player/video.ts`, `src/ui/playlist-removal.ts`,
-  `src/ui/setup-shared.ts` and others) lock their own subtrees and are out of scope.
+  `src/ui/setup-shared.ts` and others) lock their own subtrees and are out of scope. Since App
+  9.0.852 `src/ui/reveal-panel.ts` is one of them: a closed downward reveal (a device or playlist
+  track list) makes only its own content inert.
 - **Target single owner:** unchanged.
 - **Allowed requesters:** surfaces that cover the page, each with its own owner key.
 - **Lifecycle operations:** claim, release.
@@ -4589,12 +4689,15 @@ entry needs the owner's acceptance and is not implied by this registry.
   wrong or stuck header text exists.
 - **Allowed requesters:** the files above, pinned per file by the resource-ownership guard (CHECK
   8). Anything that can overlap the foreground load shows its own named holder: PRO transfers
-  (`src/pro-room/runtime.ts`, `src/player/transport.ts`), a background preload receive
-  (`src/storage/preload.ts`; the receive a PLAY waits for writes `_default`), remote uploads
-  (`src/share/remote-share.ts`), the host-wait notice (`src/ui/keep-open-notice.ts`, priority),
-  YouTube info fetches (`src/youtube/player.ts`, `src/youtube/standard-playlist.ts`), the route
-  check (`src/player/playback.ts`) and the Standard operator uplink (`src/ui/toast.ts`). A no-ID
-  hide never removes a named holder.
+  and a PRO room entry's wait for the server (`src/pro-room/runtime.ts`, `src/player/transport.ts`;
+  since App 9.0.852 the entry's holder closes once the track download's holder is up), a
+  background preload receive (`src/storage/preload.ts`; the receive a PLAY waits for writes
+  `_default`), remote uploads (`src/share/remote-share.ts`), YouTube info fetches
+  (`src/youtube/player.ts`, `src/youtube/standard-playlist.ts`), the route check
+  (`src/player/playback.ts`) and the Standard operator uplink (`src/ui/toast.ts`). A no-ID hide
+  never removes a named holder. The host-wait holder of `src/ui/keep-open-notice.ts`, the only
+  priority holder, ended in App 9.0.852: guests now get chat rows about the host instead (owner
+  decision 2026-12-02).
 - **Lifecycle operations:** show with text, update progress, hide.
 - **Deadline owner:** none; each load's own deadlines end it, and the reset only repaints.
 - **Timing-constant home:** `src/ui/toast.ts` (`loader-reset`, 400 ms).
@@ -4706,7 +4809,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   started it ended drops it and reads again. The edge cache is a reader's cache with one lifetime,
   not a writer. A setter's or reporter's answer refreshes its own isolate's cached view. Since
   forced update Inc 7 the client read's one product caller is the page's start and resume check
-  (RO-22), at most two reads per page per minute.
+  (RO-22; since App 9.0.852 the update offer also runs it, through the same gate), at most two
+  reads per page per minute.
 
 - **Target single owner:** reached. A new writer goes through `updateAppBuildFloor` or
   `reportLiveAppBuild`; nothing else posts to the object's floor paths.

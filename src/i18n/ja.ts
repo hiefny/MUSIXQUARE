@@ -455,7 +455,6 @@ const ja: Record<I18nKey, string> = {
     'このルームには、ホストを含め最大100台のデバイスがすでに接続されています。',
   'network.op_granted': '管理者権限が付与されました',
   'network.op_revoked': '管理者権限が解除されました',
-  'network.host_waiting': 'ホストの応答を待っています...',
 
   // Transfer
   'transfer.demo_loading': 'サーバーからデモトラックを読み込み中...',
@@ -540,7 +539,6 @@ const ja: Record<I18nKey, string> = {
   'toast.moved_tracks': 'トラックを{{count}}件移動しました',
   'toast.preparing': '準備中: {{name}}',
   'toast.file_save_error': 'ファイル保存エラー: {{name}}',
-  'toast.decoding_audio': 'オーディオをデコード中...',
   'toast.preparing_next': '次のトラックを準備中... ({{name}})',
   'toast.preparing_next_pct': '次のトラックを準備中... {{pct}}%',
   'toast.op_status': '{{label}}の管理者権限：{{status}}',
@@ -552,7 +550,6 @@ const ja: Record<I18nKey, string> = {
     'メッセージを送信できませんでした\nホストデバイスが応答していません',
   'toast.host_unresponsive_blocked':
     'リクエストを送信できませんでした\nホストデバイスが応答していません',
-  'toast.host_back': 'ホストデバイスが復帰しました',
   'toast.announcement_available': '新しいお知らせがあります\nチャット欄を確認してください',
   'toast.copy_failed': 'コピーできませんでした',
   'toast.email_copied': 'メールアドレスをコピーしました！',
@@ -594,7 +591,7 @@ const ja: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': '追加できるオーディオファイルがありません',
   'toast.sync_reset': '同期オフセットをリセットしました',
   'toast.stop_sent': '停止リクエストを送信しました',
-  'toast.hprecision_sync': '高精度同期: オーディオを準備中...',
+  'toast.hprecision_sync': 'オーディオを準備しています...',
   'toast.file_ready': 'ファイルの準備ができました！\n再生ボタンを押してください',
   'toast.sync_not_in_system_audio': 'システムオーディオ共有モードでは同期を利用できません',
   'toast.sync_not_ready': 'まだ準備中です\nしばらくしてからもう一度お試しください',
@@ -680,9 +677,9 @@ const ja: Record<I18nKey, string> = {
   'dialog.keep_waiting': '待ち続ける',
   'dialog.keep_open_title': 'アプリを開いたままお使いください',
   'dialog.keep_open_message':
-    '他のアプリに切り替えたり画面がオフになったりすると、音が止まったり同期がずれたりすることがあります。\nホストデバイスがバックグラウンドに移動すると、ルーム全体が止まることがあります。',
+    'YouTubeのトラックは、他のアプリに切り替えたり画面がオフになったりすると、止まったり同期がずれたりすることがあります。\nホストデバイスがバックグラウンドに移動すると、ルーム全体が止まることがあります。',
   'dialog.keep_open_message_pro':
-    '他のアプリに切り替えたり画面がオフになったりすると、音が止まったり同期がずれたりすることがあります。',
+    'YouTubeのトラックは、他のアプリに切り替えたり画面がオフになったりすると、止まったり同期がずれたりすることがあります。',
   'dialog.sw_update_title': 'アップデート',
   'dialog.sw_update_msg':
     '新しいバージョンの準備ができました\nページを再読み込みするとアップデートが適用されます',
@@ -756,6 +753,7 @@ const ja: Record<I18nKey, string> = {
   'pro.suspended_message': 'ルームのオーナーにお問い合わせください。',
   'pro.loading': 'PROルームを読み込み中...',
   'pro.reconnecting': '再接続中...',
+  'pro.connecting_server': 'サーバーに接続中...',
   'pro.resume_tap': 'タップして再生を続ける',
   'pro.pin_title': 'ルームのパスワードを入力',
   'pro.pin_message': 'このPROルームの8桁のパスワードを入力してください。',
@@ -870,6 +868,11 @@ const ja: Record<I18nKey, string> = {
     'リモート共有の上限に達しました。\nローカルファイルの共有は引き続き利用できます。',
   'chat.remote_upload_failed_system_message':
     'リモートファイルのアップロードに失敗しました\nリモート参加者はしばらくしてからもう一度お試しください',
+  'chat.host_background_system_message':
+    'ホストがバックグラウンドにいます。ルームが不安定になることがあります',
+  'chat.host_unresponsive_system_message':
+    'ホストデバイスが応答していません。ルームが不安定になることがあります',
+  'chat.host_back_system_message': 'ホストが戻ってきました',
   'chat.pinned_close': 'お知らせを閉じる',
   'chat.cmd_whisper_from': '{{name}}からの個別メッセージ',
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',

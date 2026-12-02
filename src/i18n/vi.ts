@@ -452,7 +452,6 @@ const vi: Record<I18nKey, string> = {
     'Phòng này đã có tối đa 100 thiết bị kết nối, bao gồm cả thiết bị của chủ phòng.',
   'network.op_granted': 'Đã cấp quyền quản trị',
   'network.op_revoked': 'Đã thu hồi quyền quản trị',
-  'network.host_waiting': 'Đang chờ chủ phòng phản hồi...',
 
   // Transfer
   'transfer.demo_loading': 'Đang tải bài demo từ máy chủ...',
@@ -538,7 +537,6 @@ const vi: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Đã di chuyển {{count}} mục',
   'toast.preparing': 'Đang chuẩn bị: {{name}}',
   'toast.file_save_error': 'Lỗi lưu tệp: {{name}}',
-  'toast.decoding_audio': 'Đang giải mã âm thanh...',
   'toast.preparing_next': 'Đang chuẩn bị mục tiếp theo... ({{name}})',
   'toast.preparing_next_pct': 'Đang chuẩn bị mục tiếp theo... {{pct}}%',
   'toast.op_status': 'Quyền {{label}} {{status}}',
@@ -548,7 +546,6 @@ const vi: Record<I18nKey, string> = {
     'Thiết bị của chủ phòng đã chuyển sang nền\nCó thể điều khiển khi chủ phòng mở lại ứng dụng',
   'toast.host_unresponsive_chat': 'Không thể gửi tin nhắn\nThiết bị của chủ phòng không phản hồi',
   'toast.host_unresponsive_blocked': 'Không thể gửi yêu cầu\nThiết bị của chủ phòng không phản hồi',
-  'toast.host_back': 'Thiết bị của chủ phòng đã quay lại',
   'toast.announcement_available': 'Có thông báo mới\nHãy kiểm tra khung trò chuyện',
   'toast.copy_failed': 'Không thể sao chép',
   'toast.email_copied': 'Đã sao chép địa chỉ email!',
@@ -585,7 +582,7 @@ const vi: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Không có tệp âm thanh được hỗ trợ để thêm',
   'toast.sync_reset': 'Đã đặt lại độ lệch đồng bộ',
   'toast.stop_sent': 'Đã gửi yêu cầu dừng',
-  'toast.hprecision_sync': 'Đồng bộ độ chính xác cao: đang chuẩn bị âm thanh...',
+  'toast.hprecision_sync': 'Đang chuẩn bị âm thanh...',
   'toast.file_ready': 'Tệp của bạn đã sẵn sàng!\nNhấn Phát',
   'toast.sync_not_in_system_audio': 'Không thể dùng đồng bộ trong chế độ chia sẻ âm thanh hệ thống',
   'toast.sync_not_ready': 'Chưa sẵn sàng\nHãy thử lại sau',
@@ -670,9 +667,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Tiếp tục chờ',
   'dialog.keep_open_title': 'Hãy giữ ứng dụng luôn mở',
   'dialog.keep_open_message':
-    'Chuyển sang ứng dụng khác hoặc tắt màn hình có thể khiến âm thanh bị dừng hoặc đồng bộ bị lệch.\nNếu thiết bị của chủ phòng chuyển sang nền, cả phòng có thể dừng lại.',
+    'Bản nhạc YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.\nNếu thiết bị của chủ phòng chuyển sang nền, cả phòng có thể dừng lại.',
   'dialog.keep_open_message_pro':
-    'Chuyển sang ứng dụng khác hoặc tắt màn hình có thể khiến âm thanh bị dừng hoặc đồng bộ bị lệch.',
+    'Bản nhạc YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.',
   'dialog.sw_update_title': 'Cập nhật',
   'dialog.sw_update_msg': 'Phiên bản mới đã sẵn sàng\nLàm mới để cập nhật',
   'dialog.sw_update_apply': 'Áp dụng',
@@ -743,6 +740,7 @@ const vi: Record<I18nKey, string> = {
   'pro.suspended_message': 'Hãy liên hệ với chủ phòng.',
   'pro.loading': 'Đang tải phòng PRO...',
   'pro.reconnecting': 'Đang kết nối lại...',
+  'pro.connecting_server': 'Đang kết nối với máy chủ...',
   'pro.resume_tap': 'Chạm để tiếp tục phát',
   'pro.pin_title': 'Nhập mật khẩu phòng',
   'pro.pin_message': 'Nhập mật khẩu 8 chữ số của phòng PRO này.',
@@ -853,6 +851,10 @@ const vi: Record<I18nKey, string> = {
     'Đã đạt giới hạn chia sẻ từ xa.\nBạn vẫn có thể chia sẻ tệp cục bộ.',
   'chat.remote_upload_failed_system_message':
     'Không thể tải tệp từ xa lên\nNgười tham gia từ xa nên thử lại sau giây lát',
+  'chat.host_background_system_message': 'Chủ phòng đã chuyển sang nền. Phòng có thể không ổn định',
+  'chat.host_unresponsive_system_message':
+    'Thiết bị của chủ phòng không phản hồi. Phòng có thể không ổn định',
+  'chat.host_back_system_message': 'Chủ phòng đã quay lại',
   'chat.pinned_close': 'Ẩn thông báo',
   'chat.cmd_whisper_from': 'Tin riêng từ {{name}}',
   'chat.cmd_whisper_to': 'Tin riêng tới {{name}}',

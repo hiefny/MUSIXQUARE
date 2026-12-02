@@ -12,6 +12,7 @@ import type {
   DataConnection,
   HostPresence,
   PlaylistItem,
+  RoomCapability,
 } from '../../types/index.ts';
 import {
   getHostPresence,
@@ -27,11 +28,20 @@ import {
 } from '../host-presence.ts';
 import { handleData, registerHandler } from '../protocol.ts';
 import { safeSend } from '../peer-state.ts';
+import {
+  STANDARD_ROOM_FULL_PERMISSIONS,
+  STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES,
+  standardRoomCapabilities,
+} from '../standard-room-authority.ts';
 
 const FILE_ITEM = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const YOUTUBE_ITEM = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const { silenceMs, longSilenceMs } = hostPresenceTimingForTests;
 const WATCHDOG_TIMER = 'host-presence-watchdog';
+/** The owner's other signed-in device, the one guest that may configure the room (and so enter the demo). */
+const OWNER_DEVICE = STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES;
+/** An administrator with every permission on: playback control, but no room configuration. */
+const FULL_ADMINISTRATOR = standardRoomCapabilities(STANDARD_ROOM_FULL_PERMISSIONS);
 
 type FakeConnection = DataConnection & { send: ReturnType<typeof vi.fn> };
 
@@ -63,7 +73,11 @@ function playlist(): PlaylistItem[] {
   ];
 }
 
-function startStandardHost(guest: DataConnection, isOp = true): void {
+function startStandardHost(
+  guest: DataConnection,
+  isOp = true,
+  roomCapabilities?: readonly RoomCapability[],
+): void {
   setState('network.appRole', 'host');
   setState('network.sessionCode', '123456');
   setState('setup.sessionStarted', true);
@@ -75,6 +89,7 @@ function startStandardHost(guest: DataConnection, isOp = true): void {
       label: 'Guest',
       conn: guest,
       isOp,
+      ...(roomCapabilities ? { roomCapabilities: [...roomCapabilities] } : {}),
       preloadedQueueItemIds: new Set(),
       status: 'connected',
       isDataTarget: true,
@@ -240,10 +255,44 @@ describe('guest view of a Standard host', () => {
 
     setVisibility('visible');
     expect(getManagedTimer(WATCHDOG_TIMER)).not.toBeNull();
-    // The silence window restarted and was judged without waiting a tick.
-    expect(getHostPresence()).toBe('ok');
-    vi.advanceTimersByTime(silenceMs);
+    // Judged without waiting a tick. Coming back on screen proves nothing
+    // about the host, so a silent host stays silent until a frame arrives.
     expect(getHostPresence()).toBe('unresponsive');
+    expect(changes.map(([next]) => next)).toEqual(['unresponsive']);
+
+    noteHostFrame(host, { type: MSG.SYNC_PONG });
+    expect(getHostPresence()).toBe('ok');
+    expect(changes.at(-1)).toEqual(['ok', 'unresponsive', 'host']);
+  });
+
+  it('gives a silent host a fresh minute before the leave offer when this page comes back', () => {
+    const host = connection('host');
+    joinAsGuest(host);
+    vi.advanceTimersByTime(silenceMs);
+    setVisibility('hidden');
+    vi.advanceTimersByTime(longSilenceMs * 2);
+
+    setVisibility('visible');
+    expect(getHostPresence()).toBe('unresponsive');
+    expect(longSilences).toBe(0);
+
+    vi.advanceTimersByTime(longSilenceMs - silenceMs - 1_000);
+    expect(longSilences).toBe(0);
+    vi.advanceTimersByTime(1_000);
+    expect(longSilences).toBe(1);
+  });
+
+  it('keeps a host in the background there when this page comes back', () => {
+    const host = connection('host');
+    joinAsGuest(host);
+    noteHostFrame(host, { type: MSG.SYNC_PONG, hostHidden: true });
+    setVisibility('hidden');
+    vi.advanceTimersByTime(silenceMs * 2);
+
+    setVisibility('visible');
+
+    expect(getHostPresence()).toBe('background');
+    expect(changes.map(([next]) => next)).toEqual(['background']);
   });
 
   it('starts the watchdog for a link that opened while hidden only once shown', () => {
@@ -348,6 +397,110 @@ describe('hidden Standard host', () => {
 
     expect(refuseWhileHostHidden(MSG.REQUEST_PLAY, { queueItemId: FILE_ITEM }, guest)).toBe(false);
     expect(guest.send).not.toHaveBeenCalled();
+  });
+
+  it('refuses the demo entry of a guest that may configure the room', async () => {
+    const guest = connection('guest-1');
+    startStandardHost(guest, true, OWNER_DEVICE);
+    const handler = vi.fn();
+    registerHandler(MSG.REQUEST_DEMO_ENTER, handler);
+    visibility = 'hidden';
+
+    await handleData({ type: MSG.REQUEST_DEMO_ENTER }, guest);
+
+    expect(handler).not.toHaveBeenCalled();
+    expect(guest.send).toHaveBeenCalledWith({
+      type: MSG.HOST_COMMAND_REJECTED,
+      reason: 'host-hidden',
+      command: MSG.REQUEST_DEMO_ENTER,
+    });
+  });
+
+  it('runs the same demo entry while visible', async () => {
+    const guest = connection('guest-1');
+    startStandardHost(guest, true, OWNER_DEVICE);
+    const handler = vi.fn();
+    registerHandler(MSG.REQUEST_DEMO_ENTER, handler);
+
+    await handleData({ type: MSG.REQUEST_DEMO_ENTER }, guest);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(guest.send).not.toHaveBeenCalled();
+  });
+
+  it('lets that guest end the demo, which starts nothing', async () => {
+    const guest = connection('guest-1');
+    startStandardHost(guest, true, OWNER_DEVICE);
+    const handler = vi.fn();
+    registerHandler(MSG.REQUEST_DEMO_EXIT, handler);
+    visibility = 'hidden';
+
+    await handleData({ type: MSG.REQUEST_DEMO_EXIT }, guest);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(guest.send).not.toHaveBeenCalled();
+  });
+
+  it('leaves the demo entry of a guest that may not configure the room to the demo', () => {
+    const administrator = connection('guest-1');
+    startStandardHost(administrator, true, FULL_ADMINISTRATOR);
+    visibility = 'hidden';
+    expect(refuseWhileHostHidden(MSG.REQUEST_DEMO_ENTER, {}, administrator)).toBe(false);
+
+    const member = connection('guest-2');
+    startStandardHost(member, false);
+    expect(refuseWhileHostHidden(MSG.REQUEST_DEMO_ENTER, {}, member)).toBe(false);
+
+    expect(administrator.send).not.toHaveBeenCalled();
+    expect(member.send).not.toHaveBeenCalled();
+  });
+
+  it('leaves demo requests in PRO rooms alone', async () => {
+    const guest = connection('guest-1');
+    startStandardHost(guest, true, OWNER_DEVICE);
+    setState('network.sessionCode', '000001');
+    setState('room.context', {
+      ...standardRoomContext(),
+      kind: 'pro',
+      roomId: '000001',
+      role: 'coordinator',
+      epoch: 1,
+    });
+    const handler = vi.fn();
+    registerHandler(MSG.REQUEST_DEMO_ENTER, handler);
+    visibility = 'hidden';
+
+    await handleData({ type: MSG.REQUEST_DEMO_ENTER }, guest);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(guest.send).not.toHaveBeenCalled();
+  });
+
+  it('tells the guest why its demo entry was refused, holds nothing after and clears on return', async () => {
+    const guest = connection('guest-1');
+    startStandardHost(guest, true, OWNER_DEVICE);
+    registerHandler(MSG.REQUEST_DEMO_ENTER, vi.fn());
+    visibility = 'hidden';
+    await handleData({ type: MSG.REQUEST_DEMO_ENTER }, guest);
+    const answer: unknown = guest.send.mock.calls.at(-1)?.[0];
+
+    // The host's answer reaches that guest's page.
+    resetState();
+    resetHostPresenceForTests();
+    visibility = 'visible';
+    const host = connection('host');
+    joinAsGuest(host);
+    registerHandler(MSG.HOST_COMMAND_REJECTED, handleHostCommandRejectedMessage);
+    await handleData(answer, host);
+
+    expect(toasts).toEqual([t('toast.host_background_blocked')]);
+    expect(getHostPresence()).toBe('background');
+    // A hidden host's refusal holds nothing: the guest may ask again at once.
+    expect(safeSend(host, { type: MSG.REQUEST_DEMO_ENTER })).toBe(true);
+    expect(host.send).toHaveBeenCalledWith({ type: MSG.REQUEST_DEMO_ENTER });
+    // The returned host's next ping reply clears the background state.
+    noteHostFrame(host, { type: MSG.SYNC_PONG });
+    expect(getHostPresence()).toBe('ok');
   });
 
   it('marks its ping replies only while hidden', () => {

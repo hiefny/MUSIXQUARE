@@ -505,6 +505,42 @@ describe('playlist active-track follow', () => {
     }
   });
 
+  it('keeps a sub-track inside a closed reveal pending until its list opens', () => {
+    const { panel, scroller, list } = setupScroller();
+    renderEntries(list, [QUEUE_A, QUEUE_B]);
+    const entry = list.querySelector<HTMLElement>(`[data-queue-item-id="${QUEUE_B}"]`)!;
+    const reveal = document.createElement('div');
+    reveal.className = 'reveal-panel sub-playlist-reveal collapsed';
+    reveal.setAttribute('inert', '');
+    const subPlaylist = document.createElement('ul');
+    subPlaylist.className = 'sub-playlist';
+    subPlaylist.innerHTML = '<li class="sub-track-item" data-sub-index="3">Track 4</li>';
+    reveal.appendChild(subPlaylist);
+    entry.appendChild(reveal);
+
+    const controller = createPlaylistFollowController({
+      list,
+      scrollContainer: scroller,
+      isVisible: () => panel.classList.contains('active'),
+    });
+    try {
+      // A closing list stays in the page until the next render; its rows are
+      // no follow target, as when it was gone.
+      controller.updateSelection(QUEUE_B, 3);
+      controller.afterRender();
+      flushFollowFrame();
+      expect(scroller.scrollTop).toBe(0);
+
+      reveal.classList.remove('collapsed');
+      reveal.removeAttribute('inert');
+      controller.afterRender();
+      flushFollowFrame();
+      expect(scroller.scrollTop).toBe(620);
+    } finally {
+      controller.destroy();
+    }
+  });
+
   it('does not start a pending follow while another playlist interaction owns the view', () => {
     const { panel, scroller, list } = setupScroller();
     renderEntries(list, [QUEUE_A, QUEUE_B]);

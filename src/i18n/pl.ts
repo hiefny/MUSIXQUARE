@@ -469,6 +469,10 @@ const pl: Record<I18nKey, string> = {
     'Osiągnięto limit udostępniania zdalnego.\nNadal możesz udostępniać pliki lokalnie.',
   'chat.remote_upload_failed_system_message':
     'Nie udało się przesłać pliku zdalnego\nZdalni uczestnicy mogą spróbować ponownie za chwilę',
+  'chat.host_background_system_message': 'Host działa w tle. Pokój może działać niestabilnie',
+  'chat.host_unresponsive_system_message':
+    'Urządzenie hosta nie odpowiada. Pokój może działać niestabilnie',
+  'chat.host_back_system_message': 'Host jest z powrotem',
   'chat.pinned_close': 'Ukryj ogłoszenie',
   'chat.cmd_whisper_from': 'Wiadomość prywatna od {{name}}',
   'chat.cmd_whisper_to': 'Wiadomość prywatna do {{name}}',
@@ -567,7 +571,6 @@ const pl: Record<I18nKey, string> = {
     'Ten pokój osiągnął limit 100 połączonych urządzeń, wliczając hosta.',
   'network.op_granted': 'Nadano Ci uprawnienia administratora',
   'network.op_revoked': 'Odebrano Ci uprawnienia administratora',
-  'network.host_waiting': 'Oczekiwanie na hosta…',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Wygaszacz ekranu jest niedostępny podczas odtwarzania YouTube',
@@ -583,7 +586,6 @@ const pl: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Przeniesione materiały: {{count}}',
   'toast.preparing': 'Przygotowanie: {{name}}',
   'toast.file_save_error': 'Błąd zapisu pliku: {{name}}',
-  'toast.decoding_audio': 'Dekodowanie dźwięku w toku…',
   'toast.preparing_next': 'Przygotowanie kolejnego materiału… ({{name}})',
   'toast.preparing_next_pct': 'Przygotowanie kolejnego materiału… {{pct}}%',
   'toast.op_status': 'Uprawnienia dla {{label}} zostały {{status}}',
@@ -594,7 +596,6 @@ const pl: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Nie udało się wysłać wiadomości\nUrządzenie hosta nie odpowiada',
   'toast.host_unresponsive_blocked':
     'Nie udało się wysłać polecenia\nUrządzenie hosta nie odpowiada',
-  'toast.host_back': 'Urządzenie hosta znów jest dostępne',
   'toast.announcement_available': 'Nowe ogłoszenie\nSprawdź panel czatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -643,7 +644,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.continue': 'Kontynuuj',
   'toast.sync_reset': 'Przesunięcie synchronizacji zostało wyzerowane',
   'toast.stop_sent': 'Wysłano polecenie zatrzymania odtwarzania',
-  'toast.hprecision_sync': 'Synchronizacja o wysokiej precyzji: przygotowywanie dźwięku…',
+  'toast.hprecision_sync': 'Przygotowywanie dźwięku…',
   'toast.file_ready': 'Plik jest gotowy!\nNaciśnij przycisk Odtwórz',
   'toast.sync_not_in_system_audio':
     'Synchronizacja niedostępna podczas udostępniania dźwięku systemowego',
@@ -764,9 +765,9 @@ const pl: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Czekaj dalej',
   'dialog.keep_open_title': 'Pozostaw aplikację otwartą',
   'dialog.keep_open_message':
-    'Jeśli przełączysz się na inną aplikację lub ekran zgaśnie, dźwięk może zostać przerwany lub stracić synchronizację.\nJeśli urządzenie hosta przejdzie w tło, cały pokój może się zatrzymać.',
+    'Materiały z YouTube mogą się zatrzymać lub stracić synchronizację, gdy przełączysz się na inną aplikację lub ekran zgaśnie.\nJeśli urządzenie hosta przejdzie w tło, cały pokój może się zatrzymać.',
   'dialog.keep_open_message_pro':
-    'Jeśli przełączysz się na inną aplikację lub ekran zgaśnie, dźwięk może zostać przerwany lub stracić synchronizację.',
+    'Materiały z YouTube mogą się zatrzymać lub stracić synchronizację, gdy przełączysz się na inną aplikację lub ekran zgaśnie.',
   'dialog.sw_update_title': 'Aktualizacja',
   'dialog.sw_update_msg': 'Dostępna jest nowa wersja\nOdśwież stronę, aby ją zastosować',
   'dialog.sw_update_apply': 'Zastosuj',
@@ -839,6 +840,7 @@ const pl: Record<I18nKey, string> = {
   'pro.suspended_message': 'Skontaktuj się z właścicielem pokoju.',
   'pro.loading': 'Ładowanie pokoju PRO…',
   'pro.reconnecting': 'Ponowne łączenie…',
+  'pro.connecting_server': 'Łączenie z serwerem…',
   'pro.resume_tap': 'Naciśnij, aby wznowić odtwarzanie',
   'pro.pin_title': 'Hasło pokoju',
   'pro.pin_message': 'Wpisz 8-cyfrowe hasło do tego pokoju PRO.',

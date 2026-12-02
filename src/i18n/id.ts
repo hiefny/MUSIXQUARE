@@ -459,7 +459,6 @@ const id: Record<I18nKey, string> = {
     'Ruang ini sudah mencapai batas 100 perangkat yang terhubung, termasuk host.',
   'network.op_granted': 'Izin admin diberikan',
   'network.op_revoked': 'Izin admin dicabut',
-  'network.host_waiting': 'Menunggu respons host...',
 
   // Transfer
   'transfer.demo_loading': 'Memuat media demo dari server...',
@@ -545,7 +544,6 @@ const id: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} media dipindahkan',
   'toast.preparing': 'Menyiapkan: {{name}}',
   'toast.file_save_error': 'Kesalahan menyimpan file: {{name}}',
-  'toast.decoding_audio': 'Mendekode audio...',
   'toast.preparing_next': 'Menyiapkan media berikutnya... ({{name}})',
   'toast.preparing_next_pct': 'Menyiapkan media berikutnya... {{pct}}%',
   'toast.op_status': 'Izin {{label}} {{status}}',
@@ -556,7 +554,6 @@ const id: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Tidak dapat mengirim pesan\nPerangkat host tidak merespons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat mengirim permintaan\nPerangkat host tidak merespons',
-  'toast.host_back': 'Perangkat host sudah kembali',
   'toast.announcement_available': 'Ada pengumuman baru\nPeriksa panel chat',
   'toast.copy_failed': 'Tidak dapat menyalin',
   'toast.email_copied': 'Alamat email disalin!',
@@ -595,7 +592,7 @@ const id: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Tidak ada file audio yang dapat ditambahkan',
   'toast.sync_reset': 'Offset sinkronisasi diatur ulang',
   'toast.stop_sent': 'Permintaan menghentikan pemutaran dikirim',
-  'toast.hprecision_sync': 'Sinkronisasi presisi tinggi: menyiapkan audio…',
+  'toast.hprecision_sync': 'Menyiapkan audio…',
   'toast.file_ready': 'File Anda siap!\nTekan Putar',
   'toast.sync_not_in_system_audio': 'Sinkronisasi tidak tersedia dalam mode berbagi audio sistem',
   'toast.sync_not_ready': 'Belum siap\nCoba lagi sebentar lagi',
@@ -681,9 +678,9 @@ const id: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Tetap menunggu',
   'dialog.keep_open_title': 'Biarkan aplikasi tetap terbuka',
   'dialog.keep_open_message':
-    'Beralih ke aplikasi lain atau mematikan layar bisa membuat suara berhenti atau sinkronisasi meleset.\nJika perangkat host masuk ke latar belakang, seluruh ruang bisa berhenti.',
+    'Beralih ke aplikasi lain atau mematikan layar bisa membuat media YouTube berhenti atau sinkronisasinya meleset.\nJika perangkat host masuk ke latar belakang, seluruh ruang bisa berhenti.',
   'dialog.keep_open_message_pro':
-    'Beralih ke aplikasi lain atau mematikan layar bisa membuat suara berhenti atau sinkronisasi meleset.',
+    'Beralih ke aplikasi lain atau mematikan layar bisa membuat media YouTube berhenti atau sinkronisasinya meleset.',
   'dialog.sw_update_title': 'Pembaruan',
   'dialog.sw_update_msg': 'Versi baru siap\nMuat ulang untuk memperbarui',
   'dialog.sw_update_apply': 'Terapkan',
@@ -755,6 +752,7 @@ const id: Record<I18nKey, string> = {
   'pro.suspended_message': 'Hubungi pemilik ruang.',
   'pro.loading': 'Memuat ruang PRO...',
   'pro.reconnecting': 'Menyambungkan kembali...',
+  'pro.connecting_server': 'Menghubungkan ke server...',
   'pro.resume_tap': 'Ketuk untuk melanjutkan pemutaran',
   'pro.pin_title': 'Masukkan sandi ruang',
   'pro.pin_message': 'Masukkan sandi 8 digit untuk ruang PRO ini.',
@@ -867,6 +865,11 @@ const id: Record<I18nKey, string> = {
     'Batas berbagi jarak jauh tercapai.\nBerbagi file lokal tetap dapat digunakan.',
   'chat.remote_upload_failed_system_message':
     'Unggahan file jarak jauh gagal\nPeserta jarak jauh sebaiknya mencoba lagi sebentar lagi',
+  'chat.host_background_system_message':
+    'Host sedang berada di latar belakang. Ruang mungkin tidak stabil',
+  'chat.host_unresponsive_system_message':
+    'Perangkat host tidak merespons. Ruang mungkin tidak stabil',
+  'chat.host_back_system_message': 'Host sudah kembali',
   'chat.pinned_close': 'Tutup pengumuman',
   'chat.cmd_whisper_from': 'Pesan pribadi dari {{name}}',
   'chat.cmd_whisper_to': 'Pesan pribadi kepada {{name}}',

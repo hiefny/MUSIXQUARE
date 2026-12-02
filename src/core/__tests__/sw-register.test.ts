@@ -2614,5 +2614,67 @@ describe('service-worker cache-retirement client handshake', () => {
       expect(harness.update).not.toHaveBeenCalled();
       expect(harness.waitingWorker).toBeNull();
     });
+
+    it('C19 a worker installs after the window, below the floor (App 9.0.852): the offer reads once, and the forced dialog is the only one ever asked for', async () => {
+      const held = holdDialogs();
+      const harness = installServiceWorkerHarness({ postMessage: vi.fn() });
+      await registerWithHarness(harness);
+      await settleReads();
+      expect(floorReads.reads()).toBe(1);
+
+      pastWindow();
+      floorReads.answer(786);
+      harness.installUpdate('v786').emitInstalled();
+      await vi.waitFor(() => expect(held).toHaveLength(1));
+      await waitMs(PROMPT_ELECTION_SETTLE_MS);
+      expect(dialogKinds(held)).toEqual(['forced']);
+      expect(held[0]!.options).toEqual(forcedUpdateDialog('dialog.sw_update_apply_msg'));
+      expect(held[0]!.options).not.toHaveProperty('secondaryText');
+      expect(floorReads.reads()).toBe(2);
+      expect((await livePort()).isForcedAppUpdatePending()).toBe(true);
+    });
+
+    it('C20 a worker installs while the page is hidden, below the floor (App 9.0.852, owner decision 2026-12-02): nothing is asked while hidden; the return reads once, the forced dialog is the only one ever asked for, and this page never writes the prompt lease', async () => {
+      const held = holdDialogs();
+      const harness = installServiceWorkerHarness({ postMessage: vi.fn() });
+      await registerWithHarness(harness);
+      await settleReads();
+      expect(floorReads.reads()).toBe(1);
+
+      pastWindow();
+      floorReads.answer(786);
+      // The ordinary offer must not take the prompt lease either, before or
+      // after the return (the forced latch would release it again).
+      const leaseWrites: string[] = [];
+      const setItem = Storage.prototype.setItem;
+      const leaseSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+        this: Storage,
+        key: string,
+        value: string,
+      ) {
+        if (key === 'mxqr-sw-update-prompt-lease-v1') leaseWrites.push(value);
+        setItem.call(this, key, value);
+      });
+      try {
+        setVisibility('hidden');
+        harness.installUpdate('v786').emitInstalled();
+        await waitMs(2 * PROMPT_ELECTION_SETTLE_MS);
+        expect(held).toEqual([]);
+        expect(floorReads.reads()).toBe(1);
+        expect(leaseWrites).toEqual([]);
+
+        setVisibility('visible');
+        expect(floorReads.reads()).toBe(2);
+        await vi.waitFor(() => expect(held).toHaveLength(1));
+        await waitMs(PROMPT_ELECTION_SETTLE_MS);
+        expect(dialogKinds(held)).toEqual(['forced']);
+        expect(held[0]!.options).toEqual(forcedUpdateDialog('dialog.sw_update_apply_msg'));
+        expect(floorReads.reads()).toBe(2);
+        expect((await livePort()).isForcedAppUpdatePending()).toBe(true);
+        expect(leaseWrites).toEqual([]);
+      } finally {
+        leaseSpy.mockRestore();
+      }
+    });
   });
 });

@@ -70,14 +70,16 @@ async function mountMarqueeHarness(page: Page): Promise<void> {
               </span>
             </button>
           </div>
-          <ul class="sub-playlist">
-            <li class="sub-track-item active" tabindex="0">
-              <span class="sub-name is-playlist-title-overflowing"
-                    style="width: 150px; flex: none; --playlist-marquee-offset: -240px; --playlist-marquee-duration: 10s">
-                <span class="playlist-title-marquee-content">${LONG_TITLE}</span>
-              </span>
-            </li>
-          </ul>
+          <div class="reveal-panel sub-playlist-reveal">
+            <ul class="sub-playlist">
+              <li class="sub-track-item active" tabindex="0">
+                <span class="sub-name is-playlist-title-overflowing"
+                      style="width: 150px; flex: none; --playlist-marquee-offset: -240px; --playlist-marquee-duration: 10s">
+                  <span class="playlist-title-marquee-content">${LONG_TITLE}</span>
+                </span>
+              </li>
+            </ul>
+          </div>
         </li>
       </ul>
     </main>
@@ -214,6 +216,20 @@ test('desktop interaction, narrow touch autoplay, and reduced-motion marquee pol
       'marquee-pingpong',
     );
     await expectMarqueeStart(touchPage, `#expanded-entry .sub-track-item ${content}`, 1000);
+    // A folded list stays in the page until the next render; its playing row
+    // stops and the parent title takes the motion back at once.
+    await touchPage.locator('#expanded-entry .sub-playlist-reveal').evaluate((node) => {
+      node.classList.add('collapsed');
+    });
+    expect(await animationName(touchPage, `#expanded-entry > .track-item ${content}`)).toBe(
+      'marquee-pingpong',
+    );
+    expect(await animationName(touchPage, `#expanded-entry .sub-track-item ${content}`)).toBe(
+      'none',
+    );
+    await touchPage.locator('#expanded-entry .sub-playlist-reveal').evaluate((node) => {
+      node.classList.remove('collapsed');
+    });
 
     await touchPage.setViewportSize({ width: 844, height: 390 });
     expect(await animationName(touchPage, `#current-entry ${content}`)).toBe('marquee-pingpong');

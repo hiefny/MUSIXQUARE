@@ -469,6 +469,10 @@ const ms: Record<I18nKey, string> = {
     'Had perkongsian jarak jauh dicapai.\nPerkongsian fail setempat masih tersedia.',
   'chat.remote_upload_failed_system_message':
     'Muat naik fail jarak jauh gagal\nPeserta jarak jauh perlu cuba lagi sebentar nanti',
+  'chat.host_background_system_message': 'Hos berada di latar belakang. Bilik mungkin tidak stabil',
+  'chat.host_unresponsive_system_message':
+    'Peranti hos tidak memberikan respons. Bilik mungkin tidak stabil',
+  'chat.host_back_system_message': 'Hos telah kembali',
   'chat.pinned_close': 'Tutup notis',
   'chat.cmd_whisper_from': 'Bisikan daripada {{name}}',
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
@@ -567,7 +571,6 @@ const ms: Record<I18nKey, string> = {
     'Bilik ini sudah mencapai had maksimum 100 peranti yang disambungkan, termasuk hos.',
   'network.op_granted': 'Kebenaran pentadbir diberikan',
   'network.op_revoked': 'Kebenaran pentadbir ditarik balik',
-  'network.host_waiting': 'Menunggu respons hos...',
 
   // ─── Pemberitahuan dinamik ───────────────────────────────────────
   'toast.screensaver_youtube': 'Penyelamat skrin tidak tersedia semasa YouTube dimainkan',
@@ -583,7 +586,6 @@ const ms: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} trek dialihkan',
   'toast.preparing': 'Menyediakan: {{name}}',
   'toast.file_save_error': 'Ralat menyimpan fail: {{name}}',
-  'toast.decoding_audio': 'Menyahkod audio...',
   'toast.preparing_next': 'Menyediakan trek seterusnya... ({{name}})',
   'toast.preparing_next_pct': 'Menyediakan trek seterusnya... {{pct}}%',
   'toast.op_status': 'Kebenaran {{label}} {{status}}',
@@ -595,7 +597,6 @@ const ms: Record<I18nKey, string> = {
     'Tidak dapat menghantar mesej\nPeranti hos tidak memberikan respons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat menghantar permintaan\nPeranti hos tidak memberikan respons',
-  'toast.host_back': 'Peranti hos telah kembali',
   'toast.announcement_available': 'Notis baharu\nSemak panel sembang',
 
   // ─── Pemberitahuan statik ────────────────────────────────────────
@@ -642,7 +643,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.continue': 'Teruskan',
   'toast.sync_reset': 'Ofset penyegerakan ditetapkan semula',
   'toast.stop_sent': 'Permintaan berhenti dihantar',
-  'toast.hprecision_sync': 'Penyegerakan berketepatan tinggi: menyediakan audio…',
+  'toast.hprecision_sync': 'Menyediakan audio…',
   'toast.file_ready': 'Fail anda sudah sedia!\nTekan Main',
   'toast.sync_not_in_system_audio':
     'Penyegerakan tidak tersedia dalam mod perkongsian audio sistem',
@@ -763,9 +764,9 @@ const ms: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Terus menunggu',
   'dialog.keep_open_title': 'Biarkan aplikasi kekal terbuka',
   'dialog.keep_open_message':
-    'Beralih ke aplikasi lain atau mematikan skrin boleh menyebabkan bunyi terhenti atau penyegerakan terganggu.\nJika peranti hos beralih ke latar belakang, seluruh bilik boleh terhenti.',
+    'Trek YouTube boleh terhenti atau hilang penyegerakan apabila anda beralih ke aplikasi lain atau mematikan skrin.\nJika peranti hos beralih ke latar belakang, seluruh bilik boleh terhenti.',
   'dialog.keep_open_message_pro':
-    'Beralih ke aplikasi lain atau mematikan skrin boleh menyebabkan bunyi terhenti atau penyegerakan terganggu.',
+    'Trek YouTube boleh terhenti atau hilang penyegerakan apabila anda beralih ke aplikasi lain atau mematikan skrin.',
   'dialog.sw_update_title': 'Kemas Kini',
   'dialog.sw_update_msg': 'Versi baharu sudah sedia\nMuat semula untuk mengemas kini',
   'dialog.sw_update_apply': 'Gunakan',
@@ -840,6 +841,7 @@ const ms: Record<I18nKey, string> = {
   'pro.suspended_message': 'Minta bantuan daripada pemilik bilik.',
   'pro.loading': 'Memuatkan bilik PRO...',
   'pro.reconnecting': 'Menyambung semula...',
+  'pro.connecting_server': 'Menyambung ke pelayan...',
   'pro.resume_tap': 'Ketik untuk menyambung main balik',
   'pro.pin_title': 'Masukkan kata laluan bilik',
   'pro.pin_message': 'Masukkan kata laluan 8 digit untuk bilik PRO ini.',

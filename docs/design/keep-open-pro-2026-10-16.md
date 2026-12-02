@@ -30,6 +30,13 @@ PRO rooms too, without the host sentence.
   message.
 - Release identity: 8.10.26, cache epoch v692.
 
+Later change (App 9.0.852, 2026-12-03): the rule above no longer holds. The
+dialog opens only the first time a device's playlist holds a YouTube track, in
+Standard and PRO rooms alike, for anyone, once per device (record
+`musixquare-keep-open-seen-v1`). Both bodies now name YouTube, and the PRO
+body is still the first sentence of the Standard one
+([App 9.0.852 train report](app-9-0-852-train-2026-12-02.md#35-youtube를-처음-만날-때-기기마다-한-번의-켜-두기-안내-화면-바뀜)).
+
 ## Verification
 
 Environment: Windows 11 Pro local worktree, Node 24.13.1 (the repository pins

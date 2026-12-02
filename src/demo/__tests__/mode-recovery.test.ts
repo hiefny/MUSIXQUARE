@@ -18,6 +18,11 @@ import { t } from '../../i18n/index.ts';
 import { syncRoomEffectsUI } from '../../audio/effects.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
+import {
+  STANDARD_ROOM_FULL_PERMISSIONS,
+  STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES,
+  standardRoomCapabilities,
+} from '../../network/standard-room-authority.ts';
 import { getCurrentAudioBuffer, setCurrentAudioBuffer } from '../../player/_state.ts';
 import type { LargeAudioTrack } from '../../player/file-playback-resource.ts';
 import {
@@ -27,7 +32,7 @@ import {
   setPlaybackTrackMeta,
 } from '../../player/ownership.ts';
 import { DEMO_TRACKS } from '../tracks.ts';
-import type { DataConnection } from '../../types/index.ts';
+import type { ConnectedPeer, DataConnection, RoomCapability } from '../../types/index.ts';
 
 const mocks = vi.hoisted(() => ({
   play: vi.fn(
@@ -193,6 +198,30 @@ function installLargeResident() {
   setCurrentAudioBuffer(resource);
   setPlaybackFilePlaying();
   return { resource, dispose };
+}
+
+type SendingConnection = DataConnection & { send: ReturnType<typeof vi.fn> };
+
+/** A live Standard host with one guest link whose peer holds `roomCapabilities`. */
+function startStandardHostWithPeer(
+  peer: string,
+  roomCapabilities: readonly RoomCapability[],
+  isOp = true,
+): SendingConnection {
+  const conn = { open: true, peer, send: vi.fn() } as unknown as SendingConnection;
+  setState('network.appRole', 'host');
+  setState('setup.sessionStarted', true);
+  setState('network.sessionCode', '123456');
+  setState('network.activeHostConnByPeerId', new Map([[peer, conn]]));
+  setState('network.connectedPeers', [
+    { id: peer, conn, isOp, roomCapabilities: [...roomCapabilities] } as unknown as ConnectedPeer,
+  ]);
+  return conn;
+}
+
+/** Report this page hidden until the returned spy is restored. */
+function hidePage() {
+  return vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
 }
 
 describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
@@ -454,6 +483,128 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     await flush();
 
     expect(mocks.broadcast).not.toHaveBeenCalled();
+  });
+
+  it('refuses REQUEST_DEMO_ENTER on a hidden Standard host, says why and keeps the room playing, then enters once shown', async () => {
+    installLargeResident();
+    const peerConn = startStandardHostWithPeer(
+      'peer-owner',
+      STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES,
+    );
+    const visibility = hidePage();
+    try {
+      await handleData({ type: MSG.REQUEST_DEMO_ENTER }, peerConn);
+      await flush();
+
+      // The room keeps its track: no demo, no stop, no DEMO_ENTER for the guests.
+      expect(getState('demo.active')).toBe(false);
+      expect(getState('demo.loading')).toBe(false);
+      expect(FakeXHR.pending).toHaveLength(0);
+      expect(mocks.stopAllMedia).not.toHaveBeenCalled();
+      expect(mocks.broadcast).not.toHaveBeenCalled();
+      expect(getState('playback.activity')).toBe('playing');
+      expect(peerConn.send).toHaveBeenCalledExactlyOnceWith({
+        type: MSG.HOST_COMMAND_REJECTED,
+        reason: 'host-hidden',
+        command: MSG.REQUEST_DEMO_ENTER,
+      });
+
+      // Shown again, the host takes the same request as before.
+      visibility.mockReturnValue('visible');
+      await handleData({ type: MSG.REQUEST_DEMO_ENTER }, peerConn);
+      await flush();
+
+      expect(getState('demo.active')).toBe(true);
+      expect(mocks.broadcast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: MSG.DEMO_ENTER, index: 0 }),
+      );
+      expect(peerConn.send).toHaveBeenCalledOnce();
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
+  it('lets a hidden Standard host end the demo for a verified owner peer, putting the room track back paused', async () => {
+    installLargeResident();
+    const peerConn = startStandardHostWithPeer(
+      'peer-owner',
+      STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES,
+    );
+    await handleData({ type: MSG.REQUEST_DEMO_ENTER }, peerConn);
+    await flush();
+    FakeXHR.pending[0]?.resolveOk();
+    await flush(50);
+    expect(getState('demo.active')).toBe(true);
+    const starts = mocks.play.mock.calls.length;
+    mocks.broadcast.mockClear();
+
+    const visibility = hidePage();
+    try {
+      await handleData({ type: MSG.REQUEST_DEMO_EXIT }, peerConn);
+      await flush(50);
+    } finally {
+      visibility.mockRestore();
+    }
+
+    expect(peerConn.send).not.toHaveBeenCalled();
+    expect(getState('demo.active')).toBe(false);
+    expect(mocks.broadcast).toHaveBeenCalledWith({ type: MSG.DEMO_EXIT });
+    // Leaving starts nothing: the room's track comes back paused, a paused
+    // seek for the guests, as a pause the hidden host also takes.
+    expect(mocks.play).toHaveBeenCalledTimes(starts);
+    expect(getState('playback.mode')).toBe('file');
+    expect(getState('playback.activity')).toBe('paused');
+    expect(mocks.broadcast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: MSG.PAUSE, reason: 'seek' }),
+    );
+  });
+
+  it.each([
+    ['a member', false, []],
+    ['a full administrator', true, standardRoomCapabilities(STANDARD_ROOM_FULL_PERMISSIONS)],
+  ] as const)(
+    'drops REQUEST_DEMO_ENTER from %s on a hidden Standard host without a word, as when visible',
+    async (_who, isOp, capabilities) => {
+      const peerConn = startStandardHostWithPeer('peer-guest', capabilities, isOp);
+      const visibility = hidePage();
+      try {
+        await handleData({ type: MSG.REQUEST_DEMO_ENTER }, peerConn);
+        await flush();
+      } finally {
+        visibility.mockRestore();
+      }
+
+      expect(getState('demo.active')).toBe(false);
+      expect(mocks.broadcast).not.toHaveBeenCalled();
+      expect(peerConn.send).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps nothing pending on a guest while its demo entry request is out, so a refusal has nothing to undo', async () => {
+    const hostConn = { open: true, peer: 'host-1' } as DataConnection;
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', hostConn);
+    setState('setup.sessionStarted', true);
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
+
+    bus.emit('demo:enter');
+    await flush(1_000);
+
+    // The guest enters only on the host's DEMO_ENTER. A hidden host answers
+    // HOST_COMMAND_REJECTED instead, which host-presence shows as a toast.
+    expect(mocks.safeSend).toHaveBeenCalledExactlyOnceWith(hostConn, {
+      type: MSG.REQUEST_DEMO_ENTER,
+    });
+    expect(getState('demo.active')).toBe(false);
+    expect(getState('demo.loading')).toBe(false);
+    expect(FakeXHR.pending).toHaveLength(0);
+    expect(mocks.showLoader).not.toHaveBeenCalled();
+    expect(mocks.stopAllMedia).not.toHaveBeenCalled();
+
+    // The next press asks again.
+    bus.emit('demo:enter');
+    expect(mocks.safeSend).toHaveBeenCalledTimes(2);
   });
 
   it('tears down an in-flight standard demo when the room becomes PRO', async () => {

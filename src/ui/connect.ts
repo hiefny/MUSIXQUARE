@@ -35,6 +35,7 @@ import { restartProRoomTransportRecovery } from '../pro-room/transport-recovery.
 import { requestAccountNicknameChange } from './account.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from './material-elastic-spinner.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
+import { createRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
 import { groupConnectedRoomMembers, type ConnectedRoomMember } from '../rooms/member-directory.ts';
 import type {
   DeviceInfo,
@@ -1472,10 +1473,11 @@ function syncExpandedDeviceMember(memberKey: string): void {
   document.querySelectorAll<HTMLElement>('.device-entry').forEach((entry) => {
     if (entry.dataset.memberKey !== memberKey) return;
     const toggle = entry.querySelector<HTMLButtonElement>('.device-expand-toggle');
-    const sublist = entry.querySelector<HTMLElement>('.device-sublist');
+    const reveal = entry.querySelector<HTMLElement>(':scope > .device-sublist-reveal');
     toggle?.setAttribute('aria-expanded', String(expanded));
     toggle?.classList.toggle('active', expanded);
-    if (sublist) sublist.hidden = !expanded;
+    // The live list slides open or shut, like the settings Advanced panels.
+    if (reveal) setRevealPanelOpen(reveal, expanded);
   });
 }
 
@@ -1970,7 +1972,6 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
         const sublist = document.createElement('ul');
         sublist.id = `${container.id}-device-sublist-${memberIndex}`;
         sublist.className = 'device-sublist';
-        sublist.hidden = !_expandedDeviceMemberKeys.has(member.key);
 
         member.deviceIds.forEach((deviceId, deviceIndex) => {
           const device = deviceById.get(deviceId);
@@ -2108,7 +2109,15 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
           sublist.appendChild(subrow);
         });
 
-        entry.appendChild(sublist);
+        // A rebuild starts in the end state, so an update never replays the
+        // motion; the chevron's toggle slides the live list.
+        entry.appendChild(
+          createRevealPanel(
+            sublist,
+            _expandedDeviceMemberKeys.has(member.key),
+            'device-sublist-reveal',
+          ),
+        );
       }
 
       container.appendChild(entry);

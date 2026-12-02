@@ -463,7 +463,6 @@ const es: Record<I18nKey, string> = {
     'Esta sala ya tiene el máximo de 100 dispositivos conectados, incluido el anfitrión.',
   'network.op_granted': 'Permiso de administrador concedido',
   'network.op_revoked': 'Permiso de administrador revocado',
-  'network.host_waiting': 'Esperando al anfitrión...',
 
   // Transfer
   'transfer.demo_loading': 'Cargando pista demo desde el servidor...',
@@ -555,7 +554,6 @@ const es: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} pistas movidas',
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Error al guardar archivo: {{name}}',
-  'toast.decoding_audio': 'Decodificando audio...',
   'toast.preparing_next': 'Preparando siguiente pista... ({{name}})',
   'toast.preparing_next_pct': 'Preparando siguiente pista... {{pct}}%',
   'toast.op_status': 'Permiso de {{label}} {{status}}',
@@ -567,7 +565,6 @@ const es: Record<I18nKey, string> = {
     'No se pudo enviar el mensaje\nEl dispositivo del anfitrión no responde',
   'toast.host_unresponsive_blocked':
     'No se pudo enviar la solicitud\nEl dispositivo del anfitrión no responde',
-  'toast.host_back': 'El dispositivo del anfitrión está de vuelta',
   'toast.announcement_available': 'Hay un nuevo aviso\nRevisa el chat',
   'toast.copy_failed': 'No se pudo copiar',
   'toast.email_copied': '¡Dirección de correo copiada!',
@@ -610,7 +607,7 @@ const es: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'No hay archivos de audio compatibles para añadir',
   'toast.sync_reset': 'Desfase de sincronización restablecido',
   'toast.stop_sent': 'Solicitud de detención enviada',
-  'toast.hprecision_sync': 'Sincronización de alta precisión: preparando audio...',
+  'toast.hprecision_sync': 'Preparando el audio...',
   'toast.file_ready': '¡Tu archivo está listo!\nToca Reproducir',
   'toast.sync_not_in_system_audio':
     'La sincronización no está disponible en modo de audio del sistema',
@@ -698,9 +695,9 @@ const es: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Seguir esperando',
   'dialog.keep_open_title': 'Mantén la app abierta',
   'dialog.keep_open_message':
-    'Si cambias de app o se apaga la pantalla, el sonido puede cortarse o perder la sincronización.\nSi el dispositivo del anfitrión pasa a segundo plano, toda la sala puede detenerse.',
+    'Si cambias de app o se apaga la pantalla, las pistas de YouTube pueden cortarse o perder la sincronización.\nSi el dispositivo del anfitrión pasa a segundo plano, toda la sala puede detenerse.',
   'dialog.keep_open_message_pro':
-    'Si cambias de app o se apaga la pantalla, el sonido puede cortarse o perder la sincronización.',
+    'Si cambias de app o se apaga la pantalla, las pistas de YouTube pueden cortarse o perder la sincronización.',
   'dialog.sw_update_title': 'Actualización',
   'dialog.sw_update_msg': 'Hay una nueva versión lista\nActualiza para aplicarla',
   'dialog.sw_update_apply': 'Aplicar',
@@ -774,6 +771,7 @@ const es: Record<I18nKey, string> = {
   'pro.suspended_message': 'Pide ayuda al propietario.',
   'pro.loading': 'Cargando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
+  'pro.connecting_server': 'Conectando con el servidor...',
   'pro.resume_tap': 'Toca para reanudar la reproducción',
   'pro.pin_title': 'Contraseña de la sala',
   'pro.pin_message': 'Ingresa la contraseña de 8 dígitos de esta sala PRO.',
@@ -888,6 +886,11 @@ const es: Record<I18nKey, string> = {
     'Se alcanzó el límite de uso compartido remoto.\nAún puedes compartir archivos localmente.',
   'chat.remote_upload_failed_system_message':
     'Falló la subida del archivo remoto\nLos participantes remotos deberían intentarlo dentro de poco',
+  'chat.host_background_system_message':
+    'El anfitrión está en segundo plano. La sala puede estar inestable',
+  'chat.host_unresponsive_system_message':
+    'El dispositivo del anfitrión no responde. La sala puede estar inestable',
+  'chat.host_back_system_message': 'El anfitrión volvió',
   'chat.pinned_close': 'Descartar aviso',
   'chat.cmd_whisper_from': 'Mensaje privado de {{name}}',
   'chat.cmd_whisper_to': 'Mensaje privado para {{name}}',

@@ -464,6 +464,11 @@ const cs: Record<I18nKey, string> = {
     'Byl dosažen limit vzdáleného sdílení.\nSdílení místních souborů je stále dostupné.',
   'chat.remote_upload_failed_system_message':
     'Nahrání vzdáleného souboru se nezdařilo\nVzdálení účastníci by to měli za chvíli zkusit znovu',
+  'chat.host_background_system_message':
+    'Hostitel má aplikaci na pozadí. Místnost může být nestabilní',
+  'chat.host_unresponsive_system_message':
+    'Zařízení hostitele neodpovídá. Místnost může být nestabilní',
+  'chat.host_back_system_message': 'Hostitel je zpět',
   'chat.pinned_close': 'Zavřít oznámení',
   'chat.cmd_whisper_from': 'Soukromá zpráva od {{name}}',
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
@@ -562,7 +567,6 @@ const cs: Record<I18nKey, string> = {
     'V této místnosti už je připojen maximální počet 100 zařízení včetně hostitele.',
   'network.op_granted': 'Oprávnění správce bylo uděleno',
   'network.op_revoked': 'Oprávnění správce bylo odebráno',
-  'network.host_waiting': 'Čeká se na hostitele...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Spořič obrazovky není během přehrávání YouTube dostupný',
@@ -578,7 +582,6 @@ const cs: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Přesunuto skladeb: {{count}}',
   'toast.preparing': 'Připravuje se: {{name}}',
   'toast.file_save_error': 'Chyba při ukládání souboru: {{name}}',
-  'toast.decoding_audio': 'Dekóduje se zvuk...',
   'toast.preparing_next': 'Připravuje se další skladba... ({{name}})',
   'toast.preparing_next_pct': 'Připravuje se další skladba... {{pct}} %',
   'toast.op_status': 'Oprávnění {{label}}: {{status}}',
@@ -589,7 +592,6 @@ const cs: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Zprávu se nepodařilo odeslat\nZařízení hostitele neodpovídá',
   'toast.host_unresponsive_blocked':
     'Požadavek se nepodařilo odeslat\nZařízení hostitele neodpovídá',
-  'toast.host_back': 'Zařízení hostitele je zpět',
   'toast.announcement_available': 'Nové oznámení\nPodívejte se do panelu chatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -635,7 +637,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.continue': 'Pokračovat',
   'toast.sync_reset': 'Posun synchronizace byl vynulován',
   'toast.stop_sent': 'Požadavek na zastavení byl odeslán',
-  'toast.hprecision_sync': 'Přesná synchronizace: připravuje se zvuk…',
+  'toast.hprecision_sync': 'Připravuje se zvuk…',
   'toast.file_ready': 'Soubor je připraven!\nStiskněte Přehrát',
   'toast.sync_not_in_system_audio': 'Synchronizace není při sdílení systémového zvuku dostupná',
   'toast.sync_not_ready': 'Ještě není připraveno\nZkuste to za chvíli',
@@ -756,9 +758,9 @@ const cs: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Čekat dál',
   'dialog.keep_open_title': 'Nechte aplikaci otevřenou',
   'dialog.keep_open_message':
-    'Pokud přepnete do jiné aplikace nebo zhasne obrazovka, může se zastavit zvuk nebo narušit synchronizace.\nPokud zařízení hostitele přejde do pozadí, může se zastavit celá místnost.',
+    'Když přepnete do jiné aplikace nebo zhasne obrazovka, skladby z YouTube se mohou zastavit nebo ztratit synchronizaci.\nPokud zařízení hostitele přejde do pozadí, může se zastavit celá místnost.',
   'dialog.keep_open_message_pro':
-    'Pokud přepnete do jiné aplikace nebo zhasne obrazovka, může se zastavit zvuk nebo narušit synchronizace.',
+    'Když přepnete do jiné aplikace nebo zhasne obrazovka, skladby z YouTube se mohou zastavit nebo ztratit synchronizaci.',
   'dialog.sw_update_title': 'Aktualizace',
   'dialog.sw_update_msg': 'Je připravena nová verze\nPro aktualizaci načtěte stránku znovu',
   'dialog.sw_update_apply': 'Použít',
@@ -830,6 +832,7 @@ const cs: Record<I18nKey, string> = {
   'pro.suspended_message': 'Požádejte o pomoc vlastníka místnosti.',
   'pro.loading': 'Načítá se místnost PRO...',
   'pro.reconnecting': 'Opětovné připojování...',
+  'pro.connecting_server': 'Připojování k serveru...',
   'pro.resume_tap': 'Klepnutím obnovíte přehrávání',
   'pro.pin_title': 'Zadejte heslo místnosti',
   'pro.pin_message': 'Zadejte osmimístné heslo této místnosti PRO.',

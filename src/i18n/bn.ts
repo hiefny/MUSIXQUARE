@@ -453,6 +453,9 @@ const bn: Record<I18nKey, string> = {
     'রিমোট শেয়ারিংয়ের সীমা শেষ হয়েছে।\nলোকাল ফাইল শেয়ারিং এখনো পাওয়া যাচ্ছে।',
   'chat.remote_upload_failed_system_message':
     'রিমোট ফাইল আপলোড ব্যর্থ হয়েছে\nদূর থেকে যুক্ত অংশগ্রহণকারীরা একটু পর আবার চেষ্টা করুন',
+  'chat.host_background_system_message': 'হোস্ট ব্যাকগ্রাউন্ডে আছেন। রুম অস্থিতিশীল হতে পারে',
+  'chat.host_unresponsive_system_message': 'হোস্ট ডিভাইস সাড়া দিচ্ছে না। রুম অস্থিতিশীল হতে পারে',
+  'chat.host_back_system_message': 'হোস্ট আবার ফিরে এসেছেন',
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
@@ -548,7 +551,6 @@ const bn: Record<I18nKey, string> = {
   'network.session_full_detail': 'হোস্টসহ সর্বোচ্চ 100টি ডিভাইস ইতিমধ্যে এই রুমে সংযুক্ত আছে।',
   'network.op_granted': 'অ্যাডমিন অনুমতি দেওয়া হয়েছে',
   'network.op_revoked': 'অ্যাডমিন অনুমতি প্রত্যাহার করা হয়েছে',
-  'network.host_waiting': 'হোস্টের অপেক্ষায়...',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube চলার সময় স্ক্রিনসেভার ব্যবহার করা যায় না',
@@ -564,7 +566,6 @@ const bn: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}}টি ট্র্যাক সরানো হয়েছে',
   'toast.preparing': 'প্রস্তুত হচ্ছে: {{name}}',
   'toast.file_save_error': 'ফাইল সেভ করতে সমস্যা: {{name}}',
-  'toast.decoding_audio': 'অডিও ডিকোড হচ্ছে...',
   'toast.preparing_next': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... ({{name}})',
   'toast.preparing_next_pct': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... {{pct}}%',
   'toast.op_status': '{{label}} অনুমতি {{status}}',
@@ -574,7 +575,6 @@ const bn: Record<I18nKey, string> = {
     'হোস্ট ডিভাইস ব্যাকগ্রাউন্ডে আছে\nহোস্ট অ্যাপটি আবার খুললে নিয়ন্ত্রণ করা যাবে',
   'toast.host_unresponsive_chat': 'বার্তা পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
   'toast.host_unresponsive_blocked': 'অনুরোধ পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
-  'toast.host_back': 'হোস্ট ডিভাইস ফিরে এসেছে',
   'toast.announcement_available': 'নতুন নোটিশ এসেছে\nচ্যাট প্যানেল দেখুন',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -618,7 +618,7 @@ const bn: Record<I18nKey, string> = {
   'dialog.continue': 'চালিয়ে যান',
   'toast.sync_reset': 'সিঙ্ক অফসেট রিসেট হয়েছে',
   'toast.stop_sent': 'থামানোর অনুরোধ পাঠানো হয়েছে',
-  'toast.hprecision_sync': 'উচ্চ-নির্ভুলতার সিঙ্ক: অডিও প্রস্তুত হচ্ছে\u2026',
+  'toast.hprecision_sync': 'অডিও প্রস্তুত হচ্ছে\u2026',
   'toast.file_ready': 'আপনার ফাইল প্রস্তুত!\nচালানোর বোতাম চাপুন',
   'toast.sync_not_in_system_audio': 'সিস্টেম অডিও শেয়ারিং মোডে সিঙ্ক পাওয়া যায় না',
   'toast.sync_not_ready': 'এখনো প্রস্তুত নয়\nএকটু পর আবার চেষ্টা করুন',
@@ -732,9 +732,9 @@ const bn: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'অপেক্ষা চালিয়ে যান',
   'dialog.keep_open_title': 'অ্যাপটি খোলা রাখুন',
   'dialog.keep_open_message':
-    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে অডিও থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।\nহোস্ট ডিভাইস ব্যাকগ্রাউন্ডে গেলে পুরো রুম থেমে যেতে পারে।',
+    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে YouTube ট্র্যাক থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।\nহোস্ট ডিভাইস ব্যাকগ্রাউন্ডে গেলে পুরো রুম থেমে যেতে পারে।',
   'dialog.keep_open_message_pro':
-    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে অডিও থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।',
+    'অন্য অ্যাপে গেলে বা স্ক্রিন বন্ধ করলে YouTube ট্র্যাক থেমে যেতে পারে বা সিঙ্ক বিগড়ে যেতে পারে।',
   'dialog.sw_update_title': 'আপডেট',
   'dialog.sw_update_msg': 'নতুন সংস্করণ প্রস্তুত\nআপডেট করতে রিফ্রেশ করুন',
   'dialog.sw_update_apply': 'প্রয়োগ করুন',
@@ -805,6 +805,7 @@ const bn: Record<I18nKey, string> = {
   'pro.suspended_message': 'সহায়তার জন্য রুমের মালিককে জিজ্ঞাসা করুন।',
   'pro.loading': 'PRO রুম লোড হচ্ছে...',
   'pro.reconnecting': 'আবার সংযুক্ত হচ্ছে...',
+  'pro.connecting_server': 'সার্ভারে সংযুক্ত হচ্ছে...',
   'pro.resume_tap': 'প্লেব্যাক আবার চালু করতে ট্যাপ করুন',
   'pro.pin_title': 'রুমের পাসওয়ার্ড লিখুন',
   'pro.pin_message': 'এই PRO রুমের 8 সংখ্যার পাসওয়ার্ড লিখুন।',

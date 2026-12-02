@@ -464,6 +464,9 @@ const nb: Record<I18nKey, string> = {
     'Grensen for fjerndeling er nådd.\nLokal fildeling er fortsatt tilgjengelig.',
   'chat.remote_upload_failed_system_message':
     'Opplasting av fjernfilen mislyktes\nFjerndeltakere bør prøve igjen snart',
+  'chat.host_background_system_message': 'Verten har appen i bakgrunnen. Rommet kan være ustabilt',
+  'chat.host_unresponsive_system_message': 'Vertsenheten svarer ikke. Rommet kan være ustabilt',
+  'chat.host_back_system_message': 'Verten er tilbake',
   'chat.pinned_close': 'Lukk varselet',
   'chat.cmd_whisper_from': 'Privat melding fra {{name}}',
   'chat.cmd_whisper_to': 'Privat melding til {{name}}',
@@ -561,7 +564,6 @@ const nb: Record<I18nKey, string> = {
     'Rommet har allerede maksimalt 100 tilkoblede enheter, inkludert verten.',
   'network.op_granted': 'Administratorrettigheter er gitt',
   'network.op_revoked': 'Administratorrettigheter er trukket tilbake',
-  'network.host_waiting': 'Venter på verten…',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Skjermspareren er ikke tilgjengelig under avspilling av YouTube',
@@ -577,7 +579,6 @@ const nb: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} spor ble flyttet',
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke lagre filen: {{name}}',
-  'toast.decoding_audio': 'Dekoder lyd…',
   'toast.preparing_next': 'Forbereder neste spor… ({{name}})',
   'toast.preparing_next_pct': 'Forbereder neste spor… {{pct}} %',
   'toast.op_status': 'Tillatelse {{label}}: {{status}}',
@@ -587,7 +588,6 @@ const nb: Record<I18nKey, string> = {
     'Vertsenheten er i bakgrunnen\nNår verten åpner appen igjen, kan du styre avspillingen',
   'toast.host_unresponsive_chat': 'Kunne ikke sende meldingen\nVertsenheten svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende forespørselen\nVertsenheten svarer ikke',
-  'toast.host_back': 'Vertsenheten er tilbake',
   'toast.announcement_available': 'Nytt varsel\nSe chatpanelet',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -632,7 +632,7 @@ const nb: Record<I18nKey, string> = {
   'dialog.continue': 'Fortsett',
   'toast.sync_reset': 'Synkroniseringsforskyvningen er tilbakestilt',
   'toast.stop_sent': 'Forespørselen om å stoppe er sendt',
-  'toast.hprecision_sync': 'Høypresisjonssynkronisering: forbereder lyd…',
+  'toast.hprecision_sync': 'Forbereder lyd…',
   'toast.file_ready': 'Filen din er klar!\nTrykk på Spill av',
   'toast.sync_not_in_system_audio': 'Synkronisering er utilgjengelig mens systemlyd deles',
   'toast.sync_not_ready': 'Ikke klar ennå\nPrøv igjen om litt',
@@ -750,9 +750,9 @@ const nb: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Fortsett å vente',
   'dialog.keep_open_title': 'Hold appen åpen',
   'dialog.keep_open_message':
-    'Hvis du bytter app eller skjermen slukkes, kan lyden stoppe eller synkroniseringen svikte.\nHvis vertsenheten går i bakgrunnen, kan hele rommet stoppe.',
+    'Hvis du bytter app eller skjermen slukkes, kan YouTube-spor stoppe eller miste synkroniseringen.\nHvis vertsenheten går i bakgrunnen, kan hele rommet stoppe.',
   'dialog.keep_open_message_pro':
-    'Hvis du bytter app eller skjermen slukkes, kan lyden stoppe eller synkroniseringen svikte.',
+    'Hvis du bytter app eller skjermen slukkes, kan YouTube-spor stoppe eller miste synkroniseringen.',
   'dialog.sw_update_title': 'Oppdatering',
   'dialog.sw_update_msg': 'En ny versjon er klar\nOppdater siden for å ta den i bruk',
   'dialog.sw_update_apply': 'Bruk',
@@ -825,6 +825,7 @@ const nb: Record<I18nKey, string> = {
   'pro.suspended_message': 'Be rommets eier om hjelp.',
   'pro.loading': 'Laster inn PRO-rommet…',
   'pro.reconnecting': 'Kobler til på nytt…',
+  'pro.connecting_server': 'Kobler til serveren…',
   'pro.resume_tap': 'Trykk for å gjenoppta avspillingen',
   'pro.pin_title': 'Skriv inn rompassordet',
   'pro.pin_message': 'Skriv inn det 8-sifrede passordet for dette PRO-rommet.',

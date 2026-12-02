@@ -466,6 +466,10 @@ const ro: Record<I18nKey, string> = {
     'S-a atins limita de partajare la distanță.\nPartajarea fișierelor locale este în continuare disponibilă.',
   'chat.remote_upload_failed_system_message':
     'Încărcarea fișierului la distanță a eșuat\nParticipanții de la distanță trebuie să încerce din nou în curând',
+  'chat.host_background_system_message': 'Gazda este în fundal. Camera poate fi instabilă',
+  'chat.host_unresponsive_system_message':
+    'Dispozitivul gazdă nu răspunde. Camera poate fi instabilă',
+  'chat.host_back_system_message': 'Gazda a revenit',
   'chat.pinned_close': 'Închide anunțul',
   'chat.cmd_whisper_from': 'Șoaptă de la {{name}}',
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
@@ -565,7 +569,6 @@ const ro: Record<I18nKey, string> = {
     'Această cameră a atins deja limita de 100 de dispozitive conectate, inclusiv gazda.',
   'network.op_granted': 'Drepturile de administrator au fost acordate',
   'network.op_revoked': 'Drepturile de administrator au fost retrase',
-  'network.host_waiting': 'Se așteaptă gazda...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Economizorul de ecran nu este disponibil în timpul redării YouTube',
@@ -581,7 +584,6 @@ const ro: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} piste mutate',
   'toast.preparing': 'Se pregătește: {{name}}',
   'toast.file_save_error': 'Eroare la salvarea fișierului: {{name}}',
-  'toast.decoding_audio': 'Se decodează sunetul...',
   'toast.preparing_next': 'Se pregătește pista următoare... ({{name}})',
   'toast.preparing_next_pct': 'Se pregătește pista următoare... {{pct}}%',
   'toast.op_status': 'Permisiunea {{label}}: {{status}}',
@@ -592,7 +594,6 @@ const ro: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Mesajul nu a putut fi trimis\nDispozitivul gazdă nu răspunde',
   'toast.host_unresponsive_blocked':
     'Cererea nu a putut fi trimisă\nDispozitivul gazdă nu răspunde',
-  'toast.host_back': 'Dispozitivul gazdă a revenit',
   'toast.announcement_available': 'Anunț nou\nVerifică panoul de chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -641,7 +642,7 @@ const ro: Record<I18nKey, string> = {
   'dialog.continue': 'Continuă',
   'toast.sync_reset': 'Decalajul de sincronizare a fost resetat',
   'toast.stop_sent': 'Cererea de oprire a fost trimisă',
-  'toast.hprecision_sync': 'Sincronizare de înaltă precizie: se pregătește sunetul…',
+  'toast.hprecision_sync': 'Se pregătește sunetul…',
   'toast.file_ready': 'Fișierul este gata!\nApasă Redare',
   'toast.sync_not_in_system_audio':
     'Sincronizarea nu e disponibilă la partajarea sunetului sistemului',
@@ -766,9 +767,9 @@ const ro: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Așteaptă în continuare',
   'dialog.keep_open_title': 'Ține aplicația deschisă',
   'dialog.keep_open_message':
-    'Dacă treci la altă aplicație sau ecranul se stinge, sunetul se poate întrerupe sau poate pierde sincronizarea.\nDacă dispozitivul gazdă trece în fundal, întreaga cameră se poate opri.',
+    'Dacă treci la altă aplicație sau ecranul se stinge, pistele YouTube se pot opri sau pot pierde sincronizarea.\nDacă dispozitivul gazdă trece în fundal, întreaga cameră se poate opri.',
   'dialog.keep_open_message_pro':
-    'Dacă treci la altă aplicație sau ecranul se stinge, sunetul se poate întrerupe sau poate pierde sincronizarea.',
+    'Dacă treci la altă aplicație sau ecranul se stinge, pistele YouTube se pot opri sau pot pierde sincronizarea.',
   'dialog.sw_update_title': 'Actualizare',
   'dialog.sw_update_msg': 'Este disponibilă o versiune nouă\nReîncarcă pentru actualizare',
   'dialog.sw_update_apply': 'Aplică',
@@ -842,6 +843,7 @@ const ro: Record<I18nKey, string> = {
   'pro.suspended_message': 'Cere ajutorul proprietarului camerei.',
   'pro.loading': 'Se încarcă camera PRO...',
   'pro.reconnecting': 'Se reconectează...',
+  'pro.connecting_server': 'Se conectează la server...',
   'pro.resume_tap': 'Apasă pentru a relua redarea',
   'pro.pin_title': 'Introdu parola camerei',
   'pro.pin_message': 'Introdu parola din 8 cifre a acestei camere PRO.',

@@ -454,6 +454,9 @@ const fa: Record<I18nKey, string> = {
     'فضای اشتراک‌گذاری راه دور پر شده است.\nاشتراک‌گذاری محلی فایل همچنان در دسترس است.',
   'chat.remote_upload_failed_system_message':
     'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد\nشرکت‌کنندگان راه دور کمی بعد دوباره تلاش کنند',
+  'chat.host_background_system_message': 'میزبان در پس‌زمینه است. ممکن است اتاق پایدار نباشد',
+  'chat.host_unresponsive_system_message': 'دستگاه میزبان پاسخ نمی‌دهد. ممکن است اتاق پایدار نباشد',
+  'chat.host_back_system_message': 'میزبان برگشت',
   'chat.pinned_close': 'بستن اعلان',
   'chat.cmd_whisper_from': 'پیام خصوصی از {{name}}',
   'chat.cmd_whisper_to': 'پیام خصوصی به {{name}}',
@@ -551,7 +554,6 @@ const fa: Record<I18nKey, string> = {
     'این اتاق هم‌اکنون به سقف 100 دستگاه متصل، با احتساب میزبان، رسیده است.',
   'network.op_granted': 'مجوز مدیریت اعطا شد',
   'network.op_revoked': 'مجوز مدیریت لغو شد',
-  'network.host_waiting': 'در انتظار میزبان...',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'هنگام پخش YouTube نمی‌توان از محافظ صفحه استفاده کرد',
@@ -567,7 +569,6 @@ const fa: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} قطعه جابه‌جا شد',
   'toast.preparing': 'در حال آماده‌سازی: {{name}}',
   'toast.file_save_error': 'خطای ذخیرهٔ فایل: {{name}}',
-  'toast.decoding_audio': 'صدا در حال رمزگشایی است...',
   'toast.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است... ({{name}})',
   'toast.preparing_next_pct': 'قطعهٔ بعدی در حال آماده‌سازی است... {{pct}}%',
   'toast.op_status': 'مجوز {{label}} {{status}}',
@@ -577,7 +578,6 @@ const fa: Record<I18nKey, string> = {
     'دستگاه میزبان در پس‌زمینه است\nوقتی میزبان به برنامه برگردد، کنترل‌ها فعال می‌شوند',
   'toast.host_unresponsive_chat': 'پیام ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
   'toast.host_unresponsive_blocked': 'درخواست ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
-  'toast.host_back': 'دستگاه میزبان برگشت',
   'toast.announcement_available': 'اعلان تازه‌ای دارید\nپنل گفت‌وگو را ببینید',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -621,7 +621,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.continue': 'ادامه',
   'toast.sync_reset': 'اختلاف همگام‌سازی بازنشانی شد',
   'toast.stop_sent': 'درخواست توقف فرستاده شد',
-  'toast.hprecision_sync': 'همگام‌سازی دقیق: صدا در حال آماده‌سازی است…',
+  'toast.hprecision_sync': 'صدا در حال آماده‌سازی است…',
   'toast.file_ready': 'فایل آماده است!\nپخش را بزنید',
   'toast.sync_not_in_system_audio': 'همگام‌سازی در حالت اشتراک‌گذاری صدای سیستم در دسترس نیست',
   'toast.sync_not_ready': 'هنوز آماده نیست\nکمی بعد دوباره تلاش کنید',
@@ -737,9 +737,9 @@ const fa: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'ادامهٔ انتظار',
   'dialog.keep_open_title': 'برنامه را باز نگه دارید',
   'dialog.keep_open_message':
-    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است صدا قطع یا ناهمگام شود.\nاگر دستگاه میزبان به پس‌زمینه برود، ممکن است کل اتاق متوقف شود.',
+    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است قطعه‌های YouTube قطع یا ناهمگام شوند.\nاگر دستگاه میزبان به پس‌زمینه برود، ممکن است کل اتاق متوقف شود.',
   'dialog.keep_open_message_pro':
-    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است صدا قطع یا ناهمگام شود.',
+    'اگر به برنامهٔ دیگری بروید یا صفحه‌نمایش را خاموش کنید، ممکن است قطعه‌های YouTube قطع یا ناهمگام شوند.',
   'dialog.sw_update_title': 'به‌روزرسانی',
   'dialog.sw_update_msg': 'نسخهٔ جدید آماده است\nبرای به‌روزرسانی، تازه‌سازی کنید',
   'dialog.sw_update_apply': 'اعمال',
@@ -810,6 +810,7 @@ const fa: Record<I18nKey, string> = {
   'pro.suspended_message': 'از مالک اتاق کمک بخواهید.',
   'pro.loading': 'اتاق PRO در حال بارگیری است...',
   'pro.reconnecting': 'در حال اتصال دوباره...',
+  'pro.connecting_server': 'در حال اتصال به سرور...',
   'pro.resume_tap': 'برای ادامهٔ پخش بزنید',
   'pro.pin_title': 'گذرواژهٔ اتاق را وارد کنید',
   'pro.pin_message': 'گذرواژهٔ 8 رقمی این اتاق PRO را وارد کنید.',

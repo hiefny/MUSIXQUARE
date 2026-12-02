@@ -466,6 +466,9 @@ const sv: Record<I18nKey, string> = {
     'Gränsen för fjärrdelning har nåtts.\nLokal fildelning är fortfarande tillgänglig.',
   'chat.remote_upload_failed_system_message':
     'Uppladdningen av fjärrfilen misslyckades\nFjärrdeltagare bör försöka igen om en stund',
+  'chat.host_background_system_message': 'Värden är i bakgrunden. Rummet kan vara instabilt',
+  'chat.host_unresponsive_system_message': 'Värdenheten svarar inte. Rummet kan vara instabilt',
+  'chat.host_back_system_message': 'Värden är tillbaka',
   'chat.pinned_close': 'Stäng anslaget',
   'chat.cmd_whisper_from': 'Viskning från {{name}}',
   'chat.cmd_whisper_to': 'Viskning till {{name}}',
@@ -563,7 +566,6 @@ const sv: Record<I18nKey, string> = {
     'Rummet har redan det högsta tillåtna antalet, 100 anslutna enheter inklusive värden.',
   'network.op_granted': 'Administratörsbehörighet har beviljats',
   'network.op_revoked': 'Administratörsbehörighet har återkallats',
-  'network.host_waiting': 'Väntar på värden…',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Skärmsläckaren är inte tillgänglig när YouTube spelas upp',
@@ -579,7 +581,6 @@ const sv: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} spår har flyttats',
   'toast.preparing': 'Förbereder: {{name}}',
   'toast.file_save_error': 'Det gick inte att spara filen: {{name}}',
-  'toast.decoding_audio': 'Avkodar ljud…',
   'toast.preparing_next': 'Förbereder nästa spår… ({{name}})',
   'toast.preparing_next_pct': 'Förbereder nästa spår… {{pct}} %',
   'toast.op_status': 'Behörighet {{label}}: {{status}}',
@@ -589,7 +590,6 @@ const sv: Record<I18nKey, string> = {
     'Värdenheten är i bakgrunden\nNär värden öppnar appen igen kan du styra uppspelningen',
   'toast.host_unresponsive_chat': 'Det gick inte att skicka meddelandet\nVärdenheten svarar inte',
   'toast.host_unresponsive_blocked': 'Det gick inte att skicka begäran\nVärdenheten svarar inte',
-  'toast.host_back': 'Värdenheten är tillbaka',
   'toast.announcement_available': 'Nytt anslag\nKontrollera chattpanelen',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -636,7 +636,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.continue': 'Fortsätt',
   'toast.sync_reset': 'Synkroniseringsförskjutningen har återställts',
   'toast.stop_sent': 'Begäran om att stoppa har skickats',
-  'toast.hprecision_sync': 'Högprecisionssynkronisering: förbereder ljud…',
+  'toast.hprecision_sync': 'Förbereder ljud…',
   'toast.file_ready': 'Filen är klar!\nTryck på Spela upp',
   'toast.sync_not_in_system_audio': 'Synkronisering är inte tillgänglig när systemljud delas',
   'toast.sync_not_ready': 'Inte klart ännu\nFörsök igen om en stund',
@@ -755,9 +755,9 @@ const sv: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Fortsätt vänta',
   'dialog.keep_open_title': 'Håll appen öppen',
   'dialog.keep_open_message':
-    'Om du byter app eller skärmen släcks kan ljudet tystna eller synkroniseringen störas.\nOm värdenheten hamnar i bakgrunden kan hela rummet stanna.',
+    'YouTube-spår kan stanna eller tappa synkroniseringen om du byter app eller skärmen släcks.\nOm värdenheten hamnar i bakgrunden kan hela rummet stanna.',
   'dialog.keep_open_message_pro':
-    'Om du byter app eller skärmen släcks kan ljudet tystna eller synkroniseringen störas.',
+    'YouTube-spår kan stanna eller tappa synkroniseringen om du byter app eller skärmen släcks.',
   'dialog.sw_update_title': 'Uppdatering',
   'dialog.sw_update_msg': 'En ny version är klar\nUppdatera sidan för att installera den',
   'dialog.sw_update_apply': 'Tillämpa',
@@ -831,6 +831,7 @@ const sv: Record<I18nKey, string> = {
   'pro.suspended_message': 'Be rumsägaren om hjälp.',
   'pro.loading': 'Läser in PRO-rummet…',
   'pro.reconnecting': 'Ansluter igen…',
+  'pro.connecting_server': 'Ansluter till servern…',
   'pro.resume_tap': 'Tryck för att återuppta uppspelningen',
   'pro.pin_title': 'Ange rumslösenord',
   'pro.pin_message': 'Ange det 8-siffriga lösenordet för PRO-rummet.',

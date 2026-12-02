@@ -365,6 +365,7 @@ export async function loadAndBroadcastFile(
     if (!isCurrentOwner()) return false;
 
     log.debug('[BufferMode] Decoding audio for high-precision sync...');
+    // loadPreloadedTrack shows this same toast: one plain notice for both paths.
     showToast(t('toast.hprecision_sync'));
 
     // The previous track is already stopped. Drop the app-owned PCM reference
@@ -975,7 +976,9 @@ export async function loadPreloadedTrack(
     }
 
     log.debug('[Preload] Decoding audio for Buffer Mode...');
-    showToast(t('toast.decoding_audio'));
+    // The direct path's toast: the user sees one "preparing audio" notice
+    // whichever path decodes the track, and no decoding jargon.
+    showToast(t('toast.hprecision_sync'));
 
     decoding = true;
     const decoded = await decodeBlobToAudioBuffer(

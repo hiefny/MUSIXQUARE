@@ -452,6 +452,9 @@ const hi: Record<I18nKey, string> = {
     'रिमोट शेयरिंग की सीमा पूरी हो गई।\nलोकल फ़ाइल शेयरिंग अभी भी उपलब्ध है।',
   'chat.remote_upload_failed_system_message':
     'रिमोट फ़ाइल अपलोड विफल रहा\nदूर से जुड़े प्रतिभागी थोड़ी देर में फिर कोशिश करें',
+  'chat.host_background_system_message': 'होस्ट बैकग्राउंड में हैं। रूम अस्थिर हो सकता है',
+  'chat.host_unresponsive_system_message': 'होस्ट डिवाइस जवाब नहीं दे रहा है। रूम अस्थिर हो सकता है',
+  'chat.host_back_system_message': 'होस्ट वापस आ गए हैं',
   'chat.pinned_close': 'सूचना हटाएँ',
   'chat.cmd_whisper_from': '{{name}} से निजी संदेश',
   'chat.cmd_whisper_to': '{{name}} को निजी संदेश',
@@ -547,7 +550,6 @@ const hi: Record<I18nKey, string> = {
   'network.session_full_detail': 'होस्ट समेत अधिकतम 100 डिवाइस पहले ही इस रूम से कनेक्ट हैं।',
   'network.op_granted': 'एडमिन अनुमति दे दी गई',
   'network.op_revoked': 'एडमिन अनुमति वापस ले ली गई',
-  'network.host_waiting': 'होस्ट का इंतज़ार है...',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube चलने के दौरान स्क्रीनसेवर उपलब्ध नहीं है',
@@ -563,7 +565,6 @@ const hi: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ट्रैक ले जाए गए',
   'toast.preparing': 'तैयार हो रहा है: {{name}}',
   'toast.file_save_error': 'फ़ाइल सेव करने में गड़बड़ी: {{name}}',
-  'toast.decoding_audio': 'ऑडियो डिकोड हो रहा है...',
   'toast.preparing_next': 'अगला ट्रैक तैयार हो रहा है... ({{name}})',
   'toast.preparing_next_pct': 'अगला ट्रैक तैयार हो रहा है... {{pct}}%',
   'toast.op_status': '{{label}} अनुमति {{status}}',
@@ -573,7 +574,6 @@ const hi: Record<I18nKey, string> = {
     'होस्ट डिवाइस बैकग्राउंड में है\nहोस्ट के ऐप फिर से खोलने पर कंट्रोल काम करने लगेंगे',
   'toast.host_unresponsive_chat': 'संदेश नहीं भेजा जा सका\nहोस्ट डिवाइस जवाब नहीं दे रहा है',
   'toast.host_unresponsive_blocked': 'अनुरोध नहीं भेजा जा सका\nहोस्ट डिवाइस जवाब नहीं दे रहा है',
-  'toast.host_back': 'होस्ट डिवाइस वापस आ गया है',
   'toast.announcement_available': 'नई सूचना आई है\nचैट पैनल देखें',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -615,7 +615,7 @@ const hi: Record<I18nKey, string> = {
   'dialog.continue': 'जारी रखें',
   'toast.sync_reset': 'सिंक ऑफ़सेट रीसेट हो गया',
   'toast.stop_sent': 'रोकने का अनुरोध भेज दिया गया',
-  'toast.hprecision_sync': 'अति-सटीक सिंक: ऑडियो तैयार हो रहा है…',
+  'toast.hprecision_sync': 'ऑडियो तैयार हो रहा है…',
   'toast.file_ready': 'आपकी फ़ाइल तैयार है!\nप्ले बटन दबाएँ',
   'toast.sync_not_in_system_audio': 'सिस्टम ऑडियो शेयरिंग मोड में सिंक उपलब्ध नहीं है',
   'toast.sync_not_ready': 'अभी तैयार नहीं है\nकुछ देर बाद फिर कोशिश करें',
@@ -728,9 +728,9 @@ const hi: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'इंतज़ार करते रहें',
   'dialog.keep_open_title': 'ऐप को खुला रखें',
   'dialog.keep_open_message':
-    'दूसरे ऐप पर जाने या स्क्रीन बंद होने से आवाज़ रुक सकती है या सिंक बिगड़ सकता है।\nअगर होस्ट डिवाइस बैकग्राउंड में चला जाए, तो पूरा रूम रुक सकता है।',
+    'दूसरे ऐप पर जाने या स्क्रीन बंद होने से YouTube ट्रैक रुक सकते हैं या उनका सिंक बिगड़ सकता है।\nअगर होस्ट डिवाइस बैकग्राउंड में चला जाए, तो पूरा रूम रुक सकता है।',
   'dialog.keep_open_message_pro':
-    'दूसरे ऐप पर जाने या स्क्रीन बंद होने से आवाज़ रुक सकती है या सिंक बिगड़ सकता है।',
+    'दूसरे ऐप पर जाने या स्क्रीन बंद होने से YouTube ट्रैक रुक सकते हैं या उनका सिंक बिगड़ सकता है।',
   'dialog.sw_update_title': 'अपडेट',
   'dialog.sw_update_msg': 'नया वर्ज़न तैयार है\nअपडेट करने के लिए रीफ़्रेश करें',
   'dialog.sw_update_apply': 'लागू करें',
@@ -801,6 +801,7 @@ const hi: Record<I18nKey, string> = {
   'pro.suspended_message': 'मदद के लिए रूम के मालिक से पूछें।',
   'pro.loading': 'PRO रूम लोड हो रहा है...',
   'pro.reconnecting': 'फिर से कनेक्ट हो रहा है...',
+  'pro.connecting_server': 'सर्वर से कनेक्ट हो रहा है...',
   'pro.resume_tap': 'प्लेबैक फिर शुरू करने के लिए टैप करें',
   'pro.pin_title': 'रूम का पासवर्ड दर्ज करें',
   'pro.pin_message': 'इस PRO रूम का 8 अंकों वाला पासवर्ड दर्ज करें।',

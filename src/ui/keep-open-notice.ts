@@ -1,12 +1,13 @@
 /**
  * Keep-the-app-open guidance.
  *
- * A hidden tab stops its own audio, and in a Standard room a hidden or frozen
- * host stops the whole room. First-time visitors get one dialog saying so when
- * the room's first media appears; in a PRO room, where the server keeps the
- * room, it leaves out the host sentence. Standard-room guests then see the
- * header loader while the host is in the background or not answering, a toast
- * when it returns, and an offer to leave after a long silence.
+ * A hidden tab can stop its own audio, and in a Standard room a hidden or
+ * frozen host can stop the whole room. First-time visitors get one dialog
+ * saying so when the room's first media appears; in a PRO room, where the
+ * server keeps the room, it leaves out the host sentence. Standard-room guests
+ * then see the header loader while the host is in the background or not
+ * answering, a toast when it returns, and an offer to leave after a long
+ * silence.
  */
 
 import { log } from '../core/log.ts';

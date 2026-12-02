@@ -4,7 +4,7 @@
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Status             | Maintained contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Applies to         | Every shared runtime resource in `src/`, `browser/` and `cloudflare/` that more than one recovery, retry, timeout, watchdog or lifecycle flow can drive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Last source review | 2026-12-01 (RO-58 added against the App 9.0.850 / v850 train's code, branched from `main` `1e5bbabb`: the maintenance state's isolate view, its blocking, cached and fail-static readers, the mutation fence and the PRO gates' diagnostics); 2026-12-01 (RO-29 extended against the App 9.0.850 train's code, branched from `main` `1e5bbabb`: the heartbeat failure margin and request deadline, the presence loop kept after a spent control-channel recovery with its slow rebuild, and the spread of invalidation heartbeats; the PRO Start-screen entry retry checked as a side flow); 2026-12-01 (RO-01 extended against the App 9.0.850 train's code, branched from `main` `1e5bbabb`: a server-committed PRO start while the page is hidden, the PRO room output keepalive, and the continuity tolerance's move into the timing home); 2026-11-27 (RO-57 extended against the App 9.0.846 / v846 train's code, branched from `main` `27a25dee`: the App minute cron's start of the browser job, the workflow schedule as its fallback, and the dispatch bound's home); 2026-11-26 (RO-57 added against the App 9.0.845 / v845 train's code, branched from `main` `b92c1083`: the public status check ledger, its two writers and its reader, and the status probe claim on the signaling room object); 2026-11-21 (RO-56 added and RO-27's custom scrollbar flows re-checked against `main` `884015a0`, App 9.0.833, with the hold of a pressed custom scrollbar on its scroller); 2026-11-18 (RO-21 re-checked and extended against `main` `eae02e897`, App 9.0.830: the hold for this device's own PRO share, its requesters and anchor tests); 2026-11-11 (the names RO-01, RO-10 and RO-36 cite re-checked against the App 9.0.44 / v819 train's code after the audio recovery owner's rename, branched from `main` `c4a3d6f0`: every cited identifier exists, no owner or flow changed); 2026-11-10 (RO-01, RO-36 and RO-44 re-verified and RO-37 closed against the Phase 7 7C train's code, App 9.0.41 / v814, branched from `main` `f11a5cba`); whole registry 2026-10-22 (`main` `c08b6c39`, App 9.0.1) |
+| Last source review | 2026-12-02 (RO-01 extended and RO-06 and RO-10 re-checked against the App 9.0.851 / v851 train's code, branched from `main` `4150c9d8`: the Standard room's starts that pass the hidden-start policy, the room output keepalive in a Standard room session, and the hidden-start anchors); 2026-12-01 (RO-58 added against the App 9.0.850 / v850 train's code, branched from `main` `1e5bbabb`: the maintenance state's isolate view, its blocking, cached and fail-static readers, the mutation fence and the PRO gates' diagnostics); 2026-12-01 (RO-29 extended against the App 9.0.850 train's code, branched from `main` `1e5bbabb`: the heartbeat failure margin and request deadline, the presence loop kept after a spent control-channel recovery with its slow rebuild, and the spread of invalidation heartbeats; the PRO Start-screen entry retry checked as a side flow); 2026-12-01 (RO-01 extended against the App 9.0.850 train's code, branched from `main` `1e5bbabb`: a server-committed PRO start while the page is hidden, the PRO room output keepalive, and the continuity tolerance's move into the timing home); 2026-11-27 (RO-57 extended against the App 9.0.846 / v846 train's code, branched from `main` `27a25dee`: the App minute cron's start of the browser job, the workflow schedule as its fallback, and the dispatch bound's home); 2026-11-26 (RO-57 added against the App 9.0.845 / v845 train's code, branched from `main` `b92c1083`: the public status check ledger, its two writers and its reader, and the status probe claim on the signaling room object); 2026-11-21 (RO-56 added and RO-27's custom scrollbar flows re-checked against `main` `884015a0`, App 9.0.833, with the hold of a pressed custom scrollbar on its scroller); 2026-11-18 (RO-21 re-checked and extended against `main` `eae02e897`, App 9.0.830: the hold for this device's own PRO share, its requesters and anchor tests); 2026-11-11 (the names RO-01, RO-10 and RO-36 cite re-checked against the App 9.0.44 / v819 train's code after the audio recovery owner's rename, branched from `main` `c4a3d6f0`: every cited identifier exists, no owner or flow changed); 2026-11-10 (RO-01, RO-36 and RO-44 re-verified and RO-37 closed against the Phase 7 7C train's code, App 9.0.41 / v814, branched from `main` `f11a5cba`); whole registry 2026-10-22 (`main` `c08b6c39`, App 9.0.1) |
 | Executable sources | The `resource-ownership` ID block below, the anchor tests named in each record, and the [resource-ownership guard](#resource-ownership-guard) (`scripts/check-resource-ownership.mts`, run in CI)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Related documents  | [Realtime runtime ownership](realtime-runtime-ownership.md), [Playback concurrency invariants](playback-concurrency-invariants.md), [Source complexity safety limits](source-complexity-ratchet.md), [Known and accepted risks](../known-accepted.md), [Competing recovery flows, 9.0.1](ownership-gap-fixes-2026-10-22.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
@@ -227,7 +227,8 @@ RO-58 owner-in-place
 
 - **Resource:** the singleton AudioContext's native running or suspended state, its suspend
   leases, its `statechange` listeners and the one-shot foreground clock-health incident; since
-  App 9.0.850 also the PRO room output keepalive on the bound context's destination.
+  App 9.0.850 also the room output keepalive on the bound context's destination (PRO room
+  sessions since App 9.0.850, Standard room sessions since App 9.0.851).
 - **Current owners/flows:** two flows in `src/audio/context-recovery.ts`: the play-request
   foreground restart (`preparePlayRequestRestart*`,
   `resumePreparedPlayRequestRestartFromGesture`; in `src/audio/context.ts`, under earlier names, until
@@ -353,27 +354,54 @@ RO-58 owner-in-place
   that budget, an incident with no hidden sample and every other PLAY stop as before, and a
   suspended or interrupted context still answers not running. Every server-committed
   PRO start reaches the file through transport's `applyProPlaybackFileCommit` (a PLAY or a seek,
-  the restart after a re-entry, a reconcile on a heartbeat, a Sync), which alone passes
-  `hiddenStart: 'continuous-clock'` (`FileStartHiddenPolicy`) through `play()`; a Standard host's
-  or guest's PLAY passes none, so its hidden policy is unchanged.
-  Since App 9.0.850 the owner also keeps a PRO room's output from going fully silent (the output
+  the restart after a re-entry, a reconcile on a heartbeat, a Sync), which passes
+  `hiddenStart: 'continuous-clock'` (`FileStartHiddenPolicy`) through `play()`.
+
+  Since App 9.0.851 (owner request 2026-12-02, background playback in Standard rooms) a Standard
+  room's starts pass it too:
+  - the host's start-and-publish primitive `startHostFileAndBroadcastPlay` in
+    `src/player/transport.ts` while it owns the canonical timeline (RO-06: its natural advance,
+    repeat-one, a seek, a toggle, a skip and the lock-screen controls; guests' file commands stay
+    refused before dispatch while the host is hidden, `refuseWhileHostHidden`);
+  - the guest's authoritative PLAY (`handlePlayMsg` in `src/player/playback.ts`);
+  - its two decode completions (`src/player/decode.ts`, RO-11's consumers);
+  - every SYNC_PONG start (`startFileSyncAttempt` in `src/network/sync.ts`: the bootstrap, the
+    initial re-lock, hard and soft resyncs, and so the realignment a lock-screen PLAY asks for).
+
+  Playback outside a room, the guided demo, the host's output-only refresh, the manual offset
+  replays and a failed PLAY's retry pass none and stop while hidden, as before.
+
+  A refused Standard guest start is tried again by a later ping reply (the bootstrap, or a
+  correction once the room runs ahead), with no new flow. A refused Standard host start is not
+  retried, so its room waits at that track until the host plays again, the lock-screen PLAY
+  included.
+
+  Since App 9.0.850 the owner also keeps a room's output from going fully silent (the output
   keepalive, `syncOutputKeepalive` in `context-recovery.ts`): while a binding has seated its
   context (`bindAudioContextInterruptionRecovery`, which the engine calls once the start tap's
-  audio activation has resumed the context, the first user-gesture audio start) and the room
-  context is a PRO room, one sine at `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` through one gain at
+  audio activation has resumed the context, the first user-gesture audio start) and a room
+  session is active, one sine at `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` through one gain at
   `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` plays straight into that context's destination, past the
   effects, the analyser and every tap. The room context is the PRO session's projection: the
   PRO runtime (`src/pro-room/runtime.ts`) writes a PRO room through `setRoomContext` from its
   entry, keeps it through an in-room re-entry and resets it through `resetRoomContext` when the
   session ends (its `cleared` observer: a leave, a terminal end, a re-entry that fails), and the
-  session leave in `src/network/peer.ts` resets it too. It stops when the room context leaves a
-  PRO room, at pagehide (and plays again at a pageshow or a visible return while the room lasts:
-  a stalled iOS navigation can bring the same document back with only a visible
-  `visibilitychange`, as `src/core/session-reset.ts` handles), when its binding is disposed and
-  when its context closes; the next binding seats it on a new context. It never
+  session leave in `src/network/peer.ts` resets it too. Since App 9.0.851 a Standard room session
+  counts too (`isStandardRoomSessionActive` in `src/rooms/authority.ts`: the host's started
+  session with a Standard room code, or the guest side from its join until it leaves, host
+  reconnects included). A Standard room never writes the room context, which keeps its idle
+  projection, so the binding observes both through `subscribeRoomAuthorityLifecycle` (the room
+  context, `network.appRole`, `network.hostConn`, `network.sessionCode`, `setup.sessionStarted`)
+  in place of the room context alone. It stops when the room session ends, at pagehide (and
+  plays again at a pageshow or a visible return while the room lasts: a stalled iOS navigation
+  can bring the same document back with only a visible `visibilitychange`, as
+  `src/core/session-reset.ts` handles), when its binding is disposed and when its context
+  closes; the next binding seats it on a new context. It never
   resumes or suspends the context: a context parked for a recovery tap stays parked, its nodes
   play again whenever their context runs, and UI sounds keep their own graph and their own ask
-  before they wake the context. It never runs in a Standard room or outside a room.
+  before they wake the context. It never runs outside a room session: playback with no room, a
+  host before its Start, a guest before its join finishes and a PRO room's leftover projection
+  after its context reset do not count.
   Since Phase 7 7B-6, when a PLAY clears a local pause and the attempt it resumed was for the
   output that pause stopped (which can never prove its clock), the owner retires that attempt and
   arms the next PLAY's clock check unless one is pending for the context (since 7C-1 in the second
@@ -442,9 +470,9 @@ RO-58 owner-in-place
   (`continueRecoveryInForeground`). Both use the owner's existing automatic probe, with no new
   timer. Since 7C-2 the owner also times the recovery dialog's 1 s wait for its tap's flight and
   its wait of at most 5 s for the clock requirement, which `app.ts` timed before; since 7B-5
-  that wait ends on the owner's answer, not on a 50 ms poll. The App 9.0.850 additions add no
-  timer: a hidden PRO start's check answers at once, and the keepalive runs until a change
-  stops it.
+  that wait ends on the owner's answer, not on a 50 ms poll. The App 9.0.850 and 9.0.851
+  additions add no timer: a hidden room start's check answers at once, and the keepalive runs
+  until a change stops it.
 - **Timing-constant home:** the leaf `src/audio/context-protocol.ts` since Phase 7 7A-2 (C1-I1),
   one named export per value: `AUDIO_RESUME_DEADLINE_MS` (`ensureRunning` and a probe that may
   resume), the probe's `AUDIO_CLOCK_SAMPLE_MS` and `AUDIO_CLOCK_MIN_ADVANCE_SECONDS`, both
@@ -458,7 +486,7 @@ RO-58 owner-in-place
   Phase 7 7B-5). The three 500 ms values keep their own names. Since App 9.0.850 it also holds
   `BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS` (0.25 s, moved from
   `src/audio/output-health.ts`, which imports it for its rejoin test on the visible return, as
-  the owner does for a hidden PRO start), the hidden start check's
+  the owner does for a hidden room start), the hidden start check's
   `AUDIO_HIDDEN_START_MIN_WINDOW_MS` (1 s: the shortest window that moves its point, and the
   window a start needs after a refusal) and `AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE` (1e-3 of
   the window on top of the tolerance, for crystal drift, a time daemon's slew and scattered
@@ -509,7 +537,8 @@ RO-58 owner-in-place
     proceeds on a running clock that kept up since the hidden edge and keeps the incident, which
     the visible return then samples; it stops on a frozen clock, just past the tolerance, with no
     hidden sample and when its caller went stale; a later start measures from the start the check
-    let through; a Standard PLAY stops; a suspended or interrupted context answers not running),
+    let through; a PLAY with no hidden policy stops; a suspended or interrupted context answers not
+    running),
     the describe after it, "a hidden start's clock check over a recent window" (every track of an
     hour in a pocket with a loss under the tolerance each; a step of the wall clock and a lost
     stretch of audio time that stop only the start that saw them, with the visible return's
@@ -520,18 +549,34 @@ RO-58 owner-in-place
     start while the page is hidden' in
     `src/player/__tests__/output-recovery-transport-boundary.test.ts` (a PRO COMMIT starts its
     source while hidden with no notice and no native call; two hidden COMMITs, each after a loss
-    under the tolerance, both start and the visible return asks no rejoin; a Standard PLAY and a
-    PRO COMMIT on a frozen clock stop). Visibility is the case itself.
-  - The PRO room output keepalive (App 9.0.850):
+    under the tolerance, both start and the visible return asks no rejoin; a PLAY with no hidden
+    policy and a PRO COMMIT on a frozen clock stop). Visibility is the case itself.
+    Since App 9.0.851:
+    - over the real transport, the Standard host's start (`startHostFileAndBroadcastPlay`) starts
+      and publishes PLAY once on a running clock;
+    - it stops and publishes nothing on a frozen one, and goes a full window after the clock runs
+      again;
+    - two such starts, each after a loss under the tolerance, both go, and the return asks no
+      rejoin;
+    - the primitive outside a room session still stops;
+    - the callers' policy rows in `src/network/__tests__/sync.test.ts`,
+      `src/player/__tests__/playback-replay-resync.test.ts` and
+      `src/player/__tests__/decode.test.ts`;
+    - `src/player/__tests__/standard-background-playback.test.ts`: a hidden host's natural advance
+      starts the next track and publishes it, a frozen clock leaves it prepared, and a locked
+      guest's realignment starts while locked.
+  - The room output keepalive (PRO App 9.0.850, Standard App 9.0.851):
     `src/audio/__tests__/audio-output-keepalive.test.ts`. Supersession: the next binding's new
     context takes it and the old one is left at once. Teardown: the room left, pagehide (pageshow
     plays it again while the room lasts, and so does a visible return with no pageshow, the next
     PRO room joined after it included), the binding disposed, the context closed. Visibility: it
     plays on while the page is hidden and through a suspend and resume of its own context, and
-    never wakes a context parked for a recovery tap. User pause or stop: none, by design (a paused
-    room keeps it). It starts only once the binding exists in a PRO room, never in a Standard
-    room or outside a room, goes straight into the destination, plays its level and frequency,
-    and leaves UI sounds alone.
+    never wakes a context parked for a recovery tap. Visibility (Standard): it plays on while
+    hidden, between tracks and while paused. User pause or stop: none, by design (a paused room
+    keeps it). It starts only once the binding exists in a room session: a PRO room; a Standard
+    host from its started session with a room code; a Standard guest from its join, keeping one
+    keepalive through a host reconnect. It never starts outside a room session. It goes straight
+    into the destination, plays its level and frequency, and leaves UI sounds alone.
   - The two attempt scopes on one context (Phase 7 7C-5):
     `src/audio/__tests__/audio-output-recovery-attempt-type.test.ts` (retiring either scope's
     attempt leaves the other current; each scope's phase changes counted once; a clock-stall
@@ -592,6 +637,10 @@ RO-58 owner-in-place
   check (its recent window moves only the incident's own samples, with no timer), and the output
   keepalive is a part of the owner's binding with no timer, no attempt and no native call; the
   guard's counts are unchanged.
+  App 9.0.851 (owner request 2026-12-02, background playback in Standard rooms) extends the same
+  owner: more callers pass the existing hidden-start policy, and the keepalive's room test reads
+  one more lifecycle query through the existing seam. No second machine, timer, attempt, native
+  call or timing value is added, and the guard's counts are unchanged.
   Exceptions RO-36, RO-44; RO-37 was deleted with 7C-7 (Phase 7 train 7C): since 7C-2 a failed
   PLAY's retry cancels a pending attempt inside the owner and carries none, by the owner's carry
   type until 7C-K8 left the ordinary branch carrying no attempt. The guard counts the native calls per file
@@ -1837,8 +1886,11 @@ RO-58 owner-in-place
   start-and-publish-once primitive.
 - **Allowed requesters:** queue PLAY and demo start; readers `src/network/sync.ts` (late-join
   bootstrap), `demo/mode.ts`, `src/player/playback.ts`.
-- **Lifecycle operations:** arm the anchor, start the source, publish once (including
-  `onRecoveredStarted`), clear on pause, stop or exit.
+- **Lifecycle operations:** arm the anchor, start the source (since App 9.0.851 with RO-01's
+  hidden-start policy while the primitive owns the canonical timeline, so a Standard host with its
+  screen off starts the next track on a clock that kept running), publish once only after that
+  start commits (so a refused hidden start publishes nothing and the room waits), clear on pause,
+  stop or exit.
 - **Deadline owner:** the anchor timestamp in each module.
 - **Timing-constant home:** `src/player/file-play-timing.ts`: the 200 ms shared start lead
   `LOCAL_FILE_START_LEAD_MS` (`DEMO_PLAY_START_LEAD_MS` in the lazy `src/demo/playback-timing.ts`
@@ -1866,7 +1918,9 @@ RO-58 owner-in-place
     its own position after a hidden stall" and "a background-resume rebuild restarts the demo at
     its own position"; queue side, same file, "keeps the queue canonical timeline governing the
     host position across a hidden stall", whose rebuild still moves the host forward (train 4B,
-    P4-D9).
+    P4-D9); queue side while the page is hidden (App 9.0.851): the Standard host rows of
+    `src/player/__tests__/output-recovery-transport-boundary.test.ts` and
+    `src/player/__tests__/standard-background-playback.test.ts`.
   - Both anchors together (Phase 4 4A, tests only; flipped to the fix in train 4B):
     `src/demo/__tests__/shared-start-anchor.test.ts` (P4-D9).
 - **Status:** `duplicated` (mutually exclusive modes). One lead since Phase 4 4A (C3-I1). The
@@ -2170,7 +2224,10 @@ RO-58 owner-in-place
   - User pause/stop: `concurrency-invariants.test.ts` "invalidates a failed PLAY recovery token on
     a newer PAUSE intent".
   - Teardown: missing.
-  - Visibility: missing.
+  - Visibility: `src/player/__tests__/output-recovery-transport-boundary.test.ts`, describe 'a
+    local-file start while the page is hidden, over the real transport' (a PRO COMMIT and, since
+    App 9.0.851, a Standard host's start go on a running clock; a PLAY with no hidden policy and a
+    frozen clock stop with no notice).
   - Cross-owner: `concurrency-invariants.test.ts` pin (k) "retires the outstanding retry when the
     router refresh reaches the claim point first" and "lets the exact retry that holds the lock
     keep its start and continuation".

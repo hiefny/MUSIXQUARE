@@ -1063,7 +1063,13 @@ export async function loadPreloadedTrack(
         timing.scheduleDelay,
         timing.scheduleDeadlineMs,
         ownsPublishedTarget,
-        { timing: 'catch-up', onRecoveredStarted: finalizeRecoveredStart },
+        {
+          timing: 'catch-up',
+          // A Standard guest starts the PLAY that waited for this preload with
+          // its screen off, on a clock that kept running (RO-01, App 9.0.851).
+          hiddenStart: 'continuous-clock',
+          onRecoveredStarted: finalizeRecoveredStart,
+        },
       );
       if (started) finalizeRecoveredStart();
     } else if (ownsPublishedTarget()) {
@@ -1408,7 +1414,13 @@ export async function finalizeGuestFile(
         timing.scheduleDelay,
         timing.scheduleDeadlineMs,
         ownsTarget,
-        { timing: 'catch-up', onRecoveredStarted: finalizeRecoveredStart },
+        {
+          timing: 'catch-up',
+          // A Standard guest starts the PLAY that waited for this file with its
+          // screen off, on a clock that kept running (RO-01, App 9.0.851).
+          hiddenStart: 'continuous-clock',
+          onRecoveredStarted: finalizeRecoveredStart,
+        },
       );
       if (started) finalizeRecoveredStart();
     }

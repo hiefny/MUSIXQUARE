@@ -221,3 +221,11 @@ it removes the waiting loader, the toasts, both dialogs and the new protocol
 fields together. Mixed versions stay compatible in both directions. The
 checkpoint is not a user-data backup; no data migration is needed and existing
 recovery floors remain binding.
+
+## Later change (App 9.0.851, 2026-12-02)
+
+A hidden Standard host now starts and moves its own local-file audio on a
+clock that kept running (RO-01), so the premise that a hidden host tab cannot
+restart local-file audio no longer holds for its own starts. The refusals, the
+waiting loader and the dialog copy above are unchanged until the owner looks
+at them again.

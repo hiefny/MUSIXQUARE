@@ -7,10 +7,11 @@
  * three-step protocol: finish one native suspend, resume synchronously from a
  * trusted gesture, then commit only after a clock probe succeeds.
  *
- * Since App 9.0.850 the owner also keeps a PRO room's output from going fully
+ * Since App 9.0.850 the owner also keeps a room's output from going fully
  * silent (the output keepalive, which the engine's binding seats), and lets a
- * server-committed PRO start go on while the page is hidden on a clock that
- * kept running.
+ * room start go on while the page is hidden on a clock that kept running: a
+ * server-committed PRO start since 9.0.850, a Standard room's host and guest
+ * starts since 9.0.851.
  */
 
 import { bus } from '../core/events.ts';
@@ -24,6 +25,10 @@ import {
   localFileOutputIdentitiesEqual,
   type LocalFileOutputIdentity,
 } from '../player/local-file-output-identity.ts';
+import {
+  isStandardRoomSessionActive,
+  subscribeRoomAuthorityLifecycle,
+} from '../rooms/authority.ts';
 import {
   AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE,
   AUDIO_HIDDEN_START_MIN_WINDOW_MS,
@@ -2538,11 +2543,14 @@ export function beginAudioOutputGestureRecovery(
 // ── A local-file PLAY's foreground clock check (transport; RO-01, Phase 7 7C-3) ──
 
 /**
- * Whether a PLAY may start while the page is hidden. `continuous-clock`: a
- * server-committed PRO start (its PLAY, a seek, the restart after a
- * re-entry; App 9.0.850, owner decision 2026-12-01) starts when the context
- * runs and its clock kept up with the wall clock over a recent window
- * (admitHiddenFileStart). Every other PLAY stops while hidden, as before.
+ * Whether a PLAY may start while the page is hidden. `continuous-clock` marks
+ * a room start: a server-committed PRO start (its PLAY, a seek, the restart
+ * after a re-entry; App 9.0.850, owner decision 2026-12-01) and, since App
+ * 9.0.851 (owner request 2026-12-02), a Standard room host's start and a
+ * guest's PLAY, decode completion and sync start. Such a start goes on when
+ * the context runs and its clock kept up with the wall clock over a recent
+ * window (admitHiddenFileStart). Every other PLAY stops while hidden, as
+ * before.
  */
 export type FileStartHiddenPolicy = 'continuous-clock';
 
@@ -2580,9 +2588,9 @@ const FILE_START_NOT_RUNNING: FileStartClockVerdict = { kind: 'context-not-runni
  * button's gesture resumes it synchronously, and the answer carries that
  * preparation (nothing is read after it); an inconclusive sample proceeds and
  * keeps the incident for a later PLAY. A hidden page cannot be sampled: the
- * PLAY stops, unless the caller is a server-committed PRO start and the
- * clock kept running over a recent window (admitHiddenFileStart), which
- * proceeds and keeps the incident for the visible return (App 9.0.850).
+ * PLAY stops, unless the caller is a room start and the clock kept running
+ * over a recent window (admitHiddenFileStart), which proceeds and keeps the
+ * incident for the visible return (App 9.0.850).
  */
 export function checkForegroundClockBeforeFileStart(
   caller: FileStartClockCaller,
@@ -2605,12 +2613,14 @@ export function checkForegroundClockBeforeFileStart(
       }
       if (health.reason === 'not-running') return FILE_START_NOT_RUNNING;
       if (health.reason === 'hidden') {
-        // The screen is off. A server-committed PRO start follows the room
+        // The screen is off. A room start (a server-committed PRO start, or a
+        // Standard host's or guest's start since 9.0.851) follows the room
         // when the clock provably kept running over a recent window; the
-        // incident stays for the return to sample. A frozen clock (a locked
-        // iPhone with nothing playing), a Standard PLAY and an incident with
-        // no hidden sample stop, as before. A suspended or interrupted
-        // context answered not-running above.
+        // incident stays for the return to sample. A frozen clock, a PLAY with
+        // no hidden policy (playback outside a room, the guided demo, a manual
+        // offset replay, an output refresh) and an incident with no hidden
+        // sample stop, as before. A suspended or interrupted context answered
+        // not-running above.
         return caller.hiddenStart === 'continuous-clock' && admitHiddenFileStart(check.token)
           ? FILE_START_PROCEED
           : FILE_START_ABORT;
@@ -2623,23 +2633,23 @@ export function checkForegroundClockBeforeFileStart(
 }
 
 /**
- * A server-committed PRO start while the page is hidden (App 9.0.850): true
- * when the incident with this token is current, its context runs and its
- * clock kept up with the wall clock over a recent window, within the
- * background continuity tolerance plus AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE
- * of that window. The window starts at the incident's hidden start sample:
- * the hidden edge, or the last check over a window of at least
- * AUDIO_HIDDEN_START_MIN_WINDOW_MS, which moves the sample to now whatever it
- * answers. So one loss of audio time (a call, a step of the wall clock, a
- * long route change) stops only the start that saw it and any start less
- * than a full window after that refusal, where measuring from the hidden
- * edge stopped every start after it until the screen came on. A shorter
- * window leaves the sample where it was, so a chain of quick starts on a
- * frozen clock cannot slide it forward, and after a refusal the next start
- * needs a full window, over which a frozen clock falls a whole window
- * behind. A start it lets through also moves the incident's hidden sample,
- * so the visible return's continuity test measures the output that start
- * began. An incident armed with no hidden sample proves nothing.
+ * A room start while the page is hidden (App 9.0.850; Standard rooms since
+ * 9.0.851): true when the incident with this token is current, its context
+ * runs and its clock kept up with the wall clock over a recent window,
+ * within the background continuity tolerance plus
+ * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE of that window. The window starts
+ * at the incident's hidden start sample: the hidden edge, or the last check
+ * over a window of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS, which moves the
+ * sample to now whatever it answers. So one loss of audio time (a call, a
+ * step of the wall clock, a long route change) stops only the start that saw
+ * it and any start less than a full window after that refusal, where
+ * measuring from the hidden edge stopped every start after it until the
+ * screen came on. A shorter window leaves the sample where it was, so a chain
+ * of quick starts on a frozen clock cannot slide it forward, and after a
+ * refusal the next start needs a full window, over which a frozen clock falls
+ * a whole window behind. A start it lets through also moves the incident's
+ * hidden sample, so the visible return's continuity test measures the output
+ * that start began. An incident armed with no hidden sample proves nothing.
  */
 function admitHiddenFileStart(token: object): boolean {
   const incident = pendingForegroundClockHealthIncident;
@@ -2702,7 +2712,7 @@ export async function armPlaybackScopeAttemptFromBackground(
   return prepared && ownsAttempt(recovery) ? recovery.attemptToken : null;
 }
 
-// ── The PRO room output keepalive (RO-01; App 9.0.850) ──
+// ── The room output keepalive (RO-01; PRO App 9.0.850, Standard App 9.0.851) ──
 
 /** The keepalive's two nodes on the context they play on. */
 interface OutputKeepalive {
@@ -2728,16 +2738,20 @@ let outputKeepalive: OutputKeepalive | null = null;
 let outputKeepalivePageHidden = false;
 
 /**
- * The PRO room output keepalive (owner decision 2026-12-01): while a PRO
- * room session is active (the room context the PRO runtime projects, from
- * its entry until its leave, a terminal end or a re-entry that fails), one
- * sub-audible sine plays straight into the seated context's destination, past
- * the effects, the visualizer and every tap, so the room's output is never
- * exact digital silence between tracks or during a pause. Its level and
- * frequency, and why, are in context-protocol.ts. Every change that can
- * start or stop it calls this: the binding, a room change, the context's
- * close, pagehide, pageshow and a visible return. It never resumes or
- * suspends the context: a context parked for a recovery tap stays parked,
+ * The room output keepalive (PRO rooms since App 9.0.850, owner decision
+ * 2026-12-01; Standard rooms since App 9.0.851, owner request 2026-12-02):
+ * while a room session is active, either a PRO room context (the room context
+ * the PRO runtime projects, from its entry until its leave, a terminal end or
+ * a re-entry that fails) or a Standard room session
+ * (isStandardRoomSessionActive, from the host's started session or the
+ * guest's join until the leave), one sub-audible sine plays straight into the
+ * seated context's destination, past the effects, the visualizer and every
+ * tap, so the room's output is never exact digital silence between tracks or
+ * during a pause. Its level and frequency, and why, are in
+ * context-protocol.ts. Every change that can start or stop it calls this: the
+ * binding, a room lifecycle change (subscribeRoomAuthorityLifecycle), the
+ * context's close, pagehide, pageshow and a visible return. It never resumes
+ * or suspends the context: a context parked for a recovery tap stays parked,
  * and its nodes play again when the context runs, through any suspend and
  * resume of its own context.
  */
@@ -2747,7 +2761,7 @@ function syncOutputKeepalive(): void {
     seat &&
     !outputKeepalivePageHidden &&
     String(seat.context.state) !== 'closed' &&
-    getState('room.context').kind === 'pro'
+    (getState('room.context').kind === 'pro' || isStandardRoomSessionActive())
       ? seat.context
       : null;
   const playing = outputKeepalive;
@@ -3086,10 +3100,10 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
   });
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
-  // The output keepalive plays on the context this binding seats while a PRO
-  // room session is active (App 9.0.850); a room change, a pagehide, a
-  // pageshow or a visible return asks again, and the disposer takes it off
-  // this context.
+  // The output keepalive plays on the context this binding seats while a room
+  // session is active (a PRO room since 9.0.850, a Standard room session
+  // since 9.0.851); a room lifecycle change, a pagehide, a pageshow or a
+  // visible return asks again, and the disposer takes it off this context.
   const handleKeepalivePageHide = (): void => {
     outputKeepalivePageHidden = true;
     syncOutputKeepalive();
@@ -3104,7 +3118,7 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
     if (document.visibilityState === 'visible') handleKeepalivePageShow();
   };
   outputKeepaliveSeat = { context, bindingToken };
-  const disposeKeepaliveRoomObserver = bus.on('state:room.context', syncOutputKeepalive);
+  const disposeKeepaliveRoomObserver = subscribeRoomAuthorityLifecycle(syncOutputKeepalive);
   window.addEventListener('pagehide', handleKeepalivePageHide);
   window.addEventListener('pageshow', handleKeepalivePageShow);
   document.addEventListener('visibilitychange', handleKeepaliveVisibleReturn);

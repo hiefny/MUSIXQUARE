@@ -348,11 +348,15 @@ interface PlayRecoveryOptions {
   readonly timing?: PlayRecoveryTiming;
   readonly recoveryGeneration?: number;
   /**
-   * Only a server-committed PRO start (applyProPlaybackFileCommit) passes
-   * one: while the page is hidden, the owner's clock check lets it start on
-   * a clock that kept running (RO-01, App 9.0.850). Every other PLAY stops
-   * while hidden. A queued intent keeps it; a failed PLAY's retry, which a
-   * visible dialog's tap starts, does not need it.
+   * A room start passes one: while the page is hidden, the owner's clock
+   * check lets it start on a clock that kept running (RO-01). Since App
+   * 9.0.850 a server-committed PRO start (applyProPlaybackFileCommit); since
+   * 9.0.851 a Standard room's host start (startHostFileAndBroadcastPlay while
+   * it owns the canonical timeline) and a guest's PLAY, decode completion and
+   * sync start (playback.ts, decode.ts, sync.ts). Every other PLAY stops while
+   * hidden: playback outside a room, the guided demo, an output refresh and a
+   * manual offset replay. A queued intent keeps it; a failed PLAY's retry,
+   * which a visible dialog's tap starts, does not need it.
    */
   readonly hiddenStart?: FileStartHiddenPolicy;
 }
@@ -669,6 +673,14 @@ export async function startHostFileAndBroadcastPlay({
       // so elapsed wall time must never be mistaken for elapsed track time.
       timing: 'canonical-rebase',
       onRecoveredStarted: commitStarted,
+      // A Standard room keeps playing with its host's screen off (App 9.0.851,
+      // owner request 2026-12-02): while this primitive owns the canonical
+      // timeline, its start (the natural advance, repeat-one, a seek, a toggle,
+      // a skip, the lock-screen controls) goes on while the page is hidden on a
+      // clock that kept running (RO-01). PLAY is still published only after it
+      // starts, and host-presence.ts still refuses guests' file commands while
+      // this page is hidden. Playback outside a room still stops while hidden.
+      ...(ownsCanonicalTimeline ? { hiddenStart: 'continuous-clock' as const } : {}),
     });
     if (started) commitStarted();
     return started;
@@ -1505,8 +1517,9 @@ async function _internalPlay(
   // visibility change; ordinary PLAY calls stay latency-free (no incident, no
   // await). A confirmed stall is suspended before showing recovery UI so the
   // button's trusted gesture can perform the native resume synchronously.
-  // While the page is hidden it stops every PLAY but a server-committed PRO
-  // start on a clock that kept running.
+  // While the page is hidden it stops every PLAY but a room start (a PRO
+  // commit, or since 9.0.851 a Standard host's or guest's start) on a clock
+  // that kept running.
   const foregroundClockCheck = checkForegroundClockBeforeFileStart({
     isCurrent: () =>
       recoveryIntentIsCurrent() &&

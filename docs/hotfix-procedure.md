@@ -27,7 +27,7 @@ git switch -c agent/describe-the-fix
 # make the fix
 
 # For public/PWA runtime inputs or product copy, bump SERVICE_WORKER_CACHE_VERSION
-# and set the product patch to that new epoch (9.0.851 with v851) in the same
+# and set the product patch to that new epoch (9.0.852 with v852) in the same
 # commit, with both package-lock entries and both admin mirrors. A Worker-only
 # change bumps neither. See "Client Update Behavior" below.
 
@@ -586,17 +586,19 @@ Signaling step every page below 9.0.851 has no PRO clock until it reloads onto
 9.0.851. The App build floor cannot bridge the cut, because it never goes above
 the live App; the owner's floor decision for this release and its cost are in
 the [train report](design/app-9-0-851-train-2026-12-01.md#5-배포-범위와-호환성).
-Once that Signaling Worker is live (its deployment record adds the merge SHA,
-the Release ID, the Signaling version and the chosen floor here, and the chosen
-floor to that report's section 5; until then its Production Release run and
-the live Signaling Worker's deployment message `git:<sha>` tell whether it
-shipped), never roll either side back across 9.0.851 alone: an App-only
+That Signaling Worker is live: the `all` release of merge `49e8ad8b` (#659),
+Production Release 46846309818, deployed Signaling version `8a03d9a3` on
+2026-12-02 at 18:01 KST and raised the App build floor to 851 (revision 4) at
+18:03 KST in the same run (see that report's section 5). Never roll either side
+back across 9.0.851 alone: an App-only
 rollback leaves every page opened after it without a PRO clock, and a
 Signaling-only rollback every 9.0.851 page. Roll both back, the App first and
 then Signaling, which is the order the automated recovery already uses (it
 restores Signaling only after the App's restore is verified; see the app and
 signaling rollback floor under [Normal Hotfix](#normal-hotfix)), and expect
-open 9.0.851 tabs to need a reload. This pairing takes precedence over every
+open 9.0.851 tabs to need a reload. With the floor at 851, the App step below
+9.0.851 always has a `lower` to its target build before it. This pairing takes
+precedence over every
 other rollback order in this document, those under
 [App Build Floor](#app-build-floor) included: in each of them, Signaling's step
 to the version in the 9.0.851 release's recovery checkpoint comes right after
@@ -762,7 +764,7 @@ Use this when stale clients are likely to keep hitting a severe bug.
 
 1. Make the minimal code fix.
 2. Bump `SERVICE_WORKER_CACHE_VERSION` in `scripts/service-worker-asset.ts`.
-3. Set the product patch to that new epoch (9.0.851 with v851) with every
+3. Set the product patch to that new epoch (9.0.852 with v852) with every
    required mirror, as defined by [release versioning](release-versioning.md).
 4. Run the repository's non-E2E verification baseline:
 
@@ -974,7 +976,11 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   the 9.0.22 Signaling Worker, which does not advertise them). The 9.0.850 Signaling Worker
   (`3df766b9`, the `all` release of merge `3682d6d7` (#657)) does not advertise them either, and
   its release's checkpoint is the 9.0.845 Signaling Worker (`e3f167c8`), so step (1) still goes
-  to `d212819f`.
+  to `d212819f`. The 9.0.851 Signaling Worker (`8a03d9a3`, the `all` release of merge `49e8ad8b`
+  (#659)) changes only the PRO clock reply and does not advertise the markers either; its
+  release's checkpoint is the 9.0.850 Signaling Worker (`3df766b9`), so step (1) still goes to
+  `d212819f`, and the 9.0.851 pairing ([Worker scope and order](#worker-scope-and-order)) puts its
+  own Signaling step right after the step that takes the App below 9.0.851.
 - Once the PRO Worker that first sends PRO snapshot schemaVersion 2 is live (the `pro-room`
   release of merge `0e5a9b87` (#528), Production Release 40901986997, which deployed PRO Worker
   version `ef882f7c` on 2026-10-30 at 00:30 KST after the floor reached 795; it stayed live
@@ -1024,7 +1030,7 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   other clears stay as they are: the exit for a stopped App report or an unreadable status
   above, and the release that stops the App accepting schemaVersion 1 (9.0.25). Once 9.0.25 is
   live, do not follow this bullet's order literally: the merged order of the next bullet
-  replaces it. Once the 9.0.851 Signaling Worker is live, that merged order also has the
+  replaces it. Now that the 9.0.851 Signaling Worker is live, that merged order also has the
   9.0.851 Signaling step right after its step (1) (see the end of the next bullet). The
   repair is keyed on `main`, not on what is live: once 9.0.25's change is
   merged, the repair is the one in the next bullet even if 9.0.25 did not stay live (a failed
@@ -1060,6 +1066,13 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   Worker is live, the 9.0.845 PRO Worker (`6ec2b944`) is the 9.0.850 release's PRO recovery
   checkpoint, `ef882f7c` stays the floor for a manual PRO rollback, and the PRO steps of both
   orders still go to the 9.0.22 PRO Worker.
+  The 9.0.850 PRO Worker stayed live until 9.0.851 (the `all` release of merge `49e8ad8b` (#659),
+  Production Release 46846309818, which deployed PRO Worker version `83ed4157` on 2026-12-02 at
+  18:00 KST) replaced it with the same runtime code (9.0.851 changed no PRO Worker path). What
+  this bullet and the next say while the 9.0.850 PRO Worker is live therefore holds while the
+  9.0.851 PRO Worker is live, the 9.0.850 PRO Worker (`8eca2c6c`) is the 9.0.851 release's PRO
+  recovery checkpoint, `ef882f7c` stays the floor for a manual PRO rollback, and the PRO steps
+  of both orders still go to the 9.0.22 PRO Worker.
 - Once 9.0.25 (build 798), the App that no longer reads PRO snapshot schemaVersion 1, is live
   (the `app` release of merge `b8ae59e7` (#532), Production Release 40964572017, which deployed
   App version `b4e8fc56` on 2026-10-30 at 07:18 KST after the PRO Worker of the previous bullet;
@@ -1071,7 +1084,8 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   names no start kind as a scheduled control (playback does not stop). If the PRO Worker must go
   back anyway, run only this order: (1) the App to the version in the 9.0.25 release's recovery
   checkpoint (the App live just before it, 9.0.22 or later, which reads both schemas; no
-  `lower`, since the floor is 795), (2) the PRO Worker to the 9.0.22 PRO Worker (`6abc7131`;
+  `lower` while the floor was 795, and a `lower` to its build first since 9.0.851 raised the
+  floor to 851), (2) the PRO Worker to the 9.0.22 PRO Worker (`6abc7131`;
   never below it, as the previous bullet says). Open 9.0.25 tabs then break in PRO rooms until
   they reload. An App rollback below 9.0.22 (build 795) after 9.0.25 runs only in this merged
   order: (1) the App to that checkpoint version, (2) the PRO Worker to the 9.0.22 PRO Worker,
@@ -1088,7 +1102,10 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   reverts 9.0.25's App change. Right after the repair, raise the floor to 795 again (a
   same-value `set` at the stored floor of that moment, `set` 795, `status` and the Signaling
   admission smoke); `set` cannot go above the live App, so this cannot happen before the repair,
-  and pages below 795 opened in between see `INVALID_RESPONSE` in PRO rooms.
+  and pages below 795 opened in between see `INVALID_RESPONSE` in PRO rooms. Since 9.0.851
+  raised the floor to 851, once the repair is live raise it back to 851 as well (`set` 851,
+  `status` and the Signaling admission smoke): pages below 9.0.851 have no PRO clock under the
+  repair's Signaling Worker (see [Worker scope and order](#worker-scope-and-order)).
   `MXQR_PRO_ROOM_REQUIRED_APP_BUILD` is empty from 9.0.25 on, so the floor check does not stop
   that repair. The PRO Worker's load-time conversion of a stored numeric LAN-direct
   `liveExpiresAt` to null stays in every later PRO Worker: a room not loaded since keeps the
@@ -1334,8 +1351,15 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   same holds for 9.0.850 and its tabs, and step (1) of both orders does not go to the 9.0.850
   release's checkpoint App (9.0.849, `f36c1085`, as inferred from the release log; it reads only
   schemaVersion 2).
-  Once the 9.0.851 Signaling Worker (PRO clock reply version 2; see
-  [Worker scope and order](#worker-scope-and-order)) is live, the App and Signaling cross 9.0.851
+  9.0.850 stayed live until 9.0.851 (build 851, the `all` release of merge `49e8ad8b` (#659),
+  Production Release 46846309818, which deployed App version `b564f6d7` on 2026-12-02 at 18:02 KST
+  with the other five Workers) replaced it. 9.0.851 does not read schemaVersion 1 either, so the
+  same holds for 9.0.851 and its tabs, and step (1) of both orders does not go to the 9.0.851
+  release's checkpoint App (9.0.850, `c74418c0`, as inferred from the release log; it reads only
+  schemaVersion 2). The stored floor is 851 since that release, so step (1) (the App to 9.0.24,
+  build 797) needs a `lower` to 797 before it.
+  Now that the 9.0.851 Signaling Worker (PRO clock reply version 2; see
+  [Worker scope and order](#worker-scope-and-order)) is live (since 2026-12-02), the App and Signaling cross 9.0.851
   only together, so both orders of this bullet gain a Signaling step: right after step (1), which
   takes the App below 9.0.851, Signaling goes to the version in the 9.0.851 release's recovery
   checkpoint, before step (2) and any later step. Step (1) alone is then no longer a whole
@@ -1417,8 +1441,8 @@ If a deployment is bad:
 Avoid `git reset --hard` plus force push on `main` unless there is no reasonable alternative.
 
 For an explicitly reviewed CLI rollback with no active forward floor, deploy the
-saved known-good version at 100%. Once the 9.0.851 Signaling Worker (PRO clock
-reply version 2; see [Worker scope and order](#worker-scope-and-order)) is live,
+saved known-good version at 100%. Now that the 9.0.851 Signaling Worker (PRO clock
+reply version 2; see [Worker scope and order](#worker-scope-and-order)) is live (since 2026-12-02),
 the App and Signaling cross 9.0.851 only together, and this pairing takes
 precedence over every other rollback order in this document, the orders below
 and those under [App Build Floor](#app-build-floor) included: the step that

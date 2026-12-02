@@ -3594,27 +3594,31 @@ RO-58 owner-in-place
     as it was, at most one read deadline later. After waiting for a read the offer re-checks the
     latch, the controller, the worker and the prompt phase, as after its other waits. The only
     state added is the read's answer (shared by the offers that wait for it) and the last floor.
-  - A hidden or offline page starts no read for the offer, as on the check's other triggers (a
-    hidden page's read can be suspended with it, and an offline page gets no answer): the offer
-    goes by the last floor, so with no higher floor known it shows the ordinary dialog as before,
-    and the read on the return (`visibilitychange`, `pageshow` with `persisted`, `online`)
-    replaces it with the forced dialog, as before. Chosen over holding the offer until the page
-    is visible and online, which would change when a hidden tab at or above the floor takes the
-    prompt lease. So on such a page the dialog with Later is on screen at the return until that
-    read lands (and stays when it fails or the gate refuses it); this is an open owner question
-    (review of 1694a2ea, R1), not an owner decision.
+  - A page that is hidden or offline when its offer reaches the floor step starts no read for
+    it, as on the check's other triggers (a hidden page's read can be suspended with it, and an
+    offline page gets no answer), and since the owner's second decision of 2026-12-02 (about
+    22:1x KST, given to B) the offer waits for the return: `floorForUpdateOffer` gives such a
+    page no floor, so the offer (`settledFloor`) shows no dialog and takes no prompt lease while
+    away, and on the next return trigger goes by the floor that return gives (the return's read,
+    or the last floor when the gate refuses that read), with the offer's usual re-checks (the
+    latch, the controller, the worker, the prompt phase, a replacement). Below the floor the
+    forced dialog is then the first and only one; at or above it, or with no floor known, the
+    ordinary dialog, and only then the prompt lease. This replaces the earlier choice (review of
+    1694a2ea, R1) to offer such a page by the last floor while away, which showed the dialog
+    with Later at the return until the return read replaced it. The cost the owner accepted: a
+    tab that is hidden when the worker installs offers it only after it comes back, also at or
+    above the floor, and a visible tab that wants the lease meanwhile gets it first.
   - A read the offer already waits for that the page abandons on hide, or loses offline, gives
-    no floor, but it does not let the ordinary dialog through: the offer (`settledFloor`) then
-    waits, with no dialog and no prompt lease, for the next return trigger, and goes by what the
-    offer would get then (the return's read in flight, else the last floor). The three return
-    triggers (`checkOnReturn`) read first and then let such offers go on: no listener, timer or
-    read is added, and an offer resumed while the page is still away waits for the next one. A
-    tab at or above the floor that hides during that read so offers on its return instead of
-    while away.
+    no floor either, so it does not let the ordinary dialog through: the offer waits the same
+    way for the next return trigger. The three return triggers (`checkOnReturn`) read first and
+    then let such offers go on: no listener, timer or read is added, and an offer resumed while
+    the page is still away waits for the next one.
   - The activated-elsewhere offer (`offerActivatedUpdate`, a room or the demo while another tab
-    applies the worker) waits the same way for a read already in flight, and below the floor
-    asks the forced entry instead of showing its dialog with Later. It starts no read: with none
-    in flight it shows its dialog as before (whether it should read is an open owner question).
+    applies the worker) waits the same way for a read already in flight, and on a page away for
+    its return (the return's read, else the last floor), and below the floor asks the forced
+    entry instead of showing its dialog with Later. It starts no read: on a visible, online page
+    with none in flight it shows its dialog as before (whether it should read is an open owner
+    question).
   - Not covered (open, for the owner): a page on screen that found the worker, and read the old
     floor, before a release raised the floor (Production Release raises it after the App deploy
     and its checks) shows the ordinary dialog correctly and never reads again until a return,
@@ -3742,22 +3746,29 @@ RO-58 owner-in-place
     reads once per window and shows the forced dialog below the floor (Escape and Back keep it),
     and a forced Apply on a controlled page reloads once into a guarded document.
   - The update offer's floor read (App 9.0.852): the transition test file's "the floor read when
-    the page finds a new version (App 9.0.852)" rows T1 to T9, and `sw-register.test.ts` C19
-    (the forced dialog's options, and no dialog with Later asked for). Supersession: T4 (a read
-    in flight is waited for, with no second read), T5 (the gate refuses after a spent read and
-    the last floor decides: the start read's 786 during its start wait, an offer read's 785
-    within its minute) and T6 (the startup race, with the start read landed or still in
-    flight). User pause/stop: T7 (the loop guard leaves the ordinary dialog). Teardown: T3 (a
-    failed read gives the ordinary dialog at once, one with no answer at its deadline).
-    Visibility: T9 (a hidden or offline page reads nothing for the offer, and the read on its
-    return replaces the dialog) and T10 (a read the offer waits for, abandoned on hide or lost
-    offline: nothing while away, the return read decides). The prompt lease: T2 (held while the
-    ordinary dialog is open), T8 (a tab without it shows nothing at or above the floor, and the
-    forced dialog below it) and the two T4 rows on a newer worker and a refusal during the read
+    the page finds a new version (App 9.0.852)" rows T1 to T16, and `sw-register.test.ts` C19
+    and C20 (the forced dialog's options, and no dialog with Later asked for, on a page visible
+    at the install or hidden then). Supersession: T4 (a read in flight is waited for, with no
+    second read), T5 and T13 (the gate refuses after a spent read and the last floor decides:
+    the start read's 786 during its start wait, an offer read's 785 within its minute, the load
+    read's 785 on a return within its minute) and T6 (the startup race, with the start read
+    landed or still in flight). User pause/stop: T7 (the loop guard leaves the ordinary
+    dialog). Teardown: T3 (a failed read gives the ordinary dialog at once, one with no answer
+    at its deadline) and T14 (a page that never returns: no dialog and no lease). Visibility:
+    T9 and C20 (a page hidden or offline when the worker installs: no read, no dialog and no
+    lease while away; the return read gives the forced dialog only), T12 (the same at or above
+    the floor: the ordinary dialog after the return read) and T10 (a read the offer waits for,
+    abandoned on hide or lost offline: nothing while away, the return read decides). The prompt
+    lease: T2 (held while the ordinary dialog is open), T8 (a tab without it shows nothing at or
+    above the floor, and the forced dialog below it), T12 (written only after the return), T15
+    (a visible tab takes it while this tab is hidden: this tab writes none and shows nothing,
+    also after its return) and the two T4 rows on a newer worker and a refusal during the read
     (the stale offer takes no lease). The offer waits for its own read: T1 with a read that
     lands 400 ms later. The activated-elsewhere offer: T11 (it waits for the read in flight,
-    also through a hide). T1 to T8 and C19 failed on main 49e8ad8b (App 9.0.851); T9 passes
-    before and after; T10 and T11 failed on 1694a2ea.
+    also through a hide) and T16 (hidden in a room when another tab applies: nothing while
+    hidden, the return read decides forced or ordinary). T1 to T8 and C19 failed on main
+    49e8ad8b (App 9.0.851); T10 and T11 failed on 1694a2ea; T9 (rewritten: it had pinned the
+    dialog with Later while away), T12 to T16 and C20 failed on 5fa82c08.
 - **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
   activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
   removed in a later Phase 3 release after two clean production update cycles, which leaves the

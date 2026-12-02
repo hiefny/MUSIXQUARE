@@ -625,28 +625,29 @@ export function registerServiceWorker(): void {
    * 2026-12-02: a page below the floor gets the forced dialog first, never
    * Later): the read in flight, else a read the check starts now under its
    * own conditions and gate, as a promise to wait for; else the last floor
-   * read, or null. A hidden or offline page starts no read here either: it is
-   * offered by the last floor, and the read on its return replaces that
-   * dialog with the forced one.
+   * read, or null. A hidden or offline page gets no floor yet (owner
+   * decision 2026-12-02, second): its offer waits in `settledFloor` for the
+   * next return and goes by what this gives then.
    */
   const floorForUpdateOffer = (): Promise<number | null> | number | null => {
+    if (pageAway()) return Promise.resolve(null);
     if (!floorReadAnswer) checkAppBuildFloor(false);
     return floorReadAnswer ?? lastReadFloor;
   };
 
   /**
-   * The floor of a read an offer waits for. A read the page abandoned on hide
-   * or lost offline gives none: the offer then waits, with no dialog and no
-   * prompt lease, for the next return trigger, and goes by what
-   * `floorForUpdateOffer` gives then (the return's read). So a page that was
-   * on screen when the offer began never gets the dialog with Later while it
-   * is away (App 9.0.852 review). No timer and no read of its own.
+   * The floor of a read an offer waits for. A page away (hidden or offline)
+   * gets none, and neither does a read the page abandoned on hide or lost
+   * offline: the offer then waits, with no dialog and no prompt lease, for
+   * the next return trigger, and goes by what `floorForUpdateOffer` gives
+   * then (the return's read, else the last floor). So a page never gets the
+   * update dialog while it is away (App 9.0.852). No timer and no read of
+   * its own.
    */
   const settledFloor = async (read: Promise<number | null>): Promise<number | null> => {
     let floor = await read;
     while (floor === null && pageAway()) {
       await new Promise<void>((resume) => offersAwaitingReturn.add(resume));
-      if (pageAway()) continue;
       const next = floorForUpdateOffer();
       floor = next instanceof Promise ? await next : next;
     }
@@ -817,8 +818,10 @@ export function registerServiceWorker(): void {
       }
       // A floor read in flight decides first, as for the waiting worker's
       // offer: below the floor the forced dialog is the only one (App 9.0.852
-      // review). No read starts here.
-      const reading = floorReadAnswer;
+      // review). A page away shows nothing until its return, then goes by
+      // the floor that return gives (owner decision 2026-12-02, second). No
+      // read starts here.
+      const reading = floorReadAnswer ?? (pageAway() ? Promise.resolve(null) : null);
       if (reading) {
         settledFloor(reading)
           .then((floor) => {
@@ -1207,10 +1210,11 @@ export function registerServiceWorker(): void {
           }
           // Below the App build floor the forced entry offers this worker
           // instead, and the dialog with Later never shows (App 9.0.852). A
-          // read is waited for up to its deadline (one the page abandons on
-          // hide or loses offline, until the read on its return); a failed
-          // one, a floor this build meets or the loop guard leaves the offer
-          // as it was.
+          // read is waited for up to its deadline; a page away now, or one
+          // that abandons the read on hide or loses it offline, waits for
+          // its return and goes by the floor that gives, with no dialog and
+          // no prompt lease until then. A failed read, a floor this build
+          // meets or the loop guard leaves the offer as it was.
           let floor = floorForUpdateOffer();
           if (floor instanceof Promise) {
             floor = await settledFloor(floor);

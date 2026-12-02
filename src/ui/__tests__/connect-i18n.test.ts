@@ -1651,9 +1651,23 @@ describe('member-level connection and administrator UI', () => {
     const mineEntry = mine?.closest<HTMLElement>('.device-entry');
     const toggle = mineEntry?.querySelector<HTMLButtonElement>('.device-expand-toggle');
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    expect(mineEntry?.querySelector('.device-sublist')?.hasAttribute('hidden')).toBe(true);
+    // The list sits closed in the shared downward reveal: never the hidden
+    // attribute, which cannot slide.
+    const reveal = mineEntry?.querySelector<HTMLElement>(':scope > .device-sublist-reveal');
+    const sublist = mineEntry?.querySelector<HTMLElement>('.device-sublist');
+    expect(reveal?.classList.contains('reveal-panel')).toBe(true);
+    expect(reveal?.classList.contains('collapsed')).toBe(true);
+    expect(reveal?.hasAttribute('inert')).toBe(true);
+    expect(reveal?.children).toHaveLength(1);
+    expect(reveal?.firstElementChild).toBe(sublist);
+    expect(sublist?.hasAttribute('hidden')).toBe(false);
+    expect(document.getElementById(toggle?.getAttribute('aria-controls') ?? '')).toBe(sublist);
     toggle?.click();
     expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(mineEntry?.querySelector(':scope > .device-sublist-reveal')).toBe(reveal);
+    expect(reveal?.classList.contains('collapsed')).toBe(false);
+    expect(reveal?.hasAttribute('inert')).toBe(false);
+    expect(sublist?.hasAttribute('hidden')).toBe(false);
     const devices = mineEntry?.querySelectorAll<HTMLElement>('.device-subrow');
     expect(devices).toHaveLength(3);
     expect(devices?.[0]?.textContent).toContain('Windows');
@@ -1716,23 +1730,60 @@ describe('member-level connection and administrator UI', () => {
     ];
 
     bus.emit('network:device-list-update', deviceList);
+    const revealIn = (listId: string) =>
+      document.querySelector<HTMLElement>(
+        `#${listId} [data-member-id="friend-member"].device-entry > .device-sublist-reveal`,
+      );
+    const closedRevealsBefore = ['connect-device-list', 'desktop-device-list'].map(revealIn);
+    const classChanges: { target: Node; oldValue: string | null }[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        classChanges.push({ target: record.target, oldValue: record.oldValue });
+      }
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+      attributeOldValue: true,
+    });
     document
       .querySelector<HTMLButtonElement>(
         '#connect-device-list [data-member-id="friend-member"] .device-expand-toggle',
       )
       ?.click();
 
-    for (const listId of ['connect-device-list', 'desktop-device-list']) {
+    for (const [index, listId] of ['connect-device-list', 'desktop-device-list'].entries()) {
       const entry = document.querySelector<HTMLElement>(
         `#${listId} [data-member-id="friend-member"].device-entry`,
       );
       expect(entry?.querySelector('.device-expand-toggle')?.getAttribute('aria-expanded')).toBe(
         'true',
       );
+      // The toggle opens the live list in both layouts, so it slides open.
+      expect(revealIn(listId)).toBe(closedRevealsBefore[index]);
+      expect(revealIn(listId)?.classList.contains('collapsed')).toBe(false);
+      expect(revealIn(listId)?.hasAttribute('inert')).toBe(false);
       expect(entry?.querySelector('.device-sublist')?.hasAttribute('hidden')).toBe(false);
     }
+    observer.takeRecords().forEach((record) => {
+      classChanges.push({ target: record.target, oldValue: record.oldValue });
+    });
+    expect(
+      classChanges.filter(
+        (change) =>
+          change.target instanceof HTMLElement &&
+          change.target.matches('.device-sublist-reveal') &&
+          change.oldValue?.split(' ').includes('collapsed'),
+      ),
+    ).toHaveLength(2);
 
+    classChanges.length = 0;
     bus.emit('network:device-list-update', deviceList);
+    observer.takeRecords().forEach((record) => {
+      classChanges.push({ target: record.target, oldValue: record.oldValue });
+    });
+    observer.disconnect();
 
     for (const listId of ['connect-device-list', 'desktop-device-list']) {
       const entry = document.querySelector<HTMLElement>(
@@ -1741,9 +1792,18 @@ describe('member-level connection and administrator UI', () => {
       expect(entry?.querySelector('.device-expand-toggle')?.getAttribute('aria-expanded')).toBe(
         'true',
       );
+      // A rebuilt open list starts open: the update never replays the motion.
+      expect(revealIn(listId)?.classList.contains('collapsed')).toBe(false);
+      expect(revealIn(listId)?.hasAttribute('inert')).toBe(false);
       expect(entry?.querySelector('.device-sublist')?.hasAttribute('hidden')).toBe(false);
       expect(entry?.querySelectorAll('.device-subrow')).toHaveLength(2);
     }
+    expect(
+      classChanges.filter(
+        (change) =>
+          change.target instanceof HTMLElement && change.target.matches('.device-sublist-reveal'),
+      ),
+    ).toEqual([]);
     const mobileControls = document
       .querySelector<HTMLButtonElement>(
         '#connect-device-list [data-member-id="friend-member"] .device-expand-toggle',
@@ -1755,6 +1815,88 @@ describe('member-level connection and administrator UI', () => {
       )
       ?.getAttribute('aria-controls');
     expect(mobileControls).not.toBe(desktopControls);
+    for (const controls of [mobileControls, desktopControls]) {
+      const sublist = document.getElementById(controls ?? '');
+      expect(sublist?.matches('ul.device-sublist')).toBe(true);
+      expect(sublist?.parentElement?.matches('.device-sublist-reveal')).toBe(true);
+      expect(sublist?.parentElement?.children).toHaveLength(1);
+    }
+  });
+
+  it('closes an open device list in place in both layouts, its rows leaving the tab order at once', () => {
+    setState('network.appRole', 'guest');
+    setState('network.myId', 'viewer-device');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000000',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: [],
+    });
+    initConnect();
+    const proofDevice = (id: string, joinOrder: number) => ({
+      id,
+      label: 'proof-member',
+      joinOrder,
+      status: 'connected',
+      isHost: false,
+      isOp: false,
+      memberId: 'proof-member',
+      memberDisplayNumber: 2,
+      isAuthenticated: true,
+    });
+    bus.emit('network:device-list-update', [
+      {
+        id: 'viewer-device',
+        label: 'Viewer',
+        joinOrder: 0,
+        status: 'connected',
+        isHost: false,
+        isOp: false,
+        memberId: 'viewer-member',
+        memberDisplayNumber: 1,
+        isAuthenticated: true,
+      },
+      proofDevice('proof-device-1', 1),
+      proofDevice('proof-device-2', 2),
+      proofDevice('proof-device-3', 3),
+    ]);
+    const layouts = ['connect-device-list', 'desktop-device-list'];
+    const entryIn = (listId: string) =>
+      document.querySelector<HTMLElement>(
+        `#${listId} [data-member-id="proof-member"].device-entry`,
+      );
+    const toggleIn = (listId: string) =>
+      entryIn(listId)?.querySelector<HTMLButtonElement>('.device-expand-toggle');
+    const revealIn = (listId: string) =>
+      entryIn(listId)?.querySelector<HTMLElement>(':scope > .device-sublist-reveal');
+
+    toggleIn('desktop-device-list')?.click();
+    const openEntries = layouts.map(entryIn);
+    const openToggles = layouts.map(toggleIn);
+    const openReveals = layouts.map(revealIn);
+    for (const reveal of openReveals) {
+      expect(reveal?.classList.contains('collapsed')).toBe(false);
+      expect(reveal?.querySelectorAll('.device-subrow')).toHaveLength(3);
+    }
+
+    toggleIn('connect-device-list')?.click();
+    for (const [index, listId] of layouts.entries()) {
+      // The same live nodes close, so the list slides shut instead of
+      // vanishing with a rebuild.
+      expect(entryIn(listId)).toBe(openEntries[index]);
+      expect(toggleIn(listId)).toBe(openToggles[index]);
+      expect(revealIn(listId)).toBe(openReveals[index]);
+      expect(toggleIn(listId)?.getAttribute('aria-expanded')).toBe('false');
+      expect(toggleIn(listId)?.classList.contains('active')).toBe(false);
+      expect(revealIn(listId)?.classList.contains('collapsed')).toBe(true);
+      expect(revealIn(listId)?.hasAttribute('inert')).toBe(true);
+      expect(revealIn(listId)?.querySelector('.device-sublist')?.hasAttribute('hidden')).toBe(
+        false,
+      );
+    }
   });
 
   it('disconnects one selected PRO device without using the account-wide kick action', async () => {

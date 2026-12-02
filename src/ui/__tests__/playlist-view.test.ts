@@ -1360,8 +1360,230 @@ describe('playlist queue identity rendering and actions', () => {
     expect(entries).toHaveLength(2);
     const youtubeEntry = document.querySelector(`[data-queue-item-id="${YT_B}"]`);
     expect(youtubeEntry?.matches('.playlist-entry')).toBe(true);
-    expect(youtubeEntry?.querySelectorAll(':scope > .sub-playlist')).toHaveLength(1);
+    // The track list sits alone in the shared downward reveal, open.
+    const reveals = youtubeEntry?.querySelectorAll<HTMLElement>(':scope > .sub-playlist-reveal');
+    expect(reveals).toHaveLength(1);
+    expect(reveals?.[0]?.classList.contains('reveal-panel')).toBe(true);
+    expect(reveals?.[0]?.classList.contains('collapsed')).toBe(false);
+    expect(reveals?.[0]?.hasAttribute('inert')).toBe(false);
+    expect(reveals?.[0]?.children).toHaveLength(1);
+    expect(
+      youtubeEntry?.querySelectorAll(':scope > .sub-playlist-reveal > ul.sub-playlist'),
+    ).toHaveLength(1);
     expect(youtubeEntry?.querySelectorAll('.sub-track-item[data-sub-index]')).toHaveLength(2);
+  });
+
+  describe('opening and closing a track list with the settings Advanced motion', () => {
+    function revealOf(queueItemId: string): HTMLElement | null {
+      return document.querySelector<HTMLElement>(
+        `#playlist-ui > .playlist-entry[data-queue-item-id="${queueItemId}"] > .sub-playlist-reveal`,
+      );
+    }
+
+    function chevronOf(queueItemId: string): HTMLButtonElement {
+      return document.querySelector<HTMLButtonElement>(
+        `.expand-toggle[data-queue-item-id="${queueItemId}"]`,
+      )!;
+    }
+
+    function watchClasses(): { records: () => MutationRecord[]; stop: () => void } {
+      const seen: MutationRecord[] = [];
+      const observer = new MutationObserver((records) => seen.push(...records));
+      observer.observe(document.getElementById('playlist-ui')!, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class'],
+        attributeOldValue: true,
+      });
+      return {
+        records: () => {
+          seen.push(...observer.takeRecords());
+          return seen;
+        },
+        stop: () => observer.disconnect(),
+      };
+    }
+
+    function hasClass(value: string | null, name: string): boolean {
+      return (value ?? '').split(/\s+/u).includes(name);
+    }
+
+    beforeEach(() => {
+      setState('playlist.items', sampleItems());
+      setState('youtube.subItemsMap', {
+        PL_TEST: { ids: ['video-a', 'video-b', 'video-c'], titles: ['One', 'Two', 'Three'] },
+      });
+    });
+
+    afterEach(() => {
+      // Expansion is view-local and outlives a test; leaving the room clears
+      // it, so later tests see each item's own isExpanded again.
+      setState('network.appRole', 'idle');
+    });
+
+    it('closes an open list in place, so it slides shut instead of vanishing', async () => {
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      const entry = document.querySelector(`[data-queue-item-id="${YT_B}"].playlist-entry`);
+      const chevron = chevronOf(YT_B);
+      const reveal = revealOf(YT_B)!;
+      expect(chevron.classList.contains('active')).toBe(true);
+
+      chevron.click();
+
+      expect(document.querySelector(`[data-queue-item-id="${YT_B}"].playlist-entry`)).toBe(entry);
+      expect(chevronOf(YT_B)).toBe(chevron);
+      expect(revealOf(YT_B)).toBe(reveal);
+      expect(chevron.getAttribute('aria-expanded')).toBe('false');
+      expect(chevron.classList.contains('active')).toBe(false);
+      expect(reveal.classList.contains('collapsed')).toBe(true);
+      // Its rows leave the tab order and the accessibility tree at once.
+      expect(reveal.hasAttribute('inert')).toBe(true);
+      expect(reveal.querySelectorAll('.sub-track-item[data-sub-index]')).toHaveLength(3);
+    });
+
+    it('reverses a closing list in place when the chevron is pressed again', async () => {
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      const chevron = chevronOf(YT_B);
+      const reveal = revealOf(YT_B)!;
+      const populate = vi.fn();
+      bus.on('youtube:populate-sub-items', populate);
+
+      chevron.click();
+      chevron.click();
+
+      expect(chevronOf(YT_B)).toBe(chevron);
+      expect(revealOf(YT_B)).toBe(reveal);
+      expect(chevron.getAttribute('aria-expanded')).toBe('true');
+      expect(chevron.classList.contains('active')).toBe(true);
+      expect(reveal.classList.contains('collapsed')).toBe(false);
+      expect(reveal.hasAttribute('inert')).toBe(false);
+      // Opening still asks for the playlist's tracks.
+      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B);
+    });
+
+    it('builds a list that was not there closed, then opens it so it slides open', async () => {
+      const items = sampleItems();
+      items[1] = { ...items[1]!, isExpanded: false };
+      setState('playlist.items', items);
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      expect(revealOf(YT_B)).toBeNull();
+      const watch = watchClasses();
+
+      chevronOf(YT_B).click();
+      const records = watch.records();
+      watch.stop();
+
+      const reveal = revealOf(YT_B)!;
+      const chevron = chevronOf(YT_B);
+      expect(reveal.classList.contains('collapsed')).toBe(false);
+      expect(reveal.hasAttribute('inert')).toBe(false);
+      expect(chevron.getAttribute('aria-expanded')).toBe('true');
+      expect(chevron.classList.contains('active')).toBe(true);
+      expect(reveal.querySelectorAll('.sub-track-item[data-sub-index]')).toHaveLength(3);
+      // The list went into the page closed and opened there, and the chevron
+      // turned there too.
+      expect(
+        records.filter(
+          (record) =>
+            record.target === reveal &&
+            hasClass(record.oldValue, 'collapsed') &&
+            !reveal.classList.contains('collapsed'),
+        ),
+      ).toHaveLength(1);
+      expect(
+        records.filter(
+          (record) => record.target === chevron && !hasClass(record.oldValue, 'active'),
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('drops a closed list on the next render and never replays an open one', async () => {
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      chevronOf(YT_B).click();
+      expect(revealOf(YT_B)?.classList.contains('collapsed')).toBe(true);
+
+      updatePlaylistUI();
+      expect(revealOf(YT_B)).toBeNull();
+      expect(chevronOf(YT_B).getAttribute('aria-expanded')).toBe('false');
+
+      chevronOf(YT_B).click();
+      expect(revealOf(YT_B)?.classList.contains('collapsed')).toBe(false);
+      const watch = watchClasses();
+      updatePlaylistUI();
+      const records = watch.records();
+      watch.stop();
+      const rebuilt = revealOf(YT_B)!;
+      expect(rebuilt.classList.contains('collapsed')).toBe(false);
+      expect(rebuilt.hasAttribute('inert')).toBe(false);
+      expect(chevronOf(YT_B).classList.contains('active')).toBe(true);
+      expect(
+        records.filter(
+          (record) =>
+            record.target instanceof HTMLElement &&
+            record.target.matches('.sub-playlist-reveal, .expand-toggle'),
+        ),
+      ).toEqual([]);
+    });
+
+    it('leaves a toggle during a drag to the render after it, as before', async () => {
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      // The reorder controller loads after the list mounts.
+      await vi.dynamicImportSettled();
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('.track-item'));
+      rows.forEach((row, index) => {
+        row.getBoundingClientRect = () =>
+          ({
+            top: index * 56,
+            bottom: index * 56 + 48,
+            left: 0,
+            right: 300,
+            width: 300,
+            height: 48,
+            x: 0,
+            y: index * 56,
+            toJSON: () => ({}),
+          }) as DOMRect;
+      });
+      const handle = document.querySelector<HTMLElement>(
+        `.playlist-reorder-handle[data-queue-item-id="${FILE_A}"]`,
+      )!;
+      const dispatch = (type: string, clientY: number): void => {
+        const event = new MouseEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: 20,
+          clientY,
+        });
+        Object.defineProperties(event, {
+          pointerId: { value: 1 },
+          isPrimary: { value: true },
+        });
+        handle.dispatchEvent(event);
+      };
+      dispatch('pointerdown', 20);
+      dispatch('pointermove', 100);
+      expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+      const reveal = revealOf(YT_B)!;
+      const chevron = chevronOf(YT_B);
+
+      chevron.click();
+
+      // The drag owns the rows: nothing moves under it.
+      expect(revealOf(YT_B)).toBe(reveal);
+      expect(reveal.classList.contains('collapsed')).toBe(false);
+      expect(chevron.getAttribute('aria-expanded')).toBe('true');
+
+      await endDropSettle();
+      await nextAnimationFrame();
+      expect(revealOf(YT_B)).toBeNull();
+      expect(chevronOf(YT_B).getAttribute('aria-expanded')).toBe('false');
+    });
   });
 
   it('uses a blue glyph-only hover for playlist disclosure while preserving its state', async () => {
@@ -1984,7 +2206,7 @@ describe('playlist queue identity rendering and actions', () => {
     expect(list.classList).toContain('has-removal-selection');
     const stylesheet = await readFile('css/style.css', 'utf8');
     expect(stylesheet).toMatch(
-      /\.playlist-ul\.has-removal-selection \.sub-playlist,\s*\.playlist-ul\.has-removal-selection \.expand-toggle\s*\{\s*display: none;/,
+      /\.playlist-ul\.has-removal-selection \.sub-playlist-reveal,\s*\.playlist-ul\.has-removal-selection \.expand-toggle\s*\{\s*display: none;/,
     );
 
     document.querySelector<HTMLButtonElement>('[data-selection-action="cancel"]')!.click();

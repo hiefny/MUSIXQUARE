@@ -636,17 +636,20 @@ export function registerServiceWorker(): void {
   };
 
   /**
-   * The floor of a read an offer waits for. A page away (hidden or offline)
-   * gets none, and neither does a read the page abandoned on hide or lost
-   * offline: the offer then waits, with no dialog and no prompt lease, for
-   * the next return trigger, and goes by what `floorForUpdateOffer` gives
-   * then (the return's read, else the last floor). So a page never gets the
-   * update dialog while it is away (App 9.0.852). No timer and no read of
-   * its own.
+   * The floor of a read an offer waits for. While the page is away (hidden
+   * or offline) when that read settles, whatever it answered (none for a
+   * page away at the floor step, or a read abandoned on hide or lost
+   * offline; a floor for a read that still answered after the page went
+   * offline), the offer waits, with no dialog and no prompt lease, for the
+   * next return trigger, and goes by what `floorForUpdateOffer` gives then
+   * (the return's read, else the last floor, which a read that answered
+   * while away has set). So an offer that reaches its floor step while the
+   * page is away shows nothing until the return (App 9.0.852). No timer and
+   * no read of its own.
    */
   const settledFloor = async (read: Promise<number | null>): Promise<number | null> => {
     let floor = await read;
-    while (floor === null && pageAway()) {
+    while (pageAway()) {
       await new Promise<void>((resume) => offersAwaitingReturn.add(resume));
       const next = floorForUpdateOffer();
       floor = next instanceof Promise ? await next : next;
@@ -1210,10 +1213,11 @@ export function registerServiceWorker(): void {
           }
           // Below the App build floor the forced entry offers this worker
           // instead, and the dialog with Later never shows (App 9.0.852). A
-          // read is waited for up to its deadline; a page away now, or one
-          // that abandons the read on hide or loses it offline, waits for
-          // its return and goes by the floor that gives, with no dialog and
-          // no prompt lease until then. A failed read, a floor this build
+          // read is waited for up to its deadline; a page away now, or away
+          // when that read settles, waits for its return and goes by the
+          // floor that gives, with no dialog and no prompt lease until then.
+          // (A page that leaves after this step, during the prompt election
+          // below, is not held back.) A failed read, a floor this build
           // meets or the loop guard leaves the offer as it was.
           let floor = floorForUpdateOffer();
           if (floor instanceof Promise) {

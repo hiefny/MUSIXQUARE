@@ -205,16 +205,42 @@ describe('YouTube keep-open notice', () => {
     });
   });
 
-  it('records on this device that it told, and stays quiet on later pages', async () => {
+  it('records on this device that it told once the dialog was shown, and stays quiet on later pages', async () => {
+    let settle!: (result: { action: string }) => void;
+    mocks.showDialog.mockReturnValueOnce(new Promise((resolve) => (settle = resolve)));
     const first = await boot(false);
     setPlaylist(first.setState, YOUTUBE_ITEM);
+    setPlaylist(first.setState, YOUTUBE_ITEM, SECOND_YOUTUBE_ITEM);
     expect(mocks.showDialog).toHaveBeenCalledTimes(1);
+    // Requested is not shown: the dialog may still wait behind another one.
+    expect(localStorage.getItem(KEEP_OPEN_SHOWN_KEY)).toBeNull();
+
+    settle({ action: 'ok' });
+    await vi.advanceTimersByTimeAsync(0);
     expect(localStorage.getItem(KEEP_OPEN_SHOWN_KEY)).toBe('1');
 
     const second = await boot(false);
     setPlaylist(second.setState, YOUTUBE_ITEM);
 
     expect(mocks.showDialog).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells again on the next page when the notice was still waiting behind another dialog', async () => {
+    // Another dialog is on screen, so the notice waits in the queue, and the
+    // page is replaced before it opens.
+    mocks.showDialog.mockReturnValueOnce(new Promise(() => {}));
+    const first = await boot(false);
+    setPlaylist(first.setState, YOUTUBE_ITEM);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.showDialog).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(KEEP_OPEN_SHOWN_KEY)).toBeNull();
+
+    const second = await boot(false);
+    setPlaylist(second.setState, YOUTUBE_ITEM);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mocks.showDialog).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem(KEEP_OPEN_SHOWN_KEY)).toBe('1');
   });
 
   it('tells once per page when this device cannot keep the record', async () => {

@@ -155,8 +155,8 @@ runbooks. Neither belongs in a general setup document.
   play no sound and a host that keeps switching away posts a row pair each time; the Korean body spells YouTube in
   Hangul, as the owner wrote it, where most Korean strings use the Latin name; the public FAQ and Developers accordions
   and the admin PRO room rows are not animated in this train; the chevrons keep their own 0.3 s curve; the
-  production-live large-room R2 helper expects no keep-open dialog for local files, which holds only once 9.0.852 is
-  live; the PRO entry loader shows the wait but does not shorten it: a playing room's restore that misses its 1 s clock
+  production-live large-room R2 helper expects no keep-open dialog for local files, which holds from this release on
+  (9.0.852 live since 2026-12-03 05:08 KST); the PRO entry loader shows the wait but does not shorten it: a playing room's restore that misses its 1 s clock
   wait gives up silently, so the download can wait for a later heartbeat, up to about 16 s (read from the code, not
   measured), left as a follow-up after the 2026-12-06 PRO session because a fix changes PRO playback timing. PR CI
   46952466069 passed at the last head `38b2d1f1` (11 jobs, and the automated code review found nothing). Live public

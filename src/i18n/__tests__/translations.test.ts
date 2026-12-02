@@ -1347,7 +1347,12 @@ describe('Owner copy for App 9.0.852', () => {
     'chat.host_unresponsive_system_message',
     'chat.host_back_system_message',
   ] as const;
-  const DROPPED_KEYS = ['network.host_waiting', 'toast.host_back'] as const;
+  const DROPPED_KEYS = [
+    'network.host_waiting',
+    'toast.host_back',
+    // Owner 2026-12-03: the preload decode path shows toast.hprecision_sync too.
+    'toast.decoding_audio',
+  ] as const;
 
   it('says a PRO upload is finishing, not being confirmed', () => {
     expect(koText['pro.upload.confirming']).toBe('업로드 마무리 중 {{current}}/{{total}}');
@@ -1391,6 +1396,12 @@ describe('Owner copy for App 9.0.852', () => {
         expect(value!.trim(), `${locale}.${key}`).toBe(value);
         expect(value, `${locale}.${key}`).not.toMatch(/\n|\{\{|[\u2013\u2014]/u);
       }
+    }
+  });
+
+  it('drops the replaced loader and toast keys from every locale', () => {
+    expect(Object.keys(dictionaries)).toHaveLength(42);
+    for (const [locale, dict] of Object.entries(dictionaries)) {
       // Object.hasOwn: toHaveProperty would read a dotted key as a path.
       for (const key of DROPPED_KEYS)
         expect(Object.hasOwn(dict, key), `${locale} drops ${key}`).toBe(false);

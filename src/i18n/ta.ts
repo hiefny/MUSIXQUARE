@@ -816,6 +816,7 @@ const ta: Record<I18nKey, string> = {
   'pro.suspended_message': 'உதவிக்கு அறை உரிமையாளரைக் கேட்கவும்.',
   'pro.loading': 'PRO அறை ஏற்றப்படுகிறது...',
   'pro.reconnecting': 'மீண்டும் இணைக்கிறது...',
+  'pro.connecting_server': 'சர்வருடன் இணைக்கிறது...',
   'pro.resume_tap': 'பிளேபேக்கைத் தொடரத் தட்டவும்',
   'pro.pin_title': 'அறைக் கடவுச்சொல்லை உள்ளிடு',
   'pro.pin_message': 'இந்த PRO அறையின் 8 இலக்கக் கடவுச்சொல்லை உள்ளிடவும்.',

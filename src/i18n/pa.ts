@@ -794,6 +794,7 @@ const pa: Record<I18nKey, string> = {
   'pro.suspended_message': 'ਮਦਦ ਲਈ ਰੂਮ ਦੇ ਮਾਲਕ ਨੂੰ ਪੁੱਛੋ।',
   'pro.loading': 'PRO ਰੂਮ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.reconnecting': 'ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
+  'pro.connecting_server': 'ਸਰਵਰ ਨਾਲ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.resume_tap': 'ਪਲੇਬੈਕ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ',
   'pro.pin_title': 'ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ',
   'pro.pin_message': 'ਇਸ PRO ਰੂਮ ਦਾ 8-ਅੰਕਾਂ ਵਾਲਾ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ।',

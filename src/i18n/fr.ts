@@ -764,6 +764,7 @@ const fr: Record<I18nKey, string> = {
   'pro.suspended_message': 'Contactez le propriétaire du salon.',
   'pro.loading': 'Chargement du salon PRO…',
   'pro.reconnecting': 'Reconnexion…',
+  'pro.connecting_server': 'Connexion au serveur…',
   'pro.resume_tap': 'Appuyez pour reprendre la lecture',
   'pro.pin_title': 'Mot de passe du salon',
   'pro.pin_message': 'Saisissez le mot de passe à 8 chiffres de ce salon PRO.',

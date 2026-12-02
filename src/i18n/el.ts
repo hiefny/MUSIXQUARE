@@ -851,6 +851,7 @@ const el: Record<I18nKey, string> = {
   'pro.suspended_message': 'Ζητήστε βοήθεια από τον κάτοχο του δωματίου.',
   'pro.loading': 'Φόρτωση δωματίου PRO...',
   'pro.reconnecting': 'Επανασύνδεση...',
+  'pro.connecting_server': 'Σύνδεση με τον διακομιστή...',
   'pro.resume_tap': 'Πατήστε για συνέχιση της αναπαραγωγής',
   'pro.pin_title': 'Εισαγάγετε κωδικό πρόσβασης δωματίου',
   'pro.pin_message': 'Εισαγάγετε τον οκταψήφιο κωδικό πρόσβασης αυτού του δωματίου PRO.',

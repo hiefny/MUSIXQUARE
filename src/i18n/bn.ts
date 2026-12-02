@@ -805,6 +805,7 @@ const bn: Record<I18nKey, string> = {
   'pro.suspended_message': 'সহায়তার জন্য রুমের মালিককে জিজ্ঞাসা করুন।',
   'pro.loading': 'PRO রুম লোড হচ্ছে...',
   'pro.reconnecting': 'আবার সংযুক্ত হচ্ছে...',
+  'pro.connecting_server': 'সার্ভারে সংযুক্ত হচ্ছে...',
   'pro.resume_tap': 'প্লেব্যাক আবার চালু করতে ট্যাপ করুন',
   'pro.pin_title': 'রুমের পাসওয়ার্ড লিখুন',
   'pro.pin_message': 'এই PRO রুমের 8 সংখ্যার পাসওয়ার্ড লিখুন।',

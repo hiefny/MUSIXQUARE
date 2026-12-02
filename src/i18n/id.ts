@@ -752,6 +752,7 @@ const id: Record<I18nKey, string> = {
   'pro.suspended_message': 'Hubungi pemilik ruang.',
   'pro.loading': 'Memuat ruang PRO...',
   'pro.reconnecting': 'Menyambungkan kembali...',
+  'pro.connecting_server': 'Menghubungkan ke server...',
   'pro.resume_tap': 'Ketuk untuk melanjutkan pemutaran',
   'pro.pin_title': 'Masukkan sandi ruang',
   'pro.pin_message': 'Masukkan sandi 8 digit untuk ruang PRO ini.',

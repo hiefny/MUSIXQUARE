@@ -792,6 +792,7 @@ const gu: Record<I18nKey, string> = {
   'pro.suspended_message': 'મદદ માટે રૂમના માલિકને પૂછો.',
   'pro.loading': 'PRO રૂમ લોડ થઈ રહ્યો છે...',
   'pro.reconnecting': 'ફરી જોડાઈ રહ્યું છે...',
+  'pro.connecting_server': 'સર્વર સાથે જોડાઈ રહ્યું છે...',
   'pro.resume_tap': 'પ્લેબૅક ફરી શરૂ કરવા ટૅપ કરો',
   'pro.pin_title': 'રૂમનો પાસવર્ડ દાખલ કરો',
   'pro.pin_message': 'આ PRO રૂમનો 8-અંકનો પાસવર્ડ દાખલ કરો.',

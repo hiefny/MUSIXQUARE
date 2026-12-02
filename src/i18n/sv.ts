@@ -831,6 +831,7 @@ const sv: Record<I18nKey, string> = {
   'pro.suspended_message': 'Be rumsägaren om hjälp.',
   'pro.loading': 'Läser in PRO-rummet…',
   'pro.reconnecting': 'Ansluter igen…',
+  'pro.connecting_server': 'Ansluter till servern…',
   'pro.resume_tap': 'Tryck för att återuppta uppspelningen',
   'pro.pin_title': 'Ange rumslösenord',
   'pro.pin_message': 'Ange det 8-siffriga lösenordet för PRO-rummet.',

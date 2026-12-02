@@ -841,6 +841,7 @@ const ms: Record<I18nKey, string> = {
   'pro.suspended_message': 'Minta bantuan daripada pemilik bilik.',
   'pro.loading': 'Memuatkan bilik PRO...',
   'pro.reconnecting': 'Menyambung semula...',
+  'pro.connecting_server': 'Menyambung ke pelayan...',
   'pro.resume_tap': 'Ketik untuk menyambung main balik',
   'pro.pin_title': 'Masukkan kata laluan bilik',
   'pro.pin_message': 'Masukkan kata laluan 8 digit untuk bilik PRO ini.',

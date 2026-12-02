@@ -45,7 +45,12 @@ import {
   type RoomEffectsState,
 } from '../core/room-effects.ts';
 import { applyPlaylistProjection, moveQueueItemBefore } from '../player/queue-model.ts';
-import { liveAudioBufferPcmBytes, setPendingRecoveryTarget } from '../player/_state.ts';
+import {
+  getTrackKeyFromItem,
+  isTrackFailed,
+  liveAudioBufferPcmBytes,
+  setPendingRecoveryTarget,
+} from '../player/_state.ts';
 import {
   isAudioDecodeAdmissionError,
   reserveEncodedReceiveMemoryWithinBudget,
@@ -100,6 +105,7 @@ import {
 import type {
   ProRoomAdministrator,
   ProRoomPermissionSet,
+  ProRoomPlaybackCheckpoint,
   ProRoomPresenceParticipant,
   ProRoomR2Source,
   ProRoomSnapshot,
@@ -505,6 +511,101 @@ function closeTransferLoader(id: string, completed = false): void {
 function closeAllTransferLoaders(): void {
   for (const id of activeTransferLoaderIds) showLoader(false, undefined, id);
   activeTransferLoaderIds.clear();
+}
+
+/**
+ * The header loader of a Start-screen entry (owner request 2026-12-03): the
+ * page says it is connecting to the server from the moment an entry starts
+ * until the room is usable. The Start screen covers the header while the entry
+ * runs, so the room screen carries it from its first frame whenever something
+ * is still on its way. An entry opens it (enterFromStartScreen) and it closes
+ * on the first of: the entered room's playback needs no download on this
+ * device once the room's first snapshot is applied (checked again on every
+ * snapshot accepted after that), the track's download loader taking over, a
+ * system-audio share going live in the room, the entry failing, or the room
+ * ending (stopLifecycle). An in-room re-entry, a channel recovery and a
+ * background return never open it. It keeps no timer: the entry's deadline,
+ * the heartbeat loop and the room's teardown bound every wait it covers.
+ */
+const ENTRY_CONNECTING_LOADER_ID = 'pro-room-entry-connecting';
+
+interface EntryConnectingLoader {
+  /** Set once the room's first snapshot is applied and a file is still to come. */
+  awaitingDownload: boolean;
+}
+
+/** The open entry loader. A newer entry replaces it, so an older one cannot close it. */
+let entryConnectingLoader: EntryConnectingLoader | null = null;
+
+function openEntryConnectingLoader(): EntryConnectingLoader {
+  const loader: EntryConnectingLoader = { awaitingDownload: false };
+  entryConnectingLoader = loader;
+  showLoader(true, t('pro.connecting_server'), ENTRY_CONNECTING_LOADER_ID);
+  return loader;
+}
+
+function closeEntryConnectingLoader(loader = entryConnectingLoader): void {
+  if (!loader || loader !== entryConnectingLoader) return;
+  entryConnectingLoader = null;
+  showLoader(false, undefined, ENTRY_CONNECTING_LOADER_ID);
+}
+
+/**
+ * Whether this device has yet to download the room file the checkpoint plays
+ * or holds: a file row with no resident or cached copy that has not already
+ * failed here. A checkpoint at revision 0 is never restored, and a video
+ * needs no download.
+ */
+function playbackAwaitsFileDownload(playback: ProRoomPlaybackCheckpoint): boolean {
+  const queueItemId = playback.queueItemId;
+  if (playback.state === 'idle' || playback.revision === 0 || queueItemId === null) return false;
+  const item = getState('playlist.items').find(
+    (candidate) => candidate.queueItemId === queueItemId,
+  );
+  if (!item || item.type !== 'file' || item.file || isTrackFailed(getTrackKeyFromItem(item))) {
+    return false;
+  }
+  const source = playlistProjection?.sourceFor(queueItemId);
+  const cache = mediaTransfer?.cache;
+  return source?.kind === 'pro-r2' && !!cache && !cache.get(source, item.name);
+}
+
+/**
+ * The room's first snapshot is applied: the entry's loader stays only while
+ * the playback the room lands on still has a file to download here.
+ */
+function settleEntryConnectingLoader(
+  loader: EntryConnectingLoader,
+  playback: ProRoomPlaybackCheckpoint,
+): void {
+  if (loader !== entryConnectingLoader) return;
+  if (playbackAwaitsFileDownload(playback)) loader.awaitingDownload = true;
+  else closeEntryConnectingLoader(loader);
+}
+
+/** A snapshot accepted after the entry: close once its playback needs no download here. */
+function reconcileEntryConnectingLoader(snapshot: ProRoomSnapshot): void {
+  const loader = entryConnectingLoader;
+  if (loader?.awaitingDownload && !playbackAwaitsFileDownload(snapshot.playback)) {
+    closeEntryConnectingLoader(loader);
+  }
+}
+
+/**
+ * Run one Start-screen entry under the connecting loader. finalizeOpenedRoom
+ * settles the loader once the room's first snapshot is applied; a failed
+ * entry closes it.
+ */
+async function enterFromStartScreen(
+  enter: (loader: EntryConnectingLoader) => Promise<ProRoomSnapshot>,
+): Promise<ProRoomSnapshot> {
+  const loader = openEntryConnectingLoader();
+  try {
+    return await enter(loader);
+  } catch (error) {
+    closeEntryConnectingLoader(loader);
+    throw error;
+  }
 }
 
 function createRoomLinkedAbortController(parent?: AbortSignal): {
@@ -1022,6 +1123,9 @@ function ensureForegroundDownloadLoader(owner: PendingFileDownload): void {
   if (owner.loaderId !== null) return;
   owner.loaderId = openTransferLoader('download', t('pro.downloading'));
   reportTransferProgress(owner.loaderId, owner.progress);
+  // The track's download takes over from an entry's connecting loader. It is
+  // already in front, so the bar never empties and the two never alternate.
+  closeEntryConnectingLoader();
 }
 
 function promotePendingPreload(owner: PendingFileDownload): Promise<File | null> {
@@ -1830,7 +1934,10 @@ function ensurePlaylistManager(snapshot: ProRoomSnapshot): ProRoomPlaylistStateM
     api,
     mediaTransfer,
     projection: playlistProjection,
-    sink: ({ snapshot: accepted, playlist }) => applyProjectedPlaylist(accepted, playlist, lease),
+    sink: async ({ snapshot: accepted, playlist }) => {
+      await applyProjectedPlaylist(accepted, playlist, lease);
+      if (isPlaylistLeaseCurrent(lease)) reconcileEntryConnectingLoader(accepted);
+    },
     reportMediaCleanupError: ({ assetId, error }) => {
       if (isPlaylistLeaseCurrent(lease)) {
         log.warn(`[PRO] Could not clean unused asset ${assetId}`, error);
@@ -2758,6 +2865,7 @@ function stopLifecycle(): void {
   presenceRecoveryAbort?.abort();
   presenceRecoveryAbort = null;
   active = false;
+  closeEntryConnectingLoader();
   visibilityPlaybackRecoveryPending = false;
   visibilityPlaybackRecoveryAttempt = 0;
   visibilityPlaybackRecoveryScope = 'youtube';
@@ -4399,6 +4507,7 @@ export async function kickActiveProRoomPresence(
 async function finalizeOpenedRoom(
   snapshot: ProRoomSnapshot,
   controlChannel: OpenedRoomControlChannel = 'open',
+  entryLoader: EntryConnectingLoader | null = null,
 ): Promise<ProRoomSnapshot> {
   const viewer = snapshot.viewer;
   const currentViewer = controller.snapshot?.viewer;
@@ -4438,6 +4547,12 @@ async function finalizeOpenedRoom(
   // it carries the room's pending one, and the snapshot's playback is restored.
   const pendingTransition =
     controlChannel === 'open' ? bridge.consumePendingPlaybackTransition() : null;
+  // The room's first snapshot is applied. A Start-screen entry's loader stays
+  // only while the playback the room lands on (a pending PREPARE's target
+  // first) still has a file to download here.
+  if (entryLoader) {
+    settleEntryConnectingLoader(entryLoader, pendingTransition?.target ?? snapshot.playback);
+  }
   if (pendingTransition) playbackController.acceptPrepare(pendingTransition);
   void refreshSystemAudioState().catch((error) => {
     log.warn('[PRO] Initial system-audio state refresh failed', error);
@@ -4455,50 +4570,60 @@ export async function resumeProRoom(
   code: string,
   options: EnterProRoomPresenceOptions = {},
 ): Promise<ProRoomSnapshot> {
-  releaseTerminalRecovery();
-  await prepareRoomSessionFeatures(options.signal);
-  const snapshot = await controller.resume(code, options);
-  return finalizeOpenedRoom(snapshot);
+  return enterFromStartScreen(async (loader) => {
+    releaseTerminalRecovery();
+    await prepareRoomSessionFeatures(options.signal);
+    const snapshot = await controller.resume(code, options);
+    return finalizeOpenedRoom(snapshot, 'open', loader);
+  });
 }
 
 export async function joinProRoom(
   input: CreateProRoomSessionInput,
   signal?: AbortSignal,
 ): Promise<ProRoomSnapshot> {
-  releaseTerminalRecovery();
-  await prepareRoomSessionFeatures(signal);
-  const snapshot = await controller.join(input, signal);
-  return finalizeOpenedRoom(snapshot);
+  return enterFromStartScreen(async (loader) => {
+    releaseTerminalRecovery();
+    await prepareRoomSessionFeatures(signal);
+    const snapshot = await controller.join(input, signal);
+    return finalizeOpenedRoom(snapshot, 'open', loader);
+  });
 }
 
 export async function activateProRoom(
   input: ActivateProRoomInput,
   signal?: AbortSignal,
 ): Promise<ProRoomSnapshot> {
-  releaseTerminalRecovery();
-  await prepareRoomSessionFeatures(signal);
-  const snapshot = await controller.activate(input, signal);
-  return finalizeOpenedRoom(snapshot);
+  return enterFromStartScreen(async (loader) => {
+    releaseTerminalRecovery();
+    await prepareRoomSessionFeatures(signal);
+    const snapshot = await controller.activate(input, signal);
+    return finalizeOpenedRoom(snapshot, 'open', loader);
+  });
 }
 
 export async function recoverProRoomOwner(
   input: RecoverProRoomOwnerInput,
   signal?: AbortSignal,
 ): Promise<ProRoomSnapshot> {
-  releaseTerminalRecovery();
-  await prepareRoomSessionFeatures(signal);
-  const snapshot = await controller.recoverOwner(input, signal);
-  return finalizeOpenedRoom(snapshot);
+  return enterFromStartScreen(async (loader) => {
+    releaseTerminalRecovery();
+    await prepareRoomSessionFeatures(signal);
+    const snapshot = await controller.recoverOwner(input, signal);
+    return finalizeOpenedRoom(snapshot, 'open', loader);
+  });
 }
 
 export async function transferProRoomOwner(
   input: TransferProRoomOwnerInput,
   signal?: AbortSignal,
 ): Promise<ProRoomSnapshot> {
-  releaseTerminalRecovery();
-  await prepareRoomSessionFeatures(signal);
-  const snapshot = await controller.transferOwner(input, signal);
-  return finalizeOpenedRoom(snapshot);
+  return enterFromStartScreen(async (loader) => {
+    releaseTerminalRecovery();
+    await prepareRoomSessionFeatures(signal);
+    const snapshot = await controller.transferOwner(input, signal);
+    return finalizeOpenedRoom(snapshot, 'open', loader);
+  });
 }
 
 export async function changeActiveProRoomPin(
@@ -4706,6 +4831,8 @@ bus.on('system-audio:start-settled', ({ started }) => {
 // the room's share view turning idle spends what a start that did not go live
 // still owes.
 bus.on('pro-system-audio:state-changed', (view) => {
+  // A live share replaces the checkpoint's media: no file download follows.
+  if (view.phase === 'live') closeEntryConnectingLoader();
   if (
     active &&
     view.phase === 'live' &&

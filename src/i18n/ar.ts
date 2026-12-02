@@ -801,6 +801,7 @@ const ar: Record<I18nKey, string> = {
   'pro.suspended_message': 'اطلب المساعدة من مالك الغرفة.',
   'pro.loading': 'جارٍ تحميل غرفة PRO...',
   'pro.reconnecting': 'جارٍ إعادة الاتصال...',
+  'pro.connecting_server': 'جارٍ الاتصال بالخادم...',
   'pro.resume_tap': 'اضغط لاستئناف التشغيل',
   'pro.pin_title': 'إدخال كلمة مرور الغرفة',
   'pro.pin_message': 'أدخل كلمة المرور المؤلفة من 8 أرقام لغرفة PRO هذه.',

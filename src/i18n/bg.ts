@@ -837,6 +837,7 @@ const bg: Record<I18nKey, string> = {
   'pro.suspended_message': 'Потърси помощ от собственика на стаята.',
   'pro.loading': 'Зареждане на PRO стаята...',
   'pro.reconnecting': 'Повторно свързване...',
+  'pro.connecting_server': 'Свързване със сървъра...',
   'pro.resume_tap': 'Докосни, за да продължиш възпроизвеждането',
   'pro.pin_title': 'Въведи паролата за стаята',
   'pro.pin_message': 'Въведи 8-цифрената парола за тази PRO стая.',

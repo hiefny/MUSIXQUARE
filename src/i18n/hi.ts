@@ -801,6 +801,7 @@ const hi: Record<I18nKey, string> = {
   'pro.suspended_message': 'मदद के लिए रूम के मालिक से पूछें।',
   'pro.loading': 'PRO रूम लोड हो रहा है...',
   'pro.reconnecting': 'फिर से कनेक्ट हो रहा है...',
+  'pro.connecting_server': 'सर्वर से कनेक्ट हो रहा है...',
   'pro.resume_tap': 'प्लेबैक फिर शुरू करने के लिए टैप करें',
   'pro.pin_title': 'रूम का पासवर्ड दर्ज करें',
   'pro.pin_message': 'इस PRO रूम का 8 अंकों वाला पासवर्ड दर्ज करें।',

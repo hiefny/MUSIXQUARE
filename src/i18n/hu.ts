@@ -836,6 +836,7 @@ const hu: Record<I18nKey, string> = {
   'pro.suspended_message': 'Kérj segítséget a szobatulajdonostól.',
   'pro.loading': 'PRO-szoba betöltése...',
   'pro.reconnecting': 'Újracsatlakozás...',
+  'pro.connecting_server': 'Csatlakozás a kiszolgálóhoz...',
   'pro.resume_tap': 'Koppints a lejátszás folytatásához',
   'pro.pin_title': 'Add meg a szobajelszót',
   'pro.pin_message': 'Add meg a PRO-szoba nyolcjegyű jelszavát.',

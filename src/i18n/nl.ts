@@ -844,6 +844,7 @@ const nl: Record<I18nKey, string> = {
   'pro.suspended_message': 'Neem contact op met de kamereigenaar.',
   'pro.loading': 'PRO-kamer laden...',
   'pro.reconnecting': 'Opnieuw verbinden...',
+  'pro.connecting_server': 'Verbinden met de server...',
   'pro.resume_tap': 'Tik om het afspelen te hervatten',
   'pro.pin_title': 'Kamerwachtwoord invoeren',
   'pro.pin_message': 'Voer het 8-cijferige wachtwoord van deze PRO-kamer in.',

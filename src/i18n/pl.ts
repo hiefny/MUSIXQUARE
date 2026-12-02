@@ -840,6 +840,7 @@ const pl: Record<I18nKey, string> = {
   'pro.suspended_message': 'Skontaktuj się z właścicielem pokoju.',
   'pro.loading': 'Ładowanie pokoju PRO…',
   'pro.reconnecting': 'Ponowne łączenie…',
+  'pro.connecting_server': 'Łączenie z serwerem…',
   'pro.resume_tap': 'Naciśnij, aby wznowić odtwarzanie',
   'pro.pin_title': 'Hasło pokoju',
   'pro.pin_message': 'Wpisz 8-cyfrowe hasło do tego pokoju PRO.',

@@ -740,6 +740,7 @@ const vi: Record<I18nKey, string> = {
   'pro.suspended_message': 'Hãy liên hệ với chủ phòng.',
   'pro.loading': 'Đang tải phòng PRO...',
   'pro.reconnecting': 'Đang kết nối lại...',
+  'pro.connecting_server': 'Đang kết nối với máy chủ...',
   'pro.resume_tap': 'Chạm để tiếp tục phát',
   'pro.pin_title': 'Nhập mật khẩu phòng',
   'pro.pin_message': 'Nhập mật khẩu 8 chữ số của phòng PRO này.',

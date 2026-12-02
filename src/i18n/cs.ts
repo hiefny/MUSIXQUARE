@@ -832,6 +832,7 @@ const cs: Record<I18nKey, string> = {
   'pro.suspended_message': 'Požádejte o pomoc vlastníka místnosti.',
   'pro.loading': 'Načítá se místnost PRO...',
   'pro.reconnecting': 'Opětovné připojování...',
+  'pro.connecting_server': 'Připojování k serveru...',
   'pro.resume_tap': 'Klepnutím obnovíte přehrávání',
   'pro.pin_title': 'Zadejte heslo místnosti',
   'pro.pin_message': 'Zadejte osmimístné heslo této místnosti PRO.',

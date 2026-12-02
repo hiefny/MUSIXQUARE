@@ -827,6 +827,7 @@ const fi: Record<I18nKey, string> = {
   'pro.suspended_message': 'Pyydä apua huoneen omistajalta.',
   'pro.loading': 'Ladataan PRO-huonetta…',
   'pro.reconnecting': 'Yhdistetään uudelleen…',
+  'pro.connecting_server': 'Yhdistetään palvelimeen…',
   'pro.resume_tap': 'Jatka toistoa napauttamalla',
   'pro.pin_title': 'Anna huoneen salasana',
   'pro.pin_message': 'Anna tämän PRO-huoneen 8-numeroinen salasana.',

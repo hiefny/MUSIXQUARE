@@ -847,6 +847,7 @@ const fil: Record<I18nKey, string> = {
   'pro.suspended_message': 'Humingi ng tulong sa may-ari ng kuwarto.',
   'pro.loading': 'Nilo-load ang PRO room...',
   'pro.reconnecting': 'Muling kumokonekta...',
+  'pro.connecting_server': 'Kumokonekta sa server...',
   'pro.resume_tap': 'I-tap para ipagpatuloy ang pag-play',
   'pro.pin_title': 'Ilagay ang password ng kuwarto',
   'pro.pin_message': 'Ilagay ang 8-digit na password para sa PRO room na ito.',

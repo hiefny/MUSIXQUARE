@@ -773,6 +773,7 @@ const th: Record<I18nKey, string> = {
   'pro.suspended_message': 'โปรดติดต่อเจ้าของห้อง',
   'pro.loading': 'กำลังโหลดห้อง PRO...',
   'pro.reconnecting': 'กำลังเชื่อมต่อใหม่...',
+  'pro.connecting_server': 'กำลังเชื่อมต่อเซิร์ฟเวอร์...',
   'pro.resume_tap': 'แตะเพื่อเล่นต่อ',
   'pro.pin_title': 'ใส่รหัสผ่านห้อง',
   'pro.pin_message': 'ใส่รหัสผ่าน 8 หลักของห้อง PRO นี้',

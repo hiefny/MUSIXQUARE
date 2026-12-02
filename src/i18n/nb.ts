@@ -825,6 +825,7 @@ const nb: Record<I18nKey, string> = {
   'pro.suspended_message': 'Be rommets eier om hjelp.',
   'pro.loading': 'Laster inn PRO-rommet…',
   'pro.reconnecting': 'Kobler til på nytt…',
+  'pro.connecting_server': 'Kobler til serveren…',
   'pro.resume_tap': 'Trykk for å gjenoppta avspillingen',
   'pro.pin_title': 'Skriv inn rompassordet',
   'pro.pin_message': 'Skriv inn det 8-sifrede passordet for dette PRO-rommet.',

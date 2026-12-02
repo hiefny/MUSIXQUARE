@@ -796,6 +796,7 @@ const kn: Record<I18nKey, string> = {
   'pro.suspended_message': 'ಸಹಾಯಕ್ಕಾಗಿ ರೂಮ್ ಮಾಲೀಕರನ್ನು ಕೇಳಿ.',
   'pro.loading': 'PRO ರೂಮ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'pro.reconnecting': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
+  'pro.connecting_server': 'ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.resume_tap': 'ಪ್ಲೇಬ್ಯಾಕ್ ಪುನರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'pro.pin_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'pro.pin_message': 'ಈ PRO ರೂಮ್‌ನ 8-ಅಂಕಿಯ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',

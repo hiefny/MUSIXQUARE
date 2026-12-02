@@ -795,6 +795,7 @@ const he: Record<I18nKey, string> = {
   'pro.suspended_message': 'יש לפנות לבעל החדר לקבלת עזרה.',
   'pro.loading': 'חדר ה-PRO נטען...',
   'pro.reconnecting': 'מתבצע חיבור מחדש...',
+  'pro.connecting_server': 'מתבצע חיבור לשרת...',
   'pro.resume_tap': 'לחצו כדי להמשיך את ההפעלה',
   'pro.pin_title': 'הזנת סיסמת החדר',
   'pro.pin_message': 'יש להזין את הסיסמה בת 8 הספרות של חדר ה-PRO.',

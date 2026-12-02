@@ -830,6 +830,7 @@ const uk: Record<I18nKey, string> = {
   'pro.suspended_message': 'Зверніться по допомогу до власника кімнати.',
   'pro.loading': 'Завантаження кімнати PRO...',
   'pro.reconnecting': 'Повторне підключення...',
+  'pro.connecting_server': 'Підключення до сервера...',
   'pro.resume_tap': 'Торкніться, щоб продовжити відтворення',
   'pro.pin_title': 'Введіть пароль кімнати',
   'pro.pin_message': 'Введіть 8-значний пароль цієї кімнати PRO.',

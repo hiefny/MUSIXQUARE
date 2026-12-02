@@ -800,6 +800,7 @@ const mr: Record<I18nKey, string> = {
   'pro.suspended_message': 'मदतीसाठी रूमच्या मालकाशी संपर्क साधा.',
   'pro.loading': 'PRO रूम लोड होत आहे...',
   'pro.reconnecting': 'पुन्हा कनेक्ट होत आहे...',
+  'pro.connecting_server': 'सर्व्हरशी कनेक्ट होत आहे...',
   'pro.resume_tap': 'प्लेबॅक पुन्हा सुरू करण्यासाठी टॅप करा',
   'pro.pin_title': 'रूमचा पासवर्ड प्रविष्ट करा',
   'pro.pin_message': 'या PRO रूमचा 8-अंकी पासवर्ड प्रविष्ट करा.',

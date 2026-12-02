@@ -847,6 +847,7 @@ const it: Record<I18nKey, string> = {
   'pro.suspended_message': 'Chiedi aiuto al proprietario della stanza.',
   'pro.loading': 'Caricamento stanza PRO...',
   'pro.reconnecting': 'Riconnessione...',
+  'pro.connecting_server': 'Connessione al server...',
   'pro.resume_tap': 'Tocca per riprendere la riproduzione',
   'pro.pin_title': 'Password della stanza',
   'pro.pin_message': 'Inserisci la password di 8 cifre di questa stanza PRO.',

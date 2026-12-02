@@ -827,6 +827,7 @@ const da: Record<I18nKey, string> = {
   'pro.suspended_message': 'Bed rummets ejer om hjælp.',
   'pro.loading': 'Indlæser PRO-rummet…',
   'pro.reconnecting': 'Opretter forbindelse igen…',
+  'pro.connecting_server': 'Opretter forbindelse til serveren…',
   'pro.resume_tap': 'Tryk for at genoptage afspilningen',
   'pro.pin_title': 'Indtast adgangskoden til rummet',
   'pro.pin_message': 'Indtast den 8-cifrede adgangskode til dette PRO-rum.',

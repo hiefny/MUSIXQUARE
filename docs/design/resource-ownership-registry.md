@@ -4689,13 +4689,15 @@ entry needs the owner's acceptance and is not implied by this registry.
   wrong or stuck header text exists.
 - **Allowed requesters:** the files above, pinned per file by the resource-ownership guard (CHECK
   8). Anything that can overlap the foreground load shows its own named holder: PRO transfers
-  (`src/pro-room/runtime.ts`, `src/player/transport.ts`), a background preload receive
-  (`src/storage/preload.ts`; the receive a PLAY waits for writes `_default`), remote uploads
-  (`src/share/remote-share.ts`), YouTube info fetches (`src/youtube/player.ts`,
-  `src/youtube/standard-playlist.ts`), the route check (`src/player/playback.ts`) and the Standard
-  operator uplink (`src/ui/toast.ts`). A no-ID hide never removes a named holder. The host-wait
-  holder of `src/ui/keep-open-notice.ts`, the only priority holder, ended in App 9.0.852: guests
-  now get chat rows about the host instead (owner decision 2026-12-02).
+  and a PRO room entry's wait for the server (`src/pro-room/runtime.ts`, `src/player/transport.ts`;
+  since App 9.0.852 the entry's holder closes once the track download's holder is up), a
+  background preload receive (`src/storage/preload.ts`; the receive a PLAY waits for writes
+  `_default`), remote uploads (`src/share/remote-share.ts`), YouTube info fetches
+  (`src/youtube/player.ts`, `src/youtube/standard-playlist.ts`), the route check
+  (`src/player/playback.ts`) and the Standard operator uplink (`src/ui/toast.ts`). A no-ID hide
+  never removes a named holder. The host-wait holder of `src/ui/keep-open-notice.ts`, the only
+  priority holder, ended in App 9.0.852: guests now get chat rows about the host instead (owner
+  decision 2026-12-02).
 - **Lifecycle operations:** show with text, update progress, hide.
 - **Deadline owner:** none; each load's own deadlines end it, and the reset only repaints.
 - **Timing-constant home:** `src/ui/toast.ts` (`loader-reset`, 400 ms).

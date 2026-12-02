@@ -771,6 +771,7 @@ const es: Record<I18nKey, string> = {
   'pro.suspended_message': 'Pide ayuda al propietario.',
   'pro.loading': 'Cargando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
+  'pro.connecting_server': 'Conectando con el servidor...',
   'pro.resume_tap': 'Toca para reanudar la reproducción',
   'pro.pin_title': 'Contraseña de la sala',
   'pro.pin_message': 'Ingresa la contraseña de 8 dígitos de esta sala PRO.',

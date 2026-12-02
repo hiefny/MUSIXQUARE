@@ -804,6 +804,7 @@ const ml: Record<I18nKey, string> = {
   'pro.suspended_message': 'സഹായത്തിനായി റൂം ഉടമയോട് ആവശ്യപ്പെടുക.',
   'pro.loading': 'PRO റൂം ലോഡ് ചെയ്യുന്നു...',
   'pro.reconnecting': 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു...',
+  'pro.connecting_server': 'സർവറിലേക്ക് ബന്ധിപ്പിക്കുന്നു...',
   'pro.resume_tap': 'പ്ലേബാക്ക് തുടരാൻ ടാപ്പ് ചെയ്യുക',
   'pro.pin_title': 'റൂം പാസ്‌വേഡ് നൽകുക',
   'pro.pin_message': 'ഈ PRO റൂമിന്റെ 8 അക്ക പാസ്‌വേഡ് നൽകുക.',

@@ -843,6 +843,7 @@ const ro: Record<I18nKey, string> = {
   'pro.suspended_message': 'Cere ajutorul proprietarului camerei.',
   'pro.loading': 'Se încarcă camera PRO...',
   'pro.reconnecting': 'Se reconectează...',
+  'pro.connecting_server': 'Se conectează la server...',
   'pro.resume_tap': 'Apasă pentru a relua redarea',
   'pro.pin_title': 'Introdu parola camerei',
   'pro.pin_message': 'Introdu parola din 8 cifre a acestei camere PRO.',

@@ -816,6 +816,7 @@ const en: Record<I18nKey, string> = {
   'pro.suspended_message': 'Ask the room owner for help.',
   'pro.loading': 'Loading PRO room...',
   'pro.reconnecting': 'Reconnecting...',
+  'pro.connecting_server': 'Connecting to the server...',
   'pro.resume_tap': 'Tap to resume playback',
   'pro.pin_title': 'Enter room password',
   'pro.pin_message': 'Enter the 8-digit password for this PRO room.',

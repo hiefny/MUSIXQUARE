@@ -810,6 +810,7 @@ const fa: Record<I18nKey, string> = {
   'pro.suspended_message': 'از مالک اتاق کمک بخواهید.',
   'pro.loading': 'اتاق PRO در حال بارگیری است...',
   'pro.reconnecting': 'در حال اتصال دوباره...',
+  'pro.connecting_server': 'در حال اتصال به سرور...',
   'pro.resume_tap': 'برای ادامهٔ پخش بزنید',
   'pro.pin_title': 'گذرواژهٔ اتاق را وارد کنید',
   'pro.pin_message': 'گذرواژهٔ 8 رقمی این اتاق PRO را وارد کنید.',

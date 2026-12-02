@@ -813,6 +813,7 @@ const tr: Record<I18nKey, string> = {
   'pro.suspended_message': 'Oda sahibinden yardım iste.',
   'pro.loading': 'PRO odası yükleniyor...',
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
+  'pro.connecting_server': 'Sunucuya bağlanılıyor...',
   'pro.resume_tap': 'Oynatmayı sürdürmek için dokun',
   'pro.pin_title': 'Oda parolası',
   'pro.pin_message': 'Bu PRO odasının 8 haneli parolasını gir.',

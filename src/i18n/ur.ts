@@ -817,6 +817,7 @@ const ur: Record<I18nKey, string> = {
   'pro.suspended_message': 'کمرے کے مالک سے مدد مانگیں۔',
   'pro.loading': 'PRO کمرہ لوڈ ہو رہا ہے...',
   'pro.reconnecting': 'دوبارہ منسلک ہو رہا ہے...',
+  'pro.connecting_server': 'سرور سے منسلک ہو رہا ہے...',
   'pro.resume_tap': 'پلے بیک دوبارہ شروع کرنے کے لیے دبائیں',
   'pro.pin_title': 'کمرے کا پاس ورڈ درج کریں',
   'pro.pin_message': 'اس PRO کمرے کا 8 ہندسوں کا پاس ورڈ درج کریں۔',

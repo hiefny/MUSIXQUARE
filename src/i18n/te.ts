@@ -787,6 +787,7 @@ const te: Record<I18nKey, string> = {
   'pro.suspended_message': 'సహాయం కోసం గది యజమానిని అడగండి.',
   'pro.loading': 'PRO గది లోడ్ అవుతోంది...',
   'pro.reconnecting': 'మళ్లీ కనెక్ట్ అవుతోంది...',
+  'pro.connecting_server': 'సర్వర్‌కు కనెక్ట్ అవుతోంది...',
   'pro.resume_tap': 'ప్లేబ్యాక్‌ను కొనసాగించడానికి ట్యాప్ చేయండి',
   'pro.pin_title': 'గది పాస్‌వర్డ్‌ను నమోదు చేయి',
   'pro.pin_message': 'ఈ PRO గది 8 అంకెల పాస్‌వర్డ్‌ను నమోదు చేయండి.',

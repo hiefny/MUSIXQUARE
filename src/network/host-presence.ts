@@ -236,9 +236,13 @@ function isLocalFileItem(queueItemId: unknown): boolean {
 /**
  * Whether a guest command would start local-file audio or move it while it
  * plays. A hidden host refuses both (owner decision 2026-10-16), although
- * since App 9.0.851 its own starts go on a clock that kept running. Pause and
- * a paused seek still work, and YouTube commands are left to the iframe,
- * which may keep working in a hidden desktop tab.
+ * since App 9.0.851 its own starts go on a clock that kept running. Entering
+ * the guided demo is a start: it stops the room's track on every device and
+ * plays the demo's first one, whose start stops while the host is hidden (no
+ * demo start goes on that clock). Pause, a paused seek and leaving the demo
+ * (which stops its track and puts the room's track back paused) still work,
+ * and YouTube commands are left to the iframe, which may keep working in a
+ * hidden desktop tab.
  */
 function startsOrMovesLocalFile(type: string, msg: Readonly<Record<string, unknown>>): boolean {
   switch (type) {
@@ -250,6 +254,8 @@ function startsOrMovesLocalFile(type: string, msg: Readonly<Record<string, unkno
     case MSG.REQUEST_SEEK:
     case MSG.REQUEST_SKIP_TIME:
       return getState('playback.mode') === 'file' && getState('playback.activity') === 'playing';
+    case MSG.REQUEST_DEMO_ENTER:
+      return true;
     default:
       return false;
   }
@@ -267,7 +273,11 @@ export function refuseWhileHostHidden(
 ): boolean {
   if (!isPageHidden() || !isActiveStandardRoomCoordinator()) return false;
   if (!startsOrMovesLocalFile(type, msg)) return false;
-  if (!verifyPeerCapability(conn, 'playback.control')) return false;
+  // A guest whose command its handler would drop anyway is left to that
+  // handler: the demo asks for room configuration (src/demo/loader.ts), the
+  // others for playback control.
+  const capability = type === MSG.REQUEST_DEMO_ENTER ? 'room.configure' : 'playback.control';
+  if (!verifyPeerCapability(conn, capability)) return false;
   try {
     if (conn.open) {
       conn.send({ type: MSG.HOST_COMMAND_REJECTED, reason: 'host-hidden', command: type });

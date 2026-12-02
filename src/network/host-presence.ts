@@ -167,7 +167,9 @@ function syncWatchdog(): void {
   }
   setManagedTimer(WATCHDOG_TIMER, tick, WATCHDOG_INTERVAL_MS, { interval: true });
   // Back on screen, this page's own pings resume; restart the silence window.
-  if (armed) lastHostFrameAt = Date.now();
+  // Coming back proves nothing about the host, so a silent host stays silent
+  // until one of its frames arrives, and guests are not told it returned.
+  if (armed) lastHostFrameAt = Date.now() - (presence === 'unresponsive' ? HOST_SILENCE_MS : 0);
   tick();
 }
 

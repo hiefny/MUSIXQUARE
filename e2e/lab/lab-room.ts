@@ -112,6 +112,7 @@ async function openLabPage(
     try {
       localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
       localStorage.setItem('musixquare-app-used-v1', '1');
+      localStorage.setItem('musixquare-keep-open-seen-v1', '1');
       // The release-record evidence lines are info level (device sessions set the same key).
       localStorage.setItem('mxqr:logLevel', 'info');
     } catch {

@@ -72,6 +72,7 @@ async function useKoreanDark(page: Page): Promise<void> {
     localStorage.setItem('musixquare-theme', 'dark');
     localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
     localStorage.setItem('musixquare-app-used-v1', '1');
+    localStorage.setItem('musixquare-keep-open-seen-v1', '1');
   });
 }
 

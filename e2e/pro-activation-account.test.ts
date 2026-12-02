@@ -57,6 +57,7 @@ async function openClaim(
     localStorage.setItem('musixquare-lang', language);
     localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
     localStorage.setItem('musixquare-app-used-v1', '1');
+    localStorage.setItem('musixquare-keep-open-seen-v1', '1');
   }, locale);
   // All API calls are synthetic. Never reach a real account or consume a claim.
   await page.context().route('**/*', async (route) => {

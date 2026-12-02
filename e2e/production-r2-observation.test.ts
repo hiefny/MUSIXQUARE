@@ -9,9 +9,10 @@ import {
 } from './helpers/production-r2-observation.ts';
 
 for (const scenario of [
-  'expected-guidance',
+  'expected-close',
   'unexpected-consent',
   'unexpected-followup',
+  'legacy-guidance',
 ] as const) {
   test(`R2 consent dialog handling: ${scenario}`, async ({ page }) => {
     await page.setContent(`<!doctype html>
@@ -30,32 +31,35 @@ for (const scenario of [
       button.addEventListener('click', () => {
         clicks += 1;
         overlay.dataset.clicks = String(clicks);
-        if (clicks === 1) {
-          // Reuse the still-open overlay, as the production dialog queue does.
-          title.textContent =
-            kind === 'unexpected-followup' ? 'Upload failed' : 'Please keep the app open';
-          message.textContent = 'Switching apps or turning off the screen can stop the sound.';
-          button.textContent = 'Got it';
-        } else {
+        if (clicks > 1 || kind === 'expected-close') {
           overlay.classList.remove('show');
+          return;
         }
+        // Reuse the still-open overlay, as the production dialog queue does.
+        // Local files no longer bring the keep-open guidance (App 9.0.852).
+        title.textContent =
+          kind === 'unexpected-followup' ? 'Upload failed' : 'Please keep the app open';
+        message.textContent = 'Switching apps or turning off the screen can stop the sound.';
+        button.textContent = 'Got it';
       });
     }, scenario);
 
     const dialog = page.locator('#dialog-overlay');
-    if (scenario === 'expected-guidance') {
+    if (scenario === 'expected-close') {
       await acceptLargeRoomUploadConsent(page, 1_000);
-      await expect(dialog).toHaveAttribute('data-clicks', '2');
+      await expect(dialog).toHaveAttribute('data-clicks', '1');
       await expect(dialog).not.toHaveClass(/\bshow\b/u);
-    } else {
+    } else if (scenario === 'unexpected-consent') {
       await expect(acceptLargeRoomUploadConsent(page, 500)).rejects.toThrow('toHaveText');
       await expect(dialog).toHaveClass(/\bshow\b/u);
-      if (scenario === 'unexpected-consent') {
-        await expect(dialog).not.toHaveAttribute('data-clicks');
-      } else {
-        await expect(dialog).toHaveAttribute('data-clicks', '1');
-        await expect(page.locator('#dialog-title')).toHaveText('Upload failed');
-      }
+      await expect(dialog).not.toHaveAttribute('data-clicks');
+    } else {
+      await expect(acceptLargeRoomUploadConsent(page, 500)).rejects.toThrow('toHaveClass');
+      await expect(dialog).toHaveClass(/\bshow\b/u);
+      await expect(dialog).toHaveAttribute('data-clicks', '1');
+      await expect(page.locator('#dialog-title')).toHaveText(
+        scenario === 'unexpected-followup' ? 'Upload failed' : 'Please keep the app open',
+      );
     }
   });
 }

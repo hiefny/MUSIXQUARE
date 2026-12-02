@@ -44,6 +44,7 @@ async function routeFloorRead(page: Page, initialFloor: number): Promise<FloorRo
     localStorage.setItem('musixquare-lang', 'en');
     localStorage.setItem('musixquare-demo-prompt-seen-v1', '1');
     localStorage.setItem('musixquare-app-used-v1', '1');
+    localStorage.setItem('musixquare-keep-open-seen-v1', '1');
   });
   await page.route(`**${APP_BUILD_FLOOR_CLIENT_PATH}`, async (route: Route) => {
     count += 1;

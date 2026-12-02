@@ -1334,3 +1334,70 @@ describe('System audio option while a share prepares', () => {
     expect(fa[KEY]).toContain(sharing);
   });
 });
+
+describe('Owner copy for App 9.0.852', () => {
+  // The owner's four copy requests of 2026-12-02. Korean is the source; the
+  // other locales take these from the translation pass.
+  const dictionaries = APP_DICTIONARIES as Readonly<Record<string, Record<string, string>>>;
+  const koText = ko as Readonly<Record<string, string>>;
+  const enText = en as Readonly<Record<string, string>>;
+  const HOST_NOTICE_KEYS = [
+    'chat.host_background_system_message',
+    'chat.host_unresponsive_system_message',
+    'chat.host_back_system_message',
+  ] as const;
+  const DROPPED_KEYS = ['network.host_waiting', 'toast.host_back'] as const;
+
+  it('says a PRO upload is finishing, not being confirmed', () => {
+    expect(koText['pro.upload.confirming']).toBe('업로드 마무리 중 {{current}}/{{total}}');
+    expect(koText['pro.upload.confirming_file']).toBe('{{name}} 업로드 마무리 중');
+    expect(enText['pro.upload.confirming']).toBe('Finishing upload {{current}}/{{total}}');
+    expect(enText['pro.upload.confirming_file']).toBe('Finishing upload of {{name}}');
+  });
+
+  it('names YouTube in the keep-open notice and keeps its title', () => {
+    expect(koText['dialog.keep_open_title']).toBe('앱을 켜 둔 채로 사용해 주세요');
+    expect(koText['dialog.keep_open_message']).toBe(
+      '유튜브 트랙은 다른 앱으로 넘어가거나 화면이 꺼지면 멈추거나 싱크가 어긋날 수 있어요.\n방장 기기가 백그라운드로 가면 방 전체가 멈출 수 있어요.',
+    );
+    expect(koText['dialog.keep_open_message_pro']).toBe(
+      '유튜브 트랙은 다른 앱으로 넘어가거나 화면이 꺼지면 멈추거나 싱크가 어긋날 수 있어요.',
+    );
+    expect(enText['dialog.keep_open_message']).toBe(
+      'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.\nIf the host device goes to the background, the whole room can stop.',
+    );
+    expect(enText['dialog.keep_open_message_pro']).toBe(
+      'YouTube tracks can stop or fall out of sync when you switch apps or turn off the screen.',
+    );
+  });
+
+  it('tells guests about the host in chat rows instead of a loader and a toast', () => {
+    expect(HOST_NOTICE_KEYS.map((key) => koText[key])).toEqual([
+      '방장이 백그라운드에 있어요. 방이 불안정할 수 있어요',
+      '방장 기기가 응답하지 않아요. 방이 불안정할 수 있어요',
+      '방장이 다시 돌아왔어요',
+    ]);
+    expect(HOST_NOTICE_KEYS.map((key) => enText[key])).toEqual([
+      'The host is in the background. The room may be unstable',
+      "The host device isn't responding. The room may be unstable",
+      'The host is back',
+    ]);
+    expect(Object.keys(dictionaries)).toHaveLength(42);
+    for (const [locale, dict] of Object.entries(dictionaries)) {
+      for (const key of HOST_NOTICE_KEYS) {
+        const value = dict[key];
+        expect(value, `${locale}.${key}`).toBeTruthy();
+        expect(value!.trim(), `${locale}.${key}`).toBe(value);
+        expect(value, `${locale}.${key}`).not.toMatch(/\n|\{\{|[\u2013\u2014]/u);
+      }
+      // Object.hasOwn: toHaveProperty would read a dotted key as a path.
+      for (const key of DROPPED_KEYS)
+        expect(Object.hasOwn(dict, key), `${locale} drops ${key}`).toBe(false);
+    }
+  });
+
+  it('says the audio is being prepared, without the high-precision sync prefix', () => {
+    expect(koText['toast.hprecision_sync']).toBe('오디오를 준비하고 있어요...');
+    expect(enText['toast.hprecision_sync']).toBe('Preparing audio…');
+  });
+});

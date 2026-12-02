@@ -107,10 +107,18 @@ describe('playlist title marquee', () => {
       /:where\(html\[data-hover-pointer\]\)\s+\.track-item:hover\s+\.track-name-text\.is-playlist-title-overflowing\s+> \.playlist-title-marquee-content/u,
     );
     expect(stylesheet).toMatch(
-      /@media \(max-width: 1279\.98px\), \(max-height: 719\.98px\) \{\s*:where\(html:not\(\[data-hover-pointer\]\)\)\s+\.playlist-entry:not\(:has\(\.sub-track-item\.active\)\)/u,
+      /@media \(max-width: 1279\.98px\), \(max-height: 719\.98px\) \{\s*:where\(html:not\(\[data-hover-pointer\]\)\)\s+\.playlist-entry:not\(:has\(> \.sub-playlist-reveal:not\(\.collapsed\) \.sub-track-item\.active\)\)/u,
     );
     expect(stylesheet).not.toMatch(/@media[^{]*\((?:any-)?(?:hover|pointer):/u);
-    expect(stylesheet).toContain('.playlist-entry:not(:has(.sub-track-item.active))');
+    // A folded track list stays in the page until the next render; only an
+    // open one takes the marquee from its parent title.
+    expect(stylesheet).toContain(
+      '.playlist-entry:not(:has(> .sub-playlist-reveal:not(.collapsed) .sub-track-item.active))',
+    );
+    expect(stylesheet).toMatch(
+      /\.playlist-entry:has\(> \.track-item \.playlist-current-leading\.is-current-playing\)\s+> \.sub-playlist-reveal:not\(\.collapsed\)\s+\.sub-track-item\.active\s+\.sub-name\.is-playlist-title-overflowing/u,
+    );
+    expect(stylesheet).not.toContain('.playlist-entry:not(:has(.sub-track-item.active))');
     expect(stylesheet).toContain('.playlist-current-leading.is-current-playing');
     expect(stylesheet).toContain('.sub-track-item.active');
     expect(stylesheet).toMatch(

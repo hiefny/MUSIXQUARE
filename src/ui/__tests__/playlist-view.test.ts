@@ -1471,10 +1471,28 @@ describe('playlist queue identity rendering and actions', () => {
       await vi.dynamicImportSettled();
       expect(revealOf(YT_B)).toBeNull();
       const watch = watchClasses();
+      // Each read of the list's height, and whether the list was in the page
+      // and still closed then: that read is what lets it grow from nothing.
+      const reads: boolean[] = [];
+      const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!;
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+          if (this.matches('.sub-playlist-reveal')) {
+            reads.push(this.isConnected && this.classList.contains('collapsed'));
+          }
+          return 0;
+        },
+      });
 
-      chevronOf(YT_B).click();
+      try {
+        chevronOf(YT_B).click();
+      } finally {
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', offsetHeight);
+      }
       const records = watch.records();
       watch.stop();
+      expect(reads).toEqual([true]);
 
       const reveal = revealOf(YT_B)!;
       const chevron = chevronOf(YT_B);
@@ -1498,6 +1516,106 @@ describe('playlist queue identity rendering and actions', () => {
           (record) => record.target === chevron && !hasClass(record.oldValue, 'active'),
         ),
       ).toHaveLength(1);
+    });
+
+    it('opens a list whose tracks land while it opens without rebuilding it a frame later', async () => {
+      const items = sampleItems();
+      items[1] = { ...items[1]!, isExpanded: false };
+      setState('playlist.items', items);
+      setState('youtube.subItemsMap', {});
+      // Like the YouTube module refilling a saved PRO list's pruned title
+      // cache (src/youtube/player.ts): the tracks are written at once.
+      bus.on('youtube:populate-sub-items', () => {
+        setState('youtube.subItemsMap', {
+          PL_TEST: { ids: ['video-a', 'video-b', 'video-c'], titles: ['One', 'Two', 'Three'] },
+        });
+      });
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+
+      chevronOf(YT_B).click();
+      const reveal = revealOf(YT_B)!;
+      expect(reveal.classList.contains('collapsed')).toBe(false);
+      expect(reveal.querySelectorAll('.sub-track-item[data-sub-index]')).toHaveLength(3);
+
+      await nextAnimationFrame();
+      await nextAnimationFrame();
+      // Still the list that is sliding open, not one rebuilt at full height.
+      expect(revealOf(YT_B)).toBe(reveal);
+      expect(reveal.classList.contains('collapsed')).toBe(false);
+      expect(chevronOf(YT_B).classList.contains('active')).toBe(true);
+    });
+
+    it('reopens a folded loading list whose tracks land at once without a rebuild a frame later', async () => {
+      setState('youtube.subItemsMap', {});
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      chevronOf(YT_B).click();
+      expect(revealOf(YT_B)?.classList.contains('collapsed')).toBe(true);
+      bus.on('youtube:populate-sub-items', () => {
+        setState('youtube.subItemsMap', {
+          PL_TEST: { ids: ['video-a', 'video-b', 'video-c'], titles: ['One', 'Two', 'Three'] },
+        });
+      });
+
+      chevronOf(YT_B).click();
+      const reveal = revealOf(YT_B)!;
+      expect(reveal.classList.contains('collapsed')).toBe(false);
+      expect(reveal.querySelectorAll('.sub-track-item[data-sub-index]')).toHaveLength(3);
+
+      await nextAnimationFrame();
+      await nextAnimationFrame();
+      expect(revealOf(YT_B)).toBe(reveal);
+      expect(reveal.classList.contains('collapsed')).toBe(false);
+    });
+
+    it('hands the touch marquee back to the parent title when the playing list folds', async () => {
+      const stylesheet = parseCss(await readFile('css/style.css', 'utf8'));
+      const marqueeSelectors: string[] = [];
+      stylesheet.walkRules((rule) => {
+        const media = rule.parent?.type === 'atrule' ? (rule.parent as AtRule) : null;
+        if (!media?.params.includes('max-width: 1279.98px')) return;
+        let animates = false;
+        rule.walkDecls('animation', (decl) => {
+          if (decl.value.includes('marquee-pingpong')) animates = true;
+        });
+        if (animates) marqueeSelectors.push(...rule.selectors);
+      });
+      expect(marqueeSelectors).toHaveLength(2);
+      const moving = (): Element[] =>
+        marqueeSelectors.flatMap((selector) => Array.from(document.querySelectorAll(selector)));
+
+      setState('playlist.currentQueueItemId', YT_B);
+      setState('youtube.currentSubIndex', 1);
+      setState('playback.mode', 'youtube');
+      setState('playback.activity', 'playing');
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      const entry = document.querySelector<HTMLElement>(
+        `#playlist-ui > .playlist-entry[data-queue-item-id="${YT_B}"]`,
+      )!;
+      expect(entry.querySelector('.playlist-current-leading.is-current-playing')).not.toBeNull();
+      // Both titles overflow (src/ui/playlist-title-marquee.ts measures them).
+      const parentTitle = entry.querySelector<HTMLElement>(
+        ':scope > .track-item .track-name-text',
+      )!;
+      const subTitle = entry.querySelector<HTMLElement>('.sub-track-item.active .sub-name')!;
+      parentTitle.classList.add('is-playlist-title-overflowing');
+      subTitle.classList.add('is-playlist-title-overflowing');
+      const parentContent = parentTitle.querySelector('.playlist-title-marquee-content')!;
+      const subContent = subTitle.querySelector('.playlist-title-marquee-content')!;
+      expect(moving()).toEqual([subContent]);
+
+      chevronOf(YT_B).click();
+
+      // The folded list stays in the page until the next render, but its
+      // playing row no longer holds the marquee or keeps one running.
+      expect(revealOf(YT_B)?.classList.contains('collapsed')).toBe(true);
+      expect(entry.contains(subContent)).toBe(true);
+      expect(moving()).toEqual([parentContent]);
+
+      chevronOf(YT_B).click();
+      expect(moving()).toEqual([subContent]);
     });
 
     it('drops a closed list on the next render and never replays an open one', async () => {

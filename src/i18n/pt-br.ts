@@ -552,7 +552,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} faixas movidas',
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Erro ao salvar arquivo: {{name}}',
-  'toast.decoding_audio': 'Decodificando áudio...',
   'toast.preparing_next': 'Preparando próxima faixa... ({{name}})',
   'toast.preparing_next_pct': 'Preparando próxima faixa... {{pct}}%',
   'toast.op_status': 'Permissão de {{label}} {{status}}',

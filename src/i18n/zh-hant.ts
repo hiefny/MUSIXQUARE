@@ -509,7 +509,6 @@ const zhHant: Record<I18nKey, string> = {
   'toast.moved_tracks': '已移動 {{count}} 項',
   'toast.preparing': '準備中：{{name}}',
   'toast.file_save_error': '檔案儲存錯誤：{{name}}',
-  'toast.decoding_audio': '正在解碼音訊…',
   'toast.preparing_next': '正在準備下一項…（{{name}}）',
   'toast.preparing_next_pct': '正在準備下一項… {{pct}}%',
   'toast.op_status': '{{label}} 的管理員權限：{{status}}',

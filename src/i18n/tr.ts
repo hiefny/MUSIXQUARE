@@ -571,7 +571,6 @@ const tr: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} medya öğesi taşındı',
   'toast.preparing': 'Hazırlanıyor: {{name}}',
   'toast.file_save_error': 'Dosya kaydetme hatası: {{name}}',
-  'toast.decoding_audio': 'Sesin kodu çözülüyor...',
   'toast.preparing_next': 'Sonraki medya hazırlanıyor... ({{name}})',
   'toast.preparing_next_pct': 'Sonraki medya hazırlanıyor... %{{pct}}',
   'toast.op_status': '{{label}} yetkisi {{status}}',

@@ -591,7 +591,6 @@ const el: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Κομμάτια που μετακινήθηκαν: {{count}}',
   'toast.preparing': 'Προετοιμασία: {{name}}',
   'toast.file_save_error': 'Σφάλμα αποθήκευσης αρχείου: {{name}}',
-  'toast.decoding_audio': 'Αποκωδικοποίηση ήχου...',
   'toast.preparing_next': 'Προετοιμασία επόμενου κομματιού... ({{name}})',
   'toast.preparing_next_pct': 'Προετοιμασία επόμενου κομματιού... {{pct}}%',
   'toast.op_status': 'Δικαίωμα {{label}}: {{status}}',

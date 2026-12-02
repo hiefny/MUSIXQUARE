@@ -579,7 +579,6 @@ const nb: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} spor ble flyttet',
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke lagre filen: {{name}}',
-  'toast.decoding_audio': 'Dekoder lyd…',
   'toast.preparing_next': 'Forbereder neste spor… ({{name}})',
   'toast.preparing_next_pct': 'Forbereder neste spor… {{pct}} %',
   'toast.op_status': 'Tillatelse {{label}}: {{status}}',

@@ -581,7 +581,6 @@ const sv: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} spår har flyttats',
   'toast.preparing': 'Förbereder: {{name}}',
   'toast.file_save_error': 'Det gick inte att spara filen: {{name}}',
-  'toast.decoding_audio': 'Avkodar ljud…',
   'toast.preparing_next': 'Förbereder nästa spår… ({{name}})',
   'toast.preparing_next_pct': 'Förbereder nästa spår… {{pct}} %',
   'toast.op_status': 'Behörighet {{label}}: {{status}}',

@@ -584,7 +584,6 @@ const ru: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Перемещено материалов: {{count}}',
   'toast.preparing': 'Готовится: {{name}}',
   'toast.file_save_error': 'Ошибка сохранения файла: {{name}}',
-  'toast.decoding_audio': 'Декодирование аудио...',
   'toast.preparing_next': 'Подготовка следующего материала... ({{name}})',
   'toast.preparing_next_pct': 'Подготовка следующего материала... {{pct}}%',
   'toast.op_status': '{{label}}: права {{status}}',

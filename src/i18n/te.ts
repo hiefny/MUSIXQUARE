@@ -559,7 +559,6 @@ const te: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ట్రాక్‌లు తరలించబడ్డాయి',
   'toast.preparing': 'సిద్ధమవుతోంది: {{name}}',
   'toast.file_save_error': 'ఫైల్ సేవ్ లోపం: {{name}}',
-  'toast.decoding_audio': 'ఆడియో డీకోడ్ అవుతోంది...',
   'toast.preparing_next': 'తదుపరి ట్రాక్ సిద్ధమవుతోంది... ({{name}})',
   'toast.preparing_next_pct': 'తదుపరి ట్రాక్ సిద్ధమవుతోంది... {{pct}}%',
   'toast.op_status': '{{label}} అనుమతి {{status}}',

@@ -510,7 +510,6 @@ const zhHans: Record<I18nKey, string> = {
   'toast.moved_tracks': '已移动 {{count}} 个媒体项',
   'toast.preparing': '准备中：{{name}}',
   'toast.file_save_error': '文件保存错误：{{name}}',
-  'toast.decoding_audio': '正在解码音频...',
   'toast.preparing_next': '正在准备下一项...（{{name}}）',
   'toast.preparing_next_pct': '正在准备下一项... {{pct}}%',
   'toast.op_status': '{{label}}权限：{{status}}',

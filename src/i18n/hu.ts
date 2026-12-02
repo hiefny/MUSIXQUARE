@@ -582,7 +582,6 @@ const hu: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} szám áthelyezve',
   'toast.preparing': 'Előkészítés: {{name}}',
   'toast.file_save_error': 'Fájlmentési hiba: {{name}}',
-  'toast.decoding_audio': 'Hang dekódolása...',
   'toast.preparing_next': 'Következő szám előkészítése... ({{name}})',
   'toast.preparing_next_pct': 'Következő szám előkészítése... {{pct}}%',
   'toast.op_status': '{{label}} jogosultság: {{status}}',

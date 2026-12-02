@@ -537,7 +537,6 @@ const vi: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Đã di chuyển {{count}} mục',
   'toast.preparing': 'Đang chuẩn bị: {{name}}',
   'toast.file_save_error': 'Lỗi lưu tệp: {{name}}',
-  'toast.decoding_audio': 'Đang giải mã âm thanh...',
   'toast.preparing_next': 'Đang chuẩn bị mục tiếp theo... ({{name}})',
   'toast.preparing_next_pct': 'Đang chuẩn bị mục tiếp theo... {{pct}}%',
   'toast.op_status': 'Quyền {{label}} {{status}}',

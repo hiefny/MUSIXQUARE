@@ -593,7 +593,6 @@ const nl: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} tracks verplaatst',
   'toast.preparing': 'Voorbereiden: {{name}}',
   'toast.file_save_error': 'Bestand opslaan mislukt: {{name}}',
-  'toast.decoding_audio': 'Audio decoderen...',
   'toast.preparing_next': 'Volgende track voorbereiden... ({{name}})',
   'toast.preparing_next_pct': 'Volgende track voorbereiden... {{pct}}%',
   'toast.op_status': 'Toestemming voor {{label}}: {{status}}',

@@ -552,7 +552,6 @@ const de: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} Titel verschoben',
   'toast.preparing': 'Wird vorbereitet: {{name}}',
   'toast.file_save_error': 'Fehler beim Speichern der Datei: {{name}}',
-  'toast.decoding_audio': 'Audio wird dekodiert...',
   'toast.preparing_next': 'Nächster Titel wird vorbereitet... ({{name}})',
   'toast.preparing_next_pct': 'Nächster Titel wird vorbereitet... {{pct}}%',
   'toast.op_status': 'Berechtigung für {{label}} {{status}}',

@@ -586,7 +586,6 @@ const ms: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} trek dialihkan',
   'toast.preparing': 'Menyediakan: {{name}}',
   'toast.file_save_error': 'Ralat menyimpan fail: {{name}}',
-  'toast.decoding_audio': 'Menyahkod audio...',
   'toast.preparing_next': 'Menyediakan trek seterusnya... ({{name}})',
   'toast.preparing_next_pct': 'Menyediakan trek seterusnya... {{pct}}%',
   'toast.op_status': 'Kebenaran {{label}} {{status}}',

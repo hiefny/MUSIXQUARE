@@ -584,7 +584,6 @@ const ro: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} piste mutate',
   'toast.preparing': 'Se pregătește: {{name}}',
   'toast.file_save_error': 'Eroare la salvarea fișierului: {{name}}',
-  'toast.decoding_audio': 'Se decodează sunetul...',
   'toast.preparing_next': 'Se pregătește pista următoare... ({{name}})',
   'toast.preparing_next_pct': 'Se pregătește pista următoare... {{pct}}%',
   'toast.op_status': 'Permisiunea {{label}}: {{status}}',

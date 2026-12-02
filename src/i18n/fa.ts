@@ -569,7 +569,6 @@ const fa: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} قطعه جابه‌جا شد',
   'toast.preparing': 'در حال آماده‌سازی: {{name}}',
   'toast.file_save_error': 'خطای ذخیرهٔ فایل: {{name}}',
-  'toast.decoding_audio': 'صدا در حال رمزگشایی است...',
   'toast.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است... ({{name}})',
   'toast.preparing_next_pct': 'قطعهٔ بعدی در حال آماده‌سازی است... {{pct}}%',
   'toast.op_status': 'مجوز {{label}} {{status}}',

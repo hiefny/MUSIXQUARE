@@ -581,7 +581,6 @@ const uk: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Переміщено треків: {{count}}',
   'toast.preparing': 'Підготовка: {{name}}',
   'toast.file_save_error': 'Помилка збереження файла: {{name}}',
-  'toast.decoding_audio': 'Декодування аудіо...',
   'toast.preparing_next': 'Підготовка наступного треку... ({{name}})',
   'toast.preparing_next_pct': 'Підготовка наступного треку... {{pct}}%',
   'toast.op_status': 'Дозвіл «{{label}}» {{status}}',

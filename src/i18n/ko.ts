@@ -565,7 +565,6 @@ const ko = {
   'toast.moved_tracks': '트랙 {{count}}개를 옮겼어요',
   'toast.preparing': '준비 중: {{name}}',
   'toast.file_save_error': '파일 저장 오류: {{name}}',
-  'toast.decoding_audio': '오디오 디코딩 중...',
   'toast.preparing_next': '다음 트랙 준비 중... ({{name}})',
   'toast.preparing_next_pct': '다음 트랙 준비 중... {{pct}}%',
   'toast.op_status': '{{label}} 권한 {{status}}',

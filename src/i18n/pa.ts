@@ -560,7 +560,6 @@ const pa: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ਟਰੈਕ ਲਿਜਾਏ ਗਏ',
   'toast.preparing': 'ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ: {{name}}',
   'toast.file_save_error': 'ਫ਼ਾਈਲ ਸੰਭਾਲਣ ਵਿੱਚ ਗੜਬੜ: {{name}}',
-  'toast.decoding_audio': 'ਆਡੀਓ ਡੀਕੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'toast.preparing_next': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ... ({{name}})',
   'toast.preparing_next_pct': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ... {{pct}}%',
   'toast.op_status': '{{label}} ਇਜਾਜ਼ਤ {{status}}',

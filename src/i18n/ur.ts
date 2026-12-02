@@ -570,7 +570,6 @@ const ur: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ٹریک منتقل ہوئے',
   'toast.preparing': 'تیار ہو رہا ہے: {{name}}',
   'toast.file_save_error': 'فائل محفوظ کرنے میں خرابی: {{name}}',
-  'toast.decoding_audio': 'آڈیو ڈی کوڈ ہو رہی ہے...',
   'toast.preparing_next': 'اگلا ٹریک تیار ہو رہا ہے... ({{name}})',
   'toast.preparing_next_pct': 'اگلا ٹریک تیار ہو رہا ہے... {{pct}}%',
   'toast.op_status': '{{label}} کی اجازت: {{status}}',

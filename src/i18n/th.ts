@@ -552,7 +552,6 @@ const th: Record<I18nKey, string> = {
   'toast.moved_tracks': 'ย้าย {{count}} รายการแล้ว',
   'toast.preparing': 'กำลังเตรียม: {{name}}',
   'toast.file_save_error': 'ข้อผิดพลาดบันทึกไฟล์: {{name}}',
-  'toast.decoding_audio': 'กำลังถอดรหัสเสียง...',
   'toast.preparing_next': 'กำลังเตรียมรายการถัดไป... ({{name}})',
   'toast.preparing_next_pct': 'กำลังเตรียมรายการถัดไป... {{pct}}%',
   'toast.op_status': '{{label}} {{status}}',

@@ -566,7 +566,6 @@ const bn: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}}টি ট্র্যাক সরানো হয়েছে',
   'toast.preparing': 'প্রস্তুত হচ্ছে: {{name}}',
   'toast.file_save_error': 'ফাইল সেভ করতে সমস্যা: {{name}}',
-  'toast.decoding_audio': 'অডিও ডিকোড হচ্ছে...',
   'toast.preparing_next': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... ({{name}})',
   'toast.preparing_next_pct': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... {{pct}}%',
   'toast.op_status': '{{label}} অনুমতি {{status}}',

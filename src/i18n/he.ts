@@ -563,7 +563,6 @@ const he: Record<I18nKey, string> = {
   'toast.moved_tracks': 'הועברו {{count}} רצועות',
   'toast.preparing': 'בהכנה: {{name}}',
   'toast.file_save_error': 'שגיאה בשמירת הקובץ: {{name}}',
-  'toast.decoding_audio': 'השמע מפוענח...',
   'toast.preparing_next': 'הרצועה הבאה בהכנה... ({{name}})',
   'toast.preparing_next_pct': 'הרצועה הבאה בהכנה... {{pct}}%',
   'toast.op_status': 'הרשאת {{label}} {{status}}',

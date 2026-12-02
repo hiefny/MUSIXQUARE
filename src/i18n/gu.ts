@@ -560,7 +560,6 @@ const gu: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ટ્રૅક ખસેડ્યા',
   'toast.preparing': 'તૈયાર થઈ રહ્યું છે: {{name}}',
   'toast.file_save_error': 'ફાઇલ સાચવવામાં ભૂલ: {{name}}',
-  'toast.decoding_audio': 'ઑડિયો ડિકોડ થઈ રહ્યો છે...',
   'toast.preparing_next': 'આગળનો ટ્રૅક તૈયાર થઈ રહ્યો છે... ({{name}})',
   'toast.preparing_next_pct': 'આગળનો ટ્રૅક તૈયાર થઈ રહ્યો છે... {{pct}}%',
   'toast.op_status': '{{label}} પરવાનગી {{status}}',

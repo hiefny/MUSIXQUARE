@@ -561,7 +561,6 @@ const ar: Record<I18nKey, string> = {
   'toast.moved_tracks': 'تم نقل {{count}} من المقاطع',
   'toast.preparing': 'جارٍ التحضير: {{name}}',
   'toast.file_save_error': 'خطأ في حفظ الملف: {{name}}',
-  'toast.decoding_audio': 'جارٍ فك ترميز الصوت...',
   'toast.preparing_next': 'جارٍ تحضير المقطع التالي... ({{name}})',
   'toast.preparing_next_pct': 'جارٍ تحضير المقطع التالي... {{pct}}%',
   'toast.op_status': 'إذن {{label}}: {{status}}',

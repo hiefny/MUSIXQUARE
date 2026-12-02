@@ -590,7 +590,6 @@ const it: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} tracce spostate',
   'toast.preparing': 'Preparazione: {{name}}',
   'toast.file_save_error': 'Errore di salvataggio del file: {{name}}',
-  'toast.decoding_audio': 'Decodifica audio in corso...',
   'toast.preparing_next': 'Preparazione traccia successiva... ({{name}})',
   'toast.preparing_next_pct': 'Preparazione traccia successiva... {{pct}}%',
   'toast.op_status': 'Permessi di {{label}} {{status}}',

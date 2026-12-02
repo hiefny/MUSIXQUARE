@@ -544,7 +544,6 @@ const id: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} media dipindahkan',
   'toast.preparing': 'Menyiapkan: {{name}}',
   'toast.file_save_error': 'Kesalahan menyimpan file: {{name}}',
-  'toast.decoding_audio': 'Mendekode audio...',
   'toast.preparing_next': 'Menyiapkan media berikutnya... ({{name}})',
   'toast.preparing_next_pct': 'Menyiapkan media berikutnya... {{pct}}%',
   'toast.op_status': 'Izin {{label}} {{status}}',

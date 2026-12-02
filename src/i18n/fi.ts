@@ -577,7 +577,6 @@ const fi: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Siirrettiin {{count}} kappaletta',
   'toast.preparing': 'Valmistellaan: {{name}}',
   'toast.file_save_error': 'Tiedoston tallennusvirhe: {{name}}',
-  'toast.decoding_audio': 'Puretaan ääntä…',
   'toast.preparing_next': 'Valmistellaan seuraavaa kappaletta… ({{name}})',
   'toast.preparing_next_pct': 'Valmistellaan seuraavaa kappaletta… {{pct}} %',
   'toast.op_status': 'Oikeus ”{{label}}” {{status}}',

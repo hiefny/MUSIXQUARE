@@ -539,7 +539,6 @@ const ja: Record<I18nKey, string> = {
   'toast.moved_tracks': 'トラックを{{count}}件移動しました',
   'toast.preparing': '準備中: {{name}}',
   'toast.file_save_error': 'ファイル保存エラー: {{name}}',
-  'toast.decoding_audio': 'オーディオをデコード中...',
   'toast.preparing_next': '次のトラックを準備中... ({{name}})',
   'toast.preparing_next_pct': '次のトラックを準備中... {{pct}}%',
   'toast.op_status': '{{label}}の管理者権限：{{status}}',

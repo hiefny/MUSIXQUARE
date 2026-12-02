@@ -582,7 +582,6 @@ const cs: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Přesunuto skladeb: {{count}}',
   'toast.preparing': 'Připravuje se: {{name}}',
   'toast.file_save_error': 'Chyba při ukládání souboru: {{name}}',
-  'toast.decoding_audio': 'Dekóduje se zvuk...',
   'toast.preparing_next': 'Připravuje se další skladba... ({{name}})',
   'toast.preparing_next_pct': 'Připravuje se další skladba... {{pct}} %',
   'toast.op_status': 'Oprávnění {{label}}: {{status}}',

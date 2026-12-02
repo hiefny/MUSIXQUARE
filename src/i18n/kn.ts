@@ -563,7 +563,6 @@ const kn: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸರಿಸಲಾಗಿದೆ',
   'toast.preparing': 'ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ: {{name}}',
   'toast.file_save_error': 'ಫೈಲ್ ಉಳಿಸುವಲ್ಲಿ ದೋಷ: {{name}}',
-  'toast.decoding_audio': 'ಆಡಿಯೊ ಡಿಕೋಡ್ ಆಗುತ್ತಿದೆ...',
   'toast.preparing_next': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ... ({{name}})',
   'toast.preparing_next_pct': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ... {{pct}}%',
   'toast.op_status': '{{label}} ಅನುಮತಿ {{status}}',

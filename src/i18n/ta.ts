@@ -569,7 +569,6 @@ const ta: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} டிராக்குகள் நகர்த்தப்பட்டன',
   'toast.preparing': 'தயாராகிறது: {{name}}',
   'toast.file_save_error': 'கோப்பைச் சேமிப்பதில் பிழை: {{name}}',
-  'toast.decoding_audio': 'ஆடியோ டிகோட் செய்யப்படுகிறது...',
   'toast.preparing_next': 'அடுத்த டிராக் தயாராகிறது... ({{name}})',
   'toast.preparing_next_pct': 'அடுத்த டிராக் தயாராகிறது... {{pct}}%',
   'toast.op_status': '{{label}} அனுமதி {{status}}',

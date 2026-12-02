@@ -580,7 +580,6 @@ const da: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} numre blev flyttet',
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke gemme filen: {{name}}',
-  'toast.decoding_audio': 'Afkoder lyd…',
   'toast.preparing_next': 'Forbereder næste nummer… ({{name}})',
   'toast.preparing_next_pct': 'Forbereder næste nummer… {{pct}} %',
   'toast.op_status': 'Tilladelse {{label}}: {{status}}',

@@ -585,7 +585,6 @@ const bg: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Преместени песни: {{count}}',
   'toast.preparing': 'Подготовка: {{name}}',
   'toast.file_save_error': 'Грешка при записването на файла: {{name}}',
-  'toast.decoding_audio': 'Декодиране на звука...',
   'toast.preparing_next': 'Подготовка на следващата песен... ({{name}})',
   'toast.preparing_next_pct': 'Подготовка на следващата песен... {{pct}}%',
   'toast.op_status': 'Разрешението „{{label}}“ е {{status}}',

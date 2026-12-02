@@ -594,7 +594,6 @@ const fil: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} track ang nailipat',
   'toast.preparing': 'Inihahanda: {{name}}',
   'toast.file_save_error': 'Hindi ma-save ang file: {{name}}',
-  'toast.decoding_audio': 'Dine-decode ang audio...',
   'toast.preparing_next': 'Inihahanda ang susunod na track... ({{name}})',
   'toast.preparing_next_pct': 'Inihahanda ang susunod na track... {{pct}}%',
   'toast.op_status': 'Pahintulot na {{label}}: {{status}}',

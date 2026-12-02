@@ -27,7 +27,7 @@ git switch -c agent/describe-the-fix
 # make the fix
 
 # For public/PWA runtime inputs or product copy, bump SERVICE_WORKER_CACHE_VERSION
-# and set the product patch to that new epoch (9.0.852 with v852) in the same
+# and set the product patch to that new epoch (9.0.853 with v853) in the same
 # commit, with both package-lock entries and both admin mirrors. A Worker-only
 # change bumps neither. See "Client Update Behavior" below.
 
@@ -764,7 +764,7 @@ Use this when stale clients are likely to keep hitting a severe bug.
 
 1. Make the minimal code fix.
 2. Bump `SERVICE_WORKER_CACHE_VERSION` in `scripts/service-worker-asset.ts`.
-3. Set the product patch to that new epoch (9.0.852 with v852) with every
+3. Set the product patch to that new epoch (9.0.853 with v853) with every
    required mirror, as defined by [release versioning](release-versioning.md).
 4. Run the repository's non-E2E verification baseline:
 
@@ -1358,6 +1358,11 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   release's checkpoint App (9.0.850, `c74418c0`, as inferred from the release log; it reads only
   schemaVersion 2). The stored floor is 851 since that release, so step (1) (the App to 9.0.24,
   build 797) needs a `lower` to 797 before it.
+  9.0.851 stayed live until 9.0.852 (build 852, the `app` release of merge `0574f335` (#663),
+  Production Release 46959551887, which deployed App version `14a2e592` on 2026-12-03 at 05:08 KST)
+  replaced it. 9.0.852 does not read schemaVersion 1 either, so the same holds for 9.0.852 and its
+  tabs, and step (1) of both orders does not go to the 9.0.852 release's checkpoint App (9.0.851,
+  `b564f6d7`, as inferred from the release log; it reads only schemaVersion 2).
   Now that the 9.0.851 Signaling Worker (PRO clock reply version 2; see
   [Worker scope and order](#worker-scope-and-order)) is live (since 2026-12-02), the App and Signaling cross 9.0.851
   only together, so both orders of this bullet gain a Signaling step: right after step (1), which

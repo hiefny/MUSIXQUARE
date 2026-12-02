@@ -546,20 +546,23 @@ export function registerServiceWorker(): void {
   // forced entry above, which decides everything else (loop guard, latch,
   // update check, navigation wait, dialog). Armed before the support checks,
   // so a page with no machine checks too. Its only state is the read gate,
-  // the read in flight and the last floor read: no timer, no retry; a failed
-  // read waits for a trigger. Since App 9.0.852 the update offer is a
-  // trigger too (`floorForUpdateOffer`).
+  // the read in flight, the last floor read and the offers waiting for a
+  // return: no timer, no retry; a failed read waits for a trigger. Since App
+  // 9.0.852 the update offer is a trigger too (`floorForUpdateOffer`).
   const floorGate = createAppBuildFloorCheckGate(APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS);
   let floorRead: AbortController | null = null;
   /** The floor the read in flight answers (null: none to act on). */
   let floorReadAnswer: Promise<number | null> | null = null;
   /** The floor the last read that gave one answered. */
   let lastReadFloor: number | null = null;
+  /** The offers waiting for the next return trigger (`settledFloor`). */
+  const offersAwaitingReturn = new Set<() => void>();
+  const pageAway = (): boolean =>
+    document.visibilityState === 'hidden' || navigator.onLine === false;
   const checkAppBuildFloor = (atStart: boolean): void => {
     if (
       APP_BUILD === 0 ||
-      document.visibilityState === 'hidden' ||
-      navigator.onLine === false ||
+      pageAway() ||
       (forced !== null && forced.presentation !== 'none') ||
       forcedMachine.reloadInFlight() ||
       // The document that follows checks at its own start.
@@ -595,10 +598,17 @@ export function registerServiceWorker(): void {
         log.warn('[SW] App build floor check failed', error);
       });
   };
+  /** A return trigger: read first, then let the offers waiting for it go on. */
+  const checkOnReturn = (): void => {
+    checkAppBuildFloor(false);
+    const waiting = [...offersAwaitingReturn];
+    offersAwaitingReturn.clear();
+    for (const resume of waiting) resume();
+  };
   atLoadMoment(() => checkAppBuildFloor(true));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      checkAppBuildFloor(false);
+      checkOnReturn();
     } else if (document.visibilityState === 'hidden') {
       // A hidden page's read can be suspended with it: abandon it, so it
       // cannot make the next return skip its read.
@@ -606,9 +616,9 @@ export function registerServiceWorker(): void {
     }
   });
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) checkAppBuildFloor(false);
+    if (event.persisted) checkOnReturn();
   });
-  window.addEventListener('online', () => checkAppBuildFloor(false));
+  window.addEventListener('online', checkOnReturn);
 
   /**
    * The floor an update offer goes by (App 9.0.852, owner decision
@@ -622,6 +632,25 @@ export function registerServiceWorker(): void {
   const floorForUpdateOffer = (): Promise<number | null> | number | null => {
     if (!floorReadAnswer) checkAppBuildFloor(false);
     return floorReadAnswer ?? lastReadFloor;
+  };
+
+  /**
+   * The floor of a read an offer waits for. A read the page abandoned on hide
+   * or lost offline gives none: the offer then waits, with no dialog and no
+   * prompt lease, for the next return trigger, and goes by what
+   * `floorForUpdateOffer` gives then (the return's read). So a page that was
+   * on screen when the offer began never gets the dialog with Later while it
+   * is away (App 9.0.852 review). No timer and no read of its own.
+   */
+  const settledFloor = async (read: Promise<number | null>): Promise<number | null> => {
+    let floor = await read;
+    while (floor === null && pageAway()) {
+      await new Promise<void>((resume) => offersAwaitingReturn.add(resume));
+      if (pageAway()) continue;
+      const next = floorForUpdateOffer();
+      floor = next instanceof Promise ? await next : next;
+    }
+    return floor;
   };
 
   if (!('serviceWorker' in navigator)) {
@@ -784,6 +813,27 @@ export function registerServiceWorker(): void {
         offeredActivatedUpdates.has(promptIdentity) ||
         dismissedPromptIdentities.has(promptIdentity)
       ) {
+        return;
+      }
+      // A floor read in flight decides first, as for the waiting worker's
+      // offer: below the floor the forced dialog is the only one (App 9.0.852
+      // review). No read starts here.
+      const reading = floorReadAnswer;
+      if (reading) {
+        settledFloor(reading)
+          .then((floor) => {
+            if (
+              floor !== null &&
+              floor > APP_BUILD &&
+              forcedHandler.request({ minAppBuild: floor, admitted: true, returnCode: null })
+            ) {
+              return;
+            }
+            offerActivatedUpdate(promptIdentity);
+          })
+          .catch((error: unknown) => {
+            log.warn('[SW] Activated update floor wait failed', error);
+          });
         return;
       }
       offeredActivatedUpdates.add(promptIdentity);
@@ -1157,11 +1207,13 @@ export function registerServiceWorker(): void {
           }
           // Below the App build floor the forced entry offers this worker
           // instead, and the dialog with Later never shows (App 9.0.852). A
-          // read is waited for up to its deadline; a failed one, a floor this
-          // build meets or the loop guard leaves the offer as it was.
+          // read is waited for up to its deadline (one the page abandons on
+          // hide or loses offline, until the read on its return); a failed
+          // one, a floor this build meets or the loop guard leaves the offer
+          // as it was.
           let floor = floorForUpdateOffer();
           if (floor instanceof Promise) {
-            floor = await floor;
+            floor = await settledFloor(floor);
             if (forced || navigator.serviceWorker.controller !== activeController) return;
             if (!waitingWorkerIsCurrent() || promptPhase() !== 'passive') {
               continueWithReplacement();

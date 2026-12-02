@@ -3940,5 +3940,30 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
         expect(tab.navigations()).toEqual([]);
       },
     );
+
+    it('T11 in a room, another tab applies the worker while the offer waits for its read, and the page hides before it lands: nothing while away; the return read of 786 gives the forced dialog only', async () => {
+      tab = createTab(PAGE_BUILD);
+      const page = await tab.open({ app: ROOM_GUEST, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.hold();
+      tab.install('v786');
+      await at(AFTER_WINDOW + 200);
+      tab.activate();
+      await at(AFTER_WINDOW + 400);
+      page.hidden();
+      await at(AFTER_WINDOW + 10_000);
+      expect(mocks.dialogs).toHaveLength(0);
+
+      page.visible();
+      expect(tab.floor.reads()).toBe(3);
+      await at(AFTER_WINDOW + 11_000);
+      expect(mocks.dialogs).toHaveLength(0);
+      tab.floor.release(786);
+      await at(AFTER_WINDOW + 11_000 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_GUEST}`]);
+      await at(AFTER_WINDOW + 20_000);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_GUEST}`]);
+      expect(tab.navigations()).toEqual([]);
+    });
   });
 });

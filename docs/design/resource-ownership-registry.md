@@ -3599,8 +3599,26 @@ RO-58 owner-in-place
     goes by the last floor, so with no higher floor known it shows the ordinary dialog as before,
     and the read on the return (`visibilitychange`, `pageshow` with `persisted`, `online`)
     replaces it with the forced dialog, as before. Chosen over holding the offer until the page
-    is visible and online, which would add a wait and a listener to the machine and change when
-    a hidden tab at or above the floor takes the prompt lease.
+    is visible and online, which would change when a hidden tab at or above the floor takes the
+    prompt lease. So on such a page the dialog with Later is on screen at the return until that
+    read lands (and stays when it fails or the gate refuses it); this is an open owner question
+    (review of 1694a2ea, R1), not an owner decision.
+  - A read the offer already waits for that the page abandons on hide, or loses offline, gives
+    no floor, but it does not let the ordinary dialog through: the offer (`settledFloor`) then
+    waits, with no dialog and no prompt lease, for the next return trigger, and goes by what the
+    offer would get then (the return's read in flight, else the last floor). The three return
+    triggers (`checkOnReturn`) read first and then let such offers go on: no listener, timer or
+    read is added, and an offer resumed while the page is still away waits for the next one. A
+    tab at or above the floor that hides during that read so offers on its return instead of
+    while away.
+  - The activated-elsewhere offer (`offerActivatedUpdate`, a room or the demo while another tab
+    applies the worker) waits the same way for a read already in flight, and below the floor
+    asks the forced entry instead of showing its dialog with Later. It starts no read: with none
+    in flight it shows its dialog as before (whether it should read is an open owner question).
+  - Not covered (open, for the owner): a page on screen that found the worker, and read the old
+    floor, before a release raised the floor (Production Release raises it after the App deploy
+    and its checks) shows the ordinary dialog correctly and never reads again until a return,
+    a reload or a refusal.
 
   `guard:navigation-sinks` counts the one literal in the sink and the one in the hard reset's own
   promotion, the four calls of the sink (Apply and Apply to a replacement in `handleWaitingWorker`,
@@ -3732,9 +3750,14 @@ RO-58 owner-in-place
     flight). User pause/stop: T7 (the loop guard leaves the ordinary dialog). Teardown: T3 (a
     failed read gives the ordinary dialog at once, one with no answer at its deadline).
     Visibility: T9 (a hidden or offline page reads nothing for the offer, and the read on its
-    return replaces the dialog). The prompt lease: T2 (held while the ordinary dialog is open)
-    and T8 (a tab without it shows nothing at or above the floor, and the forced dialog below
-    it). T1 to T8 and C19 failed on main 49e8ad8b (App 9.0.851); T9 passes before and after.
+    return replaces the dialog) and T10 (a read the offer waits for, abandoned on hide or lost
+    offline: nothing while away, the return read decides). The prompt lease: T2 (held while the
+    ordinary dialog is open), T8 (a tab without it shows nothing at or above the floor, and the
+    forced dialog below it) and the two T4 rows on a newer worker and a refusal during the read
+    (the stale offer takes no lease). The offer waits for its own read: T1 with a read that
+    lands 400 ms later. The activated-elsewhere offer: T11 (it waits for the read in flight,
+    also through a hide). T1 to T8 and C19 failed on main 49e8ad8b (App 9.0.851); T9 passes
+    before and after; T10 and T11 failed on 1694a2ea.
 - **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
   activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
   removed in a later Phase 3 release after two clean production update cycles, which leaves the

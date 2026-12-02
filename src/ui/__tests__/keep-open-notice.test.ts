@@ -297,6 +297,8 @@ describe('host presence chat notices', () => {
     presence(bus, 'background');
     vi.advanceTimersByTime(1_000);
     presence(bus, 'ok');
+    // The return drops the pending row itself, not only by the timer's own check.
+    expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(5_000);
     expect(notices()).toEqual([]);
     expect(mocks.showToast).not.toHaveBeenCalled();
@@ -327,11 +329,26 @@ describe('host presence chat notices', () => {
     expect(mocks.showToast).not.toHaveBeenCalled();
   });
 
+  it('drops the pending background row when the host goes silent first', async () => {
+    const { bus } = await boot(false);
+    presence(bus, 'background');
+    vi.advanceTimersByTime(1_000);
+
+    presence(bus, 'unresponsive');
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(5_000);
+
+    expect(notices()).toEqual([UNRESPONSIVE]);
+  });
+
   it('posts nothing new when a silent host turns out to be in the background', async () => {
     const { bus } = await boot(false);
     presence(bus, 'unresponsive');
+    expect(vi.getTimerCount()).toBe(0);
 
     presence(bus, 'background');
+    // Already told this episode: no background row is even scheduled.
+    expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(5_000);
 
     expect(notices()).toEqual([UNRESPONSIVE]);

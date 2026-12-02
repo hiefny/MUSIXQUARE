@@ -1084,7 +1084,7 @@ describe('PRO PIN membership and removal copy', () => {
   it('labels the two-step PIN dialog actions in every locale and drops the in-dialog legend', () => {
     const STEP_KEYS = ['dialog.step_next', 'dialog.step_back'] as const;
     for (const [locale, dict] of Object.entries(dictionaries)) {
-      expect(dict, `${locale} legend removed`).not.toHaveProperty('pro.pin_members_legend');
+      expect(dict, `${locale} legend removed`).not.toHaveProperty(['pro.pin_members_legend']);
       for (const key of STEP_KEYS) {
         const value = dict[key];
         expect(value, `${locale}.${key}`).toBeTruthy();
@@ -1139,8 +1139,9 @@ describe('Standard-room owner PIN copy', () => {
       expect(dict['connect.pin_enabled_removed_message'], locale).not.toBe(
         dict['connect.pin_changed_removed_message'],
       );
+      // The array form: a dotted string would be read as a nested path.
       for (const key of REMOVED_KEYS)
-        expect(dict, `${locale} drops ${key}`).not.toHaveProperty(key);
+        expect(dict, `${locale} drops ${key}`).not.toHaveProperty([key]);
     }
   });
 
@@ -1281,7 +1282,7 @@ describe('Playlist selection copy', () => {
         );
       }
       for (const key of RETIRED_KEYS) {
-        expect(dict, `${locale} drops ${key}`).not.toHaveProperty(key);
+        expect(dict, `${locale} drops ${key}`).not.toHaveProperty([key]);
       }
     }
   });
@@ -1399,5 +1400,41 @@ describe('Owner copy for App 9.0.852', () => {
   it('says the audio is being prepared, without the high-precision sync prefix', () => {
     expect(koText['toast.hprecision_sync']).toBe('오디오를 준비하고 있어요...');
     expect(enText['toast.hprecision_sync']).toBe('Preparing audio…');
+  });
+
+  it('carries the four requests into every other locale', () => {
+    const KEEP_OPEN_BODIES = ['dialog.keep_open_message', 'dialog.keep_open_message_pro'] as const;
+    // Earlier upload copy in these locales said "confirming the upload".
+    const CONFIRM_WORDS: Readonly<Record<string, string>> = {
+      ko: '확정',
+      th: 'ยืนยัน',
+      'zh-hans': '确认',
+      'zh-hant': '確認',
+      ja: '確認',
+    };
+    for (const [locale, dict] of Object.entries(dictionaries)) {
+      for (const key of KEEP_OPEN_BODIES) {
+        expect(dict[key], `${locale}.${key} names YouTube`).toContain(
+          locale === 'ko' ? '유튜브' : 'YouTube',
+        );
+      }
+      // The PRO body is the standard body without its host sentence.
+      expect(
+        dict['dialog.keep_open_message']!.startsWith(dict['dialog.keep_open_message_pro']!),
+        locale,
+      ).toBe(true);
+      const preparing = dict['toast.hprecision_sync']!;
+      expect(preparing, `${locale} drops the prefix`).not.toMatch(/[:：]/u);
+      expect(preparing, `${locale} keeps its ellipsis`).toMatch(/(?:…|...)$/u);
+      const confirm = CONFIRM_WORDS[locale];
+      if (confirm) {
+        expect(dict['pro.upload.confirming'], locale).not.toContain(confirm);
+        expect(dict['pro.upload.confirming_file'], locale).not.toContain(confirm);
+      }
+      if (locale === 'en') continue;
+      for (const key of [...HOST_NOTICE_KEYS, ...KEEP_OPEN_BODIES, 'toast.hprecision_sync']) {
+        expect(dict[key], `${locale}.${key} is translated`).not.toBe(enText[key]);
+      }
+    }
   });
 });

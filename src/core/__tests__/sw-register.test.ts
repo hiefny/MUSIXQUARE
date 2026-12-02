@@ -2633,5 +2633,30 @@ describe('service-worker cache-retirement client handshake', () => {
       expect(floorReads.reads()).toBe(2);
       expect((await livePort()).isForcedAppUpdatePending()).toBe(true);
     });
+
+    it('C20 a worker installs while the page is hidden, below the floor (App 9.0.852, owner decision 2026-12-02): nothing is asked while hidden; the return reads once, and the forced dialog is the only one ever asked for', async () => {
+      const held = holdDialogs();
+      const harness = installServiceWorkerHarness({ postMessage: vi.fn() });
+      await registerWithHarness(harness);
+      await settleReads();
+      expect(floorReads.reads()).toBe(1);
+
+      pastWindow();
+      floorReads.answer(786);
+      setVisibility('hidden');
+      harness.installUpdate('v786').emitInstalled();
+      await waitMs(2 * PROMPT_ELECTION_SETTLE_MS);
+      expect(held).toEqual([]);
+      expect(floorReads.reads()).toBe(1);
+
+      setVisibility('visible');
+      expect(floorReads.reads()).toBe(2);
+      await vi.waitFor(() => expect(held).toHaveLength(1));
+      await waitMs(PROMPT_ELECTION_SETTLE_MS);
+      expect(dialogKinds(held)).toEqual(['forced']);
+      expect(held[0]!.options).toEqual(forcedUpdateDialog('dialog.sw_update_apply_msg'));
+      expect(floorReads.reads()).toBe(2);
+      expect((await livePort()).isForcedAppUpdatePending()).toBe(true);
+    });
   });
 });

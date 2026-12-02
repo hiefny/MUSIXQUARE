@@ -3512,12 +3512,16 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
    * starts one if the check's own gate allows it, else goes by the last
    * read's floor; below the floor the first dialog is the forced one. The
    * load read answers 0 (the floor before a release) unless a row says
-   * otherwise. T1 to T8 failed on main 49e8ad8b (App 9.0.851); T9 pins the
-   * hidden and offline choice and passes before and after. After the review
-   * of 1694a2ea: the slow-read T1 row and the two T4 rows on a replacement
-   * and a refusal during the read pin that change as it was (they passed on
-   * it); T10 (a read the page abandons on hide or loses offline) and T11
-   * (the activated-elsewhere offer during the read) failed on it.
+   * otherwise. T1 to T8 failed on main 49e8ad8b (App 9.0.851). After the
+   * review of 1694a2ea: the slow-read T1 row and the two T4 rows on a
+   * replacement and a refusal during the read pin that change as it was
+   * (they passed on it); T10 (a read the page abandons on hide or loses
+   * offline) and T11 (the activated-elsewhere offer during the read) failed
+   * on it. Owner decision 2026-12-02 (second, about 22:1x KST): a page
+   * hidden or offline when its offer reaches the floor shows nothing and
+   * takes no prompt lease until its next return, and then goes by the floor
+   * that return gives. T9 (rewritten: it pinned the dialog with Later while
+   * away) and T12 to T16 failed on 5fa82c08.
    */
   describe('the floor read when the page finds a new version (App 9.0.852)', () => {
     /** Past the load read's window, so the gate allows the next read. */
@@ -3532,7 +3536,10 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       Reflect.deleteProperty(navigator, 'onLine');
     });
 
-    /** Every prompt lease this page writes from now on (the file's afterEach restores it). */
+    /**
+     * Every prompt lease this page writes from now on, leaving out the other
+     * tab's (`foreignPromptLease`); the file's afterEach restores it.
+     */
     function recordPromptLeaseWrites(): Array<{ identity?: unknown }> {
       const leases: Array<{ identity?: unknown }> = [];
       const setItem = Storage.prototype.setItem;
@@ -3541,7 +3548,10 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
         key: string,
         value: string,
       ) {
-        if (key === PROMPT_LEASE_KEY) leases.push(JSON.parse(value) as { identity?: unknown });
+        if (key === PROMPT_LEASE_KEY) {
+          const lease = JSON.parse(value) as { identity?: unknown; owner?: unknown };
+          if (lease.owner !== 'client:another-tab') leases.push(lease);
+        }
         setItem.call(this, key, value);
       });
       return leases;
@@ -3784,26 +3794,152 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
         },
       },
     ])(
-      'T9 the page is $name when the worker installs: no read, the ordinary dialog as before; the return reads 786 and the forced dialog replaces it [keeps: passes before and after]',
+      'T9 the page is $name when the worker installs: no read, no dialog and no prompt lease while away; the return reads once, and below the floor the forced dialog is the first and only one',
       async ({ away, back }) => {
         tab = createTab(PAGE_BUILD);
         const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
         await at(AFTER_WINDOW);
         tab.floor.answer(786);
         away(page);
+        const leases = recordPromptLeaseWrites();
         tab.install('v786');
-        await at(AFTER_WINDOW + PROMPT_MS);
+        await at(AFTER_WINDOW + 10_000);
         expect(tab.floor.reads()).toBe(1);
-        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+        expect(mocks.dialogs).toHaveLength(0);
+        expect(leases).toEqual([]);
 
         back(page);
-        await at(AFTER_WINDOW + 2 * PROMPT_MS);
         expect(tab.floor.reads()).toBe(2);
-        expect(dialogLog()).toEqual([
-          `doc1 later ${MSG_APPLY} -> superseded`,
-          `doc1 forced ${MSG_APPLY}`,
-        ]);
+        await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
+        expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+        expect(dialog(0)).toMatchObject({ later: false, closeOnBack: false });
+        await at(AFTER_WINDOW + 20_000);
+        expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
         expect(onScreen()).toBe(`doc1 forced ${MSG_APPLY}`);
+        expect(tab.floor.reads()).toBe(2);
+        expect(leases).toEqual([]);
+      },
+    );
+
+    it.each([785, 0])(
+      'T12 the page is hidden when the worker installs, at a floor of %i (this build, or none): no dialog and no prompt lease while hidden; the return reads once, then the ordinary dialog with Later, and only then the lease',
+      async (floor) => {
+        tab = createTab(PAGE_BUILD);
+        const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+        await at(AFTER_WINDOW);
+        tab.floor.answer(floor);
+        page.hidden();
+        const leases = recordPromptLeaseWrites();
+        tab.install('v786');
+        await at(AFTER_WINDOW + 10_000);
+        expect(mocks.dialogs).toHaveLength(0);
+        expect(leases).toEqual([]);
+        expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+
+        page.visible();
+        expect(tab.floor.reads()).toBe(2);
+        await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+        expect(dialog(0)).toMatchObject({ later: true, closeOnBack: undefined });
+        expect(leases.length).toBeGreaterThan(0);
+        expect(leases.every((lease) => lease.identity === 'v786')).toBe(true);
+        await at(AFTER_WINDOW + 20_000);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+        expect(tab.floor.reads()).toBe(2);
+      },
+    );
+
+    it('T13 the page is hidden when the worker installs, inside the minute of a spent read (the load read, 785): nothing while hidden; the gate refuses the return read, so that last floor decides: the ordinary dialog after the return, with no further read although the floor has risen since', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.floor.answer(785);
+      const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      expect(tab.floor.reads()).toBe(1);
+      await at(1_000);
+      page.hidden();
+      tab.install('v786');
+      await at(10_000);
+      expect(mocks.dialogs).toHaveLength(0);
+      expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+
+      tab.floor.answer(786);
+      page.visible();
+      await at(10_000 + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(1);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect((await livePort()).isForcedAppUpdatePending()).toBe(false);
+      await at(20_000);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(tab.floor.reads()).toBe(1);
+    });
+
+    it('T14 the page is hidden when the worker installs and never returns: no read, no dialog and no prompt lease, however long it stays away', async () => {
+      tab = createTab(PAGE_BUILD);
+      const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      page.hidden();
+      const leases = recordPromptLeaseWrites();
+      tab.install('v786');
+      await at(AFTER_WINDOW + 10 * APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS);
+      expect(tab.floor.reads()).toBe(1);
+      expect(mocks.dialogs).toHaveLength(0);
+      expect(leases).toEqual([]);
+      expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+      expect(tab.skipWaiting).toEqual([]);
+    });
+
+    it('T15 another, visible tab takes the prompt lease after its own read while this tab is hidden, at a floor of 0: this tab writes no lease and shows nothing while hidden, and nothing after its return while that tab holds the lease', async () => {
+      tab = createTab(PAGE_BUILD);
+      const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      page.hidden();
+      const leases = recordPromptLeaseWrites();
+      tab.install('v786');
+      await at(AFTER_WINDOW + PROMPT_MS);
+      expect(mocks.dialogs).toHaveLength(0);
+      expect(leases).toEqual([]);
+      // The visible tab's own floor read landed: it holds the lease and its dialog is open.
+      await at(AFTER_WINDOW + 500);
+      foreignPromptLease('v786');
+      await at(AFTER_WINDOW + 10_000);
+      expect(mocks.dialogs).toHaveLength(0);
+
+      page.visible();
+      expect(tab.floor.reads()).toBe(2);
+      await at(AFTER_WINDOW + 20_000);
+      expect(mocks.dialogs).toHaveLength(0);
+      expect(leases).toEqual([]);
+      expect(JSON.parse(localStorage.getItem(PROMPT_LEASE_KEY) ?? 'null')).toMatchObject({
+        identity: 'v786',
+        owner: 'client:another-tab',
+      });
+    });
+
+    it.each([
+      { floor: 786, first: `doc1 forced ${MSG_GUEST}` },
+      { floor: 0, first: `doc1 later ${MSG_GUEST}` },
+    ])(
+      'T16 in a room, the page is hidden when the worker installs and another tab applies it: the activated-elsewhere offer shows nothing while hidden; the return reads once, and its floor of $floor decides the first dialog',
+      async ({ floor, first }) => {
+        tab = createTab(PAGE_BUILD);
+        const page = await tab.open({ app: ROOM_GUEST, build: PAGE_BUILD });
+        await at(AFTER_WINDOW);
+        tab.floor.answer(floor);
+        page.hidden();
+        tab.install('v786');
+        await at(AFTER_WINDOW + 200);
+        tab.activate();
+        await at(AFTER_WINDOW + 10_000);
+        expect(mocks.dialogs).toHaveLength(0);
+        expect(tab.floor.reads()).toBe(1);
+
+        page.visible();
+        expect(tab.floor.reads()).toBe(2);
+        await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
+        expect(dialogLog()).toEqual([first]);
+        await at(AFTER_WINDOW + 20_000);
+        expect(dialogLog()).toEqual([first]);
+        expect(tab.floor.reads()).toBe(2);
+        expect(tab.navigations()).toEqual([]);
       },
     );
 

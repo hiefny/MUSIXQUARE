@@ -28,7 +28,7 @@ function renderStage(): void {
     <div id="setup-host-invite-stage" class="setup-host-invite-stage" aria-busy="false">
       <div id="setup-host-qr-placeholder" aria-hidden="true"></div>
       <div id="setup-host-qr" aria-hidden="true"></div>
-      <span class="material-elastic-spinner setup-host-qr-loading-spinner" aria-hidden="true"></span>
+      <span class="material-elastic-spinner setup-qr-indicator setup-host-qr-loading-spinner is-paused" aria-hidden="true"></span>
     </div>
   `;
 }
@@ -177,8 +177,12 @@ describe('host setup invitation QR', () => {
 
     it('holds every moving part of a paused spinner', () => {
       // The turn, the arc's frame and both half rings (src/ui/material-elastic-spinner.ts).
-      expect(readFileSync('css/style.css', 'utf8')).toMatch(
-        /\.setup-host-qr-loading-spinner\.is-paused \.material-elastic-turn,\s*\.setup-host-qr-loading-spinner\.is-paused \.material-elastic-arc,\s*\.setup-host-qr-loading-spinner\.is-paused \.material-elastic-tail > \.material-elastic-ring,\s*\.setup-host-qr-loading-spinner\.is-paused \.material-elastic-head > \.material-elastic-ring \{\s*animation-play-state: paused;/u,
+      const css = readFileSync('css/style.css', 'utf8');
+      expect(css).toMatch(
+        /\.setup-host-qr-loading-spinner\.is-paused[^{]*\{\s*--material-elastic-play-state: paused;/u,
+      );
+      expect(css).toMatch(
+        /\.material-elastic-spinner \.material-elastic-turn,\s*\.material-elastic-spinner \.material-elastic-arc,\s*\.material-elastic-spinner \.material-elastic-tail > \.material-elastic-ring,\s*\.material-elastic-spinner \.material-elastic-head > \.material-elastic-ring \{[^}]*animation-play-state: var\(--material-elastic-play-state, running\);/u,
       );
     });
 

@@ -1,10 +1,11 @@
 /**
  * Standard-room host presence.
  *
- * A Standard room lives in the host's browser tab. A hidden host tab cannot
- * restart local-file audio, so it refuses guest commands that would start or
- * move it and says why. A frozen host tab answers nothing at all. Guests learn
- * both:
+ * A Standard room lives in the host's browser tab. Since App 9.0.851 a hidden
+ * host tab still starts and moves its own local-file audio on a clock that
+ * kept running (RO-01), but it keeps refusing guest commands that would start
+ * or move it, as the owner decided on 2026-10-16, and says why. A frozen host
+ * tab answers nothing at all. Guests learn both:
  *
  * - every ping reply carries `hostHidden` while the host tab is hidden, so the
  *   guest's view heals with the next reply even after a burst of dropped frames;
@@ -232,9 +233,10 @@ function isLocalFileItem(queueItemId: unknown): boolean {
 
 /**
  * Whether a guest command would start local-file audio or move it while it
- * plays. A hidden host cannot do either: its audio clock only restarts in the
- * foreground. Pause and a paused seek still work, and YouTube commands are
- * left to the iframe, which may keep working in a hidden desktop tab.
+ * plays. A hidden host refuses both (owner decision 2026-10-16), although
+ * since App 9.0.851 its own starts go on a clock that kept running. Pause and
+ * a paused seek still work, and YouTube commands are left to the iframe,
+ * which may keep working in a hidden desktop tab.
  */
 function startsOrMovesLocalFile(type: string, msg: Readonly<Record<string, unknown>>): boolean {
   switch (type) {

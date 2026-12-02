@@ -2,6 +2,7 @@
 
 import { log } from '../core/log.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
+import { setGuestQrScanBusy } from './setup-qr-spinner.ts';
 
 const SCAN_BUTTON_ID = 'btn-setup-qr-scan';
 const CAMERA_ID = 'setup-qr-camera';
@@ -224,8 +225,8 @@ export function stopGuestQrScanner(): void {
   elements.video.srcObject = null;
   elements.camera.hidden = true;
   elements.camera.classList.remove('is-qr-recognized');
+  setGuestQrScanBusy(elements.button, false, { removeAttribute: true });
   elements.button.hidden = false;
-  elements.button.removeAttribute('aria-busy');
 }
 
 function stopScannerWhenDocumentIsHidden(): void {
@@ -637,7 +638,7 @@ async function startGuestQrScanner(): Promise<void> {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   elements.button.hidden = true;
   elements.camera.hidden = false;
-  elements.button.setAttribute('aria-busy', 'true');
+  setGuestQrScanBusy(elements.button, true);
 
   if (!navigator.mediaDevices?.getUserMedia) {
     reportScannerError(generation, currentCallbacks, 'camera-unavailable');

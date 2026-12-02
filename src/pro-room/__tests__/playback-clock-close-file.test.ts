@@ -201,6 +201,7 @@ function clockRequests(socket: FakeWebSocket): Array<Record<string, unknown>> {
     .filter((frame) => frame.channel === 'clock');
 }
 
+/** A four-timestamp reply from a server that held the request for no time. */
 function answerClockRequest(
   socket: FakeWebSocket,
   request: Record<string, unknown>,
@@ -211,10 +212,11 @@ function answerClockRequest(
     'message',
     JSON.stringify({
       type: 'pro-clock',
-      version: 1,
+      version: 2,
       requestId: payload.requestId,
       clientSentAtMs: payload.clientSentAtMs,
-      serverTimeMs,
+      serverReceivedAtMs: serverTimeMs,
+      serverSentAtMs: serverTimeMs,
     }),
   );
 }

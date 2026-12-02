@@ -454,6 +454,12 @@ async function startFileSyncAttempt(
       occurrenceStillCurrent,
       {
         timing: 'catch-up',
+        // Every Standard guest file start from a ping reply (the bootstrap, the
+        // initial re-lock, hard and soft resyncs, and so the realignment a
+        // lock-screen PLAY asks for) follows the host with the screen off, on a
+        // clock that kept running. A refused one is tried again by a later
+        // reply (RO-01, App 9.0.851).
+        hiddenStart: 'continuous-clock',
         onRecoveredStarted: commitStarted,
       },
     );

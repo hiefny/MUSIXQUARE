@@ -416,6 +416,10 @@ function createImplementation(
     fresh?: boolean;
     serverDeadlineAtMs?: number;
     signal?: AbortSignal;
+    prepareTiming?: {
+      readonly acceptedAtMonotonicMs: number;
+      readonly mediaSettled: () => boolean;
+    };
   }): Promise<ProRoomClockSnapshot | null> {
     if (!input.isCurrent()) return null;
     const linked = createRoomLinkedAbortController(ports.getRoomAbortSignal());
@@ -444,6 +448,12 @@ function createImplementation(
         offsetMs: clock?.offsetMs ?? null,
         rttMs: clock?.rttMs ?? null,
         sampledAtMs: clock?.sampledAtMs ?? null,
+        ...(input.prepareTiming
+          ? {
+              elapsedMs: performance.now() - input.prepareTiming.acceptedAtMonotonicMs,
+              mediaSettled: input.prepareTiming.mediaSettled(),
+            }
+          : {}),
       });
       return valid ? clock : null;
     } finally {
@@ -1115,18 +1125,23 @@ function createImplementation(
       return;
     }
     if (sameServerTransition(state.activeTransition, event)) return;
-    cancelClockRequests(event.target.revision);
     state.cancelledCheckpointRecovery = null;
 
-    const replacedTransitionId = state.activeTransition?.event.transitionId ?? null;
-    if (state.activeTransition) {
-      settleLocalPlaybackUiControlByTransition(
-        state.activeTransition.event.transitionId,
-        'superseded',
-      );
-      state.activeTransition.clockAbort.abort();
-      cancelProPlaybackPreparation(state.activeTransition.authority);
+    const replaced = state.activeTransition;
+    const replacedTransitionId = replaced?.event.transitionId ?? null;
+    if (replaced) {
+      settleLocalPlaybackUiControlByTransition(replaced.event.transitionId, 'superseded');
+      cancelProPlaybackPreparation(replaced.authority);
     }
+    // Ends the clock waits of the work this PREPARE replaces: an older
+    // revision's (a reconciliation, a restore, a COMMIT) and the replaced
+    // PREPARE's own. It runs once this PREPARE's READY round is open, so a round
+    // still open for that work carries on for this PREPARE instead of closing
+    // with its last waiter and leaving this PREPARE a new burst.
+    const endReplacedClockWaits = (): void => {
+      cancelClockRequests(event.target.revision);
+      replaced?.clockAbort.abort();
+    };
     const authority = createProPlaybackAuthorityToken({
       roomId: context.roomId,
       roomEpoch: context.epoch,
@@ -1134,35 +1149,57 @@ function createImplementation(
       transitionId: event.transitionId,
     });
     const request = playbackPrepareRequest(authority, event.target);
-    if (!request) return;
+    if (!request) {
+      // Unreachable today (validation requires target.queueItemId); keeps today's effects.
+      endReplacedClockWaits();
+      return;
+    }
     const clockAbort = new AbortController();
+    const isCurrent = () =>
+      state.activeTransition?.authority === authority && !clockAbort.signal.aborted;
+    // The READY clock wait ends with the transition (clockAbort) or as soon as
+    // its media cannot play. clockAbort itself also tells queue projection that
+    // the transition is over (resolveProjectedQueueItemId), so media that cannot
+    // play must not abort it.
+    const readyClockAbort = new AbortController();
+    clockAbort.signal.addEventListener('abort', () => readyClockAbort.abort(), { once: true });
+    const acceptedAtMonotonicMs = performance.now();
+    let mediaSettled = false;
+    // Settles with the READY decision once the round opens below.
+    let settleReadyClock!: (clock: Promise<ProRoomClockSnapshot | null>) => void;
+    const readyClock = new Promise<ProRoomClockSnapshot | null>((resolve) => {
+      settleReadyClock = resolve;
+    }).then((clock) => {
+      if (state.activeTransition?.authority === authority) {
+        state.activeTransition.clockSnapshot = clock;
+      }
+      return clock;
+    });
+    // Nothing awaits it once its media cannot play; a ready media still sees a rejection.
+    void readyClock.catch(() => undefined);
     const mediaPreparation = preparePlaybackAfterPlaylistHydration(
       request,
       event,
       receivedAtMs,
       clockAbort.signal,
-      () => state.activeTransition?.authority === authority && !clockAbort.signal.aborted,
+      isCurrent,
     );
-    const preparation = mediaPreparation.then(async (media): Promise<PlaybackPreparation> => {
-      if (media.status !== 'ready') return { media, clock: null };
-      const clock = await acquirePlaybackClock({
-        revision: event.target.revision,
-        purpose: 'prepare',
-        isCurrent: () =>
-          state.activeTransition?.authority === authority && !clockAbort.signal.aborted,
-        timeoutMs: Math.max(
-          0,
-          event.deadlineAtMs - event.serverTimeMs - Math.max(0, Date.now() - receivedAtMs),
-        ),
-        fresh: true,
-        serverDeadlineAtMs: event.deadlineAtMs,
-        signal: clockAbort.signal,
-      });
-      if (state.activeTransition?.authority === authority) {
-        state.activeTransition.clockSnapshot = clock;
-      }
-      return { media, clock };
-    });
+    const preparation = mediaPreparation.then(
+      (media): PlaybackPreparation | Promise<PlaybackPreparation> => {
+        mediaSettled = true;
+        // Media that cannot play reports at once and needs no READY clock.
+        if (media.status !== 'ready') {
+          readyClockAbort.abort();
+          return { media, clock: null };
+        }
+        return readyClock.then((clock) => ({ media, clock }));
+      },
+      (error: unknown) => {
+        mediaSettled = true;
+        readyClockAbort.abort();
+        throw error;
+      },
+    );
     const transition: ActiveServerPlaybackTransition = {
       event,
       authority,
@@ -1175,6 +1212,26 @@ function createImplementation(
       clockAbort,
     };
     state.activeTransition = transition;
+    // The READY round opens now, beside media preparation, in the order the
+    // visible-return reconciliation already uses (clock, then decode), so its
+    // replies are not read right after a whole-file decode. acquirePlaybackClock
+    // checks isCurrent on entry, which needs this transition in the active slot.
+    settleReadyClock(
+      acquirePlaybackClock({
+        revision: event.target.revision,
+        purpose: 'prepare',
+        isCurrent,
+        timeoutMs: Math.max(
+          0,
+          event.deadlineAtMs - event.serverTimeMs - Math.max(0, Date.now() - receivedAtMs),
+        ),
+        fresh: true,
+        serverDeadlineAtMs: event.deadlineAtMs,
+        signal: readyClockAbort.signal,
+        prepareTiming: { acceptedAtMonotonicMs, mediaSettled: () => mediaSettled },
+      }),
+    );
+    endReplacedClockWaits();
     if (replacedTransitionId) {
       // PREPARE B atomically owns the visible rendezvous state as soon as it
       // supersedes PREPARE A. A lost CANCEL for A must not leave an unreachable

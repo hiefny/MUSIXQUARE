@@ -25,6 +25,7 @@ import {
 } from './player-controls.ts';
 import { activateNoSleep } from '../core/wake-lock.ts';
 import { selectStandardChannelButton } from './settings.ts';
+import { setGuestQrScanBusy } from './setup-qr-spinner.ts';
 import { setCurrentState } from '../core/aria-state.ts';
 
 // ─── Constants ───────────────────────────────────────────────────
@@ -384,7 +385,7 @@ export function setupSetGuestJoinBusy(busy: boolean): void {
   const scanButton = setupEl('btn-setup-qr-scan') as HTMLButtonElement | null;
   if (scanButton) {
     scanButton.disabled = !!busy;
-    scanButton.setAttribute('aria-busy', String(!!busy));
+    setGuestQrScanBusy(scanButton, !!busy);
   }
 
   const grid = setupEl('setup-role-grid') as HTMLElement | null;

@@ -702,10 +702,11 @@ describe('PRO manual offset across YouTube zero-start', () => {
             this.dispatch('message', {
               data: JSON.stringify({
                 type: 'pro-clock',
-                version: 1,
+                version: 2,
                 requestId: frame.payload.requestId,
                 clientSentAtMs: frame.payload.clientSentAtMs,
-                serverTimeMs: frame.payload.clientSentAtMs + 5,
+                serverReceivedAtMs: frame.payload.clientSentAtMs + 5,
+                serverSentAtMs: frame.payload.clientSentAtMs + 5,
               }),
             }),
           10,

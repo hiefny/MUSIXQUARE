@@ -703,8 +703,18 @@ describe('setup greeting reveal', () => {
     expect(markup).toContain('id="setup-host-invite-stage"');
     expect(markup).toContain('id="setup-host-qr-placeholder"');
     expect(markup).toContain('id="setup-host-qr"');
-    expect(markup).toContain('class="material-elastic-spinner setup-host-qr-loading-spinner"');
-    expect(markup).toContain('class="material-elastic-spinner setup-qr-join-spinner"');
+    const parsed = new DOMParser().parseFromString(markup, 'text/html');
+    expect(
+      parsed.querySelector('.setup-host-qr-loading-spinner.is-paused.setup-qr-indicator'),
+    ).toBeTruthy();
+    expect(
+      parsed.querySelector('.setup-qr-join-spinner.is-paused.setup-qr-indicator'),
+    ).toBeTruthy();
+    expect(parsed.querySelector('.setup-qr-scan-symbol.setup-qr-indicator')).toBeTruthy();
+    expect(stylesheet).toContain(
+      'html.is-booting :not(.app-entrance):not(.setup-qr-indicator):not(.setup-host-qr),',
+    );
+    expect(stylesheet).toContain('.setup-qr-join-spinner.is-paused,');
     expect(stylesheet).toContain(
       '.setup-host-invite-stage.is-room-qr-visible > .setup-host-qr-placeholder',
     );
@@ -718,10 +728,9 @@ describe('setup greeting reveal', () => {
       '.setup-host-invite-stage.is-room-qr-loading > .setup-host-qr-loading-spinner',
     );
     expect(stylesheet).toMatch(
-      /\.setup-host-qr-loading-spinner\s*{[^}]*--material-elastic-size:\s*42px;[^}]*color:\s*var\(--text-main\);/s,
+      /\.setup-host-qr-loading-spinner,\s*\.setup-qr-join-spinner\s*{[^}]*--material-elastic-size:\s*42px;[^}]*color:\s*var\(--text-main\);/s,
     );
     expect(stylesheet).not.toContain('.setup-host-qr-loading-spinner::before');
-    expect(stylesheet).toMatch(/\.setup-qr-join-spinner\s*{[^}]*color:\s*var\(--text-main\);/s);
     expect(stylesheet).toContain(".setup-qr-scan-button[aria-busy='true'] .setup-qr-join-spinner");
     expect(stylesheet).toContain('transition: none !important;');
     expect(stylesheet).toContain('@media (max-width: 719.98px) and (orientation: portrait)');
@@ -791,23 +800,31 @@ describe('setup recovery accessibility', () => {
       <input id="setup-join-code">
       <button id="btn-setup-qr-scan" aria-busy="false">
         <svg class="setup-qr-scan-symbol"></svg>
-        <span class="material-elastic-spinner setup-qr-join-spinner" aria-hidden="true"></span>
+        <span class="material-elastic-spinner setup-qr-join-spinner is-paused" aria-hidden="true"></span>
       </button>
       <div id="setup-role-grid"></div>
     `;
 
     const input = document.getElementById('setup-join-code') as HTMLInputElement;
     const scanButton = document.getElementById('btn-setup-qr-scan') as HTMLButtonElement;
+    const spinner = scanButton.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
 
     setupSetGuestJoinBusy(true);
     expect(input.disabled).toBe(true);
     expect(scanButton.disabled).toBe(true);
     expect(scanButton.getAttribute('aria-busy')).toBe('true');
+    expect(spinner.classList.contains('is-paused')).toBe(false);
 
     setupSetGuestJoinBusy(false);
     expect(input.disabled).toBe(false);
     expect(scanButton.disabled).toBe(false);
     expect(scanButton.getAttribute('aria-busy')).toBe('false');
+    // Spinner stays running through its fade-out until visibility finishes transitioning.
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+    const visibilityEnd = new Event('transitionend');
+    Object.defineProperty(visibilityEnd, 'propertyName', { value: 'visibility' });
+    spinner.dispatchEvent(visibilityEnd);
+    expect(spinner.classList.contains('is-paused')).toBe(true);
   });
 
   it('keeps join-role visual and pressed states synchronized through selection and reset', async () => {

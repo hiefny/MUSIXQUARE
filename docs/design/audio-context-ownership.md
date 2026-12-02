@@ -2,7 +2,8 @@
 
 - **Status:** Accepted (Phase 7 7C, 2026-11-10). Proposed in Phase 7 T1 (2026-11-02) and amended
   with each Phase 7 increment that moved an owner or changed a rule below, and for App 9.0.850
-  (Decision 10, owner decision 2026-12-01).
+  (Decision 10, owner decision 2026-12-01) and App 9.0.851 (Decision 10, owner request
+  2026-12-02).
 - **Applies to:** the app's one AudioContext: its native running or suspended state, its suspend
   leases, its `statechange` listeners and the one-shot foreground clock-health incident (resource
   ownership registry [RO-01](resource-ownership-registry.md#ro-01-audiocontext-running-state);
@@ -158,8 +159,9 @@ own rejoin (Decision 4).
    `context-recovery.ts` retires a demo output attempt on seven of them (all but the queue item
    and the current file). Their scopes differ: the dialog follows the playing item, the demo
    attempt follows the demo.
-10. **Background playback in PRO rooms (App 9.0.850, owner decision 2026-12-01).** Two additions
-    to the one owner, with no second machine, no timer and no native call:
+10. **Background playback in rooms (PRO: App 9.0.850, owner decision 2026-12-01; Standard
+    rooms: App 9.0.851, owner request 2026-12-02).** Two additions to the one owner, with no
+    second machine, no timer and no native call:
     - A local-file PLAY's clock check cannot sample a hidden page. A server-committed PRO start
       goes on while the page is hidden when the context runs and its clock kept up with the wall
       clock since the hidden edge or the last hidden check over a window of at least
@@ -170,23 +172,41 @@ own rejoin (Decision 4).
       so one loss of audio time stops only the start that saw it (and a start less than a full
       window after that refusal) and a phone in a pocket for hours keeps starting tracks; a
       shorter window moves nothing and a start after a refusal needs a full window, so a frozen
-      clock never starts one. A start it lets through also
-      moves the point the visible return's continuity test measures from, to the output that
-      start began. Transport's
+      clock never starts one. Since App 9.0.851 (owner answer 2026-12-02) the window also starts
+      again at a hidden resume after a loss past that budget (a call, an alarm or a long route
+      change took the context out of running, and it runs while the page is still hidden): the
+      binding's statechange judgement hands each hidden `running` state to
+      `restartHiddenStartWindowAfterLoss`, which shares the check's budget
+      (`hiddenStartClockKeptUp`) and moves the window's point there as a refusal does, so the
+      first start a full window after the resume goes on (a Standard host's next track, and a PRO
+      commit without waiting for a reconcile) and a clock still frozen still stops; a loss within
+      the budget moves nothing, and the visible return still measures the loss. A start it lets
+      through also moves the point the visible return's continuity test measures from, to the
+      output that start began. Transport's
       `applyProPlaybackFileCommit`, the one entry of every PRO PLAY, seek, reconcile, Sync and
-      restart after a re-entry, alone passes `hiddenStart: 'continuous-clock'`. Every other answer
-      stays: a frozen clock, a loss past that budget, an incident with no hidden sample and every
-      Standard PLAY stop, and a suspended or interrupted context answers not running.
+      restart after a re-entry, passes `hiddenStart: 'continuous-clock'`, and since App 9.0.851
+      so do a Standard room's starts: the host's `startHostFileAndBroadcastPlay` while it owns
+      the canonical timeline, and a guest's PLAY (`handlePlayMsg`), its two decode completions
+      and every SYNC_PONG start (`startFileSyncAttempt`). Every other answer stays: a frozen
+      clock, a loss past that budget, an incident with no hidden sample and every PLAY without
+      the policy (playback outside a room, the guided demo, an output refresh, a manual offset
+      replay, a failed PLAY's retry) stop, and a suspended or interrupted context answers not
+      running. A refused Standard host start is not retried; a guest's is tried again by a later
+      ping reply.
     - The output keepalive: while the engine's binding has seated a context (after the start
-      tap's audio activation) and the room context is a PRO room, one sine at
-      `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` and `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` plays straight
-      into that context's destination, so a PRO room's output is never exact digital silence. It
-      stops when the room is left, at pagehide (a pageshow or a visible return plays it again
-      while the room lasts), when its binding is disposed and when its context closes, and
-      follows the next binding to a new context. It never calls native `resume()` or
-      `suspend()`, so Decision 2 is unchanged and a context parked for a recovery tap stays
-      parked; UI sounds keep their own graph and their ask. It reads no `context.ts` export, so
-      the mock trap below holds.
+      tap's audio activation) and a room session is active (a PRO room context, or a Standard
+      room session through `isStandardRoomSessionActive` in `src/rooms/authority.ts`, observed
+      with `subscribeRoomAuthorityLifecycle`, because a Standard room never writes the room
+      context), one sine at `AUDIO_OUTPUT_KEEPALIVE_FREQUENCY_HZ` and
+      `AUDIO_OUTPUT_KEEPALIVE_LEVEL_DBFS` plays straight into that context's destination, so a
+      room's output is never exact digital silence. It stops when the room is left, at pagehide
+      (a pageshow or a visible return plays it again while the room lasts), when its binding is
+      disposed and when its context closes, and follows the next binding to a new context. It
+      never calls native `resume()` or `suspend()`, so Decision 2 is unchanged and a context
+      parked for a recovery tap stays parked; UI sounds keep their own graph and their ask. It
+      reads no `context.ts` export, so the mock trap below holds; since 9.0.851 it reads two
+      `src/rooms/authority.ts` names, only inside the binding, and none of the five test files
+      that factory-mock that module binds a context (a future one that does defines both).
 
 ## Rules for tests
 
@@ -262,12 +282,16 @@ own rejoin (Decision 4).
 - **Browser evidence is Chromium only.** Local Playwright WebKit on Windows has no AudioContext
   (checked 2026-11-02), and the weekly WebKit lane does not play files.
 - **Background playback is pinned on the fake only (Decision 10).** No device has run the hidden
-  PRO start or the output keepalive yet: Android Chrome and Samsung Internet with the screen off
-  for an hour or more across track changes and a pause, iOS Safari and Home Screen mode while
-  locked, a YouTube track in a PRO room on iOS (lock, unlock and the lock-screen controls) and a
-  Bluetooth reconnect while the screen is off are the checks before relying on them. The drift
-  the hidden start's window allows for (`AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE`) is not
-  measured on a device either.
+  PRO start, the Standard rooms' hidden starts (App 9.0.851) or the output keepalive yet: Android
+  Chrome and Samsung Internet with the screen off for an hour or more across track changes and a
+  pause, iOS Safari and Home Screen mode while locked, a YouTube track in a PRO room on iOS
+  (lock, unlock and the lock-screen controls) and a Bluetooth reconnect while the screen is off
+  are the checks before relying on them. Standard rooms add locked iPhone and Android hosts and
+  guests across track changes, a locked guest's lock-screen Pause then Play, a call during a
+  track on a locked host and a desktop host in a background tab. The drift the hidden start's
+  window allows for (`AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE`) is not measured on a device
+  either, nor is the hidden `running` statechange at the end of a call that starts the window
+  again (App 9.0.851).
 - **`app.ts` has no unit seam.** It is import-terminal, so the recovery dialog's own half (its
   slot, follow-up queue, retry and rejoin) is pinned only in a real browser: the local Chromium lab
   (`e2e/audio-lab/output-recovery.lab.ts`, and `output-recovery-counts.lab.ts` for the
@@ -296,7 +320,11 @@ own rejoin (Decision 4).
 - Start tap (QA025): `src/ui/__tests__/setup-start.test.ts`,
   `src/ui/__tests__/setup-start-native-resume.test.ts`.
 - Engine handoffs to YouTube audio: `src/audio/__tests__/engine-youtube-audio-handoff.test.ts`.
-- Background playback in PRO rooms (Decision 10): the hidden-page rows of
+- Background playback in rooms (Decision 10): the hidden-page rows of
   `src/audio/__tests__/audio-output-recovery-file-start.test.ts` and
-  `src/player/__tests__/output-recovery-transport-boundary.test.ts`, and
-  `src/audio/__tests__/audio-output-keepalive.test.ts`.
+  `src/player/__tests__/output-recovery-transport-boundary.test.ts` (with its Standard host rows
+  since App 9.0.851), and `src/audio/__tests__/audio-output-keepalive.test.ts`; since App 9.0.851
+  also `src/player/__tests__/standard-background-playback.test.ts` and the caller rows in
+  `src/network/__tests__/sync.test.ts`, `src/player/__tests__/playback-replay-resync.test.ts` and
+  `src/player/__tests__/decode.test.ts`. The window that starts again after a call (App 9.0.851)
+  has rows in the first two files and in `standard-background-playback.test.ts`.

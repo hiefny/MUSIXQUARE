@@ -112,6 +112,166 @@ describe('PRO start observations', () => {
     expect(getProStartObservations()).toHaveLength(1);
   });
 
+  it.each(['wall-monotonic-mismatch', 'server-stamps-reversed', 'server-hold-exceeds-round-trip'])(
+    'keeps the four-timestamp fields of a clock sample refused for %s, never the 9.0.850 midpoint fields',
+    (reason) => {
+      recordProStartObservation('clock-sample', {
+        requestId: 3,
+        accepted: false,
+        reason,
+        serverReceivedAtMs: 1_530,
+        serverSentAtMs: 1_571,
+        wallElapsedMs: 60,
+        monotonicElapsedMs: 60,
+        continuityToleranceMs: 50,
+        serverTimeMs: 1_550.5,
+        serverProcessingMs: 41,
+        clockContinuitySuspect: true,
+      });
+      expect(getProStartObservations()[0]?.detail).toEqual({
+        requestId: 3,
+        accepted: false,
+        reason,
+        serverReceivedAtMs: 1_530,
+        serverSentAtMs: 1_571,
+        wallElapsedMs: 60,
+        monotonicElapsedMs: 60,
+        continuityToleranceMs: 50,
+      });
+    },
+  );
+
+  it.each([
+    // The reply whose receipt showed the move, and the READY round it reset.
+    { requestId: 5, roundId: 2, measuredFrom: 'receipt' },
+    // A READY decision's own check, with no reply and no round reset.
+    { requestId: null, roundId: null, measuredFrom: 'receipt' },
+    // A sample past the tolerance only since its send: its own ping's move
+    // and the move after its receipt add up.
+    { requestId: 6, roundId: null, measuredFrom: 'send' },
+  ])(
+    'keeps a clock discontinuity record with request $requestId and round $roundId, measured from the $measuredFrom',
+    ({ requestId, roundId, measuredFrom }) => {
+      const detail = {
+        generation: 1,
+        requestId,
+        // The newest sample dropped, which the move is measured against.
+        sampleId: 4,
+        roundId,
+        measuredFrom,
+        wallDeltaMs: 1_720,
+        monotonicDeltaMs: 720,
+        clockJumpMs: 1_000,
+        continuityToleranceMs: 50,
+        clearedCandidateCount: 1,
+      };
+      recordProStartObservation('clock-discontinuity', detail);
+      expect(getProStartObservations()).toEqual([
+        { at: expect.any(String), kind: 'clock-discontinuity', detail },
+      ]);
+    },
+  );
+
+  it('drops a clock discontinuity reference other than the receipt or the send', () => {
+    recordProStartObservation('clock-discontinuity', {
+      generation: 1,
+      sampleId: 4,
+      measuredFrom: 'arrival',
+      clockJumpMs: 1_000,
+    });
+    expect(getProStartObservations()[0]?.detail).toEqual({
+      generation: 1,
+      sampleId: 4,
+      clockJumpMs: 1_000,
+    });
+  });
+
+  it('keeps a READY round waiting record: the slow best it waits past, the delay reference and the horizon', () => {
+    const detail = {
+      generation: 1,
+      roundId: 2,
+      // The slow best the round waits past.
+      sampleId: 6,
+      reason: 'waiting',
+      responseCount: 1,
+      rttMs: 200,
+      offsetMs: -30,
+      // The delay reference: the lowest-delay sample among the connection's others.
+      bestCandidateSampleId: 1,
+      bestCandidateRttMs: 140,
+      bestCandidateOffsetMs: 0,
+      bestCandidateAgeMs: 2_080,
+      excessDelayToleranceMs: 20,
+      // Requests the round already sent that could still come back faster.
+      outstandingRequestCount: 2,
+      horizonMs: 160,
+    };
+    recordProStartObservation('clock-round', detail);
+    expect(getProStartObservations()).toEqual([
+      { at: expect.any(String), kind: 'clock-round', detail },
+    ]);
+  });
+
+  it.each(['within-tolerance', 'no-faster-reply', 'no-reference', 'budget', 'deadline'])(
+    'keeps how a waited READY round decided (%s) and how long it waited',
+    (waitEnd) => {
+      const detail = {
+        generation: 1,
+        roundId: 2,
+        sampleId: 7,
+        reason: 'complete',
+        responseCount: 2,
+        waitedMs: 10,
+        rttMs: 150,
+        offsetMs: 0,
+        waitEnd,
+      };
+      recordProStartObservation('clock-round', detail);
+      expect(getProStartObservations()[0]?.detail).toEqual(detail);
+    },
+  );
+
+  it('drops a READY round wait end outside the five', () => {
+    recordProStartObservation('clock-round', {
+      generation: 1,
+      roundId: 2,
+      sampleId: 7,
+      reason: 'complete',
+      responseCount: 2,
+      waitedMs: 10,
+      rttMs: 150,
+      offsetMs: 0,
+      waitEnd: 'other',
+    });
+    expect(getProStartObservations()[0]?.detail).toEqual({
+      generation: 1,
+      roundId: 2,
+      sampleId: 7,
+      reason: 'complete',
+      responseCount: 2,
+      waitedMs: 10,
+      rttMs: 150,
+      offsetMs: 0,
+    });
+  });
+
+  it('keeps a PREPARE READY clock row with the time since the PREPARE and whether its media had settled', () => {
+    const detail = {
+      purpose: 'prepare',
+      revision: 2,
+      outcome: 'selected',
+      sampleId: 8,
+      generation: 1,
+      offsetMs: 0,
+      rttMs: 140,
+      sampledAtMs: 3_320,
+      elapsedMs: 320,
+      mediaSettled: false,
+    };
+    recordProStartObservation('playback-clock', detail);
+    expect(getProStartObservations()[0]?.detail).toEqual(detail);
+  });
+
   it('ignores inherited fields, accessors, and nonprimitive data without executing getters', () => {
     const getter = vi.fn(() => 'private');
     const detail = Object.create({ offsetMs: 99 }) as Record<

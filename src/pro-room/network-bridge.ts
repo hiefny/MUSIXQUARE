@@ -16,19 +16,41 @@ const CLOCK_BURST_DELAYS_MS = [0, 120, 300, 700, 1_500] as const;
 const CLOCK_READY_BURST_DELAYS_MS = [0, 80, 180] as const;
 const CLOCK_READY_MIN_RESPONSES = 2;
 const CLOCK_READY_DECISION_WINDOW_MS = 220;
+// How far a READY round's best delay may sit above the lowest delay among
+// this connection's other samples of the last CLOCK_CANDIDATE_MAX_AGE_MS
+// before a due decision waits for the round's own requests already out. A
+// reply held on one side by d ms moves its offset by d / 2, so only a best
+// within this margin carries at most 10 ms of such a hold beyond the
+// reference's own. A round with nothing still out that could beat its best,
+// with no reference, at a sole caller's budget, or at the last moment a
+// caller's server deadline allows decides on its best whatever the excess.
+const CLOCK_READY_EXCESS_DELAY_MS = 20;
+// Room for the decision timer to fire late. A READY wait past a slow best
+// ends this long before the server reaches, on the latest offset that best
+// allows, the deadline of a caller that deciding at once would meet, so that
+// caller still meets its deadline when the timer fires up to this much late.
+const CLOCK_READY_DEADLINE_ALLOWANCE_MS = 20;
 const CLOCK_READY_FRESHNESS_MS = 5_000;
 const CLOCK_WAIT_MAX_MS = 10_000;
 const CLOCK_CANDIDATE_MAX_AGE_MS = 60_000;
 const CLOCK_CANDIDATE_LIMIT = 16;
 const CLOCK_LATE_RESPONSE_MAX_AGE_MS = 5_000;
-// Diagnostic margins tolerate timer precision; neither changes clock selection or lease validity.
+// A diagnostic margin for timer precision; it never changes clock selection or lease validity.
 const CLOCK_COMPARISON_TOLERANCE_MS = 5;
+// How far the wall clock (Date.now) may move against the monotonic clock
+// (performance.now) during one ping, or since a sample's send or receipt,
+// before the ping is refused or the sample is dropped. It never revokes an
+// issued lease, the READY decision included.
 const CLOCK_CONTINUITY_TOLERANCE_MS = 50;
+// The four-timestamp clock reply. Version 1 (up to 9.0.850) sent a midpoint.
+const CLOCK_REPLY_VERSION = 2;
 
 export interface ProRoomClockSnapshot {
   readonly generation: number;
   readonly sampleId: number;
+  /** Server minus device wall time, RFC 5905: ((t1 - t0) + (t2 - t3)) / 2. */
   readonly offsetMs: number;
+  /** RFC 5905 delay, the round trip without the server's hold: (t3 - t0) - (t2 - t1). */
   readonly rttMs: number;
   readonly sampledAtMs: number;
   readonly roundId: number | null;
@@ -99,6 +121,51 @@ interface ClockPendingSample {
   expiresAtMs: number | null;
 }
 
+/** An accepted sample with its send and its receipt on both device clocks. */
+interface ClockCandidate {
+  readonly snapshot: ProRoomClockSnapshot;
+  /** t0 on the wall clock; snapshot.sampledAtMs is t3. */
+  readonly sentAtMs: number;
+  /** performance.now() at t0. */
+  readonly sentMonotonicMs: number;
+  /** performance.now() at t3. */
+  readonly receivedMonotonicMs: number;
+}
+
+/** One reading of both device clocks: Date.now() and performance.now(). */
+interface ClockReading {
+  readonly wallMs: number;
+  readonly monotonicMs: number;
+}
+
+/** How far each device clock advanced since a sample's receipt or send. */
+interface ClockMove {
+  measuredFrom: 'receipt' | 'send';
+  wallDeltaMs: number;
+  monotonicDeltaMs: number;
+  /** The wall clock's move against the monotonic clock: wallDeltaMs - monotonicDeltaMs. */
+  clockJumpMs: number;
+}
+
+/**
+ * How a READY round that waited past a slow best came to decide. 'deadline'
+ * also marks a round that a caller's server deadline decided at its first due
+ * decision, without waiting.
+ */
+type ClockRoundWaitEnd =
+  'within-tolerance' | 'no-faster-reply' | 'no-reference' | 'budget' | 'deadline';
+
+/** A READY round waiting past a slow best for its own requests already out. */
+interface ClockRoundWait {
+  /** performance.now() at the decision that first waited. */
+  readonly sinceMonotonicMs: number;
+  /**
+   * This round's decision timer while it waits: at its horizon, or earlier at
+   * the last moment a caller's server deadline allows.
+   */
+  horizonTimer: ReturnType<typeof setTimeout> | null;
+}
+
 interface ClockCalibrationRound {
   id: number;
   generation: number;
@@ -107,10 +174,23 @@ interface ClockCalibrationRound {
   responseCount: number;
   bestRttMs: number;
   bestOffsetMs: number;
+  bestSentAtMs: number;
+  bestSentMonotonicMs: number;
   bestReceivedAtMs: number;
+  bestReceivedMonotonicMs: number;
   bestSnapshot: ProRoomClockSnapshot | null;
   requestIds: Set<number>;
   timers: Set<ReturnType<typeof setTimeout>>;
+  /** Set from a due decision's first wait past a slow best until the round closes. */
+  wait: ClockRoundWait | null;
+}
+
+/**
+ * Past its decision window, a round with no usable response and no request
+ * left to answer: nothing can still arrive that would let it decide.
+ */
+function isDeadClockRound(round: ClockCalibrationRound): boolean {
+  return round.decisionWindowElapsed && round.responseCount === 0 && round.requestIds.size === 0;
 }
 
 const realtimeListeners = new Set<RealtimeListener>();
@@ -136,11 +216,24 @@ function isSafeIntegerBetween(value: unknown, minimum: number, maximum: number):
   );
 }
 
-/** A clock reply's server processing time, when it fits the measured round trip. */
-function serverProcessingWithin(value: unknown, roundTripMs: number): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= roundTripMs
-    ? value
-    : null;
+type ClockSampleRefusal =
+  'wall-monotonic-mismatch' | 'server-stamps-reversed' | 'server-hold-exceeds-round-trip';
+
+/** Why a matched four-timestamp exchange cannot be used, or null when it can. */
+function clockSampleRefusal(
+  wallElapsedMs: number,
+  monotonicElapsedMs: number,
+  serverHoldMs: number,
+): ClockSampleRefusal | null {
+  // A wall-clock step, or a pause only one clock counted, during the ping:
+  // t0 and t3 are not on one clock.
+  if (Math.abs(wallElapsedMs - monotonicElapsedMs) > CLOCK_CONTINUITY_TOLERANCE_MS) {
+    return 'wall-monotonic-mismatch';
+  }
+  if (serverHoldMs < 0) return 'server-stamps-reversed';
+  // The server cannot have held the request longer than the whole round trip.
+  if (serverHoldMs > wallElapsedMs) return 'server-hold-exceeds-round-trip';
+  return null;
 }
 
 function isProServerEventEnvelope(value: JsonRecord): value is JsonRecord & ProServerEventEnvelope {
@@ -257,7 +350,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
   #clockPending = new Map<number, ClockPendingSample>();
   #clockCalibrationRoundSequence = 0;
   #clockCalibrationRound: ClockCalibrationRound | null = null;
-  #clockCandidates: ProRoomClockSnapshot[] = [];
+  // Accepted samples in arrival order, each with its send and receipt on both clocks.
+  #clockCandidates: ClockCandidate[] = [];
   #clockConfirmed: ProRoomClockSnapshot | null = null;
   #clockSnapshotTokens = new WeakSet<ProRoomClockSnapshot>();
   #lastClockSelectionId: number | null = null;
@@ -381,7 +475,14 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       signal?.addEventListener('abort', waiter.onAbort, { once: true });
       // Passive acquisition only observes the connection's already scheduled requests.
       // Install ownership before a fresh round can receive a synchronous reply.
-      if (round && !round.started) this.#startClockCalibrationRound(round);
+      if (round && !round.started) {
+        this.#startClockCalibrationRound(round);
+      } else if (round?.wait) {
+        // A caller that joins a round waiting past a slow best is checked as
+        // it joins: the round's due decision runs at once on a fresh reading,
+        // so this caller's server deadline caps the wait or ends it now.
+        this.#finalizeClockCalibrationRound(round);
+      }
     });
   }
 
@@ -748,113 +849,8 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       return;
     }
 
-    if (isRecord(value) && value.type === 'pro-clock' && value.version === 1) {
-      const requestId = value.requestId;
-      const clientSentAtMs = value.clientSentAtMs;
-      const serverTimeMs = value.serverTimeMs;
-      // The server's stamp is the midpoint of the frame's arrival and its
-      // reply, so it can end in .5 ms: this check must stay Number.isFinite,
-      // never an integer check like the other server times.
-      if (
-        !Number.isSafeInteger(requestId) ||
-        typeof clientSentAtMs !== 'number' ||
-        !Number.isFinite(clientSentAtMs) ||
-        typeof serverTimeMs !== 'number' ||
-        !Number.isFinite(serverTimeMs)
-      ) {
-        return;
-      }
-      const pending = this.#clockPending.get(requestId as number);
-      if (
-        !pending ||
-        pending.sentAtMs !== clientSentAtMs ||
-        pending.generation !== this.#generation
-      ) {
-        return;
-      }
-      this.#clockPending.delete(requestId as number);
-      const receivedAt = Date.now();
-      const receivedPerformanceMs = performance.now();
-      if (pending.expiresAtMs !== null && receivedAt > pending.expiresAtMs) {
-        recordProStartObservation('clock-sample', {
-          requestId: requestId as number,
-          generation: pending.generation,
-          roundId: pending.roundId,
-          reason: 'expired',
-        });
-        return;
-      }
-      const wallElapsedMs = receivedAt - pending.sentAtMs;
-      const monotonicElapsedMs = receivedPerformanceMs - pending.sentPerformanceMs;
-      // The server's own time between the request's arrival and its reply is
-      // not network delay, so the round trip that ranks samples leaves it out.
-      // Only a value inside this measured round trip counts; without one (an
-      // older server, or a bad value) the round trip is the whole wait. Its
-      // stamp is already the midpoint, so the offset formula stays the same.
-      const serverProcessingMs = serverProcessingWithin(value.serverProcessingMs, wallElapsedMs);
-      const rtt = Math.max(0, wallElapsedMs - (serverProcessingMs ?? 0));
-      const offset = serverTimeMs - (pending.sentAtMs + receivedAt) / 2;
-      const sample: ProRoomClockSnapshot = Object.freeze({
-        generation: pending.generation,
-        sampleId: requestId as number,
-        offsetMs: offset,
-        rttMs: rtt,
-        sampledAtMs: receivedAt,
-        roundId: pending.roundId,
-        source: pending.source,
-      });
-      this.#clockSnapshotTokens.add(sample);
-      this.#storeClockCandidate(sample);
-      recordProStartObservation('clock-sample', {
-        requestId: requestId as number,
-        sampleId: sample.sampleId,
-        generation: sample.generation,
-        roundId: sample.roundId,
-        source: sample.source,
-        sentAtMs: pending.sentAtMs,
-        receivedAtMs: receivedAt,
-        serverTimeMs,
-        serverProcessingMs,
-        sentPerformanceMs: pending.sentPerformanceMs,
-        receivedPerformanceMs,
-        wallElapsedMs,
-        monotonicElapsedMs,
-        continuityToleranceMs: CLOCK_CONTINUITY_TOLERANCE_MS,
-        clockContinuitySuspect:
-          Math.abs(wallElapsedMs - monotonicElapsedMs) > CLOCK_CONTINUITY_TOLERANCE_MS,
-        rttMs: rtt,
-        offsetMs: offset,
-        uncertaintyMs: rtt / 2,
-      });
-
-      const round = this.#clockCalibrationRound;
-      if (
-        pending.roundId !== null &&
-        round?.id === pending.roundId &&
-        round.generation === pending.generation
-      ) {
-        round.requestIds.delete(requestId as number);
-        round.responseCount += 1;
-        if (rtt <= round.bestRttMs) {
-          round.bestRttMs = rtt;
-          round.bestOffsetMs = offset;
-          round.bestReceivedAtMs = receivedAt;
-          round.bestSnapshot = sample;
-        }
-        if (round.responseCount >= CLOCK_READY_MIN_RESPONSES || round.decisionWindowElapsed) {
-          this.#finalizeClockCalibrationRound(round);
-        }
-      }
-      const selected = this.captureClockSnapshot();
-      if (selected) {
-        for (const waiter of [...this.#clockWaiters]) {
-          if (waiter.roundId !== null || waiter.generation !== this.#generation) continue;
-          this.#settleClockWaiter(
-            waiter,
-            Date.now() + selected.offsetMs <= waiter.serverDeadlineAtMs ? selected : null,
-          );
-        }
-      }
+    if (isRecord(value) && value.type === 'pro-clock') {
+      this.#acceptClockReply(value);
       return;
     }
 
@@ -882,6 +878,302 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
     }
   }
 
+  /**
+   * RFC 5905 four-timestamp exchange: t0 and t3 are this device's wall time
+   * at the request's send and the reply's receipt, t1 and t2 the server's
+   * integer wall time at the request's arrival and the reply's send. A reply
+   * of another version or shape is ignored and leaves its request pending.
+   */
+  #acceptClockReply(value: JsonRecord): void {
+    const requestId = value.requestId;
+    const clientSentAtMs = value.clientSentAtMs;
+    const t1 = value.serverReceivedAtMs;
+    const t2 = value.serverSentAtMs;
+    if (
+      value.version !== CLOCK_REPLY_VERSION ||
+      !Number.isSafeInteger(requestId) ||
+      typeof clientSentAtMs !== 'number' ||
+      !isSafeIntegerBetween(t1, 0, Number.MAX_SAFE_INTEGER) ||
+      !isSafeIntegerBetween(t2, 0, Number.MAX_SAFE_INTEGER)
+    ) {
+      return;
+    }
+    const pending = this.#clockPending.get(requestId as number);
+    if (
+      !pending ||
+      pending.sentAtMs !== clientSentAtMs ||
+      pending.generation !== this.#generation
+    ) {
+      return;
+    }
+    this.#clockPending.delete(requestId as number);
+    const t0 = pending.sentAtMs;
+    const t3 = Date.now();
+    const receivedPerformanceMs = performance.now();
+    // Whatever becomes of this reply, its receipt is a new reading of both
+    // device clocks. Compare the pool with it first, so a step that only a
+    // refused reply shows still drops the samples from before it.
+    this.#dropClockSamplesAcrossStep(t3, receivedPerformanceMs, requestId as number);
+    const openRound = this.#clockCalibrationRound;
+    const round =
+      pending.roundId !== null &&
+      openRound?.id === pending.roundId &&
+      openRound.generation === pending.generation
+        ? openRound
+        : null;
+    // Answered, so it leaves its READY round, though only a usable sample is
+    // one of the round's responses.
+    round?.requestIds.delete(requestId as number);
+    if (pending.expiresAtMs !== null && t3 > pending.expiresAtMs) {
+      recordProStartObservation('clock-sample', {
+        requestId: requestId as number,
+        generation: pending.generation,
+        roundId: pending.roundId,
+        accepted: false,
+        reason: 'expired',
+      });
+      this.#reconsiderClockRound(round, { wallMs: t3, monotonicMs: receivedPerformanceMs });
+      return;
+    }
+    const wallElapsedMs = t3 - t0;
+    const monotonicElapsedMs = receivedPerformanceMs - pending.sentPerformanceMs;
+    const serverHoldMs = t2 - t1;
+    const exchange = {
+      requestId: requestId as number,
+      generation: pending.generation,
+      roundId: pending.roundId,
+      source: pending.source,
+      sentAtMs: t0,
+      receivedAtMs: t3,
+      serverReceivedAtMs: t1,
+      serverSentAtMs: t2,
+      sentPerformanceMs: pending.sentPerformanceMs,
+      receivedPerformanceMs,
+      wallElapsedMs,
+      monotonicElapsedMs,
+      continuityToleranceMs: CLOCK_CONTINUITY_TOLERANCE_MS,
+    };
+    const refusal = clockSampleRefusal(wallElapsedMs, monotonicElapsedMs, serverHoldMs);
+    if (refusal) {
+      recordProStartObservation('clock-sample', { ...exchange, accepted: false, reason: refusal });
+      // Not a response, but it has left the round: past its window or while
+      // it waits, the round decides again on this receipt.
+      this.#reconsiderClockRound(round, { wallMs: t3, monotonicMs: receivedPerformanceMs });
+      return;
+    }
+    // RFC 5905, nearby stamps first: each server stamp minus the device stamp
+    // next to it, the offset as their mean, and the delay as the round trip
+    // without the server's hold.
+    const towardServerMs = t1 - t0;
+    const backFromServerMs = t2 - t3;
+    const offsetMs = (towardServerMs + backFromServerMs) / 2;
+    const delayMs = wallElapsedMs - serverHoldMs;
+    const sample: ProRoomClockSnapshot = Object.freeze({
+      generation: pending.generation,
+      sampleId: requestId as number,
+      offsetMs,
+      rttMs: delayMs,
+      sampledAtMs: t3,
+      roundId: pending.roundId,
+      source: pending.source,
+    });
+    this.#clockSnapshotTokens.add(sample);
+    this.#storeClockCandidate({
+      snapshot: sample,
+      sentAtMs: t0,
+      sentMonotonicMs: pending.sentPerformanceMs,
+      receivedMonotonicMs: receivedPerformanceMs,
+    });
+    recordProStartObservation('clock-sample', {
+      ...exchange,
+      sampleId: sample.sampleId,
+      accepted: true,
+      rttMs: delayMs,
+      offsetMs,
+      uncertaintyMs: delayMs / 2,
+    });
+
+    if (round) {
+      round.responseCount += 1;
+      if (delayMs <= round.bestRttMs) {
+        round.bestRttMs = delayMs;
+        round.bestOffsetMs = offsetMs;
+        round.bestSentAtMs = t0;
+        round.bestSentMonotonicMs = pending.sentPerformanceMs;
+        round.bestReceivedAtMs = t3;
+        round.bestReceivedMonotonicMs = receivedPerformanceMs;
+        round.bestSnapshot = sample;
+      }
+      if (round.responseCount >= CLOCK_READY_MIN_RESPONSES || round.decisionWindowElapsed) {
+        // Decide on this receipt's reading, which every sample was just compared with.
+        this.#finalizeClockCalibrationRound(round, {
+          wallMs: t3,
+          monotonicMs: receivedPerformanceMs,
+        });
+      }
+    }
+    const selected = this.captureClockSnapshot();
+    if (selected) {
+      for (const waiter of [...this.#clockWaiters]) {
+        if (waiter.roundId !== null || waiter.generation !== this.#generation) continue;
+        this.#settleClockWaiter(
+          waiter,
+          Date.now() + selected.offsetMs <= waiter.serverDeadlineAtMs ? selected : null,
+        );
+      }
+    }
+  }
+
+  /**
+   * Compare a new reading of both device clocks (a matched reply's receipt,
+   * or the moment a READY decision uses its best) with each candidate's own
+   * receipt and send, and with an open READY round's best. A sample whose
+   * wall time moved more than CLOCK_CONTINUITY_TOLERANCE_MS against its
+   * monotonic time since its receipt (a step, or a pause only one clock
+   * counted), or since its send, holds an offset to a wall clock that is
+   * gone: drop it, and start the round's tally again when its best is one of
+   * them. The move since the send adds the move inside the sample's own
+   * ping, which the per-ping check let through with half of it in the
+   * offset. Measured from both readings, moves within the tolerance, inside
+   * the ping or after it, cannot add up unnoticed: they leave a kept sample's
+   * offset off by at most the tolerance (half the move inside its ping plus
+   * the move since its receipt), beyond its delay's own uncertainty. Each
+   * detection is recorded once, against the newest sample dropped, with its
+   * move from its receipt or, when only the move from its send is past the
+   * tolerance, from its send (measuredFrom). An issued lease, the READY
+   * decision included, stays as it is.
+   *
+   * A step that only a refused reply shows can leave the pool empty until the
+   * next accepted sample (a scheduled connection or 30 s refresh request, or
+   * a fresh READY round). While a READY decision is within its five seconds
+   * on the wall clock, captureClockSnapshot and every acquisition, passive or
+   * fresh, still return it. Otherwise passive acquisitions, which only
+   * observe requests already scheduled, fail closed instead of playing off by
+   * the step. The check runs at such a reading only, never when a candidate is read
+   * (captureClockSnapshot, passive acquireClock): after a device sleep that
+   * paused performance.now(), it would drop valid candidates at every read.
+   */
+  #dropClockSamplesAcrossStep(wallMs: number, monotonicMs: number, requestId: number | null): void {
+    const moveFrom = (
+      measuredFrom: ClockMove['measuredFrom'],
+      fromWallMs: number,
+      fromMonotonicMs: number,
+    ): ClockMove | null => {
+      const wallDeltaMs = wallMs - fromWallMs;
+      const monotonicDeltaMs = monotonicMs - fromMonotonicMs;
+      const clockJumpMs = wallDeltaMs - monotonicDeltaMs;
+      return Math.abs(clockJumpMs) > CLOCK_CONTINUITY_TOLERANCE_MS
+        ? { measuredFrom, wallDeltaMs, monotonicDeltaMs, clockJumpMs }
+        : null;
+    };
+    // The receipt first; the send adds the sample's own ping.
+    const moveAcross = (
+      sentAtMs: number,
+      sentMonotonicMs: number,
+      receivedAtMs: number,
+      receivedMonotonicMs: number,
+    ): ClockMove | null =>
+      moveFrom('receipt', receivedAtMs, receivedMonotonicMs) ??
+      moveFrom('send', sentAtMs, sentMonotonicMs);
+    let newest: { sampleId: number; move: ClockMove } | null = null;
+    const kept: ClockCandidate[] = [];
+    for (const candidate of this.#clockCandidates) {
+      const move = moveAcross(
+        candidate.sentAtMs,
+        candidate.sentMonotonicMs,
+        candidate.snapshot.sampledAtMs,
+        candidate.receivedMonotonicMs,
+      );
+      // In arrival order, so the last one dropped is the newest.
+      if (move) newest = { sampleId: candidate.snapshot.sampleId, move };
+      else kept.push(candidate);
+    }
+    const clearedCandidateCount = this.#clockCandidates.length - kept.length;
+    this.#clockCandidates = kept;
+    const round = this.#clockCalibrationRound;
+    let resetRoundId: number | null = null;
+    if (round?.bestSnapshot && round.generation === this.#generation) {
+      const move = moveAcross(
+        round.bestSentAtMs,
+        round.bestSentMonotonicMs,
+        round.bestReceivedAtMs,
+        round.bestReceivedMonotonicMs,
+      );
+      if (move) {
+        // The best is normally one of the candidates just dropped.
+        newest ??= { sampleId: round.bestSnapshot.sampleId, move };
+        resetRoundId = round.id;
+        round.responseCount = 0;
+        round.bestRttMs = Number.POSITIVE_INFINITY;
+        round.bestOffsetMs = 0;
+        round.bestSentAtMs = 0;
+        round.bestSentMonotonicMs = 0;
+        round.bestReceivedAtMs = 0;
+        round.bestReceivedMonotonicMs = 0;
+        round.bestSnapshot = null;
+      }
+    }
+    if (!newest) return;
+    recordProStartObservation('clock-discontinuity', {
+      generation: this.#generation,
+      // The reply whose receipt showed the move, or null at a READY decision.
+      requestId,
+      sampleId: newest.sampleId,
+      // The READY round whose tally started again, if any.
+      roundId: resetRoundId,
+      // The newest dropped sample's own reading the move is measured from.
+      measuredFrom: newest.move.measuredFrom,
+      wallDeltaMs: newest.move.wallDeltaMs,
+      monotonicDeltaMs: newest.move.monotonicDeltaMs,
+      clockJumpMs: newest.move.clockJumpMs,
+      continuityToleranceMs: CLOCK_CONTINUITY_TOLERANCE_MS,
+      clearedCandidateCount,
+    });
+  }
+
+  /**
+   * A READY decision compares the round's best with one reading of both
+   * clocks before using it. A decision on a reply (the second usable
+   * response, a usable one past the window or during a wait, or a refused or
+   * expired reply that reaches a round past its window or waiting) passes
+   * that reply's receipt, which the receipt check has just compared every
+   * sample with, so a move between two readings microseconds apart cannot
+   * undo a response it has just counted. The decision window, a wait's timer
+   * (at its horizon, or at the last moment a caller's server deadline
+   * allows), a caller joining a waiting round, a caller's budget and a shared
+   * hand-off take a fresh reading: on a slow route no reply may have shown a
+   * step yet.
+   */
+  #recheckClockRoundBest(round: ClockCalibrationRound, reading?: ClockReading): void {
+    if (round === this.#clockCalibrationRound && round.bestSnapshot) {
+      this.#dropClockSamplesAcrossStep(
+        reading?.wallMs ?? Date.now(),
+        reading?.monotonicMs ?? performance.now(),
+        null,
+      );
+    }
+  }
+
+  /**
+   * A refused or expired reply is not a response, but it has left its round.
+   * Past the window, or while the round waits past a slow best, the round
+   * decides again on that reply's receipt, the reading every sample was just
+   * compared with: on its best once nothing still out can come back faster
+   * (or at the last moment a server deadline of one of its callers allows),
+   * waiting while something can. Past its window, a round with neither a
+   * usable best nor a request left closes as cancelled at once, so its
+   * callers fail closed now instead of at their budgets and the next fresh
+   * caller starts its own burst. A round that began waiting before its
+   * window and then loses everything (a step drops its best, and its last
+   * request is refused or expires) closes at the window. Before its window a
+   * round that is not waiting waits for it.
+   */
+  #reconsiderClockRound(round: ClockCalibrationRound | null, reading: ClockReading): void {
+    if (round && (round.decisionWindowElapsed || round.wait !== null)) {
+      this.#finalizeClockCalibrationRound(round, reading);
+    }
+  }
+
   #scheduleClockBurst(generation: number): void {
     for (const delay of CLOCK_BURST_DELAYS_MS) {
       this.#schedule(() => this.#requestClockSample(), delay, generation);
@@ -900,10 +1192,14 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       responseCount: 0,
       bestRttMs: Number.POSITIVE_INFINITY,
       bestOffsetMs: 0,
+      bestSentAtMs: 0,
+      bestSentMonotonicMs: 0,
       bestReceivedAtMs: 0,
+      bestReceivedMonotonicMs: 0,
       bestSnapshot: null,
       requestIds: new Set<number>(),
       timers: new Set<ReturnType<typeof setTimeout>>(),
+      wait: null,
     };
     this.#clockCalibrationRound = round;
     return round;
@@ -944,8 +1240,13 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         // This is a sample-selection window, not the caller's timeout. On a
         // slower route, keep the requests alive until a response arrives or
         // each waiter exhausts its own budget (or is aborted/disconnected).
+        // Finalizing decides on a usable sample (or waits past a best clearly
+        // slower than this connection's recent lowest delay while a request
+        // already sent could still beat it and its callers' server deadlines
+        // allow), keeps waiting while a request is still out, or closes a
+        // round with neither as cancelled.
         round.decisionWindowElapsed = true;
-        if (round.responseCount > 0) this.#finalizeClockCalibrationRound(round);
+        this.#finalizeClockCalibrationRound(round);
       },
       CLOCK_READY_DECISION_WINDOW_MS,
       round.generation,
@@ -955,30 +1256,192 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
 
   #bestClockCandidate(): ProRoomClockSnapshot | null {
     const now = Date.now();
-    this.#clockCandidates = this.#clockCandidates.filter((sample) => {
-      const age = now - sample.sampledAtMs;
+    this.#clockCandidates = this.#clockCandidates.filter(({ snapshot }) => {
+      const age = now - snapshot.sampledAtMs;
       return (
-        sample.generation === this.#generation && age >= 0 && age <= CLOCK_CANDIDATE_MAX_AGE_MS
+        snapshot.generation === this.#generation && age >= 0 && age <= CLOCK_CANDIDATE_MAX_AGE_MS
       );
     });
     let best: ProRoomClockSnapshot | null = null;
-    for (const sample of this.#clockCandidates) {
-      if (!best || sample.rttMs <= best.rttMs) best = sample;
+    for (const { snapshot } of this.#clockCandidates) {
+      if (!best || snapshot.rttMs <= best.rttMs) best = snapshot;
     }
     return best;
   }
 
-  #storeClockCandidate(sample: ProRoomClockSnapshot): void {
+  /**
+   * The lowest-delay sample among this connection's others of the last
+   * CLOCK_CANDIDATE_MAX_AGE_MS (this socket generation, outside the round):
+   * a reference for the delay the route allows, never a result.
+   */
+  #clockDelayReference(
+    round: ClockCalibrationRound,
+    nowWallMs: number,
+  ): ProRoomClockSnapshot | null {
+    let reference: ProRoomClockSnapshot | null = null;
+    for (const { snapshot } of this.#clockCandidates) {
+      const ageMs = nowWallMs - snapshot.sampledAtMs;
+      if (
+        snapshot.generation !== round.generation ||
+        snapshot.roundId === round.id ||
+        ageMs < 0 ||
+        ageMs > CLOCK_CANDIDATE_MAX_AGE_MS
+      ) {
+        continue;
+      }
+      if (!reference || snapshot.rttMs <= reference.rttMs) reference = snapshot;
+    }
+    return reference;
+  }
+
+  /**
+   * Whether a due READY decision waits. Selection belongs to this round; the
+   * connection's other samples only say what delay the route has allowed
+   * lately. A best more than CLOCK_READY_EXCESS_DELAY_MS above the lowest of
+   * them may carry a one-sided hold (a busy main thread, a dozing radio, a
+   * queue), half of which is in its offset. The decision then waits, sending
+   * nothing, while a request this round has already sent is unanswered and
+   * could still come back faster than that best: until the latest such send
+   * plus the best's delay (the horizon, re-armed as the best improves), a
+   * reply that brings the best within the margin, or a caller's budget. With
+   * no other sample it decides as before.
+   *
+   * A wait never carries the decision past a server deadline that deciding
+   * now meets for one of the round's callers, judged on the best's own
+   * offset, which the decision uses. Such a caller's last meetable moment is
+   * CLOCK_READY_DEADLINE_ALLOWANCE_MS before the server reaches its deadline
+   * on the latest offset the best allows: its offset plus half its delay's
+   * excess over the reference, the most a hold on its receipt beyond the
+   * reference's own can have lowered it. So a reply within the margin that
+   * comes back before then still meets the deadline. The wait's timer is
+   * armed at the earlier of the horizon and the earliest such moment, and a
+   * due decision at or past one decides now ('deadline'), so the bound holds
+   * while the timer fires no more than the allowance late. A caller already
+   * past its deadline neither holds nor cuts the wait. Every due decision
+   * computes these moments again on the best it has, and acquireClock checks
+   * a caller that joins a waiting round as it joins. Uses the decision's one
+   * reading, which also places each deadline on the monotonic clock.
+   */
+  #waitsPastSlowClockBest(
+    round: ClockCalibrationRound,
+    best: ProRoomClockSnapshot,
+    at: ClockReading,
+  ): 'wait' | Exclude<ClockRoundWaitEnd, 'budget'> {
+    const reference = this.#clockDelayReference(round, at.wallMs);
+    if (!reference) return 'no-reference';
+    if (best.rttMs - reference.rttMs <= CLOCK_READY_EXCESS_DELAY_MS) return 'within-tolerance';
+    let outstandingRequestCount = 0;
+    let horizonMs = Number.NEGATIVE_INFINITY;
+    for (const requestId of round.requestIds) {
+      // Sent and unanswered: a request evicted from the pending map cannot hold the decision.
+      const pending = this.#clockPending.get(requestId);
+      if (!pending || pending.roundId !== round.id || pending.generation !== round.generation) {
+        continue;
+      }
+      // Past its send plus the best's delay, its reply cannot come back faster.
+      const latestMs = pending.sentPerformanceMs + best.rttMs;
+      if (latestMs <= at.monotonicMs) continue;
+      outstandingRequestCount += 1;
+      horizonMs = Math.max(horizonMs, latestMs);
+    }
+    if (outstandingRequestCount === 0) return 'no-faster-reply';
+    // The latest offset this best allows. A hold on its receipt lowers its
+    // offset by half the hold, and the whole of its delay's excess over the
+    // reference (more than CLOCK_READY_EXCESS_DELAY_MS here) may be such a
+    // hold.
+    const latestOffsetMs = best.offsetMs + Math.max(0, best.rttMs - reference.rttMs) / 2;
+    // The wait's next due decision: the horizon, or earlier the last moment
+    // a caller's server deadline allows.
+    let decisionMs = horizonMs;
+    for (const waiter of this.#clockWaiters) {
+      if (waiter.generation !== round.generation || waiter.roundId !== round.id) continue;
+      // A caller already past its deadline on this best's own offset, which a
+      // decision now would use, neither holds nor cuts the wait.
+      if (at.wallMs + best.offsetMs > waiter.serverDeadlineAtMs) continue;
+      // When the server reaches this deadline on the latest offset this best
+      // allows, placed on the monotonic clock through the decision's one
+      // reading, less the allowance for a late timer.
+      const lastMs =
+        at.monotonicMs +
+        (waiter.serverDeadlineAtMs - latestOffsetMs - at.wallMs) -
+        CLOCK_READY_DEADLINE_ALLOWANCE_MS;
+      if (lastMs <= at.monotonicMs) return 'deadline';
+      decisionMs = Math.min(decisionMs, lastMs);
+    }
+    if (round.wait === null) {
+      round.wait = { sinceMonotonicMs: at.monotonicMs, horizonTimer: null };
+      recordProStartObservation('clock-round', {
+        generation: round.generation,
+        roundId: round.id,
+        // The slow best the round waits past.
+        sampleId: best.sampleId,
+        reason: 'waiting',
+        responseCount: round.responseCount,
+        rttMs: best.rttMs,
+        offsetMs: best.offsetMs,
+        // The reference, which is also the pool's lowest-delay sample while the round waits.
+        bestCandidateSampleId: reference.sampleId,
+        bestCandidateRttMs: reference.rttMs,
+        bestCandidateOffsetMs: reference.offsetMs,
+        bestCandidateAgeMs: at.wallMs - reference.sampledAtMs,
+        excessDelayToleranceMs: CLOCK_READY_EXCESS_DELAY_MS,
+        outstandingRequestCount,
+        // The horizon itself, even when a caller's deadline arms the timer earlier.
+        horizonMs: horizonMs - at.monotonicMs,
+      });
+    }
+    const previous = round.wait.horizonTimer;
+    if (previous !== null) {
+      clearTimeout(previous);
+      this.#timers.delete(previous);
+      round.timers.delete(previous);
+    }
+    const timer = this.#schedule(
+      () => this.#finalizeClockCalibrationRound(round),
+      Math.ceil(decisionMs - at.monotonicMs),
+      round.generation,
+    );
+    round.timers.add(timer);
+    round.wait.horizonTimer = timer;
+    return 'wait';
+  }
+
+  #storeClockCandidate(candidate: ClockCandidate): void {
     this.#bestClockCandidate();
-    this.#clockCandidates.push(sample);
+    this.#clockCandidates.push(candidate);
     if (this.#clockCandidates.length > CLOCK_CANDIDATE_LIMIT) this.#clockCandidates.shift();
   }
 
-  #finalizeClockCalibrationRound(round: ClockCalibrationRound): void {
+  /**
+   * Decide a READY round on its best sample, once that best still agrees
+   * with both device clocks on the decision's one reading (the deciding
+   * reply's receipt, or a fresh reading). Unless a sole caller's budget
+   * decides, a best clearly slower than this connection's recent lowest
+   * delay waits instead for the round's own requests already out, never past
+   * the last moment allowed by a server deadline that deciding now meets for
+   * one of its callers (#waitsPastSlowClockBest). Without a usable best the
+   * round keeps waiting while it can still get one, and closes as cancelled
+   * once it cannot and its window has passed.
+   */
+  #finalizeClockCalibrationRound(
+    round: ClockCalibrationRound,
+    reading?: ClockReading,
+    atBudget = false,
+  ): void {
     if (round !== this.#clockCalibrationRound || round.generation !== this.#generation) {
       return;
     }
+    // One reading of both clocks for the whole decision, a wait included.
+    const at = reading ?? { wallMs: Date.now(), monotonicMs: performance.now() };
+    this.#recheckClockRoundBest(round, at);
     const snapshot = round.bestSnapshot;
+    if (!snapshot && !isDeadClockRound(round)) return;
+    let waitEnd: ClockRoundWaitEnd = 'budget';
+    if (snapshot && !atBudget) {
+      const verdict = this.#waitsPastSlowClockBest(round, snapshot, at);
+      if (verdict === 'wait') return;
+      waitEnd = verdict;
+    }
     if (snapshot) {
       // Fresh acquisitions share this exact immutable decision. Later replies are
       // candidates for future selection, never mutations of a READY lease.
@@ -991,13 +1454,24 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       sampleId: snapshot?.sampleId ?? null,
       reason: snapshot ? 'complete' : 'cancelled',
       responseCount: round.responseCount,
+      // A round that waited past a slow best says how long. One that waited,
+      // or that a server deadline decided without waiting, says how it came
+      // to decide and on what.
+      ...(round.wait ? { waitedMs: at.monotonicMs - round.wait.sinceMonotonicMs } : {}),
+      ...(snapshot && (round.wait || waitEnd === 'deadline')
+        ? { rttMs: snapshot.rttMs, offsetMs: snapshot.offsetMs, waitEnd }
+        : {}),
     });
     this.#closeClockCalibrationRound(round, snapshot !== null);
     for (const waiter of [...this.#clockWaiters]) {
       if (waiter.generation !== round.generation || waiter.roundId !== round.id) continue;
+      if (!snapshot) {
+        this.#settleClockWaiter(waiter, null, 'cancelled');
+        continue;
+      }
       this.#settleClockWaiter(
         waiter,
-        snapshot && Date.now() + snapshot.offsetMs <= waiter.serverDeadlineAtMs ? snapshot : null,
+        Date.now() + snapshot.offsetMs <= waiter.serverDeadlineAtMs ? snapshot : null,
       );
     }
   }
@@ -1129,11 +1603,6 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       this.#settleClockWaiter(waiter, null, 'timeout');
       return;
     }
-    if (!Number.isFinite(round.bestRttMs) || round.bestReceivedAtMs <= 0) {
-      this.#settleClockWaiter(waiter, null, 'timeout');
-      return;
-    }
-
     const otherRoundWaiters = [...this.#clockWaiters].some(
       (candidate) => candidate !== waiter && candidate.roundId === round.id,
     );
@@ -1141,8 +1610,17 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
       // A short PREPARE remainder cannot wait out the normal 220ms decision
       // window. Finalize the best sample already available at its own bounded
       // budget instead of either missing the server deadline or discarding a
-      // usable estimate.
-      this.#finalizeClockCalibrationRound(round);
+      // usable estimate, and never wait past this budget for a faster reply.
+      // Finalizing checks that best against both clocks on its one reading;
+      // when no usable best is left, this budget still ends.
+      this.#finalizeClockCalibrationRound(round, undefined, true);
+      if (this.#clockWaiters.has(waiter)) this.#settleClockWaiter(waiter, null, 'timeout');
+      return;
+    }
+    // Handing the round's best to this caller is a READY decision too.
+    this.#recheckClockRoundBest(round);
+    if (!Number.isFinite(round.bestRttMs) || round.bestReceivedAtMs <= 0) {
+      this.#settleClockWaiter(waiter, null, 'timeout');
       return;
     }
     this.#settleClockWaiter(

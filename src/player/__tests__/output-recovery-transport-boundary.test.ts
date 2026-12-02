@@ -16,7 +16,11 @@
  * src/audio/__tests__/__helpers__/audio-output-owners.ts.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUDIO_CLOCK_SAMPLE_MS } from '../../audio/context-protocol.ts';
+import {
+  AUDIO_CLOCK_SAMPLE_MS,
+  AUDIO_HIDDEN_START_MIN_WINDOW_MS,
+} from '../../audio/context-protocol.ts';
+import { MSG } from '../../core/constants.ts';
 import { FakeNativeAudioContext } from '../../audio/__tests__/__helpers__/fake-audio-context.ts';
 import {
   QUEUE_A,
@@ -498,11 +502,64 @@ async function commitProPlay(
   });
 }
 
+/** The synthetic Standard room the hidden host rows play in. */
+const STANDARD_ROOM_CODE = '654321';
+
+/**
+ * The open file's session becomes a Standard room this device hosts. stageFile
+ * already started the session; the room context stays the idle projection,
+ * as production leaves it in a Standard room.
+ */
+function enterStandardHost(o: Owners): void {
+  o.setState('network.appRole', 'host');
+  o.setState('network.sessionCode', STANDARD_ROOM_CODE);
+}
+
+/** The room PLAY frames transport has broadcast, in order. */
+function playFrames(): Array<Record<string, unknown>> {
+  return mocks.broadcast.mock.calls
+    .map((call) => call[0] as Record<string, unknown>)
+    .filter((frame) => frame.type === MSG.PLAY);
+}
+
+/**
+ * The Standard host's start-and-publish primitive: the one its natural
+ * advance, repeat-one, a seek, a toggle, a skip and the lock-screen controls
+ * reach (RO-06).
+ */
+function startHostFile(
+  transport: FileRoom['transport'],
+  time: number,
+  context = 'hidden next track',
+): Promise<boolean> {
+  return transport.startHostFileAndBroadcastPlay({ time, queueItemId: QUEUE_A, context });
+}
+
+/** How long a call or an alarm keeps the context out of running. */
+const CALL_MS = 3_000;
+
+/** The op log of callWhileHidden: the OS's two state changes, with no native call. */
+const CALL_OPS = ['os:interrupted', 'statechange:interrupted', 'os:running', 'statechange:running'];
+
+/**
+ * A call or an alarm while the page is hidden: the OS interrupts the context
+ * for CALL_MS, so its clock loses that time, then resumes it.
+ */
+async function callWhileHidden(fake: FakeNativeAudioContext): Promise<void> {
+  fake.transition('interrupted');
+  await vi.advanceTimersByTimeAsync(CALL_MS);
+  fake.transition('running');
+}
+
 // Owner decision 2026-12-01 (App 9.0.850): a phone with its screen off keeps
-// following a PRO room when its audio kept running. Transport marks only the
-// server-committed PRO start for the owner's hidden-start rule; a Standard
-// PLAY still stops while the page is hidden.
-describe('a local-file start while the page is hidden, over the real transport (App 9.0.850)', () => {
+// following a PRO room when its audio kept running, and since App 9.0.851
+// (owner request 2026-12-02) a Standard room too. Transport marks the room
+// starts for the owner's hidden-start rule: the server-committed PRO start,
+// and the Standard host's start while it owns the canonical timeline. A PLAY
+// with no policy still stops while the page is hidden. Since App 9.0.851
+// (owner answer 2026-12-02) a room start a full window after the context
+// resumed from a call or an alarm while hidden goes on too.
+describe('a local-file start while the page is hidden, over the real transport (App 9.0.850; Standard rooms 9.0.851)', () => {
   it('a PRO server COMMIT starts its file source on a clock that kept running, with no notice and no native call', async () => {
     const { fake, o, transport, bus, requests, sources } = await openFile('paused');
     enterProRoom(o);
@@ -524,7 +581,7 @@ describe('a local-file start while the page is hidden, over the real transport (
     expect(bus.rejoins).toEqual([]);
   });
 
-  it('a Standard PLAY on the same running clock still stops while hidden, with no notice', async () => {
+  it('a PLAY with no hidden policy (playback outside a room, a manual offset replay) still stops while hidden, with no notice', async () => {
     const { fake, transport, bus, requests, sources } = await openFile('paused');
     setVisibility('hidden');
     await vi.advanceTimersByTimeAsync(60_000);
@@ -631,6 +688,222 @@ describe('a local-file start while the page is hidden, over the real transport (
     expect(requests).toEqual([]);
     expect(bus.rejoins).toEqual([]);
   });
+
+  it('a PRO server COMMIT a full window after a call the context resumed from while hidden starts its file source at once, with no notice and no native call (App 9.0.851)', async () => {
+    const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+    enterProRoom(o);
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const before = fake.ops.length;
+    // The call loses three seconds of audio time, far past what a start's
+    // check allows since the hidden edge; the clock then runs again.
+    await callWhileHidden(fake);
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+
+    const applied = commitProPlay(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(applied).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(o.getState('playback.activity')).toBe('playing');
+    expect(fake.ops.slice(before)).toEqual(CALL_OPS);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
+  it("a Standard host's start (the one its natural advance and lock-screen controls use) starts its file source while hidden on a clock that kept running, then publishes the room PLAY once, with no notice and no native call (App 9.0.851)", async () => {
+    const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+    enterStandardHost(o);
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const incident = o.context.getPendingForegroundAudioContextClockHealthCheck()?.token;
+    expect(incident).toEqual(expect.any(Object));
+    const before = fake.ops.length;
+
+    const started = startHostFile(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(started).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(o.getState('playback.activity')).toBe('playing');
+    // PLAY goes out only after the host's own source started, and once.
+    expect(playFrames()).toEqual([
+      expect.objectContaining({
+        type: MSG.PLAY,
+        time: 30,
+        queueItemId: QUEUE_A,
+        hostStartAt: expect.any(Number),
+      }),
+    ]);
+    // The visible return still samples the incident the hidden edge armed.
+    expect(o.context.getPendingForegroundAudioContextClockHealthCheck()?.token).toBe(incident);
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
+  it("a Standard host's start on a clock that froze while hidden stops and publishes nothing; once the clock runs a full window again, the next start goes and publishes (App 9.0.851)", async () => {
+    const { fake, o, transport, requests, sources } = await openFile('paused');
+    enterStandardHost(o);
+    setVisibility('hidden');
+    const before = fake.ops.length;
+    fake.freezeClock();
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+
+    const first = startHostFile(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(first).resolves.toBe(false);
+    expect(sources()).toBe(0);
+    expect(playFrames()).toEqual([]);
+    expect(requests).toEqual([]);
+
+    // The clock runs again. The refusal measured a full window, so the next
+    // start measures from it, and a full window later finds the clock kept up.
+    fake.runClock();
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+    const second = startHostFile(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(second).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(playFrames()).toHaveLength(1);
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+  });
+
+  it('two Standard host starts while hidden, each after a loss under the tolerance, both start and publish, and the visible return asks no rejoin (App 9.0.851)', async () => {
+    const { fake, o, transport, health, bus, requests, sources } = await openFile('paused');
+    enterStandardHost(o);
+    setVisibility('hidden');
+    /** Twenty seconds in a pocket, 200 ms of them lost (a route change). */
+    const pocket = async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(10_000);
+      fake.freezeClock();
+      await vi.advanceTimersByTimeAsync(200);
+      fake.runClock();
+      await vi.advanceTimersByTimeAsync(10_000);
+    };
+    await pocket();
+    const before = fake.ops.length;
+
+    const first = startHostFile(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(first).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(playFrames()).toHaveLength(1);
+
+    // 400 ms lost since the hidden edge, past the tolerance; 200 ms since the
+    // first start, which the second one's check measures from.
+    await pocket();
+    const second = startHostFile(transport, 51, 'hidden seek');
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(second).resolves.toBe(true);
+    expect(sources()).toBe(2);
+    expect(playFrames()).toHaveLength(2);
+    expect(o.getState('playback.activity')).toBe('playing');
+
+    // The screen comes on. The inspection measures the output the second
+    // start began, which kept its continuity: no rejoin.
+    setVisibility('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    const inspection = track(health.inspectBackgroundFileOutput());
+    await vi.advanceTimersByTimeAsync(2 * AUDIO_CLOCK_SAMPLE_MS);
+    await expect(inspection.promise).resolves.toEqual({
+      status: 'healthy',
+      reason: 'healthy',
+      rejoinRequired: false,
+      rejoinEmitted: false,
+      isCurrent: expect.any(Function),
+      isPlaybackCurrent: expect.any(Function),
+    });
+    expect(fake.ops.slice(before)).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
+  it("a Standard host's start a full window after a call the context resumed from while hidden starts its file source and publishes the room PLAY once, with no notice and no native call (App 9.0.851)", async () => {
+    const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+    enterStandardHost(o);
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const before = fake.ops.length;
+    // The call loses three seconds of audio time, far past what a start's
+    // check allows since the hidden edge; the clock then runs again. The
+    // host's start (its next track, a lock-screen Next) is one attempt, and
+    // nothing retries it before the screen comes on.
+    await callWhileHidden(fake);
+    await vi.advanceTimersByTimeAsync(AUDIO_HIDDEN_START_MIN_WINDOW_MS);
+
+    const started = startHostFile(transport, 30);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(started).resolves.toBe(true);
+    expect(sources()).toBe(1);
+    expect(o.getState('playback.activity')).toBe('playing');
+    expect(playFrames()).toEqual([
+      expect.objectContaining({
+        type: MSG.PLAY,
+        time: 30,
+        queueItemId: QUEUE_A,
+        hostStartAt: expect.any(Number),
+      }),
+    ]);
+    expect(fake.ops.slice(before)).toEqual(CALL_OPS);
+    expect(requests).toEqual([]);
+    expect(bus.rejoins).toEqual([]);
+  });
+
+  // The primitive's hidden policy follows owning the canonical timeline
+  // (isActiveStandardRoomCoordinator), not the host role: the setup flow
+  // before the Start tap and a PRO room's leftover projection both have the
+  // host role and no Standard room session, as the keepalive's guard row
+  // stages them too. stageFile started the session.
+  it.each<{ readonly session: string; readonly stage: (o: Owners) => void }>([
+    { session: 'with no room role', stage: () => undefined },
+    {
+      session: 'as a host before its Start tap',
+      stage: (o) => {
+        // The setup flow has the role and a Standard code before the session starts.
+        o.setState('network.appRole', 'host');
+        o.setState('network.sessionCode', STANDARD_ROOM_CODE);
+        o.setState('setup.sessionStarted', false);
+      },
+    },
+    {
+      session: "in a PRO room's leftover projection",
+      stage: (o) => {
+        // After the PRO runtime reset its room context: the host side, a
+        // started session and a PRO-shaped code until disconnect.
+        o.setState('room.context', {
+          kind: 'standard',
+          roomId: null,
+          role: 'idle',
+          coordinatorId: null,
+          epoch: 0,
+          snapshotRevision: 0,
+          capabilities: [],
+        });
+        o.setState('network.appRole', 'host');
+        o.setState('network.sessionCode', '012345');
+        o.setState('setup.sessionStarted', true);
+      },
+    },
+  ])(
+    'the same host-start primitive outside a room session ($session) still stops while hidden and publishes nothing',
+    async ({ stage }) => {
+      const { fake, o, transport, bus, requests, sources } = await openFile('paused');
+      stage(o);
+      setVisibility('hidden');
+      const before = fake.ops.length;
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      // A local start outside a room session reaches the same primitive.
+      const started = startHostFile(transport, 30, 'local play toggle');
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(started).resolves.toBe(false);
+      expect(sources()).toBe(0);
+      expect(playFrames()).toEqual([]);
+      expect(requests).toEqual([]);
+      expect(fake.ops.slice(before)).toEqual([]);
+      expect(bus.rejoins).toEqual([]);
+    },
+  );
 });
 
 describe('the background output inspection beside these owners (real owners)', () => {

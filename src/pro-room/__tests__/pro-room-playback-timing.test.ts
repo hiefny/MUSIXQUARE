@@ -85,7 +85,9 @@ describe('PRO playback transition timing (RO-03)', () => {
   });
 
   it('leaves 700 ms between that budget and the barrier: the room for a READY, not the COMMIT lead', () => {
-    // Fresh clock samples and the READY upload fit here before the deadline.
+    // The READY upload, and a READY clock round still deciding, fit here before
+    // the deadline (since 9.0.851 the App opens that round when it accepts the
+    // PREPARE, beside the media preparation).
     // The COMMIT lead has the same value by chance and is not this room.
     const readyRoomMs =
       PRO_ROOM_PLAYBACK_TRANSITION_DEADLINE_MS - PRO_YOUTUBE_BARRIERED_PREPARE_TIMEOUT_MS;

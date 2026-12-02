@@ -7213,8 +7213,8 @@ export class MusixquareRoom {
       return Promise.resolve();
     }
     if (attachment?.roomKind === 'pro') {
-      // The frame's arrival, before anything awaits: a clock reply stamps the
-      // midpoint between this and its own send.
+      // The frame's arrival, before anything awaits: a clock reply carries it
+      // as its receive stamp (t1).
       const receivedAtMs = Date.now();
       const pendingIngress = this.proRealtimeIngressDepth.get(ws) ?? 0;
       if (pendingIngress >= PRO_REALTIME_INGRESS_PENDING_LIMIT) {
@@ -7580,19 +7580,17 @@ export class MusixquareRoom {
     }
     if (!normalized) return;
     if (normalized.channel === 'clock') {
-      // Four-timestamp reply: the midpoint of the frame's arrival and this
-      // send, and the time between them, which the client takes out of its
-      // round trip. The midpoint alone already gives a client that ignores
-      // the processing time the unbiased offset. It can end in .5 ms; the
-      // client accepts any finite number.
-      const serverProcessingMs = Math.max(0, Date.now() - receivedAtMs);
+      // RFC 5905 four-timestamp reply: the frame's arrival (t1, stamped
+      // before the first await) and this send (t2, stamped here), both this
+      // isolate's integer wall time. The client takes t0 and t3 itself.
+      // Version 2: version 1 sent their midpoint and the time between them.
       sendChecked(ws, {
         type: 'pro-clock',
-        version: 1,
+        version: 2,
         requestId: normalized.payload.requestId,
         clientSentAtMs: normalized.payload.clientSentAtMs,
-        serverTimeMs: receivedAtMs + serverProcessingMs / 2,
-        serverProcessingMs,
+        serverReceivedAtMs: receivedAtMs,
+        serverSentAtMs: Date.now(),
       });
       return;
     }

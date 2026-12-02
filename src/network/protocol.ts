@@ -1284,8 +1284,10 @@ export async function handleData(data: unknown, conn: DataConnection): Promise<v
     return;
   }
 
-  // A hidden Standard host cannot restart local-file audio. It refuses commands
-  // that would start or move it out loud, instead of failing silently.
+  // A hidden Standard host refuses a permitted guest's command that would start
+  // or move its local-file audio and tells that guest why (owner decision
+  // 2026-10-16), although since App 9.0.851 its own starts go on a clock that
+  // kept running.
   if (refuseWhileHostHidden(msgType, msg, conn)) return;
 
   // Dispatch to registered handler

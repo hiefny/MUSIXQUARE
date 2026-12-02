@@ -2,21 +2,18 @@
 
 import { log } from '../core/log.ts';
 import { afterViewTransitions } from './dom.ts';
+import { cancelSetupQrSpinnerPause, pauseSetupQrSpinnerAfterHide } from './setup-qr-spinner.ts';
 
 const HOST_INVITE_STAGE_ID = 'setup-host-invite-stage';
 const HOST_INVITE_PLACEHOLDER_QR_ID = 'setup-host-qr-placeholder';
 const HOST_INVITE_QR_ID = 'setup-host-qr';
 const INVITE_CODE_RE = /^\d{6}$/;
 const HOST_INVITE_ROOT = 'MUSIXQUARE.COM';
-// The spinner's 0.18 s fade-out, plus a margin. Reduced motion turns the
-// transition off, so no transitionend arrives there.
-const HOST_INVITE_SPINNER_PAUSE_FALLBACK_MS = 250;
 
 const importQrEncoder = () => import('qrcode');
 
 let hostInviteRenderGeneration = 0;
 let qrEncoderLoad: ReturnType<typeof importQrEncoder> | null = null;
-let cancelHostInviteSpinnerPause: (() => void) | null = null;
 let cancelHostInviteSpinnerReveal: (() => void) | null = null;
 
 function hostInviteElements(): {
@@ -89,42 +86,30 @@ function mountQrSvg(container: HTMLElement, svgString: string): boolean {
   return true;
 }
 
-// Opacity and visibility hide the spinner but keep its four turning parts
-// (src/ui/material-elastic-spinner.ts) running while the host waits. Pause them
-// once the fade-out ends. display:none would skip the fade-in and restart the loop.
-function pauseHostInviteSpinnerAfterHide(spinner: HTMLElement): () => void {
-  const pause = (): void => {
-    cancel();
-    spinner.classList.add('is-paused');
-  };
-  // Only the fade-out moves visibility; the fade-in shows it at once.
-  const onTransitionEnd = (event: TransitionEvent): void => {
-    if (event.target === spinner && event.propertyName === 'visibility') pause();
-  };
-  const timer = window.setTimeout(pause, HOST_INVITE_SPINNER_PAUSE_FALLBACK_MS);
-  const cancel = (): void => {
-    window.clearTimeout(timer);
-    spinner.removeEventListener('transitionend', onTransitionEnd);
-  };
-  spinner.addEventListener('transitionend', onTransitionEnd);
-  return cancel;
-}
-
 function setHostInviteLoading(elements: { stage: HTMLElement }, loading: boolean): void {
-  cancelHostInviteSpinnerPause?.();
-  cancelHostInviteSpinnerPause = null;
   cancelHostInviteSpinnerReveal?.();
   cancelHostInviteSpinnerReveal = null;
   const { stage } = elements;
   const spinner = stage.querySelector<HTMLElement>('.setup-host-qr-loading-spinner');
+  cancelSetupQrSpinnerPause(spinner);
   stage.setAttribute('aria-busy', String(loading));
   if (!loading) {
+    const wasLoading = stage.classList.contains('is-room-qr-loading');
     stage.classList.remove('is-room-qr-loading');
-    if (spinner) cancelHostInviteSpinnerPause = pauseHostInviteSpinnerAfterHide(spinner);
+    if (spinner) {
+      if (!wasLoading || spinner.classList.contains('is-paused'))
+        spinner.classList.add('is-paused');
+      else pauseSetupQrSpinnerAfterHide(spinner);
+    }
     return;
   }
   const show = (): void => {
     cancelHostInviteSpinnerReveal = null;
+    // Without a native page transition the host area may have just left
+    // display:none. Establish the transparent state before starting its fade.
+    if (spinner && !stage.classList.contains('is-room-qr-loading')) {
+      void getComputedStyle(spinner).opacity;
+    }
     // Resume in the same style change as the fade-in, from where the loop stopped.
     spinner?.classList.remove('is-paused');
     stage.classList.add('is-room-qr-loading');
@@ -142,6 +127,7 @@ function setHostInviteLoading(elements: { stage: HTMLElement }, loading: boolean
     }
     stage.classList.remove('is-room-qr-loading');
   }
+  spinner?.classList.add('is-paused');
   cancelHostInviteSpinnerReveal = afterViewTransitions(show);
 }
 

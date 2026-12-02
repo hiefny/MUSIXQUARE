@@ -562,6 +562,9 @@ async function handlePlayMsg(data: Record<string, unknown>, conn?: DataConnectio
           occurrenceStillCurrent,
           {
             timing: 'catch-up',
+            // A Standard guest follows its host's PLAY with its screen off, on
+            // a clock that kept running (RO-01, App 9.0.851).
+            hiddenStart: 'continuous-clock',
             onRecoveredStarted: publishStartedPlay,
           },
         );

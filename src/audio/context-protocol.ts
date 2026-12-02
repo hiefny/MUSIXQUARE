@@ -7,9 +7,10 @@
  * dialog's waits after its tap, which app.ts imported before), import their
  * waits from here, with the prepared-state predicate the two owners share.
  * Since App 9.0.850 it also holds the hidden clock's continuity tolerance
- * (from output-health.ts), the window and rate allowance of a hidden PRO
- * start's clock check, and the PRO room output keepalive's level and
- * frequency. Equal values with different jobs keep separate names.
+ * (from output-health.ts), the window and rate allowance of a hidden room
+ * start's clock check (PRO since 9.0.850, Standard since 9.0.851), and the
+ * room output keepalive's level and frequency. Equal values with different
+ * jobs keep separate names.
  *
  * A leaf on purpose. Tests replace context.ts with factories that lack these
  * names, so they cannot live there; and audio/constants.ts sits in another
@@ -54,27 +55,32 @@ export const AUDIO_RECOVERY_CLOCK_REQUIREMENT_WAIT_MS = 5_000;
  * hidden and still count as having kept running: the background output
  * inspection's rejoin test on the visible return (output-health.ts), from the
  * hidden edge or the last hidden start the check below let through, and
- * since App 9.0.850 a server-committed PRO start while the page is hidden
+ * since App 9.0.850 a room start while the page is hidden
  * (checkForegroundClockBeforeFileStart), over its window.
  */
 export const BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS = 0.25;
 
 /**
- * A hidden PRO start's clock check (App 9.0.850) measures a recent window,
- * not the whole time the screen was off: from the hidden edge, or from the
- * last check whose window was at least this long, whatever that check
- * answered. A shorter window leaves the point where it was, so a chain of
- * quick starts on a frozen clock cannot slide it forward, and a start after
- * a refusal needs a window this long, over which a frozen clock falls a whole
- * second behind. One loss of audio time (a call, a step of the wall clock, a
- * long route change) then stops only the start that saw it and any start
- * less than this after it, and the next start a reconcile later goes on.
+ * A hidden room start's clock check (App 9.0.850) measures a recent window,
+ * not the whole time the screen was off: from the hidden edge, from the last
+ * check whose window was at least this long, whatever that check answered,
+ * or since App 9.0.851 from the last hidden resume that ended a loss past the
+ * check's budget (a call or an alarm ending). A shorter window leaves the
+ * point where it was, so a chain of quick starts on a frozen clock cannot
+ * slide it forward, and a start after a refusal or such a resume needs a
+ * window this long, over which a frozen clock falls a whole second behind.
+ * One loss of audio time (a step of the wall clock, a long route change, a
+ * call) then stops only the start that saw it and any start less than this
+ * after that refusal or that resume. The next start a PRO reconcile or a
+ * Standard guest's later ping reply makes goes on; a Standard host's
+ * next-track start is one attempt, so after a refusal its room waits for the
+ * host's PLAY, while one this long after such a resume goes on.
  */
 export const AUDIO_HIDDEN_START_MIN_WINDOW_MS = 1_000;
 
 /**
  * How much more than the continuity tolerance the audio clock may fall behind
- * per second of a hidden PRO start's window (App 9.0.850): 1 ms a second.
+ * per second of a hidden room start's window (App 9.0.850): 1 ms a second.
  * Crystal drift between the audio output and the system clock (about 1e-4 at
  * most), a time daemon slewing the wall clock (5e-4 at most) and scattered
  * render underruns add up over a long track or pause; at a tenth of a percent
@@ -84,13 +90,14 @@ export const AUDIO_HIDDEN_START_MIN_WINDOW_MS = 1_000;
 export const AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE = 1e-3;
 
 /**
- * The PRO room output keepalive (App 9.0.850, owner decision 2026-12-01): a
- * sine straight into the destination while a PRO room session is active, so
- * the room's output is never exact digital silence between tracks or during
- * a pause. Some output paths treat exact zero samples as silence and stop or
- * idle the real output after a while (for example a Web Audio sink that
- * switches to a fake device), which can also let the platform treat the page
- * as no longer playing.
+ * The room output keepalive (PRO rooms since App 9.0.850, owner decision
+ * 2026-12-01; Standard room sessions since App 9.0.851, owner request
+ * 2026-12-02): a sine straight into the destination while a room session is
+ * active, so the room's output is never exact digital silence between tracks
+ * or during a pause. Some output paths treat exact zero samples as silence
+ * and stop or idle the real output after a while (for example a Web Audio
+ * sink that switches to a fake device), which can also let the platform treat
+ * the page as no longer playing.
  *
  * 20 Hz: the threshold of hearing there is about 78.5 dB SPL (ISO 226), and
  * phone speakers and most Bluetooth speakers reproduce little or nothing that

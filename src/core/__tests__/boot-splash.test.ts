@@ -638,7 +638,7 @@ describe('boot splash', () => {
     // style.css switches transitions off while the app boots, which is exactly
     // when the splash hands over, so the fade over the app is an animation.
     expect(STYLE).toMatch(
-      /html\.is-booting :not\(\.app-entrance\),[\s\S]{0,160}?transition: none !important;/u,
+      /html\.is-booting :not\(\.app-entrance\)(?::not\([^)]+\))*,[\s\S]{0,160}?transition: none !important;/u,
     );
     expect(SPLASH_CSS).not.toMatch(/(?:^|[\s;{])transition(?:-[a-z]+)?\s*:/u);
     // The loader keeps turning through the fade (owner decision 2026-11-15);

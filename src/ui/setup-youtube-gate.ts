@@ -1,4 +1,5 @@
 import { isYouTubePrimeReadyForGesture, waitForYouTubePrimeReady } from '../youtube/player.ts';
+import { setGuestQrScanBusy } from './setup-qr-spinner.ts';
 
 /** Reserve the next real tap for a ready iframe; never replay it asynchronously. */
 export function gateSetupYouTubeGesture(options: {
@@ -22,7 +23,7 @@ export function gateSetupYouTubeGesture(options: {
     }
     if (scan?.isConnected) {
       scan.disabled = false;
-      scan.setAttribute('aria-busy', 'false');
+      setGuestQrScanBusy(scan, false);
     }
   };
   const cancel = (): void => {
@@ -38,7 +39,7 @@ export function gateSetupYouTubeGesture(options: {
     }
     if (scan) {
       scan.disabled = true;
-      scan.setAttribute('aria-busy', 'true');
+      setGuestQrScanBusy(scan, true);
     }
     options.signal?.addEventListener('abort', cancel, { once: true });
     void waitForYouTubePrimeReady(controller.signal).then(cancel, cancel);

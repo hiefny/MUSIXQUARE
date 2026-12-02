@@ -242,6 +242,23 @@ export function isStandardRoomMember(): boolean {
   return isStandardRoomRole('guest');
 }
 
+/**
+ * Whether this tab is in a Standard room session: the host's live room (its
+ * started session with a Standard room code) or the guest side from its join
+ * until it leaves, host reconnects included. A lifecycle query, not an
+ * authority grant. A Standard room never writes the room context, which keeps
+ * its idle projection, so this reads the setup side and the session flag. A
+ * PRO room's leftover projection (the host side with a PRO code after its
+ * context reset) never counts. The room output keepalive follows it (RO-01,
+ * App 9.0.851).
+ */
+export function isStandardRoomSessionActive(): boolean {
+  return (
+    isActiveStandardRoomCoordinator() ||
+    (isStandardRoomMember() && getState('setup.sessionStarted'))
+  );
+}
+
 function getAuthorityConnection(): DataConnection | null {
   if (isCoordinator()) return null;
   return getState('network.hostConn');

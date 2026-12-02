@@ -3,6 +3,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetState, setState } from '../../core/state.ts';
+import {
+  getProStartObservations,
+  resetProStartObservations,
+} from '../../diagnostics/pro-start-observations.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import type { ProRoomSignalingAccess } from '../../pro-room/api.ts';
 import {
@@ -16,6 +20,8 @@ import {
   registerProPlaybackMediaEndpoint,
   resetProPlaybackAuthorityHooks,
   type ProPlaybackMediaEndpoint,
+  type ProPlaybackPrepareFailureReason,
+  type ProPlaybackPrepareResult,
 } from '../../pro-room/playback-authority-hooks.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';
 // The Worker's barrier and COMMIT lead, from the copy pro-room-playback-timing.test.ts pins.
@@ -195,6 +201,7 @@ function clockRequests(socket: FakeWebSocket): Array<Record<string, unknown>> {
     .filter((frame) => frame.channel === 'clock');
 }
 
+/** A four-timestamp reply from a server that held the request for no time. */
 function answerClockRequest(
   socket: FakeWebSocket,
   request: Record<string, unknown>,
@@ -205,10 +212,11 @@ function answerClockRequest(
     'message',
     JSON.stringify({
       type: 'pro-clock',
-      version: 1,
+      version: 2,
       requestId: payload.requestId,
       clientSentAtMs: payload.clientSentAtMs,
-      serverTimeMs,
+      serverReceivedAtMs: serverTimeMs,
+      serverSentAtMs: serverTimeMs,
     }),
   );
 }
@@ -289,6 +297,7 @@ function createSnapshotPlaybackController(state: 'playing' | 'paused' = 'playing
 
 beforeEach(() => {
   resetState();
+  resetProStartObservations();
   resetProPlaybackAuthorityHooks();
   FakeWebSocket.instances = [];
   vi.useFakeTimers();
@@ -633,4 +642,733 @@ describe('PRO work-scoped clock selection', () => {
       fixture.unregister();
     }
   });
+});
+
+describe('READY clock opened with the PREPARE (9.0.851)', () => {
+  // proRoomServerBridge is shared by every test in this file, so its socket
+  // generation and its request and round numbers carry over from earlier
+  // tests. These rows read them from the ring instead of pinning them.
+  function rows(kind: string) {
+    return getProStartObservations()
+      .filter((record) => record.kind === kind)
+      .map((record) => record.detail);
+  }
+
+  /** This test's READY clock requests, in send order. */
+  function readyRequestRows() {
+    return rows('clock-request').filter((detail) => detail.source === 'ready');
+  }
+
+  function clockRows(purpose: 'prepare' | 'commit' | 'reconcile') {
+    return rows('playback-clock').filter((detail) => detail.purpose === purpose);
+  }
+
+  function requestFor(socket: FakeWebSocket, requestId: unknown): Record<string, unknown> {
+    const request = clockRequests(socket).find(
+      (frame) => (frame.payload as Record<string, unknown>).requestId === requestId,
+    );
+    if (!request) throw new Error(`clock request ${String(requestId)} was not sent`);
+    return request;
+  }
+
+  /** Answers this test's READY request at index, in send order, once one was sent. */
+  function answerReady(socket: FakeWebSocket, index: number, serverTimeMs: number): void {
+    const row = readyRequestRows()[index];
+    if (row) answerClockRequest(socket, requestFor(socket, row.requestId), serverTimeMs);
+  }
+
+  /**
+   * Holds the fixture's next media preparation until the test settles it:
+   * ready with the fixture's YouTube result or a file result, failed for a
+   * reason, or rejected.
+   */
+  function deferredMedia(fixture: ReturnType<typeof createSnapshotPlaybackController>) {
+    let request!: Parameters<ProPlaybackMediaEndpoint['prepare']>[0];
+    let settle!: (result: ProPlaybackPrepareResult) => void;
+    let throwError!: (error: unknown) => void;
+    fixture.prepare.mockImplementationOnce((received) => {
+      request = received;
+      return new Promise<ProPlaybackPrepareResult>((resolve, reject) => {
+        settle = resolve;
+        throwError = reject;
+      });
+    });
+    return {
+      finish: (mediaKind: 'youtube' | 'file' = 'youtube') =>
+        settle({
+          status: 'ready',
+          authority: request.authority,
+          queueItemId: request.queueItemId,
+          mediaKind,
+          durationSeconds: 180,
+          youtubeSubIndex: mediaKind === 'youtube' ? 0 : null,
+          youtubeVideoId: mediaKind === 'youtube' ? 'dQw4w9WgXcQ' : null,
+        }),
+      fail: (reason: ProPlaybackPrepareFailureReason) =>
+        settle({
+          status: 'failed',
+          authority: request.authority,
+          queueItemId: request.queueItemId,
+          reason,
+        }),
+      reject: (error: Error) => throwError(error),
+    };
+  }
+
+  /**
+   * A PREPARE built like prepareControllerTransition's, for this transition
+   * and target. Like that helper, it projects the fixture's playlist first.
+   */
+  function prepareEvent(
+    fixture: ReturnType<typeof createSnapshotPlaybackController>,
+    input: {
+      transitionId: string;
+      basePlaybackRevision: number;
+      revision: number;
+      positionSeconds: number;
+    },
+  ) {
+    setState('playlist.items', fixture.current.playlist as never);
+    return {
+      type: 'pro-playback-prepare' as const,
+      transitionId: input.transitionId,
+      serverTimeMs: Date.now(),
+      deadlineAtMs: Date.now() + BARRIER_MS,
+      basePlaybackRevision: input.basePlaybackRevision,
+      target: {
+        ...fixture.current.playback,
+        revision: input.revision,
+        positionSeconds: input.positionSeconds,
+        updatedAtMs: Date.now(),
+      },
+    };
+  }
+
+  /**
+   * The connection's first reply (delay 10, offset +5) is the passive pool's
+   * best. A PREPARE accepted at 1,010 then decides its READY round at 1,100
+   * on r2 (delay 10, offset 0: no slower than that reply, so with no wait)
+   * while its media is still preparing.
+   */
+  async function decideBesideMedia(
+    socket: FakeWebSocket,
+    fixture: ReturnType<typeof createSnapshotPlaybackController>,
+  ) {
+    await vi.advanceTimersByTimeAsync(0);
+    const connection = clockRequests(socket).at(-1)!;
+    await vi.advanceTimersByTimeAsync(10);
+    answerClockRequest(socket, connection, 1_010);
+    const media = deferredMedia(fixture);
+    const prepared = prepareControllerTransition(fixture);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(20);
+    // r1: delay 20 and offset 0.
+    answerReady(socket, 0, 1_020);
+    await vi.advanceTimersByTimeAsync(70);
+    // r2, sent at 1,090: delay 10 and offset 0.
+    answerReady(socket, 1, 1_095);
+    await vi.advanceTimersByTimeAsync(0);
+    return { media, prepared };
+  }
+
+  it('opens the READY round when the PREPARE is accepted, decides it while media prepares, and reports READY as soon as media is ready', async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    try {
+      // c1, the connection's first request, is never answered.
+      await vi.advanceTimersByTimeAsync(0);
+      const connectionId = rows('clock-request')[0]?.requestId as number;
+      const media = deferredMedia(fixture);
+      const prepared = prepareControllerTransition(fixture);
+      await vi.advanceTimersByTimeAsync(0);
+      // r1 left inside acceptPrepare, beside the media preparation.
+      expect(readyRequestRows()).toEqual([
+        expect.objectContaining({ requestId: connectionId + 1 }),
+      ]);
+      expect(fixture.prepare).toHaveBeenCalledOnce();
+      expect(fixture.reportReady).not.toHaveBeenCalled();
+      // r1 comes back at 1,020 and r2 (sent at 1,080) at 1,100, both clean.
+      await answerSymmetricReady(socket);
+      expect(rows('clock-round')).toEqual([
+        {
+          generation: expect.any(Number),
+          roundId: expect.any(Number),
+          sampleId: connectionId + 2,
+          reason: 'complete',
+          responseCount: 2,
+        },
+      ]);
+      expect(clockRows('prepare')).toMatchObject([
+        {
+          purpose: 'prepare',
+          revision: 2,
+          outcome: 'selected',
+          sampleId: connectionId + 2,
+          offsetMs: 0,
+          rttMs: 20,
+          elapsedMs: 100,
+          mediaSettled: false,
+        },
+      ]);
+      expect(fixture.reportReady).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1_500 - Date.now());
+      media.finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          transitionId: prepared.transitionId,
+          basePlaybackRevision: 1,
+          status: 'ready',
+        }),
+      );
+      expect(readyRequestRows()).toHaveLength(2);
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
+  it.each([
+    { label: 'a failed result', status: 'failed' },
+    { label: 'a rejection', status: null },
+  ])(
+    'ends its READY wait and sends no more READY requests when media settles with $label',
+    async ({ status }) => {
+      const socket = await openBridge(proRoomServerBridge);
+      const fixture = createSnapshotPlaybackController();
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        const media = deferredMedia(fixture);
+        prepareControllerTransition(fixture);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(readyRequestRows()).toHaveLength(1);
+        const first = readyRequestRows()[0]?.requestId;
+        await vi.advanceTimersByTimeAsync(30);
+        if (status === 'failed') media.fail('media-unavailable');
+        else media.reject(new Error('decode crashed'));
+        await vi.advanceTimersByTimeAsync(0);
+        if (status === 'failed') {
+          expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ status: 'failed' }),
+          );
+        } else {
+          expect(fixture.reportReady).not.toHaveBeenCalled();
+        }
+        expect(clockRows('prepare')).toMatchObject([
+          { outcome: 'aborted', sampleId: null, elapsedMs: 30, mediaSettled: true },
+        ]);
+        await vi.advanceTimersByTimeAsync(300);
+        // No READY request at 1,080 or 1,180.
+        expect(readyRequestRows()).toHaveLength(1);
+        answerClockRequest(socket, requestFor(socket, first), 1_320);
+        expect(rows('clock-sample').filter((detail) => detail.requestId === first)).toEqual([]);
+        expect(rows('clock-round')).toEqual([]);
+        expect(proRoomServerBridge.clockDiagnostics.readyCalibrationAgeMs).toBeNull();
+      } finally {
+        fixture.controller.resetPlaylistRuntime();
+        fixture.unregister();
+      }
+    },
+  );
+
+  it.each([
+    { label: 'a failed result', status: 'failed' },
+    { label: 'a rejection', status: null },
+  ])(
+    'keeps the PREPARE target in queue projection when its media settles with $label',
+    async ({ status }) => {
+      await openBridge(proRoomServerBridge);
+      const fixture = createSnapshotPlaybackController();
+      // The first track stays committed while the PREPARE targets a second one.
+      const target = '40000000-0000-4000-8000-000000000002' as QueueItemId;
+      fixture.current.playlist.push({
+        queueItemId: target,
+        name: 'Next track',
+        source: { kind: 'youtube', videoId: 'M7lc1UVf-VE' },
+      });
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        const media = deferredMedia(fixture);
+        const event = prepareEvent(fixture, {
+          transitionId: `transition_${'n'.repeat(22)}`,
+          basePlaybackRevision: 1,
+          revision: 2,
+          positionSeconds: 0,
+        });
+        fixture.controller.acceptPrepare({
+          ...event,
+          target: { ...event.target, queueItemId: target, youtubeVideoId: 'M7lc1UVf-VE' },
+        });
+        // The media endpoint selects the target while it prepares it. The
+        // fixture's endpoint does not, so the row does.
+        setState('playlist.currentQueueItemId', target);
+        await vi.advanceTimersByTimeAsync(0);
+        // A queue-only snapshot, as another member's queue edit brings it: the
+        // first track is still the committed one.
+        const queueEdit = {
+          ...fixture.current,
+          revision: fixture.current.revision + 1,
+          playlistRevision: fixture.current.playlistRevision + 1,
+        };
+        expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
+        await vi.advanceTimersByTimeAsync(30);
+        if (status === 'failed') media.fail('decode-failed');
+        else media.reject(new Error('decode crashed'));
+        await vi.advanceTimersByTimeAsync(0);
+        if (status === 'failed') {
+          expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ transitionId: event.transitionId, status: 'failed' }),
+          );
+        } else {
+          // A rejection reports nothing.
+          expect(fixture.reportReady).not.toHaveBeenCalled();
+        }
+        expect(clockRows('prepare')).toMatchObject([{ outcome: 'aborted', mediaSettled: true }]);
+        // Either ends the READY wait, not the transition: until its COMMIT or
+        // CANCEL, projection keeps the target this device is on.
+        expect(fixture.controller.resolveProjectedQueueItemId(queueEdit)).toBe(target);
+      } finally {
+        fixture.controller.resetPlaylistRuntime();
+        fixture.unregister();
+      }
+    },
+  );
+
+  it('lets a newer PREPARE delivered with no CANCEL first join the READY round still open, sending no new burst', async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      // A's media never settles; B's does.
+      deferredMedia(fixture);
+      const mediaB = deferredMedia(fixture);
+      const a = prepareEvent(fixture, {
+        transitionId: `transition_${'a'.repeat(22)}`,
+        basePlaybackRevision: 1,
+        revision: 2,
+        positionSeconds: 0,
+      });
+      fixture.controller.acceptPrepare(a);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(readyRequestRows()).toHaveLength(1);
+      const roundId = readyRequestRows()[0]?.roundId;
+      await vi.advanceTimersByTimeAsync(20);
+      // r1: delay 20 and offset 0.
+      answerReady(socket, 0, 1_010);
+      await vi.advanceTimersByTimeAsync(30);
+      // The server keeps the committed base for a superseding transition, so
+      // B has A's base and target revision.
+      const b = prepareEvent(fixture, {
+        transitionId: `transition_${'b'.repeat(22)}`,
+        basePlaybackRevision: 1,
+        revision: 2,
+        positionSeconds: 5,
+      });
+      fixture.controller.acceptPrepare(b);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(readyRequestRows()).toHaveLength(1);
+      // A's wait ended once B had joined its round.
+      expect(clockRows('prepare')).toMatchObject([{ revision: 2, outcome: 'aborted' }]);
+      await vi.advanceTimersByTimeAsync(30);
+      // The round's r2 still leaves at 1,080, now for B.
+      expect(readyRequestRows()).toEqual([
+        expect.objectContaining({ roundId }),
+        expect.objectContaining({ roundId }),
+      ]);
+      await vi.advanceTimersByTimeAsync(10);
+      // r2: delay 10 and offset 0.
+      answerReady(socket, 1, 1_085);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(clockRows('prepare')[1]).toMatchObject({
+        outcome: 'selected',
+        sampleId: readyRequestRows()[1]?.requestId,
+        elapsedMs: 40,
+        mediaSettled: false,
+      });
+      expect(rows('clock-round')).toMatchObject([
+        { roundId, reason: 'complete', responseCount: 2 },
+      ]);
+      mediaB.finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ transitionId: b.transitionId, status: 'ready' }),
+      );
+      expect(readyRequestRows()).toHaveLength(2);
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
+  it("keeps a reconciliation's open READY round for a PREPARE accepted during it", async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      const media = deferredMedia(fixture);
+      const reconcile = fixture.controller.requestReconciliation();
+      await vi.advanceTimersByTimeAsync(0);
+      // Its heartbeat resolves, and its fresh reconcile acquisition sends r1.
+      expect(readyRequestRows()).toHaveLength(1);
+      const roundId = readyRequestRows()[0]?.roundId;
+      await vi.advanceTimersByTimeAsync(20);
+      // r1: delay 20 and offset 0.
+      answerReady(socket, 0, 1_010);
+      await vi.advanceTimersByTimeAsync(10);
+      prepareControllerTransition(fixture);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(readyRequestRows()).toHaveLength(1);
+      expect(clockRows('reconcile')).toMatchObject([{ outcome: 'aborted' }]);
+      await expect(reconcile).resolves.toBe(false);
+      await vi.advanceTimersByTimeAsync(50);
+      // The round's r2 still leaves at 1,080, now for the PREPARE.
+      expect(readyRequestRows()).toEqual([
+        expect.objectContaining({ roundId }),
+        expect.objectContaining({ roundId }),
+      ]);
+      await vi.advanceTimersByTimeAsync(10);
+      // r2: delay 10 and offset 0.
+      answerReady(socket, 1, 1_085);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(clockRows('prepare')).toMatchObject([
+        {
+          outcome: 'selected',
+          sampleId: readyRequestRows()[1]?.requestId,
+          elapsedMs: 60,
+          mediaSettled: false,
+        },
+      ]);
+      expect(rows('clock-round')).toMatchObject([
+        { roundId, reason: 'complete', responseCount: 2 },
+      ]);
+      media.finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: 'ready' }),
+      );
+      expect(readyRequestRows()).toHaveLength(2);
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
+  it('commits a COMMIT that arrives before its media is ready with the READY decision made beside the media', async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    try {
+      const { media, prepared } = await decideBesideMedia(socket, fixture);
+      await vi.advanceTimersByTimeAsync(50);
+      fixture.controller.acceptCommit({
+        type: 'pro-playback-commit',
+        transitionId: prepared.transitionId,
+        serverTimeMs: 1_150,
+        executeAtMs: 1_150 + COMMIT_LEAD_MS,
+        playback: { ...prepared.target, updatedAtMs: 1_150 + COMMIT_LEAD_MS },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(50);
+      media.finish();
+      await vi.advanceTimersByTimeAsync(0);
+      // The COMMIT starts on the READY decision (offset 0), not on the
+      // passive pool's best (offset +5).
+      expect(fixture.commit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ scheduleDelayMs: COMMIT_LEAD_MS - 50, positionSeconds: 0 }),
+      );
+      expect(clockRows('commit')[0]?.sampleId).toBe(clockRows('prepare')[0]?.sampleId);
+      expect(clockRows('prepare')[0]?.sampleId).toBe(readyRequestRows()[1]?.requestId);
+      expect(fixture.reportReady).not.toHaveBeenCalled();
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
+  it('keeps the READY decision taken at acceptance for a COMMIT whose media settles after the PREPARE deadline', async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    try {
+      const { media, prepared } = await decideBesideMedia(socket, fixture);
+      // To 4,010, the PREPARE's deadline.
+      await vi.advanceTimersByTimeAsync(prepared.deadlineAtMs - Date.now());
+      fixture.controller.acceptCommit({
+        type: 'pro-playback-commit',
+        transitionId: prepared.transitionId,
+        serverTimeMs: prepared.deadlineAtMs,
+        executeAtMs: prepared.deadlineAtMs + COMMIT_LEAD_MS,
+        playback: { ...prepared.target, updatedAtMs: prepared.deadlineAtMs + COMMIT_LEAD_MS },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(200);
+      media.finish();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fixture.commit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ scheduleDelayMs: COMMIT_LEAD_MS - 200 }),
+      );
+      expect(fixture.reportReady).not.toHaveBeenCalled();
+      expect(clockRows('commit')[0]?.sampleId).toBe(clockRows('prepare')[0]?.sampleId);
+      expect(clockRows('prepare')[0]?.sampleId).toBe(readyRequestRows()[1]?.requestId);
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
+  it('commits on the READY decision kept in the transition when media settles more than five seconds after it', async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    // A file track, whose download and decode can outlast the barrier.
+    fixture.current.playlist[0]!.source = {
+      kind: 'pro-r2',
+      assetId: 'asset_00000001',
+      version: 1,
+      byteLength: 1000,
+      mime: 'audio/mpeg',
+    };
+    fixture.current.playback.youtubeSubIndex = null;
+    fixture.current.playback.youtubeVideoId = null;
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      const connection = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(8);
+      // c1: delay 8 and offset +5, the lowest delay in the passive pool.
+      answerClockRequest(socket, connection, 1_009);
+      const media = deferredMedia(fixture);
+      const prepared = prepareControllerTransition(fixture);
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(20);
+      // r1: delay 20 and offset 0.
+      answerReady(socket, 0, 1_018);
+      await vi.advanceTimersByTimeAsync(70);
+      // r2, sent at 1,088: delay 10 and offset 0, 2 ms over c1, so the round
+      // decides on it at once.
+      answerReady(socket, 1, 1_093);
+      await vi.advanceTimersByTimeAsync(0);
+      const decidedAtMs = Date.now();
+      expect(clockRows('prepare')).toMatchObject([
+        {
+          outcome: 'selected',
+          sampleId: readyRequestRows()[1]?.requestId,
+          offsetMs: 0,
+          rttMs: 10,
+          mediaSettled: false,
+        },
+      ]);
+      // The matching COMMIT at the PREPARE's deadline.
+      await vi.advanceTimersByTimeAsync(prepared.deadlineAtMs - Date.now());
+      const executeAtMs = prepared.deadlineAtMs + COMMIT_LEAD_MS;
+      fixture.controller.acceptCommit({
+        type: 'pro-playback-commit',
+        transitionId: prepared.transitionId,
+        serverTimeMs: prepared.deadlineAtMs,
+        executeAtMs,
+        playback: { ...prepared.target, updatedAtMs: executeAtMs },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      // The media settles 5,100 ms after the decision. By then the bridge
+      // hands a passive acquisition c1, not the decision.
+      const mediaAtMs = decidedAtMs + 5_100;
+      await vi.advanceTimersByTimeAsync(mediaAtMs - Date.now());
+      expect(proRoomServerBridge.clockDiagnostics).toMatchObject({
+        bestRttMs: 8,
+        bestOffsetMs: 5,
+        readyCalibrationAgeMs: 5_100,
+      });
+      media.finish('file');
+      await vi.advanceTimersByTimeAsync(0);
+      // It starts late, at the position the decision's offset 0 gives, and
+      // takes no clock of its own.
+      const lateMs = mediaAtMs - executeAtMs;
+      expect(fixture.commit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ scheduleDelayMs: 0, positionSeconds: lateMs / 1_000 }),
+      );
+      expect(clockRows('commit')).toEqual([
+        expect.objectContaining({
+          outcome: 'selected',
+          sampleId: clockRows('prepare')[0]?.sampleId,
+          offsetMs: 0,
+          signedDelayMs: -lateMs,
+          scheduleDelayMs: 0,
+        }),
+      ]);
+      expect(fixture.reportReady).not.toHaveBeenCalled();
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
+  it("starts on the round's clean reply when the PREPARE's first two READY replies were held", async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      const connection = clockRequests(socket).at(-1)!;
+      await vi.advanceTimersByTimeAsync(140);
+      // The reference: delay 140 and offset 0.
+      answerClockRequest(socket, connection, 1_070);
+      await vi.advanceTimersByTimeAsync(2_000 - Date.now());
+      // Every READY request is answered on the same 140 ms route at offset 0,
+      // its reply held 120 ms for its round's first request, 60 ms for the
+      // second and not at all for the third.
+      const send = socket.send.bind(socket);
+      socket.send = (data: string) => {
+        send(data);
+        const frame = JSON.parse(data) as Record<string, unknown>;
+        if (frame.channel !== 'clock') return;
+        const payload = frame.payload as Record<string, unknown>;
+        const row = rows('clock-request').find((detail) => detail.requestId === payload.requestId);
+        if (row?.source !== 'ready') return;
+        const index =
+          readyRequestRows().filter((detail) => detail.roundId === row.roundId).length - 1;
+        const clientSentAtMs = payload.clientSentAtMs as number;
+        setTimeout(
+          () => answerClockRequest(socket, frame, clientSentAtMs + 70),
+          140 + ([120, 60, 0][index] ?? 0),
+        );
+      };
+      const media = deferredMedia(fixture);
+      const prepared = prepareControllerTransition(fixture);
+      // r1 (sent at 2,000) comes back at 2,260 (delay 260, offset -60), r2
+      // (2,080) at 2,280 (delay 200, offset -30) and r3 (2,180) at 2,320
+      // (delay 140, offset 0). The window is at 2,220.
+      await vi.advanceTimersByTimeAsync(500);
+      media.finish();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(1_000);
+      fixture.controller.acceptCommit({
+        type: 'pro-playback-commit',
+        transitionId: prepared.transitionId,
+        serverTimeMs: 3_500,
+        executeAtMs: 3_500 + COMMIT_LEAD_MS,
+        playback: { ...prepared.target, updatedAtMs: 3_500 + COMMIT_LEAD_MS },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      const ready = readyRequestRows().map((detail) => detail.requestId);
+      expect(rows('clock-round')).toMatchObject([
+        {
+          reason: 'waiting',
+          sampleId: ready[0],
+          rttMs: 260,
+          offsetMs: -60,
+          bestCandidateRttMs: 140,
+          bestCandidateOffsetMs: 0,
+          outstandingRequestCount: 2,
+          horizonMs: 180,
+        },
+        {
+          reason: 'complete',
+          sampleId: ready[2],
+          responseCount: 3,
+          rttMs: 140,
+          offsetMs: 0,
+          waitEnd: 'within-tolerance',
+          waitedMs: 60,
+        },
+      ]);
+      expect(fixture.reportReady).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: 'ready' }),
+      );
+      expect(fixture.commit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ scheduleDelayMs: COMMIT_LEAD_MS }),
+      );
+      expect(clockRows('prepare')[0]?.sampleId).toBe(ready[2]);
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
+
+  it.each([
+    {
+      label: 'a CANCEL 50 ms after acceptance',
+      cancelAtMs: 50,
+      answered: false,
+      first: 1,
+      second: 3,
+    },
+    {
+      label: 'a CANCEL 90 ms after acceptance',
+      cancelAtMs: 90,
+      answered: false,
+      first: 2,
+      second: 3,
+    },
+    {
+      label: 'a CANCEL after the round decided',
+      cancelAtMs: 300,
+      answered: true,
+      first: 2,
+      second: 0,
+    },
+  ])(
+    'spends on a cancelled PREPARE only the READY requests its round had sent ($label)',
+    async ({ cancelAtMs, answered, first, second }) => {
+      const socket = await openBridge(proRoomServerBridge);
+      const fixture = createSnapshotPlaybackController();
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        // Neither media settles.
+        deferredMedia(fixture);
+        deferredMedia(fixture);
+        const a = prepareEvent(fixture, {
+          transitionId: `transition_${'a'.repeat(22)}`,
+          basePlaybackRevision: 1,
+          revision: 2,
+          positionSeconds: 0,
+        });
+        fixture.controller.acceptPrepare(a);
+        await vi.advanceTimersByTimeAsync(0);
+        if (answered) {
+          await vi.advanceTimersByTimeAsync(20);
+          // r1: delay 20 and offset 0.
+          answerReady(socket, 0, 1_010);
+          await vi.advanceTimersByTimeAsync(80);
+          // r2 (sent at 1,080): delay 20 and offset 0. The round decides at
+          // 1,100 and closes before its 1,180 send.
+          answerReady(socket, 1, 1_090);
+        }
+        await vi.advanceTimersByTimeAsync(1_000 + cancelAtMs - Date.now());
+        fixture.controller.acceptCancel(a.transitionId);
+        const sentBeforeB = readyRequestRows().length;
+        fixture.controller.acceptPrepare(
+          prepareEvent(fixture, {
+            transitionId: `transition_${'b'.repeat(22)}`,
+            basePlaybackRevision: 1,
+            revision: 2,
+            positionSeconds: 0,
+          }),
+        );
+        const sentAtB = readyRequestRows().length - sentBeforeB;
+        await vi.advanceTimersByTimeAsync(400);
+        const ready = readyRequestRows();
+        const firstRoundId = ready[0]?.roundId;
+        expect(ready.filter((detail) => detail.roundId === firstRoundId)).toHaveLength(first);
+        const later = ready.filter((detail) => detail.roundId !== firstRoundId);
+        expect(later).toHaveLength(second);
+        expect(new Set(later.map((detail) => detail.roundId)).size).toBe(second > 0 ? 1 : 0);
+        if (answered) {
+          // B takes A's decision, under five seconds old, without a request.
+          expect(sentAtB).toBe(0);
+          expect(clockRows('prepare')).toMatchObject([
+            { outcome: 'selected', sampleId: ready[1]?.requestId },
+            {
+              outcome: 'selected',
+              sampleId: ready[1]?.requestId,
+              elapsedMs: 0,
+              mediaSettled: false,
+            },
+          ]);
+        } else {
+          expect(rows('clock-wait')).toMatchObject([
+            { roundId: firstRoundId, sampleId: null, reason: 'aborted' },
+          ]);
+          expect(clockRows('prepare')).toMatchObject([{ outcome: 'aborted' }]);
+        }
+      } finally {
+        fixture.controller.resetPlaylistRuntime();
+        fixture.unregister();
+      }
+    },
+  );
 });

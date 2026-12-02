@@ -301,27 +301,108 @@ authority.
 ### 5. Server clock synchronization
 
 Audible scheduling uses the server clock, not another browser's clock. The
-client sends a `pro-clock` request ID and `clientSentAtMs` over its signaling
-socket; signaling echoes those fields with `serverTimeMs`. The browser computes
-an NTP-style midpoint offset and RTT, keeps the lowest-RTT sample in the current
-sampling window, samples at 0/120/300/700/1,500 ms after connect, refreshes the
-window every 30 seconds, and maps PREPARE deadlines and COMMIT timestamps
-through that offset. A sample is READY-fresh for five seconds.
+client sends a clock request ID and `clientSentAtMs` (t0) over its signaling
+socket; signaling answers with a version 2 `pro-clock` reply that echoes them
+with `serverReceivedAtMs` (t1, the frame's arrival, stamped before anything
+awaits) and `serverSentAtMs` (t2, stamped at the send), both integer
+milliseconds. With its own receive time t3 the browser computes the RFC 5905
+offset ((t1 - t0) + (t2 - t3)) / 2 and delay (t3 - t0) - (t2 - t1). It refuses
+a sample whose wall-clock round trip differs from the monotonic one by more
+than 50 ms, whose server stamps run backwards, or whose server hold exceeds the
+round trip, checked in that order. It keeps the lowest-delay sample in the
+current sampling window, samples at 0/120/300/700/1,500 ms after connect,
+refreshes the window every 30 seconds, and maps PREPARE deadlines and COMMIT
+timestamps through that offset. A sample is READY-fresh for five seconds.
 
-Fresh calibration sends requests at 0/80/180 ms. Two responses finish the round
-early with the lowest-RTT estimate; otherwise 220 ms ends sample selection only
-if a response has arrived. With no response yet, the round remains pending until
-its first response or the callers' individual bounded budgets. Expired/aborted
-callers cannot cancel a surviving caller's wait, and each success still checks
-that caller's server deadline. Disconnecting or closing the last wait discards
-the round's outstanding requests, so late replies cannot revive it.
+Each candidate keeps its send and its receipt on both device clocks (t0 and t3
+on `Date.now()`, and `performance.now()` at each). Every reply that matches a
+pending request, refused or not, is a new reading of both clocks: before the
+reply itself is judged, each candidate whose wall time moved more than 50 ms
+against its monotonic time since its own receipt (a step, or a pause only one
+clock counted), or since its own send, is dropped. The move since the send adds
+the move inside the candidate's own ping, which the per-ping check lets through
+with half of it in the offset. Measuring each candidate from both keeps moves
+of 50 ms or less, inside its ping or after it, from adding up unnoticed: they
+leave a kept candidate's offset off by at most 50 ms (half the move inside its
+ping plus the move since its receipt), beyond the uncertainty of its delay. A
+refused reply that spans a step still drops the samples from before it. An open
+READY round whose best sample is dropped starts its tally again. Each detection
+is recorded once (`clock-discontinuity`), against the newest sample dropped,
+with its move from that sample's receipt or, when only the move from its send
+is past 50 ms, from its send (`measuredFrom`). The check runs only at such a
+reading and at a READY decision, never when a candidate is read: after a device
+sleep that paused the monotonic clock it would drop valid candidates at every
+read. So after a step that only a refused reply shows, the pool can stay empty
+until the next accepted sample (a scheduled connection or 30-second refresh
+request, or a fresh READY round). An issued lease, the READY decision included,
+stays as it is: for its five seconds on the wall clock a READY decision is
+what `captureClockSnapshot` and every acquisition, passive or fresh, return,
+across such a step too. Past them, while the pool is empty, a passive
+acquisition fails closed instead of playing off by the step.
 
-A browser may prepare media without a fresh sample, but it reports READY only
-after calibration is fresh at the decision boundary; otherwise it reports
-failed and later uses exact-checkpoint catch-up. READY v1 reports only
-`ready | failed`, not an asserted uncertainty value. Existing platform-specific
-YouTube output-delay compensation remains local execution data and must not
-change the canonical room timeline.
+Fresh calibration sends requests at 0/80/180 ms. Two usable responses finish the
+round early with the lowest-delay estimate; otherwise 220 ms ends sample
+selection only if a usable response has arrived (a refused sample is not one).
+Either decision waits instead while the round's best delay is more than 20 ms
+above the lowest delay among the connection's other samples of the last 60
+seconds and a request the round has already sent is unanswered and could still
+come back faster than that best: a reply held on one side (a busy main thread, a
+dozing radio, a queue) moves its offset by half the hold. The wait sends
+nothing. It ends with a decision on the round's lowest-delay sample at the first
+usable reply that brings the best within those 20 ms, once no request still out
+could come back faster (each is answered, refused or expired, or past its send
+plus the best's delay, a horizon that moves as the best improves), or at a
+caller's budget. A wait never carries the decision past a server deadline that
+deciding at once would meet for one of its callers, judged on the best's own
+offset, which the decision uses. Such a caller's last meetable moment is 20 ms
+before the server reaches its deadline on the latest offset the best allows,
+which leaves room for the decision timer to fire late. That latest offset is
+the best's offset plus half its delay's excess over that lowest delay, the most
+a hold on its receipt can have lowered it, so a reply within 20 ms of that
+lowest delay that comes back before then still meets the deadline. The
+wait's timer is armed at the earlier of the horizon and the earliest such
+moment, and a due decision at or past one decides on the best at once, so the
+deadline holds while that timer fires no more than 20 ms late. A caller already
+past its deadline neither holds nor cuts the wait. Each due decision computes
+these moments again on the best it has, and a caller that joins a waiting round
+is checked when it joins. The other sample is only a reference for the delay the
+route allows, never the round's result: with none, the round decides as
+before; a uniformly slow route, whose samples are as slow, decides on its first
+usable reply past the window as before; and a round whose replies are all slow
+decides on its best.
+Before a decision uses the round's best, the best is compared with
+one reading of both clocks. A decision on a reply (the second usable response, a
+usable one past the window or during a wait, or a refused or expired reply that
+reaches a round past its window or waiting) uses that reply's receipt, which the
+check above has just compared every sample with; the window, a wait's timer, a
+caller that joins a waiting round and a caller's budget take a fresh reading,
+because a slow route may not have shown a step yet. A best that moved is
+dropped as above and the round keeps waiting. With no usable response yet, the
+round remains pending until its first one or the callers' individual bounded
+budgets while a request is still out.
+Past its window with no usable response and no request left to answer, it closes
+as cancelled at once: its callers get no clock, and the next fresh caller starts
+its own burst. A caller's budget never waits: a sole caller decides on the best
+it has, or gets no clock without one, and a shorter budget among several is
+handed the round's current best while the round goes on. Expired/aborted callers
+cannot cancel a surviving caller's wait, and each success still checks that
+caller's server deadline. Disconnecting or closing the last wait discards the
+round's outstanding requests, so late replies cannot revive it.
+
+The App opens a PREPARE's READY round when it accepts the PREPARE, beside the
+media preparation, as the visible-return reconciliation calibrates before it
+decodes. It joins a round still open for the work the PREPARE replaces (a
+PREPARE delivered with no CANCEL first, or a reconciliation) before that work's
+wait ends, reports READY once both the media and the round are done, keeps that
+decision for its COMMIT, and ends the wait at once when its media cannot play.
+A browser may prepare media without a fresh sample. Since 9.0.851, with that
+round opened at acceptance, it reports READY only with the decision the round
+selected (READY-fresh when selected), which the transition keeps through its
+media preparation and its COMMIT, and only while that decision meets the PREPARE
+deadline; otherwise it reports failed and later uses exact-checkpoint catch-up.
+READY v1 reports only `ready | failed`, not an asserted uncertainty value.
+Existing platform-specific YouTube output-delay compensation remains local
+execution data and must not change the canonical room timeline.
 
 ### 6. PREPARE → READY → COMMIT
 
@@ -337,11 +418,11 @@ transition:
    derived by asking the PRO object to enumerate signaling sockets. A presence
    that joins later cannot delay that transition; a departing presence is
    removed from the cohort.
-3. Each browser loads or resolves the exact server-fixed source, seeks
-   silently, calibrates its clock, and sends one `playback.ready` result. The
-   server fences it to the authenticated presence incarnation, transition ID,
-   and base playback revision; the local preparation token carries the target
-   identity.
+3. Each browser loads or resolves the exact server-fixed source and seeks
+   silently while it calibrates its clock, then sends one `playback.ready`
+   result. The server fences it to the authenticated presence incarnation,
+   transition ID, and base playback revision; the local preparation token
+   carries the target identity.
 4. When every candidate is ready, every candidate has returned a terminal
    `ready | failed` report, or the bounded decision deadline arrives, the
    server fixes the canonical target and chooses a future `executeAtMs` using

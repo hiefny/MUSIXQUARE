@@ -23,6 +23,7 @@ export default defineConfig({
     'maintenance-inline-logo.test.ts',
     'setup-carousel-autoplay.test.ts',
     'setup-youtube-activation.test.ts',
+    'setup-qr-motion.test.ts',
     'setup-scroll-edge.test.ts',
     'app-entrance.test.ts',
     'boot-splash.test.ts',

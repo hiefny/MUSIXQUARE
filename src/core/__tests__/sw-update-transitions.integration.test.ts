@@ -49,7 +49,12 @@ import {
   NAVIGATION_COMMIT_TIMEOUT_MS,
   NAVIGATION_PREPARE_TIMEOUT_MS,
 } from '../navigation-contract.ts';
-import { CACHE_CLIENT_STATUS, CACHE_STATUS_REQUEST } from '../../sw-update-coordination.ts';
+import {
+  APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS,
+  APP_BUILD_FLOOR_READ_TIMEOUT_MS,
+  CACHE_CLIENT_STATUS,
+  CACHE_STATUS_REQUEST,
+} from '../../sw-update-coordination.ts';
 import { stubNavigationSinks, type NavigationSinks } from './__helpers__/navigation-sinks.ts';
 import { createFloorReadStub, type FloorReadStub } from './__helpers__/app-build-floor-read.ts';
 
@@ -3496,5 +3501,291 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       expect(mocks.dialogs).toHaveLength(0);
       expect(tab.navigations()).toHaveLength(1);
     });
+  });
+
+  /**
+   * The floor read when the page finds a new version (App 9.0.852, owner
+   * decision 2026-12-02): a page that stayed on screen after the floor rose
+   * showed the ordinary dialog with Later, because it read the floor only at
+   * load and on returns. Before the ordinary offer of a waiting worker the
+   * page now learns the floor once: it waits for the read in flight, else
+   * starts one if the check's own gate allows it, else goes by the last
+   * read's floor; below the floor the first dialog is the forced one. The
+   * load read answers 0 (the floor before a release) unless a row says
+   * otherwise. T1 to T8 failed on main 49e8ad8b (App 9.0.851); T9 pins the
+   * hidden and offline choice and passes before and after.
+   */
+  describe('the floor read when the page finds a new version (App 9.0.852)', () => {
+    /** Past the load read's window, so the gate allows the next read. */
+    const AFTER_WINDOW = APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS + 1_000;
+    const PROMPT_LEASE_KEY = 'mxqr-sw-update-prompt-lease-v1';
+
+    function setOnline(online: boolean): void {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: online });
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'onLine');
+    });
+
+    it('T1 below the floor, visible, no read in the last minute: the offer reads once and the first dialog is the forced one (no Later, Back keeps it); the ordinary dialog never renders, and Apply returns to the room', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: ROOM_GUEST, build: PAGE_BUILD });
+      expect(tab.floor.reads()).toBe(1);
+      await at(AFTER_WINDOW);
+      tab.floor.answer(786);
+      tab.install('v786');
+      await at(AFTER_WINDOW + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_GUEST}`]);
+      expect(dialog(0)).toMatchObject({ later: false, closeOnBack: false });
+      expect((await livePort()).isForcedAppUpdatePending()).toBe(true);
+      await at(AFTER_WINDOW + 10_000);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_GUEST}`]);
+
+      dialog(0).answer('ok');
+      await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      expect(sessionStorage.getItem(FORCED_APPLY_KEY)).toBe('785:786');
+      tab.activate();
+      await at(AFTER_WINDOW + 10_000 + PROMPT_MS + PAINT_MS);
+      expect(tab.navigations()).toEqual([`doc1 href /${ROOM_CODE}`]);
+      expect(tab.updates).toEqual([]);
+      expect(tab.floor.reads()).toBe(2);
+    });
+
+    it.each([785, 0])(
+      'T2 a floor of %i (this build, or none): the offer reads once and shows the ordinary dialog with Later, holding the prompt lease until it is answered, as before',
+      async (floor) => {
+        tab = createTab(PAGE_BUILD);
+        await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+        await at(AFTER_WINDOW);
+        tab.floor.answer(floor);
+        tab.install('v786');
+        await at(AFTER_WINDOW + PROMPT_MS);
+        expect(tab.floor.reads()).toBe(2);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+        expect(dialog(0)).toMatchObject({ later: true, closeOnBack: undefined });
+        const lease = JSON.parse(localStorage.getItem(PROMPT_LEASE_KEY) ?? 'null') as {
+          identity?: unknown;
+          owner?: unknown;
+        } | null;
+        expect(lease?.identity).toBe('v786');
+        expect(lease?.owner).toEqual(expect.stringMatching(/^client:/u));
+
+        dialog(0).answer('secondary');
+        await at(AFTER_WINDOW + 2 * PROMPT_MS);
+        expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+        expect((await livePort()).isForcedAppUpdatePending()).toBe(false);
+        expect(tab.skipWaiting).toEqual([]);
+        expect(tab.updates).toEqual([]);
+      },
+    );
+
+    it.each([
+      { name: 'a 500', answer: { status: 500, body: '{}' } },
+      { name: 'a malformed body', answer: { status: 200, body: 'not json' } },
+      { name: 'a network error', answer: 'network-error' as const },
+    ])(
+      'T3 the offer read fails ($name): the ordinary dialog at once, without a further wait',
+      async ({ answer }) => {
+        tab = createTab(PAGE_BUILD);
+        await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+        await at(AFTER_WINDOW);
+        tab.floor.answer(answer);
+        tab.install('v786');
+        await at(AFTER_WINDOW + PROMPT_MS);
+        expect(tab.floor.reads()).toBe(2);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      },
+    );
+
+    it('T3 the offer read gets no answer: the offer waits for it no longer than its deadline, then shows the ordinary dialog', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.answer('no-answer');
+      tab.install('v786');
+      await at(AFTER_WINDOW + APP_BUILD_FLOOR_READ_TIMEOUT_MS - 1);
+      expect(tab.floor.reads()).toBe(2);
+      expect(mocks.dialogs).toHaveLength(0);
+      await at(AFTER_WINDOW + APP_BUILD_FLOOR_READ_TIMEOUT_MS + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(tab.floor.reads()).toBe(2);
+    });
+
+    it.each([
+      { floor: 786, first: `doc1 forced ${MSG_APPLY}` },
+      { floor: 0, first: `doc1 later ${MSG_APPLY}` },
+    ])(
+      'T4 a return read is in flight when the worker installs: no second read; the offer waits for that read, and its floor of $floor decides the first dialog',
+      async ({ floor, first }) => {
+        tab = createTab(PAGE_BUILD);
+        const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+        await at(AFTER_WINDOW);
+        tab.floor.hold();
+        page.hidden();
+        page.visible();
+        expect(tab.floor.reads()).toBe(2);
+        tab.install('v786');
+        await at(AFTER_WINDOW + 2_000);
+        expect(tab.floor.reads()).toBe(2);
+        expect(mocks.dialogs).toHaveLength(0);
+
+        tab.floor.release(floor);
+        await at(AFTER_WINDOW + 2_000 + PROMPT_MS);
+        expect(dialogLog()).toEqual([first]);
+        await at(AFTER_WINDOW + 10_000);
+        expect(dialogLog()).toEqual([first]);
+        expect(tab.floor.reads()).toBe(2);
+      },
+    );
+
+    it('T5 the load read answered 786 and its forced request still waits for quiet loads when a worker installs: no new read; that floor decides at once, and the end of the start wait shows nothing more', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.floor.answer(786);
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      expect(tab.floor.reads()).toBe(1);
+      await at(300);
+      expect(mocks.dialogs).toHaveLength(0);
+      tab.install('v786');
+      await at(300 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      await at(8_000);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(tab.floor.reads()).toBe(1);
+      expect(tab.updates).toEqual([]);
+    });
+
+    it('T5 the offer read spent the window: a newer worker within that minute starts no read, and the last floor (785) decides: the ordinary dialog, even though the floor has risen since', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.answer(785);
+      tab.install('v786');
+      await at(AFTER_WINDOW + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      dialog(0).answer('secondary');
+
+      await at(AFTER_WINDOW + 10_000);
+      tab.floor.answer(786);
+      tab.install('v787');
+      await at(AFTER_WINDOW + 10_000 + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([
+        `doc1 later ${MSG_APPLY} -> secondary`,
+        `doc1 later ${MSG_APPLY}`,
+      ]);
+    });
+
+    it('T6 the startup race: a worker waits when the page opens, and the load read lands 786 while both wait for quiet loads: the forced dialog is the first and only one', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      tab.floor.hold();
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      expect(tab.floor.reads()).toBe(1);
+      await at(900);
+      tab.floor.release(786);
+      await at(1_000 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      await at(8_000);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(tab.floor.reads()).toBe(1);
+      expect(tab.updates).toEqual([]);
+    });
+
+    it('T6 the load read is still in flight when the startup offer has waited for quiet loads: the offer waits for it, and when it lands 786 the forced dialog is the first and only one', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      tab.floor.hold();
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(2_000);
+      expect(mocks.dialogs).toHaveLength(0);
+      tab.floor.release(786);
+      await at(2_000 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      await at(8_000);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(tab.floor.reads()).toBe(1);
+    });
+
+    it('T7 the loop guard holds this build at that floor: the offer reads 786, the forced entry declines, and the ordinary dialog shows as before', async () => {
+      sessionStorage.setItem(FORCED_APPLY_KEY, '785:786');
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.answer(786);
+      tab.install('v786');
+      await at(AFTER_WINDOW + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect((await livePort()).isForcedAppUpdatePending()).toBe(false);
+      expect(sessionStorage.getItem(FORCED_APPLY_KEY)).toBe('785:786');
+      expect(tab.updates).toEqual([]);
+    });
+
+    it('T8 another tab holds the prompt lease for the worker, at a floor of 0: the offer reads once and this tab shows nothing, as before', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      foreignPromptLease('v786');
+      tab.install('v786');
+      await at(AFTER_WINDOW + 2_000);
+      expect(tab.floor.reads()).toBe(2);
+      expect(mocks.dialogs).toHaveLength(0);
+    });
+
+    it('T8 another tab holds the prompt lease for the worker, at a floor of 786: the forced entry shows its dialog in this tab too, as the forced flow does (F10)', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(AFTER_WINDOW);
+      tab.floor.answer(786);
+      foreignPromptLease('v786');
+      tab.install('v786');
+      await at(AFTER_WINDOW + 2_000);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      dialog(0).answer('ok');
+      await at(AFTER_WINDOW + 2_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+    });
+
+    it.each([
+      {
+        name: 'hidden',
+        away: (page: PageDocument) => page.hidden(),
+        back: (page: PageDocument) => page.visible(),
+      },
+      {
+        name: 'offline',
+        away: () => setOnline(false),
+        back: () => {
+          setOnline(true);
+          actualWindow.dispatchEvent(new Event('online'));
+        },
+      },
+    ])(
+      'T9 the page is $name when the worker installs: no read, the ordinary dialog as before; the return reads 786 and the forced dialog replaces it [keeps: passes before and after]',
+      async ({ away, back }) => {
+        tab = createTab(PAGE_BUILD);
+        const page = await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+        await at(AFTER_WINDOW);
+        tab.floor.answer(786);
+        away(page);
+        tab.install('v786');
+        await at(AFTER_WINDOW + PROMPT_MS);
+        expect(tab.floor.reads()).toBe(1);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+
+        back(page);
+        await at(AFTER_WINDOW + 2 * PROMPT_MS);
+        expect(tab.floor.reads()).toBe(2);
+        expect(dialogLog()).toEqual([
+          `doc1 later ${MSG_APPLY} -> superseded`,
+          `doc1 forced ${MSG_APPLY}`,
+        ]);
+        expect(onScreen()).toBe(`doc1 forced ${MSG_APPLY}`);
+      },
+    );
   });
 });

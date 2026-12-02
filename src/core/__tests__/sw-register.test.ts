@@ -2614,5 +2614,24 @@ describe('service-worker cache-retirement client handshake', () => {
       expect(harness.update).not.toHaveBeenCalled();
       expect(harness.waitingWorker).toBeNull();
     });
+
+    it('C19 a worker installs after the window, below the floor (App 9.0.852): the offer reads once, and the forced dialog is the only one ever asked for', async () => {
+      const held = holdDialogs();
+      const harness = installServiceWorkerHarness({ postMessage: vi.fn() });
+      await registerWithHarness(harness);
+      await settleReads();
+      expect(floorReads.reads()).toBe(1);
+
+      pastWindow();
+      floorReads.answer(786);
+      harness.installUpdate('v786').emitInstalled();
+      await vi.waitFor(() => expect(held).toHaveLength(1));
+      await waitMs(PROMPT_ELECTION_SETTLE_MS);
+      expect(dialogKinds(held)).toEqual(['forced']);
+      expect(held[0]!.options).toEqual(forcedUpdateDialog('dialog.sw_update_apply_msg'));
+      expect(held[0]!.options).not.toHaveProperty('secondaryText');
+      expect(floorReads.reads()).toBe(2);
+      expect((await livePort()).isForcedAppUpdatePending()).toBe(true);
+    });
   });
 });

@@ -2454,7 +2454,7 @@ runbooks. Neither belongs in a general setup document.
   residual is gone for Hangul (kana and Han keep it), its §4 the 9.0.33 entry and current boundary
   line (5), and the hotfix procedure's 9.0.25 bullet names 9.0.33's merge SHA, Release ID and App
   version. The rollback boundary is a forward revert at 9.0.852 / v852 or later now that 9.0.34 to
-  9.0.848 shipped; the train could be reverted alone only until 6C (9.0.34 / v807) merged, which happened
+  9.0.851 shipped; the train could be reverted alone only until 6C (9.0.34 / v807) merged, which happened
   at 21:06 KST the same day, so a fix now goes forward, and its own merge had ended 6B's
   standalone revert window; a manual rollback to the checkpoint's 9.0.32 App restores a lower
   epoch and removes every later App train too, so until the open lower-epoch rule is decided it is only an explicitly reviewed CLI

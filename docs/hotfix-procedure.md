@@ -1030,7 +1030,7 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   other clears stay as they are: the exit for a stopped App report or an unreadable status
   above, and the release that stops the App accepting schemaVersion 1 (9.0.25). Once 9.0.25 is
   live, do not follow this bullet's order literally: the merged order of the next bullet
-  replaces it. Once the 9.0.851 Signaling Worker is live, that merged order also has the
+  replaces it. Now that the 9.0.851 Signaling Worker is live, that merged order also has the
   9.0.851 Signaling step right after its step (1) (see the end of the next bullet). The
   repair is keyed on `main`, not on what is live: once 9.0.25's change is
   merged, the repair is the one in the next bullet even if 9.0.25 did not stay live (a failed
@@ -1102,7 +1102,10 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   reverts 9.0.25's App change. Right after the repair, raise the floor to 795 again (a
   same-value `set` at the stored floor of that moment, `set` 795, `status` and the Signaling
   admission smoke); `set` cannot go above the live App, so this cannot happen before the repair,
-  and pages below 795 opened in between see `INVALID_RESPONSE` in PRO rooms.
+  and pages below 795 opened in between see `INVALID_RESPONSE` in PRO rooms. Since 9.0.851
+  raised the floor to 851, once the repair is live raise it back to 851 as well (`set` 851,
+  `status` and the Signaling admission smoke): pages below 9.0.851 have no PRO clock under the
+  repair's Signaling Worker (see [Worker scope and order](#worker-scope-and-order)).
   `MXQR_PRO_ROOM_REQUIRED_APP_BUILD` is empty from 9.0.25 on, so the floor check does not stop
   that repair. The PRO Worker's load-time conversion of a stored numeric LAN-direct
   `liveExpiresAt` to null stays in every later PRO Worker: a room not loaded since keeps the
@@ -1438,8 +1441,8 @@ If a deployment is bad:
 Avoid `git reset --hard` plus force push on `main` unless there is no reasonable alternative.
 
 For an explicitly reviewed CLI rollback with no active forward floor, deploy the
-saved known-good version at 100%. Once the 9.0.851 Signaling Worker (PRO clock
-reply version 2; see [Worker scope and order](#worker-scope-and-order)) is live,
+saved known-good version at 100%. Now that the 9.0.851 Signaling Worker (PRO clock
+reply version 2; see [Worker scope and order](#worker-scope-and-order)) is live (since 2026-12-02),
 the App and Signaling cross 9.0.851 only together, and this pairing takes
 precedence over every other rollback order in this document, the orders below
 and those under [App Build Floor](#app-build-floor) included: the step that

@@ -2,20 +2,24 @@
  * @vitest-environment jsdom
  */
 /**
- * RO-01 rows for the PRO room output keepalive (context-recovery.ts, App
- * 9.0.850, owner decision 2026-12-01), over the real owners and
+ * RO-01 rows for the room output keepalive (context-recovery.ts; PRO rooms
+ * since App 9.0.850, owner decision 2026-12-01; Standard room sessions since
+ * App 9.0.851, owner request 2026-12-02), over the real owners and
  * FakeNativeAudioContexts given the few nodes the keepalive and UI sounds
  * build, with no module mocks.
  *
  * From the engine's binding of a context (made by the start tap's audio
- * activation, the first user-gesture audio start) while the room context is a
- * PRO room, until the room is left, the binding ends, the context closes or a
+ * activation, the first user-gesture audio start) while a room session is
+ * active, until the session ends, the binding ends, the context closes or a
  * pagehide comes, one sub-audible sine plays straight into the destination,
- * so the output of a PRO room is never exact digital silence; a hidden
- * (screen-off) page keeps it. It follows its context through a recovery's
- * suspend and resume, moves to a new context with the next binding, never
- * runs in a Standard room or outside a room, and never resumes or suspends
- * the context itself.
+ * so the output of a room is never exact digital silence; a hidden
+ * (screen-off) page keeps it. A room session is a PRO room context or a
+ * Standard room session: the host's started session with a room code, or a
+ * guest from its join until it leaves. A Standard room never writes the room
+ * context, which keeps its idle projection. The keepalive follows its context
+ * through a recovery's suspend and resume, moves to a new context with the
+ * next binding, never runs outside a room session, and never resumes or
+ * suspends the context itself.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -33,6 +37,7 @@ import {
   setupOwnerTest,
   stageFile,
   teardownOwnerTest,
+  type Owners,
 } from './__helpers__/audio-output-owners.ts';
 
 beforeEach(setupOwnerTest);
@@ -52,18 +57,7 @@ const PRO_ROOM: RoomContext = {
   capabilities: [],
 };
 
-/** A Standard room this device hosts. */
-const STANDARD_ROOM: RoomContext = {
-  kind: 'standard',
-  roomId: '654321',
-  role: 'coordinator',
-  coordinatorId: null,
-  epoch: 0,
-  snapshotRevision: 0,
-  capabilities: [],
-};
-
-/** No room: the reset a leave writes. */
+/** No room: the reset a leave writes, and the projection a Standard room keeps. */
 const NO_ROOM: RoomContext = {
   kind: 'standard',
   roomId: null,
@@ -73,6 +67,47 @@ const NO_ROOM: RoomContext = {
   snapshotRevision: 0,
   capabilities: [],
 };
+
+/** The synthetic code of the Standard rooms these rows play in. */
+const STANDARD_ROOM_CODE = '654321';
+
+/**
+ * This device hosts a Standard room: the setup side and the room code, then
+ * the Start tap's started session. The room context stays the idle
+ * projection, as production leaves it.
+ */
+function enterStandardHost(o: Owners): void {
+  o.setState('network.appRole', 'host');
+  o.setState('network.sessionCode', STANDARD_ROOM_CODE);
+  o.setState('setup.sessionStarted', true);
+}
+
+/**
+ * This device joins a Standard room as a guest: the setup side and the open
+ * host link, then the join's success, which starts the session before the
+ * room code is written.
+ */
+function enterStandardGuest(o: Owners): void {
+  o.setState('network.appRole', 'guest');
+  o.setState('network.hostConn', { open: true } as never);
+  o.setState('setup.sessionStarted', true);
+}
+
+/**
+ * The leave's reset of the room session, in one batch from the owners' own
+ * fresh state module, as peer.ts leaveSession writes it.
+ */
+async function leaveStandardSession(o: Owners): Promise<void> {
+  const { batchSetState } = await import('../../core/state.ts');
+  batchSetState({
+    'setup.sessionStarted': false,
+    'room.context': NO_ROOM,
+    'network.appRole': 'idle',
+    'network.hostConn': null,
+    'network.sessionCode': '',
+  });
+  expect(o.getState('network.appRole')).toBe('idle');
+}
 
 interface RecordedParam {
   value: number;
@@ -216,7 +251,7 @@ function nativeCalls(fake: FakeNativeAudioContext, from = 0): string[] {
   return fake.ops.slice(from).filter((op) => op.endsWith('()'));
 }
 
-describe('the PRO room output keepalive (RO-01 owner rows, real owners; App 9.0.850)', () => {
+describe('the room output keepalive (RO-01 owner rows, real owners; PRO App 9.0.850, Standard App 9.0.851)', () => {
   it("starts in a PRO room only once the start tap's binding exists, and calls nothing native", async () => {
     const fake = new FakeNativeAudioContext();
     const record = recordNodes(fake);
@@ -248,17 +283,141 @@ describe('the PRO room output keepalive (RO-01 owner rows, real owners; App 9.0.
     expect(oscillator.stops).toBe(0);
   });
 
-  it('never runs in a Standard room, playing or not, or outside a room', async () => {
+  it("never runs outside a room session: playback with no room, a host before its Start, a guest before its join finishes, and a PRO room's leftover projection", async () => {
     const fake = new FakeNativeAudioContext();
     const record = recordNodes(fake);
     const o = await loadOwners(fake);
     bind(o, fake);
 
-    o.setState('room.context', STANDARD_ROOM);
+    // A local file playing with no room.
     stageFile(o);
     expect(oscillators(record)).toEqual([]);
-    o.setState('room.context', NO_ROOM);
+    o.setState('setup.sessionStarted', false);
+
+    // A host with its room code before the Start tap.
+    o.setState('network.appRole', 'host');
+    o.setState('network.sessionCode', STANDARD_ROOM_CODE);
     expect(oscillators(record)).toEqual([]);
+    o.setState('network.appRole', 'idle');
+    o.setState('network.sessionCode', '');
+
+    // A guest with an open host link before its join finishes.
+    o.setState('network.appRole', 'guest');
+    o.setState('network.hostConn', { open: true } as never);
+    expect(oscillators(record)).toEqual([]);
+    o.setState('network.appRole', 'idle');
+    o.setState('network.hostConn', null);
+
+    // A PRO room's leftover projection after its room context was reset: the
+    // host side, a started session and a PRO-shaped code until disconnect.
+    o.setState('room.context', NO_ROOM);
+    o.setState('network.appRole', 'host');
+    o.setState('network.sessionCode', '012345');
+    o.setState('setup.sessionStarted', true);
+    expect(oscillators(record)).toEqual([]);
+    expect(nativeCalls(fake)).toEqual([]);
+  });
+
+  it('plays in a Standard room this device hosts, from its started session with a room code until it leaves, and calls nothing native (App 9.0.851)', async () => {
+    const fake = new FakeNativeAudioContext();
+    const record = recordNodes(fake);
+    const o = await loadOwners(fake);
+    bind(o, fake);
+
+    o.setState('network.appRole', 'host');
+    o.setState('network.sessionCode', STANDARD_ROOM_CODE);
+    expect(oscillators(record)).toEqual([]);
+
+    // The Start tap starts the session.
+    o.setState('setup.sessionStarted', true);
+    const { oscillator, gain } = expectKeepalive(record);
+    expect(o.getState('room.context')).toEqual(NO_ROOM);
+    expect(fake.ops).toEqual([]);
+
+    await leaveStandardSession(o);
+    expectStopped(oscillator);
+    expect(gain.outputs.size).toBe(0);
+    expect(playing(record)).toEqual([]);
+    expect(nativeCalls(fake)).toEqual([]);
+  });
+
+  it('plays for a Standard guest from its join until it leaves, and keeps one keepalive through a host reconnect (App 9.0.851)', async () => {
+    const fake = new FakeNativeAudioContext();
+    const record = recordNodes(fake);
+    const o = await loadOwners(fake);
+    bind(o, fake);
+
+    o.setState('network.appRole', 'guest');
+    o.setState('network.hostConn', { open: true } as never);
+    expect(oscillators(record)).toEqual([]);
+
+    // The join's success starts the session, before the room code arrives.
+    o.setState('setup.sessionStarted', true);
+    const { oscillator } = expectKeepalive(record);
+
+    // The host link drops and a new one opens.
+    o.setState('network.hostConn', null);
+    o.setState('network.hostConn', { open: true } as never);
+    expect(oscillators(record)).toEqual([oscillator]);
+    expect(oscillator.starts).toBe(1);
+    expect(oscillator.stops).toBe(0);
+    expect(oscillator.outputs.size).toBe(1);
+    o.setState('network.sessionCode', STANDARD_ROOM_CODE);
+    expect(oscillators(record)).toEqual([oscillator]);
+    expectKeepalive(record);
+
+    await leaveStandardSession(o);
+    expectStopped(oscillator);
+    expect(playing(record)).toEqual([]);
+    expect(nativeCalls(fake)).toEqual([]);
+  });
+
+  it('keeps one keepalive in a Standard room while the page is hidden for a minute, between tracks and while paused (App 9.0.851)', async () => {
+    const fake = new FakeNativeAudioContext();
+    const record = recordNodes(fake);
+    const o = await loadOwners(fake);
+    bind(o, fake);
+    enterStandardHost(o);
+    const { oscillator } = expectKeepalive(record);
+
+    // The screen goes off with a file playing; the track ends, and the room
+    // waits between tracks, then stays paused.
+    setVisibility('hidden');
+    stageFile(o);
+    o.ownership.setPlaybackIdle();
+    await vi.advanceTimersByTimeAsync(30_000);
+    o.ownership.setPlaybackFilePaused();
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(oscillators(record)).toEqual([oscillator]);
+    expectKeepalive(record);
+    expect(nativeCalls(fake)).toEqual([]);
+  });
+
+  it('stops at pagehide and plays again at pageshow while the Standard session lasts, and stays silent after a leave (App 9.0.851)', async () => {
+    const fake = new FakeNativeAudioContext();
+    const record = recordNodes(fake);
+    const o = await loadOwners(fake);
+    bind(o, fake);
+    enterStandardGuest(o);
+    const first = expectKeepalive(record);
+
+    window.dispatchEvent(new Event('pagehide'));
+    expectStopped(first.oscillator);
+    expect(playing(record)).toEqual([]);
+
+    // A page the back-forward cache returns, still in the room.
+    window.dispatchEvent(new Event('pageshow'));
+    const second = expectKeepalive(record);
+    expect(second.oscillator).not.toBe(first.oscillator);
+
+    // A page that hid and left the room stays silent when it shows again.
+    window.dispatchEvent(new Event('pagehide'));
+    expectStopped(second.oscillator);
+    await leaveStandardSession(o);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(playing(record)).toEqual([]);
+    expect(nativeCalls(fake)).toEqual([]);
   });
 
   it('goes straight into the destination, past the effects, the visualizer and every tap', async () => {

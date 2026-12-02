@@ -10,6 +10,7 @@ import {
   isCoordinator,
   isStandardRoomMember,
   isStandardRoomRole,
+  isStandardRoomSessionActive,
   markStandardRoomAuthorityConfirmed,
   resetRoomContext,
   roomCapabilityStatus,
@@ -251,6 +252,47 @@ describe('room authority compatibility layer', () => {
 
     setState('network.sessionCode', '12345');
     expect(isActiveStandardRoomCoordinator()).toBe(false);
+  });
+
+  it('isStandardRoomSessionActive: a Standard host once its started session has a Standard code, a guest from its join until it leaves, never before, never in or after a PRO room (App 9.0.851)', () => {
+    expect(isStandardRoomSessionActive()).toBe(false);
+
+    // The host side: a room code is not a session before the Start tap.
+    setState('network.appRole', 'host');
+    setState('network.sessionCode', '654321');
+    expect(isStandardRoomSessionActive()).toBe(false);
+    setState('setup.sessionStarted', true);
+    expect(isStandardRoomSessionActive()).toBe(true);
+    // A PRO room's leftover projection: the host side, a started session and
+    // a PRO-shaped code after the PRO room context was reset.
+    setState('network.sessionCode', '012345');
+    expect(isStandardRoomSessionActive()).toBe(false);
+    setState('network.sessionCode', '654321');
+    expect(isStandardRoomSessionActive()).toBe(true);
+    setRoomContext(proContext());
+    expect(isStandardRoomSessionActive()).toBe(false);
+
+    // The guest side, from its join's success until it leaves.
+    resetRoomContext();
+    setState('setup.sessionStarted', false);
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', connection('host'));
+    expect(isStandardRoomSessionActive()).toBe(false);
+    setState('setup.sessionStarted', true);
+    expect(isStandardRoomSessionActive()).toBe(true);
+    // A host reconnect keeps the session.
+    setState('network.hostConn', null);
+    expect(isStandardRoomSessionActive()).toBe(true);
+    setState('network.hostConn', connection('host-2'));
+    expect(isStandardRoomSessionActive()).toBe(true);
+    setRoomContext(proContext());
+    expect(isStandardRoomSessionActive()).toBe(false);
+
+    // The leave.
+    resetRoomContext();
+    setState('setup.sessionStarted', false);
+    setState('network.appRole', 'idle');
+    expect(isStandardRoomSessionActive()).toBe(false);
   });
 
   it('preserves standard host and operator permissions', () => {

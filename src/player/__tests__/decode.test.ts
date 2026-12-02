@@ -495,6 +495,43 @@ describe('guest file finalization sync', () => {
     },
   );
 
+  // A PLAY that waited in the pending-play mailbox starts when decode
+  // finishes, often on a hidden page as a preload completes. A Standard guest
+  // follows it with its screen off, on a clock that kept running (RO-01, App
+  // 9.0.851).
+  it.each([{ route: 'preload' }, { route: 'transfer' }] as const)(
+    'starts the $route decode completion with the room hidden-start policy (App 9.0.851)',
+    async ({ route }) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(1050);
+      setCurrentAudioBuffer(null);
+      setState('network.hostConn', makeConnection('host-1'));
+      const file = new File([new Uint8Array([1, 2, 3])], 'hidden-start.mp3', {
+        type: 'audio/mpeg',
+      });
+      const item = makeFileTrack(file);
+      setState('playlist.items', [item]);
+      setCurrentIndex(0);
+      if (route === 'preload') stagePreload(item, file);
+      else stageMainTransfer(item, file, 7);
+      setPendingPlayTime(0, 1200);
+
+      const { finalizeGuestFile, loadPreloadedTrack } = await import('../decode.ts');
+      const { play } = await import('../transport.ts');
+      if (route === 'preload') await loadPreloadedTrack(item.queueItemId);
+      else await finalizeGuestFile(file, item.queueItemId, 7);
+
+      expect(play).toHaveBeenCalled();
+      expect(vi.mocked(play).mock.lastCall?.[4]).toEqual(
+        expect.objectContaining({
+          timing: 'catch-up',
+          hiddenStart: 'continuous-clock',
+          onRecoveredStarted: expect.any(Function),
+        }),
+      );
+    },
+  );
+
   it.each([
     { route: 'preload', timer: 'playback-preload-host-sync' },
     { route: 'transfer', timer: 'playback-finalize-host-sync' },

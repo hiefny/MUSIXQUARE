@@ -1350,6 +1350,56 @@ describe('local-file sync correction', () => {
     expect(decisions.filter((decision) => decision.decision === 'initial')).toHaveLength(1);
     expect(decisions.filter((decision) => decision.reason === 'play-not-started')).toHaveLength(0);
   });
+
+  // Every guest file start from a ping reply follows the host with the screen
+  // off on a clock that kept running (RO-01, App 9.0.851): the bootstrap, the
+  // initial re-lock, and hard and soft corrections, so also the realignment a
+  // lock-screen PLAY asks for. The manual offset replays above still pass
+  // exactly { outputOnly: true }.
+  it.each(['bootstrap', 'initial', 'hard', 'soft'] as const)(
+    "a Standard guest's %s start asks transport for the room hidden-start policy (App 9.0.851)",
+    async (kind) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(1000);
+      initSync();
+
+      const hostConn = mockDataConnection('host-1');
+      setState('network.hostConn', hostConn);
+      setCurrentAudioBuffer({ duration: 300 } as AudioBuffer);
+      const decisions: Array<{ decision: string }> = [];
+      bus.on('sync:diagnostic-standard-decision', (decision) => decisions.push(decision));
+
+      if (kind === 'bootstrap') {
+        // A decoded guest that has not locally paused, with the host playing at 30 s.
+        setPlaybackLifecycleState(PLAYBACK_STATE.PAUSED);
+        await deliverPlayingFilePong(hostConn, 601, 1000, 30);
+      } else if (kind === 'initial') {
+        // The first reply after a start armed the initial re-lock.
+        setPlaybackFilePlaying();
+        bus.emit('sync:arm-initial');
+        await vi.advanceTimersByTimeAsync(1000);
+        await deliverPlayingFilePong(hostConn, 611, 2100, 5);
+      } else if (kind === 'hard') {
+        // The room runs 30 s ahead of this guest's position 0.
+        setPlaybackFilePlaying();
+        setPlaybackLifecycleState(PLAYBACK_STATE.PLAYING);
+        await deliverPlayingFilePong(hostConn, 621, 1000, 30);
+      } else {
+        // Three same-direction drift samples of 50 ms or more.
+        setPlaybackFilePlaying();
+        setPlaybackLifecycleState(PLAYBACK_STATE.PLAYING);
+        await deliverPlayingFilePong(hostConn, 631, 1000, 0.04);
+        await deliverPlayingFilePong(hostConn, 632, 2000, 0.04);
+        await deliverPlayingFilePong(hostConn, 633, 3000, 0.04);
+      }
+
+      expect(decisions).toContainEqual(expect.objectContaining({ decision: kind }));
+      expect(transportMocks.play).toHaveBeenCalled();
+      expect(transportMocks.play.mock.lastCall?.[4]).toEqual(
+        expect.objectContaining({ timing: 'catch-up', hiddenStart: 'continuous-clock' }),
+      );
+    },
+  );
 });
 
 describe('guest host connection clock reset', () => {

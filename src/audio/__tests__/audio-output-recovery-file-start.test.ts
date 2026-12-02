@@ -361,9 +361,11 @@ describe("a local-file PLAY's foreground clock check (owner rows, real owners)",
 // runs and its clock kept up with the wall clock since the hidden edge (or,
 // in the describe after this one, the last check over a full window), within
 // the background continuity tolerance, and keeps the incident for the visible
-// return; every other answer stays as it was.
+// return; every other answer stays as it was. Since App 9.0.851 (owner
+// request 2026-12-02) a Standard room's starts pass the same policy, so only
+// a caller without it stops.
 describe('a local-file start while the page is hidden (owner rows, real owners; App 9.0.850)', () => {
-  it('a Standard PLAY stops at once on a clock that kept running, and keeps the incident', async () => {
+  it('a PLAY with no hidden policy stops at once on a clock that kept running, and keeps the incident', async () => {
     // The hidden edge arms the incident; the check runs while the page stays hidden.
     const { o, fake } = await hiddenFor(1_000);
     const incident = foregroundIncident(o);

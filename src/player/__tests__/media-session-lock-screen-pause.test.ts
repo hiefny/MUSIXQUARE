@@ -145,9 +145,12 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
       expect(incident).not.toBeNull();
       if (visibility === 'hidden') {
         expect(incident).toBe(lockedIncident);
-        // While the screen stays locked the start waits, as it does with no
-        // interruption (the locked-start Known gap below, not changed here);
-        // opening the app needs no second PLAY.
+        // While the screen stays locked this probe cannot sample. Since App
+        // 9.0.851 the realignment's start (startFileSyncAttempt in sync.ts)
+        // carries the hidden-start policy, so the track starts while locked
+        // on a clock that kept running (standard-background-playback.test.ts);
+        // after an interruption, once the clock has run a full window past
+        // the check that saw the loss. Opening the app needs no second PLAY.
         expect(await startCheck(o)).toBe('hidden');
         setVisibility('visible');
         await vi.advanceTimersByTimeAsync(1_000);
@@ -253,7 +256,7 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
     expect(bus.needed).toEqual([]);
   });
 
-  it('Known gap (C1-I5, locked start): with no interruption, PAUSE then PLAY while locked rejoins at once, but the track starts only when the app opens', async () => {
+  it("locked start (it was Known gap C1-I5; App 9.0.851): with no interruption, PAUSE then PLAY while locked rejoins at once; the start's probe still cannot sample while locked, and a room start's check with the hidden-start policy goes on and keeps the incident", async () => {
     const { fake, o, bus, router, mediaSession } = await openGuest();
     setVisibility('hidden');
     const lockedIncident = foregroundIncident(o);
@@ -267,13 +270,24 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
     expect(router.resyncs()).toBe(1);
     expect(o.playerState.isLocalFilePaused()).toBe(false);
 
-    // Known gap (C1-I5, locked start; found while preparing Phase 7 7B,
-    // recorded only by the owner's decision of 2026-11-04, to be asked again
-    // after an iPhone check): the room realignment goes at once, but the
-    // start's clock check is the incident the hidden boundary armed, and it
-    // cannot sample while the screen stays locked, so transport's PLAY
-    // returns without a start until the app opens. A fix flips this row.
+    // C1-I5 locked start (found while preparing Phase 7 7B; a Known gap until
+    // App 9.0.851, owner request 2026-12-02): the room realignment goes at
+    // once, and the start's clock check is the incident the hidden boundary
+    // armed, whose probe cannot sample while the screen stays locked. Since
+    // App 9.0.851 the realignment's start (startFileSyncAttempt in sync.ts)
+    // carries the hidden-start policy, so the owner lets it go on a clock
+    // that kept running and keeps the incident for the visible return; the
+    // start itself is proven in standard-background-playback.test.ts. After
+    // an interruption it starts once the clock has run a full window past
+    // the check that saw the loss. The probe itself still answers hidden.
     expect(await startCheck(o)).toBe('hidden');
+    expect(foregroundIncident(o)).toBe(lockedIncident);
+    const roomStart = o.recovery.checkForegroundClockBeforeFileStart({
+      isCurrent: () => true,
+      hiddenStart: 'continuous-clock',
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(roomStart).resolves.toEqual({ kind: 'proceed' });
     expect(foregroundIncident(o)).toBe(lockedIncident);
 
     setVisibility('visible');

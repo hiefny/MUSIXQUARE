@@ -195,6 +195,28 @@ describe('shared-start local-file scheduling', () => {
     monotonicNow.mockRestore();
   });
 
+  // A Standard guest follows its host's PLAY with its screen off, on a clock
+  // that kept running (RO-01, App 9.0.851).
+  it('applies the host PLAY to a ready guest with the room hidden-start policy (App 9.0.851)', async () => {
+    const hostConn = arrangePlayableGuest();
+    vi.setSystemTime(1050);
+    const monotonicNow = vi.spyOn(performance, 'now').mockReturnValue(5_000);
+
+    await handleData(
+      { type: MSG.PLAY, time: 0, queueItemId: QUEUE_ITEM_ID, hostStartAt: 1200 },
+      hostConn,
+    );
+
+    expect(transportMocks.play).toHaveBeenCalledWith(
+      0,
+      0.15,
+      5_150,
+      expect.any(Function),
+      expect.objectContaining({ timing: 'catch-up', hiddenStart: 'continuous-clock' }),
+    );
+    monotonicNow.mockRestore();
+  });
+
   it('preserves the host start anchor while a guest is decoding', async () => {
     const hostConn = arrangePlayableGuest();
     vi.setSystemTime(1050);

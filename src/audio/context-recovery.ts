@@ -89,8 +89,9 @@ interface HiddenClockSample {
 interface HiddenStartClockSample extends HiddenClockSample {
   /**
    * The clock kept up over the window that set this point; the hidden edge
-   * counts as kept up. false after a refusal: a start measured from here then
-   * needs a window of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS.
+   * counts as kept up. false after a refusal, and since App 9.0.851 after a
+   * hidden resume that ended a loss past the budget: a start measured from
+   * here then needs a window of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS.
    */
   readonly keptUp: boolean;
 }
@@ -104,13 +105,16 @@ interface ForegroundClockHealthIncident {
    * armed with no hidden boundary. The visible return's continuity test
    * measures from here: the hidden edge, moved since App 9.0.850 to each
    * hidden start the clock check lets through, so it measures the output that
-   * start began (admitHiddenFileStart).
+   * start began (admitHiddenFileStart). A hidden resume leaves it, so the
+   * return still measures a loss the resume ended.
    */
   hiddenSample: HiddenClockSample | null;
   /**
    * A hidden start's clock check measures from here (App 9.0.850): the hidden
    * edge, then each check over a window of at least
-   * AUDIO_HIDDEN_START_MIN_WINDOW_MS, whatever it answered.
+   * AUDIO_HIDDEN_START_MIN_WINDOW_MS, whatever it answered, and since App
+   * 9.0.851 each hidden resume that ended a loss past the budget
+   * (restartHiddenStartWindowAfterLoss).
    */
   hiddenStartSample: HiddenStartClockSample | null;
 }
@@ -2635,21 +2639,22 @@ export function checkForegroundClockBeforeFileStart(
 /**
  * A room start while the page is hidden (App 9.0.850; Standard rooms since
  * 9.0.851): true when the incident with this token is current, its context
- * runs and its clock kept up with the wall clock over a recent window,
- * within the background continuity tolerance plus
- * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE of that window. The window starts
- * at the incident's hidden start sample: the hidden edge, or the last check
- * over a window of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS, which moves the
- * sample to now whatever it answers. So one loss of audio time (a call, a
- * step of the wall clock, a long route change) stops only the start that saw
- * it and any start less than a full window after that refusal, where
- * measuring from the hidden edge stopped every start after it until the
- * screen came on. A shorter window leaves the sample where it was, so a chain
- * of quick starts on a frozen clock cannot slide it forward, and after a
- * refusal the next start needs a full window, over which a frozen clock falls
- * a whole window behind. A start it lets through also moves the incident's
- * hidden sample, so the visible return's continuity test measures the output
- * that start began. An incident armed with no hidden sample proves nothing.
+ * runs and its clock kept up with the wall clock over a recent window, within
+ * the budget hiddenStartClockKeptUp measures. The window starts at the
+ * incident's hidden start sample: the hidden edge, the last check over a
+ * window of at least AUDIO_HIDDEN_START_MIN_WINDOW_MS, which moves the sample
+ * to now whatever it answers, or since App 9.0.851 the last hidden resume
+ * that ended a loss past the budget (restartHiddenStartWindowAfterLoss). So
+ * one loss of audio time (a step of the wall clock, a long route change, a
+ * call) stops only the start that saw it and any start less than a full
+ * window after that refusal or that resume, where measuring from the hidden
+ * edge stopped every start after it until the screen came on. A shorter
+ * window leaves the sample where it was, so a chain of quick starts on a
+ * frozen clock cannot slide it forward, and after a refusal or such a resume
+ * the next start needs a full window, over which a frozen clock falls a whole
+ * window behind. A start it lets through also moves the incident's hidden
+ * sample, so the visible return's continuity test measures the output that
+ * start began. An incident armed with no hidden sample proves nothing.
  */
 function admitHiddenFileStart(token: object): boolean {
   const incident = pendingForegroundClockHealthIncident;
@@ -2664,16 +2669,62 @@ function admitHiddenFileStart(token: object): boolean {
   const from = incident.hiddenStartSample;
   const now = readHiddenClockSample(incident.context);
   if (!from || !now) return false;
-  const windowMs = Math.max(0, now.wallMs - from.wallMs);
-  const keptUp =
-    hiddenClockGapSeconds(from, now) <=
-    BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS +
-      (windowMs / 1_000) * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE;
-  const fullWindow = windowMs >= AUDIO_HIDDEN_START_MIN_WINDOW_MS;
+  const keptUp = hiddenStartClockKeptUp(from, now);
+  const fullWindow = now.wallMs - from.wallMs >= AUDIO_HIDDEN_START_MIN_WINDOW_MS;
   const proceed = keptUp && (from.keptUp || fullWindow);
   if (fullWindow) incident.hiddenStartSample = { ...now, keptUp: proceed };
   if (proceed) incident.hiddenSample = now;
   return proceed;
+}
+
+/**
+ * The context runs again while the page is hidden (App 9.0.851, owner answer
+ * 2026-12-02): a call, an alarm or a long route change took it out of
+ * running, and the OS, the owner's own resume of a playing file or a PLAY's
+ * wake brought it back. When its clock fell behind by more than a start's
+ * budget over the window to now (hiddenStartClockKeptUp), a start measured
+ * across that loss stopped, and only that refusal moved the window: a
+ * Standard host's next-track start is one attempt, so its room went silent at
+ * the next track, and a PRO room waited for a reconcile. The window starts
+ * again here instead, as after a refusal: the incident's hidden start sample
+ * moves to now, not kept up, so the first start a full window after the
+ * resume goes on, while a clock still frozen falls a whole window behind by
+ * then and stops. A loss within the budget leaves the sample where it was,
+ * so a brief suspension never delays a start. The hidden sample stays, so the
+ * visible return's continuity test still measures the loss. The binding calls
+ * this on each running statechange while hidden, with no timer and no native
+ * call; a resume that dispatches no statechange moves nothing, and the
+ * refusal rule covers it as before.
+ */
+function restartHiddenStartWindowAfterLoss(context: AudioContext): void {
+  const incident = pendingForegroundClockHealthIncident;
+  if (
+    !incident ||
+    incident.context !== context ||
+    incident.generation !== foregroundClockHealthGeneration
+  ) {
+    return;
+  }
+  const from = incident.hiddenStartSample;
+  const now = readHiddenClockSample(context);
+  if (!from || !now || hiddenStartClockKeptUp(from, now)) return;
+  incident.hiddenStartSample = { ...now, keptUp: false };
+}
+
+/**
+ * A hidden start's budget, which a start's check (admitHiddenFileStart) and a
+ * hidden resume (restartHiddenStartWindowAfterLoss) share: true when the
+ * context's clock fell behind the wall clock from `from` to `now` by no more
+ * than the background continuity tolerance plus
+ * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE of that window.
+ */
+function hiddenStartClockKeptUp(from: HiddenClockSample, now: HiddenClockSample): boolean {
+  const windowMs = Math.max(0, now.wallMs - from.wallMs);
+  return (
+    hiddenClockGapSeconds(from, now) <=
+    BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS +
+      (windowMs / 1_000) * AUDIO_HIDDEN_START_CLOCK_RATE_ALLOWANCE
+  );
 }
 
 /**
@@ -3024,6 +3075,10 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
     if (document.visibilityState === 'hidden') {
       captureHiddenContinuityIncident();
       observedHidden = true;
+      // The context runs again while hidden, after a call, an alarm or a
+      // long route change: a hidden start's window starts again here when the
+      // clock lost more than its budget (App 9.0.851).
+      if (state === 'running') restartHiddenStartWindowAfterLoss(context);
     }
     if (ledgerKeepsState) return;
 

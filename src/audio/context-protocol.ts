@@ -62,16 +62,19 @@ export const BACKGROUND_FILE_OUTPUT_CONTINUITY_TOLERANCE_SECONDS = 0.25;
 
 /**
  * A hidden room start's clock check (App 9.0.850) measures a recent window,
- * not the whole time the screen was off: from the hidden edge, or from the
- * last check whose window was at least this long, whatever that check
- * answered. A shorter window leaves the point where it was, so a chain of
- * quick starts on a frozen clock cannot slide it forward, and a start after
- * a refusal needs a window this long, over which a frozen clock falls a whole
- * second behind. One loss of audio time (a call, a step of the wall clock, a
- * long route change) then stops only the start that saw it and any start
- * less than this after it, and the next start a PRO reconcile or a Standard
- * guest's later ping reply makes goes on; a Standard host's next-track start
- * is one attempt, so after such a refusal its room waits for the host's PLAY.
+ * not the whole time the screen was off: from the hidden edge, from the last
+ * check whose window was at least this long, whatever that check answered,
+ * or since App 9.0.851 from the last hidden resume that ended a loss past the
+ * check's budget (a call or an alarm ending). A shorter window leaves the
+ * point where it was, so a chain of quick starts on a frozen clock cannot
+ * slide it forward, and a start after a refusal or such a resume needs a
+ * window this long, over which a frozen clock falls a whole second behind.
+ * One loss of audio time (a step of the wall clock, a long route change, a
+ * call) then stops only the start that saw it and any start less than this
+ * after that refusal or that resume. The next start a PRO reconcile or a
+ * Standard guest's later ping reply makes goes on; a Standard host's
+ * next-track start is one attempt, so after a refusal its room waits for the
+ * host's PLAY, while one this long after such a resume goes on.
  */
 export const AUDIO_HIDDEN_START_MIN_WINDOW_MS = 1_000;
 

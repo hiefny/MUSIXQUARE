@@ -13302,12 +13302,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .desktop-diagram-area .ob-dot {
-      width: var(--setup-dot, 8px);
-      height: var(--setup-dot, 8px);
+      width: 8px;
+      height: 8px;
     }
 
     .desktop-diagram-area .ob-dot.active {
-      width: var(--setup-dot-active, 24px);
+      width: 24px;
     }
 
     body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {

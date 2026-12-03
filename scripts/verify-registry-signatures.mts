@@ -1,9 +1,22 @@
 #!/usr/bin/env node
 /**
  * CI's 'Verify dependency registry signatures' step: `npm run
- * security:signatures` (`npm audit signatures`) with one narrow retry.
+ * security:signatures` (`npm audit signatures`), tried up to three times. A
+ * failed try is retried, after 10 s and then 20 s, only when npm stopped
+ * before it reported any signature or attestation result, on one of two
+ * kinds of fault:
+ * - A network or registry-server fault: npm's one error code is a socket, DNS
+ *   or timeout error (ECONNRESET, ETIMEDOUT, EAI_AGAIN, EIDLETIMEOUT and the
+ *   like), HTTP 408, 429, 500, 502 to 504 or 520 to 524 (Cloudflare, which
+ *   serves the registry, reports its origin's faults as 52x), or a
+ *   FETCH_ERROR whose message names a network failure. The same command runs
+ *   again. Main CI run 47080812500 failed this way on 2026-12-03: npm stopped
+ *   with EIDLETIMEOUT ("Idle timeout reached") on a packument's body, five
+ *   minutes into the try.
+ * - The registry's attestation fault, below. Its retry reads the attestation
+ *   bundles through a loopback proxy, and so does every later try.
  *
- * The fault: the npm registry answers an attestation bundle URL
+ * The attestation fault: the npm registry answers an attestation bundle URL
  * (`/-/npm/v1/attestations/<name>@<version>`) with the text "OK" instead of
  * JSON, and npm stops with `FETCH_ERROR` "invalid json response body". It
  * failed this step in six CI runs from 2026-11-24 to 12-01 (the 9.0.839,
@@ -35,17 +48,21 @@
  * end-to-end headers unchanged, except that a registry.npmjs.org credential is
  * never sent to registry.npmjs.com.
  *
- * Only that fault is retried, once, after a short wait: a second try through
- * the same route would read the same cached answer. A signature or
- * attestation mismatch, any other npm error, or a non-JSON answer at any other
- * URL fails at once with npm's exit code, and the step passes only when one
- * whole `npm audit signatures` run exits 0. After the fault on the first try
- * the bad answer is also removed from npm's cache: setup-node saves that cache
- * after a successful job, so a passing retry must not leave it there. It is
- * removed the way npm's HTTP cache invalidates an entry, by deleting the key's
- * index bucket. `npm cache clean <key>` would not do: it hides the key from
- * npm's cache listing but not from its HTTP cache, and deletes the content, so
- * the next run fails with ENOENT on that URL (seen on 2026-12-02).
+ * That fault is retried once: another try through the same route would read
+ * the same cached answer. Before its retry the bad answer is also removed from
+ * npm's cache: setup-node saves that cache after a successful job, so a
+ * passing retry must not leave it there. It is removed the way npm's HTTP
+ * cache invalidates an entry, by deleting the key's index bucket. `npm cache
+ * clean <key>` would not do: it hides the key from npm's cache listing but not
+ * from its HTTP cache, and deletes the content, so the next run fails with
+ * ENOENT on that URL (seen on 2026-12-02).
+ *
+ * Everything else fails at once with npm's exit code: a signature or
+ * attestation mismatch (even beside one of those faults), any other npm error,
+ * a non-JSON answer at any other URL, a try that ended on a signal, and a
+ * fault on the third try. The step passes only when one whole `npm audit
+ * signatures` run exits 0. Each retry is logged with the fault that caused it
+ * and shown as a warning in the run's summary.
  */
 
 import { spawn } from 'node:child_process';
@@ -63,9 +80,10 @@ import { npmInvocation } from './npm-invocation.mts';
 
 /** The package.json script this step runs; it stays the one definition of the check. */
 export const SIGNATURES_SCRIPT = 'security:signatures';
-/** The first try and the one retry. */
-export const SIGNATURE_TRIES = 2;
-export const SIGNATURE_RETRY_DELAY_MS = 10_000;
+/** The wait before each retry: before try 2, then before try 3. */
+export const SIGNATURE_RETRY_DELAYS_MS: readonly number[] = [10_000, 20_000];
+/** The first try and one retry after each wait. */
+export const SIGNATURE_TRIES = SIGNATURE_RETRY_DELAYS_MS.length + 1;
 export const REGISTRY_HOST = 'registry.npmjs.org';
 export const ATTESTATION_BUNDLE_HOST = 'registry.npmjs.com';
 export const ATTESTATIONS_PATH_PREFIX = '/-/npm/v1/attestations/';
@@ -80,16 +98,93 @@ export interface AttestationFetchFault {
   readonly reason: string;
 }
 
+export interface TransientFetchFault {
+  /** npm's error code. */
+  readonly code: string;
+  /** npm's first message line for that error, or '' when it printed none. */
+  readonly detail: string;
+}
+
 const ESCAPE = String.fromCharCode(0x1b);
 const ANSI_SEQUENCE = new RegExp(`${ESCAPE}\\[[0-9;]*[A-Za-z]`, 'gu');
 const NPM_ERROR_LINE = /^npm error(?: (.*))?$/u;
 const NPM_ERROR_CODE = /^code (\S+)$/u;
+// npm's error fields, printed before its message lines.
+const NPM_ERROR_FIELD = /^(?:code|errno|syscall) \S+$/u;
 const INVALID_JSON = /^invalid json response body at (\S+) reason: ?(.*)$/u;
 const NPM_LOG_FILE_LINE = 'A complete log of this run can be found in';
 // What npm prints after a run that found a missing or invalid registry
 // signature or an invalid attestation ("Someone might have tampered ...").
 const VERIFICATION_FAILURE =
   /\b(?:invalid|missing) (?:registry signatures?|attestations?)\b|\btampered with\b/iu;
+
+// Node's socket and DNS errors and the timeouts of npm's HTTP agent
+// (@npmcli/agent), as npm prints them in its `code` line.
+const NETWORK_ERROR_CODES: readonly string[] = [
+  'EAI_AGAIN',
+  'ECONNABORTED',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'EHOSTDOWN',
+  'EHOSTUNREACH',
+  'ENETDOWN',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'EPIPE',
+  'ETIMEDOUT',
+  'ERR_SOCKET_CONNECTION_TIMEOUT',
+  'ECONNECTIONTIMEOUT',
+  'EIDLETIMEOUT',
+  'ERESPONSETIMEOUT',
+  'ETRANSFERTIMEOUT',
+];
+// HTTP statuses (npm prints them as E<status>) for a request the registry did
+// not serve this time: a request timeout, a rate limit and its server faults.
+// Cloudflare, which serves the registry, reports its origin's as 520 to 524.
+const REGISTRY_SERVER_ERROR_CODES: readonly string[] = [
+  'E408',
+  'E429',
+  'E500',
+  'E502',
+  'E503',
+  'E504',
+  'E520',
+  'E521',
+  'E522',
+  'E523',
+  'E524',
+];
+const TRANSIENT_ERROR_CODES = new Set([...NETWORK_ERROR_CODES, ...REGISTRY_SERVER_ERROR_CODES]);
+// npm's fetch messages for a request or a response body the network broke off.
+// npm keeps the code FETCH_ERROR when the cause had no code of its own.
+const FETCH_NETWORK_FAILURE =
+  /^(?:request to \S+ failed, reason: (?<request>.+)|Invalid response body while trying to fetch \S+: (?<body>.+)|network timeout at: \S+|Response timeout while trying to fetch \S+ \(over \d+ms\))$/u;
+// A cause that names a network failure: one of those codes, or Node's and
+// npm's wording for a dropped or timed-out connection.
+const NETWORK_FAILURE_REASON = new RegExp(
+  `\\b(?:${NETWORK_ERROR_CODES.join('|')})\\b|\\bsocket hang up\\b|` +
+    '\\bnetwork socket disconnected\\b|\\btime(?:out|d out)\\b',
+  'iu',
+);
+
+/**
+ * npm's `npm error` lines without that prefix, or null when the output shows a
+ * verification failure: such a run is never retried, whatever else it printed.
+ */
+function npmErrorLines(output: string): string[] | null {
+  const text = output.replace(ANSI_SEQUENCE, '');
+  if (VERIFICATION_FAILURE.test(text)) return null;
+  return text.split(/\r\n|\r|\n/u).flatMap((line) => {
+    const match = NPM_ERROR_LINE.exec(line);
+    return match ? [match[1] ?? ''] : [];
+  });
+}
+
+/** npm's one error code, or undefined when it printed none or more than one. */
+function onlyErrorCode(errorLines: readonly string[]): string | undefined {
+  const codes = errorLines.flatMap((line) => NPM_ERROR_CODE.exec(line)?.[1] ?? []);
+  return codes.length === 1 ? codes[0] : undefined;
+}
 
 function isRegistryAttestationUrl(value: string): boolean {
   let url: URL;
@@ -117,15 +212,8 @@ function isRegistryAttestationUrl(value: string): boolean {
  * through the retry's proxy), and no verification failure in the output.
  */
 export function findAttestationFetchFault(output: string): AttestationFetchFault | null {
-  const text = output.replace(ANSI_SEQUENCE, '');
-  if (VERIFICATION_FAILURE.test(text)) return null;
-
-  const errorLines = text.split(/\r\n|\r|\n/u).flatMap((line) => {
-    const match = NPM_ERROR_LINE.exec(line);
-    return match ? [match[1] ?? ''] : [];
-  });
-  const codes = errorLines.flatMap((line) => NPM_ERROR_CODE.exec(line)?.[1] ?? []);
-  if (codes.length !== 1 || codes[0] !== 'FETCH_ERROR') return null;
+  const errorLines = npmErrorLines(output);
+  if (errorLines === null || onlyErrorCode(errorLines) !== 'FETCH_ERROR') return null;
 
   const index = errorLines.findIndex((line) => INVALID_JSON.test(line));
   const match = index < 0 ? null : INVALID_JSON.exec(errorLines[index] ?? '');
@@ -141,6 +229,35 @@ export function findAttestationFetchFault(output: string): AttestationFetchFault
     .trim()
     .replaceAll('\n', '\\n');
   return { url, reason };
+}
+
+function namesNetworkFailure(message: string): boolean {
+  const match = FETCH_NETWORK_FAILURE.exec(message);
+  if (match === null) return false;
+  const reason = match.groups?.request ?? match.groups?.body;
+  return reason === undefined || NETWORK_FAILURE_REASON.test(reason);
+}
+
+/**
+ * A network or registry-server fault, or null for every other result. It needs
+ * npm's one error code to be one of `TRANSIENT_ERROR_CODES`, or FETCH_ERROR
+ * with a message that names a network failure, and no verification failure in
+ * the output. The registry's attestation fault is not one: its FETCH_ERROR
+ * message is "invalid json response body".
+ */
+export function findTransientFetchFault(output: string): TransientFetchFault | null {
+  const errorLines = npmErrorLines(output);
+  const code = errorLines === null ? undefined : onlyErrorCode(errorLines);
+  if (errorLines === null || code === undefined) return null;
+
+  const messages = errorLines.filter(
+    (line) => line !== '' && !NPM_ERROR_FIELD.test(line) && !line.startsWith(NPM_LOG_FILE_LINE),
+  );
+  if (code === 'FETCH_ERROR') {
+    const detail = messages.find(namesNetworkFailure);
+    return detail === undefined ? null : { code, detail };
+  }
+  return TRANSIENT_ERROR_CODES.has(code) ? { code, detail: messages[0] ?? '' } : null;
 }
 
 /** The npm settings the retry passes to `npm audit signatures` after `--`. */
@@ -349,10 +466,10 @@ export interface NpmRun {
 }
 
 export interface SignatureCheck {
-  /** `npm run security:signatures`, unchanged. */
-  readonly runFirstTry: () => Promise<NpmRun>;
-  /** The same script through the attestation proxy with an empty npm cache. */
-  readonly runRetry: () => Promise<NpmRun>;
+  /** `npm run security:signatures`, unchanged: every try until the attestation fault. */
+  readonly runPlain: () => Promise<NpmRun>;
+  /** The same script through the attestation proxy with an empty npm cache: every later try. */
+  readonly runThroughProxy: () => Promise<NpmRun>;
   /** Removes npm's cached copy of a bad answer and says what happened, for the log. */
   readonly forgetCachedAnswer: (url: string) => Promise<string>;
   readonly wait: (milliseconds: number) => Promise<void>;
@@ -365,47 +482,95 @@ function failureExitCode(run: NpmRun): number {
   return run.exitCode !== null && run.exitCode !== 0 ? run.exitCode : 1;
 }
 
-/** Runs the check and returns the step's exit code. */
-export async function verifyRegistrySignatures(check: SignatureCheck): Promise<number> {
-  const first = await check.runFirstTry();
-  if (first.exitCode === 0) return 0;
+const RERUN_HINT =
+  'a rerun of the failed job runs on a new runner, which may reach a CDN location without ' +
+  'the bad copy.';
 
-  const fault = first.signal === null ? findAttestationFetchFault(first.output) : null;
-  if (fault === null) {
-    check.log(
-      `${LOG_PREFIX} Not retried: try 1 of ${SIGNATURE_TRIES} failed with something other than ` +
-        "the registry's attestation fault (FETCH_ERROR, invalid json response body at a " +
-        `${REGISTRY_HOST} attestation bundle URL).`,
-    );
-    return failureExitCode(first);
-  }
-
-  check.log(`${LOG_PREFIX} ${await check.forgetCachedAnswer(fault.url)}`);
-  const message =
-    `Try 1 of ${SIGNATURE_TRIES} failed only because the registry answered ${fault.url} ` +
-    `with a body that is not JSON (${fault.reason}), and npm stopped before it reported any ` +
-    `signature or attestation result. Retrying once in ${SIGNATURE_RETRY_DELAY_MS / 1_000} s, ` +
-    `reading the attestation bundles from ${ATTESTATION_BUNDLE_HOST} through a loopback proxy ` +
-    'with an empty npm cache; the signing keys still come from Sigstore TUF.';
+function announceRetry(check: SignatureCheck, message: string): void {
   check.log(`${LOG_PREFIX} ${message}`);
   check.annotate(message);
-  await check.wait(SIGNATURE_RETRY_DELAY_MS);
+}
 
-  const retry = await check.runRetry();
-  if (retry.exitCode === 0) {
-    check.log(`${LOG_PREFIX} Try 2 of ${SIGNATURE_TRIES} passed.`);
-    return 0;
+/** Runs the check and returns the step's exit code. */
+export async function verifyRegistrySignatures(check: SignatureCheck): Promise<number> {
+  let throughProxy = false;
+  for (let tryNumber = 1; ; tryNumber += 1) {
+    const result = await (throughProxy ? check.runThroughProxy() : check.runPlain());
+    const thisTry = `Try ${tryNumber} of ${SIGNATURE_TRIES}`;
+    if (result.exitCode === 0) {
+      if (tryNumber > 1) check.log(`${LOG_PREFIX} ${thisTry} passed.`);
+      return 0;
+    }
+    // A try that ended on a signal is final, whatever it printed.
+    const output = result.signal === null ? result.output : '';
+    // The wait before the next try; undefined after the last one.
+    const delay = SIGNATURE_RETRY_DELAYS_MS[tryNumber - 1];
+
+    const attestationFault = findAttestationFetchFault(output);
+    if (attestationFault !== null) {
+      const { url, reason } = attestationFault;
+      if (throughProxy) {
+        check.log(
+          `${LOG_PREFIX} ${thisTry} failed with the same fault at ${url} (${reason}). No retry ` +
+            'is left for that fault: another try through the same route would read the same ' +
+            `copy, and ${RERUN_HINT}`,
+        );
+        return failureExitCode(result);
+      }
+      if (delay === undefined) {
+        check.log(
+          `${LOG_PREFIX} ${thisTry} failed with the registry's attestation fault at ${url} ` +
+            `(${reason}). No retry is left; ${RERUN_HINT}`,
+        );
+        return failureExitCode(result);
+      }
+      check.log(`${LOG_PREFIX} ${await check.forgetCachedAnswer(url)}`);
+      announceRetry(
+        check,
+        `${thisTry} failed only because the registry answered ${url} with a body that is not ` +
+          `JSON (${reason}), and npm stopped before it reported any signature or attestation ` +
+          `result. Retrying in ${delay / 1_000} s, reading the attestation bundles from ` +
+          `${ATTESTATION_BUNDLE_HOST} through a loopback proxy with an empty npm cache; the ` +
+          'signing keys still come from Sigstore TUF.',
+      );
+      await check.wait(delay);
+      throughProxy = true;
+      continue;
+    }
+
+    const transientFault = findTransientFetchFault(output);
+    if (transientFault !== null) {
+      const { code, detail } = transientFault;
+      const fault =
+        'a network or registry-server fault ' +
+        `(npm error code ${code}${detail === '' ? '' : `: ${detail}`})`;
+      if (delay === undefined) {
+        check.log(`${LOG_PREFIX} ${thisTry} failed with ${fault}. No retry is left.`);
+        return failureExitCode(result);
+      }
+      announceRetry(
+        check,
+        `${thisTry} failed with ${fault}, and npm stopped before it reported any signature or ` +
+          `attestation result. Retrying in ${delay / 1_000} s` +
+          (throughProxy
+            ? ', again through the loopback proxy with an empty npm cache.'
+            : ' with the same npm command.'),
+      );
+      await check.wait(delay);
+      continue;
+    }
+
+    check.log(
+      tryNumber === 1
+        ? `${LOG_PREFIX} Not retried: try 1 of ${SIGNATURE_TRIES} failed with something other ` +
+            "than the registry's attestation fault (FETCH_ERROR, invalid json response body at " +
+            `a ${REGISTRY_HOST} attestation bundle URL) or a network or registry-server fault ` +
+            '(a socket, DNS or timeout error, or HTTP 408, 429, 500, 502 to 504 or 520 to 524).'
+        : `${LOG_PREFIX} ${thisTry} failed with something other than the registry's ` +
+            'attestation fault or a network or registry-server fault; that failure is final.',
+    );
+    return failureExitCode(result);
   }
-  const retryFault = retry.signal === null ? findAttestationFetchFault(retry.output) : null;
-  check.log(
-    retryFault === null
-      ? `${LOG_PREFIX} Try 2 of ${SIGNATURE_TRIES} failed with something other than the ` +
-          "registry's attestation fault; that failure is final."
-      : `${LOG_PREFIX} Try 2 of ${SIGNATURE_TRIES} failed with the same fault at ` +
-          `${retryFault.url} (${retryFault.reason}). No retry is left; a rerun of the failed ` +
-          'job runs on a new runner, which may reach a CDN location without the bad copy.',
-  );
-  return failureExitCode(retry);
 }
 
 interface NpmProcess extends NpmRun {
@@ -484,8 +649,8 @@ async function runRetryThroughProxy(): Promise<NpmRun> {
 
 async function main(): Promise<void> {
   process.exitCode = await verifyRegistrySignatures({
-    runFirstTry: () => runNpm(['run', SIGNATURES_SCRIPT], { echo: true }),
-    runRetry: runRetryThroughProxy,
+    runPlain: () => runNpm(['run', SIGNATURES_SCRIPT], { echo: true }),
+    runThroughProxy: runRetryThroughProxy,
     forgetCachedAnswer,
     wait: (milliseconds) =>
       new Promise<void>((resolveWait) => setTimeout(resolveWait, milliseconds)),

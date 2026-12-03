@@ -235,8 +235,8 @@ describe('CI quality and supply-chain gates', () => {
     expect(ciWorkflow).toContain('run: npm run security:audit -- --omit=dev');
 
     // CI runs the same package.json script through the wrapper that retries
-    // only the registry's non-JSON attestation answer, right after the audit
-    // and in the same job.
+    // only network and registry-server faults and the registry's non-JSON
+    // attestation answer, right after the audit and in the same job.
     expect(SIGNATURES_SCRIPT).toBe('security:signatures');
     const step = ciWorkflow
       .split('      - name: ')

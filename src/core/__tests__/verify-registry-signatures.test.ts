@@ -483,8 +483,8 @@ function fakeCheck(...runs: NpmRun[]): SignatureCheck & Recorder {
   return {
     events,
     logs,
-    runFirstTry: () => nextRun('npm'),
-    runRetry: () => nextRun('npm via proxy'),
+    runPlain: () => nextRun('npm'),
+    runThroughProxy: () => nextRun('npm via proxy'),
     forgetCachedAnswer: (url) => {
       events.push(`forget ${url}`);
       return Promise.resolve('Removed the cached answer.');

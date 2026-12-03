@@ -12,9 +12,10 @@ import {
   ATTESTATION_BUNDLE_HOST,
   REGISTRY_HOST,
   SIGNATURES_SCRIPT,
-  SIGNATURE_RETRY_DELAY_MS,
+  SIGNATURE_RETRY_DELAYS_MS,
   SIGNATURE_TRIES,
   findAttestationFetchFault,
+  findTransientFetchFault,
   npmCacheIndexBucket,
   npmCacheKey,
   removeCachedAnswer,
@@ -57,6 +58,43 @@ const NPM11_FAULT = [
     `reason: Unexpected token 'O', "OK" is not valid JSON`,
   'npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-01T01_34_50_000Z-debug-0.log',
   '',
+].join('\n');
+
+// CI's npm 11 on 2026-12-03 (main CI run 47080812500), when the body of a
+// packument stalled until npm's idle timeout; copied from the job log.
+const NPM11_IDLE_TIMEOUT = [
+  '',
+  '> musixquare@9.0.853 security:signatures',
+  '> npm audit signatures',
+  '',
+  'npm error code EIDLETIMEOUT',
+  'npm error errno EIDLETIMEOUT',
+  'npm error Invalid response body while trying to fetch https://registry.npmjs.org/mpg123-decoder: ' +
+    'Idle timeout reached for host `registry.npmjs.org:443`',
+  'npm error A complete log of this run can be found in: /home/runner/.npm/_logs/2026-12-03T09_57_15_446Z-debug-0.log',
+  '',
+].join('\n');
+const IDLE_TIMEOUT_DETAIL =
+  'Invalid response body while trying to fetch https://registry.npmjs.org/mpg123-decoder: ' +
+  'Idle timeout reached for host `registry.npmjs.org:443`';
+
+// npm's wording for a connection the network reset and for a registry server
+// error (lib/utils/error-message.js, npm-registry-fetch); the URLs are made up.
+const NETWORK_RESET = [
+  'npm error code ECONNRESET',
+  'npm error errno ECONNRESET',
+  'npm error network request to https://registry.npmjs.org/vite failed, reason: read ECONNRESET',
+  'npm error network This is a problem related to network connectivity.',
+  'npm error network In most cases you are behind a proxy or have bad network settings.',
+  'npm error network',
+  'npm error network If you are behind a proxy, please make sure that the',
+  "npm error network 'proxy' config is set properly.  See: 'npm help config'",
+  'npm error A complete log of this run can be found in: /home/runner/.npm/_logs/x-debug-0.log',
+].join('\n');
+const SERVICE_UNAVAILABLE = [
+  'npm error code E503',
+  `npm error 503 Service Unavailable - GET ${ATTESTATION_URL}`,
+  'npm error A complete log of this run can be found in: /home/runner/.npm/_logs/x-debug-0.log',
 ].join('\n');
 
 const PASSED = [
@@ -117,10 +155,10 @@ function faultAt(url: string, reason = `Unexpected token 'O', "OK" is not valid 
 }
 
 describe('registry signature check settings', () => {
-  it('pins the script, one retry after 10 s and the two registry hosts', () => {
+  it('pins the script, three tries with waits of 10 s and then 20 s, and the two registry hosts', () => {
     expect(SIGNATURES_SCRIPT).toBe('security:signatures');
-    expect(SIGNATURE_TRIES).toBe(2);
-    expect(SIGNATURE_RETRY_DELAY_MS).toBe(10_000);
+    expect(SIGNATURE_TRIES).toBe(3);
+    expect(SIGNATURE_RETRY_DELAYS_MS).toEqual([10_000, 20_000]);
     expect(REGISTRY_HOST).toBe('registry.npmjs.org');
     expect(ATTESTATION_BUNDLE_HOST).toBe('registry.npmjs.com');
     expect(ATTESTATIONS_PATH_PREFIX).toBe('/-/npm/v1/attestations/');
@@ -255,6 +293,165 @@ describe('registry attestation fault classification', () => {
   });
 });
 
+function fetchErrorWith(message: string): string {
+  return ['npm error code FETCH_ERROR', 'npm error errno FETCH_ERROR', `npm error ${message}`].join(
+    '\n',
+  );
+}
+
+describe('network and registry-server fault classification', () => {
+  it('recognizes the idle timeout CI npm printed on 2026-12-03, also in CRLF or coloured output', () => {
+    expect(findTransientFetchFault(NPM11_IDLE_TIMEOUT)).toEqual({
+      code: 'EIDLETIMEOUT',
+      detail: IDLE_TIMEOUT_DETAIL,
+    });
+    expect(findTransientFetchFault(NPM11_IDLE_TIMEOUT.replaceAll('\n', '\r\n'))).toEqual({
+      code: 'EIDLETIMEOUT',
+      detail: IDLE_TIMEOUT_DETAIL,
+    });
+    const escape = String.fromCharCode(0x1b);
+    const coloured = NPM11_IDLE_TIMEOUT.replaceAll(
+      'npm error',
+      `${escape}[31mnpm${escape}[39m ${escape}[41merror${escape}[49m`,
+    );
+    expect(findTransientFetchFault(coloured)?.code).toBe('EIDLETIMEOUT');
+  });
+
+  it('recognizes a connection the network reset and a registry server error', () => {
+    expect(findTransientFetchFault(NETWORK_RESET)).toEqual({
+      code: 'ECONNRESET',
+      detail: 'network request to https://registry.npmjs.org/vite failed, reason: read ECONNRESET',
+    });
+    expect(findTransientFetchFault(SERVICE_UNAVAILABLE)).toEqual({
+      code: 'E503',
+      detail: `503 Service Unavailable - GET ${ATTESTATION_URL}`,
+    });
+  });
+
+  it('recognizes every socket, DNS and timeout code and HTTP status it retries', () => {
+    for (const code of [
+      'EAI_AGAIN',
+      'ECONNABORTED',
+      'ECONNREFUSED',
+      'ECONNRESET',
+      'EHOSTDOWN',
+      'EHOSTUNREACH',
+      'ENETDOWN',
+      'ENETUNREACH',
+      'ENOTFOUND',
+      'EPIPE',
+      'ETIMEDOUT',
+      'ERR_SOCKET_CONNECTION_TIMEOUT',
+      'ECONNECTIONTIMEOUT',
+      'EIDLETIMEOUT',
+      'ERESPONSETIMEOUT',
+      'ETRANSFERTIMEOUT',
+      'E408',
+      'E429',
+      'E500',
+      'E502',
+      'E503',
+      'E504',
+      'E520',
+      'E521',
+      'E522',
+      'E523',
+      'E524',
+    ]) {
+      expect(findTransientFetchFault(`npm error code ${code}`)).toEqual({ code, detail: '' });
+    }
+  });
+
+  it('recognizes a FETCH_ERROR only when its message names a network failure', () => {
+    for (const message of [
+      `request to ${ATTESTATION_URL} failed, reason: socket hang up`,
+      'request to https://registry.npmjs.org/vite failed, reason: Client network socket ' +
+        'disconnected before secure TLS connection was established',
+      'request to https://registry.npmjs.org/vite failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org',
+      'Invalid response body while trying to fetch https://registry.npmjs.org/vite: read ECONNRESET',
+      `Invalid response body while trying to fetch https://registry.npmjs.org/vite: Idle timeout reached for host \`registry.npmjs.org:443\``,
+      'network timeout at: https://registry.npmjs.org/vite',
+      'Response timeout while trying to fetch https://registry.npmjs.org/vite (over 300000ms)',
+    ]) {
+      expect(findTransientFetchFault(fetchErrorWith(message))).toEqual({
+        code: 'FETCH_ERROR',
+        detail: message,
+      });
+    }
+    for (const message of [
+      // The registry's attestation fault keeps its own retry.
+      `invalid json response body at ${ATTESTATION_URL} reason: Unexpected token 'O', "OK" is not valid JSON`,
+      'invalid json response body at https://registry.npmjs.org/vite reason: Unexpected end of JSON input',
+      'request to https://registry.npmjs.org/vite failed, reason: unable to verify the first certificate',
+      'Invalid response body while trying to fetch https://registry.npmjs.org/vite: unexpected end of file',
+      'request to https://registry.npmjs.org/vite failed',
+      'socket hang up',
+    ]) {
+      expect(findTransientFetchFault(fetchErrorWith(message))).toBeNull();
+    }
+  });
+
+  it('never treats a verification failure as such a fault, even beside a network error', () => {
+    for (const output of [
+      INVALID_SIGNATURE,
+      INVALID_SIGNATURES,
+      INVALID_ATTESTATION,
+      INVALID_ATTESTATIONS,
+      MISSING_SIGNATURE,
+      MISSING_SIGNATURES,
+    ]) {
+      for (const fault of [NPM11_IDLE_TIMEOUT, NETWORK_RESET, SERVICE_UNAVAILABLE]) {
+        expect(findTransientFetchFault(`${output}\n${fault}`)).toBeNull();
+        expect(findTransientFetchFault(`${fault}\n${output}`)).toBeNull();
+      }
+    }
+    expect(
+      findTransientFetchFault(`${NETWORK_RESET}\nSomeone might have tampered with these packages`),
+    ).toBeNull();
+  });
+
+  it('leaves the attestation fault, every other npm error and a passing run alone', () => {
+    for (const output of [
+      '',
+      PASSED,
+      NPM12_FAULT,
+      NPM11_FAULT,
+      // The cache trap of `npm cache clean <key>` (2026-12-02).
+      [
+        'npm error code ENOENT',
+        'npm error syscall stat',
+        `npm error enoent Invalid response body while trying to fetch ${ATTESTATION_URL}: ENOENT: no such file or directory`,
+      ].join('\n'),
+      ['npm error code EINTEGRITY', 'npm error sha512-x integrity checksum failed'].join('\n'),
+      [
+        'npm error code E401',
+        'npm error 401 Unauthorized - GET https://registry.npmjs.org/vite',
+      ].join('\n'),
+      ['npm error code E403', 'npm error 403 Forbidden - GET https://registry.npmjs.org/vite'].join(
+        '\n',
+      ),
+      ['npm error code E404', 'npm error 404 Not Found - GET https://registry.npmjs.org/vite'].join(
+        '\n',
+      ),
+      'npm error code E501',
+      'npm error code E505',
+      'npm error code EINVALIDPROXY',
+      'npm error code CERT_HAS_EXPIRED',
+      'npm error code SELF_SIGNED_CERT_IN_CHAIN',
+      'npm error code ECONNRESETX',
+      'npm error found no installed dependencies to audit',
+      // Two codes: something besides the fault went wrong.
+      `${NETWORK_RESET}\nnpm error code E1`,
+      `${NPM11_IDLE_TIMEOUT}\n${SERVICE_UNAVAILABLE}`,
+      // Not npm's error lines: the fault text quoted elsewhere.
+      NPM11_IDLE_TIMEOUT.replaceAll('npm error ', 'npm warn '),
+      NPM11_IDLE_TIMEOUT.replaceAll('npm error ', ''),
+    ]) {
+      expect(findTransientFetchFault(output)).toBeNull();
+    }
+  });
+});
+
 interface Recorder {
   readonly events: string[];
   readonly logs: string[];
@@ -268,21 +465,26 @@ function run(
   return { exitCode, signal, output };
 }
 
-function fakeCheck(first: NpmRun, retry?: NpmRun): SignatureCheck & Recorder {
+/**
+ * Answers each try with the next of `runs` and records it: 'npm' for the plain
+ * command, 'npm via proxy' for a try through the attestation proxy. A try past
+ * the last run rejects.
+ */
+function fakeCheck(...runs: NpmRun[]): SignatureCheck & Recorder {
   const events: string[] = [];
   const logs: string[] = [];
+  const nextRun = (event: string): Promise<NpmRun> => {
+    events.push(event);
+    const next = runs.shift();
+    return next === undefined
+      ? Promise.reject(new Error(`unexpected ${event}`))
+      : Promise.resolve(next);
+  };
   return {
     events,
     logs,
-    runFirstTry: () => {
-      events.push('first try');
-      return Promise.resolve(first);
-    },
-    runRetry: () => {
-      events.push('retry');
-      if (retry === undefined) return Promise.reject(new Error('unexpected retry'));
-      return Promise.resolve(retry);
-    },
+    runPlain: () => nextRun('npm'),
+    runThroughProxy: () => nextRun('npm via proxy'),
     forgetCachedAnswer: (url) => {
       events.push(`forget ${url}`);
       return Promise.resolve('Removed the cached answer.');
@@ -296,7 +498,7 @@ function fakeCheck(first: NpmRun, retry?: NpmRun): SignatureCheck & Recorder {
       logs.push(line);
     },
     annotate: (message) => {
-      events.push(`annotate ${message.slice(0, 16)}`);
+      events.push(`annotate ${message.slice(0, 'Try 1'.length)}`);
     },
   };
 }
@@ -305,7 +507,7 @@ describe('registry signature retry decision', () => {
   it('passes on a clean first try without a retry or a log line', async () => {
     const check = fakeCheck(run(0, PASSED));
     await expect(verifyRegistrySignatures(check)).resolves.toBe(0);
-    expect(check.events).toEqual(['first try']);
+    expect(check.events).toEqual(['npm']);
   });
 
   it('fails at once on a verification failure or any other npm error, keeping its exit code', async () => {
@@ -313,51 +515,70 @@ describe('registry signature retry decision', () => {
       [INVALID_SIGNATURE, 1],
       [INVALID_ATTESTATION, 1],
       [MISSING_SIGNATURES, 1],
-      ['npm error code E500\nnpm error 500 Internal Server Error', 1],
-      ['npm error code ECONNRESET', 7],
+      ['npm error code E403\nnpm error 403 Forbidden - GET https://registry.npmjs.org/vite', 1],
+      ['npm error code EINTEGRITY', 7],
+      ['npm error found no installed dependencies to audit', 1],
     ] as const) {
       const check = fakeCheck(run(exitCode, output));
       await expect(verifyRegistrySignatures(check)).resolves.toBe(exitCode);
-      expect(check.events).toEqual(['first try', 'log']);
-      expect(check.logs[0]).toContain('Not retried: try 1 of 2 failed with something other than');
+      expect(check.events).toEqual(['npm', 'log']);
+      expect(check.logs[0]).toContain(
+        `Not retried: try 1 of ${SIGNATURE_TRIES} failed with something other than`,
+      );
+    }
+  });
+
+  it('does not retry a verification failure, even beside a network or registry-server fault', async () => {
+    for (const output of [
+      `${INVALID_SIGNATURE}\n${NPM11_IDLE_TIMEOUT}`,
+      `${NETWORK_RESET}\n${INVALID_ATTESTATIONS}`,
+      `${MISSING_SIGNATURE}\n${SERVICE_UNAVAILABLE}`,
+    ]) {
+      const check = fakeCheck(run(1, output));
+      await expect(verifyRegistrySignatures(check)).resolves.toBe(1);
+      expect(check.events).toEqual(['npm', 'log']);
     }
   });
 
   it('does not retry a first try that ended on a signal, whatever it printed', async () => {
-    const check = fakeCheck(run(null, NPM12_FAULT, 'SIGTERM'));
-    await expect(verifyRegistrySignatures(check)).resolves.toBe(1);
-    expect(check.events).toEqual(['first try', 'log']);
+    for (const output of [NPM12_FAULT, NPM11_IDLE_TIMEOUT, NETWORK_RESET]) {
+      const check = fakeCheck(run(null, output, 'SIGTERM'));
+      await expect(verifyRegistrySignatures(check)).resolves.toBe(1);
+      expect(check.events).toEqual(['npm', 'log']);
+    }
   });
 
   it('removes the cached bad answer, logs the reason, waits 10 s and passes on the retry', async () => {
     const check = fakeCheck(run(1, NPM12_FAULT), run(0, PASSED));
     await expect(verifyRegistrySignatures(check)).resolves.toBe(0);
     expect(check.events).toEqual([
-      'first try',
+      'npm',
       `forget ${ATTESTATION_URL}`,
       'log',
       'log',
-      'annotate Try 1 of 2 faile',
+      'annotate Try 1',
       'wait 10000',
-      'retry',
+      'npm via proxy',
       'log',
     ]);
     expect(check.logs[0]).toBe('[registry signatures] Removed the cached answer.');
     expect(check.logs[1]).toContain(
-      `Try 1 of 2 failed only because the registry answered ${ATTESTATION_URL} with a body ` +
-        `that is not JSON (Unexpected token 'O', "OK\\n" is not valid JSON)`,
+      `Try 1 of ${SIGNATURE_TRIES} failed only because the registry answered ${ATTESTATION_URL} ` +
+        `with a body that is not JSON (Unexpected token 'O', "OK\\n" is not valid JSON)`,
     );
     expect(check.logs[1]).toContain('the signing keys still come from Sigstore TUF');
-    expect(check.logs[2]).toBe('[registry signatures] Try 2 of 2 passed.');
+    expect(check.logs[2]).toBe(`[registry signatures] Try 2 of ${SIGNATURE_TRIES} passed.`);
   });
 
   it('retries once only: the same fault again is final', async () => {
     const retryFault = faultAt('http://registry.npmjs.org/-/npm/v1/attestations/vite@8.3.8');
     const check = fakeCheck(run(1, NPM11_FAULT), run(1, retryFault));
     await expect(verifyRegistrySignatures(check)).resolves.toBe(1);
-    expect(check.events.filter((event) => event === 'retry')).toHaveLength(1);
+    expect(check.events.filter((event) => event === 'npm via proxy')).toHaveLength(1);
     expect(check.events.filter((event) => event.startsWith('forget '))).toHaveLength(1);
-    expect(check.logs.at(-1)).toContain('Try 2 of 2 failed with the same fault at http://');
+    expect(check.logs.at(-1)).toContain(
+      `Try 2 of ${SIGNATURE_TRIES} failed with the same fault at http://`,
+    );
     expect(check.logs.at(-1)).toContain('No retry is left');
   });
 
@@ -370,13 +591,157 @@ describe('registry signature retry decision', () => {
     ] as const) {
       const check = fakeCheck(run(1, NPM12_FAULT), retry);
       await expect(verifyRegistrySignatures(check)).resolves.toBe(expected);
-      expect(check.events.filter((event) => event === 'retry')).toHaveLength(1);
+      expect(check.events.filter((event) => event === 'npm via proxy')).toHaveLength(1);
     }
     const check = fakeCheck(run(1, NPM12_FAULT), run(1, INVALID_SIGNATURE));
     await verifyRegistrySignatures(check);
     expect(check.logs.at(-1)).toContain(
-      "Try 2 of 2 failed with something other than the registry's attestation fault",
+      `Try 2 of ${SIGNATURE_TRIES} failed with something other than the registry's attestation fault`,
     );
+  });
+
+  it('retries the idle timeout CI hit on 2026-12-03 with the same command after 10 s', async () => {
+    const check = fakeCheck(run(1, NPM11_IDLE_TIMEOUT), run(0, PASSED));
+    await expect(verifyRegistrySignatures(check)).resolves.toBe(0);
+    expect(check.events).toEqual(['npm', 'log', 'annotate Try 1', 'wait 10000', 'npm', 'log']);
+    expect(check.logs[0]).toBe(
+      '[registry signatures] Try 1 of 3 failed with a network or registry-server fault ' +
+        `(npm error code EIDLETIMEOUT: ${IDLE_TIMEOUT_DETAIL}), and npm stopped before it ` +
+        'reported any signature or attestation result. Retrying in 10 s with the same npm command.',
+    );
+    expect(check.logs[1]).toBe('[registry signatures] Try 2 of 3 passed.');
+  });
+
+  it('retries a reset connection and a registry server error the same way', async () => {
+    for (const output of [NETWORK_RESET, SERVICE_UNAVAILABLE, 'npm error code ECONNRESET']) {
+      const check = fakeCheck(run(1, output), run(0, PASSED));
+      await expect(verifyRegistrySignatures(check)).resolves.toBe(0);
+      expect(check.events).toEqual(['npm', 'log', 'annotate Try 1', 'wait 10000', 'npm', 'log']);
+    }
+    const check = fakeCheck(run(1, NETWORK_RESET), run(0, PASSED));
+    await verifyRegistrySignatures(check);
+    expect(check.logs[0]).toContain(
+      'Try 1 of 3 failed with a network or registry-server fault (npm error code ECONNRESET: ' +
+        'network request to https://registry.npmjs.org/vite failed, reason: read ECONNRESET)',
+    );
+  });
+
+  it('waits 10 s and then 20 s, and passes when the fault clears on the third try', async () => {
+    const check = fakeCheck(run(1, NETWORK_RESET), run(1, SERVICE_UNAVAILABLE), run(0, PASSED));
+    await expect(verifyRegistrySignatures(check)).resolves.toBe(0);
+    expect(check.events).toEqual([
+      'npm',
+      'log',
+      'annotate Try 1',
+      'wait 10000',
+      'npm',
+      'log',
+      'annotate Try 2',
+      'wait 20000',
+      'npm',
+      'log',
+    ]);
+    expect(check.logs[1]).toContain(
+      'Try 2 of 3 failed with a network or registry-server fault (npm error code E503: ' +
+        `503 Service Unavailable - GET ${ATTESTATION_URL})`,
+    );
+    expect(check.logs[1]).toContain('Retrying in 20 s with the same npm command.');
+    expect(check.logs[2]).toBe('[registry signatures] Try 3 of 3 passed.');
+  });
+
+  it('fails with npm exit code when the fault persists past the third try', async () => {
+    const check = fakeCheck(
+      run(1, NPM11_IDLE_TIMEOUT),
+      run(1, NETWORK_RESET),
+      run(7, NPM11_IDLE_TIMEOUT),
+    );
+    await expect(verifyRegistrySignatures(check)).resolves.toBe(7);
+    expect(check.events.filter((event) => event === 'npm')).toHaveLength(3);
+    expect(check.events.filter((event) => event.startsWith('wait '))).toEqual([
+      'wait 10000',
+      'wait 20000',
+    ]);
+    expect(check.logs.at(-1)).toBe(
+      '[registry signatures] Try 3 of 3 failed with a network or registry-server fault ' +
+        `(npm error code EIDLETIMEOUT: ${IDLE_TIMEOUT_DETAIL}). No retry is left.`,
+    );
+  });
+
+  it('stops when a retry shows a verification failure, an unknown error or a signal', async () => {
+    for (const [retry, expected] of [
+      [run(1, `${INVALID_SIGNATURE}\n${NETWORK_RESET}`), 1],
+      [run(1, INVALID_ATTESTATIONS), 1],
+      [run(3, 'npm error code EINTEGRITY'), 3],
+      [run(null, NETWORK_RESET, 'SIGKILL'), 1],
+    ] as const) {
+      const check = fakeCheck(run(1, NPM11_IDLE_TIMEOUT), retry);
+      await expect(verifyRegistrySignatures(check)).resolves.toBe(expected);
+      expect(check.events.filter((event) => event === 'npm')).toHaveLength(2);
+      expect(check.logs.at(-1)).toBe(
+        "[registry signatures] Try 2 of 3 failed with something other than the registry's " +
+          'attestation fault or a network or registry-server fault; that failure is final.',
+      );
+    }
+  });
+
+  it('keeps the proxy after the attestation fault, and takes it when that fault follows a network fault', async () => {
+    const proxyReset = NETWORK_RESET.replace(
+      'https://registry.npmjs.org/vite',
+      'http://registry.npmjs.org/vite',
+    );
+    const afterFault = fakeCheck(run(1, NPM12_FAULT), run(1, proxyReset), run(0, PASSED));
+    await expect(verifyRegistrySignatures(afterFault)).resolves.toBe(0);
+    expect(afterFault.events).toEqual([
+      'npm',
+      `forget ${ATTESTATION_URL}`,
+      'log',
+      'log',
+      'annotate Try 1',
+      'wait 10000',
+      'npm via proxy',
+      'log',
+      'annotate Try 2',
+      'wait 20000',
+      'npm via proxy',
+      'log',
+    ]);
+    expect(afterFault.logs[2]).toContain(
+      'Retrying in 20 s, again through the loopback proxy with an empty npm cache.',
+    );
+
+    const beforeFault = fakeCheck(run(1, NPM11_IDLE_TIMEOUT), run(1, NPM12_FAULT), run(0, PASSED));
+    await expect(verifyRegistrySignatures(beforeFault)).resolves.toBe(0);
+    expect(beforeFault.events).toEqual([
+      'npm',
+      'log',
+      'annotate Try 1',
+      'wait 10000',
+      'npm',
+      `forget ${ATTESTATION_URL}`,
+      'log',
+      'log',
+      'annotate Try 2',
+      'wait 20000',
+      'npm via proxy',
+      'log',
+    ]);
+    expect(beforeFault.logs[2]).toContain(`Try 2 of 3 failed only because the registry answered`);
+    expect(beforeFault.logs[2]).toContain('Retrying in 20 s, reading the attestation bundles');
+  });
+
+  it('does not retry the attestation fault on the last try', async () => {
+    const check = fakeCheck(
+      run(1, NETWORK_RESET),
+      run(1, SERVICE_UNAVAILABLE),
+      run(1, NPM12_FAULT),
+    );
+    await expect(verifyRegistrySignatures(check)).resolves.toBe(1);
+    expect(check.events.filter((event) => event === 'npm')).toHaveLength(3);
+    expect(check.events.filter((event) => event.startsWith('forget '))).toEqual([]);
+    expect(check.logs.at(-1)).toContain(
+      `Try 3 of 3 failed with the registry's attestation fault at ${ATTESTATION_URL}`,
+    );
+    expect(check.logs.at(-1)).toContain('No retry is left');
   });
 });
 

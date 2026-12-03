@@ -5912,9 +5912,11 @@ get a record only if a change adds a second machine:
   "a running restore that missed its clock wait" (the first sample restores with no heartbeat or
   clock request of its own; the room's checkpoint at that sample; a newer live COMMIT plays
   instead; nothing after a stop or a room change; nothing past the longest wait; a COMMIT's miss
-  through its recovery heartbeat) and `runtime-entry-readiness.test.ts` "starts the track download
-  at the first clock sample after the entry and first heartbeat restores missed the clock, with no
-  heartbeat of its own". A second machine on a missed playback clock wait needs a record.
+  through its recovery heartbeat), `playback-snapshot-share-ownership.test.ts` "does not restore at
+  the first clock sample once a share went live while the missed restore waited for it" and
+  `runtime-entry-readiness.test.ts` "starts the track download at the first clock sample after the
+  entry and first heartbeat restores missed the clock, with no heartbeat of its own". A second
+  machine on a missed playback clock wait needs a record.
 
 ## Before adding a flow
 

@@ -1270,9 +1270,9 @@ describe('coordinator-free PRO server channel', () => {
       const socket = await openBridge(bridge);
       const harness = createSnapshotPlaybackController();
       const { controller, current, commit, runHeartbeat, unregister } = harness;
-      // The runtime restores each heartbeat's snapshot.
+      // The runtime restores each heartbeat's snapshot without awaiting it.
       runHeartbeat.mockImplementation(async () => {
-        void controller.restorePersistedPlayback(current);
+        controller.restorePersistedPlayback(current).catch(() => undefined);
       });
       try {
         controller.acceptCommit({

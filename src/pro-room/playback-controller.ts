@@ -20,6 +20,7 @@ import {
 import type { ProRoomPlaybackCheckpoint, ProRoomSnapshot } from './contracts.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
+  PRO_ROOM_CLOCK_WAIT_MAX_MS,
   acquireProRoomServerClock,
   captureProRoomServerClockSnapshot,
   getProRoomServerNow,
@@ -332,8 +333,12 @@ function createImplementation(
   >();
   const durationReportRequests = new Set<AbortController>();
   const clockRequests = new Map<AbortController, number>();
+  // The clock recovery after a missed clock wait: a COMMIT's one early
+  // heartbeat (retryClockRecovery) and a running restore's one wait for the
+  // first clock sample (restoreAtFirstClockSample).
   let clockRecoveryTimer: string | null = null;
   let clockRecoveryRevision = -1;
+  let restoreClockWait: object | null = null;
   // Recent participant-local YouTube preparation durations. They only size the
   // planned rejoin lead; media timing itself is never learned from them.
   const localYouTubePreparationSamples: number[] = [];
@@ -481,6 +486,43 @@ function createImplementation(
       },
       250,
     );
+  }
+
+  /**
+   * A running restore whose own clock wait missed (restorePersistedPlayback)
+   * is owed to the first clock sample the connection already scheduled (its
+   * opening burst or its 30 s refresh). Before, it waited for the next
+   * presence heartbeat, so a device entering a playing room stayed silent up
+   * to 15 s (found after 9.0.852). The wait is passive and sends no request;
+   * only one runs, since it restores whatever the canonical snapshot holds at
+   * that sample, as the next heartbeat would. It ends at the sample, at the
+   * clock's longest passive wait, or when cancelClockRequests ends it (a newer
+   * revision, a channel recovery, a room change or a stop).
+   */
+  function restoreAtFirstClockSample(revision: number, isCurrent: () => boolean): void {
+    if (restoreClockWait !== null || !isCurrent()) return;
+    const wait = {};
+    restoreClockWait = wait;
+    const settle = (clock: ProRoomClockSnapshot | null): void => {
+      if (restoreClockWait !== wait) return;
+      restoreClockWait = null;
+      const snapshot = ports.getCanonicalSnapshot();
+      if (!clock || !snapshot || !isCurrent()) return;
+      recordProStartObservation('playback-clock-retry', {
+        revision,
+        purpose: 'restore',
+        outcome: 'retry',
+      });
+      void restorePersistedPlayback(snapshot).catch((error) => {
+        log.warn('[PRO Playback] Restore at the first clock sample failed', error);
+      });
+    };
+    void acquirePlaybackClock({
+      revision,
+      purpose: 'restore',
+      isCurrent,
+      timeoutMs: PRO_ROOM_CLOCK_WAIT_MAX_MS,
+    }).then(settle, () => settle(null));
   }
 
   function resetDurationReports(): void {
@@ -2510,7 +2552,24 @@ function createImplementation(
             timeoutMs: PLAYBACK_RECONCILIATION_CLOCK_WAIT_MS,
           })
         : null;
-    if (snapshot.playback.state === 'playing' && !clock) return;
+    if (snapshot.playback.state === 'playing' && !clock) {
+      const playback = snapshot.playback;
+      // A checkpoint this device has yet to start waits for the first clock
+      // sample instead of the next heartbeat.
+      if (
+        restoreIsCurrent() &&
+        ports.isPlaylistLeaseCurrent(lease) &&
+        playback.revision > state.lastAppliedRevision &&
+        playback.revision >= state.highestKnownRevision &&
+        !hasNewerServerPlaybackTransition(playback.revision)
+      ) {
+        restoreAtFirstClockSample(
+          playback.revision,
+          () => snapshotOwner() && ports.isPlaylistLeaseCurrent(lease),
+        );
+      }
+      return;
+    }
     if (!restoreIsCurrent() || !ports.isPlaylistLeaseCurrent(lease)) return;
     if (snapshot.playback.revision === state.lastAppliedRevision) {
       await recoverCancelledAppliedPlaybackCheckpoint(

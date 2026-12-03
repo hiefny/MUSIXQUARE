@@ -31,7 +31,12 @@ const CLOCK_READY_EXCESS_DELAY_MS = 20;
 // caller still meets its deadline when the timer fires up to this much late.
 const CLOCK_READY_DEADLINE_ALLOWANCE_MS = 20;
 const CLOCK_READY_FRESHNESS_MS = 5_000;
-const CLOCK_WAIT_MAX_MS = 10_000;
+/**
+ * The longest any clock acquisition waits (each caller's budget is cut to it).
+ * A playback restore that missed its own clock wait waits this long for the
+ * first sample the connection already scheduled (playback-controller.ts).
+ */
+export const PRO_ROOM_CLOCK_WAIT_MAX_MS = 10_000;
 const CLOCK_CANDIDATE_MAX_AGE_MS = 60_000;
 const CLOCK_CANDIDATE_LIMIT = 16;
 const CLOCK_LATE_RESPONSE_MAX_AGE_MS = 5_000;
@@ -455,7 +460,7 @@ export class ServerProRoomNetworkBridge implements ProRoomTransportBridge {
         Date.now() + selected.offsetMs <= serverDeadlineAtMs ? selected : null,
       );
     }
-    const timeoutMs = Math.max(0, Math.min(CLOCK_WAIT_MAX_MS, options.timeoutMs));
+    const timeoutMs = Math.max(0, Math.min(PRO_ROOM_CLOCK_WAIT_MAX_MS, options.timeoutMs));
     if (timeoutMs === 0) return Promise.resolve(null);
     const generation = this.#generation;
     return new Promise<ProRoomClockSnapshot | null>((resolve) => {

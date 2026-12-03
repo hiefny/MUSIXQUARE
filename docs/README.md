@@ -96,6 +96,29 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.853 / v853 train: a playing PRO room's restore that misses its 1 s clock wait restores at the first clock
+  sample instead of waiting for the next heartbeat (2026-12-03)](design/app-9-0-853-train-2026-12-03.md): before deploy,
+  on the branch `agent/pro-restore-first-clock` (four commits over main `a976c082`, #662); target `app` (6 App runtime
+  paths, the other five Workers 0, no dependency change); the version bump `32a54125` is the last runtime commit, and
+  the App build floor stays 851. App 9.0.852 showed a connecting loader while a PRO room entry waited but did not
+  shorten the wait: a playing room's snapshot restore waits at most 1 s for one passive clock sample, and when that wait
+  missed it scheduled nothing, so the track download waited for the next presence heartbeat's restore, up to about 16 s
+  after the entry. Such a restore, for a checkpoint this device has not started, is now owed to the first clock sample
+  the connection already scheduled (`restoreAtFirstClockSample` in `src/pro-room/playback-controller.ts`): one passive
+  wait at a time, with no heartbeat or clock request of its own, for at most `PRO_ROOM_CLOCK_WAIT_MAX_MS` (10 s, now
+  exported from its home `src/pro-room/network-bridge.ts`). At the sample it restores the canonical snapshot as the
+  next heartbeat would, so a newer revision or PREPARE, RO-21's hold, a live share, a channel recovery, a room change
+  and a stop end or refuse it as before. The owner had left the fix for after the 2026-12-06 PRO session and on the
+  morning of 2026-12-03 asked for it to ship once the other sessions finished. Every code change came after a failing
+  test (five of eight rows failed first, and a ninth row pins a live share), and the registry lists the controller's
+  clock recovery under checked side flows. The final local gate at the bump `32a54125`
+  (2026-12-03 09:47 to 10:28 KST) passed all 52 steps: 831 unit files with 20,876 passed and 1 skipped, 11 related
+  Chromium e2e files with 82 passed and 3 skipped, the WebKit lane with 265 passed and 34 skipped, the WebKit service
+  worker smoke, the candidate with 20 passed and 11 skipped and 101 critical paths, with nothing failed or flaky. Left as limits: nothing was checked on real devices and
+  no entry time was measured; no e2e reaches this path, because the e2e PRO socket stubs answer the old clock shape; a
+  device whose scheduled samples are all lost for 10 s still waits for a later heartbeat; a ticket in the entry answer
+  and no bootstrap read for a link without a claim would each save a round trip and are left as follow-ups (protocol
+  changes).
 - [App 9.0.852 / v852 train: a page that finds a new version reads the App build floor first and a page below the floor
   gets the forced update dialog from the start, a page that was away offers the update after its return, and the owner's
   requests before the deploy (Korean PRO upload status that says finishing, the keep-open notice once per device when

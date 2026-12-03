@@ -265,6 +265,30 @@ describe('PRO snapshot restoration and system audio ownership', () => {
     expect(prepare).toHaveBeenCalledOnce();
   });
 
+  it('does not restore at the first clock sample once a share went live while the missed restore waited for it', async () => {
+    const clockWaits: Array<(calibrated: boolean) => void> = [];
+    vi.mocked(serverClock.isProRoomServerClockCalibrated).mockReturnValue(false);
+    vi.mocked(serverClock.proRoomServerBridge.waitForFreshClockCalibration).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          clockWaits.push(resolve);
+        }),
+    );
+    const { controller, snapshot, prepare, commit } = setup(checkpoint('playing'));
+    // The restore's own wait misses; it then waits for the first clock sample.
+    const restore = controller.restorePersistedPlayback(snapshot);
+    await vi.waitFor(() => expect(clockWaits).toHaveLength(1));
+    clockWaits[0]!(false);
+    await restore;
+    await vi.waitFor(() => expect(clockWaits).toHaveLength(2));
+    observeShare('live');
+    observeShare('idle');
+    clockWaits[1]!(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(prepare).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it.each(['stop', 'reset'] as const)(
     'retires a clock wait across %s even when the external room lease remains unchanged',
     async (boundary) => {

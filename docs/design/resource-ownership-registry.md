@@ -5897,6 +5897,26 @@ get a record only if a change adds a second machine:
   controller" (one entry attempt, no fenced close). The in-room re-entry after an expired presence
   (`recoverTerminalSession` in `src/pro-room/runtime.ts`, RO-29) runs in a room, never beside a Start
   screen entry of the same tab. A second machine on an entry operation needs a record.
+- PRO playback clock recovery (`src/pro-room/playback-controller.ts`, checked 2026-12-03 on `main`
+  `b7a04911`): the controller is the one owner of what follows a missed playback clock wait, and
+  `cancelClockRequests` ends both of its steps (a newer revision, a control-channel recovery, a
+  room change or a stop). A COMMIT whose wait (`PLAYBACK_COMMIT_CLOCK_WAIT_MS`) missed gets one
+  forced heartbeat 250 ms later per revision (`retryClockRecovery`). A running snapshot restore
+  whose own wait (`PLAYBACK_RECONCILIATION_CLOCK_WAIT_MS`) missed, for a checkpoint this device has
+  not started, is owed to the first clock sample the connection already scheduled
+  (`restoreAtFirstClockSample`, found after App 9.0.852: before, the device waited for the next
+  presence heartbeat, up to 15 s). That is one passive acquisition at a time, with no request of its
+  own, for at most `PRO_ROOM_CLOCK_WAIT_MAX_MS` (home `src/pro-room/network-bridge.ts`, the cap of
+  every clock wait); at the sample it restores the canonical snapshot as the next heartbeat would.
+  The presence heartbeat (RO-29) stays the long-term path. Anchor tests: `network-bridge.test.ts`
+  "a running restore that missed its clock wait" (the first sample restores with no heartbeat or
+  clock request of its own; the room's checkpoint at that sample; a newer live COMMIT plays
+  instead; nothing after a stop or a room change; nothing past the longest wait; a COMMIT's miss
+  through its recovery heartbeat), `playback-snapshot-share-ownership.test.ts` "does not restore at
+  the first clock sample once a share went live while the missed restore waited for it" and
+  `runtime-entry-readiness.test.ts` "starts the track download at the first clock sample after the
+  entry and first heartbeat restores missed the clock, with no heartbeat of its own". A second
+  machine on a missed playback clock wait needs a record.
 
 ## Before adding a flow
 

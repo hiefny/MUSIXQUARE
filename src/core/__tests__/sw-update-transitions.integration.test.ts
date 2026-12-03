@@ -198,12 +198,16 @@ const actualWindow = globalThis.window;
 // document its own ServiceWorkerContainer. A worker answers the generation
 // request (MXQR_SW_GENERATION_REQUEST) with its cache version at once, as the
 // worker in browser/service-worker.ts does; `silent` models a pre-protocol
-// worker that never answers. SKIP_WAITING is recorded and activates nothing:
-// a test activates the waiting worker with `activate()` when the row says the
-// browser did, so a stalled activation (Chromium took 43-66 s while the page
-// was loading, 2026-10-17) is a row that never calls it. Leaves out the
-// worker's own install and activate events, clients.claim() timing and the
-// cache-status protocol (answered by nothing here).
+// worker that never answers. Since App 9.0.854 a worker also answers the
+// windows question (MXQR_SW_WINDOWS_REQUEST) at once with the tab's
+// `setOtherWindows` answer (0 unless a row says otherwise: this tab is the
+// only window), and records who asked it. SKIP_WAITING is recorded and
+// activates nothing: a test activates the waiting worker with `activate()`
+// when the row says the browser did, so a stalled activation (Chromium took
+// 43-66 s while the page was loading, 2026-10-17) is a row that never calls
+// it. Leaves out the worker's own install and activate events,
+// clients.claim() timing and the cache-status protocol (answered by nothing
+// here).
 
 interface FakeWorker {
   readonly version: string;
@@ -243,6 +247,14 @@ interface Tab {
    * and it answers 0 (no floor) unless a row says otherwise.
    */
   readonly floor: FloorReadStub;
+  /** Each windows question (App 9.0.854) a document asked a worker: "docN → vNNN". */
+  readonly windowQuestions: string[];
+  /**
+   * How a worker answers the windows question from now on: the other windows
+   * of the origin it sees (0 by default), null when it cannot tell, or
+   * 'silent' for no answer at all.
+   */
+  setOtherWindows(answer: number | null | 'silent'): void;
   readonly controller: FakeWorker | null;
   readonly waiting: FakeWorker | null;
   /**
@@ -288,6 +300,8 @@ function createTab(activeVersion: string): Tab {
   const skipWaiting: string[] = [];
   const updates: string[] = [];
   const floor = createFloorReadStub();
+  const windowQuestions: string[] = [];
+  let otherWindows: number | null | 'silent' = 0;
   let controller: FakeWorker | null = null;
   let waiting: FakeWorker | null = null;
   let installing: FakeWorker | null = null;
@@ -325,6 +339,20 @@ function createTab(activeVersion: string): Tab {
         const data = message as { type?: unknown; requestId?: unknown } | null;
         if (data?.type === 'SKIP_WAITING') {
           skipWaiting.push(`doc${liveDoc} → ${version}`);
+          return;
+        }
+        if (data?.type === 'MXQR_SW_WINDOWS_REQUEST') {
+          windowQuestions.push(`doc${liveDoc} → ${version}`);
+          if (!silent && otherWindows !== 'silent') {
+            emit(containerListeners, 'message', {
+              data: {
+                type: 'MXQR_SW_WINDOWS_RESPONSE',
+                requestId: data.requestId,
+                otherWindows,
+              },
+              source: worker,
+            });
+          }
           return;
         }
         if (data?.type === 'MXQR_SW_GENERATION_REQUEST' && !silent) {
@@ -365,6 +393,10 @@ function createTab(activeVersion: string): Tab {
     skipWaiting,
     updates,
     floor,
+    windowQuestions,
+    setOtherWindows(answer) {
+      otherWindows = answer;
+    },
     get controller() {
       return controller;
     },
@@ -2577,14 +2609,29 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
     });
   });
 
-  it('F2c a document already on the new code with no request of its own still asks about a late install (P3-10 A scope unchanged)', async () => {
+  it('F2c a document already on the new code with no request of its own takes a late install of that code without a dialog while it is the only window: one quiet SKIP_WAITING once its loads are quiet, and the activation is absorbed with no reload, no dialog and no marker [flipped: App 9.0.854, owner decision 2026-12-03]', async () => {
     tab = createTab(PAGE_BUILD);
     await tab.open({ app: OUTSIDE, build: 'v786' });
     await at(40_000);
     tab.install('v786');
     await at(40_000 + PROMPT_MS);
-    expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+    // Until App 9.0.854 the dialog with Later was open here.
+    expect(mocks.dialogs).toEqual([]);
+    expect(tab.windowQuestions).toEqual(['doc1 → v786']);
     expect(tab.skipWaiting).toEqual([]);
+    await at(41_000 + PROMPT_MS);
+    expect(tab.windowQuestions).toEqual(['doc1 → v786', 'doc1 → v786']);
+    expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+    tab.activate();
+    await at(42_000);
+    expect(tab.requestCacheStatus()).toMatchObject({ cacheVersion: 'v786', ready: true });
+    await at(42_000 + PAINT_MS + COMMIT_DEADLINE_MS);
+    expect(observe(tab)).toEqual({
+      skipWaiting: ['doc1 → v786'],
+      navigations: [],
+      dialogs: [],
+      markers: NO_MARKERS,
+    });
   });
 
   it('F2d a host reloaded in place by a forced Apply without a worker: a generation other than its own taking control within the 30 s cooldown gets the aligned reload, not the activated-elsewhere dialog [added: old-version removal train 2, OV-B09, passes before and after]', async () => {
@@ -4231,6 +4278,419 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       await at(AFTER_WINDOW + 20_000);
       expect(dialogLog()).toEqual([`doc1 forced ${MSG_GUEST}`]);
       expect(tab.navigations()).toEqual([]);
+    });
+  });
+
+  /**
+   * The build this page already runs (App 9.0.854, owner decision
+   * 2026-12-03). Navigation is network-first (browser/service-worker.ts), so
+   * a page can run v786's code under the v785 worker while the v786 worker
+   * waits; activating it changes nothing for this page. Where the offer would
+   * take the prompt lease and show the dialog with Later, after every earlier
+   * step (the quiet promotions, Later, the presentation-failure check, the
+   * startup wait and the floor), the page asks that worker how many other
+   * windows of the origin it sees. With none, it waits for its loads to be
+   * quiet, asks again right before the send, and sends SKIP_WAITING; the
+   * controller change is absorbed with no reload, no dialog and no marker.
+   * Any other answer leaves the offer as it was. Q1 to Q3b and Q7 to Q14,
+   * with F2c above, failed on main 5d4b92f1 (App 9.0.853): Q3, Q7, the null
+   * Q8 and Q12 only because the page asked nothing. Q4 to Q6c passed on it
+   * and pin the paths that stay as they were.
+   */
+  describe('the build this page already runs (App 9.0.854, owner decision 2026-12-03)', () => {
+    const PROMPT_LEASE_KEY = 'mxqr-sw-update-prompt-lease-v1';
+    /** Past the load read's window, so the gate allows the next read. */
+    const AFTER_WINDOW = APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS + 1_000;
+
+    function leaseIdentity(): unknown {
+      const lease = JSON.parse(localStorage.getItem(PROMPT_LEASE_KEY) ?? 'null') as {
+        identity?: unknown;
+      } | null;
+      return lease?.identity;
+    }
+
+    it('Q1 the reported case: the page loaded v786 from the network under the v785 worker and finds v786 waiting; it asks the worker after the startup wait and the floor, and again once its loads are quiet, then takes it without a dialog; the activation is absorbed with no reload, no dialog, no marker and no prompt lease', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_000 + PROMPT_MS);
+      // Until App 9.0.854 the dialog with Later was open here.
+      expect(mocks.dialogs).toEqual([]);
+      expect(tab.skipWaiting).toEqual([]);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+      await at(2_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786', 'doc1 → v786']);
+      tab.activate();
+      await at(3_000);
+      expect(tab.requestCacheStatus()).toMatchObject({ cacheVersion: 'v786', ready: true });
+      await at(3_000 + PAINT_MS + COMMIT_DEADLINE_MS);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786'],
+        navigations: [],
+        dialogs: [],
+        markers: NO_MARKERS,
+      });
+      expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+      expect(tab.floor.reads()).toBe(1);
+    });
+
+    it.each([
+      { name: 'a Standard room guest', app: ROOM_GUEST },
+      { name: 'a Standard room host', app: ROOM_HOST },
+    ])(
+      'Q2 $name: v786 installs while the page that runs it is open; no room dialog, the page takes it once its loads are quiet and stays in its room when it activates',
+      async ({ app }) => {
+        tab = createTab(PAGE_BUILD);
+        await tab.open({ app, build: 'v786' });
+        await at(40_000);
+        tab.install('v786');
+        await at(40_000 + PROMPT_MS);
+        expect(mocks.dialogs).toEqual([]);
+        await at(41_000 + PROMPT_MS);
+        expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+        tab.activate();
+        await at(41_000 + PROMPT_MS + PAINT_MS + COMMIT_DEADLINE_MS);
+        expect(observe(tab)).toEqual({
+          skipWaiting: ['doc1 → v786'],
+          navigations: [],
+          dialogs: [],
+          markers: NO_MARKERS,
+        });
+      },
+    );
+
+    it('Q3 another window of the origin is open: the page asks once and offers the update as before, the dialog with Later when the startup wait ends, under the prompt lease; Apply sends one SKIP_WAITING, then the aligned reload', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.setOtherWindows(1);
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_000 + PROMPT_MS);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(leaseIdentity()).toBe('v786');
+      expect(tab.skipWaiting).toEqual([]);
+      dialog(0).answer('ok');
+      await at(1_000 + 2 * PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      tab.activate();
+      await at(1_000 + 2 * PROMPT_MS + PAINT_MS);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786'],
+        navigations: ['doc1 reload'],
+        dialogs: [`doc1 ${MSG_APPLY}`],
+        markers: {
+          ...NO_MARKERS,
+          'sw-updated-at': 't+1200',
+          'sw-controller-confirmed-at': 't+1200',
+        },
+      });
+    });
+
+    it('Q3b another window opens during the quiet wait: the second question counts it, nothing is sent, and the dialog with Later shows then, as it would have', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_000 + PROMPT_MS);
+      expect(mocks.dialogs).toEqual([]);
+      await at(1_500);
+      tab.setOtherWindows(1);
+      await at(2_000 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(tab.skipWaiting).toEqual([]);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786', 'doc1 → v786']);
+    });
+
+    it.each([
+      {
+        name: 'older code (a cache fallback, the navigation deadline, offline)',
+        build: PAGE_BUILD,
+      },
+      { name: 'no known build', build: undefined },
+    ])(
+      'Q4 a page that runs $name never asks: the dialog with Later as before [added: App 9.0.854, passes before and after]',
+      async ({ build }) => {
+        tab = createTab(PAGE_BUILD);
+        tab.install('v786');
+        await tab.open({ app: OUTSIDE, build });
+        await at(1_000 + PROMPT_MS);
+        expect(tab.windowQuestions).toEqual([]);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+        expect(tab.skipWaiting).toEqual([]);
+      },
+    );
+
+    it('Q5 the waiting worker reuses the active generation: the same-generation promotion as before, with no question [added: App 9.0.854, passes before and after]', async () => {
+      tab = createTab('v786');
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_000 + PROMPT_MS);
+      expect(tab.windowQuestions).toEqual([]);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      tab.activate();
+      await at(1_000 + PROMPT_MS + PAINT_MS);
+      // As before: that activation's controller change reserves the aligned
+      // reload outside a room before its generation is known.
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786'],
+        navigations: ['doc1 reload'],
+        dialogs: [],
+        markers: {
+          ...NO_MARKERS,
+          'sw-updated-at': 't+1100',
+          'sw-controller-confirmed-at': 't+1100',
+        },
+      });
+    });
+
+    it('Q6 below the floor with older code: the forced dialog is the first and only one, with no question [added: App 9.0.854, passes before and after]', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.floor.answer(786);
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: PAGE_BUILD });
+      await at(2_000);
+      expect(tab.windowQuestions).toEqual([]);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+    });
+
+    it('Q6b the start read finds a floor above the build this page runs, and the waiting worker is that build: the forced dialog offers it as before; no question and no quiet send [added: App 9.0.854, passes before and after]', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.floor.answer(787);
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(3_000);
+      expect(tab.windowQuestions).toEqual([]);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(tab.skipWaiting).toEqual([]);
+      dialog(0).answer('ok');
+      await at(3_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      tab.activate();
+      await at(3_000 + PROMPT_MS + PAINT_MS);
+      expect(tab.navigations()).toEqual(['doc1 reload']);
+    });
+
+    it('Q6c the floor rose past the build this page runs after it loaded: the offer reads it and the forced dialog offers the worker as before; no question and no quiet send [added: App 9.0.854, passes before and after]', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(AFTER_WINDOW);
+      tab.floor.answer(787);
+      tab.install('v786');
+      await at(AFTER_WINDOW + 3_000);
+      expect(tab.floor.reads()).toBe(2);
+      expect(tab.windowQuestions).toEqual([]);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(tab.skipWaiting).toEqual([]);
+    });
+
+    it('Q7 put off with Later in this page while another window was open: a new worker of that generation is neither asked about nor taken once the page is alone', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.setOtherWindows(1);
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_000 + PROMPT_MS);
+      dialog(0).answer('secondary');
+      await at(1_000 + 2 * PROMPT_MS);
+      tab.setOtherWindows(0);
+      tab.install('v786');
+      await at(5_000);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+      expect(tab.skipWaiting).toEqual([]);
+      expect(mocks.dialogs).toHaveLength(1);
+    });
+
+    it('Q7b put off with Later in one document; the next open, alone, takes the update without a dialog (Later lasts for its page only)', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.setOtherWindows(1);
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_000 + PROMPT_MS);
+      dialog(0).answer('secondary');
+      await at(1_000 + 2 * PROMPT_MS);
+      page.pagehide();
+      tab.setOtherWindows(0);
+      await at(10_000);
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(12_000 + PROMPT_MS);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc2 → v786'],
+        navigations: [],
+        dialogs: [`doc1 ${MSG_APPLY}`],
+        markers: NO_MARKERS,
+      });
+      expect(tab.windowQuestions).toEqual(['doc1 → v786', 'doc2 → v786', 'doc2 → v786']);
+    });
+
+    it.each([
+      { name: 'gives no answer', answer: 'silent' as const },
+      { name: 'cannot tell (null)', answer: null },
+    ])(
+      'Q8 the waiting worker $name: the dialog with Later as before, once the question is settled, and no SKIP_WAITING',
+      async ({ answer }) => {
+        tab = createTab(PAGE_BUILD);
+        tab.setOtherWindows(answer);
+        tab.install('v786');
+        await tab.open({ app: OUTSIDE, build: 'v786' });
+        await at(1_000 + PROMPT_MS);
+        // No answer: the dialog waits for the generation deadline.
+        expect(mocks.dialogs).toHaveLength(answer === null ? 1 : 0);
+        await at(3_000);
+        expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+        expect(tab.skipWaiting).toEqual([]);
+      },
+    );
+
+    it('Q9 the logo reset during the quiet wait takes the worker: its promotion is the only SKIP_WAITING, no second question and no dialog, and it goes home after the activation as before', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_500);
+      expect(mocks.dialogs).toEqual([]);
+      page.logoReset();
+      await at(1_500 + PAINT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      tab.activate();
+      await at(1_500 + 2 * PAINT_MS);
+      expect(tab.navigations()).toEqual(['doc1 replace /']);
+      page.pagehide();
+      await at(4_000);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786'],
+        navigations: ['doc1 replace /'],
+        dialogs: [],
+        markers: {
+          ...NO_MARKERS,
+          'sw-updated-at': 't+1600',
+          'sw-controller-confirmed-at': 't+1600',
+          'mxqr-swu': 'Update applied',
+        },
+      });
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+    });
+
+    it('Q9b the logo reset after the quiet send, the activation still pending: the logo sends once more and waits for that activation, which this page absorbs and confirms for the logo; home as before', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(2_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      await at(2_500);
+      page.logoReset();
+      await at(2_500 + PAINT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786', 'doc1 → v786']);
+      tab.activate();
+      await at(2_500 + 2 * PAINT_MS);
+      expect(tab.navigations()).toEqual(['doc1 replace /']);
+      page.pagehide();
+      await at(6_000);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786', 'doc1 → v786'],
+        navigations: ['doc1 replace /'],
+        dialogs: [],
+        markers: {
+          ...NO_MARKERS,
+          'sw-updated-at': 't+2600',
+          'sw-controller-confirmed-at': 't+2600',
+          'mxqr-swu': 'Update applied',
+        },
+      });
+    });
+
+    it('Q10 the page is hidden when v786 installs: nothing while away (no question, no send, no dialog); after its return read it takes the worker without a dialog', async () => {
+      tab = createTab(PAGE_BUILD);
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(AFTER_WINDOW);
+      page.hidden();
+      tab.install('v786');
+      await at(AFTER_WINDOW + 5_000);
+      expect(tab.windowQuestions).toEqual([]);
+      expect(tab.skipWaiting).toEqual([]);
+      expect(mocks.dialogs).toEqual([]);
+      page.visible();
+      await at(AFTER_WINDOW + 6_000 + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      tab.activate();
+      await at(AFTER_WINDOW + 6_000 + PROMPT_MS + PAINT_MS + COMMIT_DEADLINE_MS);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786'],
+        navigations: [],
+        dialogs: [],
+        markers: NO_MARKERS,
+      });
+    });
+
+    it('Q11 a refusal below the floor latches during the quiet wait: no second question and no quiet send; the forced dialog with this worker is the only one, and its Apply sends one SKIP_WAITING, then the aligned reload', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_500);
+      expect((await livePort()).requestForcedAppUpdate(forcedRequest({ minAppBuild: 787 }))).toBe(
+        true,
+      );
+      await at(2_000 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(tab.skipWaiting).toEqual([]);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+      dialog(0).answer('ok');
+      await at(2_000 + 2 * PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      tab.activate();
+      await at(2_000 + 2 * PROMPT_MS + PAINT_MS);
+      expect(tab.navigations()).toEqual(['doc1 reload']);
+    });
+
+    it('Q12 a navigation holds the page when the quiet wait ends: no second question and no quiet send; the offer goes on to the dialog with Later as before, and the next document decides if the navigation commits', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_900);
+      page.leave();
+      await at(2_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual([]);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+    });
+
+    it('Q13 a newer worker replaces the waiting one during the quiet wait: nothing is sent for the replaced worker, and the newer one is offered with the dialog as before', async () => {
+      tab = createTab(PAGE_BUILD);
+      await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(40_000);
+      tab.install('v786');
+      await at(40_500);
+      tab.install('v787');
+      await at(41_000 + PROMPT_MS);
+      expect(leaseIdentity()).toBe('v787');
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(tab.skipWaiting).toEqual([]);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+      dialog(0).answer('ok');
+      await at(41_000 + 2 * PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v787']);
+    });
+
+    it('Q14 the page reloads before its quiet activation lands: the new document has no request of its own, so that activation is handled as another tab would have caused it (outside a room, the aligned reload) [known limit: the quiet send records no request]', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(2_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      page.pagehide();
+      await tab.open({ app: OUTSIDE, navigation: 'reload', build: 'v786' });
+      await at(2_500);
+      tab.activate();
+      await at(2_500 + PAINT_MS);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786'],
+        navigations: ['doc2 reload'],
+        dialogs: [],
+        markers: {
+          ...NO_MARKERS,
+          'sw-updated-at': 't+2500',
+          'sw-controller-confirmed-at': 't+2500',
+        },
+      });
     });
   });
 });

@@ -61,6 +61,29 @@ describe('page and service-worker message types', () => {
     await expect(generation).resolves.toEqual({ cacheVersion: 'v494', promptIdentity: 'v494' });
   });
 
+  it('M1 lets the worker answer the windows question the page resolver sends (App 9.0.854)', async () => {
+    // Typed with the windows question, so this row also compiles on a build
+    // without it, where it fails when run.
+    const resolver = createServiceWorkerGenerationResolver() as ReturnType<
+      typeof createServiceWorkerGenerationResolver
+    > & { countOtherWindows(worker: ServiceWorker): Promise<number | null> };
+    const postMessage = vi.fn();
+    const worker = { postMessage, scriptURL: '/service-worker.js' } as unknown as ServiceWorker;
+
+    const count = resolver.countOtherWindows(worker);
+    const request = postMessage.mock.calls[0]?.[0] as { type: string; requestId: string };
+    expect(request.type).toBe(serviceWorkerConstant('SW_WINDOWS_REQUEST'));
+    expect(
+      resolver.consumeMessage({
+        type: serviceWorkerConstant('SW_WINDOWS_RESPONSE'),
+        requestId: request.requestId,
+        otherWindows: 0,
+      }),
+    ).toBe(true);
+
+    await expect(count).resolves.toBe(0);
+  });
+
   it('activates the worker on the SKIP_WAITING type every page send posts', () => {
     // The page posts the literal at each send (sw-register.ts and
     // core/sw-hard-reset.ts; the resource-ownership guard counts the sends, and

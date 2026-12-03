@@ -107,6 +107,7 @@ describe('service worker cache policy', () => {
   let clientsGet: ClientsGetMock;
   let skipWaiting: ReturnType<typeof vi.fn>;
   let windowClients: TestClient[];
+  let clientsMatchAll: Mock<(options?: ClientQueryOptions) => Promise<TestClient[]>>;
 
   it('precaches both stable first-paint scripts with the navigation shell', () => {
     expect(APP_SHELL_SOURCE).toContain('./fouc-cleanup.js');
@@ -184,6 +185,7 @@ describe('service worker cache policy', () => {
     );
     skipWaiting = vi.fn(async () => undefined);
     windowClients = [];
+    clientsMatchAll = vi.fn(async (_options?: ClientQueryOptions) => windowClients);
 
     const self = {
       location: {
@@ -198,7 +200,7 @@ describe('service worker cache policy', () => {
       clients: {
         claim: clientsClaim,
         get: clientsGet,
-        matchAll: vi.fn(async () => windowClients),
+        matchAll: clientsMatchAll,
       },
     };
     const caches = {
@@ -349,6 +351,62 @@ describe('service worker cache policy', () => {
       requestId: 'request-1',
       cacheVersion: ACTIVE_CACHE_VERSION,
     });
+  });
+
+  it('W1 tells the asking page how many other windows of the origin it sees, uncontrolled ones included, and activates nothing (App 9.0.854)', async () => {
+    const asker = { id: 'asking-page', postMessage: vi.fn() };
+    windowClients = [
+      asker,
+      { id: 'other-tab', postMessage: vi.fn() },
+      { id: 'uncontrolled-tab', postMessage: vi.fn() },
+    ];
+
+    await dispatchMessage(asker, { type: 'MXQR_SW_WINDOWS_REQUEST', requestId: 'request-1' });
+
+    expect(clientsMatchAll).toHaveBeenCalledWith({ type: 'window', includeUncontrolled: true });
+    expect(asker.postMessage).toHaveBeenCalledWith({
+      type: 'MXQR_SW_WINDOWS_RESPONSE',
+      requestId: 'request-1',
+      otherWindows: 2,
+    });
+    expect(skipWaiting).not.toHaveBeenCalled();
+  });
+
+  it('W2 answers 0 when the asking page is the only window', async () => {
+    const asker = { id: 'asking-page', postMessage: vi.fn() };
+    windowClients = [asker];
+
+    await dispatchMessage(asker, { type: 'MXQR_SW_WINDOWS_REQUEST', requestId: 'request-2' });
+
+    expect(asker.postMessage).toHaveBeenCalledWith({
+      type: 'MXQR_SW_WINDOWS_RESPONSE',
+      requestId: 'request-2',
+      otherWindows: 0,
+    });
+  });
+
+  it('W3 answers null when it cannot tell: the asking page is not among the windows it sees, or the window list fails', async () => {
+    const asker = { id: 'asking-page', postMessage: vi.fn() };
+    windowClients = [{ id: 'other-tab', postMessage: vi.fn() }];
+    await dispatchMessage(asker, { type: 'MXQR_SW_WINDOWS_REQUEST', requestId: 'request-3' });
+    clientsMatchAll.mockRejectedValueOnce(new Error('clients unavailable'));
+    await dispatchMessage(asker, { type: 'MXQR_SW_WINDOWS_REQUEST', requestId: 'request-4' });
+
+    expect(asker.postMessage.mock.calls).toEqual([
+      [{ type: 'MXQR_SW_WINDOWS_RESPONSE', requestId: 'request-3', otherWindows: null }],
+      [{ type: 'MXQR_SW_WINDOWS_RESPONSE', requestId: 'request-4', otherWindows: null }],
+    ]);
+  });
+
+  it('W4 ignores a windows question without a usable request id [added: App 9.0.854, passes before and after]', async () => {
+    const asker = { id: 'asking-page', postMessage: vi.fn() };
+    windowClients = [asker];
+
+    await dispatchMessage(asker, { type: 'MXQR_SW_WINDOWS_REQUEST' });
+    await dispatchMessage(asker, { type: 'MXQR_SW_WINDOWS_REQUEST', requestId: 'x'.repeat(129) });
+
+    expect(asker.postMessage).not.toHaveBeenCalled();
+    expect(clientsMatchAll).not.toHaveBeenCalled();
   });
 
   it('caches a successful navigation in the runtime cache', async () => {

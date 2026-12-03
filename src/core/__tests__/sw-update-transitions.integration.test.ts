@@ -4295,12 +4295,27 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
    * Any other answer leaves the offer as it was. Q1 to Q3b and Q7 to Q14,
    * with F2c above, failed on main 5d4b92f1 (App 9.0.853): Q3, Q7, the null
    * Q8 and Q12 only because the page asked nothing. Q4 to Q6c passed on it
-   * and pin the paths that stay as they were.
+   * and pin the paths that stay as they were. After the review of 71a56891:
+   * a page that left (hidden or offline) during the questions or the quiet
+   * wait is held back as at the floor step (9.0.852) when that path
+   * declines. Q15, Q15b and Q15c failed on 71a56891, which took the prompt
+   * lease and showed the dialog with Later while the page was away. Q15d and
+   * the newer-code Q4 row passed on it: Q15d pins that the hold leaves a page
+   * that stays alone to the quiet send, and the Q4 row that only an equal
+   * build asks.
    */
   describe('the build this page already runs (App 9.0.854, owner decision 2026-12-03)', () => {
     const PROMPT_LEASE_KEY = 'mxqr-sw-update-prompt-lease-v1';
     /** Past the load read's window, so the gate allows the next read. */
     const AFTER_WINDOW = APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS + 1_000;
+
+    function setOnline(online: boolean): void {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: online });
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'onLine');
+    });
 
     function leaseIdentity(): unknown {
       const lease = JSON.parse(localStorage.getItem(PROMPT_LEASE_KEY) ?? 'null') as {
@@ -4406,6 +4421,7 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
         name: 'older code (a cache fallback, the navigation deadline, offline)',
         build: PAGE_BUILD,
       },
+      { name: 'newer code (a worker left waiting by an earlier release)', build: 'v787' },
       { name: 'no known build', build: undefined },
     ])(
       'Q4 a page that runs $name never asks: the dialog with Later as before [added: App 9.0.854, passes before and after]',
@@ -4691,6 +4707,110 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
           'sw-controller-confirmed-at': 't+2500',
         },
       });
+    });
+
+    it.each([
+      {
+        name: 'hidden',
+        away: (page: PageDocument) => page.hidden(),
+        back: (page: PageDocument) => page.visible(),
+      },
+      {
+        name: 'offline',
+        away: () => setOnline(false),
+        back: () => {
+          setOnline(true);
+          actualWindow.dispatchEvent(new Event('online'));
+        },
+      },
+    ])(
+      'Q15 the page goes $name during the quiet wait and another window opens: the second question counts it, and the page waits for its return as at the floor step (9.0.852), with no dialog and no prompt lease while away; the return goes by the last floor (the gate refuses its read) and shows the dialog with Later, and only then takes the lease',
+      async ({ away, back }) => {
+        tab = createTab(PAGE_BUILD);
+        tab.install('v786');
+        const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+        await at(1_500);
+        expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+        away(page);
+        tab.setOtherWindows(1);
+        await at(10_000);
+        expect(tab.windowQuestions).toEqual(['doc1 → v786', 'doc1 → v786']);
+        // On 71a56891 the dialog with Later was open here and this page held
+        // the prompt lease, while away.
+        expect(mocks.dialogs).toEqual([]);
+        expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+        expect(tab.skipWaiting).toEqual([]);
+
+        back(page);
+        await at(10_000 + PROMPT_MS);
+        expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+        expect(leaseIdentity()).toBe('v786');
+        expect(tab.floor.reads()).toBe(1);
+        expect(tab.windowQuestions).toEqual(['doc1 → v786', 'doc1 → v786']);
+        expect(tab.skipWaiting).toEqual([]);
+      },
+    );
+
+    it('Q15b the waiting worker does not answer the first question, and the page hides before its deadline: no dialog and no prompt lease while hidden; after the return, the dialog with Later as before, with no further question', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.setOtherWindows('silent');
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_000 + PROMPT_MS);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+      page.hidden();
+      await at(10_000);
+      expect(mocks.dialogs).toEqual([]);
+      expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+
+      page.visible();
+      await at(10_000 + PROMPT_MS);
+      expect(dialogLog()).toEqual([`doc1 later ${MSG_APPLY}`]);
+      expect(leaseIdentity()).toBe('v786');
+      expect(tab.windowQuestions).toEqual(['doc1 → v786']);
+      expect(tab.skipWaiting).toEqual([]);
+    });
+
+    it("Q15c the page hides during the quiet wait while another window opens, and returns after the load read's minute with the floor above the build it runs: nothing while hidden; the return read gives the forced dialog as the first and only one, with no prompt lease", async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_500);
+      page.hidden();
+      tab.setOtherWindows(1);
+      await at(AFTER_WINDOW);
+      expect(mocks.dialogs).toEqual([]);
+      expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+
+      tab.floor.answer(787);
+      page.visible();
+      await at(AFTER_WINDOW + PROMPT_MS);
+      expect(tab.floor.reads()).toBe(2);
+      expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
+      expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+      expect(tab.skipWaiting).toEqual([]);
+    });
+
+    it('Q15d the page hides during the quiet wait and stays alone: the quiet send as before, and the activation is absorbed while it is hidden; nothing is shown, so nothing waits for the return [added: review of 71a56891, passes on it]', async () => {
+      tab = createTab(PAGE_BUILD);
+      tab.install('v786');
+      const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      await at(1_500);
+      page.hidden();
+      await at(2_000 + PROMPT_MS);
+      expect(tab.skipWaiting).toEqual(['doc1 → v786']);
+      expect(tab.windowQuestions).toEqual(['doc1 → v786', 'doc1 → v786']);
+      tab.activate();
+      await at(3_000);
+      page.visible();
+      await at(3_000 + PAINT_MS + COMMIT_DEADLINE_MS);
+      expect(observe(tab)).toEqual({
+        skipWaiting: ['doc1 → v786'],
+        navigations: [],
+        dialogs: [],
+        markers: NO_MARKERS,
+      });
+      expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
     });
   });
 });

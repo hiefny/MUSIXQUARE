@@ -370,9 +370,10 @@ describe('service worker cache policy', () => {
       otherWindows: 2,
     });
     expect(skipWaiting).not.toHaveBeenCalled();
+    expect(clientsClaim).not.toHaveBeenCalled();
   });
 
-  it('W2 answers 0 when the asking page is the only window', async () => {
+  it('W2 answers 0 when the asking page is the only window, and that answer by itself activates and claims nothing: the page sends SKIP_WAITING once its loads are quiet and it asked again', async () => {
     const asker = { id: 'asking-page', postMessage: vi.fn() };
     windowClients = [asker];
 
@@ -383,6 +384,8 @@ describe('service worker cache policy', () => {
       requestId: 'request-2',
       otherWindows: 0,
     });
+    expect(skipWaiting).not.toHaveBeenCalled();
+    expect(clientsClaim).not.toHaveBeenCalled();
   });
 
   it('W3 answers null when it cannot tell: the asking page is not among the windows it sees, or the window list fails', async () => {
@@ -396,6 +399,8 @@ describe('service worker cache policy', () => {
       [{ type: 'MXQR_SW_WINDOWS_RESPONSE', requestId: 'request-3', otherWindows: null }],
       [{ type: 'MXQR_SW_WINDOWS_RESPONSE', requestId: 'request-4', otherWindows: null }],
     ]);
+    expect(skipWaiting).not.toHaveBeenCalled();
+    expect(clientsClaim).not.toHaveBeenCalled();
   });
 
   it('W4 ignores a windows question without a usable request id [added: App 9.0.854, passes before and after]', async () => {

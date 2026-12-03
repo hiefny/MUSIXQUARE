@@ -2711,9 +2711,11 @@ describe('service-worker cache-retirement client handshake', () => {
    * A waiting worker of the build this page already runs (App 9.0.854, owner
    * decision 2026-12-03): navigation is network-first, so the page can run
    * the waiting worker's build under the older active worker. The page builds
-   * here are v494 (the waiting worker's) or v493 (the active one's). U1 and
-   * U2 failed on main 5d4b92f1 (App 9.0.853), U2 only because the page asked
-   * nothing; U3 passed on it.
+   * here are v494 (the waiting worker's), v493 (the active one's) or v495 (a
+   * newer one). U1 and U2 failed on main 5d4b92f1 (App 9.0.853), U2 only
+   * because the page asked nothing; U3 passed on it. U4, added after the
+   * review of 71a56891, passes on both and pins that only an equal build
+   * asks.
    */
   describe('a waiting worker of the build this page already runs (App 9.0.854)', () => {
     /** The quiet send waits twice for quiet loads at startup: the startup wait, then its own. */
@@ -2783,6 +2785,23 @@ describe('service-worker cache-retirement client handshake', () => {
         updateDialog('dialog.sw_update_apply_msg'),
       );
       expect(windowQuestions(harness.waitingWorker!)).toBe(0);
+    });
+
+    it('U4 asks as before, and asks the worker nothing about windows, when the page runs newer code than the waiting worker (one left waiting by an earlier release) [added: App 9.0.854, passes before and after]', async () => {
+      vi.stubGlobal('__MXQR_BUILD_CACHE_VERSION__', 'v495');
+      const harness = installServiceWorkerHarness({ postMessage: vi.fn() }, 'navigate', true);
+      await registerWithHarness(harness);
+
+      await vi.waitFor(
+        () => expect(moduleMocks.showDialog).toHaveBeenCalledOnce(),
+        STARTUP_PROMPT_WAIT,
+      );
+      expect(moduleMocks.showDialog).toHaveBeenCalledWith(
+        updateDialog('dialog.sw_update_apply_msg'),
+      );
+      expect(windowQuestions(harness.waitingWorker!)).toBe(0);
+      await flushAsyncControllerChange();
+      expect(harness.waitingWorker?.postMessage).not.toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
     });
   });
 });

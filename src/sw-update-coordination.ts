@@ -36,6 +36,11 @@ const APP_BUILD_FLOOR_READ_DEADLINE = 'APP_BUILD_FLOOR_READ_DEADLINE';
 // counts those sends (RO-22).
 const SW_GENERATION_REQUEST = 'MXQR_SW_GENERATION_REQUEST';
 const SW_GENERATION_RESPONSE = 'MXQR_SW_GENERATION_RESPONSE';
+// The windows question (App 9.0.854): how many other windows of the origin a
+// waiting worker sees, asked before the page lets it activate without the
+// update dialog.
+const SW_WINDOWS_REQUEST = 'MXQR_SW_WINDOWS_REQUEST';
+const SW_WINDOWS_RESPONSE = 'MXQR_SW_WINDOWS_RESPONSE';
 export const CACHE_STATUS_REQUEST = 'MXQR_CACHE_STATUS_REQUEST';
 export const CACHE_CLIENT_STATUS = 'MXQR_CACHE_CLIENT_STATUS';
 export const CACHE_STATUS_PROBE = 'MXQR_CACHE_STATUS_PROBE';
@@ -60,6 +65,13 @@ interface ServiceWorkerGeneration {
 interface ServiceWorkerGenerationResolver {
   consumeMessage(data: unknown): boolean;
   resolve(worker: ServiceWorker): Promise<ServiceWorkerGeneration>;
+  /**
+   * How many window clients of this origin other than this page `worker` sees
+   * (App 9.0.854), asked afresh each time; null when it cannot tell or gives
+   * no answer within the generation question's deadline (a worker without the
+   * question, or a busy one).
+   */
+  countOtherWindows(worker: ServiceWorker): Promise<number | null>;
 }
 
 interface ServiceWorkerUpdateLedger {
@@ -134,41 +146,54 @@ function unknownWorkerIdentity(worker: ServiceWorker): string {
 export function createServiceWorkerGenerationResolver(): ServiceWorkerGenerationResolver {
   let requestSequence = 0;
   const requestOwner = ownerId();
+  /** The questions still waiting for their answer, by request id. */
   const pending = new Map<
     string,
-    { finish: (cacheVersion: string | null) => void; worker: ServiceWorker }
+    { answerType: string; finish: (answer: Record<string, unknown> | null) => void }
   >();
   const cached = new WeakMap<ServiceWorker, Promise<ServiceWorkerGeneration>>();
+
+  /** One question to `worker`: its answer, or null with none within the deadline. */
+  const ask = (
+    worker: ServiceWorker,
+    type: string,
+    answerType: string,
+  ): Promise<Record<string, unknown> | null> =>
+    new Promise((complete) => {
+      const requestId = `${requestOwner}:${Date.now().toString(36)}:${(requestSequence += 1).toString(
+        36,
+      )}`;
+      let settled = false;
+      const finish = (answer: Record<string, unknown> | null) => {
+        if (settled) return;
+        settled = true;
+        globalThis.clearTimeout(timeout);
+        pending.delete(requestId);
+        complete(answer);
+      };
+      const timeout = globalThis.setTimeout(() => finish(null), WORKER_GENERATION_TIMEOUT_MS);
+      pending.set(requestId, { answerType, finish });
+      try {
+        worker.postMessage({ type, requestId });
+      } catch {
+        finish(null);
+      }
+    });
 
   const resolve = (worker: ServiceWorker): Promise<ServiceWorkerGeneration> => {
     const existing = cached.get(worker);
     if (existing) return existing;
 
-    const resolution = new Promise<string | null>((complete) => {
-      const requestId = `${requestOwner}:${Date.now().toString(36)}:${(requestSequence += 1).toString(
-        36,
-      )}`;
-      let settled = false;
-      const finish = (cacheVersion: string | null) => {
-        if (settled) return;
-        settled = true;
-        globalThis.clearTimeout(timeout);
-        pending.delete(requestId);
-        complete(cacheVersion);
-      };
-      const timeout = globalThis.setTimeout(() => finish(null), WORKER_GENERATION_TIMEOUT_MS);
-      pending.set(requestId, { finish, worker });
-      try {
-        worker.postMessage({ type: SW_GENERATION_REQUEST, requestId });
-      } catch {
-        finish(null);
-      }
-    }).then((cacheVersion): ServiceWorkerGeneration => {
-      return {
-        cacheVersion,
-        promptIdentity: cacheVersion || unknownWorkerIdentity(worker),
-      };
-    });
+    const resolution = ask(worker, SW_GENERATION_REQUEST, SW_GENERATION_RESPONSE).then(
+      (answer): ServiceWorkerGeneration => {
+        const answered = answer?.cacheVersion;
+        const cacheVersion = isCacheVersion(answered) ? answered : null;
+        return {
+          cacheVersion,
+          promptIdentity: cacheVersion || unknownWorkerIdentity(worker),
+        };
+      },
+    );
 
     cached.set(worker, resolution);
     return resolution;
@@ -176,14 +201,23 @@ export function createServiceWorkerGenerationResolver(): ServiceWorkerGeneration
 
   return {
     consumeMessage(data) {
-      if (!isRecord(data) || data.type !== SW_GENERATION_RESPONSE) return false;
+      if (
+        !isRecord(data) ||
+        (data.type !== SW_GENERATION_RESPONSE && data.type !== SW_WINDOWS_RESPONSE)
+      ) {
+        return false;
+      }
       if (typeof data.requestId !== 'string') return true;
       const request = pending.get(data.requestId);
-      if (!request) return true;
-      request.finish(isCacheVersion(data.cacheVersion) ? data.cacheVersion : null);
+      if (request?.answerType === data.type) request.finish(data);
       return true;
     },
     resolve,
+    async countOtherWindows(worker) {
+      const answer = await ask(worker, SW_WINDOWS_REQUEST, SW_WINDOWS_RESPONSE);
+      const count = answer?.otherWindows;
+      return typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : null;
+    },
   };
 }
 

@@ -120,7 +120,8 @@ const SKIP_WAITING_BASELINE: Baseline = new Map<string, Allowance>([
       count: 1,
       reason:
         "the update machine's one sink (Phase 3 C6-9, 4 sends in handleWaitingWorker to 1): " +
-        'Apply, Apply to a replacement, and the quiet cooldown and same-generation promotions',
+        'Apply, Apply to a replacement, and the quiet cooldown, same-generation and ' +
+        '(App 9.0.854) own-build promotions',
     },
   ],
 ]);
@@ -148,8 +149,8 @@ const ACTIVATION_SINK_CALL_BASELINE: Baseline = new Map<string, Allowance>([
     {
       count: 1,
       reason:
-        'the quiet cooldown and same-generation promotions, once the page is quiet ' +
-        '(owner decision P3-9 A, Phase 3 C6-10)',
+        'the quiet cooldown, same-generation and (App 9.0.854) own-build promotions, once ' +
+        'the page is quiet (owner decision P3-9 A, Phase 3 C6-10)',
     },
   ],
 ]);

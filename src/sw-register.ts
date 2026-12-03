@@ -118,7 +118,8 @@ interface ForcedMachine {
  * The update machine's one SKIP_WAITING sink. The callers write the
  * next-document markers themselves, before it: an Apply and the logo's hard
  * reset record their request, the quiet promotions (cooldown, same
- * generation) record nothing.
+ * generation, and since App 9.0.854 the build this page already runs) record
+ * nothing.
  */
 function activateWaitingWorker(worker: ServiceWorker): void {
   worker.postMessage({ type: 'SKIP_WAITING' });
@@ -737,16 +738,19 @@ export function registerServiceWorker(): void {
       markControllerConfirmed();
       return true;
     };
+    /** The cache generation of this page's own code; null outside a production build. */
+    const pageGeneration =
+      typeof __MXQR_BUILD_CACHE_VERSION__ === 'string' ? __MXQR_BUILD_CACHE_VERSION__ : null;
     /**
      * The generation of this page's code while an earlier document of this
      * tab asked for an activation (Apply, or the logo's hard reset) and did
      * not see it land: that activation, arriving here, is absorbed (C6-10,
-     * owner decision P3-10 A). Null outside a production build.
+     * owner decision P3-10 A). Since App 9.0.854 it is also set right before
+     * this document's own quiet promotion of a worker of its build. Null
+     * outside a production build.
      */
     let absorbGeneration =
-      typeof __MXQR_BUILD_CACHE_VERSION__ === 'string' && unconfirmedActivationRequest()
-        ? __MXQR_BUILD_CACHE_VERSION__
-        : null;
+      pageGeneration !== null && unconfirmedActivationRequest() ? pageGeneration : null;
     /** The prompt moves on; while a reload is scheduled, that waits for the reload's recovery. */
     const setPromptPhase = (phase: PromptPhase): void => {
       activationState =
@@ -1021,14 +1025,21 @@ export function registerServiceWorker(): void {
         }
         handledControllerGenerations.add(actionIdentity);
         if (actionIdentity === absorbGeneration) {
-          // The activation an earlier document of this tab asked for, and
-          // this page already runs that generation's code: no reload, no
-          // update dialog, no toast (owner decision P3-10 A). The page is now
-          // aligned with its controller, as after the aligned reload.
+          // The activation an earlier document of this tab asked for, or
+          // (since App 9.0.854) this document's quiet promotion of its own
+          // build, and this page already runs that generation's code: no
+          // reload, no update dialog, no toast (owner decision P3-10 A). The
+          // page is now aligned with its controller, as after the aligned
+          // reload.
           absorbGeneration = null;
           pageController = controller;
           cacheSafeForCurrentController = true;
-          markControllerConfirmed();
+          // A request this tab recorded (an earlier document's, or the logo's
+          // in this one) is confirmed. The quiet promotion of this page's own
+          // build recorded none and writes none: the markers would start the
+          // 30 s cooldown, which promotes the next worker without asking how
+          // many windows are open (App 9.0.854).
+          if (unconfirmedActivationRequest()) markControllerConfirmed();
           if (openPrompt) openPrompt.abort();
           probeCacheStatus();
           return;
@@ -1081,7 +1092,9 @@ export function registerServiceWorker(): void {
           }
         } else if (absorbGeneration) {
           // Whether this is the activation an earlier document of this tab
-          // asked for needs the worker's generation (P3-10 A): decided there.
+          // asked for, or this document's quiet promotion of its own build
+          // (App 9.0.854), needs the worker's generation (P3-10 A): decided
+          // there.
         } else if (activationState === 'prompting') {
           controllerChangedWhilePrompting = true;
           controllerChangesWithReservedAction.add(controller);
@@ -1102,6 +1115,9 @@ export function registerServiceWorker(): void {
 
       /**
        * Offer a waiting worker with the update dialog, or promote it quietly.
+       * Since App 9.0.854 a worker of the build this page already runs is
+       * promoted quietly where the dialog would show, while it sees no other
+       * window of the origin.
        * `forced` (train 9.0.14) is the forced entry's dialog for this worker:
        * it goes past the handled-worker and phase checks, the quiet
        * promotions, Later, the startup wait, the floor read and the cross-tab
@@ -1131,12 +1147,18 @@ export function registerServiceWorker(): void {
           });
         };
 
-        // The quiet promotions (cooldown, same generation) send once the
-        // page's own loads have settled (owner decision P3-9 A), if the worker
-        // is still this one's to handle (the logo's hard reset takes it).
-        const activateWhenQuiet = async (): Promise<void> => {
+        // The quiet promotions (cooldown, same generation, and since App
+        // 9.0.854 the build this page already runs) send once the page's own
+        // loads have settled (owner decision P3-9 A), if the worker is still
+        // this one's to handle (the logo's hard reset takes it). `lastCheck`
+        // runs after that wait, right before the send, and can still decline
+        // it. Answers whether SKIP_WAITING went out.
+        const activateWhenQuiet = async (lastCheck?: () => Promise<boolean>): Promise<boolean> => {
           await waitForQuietPageLoad();
-          if (waitingWorkerIsCurrent()) activateWaitingWorker(worker);
+          if (!waitingWorkerIsCurrent()) return false;
+          if (lastCheck && !(await lastCheck())) return false;
+          activateWaitingWorker(worker);
+          return true;
         };
 
         // The ordinary offer. After each of its waits the forced entry may
@@ -1234,6 +1256,45 @@ export function registerServiceWorker(): void {
             forcedHandler.request({ minAppBuild: floor, admitted: true, returnCode: null })
           ) {
             return;
+          }
+          // Owner decision 2026-12-03 (App 9.0.854): a worker of the build
+          // this page already runs is taken without the dialog. Navigation is
+          // network-first, so a page can run a newer build than the worker it
+          // loaded under, and activating that build's worker changes nothing
+          // here. Only while the worker sees no other window of the origin,
+          // asked now and again right before the send once the page's loads
+          // are quiet: another window could still run older code under the
+          // controller and caches the activation replaces. Its controller
+          // change is then absorbed. Another window, no answer, or anything
+          // that changed meanwhile leaves the offer to the lease and the
+          // dialog below, as before.
+          if (pageGeneration !== null && resolved.cacheVersion === pageGeneration) {
+            const mayTakeQuietly = (): boolean =>
+              !forced &&
+              navigator.serviceWorker.controller === activeController &&
+              activationState === 'passive' &&
+              !isSessionResetPending() &&
+              waitingWorkerIsCurrent();
+            const aloneNow = async (): Promise<boolean> =>
+              mayTakeQuietly() &&
+              (await generationResolver.countOtherWindows(worker)) === 0 &&
+              mayTakeQuietly();
+            if (
+              (await aloneNow()) &&
+              (await activateWhenQuiet(async () => {
+                if (!(await aloneNow())) return false;
+                absorbGeneration = pageGeneration;
+                return true;
+              }))
+            ) {
+              log.debug('[SW] This page already runs the waiting build. Activating quietly');
+              return;
+            }
+            if (forced || navigator.serviceWorker.controller !== activeController) return;
+            if (!waitingWorkerIsCurrent() || promptPhase() !== 'passive') {
+              continueWithReplacement();
+              return;
+            }
           }
           const abort = new AbortController();
           if (!(await updateLedger.acquirePrompt(resolved, () => abort.abort()))) {

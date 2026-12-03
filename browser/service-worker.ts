@@ -47,6 +47,8 @@ const CACHE_CLIENT_STATUS = 'MXQR_CACHE_CLIENT_STATUS';
 const CACHE_STATUS_PROBE = 'MXQR_CACHE_STATUS_PROBE';
 const SW_GENERATION_REQUEST = 'MXQR_SW_GENERATION_REQUEST';
 const SW_GENERATION_RESPONSE = 'MXQR_SW_GENERATION_RESPONSE';
+const SW_WINDOWS_REQUEST = 'MXQR_SW_WINDOWS_REQUEST';
+const SW_WINDOWS_RESPONSE = 'MXQR_SW_WINDOWS_RESPONSE';
 const ACCOUNT_COMPLETION_PATH = '/account-complete.html';
 const ACCOUNT_COMPLETION_SHELL = './account-complete.html';
 const cacheReadyClientIds = new Set<string>();
@@ -203,6 +205,37 @@ serviceWorker.addEventListener('message', (event) => {
     } catch (_) {
       /* the requesting page disappeared before the version reply */
     }
+    return;
+  }
+
+  // A page that already runs this worker's build asks, before it lets this
+  // worker activate without its update dialog, how many other windows of the
+  // origin are open: one of them could still run older code (App 9.0.854).
+  // Every same-origin window counts, controlled or not, nested frames too.
+  // Null when this worker cannot tell: no window list, or the asking page is
+  // not in it.
+  if (data.type === SW_WINDOWS_REQUEST) {
+    const source = event.source;
+    if (typeof data.requestId !== 'string' || data.requestId.length > 128) return;
+    if (!isClientMessageSource(source)) return;
+    const requestId = data.requestId;
+    const work = (async () => {
+      let otherWindows: number | null = null;
+      try {
+        const windows = await getWindowClients();
+        if (windows.some((client) => client.id === source.id)) {
+          otherWindows = windows.filter((client) => client.id !== source.id).length;
+        }
+      } catch (_) {
+        // Unknown: the page keeps its update dialog.
+      }
+      try {
+        source.postMessage({ type: SW_WINDOWS_RESPONSE, requestId, otherWindows });
+      } catch (_) {
+        /* the asking page disappeared before the answer */
+      }
+    })();
+    if (typeof event.waitUntil === 'function') event.waitUntil(work);
     return;
   }
 

@@ -571,6 +571,41 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     expect(headerAfterLoaderCalls.slice(0, -1).every(({ loading }) => loading)).toBe(true);
   });
 
+  /*
+   * Found after App 9.0.852 (2026-12-03): when the clock missed the entry's
+   * restore and the first heartbeat's, nothing was scheduled, so the track
+   * download waited for the next presence heartbeat, 15 s on, behind the
+   * connecting loader. The first clock sample now starts it.
+   */
+  it('starts the track download at the first clock sample after the entry and first heartbeat restores missed the clock, with no heartbeat of its own', async () => {
+    const clockWaits = () =>
+      vi.mocked(ServerProRoomNetworkBridge.prototype.waitForFreshClockCalibration);
+    clockGate = deferred<boolean>();
+    downloadGate = deferred<File>();
+    await join();
+    expect(header()).toEqual(connecting());
+    // The entry's restore and the first heartbeat's both wait for the clock.
+    await vi.waitFor(() => expect(heartbeat()).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(clockWaits()).toHaveBeenCalledTimes(2));
+
+    // Both waits run out with no clock; the first sample is still on its way.
+    const missed = clockGate;
+    clockGate = deferred<boolean>();
+    missed.resolve(false);
+    await settle();
+    expect(download()).not.toHaveBeenCalled();
+    expect(header()).toEqual(connecting());
+
+    // It arrives long before the next presence heartbeat.
+    clockGate.resolve(true);
+    await vi.waitFor(() => expect(download()).toHaveBeenCalledOnce());
+    expect(header()).toEqual(downloading());
+    expect(heartbeat()).toHaveBeenCalledOnce();
+    downloadGate.resolve(TRACK);
+    await vi.waitFor(() => expect(header().loading).toBe(false));
+    expect(connectingOpens()).toBe(1);
+  });
+
   it('closes when the room moves on to a video before this device starts its download', async () => {
     clockGate = deferred<boolean>();
     await join();

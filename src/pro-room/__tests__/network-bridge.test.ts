@@ -16,6 +16,7 @@ import {
   type ProRoomSnapshot,
 } from '../contracts.ts';
 import {
+  PRO_ROOM_CLOCK_WAIT_MAX_MS,
   ServerProRoomNetworkBridge,
   onProRoomRealtimeConnection,
   onProRoomRealtimeEvent,
@@ -483,6 +484,7 @@ function createSnapshotPlaybackController(state: 'playing' | 'paused' = 'playing
   const unregister = registerProPlaybackMediaEndpoint({ prepare, commit });
   const execute = vi.fn();
   const reportReady = vi.fn();
+  const runHeartbeat = vi.fn(async (_force?: boolean): Promise<void> => undefined);
   const controller = new ProRoomPlaybackController({
     isActive: () => true,
     getCanonicalSnapshot: () => current,
@@ -491,12 +493,12 @@ function createSnapshotPlaybackController(state: 'playing' | 'paused' = 'playing
     isPlaylistLeaseCurrent: () => true,
     getRoomAbortSignal: () => undefined,
     subscribePlaylistProjection: () => () => undefined,
-    runHeartbeat: vi.fn().mockResolvedValue(undefined),
+    runHeartbeat,
     reportPlaybackTransitionReady: reportReady,
     executePlaybackCommand: execute,
     recoverTerminalSession: vi.fn().mockResolvedValue(undefined),
   });
-  return { controller, current, prepare, commit, execute, reportReady, unregister };
+  return { controller, current, prepare, commit, execute, reportReady, runHeartbeat, unregister };
 }
 
 beforeEach(() => {
@@ -1129,6 +1131,173 @@ describe('coordinator-free PRO server channel', () => {
       unregister();
       bridge.disconnect();
     }
+  });
+
+  /*
+   * Found after App 9.0.852 (2026-12-03): a running restore whose one-second
+   * clock wait missed returned and scheduled nothing, so a device that entered
+   * a playing room stayed silent until a later presence heartbeat restored
+   * again, up to about 15 s on. The restore is now owed to the first clock
+   * sample the connection already scheduled: a passive wait that sends no
+   * request of its own, one at a time, and no longer than the clock's longest
+   * passive wait.
+   */
+  describe('a running restore that missed its clock wait', () => {
+    async function missedRestore() {
+      vi.setSystemTime(9_000_000);
+      resetProPlaybackAuthorityHooks();
+      const bridge = proRoomServerBridge;
+      const socket = await openBridge(bridge);
+      const harness = createSnapshotPlaybackController();
+      const restoring = harness.controller.restorePersistedPlayback(harness.current);
+      await vi.advanceTimersByTimeAsync(1_000);
+      // The restore itself still settles at its own one-second budget.
+      await restoring;
+      expect(harness.commit).not.toHaveBeenCalled();
+      return { bridge, socket, ...harness };
+    }
+
+    function finish(harness: Awaited<ReturnType<typeof missedRestore>>): void {
+      harness.controller.resetPlaylistRuntime();
+      harness.unregister();
+      harness.bridge.disconnect();
+    }
+
+    it('restores at the first clock sample, long before the next heartbeat, with no request of its own', async () => {
+      const harness = await missedRestore();
+      const { socket, commit, runHeartbeat } = harness;
+      try {
+        // Nothing goes out for it while it waits: no heartbeat, and no clock
+        // request beyond the connection's own 0, 120, 300, 700 and 1,500 ms.
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(runHeartbeat).not.toHaveBeenCalled();
+        expect(clockRequests(socket)).toHaveLength(5);
+        // A slow route: the first reply comes back two seconds after the open.
+        answerClockRequest(socket, clockRequests(socket)[0]!, 12_000);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(commit).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ committedPlaybackRevision: 1 }),
+        );
+        expect(clockRequests(socket)).toHaveLength(5);
+      } finally {
+        finish(harness);
+      }
+    });
+
+    it("restores the room's checkpoint as it stands at that sample", async () => {
+      const harness = await missedRestore();
+      const { socket, current, commit } = harness;
+      try {
+        // A heartbeat brought the room's newer checkpoint while the clock was out.
+        current.playback = {
+          ...current.playback,
+          revision: 2,
+          positionSeconds: 60,
+          updatedAtMs: 11_000,
+        };
+        answerClockRequest(socket, clockRequests(socket).at(-1)!, 12_000);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(commit).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ committedPlaybackRevision: 2 }),
+        );
+      } finally {
+        finish(harness);
+      }
+    });
+
+    it('lets a newer live COMMIT that arrives meanwhile play instead', async () => {
+      const harness = await missedRestore();
+      const { socket, controller, current, commit } = harness;
+      try {
+        controller.acceptCommit({
+          type: 'pro-playback-commit',
+          transitionId: null,
+          serverTimeMs: 12_000,
+          executeAtMs: 12_000,
+          playback: { ...current.playback, revision: 2, positionSeconds: 60, updatedAtMs: 12_000 },
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        answerClockRequest(socket, clockRequests(socket).at(-1)!, 12_000);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(commit).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ committedPlaybackRevision: 2 }),
+        );
+      } finally {
+        finish(harness);
+      }
+    });
+
+    it.each(['stopLifecycle', 'resetPlaylistRuntime'] as const)(
+      'restores nothing at a later sample after %s (the room was left or replaced)',
+      async (teardown) => {
+        const harness = await missedRestore();
+        const { socket, controller, commit, prepare } = harness;
+        try {
+          controller[teardown]();
+          answerClockRequest(socket, clockRequests(socket).at(-1)!, 12_000);
+          await vi.advanceTimersByTimeAsync(0);
+          expect(prepare).not.toHaveBeenCalled();
+          expect(commit).not.toHaveBeenCalled();
+        } finally {
+          finish(harness);
+        }
+      },
+    );
+
+    it("waits no longer than the clock's longest passive wait, after which only a later restore plays it", async () => {
+      const harness = await missedRestore();
+      const { socket, controller, current, commit, runHeartbeat } = harness;
+      try {
+        await vi.advanceTimersByTimeAsync(PRO_ROOM_CLOCK_WAIT_MAX_MS);
+        answerClockRequest(socket, clockRequests(socket).at(-1)!, 12_000);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(commit).not.toHaveBeenCalled();
+        expect(runHeartbeat).not.toHaveBeenCalled();
+        expect(clockRequests(socket)).toHaveLength(5);
+        // The next heartbeat's restore finds the clock at once.
+        await controller.restorePersistedPlayback(current);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(commit).toHaveBeenCalledOnce();
+      } finally {
+        finish(harness);
+      }
+    });
+
+    it('plays a COMMIT that missed its clock at the first sample after its one recovery heartbeat also missed it', async () => {
+      vi.setSystemTime(9_000_000);
+      resetProPlaybackAuthorityHooks();
+      const bridge = proRoomServerBridge;
+      const socket = await openBridge(bridge);
+      const harness = createSnapshotPlaybackController();
+      const { controller, current, commit, runHeartbeat, unregister } = harness;
+      // The runtime restores each heartbeat's snapshot.
+      runHeartbeat.mockImplementation(async () => {
+        void controller.restorePersistedPlayback(current);
+      });
+      try {
+        controller.acceptCommit({
+          type: 'pro-playback-commit',
+          transitionId: null,
+          serverTimeMs: 12_000,
+          executeAtMs: 12_000,
+          playback: current.playback,
+        });
+        // The COMMIT's 700 ms clock wait misses, its one recovery heartbeat
+        // follows 250 ms later, and that heartbeat's restore misses its second.
+        await vi.advanceTimersByTimeAsync(2_000);
+        expect(runHeartbeat).toHaveBeenCalledOnce();
+        expect(commit).not.toHaveBeenCalled();
+        answerClockRequest(socket, clockRequests(socket)[0]!, 12_000);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(commit).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ committedPlaybackRevision: 1 }),
+        );
+      } finally {
+        controller.resetPlaylistRuntime();
+        unregister();
+        bridge.disconnect();
+      }
+    });
   });
 
   it.each(['youtube', 'pro-r2'] as const)(

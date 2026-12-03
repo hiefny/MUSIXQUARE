@@ -109,7 +109,7 @@ runbooks. Neither belongs in a general setup document.
   exported from its home `src/pro-room/network-bridge.ts`). At the sample it restores the canonical snapshot as the
   next heartbeat would, so a newer revision or PREPARE, RO-21's hold, a live share, a channel recovery, a room change
   and a stop end or refuse it as before. The owner had left the fix for after the 2026-12-06 PRO session and on the
-  morning of 2026-12-03 asked for it to ship once the other sessions finished. Every code change came after a failing
+  morning of 2026-12-03 approved shipping it and handed the PR, merge, release and record to the release operator. Every code change came after a failing
   test (five of eight rows failed first, and a ninth row pins a live share), and the registry lists the controller's
   clock recovery under checked side flows. The final local gate at the bump `32a54125`
   (2026-12-03 09:47 to 10:28 KST) passed all 52 steps: 831 unit files with 20,876 passed and 1 skipped, 11 related

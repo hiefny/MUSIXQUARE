@@ -645,8 +645,9 @@ export function registerServiceWorker(): void {
    * next return trigger, and goes by what `floorForUpdateOffer` gives then
    * (the return's read, else the last floor, which a read that answered
    * while away has set). So an offer that reaches its floor step while the
-   * page is away shows nothing until the return (App 9.0.852). No timer and
-   * no read of its own.
+   * page is away shows nothing until the return (App 9.0.852), and since App
+   * 9.0.854 neither does one whose quiet promotion of this page's own build
+   * declines while the page is away. No timer and no read of its own.
    */
   const settledFloor = async (read: Promise<number | null>): Promise<number | null> => {
     let floor = await read;
@@ -1267,7 +1268,9 @@ export function registerServiceWorker(): void {
           // controller and caches the activation replaces. Its controller
           // change is then absorbed. Another window, no answer, or anything
           // that changed meanwhile leaves the offer to the lease and the
-          // dialog below, as before.
+          // dialog below, as before; a page that left (hidden or offline)
+          // during the questions or the quiet wait first waits for its
+          // return, as at the floor step.
           if (pageGeneration !== null && resolved.cacheVersion === pageGeneration) {
             const mayTakeQuietly = (): boolean =>
               !forced &&
@@ -1294,6 +1297,27 @@ export function registerServiceWorker(): void {
             if (!waitingWorkerIsCurrent() || promptPhase() !== 'passive') {
               continueWithReplacement();
               return;
+            }
+            // The questions and the quiet wait come after the floor step, so
+            // the page can be away now. It is held back as there (9.0.852): no
+            // prompt lease and no dialog while away. It waits in
+            // `settledFloor` for the next return trigger, then goes by the
+            // floor that return gives, after the same re-checks. It asks no
+            // third question.
+            if (pageAway()) {
+              floor = await settledFloor(Promise.resolve(null));
+              if (forced || navigator.serviceWorker.controller !== activeController) return;
+              if (!waitingWorkerIsCurrent() || promptPhase() !== 'passive') {
+                continueWithReplacement();
+                return;
+              }
+              if (
+                floor !== null &&
+                floor > APP_BUILD &&
+                forcedHandler.request({ minAppBuild: floor, admitted: true, returnCode: null })
+              ) {
+                return;
+              }
             }
           }
           const abort = new AbortController();

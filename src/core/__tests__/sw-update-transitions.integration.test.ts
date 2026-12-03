@@ -4775,6 +4775,18 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       tab = createTab(PAGE_BUILD);
       tab.install('v786');
       const page = await tab.open({ app: OUTSIDE, build: 'v786' });
+      // Every prompt lease this page writes, as the T rows record them: none,
+      // also none taken and released again after the return.
+      const leaseWrites: unknown[] = [];
+      const setItem = Storage.prototype.setItem;
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+        this: Storage,
+        key: string,
+        value: string,
+      ) {
+        if (key === PROMPT_LEASE_KEY) leaseWrites.push(JSON.parse(value));
+        setItem.call(this, key, value);
+      });
       await at(1_500);
       page.hidden();
       tab.setOtherWindows(1);
@@ -4788,6 +4800,7 @@ describe('forced update on the real navigation owner (train 9.0.14)', () => {
       expect(tab.floor.reads()).toBe(2);
       expect(dialogLog()).toEqual([`doc1 forced ${MSG_APPLY}`]);
       expect(localStorage.getItem(PROMPT_LEASE_KEY)).toBeNull();
+      expect(leaseWrites).toEqual([]);
       expect(tab.skipWaiting).toEqual([]);
     });
 

@@ -3629,7 +3629,8 @@ RO-58 owner-in-place
     that is on screen at the floor step and leaves during the prompt election that follows (one
     Web Locks round trip, or the 50 ms election wait without them) still takes the lease and
     gets its dialog while away, as before. The hold applies to a page away at the floor step or
-    when the read it waits for settles.
+    when the read it waits for settles, and since App 9.0.854 to a page away when the quiet
+    promotion of its own build declines (below).
   - The activated-elsewhere offer (`offerActivatedUpdate`, a room or the demo while another tab
     applies the worker) waits the same way for a read already in flight, and on a page away
     (hidden or offline) for its return (the return's read, else the last floor), and below the
@@ -3677,8 +3678,16 @@ RO-58 owner-in-place
     deadline (the dialog then comes at most that much later) or a condition that changed. The
     offer re-checks the latch, the controller, the worker and the phase, as after its other
     waits, then takes the prompt lease and shows the dialog with Later; a window that opens during
-    the quiet wait is counted by the second question and gets that dialog then. A page that runs
-    older code than the waiting worker (a cache fallback, the navigation deadline, offline) or has
+    the quiet wait is counted by the second question and gets that dialog then. A page that is
+    away (hidden or offline) at that point, because it left during the questions or the quiet
+    wait, is held back as at the floor step (since the review of 71a56891, which found it took
+    the lease and showed the dialog while away): it waits in `settledFloor` for the next return
+    trigger, with no dialog and no prompt lease until then, and goes by the floor that return
+    gives (the return's read, or the last floor when the gate refuses that read) after the same
+    re-checks. Below that floor the forced dialog is the first and only one; at or above it, or
+    with no floor known, the dialog with Later, and only then the lease. It asks no third
+    question. A page that runs other code than the waiting worker, older (a cache fallback, the
+    navigation deadline, offline) or newer (a worker left waiting by an earlier release), or has
     no known build never asks. Below the floor the floor step's forced entry takes the worker
     first, and a page away at the floor step is asked only after its return (9.0.852).
   - Accepted: a window that becomes a client after the second answer (a navigation still in
@@ -3858,23 +3867,35 @@ RO-58 owner-in-place
     return, dropping the activated offer's forced branch, a read started by that offer, an offer
     that ignores the return read).
   - The build the page already runs (App 9.0.854): the transition test file's "the build this
-    page already runs (App 9.0.854, owner decision 2026-12-03)" rows Q1 to Q14 and the flipped F2c;
-    `sw-register.test.ts` "a waiting worker of the build this page already runs (App 9.0.854)"
-    rows U1 to U3 (U1 also under that file's check that no toast or chat notice is sent); the
-    worker's answer in `src/core/__tests__/service-worker-cache.test.ts` W1 to W4; the resolver in
-    `sw-update-coordination.test.ts` K1 to K4; the message types in `sw-message-contract.test.ts`
-    M1. Supersession: Q3b (a window that opens during the quiet wait), Q9 and Q9b (the logo before
-    and after the send), Q11 (a forced latch during the wait), Q13 (a newer worker during the
-    wait). User pause/stop: Q7 and Q7b (Later holds in its page; the next open, alone, takes it).
-    Teardown: Q12 (a navigation holding the page: no send) and Q14 (a reload before the activation
-    lands, the accepted limit). Visibility: Q10 (hidden when it installs: nothing until the return
-    read). On main 5d4b92f1 (App 9.0.853) F2c, Q1, Q2, Q3b, Q7b, Q8 (no answer), Q9,
+    page already runs (App 9.0.854, owner decision 2026-12-03)" rows Q1 to Q15d and the flipped
+    F2c; `sw-register.test.ts` "a waiting worker of the build this page already runs (App
+    9.0.854)" rows U1 to U4 (U1 also under that file's check that no toast or chat notice is
+    sent); the worker's answer in `src/core/__tests__/service-worker-cache.test.ts` W1 to W4; the
+    resolver in `sw-update-coordination.test.ts` K1 to K4; the message types in
+    `sw-message-contract.test.ts` M1. Supersession: Q3b (a window that opens during the quiet
+    wait), Q9 and Q9b (the logo before and after the send), Q11 (a forced latch during the wait),
+    Q13 (a newer worker during the wait). User pause/stop: Q7 and Q7b (Later holds in its page;
+    the next open, alone, takes it). Teardown: Q12 (a navigation holding the page: no send) and
+    Q14 (a reload before the activation lands, the accepted limit). Visibility: Q10 (hidden when
+    it installs: nothing until the return read), Q15 to Q15c (hidden or offline during the
+    questions or the quiet wait when that path declines: no dialog and no lease while away; the
+    return gives the dialog with Later by the last floor, or, with a return read above the
+    build, the forced dialog and no lease written at all) and Q15d (alone while hidden: still
+    the quiet send). On main 5d4b92f1 (App 9.0.853) F2c, Q1, Q2, Q3b, Q7b, Q8 (no answer), Q9,
     Q9b, Q10, Q11, Q13, Q14, U1, W1 to W3, K1 to K4 and M1 failed on behaviour or the missing
     protocol; Q3, Q7, Q8 (null), Q12 and U2 failed only because the page asked nothing (their
-    effects match it); Q4, Q5, Q6, Q6b, Q6c, U3 and W4 pass before and after. Code mutations
-    these rows catch: no second question (Q3b), no first question (Q3, Q8, Q11), no navigation
-    check (Q12), markers written by the quiet absorb (F2c, Q1, Q2, Q10), the step before the floor
-    step (Q6b, Q6c, Q10) or before Later (Q7).
+    effects match it); Q4, Q5, Q6, Q6b, Q6c, U3 and W4 pass before and after. Q15, Q15b and Q15c
+    failed on 71a56891; Q15d, the Q4 row with newer code, U4 and the W1 to W3 checks that an
+    answer activates and claims nothing passed on it. Code mutations these rows catch: no second
+    question (Q3b), no first question (Q3, Q8, Q11), no navigation check (Q12), markers written
+    by the quiet absorb (F2c, Q1, Q2, Q10), the step before the floor step (Q6b, Q6c, Q10) or
+    before Later (Q7), the own-build check widened to a page at or above the waiting build (the
+    newer-code Q4 row, U4), a worker that activates or claims on a 0 answer (W2), no away hold
+    on the decline (Q15 to Q15c), the hold without its re-checks and forced entry (Q15c's lease
+    record) and an away page declining the quiet path itself (Q15, Q15d). Dropping only the
+    latch and controller re-check after the return is not caught, nor only the forced request:
+    the worker and phase checks end the offer in the first case, and in the second the return
+    read's own forced request latches first and the latch check ends it.
 - **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
   activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
   removed in a later Phase 3 release after two clean production update cycles, which leaves the

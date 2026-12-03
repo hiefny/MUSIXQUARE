@@ -3,6 +3,7 @@ import { matchesGlob, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { selectLatestSuccessfulRun } from '../../../scripts/release-evidence.mts';
+import { SIGNATURES_SCRIPT } from '../../../scripts/verify-registry-signatures.mts';
 import criticalCoverageConfig from '../../../vitest.critical.config.ts';
 import toolingCoverageConfig from '../../../vitest.tooling.config.ts';
 import workerCoverageConfig from '../../../vitest.workers.config.ts';
@@ -232,7 +233,23 @@ describe('CI quality and supply-chain gates', () => {
     // Dependabot alerts. The script itself stays the full audit for local runs.
     expect(packageJson.scripts['security:audit']).toBe('npm audit --audit-level=high');
     expect(ciWorkflow).toContain('run: npm run security:audit -- --omit=dev');
-    expect(ciWorkflow).toContain('run: npm run security:signatures');
+
+    // CI runs the same package.json script through the wrapper that retries
+    // only the registry's non-JSON attestation answer, right after the audit
+    // and in the same job.
+    expect(SIGNATURES_SCRIPT).toBe('security:signatures');
+    const step = ciWorkflow
+      .split('      - name: ')
+      .find((source) => source.startsWith('Verify dependency registry signatures'));
+    expect(step).toContain('run: node scripts/verify-registry-signatures.mts');
+    expect(ciWorkflow).not.toContain('run: npm run security:signatures');
+    const jobStart = ciWorkflow.indexOf('\n  static-types:');
+    const auditIndex = ciWorkflow.indexOf('run: npm run security:audit -- --omit=dev');
+    const signaturesIndex = ciWorkflow.indexOf('run: node scripts/verify-registry-signatures.mts');
+    expect(jobStart).toBeGreaterThan(-1);
+    expect(auditIndex).toBeGreaterThan(jobStart);
+    expect(signaturesIndex).toBeGreaterThan(auditIndex);
+    expect(signaturesIndex).toBeLessThan(ciWorkflow.indexOf('\n  static-style:'));
   });
 
   it('keeps production Worker runtime modules inside a dedicated coverage ratchet', () => {

@@ -3440,8 +3440,9 @@ RO-58 owner-in-place
   for, since the owner returns no handle, so only that reload's own recovery releases it; the
   module reload latch `_swReloading` is gone) and sends `SKIP_WAITING` through one sink,
   `activateWaitingWorker` (Apply, Apply to a replacement, the quiet cooldown and same-generation
-  promotions, and since C6-10 the logo port; Apply and the logo port write the next-document
-  markers, and the quiet promotions write none). A prompt that still answers while that reload is
+  promotions, since C6-10 the logo port, and since App 9.0.854 the quiet promotion of the build
+  the page already runs; Apply and the logo port write the next-document markers, and the quiet
+  promotions write none). A prompt that still answers while that reload is
   pending (a lost lease, a failed dialog) leaves its phase inside the `reload-scheduled` state,
   which keeps the pre-C6-9 outcomes: a newly waiting worker is still taken up, and the page
   returns to that phase if the reload recovers. The recovery checks the reload's identity; with
@@ -3479,14 +3480,16 @@ RO-58 owner-in-place
     `onNavigationPendingChange` of the navigation owner (RO-23) for this, and writes the
     controller-confirmed markers when it puts the decision off, as the aligned reload did when it
     queued.
-  - The quiet promotions (cooldown, same generation) send once the page's loads are quiet, as the
-    startup prompt does (P3-9 A).
+  - The quiet promotions (cooldown, same generation, and since App 9.0.854 the build the page
+    already runs) send once the page's loads are quiet, as the startup prompt does (P3-9 A).
   - A new document absorbs a late activation when the next-document markers still hold a request
     from an earlier document of this tab that it did not see land (Apply or the logo; no age
     limit) and the activated generation equals the build's `__MXQR_BUILD_CACHE_VERSION__`: no
     reload, no dialog, no toast, a prompt for it withdrawn (P3-10 A, reproduced first by the C6-9
     stalled-Apply case). A document running older code (a cache fallback) still reloads, and a
-    document with no such request treats the activation as before.
+    document with no such request treats the activation as before. Since App 9.0.854 the same
+    absorb also takes this document's own quiet promotion of its build (below), and it writes the
+    controller-confirmed markers only while this tab holds a request it has not seen land.
 
   Since forced update Inc 5 (train 9.0.14):
   - A refusal below the App build floor (RO-50) is a requester. The PRO entry
@@ -3542,7 +3545,8 @@ RO-58 owner-in-place
   - A new document also promotes quietly, through `activateWhenQuiet`, a waiting worker of the
     generation it would absorb (P3-10 A extended from a late activation to a late install): the
     generation this tab asked for and already runs is not offered again after the 30 s cooldown.
-    A document without its own request still asks.
+    A document without its own request still asks, unless (since App 9.0.854) the worker is of
+    the build it runs and sees no other window of the origin (below).
   - The absorb's fallback within the cooldown: a document opened by a reload within 30 s of such
     a request, with no controller-confirmed marker and no waiting worker handled by itself,
     finishes the update with the aligned reload and no dialog when a generation it does not
@@ -3625,7 +3629,8 @@ RO-58 owner-in-place
     that is on screen at the floor step and leaves during the prompt election that follows (one
     Web Locks round trip, or the 50 ms election wait without them) still takes the lease and
     gets its dialog while away, as before. The hold applies to a page away at the floor step or
-    when the read it waits for settles.
+    when the read it waits for settles, and since App 9.0.854 to a page away when the quiet
+    promotion of its own build declines (below).
   - The activated-elsewhere offer (`offerActivatedUpdate`, a room or the demo while another tab
     applies the worker) waits the same way for a read already in flight, and on a page away
     (hidden or offline) for its return (the return's read, else the last floor), and below the
@@ -3637,11 +3642,70 @@ RO-58 owner-in-place
     and its checks) shows the ordinary dialog correctly and never reads again until a return,
     a reload or a refusal.
 
+  Since App 9.0.854 (owner decision 2026-12-03: an iPhone that last ran the app while 9.0.850 was
+  live opened it with 9.0.853 live. The 9.0.850 worker serves the app document network-first within
+  its 3 s deadline, so the page ran 9.0.853 under it, and the 9.0.853 worker installed and waited.
+  The offer compared that worker with the active worker's generation, not with the page's own
+  build, and showed the dialog with Later although activating it changed nothing for the page):
+  - A third quiet promotion: the build the page already runs. In `handleWaitingWorker`'s ordinary
+    offer, after the floor step and before the prompt lease (so after the quiet promotions, Later,
+    the presentation-failure check, the startup quiet wait and the floor read, all unchanged), a
+    waiting worker whose generation equals the page's `__MXQR_BUILD_CACHE_VERSION__` is taken
+    without the dialog while it sees no other window of the origin. The machine asks the worker
+    once at that point and, when it sees none, waits in `activateWhenQuiet` for quiet loads (P3-9
+    A), asks again, and sends through the sink only while the worker still sees none and nothing
+    else has decided: no forced latch, the same controller, `activationState` passive (no reload
+    scheduled), no navigation holding the page (`isSessionResetPending`, RO-23) and the worker
+    still this offer's. It sets `absorbGeneration` to the page's build right before the send, so
+    the controller change goes through the P3-10 A absorb: no reload, no dialog, no toast, any
+    prompt still open withdrawn, and the page aligned with its controller, which lets the old
+    caches retire. The send records no request, and that absorb writes no marker: either write
+    would start the 30 s cooldown (a recorded request also the late-install promotion of the next
+    document), and both promote a worker without the window question.
+  - The window question: `countOtherWindows` on the generation resolver
+    (`sw-update-coordination.ts`) sends `MXQR_SW_WINDOWS_REQUEST` with a request id, as the
+    generation question does, and waits for `MXQR_SW_WINDOWS_RESPONSE` within the same
+    `WORKER_GENERATION_TIMEOUT_MS`; it is never cached, and an answer settles only a question of
+    its own type. The worker (`browser/service-worker.ts`) answers with the number of window
+    clients of `clients.matchAll({ type: 'window', includeUncontrolled: true })` other than the
+    asking page (a waiting worker controls no client, so uncontrolled ones must be listed), or null
+    when it has no window list, the list fails, or the asking page is not in it; it does not
+    answer a source that is not a client or a request id that is not a string of at most 128
+    characters. Every same-origin window counts: other app tabs, public pages, the sign-in popup
+    and same-origin frames such as the screensaver iframe, controlled or not, also those running
+    the same build. The generation question and its answer are unchanged.
+  - Anything else leaves the offer as it was: another window, a null answer, no answer by the
+    deadline (the dialog then comes at most that much later) or a condition that changed. The
+    offer re-checks the latch, the controller, the worker and the phase, as after its other
+    waits, then takes the prompt lease and shows the dialog with Later; a window that opens during
+    the quiet wait is counted by the second question and gets that dialog then. A page that is
+    away (hidden or offline) at that point, because it left during the questions or the quiet
+    wait, is held back as at the floor step (since the review of 71a56891, which found it took
+    the lease and showed the dialog while away): it waits in `settledFloor` for the next return
+    trigger, with no dialog and no prompt lease until then, and goes by the floor that return
+    gives (the return's read, or the last floor when the gate refuses that read) after the same
+    re-checks. Below that floor the forced dialog is the first and only one; at or above it, or
+    with no floor known, the dialog with Later, and only then the lease. It asks no third
+    question. A page that runs other code than the waiting worker, older (a cache fallback, the
+    navigation deadline, offline) or newer (a worker left waiting by an earlier release), or has
+    no known build never asks. Below the floor the floor step's forced entry takes the worker
+    first, and a page away at the floor step is asked only after its return (9.0.852).
+  - Accepted: a window that becomes a client after the second answer (a navigation still in
+    flight, or one opened while the activation waits) is taken over as by an Apply in another
+    tab, as before. A document that replaces this one before the activation lands handles that
+    activation as another tab's (the aligned reload outside a room, the activated-elsewhere dialog
+    in a room), because nothing was recorded. The logo before the send takes the worker as before;
+    after it, the logo sends once more and waits for the same activation, which this page absorbs
+    and confirms for the logo. Like the other quiet promotions it applies no new code to the page,
+    so the 2026-10-17 rule ([Update dialog everywhere](update-dialog-everywhere-2026-10-17.md))
+    still covers every update that does.
+
   `guard:navigation-sinks` counts the one literal in the sink and the one in the hard reset's own
   promotion, the four calls of the sink (Apply and Apply to a replacement in `handleWaitingWorker`,
   the quiet promotions in `activateWhenQuiet`, the logo port in `claimForHardReset`), and keeps
-  `_swReloading` and `_swReloadAttempt` retired. The cross-tab prompt lease stays in
-  `src/sw-update-coordination.ts` and `src/sw-prompt-lock.ts`.
+  `_swReloading` and `_swReloadAttempt` retired. Since App 9.0.854 the own-build promotion
+  sends through `activateWhenQuiet` too, so the counts did not change. The cross-tab prompt
+  lease stays in `src/sw-update-coordination.ts` and `src/sw-prompt-lock.ts`.
 
 - **Target single owner:** the `sw-register.ts` update machine with one activation sink; the hard
   reset is a client of its port and keeps its own promotion only where there is no machine (and,
@@ -3649,12 +3713,15 @@ RO-58 owner-in-place
 - **Allowed requesters:** the update dialog (Apply, Later), the logo hard reset through the port,
   other tabs through the prompt lease, and refusals below the App build floor through the
   forced-update port in `src/core/app-build.ts` (the PRO entry from forced update Inc 5, the
-  Standard signaling transport from Inc 6), and the machine's own start and resume floor check
-  (Inc 7; since App 9.0.852 also run by its update offer).
+  Standard signaling transport from Inc 6), the machine's own start and resume floor check
+  (Inc 7; since App 9.0.852 also run by its update offer), and since App 9.0.854 the machine's own
+  quiet promotion of the build the page already runs, on the waiting worker's answer that it sees
+  no other window.
 - **Lifecycle operations:** `SKIP_WAITING`, `reg.update()` (also once each time the forced
   latch's floor rises), the reload, completion markers, the forced update's loop-guard key, and
   the start and resume check's floor read (started through its gate by its triggers and, since
-  App 9.0.852, the update offer; aborted on hide).
+  App 9.0.852, the update offer; aborted on hide); since App 9.0.854 also the window question to
+  a waiting worker (at most two per offer, no retry).
 - **Deadline owner:** the update machine (with the Chromium rule that `SKIP_WAITING` waits until
   page loads settle: the startup prompt, the quiet promotions and the logo port all follow it)
   and, for the logo reset, the navigation owner's prepare window. Since Phase 2 C6-8 the logo
@@ -3667,14 +3734,20 @@ RO-58 owner-in-place
   until it aborts. The start and resume floor read has one deadline,
   `APP_BUILD_FLOOR_READ_TIMEOUT_MS`, and no retry: a failed read waits for the next trigger (in
   the next window when it was spent). Since App 9.0.852 the update offer waits for a read no
-  longer than that deadline, which it does not copy: it waits for the read itself.
+  longer than that deadline, which it does not copy: it waits for the read itself. Since App
+  9.0.854 the window question waits at most the generation question's
+  `WORKER_GENERATION_TIMEOUT_MS`, in the same resolver and with no timer of its own, and the
+  own-build send waits for quiet loads like the other quiet promotions.
 - **Timing-constant home:** `src/core/navigation-contract.ts` (the next-document markers
   `SW_UPDATE_KEY`, `SW_CONTROLLER_CONFIRMED_KEY`, `UPDATE_COMPLETION_KEY` and, since forced
   update Inc 5, `FORCED_UPDATE_APPLY_KEY`; the lazy
   `sw-update-completion.ts` keeps a copy of the last, pinned by
   `src/core/__tests__/sw-update-completion.test.ts`), `sw-update-coordination.ts`
-  (`UPDATE_CHECK_INTERVAL_MS` and the page-side message types, pinned against the worker's copies
-  by `src/core/__tests__/sw-message-contract.test.ts`; since forced update Inc 7 also the start
+  (`UPDATE_CHECK_INTERVAL_MS` and the page-side message types, since App 9.0.854 also
+  `MXQR_SW_WINDOWS_REQUEST` and `MXQR_SW_WINDOWS_RESPONSE`, pinned against the worker's copies
+  by `src/core/__tests__/sw-message-contract.test.ts` (the window pair by row M1); the private
+  `WORKER_GENERATION_TIMEOUT_MS`, the deadline of the generation question and, since App 9.0.854,
+  of the window question; since forced update Inc 7 also the start
   and resume check's `APP_BUILD_FLOOR_CHECK_MIN_INTERVAL_MS` and
   `APP_BUILD_FLOOR_READ_TIMEOUT_MS`, which `sw-register.ts` passes to the gate and the read), `sw-hard-reset.ts`
   (`ACTIVATION_TIMEOUT_MS`, lazy) and `sw-register.ts` (prompt and quiet-load timings, and
@@ -3711,7 +3784,8 @@ RO-58 owner-in-place
     machine, a navigation that does not commit) and S1c, X12 to X13b and X22 the quiet
     promotions. The R2 review added S5k (a quiet promotion leaves a worker the logo claimed
     alone), the scope of the P3-10 absorb (a document already on the new code with no request
-    of its own still reloads or asks) and the absorbing document's cache-status reply.
+    of its own still reloads or asks when another tab activates that generation) and the
+    absorbing document's cache-status reply.
   - The port's answers: `sw-register.test.ts` "the logo hard reset port (C6-10)"; the hard
     reset's side: `sw-hard-reset.test.ts`.
   - The reload identity check: `sw-register.test.ts` "does not let a stale recovery release a
@@ -3792,6 +3866,36 @@ RO-58 owner-in-place
     earlier rows let through (an away check for hidden pages only, ignoring the last floor on a
     return, dropping the activated offer's forced branch, a read started by that offer, an offer
     that ignores the return read).
+  - The build the page already runs (App 9.0.854): the transition test file's "the build this
+    page already runs (App 9.0.854, owner decision 2026-12-03)" rows Q1 to Q15d and the flipped
+    F2c; `sw-register.test.ts` "a waiting worker of the build this page already runs (App
+    9.0.854)" rows U1 to U4 (U1 also under that file's check that no toast or chat notice is
+    sent); the worker's answer in `src/core/__tests__/service-worker-cache.test.ts` W1 to W4; the
+    resolver in `sw-update-coordination.test.ts` K1 to K4; the message types in
+    `sw-message-contract.test.ts` M1. Supersession: Q3b (a window that opens during the quiet
+    wait), Q9 and Q9b (the logo before and after the send), Q11 (a forced latch during the wait),
+    Q13 (a newer worker during the wait). User pause/stop: Q7 and Q7b (Later holds in its page;
+    the next open, alone, takes it). Teardown: Q12 (a navigation holding the page: no send) and
+    Q14 (a reload before the activation lands, the accepted limit). Visibility: Q10 (hidden when
+    it installs: nothing until the return read), Q15 to Q15c (hidden or offline during the
+    questions or the quiet wait when that path declines: no dialog and no lease while away; the
+    return gives the dialog with Later by the last floor, or, with a return read above the
+    build, the forced dialog and no lease written at all) and Q15d (alone while hidden: still
+    the quiet send). On main 5d4b92f1 (App 9.0.853) F2c, Q1, Q2, Q3b, Q7b, Q8 (no answer), Q9,
+    Q9b, Q10, Q11, Q13, Q14, U1, W1 to W3, K1 to K4 and M1 failed on behaviour or the missing
+    protocol; Q3, Q7, Q8 (null), Q12 and U2 failed only because the page asked nothing (their
+    effects match it); Q4, Q5, Q6, Q6b, Q6c, U3 and W4 pass before and after. Q15, Q15b and Q15c
+    failed on 71a56891; Q15d, the Q4 row with newer code, U4 and the W1 to W3 checks that an
+    answer activates and claims nothing passed on it. Code mutations these rows catch: no second
+    question (Q3b), no first question (Q3, Q8, Q11), no navigation check (Q12), markers written
+    by the quiet absorb (F2c, Q1, Q2, Q10), the step before the floor step (Q6b, Q6c, Q10) or
+    before Later (Q7), the own-build check widened to a page at or above the waiting build (the
+    newer-code Q4 row, U4), a worker that activates or claims on a 0 answer (W2), no away hold
+    on the decline (Q15 to Q15c), the hold without its re-checks and forced entry (Q15c's lease
+    record) and an away page declining the quiet path itself (Q15, Q15d). Dropping only the
+    latch and controller re-check after the return is not caught, nor only the forced request:
+    the worker and phase checks end the offer in the first case, and in the second the return
+    read's own forced request latches first and the latch check ends it.
 - **Status:** `duplicated` until the temporary timeout fallback goes. Phase 0d, Phase 3 (one
   activation owner, done in C6-9; the hard reset asks it, done in C6-10; the timeout fallback is
   removed in a later Phase 3 release after two clean production update cycles, which leaves the

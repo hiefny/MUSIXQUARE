@@ -18,6 +18,17 @@ function generation(cacheVersion: string | null, promptIdentity = cacheVersion |
   return { cacheVersion, promptIdentity };
 }
 
+/**
+ * The generation resolver, typed with the windows question (App 9.0.854), so
+ * the rows that ask it also compile on a build without it, where they fail
+ * when run.
+ */
+function createResolverWithWindowsQuestion() {
+  return createServiceWorkerGenerationResolver() as ReturnType<
+    typeof createServiceWorkerGenerationResolver
+  > & { countOtherWindows(worker: ServiceWorker): Promise<number | null> };
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -195,6 +206,114 @@ describe('service-worker update coordination', () => {
     await expect(resolver.resolve(worker)).resolves.toEqual({
       cacheVersion: 'v494',
       promptIdentity: 'v494',
+    });
+  });
+
+  it('K1 asks a worker how many other windows of the origin it sees afresh each time, while its generation stays cached (App 9.0.854)', async () => {
+    const resolver = createResolverWithWindowsQuestion();
+    const counts = [0, 2];
+    const postMessage = vi.fn((message: { type: string; requestId: string }) => {
+      resolver.consumeMessage(
+        message.type === 'MXQR_SW_WINDOWS_REQUEST'
+          ? {
+              type: 'MXQR_SW_WINDOWS_RESPONSE',
+              requestId: message.requestId,
+              otherWindows: counts.shift(),
+            }
+          : {
+              type: 'MXQR_SW_GENERATION_RESPONSE',
+              requestId: message.requestId,
+              cacheVersion: 'v494',
+            },
+      );
+    });
+    const worker = {
+      scriptURL: 'https://musixquare.com/service-worker.js',
+      postMessage,
+    } as unknown as ServiceWorker;
+
+    await expect(resolver.countOtherWindows(worker)).resolves.toBe(0);
+    await expect(resolver.countOtherWindows(worker)).resolves.toBe(2);
+    await resolver.resolve(worker);
+    await resolver.resolve(worker);
+    expect(postMessage.mock.calls.map(([message]) => message.type)).toEqual([
+      'MXQR_SW_WINDOWS_REQUEST',
+      'MXQR_SW_WINDOWS_REQUEST',
+      'MXQR_SW_GENERATION_REQUEST',
+    ]);
+  });
+
+  it('K2 gives no count when the worker does not answer by the generation deadline, and a late answer changes nothing', async () => {
+    vi.useFakeTimers();
+    const resolver = createResolverWithWindowsQuestion();
+    const postMessage = vi.fn();
+    const worker = {
+      scriptURL: 'https://musixquare.com/service-worker.js',
+      postMessage,
+    } as unknown as ServiceWorker;
+
+    let answer: number | null | undefined;
+    const counted = resolver.countOtherWindows(worker).then((count) => {
+      answer = count;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(answer).toBeUndefined();
+    await vi.runOnlyPendingTimersAsync();
+    await counted;
+    expect(answer).toBeNull();
+    const { requestId } = postMessage.mock.calls[0]![0] as { requestId: string };
+    expect(
+      resolver.consumeMessage({ type: 'MXQR_SW_WINDOWS_RESPONSE', requestId, otherWindows: 0 }),
+    ).toBe(true);
+    expect(answer).toBeNull();
+  });
+
+  it.each([null, -1, 1.5, '0', Number.NaN, undefined])(
+    'K3 reads no count from an answer of %s',
+    async (otherWindows) => {
+      const resolver = createResolverWithWindowsQuestion();
+      const worker = {
+        scriptURL: 'https://musixquare.com/service-worker.js',
+        postMessage: vi.fn((message: { requestId: string }) => {
+          resolver.consumeMessage({
+            type: 'MXQR_SW_WINDOWS_RESPONSE',
+            requestId: message.requestId,
+            otherWindows,
+          });
+        }),
+      } as unknown as ServiceWorker;
+
+      await expect(resolver.countOtherWindows(worker)).resolves.toBeNull();
+    },
+  );
+
+  it('K4 a generation answer does not settle a windows question, nor the reverse', async () => {
+    vi.useFakeTimers();
+    const resolver = createResolverWithWindowsQuestion();
+    const postMessage = vi.fn((message: { type: string; requestId: string }) => {
+      resolver.consumeMessage({
+        type:
+          message.type === 'MXQR_SW_WINDOWS_REQUEST'
+            ? 'MXQR_SW_GENERATION_RESPONSE'
+            : 'MXQR_SW_WINDOWS_RESPONSE',
+        requestId: message.requestId,
+        cacheVersion: 'v494',
+        otherWindows: 0,
+      });
+    });
+    const worker = {
+      scriptURL: 'https://musixquare.com/service-worker.js',
+      postMessage,
+    } as unknown as ServiceWorker;
+
+    const count = resolver.countOtherWindows(worker);
+    const generation = resolver.resolve(worker);
+    await vi.runOnlyPendingTimersAsync();
+
+    await expect(count).resolves.toBeNull();
+    await expect(generation).resolves.toEqual({
+      cacheVersion: null,
+      promptIdentity: 'unknown:https://musixquare.com/service-worker.js',
     });
   });
 

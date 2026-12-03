@@ -96,6 +96,41 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.854 / v854 train: a page that already runs the waiting service worker's build takes the update without the 'new
+  version' dialog while no other window of the origin is open (2026-12-03 to
+  2026-12-04)](design/app-9-0-854-train-2026-12-03.md): before deploy, on the branch
+  `agent/app-9-0-854-quiet-current-page` (five commits over main `5d4b92f1`, #667); target `app` (7 App runtime paths
+  against production `b1b83f8d`, the other five Workers 0, no dependency change); the version bump `5079280c` is the last
+  runtime commit, and the App build floor stays 851. An iPhone of the owner's that last ran the app while 9.0.850 was
+  live, opened with 9.0.853 live, showed the ordinary update dialog with Later, which looked like a floor bypass. It was
+  not one: the installed 9.0.850 worker serves the app document network-first within its 3 s deadline, so the page already
+  ran 9.0.853 (above the floor), and the offer compared the waiting 9.0.853 worker with the older active worker instead of
+  the page's own build. The owner decided on the night of 2026-12-03 that such a page takes the update without the dialog;
+  the release operator added two conditions the owner can change: only while the waiting worker sees no other window of
+  the origin (another window could still run older code under the worker and caches the activation replaces), and a page
+  that left during the check waits for its return before it shows a dialog or takes the prompt lease, as at the 9.0.852
+  floor step. In `handleWaitingWorker`'s ordinary offer, after the floor step and before the prompt lease, a waiting
+  worker whose generation equals the page's `__MXQR_BUILD_CACHE_VERSION__` is asked how many other windows it sees (the
+  private pair `MXQR_SW_WINDOWS_REQUEST` and `MXQR_SW_WINDOWS_RESPONSE`, answered from `clients.matchAll` with
+  `includeUncontrolled`, within the generation question's `WORKER_GENERATION_TIMEOUT_MS`); with none, the page waits for
+  quiet loads, asks again and sends `SKIP_WAITING`, and the P3-10 A absorb takes the controller change with no reload,
+  dialog, toast or marker. Another window, a null or missing answer, older or newer code than the worker, or a page below
+  the floor keeps today's dialogs. RO-22 is extended (records stay 53), the hotfix procedure's client update table gains a
+  row, and the navigation-sinks counts are unchanged. Every code change came after a failing test: 32 of 40 new or changed
+  rows failed on `5d4b92f1`, and after three independent reviews 4 new rows for a page away during the questions or the
+  quiet wait failed on `71a56891` before the hold was added. The final local gate at the bump `5079280c` (2026-12-04 02:50
+  to 03:32 KST, Worker coverage rerun 03:33 to 03:34): 36 of 37 steps passed (unit 831 files / 20,937 tests; critical
+  coverage 121 files / 5,110; resource ownership OK with 53 records and 478 files; deploy scope App 7 paths, the other
+  five Workers 0; WebKit service-worker smoke 1; `candidate` 20 passed / 11 skipped; critical E2E 101; WebKit lane 265
+  passed / 34 skipped; Chromium 30 files 325 passed / 3 skipped), and Worker coverage failed only
+  `worker-shared-read-lifetime.test.ts` of 3,967 tests on a blocked local port (`bad port`); rerun alone it passed 88
+  files / 3,967 tests; foreground `npm run typecheck` and `npm run check:worker-bundles` exited 0. Left as limits: nothing
+  was checked on real devices, and whether iOS WebKit lists the asking page in a waiting worker's window list is
+  unverified (if not, the answer is null and the iPhone keeps the dialog), so an iPhone check stays open; no e2e lane ever
+  has a waiting worker, so the only real-browser evidence is a one-off local Chromium and WebKit probe of the `71a56891`
+  build (before the away hold); a reload between the send and the activation is handled as another tab's activation; a
+  decline at the second question shows the dialog after the quiet wait.
+
 - [App 9.0.853 / v853 train: a playing PRO room's restore that misses its 1 s clock wait restores at the first clock
   sample instead of waiting for the next heartbeat (2026-12-03)](design/app-9-0-853-train-2026-12-03.md): deployed on 2026-12-03 at 15:52 KST
   (Release 47052961616 attempt 1, App `14a2e592` to `0edc0546`, PR #665 squash `b1b83f8d`), from the branch `agent/pro-restore-first-clock` (four commits over main `a976c082`, #662); target `app` (6 App runtime

@@ -284,11 +284,168 @@ function getLoadingTextContent(loadingText: HTMLElement | null): HTMLElement | n
   return content;
 }
 
-function renderLoader(holder: LoaderHolder): void {
+// The compact sidebar shows the status on up to two lines, vertically centred
+// on the wordmark's place (owner decision 2026-12-06). When a showing status
+// changes its line count, its lines move the way the boot splash's wordmark
+// makes room for the loader: the first line glides to its new centre on the
+// splash's rise, and a new second line fades in from halfway, as the splash
+// loader does. A leaving second line fades out on the mirrored timing while
+// the first line settles (index.html boot-splash-mark-rise and
+// boot-splash-spinner-in, owner decision 2026-11-15; toast.test.ts pins the
+// parity). Only the compact sidebar wraps the status, so elsewhere its line
+// count never changes and nothing moves.
+const STATUS_LINE_MOVE_MS = 1200;
+const STATUS_LINE_MOVE_EASING = 'cubic-bezier(0.8, 0, 0.2, 1)';
+const STATUS_LINE_FADE_DELAY_MS = 600;
+const STATUS_LINE_FADE_MS = 350;
+
+interface StatusLineMotion {
+  content: HTMLElement;
+  /** The aria-hidden copy of the status box that shows the fading line. */
+  ghost: HTMLElement | null;
+  animations: Animation[];
+}
+
+let _statusLineMotion: StatusLineMotion | null = null;
+
+function stopStatusLineMotion(): void {
+  const motion = _statusLineMotion;
+  if (!motion) return;
+  _statusLineMotion = null;
+  for (const animation of motion.animations) animation.cancel();
+  motion.ghost?.remove();
+  motion.content.style.removeProperty('clip-path');
+}
+
+function statusLineMotionAllowed(content: HTMLElement): boolean {
+  if (typeof content.animate !== 'function') return false;
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return false;
+  try {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Lays an aria-hidden copy of the status box over it, showing `text`. The
+ * copy takes the box's own rules, so its lines fall exactly where the
+ * status's would; the box's id stays on the original only.
+ */
+function addStatusGhost(loadingText: HTMLElement, text: string): HTMLElement {
+  const box = loadingText.cloneNode(false) as HTMLElement;
+  box.removeAttribute('id');
+  box.setAttribute('aria-hidden', 'true');
+  box.classList.add('header-loading-text-ghost');
+  const content = document.createElement('span');
+  content.className = 'header-loading-text-content';
+  content.textContent = text;
+  box.append(content);
+  loadingText.after(box);
+  return content;
+}
+
+function setStatusText(
+  loadingText: HTMLElement | null,
+  content: HTMLElement,
+  text: string,
+  animate: boolean,
+): void {
+  if (content.textContent === text) return;
+  if (!animate || !loadingText?.parentElement || !statusLineMotionAllowed(content)) {
+    stopStatusLineMotion();
+    content.textContent = text;
+    return;
+  }
+
+  // Where the first line is seen now (mid-motion included), then where the
+  // previous and the new text sit once still.
+  const seen = content.getBoundingClientRect();
+  const previous = content.textContent ?? '';
+  stopStatusLineMotion();
+  const settled = content.getBoundingClientRect();
+  content.textContent = text;
+  const next = content.getBoundingClientRect();
+  const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight);
+  if (!(lineHeight > 0)) return;
+  const fromLines = Math.max(1, Math.round(settled.height / lineHeight));
+  const toLines = Math.max(1, Math.round(next.height / lineHeight));
+  const offset = seen.top - next.top;
+  if (fromLines === toLines && Math.abs(offset) < 0.5) return;
+
+  const move: KeyframeAnimationOptions = {
+    duration: STATUS_LINE_MOVE_MS,
+    easing: STATUS_LINE_MOVE_EASING,
+  };
+  const animations = [
+    content.animate(
+      [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
+      move,
+    ),
+  ];
+  let ghost: HTMLElement | null = null;
+  if (toLines > fromLines) {
+    // The status shows its first line only; the copy shows the rest and
+    // fades it in, both moving as one.
+    const rest = addStatusGhost(loadingText, text);
+    ghost = rest.parentElement;
+    content.style.setProperty('clip-path', `inset(0 0 ${next.height - lineHeight}px 0)`);
+    rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
+    animations.push(
+      rest.animate(
+        [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
+        move,
+      ),
+      rest.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: STATUS_LINE_FADE_MS,
+        delay: STATUS_LINE_FADE_DELAY_MS,
+        easing: 'ease-out',
+        fill: 'both',
+      }),
+    );
+  } else if (toLines < fromLines) {
+    // The copy keeps the previous text's later lines in place over the new
+    // status and fades them out while the first line settles.
+    const rest = addStatusGhost(loadingText, previous);
+    ghost = rest.parentElement;
+    const restTop = rest.getBoundingClientRect().top;
+    rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
+    animations.push(
+      rest.animate(
+        [
+          { transform: `translateY(${seen.top - restTop}px)` },
+          { transform: `translateY(${next.top - restTop}px)` },
+        ],
+        move,
+      ),
+      rest.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: STATUS_LINE_FADE_MS,
+        delay: STATUS_LINE_MOVE_MS - STATUS_LINE_FADE_DELAY_MS - STATUS_LINE_FADE_MS,
+        easing: 'ease-in',
+        fill: 'both',
+      }),
+    );
+  }
+
+  const motion: StatusLineMotion = { content, ghost, animations };
+  _statusLineMotion = motion;
+  animations[0]!.finished.then(
+    () => {
+      if (_statusLineMotion === motion) stopStatusLineMotion();
+    },
+    () => undefined,
+  );
+}
+
+/**
+ * `animateText` lets a status that is already showing move between one and
+ * two lines; a status that is only now arriving takes its place directly.
+ */
+function renderLoader(holder: LoaderHolder, animateText = true): void {
   const loadingText = document.getElementById('header-loading-text');
   const loadingTextContent = getLoadingTextContent(loadingText);
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
-  if (loadingTextContent) loadingTextContent.textContent = holder.text;
+  if (loadingTextContent) setStatusText(loadingText, loadingTextContent, holder.text, animateText);
   if (progressBg) setHeaderProgressTarget(progressBg, holder.percent);
 }
 
@@ -358,10 +515,13 @@ export function showLoader(
     _loaderHolders.set(key, holder);
     clearManagedTimer('loader-reset');
     syncHeaderActionsInset();
+    // A status that arrives with the header's own entrance takes its place
+    // directly; only one already showing moves between one and two lines.
+    const showing = header?.classList.contains('loading') === true;
     header?.classList.add('loading');
     // Repeated progress/text updates for an existing background holder must
     // not promote it over a newer foreground operation.
-    if (foregroundLoader()?.[0] === key) renderLoader(holder);
+    if (foregroundLoader()?.[0] === key) renderLoader(holder, showing);
   } else {
     _loaderHolders.delete(key);
     const foreground = foregroundLoader();

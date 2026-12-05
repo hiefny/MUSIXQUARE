@@ -114,11 +114,12 @@ function expectCorrelatedRequest(
 }
 
 import { t } from '../../i18n/index.ts';
-import { showToast } from '../../ui/toast.ts';
+import { showLoader, showToast, updateLoader } from '../../ui/toast.ts';
 
 vi.mock('../../ui/toast.ts', () => ({
   showToast: vi.fn(),
   showLoader: vi.fn(),
+  updateLoader: vi.fn(),
 }));
 
 vi.mock('../../network/peer.ts', () => ({
@@ -875,5 +876,20 @@ describe('late-join playback bootstrap', () => {
     const send = emitPeerConnected();
 
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('receive progress status', () => {
+  it('keeps the receiving words unchanged and moves only the header fill', () => {
+    initPlayback();
+
+    bus.emit('storage:transfer-progress', 45, 100);
+    expect(showLoader).toHaveBeenLastCalledWith(true, t('transfer.receiving'));
+    expect(updateLoader).toHaveBeenLastCalledWith(45);
+
+    bus.emit('storage:transfer-progress', 100, 100);
+    expect(showLoader).toHaveBeenLastCalledWith(true, t('transfer.receiving'));
+    expect(updateLoader).toHaveBeenLastCalledWith(100);
+    expect(t('transfer.receiving')).not.toMatch(/[%\p{Nd}]/u);
   });
 });

@@ -1452,9 +1452,10 @@ describe('Owner copy for App 9.0.852', () => {
 
 describe('Owner copy for App 9.0.855', () => {
   // Owner 2026-12-06: the header status says what is happening and the header
-  // fill shows how far along it is, so no status carries a running number. A
-  // number in the words also changed their line count in the two-line
-  // landscape sidebar while it grew.
+  // fill shows how far along it is, so the transfer statuses carry no percent.
+  // A percent in the words also changed their line count in the two-line
+  // landscape sidebar while it grew. (The PRO upload status keeps its file
+  // count; it is not one of these keys.)
   const dictionaries = APP_DICTIONARIES as Readonly<Record<string, Record<string, string>>>;
   const STATUS_KEYS = [
     'transfer.download_finishing',
@@ -1467,7 +1468,7 @@ describe('Owner copy for App 9.0.855', () => {
     'transfer.receiving_0pct',
   ] as const;
 
-  it('keeps every progress status free of a number in every locale', () => {
+  it('keeps the transfer progress statuses free of a number in every locale', () => {
     for (const [locale, dict] of Object.entries(dictionaries)) {
       for (const key of STATUS_KEYS) {
         expect(dict[key], `${locale}.${key}`).toBeTypeOf('string');

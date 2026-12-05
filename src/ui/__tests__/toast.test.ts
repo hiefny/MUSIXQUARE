@@ -862,6 +862,17 @@ describe('header loader layout contract', () => {
     // Words never break inside: a word wider than the rail ends in the ellipsis.
     expect(compact!.decls.has('overflow-wrap')).toBe(false);
     expect(compact!.decls.has('word-break')).toBe(false);
+    // Korean may break between any two syllables, so its words are kept whole
+    // in the same compact branch (owner decision 2026-10-29 for wrapping copy).
+    const koreanRules: string[] = [];
+    (compact!.rule.parent as AtRule).walkRules(
+      'html:lang(ko) .header-loading-text-content',
+      (rule) => {
+        koreanRules.push(rule.toString());
+      },
+    );
+    expect(koreanRules).toHaveLength(1);
+    expect(koreanRules[0]).toMatch(/word-break:\s*keep-all;/);
     expect(Object.fromEntries(short!.decls)).toEqual({
       display: 'block',
       '-webkit-line-clamp': 'none',

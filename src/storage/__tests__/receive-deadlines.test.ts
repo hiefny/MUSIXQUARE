@@ -18,7 +18,7 @@ import {
   resetFileDeliveryPolicies,
 } from '../../share/file-delivery-policy.ts';
 import type { DataConnection } from '../../types/index.ts';
-import { showToast } from '../../ui/toast.ts';
+import { showLoader, showToast } from '../../ui/toast.ts';
 import { __resetRamStoreForTests } from '../ramstore.ts';
 import { resetStoredFileAdmissionsForTests } from '../storage.ts';
 import {
@@ -114,6 +114,26 @@ afterEach(() => {
 });
 
 describe('guest receive deadlines', () => {
+  it('opens a receive with the status words only; the header fill carries the percentage', async () => {
+    enterRoute('local', 7);
+    await handleFilePrepare(prepareMsg(7), conn);
+    vi.mocked(showLoader).mockClear();
+    handleFileStart(
+      {
+        type: MSG.FILE_START,
+        queueItemId: Q0,
+        sessionId: 7,
+        name: 'track.mp3',
+        mime: 'audio/mpeg',
+        total: 2,
+        size: CHUNK_SIZE + 1,
+      },
+      conn,
+    );
+
+    expect(showLoader).toHaveBeenLastCalledWith(true, 'transfer.receiving');
+  });
+
   it('gives every connection type except remote the local deadline', () => {
     const kinds = ['chunk', 'prepare', 'preloadWait'] as const;
     expect(kinds.map((kind) => receiveDeadlineMs(kind, 'local'))).toEqual([12_000, 15_000, 30_000]);

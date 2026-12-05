@@ -12686,14 +12686,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* One 155px line cuts most translated status copy, and the 54px rail
        holds two 18px lines (owner decision 2026-12-06). The status wraps
        between words, and a longer one ends with an ellipsis on the second
-       line. Status copy carries no running number, so its line count holds
-       while one operation runs. */
+       line. The header fill shows progress, so no status carries a percent;
+       only the PRO upload status still counts files. */
     .header-loading-text-content {
       display: -webkit-box;
       -webkit-line-clamp: 2;
       line-clamp: 2;
       -webkit-box-orient: vertical;
       white-space: normal;
+    }
+
+    /* Korean may break between any two syllables. Keep its words whole, as
+       the setup titles do (owner decision 2026-10-29). Japanese and Chinese
+       keep their usual breaks, as dialog copy does: keep-all would leave
+       them no break inside a status. */
+    html:lang(ko) .header-loading-text-content {
+      word-break: keep-all;
     }
 
     /* ── Tab navigation: centered between logo and role badge ── */

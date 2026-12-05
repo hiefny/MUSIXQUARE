@@ -815,6 +815,8 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
 const STATUS_SHORT = 'Receiving...';
 const STATUS_TWO_LINES = 'Download wird abgeschlossen...';
 const STATUS_LONG = 'Waiting for preload: Artist Name - Song 1.mp3';
+// ko share.remote.waiting: without keep-all it broke as "...있어" / "요...".
+const STATUS_KOREAN = '원격 파일을 기다리고 있어요...';
 const statusLineCases: { sample: ViewportCase; twoLines: boolean }[] = [
   { sample: cases.find(({ name }) => name === 'phone landscape')!, twoLines: true },
   { sample: cases.find(({ name }) => name === 'RTL phone landscape')!, twoLines: true },
@@ -874,6 +876,35 @@ for (const { sample, twoLines } of statusLineCases) {
       expect(two.clippedAcross, 'words never break or run past the rail').toBe(false);
       expect(long.height, 'a longer status stops at two lines').toBeCloseTo(36, 0);
       expect(long.clippedBelow, 'the rest of a longer status is clamped').toBe(true);
+
+      if (sample.direction !== 'rtl') {
+        // Korean may break between any two syllables; the wrapped status
+        // keeps its words whole and breaks at a space.
+        await page.evaluate(() => {
+          document.documentElement.lang = 'ko';
+        });
+        const korean = await content.evaluate((node, value) => {
+          node.textContent = value;
+          const text = node.firstChild as Text;
+          const range = document.createRange();
+          let firstTop: number | null = null;
+          let breakAt = -1;
+          for (let index = 0; index < value.length; index += 1) {
+            range.setStart(text, index);
+            range.setEnd(text, index + 1);
+            const rect = range.getBoundingClientRect();
+            if (rect.width === 0) continue;
+            if (firstTop === null) firstTop = rect.top;
+            else if (rect.top > firstTop + 9) {
+              breakAt = index;
+              break;
+            }
+          }
+          return { height: node.getBoundingClientRect().height, before: value.slice(0, breakAt) };
+        }, STATUS_KOREAN);
+        expect(korean.height, 'two whole lines').toBeCloseTo(36, 0);
+        expect(korean.before, `the second line starts after "${korean.before}"`).toMatch(/ $/u);
+      }
     } else {
       expect(two.whiteSpace).toBe('nowrap');
       expect(two.height, 'one line').toBeCloseTo(short.height, 0);

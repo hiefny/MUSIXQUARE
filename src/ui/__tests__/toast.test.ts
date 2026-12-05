@@ -844,15 +844,10 @@ describe('header loader layout contract', () => {
       contentRules.push({ media, rule, decls });
     });
 
-    // One line by default (phones, wide headers), two in the compact sidebar,
-    // and one again in the 180px sliver, where the wordmark yields and the
-    // icon row rises into its rail.
-    expect(contentRules.map(({ media }) => media)).toEqual([
-      [],
-      [COMPACT_LAYOUT_QUERY],
-      [COMPACT_LAYOUT_QUERY, '(max-height: 180px)'],
-    ]);
-    const [, compact, short] = contentRules;
+    // One line by default (phones, wide headers) and two in the compact
+    // sidebar, wherever it shows the wordmark the status replaces.
+    expect(contentRules.map(({ media }) => media)).toEqual([[], [COMPACT_LAYOUT_QUERY]]);
+    const [, compact] = contentRules;
     expect(Object.fromEntries(compact!.decls)).toEqual({
       display: '-webkit-box',
       '-webkit-line-clamp': '2',
@@ -874,22 +869,27 @@ describe('header loader layout contract', () => {
     );
     expect(koreanRules).toHaveLength(1);
     expect(koreanRules[0]).toMatch(/word-break:\s*keep-all;/);
-    expect(Object.fromEntries(short!.decls)).toEqual({
-      display: 'block',
-      '-webkit-line-clamp': 'none',
-      'line-clamp': 'none',
-      'white-space': 'nowrap',
+    // Owner decisions (2026-12-06): the status takes the wordmark's place, so
+    // the sidebar keeps the wordmark down to the 180px sliver, and where the
+    // wordmark yields there, the status yields with it under the same guard.
+    const hidden: Record<string, string[]> = {};
+    (compact!.rule.parent as AtRule).walkRules((rule) => {
+      const media = rule.parent as AtRule;
+      if (media.type !== 'atrule' || media.name !== 'media') return;
+      if (!/display:\s*none/.test(rule.toString())) return;
+      (hidden[media.params] ??= []).push(rule.selector);
     });
-
-    // The one-line branch is the only step that hides the wordmark and
-    // raises the navigation into its rail (owner decision 2026-12-06: the
-    // wordmark stays above that sliver, so the status keeps its place).
-    const shortMedia = short!.rule.parent as AtRule;
-    const logoRule = shortMedia.nodes?.find(
-      (node): node is Rule =>
-        node.type === 'rule' && (node as Rule).selector === 'html:not(.keyboard-open) #app-logo',
+    expect(hidden['(max-height: 180px)']).toEqual(
+      expect.arrayContaining([
+        'html:not(.keyboard-open) #app-logo',
+        'html:not(.keyboard-open) .header-loading-text',
+      ]),
     );
-    expect(logoRule?.toString()).toMatch(/display:\s*none/);
+    for (const [media, selectors] of Object.entries(hidden)) {
+      if (media === '(max-height: 180px)') continue;
+      expect(selectors, media).not.toContain('html:not(.keyboard-open) #app-logo');
+      expect(selectors, media).not.toContain('html:not(.keyboard-open) .header-loading-text');
+    }
 
     // Two 18px lines fit the 54px status rail.
     const compactLoaderRules: string[] = [];

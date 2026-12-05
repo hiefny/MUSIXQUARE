@@ -812,8 +812,8 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
 // status rail, the wordmark's place, wraps a long status to two lines; above
 // two it ends with the ellipsis. The sidebar keeps its wordmark down to the
 // 180px sliver (the icon row starts at 360px), so the rail stays free; in that
-// sliver the icon row rises into it, and the status keeps one line there, as
-// phones and wide headers always do.
+// sliver the wordmark yields and the status yields with it (below). Phones and
+// wide headers keep one line.
 const STATUS_SHORT = 'Receiving...';
 const STATUS_TWO_LINES = 'Download wird abgeschlossen...';
 const STATUS_LONG = 'Waiting for preload: Artist Name - Song 1.mp3';
@@ -831,10 +831,6 @@ const statusLineCases: { sample: ViewportCase; twoLines: boolean }[] = [
       insets: phoneLandscape,
     },
     twoLines: true,
-  },
-  {
-    sample: { name: 'landscape sliver', width: 750, height: 180, insets: none },
-    twoLines: false,
   },
   { sample: cases.find(({ name }) => name === 'phone portrait')!, twoLines: false },
   { sample: cases.find(({ name }) => name === 'wide iPad')!, twoLines: false },
@@ -919,3 +915,18 @@ for (const { sample, twoLines } of statusLineCases) {
     }
   });
 }
+
+// Where the 180px sliver hides the wordmark, the status it would replace is
+// hidden too; the header fill still shows progress (owner decision 2026-12-06).
+test('hides the header status with the wordmark in the landscape sliver', async ({ page }) => {
+  const shown = async (height: number) => {
+    await mount(page, { name: 'landscape sliver', width: 750, height, insets: none });
+    await page.locator('#main-header').evaluate((header) => header.classList.add('loading'));
+    return page.evaluate(() => ({
+      wordmark: getComputedStyle(document.getElementById('app-logo')!).display !== 'none',
+      status: getComputedStyle(document.getElementById('header-loading-text')!).display !== 'none',
+    }));
+  };
+  expect(await shown(181)).toEqual({ wordmark: true, status: true });
+  expect(await shown(180)).toEqual({ wordmark: false, status: false });
+});

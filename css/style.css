@@ -13145,13 +13145,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         top: calc((var(--safe-top) + min(var(--app-height, 100vh), 100dvh) - var(--safe-bottom) - 54px) / 2);
       }
 
-      /* The icon row rises into the former wordmark rail here, so the status
-         keeps the single line it has in every other header. */
-      .header-loading-text-content {
-        display: block;
-        -webkit-line-clamp: none;
-        line-clamp: none;
-        white-space: nowrap;
+      /* The header status takes the wordmark's place, so where the wordmark
+         yields, the status yields with it; the header fill still shows
+         progress (owner decision 2026-12-06). */
+      html:not(.keyboard-open) .header-loading-text {
+        display: none;
       }
     }
   }

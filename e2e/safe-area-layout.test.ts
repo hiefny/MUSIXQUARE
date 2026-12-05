@@ -615,12 +615,16 @@ for (const sample of veryShortCases) {
     expect(track.y + track.height).toBeCloseTo(panel.y + panel.height, 0);
     expect(panel.y + panel.height).toBeCloseTo(sample.height, 0);
 
-    // Insets move the center of the available vertical rail by half their
-    // difference, including each of the <=360px and <=180px media branches.
+    // The rail runs from the top inset to the role row, whose gap from the
+    // bottom edge is max(bottom inset + 8px, top inset + 29px), 29px without
+    // insets (owner decision 2026-12-06). Insets move the rail's centre by
+    // half of what each end gains, in each of the <=360px and <=180px media
+    // branches.
     await mount(page, { ...sample, insets: none });
     const baseline = (await page.locator('.bottom-nav').boundingBox())!;
+    const bottomGain = Math.max(sample.insets.bottom + 8, sample.insets.top + 29) - 29;
     expect(nav.y + nav.height / 2 - (baseline.y + baseline.height / 2)).toBeCloseTo(
-      (sample.insets.top - sample.insets.bottom) / 2,
+      (sample.insets.top - bottomGain) / 2,
       0,
     );
   });
@@ -936,3 +940,34 @@ test('hides the header status with the wordmark in the landscape sliver', async 
   expect(await shown(181)).toEqual({ wordmark: true, status: true });
   expect(await shown(180)).toEqual({ wordmark: false, status: false });
 });
+
+// The compact sidebar's role row sits as far above the screen's bottom edge
+// as the wordmark sits below its top edge, and stays 8px above a bottom safe
+// area such as the iPhone's home indicator (owner decision 2026-12-06).
+const compactSidebar = ({ width, height }: ViewportCase) =>
+  (width >= 720 && width < 1280) || (width >= 1280 && height < 720);
+for (const sample of [
+  ...cases.filter((entry) => compactSidebar(entry) && entry.height > 180),
+  {
+    name: 'phone landscape under a browser toolbar',
+    width: 844,
+    height: 342,
+    insets: phoneLandscape,
+  },
+]) {
+  test(`keeps the role row as far from the bottom edge as the wordmark from the top (${sample.name})`, async ({
+    page,
+  }) => {
+    await mount(page, sample);
+    const gaps = await page.evaluate(() => {
+      const wordmark = document.getElementById('header-standard-wordmark')!.getBoundingClientRect();
+      const badge = document.getElementById('role-badge')!.getBoundingClientRect();
+      return { top: wordmark.top, bottom: innerHeight - badge.bottom };
+    });
+    expect(gaps.top, 'wordmark below the top edge').toBeCloseTo(sample.insets.top + 29, 0);
+    expect(gaps.bottom, 'role row above the bottom edge').toBeCloseTo(
+      Math.max(sample.insets.bottom + 8, sample.insets.top + 29),
+      0,
+    );
+  });
+}

@@ -787,7 +787,19 @@ describe('header loader layout contract', () => {
     expect(compactSafeContentRules).toMatch(
       /inset:\s*var\(--safe-top\) var\(--safe-physical-right\) var\(--safe-bottom\) 0;/,
     );
-    expect(compactSafeContentRules).toMatch(/padding:\s*29px 16px 16px;/);
+    expect(compactSafeContentRules).toMatch(/padding:\s*29px 16px 0;/);
+    // The role row's gap from the screen's bottom edge matches the wordmark's
+    // from the top (29px plus the top inset), and stays at least 8px above a
+    // bottom safe area (owner decision 2026-12-06); the navigation centres on
+    // the same edge in every compact branch.
+    expect(compactStyles).toMatch(
+      /:root\s*\{\s*--sidebar-bottom-gap:\s*max\(calc\(var\(--safe-bottom\) \+ 8px\), calc\(var\(--safe-top\) \+ 29px\)\);/,
+    );
+    expect(compactStyles).toMatch(
+      /\.header-right\.header-default-content\s*\{[^}]*padding-bottom:\s*calc\(var\(--sidebar-bottom-gap\) - var\(--safe-bottom\)\);/,
+    );
+    expect(compactStyles).not.toMatch(/var\(--safe-bottom\) - 54px/);
+    expect(compactStyles.match(/- var\(--sidebar-bottom-gap\) - 25px/g)).toHaveLength(4);
     expect(compactLoaderRules).toMatch(/top:\s*10px\s*;/);
     expect(compactLoaderRules).toMatch(/left:\s*29px\s*;/);
     expect(compactLoaderRules).toMatch(/right:\s*16px\s*;/);

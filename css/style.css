@@ -12605,6 +12605,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */
   @media (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px) {
+    /* The role row sits as far above the screen's bottom edge as the wordmark
+       sits below its top edge: 29px plus the top safe area, but never less
+       than 8px above a bottom safe area such as the iPhone's home indicator
+       (owner decision 2026-12-06). Without safe areas both stay 29px, as
+       before; an iPhone in landscape keeps its role row 29px from the edge
+       instead of 29px above the 21px indicator area. The navigation centres
+       against the same edge. */
+    :root {
+      --sidebar-bottom-gap: max(calc(var(--safe-bottom) + 8px), calc(var(--safe-top) + 29px));
+    }
+
     /* ── Sidebar (header) — right side ── */
     header {
       width: calc(200px + var(--safe-physical-right));
@@ -12627,7 +12638,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .header-safe-content {
       inset: var(--safe-top) var(--safe-physical-right) var(--safe-bottom) 0;
-      padding: 29px 16px 16px;
+      padding: 29px 16px 0;
       flex-direction: column;
       justify-content: flex-start;
     }
@@ -12664,7 +12675,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       flex-shrink: 0;
       width: 100%;
       padding-inline-start: 13px; /* 29 - header 16px padding (from sidebar left edge) */
-      padding-bottom: 13px; /* 29 - header 16px padding */
+      /* The safe content ends at the bottom safe area; this adds the rest of
+         the role row's gap from the screen's edge. */
+      padding-bottom: calc(var(--sidebar-bottom-gap) - var(--safe-bottom));
     }
 
     .header-loading-text {
@@ -12710,7 +12723,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --app-entered-transform: translateY(-50%);
       position: fixed;
       top: calc(
-        (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--safe-bottom) - 54px) / 2
+        (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2
       );
       transform: translateY(-50%);
       bottom: auto;
@@ -13062,7 +13075,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         padding: 0 8px;
         padding-right: calc(8px + var(--safe-physical-right));
         width: calc(200px + var(--safe-physical-right));
-        top: calc((var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--safe-bottom) - 54px) / 2);
+        top: calc((var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2);
         gap: 0;
         left: auto;
         right: 0;
@@ -13117,6 +13130,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         margin-inline-start: 0;
         /* Match the 29px visual inset used by the compact sidebar. */
         margin-inline-end: 13px;
+        /* Its 40px target reaches past the 25px role badge it centres on, so
+           the row keeps the badge's height and the badge stays on the role
+           row's bottom gap, as it does above the icon row. */
+        margin-block: -7.5px;
         transition:
           color 0.15s,
           background 0.15s;
@@ -13146,11 +13163,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       }
 
       html:not(.keyboard-open) .bottom-nav {
-        top: calc((var(--safe-top) + var(--app-height, 100dvh) - var(--safe-bottom) - 54px) / 2);
+        top: calc((var(--safe-top) + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2);
         /* JS publishes --app-height on the next animation frame after a
            resize. Modern dynamic viewport units cap that one-frame stale
            value immediately; older engines keep the compatible line above. */
-        top: calc((var(--safe-top) + min(var(--app-height, 100vh), 100dvh) - var(--safe-bottom) - 54px) / 2);
+        top: calc((var(--safe-top) + min(var(--app-height, 100vh), 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2);
       }
 
       /* The header status takes the wordmark's place, so where the wordmark

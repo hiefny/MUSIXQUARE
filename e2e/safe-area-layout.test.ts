@@ -616,7 +616,7 @@ for (const sample of veryShortCases) {
     expect(panel.y + panel.height).toBeCloseTo(sample.height, 0);
 
     // Insets move the center of the available vertical rail by half their
-    // difference, including each of the <=300px and <=180px media branches.
+    // difference, including each of the <=360px and <=180px media branches.
     await mount(page, { ...sample, insets: none });
     const baseline = (await page.locator('.bottom-nav').boundingBox())!;
     expect(nav.y + nav.height / 2 - (baseline.y + baseline.height / 2)).toBeCloseTo(
@@ -859,6 +859,11 @@ for (const { sample, twoLines } of statusLineCases) {
           clippedBelow: node.scrollHeight > node.clientHeight + 1,
           clippedAcross: node.scrollWidth > node.clientWidth + 1,
           whiteSpace: getComputedStyle(node).whiteSpace,
+          // How far the first tab the layout shows sits below the status.
+          clearOfNav:
+            [...document.querySelectorAll('.bottom-nav .nav-item')]
+              .find((tab) => getComputedStyle(tab).display !== 'none')!
+              .getBoundingClientRect().top - box.bottom,
         };
       }, text);
 
@@ -876,6 +881,7 @@ for (const { sample, twoLines } of statusLineCases) {
       expect(two.bottom).toBeCloseTo(9, 0);
       expect(two.clippedBelow, 'no third line hides below the second').toBe(false);
       expect(two.clippedAcross, 'words never break or run past the rail').toBe(false);
+      expect(two.clearOfNav, 'two lines stay clear of the first tab').toBeGreaterThanOrEqual(0);
       expect(long.height, 'a longer status stops at two lines').toBeCloseTo(36, 0);
       expect(long.clippedBelow, 'the rest of a longer status is clamped').toBe(true);
 

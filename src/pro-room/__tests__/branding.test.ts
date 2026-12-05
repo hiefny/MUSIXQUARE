@@ -179,30 +179,24 @@ describe('PRO room branding', () => {
     // (the manual sync panel's spacing step) the labelled tabs give way to
     // the icon row instead (this replaces the 2026-10-28 order, where the
     // wordmark yielded first at 360px and the icon row came at 300px).
+    // Any rule in the compact sidebar band that hides the wordmark or the tab
+    // labels, whatever its selector list, keyed by the media step it sits in.
     const hidesWordmark: string[] = [];
     const collapsesLabels: string[] = [];
-    root.walkRules((rule) => {
-      const parent = rule.parent;
-      if (parent?.type !== 'atrule') return;
-      const media = parent as AtRule;
-      if (
-        media.name !== 'media' ||
-        (media.parent as AtRule | undefined)?.params !== COMPACT_LAYOUT_QUERY
-      ) {
-        return;
-      }
-      if (
-        rule.selector === 'html:not(.keyboard-open) #app-logo' &&
-        /display:\s*none/.test(rule.toString())
-      ) {
-        hidesWordmark.push(media.params);
-      }
-      if (
-        rule.selector === 'html:not(.keyboard-open) .bottom-nav button span' &&
-        /display:\s*none/.test(rule.toString())
-      ) {
-        collapsesLabels.push(media.params);
-      }
+    root.walkAtRules('media', (compactMedia) => {
+      if (compactMedia.params !== COMPACT_LAYOUT_QUERY) return;
+      compactMedia.walkRules((rule) => {
+        if (!/display:\s*none/.test(rule.toString())) return;
+        const step =
+          rule.parent && rule.parent !== compactMedia && rule.parent.type === 'atrule'
+            ? (rule.parent as AtRule).params
+            : 'always';
+        const selectors = rule.selectors.map((selector) => selector.trim());
+        if (selectors.some((selector) => /#app-logo$/.test(selector))) hidesWordmark.push(step);
+        if (selectors.some((selector) => /\.bottom-nav button span$/.test(selector))) {
+          collapsesLabels.push(step);
+        }
+      });
     });
     expect(hidesWordmark).toEqual(['(max-height: 180px)']);
     expect(collapsesLabels).toEqual(['(max-height: 360px)']);

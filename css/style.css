@@ -13095,8 +13095,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         width: 100%;
       }
 
+      /* A long account title or nickname shrinks the badge, whose text ends
+         in its ellipsis, instead of squeezing Help or pushing it out of the
+         155px row. */
+      html:not(.keyboard-open) .role-badge {
+        min-width: 0;
+      }
+
       /* Compact landscape exposes Help beside the role badge. */
       html:not(.keyboard-open) .header-help-btn {
+        flex-shrink: 0;
         display: flex;
         background: transparent;
         color: var(--text-sub);
@@ -13129,9 +13137,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       }
     }
 
-    /* Only a practically unusable sliver of viewport gives up the logo a
-       second time. Once it does, reclaim the former logo rail as well so the
-       icon row is centred in all space above the bottom role controls. */
+    /* Only a practically unusable sliver of viewport gives up the wordmark.
+       There the icon row takes the former wordmark rail too, centred in all
+       space above the bottom role controls. */
     @media (max-height: 180px) {
       html:not(.keyboard-open) #app-logo {
         display: none;

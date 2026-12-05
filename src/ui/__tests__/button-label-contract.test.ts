@@ -2454,7 +2454,7 @@ describe('action button label contract', () => {
     // condition sets.
     const boundaries = mediaBoundaries(sheets);
     expect(boundaries.width).toEqual(expect.arrayContaining([420, 719.98, 720, 1279.98, 1280]));
-    expect(boundaries.height).toEqual(expect.arrayContaining([300, 480, 719.98, 720]));
+    expect(boundaries.height).toEqual(expect.arrayContaining([180, 360, 480, 719.98, 720]));
     const viewports = resolverViewports(sheets);
     const sampled = (axis: 0 | 1, value: number, orientation: 'portrait' | 'landscape'): boolean =>
       viewports.some(

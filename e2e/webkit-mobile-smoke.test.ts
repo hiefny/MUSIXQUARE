@@ -143,7 +143,7 @@ test.describe('iPhone WebKit compatibility smoke', () => {
       for (const element of elements) element.classList.add('app-entered');
     });
 
-    const regularCompact = await page.evaluate(() => {
+    const iconRow = await page.evaluate(() => {
       const nav = document.querySelector<HTMLElement>('.bottom-nav')!;
       const navRect = nav.getBoundingClientRect();
       const roleRect = document.getElementById('role-badge')!.getBoundingClientRect();
@@ -165,23 +165,24 @@ test.describe('iPhone WebKit compatibility smoke', () => {
     // Owner decision (2026-12-06): the wordmark stays, because the header
     // status takes its place while loading; at the 360px step the labelled
     // tabs become the icon row and Help moves beside the role badge.
-    expect(regularCompact.logoDisplay).not.toBe('none');
-    expect(regularCompact.navDirection).toBe('row');
-    expect(regularCompact.visibleLabels).toBe(0);
-    expect(regularCompact.guideDisplay).toBe('none');
-    expect(regularCompact.compactHelpDisplay).not.toBe('none');
-    expect(regularCompact.navTop).toBeGreaterThanOrEqual(regularCompact.logoBottom);
-    expect(regularCompact.navBottom).toBeLessThanOrEqual(regularCompact.roleTop);
+    expect(iconRow.logoDisplay).not.toBe('none');
+    expect(iconRow.navDirection).toBe('row');
+    expect(iconRow.visibleLabels).toBe(0);
+    expect(iconRow.guideDisplay).toBe('none');
+    expect(iconRow.compactHelpDisplay).not.toBe('none');
+    expect(iconRow.navTop).toBeGreaterThanOrEqual(iconRow.logoBottom);
+    expect(iconRow.navBottom).toBeLessThanOrEqual(iconRow.roleTop);
 
-    await page.setViewportSize({ width: 750, height: 300 });
+    // One pixel taller the five labelled tabs return beside the wordmark.
+    await page.setViewportSize({ width: 750, height: 361 });
     await expect
       .poll(() =>
         page.locator('.bottom-nav').evaluate((element) => getComputedStyle(element).flexDirection),
       )
-      .toBe('row');
+      .toBe('column');
     await expect(page.locator('#app-logo')).toBeVisible();
-    await expect(page.locator('#nav-guide')).not.toBeVisible();
-    await expect(page.locator('#btn-help-compact')).toBeVisible();
+    await expect(page.locator('#nav-guide')).toBeVisible();
+    await expect(page.locator('#btn-help-compact')).not.toBeVisible();
 
     await page.setViewportSize({ width: 750, height: 220 });
     await expect(page.locator('#app-logo')).toBeVisible();

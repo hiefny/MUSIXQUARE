@@ -1308,6 +1308,17 @@ test.describe('content-based adaptive action groups', () => {
               logo: box(logo),
               nav: box(nav),
               badge: box(badge),
+              help: (() => {
+                const help = document.getElementById('btn-help-compact')!;
+                const rect = help.getBoundingClientRect();
+                const side = header.getBoundingClientRect();
+                return {
+                  shown: getComputedStyle(help).display !== 'none',
+                  width: rect.width,
+                  inside: rect.left >= side.left - 0.5 && rect.right <= side.right + 0.5,
+                  besideBadge: rect.top < badge.getBoundingClientRect().bottom,
+                };
+              })(),
               tabs: tabs.map((tab) => {
                 const label = tab.querySelector<HTMLElement>('span')!;
                 const text = document.createRange();
@@ -1347,6 +1358,14 @@ test.describe('content-based adaptive action groups', () => {
             `${where} icon row`,
           ).not.toContain('nav-guide');
           expect(shown, `${where} icon row`).toHaveLength(4);
+          // Help keeps its 40px target inside the sidebar beside the badge,
+          // whose long titles end in the ellipsis instead.
+          expect(sidebar.help, `${where} Help`).toEqual({
+            shown: true,
+            width: 40,
+            inside: true,
+            besideBadge: true,
+          });
           for (const tab of shown) {
             expect(tab.labelShown, `${where} ${tab.id} label`).toBe(false);
             expect(tab.bottom, `${where} ${tab.id} above the badge`).toBeLessThanOrEqual(

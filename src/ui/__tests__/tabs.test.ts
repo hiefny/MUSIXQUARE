@@ -178,3 +178,52 @@ describe('initTabs', () => {
     expect(document.activeElement).not.toBe(settings);
   });
 });
+
+describe('tabs the layout hides', () => {
+  // The compact sidebar's icon row (360px tall and below) hides the Help tab
+  // and shows Help beside the role badge (owner decision 2026-12-06).
+  beforeEach(() => {
+    document
+      .querySelector('.bottom-nav')!
+      .insertAdjacentHTML(
+        'beforeend',
+        '<button class="nav-item" data-tab="guide" aria-selected="false" style="display: none">Help</button>',
+      );
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="tab-guide" class="tab-content" role="tabpanel" tabindex="-1"></div>',
+    );
+  });
+
+  it('moves the arrow keys over the shown tabs only', () => {
+    initTabs();
+    const play = document.querySelector<HTMLButtonElement>('[data-tab="play"]')!;
+    const devices = document.querySelector<HTMLButtonElement>('[data-tab="devices"]')!;
+    play.focus();
+
+    play.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(document.activeElement).toBe(devices);
+    expect(document.getElementById('tab-devices')!.classList.contains('active')).toBe(true);
+
+    devices.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(play);
+
+    play.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(document.activeElement).toBe(devices);
+  });
+
+  it('keeps a shown tab in the Tab order while the hidden Help tab is selected', () => {
+    initTabs();
+    switchTab('guide');
+
+    const guide = document.querySelector('[data-tab="guide"]')!;
+    expect(guide.getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelector('[data-tab="play"]')!.getAttribute('tabindex')).toBe('0');
+    expect(document.querySelector('[data-tab="settings"]')!.getAttribute('tabindex')).toBe('-1');
+
+    (guide as HTMLElement).style.display = '';
+    switchTab('guide');
+    expect(guide.getAttribute('tabindex')).toBe('0');
+    expect(document.querySelector('[data-tab="play"]')!.getAttribute('tabindex')).toBe('-1');
+  });
+});

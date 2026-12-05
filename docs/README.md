@@ -96,6 +96,40 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.855 / v855 train: the header status drops its running percent, wraps to two lines with the boot splash's
+  rise and fade in the compact sidebar, and that sidebar always shows its wordmark with matched top and bottom gaps
+  (2026-12-05 to 2026-12-06)](design/app-9-0-855-train-2026-12-06.md): not yet deployed. From the branch
+  `agent/app-9-0-855-loader-status` (eight runtime commits and the version bump `747db383` over main `d62f580c`, #669);
+  target `app` (52 App runtime paths against production `238e38e3`, the other five Workers 0, no dependency change),
+  the App build floor stays 851. The owner saw "다운로드 마무리 중… 10…" cut in landscape on 2026-12-05: the compact
+  sidebar's status rail is 155px and "다운로드 마무리 중... 100%" is 160px; over 42 locales that status was cut in 39
+  (35 never showed the number) and the fixed statuses in 382 of 630 locale pairs. The owner's decisions of 2026-12-06:
+  (1) the four statuses with a running percent (finishing an awaited preload, preparing the next track, receiving at 0%
+  and during the transfer) say only what is happening, the header fill showing progress (keys
+  `transfer.preparing_next` and `transfer.receiving` replace three in every catalog; PRO upload counts stay); in the
+  compact sidebar the status wraps between words to two 18px lines in its 54px rail, Korean words kept whole
+  (`word-break: keep-all`, listed in the font guard's Korean-only rules); (2) the two lines stay centred, and a change
+  between one and two lines moves like the boot splash (the first line glides on its 1.2 s
+  `cubic-bezier(0.8, 0, 0.2, 1)` rise, a new second line fades in over 0.35 s from 0.6 s, mirrored when it leaves;
+  `src/ui/toast.ts` with Web Animations and an aria-hidden copy of the status box; the copied times are named in RO-55
+  and pinned by a parity test); (3) the compact sidebar always shows its wordmark, since the status takes its place,
+  so the icon row with Help beside the role badge starts at the 360px step instead of 300px (this replaces the
+  2026-10-28 order that hid the wordmark first at 360px, where the status ran over the first tab, for example at about
+  342px under Safari's landscape toolbar); (4) in the 180px sliver, where the wordmark still yields, the status yields
+  with it; (5) the role badge sits as far above the bottom edge as the wordmark below the top
+  (`--sidebar-bottom-gap`: the larger of the bottom inset + 8px and the top inset + 29px; an iPhone in landscape 29px
+  instead of 50px, 57.5px in the icon row), with the navigation re-centred. Three independent reviews (each finding
+  checked by a second agent) led to: Korean mid-word breaks, receive-path tests, two failures the full unit run and
+  `build:checked` would have hit (a stale 300px boundary and the font guard), a squeezed Help button beside long role
+  badges, keyboard focus on the hidden Help tab, the motion during the header's own entrance, interrupted fades and
+  engines without `Animation.finished` (Chromium 84). The final local gate at the bump `747db383` (2026-12-06 06:03
+  to 07:02 KST) passed all 77 steps (unit 831 files / 20,951 passed, 1 skipped; Chromium 36 related files 446
+  passed / 3 skipped; WebKit lane 282 passed / 34 skipped; WebKit service-worker smoke 1; `candidate` 20 passed / 11
+  skipped; critical E2E 101). Left as limits: nothing was checked on a real iPhone (an iPhone landscape check stays
+  open); the 1-3px descender clip for ar/kn/te, Russian 'preparing the next track' over two lines, PRO counts that
+  move between the lines (the count hides for 0.6 s or shows twice briefly), no screen-reader progress value on the
+  header fill and a faint fill under more contrast (follow-ups).
+
 - [App 9.0.854 / v854 train: a page that already runs the waiting service worker's build takes the update without the 'new
   version' dialog while no other window of the origin is open (2026-12-03 to
   2026-12-04)](design/app-9-0-854-train-2026-12-03.md): deployed on 2026-12-04 at 08:25 KST (Release 47226878401 attempt 1,

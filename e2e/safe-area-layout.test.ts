@@ -808,10 +808,12 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
   });
 }
 
-// Header status lines (owner decision 2026-12-06). The compact sidebar's 155px
-// status rail wraps a long status to two lines; above two it ends with the
-// ellipsis. At 360px tall or less the navigation rises into that rail, so the
-// status keeps one line there, as phones and wide headers always do.
+// Header status lines (owner decisions 2026-12-06). The compact sidebar's 155px
+// status rail, the wordmark's place, wraps a long status to two lines; above
+// two it ends with the ellipsis. The sidebar keeps its wordmark down to the
+// 180px sliver (the icon row starts at 360px), so the rail stays free; in that
+// sliver the icon row rises into it, and the status keeps one line there, as
+// phones and wide headers always do.
 const STATUS_SHORT = 'Receiving...';
 const STATUS_TWO_LINES = 'Download wird abgeschlossen...';
 const STATUS_LONG = 'Waiting for preload: Artist Name - Song 1.mp3';
@@ -828,6 +830,10 @@ const statusLineCases: { sample: ViewportCase; twoLines: boolean }[] = [
       height: 342,
       insets: phoneLandscape,
     },
+    twoLines: true,
+  },
+  {
+    sample: { name: 'landscape sliver', width: 750, height: 180, insets: none },
     twoLines: false,
   },
   { sample: cases.find(({ name }) => name === 'phone portrait')!, twoLines: false },

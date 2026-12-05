@@ -132,7 +132,7 @@ test.describe('iPhone WebKit compatibility smoke', () => {
     }
   });
 
-  test('keeps all five labelled sidebar tabs on an iPhone landscape viewport', async ({
+  test('keeps the wordmark with the icon row on an iPhone landscape viewport', async ({
     page,
     browserName,
   }) => {
@@ -158,15 +158,19 @@ test.describe('iPhone WebKit compatibility smoke', () => {
         navTop: navRect.top,
         navBottom: navRect.bottom,
         roleTop: roleRect.top,
+        logoBottom: document.getElementById('app-logo')!.getBoundingClientRect().bottom,
       };
     });
 
-    expect(regularCompact.logoDisplay).toBe('none');
-    expect(regularCompact.navDirection).toBe('column');
-    expect(regularCompact.visibleLabels).toBe(5);
-    expect(regularCompact.guideDisplay).not.toBe('none');
-    expect(regularCompact.compactHelpDisplay).toBe('none');
-    expect(regularCompact.navTop).toBeGreaterThanOrEqual(0);
+    // Owner decision (2026-12-06): the wordmark stays, because the header
+    // status takes its place while loading; at the 360px step the labelled
+    // tabs become the icon row and Help moves beside the role badge.
+    expect(regularCompact.logoDisplay).not.toBe('none');
+    expect(regularCompact.navDirection).toBe('row');
+    expect(regularCompact.visibleLabels).toBe(0);
+    expect(regularCompact.guideDisplay).toBe('none');
+    expect(regularCompact.compactHelpDisplay).not.toBe('none');
+    expect(regularCompact.navTop).toBeGreaterThanOrEqual(regularCompact.logoBottom);
     expect(regularCompact.navBottom).toBeLessThanOrEqual(regularCompact.roleTop);
 
     await page.setViewportSize({ width: 750, height: 300 });

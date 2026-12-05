@@ -1245,14 +1245,16 @@ test.describe('content-based adaptive action groups', () => {
     });
   });
 
-  test('keeps the five labelled sidebar tabs beside the wordmark above 360px in every locale', async ({
+  test('keeps the wordmark with five labelled tabs above 360px and the icon row at 360px in every locale', async ({
     page,
   }) => {
-    // Owner decision (2026-10-28): the compact sidebar yields its wordmark at
-    // the app's 360px short-height step, the manual sync spacing step, rather
-    // than at a 370px threshold of its own. Above 360px the five labelled tabs
-    // fit between either room's wordmark and the account badge in every
-    // locale (measured 2026-10-29 from 361px to 370px).
+    // Owner decision (2026-10-28): the compact sidebar changes at the app's
+    // 360px short-height step, the manual sync spacing step, rather than at a
+    // 370px threshold of its own. Above 360px the five labelled tabs fit
+    // between either room's wordmark and the account badge in every locale
+    // (measured 2026-10-29 from 361px to 370px). Owner decision (2026-12-06):
+    // at 360px the wordmark stays (the header status takes its place while
+    // loading) and the tabs become the icon row, Help moving beside the badge.
     await installLayoutProbe(page, '', { viewportWidth: 740, viewportHeight: 361 });
     const localesWithFonts = await localizedActionsWithFonts(page);
     await page.evaluate((markup) => {
@@ -1312,6 +1314,8 @@ test.describe('content-based adaptive action groups', () => {
                 text.selectNodeContents(label);
                 return {
                   ...box(tab),
+                  id: tab.id,
+                  shown: getComputedStyle(tab).display !== 'none',
                   labelShown: getComputedStyle(label).display !== 'none',
                   labelWidth: label.getBoundingClientRect().width,
                   textWidth: text.getBoundingClientRect().width,
@@ -1329,15 +1333,30 @@ test.describe('content-based adaptive action groups', () => {
 
       for (const sidebar of sidebars) {
         const where = `${sidebar.id} 740x${height}`;
-        expect(sidebar.direction, where).toBe('column');
-        expect(sidebar.wordmarkShown, `${where} wordmark`).toBe(height > 360);
-        if (sidebar.wordmarkShown) {
-          expect(sidebar.nav.top, `${where} below the wordmark`).toBeGreaterThanOrEqual(
-            sidebar.logo.bottom,
-          );
-        }
-        expect(sidebar.nav.top, where).toBeGreaterThanOrEqual(0);
+        expect(sidebar.wordmarkShown, `${where} wordmark`).toBe(true);
+        expect(sidebar.nav.top, `${where} below the wordmark`).toBeGreaterThanOrEqual(
+          sidebar.logo.bottom,
+        );
         expect(sidebar.tabs, where).toHaveLength(5);
+        if (height <= 360) {
+          // The icon row: four tabs without labels, Help beside the badge.
+          expect(sidebar.direction, where).toBe('row');
+          const shown = sidebar.tabs.filter((tab) => tab.shown);
+          expect(
+            shown.map((tab) => tab.id),
+            `${where} icon row`,
+          ).not.toContain('nav-guide');
+          expect(shown, `${where} icon row`).toHaveLength(4);
+          for (const tab of shown) {
+            expect(tab.labelShown, `${where} ${tab.id} label`).toBe(false);
+            expect(tab.bottom, `${where} ${tab.id} above the badge`).toBeLessThanOrEqual(
+              sidebar.badge.top,
+            );
+          }
+          continue;
+        }
+        expect(sidebar.direction, where).toBe('column');
+        expect(sidebar.nav.top, where).toBeGreaterThanOrEqual(0);
         // The last tab's pill, not the tab list's box: the list's 8px of
         // transparent padding may meet the badge. Arabic, Persian and Urdu
         // set the badge in a taller line, 3px from that box at 740x361 but

@@ -13038,42 +13038,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       stroke-linejoin: round;
     }
 
-    /* A browser-owned landscape toolbar leaves current iPhones around 342px
-       tall. The five labelled tabs still fit once the decorative wordmark rail
-       yields its space, so preserve their labels through that common viewport
-       instead of entering icon-only mode immediately. Above 360px they fit
-       beside the wordmark in every locale, so the rail yields at the app's
-       360px short-height step, which the manual sync panel also uses. */
-    @media (max-height: 360px) {
-      html:not(.keyboard-open) #app-logo {
-        display: none;
-      }
-
-      html:not(.keyboard-open) .bottom-nav {
-        top: calc((var(--safe-top) + var(--app-height, 100dvh) - var(--safe-bottom) - 54px) / 2);
-      }
-
-      /* The navigation rises into the wordmark rail here, so the status keeps
-         the single line it has in every other header. */
-      .header-loading-text-content {
-        display: block;
-        -webkit-line-clamp: none;
-        line-clamp: none;
-        white-space: nowrap;
-      }
-    }
-
-    /* ── Super-Compact Landscape (≤ 300px height) ──
+    /* ── Super-Compact Landscape (≤ 360px height) ──
+           The wordmark stays in the sidebar at every height above the 180px
+           sliver, because the header status takes its place while loading
+           (owner decision 2026-12-06). Where the five labelled tabs no longer
+           fit beside it, at the app's 360px short-height step (which the
+           manual sync panel also uses; a browser-owned toolbar leaves current
+           iPhones around 342px tall in landscape), they give way to the icon
+           row with Help beside the role badge.
            Guarded with html:not(.keyboard-open) so the soft keyboard shrinking
            the viewport doesn't trigger this compact layout transformation,
            which would cause layout recalculation explosion. */
-    @media (max-height: 300px) {
-      /* The icon-only row frees enough vertical space to restore the brand.
-         Keep it visible through ordinary super-compact landscape sizes. */
-      html:not(.keyboard-open) #app-logo {
-        display: flex;
-      }
-
+    @media (max-height: 360px) {
       /* Hide 'Help' tab in super-compact mode */
       html:not(.keyboard-open) #nav-guide {
         display: none;
@@ -13167,6 +13143,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
            resize. Modern dynamic viewport units cap that one-frame stale
            value immediately; older engines keep the compatible line above. */
         top: calc((var(--safe-top) + min(var(--app-height, 100vh), 100dvh) - var(--safe-bottom) - 54px) / 2);
+      }
+
+      /* The icon row rises into the former wordmark rail here, so the status
+         keeps the single line it has in every other header. */
+      .header-loading-text-content {
+        display: block;
+        -webkit-line-clamp: none;
+        line-clamp: none;
+        white-space: nowrap;
       }
     }
   }
@@ -13541,7 +13526,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       z-index: 2502;
       transform: translateY(-50%);
     }
-    @media (max-height: 300px) {
+    @media (max-height: 360px) {
       html:not(.keyboard-open) body:has(#tab-guide.active) .header-help-btn {
         color: var(--primary);
       }

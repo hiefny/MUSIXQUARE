@@ -160,7 +160,7 @@ export function initTabs(): void {
     });
   });
 
-  // Very short landscape viewports use a compact help entry point.
+  // Short landscape viewports (360px tall and below) use a compact help entry point.
   const compactHelpBtn = document.getElementById('btn-help-compact');
   if (compactHelpBtn) {
     compactHelpBtn.addEventListener('click', () => {

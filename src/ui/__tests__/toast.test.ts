@@ -827,7 +827,7 @@ describe('header loader layout contract', () => {
     expect(loaderRuleBodies.some((rules) => /overflow-wrap:\s*anywhere;/.test(rules))).toBe(false);
   });
 
-  it('wraps the compact sidebar status to two lines only above the 360px short-height step', async () => {
+  it('wraps the compact sidebar status to two lines wherever the sidebar keeps its wordmark', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const contentRules: { media: string[]; rule: Rule; decls: Map<string, string> }[] = [];
     parseCss(stylesheet).walkRules('.header-loading-text-content', (rule) => {
@@ -845,11 +845,12 @@ describe('header loader layout contract', () => {
     });
 
     // One line by default (phones, wide headers), two in the compact sidebar,
-    // and one again where the compact sidebar is 360px tall or less.
+    // and one again in the 180px sliver, where the wordmark yields and the
+    // icon row rises into its rail.
     expect(contentRules.map(({ media }) => media)).toEqual([
       [],
       [COMPACT_LAYOUT_QUERY],
-      [COMPACT_LAYOUT_QUERY, '(max-height: 360px)'],
+      [COMPACT_LAYOUT_QUERY, '(max-height: 180px)'],
     ]);
     const [, compact, short] = contentRules;
     expect(Object.fromEntries(compact!.decls)).toEqual({
@@ -880,8 +881,9 @@ describe('header loader layout contract', () => {
       'white-space': 'nowrap',
     });
 
-    // The one-line branch is the step that hides the wordmark and raises the
-    // navigation into its rail.
+    // The one-line branch is the only step that hides the wordmark and
+    // raises the navigation into its rail (owner decision 2026-12-06: the
+    // wordmark stays above that sliver, so the status keeps its place).
     const shortMedia = short!.rule.parent as AtRule;
     const logoRule = shortMedia.nodes?.find(
       (node): node is Rule =>
@@ -966,6 +968,9 @@ describe('header status line motion', () => {
           resolveFinished = resolve;
           rejectFinished = reject;
         });
+        // As in browsers, a cancelled animation's finished promise rejects
+        // marked as handled (Web Animations: cancel an animation).
+        finished.catch(() => undefined);
         const cancel = vi.fn(() => rejectFinished(new DOMException('cancelled', 'AbortError')));
         calls.push({ target: this, keyframes, options, cancel, finish: () => resolveFinished() });
         return { finished, cancel } as unknown as Animation;

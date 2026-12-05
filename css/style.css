@@ -12683,6 +12683,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform: translateY(-100%);
     }
 
+    /* One 155px line cuts most translated status copy, and the 54px rail
+       holds two 18px lines (owner decision 2026-12-06). The status wraps
+       between words, and a longer one ends with an ellipsis on the second
+       line. Status copy carries no running number, so its line count holds
+       while one operation runs. */
+    .header-loading-text-content {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      white-space: normal;
+    }
+
     /* ── Tab navigation: centered between logo and role badge ── */
     .bottom-nav {
       --app-entrance-up-transform: translateY(-50%) translateX(30px);
@@ -13030,6 +13043,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
       html:not(.keyboard-open) .bottom-nav {
         top: calc((var(--safe-top) + var(--app-height, 100dvh) - var(--safe-bottom) - 54px) / 2);
+      }
+
+      /* The navigation rises into the wordmark rail here, so the status keeps
+         the single line it has in every other header. */
+      .header-loading-text-content {
+        display: block;
+        -webkit-line-clamp: none;
+        line-clamp: none;
+        white-space: nowrap;
       }
     }
 

@@ -587,7 +587,6 @@ const ms: Record<I18nKey, string> = {
   'toast.preparing': 'Menyediakan: {{name}}',
   'toast.file_save_error': 'Ralat menyimpan fail: {{name}}',
   'toast.preparing_next': 'Menyediakan trek seterusnya... ({{name}})',
-  'toast.preparing_next_pct': 'Menyediakan trek seterusnya... {{pct}}%',
   'toast.op_status': 'Kebenaran {{label}} {{status}}',
   'toast.file_read_error': 'Ralat membaca fail: {{name}}',
   'toast.host_ended_connection': 'Hos telah menamatkan sambungan',
@@ -663,7 +662,6 @@ const ms: Record<I18nKey, string> = {
   'toast.connection_closing': 'Sambungan terputus, tetapan tidak disegerakkan',
   'toast.host_changed_setting': 'Tetapan telah diubah',
   'toast.session_mismatch': 'Sesi tidak sepadan\nPemindahan fail akan dicuba semula',
-  'toast.receiving_pct': 'Menerima... {{pct}}%',
 
   // ─── Pemindahan ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Memuatkan trek demo daripada pelayan...',
@@ -694,8 +692,9 @@ const ms: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Perkongsian jarak jauh gagal\nSila cuba lagi sebentar nanti',
   'transfer.preload_fail': 'Main balik pramuat gagal, memuatkan semula',
   'transfer.download_finishing': 'Menyelesaikan muat turun...',
+  'transfer.preparing_next': 'Menyediakan trek seterusnya...',
   'transfer.preparation_delayed': 'Penyediaan tertangguh...\nMeminta pemulihan daripada hos',
-  'transfer.receiving_0pct': 'Menerima... 0%',
+  'transfer.receiving': 'Menerima...',
   'transfer.check_conn_type': 'Memeriksa jenis sambungan...',
   'transfer.preload_pending': 'Menunggu pramuat: {{name}}',
   'transfer.waiting_recovery': 'Menunggu pemulihan: {{name}}',

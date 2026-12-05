@@ -807,3 +807,78 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
     expect(after.y).toBeCloseTo(before.y, 0);
   });
 }
+
+// Header status lines (owner decision 2026-12-06). The compact sidebar's 155px
+// status rail wraps a long status to two lines; above two it ends with the
+// ellipsis. At 360px tall or less the navigation rises into that rail, so the
+// status keeps one line there, as phones and wide headers always do.
+const STATUS_SHORT = 'Receiving...';
+const STATUS_TWO_LINES = 'Download wird abgeschlossen...';
+const STATUS_LONG = 'Waiting for preload: Artist Name - Song 1.mp3';
+const statusLineCases: { sample: ViewportCase; twoLines: boolean }[] = [
+  { sample: cases.find(({ name }) => name === 'phone landscape')!, twoLines: true },
+  { sample: cases.find(({ name }) => name === 'RTL phone landscape')!, twoLines: true },
+  { sample: cases.find(({ name }) => name === 'short compact window')!, twoLines: true },
+  {
+    sample: {
+      name: 'phone landscape under a browser toolbar',
+      width: 844,
+      height: 342,
+      insets: phoneLandscape,
+    },
+    twoLines: false,
+  },
+  { sample: cases.find(({ name }) => name === 'phone portrait')!, twoLines: false },
+  { sample: cases.find(({ name }) => name === 'wide iPad')!, twoLines: false },
+];
+
+for (const { sample, twoLines } of statusLineCases) {
+  test(`keeps the header status on ${twoLines ? 'up to two lines' : 'one line'} (${sample.name})`, async ({
+    page,
+  }) => {
+    await mount(page, sample);
+    await page.locator('#main-header').evaluate((header) => header.classList.add('loading'));
+    await page.waitForFunction(() => {
+      const style = getComputedStyle(document.getElementById('header-loading-text')!);
+      return Number(style.opacity) === 1 && new DOMMatrixReadOnly(style.transform).m42 === 0;
+    });
+    const content = page.locator('#header-loading-text .header-loading-text-content');
+    const measure = (text: string) =>
+      content.evaluate((node, value) => {
+        node.textContent = value;
+        const box = node.getBoundingClientRect();
+        const rail = node.parentElement!.getBoundingClientRect();
+        return {
+          height: box.height,
+          top: box.top - rail.top,
+          bottom: rail.bottom - box.bottom,
+          clippedBelow: node.scrollHeight > node.clientHeight + 1,
+          clippedAcross: node.scrollWidth > node.clientWidth + 1,
+          whiteSpace: getComputedStyle(node).whiteSpace,
+        };
+      }, text);
+
+    const short = await measure(STATUS_SHORT);
+    expect(short.clippedBelow).toBe(false);
+    expect(short.clippedAcross).toBe(false);
+
+    const two = await measure(STATUS_TWO_LINES);
+    const long = await measure(STATUS_LONG);
+    if (twoLines) {
+      expect(short.height, 'a short status takes one 18px line').toBeCloseTo(18, 0);
+      expect(short.top, 'one line sits in the middle of the 54px rail').toBeCloseTo(18, 0);
+      expect(two.height, 'two whole lines').toBeCloseTo(36, 0);
+      expect(two.top, 'two lines sit in the middle of the 54px rail').toBeCloseTo(9, 0);
+      expect(two.bottom).toBeCloseTo(9, 0);
+      expect(two.clippedBelow, 'no third line hides below the second').toBe(false);
+      expect(two.clippedAcross, 'words never break or run past the rail').toBe(false);
+      expect(long.height, 'a longer status stops at two lines').toBeCloseTo(36, 0);
+      expect(long.clippedBelow, 'the rest of a longer status is clamped').toBe(true);
+    } else {
+      expect(two.whiteSpace).toBe('nowrap');
+      expect(two.height, 'one line').toBeCloseTo(short.height, 0);
+      expect(long.height, 'one line').toBeCloseTo(short.height, 0);
+      expect(long.clippedBelow).toBe(false);
+    }
+  });
+}

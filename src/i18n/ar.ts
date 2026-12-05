@@ -562,7 +562,6 @@ const ar: Record<I18nKey, string> = {
   'toast.preparing': 'جارٍ التحضير: {{name}}',
   'toast.file_save_error': 'خطأ في حفظ الملف: {{name}}',
   'toast.preparing_next': 'جارٍ تحضير المقطع التالي... ({{name}})',
-  'toast.preparing_next_pct': 'جارٍ تحضير المقطع التالي... {{pct}}%',
   'toast.op_status': 'إذن {{label}}: {{status}}',
   'toast.file_read_error': 'خطأ في قراءة الملف: {{name}}',
   'toast.host_ended_connection': 'أنهى المضيف الاتصال',
@@ -634,7 +633,6 @@ const ar: Record<I18nKey, string> = {
   'toast.connection_closing': 'فُقد الاتصال؛ لم تتم مزامنة الإعداد',
   'toast.host_changed_setting': 'تم تغيير الإعدادات',
   'toast.session_mismatch': 'الجلسة غير متطابقة\nستتم إعادة محاولة نقل الملف',
-  'toast.receiving_pct': 'جارٍ الاستلام... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'جارٍ تحميل مقطع العرض من الخادم...',
@@ -663,8 +661,9 @@ const ar: Record<I18nKey, string> = {
   'share.remote.unavailable': 'فشلت المشاركة عن بُعد\nيرجى المحاولة مجددًا بعد قليل',
   'transfer.preload_fail': 'فشل تشغيل الملف المحمّل مسبقًا، جارٍ إعادة التحميل',
   'transfer.download_finishing': 'جارٍ إنهاء التنزيل...',
+  'transfer.preparing_next': 'جارٍ تحضير المقطع التالي...',
   'transfer.preparation_delayed': 'تأخر التحضير...\nجارٍ طلب الاستعادة من المضيف',
-  'transfer.receiving_0pct': 'جارٍ الاستلام... 0%',
+  'transfer.receiving': 'جارٍ الاستلام...',
   'transfer.check_conn_type': 'جارٍ التحقق من نوع الاتصال...',
   'transfer.preload_pending': 'في انتظار التحميل المسبق: {{name}}',
   'transfer.waiting_recovery': 'في انتظار الاستعادة: {{name}}',

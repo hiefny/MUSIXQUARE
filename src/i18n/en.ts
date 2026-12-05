@@ -573,7 +573,6 @@ const en: Record<I18nKey, string> = {
   'toast.preparing': 'Preparing: {{name}}',
   'toast.file_save_error': 'File save error: {{name}}',
   'toast.preparing_next': 'Preparing next track... ({{name}})',
-  'toast.preparing_next_pct': 'Preparing next track... {{pct}}%',
   'toast.op_status': '{{label}} permission {{status}}',
   'toast.file_read_error': 'File read error: {{name}}',
   'toast.host_ended_connection': 'The host has ended the connection',
@@ -645,7 +644,6 @@ const en: Record<I18nKey, string> = {
   'toast.connection_closing': 'Connection lost, setting not synced',
   'toast.host_changed_setting': 'Settings were changed',
   'toast.session_mismatch': 'Session mismatch\nFile transfer will retry',
-  'toast.receiving_pct': 'Receiving... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Loading demo track from server...',
@@ -674,8 +672,9 @@ const en: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Remote sharing failed\nPlease try again in a moment',
   'transfer.preload_fail': 'Preload playback failed, reloading',
   'transfer.download_finishing': 'Finishing download...',
+  'transfer.preparing_next': 'Preparing next track...',
   'transfer.preparation_delayed': 'Preparation delayed...\nRequesting recovery from the host',
-  'transfer.receiving_0pct': 'Receiving... 0%',
+  'transfer.receiving': 'Receiving...',
   'transfer.check_conn_type': 'Checking connection type...',
   'transfer.preload_pending': 'Waiting for preload: {{name}}',
   'transfer.waiting_recovery': 'Recovery pending: {{name}}',

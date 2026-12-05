@@ -566,7 +566,6 @@ const ml: Record<I18nKey, string> = {
   'toast.preparing': 'തയ്യാറാക്കുന്നു: {{name}}',
   'toast.file_save_error': 'ഫയൽ സേവ് ചെയ്യുന്നതിൽ പിശക്: {{name}}',
   'toast.preparing_next': 'അടുത്ത ട്രാക്ക് തയ്യാറാക്കുന്നു... ({{name}})',
-  'toast.preparing_next_pct': 'അടുത്ത ട്രാക്ക് തയ്യാറാക്കുന്നു... {{pct}}%',
   'toast.op_status': '{{label}} അനുമതി {{status}}',
   'toast.file_read_error': 'ഫയൽ വായിക്കുന്നതിൽ പിശക്: {{name}}',
   'toast.host_ended_connection': 'ഹോസ്റ്റ് ബന്ധം അവസാനിപ്പിച്ചു',
@@ -636,7 +635,6 @@ const ml: Record<I18nKey, string> = {
   'toast.connection_closing': 'ബന്ധം നഷ്ടപ്പെട്ടു; ക്രമീകരണം സിങ്ക് ചെയ്തില്ല',
   'toast.host_changed_setting': 'ക്രമീകരണങ്ങൾ മാറ്റി',
   'toast.session_mismatch': 'സെഷൻ പൊരുത്തപ്പെടുന്നില്ല\nഫയൽ കൈമാറ്റം വീണ്ടും ശ്രമിക്കും',
-  'toast.receiving_pct': 'സ്വീകരിക്കുന്നു... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'സർവറിൽ നിന്ന് ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
@@ -665,8 +663,9 @@ const ml: Record<I18nKey, string> = {
   'share.remote.unavailable': 'റിമോട്ട് പങ്കിടൽ പരാജയപ്പെട്ടു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
   'transfer.preload_fail': 'മുൻകൂട്ടി ലോഡ് ചെയ്ത പ്ലേബാക്ക് പരാജയപ്പെട്ടു; വീണ്ടും ലോഡ് ചെയ്യുന്നു',
   'transfer.download_finishing': 'ഡൗൺലോഡ് പൂർത്തിയാക്കുന്നു...',
+  'transfer.preparing_next': 'അടുത്ത ട്രാക്ക് തയ്യാറാക്കുന്നു...',
   'transfer.preparation_delayed': 'തയ്യാറാക്കൽ വൈകുന്നു...\nഹോസ്റ്റിനോട് വീണ്ടെടുക്കൽ അഭ്യർത്ഥിക്കുന്നു',
-  'transfer.receiving_0pct': 'സ്വീകരിക്കുന്നു... 0%',
+  'transfer.receiving': 'സ്വീകരിക്കുന്നു...',
   'transfer.check_conn_type': 'ബന്ധത്തിന്റെ തരം പരിശോധിക്കുന്നു...',
   'transfer.preload_pending': 'മുൻകൂട്ടി ലോഡ് ചെയ്യാൻ കാത്തിരിക്കുന്നു: {{name}}',
   'transfer.waiting_recovery': 'വീണ്ടെടുക്കലിനായി കാത്തിരിക്കുന്നു: {{name}}',

@@ -490,9 +490,10 @@ const ptBr: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Falha no compartilhamento remoto\nTente novamente em instantes',
   'transfer.preload_fail': 'Falha na reprodução pré-carregada, recarregando...',
   'transfer.download_finishing': 'Concluindo o download...',
+  'transfer.preparing_next': 'Preparando próxima faixa...',
   'transfer.preparation_delayed':
     'A preparação está demorando...\nSolicitando recuperação ao anfitrião',
-  'transfer.receiving_0pct': 'Recebendo... 0%',
+  'transfer.receiving': 'Recebendo...',
   'transfer.check_conn_type': 'Verificando tipo de conexão...',
   'transfer.preload_pending': 'Aguardando pré-carregamento: {{name}}',
   'transfer.waiting_recovery': 'Recuperação pendente: {{name}}',
@@ -553,7 +554,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Erro ao salvar arquivo: {{name}}',
   'toast.preparing_next': 'Preparando próxima faixa... ({{name}})',
-  'toast.preparing_next_pct': 'Preparando próxima faixa... {{pct}}%',
   'toast.op_status': 'Permissão de {{label}} {{status}}',
   'toast.file_read_error': 'Erro ao ler arquivo: {{name}}',
   'toast.host_ended_connection': 'O anfitrião encerrou a conexão',
@@ -626,7 +626,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.connection_closing': 'Conexão perdida; a configuração não foi sincronizada',
   'toast.host_changed_setting': 'Configurações alteradas',
   'toast.session_mismatch': 'Sessão incompatível\nA transferência do arquivo será repetida',
-  'toast.receiving_pct': 'Recebendo... {{pct}}%',
 
   // Error
   'error.https_required': 'HTTPS obrigatório: funciona apenas em conexão segura',

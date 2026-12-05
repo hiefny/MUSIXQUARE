@@ -479,9 +479,10 @@ const vi: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Chia sẻ từ xa thất bại\nVui lòng thử lại sau',
   'transfer.preload_fail': 'Không thể phát tệp đã tải trước; đang tải lại',
   'transfer.download_finishing': 'Đang hoàn tất tải xuống...',
+  'transfer.preparing_next': 'Đang chuẩn bị mục tiếp theo...',
   'transfer.preparation_delayed':
     'Quá trình chuẩn bị đang chậm...\nĐang yêu cầu chủ phòng khôi phục',
-  'transfer.receiving_0pct': 'Đang nhận... 0%',
+  'transfer.receiving': 'Đang nhận...',
   'transfer.check_conn_type': 'Đang kiểm tra loại kết nối...',
   'transfer.preload_pending': 'Đang chờ tải trước: {{name}}',
   'transfer.waiting_recovery': 'Đang chờ khôi phục: {{name}}',
@@ -538,7 +539,6 @@ const vi: Record<I18nKey, string> = {
   'toast.preparing': 'Đang chuẩn bị: {{name}}',
   'toast.file_save_error': 'Lỗi lưu tệp: {{name}}',
   'toast.preparing_next': 'Đang chuẩn bị mục tiếp theo... ({{name}})',
-  'toast.preparing_next_pct': 'Đang chuẩn bị mục tiếp theo... {{pct}}%',
   'toast.op_status': 'Quyền {{label}} {{status}}',
   'toast.file_read_error': 'Lỗi đọc tệp: {{name}}',
   'toast.host_ended_connection': 'Chủ phòng đã kết thúc kết nối',
@@ -600,7 +600,6 @@ const vi: Record<I18nKey, string> = {
   'toast.connection_closing': 'Mất kết nối, cài đặt chưa được đồng bộ',
   'toast.host_changed_setting': 'Cài đặt đã thay đổi',
   'toast.session_mismatch': 'Phiên không khớp\nTruyền tệp sẽ thử lại',
-  'toast.receiving_pct': 'Đang nhận... {{pct}}%',
 
   // Error
   'error.https_required': 'Yêu cầu HTTPS: chỉ hoạt động trên kết nối an toàn',

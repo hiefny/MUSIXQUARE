@@ -492,9 +492,10 @@ const es: Record<I18nKey, string> = {
     'No se pudo compartir de forma remota\nInténtalo de nuevo en un momento',
   'transfer.preload_fail': 'Falló la reproducción precargada, recargando',
   'transfer.download_finishing': 'Finalizando descarga...',
+  'transfer.preparing_next': 'Preparando siguiente pista...',
   'transfer.preparation_delayed':
     'La preparación se está retrasando...\nSolicitando recuperación al anfitrión',
-  'transfer.receiving_0pct': 'Recibiendo... 0%',
+  'transfer.receiving': 'Recibiendo...',
   'transfer.check_conn_type': 'Verificando tipo de conexión...',
   'transfer.preload_pending': 'Esperando precarga: {{name}}',
   'transfer.waiting_recovery': 'Recuperación pendiente: {{name}}',
@@ -555,7 +556,6 @@ const es: Record<I18nKey, string> = {
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Error al guardar archivo: {{name}}',
   'toast.preparing_next': 'Preparando siguiente pista... ({{name}})',
-  'toast.preparing_next_pct': 'Preparando siguiente pista... {{pct}}%',
   'toast.op_status': 'Permiso de {{label}} {{status}}',
   'toast.file_read_error': 'Error al leer archivo: {{name}}',
   'toast.host_ended_connection': 'El anfitrión finalizó la conexión',
@@ -628,7 +628,6 @@ const es: Record<I18nKey, string> = {
   'toast.connection_closing': 'Conexión perdida, ajuste no sincronizado',
   'toast.host_changed_setting': 'Los ajustes cambiaron',
   'toast.session_mismatch': 'La sesión no coincide\nSe reintentará la transferencia de archivo',
-  'toast.receiving_pct': 'Recibiendo... {{pct}}%',
 
   // Error
   'error.https_required': 'HTTPS requerido: solo funciona con una conexión segura',

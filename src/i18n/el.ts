@@ -592,7 +592,6 @@ const el: Record<I18nKey, string> = {
   'toast.preparing': 'Προετοιμασία: {{name}}',
   'toast.file_save_error': 'Σφάλμα αποθήκευσης αρχείου: {{name}}',
   'toast.preparing_next': 'Προετοιμασία επόμενου κομματιού... ({{name}})',
-  'toast.preparing_next_pct': 'Προετοιμασία επόμενου κομματιού... {{pct}}%',
   'toast.op_status': 'Δικαίωμα {{label}}: {{status}}',
   'toast.file_read_error': 'Σφάλμα ανάγνωσης αρχείου: {{name}}',
   'toast.host_ended_connection': 'Ο οικοδεσπότης τερμάτισε τη σύνδεση',
@@ -671,7 +670,6 @@ const el: Record<I18nKey, string> = {
   'toast.connection_closing': 'Η σύνδεση χάθηκε και η ρύθμιση δεν συγχρονίστηκε',
   'toast.host_changed_setting': 'Οι ρυθμίσεις άλλαξαν',
   'toast.session_mismatch': 'Οι συνεδρίες δεν αντιστοιχούν\nΗ μεταφορά αρχείου θα επαναληφθεί',
-  'toast.receiving_pct': 'Λήψη... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Φόρτωση δοκιμαστικού κομματιού από τον διακομιστή...',
@@ -702,9 +700,10 @@ const el: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Η απομακρυσμένη κοινοποίηση απέτυχε\nΔοκιμάστε ξανά σε λίγο',
   'transfer.preload_fail': 'Η προφορτωμένη αναπαραγωγή απέτυχε, γίνεται νέα φόρτωση',
   'transfer.download_finishing': 'Ολοκλήρωση λήψης...',
+  'transfer.preparing_next': 'Προετοιμασία επόμενου κομματιού...',
   'transfer.preparation_delayed':
     'Η προετοιμασία καθυστερεί...\nΖητείται ανάκτηση από τον οικοδεσπότη',
-  'transfer.receiving_0pct': 'Λήψη... 0%',
+  'transfer.receiving': 'Λήψη...',
   'transfer.check_conn_type': 'Έλεγχος τύπου σύνδεσης...',
   'transfer.preload_pending': 'Αναμονή προφόρτωσης: {{name}}',
   'transfer.waiting_recovery': 'Αναμονή ανάκτησης: {{name}}',

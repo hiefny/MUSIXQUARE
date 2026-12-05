@@ -487,8 +487,9 @@ const id: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Berbagi jarak jauh gagal\nCoba lagi sebentar lagi',
   'transfer.preload_fail': 'Pemutaran pramuat gagal, memuat ulang',
   'transfer.download_finishing': 'Menyelesaikan unduhan...',
+  'transfer.preparing_next': 'Menyiapkan media berikutnya...',
   'transfer.preparation_delayed': 'Persiapan tertunda...\nMeminta host memulihkan',
-  'transfer.receiving_0pct': 'Menerima... 0%',
+  'transfer.receiving': 'Menerima...',
   'transfer.check_conn_type': 'Memeriksa jenis koneksi...',
   'transfer.preload_pending': 'Menunggu pramuat: {{name}}',
   'transfer.waiting_recovery': 'Menunggu pemulihan: {{name}}',
@@ -545,7 +546,6 @@ const id: Record<I18nKey, string> = {
   'toast.preparing': 'Menyiapkan: {{name}}',
   'toast.file_save_error': 'Kesalahan menyimpan file: {{name}}',
   'toast.preparing_next': 'Menyiapkan media berikutnya... ({{name}})',
-  'toast.preparing_next_pct': 'Menyiapkan media berikutnya... {{pct}}%',
   'toast.op_status': 'Izin {{label}} {{status}}',
   'toast.file_read_error': 'Kesalahan membaca file: {{name}}',
   'toast.host_ended_connection': 'Host telah mengakhiri koneksi',
@@ -611,7 +611,6 @@ const id: Record<I18nKey, string> = {
   'toast.connection_closing': 'Koneksi hilang, pengaturan tidak disinkronkan',
   'toast.host_changed_setting': 'Pengaturan telah diubah',
   'toast.session_mismatch': 'Sesi tidak cocok\nTransfer file akan dicoba ulang',
-  'toast.receiving_pct': 'Menerima... {{pct}}%',
 
   // Error
   'error.https_required': 'HTTPS diperlukan: hanya berfungsi pada koneksi aman',

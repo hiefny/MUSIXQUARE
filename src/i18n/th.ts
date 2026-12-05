@@ -553,7 +553,6 @@ const th: Record<I18nKey, string> = {
   'toast.preparing': 'กำลังเตรียม: {{name}}',
   'toast.file_save_error': 'ข้อผิดพลาดบันทึกไฟล์: {{name}}',
   'toast.preparing_next': 'กำลังเตรียมรายการถัดไป... ({{name}})',
-  'toast.preparing_next_pct': 'กำลังเตรียมรายการถัดไป... {{pct}}%',
   'toast.op_status': '{{label}} {{status}}',
   'toast.file_read_error': 'ข้อผิดพลาดอ่านไฟล์: {{name}}',
   'toast.host_ended_connection': 'เจ้าของห้องสิ้นสุดการเชื่อมต่อแล้ว',
@@ -617,7 +616,6 @@ const th: Record<I18nKey, string> = {
   'toast.connection_closing': 'การเชื่อมต่อหลุด การตั้งค่าไม่ถูกซิงก์',
   'toast.host_changed_setting': 'การตั้งค่าถูกเปลี่ยนแล้ว',
   'toast.session_mismatch': 'ข้อมูลห้องไม่ตรงกัน\nจะลองส่งไฟล์อีกครั้ง',
-  'toast.receiving_pct': 'กำลังรับ... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'กำลังโหลดสื่อเดโมจากเซิร์ฟเวอร์...',
@@ -646,8 +644,9 @@ const th: Record<I18nKey, string> = {
   'share.remote.unavailable': 'แชร์ระยะไกลไม่สำเร็จ\nลองอีกครั้งภายหลัง',
   'transfer.preload_fail': 'เล่นไฟล์ที่โหลดล่วงหน้าไม่สำเร็จ กำลังโหลดใหม่',
   'transfer.download_finishing': 'ดาวน์โหลดใกล้เสร็จแล้ว...',
+  'transfer.preparing_next': 'กำลังเตรียมรายการถัดไป...',
   'transfer.preparation_delayed': 'การเตรียมล่าช้า...\nกำลังขอให้เจ้าของห้องกู้คืน',
-  'transfer.receiving_0pct': 'กำลังรับ... 0%',
+  'transfer.receiving': 'กำลังรับ...',
   'transfer.check_conn_type': 'กำลังตรวจสอบประเภทการเชื่อมต่อ...',
   'transfer.preload_pending': 'รอโหลดล่วงหน้า: {{name}}',
   'transfer.waiting_recovery': 'รอกู้คืน: {{name}}',

@@ -570,7 +570,6 @@ const fa: Record<I18nKey, string> = {
   'toast.preparing': 'در حال آماده‌سازی: {{name}}',
   'toast.file_save_error': 'خطای ذخیرهٔ فایل: {{name}}',
   'toast.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است... ({{name}})',
-  'toast.preparing_next_pct': 'قطعهٔ بعدی در حال آماده‌سازی است... {{pct}}%',
   'toast.op_status': 'مجوز {{label}} {{status}}',
   'toast.file_read_error': 'خطای خواندن فایل: {{name}}',
   'toast.host_ended_connection': 'میزبان اتصال را پایان داد',
@@ -639,7 +638,6 @@ const fa: Record<I18nKey, string> = {
   'toast.connection_closing': 'اتصال از دست رفت؛ تنظیم همگام نشد',
   'toast.host_changed_setting': 'تنظیمات تغییر کرد',
   'toast.session_mismatch': 'جلسه همخوانی ندارد\nانتقال فایل دوباره امتحان می‌شود',
-  'toast.receiving_pct': 'در حال دریافت... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'قطعهٔ دمو از سرور بارگیری می‌شود...',
@@ -668,9 +666,10 @@ const fa: Record<I18nKey, string> = {
   'share.remote.unavailable': 'اشتراک‌گذاری راه دور انجام نشد\nکمی بعد دوباره تلاش کنید',
   'transfer.preload_fail': 'پخش ازپیش‌بارگیری‌شده انجام نشد؛ دوباره بارگیری می‌شود',
   'transfer.download_finishing': 'در حال تکمیل دریافت...',
+  'transfer.preparing_next': 'قطعهٔ بعدی در حال آماده‌سازی است...',
   'transfer.preparation_delayed':
     'آماده‌سازی به تأخیر افتاده است...\nدرخواست بازیابی برای میزبان فرستاده می‌شود',
-  'transfer.receiving_0pct': 'در حال دریافت... 0%',
+  'transfer.receiving': 'در حال دریافت...',
   'transfer.check_conn_type': 'نوع اتصال بررسی می‌شود...',
   'transfer.preload_pending': 'در انتظار پیش‌بارگیری: {{name}}',
   'transfer.waiting_recovery': 'در انتظار بازیابی: {{name}}',

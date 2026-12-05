@@ -582,7 +582,6 @@ const sv: Record<I18nKey, string> = {
   'toast.preparing': 'Förbereder: {{name}}',
   'toast.file_save_error': 'Det gick inte att spara filen: {{name}}',
   'toast.preparing_next': 'Förbereder nästa spår… ({{name}})',
-  'toast.preparing_next_pct': 'Förbereder nästa spår… {{pct}} %',
   'toast.op_status': 'Behörighet {{label}}: {{status}}',
   'toast.file_read_error': 'Det gick inte att läsa filen: {{name}}',
   'toast.host_ended_connection': 'Värden har avslutat anslutningen',
@@ -655,7 +654,6 @@ const sv: Record<I18nKey, string> = {
   'toast.connection_closing': 'Anslutningen bröts, inställningen synkroniserades inte',
   'toast.host_changed_setting': 'Inställningarna har ändrats',
   'toast.session_mismatch': 'Sessionen stämmer inte\nFilöverföringen försöker igen',
-  'toast.receiving_pct': 'Tar emot… {{pct}} %',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Läser in demospåret från servern…',
@@ -685,8 +683,9 @@ const sv: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Fjärrdelningen misslyckades\nFörsök igen om en stund',
   'transfer.preload_fail': 'Förinläst uppspelning misslyckades, läser in igen',
   'transfer.download_finishing': 'Slutför nedladdningen…',
+  'transfer.preparing_next': 'Förbereder nästa spår…',
   'transfer.preparation_delayed': 'Förberedelsen är fördröjd…\nBegär återställning från värden',
-  'transfer.receiving_0pct': 'Tar emot… 0 %',
+  'transfer.receiving': 'Tar emot…',
   'transfer.check_conn_type': 'Kontrollerar anslutningstyp…',
   'transfer.preload_pending': 'Väntar på förinläsning: {{name}}',
   'transfer.waiting_recovery': 'Väntar på återställning: {{name}}',

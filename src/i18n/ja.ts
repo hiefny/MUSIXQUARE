@@ -483,8 +483,9 @@ const ja: Record<I18nKey, string> = {
   'share.remote.unavailable': 'リモート共有に失敗しました\nしばらくしてからお試しください',
   'transfer.preload_fail': 'プリロード再生に失敗したため、再読み込みします',
   'transfer.download_finishing': 'ダウンロードの完了処理中...',
+  'transfer.preparing_next': '次のトラックを準備中...',
   'transfer.preparation_delayed': '準備が遅れています...\nホストに復旧をリクエスト中',
-  'transfer.receiving_0pct': '受信中... 0%',
+  'transfer.receiving': '受信中...',
   'transfer.check_conn_type': '接続タイプを確認中...',
   'transfer.preload_pending': 'プリロード待機中: {{name}}',
   'transfer.waiting_recovery': '復旧待機中: {{name}}',
@@ -540,7 +541,6 @@ const ja: Record<I18nKey, string> = {
   'toast.preparing': '準備中: {{name}}',
   'toast.file_save_error': 'ファイル保存エラー: {{name}}',
   'toast.preparing_next': '次のトラックを準備中... ({{name}})',
-  'toast.preparing_next_pct': '次のトラックを準備中... {{pct}}%',
   'toast.op_status': '{{label}}の管理者権限：{{status}}',
   'toast.file_read_error': 'ファイル読み込みエラー: {{name}}',
   'toast.host_ended_connection': 'ホストが接続を終了しました',
@@ -610,7 +610,6 @@ const ja: Record<I18nKey, string> = {
   'toast.connection_closing': '接続が失われたため、設定は同期されません',
   'toast.host_changed_setting': '設定が変更されました',
   'toast.session_mismatch': 'セッションの不一致を検出しました\nファイル転送を再試行します',
-  'toast.receiving_pct': '受信中... {{pct}}%',
 
   // Error
   'error.https_required': 'HTTPSが必要です：安全な接続でのみ動作します',

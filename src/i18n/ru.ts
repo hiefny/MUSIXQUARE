@@ -585,7 +585,6 @@ const ru: Record<I18nKey, string> = {
   'toast.preparing': 'Готовится: {{name}}',
   'toast.file_save_error': 'Ошибка сохранения файла: {{name}}',
   'toast.preparing_next': 'Подготовка следующего материала... ({{name}})',
-  'toast.preparing_next_pct': 'Подготовка следующего материала... {{pct}}%',
   'toast.op_status': '{{label}}: права {{status}}',
   'toast.file_read_error': 'Ошибка чтения файла: {{name}}',
   'toast.host_ended_connection': 'Хост разорвал соединение',
@@ -660,7 +659,6 @@ const ru: Record<I18nKey, string> = {
   'toast.connection_closing': 'Соединение прервано, настройки не синхронизированы',
   'toast.host_changed_setting': 'Настройки были изменены',
   'toast.session_mismatch': 'Комната не совпадает\nПередача файла будет повторена',
-  'toast.receiving_pct': 'Получение... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Загрузка демо-трека с сервера...',
@@ -691,8 +689,9 @@ const ru: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Удалённый обмен файлами не удался\nПопробуйте ещё раз через минуту',
   'transfer.preload_fail': 'Предзагрузка не удалась, повторная загрузка...',
   'transfer.download_finishing': 'Завершение загрузки...',
+  'transfer.preparing_next': 'Подготовка следующего материала...',
   'transfer.preparation_delayed': 'Медленная загрузка...\nЗапрос восстановления отправлен хосту',
-  'transfer.receiving_0pct': 'Получение... 0%',
+  'transfer.receiving': 'Получение...',
   'transfer.check_conn_type': 'Проверка типа подключения...',
   'transfer.preload_pending': 'Ожидание предзагрузки: {{name}}',
   'transfer.waiting_recovery': 'Ожидание восстановления: {{name}}',

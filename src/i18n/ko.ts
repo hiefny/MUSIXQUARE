@@ -566,7 +566,6 @@ const ko = {
   'toast.preparing': '준비 중: {{name}}',
   'toast.file_save_error': '파일 저장 오류: {{name}}',
   'toast.preparing_next': '다음 트랙 준비 중... ({{name}})',
-  'toast.preparing_next_pct': '다음 트랙 준비 중... {{pct}}%',
   'toast.op_status': '{{label}} 권한 {{status}}',
   'toast.file_read_error': '파일 읽기 오류: {{name}}',
   'toast.host_ended_connection': '방장이 연결을 종료했어요',
@@ -634,7 +633,6 @@ const ko = {
   'toast.connection_closing': '연결 끊김, 설정이 동기화되지 않았어요',
   'toast.host_changed_setting': '설정이 변경되었어요',
   'toast.session_mismatch': '세션 불일치 감지, 파일 전송을 다시 시도할게요',
-  'toast.receiving_pct': '수신 중... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': '서버에서 데모 음원 로딩 중...',
@@ -663,8 +661,9 @@ const ko = {
   'share.remote.unavailable': '원격 공유에 실패했어요\n잠시 후 다시 시도해주세요',
   'transfer.preload_fail': '프리로드 재생 실패 - 다시 로드할게요',
   'transfer.download_finishing': '다운로드 마무리 중...',
+  'transfer.preparing_next': '다음 트랙 준비 중...',
   'transfer.preparation_delayed': '준비 지연 중...\n방장에게 복구 요청',
-  'transfer.receiving_0pct': '수신 중... 0%',
+  'transfer.receiving': '수신 중...',
   'transfer.check_conn_type': '연결 유형 확인 중...',
   'transfer.preload_pending': '프리로드 완료 대기 중: {{name}}',
   'transfer.waiting_recovery': '복구 대기 중: {{name}}',

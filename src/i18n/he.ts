@@ -564,7 +564,6 @@ const he: Record<I18nKey, string> = {
   'toast.preparing': 'בהכנה: {{name}}',
   'toast.file_save_error': 'שגיאה בשמירת הקובץ: {{name}}',
   'toast.preparing_next': 'הרצועה הבאה בהכנה... ({{name}})',
-  'toast.preparing_next_pct': 'הרצועה הבאה בהכנה... {{pct}}%',
   'toast.op_status': 'הרשאת {{label}} {{status}}',
   'toast.file_read_error': 'שגיאה בקריאת הקובץ: {{name}}',
   'toast.host_ended_connection': 'המארח סיים את החיבור',
@@ -631,7 +630,6 @@ const he: Record<I18nKey, string> = {
   'toast.connection_closing': 'החיבור אבד, ההגדרה לא סונכרנה',
   'toast.host_changed_setting': 'ההגדרות שונו',
   'toast.session_mismatch': 'החדר אינו תואם\nהעברת הקובץ תתבצע שוב',
-  'toast.receiving_pct': 'מתקבל... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'רצועת ההדגמה נטענת מהשרת...',
@@ -659,8 +657,9 @@ const he: Record<I18nKey, string> = {
   'share.remote.unavailable': 'השיתוף מרחוק נכשל\nכדאי לנסות שוב בעוד רגע',
   'transfer.preload_fail': 'הפעלת הקובץ שנטען מראש נכשלה, מתבצעת טעינה מחדש',
   'transfer.download_finishing': 'ההורדה מסתיימת...',
+  'transfer.preparing_next': 'הרצועה הבאה בהכנה...',
   'transfer.preparation_delayed': 'ההכנה מתעכבת...\nמתבצעת בקשת שחזור מהמארח',
-  'transfer.receiving_0pct': 'מתקבל... 0%',
+  'transfer.receiving': 'מתקבל...',
   'transfer.check_conn_type': 'סוג החיבור נבדק...',
   'transfer.preload_pending': 'ממתינים לטעינה מראש: {{name}}',
   'transfer.waiting_recovery': 'ממתינים לשחזור: {{name}}',

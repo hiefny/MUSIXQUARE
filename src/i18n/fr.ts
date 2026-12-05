@@ -488,8 +488,9 @@ const fr: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Échec du partage à distance\nVeuillez réessayer dans un instant',
   'transfer.preload_fail': 'Échec de la lecture préchargée, nouveau chargement',
   'transfer.download_finishing': 'Finalisation du téléchargement…',
+  'transfer.preparing_next': 'Préparation de la piste suivante…',
   'transfer.preparation_delayed': 'Préparation retardée…\nDemande de récupération à l’hôte',
-  'transfer.receiving_0pct': 'Réception… 0 %',
+  'transfer.receiving': 'Réception…',
   'transfer.check_conn_type': 'Vérification du type de connexion…',
   'transfer.preload_pending': 'Préchargement en attente : {{name}}',
   'transfer.waiting_recovery': 'Récupération en attente : {{name}}',
@@ -548,7 +549,6 @@ const fr: Record<I18nKey, string> = {
   'toast.preparing': 'Préparation : {{name}}',
   'toast.file_save_error': 'Erreur d’enregistrement du fichier : {{name}}',
   'toast.preparing_next': 'Préparation de la piste suivante… ({{name}})',
-  'toast.preparing_next_pct': 'Préparation de la piste suivante… {{pct}} %',
   'toast.op_status': 'Droit « {{label}} » {{status}}',
   'toast.file_read_error': 'Erreur de lecture du fichier : {{name}}',
   'toast.host_ended_connection': 'L’hôte a mis fin à la connexion',
@@ -620,7 +620,6 @@ const fr: Record<I18nKey, string> = {
   'toast.connection_closing': 'Connexion perdue : le réglage n’a pas été synchronisé',
   'toast.host_changed_setting': 'Les réglages ont changé',
   'toast.session_mismatch': 'Le salon ne correspond pas\nLe transfert du fichier va être relancé',
-  'toast.receiving_pct': 'Réception… {{pct}} %',
 
   // Error
   'error.https_required': 'HTTPS requis : cette fonctionnalité nécessite une connexion sécurisée',

@@ -146,7 +146,7 @@ test('keeps promoted preload progress and waiting animation until the file is re
     );
     await sendChunkRange(page, 0, 42);
     const text = page.locator('#header-loading-text');
-    await expect(text).toContainText('84%');
+    await expect(text).toHaveText('Preparing next track...');
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
 
     await page.evaluate(
@@ -161,7 +161,7 @@ test('keeps promoted preload progress and waiting animation until the file is re
       { queueItemId: NEXT, name: FILE_NAME },
     );
     await waitForState(page, 'playback.lifecycle', 'AWAITING_PRELOAD');
-    await expect(text).toHaveText('Finishing download... 84%');
+    await expect(text).toHaveText('Finishing download...');
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
 
@@ -192,10 +192,10 @@ test('keeps promoted preload progress and waiting animation until the file is re
         }),
       )
       .toBeGreaterThan(animation.time + 150);
-    await expect(text).toHaveText('Finishing download... 84%');
+    await expect(text).toHaveText('Finishing download...');
 
     await sendChunkRange(page, 42, 45);
-    await expect(text).toHaveText('Finishing download... 90%');
+    await expect(text).toHaveText('Finishing download...');
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(89.5);
     expect(await headerPercent(page)).toBeLessThanOrEqual(90.05);
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');

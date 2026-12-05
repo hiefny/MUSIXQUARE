@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { readFile } from 'node:fs/promises';
-import { parse as parseCss } from 'postcss';
+import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { COMPACT_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
@@ -751,7 +751,7 @@ describe('header loader layout contract', () => {
     expect(baseLoaderRules).toMatch(/height:\s*100%;/);
   });
 
-  it('shares the safe content boundary while preserving a single-line compact sidebar rail', async () => {
+  it('shares the safe content boundary and keeps the compact sidebar status in its 54px rail', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const markup = await readFile('index.html', 'utf8');
     const parsed = new DOMParser().parseFromString(markup, 'text/html');
@@ -807,7 +807,7 @@ describe('header loader layout contract', () => {
     expect(compactLoaderRules).not.toMatch(/transform:\s*translateY\(100%\);/);
   });
 
-  it('keeps every responsive header loader on one line with ellipsis overflow', async () => {
+  it('keeps the phone and wide header status on one line with ellipsis overflow', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const loaderRuleBodies = [...stylesheet.matchAll(/\.header-loading-text\s*\{([^}]*)\}/g)].map(
       (match) => match[1] ?? '',
@@ -825,6 +825,67 @@ describe('header loader layout contract', () => {
     expect(contentRules).toMatch(/text-overflow:\s*ellipsis;/);
     expect(loaderRuleBodies.some((rules) => /white-space:\s*normal;/.test(rules))).toBe(false);
     expect(loaderRuleBodies.some((rules) => /overflow-wrap:\s*anywhere;/.test(rules))).toBe(false);
+  });
+
+  it('wraps the compact sidebar status to two lines only above the 360px short-height step', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const contentRules: { media: string[]; rule: Rule; decls: Map<string, string> }[] = [];
+    parseCss(stylesheet).walkRules('.header-loading-text-content', (rule) => {
+      const media: string[] = [];
+      for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+        if (parent.type === 'atrule' && (parent as AtRule).name === 'media') {
+          media.unshift((parent as AtRule).params);
+        }
+      }
+      const decls = new Map<string, string>();
+      rule.walkDecls((decl) => {
+        decls.set(decl.prop, decl.value);
+      });
+      contentRules.push({ media, rule, decls });
+    });
+
+    // One line by default (phones, wide headers), two in the compact sidebar,
+    // and one again where the compact sidebar is 360px tall or less.
+    expect(contentRules.map(({ media }) => media)).toEqual([
+      [],
+      [COMPACT_LAYOUT_QUERY],
+      [COMPACT_LAYOUT_QUERY, '(max-height: 360px)'],
+    ]);
+    const [, compact, short] = contentRules;
+    expect(Object.fromEntries(compact!.decls)).toEqual({
+      display: '-webkit-box',
+      '-webkit-line-clamp': '2',
+      'line-clamp': '2',
+      '-webkit-box-orient': 'vertical',
+      'white-space': 'normal',
+    });
+    // Words never break inside: a word wider than the rail ends in the ellipsis.
+    expect(compact!.decls.has('overflow-wrap')).toBe(false);
+    expect(compact!.decls.has('word-break')).toBe(false);
+    expect(Object.fromEntries(short!.decls)).toEqual({
+      display: 'block',
+      '-webkit-line-clamp': 'none',
+      'line-clamp': 'none',
+      'white-space': 'nowrap',
+    });
+
+    // The one-line branch is the step that hides the wordmark and raises the
+    // navigation into its rail.
+    const shortMedia = short!.rule.parent as AtRule;
+    const logoRule = shortMedia.nodes?.find(
+      (node): node is Rule =>
+        node.type === 'rule' && (node as Rule).selector === 'html:not(.keyboard-open) #app-logo',
+    );
+    expect(logoRule?.toString()).toMatch(/display:\s*none/);
+
+    // Two 18px lines fit the 54px status rail.
+    const compactLoaderRules: string[] = [];
+    (compact!.rule.parent as AtRule).walkRules('.header-loading-text', (rule) => {
+      compactLoaderRules.push(rule.toString());
+    });
+    expect(compactLoaderRules).toHaveLength(1);
+    expect(compactLoaderRules[0]).toMatch(/height:\s*54px;/);
+    expect(compactLoaderRules[0]).toMatch(/line-height:\s*18px;/);
   });
 
   it('keeps the account pill in place while only the logo yields to the loader', async () => {

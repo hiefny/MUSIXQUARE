@@ -595,7 +595,6 @@ const fil: Record<I18nKey, string> = {
   'toast.preparing': 'Inihahanda: {{name}}',
   'toast.file_save_error': 'Hindi ma-save ang file: {{name}}',
   'toast.preparing_next': 'Inihahanda ang susunod na track... ({{name}})',
-  'toast.preparing_next_pct': 'Inihahanda ang susunod na track... {{pct}}%',
   'toast.op_status': 'Pahintulot na {{label}}: {{status}}',
   'toast.file_read_error': 'Hindi mabasa ang file: {{name}}',
   'toast.host_ended_connection': 'Tinapos ng host ang koneksyon',
@@ -670,7 +669,6 @@ const fil: Record<I18nKey, string> = {
   'toast.connection_closing': 'Nawala ang koneksyon, hindi na-sync ang setting',
   'toast.host_changed_setting': 'Binago ang mga setting',
   'toast.session_mismatch': 'Hindi tugma ang session\nSusubukan muli ang paglilipat ng file',
-  'toast.receiving_pct': 'Tumatanggap... {{pct}}%',
 
   // ─── Paglilipat ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Nilo-load ang demo track mula sa server...',
@@ -700,8 +698,9 @@ const fil: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Hindi gumana ang malayuang pagbabahagi\nPakisubukan muli maya-maya',
   'transfer.preload_fail': 'Hindi nag-play ang na-preload, nilo-load muli',
   'transfer.download_finishing': 'Tinatapos ang pag-download...',
+  'transfer.preparing_next': 'Inihahanda ang susunod na track...',
   'transfer.preparation_delayed': 'Naantala ang paghahanda...\nHumihiling ng recovery mula sa host',
-  'transfer.receiving_0pct': 'Tumatanggap... 0%',
+  'transfer.receiving': 'Tumatanggap...',
   'transfer.check_conn_type': 'Sinusuri ang uri ng koneksyon...',
   'transfer.preload_pending': 'Hinihintay ang preload: {{name}}',
   'transfer.waiting_recovery': 'Naghihintay ng recovery: {{name}}',

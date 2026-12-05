@@ -580,7 +580,6 @@ const nb: Record<I18nKey, string> = {
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke lagre filen: {{name}}',
   'toast.preparing_next': 'Forbereder neste spor… ({{name}})',
-  'toast.preparing_next_pct': 'Forbereder neste spor… {{pct}} %',
   'toast.op_status': 'Tillatelse {{label}}: {{status}}',
   'toast.file_read_error': 'Kunne ikke lese filen: {{name}}',
   'toast.host_ended_connection': 'Verten har avsluttet tilkoblingen',
@@ -652,7 +651,6 @@ const nb: Record<I18nKey, string> = {
   'toast.connection_closing': 'Tilkobling brutt, innstilling ikke synkronisert',
   'toast.host_changed_setting': 'Innstillingene er endret',
   'toast.session_mismatch': 'Økten samsvarer ikke\nFiloverføringen prøver på nytt',
-  'toast.receiving_pct': 'Mottar… {{pct}} %',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Laster inn demosporet fra serveren…',
@@ -682,8 +680,9 @@ const nb: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Fjerndeling mislyktes\nPrøv igjen om et øyeblikk',
   'transfer.preload_fail': 'Forhåndslastet avspilling mislyktes; laster inn på nytt',
   'transfer.download_finishing': 'Fullfører nedlastingen…',
+  'transfer.preparing_next': 'Forbereder neste spor…',
   'transfer.preparation_delayed': 'Forberedelsen er forsinket…\nBer verten om gjenoppretting',
-  'transfer.receiving_0pct': 'Mottar… 0 %',
+  'transfer.receiving': 'Mottar…',
   'transfer.check_conn_type': 'Sjekker tilkoblingstype…',
   'transfer.preload_pending': 'Venter på forhåndslasting: {{name}}',
   'transfer.waiting_recovery': 'Venter på gjenoppretting: {{name}}',

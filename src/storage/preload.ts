@@ -106,15 +106,12 @@ function canShowBackgroundPreload(): boolean {
   );
 }
 
+// The header fill shows the percentage. The status words carry no number, so
+// they keep one line count through the transfer where the landscape sidebar
+// wraps them (owner decision 2026-12-06).
 function showPreloadProgress(pct: number, awaited: boolean): void {
   const id = awaited ? undefined : PRELOAD_RECEIVE_LOADER_ID;
-  showLoader(
-    true,
-    awaited
-      ? `${t('transfer.download_finishing')} ${pct}%`
-      : t('toast.preparing_next_pct', { pct }),
-    id,
-  );
+  showLoader(true, t(awaited ? 'transfer.download_finishing' : 'transfer.preparing_next'), id);
   updateLoader(pct, id);
 }
 

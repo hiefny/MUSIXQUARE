@@ -1541,7 +1541,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
     vi.unstubAllGlobals();
   });
 
-  it('promotes the existing 84% prefix and keeps the foreground percentage moving', async () => {
+  it('promotes the existing 84% prefix and keeps the foreground progress moving', async () => {
     const toast = await import('../../ui/toast.ts');
     const show = vi.spyOn(toast, 'showLoader');
     const update = vi.spyOn(toast, 'updateLoader');
@@ -1564,10 +1564,10 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
     expect(getState('preload.sessionState').get(sessionId)).toBe(sessionBeforePromotion);
     expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'next.mp3', sessionId);
-    expect(show).toHaveBeenLastCalledWith(true, 'Finishing download... 84%', undefined);
+    expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined);
     expect(update).toHaveBeenLastCalledWith(84, undefined);
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download... 84%',
+      'Finishing download...',
     );
     expect(storageMocks.postCommand).not.toHaveBeenCalled();
 
@@ -1578,10 +1578,10 @@ describe('PLAY_PRELOADED receiving progress', () => {
       [22, 92],
     ] as const) {
       await receiveChunk(chunkIndex);
-      expect(show).toHaveBeenLastCalledWith(true, `Finishing download... ${pct}%`, undefined);
+      expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined);
       expect(update).toHaveBeenLastCalledWith(pct, undefined);
       expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-        `Finishing download... ${pct}%`,
+        'Finishing download...',
       );
     }
     await vi.advanceTimersByTimeAsync(400);
@@ -1638,13 +1638,13 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(show).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download... 84%',
+      'Finishing download...',
     );
 
     await receiveChunk(21);
     expect(update).toHaveBeenLastCalledWith(88, undefined);
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download... 88%',
+      'Finishing download...',
     );
   });
 });

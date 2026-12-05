@@ -463,8 +463,9 @@ const zhHans: Record<I18nKey, string> = {
   'share.remote.unavailable': '远程共享失败\n请稍后再试',
   'transfer.preload_fail': '预加载播放失败，正在重新加载',
   'transfer.download_finishing': '下载即将完成...',
+  'transfer.preparing_next': '正在准备下一项...',
   'transfer.preparation_delayed': '准备时间较长...\n正在向房主请求恢复文件',
-  'transfer.receiving_0pct': '正在接收... 0%',
+  'transfer.receiving': '正在接收...',
   'transfer.check_conn_type': '正在检查连接类型...',
   'transfer.preload_pending': '等待预加载：{{name}}',
   'transfer.waiting_recovery': '等待恢复：{{name}}',
@@ -511,7 +512,6 @@ const zhHans: Record<I18nKey, string> = {
   'toast.preparing': '准备中：{{name}}',
   'toast.file_save_error': '文件保存错误：{{name}}',
   'toast.preparing_next': '正在准备下一项...（{{name}}）',
-  'toast.preparing_next_pct': '正在准备下一项... {{pct}}%',
   'toast.op_status': '{{label}}权限：{{status}}',
   'toast.file_read_error': '文件读取错误：{{name}}',
   'toast.host_ended_connection': '房主已结束连接',
@@ -569,7 +569,6 @@ const zhHans: Record<I18nKey, string> = {
   'toast.connection_closing': '连接已断开，设置未能同步',
   'toast.host_changed_setting': '设置已更改',
   'toast.session_mismatch': '检测到会话不匹配\n文件传输将重试',
-  'toast.receiving_pct': '正在接收... {{pct}}%',
 
   // Error
   'error.https_required': '需要 HTTPS：仅在安全连接上运行',

@@ -560,7 +560,6 @@ const te: Record<I18nKey, string> = {
   'toast.preparing': 'సిద్ధమవుతోంది: {{name}}',
   'toast.file_save_error': 'ఫైల్ సేవ్ లోపం: {{name}}',
   'toast.preparing_next': 'తదుపరి ట్రాక్ సిద్ధమవుతోంది... ({{name}})',
-  'toast.preparing_next_pct': 'తదుపరి ట్రాక్ సిద్ధమవుతోంది... {{pct}}%',
   'toast.op_status': '{{label}} అనుమతి {{status}}',
   'toast.file_read_error': 'ఫైల్ రీడ్ లోపం: {{name}}',
   'toast.host_ended_connection': 'హోస్ట్ కనెక్షన్‌ను ముగించారు',
@@ -626,7 +625,6 @@ const te: Record<I18nKey, string> = {
   'toast.connection_closing': 'కనెక్షన్ పోయింది, సెట్టింగ్ సింక్ కాలేదు',
   'toast.host_changed_setting': 'సెట్టింగ్‌లు మార్చబడ్డాయి',
   'toast.session_mismatch': 'సెషన్ సరిపోలలేదు\nఫైల్ బదిలీ మళ్లీ ప్రయత్నిస్తుంది',
-  'toast.receiving_pct': 'స్వీకరిస్తోంది... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'సర్వర్ నుండి డెమో ట్రాక్ లోడ్ అవుతోంది...',
@@ -654,8 +652,9 @@ const te: Record<I18nKey, string> = {
   'share.remote.unavailable': 'రిమోట్ షేరింగ్ విఫలమైంది\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
   'transfer.preload_fail': 'ప్రీలోడ్ ప్లేబ్యాక్ విఫలమైంది, మళ్లీ లోడ్ అవుతోంది',
   'transfer.download_finishing': 'డౌన్‌లోడ్ పూర్తవుతోంది...',
+  'transfer.preparing_next': 'తదుపరి ట్రాక్ సిద్ధమవుతోంది...',
   'transfer.preparation_delayed': 'సిద్ధం కావడం ఆలస్యమవుతోంది...\nహోస్ట్ నుండి రికవరీ అభ్యర్థించబడుతోంది',
-  'transfer.receiving_0pct': 'స్వీకరిస్తోంది... 0%',
+  'transfer.receiving': 'స్వీకరిస్తోంది...',
   'transfer.check_conn_type': 'కనెక్షన్ రకం తనిఖీ చేయబడుతోంది...',
   'transfer.preload_pending': 'ప్రీలోడ్ కోసం వేచి ఉంది: {{name}}',
   'transfer.waiting_recovery': 'రికవరీ కోసం వేచి ఉంది: {{name}}',

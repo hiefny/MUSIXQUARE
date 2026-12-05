@@ -578,7 +578,6 @@ const fi: Record<I18nKey, string> = {
   'toast.preparing': 'Valmistellaan: {{name}}',
   'toast.file_save_error': 'Tiedoston tallennusvirhe: {{name}}',
   'toast.preparing_next': 'Valmistellaan seuraavaa kappaletta… ({{name}})',
-  'toast.preparing_next_pct': 'Valmistellaan seuraavaa kappaletta… {{pct}} %',
   'toast.op_status': 'Oikeus ”{{label}}” {{status}}',
   'toast.file_read_error': 'Tiedoston lukuvirhe: {{name}}',
   'toast.host_ended_connection': 'Isäntä päätti yhteyden',
@@ -654,7 +653,6 @@ const fi: Record<I18nKey, string> = {
   'toast.connection_closing': 'Yhteys katkesi, asetusta ei synkronoitu',
   'toast.host_changed_setting': 'Asetuksia muutettiin',
   'toast.session_mismatch': 'Istunnot eivät täsmää\nTiedostonsiirtoa yritetään uudelleen',
-  'toast.receiving_pct': 'Vastaanotetaan… {{pct}} %',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Ladataan esittelykappaletta palvelimelta…',
@@ -683,8 +681,9 @@ const fi: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Etäjako epäonnistui\nYritä hetken kuluttua uudelleen',
   'transfer.preload_fail': 'Esiladattu toisto epäonnistui, ladataan uudelleen',
   'transfer.download_finishing': 'Viimeistellään latausta…',
+  'transfer.preparing_next': 'Valmistellaan seuraavaa kappaletta…',
   'transfer.preparation_delayed': 'Valmistelu viivästyy…\nPyydetään isäntää palauttamaan siirto',
-  'transfer.receiving_0pct': 'Vastaanotetaan… 0 %',
+  'transfer.receiving': 'Vastaanotetaan…',
   'transfer.check_conn_type': 'Tarkistetaan yhteystyyppiä…',
   'transfer.preload_pending': 'Odotetaan esilatausta: {{name}}',
   'transfer.waiting_recovery': 'Odotetaan palautusta: {{name}}',

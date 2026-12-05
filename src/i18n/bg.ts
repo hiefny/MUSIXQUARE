@@ -586,7 +586,6 @@ const bg: Record<I18nKey, string> = {
   'toast.preparing': 'Подготовка: {{name}}',
   'toast.file_save_error': 'Грешка при записването на файла: {{name}}',
   'toast.preparing_next': 'Подготовка на следващата песен... ({{name}})',
-  'toast.preparing_next_pct': 'Подготовка на следващата песен... {{pct}}%',
   'toast.op_status': 'Разрешението „{{label}}“ е {{status}}',
   'toast.file_read_error': 'Грешка при четенето на файла: {{name}}',
   'toast.host_ended_connection': 'Хостът прекрати връзката',
@@ -661,7 +660,6 @@ const bg: Record<I18nKey, string> = {
   'toast.connection_closing': 'Връзката е прекъсната; настройката не е синхронизирана',
   'toast.host_changed_setting': 'Настройките бяха променени',
   'toast.session_mismatch': 'Сесиите не съвпадат\nПрехвърлянето на файла ще се повтори',
-  'toast.receiving_pct': 'Получаване... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Зареждане на демонстрационната песен от сървъра...',
@@ -692,8 +690,9 @@ const bg: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Отдалеченото споделяне е неуспешно\nОпитай отново след малко',
   'transfer.preload_fail': 'Предварително зареденото не се възпроизведе; презареждане',
   'transfer.download_finishing': 'Завършване на изтеглянето...',
+  'transfer.preparing_next': 'Подготовка на следващата песен...',
   'transfer.preparation_delayed': 'Подготовката се забавя...\nЗаявяване на възстановяване от хоста',
-  'transfer.receiving_0pct': 'Получаване... 0%',
+  'transfer.receiving': 'Получаване...',
   'transfer.check_conn_type': 'Проверка на типа връзка...',
   'transfer.preload_pending': 'Изчакване на предварителното зареждане: {{name}}',
   'transfer.waiting_recovery': 'Изчакване на възстановяването: {{name}}',

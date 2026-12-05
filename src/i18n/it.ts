@@ -591,7 +591,6 @@ const it: Record<I18nKey, string> = {
   'toast.preparing': 'Preparazione: {{name}}',
   'toast.file_save_error': 'Errore di salvataggio del file: {{name}}',
   'toast.preparing_next': 'Preparazione traccia successiva... ({{name}})',
-  'toast.preparing_next_pct': 'Preparazione traccia successiva... {{pct}}%',
   'toast.op_status': 'Permessi di {{label}} {{status}}',
   'toast.file_read_error': 'Errore di lettura del file: {{name}}',
   'toast.host_ended_connection': 'L’host ha chiuso la connessione',
@@ -669,7 +668,6 @@ const it: Record<I18nKey, string> = {
   'toast.host_changed_setting': 'Le impostazioni sono state modificate',
   'toast.session_mismatch':
     'I dati della stanza non corrispondono\nIl trasferimento del file verrà ritentato',
-  'toast.receiving_pct': 'Ricezione in corso... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Caricamento brano demo dal server...',
@@ -700,9 +698,10 @@ const it: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Condivisione remota non riuscita\nRiprova tra qualche istante',
   'transfer.preload_fail': 'Riproduzione precaricata non riuscita, ricaricamento...',
   'transfer.download_finishing': 'Completamento del download...',
+  'transfer.preparing_next': 'Preparazione traccia successiva...',
   'transfer.preparation_delayed':
     'La preparazione sta richiedendo più tempo...\nRichiesta di ripristino all’host',
-  'transfer.receiving_0pct': 'Ricezione in corso... 0%',
+  'transfer.receiving': 'Ricezione in corso...',
   'transfer.check_conn_type': 'Verifica tipo di connessione...',
   'transfer.preload_pending': 'In attesa del precaricamento: {{name}}',
   'transfer.waiting_recovery': 'Ripristino in attesa per: {{name}}',

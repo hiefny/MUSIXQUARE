@@ -587,7 +587,6 @@ const pl: Record<I18nKey, string> = {
   'toast.preparing': 'Przygotowanie: {{name}}',
   'toast.file_save_error': 'Błąd zapisu pliku: {{name}}',
   'toast.preparing_next': 'Przygotowanie kolejnego materiału… ({{name}})',
-  'toast.preparing_next_pct': 'Przygotowanie kolejnego materiału… {{pct}}%',
   'toast.op_status': 'Uprawnienia dla {{label}} zostały {{status}}',
   'toast.file_read_error': 'Błąd odczytu pliku: {{name}}',
   'toast.host_ended_connection': 'Host zamknął połączenie',
@@ -664,7 +663,6 @@ const pl: Record<I18nKey, string> = {
   'toast.connection_closing': 'Połączenie przerwane, ustawienie niezsynchronizowane',
   'toast.host_changed_setting': 'Ustawienia zostały zmienione',
   'toast.session_mismatch': 'Niezgodność pokoju\nPrzesyłanie pliku zostanie ponowione',
-  'toast.receiving_pct': 'Odbieranie… {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Wczytywanie utworu demo z serwera…',
@@ -695,9 +693,10 @@ const pl: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Udostępnianie zdalne niedostępne\nSpróbuj ponownie za chwilę',
   'transfer.preload_fail': 'Błąd odtwarzania wstępnie wczytanego pliku, ponowne wczytywanie…',
   'transfer.download_finishing': 'Kończenie pobierania…',
+  'transfer.preparing_next': 'Przygotowanie kolejnego materiału…',
   'transfer.preparation_delayed':
     'Przygotowanie się opóźnia…\nWysłano do hosta prośbę o przywrócenie',
-  'transfer.receiving_0pct': 'Odbieranie… 0%',
+  'transfer.receiving': 'Odbieranie…',
   'transfer.check_conn_type': 'Sprawdzanie typu połączenia…',
   'transfer.preload_pending': 'Oczekiwanie na wstępne wczytanie: {{name}}',
   'transfer.waiting_recovery': 'Oczekiwanie na przywrócenie: {{name}}',

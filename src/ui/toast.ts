@@ -303,6 +303,8 @@ interface StatusLineMotion {
   content: HTMLElement;
   /** The aria-hidden copy of the status box that shows the fading line. */
   ghost: HTMLElement | null;
+  /** The copy's text element, whose opacity is the fading line's. */
+  rest: HTMLElement | null;
   animations: Animation[];
 }
 
@@ -317,9 +319,17 @@ function stopStatusLineMotion(): void {
   motion.content.style.removeProperty('clip-path');
 }
 
-function statusLineMotionAllowed(content: HTMLElement): boolean {
+function statusLineMotionAllowed(loadingText: HTMLElement, content: HTMLElement): boolean {
+  // Animation.finished arrived after element.animate (Chromium 84); without
+  // it the motion could not clean up after itself.
   if (typeof content.animate !== 'function') return false;
+  if (typeof Animation !== 'function' || !('finished' in Animation.prototype)) return false;
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return false;
+  // While the status box itself still enters (or leaves), a copy laid over
+  // it would stand still in the box's final place: change the text in place.
+  if (loadingText.getAnimations?.().some((animation) => animation.playState === 'running')) {
+    return false;
+  }
   try {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
   } catch {
@@ -352,16 +362,24 @@ function setStatusText(
   animate: boolean,
 ): void {
   if (content.textContent === text) return;
-  if (!animate || !loadingText?.parentElement || !statusLineMotionAllowed(content)) {
+  if (!animate || !loadingText?.parentElement || !statusLineMotionAllowed(loadingText, content)) {
     stopStatusLineMotion();
     content.textContent = text;
     return;
   }
 
-  // Where the first line is seen now (mid-motion included), then where the
-  // previous and the new text sit once still.
+  // Where the first line is seen now and how strongly a second line shows
+  // (a motion this change interrupts included), then where the previous and
+  // the new text sit once still.
+  const interrupted = _statusLineMotion;
   const seen = content.getBoundingClientRect();
   const previous = content.textContent ?? '';
+  const fading = interrupted?.rest
+    ? {
+        text: interrupted.rest.textContent ?? '',
+        opacity: Number.parseFloat(getComputedStyle(interrupted.rest).opacity),
+      }
+    : null;
   stopStatusLineMotion();
   const settled = content.getBoundingClientRect();
   content.textContent = text;
@@ -371,65 +389,86 @@ function setStatusText(
   const fromLines = Math.max(1, Math.round(settled.height / lineHeight));
   const toLines = Math.max(1, Math.round(next.height / lineHeight));
   const offset = seen.top - next.top;
-  if (fromLines === toLines && Math.abs(offset) < 0.5) return;
+  const shownSecond =
+    fading && Number.isFinite(fading.opacity) ? fading.opacity : fromLines > 1 ? 1 : 0;
+  const secondGoal = toLines > 1 ? 1 : 0;
+  const moves = Math.abs(offset) >= 0.5;
+  if (!moves && shownSecond === secondGoal) return;
 
   const move: KeyframeAnimationOptions = {
     duration: STATUS_LINE_MOVE_MS,
     easing: STATUS_LINE_MOVE_EASING,
   };
-  const animations = [
-    content.animate(
-      [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
-      move,
-    ),
-  ];
-  let ghost: HTMLElement | null = null;
-  if (toLines > fromLines) {
-    // The status shows its first line only; the copy shows the rest and
-    // fades it in, both moving as one.
-    const rest = addStatusGhost(loadingText, text);
-    ghost = rest.parentElement;
-    content.style.setProperty('clip-path', `inset(0 0 ${next.height - lineHeight}px 0)`);
-    rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
+  const animations: Animation[] = [];
+  if (moves) {
     animations.push(
-      rest.animate(
+      content.animate(
         [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
         move,
       ),
-      rest.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: STATUS_LINE_FADE_MS,
-        delay: STATUS_LINE_FADE_DELAY_MS,
+    );
+  }
+  let rest: HTMLElement | null = null;
+  if (secondGoal > shownSecond) {
+    // The status shows its first line only; the copy shows the rest and
+    // fades it in, both moving as one. A fresh rise lets the line in from
+    // its middle, as the splash loader does; an interrupted one carries on.
+    rest = addStatusGhost(loadingText, text);
+    content.style.setProperty('clip-path', `inset(0 0 calc(100% - ${lineHeight}px) 0)`);
+    rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
+    if (moves) {
+      animations.push(
+        rest.animate(
+          [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
+          move,
+        ),
+      );
+    }
+    animations.push(
+      rest.animate([{ opacity: shownSecond }, { opacity: 1 }], {
+        duration: STATUS_LINE_FADE_MS * (1 - shownSecond),
+        delay: interrupted ? 0 : STATUS_LINE_FADE_DELAY_MS,
         easing: 'ease-out',
         fill: 'both',
       }),
     );
-  } else if (toLines < fromLines) {
-    // The copy keeps the previous text's later lines in place over the new
-    // status and fades them out while the first line settles.
-    const rest = addStatusGhost(loadingText, previous);
-    ghost = rest.parentElement;
+  } else if (secondGoal < shownSecond) {
+    // The copy keeps the line that showed over the new status and fades it
+    // out while the first line settles, on the mirrored timing.
+    rest = addStatusGhost(loadingText, fading?.text ?? previous);
     const restTop = rest.getBoundingClientRect().top;
     rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
+    if (moves) {
+      animations.push(
+        rest.animate(
+          [
+            { transform: `translateY(${seen.top - restTop}px)` },
+            { transform: `translateY(${next.top - restTop}px)` },
+          ],
+          move,
+        ),
+      );
+    }
     animations.push(
-      rest.animate(
-        [
-          { transform: `translateY(${seen.top - restTop}px)` },
-          { transform: `translateY(${next.top - restTop}px)` },
-        ],
-        move,
-      ),
-      rest.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: STATUS_LINE_FADE_MS,
-        delay: STATUS_LINE_MOVE_MS - STATUS_LINE_FADE_DELAY_MS - STATUS_LINE_FADE_MS,
+      rest.animate([{ opacity: shownSecond }, { opacity: 0 }], {
+        duration: STATUS_LINE_FADE_MS * shownSecond,
+        delay: interrupted
+          ? 0
+          : STATUS_LINE_MOVE_MS - STATUS_LINE_FADE_DELAY_MS - STATUS_LINE_FADE_MS,
         easing: 'ease-in',
         fill: 'both',
       }),
     );
   }
 
-  const motion: StatusLineMotion = { content, ghost, animations };
+  const motion: StatusLineMotion = {
+    content,
+    ghost: rest?.parentElement ?? null,
+    rest,
+    animations,
+  };
   _statusLineMotion = motion;
-  animations[0]!.finished.then(
+  Promise.all(animations.map((animation) => animation.finished)).then(
     () => {
       if (_statusLineMotion === motion) stopStatusLineMotion();
     },

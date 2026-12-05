@@ -5439,6 +5439,13 @@ entry needs the owner's acceptance and is not implied by this registry.
   `boot-splash.test.ts` "holds an installed app's page background on the strip's colour while the
   splash holds, and raises it with the splash" pins it to both of the splash's installed rise
   rules (and the root's four strip colours to the splash's and the refresh screen's).
+  The header status's line motion (App 9.0.855, owner decision 2026-12-06) moves like the
+  splash's rise and loader fade-in, so `src/ui/toast.ts` copies them, because a module cannot
+  import the page's sheet: `STATUS_LINE_MOVE_MS` (1200) and `STATUS_LINE_MOVE_EASING`
+  (`cubic-bezier(0.8, 0, 0.2, 1)`) from `boot-splash-mark-rise`, `STATUS_LINE_FADE_MS` (350) and
+  `STATUS_LINE_FADE_DELAY_MS` (600) from `boot-splash-spinner-in`; `src/ui/__tests__/toast.test.ts`
+  "matches the boot splash rise and loader fade-in" pins them to the runtime phase's rules. It
+  only borrows the times: it is not a machine on the splash.
 - **Anchor tests:**
   - Supersession (the first release wins; a stamp counts once; this release's runtime only):
     `src/core/__tests__/wordmark-reveal-runtime.test.ts` "stops the drawing where it is when %s

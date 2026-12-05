@@ -936,6 +936,7 @@ describe('header status line motion', () => {
     finish: () => void;
   }
   const PRO = 'pro-room-upload-1';
+  const MOVE = { duration: 1200, easing: 'cubic-bezier(0.8, 0, 0.2, 1)' };
   let calls: AnimateCall[] = [];
   let restoreVisibility: () => void = () => undefined;
   let rectSpy: { mockRestore: () => void } | null = null;
@@ -950,9 +951,23 @@ describe('header status line motion', () => {
     return document.querySelector<HTMLElement>('.header-loading-text-ghost');
   }
 
+  async function finishAll(): Promise<void> {
+    for (const call of calls) call.finish();
+    for (let tick = 0; tick < 4; tick += 1) await Promise.resolve();
+  }
+
   beforeEach(() => {
     calls = [];
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
+    // Animation.finished is what lets the motion clean up after itself.
+    vi.stubGlobal(
+      'Animation',
+      class {
+        get finished(): Promise<void> {
+          return Promise.resolve();
+        }
+      },
+    );
     const visibility = Object.getOwnPropertyDescriptor(document, 'visibilityState');
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     restoreVisibility = () => {
@@ -971,20 +986,34 @@ describe('header status line motion', () => {
         // As in browsers, a cancelled animation's finished promise rejects
         // marked as handled (Web Animations: cancel an animation).
         finished.catch(() => undefined);
-        const cancel = vi.fn(() => rejectFinished(new DOMException('cancelled', 'AbortError')));
-        calls.push({ target: this, keyframes, options, cancel, finish: () => resolveFinished() });
+        const cancel = vi.fn(() => {
+          // A cancelled motion no longer moves where its target is seen.
+          delete this.dataset.seenOffset;
+          rejectFinished(new DOMException('cancelled', 'AbortError'));
+        });
+        calls.push({
+          target: this,
+          keyframes,
+          options,
+          cancel,
+          finish: () => resolveFinished(),
+        });
         return { finished, cancel } as unknown as Animation;
       },
     });
     // The compact rail: 54px tall from 10px, lines of 18px centred in it. A
-    // status longer than 21 characters takes two lines here.
+    // status longer than 21 characters takes two lines here. data-seen-offset
+    // stands for what a running motion adds to where a line is seen.
     rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
       if (!this.classList.contains('header-loading-text-content')) return new DOMRect();
       const height = (this.textContent ?? '').length > 21 ? 36 : 18;
-      return new DOMRect(626, 10 + (54 - height) / 2, 155, height);
+      const seenOffset = Number(this.dataset.seenOffset ?? 0);
+      return new DOMRect(626, 10 + (54 - height) / 2 + seenOffset, 155, height);
     });
+    // The app's status box carries its class; the copy keeps it.
+    document.getElementById('header-loading-text')!.classList.add('header-loading-text');
     content().style.lineHeight = '18px';
   });
 
@@ -1010,18 +1039,19 @@ describe('header status line motion', () => {
       { transform: 'translateY(9px)' },
       { transform: 'translateY(0)' },
     ]);
-    expect(rise?.options).toEqual({ duration: 1200, easing: 'cubic-bezier(0.8, 0, 0.2, 1)' });
-    // The copy shows the second line only, the status the first line only.
+    expect(rise?.options).toEqual(MOVE);
+    // The copy of the status box shows the second line only, the status its
+    // first line only, whatever height the layout gives it meanwhile.
     const box = ghostBox()!;
     expect(box.previousElementSibling?.id).toBe('header-loading-text');
     expect(box.id).toBe('');
     expect(box.getAttribute('aria-hidden')).toBe('true');
-    expect(box.classList.contains('header-loading-text')).toBe(false);
+    expect([...box.classList]).toEqual(['header-loading-text', 'header-loading-text-ghost']);
     expect(restRise?.target.textContent).toBe('Uploading tracks 10/12');
     expect(restRise?.target.style.clipPath).toBe('inset(18px 0 0 0)');
-    expect(content().style.clipPath).toBe('inset(0 0 18px 0)');
+    expect(content().style.clipPath).toBe('inset(0 0 calc(100% - 18px) 0)');
     expect(restRise?.keyframes).toEqual(rise?.keyframes);
-    expect(restRise?.options).toEqual(rise?.options);
+    expect(restRise?.options).toEqual(MOVE);
     expect(restFade?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
     expect(restFade?.options).toEqual({
       duration: 350,
@@ -1030,9 +1060,11 @@ describe('header status line motion', () => {
       fill: 'both',
     });
 
+    // The copy and the clip stay until every part of the motion has ended.
     rise!.finish();
-    await Promise.resolve();
-    await Promise.resolve();
+    for (let tick = 0; tick < 4; tick += 1) await Promise.resolve();
+    expect(ghostBox()).not.toBeNull();
+    await finishAll();
     expect(ghostBox()).toBeNull();
     expect(content().style.clipPath).toBe('');
   });
@@ -1047,6 +1079,7 @@ describe('header status line motion', () => {
       { transform: 'translateY(-9px)' },
       { transform: 'translateY(0)' },
     ]);
+    expect(settle?.options).toEqual(MOVE);
     // The copy keeps the previous text where it was and moves with the line.
     expect(restMove?.target.textContent).toBe('Uploading tracks 10/12');
     expect(restMove?.target.style.clipPath).toBe('inset(18px 0 0 0)');
@@ -1054,6 +1087,7 @@ describe('header status line motion', () => {
       { transform: 'translateY(0px)' },
       { transform: 'translateY(9px)' },
     ]);
+    expect(restMove?.options).toEqual(MOVE);
     expect(restFade?.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
     expect(restFade?.options).toEqual({
       duration: 350,
@@ -1063,15 +1097,19 @@ describe('header status line motion', () => {
     });
     expect(content().style.clipPath).toBe('');
     expect(headerLoaderText()).toBe('Finishing upload 9/12');
+
+    await finishAll();
+    expect(ghostBox()).toBeNull();
   });
 
   it('matches the boot splash rise and loader fade-in', async () => {
     const markup = await readFile('index.html', 'utf8');
+    // Both with nothing between their values and forwards: no delay added.
     const rise = markup.match(
-      /\.boot-splash\[data-phase='loader'\] \.boot-splash-mark \{[^}]*boot-splash-mark-rise ([\d.]+)s (cubic-bezier\([^)]*\))/,
+      /\.boot-splash\[data-phase='loader'\] \.boot-splash-mark \{[^}]*boot-splash-mark-rise ([\d.]+)s (cubic-bezier\([^)]*\)) forwards/,
     );
     const fade = markup.match(
-      /\.boot-splash\[data-phase='loader'\] \.boot-splash-spinner \{[^}]*boot-splash-spinner-in ([\d.]+)s ease-out ([\d.]+)s/,
+      /\.boot-splash\[data-phase='loader'\] \.boot-splash-spinner \{[^}]*boot-splash-spinner-in ([\d.]+)s ease-out ([\d.]+)s forwards/,
     );
     expect(rise).not.toBeNull();
     expect(fade).not.toBeNull();
@@ -1085,17 +1123,67 @@ describe('header status line motion', () => {
     expect(fadeIn?.options.delay).toBe(Number(fade![2]) * 1000);
   });
 
-  it('moves from where the lines are seen when a change interrupts the motion', () => {
+  it('carries the lines on from where a change interrupts the motion', () => {
     showLoader(true, 'Uploading tracks 9/12', PRO);
     showLoader(true, 'Uploading tracks 10/12', PRO);
     const first = [...calls];
     calls = [];
+    // Mid-rise: the first line is seen 4px below its two-line place and the
+    // new second line shows at 0.4.
+    content().dataset.seenOffset = '4';
+    first[1]!.target.style.opacity = '0.4';
 
     showLoader(true, 'Finishing upload 9/12', PRO);
 
     for (const call of first) expect(call.cancel).toHaveBeenCalled();
     expect(document.querySelectorAll('.header-loading-text-ghost')).toHaveLength(1);
-    expect(calls[1]?.target.textContent).toBe('Uploading tracks 10/12');
+    const [settle, restMove, restFade] = calls;
+    // From 23px (19 + 4) to the one-line place at 28px.
+    expect(settle?.keyframes).toEqual([
+      { transform: 'translateY(-5px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(restMove?.target.textContent).toBe('Uploading tracks 10/12');
+    expect(restMove?.keyframes).toEqual([
+      { transform: 'translateY(4px)' },
+      { transform: 'translateY(9px)' },
+    ]);
+    // The line that was fading in fades out from its 0.4, without a wait.
+    expect(restFade?.keyframes).toEqual([{ opacity: 0.4 }, { opacity: 0 }]);
+    expect(restFade?.options).toEqual({ duration: 140, delay: 0, easing: 'ease-in', fill: 'both' });
+  });
+
+  it('lets a new second line in at once when a change comes in the first half of a rise', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    calls[1]!.target.style.opacity = '0';
+    calls = [];
+
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.target.textContent).toBe('Uploading tracks 11/12');
+    expect(calls[0]?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(calls[0]?.options).toEqual({
+      duration: 350,
+      delay: 0,
+      easing: 'ease-out',
+      fill: 'both',
+    });
+  });
+
+  it('changes the text in place while the status box itself still enters', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    Object.defineProperty(document.getElementById('header-loading-text')!, 'getAnimations', {
+      configurable: true,
+      value: () => [{ playState: 'running' }],
+    });
+
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+
+    expect(calls).toHaveLength(0);
+    expect(ghostBox()).toBeNull();
+    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
   });
 
   it('changes the text in place when nothing should move', () => {
@@ -1105,14 +1193,27 @@ describe('header status line motion', () => {
 
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
     showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(true, 'Finishing upload 10/12', PRO);
     expect(calls).toHaveLength(0);
     expect(ghostBox()).toBeNull();
-    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
+    expect(headerLoaderText()).toBe('Finishing upload 10/12');
 
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
-    showLoader(true, 'Finishing upload 10/12', PRO);
+    showLoader(true, 'Uploading tracks 11/12', PRO);
     expect(calls).toHaveLength(0);
+    expect(headerLoaderText()).toBe('Uploading tracks 11/12');
+  });
+
+  it('changes the text in place in an engine without Animation.finished', () => {
+    vi.stubGlobal('Animation', class {});
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+
+    expect(() => showLoader(true, 'Uploading tracks 10/12', PRO)).not.toThrow();
+
+    expect(calls).toHaveLength(0);
+    expect(ghostBox()).toBeNull();
+    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
   });
 
   it('lets a status that arrives with the header take its place directly', () => {

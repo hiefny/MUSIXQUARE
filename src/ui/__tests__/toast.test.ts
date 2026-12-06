@@ -946,6 +946,8 @@ describe('header status line motion', () => {
     options: KeyframeAnimationOptions;
     cancel: ReturnType<typeof vi.fn>;
     finish: () => void;
+    /** Whether the motion has yet to start, i.e. to reach the screen. */
+    pending: boolean;
   }
   const PRO = 'pro-room-upload-1';
   const MOVE = { duration: 1200, easing: 'cubic-bezier(0.8, 0, 0.2, 1)' };
@@ -966,6 +968,14 @@ describe('header status line motion', () => {
   async function finishAll(): Promise<void> {
     for (const call of calls) call.finish();
     for (let tick = 0; tick < 4; tick += 1) await Promise.resolve();
+  }
+
+  // document.timeline's time, which stays the same within a frame.
+  function setFrameTime(time: number): void {
+    Object.defineProperty(document, 'timeline', {
+      configurable: true,
+      value: { currentTime: time },
+    });
   }
 
   beforeEach(() => {
@@ -1003,14 +1013,24 @@ describe('header status line motion', () => {
           delete this.dataset.seenOffset;
           rejectFinished(new DOMException('cancelled', 'AbortError'));
         });
-        calls.push({
+        // Started by default, as a motion seen mid-way; a test holds one
+        // back to stand for a change no frame has painted yet.
+        const call: AnimateCall = {
           target: this,
           keyframes,
           options,
           cancel,
           finish: () => resolveFinished(),
-        });
-        return { finished, cancel } as unknown as Animation;
+          pending: false,
+        };
+        calls.push(call);
+        return {
+          finished,
+          cancel,
+          get pending() {
+            return call.pending;
+          },
+        } as unknown as Animation;
       },
     });
     // The compact rail: 54px tall from 10px, lines of 18px centred in it. A
@@ -1030,7 +1050,11 @@ describe('header status line motion', () => {
   });
 
   afterEach(() => {
-    showLoader(false, undefined, PRO);
+    // Without a frame time the hides below leave no frame for the next test.
+    Reflect.deleteProperty(document, 'timeline');
+    for (const id of ['large-file-output-1', 'pro-room-upload-2', PRO]) {
+      showLoader(false, undefined, id);
+    }
     for (const call of calls) call.finish();
     rectSpy?.mockRestore();
     rectSpy = null;
@@ -1107,8 +1131,9 @@ describe('header status line motion', () => {
     const rise = markup.match(
       /\.boot-splash\[data-phase='loader'\] \.boot-splash-mark \{[^}]*boot-splash-mark-rise ([\d.]+)s (cubic-bezier\([^)]*\)) forwards/,
     );
+    // The loader's fade, whatever wait the splash gives it.
     const fade = markup.match(
-      /\.boot-splash\[data-phase='loader'\] \.boot-splash-spinner \{[^}]*boot-splash-spinner-in ([\d.]+)s ease-out ([\d.]+)s forwards/,
+      /\.boot-splash\[data-phase='loader'\] \.boot-splash-spinner \{[^}]*boot-splash-spinner-in ([\d.]+)s ease-out(?: [\d.]+s)? forwards/,
     );
     expect(rise).not.toBeNull();
     expect(fade).not.toBeNull();
@@ -1208,6 +1233,46 @@ describe('header status line motion', () => {
     expect(calls[0]?.options).toEqual({ duration: 350, easing: 'ease-out', fill: 'forwards' });
   });
 
+  it('keeps a second line that goes and comes back before a frame shows it', () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    // A large track that is ready at once opens and closes its loader in one
+    // task: the settle to one line never starts, so the first line is still
+    // seen in its two-line place and the count under it.
+    showLoader(true, 'Loading file...', 'large-file-output-1');
+    const [settle] = calls;
+    expect(settle?.keyframes).toEqual([
+      { transform: 'translateY(-9px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    settle!.pending = true;
+    content().dataset.seenOffset = '-9';
+
+    showLoader(false, undefined, 'large-file-output-1');
+
+    // The count stays as it was seen: no copy, no fade, nothing moves.
+    expect(settle?.cancel).toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
+  });
+
+  it('shows a count at once when it comes back to the second line before a frame', () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(true, 'Finishing upload 9/12', PRO);
+    calls[0]!.pending = true;
+    content().dataset.seenOffset = '-9';
+
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+
+    // The screen still shows "10/12" on the second line: "11/12" takes it
+    // in place, as a direct change from 10/12 would.
+    expect(calls).toHaveLength(1);
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+    expect(headerLoaderText()).toBe('Uploading tracks 11/12');
+  });
+
   it('changes the text in place while the status box itself still enters', () => {
     showLoader(true, 'Uploading tracks 9/12', PRO);
     Object.defineProperty(document.getElementById('header-loading-text')!, 'getAnimations', {
@@ -1256,6 +1321,36 @@ describe('header status line motion', () => {
     showLoader(true, 'Uploading tracks 10/12', PRO);
     showLoader(false, undefined, PRO);
     vi.runOnlyPendingTimers();
+
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+
+    expect(calls).toHaveLength(0);
+    expect(headerLoaderText()).toBe('Uploading tracks 9/12');
+  });
+
+  it('moves the text of a status whose header closes and opens again within a frame', () => {
+    setFrameTime(1000);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    // One PRO upload batch closes its loader and the next opens one in the
+    // same task: the header never leaves the screen.
+    showLoader(false, undefined, PRO);
+    showLoader(true, 'Uploading tracks 9/12', 'pro-room-upload-2');
+
+    expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.target).toBe(content());
+    expect(calls[0]?.keyframes).toEqual([
+      { transform: 'translateY(-9px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(calls[0]?.options).toEqual(MOVE);
+  });
+
+  it('lets a status take its place directly once its header left in an earlier frame', () => {
+    setFrameTime(2000);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(false, undefined, PRO);
+    setFrameTime(2016);
 
     showLoader(true, 'Uploading tracks 9/12', PRO);
 

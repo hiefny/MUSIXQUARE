@@ -298,6 +298,7 @@ function getLoadingTextContent(loadingText: HTMLElement | null): HTMLElement | n
 const STATUS_LINE_MOVE_MS = 1200;
 const STATUS_LINE_MOVE_EASING = 'cubic-bezier(0.8, 0, 0.2, 1)';
 const STATUS_LINE_FADE_MS = 350;
+const STATUS_LINE_FADE_EASING = 'ease-out';
 
 interface StatusLineMotion {
   content: HTMLElement;
@@ -306,9 +307,22 @@ interface StatusLineMotion {
   /** The copy's text element, whose opacity is the new second line's. */
   rest: HTMLElement | null;
   animations: Animation[];
+  /** How strongly a second line showed when the change came. */
+  shownBefore: number;
 }
 
 let _statusLineMotion: StatusLineMotion | null = null;
+
+// The animation frame in which the header last lost its loading class. A show
+// in that same frame finds the status still on screen, because the header
+// never left, so its text moves as a showing status's does: one PRO upload
+// batch closes its loader and the next opens one in the same task.
+let _loaderLeftFrame: number | null = null;
+
+function animationFrameTime(): number | null {
+  const time = typeof document === 'undefined' ? null : document.timeline?.currentTime;
+  return typeof time === 'number' ? time : null;
+}
 
 function stopStatusLineMotion(): void {
   const motion = _statusLineMotion;
@@ -370,11 +384,17 @@ function setStatusText(
 
   // Where the first line is seen now and how strongly a new second line
   // shows (a fade this change interrupts included), then where the previous
-  // and the new text sit once still.
+  // and the new text sit once still. A motion that has not started yet never
+  // reached the screen, which still shows what came before it: a status that
+  // goes to one line and back within a frame keeps its second line.
   const seen = content.getBoundingClientRect();
-  const fadingIn = _statusLineMotion?.rest
-    ? Number.parseFloat(getComputedStyle(_statusLineMotion.rest).opacity)
-    : Number.NaN;
+  const interrupted = _statusLineMotion;
+  let fadingIn = Number.NaN;
+  if (interrupted?.animations.every((animation) => animation.pending)) {
+    fadingIn = interrupted.shownBefore;
+  } else if (interrupted?.rest) {
+    fadingIn = Number.parseFloat(getComputedStyle(interrupted.rest).opacity);
+  }
   stopStatusLineMotion();
   const settled = content.getBoundingClientRect();
   content.textContent = text;
@@ -422,7 +442,7 @@ function setStatusText(
     animations.push(
       rest.animate([{ opacity: shownSecond }, { opacity: 1 }], {
         duration: STATUS_LINE_FADE_MS * (1 - shownSecond),
-        easing: 'ease-out',
+        easing: STATUS_LINE_FADE_EASING,
         fill: 'forwards',
       }),
     );
@@ -433,6 +453,7 @@ function setStatusText(
     ghost: rest?.parentElement ?? null,
     rest,
     animations,
+    shownBefore: shownSecond,
   };
   _statusLineMotion = motion;
   Promise.all(animations.map((animation) => animation.finished)).then(
@@ -522,8 +543,11 @@ export function showLoader(
     clearManagedTimer('loader-reset');
     syncHeaderActionsInset();
     // A status that arrives with the header's own entrance takes its place
-    // directly; only one already showing moves between one and two lines.
-    const showing = header?.classList.contains('loading') === true;
+    // directly; only one already showing moves between one and two lines,
+    // including one whose header lost its class earlier in this frame.
+    const showing =
+      header?.classList.contains('loading') === true ||
+      (_loaderLeftFrame !== null && animationFrameTime() === _loaderLeftFrame);
     header?.classList.add('loading');
     // Repeated progress/text updates for an existing background holder must
     // not promote it over a newer foreground operation.
@@ -535,6 +559,7 @@ export function showLoader(
       renderLoader(foreground[1]);
       return;
     }
+    if (header?.classList.contains('loading')) _loaderLeftFrame = animationFrameTime();
     header?.classList.remove('loading');
     setManagedTimer(
       'loader-reset',

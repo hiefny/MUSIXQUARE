@@ -286,24 +286,24 @@ function getLoadingTextContent(loadingText: HTMLElement | null): HTMLElement | n
 
 // The compact sidebar shows the status on up to two lines, vertically centred
 // on the wordmark's place (owner decision 2026-12-06). When a showing status
-// changes its line count, its lines move the way the boot splash's wordmark
-// makes room for the loader: the first line glides to its new centre on the
-// splash's rise, and a new second line fades in from halfway, as the splash
-// loader does. A leaving second line fades out on the mirrored timing while
-// the first line settles (index.html boot-splash-mark-rise and
-// boot-splash-spinner-in, owner decision 2026-11-15; toast.test.ts pins the
-// parity). Only the compact sidebar wraps the status, so elsewhere its line
-// count never changes and nothing moves.
+// changes its line count, its first line glides to its new centre on the boot
+// splash's rise (index.html boot-splash-mark-rise, owner decision 2026-11-15;
+// toast.test.ts pins the parity). A new second line fades in from the moment
+// it comes, over the splash loader's fade (boot-splash-spinner-in) but without
+// its wait, and a leaving second line goes with the text it belonged to: a
+// status's words, such as a PRO upload count, move between the lines, so a
+// line that waited would hide them and one that lingered would show them
+// twice (owner decision 2026-12-06). Only the compact sidebar wraps the
+// status, so elsewhere its line count never changes and nothing moves.
 const STATUS_LINE_MOVE_MS = 1200;
 const STATUS_LINE_MOVE_EASING = 'cubic-bezier(0.8, 0, 0.2, 1)';
-const STATUS_LINE_FADE_DELAY_MS = 600;
 const STATUS_LINE_FADE_MS = 350;
 
 interface StatusLineMotion {
   content: HTMLElement;
-  /** The aria-hidden copy of the status box that shows the fading line. */
+  /** The aria-hidden copy of the status box that shows the new second line. */
   ghost: HTMLElement | null;
-  /** The copy's text element, whose opacity is the fading line's. */
+  /** The copy's text element, whose opacity is the new second line's. */
   rest: HTMLElement | null;
   animations: Animation[];
 }
@@ -368,18 +368,13 @@ function setStatusText(
     return;
   }
 
-  // Where the first line is seen now and how strongly a second line shows
-  // (a motion this change interrupts included), then where the previous and
-  // the new text sit once still.
-  const interrupted = _statusLineMotion;
+  // Where the first line is seen now and how strongly a new second line
+  // shows (a fade this change interrupts included), then where the previous
+  // and the new text sit once still.
   const seen = content.getBoundingClientRect();
-  const previous = content.textContent ?? '';
-  const fading = interrupted?.rest
-    ? {
-        text: interrupted.rest.textContent ?? '',
-        opacity: Number.parseFloat(getComputedStyle(interrupted.rest).opacity),
-      }
-    : null;
+  const fadingIn = _statusLineMotion?.rest
+    ? Number.parseFloat(getComputedStyle(_statusLineMotion.rest).opacity)
+    : Number.NaN;
   stopStatusLineMotion();
   const settled = content.getBoundingClientRect();
   content.textContent = text;
@@ -389,11 +384,11 @@ function setStatusText(
   const fromLines = Math.max(1, Math.round(settled.height / lineHeight));
   const toLines = Math.max(1, Math.round(next.height / lineHeight));
   const offset = seen.top - next.top;
-  const shownSecond =
-    fading && Number.isFinite(fading.opacity) ? fading.opacity : fromLines > 1 ? 1 : 0;
-  const secondGoal = toLines > 1 ? 1 : 0;
+  const shownSecond = Number.isFinite(fadingIn) ? fadingIn : fromLines > 1 ? 1 : 0;
   const moves = Math.abs(offset) >= 0.5;
-  if (!moves && shownSecond === secondGoal) return;
+  // A leaving second line has gone with its text already.
+  const fadesIn = toLines > 1 && shownSecond < 1;
+  if (!moves && !fadesIn) return;
 
   const move: KeyframeAnimationOptions = {
     duration: STATUS_LINE_MOVE_MS,
@@ -409,10 +404,10 @@ function setStatusText(
     );
   }
   let rest: HTMLElement | null = null;
-  if (secondGoal > shownSecond) {
+  if (fadesIn) {
     // The status shows its first line only; the copy shows the rest and
-    // fades it in, both moving as one. A fresh rise lets the line in from
-    // its middle, as the splash loader does; an interrupted one carries on.
+    // fades it in from the start, or on from where an interrupted fade
+    // left it, both moving as one.
     rest = addStatusGhost(loadingText, text);
     content.style.setProperty('clip-path', `inset(0 0 calc(100% - ${lineHeight}px) 0)`);
     rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
@@ -427,36 +422,8 @@ function setStatusText(
     animations.push(
       rest.animate([{ opacity: shownSecond }, { opacity: 1 }], {
         duration: STATUS_LINE_FADE_MS * (1 - shownSecond),
-        delay: interrupted ? 0 : STATUS_LINE_FADE_DELAY_MS,
         easing: 'ease-out',
-        fill: 'both',
-      }),
-    );
-  } else if (secondGoal < shownSecond) {
-    // The copy keeps the line that showed over the new status and fades it
-    // out while the first line settles, on the mirrored timing.
-    rest = addStatusGhost(loadingText, fading?.text ?? previous);
-    const restTop = rest.getBoundingClientRect().top;
-    rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
-    if (moves) {
-      animations.push(
-        rest.animate(
-          [
-            { transform: `translateY(${seen.top - restTop}px)` },
-            { transform: `translateY(${next.top - restTop}px)` },
-          ],
-          move,
-        ),
-      );
-    }
-    animations.push(
-      rest.animate([{ opacity: shownSecond }, { opacity: 0 }], {
-        duration: STATUS_LINE_FADE_MS * shownSecond,
-        delay: interrupted
-          ? 0
-          : STATUS_LINE_MOVE_MS - STATUS_LINE_FADE_DELAY_MS - STATUS_LINE_FADE_MS,
-        easing: 'ease-in',
-        fill: 'both',
+        fill: 'forwards',
       }),
     );
   }

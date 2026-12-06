@@ -1038,7 +1038,7 @@ describe('header status line motion', () => {
     restoreVisibility();
   });
 
-  it('raises the first line and fades a new second line in on the splash timing', async () => {
+  it('raises the first line and fades a new second line in from the start', async () => {
     showLoader(true, 'Uploading tracks 9/12', PRO);
     expect(calls).toHaveLength(0);
 
@@ -1064,13 +1064,10 @@ describe('header status line motion', () => {
     expect(content().style.clipPath).toBe('inset(0 0 calc(100% - 18px) 0)');
     expect(restRise?.keyframes).toEqual(rise?.keyframes);
     expect(restRise?.options).toEqual(MOVE);
+    // No wait: a count that moved to the second line shows at once.
     expect(restFade?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(restFade?.options).toEqual({
-      duration: 350,
-      delay: 600,
-      easing: 'ease-out',
-      fill: 'both',
-    });
+    expect(restFade?.options).toEqual({ duration: 350, easing: 'ease-out', fill: 'forwards' });
+    expect(calls).toHaveLength(3);
 
     // The copy and the clip stay until every part of the motion has ended.
     rise!.finish();
@@ -1081,42 +1078,32 @@ describe('header status line motion', () => {
     expect(content().style.clipPath).toBe('');
   });
 
-  it('fades a leaving second line out on the mirrored timing while the line settles', async () => {
+  it('lets a leaving second line go with its text while the line settles', async () => {
     showLoader(true, 'Uploading tracks 10/12', PRO);
     showLoader(true, 'Finishing upload 9/12', PRO);
 
-    const [settle, restMove, restFade] = calls;
+    // Only the new text shows: no copy keeps the old second line (its count
+    // would show beside the new one).
+    expect(calls).toHaveLength(1);
+    const [settle] = calls;
     expect(settle?.target).toBe(content());
     expect(settle?.keyframes).toEqual([
       { transform: 'translateY(-9px)' },
       { transform: 'translateY(0)' },
     ]);
     expect(settle?.options).toEqual(MOVE);
-    // The copy keeps the previous text where it was and moves with the line.
-    expect(restMove?.target.textContent).toBe('Uploading tracks 10/12');
-    expect(restMove?.target.style.clipPath).toBe('inset(18px 0 0 0)');
-    expect(restMove?.keyframes).toEqual([
-      { transform: 'translateY(0px)' },
-      { transform: 'translateY(9px)' },
-    ]);
-    expect(restMove?.options).toEqual(MOVE);
-    expect(restFade?.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
-    expect(restFade?.options).toEqual({
-      duration: 350,
-      delay: 250,
-      easing: 'ease-in',
-      fill: 'both',
-    });
+    expect(ghostBox()).toBeNull();
     expect(content().style.clipPath).toBe('');
     expect(headerLoaderText()).toBe('Finishing upload 9/12');
 
     await finishAll();
     expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
   });
 
-  it('matches the boot splash rise and loader fade-in', async () => {
+  it('matches the boot splash rise and the loader fade length', async () => {
     const markup = await readFile('index.html', 'utf8');
-    // Both with nothing between their values and forwards: no delay added.
+    // The rise with nothing between its values and forwards: no delay added.
     const rise = markup.match(
       /\.boot-splash\[data-phase='loader'\] \.boot-splash-mark \{[^}]*boot-splash-mark-rise ([\d.]+)s (cubic-bezier\([^)]*\)) forwards/,
     );
@@ -1132,10 +1119,13 @@ describe('header status line motion', () => {
     expect(move?.options.duration).toBe(Number(rise![1]) * 1000);
     expect(move?.options.easing).toBe(rise![2]);
     expect(fadeIn?.options.duration).toBe(Number(fade![1]) * 1000);
-    expect(fadeIn?.options.delay).toBe(Number(fade![2]) * 1000);
+    expect(fadeIn?.options.easing).toBe('ease-out');
+    // The loader's wait is not copied (owner decision 2026-12-06): the new
+    // second line starts with the rise.
+    expect(fadeIn?.options.delay ?? 0).toBe(0);
   });
 
-  it('carries the lines on from where a change interrupts the motion', () => {
+  it('carries a rise and its fading second line on from where a change interrupts them', () => {
     showLoader(true, 'Uploading tracks 9/12', PRO);
     showLoader(true, 'Uploading tracks 10/12', PRO);
     const first = [...calls];
@@ -1145,27 +1135,66 @@ describe('header status line motion', () => {
     content().dataset.seenOffset = '4';
     first[1]!.target.style.opacity = '0.4';
 
-    showLoader(true, 'Finishing upload 9/12', PRO);
+    showLoader(true, 'Uploading tracks 11/12', PRO);
 
     for (const call of first) expect(call.cancel).toHaveBeenCalled();
     expect(document.querySelectorAll('.header-loading-text-ghost')).toHaveLength(1);
-    const [settle, restMove, restFade] = calls;
-    // From 23px (19 + 4) to the one-line place at 28px.
-    expect(settle?.keyframes).toEqual([
+    const [rise, restRise, restFade] = calls;
+    // From 23px (19 + 4) to the two-line place at 19px.
+    expect(rise?.keyframes).toEqual([
+      { transform: 'translateY(4px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(restRise?.target.textContent).toBe('Uploading tracks 11/12');
+    expect(restRise?.keyframes).toEqual(rise?.keyframes);
+    // The second line fades on from its 0.4, over what is left of the fade.
+    expect(restFade?.keyframes).toEqual([{ opacity: 0.4 }, { opacity: 1 }]);
+    expect(restFade?.options).toEqual({ duration: 210, easing: 'ease-out', fill: 'forwards' });
+  });
+
+  it('lets a second line that was fading in go at once when a change takes the status to one line', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    const first = [...calls];
+    calls = [];
+    content().dataset.seenOffset = '4';
+    first[1]!.target.style.opacity = '0.4';
+
+    showLoader(true, 'Finishing upload 9/12', PRO);
+
+    for (const call of first) expect(call.cancel).toHaveBeenCalled();
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+    // From 23px (19 + 4) to the one-line place at 28px, the line alone.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.target).toBe(content());
+    expect(calls[0]?.keyframes).toEqual([
       { transform: 'translateY(-5px)' },
       { transform: 'translateY(0)' },
     ]);
-    expect(restMove?.target.textContent).toBe('Uploading tracks 10/12');
-    expect(restMove?.keyframes).toEqual([
-      { transform: 'translateY(4px)' },
-      { transform: 'translateY(9px)' },
-    ]);
-    // The line that was fading in fades out from its 0.4, without a wait.
-    expect(restFade?.keyframes).toEqual([{ opacity: 0.4 }, { opacity: 0 }]);
-    expect(restFade?.options).toEqual({ duration: 140, delay: 0, easing: 'ease-in', fill: 'both' });
   });
 
-  it('lets a new second line in at once when a change comes in the first half of a rise', () => {
+  it('brings a second line in from nothing when a change interrupts a settle', () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(true, 'Finishing upload 9/12', PRO);
+    calls = [];
+    // Mid-settle: the line is seen 4px above its one-line place (28px).
+    content().dataset.seenOffset = '-4';
+
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+
+    const [rise, restRise, restFade] = calls;
+    // From 24px to the two-line place at 19px.
+    expect(rise?.keyframes).toEqual([
+      { transform: 'translateY(5px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(restRise?.keyframes).toEqual(rise?.keyframes);
+    expect(restFade?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(restFade?.options).toEqual({ duration: 350, easing: 'ease-out', fill: 'forwards' });
+  });
+
+  it('fades a second line in where it stands when nothing moves', () => {
     showLoader(true, 'Uploading tracks 9/12', PRO);
     showLoader(true, 'Uploading tracks 10/12', PRO);
     calls[1]!.target.style.opacity = '0';
@@ -1176,12 +1205,7 @@ describe('header status line motion', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.target.textContent).toBe('Uploading tracks 11/12');
     expect(calls[0]?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(calls[0]?.options).toEqual({
-      duration: 350,
-      delay: 0,
-      easing: 'ease-out',
-      fill: 'both',
-    });
+    expect(calls[0]?.options).toEqual({ duration: 350, easing: 'ease-out', fill: 'forwards' });
   });
 
   it('changes the text in place while the status box itself still enters', () => {

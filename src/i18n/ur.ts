@@ -571,7 +571,6 @@ const ur: Record<I18nKey, string> = {
   'toast.preparing': 'تیار ہو رہا ہے: {{name}}',
   'toast.file_save_error': 'فائل محفوظ کرنے میں خرابی: {{name}}',
   'toast.preparing_next': 'اگلا ٹریک تیار ہو رہا ہے... ({{name}})',
-  'toast.preparing_next_pct': 'اگلا ٹریک تیار ہو رہا ہے... {{pct}}%',
   'toast.op_status': '{{label}} کی اجازت: {{status}}',
   'toast.file_read_error': 'فائل پڑھنے میں خرابی: {{name}}',
   'toast.host_ended_connection': 'میزبان نے کنکشن ختم کر دیا',
@@ -645,7 +644,6 @@ const ur: Record<I18nKey, string> = {
   'toast.connection_closing': 'کنکشن ختم ہو گیا، ترتیب سنک نہیں ہوئی',
   'toast.host_changed_setting': 'ترتیبات بدل دی گئی ہیں',
   'toast.session_mismatch': 'سیشن مختلف ہے\nفائل منتقلی دوبارہ آزمائی جائے گی',
-  'toast.receiving_pct': 'موصول ہو رہا ہے... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'سرور سے ڈیمو ٹریک لوڈ ہو رہا ہے...',
@@ -675,8 +673,9 @@ const ur: Record<I18nKey, string> = {
   'share.remote.unavailable': 'دور سے شیئرنگ ناکام ہوئی\nکچھ دیر بعد دوبارہ کوشش کریں',
   'transfer.preload_fail': 'پری لوڈ پلے بیک ناکام ہوا، دوبارہ لوڈ ہو رہا ہے',
   'transfer.download_finishing': 'ڈاؤن لوڈ مکمل کیا جا رہا ہے...',
+  'transfer.preparing_next': 'اگلا ٹریک تیار ہو رہا ہے...',
   'transfer.preparation_delayed': 'تیاری میں تاخیر...\nمیزبان سے بحالی کی درخواست ہو رہی ہے',
-  'transfer.receiving_0pct': 'موصول ہو رہا ہے... 0%',
+  'transfer.receiving': 'موصول ہو رہا ہے...',
   'transfer.check_conn_type': 'کنکشن کی قسم چیک ہو رہی ہے...',
   'transfer.preload_pending': 'پری لوڈ کا انتظار: {{name}}',
   'transfer.waiting_recovery': 'بحالی کا انتظار: {{name}}',

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { readFile } from 'node:fs/promises';
-import { parse as parseCss } from 'postcss';
+import { parse as parseCss, type AtRule } from 'postcss';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { COMPACT_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
@@ -155,10 +155,11 @@ describe('PRO room branding', () => {
     expect(suffixTranslationOffsets).toEqual([-45, -13.5, 9, 100]);
   });
 
-  it('yields either wordmark before collapsing the compact sidebar labels', async () => {
+  it('keeps either wordmark and collapses the compact sidebar labels at the 360px step', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const compactRules: string[] = [];
-    parseCss(stylesheet).walkAtRules('media', (rule) => {
+    const root = parseCss(stylesheet);
+    root.walkAtRules('media', (rule) => {
       if (rule.params === COMPACT_LAYOUT_QUERY) {
         compactRules.push(rule.toString());
       }
@@ -172,17 +173,34 @@ describe('PRO room branding', () => {
     expect(compactSidebarStyles).toMatch(
       /html\[data-pro-room\]\s+#app-logo\s*\{\s*align-self:\s*flex-start;\s*margin-inline-start:\s*13px;/,
     );
-    // Owner decision (2026-10-28): the wordmark yields at the app's 360px
-    // short-height step (the manual sync panel's spacing step), not at its own
-    // 370px. Above 360px the five labelled tabs fit beside it in every locale.
-    expect(compactSidebarStyles).toMatch(
-      /@media\s*\(max-height:\s*360px\)\s*\{\s*html:not\(\.keyboard-open\) #app-logo\s*\{\s*display:\s*none\s*;/,
-    );
-    expect(compactSidebarStyles).not.toMatch(/max-height:\s*370px/);
-    expect(compactSidebarStyles).toMatch(/@media\s*\(max-height:\s*300px\)/);
-    expect(compactSidebarStyles.indexOf('@media (max-height: 360px)')).toBeLessThan(
-      compactSidebarStyles.indexOf('@media (max-height: 300px)'),
-    );
+    // Owner decision (2026-12-06): the header status takes the wordmark's
+    // place while loading, so the compact sidebar keeps the wordmark at every
+    // height above the 180px sliver. At the app's 360px short-height step
+    // (the manual sync panel's spacing step) the labelled tabs give way to
+    // the icon row instead (this replaces the 2026-10-28 order, where the
+    // wordmark yielded first at 360px and the icon row came at 300px).
+    // Any rule in the compact sidebar band that hides the wordmark or the tab
+    // labels, whatever its selector list, keyed by the media step it sits in.
+    const hidesWordmark: string[] = [];
+    const collapsesLabels: string[] = [];
+    root.walkAtRules('media', (compactMedia) => {
+      if (compactMedia.params !== COMPACT_LAYOUT_QUERY) return;
+      compactMedia.walkRules((rule) => {
+        if (!/display:\s*none/.test(rule.toString())) return;
+        const step =
+          rule.parent && rule.parent !== compactMedia && rule.parent.type === 'atrule'
+            ? (rule.parent as AtRule).params
+            : 'always';
+        const selectors = rule.selectors.map((selector) => selector.trim());
+        if (selectors.some((selector) => /#app-logo$/.test(selector))) hidesWordmark.push(step);
+        if (selectors.some((selector) => /\.bottom-nav button span$/.test(selector))) {
+          collapsesLabels.push(step);
+        }
+      });
+    });
+    expect(hidesWordmark).toEqual(['(max-height: 180px)']);
+    expect(collapsesLabels).toEqual(['(max-height: 360px)']);
+    expect(compactSidebarStyles).not.toMatch(/max-height:\s*(?:370|300)px/);
   });
 
   it('removes the standard-room guided demo affordance from PRO rooms', async () => {

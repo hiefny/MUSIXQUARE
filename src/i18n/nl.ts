@@ -594,7 +594,6 @@ const nl: Record<I18nKey, string> = {
   'toast.preparing': 'Voorbereiden: {{name}}',
   'toast.file_save_error': 'Bestand opslaan mislukt: {{name}}',
   'toast.preparing_next': 'Volgende track voorbereiden... ({{name}})',
-  'toast.preparing_next_pct': 'Volgende track voorbereiden... {{pct}}%',
   'toast.op_status': 'Toestemming voor {{label}}: {{status}}',
   'toast.file_read_error': 'Bestand lezen mislukt: {{name}}',
   'toast.host_ended_connection': 'De host heeft de verbinding beëindigd',
@@ -667,7 +666,6 @@ const nl: Record<I18nKey, string> = {
   'toast.host_changed_setting': 'Instellingen zijn gewijzigd',
   'toast.session_mismatch':
     'De kamer komt niet overeen\nDe bestandsoverdracht wordt opnieuw geprobeerd',
-  'toast.receiving_pct': 'Ontvangen... {{pct}}%',
 
   // Transfer and remote sharing
   'transfer.demo_loading': 'Demotrack laden vanaf server...',
@@ -696,8 +694,9 @@ const nl: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Delen op afstand mislukt\nProbeer het zo opnieuw',
   'transfer.preload_fail': 'Vooraf geladen afspelen mislukt; opnieuw laden',
   'transfer.download_finishing': 'Download afronden...',
+  'transfer.preparing_next': 'Volgende track voorbereiden...',
   'transfer.preparation_delayed': 'De voorbereiding duurt langer...\nHerstel aanvragen bij de host',
-  'transfer.receiving_0pct': 'Ontvangen... 0%',
+  'transfer.receiving': 'Ontvangen...',
   'transfer.check_conn_type': 'Verbindingstype controleren...',
   'transfer.preload_pending': 'Wachten op vooraf laden: {{name}}',
   'transfer.waiting_recovery': 'Wachten op herstel: {{name}}',

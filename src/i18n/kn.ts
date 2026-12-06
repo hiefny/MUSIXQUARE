@@ -564,7 +564,6 @@ const kn: Record<I18nKey, string> = {
   'toast.preparing': 'ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ: {{name}}',
   'toast.file_save_error': 'ಫೈಲ್ ಉಳಿಸುವಲ್ಲಿ ದೋಷ: {{name}}',
   'toast.preparing_next': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ... ({{name}})',
-  'toast.preparing_next_pct': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ... {{pct}}%',
   'toast.op_status': '{{label}} ಅನುಮತಿ {{status}}',
   'toast.file_read_error': 'ಫೈಲ್ ಓದುವಲ್ಲಿ ದೋಷ: {{name}}',
   'toast.host_ended_connection': 'ಹೋಸ್ಟ್ ಸಂಪರ್ಕವನ್ನು ಕೊನೆಗೊಳಿಸಿದ್ದಾರೆ',
@@ -631,7 +630,6 @@ const kn: Record<I18nKey, string> = {
   'toast.connection_closing': 'ಸಂಪರ್ಕ ಕಳೆದುಹೋಗಿದೆ; ಸೆಟ್ಟಿಂಗ್ ಸಿಂಕ್ ಆಗಿಲ್ಲ',
   'toast.host_changed_setting': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಬದಲಾಗಿವೆ',
   'toast.session_mismatch': 'ಸೆಷನ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ\nಫೈಲ್ ವರ್ಗಾವಣೆಯನ್ನು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತದೆ',
-  'toast.receiving_pct': 'ಸ್ವೀಕರಿಸಲಾಗುತ್ತಿದೆ... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'ಸರ್ವರ್‌ನಿಂದ ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
@@ -661,8 +659,9 @@ const kn: Record<I18nKey, string> = {
   'share.remote.unavailable': 'ದೂರಸ್ಥ ಹಂಚಿಕೆ ವಿಫಲವಾಗಿದೆ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'transfer.preload_fail': 'ಪೂರ್ವಲೋಡ್ ಪ್ಲೇಬ್ಯಾಕ್ ವಿಫಲವಾಗಿದೆ; ಮತ್ತೆ ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ',
   'transfer.download_finishing': 'ಡೌನ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ...',
+  'transfer.preparing_next': 'ಮುಂದಿನ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.preparation_delayed': 'ಸಿದ್ಧತೆಗೆ ವಿಳಂಬವಾಗಿದೆ...\nಹೋಸ್ಟ್‌ನಿಂದ ಮರುಪಡೆಯುವಿಕೆ ವಿನಂತಿಸಲಾಗುತ್ತಿದೆ',
-  'transfer.receiving_0pct': 'ಸ್ವೀಕರಿಸಲಾಗುತ್ತಿದೆ... 0%',
+  'transfer.receiving': 'ಸ್ವೀಕರಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.check_conn_type': 'ಸಂಪರ್ಕದ ಪ್ರಕಾರ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.preload_pending': 'ಪೂರ್ವಲೋಡ್‌ಗಾಗಿ ನಿರೀಕ್ಷೆ: {{name}}',
   'transfer.waiting_recovery': 'ಮರುಪಡೆಯುವಿಕೆ ಬಾಕಿಯಿದೆ: {{name}}',

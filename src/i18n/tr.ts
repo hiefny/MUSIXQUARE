@@ -572,7 +572,6 @@ const tr: Record<I18nKey, string> = {
   'toast.preparing': 'Hazırlanıyor: {{name}}',
   'toast.file_save_error': 'Dosya kaydetme hatası: {{name}}',
   'toast.preparing_next': 'Sonraki medya hazırlanıyor... ({{name}})',
-  'toast.preparing_next_pct': 'Sonraki medya hazırlanıyor... %{{pct}}',
   'toast.op_status': '{{label}} yetkisi {{status}}',
   'toast.file_read_error': 'Dosya okuma hatası: {{name}}',
   'toast.host_ended_connection': 'Oda sahibi bağlantıyı kapattı',
@@ -640,7 +639,6 @@ const tr: Record<I18nKey, string> = {
   'toast.connection_closing': 'Bağlantı koptu, ayarlar senkronize edilmedi',
   'toast.host_changed_setting': 'Ayarlar değiştirildi',
   'toast.session_mismatch': 'Oda verileri eşleşmiyor\nDosya aktarımı tekrar denenecek',
-  'toast.receiving_pct': 'Alınıyor... %{{pct}}',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Demo şarkısı sunucudan yükleniyor...',
@@ -671,8 +669,9 @@ const tr: Record<I18nKey, string> = {
     'Uzaktan paylaşım şu anda kullanılamıyor\nKısa süre sonra tekrar dene',
   'transfer.preload_fail': 'Ön yüklemeli oynatma başarısız, yeniden yükleniyor...',
   'transfer.download_finishing': 'İndirme tamamlanıyor...',
+  'transfer.preparing_next': 'Sonraki medya hazırlanıyor...',
   'transfer.preparation_delayed': 'Hazırlık gecikiyor...\nOda sahibinden kurtarma talep ediliyor',
-  'transfer.receiving_0pct': 'Alınıyor... %0',
+  'transfer.receiving': 'Alınıyor...',
   'transfer.check_conn_type': 'Bağlantı türü kontrol ediliyor...',
   'transfer.preload_pending': 'Ön yükleme bekleniyor: {{name}}',
   'transfer.waiting_recovery': 'Kurtarma bekleniyor: {{name}}',

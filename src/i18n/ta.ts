@@ -570,7 +570,6 @@ const ta: Record<I18nKey, string> = {
   'toast.preparing': 'தயாராகிறது: {{name}}',
   'toast.file_save_error': 'கோப்பைச் சேமிப்பதில் பிழை: {{name}}',
   'toast.preparing_next': 'அடுத்த டிராக் தயாராகிறது... ({{name}})',
-  'toast.preparing_next_pct': 'அடுத்த டிராக் தயாராகிறது... {{pct}}%',
   'toast.op_status': '{{label}} அனுமதி {{status}}',
   'toast.file_read_error': 'கோப்பைப் படிப்பதில் பிழை: {{name}}',
   'toast.host_ended_connection': 'ஹோஸ்ட் இணைப்பை முடித்தார்',
@@ -643,7 +642,6 @@ const ta: Record<I18nKey, string> = {
   'toast.connection_closing': 'இணைப்பு துண்டிக்கப்பட்டது; அமைப்பு ஒத்திசைக்கப்படவில்லை',
   'toast.host_changed_setting': 'அமைப்புகள் மாற்றப்பட்டன',
   'toast.session_mismatch': 'அமர்வு பொருந்தவில்லை\nகோப்புப் பரிமாற்றம் மீண்டும் முயலும்',
-  'toast.receiving_pct': 'பெறுகிறது... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'சர்வரிலிருந்து டெமோ டிராக் ஏற்றப்படுகிறது...',
@@ -673,8 +671,9 @@ const ta: Record<I18nKey, string> = {
   'share.remote.unavailable': 'தொலைநிலைப் பகிர்வு தோல்வியடைந்தது\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
   'transfer.preload_fail': 'முன்கூட்டியே ஏற்றிய கோப்பை இயக்க முடியவில்லை; மீண்டும் ஏற்றப்படுகிறது',
   'transfer.download_finishing': 'பதிவிறக்கம் முடிக்கப்படுகிறது...',
+  'transfer.preparing_next': 'அடுத்த டிராக் தயாராகிறது...',
   'transfer.preparation_delayed': 'தயாராவதில் தாமதம்...\nஹோஸ்டிடம் மீட்புக் கோரிக்கை அனுப்பப்படுகிறது',
-  'transfer.receiving_0pct': 'பெறுகிறது... 0%',
+  'transfer.receiving': 'பெறுகிறது...',
   'transfer.check_conn_type': 'இணைப்பு வகை சரிபார்க்கப்படுகிறது...',
   'transfer.preload_pending': 'முன்கூட்டிய ஏற்றத்திற்காகக் காத்திருக்கிறது: {{name}}',
   'transfer.waiting_recovery': 'மீட்புக்காகக் காத்திருக்கிறது: {{name}}',

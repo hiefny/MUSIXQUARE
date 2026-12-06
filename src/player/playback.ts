@@ -1177,9 +1177,9 @@ export function initPlayback(): void {
     }
   });
 
-  // Transfer progress (update loader UI)
+  // Transfer progress: the header fill shows the percentage, not the words.
   bus.on('storage:transfer-progress', (progress, _total) => {
-    showLoader(true, t('toast.receiving_pct', { pct: String(progress) }));
+    showLoader(true, t('transfer.receiving'));
     updateLoader(progress);
   });
 

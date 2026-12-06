@@ -14,6 +14,15 @@ import { scrollToWithPreferredMotion } from './scroll-motion.ts';
 
 // ─── Tab Switching ───────────────────────────────────────────────
 
+/**
+ * The compact sidebar's icon row (360px tall and below) hides the Help tab and
+ * shows Help beside the role badge instead, so keyboard navigation counts
+ * only the tabs the layout shows.
+ */
+function isShownTab(tab: Element): boolean {
+  return getComputedStyle(tab).display !== 'none';
+}
+
 export function switchTab(tabId: string): void {
   animateTransition(
     () => {
@@ -34,6 +43,13 @@ export function switchTab(tabId: string): void {
         navItem.classList.add('active');
         navItem.setAttribute('aria-selected', 'true');
         navItem.setAttribute('tabindex', '0');
+        // A selected tab the layout hides (Help in the icon row) cannot take
+        // focus, so the first shown tab keeps the tab list in the Tab order.
+        if (!isShownTab(navItem)) {
+          Array.from(document.querySelectorAll('.bottom-nav .nav-item[data-tab]'))
+            .find(isShownTab)
+            ?.setAttribute('tabindex', '0');
+        }
       }
 
       // Gesture-owning views use this generic lifecycle signal to cancel input
@@ -129,11 +145,13 @@ export function initTabs(): void {
       }
     });
 
-    // Arrow key navigation following WAI-ARIA tabs pattern
+    // Arrow key navigation following WAI-ARIA tabs pattern, over the tabs the
+    // layout shows.
     el.addEventListener('keydown', (e: KeyboardEvent) => {
-      const idx = navItems.indexOf(el);
+      const shown = navItems.filter(isShownTab);
+      const idx = shown.indexOf(el);
       if (idx === -1) return;
-      const len = navItems.length;
+      const len = shown.length;
       let targetIdx: number;
 
       switch (e.key) {
@@ -154,13 +172,13 @@ export function initTabs(): void {
       }
 
       e.preventDefault();
-      const target = navItems[targetIdx];
+      const target = shown[targetIdx]!;
       target.focus();
       if (target.dataset.tab) switchTab(target.dataset.tab);
     });
   });
 
-  // Very short landscape viewports use a compact help entry point.
+  // The compact sidebar's icon row (360px tall and below) shows Help beside the role badge.
   const compactHelpBtn = document.getElementById('btn-help-compact');
   if (compactHelpBtn) {
     compactHelpBtn.addEventListener('click', () => {

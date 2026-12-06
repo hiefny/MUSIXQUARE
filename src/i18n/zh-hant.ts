@@ -462,8 +462,9 @@ const zhHant: Record<I18nKey, string> = {
   'share.remote.unavailable': '遠端分享失敗\n請稍後再試',
   'transfer.preload_fail': '預載播放失敗，正在重新載入',
   'transfer.download_finishing': '正在完成下載…',
+  'transfer.preparing_next': '正在準備下一項…',
   'transfer.preparation_delayed': '準備時間較長…\n正在向房主請求復原',
-  'transfer.receiving_0pct': '正在接收… 0%',
+  'transfer.receiving': '正在接收…',
   'transfer.check_conn_type': '正在檢查連線類型…',
   'transfer.preload_pending': '等待預載：{{name}}',
   'transfer.waiting_recovery': '等待復原：{{name}}',
@@ -510,7 +511,6 @@ const zhHant: Record<I18nKey, string> = {
   'toast.preparing': '準備中：{{name}}',
   'toast.file_save_error': '檔案儲存錯誤：{{name}}',
   'toast.preparing_next': '正在準備下一項…（{{name}}）',
-  'toast.preparing_next_pct': '正在準備下一項… {{pct}}%',
   'toast.op_status': '{{label}} 的管理員權限：{{status}}',
   'toast.file_read_error': '檔案讀取錯誤：{{name}}',
   'toast.host_ended_connection': '房主已結束連線',
@@ -568,7 +568,6 @@ const zhHant: Record<I18nKey, string> = {
   'toast.connection_closing': '連線中斷，設定未同步',
   'toast.host_changed_setting': '設定已變更',
   'toast.session_mismatch': '偵測到房間資料不一致\n將重新嘗試傳輸檔案',
-  'toast.receiving_pct': '正在接收… {{pct}}%',
 
   // Error
   'error.https_required': '需要 HTTPS：僅能在安全連線上運作',

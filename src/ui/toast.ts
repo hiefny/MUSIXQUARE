@@ -284,11 +284,195 @@ function getLoadingTextContent(loadingText: HTMLElement | null): HTMLElement | n
   return content;
 }
 
-function renderLoader(holder: LoaderHolder): void {
+// The compact sidebar shows the status on up to two lines, vertically centred
+// on the wordmark's place (owner decision 2026-12-06). When a showing status
+// changes its line count, its first line glides to its new centre on the boot
+// splash's rise (index.html boot-splash-mark-rise, owner decision 2026-11-15;
+// toast.test.ts pins the parity). A new second line fades in from the moment
+// it comes, over the splash loader's fade (boot-splash-spinner-in) but without
+// its wait, and a leaving second line goes with the text it belonged to: a
+// status's words, such as a PRO upload count, move between the lines, so a
+// line that waited would hide them and one that lingered would show them
+// twice (owner decision 2026-12-06). Only the compact sidebar wraps the
+// status, so elsewhere its line count never changes and nothing moves.
+const STATUS_LINE_MOVE_MS = 1200;
+const STATUS_LINE_MOVE_EASING = 'cubic-bezier(0.8, 0, 0.2, 1)';
+const STATUS_LINE_FADE_MS = 350;
+const STATUS_LINE_FADE_EASING = 'ease-out';
+
+interface StatusLineMotion {
+  content: HTMLElement;
+  /** The aria-hidden copy of the status box that shows the new second line. */
+  ghost: HTMLElement | null;
+  /** The copy's text element, whose opacity is the new second line's. */
+  rest: HTMLElement | null;
+  animations: Animation[];
+  /** How strongly a second line showed when the change came. */
+  shownBefore: number;
+}
+
+let _statusLineMotion: StatusLineMotion | null = null;
+
+// The animation frame in which the header last lost its loading class. A show
+// in that same frame finds the status still on screen, because the header
+// never left, so its text moves as a showing status's does: one PRO upload
+// batch closes its loader and the next opens one in the same task.
+let _loaderLeftFrame: number | null = null;
+
+function animationFrameTime(): number | null {
+  const time = typeof document === 'undefined' ? null : document.timeline?.currentTime;
+  return typeof time === 'number' ? time : null;
+}
+
+function stopStatusLineMotion(): void {
+  const motion = _statusLineMotion;
+  if (!motion) return;
+  _statusLineMotion = null;
+  for (const animation of motion.animations) animation.cancel();
+  motion.ghost?.remove();
+  motion.content.style.removeProperty('clip-path');
+}
+
+function statusLineMotionAllowed(loadingText: HTMLElement, content: HTMLElement): boolean {
+  // Animation.finished arrived after element.animate (Chromium 84); without
+  // it the motion could not clean up after itself.
+  if (typeof content.animate !== 'function') return false;
+  if (typeof Animation !== 'function' || !('finished' in Animation.prototype)) return false;
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return false;
+  // While the status box itself still enters (or leaves), a copy laid over
+  // it would stand still in the box's final place: change the text in place.
+  if (loadingText.getAnimations?.().some((animation) => animation.playState === 'running')) {
+    return false;
+  }
+  try {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Lays an aria-hidden copy of the status box over it, showing `text`. The
+ * copy takes the box's own rules, so its lines fall exactly where the
+ * status's would; the box's id stays on the original only.
+ */
+function addStatusGhost(loadingText: HTMLElement, text: string): HTMLElement {
+  const box = loadingText.cloneNode(false) as HTMLElement;
+  box.removeAttribute('id');
+  box.setAttribute('aria-hidden', 'true');
+  box.classList.add('header-loading-text-ghost');
+  const content = document.createElement('span');
+  content.className = 'header-loading-text-content';
+  content.textContent = text;
+  box.append(content);
+  loadingText.after(box);
+  return content;
+}
+
+function setStatusText(
+  loadingText: HTMLElement | null,
+  content: HTMLElement,
+  text: string,
+  animate: boolean,
+): void {
+  if (content.textContent === text) return;
+  if (!animate || !loadingText?.parentElement || !statusLineMotionAllowed(loadingText, content)) {
+    stopStatusLineMotion();
+    content.textContent = text;
+    return;
+  }
+
+  // Where the first line is seen now and how strongly a new second line
+  // shows (a fade this change interrupts included), then where the previous
+  // and the new text sit once still. A motion that has not started yet never
+  // reached the screen, which still shows what came before it: a status that
+  // goes to one line and back within a frame keeps its second line.
+  const seen = content.getBoundingClientRect();
+  const interrupted = _statusLineMotion;
+  let fadingIn = Number.NaN;
+  if (interrupted?.animations.every((animation) => animation.pending)) {
+    fadingIn = interrupted.shownBefore;
+  } else if (interrupted?.rest) {
+    fadingIn = Number.parseFloat(getComputedStyle(interrupted.rest).opacity);
+  }
+  stopStatusLineMotion();
+  const settled = content.getBoundingClientRect();
+  content.textContent = text;
+  const next = content.getBoundingClientRect();
+  const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight);
+  if (!(lineHeight > 0)) return;
+  const fromLines = Math.max(1, Math.round(settled.height / lineHeight));
+  const toLines = Math.max(1, Math.round(next.height / lineHeight));
+  const offset = seen.top - next.top;
+  const shownSecond = Number.isFinite(fadingIn) ? fadingIn : fromLines > 1 ? 1 : 0;
+  const moves = Math.abs(offset) >= 0.5;
+  // A leaving second line has gone with its text already.
+  const fadesIn = toLines > 1 && shownSecond < 1;
+  if (!moves && !fadesIn) return;
+
+  const move: KeyframeAnimationOptions = {
+    duration: STATUS_LINE_MOVE_MS,
+    easing: STATUS_LINE_MOVE_EASING,
+  };
+  const animations: Animation[] = [];
+  if (moves) {
+    animations.push(
+      content.animate(
+        [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
+        move,
+      ),
+    );
+  }
+  let rest: HTMLElement | null = null;
+  if (fadesIn) {
+    // The status shows its first line only; the copy shows the rest and
+    // fades it in from the start, or on from where an interrupted fade
+    // left it, both moving as one.
+    rest = addStatusGhost(loadingText, text);
+    content.style.setProperty('clip-path', `inset(0 0 calc(100% - ${lineHeight}px) 0)`);
+    rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
+    if (moves) {
+      animations.push(
+        rest.animate(
+          [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
+          move,
+        ),
+      );
+    }
+    animations.push(
+      rest.animate([{ opacity: shownSecond }, { opacity: 1 }], {
+        duration: STATUS_LINE_FADE_MS * (1 - shownSecond),
+        easing: STATUS_LINE_FADE_EASING,
+        fill: 'forwards',
+      }),
+    );
+  }
+
+  const motion: StatusLineMotion = {
+    content,
+    ghost: rest?.parentElement ?? null,
+    rest,
+    animations,
+    shownBefore: shownSecond,
+  };
+  _statusLineMotion = motion;
+  Promise.all(animations.map((animation) => animation.finished)).then(
+    () => {
+      if (_statusLineMotion === motion) stopStatusLineMotion();
+    },
+    () => undefined,
+  );
+}
+
+/**
+ * `animateText` lets a status that is already showing move between one and
+ * two lines; a status that is only now arriving takes its place directly.
+ */
+function renderLoader(holder: LoaderHolder, animateText = true): void {
   const loadingText = document.getElementById('header-loading-text');
   const loadingTextContent = getLoadingTextContent(loadingText);
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
-  if (loadingTextContent) loadingTextContent.textContent = holder.text;
+  if (loadingTextContent) setStatusText(loadingText, loadingTextContent, holder.text, animateText);
   if (progressBg) setHeaderProgressTarget(progressBg, holder.percent);
 }
 
@@ -358,10 +542,16 @@ export function showLoader(
     _loaderHolders.set(key, holder);
     clearManagedTimer('loader-reset');
     syncHeaderActionsInset();
+    // A status that arrives with the header's own entrance takes its place
+    // directly; only one already showing moves between one and two lines,
+    // including one whose header lost its class earlier in this frame.
+    const showing =
+      header?.classList.contains('loading') === true ||
+      (_loaderLeftFrame !== null && animationFrameTime() === _loaderLeftFrame);
     header?.classList.add('loading');
     // Repeated progress/text updates for an existing background holder must
     // not promote it over a newer foreground operation.
-    if (foregroundLoader()?.[0] === key) renderLoader(holder);
+    if (foregroundLoader()?.[0] === key) renderLoader(holder, showing);
   } else {
     _loaderHolders.delete(key);
     const foreground = foregroundLoader();
@@ -369,6 +559,7 @@ export function showLoader(
       renderLoader(foreground[1]);
       return;
     }
+    if (header?.classList.contains('loading')) _loaderLeftFrame = animationFrameTime();
     header?.classList.remove('loading');
     setManagedTimer(
       'loader-reset',

@@ -615,12 +615,16 @@ for (const sample of veryShortCases) {
     expect(track.y + track.height).toBeCloseTo(panel.y + panel.height, 0);
     expect(panel.y + panel.height).toBeCloseTo(sample.height, 0);
 
-    // Insets move the center of the available vertical rail by half their
-    // difference, including each of the <=300px and <=180px media branches.
+    // The rail runs from the top inset to the role row, whose gap from the
+    // bottom edge is max(bottom inset + 8px, top inset + 29px), 29px without
+    // insets (owner decision 2026-12-06). Insets move the rail's centre by
+    // half of what each end gains, in each of the <=360px and <=180px media
+    // branches.
     await mount(page, { ...sample, insets: none });
     const baseline = (await page.locator('.bottom-nav').boundingBox())!;
+    const bottomGain = Math.max(sample.insets.bottom + 8, sample.insets.top + 29) - 29;
     expect(nav.y + nav.height / 2 - (baseline.y + baseline.height / 2)).toBeCloseTo(
-      (sample.insets.top - sample.insets.bottom) / 2,
+      (sample.insets.top - bottomGain) / 2,
       0,
     );
   });
@@ -805,5 +809,165 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
     const after = (await logo.boundingBox())!;
     expect(after.x).toBeCloseTo(before.x, 0);
     expect(after.y).toBeCloseTo(before.y, 0);
+  });
+}
+
+// Header status lines (owner decisions 2026-12-06). The compact sidebar's 155px
+// status rail, the wordmark's place, wraps a long status to two lines; above
+// two it ends with the ellipsis. The sidebar keeps its wordmark down to the
+// 180px sliver (the icon row starts at 360px), so the rail stays free; in that
+// sliver the wordmark yields and the status yields with it (below). Phones and
+// wide headers keep one line.
+const STATUS_SHORT = 'Receiving...';
+const STATUS_TWO_LINES = 'Download wird abgeschlossen...';
+const STATUS_LONG = 'Waiting for preload: Artist Name - Song 1.mp3';
+// ko share.remote.waiting: without keep-all it broke as "...있어" / "요...".
+const STATUS_KOREAN = '원격 파일을 기다리고 있어요...';
+const statusLineCases: { sample: ViewportCase; twoLines: boolean }[] = [
+  { sample: cases.find(({ name }) => name === 'phone landscape')!, twoLines: true },
+  { sample: cases.find(({ name }) => name === 'RTL phone landscape')!, twoLines: true },
+  { sample: cases.find(({ name }) => name === 'short compact window')!, twoLines: true },
+  {
+    sample: {
+      name: 'phone landscape under a browser toolbar',
+      width: 844,
+      height: 342,
+      insets: phoneLandscape,
+    },
+    twoLines: true,
+  },
+  { sample: cases.find(({ name }) => name === 'phone portrait')!, twoLines: false },
+  { sample: cases.find(({ name }) => name === 'wide iPad')!, twoLines: false },
+];
+
+for (const { sample, twoLines } of statusLineCases) {
+  test(`keeps the header status on ${twoLines ? 'up to two lines' : 'one line'} (${sample.name})`, async ({
+    page,
+  }) => {
+    await mount(page, sample);
+    await page.locator('#main-header').evaluate((header) => header.classList.add('loading'));
+    await page.waitForFunction(() => {
+      const style = getComputedStyle(document.getElementById('header-loading-text')!);
+      return Number(style.opacity) === 1 && new DOMMatrixReadOnly(style.transform).m42 === 0;
+    });
+    const content = page.locator('#header-loading-text .header-loading-text-content');
+    const measure = (text: string) =>
+      content.evaluate((node, value) => {
+        node.textContent = value;
+        const box = node.getBoundingClientRect();
+        const rail = node.parentElement!.getBoundingClientRect();
+        return {
+          height: box.height,
+          top: box.top - rail.top,
+          bottom: rail.bottom - box.bottom,
+          clippedBelow: node.scrollHeight > node.clientHeight + 1,
+          clippedAcross: node.scrollWidth > node.clientWidth + 1,
+          whiteSpace: getComputedStyle(node).whiteSpace,
+          // How far the first tab the layout shows sits below the status.
+          clearOfNav:
+            [...document.querySelectorAll('.bottom-nav .nav-item')]
+              .find((tab) => getComputedStyle(tab).display !== 'none')!
+              .getBoundingClientRect().top - box.bottom,
+        };
+      }, text);
+
+    const short = await measure(STATUS_SHORT);
+    expect(short.clippedBelow).toBe(false);
+    expect(short.clippedAcross).toBe(false);
+
+    const two = await measure(STATUS_TWO_LINES);
+    const long = await measure(STATUS_LONG);
+    if (twoLines) {
+      expect(short.height, 'a short status takes one 18px line').toBeCloseTo(18, 0);
+      expect(short.top, 'one line sits in the middle of the 54px rail').toBeCloseTo(18, 0);
+      expect(two.height, 'two whole lines').toBeCloseTo(36, 0);
+      expect(two.top, 'two lines sit in the middle of the 54px rail').toBeCloseTo(9, 0);
+      expect(two.bottom).toBeCloseTo(9, 0);
+      expect(two.clippedBelow, 'no third line hides below the second').toBe(false);
+      expect(two.clippedAcross, 'words never break or run past the rail').toBe(false);
+      expect(two.clearOfNav, 'two lines stay clear of the first tab').toBeGreaterThanOrEqual(0);
+      expect(long.height, 'a longer status stops at two lines').toBeCloseTo(36, 0);
+      expect(long.clippedBelow, 'the rest of a longer status is clamped').toBe(true);
+
+      if (sample.direction !== 'rtl') {
+        // Korean may break between any two syllables; the wrapped status
+        // keeps its words whole and breaks at a space.
+        await page.evaluate(() => {
+          document.documentElement.lang = 'ko';
+        });
+        const korean = await content.evaluate((node, value) => {
+          node.textContent = value;
+          const text = node.firstChild as Text;
+          const range = document.createRange();
+          let firstTop: number | null = null;
+          let breakAt = -1;
+          for (let index = 0; index < value.length; index += 1) {
+            range.setStart(text, index);
+            range.setEnd(text, index + 1);
+            const rect = range.getBoundingClientRect();
+            if (rect.width === 0) continue;
+            if (firstTop === null) firstTop = rect.top;
+            else if (rect.top > firstTop + 9) {
+              breakAt = index;
+              break;
+            }
+          }
+          return { height: node.getBoundingClientRect().height, before: value.slice(0, breakAt) };
+        }, STATUS_KOREAN);
+        expect(korean.height, 'two whole lines').toBeCloseTo(36, 0);
+        expect(korean.before, `the second line starts after "${korean.before}"`).toMatch(/ $/u);
+      }
+    } else {
+      expect(two.whiteSpace).toBe('nowrap');
+      expect(two.height, 'one line').toBeCloseTo(short.height, 0);
+      expect(long.height, 'one line').toBeCloseTo(short.height, 0);
+      expect(long.clippedBelow).toBe(false);
+    }
+  });
+}
+
+// Where the 180px sliver hides the wordmark, the status it would replace is
+// hidden too; the header fill still shows progress (owner decision 2026-12-06).
+test('hides the header status with the wordmark in the landscape sliver', async ({ page }) => {
+  const shown = async (height: number) => {
+    await mount(page, { name: 'landscape sliver', width: 750, height, insets: none });
+    await page.locator('#main-header').evaluate((header) => header.classList.add('loading'));
+    return page.evaluate(() => ({
+      wordmark: getComputedStyle(document.getElementById('app-logo')!).display !== 'none',
+      status: getComputedStyle(document.getElementById('header-loading-text')!).display !== 'none',
+    }));
+  };
+  expect(await shown(181)).toEqual({ wordmark: true, status: true });
+  expect(await shown(180)).toEqual({ wordmark: false, status: false });
+});
+
+// The compact sidebar's role row sits as far above the screen's bottom edge
+// as the wordmark sits below its top edge, and stays 8px above a bottom safe
+// area such as the iPhone's home indicator (owner decision 2026-12-06).
+const compactSidebar = ({ width, height }: ViewportCase) =>
+  (width >= 720 && width < 1280) || (width >= 1280 && height < 720);
+for (const sample of [
+  ...cases.filter((entry) => compactSidebar(entry) && entry.height > 180),
+  {
+    name: 'phone landscape under a browser toolbar',
+    width: 844,
+    height: 342,
+    insets: phoneLandscape,
+  },
+]) {
+  test(`keeps the role row as far from the bottom edge as the wordmark from the top (${sample.name})`, async ({
+    page,
+  }) => {
+    await mount(page, sample);
+    const gaps = await page.evaluate(() => {
+      const wordmark = document.getElementById('header-standard-wordmark')!.getBoundingClientRect();
+      const badge = document.getElementById('role-badge')!.getBoundingClientRect();
+      return { top: wordmark.top, bottom: innerHeight - badge.bottom };
+    });
+    expect(gaps.top, 'wordmark below the top edge').toBeCloseTo(sample.insets.top + 29, 0);
+    expect(gaps.bottom, 'role row above the bottom edge').toBeCloseTo(
+      Math.max(sample.insets.bottom + 8, sample.insets.top + 29),
+      0,
+    );
   });
 }

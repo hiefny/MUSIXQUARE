@@ -581,7 +581,6 @@ const da: Record<I18nKey, string> = {
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke gemme filen: {{name}}',
   'toast.preparing_next': 'Forbereder næste nummer… ({{name}})',
-  'toast.preparing_next_pct': 'Forbereder næste nummer… {{pct}} %',
   'toast.op_status': 'Tilladelse {{label}}: {{status}}',
   'toast.file_read_error': 'Kunne ikke læse filen: {{name}}',
   'toast.host_ended_connection': 'Værten har afsluttet forbindelsen',
@@ -654,7 +653,6 @@ const da: Record<I18nKey, string> = {
   'toast.connection_closing': 'Forbindelse afbrudt, indstilling ikke synkroniseret',
   'toast.host_changed_setting': 'Indstillingerne er blevet ændret',
   'toast.session_mismatch': 'Sessionen stemmer ikke overens\nFiloverførslen prøver igen',
-  'toast.receiving_pct': 'Modtager… {{pct}} %',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Indlæser demonummeret fra serveren…',
@@ -684,8 +682,9 @@ const da: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Fjerndeling mislykkedes\nPrøv igen om et øjeblik',
   'transfer.preload_fail': 'Forudindlæst afspilning mislykkedes; indlæser igen',
   'transfer.download_finishing': 'Afslutter downloaden…',
+  'transfer.preparing_next': 'Forbereder næste nummer…',
   'transfer.preparation_delayed': 'Forberedelsen er forsinket…\nAnmoder værten om genoprettelse',
-  'transfer.receiving_0pct': 'Modtager… 0 %',
+  'transfer.receiving': 'Modtager…',
   'transfer.check_conn_type': 'Kontrollerer forbindelsestype…',
   'transfer.preload_pending': 'Venter på forudindlæsning: {{name}}',
   'transfer.waiting_recovery': 'Venter på genoprettelse: {{name}}',

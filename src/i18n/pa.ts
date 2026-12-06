@@ -561,7 +561,6 @@ const pa: Record<I18nKey, string> = {
   'toast.preparing': 'ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ: {{name}}',
   'toast.file_save_error': 'ਫ਼ਾਈਲ ਸੰਭਾਲਣ ਵਿੱਚ ਗੜਬੜ: {{name}}',
   'toast.preparing_next': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ... ({{name}})',
-  'toast.preparing_next_pct': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ... {{pct}}%',
   'toast.op_status': '{{label}} ਇਜਾਜ਼ਤ {{status}}',
   'toast.file_read_error': 'ਫ਼ਾਈਲ ਪੜ੍ਹਨ ਵਿੱਚ ਗੜਬੜ: {{name}}',
   'toast.host_ended_connection': 'ਹੋਸਟ ਨੇ ਕਨੈਕਸ਼ਨ ਖ਼ਤਮ ਕਰ ਦਿੱਤਾ ਹੈ',
@@ -628,7 +627,6 @@ const pa: Record<I18nKey, string> = {
   'toast.connection_closing': 'ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ; ਸੈਟਿੰਗ ਸਿੰਕ ਨਹੀਂ ਹੋਈ',
   'toast.host_changed_setting': 'ਸੈਟਿੰਗਾਂ ਬਦਲੀਆਂ ਗਈਆਂ ਹਨ',
   'toast.session_mismatch': 'ਸੈਸ਼ਨ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ\nਫ਼ਾਈਲ ਟ੍ਰਾਂਸਫਰ ਦੀ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਹੋਵੇਗੀ',
-  'toast.receiving_pct': 'ਪ੍ਰਾਪਤ ਹੋ ਰਿਹਾ ਹੈ... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'ਸਰਵਰ ਤੋਂ ਡੈਮੋ ਟਰੈਕ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
@@ -658,8 +656,9 @@ const pa: Record<I18nKey, string> = {
   'share.remote.unavailable': 'ਦੂਰੋਂ ਸਾਂਝਾ ਕਰਨਾ ਅਸਫਲ ਰਿਹਾ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'transfer.preload_fail': 'ਪਹਿਲਾਂ ਲੋਡ ਕੀਤਾ ਪਲੇਬੈਕ ਅਸਫਲ ਰਿਹਾ; ਮੁੜ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ',
   'transfer.download_finishing': 'ਡਾਊਨਲੋਡ ਪੂਰਾ ਹੋ ਰਿਹਾ ਹੈ...',
+  'transfer.preparing_next': 'ਅਗਲਾ ਟਰੈਕ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ...',
   'transfer.preparation_delayed': 'ਤਿਆਰੀ ਵਿੱਚ ਦੇਰੀ...\nਹੋਸਟ ਤੋਂ ਬਹਾਲੀ ਦੀ ਬੇਨਤੀ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ',
-  'transfer.receiving_0pct': 'ਪ੍ਰਾਪਤ ਹੋ ਰਿਹਾ ਹੈ... 0%',
+  'transfer.receiving': 'ਪ੍ਰਾਪਤ ਹੋ ਰਿਹਾ ਹੈ...',
   'transfer.check_conn_type': 'ਕਨੈਕਸ਼ਨ ਦੀ ਕਿਸਮ ਵੇਖੀ ਜਾ ਰਹੀ ਹੈ...',
   'transfer.preload_pending': 'ਪਹਿਲਾਂ ਲੋਡ ਹੋਣ ਦੀ ਉਡੀਕ: {{name}}',
   'transfer.waiting_recovery': 'ਬਹਾਲੀ ਬਾਕੀ ਹੈ: {{name}}',

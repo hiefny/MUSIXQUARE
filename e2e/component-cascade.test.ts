@@ -36,6 +36,7 @@ const viewports = [
   { width: 1280, height: 800 },
   { width: 1920, height: 1080 },
   { width: 2560, height: 1440 },
+  { width: 844, height: 342 },
   { width: 844, height: 300 },
   { width: 844, height: 180 },
 ];
@@ -132,14 +133,13 @@ for (const mode of [
       }
       expect(shapes.squares, label).toEqual(Array.from({ length: 5 }, () => Array(4).fill('0px')));
       expect(shapes.card, label).toEqual(Array(4).fill('20px'));
+      // The compact sidebar (COMPACT_LAYOUT_QUERY) rounds its labelled tabs
+      // at 10px and its icon row, from the 360px step, at 12px.
+      const compact =
+        (viewport.width >= 720 && viewport.width < 1280) ||
+        (viewport.width >= 1280 && viewport.height < 720);
       expect(shapes.nav, label).toEqual(
-        Array(4).fill(
-          viewport.height <= 300 && viewport.width > viewport.height
-            ? '12px'
-            : viewport.width >= 720 && viewport.width < 1280
-              ? '10px'
-              : '0px',
-        ),
+        Array(4).fill(compact && viewport.height <= 360 ? '12px' : compact ? '10px' : '0px'),
       );
       // YouTube cards retain the chat group tail instead of becoming capsules.
       const mine = [

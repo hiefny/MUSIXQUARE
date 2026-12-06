@@ -132,7 +132,7 @@ test.describe('iPhone WebKit compatibility smoke', () => {
     }
   });
 
-  test('keeps all five labelled sidebar tabs on an iPhone landscape viewport', async ({
+  test('keeps the wordmark with the icon row on an iPhone landscape viewport', async ({
     page,
     browserName,
   }) => {
@@ -143,7 +143,7 @@ test.describe('iPhone WebKit compatibility smoke', () => {
       for (const element of elements) element.classList.add('app-entered');
     });
 
-    const regularCompact = await page.evaluate(() => {
+    const iconRow = await page.evaluate(() => {
       const nav = document.querySelector<HTMLElement>('.bottom-nav')!;
       const navRect = nav.getBoundingClientRect();
       const roleRect = document.getElementById('role-badge')!.getBoundingClientRect();
@@ -158,26 +158,31 @@ test.describe('iPhone WebKit compatibility smoke', () => {
         navTop: navRect.top,
         navBottom: navRect.bottom,
         roleTop: roleRect.top,
+        logoBottom: document.getElementById('app-logo')!.getBoundingClientRect().bottom,
       };
     });
 
-    expect(regularCompact.logoDisplay).toBe('none');
-    expect(regularCompact.navDirection).toBe('column');
-    expect(regularCompact.visibleLabels).toBe(5);
-    expect(regularCompact.guideDisplay).not.toBe('none');
-    expect(regularCompact.compactHelpDisplay).toBe('none');
-    expect(regularCompact.navTop).toBeGreaterThanOrEqual(0);
-    expect(regularCompact.navBottom).toBeLessThanOrEqual(regularCompact.roleTop);
+    // Owner decision (2026-12-06): the wordmark stays, because the header
+    // status takes its place while loading; at the 360px step the labelled
+    // tabs become the icon row and Help moves beside the role badge.
+    expect(iconRow.logoDisplay).not.toBe('none');
+    expect(iconRow.navDirection).toBe('row');
+    expect(iconRow.visibleLabels).toBe(0);
+    expect(iconRow.guideDisplay).toBe('none');
+    expect(iconRow.compactHelpDisplay).not.toBe('none');
+    expect(iconRow.navTop).toBeGreaterThanOrEqual(iconRow.logoBottom);
+    expect(iconRow.navBottom).toBeLessThanOrEqual(iconRow.roleTop);
 
-    await page.setViewportSize({ width: 750, height: 300 });
+    // One pixel taller the five labelled tabs return beside the wordmark.
+    await page.setViewportSize({ width: 750, height: 361 });
     await expect
       .poll(() =>
         page.locator('.bottom-nav').evaluate((element) => getComputedStyle(element).flexDirection),
       )
-      .toBe('row');
+      .toBe('column');
     await expect(page.locator('#app-logo')).toBeVisible();
-    await expect(page.locator('#nav-guide')).not.toBeVisible();
-    await expect(page.locator('#btn-help-compact')).toBeVisible();
+    await expect(page.locator('#nav-guide')).toBeVisible();
+    await expect(page.locator('#btn-help-compact')).not.toBeVisible();
 
     await page.setViewportSize({ width: 750, height: 220 });
     await expect(page.locator('#app-logo')).toBeVisible();

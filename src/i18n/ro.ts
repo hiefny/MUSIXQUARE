@@ -585,7 +585,6 @@ const ro: Record<I18nKey, string> = {
   'toast.preparing': 'Se pregătește: {{name}}',
   'toast.file_save_error': 'Eroare la salvarea fișierului: {{name}}',
   'toast.preparing_next': 'Se pregătește pista următoare... ({{name}})',
-  'toast.preparing_next_pct': 'Se pregătește pista următoare... {{pct}}%',
   'toast.op_status': 'Permisiunea {{label}}: {{status}}',
   'toast.file_read_error': 'Eroare la citirea fișierului: {{name}}',
   'toast.host_ended_connection': 'Gazda a încheiat conexiunea',
@@ -664,7 +663,6 @@ const ro: Record<I18nKey, string> = {
   'toast.connection_closing': 'Conexiune pierdută; setarea nu a fost sincronizată',
   'toast.host_changed_setting': 'Setările au fost modificate',
   'toast.session_mismatch': 'Sesiunile nu corespund\nTransferul fișierului va fi reluat',
-  'toast.receiving_pct': 'Se primește... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Se încarcă pista demonstrativă de pe server...',
@@ -696,8 +694,9 @@ const ro: Record<I18nKey, string> = {
     'Partajarea la distanță a eșuat\nÎncearcă din nou peste câteva momente',
   'transfer.preload_fail': 'Redarea preîncărcată a eșuat; se reîncarcă',
   'transfer.download_finishing': 'Se finalizează descărcarea...',
+  'transfer.preparing_next': 'Se pregătește pista următoare...',
   'transfer.preparation_delayed': 'Pregătirea întârzie...\nSe solicită recuperarea de la gazdă',
-  'transfer.receiving_0pct': 'Se primește... 0%',
+  'transfer.receiving': 'Se primește...',
   'transfer.check_conn_type': 'Se verifică tipul conexiunii...',
   'transfer.preload_pending': 'Se așteaptă preîncărcarea: {{name}}',
   'transfer.waiting_recovery': 'Recuperare în așteptare: {{name}}',

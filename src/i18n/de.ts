@@ -491,9 +491,10 @@ const de: Record<I18nKey, string> = {
     'Netzwerkübergreifende Freigabe fehlgeschlagen\nBitte gleich erneut versuchen',
   'transfer.preload_fail': 'Vorgeladene Wiedergabe fehlgeschlagen, wird neu geladen...',
   'transfer.download_finishing': 'Download wird abgeschlossen...',
+  'transfer.preparing_next': 'Nächster Titel wird vorbereitet...',
   'transfer.preparation_delayed':
     'Die Vorbereitung dauert länger...\nWiederherstellung beim Host wird angefordert',
-  'transfer.receiving_0pct': 'Empfangen... 0%',
+  'transfer.receiving': 'Empfangen...',
   'transfer.check_conn_type': 'Verbindungstyp wird geprüft...',
   'transfer.preload_pending': 'Warten auf das Vorladen: {{name}}',
   'transfer.waiting_recovery': 'Wiederherstellung ausstehend: {{name}}',
@@ -553,7 +554,6 @@ const de: Record<I18nKey, string> = {
   'toast.preparing': 'Wird vorbereitet: {{name}}',
   'toast.file_save_error': 'Fehler beim Speichern der Datei: {{name}}',
   'toast.preparing_next': 'Nächster Titel wird vorbereitet... ({{name}})',
-  'toast.preparing_next_pct': 'Nächster Titel wird vorbereitet... {{pct}}%',
   'toast.op_status': 'Berechtigung für {{label}} {{status}}',
   'toast.file_read_error': 'Dateilesefehler: {{name}}',
   'toast.host_ended_connection': 'Der Host hat die Verbindung beendet',
@@ -626,7 +626,6 @@ const de: Record<I18nKey, string> = {
   'toast.host_changed_setting': 'Einstellungen wurden geändert',
   'toast.session_mismatch':
     'Die Raumdaten stimmen nicht überein\nDie Dateiübertragung wird erneut versucht',
-  'toast.receiving_pct': 'Empfangen... {{pct}}%',
 
   // Error
   'error.https_required': 'HTTPS erforderlich: funktioniert nur über eine sichere Verbindung',

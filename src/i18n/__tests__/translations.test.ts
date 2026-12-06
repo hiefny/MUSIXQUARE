@@ -1449,3 +1449,37 @@ describe('Owner copy for App 9.0.852', () => {
     }
   });
 });
+
+describe('Owner copy for App 9.0.855', () => {
+  // Owner 2026-12-06: the header status says what is happening and the header
+  // fill shows how far along it is, so the transfer statuses carry no percent.
+  // A percent in the words also changed their line count in the two-line
+  // landscape sidebar while it grew. (The PRO upload status keeps its file
+  // count; it is not one of these keys.)
+  const dictionaries = APP_DICTIONARIES as Readonly<Record<string, Record<string, string>>>;
+  const STATUS_KEYS = [
+    'transfer.download_finishing',
+    'transfer.preparing_next',
+    'transfer.receiving',
+  ] as const;
+  const DROPPED_KEYS = [
+    'toast.preparing_next_pct',
+    'toast.receiving_pct',
+    'transfer.receiving_0pct',
+  ] as const;
+
+  it('keeps the transfer progress statuses free of a number in every locale', () => {
+    for (const [locale, dict] of Object.entries(dictionaries)) {
+      for (const key of STATUS_KEYS) {
+        expect(dict[key], `${locale}.${key}`).toBeTypeOf('string');
+        expect(dict[key], `${locale}.${key}`).not.toMatch(/[%٪\p{Nd}{}]/u);
+      }
+      for (const key of DROPPED_KEYS) expect(dict[key], `${locale}.${key}`).toBeUndefined();
+    }
+    expect(ko['transfer.download_finishing']).toBe('다운로드 마무리 중...');
+    expect(ko['transfer.preparing_next']).toBe('다음 트랙 준비 중...');
+    expect(ko['transfer.receiving']).toBe('수신 중...');
+    expect(en['transfer.preparing_next']).toBe('Preparing next track...');
+    expect(en['transfer.receiving']).toBe('Receiving...');
+  });
+});

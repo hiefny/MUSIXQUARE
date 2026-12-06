@@ -53,7 +53,8 @@ const CONDITIONAL_EXCEPTIONS: ReadonlyArray<{
 const SHORT_SCREEN = '@media (max-height: 350px)';
 // Owner decisions (2026-10-28): the manual sync panel trims its own spacing
 // at 360px tall and below (option C), and the app keeps one height threshold
-// there: the compact sidebar yields its wordmark at the same 360px.
+// there: the compact sidebar changes its navigation at the same 360px (since
+// 2026-12-06 it keeps its wordmark and turns the labelled tabs into icons).
 const SHORT_PANEL = '@media (max-height: 360px)';
 
 // Short-screen compressions: where an action row or pill trades the shared
@@ -736,20 +737,20 @@ describe('action pill rhythm contract', () => {
     expect(pairRuleLine(SHORT_SCREEN)).toBeGreaterThan(pairRuleLine(SHORT_PANEL));
   });
 
-  it("puts the manual sync spacing step on the compact sidebar's wordmark threshold", () => {
+  it("puts the manual sync spacing step on the compact sidebar's icon-row threshold", () => {
     // Owner decision (2026-10-28): one short-height threshold rather than a
-    // new 360px one beside the sidebar's 370px wordmark rule. Above 360px the
-    // five labelled sidebar tabs fit beside the wordmark in every locale
-    // (measured 2026-10-29), so the wordmark rule moved to 360px and the
-    // manual sync step shares it.
-    const wordmarkHidden = new Set<string>();
+    // new 360px one beside the sidebar's 370px wordmark rule. Since the owner
+    // decision of 2026-12-06 the sidebar keeps its wordmark (the header status
+    // takes its place while loading) and turns its labelled tabs into the
+    // icon row at that same 360px step, which also retires the 300px step.
+    const labelsCollapsed = new Set<string>();
     appCss.walkRules((rule) => {
-      if (!rule.selectors.includes('html:not(.keyboard-open) #app-logo')) return;
+      if (!rule.selectors.includes('html:not(.keyboard-open) .bottom-nav button span')) return;
       rule.walkDecls('display', (declaration) => {
-        if (declaration.value === 'none') wordmarkHidden.add(conditionOf(rule) ?? 'always');
+        if (declaration.value === 'none') labelsCollapsed.add(conditionOf(rule) ?? 'always');
       });
     });
-    expect([...wordmarkHidden]).toContain(SHORT_PANEL);
+    expect([...labelsCollapsed]).toEqual([SHORT_PANEL]);
     const heightThresholds = new Set<string>();
     for (const sheet of appSheets) {
       sheet.walkAtRules('media', (rule) => {
@@ -760,6 +761,7 @@ describe('action pill rhythm contract', () => {
     }
     expect(heightThresholds.has('360')).toBe(true);
     expect(heightThresholds.has('370')).toBe(false);
+    expect(heightThresholds.has('300')).toBe(false);
   });
 
   it('shows the same dialog rhythm on the design-system page and the sign-in completion card', () => {

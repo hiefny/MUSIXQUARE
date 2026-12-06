@@ -562,7 +562,6 @@ const mr: Record<I18nKey, string> = {
   'toast.preparing': 'तयार करत आहे: {{name}}',
   'toast.file_save_error': 'फाइल जतन करताना त्रुटी: {{name}}',
   'toast.preparing_next': 'पुढील ट्रॅक तयार करत आहे... ({{name}})',
-  'toast.preparing_next_pct': 'पुढील ट्रॅक तयार करत आहे... {{pct}}%',
   'toast.op_status': '{{label}} परवानगी {{status}}',
   'toast.file_read_error': 'फाइल वाचताना त्रुटी: {{name}}',
   'toast.host_ended_connection': 'होस्टने कनेक्शन बंद केले आहे',
@@ -629,7 +628,6 @@ const mr: Record<I18nKey, string> = {
   'toast.connection_closing': 'कनेक्शन तुटले; सेटिंग सिंक झाले नाही',
   'toast.host_changed_setting': 'सेटिंग्ज बदलल्या आहेत',
   'toast.session_mismatch': 'सत्र जुळत नाही\nफाइल हस्तांतरणाचा पुन्हा प्रयत्न होईल',
-  'toast.receiving_pct': 'प्राप्त होत आहे... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'सर्व्हरवरून डेमो ट्रॅक लोड होत आहे...',
@@ -659,8 +657,9 @@ const mr: Record<I18nKey, string> = {
   'share.remote.unavailable': 'दूरस्थ शेअरिंग अयशस्वी\nकाही वेळाने पुन्हा प्रयत्न करा',
   'transfer.preload_fail': 'पूर्वलोड केलेले प्लेबॅक अयशस्वी; पुन्हा लोड करत आहे',
   'transfer.download_finishing': 'डाउनलोड पूर्ण करत आहे...',
+  'transfer.preparing_next': 'पुढील ट्रॅक तयार करत आहे...',
   'transfer.preparation_delayed': 'तयारीला विलंब होत आहे...\nहोस्टकडे पुनर्प्राप्तीची विनंती करत आहे',
-  'transfer.receiving_0pct': 'प्राप्त होत आहे... 0%',
+  'transfer.receiving': 'प्राप्त होत आहे...',
   'transfer.check_conn_type': 'कनेक्शनचा प्रकार तपासत आहे...',
   'transfer.preload_pending': 'पूर्वलोडची प्रतीक्षा: {{name}}',
   'transfer.waiting_recovery': 'पुनर्प्राप्ती प्रलंबित: {{name}}',

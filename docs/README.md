@@ -96,6 +96,46 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.855 / v855 train: the header status drops its running percent, wraps to two lines with the boot splash's
+  rise and fade in the compact sidebar, and that sidebar always shows its wordmark with matched top and bottom gaps
+  (2026-12-05 to 2026-12-06)](design/app-9-0-855-train-2026-12-06.md): not yet deployed. From the branch
+  `agent/app-9-0-855-loader-status` (ten runtime commits and the version bump `29ef0c86` over main `d62f580c`, #669);
+  target `app` (52 App runtime paths against production `238e38e3`, the other five Workers 0, no dependency change),
+  the App build floor stays 851. The owner saw "다운로드 마무리 중… 10…" cut in landscape on 2026-12-05: the compact
+  sidebar's status rail is 155px and "다운로드 마무리 중... 100%" is 160px; over 42 locales that status was cut in 39
+  (38 showed no digit) and the 15 statuses without a file name in 382 of 630 locale pairs. The owner's decisions of
+  2026-12-06: (1) the four statuses with a running percent (finishing an awaited preload and preparing the next track;
+  the release operator added receiving at 0% and during the transfer, a choice the owner can change) say only what is
+  happening, the header fill showing progress (keys `transfer.preparing_next` and `transfer.receiving` replace three in
+  every catalog; PRO upload counts stay); in the compact sidebar the status wraps between words to two 18px lines in
+  its 54px rail; (2) Korean words stay whole (`word-break: keep-all`, listed in the font guard's Korean-only rules),
+  the two lines stay centred, and a change between one and two lines moves like the boot splash (the first line glides
+  on its 1.2 s `cubic-bezier(0.8, 0, 0.2, 1)` rise; `src/ui/toast.ts` with Web Animations and an aria-hidden copy of
+  the status box; the copied times are named in RO-55 and pinned by a parity test); (3) the compact sidebar always
+  shows its wordmark, since the status takes its place, so the icon row with Help beside the role badge starts at the
+  360px step instead of 300px (this replaces the 2026-10-28 order that hid the wordmark first at 360px, where the
+  status ran over the first tab, for example at about 342px under Safari's landscape toolbar); (4) in the 180px sliver,
+  where the wordmark still yields, the status yields with it; (5) the role badge sits as far above the bottom edge as
+  the wordmark below the top (`--sidebar-bottom-gap`: the larger of the bottom inset + 8px and the top inset + 29px; an
+  iPhone in landscape 29px instead of 50px, 57.5px in the icon row), with the navigation re-centred; (6) a new second
+  line fades in over the splash loader's 0.35 s from the moment it comes, without the loader's 0.6 s wait, and a
+  leaving second line goes with the text change, so a PRO upload count that moves between the lines (in batches under
+  100 files, English from track 10 and French on every phase) is never hidden and never shown twice (the owner's
+  proposal, approved from real-code frames in Chromium and WebKit). Four independent reviews (each finding checked by a
+  second agent) led to: Korean mid-word breaks, receive-path tests, two failures the full unit run and `build:checked`
+  would have hit (a stale 300px boundary and the font guard), a squeezed Help button beside long role badges, keyboard
+  focus on the hidden Help tab, the motion during the header's own entrance, interrupted fades and engines without
+  `Animation.finished` (Chromium before 84), a second line that went to one line and back before a frame and faded its
+  count in again, and the next PRO upload batch's status jumping about 9px instead of gliding (`45e059a3`). The final
+  local gate at `62cdd036` (the bump `29ef0c86` plus docs; 2026-12-06 14:11 to 15:10 KST) passed all 77 steps (unit 831
+  files / 20,957 passed, 1 skipped; Chromium 36 related files 446 passed / 3 skipped; WebKit lane 282 passed / 34
+  skipped; WebKit service-worker smoke 1; `candidate` 20 passed / 11 skipped; critical E2E 101); an earlier gate at
+  `747db383` had passed all 77 steps before decision 6 and its review went in ahead of the bump. Left as limits:
+  nothing was checked on a real iPhone (an iPhone landscape check stays open); the 1-3px descender clip for ar/kn/te,
+  Russian 'preparing the next track' over two lines, PRO upload counts pushed past two lines in Tamil, Malayalam,
+  Kannada and, from 100 files, German (a copy decision for later), no screen-reader progress value on the header fill
+  and a faint fill under more contrast (follow-ups).
+
 - [App 9.0.854 / v854 train: a page that already runs the waiting service worker's build takes the update without the 'new
   version' dialog while no other window of the origin is open (2026-12-03 to
   2026-12-04)](design/app-9-0-854-train-2026-12-03.md): deployed on 2026-12-04 at 08:25 KST (Release 47226878401 attempt 1,

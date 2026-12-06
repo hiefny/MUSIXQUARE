@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { readFile } from 'node:fs/promises';
-import { parse as parseCss } from 'postcss';
+import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { COMPACT_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
@@ -751,7 +751,7 @@ describe('header loader layout contract', () => {
     expect(baseLoaderRules).toMatch(/height:\s*100%;/);
   });
 
-  it('shares the safe content boundary while preserving a single-line compact sidebar rail', async () => {
+  it('shares the safe content boundary and keeps the compact sidebar status in its 54px rail', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const markup = await readFile('index.html', 'utf8');
     const parsed = new DOMParser().parseFromString(markup, 'text/html');
@@ -787,7 +787,19 @@ describe('header loader layout contract', () => {
     expect(compactSafeContentRules).toMatch(
       /inset:\s*var\(--safe-top\) var\(--safe-physical-right\) var\(--safe-bottom\) 0;/,
     );
-    expect(compactSafeContentRules).toMatch(/padding:\s*29px 16px 16px;/);
+    expect(compactSafeContentRules).toMatch(/padding:\s*29px 16px 0;/);
+    // The role row's gap from the screen's bottom edge matches the wordmark's
+    // from the top (29px plus the top inset), and stays at least 8px above a
+    // bottom safe area (owner decision 2026-12-06); the navigation centres on
+    // the same edge in every compact branch.
+    expect(compactStyles).toMatch(
+      /:root\s*\{\s*--sidebar-bottom-gap:\s*max\(calc\(var\(--safe-bottom\) \+ 8px\), calc\(var\(--safe-top\) \+ 29px\)\);/,
+    );
+    expect(compactStyles).toMatch(
+      /\.header-right\.header-default-content\s*\{[^}]*padding-bottom:\s*calc\(var\(--sidebar-bottom-gap\) - var\(--safe-bottom\)\);/,
+    );
+    expect(compactStyles).not.toMatch(/var\(--safe-bottom\) - 54px/);
+    expect(compactStyles.match(/- var\(--sidebar-bottom-gap\) - 25px/g)).toHaveLength(4);
     expect(compactLoaderRules).toMatch(/top:\s*10px\s*;/);
     expect(compactLoaderRules).toMatch(/left:\s*29px\s*;/);
     expect(compactLoaderRules).toMatch(/right:\s*16px\s*;/);
@@ -807,7 +819,7 @@ describe('header loader layout contract', () => {
     expect(compactLoaderRules).not.toMatch(/transform:\s*translateY\(100%\);/);
   });
 
-  it('keeps every responsive header loader on one line with ellipsis overflow', async () => {
+  it('keeps the phone and wide header status on one line with ellipsis overflow', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const loaderRuleBodies = [...stylesheet.matchAll(/\.header-loading-text\s*\{([^}]*)\}/g)].map(
       (match) => match[1] ?? '',
@@ -825,6 +837,80 @@ describe('header loader layout contract', () => {
     expect(contentRules).toMatch(/text-overflow:\s*ellipsis;/);
     expect(loaderRuleBodies.some((rules) => /white-space:\s*normal;/.test(rules))).toBe(false);
     expect(loaderRuleBodies.some((rules) => /overflow-wrap:\s*anywhere;/.test(rules))).toBe(false);
+  });
+
+  it('wraps the compact sidebar status to two lines wherever the sidebar keeps its wordmark', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const contentRules: { media: string[]; rule: Rule; decls: Map<string, string> }[] = [];
+    parseCss(stylesheet).walkRules('.header-loading-text-content', (rule) => {
+      const media: string[] = [];
+      for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+        if (parent.type === 'atrule' && (parent as AtRule).name === 'media') {
+          media.unshift((parent as AtRule).params);
+        }
+      }
+      const decls = new Map<string, string>();
+      rule.walkDecls((decl) => {
+        decls.set(decl.prop, decl.value);
+      });
+      contentRules.push({ media, rule, decls });
+    });
+
+    // One line by default (phones, wide headers) and two in the compact
+    // sidebar, wherever it shows the wordmark the status replaces.
+    expect(contentRules.map(({ media }) => media)).toEqual([[], [COMPACT_LAYOUT_QUERY]]);
+    const [, compact] = contentRules;
+    expect(Object.fromEntries(compact!.decls)).toEqual({
+      display: '-webkit-box',
+      '-webkit-line-clamp': '2',
+      'line-clamp': '2',
+      '-webkit-box-orient': 'vertical',
+      'white-space': 'normal',
+    });
+    // Words never break inside: a word wider than the rail ends in the ellipsis.
+    expect(compact!.decls.has('overflow-wrap')).toBe(false);
+    expect(compact!.decls.has('word-break')).toBe(false);
+    // Korean may break between any two syllables, so its words are kept whole
+    // in the same compact branch (owner decision 2026-10-29 for wrapping copy).
+    const koreanRules: string[] = [];
+    (compact!.rule.parent as AtRule).walkRules(
+      'html:lang(ko) .header-loading-text-content',
+      (rule) => {
+        koreanRules.push(rule.toString());
+      },
+    );
+    expect(koreanRules).toHaveLength(1);
+    expect(koreanRules[0]).toMatch(/word-break:\s*keep-all;/);
+    // Owner decisions (2026-12-06): the status takes the wordmark's place, so
+    // the sidebar keeps the wordmark down to the 180px sliver, and where the
+    // wordmark yields there, the status yields with it under the same guard.
+    const hidden: Record<string, string[]> = {};
+    (compact!.rule.parent as AtRule).walkRules((rule) => {
+      const media = rule.parent as AtRule;
+      if (media.type !== 'atrule' || media.name !== 'media') return;
+      if (!/display:\s*none/.test(rule.toString())) return;
+      (hidden[media.params] ??= []).push(rule.selector);
+    });
+    expect(hidden['(max-height: 180px)']).toEqual(
+      expect.arrayContaining([
+        'html:not(.keyboard-open) #app-logo',
+        'html:not(.keyboard-open) .header-loading-text',
+      ]),
+    );
+    for (const [media, selectors] of Object.entries(hidden)) {
+      if (media === '(max-height: 180px)') continue;
+      expect(selectors, media).not.toContain('html:not(.keyboard-open) #app-logo');
+      expect(selectors, media).not.toContain('html:not(.keyboard-open) .header-loading-text');
+    }
+
+    // Two 18px lines fit the 54px status rail.
+    const compactLoaderRules: string[] = [];
+    (compact!.rule.parent as AtRule).walkRules('.header-loading-text', (rule) => {
+      compactLoaderRules.push(rule.toString());
+    });
+    expect(compactLoaderRules).toHaveLength(1);
+    expect(compactLoaderRules[0]).toMatch(/height:\s*54px;/);
+    expect(compactLoaderRules[0]).toMatch(/line-height:\s*18px;/);
   });
 
   it('keeps the account pill in place while only the logo yields to the loader', async () => {
@@ -850,6 +936,426 @@ describe('header loader layout contract', () => {
     expect(progressRules).not.toMatch(/transition:[^;]*width/);
     expect(logoRules).toMatch(/transform 1s cubic-bezier\(0\.08, 0\.82, 0\.17, 1\)/);
     expect(loadingTextRules).toMatch(/transform 1s cubic-bezier\(0\.08, 0\.82, 0\.17, 1\)/);
+  });
+});
+
+describe('header status line motion', () => {
+  interface AnimateCall {
+    target: HTMLElement;
+    keyframes: Keyframe[];
+    options: KeyframeAnimationOptions;
+    cancel: ReturnType<typeof vi.fn>;
+    finish: () => void;
+    /** Whether the motion has yet to start, i.e. to reach the screen. */
+    pending: boolean;
+  }
+  const PRO = 'pro-room-upload-1';
+  const MOVE = { duration: 1200, easing: 'cubic-bezier(0.8, 0, 0.2, 1)' };
+  let calls: AnimateCall[] = [];
+  let restoreVisibility: () => void = () => undefined;
+  let rectSpy: { mockRestore: () => void } | null = null;
+
+  function content(): HTMLElement {
+    return document.querySelector<HTMLElement>(
+      '#header-loading-text .header-loading-text-content',
+    )!;
+  }
+
+  function ghostBox(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('.header-loading-text-ghost');
+  }
+
+  async function finishAll(): Promise<void> {
+    for (const call of calls) call.finish();
+    for (let tick = 0; tick < 4; tick += 1) await Promise.resolve();
+  }
+
+  // document.timeline's time, which stays the same within a frame.
+  function setFrameTime(time: number): void {
+    Object.defineProperty(document, 'timeline', {
+      configurable: true,
+      value: { currentTime: time },
+    });
+  }
+
+  beforeEach(() => {
+    calls = [];
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
+    // Animation.finished is what lets the motion clean up after itself.
+    vi.stubGlobal(
+      'Animation',
+      class {
+        get finished(): Promise<void> {
+          return Promise.resolve();
+        }
+      },
+    );
+    const visibility = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    restoreVisibility = () => {
+      if (visibility) Object.defineProperty(document, 'visibilityState', visibility);
+      else Reflect.deleteProperty(document, 'visibilityState');
+    };
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      value(this: HTMLElement, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+        let resolveFinished: () => void = () => undefined;
+        let rejectFinished: (reason: unknown) => void = () => undefined;
+        const finished = new Promise<void>((resolve, reject) => {
+          resolveFinished = resolve;
+          rejectFinished = reject;
+        });
+        // As in browsers, a cancelled animation's finished promise rejects
+        // marked as handled (Web Animations: cancel an animation).
+        finished.catch(() => undefined);
+        const cancel = vi.fn(() => {
+          // A cancelled motion no longer moves where its target is seen.
+          delete this.dataset.seenOffset;
+          rejectFinished(new DOMException('cancelled', 'AbortError'));
+        });
+        // Started by default, as a motion seen mid-way; a test holds one
+        // back to stand for a change no frame has painted yet.
+        const call: AnimateCall = {
+          target: this,
+          keyframes,
+          options,
+          cancel,
+          finish: () => resolveFinished(),
+          pending: false,
+        };
+        calls.push(call);
+        return {
+          finished,
+          cancel,
+          get pending() {
+            return call.pending;
+          },
+        } as unknown as Animation;
+      },
+    });
+    // The compact rail: 54px tall from 10px, lines of 18px centred in it. A
+    // status longer than 21 characters takes two lines here. data-seen-offset
+    // stands for what a running motion adds to where a line is seen.
+    rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (!this.classList.contains('header-loading-text-content')) return new DOMRect();
+      const height = (this.textContent ?? '').length > 21 ? 36 : 18;
+      const seenOffset = Number(this.dataset.seenOffset ?? 0);
+      return new DOMRect(626, 10 + (54 - height) / 2 + seenOffset, 155, height);
+    });
+    // The app's status box carries its class; the copy keeps it.
+    document.getElementById('header-loading-text')!.classList.add('header-loading-text');
+    content().style.lineHeight = '18px';
+  });
+
+  afterEach(() => {
+    // Without a frame time the hides below leave no frame for the next test.
+    Reflect.deleteProperty(document, 'timeline');
+    for (const id of ['large-file-output-1', 'pro-room-upload-2', PRO]) {
+      showLoader(false, undefined, id);
+    }
+    for (const call of calls) call.finish();
+    rectSpy?.mockRestore();
+    rectSpy = null;
+    Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+    restoreVisibility();
+  });
+
+  it('raises the first line and fades a new second line in from the start', async () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    expect(calls).toHaveLength(0);
+
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+
+    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
+    const [rise, restRise, restFade] = calls;
+    expect(rise?.target).toBe(content());
+    expect(rise?.keyframes).toEqual([
+      { transform: 'translateY(9px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(rise?.options).toEqual(MOVE);
+    // The copy of the status box shows the second line only, the status its
+    // first line only, whatever height the layout gives it meanwhile.
+    const box = ghostBox()!;
+    expect(box.previousElementSibling?.id).toBe('header-loading-text');
+    expect(box.id).toBe('');
+    expect(box.getAttribute('aria-hidden')).toBe('true');
+    expect([...box.classList]).toEqual(['header-loading-text', 'header-loading-text-ghost']);
+    expect(restRise?.target.textContent).toBe('Uploading tracks 10/12');
+    expect(restRise?.target.style.clipPath).toBe('inset(18px 0 0 0)');
+    expect(content().style.clipPath).toBe('inset(0 0 calc(100% - 18px) 0)');
+    expect(restRise?.keyframes).toEqual(rise?.keyframes);
+    expect(restRise?.options).toEqual(MOVE);
+    // No wait: a count that moved to the second line shows at once.
+    expect(restFade?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(restFade?.options).toEqual({ duration: 350, easing: 'ease-out', fill: 'forwards' });
+    expect(calls).toHaveLength(3);
+
+    // The copy and the clip stay until every part of the motion has ended.
+    rise!.finish();
+    for (let tick = 0; tick < 4; tick += 1) await Promise.resolve();
+    expect(ghostBox()).not.toBeNull();
+    await finishAll();
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+  });
+
+  it('lets a leaving second line go with its text while the line settles', async () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(true, 'Finishing upload 9/12', PRO);
+
+    // Only the new text shows: no copy keeps the old second line (its count
+    // would show beside the new one).
+    expect(calls).toHaveLength(1);
+    const [settle] = calls;
+    expect(settle?.target).toBe(content());
+    expect(settle?.keyframes).toEqual([
+      { transform: 'translateY(-9px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(settle?.options).toEqual(MOVE);
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+    expect(headerLoaderText()).toBe('Finishing upload 9/12');
+
+    await finishAll();
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+  });
+
+  it('matches the boot splash rise and the loader fade length', async () => {
+    const markup = await readFile('index.html', 'utf8');
+    // The rise with nothing between its values and forwards: no delay added.
+    const rise = markup.match(
+      /\.boot-splash\[data-phase='loader'\] \.boot-splash-mark \{[^}]*boot-splash-mark-rise ([\d.]+)s (cubic-bezier\([^)]*\)) forwards/,
+    );
+    // The loader's fade, whatever wait the splash gives it.
+    const fade = markup.match(
+      /\.boot-splash\[data-phase='loader'\] \.boot-splash-spinner \{[^}]*boot-splash-spinner-in ([\d.]+)s ease-out(?: [\d.]+s)? forwards/,
+    );
+    expect(rise).not.toBeNull();
+    expect(fade).not.toBeNull();
+
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    const [move, , fadeIn] = calls;
+    expect(move?.options.duration).toBe(Number(rise![1]) * 1000);
+    expect(move?.options.easing).toBe(rise![2]);
+    expect(fadeIn?.options.duration).toBe(Number(fade![1]) * 1000);
+    expect(fadeIn?.options.easing).toBe('ease-out');
+    // The loader's wait is not copied (owner decision 2026-12-06): the new
+    // second line starts with the rise.
+    expect(fadeIn?.options.delay ?? 0).toBe(0);
+  });
+
+  it('carries a rise and its fading second line on from where a change interrupts them', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    const first = [...calls];
+    calls = [];
+    // Mid-rise: the first line is seen 4px below its two-line place and the
+    // new second line shows at 0.4.
+    content().dataset.seenOffset = '4';
+    first[1]!.target.style.opacity = '0.4';
+
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+
+    for (const call of first) expect(call.cancel).toHaveBeenCalled();
+    expect(document.querySelectorAll('.header-loading-text-ghost')).toHaveLength(1);
+    const [rise, restRise, restFade] = calls;
+    // From 23px (19 + 4) to the two-line place at 19px.
+    expect(rise?.keyframes).toEqual([
+      { transform: 'translateY(4px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(restRise?.target.textContent).toBe('Uploading tracks 11/12');
+    expect(restRise?.keyframes).toEqual(rise?.keyframes);
+    // The second line fades on from its 0.4, over what is left of the fade.
+    expect(restFade?.keyframes).toEqual([{ opacity: 0.4 }, { opacity: 1 }]);
+    expect(restFade?.options).toEqual({ duration: 210, easing: 'ease-out', fill: 'forwards' });
+  });
+
+  it('lets a second line that was fading in go at once when a change takes the status to one line', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    const first = [...calls];
+    calls = [];
+    content().dataset.seenOffset = '4';
+    first[1]!.target.style.opacity = '0.4';
+
+    showLoader(true, 'Finishing upload 9/12', PRO);
+
+    for (const call of first) expect(call.cancel).toHaveBeenCalled();
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+    // From 23px (19 + 4) to the one-line place at 28px, the line alone.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.target).toBe(content());
+    expect(calls[0]?.keyframes).toEqual([
+      { transform: 'translateY(-5px)' },
+      { transform: 'translateY(0)' },
+    ]);
+  });
+
+  it('brings a second line in from nothing when a change interrupts a settle', () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(true, 'Finishing upload 9/12', PRO);
+    calls = [];
+    // Mid-settle: the line is seen 4px above its one-line place (28px).
+    content().dataset.seenOffset = '-4';
+
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+
+    const [rise, restRise, restFade] = calls;
+    // From 24px to the two-line place at 19px.
+    expect(rise?.keyframes).toEqual([
+      { transform: 'translateY(5px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(restRise?.keyframes).toEqual(rise?.keyframes);
+    expect(restFade?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(restFade?.options).toEqual({ duration: 350, easing: 'ease-out', fill: 'forwards' });
+  });
+
+  it('fades a second line in where it stands when nothing moves', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    calls[1]!.target.style.opacity = '0';
+    calls = [];
+
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.target.textContent).toBe('Uploading tracks 11/12');
+    expect(calls[0]?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(calls[0]?.options).toEqual({ duration: 350, easing: 'ease-out', fill: 'forwards' });
+  });
+
+  it('keeps a second line that goes and comes back before a frame shows it', () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    // A large track that is ready at once opens and closes its loader in one
+    // task: the settle to one line never starts, so the first line is still
+    // seen in its two-line place and the count under it.
+    showLoader(true, 'Loading file...', 'large-file-output-1');
+    const [settle] = calls;
+    expect(settle?.keyframes).toEqual([
+      { transform: 'translateY(-9px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    settle!.pending = true;
+    content().dataset.seenOffset = '-9';
+
+    showLoader(false, undefined, 'large-file-output-1');
+
+    // The count stays as it was seen: no copy, no fade, nothing moves.
+    expect(settle?.cancel).toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
+  });
+
+  it('shows a count at once when it comes back to the second line before a frame', () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(true, 'Finishing upload 9/12', PRO);
+    calls[0]!.pending = true;
+    content().dataset.seenOffset = '-9';
+
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+
+    // The screen still shows "10/12" on the second line: "11/12" takes it
+    // in place, as a direct change from 10/12 would.
+    expect(calls).toHaveLength(1);
+    expect(ghostBox()).toBeNull();
+    expect(content().style.clipPath).toBe('');
+    expect(headerLoaderText()).toBe('Uploading tracks 11/12');
+  });
+
+  it('changes the text in place while the status box itself still enters', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    Object.defineProperty(document.getElementById('header-loading-text')!, 'getAnimations', {
+      configurable: true,
+      value: () => [{ playState: 'running' }],
+    });
+
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+
+    expect(calls).toHaveLength(0);
+    expect(ghostBox()).toBeNull();
+    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
+  });
+
+  it('changes the text in place when nothing should move', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    showLoader(true, 'Finishing upload 9/12', PRO);
+    expect(calls).toHaveLength(0);
+
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(true, 'Finishing upload 10/12', PRO);
+    expect(calls).toHaveLength(0);
+    expect(ghostBox()).toBeNull();
+    expect(headerLoaderText()).toBe('Finishing upload 10/12');
+
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    showLoader(true, 'Uploading tracks 11/12', PRO);
+    expect(calls).toHaveLength(0);
+    expect(headerLoaderText()).toBe('Uploading tracks 11/12');
+  });
+
+  it('changes the text in place in an engine without Animation.finished', () => {
+    vi.stubGlobal('Animation', class {});
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+
+    expect(() => showLoader(true, 'Uploading tracks 10/12', PRO)).not.toThrow();
+
+    expect(calls).toHaveLength(0);
+    expect(ghostBox()).toBeNull();
+    expect(headerLoaderText()).toBe('Uploading tracks 10/12');
+  });
+
+  it('lets a status that arrives with the header take its place directly', () => {
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(false, undefined, PRO);
+    vi.runOnlyPendingTimers();
+
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+
+    expect(calls).toHaveLength(0);
+    expect(headerLoaderText()).toBe('Uploading tracks 9/12');
+  });
+
+  it('moves the text of a status whose header closes and opens again within a frame', () => {
+    setFrameTime(1000);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    // One PRO upload batch closes its loader and the next opens one in the
+    // same task: the header never leaves the screen.
+    showLoader(false, undefined, PRO);
+    showLoader(true, 'Uploading tracks 9/12', 'pro-room-upload-2');
+
+    expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.target).toBe(content());
+    expect(calls[0]?.keyframes).toEqual([
+      { transform: 'translateY(-9px)' },
+      { transform: 'translateY(0)' },
+    ]);
+    expect(calls[0]?.options).toEqual(MOVE);
+  });
+
+  it('lets a status take its place directly once its header left in an earlier frame', () => {
+    setFrameTime(2000);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+    showLoader(false, undefined, PRO);
+    setFrameTime(2016);
+
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+
+    expect(calls).toHaveLength(0);
+    expect(headerLoaderText()).toBe('Uploading tracks 9/12');
   });
 });
 

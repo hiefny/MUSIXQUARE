@@ -583,7 +583,6 @@ const cs: Record<I18nKey, string> = {
   'toast.preparing': 'Připravuje se: {{name}}',
   'toast.file_save_error': 'Chyba při ukládání souboru: {{name}}',
   'toast.preparing_next': 'Připravuje se další skladba... ({{name}})',
-  'toast.preparing_next_pct': 'Připravuje se další skladba... {{pct}} %',
   'toast.op_status': 'Oprávnění {{label}}: {{status}}',
   'toast.file_read_error': 'Chyba při čtení souboru: {{name}}',
   'toast.host_ended_connection': 'Hostitel ukončil připojení',
@@ -658,7 +657,6 @@ const cs: Record<I18nKey, string> = {
   'toast.connection_closing': 'Připojení bylo ztraceno, nastavení se nesynchronizovalo',
   'toast.host_changed_setting': 'Nastavení bylo změněno',
   'toast.session_mismatch': 'Relace se neshodují\nPřenos souboru se zopakuje',
-  'toast.receiving_pct': 'Příjem... {{pct}} %',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Načítá se ukázková skladba ze serveru...',
@@ -688,9 +686,10 @@ const cs: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Vzdálené sdílení se nezdařilo\nZkuste to za chvíli',
   'transfer.preload_fail': 'Předem načtený soubor nelze přehrát, načítá se znovu',
   'transfer.download_finishing': 'Dokončuje se stahování...',
+  'transfer.preparing_next': 'Připravuje se další skladba...',
   'transfer.preparation_delayed':
     'Příprava se zpozdila...\nHostiteli byl odeslán požadavek na obnovení',
-  'transfer.receiving_0pct': 'Příjem... 0 %',
+  'transfer.receiving': 'Příjem...',
   'transfer.check_conn_type': 'Kontroluje se typ připojení...',
   'transfer.preload_pending': 'Čeká se na předběžné načtení: {{name}}',
   'transfer.waiting_recovery': 'Čeká se na obnovení: {{name}}',

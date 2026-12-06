@@ -582,7 +582,6 @@ const uk: Record<I18nKey, string> = {
   'toast.preparing': 'Підготовка: {{name}}',
   'toast.file_save_error': 'Помилка збереження файла: {{name}}',
   'toast.preparing_next': 'Підготовка наступного треку... ({{name}})',
-  'toast.preparing_next_pct': 'Підготовка наступного треку... {{pct}}%',
   'toast.op_status': 'Дозвіл «{{label}}» {{status}}',
   'toast.file_read_error': 'Помилка читання файла: {{name}}',
   'toast.host_ended_connection': 'Хост завершив підключення',
@@ -654,7 +653,6 @@ const uk: Record<I18nKey, string> = {
   'toast.connection_closing': 'З’єднання втрачено, параметр не синхронізовано',
   'toast.host_changed_setting': 'Налаштування змінено',
   'toast.session_mismatch': 'Сеанс не збігається\nПередавання файла буде повторено',
-  'toast.receiving_pct': 'Отримання... {{pct}}%',
 
   // ─── Передавання ─────────────────────────────────────────────────
   'transfer.demo_loading': 'Завантаження демонстраційного треку із сервера...',
@@ -684,8 +682,9 @@ const uk: Record<I18nKey, string> = {
   'share.remote.unavailable': 'Не вдалося виконати віддалений обмін\nСпробуйте трохи пізніше',
   'transfer.preload_fail': 'Не вдалося відтворити попередньо завантажене, перезавантаження',
   'transfer.download_finishing': 'Завершення завантаження...',
+  'transfer.preparing_next': 'Підготовка наступного треку...',
   'transfer.preparation_delayed': 'Підготовка затримується...\nЗапит до хоста на відновлення',
-  'transfer.receiving_0pct': 'Отримання... 0%',
+  'transfer.receiving': 'Отримання...',
   'transfer.check_conn_type': 'Перевірка типу підключення...',
   'transfer.preload_pending': 'Очікування попереднього завантаження: {{name}}',
   'transfer.waiting_recovery': 'Очікування відновлення: {{name}}',

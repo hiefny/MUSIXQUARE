@@ -567,7 +567,6 @@ const bn: Record<I18nKey, string> = {
   'toast.preparing': 'প্রস্তুত হচ্ছে: {{name}}',
   'toast.file_save_error': 'ফাইল সেভ করতে সমস্যা: {{name}}',
   'toast.preparing_next': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... ({{name}})',
-  'toast.preparing_next_pct': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... {{pct}}%',
   'toast.op_status': '{{label}} অনুমতি {{status}}',
   'toast.file_read_error': 'ফাইল পড়তে সমস্যা: {{name}}',
   'toast.host_ended_connection': 'হোস্ট সংযোগটি শেষ করেছেন',
@@ -636,7 +635,6 @@ const bn: Record<I18nKey, string> = {
   'toast.connection_closing': 'সংযোগ বিচ্ছিন্ন হয়েছে, সেটিং সিঙ্ক হয়নি',
   'toast.host_changed_setting': 'সেটিংস পরিবর্তন করা হয়েছে',
   'toast.session_mismatch': 'সেশন মিলছে না\nফাইল পাঠানোর চেষ্টা আবার করা হবে',
-  'toast.receiving_pct': 'গ্রহণ করা হচ্ছে... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'সার্ভার থেকে ডেমো ট্র্যাক লোড হচ্ছে...',
@@ -664,8 +662,9 @@ const bn: Record<I18nKey, string> = {
   'share.remote.unavailable': 'রিমোট শেয়ারিং ব্যর্থ হয়েছে\nএকটু পর আবার চেষ্টা করুন',
   'transfer.preload_fail': 'প্রিলোড করা ফাইল চালানো যায়নি, আবার লোড হচ্ছে',
   'transfer.download_finishing': 'ডাউনলোড শেষ করা হচ্ছে...',
+  'transfer.preparing_next': 'পরের ট্র্যাক প্রস্তুত হচ্ছে...',
   'transfer.preparation_delayed': 'প্রস্তুত হতে দেরি হচ্ছে...\nহোস্টের কাছে পুনরুদ্ধারের অনুরোধ করা হচ্ছে',
-  'transfer.receiving_0pct': 'গ্রহণ করা হচ্ছে... 0%',
+  'transfer.receiving': 'গ্রহণ করা হচ্ছে...',
   'transfer.check_conn_type': 'সংযোগের ধরন পরীক্ষা করা হচ্ছে...',
   'transfer.preload_pending': 'প্রিলোডের অপেক্ষায়: {{name}}',
   'transfer.waiting_recovery': 'পুনরুদ্ধারের অপেক্ষায়: {{name}}',

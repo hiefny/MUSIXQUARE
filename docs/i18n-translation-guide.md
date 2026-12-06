@@ -45,7 +45,7 @@ is missing** — so a complete file must define every key.
    or reorder the letters inside. Preserve the placeholders in each source key;
    examples include:
    `{{cmd}}` `{{code}}` `{{count}}` `{{idx}}` `{{label}}` `{{max}}` `{{msg}}`
-   `{{name}}` `{{pct}}` `{{sec}}` `{{status}}` `{{target}}` `{{time}}`
+   `{{name}}` `{{sec}}` `{{status}}` `{{target}}` `{{time}}`
    `{{usage}}` `{{val}}`
 2. **Preserve `\n` newlines** and any leading/trailing spaces inside multi-line
    messages.

@@ -583,7 +583,6 @@ const hu: Record<I18nKey, string> = {
   'toast.preparing': 'Előkészítés: {{name}}',
   'toast.file_save_error': 'Fájlmentési hiba: {{name}}',
   'toast.preparing_next': 'Következő szám előkészítése... ({{name}})',
-  'toast.preparing_next_pct': 'Következő szám előkészítése... {{pct}}%',
   'toast.op_status': '{{label}} jogosultság: {{status}}',
   'toast.file_read_error': 'Fájlolvasási hiba: {{name}}',
   'toast.host_ended_connection': 'A házigazda megszakította a kapcsolatot',
@@ -661,7 +660,6 @@ const hu: Record<I18nKey, string> = {
   'toast.connection_closing': 'A kapcsolat megszakadt, a beállítás nem szinkronizálódott',
   'toast.host_changed_setting': 'A beállítások módosultak',
   'toast.session_mismatch': 'A munkamenetek nem egyeznek\nA fájlátvitel újraindul',
-  'toast.receiving_pct': 'Fogadás... {{pct}}%',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Bemutatószám betöltése a kiszolgálóról...',
@@ -691,8 +689,9 @@ const hu: Record<I18nKey, string> = {
   'share.remote.unavailable': 'A távoli megosztás sikertelen\nPróbáld újra egy pillanat múlva',
   'transfer.preload_fail': 'Az előtöltött fájl lejátszása sikertelen, újratöltés',
   'transfer.download_finishing': 'Letöltés befejezése...',
+  'transfer.preparing_next': 'Következő szám előkészítése...',
   'transfer.preparation_delayed': 'Az előkészítés késik...\nHelyreállítás kérése a házigazdától',
-  'transfer.receiving_0pct': 'Fogadás... 0%',
+  'transfer.receiving': 'Fogadás...',
   'transfer.check_conn_type': 'Kapcsolattípus ellenőrzése...',
   'transfer.preload_pending': 'Várakozás az előtöltésre: {{name}}',
   'transfer.waiting_recovery': 'Helyreállításra vár: {{name}}',

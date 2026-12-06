@@ -950,7 +950,7 @@ describe('header status line motion', () => {
     pending: boolean;
   }
   const PRO = 'pro-room-upload-1';
-  const MOVE = { duration: 1200, easing: 'cubic-bezier(0.8, 0, 0.2, 1)' };
+  const MOVE = { duration: 1000, easing: 'cubic-bezier(0.08, 0.82, 0.17, 1)' };
   let calls: AnimateCall[] = [];
   let restoreVisibility: () => void = () => undefined;
   let rectSpy: { mockRestore: () => void } | null = null;
@@ -1125,24 +1125,26 @@ describe('header status line motion', () => {
     expect(content().style.clipPath).toBe('');
   });
 
-  it('matches the boot splash rise and the loader fade length', async () => {
+  it("matches the status box's entrance and the loader fade length", async () => {
+    const sheet = await readFile('css/style.css', 'utf8');
     const markup = await readFile('index.html', 'utf8');
-    // The rise with nothing between its values and forwards: no delay added.
-    const rise = markup.match(
-      /\.boot-splash\[data-phase='loader'\] \.boot-splash-mark \{[^}]*boot-splash-mark-rise ([\d.]+)s (cubic-bezier\([^)]*\)) forwards/,
+    // The status box's own entrance: the transform transition of its rule,
+    // the only one that sets its transition (owner decision 2026-12-06).
+    const entrance = sheet.match(
+      /\.header-loading-text \{[^}]*transition:\s*transform ([\d.]+)s (cubic-bezier\([^)]*\))/,
     );
     // The loader's fade, whatever wait the splash gives it.
     const fade = markup.match(
       /\.boot-splash\[data-phase='loader'\] \.boot-splash-spinner \{[^}]*boot-splash-spinner-in ([\d.]+)s ease-out(?: [\d.]+s)? forwards/,
     );
-    expect(rise).not.toBeNull();
+    expect(entrance).not.toBeNull();
     expect(fade).not.toBeNull();
 
     showLoader(true, 'Uploading tracks 9/12', PRO);
     showLoader(true, 'Uploading tracks 10/12', PRO);
     const [move, , fadeIn] = calls;
-    expect(move?.options.duration).toBe(Number(rise![1]) * 1000);
-    expect(move?.options.easing).toBe(rise![2]);
+    expect(move?.options.duration).toBe(Number(entrance![1]) * 1000);
+    expect(move?.options.easing).toBe(entrance![2]);
     expect(fadeIn?.options.duration).toBe(Number(fade![1]) * 1000);
     expect(fadeIn?.options.easing).toBe('ease-out');
     // The loader's wait is not copied (owner decision 2026-12-06): the new

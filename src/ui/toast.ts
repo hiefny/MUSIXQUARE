@@ -286,17 +286,20 @@ function getLoadingTextContent(loadingText: HTMLElement | null): HTMLElement | n
 
 // The compact sidebar shows the status on up to two lines, vertically centred
 // on the wordmark's place (owner decision 2026-12-06). When a showing status
-// changes its line count, its first line glides to its new centre on the boot
-// splash's rise (index.html boot-splash-mark-rise, owner decision 2026-11-15;
-// toast.test.ts pins the parity). A new second line fades in from the moment
-// it comes, over the splash loader's fade (boot-splash-spinner-in) but without
-// its wait, and a leaving second line goes with the text it belonged to: a
-// status's words, such as a PRO upload count, move between the lines, so a
-// line that waited would hide them and one that lingered would show them
-// twice (owner decision 2026-12-06). Only the compact sidebar wraps the
-// status, so elsewhere its line count never changes and nothing moves.
-const STATUS_LINE_MOVE_MS = 1200;
-const STATUS_LINE_MOVE_EASING = 'cubic-bezier(0.8, 0, 0.2, 1)';
+// changes its line count, its first line glides to its new centre on the
+// status box's own entrance (css/style.css, the transform transition of
+// .header-loading-text; owner decision 2026-12-06, App 9.0.856), which starts
+// at once, as the text changes at once; the boot splash's rise it followed
+// before held the line still for 0.4 s. toast.test.ts pins the parity. A new
+// second line fades in from the moment it comes, over the splash loader's
+// fade (boot-splash-spinner-in) but without its wait, and a leaving second
+// line goes with the text it belonged to: a status's words, such as a PRO
+// upload count, move between the lines, so a line that waited would hide them
+// and one that lingered would show them twice (owner decision 2026-12-06).
+// Only the compact sidebar wraps the status, so elsewhere its line count never
+// changes and nothing moves.
+const STATUS_LINE_MOVE_MS = 1000;
+const STATUS_LINE_MOVE_EASING = 'cubic-bezier(0.08, 0.82, 0.17, 1)';
 const STATUS_LINE_FADE_MS = 350;
 const STATUS_LINE_FADE_EASING = 'ease-out';
 

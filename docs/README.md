@@ -96,6 +96,30 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.856 / v856 train: the compact sidebar's header status starts its line move at once, on the status box's own
+  entrance curve (2026-12-06 to 2026-12-07)](design/app-9-0-856-train-2026-12-06.md): not yet deployed. From the branch
+  `agent/app-9-0-856-status-line-ease` (the test `be8c1a22`, the change `c3dde03c` and the version bump `5fb8bd56` over
+  main `584e765f`, #672); target `app` (5 App runtime paths against production `5e5f5f51`: `src/ui/toast.ts` and four
+  version mirrors; the other five Workers 0, no dependency change), the App build floor stays 851. After 9.0.855 went
+  live, the owner found that when the compact sidebar's status changed between one and two lines, its line began to move
+  only a long while later: the 9.0.855 move (the boot splash's 1.2 s `cubic-bezier(0.8, 0, 0.2, 1)` rise) covers under
+  1px of its 9px in its first 0.41 s. Of five moves the release operator previewed side by side on a copy of the app's
+  status box, the owner chose on 2026-12-06 the status box's own entrance curve, as consistent with the motion already
+  in the app: the line now moves from the moment the text changes, over 1 s on `cubic-bezier(0.08, 0.82, 0.17, 1)`, and
+  the rest of the 9.0.855 motion stays. RO-55 now names the `.header-loading-text` transform transition in
+  `css/style.css` as the move's source (records stay 53), pinned by the renamed parity test. The test came first (4 of
+  83 `toast.test.ts` tests failed on the 9.0.855 `toast.ts`), and an independent review confirmed no finding. In the
+  real app at `c3dde03c` (844x390 compact landscape, English PRO upload statuses, 12 switches in Playwright's Chromium
+  headless shell and WebKit 27.2), every frame sat on the new curve: the line moved from the first frame that drew the
+  new text, passed 1px by 27 ms and half its 9px at 64.4 to 74.9 ms, and ended at 991.2 to 1001.8 ms; a new second line
+  was fully shown at 343 to 350 ms. The final local gate at the bump `5fb8bd56` (2026-12-06 23:02 to 2026-12-07 00:15
+  KST) passed all 77 steps (unit 831 files / 20,957 passed, 1 skipped; Chromium 36 related files 446 passed / 3 skipped;
+  WebKit lane 282 passed / 34 skipped; WebKit service-worker smoke 1; `candidate` 20 passed / 11 skipped; critical E2E
+  101). Left as limits: nothing was checked on a real iPhone (an iPhone landscape check of the new move stays open and
+  can go with the 9.0.855 one); the parity test reads only the base `.header-loading-text` rule, so it would miss a
+  transition later added to the compact sidebar's or the `header.loading` rule (the review's one finding, judged
+  optional hardening); the new curve moves 1.4px in its first 60 Hz frame (the 9.0.855 move's largest frame step was
+  0.6px), judged fine in the preview and the measurement.
 - [App 9.0.855 / v855 train: the header status drops its running percent, wraps to two lines with the boot splash's
   rise and fade in the compact sidebar, and that sidebar always shows its wordmark with matched top and bottom gaps
   (2026-12-05 to 2026-12-06)](design/app-9-0-855-train-2026-12-06.md): deployed on 2026-12-06 at 19:49 KST

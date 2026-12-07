@@ -96,6 +96,7 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.857 / v857 train](design/app-9-0-857-train-2026-12-07.md) covers persistent PRO file playback while a signed-in listener's account is attaching. The current track can download and follow a server COMMIT during the transition. Queue edits still require the current account session. The report includes the reproducing tests and branch verification.
 - [App 9.0.856 / v856 train: the compact sidebar's header status starts its line move at once, on the status box's own
   entrance curve (2026-12-06 to 2026-12-07)](design/app-9-0-856-train-2026-12-06.md): deployed on 2026-12-07
   at 04:18 KST (Release 47690439514 attempt 1, App `e2564594` to `26d22042`, PR #673 squash `f0a85a00`), from the branch

@@ -120,9 +120,10 @@ export function registerProRoomMediaHooks(hooks: ProRoomMediaHooks | null): void
 }
 
 /**
- * Revoke the current account-bound hook generation without destroying the
- * room runtime's hook implementation. Capture and every global handler fail
- * closed until the exact returned transition is renewed.
+ * Revoke the current account-bound mutation hook generation without destroying
+ * the room runtime's hook implementation. Queue mutation handlers and captured
+ * mutation sessions fail closed until the exact returned transition is renewed,
+ * while room-presence persistent file resolution and preload hooks remain live.
  */
 export function invalidateProRoomMediaHookSession(): ProRoomMediaHookRenewal | null {
   pendingMediaHookRenewal = null;
@@ -233,19 +234,19 @@ export function handleProRoomTrackReorder(
 }
 
 export function resolveProRoomPlaylistFile(queueItemId: QueueItemId): Promise<File | null> | null {
-  return activeMediaHookSession?.hooks.resolveFile(queueItemId) ?? null;
+  return registeredMediaHooks?.resolveFile(queueItemId) ?? null;
 }
 
 export function preloadProRoomPlaylistFile(queueItemId: QueueItemId): Promise<File | null> | null {
-  return activeMediaHookSession?.hooks.preloadFile?.(queueItemId) ?? null;
+  return registeredMediaHooks?.preloadFile?.(queueItemId) ?? null;
 }
 
 export function hasProRoomPlaylistFilePreload(queueItemId: QueueItemId): boolean {
-  return activeMediaHookSession?.hooks.hasPreloadedFile?.(queueItemId) ?? false;
+  return registeredMediaHooks?.hasPreloadedFile?.(queueItemId) ?? false;
 }
 
 export function cancelProRoomPlaylistFilePreload(queueItemId?: QueueItemId): void {
-  activeMediaHookSession?.hooks.cancelPreload?.(queueItemId);
+  registeredMediaHooks?.cancelPreload?.(queueItemId);
 }
 
 /**
@@ -254,9 +255,9 @@ export function cancelProRoomPlaylistFilePreload(queueItemId?: QueueItemId): voi
  * resolves and validates the canonical R2 source before returning any bytes.
  */
 export function isProRoomPersistentPlaylistFile(queueItemId: QueueItemId): boolean {
-  return activeMediaHookSession?.hooks.handlesPersistentFile?.(queueItemId) ?? false;
+  return registeredMediaHooks?.handlesPersistentFile?.(queueItemId) ?? false;
 }
 
 export function cancelProRoomPlaylistFileResolution(): void {
-  activeMediaHookSession?.hooks.cancelFileResolution?.();
+  registeredMediaHooks?.cancelFileResolution?.();
 }

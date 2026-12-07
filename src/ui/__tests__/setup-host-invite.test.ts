@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   toString: vi.fn(),
@@ -22,6 +22,7 @@ import {
   resetHostInviteVisual,
   revealHostInviteQr,
 } from '../setup-host-invite.ts';
+import { cancelSetupQrSpinnerPause } from '../setup-qr-spinner.ts';
 
 function renderStage(): void {
   document.body.innerHTML = `
@@ -37,6 +38,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   renderStage();
   resetHostInviteVisual();
+});
+
+// A pending 250 ms pause timer can fire after jsdom teardown and throw "window is not defined".
+afterEach(async () => {
+  const spinner = document.querySelector<HTMLElement>('.setup-host-qr-loading-spinner');
+  cancelSetupQrSpinnerPause(spinner);
+  // A test that calls vi.resetModules() arms it through a fresh copy of the module.
+  (await import('../setup-qr-spinner.ts')).cancelSetupQrSpinnerPause(spinner);
 });
 
 describe('host setup invitation QR', () => {
@@ -440,5 +449,23 @@ describe('host setup invitation QR', () => {
     } finally {
       vi.doUnmock('qrcode');
     }
+  });
+
+  it('leaves no spinner pause pending after a test, from either copy of the module', async () => {
+    vi.useFakeTimers();
+    // Runs after the afterEach hooks.
+    onTestFinished(() => {
+      try {
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+    finishHostInviteLoading();
+    vi.resetModules();
+    const invite = await import('../setup-host-invite.ts');
+    invite.resetHostInviteVisual();
+    invite.finishHostInviteLoading();
+    expect(vi.getTimerCount()).toBe(2);
   });
 });

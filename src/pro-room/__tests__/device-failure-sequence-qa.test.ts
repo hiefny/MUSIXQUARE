@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
+import { log } from '../../core/log.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import {
@@ -998,6 +999,40 @@ describe('device failure across authority caches and permission transitions', ()
     expect(decoder.load).toHaveBeenCalledTimes(1);
     expect(getState('files.current')?.queueItemId).toBe(HEALTHY);
     expect(h.applied).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves and applies a server COMMIT for an unloaded PRO file while account mutation hooks are invalidated, without logging missing-file warnings', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(log, 'warn');
+    const target = items[1]!;
+    setState('playlist.items', [items[0]!, { ...target, file: undefined }]);
+    const resolveFile = vi.fn(async (queueItemId: QueueItemId) => {
+      if (queueItemId !== HEALTHY) return null;
+      setState('playlist.items', items);
+      return target.file!;
+    });
+    registerProRoomMediaHooks({
+      addFiles: () => false,
+      addYouTube: () => false,
+      updateTrackMetadata: () => false,
+      removeTracks: () => false,
+      reorderTrack: () => false,
+      resolveFile,
+      handlesPersistentFile: () => true,
+    });
+    const renewal = invalidateProRoomMediaHookSession();
+    expect(renewal).not.toBeNull();
+
+    const h = harness(checkpoint(HEALTHY, 9));
+    h.commit(checkpoint(HEALTHY, 10), 'transition_entry_commit');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(resolveFile).toHaveBeenCalledOnce();
+    expect(resolveFile).toHaveBeenCalledWith(HEALTHY);
+    expect(decoder.load).toHaveBeenCalledOnce();
+    expect(getState('files.current')?.queueItemId).toBe(HEALTHY);
+    expect(h.applied).toHaveBeenCalledOnce();
+    expect(warn).not.toHaveBeenCalledWith('[Playlist] No file for queue item', HEALTHY);
   });
 });
 

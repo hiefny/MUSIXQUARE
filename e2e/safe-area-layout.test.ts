@@ -1122,9 +1122,11 @@ for (const sample of [
 // While a loader shows, the header's progress bar for screen readers
 // (src/ui/toast.ts) is an empty element over the fill's full extent. The fill
 // is scaled with the value and the bar never is: NVDA follows a bar by its
-// box, and an empty box is offscreen to it and to touch exploration. The bar
-// paints nothing in any palette, takes no pointer and stays below the
-// header's controls, so a tap or touch exploration over them lands on them.
+// box, and an empty box is offscreen to it. The bar paints nothing in any
+// palette, takes no pointer and stays below the header's controls, so a tap
+// or touch exploration over them lands on them. Taking no pointer also keeps
+// it out of Chromium's accessibility hit test, so touch exploration over the
+// header's empty space finds the header, not the bar.
 const progressBarCases: ViewportCase[] = [
   ...cases,
   {

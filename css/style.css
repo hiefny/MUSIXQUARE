@@ -966,15 +966,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The progress bar screen readers hear while a loader shows: src/ui/toast.ts
      gives it its role and value, and the fill beside it only paints. It lies
      over the fill's full extent and is never transformed, so its box keeps
-     its size and place whatever the value: NVDA tracks a bar by where its box
-     is centred, and the scaled fill's box, empty at 0, was offscreen to it
-     and to touch exploration. It paints nothing in any palette, takes no
-     pointer and stays below the logo, the account pill and Help. Its z-index
-     is below the fill's, so it is painted before the fill: the fill is its
-     own compositing layer (will-change), and an empty box painted over it
-     got a layer of its own, the controls painted after it joined that
-     layer, and the account pill's edge and text shifted by a colour level
-     or two. */
+     its size and place whatever the value: NVDA tracks a bar's value by where
+     its box is centred, and the scaled fill's box, empty at 0, was offscreen
+     to it. It paints nothing in any palette and stays below the logo, the
+     account pill and Help. Like the fill, it takes no pointer, and Chromium's
+     accessibility hit test skips a box that takes none (measured through
+     Windows hit tests; TalkBack in Chrome asks the same one): exploring the
+     header by touch, or with NVDA's mouse tracking, finds the header, not the
+     bar, as it did before the bar. Swiping and browse mode reach it. Reaching
+     it by touch would need the header content above it (.header-safe-content)
+     to let pointers through everywhere but its controls. Its z-index is below
+     the fill's, so it is painted before the fill: the fill is its own
+     compositing layer (will-change), and an empty box painted over it got a
+     layer of its own, the controls painted after it joined that layer, and
+     the account pill's edge and text shifted by a colour level or two. */
   .header-progress {
     position: absolute;
     top: 0;

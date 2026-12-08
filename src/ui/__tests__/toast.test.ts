@@ -32,8 +32,8 @@ function expectHeaderProgress(percent: number): void {
 // The bar is its own empty element (#header-progress) over the fill's full
 // extent, never the fill: the fill is scaled with the value, and a box that
 // grows and moves with the value makes NVDA speak every whole percent, while
-// an empty one at 0 is offscreen to it and to touch exploration. These are
-// the attributes the bar carries while a loader shows.
+// an empty one at 0 is offscreen to it. These are the attributes the bar
+// carries while a loader shows.
 const PROGRESS_ARIA = [
   'role',
   'aria-labelledby',
@@ -2347,9 +2347,9 @@ describe('header progress bar', () => {
   });
 
   // NVDA keys a progress bar's last reported value by the bar's box, and an
-  // empty box is offscreen to it and to touch exploration. The fill is scaled
-  // with the value, so the bar is a separate element whose box CSS alone
-  // sets: the frame loop and the reset move the fill and never touch the bar.
+  // empty box is offscreen to it. The fill is scaled with the value, so the
+  // bar is a separate element whose box CSS alone sets: the frame loop and
+  // the reset move the fill and never touch the bar.
   it('keeps the progress bar element unstyled while only the fill moves', () => {
     const raf = installAnimationFrameHarness();
     const bar = document.getElementById('header-progress')!;

@@ -519,11 +519,13 @@ function setStatusText(
  * remembers a bar's last reported value by where its box is centred: on the
  * fill, whose box grew and moved with the value, every whole percent was
  * spoken instead of each 10 percent, and at 0 the empty box was offscreen, so
- * NVDA passed over the indeterminate bar and touch exploration could not reach
- * it (the box measured on Chromium through Windows UI Automation). The bar's
- * box is the fill's full extent, which no value changes (css/style.css). A
- * copy of the header markup without the element, such as an older test
- * fixture, keeps its fill and exposes no progress bar.
+ * NVDA passed over the indeterminate bar (the box measured on Chromium through
+ * Windows UI Automation). The bar's box is the fill's full extent, which no
+ * value changes (css/style.css). Like the fill, the bar takes no pointer, so
+ * exploring the header by touch, or with NVDA's mouse tracking, finds the
+ * header and not the bar; swiping and browse mode reach it. A copy of the
+ * header markup without the element, such as an older test fixture, keeps its
+ * fill and exposes no progress bar.
  */
 function syncHeaderProgressSemantics(progressBar: HTMLElement, holder: LoaderHolder | null): void {
   if (!holder) {

@@ -933,6 +933,28 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.15;
   }
 
+  /* The progress bar screen readers hear while a loader shows: src/ui/toast.ts
+     gives it its role and value, and the fill beside it only paints. It lies
+     over the fill's full extent and is never transformed, so its box keeps
+     its size and place whatever the value: NVDA tracks a bar by where its box
+     is centred, and the scaled fill's box, empty at 0, was offscreen to it
+     and to touch exploration. It paints nothing in any palette, takes no
+     pointer and stays below the logo, the account pill and Help. Its z-index
+     is below the fill's, so it is painted before the fill: the fill is its
+     own compositing layer (will-change), and an empty box painted over it
+     got a layer of its own, the controls painted after it joined that
+     layer, and the account pill's edge and text shifted by a colour level
+     or two. */
+  .header-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
   /* Shared indeterminate loader: Google's Material circular progress
      (Material Components Web 14, @material/circular-progress, MIT;
      THIRD-PARTY-NOTICES.md), the owner's choice of 2026-11-16, drawn on our

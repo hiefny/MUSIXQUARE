@@ -39,8 +39,11 @@ const HEADER_LOADING_INDICATOR_SELECTOR =
 const HEADER_PROGRESS_TAU_MS = 160;
 const HEADER_PROGRESS_FRAME_MS = 1000 / 60;
 const HEADER_PROGRESS_EPSILON = 0.05;
-// While a loader shows, the fill is a progress bar named by the status text.
-// index.html gives the fill no role, so an idle header exposes no progress bar.
+// While a loader shows, #header-progress is a progress bar named by the status
+// text. It is an empty element over the fill's full extent whose box CSS alone
+// sets; the fill beside it only paints. index.html gives it no role, so an
+// idle header exposes no progress bar.
+const HEADER_PROGRESS_BAR_ID = 'header-progress';
 const HEADER_PROGRESS_LABEL_ID = 'header-loading-text';
 const HEADER_PROGRESS_ARIA = [
   'role',
@@ -502,33 +505,44 @@ function setStatusText(
 
 /**
  * Since App 9.0.855 the status words carry no percent, so only the fill shows
- * how far a load has come. While a loader shows, the fill is a progress bar
- * named by the status: indeterminate until the foreground holder reports
- * progress, then that holder's whole percent, rounded down so that 100 comes
- * only when a holder reports it (PRO transfers and the operator uplink keep
- * 100 for completion). The value follows the holder's target, never a frame
- * of the fill's motion, and is written only when the whole percent changes:
- * NVDA beeps by default on each change of a progress bar's value, and a write
- * of the same value still queues a mutation. Attribute reads only, no layout.
+ * how far a load has come. While a loader shows, #header-progress is a
+ * progress bar named by the status: indeterminate until the foreground holder
+ * reports progress, then that holder's whole percent, rounded down so that 100
+ * comes only when a holder reports it (PRO transfers and the operator uplink
+ * keep 100 for completion). The value follows the holder's target, never a
+ * frame of the fill's motion, and is written only when the whole percent
+ * changes: NVDA beeps by default on each change of a progress bar's value, and
+ * a write of the same value still queues a mutation. Attribute reads only, no
+ * layout.
+ *
+ * The bar is not the fill. The fill is scaled with the value, and NVDA
+ * remembers a bar's last reported value by where its box is centred: on the
+ * fill, whose box grew and moved with the value, every whole percent was
+ * spoken instead of each 10 percent, and at 0 the empty box was offscreen, so
+ * NVDA passed over the indeterminate bar and touch exploration could not reach
+ * it (the box measured on Chromium through Windows UI Automation). The bar's
+ * box is the fill's full extent, which no value changes (css/style.css). A
+ * copy of the header markup without the element, such as an older test
+ * fixture, keeps its fill and exposes no progress bar.
  */
-function syncHeaderProgressSemantics(progressBg: HTMLElement, holder: LoaderHolder | null): void {
+function syncHeaderProgressSemantics(progressBar: HTMLElement, holder: LoaderHolder | null): void {
   if (!holder) {
-    for (const name of HEADER_PROGRESS_ARIA) progressBg.removeAttribute(name);
+    for (const name of HEADER_PROGRESS_ARIA) progressBar.removeAttribute(name);
     return;
   }
-  if (progressBg.getAttribute('role') !== 'progressbar') {
-    progressBg.setAttribute('role', 'progressbar');
-    progressBg.setAttribute('aria-labelledby', HEADER_PROGRESS_LABEL_ID);
-    progressBg.setAttribute('aria-valuemin', '0');
-    progressBg.setAttribute('aria-valuemax', '100');
+  if (progressBar.getAttribute('role') !== 'progressbar') {
+    progressBar.setAttribute('role', 'progressbar');
+    progressBar.setAttribute('aria-labelledby', HEADER_PROGRESS_LABEL_ID);
+    progressBar.setAttribute('aria-valuemin', '0');
+    progressBar.setAttribute('aria-valuemax', '100');
   }
   if (!holder.progressKnown) {
-    progressBg.removeAttribute('aria-valuenow');
+    progressBar.removeAttribute('aria-valuenow');
     return;
   }
   const value = String(Math.floor(holder.percent));
-  if (progressBg.getAttribute('aria-valuenow') !== value) {
-    progressBg.setAttribute('aria-valuenow', value);
+  if (progressBar.getAttribute('aria-valuenow') !== value) {
+    progressBar.setAttribute('aria-valuenow', value);
   }
 }
 
@@ -540,11 +554,10 @@ function renderLoader(holder: LoaderHolder, animateText = true): void {
   const loadingText = document.getElementById('header-loading-text');
   const loadingTextContent = getLoadingTextContent(loadingText);
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
+  const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
   if (loadingTextContent) setStatusText(loadingText, loadingTextContent, holder.text, animateText);
-  if (progressBg) {
-    setHeaderProgressTarget(progressBg, holder.percent);
-    syncHeaderProgressSemantics(progressBg, holder);
-  }
+  if (progressBg) setHeaderProgressTarget(progressBg, holder.percent);
+  if (progressBar) syncHeaderProgressSemantics(progressBar, holder);
 }
 
 export function updateLoader(percent: number, id?: string): void {
@@ -643,7 +656,8 @@ export function showLoader(
     header?.classList.remove('loading');
     // The progress bar ends with the last holder; the 400 ms reset below only
     // repaints the fading fill.
-    if (progressBg) syncHeaderProgressSemantics(progressBg, null);
+    const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
+    if (progressBar) syncHeaderProgressSemantics(progressBar, null);
     setManagedTimer(
       'loader-reset',
       () => {

@@ -1221,6 +1221,10 @@
 
     <header id="main-header">
       <div class="header-progress-bg" id="header-progress-bg"></div>
+      <!-- While a loader shows, the progress bar screen readers hear
+           (src/ui/toast.ts): an empty box over the fill's full extent that
+           never moves or scales, unlike the fill beside it. -->
+      <div class="header-progress" id="header-progress"></div>
 
       <div class="header-safe-content">
         <div class="header-content-wrapper">

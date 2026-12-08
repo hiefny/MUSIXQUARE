@@ -205,4 +205,20 @@
       right: 29px;
     }
   }
+
+  /* A cut status's count ends its second line, on the left in right-to-left
+     text. */
+  html[dir='rtl'] .header-loading-text-words::before {
+    float: left;
+  }
+
+  html[dir='rtl'] .header-loading-text-room {
+    float: left;
+    clear: left;
+  }
+
+  html[dir='rtl'] .header-loading-text-count {
+    right: auto;
+    left: 0;
+  }
 }

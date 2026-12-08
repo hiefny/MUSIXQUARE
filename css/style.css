@@ -1637,6 +1637,54 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: keep-all;
   }
 
+  /* A status that ends in a count keeps the count whole when it would be
+     cut (owner decision 2026-12-08): src/ui/toast.ts writes this layout only
+     then, so a status that fits keeps its plain text and looks as before.
+     The words carry the whole status. An empty float one 18px line tall
+     holds the first line clear, so the room for the count, which clears it,
+     takes the end of the second line: the first line keeps its full width,
+     and the words end in the ellipsis before the room. A word that does not
+     fit beside the room breaks there instead of leaving the line empty. The
+     count shows over its room, the space before it included; the copy of
+     the count the words carry sits past the clamp. */
+  .header-loading-text-content[data-status-count] {
+    position: relative;
+  }
+
+  .header-loading-text-words {
+    display: block;
+    overflow-wrap: break-word;
+  }
+
+  .header-loading-text-words::before {
+    content: '';
+    float: right;
+    width: 0;
+    height: 18px;
+  }
+
+  .header-loading-text-room {
+    float: right;
+    clear: right;
+    visibility: hidden;
+    white-space: pre;
+  }
+
+  .header-loading-text-room::before {
+    content: attr(data-count);
+  }
+
+  .header-loading-text-count {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    white-space: pre;
+  }
+
+  .header-loading-text-count::before {
+    content: attr(data-count);
+  }
+
   /* --- Loading Active State (Applied to <header>) --- */
   /* Only the logo yields to the loader. The account pill and help button stay
      usable, and the progress fill runs behind them. */

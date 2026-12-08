@@ -812,21 +812,22 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
   });
 }
 
-// Header status lines (owner decisions 2026-12-06). The compact sidebar's 155px
-// status rail, the wordmark's place, wraps a long status to two lines; above
-// two it ends with the ellipsis. The sidebar keeps its wordmark down to the
-// 180px sliver (the icon row starts at 360px), so the rail stays free; in that
-// sliver the wordmark yields and the status yields with it (below). Phones and
-// wide headers keep one line.
+// Header status lines (owner decisions 2026-12-06, owner request 2026-12-08).
+// Every layout wraps a status that does not fit to a second 18px line, between
+// words, and ends a longer one with an ellipsis on the second line. The lines
+// sit in the middle of the status's rail: the compact sidebar's 155px rail of
+// 54px (the wordmark's place) and the 60px header row of phones and wide
+// headers. The sidebar keeps its wordmark down to the 180px sliver (the icon
+// row starts at 360px), so the rail stays free; in that sliver the wordmark
+// yields and the status yields with it (below).
 const STATUS_SHORT = 'Receiving...';
-const STATUS_TWO_LINES = 'Download wird abgeschlossen...';
-const STATUS_LONG = 'Waiting for preload: Artist Name - Song 1.mp3';
+const STATUS_WORDS = 'Waiting for preload: Artist Name - Song 1.mp3';
 // ko share.remote.waiting: without keep-all it broke as "...있어" / "요...".
 const STATUS_KOREAN = '원격 파일을 기다리고 있어요...';
-const statusLineCases: { sample: ViewportCase; twoLines: boolean }[] = [
-  { sample: cases.find(({ name }) => name === 'phone landscape')!, twoLines: true },
-  { sample: cases.find(({ name }) => name === 'RTL phone landscape')!, twoLines: true },
-  { sample: cases.find(({ name }) => name === 'short compact window')!, twoLines: true },
+const statusLineCases: { sample: ViewportCase; rail: number }[] = [
+  { sample: cases.find(({ name }) => name === 'phone landscape')!, rail: 54 },
+  { sample: cases.find(({ name }) => name === 'RTL phone landscape')!, rail: 54 },
+  { sample: cases.find(({ name }) => name === 'short compact window')!, rail: 54 },
   {
     sample: {
       name: 'phone landscape under a browser toolbar',
@@ -834,14 +835,25 @@ const statusLineCases: { sample: ViewportCase; twoLines: boolean }[] = [
       height: 342,
       insets: phoneLandscape,
     },
-    twoLines: true,
+    rail: 54,
   },
-  { sample: cases.find(({ name }) => name === 'phone portrait')!, twoLines: false },
-  { sample: cases.find(({ name }) => name === 'wide iPad')!, twoLines: false },
+  { sample: cases.find(({ name }) => name === 'phone portrait')!, rail: 60 },
+  {
+    sample: {
+      name: 'short phone portrait',
+      width: 375,
+      height: 667,
+      insets: { top: 20, right: 0, bottom: 0, left: 0 },
+    },
+    rail: 60,
+  },
+  { sample: { name: 'narrow phone portrait', width: 360, height: 780, insets: none }, rail: 60 },
+  { sample: cases.find(({ name }) => name === 'wide iPad')!, rail: 60 },
+  { sample: cases.find(({ name }) => name === 'short wide iPad')!, rail: 60 },
 ];
 
-for (const { sample, twoLines } of statusLineCases) {
-  test(`keeps the header status on ${twoLines ? 'up to two lines' : 'one line'} (${sample.name})`, async ({
+for (const { sample, rail } of statusLineCases) {
+  test(`keeps the header status on up to two lines in the middle of its rail (${sample.name})`, async ({
     page,
   }) => {
     await mount(page, sample);
@@ -863,65 +875,120 @@ for (const { sample, twoLines } of statusLineCases) {
           clippedBelow: node.scrollHeight > node.clientHeight + 1,
           clippedAcross: node.scrollWidth > node.clientWidth + 1,
           whiteSpace: getComputedStyle(node).whiteSpace,
-          // How far the first tab the layout shows sits below the status.
-          clearOfNav:
-            [...document.querySelectorAll('.bottom-nav .nav-item')]
-              .find((tab) => getComputedStyle(tab).display !== 'none')!
-              .getBoundingClientRect().top - box.bottom,
+          // How far the first tab the layout shows sits below the status (the
+          // wide layouts show no tab bar).
+          clearOfNav: (() => {
+            const tab = [...document.querySelectorAll('.bottom-nav .nav-item')].find(
+              (item) => item.getClientRects().length > 0,
+            );
+            return tab ? tab.getBoundingClientRect().top - box.bottom : null;
+          })(),
         };
       }, text);
+    // Whole words, repeated until the status takes a second line (`lines` 2)
+    // or a third one, which the clamp hides (`lines` 3).
+    const wordsFilling = (words: string, lines: 2 | 3) =>
+      content.evaluate(
+        (node, { words, lines }) => {
+          const parts = words.split(' ');
+          let text = '';
+          for (let index = 0; index < 400; index += 1) {
+            text = `${text}${text ? ' ' : ''}${parts[index % parts.length]}`;
+            node.textContent = text;
+            const taller = node.getBoundingClientRect().height > 19;
+            if (lines === 2 ? taller : node.scrollHeight > node.clientHeight + 1) return text;
+          }
+          throw new Error(`no ${lines} lines from "${words}"`);
+        },
+        { words, lines },
+      );
 
     const short = await measure(STATUS_SHORT);
     expect(short.clippedBelow).toBe(false);
     expect(short.clippedAcross).toBe(false);
+    expect(short.height, 'a short status takes one 18px line').toBeCloseTo(18, 0);
+    expect(short.top, `one line sits in the middle of the ${rail}px rail`).toBeCloseTo(
+      (rail - 18) / 2,
+      0,
+    );
 
-    const two = await measure(STATUS_TWO_LINES);
-    const long = await measure(STATUS_LONG);
-    if (twoLines) {
-      expect(short.height, 'a short status takes one 18px line').toBeCloseTo(18, 0);
-      expect(short.top, 'one line sits in the middle of the 54px rail').toBeCloseTo(18, 0);
-      expect(two.height, 'two whole lines').toBeCloseTo(36, 0);
-      expect(two.top, 'two lines sit in the middle of the 54px rail').toBeCloseTo(9, 0);
-      expect(two.bottom).toBeCloseTo(9, 0);
-      expect(two.clippedBelow, 'no third line hides below the second').toBe(false);
-      expect(two.clippedAcross, 'words never break or run past the rail').toBe(false);
-      expect(two.clearOfNav, 'two lines stay clear of the first tab').toBeGreaterThanOrEqual(0);
-      expect(long.height, 'a longer status stops at two lines').toBeCloseTo(36, 0);
-      expect(long.clippedBelow, 'the rest of a longer status is clamped').toBe(true);
+    const twoText = await wordsFilling(STATUS_WORDS, 2);
+    const two = await measure(twoText);
+    expect(two.whiteSpace).toBe('normal');
+    expect(two.height, 'two whole lines').toBeCloseTo(36, 0);
+    expect(two.top, `two lines sit in the middle of the ${rail}px rail`).toBeCloseTo(
+      (rail - 36) / 2,
+      0,
+    );
+    expect(two.bottom).toBeCloseTo((rail - 36) / 2, 0);
+    expect(two.clippedBelow, 'no third line hides below the second').toBe(false);
+    expect(two.clippedAcross, 'words never break or run past the rail').toBe(false);
+    expect(two.clearOfNav ?? 0, 'two lines stay clear of the first tab').toBeGreaterThanOrEqual(0);
 
-      if (sample.direction !== 'rtl') {
-        // Korean may break between any two syllables; the wrapped status
-        // keeps its words whole and breaks at a space.
-        await page.evaluate(() => {
-          document.documentElement.lang = 'ko';
-        });
-        const korean = await content.evaluate((node, value) => {
-          node.textContent = value;
-          const text = node.firstChild as Text;
-          const range = document.createRange();
-          let firstTop: number | null = null;
-          let breakAt = -1;
-          for (let index = 0; index < value.length; index += 1) {
-            range.setStart(text, index);
-            range.setEnd(text, index + 1);
-            const rect = range.getBoundingClientRect();
-            if (rect.width === 0) continue;
-            if (firstTop === null) firstTop = rect.top;
-            else if (rect.top > firstTop + 9) {
-              breakAt = index;
-              break;
-            }
+    const long = await measure(await wordsFilling(STATUS_WORDS, 3));
+    expect(long.height, 'a longer status stops at two lines').toBeCloseTo(36, 0);
+    expect(long.clippedBelow, 'the rest of a longer status is clamped').toBe(true);
+
+    // The line motion lays a copy of the status box over it (addStatusGhost in
+    // src/ui/toast.ts): the copy takes the box's own rules, so its lines fall
+    // exactly on the status's, in the sidebar's rail and the full-height
+    // header box alike.
+    const ghostOffset = await content.evaluate((node, value) => {
+      node.textContent = value;
+      const box = node.parentElement!;
+      const copy = box.cloneNode(false) as HTMLElement;
+      copy.removeAttribute('id');
+      copy.setAttribute('aria-hidden', 'true');
+      copy.classList.add('header-loading-text-ghost');
+      const text = document.createElement('span');
+      text.className = 'header-loading-text-content';
+      text.textContent = value;
+      copy.append(text);
+      box.after(copy);
+      const status = node.getBoundingClientRect();
+      const ghost = text.getBoundingClientRect();
+      copy.remove();
+      return [
+        ghost.left - status.left,
+        ghost.top - status.top,
+        ghost.width - status.width,
+        ghost.height - status.height,
+      ];
+    }, twoText);
+    expect(ghostOffset).toEqual([0, 0, 0, 0]);
+
+    if (sample.direction !== 'rtl') {
+      // Korean may break between any two syllables; the wrapped status keeps
+      // its words whole and breaks at a space. The Korean face loads once
+      // Korean text shows, before the words are counted.
+      await content.evaluate(async (node, value) => {
+        document.documentElement.lang = 'ko';
+        node.textContent = value;
+        node.getBoundingClientRect();
+        await document.fonts.ready;
+      }, STATUS_KOREAN);
+      const koreanText = await wordsFilling(STATUS_KOREAN, 2);
+      const korean = await content.evaluate((node, value) => {
+        node.textContent = value;
+        const text = node.firstChild as Text;
+        const range = document.createRange();
+        let firstTop: number | null = null;
+        let breakAt = -1;
+        for (let index = 0; index < value.length; index += 1) {
+          range.setStart(text, index);
+          range.setEnd(text, index + 1);
+          const rect = range.getBoundingClientRect();
+          if (rect.width === 0) continue;
+          if (firstTop === null) firstTop = rect.top;
+          else if (rect.top > firstTop + 9) {
+            breakAt = index;
+            break;
           }
-          return { height: node.getBoundingClientRect().height, before: value.slice(0, breakAt) };
-        }, STATUS_KOREAN);
-        expect(korean.height, 'two whole lines').toBeCloseTo(36, 0);
-        expect(korean.before, `the second line starts after "${korean.before}"`).toMatch(/ $/u);
-      }
-    } else {
-      expect(two.whiteSpace).toBe('nowrap');
-      expect(two.height, 'one line').toBeCloseTo(short.height, 0);
-      expect(long.height, 'one line').toBeCloseTo(short.height, 0);
-      expect(long.clippedBelow).toBe(false);
+        }
+        return { height: node.getBoundingClientRect().height, before: value.slice(0, breakAt) };
+      }, koreanText);
+      expect(korean.height, 'two whole lines').toBeCloseTo(36, 0);
+      expect(korean.before, `the second line starts after "${korean.before}"`).toMatch(/ $/u);
     }
   });
 }

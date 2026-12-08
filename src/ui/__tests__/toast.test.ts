@@ -922,9 +922,6 @@ describe('header loader layout contract', () => {
     expect(compactLoaderRules).toMatch(/right:\s*16px\s*;/);
     expect(compactLoaderRules).toMatch(/width:\s*auto\s*;/);
     expect(compactLoaderRules).toMatch(/height:\s*54px\s*;/);
-    expect(compactLoaderRules).toMatch(/line-height:\s*18px;/);
-    expect(compactLoaderRules).toMatch(/white-space:\s*nowrap;/);
-    expect(compactLoaderRules).toMatch(/overflow-wrap:\s*normal;/);
     // Unlike the portrait header, the compact header is the full-height
     // sidebar. A downward exit would therefore stay visible across its nav;
     // moving through the safe content's clipped top edge keeps the swap on the
@@ -936,73 +933,96 @@ describe('header loader layout contract', () => {
     expect(compactLoaderRules).not.toMatch(/transform:\s*translateY\(100%\);/);
   });
 
-  it('keeps the phone and wide header status on one line with ellipsis overflow', async () => {
-    const stylesheet = await readFile('css/style.css', 'utf8');
-    const loaderRuleBodies = [...stylesheet.matchAll(/\.header-loading-text\s*\{([^}]*)\}/g)].map(
-      (match) => match[1] ?? '',
-    );
-    const baseLoaderRules = loaderRuleBodies[0] ?? '';
-    const contentRules = stylesheet.match(/\.header-loading-text-content\s*\{([^}]*)\}/)?.[1] ?? '';
-
-    expect(baseLoaderRules).toMatch(/white-space:\s*nowrap;/);
-    expect(baseLoaderRules).toMatch(/overflow:\s*hidden;/);
-    expect(contentRules).toMatch(/flex:\s*1 1 auto;/);
-    expect(contentRules).toMatch(/min-width:\s*0;/);
-    expect(contentRules).toMatch(/max-width:\s*100%;/);
-    expect(contentRules).toMatch(/overflow:\s*hidden;/);
-    expect(contentRules).toMatch(/white-space:\s*nowrap;/);
-    expect(contentRules).toMatch(/text-overflow:\s*ellipsis;/);
-    expect(loaderRuleBodies.some((rules) => /white-space:\s*normal;/.test(rules))).toBe(false);
-    expect(loaderRuleBodies.some((rules) => /overflow-wrap:\s*anywhere;/.test(rules))).toBe(false);
-  });
-
-  it('wraps the compact sidebar status to two lines wherever the sidebar keeps its wordmark', async () => {
-    const stylesheet = await readFile('css/style.css', 'utf8');
-    const contentRules: { media: string[]; rule: Rule; decls: Map<string, string> }[] = [];
-    parseCss(stylesheet).walkRules('.header-loading-text-content', (rule) => {
+  /** Every rule for `selector`, with the media queries it sits in, outermost first. */
+  function statusRules(
+    stylesheet: string,
+    selector: string,
+  ): { media: string[]; rule: Rule; decls: Record<string, string> }[] {
+    const rules: { media: string[]; rule: Rule; decls: Record<string, string> }[] = [];
+    parseCss(stylesheet).walkRules(selector, (rule) => {
       const media: string[] = [];
       for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
         if (parent.type === 'atrule' && (parent as AtRule).name === 'media') {
           media.unshift((parent as AtRule).params);
         }
       }
-      const decls = new Map<string, string>();
+      const decls: Record<string, string> = {};
       rule.walkDecls((decl) => {
-        decls.set(decl.prop, decl.value);
+        decls[decl.prop] = decl.value;
       });
-      contentRules.push({ media, rule, decls });
+      rules.push({ media, rule, decls });
     });
+    return rules;
+  }
 
-    // One line by default (phones, wide headers) and two in the compact
-    // sidebar, wherever it shows the wordmark the status replaces.
-    expect(contentRules.map(({ media }) => media)).toEqual([[], [COMPACT_LAYOUT_QUERY]]);
-    const [, compact] = contentRules;
-    expect(Object.fromEntries(compact!.decls)).toEqual({
+  it('wraps the header status to two 18px lines in every layout, then ends it with an ellipsis', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+
+    // One rule for every layout: the phone header, the compact sidebar and the
+    // wide header wrap a status that does not fit to a second line, and a
+    // longer one ends with an ellipsis there (owner request 2026-12-08; the
+    // compact sidebar since owner decision 2026-12-06).
+    const content = statusRules(stylesheet, '.header-loading-text-content');
+    expect(content.map(({ media }) => media)).toEqual([[]]);
+    expect(content[0]!.decls).toEqual({
       display: '-webkit-box',
+      flex: '1 1 auto',
+      'min-width': '0',
+      'max-width': '100%',
+      overflow: 'hidden',
+      'white-space': 'normal',
+      'text-overflow': 'ellipsis',
       '-webkit-line-clamp': '2',
       'line-clamp': '2',
       '-webkit-box-orient': 'vertical',
-      'white-space': 'normal',
     });
-    // Words never break inside: a word wider than the rail ends in the ellipsis.
-    expect(compact!.decls.has('overflow-wrap')).toBe(false);
-    expect(compact!.decls.has('word-break')).toBe(false);
-    // Korean may break between any two syllables, so its words are kept whole
-    // in the same compact branch (owner decision 2026-10-29 for wrapping copy).
-    const koreanRules: string[] = [];
-    (compact!.rule.parent as AtRule).walkRules(
-      'html:lang(ko) .header-loading-text-content',
-      (rule) => {
-        koreanRules.push(rule.toString());
-      },
+    // Words never break inside: a word wider than the status ends in the
+    // ellipsis.
+    expect(content[0]!.decls).not.toHaveProperty('word-break');
+
+    // The lines are 18px wherever the status shows, so two of them fit the
+    // compact sidebar's 54px rail and the 60px header row alike, and the line
+    // motion (setStatusText) reads one line's height.
+    const box = statusRules(stylesheet, '.header-loading-text');
+    const base = box.filter(({ media }) => media.length === 0);
+    expect(base).toHaveLength(1);
+    expect(base[0]!.decls).toMatchObject({
+      'line-height': '18px',
+      'overflow-wrap': 'normal',
+      overflow: 'hidden',
+    });
+    expect(base[0]!.decls).not.toHaveProperty('white-space');
+    for (const { media, decls } of box) {
+      if (media.length === 0) continue;
+      for (const prop of ['line-height', 'white-space', 'overflow-wrap', 'word-break']) {
+        expect(decls, `${media.join(' / ')} ${prop}`).not.toHaveProperty(prop);
+      }
+    }
+
+    // Korean may break between any two syllables. Its words stay whole in
+    // every layout, as the setup titles do (owner decision 2026-10-29).
+    expect(
+      statusRules(stylesheet, 'html:lang(ko) .header-loading-text-content').map(
+        ({ media, decls }) => ({ media, decls }),
+      ),
+    ).toEqual([{ media: [], decls: { 'word-break': 'keep-all' } }]);
+  });
+
+  it('keeps the compact sidebar status in its 54px rail wherever the sidebar keeps its wordmark', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const compactBox = statusRules(stylesheet, '.header-loading-text').filter(
+      ({ media }) => media.length === 1 && media[0] === COMPACT_LAYOUT_QUERY,
     );
-    expect(koreanRules).toHaveLength(1);
-    expect(koreanRules[0]).toMatch(/word-break:\s*keep-all;/);
+    expect(compactBox).toHaveLength(1);
+    // Two 18px lines fit the 54px status rail.
+    expect(compactBox[0]!.decls).toMatchObject({ height: '54px' });
+    const compact = compactBox[0]!.rule.parent as AtRule;
+
     // Owner decisions (2026-12-06): the status takes the wordmark's place, so
     // the sidebar keeps the wordmark down to the 180px sliver, and where the
     // wordmark yields there, the status yields with it under the same guard.
     const hidden: Record<string, string[]> = {};
-    (compact!.rule.parent as AtRule).walkRules((rule) => {
+    compact.walkRules((rule) => {
       const media = rule.parent as AtRule;
       if (media.type !== 'atrule' || media.name !== 'media') return;
       if (!/display:\s*none/.test(rule.toString())) return;
@@ -1019,15 +1039,14 @@ describe('header loader layout contract', () => {
       expect(selectors, media).not.toContain('html:not(.keyboard-open) #app-logo');
       expect(selectors, media).not.toContain('html:not(.keyboard-open) .header-loading-text');
     }
-
-    // Two 18px lines fit the 54px status rail.
-    const compactLoaderRules: string[] = [];
-    (compact!.rule.parent as AtRule).walkRules('.header-loading-text', (rule) => {
-      compactLoaderRules.push(rule.toString());
-    });
-    expect(compactLoaderRules).toHaveLength(1);
-    expect(compactLoaderRules[0]).toMatch(/height:\s*54px;/);
-    expect(compactLoaderRules[0]).toMatch(/line-height:\s*18px;/);
+    // No other layout hides the status: phones and wide headers show it
+    // wherever they show the header.
+    const elsewhere = statusRules(stylesheet, 'html:not(.keyboard-open) .header-loading-text')
+      .concat(statusRules(stylesheet, '.header-loading-text'))
+      .filter(({ decls }) => decls.display === 'none');
+    expect(elsewhere.map(({ media }) => media)).toEqual([
+      [COMPACT_LAYOUT_QUERY, '(max-height: 180px)'],
+    ]);
   });
 
   it('keeps the account pill in place while only the logo yields to the loader', async () => {

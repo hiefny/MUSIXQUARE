@@ -384,7 +384,7 @@ async function accessibleStatus(page: Page): Promise<{ barName: string; statusTe
       const { node } = await cdp.send('DOM.describeNode', { nodeId });
       return node.backendNodeId;
     };
-    const barId = await backendId('#header-progress-bg');
+    const barId = await backendId('#header-progress');
     const statusId = await backendId('#header-loading-text');
     const { nodes } = await cdp.send('Accessibility.getFullAXTree');
     const byId = new Map(nodes.map((node) => [node.nodeId, node]));

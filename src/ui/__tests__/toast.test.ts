@@ -2145,7 +2145,7 @@ describe('header status count', () => {
     // the progress bar is still named by the status box.
     expect(headerLoaderText()).toBe(status);
     expect(readerText(content())).toBe(status);
-    expect(document.getElementById('header-progress-bg')!.getAttribute('aria-labelledby')).toBe(
+    expect(document.getElementById('header-progress')!.getAttribute('aria-labelledby')).toBe(
       'header-loading-text',
     );
   });

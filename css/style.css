@@ -2448,6 +2448,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     pointer-events: none;
   }
 
+  /* A volume that settings sync locks looks as unavailable as the seek bar
+     without media (owner request 2026-12-08): its speaker and rail fade to
+     the same 0.38, here and in the demo pill, whose speaker would otherwise
+     take the pill's own 0.45. The group itself keeps full strength, so the
+     ring of the keyboard focus it takes while locked does not fade, and it
+     shows the cursor while a press on it explains the lock. */
+  .vol-group-playback[aria-disabled='true'],
+  .demo-inline-volume[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  .vol-group-playback[aria-disabled='true'] > :disabled,
+  .demo-inline-volume[aria-disabled='true'] > :disabled {
+    opacity: 0.38;
+  }
+
   #volume-slider {
     width: 100%;
     margin: 0;

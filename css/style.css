@@ -1640,15 +1640,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* A status that ends in a count keeps the count whole when it would be
      cut (owner decision 2026-12-08): src/ui/toast.ts writes this layout only
      then, so a status that fits keeps its plain text and looks as before.
-     The words carry the whole status. An empty float one 18px line tall
+     The words show from data-words: as many as the two lines take, ending
+     in the ellipsis src/ui/toast.ts writes there, as WebKit's clamp puts its
+     own under a right-to-left count. An empty float one 18px line tall
      holds the first line clear, so the room for the count, which clears it,
      takes the end of the second line: the first line keeps its full width,
-     and the words end in the ellipsis before the room. A word that does not
-     fit beside the room breaks there instead of leaving the line empty. The
-     count shows over its room, the space before it included; the copy of
-     the count the words carry sits past the clamp. */
+     and the words end before the room. A word that does not fit beside the
+     room breaks there instead of leaving the line empty. The count shows
+     over its room, the space before it included, at the end of the second
+     line even when the words take one. */
   .header-loading-text-content[data-status-count] {
     position: relative;
+    min-height: 36px;
   }
 
   .header-loading-text-words {
@@ -1661,6 +1664,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     float: right;
     width: 0;
     height: 18px;
+  }
+
+  .header-loading-text-words::after {
+    content: attr(data-words);
   }
 
   .header-loading-text-room {

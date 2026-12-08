@@ -1,5 +1,6 @@
 /** Toast notifications and the shared header progress indicator. */
 
+import { fitToMessageLength } from '../chat/message-length.ts';
 import { log } from '../core/log.ts';
 import { createBusScope } from '../core/events.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -412,31 +413,103 @@ function statusCount(text: string): string | null {
 
 /**
  * Writes a status into a status text element: its plain text, or, given its
- * count, the count layout (css/style.css). There the words keep the whole
- * status as their own text, so the element's text and what a reader gets
- * stay the status, its count once. Two aria-hidden parts draw the count from
- * data-count: room for it at the end of the second line, which the words
- * wrap around, and the count itself over that room.
+ * count and the words to show, the count layout (css/style.css). There a
+ * visually hidden copy of the whole status is the element's only text, so
+ * the element's text and what a reader gets stay the status, its count once.
+ * Two aria-hidden parts draw the rest from their data: the count, and the
+ * words, which wrap around room for the count at the end of their second
+ * line. The copy and the count come before the words: WebKit's clamp takes
+ * a part after the words for more lines and adds its own ellipsis. Returns
+ * the words, or null for plain text.
  */
-function writeStatusText(content: HTMLElement, text: string, count: string | null): void {
+function writeStatusText(
+  content: HTMLElement,
+  text: string,
+  count: string | null,
+  shown = '',
+): HTMLElement | null {
   if (count === null) {
     content.removeAttribute(STATUS_COUNT_ATTRIBUTE);
     content.textContent = text;
-    return;
+    return null;
   }
-  const words = document.createElement('span');
-  words.className = 'header-loading-text-words';
-  const room = document.createElement('span');
-  room.className = 'header-loading-text-room';
-  room.setAttribute('aria-hidden', 'true');
-  room.dataset.count = count;
-  words.append(room, text);
+  const reader = document.createElement('span');
+  reader.className = 'sr-only';
+  reader.textContent = text;
   const drawn = document.createElement('span');
   drawn.className = 'header-loading-text-count';
   drawn.setAttribute('aria-hidden', 'true');
   drawn.dataset.count = count;
+  const words = document.createElement('span');
+  words.className = 'header-loading-text-words';
+  words.setAttribute('aria-hidden', 'true');
+  words.dataset.words = shown;
+  const room = document.createElement('span');
+  room.className = 'header-loading-text-room';
+  room.dataset.count = count;
+  words.append(room);
   content.setAttribute(STATUS_COUNT_ATTRIBUTE, '');
-  content.replaceChildren(words, drawn);
+  content.replaceChildren(reader, drawn, words);
+  return words;
+}
+
+/** Whether a status takes no more than the two lines its clamp shows. */
+function statusFits(content: HTMLElement): boolean {
+  // The lines the clamp hides past the second still count in scrollHeight.
+  return content.scrollHeight <= content.clientHeight + 1;
+}
+
+/**
+ * How many UTF-16 units of a laid-out text sit on its first two lines: the
+ * longest start of it that reaches no lower than one line below its first
+ * unit. Its lines only go down as the text goes on, so halving finds it.
+ */
+function twoLineLength(text: Text, lineHeight: number): number {
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, 1);
+  const firstBottom = range.getBoundingClientRect().bottom;
+  let low = 1;
+  let high = text.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    range.setEnd(text, middle);
+    if (range.getBoundingClientRect().bottom - firstBottom < lineHeight * 1.5) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/**
+ * Shows as many of a cut status's words as its two lines take, then an
+ * ellipsis the status writes itself, where the clamp would put one: WebKit
+ * draws the clamp's own ellipsis under a right-to-left count. Laid out once
+ * as text, the words show where their second line ends; there they take the
+ * ellipsis, giving up a whole character at a time until they stay within
+ * two lines' height. The height decides, not the clamp: in a narrow box a
+ * second line that only the room for the count takes is no line to the
+ * clamp, which would show a third.
+ */
+function cutStatusWords(content: HTMLElement, words: HTMLElement, whole: string): void {
+  const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight);
+  const fits = () => content.scrollHeight <= 2 * lineHeight + 1;
+  const text = document.createTextNode(whole);
+  words.append(text);
+  // Without a line height to measure by, the clamp cuts the words.
+  const shownWhole = !(lineHeight > 0) || fits();
+  const end = shownWhole ? whole.length : twoLineLength(text, lineHeight);
+  text.remove();
+  if (shownWhole) {
+    words.dataset.words = whole;
+    return;
+  }
+  let head = fitToMessageLength(whole, end);
+  for (;;) {
+    head = head.trimEnd();
+    words.dataset.words = `${head}${ELLIPSIS}`;
+    if (head === '' || fits()) return;
+    head = fitToMessageLength(head, head.length - 1);
+  }
 }
 
 // The status text's width when the layout of its count was last chosen.
@@ -451,8 +524,22 @@ function fitStatusText(content: HTMLElement, text: string): void {
   const count = statusCount(text);
   if (count === null) return;
   _statusCountWidth = content.getBoundingClientRect().width;
-  // The lines the clamp hides past the second still count in scrollHeight.
-  if (content.scrollHeight > content.clientHeight + 1) writeStatusText(content, text, count);
+  if (statusFits(content)) return;
+  const words = writeStatusText(content, text, count)!;
+  cutStatusWords(content, words, text.slice(0, text.length - count.length));
+}
+
+/**
+ * Decides the layout of a status with a count again when its box is no
+ * longer as wide as when it was last decided, at the same text.
+ */
+function refitStatusCount(content: HTMLElement): void {
+  const width = content.getBoundingClientRect().width;
+  if (!(width > 0) || Math.abs(width - _statusCountWidth) < 0.5) return;
+  // A copy laid over the status would keep the old layout: the motion
+  // ends where it would have, as when the text changes in place.
+  stopStatusLineMotion();
+  fitStatusText(content, content.textContent ?? '');
 }
 
 let _statusCountObserver: ResizeObserver | null = null;
@@ -469,6 +556,13 @@ let _statusCountObserver: ResizeObserver | null = null;
  * while the browser reports sizes, and a box at the pill's own depth would
  * then wait for the next frame, with a "ResizeObserver loop" error. The text
  * sits a level deeper, so its new width still comes in the same frame.
+ *
+ * A status that shows again with the text it left with keeps the layout it
+ * left with (setStatusText writes nothing then), so a box that changed width
+ * while the header showed no status is decided again before the watch
+ * starts. In the watch's first report, alone in its frame, the new layout
+ * would change the text's height inside the report itself: the same
+ * "ResizeObserver loop" error.
  */
 function watchStatusCount(content: HTMLElement | null, text: string): void {
   if (!content || statusCount(text) === null || typeof ResizeObserver === 'undefined') {
@@ -476,14 +570,9 @@ function watchStatusCount(content: HTMLElement | null, text: string): void {
     return;
   }
   if (_statusCountObserver) return;
+  refitStatusCount(content);
   const observer = new ResizeObserver(() => {
-    if (_statusCountObserver !== observer) return;
-    const width = content.getBoundingClientRect().width;
-    if (!(width > 0) || Math.abs(width - _statusCountWidth) < 0.5) return;
-    // A copy laid over the status would keep the old layout: the motion
-    // ends where it would have, as when the text changes in place.
-    stopStatusLineMotion();
-    fitStatusText(content, content.textContent ?? '');
+    if (_statusCountObserver === observer) refitStatusCount(content);
   });
   _statusCountObserver = observer;
   observer.observe(content);
@@ -497,8 +586,8 @@ function unwatchStatusCount(): void {
 /**
  * Lays an aria-hidden copy of the status box over it, showing `text`. The
  * copy takes the box's own rules and the status's layout, the count layout
- * included, so its lines fall exactly where the status's would; the box's id
- * stays on the original only.
+ * and the words it shows included, so its lines fall exactly where the
+ * status's would; the box's id stays on the original only.
  */
 function addStatusGhost(loadingText: HTMLElement, status: HTMLElement, text: string): HTMLElement {
   const box = loadingText.cloneNode(false) as HTMLElement;
@@ -507,11 +596,8 @@ function addStatusGhost(loadingText: HTMLElement, status: HTMLElement, text: str
   box.classList.add('header-loading-text-ghost');
   const content = document.createElement('span');
   content.className = 'header-loading-text-content';
-  writeStatusText(
-    content,
-    text,
-    status.hasAttribute(STATUS_COUNT_ATTRIBUTE) ? statusCount(text) : null,
-  );
+  const words = status.querySelector<HTMLElement>(':scope > .header-loading-text-words');
+  writeStatusText(content, text, words ? statusCount(text) : null, words?.dataset.words);
   box.append(content);
   loadingText.after(box);
   return content;

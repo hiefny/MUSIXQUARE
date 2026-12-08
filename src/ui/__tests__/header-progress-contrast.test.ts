@@ -8,14 +8,20 @@ import { COMPACT_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 
 // Owner decision (2026-12-08): with more contrast, from the app's setting or
 // the OS preference, and in forced colors, the header progress fill keeps its
-// faint wash (the fill's 0.15) and adds a solid 4px bar that grows with the
-// same progress. The default light and dark palettes keep today's plain fill.
+// faint wash (0.15) and adds a solid 4px bar that grows with the same
+// progress. The default light and dark palettes keep the faint wash alone.
 // Both marks lie inside the fill that src/ui/toast.ts scales, so no script,
 // timer or observer draws them, and right-to-left grows them from the fill's
 // right edge. The bar runs along the header's bottom edge, below the status;
 // the compact sidebar runs it under the status rail, between the status and
 // the navigation, and the sliver, whose icon row takes the rail's place, at
 // the rail's top.
+//
+// The fill itself is the same in every palette: a box with no colour of its
+// own, opaque while loading, whose ::before draws the wash. A palette only
+// switches the bar on. A palette that changed the fill's own opacity would
+// start its 0.4s fade whenever contrast changed during a load, flashing the
+// fill at full strength for a moment.
 //
 // The rules are read the way the browser applies them: every rule of the
 // app's stylesheets that styles the fill or its ::before and ::after, in each
@@ -267,21 +273,36 @@ async function resolveFill(scene: Scene, pseudo: Pseudo): Promise<Record<string,
   );
 }
 
-/** The fill's rule today, which the default palettes keep while loading. */
-const TODAYS_LOADING_FILL: Readonly<Record<string, string>> = {
+/**
+ * The fill while loading, in every palette: the full-width box that
+ * src/ui/toast.ts scales, with no colour of its own, opaque so that its marks
+ * keep their own strength, and fading in and out over 0.4s.
+ */
+const LOADING_FILL: Readonly<Record<string, string>> = {
   position: 'absolute',
   top: '0',
   left: '0',
   bottom: '0',
   width: '100%',
-  'background-color': 'var(--primary)',
-  opacity: '0.15',
+  opacity: '1',
   'z-index': '1',
   transform: 'scaleX(0)',
   'transform-origin': 'left center',
   'will-change': 'transform',
   transition: 'opacity 0.4s ease',
   'pointer-events': 'none',
+};
+
+/** The faint wash, the fill's ::before in every palette: the primary colour at 0.15. */
+const WASH: Readonly<Record<string, string>> = {
+  content: "''",
+  position: 'absolute',
+  top: '0',
+  right: '0',
+  bottom: '0',
+  left: '0',
+  'background-color': 'var(--primary)',
+  opacity: '0.15',
 };
 
 type BarPlace = 'bottom edge' | 'under the status rail' | 'top of the sliver';
@@ -426,14 +447,15 @@ describe('header progress fill in more contrast and forced colors', () => {
     expect(mediaMatches(COMPACT_LAYOUT_QUERY, sidebar)).toBe(true);
     expect(mediaMatches(COMPACT_LAYOUT_QUERY, { ...phone, width: 1440, height: 700 })).toBe(true);
     expect(() => mediaMatches('(hover: hover)', phone)).toThrow(/cannot evaluate/u);
-    // The rules it reads include today's fill and its right-to-left origin.
+    // The rules it reads include the fill, its loading state and its
+    // right-to-left origin.
     const selectors = (await fillRules()).map(({ selector }) => selector);
     expect(selectors).toContain('.header-progress-bg');
     expect(selectors).toContain('header.loading .header-progress-bg');
     expect(selectors).toContain("html[dir='rtl'] .header-progress-bg");
   });
 
-  it("keeps the default palettes on today's plain fill, with no marks", async () => {
+  it('draws only the faint wash in the default palettes', async () => {
     for (const palette of PALETTES.filter(({ bar }) => bar === null)) {
       for (const layout of LAYOUTS) {
         for (const theme of ['dark', 'light'] as const) {
@@ -441,12 +463,42 @@ describe('header progress fill in more contrast and forced colors', () => {
             const at = scene(layout, palette, { theme, dir });
             const label = `${palette.name}, ${layout.name}, ${theme}, ${dir}`;
             expect(await resolveFill(at, ''), label).toEqual({
-              ...TODAYS_LOADING_FILL,
+              ...LOADING_FILL,
               'transform-origin': dir === 'rtl' ? 'right center' : 'left center',
             });
-            // No content, so neither mark is drawn.
-            expect((await resolveFill(at, '::before')).content, label).toBeUndefined();
+            // The wash at 0.15 in an opaque fill paints what the fill itself
+            // painted at 0.15 before the bar, and the bar has no content.
+            expect(await resolveFill(at, '::before'), label).toEqual(WASH);
             expect((await resolveFill(at, '::after')).content, label).toBeUndefined();
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps the fill itself the same in every palette, so a palette change during a load starts no fade', async () => {
+    for (const layout of LAYOUTS) {
+      for (const theme of ['dark', 'light'] as const) {
+        for (const dir of ['ltr', 'rtl'] as const) {
+          for (const loading of [true, false]) {
+            const [first, ...others] = PALETTES;
+            const expected = await resolveFill(scene(layout, first!, { theme, dir, loading }), '');
+            const wash = await resolveFill(
+              scene(layout, first!, { theme, dir, loading }),
+              '::before',
+            );
+            expect(expected.opacity, `${layout.name}, loading ${loading}`).toBe(
+              loading ? '1' : '0',
+            );
+            for (const palette of others) {
+              const at = scene(layout, palette, { theme, dir, loading });
+              const label = `${palette.name} against ${first!.name}, ${layout.name}, ${theme}, ${dir}, loading ${loading}`;
+              // Its opacity, which the 0.4s fade animates, and every other
+              // declaration of its own.
+              expect(await resolveFill(at, ''), label).toEqual(expected);
+              // The wash's own declarations too; only --primary differs.
+              expect(await resolveFill(at, '::before'), label).toEqual(wash);
+            }
           }
         }
       }
@@ -468,25 +520,14 @@ describe('header progress fill in more contrast and forced colors', () => {
           for (const dir of ['ltr', 'rtl'] as const) {
             const at = scene(layout, palette, { theme, dir });
             const label = `${palette.name}, ${layout.name}, ${theme}, ${dir}`;
-            // The fill keeps its box, scale and fade; it no longer paints
-            // itself, and while loading it is opaque so the bar is solid.
+            // The fill keeps its box, scale and fade, with no colour of its
+            // own, and while loading it is opaque so the bar is solid.
             expect(await resolveFill(at, ''), label).toEqual({
-              ...TODAYS_LOADING_FILL,
-              'background-color': 'transparent',
-              opacity: '1',
+              ...LOADING_FILL,
               'transform-origin': dir === 'rtl' ? 'right center' : 'left center',
             });
-            // The wash: the primary colour at the fill's 0.15 over its whole box.
-            expect(await resolveFill(at, '::before'), label).toEqual({
-              content: "''",
-              position: 'absolute',
-              top: '0',
-              right: '0',
-              bottom: '0',
-              left: '0',
-              'background-color': 'var(--primary)',
-              opacity: '0.15',
-            });
+            // The wash: the primary colour at 0.15 over the fill's whole box.
+            expect(await resolveFill(at, '::before'), label).toEqual(WASH);
             // The bar: 4px, solid, across the fill's whole width, so it is
             // as wide as the fill is scaled, from the same origin.
             expect(await resolveFill(at, '::after'), label).toEqual({
@@ -505,17 +546,20 @@ describe('header progress fill in more contrast and forced colors', () => {
   });
 
   it('fades both marks with the fill when loading ends', async () => {
-    for (const palette of PALETTES.filter(({ bar }) => bar !== null)) {
+    for (const palette of PALETTES) {
       for (const layout of LAYOUTS) {
         const at = scene(layout, palette, { loading: false });
         const label = `${palette.name}, ${layout.name}`;
         const fill = await resolveFill(at, '');
         // The fill fades out over the same 0.4s from opaque to clear, and its
-        // marks stay drawn inside it until it has.
+        // marks stay drawn inside it until it has: the wash in every palette,
+        // the bar where the palette draws one.
         expect(fill.opacity, label).toBe('0');
         expect(fill.transition, label).toBe('opacity 0.4s ease');
         expect((await resolveFill(at, '::before')).content, label).toBe("''");
-        expect((await resolveFill(at, '::after')).content, label).toBe("''");
+        expect((await resolveFill(at, '::after')).content, label).toBe(
+          palette.bar === null ? undefined : "''",
+        );
       }
     }
   });

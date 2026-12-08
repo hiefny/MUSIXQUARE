@@ -1330,8 +1330,10 @@ for (const sample of progressBarCases) {
 // the compact sidebar runs it just under the 54px status rail, between the
 // status and the navigation, and the sliver, whose icon row takes the rail's
 // place, at the rail's top. The default palettes keep the plain wash and draw
-// no bar. src/ui/__tests__/header-progress-contrast.test.ts pins the rules;
-// this reads what the lowered production cascade paints.
+// no bar. In every palette the wash is the fill's ::before and the fill itself
+// is opaque while loading, so a palette change never fades the fill.
+// src/ui/__tests__/header-progress-contrast.test.ts pins the rules; this
+// reads what the lowered production cascade paints.
 type FillBarPlace = 'bottom edge' | 'under the status rail' | 'top of the rail';
 const fillBarCases: Array<ViewportCase & { bar: FillBarPlace }> = [
   {
@@ -1429,6 +1431,8 @@ interface FillBarReading {
   /** A pixel of the wash beside the bar, and what the wash is made of. */
   washPixel: number[];
   headerColor: number[];
+  /** Whether the fill's ::before, the wash, has content. */
+  washDrawn: boolean;
   washColor: number[];
   washOpacity: number;
   fillOpacity: number;
@@ -1523,7 +1527,6 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
       const fill = document.getElementById('header-progress-bg')!;
       const fillBox = fill.getBoundingClientRect();
       const before = getComputedStyle(fill, '::before');
-      const marks = before.content !== 'none' && before.content !== 'normal';
       const fillOpacity = Number(getComputedStyle(fill).opacity);
       const fillLeft = fillBox.left - clip.x;
       // The wash 2px beside the bar, 4px inside the fill's first end, where
@@ -1540,8 +1543,9 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
         highlightColor: resolved('Highlight'),
         washPixel: pixel(fillLeft + 4, washY),
         headerColor: rgb(getComputedStyle(header).backgroundColor),
-        washColor: rgb(marks ? before.backgroundColor : getComputedStyle(fill).backgroundColor),
-        washOpacity: marks ? Number(before.opacity) * fillOpacity : fillOpacity,
+        washDrawn: before.content !== 'none' && before.content !== 'normal',
+        washColor: rgb(before.backgroundColor),
+        washOpacity: Number(before.opacity) * fillOpacity,
         fillOpacity,
       };
     },
@@ -1597,7 +1601,11 @@ for (const sample of fillBarCases) {
           expect(reading.fill.left, `${label}: from the left`).toBeCloseTo(0, 0);
         }
 
-        // The faint wash shows in every palette, at the fill's 0.15.
+        // While loading the fill itself is opaque in every palette, so a
+        // palette change never fades it and the bar, where one paints, is
+        // solid. Its ::before draws the faint wash in every palette, at 0.15.
+        expect(reading.fillOpacity, `${label}: fill opacity`).toBe(1);
+        expect(reading.washDrawn, `${label}: the wash is the fill's ::before`).toBe(true);
         expect(reading.washOpacity, `${label}: wash opacity`).toBeCloseTo(0.15, 5);
         const wash = reading.washColor.map((channel, index) =>
           Math.round(channel * 0.15 + reading.headerColor[index]! * 0.85),
@@ -1608,11 +1616,8 @@ for (const sample of fillBarCases) {
 
         if (palette.bar === null) {
           expect(reading.bar, `${label}: no bar`).toBeNull();
-          expect(reading.fillOpacity, `${label}: today's fill`).toBeCloseTo(0.15, 5);
           continue;
         }
-        // While loading the fill itself is opaque, so the bar is solid.
-        expect(reading.fillOpacity, `${label}: fill opacity`).toBe(1);
         expect(reading.bar, `${label}: the bar paints`).not.toBeNull();
         const bar = reading.bar!;
         expect(bar.bottom - bar.top, `${label}: bar height`).toBeCloseTo(4, 0);
@@ -1641,6 +1646,103 @@ for (const sample of fillBarCases) {
             `${label}: solid bar`,
           ).toBeLessThanOrEqual(1);
         });
+      }
+    }
+  });
+}
+
+// A palette change during a load swaps colours and switches the bar on or off
+// at once. The fill's own opacity is the same in every palette, so its 0.4s
+// fade never starts then: a palette that raised it from 0.15 to 1 showed the
+// fill at full strength for a moment when more contrast was turned off during
+// a load. Motion is allowed here, as reduced motion cuts every fade short.
+const paletteChanges = [
+  'app more contrast',
+  'default',
+  'OS more contrast',
+  'app contrast off under the OS preference',
+  'forced colors',
+  'default',
+  'forced colors with more contrast',
+  'app more contrast',
+  'default',
+] as const;
+
+for (const sample of [
+  fillBarCases.find(({ name }) => name === 'phone portrait')!,
+  fillBarCases.find(({ name }) => name === 'phone landscape')!,
+]) {
+  test(`keeps the header fill's opacity when the palette changes during a load (${sample.name})`, async ({
+    page,
+  }) => {
+    await mount(page, sample, true);
+    const nextFrames = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      );
+    const settle = async () => {
+      await nextFrames();
+      await page.waitForFunction(() =>
+        document.getAnimations().every((animation) => animation.playState !== 'running'),
+      );
+    };
+    const applyPalette = async (
+      palette: (typeof fillBarPalettes)[number],
+      theme: 'light' | 'dark',
+    ) => {
+      await page.emulateMedia({ contrast: palette.contrast, forcedColors: palette.forcedColors });
+      await page.evaluate(
+        ({ mode, setting }) => {
+          const root = document.documentElement;
+          root.dataset.theme = mode;
+          if (setting) root.dataset.contrast = setting;
+          else delete root.dataset.contrast;
+        },
+        { mode: theme, setting: palette.setting },
+      );
+      // Chromium restyles for an emulated media change at its next frame,
+      // where a fade of the fill would start.
+      await nextFrames();
+    };
+    const readFill = () =>
+      page.evaluate(() => {
+        const fill = document.getElementById('header-progress-bg')!;
+        return {
+          opacity: getComputedStyle(fill).opacity,
+          fades: document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                animation.effect instanceof KeyframeEffect && animation.effect.target === fill,
+            )
+            .map((animation) =>
+              animation instanceof CSSTransition
+                ? `${animation.transitionProperty} ${animation.playState}`
+                : animation.constructor.name,
+            ),
+        };
+      });
+
+    // A loader at 60 percent, as src/ui/toast.ts paints it, faded in.
+    await applyPalette(fillBarPalettes[0], 'dark');
+    await page.evaluate(() => {
+      document.getElementById('main-header')!.classList.add('loading');
+      document.getElementById('header-progress-bg')!.style.transform = 'scaleX(0.6)';
+    });
+    await settle();
+
+    for (const theme of ['dark', 'light'] as const) {
+      for (const [step, name] of paletteChanges.entries()) {
+        const palette = fillBarPalettes.find((candidate) => candidate.name === name)!;
+        await applyPalette(palette, theme);
+        const label = `${sample.name}, ${theme}, change ${step + 1} to ${name}`;
+        const fill = await readFill();
+        expect(fill.fades, `${label}: no fade on the fill`).toEqual([]);
+        expect(fill.opacity, `${label}: fill opacity`).toBe('1');
+        await settle();
       }
     }
   });

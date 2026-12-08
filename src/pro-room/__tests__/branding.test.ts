@@ -27,23 +27,28 @@ interface SubpathGeometry {
   hasQuadraticCurve: boolean;
 }
 
+function readPolygonPoints(element: Element | null): Point[] {
+  const nums = (element?.getAttribute('points') ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(Number);
+  const points: Point[] = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    points.push({ x: nums[i]!, y: nums[i + 1]! });
+  }
+  return points;
+}
+
 function readPolygonBounds(element: Element | null): {
   minX: number;
   maxX: number;
   minY: number;
   maxY: number;
 } {
-  const nums = (element?.getAttribute('points') ?? '')
-    .trim()
-    .split(/[\s,]+/)
-    .filter(Boolean)
-    .map(Number);
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let i = 0; i + 1 < nums.length; i += 2) {
-    xs.push(nums[i]!);
-    ys.push(nums[i + 1]!);
-  }
+  const points = readPolygonPoints(element);
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
   return {
     minX: Math.min(...xs),
     maxX: Math.max(...xs),
@@ -147,6 +152,95 @@ function parseSubpaths(d: string): SubpathGeometry[] {
       hasQuadraticCurve,
     };
   });
+}
+
+/**
+ * Expects one merged MXQR contour to repeat the standard wordmark contour
+ * point for point, moved along x by that letter's old offset, so an edit
+ * inside a glyph fails even when its bounding box stays the same.
+ */
+function expectShiftedContour(
+  label: string,
+  merged: SubpathGeometry | undefined,
+  standard: readonly Point[] | undefined,
+  offsetX: number,
+): void {
+  const expected = standard ?? [];
+  expect(expected.length, `${label} standard points`).toBeGreaterThan(0);
+  expect(merged?.points, `${label} point count`).toHaveLength(expected.length);
+  expected.forEach((point, index) => {
+    expect(merged?.points[index]?.x, `${label} point ${index} x`).toBeCloseTo(point.x + offsetX, 3);
+    expect(merged?.points[index]?.y, `${label} point ${index} y`).toBeCloseTo(point.y, 3);
+  });
+}
+
+type Edge = readonly [Point, Point];
+
+/** The closed edges of one flattened contour, without zero-length closing edges. */
+function contourEdges(contour: SubpathGeometry | undefined): Edge[] {
+  const points = contour?.points ?? [];
+  const edges: Edge[] = [];
+  points.forEach((start, index) => {
+    const end = points[(index + 1) % points.length]!;
+    if (start.x !== end.x || start.y !== end.y) edges.push([start, end]);
+  });
+  return edges;
+}
+
+function turn(origin: Point, a: Point, b: Point): number {
+  return (a.x - origin.x) * (b.y - origin.y) - (a.y - origin.y) * (b.x - origin.x);
+}
+
+/** True when two edges cross, touch at a point, or run along each other. */
+function edgesMeet([a1, a2]: Edge, [b1, b2]: Edge): boolean {
+  if (
+    Math.max(a1.x, a2.x) < Math.min(b1.x, b2.x) ||
+    Math.max(b1.x, b2.x) < Math.min(a1.x, a2.x) ||
+    Math.max(a1.y, a2.y) < Math.min(b1.y, b2.y) ||
+    Math.max(b1.y, b2.y) < Math.min(a1.y, a2.y)
+  ) {
+    return false;
+  }
+  return turn(a1, a2, b1) * turn(a1, a2, b2) <= 0 && turn(b1, b2, a1) * turn(b1, b2, a2) <= 0;
+}
+
+function formatPoint(point: Point): string {
+  return `(${point.x.toFixed(3)}, ${point.y.toFixed(3)})`;
+}
+
+/** Lists every place where an edge of one contour meets an edge of a different contour. */
+function findContourContacts(
+  contours: readonly (readonly [string, SubpathGeometry | undefined])[],
+): string[] {
+  const contacts: string[] = [];
+  contours.forEach(([firstLabel, first], firstIndex) => {
+    for (const [secondLabel, second] of contours.slice(firstIndex + 1)) {
+      for (const firstEdge of contourEdges(first)) {
+        for (const secondEdge of contourEdges(second)) {
+          if (edgesMeet(firstEdge, secondEdge)) {
+            contacts.push(
+              `${firstLabel} edge from ${formatPoint(firstEdge[0])} meets ${secondLabel} edge from ${formatPoint(secondEdge[0])}`,
+            );
+          }
+        }
+      }
+    }
+  });
+  return contacts;
+}
+
+/** Even-odd ray test of one point against a flattened closed contour. */
+function isInsideContour(point: Point, contour: SubpathGeometry | undefined): boolean {
+  const points = contour?.points ?? [];
+  let inside = false;
+  points.forEach((a, index) => {
+    const b = points[(index + 1) % points.length]!;
+    if (a.y > point.y !== b.y > point.y) {
+      const crossingX = a.x + ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y);
+      if (point.x < crossingX) inside = !inside;
+    }
+  });
+  return inside;
 }
 
 beforeEach(() => {
@@ -254,6 +348,16 @@ describe('PRO room branding', () => {
     expect(proRightGap).toBeCloseTo(standardRightGap, 2);
     expect(proLeftGap).toBeLessThan(3);
     expect(proRightGap).toBeLessThan(3);
+
+    // Bounding boxes and letter gaps miss edits inside a glyph (the M notch,
+    // the X crossing, a counter corner, the R leg angle), so every merged
+    // point must also match the standard wordmark moved by its old offset.
+    expectShiftedContour('M', proM, readPolygonPoints(standardChildren[0] ?? null), 0);
+    expectShiftedContour('X', proX, readPolygonPoints(standardChildren[4] ?? null), -54);
+    expectShiftedContour('Q outline', proQOuter, standardQSubpaths[0]?.points, -54);
+    expectShiftedContour('Q counter', proQInner, standardQSubpaths[1]?.points, -54);
+    expectShiftedContour('R outline', proROuter, standardRSubpaths[0]?.points, -99);
+    expectShiftedContour('R counter', proRInner, standardRSubpaths[1]?.points, -99);
   });
 
   it('draws boolean-unioned Google Sans PRO outlines matched to MXQR cap height and stroke weight without overlapping subpaths', async () => {
@@ -295,6 +399,31 @@ describe('PRO room branding', () => {
     expect(oOuter?.minY).toBeLessThan(pOuter?.minY ?? 0);
     expect(oOuter?.maxY).toBeGreaterThan(pOuter?.maxY ?? 0);
     expect(oOuter?.maxX).toBeCloseTo(209.5321, 3);
+
+    // No two subpaths overlap: each counter sits inside its own letter's
+    // outline, and no flattened edge of one contour crosses or touches an
+    // edge of any other contour.
+    const letterContours = [
+      ['P', pOuter, pHole],
+      ['R', rOuter, rHole],
+      ['O', oOuter, oHole],
+    ] as const;
+    const strayCounterPoints = letterContours.flatMap(([letter, outline, counter]) =>
+      (counter?.points ?? [])
+        .filter((point) => !isInsideContour(point, outline))
+        .map((point) => `${letter} counter point ${formatPoint(point)}`),
+    );
+    expect(strayCounterPoints).toEqual([]);
+    expect(
+      findContourContacts([
+        ['P outline', pOuter],
+        ['P counter', pHole],
+        ['R outline', rOuter],
+        ['R counter', rHole],
+        ['O outline', oOuter],
+        ['O counter', oHole],
+      ]),
+    ).toEqual([]);
   });
 
   it('keeps either wordmark and collapses the compact sidebar labels at the 360px step', async () => {

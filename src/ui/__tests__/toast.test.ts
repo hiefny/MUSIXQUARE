@@ -822,6 +822,79 @@ describe('showLoader', () => {
   });
 });
 
+describe('header swap that turns back', () => {
+  // The compact sidebar's entering status or wordmark waits for the leaving
+  // one (css/style.css). A swap that turns back while the side it brings back
+  // still shows drops the wait: a reversed transition holds its whole delay
+  // where it stands, so a partly shown side would stop half-faded.
+  const TURNED = 'loader-swap-turned';
+
+  function header(): HTMLElement {
+    return document.getElementById('main-header')!;
+  }
+
+  function status(): HTMLElement {
+    return document.getElementById('header-loading-text')!;
+  }
+
+  function wordmark(): HTMLElement {
+    return document.getElementById('app-logo')!;
+  }
+
+  beforeEach(() => {
+    const logo = document.createElement('button');
+    logo.id = 'app-logo';
+    logo.className = 'app-logo header-default-content';
+    document.querySelector('#main-header .header-safe-content')!.prepend(logo);
+  });
+
+  it('lets the entering side wait when the last swap left it hidden', () => {
+    status().style.opacity = '0';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(false);
+
+    wordmark().style.opacity = '0';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
+  });
+
+  it('brings a side back at once while it still shows', () => {
+    // A loader that closes while the wordmark still fades out brings the
+    // wordmark back at once.
+    status().style.opacity = '0';
+    showLoader(true, 'Receiving...');
+    wordmark().style.opacity = '0.4';
+    showLoader(false);
+    expect(header().classList.contains(TURNED)).toBe(true);
+
+    // One that opens again while the status still fades out brings the
+    // status back at once.
+    status().style.opacity = '0.7';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(true);
+
+    // Once the wordmark has gone, the next swap waits again.
+    wordmark().style.opacity = '0';
+    showLoader(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
+  });
+
+  it('decides only when the header swaps', () => {
+    status().style.opacity = '0';
+    showLoader(true, 'Receiving...');
+    // A new status or a second loader while the header loads swaps nothing.
+    status().style.opacity = '0.5';
+    showLoader(true, 'Receiving 2...');
+    showLoader(true, 'Upload A', 'loader-a');
+    showLoader(false, undefined, 'loader-a');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(false);
+  });
+});
+
 describe('header loader layout contract', () => {
   it('forbids loading spinners throughout the app header', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
@@ -1072,6 +1145,64 @@ describe('header loader layout contract', () => {
     expect(progressRules).not.toMatch(/transition:[^;]*width/);
     expect(logoRules).toMatch(/transform 1s cubic-bezier\(0\.08, 0\.82, 0\.17, 1\)/);
     expect(loadingTextRules).toMatch(/transform 1s cubic-bezier\(0\.08, 0\.82, 0\.17, 1\)/);
+  });
+
+  it('lets the compact sidebar swap bring its side in once the leaving side has mostly gone', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const root = parseCss(stylesheet);
+    const swapDelays: { selectors: string[]; media: string[]; delay: string }[] = [];
+    root.walkDecls('transition-delay', (decl) => {
+      const rule = decl.parent as Rule;
+      if (!/header-loading-text|app-logo|header-default-content/.test(rule.selector)) return;
+      const media: string[] = [];
+      for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+        if (parent.type === 'atrule' && (parent as AtRule).name === 'media') {
+          media.unshift((parent as AtRule).params);
+        }
+      }
+      swapDelays.push({ selectors: rule.selectors, media, delay: decl.value });
+    });
+
+    // In the compact sidebar the status and the wordmark take the same rail
+    // and cross on it, so the side coming in waits until the leaving one has
+    // mostly gone: no frame shows them overlapping while both are at least
+    // 10% opaque (owner request 2026-12-08). At a loader's start the status
+    // waits 260 ms for the wordmark, which only rises 24px and so clears by
+    // fading; at its end the wordmark waits 110 ms for the status, which
+    // rises its whole 54px. The side leaving goes at once, as before. Under
+    // reduced motion nothing waits. Phones and wide headers wait for nothing:
+    // there both rise or both fall, and they never overlap.
+    const sidebar = [COMPACT_LAYOUT_QUERY, '(prefers-reduced-motion: no-preference)'];
+    expect(swapDelays).toEqual([
+      { selectors: ['header.loading .header-loading-text'], media: sidebar, delay: '260ms' },
+      { selectors: ['#app-logo'], media: sidebar, delay: '110ms' },
+      { selectors: ['header.loading #app-logo'], media: sidebar, delay: '0s' },
+      // A swap that turns back while the side it brings back still shows
+      // starts at once (src/ui/toast.ts).
+      {
+        selectors: [
+          'header.loader-swap-turned .header-loading-text',
+          'header.loader-swap-turned #app-logo',
+        ],
+        media: sidebar,
+        delay: '0s',
+      },
+    ]);
+
+    // The motion itself is unchanged: the leaving side moves and fades as it
+    // did, and the side coming in moves the same way once it starts.
+    const shorthand = (selector: string) => {
+      const values: string[] = [];
+      root.walkRules(selector, (rule) => {
+        rule.walkDecls('transition', (decl) => {
+          values.push(decl.value.replace(/\s+/g, ' ').trim());
+        });
+      });
+      return values;
+    };
+    const motion = 'transform 1s cubic-bezier(0.08, 0.82, 0.17, 1), opacity 0.5s ease';
+    expect(shorthand('.header-loading-text')).toEqual([motion]);
+    expect(shorthand('.header-default-content')).toEqual([motion]);
   });
 });
 

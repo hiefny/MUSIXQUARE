@@ -812,6 +812,85 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
   });
 }
 
+// The compact sidebar's status and wordmark cross on one rail, so the side
+// coming in waits until the leaving side has mostly gone: the status 260 ms
+// at a loader's start, the wordmark 110 ms at its end (owner request
+// 2026-12-08). A swap that turns back while its side still shows waits for
+// nothing (src/ui/toast.ts marks it), nor does one under reduced motion, nor
+// phones and wide headers, where both sides move the same way and never meet.
+for (const { sample, waits } of [
+  { sample: cases.find(({ name }) => name === 'phone landscape')!, waits: true },
+  { sample: cases.find(({ name }) => name === 'compact iPad landscape')!, waits: true },
+  { sample: cases.find(({ name }) => name === 'short compact window')!, waits: true },
+  { sample: cases.find(({ name }) => name === 'phone portrait')!, waits: false },
+  { sample: cases.find(({ name }) => name === 'wide iPad')!, waits: false },
+  { sample: cases.find(({ name }) => name === 'short wide iPad')!, waits: false },
+]) {
+  test(`lets the header swap bring its side in once the other has gone (${sample.name})`, async ({
+    page,
+  }) => {
+    const swap = (turned: boolean) =>
+      page.evaluate((turned) => {
+        const header = document.getElementById('main-header')!;
+        const sides = (['header-loading-text', 'app-logo'] as const).map(
+          (id) => [id, document.getElementById(id)!] as const,
+        );
+        header.classList.toggle('loader-swap-turned', turned);
+        const delays = () =>
+          Object.fromEntries(
+            sides.map(([id, side]) => [
+              id,
+              side
+                .getAnimations()
+                .map((animation) => [
+                  (animation as CSSTransition).transitionProperty,
+                  Number(animation.effect!.getTiming().delay),
+                  Number(animation.effect!.getTiming().duration),
+                ])
+                .sort(),
+            ]),
+          );
+        const settle = () => {
+          for (const [, side] of sides) {
+            for (const animation of side.getAnimations()) animation.finish();
+          }
+        };
+        header.classList.add('loading');
+        const start = delays();
+        settle();
+        header.classList.remove('loading');
+        const end = delays();
+        settle();
+        return { start, end };
+      }, turned);
+    const moving = (delay: number) => [
+      ['opacity', delay, 500],
+      ['transform', delay, 1000],
+    ];
+
+    await mount(page, sample, true);
+    expect(await swap(false)).toEqual({
+      start: { 'header-loading-text': moving(waits ? 260 : 0), 'app-logo': moving(0) },
+      end: { 'header-loading-text': moving(0), 'app-logo': moving(waits ? 110 : 0) },
+    });
+    expect(await swap(true)).toEqual({
+      start: { 'header-loading-text': moving(0), 'app-logo': moving(0) },
+      end: { 'header-loading-text': moving(0), 'app-logo': moving(0) },
+    });
+    // mount() without motion emulates reduced motion, which cuts every
+    // transition to 0.01 ms: a wait there would leave neither side shown.
+    await mount(page, sample);
+    const instant = [
+      ['opacity', 0, 0.01],
+      ['transform', 0, 0.01],
+    ];
+    expect(await swap(false)).toEqual({
+      start: { 'header-loading-text': instant, 'app-logo': instant },
+      end: { 'header-loading-text': instant, 'app-logo': instant },
+    });
+  });
+}
+
 // Header status lines (owner decisions 2026-12-06, owner request 2026-12-08).
 // Every layout wraps a status that does not fit to a second 18px line, between
 // words, and ends a longer one with an ellipsis on the second line. The lines

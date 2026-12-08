@@ -1118,3 +1118,205 @@ for (const sample of [
     );
   });
 }
+
+// While a loader shows, the header's progress bar for screen readers
+// (src/ui/toast.ts) is an empty element over the fill's full extent. The fill
+// is scaled with the value and the bar never is: NVDA follows a bar by its
+// box, and an empty box is offscreen to it and to touch exploration. The bar
+// paints nothing in any palette, takes no pointer and stays below the
+// header's controls, so a tap or touch exploration over them lands on them.
+const progressBarCases: ViewportCase[] = [
+  ...cases,
+  {
+    name: 'phone landscape under a browser toolbar',
+    width: 844,
+    height: 342,
+    insets: phoneLandscape,
+  },
+  { name: 'landscape sliver', width: 750, height: 180, insets: none },
+];
+
+interface ControlHit {
+  control: string;
+  /** What a hit at the control's centre finds while the bar takes no pointer, as it does. */
+  hit: string;
+  /** The same hit if the bar took pointers, as a hit test that ignores pointer-events would. */
+  hitWithBar: string;
+}
+
+/** Hits at the centre of each header control that shows. */
+async function headerControlHits(page: Page): Promise<ControlHit[]> {
+  return page.evaluate(() => {
+    const bar = document.getElementById('header-progress')!;
+    const describe = (node: Element | null) =>
+      node ? `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}` : 'none';
+    const hits: ControlHit[] = [];
+    for (const id of ['app-logo', 'role-badge', 'btn-help-compact']) {
+      const control = document.getElementById(id)!;
+      const style = getComputedStyle(control);
+      if (control.getClientRects().length === 0 || Number(style.opacity) === 0) continue;
+      const rect = control.getBoundingClientRect();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      bar.style.pointerEvents = 'auto';
+      const hitWithBar = document.elementFromPoint(x, y);
+      bar.style.removeProperty('pointer-events');
+      if (bar.getAttribute('style') === '') bar.removeAttribute('style');
+      hits.push({
+        control: id,
+        hit: hit && control.contains(hit) ? `#${id}` : describe(hit),
+        hitWithBar: hitWithBar && control.contains(hitWithBar) ? `#${id}` : describe(hitWithBar),
+      });
+    }
+    return hits;
+  });
+}
+
+for (const sample of progressBarCases) {
+  test(`keeps the header progress bar on the fill's full extent, unscaled and below the controls (${sample.name})`, async ({
+    page,
+  }) => {
+    await mount(page, sample);
+    expect(await page.locator('#header-progress').count(), 'the progress bar element').toBe(1);
+
+    const idleHits = await headerControlHits(page);
+    expect(idleHits.map(({ control }) => control)).toContain('role-badge');
+    for (const { control, hit, hitWithBar } of idleHits) {
+      expect(hit, `${control} takes its own tap`).toBe(`#${control}`);
+      expect(hitWithBar, `${control} stays above the bar`).toBe(`#${control}`);
+    }
+
+    // The loading header, with the semantics src/ui/toast.ts gives the bar.
+    await page.evaluate(() => {
+      document.getElementById('main-header')!.classList.add('loading');
+      const bar = document.getElementById('header-progress')!;
+      bar.setAttribute('role', 'progressbar');
+      bar.setAttribute('aria-labelledby', 'header-loading-text');
+      bar.setAttribute('aria-valuemin', '0');
+      bar.setAttribute('aria-valuemax', '100');
+      bar.setAttribute('aria-valuenow', '60');
+    });
+    await page.waitForFunction(() =>
+      document.getAnimations().every((animation) => animation.playState !== 'running'),
+    );
+    // Named by the status, even where the landscape sliver hides it.
+    await expect(page.getByRole('progressbar', { name: 'Loading...', exact: true })).toHaveCount(1);
+    const loadingHits = await headerControlHits(page);
+    expect(loadingHits.map(({ control }) => control)).toContain('role-badge');
+    for (const { control, hit, hitWithBar } of loadingHits) {
+      expect(hit, `${control} takes its own tap while loading`).toBe(`#${control}`);
+      expect(hitWithBar, `${control} stays above the bar while loading`).toBe(`#${control}`);
+    }
+
+    const geometry = await page.evaluate(() => {
+      const fill = document.getElementById('header-progress-bg')!;
+      const bar = document.getElementById('header-progress')!;
+      const box = (element: Element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      };
+      fill.style.transform = 'scaleX(1)';
+      const fullExtent = box(fill);
+      const barAt = [0, 0.6, 1].map((scale) => {
+        fill.style.transform = `scaleX(${scale})`;
+        return box(bar);
+      });
+      fill.style.transform = 'scaleX(0.6)';
+      const style = getComputedStyle(bar);
+      return {
+        fullExtent,
+        barAt,
+        transform: style.transform,
+        inlineStyle: bar.getAttribute('style'),
+        pointerEvents: style.pointerEvents,
+      };
+    });
+    expect(geometry.fullExtent.width).toBeGreaterThan(0);
+    expect(geometry.fullExtent.height).toBeGreaterThan(0);
+    for (const barBox of geometry.barAt) {
+      expect(barBox).toEqual(geometry.barAt[0]);
+    }
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(geometry.barAt[0]![key] - geometry.fullExtent[key]), key).toBeLessThan(0.5);
+    }
+    expect(geometry.transform).toBe('none');
+    expect(geometry.inlineStyle).toBeNull();
+    expect(geometry.pointerEvents).toBe('none');
+
+    // The bar changes no pixel of the loading header. The fill is its own
+    // compositing layer, so the bar is painted before it: an empty box
+    // painted over it got a layer of its own, the controls painted after it
+    // joined that layer, and the account pill's edge and text shifted by a
+    // colour level or two.
+    const header = page.locator('#main-header');
+    const withBar = await header.screenshot({ animations: 'disabled' });
+    await page.evaluate(() => {
+      document.getElementById('header-progress')!.style.display = 'none';
+    });
+    const withoutBar = await header.screenshot({ animations: 'disabled' });
+    await page.evaluate(() => {
+      document.getElementById('header-progress')!.removeAttribute('style');
+    });
+    expect(withBar.equals(withoutBar), 'the loading header with and without the bar').toBe(true);
+
+    // Nothing painted in either theme, with more contrast or forced colors.
+    for (const theme of ['light', 'dark']) {
+      for (const palette of [
+        { contrast: 'no-preference', forcedColors: 'none' },
+        { contrast: 'more', forcedColors: 'none' },
+        { contrast: 'no-preference', forcedColors: 'active' },
+      ] as const) {
+        await page.emulateMedia(palette);
+        // Chromium restyles for an emulated media change at its next frame.
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            }),
+        );
+        expect(
+          await page.evaluate(() => ({
+            contrast: matchMedia('(prefers-contrast: more)').matches ? 'more' : 'no-preference',
+            forcedColors: matchMedia('(forced-colors: active)').matches ? 'active' : 'none',
+          })),
+        ).toEqual(palette);
+        const painted = await page.evaluate((mode) => {
+          document.documentElement.dataset.theme = mode;
+          const bar = document.getElementById('header-progress')!;
+          const style = getComputedStyle(bar);
+          const alpha = (color: string) => {
+            if (color === 'transparent') return 0;
+            const parts =
+              color
+                .match(/\(([^)]*)\)/)?.[1]
+                ?.split(/[\s,/]+/)
+                .filter(Boolean) ?? [];
+            return parts.length > 3 ? Number.parseFloat(parts[3]!) : 1;
+          };
+          const marks: string[] = [];
+          if (alpha(style.backgroundColor) !== 0) {
+            marks.push(`background-color ${style.backgroundColor}`);
+          }
+          if (style.backgroundImage !== 'none') {
+            marks.push(`background-image ${style.backgroundImage}`);
+          }
+          for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+            const width = style[`border${side}Width`];
+            if (Number.parseFloat(width) !== 0) marks.push(`border-${side} ${width}`);
+          }
+          if (style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) !== 0) {
+            marks.push(`outline ${style.outlineStyle} ${style.outlineWidth}`);
+          }
+          if (style.boxShadow !== 'none') marks.push(`box-shadow ${style.boxShadow}`);
+          for (const pseudo of ['::before', '::after']) {
+            const content = getComputedStyle(bar, pseudo).content;
+            if (content !== 'none' && content !== 'normal') marks.push(`${pseudo} ${content}`);
+          }
+          return marks;
+        }, theme);
+        expect(painted, `${theme} ${palette.contrast} ${palette.forcedColors}`).toEqual([]);
+      }
+    }
+  });
+}

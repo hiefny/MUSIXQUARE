@@ -28,8 +28,12 @@ function expectHeaderProgress(percent: number): void {
 }
 
 // The status words carry no percent (App 9.0.855), so while a loader shows,
-// the header fill is the progress bar screen readers hear, named by the
-// status box. These are the attributes it carries then.
+// the header has a progress bar screen readers hear, named by the status box.
+// The bar is its own empty element (#header-progress) over the fill's full
+// extent, never the fill: the fill is scaled with the value, and a box that
+// grows and moves with the value makes NVDA speak every whole percent, while
+// an empty one at 0 is offscreen to it and to touch exploration. These are
+// the attributes the bar carries while a loader shows.
 const PROGRESS_ARIA = [
   'role',
   'aria-labelledby',
@@ -44,6 +48,8 @@ interface HeaderProgressBar {
   min: string | null;
   max: string | null;
   now: string | null;
+  /** The role and aria attributes on the fill, which only paints: always none. */
+  onFill: string[];
 }
 
 /** An idle header exposes no progress bar. */
@@ -53,35 +59,47 @@ const HEADER_PROGRESS_IDLE: HeaderProgressBar = {
   min: null,
   max: null,
   now: null,
+  onFill: [],
 };
 
+function roleAndAria(element: Element): string[] {
+  return element.getAttributeNames().filter((name) => name === 'role' || name.startsWith('aria-'));
+}
+
 function headerProgressBar(): HeaderProgressBar {
-  const fill = document.getElementById('header-progress-bg')!;
+  const bar = document.getElementById('header-progress')!;
   return {
-    role: fill.getAttribute('role'),
-    labelledBy: fill.getAttribute('aria-labelledby'),
-    min: fill.getAttribute('aria-valuemin'),
-    max: fill.getAttribute('aria-valuemax'),
-    now: fill.getAttribute('aria-valuenow'),
+    role: bar.getAttribute('role'),
+    labelledBy: bar.getAttribute('aria-labelledby'),
+    min: bar.getAttribute('aria-valuemin'),
+    max: bar.getAttribute('aria-valuemax'),
+    now: bar.getAttribute('aria-valuenow'),
+    onFill: roleAndAria(document.getElementById('header-progress-bg')!),
   };
 }
 
 /** The bar while a loader shows; `now` is null while its progress is unknown. */
 function progressBarAt(now: string | null): HeaderProgressBar {
-  return { role: 'progressbar', labelledBy: 'header-loading-text', min: '0', max: '100', now };
+  return {
+    role: 'progressbar',
+    labelledBy: 'header-loading-text',
+    min: '0',
+    max: '100',
+    now,
+    onFill: [],
+  };
 }
 
 /**
- * Watches the fill's progress bar attributes: `writes` lists each one written
- * since the last call, a write of the same value included. The filter
- * matters: every tick writes the fill's style attribute.
+ * Watches the progress bar's attributes: `writes` lists each one written
+ * since the last call, a write of the same value included.
  */
 function watchHeaderProgressBar(): { writes: () => (string | null)[]; stop: () => void } {
   const delivered: MutationRecord[] = [];
   const observer = new MutationObserver((records) => {
     delivered.push(...records);
   });
-  observer.observe(document.getElementById('header-progress-bg')!, {
+  observer.observe(document.getElementById('header-progress')!, {
     attributes: true,
     attributeFilter: PROGRESS_ARIA,
   });
@@ -150,6 +168,7 @@ beforeEach(() => {
     <div id="toast"><span id="toast-msg"></span></div>
     <header id="main-header">
       <div id="header-progress-bg" style="transform: scaleX(0)"></div>
+      <div id="header-progress"></div>
       <div class="header-safe-content">
         <span id="header-loading-text">
           <span class="material-elastic-spinner header-loading-spinner" aria-hidden="true">
@@ -945,15 +964,12 @@ describe('header loader layout contract', () => {
     expect(
       parsed.querySelector('#header-loading-text > .header-loading-text-content')?.textContent,
     ).toBe('Loading...');
-    // The fill is a progress bar only while a loader shows, named then by the
-    // status box in the same header; the markup gives it no role, so an idle
-    // header exposes no nameless progress bar.
-    const progressFill = parsed.getElementById('header-progress-bg');
-    expect(
-      progressFill
-        ?.getAttributeNames()
-        .filter((name) => name === 'role' || name.startsWith('aria-')),
-    ).toEqual([]);
+    // The fill only paints. The progress bar is its own element in the same
+    // header, named while a loader shows by the status box; the markup gives
+    // neither a role, so an idle header exposes no nameless progress bar.
+    expect(roleAndAria(parsed.getElementById('header-progress-bg')!)).toEqual([]);
+    expect(parsed.getElementById('header-progress')?.parentElement).toBe(header);
+    expect(roleAndAria(parsed.getElementById('header-progress')!)).toEqual([]);
     expect(parsed.getElementById('header-loading-text')?.closest('#main-header')).toBe(header);
 
     const compactRules: string[] = [];
@@ -1204,6 +1220,105 @@ describe('header loader layout contract', () => {
     expect(shorthand('.header-loading-text')).toEqual([motion]);
     expect(shorthand('.header-default-content')).toEqual([motion]);
   });
+
+  // The progress bar for assistive technology is an empty element next to
+  // the fill whose box CSS alone sets: the fill's full extent in every
+  // layout, never transformed, so the bar's box keeps its size and place
+  // whatever the value. It paints nothing, takes no pointer and stays below
+  // the fill and below the logo button, account pill and help button, so a
+  // tap or a touch exploration over them still lands on them.
+  it("gives the progress bar a still box on the fill's full extent that paints nothing", async () => {
+    const markup = await readFile('index.html', 'utf8');
+    const parsed = new DOMParser().parseFromString(markup, 'text/html');
+    const header = parsed.getElementById('main-header');
+    const fill = parsed.getElementById('header-progress-bg');
+    const bar = parsed.getElementById('header-progress');
+    expect(bar?.parentElement).toBe(header);
+    // Next to the fill and before the header's content: the controls come
+    // later in the tree, so they win where boxes overlap.
+    expect(fill?.nextElementSibling).toBe(bar);
+    expect(bar?.className).toBe('header-progress');
+    expect(bar?.childNodes).toHaveLength(0);
+    // No role, value, inline style or focus stop in the markup.
+    expect(bar?.getAttributeNames().sort()).toEqual(['class', 'id']);
+
+    // Every rule of the app's stylesheets, one entry per selector, with the
+    // at-rules around it other than cascade layers.
+    const rules: { selector: string; atRules: string[]; decls: Record<string, string> }[] = [];
+    for (const name of ['style', 'desktop', 'rtl', 'playback-actions']) {
+      parseCss(await readFile(`css/${name}.css`, 'utf8')).walkRules((rule) => {
+        const atRules: string[] = [];
+        for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+          const atRule = parent as AtRule;
+          if (parent.type === 'atrule' && atRule.name !== 'layer') {
+            atRules.unshift(`@${atRule.name} ${atRule.params}`);
+          }
+        }
+        const decls: Record<string, string> = {};
+        rule.walkDecls((decl) => {
+          decls[decl.prop] = decl.value;
+        });
+        for (const selector of rule.selectors) rules.push({ selector, atRules, decls });
+      });
+    }
+    // One rule styles the bar in every layout, palette and direction: no
+    // breakpoint, contrast, forced colors or right-to-left rule touches it,
+    // and no rule styles anything by the progress bar role or its values.
+    const barRules = rules.filter(({ selector }) =>
+      /(?:\.header-progress|#header-progress)(?![\w-])/.test(selector),
+    );
+    expect(barRules.map(({ selector, atRules }) => ({ selector, atRules }))).toEqual([
+      { selector: '.header-progress', atRules: [] },
+    ]);
+    expect(
+      rules
+        .filter(({ selector }) => /progressbar|aria-value/.test(selector))
+        .map((r) => r.selector),
+    ).toEqual([]);
+    const barDecls = barRules[0]!.decls;
+    expect(barDecls).toEqual({
+      position: 'absolute',
+      top: '0',
+      left: '0',
+      bottom: '0',
+      width: '100%',
+      'z-index': '0',
+      'pointer-events': 'none',
+    });
+
+    // The fill's own box, which it covers at 100 percent.
+    const baseRule = (selector: string): Record<string, string> => {
+      const found = rules.filter((rule) => rule.selector === selector && rule.atRules.length === 0);
+      expect(found, selector).toHaveLength(1);
+      return found[0]!.decls;
+    };
+    const fillDecls = baseRule('.header-progress-bg');
+    for (const prop of ['position', 'top', 'left', 'bottom', 'width']) {
+      expect(barDecls[prop], prop).toBe(fillDecls[prop]);
+    }
+    // Painted before the fill, not over it. The fill is its own compositing
+    // layer, and an empty box painted over it still moved the controls
+    // painted after it into another layer, which shifted the account pill's
+    // anti-aliasing (e2e/safe-area-layout.test.ts compares the pixels). Only
+    // the fill's base rule sets its z-index, so no layout can lift the bar
+    // to the fill's level.
+    expect(
+      rules
+        .filter(
+          ({ selector, decls }) =>
+            /(?:\.header-progress-bg|#header-progress-bg)(?![\w-])/.test(selector) &&
+            'z-index' in decls,
+        )
+        .map(({ selector, atRules }) => ({ selector, atRules })),
+    ).toEqual([{ selector: '.header-progress-bg', atRules: [] }]);
+    expect(Number(barDecls['z-index'])).toBeLessThan(Number(fillDecls['z-index']));
+    // Below the logo button's row and the account pill and help button's row.
+    for (const controls of ['.header-content-wrapper', '.header-right']) {
+      expect(Number(barDecls['z-index']), controls).toBeLessThan(
+        Number(baseRule(controls)['z-index']),
+      );
+    }
+  });
 });
 
 describe('header status line motion', () => {
@@ -1376,13 +1491,13 @@ describe('header status line motion', () => {
 
     // The aria-hidden copy of the status box shows the new second line.
     expect(ghostBox()?.getAttribute('aria-hidden')).toBe('true');
-    const fill = document.getElementById('header-progress-bg')!;
-    expect(fill.getAttribute('aria-labelledby')).toBe('header-loading-text');
+    const bar = document.getElementById('header-progress')!;
+    expect(bar.getAttribute('aria-labelledby')).toBe('header-loading-text');
     // The copy takes neither the box's id nor the bar's role or value.
     expect(document.querySelectorAll('#header-loading-text')).toHaveLength(1);
     expect(ghostBox()!.hasAttribute('role')).toBe(false);
     expect(ghostBox()!.hasAttribute('aria-valuenow')).toBe(false);
-    expect(fill.getAttribute('aria-valuenow')).toBe('40');
+    expect(headerProgressBar()).toEqual(progressBarAt('40'));
   });
 
   it('lets a leaving second line go with its text while the line settles', async () => {
@@ -2025,11 +2140,12 @@ describe('updateLoader', () => {
 });
 
 // The status words carry no percent (App 9.0.855), so screen readers learn
-// how far a load has come from the fill alone. While a loader shows, the fill
-// is a progress bar named by the status box and follows the foreground
-// holder (RO-47); nothing on screen changes.
+// how far a load has come from the progress bar alone. While a loader shows,
+// #header-progress, an empty element over the fill's full extent, is a
+// progress bar named by the status box and follows the foreground holder
+// (RO-47); the fill only paints, and nothing on screen changes.
 describe('header progress bar', () => {
-  it('exposes the fill as an indeterminate progress bar named by the status until its holder reports progress', () => {
+  it('exposes an indeterminate progress bar named by the status until its holder reports progress', () => {
     expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
 
     showLoader(true, 'Checking connection type', 'loader-a');
@@ -2037,12 +2153,7 @@ describe('header progress bar', () => {
     expect(headerProgressBar()).toEqual(progressBarAt(null));
     // The status box, the bar's name, stays plain text as before.
     expect(headerLoaderText()).toBe('Checking connection type');
-    expect(
-      document
-        .getElementById('header-loading-text')!
-        .getAttributeNames()
-        .filter((name) => name === 'role' || name.startsWith('aria-')),
-    ).toEqual([]);
+    expect(roleAndAria(document.getElementById('header-loading-text')!)).toEqual([]);
 
     updateLoader(0, 'loader-a');
 
@@ -2233,5 +2344,80 @@ describe('header progress bar', () => {
       offsetWidth.mockRestore();
       computedStyle.mockRestore();
     }
+  });
+
+  // NVDA keys a progress bar's last reported value by the bar's box, and an
+  // empty box is offscreen to it and to touch exploration. The fill is scaled
+  // with the value, so the bar is a separate element whose box CSS alone
+  // sets: the frame loop and the reset move the fill and never touch the bar.
+  it('keeps the progress bar element unstyled while only the fill moves', () => {
+    const raf = installAnimationFrameHarness();
+    const bar = document.getElementById('header-progress')!;
+    const fill = document.getElementById('header-progress-bg')!;
+    const styled: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => {
+      styled.push(...records);
+    });
+    observer.observe(bar, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    const settle = () => {
+      let timestamp = performance.now();
+      for (let frame = 0; frame < 200 && raf.pending() > 0; frame += 1) {
+        timestamp += 1000 / 60;
+        raf.step(timestamp);
+      }
+    };
+
+    try {
+      showLoader(true, 'Loading...', 'loader-a');
+      expect(headerProgressBar()).toEqual(progressBarAt(null));
+      updateLoader(30, 'loader-a');
+      settle();
+      expectHeaderProgress(30);
+      expect(headerProgressBar()).toEqual(progressBarAt('30'));
+      updateLoader(75, 'loader-a');
+      settle();
+      expectHeaderProgress(75);
+      expect(headerProgressBar()).toEqual(progressBarAt('75'));
+
+      showLoader(false, undefined, 'loader-a');
+      vi.advanceTimersByTime(400);
+      expectHeaderProgress(0);
+      expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+
+      styled.push(...observer.takeRecords());
+      expect(styled.map((record) => record.attributeName)).toEqual([]);
+      expect(bar.hasAttribute('style')).toBe(false);
+      expect(fill.style.transform).toBe('scaleX(0)');
+    } finally {
+      observer.disconnect();
+    }
+  });
+
+  // A copy of the header markup with only the fill (an older test fixture,
+  // say) still shows the progress, nothing throws, and no element turns into
+  // a progress bar there.
+  it('paints the fill alone, with no progress bar anywhere, where the header has no progress bar element', () => {
+    document.getElementById('header-progress')!.remove();
+    const fill = document.getElementById('header-progress-bg')!;
+
+    expect(() => {
+      showLoader(true, 'Loading...', 'loader-a');
+      updateLoader(45, 'loader-a');
+      showLoader(true, 'Receiving...');
+      updateLoader(20);
+    }).not.toThrow();
+    expect(headerLoaderText()).toBe('Receiving...');
+    expectHeaderProgress(20);
+    expect(document.querySelector('[role="progressbar"]')).toBeNull();
+    expect(roleAndAria(fill)).toEqual([]);
+
+    expect(() => {
+      showLoader(false);
+      showLoader(false, undefined, 'loader-a');
+    }).not.toThrow();
+    expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(false);
+    vi.advanceTimersByTime(400);
+    expectHeaderProgress(0);
+    expect(roleAndAria(fill)).toEqual([]);
   });
 });

@@ -46,6 +46,7 @@ test.describe('RTL settings and directional controls', () => {
         <body>
           <header id="main-header" style="height:40px">
             <div class="header-progress-bg" id="header-progress-bg"></div>
+            <div class="header-progress" id="header-progress"></div>
           </header>
           <main style="width:302px;margin:60px auto 0">
             <div class="progress-bar">
@@ -297,6 +298,33 @@ test.describe('RTL settings and directional controls', () => {
     expect(Math.abs(progress.layoutWidth - progress.originX)).toBeLessThanOrEqual(1);
     expect(Math.abs(progress.paintedWidth - progress.layoutWidth * 0.25)).toBeLessThanOrEqual(1);
     expect(Math.abs(progress.paintedRight - progress.headerRight)).toBeLessThanOrEqual(1);
+    // The progress bar screen readers hear stays over the whole header while
+    // the fill grows from the right edge: its box follows no transform.
+    const bar = await page.locator('#header-progress').evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const fill = document.getElementById('header-progress-bg')!;
+      const header = document.getElementById('main-header')!.getBoundingClientRect();
+      return {
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+        headerLeft: header.left,
+        headerRight: header.right,
+        headerTop: header.top,
+        headerBottom: header.bottom,
+        fillWidth: fill.offsetWidth,
+        fillHeight: fill.offsetHeight,
+        transform: getComputedStyle(element).transform,
+      };
+    });
+    expect(bar.transform).toBe('none');
+    expect(Math.abs(bar.right - bar.left - bar.fillWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.bottom - bar.top - bar.fillHeight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.left - bar.headerLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.right - bar.headerRight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.top - bar.headerTop)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.bottom - bar.headerBottom)).toBeLessThanOrEqual(1);
     await expect(page.locator('#btn-setup-back svg')).toHaveCSS(
       'transform',
       'matrix(-1, 0, 0, 1, 0, 0)',

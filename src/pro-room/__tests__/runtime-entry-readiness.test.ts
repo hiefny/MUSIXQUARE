@@ -340,6 +340,7 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     document.body.innerHTML = `
       <header id="main-header">
         <div id="header-progress-bg"></div>
+        <div id="header-progress"></div>
         <div id="header-loading-text"><span class="header-loading-text-content"></span></div>
       </header>
     `;

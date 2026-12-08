@@ -97,6 +97,7 @@ beforeEach(() => {
     <header id="main-header">
       <div id="header-loading-text"><span class="header-loading-text-content"></span></div>
       <div id="header-progress-bg" style="transform: scaleX(0)"></div>
+      <div id="header-progress"></div>
     </header>
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="play">Play</button>

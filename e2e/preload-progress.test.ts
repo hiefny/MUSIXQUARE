@@ -89,10 +89,63 @@ async function headerPercent(page: Page): Promise<number> {
   });
 }
 
-// While a loader shows, the header fill is the progress bar screen readers
-// hear, named by the status words (src/ui/toast.ts).
+// While a loader shows, the header has a progress bar screen readers hear,
+// named by the status words (src/ui/toast.ts). It is an empty element over
+// the fill's full extent, never the scaled fill: its box keeps its size and
+// place at every value, and is not empty while the bar is indeterminate.
 function headerProgressBar(page: Page, name: string): Locator {
   return page.getByRole('progressbar', { name, exact: true });
+}
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The progress bar's box, as an assistive technology reads it. */
+async function progressBarBox(bar: Locator): Promise<Box> {
+  const box = await bar.boundingBox();
+  expect(box, 'the progress bar has a box').not.toBeNull();
+  return box!;
+}
+
+/** The fill's full extent: its layout box, whatever scale it is painted at. */
+async function headerFillExtent(page: Page): Promise<Box> {
+  return page.locator('#header-progress-bg').evaluate((element) => {
+    const fill = element as HTMLElement;
+    const header = fill.offsetParent as HTMLElement;
+    const frame = header.getBoundingClientRect();
+    return {
+      x: frame.x + header.clientLeft + fill.offsetLeft,
+      y: frame.y + header.clientTop + fill.offsetTop,
+      width: fill.offsetWidth,
+      height: fill.offsetHeight,
+    };
+  });
+}
+
+/** The header enters with the room (src/ui/setup.ts); measure it once it has. */
+async function waitForHeaderAtRest(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const header = document.getElementById('main-header');
+      return (
+        header !== null &&
+        !header.classList.contains('app-entrance') &&
+        header.getAnimations().length === 0
+      );
+    },
+    undefined,
+    { timeout: 15_000 },
+  );
+}
+
+function expectSameBox(actual: Box, expected: Box, label: string): void {
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(actual[key] - expected[key]), `${label}: ${key}`).toBeLessThanOrEqual(0.5);
+  }
 }
 
 test('keeps promoted preload progress and waiting animation until the file is ready', async ({
@@ -150,14 +203,34 @@ test('keeps promoted preload progress and waiting animation until the file is re
         name: FILE_NAME,
       },
     );
-    await sendChunkRange(page, 0, 42);
     const text = page.locator('#header-loading-text');
+    // Before its first chunk the receive has reported no progress, so the bar
+    // is indeterminate while the fill stands at 0. Its box is still the
+    // fill's full extent, never an empty one.
+    const startName = `Preparing next track... (${FILE_NAME})`;
+    await expect(text).toHaveText(startName);
+    const indeterminate = headerProgressBar(page, startName);
+    await expect(indeterminate).toBeAttached();
+    await expect(indeterminate).not.toHaveAttribute('aria-valuenow');
+    await expect.poll(() => headerPercent(page)).toBe(0);
+    await waitForHeaderAtRest(page);
+    const fullExtent = await headerFillExtent(page);
+    expect(fullExtent.width).toBeGreaterThan(0);
+    expect(fullExtent.height).toBeGreaterThan(0);
+    const barBox = await progressBarBox(indeterminate);
+    expectSameBox(barBox, fullExtent, 'indeterminate');
+
+    await sendChunkRange(page, 0, 42);
     await expect(text).toHaveText('Preparing next track...');
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
     // 42 of 50 chunks, read as the holder's whole percent.
     await expect(headerProgressBar(page, 'Preparing next track...')).toHaveAttribute(
       'aria-valuenow',
       '84',
+    );
+    // The fill grew; the bar's box did not.
+    expect(await progressBarBox(headerProgressBar(page, 'Preparing next track...'))).toEqual(
+      barBox,
     );
 
     await page.evaluate(
@@ -218,6 +291,9 @@ test('keeps promoted preload progress and waiting animation until the file is re
       'aria-valuenow',
       '90',
     );
+    // A second value, the same box: still the fill's full extent.
+    expect(await progressBarBox(headerProgressBar(page, 'Finishing download...'))).toEqual(barBox);
+    expectSameBox(await headerFillExtent(page), fullExtent, 'fill extent at 90');
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
     await page.screenshot({ path: testInfo.outputPath('promoted-preload-90-percent.png') });
 

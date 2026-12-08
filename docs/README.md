@@ -96,6 +96,7 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.857 / v857 train (pending release): unified single-coordinate-space MXQR PRO header wordmark with boolean-unioned Google Sans outlines (2026-12-08)](design/app-pro-wordmark-google-sans-2026-12-08.md): replaces the PRO room header wordmark's square-derived `PRO` suffix with static boolean-unioned Google Sans Flex (`wght` 660, `opsz` 18; SIL OFL 1.1, `THIRD-PARTY-NOTICES.md` §14) vector outlines and bakes `MXQR` and `PRO` into one transform-free coordinate space (`viewBox="43 12 169 24"`, `overflow="visible"`, two non-overlapping `<path>` elements with `fill-opacity="0.5"` on `.header-pro-suffix`); target `app`, floor stays 851, no Worker or dependency changes. Includes test-first verification (`a7fd8037a` -> `20a17cf6c` -> `3f1961345`, 9 focused suites / 312 tests, `typecheck`, `lint`, `format:check`, `check-resource-ownership`, 6-Worker dry-run, and production build guards).
 - [App 9.0.856 / v856 train: the compact sidebar's header status starts its line move at once, on the status box's own
   entrance curve (2026-12-06 to 2026-12-07)](design/app-9-0-856-train-2026-12-06.md): deployed on 2026-12-07
   at 04:18 KST (Release 47690439514 attempt 1, App `e2564594` to `26d22042`, PR #673 squash `f0a85a00`), from the branch

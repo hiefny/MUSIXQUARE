@@ -46,6 +46,10 @@ gh run list --workflow e2e.yml --branch main --limit 3
 해결하면 근거(커밋, 실행 ID, 문서)를 PR 설명에 적고 이 목록에서 지운다. 근거
 없이 완료로 표시하지 않는다.
 
+### App 9.0.857 / v857(PRO 방 헤더 `MXQR PRO` 단일 좌표계 통합 벡터 워드마크) 배포 전 확인
+
+- [ ] 오너 결정(2026-12-08)과 범위: PRO 방 헤더 워드마크(`index.html` `#header-pro-wordmark`, `css/style.css` `.header-pro-suffix`)의 `PRO` 접미사를 Google Sans Flex(`wght` 660, `opsz` 18; SIL OFL 1.1, `THIRD-PARTY-NOTICES.md` §14) 불리언 병합 정적 윤곽선으로 교체하고, `MXQR`과 `PRO`를 `transform` 없는 단일 좌표계(`viewBox="43 12 169 24"`, `overflow="visible"`) 두 `<path>`로 통합했다(`fill-opacity="0.5"`). 외부 글꼴 요청, 의존성, 번역, 서버 계약, D1, 비밀, 바인딩 변경은 없고 대상은 `app`(최소 App 빌드 바닥 `851` 유지)이다. 열린 PR #676과 병합 순서에 따라 같은 열차로 합치거나 두 번째 머지에서 `9.0.858` / `v858`로 올린 뒤 exact-main CI 후보로 배포하고 실제 기기 PRO 방 헤더 표시를 확인한다. [변경 범위와 검증 보고서](design/app-pro-wordmark-google-sans-2026-12-08.md)
+
 ### App 9.0.856 / v856 열차(가로 사이드바의 헤더 로딩 글자의 줄 수가 바뀔 때 첫 줄이 상태 상자의 진입 곡선으로 바로 움직임) 배포 뒤 확인: Release 47690439514가 attempt 1에 성공했고(App `e2564594` → `26d22042`, 다른 다섯 Worker 그대로), 바닥 851 그대로, exact-main CI attempt 1 통과, 공개 읽기·헤드리스 첫 방문·PRO와 Developer API health·`/api/status`·Drift(App 비밀 이름 19개) 통과, 수동 Full E2E는 돌리지 않음(오너 규칙 아님), 오너 결정(2026-12-06), [화면 바뀜] 로딩 글자가 한 줄과 두 줄 사이에서 바뀌면 그 순간부터 첫 줄이 움직임(1초 동안), [화면 그대로] 새 둘째 줄의 0.35초 페이드·글자와 함께 떠나는 둘째 줄·헤더 진입 중과 동작 줄이기와 숨은 페이지에서는 그 자리에서 바뀜, 아이폰 가로 기기 확인은 아직
 
 - [ ] 범위와 상태(배포 뒤): 9.0.856 / v856(App 빌드 856, target `app`)이 2026-12-07 04:18 KST에 운영에 올랐다([Release 47690439514](https://github.com/hiefny/MUSIXQUARE/actions/runs/47690439514)

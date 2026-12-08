@@ -526,3 +526,77 @@ describe('PRO room branding', () => {
     expect(document.documentElement.hasAttribute('data-pro-room')).toBe(false);
   });
 });
+
+// The wordmark geometry tests see the outlines only through parseSubpaths,
+// so it must read a path the way the browser draws it, or throw.
+describe('wordmark path reader', () => {
+  it('reads absolute, relative and packed M, L, Q and Z commands as the browser does', () => {
+    const [lines, curve, relativeSquare] = parseSubpaths(
+      'M10,10 2e1,10l0,10-10.5.5Z M 30 10 Q40,10 40,20Z m5-5l.5,0 0,.5l-.5 0z',
+    );
+
+    expect(lines?.points).toEqual([
+      { x: 10, y: 10 },
+      { x: 20, y: 10 },
+      { x: 20, y: 20 },
+      { x: 9.5, y: 20.5 },
+    ]);
+    expect(lines?.hasQuadraticCurve).toBe(false);
+    expect(curve?.hasQuadraticCurve).toBe(true);
+    expect(curve?.points).toHaveLength(9);
+    expect(curve?.points.at(-1)).toEqual({ x: 40, y: 20 });
+    // The browser starts a relative m after z from the closed subpath's
+    // start point (30, 10), not from the origin.
+    expect(relativeSquare?.points).toEqual([
+      { x: 35, y: 5 },
+      { x: 35.5, y: 5 },
+      { x: 35.5, y: 5.5 },
+      { x: 35, y: 5.5 },
+    ]);
+    expect(relativeSquare).toMatchObject({
+      minX: 35,
+      maxX: 35.5,
+      minY: 5,
+      maxY: 5.5,
+      signedArea: 0.25,
+    });
+  });
+
+  // The browser draws an H or V leg, a curve, or lines after Z without a new
+  // M, and stops drawing at a stray number, a doubled or leading comma, or
+  // another character, so reading past any of these would let a changed or
+  // half-erased wordmark pass. A comma just before a command (which the SVG
+  // path grammar does not allow, though Chromium and WebKit skip it) and a
+  // subpath without Z throw too, so the reader accepts only the plain closed
+  // M, L, Q and Z contours the wordmarks use.
+  it.each([
+    ['an H leg', 'M0,0L10,0H20L10,10Z', /command H/],
+    ['a V leg', 'M0,0L10,0V20L0,10Z', /command V/],
+    ['a cubic curve', 'M0,0C5,5 10,5 10,0Z', /command C/],
+    [
+      'a number left after the last pair',
+      'M0,0L10,0,5L10,10Z',
+      /L needs a multiple of 2 numbers but has 3/,
+    ],
+    [
+      'a number left after the last curve',
+      'M0,0Q5,5 10,0 5L10,10Z',
+      /Q needs a multiple of 4 numbers but has 5/,
+    ],
+    ['a number after Z', 'M0,0L10,0L10,10Z5M20,0L30,0L30,10Z', /Z takes no numbers but has 1/],
+    ['a number before the first command', '5M0,0L10,0L10,10Z', /number before the first command/],
+    ['a comma before a command', 'M0,0L10,0,L10,10Z', /comma before a command/],
+    ['a doubled comma', 'M0,0L10,,0L10,10Z', /comma that does not follow a number/],
+    ['a comma after a command letter', 'M,0,0L10,0L10,10Z', /comma that does not follow a number/],
+    ['another character', 'M0,0L10;0L10,10Z', /unexpected character/],
+    ['a line after Z with no M', 'M0,0L10,0L10,10ZL20,0L20,10Z', /L outside a subpath/],
+    [
+      'an M before the open subpath closes',
+      'M0,0L10,0L10,10M20,0L30,0L30,10Z',
+      /before the open subpath is closed with Z/,
+    ],
+    ['an unclosed last subpath', 'M0,0L10,0L10,10Z M20,0L30,0L30,10', /not closed with Z/],
+  ])('throws on %s instead of reading past it', (_problem, d, reason) => {
+    expect(() => parseSubpaths(d)).toThrow(reason);
+  });
+});

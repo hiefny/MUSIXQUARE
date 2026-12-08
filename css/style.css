@@ -2412,7 +2412,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     justify-content: flex-start;
     align-items: center;
-    gap: 16px;
+    /* A phone narrower than 328px cannot fit the 184px transport, a 16px gap
+       and an 80px volume inside the column's 2 x 24px padding, so there the
+       gap gives way first, down to 4px: 312px = 2 x 24 + 184 + 80. The
+       transport paints 13px before its box and the volume 1px, so even 4px
+       shows 16px between them. Every wider screen keeps the full 16px. */
+    gap: clamp(4px, 100vw - 312px, 16px);
     margin: 6px 0 0;
     width: 100%;
   }
@@ -2430,8 +2435,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     gap: 8px;
     margin-inline-start: auto;
+    /* No floor: below 316px, where even the 4px gap leaves less than 80px,
+       the rail gives up length instead of pushing the volume past the end
+       of the seek rail and off the screen. */
     width: 100px;
-    min-width: 80px;
     /* Optical optimization: nudge the volume group 1px left for visual balance. */
     transform: translateX(-1px);
   }

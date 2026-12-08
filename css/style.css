@@ -1525,7 +1525,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the logo beside the label-weight account pill. */
     font-weight: var(--font-weight-label);
     color: var(--text-main);
-    white-space: nowrap;
+    /* Two 18px lines fit the 60px header row and the compact sidebar's 54px
+       rail; the line motion in src/ui/toast.ts reads one line's height. */
+    line-height: 18px;
+    overflow-wrap: normal;
     overflow: hidden;
 
     transform: translateY(100%);
@@ -1546,15 +1549,33 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Apply ellipsis to a real flex child. Direct text becomes an anonymous
-     flex item in Chromium, where text-overflow does not paint the ellipsis. */
+     flex item in Chromium, where text-overflow does not paint the ellipsis.
+     A status that does not fit one line wraps between words to a second,
+     and a longer one ends with an ellipsis on the second line: in the
+     compact sidebar, whose 155px rail cuts most translated status copy
+     (owner decision 2026-12-06), and in the phone and wide header rows
+     (owner request 2026-12-08). The lines sit in the middle of the box,
+     where one line sits. The header fill shows progress, so no status
+     carries a percent; only the PRO upload status still counts files. */
   .header-loading-text-content {
-    display: block;
+    display: -webkit-box;
     flex: 1 1 auto;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
-    white-space: nowrap;
+    white-space: normal;
     text-overflow: ellipsis;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Korean may break between any two syllables. Keep its words whole, as
+     the setup titles do (owner decision 2026-10-29). Japanese and Chinese
+     keep their usual breaks, as dialog copy does: keep-all would leave
+     them no break inside a status. */
+  html:lang(ko) .header-loading-text-content {
+    word-break: keep-all;
   }
 
   /* --- Loading Active State (Applied to <header>) --- */
@@ -1563,15 +1584,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   header.loading .app-logo.header-default-content {
     transform: translateY(-150%);
     opacity: 0;
-  }
-
-  /* Keep loader status visually stable on phones. Long translated messages
-     and file names stay on one line and use the base ellipsis treatment. */
-  @media (max-width: 719.98px) {
-    .header-loading-text {
-      overflow-wrap: normal;
-      line-height: 18px;
-    }
   }
 
   /* Header actions participate in the header's flex layout. */
@@ -12680,41 +12692,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-bottom: calc(var(--sidebar-bottom-gap) - var(--safe-bottom));
     }
 
+    /* The status takes the wordmark's 155 x 54px place; the rail holds two
+       18px lines (owner decision 2026-12-06). */
     .header-loading-text {
       top: 10px;
       left: 29px;
       right: 16px;
       width: auto;
       height: 54px;
-      line-height: 18px;
-      white-space: nowrap;
-      overflow-wrap: normal;
       /* In compact landscape the header is the full-height sidebar, so the
          base downward exit remains visible below the 54px logo rail and
          crosses the navigation. Return the status through the clipped top
          edge instead; the loading state still overrides this with translateY(0). */
       transform: translateY(-100%);
-    }
-
-    /* One 155px line cuts most translated status copy, and the 54px rail
-       holds two 18px lines (owner decision 2026-12-06). The status wraps
-       between words, and a longer one ends with an ellipsis on the second
-       line. The header fill shows progress, so no status carries a percent;
-       only the PRO upload status still counts files. */
-    .header-loading-text-content {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-      -webkit-box-orient: vertical;
-      white-space: normal;
-    }
-
-    /* Korean may break between any two syllables. Keep its words whole, as
-       the setup titles do (owner decision 2026-10-29). Japanese and Chinese
-       keep their usual breaks, as dialog copy does: keep-all would leave
-       them no break inside a status. */
-    html:lang(ko) .header-loading-text-content {
-      word-break: keep-all;
     }
 
     /* ── Tab navigation: centered between logo and role badge ── */

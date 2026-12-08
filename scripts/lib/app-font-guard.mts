@@ -325,7 +325,7 @@ export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
   'html:lang(ko) .setup-header-text h2':
     "the start screen's translated heading: only the Korean UI shows Korean words there, kept whole like the paragraph below it",
   'html:lang(ko) .header-loading-text-content':
-    'the header status where the compact sidebar wraps it to two lines: only the Korean UI breaks between any two syllables there, so its words are kept whole (owner decision 2026-12-06, after the 2026-10-29 rule for wrapping Korean)',
+    'the header status, which wraps to two lines in every layout: only the Korean UI breaks between any two syllables there, so its words are kept whole (owner decision 2026-12-06 and owner request 2026-12-08, after the 2026-10-29 rule for wrapping Korean)',
 };
 
 /** A :lang() range matches its tag and every tag that extends it; '*' matches every tag. */

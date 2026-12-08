@@ -331,10 +331,10 @@ for (const [language, cutKeys] of CUT_SIDEBAR_STATUSES) {
           await expect.poll(() => calls.completes).toBe(1);
         }
         await expect(status).toHaveText(expected);
-        await page.screenshot({
-          path: testInfo.outputPath(`${language}-${key}.png`),
-          clip: { x: 0, y: 0, width: 260, height: 90 },
-        });
+        // The status shows in the sidebar's wordmark rail.
+        await expect(page.locator('#main-header')).toHaveClass(/\bloading\b/);
+        await expect(status).toHaveCSS('opacity', '1');
+        await status.screenshot({ path: testInfo.outputPath(`${language}-${key}.png`) });
         const view = await statusView(page);
         const label = `${language} ${key}${cutKeys.includes(key) ? ' (cut)' : ''}`;
         expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
@@ -367,6 +367,7 @@ test('leaves a fitting upload status in the landscape sidebar exactly as it was 
         await expect.poll(() => calls.completes).toBe(1);
       }
       await expect(status).toHaveText(expected);
+      await expect(status).toHaveCSS('opacity', '1');
       const view = await statusView(page);
       expect(view.plainText, `${key}: the status's text element holds only its text`).toBe(true);
       expect(view.text).toBe(expected);

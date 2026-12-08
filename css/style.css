@@ -1355,7 +1355,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The app wordmarks are sized and aligned by their letters' box (viewBox
-     43 12 214 24 or the PRO 43 12 170 24); the header heights and the setup
+     43 12 214 24 or the PRO 43 12 169 24); the header heights and the setup
      screen's optical offsets read that box. The Q's tail (to y 38) and the R's
      leg (to y 36.4) hang below it, and an svg clips by default, so each
      wordmark carries overflow="visible" in its own markup (a copy keeps it)
@@ -1384,7 +1384,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .header-pro-suffix {
-    opacity: 0.5;
+    fill-opacity: 0.5;
   }
 
   /* The guided demo is synchronized by the standard-room P2P coordinator.
@@ -12660,7 +12660,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       align-items: center;
     }
 
-    /* The shorter MXQR PRO wordmark would drift 14.67px inward when centered
+    /* The shorter MXQR PRO wordmark would drift 15px inward when centered
        in the same 168px rail as MUSIXQUARE. Preserve the standard wordmark's
        29px optical left edge so the logo and sidebar navigation share one axis. */
     html[data-pro-room] #app-logo {

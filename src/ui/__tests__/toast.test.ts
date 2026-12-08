@@ -142,6 +142,110 @@ function installAnimationFrameHarness(): {
   };
 }
 
+/**
+ * jsdom lays nothing out. This stands for the header status's clamp: its text
+ * takes one 18px line per `perLine()` characters, and the clamp shows two of
+ * them, so a status of more than two lines would be cut.
+ */
+function stubStatusClamp(perLine: () => number): () => void {
+  const isStatus = (element: Element) => element.classList.contains('header-loading-text-content');
+  const lines = (element: Element) =>
+    Math.max(1, Math.ceil((element.textContent ?? '').length / perLine()));
+  const scroll = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (
+    this: Element,
+  ) {
+    return isStatus(this) ? lines(this) * 18 : 0;
+  });
+  const client = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (
+    this: Element,
+  ) {
+    return isStatus(this) ? Math.min(2, lines(this)) * 18 : 0;
+  });
+  return () => {
+    scroll.mockRestore();
+    client.mockRestore();
+  };
+}
+
+/** A ResizeObserver whose size changes a test delivers. */
+class TestResizeObserver {
+  static live: TestResizeObserver[] = [];
+  readonly targets = new Set<Element>();
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    TestResizeObserver.live.push(this);
+  }
+
+  observe(target: Element): void {
+    this.targets.add(target);
+  }
+
+  unobserve(target: Element): void {
+    this.targets.delete(target);
+  }
+
+  disconnect(): void {
+    this.targets.clear();
+  }
+
+  /** Every element some observer watches now. */
+  static watched(): Element[] {
+    return TestResizeObserver.live.flatMap((observer) => [...observer.targets]);
+  }
+
+  /** Tells every observer that each element it watches changed size. */
+  static resize(): void {
+    for (const observer of TestResizeObserver.live) {
+      if (observer.targets.size === 0) continue;
+      const entries = [...observer.targets].map((target) => ({ target }) as ResizeObserverEntry);
+      observer.callback(entries, observer as unknown as ResizeObserver);
+    }
+  }
+}
+
+/** The text a reader gets from an element: its text outside aria-hidden parts. */
+function readerText(element: Element): string {
+  let text = '';
+  for (const node of element.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) text += (node as Text).data;
+    else if (node instanceof Element && node.getAttribute('aria-hidden') !== 'true') {
+      text += readerText(node);
+    }
+  }
+  return text;
+}
+
+/**
+ * The count layout of a status text element (css/style.css): the words carry
+ * the whole status after an aria-hidden room for the count, and an
+ * aria-hidden copy draws the count, both from data-count. Null for plain text.
+ */
+function countLayout(content: Element): {
+  count: string | undefined;
+  room: string | undefined;
+  words: string | null;
+  drawnText: string | null;
+} | null {
+  if (!content.hasAttribute('data-status-count')) return null;
+  const [words, drawn, ...rest] = [...content.childNodes];
+  expect(rest).toEqual([]);
+  expect((words as Element).className).toBe('header-loading-text-words');
+  expect((drawn as Element).className).toBe('header-loading-text-count');
+  const [room, text, ...more] = [...words!.childNodes];
+  expect(more).toEqual([]);
+  expect((room as Element).className).toBe('header-loading-text-room');
+  expect((room as Element).getAttribute('aria-hidden')).toBe('true');
+  expect((drawn as Element).getAttribute('aria-hidden')).toBe('true');
+  expect(room!.childNodes).toHaveLength(0);
+  expect(text?.nodeType).toBe(Node.TEXT_NODE);
+  return {
+    count: (drawn as HTMLElement).dataset.count,
+    room: (room as HTMLElement).dataset.count,
+    words: text?.textContent ?? null,
+    drawnText: drawn!.textContent,
+  };
+}
+
 function uplinkProgress(
   overrides: Partial<StandardOperatorFileUplinkProgress> = {},
 ): StandardOperatorFileUplinkProgress {
@@ -1321,6 +1425,63 @@ describe('header loader layout contract', () => {
       );
     }
   });
+
+  it('keeps the count of a cut status whole at the end of its second line, on its end side', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const rtl = await readFile('css/rtl.css', 'utf8');
+    const rules = (sheet: string, selector: string) =>
+      statusRules(sheet, selector).map(({ media, decls }) => ({ media, decls }));
+
+    // Owner decision 2026-12-08: only when a status with a count would be
+    // cut does src/ui/toast.ts write the count layout, in every layout alike;
+    // a status that fits keeps its plain text and this rule set never applies.
+    expect(rules(stylesheet, '.header-loading-text-content[data-status-count]')).toEqual([
+      { media: [], decls: { position: 'relative' } },
+    ]);
+    // The words carry the whole status. An empty float one line tall holds
+    // the first line clear, so the room for the count, which clears it,
+    // takes the end of the second line: the first line keeps its full width,
+    // and a word that does not fit beside the room breaks there and ends in
+    // the ellipsis instead of leaving the second line empty.
+    expect(rules(stylesheet, '.header-loading-text-words')).toEqual([
+      { media: [], decls: { display: 'block', 'overflow-wrap': 'break-word' } },
+    ]);
+    const lineHeight = statusRules(stylesheet, '.header-loading-text').find(
+      ({ media }) => media.length === 0,
+    )!.decls['line-height'];
+    expect(rules(stylesheet, '.header-loading-text-words::before')).toEqual([
+      { media: [], decls: { content: "''", float: 'right', width: '0', height: lineHeight! } },
+    ]);
+    expect(rules(stylesheet, '.header-loading-text-room')).toEqual([
+      {
+        media: [],
+        decls: { float: 'right', clear: 'right', visibility: 'hidden', 'white-space': 'pre' },
+      },
+    ]);
+    // The count shows over its room, the space before it included.
+    expect(rules(stylesheet, '.header-loading-text-count')).toEqual([
+      {
+        media: [],
+        decls: { position: 'absolute', right: '0', bottom: '0', 'white-space': 'pre' },
+      },
+    ]);
+    for (const part of ['room', 'count']) {
+      expect(rules(stylesheet, `.header-loading-text-${part}::before`)).toEqual([
+        { media: [], decls: { content: 'attr(data-count)' } },
+      ]);
+    }
+    // Right-to-left text ends its lines on the left. Explicit sides, as the
+    // status box's own insets, for the legacy CSS compiler.
+    expect(rules(rtl, "html[dir='rtl'] .header-loading-text-words::before")).toEqual([
+      { media: [], decls: { float: 'left' } },
+    ]);
+    expect(rules(rtl, "html[dir='rtl'] .header-loading-text-room")).toEqual([
+      { media: [], decls: { float: 'left', clear: 'left' } },
+    ]);
+    expect(rules(rtl, "html[dir='rtl'] .header-loading-text-count")).toEqual([
+      { media: [], decls: { right: 'auto', left: '0' } },
+    ]);
+  });
 });
 
 describe('header status line motion', () => {
@@ -1338,6 +1499,8 @@ describe('header status line motion', () => {
   let calls: AnimateCall[] = [];
   let restoreVisibility: () => void = () => undefined;
   let rectSpy: { mockRestore: () => void } | null = null;
+  // The status's width in the rail; a test widens it.
+  let statusWidth = 155;
 
   function content(): HTMLElement {
     return document.querySelector<HTMLElement>(
@@ -1426,8 +1589,9 @@ describe('header status line motion', () => {
       if (!this.classList.contains('header-loading-text-content')) return new DOMRect();
       const height = (this.textContent ?? '').length > 21 ? 36 : 18;
       const seenOffset = Number(this.dataset.seenOffset ?? 0);
-      return new DOMRect(626, 10 + (54 - height) / 2 + seenOffset, 155, height);
+      return new DOMRect(626, 10 + (54 - height) / 2 + seenOffset, statusWidth, height);
     });
+    statusWidth = 155;
     // The app's status box carries its class; the copy keeps it.
     document.getElementById('header-loading-text')!.classList.add('header-loading-text');
     content().style.lineHeight = '18px';
@@ -1758,6 +1922,290 @@ describe('header status line motion', () => {
 
     expect(calls).toHaveLength(0);
     expect(headerLoaderText()).toBe('Uploading tracks 9/12');
+  });
+
+  // A status cut at more than two lines of 21 characters (stubStatusClamp).
+  const CUT = 'Uploading tracks for the encore and the long night set 10/12';
+
+  it("fades a cut status's second line in through a copy in its count layout", async () => {
+    const restoreClamp = stubStatusClamp(() => 21);
+    try {
+      showLoader(true, 'Uploading tracks 9/12', PRO);
+      showLoader(true, CUT, PRO);
+
+      // The status turns cut as it takes a second line: it keeps the count
+      // whole at the end of that line, and so does the copy that shows it.
+      expect(headerLoaderText()).toBe(CUT);
+      const layout = countLayout(content());
+      expect(layout).toEqual({ count: ' 10/12', room: ' 10/12', words: CUT, drawnText: '' });
+      const [rise, restRise, restFade] = calls;
+      expect(rise?.target).toBe(content());
+      const copy = restRise!.target;
+      expect(copy.parentElement).toBe(ghostBox());
+      expect(countLayout(copy)).toEqual(layout);
+      expect(readerText(copy)).toBe(CUT);
+      expect(restFade?.target).toBe(copy);
+      // The count shows once: the status shows its first line only and the
+      // copy the second, where the count is.
+      expect(content().style.clipPath).toBe('inset(0 0 calc(100% - 18px) 0)');
+      expect(copy.style.clipPath).toBe('inset(18px 0 0 0)');
+      expect(calls).toHaveLength(3);
+
+      await finishAll();
+      expect(ghostBox()).toBeNull();
+      expect(content().style.clipPath).toBe('');
+      expect(countLayout(content())).toEqual(layout);
+    } finally {
+      restoreClamp();
+    }
+  });
+
+  it('turns a status between fitting and cut in place while its line count stays', () => {
+    const restoreClamp = stubStatusClamp(() => 21);
+    try {
+      // Two lines that fit, then a longer status on two lines that are cut.
+      showLoader(true, 'Uploading many tracks now 9/10', PRO);
+      expect(countLayout(content())).toBeNull();
+      showLoader(true, 'Uploading many tracks for you right now 10/10', PRO);
+
+      // Nothing moves and no copy comes: the second line changes in place,
+      // its words before the count it ends with.
+      expect(calls).toHaveLength(0);
+      expect(ghostBox()).toBeNull();
+      expect(countLayout(content())).toEqual({
+        count: ' 10/10',
+        room: ' 10/10',
+        words: 'Uploading many tracks for you right now 10/10',
+        drawnText: '',
+      });
+
+      showLoader(true, 'Finishing upload now 10/10', PRO);
+      expect(calls).toHaveLength(0);
+      expect(ghostBox()).toBeNull();
+      expect(countLayout(content())).toBeNull();
+      expect(content().childNodes).toHaveLength(1);
+      expect(headerLoaderText()).toBe('Finishing upload now 10/10');
+    } finally {
+      restoreClamp();
+    }
+  });
+
+  it('settles a motion at once and decides again when the status box changes width', () => {
+    let perLine = 21;
+    const restoreClamp = stubStatusClamp(() => perLine);
+    vi.stubGlobal('ResizeObserver', TestResizeObserver);
+    TestResizeObserver.live = [];
+    try {
+      showLoader(true, 'Uploading tracks 9/12', PRO);
+      showLoader(true, CUT, PRO);
+      const motion = [...calls];
+      expect(motion).toHaveLength(3);
+      expect(ghostBox()).not.toBeNull();
+
+      // A size report with the same width changes nothing.
+      TestResizeObserver.resize();
+      for (const call of motion) expect(call.cancel).not.toHaveBeenCalled();
+
+      // The phone turns mid-way: in the wider box the status fits its two
+      // lines, so it takes its plain text, and the motion ends where it
+      // would have.
+      perLine = 40;
+      statusWidth = 280;
+      TestResizeObserver.resize();
+      for (const call of motion) expect(call.cancel).toHaveBeenCalled();
+      expect(ghostBox()).toBeNull();
+      expect(content().style.clipPath).toBe('');
+      expect(countLayout(content())).toBeNull();
+      expect(headerLoaderText()).toBe(CUT);
+    } finally {
+      restoreClamp();
+    }
+  });
+});
+
+describe('header status count', () => {
+  const PRO = 'pro-room-upload-1';
+  // Characters per line of the status box; the box's width follows it.
+  let perLine = 40;
+  let restoreClamp: () => void = () => undefined;
+  let rectSpy: { mockRestore: () => void } | null = null;
+
+  function content(): HTMLElement {
+    return document.querySelector<HTMLElement>(
+      '#header-loading-text .header-loading-text-content',
+    )!;
+  }
+
+  beforeEach(() => {
+    perLine = 40;
+    TestResizeObserver.live = [];
+    vi.stubGlobal('ResizeObserver', TestResizeObserver);
+    restoreClamp = stubStatusClamp(() => perLine);
+    rectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (
+        this.id === 'header-loading-text' ||
+        this.classList.contains('header-loading-text-content')
+      ) {
+        return new DOMRect(29, 10, perLine * 7, 54);
+      }
+      return new DOMRect();
+    });
+  });
+
+  afterEach(() => {
+    showLoader(false, undefined, 'pro-room-upload-2');
+    showLoader(false, undefined, PRO);
+    rectSpy?.mockRestore();
+    rectSpy = null;
+    restoreClamp();
+  });
+
+  it('keeps a status with a count that fits as its plain text', () => {
+    showLoader(true, 'Uploading tracks 12/120', PRO);
+    expect(countLayout(content())).toBeNull();
+    expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    expect(headerLoaderText()).toBe('Uploading tracks 12/120');
+
+    // Two lines still fit.
+    perLine = 12;
+    showLoader(true, 'Finishing upload 12/120', PRO);
+    expect(countLayout(content())).toBeNull();
+    expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    expect(headerLoaderText()).toBe('Finishing upload 12/120');
+  });
+
+  it('keeps the whole count at the end of a status that would be cut, and the status whole as its text', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 12/120';
+    showLoader(true, status, PRO);
+
+    // Owner decision 2026-12-08: the words take the ellipsis and the count,
+    // with the space the status puts before it, ends the second line.
+    expect(countLayout(content())).toEqual({
+      count: ' 12/120',
+      room: ' 12/120',
+      words: status,
+      drawnText: '',
+    });
+    // The text and what a reader gets stay the whole status, the count once;
+    // the progress bar is still named by the status box.
+    expect(headerLoaderText()).toBe(status);
+    expect(readerText(content())).toBe(status);
+    expect(document.getElementById('header-progress-bg')!.getAttribute('aria-labelledby')).toBe(
+      'header-loading-text',
+    );
+  });
+
+  it('keeps a count that a language writes without a space before it as it is', () => {
+    perLine = 6;
+    const status = 'トラックをアップロード中：12/120';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())).toEqual({
+      count: '12/120',
+      room: '12/120',
+      words: status,
+      drawnText: '',
+    });
+    expect(readerText(content())).toBe(status);
+  });
+
+  it('leaves a cut status as its plain text unless it ends in a count', () => {
+    perLine = 10;
+    for (const status of [
+      'Preparing: Artist Name - Song 1.mp3',
+      'Sending file… 1/3 · song-with-a-long-name.flac',
+      '12/120 tracks are on their way up now',
+      'Waiting for the host to send the next track',
+    ]) {
+      showLoader(true, status, PRO);
+      expect(countLayout(content()), status).toBeNull();
+      expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+      expect(headerLoaderText()).toBe(status);
+    }
+  });
+
+  it('decides again when the status box changes width while the status shows, and only then', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 12/120';
+    showLoader(true, status, PRO);
+    expect(TestResizeObserver.watched()).toEqual([document.getElementById('header-loading-text')]);
+    expect(countLayout(content())?.count).toBe(' 12/120');
+
+    // A size report with the same width writes nothing.
+    const writes = new MutationObserver(() => undefined);
+    writes.observe(content(), {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    TestResizeObserver.resize();
+    expect(writes.takeRecords()).toEqual([]);
+    writes.disconnect();
+
+    // Wider: the status fits again and takes its plain text.
+    perLine = 40;
+    TestResizeObserver.resize();
+    expect(countLayout(content())).toBeNull();
+    expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    expect(headerLoaderText()).toBe(status);
+
+    // Narrower again: cut, so the count layout comes back.
+    perLine = 12;
+    TestResizeObserver.resize();
+    expect(countLayout(content())?.words).toBe(status);
+  });
+
+  it('watches the status box only while a status with a count shows', () => {
+    const box = document.getElementById('header-loading-text');
+    showLoader(true, 'Receiving...', PRO);
+    expect(TestResizeObserver.watched()).toEqual([]);
+
+    showLoader(true, 'Uploading tracks 1/3', PRO);
+    expect(TestResizeObserver.watched()).toEqual([box]);
+    // One watch while it shows, as its count and progress change.
+    showLoader(true, 'Uploading tracks 2/3', PRO);
+    updateLoader(50, PRO);
+    expect(TestResizeObserver.live).toHaveLength(1);
+    expect(TestResizeObserver.watched()).toEqual([box]);
+
+    // A status without a count in front ends the watch; the upload's
+    // status coming back starts it again.
+    showLoader(true, 'Receiving...', 'pro-room-upload-2');
+    expect(TestResizeObserver.watched()).toEqual([]);
+    showLoader(false, undefined, 'pro-room-upload-2');
+    expect(TestResizeObserver.watched()).toEqual([box]);
+
+    // The loader hides: nothing is left watching.
+    showLoader(false, undefined, PRO);
+    expect(TestResizeObserver.watched()).toEqual([]);
+  });
+
+  it('decides again for a status that shows again with the same text after its box changed', () => {
+    perLine = 12;
+    const status = 'Upload wird abgeschlossen: 12/120';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())).not.toBeNull();
+    showLoader(false, undefined, PRO);
+
+    // While the header shows no status, the window widens.
+    perLine = 40;
+    showLoader(true, status, PRO);
+    // The watch's first report finds the new width.
+    TestResizeObserver.resize();
+    expect(countLayout(content())).toBeNull();
+    expect(headerLoaderText()).toBe(status);
+  });
+
+  it('gives a holder that shows without text the whole status, its count once', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 12/120';
+    showLoader(true, status, PRO);
+    showLoader(true, undefined, 'pro-room-upload-2');
+    expect(headerLoaderText()).toBe(status);
+    expect(readerText(content())).toBe(status);
   });
 });
 

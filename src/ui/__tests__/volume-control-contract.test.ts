@@ -82,6 +82,32 @@ function specificity(selector: string): [number, number, number] {
   return [ids, classes + attributes + pseudoClasses, types + pseudoElements];
 }
 
+/** The one value a selector declares for a property at every viewport. */
+function only(selector: string, property: string): string {
+  const values = declared(selector, property);
+  expect(values, `${selector} { ${property} }`).toHaveLength(1);
+  return values[0]!;
+}
+
+/** A plain pixel length; a bare 0 counts as 0 px. */
+function px(value: string): number {
+  expect(value, 'a plain pixel length').toMatch(/^(?:0|-?\d+(?:\.\d+)?px)$/u);
+  return parseFloat(value);
+}
+
+/** The left and right lengths of a 1 to 4 value padding shorthand. */
+function inlinePadding(shorthand: string): [number, number] {
+  const [top, right = top, , left = right] = shorthand.split(/\s+/u).map(px);
+  return [left!, right!];
+}
+
+/** The horizontal shift of a translateX transform. */
+function shiftX(transform: string): number {
+  const shift = /^translateX\((-?\d+(?:\.\d+)?)px\)$/u.exec(transform);
+  expect(shift, transform).not.toBeNull();
+  return Number(shift![1]);
+}
+
 /** Whether the first rule wins over the second for an element both match. */
 function outranks(winner: Rule, winnerSelector: string, loser: Rule, loserSelector: string) {
   const winnerLayer = LAYER_ORDER.indexOf(layerOf(winner)!);
@@ -155,5 +181,114 @@ describe('a volume that settings sync locks', () => {
     expect(declared(pillFadeSelector, 'opacity')).toEqual(['0.45']);
     expect(volumeFade, volumeFadeSelector).toBeDefined();
     expect(outranks(volumeFade!, volumeFadeSelector, pillFade!, pillFadeSelector)).toBe(true);
+  });
+});
+
+describe('the player volume on narrow phones', () => {
+  // Owner report (2026-12-08): on phones narrower than 327 px the volume ran
+  // past the end of the seek rail, and off the screen below 303 px. The
+  // transport keeps its size there, so the volume takes the rest of the row.
+  // The narrowest screen checked is 280 px, Chrome's folded Galaxy Fold.
+  const NARROWEST = 280;
+  const PHONE_LAYOUT_END = 720;
+  // A rail shorter than one 48 px touch target is hard to set by finger.
+  const FINGER = 48;
+
+  /** The authored sizes the row is built from. */
+  function readSizes() {
+    const markup = new DOMParser().parseFromString(read('index.html'), 'text/html');
+    const buttons = [...markup.querySelector('.play-btn-group')!.children];
+    expect(buttons.map((button) => button.id)).toEqual(['btn-prev', 'play-btn', 'btn-next']);
+    const ctrl = 2 * px(only('.ctrl-btn', 'padding')) + px(only('.ctrl-btn svg', 'width'));
+    const fab = px(only('.play-fab', 'width'));
+    const transport = buttons.reduce(
+      (sum, button) => sum + (button.classList.contains('play-fab') ? fab : ctrl),
+      (buttons.length - 1) * px(only('.play-btn-group', 'gap')),
+    );
+    // A pixel gap, or one clamped on the screen width.
+    const gapValue = only('.play-controls-left', 'gap');
+    const clamp = /^clamp\((\d+)px, 100vw - (\d+)px, (\d+)px\)$/u.exec(gapValue);
+    const [least, offset, most] = clamp ? clamp.slice(1).map(Number) : [];
+    const gap = clamp
+      ? (screen: number): number => Math.min(most!, Math.max(least!, screen - offset!))
+      : () => px(gapValue);
+    const speakerAndGap =
+      px(only('.volume-icon-button', 'padding')) * 2 +
+      px(only('.volume-icon-button .volume-icon', 'width')) +
+      px(only('.vol-group-playback', 'gap'));
+    // On phones the row spans the screen inside the controls column's
+    // padding; nothing around the column pads it further.
+    const [left, right] = inlinePadding(only('.controls-area', 'padding'));
+    return {
+      padding: left + right,
+      transport,
+      gap,
+      group: px(only('.vol-group-playback', 'width')),
+      // The rail has a percentage width, so it can give up length; a declared
+      // floor on the group cannot, and would push the group past the row.
+      floor: declared('.vol-group-playback', 'min-width').map(px)[0] ?? speakerAndGap,
+      speakerAndGap,
+      // Both groups paint a little before their boxes: the transport 13 px
+      // toward the start of the seek rail, the volume 1 px. Right to left
+      // mirrors only the transport's shift, which opens 2 px more.
+      shifts:
+        shiftX(only('.vol-group-playback', 'transform')) -
+        shiftX(only('.play-btn-group', 'transform')),
+    };
+  }
+  let sizes: ReturnType<typeof readSizes> | undefined;
+  const authored = (): ReturnType<typeof readSizes> => (sizes ??= readSizes());
+
+  const roomForVolume = (screen: number): number => {
+    const { padding, transport, gap } = authored();
+    return screen - padding - transport - gap(screen);
+  };
+
+  const phoneWidths = (from: number): number[] =>
+    Array.from({ length: PHONE_LAYOUT_END - from }, (_, index) => from + index);
+
+  it('fits beside the transport inside the row on every phone', () => {
+    const { padding, transport, floor } = authored();
+    expect(320 - padding).toBe(272);
+    expect(transport).toBe(184);
+    expect(only('#volume-slider', 'width')).toBe('100%');
+    for (const screen of phoneWidths(NARROWEST)) {
+      expect(
+        floor,
+        `${screen} px: the volume would run past the end of the row`,
+      ).toBeLessThanOrEqual(roomForVolume(screen));
+    }
+  });
+
+  it('keeps a rail of at least one touch target from 320 px', () => {
+    const { group, speakerAndGap } = authored();
+    for (const screen of phoneWidths(320)) {
+      expect(
+        Math.min(group, roomForVolume(screen)) - speakerAndGap,
+        `${screen} px`,
+      ).toBeGreaterThanOrEqual(FINGER);
+    }
+  });
+
+  it('keeps the full 16 px gap from 328 px, where the volume already fit', () => {
+    // With the full gap the volume keeps at least 80 px there, so these
+    // phones, and every larger layout, keep the look they had.
+    const { gap } = authored();
+    for (const screen of phoneWidths(328)) {
+      expect(gap(screen), `${screen} px`).toBe(16);
+      expect(roomForVolume(screen), `${screen} px`).toBeGreaterThanOrEqual(80);
+    }
+    for (const screen of [720, 1024, 1280, 1440, 1920, 2560]) {
+      expect(gap(screen), `${screen} px`).toBe(16);
+    }
+  });
+
+  it('keeps the transport and the volume visibly apart where they meet', () => {
+    // The painted space between them is the row gap plus the difference of
+    // their shifts.
+    const { gap, shifts } = authored();
+    for (const screen of phoneWidths(NARROWEST)) {
+      expect(gap(screen) + shifts, `${screen} px`).toBeGreaterThanOrEqual(16);
+    }
   });
 });

@@ -118,6 +118,8 @@ test.describe('RTL player layout', () => {
 
 test.describe('Playback controls in the authored application layout', () => {
   for (const viewport of [
+    // The narrowest phones: the volume must still end where the seek rail ends.
+    { width: 320, height: 568 },
     { width: 360, height: 800 },
     { width: 390, height: 844 },
     { width: 1280, height: 900 },

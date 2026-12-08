@@ -997,7 +997,9 @@ describe('header loader layout contract', () => {
     // The role row's gap from the screen's bottom edge matches the wordmark's
     // from the top (29px plus the top inset), and stays at least 8px above a
     // bottom safe area (owner decision 2026-12-06); the navigation centres on
-    // the same edge in every compact branch.
+    // the same edge in every compact branch (four tops), and the header
+    // fill's contrast bar reads the labelled and icon row centres (two more)
+    // to keep clear of the first tab (header-progress-contrast.test.ts).
     expect(compactStyles).toMatch(
       /:root\s*\{\s*--sidebar-bottom-gap:\s*max\(calc\(var\(--safe-bottom\) \+ 8px\), calc\(var\(--safe-top\) \+ 29px\)\);/,
     );
@@ -1005,7 +1007,7 @@ describe('header loader layout contract', () => {
       /\.header-right\.header-default-content\s*\{[^}]*padding-bottom:\s*calc\(var\(--sidebar-bottom-gap\) - var\(--safe-bottom\)\);/,
     );
     expect(compactStyles).not.toMatch(/var\(--safe-bottom\) - 54px/);
-    expect(compactStyles.match(/- var\(--sidebar-bottom-gap\) - 25px/g)).toHaveLength(4);
+    expect(compactStyles.match(/- var\(--sidebar-bottom-gap\) - 25px/g)).toHaveLength(6);
     expect(compactLoaderRules).toMatch(/top:\s*10px\s*;/);
     expect(compactLoaderRules).toMatch(/left:\s*29px\s*;/);
     expect(compactLoaderRules).toMatch(/right:\s*16px\s*;/);

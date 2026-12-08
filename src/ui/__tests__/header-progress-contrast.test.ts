@@ -14,8 +14,10 @@ import { COMPACT_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 // timer or observer draws them, and right-to-left grows them from the fill's
 // right edge. The bar runs along the header's bottom edge, below the status;
 // the compact sidebar runs it under the status rail, between the status and
-// the navigation, and the sliver, whose icon row takes the rail's place, at
-// the rail's top.
+// the navigation, while the navigation's first tab starts more than 8px below
+// it, and at the rail's top where a short window, or a top safe area, brings
+// the centred navigation closer. The sliver, whose icon row takes the rail's
+// place, runs it at the rail's top.
 //
 // The fill itself is the same in every palette: a box with no colour of its
 // own, opaque while loading, whose ::before draws the wash. A palette only
@@ -305,7 +307,19 @@ const WASH: Readonly<Record<string, string>> = {
   opacity: '0.15',
 };
 
-type BarPlace = 'bottom edge' | 'under the status rail' | 'top of the sliver';
+/**
+ * Where the bar runs. In the compact sidebar it runs under the status rail
+ * while the navigation's first tab starts more than 8px below it, and at the
+ * rail's top where the centred navigation rises closer: 'beside the labelled
+ * tabs' and 'beside the icon row' are that switch, read against each
+ * navigation's own centre.
+ */
+type BarPlace =
+  | 'bottom edge'
+  | 'beside the labelled tabs'
+  | 'beside the icon row'
+  | 'under the status rail'
+  | 'top of the sliver';
 
 interface Layout {
   name: string;
@@ -322,19 +336,29 @@ const LAYOUTS: readonly Layout[] = [
   { name: 'desktop', width: 1440, height: 900, bar: 'bottom edge' },
   // The short desktop header covers only the Play column.
   { name: 'short desktop', width: 1366, height: 768, bar: 'bottom edge' },
-  { name: 'phone landscape sidebar', width: 844, height: 390, bar: 'under the status rail' },
+  { name: 'phone landscape sidebar', width: 844, height: 390, bar: 'beside the labelled tabs' },
+  // Just above the icon row's step, where the labelled tabs reach the rail.
+  {
+    name: 'short sidebar with labelled tabs',
+    width: 844,
+    height: 362,
+    bar: 'beside the labelled tabs',
+  },
   {
     name: 'sidebar under a browser toolbar',
     width: 844,
     height: 342,
-    bar: 'under the status rail',
+    bar: 'beside the icon row',
   },
-  { name: 'tablet portrait sidebar', width: 768, height: 1024, bar: 'under the status rail' },
-  { name: 'short wide window sidebar', width: 1440, height: 700, bar: 'under the status rail' },
+  // Just above the sliver, where the icon row reaches the rail.
+  { name: 'short sidebar with the icon row', width: 844, height: 184, bar: 'beside the icon row' },
+  { name: 'tablet portrait sidebar', width: 768, height: 1024, bar: 'beside the labelled tabs' },
+  { name: 'short wide window sidebar', width: 1440, height: 700, bar: 'beside the labelled tabs' },
   // The sliver hides the wordmark and the status, and centres the icon row
   // where the rail was, so the bar moves to the rail's top, clear of the icons.
   { name: 'landscape sliver', width: 750, height: 180, bar: 'top of the sliver' },
-  // The soft keyboard keeps the rail, so the bar stays under it.
+  // The soft keyboard keeps the rail and hides the navigation, so the bar
+  // stays under the rail.
   {
     name: 'landscape sliver with the keyboard open',
     width: 750,
@@ -432,6 +456,67 @@ async function statusRailBottom(): Promise<number> {
   return Number(top) + Number(height);
 }
 
+/** A declared value with its whitespace collapsed, and none just inside parentheses. */
+const normalized = (value: string): string =>
+  value.replace(/\s+/gu, ' ').replace(/\(\s/gu, '(').replace(/\s\)/gu, ')').trim();
+
+const normalizedAll = (declarations: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(declarations).map(([property, value]) => [property, normalized(value)]),
+  );
+
+/**
+ * The compact sidebar navigation's centre, inside its calc(), in the labelled
+ * branch and in the icon row's (max-height: 360px) branch: the top that
+ * .bottom-nav takes there before moving up by half its own height.
+ */
+async function navigationCentres(): Promise<{ labelled: string; iconRow: string }> {
+  const labelled: string[] = [];
+  const iconRow: string[] = [];
+  parseCss(await readFile('css/style.css', 'utf8')).walkAtRules('media', (media) => {
+    const outer = media.parent?.type === 'atrule' ? (media.parent as AtRule).params : null;
+    const branch =
+      media.params === COMPACT_LAYOUT_QUERY
+        ? { selector: '.bottom-nav', tops: labelled }
+        : media.params === '(max-height: 360px)' && outer === COMPACT_LAYOUT_QUERY
+          ? { selector: 'html:not(.keyboard-open) .bottom-nav', tops: iconRow }
+          : null;
+    if (!branch) return;
+    media.each((node) => {
+      if (node.type !== 'rule' || node.selector !== branch.selector) return;
+      node.walkDecls('top', (declaration) => {
+        branch.tops.push(normalized(declaration.value));
+      });
+    });
+  });
+  expect(labelled).toHaveLength(1);
+  expect(iconRow).toHaveLength(1);
+  const inside = (top: string): string => {
+    expect(top).toMatch(/^calc\(.+\)$/u);
+    return top.slice('calc('.length, -1);
+  };
+  return { labelled: inside(labelled[0]!), iconRow: inside(iconRow[0]!) };
+}
+
+/**
+ * Half the height of the compact sidebar's tabs, how far the first tab
+ * starts above the navigation's centre: the labelled tabs stack, the icon
+ * row is one tab high. A tab is the .nav-item's minimum height, which is
+ * more than the compact buttons' own height, and the navigation's padding
+ * is the same above and below.
+ */
+async function halfTabHeights(): Promise<{ labelled: number; iconRow: number }> {
+  const markup = new DOMParser().parseFromString(await readFile('index.html', 'utf8'), 'text/html');
+  const tabs = markup.querySelectorAll('.bottom-nav > .nav-item').length;
+  expect(tabs).toBe(5);
+  const css = await readFile('css/style.css', 'utf8');
+  const minHeight = /\.nav-item\s*\{[^}]*min-height:\s*(\d+)px;/u.exec(css)?.[1];
+  const buttonHeight = /\.bottom-nav button\s*\{[^}]*(?<![\w-])height:\s*(\d+)px;/u.exec(css)?.[1];
+  expect(minHeight).toBeDefined();
+  expect(Number(buttonHeight)).toBeLessThan(Number(minHeight));
+  return { labelled: (tabs * Number(minHeight)) / 2, iconRow: Number(minHeight) / 2 };
+}
+
 describe('header progress fill in more contrast and forced colors', () => {
   it('resolves selectors and media the way the browser does', async () => {
     expect(specificity('.header-progress-bg')).toEqual([0, 1, 0]);
@@ -509,10 +594,39 @@ describe('header progress fill in more contrast and forced colors', () => {
     const railBottom = await statusRailBottom();
     // The status rail is 54px from 10px below the safe top.
     expect(railBottom).toBe(64);
+    // In the compact sidebar the bar runs under the rail only while the
+    // first tab starts more than 8px below the bar, beyond a focus ring (4px
+    // above a tab, 5px in forced colors), and at the rail's top otherwise.
+    // --nav-room-below-bar is how far the first tab starts below that line:
+    // the navigation's own centre, less half its tabs' height, less the
+    // rail, the 4px bar and the 8px. The large factor makes the clamp the
+    // switch: 64px from a thousandth of a pixel of room up, 0 where there is
+    // none.
+    const centres = await navigationCentres();
+    const halfTabs = await halfTabHeights();
+    expect(halfTabs).toEqual({ labelled: 110, iconRow: 22 });
+    const room = (centre: string, half: number): string =>
+      `calc(${centre} - ${half}px - (var(--safe-top) + ${railBottom}px + 4px + 8px))`;
+    const toggle = `calc(var(--safe-top) + clamp(0px, var(--nav-room-below-bar) * 100000, ${railBottom}px))`;
     const barEdge: Record<BarPlace, Record<string, string>> = {
       'bottom edge': { bottom: '0' },
+      'beside the labelled tabs': {
+        top: toggle,
+        bottom: 'auto',
+        '--nav-room-below-bar': room(centres.labelled, halfTabs.labelled),
+      },
+      'beside the icon row': {
+        top: toggle,
+        bottom: 'auto',
+        '--nav-room-below-bar': room(centres.iconRow, halfTabs.iconRow),
+      },
       'under the status rail': { top: `calc(var(--safe-top) + ${railBottom}px)`, bottom: 'auto' },
-      'top of the sliver': { top: 'var(--safe-top)', bottom: 'auto' },
+      // The icon row's room is declared there too, but the sliver's own top wins.
+      'top of the sliver': {
+        top: 'var(--safe-top)',
+        bottom: 'auto',
+        '--nav-room-below-bar': room(centres.iconRow, halfTabs.iconRow),
+      },
     };
     for (const palette of PALETTES.filter(({ bar }) => bar !== null)) {
       for (const layout of LAYOUTS) {
@@ -530,7 +644,7 @@ describe('header progress fill in more contrast and forced colors', () => {
             expect(await resolveFill(at, '::before'), label).toEqual(WASH);
             // The bar: 4px, solid, across the fill's whole width, so it is
             // as wide as the fill is scaled, from the same origin.
-            expect(await resolveFill(at, '::after'), label).toEqual({
+            expect(normalizedAll(await resolveFill(at, '::after')), label).toEqual({
               content: "''",
               position: 'absolute',
               right: '0',

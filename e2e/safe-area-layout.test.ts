@@ -1375,6 +1375,26 @@ const fillBarCases: Array<ViewportCase & { bar: FillBarPlace }> = [
     bar: 'under the status rail',
   },
   { name: 'landscape sliver', width: 750, height: 180, insets: none, bar: 'top of the rail' },
+  // The navigation is centred in the sidebar, so a short window raises its
+  // first tab towards the place under the rail; where it would start no more
+  // than 8px below the bar, the bar runs at the rail's top instead. The
+  // labelled tabs reach it just above the icon row's 360px step, the icon
+  // row just above the sliver, and a top safe area widens both bands.
+  {
+    name: 'phone landscape with short labelled tabs',
+    width: 844,
+    height: 362,
+    insets: phoneLandscape,
+    bar: 'top of the rail',
+  },
+  {
+    name: 'short window with the icon row',
+    width: 844,
+    height: 184,
+    insets: none,
+    bar: 'top of the rail',
+  },
+  { name: 'short compact window', width: 1024, height: 400, insets: ipad, bar: 'top of the rail' },
 ];
 
 const fillBarPalettes = [
@@ -1436,6 +1456,8 @@ interface FillBarReading {
   washColor: number[];
   washOpacity: number;
   fillOpacity: number;
+  /** The navigation tabs that show, in the same CSS px as the bar. */
+  tabs: { id: string; top: number; bottom: number; left: number; right: number }[];
 }
 
 /**
@@ -1547,6 +1569,21 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
         washColor: rgb(before.backgroundColor),
         washOpacity: Number(before.opacity) * fillOpacity,
         fillOpacity,
+        tabs: [...document.querySelectorAll<HTMLElement>('.bottom-nav .nav-item')]
+          .filter(
+            (tab) =>
+              tab.getClientRects().length > 0 && getComputedStyle(tab).visibility !== 'hidden',
+          )
+          .map((tab) => {
+            const rect = tab.getBoundingClientRect();
+            return {
+              id: tab.id,
+              top: rect.top - clip.y,
+              bottom: rect.bottom - clip.y,
+              left: rect.left - clip.x,
+              right: rect.right - clip.x,
+            };
+          }),
       };
     },
     { shownPng: shown.toString('base64'), hiddenPng: hidden.toString('base64'), clip },
@@ -1635,6 +1672,16 @@ for (const sample of fillBarCases) {
           'top of the rail': sample.insets.top,
         }[sample.bar];
         expect(bar.top, `${label}: bar top`).toBeCloseTo(top, 0);
+        // Every navigation tab across the bar's width starts or ends at
+        // least 8px from it, beyond a focus ring (4px out from a tab, 5px in
+        // forced colors) and the tabs' forced-colors outline.
+        for (const tab of reading.tabs) {
+          if (tab.right <= bar.left || tab.left >= bar.right) continue;
+          expect(
+            Math.max(tab.top - bar.bottom, bar.top - tab.bottom),
+            `${label}: #${tab.id} clear of the bar`,
+          ).toBeGreaterThanOrEqual(8);
+        }
         // More contrast draws it in the palette's blue, forced colors in
         // Highlight, and it is solid.
         expect(reading.barColor, `${label}: bar colour`).toEqual(
@@ -1745,5 +1792,88 @@ for (const sample of [
         await settle();
       }
     }
+  });
+}
+
+// The compact sidebar's bar at every height from just above the sliver to
+// past the bands where the centred navigation reaches the place under the
+// status rail, without a top safe area and with an iPad's 24px. The bar runs
+// in one of two places, under the rail or at the rail's top. It is under the
+// rail wherever the first tab starts more than 8px below it there, and it
+// never comes within 8px of the first tab or crosses the status.
+const sidebarSweepCases: ViewportCase[] = [
+  { name: 'phone landscape', width: 844, height: 390, insets: phoneLandscape },
+  { name: 'compact iPad', width: 1024, height: 470, insets: ipad },
+];
+
+interface SidebarSweepReading {
+  innerHeight: number;
+  barTop: number;
+  barHeight: number;
+  firstTabTop: number;
+  statusTop: number;
+  statusBottom: number;
+}
+
+for (const sample of sidebarSweepCases) {
+  test(`keeps the contrast bar clear of the navigation at every short sidebar height (${sample.name})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await mount(page, sample);
+    await page.evaluate(() => {
+      document.documentElement.dataset.contrast = 'more';
+      document.getElementById('main-header')!.classList.add('loading');
+      document.getElementById('header-progress-bg')!.style.transform = 'scaleX(0.6)';
+    });
+    const safeTop = sample.insets.top;
+    const misses: string[] = [];
+    const places = new Set<string>();
+    for (let height = 181; height <= 470; height += 1) {
+      await page.setViewportSize({ width: sample.width, height });
+      const reading = await page.evaluate(
+        (height) =>
+          new Promise<SidebarSweepReading>((resolve) => {
+            document.documentElement.style.setProperty('--app-height', `${height}px`);
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                const fill = document.getElementById('header-progress-bg')!;
+                const after = getComputedStyle(fill, '::after');
+                const tab = [
+                  ...document.querySelectorAll<HTMLElement>('.bottom-nav .nav-item'),
+                ].find((node) => node.getClientRects().length > 0)!;
+                const status = document.getElementById('header-loading-text')!;
+                resolve({
+                  innerHeight: window.innerHeight,
+                  barTop: fill.getBoundingClientRect().top + Number.parseFloat(after.top),
+                  barHeight: Number.parseFloat(after.height),
+                  firstTabTop: tab.getBoundingClientRect().top,
+                  statusTop: status.getBoundingClientRect().top,
+                  statusBottom: status.getBoundingClientRect().bottom,
+                });
+              }),
+            );
+          }),
+        height,
+      );
+      expect(reading.innerHeight).toBe(height);
+      const at = `${height}px: bar ${reading.barTop}, first tab ${reading.firstTabTop}`;
+      const barBottom = reading.barTop + reading.barHeight;
+      const place = reading.barTop - safeTop;
+      if (Math.abs(place - 64) < 0.01) places.add('under the rail');
+      else if (Math.abs(place) < 0.01) places.add('at the rail top');
+      else misses.push(`${at}: neither under the rail nor at its top`);
+      if (reading.firstTabTop - barBottom < 8) misses.push(`${at}: within 8px of the first tab`);
+      // Where the first tab starts more than 8px below the place under the
+      // rail, the bar stays there.
+      if (reading.firstTabTop - (safeTop + 64 + 4) >= 8.5 && Math.abs(place - 64) >= 0.01) {
+        misses.push(`${at}: left the rail with room for it`);
+      }
+      if (barBottom > reading.statusTop + 0.01 && reading.barTop < reading.statusBottom - 0.01) {
+        misses.push(`${at}: crosses the status ${reading.statusTop}-${reading.statusBottom}`);
+      }
+    }
+    expect(misses, `${sample.name}`).toEqual([]);
+    expect([...places].sort()).toEqual(['at the rail top', 'under the rail']);
   });
 }

@@ -139,8 +139,13 @@ without modifying either source.
 
 ---
 
-## 14. Screen Saver Typography
+## 14. Google Sans Outlines (PRO Wordmark Suffix And Screen Saver Typography)
 
+- **PRO room header wordmark (`PRO` suffix outlines)**: Copyright 2022 The
+  Google Sans Flex Project Authors (`github.com/googlefonts/googlesans-flex`).
+  Distributed under the SIL Open Font License 1.1. The PRO room header wordmark
+  embeds static boolean-unioned SVG outlines for `P`, `R`, and `O` (`wght` 660,
+  `opsz` 18) and loads no external font at runtime.
 - **Google Sans numeral outlines**: Copyright 2025 The Google Sans Project
   Authors. Distributed under the SIL Open Font License 1.1. The screen saver
   loads Google Sans through Google Fonts and embeds the weight-700 numeral

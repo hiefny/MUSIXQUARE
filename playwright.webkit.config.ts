@@ -40,6 +40,8 @@ export default defineConfig({
     'theme-switch-motion.test.ts',
     'dialog-exit-motion.test.ts',
     'custom-scrollbar-content-size.test.ts',
+    // WebKit's clamp drew its own ellipsis under a right-to-left count.
+    'header-status-count.test.ts',
   ],
   timeout: 60_000,
   expect: { timeout: 15_000 },

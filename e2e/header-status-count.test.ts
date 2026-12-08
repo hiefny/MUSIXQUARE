@@ -17,22 +17,37 @@ import {
 // would be cut (owner decision 2026-12-08): the words take the ellipsis and
 // the count stays at the end. A status that fits stays exactly as it was. The
 // PRO upload statuses are the statuses with a count; in the landscape sidebar
-// they are cut in Tamil, Malayalam, Kannada and German. These runs upload a
-// real batch of 120 files in a PRO room whose API answers come from routes
-// (room 000001): the first eleven files are empty and fail at once, so the
-// twelfth shows "12/120" while its reservation and then its completion wait.
+// they are cut in Tamil, Malayalam, Kannada and German, and on a 390px phone
+// zoomed to 175% in Hebrew. These runs upload a real batch of 120 files in a
+// PRO room whose API answers come from routes (room 000001): the first eleven
+// files are empty and fail at once, so the twelfth shows "12/120" while its
+// reservation and then its completion wait. The WebKit lane runs this file
+// too: its clamp drew its own ellipsis under a right-to-left count.
 
-type UploadKey = 'pro.upload.batch_progress' | 'pro.upload.confirming';
+// The batch status shows first; the confirming one once the file is sent.
+const UPLOAD_KEYS = ['pro.upload.batch_progress', 'pro.upload.confirming'] as const;
+type UploadKey = (typeof UPLOAD_KEYS)[number];
 type Language = keyof typeof APP_DICTIONARIES;
+interface Viewport {
+  width: number;
+  height: number;
+}
 
-const SIDEBAR = { width: 844, height: 390 };
+const SIDEBAR: Viewport = { width: 844, height: 390 };
+// A 390px phone zoomed to 175%: 390 / 1.75 = 223 CSS px.
+const ZOOMED_PHONE: Viewport = { width: 223, height: 482 };
 const EMPTY_FILES = 11;
 const BATCH_FILES = 120;
 
-function uploadStatus(language: Language, key: UploadKey): string {
-  return APP_DICTIONARIES[language][key]!.replace('{{current}}', String(EMPTY_FILES + 1)).replace(
+function uploadStatus(
+  language: Language,
+  key: UploadKey,
+  current = EMPTY_FILES + 1,
+  total = BATCH_FILES,
+): string {
+  return APP_DICTIONARIES[language][key]!.replace('{{current}}', String(current)).replace(
     '{{total}}',
-    String(BATCH_FILES),
+    String(total),
   );
 }
 
@@ -42,8 +57,20 @@ interface UploadGates {
   calls: { reservations: number; puts: number; completes: number };
 }
 
-async function openUploadingRoom(page: Page, language: Language): Promise<UploadGates> {
-  await page.setViewportSize(SIDEBAR);
+/**
+ * Opens the PRO owner room in `language` at `viewport`. The room's first
+ * upload reservation and first completion wait until released.
+ */
+async function openRoom(
+  page: Page,
+  language: Language,
+  viewport: Viewport = SIDEBAR,
+): Promise<UploadGates> {
+  test.skip(
+    !(await page.evaluate(() => typeof AudioContext === 'function')),
+    "This browser build has no Web Audio, which the room needs (Playwright's WebKit on Windows).",
+  );
+  await page.setViewportSize(viewport);
   // The text changes in place, so each status is measured where it settles.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await injectPeerServer(page);
@@ -162,6 +189,11 @@ async function openUploadingRoom(page: Page, language: Language): Promise<Upload
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  return { releaseReservation, releaseCompletion, calls };
+}
+
+/** Uploads the batch of 120 files, the first eleven of them empty. */
+async function uploadBatch(page: Page): Promise<void> {
   await page.locator('#file-input').setInputFiles(
     Array.from({ length: BATCH_FILES }, (_, index) => ({
       name: `upload-${String(index + 1).padStart(3, '0')}.wav`,
@@ -169,7 +201,6 @@ async function openUploadingRoom(page: Page, language: Language): Promise<Upload
       buffer: Buffer.alloc(index < EMPTY_FILES ? 0 : 4, 1),
     })),
   );
-  return { releaseReservation, releaseCompletion, calls };
 }
 
 interface StatusView {
@@ -181,16 +212,14 @@ interface StatusView {
   plainText: boolean;
   /** How many whole copies of the count show inside the visible status box. */
   countsShown: number;
-  /** Whether the visible words run into a count drawn beside them. */
-  wordsOverlapCount: boolean;
 }
 
 /**
- * Where the status's count shows: the count at the end of the status text,
- * and the copy the count layout draws at the end of the last line when the
- * status is cut (src/ui/toast.ts). A copy shows when every box of it lies
- * inside both the status box and its text element, whose clamp hides lines
- * past the second.
+ * Where the status's count shows: the count at the end of the text that
+ * shows, and the count the count layout draws at the end of the second line
+ * when the status is cut (src/ui/toast.ts). A count shows when every box of
+ * it lies inside both the status box and its text element, whose clamp hides
+ * lines past the second. A visually hidden copy of the status shows nothing.
  */
 async function statusView(page: Page): Promise<StatusView> {
   return page.locator('#header-loading-text').evaluate((box) => {
@@ -209,24 +238,21 @@ async function statusView(page: Page): Promise<StatusView> {
       rect.right <= visible.right + 0.5 &&
       rect.top >= visible.top - 0.5 &&
       rect.bottom <= visible.bottom + 0.5;
-    const overlaps = (a: DOMRect, b: DOMRect) =>
-      a.left < b.right - 0.5 &&
-      b.left < a.right - 0.5 &&
-      a.top < b.bottom - 0.5 &&
-      b.top < a.bottom - 0.5;
 
-    const textNodes: Text[] = [];
+    const readerNodes: Text[] = [];
     const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.parentElement?.closest('[aria-hidden="true"]')) continue;
-      textNodes.push(node as Text);
+      readerNodes.push(node as Text);
     }
-    const readerText = textNodes.map((node) => node.data).join('');
+    const readerText = readerNodes.map((node) => node.data).join('');
+    const shownNodes = readerNodes.filter((node) => !node.parentElement?.closest('.sr-only'));
+    const shownText = shownNodes.map((node) => node.data).join('');
     const range = document.createRange();
     const rectsOf = (start: number, end: number): DOMRect[] => {
       const rects: DOMRect[] = [];
       let seen = 0;
-      for (const node of textNodes) {
+      for (const node of shownNodes) {
         const from = Math.max(start - seen, 0);
         const to = Math.min(end - seen, node.data.length);
         if (from < to) {
@@ -239,20 +265,17 @@ async function statusView(page: Page): Promise<StatusView> {
       return rects;
     };
 
+    const COUNT = /(\p{Nd}+\/\p{Nd}+)$/u;
     let countsShown = 0;
-    let wordsOverlapCount = false;
-    const match = /(\p{Nd}+\/\p{Nd}+)$/u.exec(readerText);
-    if (match) {
-      const inline = rectsOf(match.index, readerText.length);
-      if (inline.length > 0 && inline.every(inside)) countsShown += 1;
-      const drawn = content.querySelector<HTMLElement>('.header-loading-text-count');
-      if (drawn && drawn.dataset.count?.trim() === match[1]) {
-        const rect = drawn.getBoundingClientRect();
-        if (inside(rect)) countsShown += 1;
-        wordsOverlapCount = rectsOf(0, match.index)
-          .filter(inside)
-          .some((words) => overlaps(words, rect));
-      }
+    const inline = COUNT.exec(shownText);
+    if (inline) {
+      const rects = rectsOf(inline.index, shownText.length);
+      if (rects.length > 0 && rects.every(inside)) countsShown += 1;
+    }
+    const count = COUNT.exec(readerText)?.[1];
+    const drawn = content.querySelector<HTMLElement>('.header-loading-text-count');
+    if (count && drawn?.dataset.count?.trim() === count && inside(drawn.getBoundingClientRect())) {
+      countsShown += 1;
     }
     return {
       text: content.textContent ?? '',
@@ -262,9 +285,88 @@ async function statusView(page: Page): Promise<StatusView> {
         content.firstChild?.nodeType === Node.TEXT_NODE &&
         !content.hasAttribute('data-status-count'),
       countsShown,
-      wordsOverlapCount,
     };
   });
+}
+
+type Clip = { x: number; y: number; width: number; height: number };
+
+/** A screenshot of `clip` once two in a row match. */
+async function settledScreenshot(page: Page, clip: Clip): Promise<Buffer> {
+  let previous = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const next = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+    if (next.equals(previous)) return next;
+    previous = next;
+  }
+  throw new Error('The header status kept changing');
+}
+
+/**
+ * How many pixels of the words paint over the count that the count layout
+ * draws: with the count hidden, the pixels in its box that change when the
+ * words hide too. The box takes the space before the count; a pixel at either
+ * side is left out, where the last letter before the box may fringe it. No
+ * drawn count, no pixels.
+ */
+async function wordsInkUnderCount(page: Page): Promise<number> {
+  const content = page.locator('#header-loading-text > .header-loading-text-content');
+  const drawn = content.locator(':scope > .header-loading-text-count');
+  if ((await drawn.count()) === 0) return 0;
+  const box = (await drawn.boundingBox())!;
+  const left = Math.ceil(box.x) + 1;
+  const top = Math.floor(box.y);
+  const clip = {
+    x: left,
+    y: top,
+    width: Math.floor(box.x + box.width) - 1 - left,
+    height: Math.ceil(box.y + box.height) - top,
+  };
+  const hide = (parts: string[]) =>
+    content.evaluate((node, parts) => {
+      for (const part of ['count', 'words']) {
+        const style = node.querySelector<HTMLElement>(
+          `:scope > .header-loading-text-${part}`,
+        )!.style;
+        if (parts.includes(part)) style.setProperty('visibility', 'hidden');
+        else style.removeProperty('visibility');
+      }
+    }, parts);
+  try {
+    await hide(['count']);
+    const words = await settledScreenshot(page, clip);
+    await hide(['count', 'words']);
+    const none = await settledScreenshot(page, clip);
+    return await page.evaluate(
+      async ([withWords, without]) => {
+        const decode = async (base64: string) => {
+          const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+          const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const canvas = document.createElement('canvas');
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const context = canvas.getContext('2d')!;
+          context.drawImage(bitmap, 0, 0);
+          return context.getImageData(0, 0, canvas.width, canvas.height).data;
+        };
+        const [shown, hidden] = await Promise.all([decode(withWords), decode(without)]);
+        let pixels = 0;
+        for (let index = 0; index < shown.length; index += 4) {
+          const change = Math.max(
+            Math.abs(shown[index]! - hidden[index]!),
+            Math.abs(shown[index + 1]! - hidden[index + 1]!),
+            Math.abs(shown[index + 2]! - hidden[index + 2]!),
+          );
+          // Clear ink, not the faint fringe of a letter beside the box.
+          if (change >= 64) pixels += 1;
+        }
+        return pixels;
+      },
+      [words.toString('base64'), none.toString('base64')] as const,
+    );
+  } finally {
+    await hide([]);
+  }
 }
 
 /**
@@ -305,24 +407,56 @@ async function accessibleStatus(page: Page): Promise<{ barName: string; statusTe
   }
 }
 
-const CUT_SIDEBAR_STATUSES: [Language, UploadKey[]][] = [
-  ['ta', ['pro.upload.batch_progress', 'pro.upload.confirming']],
-  ['ml', ['pro.upload.batch_progress', 'pro.upload.confirming']],
-  ['kn', ['pro.upload.confirming']],
-  ['de', ['pro.upload.confirming']],
+/** Every error the page reports from now on, a "ResizeObserver loop" one included. */
+async function collectPageErrors(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const errors: string[] = [];
+    (window as unknown as { __statusCountErrors: string[] }).__statusCountErrors = errors;
+    window.addEventListener('error', (event) => errors.push(String(event.message)));
+  });
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { __statusCountErrors: string[] }).__statusCountErrors,
+    );
+}
+
+/** Waits until the size reports of the next two frames have come in. */
+async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
+const IN_SIDEBAR = 'in the landscape sidebar';
+// Each language, the statuses cut where it runs, and where that is.
+const CUT_STATUSES: [Language, readonly UploadKey[], Viewport, string][] = [
+  ['ta', UPLOAD_KEYS, SIDEBAR, IN_SIDEBAR],
+  ['ml', UPLOAD_KEYS, SIDEBAR, IN_SIDEBAR],
+  ['kn', ['pro.upload.confirming'], SIDEBAR, IN_SIDEBAR],
+  ['de', ['pro.upload.confirming'], SIDEBAR, IN_SIDEBAR],
+  // Right to left: the count ends the second line on the left. Hebrew, not
+  // Arabic: letters of an Arabic first line reach down into the count's box
+  // in both engines, with or without an ellipsis there.
+  ['he', ['pro.upload.confirming'], ZOOMED_PHONE, 'on a 390px phone zoomed to 175%'],
 ];
 
-for (const [language, cutKeys] of CUT_SIDEBAR_STATUSES) {
-  test(`keeps the whole upload count at the end of a cut ${language} status in the landscape sidebar`, async ({
+for (const [language, cutKeys, viewport, where] of CUT_STATUSES) {
+  test(`keeps the whole upload count at the end of a cut ${language} status ${where}`, async ({
     page,
+    browserName,
   }, testInfo) => {
-    const { releaseReservation, releaseCompletion, calls } = await openUploadingRoom(
+    const { releaseReservation, releaseCompletion, calls } = await openRoom(
       page,
       language,
+      viewport,
     );
     const status = page.locator('#header-loading-text');
     try {
-      for (const key of ['pro.upload.batch_progress', 'pro.upload.confirming'] as const) {
+      await uploadBatch(page);
+      for (const key of UPLOAD_KEYS) {
         const expected = uploadStatus(language, key);
         if (key === 'pro.upload.batch_progress') {
           await expect.poll(() => calls.reservations).toBe(1);
@@ -331,19 +465,26 @@ for (const [language, cutKeys] of CUT_SIDEBAR_STATUSES) {
           await expect.poll(() => calls.completes).toBe(1);
         }
         await expect(status).toHaveText(expected);
-        // The status shows in the sidebar's wordmark rail.
+        // The status shows in the header.
         await expect(page.locator('#main-header')).toHaveClass(/\bloading\b/);
         await expect(status).toHaveCSS('opacity', '1');
         await status.screenshot({ path: testInfo.outputPath(`${language}-${key}.png`) });
         const view = await statusView(page);
-        const label = `${language} ${key}${cutKeys.includes(key) ? ' (cut)' : ''}`;
+        const cut = cutKeys.includes(key);
+        const label = `${language} ${key}${cut ? ' (cut)' : ''}`;
+        expect(view.plainText, `${label}: the count layout only when cut`).toBe(!cut);
         expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
         expect(view.readerText, `${label}: a reader gets the whole status`).toBe(expected);
         expect(view.countsShown, `${label}: one whole count shows`).toBe(1);
-        expect(view.wordsOverlapCount, `${label}: the words end before the count`).toBe(false);
-        await expect
-          .poll(() => accessibleStatus(page), { message: `${label}: accessibility tree` })
-          .toEqual({ barName: expected, statusText: expected });
+        expect(
+          await wordsInkUnderCount(page),
+          `${label}: no word or ellipsis under the count`,
+        ).toBe(0);
+        if (browserName === 'chromium') {
+          await expect
+            .poll(() => accessibleStatus(page), { message: `${label}: accessibility tree` })
+            .toEqual({ barName: expected, statusText: expected });
+        }
       }
     } finally {
       releaseReservation();
@@ -354,11 +495,13 @@ for (const [language, cutKeys] of CUT_SIDEBAR_STATUSES) {
 
 test('leaves a fitting upload status in the landscape sidebar exactly as it was (en)', async ({
   page,
+  browserName,
 }) => {
-  const { releaseReservation, releaseCompletion, calls } = await openUploadingRoom(page, 'en');
+  const { releaseReservation, releaseCompletion, calls } = await openRoom(page, 'en');
   const status = page.locator('#header-loading-text');
   try {
-    for (const key of ['pro.upload.batch_progress', 'pro.upload.confirming'] as const) {
+    await uploadBatch(page);
+    for (const key of UPLOAD_KEYS) {
       const expected = uploadStatus('en', key);
       if (key === 'pro.upload.batch_progress') {
         await expect.poll(() => calls.reservations).toBe(1);
@@ -388,9 +531,11 @@ test('leaves a fitting upload status in the landscape sidebar exactly as it was 
         return { shown, today: read() };
       }, expected);
       expect(rects.shown).toEqual(rects.today);
-      await expect
-        .poll(() => accessibleStatus(page))
-        .toEqual({ barName: expected, statusText: expected });
+      if (browserName === 'chromium') {
+        await expect
+          .poll(() => accessibleStatus(page))
+          .toEqual({ barName: expected, statusText: expected });
+      }
     }
   } finally {
     releaseReservation();
@@ -401,15 +546,11 @@ test('leaves a fitting upload status in the landscape sidebar exactly as it was 
 test('decides again when the phone turns or the account pill changes width while the status shows (ta)', async ({
   page,
 }) => {
-  const { releaseReservation, releaseCompletion, calls } = await openUploadingRoom(page, 'ta');
+  const { releaseReservation, releaseCompletion, calls } = await openRoom(page, 'ta');
   const status = page.locator('#header-loading-text');
-  // Every error the page reports, a "ResizeObserver loop" one included.
-  await page.evaluate(() => {
-    const errors: string[] = [];
-    (window as unknown as { __statusCountErrors: string[] }).__statusCountErrors = errors;
-    window.addEventListener('error', (event) => errors.push(String(event.message)));
-  });
+  const pageErrors = await collectPageErrors(page);
   try {
+    await uploadBatch(page);
     // Tamil: cut in the sidebar's rail, two whole lines on a 390px phone, cut
     // on a 360px one.
     const expected = uploadStatus('ta', 'pro.upload.batch_progress');
@@ -423,9 +564,11 @@ test('decides again when the phone turns or the account pill changes width while
       const view = await statusView(page);
       expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
       expect(view.countsShown, `${label}: one whole count shows`).toBe(1);
-      expect(view.wordsOverlapCount, `${label}: the words end before the count`).toBe(false);
+      expect(await wordsInkUnderCount(page), `${label}: no word or ellipsis under the count`).toBe(
+        0,
+      );
     };
-    const views: [string, { width: number; height: number }, boolean][] = [
+    const views: [string, Viewport, boolean][] = [
       ['sidebar', SIDEBAR, true],
       ['narrow phone held upright', { width: 360, height: 780 }, true],
       ['sidebar again', SIDEBAR, true],
@@ -450,13 +593,76 @@ test('decides again when the phone turns or the account pill changes width while
       }, label);
       await check(`account pill "${label}"`, cut);
     }
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __statusCountErrors: string[] }).__statusCountErrors,
-      ),
-      'no size report waits for a later frame',
-    ).toEqual([]);
+    expect(await pageErrors(), 'no size report waits for a later frame').toEqual([]);
   } finally {
+    releaseReservation();
+    releaseCompletion();
+  }
+});
+
+test('decides again when the same status shows after the window changed while it was hidden (ta)', async ({
+  page,
+}) => {
+  const { releaseReservation, releaseCompletion, calls } = await openRoom(page, 'ta');
+  // One file. Its first reservation fails once released; the reservation of
+  // its retry waits at the room's gate.
+  let failReservation!: () => void;
+  const failure = new Promise<void>((resolve) => {
+    failReservation = resolve;
+  });
+  let reservations = 0;
+  await page.route(
+    (url) => url.pathname.endsWith('/media/reservations'),
+    async (route) => {
+      reservations += 1;
+      if (reservations > 1) {
+        await route.fallback();
+        return;
+      }
+      await failure;
+      await fulfillProJson(page, route, { error: 'TEST_RESERVATION_UNAVAILABLE' }, 503);
+    },
+  );
+  const status = page.locator('#header-loading-text');
+  const header = page.locator('#main-header');
+  const pageErrors = await collectPageErrors(page);
+  const expected = uploadStatus('ta', 'pro.upload.batch_progress', 1, 1);
+  try {
+    await page.locator('#file-input').setInputFiles({
+      name: 'upload-001.wav',
+      mimeType: 'audio/wav',
+      buffer: Buffer.alloc(4, 1),
+    });
+    await expect.poll(() => reservations).toBe(1);
+    await expect(status).toHaveText(expected);
+    await expect(status).toHaveCSS('opacity', '1');
+    await expect
+      .poll(async () => (await statusView(page)).plainText, { message: 'cut in the sidebar' })
+      .toBe(false);
+
+    // The upload fails: the status leaves, keeping its text, and the failure
+    // dialog offers Retry. The window then grows, as a desktop browser
+    // window maximised or a tablet turned, while no status shows.
+    failReservation();
+    const retry = page.locator('#btn-dialog-ok');
+    await expect(retry).toHaveText(APP_DICTIONARIES.ta['common.retry']!);
+    await expect(header).not.toHaveClass(/\bloading\b/);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // Retry shows the same status again, which now fits the wide header.
+    await retry.click();
+    await expect.poll(() => calls.reservations).toBe(1);
+    await expect(header).toHaveClass(/\bloading\b/);
+    await expect(status).toHaveText(expected);
+    await expect(status).toHaveCSS('opacity', '1');
+    await nextFrames(page);
+    const view = await statusView(page);
+    expect(view.plainText, 'the status fits the wide header: its plain text').toBe(true);
+    expect(view.text).toBe(expected);
+    expect(view.countsShown, 'one whole count shows').toBe(1);
+    expect(await pageErrors(), 'no size report waits for a later frame').toEqual([]);
+  } finally {
+    failReservation();
     releaseReservation();
     releaseCompletion();
   }

@@ -1039,13 +1039,16 @@ for (const { sample, rail } of statusLineCases) {
 
     // A status that ends in a count and would be cut keeps the count whole
     // at the end of its second line (the count layout of src/ui/toast.ts,
-    // owner decision 2026-12-08). The words wrap around room for the count at
-    // the end of the second line, so the first line keeps its full width, and
-    // they end in the ellipsis before it; the whole status stays the words'
-    // own text, so a reader still gets it once.
+    // owner decision 2026-12-08). A visually hidden copy of the whole status
+    // is its only text, so a reader gets it once; the count and the words
+    // draw from their data. The words wrap around room for the count at the
+    // end of the second line, so the first line keeps its full width, and
+    // end where that line ends, in the ellipsis src/ui/toast.ts writes there,
+    // before the count.
     const counted = await content.evaluate(
       (node, value) => {
         const match = /^(.*?)(\s*)(\p{Nd}+\/\p{Nd}+)$/su.exec(value)!;
+        const whole = match[1]!;
         const count = `${match[2]}${match[3]}`;
         // Where a text breaks its first line.
         const firstBreak = (text: Text) => {
@@ -1065,19 +1068,48 @@ for (const { sample, rail } of statusLineCases) {
         const plainBreak = firstBreak(node.firstChild as Text);
 
         // The count layout, as src/ui/toast.ts writes it.
-        const words = document.createElement('span');
-        words.className = 'header-loading-text-words';
-        const room = document.createElement('span');
-        room.className = 'header-loading-text-room';
-        room.setAttribute('aria-hidden', 'true');
-        room.dataset.count = count;
-        words.append(room, value);
+        const reader = document.createElement('span');
+        reader.className = 'sr-only';
+        reader.textContent = value;
         const drawn = document.createElement('span');
         drawn.className = 'header-loading-text-count';
         drawn.setAttribute('aria-hidden', 'true');
         drawn.dataset.count = count;
+        const words = document.createElement('span');
+        words.className = 'header-loading-text-words';
+        words.setAttribute('aria-hidden', 'true');
+        const room = document.createElement('span');
+        room.className = 'header-loading-text-room';
+        room.dataset.count = count;
+        words.append(room);
         node.setAttribute('data-status-count', '');
-        node.replaceChildren(words, drawn);
+        node.replaceChildren(reader, drawn, words);
+
+        // The words it shows, as src/ui/toast.ts picks them, laid out here as
+        // text to measure: up to where their second line ends, then the
+        // ellipsis, a character at a time shorter until they stay within two
+        // lines' height.
+        const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight);
+        const text = document.createTextNode(whole);
+        words.append(text);
+        const range = document.createRange();
+        range.setStart(text, 0);
+        range.setEnd(text, 1);
+        const firstBottom = range.getBoundingClientRect().bottom;
+        let low = 1;
+        let high = whole.length;
+        while (low < high) {
+          const middle = Math.ceil((low + high) / 2);
+          range.setEnd(text, middle);
+          if (range.getBoundingClientRect().bottom - firstBottom < lineHeight * 1.5) low = middle;
+          else high = middle - 1;
+        }
+        let head = whole.slice(0, low).trimEnd();
+        text.data = `${head}…`;
+        while (head !== '' && node.scrollHeight > 2 * lineHeight + 1) {
+          head = head.slice(0, -1).trimEnd();
+          text.data = `${head}…`;
+        }
 
         const box = node.getBoundingClientRect();
         const rail = node.parentElement!.getBoundingClientRect();
@@ -1094,14 +1126,8 @@ for (const { sample, rail } of statusLineCases) {
           rect.top >= visible.top - 0.5 &&
           rect.bottom <= visible.bottom + 0.5;
         const countBox = drawn.getBoundingClientRect();
-        const text = words.lastChild as Text;
-        const range = document.createRange();
-        range.setStart(text, 0);
-        range.setEnd(text, match.index + match[1]!.length);
-        const wordBoxes = [...range.getClientRects()].filter(inside);
-        range.setStart(text, text.data.length - match[3]!.length);
-        range.setEnd(text, text.data.length);
-        const inlineCount = [...range.getClientRects()].filter((rect) => rect.width > 0);
+        range.selectNodeContents(text);
+        const wordBoxes = [...range.getClientRects()].filter((rect) => rect.width > 0);
         // The count as it would sit inline, for its width.
         const probe = document.createElement('span');
         probe.style.whiteSpace = 'pre';
@@ -1109,9 +1135,21 @@ for (const { sample, rail } of statusLineCases) {
         node.parentElement!.append(probe);
         const countWidth = probe.getBoundingClientRect().width;
         probe.remove();
+        // Where the layout puts the status, its words and its count.
+        const geometry = () => [
+          node.scrollHeight,
+          ...[node, words, drawn].flatMap((part) => {
+            const rect = part.getBoundingClientRect();
+            return [rect.left, rect.top, rect.width, rect.height].map((edge) =>
+              Math.round(edge * 100),
+            );
+          }),
+        ];
+        const asText = geometry();
         const result = {
           height: box.height,
           top: box.top - rail.top,
+          wordsCut: head !== '' && head.length < whole.length && whole.startsWith(head),
           clippedBelow: node.scrollHeight > node.clientHeight + 1,
           firstLineKept: firstBreak(text) === plainBreak && plainBreak > 0,
           countInside: inside(countBox),
@@ -1121,14 +1159,20 @@ for (const { sample, rail } of statusLineCases) {
               ? countBox.left - box.left
               : box.right - countBox.right,
           countAtBottom: box.bottom - countBox.bottom,
-          wordsShown: wordBoxes.length > 0,
+          wordsShown: wordBoxes.length > 0 && wordBoxes.every(inside),
           wordsClearOfCount: wordBoxes.every(
             (rect) =>
               rect.right <= countBox.left + 0.5 ||
               rect.left >= countBox.right - 0.5 ||
               rect.bottom <= countBox.top + 0.5,
           ),
-          inlineCountHidden: inlineCount.length > 0 && !inlineCount.some(inside),
+          readerHidden: reader.getBoundingClientRect().width <= 1,
+          // The layout draws the words from data-words where the text sat.
+          drawnAsText: (() => {
+            words.dataset.words = text.data;
+            text.remove();
+            return geometry().every((value, index) => value === asText[index]);
+          })(),
         };
         node.removeAttribute('data-status-count');
         node.textContent = value;
@@ -1138,7 +1182,8 @@ for (const { sample, rail } of statusLineCases) {
     );
     expect(counted.height, 'a cut status with a count keeps two lines').toBeCloseTo(36, 0);
     expect(counted.top, `in the middle of the ${rail}px rail`).toBeCloseTo((rail - 36) / 2, 0);
-    expect(counted.clippedBelow, 'its words are still cut').toBe(true);
+    expect(counted.wordsCut, 'its words are cut').toBe(true);
+    expect(counted.clippedBelow, 'and end in the ellipsis: nothing hides below').toBe(false);
     expect(counted.firstLineKept, 'the first line keeps its full width').toBe(true);
     expect(counted.countInside, 'the whole count shows').toBe(true);
     expect(counted.countWidth, 'the count shows with the space before it').toBeCloseTo(0, 0);
@@ -1146,7 +1191,8 @@ for (const { sample, rail } of statusLineCases) {
     expect(counted.countAtBottom, 'on the second line').toBeCloseTo(0, 0);
     expect(counted.wordsShown).toBe(true);
     expect(counted.wordsClearOfCount, 'the words end before the count').toBe(true);
-    expect(counted.inlineCountHidden, 'the count shows once').toBe(true);
+    expect(counted.readerHidden, 'the count shows once').toBe(true);
+    expect(counted.drawnAsText, 'the words drawn from their data lay out as text').toBe(true);
 
     if (sample.direction !== 'rtl') {
       // Korean may break between any two syllables; the wrapped status keeps

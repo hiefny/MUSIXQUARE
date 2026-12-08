@@ -144,8 +144,15 @@ describe('OS contrast accessibility styles', () => {
       /\.demo-step-nav \.demo-step-next:not\(\.is-final\)\s*\{[^}]*border-color:\s*Highlight !important;[^}]*background:\s*Highlight !important;[^}]*color:\s*CanvasText !important;/u,
     );
 
+    // The header progress fill is the one place more contrast changes more
+    // than colour (owner decision 2026-12-08): while loading the fill is
+    // opaque, so the solid 4px bar inside it keeps full strength beside the
+    // faint wash. header-progress-contrast.test.ts pins those rules; every
+    // other more contrast rule stays colour-only.
+    const outsideHeaderProgressFill = (source: string): string =>
+      source.replace(/[^{}]*\.header-progress-bg(?![\w-])[^{}]*\{[^{}]*\}/gu, '');
     for (const colorOnlyCss of [manualCss, prefersCss]) {
-      expect(colorOnlyCss).not.toMatch(structuralDeclaration);
+      expect(outsideHeaderProgressFill(colorOnlyCss)).not.toMatch(structuralDeclaration);
     }
 
     expect(manualCss).toMatch(

@@ -1320,3 +1320,326 @@ for (const sample of progressBarCases) {
     }
   });
 }
+
+// Owner decision (2026-12-08): with more contrast, from the app's setting or
+// the OS preference, and in forced colors, the header fill keeps its faint
+// wash and adds a solid 4px bar that grows with it. The bar runs along the
+// header's bottom edge in the portrait and desktop headers, below the status;
+// the compact sidebar runs it just under the 54px status rail, between the
+// status and the navigation, and the sliver, whose icon row takes the rail's
+// place, at the rail's top. The default palettes keep the plain wash and draw
+// no bar. src/ui/__tests__/header-progress-contrast.test.ts pins the rules;
+// this reads what the lowered production cascade paints.
+type FillBarPlace = 'bottom edge' | 'under the status rail' | 'top of the rail';
+const fillBarCases: Array<ViewportCase & { bar: FillBarPlace }> = [
+  {
+    name: 'phone portrait',
+    width: 390,
+    height: 844,
+    insets: { top: 47, right: 0, bottom: 34, left: 0 },
+    bar: 'bottom edge',
+  },
+  { name: 'wide iPad', width: 1366, height: 1024, insets: ipad, bar: 'bottom edge' },
+  { name: 'short wide iPad', width: 1366, height: 768, insets: ipad, bar: 'bottom edge' },
+  {
+    name: 'compact iPad portrait',
+    width: 768,
+    height: 1024,
+    insets: ipad,
+    bar: 'under the status rail',
+  },
+  {
+    name: 'phone landscape',
+    width: 844,
+    height: 390,
+    insets: phoneLandscape,
+    bar: 'under the status rail',
+  },
+  {
+    name: 'RTL phone landscape',
+    width: 844,
+    height: 390,
+    insets: phoneLandscape,
+    direction: 'rtl',
+    bar: 'under the status rail',
+  },
+  {
+    name: 'phone landscape under a browser toolbar',
+    width: 844,
+    height: 342,
+    insets: phoneLandscape,
+    bar: 'under the status rail',
+  },
+  { name: 'landscape sliver', width: 750, height: 180, insets: none, bar: 'top of the rail' },
+];
+
+const fillBarPalettes = [
+  { name: 'default', contrast: 'no-preference', forcedColors: 'none', setting: null, bar: null },
+  {
+    name: 'app more contrast',
+    contrast: 'no-preference',
+    forcedColors: 'none',
+    setting: 'more',
+    bar: 'primary',
+  },
+  {
+    name: 'OS more contrast',
+    contrast: 'more',
+    forcedColors: 'none',
+    setting: null,
+    bar: 'primary',
+  },
+  {
+    name: 'app contrast off under the OS preference',
+    contrast: 'more',
+    forcedColors: 'none',
+    setting: 'normal',
+    bar: null,
+  },
+  {
+    name: 'forced colors',
+    contrast: 'no-preference',
+    forcedColors: 'active',
+    setting: null,
+    bar: 'Highlight',
+  },
+  {
+    name: 'forced colors with more contrast',
+    contrast: 'more',
+    forcedColors: 'active',
+    setting: null,
+    bar: 'Highlight',
+  },
+] as const;
+
+interface FillBarReading {
+  /** Where the fill and the header paint, in CSS px from the header's left edge. */
+  fill: { left: number; right: number };
+  headerWidth: number;
+  headerHeight: number;
+  /** The pixels the fill's bar paints, or null where it paints none. */
+  bar: { top: number; bottom: number; left: number; right: number } | null;
+  /** The bar's middle pixel and the colours it may be. */
+  barPixel: number[] | null;
+  barColor: number[];
+  primaryColor: number[];
+  highlightColor: number[];
+  /** A pixel of the wash beside the bar, and what the wash is made of. */
+  washPixel: number[];
+  headerColor: number[];
+  washColor: number[];
+  washOpacity: number;
+  fillOpacity: number;
+}
+
+/**
+ * Reads the bar the way readInkBox() reads ink: the header with the fill's
+ * ::after and without it, and the pixels that change between the two.
+ */
+async function readFillBar(page: Page): Promise<FillBarReading> {
+  const box = (await page.locator('#main-header').boundingBox())!;
+  const clip = {
+    x: Math.floor(box.x),
+    y: Math.floor(box.y),
+    width: Math.ceil(box.x + box.width) - Math.floor(box.x),
+    height: Math.ceil(box.y + box.height) - Math.floor(box.y),
+  };
+  const shown = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+  await page.evaluate(() => {
+    const hide = document.createElement('style');
+    hide.id = 'fill-bar-hidden';
+    hide.textContent = '#header-progress-bg::after { visibility: hidden !important; }';
+    document.head.append(hide);
+  });
+  const hidden = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+  await page.evaluate(() => document.getElementById('fill-bar-hidden')!.remove());
+  return page.evaluate(
+    async ({ shownPng, hiddenPng, clip }) => {
+      const decode = async (base64: string): Promise<ImageData> => {
+        const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), {
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        });
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext('2d')!;
+        context.drawImage(bitmap, 0, 0);
+        return context.getImageData(0, 0, bitmap.width, bitmap.height);
+      };
+      const [withBar, withoutBar] = await Promise.all([decode(shownPng), decode(hiddenPng)]);
+      const { width, height } = withBar;
+      const scale = width / clip.width;
+      const pixel = (x: number, y: number): number[] => {
+        const offset = (Math.floor(y * scale) * width + Math.floor(x * scale)) * 4;
+        return [...withBar.data.slice(offset, offset + 3)];
+      };
+      let strongest = 0;
+      const change = new Float32Array(width * height);
+      for (let index = 0; index < width * height; index += 1) {
+        const offset = index * 4;
+        change[index] = Math.max(
+          Math.abs(withBar.data[offset]! - withoutBar.data[offset]!),
+          Math.abs(withBar.data[offset + 1]! - withoutBar.data[offset + 1]!),
+          Math.abs(withBar.data[offset + 2]! - withoutBar.data[offset + 2]!),
+        );
+        strongest = Math.max(strongest, change[index]!);
+      }
+      let bar: { top: number; bottom: number; left: number; right: number } | null = null;
+      if (strongest > 0) {
+        let top = Infinity;
+        let bottom = -Infinity;
+        let left = Infinity;
+        let right = -Infinity;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            if (change[y * width + x]! < strongest / 2) continue;
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y + 1);
+            left = Math.min(left, x);
+            right = Math.max(right, x + 1);
+          }
+        }
+        bar = {
+          top: top / scale,
+          bottom: bottom / scale,
+          left: left / scale,
+          right: right / scale,
+        };
+      }
+      const rgb = (color: string): number[] =>
+        (color.match(/[\d.]+/gu) ?? []).slice(0, 3).map((channel) => Math.round(Number(channel)));
+      const resolved = (value: string): number[] => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = value;
+        document.body.append(probe);
+        const color = rgb(getComputedStyle(probe).backgroundColor);
+        probe.remove();
+        return color;
+      };
+      const header = document.getElementById('main-header')!;
+      const headerBox = header.getBoundingClientRect();
+      const fill = document.getElementById('header-progress-bg')!;
+      const fillBox = fill.getBoundingClientRect();
+      const before = getComputedStyle(fill, '::before');
+      const marks = before.content !== 'none' && before.content !== 'normal';
+      const fillOpacity = Number(getComputedStyle(fill).opacity);
+      const fillLeft = fillBox.left - clip.x;
+      // The wash 2px beside the bar, 4px inside the fill's first end, where
+      // no text or control paints.
+      const washY = bar ? (bar.top >= 6 ? bar.top - 2 : bar.bottom + 2) : headerBox.height - 2;
+      return {
+        fill: { left: fillLeft, right: fillBox.right - clip.x },
+        headerWidth: headerBox.right - clip.x,
+        headerHeight: headerBox.bottom - clip.y,
+        bar,
+        barPixel: bar ? pixel((bar.left + bar.right) / 2, (bar.top + bar.bottom) / 2) : null,
+        barColor: rgb(getComputedStyle(fill, '::after').backgroundColor),
+        primaryColor: resolved('var(--primary)'),
+        highlightColor: resolved('Highlight'),
+        washPixel: pixel(fillLeft + 4, washY),
+        headerColor: rgb(getComputedStyle(header).backgroundColor),
+        washColor: rgb(marks ? before.backgroundColor : getComputedStyle(fill).backgroundColor),
+        washOpacity: marks ? Number(before.opacity) * fillOpacity : fillOpacity,
+        fillOpacity,
+      };
+    },
+    { shownPng: shown.toString('base64'), hiddenPng: hidden.toString('base64'), clip },
+  );
+}
+
+for (const sample of fillBarCases) {
+  test(`draws the header fill's solid bar with more contrast and forced colors only (${sample.name})`, async ({
+    page,
+  }) => {
+    await mount(page, sample);
+    // A loader at 60 percent, as src/ui/toast.ts paints it.
+    await page.evaluate(() => {
+      document.getElementById('main-header')!.classList.add('loading');
+      document.getElementById('header-progress-bg')!.style.transform = 'scaleX(0.6)';
+    });
+    for (const theme of ['light', 'dark'] as const) {
+      for (const palette of fillBarPalettes) {
+        await page.emulateMedia({ contrast: palette.contrast, forcedColors: palette.forcedColors });
+        await page.evaluate(
+          ({ mode, setting }) => {
+            const root = document.documentElement;
+            root.dataset.theme = mode;
+            if (setting) root.dataset.contrast = setting;
+            else delete root.dataset.contrast;
+          },
+          { mode: theme, setting: palette.setting },
+        );
+        // Chromium restyles for an emulated media change at its next frame,
+        // and the palette's colours and the fill's opacity then transition.
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            }),
+        );
+        await page.waitForFunction(() =>
+          document.getAnimations().every((animation) => animation.playState !== 'running'),
+        );
+        const label = `${sample.name}, ${theme}, ${palette.name}`;
+        const reading = await readFillBar(page);
+
+        // The fill paints at 60 percent from its reading edge.
+        const fillWidth = reading.fill.right - reading.fill.left;
+        expect(fillWidth, `${label}: fill width`).toBeGreaterThan(0);
+        if (sample.direction === 'rtl') {
+          expect(reading.fill.right, `${label}: from the right`).toBeCloseTo(
+            reading.headerWidth,
+            0,
+          );
+        } else {
+          expect(reading.fill.left, `${label}: from the left`).toBeCloseTo(0, 0);
+        }
+
+        // The faint wash shows in every palette, at the fill's 0.15.
+        expect(reading.washOpacity, `${label}: wash opacity`).toBeCloseTo(0.15, 5);
+        const wash = reading.washColor.map((channel, index) =>
+          Math.round(channel * 0.15 + reading.headerColor[index]! * 0.85),
+        );
+        reading.washPixel.forEach((channel, index) => {
+          expect(Math.abs(channel - wash[index]!), `${label}: wash pixel`).toBeLessThanOrEqual(2);
+        });
+
+        if (palette.bar === null) {
+          expect(reading.bar, `${label}: no bar`).toBeNull();
+          expect(reading.fillOpacity, `${label}: today's fill`).toBeCloseTo(0.15, 5);
+          continue;
+        }
+        // While loading the fill itself is opaque, so the bar is solid.
+        expect(reading.fillOpacity, `${label}: fill opacity`).toBe(1);
+        expect(reading.bar, `${label}: the bar paints`).not.toBeNull();
+        const bar = reading.bar!;
+        expect(bar.bottom - bar.top, `${label}: bar height`).toBeCloseTo(4, 0);
+        // As wide as the fill is scaled, from the same edge: a fractional
+        // end paints a partly covered pixel.
+        expect(Math.abs(bar.left - reading.fill.left), `${label}: bar start`).toBeLessThanOrEqual(
+          1,
+        );
+        expect(Math.abs(bar.right - reading.fill.right), `${label}: bar end`).toBeLessThanOrEqual(
+          1,
+        );
+        const top = {
+          'bottom edge': reading.headerHeight - 4,
+          'under the status rail': sample.insets.top + 64,
+          'top of the rail': sample.insets.top,
+        }[sample.bar];
+        expect(bar.top, `${label}: bar top`).toBeCloseTo(top, 0);
+        // More contrast draws it in the palette's blue, forced colors in
+        // Highlight, and it is solid.
+        expect(reading.barColor, `${label}: bar colour`).toEqual(
+          palette.bar === 'primary' ? reading.primaryColor : reading.highlightColor,
+        );
+        reading.barPixel!.forEach((channel, index) => {
+          expect(
+            Math.abs(channel - reading.barColor[index]!),
+            `${label}: solid bar`,
+          ).toBeLessThanOrEqual(1);
+        });
+      }
+    }
+  });
+}

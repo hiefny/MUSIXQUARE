@@ -4,7 +4,7 @@
  * and the R's leg y 36.4. An svg clips at its viewBox by default.
  *
  * The app sizes and aligns its wordmarks by the letters' own box (viewBox
- * `43 12 214 24`, or the PRO wordmark's `43 12 170 24`): the header heights
+ * `43 12 214 24`, or the PRO wordmark's `43 12 169 24`): the header heights
  * and the boot splash's centring read
  * that box, so the tail is drawn outside it. That permission lives in each
  * svg's own markup (`overflow="visible"`), so a copy of the markup keeps the
@@ -18,8 +18,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const Q_TAIL_BOTTOM = 38;
-// Every copy's Q is one path that starts at (147.2, 17.3).
-const Q_PATH = String.raw`d=["']M147\.2`;
+// Every MUSIXQUARE copy's Q is one path starting at (147.2, 17.3); the unified
+// MXQR PRO wordmark bakes Q's -54 translation into its MXQR path at (93.2179, 17.2881).
+const Q_PATH = String.raw`d=["'](?:M147\.2|[^"']*M93\.2179,17\.2881)`;
 const SOURCE_FILE = /\.(?:html|svg|ts|tsx|mts)$/u;
 
 function trackedSources(): string[] {

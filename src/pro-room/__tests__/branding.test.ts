@@ -11,18 +11,45 @@ import {
   syncProRoomBrandingForTests as syncProRoomBranding,
 } from '../branding.ts';
 
-function readTranslateX(element: Element | null): number {
-  const transform = element?.getAttribute('transform') ?? '';
-  const match = transform.match(/translate\(\s*(-?\d+(?:\.\d+)?)/);
-  return match ? Number(match[1]) : 0;
+interface Point {
+  x: number;
+  y: number;
 }
 
-function readPolygonXBounds(element: Element | null): { min: number; max: number } {
-  const values = (element?.getAttribute('points') ?? '')
+interface SubpathGeometry {
+  raw: string;
+  points: Point[];
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  signedArea: number;
+  hasQuadraticCurve: boolean;
+}
+
+function readPolygonBounds(element: Element | null): {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+} {
+  const nums = (element?.getAttribute('points') ?? '')
     .trim()
-    .split(/\s+/)
-    .map((pair) => Number(pair.split(',')[0]));
-  return { min: Math.min(...values), max: Math.max(...values) };
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(Number);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    xs.push(nums[i]!);
+    ys.push(nums[i + 1]!);
+  }
+  return {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  };
 }
 
 function readPathInitialX(element: Element | null): number {
@@ -31,10 +58,95 @@ function readPathInitialX(element: Element | null): number {
   return Number(match[1]);
 }
 
-function readPathInitialY(element: Element | null): number {
-  const match = (element?.getAttribute('d') ?? '').match(/^M-?\d+(?:\.\d+)?,(-?\d+(?:\.\d+)?)/);
-  if (!match) throw new Error('Expected an absolute initial SVG path coordinate.');
-  return Number(match[1]);
+function parseSubpaths(d: string): SubpathGeometry[] {
+  const rawSubpaths = [...d.matchAll(/M[^MZ]*Z/gi)].map((match) => match[0]);
+  return rawSubpaths.map((raw) => {
+    const tokens = [...raw.matchAll(/([MmLlQqZz])([^MmLlQqZz]*)/g)];
+    const points: Point[] = [];
+    let cx = 0;
+    let cy = 0;
+    let sx = 0;
+    let sy = 0;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let hasQuadraticCurve = false;
+
+    const include = (x: number, y: number) => {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    };
+
+    for (const [, cmd, rest] of tokens) {
+      if (!cmd) continue;
+      if (cmd === 'Z' || cmd === 'z') {
+        cx = sx;
+        cy = sy;
+        continue;
+      }
+      const nums = [...(rest ?? '').matchAll(/-?\d*\.?\d+(?:e[+-]?\d+)?/gi)].map((m) =>
+        Number(m[0]),
+      );
+      if (cmd === 'M' || cmd === 'm') {
+        for (let i = 0; i + 1 < nums.length; i += 2) {
+          cx = cmd === 'M' ? nums[i]! : cx + nums[i]!;
+          cy = cmd === 'M' ? nums[i + 1]! : cy + nums[i + 1]!;
+          if (i === 0) {
+            sx = cx;
+            sy = cy;
+          }
+          points.push({ x: cx, y: cy });
+          include(cx, cy);
+        }
+      } else if (cmd === 'L' || cmd === 'l') {
+        for (let i = 0; i + 1 < nums.length; i += 2) {
+          cx = cmd === 'L' ? nums[i]! : cx + nums[i]!;
+          cy = cmd === 'L' ? nums[i + 1]! : cy + nums[i + 1]!;
+          points.push({ x: cx, y: cy });
+          include(cx, cy);
+        }
+      } else if (cmd === 'Q' || cmd === 'q') {
+        hasQuadraticCurve = true;
+        for (let i = 0; i + 3 < nums.length; i += 4) {
+          const qx = cmd === 'Q' ? nums[i]! : cx + nums[i]!;
+          const qy = cmd === 'Q' ? nums[i + 1]! : cy + nums[i + 1]!;
+          const nx = cmd === 'Q' ? nums[i + 2]! : cx + nums[i + 2]!;
+          const ny = cmd === 'Q' ? nums[i + 3]! : cy + nums[i + 3]!;
+          for (let step = 1; step <= 8; step += 1) {
+            const t = step / 8;
+            const u = 1 - t;
+            const px = u * u * cx + 2 * u * t * qx + t * t * nx;
+            const py = u * u * cy + 2 * u * t * qy + t * t * ny;
+            points.push({ x: px, y: py });
+            include(px, py);
+          }
+          cx = nx;
+          cy = ny;
+        }
+      }
+    }
+
+    let area2 = 0;
+    for (let i = 0; i < points.length; i += 1) {
+      const a = points[i]!;
+      const b = points[(i + 1) % points.length]!;
+      area2 += a.x * b.y - b.x * a.y;
+    }
+
+    return {
+      raw,
+      points,
+      minX,
+      maxX,
+      minY,
+      maxY,
+      signedArea: area2 / 2,
+      hasQuadraticCurve,
+    };
+  });
 }
 
 beforeEach(() => {
@@ -48,7 +160,7 @@ beforeEach(() => {
 });
 
 describe('PRO room branding', () => {
-  it('uses a dedicated one-line MXQR PRO wordmark instead of a generic badge', async () => {
+  it('uses a dedicated one-line unified MXQR PRO wordmark instead of a generic badge', async () => {
     const markup = await readFile('index.html', 'utf8');
     const stylesheet = await readFile('css/style.css', 'utf8');
     const parsed = new DOMParser().parseFromString(markup, 'text/html');
@@ -58,14 +170,22 @@ describe('PRO room branding', () => {
 
     expect(standardWordmark?.tagName).toBe('svg');
     expect(proWordmark?.tagName).toBe('svg');
-    expect(proWordmark?.getAttribute('viewBox')).toBe('43 12 170 24');
-    expect(proWordmark?.querySelectorAll('[data-glyph]')).toHaveLength(7);
-    const proSuffix = proWordmark?.querySelector('[data-wordmark-segment="pro"]');
-    expect(
-      Array.from(proSuffix?.children ?? []).map((glyph) => glyph.getAttribute('data-glyph')),
-    ).toEqual(['P', 'R', 'O']);
-    expect(proWordmark?.querySelectorAll(':scope > [data-glyph]')).toHaveLength(4);
+    expect(proWordmark?.getAttribute('viewBox')).toBe('43 12 169 24');
+    expect(proWordmark?.getAttribute('overflow')).toBe('visible');
+    expect(Array.from(proWordmark?.children ?? []).map((child) => child.tagName)).toEqual([
+      'path',
+      'path',
+    ]);
+    expect(proWordmark?.querySelector('[transform]')).toBeNull();
     expect(proWordmark?.querySelector('text')).toBeNull();
+    expect(proWordmark?.querySelector('g')).toBeNull();
+    const mxqrSegment = proWordmark?.querySelector('path[data-wordmark-segment="mxqr"]');
+    const proSuffix = proWordmark?.querySelector(
+      'path.header-pro-suffix[data-wordmark-segment="pro"]',
+    );
+    expect(mxqrSegment).not.toBeNull();
+    expect(proSuffix).not.toBeNull();
+    expect(proSuffix?.getAttribute('fill-opacity')).toBe('0.5');
     expect(parsed.getElementById('header-pro-badge')).toBeNull();
     expect(stylesheet).toMatch(/\.header-pro-wordmark\s*{\s*display:\s*none;/);
     expect(stylesheet).toMatch(
@@ -74,85 +194,107 @@ describe('PRO room branding', () => {
     expect(stylesheet).toMatch(
       /html\[data-pro-room\]\s+\.header-pro-wordmark\s*{\s*display:\s*block;/,
     );
-    expect(stylesheet).toMatch(/\.header-pro-suffix\s*\{\s*opacity:\s*0\.5;/);
+    expect(stylesheet).toMatch(/\.header-pro-suffix\s*\{\s*fill-opacity:\s*0\.5;/);
+    expect(stylesheet).not.toMatch(/\.header-pro-suffix\s*\{\s*opacity:/);
     expect(betaBadges).toHaveLength(2);
     for (const badge of betaBadges) {
       expect(badge.classList.contains('feature-badge')).toBe(true);
     }
   });
 
-  it('reuses the production M X Q R geometry verbatim and preserves the full R tail', async () => {
+  it('bakes the production M X Q R geometry into one coordinate space with optical X kerning and full Q and R tails', async () => {
     const markup = await readFile('index.html', 'utf8');
     const parsed = new DOMParser().parseFromString(markup, 'text/html');
     const standard = parsed.getElementById('header-standard-wordmark');
     const pro = parsed.getElementById('header-pro-wordmark');
     const standardChildren = standard ? Array.from(standard.children) : [];
+    const mxqrD = pro?.querySelector('path[data-wordmark-segment="mxqr"]')?.getAttribute('d') ?? '';
+    const subpaths = parseSubpaths(mxqrD);
+    expect(subpaths).toHaveLength(6);
 
-    expect(pro?.querySelector('[data-glyph="M"]')?.getAttribute('points')).toBe(
-      standardChildren[0]?.getAttribute('points'),
-    );
-    expect(pro?.querySelector('[data-glyph="X"]')?.getAttribute('points')).toBe(
-      standardChildren[4]?.getAttribute('points'),
-    );
-    expect(pro?.querySelector('[data-glyph="Q"]')?.getAttribute('d')).toBe(
-      standardChildren[5]?.getAttribute('d'),
-    );
-    const originalR = standardChildren[8]?.getAttribute('d');
-    const proRs = pro?.querySelectorAll('[data-glyph="R"]') ?? [];
-    expect(proRs).toHaveLength(2);
-    for (const proR of proRs) expect(proR.getAttribute('d')).toBe(originalR);
-    expect(originalR).toContain('5.8306272,10.0920839');
-    expect(originalR).toContain('-4.5310104-7.8424689');
-  });
+    const [proM, proX, proQOuter, proQInner, proROuter, proRInner] = subpaths;
+    const standardMBounds = readPolygonBounds(standardChildren[0] ?? null);
+    const standardXBounds = readPolygonBounds(standardChildren[4] ?? null);
+    const standardQSubpaths = parseSubpaths(standardChildren[5]?.getAttribute('d') ?? '');
+    const standardRSubpaths = parseSubpaths(standardChildren[8]?.getAttribute('d') ?? '');
 
-  it('lowers the P bowl while preserving its original stroke weight', async () => {
-    const markup = await readFile('index.html', 'utf8');
-    const parsed = new DOMParser().parseFromString(markup, 'text/html');
-    const pro = parsed.getElementById('header-pro-wordmark');
-    const p = pro?.querySelector('[data-glyph="P"]') ?? null;
-    const suffixR = pro?.querySelector('[data-wordmark-segment="pro"] [data-glyph="R"]') ?? null;
+    expect(proM?.minX).toBeCloseTo(standardMBounds.minX, 3);
+    expect(proM?.maxX).toBeCloseTo(standardMBounds.maxX, 3);
+    expect(proM?.minY).toBeCloseTo(standardMBounds.minY, 3);
+    expect(proM?.maxY).toBeCloseTo(standardMBounds.maxY, 3);
 
-    const pPath = p?.getAttribute('d') ?? '';
-    expect(readPathInitialY(p) - readPathInitialY(suffixR)).toBeCloseTo(1.5, 4);
-    expect(pPath).toContain('.0013333,5.9999998-8.9999996.0026666-.0013333-5.9999998Z');
-  });
+    expect(proX?.minX).toBeCloseTo(standardXBounds.minX - 54, 3);
+    expect(proX?.maxX).toBeCloseTo(standardXBounds.maxX - 54, 3);
+    expect(proX?.minY).toBeCloseTo(standardXBounds.minY, 3);
+    expect(proX?.maxY).toBeCloseTo(standardXBounds.maxY, 3);
 
-  it('carries the production X optical kerning into MXQR without opening the suffix', async () => {
-    const markup = await readFile('index.html', 'utf8');
-    const parsed = new DOMParser().parseFromString(markup, 'text/html');
-    const standard = parsed.getElementById('header-standard-wordmark');
-    const pro = parsed.getElementById('header-pro-wordmark');
-    const standardChildren = standard ? Array.from(standard.children) : [];
+    expect(proQOuter?.minX).toBeCloseTo((standardQSubpaths[0]?.minX ?? 0) - 54, 3);
+    expect(proQOuter?.maxX).toBeCloseTo((standardQSubpaths[0]?.maxX ?? 0) - 54, 3);
+    expect(proQOuter?.maxY).toBeCloseTo(standardQSubpaths[0]?.maxY ?? 0, 3);
+    expect(proQOuter?.maxY).toBeGreaterThan(37.9);
+    expect(proQInner?.minX).toBeCloseTo((standardQSubpaths[1]?.minX ?? 0) - 54, 3);
+    expect(proQInner?.maxX).toBeCloseTo((standardQSubpaths[1]?.maxX ?? 0) - 54, 3);
+
+    expect(proROuter?.minX).toBeCloseTo((standardRSubpaths[0]?.minX ?? 0) - 99, 3);
+    expect(proROuter?.maxX).toBeCloseTo((standardRSubpaths[0]?.maxX ?? 0) - 99, 3);
+    expect(proROuter?.maxY).toBeCloseTo(standardRSubpaths[0]?.maxY ?? 0, 3);
+    expect(proROuter?.maxY).toBeGreaterThan(36.3);
+    expect(proRInner?.minX).toBeCloseTo((standardRSubpaths[1]?.minX ?? 0) - 99, 3);
+    expect(proRInner?.maxX).toBeCloseTo((standardRSubpaths[1]?.maxX ?? 0) - 99, 3);
 
     const standardI = standardChildren[3];
-    const standardX = standardChildren[4];
-    const standardQ = standardChildren[5];
-    const standardXBounds = readPolygonXBounds(standardX);
     const standardIEnd =
       Number(standardI?.getAttribute('x')) + Number(standardI?.getAttribute('width'));
-    const standardLeftGap = standardXBounds.min - standardIEnd;
-    const standardRightGap = readPathInitialX(standardQ) - standardXBounds.max;
-
-    const proM = pro?.querySelector('[data-glyph="M"]') ?? null;
-    const proX = pro?.querySelector('[data-glyph="X"]') ?? null;
-    const proQ = pro?.querySelector('[data-glyph="Q"]') ?? null;
-    const proMBounds = readPolygonXBounds(proM);
-    const proXBounds = readPolygonXBounds(proX);
-    const proLeftGap =
-      proXBounds.min + readTranslateX(proX) - (proMBounds.max + readTranslateX(proM));
-    const proRightGap =
-      readPathInitialX(proQ) + readTranslateX(proQ) - (proXBounds.max + readTranslateX(proX));
+    const standardLeftGap = standardXBounds.minX - standardIEnd;
+    const standardRightGap = readPathInitialX(standardChildren[5] ?? null) - standardXBounds.maxX;
+    const proLeftGap = (proX?.minX ?? 0) - (proM?.maxX ?? 0);
+    const proRightGap = (proQOuter?.minX ?? 0) - (proX?.maxX ?? 0);
 
     expect(proLeftGap).toBeCloseTo(standardLeftGap, 2);
-    expect(proRightGap).toBeCloseTo(standardRightGap, 3);
+    expect(proRightGap).toBeCloseTo(standardRightGap, 2);
     expect(proLeftGap).toBeLessThan(3);
     expect(proRightGap).toBeLessThan(3);
+  });
 
-    const qTranslate = readTranslateX(proQ);
-    const suffixTranslationOffsets = Array.from(
-      pro?.querySelectorAll('[data-glyph="R"], [data-glyph="P"], [data-glyph="O"]') ?? [],
-    ).map((glyph) => readTranslateX(glyph) - qTranslate);
-    expect(suffixTranslationOffsets).toEqual([-45, -13.5, 9, 100]);
+  it('draws boolean-unioned Google Sans PRO outlines matched to MXQR cap height and stroke weight without overlapping subpaths', async () => {
+    const markup = await readFile('index.html', 'utf8');
+    const parsed = new DOMParser().parseFromString(markup, 'text/html');
+    const pro = parsed.getElementById('header-pro-wordmark');
+    const proD = pro?.querySelector('path[data-wordmark-segment="pro"]')?.getAttribute('d') ?? '';
+    const subpaths = parseSubpaths(proD);
+
+    // P (outer + hole), R (single merged bowl+leg outer + hole), O (outer + hole): 6 contours total.
+    expect(subpaths).toHaveLength(6);
+    const [pOuter, pHole, rOuter, rHole, oOuter, oHole] = subpaths;
+
+    // Outer contours wind clockwise (positive area in Y-down screen space) and holes counter-clockwise.
+    expect(pOuter?.signedArea).toBeGreaterThan(0);
+    expect(pHole?.signedArea).toBeLessThan(0);
+    expect(rOuter?.signedArea).toBeGreaterThan(0);
+    expect(rHole?.signedArea).toBeLessThan(0);
+    expect(oOuter?.signedArea).toBeGreaterThan(0);
+    expect(oHole?.signedArea).toBeLessThan(0);
+
+    // P and R match MXQR's 22.5-unit cap height and ~4.5-unit stroke weight, with no stem-overlap tuck.
+    expect((pOuter?.maxY ?? 0) - (pOuter?.minY ?? 0)).toBeCloseTo(22.5, 3);
+    expect((rOuter?.maxY ?? 0) - (rOuter?.minY ?? 0)).toBeCloseTo(22.5, 3);
+    const pStemWidth = (pHole?.minX ?? 0) - (pOuter?.minX ?? 0);
+    const rStemWidth = (rHole?.minX ?? 0) - (rOuter?.minX ?? 0);
+    expect(Math.abs(pStemWidth - 4.5)).toBeLessThan(0.2);
+    expect(Math.abs(rStemWidth - 4.5)).toBeLessThan(0.2);
+    for (const pt of pOuter?.points ?? []) {
+      if (pt.y > (pHole?.maxY ?? 0) && pt.y < (pOuter?.maxY ?? 0)) {
+        expect(pt.x).toBeGreaterThanOrEqual((pHole?.minX ?? 0) - 1e-3);
+      }
+    }
+
+    // Round O carries quadratic Bezier curves and optical overshoot above and below the 22.5 flat cap box.
+    expect(pOuter?.hasQuadraticCurve).toBe(true);
+    expect(rOuter?.hasQuadraticCurve).toBe(true);
+    expect(oOuter?.hasQuadraticCurve).toBe(true);
+    expect(oOuter?.minY).toBeLessThan(pOuter?.minY ?? 0);
+    expect(oOuter?.maxY).toBeGreaterThan(pOuter?.maxY ?? 0);
+    expect(oOuter?.maxX).toBeCloseTo(209.5321, 3);
   });
 
   it('keeps either wordmark and collapses the compact sidebar labels at the 360px step', async () => {

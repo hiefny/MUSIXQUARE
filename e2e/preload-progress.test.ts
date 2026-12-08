@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CHUNK_SIZE } from '../src/core/constants.ts';
 import {
   cleanupContexts,
@@ -89,6 +89,12 @@ async function headerPercent(page: Page): Promise<number> {
   });
 }
 
+// While a loader shows, the header fill is the progress bar screen readers
+// hear, named by the status words (src/ui/toast.ts).
+function headerProgressBar(page: Page, name: string): Locator {
+  return page.getByRole('progressbar', { name, exact: true });
+}
+
 test('keeps promoted preload progress and waiting animation until the file is ready', async ({
   browser,
 }, testInfo) => {
@@ -148,6 +154,11 @@ test('keeps promoted preload progress and waiting animation until the file is re
     const text = page.locator('#header-loading-text');
     await expect(text).toHaveText('Preparing next track...');
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
+    // 42 of 50 chunks, read as the holder's whole percent.
+    await expect(headerProgressBar(page, 'Preparing next track...')).toHaveAttribute(
+      'aria-valuenow',
+      '84',
+    );
 
     await page.evaluate(
       ({ queueItemId, name }) => {
@@ -163,6 +174,11 @@ test('keeps promoted preload progress and waiting animation until the file is re
     await waitForState(page, 'playback.lifecycle', 'AWAITING_PRELOAD');
     await expect(text).toHaveText('Finishing download...');
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
+    // The promoted load now reports through the default holder, at the same percent.
+    await expect(headerProgressBar(page, 'Finishing download...')).toHaveAttribute(
+      'aria-valuenow',
+      '84',
+    );
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
 
     // The loader's turning layer (src/ui/material-elastic-spinner.ts).
@@ -198,12 +214,18 @@ test('keeps promoted preload progress and waiting animation until the file is re
     await expect(text).toHaveText('Finishing download...');
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(89.5);
     expect(await headerPercent(page)).toBeLessThanOrEqual(90.05);
+    await expect(headerProgressBar(page, 'Finishing download...')).toHaveAttribute(
+      'aria-valuenow',
+      '90',
+    );
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
     await page.screenshot({ path: testInfo.outputPath('promoted-preload-90-percent.png') });
 
     await sendChunkRange(page, 45, TOTAL_CHUNKS);
     await waitForFilePlaybackReady(page);
     await expect(page.locator('#main-header')).not.toHaveClass(/\bloading\b/);
+    // The bar ends with the last loader.
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'false');
   } finally {
     await cleanupContexts(pair);

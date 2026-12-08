@@ -27,6 +27,71 @@ function expectHeaderProgress(percent: number): void {
   expect(headerProgressPercent()).toBeCloseTo(percent, 4);
 }
 
+// The status words carry no percent (App 9.0.855), so while a loader shows,
+// the header fill is the progress bar screen readers hear, named by the
+// status box. These are the attributes it carries then.
+const PROGRESS_ARIA = [
+  'role',
+  'aria-labelledby',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+];
+
+interface HeaderProgressBar {
+  role: string | null;
+  labelledBy: string | null;
+  min: string | null;
+  max: string | null;
+  now: string | null;
+}
+
+/** An idle header exposes no progress bar. */
+const HEADER_PROGRESS_IDLE: HeaderProgressBar = {
+  role: null,
+  labelledBy: null,
+  min: null,
+  max: null,
+  now: null,
+};
+
+function headerProgressBar(): HeaderProgressBar {
+  const fill = document.getElementById('header-progress-bg')!;
+  return {
+    role: fill.getAttribute('role'),
+    labelledBy: fill.getAttribute('aria-labelledby'),
+    min: fill.getAttribute('aria-valuemin'),
+    max: fill.getAttribute('aria-valuemax'),
+    now: fill.getAttribute('aria-valuenow'),
+  };
+}
+
+/** The bar while a loader shows; `now` is null while its progress is unknown. */
+function progressBarAt(now: string | null): HeaderProgressBar {
+  return { role: 'progressbar', labelledBy: 'header-loading-text', min: '0', max: '100', now };
+}
+
+/**
+ * Watches the fill's progress bar attributes: `writes` lists each one written
+ * since the last call, a write of the same value included. The filter
+ * matters: every tick writes the fill's style attribute.
+ */
+function watchHeaderProgressBar(): { writes: () => (string | null)[]; stop: () => void } {
+  const delivered: MutationRecord[] = [];
+  const observer = new MutationObserver((records) => {
+    delivered.push(...records);
+  });
+  observer.observe(document.getElementById('header-progress-bg')!, {
+    attributes: true,
+    attributeFilter: PROGRESS_ARIA,
+  });
+  return {
+    writes: () =>
+      [...delivered.splice(0), ...observer.takeRecords()].map((record) => record.attributeName),
+    stop: () => observer.disconnect(),
+  };
+}
+
 function installAnimationFrameHarness(): {
   request: ReturnType<typeof vi.fn>;
   cancel: ReturnType<typeof vi.fn>;
@@ -142,6 +207,48 @@ describe('standard operator file uplink feedback', () => {
 
     vi.advanceTimersByTime(400);
     expectHeaderProgress(0);
+  });
+
+  it("exposes the operator uplink's progress until it completes or fails", () => {
+    const progress = uplinkProgress();
+
+    bus.emit('standard-room:operator-file-uplink-progress', progress);
+    expect(headerProgressBar()).toEqual(progressBarAt('0'));
+
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...progress,
+      phase: 'uploading',
+      loaded: 50,
+    });
+    expect(headerProgressBar()).toEqual(progressBarAt('50'));
+
+    // Assembly holds at 99: 100 is kept for completion.
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...progress,
+      phase: 'assembling',
+      loaded: 100,
+    });
+    expect(headerProgressBar()).toEqual(progressBarAt('99'));
+
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...progress,
+      phase: 'complete',
+      loaded: 100,
+    });
+    // The bar ends with the upload; the fill fades out full until the reset.
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(100);
+
+    const failing = uplinkProgress();
+    bus.emit('standard-room:operator-file-uplink-progress', failing);
+    expect(headerProgressBar()).toEqual(progressBarAt('0'));
+
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...failing,
+      phase: 'error',
+      code: 'upload-failed',
+    });
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
   });
 
   it('shows the current batch position and a truncated file name', () => {
@@ -765,6 +872,16 @@ describe('header loader layout contract', () => {
     expect(
       parsed.querySelector('#header-loading-text > .header-loading-text-content')?.textContent,
     ).toBe('Loading...');
+    // The fill is a progress bar only while a loader shows, named then by the
+    // status box in the same header; the markup gives it no role, so an idle
+    // header exposes no nameless progress bar.
+    const progressFill = parsed.getElementById('header-progress-bg');
+    expect(
+      progressFill
+        ?.getAttributeNames()
+        .filter((name) => name === 'role' || name.startsWith('aria-')),
+    ).toEqual([]);
+    expect(parsed.getElementById('header-loading-text')?.closest('#main-header')).toBe(header);
 
     const compactRules: string[] = [];
     parseCss(stylesheet).walkAtRules('media', (rule) => {
@@ -1100,6 +1217,22 @@ describe('header status line motion', () => {
     await finishAll();
     expect(ghostBox()).toBeNull();
     expect(content().style.clipPath).toBe('');
+  });
+
+  it('names the progress bar by the status box alone while a second line fades in', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    updateLoader(40, PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+
+    // The aria-hidden copy of the status box shows the new second line.
+    expect(ghostBox()?.getAttribute('aria-hidden')).toBe('true');
+    const fill = document.getElementById('header-progress-bg')!;
+    expect(fill.getAttribute('aria-labelledby')).toBe('header-loading-text');
+    // The copy takes neither the box's id nor the bar's role or value.
+    expect(document.querySelectorAll('#header-loading-text')).toHaveLength(1);
+    expect(ghostBox()!.hasAttribute('role')).toBe(false);
+    expect(ghostBox()!.hasAttribute('aria-valuenow')).toBe(false);
+    expect(fill.getAttribute('aria-valuenow')).toBe('40');
   });
 
   it('lets a leaving second line go with its text while the line settles', async () => {
@@ -1738,5 +1871,217 @@ describe('updateLoader', () => {
     updateLoader(35, 'loader-a');
 
     expectHeaderProgress(35);
+  });
+});
+
+// The status words carry no percent (App 9.0.855), so screen readers learn
+// how far a load has come from the fill alone. While a loader shows, the fill
+// is a progress bar named by the status box and follows the foreground
+// holder (RO-47); nothing on screen changes.
+describe('header progress bar', () => {
+  it('exposes the fill as an indeterminate progress bar named by the status until its holder reports progress', () => {
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+
+    showLoader(true, 'Checking connection type', 'loader-a');
+
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+    // The status box, the bar's name, stays plain text as before.
+    expect(headerLoaderText()).toBe('Checking connection type');
+    expect(
+      document
+        .getElementById('header-loading-text')!
+        .getAttributeNames()
+        .filter((name) => name === 'role' || name.startsWith('aria-')),
+    ).toEqual([]);
+
+    updateLoader(0, 'loader-a');
+
+    expect(headerProgressBar()).toEqual(progressBarAt('0'));
+  });
+
+  it('reports whole percents rounded down and writes the value only when the whole percent changes', () => {
+    showLoader(true, 'Receiving...');
+    updateLoader(41.6);
+    expect(headerProgressBar()).toEqual(progressBarAt('41'));
+
+    // The DOM records a write of the same value too, so these must write
+    // nothing at all.
+    const watch = watchHeaderProgressBar();
+    updateLoader(41.9);
+    updateLoader(41);
+    showLoader(true, 'Receiving...');
+    expect(watch.writes()).toEqual([]);
+
+    updateLoader(42.2);
+    expect(watch.writes()).toEqual(['aria-valuenow']);
+    expect(headerProgressBar()).toEqual(progressBarAt('42'));
+    watch.stop();
+
+    // 100 comes only when a holder reports it.
+    updateLoader(99.9);
+    expect(headerProgressBar()).toEqual(progressBarAt('99'));
+    updateLoader(100);
+    expect(headerProgressBar()).toEqual(progressBarAt('100'));
+    expectHeaderProgress(100);
+  });
+
+  it('reports the target at once and never writes from an animation frame', () => {
+    const raf = installAnimationFrameHarness();
+    showLoader(true, 'Loading...', 'loader-a');
+    updateLoader(80, 'loader-a');
+
+    // The fill has yet to move; the bar reads the target already.
+    expectHeaderProgress(0);
+    expect(headerProgressBar()).toEqual(progressBarAt('80'));
+
+    const watch = watchHeaderProgressBar();
+    let timestamp = performance.now();
+    for (let frame = 0; frame < 200 && raf.pending() > 0; frame += 1) {
+      timestamp += 1000 / 60;
+      raf.step(timestamp);
+    }
+    expectHeaderProgress(80);
+    expect(raf.pending()).toBe(0);
+    expect(watch.writes()).toEqual([]);
+    watch.stop();
+  });
+
+  it('keeps a new holder indeterminate when it only carries over the fill of a quick reopen or an early tick', () => {
+    showLoader(true, 'First');
+    updateLoader(65);
+    showLoader(false);
+    vi.advanceTimersByTime(200);
+    showLoader(true, 'Requesting file...');
+
+    // The fill keeps the carried value as before, but the new load has not
+    // reported yet: the bar must not read out the previous load's progress.
+    expectHeaderProgress(65);
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false);
+    vi.advanceTimersByTime(400);
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(0);
+
+    // A tick before any holder only paints the fill.
+    updateLoader(55);
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(55);
+
+    showLoader(true, 'Loading...');
+    expectHeaderProgress(55);
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    updateLoader(56);
+    expect(headerProgressBar()).toEqual(progressBarAt('56'));
+  });
+
+  it('follows the foreground holder when a second holder opens in front, ticks behind it and ends', () => {
+    showLoader(true, 'Preparing...');
+    updateLoader(20);
+    expect(headerProgressBar()).toEqual(progressBarAt('20'));
+
+    showLoader(true, 'Uploading...', 'remote-upload');
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    // The default holder behind takes its tick without showing it.
+    updateLoader(40);
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    updateLoader(30, 'remote-upload');
+    expect(headerProgressBar()).toEqual(progressBarAt('30'));
+
+    showLoader(false, undefined, 'remote-upload');
+    expect(headerProgressBar()).toEqual(progressBarAt('40'));
+    expect(headerLoaderText()).toBe('Preparing...');
+  });
+
+  // RO-47: the `_default` holder belongs to the foreground media load, whose
+  // writers share it without a token; overlapping flows use named holders.
+  it("keeps the default holder's reported value when a newer load takes it over, as the fill does", () => {
+    showLoader(true, 'Preparing a.mp3');
+    updateLoader(40);
+    showLoader(true, 'Receiving b.mp3');
+
+    expectHeaderProgress(40);
+    expect(headerProgressBar()).toEqual(progressBarAt('40'));
+  });
+
+  it("lets a no-ID hide end only the default holder's progress bar", () => {
+    showLoader(true, 'Uploading...', 'remote-upload');
+    updateLoader(30, 'remote-upload');
+    showLoader(true, 'Preparing a.mp3');
+    // The new default holder is in front and has not reported.
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false);
+
+    expect(headerProgressBar()).toEqual(progressBarAt('30'));
+    expect(headerLoaderText()).toBe('Uploading...');
+  });
+
+  it("keeps a priority holder's state in front of newer ordinary holders", () => {
+    showLoader(true, 'Upload A', 'loader-a');
+    updateLoader(25, 'loader-a');
+    expect(headerProgressBar()).toEqual(progressBarAt('25'));
+
+    showLoader(true, 'Waiting for the host...', 'loader-p', { priority: true });
+    showLoader(true, 'Download B', 'loader-b');
+    updateLoader(30, 'loader-b');
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false, undefined, 'loader-p');
+    expect(headerProgressBar()).toEqual(progressBarAt('30'));
+
+    showLoader(false, undefined, 'loader-b');
+    expect(headerProgressBar()).toEqual(progressBarAt('25'));
+  });
+
+  it('clears the progress bar when the last holder ends, before the fill resets, and starts fresh on a reopen', () => {
+    const header = document.getElementById('main-header')!;
+    showLoader(true, 'Loading...', 'loader-a');
+    updateLoader(80, 'loader-a');
+    expect(headerProgressBar()).toEqual(progressBarAt('80'));
+
+    showLoader(false, undefined, 'loader-a');
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expect(header.classList.contains('loading')).toBe(false);
+    // The fill fades out with its value, as before.
+    expectHeaderProgress(80);
+
+    // A reopen during the fade starts a fresh bar.
+    vi.advanceTimersByTime(200);
+    showLoader(true, 'Next operation', 'loader-b');
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false, undefined, 'loader-b');
+    vi.advanceTimersByTime(400);
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(0);
+
+    // A hide with no holder left writes nothing.
+    const watch = watchHeaderProgressBar();
+    showLoader(false);
+    expect(watch.writes()).toEqual([]);
+    watch.stop();
+  });
+
+  it('writes the progress bar value without reading layout', () => {
+    showLoader(true, 'Receiving...');
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    const offsetWidth = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get');
+    const computedStyle = vi.spyOn(globalThis, 'getComputedStyle');
+    try {
+      for (let step = 0; step <= 8; step += 1) updateLoader(step * 7.5);
+
+      expect(headerProgressBar()).toEqual(progressBarAt('60'));
+      expect(rect).not.toHaveBeenCalled();
+      expect(offsetWidth).not.toHaveBeenCalled();
+      expect(computedStyle).not.toHaveBeenCalled();
+    } finally {
+      rect.mockRestore();
+      offsetWidth.mockRestore();
+      computedStyle.mockRestore();
+    }
   });
 });

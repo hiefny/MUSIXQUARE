@@ -39,10 +39,27 @@ const HEADER_LOADING_INDICATOR_SELECTOR =
 const HEADER_PROGRESS_TAU_MS = 160;
 const HEADER_PROGRESS_FRAME_MS = 1000 / 60;
 const HEADER_PROGRESS_EPSILON = 0.05;
+// While a loader shows, the fill is a progress bar named by the status text.
+// index.html gives the fill no role, so an idle header exposes no progress bar.
+const HEADER_PROGRESS_LABEL_ID = 'header-loading-text';
+const HEADER_PROGRESS_ARIA = [
+  'role',
+  'aria-labelledby',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+] as const;
 
 interface LoaderHolder {
   text: string;
   percent: number;
+  /**
+   * Whether this holder has reported progress (updateLoader with its ID, or
+   * with no ID for the default holder). Until then its percent only carries
+   * the fill over from what came before, and the progress bar is
+   * indeterminate.
+   */
+  progressKnown: boolean;
   order: number;
   /** A priority holder stays in front of every ordinary operation. */
   priority: boolean;
@@ -468,6 +485,38 @@ function setStatusText(
 }
 
 /**
+ * Since App 9.0.855 the status words carry no percent, so only the fill shows
+ * how far a load has come. While a loader shows, the fill is a progress bar
+ * named by the status: indeterminate until the foreground holder reports
+ * progress, then that holder's whole percent, rounded down so that 100 comes
+ * only when a holder reports it (PRO transfers and the operator uplink keep
+ * 100 for completion). The value follows the holder's target, never a frame
+ * of the fill's motion, and is written only when the whole percent changes:
+ * NVDA beeps by default on each change of a progress bar's value, and a write
+ * of the same value still queues a mutation. Attribute reads only, no layout.
+ */
+function syncHeaderProgressSemantics(progressBg: HTMLElement, holder: LoaderHolder | null): void {
+  if (!holder) {
+    for (const name of HEADER_PROGRESS_ARIA) progressBg.removeAttribute(name);
+    return;
+  }
+  if (progressBg.getAttribute('role') !== 'progressbar') {
+    progressBg.setAttribute('role', 'progressbar');
+    progressBg.setAttribute('aria-labelledby', HEADER_PROGRESS_LABEL_ID);
+    progressBg.setAttribute('aria-valuemin', '0');
+    progressBg.setAttribute('aria-valuemax', '100');
+  }
+  if (!holder.progressKnown) {
+    progressBg.removeAttribute('aria-valuenow');
+    return;
+  }
+  const value = String(Math.floor(holder.percent));
+  if (progressBg.getAttribute('aria-valuenow') !== value) {
+    progressBg.setAttribute('aria-valuenow', value);
+  }
+}
+
+/**
  * `animateText` lets a status that is already showing move between one and
  * two lines; a status that is only now arriving takes its place directly.
  */
@@ -476,7 +525,10 @@ function renderLoader(holder: LoaderHolder, animateText = true): void {
   const loadingTextContent = getLoadingTextContent(loadingText);
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
   if (loadingTextContent) setStatusText(loadingText, loadingTextContent, holder.text, animateText);
-  if (progressBg) setHeaderProgressTarget(progressBg, holder.percent);
+  if (progressBg) {
+    setHeaderProgressTarget(progressBg, holder.percent);
+    syncHeaderProgressSemantics(progressBg, holder);
+  }
 }
 
 export function updateLoader(percent: number, id?: string): void {
@@ -486,6 +538,7 @@ export function updateLoader(percent: number, id?: string): void {
     const holder = _loaderHolders.get(id);
     if (!holder) return;
     holder.percent = clampProgress(percent);
+    holder.progressKnown = true;
     if (foregroundLoader()?.[0] === id) renderLoader(holder);
     return;
   }
@@ -496,6 +549,7 @@ export function updateLoader(percent: number, id?: string): void {
   const target = _loaderHolders.get(DEFAULT_LOADER_ID);
   if (target) {
     target.percent = clampProgress(percent);
+    target.progressKnown = true;
     if (foregroundLoader()?.[0] === DEFAULT_LOADER_ID) renderLoader(target);
     return;
   }
@@ -539,6 +593,9 @@ export function showLoader(
           // hide/show transition. New determinate flows should publish their
           // initial 0 tick.
           percent: key === DEFAULT_LOADER_ID ? displayedProgress(progressBg) : 0,
+          // The carried-over percent is not this holder's progress: the bar
+          // stays indeterminate until the holder reports its own.
+          progressKnown: false,
           order: ++_loaderOrder,
           priority: options.priority === true,
         };
@@ -564,6 +621,9 @@ export function showLoader(
     }
     if (header?.classList.contains('loading')) _loaderLeftFrame = animationFrameTime();
     header?.classList.remove('loading');
+    // The progress bar ends with the last holder; the 400 ms reset below only
+    // repaints the fading fill.
+    if (progressBg) syncHeaderProgressSemantics(progressBg, null);
     setManagedTimer(
       'loader-reset',
       () => {

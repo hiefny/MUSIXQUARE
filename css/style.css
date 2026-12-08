@@ -933,6 +933,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.15;
   }
 
+  /* More contrast and forced colors draw the fill as two marks (owner
+     decision 2026-12-08): the faint wash, at the fill's 0.15, and a solid
+     4px bar that grows with the same progress. Their palettes give these
+     their content, clear the fill's own colour and make it opaque while
+     loading; the default palettes draw neither, and the fill above stays as
+     it is there. Both marks lie inside the fill, so its scale sets their
+     width and its origin the edge they grow from, right-to-left included,
+     and nothing else moves them. The bar runs along the header's bottom
+     edge, below the status, which stays centred in the header's 60px row
+     whether it takes one line or two; the compact sidebar moves it under
+     the status rail. */
+  .header-progress-bg::before,
+  .header-progress-bg::after {
+    position: absolute;
+    right: 0;
+    left: 0;
+    background-color: var(--primary);
+  }
+
+  .header-progress-bg::before {
+    top: 0;
+    bottom: 0;
+    opacity: 0.15;
+  }
+
+  .header-progress-bg::after {
+    bottom: 0;
+    height: 4px;
+  }
+
   /* The progress bar screen readers hear while a loader shows: src/ui/toast.ts
      gives it its role and value, and the fill beside it only paints. It lies
      over the fill's full extent and is never transformed, so its box keeps
@@ -12452,6 +12482,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--warning-foreground);
   }
 
+  /* The header progress fill keeps its faint wash and adds a solid 4px bar
+     that grows with it (owner decision 2026-12-08), the one place more
+     contrast changes more than colour. The fill drops its own colour and is
+     opaque while loading, so the bar keeps its full strength, and its two
+     marks in the base layer draw the wash at 0.15 and the bar in --primary.
+     The OS path repeats these rules, and the forced-colors block draws the
+     bar in Highlight. */
+  html[data-contrast='more'] .header-progress-bg {
+    background-color: transparent;
+  }
+
+  html[data-contrast='more'] header.loading .header-progress-bg {
+    opacity: 1;
+  }
+
+  html[data-contrast='more'] .header-progress-bg::before,
+  html[data-contrast='more'] .header-progress-bg::after {
+    content: '';
+  }
+
   @media (prefers-contrast: more) {
     html:not([data-contrast='normal']) {
       --bg: #000000;
@@ -12558,6 +12608,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after {
       background: var(--warning-foreground);
+    }
+
+    html:not([data-contrast='normal']) .header-progress-bg {
+      background-color: transparent;
+    }
+
+    html:not([data-contrast='normal']) header.loading .header-progress-bg {
+      opacity: 1;
+    }
+
+    html:not([data-contrast='normal']) .header-progress-bg::before,
+    html:not([data-contrast='normal']) .header-progress-bg::after {
+      content: '';
     }
   }
 }
@@ -12785,6 +12848,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       header.loader-swap-turned #app-logo {
         transition-delay: 0s;
       }
+    }
+
+    /* The progress bar of more contrast and forced colors runs just under
+       the 54px status rail, which starts 10px below the safe top: between
+       the status and the navigation, clear of both. */
+    .header-progress-bg::after {
+      top: calc(var(--safe-top) + 64px);
+      bottom: auto;
     }
 
     /* ── Tab navigation: centered between logo and role badge ── */
@@ -13245,6 +13316,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
          progress (owner decision 2026-12-06). */
       html:not(.keyboard-open) .header-loading-text {
         display: none;
+      }
+
+      /* The icon row is centred where the rail was, across the bar's place
+         under it, so the bar of more contrast and forced colors runs at the
+         rail's top instead. */
+      html:not(.keyboard-open) .header-progress-bg::after {
+        top: var(--safe-top);
       }
     }
   }
@@ -14094,5 +14172,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .help-question-icon-cutout {
     fill: Highlight;
+  }
+
+  /* The header progress fill draws its two marks from the base layer, as
+     with more contrast: the faint wash as without them (LinkText at 0.15)
+     and the solid 4px bar in Highlight (owner decision 2026-12-08). */
+  .header-progress-bg {
+    background-color: transparent;
+  }
+
+  header.loading .header-progress-bg {
+    opacity: 1;
+  }
+
+  .header-progress-bg::before,
+  .header-progress-bg::after {
+    content: '';
+  }
+
+  .header-progress-bg::after {
+    background-color: Highlight;
   }
 }

@@ -32,6 +32,8 @@ export default defineConfig({
     'rtl-player-layout.test.ts',
     'rtl-settings-layout.test.ts',
     'component-cascade.test.ts',
+    // The hover and press model on the built cascade; its room checks skip here.
+    'button-state-model.test.ts',
     'auxiliary-component-cascade.test.ts',
     'account-complete-fonts.test.ts',
     'safe-area-layout.test.ts',

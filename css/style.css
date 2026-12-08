@@ -912,14 +912,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: none !important;
   }
 
-  /* Header loading progress */
+  /* Header loading progress. The fill is one box in every palette, scaled
+     by src/ui/toast.ts, with no colour of its own, and opaque while loading:
+     its marks below paint. A palette never changes its opacity, so a
+     contrast change during a load starts no 0.4s fade of it. */
   .header-progress-bg {
     position: absolute;
     top: 0;
     left: 0;
     bottom: 0;
     width: 100%;
-    background-color: var(--primary);
     opacity: 0;
     z-index: 1;
     transform: scaleX(0);
@@ -930,20 +932,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   header.loading .header-progress-bg {
-    opacity: 0.15;
+    opacity: 1;
   }
 
-  /* More contrast and forced colors draw the fill as two marks (owner
-     decision 2026-12-08): the faint wash, at the fill's 0.15, and a solid
-     4px bar that grows with the same progress. Their palettes give these
-     their content, clear the fill's own colour and make it opaque while
-     loading; the default palettes draw neither, and the fill above stays as
-     it is there. Both marks lie inside the fill, so its scale sets their
-     width and its origin the edge they grow from, right-to-left included,
-     and nothing else moves them. The bar runs along the header's bottom
-     edge, below the status, which stays centred in the header's 60px row
-     whether it takes one line or two; the compact sidebar moves it under
-     the status rail. */
+  /* The fill's two marks. Its ::before, the faint wash, is the primary
+     colour at 0.15 over the fill's box in every palette. Its ::after is a
+     solid 4px bar that grows with the same progress, which more contrast
+     and forced colors switch on (owner decision 2026-12-08); the default
+     palettes leave it without content. Both marks lie inside the fill, so
+     its scale sets their width and its origin the edge they grow from,
+     right-to-left included, and nothing else moves them. The bar runs along
+     the header's bottom edge, below the status, which stays centred in the
+     header's 60px row whether it takes one line or two; the compact sidebar
+     moves it under the status rail. */
   .header-progress-bg::before,
   .header-progress-bg::after {
     position: absolute;
@@ -953,6 +954,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .header-progress-bg::before {
+    content: '';
     top: 0;
     bottom: 0;
     opacity: 0.15;
@@ -12489,20 +12491,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* The header progress fill keeps its faint wash and adds a solid 4px bar
      that grows with it (owner decision 2026-12-08), the one place more
-     contrast changes more than colour. The fill drops its own colour and is
-     opaque while loading, so the bar keeps its full strength, and its two
-     marks in the base layer draw the wash at 0.15 and the bar in --primary.
-     The OS path repeats these rules, and the forced-colors block draws the
-     bar in Highlight. */
-  html[data-contrast='more'] .header-progress-bg {
-    background-color: transparent;
-  }
-
-  html[data-contrast='more'] header.loading .header-progress-bg {
-    opacity: 1;
-  }
-
-  html[data-contrast='more'] .header-progress-bg::before,
+     contrast changes more than colour. The base layer draws the bar in
+     --primary inside the fill, which is opaque while loading in every
+     palette; this only switches the bar on, and leaves the fill's own
+     opacity alone so that a contrast change during a load fades nothing.
+     The OS path repeats this rule, and the forced-colors block draws the bar
+     in Highlight. */
   html[data-contrast='more'] .header-progress-bg::after {
     content: '';
   }
@@ -12615,15 +12609,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background: var(--warning-foreground);
     }
 
-    html:not([data-contrast='normal']) .header-progress-bg {
-      background-color: transparent;
-    }
-
-    html:not([data-contrast='normal']) header.loading .header-progress-bg {
-      opacity: 1;
-    }
-
-    html:not([data-contrast='normal']) .header-progress-bg::before,
     html:not([data-contrast='normal']) .header-progress-bg::after {
       content: '';
     }
@@ -14179,23 +14164,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     fill: Highlight;
   }
 
-  /* The header progress fill draws its two marks from the base layer, as
-     with more contrast: the faint wash as without them (LinkText at 0.15)
-     and the solid 4px bar in Highlight (owner decision 2026-12-08). */
-  .header-progress-bg {
-    background-color: transparent;
-  }
-
-  header.loading .header-progress-bg {
-    opacity: 1;
-  }
-
-  .header-progress-bg::before,
+  /* The header progress fill switches on its solid 4px bar, as more
+     contrast does, in Highlight (owner decision 2026-12-08). The faint wash
+     stays as in every palette, LinkText (via --primary) at 0.15, and the
+     fill's own opacity stays as in every palette. */
   .header-progress-bg::after {
     content: '';
-  }
-
-  .header-progress-bg::after {
     background-color: Highlight;
   }
 }

@@ -817,7 +817,8 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
 // at a loader's start, the wordmark 110 ms at its end (owner request
 // 2026-12-08). A swap that turns back while its side still shows waits for
 // nothing (src/ui/toast.ts marks it), nor does one under reduced motion, nor
-// phones and wide headers, where both sides move the same way and never meet.
+// phones and wide headers, where both sides move the same way and their paths
+// cross only after the leaving side has faded.
 for (const { sample, waits } of [
   { sample: cases.find(({ name }) => name === 'phone landscape')!, waits: true },
   { sample: cases.find(({ name }) => name === 'compact iPad landscape')!, waits: true },

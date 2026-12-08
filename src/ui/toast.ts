@@ -346,6 +346,20 @@ function animationFrameTime(): number | null {
   return typeof time === 'number' ? time : null;
 }
 
+// In the compact sidebar the status and the wordmark cross on one rail, so
+// the side coming in waits there until the leaving side has mostly gone
+// (css/style.css, the swap's transition-delay; owner request 2026-12-08). A
+// swap that turns back while the side it brings back still shows starts at
+// once instead: a reversed transition holds its whole delay where it stands,
+// so that side would stop half-faded. Each swap decides from that side's own
+// opacity, so a swap after a settled one waits again.
+const HEADER_SWAP_TURNED_CLASS = 'loader-swap-turned';
+
+function markHeaderSwap(header: HTMLElement, coming: HTMLElement | null): void {
+  const shown = coming ? Number.parseFloat(getComputedStyle(coming).opacity) : 0;
+  header.classList.toggle(HEADER_SWAP_TURNED_CLASS, shown > 0);
+}
+
 function stopStatusLineMotion(): void {
   const motion = _statusLineMotion;
   if (!motion) return;
@@ -610,6 +624,7 @@ export function showLoader(
     const showing =
       header?.classList.contains('loading') === true ||
       (_loaderLeftFrame !== null && animationFrameTime() === _loaderLeftFrame);
+    if (header && !header.classList.contains('loading')) markHeaderSwap(header, loadingText);
     header?.classList.add('loading');
     // Repeated progress/text updates for an existing background holder must
     // not promote it over a newer foreground operation.
@@ -621,7 +636,10 @@ export function showLoader(
       renderLoader(foreground[1]);
       return;
     }
-    if (header?.classList.contains('loading')) _loaderLeftFrame = animationFrameTime();
+    if (header?.classList.contains('loading')) {
+      _loaderLeftFrame = animationFrameTime();
+      markHeaderSwap(header, document.getElementById('app-logo'));
+    }
     header?.classList.remove('loading');
     // The progress bar ends with the last holder; the 400 ms reset below only
     // repaints the fading fill.

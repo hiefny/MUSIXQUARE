@@ -397,3 +397,67 @@ test('leaves a fitting upload status in the landscape sidebar exactly as it was 
     releaseCompletion();
   }
 });
+
+test('decides again when the phone turns or the account pill changes width while the status shows (ta)', async ({
+  page,
+}) => {
+  const { releaseReservation, releaseCompletion, calls } = await openUploadingRoom(page, 'ta');
+  const status = page.locator('#header-loading-text');
+  // Every error the page reports, a "ResizeObserver loop" one included.
+  await page.evaluate(() => {
+    const errors: string[] = [];
+    (window as unknown as { __statusCountErrors: string[] }).__statusCountErrors = errors;
+    window.addEventListener('error', (event) => errors.push(String(event.message)));
+  });
+  try {
+    // Tamil: cut in the sidebar's rail, two whole lines on a 390px phone, cut
+    // on a 360px one.
+    const expected = uploadStatus('ta', 'pro.upload.batch_progress');
+    await expect.poll(() => calls.reservations).toBe(1);
+    await expect(status).toHaveText(expected);
+    await expect(status).toHaveCSS('opacity', '1');
+    const check = async (label: string, cut: boolean) => {
+      await expect
+        .poll(async () => (await statusView(page)).plainText, { message: `${label}: layout` })
+        .toBe(!cut);
+      const view = await statusView(page);
+      expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
+      expect(view.countsShown, `${label}: one whole count shows`).toBe(1);
+      expect(view.wordsOverlapCount, `${label}: the words end before the count`).toBe(false);
+    };
+    const views: [string, { width: number; height: number }, boolean][] = [
+      ['sidebar', SIDEBAR, true],
+      ['narrow phone held upright', { width: 360, height: 780 }, true],
+      ['sidebar again', SIDEBAR, true],
+      ['phone held upright', { width: 390, height: 844 }, false],
+    ];
+    for (const [label, viewport, cut] of views) {
+      await page.setViewportSize(viewport);
+      await check(label, cut);
+    }
+
+    // On the 390px phone the account pill's text grows, as when an account
+    // name comes in, which narrows the status box until the status is cut,
+    // and shrinks back.
+    const roleText = page.locator('#role-text');
+    const role = (await roleText.textContent()) ?? '';
+    for (const [label, cut] of [
+      ['A long account name here', true],
+      [role, false],
+    ] as const) {
+      await roleText.evaluate((node, value) => {
+        node.textContent = value;
+      }, label);
+      await check(`account pill "${label}"`, cut);
+    }
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __statusCountErrors: string[] }).__statusCountErrors,
+      ),
+      'no size report waits for a later frame',
+    ).toEqual([]);
+  } finally {
+    releaseReservation();
+    releaseCompletion();
+  }
+});

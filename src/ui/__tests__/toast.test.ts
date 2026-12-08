@@ -2118,6 +2118,8 @@ describe('header status count', () => {
       'Sending file… 1/3 · song-with-a-long-name.flac',
       '12/120 tracks are on their way up now',
       'Waiting for the host to send the next track',
+      // A count with no words before it has nothing to cut.
+      '1200000000/1200000000',
     ]) {
       showLoader(true, status, PRO);
       expect(countLayout(content()), status).toBeNull();
@@ -2126,11 +2128,23 @@ describe('header status count', () => {
     }
   });
 
+  it('keeps every digit of the count before the space', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 112/120';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())?.count).toBe(' 112/120');
+    const joined = 'Titel werden hochgeladen:112/120';
+    showLoader(true, joined, PRO);
+    expect(countLayout(content())?.count).toBe('112/120');
+  });
+
   it('decides again when the status box changes width while the status shows, and only then', () => {
     perLine = 12;
     const status = 'Titel werden hochgeladen: 12/120';
     showLoader(true, status, PRO);
-    expect(TestResizeObserver.watched()).toEqual([document.getElementById('header-loading-text')]);
+    // The status text, a level below the status box: a size report for the
+    // box at the account pill's depth would wait a frame (src/ui/toast.ts).
+    expect(TestResizeObserver.watched()).toEqual([content()]);
     expect(countLayout(content())?.count).toBe(' 12/120');
 
     // A size report with the same width writes nothing.
@@ -2158,25 +2172,25 @@ describe('header status count', () => {
     expect(countLayout(content())?.words).toBe(status);
   });
 
-  it('watches the status box only while a status with a count shows', () => {
-    const box = document.getElementById('header-loading-text');
+  it('watches the status text only while a status with a count shows', () => {
+    const watched = content();
     showLoader(true, 'Receiving...', PRO);
     expect(TestResizeObserver.watched()).toEqual([]);
 
     showLoader(true, 'Uploading tracks 1/3', PRO);
-    expect(TestResizeObserver.watched()).toEqual([box]);
+    expect(TestResizeObserver.watched()).toEqual([watched]);
     // One watch while it shows, as its count and progress change.
     showLoader(true, 'Uploading tracks 2/3', PRO);
     updateLoader(50, PRO);
     expect(TestResizeObserver.live).toHaveLength(1);
-    expect(TestResizeObserver.watched()).toEqual([box]);
+    expect(TestResizeObserver.watched()).toEqual([watched]);
 
     // A status without a count in front ends the watch; the upload's
     // status coming back starts it again.
     showLoader(true, 'Receiving...', 'pro-room-upload-2');
     expect(TestResizeObserver.watched()).toEqual([]);
     showLoader(false, undefined, 'pro-room-upload-2');
-    expect(TestResizeObserver.watched()).toEqual([box]);
+    expect(TestResizeObserver.watched()).toEqual([watched]);
 
     // The loader hides: nothing is left watching.
     showLoader(false, undefined, PRO);

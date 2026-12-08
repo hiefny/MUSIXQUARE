@@ -12842,10 +12842,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     /* The progress bar of more contrast and forced colors runs just under
        the 54px status rail, which starts 10px below the safe top: between
-       the status and the navigation, clear of both. */
+       the status and the navigation. The soft keyboard hides the
+       navigation, so the bar stays there while it is open. */
     .header-progress-bg::after {
       top: calc(var(--safe-top) + 64px);
       bottom: auto;
+    }
+
+    /* The navigation below is centred in the sidebar, so a short window, or
+       a top safe area, raises its first tab towards the bar. The bar stays
+       under the rail while that tab starts more than 8px below it, beyond a
+       focus ring (4px out from a tab, 5px in forced colors), and runs at the
+       rail's top, above the status, where it would not. --nav-room-below-bar
+       is how far the first tab starts below those 8px: the navigation's
+       centre, the calc() inside its top below, less half its five 44px
+       tabs, less the rail, the bar's 4px and the 8px. The large factor makes
+       the clamp a switch: 64px from a thousandth of a pixel of room up, 0
+       where there is none. The icon row under 360px counts its own room. */
+    html:not(.keyboard-open) .header-progress-bg::after {
+      --nav-room-below-bar: calc(
+        (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2 -
+          110px - (var(--safe-top) + 64px + 4px + 8px)
+      );
+      top: calc(var(--safe-top) + clamp(0px, var(--nav-room-below-bar) * 100000, 64px));
     }
 
     /* ── Tab navigation: centered between logo and role badge ── */
@@ -13231,6 +13250,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         margin: 0;
       }
 
+      /* The icon row is one 44px tab high, so the room under the header
+         fill's bar (see the compact sidebar's bar) counts half of one tab,
+         and the bar stays under the status rail down to a shorter window. */
+      html:not(.keyboard-open) .header-progress-bg::after {
+        --nav-room-below-bar: calc(
+          (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2 -
+            22px - (var(--safe-top) + 64px + 4px + 8px)
+        );
+      }
+
       /* Dashboard bottom area: badge on left, help on right */
       html:not(.keyboard-open) .header-right {
         justify-content: space-between;
@@ -13310,7 +13339,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
       /* The icon row is centred where the rail was, across the bar's place
          under it, so the bar of more contrast and forced colors runs at the
-         rail's top instead. */
+         rail's top instead. This top takes the place of the switch the
+         compact sidebar's bar reads from its room. */
       html:not(.keyboard-open) .header-progress-bg::after {
         top: var(--safe-top);
       }

@@ -63,95 +63,184 @@ function readPathInitialX(element: Element | null): number {
   return Number(match[1]);
 }
 
-function parseSubpaths(d: string): SubpathGeometry[] {
-  const rawSubpaths = [...d.matchAll(/M[^MZ]*Z/gi)].map((match) => match[0]);
-  return rawSubpaths.map((raw) => {
-    const tokens = [...raw.matchAll(/([MmLlQqZz])([^MmLlQqZz]*)/g)];
-    const points: Point[] = [];
-    let cx = 0;
-    let cy = 0;
-    let sx = 0;
-    let sy = 0;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    let hasQuadraticCurve = false;
+/** How many numbers each command the reader draws takes per repeat. */
+const PATH_COMMAND_ARITY: ReadonlyMap<string, number> = new Map([
+  ['M', 2],
+  ['L', 2],
+  ['Q', 4],
+  ['Z', 0],
+]);
 
-    const include = (x: number, y: number) => {
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    };
+interface PathCommand {
+  /** The letter as written; lowercase moves from the current point. */
+  letter: string;
+  numbers: number[];
+  /** Where the letter sits in `d`, for error messages. */
+  index: number;
+}
 
-    for (const [, cmd, rest] of tokens) {
-      if (!cmd) continue;
-      if (cmd === 'Z' || cmd === 'z') {
-        cx = sx;
-        cy = sy;
-        continue;
-      }
-      const nums = [...(rest ?? '').matchAll(/-?\d*\.?\d+(?:e[+-]?\d+)?/gi)].map((m) =>
-        Number(m[0]),
+function rejectPath(d: string, index: number, problem: string): never {
+  const excerpt = d.slice(Math.max(0, index - 20), index + 20);
+  throw new Error(`Unreadable SVG path: ${problem} at character ${index} ("${excerpt}")`);
+}
+
+/**
+ * Splits an SVG path `d` into commands, and throws on anything outside the
+ * plain M, L, Q and Z commands, so no edit is read past: another command
+ * letter (H, V, C and the rest), a number left over after the last full
+ * pair or curve, a number after Z or before the first command, a comma
+ * that is not between two numbers, or any other character.
+ */
+function readPathCommands(d: string): PathCommand[] {
+  // One command letter, number or comma after optional SVG whitespace.
+  const token = /[\t\n\f\r ]*(?:([A-Za-z])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|,)/y;
+  const commands: PathCommand[] = [];
+  let previous: 'command' | 'number' | 'comma' = 'command';
+  let position = 0;
+
+  const checkCount = (command: PathCommand | undefined): void => {
+    if (!command) return;
+    const arity = PATH_COMMAND_ARITY.get(command.letter.toUpperCase()) ?? 0;
+    const count = command.numbers.length;
+    if (arity === 0 && count > 0) {
+      rejectPath(d, command.index, `${command.letter} takes no numbers but has ${count}`);
+    }
+    if (arity > 0 && (count === 0 || count % arity !== 0)) {
+      rejectPath(
+        d,
+        command.index,
+        `${command.letter} needs a multiple of ${arity} numbers but has ${count}`,
       );
-      if (cmd === 'M' || cmd === 'm') {
-        for (let i = 0; i + 1 < nums.length; i += 2) {
-          cx = cmd === 'M' ? nums[i]! : cx + nums[i]!;
-          cy = cmd === 'M' ? nums[i + 1]! : cy + nums[i + 1]!;
-          if (i === 0) {
-            sx = cx;
-            sy = cy;
-          }
-          points.push({ x: cx, y: cy });
-          include(cx, cy);
+    }
+  };
+
+  for (let match = token.exec(d); match; match = token.exec(d)) {
+    const [, letter, number] = match;
+    position = token.lastIndex;
+    const index = position - (letter ?? number ?? ',').length;
+    if (letter !== undefined) {
+      if (!PATH_COMMAND_ARITY.has(letter.toUpperCase())) {
+        rejectPath(d, index, `command ${letter} (the reader draws only M, L, Q and Z)`);
+      }
+      if (previous === 'comma') rejectPath(d, index, 'a comma before a command');
+      checkCount(commands.at(-1));
+      commands.push({ letter, numbers: [], index });
+      previous = 'command';
+    } else if (number !== undefined) {
+      const command = commands.at(-1);
+      if (!command) rejectPath(d, index, 'a number before the first command');
+      command.numbers.push(Number(number));
+      previous = 'number';
+    } else {
+      if (previous !== 'number') rejectPath(d, index, 'a comma that does not follow a number');
+      previous = 'comma';
+    }
+  }
+
+  const stray = d.slice(position).search(/[^\t\n\f\r ]/);
+  if (stray >= 0) rejectPath(d, position + stray, 'an unexpected character');
+  if (previous === 'comma') rejectPath(d, position - 1, 'a comma at the end');
+  checkCount(commands.at(-1));
+  return commands;
+}
+
+function describeSubpath(
+  raw: string,
+  points: Point[],
+  hasQuadraticCurve: boolean,
+): SubpathGeometry {
+  let area2 = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i]!;
+    const b = points[(i + 1) % points.length]!;
+    area2 += a.x * b.y - b.x * a.y;
+  }
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
+
+  return {
+    raw,
+    points,
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+    signedArea: area2 / 2,
+    hasQuadraticCurve,
+  };
+}
+
+/**
+ * Reads the closed contours of an SVG path, flattening each Q curve into 8
+ * points. It throws, through readPathCommands, on anything but plain M, L,
+ * Q and Z commands, and on a subpath that does not start with M and close
+ * with Z, so the geometry checks read every command the browser draws or
+ * fail.
+ */
+function parseSubpaths(d: string): SubpathGeometry[] {
+  const subpaths: SubpathGeometry[] = [];
+  let open: { start: number; points: Point[]; hasQuadraticCurve: boolean } | undefined;
+  // The current point carries across subpaths, as in the browser, so a
+  // relative m after z starts from the closed subpath's start point.
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+
+  for (const { letter: cmd, numbers: nums, index } of readPathCommands(d)) {
+    if (cmd === 'M' || cmd === 'm') {
+      if (open) rejectPath(d, index, 'an M before the open subpath is closed with Z');
+      open = { start: index, points: [], hasQuadraticCurve: false };
+    } else if (!open) {
+      rejectPath(d, index, `${cmd} outside a subpath (every subpath starts with M)`);
+    }
+    const { points } = open;
+
+    if (cmd === 'Z' || cmd === 'z') {
+      cx = sx;
+      cy = sy;
+      subpaths.push(
+        describeSubpath(d.slice(open.start, index + 1), points, open.hasQuadraticCurve),
+      );
+      open = undefined;
+    } else if (cmd === 'M' || cmd === 'm') {
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        cx = cmd === 'M' ? nums[i]! : cx + nums[i]!;
+        cy = cmd === 'M' ? nums[i + 1]! : cy + nums[i + 1]!;
+        if (i === 0) {
+          sx = cx;
+          sy = cy;
         }
-      } else if (cmd === 'L' || cmd === 'l') {
-        for (let i = 0; i + 1 < nums.length; i += 2) {
-          cx = cmd === 'L' ? nums[i]! : cx + nums[i]!;
-          cy = cmd === 'L' ? nums[i + 1]! : cy + nums[i + 1]!;
-          points.push({ x: cx, y: cy });
-          include(cx, cy);
+        points.push({ x: cx, y: cy });
+      }
+    } else if (cmd === 'L' || cmd === 'l') {
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        cx = cmd === 'L' ? nums[i]! : cx + nums[i]!;
+        cy = cmd === 'L' ? nums[i + 1]! : cy + nums[i + 1]!;
+        points.push({ x: cx, y: cy });
+      }
+    } else if (cmd === 'Q' || cmd === 'q') {
+      open.hasQuadraticCurve = true;
+      for (let i = 0; i + 3 < nums.length; i += 4) {
+        const qx = cmd === 'Q' ? nums[i]! : cx + nums[i]!;
+        const qy = cmd === 'Q' ? nums[i + 1]! : cy + nums[i + 1]!;
+        const nx = cmd === 'Q' ? nums[i + 2]! : cx + nums[i + 2]!;
+        const ny = cmd === 'Q' ? nums[i + 3]! : cy + nums[i + 3]!;
+        for (let step = 1; step <= 8; step += 1) {
+          const t = step / 8;
+          const u = 1 - t;
+          const px = u * u * cx + 2 * u * t * qx + t * t * nx;
+          const py = u * u * cy + 2 * u * t * qy + t * t * ny;
+          points.push({ x: px, y: py });
         }
-      } else if (cmd === 'Q' || cmd === 'q') {
-        hasQuadraticCurve = true;
-        for (let i = 0; i + 3 < nums.length; i += 4) {
-          const qx = cmd === 'Q' ? nums[i]! : cx + nums[i]!;
-          const qy = cmd === 'Q' ? nums[i + 1]! : cy + nums[i + 1]!;
-          const nx = cmd === 'Q' ? nums[i + 2]! : cx + nums[i + 2]!;
-          const ny = cmd === 'Q' ? nums[i + 3]! : cy + nums[i + 3]!;
-          for (let step = 1; step <= 8; step += 1) {
-            const t = step / 8;
-            const u = 1 - t;
-            const px = u * u * cx + 2 * u * t * qx + t * t * nx;
-            const py = u * u * cy + 2 * u * t * qy + t * t * ny;
-            points.push({ x: px, y: py });
-            include(px, py);
-          }
-          cx = nx;
-          cy = ny;
-        }
+        cx = nx;
+        cy = ny;
       }
     }
+  }
 
-    let area2 = 0;
-    for (let i = 0; i < points.length; i += 1) {
-      const a = points[i]!;
-      const b = points[(i + 1) % points.length]!;
-      area2 += a.x * b.y - b.x * a.y;
-    }
-
-    return {
-      raw,
-      points,
-      minX,
-      maxX,
-      minY,
-      maxY,
-      signedArea: area2 / 2,
-      hasQuadraticCurve,
-    };
-  });
+  if (open) rejectPath(d, open.start, 'a subpath that is not closed with Z');
+  return subpaths;
 }
 
 /**

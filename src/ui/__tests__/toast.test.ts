@@ -979,8 +979,10 @@ describe('showLoader', () => {
 describe('header swap that turns back', () => {
   // The compact sidebar's entering status or wordmark waits for the leaving
   // one (css/style.css). A swap that turns back while the side it brings back
-  // still shows drops the wait: a reversed transition holds its whole delay
-  // where it stands, so a partly shown side would stop half-faded.
+  // still shows, at least 10% opaque, drops the wait: a reversed transition
+  // holds its whole delay where it stands, so a partly shown side would stop
+  // half-faded. A side under 10% cannot be seen, so it waits as a settled
+  // side does and lets the side still leaving go first.
   const TURNED = 'loader-swap-turned';
 
   function header(): HTMLElement {
@@ -1034,6 +1036,53 @@ describe('header swap that turns back', () => {
     wordmark().style.opacity = '0';
     showLoader(false);
     expect(header().classList.contains(TURNED)).toBe(false);
+  });
+
+  // A side in the last part of its fade cannot be seen. Brought back at once,
+  // it would cross the side still leaving, which shows well; so the swap
+  // keeps its wait, and the side waits under 10%.
+  it('lets a status under 10% opacity wait when a loader opens again', () => {
+    for (const shown of ['0.05', '0.01']) {
+      status().style.opacity = '0';
+      showLoader(true, 'Receiving...');
+      wordmark().style.opacity = '0';
+      showLoader(false);
+      // The status, nearly gone, still fades out.
+      status().style.opacity = shown;
+      showLoader(true, 'Receiving...');
+      expect(header().classList.contains('loading')).toBe(true);
+      expect(header().classList.contains(TURNED), `status at ${shown}`).toBe(false);
+      wordmark().style.opacity = '0';
+      showLoader(false);
+    }
+  });
+
+  it('lets a wordmark under 10% opacity wait when a loader closes', () => {
+    for (const shown of ['0.05', '0.01']) {
+      status().style.opacity = '0';
+      showLoader(true, 'Receiving...');
+      // The wordmark, nearly gone, still fades out.
+      wordmark().style.opacity = shown;
+      showLoader(false);
+      expect(header().classList.contains('loading')).toBe(false);
+      expect(header().classList.contains(TURNED), `wordmark at ${shown}`).toBe(false);
+    }
+  });
+
+  it('brings a side back at once from 10% opacity', () => {
+    // A loader that closes while the wordmark fades out at 10%.
+    status().style.opacity = '0';
+    showLoader(true, 'Receiving...');
+    wordmark().style.opacity = '0.1';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(true);
+
+    // One that opens again while the status fades out at 10%.
+    status().style.opacity = '0.1';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(true);
   });
 
   it('decides only when the header swaps', () => {
@@ -1319,19 +1368,21 @@ describe('header loader layout contract', () => {
     // In the compact sidebar the status and the wordmark take the same rail
     // and cross on it, so the side coming in waits until the leaving one has
     // mostly gone: no frame shows them overlapping while both are at least
-    // 10% opaque (owner request 2026-12-08). At a loader's start the status
-    // waits 260 ms for the wordmark, which only rises 24px and so clears by
-    // fading; at its end the wordmark waits 110 ms for the status, which
-    // rises its whole 54px. The side leaving goes at once, as before. Under
-    // reduced motion nothing waits. Phones and wide headers wait for nothing:
-    // there both rise or both fall, and they never overlap.
+    // 10% opaque (owner request 2026-12-08), but for a swap that turns back
+    // (below). At a loader's start the status waits 260 ms for the wordmark,
+    // which only rises 24px and so clears by fading; at its end the wordmark
+    // waits 110 ms for the status, which rises its whole 54px. The side
+    // leaving goes at once, as before. Under reduced motion nothing waits.
+    // Phones and wide headers wait for nothing: there both rise or both
+    // fall, and they never overlap.
     const sidebar = [COMPACT_LAYOUT_QUERY, '(prefers-reduced-motion: no-preference)'];
     expect(swapDelays).toEqual([
       { selectors: ['header.loading .header-loading-text'], media: sidebar, delay: '260ms' },
       { selectors: ['#app-logo'], media: sidebar, delay: '110ms' },
       { selectors: ['header.loading #app-logo'], media: sidebar, delay: '0s' },
-      // A swap that turns back while the side it brings back still shows
-      // starts at once (src/ui/toast.ts).
+      // A swap that turns back while the side it brings back still shows, at
+      // least 10% opaque, starts at once (src/ui/toast.ts): only that short
+      // turn can overlap for a few frames.
       {
         selectors: [
           'header.loader-swap-turned .header-loading-text',

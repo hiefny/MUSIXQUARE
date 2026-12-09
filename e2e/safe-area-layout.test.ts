@@ -5,10 +5,15 @@ import postcss from 'postcss';
 import cascadeLayers from '@csstools/postcss-cascade-layers';
 import isPseudoClass from '@csstools/postcss-is-pseudo-class';
 import { APP_FONT_SHEETS } from '../src/i18n/app-font-contract.ts';
+import { waitForBootstrapReady } from './helpers/bootstrap.ts';
+import { useAnonymousAccountSession } from './helpers/context-factory.ts';
+import { injectPeerServer } from './helpers/peer-server.ts';
 
 // These are synthetic platform insets, not measurements from a physical iPad.
 // Keep the real app markup, font bytes and lowered production cascade. Only
 // runtime state is staged: no account, room, camera or external server is used.
+// The rows whose header swap turns back run the real app instead (below),
+// still without an account or a room.
 const ASSET_ORIGIN = 'https://safe-area-layout.test';
 const source = readFileSync('index.html', 'utf8');
 // The start-up block (the boot splash, whose own styles live in the document
@@ -815,10 +820,11 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
 // The compact sidebar's status and wordmark cross on one rail, so the side
 // coming in waits until the leaving side has mostly gone: the status 260 ms
 // at a loader's start, the wordmark 110 ms at its end (owner request
-// 2026-12-08). A swap that turns back while its side still shows waits for
-// nothing (src/ui/toast.ts marks it), nor does one under reduced motion, nor
-// phones and wide headers, where both sides move the same way and their paths
-// cross only after the leaving side has faded.
+// 2026-12-08). A swap that turns back while its side still shows, at least
+// 10% opaque, waits for nothing (src/ui/toast.ts marks it; the real app's
+// rows below), nor does one under reduced motion, nor phones and wide
+// headers, where both sides move the same way and their paths cross only
+// after the leaving side has faded.
 for (const { sample, waits } of [
   { sample: cases.find(({ name }) => name === 'phone landscape')!, waits: true },
   { sample: cases.find(({ name }) => name === 'compact iPad landscape')!, waits: true },
@@ -891,6 +897,187 @@ for (const { sample, waits } of [
     });
   });
 }
+
+// Whether a swap turns back is the runtime's decision (src/ui/toast.ts), from
+// the opacity of the side it brings back. From 10% that side still shows and
+// comes back at once; under 10% it cannot be seen, so it waits as a settled
+// side does while the side still leaving goes first. These rows run the real
+// app, not the staged markup above: the host role without a room, as the
+// WebKit role fixtures do (app-touch-policy.test.ts), so both lanes run them.
+// The loader is the Standard operator upload status, which the toast module's
+// own bus listener shows and hides.
+async function openLandscapeSidebarApp(page: Page): Promise<void> {
+  const sample = cases.find(({ name }) => name === 'phone landscape')!;
+  await page.setViewportSize({ width: sample.width, height: sample.height });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await injectPeerServer(page);
+  await useAnonymousAccountSession(page);
+  await page.goto('/');
+  await waitForBootstrapReady(page);
+  await page.evaluate(() => {
+    const runtime = window as typeof window & {
+      __MUSIXQUARE_SET_STATE__: (path: string, value: unknown) => void;
+      __MUSIXQUARE_BUS__: { emit(type: string, ...args: unknown[]): void };
+    };
+    runtime.__MUSIXQUARE_SET_STATE__('network.appRole', 'host');
+    runtime.__MUSIXQUARE_SET_STATE__('setup.sessionStarted', true);
+    document.getElementById('setup-overlay')?.classList.remove('active');
+    document.body.classList.remove('overlay-open');
+    runtime.__MUSIXQUARE_BUS__.emit('setup:app-entrance');
+  });
+  // The header's own entrance ends before a loader swaps on it, and no
+  // other loader shows.
+  await expect(page.locator('#main-header')).not.toHaveClass(/\bapp-entrance\b/);
+  await expect(page.locator('#main-header')).not.toHaveClass(/\bloading\b/);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+interface SwapTurn {
+  /** The opacity of the side brought back, read in the frame the swap turned. */
+  shown: number;
+  turned: boolean;
+  loading: boolean;
+  /** Each side's transitions as [property, delay in ms]. */
+  status: [string, number][];
+  wordmark: [string, number][];
+}
+
+/**
+ * Turns a swap back while the side it brings back fades out under 9%: the
+ * status after a loader ended, by showing a loader again (`show`), or the
+ * wordmark after a loader started, by ending it (`hide`). Each animation
+ * frame reads that side's opacity, and the frame that finds it under 9% and
+ * still above 0 turns the swap in the same task. The 0.5 s fade stays there
+ * for its last 180 ms, so only a frame late enough to miss all of that finds
+ * the side gone and starts over. Null if five tries missed it.
+ */
+function turnSwapBackUnderTenPercent(page: Page, turn: 'show' | 'hide'): Promise<SwapTurn | null> {
+  return page.evaluate(async (turn) => {
+    const bus = (
+      window as unknown as { __MUSIXQUARE_BUS__: { emit(type: string, ...args: unknown[]): void } }
+    ).__MUSIXQUARE_BUS__;
+    const header = document.getElementById('main-header')!;
+    const status = document.getElementById('header-loading-text')!;
+    const wordmark = document.getElementById('app-logo')!;
+    const coming = turn === 'show' ? status : wordmark;
+    let requests = 0;
+    let open: string | null = null;
+    const upload = (phase: 'waiting' | 'complete') => {
+      if (phase === 'waiting') open = `turn-back-${(requests += 1)}`;
+      bus.emit('standard-room:operator-file-uplink-progress', {
+        direction: 'send',
+        phase,
+        requestId: open,
+        sessionId: 'turn-back-session',
+        fileName: 'clip.mp3',
+        loaded: phase === 'complete' ? 100 : 0,
+        total: 100,
+        fileIndex: 0,
+        fileCount: 2,
+      });
+      if (phase === 'complete') open = null;
+    };
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const settle = async () => {
+      do await frame();
+      while (
+        [status, wordmark].some((side) =>
+          side.getAnimations().some((animation) => animation.playState === 'running'),
+        )
+      );
+    };
+    const transitions = (side: HTMLElement): [string, number][] =>
+      side
+        .getAnimations()
+        .filter((animation) => 'transitionProperty' in animation)
+        .map((animation): [string, number] => [
+          (animation as CSSTransition).transitionProperty,
+          Number(animation.effect!.getTiming().delay),
+        ])
+        .sort(([a], [b]) => a.localeCompare(b));
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      if (open) upload('complete');
+      await settle();
+      upload('waiting');
+      if (turn === 'show') {
+        await settle();
+        upload('complete');
+      }
+      const result = await new Promise<SwapTurn | null>((resolve) => {
+        const tick = () => {
+          const shown = Number(getComputedStyle(coming).opacity);
+          if (shown > 0 && shown < 0.09) {
+            upload(turn === 'show' ? 'waiting' : 'complete');
+            resolve({
+              shown,
+              turned: header.classList.contains('loader-swap-turned'),
+              loading: header.classList.contains('loading'),
+              status: transitions(status),
+              wordmark: transitions(wordmark),
+            });
+          } else if (shown === 0) {
+            resolve(null);
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      });
+      if (result) return result;
+    }
+    return null;
+  }, turn);
+}
+
+test('lets a status under 10% opacity wait when a loader shows again (phone landscape)', async ({
+  page,
+}) => {
+  await openLandscapeSidebarApp(page);
+  const turn = await turnSwapBackUnderTenPercent(page, 'show');
+  expect(turn, 'a frame finds the leaving status under 9% and above 0').not.toBeNull();
+  expect(turn!.shown).toBeGreaterThan(0);
+  expect(turn!.shown).toBeLessThan(0.09);
+  // Not a turned swap: the status waits its 260 ms under 10%, while the
+  // wordmark, which shows, leaves at once.
+  const { turned, loading, status, wordmark } = turn!;
+  expect({ turned, loading, status, wordmark }).toEqual({
+    turned: false,
+    loading: true,
+    status: [
+      ['opacity', 260],
+      ['transform', 260],
+    ],
+    wordmark: [
+      ['opacity', 0],
+      ['transform', 0],
+    ],
+  });
+});
+
+test('lets a wordmark under 10% opacity wait when a loader ends (phone landscape)', async ({
+  page,
+}) => {
+  await openLandscapeSidebarApp(page);
+  const turn = await turnSwapBackUnderTenPercent(page, 'hide');
+  expect(turn, 'a frame finds the leaving wordmark under 9% and above 0').not.toBeNull();
+  expect(turn!.shown).toBeGreaterThan(0);
+  expect(turn!.shown).toBeLessThan(0.09);
+  // Not a turned swap: the wordmark waits its 110 ms under 10%, while the
+  // status, which shows, leaves at once.
+  const { turned, loading, status, wordmark } = turn!;
+  expect({ turned, loading, status, wordmark }).toEqual({
+    turned: false,
+    loading: false,
+    status: [
+      ['opacity', 0],
+      ['transform', 0],
+    ],
+    wordmark: [
+      ['opacity', 110],
+      ['transform', 110],
+    ],
+  });
+});
 
 // Header status lines (owner decisions 2026-12-06, owner request 2026-12-08).
 // Every layout wraps a status that does not fit to a second 18px line, between

@@ -97,7 +97,7 @@ runbooks. Neither belongs in a general setup document.
 ## Maintained evidence and completed records
 
 - [App 9.0.858 / v858 train: one thin layer of the label colour on every dialog button's hover and press
-  (2026-12-10)](design/app-9-0-858-train-2026-12-10.md): not yet deployed. From the branch `agent/app-9-0-858-dialog-layer`
+  (2026-12-10)](design/app-9-0-858-train-2026-12-10.md): deployed on 2026-12-10 at 07:22 KST (Release 48419206347 attempt 1, App `41dd5a52` to `7dac1f8c`, PR #681 squash `59596503`, exact-main CI 48417241513 attempt 1, Drift Audit 48419748520 with 32 pass, 0 fail and 5 manual-only rows). From the branch `agent/app-9-0-858-dialog-layer`
   over main `1d66136d9` (#680, tests only): tests first `058cd2e87`, the change `f3f0febba`, the more-contrast press with
   its tests first `bd5e76f39` and change `3bc39ff97` (`css/style.css` only), and the version bump `d2de01131`. Target `app`
   (5 App runtime paths against production App `f8483d0a` and 0 for the other five Workers against `49e8ad8b`; no

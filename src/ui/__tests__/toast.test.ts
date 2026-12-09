@@ -981,8 +981,10 @@ describe('header swap that turns back', () => {
   // one (css/style.css). A swap that turns back while the side it brings back
   // still shows, at least 10% opaque, drops the wait: a reversed transition
   // holds its whole delay where it stands, so a partly shown side would stop
-  // half-faded. A side under 10% cannot be seen, so it waits as a settled
-  // side does and lets the side still leaving go first.
+  // half-faded. So does a swap whose leaving side is under 10% as well: that
+  // side only falls from there, so nothing is left to wait for. Otherwise a
+  // side under 10% cannot be seen, so it waits as a settled side does and
+  // lets the side still leaving, which shows, go first.
   const TURNED = 'loader-swap-turned';
 
   function header(): HTMLElement {
@@ -1005,11 +1007,15 @@ describe('header swap that turns back', () => {
   });
 
   it('lets the entering side wait when the last swap left it hidden', () => {
+    // The wordmark shows and the status has gone.
     status().style.opacity = '0';
+    wordmark().style.opacity = '1';
     showLoader(true, 'Receiving...');
     expect(header().classList.contains('loading')).toBe(true);
     expect(header().classList.contains(TURNED)).toBe(false);
 
+    // The status shows and the wordmark has gone.
+    status().style.opacity = '1';
     wordmark().style.opacity = '0';
     showLoader(false);
     expect(header().classList.contains('loading')).toBe(false);
@@ -1039,19 +1045,24 @@ describe('header swap that turns back', () => {
   });
 
   // A side in the last part of its fade cannot be seen. Brought back at once,
-  // it would cross the side still leaving, which shows well; so the swap
-  // keeps its wait, and the side waits under 10%.
+  // it would cross the side still leaving, which shows; so the swap keeps
+  // its wait, and the side waits under 10%.
   it('lets a status under 10% opacity wait when a loader opens again', () => {
     for (const shown of ['0.05', '0.01']) {
       status().style.opacity = '0';
+      wordmark().style.opacity = '1';
       showLoader(true, 'Receiving...');
+      status().style.opacity = '1';
       wordmark().style.opacity = '0';
       showLoader(false);
-      // The status, nearly gone, still fades out.
+      // The status, nearly gone, still fades out, and the wordmark has come
+      // most of the way back.
       status().style.opacity = shown;
+      wordmark().style.opacity = '0.7';
       showLoader(true, 'Receiving...');
       expect(header().classList.contains('loading')).toBe(true);
       expect(header().classList.contains(TURNED), `status at ${shown}`).toBe(false);
+      status().style.opacity = '1';
       wordmark().style.opacity = '0';
       showLoader(false);
     }
@@ -1060,9 +1071,12 @@ describe('header swap that turns back', () => {
   it('lets a wordmark under 10% opacity wait when a loader closes', () => {
     for (const shown of ['0.05', '0.01']) {
       status().style.opacity = '0';
+      wordmark().style.opacity = '1';
       showLoader(true, 'Receiving...');
-      // The wordmark, nearly gone, still fades out.
+      // The wordmark, nearly gone, still fades out, and the status has
+      // started to come in.
       wordmark().style.opacity = shown;
+      status().style.opacity = '0.3';
       showLoader(false);
       expect(header().classList.contains('loading')).toBe(false);
       expect(header().classList.contains(TURNED), `wordmark at ${shown}`).toBe(false);
@@ -1070,19 +1084,83 @@ describe('header swap that turns back', () => {
   });
 
   it('brings a side back at once from 10% opacity', () => {
-    // A loader that closes while the wordmark fades out at 10%.
+    // A loader that closes while the wordmark fades out at 10%, and the
+    // status has started to come in.
     status().style.opacity = '0';
+    wordmark().style.opacity = '1';
     showLoader(true, 'Receiving...');
     wordmark().style.opacity = '0.1';
+    status().style.opacity = '0.2';
     showLoader(false);
     expect(header().classList.contains('loading')).toBe(false);
     expect(header().classList.contains(TURNED)).toBe(true);
 
-    // One that opens again while the status fades out at 10%.
+    // One that opens again while the status fades out at 10%, and the
+    // wordmark has come most of the way back.
     status().style.opacity = '0.1';
+    wordmark().style.opacity = '0.7';
     showLoader(true, 'Receiving...');
     expect(header().classList.contains('loading')).toBe(true);
     expect(header().classList.contains(TURNED)).toBe(true);
+  });
+
+  // Two short loaders in a row: a swap that comes while the side it sends
+  // away is under 10% as well has nothing to wait for. That side only falls
+  // from there, so the side coming back cannot cross it, and a wait would
+  // leave the rail empty for all of its length.
+  it('brings the status in at once when a loader opens again while the wordmark waits under 10%', () => {
+    status().style.opacity = '0';
+    wordmark().style.opacity = '1';
+    showLoader(true, 'Receiving...');
+    // The loader ends while the wordmark fades out under 10% and the status,
+    // coming in, shows: the wordmark waits.
+    wordmark().style.opacity = '0.09';
+    status().style.opacity = '0.13';
+    showLoader(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
+    // The next opens while the wordmark still waits under 10% and the status
+    // has gone again.
+    status().style.opacity = '0.02';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(true);
+  });
+
+  it('brings the wordmark back at once when a loader ends while the status waits under 10%', () => {
+    status().style.opacity = '0';
+    wordmark().style.opacity = '1';
+    showLoader(true, 'Receiving...');
+    status().style.opacity = '1';
+    wordmark().style.opacity = '0';
+    showLoader(false);
+    // A loader opens again while the status fades out under 10% and the
+    // wordmark, coming back, shows: the status waits.
+    status().style.opacity = '0.08';
+    wordmark().style.opacity = '0.68';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains(TURNED)).toBe(false);
+    // It ends while the status still waits under 10% and the wordmark has
+    // gone again.
+    wordmark().style.opacity = '0.05';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(true);
+  });
+
+  it('keeps the wait while the side it sends away shows at 10%', () => {
+    // A status under 10% waits for a wordmark that leaves from 10%.
+    status().style.opacity = '0.05';
+    wordmark().style.opacity = '0.1';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(false);
+
+    // A wordmark under 10% waits for a status that leaves from 10%.
+    wordmark().style.opacity = '0.05';
+    status().style.opacity = '0.1';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
   });
 
   it('decides only when the header swaps', () => {
@@ -1382,7 +1460,8 @@ describe('header loader layout contract', () => {
       { selectors: ['header.loading #app-logo'], media: sidebar, delay: '0s' },
       // A swap that turns back while the side it brings back still shows, at
       // least 10% opaque, starts at once (src/ui/toast.ts): only that short
-      // turn can overlap for a few frames.
+      // turn can overlap for a few frames. So does one whose side leaving is
+      // under 10% as well, which leaves nothing to wait for.
       {
         selectors: [
           'header.loader-swap-turned .header-loading-text',

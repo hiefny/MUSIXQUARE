@@ -822,9 +822,9 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
 // at a loader's start, the wordmark 110 ms at its end (owner request
 // 2026-12-08). A swap that turns back while its side still shows, at least
 // 10% opaque, waits for nothing (src/ui/toast.ts marks it; the real app's
-// rows below), nor does one under reduced motion, nor phones and wide
-// headers, where both sides move the same way and their paths cross only
-// after the leaving side has faded.
+// rows below), nor does one whose leaving side is under 10% as well, nor one
+// under reduced motion, nor phones and wide headers, where both sides move
+// the same way and their paths cross only after the leaving side has faded.
 for (const { sample, waits } of [
   { sample: cases.find(({ name }) => name === 'phone landscape')!, waits: true },
   { sample: cases.find(({ name }) => name === 'compact iPad landscape')!, waits: true },
@@ -899,13 +899,15 @@ for (const { sample, waits } of [
 }
 
 // Whether a swap turns back is the runtime's decision (src/ui/toast.ts), from
-// the opacity of the side it brings back. From 10% that side still shows and
+// the opacity of both sides. From 10% the side it brings back still shows and
 // comes back at once; under 10% it cannot be seen, so it waits as a settled
-// side does while the side still leaving goes first. These rows run the real
-// app, not the staged markup above: the host role without a room, as the
-// WebKit role fixtures do (app-touch-policy.test.ts), so both lanes run them.
-// The loader is the Standard operator upload status, which the toast module's
-// own bus listener shows and hides.
+// side does while the side still leaving, which shows, goes first. When the
+// side leaving is under 10% as well, nothing is left to wait for, and the
+// side coming back starts at once. These rows run the real app, not the
+// staged markup above: the host role without a room, as the WebKit role
+// fixtures do (app-touch-policy.test.ts), so both lanes run them. The loader
+// is the Standard operator upload status, which the toast module's own bus
+// listener shows and hides.
 async function openLandscapeSidebarApp(page: Page): Promise<void> {
   const sample = cases.find(({ name }) => name === 'phone landscape')!;
   await page.setViewportSize({ width: sample.width, height: sample.height });
@@ -935,11 +937,15 @@ async function openLandscapeSidebarApp(page: Page): Promise<void> {
 interface SwapTurn {
   /** The opacity of the side brought back, read in the frame the swap turned. */
   shown: number;
+  /** The opacity of the side sent away, read in that frame. */
+  leaving: number;
   turned: boolean;
   loading: boolean;
   /** Each side's transitions as [property, delay in ms]. */
   status: [string, number][];
   wordmark: [string, number][];
+  /** With `again`, the first turn, read as it came. */
+  first?: SwapTurn;
 }
 
 /**
@@ -949,84 +955,121 @@ interface SwapTurn {
  * frame reads that side's opacity, and the frame that finds it under 9% and
  * still above 0 turns the swap in the same task. The 0.5 s fade stays there
  * for its last 180 ms, so only a frame late enough to miss all of that finds
- * the side gone and starts over. Null if five tries missed it.
+ * the side gone and starts over.
+ *
+ * With `again`, that side then waits under 9% while the other one leaves in
+ * turn, and the frame that finds the other one under 9% too swaps back once
+ * more in the same task; the result is that second swap. The status waits
+ * 260 ms, and the wordmark leaving from about 70% falls under 9% after about
+ * 200 ms of it; the wordmark waits 110 ms, and the status leaving from about
+ * 15% falls under 9% within a frame or two. Null if five tries missed it.
  */
-function turnSwapBackUnderTenPercent(page: Page, turn: 'show' | 'hide'): Promise<SwapTurn | null> {
-  return page.evaluate(async (turn) => {
-    const bus = (
-      window as unknown as { __MUSIXQUARE_BUS__: { emit(type: string, ...args: unknown[]): void } }
-    ).__MUSIXQUARE_BUS__;
-    const header = document.getElementById('main-header')!;
-    const status = document.getElementById('header-loading-text')!;
-    const wordmark = document.getElementById('app-logo')!;
-    const coming = turn === 'show' ? status : wordmark;
-    let requests = 0;
-    let open: string | null = null;
-    const upload = (phase: 'waiting' | 'complete') => {
-      if (phase === 'waiting') open = `turn-back-${(requests += 1)}`;
-      bus.emit('standard-room:operator-file-uplink-progress', {
-        direction: 'send',
-        phase,
-        requestId: open,
-        sessionId: 'turn-back-session',
-        fileName: 'clip.mp3',
-        loaded: phase === 'complete' ? 100 : 0,
-        total: 100,
-        fileIndex: 0,
-        fileCount: 2,
+function turnSwapBackUnderTenPercent(
+  page: Page,
+  turn: 'show' | 'hide',
+  again = false,
+): Promise<SwapTurn | null> {
+  return page.evaluate(
+    async ({ turn, again }) => {
+      const bus = (
+        window as unknown as {
+          __MUSIXQUARE_BUS__: { emit(type: string, ...args: unknown[]): void };
+        }
+      ).__MUSIXQUARE_BUS__;
+      const header = document.getElementById('main-header')!;
+      const status = document.getElementById('header-loading-text')!;
+      const wordmark = document.getElementById('app-logo')!;
+      const coming = turn === 'show' ? status : wordmark;
+      const going = turn === 'show' ? wordmark : status;
+      let requests = 0;
+      let open: string | null = null;
+      const upload = (phase: 'waiting' | 'complete') => {
+        if (phase === 'waiting') open = `turn-back-${(requests += 1)}`;
+        bus.emit('standard-room:operator-file-uplink-progress', {
+          direction: 'send',
+          phase,
+          requestId: open,
+          sessionId: 'turn-back-session',
+          fileName: 'clip.mp3',
+          loaded: phase === 'complete' ? 100 : 0,
+          total: 100,
+          fileIndex: 0,
+          fileCount: 2,
+        });
+        if (phase === 'complete') open = null;
+      };
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      const settle = async () => {
+        do await frame();
+        while (
+          [status, wordmark].some((side) =>
+            side.getAnimations().some((animation) => animation.playState === 'running'),
+          )
+        );
+      };
+      const transitions = (side: HTMLElement): [string, number][] =>
+        side
+          .getAnimations()
+          .filter((animation) => 'transitionProperty' in animation)
+          .map((animation): [string, number] => [
+            (animation as CSSTransition).transitionProperty,
+            Number(animation.effect!.getTiming().delay),
+          ])
+          .sort(([a], [b]) => a.localeCompare(b));
+      const opacity = (side: HTMLElement) => Number(getComputedStyle(side).opacity);
+      const read = (shown: number, leaving: number): SwapTurn => ({
+        shown,
+        leaving,
+        turned: header.classList.contains('loader-swap-turned'),
+        loading: header.classList.contains('loading'),
+        status: transitions(status),
+        wordmark: transitions(wordmark),
       });
-      if (phase === 'complete') open = null;
-    };
-    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-    const settle = async () => {
-      do await frame();
-      while (
-        [status, wordmark].some((side) =>
-          side.getAnimations().some((animation) => animation.playState === 'running'),
-        )
-      );
-    };
-    const transitions = (side: HTMLElement): [string, number][] =>
-      side
-        .getAnimations()
-        .filter((animation) => 'transitionProperty' in animation)
-        .map((animation): [string, number] => [
-          (animation as CSSTransition).transitionProperty,
-          Number(animation.effect!.getTiming().delay),
-        ])
-        .sort(([a], [b]) => a.localeCompare(b));
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      if (open) upload('complete');
-      await settle();
-      upload('waiting');
-      if (turn === 'show') {
+      // Runs `step` once each animation frame until it returns a turn, or
+      // null for a try that missed.
+      const eachFrame = (step: () => SwapTurn | null | undefined) =>
+        new Promise<SwapTurn | null>((resolve) => {
+          const tick = () => {
+            const result = step();
+            if (result === undefined) requestAnimationFrame(tick);
+            else resolve(result);
+          };
+          requestAnimationFrame(tick);
+        });
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        if (open) upload('complete');
         await settle();
-        upload('complete');
+        upload('waiting');
+        if (turn === 'show') {
+          await settle();
+          upload('complete');
+        }
+        const first = await eachFrame(() => {
+          const shown = opacity(coming);
+          if (shown === 0) return null;
+          if (shown >= 0.09) return undefined;
+          const leaving = opacity(going);
+          upload(turn === 'show' ? 'waiting' : 'complete');
+          return read(shown, leaving);
+        });
+        if (first && !again) return first;
+        if (!first) continue;
+        // The side just brought back waits under 9%, and the other one
+        // leaves: swap back once more when it is under 9% too.
+        const second = await eachFrame(() => {
+          const waiting = opacity(coming);
+          if (waiting >= 0.09) return null;
+          const shown = opacity(going);
+          if (shown >= 0.09) return undefined;
+          upload(turn === 'show' ? 'complete' : 'waiting');
+          return read(shown, waiting);
+        });
+        if (second) return { ...second, first };
       }
-      const result = await new Promise<SwapTurn | null>((resolve) => {
-        const tick = () => {
-          const shown = Number(getComputedStyle(coming).opacity);
-          if (shown > 0 && shown < 0.09) {
-            upload(turn === 'show' ? 'waiting' : 'complete');
-            resolve({
-              shown,
-              turned: header.classList.contains('loader-swap-turned'),
-              loading: header.classList.contains('loading'),
-              status: transitions(status),
-              wordmark: transitions(wordmark),
-            });
-          } else if (shown === 0) {
-            resolve(null);
-          } else {
-            requestAnimationFrame(tick);
-          }
-        };
-        requestAnimationFrame(tick);
-      });
-      if (result) return result;
-    }
-    return null;
-  }, turn);
+      return null;
+    },
+    { turn, again },
+  );
 }
 
 test('lets a status under 10% opacity wait when a loader shows again (phone landscape)', async ({
@@ -1037,6 +1080,7 @@ test('lets a status under 10% opacity wait when a loader shows again (phone land
   expect(turn, 'a frame finds the leaving status under 9% and above 0').not.toBeNull();
   expect(turn!.shown).toBeGreaterThan(0);
   expect(turn!.shown).toBeLessThan(0.09);
+  expect(turn!.leaving, 'the wordmark, coming back, shows').toBeGreaterThanOrEqual(0.1);
   // Not a turned swap: the status waits its 260 ms under 10%, while the
   // wordmark, which shows, leaves at once.
   const { turned, loading, status, wordmark } = turn!;
@@ -1062,6 +1106,7 @@ test('lets a wordmark under 10% opacity wait when a loader ends (phone landscape
   expect(turn, 'a frame finds the leaving wordmark under 9% and above 0').not.toBeNull();
   expect(turn!.shown).toBeGreaterThan(0);
   expect(turn!.shown).toBeLessThan(0.09);
+  expect(turn!.leaving, 'the status, coming in, shows').toBeGreaterThanOrEqual(0.1);
   // Not a turned swap: the wordmark waits its 110 ms under 10%, while the
   // status, which shows, leaves at once.
   const { turned, loading, status, wordmark } = turn!;
@@ -1075,6 +1120,69 @@ test('lets a wordmark under 10% opacity wait when a loader ends (phone landscape
     wordmark: [
       ['opacity', 110],
       ['transform', 110],
+    ],
+  });
+});
+
+// Two short loaders in a row: the first ends while the wordmark fades out
+// under 10%, so the wordmark waits, and the next shows inside that wait,
+// once the status has faded under 10% as well. Nothing is left to wait for:
+// waiting 260 ms more would leave the rail empty for all of it.
+test('brings a status in at once when a loader shows again while the wordmark waits under 10% (phone landscape)', async ({
+  page,
+}) => {
+  await openLandscapeSidebarApp(page);
+  const turn = await turnSwapBackUnderTenPercent(page, 'hide', true);
+  expect(turn, 'a frame finds both sides under 9% while the wordmark waits').not.toBeNull();
+  // The first loader ended as the row above expects: the wordmark waits.
+  expect(turn!.first).toMatchObject({ turned: false, loading: false });
+  expect(turn!.first!.leaving).toBeGreaterThanOrEqual(0.1);
+  expect(turn!.shown).toBeLessThan(0.09);
+  expect(turn!.leaving).toBeLessThan(0.09);
+  // A turned swap: the status comes in at once, and the wordmark, which only
+  // falls from under 10%, leaves at once.
+  const { turned, loading, status, wordmark } = turn!;
+  expect({ turned, loading, status, wordmark }).toEqual({
+    turned: true,
+    loading: true,
+    status: [
+      ['opacity', 0],
+      ['transform', 0],
+    ],
+    wordmark: [
+      ['opacity', 0],
+      ['transform', 0],
+    ],
+  });
+});
+
+// The reverse: a loader shows again while the status fades out under 10%, so
+// the status waits, and it ends inside that wait, once the wordmark has
+// faded under 10% as well.
+test('brings the wordmark back at once when a loader ends while the status waits under 10% (phone landscape)', async ({
+  page,
+}) => {
+  await openLandscapeSidebarApp(page);
+  const turn = await turnSwapBackUnderTenPercent(page, 'show', true);
+  expect(turn, 'a frame finds both sides under 9% while the status waits').not.toBeNull();
+  // The loader showed again as the first row above expects: the status waits.
+  expect(turn!.first).toMatchObject({ turned: false, loading: true });
+  expect(turn!.first!.leaving).toBeGreaterThanOrEqual(0.1);
+  expect(turn!.shown).toBeLessThan(0.09);
+  expect(turn!.leaving).toBeLessThan(0.09);
+  // A turned swap: the wordmark comes back at once, and the status, which
+  // only falls from under 10%, leaves at once.
+  const { turned, loading, status, wordmark } = turn!;
+  expect({ turned, loading, status, wordmark }).toEqual({
+    turned: true,
+    loading: false,
+    status: [
+      ['opacity', 0],
+      ['transform', 0],
+    ],
+    wordmark: [
+      ['opacity', 0],
+      ['transform', 0],
     ],
   });
 });

@@ -315,6 +315,13 @@ interface Row {
 const PHONE: Viewport = { width: 390, height: 844 };
 const COMPACT: Viewport = { width: 1024, height: 768 };
 
+/**
+ * The media picker's System audio option on a device that cannot share
+ * (src/ui/player-controls.ts marks it .unsupported outside desktop Chromium):
+ * dimmed, and a press only shows a toast that says why.
+ */
+const DIMMED_SYSTEM_AUDIO = `<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact unsupported" id="btn-system-audio" data-target><div class="btn-icon-bg"></div><span class="media-source-label-row"><span class="media-source-label-text">System audio</span></span></button></div></div>`;
+
 const SURFACE_2 = 'var(--surface-2)';
 const SURFACE_3 = 'var(--surface-3)';
 const PLAY_SURFACE = 'var(--play-action-surface)';
@@ -510,6 +517,16 @@ const ROWS: readonly Row[] = [
     checks: [
       { property: 'background', pseudo: '::before', states: steady(SURFACE_2) },
       { property: 'background', states: steady('transparent') },
+      STILL,
+    ],
+  },
+  {
+    family: 'System audio option a device cannot share (dimmed)',
+    markup: DIMMED_SYSTEM_AUDIO,
+    // No hover surface, lift or shadow, and no press surface or shrink.
+    checks: [
+      { property: 'background', states: steady(PLAY_SURFACE) },
+      { property: 'box-shadow', states: steady('none') },
       STILL,
     ],
   },
@@ -864,6 +881,49 @@ describe('media picker options under reduced motion', () => {
         return cascade(target, null, 'transform', { ...PHONE, reducedMotion })?.declared.value;
       });
       expect(values, `reduced motion ${reducedMotion}`).toEqual(['none', 'none', 'none', 'none']);
+    }
+  });
+
+  it('keeps the System audio option a device cannot share still, with or without reduced motion', () => {
+    // Dimmed like every unavailable button, so it answers neither a hover nor
+    // a press; its click still shows why in a toast.
+    document.body.innerHTML = DIMMED_SYSTEM_AUDIO;
+    const target = document.querySelector('[data-target]')!;
+    for (const reducedMotion of [false, true]) {
+      const viewport = { ...PHONE, reducedMotion };
+      for (const palette of PALETTES) {
+        const values = STATES.map((state) => {
+          applyState(target, palette, state);
+          return ['background', 'box-shadow', 'transform']
+            .map((property) => cascade(target, null, property, viewport)?.declared.value ?? 'none')
+            .join(' | ');
+        });
+        expect(values, `${palette}, reduced motion ${reducedMotion}`).toEqual(
+          steady(`${PLAY_SURFACE} | none | none`),
+        );
+      }
+    }
+  });
+
+  it('keeps the label of the System audio option a device cannot share at its resting colour', () => {
+    // In dark the label takes the option's colour. In light the label spans
+    // keep their own #444444, so the option's own colour shows nowhere.
+    document.body.innerHTML = DIMMED_SYSTEM_AUDIO;
+    const option = document.querySelector('[data-target]')!;
+    const label = option.querySelector('.media-source-label-text')!;
+    const expected: Record<Palette, string> = {
+      dark: 'var(--text-sub)',
+      light: '#444444',
+      'dark more contrast': 'var(--text-sub)',
+      'light more contrast': '#444444',
+    };
+    for (const palette of PALETTES) {
+      const values = STATES.map((state) => {
+        applyState(option, palette, state);
+        const own = cascade(label, null, 'color', PHONE);
+        return (own ?? cascade(option, null, 'color', PHONE))?.declared.value;
+      });
+      expect(values, palette).toEqual(steady(expected[palette]));
     }
   });
 });

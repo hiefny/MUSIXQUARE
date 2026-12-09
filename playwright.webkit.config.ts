@@ -32,7 +32,8 @@ export default defineConfig({
     'rtl-player-layout.test.ts',
     'rtl-settings-layout.test.ts',
     'component-cascade.test.ts',
-    // The hover and press model on the built cascade; its room checks skip here.
+    // The hover and press model on the built cascade, and the dimmed System
+    // audio option an iPhone shows; its room checks skip here.
     'button-state-model.test.ts',
     'auxiliary-component-cascade.test.ts',
     'account-complete-fonts.test.ts',

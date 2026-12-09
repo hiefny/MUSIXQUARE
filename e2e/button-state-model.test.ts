@@ -350,6 +350,14 @@ const FAMILIES: readonly Family[] = [
     pseudo: '::before',
   },
   {
+    // Dimmed outside desktop Chromium (src/ui/player-controls.ts); a press
+    // only shows a toast that says why.
+    name: 'System audio option a device cannot share (dimmed)',
+    markup: `<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact unsupported" id="btn-system-audio" data-target><div class="btn-icon-bg"></div><span class="media-source-label-row"><span class="media-source-label-text">System audio</span></span></button></div></div>`,
+    surface: still(PLAY),
+    shrink: null,
+  },
+  {
     name: 'Settings chip',
     markup: settingsGrid(false, 'chip'),
     surface: [S2, S3, S3],
@@ -615,6 +623,15 @@ async function appReadings(
   target: Locator,
   pseudo: string | null = null,
 ): Promise<{ rest: Reading; hover: Reading; press: Reading; touch: Reading }> {
+  return appLooks(page, target, () => readControl(target, pseudo));
+}
+
+/** The same four states, each read with `read`. */
+async function appLooks<T>(
+  page: Page,
+  target: Locator,
+  read: () => Promise<T>,
+): Promise<{ rest: T; hover: T; press: T; touch: T }> {
   await target.scrollIntoViewIfNeeded();
   await waitForViewTransitionEnd(page);
   const box = await target.boundingBox();
@@ -624,18 +641,18 @@ async function appReadings(
   // the hover gate on (src/ui/hover-pointer.ts).
   await page.mouse.move(2, Math.max(2, centre.y - box.height));
   await page.mouse.move(1, Math.max(1, centre.y - box.height));
-  const rest = await readControl(target, pseudo);
+  const rest = await read();
   await page.mouse.move(centre.x, centre.y);
   await expect(page.locator('html')).toHaveAttribute('data-hover-pointer', '');
-  const hover = await readControl(target, pseudo);
+  const hover = await read();
   await page.mouse.down();
-  const press = await readControl(target, pseudo);
+  const press = await read();
   await releaseWithoutClick(page);
   // What a finger shows: the gate is off before the press. A mouse press does
   // not turn it back on (only a movement does).
   await setHoverGate(page, false);
   await page.mouse.down();
-  const touch = await readControl(target, pseudo);
+  const touch = await read();
   await releaseWithoutClick(page);
   return { rest, hover, press, touch };
 }
@@ -1014,5 +1031,117 @@ test.describe('the setup screen', () => {
     const guestBack = page.locator('#btn-setup-back');
     await expect(guestBack).toBeDisabled();
     await expectStill(page, guestBack, 'Go back circle while joining');
+  });
+});
+
+interface OptionLook {
+  background: string;
+  transform: string;
+  boxShadow: string;
+  /** The label's colour, the text a person reads. */
+  label: string;
+}
+
+/** A media picker option after every running transition on it has finished. */
+async function readOption(option: Locator): Promise<OptionLook> {
+  return option.evaluate(async (element) => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    await Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    );
+    const css = getComputedStyle(element);
+    const label = element.querySelector('.media-source-label-text') ?? element;
+    return {
+      background: css.backgroundColor,
+      transform: css.transform,
+      boxShadow: css.boxShadow,
+      label: getComputedStyle(label).color,
+    };
+  });
+}
+
+test.describe('the media picker on a device that cannot share system audio', () => {
+  test('the dimmed System audio option keeps its resting look and still explains itself', async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(90_000);
+    if (browserName === 'chromium') {
+      // Desktop Chromium can share. Without getDisplayMedia it is a browser
+      // that cannot (canCaptureSystemAudio, src/core/platform.ts), as a phone
+      // or desktop Safari is. The WebKit lane runs as an iPhone, which cannot.
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(MediaDevices.prototype, 'getDisplayMedia');
+      });
+    }
+    await page.route('https://static.cloudflareinsights.com/**', (route) =>
+      route.fulfill({ contentType: 'application/javascript', body: '' }),
+    );
+    await page.goto('/');
+    await waitForBootstrapReady(page);
+    await page.locator('#btn-setup-host').waitFor({ state: 'visible', timeout: 15_000 });
+    // Media opens the picker for a host without a room, as in
+    // webkit-mobile-smoke.test.ts, so both engines reach it.
+    await page.evaluate(() => {
+      document.getElementById('setup-overlay')?.classList.remove('active');
+      document.body.classList.remove('overlay-open');
+      const setState = Reflect.get(window, '__MUSIXQUARE_SET_STATE__') as (
+        path: string,
+        value: unknown,
+      ) => void;
+      setState('network.appRole', 'host');
+    });
+    const media = page.locator('#btn-media-source');
+    await expect(media).toHaveAttribute('aria-disabled', 'false');
+    await media.focus();
+    await media.press('Enter');
+    const picker = page.locator('#media-source-overlay');
+    await expect(picker).toHaveClass(/\bactive\b/u);
+
+    const option = page.locator('#btn-system-audio');
+    await expect(option).toHaveClass(/\bunsupported\b/u);
+    // Dimmed, but neither disabled nor aria-disabled: its click explains.
+    await expect(option).toBeEnabled();
+    await expect(option).not.toHaveAttribute('aria-disabled');
+    await expect(option).toHaveCSS('opacity', '0.5');
+
+    const youtube = page.locator('#btn-youtube-source');
+    for (const theme of ['dark', 'light'] as const) {
+      // Both palettes: in dark the label takes the option's own colour, in
+      // light the label keeps its own. Only the palette attribute is set.
+      await page.evaluate(
+        (name) => document.documentElement.setAttribute('data-theme', name),
+        theme,
+      );
+      for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+        const when = `${theme}, ${reducedMotion}`;
+        await page.emulateMedia({ reducedMotion });
+        const looks = await appLooks(page, option, () => readOption(option));
+        for (const state of ['hover', 'press', 'touch'] as const) {
+          expect(looks[state], `dimmed option ${state}, ${when}`).toEqual(looks.rest);
+        }
+        // The usable option beside it still hovers and presses.
+        const answers = await appReadings(page, youtube);
+        for (const state of ['hover', 'press', 'touch'] as const) {
+          expect(answers[state].background, `YouTube ${state}, ${when}`).not.toBe(
+            answers.rest.background,
+          );
+        }
+        expect(shrinkOf(answers.press), `YouTube press, ${when}`).toBeCloseTo(0.97, 3);
+        expect(shrinkOf(answers.touch), `YouTube touch, ${when}`).toBeCloseTo(0.97, 3);
+      }
+    }
+
+    // A tap still says why, and the picker stays open.
+    const toast = page.locator('#toast');
+    await expect(toast).not.toHaveClass(/\bshow\b/u);
+    await option.click();
+    await expect(toast).toHaveClass(/\bshow\b/u);
+    await expect(picker).toHaveClass(/\bactive\b/u);
   });
 });

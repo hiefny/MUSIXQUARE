@@ -90,10 +90,19 @@ async function holdRoomCodes(page: Page): Promise<Array<() => void>> {
 // A camera request that never settles keeps the scanner open without a capture
 // device, with or without navigator.mediaDevices in the engine. Closing it then
 // runs the same code as a camera error and the close 420 ms after a scan.
+// Linux WebKit hands the page a new MediaDevices after init scripts run, so a
+// stub on the first instance is lost and the real request fails at once; the
+// stub goes on the prototype wherever the engine has one.
 async function holdCameraRequest(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const getUserMedia = () => new Promise<MediaStream>(() => {});
-    if (navigator.mediaDevices) {
+    if (typeof MediaDevices === 'function') {
+      Object.defineProperty(MediaDevices.prototype, 'getUserMedia', {
+        configurable: true,
+        writable: true,
+        value: getUserMedia,
+      });
+    } else if (navigator.mediaDevices) {
       Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
         configurable: true,
         value: getUserMedia,

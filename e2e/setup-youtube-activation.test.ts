@@ -103,11 +103,22 @@ test.describe('iPhone guest setup YouTube activation ordering', () => {
     });
     // Keep acquisition pending so the test covers admission gesture wiring
     // without depending on camera devices or pretending a decoded QR is a tap.
+    // The stub goes on the prototype: Linux WebKit hands the page a new
+    // MediaDevices after init scripts run, which would drop an own property.
     await page.addInitScript(() => {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        configurable: true,
-        value: () => new Promise<MediaStream>(() => {}),
-      });
+      const getUserMedia = () => new Promise<MediaStream>(() => {});
+      if (typeof MediaDevices === 'function') {
+        Object.defineProperty(MediaDevices.prototype, 'getUserMedia', {
+          configurable: true,
+          writable: true,
+          value: getUserMedia,
+        });
+      } else if (navigator.mediaDevices) {
+        Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+          configurable: true,
+          value: getUserMedia,
+        });
+      }
     });
     await openGuestSetup(page, 'code');
     const scan = page.locator('#btn-setup-qr-scan');

@@ -3003,9 +3003,10 @@ describe('action button label contract', () => {
     expect(measured).toHaveLength(36);
     // The dialog pills show only the resting --control-danger-dialog now: a
     // hover and a press add an 8% and a 12% layer of the label colour (owner
-    // decision 2026-12-10). In dark high contrast that layer brings the red
-    // label to about 4.58:1 hovered and 4.33:1 pressed on the panel, a limit
-    // recorded for the owner (docs/design/app-9-0-858-train-2026-12-10.md §6).
+    // decision 2026-12-10). High contrast presses at the hover's 8%, since
+    // 12% would bring the red label to about 4.33:1 on the dark panel; at 8%
+    // it keeps about 4.58:1 (button-state-model.test.ts holds every dialog
+    // pill label at 4.5:1 there, layer included).
     // High contrast keeps account deletion on the palette's resting tint at
     // rest, on hover and on press, as tuned before the 9.0.18 tints came back.
     for (const palette of highContrast) {

@@ -43,8 +43,9 @@ import { waitForBootstrapReady } from './helpers/bootstrap.ts';
  * A dialog pill (.dialog-primary and .dialog-secondary, grey, red or blue)
  * keeps its resting surface instead: one thin layer of its own label colour
  * covers it, 8% under a mouse hover and 12% under a press, and a press
- * shrinks it to 0.97 (owner decision 2026-12-10). Forced colours draw no
- * layer.
+ * shrinks it to 0.97 (owner decision 2026-12-10). More contrast presses at
+ * the hover's 8%, so every dialog pill label keeps 4.5:1 there. Forced
+ * colours draw no layer.
  *
  * A mouse hovers and presses over its hover, through the hover gate
  * (<html data-hover-pointer>). A finger turns the gate off before its press
@@ -159,12 +160,49 @@ async function samplePill(page: Page, target: Locator): Promise<number[]> {
 }
 
 function rgbOf(color: string): number[] {
+  return rgbaOf(color).slice(0, 3);
+}
+
+/** A computed colour's channels (0 to 255) and its alpha. */
+function rgbaOf(color: string): number[] {
   const channels = (/rgba?\(([^)]*)\)/u.exec(color)?.[1] ?? '')
     .split(/[\s,/]+/u)
     .filter(Boolean)
     .map(Number);
   if (channels.length < 3) throw new Error(`Unexpected colour ${color}`);
-  return channels.slice(0, 3);
+  return [channels[0]!, channels[1]!, channels[2]!, channels[3] ?? 1];
+}
+
+/** `top`, with its alpha, painted over the opaque `under`, in sRGB. */
+function paintOver(top: readonly number[], under: readonly number[]): number[] {
+  const alpha = top[3] ?? 1;
+  return [0, 1, 2].map((channel) => top[channel]! * alpha + under[channel]! * (1 - alpha));
+}
+
+/** The WCAG 2 contrast ratio of two opaque sRGB colours. */
+function contrastRatio(first: readonly number[], second: readonly number[]): number {
+  const luminance = (color: readonly number[]): number => {
+    const [red, green, blue] = [0, 1, 2]
+      .map((channel) => color[channel]! / 255)
+      .map((channel) =>
+        channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+      );
+    return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+  };
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter! + 0.05) / (darker! + 0.05);
+}
+
+/**
+ * A dialog pill's label against what the pill paints under it in a dialog:
+ * its surface over the dialog panel, then its label colour layer over both,
+ * from the computed colours and the layer's computed opacity.
+ */
+function labelContrast(reading: Reading, panel: string): number {
+  const ink = rgbaOf(reading.color);
+  const surface = paintOver(rgbaOf(reading.background), rgbaOf(panel));
+  const painted = paintOver([ink[0]!, ink[1]!, ink[2]!, reading.layer.opacity], surface);
+  return contrastRatio(ink, painted);
 }
 
 /** A token's colour where the control sits, so palette and row variables apply. */
@@ -177,6 +215,18 @@ async function resolveToken(target: Locator, token: string): Promise<string> {
     probe.remove();
     return resolved;
   }, token);
+}
+
+/** The colour a dialog's panel (.dialog) paints in the page's palette. */
+async function dialogPanel(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'dialog';
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
 }
 
 /** The press scale a reading shows, or 1 when it does not shrink. */
@@ -296,6 +346,17 @@ const DIALOG_DANGER = 'var(--control-danger-dialog)';
 const LAYER = [0, 0.08, 0.12] as const;
 /** The layer of a dialog pill that cannot be used: always clear. */
 const CLEAR = [0, 0, 0] as const;
+
+/**
+ * A dialog pill's layer in a palette: more contrast presses at the hover's
+ * layer, so every dialog pill label keeps 4.5:1 there.
+ */
+function layerIn(
+  layer: readonly [number, number, number],
+  palette: (typeof PALETTES)[number],
+): readonly [number, number, number] {
+  return palette.contrast === 'more' ? [layer[0], layer[1], layer[1]] : layer;
+}
 
 const playRow = (target: 'sync' | 'media', attributes = '', sharing = false) => `
   <div class="play-action-buttons play-actions-row" data-sharing="${sharing}">
@@ -671,6 +732,8 @@ async function checkFamilies(
     );
     const readings = await pointerReadings(page, target, pseudo, family.layer !== undefined);
     const expected = { rest, hover, press, touch: press };
+    // The panel a usable dialog pill sits on in a dialog.
+    const panel = family.layer && family.layer[1] > 0 ? await dialogPanel(page) : null;
     for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
       const reading = readings[state];
       const label = `${palette.name} ${family.name} ${state}`;
@@ -687,9 +750,15 @@ async function checkFamilies(
         problems.push(`${label}: transform ${reading.transform}, expected none`);
       }
       if (family.layer) {
-        const [atRest, hovered, held] = family.layer;
+        const [atRest, hovered, held] = layerIn(family.layer, palette);
         const opacity = state === 'rest' ? atRest : state === 'hover' ? hovered : held;
         problems.push(...layerProblems(label, reading, opacity, readings.rest));
+        // More contrast keeps 4.5:1 for every label (owner rule 2026-10-27);
+        // the default palettes do not chase it.
+        if (palette.contrast === 'more' && panel) {
+          const ratio = labelContrast(reading, panel);
+          if (ratio < 4.5) problems.push(`${label}: label contrast ${ratio.toFixed(2)}:1`);
+        }
       }
     }
   }

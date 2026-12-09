@@ -322,7 +322,9 @@ test('destructive labels and surfaces share one red per palette, darker only in 
   // and tints of 9.0.18; only the high-contrast palettes are tuned. Account
   // deletion rests on its 9.0.18 tint in the default palettes and on the
   // resting tint in high contrast. Since 2026-12-10 a hover and a press keep
-  // that tint and add a layer of the label colour, as on every dialog pill.
+  // that tint and add a layer of the label colour, as on every dialog pill:
+  // 8% hovered and 12% pressed, and in high contrast 8% pressed too, so the
+  // red label keeps 4.5:1 (button-state-model.test.ts).
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   for (const palette of [
@@ -331,24 +333,28 @@ test('destructive labels and surfaces share one red per palette, darker only in 
       contrast: 'normal',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [239, 68, 68, 0.1], leave: [255, 59, 48, 0.08] },
+      layers: { hover: 0.08, press: 0.12 },
     },
     {
       theme: 'light',
       contrast: 'normal',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [239, 68, 68, 0.1], leave: [255, 59, 48, 0.08] },
+      layers: { hover: 0.08, press: 0.12 },
     },
     {
       theme: 'dark',
       contrast: 'more',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [176, 0, 32, 0.24], leave: [176, 0, 32, 0.24] },
+      layers: { hover: 0.08, press: 0.08 },
     },
     {
       theme: 'light',
       contrast: 'more',
       color: 'rgb(164, 0, 29)',
       surfaces: { remove: [176, 0, 32, 0.16], leave: [176, 0, 32, 0.16] },
+      layers: { hover: 0.08, press: 0.08 },
     },
   ] as const) {
     const name = `${palette.theme} ${palette.contrast}`;
@@ -396,8 +402,8 @@ test('destructive labels and surfaces share one red per palette, darker only in 
     }
 
     // Account deletion through the hover gate: a mouse hover and a press over
-    // it keep the resting tint and show the label colour layer (8%, then
-    // 12%), while the label keeps the role.
+    // it keep the resting tint and show the label colour layer (8%, then 12%,
+    // or 8% again in high contrast), while the label keeps the role.
     await page.evaluate(() => document.documentElement.setAttribute('data-hover-pointer', ''));
     const remove = page.locator('.dialog-danger');
     const removeState = () =>
@@ -414,8 +420,8 @@ test('destructive labels and surfaces share one red per palette, darker only in 
     await remove.hover();
     const expected = palette.surfaces.remove;
     for (const [state, layer] of [
-      ['hover', 0.08],
-      ['press', 0.12],
+      ['hover', palette.layers.hover],
+      ['press', palette.layers.press],
     ] as const) {
       if (state === 'press') await page.mouse.down();
       await expect

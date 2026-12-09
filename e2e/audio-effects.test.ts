@@ -491,6 +491,15 @@ test.describe('Audio Effects', () => {
     await expect(volumeGroup).toHaveAttribute('aria-disabled', 'true');
     await expect(volumeSlider).toBeDisabled();
     await expect(muteButton).toBeDisabled();
+    // It looks as unavailable as the seek bar without media; the group keeps
+    // full strength for its focus ring and shows why a press does nothing.
+    const seekSlider = pair.guestPage.locator('#seek-slider');
+    await expect(seekSlider).toHaveAttribute('aria-disabled', 'true');
+    await expect(seekSlider).toHaveCSS('opacity', '0.38');
+    await expect(volumeSlider).toHaveCSS('opacity', '0.38');
+    await expect(muteButton).toHaveCSS('opacity', '0.38');
+    await expect(volumeGroup).toHaveCSS('opacity', '1');
+    await expect(volumeGroup).toHaveCSS('cursor', 'not-allowed');
 
     async function expectLockedFeedback(attempt: () => Promise<void>): Promise<void> {
       // A new visible toast must follow each attempt, not survive from the last one.
@@ -528,6 +537,9 @@ test.describe('Audio Effects', () => {
     await expect(volumeGroup).not.toHaveAttribute('title');
     await expect(volumeSlider).toBeEnabled();
     await expect(muteButton).toBeEnabled();
+    await expect(volumeSlider).toHaveCSS('opacity', '1');
+    await expect(muteButton).toHaveCSS('opacity', '1');
+    await expect(volumeGroup).not.toHaveCSS('cursor', 'not-allowed');
 
     const bounds = await volumeSlider.boundingBox();
     if (!bounds) throw new Error('The unlocked volume slider must have a pointer target');

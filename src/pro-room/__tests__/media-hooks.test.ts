@@ -2,15 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QueueItemId } from '../../types/index.ts';
 import {
   cancelProRoomPlaylistFilePreload,
+  cancelProRoomPlaylistFileResolution,
   captureProRoomMediaHookSession,
   handleProRoomFiles,
+  handleProRoomPlaylistSwitch,
   handleProRoomTrackMetadata,
   handleProRoomTrackMetadataForSession,
   handleProRoomTrackRemoval,
+  handleProRoomTrackReorder,
+  handleProRoomTrackTransfer,
   handleProRoomYouTubeForSession,
   hasProRoomPlaylistFilePreload,
   invalidateProRoomMediaHookSession,
   isProRoomMediaHookSessionCurrent,
+  isProRoomPersistentPlaylistFile,
   preloadProRoomPlaylistFile,
   registerProRoomMediaHooks,
   renewProRoomMediaHookSession,
@@ -35,19 +40,38 @@ function hooks(overrides: Partial<ProRoomMediaHooks>): ProRoomMediaHooks {
 afterEach(() => registerProRoomMediaHooks(null));
 
 describe('PRO room media self-preload seam', () => {
-  it('fails closed while invalidated and renews the preserved hooks under a fresh session', () => {
+  it('fails queue mutations closed while invalidated, keeps room file hooks live, and renews mutations under a fresh session', () => {
     const addFiles = vi.fn<ProRoomMediaHooks['addFiles']>(() => true);
     const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
     const updateTrackMetadata = vi.fn<ProRoomMediaHooks['updateTrackMetadata']>(() => true);
     const removeTracks = vi.fn<ProRoomMediaHooks['removeTracks']>(() => true);
+    const switchPlaylist = vi.fn<NonNullable<ProRoomMediaHooks['switchPlaylist']>>(() => true);
+    const transferTracks = vi.fn<NonNullable<ProRoomMediaHooks['transferTracks']>>(() => true);
+    const reorderTrack = vi.fn<ProRoomMediaHooks['reorderTrack']>(() => true);
     const resolved = Promise.resolve(new File(['owned'], 'owned.flac'));
+    const preloaded = Promise.resolve(new File(['warm'], 'warm.flac'));
     const resolveFile = vi.fn<ProRoomMediaHooks['resolveFile']>(() => resolved);
+    const preloadFile = vi.fn<NonNullable<ProRoomMediaHooks['preloadFile']>>(() => preloaded);
+    const hasPreloadedFile = vi.fn<NonNullable<ProRoomMediaHooks['hasPreloadedFile']>>(() => true);
+    const cancelPreload = vi.fn<NonNullable<ProRoomMediaHooks['cancelPreload']>>();
+    const handlesPersistentFile = vi.fn<NonNullable<ProRoomMediaHooks['handlesPersistentFile']>>(
+      () => true,
+    );
+    const cancelFileResolution = vi.fn<NonNullable<ProRoomMediaHooks['cancelFileResolution']>>();
     const mediaHooks = hooks({
       addFiles,
       addYouTube,
       updateTrackMetadata,
       removeTracks,
+      switchPlaylist,
+      transferTracks,
+      reorderTrack,
       resolveFile,
+      preloadFile,
+      hasPreloadedFile,
+      cancelPreload,
+      handlesPersistentFile,
+      cancelFileResolution,
     });
     registerProRoomMediaHooks(mediaHooks);
     const sessionA = captureProRoomMediaHookSession();
@@ -67,7 +91,9 @@ describe('PRO room media self-preload seam', () => {
     expect(handleProRoomFiles([new File(['stale'], 'stale.flac')])).toBe(false);
     expect(handleProRoomTrackMetadata(Q1, { name: 'Stale', title: 'Stale' })).toBe(false);
     expect(handleProRoomTrackRemoval([Q1])).toBe(false);
-    expect(resolveProRoomPlaylistFile(Q1)).toBeNull();
+    expect(handleProRoomPlaylistSwitch(1)).toBe(false);
+    expect(handleProRoomTrackTransfer([Q1], [1], 'copy')).toBe(false);
+    expect(handleProRoomTrackReorder(Q1, null, 1)).toBe(false);
     expect(handleProRoomYouTubeForSession(sessionA!, item, 'https://youtube.test/stale')).toBe(
       false,
     );
@@ -81,7 +107,24 @@ describe('PRO room media self-preload seam', () => {
     expect(addYouTube).not.toHaveBeenCalled();
     expect(updateTrackMetadata).not.toHaveBeenCalled();
     expect(removeTracks).not.toHaveBeenCalled();
-    expect(resolveFile).not.toHaveBeenCalled();
+    expect(switchPlaylist).not.toHaveBeenCalled();
+    expect(transferTracks).not.toHaveBeenCalled();
+    expect(reorderTrack).not.toHaveBeenCalled();
+
+    // Persistent file playback and its cancellation belong to the active room
+    // presence, not to the Google account transition in flight.
+    expect(resolveProRoomPlaylistFile(Q1)).toBe(resolved);
+    expect(preloadProRoomPlaylistFile(Q1)).toBe(preloaded);
+    expect(hasProRoomPlaylistFilePreload(Q1)).toBe(true);
+    expect(isProRoomPersistentPlaylistFile(Q1)).toBe(true);
+    cancelProRoomPlaylistFilePreload(Q1);
+    cancelProRoomPlaylistFileResolution();
+    expect(resolveFile).toHaveBeenCalledWith(Q1);
+    expect(preloadFile).toHaveBeenCalledWith(Q1);
+    expect(hasPreloadedFile).toHaveBeenCalledWith(Q1);
+    expect(handlesPersistentFile).toHaveBeenCalledWith(Q1);
+    expect(cancelPreload).toHaveBeenCalledWith(Q1);
+    expect(cancelFileResolution).toHaveBeenCalledOnce();
 
     expect(renewProRoomMediaHookSession(renewal)).toBe(true);
     const sessionB = captureProRoomMediaHookSession();
@@ -118,7 +161,29 @@ describe('PRO room media self-preload seam', () => {
 
   it('removes preserved hooks and pending renewal authority on register null', () => {
     const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
-    registerProRoomMediaHooks(hooks({ addYouTube }));
+    const resolveFile = vi.fn<ProRoomMediaHooks['resolveFile']>(() =>
+      Promise.resolve(new File(['owned'], 'owned.flac')),
+    );
+    const preloadFile = vi.fn<NonNullable<ProRoomMediaHooks['preloadFile']>>(() =>
+      Promise.resolve(new File(['warm'], 'warm.flac')),
+    );
+    const hasPreloadedFile = vi.fn<NonNullable<ProRoomMediaHooks['hasPreloadedFile']>>(() => true);
+    const handlesPersistentFile = vi.fn<NonNullable<ProRoomMediaHooks['handlesPersistentFile']>>(
+      () => true,
+    );
+    const cancelPreload = vi.fn<NonNullable<ProRoomMediaHooks['cancelPreload']>>();
+    const cancelFileResolution = vi.fn<NonNullable<ProRoomMediaHooks['cancelFileResolution']>>();
+    registerProRoomMediaHooks(
+      hooks({
+        addYouTube,
+        resolveFile,
+        preloadFile,
+        hasPreloadedFile,
+        handlesPersistentFile,
+        cancelPreload,
+        cancelFileResolution,
+      }),
+    );
     const renewal = invalidateProRoomMediaHookSession();
 
     registerProRoomMediaHooks(null);
@@ -126,7 +191,19 @@ describe('PRO room media self-preload seam', () => {
     expect(renewProRoomMediaHookSession(renewal)).toBe(false);
     expect(invalidateProRoomMediaHookSession()).toBeNull();
     expect(captureProRoomMediaHookSession()).toBeNull();
+    expect(resolveProRoomPlaylistFile(Q1)).toBeNull();
+    expect(preloadProRoomPlaylistFile(Q1)).toBeNull();
+    expect(hasProRoomPlaylistFilePreload(Q1)).toBe(false);
+    expect(isProRoomPersistentPlaylistFile(Q1)).toBe(false);
+    cancelProRoomPlaylistFilePreload(Q1);
+    cancelProRoomPlaylistFileResolution();
     expect(addYouTube).not.toHaveBeenCalled();
+    expect(resolveFile).not.toHaveBeenCalled();
+    expect(preloadFile).not.toHaveBeenCalled();
+    expect(hasPreloadedFile).not.toHaveBeenCalled();
+    expect(handlesPersistentFile).not.toHaveBeenCalled();
+    expect(cancelPreload).not.toHaveBeenCalled();
+    expect(cancelFileResolution).not.toHaveBeenCalled();
   });
 
   it('does not let a stale renewal disturb a newly registered runtime', () => {

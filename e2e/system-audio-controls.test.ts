@@ -302,6 +302,123 @@ test('sharing surfaces do not acquire hover merely by expanding under a stationa
   await expect(media).toHaveCSS('background-color', colors.hover);
 });
 
+/** A pill's press: an even 0.97 shrink about its centre (owner request 2026-12-09). */
+const PILL_PRESS = /^matrix\(0\.97, 0, 0, 0\.97, 0, 0\)$/u;
+
+test('a press held on Stop sharing through the merge shrinks it, and the next pointer move releases the hover lock onto its press tint', async ({
+  page,
+}) => {
+  await injectPeerServer(page);
+  await installSyntheticSystemAudio(page);
+  await useAnonymousAccountSession(page);
+  await setupHostAndStart(page);
+  await navigateToTab(page, 'play');
+  const row = page.locator('.play-action-buttons');
+  const media = page.locator('#btn-media-source');
+  const sync = page.locator('#btn-sync');
+  const syncBox = await sync.boundingBox();
+  if (!syncBox) throw new Error('Sync must be visible before sharing');
+  // Inside Sync's half, near the gap: Stop grows over it early in the merge.
+  const leftPoint = { x: syncBox.x + syncBox.width * 0.85, y: syncBox.y + syncBox.height / 2 };
+
+  await media.click();
+  await expect(page.locator('#media-source-overlay')).toBeFocused();
+  await page.locator('#btn-system-audio').focus();
+  // The picker closes in a cross-fade that takes pointer input for about as
+  // long as the 350 ms merge. Shorten only that cross-fade, so a press can
+  // reach Stop while it still grows over Sync's half.
+  await page.addStyleTag({
+    content:
+      '::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*), ::view-transition-image-pair(*) { animation-duration: 1ms !important; animation-delay: 0s !important; }',
+  });
+  await page.mouse.move(leftPoint.x, leftPoint.y);
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('data-sharing', 'true');
+  // As soon as a press at the point reaches the growing Stop.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(({ x, y }) => {
+          if ((document as { activeViewTransition?: unknown }).activeViewTransition) return false;
+          const hit = document.elementFromPoint(x, y);
+          return hit !== null && document.getElementById('btn-media-source')!.contains(hit);
+        }, leftPoint),
+      { intervals: [10] },
+    )
+    .toBe(true);
+  expect(
+    await row.getAttribute('data-morphing'),
+    'the press must start while Stop still grows over Sync',
+  ).toBe('true');
+  await page.mouse.down();
+  // The press shrinks Stop while its width runs; the merge measures the row,
+  // which a child's transform does not change.
+  await expect(media).toHaveCSS('transform', PILL_PRESS);
+  await expect(row).not.toHaveAttribute('data-morphing', 'true');
+  const colors = await row.evaluate((element) => {
+    const probe = document.createElement('span');
+    element.appendChild(probe);
+    const resolve = (token: string) => {
+      probe.style.backgroundColor = `var(${token})`;
+      return getComputedStyle(probe).backgroundColor;
+    };
+    const result = { stopHover: resolve('--play-action-stop-hover') };
+    probe.remove();
+    return result;
+  });
+  // A held press does not move the pointer: Stop appeared under it, so the
+  // lock may still hold. The next 1px move is fresh intent and releases it.
+  await page.mouse.move(leftPoint.x + 1, leftPoint.y);
+  await expect(row).not.toHaveAttribute('data-hover-locked', 'true');
+  await expect(media).toHaveCSS('background-color', colors.stopHover);
+  await expect(media).toHaveCSS('transform', PILL_PRESS);
+  // Release away from Stop, so the share stays on.
+  const rowBox = (await row.boundingBox())!;
+  await page.mouse.move(leftPoint.x, rowBox.y - 40);
+  await page.mouse.up();
+  await expect(row).toHaveAttribute('data-sharing', 'true');
+  await expect(media).toHaveCSS('transform', 'none');
+  await media.click();
+  await expect.poll(async () => (await readSyntheticSystemAudio(page)).activeCaptures).toBe(0);
+});
+
+test('a press held on Sync shrinks the button inside an unchanged row', async ({ page }) => {
+  await injectPeerServer(page);
+  await useAnonymousAccountSession(page);
+  await setupHostAndStart(page);
+  await uploadFixtures(page, ['test01']);
+  await waitForPlaylistCount(page, 1);
+  await waitForFilePlaybackReady(page);
+  await navigateToTab(page, 'play');
+  const row = page.locator('.play-action-buttons');
+  const sync = page.locator('#btn-sync');
+  await expect(sync).toHaveAttribute('aria-disabled', 'false');
+  const geometry = () =>
+    row.evaluate((element) => {
+      const syncButton = element.querySelector<HTMLElement>('#btn-sync')!;
+      const mediaButton = element.querySelector<HTMLElement>('#btn-media-source')!;
+      return {
+        row: element.getBoundingClientRect().width,
+        rowLayout: (element as HTMLElement).offsetWidth,
+        syncLayout: syncButton.offsetWidth,
+        mediaLayout: mediaButton.offsetWidth,
+        media: mediaButton.getBoundingClientRect().width,
+      };
+    });
+  await sync.hover();
+  const before = await geometry();
+  await page.mouse.down();
+  await expect(sync).toHaveCSS('transform', PILL_PRESS);
+  // Only Sync's painted box shrinks; the row and both layout widths hold.
+  expect(await geometry()).toEqual(before);
+  // Release away from Sync, so the press opens nothing.
+  const box = (await row.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 4, box.y - 40);
+  await page.mouse.up();
+  await expect(sync).toHaveCSS('transform', 'none');
+  await expect(page.locator('#manual-sync-overlay')).not.toHaveClass(/\bshow\b/u);
+});
+
 async function readControlAvailability(page: Page) {
   return page.evaluate(
     (ids) =>

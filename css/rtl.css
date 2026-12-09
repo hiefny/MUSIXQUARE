@@ -135,6 +135,13 @@
     transform: translateX(13px);
   }
 
+  /* Mirror the volume's 1px nudge toward the transport too, so the volume
+ * ends 1px inside the seek rail's left end, as it ends 1px inside its right
+ * end left to right. No media query or state moves the group otherwise. */
+  html[dir='rtl'] .vol-group-playback {
+    transform: translateX(1px);
+  }
+
   /* Point the speaker toward its mirrored volume rail in both player surfaces. */
   html[dir='rtl'] .volume-icon-button .volume-icon {
     transform: scaleX(-1);
@@ -204,5 +211,21 @@
       left: 16px;
       right: 29px;
     }
+  }
+
+  /* A cut status's count ends its second line, on the left in right-to-left
+     text. */
+  html[dir='rtl'] .header-loading-text-words::before {
+    float: left;
+  }
+
+  html[dir='rtl'] .header-loading-text-room {
+    float: left;
+    clear: left;
+  }
+
+  html[dir='rtl'] .header-loading-text-count {
+    right: auto;
+    left: 0;
   }
 }

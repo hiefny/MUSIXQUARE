@@ -118,6 +118,8 @@ test.describe('RTL player layout', () => {
 
 test.describe('Playback controls in the authored application layout', () => {
   for (const viewport of [
+    // The narrowest phones: the volume must still end where the seek rail ends.
+    { width: 320, height: 568 },
     { width: 360, height: 800 },
     { width: 390, height: 844 },
     { width: 1280, height: 900 },
@@ -184,6 +186,7 @@ test.describe('Playback controls in the authored application layout', () => {
             seekRight: seek.right,
             volumeLeft: volume.left,
             volumeRight: volume.right,
+            volumeSliderLeft: bounds('#volume-slider').left,
             volumeSliderRight: bounds('#volume-slider').right,
             separation:
               getComputedStyle(document.documentElement).direction === 'rtl'
@@ -227,10 +230,16 @@ test.describe('Playback controls in the authored application layout', () => {
             Math.abs(layout.volumeSliderRight - layout.seekRight + layout.scale),
           ).toBeLessThanOrEqual(0.75);
         } else {
-          // The localized row and volume mirror, while transport keeps its temporal order.
-          expect(Math.abs(layout.volumeLeft - layout.seekLeft + layout.scale)).toBeLessThanOrEqual(
+          // The localized row and volume mirror, while transport keeps its
+          // temporal order. So does the volume's outer edge: left to right
+          // it ends 1px inside the seek rail's right end, so here it ends
+          // 1px inside the rail's left end, never past it.
+          expect(Math.abs(layout.volumeLeft - layout.seekLeft - layout.scale)).toBeLessThanOrEqual(
             0.75,
           );
+          expect(
+            Math.abs(layout.volumeSliderLeft - layout.seekLeft - layout.scale),
+          ).toBeLessThanOrEqual(0.75);
           // The mirror of the left-to-right previous glyph: next ends 3px inside the rail.
           expect(
             Math.abs(layout.seekRight - layout.glyphRight - 3 * layout.scale),

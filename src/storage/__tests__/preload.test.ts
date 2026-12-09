@@ -494,6 +494,7 @@ describe('preload MIME preservation', () => {
       <header id="main-header">
         <span id="header-loading-text"></span>
         <span id="header-progress-bg"></span>
+        <span id="header-progress"></span>
       </header>
     `;
     const hostConn = {
@@ -553,6 +554,7 @@ describe('preload MIME preservation', () => {
       <header id="main-header">
         <span id="header-loading-text"></span>
         <span id="header-progress-bg"></span>
+        <span id="header-progress"></span>
       </header>
     `;
     const hostConn = {
@@ -1516,6 +1518,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
       <header id="main-header">
         <span id="header-loading-text"></span>
         <span id="header-progress-bg"></span>
+        <span id="header-progress"></span>
       </header>
     `;
     hostConn = {
@@ -1773,6 +1776,7 @@ describe('PLAY_PRELOADED exact track identity', () => {
         <header id="main-header">
           <span id="header-loading-text"></span>
           <span id="header-progress-bg"></span>
+          <span id="header-progress"></span>
         </header>
       `;
       const hostConn = makeHostConnection();

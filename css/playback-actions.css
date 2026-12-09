@@ -163,19 +163,35 @@
     fill: currentColor;
   }
 
-  /* Moving hit areas must not introduce a separate pressed/hover geometry. */
-  :where(html[data-hover-pointer]) .play-action-buttons :is(#btn-sync, #btn-media-source):hover,
-  .play-action-buttons :is(#btn-sync, #btn-media-source):active {
+  /* Hover raises the surface and never moves the button: Sync and Media
+     share one grid cell and merge into Stop sharing, which tracks the
+     pointer against the row's two halves, and a lift would move a button off
+     its half. A press shrinks the whole button like every other pill (0.97):
+     the merge sizes the halves from the row, which a button's transform does
+     not change. */
+  :where(html[data-hover-pointer]) .play-action-buttons :is(#btn-sync, #btn-media-source):hover {
     background: var(--surface-3);
     transform: none;
     box-shadow: none;
   }
 
+  .play-action-buttons :is(#btn-sync, #btn-media-source):active {
+    background: var(--surface-3);
+    transform: scale(0.97);
+    box-shadow: none;
+  }
+
+  /* An unavailable button (aria-disabled, as a syncing Sync is too) keeps
+     its resting surface and size; its click explains why. */
   :where(html[data-hover-pointer])
     .play-action-buttons
-    :is(#btn-sync, #btn-media-source)[aria-disabled='true']:hover,
+    :is(#btn-sync, #btn-media-source)[aria-disabled='true']:hover {
+    background: var(--play-action-surface);
+  }
+
   .play-action-buttons :is(#btn-sync, #btn-media-source)[aria-disabled='true']:active {
     background: var(--play-action-surface);
+    transform: none;
   }
 
   @media (min-width: 1280px) and (min-height: 720px) {
@@ -209,7 +225,8 @@
     transition:
       width var(--play-action-shape-duration) var(--play-action-geometry),
       opacity var(--play-action-fade-duration) var(--play-action-fade),
-      background-color var(--play-action-shape-duration) var(--play-action-geometry);
+      background-color var(--play-action-shape-duration) var(--play-action-geometry),
+      transform 0.2s var(--play-action-fade);
   }
 
   .play-action-buttons :is(#btn-sync, #btn-media-source) > span {
@@ -288,10 +305,15 @@
     background: var(--play-action-stop-surface);
   }
 
-  /* A press shows the hover surface too, so a tap on Stop still answers. */
+  /* A press keeps the hover tint (no deeper step, as in 9.0.18) and shrinks
+     with the pill press of the components layer, so a tap on Stop still
+     answers. */
   :where(html[data-hover-pointer])
     .play-action-buttons[data-sharing='true']:not([data-hover-locked])
-    #btn-media-source:hover,
+    #btn-media-source:hover {
+    background: var(--play-action-stop-hover);
+  }
+
   .play-action-buttons[data-sharing='true']:not([data-hover-locked]) #btn-media-source:active {
     background: var(--play-action-stop-hover);
   }

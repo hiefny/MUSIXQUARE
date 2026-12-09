@@ -3,6 +3,11 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  applyAccountSession,
+  setAccountAnonymous,
+  setAccountLoading,
+} from '../../account/state.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
 import { t } from '../../i18n/index.ts';
@@ -20,7 +25,11 @@ import {
   type ProRoomSystemAudioState,
 } from '../contracts.ts';
 import { requestProRoomLeave } from '../lifecycle-hook.ts';
-import { resolveProRoomPlaylistFile } from '../media-hooks.ts';
+import {
+  captureProRoomMediaHookSession,
+  handleProRoomFiles,
+  resolveProRoomPlaylistFile,
+} from '../media-hooks.ts';
 import { ProRoomMediaTransfer } from '../media-transfer.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
 import * as serverClock from '../network-bridge.ts';
@@ -331,6 +340,7 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     document.body.innerHTML = `
       <header id="main-header">
         <div id="header-progress-bg"></div>
+        <div id="header-progress"></div>
         <div id="header-loading-text"><span class="header-loading-text-content"></span></div>
       </header>
     `;
@@ -455,6 +465,8 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     requestProRoomLeave();
     await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
     await settle();
+    setAccountAnonymous(false);
+    setAccountLoading();
     registerProPlaybackMediaEndpoint(null);
     for (const spy of restoreSpies.splice(0).reverse()) spy.mockRestore();
     resetState();
@@ -523,6 +535,43 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     expect(states.indexOf(t('pro.downloading'))).toBeGreaterThan(
       states.indexOf(t('pro.connecting_server')),
     );
+    expect(connectingOpens()).toBe(1);
+  });
+
+  it('starts downloading the room file on a signed-in entry while account attachment is still in flight, keeping queue mutations closed', async () => {
+    const attachGate = deferred<ProRoomSnapshot>();
+    const attach = vi
+      .spyOn(ProRoomApiClient.prototype, 'attachCurrentAccount')
+      .mockImplementation(() => attachGate.promise);
+    const renewLease = vi
+      .spyOn(ProRoomApiClient.prototype, 'renewCurrentAccountLease')
+      .mockResolvedValue({ leaseExpiresAtMs: Date.now() + 120_000 });
+    const reconfigure = vi
+      .spyOn(ServerProRoomNetworkBridge.prototype, 'reconfigure')
+      .mockResolvedValue(undefined);
+    restoreSpies.push(attach, renewLease, reconfigure);
+
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: 'Joining listener', profileComplete: true },
+      statsScope: 'a'.repeat(43),
+    });
+    downloadGate = deferred<File>();
+
+    await join();
+    await vi.waitFor(() => expect(attach).toHaveBeenCalledOnce());
+    // Account attachment is still pending, so account-bound mutation hooks stay closed,
+    expect(captureProRoomMediaHookSession()).toBeNull();
+    expect(handleProRoomFiles([new File(['new'], 'new.flac')])).toBe(false);
+    // while the room's persistent file download starts at once and takes over the header loader.
+    await vi.waitFor(() => expect(download()).toHaveBeenCalledOnce());
+    expect(header()).toEqual(downloading());
+
+    downloadGate.resolve(TRACK);
+    await vi.waitFor(() => expect(header().loading).toBe(false));
+    attachGate.resolve(room);
+    await vi.waitFor(() => expect(captureProRoomMediaHookSession()).not.toBeNull());
     expect(connectingOpens()).toBe(1);
   });
 

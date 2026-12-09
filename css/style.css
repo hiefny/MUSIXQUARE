@@ -912,14 +912,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: none !important;
   }
 
-  /* Header loading progress */
+  /* Header loading progress. The fill is one box in every palette, scaled
+     by src/ui/toast.ts, with no colour of its own, and opaque while loading:
+     its marks below paint. A palette never changes its opacity, so a
+     contrast change during a load starts no 0.4s fade of it. */
   .header-progress-bg {
     position: absolute;
     top: 0;
     left: 0;
     bottom: 0;
     width: 100%;
-    background-color: var(--primary);
     opacity: 0;
     z-index: 1;
     transform: scaleX(0);
@@ -930,7 +932,64 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   header.loading .header-progress-bg {
+    opacity: 1;
+  }
+
+  /* The fill's two marks. Its ::before, the faint wash, is the primary
+     colour at 0.15 over the fill's box in every palette. Its ::after is a
+     solid 4px bar that grows with the same progress, which more contrast
+     and forced colors switch on (owner decision 2026-12-08); the default
+     palettes leave it without content. Both marks lie inside the fill, so
+     its scale sets their width and its origin the edge they grow from,
+     right-to-left included, and nothing else moves them. The bar runs along
+     the header's bottom edge, below the status, which stays centred in the
+     header's 60px row whether it takes one line or two; the compact sidebar
+     moves it under the status rail. */
+  .header-progress-bg::before,
+  .header-progress-bg::after {
+    position: absolute;
+    right: 0;
+    left: 0;
+    background-color: var(--primary);
+  }
+
+  .header-progress-bg::before {
+    content: '';
+    top: 0;
+    bottom: 0;
     opacity: 0.15;
+  }
+
+  .header-progress-bg::after {
+    bottom: 0;
+    height: 4px;
+  }
+
+  /* The progress bar screen readers hear while a loader shows: src/ui/toast.ts
+     gives it its role and value, and the fill beside it only paints. It lies
+     over the fill's full extent and is never transformed, so its box keeps
+     its size and place whatever the value: NVDA tracks a bar's value by where
+     its box is centred, and the scaled fill's box, empty at 0, was offscreen
+     to it. It paints nothing in any palette and stays below the logo, the
+     account pill and Help. Like the fill, it takes no pointer, and Chromium's
+     accessibility hit test skips a box that takes none (measured through
+     Windows hit tests; TalkBack in Chrome asks the same one): exploring the
+     header by touch, or with NVDA's mouse tracking, finds the header, not the
+     bar, as it did before the bar. Swiping and browse mode reach it. Reaching
+     it by touch would need the header content above it (.header-safe-content)
+     to let pointers through everywhere but its controls. Its z-index is below
+     the fill's, so it is painted before the fill: the fill is its own
+     compositing layer (will-change), and an empty box painted over it got a
+     layer of its own, the controls painted after it joined that layer, and
+     the account pill's edge and text shifted by a colour level or two. */
+  .header-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 0;
+    pointer-events: none;
   }
 
   /* Shared indeterminate loader: Google's Material circular progress
@@ -1355,7 +1414,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The app wordmarks are sized and aligned by their letters' box (viewBox
-     43 12 214 24 or the PRO 43 12 170 24); the header heights and the setup
+     43 12 214 24 or the PRO 43 12 169 24); the header heights and the setup
      screen's optical offsets read that box. The Q's tail (to y 38) and the R's
      leg (to y 36.4) hang below it, and an svg clips by default, so each
      wordmark carries overflow="visible" in its own markup (a copy keeps it)
@@ -1384,7 +1443,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .header-pro-suffix {
-    opacity: 0.5;
+    fill-opacity: 0.5;
   }
 
   /* The guided demo is synchronized by the standard-room P2P coordinator.
@@ -1525,7 +1584,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the logo beside the label-weight account pill. */
     font-weight: var(--font-weight-label);
     color: var(--text-main);
-    white-space: nowrap;
+    /* Two 18px lines fit the 60px header row and the compact sidebar's 54px
+       rail; the line motion in src/ui/toast.ts reads one line's height. */
+    line-height: 18px;
+    overflow-wrap: normal;
     overflow: hidden;
 
     transform: translateY(100%);
@@ -1546,15 +1608,90 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Apply ellipsis to a real flex child. Direct text becomes an anonymous
-     flex item in Chromium, where text-overflow does not paint the ellipsis. */
+     flex item in Chromium, where text-overflow does not paint the ellipsis.
+     A status that does not fit one line wraps between words to a second,
+     and a longer one ends with an ellipsis on the second line: in the
+     compact sidebar, whose 155px rail cuts most translated status copy
+     (owner decision 2026-12-06), and in the phone and wide header rows
+     (owner request 2026-12-08). The lines sit in the middle of the box,
+     where one line sits. The header fill shows progress, so no status
+     carries a percent; only the upload statuses, PRO and Standard, count
+     files: the PRO ones end in their count, and the Standard operator one
+     names the file after it. */
   .header-loading-text-content {
-    display: block;
+    display: -webkit-box;
     flex: 1 1 auto;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
-    white-space: nowrap;
+    white-space: normal;
     text-overflow: ellipsis;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Korean may break between any two syllables. Keep its words whole, as
+     the setup titles do (owner decision 2026-10-29). Japanese and Chinese
+     keep their usual breaks, as dialog copy does: keep-all would leave
+     them no break inside a status. */
+  html:lang(ko) .header-loading-text-content {
+    word-break: keep-all;
+  }
+
+  /* A status that ends in a count keeps the count whole when it would be
+     cut (owner decision 2026-12-08): src/ui/toast.ts writes this layout only
+     then, so a status that fits keeps its plain text and looks as before.
+     The words show from data-words: as many as the two lines take, ending
+     in the ellipsis src/ui/toast.ts writes there, as WebKit's clamp puts its
+     own under a right-to-left count. An empty float one 18px line tall
+     holds the first line clear, so the room for the count, which clears it,
+     takes the end of the second line: the first line keeps its full width,
+     and the words end before the room. A word that does not fit beside the
+     room breaks there instead of leaving the line empty. The count shows
+     over its room, the space before it included, at the end of the second
+     line even when the words take one. */
+  .header-loading-text-content[data-status-count] {
+    position: relative;
+    min-height: 36px;
+  }
+
+  .header-loading-text-words {
+    display: block;
+    overflow-wrap: break-word;
+  }
+
+  .header-loading-text-words::before {
+    content: '';
+    float: right;
+    width: 0;
+    height: 18px;
+  }
+
+  .header-loading-text-words::after {
+    content: attr(data-words);
+  }
+
+  .header-loading-text-room {
+    float: right;
+    clear: right;
+    visibility: hidden;
+    white-space: pre;
+  }
+
+  .header-loading-text-room::before {
+    content: attr(data-count);
+  }
+
+  .header-loading-text-count {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    white-space: pre;
+  }
+
+  .header-loading-text-count::before {
+    content: attr(data-count);
   }
 
   /* --- Loading Active State (Applied to <header>) --- */
@@ -1563,15 +1700,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   header.loading .app-logo.header-default-content {
     transform: translateY(-150%);
     opacity: 0;
-  }
-
-  /* Keep loader status visually stable on phones. Long translated messages
-     and file names stay on one line and use the base ellipsis treatment. */
-  @media (max-width: 719.98px) {
-    .header-loading-text {
-      overflow-wrap: normal;
-      line-height: 18px;
-    }
   }
 
   /* Header actions participate in the header's flex layout. */
@@ -1621,6 +1749,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .role-badge.account-authenticated {
     background: var(--primary-filled);
     color: white;
+  }
+
+  /* The header badge hovers and presses on --surface-3 while it is grey
+     (signed out); blue, it keeps its fill. Either way a press shrinks it
+     like the other small pills (0.94). */
+  :where(html[data-hover-pointer]) #role-badge:not(.account-authenticated):not(.pro-equal):hover {
+    background: var(--surface-3);
+  }
+
+  #role-badge:not(.account-authenticated):not(.pro-equal):active {
+    background: var(--surface-3);
+  }
+
+  #role-badge:active {
+    transform: scale(0.94);
   }
 
   .tab-content {
@@ -1912,7 +2055,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: transparent;
   }
 
-  .tab-action-btn:active::before {
+  /* An off circle hovers and presses on --surface-3. An on circle keeps
+     its blue, and one a guest cannot use (aria-disabled) keeps its grey. */
+  :where(html[data-hover-pointer])
+    .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):hover::before {
+    background: var(--surface-3);
+  }
+
+  .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):active::before {
     background: var(--surface-3);
   }
 
@@ -2297,6 +2447,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --range-fill: var(--range-fill-active);
   }
 
+  /* An unavailable seek bar (aria-disabled: no media, or a guest without
+     playback control) stays focusable and keeps its resting track under a
+     press, and under the drag mark src/ui/range-drag.ts still sets on it. */
+  input[type='range'][aria-disabled='true']:active,
+  input[type='range'][aria-disabled='true'].is-dragging {
+    --range-fill: var(--range-fill-idle);
+  }
+
   input[type='range']::-webkit-slider-runnable-track {
     width: 100%;
     height: 6px;
@@ -2335,6 +2493,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   input[type='range']:active::-moz-range-track,
   input[type='range'].is-dragging::-moz-range-track {
     height: 8px;
+  }
+
+  input[type='range'][aria-disabled='true']:active::-webkit-slider-runnable-track,
+  input[type='range'][aria-disabled='true'].is-dragging::-webkit-slider-runnable-track {
+    height: 6px;
+  }
+
+  input[type='range'][aria-disabled='true']:active::-moz-range-track,
+  input[type='range'][aria-disabled='true'].is-dragging::-moz-range-track {
+    height: 6px;
   }
 
   input[type='range']::-webkit-slider-thumb {
@@ -2400,7 +2568,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     justify-content: flex-start;
     align-items: center;
-    gap: 16px;
+    /* A phone narrower than 328px cannot fit the 184px transport, a 16px gap
+       and an 80px volume inside the column's 2 x 24px padding, so there the
+       gap gives way first, down to 4px: 312px = 2 x 24 + 184 + 80. The
+       transport paints 13px before its box and the volume 1px, so even 4px
+       shows 16px between them. Every wider screen keeps the full 16px. */
+    gap: clamp(4px, 100vw - 312px, 16px);
     margin: 6px 0 0;
     width: 100%;
   }
@@ -2418,9 +2591,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     gap: 8px;
     margin-inline-start: auto;
+    /* No floor: below 316px, where even the 4px gap leaves less than 80px,
+       the rail gives up length instead of pushing the volume past the end
+       of the seek rail and off the screen. */
     width: 100px;
-    min-width: 80px;
-    /* Optical optimization: nudge the volume group 1px left for visual balance. */
+    /* Optical optimization: nudge the volume group 1px left for visual
+       balance. css/rtl.css mirrors it for right to left. */
     transform: translateX(-1px);
   }
 
@@ -2434,6 +2610,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Keep locked volume attempts reachable through the group's explanation. */
   .vol-group-playback > :disabled {
     pointer-events: none;
+  }
+
+  /* A volume that settings sync locks looks as unavailable as the seek bar
+     without media (owner request 2026-12-08): its speaker and rail fade to
+     the same 0.38, here and in the demo pill, whose speaker would otherwise
+     take the pill's own 0.45. The group itself keeps full strength, so the
+     ring of the keyboard focus it takes while locked does not fade, and it
+     shows the cursor while a press on it explains the lock. */
+  .vol-group-playback[aria-disabled='true'],
+  .demo-inline-volume[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  .vol-group-playback[aria-disabled='true'] > :disabled,
+  .demo-inline-volume[aria-disabled='true'] > :disabled {
+    opacity: 0.38;
   }
 
   #volume-slider {
@@ -3804,6 +3996,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
+  /* The grey Cancel circle hovers and presses on --surface-3, with the
+     bar's own 0.94 press. */
+  :where(html[data-hover-pointer]) .playlist-selection-cancel:hover {
+    background: var(--surface-3);
+  }
+
+  .playlist-selection-cancel:active {
+    background: var(--surface-3);
+  }
+
   /* While picking, the number column is part of the row: a tap there selects
      the row like the rest of it does. */
   .playlist-ul.has-removal-selection .playlist-reorder-handle {
@@ -4366,6 +4568,35 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #demo-overlay
     .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):hover {
     background: var(--surface-3);
+  }
+
+  /* A press shrinks every chip like a pill (0.97) and darkens an unselected
+     one to its hover surface; a selected chip keeps its tint. */
+  #tab-settings .ch-opt:not(.active):not(.selected):active,
+  #demo-overlay .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):active {
+    background: var(--surface-3);
+  }
+
+  #tab-settings .ch-opt:active,
+  #demo-overlay .ch-opt.demo-choice:active {
+    transform: scale(0.97);
+  }
+
+  /* A locked group (effects only room admins may change) shows no hover and
+     no press; a tap still explains the lock with a toast. */
+  :where(html[data-hover-pointer])
+    #tab-settings
+    .host-ctrl-locked
+    .ch-opt:not(.active):not(.selected):hover {
+    background: var(--surface-2);
+  }
+
+  #tab-settings .host-ctrl-locked .ch-opt:not(.active):not(.selected):active {
+    background: var(--surface-2);
+  }
+
+  #tab-settings .host-ctrl-locked .ch-opt:active {
+    transform: none;
   }
 
   .ch-opt.active svg,
@@ -4942,6 +5173,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .btn-copy-invite-link:active {
     background: var(--surface-3);
     transform: scale(0.97);
+  }
+
+  /* While the room reconnects (aria-disabled) the button keeps its size. */
+  .btn-copy-invite-link[aria-disabled='true']:active {
+    transform: none;
   }
 
   .btn-copy-invite-link[data-mode='recover'],
@@ -7001,8 +7237,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     min-width: 100px;
     transition:
+      background-color 0.18s ease,
       transform 0.2s,
       box-shadow 0.2s;
+  }
+
+  /* A grey secondary action (Sign out, Cancel, Stay, Later) hovers and
+     presses on --surface-3 like every grey pill, and stays as it is while it
+     cannot be used. Account deletion keeps its own tints (below). */
+  :where(html[data-hover-pointer])
+    .dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--surface-3);
   }
 
   /* Destructive secondary action (account deletion). Only the colors change:
@@ -7023,9 +7268,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--control-danger-dialog-hover);
   }
 
-  .dialog-secondary:active {
+  .dialog-secondary:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(0.97);
     box-shadow: none;
+  }
+
+  .dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):active {
+    background: var(--surface-3);
   }
 
   /* After the hover rule with the same specificity, so a hovered press
@@ -7061,7 +7310,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  .dialog-primary:active {
+  .dialog-primary:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(0.97);
   }
 
@@ -7478,7 +7727,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background 0.2s;
   }
 
-  .btn-ob-icon:active {
+  :where(html[data-hover-pointer]) .btn-ob-icon:not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--surface-3);
+  }
+
+  .btn-ob-icon:not(:disabled):not([aria-disabled='true']):active {
     background: var(--surface-3);
     transform: scale(0.97);
   }
@@ -7742,7 +7995,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.2s ease;
   }
 
-  :where(html[data-hover-pointer]) .setup-qr-scan-button:hover,
+  :where(html[data-hover-pointer]) .setup-qr-scan-button:not(:disabled):hover,
   :where(html:not([data-keyboard-navigation='off'])) .setup-qr-scan-button:focus-visible {
     background: var(--surface-2);
     color: var(--primary);
@@ -8002,16 +8255,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow-y: auto;
   }
 
-  :where(html[data-hover-pointer]) .btn-ob-secondary:hover {
+  :where(html[data-hover-pointer])
+    .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):hover {
     background: var(--surface-3);
   }
 
-  .btn-ob-primary:active,
-  .btn-ob-secondary:active {
+  .btn-ob-primary:not(:disabled):not([aria-disabled='true']):active,
+  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(0.97);
   }
 
-  .btn-ob-secondary:active {
+  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):active {
     background: var(--surface-3);
   }
 
@@ -9572,6 +9826,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 2;
   }
 
+  /* The nudges and Reset hover on the surface their press already uses. */
+  :where(html[data-hover-pointer]) .sync-nudge-btn:hover,
+  :where(html[data-hover-pointer]) .sync-reset-btn:hover {
+    background: var(--surface-3);
+  }
+
   .sync-nudge-btn:active {
     transform: scale(0.94);
     background: var(--surface-3);
@@ -9857,7 +10117,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: transform 0.2s;
   }
 
-  .demo-play-button:active,
+  .demo-play-button:not(:disabled):active,
   .demo-settings-button:active {
     transform: scale(0.92);
   }
@@ -10276,7 +10536,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     transition:
       color 0.2s,
-      background 0.2s;
+      background 0.2s,
+      transform 0.2s;
   }
 
   .demo-role-segmented button[aria-pressed='true'] {
@@ -10287,6 +10548,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html[data-hover-pointer]) .demo-role-segmented button:not([aria-pressed='true']):hover {
     background: var(--surface-3);
+  }
+
+  /* Pressed like the chips: the hover's own step and the 0.97 shrink. */
+  .demo-role-segmented button:not([aria-pressed='true']):active {
+    background: var(--surface-3);
+  }
+
+  .demo-role-segmented button:active {
+    transform: scale(0.97);
   }
 
   .demo-role-segmented svg {
@@ -10607,6 +10877,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-step-next.is-final svg {
     display: none;
+  }
+
+  /* A step you are not on hovers and presses on --surface-3. The current
+     step keeps its tint and Next keeps its blue. */
+  :where(html[data-hover-pointer])
+    .demo-step-nav
+    button:not(.demo-step-next):not(.active):not(.is-collapsing):hover {
+    background: var(--surface-3);
+  }
+
+  .demo-step-nav button:not(.demo-step-next):not(.active):not(.is-collapsing):active {
+    background: var(--surface-3);
   }
 
   .demo-step-nav button:active {
@@ -10935,6 +11217,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.5;
   }
 
+  /* An option this device cannot use (System audio outside desktop
+     Chromium) is dimmed, and its press only shows a toast that says why. Like
+     every unavailable button it keeps its resting surface, label and size
+     under a hover and a press. The id keeps these above the light hover and
+     press; the reduced-motion press below leaves it out. */
+  :where(html[data-hover-pointer]) #media-source-overlay .file-select-btn.unsupported:hover {
+    background: var(--play-action-surface);
+    transform: none;
+    box-shadow: none;
+  }
+
+  #media-source-overlay .file-select-btn.unsupported:active {
+    background: var(--play-action-surface);
+    color: var(--text-sub);
+    transform: none;
+  }
+
   .file-select-btn span {
     flex: 1;
     min-width: 0;
@@ -11077,17 +11376,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Light Mode — hover/active for surface-2 buttons */
   :where(html[data-hover-pointer])[data-theme='light'] .chat-preview-btn:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .file-select-btn:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='copy']:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='expired']:hover {
+  :where(html[data-hover-pointer])[data-theme='light'] .file-select-btn:hover {
     background: #f0f0f0;
   }
 
   [data-theme='light'] .chat-preview-btn:active,
-  [data-theme='light'] .file-select-btn:active,
+  [data-theme='light'] .file-select-btn:active {
+    background: #e8e8e8;
+  }
+
+  /* The invite pill rests on the grey --surface-2, where #f0f0f0 showed no
+     change, so it hovers and presses on --surface-3 like the other grey
+     pills in light too. Expiry keeps the copy look (owner decision
+     2026-10-24). */
+  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='copy']:hover,
+  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='expired']:hover {
+    background: var(--surface-3);
+  }
+
   [data-theme='light'] .btn-copy-invite-link[data-mode='copy']:active,
   [data-theme='light'] .btn-copy-invite-link[data-mode='expired']:active {
-    background: #e8e8e8;
+    background: var(--surface-3);
   }
 
   #btn-sync svg,
@@ -11227,8 +11536,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform: none;
     }
 
-    #media-source-overlay .file-select-btn:active {
-      transform: none;
+    /* A press still shrinks like every other pill, at once. Its two :not()
+       checks lift it above the hover cancel above (1,4,0 over 1,2,0), so a
+       mouse press shrinks as a finger's does; a share that is getting ready
+       (aria-disabled) and an option this device cannot use (.unsupported)
+       stay still. */
+    #media-source-overlay .file-select-btn:not([aria-disabled='true']):not(.unsupported):active {
+      transform: scale(0.97);
     }
 
     .file-drop-feedback,
@@ -12395,6 +12709,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--warning-foreground);
   }
 
+  /* The header progress fill keeps its faint wash and adds a solid 4px bar
+     that grows with it (owner decision 2026-12-08), the one place more
+     contrast changes more than colour. The base layer draws the bar in
+     --primary inside the fill, which is opaque while loading in every
+     palette; this only switches the bar on, and leaves the fill's own
+     opacity alone so that a contrast change during a load fades nothing.
+     The OS path repeats this rule, and the forced-colors block draws the bar
+     in Highlight. */
+  html[data-contrast='more'] .header-progress-bg::after {
+    content: '';
+  }
+
   @media (prefers-contrast: more) {
     html:not([data-contrast='normal']) {
       --bg: #000000;
@@ -12501,6 +12827,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after {
       background: var(--warning-foreground);
+    }
+
+    html:not([data-contrast='normal']) .header-progress-bg::after {
+      content: '';
     }
   }
 }
@@ -12660,7 +12990,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       align-items: center;
     }
 
-    /* The shorter MXQR PRO wordmark would drift 14.67px inward when centered
+    /* The shorter MXQR PRO wordmark would drift 15px inward when centered
        in the same 168px rail as MUSIXQUARE. Preserve the standard wordmark's
        29px optical left edge so the logo and sidebar navigation share one axis. */
     html[data-pro-room] #app-logo {
@@ -12680,15 +13010,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-bottom: calc(var(--sidebar-bottom-gap) - var(--safe-bottom));
     }
 
+    /* The status takes the wordmark's 155 x 54px place; the rail holds two
+       18px lines (owner decision 2026-12-06). */
     .header-loading-text {
       top: 10px;
       left: 29px;
       right: 16px;
       width: auto;
       height: 54px;
-      line-height: 18px;
-      white-space: nowrap;
-      overflow-wrap: normal;
       /* In compact landscape the header is the full-height sidebar, so the
          base downward exit remains visible below the 54px logo rail and
          crosses the navigation. Return the status through the clipped top
@@ -12696,25 +13025,74 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform: translateY(-100%);
     }
 
-    /* One 155px line cuts most translated status copy, and the 54px rail
-       holds two 18px lines (owner decision 2026-12-06). The status wraps
-       between words, and a longer one ends with an ellipsis on the second
-       line. The header fill shows progress, so no status carries a percent;
-       only the PRO upload status still counts files. */
-    .header-loading-text-content {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-      -webkit-box-orient: vertical;
-      white-space: normal;
+    /* The status and the wordmark take this one rail and cross on it: the
+       side leaving rises out while the side coming in drops in from above.
+       The side coming in waits until the leaving one has mostly gone, so a
+       swap shows no frame with the two overlapping while both are at least
+       10% opaque (owner request 2026-12-08). A swap that turns back while
+       the side coming back is still at least 10% opaque reverses in place
+       (below), and only that short turn can overlap, for up to about 0.17 s
+       (10 frames). One whose leaving side is under 10% as well also starts
+       at once; that side only falls, so it cannot overlap. At a loader's
+       start the wordmark rises only 24px and clears by fading, so the
+       status waits 260 ms; at its end the status rises
+       its whole 54px, so the wordmark waits 110 ms. The side leaving goes at
+       once, as before. Phones and wide headers need no wait: there both
+       sides move the same way, and their paths cross only after the leaving
+       side has faded. Reduced motion cuts every transition to 0.01 ms (base
+       layer), where a wait would only leave neither side shown. */
+    @media (prefers-reduced-motion: no-preference) {
+      header.loading .header-loading-text {
+        transition-delay: 260ms;
+      }
+
+      #app-logo {
+        transition-delay: 110ms;
+      }
+
+      header.loading #app-logo {
+        transition-delay: 0s;
+      }
+
+      /* A swap that turns back while the side it brings back still shows,
+         at least 10% opaque, starts at once (src/ui/toast.ts marks it): a
+         reversed transition holds its whole delay where it stands, so that
+         side would stop half-faded. So does a swap whose leaving side is
+         under 10% as well: that side only falls from there, so a wait would
+         only leave the rail empty. Otherwise a side under 10% waits as a
+         settled one does, held unseen where it stands while the side still
+         leaving, which shows, goes first. */
+      header.loader-swap-turned .header-loading-text,
+      header.loader-swap-turned #app-logo {
+        transition-delay: 0s;
+      }
     }
 
-    /* Korean may break between any two syllables. Keep its words whole, as
-       the setup titles do (owner decision 2026-10-29). Japanese and Chinese
-       keep their usual breaks, as dialog copy does: keep-all would leave
-       them no break inside a status. */
-    html:lang(ko) .header-loading-text-content {
-      word-break: keep-all;
+    /* The progress bar of more contrast and forced colors runs just under
+       the 54px status rail, which starts 10px below the safe top: between
+       the status and the navigation. The soft keyboard hides the
+       navigation, so the bar stays there while it is open. */
+    .header-progress-bg::after {
+      top: calc(var(--safe-top) + 64px);
+      bottom: auto;
+    }
+
+    /* The navigation below is centred in the sidebar, so a short window, or
+       a top safe area, raises its first tab towards the bar. The bar stays
+       under the rail while that tab starts more than 8px below it, beyond a
+       focus ring (4px out from a tab, 5px in forced colors), and runs at the
+       rail's top, above the status, where it would not. --nav-room-below-bar
+       is how far the first tab starts below those 8px: the navigation's
+       centre, the calc() inside its top below, less half its five 44px
+       tabs, less the rail, the bar's 4px and the 8px. The large factor makes
+       the clamp a switch: 64px from a thousandth of a pixel of room up, 0
+       where there is none. The icon row under 360px counts its own room. */
+    html:not(.keyboard-open) .header-progress-bg::after {
+      --nav-room-below-bar: calc(
+        (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2 -
+          110px - (var(--safe-top) + 64px + 4px + 8px)
+      );
+      top: calc(var(--safe-top) + clamp(0px, var(--nav-room-below-bar) * 100000, 64px));
     }
 
     /* ── Tab navigation: centered between logo and role badge ── */
@@ -13028,10 +13406,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       position: relative;
       transition:
         background 0.15s,
-        color 0.15s;
+        color 0.15s,
+        transform 0.2s;
     }
 
     :where(html[data-hover-pointer]) #btn-close-media-popup:hover {
+      background: var(--surface-3);
+      color: var(--text-main);
+    }
+
+    /* A press shows the hover look as well, which a finger never has. */
+    #btn-close-media-popup:active {
       background: var(--surface-3);
       color: var(--text-main);
     }
@@ -13098,6 +13483,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         width: 19px;
         height: 19px;
         margin: 0;
+      }
+
+      /* The icon row is one 44px tab high, so the room under the header
+         fill's bar (see the compact sidebar's bar) counts half of one tab,
+         and the bar stays under the status rail down to a shorter window. */
+      html:not(.keyboard-open) .header-progress-bg::after {
+        --nav-room-below-bar: calc(
+          (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2 -
+            22px - (var(--safe-top) + 64px + 4px + 8px)
+        );
       }
 
       /* Dashboard bottom area: badge on left, help on right */
@@ -13175,6 +13570,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
          progress (owner decision 2026-12-06). */
       html:not(.keyboard-open) .header-loading-text {
         display: none;
+      }
+
+      /* The icon row is centred where the rail was, across the bar's place
+         under it, so the bar of more contrast and forced colors runs at the
+         rail's top instead. This top takes the place of the switch the
+         compact sidebar's bar reads from its room. */
+      html:not(.keyboard-open) .header-progress-bg::after {
+        top: var(--safe-top);
       }
     }
   }
@@ -14024,5 +14427,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .help-question-icon-cutout {
     fill: Highlight;
+  }
+
+  /* The header progress fill switches on its solid 4px bar, as more
+     contrast does, in Highlight (owner decision 2026-12-08). The faint wash
+     stays as in every palette, LinkText (via --primary) at 0.15, and the
+     fill's own opacity stays as in every palette. */
+  .header-progress-bg::after {
+    content: '';
+    background-color: Highlight;
   }
 }

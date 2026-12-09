@@ -27,6 +27,89 @@ function expectHeaderProgress(percent: number): void {
   expect(headerProgressPercent()).toBeCloseTo(percent, 4);
 }
 
+// The status words carry no percent (App 9.0.855), so while a loader shows,
+// the header has a progress bar screen readers hear, named by the status box.
+// The bar is its own empty element (#header-progress) over the fill's full
+// extent, never the fill: the fill is scaled with the value, and a box that
+// grows and moves with the value makes NVDA speak every whole percent, while
+// an empty one at 0 is offscreen to it. These are the attributes the bar
+// carries while a loader shows.
+const PROGRESS_ARIA = [
+  'role',
+  'aria-labelledby',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+];
+
+interface HeaderProgressBar {
+  role: string | null;
+  labelledBy: string | null;
+  min: string | null;
+  max: string | null;
+  now: string | null;
+  /** The role and aria attributes on the fill, which only paints: always none. */
+  onFill: string[];
+}
+
+/** An idle header exposes no progress bar. */
+const HEADER_PROGRESS_IDLE: HeaderProgressBar = {
+  role: null,
+  labelledBy: null,
+  min: null,
+  max: null,
+  now: null,
+  onFill: [],
+};
+
+function roleAndAria(element: Element): string[] {
+  return element.getAttributeNames().filter((name) => name === 'role' || name.startsWith('aria-'));
+}
+
+function headerProgressBar(): HeaderProgressBar {
+  const bar = document.getElementById('header-progress')!;
+  return {
+    role: bar.getAttribute('role'),
+    labelledBy: bar.getAttribute('aria-labelledby'),
+    min: bar.getAttribute('aria-valuemin'),
+    max: bar.getAttribute('aria-valuemax'),
+    now: bar.getAttribute('aria-valuenow'),
+    onFill: roleAndAria(document.getElementById('header-progress-bg')!),
+  };
+}
+
+/** The bar while a loader shows; `now` is null while its progress is unknown. */
+function progressBarAt(now: string | null): HeaderProgressBar {
+  return {
+    role: 'progressbar',
+    labelledBy: 'header-loading-text',
+    min: '0',
+    max: '100',
+    now,
+    onFill: [],
+  };
+}
+
+/**
+ * Watches the progress bar's attributes: `writes` lists each one written
+ * since the last call, a write of the same value included.
+ */
+function watchHeaderProgressBar(): { writes: () => (string | null)[]; stop: () => void } {
+  const delivered: MutationRecord[] = [];
+  const observer = new MutationObserver((records) => {
+    delivered.push(...records);
+  });
+  observer.observe(document.getElementById('header-progress')!, {
+    attributes: true,
+    attributeFilter: PROGRESS_ARIA,
+  });
+  return {
+    writes: () =>
+      [...delivered.splice(0), ...observer.takeRecords()].map((record) => record.attributeName),
+    stop: () => observer.disconnect(),
+  };
+}
+
 function installAnimationFrameHarness(): {
   request: ReturnType<typeof vi.fn>;
   cancel: ReturnType<typeof vi.fn>;
@@ -59,6 +142,141 @@ function installAnimationFrameHarness(): {
   };
 }
 
+/**
+ * jsdom lays nothing out. This stands for the header status's clamp: its text
+ * takes one 18px line per `perLine()` characters, and the clamp shows two of
+ * them, so a status of more than two lines would be cut. In the count layout
+ * the words, as text or from data-words, end their second line before room
+ * for the count, so that line takes as many characters fewer as the count
+ * has, and the layout is two lines tall. A range over the words as text
+ * reaches down to the line of its last character.
+ */
+function stubStatusClamp(perLine: () => number): () => void {
+  const isStatus = (element: Element) => element.classList.contains('header-loading-text-content');
+  const countOf = (status: Element | null | undefined) =>
+    status?.querySelector<HTMLElement>(':scope > .header-loading-text-count')?.dataset.count;
+  const linesOf = (characters: number, room: number) => {
+    const line = perLine();
+    if (characters <= line) return 1;
+    if (characters <= 2 * line - room) return 2;
+    return 2 + Math.ceil((characters - (2 * line - room)) / line);
+  };
+  const lines = (element: Element) => {
+    const count = countOf(element);
+    if (count === undefined) {
+      return Math.max(1, Math.ceil((element.textContent ?? '').length / perLine()));
+    }
+    const words = element.querySelector<HTMLElement>(':scope > .header-loading-text-words')!;
+    return linesOf((words.textContent || words.dataset.words || '').length, count.length);
+  };
+  const scroll = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (
+    this: Element,
+  ) {
+    return isStatus(this) ? lines(this) * 18 : 0;
+  });
+  const client = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (
+    this: Element,
+  ) {
+    if (!isStatus(this)) return 0;
+    return countOf(this) === undefined ? Math.min(2, lines(this)) * 18 : 36;
+  });
+  Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    value(this: Range) {
+      const status = this.endContainer.parentElement?.parentElement;
+      const room = countOf(status)?.length ?? 0;
+      return new DOMRect(0, 0, 0, linesOf(this.endOffset, room) * 18);
+    },
+  });
+  return () => {
+    scroll.mockRestore();
+    client.mockRestore();
+    Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect');
+  };
+}
+
+/** A ResizeObserver whose size changes a test delivers. */
+class TestResizeObserver {
+  static live: TestResizeObserver[] = [];
+  readonly targets = new Set<Element>();
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    TestResizeObserver.live.push(this);
+  }
+
+  observe(target: Element): void {
+    this.targets.add(target);
+  }
+
+  unobserve(target: Element): void {
+    this.targets.delete(target);
+  }
+
+  disconnect(): void {
+    this.targets.clear();
+  }
+
+  /** Every element some observer watches now. */
+  static watched(): Element[] {
+    return TestResizeObserver.live.flatMap((observer) => [...observer.targets]);
+  }
+
+  /** Tells every observer that each element it watches changed size. */
+  static resize(): void {
+    for (const observer of TestResizeObserver.live) {
+      if (observer.targets.size === 0) continue;
+      const entries = [...observer.targets].map((target) => ({ target }) as ResizeObserverEntry);
+      observer.callback(entries, observer as unknown as ResizeObserver);
+    }
+  }
+}
+
+/** The text a reader gets from an element: its text outside aria-hidden parts. */
+function readerText(element: Element): string {
+  let text = '';
+  for (const node of element.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) text += (node as Text).data;
+    else if (node instanceof Element && node.getAttribute('aria-hidden') !== 'true') {
+      text += readerText(node);
+    }
+  }
+  return text;
+}
+
+/**
+ * The count layout of a status text element (css/style.css): a visually
+ * hidden copy of the whole status, its only text, then two aria-hidden parts
+ * drawn from their data, the count and the words, which hold room for the
+ * count. The count comes before the words: WebKit's clamp takes a part after
+ * them for more lines. Null for plain text.
+ */
+function countLayout(content: Element): {
+  reader: string | null;
+  count: string | undefined;
+  room: string | undefined;
+  words: string | undefined;
+} | null {
+  if (!content.hasAttribute('data-status-count')) return null;
+  const [reader, drawn, words, ...rest] = [...content.childNodes] as HTMLElement[];
+  expect(rest).toEqual([]);
+  expect(reader!.className).toBe('sr-only');
+  expect(reader!.getAttribute('aria-hidden')).toBeNull();
+  expect(drawn!.className).toBe('header-loading-text-count');
+  expect(words!.className).toBe('header-loading-text-words');
+  for (const part of [drawn!, words!]) expect(part.getAttribute('aria-hidden')).toBe('true');
+  expect(drawn!.childNodes).toHaveLength(0);
+  const [room, ...more] = [...words!.childNodes] as HTMLElement[];
+  expect(more).toEqual([]);
+  expect(room!.className).toBe('header-loading-text-room');
+  expect(room!.childNodes).toHaveLength(0);
+  return {
+    reader: reader!.textContent,
+    count: drawn!.dataset.count,
+    room: room!.dataset.count,
+    words: words!.dataset.words,
+  };
+}
+
 function uplinkProgress(
   overrides: Partial<StandardOperatorFileUplinkProgress> = {},
 ): StandardOperatorFileUplinkProgress {
@@ -85,6 +303,7 @@ beforeEach(() => {
     <div id="toast"><span id="toast-msg"></span></div>
     <header id="main-header">
       <div id="header-progress-bg" style="transform: scaleX(0)"></div>
+      <div id="header-progress"></div>
       <div class="header-safe-content">
         <span id="header-loading-text">
           <span class="material-elastic-spinner header-loading-spinner" aria-hidden="true">
@@ -142,6 +361,48 @@ describe('standard operator file uplink feedback', () => {
 
     vi.advanceTimersByTime(400);
     expectHeaderProgress(0);
+  });
+
+  it("exposes the operator uplink's progress until it completes or fails", () => {
+    const progress = uplinkProgress();
+
+    bus.emit('standard-room:operator-file-uplink-progress', progress);
+    expect(headerProgressBar()).toEqual(progressBarAt('0'));
+
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...progress,
+      phase: 'uploading',
+      loaded: 50,
+    });
+    expect(headerProgressBar()).toEqual(progressBarAt('50'));
+
+    // Assembly holds at 99: 100 is kept for completion.
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...progress,
+      phase: 'assembling',
+      loaded: 100,
+    });
+    expect(headerProgressBar()).toEqual(progressBarAt('99'));
+
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...progress,
+      phase: 'complete',
+      loaded: 100,
+    });
+    // The bar ends with the upload; the fill fades out full until the reset.
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(100);
+
+    const failing = uplinkProgress();
+    bus.emit('standard-room:operator-file-uplink-progress', failing);
+    expect(headerProgressBar()).toEqual(progressBarAt('0'));
+
+    bus.emit('standard-room:operator-file-uplink-progress', {
+      ...failing,
+      phase: 'error',
+      code: 'upload-failed',
+    });
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
   });
 
   it('shows the current batch position and a truncated file name', () => {
@@ -715,6 +976,206 @@ describe('showLoader', () => {
   });
 });
 
+describe('header swap that turns back', () => {
+  // The compact sidebar's entering status or wordmark waits for the leaving
+  // one (css/style.css). A swap that turns back while the side it brings back
+  // still shows, at least 10% opaque, drops the wait: a reversed transition
+  // holds its whole delay where it stands, so a partly shown side would stop
+  // half-faded. So does a swap whose leaving side is under 10% as well: that
+  // side only falls from there, so nothing is left to wait for. Otherwise a
+  // side under 10% cannot be seen, so it waits as a settled side does and
+  // lets the side still leaving, which shows, go first.
+  const TURNED = 'loader-swap-turned';
+
+  function header(): HTMLElement {
+    return document.getElementById('main-header')!;
+  }
+
+  function status(): HTMLElement {
+    return document.getElementById('header-loading-text')!;
+  }
+
+  function wordmark(): HTMLElement {
+    return document.getElementById('app-logo')!;
+  }
+
+  beforeEach(() => {
+    const logo = document.createElement('button');
+    logo.id = 'app-logo';
+    logo.className = 'app-logo header-default-content';
+    document.querySelector('#main-header .header-safe-content')!.prepend(logo);
+  });
+
+  it('lets the entering side wait when the last swap left it hidden', () => {
+    // The wordmark shows and the status has gone.
+    status().style.opacity = '0';
+    wordmark().style.opacity = '1';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(false);
+
+    // The status shows and the wordmark has gone.
+    status().style.opacity = '1';
+    wordmark().style.opacity = '0';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
+  });
+
+  it('brings a side back at once while it still shows', () => {
+    // A loader that closes while the wordmark still fades out brings the
+    // wordmark back at once.
+    status().style.opacity = '0';
+    showLoader(true, 'Receiving...');
+    wordmark().style.opacity = '0.4';
+    showLoader(false);
+    expect(header().classList.contains(TURNED)).toBe(true);
+
+    // One that opens again while the status still fades out brings the
+    // status back at once.
+    status().style.opacity = '0.7';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(true);
+
+    // Once the wordmark has gone, the next swap waits again.
+    wordmark().style.opacity = '0';
+    showLoader(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
+  });
+
+  // A side in the last part of its fade cannot be seen. Brought back at once,
+  // it would cross the side still leaving, which shows; so the swap keeps
+  // its wait, and the side waits under 10%.
+  it('lets a status under 10% opacity wait when a loader opens again', () => {
+    for (const shown of ['0.05', '0.01']) {
+      status().style.opacity = '0';
+      wordmark().style.opacity = '1';
+      showLoader(true, 'Receiving...');
+      status().style.opacity = '1';
+      wordmark().style.opacity = '0';
+      showLoader(false);
+      // The status, nearly gone, still fades out, and the wordmark has come
+      // most of the way back.
+      status().style.opacity = shown;
+      wordmark().style.opacity = '0.7';
+      showLoader(true, 'Receiving...');
+      expect(header().classList.contains('loading')).toBe(true);
+      expect(header().classList.contains(TURNED), `status at ${shown}`).toBe(false);
+      status().style.opacity = '1';
+      wordmark().style.opacity = '0';
+      showLoader(false);
+    }
+  });
+
+  it('lets a wordmark under 10% opacity wait when a loader closes', () => {
+    for (const shown of ['0.05', '0.01']) {
+      status().style.opacity = '0';
+      wordmark().style.opacity = '1';
+      showLoader(true, 'Receiving...');
+      // The wordmark, nearly gone, still fades out, and the status has
+      // started to come in.
+      wordmark().style.opacity = shown;
+      status().style.opacity = '0.3';
+      showLoader(false);
+      expect(header().classList.contains('loading')).toBe(false);
+      expect(header().classList.contains(TURNED), `wordmark at ${shown}`).toBe(false);
+    }
+  });
+
+  it('brings a side back at once from 10% opacity', () => {
+    // A loader that closes while the wordmark fades out at 10%, and the
+    // status has started to come in.
+    status().style.opacity = '0';
+    wordmark().style.opacity = '1';
+    showLoader(true, 'Receiving...');
+    wordmark().style.opacity = '0.1';
+    status().style.opacity = '0.2';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(true);
+
+    // One that opens again while the status fades out at 10%, and the
+    // wordmark has come most of the way back.
+    status().style.opacity = '0.1';
+    wordmark().style.opacity = '0.7';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(true);
+  });
+
+  // Two short loaders in a row: a swap that comes while the side it sends
+  // away is under 10% as well has nothing to wait for. That side only falls
+  // from there, so the side coming back cannot cross it, and a wait would
+  // leave the rail empty for all of its length.
+  it('brings the status in at once when a loader opens again while the wordmark waits under 10%', () => {
+    status().style.opacity = '0';
+    wordmark().style.opacity = '1';
+    showLoader(true, 'Receiving...');
+    // The loader ends while the wordmark fades out under 10% and the status,
+    // coming in, shows: the wordmark waits.
+    wordmark().style.opacity = '0.09';
+    status().style.opacity = '0.13';
+    showLoader(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
+    // The next opens while the wordmark still waits under 10% and the status
+    // has gone again.
+    status().style.opacity = '0.02';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(true);
+  });
+
+  it('brings the wordmark back at once when a loader ends while the status waits under 10%', () => {
+    status().style.opacity = '0';
+    wordmark().style.opacity = '1';
+    showLoader(true, 'Receiving...');
+    status().style.opacity = '1';
+    wordmark().style.opacity = '0';
+    showLoader(false);
+    // A loader opens again while the status fades out under 10% and the
+    // wordmark, coming back, shows: the status waits.
+    status().style.opacity = '0.08';
+    wordmark().style.opacity = '0.68';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains(TURNED)).toBe(false);
+    // It ends while the status still waits under 10% and the wordmark has
+    // gone again.
+    wordmark().style.opacity = '0.05';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(true);
+  });
+
+  it('keeps the wait while the side it sends away shows at 10%', () => {
+    // A status under 10% waits for a wordmark that leaves from 10%.
+    status().style.opacity = '0.05';
+    wordmark().style.opacity = '0.1';
+    showLoader(true, 'Receiving...');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(false);
+
+    // A wordmark under 10% waits for a status that leaves from 10%.
+    wordmark().style.opacity = '0.05';
+    status().style.opacity = '0.1';
+    showLoader(false);
+    expect(header().classList.contains('loading')).toBe(false);
+    expect(header().classList.contains(TURNED)).toBe(false);
+  });
+
+  it('decides only when the header swaps', () => {
+    status().style.opacity = '0';
+    showLoader(true, 'Receiving...');
+    // A new status or a second loader while the header loads swaps nothing.
+    status().style.opacity = '0.5';
+    showLoader(true, 'Receiving 2...');
+    showLoader(true, 'Upload A', 'loader-a');
+    showLoader(false, undefined, 'loader-a');
+    expect(header().classList.contains('loading')).toBe(true);
+    expect(header().classList.contains(TURNED)).toBe(false);
+  });
+});
+
 describe('header loader layout contract', () => {
   it('forbids loading spinners throughout the app header', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
@@ -765,6 +1226,13 @@ describe('header loader layout contract', () => {
     expect(
       parsed.querySelector('#header-loading-text > .header-loading-text-content')?.textContent,
     ).toBe('Loading...');
+    // The fill only paints. The progress bar is its own element in the same
+    // header, named while a loader shows by the status box; the markup gives
+    // neither a role, so an idle header exposes no nameless progress bar.
+    expect(roleAndAria(parsed.getElementById('header-progress-bg')!)).toEqual([]);
+    expect(parsed.getElementById('header-progress')?.parentElement).toBe(header);
+    expect(roleAndAria(parsed.getElementById('header-progress')!)).toEqual([]);
+    expect(parsed.getElementById('header-loading-text')?.closest('#main-header')).toBe(header);
 
     const compactRules: string[] = [];
     parseCss(stylesheet).walkAtRules('media', (rule) => {
@@ -791,7 +1259,9 @@ describe('header loader layout contract', () => {
     // The role row's gap from the screen's bottom edge matches the wordmark's
     // from the top (29px plus the top inset), and stays at least 8px above a
     // bottom safe area (owner decision 2026-12-06); the navigation centres on
-    // the same edge in every compact branch.
+    // the same edge in every compact branch (four tops), and the header
+    // fill's contrast bar reads the labelled and icon row centres (two more)
+    // to keep clear of the first tab (header-progress-contrast.test.ts).
     expect(compactStyles).toMatch(
       /:root\s*\{\s*--sidebar-bottom-gap:\s*max\(calc\(var\(--safe-bottom\) \+ 8px\), calc\(var\(--safe-top\) \+ 29px\)\);/,
     );
@@ -799,15 +1269,12 @@ describe('header loader layout contract', () => {
       /\.header-right\.header-default-content\s*\{[^}]*padding-bottom:\s*calc\(var\(--sidebar-bottom-gap\) - var\(--safe-bottom\)\);/,
     );
     expect(compactStyles).not.toMatch(/var\(--safe-bottom\) - 54px/);
-    expect(compactStyles.match(/- var\(--sidebar-bottom-gap\) - 25px/g)).toHaveLength(4);
+    expect(compactStyles.match(/- var\(--sidebar-bottom-gap\) - 25px/g)).toHaveLength(6);
     expect(compactLoaderRules).toMatch(/top:\s*10px\s*;/);
     expect(compactLoaderRules).toMatch(/left:\s*29px\s*;/);
     expect(compactLoaderRules).toMatch(/right:\s*16px\s*;/);
     expect(compactLoaderRules).toMatch(/width:\s*auto\s*;/);
     expect(compactLoaderRules).toMatch(/height:\s*54px\s*;/);
-    expect(compactLoaderRules).toMatch(/line-height:\s*18px;/);
-    expect(compactLoaderRules).toMatch(/white-space:\s*nowrap;/);
-    expect(compactLoaderRules).toMatch(/overflow-wrap:\s*normal;/);
     // Unlike the portrait header, the compact header is the full-height
     // sidebar. A downward exit would therefore stay visible across its nav;
     // moving through the safe content's clipped top edge keeps the swap on the
@@ -819,73 +1286,96 @@ describe('header loader layout contract', () => {
     expect(compactLoaderRules).not.toMatch(/transform:\s*translateY\(100%\);/);
   });
 
-  it('keeps the phone and wide header status on one line with ellipsis overflow', async () => {
-    const stylesheet = await readFile('css/style.css', 'utf8');
-    const loaderRuleBodies = [...stylesheet.matchAll(/\.header-loading-text\s*\{([^}]*)\}/g)].map(
-      (match) => match[1] ?? '',
-    );
-    const baseLoaderRules = loaderRuleBodies[0] ?? '';
-    const contentRules = stylesheet.match(/\.header-loading-text-content\s*\{([^}]*)\}/)?.[1] ?? '';
-
-    expect(baseLoaderRules).toMatch(/white-space:\s*nowrap;/);
-    expect(baseLoaderRules).toMatch(/overflow:\s*hidden;/);
-    expect(contentRules).toMatch(/flex:\s*1 1 auto;/);
-    expect(contentRules).toMatch(/min-width:\s*0;/);
-    expect(contentRules).toMatch(/max-width:\s*100%;/);
-    expect(contentRules).toMatch(/overflow:\s*hidden;/);
-    expect(contentRules).toMatch(/white-space:\s*nowrap;/);
-    expect(contentRules).toMatch(/text-overflow:\s*ellipsis;/);
-    expect(loaderRuleBodies.some((rules) => /white-space:\s*normal;/.test(rules))).toBe(false);
-    expect(loaderRuleBodies.some((rules) => /overflow-wrap:\s*anywhere;/.test(rules))).toBe(false);
-  });
-
-  it('wraps the compact sidebar status to two lines wherever the sidebar keeps its wordmark', async () => {
-    const stylesheet = await readFile('css/style.css', 'utf8');
-    const contentRules: { media: string[]; rule: Rule; decls: Map<string, string> }[] = [];
-    parseCss(stylesheet).walkRules('.header-loading-text-content', (rule) => {
+  /** Every rule for `selector`, with the media queries it sits in, outermost first. */
+  function statusRules(
+    stylesheet: string,
+    selector: string,
+  ): { media: string[]; rule: Rule; decls: Record<string, string> }[] {
+    const rules: { media: string[]; rule: Rule; decls: Record<string, string> }[] = [];
+    parseCss(stylesheet).walkRules(selector, (rule) => {
       const media: string[] = [];
       for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
         if (parent.type === 'atrule' && (parent as AtRule).name === 'media') {
           media.unshift((parent as AtRule).params);
         }
       }
-      const decls = new Map<string, string>();
+      const decls: Record<string, string> = {};
       rule.walkDecls((decl) => {
-        decls.set(decl.prop, decl.value);
+        decls[decl.prop] = decl.value;
       });
-      contentRules.push({ media, rule, decls });
+      rules.push({ media, rule, decls });
     });
+    return rules;
+  }
 
-    // One line by default (phones, wide headers) and two in the compact
-    // sidebar, wherever it shows the wordmark the status replaces.
-    expect(contentRules.map(({ media }) => media)).toEqual([[], [COMPACT_LAYOUT_QUERY]]);
-    const [, compact] = contentRules;
-    expect(Object.fromEntries(compact!.decls)).toEqual({
+  it('wraps the header status to two 18px lines in every layout, then ends it with an ellipsis', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+
+    // One rule for every layout: the phone header, the compact sidebar and the
+    // wide header wrap a status that does not fit to a second line, and a
+    // longer one ends with an ellipsis there (owner request 2026-12-08; the
+    // compact sidebar since owner decision 2026-12-06).
+    const content = statusRules(stylesheet, '.header-loading-text-content');
+    expect(content.map(({ media }) => media)).toEqual([[]]);
+    expect(content[0]!.decls).toEqual({
       display: '-webkit-box',
+      flex: '1 1 auto',
+      'min-width': '0',
+      'max-width': '100%',
+      overflow: 'hidden',
+      'white-space': 'normal',
+      'text-overflow': 'ellipsis',
       '-webkit-line-clamp': '2',
       'line-clamp': '2',
       '-webkit-box-orient': 'vertical',
-      'white-space': 'normal',
     });
-    // Words never break inside: a word wider than the rail ends in the ellipsis.
-    expect(compact!.decls.has('overflow-wrap')).toBe(false);
-    expect(compact!.decls.has('word-break')).toBe(false);
-    // Korean may break between any two syllables, so its words are kept whole
-    // in the same compact branch (owner decision 2026-10-29 for wrapping copy).
-    const koreanRules: string[] = [];
-    (compact!.rule.parent as AtRule).walkRules(
-      'html:lang(ko) .header-loading-text-content',
-      (rule) => {
-        koreanRules.push(rule.toString());
-      },
+    // Words never break inside: a word wider than the status ends in the
+    // ellipsis.
+    expect(content[0]!.decls).not.toHaveProperty('word-break');
+
+    // The lines are 18px wherever the status shows, so two of them fit the
+    // compact sidebar's 54px rail and the 60px header row alike, and the line
+    // motion (setStatusText) reads one line's height.
+    const box = statusRules(stylesheet, '.header-loading-text');
+    const base = box.filter(({ media }) => media.length === 0);
+    expect(base).toHaveLength(1);
+    expect(base[0]!.decls).toMatchObject({
+      'line-height': '18px',
+      'overflow-wrap': 'normal',
+      overflow: 'hidden',
+    });
+    expect(base[0]!.decls).not.toHaveProperty('white-space');
+    for (const { media, decls } of box) {
+      if (media.length === 0) continue;
+      for (const prop of ['line-height', 'white-space', 'overflow-wrap', 'word-break']) {
+        expect(decls, `${media.join(' / ')} ${prop}`).not.toHaveProperty(prop);
+      }
+    }
+
+    // Korean may break between any two syllables. Its words stay whole in
+    // every layout, as the setup titles do (owner decision 2026-10-29).
+    expect(
+      statusRules(stylesheet, 'html:lang(ko) .header-loading-text-content').map(
+        ({ media, decls }) => ({ media, decls }),
+      ),
+    ).toEqual([{ media: [], decls: { 'word-break': 'keep-all' } }]);
+  });
+
+  it('keeps the compact sidebar status in its 54px rail wherever the sidebar keeps its wordmark', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const compactBox = statusRules(stylesheet, '.header-loading-text').filter(
+      ({ media }) => media.length === 1 && media[0] === COMPACT_LAYOUT_QUERY,
     );
-    expect(koreanRules).toHaveLength(1);
-    expect(koreanRules[0]).toMatch(/word-break:\s*keep-all;/);
+    expect(compactBox).toHaveLength(1);
+    // Two 18px lines fit the 54px status rail.
+    expect(compactBox[0]!.decls).toMatchObject({ height: '54px' });
+    const compact = compactBox[0]!.rule.parent as AtRule;
+
     // Owner decisions (2026-12-06): the status takes the wordmark's place, so
     // the sidebar keeps the wordmark down to the 180px sliver, and where the
     // wordmark yields there, the status yields with it under the same guard.
     const hidden: Record<string, string[]> = {};
-    (compact!.rule.parent as AtRule).walkRules((rule) => {
+    compact.walkRules((rule) => {
       const media = rule.parent as AtRule;
       if (media.type !== 'atrule' || media.name !== 'media') return;
       if (!/display:\s*none/.test(rule.toString())) return;
@@ -902,15 +1392,14 @@ describe('header loader layout contract', () => {
       expect(selectors, media).not.toContain('html:not(.keyboard-open) #app-logo');
       expect(selectors, media).not.toContain('html:not(.keyboard-open) .header-loading-text');
     }
-
-    // Two 18px lines fit the 54px status rail.
-    const compactLoaderRules: string[] = [];
-    (compact!.rule.parent as AtRule).walkRules('.header-loading-text', (rule) => {
-      compactLoaderRules.push(rule.toString());
-    });
-    expect(compactLoaderRules).toHaveLength(1);
-    expect(compactLoaderRules[0]).toMatch(/height:\s*54px;/);
-    expect(compactLoaderRules[0]).toMatch(/line-height:\s*18px;/);
+    // No other layout hides the status: phones and wide headers show it
+    // wherever they show the header.
+    const elsewhere = statusRules(stylesheet, 'html:not(.keyboard-open) .header-loading-text')
+      .concat(statusRules(stylesheet, '.header-loading-text'))
+      .filter(({ decls }) => decls.display === 'none');
+    expect(elsewhere.map(({ media }) => media)).toEqual([
+      [COMPACT_LAYOUT_QUERY, '(max-height: 180px)'],
+    ]);
   });
 
   it('keeps the account pill in place while only the logo yields to the loader', async () => {
@@ -937,6 +1426,233 @@ describe('header loader layout contract', () => {
     expect(logoRules).toMatch(/transform 1s cubic-bezier\(0\.08, 0\.82, 0\.17, 1\)/);
     expect(loadingTextRules).toMatch(/transform 1s cubic-bezier\(0\.08, 0\.82, 0\.17, 1\)/);
   });
+
+  it('lets the compact sidebar swap bring its side in once the leaving side has mostly gone', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const root = parseCss(stylesheet);
+    const swapDelays: { selectors: string[]; media: string[]; delay: string }[] = [];
+    root.walkDecls('transition-delay', (decl) => {
+      const rule = decl.parent as Rule;
+      if (!/header-loading-text|app-logo|header-default-content/.test(rule.selector)) return;
+      const media: string[] = [];
+      for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+        if (parent.type === 'atrule' && (parent as AtRule).name === 'media') {
+          media.unshift((parent as AtRule).params);
+        }
+      }
+      swapDelays.push({ selectors: rule.selectors, media, delay: decl.value });
+    });
+
+    // In the compact sidebar the status and the wordmark take the same rail
+    // and cross on it, so the side coming in waits until the leaving one has
+    // mostly gone: no frame shows them overlapping while both are at least
+    // 10% opaque (owner request 2026-12-08), but for a swap that turns back
+    // (below). At a loader's start the status waits 260 ms for the wordmark,
+    // which only rises 24px and so clears by fading; at its end the wordmark
+    // waits 110 ms for the status, which rises its whole 54px. The side
+    // leaving goes at once, as before. Under reduced motion nothing waits.
+    // Phones and wide headers wait for nothing: there both rise or both
+    // fall, and they never overlap.
+    const sidebar = [COMPACT_LAYOUT_QUERY, '(prefers-reduced-motion: no-preference)'];
+    expect(swapDelays).toEqual([
+      { selectors: ['header.loading .header-loading-text'], media: sidebar, delay: '260ms' },
+      { selectors: ['#app-logo'], media: sidebar, delay: '110ms' },
+      { selectors: ['header.loading #app-logo'], media: sidebar, delay: '0s' },
+      // A swap that turns back while the side it brings back still shows, at
+      // least 10% opaque, starts at once (src/ui/toast.ts): only that short
+      // turn can overlap, for up to about 0.17 s (10 frames). So does one
+      // whose side leaving is under 10% as well, which leaves nothing to wait
+      // for.
+      {
+        selectors: [
+          'header.loader-swap-turned .header-loading-text',
+          'header.loader-swap-turned #app-logo',
+        ],
+        media: sidebar,
+        delay: '0s',
+      },
+    ]);
+
+    // The motion itself is unchanged: the leaving side moves and fades as it
+    // did, and the side coming in moves the same way once it starts.
+    const shorthand = (selector: string) => {
+      const values: string[] = [];
+      root.walkRules(selector, (rule) => {
+        rule.walkDecls('transition', (decl) => {
+          values.push(decl.value.replace(/\s+/g, ' ').trim());
+        });
+      });
+      return values;
+    };
+    const motion = 'transform 1s cubic-bezier(0.08, 0.82, 0.17, 1), opacity 0.5s ease';
+    expect(shorthand('.header-loading-text')).toEqual([motion]);
+    expect(shorthand('.header-default-content')).toEqual([motion]);
+  });
+
+  // The progress bar for assistive technology is an empty element next to
+  // the fill whose box CSS alone sets: the fill's full extent in every
+  // layout, never transformed, so the bar's box keeps its size and place
+  // whatever the value. It paints nothing, takes no pointer and stays below
+  // the fill and below the logo button, account pill and help button, so a
+  // tap or a touch exploration over them still lands on them.
+  it("gives the progress bar a still box on the fill's full extent that paints nothing", async () => {
+    const markup = await readFile('index.html', 'utf8');
+    const parsed = new DOMParser().parseFromString(markup, 'text/html');
+    const header = parsed.getElementById('main-header');
+    const fill = parsed.getElementById('header-progress-bg');
+    const bar = parsed.getElementById('header-progress');
+    expect(bar?.parentElement).toBe(header);
+    // Next to the fill and before the header's content: the controls come
+    // later in the tree, so they win where boxes overlap.
+    expect(fill?.nextElementSibling).toBe(bar);
+    expect(bar?.className).toBe('header-progress');
+    expect(bar?.childNodes).toHaveLength(0);
+    // No role, value, inline style or focus stop in the markup.
+    expect(bar?.getAttributeNames().sort()).toEqual(['class', 'id']);
+
+    // Every rule of the app's stylesheets, one entry per selector, with the
+    // at-rules around it other than cascade layers.
+    const rules: { selector: string; atRules: string[]; decls: Record<string, string> }[] = [];
+    for (const name of ['style', 'desktop', 'rtl', 'playback-actions']) {
+      parseCss(await readFile(`css/${name}.css`, 'utf8')).walkRules((rule) => {
+        const atRules: string[] = [];
+        for (let parent = rule.parent; parent && parent.type !== 'root'; parent = parent.parent) {
+          const atRule = parent as AtRule;
+          if (parent.type === 'atrule' && atRule.name !== 'layer') {
+            atRules.unshift(`@${atRule.name} ${atRule.params}`);
+          }
+        }
+        const decls: Record<string, string> = {};
+        rule.walkDecls((decl) => {
+          decls[decl.prop] = decl.value;
+        });
+        for (const selector of rule.selectors) rules.push({ selector, atRules, decls });
+      });
+    }
+    // One rule styles the bar in every layout, palette and direction: no
+    // breakpoint, contrast, forced colors or right-to-left rule touches it,
+    // and no rule styles anything by the progress bar role or its values.
+    const barRules = rules.filter(({ selector }) =>
+      /(?:\.header-progress|#header-progress)(?![\w-])/.test(selector),
+    );
+    expect(barRules.map(({ selector, atRules }) => ({ selector, atRules }))).toEqual([
+      { selector: '.header-progress', atRules: [] },
+    ]);
+    expect(
+      rules
+        .filter(({ selector }) => /progressbar|aria-value/.test(selector))
+        .map((r) => r.selector),
+    ).toEqual([]);
+    const barDecls = barRules[0]!.decls;
+    expect(barDecls).toEqual({
+      position: 'absolute',
+      top: '0',
+      left: '0',
+      bottom: '0',
+      width: '100%',
+      'z-index': '0',
+      'pointer-events': 'none',
+    });
+
+    // The fill's own box, which it covers at 100 percent.
+    const baseRule = (selector: string): Record<string, string> => {
+      const found = rules.filter((rule) => rule.selector === selector && rule.atRules.length === 0);
+      expect(found, selector).toHaveLength(1);
+      return found[0]!.decls;
+    };
+    const fillDecls = baseRule('.header-progress-bg');
+    for (const prop of ['position', 'top', 'left', 'bottom', 'width']) {
+      expect(barDecls[prop], prop).toBe(fillDecls[prop]);
+    }
+    // Painted before the fill, not over it. The fill is its own compositing
+    // layer, and an empty box painted over it still moved the controls
+    // painted after it into another layer, which shifted the account pill's
+    // anti-aliasing (e2e/safe-area-layout.test.ts compares the pixels). Only
+    // the fill's base rule sets its z-index, so no layout can lift the bar
+    // to the fill's level.
+    expect(
+      rules
+        .filter(
+          ({ selector, decls }) =>
+            /(?:\.header-progress-bg|#header-progress-bg)(?![\w-])/.test(selector) &&
+            'z-index' in decls,
+        )
+        .map(({ selector, atRules }) => ({ selector, atRules })),
+    ).toEqual([{ selector: '.header-progress-bg', atRules: [] }]);
+    expect(Number(barDecls['z-index'])).toBeLessThan(Number(fillDecls['z-index']));
+    // Below the logo button's row and the account pill and help button's row.
+    for (const controls of ['.header-content-wrapper', '.header-right']) {
+      expect(Number(barDecls['z-index']), controls).toBeLessThan(
+        Number(baseRule(controls)['z-index']),
+      );
+    }
+  });
+
+  it('keeps the count of a cut status whole at the end of its second line, on its end side', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const rtl = await readFile('css/rtl.css', 'utf8');
+    const rules = (sheet: string, selector: string) =>
+      statusRules(sheet, selector).map(({ media, decls }) => ({ media, decls }));
+
+    // Owner decision 2026-12-08: only when a status with a count would be
+    // cut does src/ui/toast.ts write the count layout, in every layout alike;
+    // a status that fits keeps its plain text and this rule set never applies.
+    // The layout is two lines tall, so the count ends the second line even
+    // when the words take one.
+    const lineHeight = statusRules(stylesheet, '.header-loading-text').find(
+      ({ media }) => media.length === 0,
+    )!.decls['line-height']!;
+    expect(rules(stylesheet, '.header-loading-text-content[data-status-count]')).toEqual([
+      {
+        media: [],
+        decls: { position: 'relative', 'min-height': `${2 * Number.parseFloat(lineHeight)}px` },
+      },
+    ]);
+    // The words show from data-words, cut with their own ellipsis where the
+    // second line ends (src/ui/toast.ts). An empty float one line tall holds
+    // the first line clear, so the room for the count, which clears it,
+    // takes the end of the second line: the first line keeps its full width,
+    // and a word that does not fit beside the room breaks there instead of
+    // leaving the second line empty.
+    expect(rules(stylesheet, '.header-loading-text-words')).toEqual([
+      { media: [], decls: { display: 'block', 'overflow-wrap': 'break-word' } },
+    ]);
+    expect(rules(stylesheet, '.header-loading-text-words::before')).toEqual([
+      { media: [], decls: { content: "''", float: 'right', width: '0', height: lineHeight } },
+    ]);
+    expect(rules(stylesheet, '.header-loading-text-words::after')).toEqual([
+      { media: [], decls: { content: 'attr(data-words)' } },
+    ]);
+    expect(rules(stylesheet, '.header-loading-text-room')).toEqual([
+      {
+        media: [],
+        decls: { float: 'right', clear: 'right', visibility: 'hidden', 'white-space': 'pre' },
+      },
+    ]);
+    // The count shows over its room, the space before it included.
+    expect(rules(stylesheet, '.header-loading-text-count')).toEqual([
+      {
+        media: [],
+        decls: { position: 'absolute', right: '0', bottom: '0', 'white-space': 'pre' },
+      },
+    ]);
+    for (const part of ['room', 'count']) {
+      expect(rules(stylesheet, `.header-loading-text-${part}::before`)).toEqual([
+        { media: [], decls: { content: 'attr(data-count)' } },
+      ]);
+    }
+    // Right-to-left text ends its lines on the left. Explicit sides, as the
+    // status box's own insets, for the legacy CSS compiler.
+    expect(rules(rtl, "html[dir='rtl'] .header-loading-text-words::before")).toEqual([
+      { media: [], decls: { float: 'left' } },
+    ]);
+    expect(rules(rtl, "html[dir='rtl'] .header-loading-text-room")).toEqual([
+      { media: [], decls: { float: 'left', clear: 'left' } },
+    ]);
+    expect(rules(rtl, "html[dir='rtl'] .header-loading-text-count")).toEqual([
+      { media: [], decls: { right: 'auto', left: '0' } },
+    ]);
+  });
 });
 
 describe('header status line motion', () => {
@@ -954,6 +1670,8 @@ describe('header status line motion', () => {
   let calls: AnimateCall[] = [];
   let restoreVisibility: () => void = () => undefined;
   let rectSpy: { mockRestore: () => void } | null = null;
+  // The status's width in the rail; a test widens it.
+  let statusWidth = 155;
 
   function content(): HTMLElement {
     return document.querySelector<HTMLElement>(
@@ -1042,8 +1760,9 @@ describe('header status line motion', () => {
       if (!this.classList.contains('header-loading-text-content')) return new DOMRect();
       const height = (this.textContent ?? '').length > 21 ? 36 : 18;
       const seenOffset = Number(this.dataset.seenOffset ?? 0);
-      return new DOMRect(626, 10 + (54 - height) / 2 + seenOffset, 155, height);
+      return new DOMRect(626, 10 + (54 - height) / 2 + seenOffset, statusWidth, height);
     });
+    statusWidth = 155;
     // The app's status box carries its class; the copy keeps it.
     document.getElementById('header-loading-text')!.classList.add('header-loading-text');
     content().style.lineHeight = '18px';
@@ -1100,6 +1819,22 @@ describe('header status line motion', () => {
     await finishAll();
     expect(ghostBox()).toBeNull();
     expect(content().style.clipPath).toBe('');
+  });
+
+  it('names the progress bar by the status box alone while a second line fades in', () => {
+    showLoader(true, 'Uploading tracks 9/12', PRO);
+    updateLoader(40, PRO);
+    showLoader(true, 'Uploading tracks 10/12', PRO);
+
+    // The aria-hidden copy of the status box shows the new second line.
+    expect(ghostBox()?.getAttribute('aria-hidden')).toBe('true');
+    const bar = document.getElementById('header-progress')!;
+    expect(bar.getAttribute('aria-labelledby')).toBe('header-loading-text');
+    // The copy takes neither the box's id nor the bar's role or value.
+    expect(document.querySelectorAll('#header-loading-text')).toHaveLength(1);
+    expect(ghostBox()!.hasAttribute('role')).toBe(false);
+    expect(ghostBox()!.hasAttribute('aria-valuenow')).toBe(false);
+    expect(headerProgressBar()).toEqual(progressBarAt('40'));
   });
 
   it('lets a leaving second line go with its text while the line settles', async () => {
@@ -1358,6 +2093,368 @@ describe('header status line motion', () => {
 
     expect(calls).toHaveLength(0);
     expect(headerLoaderText()).toBe('Uploading tracks 9/12');
+  });
+
+  // A status cut at more than two lines of 21 characters (stubStatusClamp).
+  const CUT = 'Uploading tracks for the encore and the long night set 10/12';
+
+  it("fades a cut status's second line in through a copy in its count layout", async () => {
+    const restoreClamp = stubStatusClamp(() => 21);
+    try {
+      showLoader(true, 'Uploading tracks 9/12', PRO);
+      showLoader(true, CUT, PRO);
+
+      // The status turns cut as it takes a second line: it keeps the count
+      // whole at the end of that line, its words cut where that line ends,
+      // and so does the copy that shows it.
+      expect(headerLoaderText()).toBe(CUT);
+      const layout = countLayout(content());
+      expect(layout).toEqual({
+        reader: CUT,
+        count: ' 10/12',
+        room: ' 10/12',
+        words: 'Uploading tracks for the encore and…',
+      });
+      const [rise, restRise, restFade] = calls;
+      expect(rise?.target).toBe(content());
+      const copy = restRise!.target;
+      expect(copy.parentElement).toBe(ghostBox());
+      expect(countLayout(copy)).toEqual(layout);
+      expect(readerText(copy)).toBe(CUT);
+      expect(restFade?.target).toBe(copy);
+      // The count shows once: the status shows its first line only and the
+      // copy the second, where the count is.
+      expect(content().style.clipPath).toBe('inset(0 0 calc(100% - 18px) 0)');
+      expect(copy.style.clipPath).toBe('inset(18px 0 0 0)');
+      expect(calls).toHaveLength(3);
+
+      await finishAll();
+      expect(ghostBox()).toBeNull();
+      expect(content().style.clipPath).toBe('');
+      expect(countLayout(content())).toEqual(layout);
+    } finally {
+      restoreClamp();
+    }
+  });
+
+  it('turns a status between fitting and cut in place while its line count stays', () => {
+    const restoreClamp = stubStatusClamp(() => 21);
+    try {
+      // Two lines that fit, then a longer status on two lines that are cut.
+      showLoader(true, 'Uploading many tracks now 9/10', PRO);
+      expect(countLayout(content())).toBeNull();
+      showLoader(true, 'Uploading many tracks for you right now 10/10', PRO);
+
+      // Nothing moves and no copy comes: the second line changes in place,
+      // its words before the count it ends with.
+      expect(calls).toHaveLength(0);
+      expect(ghostBox()).toBeNull();
+      expect(countLayout(content())).toEqual({
+        reader: 'Uploading many tracks for you right now 10/10',
+        count: ' 10/10',
+        room: ' 10/10',
+        words: 'Uploading many tracks for you right…',
+      });
+
+      showLoader(true, 'Finishing upload now 10/10', PRO);
+      expect(calls).toHaveLength(0);
+      expect(ghostBox()).toBeNull();
+      expect(countLayout(content())).toBeNull();
+      expect(content().childNodes).toHaveLength(1);
+      expect(headerLoaderText()).toBe('Finishing upload now 10/10');
+    } finally {
+      restoreClamp();
+    }
+  });
+
+  it('settles a motion at once and decides again when the status box changes width', () => {
+    let perLine = 21;
+    const restoreClamp = stubStatusClamp(() => perLine);
+    vi.stubGlobal('ResizeObserver', TestResizeObserver);
+    TestResizeObserver.live = [];
+    try {
+      showLoader(true, 'Uploading tracks 9/12', PRO);
+      showLoader(true, CUT, PRO);
+      const motion = [...calls];
+      expect(motion).toHaveLength(3);
+      expect(ghostBox()).not.toBeNull();
+
+      // A size report with the same width changes nothing.
+      TestResizeObserver.resize();
+      for (const call of motion) expect(call.cancel).not.toHaveBeenCalled();
+
+      // The phone turns mid-way: in the wider box the status fits its two
+      // lines, so it takes its plain text, and the motion ends where it
+      // would have.
+      perLine = 40;
+      statusWidth = 280;
+      TestResizeObserver.resize();
+      for (const call of motion) expect(call.cancel).toHaveBeenCalled();
+      expect(ghostBox()).toBeNull();
+      expect(content().style.clipPath).toBe('');
+      expect(countLayout(content())).toBeNull();
+      expect(headerLoaderText()).toBe(CUT);
+    } finally {
+      restoreClamp();
+    }
+  });
+});
+
+describe('header status count', () => {
+  const PRO = 'pro-room-upload-1';
+  // Characters per line of the status box; the box's width follows it.
+  let perLine = 40;
+  let restoreClamp: () => void = () => undefined;
+  let rectSpy: { mockRestore: () => void } | null = null;
+
+  function content(): HTMLElement {
+    return document.querySelector<HTMLElement>(
+      '#header-loading-text .header-loading-text-content',
+    )!;
+  }
+
+  beforeEach(() => {
+    perLine = 40;
+    TestResizeObserver.live = [];
+    vi.stubGlobal('ResizeObserver', TestResizeObserver);
+    restoreClamp = stubStatusClamp(() => perLine);
+    // The status box's line height (css/style.css), which the cut reads.
+    content().style.lineHeight = '18px';
+    rectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (
+        this.id === 'header-loading-text' ||
+        this.classList.contains('header-loading-text-content')
+      ) {
+        return new DOMRect(29, 10, perLine * 7, 54);
+      }
+      return new DOMRect();
+    });
+  });
+
+  afterEach(() => {
+    showLoader(false, undefined, 'pro-room-upload-2');
+    showLoader(false, undefined, PRO);
+    rectSpy?.mockRestore();
+    rectSpy = null;
+    restoreClamp();
+  });
+
+  it('keeps a status with a count that fits as its plain text', () => {
+    showLoader(true, 'Uploading tracks 12/120', PRO);
+    expect(countLayout(content())).toBeNull();
+    expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    expect(headerLoaderText()).toBe('Uploading tracks 12/120');
+
+    // Two lines still fit.
+    perLine = 12;
+    showLoader(true, 'Finishing upload 12/120', PRO);
+    expect(countLayout(content())).toBeNull();
+    expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    expect(headerLoaderText()).toBe('Finishing upload 12/120');
+  });
+
+  it('keeps the whole count at the end of a status that would be cut, and the status whole as its text', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 12/120';
+    showLoader(true, status, PRO);
+
+    // Owner decision 2026-12-08: the words take the ellipsis and the count,
+    // with the space the status puts before it, ends the second line. The
+    // status writes the ellipsis itself where its second line ends, before
+    // the room for the count (12 characters, then 5), and gives up a
+    // character for it: WebKit draws the clamp's own ellipsis under a
+    // right-to-left count.
+    expect(countLayout(content())).toEqual({
+      reader: status,
+      count: ' 12/120',
+      room: ' 12/120',
+      words: 'Titel werden hoc…',
+    });
+    // The text and what a reader gets stay the whole status, the count once;
+    // the progress bar is still named by the status box.
+    expect(headerLoaderText()).toBe(status);
+    expect(readerText(content())).toBe(status);
+    expect(document.getElementById('header-progress')!.getAttribute('aria-labelledby')).toBe(
+      'header-loading-text',
+    );
+  });
+
+  it('ends the words at the end of their second line and drops the spaces before the ellipsis', () => {
+    perLine = 21;
+    // The second line ends after "and " (21 characters, then 15 before the
+    // room for " 10/12"): the ellipsis follows "and" there.
+    const status = 'Uploading tracks for the encore and the long night set 10/12';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())?.words).toBe('Uploading tracks for the encore and…');
+  });
+
+  it('cuts the words between whole characters', () => {
+    perLine = 10;
+    // "café" with its accent as a mark of its own ends the second line (10
+    // characters, then 5 before the room for " 1/10"); the ellipsis does not
+    // fit after it, so the whole letter goes, its accent with it.
+    const status = 'Uploading cafe\u0301 tracks 1/10';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())?.words).toBe('Uploading caf…');
+    expect(headerLoaderText()).toBe(status);
+  });
+
+  it('keeps a count that a language writes without a space before it as it is', () => {
+    perLine = 6;
+    const status = 'トラックをアップロード中：12/120';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())).toEqual({
+      reader: status,
+      count: '12/120',
+      room: '12/120',
+      words: 'トラックを…',
+    });
+    expect(readerText(content())).toBe(status);
+  });
+
+  it('leaves a cut status as its plain text unless it ends in a count', () => {
+    perLine = 10;
+    for (const status of [
+      'Preparing: Artist Name - Song 1.mp3',
+      'Sending file… 1/3 · song-with-a-long-name.flac',
+      '12/120 tracks are on their way up now',
+      'Waiting for the host to send the next track',
+      // A count with no words before it has nothing to cut.
+      '1200000000/1200000000',
+    ]) {
+      showLoader(true, status, PRO);
+      expect(countLayout(content()), status).toBeNull();
+      expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+      expect(headerLoaderText()).toBe(status);
+    }
+  });
+
+  it('keeps every digit of the count before the space', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 112/120';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())?.count).toBe(' 112/120');
+    const joined = 'Titel werden hochgeladen:112/120';
+    showLoader(true, joined, PRO);
+    expect(countLayout(content())?.count).toBe('112/120');
+  });
+
+  it('decides again when the status box changes width while the status shows, and only then', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 12/120';
+    showLoader(true, status, PRO);
+    // The status text, a level below the status box: a size report for the
+    // box at the account pill's depth would wait a frame (src/ui/toast.ts).
+    expect(TestResizeObserver.watched()).toEqual([content()]);
+    expect(countLayout(content())?.count).toBe(' 12/120');
+
+    // A size report with the same width writes nothing.
+    const writes = new MutationObserver(() => undefined);
+    writes.observe(content(), {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    TestResizeObserver.resize();
+    expect(writes.takeRecords()).toEqual([]);
+    writes.disconnect();
+
+    // Wider: the status fits again and takes its plain text.
+    perLine = 40;
+    TestResizeObserver.resize();
+    expect(countLayout(content())).toBeNull();
+    expect([...content().childNodes].map((node) => node.nodeType)).toEqual([Node.TEXT_NODE]);
+    expect(headerLoaderText()).toBe(status);
+
+    // Narrower again: cut, so the count layout comes back.
+    perLine = 12;
+    TestResizeObserver.resize();
+    expect(countLayout(content())?.words).toBe('Titel werden hoc…');
+  });
+
+  it('watches the status text only while a status with a count shows', () => {
+    const watched = content();
+    showLoader(true, 'Receiving...', PRO);
+    expect(TestResizeObserver.watched()).toEqual([]);
+
+    showLoader(true, 'Uploading tracks 1/3', PRO);
+    expect(TestResizeObserver.watched()).toEqual([watched]);
+    // One watch while it shows, as its count and progress change.
+    showLoader(true, 'Uploading tracks 2/3', PRO);
+    updateLoader(50, PRO);
+    expect(TestResizeObserver.live).toHaveLength(1);
+    expect(TestResizeObserver.watched()).toEqual([watched]);
+
+    // A status without a count in front ends the watch; the upload's
+    // status coming back starts it again.
+    showLoader(true, 'Receiving...', 'pro-room-upload-2');
+    expect(TestResizeObserver.watched()).toEqual([]);
+    showLoader(false, undefined, 'pro-room-upload-2');
+    expect(TestResizeObserver.watched()).toEqual([watched]);
+
+    // The loader hides: nothing is left watching.
+    showLoader(false, undefined, PRO);
+    expect(TestResizeObserver.watched()).toEqual([]);
+  });
+
+  it('decides again for a status that shows again with the same text after its box changed', () => {
+    perLine = 12;
+    const status = 'Upload wird abgeschlossen: 12/120';
+    showLoader(true, status, PRO);
+    expect(countLayout(content())).not.toBeNull();
+    showLoader(false, undefined, PRO);
+
+    // While the header shows no status, the window widens. The status shows
+    // again in its plain text at once: the new watch's first report, alone
+    // in its frame, must not change the text's height, or the browser
+    // reports a "ResizeObserver loop" error (WebKit does).
+    perLine = 40;
+    showLoader(true, status, PRO);
+    expect(countLayout(content())).toBeNull();
+    expect(headerLoaderText()).toBe(status);
+    const writes = new MutationObserver(() => undefined);
+    writes.observe(content(), {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    TestResizeObserver.resize();
+    expect(writes.takeRecords()).toEqual([]);
+    writes.disconnect();
+  });
+
+  it('decides again before the watch starts only when the box changed width', () => {
+    perLine = 12;
+    const status = 'Upload wird abgeschlossen: 12/120';
+    showLoader(true, status, PRO);
+    const shown = countLayout(content());
+    showLoader(false, undefined, PRO);
+
+    // The same width: the status shows again as it left, nothing written.
+    const writes = new MutationObserver(() => undefined);
+    writes.observe(content(), {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    showLoader(true, status, PRO);
+    expect(writes.takeRecords()).toEqual([]);
+    writes.disconnect();
+    expect(countLayout(content())).toEqual(shown);
+  });
+
+  it('gives a holder that shows without text the whole status, its count once', () => {
+    perLine = 12;
+    const status = 'Titel werden hochgeladen: 12/120';
+    showLoader(true, status, PRO);
+    showLoader(true, undefined, 'pro-room-upload-2');
+    expect(headerLoaderText()).toBe(status);
+    expect(readerText(content())).toBe(status);
   });
 });
 
@@ -1738,5 +2835,288 @@ describe('updateLoader', () => {
     updateLoader(35, 'loader-a');
 
     expectHeaderProgress(35);
+  });
+});
+
+// The status words carry no percent (App 9.0.855), so screen readers learn
+// how far a load has come from the progress bar alone. While a loader shows,
+// #header-progress, an empty element over the fill's full extent, is a
+// progress bar named by the status box and follows the foreground holder
+// (RO-47); the fill only paints, and nothing on screen changes.
+describe('header progress bar', () => {
+  it('exposes an indeterminate progress bar named by the status until its holder reports progress', () => {
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+
+    showLoader(true, 'Checking connection type', 'loader-a');
+
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+    // The status box, the bar's name, stays plain text as before.
+    expect(headerLoaderText()).toBe('Checking connection type');
+    expect(roleAndAria(document.getElementById('header-loading-text')!)).toEqual([]);
+
+    updateLoader(0, 'loader-a');
+
+    expect(headerProgressBar()).toEqual(progressBarAt('0'));
+  });
+
+  it('reports whole percents rounded down and writes the value only when the whole percent changes', () => {
+    showLoader(true, 'Receiving...');
+    updateLoader(41.6);
+    expect(headerProgressBar()).toEqual(progressBarAt('41'));
+
+    // The DOM records a write of the same value too, so these must write
+    // nothing at all.
+    const watch = watchHeaderProgressBar();
+    updateLoader(41.9);
+    updateLoader(41);
+    showLoader(true, 'Receiving...');
+    expect(watch.writes()).toEqual([]);
+
+    updateLoader(42.2);
+    expect(watch.writes()).toEqual(['aria-valuenow']);
+    expect(headerProgressBar()).toEqual(progressBarAt('42'));
+    watch.stop();
+
+    // 100 comes only when a holder reports it.
+    updateLoader(99.9);
+    expect(headerProgressBar()).toEqual(progressBarAt('99'));
+    updateLoader(100);
+    expect(headerProgressBar()).toEqual(progressBarAt('100'));
+    expectHeaderProgress(100);
+  });
+
+  it('reports the target at once and never writes from an animation frame', () => {
+    const raf = installAnimationFrameHarness();
+    showLoader(true, 'Loading...', 'loader-a');
+    updateLoader(80, 'loader-a');
+
+    // The fill has yet to move; the bar reads the target already.
+    expectHeaderProgress(0);
+    expect(headerProgressBar()).toEqual(progressBarAt('80'));
+
+    const watch = watchHeaderProgressBar();
+    let timestamp = performance.now();
+    for (let frame = 0; frame < 200 && raf.pending() > 0; frame += 1) {
+      timestamp += 1000 / 60;
+      raf.step(timestamp);
+    }
+    expectHeaderProgress(80);
+    expect(raf.pending()).toBe(0);
+    expect(watch.writes()).toEqual([]);
+    watch.stop();
+  });
+
+  it('keeps a new holder indeterminate when it only carries over the fill of a quick reopen or an early tick', () => {
+    showLoader(true, 'First');
+    updateLoader(65);
+    showLoader(false);
+    vi.advanceTimersByTime(200);
+    showLoader(true, 'Requesting file...');
+
+    // The fill keeps the carried value as before, but the new load has not
+    // reported yet: the bar must not read out the previous load's progress.
+    expectHeaderProgress(65);
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false);
+    vi.advanceTimersByTime(400);
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(0);
+
+    // A tick before any holder only paints the fill.
+    updateLoader(55);
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(55);
+
+    showLoader(true, 'Loading...');
+    expectHeaderProgress(55);
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    updateLoader(56);
+    expect(headerProgressBar()).toEqual(progressBarAt('56'));
+  });
+
+  it('follows the foreground holder when a second holder opens in front, ticks behind it and ends', () => {
+    showLoader(true, 'Preparing...');
+    updateLoader(20);
+    expect(headerProgressBar()).toEqual(progressBarAt('20'));
+
+    showLoader(true, 'Uploading...', 'remote-upload');
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    // The default holder behind takes its tick without showing it.
+    updateLoader(40);
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    updateLoader(30, 'remote-upload');
+    expect(headerProgressBar()).toEqual(progressBarAt('30'));
+
+    showLoader(false, undefined, 'remote-upload');
+    expect(headerProgressBar()).toEqual(progressBarAt('40'));
+    expect(headerLoaderText()).toBe('Preparing...');
+  });
+
+  // RO-47: the `_default` holder belongs to the foreground media load, whose
+  // writers share it without a token; overlapping flows use named holders.
+  it("keeps the default holder's reported value when a newer load takes it over, as the fill does", () => {
+    showLoader(true, 'Preparing a.mp3');
+    updateLoader(40);
+    showLoader(true, 'Receiving b.mp3');
+
+    expectHeaderProgress(40);
+    expect(headerProgressBar()).toEqual(progressBarAt('40'));
+  });
+
+  it("lets a no-ID hide end only the default holder's progress bar", () => {
+    showLoader(true, 'Uploading...', 'remote-upload');
+    updateLoader(30, 'remote-upload');
+    showLoader(true, 'Preparing a.mp3');
+    // The new default holder is in front and has not reported.
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false);
+
+    expect(headerProgressBar()).toEqual(progressBarAt('30'));
+    expect(headerLoaderText()).toBe('Uploading...');
+  });
+
+  it("keeps a priority holder's state in front of newer ordinary holders", () => {
+    showLoader(true, 'Upload A', 'loader-a');
+    updateLoader(25, 'loader-a');
+    expect(headerProgressBar()).toEqual(progressBarAt('25'));
+
+    showLoader(true, 'Waiting for the host...', 'loader-p', { priority: true });
+    showLoader(true, 'Download B', 'loader-b');
+    updateLoader(30, 'loader-b');
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false, undefined, 'loader-p');
+    expect(headerProgressBar()).toEqual(progressBarAt('30'));
+
+    showLoader(false, undefined, 'loader-b');
+    expect(headerProgressBar()).toEqual(progressBarAt('25'));
+  });
+
+  it('clears the progress bar when the last holder ends, before the fill resets, and starts fresh on a reopen', () => {
+    const header = document.getElementById('main-header')!;
+    showLoader(true, 'Loading...', 'loader-a');
+    updateLoader(80, 'loader-a');
+    expect(headerProgressBar()).toEqual(progressBarAt('80'));
+
+    showLoader(false, undefined, 'loader-a');
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expect(header.classList.contains('loading')).toBe(false);
+    // The fill fades out with its value, as before.
+    expectHeaderProgress(80);
+
+    // A reopen during the fade starts a fresh bar.
+    vi.advanceTimersByTime(200);
+    showLoader(true, 'Next operation', 'loader-b');
+    expect(headerProgressBar()).toEqual(progressBarAt(null));
+
+    showLoader(false, undefined, 'loader-b');
+    vi.advanceTimersByTime(400);
+    expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+    expectHeaderProgress(0);
+
+    // A hide with no holder left writes nothing.
+    const watch = watchHeaderProgressBar();
+    showLoader(false);
+    expect(watch.writes()).toEqual([]);
+    watch.stop();
+  });
+
+  it('writes the progress bar value without reading layout', () => {
+    showLoader(true, 'Receiving...');
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    const offsetWidth = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get');
+    const computedStyle = vi.spyOn(globalThis, 'getComputedStyle');
+    try {
+      for (let step = 0; step <= 8; step += 1) updateLoader(step * 7.5);
+
+      expect(headerProgressBar()).toEqual(progressBarAt('60'));
+      expect(rect).not.toHaveBeenCalled();
+      expect(offsetWidth).not.toHaveBeenCalled();
+      expect(computedStyle).not.toHaveBeenCalled();
+    } finally {
+      rect.mockRestore();
+      offsetWidth.mockRestore();
+      computedStyle.mockRestore();
+    }
+  });
+
+  // NVDA keys a progress bar's last reported value by the bar's box, and an
+  // empty box is offscreen to it. The fill is scaled with the value, so the
+  // bar is a separate element whose box CSS alone sets: the frame loop and
+  // the reset move the fill and never touch the bar.
+  it('keeps the progress bar element unstyled while only the fill moves', () => {
+    const raf = installAnimationFrameHarness();
+    const bar = document.getElementById('header-progress')!;
+    const fill = document.getElementById('header-progress-bg')!;
+    const styled: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => {
+      styled.push(...records);
+    });
+    observer.observe(bar, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    const settle = () => {
+      let timestamp = performance.now();
+      for (let frame = 0; frame < 200 && raf.pending() > 0; frame += 1) {
+        timestamp += 1000 / 60;
+        raf.step(timestamp);
+      }
+    };
+
+    try {
+      showLoader(true, 'Loading...', 'loader-a');
+      expect(headerProgressBar()).toEqual(progressBarAt(null));
+      updateLoader(30, 'loader-a');
+      settle();
+      expectHeaderProgress(30);
+      expect(headerProgressBar()).toEqual(progressBarAt('30'));
+      updateLoader(75, 'loader-a');
+      settle();
+      expectHeaderProgress(75);
+      expect(headerProgressBar()).toEqual(progressBarAt('75'));
+
+      showLoader(false, undefined, 'loader-a');
+      vi.advanceTimersByTime(400);
+      expectHeaderProgress(0);
+      expect(headerProgressBar()).toEqual(HEADER_PROGRESS_IDLE);
+
+      styled.push(...observer.takeRecords());
+      expect(styled.map((record) => record.attributeName)).toEqual([]);
+      expect(bar.hasAttribute('style')).toBe(false);
+      expect(fill.style.transform).toBe('scaleX(0)');
+    } finally {
+      observer.disconnect();
+    }
+  });
+
+  // A copy of the header markup with only the fill (an older test fixture,
+  // say) still shows the progress, nothing throws, and no element turns into
+  // a progress bar there.
+  it('paints the fill alone, with no progress bar anywhere, where the header has no progress bar element', () => {
+    document.getElementById('header-progress')!.remove();
+    const fill = document.getElementById('header-progress-bg')!;
+
+    expect(() => {
+      showLoader(true, 'Loading...', 'loader-a');
+      updateLoader(45, 'loader-a');
+      showLoader(true, 'Receiving...');
+      updateLoader(20);
+    }).not.toThrow();
+    expect(headerLoaderText()).toBe('Receiving...');
+    expectHeaderProgress(20);
+    expect(document.querySelector('[role="progressbar"]')).toBeNull();
+    expect(roleAndAria(fill)).toEqual([]);
+
+    expect(() => {
+      showLoader(false);
+      showLoader(false, undefined, 'loader-a');
+    }).not.toThrow();
+    expect(document.getElementById('main-header')!.classList.contains('loading')).toBe(false);
+    vi.advanceTimersByTime(400);
+    expectHeaderProgress(0);
+    expect(roleAndAria(fill)).toEqual([]);
   });
 });

@@ -3033,8 +3033,11 @@ async function acceptAccountReconciliationSnapshot(
           const detached = await controller.detachCurrentAccount(signal, (committed) => {
             anonymousDetachCommitted = true;
             // This anonymous commit is only an intermediate fence in an
-            // account switch. Media hooks remain revoked until the final
-            // authenticated account commits and its channel settles.
+            // account switch. The queue mutation handlers and captured hook
+            // sessions stay revoked until the final authenticated account
+            // commits and its channel settles. The registered file hooks
+            // (resolveFile, preloadFile, hasPreloadedFile, cancelPreload,
+            // handlesPersistentFile and cancelFileResolution) stay live.
             acceptCommittedAnonymousAuthority(committed, false);
           });
           anonymousDetachCommitted = true;
@@ -3686,8 +3689,11 @@ async function renewAccountIdentityLease(): Promise<void> {
   ) {
     // An authenticated heartbeat cannot prove which HttpOnly App account is
     // attached because the public room projection intentionally omits
-    // accountId. Keep hooks fail-closed after an uncertain response and use
-    // the bounded lease cadence to issue a real attach request instead.
+    // accountId. After an uncertain response, keep the queue mutation
+    // handlers and captured hook sessions revoked, and use the bounded lease
+    // cadence to issue a real attach request instead. The registered file
+    // hooks (resolveFile, preloadFile, hasPreloadedFile, cancelPreload,
+    // handlesPersistentFile and cancelFileResolution) stay live meanwhile.
     accountIdentityLeaseExpiresAtMs = null;
     accountIdentityLeaseRetryAttempt = 0;
     accountReconciler.update(account);

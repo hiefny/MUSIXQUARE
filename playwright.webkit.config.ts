@@ -32,6 +32,9 @@ export default defineConfig({
     'rtl-player-layout.test.ts',
     'rtl-settings-layout.test.ts',
     'component-cascade.test.ts',
+    // The hover and press model on the built cascade, and the dimmed System
+    // audio option an iPhone shows; its room checks skip here.
+    'button-state-model.test.ts',
     'auxiliary-component-cascade.test.ts',
     'account-complete-fonts.test.ts',
     'safe-area-layout.test.ts',
@@ -40,6 +43,8 @@ export default defineConfig({
     'theme-switch-motion.test.ts',
     'dialog-exit-motion.test.ts',
     'custom-scrollbar-content-size.test.ts',
+    // WebKit's clamp drew its own ellipsis under a right-to-left count.
+    'header-status-count.test.ts',
   ],
   timeout: 60_000,
   expect: { timeout: 15_000 },

@@ -96,6 +96,50 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.857 / v857 train: a header progress bar for screen readers, a solid progress bar in high contrast, the PRO
+  upload count kept when its status is cut, PRO room track files that download while the account connects (#676), the
+  PRO wordmark in Google Sans outlines (#677), a two-line header status in every layout, a landscape sidebar swap that
+  takes turns, a faded volume when settings sync locks it, the whole volume on narrow phones, and one hover and press
+  model for buttons (2026-12-07 to 2026-12-09)](design/app-9-0-857-train-2026-12-09.md): not yet deployed. From the
+  branch `agent/app-9-0-857-train` over main `2566a57c9` (#675, tests only): 34 commits up to `a38392159` (tests first
+  wherever code changes), the review fixes `3987e4e03` to `0642a6151` (nine commits), the button commits `372bdcc98` to `a1c005334` (seven commits with the button branch's patch IDs) and the version
+  bump `74d2a34ba`. It carries the test and change commits of PR #676 and PR #677 with the same patch IDs and
+  replaces both PRs and their reports. Target `app` (10 App runtime paths against production App `f0a85a00` and 0 for the other five Workers against `49e8ad8b`; no dependency, translation, D1, secret, binding
+  or contract change; `THIRD-PARTY-NOTICES.md` section 14 only adds the notice for the static PRO outlines, and no font
+  is fetched), the App build floor stays 851, and the resource ownership registry keeps 53 records (the count layout's
+  `ResizeObserver` belongs to RO-47, the header loader's owner `src/ui/toast.ts`). On 2026-12-08 the owner asked for six
+  things in one release: the PRO room logo (the two open PRs showed two shapes), a volume that fades like the seek bar
+  without media when settings sync locks it, the volume cut off on narrow phones, two-line statuses on portrait phones
+  and desktop too, more time between the landscape sidebar's status and logo, and PR #676 and PR #677 shipped with three
+  follow-ups from the 9.0.855 report (the PRO upload count lost in two lines, no screen reader progress value, a faint
+  fill in high contrast). That evening the owner chose PR #677's shape, a solid bar added under the faint fill, the
+  count kept only when a status is cut (layout L), and the fade only for a guest whose volume is locked by settings
+  sync, and delegated the release; on 2026-12-09 the owner added one more item, buttons that hover and press
+  differently, left the model to the release operator and will try it in production (shaped buttons hover one step and press with that step and their usual shrink, solid fills such as the blue Close only shrink, unavailable buttons stay still, and icon buttons, rows, tabs, links, sliders and the logo keep their own behaviour). What changes:
+  an empty fixed box `#header-progress` is a `progressbar` named by the status, with floored whole percents once the
+  loader in front reports progress (nothing visible; a first try on the scaled fill moved its box every percent); more
+  contrast and forced colors add a 4px bar (8.51:1 light, 9.48:1 dark, 14.37:1 or more in forced colors) and the fill
+  keeps one opacity in every palette; the 60 of 2,268 PRO upload statuses that were cut (Tamil, Malayalam, Kannada and
+  German) now end in the app's own ellipsis and keep the count whole, and the 2,208 that fit are pixel-identical in
+  Chromium and WebKit; PRO room file reads, preloads and cancels no longer wait for the account to connect, while
+  playlist edits still do; the PRO suffix is Google Sans Flex outlines in one coordinate space with MXQR unchanged;
+  statuses wrap to two 18px lines in every layout (one-line statuses identical on phones and in the sidebar); the
+  sidebar status waits 260 ms and the logo 110 ms, so they no longer cross at 10% opacity; a locked volume fades to
+  0.38; phones under 328 px keep the whole volume on screen and wider screens are unchanged in left-to-right text. QA:
+  the PR reviews approved both (small notes fixed or listed); each increment up to `a38392159` came tests first, and the
+  progress bar, contrast bar and upload count work also had its own review and skeptic rounds; the integrated train
+  `a38392159` passed typecheck, lint, format and 21,023 unit tests (one failure, in an untouched file whose random test
+  port landed on a port that fetch blocks, passed alone, 19/19); a review of `a38392159` against main from six angles
+  found no new defect, 5 pre-existing and 3 refuted findings, with Chromium gate e2e 465 and critical 101 passed and the
+  committed WebKit lane failing 11 of 366 on Windows only in a test that decodes with OffscreenCanvas. The review fixes:
+  the sidebar swap keeps its wait when the side coming back is under 10% and starts at once when the side leaving is under 10% too (crossings in that band 127 frames to 0 in Chromium and 104 to 0 in WebKit; the longest blank in ten-second bursts 433 to 1,217 ms down to 183 to 317 ms), the contrast bar test decodes on a document canvas (WebKit on Windows 11/11), the right-to-left volume ends 1 px inside the seek rail like left to right, and comments. The final local gate at the bump `74d2a34ba`: 37 steps passed from 19:27 to 20:15 KST on 2026-12-09 (unit 834 files and 21,098 tests, Chromium e2e 50 files and 514 tests, the WebKit lane 334 passed and 47 skipped, critical 101, candidate 20 passed and 11 skipped, the WebKit service worker smoke 1; entry `main-dbKohSnz.js` 873.36 kB, gzip 260.06 kB). Left as limits: some
+  scripts in one-line desktop statuses clipped at the bottom by up to 3.5 px or shifted 1 to 2 px on the 18px line; the
+  count layout under browser zoom of 175% or more (unsupported) and a lone ellipsis at 223 px; the wordmark's
+  forced-colors outline and half-pixel edges (pre-existing); the Standard operator upload count in the Tamil and
+  Malayalam sidebar, the forced-colors locked volume, the hidden status in the accessibility tree and the hidden logo's
+  tab stop (pre-existing); crowding with a 22 to 24 px minimum font size; the sidebar status box left empty for up to
+  about 0.32 s when short loads follow while the side leaving is still 10 to 35% visible; touch exploration not reaching the progress bar; no real screen reader or
+  device yet; and for buttons, a mouse click within about 1 to 2 px of a shrinking button's edge can be lost (already true of the other pills), the busy System audio option still greys on hover, and the public design system samples are unchanged.
 - [App 9.0.856 / v856 train: the compact sidebar's header status starts its line move at once, on the status box's own
   entrance curve (2026-12-06 to 2026-12-07)](design/app-9-0-856-train-2026-12-06.md): deployed on 2026-12-07
   at 04:18 KST (Release 47690439514 attempt 1, App `e2564594` to `26d22042`, PR #673 squash `f0a85a00`), from the branch

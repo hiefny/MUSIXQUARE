@@ -1,5 +1,6 @@
 /** Toast notifications and the shared header progress indicator. */
 
+import { fitToMessageLength } from '../chat/message-length.ts';
 import { log } from '../core/log.ts';
 import { createBusScope } from '../core/events.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -39,10 +40,30 @@ const HEADER_LOADING_INDICATOR_SELECTOR =
 const HEADER_PROGRESS_TAU_MS = 160;
 const HEADER_PROGRESS_FRAME_MS = 1000 / 60;
 const HEADER_PROGRESS_EPSILON = 0.05;
+// While a loader shows, #header-progress is a progress bar named by the status
+// text. It is an empty element over the fill's full extent whose box CSS alone
+// sets; the fill beside it only paints. index.html gives it no role, so an
+// idle header exposes no progress bar.
+const HEADER_PROGRESS_BAR_ID = 'header-progress';
+const HEADER_PROGRESS_LABEL_ID = 'header-loading-text';
+const HEADER_PROGRESS_ARIA = [
+  'role',
+  'aria-labelledby',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+] as const;
 
 interface LoaderHolder {
   text: string;
   percent: number;
+  /**
+   * Whether this holder has reported progress (updateLoader with its ID, or
+   * with no ID for the default holder). Until then its percent only carries
+   * the fill over from what came before, and the progress bar is
+   * indeterminate.
+   */
+  progressKnown: boolean;
   order: number;
   /** A priority holder stays in front of every ordinary operation. */
   priority: boolean;
@@ -284,20 +305,22 @@ function getLoadingTextContent(loadingText: HTMLElement | null): HTMLElement | n
   return content;
 }
 
-// The compact sidebar shows the status on up to two lines, vertically centred
-// on the wordmark's place (owner decision 2026-12-06). When a showing status
-// changes its line count, its first line glides to its new centre on the
-// status box's own entrance (css/style.css, the transform transition of
-// .header-loading-text; owner decision 2026-12-06, App 9.0.856), which starts
-// at once, as the text changes at once; the boot splash's rise it followed
-// before held the line still for 0.4 s. toast.test.ts pins the parity. A new
-// second line fades in from the moment it comes, over the splash loader's
-// fade (boot-splash-spinner-in) but without its wait, and a leaving second
-// line goes with the text it belonged to: a status's words, such as a PRO
-// upload count, move between the lines, so a line that waited would hide them
-// and one that lingered would show them twice (owner decision 2026-12-06).
-// Only the compact sidebar wraps the status, so elsewhere its line count never
-// changes and nothing moves.
+// The header shows the status on up to two lines, vertically centred in its
+// box: the wordmark's place in the compact sidebar (owner decision 2026-12-06)
+// and the header row on phones and wide headers (owner request 2026-12-08),
+// by the same rules in each. When a showing status changes its line count,
+// its first line glides to its new centre on the status box's own entrance
+// (css/style.css, the transform transition of .header-loading-text; owner
+// decision 2026-12-06, App 9.0.856), which starts at once, as the text changes
+// at once; the boot splash's rise it followed before held the line still for
+// 0.4 s. toast.test.ts pins the parity. A new second line fades in from the
+// moment it comes, over the splash loader's fade (boot-splash-spinner-in) but
+// without its wait, and a leaving second line goes with the text it belonged
+// to: a status's words, such as a PRO upload count, move between the lines,
+// so a line that waited would hide them and one that lingered would show them
+// twice (owner decision 2026-12-06). The copy that shows a new second line
+// takes the status box's own rules, so it lands on the status in every layout
+// (e2e/safe-area-layout.test.ts).
 const STATUS_LINE_MOVE_MS = 1000;
 const STATUS_LINE_MOVE_EASING = 'cubic-bezier(0.08, 0.82, 0.17, 1)';
 const STATUS_LINE_FADE_MS = 350;
@@ -327,6 +350,40 @@ function animationFrameTime(): number | null {
   return typeof time === 'number' ? time : null;
 }
 
+// In the compact sidebar the status and the wordmark cross on one rail, so
+// the side coming in waits there until the leaving side has mostly gone
+// (css/style.css, the swap's transition-delay; owner request 2026-12-08). A
+// swap that turns back while the side it brings back still shows, at least
+// 10% opaque, starts at once instead: a reversed transition holds its whole
+// delay where it stands, so that side would stop half-faded. So does a swap
+// whose leaving side is under 10% as well, such as one that comes while the
+// side the last swap brought back still waits under 10%: the leaving side
+// only falls from there, so the side coming back cannot cross it, and a wait
+// would only leave the rail empty. Otherwise a side under 10% cannot be
+// seen, so it waits as a settled side does, held where it stands while the
+// leaving side, which shows, goes first: brought back at once, it would
+// cross that side. Each swap decides from both sides' opacity as it comes,
+// so a swap after a settled one waits again.
+const HEADER_SWAP_TURNED_CLASS = 'loader-swap-turned';
+// The swap's visibility line: its waits keep the two sides from overlapping
+// while both are at least this opaque, and a side under it counts as gone.
+const HEADER_SWAP_SHOWN_OPACITY = 0.1;
+
+function swapSideOpacity(side: HTMLElement | null): number {
+  return side ? Number.parseFloat(getComputedStyle(side).opacity) : 0;
+}
+
+function markHeaderSwap(
+  header: HTMLElement,
+  coming: HTMLElement | null,
+  leaving: HTMLElement | null,
+): void {
+  const turned =
+    swapSideOpacity(coming) >= HEADER_SWAP_SHOWN_OPACITY ||
+    swapSideOpacity(leaving) < HEADER_SWAP_SHOWN_OPACITY;
+  header.classList.toggle(HEADER_SWAP_TURNED_CLASS, turned);
+}
+
 function stopStatusLineMotion(): void {
   const motion = _statusLineMotion;
   if (!motion) return;
@@ -354,19 +411,213 @@ function statusLineMotionAllowed(loadingText: HTMLElement, content: HTMLElement)
   }
 }
 
+// A status that ends in a count, such as a PRO upload's "12/120", keeps the
+// count whole when the clamp would cut the status (owner decision 2026-12-08):
+// the words end in the ellipsis, and the count ends the last line with the
+// space the status puts before it. A status that fits keeps its plain text,
+// so it looks exactly as before in every layout. The count is the status's
+// last characters, digits on both sides of a slash after at least one word:
+// both PRO upload statuses end so in every language (t() writes their numbers
+// with String(), so in ASCII digits; \p{Nd} also takes any other script's),
+// and no other status does: the rest end in words or in a file name, and a
+// file name holds no slash.
+const STATUS_COUNT_PATTERN = /^(.*?)(\s*)(\p{Nd}+\/\p{Nd}+)$/su;
+const STATUS_COUNT_ATTRIBUTE = 'data-status-count';
+
+/** The count at the end of a status, with the space before it, or null. */
+function statusCount(text: string): string | null {
+  // The shortest words leave the count all of its digits.
+  const match = STATUS_COUNT_PATTERN.exec(text);
+  return match && /\S/u.test(match[1] ?? '') ? `${match[2]}${match[3]}` : null;
+}
+
+/**
+ * Writes a status into a status text element: its plain text, or, given its
+ * count and the words to show, the count layout (css/style.css). There a
+ * visually hidden copy of the whole status is the element's only text, so
+ * the element's text and what a reader gets stay the status, its count once.
+ * Two aria-hidden parts draw the rest from their data: the count, and the
+ * words, which wrap around room for the count at the end of their second
+ * line. The copy and the count come before the words: WebKit's clamp takes
+ * a part after the words for more lines and adds its own ellipsis. Returns
+ * the words, or null for plain text.
+ */
+function writeStatusText(
+  content: HTMLElement,
+  text: string,
+  count: string | null,
+  shown = '',
+): HTMLElement | null {
+  if (count === null) {
+    content.removeAttribute(STATUS_COUNT_ATTRIBUTE);
+    content.textContent = text;
+    return null;
+  }
+  const reader = document.createElement('span');
+  reader.className = 'sr-only';
+  reader.textContent = text;
+  const drawn = document.createElement('span');
+  drawn.className = 'header-loading-text-count';
+  drawn.setAttribute('aria-hidden', 'true');
+  drawn.dataset.count = count;
+  const words = document.createElement('span');
+  words.className = 'header-loading-text-words';
+  words.setAttribute('aria-hidden', 'true');
+  words.dataset.words = shown;
+  const room = document.createElement('span');
+  room.className = 'header-loading-text-room';
+  room.dataset.count = count;
+  words.append(room);
+  content.setAttribute(STATUS_COUNT_ATTRIBUTE, '');
+  content.replaceChildren(reader, drawn, words);
+  return words;
+}
+
+/** Whether a status takes no more than the two lines its clamp shows. */
+function statusFits(content: HTMLElement): boolean {
+  // The lines the clamp hides past the second still count in scrollHeight.
+  return content.scrollHeight <= content.clientHeight + 1;
+}
+
+/**
+ * How many UTF-16 units of a laid-out text sit on its first two lines: the
+ * longest start of it that reaches no lower than one line below its first
+ * unit. Its lines only go down as the text goes on, so halving finds it.
+ */
+function twoLineLength(text: Text, lineHeight: number): number {
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, 1);
+  const firstBottom = range.getBoundingClientRect().bottom;
+  let low = 1;
+  let high = text.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    range.setEnd(text, middle);
+    if (range.getBoundingClientRect().bottom - firstBottom < lineHeight * 1.5) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/**
+ * Shows as many of a cut status's words as its two lines take, then an
+ * ellipsis the status writes itself, where the clamp would put one: WebKit
+ * draws the clamp's own ellipsis under a right-to-left count. Laid out once
+ * as text, the words show where their second line ends; there they take the
+ * ellipsis, giving up a whole character at a time until they stay within
+ * two lines' height. The height decides, not the clamp: in a narrow box a
+ * second line that only the room for the count takes is no line to the
+ * clamp, which would show a third.
+ */
+function cutStatusWords(content: HTMLElement, words: HTMLElement, whole: string): void {
+  const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight);
+  const fits = () => content.scrollHeight <= 2 * lineHeight + 1;
+  const text = document.createTextNode(whole);
+  words.append(text);
+  // Without a line height to measure by, the clamp cuts the words.
+  const shownWhole = !(lineHeight > 0) || fits();
+  const end = shownWhole ? whole.length : twoLineLength(text, lineHeight);
+  text.remove();
+  if (shownWhole) {
+    words.dataset.words = whole;
+    return;
+  }
+  let head = fitToMessageLength(whole, end);
+  for (;;) {
+    head = head.trimEnd();
+    words.dataset.words = `${head}${ELLIPSIS}`;
+    if (head === '' || fits()) return;
+    head = fitToMessageLength(head, head.length - 1);
+  }
+}
+
+// The status text's width when the layout of its count was last chosen.
+let _statusCountWidth = Number.NaN;
+
+/**
+ * Writes the header's status: a status with a count that the clamp would
+ * cut takes the count layout. Only a status with a count reads layout.
+ */
+function fitStatusText(content: HTMLElement, text: string): void {
+  writeStatusText(content, text, null);
+  const count = statusCount(text);
+  if (count === null) return;
+  _statusCountWidth = content.getBoundingClientRect().width;
+  if (statusFits(content)) return;
+  const words = writeStatusText(content, text, count)!;
+  cutStatusWords(content, words, text.slice(0, text.length - count.length));
+}
+
+/**
+ * Decides the layout of a status with a count again when its box is no
+ * longer as wide as when it was last decided, at the same text.
+ */
+function refitStatusCount(content: HTMLElement): void {
+  const width = content.getBoundingClientRect().width;
+  if (!(width > 0) || Math.abs(width - _statusCountWidth) < 0.5) return;
+  // A copy laid over the status would keep the old layout: the motion
+  // ends where it would have, as when the text changes in place.
+  stopStatusLineMotion();
+  fitStatusText(content, content.textContent ?? '');
+}
+
+let _statusCountObserver: ResizeObserver | null = null;
+
+/**
+ * While a status with a count shows, a new width of its box (a turned phone,
+ * a resized window, the account pill's width, the sidebar and phone layouts
+ * swapping) decides its layout again, at the same text; a size report at the
+ * old width changes nothing. The watch ends when the status loses its count
+ * or the loader hides.
+ *
+ * It watches the status text, which always spans the box's width, not the
+ * box: the account pill's watch (observeHeaderActions) moves the box's edge
+ * while the browser reports sizes, and a box at the pill's own depth would
+ * then wait for the next frame, with a "ResizeObserver loop" error. The text
+ * sits a level deeper, so its new width still comes in the same frame.
+ *
+ * A status that shows again with the text it left with keeps the layout it
+ * left with (setStatusText writes nothing then), so a box that changed width
+ * while the header showed no status is decided again before the watch
+ * starts. In the watch's first report, alone in its frame, the new layout
+ * would change the text's height inside the report itself: the same
+ * "ResizeObserver loop" error.
+ */
+function watchStatusCount(content: HTMLElement | null, text: string): void {
+  if (!content || statusCount(text) === null || typeof ResizeObserver === 'undefined') {
+    unwatchStatusCount();
+    return;
+  }
+  if (_statusCountObserver) return;
+  refitStatusCount(content);
+  const observer = new ResizeObserver(() => {
+    if (_statusCountObserver === observer) refitStatusCount(content);
+  });
+  _statusCountObserver = observer;
+  observer.observe(content);
+}
+
+function unwatchStatusCount(): void {
+  _statusCountObserver?.disconnect();
+  _statusCountObserver = null;
+}
+
 /**
  * Lays an aria-hidden copy of the status box over it, showing `text`. The
- * copy takes the box's own rules, so its lines fall exactly where the
+ * copy takes the box's own rules and the status's layout, the count layout
+ * and the words it shows included, so its lines fall exactly where the
  * status's would; the box's id stays on the original only.
  */
-function addStatusGhost(loadingText: HTMLElement, text: string): HTMLElement {
+function addStatusGhost(loadingText: HTMLElement, status: HTMLElement, text: string): HTMLElement {
   const box = loadingText.cloneNode(false) as HTMLElement;
   box.removeAttribute('id');
   box.setAttribute('aria-hidden', 'true');
   box.classList.add('header-loading-text-ghost');
   const content = document.createElement('span');
   content.className = 'header-loading-text-content';
-  content.textContent = text;
+  const words = status.querySelector<HTMLElement>(':scope > .header-loading-text-words');
+  writeStatusText(content, text, words ? statusCount(text) : null, words?.dataset.words);
   box.append(content);
   loadingText.after(box);
   return content;
@@ -381,7 +632,7 @@ function setStatusText(
   if (content.textContent === text) return;
   if (!animate || !loadingText?.parentElement || !statusLineMotionAllowed(loadingText, content)) {
     stopStatusLineMotion();
-    content.textContent = text;
+    fitStatusText(content, text);
     return;
   }
 
@@ -400,7 +651,7 @@ function setStatusText(
   }
   stopStatusLineMotion();
   const settled = content.getBoundingClientRect();
-  content.textContent = text;
+  fitStatusText(content, text);
   const next = content.getBoundingClientRect();
   const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight);
   if (!(lineHeight > 0)) return;
@@ -431,7 +682,7 @@ function setStatusText(
     // The status shows its first line only; the copy shows the rest and
     // fades it in from the start, or on from where an interrupted fade
     // left it, both moving as one.
-    rest = addStatusGhost(loadingText, text);
+    rest = addStatusGhost(loadingText, content, text);
     content.style.setProperty('clip-path', `inset(0 0 calc(100% - ${lineHeight}px) 0)`);
     rest.style.setProperty('clip-path', `inset(${lineHeight}px 0 0 0)`);
     if (moves) {
@@ -468,6 +719,51 @@ function setStatusText(
 }
 
 /**
+ * Since App 9.0.855 the status words carry no percent, so only the fill shows
+ * how far a load has come. While a loader shows, #header-progress is a
+ * progress bar named by the status: indeterminate until the foreground holder
+ * reports progress, then that holder's whole percent, rounded down so that 100
+ * comes only when a holder reports it (PRO transfers and the operator uplink
+ * keep 100 for completion). The value follows the holder's target, never a
+ * frame of the fill's motion, and is written only when the whole percent
+ * changes: NVDA beeps by default on each change of a progress bar's value, and
+ * a write of the same value still queues a mutation. Attribute reads only, no
+ * layout.
+ *
+ * The bar is not the fill. The fill is scaled with the value, and NVDA
+ * remembers a bar's last reported value by where its box is centred: on the
+ * fill, whose box grew and moved with the value, every whole percent was
+ * spoken instead of each 10 percent, and at 0 the empty box was offscreen, so
+ * NVDA passed over the indeterminate bar (the box measured on Chromium through
+ * Windows UI Automation). The bar's box is the fill's full extent, which no
+ * value changes (css/style.css). Like the fill, the bar takes no pointer, so
+ * exploring the header by touch, or with NVDA's mouse tracking, finds the
+ * header and not the bar; swiping and browse mode reach it. A copy of the
+ * header markup without the element, such as an older test fixture, keeps its
+ * fill and exposes no progress bar.
+ */
+function syncHeaderProgressSemantics(progressBar: HTMLElement, holder: LoaderHolder | null): void {
+  if (!holder) {
+    for (const name of HEADER_PROGRESS_ARIA) progressBar.removeAttribute(name);
+    return;
+  }
+  if (progressBar.getAttribute('role') !== 'progressbar') {
+    progressBar.setAttribute('role', 'progressbar');
+    progressBar.setAttribute('aria-labelledby', HEADER_PROGRESS_LABEL_ID);
+    progressBar.setAttribute('aria-valuemin', '0');
+    progressBar.setAttribute('aria-valuemax', '100');
+  }
+  if (!holder.progressKnown) {
+    progressBar.removeAttribute('aria-valuenow');
+    return;
+  }
+  const value = String(Math.floor(holder.percent));
+  if (progressBar.getAttribute('aria-valuenow') !== value) {
+    progressBar.setAttribute('aria-valuenow', value);
+  }
+}
+
+/**
  * `animateText` lets a status that is already showing move between one and
  * two lines; a status that is only now arriving takes its place directly.
  */
@@ -475,8 +771,13 @@ function renderLoader(holder: LoaderHolder, animateText = true): void {
   const loadingText = document.getElementById('header-loading-text');
   const loadingTextContent = getLoadingTextContent(loadingText);
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
-  if (loadingTextContent) setStatusText(loadingText, loadingTextContent, holder.text, animateText);
+  const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
+  if (loadingTextContent) {
+    setStatusText(loadingText, loadingTextContent, holder.text, animateText);
+    watchStatusCount(loadingTextContent, holder.text);
+  }
   if (progressBg) setHeaderProgressTarget(progressBg, holder.percent);
+  if (progressBar) syncHeaderProgressSemantics(progressBar, holder);
 }
 
 export function updateLoader(percent: number, id?: string): void {
@@ -486,6 +787,7 @@ export function updateLoader(percent: number, id?: string): void {
     const holder = _loaderHolders.get(id);
     if (!holder) return;
     holder.percent = clampProgress(percent);
+    holder.progressKnown = true;
     if (foregroundLoader()?.[0] === id) renderLoader(holder);
     return;
   }
@@ -496,6 +798,7 @@ export function updateLoader(percent: number, id?: string): void {
   const target = _loaderHolders.get(DEFAULT_LOADER_ID);
   if (target) {
     target.percent = clampProgress(percent);
+    target.progressKnown = true;
     if (foregroundLoader()?.[0] === DEFAULT_LOADER_ID) renderLoader(target);
     return;
   }
@@ -539,6 +842,9 @@ export function showLoader(
           // hide/show transition. New determinate flows should publish their
           // initial 0 tick.
           percent: key === DEFAULT_LOADER_ID ? displayedProgress(progressBg) : 0,
+          // The carried-over percent is not this holder's progress: the bar
+          // stays indeterminate until the holder reports its own.
+          progressKnown: false,
           order: ++_loaderOrder,
           priority: options.priority === true,
         };
@@ -551,6 +857,9 @@ export function showLoader(
     const showing =
       header?.classList.contains('loading') === true ||
       (_loaderLeftFrame !== null && animationFrameTime() === _loaderLeftFrame);
+    if (header && !header.classList.contains('loading')) {
+      markHeaderSwap(header, loadingText, document.getElementById('app-logo'));
+    }
     header?.classList.add('loading');
     // Repeated progress/text updates for an existing background holder must
     // not promote it over a newer foreground operation.
@@ -562,8 +871,17 @@ export function showLoader(
       renderLoader(foreground[1]);
       return;
     }
-    if (header?.classList.contains('loading')) _loaderLeftFrame = animationFrameTime();
+    if (header?.classList.contains('loading')) {
+      _loaderLeftFrame = animationFrameTime();
+      markHeaderSwap(header, document.getElementById('app-logo'), loadingText);
+    }
     header?.classList.remove('loading');
+    // The status keeps its text and layout while it leaves.
+    unwatchStatusCount();
+    // The progress bar ends with the last holder; the 400 ms reset below only
+    // repaints the fading fill.
+    const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
+    if (progressBar) syncHeaderProgressSemantics(progressBar, null);
     setManagedTimer(
       'loader-reset',
       () => {

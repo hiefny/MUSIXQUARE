@@ -554,11 +554,18 @@ test.describe('shaped controls on the built cascade', () => {
         for (const gate of [true, false]) {
           await setHoverGate(page, gate);
           await page.mouse.down();
-          const pressed = await fill();
+          // WebKit can apply a range's :active a moment after the press, so
+          // the usable control is polled and the unavailable one is read
+          // after the same allowance.
+          if (unavailable) {
+            await page.waitForTimeout(300);
+            expect(await fill(), `${palette.name} ${id} press, hover gate ${gate}`).toBe(idle);
+          } else {
+            await expect
+              .poll(fill, { message: `${palette.name} ${id} press, hover gate ${gate}` })
+              .not.toBe(idle);
+          }
           await page.mouse.up();
-          expect(pressed === idle, `${palette.name} ${id} press, hover gate ${gate}`).toBe(
-            unavailable,
-          );
           // A drag the range owner captured (src/ui/range-drag.ts) holds
           // .is-dragging without :active.
           await range.evaluate((element) => element.classList.add('is-dragging'));

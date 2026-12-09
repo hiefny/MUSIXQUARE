@@ -95,7 +95,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
 
 - [ ] 정기 Full E2E의 WebKit 실패 둘(게이트 아님, 이 열차 앞 main `2566a57c`): 2026-12-08 정기 실행 [47999511192](https://github.com/hiefny/MUSIXQUARE/actions/runs/47999511192)의 `webkit-mobile`이
       280 passed·2 failed였다. 실패는 `e2e/setup-qr-motion.test.ts:237`(QR 카메라를 닫은 뒤 `#setup-qr-camera`가 다시 보이는지, 탭과 홈 화면 앱)이고 `e2e`와
-      `Production large-room R2 smoke`는 통과했다. 원인은 조사하지 않았다. 닫는 근거: 고침이나 원인 기록과 그 뒤 통과한 Full E2E. [보고서 §4.8](design/app-9-0-857-train-2026-12-09.md#48-pr-ci-머지-배포)
+      `Production large-room R2 smoke`는 통과했다. 원인(2026-12-09 조사, 앱 결함 아님): 시험의 가짜 카메라(`holdCameraRequest`)가 처음 `MediaDevices` 객체에 붙는데, 리눅스 WebKit은 init script 뒤에 페이지에 새 `MediaDevices`를 주어 대역이 사라지고, 진짜 `getUserMedia`가 카메라 없는 CI에서 바로 실패해 카메라 화면이 약 0.2초 만에 닫힌다(임시 진단 실행 [48313474559](https://github.com/hiefny/MUSIXQUARE/actions/runs/48313474559)). Windows WebKit에는 `navigator.mediaDevices`가 없어 다른 갈래로 지나가 로컬 관문에서는 통과했다. 고침(시험만): 대역을 `MediaDevices.prototype`에 붙임(`setup-youtube-activation.test.ts`의 같은 대역도). 리눅스 WebKit에서 두 파일 10 passed([48314049401](https://github.com/hiefny/MUSIXQUARE/actions/runs/48314049401)). 닫는 근거: 그 뒤 통과한 Full E2E(다음 정기 실행 2026-12-15 03:17 KST). [보고서 §4.8](design/app-9-0-857-train-2026-12-09.md#48-pr-ci-머지-배포)
 
 ### App 9.0.856 / v856 열차(가로 사이드바의 헤더 로딩 글자의 줄 수가 바뀔 때 첫 줄이 상태 상자의 진입 곡선으로 바로 움직임) 배포 뒤 확인: Release 47690439514가 attempt 1에 성공했고(App `e2564594` → `26d22042`, 다른 다섯 Worker 그대로), 바닥 851 그대로, exact-main CI attempt 1 통과, 공개 읽기·헤드리스 첫 방문·PRO와 Developer API health·`/api/status`·Drift(App 비밀 이름 19개) 통과, 수동 Full E2E는 돌리지 않음(오너 규칙 아님), 오너 결정(2026-12-06), [화면 바뀜] 로딩 글자가 한 줄과 두 줄 사이에서 바뀌면 그 순간부터 첫 줄이 움직임(1초 동안), [화면 그대로] 새 둘째 줄의 0.35초 페이드·글자와 함께 떠나는 둘째 줄·헤더 진입 중과 동작 줄이기와 숨은 페이지에서는 그 자리에서 바뀜, 아이폰 가로 기기 확인은 아직
 

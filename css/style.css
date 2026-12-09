@@ -12893,9 +12893,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       /* A swap that turns back while the side it brings back still shows,
          at least 10% opaque, starts at once (src/ui/toast.ts marks it): a
          reversed transition holds its whole delay where it stands, so that
-         side would stop half-faded. Under 10% that side waits as a settled
-         one does, held unseen where it stands while the side still leaving
-         goes first. */
+         side would stop half-faded. So does a swap whose leaving side is
+         under 10% as well: that side only falls from there, so a wait would
+         only leave the rail empty. Otherwise a side under 10% waits as a
+         settled one does, held unseen where it stands while the side still
+         leaving, which shows, goes first. */
       header.loader-swap-turned .header-loading-text,
       header.loader-swap-turned #app-logo {
         transition-delay: 0s;

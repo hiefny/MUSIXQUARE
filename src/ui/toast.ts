@@ -355,19 +355,33 @@ function animationFrameTime(): number | null {
 // (css/style.css, the swap's transition-delay; owner request 2026-12-08). A
 // swap that turns back while the side it brings back still shows, at least
 // 10% opaque, starts at once instead: a reversed transition holds its whole
-// delay where it stands, so that side would stop half-faded. Under 10% that
-// side cannot be seen, so it waits as a settled side does, held where it
-// stands while the side still leaving goes first: brought back at once, it
-// would cross that side, which still shows well. Each swap decides from that
-// side's own opacity, so a swap after a settled one waits again.
+// delay where it stands, so that side would stop half-faded. So does a swap
+// whose leaving side is under 10% as well, such as one that comes while the
+// side the last swap brought back still waits under 10%: the leaving side
+// only falls from there, so the side coming back cannot cross it, and a wait
+// would only leave the rail empty. Otherwise a side under 10% cannot be
+// seen, so it waits as a settled side does, held where it stands while the
+// leaving side, which shows, goes first: brought back at once, it would
+// cross that side. Each swap decides from both sides' opacity as it comes,
+// so a swap after a settled one waits again.
 const HEADER_SWAP_TURNED_CLASS = 'loader-swap-turned';
 // The swap's visibility line: its waits keep the two sides from overlapping
 // while both are at least this opaque, and a side under it counts as gone.
 const HEADER_SWAP_SHOWN_OPACITY = 0.1;
 
-function markHeaderSwap(header: HTMLElement, coming: HTMLElement | null): void {
-  const shown = coming ? Number.parseFloat(getComputedStyle(coming).opacity) : 0;
-  header.classList.toggle(HEADER_SWAP_TURNED_CLASS, shown >= HEADER_SWAP_SHOWN_OPACITY);
+function swapSideOpacity(side: HTMLElement | null): number {
+  return side ? Number.parseFloat(getComputedStyle(side).opacity) : 0;
+}
+
+function markHeaderSwap(
+  header: HTMLElement,
+  coming: HTMLElement | null,
+  leaving: HTMLElement | null,
+): void {
+  const turned =
+    swapSideOpacity(coming) >= HEADER_SWAP_SHOWN_OPACITY ||
+    swapSideOpacity(leaving) < HEADER_SWAP_SHOWN_OPACITY;
+  header.classList.toggle(HEADER_SWAP_TURNED_CLASS, turned);
 }
 
 function stopStatusLineMotion(): void {
@@ -843,7 +857,9 @@ export function showLoader(
     const showing =
       header?.classList.contains('loading') === true ||
       (_loaderLeftFrame !== null && animationFrameTime() === _loaderLeftFrame);
-    if (header && !header.classList.contains('loading')) markHeaderSwap(header, loadingText);
+    if (header && !header.classList.contains('loading')) {
+      markHeaderSwap(header, loadingText, document.getElementById('app-logo'));
+    }
     header?.classList.add('loading');
     // Repeated progress/text updates for an existing background holder must
     // not promote it over a newer foreground operation.
@@ -857,7 +873,7 @@ export function showLoader(
     }
     if (header?.classList.contains('loading')) {
       _loaderLeftFrame = animationFrameTime();
-      markHeaderSwap(header, document.getElementById('app-logo'));
+      markHeaderSwap(header, document.getElementById('app-logo'), loadingText);
     }
     header?.classList.remove('loading');
     // The status keeps its text and layout while it leaves.

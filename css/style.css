@@ -72,6 +72,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --control-danger-dialog: rgba(239, 68, 68, 0.1);
     --control-danger-dialog-hover: rgba(239, 68, 68, 0.16);
     --control-danger-dialog-press: rgba(239, 68, 68, 0.2);
+    /* How strongly a dialog pill's label colour layer covers it under a
+       mouse hover and a press, the same in both default themes. More
+       contrast presses at the hover's strength, so every dialog pill label
+       keeps 4.5:1 there. */
+    --dialog-pill-layer-hover: 0.08;
+    --dialog-pill-layer-press: 0.12;
 
     --radius-l: 32px;
     --radius-m: 20px;
@@ -7321,7 +7327,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      mouse hover and a press and shows one thin layer of its own label colour
      over it instead: 8% on hover, 12% on press (owner decision 2026-12-10;
      before, Sign out stepped to --surface-3, account deletion and the red
-     leave action to darker tints, and the blue Close did not change). The
+     leave action to darker tints, and the blue Close did not change). More
+     contrast presses at 8% too (--dialog-pill-layer-press), as at 12% the
+     red labels fell to 4.33:1 in dark, below the 4.5:1 it keeps. The
      layer adds no colour value of its own. In the pill's stacking context
      its z-index -1 puts it above the pill's background and below the label.
      Physical edges rather than inset keep it on TV engines without inset. */
@@ -7355,14 +7363,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .dialog-primary:not(:disabled):not([aria-disabled='true']):hover::before,
   :where(html[data-hover-pointer])
     .dialog-secondary:not(:disabled):not([aria-disabled='true']):hover::before {
-    opacity: 0.08;
+    opacity: var(--dialog-pill-layer-hover);
   }
 
   /* After the hover rule with the same specificity, so a hovered press shows
      the press layer. Not gated, so a finger's press shows it too. */
   .dialog-primary:not(:disabled):not([aria-disabled='true']):active::before,
   .dialog-secondary:not(:disabled):not([aria-disabled='true']):active::before {
-    opacity: 0.12;
+    opacity: var(--dialog-pill-layer-press);
   }
 
   /* Dark theme toast */
@@ -12654,6 +12662,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --control-danger-dialog: var(--control-danger);
     --control-danger-dialog-hover: var(--control-danger);
     --control-danger-dialog-press: var(--control-danger);
+    /* A pressed dialog pill shows its hover layer, so every dialog pill
+       label keeps 4.5:1 here (the red ones fell to 4.33:1 in dark at the
+       12% press). */
+    --dialog-pill-layer-press: var(--dialog-pill-layer-hover);
     --glass-bg: var(--surface-1);
     --glass-border: #262626;
     --scrollbar-thumb: rgba(255, 255, 255, 0.65);
@@ -12785,6 +12797,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --control-danger-dialog: var(--control-danger);
       --control-danger-dialog-hover: var(--control-danger);
       --control-danger-dialog-press: var(--control-danger);
+      --dialog-pill-layer-press: var(--dialog-pill-layer-hover);
       --glass-bg: var(--surface-1);
       --glass-border: #262626;
       --scrollbar-thumb: rgba(255, 255, 255, 0.65);

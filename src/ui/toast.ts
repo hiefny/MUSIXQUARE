@@ -353,15 +353,21 @@ function animationFrameTime(): number | null {
 // In the compact sidebar the status and the wordmark cross on one rail, so
 // the side coming in waits there until the leaving side has mostly gone
 // (css/style.css, the swap's transition-delay; owner request 2026-12-08). A
-// swap that turns back while the side it brings back still shows starts at
-// once instead: a reversed transition holds its whole delay where it stands,
-// so that side would stop half-faded. Each swap decides from that side's own
-// opacity, so a swap after a settled one waits again.
+// swap that turns back while the side it brings back still shows, at least
+// 10% opaque, starts at once instead: a reversed transition holds its whole
+// delay where it stands, so that side would stop half-faded. Under 10% that
+// side cannot be seen, so it waits as a settled side does, held where it
+// stands while the side still leaving goes first: brought back at once, it
+// would cross that side, which still shows well. Each swap decides from that
+// side's own opacity, so a swap after a settled one waits again.
 const HEADER_SWAP_TURNED_CLASS = 'loader-swap-turned';
+// The swap's visibility line: its waits keep the two sides from overlapping
+// while both are at least this opaque, and a side under it counts as gone.
+const HEADER_SWAP_SHOWN_OPACITY = 0.1;
 
 function markHeaderSwap(header: HTMLElement, coming: HTMLElement | null): void {
   const shown = coming ? Number.parseFloat(getComputedStyle(coming).opacity) : 0;
-  header.classList.toggle(HEADER_SWAP_TURNED_CLASS, shown > 0);
+  header.classList.toggle(HEADER_SWAP_TURNED_CLASS, shown >= HEADER_SWAP_SHOWN_OPACITY);
 }
 
 function stopStatusLineMotion(): void {

@@ -12862,16 +12862,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     /* The status and the wordmark take this one rail and cross on it: the
        side leaving rises out while the side coming in drops in from above.
-       The side coming in waits until the leaving one has mostly gone, so no
-       frame shows the two overlapping while both are at least 10% opaque
-       (owner request 2026-12-08). At a loader's start the wordmark rises
-       only 24px and clears by fading, so the status waits 260 ms; at its
-       end the status rises its whole 54px, so the wordmark waits 110 ms.
-       The side leaving goes at once, as before. Phones and wide headers need
-       no wait: there both sides move the same way, and their paths cross
-       only after the leaving side has faded. Reduced motion cuts every
-       transition to 0.01 ms (base layer), where a wait would only leave
-       neither side shown. */
+       The side coming in waits until the leaving one has mostly gone, so a
+       swap shows no frame with the two overlapping while both are at least
+       10% opaque (owner request 2026-12-08). Only a swap that turns back
+       while the side coming back is still at least 10% opaque reverses in
+       place (below), and only that short turn can overlap, for a few
+       frames. At a loader's start the wordmark rises only 24px and clears
+       by fading, so the status waits 260 ms; at its end the status rises
+       its whole 54px, so the wordmark waits 110 ms. The side leaving goes at
+       once, as before. Phones and wide headers need no wait: there both
+       sides move the same way, and their paths cross only after the leaving
+       side has faded. Reduced motion cuts every transition to 0.01 ms (base
+       layer), where a wait would only leave neither side shown. */
     @media (prefers-reduced-motion: no-preference) {
       header.loading .header-loading-text {
         transition-delay: 260ms;
@@ -12885,10 +12887,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         transition-delay: 0s;
       }
 
-      /* A swap that turns back while the side it brings back still shows
-         starts at once (src/ui/toast.ts marks it): a reversed transition
-         holds its whole delay where it stands, so that side would stop
-         half-faded. */
+      /* A swap that turns back while the side it brings back still shows,
+         at least 10% opaque, starts at once (src/ui/toast.ts marks it): a
+         reversed transition holds its whole delay where it stands, so that
+         side would stop half-faded. Under 10% that side waits as a settled
+         one does, held unseen where it stands while the side still leaving
+         goes first. */
       header.loader-swap-turned .header-loading-text,
       header.loader-swap-turned #app-logo {
         transition-delay: 0s;

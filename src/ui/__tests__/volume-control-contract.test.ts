@@ -230,7 +230,7 @@ describe('the player volume on narrow phones', () => {
       speakerAndGap,
       // Both groups paint a little before their boxes: the transport 13 px
       // toward the start of the seek rail, the volume 1 px. Right to left
-      // mirrors only the transport's shift, which opens 2 px more.
+      // mirrors both shifts (css/rtl.css), so the space is the same there.
       shifts:
         shiftX(only('.vol-group-playback', 'transform')) -
         shiftX(only('.play-btn-group', 'transform')),

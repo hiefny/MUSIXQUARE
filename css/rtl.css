@@ -135,6 +135,13 @@
     transform: translateX(13px);
   }
 
+  /* Mirror the volume's 1px nudge toward the transport too, so the volume
+ * ends 1px inside the seek rail's left end, as it ends 1px inside its right
+ * end left to right. No media query or state moves the group otherwise. */
+  html[dir='rtl'] .vol-group-playback {
+    transform: translateX(1px);
+  }
+
   /* Point the speaker toward its mirrored volume rail in both player surfaces. */
   html[dir='rtl'] .volume-icon-button .volume-icon {
     transform: scaleX(-1);

@@ -2553,7 +2553,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the rail gives up length instead of pushing the volume past the end
        of the seek rail and off the screen. */
     width: 100px;
-    /* Optical optimization: nudge the volume group 1px left for visual balance. */
+    /* Optical optimization: nudge the volume group 1px left for visual
+       balance. css/rtl.css mirrors it for right to left. */
     transform: translateX(-1px);
   }
 

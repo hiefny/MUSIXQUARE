@@ -100,7 +100,7 @@ runbooks. Neither belongs in a general setup document.
   upload count kept when its status is cut, PRO room track files that download while the account connects (#676), the
   PRO wordmark in Google Sans outlines (#677), a two-line header status in every layout, a landscape sidebar swap that
   takes turns, a faded volume when settings sync locks it, the whole volume on narrow phones, and one hover and press
-  model for buttons (2026-12-07 to 2026-12-09)](design/app-9-0-857-train-2026-12-09.md): not yet deployed. From the
+  model for buttons (2026-12-07 to 2026-12-09)](design/app-9-0-857-train-2026-12-09.md): deployed on 2026-12-09 at 20:40 KST (Release 48293417243 attempt 1, App `26d22042` to `41dd5a52`, PR #678 squash `f8483d0a`, exact-main CI 48291876128 attempt 1, Drift Audit 48293845728 with 32 pass, 0 fail and 5 manual-only rows). From the
   branch `agent/app-9-0-857-train` over main `2566a57c9` (#675, tests only): 34 commits up to `a38392159` (tests first
   wherever code changes), the review fixes `3987e4e03` to `0642a6151` (nine commits), the button commits `372bdcc98` to `a1c005334` (seven commits with the button branch's patch IDs) and the version
   bump `74d2a34ba`. It carries the test and change commits of PR #676 and PR #677 with the same patch IDs and

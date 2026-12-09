@@ -1615,7 +1615,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      (owner decision 2026-12-06), and in the phone and wide header rows
      (owner request 2026-12-08). The lines sit in the middle of the box,
      where one line sits. The header fill shows progress, so no status
-     carries a percent; only the PRO upload status still counts files. */
+     carries a percent; only the upload statuses, PRO and Standard, count
+     files: the PRO ones end in their count, and the Standard operator one
+     names the file after it. */
   .header-loading-text-content {
     display: -webkit-box;
     flex: 1 1 auto;

@@ -164,10 +164,11 @@
   }
 
   /* Hover raises the surface and never moves the button: Sync and Media
-     share one grid cell and merge into Stop sharing, and a lift would part a
-     surface from its hit area. A press shrinks the whole button like every
-     other pill (0.97): the merge sizes the halves from the row, which a
-     button's transform does not change. */
+     share one grid cell and merge into Stop sharing, which tracks the
+     pointer against the row's two halves, and a lift would move a button off
+     its half. A press shrinks the whole button like every other pill (0.97):
+     the merge sizes the halves from the row, which a button's transform does
+     not change. */
   :where(html[data-hover-pointer]) .play-action-buttons :is(#btn-sync, #btn-media-source):hover {
     background: var(--surface-3);
     transform: none;

@@ -10550,7 +10550,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--surface-3);
   }
 
-  /* Pressed like the chips: the step under the hover, and the 0.97 shrink. */
+  /* Pressed like the chips: the hover's own step and the 0.97 shrink. */
   .demo-role-segmented button:not([aria-pressed='true']):active {
     background: var(--surface-3);
   }
@@ -11536,10 +11536,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform: none;
     }
 
-    /* A press still shrinks like every other pill, at once. The id outranks
-       the hover cancel above, so a mouse press shrinks as a finger's does; a
-       share that is getting ready (aria-disabled) and an option this device
-       cannot use (.unsupported) stay still. */
+    /* A press still shrinks like every other pill, at once. Its two :not()
+       checks lift it above the hover cancel above (1,4,0 over 1,2,0), so a
+       mouse press shrinks as a finger's does; a share that is getting ready
+       (aria-disabled) and an option this device cannot use (.unsupported)
+       stay still. */
     #media-source-overlay .file-select-btn:not([aria-disabled='true']):not(.unsupported):active {
       transform: scale(0.97);
     }

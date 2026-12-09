@@ -1751,6 +1751,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: white;
   }
 
+  /* The header badge hovers and presses on --surface-3 while it is grey
+     (signed out); blue, it keeps its fill. Either way a press shrinks it
+     like the other small pills (0.94). */
+  :where(html[data-hover-pointer]) #role-badge:not(.account-authenticated):not(.pro-equal):hover {
+    background: var(--surface-3);
+  }
+
+  #role-badge:not(.account-authenticated):not(.pro-equal):active {
+    background: var(--surface-3);
+  }
+
+  #role-badge:active {
+    transform: scale(0.94);
+  }
+
   .tab-content {
     /* Avoid animating entire tab panels (especially under backdrop-filter) to prevent iOS PWA jank */
     animation: none;
@@ -2040,7 +2055,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: transparent;
   }
 
-  .tab-action-btn:active::before {
+  /* An off circle hovers and presses on --surface-3. An on circle keeps
+     its blue, and one a guest cannot use (aria-disabled) keeps its grey. */
+  :where(html[data-hover-pointer])
+    .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):hover::before {
+    background: var(--surface-3);
+  }
+
+  .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):active::before {
     background: var(--surface-3);
   }
 
@@ -2425,6 +2447,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --range-fill: var(--range-fill-active);
   }
 
+  /* An unavailable seek bar (aria-disabled: no media, or a guest without
+     playback control) stays focusable and keeps its resting track under a
+     press, and under the drag mark src/ui/range-drag.ts still sets on it. */
+  input[type='range'][aria-disabled='true']:active,
+  input[type='range'][aria-disabled='true'].is-dragging {
+    --range-fill: var(--range-fill-idle);
+  }
+
   input[type='range']::-webkit-slider-runnable-track {
     width: 100%;
     height: 6px;
@@ -2463,6 +2493,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   input[type='range']:active::-moz-range-track,
   input[type='range'].is-dragging::-moz-range-track {
     height: 8px;
+  }
+
+  input[type='range'][aria-disabled='true']:active::-webkit-slider-runnable-track,
+  input[type='range'][aria-disabled='true'].is-dragging::-webkit-slider-runnable-track {
+    height: 6px;
+  }
+
+  input[type='range'][aria-disabled='true']:active::-moz-range-track,
+  input[type='range'][aria-disabled='true'].is-dragging::-moz-range-track {
+    height: 6px;
   }
 
   input[type='range']::-webkit-slider-thumb {
@@ -3956,6 +3996,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
+  /* The grey Cancel circle hovers and presses on --surface-3, with the
+     bar's own 0.94 press. */
+  :where(html[data-hover-pointer]) .playlist-selection-cancel:hover {
+    background: var(--surface-3);
+  }
+
+  .playlist-selection-cancel:active {
+    background: var(--surface-3);
+  }
+
   /* While picking, the number column is part of the row: a tap there selects
      the row like the rest of it does. */
   .playlist-ul.has-removal-selection .playlist-reorder-handle {
@@ -4518,6 +4568,35 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #demo-overlay
     .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):hover {
     background: var(--surface-3);
+  }
+
+  /* A press shrinks every chip like a pill (0.97) and darkens an unselected
+     one to its hover surface; a selected chip keeps its tint. */
+  #tab-settings .ch-opt:not(.active):not(.selected):active,
+  #demo-overlay .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):active {
+    background: var(--surface-3);
+  }
+
+  #tab-settings .ch-opt:active,
+  #demo-overlay .ch-opt.demo-choice:active {
+    transform: scale(0.97);
+  }
+
+  /* A locked group (effects only room admins may change) shows no hover and
+     no press; a tap still explains the lock with a toast. */
+  :where(html[data-hover-pointer])
+    #tab-settings
+    .host-ctrl-locked
+    .ch-opt:not(.active):not(.selected):hover {
+    background: var(--surface-2);
+  }
+
+  #tab-settings .host-ctrl-locked .ch-opt:not(.active):not(.selected):active {
+    background: var(--surface-2);
+  }
+
+  #tab-settings .host-ctrl-locked .ch-opt:active {
+    transform: none;
   }
 
   .ch-opt.active svg,
@@ -5094,6 +5173,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .btn-copy-invite-link:active {
     background: var(--surface-3);
     transform: scale(0.97);
+  }
+
+  /* While the room reconnects (aria-disabled) the button keeps its size. */
+  .btn-copy-invite-link[aria-disabled='true']:active {
+    transform: none;
   }
 
   .btn-copy-invite-link[data-mode='recover'],
@@ -7153,8 +7237,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     min-width: 100px;
     transition:
+      background-color 0.18s ease,
       transform 0.2s,
       box-shadow 0.2s;
+  }
+
+  /* A grey secondary action (Sign out, Cancel, Stay, Later) hovers and
+     presses on --surface-3 like every grey pill, and stays as it is while it
+     cannot be used. Account deletion keeps its own tints (below). */
+  :where(html[data-hover-pointer])
+    .dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--surface-3);
   }
 
   /* Destructive secondary action (account deletion). Only the colors change:
@@ -7175,9 +7268,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--control-danger-dialog-hover);
   }
 
-  .dialog-secondary:active {
+  .dialog-secondary:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(0.97);
     box-shadow: none;
+  }
+
+  .dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):active {
+    background: var(--surface-3);
   }
 
   /* After the hover rule with the same specificity, so a hovered press
@@ -7213,7 +7310,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  .dialog-primary:active {
+  .dialog-primary:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(0.97);
   }
 
@@ -7630,7 +7727,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background 0.2s;
   }
 
-  .btn-ob-icon:active {
+  :where(html[data-hover-pointer]) .btn-ob-icon:not(:disabled):not([aria-disabled='true']):hover {
+    background: var(--surface-3);
+  }
+
+  .btn-ob-icon:not(:disabled):not([aria-disabled='true']):active {
     background: var(--surface-3);
     transform: scale(0.97);
   }
@@ -7894,7 +7995,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.2s ease;
   }
 
-  :where(html[data-hover-pointer]) .setup-qr-scan-button:hover,
+  :where(html[data-hover-pointer]) .setup-qr-scan-button:not(:disabled):hover,
   :where(html:not([data-keyboard-navigation='off'])) .setup-qr-scan-button:focus-visible {
     background: var(--surface-2);
     color: var(--primary);
@@ -8154,16 +8255,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow-y: auto;
   }
 
-  :where(html[data-hover-pointer]) .btn-ob-secondary:hover {
+  :where(html[data-hover-pointer])
+    .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):hover {
     background: var(--surface-3);
   }
 
-  .btn-ob-primary:active,
-  .btn-ob-secondary:active {
+  .btn-ob-primary:not(:disabled):not([aria-disabled='true']):active,
+  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(0.97);
   }
 
-  .btn-ob-secondary:active {
+  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):active {
     background: var(--surface-3);
   }
 
@@ -9724,6 +9826,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 2;
   }
 
+  /* The nudges and Reset hover on the surface their press already uses. */
+  :where(html[data-hover-pointer]) .sync-nudge-btn:hover,
+  :where(html[data-hover-pointer]) .sync-reset-btn:hover {
+    background: var(--surface-3);
+  }
+
   .sync-nudge-btn:active {
     transform: scale(0.94);
     background: var(--surface-3);
@@ -10009,7 +10117,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: transform 0.2s;
   }
 
-  .demo-play-button:active,
+  .demo-play-button:not(:disabled):active,
   .demo-settings-button:active {
     transform: scale(0.92);
   }
@@ -10428,7 +10536,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     transition:
       color 0.2s,
-      background 0.2s;
+      background 0.2s,
+      transform 0.2s;
   }
 
   .demo-role-segmented button[aria-pressed='true'] {
@@ -10439,6 +10548,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html[data-hover-pointer]) .demo-role-segmented button:not([aria-pressed='true']):hover {
     background: var(--surface-3);
+  }
+
+  /* Pressed like the chips: the step under the hover, and the 0.97 shrink. */
+  .demo-role-segmented button:not([aria-pressed='true']):active {
+    background: var(--surface-3);
+  }
+
+  .demo-role-segmented button:active {
+    transform: scale(0.97);
   }
 
   .demo-role-segmented svg {
@@ -10759,6 +10877,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-step-next.is-final svg {
     display: none;
+  }
+
+  /* A step you are not on hovers and presses on --surface-3. The current
+     step keeps its tint and Next keeps its blue. */
+  :where(html[data-hover-pointer])
+    .demo-step-nav
+    button:not(.demo-step-next):not(.active):not(.is-collapsing):hover {
+    background: var(--surface-3);
+  }
+
+  .demo-step-nav button:not(.demo-step-next):not(.active):not(.is-collapsing):active {
+    background: var(--surface-3);
   }
 
   .demo-step-nav button:active {
@@ -11229,17 +11359,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Light Mode — hover/active for surface-2 buttons */
   :where(html[data-hover-pointer])[data-theme='light'] .chat-preview-btn:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .file-select-btn:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='copy']:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='expired']:hover {
+  :where(html[data-hover-pointer])[data-theme='light'] .file-select-btn:hover {
     background: #f0f0f0;
   }
 
   [data-theme='light'] .chat-preview-btn:active,
-  [data-theme='light'] .file-select-btn:active,
+  [data-theme='light'] .file-select-btn:active {
+    background: #e8e8e8;
+  }
+
+  /* The invite pill rests on the grey --surface-2, where #f0f0f0 showed no
+     change, so it hovers and presses on --surface-3 like the other grey
+     pills in light too. Expiry keeps the copy look (owner decision
+     2026-10-24). */
+  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='copy']:hover,
+  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='expired']:hover {
+    background: var(--surface-3);
+  }
+
   [data-theme='light'] .btn-copy-invite-link[data-mode='copy']:active,
   [data-theme='light'] .btn-copy-invite-link[data-mode='expired']:active {
-    background: #e8e8e8;
+    background: var(--surface-3);
   }
 
   #btn-sync svg,
@@ -11379,8 +11519,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform: none;
     }
 
-    #media-source-overlay .file-select-btn:active {
-      transform: none;
+    /* A press still shrinks like every other pill, at once. The id outranks
+       the hover cancel above, so a mouse press shrinks as a finger's does; a
+       share that is getting ready (aria-disabled) stays still. */
+    #media-source-overlay .file-select-btn:not([aria-disabled='true']):active {
+      transform: scale(0.97);
     }
 
     .file-drop-feedback,
@@ -13244,10 +13387,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       position: relative;
       transition:
         background 0.15s,
-        color 0.15s;
+        color 0.15s,
+        transform 0.2s;
     }
 
     :where(html[data-hover-pointer]) #btn-close-media-popup:hover {
+      background: var(--surface-3);
+      color: var(--text-main);
+    }
+
+    /* A press shows the hover look as well, which a finger never has. */
+    #btn-close-media-popup:active {
       background: var(--surface-3);
       color: var(--text-main);
     }

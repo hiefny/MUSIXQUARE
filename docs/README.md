@@ -96,6 +96,40 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.858 / v858 train: one thin layer of the label colour on every dialog button's hover and press
+  (2026-12-10)](design/app-9-0-858-train-2026-12-10.md): not yet deployed. From the branch `agent/app-9-0-858-dialog-layer`
+  over main `1d66136d9` (#680, tests only): tests first `058cd2e87`, the change `f3f0febba`, the more-contrast press with
+  its tests first `bd5e76f39` and change `3bc39ff97` (`css/style.css` only), and the version bump `d2de01131`. Target `app`
+  (5 App runtime paths against production App `f8483d0a` and 0 for the other five Workers against `49e8ad8b`; no
+  dependency, translation, D1, secret, binding or contract change), the App build floor stays 851, and the resource
+  ownership registry keeps 53 records (one opacity transition and two strength tokens, no timer or lifecycle flow). On
+  2026-12-10 the owner accepted the recommended fix for the account window, where a mouse hover changed Sign out a lot
+  (grey to `--surface-3`), Delete account a little (red tint 10% to 16%) and the blue Close not at all: every dialog
+  button (`.dialog-primary` and `.dialog-secondary`, with or without `.dialog-danger`, in every dialog) keeps its resting
+  surface and takes one layer of its own label colour (`currentColor`), 8% under a gated mouse hover and 12% under a
+  mouse or finger press, with the 0.97 press shrink unchanged; disabled and aria-disabled buttons stay still and forced
+  colours draw no layer. In more contrast (the app setting and the OS preference) a press shows the hover's 8% layer:
+  at 12% the red labels read 4.33:1 in dark, below the 4.5:1 that more contrast keeps (owner rule 2026-10-27), so the
+  release operator set the press there to 8% through the tokens `--dialog-pill-layer-hover` and
+  `--dialog-pill-layer-press`, which the more-contrast palette maps (no new rule, colour value or `!important`). Every
+  dialog button label now keeps at least 4.5:1 in more contrast at rest, hovered and pressed (lowest: the dark red, 5.04,
+  4.58 and 4.58). The grey `--surface-3` and red hover and press rules are gone; the two red tokens stay for the public
+  design system mirror. A 1px ring of the layer (a spread shadow) covers a secondary button's 1px border, transparent in
+  the default palettes, without growing its scroll size: a first try with a box 1px larger made a grey button's
+  `scrollWidth` exceed its `clientWidth` by 1, which the label overflow test of the PRO activation account confirmation
+  caught. QA: the first tests failed 15 of 177 unit tests, 6 of 23 Chromium tests and 5 WebKit tests on the old CSS,
+  and the more-contrast tests 6 of 92 unit tests (their contrast check read 4.33:1), 3 of 23 Chromium tests and 3
+  WebKit tests. After the first change typecheck, lint, format, resource ownership, the 64 unit files that read the
+  stylesheet (2,421 tests), Chromium e2e 7 files (72 tests) and the WebKit lane 3 files (21 passed, 5 skipped) passed;
+  after the more-contrast change the same checks passed with 2,422 unit tests and Chromium e2e 6 files (56 tests); and
+  the before and after sheet shows 0 differing pixels at rest in 10 crops. The final local gate
+  at the bump `d2de01131`: 37 steps passed from 05:51 to 06:57 KST on 2026-12-10 (unit 834 files and
+  21,102 tests, Chromium e2e 50 files and 514 tests, the WebKit lane 334 passed and 47 skipped, critical 101,
+  candidate 20 passed and 11 skipped, the WebKit service worker smoke 1; entry `main-CaJ9gmlB.js` 873.36 kB, gzip
+  260.06 kB). Left as limits: the default palettes do not chase contrast (light red 3.11, 2.82 and 2.68; the blue
+  Close 3.68, 3.29 and 3.11); in more contrast a mouse press adds only the shrink to the hover; the two red tokens the
+  app no longer reads, the public design system samples and the two strength tokens the page does not list; no real
+  device or TV engine yet; and the edge click of a shrinking button, as before.
 - [App 9.0.857 / v857 train: a header progress bar for screen readers, a solid progress bar in high contrast, the PRO
   upload count kept when its status is cut, PRO room track files that download while the account connects (#676), the
   PRO wordmark in Google Sans outlines (#677), a two-line header status in every layout, a landscape sidebar swap that

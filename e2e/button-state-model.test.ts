@@ -40,6 +40,13 @@ import { waitForBootstrapReady } from './helpers/bootstrap.ts';
  * locked or busy control keeps its resting look and size. Nothing changes at
  * rest.
  *
+ * A dialog pill (.dialog-primary and .dialog-secondary, grey, red or blue)
+ * keeps its resting surface instead: one thin layer of its own label colour
+ * covers it, 8% under a mouse hover and 12% under a press, and a press
+ * shrinks it to 0.97 (owner decision 2026-12-10). More contrast presses at
+ * the hover's 8%, so every dialog pill label keeps 4.5:1 there. Forced
+ * colours draw no layer.
+ *
  * A mouse hovers and presses over its hover, through the hover gate
  * (<html data-hover-pointer>). A finger turns the gate off before its press
  * (src/ui/hover-pointer.ts), so the "touch look" below is a press read with
@@ -71,6 +78,10 @@ interface Reading {
   transform: string;
   scale: string;
   color: string;
+  /** A dialog pill's layer of its label colour, its ::before. */
+  layer: { content: string; opacity: number; color: string };
+  /** How far the control's content scrolls past its padding box, across and down. */
+  overflow: { x: number; y: number };
 }
 
 /** Reads a control after every running transition on it has finished. */
@@ -87,13 +98,111 @@ async function readControl(target: Locator, pseudo: string | null = null): Promi
     );
     const css = getComputedStyle(element);
     const surface = pseudoElement ? getComputedStyle(element, pseudoElement) : css;
+    const layer = getComputedStyle(element, '::before');
     return {
       background: surface.backgroundColor,
       transform: css.transform,
       scale: css.scale,
       color: css.color,
+      layer: {
+        content: layer.content,
+        opacity: Number(layer.opacity),
+        color: layer.backgroundColor,
+      },
+      overflow: {
+        x: element.scrollWidth - element.clientWidth,
+        y: element.scrollHeight - element.clientHeight,
+      },
     };
   }, pseudo);
+}
+
+/** Whether a reading's layer is generated at all. */
+function layerDrawn(reading: Reading): boolean {
+  return reading.layer.content !== 'none' && reading.layer.content !== 'normal';
+}
+
+/**
+ * The colour a pill paints 8px in from its left end on its middle line:
+ * inside the pill and left of its label (the side padding is at least 18px),
+ * so the surface and its layer, not the label. Channels 0 to 255, averaged
+ * over a 2px square. The decode runs on a document canvas, which WebKit on
+ * Windows reads where an OffscreenCanvas does not.
+ */
+async function samplePill(page: Page, target: Locator): Promise<number[]> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('The pill has no box');
+  const clip = {
+    x: Math.round(box.x + 8),
+    y: Math.round(box.y + box.height / 2) - 1,
+    width: 2,
+    height: 2,
+  };
+  const png = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+  return page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), {
+      colorSpaceConversion: 'none',
+      premultiplyAlpha: 'none',
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const sum = [0, 0, 0];
+    for (let index = 0; index < data.length; index += 4) {
+      for (let channel = 0; channel < 3; channel += 1) sum[channel]! += data[index + channel]!;
+    }
+    return sum.map((value) => value / (data.length / 4));
+  }, png.toString('base64'));
+}
+
+function rgbOf(color: string): number[] {
+  return rgbaOf(color).slice(0, 3);
+}
+
+/** A computed colour's channels (0 to 255) and its alpha. */
+function rgbaOf(color: string): number[] {
+  const channels = (/rgba?\(([^)]*)\)/u.exec(color)?.[1] ?? '')
+    .split(/[\s,/]+/u)
+    .filter(Boolean)
+    .map(Number);
+  if (channels.length < 3) throw new Error(`Unexpected colour ${color}`);
+  return [channels[0]!, channels[1]!, channels[2]!, channels[3] ?? 1];
+}
+
+/** `top`, with its alpha, painted over the opaque `under`, in sRGB. */
+function paintOver(top: readonly number[], under: readonly number[]): number[] {
+  const alpha = top[3] ?? 1;
+  return [0, 1, 2].map((channel) => top[channel]! * alpha + under[channel]! * (1 - alpha));
+}
+
+/** The WCAG 2 contrast ratio of two opaque sRGB colours. */
+function contrastRatio(first: readonly number[], second: readonly number[]): number {
+  const luminance = (color: readonly number[]): number => {
+    const [red, green, blue] = [0, 1, 2]
+      .map((channel) => color[channel]! / 255)
+      .map((channel) =>
+        channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+      );
+    return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+  };
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter! + 0.05) / (darker! + 0.05);
+}
+
+/**
+ * A dialog pill's label against what the pill paints under it in a dialog:
+ * its surface over the dialog panel, then its label colour layer over both,
+ * from the computed colours and the layer's computed opacity.
+ */
+function labelContrast(reading: Reading, panel: string): number {
+  const ink = rgbaOf(reading.color);
+  const surface = paintOver(rgbaOf(reading.background), rgbaOf(panel));
+  const painted = paintOver([ink[0]!, ink[1]!, ink[2]!, reading.layer.opacity], surface);
+  return contrastRatio(ink, painted);
 }
 
 /** A token's colour where the control sits, so palette and row variables apply. */
@@ -106,6 +215,18 @@ async function resolveToken(target: Locator, token: string): Promise<string> {
     probe.remove();
     return resolved;
   }, token);
+}
+
+/** The colour a dialog's panel (.dialog) paints in the page's palette. */
+async function dialogPanel(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'dialog';
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
 }
 
 /** The press scale a reading shows, or 1 when it does not shrink. */
@@ -131,26 +252,71 @@ async function setHoverGate(page: Page, on: boolean): Promise<void> {
   }, on);
 }
 
+/** A reading and, for a sampled pill, the colour it paints (samplePill). */
+type Look = Reading & { pixel?: number[] };
+
 /** Hover, mouse press and touch-look press readings of one control. */
 async function pointerReadings(
   page: Page,
   target: Locator,
   pseudo: string | null,
-): Promise<{ rest: Reading; hover: Reading; press: Reading; touch: Reading }> {
+  sample = false,
+): Promise<{ rest: Look; hover: Look; press: Look; touch: Look }> {
+  const look = async (): Promise<Look> => {
+    const reading = await readControl(target, pseudo);
+    return sample ? { ...reading, pixel: await samplePill(page, target) } : reading;
+  };
+  // A sampled pill is in view before its resting sample.
+  if (sample) await target.scrollIntoViewIfNeeded();
   await page.mouse.move(1, 1);
-  const rest = await readControl(target, pseudo);
+  const rest = await look();
   await target.hover();
-  const hover = await readControl(target, pseudo);
+  const hover = await look();
   await page.mouse.down();
-  const press = await readControl(target, pseudo);
+  const press = await look();
   await page.mouse.up();
   await setHoverGate(page, false);
   await page.mouse.down();
-  const touch = await readControl(target, pseudo);
+  const touch = await look();
   await page.mouse.up();
   await setHoverGate(page, true);
   await page.mouse.move(1, 1);
   return { rest, hover, press, touch };
+}
+
+/**
+ * What is wrong with a dialog pill's layer in one state: it must be drawn in
+ * the label colour at `opacity` without growing the pill's scroll size (a
+ * label overflow check reads it), and the pill must paint its resting colour
+ * mixed with the label colour by that much (within 3 of 255 per channel).
+ */
+function layerProblems(name: string, look: Look, opacity: number, rest: Look): string[] {
+  const problems: string[] = [];
+  if (!layerDrawn(look)) problems.push(`${name}: no layer (content ${look.layer.content})`);
+  if (look.overflow.x > 0 || look.overflow.y > 0) {
+    problems.push(`${name}: scrolls ${look.overflow.x} x ${look.overflow.y} px past the pill`);
+  }
+  if (Math.abs(look.layer.opacity - opacity) > 0.001) {
+    problems.push(`${name}: layer opacity ${look.layer.opacity}, expected ${opacity}`);
+  }
+  if (look.layer.color !== look.color) {
+    problems.push(`${name}: layer colour ${look.layer.color}, label ${look.color}`);
+  }
+  if (look.pixel && rest.pixel) {
+    const ink = rgbOf(look.color);
+    const expected = rest.pixel.map(
+      (value, channel) => value * (1 - opacity) + ink[channel]! * opacity,
+    );
+    const off = Math.max(
+      ...expected.map((value, channel) => Math.abs(value - look.pixel![channel]!)),
+    );
+    if (off > 3) {
+      problems.push(
+        `${name}: paints ${look.pixel.map(Math.round).join(',')}, expected ${expected.map(Math.round).join(',')}`,
+      );
+    }
+  }
+  return problems;
 }
 
 interface Family {
@@ -165,6 +331,8 @@ interface Family {
   pseudo?: string;
   /** The selection bar circles shrink with the scale property. */
   scaleProperty?: boolean;
+  /** A dialog pill's label colour layer at rest, on hover and pressed (mouse or finger). */
+  layer?: readonly [number, number, number];
 }
 
 const S2 = 'var(--surface-2)';
@@ -173,6 +341,22 @@ const PLAY = 'var(--play-action-surface)';
 const SELECTED = 'var(--control-active)';
 const BLUE = 'var(--primary-filled)';
 const still = (surface: string): readonly [string, string, string] => [surface, surface, surface];
+const DIALOG_DANGER = 'var(--control-danger-dialog)';
+/** A usable dialog pill's layer: clear, 8% on hover, 12% pressed. */
+const LAYER = [0, 0.08, 0.12] as const;
+/** The layer of a dialog pill that cannot be used: always clear. */
+const CLEAR = [0, 0, 0] as const;
+
+/**
+ * A dialog pill's layer in a palette: more contrast presses at the hover's
+ * layer, so every dialog pill label keeps 4.5:1 there.
+ */
+function layerIn(
+  layer: readonly [number, number, number],
+  palette: (typeof PALETTES)[number],
+): readonly [number, number, number] {
+  return palette.contrast === 'more' ? [layer[0], layer[1], layer[1]] : layer;
+}
 
 const playRow = (target: 'sync' | 'media', attributes = '', sharing = false) => `
   <div class="play-action-buttons play-actions-row" data-sharing="${sharing}">
@@ -184,6 +368,12 @@ const accountRow = (target: 'logout' | 'delete' | 'close') => `
     <button type="button" class="dialog-secondary btn-label-compact" id="btn-account-logout" ${target === 'logout' ? 'data-target' : ''}>Sign out</button>
     <button type="button" class="dialog-secondary dialog-danger btn-label-compact" id="btn-account-delete" ${target === 'delete' ? 'data-target' : ''}>Delete account</button>
     <button type="button" class="dialog-primary account-dialog-account-close adaptive-action-group-full" id="btn-account-center-close" ${target === 'close' ? 'data-target' : ''}>Close</button>
+  </div>`;
+/** A leave confirmation's pair: the grey Stay and the red Leave (dialog.ts tone 'danger'). */
+const leaveRow = (target: 'stay' | 'leave') => `
+  <div class="dialog-actions adaptive-action-group">
+    <button type="button" class="dialog-secondary" id="btn-dialog-secondary" ${target === 'stay' ? 'data-target' : ''}>Stay</button>
+    <button type="button" class="dialog-primary dialog-danger" id="btn-dialog-ok" ${target === 'leave' ? 'data-target' : ''}>Leave</button>
   </div>`;
 const settingsGrid = (locked: boolean, target: 'chip' | 'selected') => `
   <div id="tab-settings"><div class="channel-grid${locked ? ' host-ctrl-locked' : ''}" id="grid-reverb" role="group" ${locked ? 'aria-disabled="true"' : ''}>
@@ -218,29 +408,56 @@ const FAMILIES: readonly Family[] = [
     ],
     shrink: 0.97,
   },
-  { name: 'Sign out', markup: accountRow('logout'), surface: [S2, S3, S3], shrink: 0.97 },
+  // Dialog pills keep their surface under a layer of their label colour.
+  {
+    name: 'Sign out',
+    markup: accountRow('logout'),
+    surface: still(S2),
+    shrink: 0.97,
+    layer: LAYER,
+  },
   {
     name: 'Delete account',
     markup: accountRow('delete'),
-    surface: [
-      'var(--control-danger-dialog)',
-      'var(--control-danger-dialog-hover)',
-      'var(--control-danger-dialog-press)',
-    ],
+    surface: still(DIALOG_DANGER),
     shrink: 0.97,
+    layer: LAYER,
   },
-  { name: 'Close (blue)', markup: accountRow('close'), surface: still(BLUE), shrink: 0.97 },
+  {
+    name: 'Close (blue)',
+    markup: accountRow('close'),
+    surface: still(BLUE),
+    shrink: 0.97,
+    layer: LAYER,
+  },
+  { name: 'Stay (grey)', markup: leaveRow('stay'), surface: still(S2), shrink: 0.97, layer: LAYER },
+  {
+    name: 'Leave (red primary)',
+    markup: leaveRow('leave'),
+    surface: still(DIALOG_DANGER),
+    shrink: 0.97,
+    layer: LAYER,
+  },
   {
     name: 'Grey dialog button, disabled',
     markup: `<div class="dialog-actions"><button type="button" class="dialog-secondary" disabled data-target>Cancel</button></div>`,
     surface: still(S2),
     shrink: null,
+    layer: CLEAR,
+  },
+  {
+    name: 'Grey dialog button, aria-disabled',
+    markup: `<div class="dialog-actions"><button type="button" class="dialog-secondary" aria-disabled="true" data-target>Cancel</button></div>`,
+    surface: still(S2),
+    shrink: null,
+    layer: CLEAR,
   },
   {
     name: 'Copy before a playlist is picked (disabled blue)',
     markup: `<div class="dialog-actions"><button type="button" class="dialog-primary" disabled data-target>Copy</button></div>`,
     surface: still(BLUE),
     shrink: null,
+    layer: CLEAR,
   },
   {
     name: 'Join a room',
@@ -513,8 +730,10 @@ async function checkFamilies(
     const [rest, hover, press] = await Promise.all(
       surface.map((token) => resolveToken(target, token)),
     );
-    const readings = await pointerReadings(page, target, pseudo);
+    const readings = await pointerReadings(page, target, pseudo, family.layer !== undefined);
     const expected = { rest, hover, press, touch: press };
+    // The panel a usable dialog pill sits on in a dialog.
+    const panel = family.layer && family.layer[1] > 0 ? await dialogPanel(page) : null;
     for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
       const reading = readings[state];
       const label = `${palette.name} ${family.name} ${state}`;
@@ -529,6 +748,17 @@ async function checkFamilies(
       }
       if (family.scaleProperty && reading.transform !== 'none') {
         problems.push(`${label}: transform ${reading.transform}, expected none`);
+      }
+      if (family.layer) {
+        const [atRest, hovered, held] = layerIn(family.layer, palette);
+        const opacity = state === 'rest' ? atRest : state === 'hover' ? hovered : held;
+        problems.push(...layerProblems(label, reading, opacity, readings.rest));
+        // More contrast keeps 4.5:1 for every label (owner rule 2026-10-27);
+        // the default palettes do not chase it.
+        if (palette.contrast === 'more' && panel) {
+          const ratio = labelContrast(reading, panel);
+          if (ratio < 4.5) problems.push(`${label}: label contrast ${ratio.toFixed(2)}:1`);
+        }
       }
     }
   }
@@ -639,6 +869,12 @@ test.describe('shaped controls on the built cascade', () => {
             `forced colours ${family.name} ${state}: scale ${actual}, expected ${wanted}`,
           );
         }
+        // The system colours own a dialog pill's states: no layer is drawn.
+        if (family.layer && layerDrawn(readings[state])) {
+          problems.push(
+            `forced colours ${family.name} ${state}: layer drawn (${readings[state].layer.content})`,
+          );
+        }
       }
     }
     expect(problems).toEqual([]);
@@ -725,6 +961,31 @@ async function expectStill(
   for (const state of ['hover', 'press', 'touch'] as const) {
     expect(readings[state].background, `${name} ${state} surface`).toBe(readings.rest.background);
     expect(shrinkOf(readings[state]), `${name} ${state} size`).toBe(1);
+    // A dialog pill's label colour layer stays clear too.
+    expect(readings[state].layer.opacity, `${name} ${state} layer`).toBe(
+      readings.rest.layer.opacity,
+    );
+  }
+}
+
+/**
+ * A usable dialog pill keeps its resting surface; its label colour layer
+ * shows 8% under a mouse hover and 12% pressed, and a press shrinks it.
+ */
+async function expectDialogPill(page: Page, target: Locator, name: string) {
+  const readings = await appReadings(page, target);
+  const opacity = { rest: 0, hover: 0.08, press: 0.12, touch: 0.12 };
+  for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
+    const reading = readings[state];
+    expect(reading.background, `${name} ${state} surface`).toBe(readings.rest.background);
+    expect(layerDrawn(reading), `${name} ${state} layer drawn`).toBe(true);
+    expect(reading.layer.opacity, `${name} ${state} layer`).toBeCloseTo(opacity[state], 3);
+    expect(reading.layer.color, `${name} ${state} layer colour`).toBe(reading.color);
+    expect(reading.overflow, `${name} ${state} scroll size`).toEqual({ x: 0, y: 0 });
+  }
+  expect(shrinkOf(readings.hover), `${name} hover size`).toBe(1);
+  for (const state of ['press', 'touch'] as const) {
+    expect(shrinkOf(readings[state]), `${name} ${state} size`).toBeCloseTo(0.97, 3);
   }
 }
 
@@ -915,12 +1176,10 @@ test.describe('the real app', () => {
     await page.locator('#playlist-transfer-list .playlist-slot-option').first().click();
     const copy = page.locator('#btn-playlist-transfer-copy');
     await expect(copy).toBeEnabled();
-    const copyReadings = await appReadings(page, copy);
-    for (const state of ['hover', 'press', 'touch'] as const) {
-      expect(copyReadings[state].background, `Copy ${state}`).toBe(copyReadings.rest.background);
-    }
-    expect(shrinkOf(copyReadings.press)).toBeCloseTo(0.97, 3);
-    expect(shrinkOf(copyReadings.touch)).toBeCloseTo(0.97, 3);
+    // The blue Copy and the grey Close keep their surfaces under the layer.
+    await expectDialogPill(page, copy, 'transfer Copy');
+    await expectDialogPill(page, page.locator('#btn-playlist-transfer-close'), 'transfer Close');
+    await expect(page.locator('#playlist-transfer-overlay')).toHaveClass(/\bshow\b/u);
   });
 
   test('a pending Sync in a PRO room stays still', async ({ page }) => {

@@ -2837,17 +2837,20 @@ describe('action button label contract', () => {
   it('gives a leave confirmation the account deletion danger look on its primary action', () => {
     // Owner decision (2026-10-29, items 9 and 12): the primary action of a
     // leave confirmation (showDialog's tone 'danger') takes account
-    // deletion's colors, the danger label on the dialog danger tint, darker on
-    // hover and on press. Only the colors change: size, label role and the
-    // press scale stay the primary action's, in its layer, without !important.
+    // deletion's colors, the danger label on the dialog danger tint. Only the
+    // colors change: size, label role and the press scale stay the primary
+    // action's, in its layer, without !important. A hover and a press keep
+    // the tint and add the label colour layer every dialog pill shows (owner
+    // decision 2026-12-10, button-state-model.test.ts), so neither has a
+    // surface of its own.
     expect(appMarkup().getElementById('btn-dialog-ok')?.className).toBe('dialog-primary');
     const danger = '.dialog-primary.dialog-danger';
     const hover = `:where(html[data-hover-pointer]) ${danger}:hover`;
     const press = `${danger}:active`;
     expect(ruleValues(appCss, danger, 'color')).toEqual(['var(--danger-foreground)']);
     expect(ruleValues(appCss, danger, 'background')).toEqual(['var(--control-danger-dialog)']);
-    expect(ruleValues(appCss, hover, 'background')).toEqual(['var(--control-danger-dialog-hover)']);
-    expect(ruleValues(appCss, press, 'background')).toEqual(['var(--control-danger-dialog-press)']);
+    expect(ruleValues(appCss, hover, 'background')).toEqual([]);
+    expect(ruleValues(appCss, press, 'background')).toEqual([]);
     const placed: string[] = [];
     const lines: Record<string, number> = {};
     for (const { path, root } of sheets) {
@@ -2870,14 +2873,10 @@ describe('action button label contract', () => {
       });
     }
     expect(placed.sort()).toEqual(
-      ['.dialog-primary', danger, hover, press]
-        .map((selector) => `${selector} css/style.css base`)
-        .sort(),
+      ['.dialog-primary', danger].map((selector) => `${selector} css/style.css base`).sort(),
     );
-    // The press rule has the hover rule's specificity and comes after it, so a
-    // hovered press shows the press tint, as account deletion's does.
-    expect(lines[press]).toBeGreaterThan(lines[hover]!);
-    expect(lines[hover]).toBeGreaterThan(lines['.dialog-primary']!);
+    // The tone follows the shared primary rule.
+    expect(lines[danger]).toBeGreaterThan(lines['.dialog-primary']!);
   });
 
   it('gives destructive labels one danger foreground role', () => {
@@ -3002,6 +3001,12 @@ describe('action button label contract', () => {
       }
     }
     expect(measured).toHaveLength(36);
+    // The dialog pills show only the resting --control-danger-dialog now: a
+    // hover and a press add an 8% and a 12% layer of the label colour (owner
+    // decision 2026-12-10). High contrast presses at the hover's 8%, since
+    // 12% would bring the red label to about 4.33:1 on the dark panel; at 8%
+    // it keeps about 4.58:1 (button-state-model.test.ts holds every dialog
+    // pill label at 4.5:1 there, layer included).
     // High contrast keeps account deletion on the palette's resting tint at
     // rest, on hover and on press, as tuned before the 9.0.18 tints came back.
     for (const palette of highContrast) {
@@ -3032,8 +3037,9 @@ describe('action button label contract', () => {
     }
 
     // Account deletion is the shared secondary action with a color-only
-    // danger modifier: the label reads the role and the shared label tokens,
-    // and the surface darkens on hover and press as in 9.0.18.
+    // danger modifier: the label reads the role and the shared label tokens.
+    // A hover and a press keep the resting tint and add the label colour
+    // layer every dialog pill shows (owner decision 2026-12-10).
     const remove = appMarkup().getElementById('btn-account-delete')!;
     // Its label role class aside (COMPACT_MEMBERS).
     expect([...remove.classList].filter((name) => name !== COMPACT_CLASS)).toEqual([
@@ -3046,13 +3052,9 @@ describe('action button label contract', () => {
     expect(ruleValues(appCss, danger, 'color')).toEqual(['var(--danger-foreground)']);
     expect(ruleValues(appCss, danger, 'background')).toEqual(['var(--control-danger-dialog)']);
     expect(ruleValues(appCss, danger, 'border-color')).toEqual(['transparent']);
-    expect(ruleValues(appCss, dangerHover, 'background')).toEqual([
-      'var(--control-danger-dialog-hover)',
-    ]);
-    expect(ruleValues(appCss, dangerPress, 'background')).toEqual([
-      'var(--control-danger-dialog-press)',
-    ]);
-    // The surface eases between them as the 9.0.18 button did.
+    expect(ruleValues(appCss, dangerHover, 'background')).toEqual([]);
+    expect(ruleValues(appCss, dangerPress, 'background')).toEqual([]);
+    // The surface keeps the 9.0.18 button's ease (a palette change eases).
     expect(
       ruleValues(appCss, danger, 'transition').map((value) => value.replace(/\s+/gu, ' ')),
     ).toEqual(['background-color 0.18s ease, transform 0.2s, box-shadow 0.2s']);
@@ -3127,10 +3129,9 @@ describe('action button label contract', () => {
       return line;
     };
     expect(lineOf(demoExit)).toBeGreaterThan(lineOf('.leave-session-btn:active'));
-    // Account deletion's press rule has the hover rule's specificity and comes
-    // after it, so a hovered press shows the press tint, as in 9.0.18.
-    expect(lineOf(dangerHover)).toBeGreaterThan(0);
-    expect(lineOf(dangerPress)).toBeGreaterThan(lineOf(dangerHover));
+    // Account deletion has no hover or press surface of its own any more.
+    expect(lineOf(dangerHover)).toBe(0);
+    expect(lineOf(dangerPress)).toBe(0);
     const demoSurfaces: string[] = [];
     for (const { path, root } of sheets) {
       root.walkDecls(/^background/u, (declaration) => {

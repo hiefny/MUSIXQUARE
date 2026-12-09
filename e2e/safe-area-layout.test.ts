@@ -1833,7 +1833,11 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
           colorSpaceConversion: 'none',
           premultiplyAlpha: 'none',
         });
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        // A document canvas: Playwright's WebKit on Windows has no
+        // OffscreenCanvas, and this one decodes the same exact pixels.
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
         const context = canvas.getContext('2d')!;
         context.drawImage(bitmap, 0, 0);
         return context.getImageData(0, 0, bitmap.width, bitmap.height);

@@ -11217,6 +11217,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.5;
   }
 
+  /* An option this device cannot use (System audio outside desktop
+     Chromium) is dimmed, and its press only shows a toast that says why. Like
+     every unavailable button it keeps its resting surface, label and size
+     under a hover and a press. The id keeps these above the light hover and
+     press; the reduced-motion press below leaves it out. */
+  :where(html[data-hover-pointer]) #media-source-overlay .file-select-btn.unsupported:hover {
+    background: var(--play-action-surface);
+    transform: none;
+    box-shadow: none;
+  }
+
+  #media-source-overlay .file-select-btn.unsupported:active {
+    background: var(--play-action-surface);
+    color: var(--text-sub);
+    transform: none;
+  }
+
   .file-select-btn span {
     flex: 1;
     min-width: 0;
@@ -11521,8 +11538,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     /* A press still shrinks like every other pill, at once. The id outranks
        the hover cancel above, so a mouse press shrinks as a finger's does; a
-       share that is getting ready (aria-disabled) stays still. */
-    #media-source-overlay .file-select-btn:not([aria-disabled='true']):active {
+       share that is getting ready (aria-disabled) and an option this device
+       cannot use (.unsupported) stay still. */
+    #media-source-overlay .file-select-btn:not([aria-disabled='true']):not(.unsupported):active {
       transform: scale(0.97);
     }
 

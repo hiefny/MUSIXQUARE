@@ -343,6 +343,14 @@ const FAMILIES: readonly Family[] = [
     pseudo: '::before',
   },
   {
+    name: 'Repeat one circle when on',
+    markup: `<div class="playlist-title-area"><button class="tab-action-btn active-one" id="btn-repeat" data-target>R</button></div>`,
+    surface: still('var(--primary)'),
+    palettes: { 'light more contrast': still(BLUE) },
+    shrink: 0.9,
+    pseudo: '::before',
+  },
+  {
     name: 'Shuffle circle a guest cannot use (aria-disabled)',
     markup: `<div class="playlist-title-area"><button class="tab-action-btn" id="btn-shuffle" aria-disabled="true" data-target>S</button></div>`,
     surface: still(S2),
@@ -419,6 +427,14 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-step-nav" style="position: static"><button type="button" class="active" data-demo-step="1"><span>1. Connect</span></button><button type="button" data-demo-step="2" data-target><span>2. Role</span></button><button type="button" class="demo-step-next">Next</button></div>`,
     ),
     surface: [S2, S3, S3],
+    shrink: 0.92,
+  },
+  {
+    name: 'Demo step dot folding away (is-collapsing)',
+    markup: demo(
+      `<div class="demo-step-nav" style="position: static"><button type="button" class="active" data-demo-step="1"><span>1. Connect</span></button><button type="button" class="is-collapsing" data-demo-step="2" data-target><span>2. Role</span></button><button type="button" class="demo-step-next">Next</button></div>`,
+    ),
+    surface: still(S2),
     shrink: 0.92,
   },
   {
@@ -539,7 +555,10 @@ test.describe('shaped controls on the built cascade', () => {
     });
   }
 
-  test('an unavailable seek bar keeps its resting fill under a press', async ({ page }) => {
+  test('an unavailable seek bar keeps its resting fill under a press', async ({
+    page,
+    browserName,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const palette of PALETTES) {
       await page.setContent(`<!doctype html>
@@ -561,19 +580,30 @@ test.describe('shaped controls on the built cascade', () => {
         await range.hover();
         for (const gate of [true, false]) {
           await setHoverGate(page, gate);
-          await page.mouse.down();
-          // WebKit can apply a range's :active a moment after the press, so
-          // the usable control is polled and the unavailable one is read
-          // after the same allowance.
-          if (unavailable) {
-            await page.waitForTimeout(300);
-            expect(await fill(), `${palette.name} ${id} press, hover gate ${gate}`).toBe(idle);
-          } else {
+          // WebKit applies a range's press style unreliably under a synthetic
+          // mouse press: the range can match :active while its computed fill
+          // stays at rest, in a different palette each run. So the press is
+          // read in Chromium only, once the range matches :active, which keeps
+          // the unavailable control's check from passing without a press. The
+          // drag mark below is read in both engines, and the unit cascade
+          // pins the press rules for every engine.
+          if (browserName === 'chromium') {
+            await page.mouse.down();
             await expect
-              .poll(fill, { message: `${palette.name} ${id} press, hover gate ${gate}` })
-              .not.toBe(idle);
+              .poll(() => range.evaluate((element) => element.matches(':active')), {
+                message: `${palette.name} ${id} :active, hover gate ${gate}`,
+              })
+              .toBe(true);
+            if (unavailable) {
+              await page.waitForTimeout(300);
+              expect(await fill(), `${palette.name} ${id} press, hover gate ${gate}`).toBe(idle);
+            } else {
+              await expect
+                .poll(fill, { message: `${palette.name} ${id} press, hover gate ${gate}` })
+                .not.toBe(idle);
+            }
+            await page.mouse.up();
           }
-          await page.mouse.up();
           // A drag the range owner captured (src/ui/range-drag.ts) holds
           // .is-dragging without :active.
           await range.evaluate((element) => element.classList.add('is-dragging'));

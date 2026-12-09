@@ -512,6 +512,19 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
+    family: 'Repeat one when on (stays blue)',
+    markup: `<div class="playlist-title-area"><button class="tab-action-btn active-one" id="btn-repeat" data-target>Repeat</button></div>`,
+    checks: [
+      {
+        property: 'background',
+        pseudo: '::before',
+        states: steady('var(--primary)'),
+        palettes: { 'light more contrast': steady(BLUE) },
+      },
+      shrink(0.9),
+    ],
+  },
+  {
     family: 'Repeat, Shuffle and Add media when a guest cannot use them (aria-disabled)',
     markup: `<div class="playlist-title-area"><button class="tab-action-btn" id="btn-shuffle" aria-disabled="true" data-target>Shuffle</button></div>`,
     checks: [
@@ -681,6 +694,11 @@ const ROWS: readonly Row[] = [
     family: 'Demo step dot',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1">1</button><button type="button" data-demo-step="2" data-target>2</button><button type="button" class="demo-step-next">Next</button></div></div>`,
     checks: [step(SURFACE_2, SURFACE_3), shrink(0.92)],
+  },
+  {
+    family: 'Demo step dot folding away (is-collapsing)',
+    markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1">1</button><button type="button" class="is-collapsing" data-demo-step="2" data-target>2</button><button type="button" class="demo-step-next">Next</button></div></div>`,
+    checks: [{ property: 'background', states: steady(SURFACE_2) }, shrink(0.92)],
   },
   {
     family: 'Current demo step',

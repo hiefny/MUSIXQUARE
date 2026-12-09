@@ -19,8 +19,13 @@ import { afterEach, describe, expect, it } from 'vitest';
  *   for pills and chips, 0.96 for Reset and Done, 0.94 for the sync nudges,
  *   the header badge and the selection bar circles, 0.92 for the demo step
  *   dots and the round play buttons, 0.9 for the playlist circles.
- * - A solid fill (blue, red, brand) never changes colour and only shrinks,
- *   so the account window's blue Close stays #3b82f6.
+ * - A solid fill (blue, red, brand) never changes colour and only shrinks.
+ * - A dialog pill (.dialog-primary and .dialog-secondary: grey, red or blue,
+ *   in every dialog) keeps its resting surface instead. One thin layer of its
+ *   own label colour covers it, 8% on a mouse hover and 12% on a press, and a
+ *   press shrinks it to 0.97 (owner decision 2026-12-10: Sign out changed a
+ *   lot, Delete account a little and the blue Close not at all). The blue
+ *   Close stays blue and only lightens under its white label's layer.
  * - A selected item keeps its tint and only shrinks.
  * - Anything natively disabled, aria-disabled or in a locked group keeps its
  *   resting look under a hover and a press, and stays clickable.
@@ -73,6 +78,7 @@ interface Viewport {
   width: number;
   height: number;
   reducedMotion?: boolean;
+  forcedColors?: boolean;
 }
 
 const selectorProcessor = selectorParser();
@@ -189,7 +195,7 @@ function featureHolds(feature: string, viewport: Viewport): boolean {
     case 'prefers-reduced-motion':
       return value === (viewport.reducedMotion ? 'reduce' : 'no-preference');
     case 'forced-colors':
-      return value === 'none';
+      return value === (viewport.forcedColors ? 'active' : 'none');
     case 'prefers-contrast':
       return value === 'no-preference';
     case 'display-mode':
@@ -345,6 +351,41 @@ function shrink(scale: number): Check {
 
 const STILL: Check = { property: 'transform', states: steady('none') };
 
+const DIALOG_DANGER = 'var(--control-danger-dialog)';
+
+/**
+ * A dialog pill's layer of its own label colour (its ::before): drawn in
+ * every state, clear at rest, 0.08 under a mouse hover and 0.12 under a
+ * press, mouse or finger.
+ */
+const LAYER: readonly Check[] = [
+  { property: 'content', pseudo: '::before', states: steady("''") },
+  { property: 'opacity', pseudo: '::before', states: ['0', '0.08', '0.12', '0.12'] },
+];
+
+/** The same layer on a dialog pill that cannot be used: it stays clear. */
+const CLEAR_LAYER: readonly Check[] = [
+  { property: 'content', pseudo: '::before', states: steady("''") },
+  { property: 'opacity', pseudo: '::before', states: steady('0') },
+];
+
+/** A dialog pill keeps its resting surface, shows its layer and shrinks on a press. */
+function dialogPill(rest: string): Check[] {
+  return [{ property: 'background', states: steady(rest) }, ...LAYER, shrink(0.97)];
+}
+
+/** A dialog pill that cannot be used keeps its surface, layer and size. */
+function stillDialogPill(rest: string): Check[] {
+  return [{ property: 'background', states: steady(rest) }, ...CLEAR_LAYER, STILL];
+}
+
+/** A grey Cancel beside the red leave action of a leave confirmation (dialog.ts tone 'danger'). */
+const leaveConfirmation = (target: 'cancel' | 'leave') =>
+  `<div class="dialog-actions adaptive-action-group">
+      <button type="button" class="dialog-secondary" id="btn-dialog-secondary" ${target === 'cancel' ? 'data-target' : ''}>Stay</button>
+      <button type="button" class="dialog-primary dialog-danger" id="btn-dialog-ok" ${target === 'leave' ? 'data-target' : ''}>Leave</button>
+    </div>`;
+
 const ROWS: readonly Row[] = [
   // Grey and white surface pills.
   {
@@ -399,6 +440,7 @@ const ROWS: readonly Row[] = [
     // The lock freezes the surface only; a press still shrinks.
     checks: [{ property: 'background', states: steady('var(--motion-media-bg)') }, shrink(0.97)],
   },
+  // Dialog pills: the surface stays, a layer of the label colour covers it.
   {
     family: 'Sign out (account window)',
     markup: `<div class="account-dialog-actions adaptive-action-group">
@@ -406,18 +448,58 @@ const ROWS: readonly Row[] = [
       <button type="button" class="dialog-secondary dialog-danger btn-label-compact" id="btn-account-delete">Delete account</button>
       <button type="button" class="dialog-primary account-dialog-account-close adaptive-action-group-full" id="btn-account-center-close">Close</button>
     </div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: dialogPill(SURFACE_2),
+  },
+  {
+    family: 'Stay (grey dialog button beside a red leave action)',
+    markup: leaveConfirmation('cancel'),
+    checks: dialogPill(SURFACE_2),
+  },
+  {
+    family: 'Leave (red primary of a leave confirmation)',
+    markup: leaveConfirmation('leave'),
+    checks: dialogPill(DIALOG_DANGER),
   },
   {
     family: 'Grey dialog button while disabled',
     markup: `<div class="dialog-actions"><button type="button" class="dialog-secondary" disabled data-target>Cancel</button></div>`,
-    checks: [{ property: 'background', states: steady(SURFACE_2) }, STILL],
+    checks: stillDialogPill(SURFACE_2),
   },
   {
     family: 'Grey dialog button while aria-disabled',
     markup: `<div class="dialog-actions"><button type="button" class="dialog-secondary" aria-disabled="true" data-target>Cancel</button></div>`,
-    checks: [{ property: 'background', states: steady(SURFACE_2) }, STILL],
+    checks: stillDialogPill(SURFACE_2),
   },
+  {
+    family: 'Delete account (red tint)',
+    markup: `<div class="account-dialog-actions adaptive-action-group">
+      <button type="button" class="dialog-secondary btn-label-compact" id="btn-account-logout">Sign out</button>
+      <button type="button" class="dialog-secondary dialog-danger btn-label-compact" id="btn-account-delete" data-target>Delete account</button>
+      <button type="button" class="dialog-primary account-dialog-account-close adaptive-action-group-full" id="btn-account-center-close">Close</button>
+    </div>`,
+    checks: dialogPill(DIALOG_DANGER),
+  },
+  {
+    family: 'Close (blue, account window)',
+    markup: `<div class="account-dialog-actions adaptive-action-group">
+      <button type="button" class="dialog-secondary btn-label-compact" id="btn-account-logout">Sign out</button>
+      <button type="button" class="dialog-secondary dialog-danger btn-label-compact" id="btn-account-delete">Delete account</button>
+      <button type="button" class="dialog-primary account-dialog-account-close adaptive-action-group-full" id="btn-account-center-close" data-target>Close</button>
+    </div>`,
+    checks: dialogPill(BLUE),
+  },
+  {
+    family: 'Copy and Move before a playlist is picked (disabled blue)',
+    markup: `<div class="dialog-actions"><button type="button" class="dialog-primary" id="btn-playlist-transfer-copy" disabled data-target>Copy</button></div>`,
+    checks: stillDialogPill(BLUE),
+  },
+  {
+    family: 'Blue dialog button while aria-disabled',
+    markup: `<div class="dialog-actions"><button type="button" class="dialog-primary" aria-disabled="true" data-target>OK</button></div>`,
+    checks: stillDialogPill(BLUE),
+  },
+
+  // Other grey and white surface pills.
   {
     family: 'Join a room and the other setup grey pills',
     markup: `<div class="ob-actions"><button class="btn-ob-secondary" data-target>Join</button></div>`,
@@ -546,25 +628,6 @@ const ROWS: readonly Row[] = [
 
   // Solid fills: the colour stays, a press only shrinks.
   {
-    family: 'Close (blue, account window)',
-    markup: `<div class="account-dialog-actions adaptive-action-group">
-      <button type="button" class="dialog-secondary btn-label-compact" id="btn-account-logout">Sign out</button>
-      <button type="button" class="dialog-secondary dialog-danger btn-label-compact" id="btn-account-delete">Delete account</button>
-      <button type="button" class="dialog-primary account-dialog-account-close adaptive-action-group-full" id="btn-account-center-close" data-target>Close</button>
-    </div>`,
-    checks: [{ property: 'background', states: steady(BLUE) }, shrink(0.97)],
-  },
-  {
-    family: 'Copy and Move before a playlist is picked (disabled blue)',
-    markup: `<div class="dialog-actions"><button type="button" class="dialog-primary" id="btn-playlist-transfer-copy" disabled data-target>Copy</button></div>`,
-    checks: [{ property: 'background', states: steady(BLUE) }, STILL],
-  },
-  {
-    family: 'Blue dialog button while aria-disabled',
-    markup: `<div class="dialog-actions"><button type="button" class="dialog-primary" aria-disabled="true" data-target>OK</button></div>`,
-    checks: [{ property: 'background', states: steady(BLUE) }, STILL],
-  },
-  {
     family: 'Create a room (blue setup pill)',
     markup: `<div class="ob-actions"><button class="btn-ob-primary" id="btn-setup-confirm" data-target>Start</button></div>`,
     checks: [{ property: 'background', states: steady(BLUE) }, shrink(0.97)],
@@ -623,26 +686,6 @@ const ROWS: readonly Row[] = [
           'var(--control-danger-pill-hover)',
           'var(--control-danger-pill-press)',
           'var(--control-danger-pill-press)',
-        ],
-      },
-      shrink(0.97),
-    ],
-  },
-  {
-    family: 'Delete account (red tint)',
-    markup: `<div class="account-dialog-actions adaptive-action-group">
-      <button type="button" class="dialog-secondary btn-label-compact" id="btn-account-logout">Sign out</button>
-      <button type="button" class="dialog-secondary dialog-danger btn-label-compact" id="btn-account-delete" data-target>Delete account</button>
-      <button type="button" class="dialog-primary account-dialog-account-close adaptive-action-group-full" id="btn-account-center-close">Close</button>
-    </div>`,
-    checks: [
-      {
-        property: 'background',
-        states: [
-          'var(--control-danger-dialog)',
-          'var(--control-danger-dialog-hover)',
-          'var(--control-danger-dialog-press)',
-          'var(--control-danger-dialog-press)',
         ],
       },
       shrink(0.97),
@@ -869,12 +912,16 @@ describe('transitions that carry a press', () => {
     ).toBe('all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)');
   });
 
-  it('eases the grey dialog buttons toward their hover surface', () => {
-    expect(
-      transitionOf(
-        `<div class="dialog-actions"><button type="button" class="dialog-secondary" data-target>Cancel</button></div>`,
-      ),
-    ).toContain('background-color 0.18s ease');
+  it('eases each dialog pill layer with the 0.18 s ease its surface change used', () => {
+    for (const markup of [leaveConfirmation('cancel'), leaveConfirmation('leave')]) {
+      document.body.innerHTML = markup;
+      const target = document.querySelector('[data-target]')!;
+      applyState(target, 'dark', 'rest');
+      expect(
+        cascade(target, '::before', 'transition', PHONE)?.declared.value.replace(/\s+/gu, ' '),
+        target.className,
+      ).toBe('opacity 0.18s ease');
+    }
   });
 });
 
@@ -1023,55 +1070,101 @@ describe('an unavailable seek bar', () => {
   });
 });
 
-describe('Delete account keeps its own red tints', () => {
-  const DANGER_LIMIT: Specificity = { a: 0, b: 3, c: 0 };
+describe('dialog pills answer with one layer of their label colour', () => {
+  /** A secondary pill's 1px border is covered by a ring of the layer. */
+  const RING = '0 0 0 1px currentColor';
+  /** Grey and red secondary pills, blue and red primary pills. */
+  const PILLS = [
+    { name: 'grey Stay', markup: leaveConfirmation('cancel'), ring: RING },
+    { name: 'red Leave', markup: leaveConfirmation('leave'), ring: 'none' },
+    {
+      name: 'red Delete account',
+      markup: `<div class="account-dialog-actions adaptive-action-group"><button type="button" class="dialog-secondary dialog-danger btn-label-compact" id="btn-account-delete" data-target>Delete account</button></div>`,
+      ring: RING,
+    },
+    {
+      name: 'blue OK',
+      markup: `<div class="dialog-actions"><button type="button" class="dialog-primary" id="btn-dialog-ok" data-target>OK</button></div>`,
+      ring: 'none',
+    },
+  ] as const;
 
-  function setsBackground(site: Site): boolean {
-    return site.declarations.some((d) => d.prop === 'background' || d.prop === 'background-color');
-  }
-
-  it('lets no grey hover or press of the secondary dialog buttons reach it', () => {
-    // A grey rule that does not exclude .dialog-danger must stay below the
-    // (0,3,0) of the danger hover and press, or it would paint Delete
-    // account grey.
+  it('changes no dialog pill surface on a hover or a press', () => {
+    // Only the layer changes (owner decision 2026-12-10): the grey step to
+    // --surface-3 and the red hover and press tints are gone, so no rule
+    // switches a dialog pill's own background under :hover or :active.
     const offenders = SITES.filter(
       (site) =>
-        site.selector.includes('.dialog-secondary') &&
+        site.pseudo === null &&
+        /\.dialog-(?:primary|secondary)(?![\w-])/u.test(site.selector) &&
         /:(?:hover|active)\b/u.test(site.selector) &&
-        setsBackground(site) &&
-        !/\.dialog-secondary\.dialog-danger/u.test(site.selector) &&
-        !site.selector.includes(':not(.dialog-danger)') &&
-        compare(site.specificity, DANGER_LIMIT) >= 0,
+        site.declarations.some((d) => d.prop === 'background' || d.prop === 'background-color'),
     ).map((site) => `${site.file}:${site.line} ${site.selector}`);
     expect(offenders).toEqual([]);
   });
 
+  it('draws the layer over the surface and under the label, in the label colour', () => {
+    // The pill is its own stacking context, so the layer's z-index -1 puts it
+    // above the pill's background and below its label. The layer fills the
+    // padding box; a secondary pill's 1px border (transparent in the default
+    // palettes, so the surface shows through it) takes a 1px ring of the same
+    // layer, so no resting ring is left at the edge. A spread shadow, unlike
+    // a larger box, leaves the pill's scroll size alone.
+    for (const pill of PILLS) {
+      document.body.innerHTML = pill.markup;
+      const target = document.querySelector('[data-target]')!;
+      const expected = {
+        position: 'relative',
+        isolation: 'isolate',
+        '::before position': 'absolute',
+        '::before z-index': '-1',
+        '::before top': '0',
+        '::before right': '0',
+        '::before bottom': '0',
+        '::before left': '0',
+        '::before border-radius': 'inherit',
+        '::before background': 'currentColor',
+        '::before box-shadow': pill.ring,
+        '::before pointer-events': 'none',
+      };
+      for (const palette of PALETTES) {
+        for (const state of STATES) {
+          applyState(target, palette, state);
+          const actual = Object.fromEntries(
+            Object.keys(expected).map((key) => {
+              const [pseudo, property] = key.startsWith('::before ')
+                ? ['::before', key.slice('::before '.length)]
+                : [null, key];
+              return [key, cascade(target, pseudo, property, PHONE)?.declared.value ?? 'none'];
+            }),
+          );
+          expect(actual, `${pill.name} ${palette} ${state}`).toEqual(expected);
+        }
+      }
+    }
+  });
+
+  it('keeps the layer off in forced colours, where the system colours own the states', () => {
+    const viewport: Viewport = { ...PHONE, forcedColors: true };
+    for (const pill of PILLS) {
+      document.body.innerHTML = pill.markup;
+      const target = document.querySelector('[data-target]')!;
+      const values = STATES.map((state) => {
+        applyState(target, 'dark', state);
+        return cascade(target, '::before', 'content', viewport)?.declared.value ?? 'none';
+      });
+      expect(values, pill.name).toEqual(steady('none'));
+    }
+  });
+
   it('gives no rule that names .dialog-danger a transform', () => {
     // button-label-contract.test.ts lets a .dialog-danger rule set colours and
-    // transitions only. Its class test also matches :not(.dialog-danger), so a
-    // grey rule that excludes it sets its background alone.
+    // transitions only: a red pill shrinks with the shared press rule.
     const offenders = SITES.filter(
       (site) =>
         site.selector.includes('.dialog-danger') &&
         site.declarations.some((d) => d.prop === 'transform' || d.prop === 'scale'),
     ).map((site) => `${site.file}:${site.line} ${site.selector}`);
     expect(offenders).toEqual([]);
-  });
-
-  it('names Sign out grey hover and press rules that exclude the danger modifier', () => {
-    const grey = SITES.filter(
-      (site) =>
-        site.selector.includes('.dialog-secondary:not(.dialog-danger)') &&
-        /:(?:hover|active)\b/u.test(site.selector),
-    );
-    expect(grey.map((site) => site.selector)).toEqual([
-      `${GATE} .dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):hover`,
-      ".dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):active",
-    ]);
-    for (const site of grey) {
-      expect(site.declarations.map((d) => `${d.prop}: ${d.value}`)).toEqual([
-        'background: var(--surface-3)',
-      ]);
-    }
   });
 });

@@ -64,7 +64,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --control-danger-pill-press: rgba(255, 59, 48, 0.18);
     /* Account deletion at rest, on hover and on press: the --danger-filled
        tints its 9.0.18 button had, the same in both default themes. High
-       contrast keeps its resting --control-danger in all three. */
+       contrast keeps its resting --control-danger in all three. Since
+       2026-12-10 the red dialog pills keep the resting tint on hover and
+       press under the dialog pills' label colour layer, so the app reads
+       only the first; the other two stay because the public design system
+       page mirrors all three. */
     --control-danger-dialog: rgba(239, 68, 68, 0.1);
     --control-danger-dialog-hover: rgba(239, 68, 68, 0.16);
     --control-danger-dialog-press: rgba(239, 68, 68, 0.2);
@@ -7224,6 +7228,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .dialog-secondary {
+    /* The pill holds its hover and press layer (below) in its own stacking
+       context. */
+    position: relative;
+    isolation: isolate;
     border: 1px solid var(--glass-border);
     background: var(--surface-2);
     color: var(--text-main);
@@ -7242,17 +7250,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       box-shadow 0.2s;
   }
 
-  /* A grey secondary action (Sign out, Cancel, Stay, Later) hovers and
-     presses on --surface-3 like every grey pill, and stays as it is while it
-     cannot be used. Account deletion keeps its own tints (below). */
-  :where(html[data-hover-pointer])
-    .dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):hover {
-    background: var(--surface-3);
-  }
-
   /* Destructive secondary action (account deletion). Only the colors change:
-     the label reads the danger role, and the surface keeps the 9.0.18 tints,
-     darker on hover and press. Size, label role and the press scale stay the
+     the label reads the danger role, and the surface keeps the 9.0.18 tint.
+     Size, label role, the press scale and the hover and press layer stay the
      shared secondary action's, the same as Sign out beside it. */
   .dialog-secondary.dialog-danger {
     border-color: transparent;
@@ -7264,26 +7264,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       box-shadow 0.2s;
   }
 
-  :where(html[data-hover-pointer]) .dialog-secondary.dialog-danger:hover {
-    background: var(--control-danger-dialog-hover);
-  }
-
   .dialog-secondary:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(0.97);
     box-shadow: none;
   }
 
-  .dialog-secondary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):active {
-    background: var(--surface-3);
-  }
-
-  /* After the hover rule with the same specificity, so a hovered press
-     shows the press tint. */
-  .dialog-secondary.dialog-danger:active {
-    background: var(--control-danger-dialog-press);
-  }
-
   .dialog-primary {
+    /* The pill holds its hover and press layer (below) in its own stacking
+       context. */
+    position: relative;
+    isolation: isolate;
     border: none;
     background: var(--primary-filled);
     color: #fff;
@@ -7317,7 +7307,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* A primary action that leaves the session (dialog.ts tone 'danger': the
      leave confirmation and the host-unresponsive offer) takes account
      deletion's colors (owner decision 2026-10-29). Only the colors change:
-     size, label role and the press scale stay the primary action's. */
+     size, label role, the press scale and the hover and press layer stay the
+     primary action's. */
   .dialog-primary.dialog-danger {
     background: var(--control-danger-dialog);
     color: var(--danger-foreground);
@@ -7326,14 +7317,52 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.2s;
   }
 
-  :where(html[data-hover-pointer]) .dialog-primary.dialog-danger:hover {
-    background: var(--control-danger-dialog-hover);
+  /* Every dialog pill, grey, red or blue, keeps its resting surface under a
+     mouse hover and a press and shows one thin layer of its own label colour
+     over it instead: 8% on hover, 12% on press (owner decision 2026-12-10;
+     before, Sign out stepped to --surface-3, account deletion and the red
+     leave action to darker tints, and the blue Close did not change). The
+     layer adds no colour value of its own. In the pill's stacking context
+     its z-index -1 puts it above the pill's background and below the label.
+     Physical edges rather than inset keep it on TV engines without inset. */
+  .dialog-primary::before,
+  .dialog-secondary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
   }
 
-  /* After the hover rule with the same specificity, so a hovered press
-     shows the press tint. */
-  .dialog-primary.dialog-danger:active {
-    background: var(--control-danger-dialog-press);
+  /* A secondary pill keeps a 1px border, transparent in the default
+     palettes, so its surface shows through it. A 1px ring of the layer
+     covers the border as well, so the whole pill changes and no resting ring
+     is left at the edge. A spread shadow, unlike a larger box, leaves the
+     pill's scroll size alone, which label overflow checks read. */
+  .dialog-secondary::before {
+    box-shadow: 0 0 0 1px currentColor;
+  }
+
+  /* A pill that cannot be used keeps its layer clear, as it keeps its size. */
+  :where(html[data-hover-pointer])
+    .dialog-primary:not(:disabled):not([aria-disabled='true']):hover::before,
+  :where(html[data-hover-pointer])
+    .dialog-secondary:not(:disabled):not([aria-disabled='true']):hover::before {
+    opacity: 0.08;
+  }
+
+  /* After the hover rule with the same specificity, so a hovered press shows
+     the press layer. Not gated, so a finger's press shows it too. */
+  .dialog-primary:not(:disabled):not([aria-disabled='true']):active::before,
+  .dialog-secondary:not(:disabled):not([aria-disabled='true']):active::before {
+    opacity: 0.12;
   }
 
   /* Dark theme toast */
@@ -14097,6 +14126,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-color: ButtonText;
     outline: 1px solid ButtonText;
     outline-offset: -1px;
+  }
+
+  /* The system colours own a dialog pill's hover and press, so its label
+     colour layer is not drawn. */
+  .dialog-primary::before,
+  .dialog-secondary::before {
+    content: none;
   }
 
   /* A field's focus mark is not a ring: as its blue underline does in the

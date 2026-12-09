@@ -12867,11 +12867,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        side leaving rises out while the side coming in drops in from above.
        The side coming in waits until the leaving one has mostly gone, so a
        swap shows no frame with the two overlapping while both are at least
-       10% opaque (owner request 2026-12-08). Only a swap that turns back
-       while the side coming back is still at least 10% opaque reverses in
-       place (below), and only that short turn can overlap, for a few
-       frames. At a loader's start the wordmark rises only 24px and clears
-       by fading, so the status waits 260 ms; at its end the status rises
+       10% opaque (owner request 2026-12-08). A swap that turns back while
+       the side coming back is still at least 10% opaque reverses in place
+       (below), and only that short turn can overlap, for up to about 0.17 s
+       (10 frames). One whose leaving side is under 10% as well also starts
+       at once; that side only falls, so it cannot overlap. At a loader's
+       start the wordmark rises only 24px and clears by fading, so the
+       status waits 260 ms; at its end the status rises
        its whole 54px, so the wordmark waits 110 ms. The side leaving goes at
        once, as before. Phones and wide headers need no wait: there both
        sides move the same way, and their paths cross only after the leaving

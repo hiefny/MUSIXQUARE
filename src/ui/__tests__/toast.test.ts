@@ -1460,8 +1460,9 @@ describe('header loader layout contract', () => {
       { selectors: ['header.loading #app-logo'], media: sidebar, delay: '0s' },
       // A swap that turns back while the side it brings back still shows, at
       // least 10% opaque, starts at once (src/ui/toast.ts): only that short
-      // turn can overlap for a few frames. So does one whose side leaving is
-      // under 10% as well, which leaves nothing to wait for.
+      // turn can overlap, for up to about 0.17 s (10 frames). So does one
+      // whose side leaving is under 10% as well, which leaves nothing to wait
+      // for.
       {
         selectors: [
           'header.loader-swap-turned .header-loading-text',

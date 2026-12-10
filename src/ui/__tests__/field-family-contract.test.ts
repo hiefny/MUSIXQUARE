@@ -1006,7 +1006,7 @@ describe('the design-system page mirrors the field family', () => {
         all(`${KEYBOARD} .clearable-editor-button:focus-visible`, BASE),
       ],
       // The chat limit: the gauge, the red line of a hit, the number left
-      // above the send arrow and the room the row keeps for it.
+      // beside the send arrow and the room the row keeps for it.
       [
         '.chat-drawer-input .chat-input-wrapper::after',
         BASE,
@@ -1058,11 +1058,8 @@ describe('the design-system page mirrors the field family', () => {
       }
     }
     expect(drift).toEqual([]);
-    // The number left is placed by an explicit side, which rtl.css mirrors: a
-    // logical inset compiles to :is() selectors the legacy TV build refuses.
-    const countProperties = all('.chat-limit-count', BASE);
-    expect(countProperties).toContain('right');
-    expect(countProperties.filter((property) => property.startsWith('inset'))).toEqual([]);
+    // The number shares the clear column and the send row, including in RTL.
+    expect(theRule('.chat-limit-count', BASE).declarations['grid-area']).toBe('2 / 2');
     // The clear button's 44px target, which the app's script sizes.
     const clear = pageDeclarations('.clearable-editor-button');
     expect([clear.width, clear.height]).toEqual(['44px', '44px']);

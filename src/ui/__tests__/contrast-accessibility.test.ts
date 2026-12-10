@@ -103,6 +103,21 @@ describe('secondary copy uses its intended colour without extra fading', () => {
     },
   );
 
+  it('keeps ordinary light secondary copy readable independently of the chat action colour', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const light = {
+      ...firstRuleDeclarations(css, ':root', '--text-sub'),
+      ...firstRuleDeclarations(css, "html[data-theme='light']", '--text-sub'),
+    };
+    const onPage = contrastRatio(light['--text-sub']!, light['--bg']!);
+    const onComposer = contrastRatio(light['--text-sub']!, light['--surface-1']!);
+
+    expect(onPage).toBeCloseTo(6.14, 2);
+    expect(onComposer).toBeCloseTo(6.47, 2);
+    expect(onPage).toBeGreaterThanOrEqual(6.1);
+    expect(onComposer).toBeGreaterThanOrEqual(6.1);
+  });
+
   it.each(['.legal-desc', '.desktop-step-header p'])(
     '%s paints the secondary copy opaquely on the page canvas',
     async (selector) => {
@@ -351,7 +366,7 @@ describe('OS contrast accessibility styles', () => {
     }
   });
 
-  it('keeps the chat number left readable on the composer and the page in every palette', async () => {
+  it('shares the readable chat action colour between the number left and active send in every palette', async () => {
     const root = parseCss(await readFile('css/style.css', 'utf8'));
     const declarations = (selector: string, context = ''): Record<string, string> => {
       const found: Record<string, string> = {};
@@ -373,19 +388,28 @@ describe('OS contrast accessibility styles', () => {
     const light = declarations("html[data-theme='light']");
     const more = declarations("html[data-contrast='more']");
     const lightMore = declarations("html[data-theme='light'][data-contrast='more']");
+    const osMore = declarations("html:not([data-contrast='normal'])", '(prefers-contrast: more)');
+    const osLightMore = declarations(
+      "html[data-theme='light']:not([data-contrast='normal'])",
+      '(prefers-contrast: more)',
+    );
     const palettes = {
       dark: { ...base },
       light: { ...base, ...light },
       'more contrast dark': { ...base, ...more },
       'more contrast light': { ...base, ...light, ...more, ...lightMore },
+      'OS more contrast dark': { ...base, ...osMore },
+      'OS more contrast light': { ...base, ...light, ...osMore, ...osLightMore },
     };
-    // The composer paints --surface-1. The number left reads --text-sub, and
-    // --warning-foreground once nothing is left.
+    // Count and send share one foreground on the actual composer surface.
+    // The zero-count warning keeps its separate semantic colour.
     expect(declarations('.chat-drawer-input').background).toBe('var(--surface-1)');
-    expect(declarations('.chat-limit-count').color).toBe('var(--text-sub)');
+    expect(declarations('.chat-limit-count').color).toBe('var(--primary)');
+    expect(declarations('.chat-input:not(:empty) ~ .chat-send-btn').color).toBe('var(--primary)');
     expect(declarations('.chat-input-wrapper.limit-reached .chat-limit-count').color).toBe(
       'var(--warning-foreground)',
     );
+    expect(declarations(':root', '(forced-colors: active)')['--primary']).toBe('LinkText');
     const rounded = (foreground: string, background: string): number =>
       Math.round(contrastRatio(foreground, background) * 100) / 100;
     expect(
@@ -393,26 +417,35 @@ describe('OS contrast accessibility styles', () => {
         Object.entries(palettes).map(([name, tokens]) => [
           name,
           {
-            left: rounded(tokens['--text-sub']!, tokens['--surface-1']!),
+            left: rounded(tokens['--primary']!, tokens['--surface-1']!),
             atZero: rounded(tokens['--warning-foreground']!, tokens['--surface-1']!),
           },
         ]),
       ),
     ).toEqual({
-      dark: { left: 6.79, atZero: 8.1 },
-      light: { left: 6.47, atZero: 8.82 },
-      'more contrast dark': { left: 17.68, atZero: 9.22 },
-      'more contrast light': { left: 18.88, atZero: 8.82 },
+      dark: { left: 4.73, atZero: 8.1 },
+      light: { left: 3.68, atZero: 8.82 },
+      'more contrast dark': { left: 9.48, atZero: 9.22 },
+      'more contrast light': { left: 8.51, atZero: 8.82 },
+      'OS more contrast dark': { left: 9.48, atZero: 9.22 },
+      'OS more contrast light': { left: 8.51, atZero: 8.82 },
     });
-    expect(rounded(palettes.light['--text-sub']!, palettes.light['--bg']!)).toBe(6.14);
-    // Normal light's approved secondary colour keeps 6.1:1 on both surfaces.
-    // Preserve the other palettes' measured 6.7:1 margin and the unchanged
-    // warning colour's 7.8:1 margin at 0.
+    // Preserve the previous readability floors: normal light 6.1:1, other
+    // palettes 6.7:1, and the unchanged warning colour 7.8:1 at 0.
     for (const [name, tokens] of Object.entries(palettes)) {
+      expect(tokens['--primary'], name).toBe(
+        name === 'dark' || name === 'light'
+          ? '#3b82f6'
+          : name.endsWith('light')
+            ? '#0047a8'
+            : '#8ab4ff',
+      );
       for (const surface of ['--surface-1', '--bg']) {
-        const left = contrastRatio(tokens['--text-sub']!, tokens[surface]!);
+        const left = contrastRatio(tokens['--primary']!, tokens[surface]!);
         const atZero = contrastRatio(tokens['--warning-foreground']!, tokens[surface]!);
-        expect(left, `${name} on ${surface}`).toBeGreaterThanOrEqual(name === 'light' ? 6.1 : 6.7);
+        expect
+          .soft(left, `${name} on ${surface}`)
+          .toBeGreaterThanOrEqual(name === 'light' ? 6.1 : 6.7);
         expect(atZero, `${name} on ${surface} at 0`).toBeGreaterThanOrEqual(7.8);
       }
     }

@@ -8979,10 +8979,35 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* 400 -> 500 amber gauge drawn directly over the 2px chat underline. It is
-     decoration: the number left above the send arrow carries the meaning.
+     decoration: the number left beside the send arrow carries the meaning.
      Scoped to .chat-drawer-input so .sync-manual-input-wrapper is untouched. */
   .chat-drawer-input .chat-input-wrapper {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: 1fr auto;
+  }
+
+  .chat-drawer-input .chat-input {
+    grid-area: 1 / 1 / 3 / 2;
+    min-width: 0;
+    --clearable-editor-reserved-space: 0px;
+  }
+
+  .chat-drawer-input .clearable-editor-button {
+    position: static;
+    grid-area: 1 / 2 / 3 / 3;
+    place-self: center;
+    width: calc(44px / var(--desktop-ui-scale, 1));
+    height: calc(44px / var(--desktop-ui-scale, 1));
+    /* Keep the 44px hit area centred on a 40px single-line editor. */
+    margin-block: -2px;
+    margin-inline-start: 4px;
+  }
+
+  .chat-drawer-input .chat-send-btn {
+    grid-area: 2 / 3;
+    align-self: center;
   }
 
   .chat-drawer-input .chat-input-wrapper::after {
@@ -9032,21 +9057,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* The number left uses the playback timestamps' type (.time-info),
-     centred over the send arrow and level with
-     the clear button at the editor's midpoint. It takes no width, so the text
-     does not rewrap when it appears. An explicit side, mirrored in rtl.css:
-     a logical inset compiles to :is() selectors that the legacy TV browsers
-     cannot read. The count keeps at least 6.1:1 in light and 6.7:1 in the
-     other palettes. At zero, --warning-foreground keeps at least 7.8:1. */
+  /* The number shares the clear button's column and the send arrow's row
+     and colour. At zero it takes the warning colour. */
   .chat-limit-count {
-    position: absolute;
-    right: 0;
-    align-self: center;
-    min-width: 36px;
-    color: var(--text-sub);
+    grid-area: 2 / 2;
+    place-self: center;
+    margin-inline-start: 4px;
+    margin-bottom: 2px;
+    color: var(--primary);
     font-size: 12px;
-    font-weight: var(--font-weight-body);
+    font-weight: var(--font-weight-label);
     line-height: normal;
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -9055,10 +9075,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: color 0.2s ease;
   }
 
-  /* Reserve an 18px band for the count. The send button (36px) and its
-     margin (2px) fit below it even in a one-line draft: 38 + 18 + 38. */
+  /* Keep the centred 44px clear target above the count even on one line.
+     The send centre is 20px up, and the count has an 18px band. */
   .chat-drawer-input .chat-input-wrapper.limit-warning > .chat-input {
-    min-height: 94px;
+    min-height: 102px;
   }
 
   .chat-input-wrapper.limit-reached .chat-limit-count {

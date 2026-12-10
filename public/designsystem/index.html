@@ -2079,7 +2079,8 @@
                   <div class="block-title">Send focused</div>
                   <div class="chat-input-wrapper" data-state="focus">
                     <div
-                      class="chat-input"
+                      class="chat-input clearable-editor-active"
+                      id="sample-chat-focused"
                       contenteditable="true"
                       role="textbox"
                       aria-label="Chat message"
@@ -2087,6 +2088,18 @@
                     >
                       on my way
                     </div>
+                    <button
+                      type="button"
+                      class="clearable-editor-button"
+                      data-clearable-editor-button
+                      data-i18n-aria-label="common.clear_input"
+                      aria-label="Clear input"
+                      aria-controls="sample-chat-focused"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z" />
+                      </svg>
+                    </button>
                     <button
                       type="button"
                       class="chat-send-btn"
@@ -2108,7 +2121,8 @@
                     style="--chat-limit-progress: 0.6535"
                   >
                     <div
-                      class="chat-input"
+                      class="chat-input clearable-editor-active"
+                      id="sample-chat-approaching-limit"
                       contenteditable="true"
                       role="textbox"
                       aria-label="Chat message"
@@ -2116,6 +2130,18 @@
                     >
                       see you at the gate
                     </div>
+                    <button
+                      type="button"
+                      class="clearable-editor-button"
+                      data-clearable-editor-button
+                      data-i18n-aria-label="common.clear_input"
+                      aria-label="Clear input"
+                      aria-controls="sample-chat-approaching-limit"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z" />
+                      </svg>
+                    </button>
                     <span class="chat-limit-count" aria-hidden="true">35</span>
                     <button type="button" class="chat-send-btn" aria-label="Send message">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -2131,7 +2157,8 @@
                     style="--chat-limit-progress: 1"
                   >
                     <div
-                      class="chat-input"
+                      class="chat-input clearable-editor-active"
+                      id="sample-chat-at-limit"
                       contenteditable="true"
                       role="textbox"
                       aria-label="Chat message"
@@ -2139,6 +2166,18 @@
                     >
                       see you at the gate
                     </div>
+                    <button
+                      type="button"
+                      class="clearable-editor-button"
+                      data-clearable-editor-button
+                      data-i18n-aria-label="common.clear_input"
+                      aria-label="Clear input"
+                      aria-controls="sample-chat-at-limit"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z" />
+                      </svg>
+                    </button>
                     <span class="chat-limit-count" aria-hidden="true">0</span>
                     <button type="button" class="chat-send-btn" aria-label="Send message">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -2154,7 +2193,8 @@
                     style="--chat-limit-progress: 1"
                   >
                     <div
-                      class="chat-input"
+                      class="chat-input clearable-editor-active"
+                      id="sample-chat-limit-hit"
                       contenteditable="true"
                       role="textbox"
                       aria-label="Chat message"
@@ -2162,6 +2202,18 @@
                     >
                       see you at the gate
                     </div>
+                    <button
+                      type="button"
+                      class="clearable-editor-button"
+                      data-clearable-editor-button
+                      data-i18n-aria-label="common.clear_input"
+                      aria-label="Clear input"
+                      aria-controls="sample-chat-limit-hit"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z" />
+                      </svg>
+                    </button>
                     <span class="chat-limit-count" aria-hidden="true">0</span>
                     <button type="button" class="chat-send-btn" aria-label="Send message">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -2173,8 +2225,9 @@
               </div>
               <p class="input-note">
                 From 400 the chat underline fills with a 2px warning gauge, and the number left
-                shows above the send arrow. The number counts UTF-16 units, the same unit the app
-                sends, so an emoji can take 2 or more. At 500 typing stops. Input that does not fit
+                shows beside the send arrow (left in LTR, right in RTL), on the row below the clear
+                button. The number counts UTF-16 units, the same unit the app sends, so an emoji
+                can take 2 or more. At 500 typing stops. Input that does not fit
                 is cut where a whole character ends: a paste puts in only what fits, and a toast
                 says the message was cut. A cut or a stopped key flashes the line red for 560ms and
                 shakes the field; with reduced motion the line only flashes. Text typed with an
@@ -2242,15 +2295,16 @@
                   <span class="tok">Buttons in a field</span
                   ><span class="val">Clear 44 (icon 16), search 44 (icon 24), send 36 (icon 24)</span
                   ><span class="use"
-                    >--surface-3 until they can act, then --primary; clear --text-muted; a 2px
-                    --primary keyboard ring inside</span
+                    >Idle --surface-3; active search and send --primary;
+                    clear --text-muted; a 2px --primary keyboard ring inside</span
                   >
                 </div>
                 <div class="token-row">
                   <span class="tok">Number left</span
-                  ><span class="val">12 / 400 / normal, tabular figures</span
+                  ><span class="val">12 / 600 / normal, tabular figures</span
                   ><span class="use"
-                    >Same type as playback time. From 100 left, above the send arrow; --text-sub,
+                    >From 100 left, beside the send arrow (left in LTR, right in RTL), on the row
+                    below the clear button; --primary,
                     --warning-foreground at 0</span
                   >
                 </div>
@@ -2265,7 +2319,7 @@
                   ><span class="use">#eeeeee / #303540 / #ffffff / #000000</span>
                 </div>
                 <div class="token-row">
-                  <span class="tok">Label, hint, progress and number left</span
+                  <span class="tok">Label, hint and progress</span
                   ><span class="val">--text-sub</span
                   ><span class="use">#a1a1aa / #585f66 / #f2f2f2 / #111111</span>
                 </div>
@@ -2279,7 +2333,8 @@
                   ><span class="use">#404040 / #b7b9bb / #4d4d4d / #a8a8a8</span>
                 </div>
                 <div class="token-row">
-                  <span class="tok">Focus</span><span class="val">--primary</span
+                  <span class="tok">Focus, active search/send and number left (100 to 1)</span
+                  ><span class="val">--primary</span
                   ><span class="use">#3b82f6 / #3b82f6 / #8ab4ff / #0047a8</span>
                 </div>
                 <div class="token-row">

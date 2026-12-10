@@ -2,7 +2,8 @@
 /**
  * The join order beside a chat sender's name (' #1') is 9px (owner decision
  * 2026-11-04). It was 0.8em of the 11px sender line, a fixed 8.8px. It keeps
- * its half opacity and its 2px from the name, and no other rule sizes it.
+ * its 2px from the name and uses the muted text token without extra opacity.
+ * No other rule sizes it.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -25,7 +26,7 @@ function conditionOf(node: Node): string | null {
 }
 
 describe('chat join order', () => {
-  it('is 9px at half opacity, 2px from the 11px sender name', () => {
+  it('is 9px in the muted colour, 2px from the 11px sender name', () => {
     const rules: Record<string, Record<string, string>> = {};
     parseCss(read('css/style.css')).walkRules((rule) => {
       if (conditionOf(rule) !== null) return;
@@ -37,7 +38,7 @@ describe('chat join order', () => {
     });
     expect(rules['.chat-join-order']).toEqual({
       'font-size': '9px',
-      opacity: '0.5',
+      color: 'var(--text-muted)',
       'margin-inline-start': '2px',
     });
     expect(rules['.chat-sender']?.['font-size']).toBe('11px');

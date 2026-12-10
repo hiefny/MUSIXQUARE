@@ -671,6 +671,7 @@ test.describe('More contrast for the accent actions and the pinned notice', () =
         trackInfo: 'rgb(59, 130, 246)',
         notice: ['rgb(255, 193, 7)'],
       });
+      await expect(page.locator('#chat-pinned-notice-time')).toHaveCSS('opacity', '1');
 
       const { accent, notice } = MORE_CONTRAST[theme];
       const more = { accent: [accent], accentIcons: [accent], trackInfo: accent, notice: [notice] };

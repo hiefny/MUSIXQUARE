@@ -46,6 +46,11 @@ gh run list --workflow e2e.yml --branch main --limit 3
 해결하면 근거(커밋, 실행 ID, 문서)를 PR 설명에 적고 이 목록에서 지운다. 근거
 없이 완료로 표시하지 않는다.
 
+### App 9.0.860 후보 · 보조 글자색과 본문 불투명도
+
+- [x] 로컬 화면 검토 완료. 오너가 도움말의 MUTED 100%, 전송 화살표와 같은 남은 글자 수, 일반 라이트에서 게이지와 같은 0자 색 `#f59e0b`를 확인하고 최종 검증 통과 후 배포를 승인했다. 일반 테마의 두 사용처는 승인한 색으로 검사하고, 대비 강화·강제 색상은 기존 기준을 지킨다. [화면 검토와 대비 검사](design/app-9-0-860-train-2026-12-11.md#배포-후보-검토)
+- [ ] App 9.0.860 / v860의 정확한 main 커밋에 대한 CI 후보, App 단독 배포와 공개 확인이 남아 있다. 바닥은 851이며 Worker·D1·비밀 변경은 없다. [배포 범위](design/app-9-0-860-train-2026-12-11.md#배포-후보-검토)
+
 ### App 9.0.859 / v859 열차(모양 있는 버튼의 올림·누름 밝기 폭 맞추기) 배포 뒤 확인: Release 48561777780 attempt 1·공개 첫 방문·Drift 통과, 운영 조작과 실기기 확인은 남음
 
 - [x] 범위와 상태(배포 뒤): 9.0.859 / v859가 2026-12-10 22:57 KST에 target `app`으로 배포됐다([Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780), attempt 1, App `7dac1f8c` → `c7c59e7a`). Developer API D1 false, raise_app_build_floor false, 바닥 851 유지. 최종 PR 머리 `8e2914c65`를 [#683](https://github.com/hiefny/MUSIXQUARE/pull/683)의 squash `38a98364`로 머지했다. 기존 운영 대비 App 런타임 10경로·다른 다섯 Worker 각각 0경로이고, 부분 릴리스 호환성과 최종 App 소유 검증이 통과했다. [보고서](design/app-9-0-859-train-2026-12-10.md), [범위와 호환성](design/app-9-0-859-train-2026-12-10.md#5-배포-범위와-호환성).

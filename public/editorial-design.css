@@ -124,7 +124,7 @@
 .theme-palette[data-palette='light'] {
   --palette-bg: #f8f9fa;
   --palette-main: #303540;
-  --palette-sub: #495057;
+  --palette-sub: #585f66;
 }
 
 .theme-palette[data-palette='contrast-dark'] {
@@ -1752,7 +1752,7 @@
 }
 
 .chat-yt-title {
-  color: rgba(255, 255, 255, 0.9);
+  color: inherit;
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -1832,7 +1832,6 @@
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  opacity: 0.55;
 }
 
 .chat-pinned-notice-close {
@@ -1915,7 +1914,7 @@
 
 .setup-join-input::placeholder {
   color: var(--text-muted);
-  opacity: 0.3;
+  opacity: 1;
 }
 
 /* Six digits fit beside the clear button at 320px wide; the box stays 56px.
@@ -2001,6 +2000,7 @@
 }
 
 .chat-input-wrapper {
+  --chat-limit-warning: var(--warning-filled);
   padding-bottom: 6px;
 }
 
@@ -2069,7 +2069,6 @@
 .dialog-input:empty::before {
   content: attr(data-placeholder);
   color: var(--text-muted);
-  opacity: 0.5;
   pointer-events: none;
 }
 
@@ -2179,7 +2178,7 @@
   inset-inline: 0;
   bottom: -2px;
   height: 2px;
-  background: var(--warning-filled);
+  background: var(--chat-limit-warning);
   transform-origin: left center;
   transform: scaleX(var(--chat-limit-progress, 0));
   opacity: 0;
@@ -2203,44 +2202,53 @@
   transition: opacity 80ms ease-out;
 }
 
-/* With more contrast the gauge takes the warning mark colour, as in the app:
-   the filled one, #6b4100, is 2.38:1 on this page's dark more contrast
-   background. In forced colors the warning mark colour is LinkText, the
-   focus line's own colour, so the gauge stays on Highlight there: the same
-   selector weight, after the more contrast rules. A hit, or text over the
-   limit, also turns the line into dashes there, as in the app: Highlight
-   and ButtonText can be about as light as each other. */
-html[data-contrast='more'] .chat-input-wrapper::after {
-  background: var(--warning-foreground);
+/* More contrast gives the gauge and zero the warning foreground. Forced
+   colors keep zero on LinkText and the gauge on Highlight. A hit or text
+   over the limit also draws a dashed line there, as in the app. */
+html[data-contrast='more'] .chat-input-wrapper {
+  --chat-limit-warning: var(--warning-foreground);
 }
 
 @media (prefers-contrast: more) {
-  html:not([data-contrast='normal']) .chat-input-wrapper::after {
-    background: var(--warning-foreground);
+  html:not([data-contrast='normal']) .chat-input-wrapper {
+    --chat-limit-warning: var(--warning-foreground);
   }
 }
 
-@media (forced-colors: active) {
-  html:not([data-contrast='normal']) .chat-input-wrapper::after {
-    background: Highlight;
-  }
-
-  .chat-input-wrapper:is(.limit-flash, .limit-over) {
-    border-bottom-style: dashed;
-  }
+/* The number below the clear button takes the warning colour at 0. */
+.chat-input-wrapper:not(.sync-manual-input-wrapper) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: 1fr auto;
 }
 
-/* The number left, from 100 left, over the send arrow: --text-sub,
-   --warning-foreground at 0. */
+.chat-input-wrapper:not(.sync-manual-input-wrapper) > .chat-input {
+  grid-area: 1 / 1 / 3 / 2;
+  padding-inline-end: 4px;
+}
+
+.chat-input-wrapper > .clearable-editor-button {
+  position: static;
+  grid-area: 1 / 2 / 3 / 3;
+  place-self: center;
+  margin-block: -2px;
+  margin-inline-start: 4px;
+}
+
+.chat-input-wrapper > .chat-send-btn {
+  grid-area: 2 / 3;
+  align-self: center;
+}
+
 .chat-limit-count {
-  position: absolute;
-  right: 0;
-  bottom: 44px;
-  min-width: 36px;
-  color: var(--text-sub);
+  grid-area: 2 / 2;
+  place-self: center;
+  margin-inline-start: 4px;
+  margin-bottom: 2px;
+  color: var(--primary);
   font-size: var(--fs-12);
   font-weight: var(--font-weight-label);
-  line-height: 18px;
+  line-height: normal;
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
@@ -2248,12 +2256,26 @@ html[data-contrast='more'] .chat-input-wrapper::after {
   transition: color 0.2s ease;
 }
 
-.chat-input-wrapper.limit-warning {
-  min-height: 64px;
+.chat-input-wrapper.limit-warning > .chat-input {
+  min-height: 102px;
 }
 
 .chat-input-wrapper.limit-reached .chat-limit-count {
-  color: var(--warning-foreground);
+  color: var(--chat-limit-warning);
+}
+
+@media (forced-colors: active) {
+  html:not([data-contrast='normal']) .chat-input-wrapper::after {
+    background: Highlight;
+  }
+
+  .chat-input-wrapper.limit-reached .chat-limit-count {
+    color: var(--warning-foreground);
+  }
+
+  .chat-input-wrapper:is(.limit-flash, .limit-over) {
+    border-bottom-style: dashed;
+  }
 }
 
 /* Disabled: the content at half strength; the underline stays --surface-3.

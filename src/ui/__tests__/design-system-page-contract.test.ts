@@ -148,7 +148,7 @@ describe('public design-system page contract', () => {
         '#e4e6e8',
         '#3b82f6',
         '#303540',
-        '#495057',
+        '#585f66',
         '#868e96',
       ],
       'contrast-dark': [
@@ -1280,6 +1280,20 @@ describe('public design-system page contract', () => {
       'At limit',
       'Limit hit',
     ]);
+    expect(composers[0]?.querySelector('.clearable-editor-button')).toBeNull();
+    for (const frame of composers.slice(1)) {
+      const editor = frame.querySelector<HTMLElement>('.chat-input')!;
+      const clear = frame.querySelector<HTMLButtonElement>('.clearable-editor-button')!;
+      expect(editor.classList.contains('clearable-editor-active')).toBe(true);
+      expect(editor.nextElementSibling).toBe(clear);
+      expect(editor.id).not.toBe('');
+      expect(clear.type).toBe('button');
+      expect(clear.getAttribute('aria-label')).toBe(en['common.clear_input']);
+      expect(clear.getAttribute('aria-controls')).toBe(editor.id);
+      expect(normalizedPath(clear.querySelector('path')?.getAttribute('d') ?? '')).toBe(
+        normalizedPath(CLOSE_PATH),
+      );
+    }
     // The limit specimens keep their own grid, so the message row stays 48.
     expect(composers[2]?.parentElement).not.toBe(composers[0]?.parentElement);
     expect(composers.slice(2).map((frame) => frame.parentElement)).toEqual(
@@ -1377,7 +1391,7 @@ describe('public design-system page contract', () => {
     ]);
     const notes = [...(buttons?.querySelectorAll(':scope > .input-note') ?? [])].map(text);
     expect(notes[1]).toBe(
-      "From 400 the chat underline fills with a 2px warning gauge, and the number left shows above the send arrow. The number counts UTF-16 units, the same unit the app sends, so an emoji can take 2 or more. At 500 typing stops. Input that does not fit is cut where a whole character ends: a paste puts in only what fits, and a toast says the message was cut. A cut or a stopped key flashes the line red for 560ms and shakes the field; with reduced motion the line only flashes. Text typed with an input method is trimmed once it is committed. Screen readers read the number left as the field's description and hear once, after a 560ms pause, that the limit is reached. When input was cut and the message is sent before that pause, the toast says so instead.",
+      "From 400 the chat underline fills with a 2px warning gauge, and the number left shows beside the send arrow (left in LTR, right in RTL), on the row below the clear button. The number counts UTF-16 units, the same unit the app sends, so an emoji can take 2 or more. At 500 typing stops. Input that does not fit is cut where a whole character ends: a paste puts in only what fits, and a toast says the message was cut. A cut or a stopped key flashes the line red for 560ms and shakes the field; with reduced motion the line only flashes. Text typed with an input method is trimmed once it is committed. Screen readers read the number left as the field's description and hear once, after a 560ms pause, that the limit is reached. When input was cut and the message is sent before that pause, the toast says so instead.",
     );
     // The note's numbers are the app's.
     expect(notes[1]).toContain(`From ${CHAT_LIMIT_WARN_START} `);
@@ -1418,7 +1432,7 @@ describe('public design-system page contract', () => {
         'Line, progress and result': '12 / 600 / 18',
         'Line, error': '12 / 600 / 18',
         Underline: '2px',
-        'Number left': '12 / 600 / 18, tabular figures',
+        'Number left': '12 / 600 / normal, tabular figures',
       }),
     );
     expect(parts[0]?.[1]).toMatch(/^32 \/ 700, box 56; join code 24 \/ 700 \/ 32 under 360px/u);
@@ -1427,7 +1441,10 @@ describe('public design-system page contract', () => {
       'Rest and disabled --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled (--warning-foreground in high contrast), value error or limit hit --danger-foreground',
     );
     expect(parts[11]?.[2]).toBe(
-      `From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, above the send arrow; --text-sub, --warning-foreground at 0`,
+      `From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, beside the send arrow (left in LTR, right in RTL), on the row below the clear button; --primary, the gauge's warning colour at 0`,
+    );
+    expect(parts[10]?.[2]).toBe(
+      'Idle --surface-3; active search and send --primary; clear --text-muted; a 2px --primary keyboard ring inside',
     );
     const palette = (token: string): string =>
       ['dark', 'light', 'contrast-dark', 'contrast-light']
@@ -1441,10 +1458,10 @@ describe('public design-system page contract', () => {
         .join(' / ');
     expect(rows(tables[1])).toEqual([
       ['Value and caret', '--text-main', palette('--text-main')],
-      ['Label, hint, progress and number left', '--text-sub', palette('--text-sub')],
+      ['Label, hint and progress', '--text-sub', palette('--text-sub')],
       ['Placeholder and clear', '--text-muted', palette('--text-muted')],
       ['Rest underline and idle buttons', '--surface-3', palette('--surface-3')],
-      ['Focus', '--primary', palette('--primary')],
+      ['Focus, active search/send and number left (100 to 1)', '--primary', palette('--primary')],
       // High contrast draws the gauge in the warning mark colour: the filled
       // one is #6b4100, 2.24:1 on the high contrast dark composer.
       [
@@ -1452,8 +1469,12 @@ describe('public design-system page contract', () => {
         '--warning-filled, --warning-foreground in high contrast',
         '#f59e0b / #f59e0b / #f59e0b / #6b4100',
       ],
-      // 7.8:1 or more on --surface-1 and --bg in every palette.
-      ['Number left at 0', '--warning-foreground', '#f59e0b / #6b4100 / #f59e0b / #6b4100'],
+      // Zero shares the gauge's warning colour in all four authored palettes.
+      [
+        'Number left at 0',
+        '--warning-filled, --warning-foreground in high contrast',
+        '#f59e0b / #f59e0b / #f59e0b / #6b4100',
+      ],
       // The value error and the limit hit line. Only high contrast light
       // darkens the red (#a4001d).
       ['Error', '--danger-foreground', '#ff3b30 / #ff3b30 / #ff3b30 / #a4001d'],

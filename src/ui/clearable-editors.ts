@@ -345,7 +345,7 @@ function createClearableEditorsController(
     button.setAttribute('aria-controls', editor.id);
 
     // Keep the actionable control beside its editor in both DOM and modal
-    // accessibility ownership. position:absolute keeps it out of layout.
+    // accessibility ownership.
     if (button.previousElementSibling !== editor) editor.insertAdjacentElement('afterend', button);
   }
 
@@ -400,6 +400,9 @@ function createClearableEditorsController(
     editor.classList.toggle(ACTIVE_CLASS, visible);
     editor.classList.toggle(CENTERED_CLASS, style.textAlign === 'center');
     if (!visible) return;
+
+    // The chat composer gives the button its own column next to the editor.
+    if (editor.dataset.clearableLayout === 'column') return;
 
     const narrow = rect.width < NARROW_EDITOR_WIDTH;
     const inside = narrow ? BUTTON_SIZE / 2 + 2 : BUTTON_SIZE;

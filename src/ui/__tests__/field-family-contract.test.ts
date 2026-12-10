@@ -500,16 +500,16 @@ describe('one field family (owner decision 2026-11-03)', () => {
     expect(theRule('.sync-manual-display', BASE).declarations.gap).toBe('8px');
   });
 
-  it('fades the manual sync placeholder like the start-screen code placeholder', () => {
-    const placeholder = theRule('.sync-manual-input:empty::before', BASE);
-    expect(placeholder.declarations).toEqual({ opacity: '0.3' });
-    expect(theRule('.setup-join-input::placeholder', BASE).declarations.opacity).toBe('0.3');
-    for (const shared of rulesFor('.chat-input:empty::before', BASE)) {
-      expect(placeholder.index, describeRule(shared)).toBeGreaterThan(shared.index);
-      expect(
-        higher(specificity('.chat-input:empty::before'), specificity(placeholder.selectors[0]!)),
-      ).toBe(false);
-    }
+  it('uses the shared muted placeholder role for manual sync without an extra fade', () => {
+    const shared = theRule('[contenteditable].setup-join-input:empty::before', BASE);
+    expect(shared.selectors).toContain('.chat-input:empty::before');
+    expect(shared.declarations.color).toBe('var(--text-muted)');
+    expect(shared.declarations.opacity ?? '1').toBe('1');
+    expect(rulesFor('.sync-manual-input:empty::before').map(describeRule)).toEqual([]);
+    expect(pick(theRule('.setup-join-input::placeholder', BASE), ['color', 'opacity'])).toEqual({
+      color: 'var(--text-muted)',
+      opacity: '1',
+    });
   });
 
   it('turns the underline red for a wrong value and fades a disabled code once', () => {
@@ -635,7 +635,7 @@ describe('one field family (owner decision 2026-11-03)', () => {
       [SYNC_INVALID, BASE],
       [JOIN_INVALID, BASE],
       [YOUTUBE_INVALID, COMPONENTS],
-      ['.sync-manual-input:empty::before', BASE],
+      ['[contenteditable].setup-join-input:empty::before', BASE],
       ['.yt-search-input-wrapper .yt-intro-text', COMPONENTS],
       ['.setup-join-area > .yt-preview-meta', COMPONENTS],
       [FORCED_INVALID, FORCED],
@@ -1006,7 +1006,13 @@ describe('the design-system page mirrors the field family', () => {
         all(`${KEYBOARD} .clearable-editor-button:focus-visible`, BASE),
       ],
       // The chat limit: the gauge, the red line of a hit, the number left
-      // above the send arrow and the room the row keeps for it.
+      // beside the send arrow and the room the row keeps for it.
+      [
+        '.chat-drawer-input .chat-input-wrapper',
+        BASE,
+        '.chat-input-wrapper',
+        ['--chat-limit-warning'],
+      ],
       [
         '.chat-drawer-input .chat-input-wrapper::after',
         BASE,
@@ -1033,9 +1039,9 @@ describe('the design-system page mirrors the field family', () => {
       ],
       ['.chat-limit-count', BASE, '.chat-limit-count', all('.chat-limit-count', BASE)],
       [
-        '.chat-drawer-input .chat-input-wrapper.limit-warning',
+        '.chat-drawer-input .chat-input-wrapper.limit-warning > .chat-input',
         BASE,
-        '.chat-input-wrapper.limit-warning',
+        '.chat-input-wrapper.limit-warning > .chat-input',
         ['min-height'],
       ],
       [
@@ -1058,11 +1064,8 @@ describe('the design-system page mirrors the field family', () => {
       }
     }
     expect(drift).toEqual([]);
-    // The number left is placed by an explicit side, which rtl.css mirrors: a
-    // logical inset compiles to :is() selectors the legacy TV build refuses.
-    const countProperties = all('.chat-limit-count', BASE);
-    expect(countProperties).toContain('right');
-    expect(countProperties.filter((property) => property.startsWith('inset'))).toEqual([]);
+    // The number shares the clear column and the send row, including in RTL.
+    expect(theRule('.chat-limit-count', BASE).declarations['grid-area']).toBe('2 / 2');
     // The clear button's 44px target, which the app's script sizes.
     const clear = pageDeclarations('.clearable-editor-button');
     expect([clear.width, clear.height]).toEqual(['44px', '44px']);
@@ -1077,6 +1080,7 @@ describe('the design-system page mirrors the field family', () => {
       '--warning-filled',
       '--warning-foreground',
       '--chat-limit-progress',
+      '--chat-limit-warning',
       '--radius-pill',
       '--button-label-size',
       '--button-label-line-height',
@@ -1089,7 +1093,10 @@ describe('the design-system page mirrors the field family', () => {
     const strays: string[] = [];
     for (const found of mirror) {
       for (const [property, value] of Object.entries(found.declarations)) {
-        if (property.startsWith('--'))
+        const composerWarning =
+          property === '--chat-limit-warning' &&
+          found.selectors.every((selector) => selector.split(' ').at(-1) === '.chat-input-wrapper');
+        if (property.startsWith('--') && !composerWarning)
           strays.push(`${describePageRule(found)} defines ${property}`);
         for (const match of value.matchAll(/var\(\s*(--[\w-]+)/gu)) {
           if (!allowed.has(match[1]!))
@@ -1115,18 +1122,25 @@ describe('the design-system page mirrors the field family', () => {
     const PAGE_TWIN = "html:not([data-contrast='normal']) .chat-input-wrapper::after";
     const pairs: Array<[string, string, string, string, string]> = [
       [
-        "html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper::after",
+        "html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper",
         COMPONENTS,
-        "html[data-contrast='more'] .chat-input-wrapper::after",
+        "html[data-contrast='more'] .chat-input-wrapper",
         '',
-        'background',
+        '--chat-limit-warning',
       ],
       [
-        "html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after",
+        "html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper",
         `${COMPONENTS} > ${OS_MORE}`,
-        PAGE_TWIN,
+        "html:not([data-contrast='normal']) .chat-input-wrapper",
         OS_MORE,
-        'background',
+        '--chat-limit-warning',
+      ],
+      [
+        '.chat-input-wrapper.limit-reached .chat-limit-count',
+        FORCED,
+        '.chat-input-wrapper.limit-reached .chat-limit-count',
+        FORCED,
+        'color',
       ],
       ['.chat-drawer-input .chat-input-wrapper::after', FORCED, PAGE_TWIN, FORCED, 'background'],
       [

@@ -299,7 +299,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --accent-rgb: var(--primary-rgb);
     --text-main: #303540;
     /* Contrast dark text */
-    --text-sub: #495057;
+    --text-sub: #585f66;
     /* Darker grey for legibility */
     --text-muted: #868e96;
     /* Darker grey for legibility */
@@ -3387,7 +3387,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 0 0 20px;
     display: grid;
     place-items: center;
-    opacity: 0.5;
+    color: var(--text-muted);
   }
 
   .sub-idx-number {
@@ -3402,7 +3402,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .sub-track-item.active .sub-idx {
     --playlist-indicator-color: var(--primary);
     font-weight: var(--font-weight-selected);
-    opacity: 1;
+    color: var(--primary);
   }
 
   .sub-name {
@@ -3425,7 +3425,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .sub-track-item.loading {
     font-style: italic;
     font-size: 11px;
-    opacity: 0.6;
+    color: var(--text-muted);
   }
 
   /* The waiting row of a playlist whose items still load; the deferred
@@ -4963,7 +4963,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 0 0 20px;
     font-size: 11px;
     font-weight: var(--font-weight-unselected);
-    opacity: 0.5;
+    color: var(--text-muted);
   }
 
   .device-sub-name {
@@ -4979,6 +4979,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .device-subrow.is-current-device .device-sub-index,
   .device-subrow.is-current-device .device-sub-name {
     font-weight: var(--font-weight-selected);
+  }
+
+  .device-subrow.is-current-device .device-sub-index {
+    color: var(--primary);
   }
 
   .device-expand-toggle {
@@ -5517,8 +5521,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .legal-desc {
     font-size: 12px;
     line-height: 1.6;
-    color: var(--text-sub);
-    opacity: 0.8;
+    color: var(--text-muted);
   }
 
   /* The help lists' term heads ("Host:") and key terms. */
@@ -7414,7 +7417,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .language-option.active .language-option-english {
-    color: rgba(var(--primary-rgb), 0.72);
+    color: var(--primary);
   }
 
   .language-option-check svg {
@@ -8494,7 +8497,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .setup-join-input::placeholder {
     color: var(--text-muted);
-    opacity: 0.3;
+    opacity: 1;
   }
 
   .setup-join-input:focus {
@@ -8905,7 +8908,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-join-order {
     font-size: 9px;
-    opacity: 0.5;
+    color: var(--text-muted);
     margin-inline-start: 2px;
   }
 
@@ -8976,10 +8979,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* 400 -> 500 amber gauge drawn directly over the 2px chat underline. It is
-     decoration: the number left above the send arrow carries the meaning.
+     decoration: the number left beside the send arrow carries the meaning.
      Scoped to .chat-drawer-input so .sync-manual-input-wrapper is untouched. */
   .chat-drawer-input .chat-input-wrapper {
+    --chat-limit-warning: var(--warning-filled);
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: 1fr auto;
+  }
+
+  .chat-drawer-input .chat-input {
+    grid-area: 1 / 1 / 3 / 2;
+    min-width: 0;
+    --clearable-editor-reserved-space: 0px;
+  }
+
+  .chat-drawer-input .clearable-editor-button {
+    position: static;
+    grid-area: 1 / 2 / 3 / 3;
+    place-self: center;
+    width: calc(44px / var(--desktop-ui-scale, 1));
+    height: calc(44px / var(--desktop-ui-scale, 1));
+    /* Keep the 44px hit area centred on a 40px single-line editor. */
+    margin-block: -2px;
+    margin-inline-start: 4px;
+  }
+
+  .chat-drawer-input .chat-send-btn {
+    grid-area: 2 / 3;
+    align-self: center;
   }
 
   .chat-drawer-input .chat-input-wrapper::after {
@@ -8988,7 +9017,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     inset-inline: 0;
     bottom: -2px;
     height: 2px;
-    background: var(--warning-filled);
+    background: var(--chat-limit-warning);
     transform-origin: left center;
     transform: scaleX(var(--chat-limit-progress, 0));
     opacity: 0;
@@ -9029,23 +9058,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* The number left, shown from 100 left: the line style for progress
-     (12 / 600 / 18, --text-sub), centred in the send arrow's column just
-     above it. Out of flow, it takes no width from the message, so the text
-     does not rewrap when it appears. An explicit side, mirrored in rtl.css:
-     a logical inset compiles to :is() selectors that the legacy TV browsers
-     cannot read. At the limit it takes --warning-foreground. Both keep 6.7:1
-     or more on --surface-1 and --bg in every palette. */
+  /* The number shares the clear button's column and the send arrow's row
+     and colour. At zero it takes the warning colour. */
   .chat-limit-count {
-    position: absolute;
-    right: 0;
-    /* The arrow's top: the wrapper's 6px padding, its 2px margin and 36px. */
-    bottom: 44px;
-    min-width: 36px;
-    color: var(--text-sub);
+    grid-area: 2 / 2;
+    place-self: center;
+    margin-inline-start: 4px;
+    margin-bottom: 2px;
+    color: var(--primary);
     font-size: 12px;
     font-weight: var(--font-weight-label);
-    line-height: 18px;
+    line-height: normal;
     font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
@@ -9053,14 +9076,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: color 0.2s ease;
   }
 
-  /* Room for the number over the arrow (2 + 6 + 2 + 36 + 18), should a
-     message of 400 or more still be one line long. */
-  .chat-drawer-input .chat-input-wrapper.limit-warning {
-    min-height: 64px;
+  /* Keep the centred 44px clear target above the count even on one line.
+     The send centre is 20px up, and the count has an 18px band. */
+  .chat-drawer-input .chat-input-wrapper.limit-warning > .chat-input {
+    min-height: 102px;
   }
 
   .chat-input-wrapper.limit-reached .chat-limit-count {
-    color: var(--warning-foreground);
+    color: var(--chat-limit-warning);
   }
 
   /* ── Command Autocomplete Dropdown ── */
@@ -9147,7 +9170,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-cmd-ghost-hint {
     color: var(--text-muted);
-    opacity: 0.45;
     white-space: pre;
   }
 
@@ -9189,7 +9211,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   [contenteditable].dialog-input:empty::before {
     content: attr(data-placeholder);
     color: var(--text-muted);
-    opacity: 0.5;
     pointer-events: none;
   }
 
@@ -9589,11 +9610,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 4px;
   }
 
+  .chat-pinned-notice-label,
+  .chat-pinned-notice-time {
+    color: #ffc107;
+  }
+
   .chat-pinned-notice-label {
     flex: 1;
     font-size: 11px;
     font-weight: var(--font-weight-label);
-    color: #ffc107;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -9602,12 +9627,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-pinned-notice-time {
     flex-shrink: 0;
-    color: #ffc107;
     font-size: 11px;
     font-weight: var(--font-weight-body);
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    opacity: 0.55;
   }
 
   /* The icon sits in its own dismissal button, separate from full-text reading. */
@@ -9893,7 +9916,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-yt-title {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.9);
+    color: inherit;
     line-height: 1.45;
     text-align: start;
     word-break: break-all;
@@ -10129,11 +10152,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
     white-space: nowrap;
     word-break: normal;
-  }
-
-  /* The emptied "0" fades like the start-screen code placeholder. */
-  .sync-manual-input:empty::before {
-    opacity: 0.3;
   }
 
   .sync-nudge-row[hidden] {
@@ -12935,11 +12953,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     touch-action: pan-y;
   }
 
+  /* These support hints sit on the same fixed dark overlay in either theme. */
+  .onboarding-diagnostics-status,
+  .debug-memory-hint {
+    color: #b9c0ca;
+  }
+
   .onboarding-diagnostics-status {
     flex: 0 0 auto;
     min-height: 18px;
     padding: 0 8px 8px;
-    color: #b9c0ca;
     font-family: 'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     font-size: 10px;
     line-height: 1.4;
@@ -13028,7 +13051,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     bottom: max(env(safe-area-inset-bottom, 16px), 16px);
     left: 50%;
     transform: translateX(-50%);
-    color: rgba(255, 255, 255, 0.45);
     font-size: 11px;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     pointer-events: none;
@@ -13205,8 +13227,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      takes the warning mark colour instead: #f59e0b in dark (9.22:1), the same
      #6b4100 in light (owner decision 2026-11-30). The OS path repeats this
      rule, and the forced-colors block keeps the gauge on Highlight. */
-  html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper::after {
-    background: var(--warning-foreground);
+  html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper {
+    --chat-limit-warning: var(--warning-foreground);
   }
 
   /* The header progress fill keeps its faint wash and adds a solid 4px bar
@@ -13357,8 +13379,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       color: var(--warning-foreground);
     }
 
-    html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after {
-      background: var(--warning-foreground);
+    html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper {
+      --chat-limit-warning: var(--warning-foreground);
     }
 
     html:not([data-contrast='normal']) .header-progress-bg::after {
@@ -14177,7 +14199,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .desktop-step-header p {
       font-size: var(--setup-p);
       color: var(--text-sub);
-      opacity: 0.75;
       line-height: var(--setup-p-lh);
     }
 
@@ -14896,6 +14917,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      colour, which is LinkText here, the focus line's own colour. */
   .chat-drawer-input .chat-input-wrapper::after {
     background: Highlight;
+  }
+
+  .chat-input-wrapper.limit-reached .chat-limit-count {
+    color: var(--warning-foreground);
   }
 
   ::placeholder,

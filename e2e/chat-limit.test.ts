@@ -281,32 +281,119 @@ interface Box {
   width: number;
 }
 
-/** Where the message, the number left, the send arrow and their row are. */
-async function countLayout(
-  page: Page,
-): Promise<{ input: Box; count: Box; send: Box; wrapper: Box }> {
+interface CountLayout {
+  input: Box;
+  inputText: Pick<Box, 'left' | 'right'>;
+  direction: string;
+  count: Box;
+  number: Box;
+  send: Box;
+  arrow: Box;
+  arrowCenter: number;
+  clear: Box | null;
+  clearGlyph: Box | null;
+  clearHit: boolean;
+  sendHit: boolean;
+  wrapper: Box;
+}
+
+/** Measure the displayed digits and arrow path, not just their containers. */
+async function countLayout(page: Page): Promise<CountLayout> {
   return page.evaluate(() => {
-    const box = (element: Element): Box => {
+    const box = (element: Element | Range): Box => {
       const { left, right, top, bottom, width } = element.getBoundingClientRect();
       return { left, right, top, bottom, width };
     };
     const input = document.getElementById('chat-input')!;
+    const inputBox = input.getBoundingClientRect();
+    const inputStyle = getComputedStyle(input);
+    const scaleX = input.offsetWidth > 0 ? inputBox.width / input.offsetWidth : 1;
+    const send = document.getElementById('btn-chat-send')!;
+    const clear = document.querySelector<HTMLButtonElement>(
+      '.clearable-editor-button[aria-controls="chat-input"]',
+    );
+    const number = document.createRange();
+    number.selectNodeContents(document.querySelector('.chat-limit-count-value')!);
+    const arrow = send.querySelector<SVGGraphicsElement>('path')!;
+    const glyph = arrow.getBBox();
+    const arrowCenter = new DOMPoint(
+      glyph.x + glyph.width / 2,
+      glyph.y + glyph.height / 2,
+    ).matrixTransform(arrow.getScreenCTM()!).x;
+    const receivesCenterHit = (element: Element): boolean => {
+      const bounds = element.getBoundingClientRect();
+      return element.contains(
+        document.elementFromPoint(
+          (bounds.left + bounds.right) / 2,
+          (bounds.top + bounds.bottom) / 2,
+        ),
+      );
+    };
     return {
       input: box(input),
+      inputText: {
+        left:
+          inputBox.left +
+          (Number.parseFloat(inputStyle.paddingLeft) +
+            Number.parseFloat(inputStyle.borderLeftWidth)) *
+            scaleX,
+        right:
+          inputBox.right -
+          (Number.parseFloat(inputStyle.paddingRight) +
+            Number.parseFloat(inputStyle.borderRightWidth)) *
+            scaleX,
+      },
+      direction: getComputedStyle(input.closest('.chat-input-wrapper')!).direction,
       count: box(document.getElementById('chat-limit-count')!),
-      send: box(document.getElementById('btn-chat-send')!),
+      number: box(number),
+      send: box(send),
+      arrow: box(arrow),
+      arrowCenter,
+      clear: clear ? box(clear) : null,
+      clearGlyph: clear ? box(clear.querySelector('path')!) : null,
+      clearHit: clear ? receivesCenterHit(clear) : false,
+      sendHit: receivesCenterHit(send),
       wrapper: box(input.closest('.chat-input-wrapper')!),
     };
   });
 }
 
-/** The number left sits in the send arrow's column, just above it. */
-function expectCountOverSend(layout: { count: Box; send: Box; wrapper: Box }): void {
+/** The number sits below ×, beside the send arrow, outside the draft text. */
+function expectCountBesideSend(layout: CountLayout): void {
   expect(layout.count.width).toBeGreaterThan(0);
-  expect(layout.count.left).toBeGreaterThanOrEqual(layout.send.left - 0.5);
-  expect(layout.count.right).toBeLessThanOrEqual(layout.send.right + 0.5);
-  expect(layout.count.bottom).toBeLessThanOrEqual(layout.send.top + 0.5);
+  expect(layout.clearGlyph).not.toBeNull();
+  const clearGlyph = layout.clearGlyph!;
+  expect(layout.number.top).toBeGreaterThanOrEqual(clearGlyph.bottom - 0.5);
   expect(layout.count.top).toBeGreaterThanOrEqual(layout.wrapper.top - 0.5);
+  expect(layout.count.bottom).toBeLessThanOrEqual(layout.wrapper.bottom + 0.5);
+  const centerX = (box: Box): number => (box.left + box.right) / 2;
+  const centerY = (box: Box): number => (box.top + box.bottom) / 2;
+  expect(
+    Math.abs(centerX(layout.count) - centerX(clearGlyph)),
+    'count column / clear',
+  ).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(centerX(layout.send) - layout.arrowCenter), 'button / arrow').toBeLessThanOrEqual(
+    0.5,
+  );
+  expect(
+    Math.abs(centerY(layout.count) - centerY(layout.arrow)),
+    'count / arrow vertical centre',
+  ).toBeLessThanOrEqual(0.5);
+  // Allow subpixel layout rounding while keeping the digits centred without
+  // a visual offset. A quarter-pixel translation must fail this check.
+  expect(
+    Math.abs(centerX(layout.number) - centerX(clearGlyph)),
+    'visible number / clear',
+  ).toBeLessThanOrEqual(0.125);
+  // The control column follows the interface even when the draft uses
+  // another script. Keep the digits between the text and the send target.
+  if (layout.direction === 'rtl') {
+    expect(layout.count.left).toBeGreaterThanOrEqual(layout.send.right - 0.5);
+    expect(layout.count.right).toBeLessThanOrEqual(layout.inputText.left + 0.5);
+  } else {
+    expect(layout.count.right).toBeLessThanOrEqual(layout.send.left + 0.5);
+    expect(layout.count.left).toBeGreaterThanOrEqual(layout.inputText.right - 0.5);
+  }
 }
 
 /**
@@ -533,13 +620,14 @@ test.describe('Chat message limit', () => {
     // The number takes no width from the message, so nothing rewraps at 400.
     const shown = await countLayout(page);
     expect(shown.input.width).toBe(before.input.width);
-    expectCountOverSend(shown);
+    expect(shown.inputText).toEqual(before.inputText);
+    expectCountBesideSend(shown);
 
     await setDraft(page, 465);
     await expect(number).toHaveText('35');
     await expect(input).toHaveAccessibleDescription('35 left');
     await described('35 left');
-    expectCountOverSend(await countLayout(page));
+    expectCountBesideSend(await countLayout(page));
 
     const status = page.locator('#chat-limit-status');
     await setDraft(page, 499);
@@ -575,11 +663,44 @@ test.describe('Chat message limit', () => {
     expectNoPageErrors(page);
   });
 
-  test('keeps the number left readable in every palette', async ({ page }) => {
+  test('uses the playback time text style with a stronger ordinary number left', async ({
+    page,
+  }) => {
+    await openComposer(page);
+    await setDraft(page, 465);
+    await expect(page.locator('.chat-limit-count-value')).toHaveText('35');
+    const styles = await page.evaluate(() => {
+      const properties = [
+        'fontFamily',
+        'fontSize',
+        'fontWeight',
+        'lineHeight',
+        'letterSpacing',
+        'fontVariantNumeric',
+      ] as const;
+      const read = (selector: string): Record<string, string> => {
+        const style = getComputedStyle(document.querySelector(selector)!);
+        return Object.fromEntries(properties.map((property) => [property, style[property]]));
+      };
+      return {
+        count: read('.chat-limit-count-value'),
+        time: read('#time-curr'),
+        countColor: getComputedStyle(document.querySelector('.chat-limit-count-value')!).color,
+      };
+    });
+    const { fontWeight: countWeight, ...countText } = styles.count;
+    const { fontWeight: timeWeight, ...timeText } = styles.time;
+    expect(countWeight).toBe('600');
+    expect(timeWeight).toBe('400');
+    expect(countText).toEqual(timeText);
+    await expect(page.locator('#btn-chat-send')).toHaveCSS('color', styles.countColor);
+    expectNoPageErrors(page);
+  });
+
+  test('matches approved chat colours and keeps more contrast readable', async ({ page }) => {
     await openComposer(page);
     // Read settled colours: no transition between palettes.
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-    const ratios: Record<string, number> = {};
     for (const draft of [465, LIMIT]) {
       await setDraft(page, draft);
       for (const [theme, contrast] of [
@@ -587,14 +708,30 @@ test.describe('Chat message limit', () => {
         ['light', 'normal'],
         ['dark', 'more'],
         ['light', 'more'],
+        ['dark', 'system'],
+        ['light', 'system'],
       ] as const) {
-        ratios[`${draft} ${theme} ${contrast}`] = await page.evaluate(
-          ([themeName, contrastName]) => {
+        const palette = `${draft} ${theme} ${contrast}`;
+        await page.emulateMedia({ contrast: contrast === 'system' ? 'more' : 'no-preference' });
+        const colors = await page.evaluate(
+          ([themeName, contrastName, foregroundToken]) => {
             const root = document.documentElement;
             root.setAttribute('data-theme', themeName);
-            root.setAttribute('data-contrast', contrastName);
+            if (contrastName === 'system') root.removeAttribute('data-contrast');
+            else root.setAttribute('data-contrast', contrastName);
             const parse = (value: string): number[] =>
               (value.match(/[\d.]+/gu) ?? []).map(Number).slice(0, 4);
+            // Let the engine resolve the palette, including minified CSS colours.
+            const swatch = document.createElement('span');
+            swatch.hidden = true;
+            swatch.style.color = `var(${foregroundToken})`;
+            swatch.style.backgroundColor = 'var(--bg)';
+            swatch.style.borderTopColor = 'var(--surface-1)';
+            document.body.append(swatch);
+            const sample = getComputedStyle(swatch);
+            const expectedForeground = sample.color;
+            const surfaces = [sample.backgroundColor, sample.borderTopColor];
+            swatch.remove();
             const count = document.querySelector<HTMLElement>('#chat-limit-count')!;
             let background = [0, 0, 0, 0];
             for (let node: Element | null = count; node; node = node.parentElement) {
@@ -604,23 +741,44 @@ test.describe('Chat message limit', () => {
                 break;
               }
             }
-            const foreground = parse(getComputedStyle(count).color);
-            const luminance = ([r, g, b]: number[]): number =>
-              [r!, g!, b!]
-                .map((channel) => channel / 255)
-                .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-                .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index]!, 0);
-            const [light, dark] = [luminance(foreground), luminance(background)].sort(
-              (a, b) => b - a,
-            );
-            return Math.round(((light! + 0.05) / (dark! + 0.05)) * 100) / 100;
+            const backgroundColor = `rgb(${background.slice(0, 3).join(', ')})`;
+            const countColor = getComputedStyle(
+              count.querySelector('.chat-limit-count-value')!,
+            ).color;
+            return {
+              surfaces,
+              backgroundColor,
+              backgroundAlpha: background[3] ?? 1,
+              expectedForeground,
+              countColor,
+              sendColor: getComputedStyle(document.getElementById('btn-chat-send')!).color,
+              gaugeColor: getComputedStyle(count.closest('.chat-input-wrapper')!, '::after')
+                .backgroundColor,
+            };
           },
-          [theme, contrast] as const,
+          [
+            theme,
+            contrast,
+            draft < LIMIT
+              ? '--primary'
+              : contrast === 'normal'
+                ? '--warning-filled'
+                : '--warning-foreground',
+          ] as const,
         );
+        // Desktop exposes the page canvas; the phone composer paints surface-1.
+        expect(colors.backgroundAlpha, palette).toBe(1);
+        expect(colors.surfaces, palette).toContain(colors.backgroundColor);
+        expect(colors.countColor, palette).toBe(colors.expectedForeground);
+        const ratio = contrastRatio(colors.countColor, colors.backgroundColor);
+        if (draft < LIMIT) expect(colors.countColor, palette).toBe(colors.sendColor);
+        else expect(colors.countColor, palette).toBe(colors.gaugeColor);
+        if (contrast !== 'normal') {
+          expect(ratio, palette).toBeGreaterThanOrEqual(draft < LIMIT ? 6.7 : 7.8);
+        } else if (draft === LIMIT && theme === 'dark') {
+          expect(ratio, palette).toBeGreaterThanOrEqual(7.8);
+        }
       }
-    }
-    for (const [palette, ratio] of Object.entries(ratios)) {
-      expect(ratio, palette).toBeGreaterThanOrEqual(4.5);
     }
     expectNoPageErrors(page);
   });
@@ -678,6 +836,8 @@ test.describe('Chat message limit', () => {
     // Read settled colours from here on.
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
     await setDraft(page, LIMIT);
+    // Zero keeps the OS warning foreground (LinkText), not the Highlight fill.
+    await expect(page.locator('#chat-limit-count')).toHaveCSS('color', forced.countColor);
     const rest = await underline(page);
     await page.keyboard.type('z');
     const hit = await underline(page);
@@ -764,7 +924,12 @@ test.describe('Chat message limit', () => {
     expect(
       await page.locator('#chat-drawer').evaluate((drawer) => drawer.classList.contains('open')),
     ).toBe(!desktop);
-    const place = async (): Promise<{ bottom: string; gap: number; shown: boolean }> =>
+    const place = async (): Promise<{
+      bottom: string;
+      gap: number;
+      shown: boolean;
+      animations: number;
+    }> =>
       page.evaluate(() => {
         const toast = document.getElementById('toast')!;
         const pill = document.getElementById('toast-msg')!.getBoundingClientRect();
@@ -773,17 +938,20 @@ test.describe('Chat message limit', () => {
           bottom: getComputedStyle(toast).bottom,
           gap: composer.top - pill.bottom,
           shown: toast.classList.contains('show'),
+          animations: toast.getAnimations().length,
         };
       });
     /** A cut paste's toast, once it has risen into place, 16px above the composer. */
     const expectToastAboveComposer = async (): Promise<void> => {
-      await expect.poll(async () => (await place()).shown).toBe(true);
+      // The composer's ResizeObserver can update bottom after an earlier
+      // frame had no animations. Require the visible, settled geometry in
+      // one observation instead of accepting that transient empty animation list.
       await expect
-        .poll(() => page.evaluate(() => document.getElementById('toast')!.getAnimations().length))
-        .toBe(0);
-      const { gap } = await place();
-      expect(gap).toBeGreaterThanOrEqual(8);
-      expect(gap).toBeLessThanOrEqual(24);
+        .poll(async () => {
+          const { shown, animations, gap } = await place();
+          return shown && animations === 0 ? Math.abs(gap - 16) : Infinity;
+        })
+        .toBeLessThanOrEqual(8);
     };
     // A short draft leaves a toast at its usual place.
     await setDraft(page, 20);
@@ -831,25 +999,100 @@ test.describe('Chat message limit', () => {
     expectNoPageErrors(page);
   });
 
-  test('keeps the count over the send arrow in right-to-left text', async ({ page }) => {
-    await openComposer(page);
-    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
-    await setDraft(page, 465);
-    const layout = await countLayout(page);
-    const origin = await page.evaluate(
-      () =>
-        getComputedStyle(
-          document.querySelector<HTMLElement>('.chat-drawer-input .chat-input-wrapper')!,
-          '::after',
-        ).transformOrigin,
-    );
-    // The arrow ends the row on the left, and the number stays over it.
-    expect(layout.send.right).toBeLessThanOrEqual(layout.input.left + 0.5);
-    expectCountOverSend(layout);
-    // The gauge grows from the reading edge.
-    expect(Number.parseFloat(origin)).toBeCloseTo(layout.wrapper.width, 0);
-    expectNoPageErrors(page);
-  });
+  for (const viewport of [
+    { name: 'phone sheet', width: 390, height: 844 },
+    { name: 'desktop panel', width: 1440, height: 1000 },
+  ]) {
+    for (const direction of ['ltr', 'rtl'] as const) {
+      test(`keeps 100, 35 and 1 below clear and beside send (${viewport.name}, ${direction})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await openComposer(page, { panel: true });
+        await page.evaluate((dir) => document.documentElement.setAttribute('dir', dir), direction);
+        const clearButton = page.locator('.clearable-editor-button[aria-controls="chat-input"]');
+        const inputHeights: number[] = [];
+        for (const shape of ['one line', 'wrapped'] as const) {
+          // Zero-width spaces count toward the limit without widening a line.
+          // This exercises the short editor without changing its CSS geometry.
+          const draft = (length: number): string =>
+            shape === 'one line' ? 'a' + '\u200b'.repeat(length - 1) : 'a'.repeat(length);
+          await setDraft(page, 399, draft(399));
+          await expect(page.locator('#chat-limit-count')).toBeHidden();
+          await expect(clearButton).toBeVisible();
+          const before = await countLayout(page);
+
+          for (const remaining of [100, 35, 1]) {
+            await setDraft(page, LIMIT - remaining, draft(LIMIT - remaining));
+            await expect(page.locator('.chat-limit-count-value')).toHaveText(String(remaining));
+            // Clear-button positioning follows the editor's next layout frame.
+            // The count follows its horizontal axis and the arrow's height.
+            await expect
+              .poll(
+                async () => {
+                  const layout = await countLayout(page);
+                  return layout.clearGlyph
+                    ? Math.max(
+                        Math.abs(
+                          (layout.count.left + layout.count.right) / 2 -
+                            (layout.clearGlyph.left + layout.clearGlyph.right) / 2,
+                        ),
+                        Math.abs(
+                          (layout.count.top + layout.count.bottom) / 2 -
+                            (layout.arrow.top + layout.arrow.bottom) / 2,
+                        ),
+                      )
+                    : Infinity;
+                },
+                { message: `${shape}, ${remaining}: below clear / beside send alignment` },
+              )
+              .toBeLessThanOrEqual(0.5);
+            const layout = await countLayout(page);
+            expectCountBesideSend(layout);
+            if (remaining === 100) inputHeights.push(layout.input.bottom - layout.input.top);
+            // Showing or shortening the number neither rewraps the editor nor
+            // shifts either action horizontally or shrinks their hit areas.
+            expect(layout.input.width).toBe(before.input.width);
+            expect(layout.inputText).toEqual(before.inputText);
+            expect(layout.send.left).toBe(before.send.left);
+            expect(layout.send.width).toBe(before.send.width);
+            expect(layout.send.bottom - layout.send.top).toBe(before.send.bottom - before.send.top);
+            expect(layout.clear!.left).toBe(before.clear!.left);
+            expect(layout.clear!.width).toBe(before.clear!.width);
+            expect(layout.clear!.bottom - layout.clear!.top).toBe(
+              before.clear!.bottom - before.clear!.top,
+            );
+            expect(layout.clearHit).toBe(true);
+            expect(layout.sendHit).toBe(true);
+            if (direction === 'rtl') {
+              expect(layout.send.right).toBeLessThanOrEqual(layout.input.left + 0.5);
+            } else {
+              expect(layout.send.left).toBeGreaterThanOrEqual(layout.input.right - 0.5);
+            }
+            const origin = await page.evaluate(
+              () =>
+                getComputedStyle(
+                  document.querySelector<HTMLElement>('.chat-drawer-input .chat-input-wrapper')!,
+                  '::after',
+                ).transformOrigin,
+            );
+            // The gauge still grows from the reading edge in either direction.
+            expect(Number.parseFloat(origin)).toBeCloseTo(
+              direction === 'rtl' ? layout.wrapper.width : 0,
+              0,
+            );
+          }
+          await clearButton.click();
+          await expect(page.locator('#chat-input')).toHaveText('');
+          await expect(page.locator('#chat-input')).toBeFocused();
+        }
+        expect(inputHeights[0], 'the fixtures exercise distinct editor heights').toBeLessThan(
+          inputHeights[1]!,
+        );
+        expectNoPageErrors(page);
+      });
+    }
+  }
 
   test.describe('IME composition (Chromium CDP)', () => {
     test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright has no WebKit IME API');

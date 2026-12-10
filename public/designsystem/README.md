@@ -183,6 +183,9 @@ semantic token structure.
 - `--primary` is the signature blue and the main interactive accent.
 - `--bg`, `--surface-1`, `--surface-2`, and `--surface-3` establish depth.
 - `--text-main`, `--text-sub`, and `--text-muted` establish text hierarchy.
+  Resting text uses its semantic color at full opacity, including descriptions,
+  hints, timestamps, and placeholders. Opacity still expresses disabled states
+  and temporary visual effects.
 - `--divider` separates dense sections without creating card borders.
 - `--danger-foreground` colors every destructive, error and validation text
   or icon, over `--control-danger` or on a plain surface (#ff3b30 in both
@@ -201,7 +204,8 @@ semantic token structure.
   invite code (32 / 700, the join code 24 below 360px wide, box 56), display M
   for values in dialogs and panels (PIN digits and manual sync, 24 / 700 on a
   32px line) and entry for typed text (nickname, YouTube, message: 16 / 400
-  on a 20px line, so no field is under 16px). Labels are 13 / 600
+  on a 20px line, so no field is under 16px). Placeholders keep the value's size
+  and weight and use `--text-muted` at full opacity. Labels are 13 / 600
   `--text-sub` in sentence case. The line below is 12px on an 18px line, 8px
   under the field: hints 400 `--text-sub`, progress and result lines 600
   `--text-sub`, errors 600 `--danger-foreground`. The underline is

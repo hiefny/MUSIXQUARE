@@ -500,16 +500,16 @@ describe('one field family (owner decision 2026-11-03)', () => {
     expect(theRule('.sync-manual-display', BASE).declarations.gap).toBe('8px');
   });
 
-  it('fades the manual sync placeholder like the start-screen code placeholder', () => {
-    const placeholder = theRule('.sync-manual-input:empty::before', BASE);
-    expect(placeholder.declarations).toEqual({ opacity: '0.3' });
-    expect(theRule('.setup-join-input::placeholder', BASE).declarations.opacity).toBe('0.3');
-    for (const shared of rulesFor('.chat-input:empty::before', BASE)) {
-      expect(placeholder.index, describeRule(shared)).toBeGreaterThan(shared.index);
-      expect(
-        higher(specificity('.chat-input:empty::before'), specificity(placeholder.selectors[0]!)),
-      ).toBe(false);
-    }
+  it('uses the shared muted placeholder role for manual sync without an extra fade', () => {
+    const shared = theRule('[contenteditable].setup-join-input:empty::before', BASE);
+    expect(shared.selectors).toContain('.chat-input:empty::before');
+    expect(shared.declarations.color).toBe('var(--text-muted)');
+    expect(shared.declarations.opacity ?? '1').toBe('1');
+    expect(rulesFor('.sync-manual-input:empty::before').map(describeRule)).toEqual([]);
+    expect(pick(theRule('.setup-join-input::placeholder', BASE), ['color', 'opacity'])).toEqual({
+      color: 'var(--text-muted)',
+      opacity: '1',
+    });
   });
 
   it('turns the underline red for a wrong value and fades a disabled code once', () => {
@@ -635,7 +635,7 @@ describe('one field family (owner decision 2026-11-03)', () => {
       [SYNC_INVALID, BASE],
       [JOIN_INVALID, BASE],
       [YOUTUBE_INVALID, COMPONENTS],
-      ['.sync-manual-input:empty::before', BASE],
+      ['[contenteditable].setup-join-input:empty::before', BASE],
       ['.yt-search-input-wrapper .yt-intro-text', COMPONENTS],
       ['.setup-join-area > .yt-preview-meta', COMPONENTS],
       [FORCED_INVALID, FORCED],

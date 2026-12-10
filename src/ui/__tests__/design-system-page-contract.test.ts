@@ -148,7 +148,7 @@ describe('public design-system page contract', () => {
         '#e4e6e8',
         '#3b82f6',
         '#303540',
-        '#495057',
+        '#50575e',
         '#868e96',
       ],
       'contrast-dark': [

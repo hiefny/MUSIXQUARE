@@ -124,7 +124,7 @@
 .theme-palette[data-palette='light'] {
   --palette-bg: #f8f9fa;
   --palette-main: #303540;
-  --palette-sub: #495057;
+  --palette-sub: #50575e;
 }
 
 .theme-palette[data-palette='contrast-dark'] {
@@ -1752,7 +1752,7 @@
 }
 
 .chat-yt-title {
-  color: rgba(255, 255, 255, 0.9);
+  color: inherit;
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -1832,7 +1832,6 @@
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  opacity: 0.55;
 }
 
 .chat-pinned-notice-close {
@@ -1915,7 +1914,7 @@
 
 .setup-join-input::placeholder {
   color: var(--text-muted);
-  opacity: 0.3;
+  opacity: 1;
 }
 
 /* Six digits fit beside the clear button at 320px wide; the box stays 56px.
@@ -2069,7 +2068,6 @@
 .dialog-input:empty::before {
   content: attr(data-placeholder);
   color: var(--text-muted);
-  opacity: 0.5;
   pointer-events: none;
 }
 

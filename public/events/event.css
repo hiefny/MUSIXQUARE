@@ -28,7 +28,7 @@ html[data-theme='light'] {
   --surface-3: #b7b9bb;
   --divider: #e4e6e8;
   --text-main: #303540;
-  --text-sub: #495057;
+  --text-sub: #50575e;
   --text-muted: #868e96;
   color-scheme: light;
 }
@@ -294,7 +294,7 @@ a:focus-visible {
 
 .text-input::placeholder {
   color: var(--text-muted);
-  opacity: 0.55;
+  opacity: 1;
 }
 
 .text-input:focus {

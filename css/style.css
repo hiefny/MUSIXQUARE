@@ -299,7 +299,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --accent-rgb: var(--primary-rgb);
     --text-main: #303540;
     /* Contrast dark text */
-    --text-sub: #495057;
+    --text-sub: #50575e;
     /* Darker grey for legibility */
     --text-muted: #868e96;
     /* Darker grey for legibility */
@@ -3387,7 +3387,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 0 0 20px;
     display: grid;
     place-items: center;
-    opacity: 0.5;
+    color: var(--text-muted);
   }
 
   .sub-idx-number {
@@ -3402,7 +3402,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .sub-track-item.active .sub-idx {
     --playlist-indicator-color: var(--primary);
     font-weight: var(--font-weight-selected);
-    opacity: 1;
+    color: var(--primary);
   }
 
   .sub-name {
@@ -3425,7 +3425,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .sub-track-item.loading {
     font-style: italic;
     font-size: 11px;
-    opacity: 0.6;
+    color: var(--text-muted);
   }
 
   /* The waiting row of a playlist whose items still load; the deferred
@@ -4963,7 +4963,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 0 0 20px;
     font-size: 11px;
     font-weight: var(--font-weight-unselected);
-    opacity: 0.5;
+    color: var(--text-muted);
   }
 
   .device-sub-name {
@@ -4979,6 +4979,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .device-subrow.is-current-device .device-sub-index,
   .device-subrow.is-current-device .device-sub-name {
     font-weight: var(--font-weight-selected);
+  }
+
+  .device-subrow.is-current-device .device-sub-index {
+    color: var(--primary);
   }
 
   .device-expand-toggle {
@@ -5518,7 +5522,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 12px;
     line-height: 1.6;
     color: var(--text-sub);
-    opacity: 0.8;
   }
 
   /* The help lists' term heads ("Host:") and key terms. */
@@ -7414,7 +7417,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .language-option.active .language-option-english {
-    color: rgba(var(--primary-rgb), 0.72);
+    color: var(--primary);
   }
 
   .language-option-check svg {
@@ -8494,7 +8497,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .setup-join-input::placeholder {
     color: var(--text-muted);
-    opacity: 0.3;
+    opacity: 1;
   }
 
   .setup-join-input:focus {
@@ -8905,7 +8908,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-join-order {
     font-size: 9px;
-    opacity: 0.5;
+    color: var(--text-muted);
     margin-inline-start: 2px;
   }
 
@@ -9147,7 +9150,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-cmd-ghost-hint {
     color: var(--text-muted);
-    opacity: 0.45;
     white-space: pre;
   }
 
@@ -9189,7 +9191,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   [contenteditable].dialog-input:empty::before {
     content: attr(data-placeholder);
     color: var(--text-muted);
-    opacity: 0.5;
     pointer-events: none;
   }
 
@@ -9589,11 +9590,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 4px;
   }
 
+  .chat-pinned-notice-label,
+  .chat-pinned-notice-time {
+    color: #ffc107;
+  }
+
   .chat-pinned-notice-label {
     flex: 1;
     font-size: 11px;
     font-weight: var(--font-weight-label);
-    color: #ffc107;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -9602,12 +9607,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-pinned-notice-time {
     flex-shrink: 0;
-    color: #ffc107;
     font-size: 11px;
     font-weight: var(--font-weight-body);
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    opacity: 0.55;
   }
 
   /* The icon sits in its own dismissal button, separate from full-text reading. */
@@ -9893,7 +9896,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-yt-title {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.9);
+    color: inherit;
     line-height: 1.45;
     text-align: start;
     word-break: break-all;
@@ -10129,11 +10132,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
     white-space: nowrap;
     word-break: normal;
-  }
-
-  /* The emptied "0" fades like the start-screen code placeholder. */
-  .sync-manual-input:empty::before {
-    opacity: 0.3;
   }
 
   .sync-nudge-row[hidden] {
@@ -12935,11 +12933,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     touch-action: pan-y;
   }
 
+  /* These support hints sit on the same fixed dark overlay in either theme. */
+  .onboarding-diagnostics-status,
+  .debug-memory-hint {
+    color: #b9c0ca;
+  }
+
   .onboarding-diagnostics-status {
     flex: 0 0 auto;
     min-height: 18px;
     padding: 0 8px 8px;
-    color: #b9c0ca;
     font-family: 'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     font-size: 10px;
     line-height: 1.4;
@@ -13028,7 +13031,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     bottom: max(env(safe-area-inset-bottom, 16px), 16px);
     left: 50%;
     transform: translateX(-50%);
-    color: rgba(255, 255, 255, 0.45);
     font-size: 11px;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     pointer-events: none;
@@ -14177,7 +14179,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .desktop-step-header p {
       font-size: var(--setup-p);
       color: var(--text-sub);
-      opacity: 0.75;
       line-height: var(--setup-p-lh);
     }
 

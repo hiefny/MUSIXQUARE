@@ -68,6 +68,124 @@ const expandIs = (selector: string): string[] => {
   return [selector];
 };
 
+/** The component or base palette owner, before its contrast/state overrides. */
+const firstRuleDeclarations = (
+  source: string,
+  selector: string,
+  owningProperty?: string,
+): Record<string, string> => {
+  let found: Record<string, string> | undefined;
+  parseCss(source).walkRules((rule) => {
+    if (found || !rule.selectors.includes(selector)) return;
+    if (
+      owningProperty &&
+      !rule.nodes.some((node) => node.type === 'decl' && node.prop === owningProperty)
+    )
+      return;
+    found = {};
+    rule.walkDecls((declaration) => {
+      found![declaration.prop] = declaration.value;
+    });
+  });
+  expect(found, selector).toBeDefined();
+  return found!;
+};
+
+describe('secondary copy uses its intended colour without extra fading', () => {
+  it.each(['css/style.css', 'public/designsystem/colors_and_type.css'])(
+    '%s keeps the dark secondary colour and uses the approved light secondary colour',
+    async (file) => {
+      const css = await readFile(file, 'utf8');
+      expect(firstRuleDeclarations(css, ':root', '--text-sub')['--text-sub']).toBe('#a1a1aa');
+      expect(
+        firstRuleDeclarations(css, "html[data-theme='light']", '--text-sub')['--text-sub'],
+      ).toBe('#50575e');
+    },
+  );
+
+  it.each(['.legal-desc', '.desktop-step-header p'])(
+    '%s paints the secondary copy opaquely on the page canvas',
+    async (selector) => {
+      const css = await readFile('css/style.css', 'utf8');
+      const copy = firstRuleDeclarations(css, selector);
+      expect(copy.color).toBe('var(--text-sub)');
+      expect(copy.opacity ?? '1').toBe('1');
+      const dark = firstRuleDeclarations(css, ':root', '--text-sub');
+      const light = {
+        ...dark,
+        ...firstRuleDeclarations(css, "html[data-theme='light']", '--text-sub'),
+      };
+      for (const palette of [dark, light]) {
+        expect(contrastRatio(palette['--text-sub']!, palette['--bg']!)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  it.each([
+    '.sub-idx',
+    '.device-sub-index',
+    '.chat-join-order',
+    '.sub-track-item.loading',
+    '.chat-cmd-ghost-hint',
+    '.setup-join-input::placeholder',
+    '.chat-input:empty::before',
+    '[contenteditable].setup-join-input:empty::before',
+    '[contenteditable].dialog-input:empty::before',
+  ])('%s uses the muted token without multiplying its opacity', async (selector) => {
+    const copy = firstRuleDeclarations(await readFile('css/style.css', 'utf8'), selector);
+    expect(copy.color).toBe('var(--text-muted)');
+    expect(copy.opacity ?? '1').toBe('1');
+  });
+
+  it.each([
+    '.sub-track-item.active .sub-idx',
+    '.device-subrow.is-current-device .device-sub-index',
+  ])('%s keeps its active primary colour', async (selector) => {
+    const copy = firstRuleDeclarations(await readFile('css/style.css', 'utf8'), selector, 'color');
+    expect(copy.color).toBe('var(--primary)');
+    expect(copy.opacity ?? '1').toBe('1');
+  });
+
+  it('keeps selected language copy blue and lets a YouTube title inherit its button foreground', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const language = firstRuleDeclarations(css, '.language-option.active .language-option-english');
+    expect(language.color).toBe('var(--primary)');
+    expect(language.opacity ?? '1').toBe('1');
+    const title = firstRuleDeclarations(css, '.chat-yt-title');
+    expect(title.color).toBe('inherit');
+    expect(title.opacity ?? '1').toBe('1');
+  });
+
+  it('does not fade the manual sync placeholder again after the shared empty-input style', async () => {
+    const root = parseCss(await readFile('css/style.css', 'utf8'));
+    root.walkRules((rule) => {
+      if (!rule.selectors.includes('.sync-manual-input:empty::before')) return;
+      rule.walkDecls('opacity', (declaration) => expect(declaration.value).toBe('1'));
+    });
+  });
+
+  it('keeps support hints readable on their fixed dark overlay in either theme', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const status = firstRuleDeclarations(css, '.onboarding-diagnostics-status', 'color');
+    const memory = firstRuleDeclarations(css, '.debug-memory-hint', 'color');
+    expect(memory.color).toBe(status.color);
+    expect(firstRuleDeclarations(css, '.debug-memory-overlay').background).toBe(
+      'rgba(0, 0, 0, 0.88)',
+    );
+    // An 88% black overlay over white is the brightest possible backdrop.
+    expect(contrastRatio(memory.color!, '#1f1f1f')).toBeGreaterThanOrEqual(4.5);
+    parseCss(css).walkRules((rule) => {
+      if (
+        !rule.selectors.some((selector) =>
+          ['.onboarding-diagnostics-status', '.debug-memory-hint'].includes(selector),
+        )
+      )
+        return;
+      rule.walkDecls('opacity', (declaration) => expect(declaration.value).toBe('1'));
+    });
+  });
+});
+
 describe('OS contrast accessibility styles', () => {
   it('keeps authored high contrast opt-in scoped to the contrast contract', async () => {
     const css = await readFile('css/style.css', 'utf8');
@@ -282,7 +400,7 @@ describe('OS contrast accessibility styles', () => {
       ),
     ).toEqual({
       dark: { left: 6.79, atZero: 8.1 },
-      light: { left: 8.18, atZero: 8.82 },
+      light: { left: 7.33, atZero: 8.82 },
       'more contrast dark': { left: 17.68, atZero: 9.22 },
       'more contrast light': { left: 18.88, atZero: 8.82 },
     });

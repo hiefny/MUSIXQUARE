@@ -281,32 +281,64 @@ interface Box {
   width: number;
 }
 
-/** Where the message, the number left, the send arrow and their row are. */
-async function countLayout(
-  page: Page,
-): Promise<{ input: Box; count: Box; send: Box; wrapper: Box }> {
+interface CountLayout {
+  input: Box;
+  count: Box;
+  number: Box;
+  send: Box;
+  arrowCenter: number;
+  wrapper: Box;
+}
+
+/** Measure the displayed digits and arrow path, not just their containers. */
+async function countLayout(page: Page): Promise<CountLayout> {
   return page.evaluate(() => {
-    const box = (element: Element): Box => {
+    const box = (element: Element | Range): Box => {
       const { left, right, top, bottom, width } = element.getBoundingClientRect();
       return { left, right, top, bottom, width };
     };
     const input = document.getElementById('chat-input')!;
+    const send = document.getElementById('btn-chat-send')!;
+    const number = document.createRange();
+    number.selectNodeContents(document.querySelector('.chat-limit-count-value')!);
+    const arrow = send.querySelector<SVGGraphicsElement>('path')!;
+    const glyph = arrow.getBBox();
+    const arrowCenter = new DOMPoint(
+      glyph.x + glyph.width / 2,
+      glyph.y + glyph.height / 2,
+    ).matrixTransform(arrow.getScreenCTM()!).x;
     return {
       input: box(input),
       count: box(document.getElementById('chat-limit-count')!),
-      send: box(document.getElementById('btn-chat-send')!),
+      number: box(number),
+      send: box(send),
+      arrowCenter,
       wrapper: box(input.closest('.chat-input-wrapper')!),
     };
   });
 }
 
 /** The number left sits in the send arrow's column, just above it. */
-function expectCountOverSend(layout: { count: Box; send: Box; wrapper: Box }): void {
+function expectCountOverSend(layout: CountLayout): void {
   expect(layout.count.width).toBeGreaterThan(0);
   expect(layout.count.left).toBeGreaterThanOrEqual(layout.send.left - 0.5);
   expect(layout.count.right).toBeLessThanOrEqual(layout.send.right + 0.5);
   expect(layout.count.bottom).toBeLessThanOrEqual(layout.send.top + 0.5);
   expect(layout.count.top).toBeGreaterThanOrEqual(layout.wrapper.top - 0.5);
+  const center = (box: Box): number => (box.left + box.right) / 2;
+  expect(
+    Math.abs(center(layout.count) - layout.arrowCenter),
+    'count column / arrow',
+  ).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(center(layout.send) - layout.arrowCenter), 'button / arrow').toBeLessThanOrEqual(
+    0.5,
+  );
+  // Glyph weight can make centred digits look slightly uneven. Leave room for
+  // a small optical correction without letting one- or two-digit text drift.
+  expect(
+    Math.abs(center(layout.number) - layout.arrowCenter),
+    'visible number / arrow',
+  ).toBeLessThanOrEqual(1);
 }
 
 /**
@@ -831,25 +863,54 @@ test.describe('Chat message limit', () => {
     expectNoPageErrors(page);
   });
 
-  test('keeps the count over the send arrow in right-to-left text', async ({ page }) => {
-    await openComposer(page);
-    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
-    await setDraft(page, 465);
-    const layout = await countLayout(page);
-    const origin = await page.evaluate(
-      () =>
-        getComputedStyle(
-          document.querySelector<HTMLElement>('.chat-drawer-input .chat-input-wrapper')!,
-          '::after',
-        ).transformOrigin,
-    );
-    // The arrow ends the row on the left, and the number stays over it.
-    expect(layout.send.right).toBeLessThanOrEqual(layout.input.left + 0.5);
-    expectCountOverSend(layout);
-    // The gauge grows from the reading edge.
-    expect(Number.parseFloat(origin)).toBeCloseTo(layout.wrapper.width, 0);
-    expectNoPageErrors(page);
-  });
+  for (const viewport of [
+    { name: 'phone sheet', width: 390, height: 844 },
+    { name: 'desktop panel', width: 1440, height: 1000 },
+  ]) {
+    for (const direction of ['ltr', 'rtl'] as const) {
+      test(`keeps 100, 35 and 1 over the send arrow (${viewport.name}, ${direction})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await openComposer(page, { panel: true });
+        await page.evaluate((dir) => document.documentElement.setAttribute('dir', dir), direction);
+        await setDraft(page, 399);
+        await expect(page.locator('#chat-limit-count')).toBeHidden();
+        const before = await countLayout(page);
+
+        for (const remaining of [100, 35, 1]) {
+          await setDraft(page, LIMIT - remaining);
+          await expect(page.locator('.chat-limit-count-value')).toHaveText(String(remaining));
+          const layout = await countLayout(page);
+          expectCountOverSend(layout);
+          // Showing or shortening the number neither rewraps the editor nor
+          // moves or shrinks the send button's hit area.
+          expect(layout.input.width).toBe(before.input.width);
+          expect(layout.send.left).toBe(before.send.left);
+          expect(layout.send.width).toBe(before.send.width);
+          expect(layout.send.bottom - layout.send.top).toBe(before.send.bottom - before.send.top);
+          if (direction === 'rtl') {
+            expect(layout.send.right).toBeLessThanOrEqual(layout.input.left + 0.5);
+          } else {
+            expect(layout.send.left).toBeGreaterThanOrEqual(layout.input.right - 0.5);
+          }
+          const origin = await page.evaluate(
+            () =>
+              getComputedStyle(
+                document.querySelector<HTMLElement>('.chat-drawer-input .chat-input-wrapper')!,
+                '::after',
+              ).transformOrigin,
+          );
+          // The gauge still grows from the reading edge in either direction.
+          expect(Number.parseFloat(origin)).toBeCloseTo(
+            direction === 'rtl' ? layout.wrapper.width : 0,
+            0,
+          );
+        }
+        expectNoPageErrors(page);
+      });
+    }
+  }
 
   test.describe('IME composition (Chromium CDP)', () => {
     test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright has no WebKit IME API');

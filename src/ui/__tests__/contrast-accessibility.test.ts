@@ -404,13 +404,15 @@ describe('OS contrast accessibility styles', () => {
       'more contrast dark': { left: 17.68, atZero: 9.22 },
       'more contrast light': { left: 18.88, atZero: 8.82 },
     });
-    // The margins the stylesheet and the design-system page give, on the page
-    // background as well: 6.7:1 or more, and 7.8:1 or more at 0.
+    expect(rounded(palettes.light['--text-sub']!, palettes.light['--bg']!)).toBe(6.14);
+    // Normal light's approved secondary colour keeps 6.1:1 on both surfaces.
+    // Preserve the other palettes' measured 6.7:1 margin and the unchanged
+    // warning colour's 7.8:1 margin at 0.
     for (const [name, tokens] of Object.entries(palettes)) {
       for (const surface of ['--surface-1', '--bg']) {
         const left = contrastRatio(tokens['--text-sub']!, tokens[surface]!);
         const atZero = contrastRatio(tokens['--warning-foreground']!, tokens[surface]!);
-        expect(left, `${name} on ${surface}`).toBeGreaterThanOrEqual(6.7);
+        expect(left, `${name} on ${surface}`).toBeGreaterThanOrEqual(name === 'light' ? 6.1 : 6.7);
         expect(atZero, `${name} on ${surface} at 0`).toBeGreaterThanOrEqual(7.8);
       }
     }

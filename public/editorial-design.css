@@ -2235,6 +2235,7 @@ html[data-contrast='more'] .chat-input-wrapper::after {
   right: 0;
   bottom: 44px;
   min-width: 36px;
+  padding-right: 0.5px;
   color: var(--text-sub);
   font-size: var(--fs-12);
   font-weight: var(--font-weight-label);

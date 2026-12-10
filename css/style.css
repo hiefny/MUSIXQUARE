@@ -9037,14 +9037,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      above it. Out of flow, it takes no width from the message, so the text
      does not rewrap when it appears. An explicit side, mirrored in rtl.css:
      a logical inset compiles to :is() selectors that the legacy TV browsers
-     cannot read. At the limit it takes --warning-foreground. Both keep 6.7:1
-     or more on --surface-1 and --bg in every palette. */
+     cannot read. The count keeps at least 6.1:1 in light and 6.7:1 in the
+     other palettes. At zero, --warning-foreground keeps at least 7.8:1. */
   .chat-limit-count {
     position: absolute;
     right: 0;
     /* The arrow's top: the wrapper's 6px padding, its 2px margin and 36px. */
     bottom: 44px;
     min-width: 36px;
+    /* Centre the ink of the digits over the arrow, in either direction. */
+    padding-right: 0.5px;
     color: var(--text-sub);
     font-size: 12px;
     font-weight: var(--font-weight-label);

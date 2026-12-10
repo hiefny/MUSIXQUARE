@@ -333,12 +333,12 @@ function expectCountOverSend(layout: CountLayout): void {
   expect(Math.abs(center(layout.send) - layout.arrowCenter), 'button / arrow').toBeLessThanOrEqual(
     0.5,
   );
-  // Glyph weight can make centred digits look slightly uneven. Leave room for
-  // a small optical correction without letting one- or two-digit text drift.
+  // Allow subpixel layout rounding while keeping the digits centred without
+  // a visual offset. A quarter-pixel translation must fail this check.
   expect(
     Math.abs(center(layout.number) - layout.arrowCenter),
     'visible number / arrow',
-  ).toBeLessThanOrEqual(1);
+  ).toBeLessThanOrEqual(0.125);
 }
 
 /**

@@ -9045,8 +9045,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* The arrow's top: the wrapper's 6px padding, its 2px margin and 36px. */
     bottom: 44px;
     min-width: 36px;
-    /* Centre the ink of the digits over the arrow, in either direction. */
-    padding-right: 0.5px;
     color: var(--text-sub);
     font-size: 12px;
     font-weight: var(--font-weight-label);

@@ -701,7 +701,6 @@ test.describe('Chat message limit', () => {
     await openComposer(page);
     // Read settled colours: no transition between palettes.
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-    const ratios: Record<string, number> = {};
     for (const draft of [465, LIMIT]) {
       await setDraft(page, draft);
       for (const [theme, contrast] of [
@@ -715,13 +714,22 @@ test.describe('Chat message limit', () => {
         const palette = `${draft} ${theme} ${contrast}`;
         await page.emulateMedia({ contrast: contrast === 'system' ? 'more' : 'no-preference' });
         const colors = await page.evaluate(
-          ([themeName, contrastName]) => {
+          ([themeName, contrastName, foregroundToken]) => {
             const root = document.documentElement;
             root.setAttribute('data-theme', themeName);
             if (contrastName === 'system') root.removeAttribute('data-contrast');
             else root.setAttribute('data-contrast', contrastName);
             const parse = (value: string): number[] =>
               (value.match(/[\d.]+/gu) ?? []).map(Number).slice(0, 4);
+            const paletteStyle = getComputedStyle(root);
+            const tokenColor = (token: string): string => {
+              const hex = paletteStyle.getPropertyValue(token).trim();
+              const channels = hex
+                .slice(1)
+                .match(/.{2}/gu)!
+                .map((channel) => Number.parseInt(channel, 16));
+              return `rgb(${channels.join(', ')})`;
+            };
             const count = document.querySelector<HTMLElement>('#chat-limit-count')!;
             let background = [0, 0, 0, 0];
             for (let node: Element | null = count; node; node = node.parentElement) {
@@ -731,6 +739,10 @@ test.describe('Chat message limit', () => {
                 break;
               }
             }
+            const backgroundColor = `rgb(${background.slice(0, 3).join(', ')})`;
+            const surface = ['--bg', '--surface-1'].find(
+              (token) => tokenColor(token) === backgroundColor && (background[3] ?? 1) === 1,
+            );
             const countColor = getComputedStyle(
               count.querySelector('.chat-limit-count-value')!,
             ).color;
@@ -745,15 +757,33 @@ test.describe('Chat message limit', () => {
             );
             return {
               ratio: Math.round(((light! + 0.05) / (dark! + 0.05)) * 100) / 100,
+              surface,
+              expectedBackground: surface ? tokenColor(surface) : '',
+              expectedForeground: tokenColor(foregroundToken),
               countColor,
               sendColor: getComputedStyle(document.getElementById('btn-chat-send')!).color,
               gaugeColor: getComputedStyle(count.closest('.chat-input-wrapper')!, '::after')
                 .backgroundColor,
             };
           },
-          [theme, contrast] as const,
+          [
+            theme,
+            contrast,
+            draft < LIMIT
+              ? '--primary'
+              : contrast === 'normal'
+                ? '--warning-filled'
+                : '--warning-foreground',
+          ] as const,
         );
-        ratios[palette] = colors.ratio;
+        // Desktop exposes the page canvas; the phone composer paints surface-1.
+        // Validate the actual solid background, then calculate the expectation
+        // independently from its palette token and the approved foreground role.
+        expect(colors.surface, palette).toBeDefined();
+        expect(colors.countColor, palette).toBe(colors.expectedForeground);
+        expect(colors.ratio, palette).toBe(
+          contrastRatio(colors.expectedForeground, colors.expectedBackground),
+        );
         if (draft < LIMIT) expect(colors.countColor, palette).toBe(colors.sendColor);
         else expect(colors.countColor, palette).toBe(colors.gaugeColor);
         if (contrast !== 'normal') {
@@ -763,22 +793,6 @@ test.describe('Chat message limit', () => {
         }
       }
     }
-    // The approved ordinary colours have no minimum contrast floor here;
-    // pin their actual appearance without weakening either stronger palette.
-    expect(ratios).toEqual({
-      '465 dark normal': 4.73,
-      '465 light normal': 3.68,
-      '465 dark more': 9.48,
-      '465 light more': 8.51,
-      '465 dark system': 9.48,
-      '465 light system': 8.51,
-      '500 dark normal': 8.1,
-      '500 light normal': 2.15,
-      '500 dark more': 9.22,
-      '500 light more': 8.82,
-      '500 dark system': 9.22,
-      '500 light system': 8.82,
-    });
     expectNoPageErrors(page);
   });
 

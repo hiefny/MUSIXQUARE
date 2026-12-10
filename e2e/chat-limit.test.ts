@@ -924,7 +924,12 @@ test.describe('Chat message limit', () => {
     expect(
       await page.locator('#chat-drawer').evaluate((drawer) => drawer.classList.contains('open')),
     ).toBe(!desktop);
-    const place = async (): Promise<{ bottom: string; gap: number; shown: boolean }> =>
+    const place = async (): Promise<{
+      bottom: string;
+      gap: number;
+      shown: boolean;
+      animations: number;
+    }> =>
       page.evaluate(() => {
         const toast = document.getElementById('toast')!;
         const pill = document.getElementById('toast-msg')!.getBoundingClientRect();
@@ -933,17 +938,20 @@ test.describe('Chat message limit', () => {
           bottom: getComputedStyle(toast).bottom,
           gap: composer.top - pill.bottom,
           shown: toast.classList.contains('show'),
+          animations: toast.getAnimations().length,
         };
       });
     /** A cut paste's toast, once it has risen into place, 16px above the composer. */
     const expectToastAboveComposer = async (): Promise<void> => {
-      await expect.poll(async () => (await place()).shown).toBe(true);
+      // The composer's ResizeObserver can update bottom after an earlier
+      // frame had no animations. Require the visible, settled geometry in
+      // one observation instead of accepting that transient empty animation list.
       await expect
-        .poll(() => page.evaluate(() => document.getElementById('toast')!.getAnimations().length))
-        .toBe(0);
-      const { gap } = await place();
-      expect(gap).toBeGreaterThanOrEqual(8);
-      expect(gap).toBeLessThanOrEqual(24);
+        .poll(async () => {
+          const { shown, animations, gap } = await place();
+          return shown && animations === 0 ? Math.abs(gap - 16) : Infinity;
+        })
+        .toBeLessThanOrEqual(8);
     };
     // A short draft leaves a toast at its usual place.
     await setDraft(page, 20);

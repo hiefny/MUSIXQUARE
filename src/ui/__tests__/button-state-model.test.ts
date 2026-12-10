@@ -13,22 +13,16 @@ import { afterEach, describe, expect, it } from 'vitest';
  * colour on hover but showed no press, and Sign out showed no hover beside
  * Delete account).
  *
- * - A pill, chip, circle or badge on a grey or white surface hovers one step,
- *   to --surface-3. Tinted and red ones keep their own hover tints.
+ * - Every visible shape uses the hover and press tokens of its resting
+ *   surface. Their painted OKLCH lightness moves about 0.03, including blue
+ *   fills and selected controls (owner decision 2026-12-10).
  * - A press keeps that step and adds the shrink its size already uses: 0.97
  *   for pills and chips, 0.96 for Reset and Done, 0.94 for the sync nudges,
  *   the header badge and the selection bar circles, 0.92 for the demo step
  *   dots and the round play buttons, 0.9 for the playlist circles.
- * - A solid fill (blue, red, brand) never changes colour and only shrinks.
- * - A dialog pill (.dialog-primary and .dialog-secondary: grey, red or blue,
- *   in every dialog) keeps its resting surface instead. One thin layer of its
- *   own label colour covers it, 8% on a mouse hover and 12% on a press, and a
- *   press shrinks it to 0.97 (owner decision 2026-12-10: Sign out changed a
- *   lot, Delete account a little and the blue Close not at all). The blue
- *   Close stays blue and only lightens under its white label's layer. More
- *   contrast presses at the hover's 8%, so every dialog pill label keeps
- *   4.5:1 there (at 12% the red ones read 4.33:1 in dark).
- * - A selected item keeps its tint and only shrinks.
+ * - A dialog pill retains its generated ::before at opacity zero in every
+ *   state, preserving the resting label rasterization. Its surface changes
+ *   through colour tokens, without a label-colour veil.
  * - Anything natively disabled, aria-disabled or in a locked group keeps its
  *   resting look under a hover and a press, and stays clickable.
  *
@@ -358,7 +352,8 @@ const COMPACT: Viewport = { width: 1024, height: 768 };
 const DIMMED_SYSTEM_AUDIO = `<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact unsupported" id="btn-system-audio" data-target><div class="btn-icon-bg"></div><span class="media-source-label-row"><span class="media-source-label-text">System audio</span></span></button></div></div>`;
 
 const SURFACE_2 = 'var(--surface-2)';
-const SURFACE_3 = 'var(--surface-3)';
+const SURFACE_HOVER = 'var(--surface-2-hover)';
+const PLAY_HOVER = 'var(--play-action-surface-hover)';
 const PLAY_SURFACE = 'var(--play-action-surface)';
 const SELECTED = 'var(--control-active)';
 const BLUE = 'var(--primary-filled)';
@@ -369,7 +364,8 @@ function steady(value: string): Quad {
 
 /** A surface that rises one step on hover and keeps it through a press. */
 function step(rest: string, up: string): Check {
-  return { property: 'background', states: [rest, up, up, up] };
+  const press = up === 'var(--play-action-stop-hover)' ? up : up.replace('-hover)', '-press)');
+  return { property: 'background', states: [rest, up, press, press] };
 }
 
 /** A press shrink, never a hover lift. */
@@ -382,40 +378,15 @@ const STILL: Check = { property: 'transform', states: steady('none') };
 
 const DIALOG_DANGER = 'var(--control-danger-dialog)';
 
-/**
- * More contrast presses a dialog pill at its hover layer, so every dialog
- * pill label keeps 4.5:1 there (the last describe block below).
- */
-const MORE_CONTRAST_LAYER: Quad = ['0', '0.08', '0.08', '0.08'];
-
-/**
- * A dialog pill's layer of its own label colour (its ::before): drawn in
- * every state, clear at rest, 0.08 under a mouse hover and 0.12 under a
- * press, mouse or finger, and 0.08 pressed in more contrast.
- */
-const LAYER: readonly Check[] = [
-  { property: 'content', pseudo: '::before', states: steady("''") },
-  {
-    property: 'opacity',
-    pseudo: '::before',
-    computed: true,
-    states: ['0', '0.08', '0.12', '0.12'],
-    palettes: {
-      'dark more contrast': MORE_CONTRAST_LAYER,
-      'light more contrast': MORE_CONTRAST_LAYER,
-    },
-  },
-];
-
-/** The same layer on a dialog pill that cannot be used: it stays clear. */
+/** Keep the generated layer, including on usable pills, but never paint it. */
 const CLEAR_LAYER: readonly Check[] = [
   { property: 'content', pseudo: '::before', states: steady("''") },
   { property: 'opacity', pseudo: '::before', computed: true, states: steady('0') },
 ];
 
-/** A dialog pill keeps its resting surface, shows its layer and shrinks on a press. */
+/** A dialog pill uses its own surface pair and the existing press shrink. */
 function dialogPill(rest: string): Check[] {
-  return [{ property: 'background', states: steady(rest) }, ...LAYER, shrink(0.97)];
+  return [step(rest, rest.replace(')', '-hover)')), ...CLEAR_LAYER, shrink(0.97)];
 }
 
 /** A dialog pill that cannot be used keeps its surface, layer and size. */
@@ -431,6 +402,51 @@ const leaveConfirmation = (target: 'cancel' | 'leave') =>
     </div>`;
 
 const ROWS: readonly Row[] = [
+  {
+    family: 'Startup failure Retry',
+    markup: `<div class="bootstrap-failure"><button id="bootstrap-retry" data-target>Retry</button></div>`,
+    checks: [step(BLUE, 'var(--primary-filled-hover)')],
+  },
+  {
+    family: 'Diagnostics Close',
+    markup: `<div class="debug-memory-overlay onboarding-diagnostics-overlay"><button class="onboarding-diagnostics-action" data-target>CLOSE</button></div>`,
+    checks: [step('rgba(255, 255, 255, 0.1)', 'var(--diagnostics-action-hover)')],
+  },
+  {
+    family: 'Diagnostics action while disabled',
+    markup: `<div class="debug-memory-overlay onboarding-diagnostics-overlay"><button class="onboarding-diagnostics-action" disabled data-target>COPY</button></div>`,
+    checks: [{ property: 'background', states: steady('rgba(255, 255, 255, 0.1)') }, STILL],
+  },
+  {
+    family: 'Google sign-in keeps its brand fill and changes by its own pair',
+    markup: `<button class="account-google-button" data-target>Continue with Google</button>`,
+    checks: [
+      {
+        property: 'background',
+        states: [
+          '#ffffff',
+          'var(--google-button-hover)',
+          'var(--google-button-press)',
+          'var(--google-button-press)',
+        ],
+        palettes: {
+          light: [
+            '#131314',
+            'var(--google-button-hover)',
+            'var(--google-button-press)',
+            'var(--google-button-press)',
+          ],
+          'light more contrast': [
+            '#131314',
+            'var(--google-button-hover)',
+            'var(--google-button-press)',
+            'var(--google-button-press)',
+          ],
+        },
+      },
+      shrink(0.98),
+    ],
+  },
   // Grey and white surface pills.
   {
     family: 'Sync (play tab)',
@@ -438,7 +454,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync" data-target>Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source">Media</button>
     </div>`,
-    checks: [step(PLAY_SURFACE, SURFACE_3), shrink(0.97)],
+    checks: [step(PLAY_SURFACE, PLAY_HOVER), shrink(0.97)],
   },
   {
     family: 'Media (play tab)',
@@ -446,7 +462,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync">Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" data-target>Media</button>
     </div>`,
-    checks: [step(PLAY_SURFACE, SURFACE_3), shrink(0.97)],
+    checks: [step(PLAY_SURFACE, PLAY_HOVER), shrink(0.97)],
   },
   {
     family: 'Sync while unavailable or syncing (aria-disabled)',
@@ -484,7 +500,7 @@ const ROWS: readonly Row[] = [
     // The lock freezes the surface only; a press still shrinks.
     checks: [{ property: 'background', states: steady('var(--motion-media-bg)') }, shrink(0.97)],
   },
-  // Dialog pills: the surface stays, a layer of the label colour covers it.
+  // Dialog pills share the surface pairs and keep the clear generated layer.
   {
     family: 'Sign out (account window)',
     markup: `<div class="account-dialog-actions adaptive-action-group">
@@ -547,7 +563,7 @@ const ROWS: readonly Row[] = [
   {
     family: 'Join a room and the other setup grey pills',
     markup: `<div class="ob-actions"><button class="btn-ob-secondary" data-target>Join</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
   },
   {
     family: 'Please wait... (setup grey pill, disabled)',
@@ -557,7 +573,7 @@ const ROWS: readonly Row[] = [
   {
     family: 'Go back circle (setup)',
     markup: `<div class="ob-actions"><button class="btn-ob-icon" id="btn-setup-back" data-target>Back</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
   },
   {
     family: 'Go back circle while a join runs (disabled)',
@@ -567,12 +583,12 @@ const ROWS: readonly Row[] = [
   {
     family: 'Copy invite link',
     markup: `<div class="qr-container"><button type="button" class="btn-copy-invite-link" data-mode="copy" aria-disabled="false" data-target>Copy invite link</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
   },
   {
     family: 'Copy invite link after the room expired',
     markup: `<div class="qr-container"><button type="button" class="btn-copy-invite-link" data-mode="expired" aria-disabled="false" data-target>Copy invite link</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
   },
   {
     family: 'Reconnect (invite button while recovering, aria-disabled)',
@@ -582,23 +598,23 @@ const ROWS: readonly Row[] = [
   {
     family: 'Manual sync nudge (-10, -1, +1, +10)',
     markup: `<div class="sync-nudge-row"><button class="sync-nudge-btn" id="btn-nudge-minus10" data-target>-10</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.94)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.94)],
   },
   {
     family: 'Manual sync Reset',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn" id="btn-auto-sync" data-target>Reset</button><button class="sync-done-btn" id="btn-sync-done">Done</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.96)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.96)],
   },
   {
     family: 'LOGIN badge (signed out)',
     markup: `<div class="header-right"><button type="button" class="role-badge" id="role-badge" data-target><span id="role-text">LOGIN</span></button></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.94)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.94)],
   },
   {
     family: 'Selection bar Cancel circle',
     markup: `<div class="playlist-selection-bar"><button type="button" class="playlist-selection-action playlist-selection-cancel" data-target>Cancel</button></div>`,
     checks: [
-      step(SURFACE_2, SURFACE_3),
+      step(SURFACE_2, SURFACE_HOVER),
       { property: 'scale', states: ['none', 'none', '0.94', '0.94'] },
     ],
   },
@@ -607,7 +623,7 @@ const ROWS: readonly Row[] = [
     viewport: COMPACT,
     markup: `<div id="media-source-overlay"><div class="ob-actions"><button class="btn-ob-secondary flex-1" id="btn-close-media-popup" data-target>Close</button></div></div>`,
     checks: [
-      step(SURFACE_2, SURFACE_3),
+      step(SURFACE_2, SURFACE_HOVER),
       shrink(0.97),
       {
         property: 'color',
@@ -619,7 +635,7 @@ const ROWS: readonly Row[] = [
     family: 'Repeat, Shuffle and Add media circles when off',
     markup: `<div class="playlist-title-area"><button class="tab-action-btn" id="btn-repeat" data-target>Repeat</button></div>`,
     checks: [
-      { ...step(SURFACE_2, SURFACE_3), pseudo: '::before' },
+      { ...step(SURFACE_2, SURFACE_HOVER), pseudo: '::before' },
       { property: 'background', states: steady('transparent') },
       shrink(0.9),
     ],
@@ -631,8 +647,20 @@ const ROWS: readonly Row[] = [
       {
         property: 'background',
         pseudo: '::before',
-        states: steady('var(--primary)'),
-        palettes: { 'light more contrast': steady(BLUE) },
+        states: [
+          'var(--primary)',
+          'var(--primary-hover)',
+          'var(--primary-press)',
+          'var(--primary-press)',
+        ],
+        palettes: {
+          'light more contrast': [
+            BLUE,
+            'var(--primary-hover)',
+            'var(--primary-press)',
+            'var(--primary-press)',
+          ],
+        },
       },
       shrink(0.9),
     ],
@@ -644,8 +672,20 @@ const ROWS: readonly Row[] = [
       {
         property: 'background',
         pseudo: '::before',
-        states: steady('var(--primary)'),
-        palettes: { 'light more contrast': steady(BLUE) },
+        states: [
+          'var(--primary)',
+          'var(--primary-hover)',
+          'var(--primary-press)',
+          'var(--primary-press)',
+        ],
+        palettes: {
+          'light more contrast': [
+            BLUE,
+            'var(--primary-hover)',
+            'var(--primary-press)',
+            'var(--primary-press)',
+          ],
+        },
       },
       shrink(0.9),
     ],
@@ -670,11 +710,11 @@ const ROWS: readonly Row[] = [
     ],
   },
 
-  // Solid fills: the colour stays, a press only shrinks.
+  // Solid fills use a colour pair too, with their existing press shrink.
   {
     family: 'Create a room (blue setup pill)',
     markup: `<div class="ob-actions"><button class="btn-ob-primary" id="btn-setup-confirm" data-target>Start</button></div>`,
-    checks: [{ property: 'background', states: steady(BLUE) }, shrink(0.97)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.97)],
   },
   {
     family: 'Joining... (blue setup pill, disabled)',
@@ -684,22 +724,22 @@ const ROWS: readonly Row[] = [
   {
     family: 'Signed-in nickname badge',
     markup: `<div class="header-right"><button type="button" class="role-badge account-authenticated" id="role-badge" data-target><span id="role-text">Nickname</span></button></div>`,
-    checks: [{ property: 'background', states: steady(BLUE) }, shrink(0.94)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.94)],
   },
   {
     family: 'Manual sync Done (blue)',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn" id="btn-auto-sync">Reset</button><button class="sync-done-btn" id="btn-sync-done" data-target>Done</button></div>`,
-    checks: [{ property: 'background', states: steady(BLUE) }, shrink(0.96)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.96)],
   },
   {
     family: 'Demo play while loading (disabled)',
-    markup: `<div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>Play</button></div>`,
-    checks: [{ property: 'background', states: steady('var(--text-main)') }, STILL],
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>Play</button></div></div></div>`,
+    checks: [{ property: 'background', states: steady('transparent') }, STILL],
   },
   {
-    family: 'Demo play',
-    markup: `<div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>Play</button></div>`,
-    checks: [{ property: 'background', states: steady('var(--text-main)') }, shrink(0.92)],
+    family: 'Demo play (icon only)',
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>Play</button></div></div></div>`,
+    checks: [{ property: 'background', states: steady('transparent') }, shrink(0.92)],
   },
 
   // Tinted and red pills keep their own tints.
@@ -711,9 +751,9 @@ const ROWS: readonly Row[] = [
         property: 'background',
         states: [
           'rgba(0, 122, 255, 0.08)',
-          'rgba(0, 122, 255, 0.12)',
-          'rgba(0, 122, 255, 0.18)',
-          'rgba(0, 122, 255, 0.18)',
+          'var(--accent-action-hover)',
+          'var(--accent-action-press)',
+          'var(--accent-action-press)',
         ],
       },
       shrink(0.97),
@@ -740,12 +780,12 @@ const ROWS: readonly Row[] = [
   {
     family: 'Settings choice chip',
     markup: `<div id="tab-settings"><div class="channel-grid" id="grid-reverb" role="group"><button type="button" class="ch-opt" aria-pressed="false" data-target>Studio</button><button type="button" class="ch-opt active" aria-pressed="true">Off</button></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
   },
   {
-    family: 'Selected settings chip (keeps its tint)',
+    family: 'Selected settings chip',
     markup: `<div id="tab-settings"><div class="channel-grid" id="grid-reverb" role="group"><button type="button" class="ch-opt">Studio</button><button type="button" class="ch-opt active" aria-pressed="true" data-target>Off</button></div></div>`,
-    checks: [{ property: 'background', states: steady(SELECTED) }, shrink(0.97)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.97)],
   },
   {
     family: 'Settings chip in a group only room admins may change (locked)',
@@ -760,27 +800,27 @@ const ROWS: readonly Row[] = [
   {
     family: 'Demo effect choice',
     markup: `<div id="demo-overlay"><div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="false" data-target>Bass boost</button></div></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
   },
   {
     family: 'Selected demo effect choice',
     markup: `<div id="demo-overlay"><div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="true" data-target>Bass boost</button></div></div></div>`,
-    checks: [{ property: 'background', states: steady(SELECTED) }, shrink(0.97)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.97)],
   },
   {
     family: 'Demo role switch',
     markup: `<div id="demo-overlay"><div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false" data-target>Left</button><button type="button" aria-pressed="true">Bass</button></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
   },
   {
     family: 'Selected demo role',
     markup: `<div id="demo-overlay"><div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false">Left</button><button type="button" aria-pressed="true" data-target>Bass</button></div></div>`,
-    checks: [{ property: 'background', states: steady(SELECTED) }, shrink(0.97)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.97)],
   },
   {
     family: 'Demo step dot',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1">1</button><button type="button" data-demo-step="2" data-target>2</button><button type="button" class="demo-step-next">Next</button></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_3), shrink(0.92)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.92)],
   },
   {
     family: 'Demo step dot folding away (is-collapsing)',
@@ -790,12 +830,12 @@ const ROWS: readonly Row[] = [
   {
     family: 'Current demo step',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1" data-target>1</button><button type="button" class="demo-step-next">Next</button></div></div>`,
-    checks: [{ property: 'background', states: steady(SELECTED) }, shrink(0.92)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.92)],
   },
   {
     family: 'Demo Next (blue)',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1">1</button><button type="button" class="demo-step-next" data-target>Next</button></div></div>`,
-    checks: [{ property: 'background', states: steady(BLUE) }, shrink(0.92)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.92)],
   },
 ];
 
@@ -879,9 +919,10 @@ describe('one hover and press model for shaped controls', () => {
 describe('the play tab pair', () => {
   /** The one components-layer rule for this selector that sets `property`. */
   function componentRule(selector: string, property = 'transform'): Rule {
+    const normalized = selectorProcessor.processSync(selector, { lossless: false });
     const rules = SITES.filter(
       (site) =>
-        site.selector === selector &&
+        selectorProcessor.processSync(site.selector, { lossless: false }) === normalized &&
         LAYERS[site.layer] === 'components' &&
         site.declarations.some((declared) => declared.prop === property),
     ).map((site) => site.rule);
@@ -899,8 +940,16 @@ describe('the play tab pair', () => {
 
   it('presses Sync and Media at 0.97 and eases the shrink like the other pills', () => {
     expect(
-      declarations(componentRule('.play-action-buttons :is(#btn-sync, #btn-media-source):active')),
-    ).toEqual(['background: var(--surface-3)', 'transform: scale(0.97)', 'box-shadow: none']);
+      declarations(
+        componentRule(
+          ".play-action-buttons :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active",
+        ),
+      ),
+    ).toEqual([
+      'background: var(--play-action-surface-press)',
+      'transform: scale(0.97)',
+      'box-shadow: none',
+    ]);
     const transition = declarations(
       componentRule('.play-action-buttons :is(#btn-sync, #btn-media-source)', 'transition'),
     ).find((declaration) => declaration.startsWith('transition:'));
@@ -922,9 +971,15 @@ describe('the play tab pair', () => {
   it('never lifts Sync or Media on hover', () => {
     expect(
       declarations(
-        componentRule(`${GATE} .play-action-buttons :is(#btn-sync, #btn-media-source):hover`),
+        componentRule(
+          `${GATE} .play-action-buttons :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover`,
+        ),
       ),
-    ).toEqual(['background: var(--surface-3)', 'transform: none', 'box-shadow: none']);
+    ).toEqual([
+      'background: var(--play-action-surface-hover)',
+      'transform: none',
+      'box-shadow: none',
+    ]);
   });
 });
 
@@ -960,7 +1015,7 @@ describe('transitions that carry a press', () => {
     ).toBe('all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)');
   });
 
-  it('eases each dialog pill layer with the 0.18 s ease its surface change used', () => {
+  it('preserves the retained dialog layer transition', () => {
     for (const markup of [leaveConfirmation('cancel'), leaveConfirmation('leave')]) {
       document.body.innerHTML = markup;
       const target = document.querySelector('[data-target]')!;
@@ -1118,7 +1173,7 @@ describe('an unavailable seek bar', () => {
   });
 });
 
-describe('dialog pills answer with one layer of their label colour', () => {
+describe('dialog pills preserve their clear layer while surface tokens answer', () => {
   /** A secondary pill's 1px border is covered by a ring of the layer. */
   const RING = '0 0 0 1px currentColor';
   /** Grey and red secondary pills, blue and red primary pills. */
@@ -1137,18 +1192,18 @@ describe('dialog pills answer with one layer of their label colour', () => {
     },
   ] as const;
 
-  it('changes no dialog pill surface on a hover or a press', () => {
-    // Only the layer changes (owner decision 2026-12-10): the grey step to
-    // --surface-3 and the red hover and press tints are gone, so no rule
-    // switches a dialog pill's own background under :hover or :active.
-    const offenders = SITES.filter(
-      (site) =>
-        site.pseudo === null &&
-        /\.dialog-(?:primary|secondary)(?![\w-])/u.test(site.selector) &&
-        /:(?:hover|active)\b/u.test(site.selector) &&
-        site.declarations.some((d) => d.prop === 'background' || d.prop === 'background-color'),
-    ).map((site) => `${site.file}:${site.line} ${site.selector}`);
-    expect(offenders).toEqual([]);
+  it('retains every generated dialog layer at zero opacity in all palettes and states', () => {
+    for (const pill of PILLS) {
+      document.body.innerHTML = pill.markup;
+      const target = document.querySelector('[data-target]')!;
+      for (const palette of PALETTES) {
+        for (const state of STATES) {
+          applyState(target, palette, state);
+          expect(read(target, CLEAR_LAYER[0]!, PHONE)).toBe("''");
+          expect(read(target, CLEAR_LAYER[1]!, PHONE)).toBe('0');
+        }
+      }
+    }
   });
 
   it('draws the layer over the surface and under the label, in the label colour', () => {
@@ -1217,14 +1272,8 @@ describe('dialog pills answer with one layer of their label colour', () => {
   });
 
   it('keeps every dialog pill label at 4.5:1 or more in more contrast, at rest, hovered and pressed', () => {
-    // The layer is the label colour, so it moves the surface towards the
-    // label. More contrast keeps 4.5:1 for every label (owner rule
-    // 2026-10-27; the default palettes do not chase it), so there a press
-    // shows the hover's 8% layer: at 12% the red labels read 4.33:1 in dark.
-    // Each ratio reads the label against what the pill paints under it: its
-    // surface over the dialog panel, then the layer over both, composited in
-    // sRGB as browsers paint them. More contrast comes from the app setting
-    // or from the OS preference, and both show the same layer.
+    // Read the actual surface over its dialog panel. The generated layer
+    // remains transparent in both the app and OS contrast-setting routes.
     const routes = [
       { name: 'app setting', os: false },
       { name: 'OS preference', os: true },
@@ -1274,9 +1323,7 @@ describe('dialog pills answer with one layer of their label colour', () => {
     expect(Object.keys(ratios)).toHaveLength(24);
     expect(below, JSON.stringify(ratios, null, 1)).toEqual([]);
     for (const [name, opacities] of Object.entries(layers)) {
-      expect(opacities, name).toEqual(
-        name.includes('more contrast') ? [...MORE_CONTRAST_LAYER] : ['0', '0.08', '0.12', '0.12'],
-      );
+      expect(opacities, name).toEqual(['0', '0', '0', '0']);
     }
   });
 });
@@ -1285,6 +1332,11 @@ describe('dialog pills answer with one layer of their label colour', () => {
 function rgba(colour: string): [number, number, number, number] {
   const value = colour.trim().toLowerCase();
   if (value === 'transparent') return [0, 0, 0, 0];
+  const mixed = /^color-mix\(in srgb, (.+) ([\d.]+)%, transparent\)$/u.exec(value);
+  if (mixed) {
+    const channels = rgba(mixed[1]!);
+    return [channels[0], channels[1], channels[2], (channels[3] * Number(mixed[2])) / 100];
+  }
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/u.exec(value)?.[1];
   if (hex) {
     const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex;
@@ -1321,3 +1373,197 @@ function contrastRatio(first: readonly number[], second: readonly number[]): num
   const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (lighter! + 0.05) / (darker! + 0.05);
 }
+
+/** OKLab L is also OKLCH L. Convert the painted sRGB colour, not the raw tint. */
+function oklab(colour: readonly number[]): [number, number, number] {
+  const [r, g, b] = colour.map((byte) => {
+    const c = byte / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r! + 0.5363325363 * g! + 0.0514459929 * b!);
+  const m = Math.cbrt(0.2119034982 * r! + 0.6806995451 * g! + 0.1073969566 * b!);
+  const s = Math.cbrt(0.0883024619 * r! + 0.2817188376 * g! + 0.6299787005 * b!);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function labLightness(colour: readonly number[]): number {
+  const channels = colour.map((byte) => {
+    const c = byte / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const y = 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+  return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (24389 / 27) * y;
+}
+
+interface ColourPair {
+  name: string;
+  rest: string;
+  token?: string;
+  backdrops?: readonly string[];
+  markup?: string;
+  /** Background read from an actual parent, composited over the canvas. */
+  panel?: string;
+  labels?: readonly string[];
+  blue?: boolean;
+}
+
+// Rest colours are read from the cascade too: changing a base colour without
+// recalculating its hover/press pair must fail. Tints use their real backdrops.
+const COLOUR_PAIRS: readonly ColourPair[] = [
+  { name: 'surface-2', rest: 'var(--surface-2)', labels: ['var(--text-main)', 'var(--text-sub)'] },
+  { name: 'surface-3', rest: 'var(--surface-3)' },
+  { name: 'play-action-surface', rest: 'var(--play-action-surface)', labels: ['var(--text-sub)'] },
+  { name: 'primary-filled', rest: BLUE, labels: ['#ffffff'], blue: true },
+  { name: 'primary', rest: 'var(--primary)', blue: true },
+  { name: 'danger-filled', rest: 'var(--danger-filled)', labels: ['#ffffff'] },
+  { name: 'youtube-filled', rest: 'var(--youtube-filled)', labels: ['#ffe6eb'] },
+  { name: 'inverse-fill', rest: 'var(--text-main)', labels: ['var(--bg)'] },
+  {
+    name: 'control-danger',
+    rest: 'var(--control-danger)',
+    backdrops: ['var(--surface-1)'],
+    labels: ['var(--danger-foreground)'],
+  },
+  {
+    name: 'control-danger-pill',
+    rest: 'var(--control-danger-pill)',
+    labels: ['var(--danger-foreground)'],
+  },
+  {
+    name: 'control-danger-dialog',
+    rest: DIALOG_DANGER,
+    backdrops: ['var(--glass-bg)'],
+    labels: ['var(--danger-foreground)'],
+  },
+  {
+    name: 'control-active',
+    rest: SELECTED,
+    backdrops: ['var(--bg)', 'var(--surface-1)'],
+    labels: ['var(--primary)'],
+  },
+  {
+    name: 'accent-action',
+    rest: '',
+    markup: '<button class="accent-action-btn" data-target>Change nickname</button>',
+  },
+  {
+    name: 'warning-tint',
+    rest: '',
+    markup:
+      '<button class="btn-copy-invite-link" data-mode="recover" data-target>Reconnect</button>',
+  },
+  { name: 'play-fab-bg', rest: 'var(--play-fab-bg-idle)', labels: ['var(--bg)'] },
+  {
+    name: 'switch-on',
+    rest: '',
+    markup: '<button class="room-password-toggle active" data-target></button>',
+  },
+  {
+    name: 'setup-tile',
+    rest: '',
+    // The desktop layout moves the QR stage into the presentation panel;
+    // its canvas stays --bg, as it is inside the mobile setup card.
+    markup:
+      '<div id="setup-desktop-brand"><div id="desktop-diagram-area"><div id="setup-guest-qr-stage"><button class="setup-qr-scan-button" data-target>Scan</button></div></div></div>',
+    backdrops: ['var(--bg)'],
+  },
+  {
+    name: 'google-button',
+    rest: '',
+    markup: '<button class="account-google-button" data-target>Google</button>',
+  },
+  {
+    name: 'diagnostics-action',
+    rest: '',
+    markup:
+      '<div class="debug-memory-overlay"><button class="onboarding-diagnostics-action" data-target>CLOSE</button></div>',
+    panel: '.debug-memory-overlay',
+    labels: ['#f4f4f4'],
+  },
+];
+
+describe('hover and press colour pairs keep the same painted lightness step', () => {
+  for (const pair of COLOUR_PAIRS) {
+    for (const palette of PALETTES) {
+      it(`${pair.name}: ${palette}, including the OS contrast preference`, () => {
+        document.body.innerHTML = pair.markup ?? '<button data-target>Control</button>';
+        const target = document.querySelector('[data-target]')!;
+        for (const os of palette.endsWith('more contrast') ? [false, true] : [false]) {
+          const viewport = { ...PHONE, prefersContrast: os };
+          applyState(target, palette, 'rest');
+          if (os) document.documentElement.removeAttribute('data-contrast');
+          const colour = (value: string) => rgba(computedValue(target, value, viewport));
+          const rest = colour(
+            pair.rest || cascade(target, null, 'background', viewport)!.declared.value,
+          );
+          for (const backdrop of pair.backdrops ?? ['var(--bg)']) {
+            let under = colour(backdrop).slice(0, 3);
+            if (pair.panel) {
+              const panel = document.querySelector(pair.panel)!;
+              under = over(
+                colour(cascade(panel, null, 'background', viewport)!.declared.value),
+                under,
+              );
+            }
+            const before = over(rest, under).map(Math.round);
+            const beforeLab = oklab(before);
+            for (const state of ['hover', 'press'] as const) {
+              const after = over(colour(`var(--${pair.token ?? pair.name}-${state})`), under).map(
+                Math.round,
+              );
+              const afterLab = oklab(after);
+              const delta = afterLab[0] - beforeLab[0];
+              const targetDelta = palette.startsWith('light') ? 0.031 : 0.029;
+              const label = `${pair.name} ${palette} ${state} over ${backdrop}, OS=${os}`;
+              const reverse =
+                (pair.name === 'inverse-fill' && palette.endsWith('more contrast')) ||
+                (pair.name === 'google-button' && palette.startsWith('dark')) ||
+                (pair.name === 'control-active' && palette === 'light more contrast');
+              const direction = (palette.startsWith('light') ? -1 : 1) * (reverse ? -1 : 1);
+              expect(Math.sign(delta), `${label}: direction`).toBe(direction);
+              // Near black, a 0.03 OKLCH step is barely visible. These three
+              // pairs use the chosen model's 3 L* floor instead.
+              const usesLabFloor =
+                (pair.name === 'inverse-fill' && palette === 'light more contrast') ||
+                (pair.name === 'accent-action' && palette === 'dark more contrast') ||
+                (pair.name === 'play-fab-bg' && palette === 'light more contrast');
+              if (usesLabFloor) {
+                const labDelta = Math.abs(labLightness(after) - labLightness(before));
+                expect(labDelta, label).toBeGreaterThanOrEqual(2.8);
+                expect(labDelta, label).toBeLessThanOrEqual(3.3);
+              } else {
+                expect(Math.abs(delta), label).toBeGreaterThanOrEqual(targetDelta * 0.8);
+                expect(Math.abs(delta), label).toBeLessThanOrEqual(targetDelta * 1.25);
+              }
+              if (palette.endsWith('more contrast')) {
+                for (const ink of pair.labels ?? []) {
+                  expect(
+                    contrastRatio(colour(ink), before),
+                    `${label}: resting ${ink}`,
+                  ).toBeGreaterThanOrEqual(4.5);
+                  expect(
+                    contrastRatio(colour(ink), after),
+                    `${label}: ${ink}`,
+                  ).toBeGreaterThanOrEqual(4.5);
+                }
+              }
+              if (pair.blue) {
+                const hue = ([, a, b]: readonly number[]) => (Math.atan2(b!, a!) * 180) / Math.PI;
+                const hueDelta = Math.abs(((hue(afterLab) - hue(beforeLab) + 540) % 360) - 180);
+                expect(hueDelta, `${label}: stays blue`).toBeLessThan(2);
+                expect(
+                  Math.hypot(afterLab[1], afterLab[2]) / Math.hypot(beforeLab[1], beforeLab[2]),
+                  label,
+                ).toBeGreaterThanOrEqual(0.8);
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+});

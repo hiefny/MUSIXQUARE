@@ -3136,7 +3136,7 @@ describe('compact-landscape scrollbar ownership contract', () => {
       /#media-source-overlay\s+\.setup-slot-list\s*\{[^}]*padding-block:\s*6px;[^}]*scroll-padding-block:\s*6px;/s,
     );
     expect(stylesheet).toMatch(
-      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*#media-source-overlay\s+\.file-select-btn:hover\s*\{[^}]*transform:\s*none;/s,
+      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*#media-source-overlay\s+\.file-select-btn(?::not\([^)]*\))+:hover\s*\{[^}]*transform:\s*none;/s,
     );
   });
 });

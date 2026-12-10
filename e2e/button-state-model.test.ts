@@ -32,28 +32,13 @@ import {
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 
 /**
- * One hover and press model for every control with its own visible shape
- * (owner request 2026-12-09). A pill, chip, circle or badge hovers one surface
- * step (grey and white to --surface-3; tinted and red to their own hover
- * tints) and presses with that step plus its size's shrink. A solid fill only
- * shrinks. A selected item keeps its tint. A natively disabled, aria-disabled,
- * locked or busy control keeps its resting look and size. Nothing changes at
- * rest.
- *
- * A dialog pill (.dialog-primary and .dialog-secondary, grey, red or blue)
- * keeps its resting surface instead: one thin layer of its own label colour
- * covers it, 8% under a mouse hover and 12% under a press, and a press
- * shrinks it to 0.97 (owner decision 2026-12-10). More contrast presses at
- * the hover's 8%, so every dialog pill label keeps 4.5:1 there. Forced
- * colours draw no layer.
- *
- * A mouse hovers and presses over its hover, through the hover gate
- * (<html data-hover-pointer>). A finger turns the gate off before its press
- * (src/ui/hover-pointer.ts), so the "touch look" below is a press read with
- * the gate removed: what a phone shows.
- *
- * src/ui/__tests__/button-state-model.test.ts pins the same rows against the
- * source cascade.
+ * Every visible shape uses its resting surface's hover and press colour pair.
+ * The painted OKLCH lightness changes about 0.03, including blue fills and
+ * selected controls. Existing press scales and transitions remain unchanged.
+ * Disabled, locked and busy controls stay still. Dialog pills retain their
+ * generated ::before at zero opacity to preserve resting text rendering.
+ * A touch press is read with the hover gate off, as hover-pointer.ts does.
+ * The unit counterpart resolves these rows through the source cascade.
  */
 
 // The whole app stylesheet as css/app.css imports it, through the legacy
@@ -157,10 +142,6 @@ async function samplePill(page: Page, target: Locator): Promise<number[]> {
     }
     return sum.map((value) => value / (data.length / 4));
   }, png.toString('base64'));
-}
-
-function rgbOf(color: string): number[] {
-  return rgbaOf(color).slice(0, 3);
 }
 
 /** A computed colour's channels (0 to 255) and its alpha. */
@@ -303,10 +284,11 @@ function layerProblems(name: string, look: Look, opacity: number, rest: Look): s
     problems.push(`${name}: layer colour ${look.layer.color}, label ${look.color}`);
   }
   if (look.pixel && rest.pixel) {
-    const ink = rgbOf(look.color);
-    const expected = rest.pixel.map(
-      (value, channel) => value * (1 - opacity) + ink[channel]! * opacity,
+    const base = rgbaOf(rest.background);
+    const under = rest.pixel.map((value, channel) =>
+      base[3]! < 1 ? (value - base[channel]! * base[3]!) / (1 - base[3]!) : value,
     );
+    const expected = paintOver(rgbaOf(look.background), under);
     const off = Math.max(
       ...expected.map((value, channel) => Math.abs(value - look.pixel![channel]!)),
     );
@@ -336,27 +318,19 @@ interface Family {
 }
 
 const S2 = 'var(--surface-2)';
-const S3 = 'var(--surface-3)';
+const S2_HOVER = 'var(--surface-2-hover)';
+const S2_PRESS = 'var(--surface-2-press)';
+const PLAY_HOVER = 'var(--play-action-surface-hover)';
+const PLAY_PRESS = 'var(--play-action-surface-press)';
 const PLAY = 'var(--play-action-surface)';
 const SELECTED = 'var(--control-active)';
 const BLUE = 'var(--primary-filled)';
 const still = (surface: string): readonly [string, string, string] => [surface, surface, surface];
 const DIALOG_DANGER = 'var(--control-danger-dialog)';
-/** A usable dialog pill's layer: clear, 8% on hover, 12% pressed. */
-const LAYER = [0, 0.08, 0.12] as const;
+/** The generated layer remains clear in every state. */
+const LAYER = [0, 0, 0] as const;
 /** The layer of a dialog pill that cannot be used: always clear. */
 const CLEAR = [0, 0, 0] as const;
-
-/**
- * A dialog pill's layer in a palette: more contrast presses at the hover's
- * layer, so every dialog pill label keeps 4.5:1 there.
- */
-function layerIn(
-  layer: readonly [number, number, number],
-  palette: (typeof PALETTES)[number],
-): readonly [number, number, number] {
-  return palette.contrast === 'more' ? [layer[0], layer[1], layer[1]] : layer;
-}
 
 const playRow = (target: 'sync' | 'media', attributes = '', sharing = false) => `
   <div class="play-action-buttons play-actions-row" data-sharing="${sharing}">
@@ -384,8 +358,52 @@ const demo = (inner: string) =>
   `<div id="demo-overlay" class="demo-overlay active" style="position: static; overflow: visible">${inner}</div>`;
 
 const FAMILIES: readonly Family[] = [
-  { name: 'Sync', markup: playRow('sync'), surface: [PLAY, S3, S3], shrink: 0.97 },
-  { name: 'Media', markup: playRow('media'), surface: [PLAY, S3, S3], shrink: 0.97 },
+  {
+    name: 'Startup failure Retry',
+    markup:
+      '<div class="bootstrap-failure" style="position:static;display:block;opacity:1;visibility:visible;transform:none"><button id="bootstrap-retry" data-target>Retry</button></div>',
+    surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
+    shrink: null,
+  },
+  {
+    name: 'Diagnostics Close',
+    markup:
+      '<div class="debug-memory-overlay onboarding-diagnostics-overlay" style="position:static"><button class="onboarding-diagnostics-action" data-target>CLOSE</button></div>',
+    surface: [
+      'rgba(255, 255, 255, 0.1)',
+      'var(--diagnostics-action-hover)',
+      'var(--diagnostics-action-press)',
+    ],
+    shrink: null,
+  },
+  {
+    name: 'Diagnostics action while disabled',
+    markup:
+      '<div class="debug-memory-overlay onboarding-diagnostics-overlay" style="position:static"><button class="onboarding-diagnostics-action" disabled data-target>COPY</button></div>',
+    surface: still('rgba(255, 255, 255, 0.1)'),
+    shrink: null,
+  },
+  {
+    name: 'Google sign-in',
+    markup: '<button class="account-google-button" data-target>Google</button>',
+    surface: ['#ffffff', 'var(--google-button-hover)', 'var(--google-button-press)'],
+    palettes: {
+      light: ['#131314', 'var(--google-button-hover)', 'var(--google-button-press)'],
+      'light more contrast': [
+        '#131314',
+        'var(--google-button-hover)',
+        'var(--google-button-press)',
+      ],
+    },
+    shrink: 0.98,
+  },
+  { name: 'Sync', markup: playRow('sync'), surface: [PLAY, PLAY_HOVER, PLAY_PRESS], shrink: 0.97 },
+  {
+    name: 'Media',
+    markup: playRow('media'),
+    surface: [PLAY, PLAY_HOVER, PLAY_PRESS],
+    shrink: 0.97,
+  },
   {
     name: 'Syncing (aria-disabled and busy)',
     markup: playRow('sync', 'aria-disabled="true" aria-busy="true"'),
@@ -408,33 +426,47 @@ const FAMILIES: readonly Family[] = [
     ],
     shrink: 0.97,
   },
-  // Dialog pills keep their surface under a layer of their label colour.
+  // Dialog pills use their surface pair and keep their transparent layer.
   {
     name: 'Sign out',
     markup: accountRow('logout'),
-    surface: still(S2),
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
     layer: LAYER,
   },
   {
     name: 'Delete account',
     markup: accountRow('delete'),
-    surface: still(DIALOG_DANGER),
+    surface: [
+      DIALOG_DANGER,
+      'var(--control-danger-dialog-hover)',
+      'var(--control-danger-dialog-press)',
+    ],
     shrink: 0.97,
     layer: LAYER,
   },
   {
     name: 'Close (blue)',
     markup: accountRow('close'),
-    surface: still(BLUE),
+    surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
     shrink: 0.97,
     layer: LAYER,
   },
-  { name: 'Stay (grey)', markup: leaveRow('stay'), surface: still(S2), shrink: 0.97, layer: LAYER },
+  {
+    name: 'Stay (grey)',
+    markup: leaveRow('stay'),
+    surface: [S2, S2_HOVER, S2_PRESS],
+    shrink: 0.97,
+    layer: LAYER,
+  },
   {
     name: 'Leave (red primary)',
     markup: leaveRow('leave'),
-    surface: still(DIALOG_DANGER),
+    surface: [
+      DIALOG_DANGER,
+      'var(--control-danger-dialog-hover)',
+      'var(--control-danger-dialog-press)',
+    ],
     shrink: 0.97,
     layer: LAYER,
   },
@@ -462,7 +494,7 @@ const FAMILIES: readonly Family[] = [
   {
     name: 'Join a room',
     markup: `<div class="ob-actions"><button class="btn-ob-secondary" data-target>Join</button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
   },
   {
@@ -474,7 +506,7 @@ const FAMILIES: readonly Family[] = [
   {
     name: 'Create a room (blue)',
     markup: `<div class="ob-actions"><button class="btn-ob-primary" data-target>Create</button></div>`,
-    surface: still(BLUE),
+    surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
     shrink: 0.97,
   },
   {
@@ -486,7 +518,7 @@ const FAMILIES: readonly Family[] = [
   {
     name: 'Go back circle',
     markup: `<div class="ob-actions"><button class="btn-ob-icon" data-target>Back</button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
   },
   {
@@ -498,7 +530,7 @@ const FAMILIES: readonly Family[] = [
   {
     name: 'Copy invite link',
     markup: `<div class="qr-container"><button type="button" class="btn-copy-invite-link" data-mode="copy" aria-disabled="false" data-target><span data-i18n="connect.copy_invite_link">Copy invite link</span></button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
   },
   {
@@ -510,60 +542,60 @@ const FAMILIES: readonly Family[] = [
   {
     name: 'Manual sync -10',
     markup: `<div class="sync-nudge-row"><button class="sync-nudge-btn" data-target>-10</button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.94,
   },
   {
     name: 'Manual sync Reset',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn" data-target>Reset</button><button class="sync-done-btn">Done</button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.96,
   },
   {
     name: 'Manual sync Done (blue)',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn">Reset</button><button class="sync-done-btn" data-target>Done</button></div>`,
-    surface: still(BLUE),
+    surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
     shrink: 0.96,
   },
   {
     name: 'LOGIN badge',
     markup: `<div class="header-right"><button type="button" class="role-badge" id="role-badge" data-target><span id="role-text">LOGIN</span></button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.94,
   },
   {
     name: 'Signed-in nickname badge (blue)',
     markup: `<div class="header-right"><button type="button" class="role-badge account-authenticated" id="role-badge" data-target><span id="role-text">Nickname</span></button></div>`,
-    surface: still(BLUE),
+    surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
     shrink: 0.94,
   },
   {
     name: 'Selection bar Cancel circle',
     markup: `<div class="playlist-selection-bar" style="position: static; animation: none"><button type="button" class="playlist-selection-action playlist-selection-cancel" data-target>x</button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.94,
     scaleProperty: true,
   },
   {
     name: 'Repeat circle when off',
     markup: `<div class="playlist-title-area"><button class="tab-action-btn" id="btn-repeat" data-target>R</button></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.9,
     pseudo: '::before',
   },
   {
     name: 'Repeat circle when on',
     markup: `<div class="playlist-title-area"><button class="tab-action-btn active" id="btn-repeat" data-target>R</button></div>`,
-    surface: still('var(--primary)'),
-    palettes: { 'light more contrast': still(BLUE) },
+    surface: ['var(--primary)', 'var(--primary-hover)', 'var(--primary-press)'],
+    palettes: { 'light more contrast': [BLUE, 'var(--primary-hover)', 'var(--primary-press)'] },
     shrink: 0.9,
     pseudo: '::before',
   },
   {
     name: 'Repeat one circle when on',
     markup: `<div class="playlist-title-area"><button class="tab-action-btn active-one" id="btn-repeat" data-target>R</button></div>`,
-    surface: still('var(--primary)'),
-    palettes: { 'light more contrast': still(BLUE) },
+    surface: ['var(--primary)', 'var(--primary-hover)', 'var(--primary-press)'],
+    palettes: { 'light more contrast': [BLUE, 'var(--primary-hover)', 'var(--primary-press)'] },
     shrink: 0.9,
     pseudo: '::before',
   },
@@ -583,15 +615,22 @@ const FAMILIES: readonly Family[] = [
     shrink: null,
   },
   {
+    name: 'System audio while preparing (busy and aria-disabled)',
+    markup:
+      '<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact" id="btn-system-audio" aria-busy="true" aria-disabled="true" data-target>Preparing</button></div></div>',
+    surface: still(PLAY),
+    shrink: null,
+  },
+  {
     name: 'Settings chip',
     markup: settingsGrid(false, 'chip'),
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
   },
   {
     name: 'Selected settings chip',
     markup: settingsGrid(false, 'selected'),
-    surface: still(SELECTED),
+    surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
     shrink: 0.97,
   },
   {
@@ -611,7 +650,7 @@ const FAMILIES: readonly Family[] = [
     markup: demo(
       `<div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="false" data-target>Bass</button></div></div>`,
     ),
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
   },
   {
@@ -619,7 +658,7 @@ const FAMILIES: readonly Family[] = [
     markup: demo(
       `<div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="true" data-target>Bass</button></div></div>`,
     ),
-    surface: still(SELECTED),
+    surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
     shrink: 0.97,
   },
   {
@@ -627,7 +666,7 @@ const FAMILIES: readonly Family[] = [
     markup: demo(
       `<div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false" data-target>Left</button><button type="button" aria-pressed="true">Bass</button></div>`,
     ),
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
   },
   {
@@ -635,7 +674,7 @@ const FAMILIES: readonly Family[] = [
     markup: demo(
       `<div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false">Left</button><button type="button" aria-pressed="true" data-target>Bass</button></div>`,
     ),
-    surface: still(SELECTED),
+    surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
     shrink: 0.97,
   },
   {
@@ -643,7 +682,7 @@ const FAMILIES: readonly Family[] = [
     markup: demo(
       `<div class="demo-step-nav" style="position: static"><button type="button" class="active" data-demo-step="1"><span>1. Connect</span></button><button type="button" data-demo-step="2" data-target><span>2. Role</span></button><button type="button" class="demo-step-next">Next</button></div>`,
     ),
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.92,
   },
   {
@@ -659,19 +698,29 @@ const FAMILIES: readonly Family[] = [
     markup: demo(
       `<div class="demo-step-nav" style="position: static"><button type="button" class="active" data-demo-step="1" data-target><span>1. Connect</span></button><button type="button" class="demo-step-next">Next</button></div>`,
     ),
-    surface: still(SELECTED),
+    surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
     shrink: 0.92,
   },
   {
     name: 'Demo play while loading (disabled)',
-    markup: `<div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>P</button></div>`,
-    surface: still('var(--text-main)'),
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>P</button></div></div></div>`,
+    surface: still('transparent'),
     shrink: null,
+  },
+  {
+    name: 'Demo play (icon only)',
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>P</button></div></div></div>`,
+    surface: still('transparent'),
+    shrink: 0.92,
   },
   {
     name: 'Change nickname (blue tint)',
     markup: `<div><button class="accent-action-btn" data-target>Change nickname</button></div>`,
-    surface: ['rgba(0, 122, 255, 0.08)', 'rgba(0, 122, 255, 0.12)', 'rgba(0, 122, 255, 0.18)'],
+    surface: [
+      'rgba(0, 122, 255, 0.08)',
+      'var(--accent-action-hover)',
+      'var(--accent-action-press)',
+    ],
     shrink: 0.97,
   },
   {
@@ -691,7 +740,7 @@ const COMPACT_FAMILIES: readonly Family[] = [
   {
     name: 'Media picker Close circle',
     markup: `<div id="media-source-overlay"><div class="ob-actions"><button class="btn-ob-secondary flex-1" id="btn-close-media-popup" data-target><span>Close</span></button></div></div>`,
-    surface: [S2, S3, S3],
+    surface: [S2, S2_HOVER, S2_PRESS],
     shrink: 0.97,
   },
 ];
@@ -733,7 +782,7 @@ async function checkFamilies(
     const readings = await pointerReadings(page, target, pseudo, family.layer !== undefined);
     const expected = { rest, hover, press, touch: press };
     // The panel a usable dialog pill sits on in a dialog.
-    const panel = family.layer && family.layer[1] > 0 ? await dialogPanel(page) : null;
+    const panel = family.layer && family.shrink !== null ? await dialogPanel(page) : null;
     for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
       const reading = readings[state];
       const label = `${palette.name} ${family.name} ${state}`;
@@ -750,7 +799,7 @@ async function checkFamilies(
         problems.push(`${label}: transform ${reading.transform}, expected none`);
       }
       if (family.layer) {
-        const [atRest, hovered, held] = layerIn(family.layer, palette);
+        const [atRest, hovered, held] = family.layer;
         const opacity = state === 'rest' ? atRest : state === 'hover' ? hovered : held;
         problems.push(...layerProblems(label, reading, opacity, readings.rest));
         // More contrast keeps 4.5:1 for every label (owner rule 2026-10-27);
@@ -968,16 +1017,24 @@ async function expectStill(
   }
 }
 
-/**
- * A usable dialog pill keeps its resting surface; its label colour layer
- * shows 8% under a mouse hover and 12% pressed, and a press shrinks it.
- */
+/** A usable dialog pill changes its own surface and retains the clear layer. */
 async function expectDialogPill(page: Page, target: Locator, name: string) {
   const readings = await appReadings(page, target);
-  const opacity = { rest: 0, hover: 0.08, press: 0.12, touch: 0.12 };
+  const opacity = { rest: 0, hover: 0, press: 0, touch: 0 };
+  const token = await target.evaluate((element) =>
+    element.classList.contains('dialog-danger')
+      ? '--control-danger-dialog'
+      : element.classList.contains('dialog-primary')
+        ? '--primary-filled'
+        : '--surface-2',
+  );
+  const hover = await resolveToken(target, `var(${token}-hover)`);
+  const press = await resolveToken(target, `var(${token}-press)`);
   for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
     const reading = readings[state];
-    expect(reading.background, `${name} ${state} surface`).toBe(readings.rest.background);
+    expect(reading.background, `${name} ${state} surface`).toBe(
+      state === 'rest' ? readings.rest.background : state === 'hover' ? hover : press,
+    );
     expect(layerDrawn(reading), `${name} ${state} layer drawn`).toBe(true);
     expect(reading.layer.opacity, `${name} ${state} layer`).toBeCloseTo(opacity[state], 3);
     expect(reading.layer.color, `${name} ${state} layer colour`).toBe(reading.color);
@@ -1101,14 +1158,17 @@ test.describe('the real app', () => {
       await navigateToSubtab(host, 'audio');
       const studio = host.locator('#grid-reverb .ch-opt[data-rvb-type="studio"]');
       await expectStep(host, studio, 'host reverb chip', {
-        hover: 'var(--surface-3)',
+        hover: 'var(--surface-2-hover)',
         shrink: 0.97,
       });
       const selected = host.locator('#grid-reverb .ch-opt.active');
       const selectedReadings = await appReadings(host, selected);
       for (const state of ['hover', 'press', 'touch'] as const) {
         expect(selectedReadings[state].background, `selected chip ${state}`).toBe(
-          selectedReadings.rest.background,
+          await resolveToken(
+            selected,
+            state === 'hover' ? 'var(--control-active-hover)' : 'var(--control-active-press)',
+          ),
         );
       }
       expect(shrinkOf(selectedReadings.press)).toBeCloseTo(0.97, 3);
@@ -1130,11 +1190,11 @@ test.describe('the real app', () => {
     await expect(page.locator('#btn-sync')).toHaveAttribute('aria-disabled', 'true');
     await expectStill(page, page.locator('#btn-sync'), 'host Sync without media');
     await expectStep(page, page.locator('#btn-media-source'), 'host Media', {
-      hover: 'var(--surface-3)',
+      hover: 'var(--play-action-surface-hover)',
       shrink: 0.97,
     });
     await expectStep(page, page.locator('#role-badge'), 'LOGIN badge', {
-      hover: 'var(--surface-3)',
+      hover: 'var(--surface-2-hover)',
       shrink: 0.94,
     });
 
@@ -1142,13 +1202,13 @@ test.describe('the real app', () => {
     await waitForPlaylistCount(page, 2);
     await expect(page.locator('#btn-sync')).toHaveAttribute('aria-disabled', 'false');
     await expectStep(page, page.locator('#btn-sync'), 'host Sync', {
-      hover: 'var(--surface-3)',
+      hover: 'var(--play-action-surface-hover)',
       shrink: 0.97,
     });
 
     await navigateToTab(page, 'playlist');
     await expectStep(page, page.locator('#btn-shuffle'), 'Shuffle circle', {
-      hover: 'var(--surface-3)',
+      hover: 'var(--surface-2-hover)',
       shrink: 0.9,
       pseudo: '::before',
     });
@@ -1158,7 +1218,7 @@ test.describe('the real app', () => {
     const cancel = page.locator('.playlist-selection-cancel');
     await expect(cancel).toBeVisible();
     const cancelReadings = await appReadings(page, cancel);
-    const up = await resolveToken(cancel, 'var(--surface-3)');
+    const up = await resolveToken(cancel, 'var(--surface-2-hover)');
     expect(cancelReadings.rest.background).not.toBe(up);
     for (const state of ['hover', 'press', 'touch'] as const) {
       expect(cancelReadings[state].background, `selection Cancel ${state}`).toBe(up);
@@ -1176,7 +1236,7 @@ test.describe('the real app', () => {
     await page.locator('#playlist-transfer-list .playlist-slot-option').first().click();
     const copy = page.locator('#btn-playlist-transfer-copy');
     await expect(copy).toBeEnabled();
-    // The blue Copy and the grey Close keep their surfaces under the layer.
+    // The blue Copy and grey Close use their own colour pairs.
     await expectDialogPill(page, copy, 'transfer Copy');
     await expectDialogPill(page, page.locator('#btn-playlist-transfer-close'), 'transfer Close');
     await expect(page.locator('#playlist-transfer-overlay')).toHaveClass(/\bshow\b/u);
@@ -1306,7 +1366,10 @@ test.describe('the setup screen', () => {
     // Going back is possible meanwhile, and the circle hovers like a pill.
     const back = page.locator('#btn-setup-back');
     await expect(back).toBeEnabled();
-    await expectStep(page, back, 'Go back circle', { hover: 'var(--surface-3)', shrink: 0.97 });
+    await expectStep(page, back, 'Go back circle', {
+      hover: 'var(--surface-2-hover)',
+      shrink: 0.97,
+    });
 
     await page.goto('/');
     await waitForBootstrapReady(page);

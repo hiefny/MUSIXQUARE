@@ -34,13 +34,13 @@
   --play-fab-bg-disabled: rgba(238, 238, 238, 0.2);
   --control-active: rgba(var(--primary-rgb), 0.13);
   --control-danger: rgba(255, 59, 48, 0.09);
-  --control-danger-hover: rgba(255, 59, 48, 0.13);
+  --control-danger-hover: rgba(255, 59, 48, 0.16);
   --control-danger-pill: rgba(255, 59, 48, 0.08); /* leave session and stop sharing */
-  --control-danger-pill-hover: rgba(255, 59, 48, 0.12);
-  --control-danger-pill-press: rgba(255, 59, 48, 0.18);
+  --control-danger-pill-hover: rgba(255, 59, 48, 0.141);
+  --control-danger-pill-press: var(--control-danger-pill-hover);
   --control-danger-dialog: rgba(239, 68, 68, 0.1); /* Delete account */
-  --control-danger-dialog-hover: rgba(239, 68, 68, 0.16);
-  --control-danger-dialog-press: rgba(239, 68, 68, 0.2);
+  --control-danger-dialog-hover: rgba(239, 68, 68, 0.173);
+  --control-danger-dialog-press: var(--control-danger-dialog-hover);
 
   /* Neutral navigation scale */
   --grey-600: #6b7684;
@@ -133,6 +133,7 @@
 
   /* Letter spacing of codes and small uppercase labels */
   --ls-wide: 0.1em; /* invite-code */
+  --control-danger-press: var(--control-danger-hover);
 }
 
 html[data-theme='light'] {
@@ -153,13 +154,15 @@ html[data-theme='light'] {
   --play-fab-bg-disabled: rgba(48, 53, 64, 0.2);
   --control-active: rgba(var(--primary-rgb), 0.11);
   --control-danger: rgba(255, 59, 48, 0.075);
-  --control-danger-hover: rgba(255, 59, 48, 0.11);
+  --control-danger-hover: rgba(255, 59, 48, 0.149);
   --warning-foreground: #6b4100;
   --glass-bg: var(--surface-1);
   --glass-border: transparent;
   --scrollbar-thumb: rgba(0, 0, 0, 0.2);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
   --scrollbar-thumb-active: rgba(0, 0, 0, 0.6);
+  --control-danger-pill-hover: rgba(255, 59, 48, 0.151);
+  --control-danger-dialog-hover: rgba(239, 68, 68, 0.169);
 }
 
 /* ── Contrast palette parity ─────────────────────
@@ -188,13 +191,13 @@ html[data-contrast='more'] {
   --play-fab-bg-disabled: rgba(255, 255, 255, 0.45);
   --control-active: rgba(var(--primary-rgb), 0.28);
   --control-danger: rgba(176, 0, 32, 0.24);
-  --control-danger-hover: rgba(176, 0, 32, 0.34);
+  --control-danger-hover: rgba(176, 0, 32, 0.323);
   --control-danger-pill: var(--control-danger);
-  --control-danger-pill-hover: var(--control-danger-hover);
-  --control-danger-pill-press: var(--control-danger-hover);
+  --control-danger-pill-hover: rgba(176, 0, 32, 0.31);
+  --control-danger-pill-press: var(--control-danger-pill-hover);
   --control-danger-dialog: var(--control-danger);
-  --control-danger-dialog-hover: var(--control-danger);
-  --control-danger-dialog-press: var(--control-danger);
+  --control-danger-dialog-hover: rgba(176, 0, 32, 0.323);
+  --control-danger-dialog-press: var(--control-danger-dialog-hover);
   --glass-bg: var(--surface-1);
   --glass-border: #262626;
   --scrollbar-thumb: rgba(255, 255, 255, 0.65);
@@ -212,7 +215,7 @@ html[data-theme='light'][data-contrast='more'] {
   --primary-rgb: 0, 71, 168;
   --danger-foreground: #a4001d;
   --control-danger: rgba(176, 0, 32, 0.16);
-  --control-danger-hover: rgba(176, 0, 32, 0.24);
+  --control-danger-hover: rgba(176, 0, 32, 0.212);
   --text-main: #000000;
   --text-sub: #111111;
   --text-muted: #333333;
@@ -226,6 +229,8 @@ html[data-theme='light'][data-contrast='more'] {
   --scrollbar-thumb: rgba(0, 0, 0, 0.65);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.85);
   --scrollbar-thumb-active: #000000;
+  --control-danger-pill-hover: rgba(176, 0, 32, 0.213);
+  --control-danger-dialog-hover: rgba(176, 0, 32, 0.212);
 }
 
 @media (prefers-contrast: more) {
@@ -252,13 +257,13 @@ html[data-theme='light'][data-contrast='more'] {
     --play-fab-bg-disabled: rgba(255, 255, 255, 0.45);
     --control-active: rgba(var(--primary-rgb), 0.28);
     --control-danger: rgba(176, 0, 32, 0.24);
-    --control-danger-hover: rgba(176, 0, 32, 0.34);
+    --control-danger-hover: rgba(176, 0, 32, 0.323);
     --control-danger-pill: var(--control-danger);
-    --control-danger-pill-hover: var(--control-danger-hover);
-    --control-danger-pill-press: var(--control-danger-hover);
+    --control-danger-pill-hover: rgba(176, 0, 32, 0.31);
+    --control-danger-pill-press: var(--control-danger-pill-hover);
     --control-danger-dialog: var(--control-danger);
-    --control-danger-dialog-hover: var(--control-danger);
-    --control-danger-dialog-press: var(--control-danger);
+    --control-danger-dialog-hover: rgba(176, 0, 32, 0.323);
+    --control-danger-dialog-press: var(--control-danger-dialog-hover);
     --glass-bg: var(--surface-1);
     --glass-border: #262626;
     --scrollbar-thumb: rgba(255, 255, 255, 0.65);
@@ -276,7 +281,7 @@ html[data-theme='light'][data-contrast='more'] {
     --primary-rgb: 0, 71, 168;
     --danger-foreground: #a4001d;
     --control-danger: rgba(176, 0, 32, 0.16);
-    --control-danger-hover: rgba(176, 0, 32, 0.24);
+    --control-danger-hover: rgba(176, 0, 32, 0.212);
     --text-main: #000000;
     --text-sub: #111111;
     --text-muted: #333333;
@@ -290,6 +295,8 @@ html[data-theme='light'][data-contrast='more'] {
     --scrollbar-thumb: rgba(0, 0, 0, 0.65);
     --scrollbar-thumb-hover: rgba(0, 0, 0, 0.85);
     --scrollbar-thumb-active: #000000;
+    --control-danger-pill-hover: rgba(176, 0, 32, 0.213);
+    --control-danger-dialog-hover: rgba(176, 0, 32, 0.212);
   }
 }
 

@@ -23,6 +23,16 @@
     if (document.getElementById('setup-overlay')?.classList.contains('active')) return;
     root.classList.add('setup-boot-failed');
     root.classList.remove('setup-boot-block');
+    // The parser may still be waiting for CSS before it reaches Retry.
+    // A touch enters the button before pressing, just as a pen or mouse does.
+    document.addEventListener('pointerover', (event) => {
+      if (!(event.target instanceof Element) || event.target.id !== 'bootstrap-retry') return;
+      if (root.hasAttribute('data-keyboard-navigation')) return;
+      if (event.pointerType === 'touch') root.removeAttribute('data-hover-pointer');
+      else if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+        root.setAttribute('data-hover-pointer', '');
+      }
+    });
   }
 
   function handleEarlyAppModuleError(event: Event): void {

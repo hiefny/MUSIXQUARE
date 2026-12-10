@@ -90,6 +90,14 @@ test.describe('app entrance choreography', () => {
     await expect(page.locator('#setup-overlay')).not.toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.locator('#bootstrap-retry')).toBeFocused();
+    const retry = page.locator('#bootstrap-retry');
+    const idle = await retry.evaluate((button) => getComputedStyle(button).backgroundColor);
+    await retry.hover();
+    await expect(retry).not.toHaveCSS('background-color', idle);
+    await retry.dispatchEvent('pointerover', { pointerType: 'touch' });
+    await expect(retry).toHaveCSS('background-color', idle);
+    await retry.dispatchEvent('pointerover', { pointerType: 'pen' });
+    await expect(retry).not.toHaveCSS('background-color', idle);
   });
 
   test('keeps the no-script recovery message visible without the cleanup runtime', async ({
@@ -231,6 +239,9 @@ test.describe('app entrance choreography', () => {
     try {
       await page.goto('/', { waitUntil: 'commit' });
       await expect.poll(() => sheetRouteHit).toBe(true);
+      // This script follows the parser-blocking boot guard and precedes the
+      // delayed stylesheet. Its presence means the failure timer is armed.
+      await page.locator('script[src="/wordmark-anim.js"]').waitFor({ state: 'attached' });
       await page.clock.fastForward(15_000);
       await expect(page.locator('html')).toHaveClass(/\bsetup-boot-failed\b/u);
     } finally {

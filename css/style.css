@@ -5521,8 +5521,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .legal-desc {
     font-size: 12px;
     line-height: 1.6;
-    color: var(--text-sub);
-    opacity: 0.8;
+    color: var(--text-muted);
   }
 
   /* The help lists' term heads ("Host:") and key terms. */
@@ -13243,10 +13242,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     content: '';
   }
 
-  html[data-contrast='more'] .legal-desc {
-    opacity: 1;
-  }
-
   @media (prefers-contrast: more) {
     html:not([data-contrast='normal']) {
       --bg: #000000;
@@ -13389,10 +13384,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html:not([data-contrast='normal']) .header-progress-bg::after {
       content: '';
-    }
-
-    html:not([data-contrast='normal']) .legal-desc {
-      opacity: 1;
     }
   }
 }
@@ -14648,10 +14639,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 /* System color ownership is intentionally unlayered: normal OS-palette declarations (icon fill and QR opt-out included) must outrank every presentation layer. The explicit important declarations below protect focus, selection and disabled controls. */
 
 @media (forced-colors: active) {
-  .legal-desc {
-    opacity: 1;
-  }
-
   :root {
     /* System colors must outrank the authored manual/OS contrast palettes
        when both media features are active. */

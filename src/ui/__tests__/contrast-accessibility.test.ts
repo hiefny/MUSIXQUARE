@@ -118,23 +118,28 @@ describe('secondary copy uses its intended colour without extra fading', () => {
     expect(onComposer).toBeGreaterThanOrEqual(6.1);
   });
 
-  it.each(['.legal-desc', '.desktop-step-header p'])(
-    '%s paints the secondary copy opaquely on the page canvas',
-    async (selector) => {
-      const css = await readFile('css/style.css', 'utf8');
-      const copy = firstRuleDeclarations(css, selector);
-      expect(copy.color).toBe('var(--text-sub)');
-      expect(copy.opacity ?? '1').toBe('1');
-      const dark = firstRuleDeclarations(css, ':root', '--text-sub');
-      const light = {
-        ...dark,
-        ...firstRuleDeclarations(css, "html[data-theme='light']", '--text-sub'),
-      };
-      for (const palette of [dark, light]) {
-        expect(contrastRatio(palette['--text-sub']!, palette['--bg']!)).toBeGreaterThanOrEqual(4.5);
-      }
-    },
-  );
+  it.each([
+    { selector: '.legal-desc', role: '--text-muted' },
+    { selector: '.desktop-step-header p', role: '--text-sub' },
+  ])('$selector paints its $role copy opaquely on the page canvas', async ({ selector, role }) => {
+    const css = await readFile('css/style.css', 'utf8');
+    const copy = firstRuleDeclarations(css, selector);
+    expect(copy.color).toBe(`var(${role})`);
+    expect(copy.opacity ?? '1').toBe('1');
+    const dark = firstRuleDeclarations(css, ':root', role);
+    const light = {
+      ...dark,
+      ...firstRuleDeclarations(css, "html[data-theme='light']", role),
+    };
+    for (const [name, palette] of Object.entries({ dark, light })) {
+      expect
+        .soft(
+          contrastRatio(palette[role]!, palette['--bg']!),
+          `${selector} ${name} ${role} on --bg`,
+        )
+        .toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it.each([
     '.sub-idx',

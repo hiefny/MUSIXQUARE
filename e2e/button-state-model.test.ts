@@ -703,9 +703,15 @@ const FAMILIES: readonly Family[] = [
   },
   {
     name: 'Demo play while loading (disabled)',
-    markup: `<div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>P</button></div>`,
-    surface: still('var(--text-main)'),
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>P</button></div></div></div>`,
+    surface: still('transparent'),
     shrink: null,
+  },
+  {
+    name: 'Demo play (icon only)',
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>P</button></div></div></div>`,
+    surface: still('transparent'),
+    shrink: 0.92,
   },
   {
     name: 'Change nickname (blue tint)',

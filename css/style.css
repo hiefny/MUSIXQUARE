@@ -13,6 +13,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
 @layer base {
   :root {
+    /* Button faces move by about 0.03 OKLCH lightness from rest. Press uses
+       the hover color and each control's existing scale and timing.
+       Translucent pairs are calibrated over their own panel. */
     /* Palette - Deep & Clean & Flat */
     --bg: #121212;
     --surface-1: #1a1a1a;
@@ -51,33 +54,52 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --range-fill-idle: rgba(238, 238, 238, 0.75);
     --range-fill-active: var(--text-main);
     --play-fab-bg-idle: rgba(238, 238, 238, 0.9);
-    --play-fab-bg-active: var(--text-main);
+    --play-fab-bg-active: var(--play-fab-bg-press);
     --play-fab-bg-disabled: rgba(238, 238, 238, 0.2);
     --control-active: rgba(var(--primary-rgb), 0.13);
     --control-danger: rgba(255, 59, 48, 0.09);
-    --control-danger-hover: rgba(255, 59, 48, 0.13);
+    --control-danger-hover: rgba(255, 59, 48, 0.16);
     /* The leave-session and stop-sharing pills at rest, on hover and on
-       press: the same tints in both default themes. High contrast maps them
-       onto its own --control-danger tints. */
+       press: each pair is calibrated over the canvas in its theme. */
     --control-danger-pill: rgba(255, 59, 48, 0.08);
-    --control-danger-pill-hover: rgba(255, 59, 48, 0.12);
-    --control-danger-pill-press: rgba(255, 59, 48, 0.18);
-    /* Account deletion at rest, on hover and on press: the --danger-filled
-       tints its 9.0.18 button had, the same in both default themes. High
-       contrast keeps its resting --control-danger in all three. Since
-       2026-12-10 the red dialog pills keep the resting tint on hover and
-       press under the dialog pills' label colour layer, so the app reads
-       only the first; the other two stay because the public design system
-       page mirrors all three. */
+    --control-danger-pill-hover: rgba(255, 59, 48, 0.141);
+    --control-danger-pill-press: var(--control-danger-pill-hover);
     --control-danger-dialog: rgba(239, 68, 68, 0.1);
-    --control-danger-dialog-hover: rgba(239, 68, 68, 0.16);
-    --control-danger-dialog-press: rgba(239, 68, 68, 0.2);
-    /* How strongly a dialog pill's label colour layer covers it under a
-       mouse hover and a press, the same in both default themes. More
-       contrast presses at the hover's strength, so every dialog pill label
-       keeps 4.5:1 there. */
-    --dialog-pill-layer-hover: 0.08;
-    --dialog-pill-layer-press: 0.12;
+    --control-danger-dialog-hover: rgba(239, 68, 68, 0.173);
+    --control-danger-dialog-press: var(--control-danger-dialog-hover);
+    --surface-2-hover: #272727;
+    --surface-2-press: var(--surface-2-hover);
+    --surface-3-hover: #484848;
+    --surface-3-press: var(--surface-3-hover);
+    --play-action-surface-hover: var(--surface-2-hover);
+    --play-action-surface-press: var(--play-action-surface-hover);
+    --primary-filled-hover: #458cff;
+    --primary-filled-press: var(--primary-filled-hover);
+    --primary-hover: #458cff;
+    --primary-press: var(--primary-hover);
+    --danger-filled-hover: #fa4f4d;
+    --danger-filled-press: var(--danger-filled-hover);
+    --youtube-filled-hover: #ff3f49;
+    --youtube-filled-press: var(--youtube-filled-hover);
+    --inverse-fill-hover: #f8f8f8;
+    --inverse-fill-press: var(--inverse-fill-hover);
+    --setup-tile-hover: #232323;
+    --setup-tile-press: var(--setup-tile-hover);
+    --control-danger-press: var(--control-danger-hover);
+    --control-active-hover: rgba(var(--primary-rgb), 0.196);
+    --control-active-press: var(--control-active-hover);
+    --accent-action-hover: rgba(0, 122, 255, 0.149);
+    --accent-action-press: var(--accent-action-hover);
+    --warning-tint-hover: rgba(245, 158, 11, 0.122);
+    --warning-tint-press: var(--warning-tint-hover);
+    --play-fab-bg-hover: rgba(238, 238, 238, 0.944);
+    --play-fab-bg-press: var(--play-fab-bg-hover);
+    --switch-on-hover: rgba(var(--primary-rgb), 0.239);
+    --switch-on-press: var(--switch-on-hover);
+    --google-button-hover: #f5f5f5;
+    --diagnostics-action-hover: rgba(255, 255, 255, 0.125);
+    --google-button-press: var(--google-button-hover);
+    --diagnostics-action-press: var(--diagnostics-action-hover);
 
     --radius-l: 32px;
     --radius-m: 20px;
@@ -284,11 +306,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --range-fill-idle: rgba(48, 53, 64, 0.75);
     --range-fill-active: var(--text-main);
     --play-fab-bg-idle: rgba(48, 53, 64, 0.9);
-    --play-fab-bg-active: var(--text-main);
+    --play-fab-bg-active: var(--play-fab-bg-press);
     --play-fab-bg-disabled: rgba(48, 53, 64, 0.2);
     --control-active: rgba(var(--primary-rgb), 0.11);
     --control-danger: rgba(255, 59, 48, 0.075);
-    --control-danger-hover: rgba(255, 59, 48, 0.11);
+    --control-danger-hover: rgba(255, 59, 48, 0.149);
     --warning-foreground: #6b4100;
 
     --glass-bg: var(--surface-1);
@@ -301,6 +323,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --scrollbar-thumb: rgba(0, 0, 0, 0.2);
     --scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
     --scrollbar-thumb-active: rgba(0, 0, 0, 0.6);
+    --surface-2-hover: #e5e7e9;
+    --surface-3-hover: #adb0b2;
+    --play-action-surface-hover: #f5f5f5;
+    --primary-filled-hover: #3278ec;
+    --primary-hover: #3278ec;
+    --danger-filled-hover: #e4383b;
+    --youtube-filled-hover: #ef002f;
+    --inverse-fill-hover: #292d38;
+    --setup-tile-hover: #e8e9eb;
+    --control-danger-pill-hover: rgba(255, 59, 48, 0.151);
+    --control-danger-dialog-hover: rgba(239, 68, 68, 0.169);
+    --control-active-hover: rgba(var(--primary-rgb), 0.192);
+    --accent-action-hover: rgba(0, 122, 255, 0.148);
+    --warning-tint-hover: rgba(245, 158, 11, 0.208);
+    --play-fab-bg-hover: rgba(48, 53, 64, 0.941);
+    --switch-on-hover: rgba(var(--primary-rgb), 0.259);
+    --google-button-hover: #0b0b0c;
+    --diagnostics-action-hover: rgba(255, 255, 255, 0.065);
   }
 
   /* Once an external file drag reaches the app, keep cross-origin media
@@ -1764,16 +1804,37 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The header badge hovers and presses on --surface-3 while it is grey
      (signed out); blue, it keeps its fill. Either way a press shrinks it
      like the other small pills (0.94). */
-  :where(html[data-hover-pointer]) #role-badge:not(.account-authenticated):not(.pro-equal):hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    #role-badge:not(.account-authenticated):not(.pro-equal):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
   }
 
-  #role-badge:not(.account-authenticated):not(.pro-equal):active {
-    background: var(--surface-3);
+  #role-badge:not(.account-authenticated):not(.pro-equal):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):active {
+    background: var(--surface-2-press);
   }
 
-  #role-badge:active {
+  #role-badge:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.94);
+  }
+
+  :where(html[data-hover-pointer])
+    #role-badge.account-authenticated:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover,
+  :where(html[data-hover-pointer])
+    #role-badge.pro-equal:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--primary-filled-hover);
+  }
+
+  #role-badge.account-authenticated:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active,
+  #role-badge.pro-equal:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--primary-filled-press);
   }
 
   .tab-content {
@@ -2060,7 +2121,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: background 0.2s;
   }
 
-  .tab-action-btn:active {
+  .tab-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.9);
     background: transparent;
   }
@@ -2068,12 +2129,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* An off circle hovers and presses on --surface-3. An on circle keeps
      its blue, and one a guest cannot use (aria-disabled) keeps its grey. */
   :where(html[data-hover-pointer])
-    .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):hover::before {
-    background: var(--surface-3);
+    .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):not(:disabled):not(
+      [aria-busy='true']
+    ):hover::before {
+    background: var(--surface-2-hover);
   }
 
-  .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):active::before {
-    background: var(--surface-3);
+  .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):not(:disabled):not(
+      [aria-busy='true']
+    ):active::before {
+    background: var(--surface-2-press);
   }
 
   .tab-action-btn svg {
@@ -2728,7 +2793,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: transform 0.2s;
   }
 
-  .play-fab:not([aria-disabled='true']):active {
+  .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):active {
     background: var(--play-fab-bg-active);
     transform: scale(0.92);
   }
@@ -2765,6 +2830,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .play-fab.is-loading .play-loading-spinner {
     display: block;
+  }
+
+  :where(html[data-hover-pointer])
+    .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):hover {
+    background: var(--play-fab-bg-hover);
   }
 
   .playlist-title-area {
@@ -3991,6 +4061,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: #fff;
   }
 
+  :where(html[data-hover-pointer])
+    .playlist-selection-move:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--primary-filled-hover);
+  }
+
+  .playlist-selection-move:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--primary-filled-press);
+  }
+
   .playlist-selection-action[hidden] {
     display: none;
   }
@@ -3998,6 +4081,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-selection-delete {
     background: var(--danger-filled);
     color: #fff;
+  }
+
+  :where(html[data-hover-pointer])
+    .playlist-selection-delete:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--danger-filled-hover);
+  }
+
+  .playlist-selection-delete:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--danger-filled-press);
   }
 
   .playlist-selection-cancel {
@@ -4008,12 +4104,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* The grey Cancel circle hovers and presses on --surface-3, with the
      bar's own 0.94 press. */
-  :where(html[data-hover-pointer]) .playlist-selection-cancel:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .playlist-selection-cancel:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--surface-2-hover);
+    border-color: var(--surface-2-hover);
   }
 
-  .playlist-selection-cancel:active {
-    background: var(--surface-3);
+  .playlist-selection-cancel:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--surface-2-press);
+    border-color: var(--surface-2-press);
   }
 
   /* While picking, the number column is part of the row: a tap there selects
@@ -4117,6 +4220,39 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .room-password-refresh[aria-disabled='true'] {
     opacity: 0.45;
     cursor: default;
+  }
+
+  :where(html[data-hover-pointer])
+    .room-password-toggle:not(.active):not([aria-checked='true']):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
+  }
+
+  .room-password-toggle:not(.active):not([aria-checked='true']):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):active {
+    background: var(--surface-2-press);
+  }
+
+  :where(html[data-hover-pointer])
+    .room-password-toggle.active:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover,
+  :where(html[data-hover-pointer])
+    .room-password-toggle[aria-checked='true']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--switch-on-hover);
+  }
+
+  .room-password-toggle.active:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active,
+  .room-password-toggle[aria-checked='true']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--switch-on-press);
   }
 
   .room-password-code-row {
@@ -4573,22 +4709,35 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     box-shadow: none;
   }
 
-  :where(html[data-hover-pointer]) #tab-settings .ch-opt:not(.active):not(.selected):hover,
+  :where(html[data-hover-pointer])
+    #tab-settings
+    .ch-opt:not(.active):not(.selected):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover,
   :where(html[data-hover-pointer])
     #demo-overlay
-    .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):hover {
-    background: var(--surface-3);
+    .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
   }
 
-  /* A press shrinks every chip like a pill (0.97) and darkens an unselected
-     one to its hover surface; a selected chip keeps its tint. */
-  #tab-settings .ch-opt:not(.active):not(.selected):active,
-  #demo-overlay .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):active {
-    background: var(--surface-3);
+  /* A press shrinks each usable chip to 0.97 and uses its matching
+     hover color. Selected chips keep the blue tint family. */
+  #tab-settings
+    .ch-opt:not(.active):not(.selected):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active,
+  #demo-overlay
+    .ch-opt.demo-choice:not(.active):not(.selected):not([aria-pressed='true']):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):active {
+    background: var(--surface-2-press);
   }
 
-  #tab-settings .ch-opt:active,
-  #demo-overlay .ch-opt.demo-choice:active {
+  #tab-settings .ch-opt:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  #demo-overlay
+    .ch-opt.demo-choice:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.97);
   }
 
@@ -4597,16 +4746,69 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer])
     #tab-settings
     .host-ctrl-locked
-    .ch-opt:not(.active):not(.selected):hover {
+    .ch-opt:not(.active):not(.selected):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
     background: var(--surface-2);
   }
 
-  #tab-settings .host-ctrl-locked .ch-opt:not(.active):not(.selected):active {
+  #tab-settings
+    .host-ctrl-locked
+    .ch-opt:not(.active):not(.selected):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
     background: var(--surface-2);
   }
 
-  #tab-settings .host-ctrl-locked .ch-opt:active {
+  #tab-settings
+    .host-ctrl-locked
+    .ch-opt:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: none;
+  }
+
+  :where(html[data-hover-pointer])
+    #tab-settings
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
+  :where(html[data-hover-pointer])
+    #tab-settings
+    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
+  :where(html[data-hover-pointer])
+    #demo-overlay
+    .ch-opt.demo-choice[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--control-active-hover);
+  }
+
+  #tab-settings
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  #tab-settings
+    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  #demo-overlay
+    .ch-opt.demo-choice[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--control-active-press);
+  }
+
+  :where(html[data-hover-pointer])
+    #tab-settings
+    .host-ctrl-locked
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
+  :where(html[data-hover-pointer])
+    #tab-settings
+    .host-ctrl-locked
+    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--control-active);
+  }
+
+  #tab-settings
+    .host-ctrl-locked
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  #tab-settings
+    .host-ctrl-locked
+    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--control-active);
   }
 
   .ch-opt.active svg,
@@ -5009,12 +5211,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.2s;
   }
 
-  :where(html[data-hover-pointer]) .accent-action-btn:hover {
-    background: rgba(0, 122, 255, 0.12);
+  :where(html[data-hover-pointer])
+    .accent-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--accent-action-hover);
   }
 
-  .accent-action-btn:active {
-    background: rgba(0, 122, 255, 0.18);
+  .accent-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--accent-action-press);
     transform: scale(0.97);
   }
 
@@ -5065,11 +5268,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.2s;
   }
 
-  :where(html[data-hover-pointer]) .leave-session-btn:hover {
+  :where(html[data-hover-pointer])
+    .leave-session-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
     background: var(--control-danger-pill-hover);
   }
 
-  .leave-session-btn:active {
+  .leave-session-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--control-danger-pill-press);
     transform: scale(0.97);
   }
@@ -5176,12 +5380,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-break: strict;
   }
 
-  :where(html[data-hover-pointer]) .btn-copy-invite-link:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .btn-copy-invite-link:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
   }
 
-  .btn-copy-invite-link:active {
-    background: var(--surface-3);
+  .btn-copy-invite-link:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--surface-2-press);
     transform: scale(0.97);
   }
 
@@ -5198,12 +5403,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     box-shadow: none;
   }
 
-  :where(html[data-hover-pointer]) .btn-copy-invite-link[data-mode='recover']:hover {
-    background: rgba(245, 158, 11, 0.12);
+  :where(html[data-hover-pointer])
+    .btn-copy-invite-link[data-mode='recover']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--warning-tint-hover);
   }
 
-  .btn-copy-invite-link[data-mode='recover']:active {
-    background: rgba(245, 158, 11, 0.18);
+  .btn-copy-invite-link[data-mode='recover']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--warning-tint-press);
   }
 
   .btn-copy-invite-link[data-mode='recovering'] {
@@ -6110,12 +6320,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.18s ease;
   }
 
-  :where(html[data-hover-pointer]) .account-google-button:hover {
-    background: #f2f2f2;
-  }
-
-  .account-google-button:active {
-    transform: scale(0.98);
+  :where(html[data-hover-pointer])
+    .account-google-button:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--google-button-hover);
   }
 
   html[data-theme='light'] .account-google-button {
@@ -6123,8 +6332,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: #e3e3e3;
   }
 
-  :where(html[data-hover-pointer])[data-theme='light'] .account-google-button:hover {
-    background: #1f1f20;
+  :where(html[data-hover-pointer])[data-theme='light']
+    .account-google-button:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--google-button-hover);
+  }
+
+  .account-google-button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    transform: scale(0.98);
+    background: var(--google-button-press);
+  }
+
+  html[data-theme='light']
+    .account-google-button:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--google-button-press);
   }
 
   .account-google-mark,
@@ -7234,8 +7458,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .dialog-secondary {
-    /* The pill holds its hover and press layer (below) in its own stacking
-       context. */
+    /* Keep the existing stacking context for stable idle label rendering. */
     position: relative;
     isolation: isolate;
     border: 1px solid var(--glass-border);
@@ -7252,13 +7475,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     min-width: 100px;
     transition:
       background-color 0.18s ease,
+      border-color 0.18s ease,
       transform 0.2s,
       box-shadow 0.2s;
   }
 
   /* Destructive secondary action (account deletion). Only the colors change:
      the label reads the danger role, and the surface keeps the 9.0.18 tint.
-     Size, label role, the press scale and the hover and press layer stay the
+     Size, label role, and the press scale stay the
      shared secondary action's, the same as Sign out beside it. */
   .dialog-secondary.dialog-danger {
     border-color: transparent;
@@ -7270,14 +7494,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       box-shadow 0.2s;
   }
 
-  .dialog-secondary:not(:disabled):not([aria-disabled='true']):active {
-    transform: scale(0.97);
-    box-shadow: none;
-  }
-
   .dialog-primary {
-    /* The pill holds its hover and press layer (below) in its own stacking
-       context. */
+    /* Keep the existing stacking context for stable idle label rendering. */
     position: relative;
     isolation: isolate;
     border: none;
@@ -7292,7 +7510,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: var(--button-label-letter-spacing);
     cursor: pointer;
     min-width: 100px;
-    transition: transform 0.2s;
+    transition:
+      background-color 0.18s ease,
+      transform 0.2s;
   }
 
   /* At 360px and below dialog pills take 24px side padding instead of 28px,
@@ -7306,14 +7526,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  .dialog-primary:not(:disabled):not([aria-disabled='true']):active {
+  .dialog-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.97);
   }
 
   /* A primary action that leaves the session (dialog.ts tone 'danger': the
      leave confirmation and the host-unresponsive offer) takes account
      deletion's colors (owner decision 2026-10-29). Only the colors change:
-     size, label role, the press scale and the hover and press layer stay the
+     size, label role, and the press scale stay the
      primary action's. */
   .dialog-primary.dialog-danger {
     background: var(--control-danger-dialog);
@@ -7323,16 +7543,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.2s;
   }
 
-  /* Every dialog pill, grey, red or blue, keeps its resting surface under a
-     mouse hover and a press and shows one thin layer of its own label colour
-     over it instead: 8% on hover, 12% on press (owner decision 2026-12-10;
-     before, Sign out stepped to --surface-3, account deletion and the red
-     leave action to darker tints, and the blue Close did not change). More
-     contrast presses at 8% too (--dialog-pill-layer-press), as at 12% the
-     red labels fell to 4.33:1 in dark, below the 4.5:1 it keeps. The
-     layer adds no colour value of its own. In the pill's stacking context
-     its z-index -1 puts it above the pill's background and below the label.
-     Physical edges rather than inset keep it on TV engines without inset. */
+  /* Keep this invisible layer and the pill stacking context. Removing
+     them changes idle label rasterization in Chromium. */
   .dialog-primary::before,
   .dialog-secondary::before {
     content: '';
@@ -7349,28 +7561,57 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: opacity 0.18s ease;
   }
 
-  /* A secondary pill keeps a 1px border, transparent in the default
-     palettes, so its surface shows through it. A 1px ring of the layer
-     covers the border as well, so the whole pill changes and no resting ring
-     is left at the edge. A spread shadow, unlike a larger box, leaves the
-     pill's scroll size alone, which label overflow checks read. */
+  :where(html[data-hover-pointer])
+    .dialog-primary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--primary-filled-hover);
+  }
+
+  .dialog-primary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--primary-filled-press);
+  }
+
+  /* Keep the existing invisible border ring without changing the scroll size. */
   .dialog-secondary::before {
     box-shadow: 0 0 0 1px currentColor;
   }
 
-  /* A pill that cannot be used keeps its layer clear, as it keeps its size. */
   :where(html[data-hover-pointer])
-    .dialog-primary:not(:disabled):not([aria-disabled='true']):hover::before,
-  :where(html[data-hover-pointer])
-    .dialog-secondary:not(:disabled):not([aria-disabled='true']):hover::before {
-    opacity: var(--dialog-pill-layer-hover);
+    .dialog-secondary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
+    border-color: var(--surface-2-hover);
   }
 
-  /* After the hover rule with the same specificity, so a hovered press shows
-     the press layer. Not gated, so a finger's press shows it too. */
-  .dialog-primary:not(:disabled):not([aria-disabled='true']):active::before,
-  .dialog-secondary:not(:disabled):not([aria-disabled='true']):active::before {
-    opacity: var(--dialog-pill-layer-press);
+  .dialog-secondary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    transform: scale(0.97);
+    box-shadow: none;
+    background: var(--surface-2-press);
+    border-color: var(--surface-2-press);
+  }
+
+  :where(html[data-hover-pointer])
+    .dialog-secondary.dialog-danger:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover,
+  :where(html[data-hover-pointer])
+    .dialog-primary.dialog-danger:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--control-danger-dialog-hover);
+    border-color: transparent;
+  }
+
+  .dialog-secondary.dialog-danger:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active,
+  .dialog-primary.dialog-danger:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--control-danger-dialog-press);
+    border-color: transparent;
   }
 
   /* Dark theme toast */
@@ -7661,6 +7902,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     order: 2;
   }
 
+  :where(html[data-hover-pointer])
+    .ob-dot:not(.active):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--surface-3-hover);
+  }
+
+  .ob-dot:not(.active):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--surface-3-press);
+  }
+
+  :where(html[data-hover-pointer])
+    .ob-dot.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--primary-hover);
+  }
+
+  .ob-dot.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--primary-press);
+  }
+
   .ob-nav-next {
     order: 3;
   }
@@ -7764,12 +8023,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background 0.2s;
   }
 
-  :where(html[data-hover-pointer]) .btn-ob-icon:not(:disabled):not([aria-disabled='true']):hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .btn-ob-icon:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
   }
 
-  .btn-ob-icon:not(:disabled):not([aria-disabled='true']):active {
-    background: var(--surface-3);
+  .btn-ob-icon:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--surface-2-press);
     transform: scale(0.97);
   }
 
@@ -8032,14 +8292,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.2s ease;
   }
 
-  :where(html[data-hover-pointer]) .setup-qr-scan-button:not(:disabled):hover,
+  :where(html[data-hover-pointer])
+    .setup-qr-scan-button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
   :where(html:not([data-keyboard-navigation='off'])) .setup-qr-scan-button:focus-visible {
-    background: var(--surface-2);
+    background: var(--setup-tile-hover);
     color: var(--primary);
-  }
-
-  .setup-qr-scan-button:active {
-    transform: scale(0.98);
   }
 
   .setup-qr-scan-button:disabled {
@@ -8080,6 +8337,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .setup-qr-scan-button[hidden],
   .setup-qr-camera[hidden] {
     display: none;
+  }
+
+  .setup-qr-scan-button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    transform: scale(0.98);
+    background: var(--setup-tile-press);
   }
 
   .setup-qr-camera > video {
@@ -8177,14 +8439,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 100%;
   }
 
-  #setup-role-grid .ch-opt:active {
+  #setup-role-grid
+    .ch-opt:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.97);
-    background: var(--surface-3);
   }
 
   #setup-role-grid .ch-opt.selected {
     background: rgba(var(--primary-rgb), 0.08);
     border-color: rgba(var(--primary-rgb), 0.75);
+  }
+
+  :where(html[data-hover-pointer])
+    #setup-role-grid
+    .ch-opt:not(.selected):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--surface-2-hover);
+  }
+
+  #setup-role-grid
+    .ch-opt:not(.selected):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--surface-2-press);
   }
 
   .setup-graphic-svg {
@@ -8293,17 +8570,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   :where(html[data-hover-pointer])
-    .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):hover {
-    background: var(--surface-3);
+    .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
   }
 
-  .btn-ob-primary:not(:disabled):not([aria-disabled='true']):active,
-  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):active {
+  .btn-ob-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.97);
   }
 
-  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):active {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .btn-ob-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--primary-filled-hover);
+  }
+
+  .btn-ob-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--primary-filled-press);
+  }
+
+  .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--surface-2-press);
   }
 
   /* Minimalist Room Diagram */
@@ -9004,12 +9290,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 4px 10px;
   }
 
-  :where(html[data-hover-pointer]) .chat-preview-btn:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--play-action-surface-hover);
   }
 
-  .chat-preview-btn:active {
-    background: var(--surface-3);
+  .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--play-action-surface-press);
     transform: scale(0.97);
   }
 
@@ -9409,8 +9696,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: translate(-50%, 0);
   }
 
-  :where(html[data-hover-pointer]) .chat-scroll-down-btn:hover {
-    background-color: var(--text-main);
+  :where(html[data-hover-pointer])
+    .chat-scroll-down-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background-color: var(--inverse-fill-hover);
     box-shadow: none;
   }
 
@@ -9419,8 +9707,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: 3px;
   }
 
-  .chat-scroll-down-btn:active {
+  .chat-scroll-down-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: translate(-50%, 0) scale(0.92);
+    background-color: var(--inverse-fill-press);
   }
 
   .chat-scroll-down-btn svg {
@@ -9615,15 +9904,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
   }
 
-  .chat-youtube-btn:active {
+  .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.97);
-    background: #d90000;
+    background: var(--youtube-filled-press);
   }
 
   /* Whisper cards share their bubble's purple surface, including when pressed. */
   .chat-bubble.whisper .chat-youtube-btn {
     background: transparent;
     color: var(--text-main);
+  }
+  .chat-bubble.whisper
+    .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: transparent;
+  }
+  :where(html[data-hover-pointer])
+    .chat-bubble.whisper
+    .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: transparent;
+  }
+
+  :where(html[data-hover-pointer])
+    .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--youtube-filled-hover);
   }
 
   .chat-bubble.whisper .chat-yt-play-row {
@@ -9864,14 +10167,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The nudges and Reset hover on the surface their press already uses. */
-  :where(html[data-hover-pointer]) .sync-nudge-btn:hover,
-  :where(html[data-hover-pointer]) .sync-reset-btn:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .sync-nudge-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
+  :where(html[data-hover-pointer])
+    .sync-reset-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
   }
 
-  .sync-nudge-btn:active {
+  .sync-nudge-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.94);
-    background: var(--surface-3);
+    background: var(--surface-2-press);
   }
 
   /* The Reset / Done pair is an adaptive action group (index.html): 56px
@@ -9908,9 +10213,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-sub);
   }
 
-  .sync-reset-btn:active {
+  .sync-reset-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.96);
-    background: var(--surface-3);
+    background: var(--surface-2-press);
   }
 
   .sync-done-btn {
@@ -9918,9 +10223,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: white;
   }
 
-  .sync-done-btn:active {
+  :where(html[data-hover-pointer])
+    .sync-done-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--primary-filled-hover);
+  }
+
+  .sync-done-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.96);
-    opacity: 0.85;
+    opacity: 1;
+    background: var(--primary-filled-press);
   }
 
   /* Short landscape phones keep the manual sync body and its pair in view.
@@ -10583,16 +10894,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-selected);
   }
 
-  :where(html[data-hover-pointer]) .demo-role-segmented button:not([aria-pressed='true']):hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .demo-role-segmented
+    button:not([aria-pressed='true']):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--surface-2-hover);
   }
 
   /* Pressed like the chips: the hover's own step and the 0.97 shrink. */
-  .demo-role-segmented button:not([aria-pressed='true']):active {
-    background: var(--surface-3);
+  .demo-role-segmented
+    button:not([aria-pressed='true']):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--surface-2-press);
   }
 
-  .demo-role-segmented button:active {
+  .demo-role-segmented
+    button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.97);
   }
 
@@ -10601,6 +10920,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     height: 19px;
     flex: none;
     fill: currentColor;
+  }
+
+  :where(html[data-hover-pointer])
+    .demo-role-segmented
+    button[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--control-active-hover);
+  }
+
+  .demo-role-segmented
+    button[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--control-active-press);
   }
 
   /* The icon gives way whenever a label beside it would have less than 4px
@@ -10653,15 +10987,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--control-active);
   }
 
-  /* The demo exit keeps its 9.0.18 tints: --control-danger at rest and
-     --control-danger-hover on hover. Coming after the leave-session press
-     rule with the same specificity, its resting tint also holds through a
-     touch press. */
+  :where(html[data-hover-pointer])
+    .demo-large-actions
+    .accent-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--control-active-hover);
+  }
+
+  .demo-large-actions
+    .accent-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--control-active-press);
+  }
+
+  /* The demo exit uses its own red pair over the demo panel. */
   .demo-large-actions .leave-session-btn {
     background: var(--control-danger);
   }
 
-  :where(html[data-hover-pointer]) .demo-large-actions .leave-session-btn:hover {
+  :where(html[data-hover-pointer])
+    .demo-large-actions
+    .leave-session-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
     background: var(--control-danger-hover);
   }
 
@@ -10682,6 +11026,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .demo-effects-content .demo-large-actions .ch-opt.demo-choice svg {
     width: 32px;
     height: 32px;
+  }
+
+  .demo-large-actions
+    .leave-session-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--control-danger-press);
   }
 
   .demo-track-list {
@@ -10916,20 +11265,55 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
   }
 
-  /* A step you are not on hovers and presses on --surface-3. The current
-     step keeps its tint and Next keeps its blue. */
+  /* Each demo step uses the pair for its resting surface. The current
+     step keeps its blue tint, and Next keeps its filled blue. */
   :where(html[data-hover-pointer])
     .demo-step-nav
-    button:not(.demo-step-next):not(.active):not(.is-collapsing):hover {
-    background: var(--surface-3);
+    button:not(.demo-step-next):not(.active):not(.is-collapsing):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):hover {
+    background: var(--surface-2-hover);
   }
 
-  .demo-step-nav button:not(.demo-step-next):not(.active):not(.is-collapsing):active {
-    background: var(--surface-3);
+  .demo-step-nav
+    button:not(.demo-step-next):not(.active):not(.is-collapsing):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']):active {
+    background: var(--surface-2-press);
   }
 
-  .demo-step-nav button:active {
+  .demo-step-nav button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.92);
+  }
+
+  :where(html[data-hover-pointer])
+    .demo-step-nav
+    button.active:not(.is-collapsing):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--control-active-hover);
+  }
+
+  .demo-step-nav
+    button.active:not(.is-collapsing):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--control-active-press);
+  }
+
+  :where(html[data-hover-pointer])
+    .demo-step-nav
+    .demo-step-next:not(.is-final):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--primary-filled-hover);
+  }
+
+  .demo-step-nav
+    .demo-step-next:not(.is-final):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--primary-filled-press);
   }
 
   [data-theme='light'] .demo-visual-stage::before {
@@ -11195,13 +11579,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  :where(html[data-hover-pointer]) #media-source-overlay .file-select-btn-large:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    #media-source-overlay
+    .file-select-btn-large:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+      .unsupported
+    ):hover {
+    background: var(--surface-2-hover);
   }
 
-  #media-source-overlay .file-select-btn-large:active {
+  #media-source-overlay
+    .file-select-btn-large:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+      .unsupported
+    ):active {
     transform: scale(0.97);
-    background: var(--surface-3);
+    background: var(--surface-2-press);
   }
 
   /* Large File Select Button */
@@ -11238,14 +11629,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: start;
   }
 
-  :where(html[data-hover-pointer]) .file-select-btn:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+      .unsupported
+    ):hover {
+    background: var(--play-action-surface-hover);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 
-  .file-select-btn:active {
-    background: var(--surface-3);
+  .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+      .unsupported
+    ):active {
+    background: var(--play-action-surface-press);
     color: var(--text-main);
     transform: scale(0.97);
   }
@@ -11412,28 +11808,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Light Mode — hover/active for surface-2 buttons */
-  :where(html[data-hover-pointer])[data-theme='light'] .chat-preview-btn:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .file-select-btn:hover {
-    background: #f0f0f0;
+  :where(html[data-hover-pointer])[data-theme='light']
+    .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
+  :where(html[data-hover-pointer])[data-theme='light']
+    .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+      .unsupported
+    ):hover {
+    background: var(--play-action-surface-hover);
   }
 
-  [data-theme='light'] .chat-preview-btn:active,
-  [data-theme='light'] .file-select-btn:active {
-    background: #e8e8e8;
+  [data-theme='light']
+    .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  [data-theme='light']
+    .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+      .unsupported
+    ):active {
+    background: var(--play-action-surface-press);
   }
 
-  /* The invite pill rests on the grey --surface-2, where #f0f0f0 showed no
-     change, so it hovers and presses on --surface-3 like the other grey
-     pills in light too. Expiry keeps the copy look (owner decision
-     2026-10-24). */
-  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='copy']:hover,
-  :where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='expired']:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    #media-source-overlay
+    .file-select-btn[aria-disabled='true']:hover {
+    background: var(--play-action-surface);
+    transform: none;
+    box-shadow: none;
   }
 
-  [data-theme='light'] .btn-copy-invite-link[data-mode='copy']:active,
-  [data-theme='light'] .btn-copy-invite-link[data-mode='expired']:active {
-    background: var(--surface-3);
+  #media-source-overlay .file-select-btn[aria-disabled='true']:active {
+    background: var(--play-action-surface);
+    color: var(--text-sub);
+    transform: none;
   }
 
   #btn-sync svg,
@@ -11506,14 +11910,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: none;
   }
 
-  :where(html[data-hover-pointer]) #btn-sync:hover,
-  :where(html[data-hover-pointer]) #btn-media-source:hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    #btn-sync:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
+  :where(html[data-hover-pointer])
+    #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--play-action-surface-hover);
   }
 
-  #btn-sync:active,
-  #btn-media-source:active {
-    background: var(--surface-3);
+  #btn-sync:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--play-action-surface-press);
     transform: scale(0.97);
   }
 
@@ -11569,16 +11975,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* ─── Accessibility: Reduced Motion ─────────────────────────── */
   @media (prefers-reduced-motion: reduce) {
-    :where(html[data-hover-pointer]) #media-source-overlay .file-select-btn:hover {
+    :where(html[data-hover-pointer])
+      #media-source-overlay
+      .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+        .unsupported
+      ):hover {
       transform: none;
     }
 
-    /* A press still shrinks like every other pill, at once. Its two :not()
-       checks lift it above the hover cancel above (1,4,0 over 1,2,0), so a
-       mouse press shrinks as a finger's does; a share that is getting ready
-       (aria-disabled) and an option this device cannot use (.unsupported)
-       stay still. */
-    #media-source-overlay .file-select-btn:not([aria-disabled='true']):not(.unsupported):active {
+    /* A press still shrinks at once. It follows the equally guarded hover
+       cancel, so mouse and finger presses agree. Unavailable, preparing and
+       unsupported options keep their resting size. */
+    #media-source-overlay
+      .file-select-btn:not([aria-disabled='true']):not(.unsupported):not(:disabled):not(
+        [aria-busy='true']
+      ):active {
       transform: scale(0.97);
     }
 
@@ -11838,8 +12249,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-label);
     line-height: var(--button-label-line-height);
     letter-spacing: var(--button-label-letter-spacing);
-    background: var(--primary);
+    background: var(--primary-filled);
     cursor: pointer;
+  }
+  :where(html[data-hover-pointer])
+    .bootstrap-failure
+    button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--primary-filled-hover);
+  }
+  .bootstrap-failure
+    button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    background: var(--primary-filled-press);
   }
 
   /* ─── Viewport-safe height clamps ──────────────────────────────
@@ -12548,6 +12968,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     touch-action: manipulation;
   }
 
+  :where(html[data-hover-pointer])
+    .onboarding-diagnostics-action:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--diagnostics-action-hover);
+  }
+
+  .onboarding-diagnostics-action:not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--diagnostics-action-press);
+  }
+
   .onboarding-diagnostics-action:disabled {
     opacity: 0.45;
   }
@@ -12646,31 +13079,40 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --range-fill-idle: rgba(255, 255, 255, 0.9);
     --range-fill-active: #ffffff;
     --play-fab-bg-idle: rgba(255, 255, 255, 0.96);
-    --play-fab-bg-active: #ffffff;
+    --play-fab-bg-active: var(--play-fab-bg-press);
     --play-fab-bg-disabled: rgba(255, 255, 255, 0.45);
     --control-active: rgba(var(--primary-rgb), 0.28);
     --control-danger: rgba(176, 0, 32, 0.24);
-    --control-danger-hover: rgba(176, 0, 32, 0.34);
+    --control-danger-hover: rgba(176, 0, 32, 0.323);
     /* Leave session and stop sharing read the high-contrast tints (light
        high contrast sets lighter ones), pressed like hovered, so their
        labels keep 4.5:1. */
     --control-danger-pill: var(--control-danger);
-    --control-danger-pill-hover: var(--control-danger-hover);
-    --control-danger-pill-press: var(--control-danger-hover);
-    /* Account deletion keeps the resting high-contrast tint on hover and
-       press. */
+    --control-danger-pill-hover: rgba(176, 0, 32, 0.31);
+    --control-danger-pill-press: var(--control-danger-pill-hover);
     --control-danger-dialog: var(--control-danger);
-    --control-danger-dialog-hover: var(--control-danger);
-    --control-danger-dialog-press: var(--control-danger);
-    /* A pressed dialog pill shows its hover layer, so every dialog pill
-       label keeps 4.5:1 here (the red ones fell to 4.33:1 in dark at the
-       12% press). */
-    --dialog-pill-layer-press: var(--dialog-pill-layer-hover);
+    --control-danger-dialog-hover: rgba(176, 0, 32, 0.323);
+    --control-danger-dialog-press: var(--control-danger-dialog-hover);
     --glass-bg: var(--surface-1);
     --glass-border: #262626;
     --scrollbar-thumb: rgba(255, 255, 255, 0.65);
     --scrollbar-thumb-hover: rgba(255, 255, 255, 0.85);
     --scrollbar-thumb-active: #ffffff;
+    --surface-2-hover: #262626;
+    --surface-3-hover: #555555;
+    --primary-filled-hover: #0e50b2;
+    --primary-hover: #99beff;
+    --danger-filled-hover: #ae1726;
+    --youtube-filled-hover: #ae1726;
+    --inverse-fill-hover: #f5f5f5;
+    --setup-tile-hover: #1f1f1f;
+    --control-active-hover: rgba(var(--primary-rgb), 0.322);
+    --accent-action-hover: rgba(0, 122, 255, 0.152);
+    --warning-tint-hover: rgba(245, 158, 11, 0.122);
+    --play-fab-bg-hover: #ffffff;
+    --switch-on-hover: rgba(var(--primary-rgb), 0.22);
+    --google-button-hover: #f5f5f5;
+    --diagnostics-action-hover: rgba(255, 255, 255, 0.129);
   }
 
   html[data-theme='light'][data-contrast='more'] {
@@ -12685,20 +13127,37 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Lighter than the dark high-contrast tints so #a4001d keeps 4.5:1 on
        them, at rest and on hover. */
     --control-danger: rgba(176, 0, 32, 0.16);
-    --control-danger-hover: rgba(176, 0, 32, 0.24);
+    --control-danger-hover: rgba(176, 0, 32, 0.212);
     --text-main: #000000;
     --text-sub: #111111;
     --text-muted: #333333;
     --range-fill-idle: rgba(0, 0, 0, 0.88);
     --range-fill-active: #000000;
     --play-fab-bg-idle: rgba(0, 0, 0, 0.94);
-    --play-fab-bg-active: #000000;
+    --play-fab-bg-active: var(--play-fab-bg-press);
     --play-fab-bg-disabled: rgba(0, 0, 0, 0.42);
     --glass-bg: var(--surface-1);
     --glass-border: #d4d6d8;
     --scrollbar-thumb: rgba(0, 0, 0, 0.65);
     --scrollbar-thumb-hover: rgba(0, 0, 0, 0.85);
     --scrollbar-thumb-active: #000000;
+    --surface-2-hover: #cacaca;
+    --surface-3-hover: #9f9f9f;
+    --primary-filled-hover: #003f99;
+    --primary-hover: #003f99;
+    --danger-filled-hover: #950019;
+    --youtube-filled-hover: #950019;
+    --inverse-fill-hover: #0b0b0b;
+    --setup-tile-hover: #d1d1d1;
+    --control-danger-pill-hover: rgba(176, 0, 32, 0.213);
+    --control-danger-dialog-hover: rgba(176, 0, 32, 0.212);
+    --control-active-hover: rgba(var(--primary-rgb), 0.226);
+    --accent-action-hover: rgba(0, 122, 255, 0.151);
+    --warning-tint-hover: rgba(245, 158, 11, 0.208);
+    --play-fab-bg-hover: rgba(0, 0, 0, 0.98);
+    --switch-on-hover: rgba(var(--primary-rgb), 0.235);
+    --google-button-hover: #0b0b0c;
+    --diagnostics-action-hover: rgba(255, 255, 255, 0.065);
   }
 
   html[data-contrast='more'] :is(.tab-action-btn.active, .tab-action-btn.active-one) {
@@ -12783,26 +13242,40 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --range-fill-idle: rgba(255, 255, 255, 0.9);
       --range-fill-active: #ffffff;
       --play-fab-bg-idle: rgba(255, 255, 255, 0.96);
-      --play-fab-bg-active: #ffffff;
+      --play-fab-bg-active: var(--play-fab-bg-press);
       --play-fab-bg-disabled: rgba(255, 255, 255, 0.45);
       --control-active: rgba(var(--primary-rgb), 0.28);
       --control-danger: rgba(176, 0, 32, 0.24);
-      --control-danger-hover: rgba(176, 0, 32, 0.34);
+      --control-danger-hover: rgba(176, 0, 32, 0.323);
       /* Leave session and stop sharing read the high-contrast tints (light
          high contrast sets lighter ones), pressed like hovered, so their
          labels keep 4.5:1. */
       --control-danger-pill: var(--control-danger);
-      --control-danger-pill-hover: var(--control-danger-hover);
-      --control-danger-pill-press: var(--control-danger-hover);
+      --control-danger-pill-hover: rgba(176, 0, 32, 0.31);
+      --control-danger-pill-press: var(--control-danger-pill-hover);
       --control-danger-dialog: var(--control-danger);
-      --control-danger-dialog-hover: var(--control-danger);
-      --control-danger-dialog-press: var(--control-danger);
-      --dialog-pill-layer-press: var(--dialog-pill-layer-hover);
+      --control-danger-dialog-hover: rgba(176, 0, 32, 0.323);
+      --control-danger-dialog-press: var(--control-danger-dialog-hover);
       --glass-bg: var(--surface-1);
       --glass-border: #262626;
       --scrollbar-thumb: rgba(255, 255, 255, 0.65);
       --scrollbar-thumb-hover: rgba(255, 255, 255, 0.85);
       --scrollbar-thumb-active: #ffffff;
+      --surface-2-hover: #262626;
+      --surface-3-hover: #555555;
+      --primary-filled-hover: #0e50b2;
+      --primary-hover: #99beff;
+      --danger-filled-hover: #ae1726;
+      --youtube-filled-hover: #ae1726;
+      --inverse-fill-hover: #f5f5f5;
+      --setup-tile-hover: #1f1f1f;
+      --control-active-hover: rgba(var(--primary-rgb), 0.322);
+      --accent-action-hover: rgba(0, 122, 255, 0.152);
+      --warning-tint-hover: rgba(245, 158, 11, 0.122);
+      --play-fab-bg-hover: #ffffff;
+      --switch-on-hover: rgba(var(--primary-rgb), 0.22);
+      --google-button-hover: #f5f5f5;
+      --diagnostics-action-hover: rgba(255, 255, 255, 0.129);
     }
 
     html[data-theme='light']:not([data-contrast='normal']) {
@@ -12815,20 +13288,37 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --primary-rgb: 0, 71, 168;
       --danger-foreground: #a4001d;
       --control-danger: rgba(176, 0, 32, 0.16);
-      --control-danger-hover: rgba(176, 0, 32, 0.24);
+      --control-danger-hover: rgba(176, 0, 32, 0.212);
       --text-main: #000000;
       --text-sub: #111111;
       --text-muted: #333333;
       --range-fill-idle: rgba(0, 0, 0, 0.88);
       --range-fill-active: #000000;
       --play-fab-bg-idle: rgba(0, 0, 0, 0.94);
-      --play-fab-bg-active: #000000;
+      --play-fab-bg-active: var(--play-fab-bg-press);
       --play-fab-bg-disabled: rgba(0, 0, 0, 0.42);
       --glass-bg: var(--surface-1);
       --glass-border: #d4d6d8;
       --scrollbar-thumb: rgba(0, 0, 0, 0.65);
       --scrollbar-thumb-hover: rgba(0, 0, 0, 0.85);
       --scrollbar-thumb-active: #000000;
+      --surface-2-hover: #cacaca;
+      --surface-3-hover: #9f9f9f;
+      --primary-filled-hover: #003f99;
+      --primary-hover: #003f99;
+      --danger-filled-hover: #950019;
+      --youtube-filled-hover: #950019;
+      --inverse-fill-hover: #0b0b0b;
+      --setup-tile-hover: #d1d1d1;
+      --control-danger-pill-hover: rgba(176, 0, 32, 0.213);
+      --control-danger-dialog-hover: rgba(176, 0, 32, 0.212);
+      --control-active-hover: rgba(var(--primary-rgb), 0.226);
+      --accent-action-hover: rgba(0, 122, 255, 0.151);
+      --warning-tint-hover: rgba(245, 158, 11, 0.208);
+      --play-fab-bg-hover: rgba(0, 0, 0, 0.98);
+      --switch-on-hover: rgba(var(--primary-rgb), 0.235);
+      --google-button-hover: #0b0b0c;
+      --diagnostics-action-hover: rgba(255, 255, 255, 0.065);
     }
 
     html:not([data-contrast='normal']) :is(.tab-action-btn.active, .tab-action-btn.active-one) {
@@ -13452,14 +13942,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         transform 0.2s;
     }
 
-    :where(html[data-hover-pointer]) #btn-close-media-popup:hover {
-      background: var(--surface-3);
+    :where(html[data-hover-pointer])
+      #btn-close-media-popup:not(:disabled):not([aria-disabled='true']):not(
+        [aria-busy='true']
+      ):hover {
+      background: var(--surface-2-hover);
       color: var(--text-main);
     }
 
     /* A press shows the hover look as well, which a finger never has. */
-    #btn-close-media-popup:active {
-      background: var(--surface-3);
+    #btn-close-media-popup:not(:disabled):not([aria-disabled='true']):not(
+        [aria-busy='true']
+      ):active {
+      background: var(--surface-2-press);
       color: var(--text-main);
     }
 
@@ -14059,6 +14554,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   body.has-fake-fullscreen header {
     display: none;
   }
+
+  :where(html[data-hover-pointer])
+    .tab-action-btn.active:not([aria-disabled='true']):not(:disabled):not(
+      [aria-busy='true']
+    ):hover::before,
+  :where(html[data-hover-pointer])
+    .tab-action-btn.active-one:not([aria-disabled='true']):not(:disabled):not(
+      [aria-busy='true']
+    ):hover::before {
+    background: var(--primary-hover);
+  }
+
+  .tab-action-btn.active:not([aria-disabled='true']):not(:disabled):not(
+      [aria-busy='true']
+    ):active::before,
+  .tab-action-btn.active-one:not([aria-disabled='true']):not(:disabled):not(
+      [aria-busy='true']
+    ):active::before {
+    background: var(--primary-press);
+  }
 }
 
 /* Intentional important guards only: inert fallback, the hold of a pressed custom scrollbar on its scroller, bootstrap recovery and reduced motion. Ordinary layout and decoration never enter this layer. */
@@ -14133,6 +14648,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --scrollbar-thumb: CanvasText !important;
     --scrollbar-thumb-hover: Highlight !important;
     --scrollbar-thumb-active: Highlight !important;
+    --surface-2-hover: ButtonFace !important;
+    --surface-3-hover: ButtonFace !important;
+    --play-action-surface-hover: var(--play-action-surface) !important;
+    --primary-filled-hover: Highlight !important;
+    --primary-hover: LinkText !important;
+    --danger-filled-hover: Highlight !important;
+    --youtube-filled-hover: Highlight !important;
+    --inverse-fill-hover: CanvasText !important;
+    --setup-tile-hover: color-mix(in srgb, var(--surface-2) 76%, transparent) !important;
+    --control-danger-hover: var(--control-danger) !important;
+    --control-danger-pill-hover: var(--control-danger-pill) !important;
+    --control-danger-dialog-hover: var(--control-danger-dialog) !important;
+    --control-active-hover: var(--control-active) !important;
+    --accent-action-hover: rgba(0, 122, 255, 0.08) !important;
+    --warning-tint-hover: rgba(245, 158, 11, 0.08) !important;
+    --play-fab-bg-hover: ButtonFace !important;
+    --switch-on-hover: rgba(var(--primary-rgb), 0.18) !important;
+    --google-button-hover: ButtonFace !important;
+    --diagnostics-action-hover: ButtonFace !important;
   }
 
   :is(button, [role='button'], [role='switch'], [role='tab']) {

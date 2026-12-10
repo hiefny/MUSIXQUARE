@@ -243,13 +243,13 @@ describe('public design-system page contract', () => {
       '--youtube-filled': '#ff0033',
       '--control-active': 'rgba(var(--primary-rgb), 0.13)',
       '--control-danger': 'rgba(255, 59, 48, 0.09)',
-      '--control-danger-hover': 'rgba(255, 59, 48, 0.13)',
+      '--control-danger-hover': 'rgba(255, 59, 48, 0.16)',
       '--control-danger-pill': 'rgba(255, 59, 48, 0.08)',
-      '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.12)',
-      '--control-danger-pill-press': 'rgba(255, 59, 48, 0.18)',
+      '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.141)',
+      '--control-danger-pill-press': 'var(--control-danger-pill-hover)',
       '--control-danger-dialog': 'rgba(239, 68, 68, 0.1)',
-      '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.16)',
-      '--control-danger-dialog-press': 'rgba(239, 68, 68, 0.2)',
+      '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.173)',
+      '--control-danger-dialog-press': 'var(--control-danger-dialog-hover)',
     } as const;
 
     const advertisedTokens = [...designDocument.querySelectorAll('.tokens .tok')].map((token) =>
@@ -1576,16 +1576,15 @@ describe('public design-system page contract', () => {
   });
 
   it('mirrors the danger foreground and the destructive tints of every palette', () => {
-    // Owner decision (2026-10-27, evening): the default palettes keep the red
-    // and destructive tints of 9.0.18; only high contrast darkens the red, and
-    // its tints keep #a4001d at 4.5:1. The leave-session and stop-sharing pill
-    // tints take the high-contrast tints there. Account deletion keeps its
-    // 9.0.18 tints in the default palettes (late evening) and the resting
-    // high-contrast tint at rest, on hover and on press.
+    // The public page follows the app in both themes, including OS contrast.
     const appStylesheet = readFileSync(resolve('css/style.css'), 'utf8');
     const block = (stylesheet: string, selector: string): string => {
       const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-      const blocks = [...stylesheet.matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'gu'))];
+      const blocks = [
+        ...stylesheet
+          .replace(/\/\*[\s\S]*?\*\//gu, '')
+          .matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'gu')),
+      ];
       expect(blocks.length, selector).toBeGreaterThan(0);
       return blocks.map((match) => match[1]).join('\n');
     };
@@ -1594,51 +1593,32 @@ describe('public design-system page contract', () => {
         customPropertyValue(block(stylesheet, "html[data-theme='light']"), '--danger-foreground'),
       ).toBeUndefined();
     }
-    const highContrastPills = {
-      '--control-danger-pill': 'var(--control-danger)',
-      '--control-danger-pill-hover': 'var(--control-danger-hover)',
-      '--control-danger-pill-press': 'var(--control-danger-hover)',
-      '--control-danger-dialog': 'var(--control-danger)',
-      '--control-danger-dialog-hover': 'var(--control-danger)',
-      '--control-danger-dialog-press': 'var(--control-danger)',
-    };
-    const expected: Array<[string, Record<string, string>]> = [
-      [
-        "html[data-theme='light']",
-        {
-          '--control-danger': 'rgba(255, 59, 48, 0.075)',
-          '--control-danger-hover': 'rgba(255, 59, 48, 0.11)',
-        },
-      ],
-      ["html[data-contrast='more']", highContrastPills],
-      ["html:not([data-contrast='normal'])", highContrastPills],
-      [
-        "html[data-theme='light'][data-contrast='more']",
-        {
-          '--danger-foreground': '#a4001d',
-          '--control-danger': 'rgba(176, 0, 32, 0.16)',
-          '--control-danger-hover': 'rgba(176, 0, 32, 0.24)',
-        },
-      ],
-      [
-        "html[data-theme='light']:not([data-contrast='normal'])",
-        {
-          '--danger-foreground': '#a4001d',
-          '--control-danger': 'rgba(176, 0, 32, 0.16)',
-          '--control-danger-hover': 'rgba(176, 0, 32, 0.24)',
-        },
-      ],
+    const selectors = [
+      ':root',
+      "html[data-theme='light']",
+      "html[data-contrast='more']",
+      "html:not([data-contrast='normal'])",
+      "html[data-theme='light'][data-contrast='more']",
+      "html[data-theme='light']:not([data-contrast='normal'])",
     ];
-    for (const [selector, tokens] of expected) {
-      for (const [token, value] of Object.entries(tokens)) {
-        expect(
-          customPropertyValue(block(appStylesheet, selector), token),
-          `${selector} ${token}`,
-        ).toBe(value);
-        expect(
-          customPropertyValue(block(designTokenStylesheet, selector), token),
-          `${selector} ${token} public mirror`,
-        ).toBe(value);
+    const tokens = [
+      '--danger-foreground',
+      '--control-danger',
+      '--control-danger-hover',
+      '--control-danger-pill',
+      '--control-danger-pill-hover',
+      '--control-danger-pill-press',
+      '--control-danger-dialog',
+      '--control-danger-dialog-hover',
+      '--control-danger-dialog-press',
+    ];
+    for (const selector of selectors) {
+      const app = block(appStylesheet, selector);
+      const mirror = block(designTokenStylesheet, selector);
+      for (const token of tokens) {
+        expect(customPropertyValue(mirror, token), selector + ' ' + token).toBe(
+          customPropertyValue(app, token),
+        );
       }
     }
     const tokenRows = Object.fromEntries(
@@ -1648,9 +1628,13 @@ describe('public design-system page contract', () => {
       ]),
     );
     expect(tokenRows['--danger-foreground']).toBe('#ff3b30');
-    expect(tokenRows['--control-danger-hover']).toBe('red 13% / 11%');
-    expect(tokenRows['--control-danger-pill-*']).toBe('red 8% / 12% / 18%');
-    expect(tokenRows['--control-danger-dialog-*']).toBe('danger-filled 10% / 16% / 20%');
+    expect(tokenRows['--control-danger-hover']).toBe('red 16% / 14.9%');
+    expect(tokenRows['--control-danger-pill-*']).toBe(
+      'rest 8%; hover/press 14.1% dark, 15.1% light',
+    );
+    expect(tokenRows['--control-danger-dialog-*']).toBe(
+      'rest 10%; hover/press 17.3% dark, 16.9% light',
+    );
   });
 
   it('describes filled icons as the default and exposes a deliberate stroke exception', () => {

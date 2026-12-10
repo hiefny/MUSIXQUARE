@@ -132,10 +132,10 @@ describe('OS contrast accessibility styles', () => {
     expect(css).toContain("html[data-theme='light']:not([data-contrast='normal'])");
     expect(css).not.toContain("html[data-theme='light']:not([data-contrast='normal']) body");
     expect(manualCss).toMatch(
-      /html\[data-contrast='more'\]\s*\{[^}]*--control-active:\s*rgba\(var\(--primary-rgb\), 0\.28\);[^}]*--control-danger:\s*rgba\(176, 0, 32, 0\.24\);[^}]*--control-danger-hover:\s*rgba\(176, 0, 32, 0\.34\);/u,
+      /html\[data-contrast='more'\]\s*\{[^}]*--control-active:\s*rgba\(var\(--primary-rgb\), 0\.28\);[^}]*--control-danger:\s*rgba\(176, 0, 32, 0\.24\);[^}]*--control-danger-hover:\s*rgba\(176, 0, 32, 0\.323\);/u,
     );
     expect(prefersCss).toMatch(
-      /html:not\(\[data-contrast='normal'\]\)\s*\{[^}]*--control-active:\s*rgba\(var\(--primary-rgb\), 0\.28\);[^}]*--control-danger:\s*rgba\(176, 0, 32, 0\.24\);[^}]*--control-danger-hover:\s*rgba\(176, 0, 32, 0\.34\);/u,
+      /html:not\(\[data-contrast='normal'\]\)\s*\{[^}]*--control-active:\s*rgba\(var\(--primary-rgb\), 0\.28\);[^}]*--control-danger:\s*rgba\(176, 0, 32, 0\.24\);[^}]*--control-danger-hover:\s*rgba\(176, 0, 32, 0\.323\);/u,
     );
     expect(coreCss).toMatch(
       /\.demo-step-nav \.demo-step-next:not\(\.is-final\)\s*\{(?=[^}]*background:\s*var\(--primary-filled\);)(?=[^}]*border-color:\s*transparent;)(?=[^}]*color:\s*#fff;)[^}]*\}/u,

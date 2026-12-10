@@ -2833,20 +2833,17 @@ describe('optional account UI', () => {
       stylesheet.match(/\.account-dialog-login-close\.dialog-primary\s*\{([^}]*)\}/)?.[1] ?? '';
     const accountCloseRules =
       stylesheet.match(/\.account-dialog-account-close\s*\{([^}]*)\}/)?.[1] ?? '';
-    // Account deletion is the shared secondary action with a color-only
-    // danger modifier, not a one-off button. Its surface keeps the 9.0.18
-    // tint at rest, and a hover and a press keep it too: like every dialog
-    // pill it only adds the layer of its label colour
-    // (button-state-model.test.ts), so it has no hover or press surface.
+    // Account deletion shares the secondary pill and its size. The danger
+    // modifier supplies the resting, hover and press colours.
     const secondaryRules = stylesheet.match(/^\s{2}\.dialog-secondary\s*\{([^}]*)\}/m)?.[1] ?? '';
     const deleteRules =
       stylesheet.match(/^\s{2}\.dialog-secondary\.dialog-danger\s*\{([^}]*)\}/m)?.[1] ?? '';
-    const deleteHoverRules =
-      stylesheet.match(
-        /^\s{2}:where\(html\[data-hover-pointer\]\) \.dialog-secondary\.dialog-danger:hover\s*\{([^}]*)\}/m,
-      )?.[1] ?? '';
-    const deletePressRules =
-      stylesheet.match(/^\s{2}\.dialog-secondary\.dialog-danger:active\s*\{([^}]*)\}/m)?.[1] ?? '';
+    const deleteHoverRules = stylesheet.match(
+      /:where\(html\[data-hover-pointer\]\)\s+\.dialog-secondary\.dialog-danger:not\([^{]*?:hover[^{]*\{([^}]*)\}/u,
+    )?.[1];
+    const deletePressRules = stylesheet.match(
+      /\.dialog-secondary\.dialog-danger:not\([^{}]*?:active[^{]*\{([^}]*)\}/u,
+    )?.[1];
 
     // The shared overlay owns the safe-area height bound; the browser geometry
     // checks in e2e/safe-area-layout.test.ts verify the resulting visible edges.
@@ -2905,8 +2902,8 @@ describe('optional account UI', () => {
     expect(secondaryRules).toContain('border-radius: var(--radius-pill)');
     expect(deleteRules).toContain('color: var(--danger-foreground)');
     expect(deleteRules).toContain('background: var(--control-danger-dialog)');
-    expect(deleteHoverRules).toBe('');
-    expect(deletePressRules).toBe('');
+    expect(deleteHoverRules).toContain('background: var(--control-danger-dialog-hover)');
+    expect(deletePressRules).toContain('background: var(--control-danger-dialog-press)');
     expect(deleteRules).not.toContain('grid-column: 1 / -1');
     expect(stylesheet).not.toContain('.account-delete-button');
     expect(stylesheet).toContain('@media (max-height: 350px)');

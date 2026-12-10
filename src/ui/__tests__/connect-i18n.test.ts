@@ -598,25 +598,33 @@ describe('connect signaling health status', () => {
     expect(domSource).toContain("{ id: 'signaling-recovery-overlay', cls: 'show'");
     expect(stylesheet).not.toContain(".signaling-recovery-dialog[data-state='retrying']");
     expect(stylesheet).not.toContain('.signaling-recovery-header');
-    expect(stylesheet).toContain(
-      ":where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='copy']:hover",
-    );
-    expect(stylesheet).not.toContain("[data-theme='light'] .btn-copy-invite-link:hover");
-    // Owner decision (2026-10-24): expiry keeps the neutral copy look, so it
-    // shares the copy hover and active rules at the same specificity. Hover
-    // sits behind the runtime hover gate, so touch needs no reset rule.
-    // Selectors are matched whole.
-    expect(stylesheet).not.toContain(':hover:not(:active)');
-    for (const selector of [
-      ":where(html[data-hover-pointer])[data-theme='light'] .btn-copy-invite-link[data-mode='expired']:hover",
-      "[data-theme='light'] .btn-copy-invite-link[data-mode='expired']:active",
-    ]) {
-      const expiredRules = cssRulesWithSelector(stylesheet, selector);
-      expect(expiredRules, selector).toHaveLength(1);
-      // Exactly the rules of its copy-mode twin, so the declarations match too.
-      expect(expiredRules, selector).toEqual(
-        cssRulesWithSelector(stylesheet, selector.replace("'expired'", "'copy'")),
-      );
+    // Copy and expired links share the same neutral surface in both themes.
+    const sheet = parseCss(stylesheet);
+    for (const mode of ['copy', 'expired']) {
+      const button = document.createElement('button');
+      button.className = 'btn-copy-invite-link';
+      button.dataset.mode = mode;
+      button.dataset.testState = 'true';
+      for (const [state, token] of [
+        ['hover', '--surface-2-hover'],
+        ['active', '--surface-2-press'],
+      ] as const) {
+        const backgrounds = new Set<string>();
+        sheet.walkRules((rule) => {
+          for (const selector of rule.selectors) {
+            if (!selector.includes('.btn-copy-invite-link') || !selector.includes(':' + state))
+              continue;
+            const subject = selector.slice(selector.indexOf('.btn-copy-invite-link'));
+            if (!button.matches(subject.replace(':' + state, '[data-test-state]'))) continue;
+            if (state === 'hover')
+              expect(selector).toMatch(/^:where\(html\[data-hover-pointer\]\)/u);
+            rule.walkDecls('background', (decl) => {
+              backgrounds.add(decl.value);
+            });
+          }
+        });
+        expect([...backgrounds], mode + ' ' + state).toEqual([`var(${token})`]);
+      }
     }
   });
 

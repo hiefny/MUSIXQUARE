@@ -169,14 +169,21 @@
      its half. A press shrinks the whole button like every other pill (0.97):
      the merge sizes the halves from the row, which a button's transform does
      not change. */
-  :where(html[data-hover-pointer]) .play-action-buttons :is(#btn-sync, #btn-media-source):hover {
-    background: var(--surface-3);
+  :where(html[data-hover-pointer])
+    .play-action-buttons
+    :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):hover {
+    background: var(--play-action-surface-hover);
     transform: none;
     box-shadow: none;
   }
 
-  .play-action-buttons :is(#btn-sync, #btn-media-source):active {
-    background: var(--surface-3);
+  .play-action-buttons
+    :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not(
+      [aria-busy='true']
+    ):active {
+    background: var(--play-action-surface-press);
     transform: scale(0.97);
     box-shadow: none;
   }
@@ -203,10 +210,9 @@
 
   .play-actions-row {
     --play-action-stop-foreground: var(--danger-foreground);
-    /* The pill tints of leave session. Stop grows over Sync's half while
-       Sync shrinks out of the way, so their surfaces never overlap: over the
-       canvas these give the 8% / 12% danger-over-background colors of
-       9.0.18 without an opaque mix of their own. */
+    /* Stop shares the leave pill's resting and hover tints. It grows over
+       Sync's half while Sync shrinks away, so their surfaces never overlap
+       and each tint is painted directly over the canvas. */
     --play-action-stop-surface: var(--control-danger-pill);
     --play-action-stop-hover: var(--control-danger-pill-hover);
     --play-action-shape-duration: 300ms;
@@ -310,11 +316,12 @@
      answers. */
   :where(html[data-hover-pointer])
     .play-action-buttons[data-sharing='true']:not([data-hover-locked])
-    #btn-media-source:hover {
+    #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
     background: var(--play-action-stop-hover);
   }
 
-  .play-action-buttons[data-sharing='true']:not([data-hover-locked]) #btn-media-source:active {
+  .play-action-buttons[data-sharing='true']:not([data-hover-locked])
+    #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--play-action-stop-hover);
   }
 

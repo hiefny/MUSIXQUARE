@@ -273,7 +273,7 @@ test('sharing surfaces do not acquire hover merely by expanding under a stationa
     const result = {
       stop: resolve('--play-action-stop-surface'),
       normal: resolve('--play-action-surface'),
-      hover: resolve('--surface-3'),
+      hover: resolve('--play-action-surface-hover'),
     };
     probe.remove();
     return result;

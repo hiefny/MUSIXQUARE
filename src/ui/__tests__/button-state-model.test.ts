@@ -733,13 +733,13 @@ const ROWS: readonly Row[] = [
   },
   {
     family: 'Demo play while loading (disabled)',
-    markup: `<div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>Play</button></div>`,
-    checks: [{ property: 'background', states: steady('var(--text-main)') }, STILL],
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" disabled data-target>Play</button></div></div></div>`,
+    checks: [{ property: 'background', states: steady('transparent') }, STILL],
   },
   {
-    family: 'Demo play',
-    markup: `<div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>Play</button></div>`,
-    checks: [step('var(--text-main)', 'var(--inverse-fill-hover)'), shrink(0.92)],
+    family: 'Demo play (icon only)',
+    markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>Play</button></div></div></div>`,
+    checks: [{ property: 'background', states: steady('transparent') }, shrink(0.92)],
   },
 
   // Tinted and red pills keep their own tints.
@@ -919,9 +919,10 @@ describe('one hover and press model for shaped controls', () => {
 describe('the play tab pair', () => {
   /** The one components-layer rule for this selector that sets `property`. */
   function componentRule(selector: string, property = 'transform'): Rule {
+    const normalized = selectorProcessor.processSync(selector, { lossless: false });
     const rules = SITES.filter(
       (site) =>
-        site.selector === selector &&
+        selectorProcessor.processSync(site.selector, { lossless: false }) === normalized &&
         LAYERS[site.layer] === 'components' &&
         site.declarations.some((declared) => declared.prop === property),
     ).map((site) => site.rule);
@@ -939,7 +940,11 @@ describe('the play tab pair', () => {
 
   it('presses Sync and Media at 0.97 and eases the shrink like the other pills', () => {
     expect(
-      declarations(componentRule('.play-action-buttons :is(#btn-sync, #btn-media-source):active')),
+      declarations(
+        componentRule(
+          ".play-action-buttons :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active",
+        ),
+      ),
     ).toEqual([
       'background: var(--play-action-surface-press)',
       'transform: scale(0.97)',
@@ -966,7 +971,9 @@ describe('the play tab pair', () => {
   it('never lifts Sync or Media on hover', () => {
     expect(
       declarations(
-        componentRule(`${GATE} .play-action-buttons :is(#btn-sync, #btn-media-source):hover`),
+        componentRule(
+          `${GATE} .play-action-buttons :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover`,
+        ),
       ),
     ).toEqual([
       'background: var(--play-action-surface-hover)',
@@ -1458,8 +1465,11 @@ const COLOUR_PAIRS: readonly ColourPair[] = [
   {
     name: 'setup-tile',
     rest: '',
-    markup: '<button class="setup-qr-scan-button" data-target>Scan</button>',
-    backdrops: ['var(--surface-1)'],
+    // The desktop layout moves the QR stage into the presentation panel;
+    // its canvas stays --bg, as it is inside the mobile setup card.
+    markup:
+      '<div id="setup-desktop-brand"><div id="desktop-diagram-area"><div id="setup-guest-qr-stage"><button class="setup-qr-scan-button" data-target>Scan</button></div></div></div>',
+    backdrops: ['var(--bg)'],
   },
   {
     name: 'google-button',
@@ -1472,7 +1482,7 @@ const COLOUR_PAIRS: readonly ColourPair[] = [
     markup:
       '<div class="debug-memory-overlay"><button class="onboarding-diagnostics-action" data-target>CLOSE</button></div>',
     panel: '.debug-memory-overlay',
-    labels: ['#ffffff'],
+    labels: ['#f4f4f4'],
   },
 ];
 
@@ -1515,9 +1525,13 @@ describe('hover and press colour pairs keep the same painted lightness step', ()
                 (pair.name === 'control-active' && palette === 'light more contrast');
               const direction = (palette.startsWith('light') ? -1 : 1) * (reverse ? -1 : 1);
               expect(Math.sign(delta), `${label}: direction`).toBe(direction);
-              // Near black, a 0.03 OKLCH step is barely visible. The chosen
-              // model instead uses a 3 L* floor for that explicit exception.
-              if (pair.name === 'inverse-fill' && palette === 'light more contrast') {
+              // Near black, a 0.03 OKLCH step is barely visible. These three
+              // pairs use the chosen model's 3 L* floor instead.
+              const usesLabFloor =
+                (pair.name === 'inverse-fill' && palette === 'light more contrast') ||
+                (pair.name === 'accent-action' && palette === 'dark more contrast') ||
+                (pair.name === 'play-fab-bg' && palette === 'light more contrast');
+              if (usesLabFloor) {
                 const labDelta = Math.abs(labLightness(after) - labLightness(before));
                 expect(labDelta, label).toBeGreaterThanOrEqual(2.8);
                 expect(labDelta, label).toBeLessThanOrEqual(3.3);

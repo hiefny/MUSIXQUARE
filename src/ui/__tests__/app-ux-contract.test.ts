@@ -23,7 +23,9 @@ function declarationsForSelector(selector: string): string[] {
     const selectors = (match[1] ?? '')
       .replace(/\/\*[\s\S]*?\*\//gu, '')
       .split(',')
-      .map((candidate) => candidate.replace(/\s+/gu, ' ').trim());
+      .map((candidate) =>
+        candidate.replace(/\s+/gu, ' ').replace(/\( /gu, '(').replace(/ \)/gu, ')').trim(),
+      );
     if (selectors.includes(selector)) declarations.push(match[2] ?? '');
   }
 
@@ -220,21 +222,17 @@ describe('app UX markup contract', () => {
 
     const lightChatRules = declarationsForSelector("[data-theme='light'] .chat-preview-btn");
     const lightMediaRules = declarationsForSelector("[data-theme='light'] .file-select-btn");
-    const lightChatHoverRules = declarationsForSelector(
-      ":where(html[data-hover-pointer])[data-theme='light'] .chat-preview-btn:hover",
+    const enabled = ":not(:disabled):not([aria-disabled='true']):not([aria-busy='true'])";
+    for (const button of [
+      `.chat-preview-btn${enabled}`,
+      `.file-select-btn${enabled}:not(.unsupported)`,
+    ]) {
+      const hover = declarationsForSelector(`:where(html[data-hover-pointer]) ${button}:hover`);
+      expect(hover.join(' ')).toContain('background: var(--play-action-surface-hover)');
+    }
+    expect([...lightChatRules, ...lightMediaRules].join(' ')).not.toMatch(
+      /background:\s*#fff(?:fff)?/iu,
     );
-    const lightMediaHoverRules = declarationsForSelector(
-      ":where(html[data-hover-pointer])[data-theme='light'] .file-select-btn:hover",
-    );
-    expect(lightChatHoverRules).toHaveLength(1);
-    expect(lightMediaHoverRules).toHaveLength(1);
-    const lightPlayActionRules = [
-      ...lightChatRules,
-      ...lightMediaRules,
-      ...lightChatHoverRules,
-      ...lightMediaHoverRules,
-    ].join('\n');
-    expect(lightPlayActionRules).not.toMatch(/background:\s*#fff(?:fff)?/iu);
     // Hover belongs to the runtime hover gate, so a tap leaves no latched
     // hover surface to reset on touch screens.
     expect(appStylesheet).not.toContain(':hover:not(:active)');

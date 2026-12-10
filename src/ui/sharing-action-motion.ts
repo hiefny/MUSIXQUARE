@@ -110,7 +110,7 @@ export function createSharingActionMotion(
             ? 'var(--play-action-stop-hover)'
             : 'var(--play-action-stop-surface)'
           : lockedMediaHover
-            ? 'var(--surface-3)'
+            ? 'var(--play-action-surface-hover)'
             : 'var(--play-action-surface)',
       );
       container.dataset.hoverLocked = 'true';

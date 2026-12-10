@@ -1472,6 +1472,12 @@ function contrast(foreground: string, tint: string, surface: string): number {
   return (lighter! + 0.05) / (darker! + 0.05);
 }
 
+const enabled = ":not(:disabled):not([aria-disabled='true']):not([aria-busy='true'])";
+
+function normalizeSelector(selector: string): string {
+  return selector.replace(/\s+/gu, ' ').replace(/\( /gu, '(').replace(/ \)/gu, ')').trim();
+}
+
 /** Values of `property` in rules that list `selector` itself under `condition`. */
 function ruleValues(
   root: Root,
@@ -1481,7 +1487,7 @@ function ruleValues(
 ): string[] {
   const values: string[] = [];
   root.walkRules((rule) => {
-    const selectors = rule.selectors.map((entry) => entry.replace(/\s+/gu, ' ').trim());
+    const selectors = rule.selectors.map(normalizeSelector);
     if (!selectors.includes(selector) || conditionOf(rule) !== condition) return;
     rule.each((node) => {
       if (node.type !== 'decl' || node.prop !== property) return;
@@ -2835,27 +2841,20 @@ describe('action button label contract', () => {
   });
 
   it('gives a leave confirmation the account deletion danger look on its primary action', () => {
-    // Owner decision (2026-10-29, items 9 and 12): the primary action of a
-    // leave confirmation (showDialog's tone 'danger') takes account
-    // deletion's colors, the danger label on the dialog danger tint. Only the
-    // colors change: size, label role and the press scale stay the primary
-    // action's, in its layer, without !important. A hover and a press keep
-    // the tint and add the label colour layer every dialog pill shows (owner
-    // decision 2026-12-10, button-state-model.test.ts), so neither has a
-    // surface of its own.
+    // Leave and Delete share the same resting and interactive danger colours.
     expect(appMarkup().getElementById('btn-dialog-ok')?.className).toBe('dialog-primary');
     const danger = '.dialog-primary.dialog-danger';
-    const hover = `:where(html[data-hover-pointer]) ${danger}:hover`;
-    const press = `${danger}:active`;
+    const hover = `:where(html[data-hover-pointer]) ${danger}${enabled}:hover`;
+    const press = `${danger}${enabled}:active`;
     expect(ruleValues(appCss, danger, 'color')).toEqual(['var(--danger-foreground)']);
     expect(ruleValues(appCss, danger, 'background')).toEqual(['var(--control-danger-dialog)']);
-    expect(ruleValues(appCss, hover, 'background')).toEqual([]);
-    expect(ruleValues(appCss, press, 'background')).toEqual([]);
+    expect(ruleValues(appCss, hover, 'background')).toEqual(['var(--control-danger-dialog-hover)']);
+    expect(ruleValues(appCss, press, 'background')).toEqual(['var(--control-danger-dialog-press)']);
     const placed: string[] = [];
     const lines: Record<string, number> = {};
     for (const { path, root } of sheets) {
       root.walkRules((rule) => {
-        const selectors = rule.selectors.map((entry) => entry.replace(/\s+/gu, ' ').trim());
+        const selectors = rule.selectors.map(normalizeSelector);
         const named = ['.dialog-primary', danger, hover, press].filter((selector) =>
           selectors.includes(selector),
         );
@@ -2873,7 +2872,9 @@ describe('action button label contract', () => {
       });
     }
     expect(placed.sort()).toEqual(
-      ['.dialog-primary', danger].map((selector) => `${selector} css/style.css base`).sort(),
+      ['.dialog-primary', danger, hover, press]
+        .map((selector) => `${selector} css/style.css base`)
+        .sort(),
     );
     // The tone follows the shared primary rule.
     expect(lines[danger]).toBeGreaterThan(lines['.dialog-primary']!);
@@ -2905,7 +2906,7 @@ describe('action button label contract', () => {
     // Owner decision (2026-10-27, evening): the default dark and light palettes
     // keep the reds and destructive tints of 9.0.18 rather than chase contrast;
     // the high-contrast option is there for that. So the default palettes are
-    // pinned to those values, and only the high-contrast palettes promise
+    // pinned at rest. Only the high-contrast palettes promise
     // 4.5:1 for every destructive label (forced colors hands label and surface
     // to the system palette).
     const TINTS = [
@@ -2940,32 +2941,26 @@ describe('action button label contract', () => {
       }
       throw new Error(`${token} is not defined for ${selectors.join(' / ')}`);
     };
-    // Owner decision (2026-10-27, late evening): account deletion rests, hovers
-    // and presses on the tints of 9.0.18 in both default palettes, the same
-    // rgba(239, 68, 68, …) values its one-off button had.
-    const accountDeletion = {
+    // Pin the resting red and each distinct destructive tint in both themes.
+    const shared = {
+      '--danger-foreground': '#ff3b30',
+      '--control-danger-pill': 'rgba(255, 59, 48, 0.08)',
       '--control-danger-dialog': 'rgba(239, 68, 68, 0.1)',
-      '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.16)',
-      '--control-danger-dialog-press': 'rgba(239, 68, 68, 0.2)',
     };
-    const decided: Record<'dark' | 'light', Record<string, string>> = {
+    const decided = {
       dark: {
-        '--danger-foreground': '#ff3b30',
+        ...shared,
         '--control-danger': 'rgba(255, 59, 48, 0.09)',
-        '--control-danger-hover': 'rgba(255, 59, 48, 0.13)',
-        '--control-danger-pill': 'rgba(255, 59, 48, 0.08)',
-        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.12)',
-        '--control-danger-pill-press': 'rgba(255, 59, 48, 0.18)',
-        ...accountDeletion,
+        '--control-danger-hover': 'rgba(255, 59, 48, 0.16)',
+        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.141)',
+        '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.173)',
       },
       light: {
-        '--danger-foreground': '#ff3b30',
+        ...shared,
         '--control-danger': 'rgba(255, 59, 48, 0.075)',
-        '--control-danger-hover': 'rgba(255, 59, 48, 0.11)',
-        '--control-danger-pill': 'rgba(255, 59, 48, 0.08)',
-        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.12)',
-        '--control-danger-pill-press': 'rgba(255, 59, 48, 0.18)',
-        ...accountDeletion,
+        '--control-danger-hover': 'rgba(255, 59, 48, 0.149)',
+        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.151)',
+        '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.169)',
       },
     };
     for (const [palette, tokens] of Object.entries(decided)) {
@@ -3001,20 +2996,14 @@ describe('action button label contract', () => {
       }
     }
     expect(measured).toHaveLength(36);
-    // The dialog pills show only the resting --control-danger-dialog now: a
-    // hover and a press add an 8% and a 12% layer of the label colour (owner
-    // decision 2026-12-10). High contrast presses at the hover's 8%, since
-    // 12% would bring the red label to about 4.33:1 on the dark panel; at 8%
-    // it keeps about 4.58:1 (button-state-model.test.ts holds every dialog
-    // pill label at 4.5:1 there, layer included).
-    // High contrast keeps account deletion on the palette's resting tint at
-    // rest, on hover and on press, as tuned before the 9.0.18 tints came back.
-    for (const palette of highContrast) {
-      const selectors = cascade[palette.name]!;
-      for (const token of TINTS.slice(5)) {
-        expect(resolved(selectors, token), `${palette.name} ${token}`).toBe(
-          resolved(selectors, '--control-danger'),
-        );
+    // A press keeps the calibrated hover colour while the button shrinks.
+    for (const selectors of Object.values(cascade)) {
+      for (const token of [
+        '--control-danger',
+        '--control-danger-pill',
+        '--control-danger-dialog',
+      ]) {
+        expect(resolved(selectors, token + '-press')).toBe(resolved(selectors, token + '-hover'));
       }
     }
     // The OS preference layer repeats the manual high-contrast tints.
@@ -3038,8 +3027,7 @@ describe('action button label contract', () => {
 
     // Account deletion is the shared secondary action with a color-only
     // danger modifier: the label reads the role and the shared label tokens.
-    // A hover and a press keep the resting tint and add the label colour
-    // layer every dialog pill shows (owner decision 2026-12-10).
+    // Enabled danger buttons use their own hover and press tokens.
     const remove = appMarkup().getElementById('btn-account-delete')!;
     // Its label role class aside (COMPACT_MEMBERS).
     expect([...remove.classList].filter((name) => name !== COMPACT_CLASS)).toEqual([
@@ -3047,13 +3035,17 @@ describe('action button label contract', () => {
       'dialog-danger',
     ]);
     const danger = '.dialog-secondary.dialog-danger';
-    const dangerHover = `:where(html[data-hover-pointer]) ${danger}:hover`;
-    const dangerPress = `${danger}:active`;
+    const dangerHover = `:where(html[data-hover-pointer]) ${danger}${enabled}:hover`;
+    const dangerPress = `${danger}${enabled}:active`;
     expect(ruleValues(appCss, danger, 'color')).toEqual(['var(--danger-foreground)']);
     expect(ruleValues(appCss, danger, 'background')).toEqual(['var(--control-danger-dialog)']);
     expect(ruleValues(appCss, danger, 'border-color')).toEqual(['transparent']);
-    expect(ruleValues(appCss, dangerHover, 'background')).toEqual([]);
-    expect(ruleValues(appCss, dangerPress, 'background')).toEqual([]);
+    expect(ruleValues(appCss, dangerHover, 'background')).toEqual([
+      'var(--control-danger-dialog-hover)',
+    ]);
+    expect(ruleValues(appCss, dangerPress, 'background')).toEqual([
+      'var(--control-danger-dialog-press)',
+    ]);
     // The surface keeps the 9.0.18 button's ease (a palette change eases).
     expect(
       ruleValues(appCss, danger, 'transition').map((value) => value.replace(/\s+/gu, ' ')),
@@ -3081,16 +3073,18 @@ describe('action button label contract', () => {
       'var(--danger-foreground)',
     ]);
 
-    // Their surfaces look as in 9.0.18. Leave session and stop sharing read the
-    // pill tints at rest and on hover; leave session presses deeper, while a
-    // press on stop sharing shows its hover tint.
+    // Leave and Stop sharing read the same pill tokens.
     expect(ruleValues(appCss, '.leave-session-btn', 'background')).toEqual([
       'var(--control-danger-pill)',
     ]);
     expect(
-      ruleValues(appCss, ':where(html[data-hover-pointer]) .leave-session-btn:hover', 'background'),
+      ruleValues(
+        appCss,
+        `:where(html[data-hover-pointer]) .leave-session-btn${enabled}:hover`,
+        'background',
+      ),
     ).toEqual(['var(--control-danger-pill-hover)']);
-    expect(ruleValues(appCss, '.leave-session-btn:active', 'background')).toEqual([
+    expect(ruleValues(appCss, `.leave-session-btn${enabled}:active`, 'background')).toEqual([
       'var(--control-danger-pill-press)',
     ]);
     expect(ruleValues(playCss, '.play-actions-row', '--play-action-stop-surface')).toEqual([
@@ -3107,45 +3101,19 @@ describe('action button label contract', () => {
     });
     expect(stopSurfaceOwners).toHaveLength(2);
 
-    // The demo exit keeps its 9.0.18 tints: --control-danger at rest and
-    // --control-danger-hover on hover. Its resting rule comes after the
-    // leave-session press rule with the same specificity, so a touch press
-    // keeps the resting tint, as in 9.0.18.
+    // The demo exit sits on a different panel and uses that surface's pair.
     const demoExit = '.demo-large-actions .leave-session-btn';
     expect(ruleValues(appCss, demoExit, 'background')).toEqual(['var(--control-danger)']);
     expect(
-      ruleValues(appCss, `:where(html[data-hover-pointer]) ${demoExit}:hover`, 'background'),
+      ruleValues(
+        appCss,
+        `:where(html[data-hover-pointer]) ${demoExit}${enabled}:hover`,
+        'background',
+      ),
     ).toEqual(['var(--control-danger-hover)']);
-    const lineOf = (selector: string): number => {
-      let line = 0;
-      appCss.walkRules((rule) => {
-        if (conditionOf(rule) !== null) return;
-        if (!rule.selectors.map((entry) => entry.replace(/\s+/gu, ' ').trim()).includes(selector))
-          return;
-        if (rule.nodes.some((node) => node.type === 'decl' && node.prop === 'background')) {
-          line = rule.source?.start?.line ?? 0;
-        }
-      });
-      return line;
-    };
-    expect(lineOf(demoExit)).toBeGreaterThan(lineOf('.leave-session-btn:active'));
-    // Account deletion has no hover or press surface of its own any more.
-    expect(lineOf(dangerHover)).toBe(0);
-    expect(lineOf(dangerPress)).toBe(0);
-    const demoSurfaces: string[] = [];
-    for (const { path, root } of sheets) {
-      root.walkDecls(/^background/u, (declaration) => {
-        const rule = declaration.parent as unknown as { selectors?: string[] };
-        if (
-          rule.selectors?.some((selector) =>
-            /\.demo-large-actions\b.*\.leave-session-btn/u.test(selector),
-          )
-        ) {
-          demoSurfaces.push(where(declaration, path));
-        }
-      });
-    }
-    expect(demoSurfaces).toHaveLength(2);
+    expect(ruleValues(appCss, `${demoExit}${enabled}:active`, 'background')).toEqual([
+      'var(--control-danger-press)',
+    ]);
 
     // No action button or label paints a red of its own, in its label, icon,
     // surface, border or shadow.
@@ -3188,14 +3156,9 @@ describe('action button label contract', () => {
         declaration: 'fill: #ff0033',
         reason: 'YouTube mark on the media source option in light theme.',
       },
-      {
-        selector: /^\.chat-youtube-btn:active$/u,
-        declaration: 'background: #d90000',
-        reason: 'Pressed YouTube card in chat, the brand red one step darker.',
-      },
     ];
     const PALETTE =
-      /^--(?:danger-filled|danger-foreground|youtube-filled|control-danger(?:-hover|-(?:pill|dialog)(?:-hover|-press)?)?)$/u;
+      /^--(?:(?:danger|youtube)-filled(?:-hover|-press)?|danger-foreground|control-danger(?:-hover|-press|-(?:pill|dialog)(?:-hover|-press)?)?)$/u;
     const TEXT_OR_ICON =
       /^(?:color|fill|stroke|border(?:-[\w-]+)?-color|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|outline(?:-color)?|text-decoration(?:-color)?|caret-color|--[\w-]*foreground)$/u;
     const SURFACE = /^(?:background(?:-color|-image)?|box-shadow|--[\w-]*(?:surface|hover))$/u;
@@ -3235,10 +3198,8 @@ describe('action button label contract', () => {
       });
     }
     expect(violations).toEqual([]);
-    // The YouTube mark's colour, its light-theme fill and the pressed chat
-    // card. The media picker's hover tint kept a fourth (YouTube's own red
-    // under the mouse) until the tint went (owner decision 2026-11-17).
-    expect(brandSeen).toBe(3);
+    // The YouTube option keeps its two brand icon colours.
+    expect(brandSeen).toBe(2);
 
     // A red cannot hide in a color syntax the guards do not read.
     const unreadable: string[] = [];

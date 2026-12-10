@@ -1008,6 +1008,12 @@ describe('the design-system page mirrors the field family', () => {
       // The chat limit: the gauge, the red line of a hit, the number left
       // beside the send arrow and the room the row keeps for it.
       [
+        '.chat-drawer-input .chat-input-wrapper',
+        BASE,
+        '.chat-input-wrapper',
+        ['--chat-limit-warning'],
+      ],
+      [
         '.chat-drawer-input .chat-input-wrapper::after',
         BASE,
         '.chat-input-wrapper::after',
@@ -1074,6 +1080,7 @@ describe('the design-system page mirrors the field family', () => {
       '--warning-filled',
       '--warning-foreground',
       '--chat-limit-progress',
+      '--chat-limit-warning',
       '--radius-pill',
       '--button-label-size',
       '--button-label-line-height',
@@ -1086,7 +1093,10 @@ describe('the design-system page mirrors the field family', () => {
     const strays: string[] = [];
     for (const found of mirror) {
       for (const [property, value] of Object.entries(found.declarations)) {
-        if (property.startsWith('--'))
+        const composerWarning =
+          property === '--chat-limit-warning' &&
+          found.selectors.every((selector) => selector.split(' ').at(-1) === '.chat-input-wrapper');
+        if (property.startsWith('--') && !composerWarning)
           strays.push(`${describePageRule(found)} defines ${property}`);
         for (const match of value.matchAll(/var\(\s*(--[\w-]+)/gu)) {
           if (!allowed.has(match[1]!))
@@ -1112,18 +1122,25 @@ describe('the design-system page mirrors the field family', () => {
     const PAGE_TWIN = "html:not([data-contrast='normal']) .chat-input-wrapper::after";
     const pairs: Array<[string, string, string, string, string]> = [
       [
-        "html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper::after",
+        "html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper",
         COMPONENTS,
-        "html[data-contrast='more'] .chat-input-wrapper::after",
+        "html[data-contrast='more'] .chat-input-wrapper",
         '',
-        'background',
+        '--chat-limit-warning',
       ],
       [
-        "html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after",
+        "html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper",
         `${COMPONENTS} > ${OS_MORE}`,
-        PAGE_TWIN,
+        "html:not([data-contrast='normal']) .chat-input-wrapper",
         OS_MORE,
-        'background',
+        '--chat-limit-warning',
+      ],
+      [
+        '.chat-input-wrapper.limit-reached .chat-limit-count',
+        FORCED,
+        '.chat-input-wrapper.limit-reached .chat-limit-count',
+        FORCED,
+        'color',
       ],
       ['.chat-drawer-input .chat-input-wrapper::after', FORCED, PAGE_TWIN, FORCED, 'background'],
       [

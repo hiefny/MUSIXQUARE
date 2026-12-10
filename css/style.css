@@ -8982,6 +8982,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      decoration: the number left beside the send arrow carries the meaning.
      Scoped to .chat-drawer-input so .sync-manual-input-wrapper is untouched. */
   .chat-drawer-input .chat-input-wrapper {
+    --chat-limit-warning: var(--warning-filled);
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -9016,7 +9017,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     inset-inline: 0;
     bottom: -2px;
     height: 2px;
-    background: var(--warning-filled);
+    background: var(--chat-limit-warning);
     transform-origin: left center;
     transform: scaleX(var(--chat-limit-progress, 0));
     opacity: 0;
@@ -9082,7 +9083,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-input-wrapper.limit-reached .chat-limit-count {
-    color: var(--warning-foreground);
+    color: var(--chat-limit-warning);
   }
 
   /* ── Command Autocomplete Dropdown ── */
@@ -13226,8 +13227,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      takes the warning mark colour instead: #f59e0b in dark (9.22:1), the same
      #6b4100 in light (owner decision 2026-11-30). The OS path repeats this
      rule, and the forced-colors block keeps the gauge on Highlight. */
-  html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper::after {
-    background: var(--warning-foreground);
+  html[data-contrast='more'] .chat-drawer-input .chat-input-wrapper {
+    --chat-limit-warning: var(--warning-foreground);
   }
 
   /* The header progress fill keeps its faint wash and adds a solid 4px bar
@@ -13378,8 +13379,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       color: var(--warning-foreground);
     }
 
-    html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper::after {
-      background: var(--warning-foreground);
+    html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper {
+      --chat-limit-warning: var(--warning-foreground);
     }
 
     html:not([data-contrast='normal']) .header-progress-bg::after {
@@ -14916,6 +14917,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      colour, which is LinkText here, the focus line's own colour. */
   .chat-drawer-input .chat-input-wrapper::after {
     background: Highlight;
+  }
+
+  .chat-input-wrapper.limit-reached .chat-limit-count {
+    color: var(--warning-foreground);
   }
 
   ::placeholder,

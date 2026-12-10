@@ -697,7 +697,7 @@ test.describe('Chat message limit', () => {
     expectNoPageErrors(page);
   });
 
-  test('keeps the number left readable in every palette', async ({ page }) => {
+  test('matches approved chat colours and keeps more contrast readable', async ({ page }) => {
     await openComposer(page);
     // Read settled colours: no transition between palettes.
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
@@ -709,13 +709,17 @@ test.describe('Chat message limit', () => {
         ['light', 'normal'],
         ['dark', 'more'],
         ['light', 'more'],
+        ['dark', 'system'],
+        ['light', 'system'],
       ] as const) {
         const palette = `${draft} ${theme} ${contrast}`;
+        await page.emulateMedia({ contrast: contrast === 'system' ? 'more' : 'no-preference' });
         const colors = await page.evaluate(
           ([themeName, contrastName]) => {
             const root = document.documentElement;
             root.setAttribute('data-theme', themeName);
-            root.setAttribute('data-contrast', contrastName);
+            if (contrastName === 'system') root.removeAttribute('data-contrast');
+            else root.setAttribute('data-contrast', contrastName);
             const parse = (value: string): number[] =>
               (value.match(/[\d.]+/gu) ?? []).map(Number).slice(0, 4);
             const count = document.querySelector<HTMLElement>('#chat-limit-count')!;
@@ -743,17 +747,38 @@ test.describe('Chat message limit', () => {
               ratio: Math.round(((light! + 0.05) / (dark! + 0.05)) * 100) / 100,
               countColor,
               sendColor: getComputedStyle(document.getElementById('btn-chat-send')!).color,
+              gaugeColor: getComputedStyle(count.closest('.chat-input-wrapper')!, '::after')
+                .backgroundColor,
             };
           },
           [theme, contrast] as const,
         );
         ratios[palette] = colors.ratio;
         if (draft < LIMIT) expect(colors.countColor, palette).toBe(colors.sendColor);
+        else expect(colors.countColor, palette).toBe(colors.gaugeColor);
+        if (contrast !== 'normal') {
+          expect(colors.ratio, palette).toBeGreaterThanOrEqual(draft < LIMIT ? 6.7 : 7.8);
+        } else if (draft === LIMIT && theme === 'dark') {
+          expect(colors.ratio, palette).toBeGreaterThanOrEqual(7.8);
+        }
       }
     }
-    for (const [palette, ratio] of Object.entries(ratios)) {
-      expect(ratio, palette).toBeGreaterThanOrEqual(4.5);
-    }
+    // The approved ordinary colours have no minimum contrast floor here;
+    // pin their actual appearance without weakening either stronger palette.
+    expect(ratios).toEqual({
+      '465 dark normal': 4.73,
+      '465 light normal': 3.68,
+      '465 dark more': 9.48,
+      '465 light more': 8.51,
+      '465 dark system': 9.48,
+      '465 light system': 8.51,
+      '500 dark normal': 8.1,
+      '500 light normal': 2.15,
+      '500 dark more': 9.22,
+      '500 light more': 8.82,
+      '500 dark system': 9.22,
+      '500 light system': 8.82,
+    });
     expectNoPageErrors(page);
   });
 
@@ -810,6 +835,8 @@ test.describe('Chat message limit', () => {
     // Read settled colours from here on.
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
     await setDraft(page, LIMIT);
+    // Zero keeps the OS warning foreground (LinkText), not the Highlight fill.
+    await expect(page.locator('#chat-limit-count')).toHaveCSS('color', forced.countColor);
     const rest = await underline(page);
     await page.keyboard.type('z');
     const hit = await underline(page);

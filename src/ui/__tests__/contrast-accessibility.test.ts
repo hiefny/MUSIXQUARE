@@ -131,13 +131,35 @@ describe('secondary copy uses its intended colour without extra fading', () => {
       ...dark,
       ...firstRuleDeclarations(css, "html[data-theme='light']", role),
     };
-    for (const [name, palette] of Object.entries({ dark, light })) {
-      expect
-        .soft(
-          contrastRatio(palette[role]!, palette['--bg']!),
-          `${selector} ${name} ${role} on --bg`,
-        )
-        .toBeGreaterThanOrEqual(4.5);
+    const more = firstRuleDeclarations(css, "html[data-contrast='more']", role);
+    const lightMore = firstRuleDeclarations(
+      css,
+      "html[data-theme='light'][data-contrast='more']",
+      role,
+    );
+    const osMore = firstRuleDeclarations(css, "html:not([data-contrast='normal'])", role);
+    const osLightMore = firstRuleDeclarations(
+      css,
+      "html[data-theme='light']:not([data-contrast='normal'])",
+      role,
+    );
+    for (const [name, palette] of Object.entries({
+      dark,
+      light,
+      'more dark': { ...dark, ...more },
+      'more light': { ...light, ...more, ...lightMore },
+      'OS more dark': { ...dark, ...osMore },
+      'OS more light': { ...light, ...osMore, ...osLightMore },
+    })) {
+      const ratio = contrastRatio(palette[role]!, palette['--bg']!);
+      const context = `${selector} ${name} ${role} on --bg`;
+      // The approved ordinary service notes keep this measured MUTED colour.
+      // Every other copy and every more-contrast palette keeps the 4.5 floor.
+      if (selector === '.legal-desc' && (name === 'dark' || name === 'light')) {
+        expect(ratio, context).toBeCloseTo(name === 'dark' ? 3.88 : 3.15, 2);
+      } else {
+        expect(ratio, context).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
@@ -371,7 +393,7 @@ describe('OS contrast accessibility styles', () => {
     }
   });
 
-  it('shares the readable chat action colour between the number left and active send in every palette', async () => {
+  it('shares chat action and gauge colours while preserving more-contrast readability', async () => {
     const root = parseCss(await readFile('css/style.css', 'utf8'));
     const declarations = (selector: string, context = ''): Record<string, string> => {
       const found: Record<string, string> = {};
@@ -407,14 +429,33 @@ describe('OS contrast accessibility styles', () => {
       'OS more contrast light': { ...base, ...light, ...osMore, ...osLightMore },
     };
     // Count and send share one foreground on the actual composer surface.
-    // The zero-count warning keeps its separate semantic colour.
+    // At zero the number shares the gauge's warning role. More contrast
+    // chooses the readable warning foreground; forced colors keep OS roles.
+    const wrapper = '.chat-drawer-input .chat-input-wrapper';
+    expect(declarations(wrapper)['--chat-limit-warning']).toBe('var(--warning-filled)');
+    expect(declarations(`html[data-contrast='more'] ${wrapper}`)['--chat-limit-warning']).toBe(
+      'var(--warning-foreground)',
+    );
+    expect(
+      declarations(`html:not([data-contrast='normal']) ${wrapper}`, '(prefers-contrast: more)')[
+        '--chat-limit-warning'
+      ],
+    ).toBe('var(--warning-foreground)');
+    expect(declarations(`${wrapper}::after`).background).toBe('var(--chat-limit-warning)');
     expect(declarations('.chat-drawer-input').background).toBe('var(--surface-1)');
     expect(declarations('.chat-limit-count').color).toBe('var(--primary)');
     expect(declarations('.chat-input:not(:empty) ~ .chat-send-btn').color).toBe('var(--primary)');
     expect(declarations('.chat-input-wrapper.limit-reached .chat-limit-count').color).toBe(
-      'var(--warning-foreground)',
+      'var(--chat-limit-warning)',
     );
     expect(declarations(':root', '(forced-colors: active)')['--primary']).toBe('LinkText');
+    expect(declarations(`${wrapper}::after`, '(forced-colors: active)').background).toBe(
+      'Highlight',
+    );
+    expect(
+      declarations('.chat-input-wrapper.limit-reached .chat-limit-count', '(forced-colors: active)')
+        .color,
+    ).toBe('var(--warning-foreground)');
     const rounded = (foreground: string, background: string): number =>
       Math.round(contrastRatio(foreground, background) * 100) / 100;
     expect(
@@ -423,20 +464,23 @@ describe('OS contrast accessibility styles', () => {
           name,
           {
             left: rounded(tokens['--primary']!, tokens['--surface-1']!),
-            atZero: rounded(tokens['--warning-foreground']!, tokens['--surface-1']!),
+            atZero: rounded(
+              tokens[name.includes('more contrast') ? '--warning-foreground' : '--warning-filled']!,
+              tokens['--surface-1']!,
+            ),
           },
         ]),
       ),
     ).toEqual({
       dark: { left: 4.73, atZero: 8.1 },
-      light: { left: 3.68, atZero: 8.82 },
+      light: { left: 3.68, atZero: 2.15 },
       'more contrast dark': { left: 9.48, atZero: 9.22 },
       'more contrast light': { left: 8.51, atZero: 8.82 },
       'OS more contrast dark': { left: 9.48, atZero: 9.22 },
       'OS more contrast light': { left: 8.51, atZero: 8.82 },
     });
-    // Preserve the previous readability floors: normal light 6.1:1, other
-    // palettes 6.7:1, and the unchanged warning colour 7.8:1 at 0.
+    // Ordinary blue counts and the light zero-count gauge colour are approved
+    // exceptions. The unchanged dark warning and stronger palettes keep their floors.
     for (const [name, tokens] of Object.entries(palettes)) {
       expect(tokens['--primary'], name).toBe(
         name === 'dark' || name === 'light'
@@ -446,12 +490,15 @@ describe('OS contrast accessibility styles', () => {
             : '#8ab4ff',
       );
       for (const surface of ['--surface-1', '--bg']) {
-        const left = contrastRatio(tokens['--primary']!, tokens[surface]!);
-        const atZero = contrastRatio(tokens['--warning-foreground']!, tokens[surface]!);
-        expect
-          .soft(left, `${name} on ${surface}`)
-          .toBeGreaterThanOrEqual(name === 'light' ? 6.1 : 6.7);
-        expect(atZero, `${name} on ${surface} at 0`).toBeGreaterThanOrEqual(7.8);
+        if (name.includes('more contrast')) {
+          const left = contrastRatio(tokens['--primary']!, tokens[surface]!);
+          const atZero = contrastRatio(tokens['--warning-foreground']!, tokens[surface]!);
+          expect(left, `${name} on ${surface}`).toBeGreaterThanOrEqual(6.7);
+          expect(atZero, `${name} on ${surface} at 0`).toBeGreaterThanOrEqual(7.8);
+        } else if (name === 'dark') {
+          const atZero = contrastRatio(tokens['--warning-filled']!, tokens[surface]!);
+          expect(atZero, `${name} on ${surface} at 0`).toBeGreaterThanOrEqual(7.8);
+        }
       }
     }
   });

@@ -216,6 +216,10 @@ semantic token structure.
   on each line. Inside a field the search and send buttons are `--surface-3`
   until they can act and `--primary` when they can, the clear button is
   `--text-muted`, and all three draw a 2px keyboard ring inside.
+  At 0, the chat count shares the underline gauge's warning colour:
+  `--warning-filled` normally and `--warning-foreground` with authored or
+  system more contrast. Forced colours keep the gauge on `Highlight` and
+  0 on `LinkText`.
 
 Depth comes primarily from surface contrast. Shadows and blur are reserved for
 places where they communicate layering, such as dialogs, fixed chrome, and

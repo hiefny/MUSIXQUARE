@@ -1441,7 +1441,7 @@ describe('public design-system page contract', () => {
       'Rest and disabled --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled (--warning-foreground in high contrast), value error or limit hit --danger-foreground',
     );
     expect(parts[11]?.[2]).toBe(
-      `From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, beside the send arrow (left in LTR, right in RTL), on the row below the clear button; --primary, --warning-foreground at 0`,
+      `From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, beside the send arrow (left in LTR, right in RTL), on the row below the clear button; --primary, the gauge's warning colour at 0`,
     );
     expect(parts[10]?.[2]).toBe(
       'Idle --surface-3; active search and send --primary; clear --text-muted; a 2px --primary keyboard ring inside',
@@ -1469,8 +1469,12 @@ describe('public design-system page contract', () => {
         '--warning-filled, --warning-foreground in high contrast',
         '#f59e0b / #f59e0b / #f59e0b / #6b4100',
       ],
-      // 7.8:1 or more on --surface-1 and --bg in every palette.
-      ['Number left at 0', '--warning-foreground', '#f59e0b / #6b4100 / #f59e0b / #6b4100'],
+      // Zero shares the gauge's warning colour in all four authored palettes.
+      [
+        'Number left at 0',
+        '--warning-filled, --warning-foreground in high contrast',
+        '#f59e0b / #f59e0b / #f59e0b / #6b4100',
+      ],
       // The value error and the limit hit line. Only high contrast light
       // darkens the red (#a4001d).
       ['Error', '--danger-foreground', '#ff3b30 / #ff3b30 / #ff3b30 / #a4001d'],

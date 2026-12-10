@@ -90,6 +90,10 @@ test.describe('app entrance choreography', () => {
     await expect(page.locator('#setup-overlay')).not.toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.locator('#bootstrap-retry')).toBeFocused();
+    const retry = page.locator('#bootstrap-retry');
+    const idle = await retry.evaluate((button) => getComputedStyle(button).backgroundColor);
+    await retry.hover();
+    await expect(retry).not.toHaveCSS('background-color', idle);
   });
 
   test('keeps the no-script recovery message visible without the cleanup runtime', async ({

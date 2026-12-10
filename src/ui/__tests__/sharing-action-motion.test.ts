@@ -158,7 +158,7 @@ describe('sharing action motion lifecycle', () => {
     hover.media = true;
     pointer('pointerdown', 280);
     motion.update(false);
-    expect(container.style.getPropertyValue('--motion-media-bg')).toBe('var(--surface-3)');
+    expect(container.style.getPropertyValue('--motion-media-bg')).toBe('var(--play-action-surface-hover)');
     widthTransitionEnd(media);
     expect(container.dataset.hoverLocked).toBeUndefined();
   });
@@ -185,7 +185,7 @@ describe('sharing action motion lifecycle', () => {
     hover.media = true;
     pointer('pointerdown', 30);
     motion.update(false);
-    expect(container.style.getPropertyValue('--motion-media-bg')).toBe('var(--surface-3)');
+    expect(container.style.getPropertyValue('--motion-media-bg')).toBe('var(--play-action-surface-hover)');
     widthTransitionEnd(media);
     expect(container.dataset.hoverLocked).toBeUndefined();
   });

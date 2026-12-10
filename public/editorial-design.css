@@ -2228,17 +2228,16 @@ html[data-contrast='more'] .chat-input-wrapper::after {
   }
 }
 
-/* The number left, from 100 left, over the send arrow: --text-sub,
-   --warning-foreground at 0. */
+/* Match the playback timestamps; the count takes the warning colour at 0. */
 .chat-limit-count {
   position: absolute;
   right: 0;
-  bottom: 44px;
+  align-self: center;
   min-width: 36px;
   color: var(--text-sub);
   font-size: var(--fs-12);
-  font-weight: var(--font-weight-label);
-  line-height: 18px;
+  font-weight: var(--font-weight-body);
+  line-height: normal;
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
@@ -2246,8 +2245,8 @@ html[data-contrast='more'] .chat-input-wrapper::after {
   transition: color 0.2s ease;
 }
 
-.chat-input-wrapper.limit-warning {
-  min-height: 64px;
+.chat-input-wrapper.limit-warning > .chat-input {
+  min-height: 94px;
 }
 
 .chat-input-wrapper.limit-reached .chat-limit-count {

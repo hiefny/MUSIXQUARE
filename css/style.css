@@ -9032,9 +9032,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* The number left, shown from 100 left: the line style for progress
-     (12 / 600 / 18, --text-sub), centred in the send arrow's column just
-     above it. Out of flow, it takes no width from the message, so the text
+  /* The number left uses the playback timestamps' type (.time-info),
+     centred over the send arrow and level with
+     the clear button at the editor's midpoint. It takes no width, so the text
      does not rewrap when it appears. An explicit side, mirrored in rtl.css:
      a logical inset compiles to :is() selectors that the legacy TV browsers
      cannot read. The count keeps at least 6.1:1 in light and 6.7:1 in the
@@ -9042,13 +9042,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-limit-count {
     position: absolute;
     right: 0;
-    /* The arrow's top: the wrapper's 6px padding, its 2px margin and 36px. */
-    bottom: 44px;
+    align-self: center;
     min-width: 36px;
     color: var(--text-sub);
     font-size: 12px;
-    font-weight: var(--font-weight-label);
-    line-height: 18px;
+    font-weight: var(--font-weight-body);
+    line-height: normal;
     font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
@@ -9056,10 +9055,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: color 0.2s ease;
   }
 
-  /* Room for the number over the arrow (2 + 6 + 2 + 36 + 18), should a
-     message of 400 or more still be one line long. */
-  .chat-drawer-input .chat-input-wrapper.limit-warning {
-    min-height: 64px;
+  /* Reserve an 18px band for the count. The send button (36px) and its
+     margin (2px) fit below it even in a one-line draft: 38 + 18 + 38. */
+  .chat-drawer-input .chat-input-wrapper.limit-warning > .chat-input {
+    min-height: 94px;
   }
 
   .chat-input-wrapper.limit-reached .chat-limit-count {

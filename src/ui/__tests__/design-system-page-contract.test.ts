@@ -1418,7 +1418,7 @@ describe('public design-system page contract', () => {
         'Line, progress and result': '12 / 600 / 18',
         'Line, error': '12 / 600 / 18',
         Underline: '2px',
-        'Number left': '12 / 600 / 18, tabular figures',
+        'Number left': '12 / 400 / normal, tabular figures',
       }),
     );
     expect(parts[0]?.[1]).toMatch(/^32 \/ 700, box 56; join code 24 \/ 700 \/ 32 under 360px/u);
@@ -1427,7 +1427,7 @@ describe('public design-system page contract', () => {
       'Rest and disabled --surface-3, focus --primary, chat 400 to 500 gauge --warning-filled (--warning-foreground in high contrast), value error or limit hit --danger-foreground',
     );
     expect(parts[11]?.[2]).toBe(
-      `From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, above the send arrow; --text-sub, --warning-foreground at 0`,
+      `Same type as playback time. From ${MAX_MSG_LENGTH - CHAT_LIMIT_WARN_START} left, above the send arrow; --text-sub, --warning-foreground at 0`,
     );
     const palette = (token: string): string =>
       ['dark', 'light', 'contrast-dark', 'contrast-light']

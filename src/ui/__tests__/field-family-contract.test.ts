@@ -1033,9 +1033,9 @@ describe('the design-system page mirrors the field family', () => {
       ],
       ['.chat-limit-count', BASE, '.chat-limit-count', all('.chat-limit-count', BASE)],
       [
-        '.chat-drawer-input .chat-input-wrapper.limit-warning',
+        '.chat-drawer-input .chat-input-wrapper.limit-warning > .chat-input',
         BASE,
-        '.chat-input-wrapper.limit-warning',
+        '.chat-input-wrapper.limit-warning > .chat-input',
         ['min-height'],
       ],
       [

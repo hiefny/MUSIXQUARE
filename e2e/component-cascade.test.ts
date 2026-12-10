@@ -318,13 +318,8 @@ for (const mode of [
 test('destructive labels and surfaces share one red per palette, darker only in light high contrast', async ({
   page,
 }) => {
-  // Owner decision (2026-10-27, evening): the default palettes keep the reds
-  // and tints of 9.0.18; only the high-contrast palettes are tuned. Account
-  // deletion rests on its 9.0.18 tint in the default palettes and on the
-  // resting tint in high contrast. Since 2026-12-10 a hover and a press keep
-  // that tint and add a layer of the label colour, as on every dialog pill:
-  // 8% hovered and 12% pressed, and in high contrast 8% pressed too, so the
-  // red label keeps 4.5:1 (button-state-model.test.ts).
+  // Each palette keeps its resting reds. Hover and press share the
+  // calibrated surface while the pill's generated layer stays transparent.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   for (const palette of [
@@ -333,28 +328,28 @@ test('destructive labels and surfaces share one red per palette, darker only in 
       contrast: 'normal',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [239, 68, 68, 0.1], leave: [255, 59, 48, 0.08] },
-      layers: { hover: 0.08, press: 0.12 },
+      interactiveAlpha: 0.173,
     },
     {
       theme: 'light',
       contrast: 'normal',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [239, 68, 68, 0.1], leave: [255, 59, 48, 0.08] },
-      layers: { hover: 0.08, press: 0.12 },
+      interactiveAlpha: 0.169,
     },
     {
       theme: 'dark',
       contrast: 'more',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [176, 0, 32, 0.24], leave: [176, 0, 32, 0.24] },
-      layers: { hover: 0.08, press: 0.08 },
+      interactiveAlpha: 0.323,
     },
     {
       theme: 'light',
       contrast: 'more',
       color: 'rgb(164, 0, 29)',
       surfaces: { remove: [176, 0, 32, 0.16], leave: [176, 0, 32, 0.16] },
-      layers: { hover: 0.08, press: 0.08 },
+      interactiveAlpha: 0.212,
     },
   ] as const) {
     const name = `${palette.theme} ${palette.contrast}`;
@@ -401,9 +396,7 @@ test('destructive labels and surfaces share one red per palette, darker only in 
       expect(Math.abs(actual[3]! - expected[3]), `${name} ${surface} alpha`).toBeLessThan(0.003);
     }
 
-    // Account deletion through the hover gate: a mouse hover and a press over
-    // it keep the resting tint and show the label colour layer (8%, then 12%,
-    // or 8% again in high contrast), while the label keeps the role.
+    // Check the painted surface and the invisible layer independently.
     await page.evaluate(() => document.documentElement.setAttribute('data-hover-pointer', ''));
     const remove = page.locator('.dialog-danger');
     const removeState = () =>
@@ -417,27 +410,32 @@ test('destructive labels and surfaces share one red per palette, darker only in 
           layerColor: layer.backgroundColor,
         };
       });
-    await remove.hover();
     const expected = palette.surfaces.remove;
-    for (const [state, layer] of [
-      ['hover', palette.layers.hover],
-      ['press', palette.layers.press],
-    ] as const) {
+    const interactiveColor = await page.evaluate(
+      ({ rgb, alpha }) => {
+        // Let each engine serialize the calibrated alpha on its own colour grid.
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = `rgba(${rgb.join(', ')}, ${alpha})`;
+        document.body.appendChild(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      },
+      { rgb: expected.slice(0, 3), alpha: palette.interactiveAlpha },
+    );
+    await remove.hover();
+    for (const state of ['hover', 'press'] as const) {
       if (state === 'press') await page.mouse.down();
-      await expect
-        .poll(async () => (await removeState()).layer, {
-          message: `${name} account deletion ${state} layer`,
-        })
-        .toBeCloseTo(layer, 3);
+      await expect(remove, name + ' account deletion ' + state).toHaveCSS(
+        'background-color',
+        interactiveColor,
+      );
       const actual = await removeState();
       const surface = rgbaChannels(actual.background);
       expect(surface.slice(0, 3), `${name} account deletion ${state} surface`).toEqual(
         expected.slice(0, 3),
       );
-      expect(
-        Math.abs((surface[3] ?? 1) - expected[3]),
-        `${name} account deletion ${state} surface alpha`,
-      ).toBeLessThan(0.003);
+      expect(actual.layer).toBe(0);
       expect(actual.color, `${name} account deletion ${state} label`).toBe(palette.color);
       expect(actual.layerColor, `${name} account deletion ${state} layer colour`).toBe(
         palette.color,

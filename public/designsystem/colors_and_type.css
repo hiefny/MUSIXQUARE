@@ -145,7 +145,7 @@ html[data-theme='light'] {
   --play-action-surface: var(--surface-1);
   --divider: #e4e6e8;
   --text-main: #303540;
-  --text-sub: #50575e;
+  --text-sub: #585f66;
   --text-muted: #868e96;
   --range-fill-idle: rgba(48, 53, 64, 0.75);
   --range-fill-active: var(--text-main);

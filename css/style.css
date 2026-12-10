@@ -299,7 +299,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --accent-rgb: var(--primary-rgb);
     --text-main: #303540;
     /* Contrast dark text */
-    --text-sub: #50575e;
+    --text-sub: #585f66;
     /* Darker grey for legibility */
     --text-muted: #868e96;
     /* Darker grey for legibility */

@@ -99,7 +99,7 @@ describe('secondary copy uses its intended colour without extra fading', () => {
       expect(firstRuleDeclarations(css, ':root', '--text-sub')['--text-sub']).toBe('#a1a1aa');
       expect(
         firstRuleDeclarations(css, "html[data-theme='light']", '--text-sub')['--text-sub'],
-      ).toBe('#50575e');
+      ).toBe('#585f66');
     },
   );
 

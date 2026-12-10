@@ -46,6 +46,10 @@ gh run list --workflow e2e.yml --branch main --limit 3
 해결하면 근거(커밋, 실행 ID, 문서)를 PR 설명에 적고 이 목록에서 지운다. 근거
 없이 완료로 표시하지 않는다.
 
+### App 9.0.860 후보 · 보조 글자색과 본문 불투명도
+
+- [ ] 로컬 화면 검토 대기. 라이트 SUB를 `#50575e`로 조정하고 도움말·시작 안내와 입력 예시에서 추가 글자 투명도를 정리했다. 오너가 미리보기를 확인한 뒤 PR 및 배포를 승인한다. [변경 범위와 로컬 QA](design/app-9-0-860-train-2026-12-11.md)
+
 ### App 9.0.859 / v859 열차(모양 있는 버튼의 올림·누름 밝기 폭 맞추기) 배포 뒤 확인: Release 48561777780 attempt 1·공개 첫 방문·Drift 통과, 운영 조작과 실기기 확인은 남음
 
 - [x] 범위와 상태(배포 뒤): 9.0.859 / v859가 2026-12-10 22:57 KST에 target `app`으로 배포됐다([Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780), attempt 1, App `7dac1f8c` → `c7c59e7a`). Developer API D1 false, raise_app_build_floor false, 바닥 851 유지. 최종 PR 머리 `8e2914c65`를 [#683](https://github.com/hiefny/MUSIXQUARE/pull/683)의 squash `38a98364`로 머지했다. 기존 운영 대비 App 런타임 10경로·다른 다섯 Worker 각각 0경로이고, 부분 릴리스 호환성과 최종 App 소유 검증이 통과했다. [보고서](design/app-9-0-859-train-2026-12-10.md), [범위와 호환성](design/app-9-0-859-train-2026-12-10.md#5-배포-범위와-호환성).

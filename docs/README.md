@@ -96,6 +96,7 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.860 후보 · 보조 글자색과 본문 불투명도](design/app-9-0-860-train-2026-12-11.md) (2026-12-11). 라이트 SUB와 도움말·입력 안내의 로컬 미리보기 및 네 가지 테마 조합 검증.
 - [App 9.0.859 / v859: 모양 있는 버튼의 올림·누름 밝기 폭 맞추기
   (2026-12-10)](design/app-9-0-859-train-2026-12-10.md): 2026-12-10 22:57 KST 배포([Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780), attempt 1, target `app`). App `7dac1f8c` → `c7c59e7a`, 다른 다섯 Worker와 빌드 바닥 851 유지.
   main `81c0bba0a` 위 시험 먼저 `94432354a`, 제품 변경 `248509afc`, 구성요소 시험 정리 `00c14c33b`,

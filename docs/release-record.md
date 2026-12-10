@@ -4,7 +4,7 @@
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Status             | Runbook — 현재 릴리스 상태. 프로덕션 배포·롤백마다 §1을 덮어쓰고, 열린 항목이 바뀌면 §2를 고친다                                                                                                                |
 | Applies to         | 프로덕션 App·Worker 6종의 현재 배포 상태, 열린 확인 항목, 릴리스·QA 때 지킬 기준                                                                                                                                |
-| Last source review | 2026-12-10 (배포 SHA `59596503`, Release `48419206347` attempt 1 성공) |
+| Last source review | 2026-12-10 (배포 SHA `38a98364`, Release `48561777780` attempt 1 성공, 공개 상태 재확인 23:01 KST) |
 | Executable sources | [CI](../.github/workflows/ci.yml), [Production Release](../.github/workflows/release.yml), [배포 범위·복구 판정](../scripts/release-deployment-state.mts), [D1 계약](../cloudflare/d1-migrations.manifest.json) |
 | Related documents  | [릴리스 이력](release-history.md), [정식 배포·복구 절차](hotfix-procedure.md), [버전 규칙](release-versioning.md), [QA 범위 설계](qa-domains.md), [허용한 위험](known-accepted.md), [작업 지침](../AGENTS.md)   |
 
@@ -23,36 +23,36 @@ gh run list --workflow e2e.yml --branch main --limit 3
 
 ## 1. 현재 운영 상태
 
-아래는 2026-12-10 07:22 KST 배포(App 9.0.858 열차: 모든 대화상자 버튼의 마우스 올림과 누름을 글자색의 얇은 막 하나로, 대비 강화에서는 누름도 올림과 같은 막으로 글자 대비 4.5:1 유지, 9.0.858 / v858, target `app`) 후 릴리스 smoke, 공개 최소 앱 빌드 상태와 홈·서비스 워커 읽기, 헤드리스 첫 방문, PRO와 Developer API health, `/api/status`, Operations Drift Audit까지의 상태다. App만 이 실행의 버전이고 다른 다섯 Worker는 9.0.851 `all` 릴리스의 버전 그대로다. 이 배포는 [Release 48419206347](https://github.com/hiefny/MUSIXQUARE/actions/runs/48419206347) attempt 1의 성공이다.
+아래는 2026-12-10 22:57 KST App 9.0.859 / v859 배포와 그 뒤 공개 읽기·헤드리스 첫 방문·health·Drift 확인의 상태다. [Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780) attempt 1이 성공했고 App은 `7dac1f8c`에서 `c7c59e7a`로 바뀌었다. 다른 다섯 Worker는 9.0.851 그대로이며 바닥은 851이다. 사용자 버튼 조작과 실기기 확인은 §2에 남긴다.
 
-| 항목                   | 값 |
-| ---------------------- | -- |
-| App 버전 / SW 캐시     | `9.0.858` / `v858`(9.0.858 열차, 업데이트는 9.0.854의 흐름 그대로라 9.0.857 이하 코드를 돌리는 페이지에는 업데이트 창이 뜨고, 이미 9.0.858 코드를 돌리며 그 출처의 다른 창이 없는 페이지는 창 없이 받는다). 빌드 번호는 858이다. 9.0.857 / v857(App `41dd5a52`)이 배포돼 있었다. 버전 끝자리가 App 빌드 번호인 규칙(9.0.829부터, 둘째 자리는 오너가 정함)대로 다음 번호는 9.0.859 / v859 이상이다. 마지막 런타임 커밋은 버전 올리기 `d2de01131`이고 그 뒤는 문서 커밋 `c54860be8`뿐이다. App generation smoke의 진입 청크 `main-CaJ9gmlB.js`(873,365 B, 23 assets)와 배포 뒤 `/`·`/ko/`의 CSS `main-K2aXxMr9.css`는 최종 로컬 관문(`d2de01131`)의 빌드와 같은 이름이다([보고서 §4.5](design/app-9-0-858-train-2026-12-10.md#45-최종-로컬-관문)). |
-| 마지막 프로덕션 변경   | 2026-12-10 07:23:16 KST deploy job 완료, [Release 48419206347](https://github.com/hiefny/MUSIXQUARE/actions/runs/48419206347) attempt 1 성공, target=app, Developer API D1=false, `raise_app_build_floor`=false(올리기 단계 skip). workflow_dispatch(main `59596503`, 07:20:53 KST에 dispatch, Validate 07:20:56 ~ 07:21:07, Deploy 07:21:11 ~ 07:23:16 KST, 독립 recovery job skipped). Deploy job 94단계 가운데 44가 success, 50이 skip(9.0.857 때와 같은 갈래), 실패 0이다. 'Verify release commit is still current main'(07:21:35 KST)이 통과했다. 앞 App은 9.0.857 릴리스의 `41dd5a52` 그대로였다(릴리스 로그의 'app production version `41dd5a52` -> `7dac1f8c`' 줄). 오너가 2026-12-10에 이 열차를 정하고 이번 주 마지막 작업으로 내도록 맡겼으며(배포는 2026-11-11부터 허락된 대로 자동 관문 뒤 바로), 머지(07:10:21 KST)와 dispatch는 릴리스 담당이 했고 GitHub에는 오너 계정으로 남았다. |
-| 배포 main SHA          | `59596503475d5dfaa3e5d32a92cf7fdae9783646`(PR [#681](https://github.com/hiefny/MUSIXQUARE/pull/681) squash, 2026-12-10 07:10:21 KST, 부모 `1d66136d`(#680, 시험만)). 열차 갈래 `agent/app-9-0-858-dialog-layer`는 시험 먼저 `058cd2e87`, 변경 `f3f0febba`, 대비 강화 누름의 시험 먼저 `bd5e76f39`과 변경 `3bc39ff97`, 버전 올리기 `d2de01131`, 문서 커밋 `c54860be8`이었다([보고서 §2](design/app-9-0-858-train-2026-12-10.md#2-커밋)). PR CI는 마지막 머리 `c54860be`의 [48415445052](https://github.com/hiefny/MUSIXQUARE/actions/runs/48415445052)(attempt 1, 11 jobs)가 모두 success였고, PR(2026-12-10 07:00 KST에 검토 준비 상태로 열림)의 자동 코드 검토가 그 머리를 지적 없이 마쳤다. |
-| Worker                 | App만 이 실행의 버전이다: App `7dac1f8c-05b1-44f5-8710-7f9a7d53b604`(배포 단계 07:22:40 ~ 07:22:54 KST, 앞 버전 `41dd5a52-9901-465c-8dd1-67dd726eaad0`(9.0.857), message `git:59596503475d5dfaa3e5d32a92cf7fdae9783646`), Wrangler 4.168.0으로 배포. 다른 다섯 Worker는 9.0.851 릴리스의 버전 그대로다: PRO room `83ed4157`, remote-share `ee4aba6f`, signaling `8a03d9a3`, Developer API facade `eb8fab0f`, Developer API `0afbc2e8`(message `git:49e8ad8b2200f577e5d2f13a59f41f75963b23d2`). 부분 릴리스 호환 판정은 compatible(07:22:13 KST, App 배포 직전 07:22:45에 다시 compatible), 최종 배포 확인은 07:23:09 KST verified. App의 D1 계약 적용·확인 단계 여덟이 모두 success였다(07:22:17 ~ 07:22:39 KST). [배포 기록](https://github.com/hiefny/MUSIXQUARE/actions/runs/48419206347/artifacts/16341279498) |
-| 운영 smoke / 공개 자산 | 배포 단계의 smoke 넷이 통과했다(KST): App generation(07:22:54 ~ 07:23:01, `main-CaJ9gmlB.js` 873,365 B·23 assets, 세 번 연속 읽기로 수렴), 익명 계정 경계와 페이지의 최소 빌드 읽기(07:23:02), App 배포 뒤 PRO 공개 경계(07:23:04, `83ed4157`, `000000` `activation_required`, `000001` `pin_required`와 암호 필요), Standard HTTPS signaling(07:23:08, `appBuild.build` 858로 방장·게스트 입장과 offer·answer 중계, `bridgeOpenMs` 방장 679ms·게스트 759ms). 배포 뒤 공개 읽기(07:24:08 ~ 07:24:09 KST, 읽기만, 모두 통과): `/api/app-build-floor` live 858·바닥 851·revision 4·`state` valid, `/`(200, 156,569 B)와 `/ko/`(200, 159,448 B)의 `bootstrap.js?cache=v858`·진입 `main-CaJ9gmlB.js`·`main-K2aXxMr9.css`(최종 로컬 관문의 빌드와 같은 이름)와 CSP의 미리 실행 핀(미리 실행 몸통의 해시가 `script-src`에 있음, `unsafe-inline` 없음), `/service-worker.js` v858. 헤드리스 첫 방문(07:24:17 ~ 07:25:16 KST): Chromium(영어)과 WebKit 아이폰(한국어), `ja-JP`, `zh-CN`, `zh-TW`, `en-US`, `ko-KR` 모두 시작 화면이 열리고 CSP 위반, 부팅 실패, 페이지 오류 없음. 07:25:17 KST: PRO health `83ed4157`, `api.musixquare.com/health` `0afbc2e8`, `/api/status` 전체 `ok`(`all_passing`, 점검 모드 꺼짐, 브라우저 쪽 점검 `website`·`connection` 07:23:51로 App 배포 뒤 통과, 서버 쪽 `rooms`·`pro`는 아직 배포 전인 07:15). 운영 브라우저의 대화상자 버튼 마우스 올림과 누름, 실제 기기는 확인하지 않았다(§2). |
-| 최소 앱 빌드           | 851(2026-12-02 18:03:22 KST, [Release 46846309818](https://github.com/hiefny/MUSIXQUARE/actions/runs/46846309818)의 올리기 단계, revision 4. 그 앞 바닥은 795(Phase 5.5 F2, 2026-10-30 00:12:41 KST [set 40899114265](https://github.com/hiefny/MUSIXQUARE/actions/runs/40899114265), revision 3. 그 앞은 789와 첫 최소 빌드 787)). 이 실행은 바꾸지 않았다(`raise_app_build_floor` false, 올리기 단계 skip, 릴리스 담당의 선택이고 오너가 바꿀 수 있음). 'Check the App build floor the PRO Worker requires'는 target `app`이라 skip이었다. 배포 뒤 공개 상태(07:24:08 KST)는 저장·유효 851, revision 4, live App 858, state `valid`이고, 아래 Drift Audit의 App build floor 행(저장·적용 851, live 858)도 같은 값이다. 바닥 851 뒤 9.0.850 이하 기기는 업데이트할 때까지 일반 방과 PRO 방 모두에 새로 들어가거나 다시 들어갈 수 없다(열린 세션은 남음). |
-| 복구                   | 성공한 실행이라 rollback 불필요·미실행, 독립 recovery job skipped, 실패 자동 복구 단계도 skip이다. 배포 전 checkpoint(07:22:17 KST)는 artifact 16341513943(2,637 bytes)이고 9.0.857 릴리스가 `git:f8483d0a` 메시지로 배포한 App `41dd5a52`를 담는다(App 버전은 로그의 앞 버전 줄로 미루어 봄). 커밋 표지는 artifact 16342565275, 배포 기록은 artifact 16341279498(16,697 bytes)이다. 급할 때의 되돌리기는 §4의 9.0.858 항목을 따른다(빌드 857, 바닥 851 이상이라 `lower` 불필요, 9.0.851을 건너지 않아 §4 현재 경계 줄 (10)의 Signaling 단계도 없음). checkpoint는 사용자 데이터 백업이 아니다. |
-| 활성 복구 floor        | 앱 버전 최소 빌드 851(위 '최소 앱 빌드'). target `app`이라 PRO generation readiness의 읽기·막기·복원 단계와 PRO Worker가 요구하는 App 빌드 바닥 확인은 skip이었다. 9.0.858은 계약 표지와 forward floor를 더하지 않았다. App과 Signaling은 여전히 9.0.851 아래로 함께만 되돌린다(§4 현재 경계 줄 (10)). 9.0.858의 checkpoint App(9.0.857)으로의 되돌리기는 그 경계를 건너지 않는다. 기존 계약 표지와 바닥은 그대로이고 계약 cutover 검사 다섯이 통과했다. 손 PRO 되돌리기 바닥은 그대로 `ef882f7c`다(§4 현재 경계 줄 (5)). |
-| 검증 범위              | Exact-main CI [48417241513](https://github.com/hiefny/MUSIXQUARE/actions/runs/48417241513)(push, `59596503`)는 attempt 1에서 11 jobs 모두 success였다. Release는 그 실행의 후보 artifact 16341377030(`production-candidate-59596503475d5dfaa3e5d32a92cf7fdae9783646-48417241513-1`, attempt 1, 28,959,343 bytes)를 내려받아 `59596503`의 릴리스 파일 944개를 확인했고(07:21:57 KST), `guard:prod-security`와 여섯 Worker 묶음 dry run을 다시 통과했다. 최종 로컬 검증은 최종 로컬 관문(`d2de01131`, 2026-12-10 05:51:06 ~ 06:57:36 KST)의 37단계 모두 통과다([보고서 §4.5](design/app-9-0-858-train-2026-12-10.md#45-최종-로컬-관문)): 단위 834파일 21,102 passed, Chromium 관련 50파일 514 passed, WebKit 레인 334 passed(47 skipped), WebKit 서비스 워커 smoke 1, `candidate` 20 passed(11 skipped), critical E2E 101. |
-| 잔여 성능 조사         | 리버브 팝 원인은 실기기에서 미확정이다(9.0.0 이후 변화 없음). 9.0.0으로 리버브 Off의 계산은 거의 0이 됐고 켠 상태에서도 가상 저음·익사이터 몫이 빠졌다. 제보 기기 재확인은 §2에 유지한다. 허용 위험 #18은 2026-10-25 운영 9.0.10의 오너 실기기 확인으로 은퇴했다([은퇴 기록](known-accepted.md#retired-risks), §2 최근 해결 근거) |
-| Operations Drift Audit | [48419748520](https://github.com/hiefny/MUSIXQUARE/actions/runs/48419748520), `59596503`(workflow_dispatch 07:23:50 KST, audit job 07:23:55 ~ 07:24:38 KST) success, 결과 automated-checks-passed: 요약 표는 32 pass / 0 fail / 5 manual-only다. App build floor 행은 'Stored floor 851 (enforced 851) is within the live App build 858 reported 47 s ago.'다. |
-| Full E2E               | 매주 월 18:17 UTC(화 03:17 KST). 배포 뒤 수동 Full E2E는 오너가 정한 절차가 아니다(2026-11-30 오너 확인). 그래서 9.0.852 ~ 9.0.858 뒤에도 돌리지 않았다. 2026-12-08의 정기 실행 [47999511192](https://github.com/hiefny/MUSIXQUARE/actions/runs/47999511192)는 GitHub 일정 지연으로 15:06 KST에 main `2566a57c`(9.0.856과 같은 런타임)에서 시작해 failure로 끝났다(attempt 1): `e2e`와 `Production large-room R2 smoke`(9.0.852 ~ 9.0.856 위의 첫 실행)는 통과했고, `webkit-mobile`이 280 passed·2 failed였다. 실패는 `e2e/setup-qr-motion.test.ts:237`(QR 카메라를 닫은 뒤 카메라 아이콘이 다시 보이는지, 탭과 홈 화면 앱 둘 다 `#setup-qr-camera`가 보이지 않음)이고, 원인은 시험의 카메라 대역이 리눅스 WebKit에서 사라지는 것이었고 #680(시험만)이 고쳤다(§2의 열린 항목, 다음 정기 실행이 통과하면 닫음). 그 앞 2026-12-01 실행 [46608020866](https://github.com/hiefny/MUSIXQUARE/actions/runs/46608020866)의 `webkit-mobile` 실패(`e2e/chat-limit.test.ts:757`)도 §2에 열려 있다. 최종 로컬 관문의 WebKit 레인은 9.0.857과 9.0.858에서 334 passed·47 skipped였다. 다음 정기 실행은 2026-12-15 03:17 KST다. 직전 완료 성공 Full E2E는 9.0.843의 [45658752268](https://github.com/hiefny/MUSIXQUARE/actions/runs/45658752268)(2026-11-26 01:53:10 ~ 03:23:23 KST, attempt 1 success: `e2e`, `webkit-mobile`, `Production large-room R2 smoke` 모두 통과). |
-| 의존성·호환            | App 9.0.858 열차(target `app`, 2026-12-10 07:22 KST 배포): 신규 npm 의존성·버전 요구·D1 스키마·비밀·바인딩·var·cron trigger·KV namespace·R2 버킷·Durable Object·GitHub 환경과 저장소 비밀·CORS·앱 문서 CSP·미리 실행 핀·계약 표지·`_headers`·서버와의 계약과 메시지·서버 저장 모양·번역 키·기기 저장을 바꾸지 않았다(`package.json`과 `package-lock.json`은 버전 줄만, `index.html`은 `bootstrap.js?cache` 줄만). 런타임에서 바뀐 것은 `css/style.css`(대화상자 버튼의 글자색 막과 대비 강화의 누름 토큰)와 버전 거울 넷이다([보고서 §3](design/app-9-0-858-train-2026-12-10.md#3-사용자에게-바뀌는-것)). 서비스 워커 캐시 epoch가 v858로 올라 업데이트는 9.0.854의 흐름 그대로 받으며, 바닥 851 그대로라 9.0.851 이상 페이지에는 강제 창이 없다. 자원 주인 레지스트리는 레코드 53 그대로다. 운영 SHA `f8483d0a`과 견준 런타임 경로는 App 5, `49e8ad8b`와 견준 다른 다섯 Worker 0이다([보고서 §5](design/app-9-0-858-train-2026-12-10.md#5-배포-범위와-호환성)). |
+| 항목 | 값 |
+| --- | --- |
+| App 버전 / SW 캐시 | `9.0.859` / `v859`, App 빌드 859. 앞 운영은 9.0.858 / v858(App `7dac1f8c`)이었다. 열차의 마지막 런타임 커밋은 버전 올리기 `a41d01769`, 최종 PR 머리는 문서 커밋 `8e2914c65`, 운영 소스는 squash `38a98364`다. 다음 App 번호는 9.0.860 / v860 이상이다. 업데이트는 9.0.854의 흐름을 유지한다. 진입 `main-CLO9zC7R.js`(873,365 B, 23 assets)와 `main-DPqrggaE.css`는 최종 로컬 빌드와 배포 뒤 공개 읽기에서 같았다. |
+| 마지막 프로덕션 변경 | 2026-12-10 22:57 KST App 배포, deploy job은 22:58:20에 완료했다. [Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780) attempt 1 성공: workflow_dispatch 22:55:49, Validate 22:55:54~22:56:08, Deploy 22:56:12~22:58:20. target=app, Developer API D1=false, raise_app_build_floor=false. Deploy 94단계 중 44 success·50 skipped·실패 0, 독립 recovery job skipped. 현재 main 확인은 22:56:30에 통과했고 App 배포 단계는 22:57:42~22:57:58이었다. 오너는 전후 사진과 대비 강화 Retry의 기본색 교정·명시한 밝기 예외를 확인하고 진행을 승인했다([보고서 §1](design/app-9-0-859-train-2026-12-10.md#1-계기와-오너-결정)). |
+| 배포 main SHA | `38a98364a33bc1ea4c547997c0ee7b8525f1eaa1`(PR [#683](https://github.com/hiefny/MUSIXQUARE/pull/683), 부모 `81c0bba0a`, 2026-12-10 22:46:01 KST squash). 최종 PR 머리 `8e2914c655116e601644d92ebffcf98246636258`의 [PR CI 48557648532](https://github.com/hiefny/MUSIXQUARE/actions/runs/48557648532)는 11개 작업을 통과했고 [자동 코드 검토](https://github.com/hiefny/MUSIXQUARE/pull/683#issuecomment-7587737193)는 지적 없이 끝났다. 시험 먼저·제품·시험 정리·버전 커밋은 [보고서 §2](design/app-9-0-859-train-2026-12-10.md#2-커밋)에 있다. |
+| Worker | App `c7c59e7a-e060-4e18-a91e-a38907fb215f`, 앞 버전 `7dac1f8c-05b1-44f5-8710-7f9a7d53b604`, message `git:38a98364a33bc1ea4c547997c0ee7b8525f1eaa1`. Wrangler 4.168.0으로 배포했다. 다른 다섯 Worker는 9.0.851의 `git:49e8ad8b2200f577e5d2f13a59f41f75963b23d2` 그대로다: PRO room `83ed4157`, remote-share `ee4aba6f`, signaling `8a03d9a3`, Developer API facade `eb8fab0f`, Developer API `0afbc2e8`. 부분 릴리스 호환성은 22:57:03과 직전 재확인 22:57:47에 compatible, 최종 App 소유 확인은 22:58:13 verified였다. [배포 기록](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780/artifacts/16413815265). |
+| 운영 smoke / 공개 자산 | 릴리스 smoke 넷이 통과했다: App generation(세 번 연속 수렴), 익명 계정·페이지 바닥 경계, PRO 공개 경계, Standard HTTPS signaling(빌드 859, 방장·게스트 입장과 offer/answer 중계). 배포 뒤 공개 읽기 22:58:55~22:58:57: live 859·바닥 851·revision 4·valid, 홈과 한국어 홈의 v859 bootstrap·진입 JS/CSS·CSP 미리 실행 핀, unsafe-inline 없음, 서비스 워커 v859. 22:59:05~23:00:07의 헤드리스 첫 방문 일곱은 시작 화면과 글꼴 관찰이 정상이고 페이지 오류 0이었다. PRO·Developer API health와 /api/status는 22:58:55~56 및 23:01:00에 HTTP 200; 최신 status는 전체 ok·점검 모드 꺼짐이다. 서버 rooms/pro 관측은 배포 후 23:00:42, website/connection은 아직 배포 전 22:53:43이므로 후자를 배포 후 정기 브라우저 검사로 세지 않는다. 별도의 첫 방문 일곱은 모두 배포 후다. 운영 버튼 조작·실기기는 미확인([보고서 §4.6](design/app-9-0-859-train-2026-12-10.md#46-pr-exact-main-ci와-배포)). |
+| 최소 앱 빌드 | 851(2026-12-02 18:03:22 KST, [Release 46846309818](https://github.com/hiefny/MUSIXQUARE/actions/runs/46846309818)의 올리기 단계, revision 4. 그 앞 바닥은 795(Phase 5.5 F2, 2026-10-30 00:12:41 KST [set 40899114265](https://github.com/hiefny/MUSIXQUARE/actions/runs/40899114265), revision 3. 그 앞은 789와 첫 최소 빌드 787)). 이 실행은 바꾸지 않았다(`raise_app_build_floor` false, 올리기 단계 skip, 릴리스 담당의 선택이고 오너가 바꿀 수 있음). 'Check the App build floor the PRO Worker requires'는 target `app`이라 skip이었다. 배포 뒤 공개 상태(22:58:55 KST)는 저장·유효 851, revision 4, live App 859, state `valid`이고, 아래 Drift Audit의 App build floor 행(저장·적용 851, live 859)도 같은 값이다. 바닥 851 뒤 9.0.850 이하 기기는 업데이트할 때까지 일반 방과 PRO 방 모두에 새로 들어가거나 다시 들어갈 수 없다(열린 세션은 남음). |
+| 복구 | rollback은 미실행이며 실패 복구 단계와 독립 recovery job은 skipped다. 배포 전 checkpoint는 22:57:04~22:57:05에 캡처됐고 [artifact 16413570955](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780/artifacts/16413570955)(2,645 B)에 9.0.858 App `7dac1f8c`와 `git:59596503` 출처가 들어 있다. 커밋 표지는 [16413925052](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780/artifacts/16413925052), 배포 기록은 [16413815265](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780/artifacts/16413815265)(16,733 B)다. 급할 때는 §4의 859 항목을 따르며, 기본은 9.0.860 / v860 이상으로 앞으로 고친다. 22:46:31에 머지 SHA의 20경로 역패치 검사만 통과했고 실제 적용·운영 rollback은 하지 않았다. checkpoint는 사용자 데이터 백업이 아니다. |
+| 활성 복구 floor | 앱 버전 최소 빌드 851(위 '최소 앱 빌드'). target `app`이라 PRO generation readiness의 읽기·막기·복원 단계와 PRO Worker가 요구하는 App 빌드 바닥 확인은 skip이었다. 9.0.859은 계약 표지와 forward floor를 더하지 않았다. App과 Signaling은 여전히 9.0.851 아래로 함께만 되돌린다(§4 현재 경계 줄 (10)). 9.0.859의 checkpoint App(9.0.858)으로의 되돌리기는 그 경계를 건너지 않는다. 기존 계약 표지와 바닥은 그대로이고 계약 cutover 검사 다섯이 통과했다. 손 PRO 되돌리기 바닥은 그대로 `ef882f7c`다(§4 현재 경계 줄 (5)). |
+| 검증 범위 | Exact-main [CI 48559936348](https://github.com/hiefny/MUSIXQUARE/actions/runs/48559936348)(push, `38a98364`, attempt 1)이 22:54:39에 success로 끝났다. Release는 그 실행의 [후보 artifact 16412591201](https://github.com/hiefny/MUSIXQUARE/actions/runs/48559936348/artifacts/16412591201)(`production-candidate-38a98364a33bc1ea4c547997c0ee7b8525f1eaa1-48559936348-1`, 28,961,484 B)를 내려받아 944파일의 해시·커밋을 검증했고 프로덕션 보안과 여섯 Worker 묶음을 재검사했다. 최종 로컬 관문 `a41d01769`(21:37:29~22:30:30)은 37/37단계, 단위 834파일·21,182, Chromium 관련 49파일·514, WebKit 334 통과·47 건너뜀, critical E2E 101, candidate 20 통과·11 건너뜀, WebKit 서비스 워커 1이다. 별도 Worker 번들·전체 타입 검사와 추가 Chromium 두 파일 12개도 통과했다. 건너뜀과 별도 검사를 본 수에 더하지 않았다([보고서 §4.5](design/app-9-0-859-train-2026-12-10.md#45-최종-로컬-관문)). |
+| 잔여 성능 조사 | 리버브 팝 원인은 실기기에서 미확정이다(9.0.0 이후 변화 없음). 9.0.0으로 리버브 Off의 계산은 거의 0이 됐고 켠 상태에서도 가상 저음·익사이터 몫이 빠졌다. 제보 기기 재확인은 §2에 유지한다. 허용 위험 #18은 2026-10-25 운영 9.0.10의 오너 실기기 확인으로 은퇴했다([은퇴 기록](known-accepted.md#retired-risks), §2 최근 해결 근거) |
+| Operations Drift Audit | [48562324515](https://github.com/hiefny/MUSIXQUARE/actions/runs/48562324515), `38a98364`, attempt 1 성공(22:58:46 시작, 22:59:27 완료). [보고서 artifact 16411334563](https://github.com/hiefny/MUSIXQUARE/actions/runs/48562324515/artifacts/16411334563)의 결과는 automated-checks-passed, 32 pass / 0 fail / 5 manual-only다. App build floor 행은 저장·유효 851이 live App 859 이내임을 확인했다. manual-only 다섯을 자동 통과로 세지 않는다. |
+| Full E2E | 매주 월 18:17 UTC(화 03:17 KST). 배포 뒤 수동 Full E2E는 오너가 정한 절차가 아니다(2026-11-30 오너 확인). 그래서 9.0.852 ~ 9.0.859 뒤에도 돌리지 않았다. 2026-12-08의 정기 실행 [47999511192](https://github.com/hiefny/MUSIXQUARE/actions/runs/47999511192)는 GitHub 일정 지연으로 15:06 KST에 main `2566a57c`(9.0.856과 같은 런타임)에서 시작해 failure로 끝났다(attempt 1): `e2e`와 `Production large-room R2 smoke`(9.0.852 ~ 9.0.856 위의 첫 실행)는 통과했고, `webkit-mobile`이 280 passed·2 failed였다. 실패는 `e2e/setup-qr-motion.test.ts:237`(QR 카메라를 닫은 뒤 카메라 아이콘이 다시 보이는지, 탭과 홈 화면 앱 둘 다 `#setup-qr-camera`가 보이지 않음)이고, 원인은 시험의 카메라 대역이 리눅스 WebKit에서 사라지는 것이었고 #680(시험만)이 고쳤다(§2의 열린 항목, 다음 정기 실행이 통과하면 닫음). 그 앞 2026-12-01 실행 [46608020866](https://github.com/hiefny/MUSIXQUARE/actions/runs/46608020866)의 `webkit-mobile` 실패(`e2e/chat-limit.test.ts:757`)도 §2에 열려 있다. 최종 로컬 관문의 WebKit 레인은 9.0.857~9.0.859에서 334 passed·47 skipped였다. 다음 정기 실행은 2026-12-15 03:17 KST다. 직전 완료 성공 Full E2E는 9.0.843의 [45658752268](https://github.com/hiefny/MUSIXQUARE/actions/runs/45658752268)(2026-11-26 01:53:10 ~ 03:23:23 KST, attempt 1 success: `e2e`, `webkit-mobile`, `Production large-room R2 smoke` 모두 통과). |
+| 의존성·호환 | App 9.0.859 열차(target app)는 바탕별 올림·누름 색을 CSS와 공개 디자인 시스템에 맞추고, 공유 동작의 잠금 색 참조와 시작 실패 Retry의 포인터 처리를 고쳤다. 버전 거울 여섯 파일을 함께 올렸으며 패키지 잠금은 버전 문자열만 바뀌었다. 신규 npm 의존성·번역 키·D1 스키마·비밀·바인딩·계약 표지·서버 메시지·서버 저장 모양·기기 저장 변경은 없다. App의 기존 D1 계약 적용·확인 여덟 단계가 통과했다. v859 업데이트·세션 흐름과 바닥 851을 유지하며 자원 소유권은 레코드 53·운영 파일 478이다. 기준 운영 App `59596503` 대비 런타임 10경로, 다른 다섯 Worker의 `49e8ad8b` 대비 각각 0경로다([보고서 §5](design/app-9-0-859-train-2026-12-10.md#5-배포-범위와-호환성)). |
 
 ## 2. 열린 확인 항목
 
 해결하면 근거(커밋, 실행 ID, 문서)를 PR 설명에 적고 이 목록에서 지운다. 근거
 없이 완료로 표시하지 않는다.
 
-### App 9.0.859 / v859 열차(모양 있는 버튼의 올림·누름 밝기 폭 맞추기) 배포 전 확인
+### App 9.0.859 / v859 열차(모양 있는 버튼의 올림·누름 밝기 폭 맞추기) 배포 뒤 확인: Release 48561777780 attempt 1·공개 첫 방문·Drift 통과, 운영 조작과 실기기 확인은 남음
 
-- [ ] 범위와 상태(배포 전): 9.0.859 / v859, target `app`, Developer API D1 false, `raise_app_build_floor` false로 정했다. 운영은 아직 §1의 9.0.858 / v858이며 바닥 851을 유지한다. 갈래 `agent/app-9-0-859-button-tokens`는 main `81c0bba0a` 위 시험 먼저 `94432354a`, 제품 변경 `248509afc`, 구성요소 시험 정리 `00c14c33b`, 버전 올리기 `a41d01769`다. 최종 런타임 변경 경로 집계: App 10경로, 다른 다섯 Worker는 각각 0경로다. 부분 릴리스 호환성은 Release 관문에서 확인한다. [보고서](design/app-9-0-859-train-2026-12-10.md), [범위와 호환성](design/app-9-0-859-train-2026-12-10.md#5-배포-범위와-호환성).
+- [x] 범위와 상태(배포 뒤): 9.0.859 / v859가 2026-12-10 22:57 KST에 target `app`으로 배포됐다([Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780), attempt 1, App `7dac1f8c` → `c7c59e7a`). Developer API D1 false, raise_app_build_floor false, 바닥 851 유지. 최종 PR 머리 `8e2914c65`를 [#683](https://github.com/hiefny/MUSIXQUARE/pull/683)의 squash `38a98364`로 머지했다. 기존 운영 대비 App 런타임 10경로·다른 다섯 Worker 각각 0경로이고, 부분 릴리스 호환성과 최종 App 소유 검증이 통과했다. [보고서](design/app-9-0-859-train-2026-12-10.md), [범위와 호환성](design/app-9-0-859-train-2026-12-10.md#5-배포-범위와-호환성).
 - [x] 오너 결정: 버튼 기본색마다 올림·누름 색을 미리 계산하고 기존 나가기의 밝기 차이를 기준으로 맞춘다. 보통 대비 기본 모습과 기존 작아짐을 지키고 대비 강화 글자는 4.5:1 이상을 지킨다. 다섯 장면의 전후 사진, 대비 강화 다크 Retry의 기본색 교정과 명시한 예외를 오너가 확인하고 2026-12-10 KST에 진행을 승인했다. 사진 승인은 운영 조작이나 실기기 확인으로 세지 않는다. [오너 결정](design/app-9-0-859-train-2026-12-10.md#1-계기와-오너-결정).
-- [x] 로컬 검증 근거: `248509afc` 실제 코드에서 220조합·660상태 캡처, 보통 대비 기본 110장 픽셀 차이 0, 선택 상태 포함 98/98조합의 올림·누름 밝기 폭 통과, 대비 강화 글자 228상태 모두 4.5:1 이상(최저 4.69), 누름 배율 변화 0이다. 390px·1440px QR의 기본 여덟 쌍도 차이 0이다. 최종 로컬 관문은 a41d0176973de37502710cc0cb5baa267bb1b6f5, 2026-12-10 21:37:29~22:30:30 KST, 37/37단계 및 별도 Worker 번들·전체 타입 검사 종료 코드 0. 제품 커밋 확정 전 독립 검토를 마쳤으며 남은 지적은 없다. PR을 만든 뒤의 GitHub 코드 검토는 후속 절차다. [QA](design/app-9-0-859-train-2026-12-10.md#4-qa-라운드).
-- [ ] 배포 조건: 최종 로컬 관문, 최종 PR 머리의 CI 11개 작업과 자동 코드 검토, 머리 SHA 조건을 둔 머지, exact-main CI의 성공 후보를 확인한다. target `app` 배포 후 공개 빌드·홈·서비스 워커, 헤드리스 첫 방문, PRO·Developer API health, `/api/status`, Operations Drift Audit 결과를 실제 실행 근거로 남긴다.
-- [ ] 되돌리기: 새 데이터 이전이나 서버 경계는 없다. 배포 뒤에는 다음 빈 App 번호 9.0.860 / v860 이상으로 앞으로 고치는 것이 기본이다. 급한 버전 되돌리기는 실제 Release checkpoint의 앞 App을 확인하고 §4를 따른다. 배포 전 운영은 9.0.858 App `7dac1f8c`, 빌드 858이고 바닥 851 이상이다. [되돌리기](design/app-9-0-859-train-2026-12-10.md#6-되돌리기와-남긴-한계).
+- [x] 로컬 검증 근거: `248509afc` 실제 코드에서 220조합·660상태 캡처, 보통 대비 기본 110장 픽셀 차이 0, 선택 상태 포함 98/98조합의 올림·누름 밝기 폭 통과, 대비 강화 글자 228상태 모두 4.5:1 이상(최저 4.69), 누름 배율 변화 0이다. 390px·1440px QR의 기본 여덟 쌍도 차이 0이다. 최종 로컬 관문은 a41d0176973de37502710cc0cb5baa267bb1b6f5, 2026-12-10 21:37:29~22:30:30 KST, 37/37단계 및 별도 Worker 번들·전체 타입 검사 종료 코드 0. 제품 커밋 확정 전 독립 검토를 마쳤으며 남은 지적은 없다. 최종 PR 머리의 [자동 코드 검토](https://github.com/hiefny/MUSIXQUARE/pull/683#issuecomment-7587737193)도 지적 없이 끝났다. [QA](design/app-9-0-859-train-2026-12-10.md#4-qa-라운드).
+- [x] 배포·공개 검증: [PR CI 48557648532](https://github.com/hiefny/MUSIXQUARE/actions/runs/48557648532) 11개 작업, exact-main [CI 48559936348](https://github.com/hiefny/MUSIXQUARE/actions/runs/48559936348) attempt 1, Release의 smoke 넷과 최종 소유 확인, 22:58:55~23:00:07 공개 자산·헤드리스 첫 방문 일곱, PRO·Developer API health, [Drift 48562324515](https://github.com/hiefny/MUSIXQUARE/actions/runs/48562324515)(32 pass / 0 fail / 5 manual-only)가 통과했다. 23:01의 /api/status는 전체 ok이며 rooms/pro는 배포 후 23:00:42, website/connection은 배포 전 22:53:43 관측이다. 첫 방문 일곱과 정기 상태 관측을 구분한다. [실행 근거](design/app-9-0-859-train-2026-12-10.md#46-pr-exact-main-ci와-배포).
+- [x] 복구 근거: checkpoint의 앞 App은 9.0.858 `7dac1f8c`(빌드 858, 바닥 851 이상)이며 새 데이터 이전·서버 경계는 없다. 기본은 9.0.860 / v860 이상으로 앞으로 고치기다. 22:46:31에 머지 SHA의 문서와 버전 파일 여섯을 뺀 20경로 역패치 검사가 통과했다. 실제 역패치 적용·운영 rollback은 하지 않았다. 급한 복구는 §4의 859 항목을 따른다. [되돌리기](design/app-9-0-859-train-2026-12-10.md#6-되돌리기와-남긴-한계).
 - [ ] 운영·기기 확인(별도 근거로 닫음): 데스크톱 다크·라이트의 다섯 장면, 아이폰·안드로이드의 누름과 해제, 앱·기기의 대비 강화와 Retry를 확인한다. 9.0.858부터 남은 운영·기기 확인은 별도로 유지한다. [기기 확인](design/app-9-0-859-train-2026-12-10.md#7-기기와-운영-확인).
 - [ ] 남긴 한계: 보통 대비의 모든 글자 4.5:1은 약속 밖이다. 검정에 가까운 대비 강화 세 조합은 약 3 CIELAB 밝기를 우선하며 선택된 라이트 대비 강화 칩·데모 링크는 밝아진다. 가장자리 클릭 누락은 기존 동작이고 고정 클릭 영역과 보이는 면만 줄이는 대안은 이번 범위 밖이다. 이전 실험을 이번 재검증으로 세지 않는다. 실제 기기·TV 엔진·운영 YouTube 영상 위 컨트롤은 로컬 사진으로 확인하지 않았다. [남긴 한계](design/app-9-0-859-train-2026-12-10.md#6-되돌리기와-남긴-한계).
 
@@ -75,7 +75,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       §4.5](design/app-9-0-858-train-2026-12-10.md#45-최종-로컬-관문)). 첫 버전 올리기 `097e7d758`의 관문(37단계 통과)은 대비 강화 누름 앞이라 이 관문으로 대신한다. 그 앞의 근거: 시험 먼저(옛 CSS에서 단위 177 가운데 15, Chromium 23 가운데 6, WebKit 5 실패), 변경
       뒤 typecheck·lint·format·자원 주인·스타일시트를 읽는 단위 64파일 2,421·Chromium 일곱 파일 72·WebKit 세 파일 21 통과와 5 건너뜀, 전후 사진(가만히 10칸 다른
       픽셀 0), 대비 강화 누름의 시험 먼저(옛 CSS에서 단위 92 가운데 6, Chromium 23 가운데 3, WebKit 3 실패, 대비 검사가 4.33:1을 잡음)와 변경 뒤 typecheck·lint·format·자원 주인·단위 64파일 2,422·Chromium 여섯 파일 56·WebKit 세 파일 21 통과와 5 건너뜀([보고서 §4.1 ~ §4.4](design/app-9-0-858-train-2026-12-10.md#4-qa-라운드)). (2) PR [#681](https://github.com/hiefny/MUSIXQUARE/pull/681)의 PR CI [48415445052](https://github.com/hiefny/MUSIXQUARE/actions/runs/48415445052)(attempt 1, 11 jobs) 통과, 자동 코드 검토 지적 없음, squash `59596503`(07:10:21 KST), exact-main CI [48417241513](https://github.com/hiefny/MUSIXQUARE/actions/runs/48417241513) attempt 1(11 jobs) 통과, Production Release [48419206347](https://github.com/hiefny/MUSIXQUARE/actions/runs/48419206347)(target `app`, Developer API D1 false, `raise_app_build_floor` false) attempt 1 성공(07:22 KST, App `41dd5a52` → `7dac1f8c`, smoke 넷 통과). (3) 배포 뒤 공개 읽기(`bootstrap.js?cache=v858`, 서비스 워커 v858, live 빌드 858, 바닥 851), 헤드리스 첫 방문 일곱, PRO와 Developer API health, `/api/status`, Drift Audit [48419748520](https://github.com/hiefny/MUSIXQUARE/actions/runs/48419748520)(32 pass / 0 fail / 5 manual-only)이 통과했다(§1). 수동 Full E2E는 돌리지 않았다(2026-11-30 오너 확인).
-- [ ] 되돌리기([보고서 §6](design/app-9-0-858-train-2026-12-10.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.859 / v859 이상으로 앞으로 고치기다.
+- [ ] 되돌리기([보고서 §6](design/app-9-0-858-train-2026-12-10.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.860 / v860 이상으로 앞으로 고치기다.
       급할 때의 Cloudflare 되돌리기 대상은 9.0.857의 App `41dd5a52`다(`f8483d0a`, 빌드 857, 바닥 851이라 `lower` 불필요, 9.0.851을 건너지 않아 Signaling과
       PRO 그대로, 낮은 epoch v857로 가므로 §4의 현재 경계 줄을 따름). 되돌리면 대화상자 버튼은 9.0.857의 올림과 누름(회색은 `--surface-3`, 빨강은 16%와 20%,
       파랑은 작아지기만)으로 돌아간다. 옮길 데이터는 없다.
@@ -112,14 +112,14 @@ gh run list --workflow e2e.yml --branch main --limit 3
       열차 `a38392159`의 단위 833파일 21,023 통과(1 실패는 열차가 건드리지 않은 파일의 포트 흔들림, 그 파일만 다시 19/19), 같은 머리의 열차 검토(관점 여섯,
       새 결함 0, 예전부터 5, 반박 3, Chromium 관문 e2e 465와 critical 101 통과, 커밋한 WebKit 레인은 Windows에서 시험의 OffscreenCanvas 탓으로 11 실패)와 그
       뒤의 고침(`3987e4e03` ~ `0642a6151`(9), [보고서 §4.5](design/app-9-0-857-train-2026-12-09.md#45-열차-검토-뒤의-고침)). (2) PR [#678](https://github.com/hiefny/MUSIXQUARE/pull/678)의 PR CI [48289879299](https://github.com/hiefny/MUSIXQUARE/actions/runs/48289879299)(attempt 1, 11 jobs) 통과, 자동 코드 검토 지적 없음, squash `f8483d0a`(20:29:21 KST), exact-main CI [48291876128](https://github.com/hiefny/MUSIXQUARE/actions/runs/48291876128) attempt 1(11 jobs) 통과, Production Release [48293417243](https://github.com/hiefny/MUSIXQUARE/actions/runs/48293417243)(target `app`, Developer API D1 false, `raise_app_build_floor` false) attempt 1 성공(20:40 KST, App `26d22042` → `41dd5a52`, smoke 넷 통과). (3) 배포 뒤 공개 읽기(`bootstrap.js?cache=v857`, 서비스 워커 v857, live 빌드 857, 바닥 851), 헤드리스 첫 방문 일곱, PRO와 Developer API health, `/api/status`, Drift Audit [48293845728](https://github.com/hiefny/MUSIXQUARE/actions/runs/48293845728)(32 pass / 0 fail / 5 manual-only)이 통과했다(§1). 수동 Full E2E는 돌리지 않았다(2026-11-30 오너 확인).
-- [ ] 되돌리기([보고서 §6](design/app-9-0-857-train-2026-12-09.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.859 / v859 이상으로 앞으로 고치기다.
+- [ ] 되돌리기([보고서 §6](design/app-9-0-857-train-2026-12-09.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.860 / v860 이상으로 앞으로 고치기다.
       급할 때의 Cloudflare 되돌리기 대상은 9.0.856의 App `26d22042`다(`f0a85a00`, 빌드 856, 바닥 851이라 `lower` 불필요, 9.0.851을 건너지 않아 Signaling과
       PRO 그대로, 낮은 epoch v856으로 가므로 §4의 현재 경계 줄을 따름). 되돌리면 화면 읽기 진행 값과 대비 막대가 없어지고, 잘린 PRO 업로드 상태는 다시
       숫자를 잃으며, 로그인한 PRO 방 입장은 계정 연결이 끝날 때까지 기기에 없는 현재 트랙을 받지 못하고, PRO 워드마크는 각진 PRO로, 세로 휴대폰과 데스크톱의
       로딩 글자는 한 줄로, 가로 사이드바의 교대는 다시 겹치며, 잠긴 음량은 진하게, 326px 이하 휴대폰의 음량은 다시 넘치고, 버튼은 9.0.856의 호버와 누름으로
       돌아간다. 옮길 데이터는 없다.
 - [ ] 버튼 운영 확인(오너, 게이트 아님): 오너가 2026-12-09 운영에서 버튼의 호버와 누름을 써 보고 의견을 주기로 했다. 볼 것: 동기화·미디어와 공유 중지의 누름, 계정 창의 로그아웃 호버와 닫기의 파란색, 설정 칩(테마 칩 포함)의 누름과 잠긴 효과 칩, 아이폰과 안드로이드의 손가락 누름, 마우스로 가장자리를 눌렀을 때 클릭이 빠지는 것. 닫는 근거:
-      오너의 판정(의견에 따른 고침은 9.0.859 / v859 이상). [버튼](design/app-9-0-857-train-2026-12-09.md#310-j-버튼의-호버와-누름-화면-바뀜), [기기
+      오너의 판정(의견에 따른 고침은 9.0.860 / v860 이상). [버튼](design/app-9-0-857-train-2026-12-09.md#310-j-버튼의-호버와-누름-화면-바뀜), [기기
       확인](design/app-9-0-857-train-2026-12-09.md#7-기기-확인).
 - [ ] 기기 확인(게이트 아님): 아이폰 가로(사파리와 홈 화면 앱의 가로 사이드바 교대 기다림과 두 줄 상태, 아래 9.0.855와 9.0.856 절의 아이폰 가로 확인과 같이
       할 수 있음), 세로 휴대폰과 데스크톱의 두 줄 로딩 글자, 320px급 좁은 휴대폰의 음량과 잠긴 음량, 실제 PRO 방의 워드마크와 잘린 업로드 숫자, 화면 읽기
@@ -175,7 +175,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       `/api/status` 전체 `ok`(04:20과 04:42 KST, 04:42 읽기에서 네 구성 요소 모두 배포 뒤 점검 통과), Drift Audit
       [47690880060](https://github.com/hiefny/MUSIXQUARE/actions/runs/47690880060)(04:20:56 ~ 04:21:24 KST, 32 pass / 0 fail / 5 manual-only,
       automated-checks-passed). 수동 Full E2E는 돌리지 않았다(2026-11-30 오너 확인).
-- [ ] 되돌리기([보고서 §6](design/app-9-0-856-train-2026-12-06.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.859 / v859 이상으로 앞으로 고치기다.
+- [ ] 되돌리기([보고서 §6](design/app-9-0-856-train-2026-12-06.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.860 / v860 이상으로 앞으로 고치기다.
       이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact 16005355759, 2,644 bytes)는 9.0.855의 App `e2564594`를 담는다(로그의 앞 버전 줄로
       미루어 봄). 급할 때의 Cloudflare 되돌리기 대상도 그 App이다(빌드 855, 바닥 851이라 `lower` 불필요, 9.0.851을 건너지 않아 Signaling과 PRO 그대로, 낮은
       epoch v855로 가므로 §4의 현재 경계 줄을 따름). 되돌리면 줄 바뀜의 첫 줄이 다시 부팅 화면의 1.2초 올라감으로 늦게 움직이기 시작한다. 옮길 데이터는 없다.
@@ -230,7 +230,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       `api.musixquare.com/health` `0afbc2e8`, `/api/status` 전체 `ok`(19:51과 20:01 KST, 20:01 읽기에서 네 구성 요소 모두 배포 뒤 점검 통과), Drift Audit
       [47640678682](https://github.com/hiefny/MUSIXQUARE/actions/runs/47640678682)(19:51:35 ~ 19:52:01 KST, 32 pass / 0 fail / 5 manual-only,
       automated-checks-passed). 수동 Full E2E는 돌리지 않았다(2026-11-30 오너 확인).
-- [ ] 되돌리기([보고서 §6](design/app-9-0-855-train-2026-12-06.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.859 / v859 이상으로 앞으로 고치기다.
+- [ ] 되돌리기([보고서 §6](design/app-9-0-855-train-2026-12-06.md#6-되돌리기와-남긴-한계)): 새 경계는 없다. 기본은 9.0.860 / v860 이상으로 앞으로 고치기다.
       이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact 15984095851, 2,647 bytes)는 9.0.854의 App `cc922682`를 담는다(로그의 앞 버전 줄로
       미루어 봄). 급할 때의 Cloudflare 되돌리기 대상도 그 App이다(빌드 854, 바닥 851이라 `lower` 불필요, 9.0.851을 건너지 않아 Signaling과 PRO 그대로, 낮은
       epoch v854로 가므로 §4의 현재 경계 줄을 따름). 되돌리면 퍼센트가 다시 붙고 가로 사이드바는 한 줄, 301 ~ 360px에서는 로고가 숨고 이름표 메뉴가 올라오며,
@@ -288,7 +288,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [47227355840](https://github.com/hiefny/MUSIXQUARE/actions/runs/47227355840)(08:26:37 ~ 08:27:17 KST, 32 pass / 0 fail / 5 manual-only). 헤드리스 첫
       방문은 이 기록의 근거에 없고, 수동 Full E2E는 돌리지 않았다(2026-11-30 오너 확인).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-854-train-2026-12-03.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양,
-      서버와의 메시지, 바닥 851 그대로). 기본은 9.0.859 / v859 이상으로 앞으로 고치기다. 이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact
+      서버와의 메시지, 바닥 851 그대로). 기본은 9.0.860 / v860 이상으로 앞으로 고치기다. 이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact
       15785140417)는 9.0.853의 App `0edc0546`을 담는다(로그로 미루어 봄). 급할 때의 Cloudflare 되돌리기 대상도 그 App이다(빌드 853, 바닥 851이라 `lower`
       불필요, 9.0.851을 건너지 않아 Signaling과 PRO 그대로, 낮은 epoch v853으로 가므로 §4의 현재 경계 줄을 따름). 되돌리면 이미 새 빌드를 돌리는 혼자인
       페이지도 다시 보통 창을 낸다. 옮길 데이터는 없다(조용한 승격은 표시를 남기지 않음). 코드를 거꾸로 적용할 때는 §4의 9.0.854 항목대로 9.0.854를
@@ -336,7 +336,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [47053787747](https://github.com/hiefny/MUSIXQUARE/actions/runs/47053787747)(15:55:35 ~ 15:56:30 KST, 32 pass / 0 fail / 5 manual-only). 수동 Full
       E2E는 돌리지 않았다(2026-11-30 오너 확인).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-853-train-2026-12-03.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양,
-      통신 메시지 종류, 바닥 851 그대로). 기본은 9.0.859 / v859 이상으로 앞으로 고치기다. 실패한 `app` 실행은 그 실행의 checkpoint App(9.0.852의
+      통신 메시지 종류, 바닥 851 그대로). 기본은 9.0.860 / v860 이상으로 앞으로 고치기다. 실패한 `app` 실행은 그 실행의 checkpoint App(9.0.852의
       `14a2e592`, artifact 15693551465)으로 자동 복구되고, 급할 때의 Cloudflare 되돌리기 대상도 그 App이다(빌드 852, 바닥 851이라 `lower` 불필요,
       낮은 epoch v852로 가므로 §4의 현재 경계 줄을 따름). 되돌리면 시계를 놓친 복원이 다시 다음 heartbeat까지 기다린다. 옮길 데이터는 없다. 코드를
       거꾸로 적용할 때는 §4의 9.0.853 항목대로 9.0.853을 9.0.852와 9.0.851보다 먼저 거꾸로 적용한다.
@@ -405,7 +405,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       large-room R2 smoke는 아직 9.0.852 위에서 돌지 않았고, 다음 정기 실행(2026-12-08 03:17 KST)이 그 첫 실행이다(그 도우미가 지역 파일 뒤 켜 두기
       창을 기대하지 않으며, 이 릴리스부터 맞음). 기기 확인은 게이트 아님([릴리스 라운드](design/app-9-0-852-train-2026-12-02.md#45-pr-ci-머지-배포)).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-852-train-2026-12-02.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양, 통신
-      메시지 종류, 바닥 851 그대로). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치는 `0574f335`에서
+      메시지 종류, 바닥 851 그대로). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치는 `0574f335`에서
       깨끗하게 거꾸로 적용됐지만 이제 `5e5f5f51` 위에서는 9.0.855, 9.0.854, 9.0.853을 그 차례로 먼저 거꾸로 적용해야 깨끗함, §4의 9.0.852와 9.0.855 항목).
       이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact 15647882101)는 9.0.851의 App
       `b564f6d7`을 담는다(로그로 미루어 봄). 급할 때의 Cloudflare 되돌리기 대상도 그 App이다(빌드 851, 바닥 851 이상이라 `lower` 불필요, 9.0.851을
@@ -492,7 +492,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       절의 9.0.25 순서와 합친 순서 포함)와 §4 현재 경계의 (8)과 (9)의 순서에 앞선다. App만 CLI로 되돌리면 그때부터 새로 연 모든 페이지가, Signaling만
       되돌리면 모든 9.0.851 페이지가 PRO 시계를 잃는다. 실패한 `all` 실행의 자동 복구는 App을 먼저 되돌리고 App의 복원이 확인된 뒤에만 Signaling을
       되돌리므로(`scripts/release-deployment-state.mts`의 `rollbackDependencyBlock`) 같은 순서이고, 바닥 올리기는 커밋 표지 뒤에만 오므로 그 복구는 바닥을
-      건드리지 않는다. 기본은 9.0.859 / v859 이상의 코드 되돌리기이고(문서와 버전 줄을 뺀 패치가 `49e8ad8b`에서는 깨끗하게 거꾸로 적용됐지만 이제 `0574f335` 위에서는 9.0.852의 패치를 먼저 거꾸로 적용해야 깨끗함, 이 기록의 git 대조, §4의 9.0.851 항목),
+      건드리지 않는다. 기본은 9.0.860 / v860 이상의 코드 되돌리기이고(문서와 버전 줄을 뺀 패치가 `49e8ad8b`에서는 깨끗하게 거꾸로 적용됐지만 이제 `0574f335` 위에서는 9.0.852의 패치를 먼저 거꾸로 적용해야 깨끗함, 이 기록의 git 대조, §4의 9.0.851 항목),
       시계를 version 1로 돌리는 되돌리기는 같은 하드 컷이라 `all`로만 내며, App만의 증분(READY 라운드, 일반 방 재생, 셋업 QR, 꺾쇠, 화면 보호기)만 빼는
       앞으로 고치기는 `app`으로 낼 수 있다. 문서를 뺀 9.0.850 패치(`1e5bbabb`..`3682d6d7`)는 squash `49e8ad8b` 위에서 거꾸로 적용되지 않고(코드·시험 열한
       파일), 9.0.851의 패치(`4150c9d8`..`49e8ad8b`)를 먼저 거꾸로 적용하면 깨끗하다(이 기록의 git 대조, 임시 색인에서만, `73ecc7ca`와 `c28e1874`에 이어
@@ -593,7 +593,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       일치, live build 850)까지 모두 통과했다. 수동 Full E2E는 돌리지 않았다(오너 규칙이 아님, 다음 정기 실행이 main을 덮음). 기기 확인은 게이트
       아님([남긴 한계](design/app-9-0-850-train-2026-12-01.md#6-되돌리기와-남긴-한계), [릴리스 라운드](design/app-9-0-850-train-2026-12-01.md#49-머지-뒤-릴리스-라운드)).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-850-train-2026-12-01.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 비밀, 저장 모양, 바닥 795
-      그대로). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치가 `3682d6d7`에서는 깨끗했지만
+      그대로). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치가 `3682d6d7`에서는 깨끗했지만
       9.0.851이 이 열차의 파일 열하나를, 9.0.852가 `src/pro-room/runtime.ts`를 다시 바꿔 이제 `0574f335` 위에서는 9.0.852, 9.0.851의 패치를 그 차례로
       먼저 거꾸로 적용해야 깨끗하다, §4의 9.0.850 항목).
       이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact 15442853390)는 9.0.849의 App `f36c1085`와 9.0.845의 다섯 Worker(PRO room
@@ -647,7 +647,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       않았다(오너 규칙이 아님. 릴리스 담당이 보낸 46437045325는 곧바로 취소, 다음 정기 실행이 main을 덮음). 기기 확인은 게이트 아님([남긴
       한계](design/app-9-0-849-train-2026-11-30.md#6-되돌리기와-남긴-한계), [릴리스 라운드](design/app-9-0-849-train-2026-11-30.md#48-머지-뒤-릴리스-라운드)).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-849-train-2026-11-30.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 비밀, 저장 모양, 바닥 795
-      그대로). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치가 `319f9d2d`에서 깨끗하게 거꾸로 적용됨, §4의 9.0.849 항목).
+      그대로). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치가 `319f9d2d`에서 깨끗하게 거꾸로 적용됨, §4의 9.0.849 항목).
       이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact 15385644401)는 9.0.848의 App `aacd0b81`을 담는다(로그로 미루어 봄). 급할 때의
       Cloudflare 되돌리기 대상도 그 App이다(빌드 848, 795 이상이라 `lower` 불필요, PRO 그대로, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29
       절의 열린 항목을 따름). 되돌리면 보내기·X·명령·자동 완성 뒤 다시 실행이 지운 글을 다시 겹쳐 넣는 9.0.848의 동작과 수동 싱크 값의 되돌리기로
@@ -702,7 +702,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       수동 Full E2E는 돌리지 않음(2026-11-30 오너 확인: 배포 뒤 수동 Full E2E는 규칙이 아님, 주간 정기 실행이 main을 덮음), 기기 확인은 게이트 아님([남긴 한계](design/app-9-0-848-train-2026-11-30.md#6-되돌리기와-남긴-한계),
       [릴리스 라운드](design/app-9-0-848-train-2026-11-30.md#48-머지-뒤-릴리스-라운드)).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-848-train-2026-11-30.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 비밀, 저장 모양, 바닥 795
-      그대로). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치는 `eaaeba72`에서 깨끗하게 거꾸로 적용됐지만, 9.0.849가 이 열차가
+      그대로). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 패치는 `eaaeba72`에서 깨끗하게 거꾸로 적용됐지만, 9.0.849가 이 열차가
       바꾼 런타임과 시험 파일 셋(`src/ui/chat.ts`, `src/ui/__tests__/chat.test.ts`, `playwright.webkit.config.ts`)을 다시 바꿔 이제 9.0.849의 패치를 먼저
       거꾸로 적용해야 깨끗하다, §4의 9.0.848 항목).
       이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact 15359815823)는 9.0.847의 App `5bccc9fc`를 담는다(로그로 미루어 봄). 급할 때의
@@ -782,7 +782,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [9.0.847 보고서 §3.1](design/app-9-0-847-train-2026-11-28.md#31-채팅-입력-화면-전환-ipad-재생목록-화면-바뀜),
       [릴리스 라운드](design/app-9-0-847-train-2026-11-28.md#48-머지-뒤-릴리스-라운드).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-847-train-2026-11-28.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 비밀, 저장 모양, 바닥 795
-      그대로). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다. 문서와 버전 줄을 뺀 패치는 `7a6d0cb9`에서 깨끗하게 거꾸로 적용됐지만, 9.0.848이 이
+      그대로). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다. 문서와 버전 줄을 뺀 패치는 `7a6d0cb9`에서 깨끗하게 거꾸로 적용됐지만, 9.0.848이 이
       열차가 바꾼 파일 쉰일곱(런타임 여섯, 번역 목록 42, 시험 여덟, `playwright.webkit.config.ts`)을 다시 바꿨고, 9.0.851이 `src/ui/setup-host-invite.ts`를 다시 바꿔 이제 `49e8ad8b` 위에서는
       9.0.851, 9.0.849, 9.0.848의 패치를 그 차례로 먼저 거꾸로 적용해야 깨끗하다(§4의 9.0.847 항목에 파일 목록). 이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint(artifact 15264367386)는 9.0.846의 App `e8449371`을 담는다(로그로 미루어 봄). 급할 때의
       Cloudflare 되돌리기 대상도 그 App이다(빌드 846, 795 이상이라 `lower` 불필요, PRO 그대로, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29
@@ -848,7 +848,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       일정은 실행 하나(09:45 KST 시작)만 만들었다. 남은 것: App Worker 로그의 `status_dispatch` 경고는 읽지 않았다(시작에
       성공한 dispatch는 로그를 남기지 않음), '오너가 할 일' (3)과 (4), 수동 Full E2E는 돌리지 않음(2026-11-30 오너 확인: 규칙이 아님, 주간 정기 실행이 덮음)
       ([릴리스 라운드](design/app-9-0-846-train-2026-11-27.md#42-머지-뒤-릴리스-라운드)).
-- [ ] 되돌리기([보고서 §6](design/app-9-0-846-train-2026-11-27.md#6-되돌리기와-남긴-한계)): 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다(문서와
+- [ ] 되돌리기([보고서 §6](design/app-9-0-846-train-2026-11-27.md#6-되돌리기와-남긴-한계)): 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다(문서와
       버전 줄을 뺀 패치가 `1f955f9c`에서 깨끗하게 거꾸로 적용됐고, 9.0.847은 그 패치가 닿는 파일에서 버전 줄만 바꿔 9.0.847 `7a6d0cb9` 위에서도 혼자
       깨끗하게 거꾸로 적용됨, §4의 9.0.846 항목). 이 릴리스는 성공해 자동 복구가 돌지 않았고, 그 checkpoint는 비밀
       변경 App `b1e9a743`을 `git:` 출처 없는 기준선으로 담았다. Worker 비밀은 되돌려도 남는다: checkpoint의 `b1e9a743`으로 CLI 되돌리거나 되돌리는
@@ -896,7 +896,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       Maintenance > Status page note에서 짧은 영어 공지를 게시해 `/status`에서 보고 지우기, 수동 Full E2E는 돌리지 않음(signaling이 바뀌어 한 번 돌리기를 추천했지만, 2026-11-30
       오너가 배포 뒤 수동 Full E2E는 규칙이 아니라고 함. 주간 정기 실행이 main을 덮음)([릴리스 라운드](design/app-9-0-845-train-2026-11-26.md#42-머지-뒤-릴리스-라운드)). 다음 App 업데이트 9.0.846 / v846 열차는 이 기록(#647)이
       머지된 뒤 #648로 머지돼 2026-11-27 17:17 KST에 그 위로 나갔다(위 9.0.846 절).
-- [ ] 되돌리기([보고서 §6](design/app-9-0-845-train-2026-11-26.md#6-되돌리기와-남긴-한계)): 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다. 문서와 버전 줄을
+- [ ] 되돌리기([보고서 §6](design/app-9-0-845-train-2026-11-26.md#6-되돌리기와-남긴-한계)): 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다. 문서와 버전 줄을
       뺀 패치는 `8bf07f29`에서 깨끗하게 거꾸로 적용됐지만, 9.0.846이 이 열차가 바꾼 파일 열하나를 다시 바꾸고 9.0.850이 그 시험
       `src/core/__tests__/service-maintenance.test.ts`를 다시 바꿔 이제 `49e8ad8b` 위에서는 9.0.851, 9.0.850, 9.0.846의 패치를 그 차례로 먼저 거꾸로
       적용해야 깨끗하다(§4의 9.0.845 항목에 파일 목록). 실패한 `all` 실행은 dispatch 때의 여섯 Worker로 자동 복구되지만
@@ -926,7 +926,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       통과했다. 수동 Full E2E는 오너 결정으로 생략했으며 주간 정기 Full E2E에 맡긴다. 다음 App 업데이트 9.0.845 / v845 열차는 이 기록(#645)이 머지된 뒤
       #646으로 머지돼 2026-11-27 02:13 KST에 그 위로 나갔다(위 9.0.845 절).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-844-train-2026-11-26.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥 795 그대로). 기본은
-      9.0.859 / v859 이상으로 앞으로 되돌리기다. 문서를 뺀 패치는 `92d87503`에서 깨끗하게 거꾸로 적용됐지만, 9.0.845가 이 열차가 바꾼 `cloudflare/app-worker.ts`의
+      9.0.860 / v860 이상으로 앞으로 되돌리기다. 문서를 뺀 패치는 `92d87503`에서 깨끗하게 거꾸로 적용됐지만, 9.0.845가 이 열차가 바꾼 `cloudflare/app-worker.ts`의
       정규 리다이렉트 자리와 시험 두 파일(`src/core/__tests__/classic-runtime-assets.test.ts`, `src/core/__tests__/page-og-images.test.ts`)을 다시 바꿔, 문서와 버전
       줄을 뺀 이 열차의 패치는 이제 9.0.845의 패치를 먼저 거꾸로 적용해야 깨끗하다(§4의 9.0.844 항목). 실패한 `app` 실행은 dispatch 때의
       App(9.0.843, `0ab75760`)으로 복구된다.
@@ -953,7 +953,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [45658752268](https://github.com/hiefny/MUSIXQUARE/actions/runs/45658752268)(attempt 1 success, 01:53:10 ~ 03:23:23 KST)이 모두 통과했다. 다음 App 업데이트
       9.0.844 / v844 열차는 이 기록(#643)이 머지된 뒤 #644로 머지돼 2026-11-26 03:33 KST에 그 위로 나갔다(위 9.0.844 절).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-843-train-2026-11-26.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥 795 그대로). 기본은
-      9.0.859 / v859 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 이 열차의 패치는 9.0.844 `92d87503` 위에서도 혼자 깨끗하게 거꾸로 적용됨, §4의 9.0.843 항목).
+      9.0.860 / v860 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 이 열차의 패치는 9.0.844 `92d87503` 위에서도 혼자 깨끗하게 거꾸로 적용됨, §4의 9.0.843 항목).
       실패한 `app` 실행은 dispatch 때의 App(9.0.842, `4de95529`)으로 복구된다.
 - [ ] 확인하지 않은 것과 남긴 한계(게이트 아님): 실제 iPhone·Android·Firefox 실기기는 확인하지 않았다. `prefers-reduced-motion: reduce`에서는 기존대로
       `animation-duration: 0s`만 적용되므로 스피너 등장 딜레이가 `0.6s`로 늘어난다. 블라인드 기기 후보: 데스크톱에서 재생 버튼 호버 커서(`not-allowed` →
@@ -998,7 +998,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [45617406923](https://github.com/hiefny/MUSIXQUARE/actions/runs/45617406923)(attempt 1 success, §1)이 모두 통과했다. 다음 App 업데이트 9.0.843 / v843 열차는
       이 기록(#641)이 머지된 뒤 #642로 머지돼 2026-11-26 01:52 KST에 그 위로 나갔다(위 9.0.843 절).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-842-train-2026-11-25.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지
-      않음). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 이 열차의 패치는 9.0.843 `0ab75760` 위에서도 혼자 깨끗하게 거꾸로 적용됐지만,
+      않음). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다(문서와 버전 줄을 뺀 이 열차의 패치는 9.0.843 `0ab75760` 위에서도 혼자 깨끗하게 거꾸로 적용됐지만,
       뒤 열차들이 이 열차가 다시 감싼 언어 사전을 다시 바꿔 이제 `5e5f5f51` 위에서는 열 파일이 실패하고 9.0.855를 먼저 거꾸로 적용해도 `d62f580c`에서와 같은
       일곱이 실패함, §4의 9.0.842, 9.0.852와 9.0.855 항목). 되돌리면 옛 의존성과 도구가 돌아온다(런타임의 Mediabunny 1.61.3과 Vite 8.3.3의 개발 서버 공지
       포함). 실패한 `app` 실행은 dispatch 때의 App(9.0.841, `d40e8c8a`)으로 복구된다(이 릴리스는 성공해 돌지 않음). 공유 카드는 같은 주소라 되돌려도 SNS 캐시가
@@ -1048,7 +1048,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       세 행은 이 Full E2E에서 처음 CI에서 돌아 통과했다. 다음 App 업데이트 9.0.842 / v842 열차는 이 기록(#639)이 머지된 뒤 #640으로 머지돼 2026-11-25 21:48 KST에
       그 위로 나갔다(위 9.0.842 절).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-841-train-2026-11-25.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은
-      9.0.859 / v859 이상으로 앞으로 되돌리기다. 9.0.842는 이 열차가 바꾼 런타임 파일과 시험 파일을 건드리지 않아, 문서와 버전 줄을 뺀 이 열차의 패치는 9.0.842
+      9.0.860 / v860 이상으로 앞으로 되돌리기다. 9.0.842는 이 열차가 바꾼 런타임 파일과 시험 파일을 건드리지 않아, 문서와 버전 줄을 뺀 이 열차의 패치는 9.0.842
       위에서도 혼자 깨끗하게 거꾸로 적용된다(§4의 9.0.841 항목). 실패한 `app` 실행은 dispatch 때의 App(9.0.840, `09071135`)으로 복구된다.
 - [ ] 확인하지 않은 것과 남긴 한계(게이트 아님): 실제 iPhone·Android·Firefox 실기기는 확인하지 않았다. 방 안 흐름은 Chromium에서만 돌렸고, WebKit은
       빌드한 CSS와 기능만 쟀다(로컬 WebKit 레인은 방을 만들지 못함). 폭 `720px` ~ `1279.98px`는 바뀌지 않았다(토스트 `110px`, 떠 있는 바와 `3px` ~ `4px`,
@@ -1081,7 +1081,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       Full E2E에서 처음 CI에서 돌았다. 다음 App 업데이트 9.0.841 / v841 열차는 이 기록(#637)이 머지된 뒤 #638로 머지돼 2026-11-25 09:45 KST에 그 위로
       나갔다(위 9.0.841 절).
 - [ ] 되돌리기([보고서 §6](design/app-9-0-840-train-2026-11-24.md#6-되돌리기와-남긴-한계)): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은
-      9.0.859 / v859 이상으로 앞으로 되돌리기다. 9.0.841이 이 열차가 바꾼 휴대폰 토스트 규칙(`css/style.css`)과 그 시험 두 파일(`e2e/playlist-edit-mode.test.ts`,
+      9.0.860 / v860 이상으로 앞으로 되돌리기다. 9.0.841이 이 열차가 바꾼 휴대폰 토스트 규칙(`css/style.css`)과 그 시험 두 파일(`e2e/playlist-edit-mode.test.ts`,
       `src/ui/__tests__/visualizer-layout-contract.test.ts`)을 다시 바꿔, 이 열차의 패치는 이제 9.0.841의 패치를 먼저 거꾸로 적용해야 깨끗하다(§4의 9.0.840
       항목). 실패한 `app` 실행은 dispatch 때의 App(9.0.839, `97eb9857`)으로 복구된다.
 - [ ] 확인하지 않은 것과 남긴 한계(게이트 아님): 실제 iPhone·Android·Firefox 실기기는 확인하지 않았다. 검토 고침 둘은 WebKit과 실기기에서 보지 않았다(토스트
@@ -1110,7 +1110,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       success였고, 배포 전 확인 뒤 Release를 dispatch했다. (4) 배포 뒤 공개 읽기와 첫 방문(11:07 ~ 11:08 KST), Drift [45310285625](https://github.com/hiefny/MUSIXQUARE/actions/runs/45310285625)(32 / 0
       / 5), Full E2E [45310282090](https://github.com/hiefny/MUSIXQUARE/actions/runs/45310282090)(attempt 1 success, §1)이 모두 통과했다. 공간 e2e 세 행은 이 Full E2E에서 처음 CI에서 돌았다. 다음
       App 업데이트 9.0.840 / v840 열차는 이 기록(#635)이 머지된 뒤 #636으로 머지돼 2026-11-24 18:21 KST에 그 위로 나갔다(위 9.0.840 절).
-- [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다. 9.0.840이
+- [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다. 9.0.840이
       이 열차가 더한 공간 e2e 절(`e2e/playlist-edit-mode.test.ts`)을, 9.0.841이 `src/ui/playlist-removal.ts`와 그 단위 시험을 다시 바꿔, 이 열차의 패치는 이제
       9.0.841과 9.0.840의 패치를 그 차례로 먼저 거꾸로 적용해야 깨끗하다(§4의 9.0.839 항목). 실패한 app 실행은 dispatch 때의 App(9.0.838, `5f42e38e`)로 복구된다.
 - [ ] 확인하지 않은 것과 남긴 한계(게이트 아님): 실제 iPhone, Android, Firefox와 실제 4K 대시보드에서는 재지 않았다(만든 PC의 headless Chromium 휴대폰
@@ -1142,7 +1142,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       (`e2e/keyboard-focus-ring.test.ts:422`)을 attempt 1에 통과해 닫았다(그 항목을 지움). 아래 9.0.836 절의 '오너의 사후 확인' (4)(썸이 내용의 움직임을 프레임마다 따르고 썸만의
       가감속이나 시간은 없음)는 이제 9.0.838의 동작을 두고 묻는다: 변화의 첫 프레임부터 따르고(9.0.836과 9.0.837은 한 프레임 늦음), 크기가 바뀌는
       동안은 스크립트가, 멈춘 뒤에는 스크롤 타임라인이 썸을 옮긴다.
-- [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은 9.0.859 / v859 이상으로 앞으로 되돌리기다. 실패한
+- [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은 9.0.860 / v860 이상으로 앞으로 되돌리기다. 실패한
       app 실행은 dispatch 때의 App(9.0.837, `dc14f512`)로 복구된다.
 - [ ] 확인하지 않은 것과 남긴 한계(게이트 아님): 실제 120 ~ 165Hz Windows 화면, 실제 iPhone, Firefox에서는 재지 않았다(만든 PC의 headless Chromium
       60Hz와 Windows용 WebKit만). 프레임당 CPU는 9.0.835보다 아직 조금 크다(1배속 추적 평균 2.94ms, 9.0.835 2.53ms, 9.0.836 3.56ms). 넘침 여백이 있는
@@ -1194,7 +1194,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       돌던 전이는 끝값으로 건너뜀)는 그대로이고 그 위에 크로스페이드를 더한다. 배포 허가(2026-11-11), 바로 배포 원칙(2026-10-25), 최종 관문
       범위(2026-11-17). 기기 근거는 게이트가 아니다. [오너 결정](design/app-9-0-837-train-2026-11-23.md#1-오너-결정).
 - [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은 가장 최근 main 위에서 이 열차의 squash
-      `dc14f512`(#630)를 되돌리는 9.0.859 / v859 이상(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면
+      `dc14f512`(#630)를 되돌리는 9.0.860 / v860 이상(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면
       그다음 번호)의 앞으로 되돌리기이고, 되돌리면 9.0.836의 바로 바뀌는 전환으로 돌아간다. 크로스페이드만 빼려면 칩이 다시 `setTheme()`을 바로 부르게
       하고 그 시험을 함께 되돌린다(`css/style.css`의 두 선택자는 남겨도 됨). 급할 때 9.0.837의 코드를 빼는 Cloudflare App 되돌리기 대상은 이 릴리스의
       checkpoint App(artifact 14797888499, 9.0.836 / v836 `973c628d`의 App `ef59bf3c`, 빌드 836, 795 이상이라 `lower` 불필요, PRO 그대로. checkpoint의
@@ -1338,7 +1338,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [오너 결정](design/app-9-0-836-train-2026-11-23.md#1-오너-결정), [릴리스 담당이 할
       일](design/app-9-0-836-train-2026-11-23.md#13-릴리스-담당이-할-일), [9.0.837 오너 결정](design/app-9-0-837-train-2026-11-23.md#1-오너-결정).
 - [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않음). 기본은 가장 최근 main 위에서 이 열차의 squash `973c628d`(#628)를
-      되돌리는 9.0.859 / v859 이상(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로
+      되돌리는 9.0.860 / v860 이상(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로
       되돌리기다. squash가 하나라 한 증분만 되돌리려면 그 증분의 파일과 시험만 되돌리는 손 변경이 된다(테마는 `setTheme()`과 CSS 규칙 하나, 스크롤
       막대는 `custom-scrollbar.ts`, 창 닫힘은 `dom.ts`, `dialog.ts`, `connect.ts`, `settings.ts`의 언어 목록, `playlist-slots-dialog.ts`와 CSS). 급할 때
       9.0.836의 코드를 빼는 Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14781167119, 9.0.835 / v835 `fbb96244`의 App `3d0ce939`,
@@ -1447,7 +1447,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       창의 방장 연결 끊김 창, 약 3초 경로 사다리. 새로고침 창의 2026-10-11 문구는 온라인일 때 그대로다. 배포 허가(2026-11-11), 바로 배포
       원칙(2026-10-25), 최종 관문은 지금처럼(2026-11-17). 기기 근거는 게이트가 아니다. [오너
       결정](design/app-9-0-835-train-2026-11-21.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §11): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `fbb96244`(#625)를 되돌리는 9.0.859 / v859 이상(버전 끝자리가
+- [ ] 되돌리기(보고서 §11): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `fbb96244`(#625)를 되돌리는 9.0.860 / v860 이상(버전 끝자리가
       App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기다. 급할 때 9.0.835의 코드를 빼는
       Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14708725122, 9.0.834 / v834 `79342cca`의 App `60f18e96`, 빌드 834, 795 이상이라
       `lower` 불필요, PRO 그대로. checkpoint의 App은 9.0.835의 기록이 로그로 미루어 본 것)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의
@@ -1543,7 +1543,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       오너는 그것 없이 내보내기로 했다(놓은 뒤 잡아 두기 없음, 새 시간 값과 그림 값 없음, 터치패드에 남는 관성은 오너가 자기 노트북에서 먼저 보고
       뒤 릴리스가 더할 수 있음). 배포 허가(2026-11-11), 바로 배포 원칙(2026-10-25), 최종 관문은 지금처럼(2026-11-17). 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-834-train-2026-11-21.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §11): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `79342cca`(#623)를 되돌리는 9.0.859 / v859 이상(버전 끝자리가
+- [ ] 되돌리기(보고서 §11): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `79342cca`(#623)를 되돌리는 9.0.860 / v860 이상(버전 끝자리가
       App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기다. 급할 때 9.0.834의 코드를 빼는
       Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14695706489, 9.0.833 / v833 `884015a0`의 App `fedf9e18`, 빌드 833, 795 이상이라
       `lower` 불필요, PRO 그대로. checkpoint의 App은 9.0.834의 기록이 로그로 미루어 본 것)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의
@@ -1640,7 +1640,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       담당이 지금 동작 그대로 두고 한계로 적게 했다(다르게 하려면 오너에게 물음). 호버 관문 하나(2026-10-27), 배포 허가(2026-11-11), 바로 배포
       원칙(2026-10-25), 최종 관문은 지금처럼(2026-11-17). 기기 근거는 게이트가 아니다. [오너
       결정](design/app-9-0-833-train-2026-11-20.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §9): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `884015a0`(#621)을 되돌리는 9.0.859 / v859 이상(버전 끝자리가
+- [ ] 되돌리기(보고서 §9): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `884015a0`(#621)을 되돌리는 9.0.860 / v860 이상(버전 끝자리가
       App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기다. 급할 때 9.0.833의 코드를 빼는
       Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14651313108, 9.0.832 / v832 `8fc3c7b7`의 App `d8f27952`, 빌드 832, 795 이상이라
       `lower` 불필요, PRO 그대로)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의 열린 항목을 따른다. 미리 실행과 CSP 핀은 이
@@ -1730,7 +1730,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       2026-11-19 20:23 ~ 11-20 00:10 KST에 만들었고, 그 가운데 나가기 행이 대비 타이머로 떠난 경우도 통과시키던 부분은 이 열차가 다시 엄격하게 했다.
       배포 허가(2026-11-11), 바로 배포 원칙(2026-10-25), 최종 관문은 지금처럼(2026-11-17). 기기 근거는 게이트가 아니다. [오너
       결정](design/app-9-0-832-train-2026-11-20.md#1-오너-결정), [다시 낸 실행](design/app-9-0-832-train-2026-11-20.md#117-오너의-결정과-두-번째-실행).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `8fc3c7b7`(#618)을 되돌리는 9.0.859 / v859 이상(버전 끝자리가
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `8fc3c7b7`(#618)을 되돌리는 9.0.860 / v860 이상(버전 끝자리가
       App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기다. 급할 때 9.0.832의 코드를 빼는
       Cloudflare App 되돌리기 대상은 첫 실행의 checkpoint App(artifact 14589391887, 9.0.831 / v831 `0889df09`의 App `046b29c6`, 빌드 831, 795 이상이라
       `lower` 불필요, PRO 그대로)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의 열린 항목을 따른다. 두 번째 실행의 checkpoint
@@ -1885,7 +1885,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       원칙(2026-10-25), 최종 관문은 지금처럼(2026-11-17). 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-830-train-2026-11-17.md#1-오너-결정).
 - [ ] 되돌리기(보고서 §15): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 두 squash(9.0.831의 #614 `0889df09`를 먼저, 그다음 9.0.830의 #613
-      `eae02e89`)를 되돌리는 9.0.859 / v859 이상(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음
+      `eae02e89`)를 되돌리는 9.0.860 / v860 이상(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음
       번호)의 앞으로 되돌리기이고(9.0.830의 패치는 9.0.831의 패치를 먼저 거꾸로 적용해야 깨끗함, §4 이 릴리스 항목), 증분 하나만 되돌릴 때는 그 증분의
       커밋만 되돌린다(보고서 §15, §20). 급할 때의 Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14457172879, 9.0.829 / v829
       `1cd64575`의 App `79634692`, 빌드 829, 795 이상이라 `lower` 불필요, PRO 그대로)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의
@@ -1971,7 +1971,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       괜찮음, 다크·라이트 모두, 로드 끝무렵), 그 고침을 9.0.829에 합쳐 한 번에 내라고 했으며, 최종 관문에 전체 e2e를 더하지 않고 지금처럼 하라고
       했다. 배포 허가(2026-11-11): 자동 관문이 통과하면 업데이트 창이 뜨는 열차도 묻지 않고 낸다. 기기
       근거는 게이트가 아니다. [오너 결정](design/app-9-0-829-train-2026-11-17.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §10): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `1cd64575`를 되돌리는 9.0.859 / v859 이상(새 규칙으로 버전 끝자리가
+- [ ] 되돌리기(보고서 §10): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `1cd64575`를 되돌리는 9.0.860 / v860 이상(새 규칙으로 버전 끝자리가
       App 빌드 번호이고 둘째 자리는 오너가 정한다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기이고, 증분 하나만 되돌릴 때는 그 증분의
       커밋만 되돌린다. 급할 때의 Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14298778854, 9.0.53 / v828 `9fb7c8a8`의 App `b7d3fede`, 빌드
       828, 795 이상이라 `lower` 불필요, PRO 그대로)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의 열린 항목을 따른다. 미리 실행과 CSP 핀은 이 열차가
@@ -2035,7 +2035,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       배포까지 가라고 했고, 버전 이름은 다음 업데이트부터 끝자리를 빌드 번호로 하기로 했으며, 지운 번역 키의 제안 대기열 확인은 배포 조건으로 두지
       않기로 했다. 배포 허가(2026-11-11): 자동 관문이 통과하면 업데이트 창이 뜨는 열차도 묻지 않고 낸다. 기기 근거는 게이트가 아니다. [오너
       결정](design/app-9-0-53-train-2026-11-16.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `9fb7c8a8`을 되돌리는 9.0.859 / v859 이상(2026-11-17 오너
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `9fb7c8a8`을 되돌리는 9.0.860 / v860 이상(2026-11-17 오너
       결정으로 9.0.829부터 버전 끝자리가 App 빌드 번호다. 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기다. 급할 때의
       Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14249302407, 9.0.52 / v827 `d363de7e`의 App `2d9bd678`, 빌드 827, 795
       이상이라 `lower` 불필요, PRO 그대로)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의 열린 항목을 따른다. 그 App은 옛 미리
@@ -2095,7 +2095,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       `app:setup.brand_tagline_html`의 번역 제안 대기열 확인을 배포 조건으로 두지 않기로 했다(배포 전후 모두 보지 않음): 배포와 사용자에게는 영향이
       없고, 승인된 묶음에 그 키가 있으면 다음 `translation:apply`가 아무것도 쓰기 전에 'Unsupported translation: <언어>/<id>'로 그 제안을 짚으며
       멈추므로(`scripts/apply-translation-suggestions.mts`) 그때 그 제안만 뺀다. [오너 결정](design/app-9-0-52-train-2026-11-16.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §10): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `d363de7e`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §10): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `d363de7e`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기이고, 지운 번역 키와 마크업이 함께 돌아온다. 급할 때의 Cloudflare App 되돌리기 대상은 이
       릴리스의 checkpoint App(artifact 14219898933, 9.0.51 / v826 `f0369f67`의 App `2e265903`, 빌드 826, 795 이상이라 `lower` 불필요, PRO 그대로)이고,
       낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의 열린 항목을 따른다. 섞인 버전: 방 안 통신과 저장 모양이 같아 9.0.51 이하 탭과
@@ -2154,7 +2154,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       로딩 표시가 위로 갔다 돌아온다고 알리고 그 원인을 물었다. 원인 설명과 흉내 사진, 시안을 [화면 바뀜] 질문으로 보냈고 오너가 고치라고 답했다. 실제
       고친 코드로 다시 찍은 사진도 보냈다. 배포 허가(2026-11-11): 자동 관문이 통과하면 업데이트 창이 뜨는 열차도 묻지 않고 낸다. 기기 근거는 게이트가
       아니다. [오너 결정](design/app-9-0-51-train-2026-11-16.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §7): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `f0369f67`을 되돌리는 9.0.859 / v859 이상(그 전에 다른 App
+- [ ] 되돌리기(보고서 §7): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `f0369f67`을 되돌리는 9.0.860 / v860 이상(그 전에 다른 App
       업데이트가 나가면 그다음 번호)의 앞으로 되돌리기다. 급할 때의 Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact 14197942017,
       9.0.50 / v825 `cbce861f`의 App `947a0403`, 빌드 825, 795 이상이라 `lower` 불필요, PRO 그대로)이고, 낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와
       아래 9.0.29 절의 열린 항목을 따른다. 그 App은 옛 미리 실행과 옛 CSP 해시를 같은 Worker에서 함께 내주므로 둘이 어긋나지 않고, 상자 키를 읽지
@@ -2206,7 +2206,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       배포 전 비교 사진을 같은 날 보냈다. 2026-11-16 오너는 CI가 끝나면 머지와 배포를 이어서 하라고 답했다. 배포 허가(2026-11-11): 자동
       관문이 통과하면 업데이트 창이 뜨는 열차도 묻지 않고 낸다. 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-50-train-2026-11-15.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §7): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `cbce861f`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §7): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `cbce861f`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기다. 급할 때의 Cloudflare App 되돌리기 대상은 이 릴리스의 checkpoint App(artifact
       14168866544, 9.0.49 / v824 `1b1b672e`의 App `defaf685`, 빌드 824, 795 이상이라 `lower` 불필요, PRO 그대로)이고, 낮은 epoch로 가므로 §4의 현재
       경계 줄 (5)와 아래 9.0.29 절의 열린 항목을 따른다. 섞인 버전: 방 안 통신과 저장 모양이 같아 9.0.49 이하 탭과 그대로 함께 쓴다[추론: 섞인
@@ -2272,7 +2272,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       화면이 의미가 있는지 물었고, 첫 그림 전 테마·이어 받기 적용과 나타나기가 끝난 뒤 떠나기를 그렇게 고치라고 답했다. 배포 전 고친 뒤의 프레임
       사진을 같은 날 보냈고, 오너는 PR CI가 도는 동안 머지하라고 했다(남은 검사가 통과한 뒤 머지). 배포 허가(2026-11-11): 자동 관문이 통과하면
       업데이트 창이 뜨는 열차도 묻지 않고 낸다. 기기 근거는 게이트가 아니다. [오너 결정](design/app-9-0-49-train-2026-11-15.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `1b1b672e`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `1b1b672e`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 번호)의 앞으로 되돌리기이고, 미리 실행과 CSP 해시가 함께 되돌아간다. 급할 때의 Cloudflare App 되돌리기 대상은 이
       릴리스의 checkpoint App(artifact 14153011349, 9.0.48 / v823 `3b75753e`의 App `2725ae79`, 빌드 823, 795 이상이라 `lower` 불필요, PRO 그대로)이고,
       낮은 epoch로 가므로 §4의 현재 경계 줄 (5)와 아래 9.0.29 절의 열린 항목을 따른다. 섞인 버전: 방 안 통신과 저장 모양이 같아 9.0.48 이하 탭과
@@ -2364,7 +2364,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       올라간 모습인 것을 제안해 프레임 사진으로 보고 승인했으며, 할 수 있는 것을 다 해서 배포까지 한 번에 하라고 했다. 배포 허가(2026-11-11):
       자동 관문이 통과하면 업데이트 창이 뜨는 열차도 따로 묻지 않고 낸다. 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-48-train-2026-11-15.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `3b75753e`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `3b75753e`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 연출과 세션 새로고침 화면이 로딩
       화면의 마크업 위에 있어 보통은 squash 전체를 함께 되돌린다(로딩 화면의 되돌리기 메모는 보고서 §3.6). 실패한 `app`의 자동 복구는 릴리스
       안에서 그 릴리스 checkpoint(artifact 14142242845)의 App, 곧 dispatch 때의 운영 App 9.0.47 / v822(빌드 822, App 버전 `7e7ef536`, 배포 SHA
@@ -2462,7 +2462,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       목록, 공개 페이지의 규칙(번역, 사이트맵, 화면 보호기 포함), 검토가 찾은 둘을 같은 열차에 넣은 것은 만든 쪽의 판단이다. 배포
       허가(2026-11-11): 자동 관문이 통과하면 업데이트 창이 뜨는 열차도 따로 묻지 않고 낸다. 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-47-train-2026-11-14.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `4abbf312`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `4abbf312`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 변경 하나만 빼는 것도 같은 길이다(서비스
       워커의 두 고침은 함께). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 14098000139)의 App, 곧 dispatch 때의 운영 App
       9.0.46 / v821(빌드 821, App 버전 `1f40c6de`, 배포 SHA `74d46d9e`, Release 43162776905)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는
@@ -2534,7 +2534,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       사진과 함께 오너에게 알렸다. 배포 허가(2026-11-11): 자동 관문이 통과하면 업데이트 창이 뜨는 열차도 따로 묻지 않고 낸다. 기기 근거는
       게이트가 아니다.
       [오너 결정](design/app-9-0-46-train-2026-11-12.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `74d46d9e`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `74d46d9e`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 변경 하나만 빼는 것도 같은 길이다.
       실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13919305566)의 App, 곧 dispatch 때의 운영 App
       9.0.45 / v820(빌드 820, App 버전 `1d5b0a8b`, 배포 SHA `c4675c51`, Release 43128370307)으로 간다. 795 이상이라 `lower`가 필요 없고 PRO는
@@ -2608,7 +2608,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       App 업데이트 9.0.46이 실었다(위 9.0.46 절). 오른쪽에서 왼쪽 언어의 고침을 같은 열차에 넣은 것은 만든 쪽의 판단이고 전후 사진을 오너에게 보냈다. 배포
       허가(2026-11-11): 자동 관문이 통과하면 업데이트 창이 뜨는 열차도 따로 묻지 않고 낸다. 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-45-train-2026-11-12.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `c4675c51`을 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `c4675c51`을 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 고침 하나만 빼는 것도 같은 길이다.
       실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13902869847)의 App, 곧 dispatch 때의 운영 App
       9.0.44 / v819(빌드 819, App 버전 `2af24151`, 배포 SHA `3dd9d05d`, Release 43007375910)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는
@@ -2688,7 +2688,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       허가(2026-11-11): 자동 관문이 통과하면 업데이트 창이 뜨는 열차도 따로 묻지 않고 낸다. 재생 화면만 늘리고 목록 탭 넷을 그대로 둔 범위는
       만든 쪽의 판단이고 사진과 함께 오너에게 알렸다. 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-44-train-2026-11-11.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `3dd9d05d`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `3dd9d05d`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 재생 화면의 규칙 하나만, 또는 이름
       맞추기만 빼는 것도 같은 길이다. 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact
       13848343170)의 App, 곧 dispatch 때의 운영 App 9.0.43 / v818(빌드 818, App 버전 `ce3d671f`, 배포 SHA `3b8ec6e3`,
@@ -2764,7 +2764,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       업데이트로 내자고 했지만(릴리스 담당이 전달받은 바), 그 말은 dispatch(15:14 KST) 뒤에 릴리스 담당에게 닿았다. 이름 정리는 이 열차에 들어 있지
       않고, 오너는 배포 뒤 그것을 혼자 내지 않고 다음 App 업데이트에 얹기로 했다(릴리스 담당이 전달받은 바). 기기 근거는 게이트가 아니다.
       [오너 결정](design/safe-area-layout-consistency-2026-11-11.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `3b8ec6e3`을 되돌리는 9.0.859 / v859 이상(그 전에 다른 App
+- [ ] 되돌리기(보고서 §8): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `3b8ec6e3`을 되돌리는 9.0.860 / v860 이상(그 전에 다른 App
       업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그
       릴리스 checkpoint(artifact 13833173702)의 App, 곧 dispatch 때의 운영 App 9.0.42 / v815(빌드 815, App 버전 `45dade96`, 배포 SHA `808d0d9d`,
       Release 42948976516)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped).
@@ -2840,7 +2840,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       허가했고, 업데이트 열차를 오너가 깨어 있을 때 dispatch한다는 2026-10-31 규칙을 이 결정으로 거뒀다(그래서 이 열차는 자동 관문이 통과하자 바로
       dispatch했고, 깨어 있는지 따로 확인하지 않음). 바로 배포 원칙(2026-10-25)은 그대로다. 기기 근거는 게이트가 아니다.
       [오너 결정](design/app-9-0-42-train-2026-11-11.md#1-오너-결정).
-- [ ] 되돌리기(보고서 §13): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `808d0d9d`를 되돌리는 9.0.859 / v859 이상(그 전에 다른
+- [ ] 되돌리기(보고서 §13): 새 경계는 없다. 기본은 가장 최근 main 위에서 이 열차의 squash `808d0d9d`를 되돌리는 9.0.860 / v860 이상(그 전에 다른
       App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그
       릴리스 checkpoint(artifact 13824511180)의 App, 곧 dispatch 때의 운영 App 9.0.41 / v814(빌드 814, App 버전 `a89ade21`, 배포 SHA `91f6bb0c`,
       Release 42852117870)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped).
@@ -2946,12 +2946,12 @@ gh run list --workflow e2e.yml --branch main --limit 3
       그것을 따른다.
       [오너 결정](design/phase7-7c-audio-recovery-owner-2026-11-10.md#1-오너-결정).
 - [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은 가장 최근 main 위에서 이
-      열차의 squash `91f6bb0c`를 되돌리는 9.0.859 / v859 이상(그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체
+      열차의 squash `91f6bb0c`를 되돌리는 9.0.860 / v860 이상(그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체
       관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13780298445)의 App, 곧 dispatch 때의 운영 App
       9.0.40 / v813(빌드 813, App 버전 `e61f7de9`, 배포 SHA `b44cbbfb`, Release 42170829938)으로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로다.
       이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped). 배포 뒤 checkpoint App(v813)으로 가는 손 되돌리기는 이 열차 전체를 한꺼번에 빼고
       v814를 받은 클라이언트에 낮은 epoch를 돌려주므로 아래 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이
-      날 때까지 급하지 않으면 9.0.859 / v859 이상의 앞으로 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라
+      날 때까지 급하지 않으면 9.0.860 / v860 이상의 앞으로 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라
       기록 PR과 이력 한 행을 내고, 그 App 버전은 `Rollback:` 메시지라 git 출처가 없으므로 다음 수리 릴리스는 `all`이다. 7C는 다른 App 열차가 그 위에
       쌓이기 전까지 혼자 되돌릴 수 있다. T2의 머지(2026-11-07)로 7B만 혼자 되돌리는 길은 닫혔고(아래 9.0.39 절), 이 열차의 머지(2026-11-11 01:00
       KST)로 7B는 7C와 함께 앞으로만 되돌린다(7C가 7B의 장부, 분배기, 회복 재개를 옮김). 7C-K8만 되돌리기(머지 뒤라 새 App 릴리스에서 앞으로): 그 다섯
@@ -2975,7 +2975,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       창을 받아들인 뒤 앱 정보의 9.0.41, 814를 적고 단계마다 `/debug sync`와 `/debug console`. D10 ~ D14(잠금 화면 PLAY, 돌아올 때의 복구 창, 일시정지된
       파일 재생, 숨긴 채 잠금 화면 PLAY, 첫 시작 탭과 'UI 사운드')와 7C-K8의 장면(YouTube 복구가 탭을 기다리는 사이 로컬 파일로 바꾼 뒤 복구 창 버튼 한
       번, 소리와 방 위치, 휴대폰에서). 7C의 '전' 세트가 없어 기준선이 없다. 실패하면: 먼저 새 빌드인지 다시 보고, 증상의 증분을 적고 위 되돌리기대로
-      앞으로 고치기(9.0.859 / v859 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다. 닫는 근거: 운영 App이 이 열차를 담은 SHA라는 배포
+      앞으로 고치기(9.0.860 / v860 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다. 닫는 근거: 운영 App이 이 열차를 담은 SHA라는 배포
       기록(이 기록이 채움: §1 배포 main `91f6bb0c`, App `a89ade21`), 위 (a)의 남은 읽기와 (b), (c)의 판정. (a)는 `/service-worker.js` 읽기만 빼고
       채웠고, (b)와 (c)는 아직이다.
       [배포 뒤 확인](design/phase7-7c-audio-recovery-owner-2026-11-10.md#123-배포-뒤-확인-블라인드-기기-후보-게이트-아님),
@@ -3099,11 +3099,11 @@ gh run list --workflow e2e.yml --branch main --limit 3
       순간의 오너 상태는 근거에 따로 없다. 기기 근거는 게이트가 아니다. 오너가 다르게 정하면 그것을 따른다.
       [오너 결정](design/app-9-0-40-train-2026-11-06.md#1-오너-결정).
 - [ ] 되돌리기(보고서 §8): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은 가장 최근 main 위에서
-      이 열차의 변경을 되돌리는 9.0.859 / v859 이상(Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스
+      이 열차의 변경을 되돌리는 9.0.860 / v860 이상(Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스
       checkpoint(artifact 13480649065)의 App, 곧 dispatch 때의 운영 App 9.0.39 / v812(빌드 812, App 버전 `4cf5e560`, 배포 SHA `5b3cfcb0`, Release
       42026274351)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped). 배포 뒤
       checkpoint App(v812)으로 가는 손 되돌리기는 이 열차 전체(두 부분)와 그 위의 9.0.41(7C 열차, 위 9.0.41 절)을 한꺼번에 빼고 v813 이상을 받은 클라이언트에 낮은 epoch를 돌려주므로 아래 9.0.29
-      절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지 않으면 9.0.859 / v859 이상의 앞으로
+      절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지 않으면 9.0.860 / v860 이상의 앞으로
       되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록 PR과 이력 한 행을 내고, 그 App 버전은
       `Rollback:` 메시지라 git 출처가 없으므로 다음 수리 릴리스는 `all`이다. 부분 하나만 되돌리기(squash `b44cbbfb`로 머지됐으므로 그 부분 커밋들의
       패치를 거꾸로 적용): 최종 머리에서 한국어 자간 넷(`7eb697df`, `8471495c`, `6f529761`, `6128a481`. 시험만 둘이 `6128a481`이 만든 시험 파일을
@@ -3269,11 +3269,11 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [오너 결정](design/app-9-0-39-train-2026-11-05.md#1-오너-결정),
       [7B 보고서의 오너에게](design/phase7-7b-audio-recovery-behaviour-2026-11-05.md#오너에게).
 - [ ] 되돌리기(보고서 §9): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은 가장 최근 main 위에서 이
-      열차의 변경을 되돌리는 9.0.859 / v859 이상(9.0.40 열차(공개 페이지의 한국어 자간 0, 데모 단계 라벨, 위 9.0.40 절)가 9.0.40 / v813으로 2026-11-06 14:53 KST에, Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact
+      열차의 변경을 되돌리는 9.0.860 / v860 이상(9.0.40 열차(공개 페이지의 한국어 자간 0, 데모 단계 라벨, 위 9.0.40 절)가 9.0.40 / v813으로 2026-11-06 14:53 KST에, Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact
       13414665903)의 App, 곧 dispatch 때의 운영 App 9.0.38 / v811(빌드 811, App 버전 `984397d9`, 배포 SHA `9e62c26c`, Release 41913839299)로 간다.
       795 이상이라 `lower`가 필요 없고 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped). 배포 뒤 checkpoint App(v811)으로
       가는 손 되돌리기는 이 열차 전체(세 부분)와 그 위의 9.0.40(공개 페이지 한국어 자간·데모 단계 라벨 열차, 위 9.0.40 절)과 9.0.41(7C 열차, 위 9.0.41 절)을 한꺼번에 빼고 v812 이상을 받은 클라이언트에 낮은 epoch를 돌려주므로 아래 9.0.29 절의 열린 항목('낮은
-      epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지 않으면 9.0.859 / v859 이상의 앞으로 되돌리기가 기본이고, 급할 때만
+      epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지 않으면 9.0.860 / v860 이상의 앞으로 되돌리기가 기본이고, 급할 때만
       명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록 PR과 이력 한 행을 내고, 그 App 버전은 `Rollback:` 메시지라 git 출처가 없으므로
       다음 수리 릴리스는 `all`이다. 부분 하나만 되돌리기(squash `5b3cfcb0`으로 머지됐으므로 그 부분 커밋들의 패치를 거꾸로 적용): 버전 올리기 머리에서
       7B 스무 커밋, 숫자 세 커밋, 단계 버튼 네 커밋의 패치가 부분마다 새것부터 차례로 깨끗하게 거꾸로 적용된다(임시 인덱스, 보고서 라운드 2. 머지
@@ -3316,7 +3316,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       더함. 7C가 나가기 전에 받지 못해 7C의 기준선은 없고, 이제 D10 ~ D12는 9.0.41 절의 것으로 9.0.41에서 본다). (B) 숫자: 재생 시간, 채팅 시각, 트랙 100개 넘는 재생목록의 100번대(YouTube 재생목록의 안쪽 번호 칸도), 리버브 고급의 반사 지연 `0.1s`.
       (C) 폭 320px급 화면의 한국어, 말라얄람어와 오른쪽에서 왼쪽으로 쓰는 언어 하나(아랍어나 히브리어)의 데모 단계 버튼(1 → 2 → 3단계, 가능하면 여는
       순간의 화면 녹화). (D) (B)와 (C)를 iPhone Safari에서 한 번씩(오른쪽에서 왼쪽 언어는 점이 열리는 순간을 화면 녹화로). 실패하면: 먼저 새 빌드인지
-      다시 보고, 증상의 부분((1) ~ (3))을 적고 위 되돌리기대로 앞으로 고치기(9.0.859 / v859 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다.
+      다시 보고, 증상의 부분((1) ~ (3))을 적고 위 되돌리기대로 앞으로 고치기(9.0.860 / v860 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다.
       오른쪽에서 왼쪽 언어의 여는 순간에 말줄임표가 숫자 위에 보이면 고치기 전에 프레임 사진으로 오너께 묻는다(아래 열린 항목). 잠긴 화면 사례는
       iPhone 확인 뒤 오너께 다시 묻는다. 닫는 근거: 운영 App이 이 열차를 담은 SHA라는 배포 기록(이 기록이 채움: §1 배포 main `5b3cfcb0`, App
       `4cf5e560`), 위 (a)와 (b)의 남은 것, (c)의 (A) ~ (D) 판정. (a)는 채웠고 (b)는 일부만 채웠으며, (c)는 아직이다.
@@ -3458,7 +3458,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [오너 결정](design/app-9-0-38-train-2026-11-04.md#1-오너-결정),
       [9.0.39 열차 보고서의 오너 결정](design/app-9-0-39-train-2026-11-05.md#1-오너-결정).
 - [ ] 되돌리기(보고서 §11): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은 가장 최근 main 위에서
-      이 열차의 변경을 되돌리는 9.0.859 / v859 이상(9.0.39 열차(Phase 7 7B, 숫자 고정폭, 데모 단계 버튼, 위 9.0.39 절)가 9.0.39 / v812로 2026-11-05 21:22 KST에 먼저 나갔고, 공개 페이지 한국어 자간·데모 단계 라벨 열차(위 9.0.40 절)가 9.0.40 / v813으로 2026-11-06 14:53 KST에, Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔으며, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스,
+      이 열차의 변경을 되돌리는 9.0.860 / v860 이상(9.0.39 열차(Phase 7 7B, 숫자 고정폭, 데모 단계 버튼, 위 9.0.39 절)가 9.0.39 / v812로 2026-11-05 21:22 KST에 먼저 나갔고, 공개 페이지 한국어 자간·데모 단계 라벨 열차(위 9.0.40 절)가 9.0.40 / v813으로 2026-11-06 14:53 KST에, Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔으며, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스,
       기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13363537242)의 App, 곧 dispatch 때의 운영 App 9.0.37 / v810(빌드 810, App
       버전 `80534771`, 배포 SHA `d1665230`, Release 41775435927)으로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지
       않았다(recovery job skipped). 배포 뒤 checkpoint App(v810)으로 가는 손 되돌리기는 이 열차 전체(다섯 부분)와 그 위의 9.0.39(7B·숫자 고정폭·데모 단계 버튼 열차, 위 9.0.39 절), 9.0.40(공개 페이지 한국어 자간·데모 단계 라벨 열차, 위 9.0.40 절)과 9.0.41(7C 열차, 위 9.0.41 절)을 한꺼번에 빼고 v811 이상을 받은 클라이언트에 낮은
@@ -3493,7 +3493,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       `/debug console`을 보내고 키보드를 내리지 않은 채 화면 사진, COPY를 누른 뒤 메모에 붙여넣기, 데스크톱 Chromium에서도 한 번. 그 결과가 아래 '후속 작업과 유지
       결정'의 iPhone `/debug console` 복사 항목을 닫거나 잇는다. COPY가 키보드에 가리면 터치 기기에서 `/debug` 창이 열릴 때 채팅 칸의 초점을 빼거나 단추 줄을
       보이는 자리에 두는 고침을 뒤 열차에 적는다. (D) 세로가 짧은 휴대폰과 가로로 든 휴대폰에서 시작, 방 참여, 방 만들기 화면을 스크롤하고 양옆 빈 곳에서도
-      밀어 보기. 실패하면: 먼저 새 빌드인지 다시 보고, 증상의 부분((1) ~ (5))을 적고 위 되돌리기대로 앞으로 고치기(9.0.859 / v859 이상)나, 급할 때만
+      밀어 보기. 실패하면: 먼저 새 빌드인지 다시 보고, 증상의 부분((1) ~ (5))을 적고 위 되돌리기대로 앞으로 고치기(9.0.860 / v860 이상)나, 급할 때만
       명시적으로 검토한 CLI 되돌리기를 정한다. 닫는 근거: 운영 App이 이 열차를 담은 SHA라는 배포 기록(이 기록이 채움: §1 배포 main `9e62c26c`, App
       `984397d9`), 위 (a)와 (b)의 남은 것, (c)의 (A) ~ (D) 판정. (a)는 채웠고 (b)는 일부만 채웠으며, (c)는 아직이다.
       [배포 뒤 확인](design/app-9-0-38-train-2026-11-04.md#12-배포-뒤-확인-블라인드-기기-후보-게이트-아님),
@@ -3627,13 +3627,13 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [오너 결정](design/app-9-0-37-train-2026-11-04.md#1-오너-결정),
       [7A 보고서의 오너 결정](design/phase7-7a-audio-recovery-counters-2026-11-03.md#오너-결정-2026-11-02-밤과-11-03-아침-모두-권장).
 - [ ] 되돌리기(보고서 §10): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음. sessionStorage 키는 기기 안이고 옛
-      빌드는 읽지 않음). 기본은 가장 최근 main 위에서 이 열차의 변경을 되돌리는 9.0.859 / v859 이상(9.0.38 열차(오너의 UI 정리, 위 9.0.38 절)가 9.0.38 / v811로 2026-11-05 06:14 KST에, Phase 7 7B를 담은
+      빌드는 읽지 않음). 기본은 가장 최근 main 위에서 이 열차의 변경을 되돌리는 9.0.860 / v860 이상(9.0.38 열차(오너의 UI 정리, 위 9.0.38 절)가 9.0.38 / v811로 2026-11-05 06:14 KST에, Phase 7 7B를 담은
       9.0.39 열차(위 9.0.39 절)가 9.0.39 / v812로 같은 날 21:22 KST에 먼저 나갔고, 공개 페이지 한국어 자간·데모 단계 라벨 열차(위 9.0.40 절)가 9.0.40 / v813으로 2026-11-06 14:53 KST에, Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔으며, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 전체 관문, App 릴리스, 기록). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스
       checkpoint(artifact 13295929236)의 App, 곧 dispatch 때의 운영 App 9.0.36 / v809(빌드 809, App 버전 `385d84fe`, 배포
       SHA `6f9cf6f8`, Release 41643392133)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지
       않았다(recovery job skipped). 배포 뒤 checkpoint App(v809)으로 가는 손 되돌리기는 이 열차 전체(7A, 아이폰 복귀 고침, 입력칸)와 그 위의 9.0.38(오너의 UI 정리 열차, 위 9.0.38 절), 9.0.39(7B·숫자 고정폭·데모 단계 버튼 열차, 위 9.0.39 절), 9.0.40(공개 페이지 한국어 자간·데모 단계 라벨 열차, 위 9.0.40 절)과 9.0.41(7C 열차, 위 9.0.41 절)을 한꺼번에 빼고
       v810 이상을 받은 클라이언트에 낮은 epoch를 돌려주므로 아래 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지
-      급하지 않으면 9.0.859 / v859 이상의 앞으로 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록 PR과 이력 한 행을 내고, 그
+      급하지 않으면 9.0.860 / v860 이상의 앞으로 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록 PR과 이력 한 행을 내고, 그
       App 버전은 `Rollback:` 메시지라 git 출처가 없으므로 다음 수리 릴리스는 `all`이다. 증분 하나만 되돌리기(squash `d1665230`으로 머지됐으므로 그 증분
       커밋들의 패치를 거꾸로 적용): 세 증분의 런타임 파일은 `src/types/index.ts`의 서로 다른 두 자리 말고 겹치지 않고, 버전 올리기 머리의 인덱스에서
       `git apply -R --check`로 7A의 문서 밖 패치, 7A-1의 네 커밋(`3bdb8aa7`, `260c9f3a`, `021cc106`, `8cf659aa`), 아이폰 고침
@@ -3672,7 +3672,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       너비에서 여섯 자리, 닉네임 대화상자(평소, 13자, 이미 쓰는 이름), 방 암호 대화상자(누름, 틀린 암호), YouTube 시트(빈 칸, 검색어, 검색 중, 결과, 잘못된 링크, 결과
       직후 큰 버튼 두 번 빠르게, 한 번 검색한 검색어를 지우고 다시 친 뒤 '검색' 두 번 빠르게. 그 마지막 단계의 판정은 건네지 않으며 결과만 보이고 재생목록에 더해지지 않아야 하고,
       더해지면 짧은 막기를 registry를 거쳐 뒤 열차에, 보고서 §5.7과 §11), 채팅 입력과 수동 싱크, Windows 고대비의 틀린 초대 코드. 실패하면: 먼저 새 빌드인지 다시
-      보고, 증상의 길(7A 숫자 줄, 아이폰 복귀 사슬, 입력칸의 어느 칸)을 적고 위 되돌리기대로 앞으로 고치기(9.0.859 / v859 이상)나, 급할 때만 명시적으로 검토한 CLI
+      보고, 증상의 길(7A 숫자 줄, 아이폰 복귀 사슬, 입력칸의 어느 칸)을 적고 위 되돌리기대로 앞으로 고치기(9.0.860 / v860 이상)나, 급할 때만 명시적으로 검토한 CLI
       되돌리기를 정한다. 닫는 근거: 운영 App이 이 열차를 담은 SHA라는 배포 기록(9.0.37의 기록이 채움: 배포 main `d1665230`, App `80534771`. 9.0.41의 기록까지 운영 App은 이 열차를 담음), 위 (a)와
       (b)의 남은 것, (c)의 (A) ~ (C) 판정. (a)와 (b)는 일부만 채웠고, (c)는 아직이다.
       [배포 뒤 확인](design/app-9-0-37-train-2026-11-04.md#11-배포-뒤-확인-블라인드-기기-후보-게이트-아님),
@@ -3836,7 +3836,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [릴리스 담당이 할 일](design/public-page-fonts-2026-11-02.md#11-릴리스-담당이-할-일),
       [9.0.37 열차 보고서의 입력칸](design/app-9-0-37-train-2026-11-04.md#5-입력칸-디자인-시스템).
 - [ ] 되돌리기(보고서 §10): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은 main에서
-      이 열차의 squash `6f9cf6f8`을 되돌리는 9.0.859 / v859 이상(9.0.37 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위
+      이 열차의 squash `6f9cf6f8`을 되돌리는 9.0.860 / v860 이상(9.0.37 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위
       9.0.37 절), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 9.0.38 절), Phase 7 7B를 담은 열차가 9.0.39 / v812로(같은 날 21:22 KST, 위 9.0.39 절) 먼저 나갔고, 공개 페이지 한국어 자간·데모 단계 라벨 열차(위 9.0.40 절)가 9.0.40 / v813으로 2026-11-06 14:53 KST에, Phase 7 7C 열차(위 9.0.41 절)가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔으며, 그 전에 다른 App 업데이트가 나가면 그다음 빈 번호)의 앞으로 되돌리기다(target `app`, 되돌리는
       커밋이 지운 Pretendard 사본과 시트, Noto Cyrillic·Greek 파일, 번호 없는 면, 공개 글꼴 로더 둘과 옛 링크를 git에서 되살리므로
       내려받기가 필요 없음). 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13233084692)의 App, 곧 dispatch 때의
@@ -3844,7 +3844,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       필요 없고 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped). 배포 뒤 checkpoint App(v808)으로 가는
       손 되돌리기는 이 열차 전체(공개 페이지 글꼴, Typography 절, 로그인 완료 창)와 그 위의 9.0.37(7A·아이폰 복귀·입력칸 열차, 위 9.0.37 절), 9.0.38(오너의 UI 정리 열차, 위 9.0.38 절), 9.0.39(7B·숫자 고정폭·데모 단계 버튼 열차, 위 9.0.39 절), 9.0.40(공개 페이지 한국어 자간·데모 단계 라벨 열차, 위 9.0.40 절)과 9.0.41(7C 열차, 위 9.0.41 절)을 한꺼번에 빼고 v809 이상을 받은 클라이언트에 낮은 epoch를
       돌려주므로 아래 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지
-      않으면 9.0.859 / v859 이상의 앞으로 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록
+      않으면 9.0.860 / v860 이상의 앞으로 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록
       PR과 이력 한 행을 내고, 그 App 버전은 `Rollback:` 메시지라 git 출처가 없으므로 다음 수리 릴리스는 `all`이다. 페이지 묶음 하나만
       되돌리는 길은 없다(I9의 은퇴 가드와 지운 파일이 묶임, A2). 이 열차의 머지(2026-11-03 22:08 KST)로 9.0.35의 6D를 혼자 되돌리는 창이
       닫혔다(아래 9.0.35 절). T1(#569, 2026-11-04 13:22 KST, 시험·가드·문서만)의 머지로 이 열차의 되돌리기는 가장 최근 main 위에서 하게 됐고, 이 열차 자신을
@@ -4079,13 +4079,13 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [오너에게](design/phase6-6d-recovery-pro-arm-2026-11-02.md#오너에게-2026-11-02-밤-답-반영),
       [공개 페이지 글꼴 열차 보고서](design/public-page-fonts-2026-11-02.md).
 - [ ] 되돌리기(보고서 '되돌리기'): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은 더
-      높은 SemVer·epoch(공개 페이지 글꼴 열차가 9.0.36 / v809로, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로, 오너의 UI 정리 열차가 9.0.38 / v811로, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로, 7C 열차가 9.0.41 / v814로, 소리 복구 고침 열차가 9.0.42 / v815로 나간 뒤로는 9.0.859 / v859 이상, 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 고치기다. 실패한 `app`의 자동 복구는
+      높은 SemVer·epoch(공개 페이지 글꼴 열차가 9.0.36 / v809로, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로, 오너의 UI 정리 열차가 9.0.38 / v811로, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로, 7C 열차가 9.0.41 / v814로, 소리 복구 고침 열차가 9.0.42 / v815로 나간 뒤로는 9.0.860 / v860 이상, 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 고치기다. 실패한 `app`의 자동 복구는
       릴리스 안에서 그 릴리스 checkpoint(artifact 13212877229)의 App, 곧 dispatch 때의 운영 App 9.0.34 / v807(빌드 807, App 버전 `b5278b0b`,
       배포 SHA `cd8eaf47`, Release 41443521522)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로이며, 와이어가 같아 되돌린 App과 이
       열차가 섞인 방도 같은 프레임을 같은 시각에 보낸다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped). 배포 뒤 checkpoint
       App(v807)으로 가는 손 되돌리기는 이 열차 전체(6D-1 ~ 6D-5, 6D-6과 그 대비 길, 6C-3)와 그 위의 9.0.36(공개 페이지 글꼴 열차), 9.0.37(7A·아이폰 복귀·입력칸 열차), 9.0.38(오너의 UI 정리 열차), 9.0.39(7B·숫자 고정폭·데모 단계 버튼 열차), 9.0.40(공개 페이지 한국어 자간·데모 단계 라벨 열차)과 9.0.41(7C 열차)을 한꺼번에 빼고 v808 이상을 받은 클라이언트에 낮은
       epoch를 돌려주므로 아래 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지
-      않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록
+      않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손 되돌리기도 배포라 기록
       PR과 이력 한 행을 내고, 그 App 버전은 `Rollback:` 메시지라 git 출처가 없으므로 다음 수리 릴리스는 `all`이다. 혼자 되돌리기: 6D는
       6A-3의 시간 집과 6A-4·6C-2의 `iframe-audio.ts` 위에 있어, 이 열차의 머지(2026-11-03 16:27 KST)로 6C만 되돌릴 수 없게 됐고 이제
       6C부터 6D까지 앞으로 되돌린다(계획 §6, 아래 9.0.34 절의 되돌리기). 같은 머지로 9.0.34의 라이트 테두리와 라이트 구분선을 각각 혼자
@@ -4121,7 +4121,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       행과 Chromium 사진, 6C-3은 보통 조작으로 닿지 않는 값). 기기가 없는 단계는 '기기 없음'이고 실패가 아니다. Phase 6 앞의 기기
       기준선(Q6)이 없어 판정 기준과만 견준다. 실패하면: 먼저 새 빌드인지 다시 보고(옛 페이지는 옛 코드를 씀), 일시적 네트워크로 설명되지
       않으면 증상의 경로(게스트 복구, 방장 복구, 로컬 시작 대기, PRO 토큰, 늦은 PRO 합류의 따라잡기)를 적고 위 되돌리기대로 앞으로
-      고치기(9.0.859 / v859 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다. 결과(게이트 아님, 2026-11-03 16:42 KST쯤, 보고서 QA
+      고치기(9.0.860 / v860 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다. 결과(게이트 아님, 2026-11-03 16:42 KST쯤, 보고서 QA
       라운드 14): 릴리스 담당이 운영의 데스크톱 Chromium에서 9.0.34 / v807이 설치돼 있던 프로필(라이트 테마, 한국어)로 시작 화면을 열었다
       (블라인드가 아님, 운영 방은 만들지 않음). 시작 화면이 열리고 이 릴리스의 업데이트 창이 떴다(제목 '업데이트', 버튼 '나중에'와
       '적용하기', 창 모양은 지금 그대로). '적용하기'가 페이지를 다시 불러왔고, 그 뒤 static과 runtime 두 캐시의 이름은
@@ -4161,7 +4161,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       빌드 809)로 준비됐고(갈래 `agent/public-page-fonts`를 `432d4ae7`에서 `88550bc4` 위로 옮김, 커밋마다 문서 밖 패치가 같음, 그
       보고서 라운드 12. 버전 올리기 `f47d5733`이 마지막 런타임 커밋, 그 머리 `018e013a`의 전체 로컬 관문 통과, 그 보고서 라운드 13),
       PR #567로 2026-11-03 22:08 KST에 머지돼(`6f9cf6f8`) 22:22 KST에 나갔다(위 9.0.36 절). 그래서 위 되돌리기의 앞으로 되돌리기 번호는 그다음(9.0.37 / v810 이상)으로 갔다가 9.0.37 열차가 2026-11-04 13:51 KST에
-      나가 9.0.38 / v811 이상이 됐다가 9.0.38 열차가 2026-11-05 06:14 KST에 나가 9.0.39 / v812 이상이 됐다가 9.0.39 열차가 같은 날 21:22 KST에 나가 9.0.40 / v813 이상이 됐다가 9.0.40 열차가 2026-11-06 14:53 KST에 나가 9.0.41 / v814 이상이 됐다가 9.0.41 열차가 2026-11-11 01:14 KST에 나가 9.0.859 / v859 이상이 됐고(위 9.0.38 절, 9.0.39 절, 9.0.40 절, 9.0.41 절), 6D를 혼자 되돌리는 창은 공개 페이지 글꼴 열차의 머지로 닫혔다(위 되돌리기). (3)
+      나가 9.0.38 / v811 이상이 됐다가 9.0.38 열차가 2026-11-05 06:14 KST에 나가 9.0.39 / v812 이상이 됐다가 9.0.39 열차가 같은 날 21:22 KST에 나가 9.0.40 / v813 이상이 됐다가 9.0.40 열차가 2026-11-06 14:53 KST에 나가 9.0.41 / v814 이상이 됐다가 9.0.41 열차가 2026-11-11 01:14 KST에 나가 9.0.860 / v860 이상이 됐고(위 9.0.38 절, 9.0.39 절, 9.0.40 절, 9.0.41 절), 6D를 혼자 되돌리는 창은 공개 페이지 글꼴 열차의 머지로 닫혔다(위 되돌리기). (3)
       Phase 7: T1(가드와 문서, 릴리스 없음)이 2026-11-04 13:22 KST에 #569로 먼저 따로 머지됐고, 7A는 아이폰 복귀 고침, 입력칸 디자인 시스템과 함께 9.0.37 / v810 열차로 그 열차 다음에 13:36 KST에 머지돼 13:51 KST에 나갔다(오너 결정 2026-11-04 새벽, 위 9.0.37 절). 다음 App 업데이트인 9.0.38 / v811 열차(오너의 UI 정리)는 2026-11-05 05:59 KST에 머지돼 06:14 KST에 나갔고(위 9.0.38 절) 그다음 7B는 숫자 고정폭, 데모 단계 버튼과 함께 9.0.39 / v812 열차로 같은 날 21:08 KST에 머지돼 21:22 KST에 나갔고(위 9.0.39 절), 그다음 App 업데이트인 9.0.40 / v813 열차(공개 페이지의 한국어 자간 0, 데모 단계 라벨)는 2026-11-06 14:41 KST에 머지돼 14:53 KST에 나갔으며(위 9.0.40 절), 그다음 T2(시험만)는 2026-11-07에 머지됐고(#578) 그 뒤 App 업데이트인 7C를 담은 9.0.41 / v814 열차는 2026-11-11 01:00 KST에 머지돼 01:14 KST에 나갔다(위 9.0.41 절, Phase 7의 셋째이자 마지막 App 업데이트). Phase 6 끝 조건 6의 14일은
       Phase 7의 시작과 배포를 막지 않는다(Q25, 아래 Phase 6 끝 조건 항목). (4) 오너 질문: 6D의 질문(6C-3, 6D-6, Q18 결함, 끝 조건 2, Q29)은
       답을 받았다. 남은 것은 6C가 찾은 Q18의 로그만 다른 결함 하나(아래 9.0.34 절)와 T0b 결함 넷(아래 6B 절)이다. 닫는 근거:
@@ -4329,13 +4329,13 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [6C-3](design/phase6-6c-router-iframe-audio-arm-steps-2026-11-02.md#6c-3-준비함-만들지-않음-오너를-기다림),
       [오너에게](design/phase6-6c-router-iframe-audio-arm-steps-2026-11-02.md#오너에게), [6D 보고서의 오너 결정](design/phase6-6d-recovery-pro-arm-2026-11-02.md#오너-결정-2026-10-30-모두-권장-2026-11-02-밤-추가-답).
 - [ ] 되돌리기(보고서 '되돌리기'): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은
-      더 높은 SemVer·epoch(6D가 9.0.35 / v808로, 공개 페이지 글꼴 열차가 9.0.36 / v809로, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로, 오너의 UI 정리 열차가 9.0.38 / v811로, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로, 7C 열차가 9.0.41 / v814로, 소리 복구 고침 열차가 9.0.42 / v815로 나간 뒤로는 9.0.859 / v859 이상, 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 고치기다. 실패한 `app`의 자동
+      더 높은 SemVer·epoch(6D가 9.0.35 / v808로, 공개 페이지 글꼴 열차가 9.0.36 / v809로, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로, 오너의 UI 정리 열차가 9.0.38 / v811로, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로, 7C 열차가 9.0.41 / v814로, 소리 복구 고침 열차가 9.0.42 / v815로 나간 뒤로는 9.0.860 / v860 이상, 그 전에 다른 App 업데이트가 나가면 그다음 번호)의 앞으로 고치기다. 실패한 `app`의 자동
       복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13141009365)의 App, 곧 dispatch 때의 운영 App 9.0.33 / v806(빌드 806, App 버전
       `047e6f68`, 배포 SHA `4faf38d9`, Release 41386906358)으로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로이며, 와이어가 같아
       되돌린 App과 이 열차가 섞인 방도 같은 프레임을 같은 시각에 보낸다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped).
       배포 뒤 checkpoint App(v806)으로 가는 손 되돌리기는 이 열차 전체(6C, 라이트 테두리, 라이트 구분선)와 그 위의 9.0.35(6D), 9.0.36(공개 페이지 글꼴 열차), 9.0.37(7A·아이폰 복귀·입력칸 열차), 9.0.38(오너의 UI 정리 열차), 9.0.39(7B·숫자 고정폭·데모 단계 버튼 열차), 9.0.40(공개 페이지 한국어 자간·데모 단계 라벨 열차), 9.0.41(7C 열차)을 한꺼번에 빼고 v807 이상을 받은
       클라이언트에 낮은 epoch를 돌려주므로 아래 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다:
-      결정이 날 때까지 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손
+      결정이 날 때까지 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이고, 급할 때만 명시적으로 검토한 CLI 되돌리기로 간다. 손
       되돌리기도 배포라 기록 PR과 이력 한 행을 내고, 그 App 버전은 `Rollback:` 메시지라 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
       혼자 되돌리기: 6C, 라이트 테두리(`c3281b45`, CSS 두 파일), 라이트 구분선(`9fb6f1f8`, 일곱 파일)은 서로 얽히지 않아 각각 혼자
       되돌릴 수 있다(squash `cd8eaf47`로 머지됐으므로 그 커밋의 패치를 거꾸로 적용하고, 6C 안의 증분을 골라 되돌리는 길은 보고서
@@ -4380,7 +4380,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       둘레 선이 보이는지와 선의 진하기를 적고, 고대비를 켜고 한 번, 다크로 한 번 더 본다. 기기가 없는 단계는 '기기 없음'이고 실패가
       아니다. Phase 6 앞의 기기 기준선(Q6)이 없어 판정 기준과만 견준다. 실패하면: 먼저 새 빌드인지 다시 보고(옛 페이지는 옛 CSS와
       코드를 씀), 일시적 네트워크로 설명되지 않으면 증상의 경로(라우터, iframe 오디오 쓰기, 무장 단계, 라이트 테두리, 라이트 구분선)를
-      적고 위 되돌리기대로 앞으로 고치기(9.0.859 / v859 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다. 결과(게이트 아님,
+      적고 위 되돌리기대로 앞으로 고치기(9.0.860 / v860 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기를 정한다. 결과(게이트 아님,
       2026-11-02 21:21 KST쯤, 보고서 QA 라운드 14): 릴리스 담당이 운영의 데스크톱 Chromium에서 라이트 테마(저장값 `musixquare-theme`
       light, 대비 설정 없음)의 시작 화면을 직접 봤다(블라인드가 아님, (G)의 일부도 아님, 운영 방은 만들지 않음). 시작 화면의 계산 값은
       `--glass-border`가 `transparent`, `--divider`가 `#e4e6e8`이었다. 그 창에는 9.0.33이 열려 있어 이 릴리스의 업데이트 창이 떴고, 그
@@ -4531,7 +4531,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [오너 결정](design/app-hangul-pretendard-2026-11-02.md#1-오너-결정-2026-11-02-0810-kst쯤),
       [오너 질문](design/app-hangul-pretendard-2026-11-02.md#9-오너-질문).
 - [ ] 되돌리기(보고서 §10, §11.4): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음).
-      기본은 더 높은 SemVer·epoch(9.0.34 / v807, 9.0.35 / v808, 9.0.36 / v809, 9.0.37 / v810, 9.0.38 / v811, 9.0.39 / v812, 9.0.40 / v813과 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상)의 앞으로 되돌리기다. 이 열차만 혼자 되돌리는 것(squash `4faf38d9` 하나를
+      기본은 더 높은 SemVer·epoch(9.0.34 / v807, 9.0.35 / v808, 9.0.36 / v809, 9.0.37 / v810, 9.0.38 / v811, 9.0.39 / v812, 9.0.40 / v813과 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상)의 앞으로 되돌리기다. 이 열차만 혼자 되돌리는 것(squash `4faf38d9` 하나를
       되돌림)은 다음 App 업데이트(9.0.34 / v807: 6C와 라이트 두 증분, 위 9.0.34 절)가 머지되기 전까지였고, 그 열차가 2026-11-02 21:06 KST에 머지돼(`cd8eaf47`) 그 창은 닫혔다. 이제는 가장 최근 main 위에서 새 `agent/` 갈래로
       이 열차의 변경을 되돌리는 앞으로 고치기다(다음 SemVer·epoch, 전체 관문, App 릴리스, 기록. 9.0.34는 글꼴 파일, 앱 글꼴 시트, `src/i18n/`을 건드리지 않았고 `css/style.css`에서는 라이트 팔레트의 두 줄과 선택 막대 주석만 바꿔 그 되돌림과 겹치지 않음. 9.0.35는 글꼴과 CSS를 건드리지 않음). 내려받기가 필요 없다: 되돌리는 커밋이
       KR 시트 120면과 구운 KR 사본 67개를 되살리고(입력 `fonts/noto/noto-sans-kr`과 생성기 `generate:app-faces`도 저장소에 그대로),
@@ -4692,7 +4692,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [설계 문서의 틈](design/youtube-start-ownership.md#not-covered-yet),
       [9.0.34 열차 보고서의 T0b 결함](design/phase6-6c-router-iframe-audio-arm-steps-2026-11-02.md#하지-않은-것과-확인하지-않은-것), [6D 보고서의 오너에게](design/phase6-6d-recovery-pro-arm-2026-11-02.md#오너에게-2026-11-02-밤-답-반영).
 - [ ] 되돌리기(보고서 '되돌리기', 계획 §4.7, §6): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은 더 높은 SemVer·epoch(9.0.33 /
-      v806, 9.0.34 / v807, 9.0.35 / v808, 9.0.36 / v809, 9.0.37 / v810, 9.0.38 / v811, 9.0.39 / v812, 9.0.40 / v813과 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상, 그 전에 다른 앱 업데이트가 나가면 그다음 번호)의 앞으로 고치기다. 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13099442949)의 App, 곧 dispatch 때의
+      v806, 9.0.34 / v807, 9.0.35 / v808, 9.0.36 / v809, 9.0.37 / v810, 9.0.38 / v811, 9.0.39 / v812, 9.0.40 / v813과 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상, 그 전에 다른 앱 업데이트가 나가면 그다음 번호)의 앞으로 고치기다. 실패한 `app`의 자동 복구는 릴리스 안에서 그 릴리스 checkpoint(artifact 13099442949)의 App, 곧 dispatch 때의
       운영 App 9.0.31 / v804(빌드 804, App 버전 `dff554a2`, 배포 SHA `ba28943e`, Release 41315218029)로 간다. 795 이상이라 `lower`가 필요 없고 PRO는 그대로이며,
       와이어가 같아 되돌린 App과 6B가 섞인 방도 같은 프레임을 같은 시각에 보낸다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped). 배포 뒤 checkpoint App(v804)으로 가는 손 되돌리기는
       v805 이상을 받은 클라이언트에 낮은 epoch를 돌려주고 9.0.33(위 9.0.33 절), 9.0.34(위 9.0.34 절), 9.0.35(위 9.0.35 절), 9.0.36(위 9.0.36 절)과 9.0.37(위 9.0.37 절)도 함께 빼므로 아래 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지 않으면 가장 최근 main 위에서 6B의 변경을 되돌리는 9.0.857 / v857
@@ -4720,7 +4720,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       `[YouTube ZeroStart] prepare-host`, `armed-guest`, `Playback released`와 게스트의 `waiting-ready`, `timeline-0.8s`, `timeline-2.0s` 줄,
       (C) 시작 직후 seek와 볼륨(hard-mute 주인이 있는 동안의 unMute 가드가 장부 질의로 옮겼으므로). 옛·새 빌드를 섞어 시작하는 기기 행은 두지 않는다(혼합 버전 근거는 T0a 프레임·시각 골든). Q6 기준선이 없어
       판정 기준과만 견준다. 기기가 없는 단계는 '기기 없음'이고 실패가 아니다. 운영 브라우저의 9.0.32 업데이트 창은 9.0.32의 기록까지 보지 않았다. 9.0.32의 기록 때 운영에서 본 것은 HTTP smoke 넷, 공개 상태와 `/service-worker.js`의 공개
-      GET, Drift Audit뿐이었다. 실패하면: 일시적 네트워크로 설명되지 않는 어긋남이면 위 되돌리기대로 앞으로 고치기(9.0.859 / v859 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기로 checkpoint
+      GET, Drift Audit뿐이었다. 실패하면: 일시적 네트워크로 설명되지 않는 어긋남이면 위 되돌리기대로 앞으로 고치기(9.0.860 / v860 이상)나, 급할 때만 명시적으로 검토한 CLI 되돌리기로 checkpoint
       App(9.0.31, 9.0.33, 9.0.34, 9.0.35, 9.0.36, 9.0.37, 9.0.38, 9.0.39, 9.0.40과 9.0.41도 함께 빠짐)을 정한다. 닫는 근거: 운영 App이 6B를 담은 SHA라는 배포 기록과 위 후보의 판정. 앞의 것은 9.0.32의 기록이 채웠고(배포 main `3ea689b9`, App `e19b7085`. 9.0.41의 기록까지 운영 App은 6B를 담음), 뒤의 것은 아직이다.
       [배포 뒤 확인](design/phase6-6b-start-ledger-readers-2026-11-01.md#배포-뒤-확인-블라인드-게이트-아님),
       [9.0.33 보고서](design/app-hangul-pretendard-2026-11-02.md),
@@ -4840,7 +4840,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       [오너 결정](design/app-font-baked-metrics-2026-11-01.md#1-오너-결정-2026-11-01-오후),
       [오너 질문과 답](design/app-font-baked-metrics-2026-11-01.md#9-오너-질문).
 - [ ] 되돌리기(보고서 §10): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지 않음). 기본은
-      더 높은 SemVer·epoch(6B가 9.0.32 / v805로, 앱 한글 Pretendard가 9.0.33 / v806으로, 6C와 라이트 두 증분이 9.0.34 / v807로, 6D가 9.0.35 / v808로, 공개 페이지 글꼴 열차가 9.0.36 / v809로, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로, 오너의 UI 정리 열차가 9.0.38 / v811로, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로, 7C 열차가 9.0.41 / v814로, 소리 복구 고침 열차가 9.0.42 / v815로 나간 뒤로는 9.0.859 / v859 이상)의 앞으로 되돌리기다. 이 열차만 혼자 되돌리는 것(squash `ba28943e` 하나를 되돌림)은
+      더 높은 SemVer·epoch(6B가 9.0.32 / v805로, 앱 한글 Pretendard가 9.0.33 / v806으로, 6C와 라이트 두 증분이 9.0.34 / v807로, 6D가 9.0.35 / v808로, 공개 페이지 글꼴 열차가 9.0.36 / v809로, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로, 오너의 UI 정리 열차가 9.0.38 / v811로, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로, 7C 열차가 9.0.41 / v814로, 소리 복구 고침 열차가 9.0.42 / v815로 나간 뒤로는 9.0.860 / v860 이상)의 앞으로 되돌리기다. 이 열차만 혼자 되돌리는 것(squash `ba28943e` 하나를 되돌림)은
       다음 App 업데이트(6B)가 머지되기 전까지였고, 6B가 2026-11-02 05:21 KST에 머지돼(`3ea689b9`, 위 6B 절) 그 창은 닫혔다. 이제는 가장 최근 main 위에서 새 `agent/` 갈래로 앞으로 고친다(다음
       SemVer·epoch, 전체 관문, App 릴리스, 기록). 9.0.33이 같은 KR 시트, 구운 KR 사본, `font-metrics.ts`를 바꿨으므로(위 9.0.33 절) 굽기를 되돌리는 변경은 9.0.33 위에서 다시 맞춘다(9.0.34와 9.0.35는 글꼴과 줄 상자를 건드리지 않음). 탭 머리 증분만 되돌리려면 `93db426e`, `ddec0b09`의 diff와 그 시험(증분 4, 5)을
       함께 되돌리고 글꼴 파일과는 상관없다. 입력 글꼴은 저장소에 그대로라 내려받기가 필요 없다. 되돌린 시트는 다시 입력을
@@ -5003,11 +5003,11 @@ gh run list --workflow e2e.yml --branch main --limit 3
       재지 않는다는 오너 답.
       [오너 결정의 Q6](design/phase6-6a-start-constants-owner-queries-2026-10-31.md#오너-결정-2026-10-30-모두-권장).
 - [ ] 되돌리기(보고서 '되돌리기', 계획 §4.5): 새 경계는 없다(계약 표지, D1, 저장 모양, 바닥을 바꾸지 않아 forward floor가 생기지
-      않음). 기본은 더 높은 SemVer·epoch의 앞으로 고치기이고 9.0.31 / v804(위 9.0.31 절), 9.0.32 / v805(위 6B 절), 9.0.33 / v806(위 9.0.33 절), 9.0.34 / v807(위 9.0.34 절), 9.0.35 / v808(위 9.0.35 절), 9.0.36 / v809(위 9.0.36 절), 9.0.37 / v810(위 9.0.37 절), 9.0.38 / v811(위 9.0.38 절), 9.0.39 / v812(위 9.0.39 절), 9.0.40 / v813(위 9.0.40 절)과 9.0.41 / v814(위 9.0.41 절)가 나간 뒤로는 그 릴리스가 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+      않음). 기본은 더 높은 SemVer·epoch의 앞으로 고치기이고 9.0.31 / v804(위 9.0.31 절), 9.0.32 / v805(위 6B 절), 9.0.33 / v806(위 9.0.33 절), 9.0.34 / v807(위 9.0.34 절), 9.0.35 / v808(위 9.0.35 절), 9.0.36 / v809(위 9.0.36 절), 9.0.37 / v810(위 9.0.37 절), 9.0.38 / v811(위 9.0.38 절), 9.0.39 / v812(위 9.0.39 절), 9.0.40 / v813(위 9.0.40 절)과 9.0.41 / v814(위 9.0.41 절)가 나간 뒤로는 그 릴리스가 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
       그다음 번호). 실패한 `app`의 자동 복구는 그 릴리스 checkpoint의 App, 곧 9.0.29 / v802(빌드 802, App 버전 `f9c684cb`)로 가고, 795
       이상이라 `lower`가 필요 없으며 PRO는 그대로다. 이 릴리스는 성공해 그 복구는 돌지 않았다(recovery job skipped). 배포 뒤 checkpoint
       App(v802)으로 가는 손 되돌리기는 v803을 받은 클라이언트에 낮은 epoch를 돌려주므로 아래 9.0.29 절의 열린 항목('낮은 epoch로 가는 App
-      손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지 않으면 6A부터 가장 최근 열차까지 거꾸로 되돌리는 9.0.859 / v859 이상의 앞으로 되돌리기가 기본이고(6A만 빼는 창은 아래대로 닫힘),
+      손 되돌리기의 규칙', 결정 전)을 따른다: 결정이 날 때까지 급하지 않으면 6A부터 가장 최근 열차까지 거꾸로 되돌리는 9.0.860 / v860 이상의 앞으로 되돌리기가 기본이고(6A만 빼는 창은 아래대로 닫힘),
       급할 때만 명시적으로 검토한 CLI 되돌리기로 checkpoint App으로 간다(9.0.31 ~ 9.0.41이 나간 뒤로는 그 굽기와 탭 제목, 6B, 앱 한글 Pretendard, 6C와 라이트 두 증분, 6D, 공개 페이지 글꼴 열차, 7A·아이폰 복귀·입력칸 열차, 오너의 UI 정리 열차, 7B·숫자 고정폭·데모 단계 버튼 열차, 공개 페이지 한국어 자간·데모 단계 라벨 열차, 7C 열차도 함께 빠짐). 와이어가 같아 되돌린 App과 9.0.30이 섞인 방도 같은 프레임을
       같은 시각에 보낸다. 손 되돌리기도 배포라 기록 PR과 이력 한 행을 내고, 출처 없는 버전의 다음 수리 릴리스는
       [운영](hotfix-procedure.md#normal-hotfix)대로 정한다. 6A만 혼자 되돌릴 수 있는 것은 6B가 머지되기 전까지였고, 6B가 2026-11-02 05:21 KST에 머지돼(`3ea689b9`, 위 6B 절) 그 창은 닫혔다: 6B 장부가 6A-1의 소유자
@@ -5038,7 +5038,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       (C) 시작 직후의 헤드셋·잠금 화면(H3: 방장 seek 직후 2초 안과 게스트가 수동 오프셋 시작을 기다리는 동안, iPhone 방장 한 번, 약
       25분). 위 Q6 항목대로 기준선이 없어 이 확인은 기준선과 견주지 못한다. 기기가 없는 단계는 '기기 없음'이고 실패가 아니다. 운영
       브라우저의 업데이트 창도 이 기록까지 보지 않았다. 9.0.30의 기록 때 운영에서 본 것은 HTTP smoke 넷, 공개 상태, Drift Audit뿐이었다. 실패하면:
-      일시적 네트워크로 설명되지 않는 어긋남이면 위 되돌리기대로 앞으로 고치기(9.0.859 / v859 이상)나, 급할 때만 명시적으로 검토한 CLI
+      일시적 네트워크로 설명되지 않는 어긋남이면 위 되돌리기대로 앞으로 고치기(9.0.860 / v860 이상)나, 급할 때만 명시적으로 검토한 CLI
       되돌리기로 checkpoint App(9.0.29, 9.0.31의 굽기와 탭 제목, 9.0.32의 6B, 9.0.33의 한글 면, 9.0.34의 6C와 라이트 두 증분, 9.0.35의 6D, 9.0.36의 공개 페이지 글꼴 열차, 9.0.37의 7A·아이폰 복귀·입력칸 열차, 9.0.38의 오너의 UI 정리 열차, 9.0.39의 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.40의 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.41의 7C 열차도 함께 빠짐)을 정한다. 닫는 근거: 운영 App이 6A를 담은 SHA라는 배포 기록과 위 후보의 판정. 앞의 것은 9.0.30의 기록이
       채웠고(배포 main `3c098e9d`, App `50e0527d`. 9.0.41의 기록까지 운영 App은 6A를 담음), 뒤의 것은 아직이다.
       [배포 뒤 확인](design/phase6-6a-start-constants-owner-queries-2026-10-31.md#배포-뒤-확인-블라인드-게이트-아님),
@@ -5138,7 +5138,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       503·502 재시도는 없었다(Standard HTTPS 빌드 802 `bridgeOpenMs` 방장 946ms·게스트 529ms). 그 smoke는 HTTP뿐이라 글꼴 그리기나
       줄 높이를 거치지 않는다. 새 제3자 자산(Inter 4.001 부분 파일 7개, Noto Sans KR 2.004 조각 120개, 둘 다 SIL OFL 1.1)과 출처·
       해시·라이선스 파일은 §1 의존성·호환에 적었다. 되돌리기 경계는 §4 머리의 현재 경계 줄 (5), (8), (9)와 §4의 이 릴리스
-      항목이다(보통 길은 9.0.30 / v803 ~ 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상의 앞으로 되돌리기이고 Pretendard 파일이 배포된 채이며 데이터·바닥·Durable Object·D1
+      항목이다(보통 길은 9.0.30 / v803 ~ 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상의 앞으로 되돌리기이고 Pretendard 파일이 배포된 채이며 데이터·바닥·Durable Object·D1
       상태가 바뀌지 않아 쉽다. 보고서는 App Worker CLI 되돌리기를 클라이언트가 새 SW를 받기 전 처음 몇 분에만 쓰라고 적고(낮은
       epoch 복원 금지) 그 몇 분 안의 대상은 checkpoint의 9.0.28 App `89ad188d`로 `lower` 없이 PRO는 그대로다. 그 몇 분 뒤 낮은
       epoch로 가는 손 되돌리기(9.0.30 ~ 9.0.41이 나간 뒤로는 6A, 굽기·탭 제목 열차, 6B, 앱 한글 Pretendard, 6C와 라이트 두 증분, 6D, 공개 페이지 글꼴 열차, 7A·아이폰 복귀·입력칸 열차, 오너의 UI 정리 열차, 7B·숫자 고정폭·데모 단계 버튼 열차, 공개 페이지 한국어 자간·데모 단계 라벨 열차, 7C 열차도 함께 뺌)는 아래 열린 항목대로 결정 전이라, 그때까지 hotfix-procedure의 명시적으로 검토한 CLI 되돌리기로만
@@ -5227,7 +5227,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       대상은 모두 v804보다 낮다. 9.0.32 / v805(Phase 6 6B, 2026-11-02 05:34 KST, 위 6B 절)가 나간 뒤에는 그 릴리스 checkpoint의 9.0.31 `dff554a2`(v804)도 낮은 epoch이고(6B 보고서도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v805보다 낮다. 9.0.33 / v806(앱 한글 Pretendard, 같은 날 13:12 KST, 위 9.0.33 절)이 나간 뒤에는 그 릴리스 checkpoint의 9.0.32 `e19b7085`(v805)도 낮은 epoch이고(9.0.33의 머지 커밋 본문도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v806보다 낮다. 9.0.34 / v807(6C와 라이트 두 증분, 같은 날 21:20 KST, 위 9.0.34 절)이 나간 뒤에는 그 릴리스 checkpoint의 9.0.33 `047e6f68`(v806)도 낮은 epoch이고(9.0.34의 머지 커밋 본문도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v807보다 낮다. 9.0.35 / v808(Phase 6 6D, 2026-11-03 16:40 KST, 위 9.0.35 절)이 나간 뒤에는 그 릴리스 checkpoint의 9.0.34 `b5278b0b`(v807)도 낮은 epoch이고(9.0.35의 머지 커밋 본문도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v808보다 낮다. 9.0.36 / v809(공개 페이지 글꼴 열차, 같은 날 22:22 KST, 위 9.0.36 절)가 나간 뒤에는 그 릴리스 checkpoint의 9.0.35 `6bba4c8e`(v808)도 낮은 epoch이고, 위 대상은 모두 v809보다 낮다. 9.0.37 / v810(7A·아이폰 복귀·입력칸 열차, 2026-11-04 13:51 KST, 위 9.0.37 절)이 나간 뒤에는 그 릴리스 checkpoint의 9.0.36 `385d84fe`(v809)도 낮은 epoch이고(9.0.37의 머지 커밋 본문도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v810보다 낮다. 9.0.38 / v811(오너의 UI 정리 열차, 2026-11-05 06:14 KST, 위 9.0.38 절)이 나간 뒤에는 그 릴리스 checkpoint의 9.0.37 `80534771`(v810)도 낮은 epoch이고(9.0.38의 머지 커밋 본문도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v811보다 낮다. 9.0.39 / v812(7B·숫자 고정폭·데모 단계 버튼 열차, 같은 날 21:22 KST, 위 9.0.39 절)가 나간 뒤에는 그 릴리스 checkpoint의 9.0.38 `984397d9`(v811)도 낮은 epoch이고(9.0.39의 머지 커밋 본문도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v812보다 낮다. 9.0.40 / v813(공개 페이지 한국어 자간·데모 단계 라벨 열차, 2026-11-06 14:53 KST, 위 9.0.40 절)이 나간 뒤에는 그 릴리스 checkpoint의 9.0.39 `4cf5e560`(v812)도 낮은 epoch이고(9.0.40의 머지 커밋 본문도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v813보다 낮다. 9.0.41 / v814(Phase 7 7C, 2026-11-11 01:14 KST, 위 9.0.41 절)가 나간 뒤에는 그 릴리스 checkpoint의 9.0.40 `e61f7de9`(v813)도 낮은 epoch이고(7C 보고서 §11도 그 손 되돌리기를 이 항목에 맡김), 위 대상은 모두 v814보다 낮다. 이
       기록은 그 차이를 정하지 않고, 절차 문서가 우선한다는 작업 지침대로 결정이 날
       때까지 hotfix-procedure를 따른다:
-      급하지 않으면 그 증분만 빼는 9.0.859 / v859 이상의 코드 되돌리기가 기본이고, 급해서 위 checkpoint App으로 되돌릴 때는
+      급하지 않으면 그 증분만 빼는 9.0.860 / v860 이상의 코드 되돌리기가 기본이고, 급해서 위 checkpoint App으로 되돌릴 때는
       명시적으로 검토한 CLI 되돌리기로만 하며, 그 검토는 함께 빠지는 증분(9.0.29의 글꼴 전환, 9.0.30의 6A, 9.0.31의 굽기와 탭 제목, 9.0.32의 6B, 9.0.33의 한글 면, 9.0.34의 6C와 라이트 두 증분, 9.0.35의 6D, 9.0.36의 공개 페이지 글꼴 열차)과 v802 ~ v809를 이미
       받은 클라이언트에 낮은 epoch가 돌아가는 것을 함께 본다. §1 '복구', 9.0.41·9.0.40·9.0.39·9.0.38·9.0.37·9.0.36·9.0.35·9.0.34·9.0.33·6B·9.0.31·6A·9.0.28·9.0.27 절의 실패 처리, §4 현재 경계 줄 (5)와
       9.0.27 ~ 9.0.41 항목의 손 되돌리기 문장은 이 항목을 따른다. 닫는 근거: 오너나 릴리스 담당의 결정을 적은 기록(이 기록이나 보고서의 갱신, 필요하면
@@ -5320,7 +5320,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       `e3457d38`)은 checkpoint(artifact 13025994464)가 보존한다. smoke는 모두 첫 시도에 통과했고 503·502 재시도는
       없었다(Standard HTTPS 빌드 801 `bridgeOpenMs` 방장 1,080ms·게스트 425ms). 그 smoke는 HTTP뿐이라 시스템 오디오 공유나
       재생목록 그리기를 거치지 않는다. 되돌리기 경계는 §4 머리의 현재 경계 줄 (5), (8), (9)와 §4의 이 릴리스 항목이다(기본은
-      9.0.29 / v802 ~ 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상의 코드 되돌리기, 급할 때는 checkpoint artifact 13025994464의 9.0.27 App
+      9.0.29 / v802 ~ 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상의 코드 되돌리기, 급할 때는 checkpoint artifact 13025994464의 9.0.27 App
       `e3457d38`로(9.0.29 ~ 9.0.41도 함께 빼고 낮은 epoch v800이 돌아오므로 위 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만)
       `lower` 없이 PRO는 그대로, PRO를 `ef882f7c` 아래로 손으로 되돌리지 않음, App을 795 아래로는
       9.0.25 릴리스 checkpoint의 9.0.24 App을 먼저 두는 합친 순서, 9.0.29 ~ 9.0.41의 기록은 아래 링크). 이 기록 PR은 §1을 덮어썼고, §4에 이 릴리스 항목을 더하고 현재 경계 줄 (5)를 9.0.28로 고쳤으며,
@@ -5365,7 +5365,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       공개 상태, Drift Audit뿐이라 이 증분의 경로는 아직 운영에서 지나지 않았다(위 항목). 열린 항목: (1) 트랙 없이 협상한 뒤 늦게
       RTP가 시작되는 push 트랙을 운영 Cloudflare가 전달하는지는 배포 뒤에도 아직 보지 않았다. 첫 확인은 열차 보고서의 블라인드
       배포 직후 확인 (2)·(3)이고(아래 배포 직후 확인 항목), 그 공유에서 청취자에 `Subscription to generation N ready`가 있는데
-      소리가 없으면 이 증분을 되돌린다(되돌릴 동작은 9.0.27 / v800. 9.0.29 / v802 ~ 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상의 코드
+      소리가 없으면 이 증분을 되돌린다(되돌릴 동작은 9.0.27 / v800. 9.0.29 / v802 ~ 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상의 코드
       되돌리기가 기본이고, 급할 때는 이 릴리스 checkpoint(artifact 13025994464)의 App 9.0.27 `e3457d38`로 손으로 되돌린다(9.0.29의
       글꼴 전환, 9.0.30의 6A, 9.0.31의 굽기와 탭 제목, 9.0.32의 6B, 9.0.33의 한글 면, 9.0.34의 6C와 라이트 두 증분, 9.0.35의 6D, 9.0.36의 공개 페이지 글꼴 열차, 9.0.37의 7A·아이폰 복귀·입력칸 열차, 9.0.38의 오너의 UI 정리 열차, 9.0.39의 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.40의 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.41의 7C 열차도 함께 빠지고 낮은 epoch가 돌아오므로 위 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만, §4 9.0.29
       항목). 빌드 800은 저장 바닥 795 이상이라
@@ -5420,7 +5420,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       관찰값만 건네고, 판정은 받은 관찰값을 보고서의 판정 기준과 견줘 QA 라운드에 적는다. 실패하면: SFU 증분의 되돌리기
       조건이나 판정 기준의 결함이면 보고서 '실패하면'대로 App을 이 릴리스 checkpoint의 9.0.27 `e3457d38`로 손으로
       되돌리고(`lower` 없음, PRO는 그대로, 9.0.29의 글꼴 전환, 9.0.30의 6A, 9.0.31의 굽기와 탭 제목, 9.0.32의 6B, 9.0.33의 한글 면, 9.0.34의 6C와 라이트 두 증분, 9.0.35의 6D, 9.0.36의 공개 페이지 글꼴 열차, 9.0.37의 7A·아이폰 복귀·입력칸 열차, 9.0.38의 오너의 UI 정리 열차, 9.0.39의 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.40의 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.41의 7C 열차도 함께 빠짐) 기록하며, 다음 수리 릴리스는 `all`이다. 급하지 않으면
-      손 되돌리기 대신 SFU 증분만 빼는 9.0.859 / v859 이상의 코드 되돌리기로 재생목록, 글꼴 전환, 6A, 굽기와 탭 제목, 6B, 한글 면, 6C와 라이트 두 증분, 6D, 공개 페이지 글꼴 열차, 7A·아이폰 복귀·입력칸 열차, 오너의 UI 정리 열차, 7B·숫자 고정폭·데모 단계 버튼 열차, 공개 페이지 한국어 자간·데모 단계 라벨 열차, 7C 열차를 지킨다. 9.0.27의 절차가
+      손 되돌리기 대신 SFU 증분만 빼는 9.0.860 / v860 이상의 코드 되돌리기로 재생목록, 글꼴 전환, 6A, 굽기와 탭 제목, 6B, 한글 면, 6C와 라이트 두 증분, 6D, 공개 페이지 글꼴 열차, 7A·아이폰 복귀·입력칸 열차, 오너의 UI 정리 열차, 7B·숫자 고정폭·데모 단계 버튼 열차, 공개 페이지 한국어 자간·데모 단계 라벨 열차, 7C 열차를 지킨다. 9.0.27의 절차가
       실패하면 되돌릴 App은 9.0.27 릴리스 checkpoint(artifact 13005387697)의 9.0.26 `b8dc4281`이다(빌드 799, 9.0.27 ~ 9.0.41을
       함께 뺌). 이 손 되돌리기들은 9.0.29 보고서가 CLI 되돌리기를 쓰라고 적은 처음 몇 분 뒤에 낮은 epoch(v800이나 v799)로
       돌아가므로, 위 9.0.29 절의 열린 항목대로 결정이 날 때까지 hotfix-procedure의 명시적으로 검토한 CLI 되돌리기로만 한다(§4
@@ -5499,7 +5499,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       버전 그대로다. 배포 전 App(9.0.26 / v799, `b8dc4281`)은 checkpoint(artifact 13005387697)가 보존한다. smoke는 모두 첫
       시도에 통과했고 503·502 재시도는 없었다(Standard HTTPS 빌드 800 `bridgeOpenMs` 방장 1,396ms·게스트 435ms). 그 smoke는
       HTTP뿐이라 시스템 오디오 공유나 채팅 포커스를 거치지 않는다. 되돌리기 경계는 §4 머리의 현재 경계 줄 (5), (8), (9)와
-      §4의 이 릴리스 항목이다(기본은 9.0.28 / v801 ~ 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상의 코드 되돌리기, 급할 때는
+      §4의 이 릴리스 항목이다(기본은 9.0.28 / v801 ~ 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상의 코드 되돌리기, 급할 때는
       checkpoint artifact 13005387697의 9.0.26 App `b8dc4281`로(9.0.27 ~ 9.0.41을 함께 빼고 낮은 epoch v799가 돌아오므로 위 9.0.29
       절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만) `lower` 없이 PRO는 그대로, PRO를 `ef882f7c` 아래로 손으로 되돌리지
       않음, App을 795 아래로는 9.0.25 릴리스 checkpoint의 9.0.24 App을 먼저 두는 합친 순서, 9.0.28 ~ 9.0.41의 기록은 아래 링크). 이
@@ -5745,7 +5745,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       checkpoint(artifact 12953960262)가 보존한다. smoke는 모두 첫 시도에 통과했고 503·502 재시도는 없었다(Standard
       HTTPS 빌드 799 `bridgeOpenMs` 방장 1,002ms·게스트 463ms). 그 smoke는 HTTP뿐이라 시스템 오디오 공유나 채팅 시트를
       거치지 않는다. 되돌리기 경계는 §4 머리의 현재 경계 줄 (5), (8), (9)와 §4의 이 릴리스 항목이다(기본은 9.0.27 / v800 ~
-      9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상의 코드 되돌리기, 급할 때는 checkpoint artifact 12953960262의 9.0.25 App
+      9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상의 코드 되돌리기, 급할 때는 checkpoint artifact 12953960262의 9.0.25 App
       `b4e8fc56`로 `lower` 없이 PRO는 그대로, PRO를 `ef882f7c` 아래로 손으로 되돌리지 않음, App을 795 아래로는 9.0.25 릴리스
       checkpoint의 9.0.24 App을 먼저 두는 합친 순서, 9.0.27 ~ 9.0.41의 기록은 아래 링크). 이 기록 PR은 §1을 덮어썼고, §4에 이 릴리스 항목을
       더하고 현재 경계 줄 (5)를 9.0.26으로 고쳤으며, hotfix-procedure의 9.0.25 문단에 9.0.26의 머지 SHA, Release ID, App
@@ -5888,7 +5888,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       읽지 않는다. 배포 뒤 공개 `/service-worker.js`는 `CACHE_VERSION = "v798"`이고, 공개 상태는 저장·유효 795, live App
       798이며, 합성 방 000000과 000001의 공개 bootstrap은 배포 전과 같다. 배포 뒤 Drift Audit 40964945920은 32 pass / 0
       fail / 5 manual-only였다(§1). 되돌리기 경계는 §4 머리의 현재 경계 줄 (5), (8), (9)와 §4의 이 릴리스 항목이다(기본은
-      9.0.26 / v799 ~ 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상의 코드 되돌리기, 급할 때는 checkpoint artifact
+      9.0.26 / v799 ~ 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상의 코드 되돌리기, 급할 때는 checkpoint artifact
       12938145012의 9.0.24 App `dd820d37`로 `lower` 없이 PRO는 그대로, PRO를 `ef882f7c` 아래로 손으로 되돌리지 않음, App을
       795 아래로는 App 먼저의 합친 순서, 9.0.26 ~ 9.0.41의 기록은 아래 링크). 이 기록 PR은
       §1을 덮어썼고, §4의 이 릴리스 항목과 현재 경계 줄 (5), (8), hotfix-procedure의 9.0.25 문장에 머지 SHA, Release ID,
@@ -6015,7 +6015,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       'Sign-in was cancelled.'를 보였고 주소가 `/translate?locale=ja`가 됐으며 비컨 스크립트가 없었다(쿼리가 있어 로더가
       닫힘, 설계대로). 배포 뒤 Drift Audit 40929931417은 32 pass / 0 fail / 5 manual-only였다(§1). 이 기록 PR은 §1을
       덮어썼고, §4에 이 릴리스 항목을 더하고 머리의 현재 경계 줄 (5)를 9.0.24로 고쳤으며(기본은 9.0.25 / v798 ~ 9.0.41 /
-      v814가 나간 뒤로는 9.0.859 / v859 이상의 코드 되돌리기, 급할 때는 checkpoint artifact 12921334051의
+      v814가 나간 뒤로는 9.0.860 / v860 이상의 코드 되돌리기, 급할 때는 checkpoint artifact 12921334051의
       9.0.23 App `dddfabe3`로 `lower` 없이, 9.0.25 ~ 9.0.41의 기록은 아래 링크), 9.0.17 ~ 9.0.23 항목의
       다음 되돌리기 번호를 9.0.25 / v798로 옮겼고, `release-history.md`에 한 행을 더했다. 로컬 결과는 exact-main-SHA 후보를
       대신하지 않았다.
@@ -6171,7 +6171,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       smoke는 모두 첫 시도에 통과했고 503·502 재시도는 없었다(Standard HTTPS `bridgeOpenMs` 방장 1,026ms·게스트 621ms).
       배포 뒤 공개 `/service-worker.js`는 `CACHE_VERSION = "v796"`이고, 공개 상태는 저장·유효 789, live App 796이다. 배포
       뒤 Drift Audit 40872861652는 32 pass / 0 fail / 5 manual-only였다(§1). 이 기록 PR은 §1을 덮어썼고, §4에 이 릴리스의
-      되돌리기 경계를 더했으며(기본은 9.0.24 / v797 ~ 9.0.41 / v814가 나간 뒤로는 9.0.859 / v859 이상의 코드 되돌리기,
+      되돌리기 경계를 더했으며(기본은 9.0.24 / v797 ~ 9.0.41 / v814가 나간 뒤로는 9.0.860 / v860 이상의 코드 되돌리기,
       checkpoint artifact 12897175278, 9.0.24 ~ 9.0.41의 기록은 아래 링크),
       `release-history.md`에 한 행을 더했고, 9.0.20 항목에서 이 열차가 구현한 오너 항목을 이 배포 근거로 닫았다(§2 최근
       해결 근거). 로컬 결과는 exact-main-SHA 후보를 대신하지 않았다.
@@ -6256,7 +6256,7 @@ gh run list --workflow e2e.yml --branch main --limit 3
       signaling 위에서 통과했다. 배포 뒤 공개 `/service-worker.js`는 `CACHE_VERSION = "v795"`이고, 공개 상태는
       저장·유효 789, live App 795다. 배포 뒤 Drift Audit 40850884347은 32 pass / 0 fail / 5 manual-only였다(§1).
       되돌리기 경계는 §4 머리의 현재 경계 줄과 이 릴리스 항목이다(기본은 9.0.23 / v796 ~ 9.0.41 / v814가 나간 뒤로는
-      9.0.859 / v859 이상의 코드 되돌리기, checkpoint artifact 12886313200, 9.0.23 ~ 9.0.41의 기록은 아래 링크).
+      9.0.860 / v860 이상의 코드 되돌리기, checkpoint artifact 12886313200, 9.0.23 ~ 9.0.41의 기록은 아래 링크).
       이 기록 PR은 §1을 덮어썼고, §4에
       이 릴리스 항목을 더하고 머리 줄에 F1과 이 릴리스의 checkpoint를 채웠으며, `release-history.md`에 한 행을
       더했고(F1은 그 행에 적고 바닥 `set`의 행은 따로 두지 않음), 릴리스 A 항목의 '9.0.14 기기와의 혼합 방' 기기 확인을
@@ -9192,7 +9192,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   795)도 마찬가지다(9.0.24 이하로는 PRO를 그대로 두고 App만, 두 스키마를 모두 읽음). 다만 9.0.856 아래로의 손 되돌리기는 가로 사이드바의 헤더 로딩 글자의 줄 수가 바뀔 때 첫 줄이 상태 상자의 진입 곡선으로 바로 움직이는 열차를
   빼고 낮은 epoch로 돌아가며(9.0.855 아래로는 헤더 로딩 글자의 퍼센트 빼기와 가로 사이드바의 두 줄·줄 바뀜 모션·늘 보이는 로고·역할 배지 아래 거리 열차, 9.0.854 아래로는 기다리는 워커의 빌드를 이미 돌리는 혼자인 페이지의 조용한 업데이트 열차, 9.0.853 아래로는 PRO 복원의 첫 시계 표본 열차, 9.0.852 아래로는 업데이트 제안의 바닥 읽기와 떠나 있던 페이지의 창·오너 요청 넷·오디오 준비 토스트·숨은 방장의 데모 입장 거절·펼침·PRO 입장 로더 열차, 9.0.851 아래로는 PRO 시계 RFC 5905·PRO READY 라운드·화면이 꺼진 일반 방 재생·셋업 QR·꺾쇠·화면 보호기 열차, 9.0.850 아래로는 PRO 방이 끊기지 않게·4타임스탬프 시계·화면이 꺼진 PRO 폰의 재생 유지 열차, 9.0.849 아래로는 채팅 입력칸과 서식 입력칸의 되돌리기·다시 실행·수동 싱크 값의 되돌리기 막기 열차, 9.0.848 아래로는 채팅 메시지 하드 500 제한·입력칸 위의 토스트·대비 강화의 게이지 색 열차, 9.0.847 아래로는 화면 전환은 한 번에 하나·채팅 메시지 소프트 제한·iPad 재생목록 아래 끝 열차, 9.0.846 아래로는 App 분 cron의 status 브라우저 점검 시작과 방 `000001` No expiry 키 열차, 9.0.845 아래로는 공개 `/status` 페이지와 15분 점검 열차, 9.0.844 아래로는 `/designsystem` Loading states 부트 스플래시 프리뷰 카드와 `/designsystem/loading` 열차, 9.0.843 아래로는 메인 재생 버튼 호버 커서와 부트 스플래시 상승·스피너 타이밍 열차, 9.0.842 아래로는 의존성·도구 열차, 9.0.841 아래로는 휴대폰 토스트 열차, 9.0.840 아래로는 목록 행 아이콘·`.pro-upload-cancel`·선택 바 액션 열차, 9.0.839 아래로는 선택 바 공간 열차, 9.0.838 아래로는 스크롤 막대 썸의 끊김·대화상자 초점 열차, 9.0.837 아래로는 테마 크로스페이드 열차, 9.0.836 아래로는 테마 전환·창 닫힘·스크롤 막대 썸 길이 열차, 9.0.835 아래로는 오프라인 방 안내 열차, 9.0.834 아래로는 스크롤 막대를 누르는 동안 목록 잡아 두기 열차, 9.0.833 아래로는 스크롤 막대의 호버 나타남과 붙잡기 열차, 9.0.832 아래로는 세션 초기화 화면의 페이드인 열차, 9.0.831 아래로는 9.0.830·9.0.831 열차(늦은 앱 스타일, 소리 복구, 한자 차례, 아이콘 색, 직결 증명 창, 선택 창, Inter 기호, 초점 테두리, 공유 씹힘, 디자인 시스템 로고), 9.0.829 아래로는 휴대폰 시작 화면·버전 규칙·시스템 오디오 준비 중·홈 바 띠 열차, 9.0.53 아래로는 설치 앱 첫 열기·링 마스크 열차, 9.0.52 아래로는 Phase 8 앱 CSS 열차, 9.0.51 아래로는 새로고침 자리 열차, 9.0.50 아래로는 로딩 표시 회전 층 열차, 9.0.49 아래로는 세션 새로고침 이음매 열차, 9.0.48 아래로는 로딩 화면 열차, 9.0.47 아래로는 느린 공개 페이지와 디자인 시스템 나타남 열차, 9.0.46 아래로는 가로 배치의 아래 끝과 오른쪽에서 왼쪽 다섯 곳 열차, 9.0.45 아래로는 미디어 화면과 오른쪽에서 왼쪽 자리 열차, 9.0.44 아래로는 재생 화면과 이름 맞추기 열차, 9.0.43 아래로는 안전 영역 열차, 9.0.42 아래로는 소리 복구의 명백한 결함 열차, 9.0.41 아래로는 7C 열차, 9.0.40 아래로는 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.39 아래로는 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.38 아래로는 오너의 UI 정리 열차, 9.0.37 아래로는 7A·아이폰 복귀·입력칸 열차, 9.0.36 아래로는 공개 페이지 글꼴 열차, 9.0.35 아래로는 6D, 9.0.34 아래로는 6C와 라이트 두 증분, 9.0.33 아래로는 앱 한글 Pretendard, 9.0.32 아래로는 6B, 9.0.31 아래로는 굽기와 탭 제목 열차, 9.0.30 아래로는 6A, 9.0.29 아래로는 글꼴 전환도 함께 뺌), 9.0.29 보고서는 App Worker CLI 되돌리기를 클라이언트가 새 SW를 받기 전 처음 몇
   분에만 쓰라고 적는다(낮은 epoch 복원 금지, 아래 9.0.29 항목). 낮은 epoch로 가는 이 손 되돌리기(9.0.29의 checkpoint App으로는 그 몇 분 뒤)는 결정 전이라(§2
-  9.0.29 절의 열린 항목) 오너나 릴리스 담당이 정할 때까지 hotfix-procedure를 따른다: 급하지 않으면 9.0.859 / v859 이상의
+  9.0.29 절의 열린 항목) 오너나 릴리스 담당이 정할 때까지 hotfix-procedure를 따른다: 급하지 않으면 9.0.860 / v860 이상의
   코드 되돌리기, 급하면 명시적으로 검토한 CLI 되돌리기로만 한다. 아래 9.0.27 ~ 9.0.856 항목의 급할 때 되돌리기도 이 문장을
   따른다. 9.0.26 ~ 9.0.856도 schemaVersion 1을
   읽지 않으므로 (8)과 (9)가 9.0.25 App과 그 탭에 대해 적은 것은 9.0.26 ~ 9.0.856 App과 그 탭에도 그대로이고, (8)의 App
@@ -9283,11 +9283,13 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   다시 들어오기만 막는다(열린 페이지는 남음). 오너의 바닥 결정과 그 비용은 [보고서 §5](design/app-9-0-851-train-2026-12-01.md#5-배포-범위와-호환성)에
   있고, 올린 실행은 Release 46846309818의 올리기 단계다(§1 '최소 앱 빌드', 아래 9.0.851 항목). [운영](hotfix-procedure.md#worker-scope-and-order),
   [보고서의 되돌리기](design/app-9-0-851-train-2026-12-01.md#6-되돌리기와-남긴-한계)
+- **App 9.0.859 열차: 모양 있는 버튼의 올림·누름 밝기 폭 맞추기 (2026-12-10 22:57 KST)**: [Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780) attempt 1이 App만 배포했다(PR #683 squash `38a98364`, App `7dac1f8c` → `c7c59e7a`). checkpoint artifact 16413570955는 9.0.858 App `7dac1f8c`와 출처 `git:59596503`를 담고, committed artifact 16413925052와 deployment artifact 16413815265가 성공 소유권을 기록한다. 다른 다섯 Worker와 바닥 851은 그대로다. 기본은 9.0.860 / v860 이상으로 앞으로 고치기이며, 급할 때는 checkpoint App(빌드 858)으로 되돌린다. 바닥 851 이상이라 lower가 없고 9.0.851 App·Signaling 경계를 건너지 않는다. 되돌리면 대화상자는 858의 글자색 막, 다른 버튼은 이전 색 단계로 돌아가고 Retry의 대비 강화 기본색과 실패 시 포인터 처리가 되돌아간다. 데이터 이전은 없다. 22:46:31 KST에 `38a98364`에서 문서와 버전 파일 여섯(package.json, package-lock.json, browser/classic-runtime/admin.ts, cloudflare/app-worker.ts, index.html, scripts/service-worker-asset.ts)을 뺀 20경로를 `git apply --cached --reverse --check`로 검사해 통과했다. 실제 역패치 적용·운영 rollback은 하지 않았고 이전 열차들의 역패치 사슬은 재검사하지 않았다. [보고서](design/app-9-0-859-train-2026-12-10.md#6-되돌리기와-남긴-한계).
+
 - **App 9.0.858 열차: 모든 대화상자 버튼의 마우스 올림과 누름을 글자색의 얇은 막 하나로 (2026-12-10 07:22 KST)**: App만 `app`으로 배포했다(Release 48419206347, PR #681 squash `59596503`,
   App `41dd5a52` → `7dac1f8c`, checkpoint artifact 16341513943(9.0.857 `41dd5a52`, 로그로 미루어 봄), 후보 exact-main CI 48417241513 attempt 1 artifact
   16341377030, 커밋 표지 artifact 16342565275, 배포 기록 artifact 16341279498). 다른 다섯 Worker는 9.0.851 릴리스의 버전 그대로다. 바뀐 것: `css/style.css`(모든
   대화상자 버튼의 마우스 올림 8%·누름 12% 글자색 막, 대비 강화에서는 누름도 8%)와 버전 거울 넷. 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의
-  메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.859 / v859 이상으로 앞으로 고치기다. 급할 때는 checkpoint App(9.0.857 `41dd5a52`, 빌드 857)으로 되돌리며,
+  메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.860 / v860 이상으로 앞으로 고치기다. 급할 때는 checkpoint App(9.0.857 `41dd5a52`, 빌드 857)으로 되돌리며,
   바닥 851 이상이라 `lower`가 없고 9.0.851을 건너지 않아 (10)의 Signaling 단계도 없다. 되돌리면 대화상자 버튼은 9.0.857의 회색 한 단계·빨강 단계·파랑은
   그대로로 돌아간다. 옮길 데이터는 없다. 거꾸로 적용 확인(읽기만, 임시 색인): 문서와 버전 거울(`package.json`, `package-lock.json`,
   `browser/classic-runtime/admin.ts`, `cloudflare/app-worker.ts`, `scripts/service-worker-asset.ts`)을 뺀 9.0.858의 패치는 `59596503`에서 깨끗하게 거꾸로
@@ -9298,7 +9300,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   미루어 봄), 후보 exact-main CI 48291876128 attempt 1 artifact 16278836220, 커밋 표지 artifact 16279803092, 배포 기록 artifact 16279432158). 다른 다섯
   Worker는 9.0.851 릴리스의 버전 그대로다. 바뀐 것: `css/style.css`, `css/rtl.css`, `css/playback-actions.css`, `index.html`(헤더 마크업 두 곳과 버전 줄),
   `src/ui/toast.ts`, `src/pro-room/media-hooks.ts`, `src/pro-room/runtime.ts`(주석만)와 버전 거울 셋([보고서 §3](design/app-9-0-857-train-2026-12-09.md#3-사용자에게-바뀌는-것)). 새 경계는
-  없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의 메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.859 / v859 이상으로 앞으로 고치기다. 급할 때는 checkpoint
+  없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의 메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.860 / v860 이상으로 앞으로 고치기다. 급할 때는 checkpoint
   App(9.0.856 `26d22042`, 빌드 856)으로 되돌리며, 바닥 851 이상이라 `lower`가 없고 9.0.851을 건너지 않아 (10)의 Signaling 단계도 없다. 되돌리면 화면 읽기
   진행 값과 대비 막대가 없어지고, 잘린 PRO 업로드 상태는 숫자를 잃으며, 로그인한 PRO 방 입장은 계정 연결이 끝날 때까지 기기에 없는 현재 트랙을 받지 못하고,
   PRO 워드마크는 각진 PRO로, 세로 휴대폰과 데스크톱의 로딩 글자는 한 줄로, 가로 사이드바의 교대는 다시 겹치며, 잠긴 음량은 진하게, 326px 이하 휴대폰의
@@ -9312,7 +9314,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   미루어 봄), 후보 exact-main CI 47689385354 attempt 1 artifact 16004139324, 커밋 표지 artifact 16004856160, 배포 기록 artifact 16005135711). 다른 다섯
   Worker는 9.0.851 릴리스의 버전 그대로다. 바뀐 것: `src/ui/toast.ts`(가로 사이드바 로딩 글자가 한 줄과 두 줄 사이에서 바뀔 때 첫 줄의 움직임을 부팅 화면의
   올라감(1.2초, `cubic-bezier(0.8, 0, 0.2, 1)`)에서 상태 상자의 진입(1초, `cubic-bezier(0.08, 0.82, 0.17, 1)`)으로, RO-55), 버전 거울 넷(`index.html`은
-  `bootstrap.js?cache` 줄뿐). 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의 메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.859 / v859 이상으로
+  `bootstrap.js?cache` 줄뿐). 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의 메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.860 / v860 이상으로
   앞으로 고치기다. 급할 때는 checkpoint App(9.0.855 `e2564594`, 빌드 855)으로 되돌리며, 바닥 851 이상이라 `lower`가 없고 9.0.851을 건너지 않아 (10)의
   Signaling 단계도 없다. 되돌리면 줄 바뀜의 첫 줄이 다시 부팅 화면의 1.2초 올라감으로 늦게 움직이기 시작한다. 옮길 데이터는 없다(기기 저장을 바꾸지 않음).
   거꾸로 적용 확인(읽기만, 임시 색인과 임시 객체 폴더, `f0a85a00`과 부모 `584e765f`, 버전 거울과 문서를 뺀 패치를 파일마다): 9.0.856의 패치(2파일,
@@ -9333,7 +9335,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   사이드바의 두 줄과 한국어 낱말 지키기, 늘 보이는 로고와 높이 360px 이하의 아이콘 줄, 180px 이하의 로딩 글자 숨김, 역할 배지 아래 거리), `src/ui/toast.ts`(한
   줄과 두 줄 사이의 줄 바뀜 모션, 부팅 화면의 시간을 빌림, RO-55), `src/ui/tabs.ts`(숨은 도움말 탭의 키보드 순서), `src/storage/preload.ts`,
   `src/storage/transfer-receive.ts`, `src/player/playback.ts`(퍼센트를 뗀 상태 글), 버전 거울 넷(`index.html`은 `bootstrap.js?cache` 줄뿐). 새 경계는
-  없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의 메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.859 / v859 이상으로 앞으로 고치기다. 급할 때는
+  없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의 메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.860 / v860 이상으로 앞으로 고치기다. 급할 때는
   checkpoint App(9.0.854 `cc922682`, 빌드 854)으로 되돌리며, 바닥 851 이상이라 `lower`가 없고 9.0.851을 건너지 않아 (10)의 Signaling 단계도 없다.
   되돌리면 퍼센트가 다시 붙고 가로 사이드바는 한 줄, 301 ~ 360px에서는 로고가 숨고 이름표 메뉴가 올라오며, 아이폰 가로의 역할 배지는 다시 화면
   끝에서 50px가 된다. 옮길 데이터는 없다(기기 저장을 바꾸지 않음). 거꾸로 적용 확인(읽기만, 임시 색인과 임시 객체 폴더, `5e5f5f51`과 부모 `d62f580c`,
@@ -9355,7 +9357,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   15783473114, 배포 기록 artifact 15785530986). 다른 다섯 Worker는 9.0.851 릴리스의 버전 그대로다. 바뀐 것: `src/sw-register.ts`(보통 제안의 조용한 승격
   갈래와 확인 중 떠난 페이지의 기다림, RO-22), `src/sw-update-coordination.ts`(`countOtherWindows`와 비공개 메시지 쌍 `MXQR_SW_WINDOWS_REQUEST`·
   `MXQR_SW_WINDOWS_RESPONSE`), `browser/service-worker.ts`(다른 창 수의 답), 버전 거울 넷. 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양, 서버와의
-  메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.859 / v859 이상으로 앞으로 고치기다. 급할 때는 checkpoint App(9.0.853 `0edc0546`, 빌드 853)으로
+  메시지, 바닥 851 그대로). 기본 되돌리기는 9.0.860 / v860 이상으로 앞으로 고치기다. 급할 때는 checkpoint App(9.0.853 `0edc0546`, 빌드 853)으로
   되돌리며, 바닥 851 이상이라 `lower`가 없고 9.0.851을 건너지 않아 (10)의 Signaling 단계도 없다. 되돌리면 이미 새 빌드를 돌리는 혼자인 페이지도 다시
   보통 창을 내고, 9.0.854 코드로 열려 있던 페이지는 v853 대기 워커보다 새 코드라 묻지 않고 보통 창을 낸다. 옮길 데이터는 없다(조용한 승격은 표시를
   남기지 않음). 거꾸로 적용 확인(읽기만, 임시 색인과 임시 객체 폴더, `238e38e3`과 부모 `5d4b92f1`, 문서와 버전 줄만 바꾼 조각을 뺀 패치를 파일마다):
@@ -9371,7 +9373,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   로그로 미루어 봄), 후보 exact-main CI 47051433282 attempt 1 artifact 15692792409, 커밋 표지 artifact 15694250594, 배포 기록 artifact 15693656279). 다른
   다섯 Worker는 9.0.851 릴리스의 버전 그대로다. 바뀐 것: `src/pro-room/playback-controller.ts`(`restoreAtFirstClockSample`),
   `src/pro-room/network-bridge.ts`(`PRO_ROOM_CLOCK_WAIT_MAX_MS` 내보내기), 버전 거울 넷. 새 경계는 없다(계약 표지, D1, 비밀, 서버 저장 모양, 통신
-  메시지 종류, 바닥 851 그대로). 기본 되돌리기는 9.0.859 / v859 이상으로 앞으로 고치기다. 급할 때는 checkpoint App(9.0.852 `14a2e592`, 빌드 852)으로
+  메시지 종류, 바닥 851 그대로). 기본 되돌리기는 9.0.860 / v860 이상으로 앞으로 고치기다. 급할 때는 checkpoint App(9.0.852 `14a2e592`, 빌드 852)으로
   되돌리며, 바닥 851 이상이라 `lower`가 없고 9.0.851을 건너지 않아 (10)의 Signaling 단계도 없다. 되돌리면 시계를 놓친 복원이 다시 다음 heartbeat까지
   기다린다. 거꾸로 적용 확인(읽기만, 임시 색인과 임시 객체 폴더, `b1b83f8d`과 부모 `a976c082`): 9.0.853의 패치(버전 거울과 문서를 뺀 것)는
   `b1b83f8d`에서 깨끗하게 거꾸로 적용된다. 9.0.853은 앞 두 열차의 파일을 다시 바꿨다: 9.0.852는 이제 9.0.853을 먼저 거꾸로 적용해야 깨끗하고
@@ -9613,7 +9615,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   override, `allowScripts`, Playwright 이미지 태그, Worker 타입 파일 여섯, `scripts/generate-static-og.mts`)는 배포물이 아니다. 와이어, 서버, 저장 모양과 키, 계약 표지,
   forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 서비스 워커 코드, 문구, 타이머와 시간 상수, 자원 주인
   등록부는 바꾸지 않았다. 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며 로그에 다시 읽기 알림이 없었다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
     정한다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `4de95529`를 되돌린다(보고서 §6). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서를 뺀 패치가 `4de95529`에 문서만 더한 9.0.842 기록 갈래에서 깨끗하게 거꾸로 적용됨), 9.0.843(위 항목, 2026-11-26 01:52 KST
     배포, `0ab75760`)이 그 위로 나갔다. 9.0.843은 `index.html`·`package.json`·`package-lock.json`의 버전 줄 외에는 이 열차의 런타임·시험 파일을 건드리지 않아, 문서와
@@ -9627,7 +9629,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     없다(보고서 §6).
   - 급할 때의 Cloudflare App 되돌리기: 9.0.842의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 15023265518, 9.0.841 / v841 `d40e8c8a`의 App `e1d00867`, 빌드
     841)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v842를 받은 클라이언트에 낮은 epoch v841을 돌려주고
-    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가
+    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가
     기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다. main의
     lockfile로 하는 CLI 되돌리기는 이제 Wrangler 4.168.0으로 돈다(`rollback`은 운영에서 4.168.0으로 돈 적이 없고, 로컬 mock에서는 4.148.0과 같은 요청 넷과 몸통,
     보고서 §4.12). 공유 카드는 같은 주소라 SNS가 이미 캐시한 새 카드는 캐시가 끝날 때까지 남는다.
@@ -9652,7 +9654,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   서버, 저장 모양과 키, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 서비스 워커 코드,
   문구, 타이머와 시간 상수, 자원 주인 등록부, npm 의존성은 바꾸지 않았다. 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며 로그에 다시 읽기 알림이
   없었다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
     정한다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `d40e8c8a`를 되돌린다(보고서 §6). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `d40e8c8a`에서 깨끗하게 거꾸로 적용됐음, 9.0.841의 기록의 git 대조), 9.0.842(위 항목, 2026-11-25
     21:48 KST 배포, squash `4de95529`)가 그 위로 나갔다. 9.0.842는 이 열차의 런타임 파일(`css/style.css`, `src/ui/playlist-removal.ts`)과 시험 파일
@@ -9663,7 +9665,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     바와의 간격이 `6px`이 된다.
   - 급할 때의 Cloudflare App 되돌리기: 9.0.841의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14980155725, 9.0.840 / v840 `09071135`의 App `3cbb451e`, 빌드
     840)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v841을 받은 클라이언트에 낮은 epoch v840을 돌려주고
-    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가
+    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가
     기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.840 `3cbb451e`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 토스트와 선택 바를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -9681,7 +9683,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `src/ui/playlist-view.ts`(PRO 업로드 취소 버튼의 클래스가 `pro-upload-cancel` 하나)다. 시험(단위 일곱 파일, e2e 네 파일)은 배포물이 아니다. 와이어, 서버, 저장 모양과
   키, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 서비스 워커 코드, 문구, 자원 주인 등록부,
   npm 의존성은 바꾸지 않았다. 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며 로그에 다시 읽기 알림이 없었다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
     정한다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `09071135`를 되돌린다(보고서 §6). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `09071135`에서 깨끗하게 거꾸로 적용됐음, 9.0.840의 기록의 git 대조), 9.0.841(위 항목,
     2026-11-25 09:45 KST 배포, squash `d40e8c8a`)이 그 위로 나갔다. 9.0.841이 이 열차가 바꾼 휴대폰 토스트 규칙(`css/style.css`)과 그 시험 두 파일
@@ -9694,7 +9696,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     돌아간다.
   - 급할 때의 Cloudflare App 되돌리기: 9.0.840의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14906051801, 9.0.839 / v839 `97eb9857`의 App `f6fcc094`, 빌드
     839)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v840을 받은 클라이언트에 낮은 epoch v839를 돌려주고
-    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가
+    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가
     기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.839 `f6fcc094`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 목록 행 아이콘과 선택 바를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -9711,7 +9713,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `src/ui/__tests__/playlist-view.test.ts`, `e2e/playlist-edit-mode.test.ts`)과 자원 주인 등록부의 RO-27 글은 배포물이 아니다. 와이어, 서버, 저장 모양과 키, 계약 표지,
   forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 서비스 워커 코드, 문구, CSS, npm 의존성은 바꾸지 않았다. 배포
   단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며 로그에 다시 읽기 알림이 없었다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
     정한다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `97eb9857`을 되돌린다(보고서 §11). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `97eb9857`에서 깨끗하게 거꾸로 적용됐음, 9.0.839의 기록의 git 대조), 9.0.840(위 항목,
     2026-11-24 18:21 KST 배포, squash `09071135`)이 그 위로 나갔다. 9.0.840이 이 열차가 더한 `e2e/playlist-edit-mode.test.ts`의 공간 절(바 높이를 적은 주석,
@@ -9723,7 +9725,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     선택 바가 그 트랙을 가리고, 모드가 끝날 때 공간이 한 프레임에 닫힌다.
   - 급할 때의 Cloudflare App 되돌리기: 9.0.839의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14882152595, 9.0.838 / v838 `5f42e38e`의 App `4a7d219a`, 빌드
     838)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v839를 받은 클라이언트에 낮은 epoch v838을 돌려주고
-    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가
+    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가
     기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.838 `4a7d219a`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 재생목록을 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -9736,7 +9738,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   안에서 같은 프레임에 배치하고, 크기가 바뀌는 동안은 스크립트가 썸을 옮기며, 크기가 멈춘 뒤 스크롤 타임라인을 한 번 만듦)와 `src/ui/dialog.ts`(늦게 돈 기본
   초점이 대화상자 안의 다른 자리에 있는 초점을 그대로 둠)다. 시험은 배포물이 아니다. 와이어, 서버, 저장 모양과 키, 계약 표지, 새 바닥, D1, 비밀, 바인딩,
   Wrangler 설정, CORS, 응답 헤더, 서비스 워커 코드, 문구, 자원 주인 등록부, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
     정한다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `5f42e38e`를 되돌린다(보고서 §11). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있다(패치가 `5f42e38e`에서 깨끗하게 거꾸로 적용됨, 이 기록의 git 대조). 썸 고침과 대화상자 고침은 파일이 달라 하나만 빼려면 그
     파일과 시험만 되돌리는 손 변경이 된다.
@@ -9752,13 +9754,13 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, PRO 요청과 응답, 서비스 워커 코드, 42개 언어의 문구, `src/ui/dom.ts`, 자원 주인 등록부, npm 의존성은 바꾸지
   않았다. 이 릴리스는 #620 뒤 다섯째 App 릴리스이고, 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며 로그에 다시 읽기 알림이 없었다(§2 9.0.832 절의
   릴리스 도구 항목). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가
     정한다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `dc14f512`를 되돌린다(보고서 §11). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있다(문서와 버전 줄을 뺀 패치가 `dc14f512`에서 깨끗하게 거꾸로 적용됨, 이 기록의 git 대조). 되돌리면 9.0.836의 바로 바뀌는 전환으로
     돌아가고, 크로스페이드만 빼려면 칩이 다시 `setTheme()`을 바로 부르게 하고 그 시험을 함께 되돌린다(보고서 §11).
   - 급할 때의 Cloudflare App 되돌리기: 9.0.837의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14797888499, 9.0.836 / v836 `973c628d`의 App `ef59bf3c`, 빌드
     836)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v837을 받은 클라이언트에 낮은 epoch v836을 돌려주고
-    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가
+    이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가
     기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.836 `ef59bf3c`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 테마 전환을 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -9779,7 +9781,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, PRO 요청과 응답, 서비스 워커 코드, 42개 언어의 문구, 자원 주인 등록부, npm 의존성은
   바꾸지 않았다. 이 릴리스는 #620 뒤 넷째 App 릴리스이고, 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며 로그에 다시 읽기 알림이 없었다(§2
   9.0.832 절의 릴리스 도구 항목). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
     그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `973c628d`를 되돌린다(보고서 §11). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `973c628d`에서 깨끗하게 거꾸로 적용됐음, 9.0.836의 기록의 git 대조), 9.0.837(위 항목,
     2026-11-23 16:40 KST 배포, squash `dc14f512`)이 그 위로 나갔다. 9.0.837이 이 열차가 더한 전이 멈춤 규칙(`css/style.css`), `setTheme()`(`src/ui/settings.ts`)과
@@ -9790,7 +9792,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     git 대조: `5f42e38e`에서 9.0.838, 9.0.837의 문서 밖 패치를 차례로 거꾸로 적용한 뒤 이 열차의 문서 밖 패치가 깨끗하게 거꾸로 적용됨). squash가 하나라 한 증분만 빼려면 그 증분의 파일과 시험만 되돌리는 손 변경이 된다(보고서 §11).
   - 급할 때의 Cloudflare App 되돌리기: 9.0.836의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14781167119, 9.0.835 / v835 `fbb96244`의 App `3d0ce939`, 빌드
     835)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v836을 받은 클라이언트에 낮은 epoch v835를
-    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드
+    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드
     되돌리기가 기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.835 `3d0ce939`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 테마 전환, 창 닫힘, 스크롤 막대를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지
@@ -9812,7 +9814,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, PRO 요청과 응답, 서비스 워커 코드, CSS, 42개 언어의 문구, 자원 주인 등록부, npm
   의존성은 바꾸지 않았다. 이 릴리스는 #620 뒤 셋째 App 릴리스이고, 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며 로그에 다시 읽기 알림이
   없었다(§2 9.0.832 절의 릴리스 도구 항목). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
     그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `fbb96244`를 되돌린다(보고서 §11). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `fbb96244`에서 깨끗하게 거꾸로 적용됐음, 9.0.835의 기록의 git 대조), 9.0.836(위 항목,
     2026-11-23 09:44 KST 배포, squash `973c628d`)과 9.0.837(위 항목, 2026-11-23 16:40 KST 배포, squash `dc14f512`)이 그 위로 나갔다. 9.0.836이 이 열차가
@@ -9822,7 +9824,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     차례로 먼저 거꾸로 적용하면 깨끗하다(9.0.837은 이 열차가 바꾼 파일을 건드리지 않음, 이 기록의 git 대조). 9.0.837과 9.0.836을 먼저, 또는 함께 되돌린다.
   - 급할 때의 Cloudflare App 되돌리기: 9.0.835의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14708725122, 9.0.834 / v834 `79342cca`의 App `60f18e96`, 빌드
     834)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v835를 받은 클라이언트에 낮은 epoch v834를
-    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드
+    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드
     되돌리기가 기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.834 `60f18e96`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 설정 화면의 안내를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -9842,7 +9844,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, PRO 요청과 응답, 서비스 워커 코드,
   42개 언어의 문구, 호버 관문, npm 의존성은 바꾸지 않았다. 이 릴리스는 #620 뒤 둘째 App 릴리스이고, 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌렸으며
   로그에 다시 읽기 알림이 없었다(§2 9.0.832 절의 릴리스 도구 항목). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
     그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `79342cca`를 되돌린다(보고서 §11). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `79342cca`에서 깨끗하게 거꾸로 적용됐음, 9.0.834의 기록의 git 대조), 9.0.835(위 항목,
     2026-11-21 22:06 KST 배포, squash `fbb96244`), 9.0.836(위 항목, 2026-11-23 09:44 KST 배포, squash `973c628d`)과 9.0.837(위 항목, 2026-11-23 16:40 KST
@@ -9855,7 +9857,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     9.0.836을 먼저, 또는 함께 되돌린다.
   - 급할 때의 Cloudflare App 되돌리기: 9.0.834의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14695706489, 9.0.833 / v833 `884015a0`의 App `fedf9e18`, 빌드
     833)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v834를 받은 클라이언트에 낮은 epoch v833을
-    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드
+    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드
     되돌리기가 기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.833 `fedf9e18`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 스크롤 막대를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -9874,7 +9876,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, PRO 요청과 응답, 서비스 워커 코드, 42개 언어의 문구, npm 의존성은
   바꾸지 않았다. 이 릴리스는 #620 뒤 첫 App 릴리스이고, 배포 단계의 기록은 `record-current app`을 기다림 모드로 돌려 첫 읽기에서 새 배포를 봤다(§2 9.0.832
   절의 릴리스 도구 항목). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
     그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `884015a0`을 되돌린다(보고서 §9). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `884015a0`에서 깨끗하게 거꾸로 적용됐음, 9.0.833의 기록의 git 대조), 9.0.834(위 항목,
     2026-11-21 15:19 KST 배포, squash `79342cca`), 9.0.835(위 항목, 2026-11-21 22:06 KST 배포, squash `fbb96244`), 9.0.836(위 항목, 2026-11-23 09:44 KST 배포,
@@ -9889,7 +9891,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     9.0.834를 먼저, 또는 함께 되돌린다.
   - 급할 때의 Cloudflare App 되돌리기: 9.0.833의 코드를 빼는 대상은 이 릴리스의 checkpoint App(artifact 14651313108, 9.0.832 / v832 `8fc3c7b7`의 App `d8f27952`, 빌드
     832)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v833을 받은 클라이언트에 낮은 epoch v832를
-    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드
+    돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드
     되돌리기가 기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App(9.0.832 `d8f27952`)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 스크롤 막대를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -9909,7 +9911,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `docs/design/page-navigation-ownership.md`는 배포물이 아니다. 와이어, 서버, 저장 모양과 키(다음 페이지로 넘기는 sessionStorage 표지와 그 시점 규칙
   포함), 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임
   모양, PRO 요청과 응답, 서비스 워커 코드, 42개 언어의 문구, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
     그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `8fc3c7b7`을 되돌린다(보고서 §8). 이 열차는 다른 App 열차가 그 위에
     쌓이기 전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 열차 머리 `4c654c1c`에서 깨끗하게 거꾸로 적용됐음, 9.0.832의 기록의 git 대조), 9.0.833(위 항목,
     2026-11-21 02:13 KST 배포, squash `884015a0`), 9.0.834(위 항목, 2026-11-21 15:19 KST 배포, squash `79342cca`), 9.0.835(위 항목, 2026-11-21 22:06 KST 배포,
@@ -9921,7 +9923,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     `046b29c6`, 빌드 831)이다. 두 번째 실행의 checkpoint App(artifact 14600771841, `5d23f1ca`)은 같은 9.0.832 코드라 그 대상이 아니다. 대상 App은 저장
     최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v832를 받은 클라이언트에 낮은
     epoch v831을 돌려주고 이 열차를 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 미리 실행과 CSP 핀은 이 열차가 바꾸지 않아 되돌린 App도 같은 핀을 낸다. 그 App 버전은
     git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 그 실행의 checkpoint App을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 세션 초기화 화면을 보지 않는다. 첫 실행은 App 배포 뒤 기록 단계에서 실패해
@@ -9948,7 +9950,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   등록부의 글(RO-01, RO-20, RO-21, RO-29)은 배포물이 아니다. 와이어, 서버, 저장 모양과 키, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서
   CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, PRO 요청과 응답, 서비스 워커 코드, 42개 언어의 문구, npm 의존성은 바꾸지 않았다(버스 사건 하나
   `system-audio:start-captured`와 `<html>`의 속성 하나 `data-keyboard-navigation`은 페이지 안에서만). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(버전 끝자리가 App 빌드 번호이고 둘째 자리는 오너가 정한다.
     그 전에 다른 앱 업데이트가 나가면 그다음 번호. 머지만 되고 나가지 않은 9.0.830 / v830은 다시 쓰지 않는다). 가장 최근 main 위에서 이 열차의 두 squash를 9.0.831의 `0889df09`,
     그다음 9.0.830의 `eae02e89` 차례로 되돌린다. 9.0.831의 squash가 9.0.830이 바꾼 자리(`src/ui/hover-pointer.ts`와 그 시험, `src/audio/__tests__/system-capture-stop.test.ts`,
     `e2e/system-audio-controls.test.ts`, `e2e/keyboard-focus-ring.test.ts`)를 다시 바꿨으므로 9.0.830의 패치는 혼자 깨끗하게 거꾸로 적용되지 않고, 문서와 버전 줄을 뺀 두 패치가
@@ -9969,7 +9971,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14457172879, 9.0.829 / v829 `1cd64575`의 App `79634692`, 빌드
     829)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v831을 받은 클라이언트에 낮은
     epoch v829를 돌려주고 이 열차 전체(9.0.830과 9.0.831)를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App은 자기 마크업, CSS와 글꼴 시트를 같은 Worker에서 함께 내주고, 미리 실행과 CSP 핀은 이 열차가 바꾸지 않았다.
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App은 자기 마크업, CSS와 글꼴 시트를 같은 Worker에서 함께 내주고, 미리 실행과 CSP 핀은 이 열차가 바꾸지 않았다.
     그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.829)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 WebKit의 첫 열기, 소리 복구 창, 글꼴과 기호, 선택 창과 재생 탭, 초점 테두리, PRO 공유를 보지 않는다. 이
@@ -9991,7 +9993,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   가드(`scripts/release-identity.mts`)와 문서 둘(`docs/release-versioning.md`, `docs/hotfix-procedure.md`)은 배포물이 아니다. 와이어, 서버, 저장 모양과 키, 계약 표지,
   forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, PRO 요청과 응답, 서비스 워커 코드, 글꼴 파일,
   npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(새 규칙으로 버전 끝자리가 App 빌드 번호이고 둘째 자리는
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(새 규칙으로 버전 끝자리가 App 빌드 번호이고 둘째 자리는
     오너가 정한다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `1cd64575`를 되돌린다. 이 열차는 다른 App 열차가 그 위에 쌓이기
     전까지 혼자 되돌릴 수 있었고(문서와 버전 줄을 뺀 패치가 `1cd64575`에서 깨끗하게 거꾸로 적용됐음), 9.0.831(위 항목, 2026-11-19 03:20 KST 배포, 9.0.830의 squash `eae02e89`와 9.0.831의
     squash `0889df09`), 9.0.832(위 항목, 2026-11-20 배포, squash `8fc3c7b7`), 9.0.833(위 항목, 2026-11-21 배포, squash `884015a0`), 9.0.834(위 항목, 2026-11-21 배포, squash `79342cca`), 9.0.835(위 항목, 2026-11-21 배포, squash `fbb96244`), 9.0.836(위 항목, 2026-11-23 배포, squash `973c628d`)과 9.0.837(위 항목, 2026-11-23 배포, squash `dc14f512`)이 그 위로 나갔다. 9.0.830이 시스템 오디오 캡처와 선택 창(`src/audio/system-capture.ts`, `src/audio/system-audio-policy.ts`, `src/ui/player-controls.ts`,
@@ -10010,7 +10012,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14298778854, 9.0.53 / v828 `9fb7c8a8`의 App `b7d3fede`, 빌드
     828)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v829를 받은 클라이언트에 낮은
     epoch v828을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App은 자기 마크업, CSS와 번역을 같은 Worker에서 함께 내주고, 미리 실행과 CSP 핀은 이 열차가 바꾸지 않았다. 그 App 버전은
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App은 자기 마크업, CSS와 번역을 같은 Worker에서 함께 내주고, 미리 실행과 CSP 핀은 이 열차가 바꾸지 않았다. 그 App 버전은
     git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.53)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 시작 화면의 배치, 시스템 오디오 선택 창이나 설치 앱의 띠를 보지 않는다. 이 릴리스는 성공해 그
@@ -10032,7 +10034,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   Components Web 14, MIT)이다. 와이어, 서버, 저장 모양과 키, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS,
   신호와 중계 프레임 모양, 서비스 워커 코드, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다(응답 헤더는 앱 문서 CSP의 해시 하나만,
   `img-src`의 `data:`는 그대로이고 링 마스크가 그것을 씀). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(2026-11-17 오너 결정으로 9.0.829부터
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(2026-11-17 오너 결정으로 9.0.829부터
     버전 끝자리가 App 빌드 번호다. 그 전에 다른 앱 업데이트가 나가면 그다음 번호). 가장 최근 main 위에서 이 열차의 squash `9fb7c8a8`을
     되돌리고, 미리 실행과 CSP 해시가 함께 되돌아간다. 이 열차는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수 있었고, 9.0.829(위 항목, 2026-11-17 13:29 KST
     배포)가 그 위로 나갔다. 9.0.829가 설치 앱의 로딩 화면 규칙(`index.html`의 로딩 화면 시트와 주석, `css/style.css`)과 그 시험들(`src/core/__tests__/boot-splash.test.ts`,
@@ -10045,7 +10047,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14249302407, 9.0.52 / v827 `d363de7e`의 App `2d9bd678`, 빌드
     827)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v828을 받은 클라이언트에 낮은
     epoch v827을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App은 옛 미리 실행과 옛 CSP 해시를 같은 Worker에서 함께 내준다. 그 App 버전은 git
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App은 옛 미리 실행과 옛 CSP 해시를 같은 Worker에서 함께 내준다. 그 App 버전은 git
     출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.52)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 로딩 화면, 로딩 표시나 설치 앱의 첫 열기를 보지 않는다. 이 릴리스는 성공해 그
@@ -10066,7 +10068,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `.workshop/translate/translate.css`다. 와이어, 서버, 저장 모양과 키, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler
   설정, CORS, 응답 헤더(앱 문서 CSP의 미리 실행 핀 그대로), 신호와 중계 프레임 모양, 서비스 워커 코드, 글꼴 파일, npm 의존성은 바꾸지 않았다. 이
   항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `d363de7e`를 되돌리고, 지운 번역 키와 마크업이 함께 돌아온다. 이 열차는 다른 App 열차가 그
     위에 쌓이기 전까지 혼자 되돌릴 수 있었고, 9.0.53(위 항목, 2026-11-17 02:08 KST 배포)이 그 위로 나갔다. 9.0.53이
     `src/core/__tests__/boot-splash.test.ts`를 함께 바꿨고, 9.0.829(위 항목, 2026-11-17 13:29 KST 배포)도 그 위에 쌓여 같은 시험 파일과 시험 셋(`e2e/accessibility-contrast.test.ts`,
@@ -10084,7 +10086,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14219898933, 9.0.51 / v826 `f0369f67`의 App `2e265903`, 빌드
     826)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v827을 받은 클라이언트에 낮은
     epoch v826을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App은 자기 마크업, CSS와 번역(지운 키 포함)을 같은 Worker에서 함께 내준다. 그 App
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App은 자기 마크업, CSS와 번역(지운 키 포함)을 같은 Worker에서 함께 내준다. 그 App
     버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.51)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 화면의 CSS를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
@@ -10106,7 +10108,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `script-src`의 미리 실행 해시가 새 핀(`src/core/boot-preflight.ts`, `qJ88pWCj…`)으로 바뀌었다. 와이어, 서버, 버스 사건 이름, 계약 표지, forward
   floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 코드, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지
   않았다(응답 헤더는 앱 문서 CSP의 해시 하나만, 저장 모양은 세션 저장소의 키 하나만). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `f0369f67`을 되돌리고, 미리 실행과 CSP 해시가 함께 되돌아간다. 이 열차는 다른 App 열차가 그
     위에 쌓이기 전까지 혼자 되돌릴 수 있었고, 9.0.52(위 항목, 2026-11-16 20:16 KST 배포)가 그 위로 나갔다. 문서와 버전 줄을 뺀 이 열차의 패치는
     9.0.52의 `d363de7e` 위에서도 깨끗하게 거꾸로 적용됐지만, 9.0.53(위 항목, 2026-11-17 02:08 KST 배포)이 머리 미리 실행(`index.html`,
@@ -10121,7 +10123,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14197942017, 9.0.50 / v825 `cbce861f`의 App `947a0403`, 빌드
     825)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v826을 받은 클라이언트에 낮은
     epoch v825를 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App은 옛 미리 실행과 옛 CSP 해시를 같은 Worker에서 함께 내준다. 그 App 버전은 git
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App은 옛 미리 실행과 옛 CSP 해시를 같은 Worker에서 함께 내준다. 그 App 버전은 git
     출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.50)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 로딩 화면의 높이나 세션 새로고침을 보지 않는다. 이 릴리스는 성공해 그 복구는
@@ -10139,7 +10141,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   와이어, 서버, 저장 모양, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 응답 헤더, 신호와 중계 프레임
   모양, 서비스 워커 코드, 머리 미리 실행과 그 CSP 해시, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을
   따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `cbce861f`를 되돌린다. 9.0.51(위 항목)이 그 위에 쌓여 `index.html`의 로딩 화면 스타일과 그
     시험(`src/core/__tests__/boot-splash.test.ts`, `src/core/__tests__/session-reset.test.ts`)을 함께 바꿨으므로, 이 열차의 패치는 이제 혼자 깨끗하게
     거꾸로 적용되지 않는다(이 기록의 git 대조). 9.0.53(위 항목)도 그 위에 쌓여 공유 로딩 표시 부품(`src/ui/material-elastic-spinner.ts`),
@@ -10153,7 +10155,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14168866544, 9.0.49 / v824 `1b1b672e`의 App
     `defaf685`, 빌드 824)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v825를
     받은 클라이언트에 낮은 epoch v824를 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로
-    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
+    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.49)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 로딩 표시의 그림이나 세션 새로고침을 보지 않는다. 이 릴리스는
@@ -10170,7 +10172,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   빌드(`scripts/localized-html-lib.mts`, `scripts/materialize-localized-html.mts`: 미리 실행 몸통이 핀과 다른 앱 문서를 쓰지 않음)다. 와이어, 서버,
   저장 모양, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커
   코드, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다(응답 헤더는 앱 문서 CSP의 해시 하나만). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `1b1b672e`를 되돌리고, 미리 실행과 CSP 해시가 함께 되돌아간다. 9.0.50(위 항목)이 그 위에 쌓여
     `index.html`의 이어 받기 로딩 표시 규칙, `browser/classic-runtime/bootstrap.ts`의 위상 맞추기, 그 시험들을 함께 바꿨으므로, 이 열차의 패치는 이제
     혼자 깨끗하게 거꾸로 적용되지 않는다(이 기록의 git 대조). 9.0.53(위 항목)도 그 위에 쌓여 머리 미리 실행과 그 시험들을 바꿨고, 9.0.829(위 항목)도 그 위에 쌓여 `index.html`의 로딩 화면 시트와
@@ -10183,7 +10185,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14153011349, 9.0.48 / v823 `3b75753e`의 App
     `2725ae79`, 빌드 823)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v824를
     받은 클라이언트에 낮은 epoch v823을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로
-    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 되돌린 App은 미리 실행이 없는 문서와 해시 없는
+    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 되돌린 App은 미리 실행이 없는 문서와 해시 없는
     CSP를 함께 내고, 서비스 워커에 캐시된 v824 셸은 해시가 든 제 CSP 헤더를 지녀 어느 쪽도 스크립트를 막지 않는다. 그 App 버전은 git 출처가
     없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.48)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
@@ -10203,7 +10205,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   디자인 시스템의 로고 미리보기와 README, UI 키트다. 와이어, 서버, 저장 모양, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀,
   바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 코드, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다(탭마다의
   sessionStorage 이어 받기 표시 하나가 새로 생김). 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `3b75753e`를 되돌린다. 9.0.49(위 항목)가 그 위에 쌓여 `index.html`,
     `src/core/session-reset.ts`, 그 시험들을 함께 바꿨으므로, 이 열차의 패치는 이제 혼자 깨끗하게 거꾸로 적용되지 않는다(이 기록의 git 대조).
     9.0.52(위 항목)도 그 위에 쌓여 숨은 시작 화면 워드마크와 브랜드 상자의 마크업, 그 시험들을 지우고 고쳤고, 9.0.53(위 항목)도 그 위에 쌓여 머리 미리
@@ -10217,7 +10219,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14142242845, 9.0.47 / v822 `4abbf312`의 App
     `7e7ef536`, 빌드 822)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v823을
     받은 클라이언트에 낮은 epoch v822를 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로
-    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
+    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.47)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 로딩 화면, 시작 화면, 세션 새로고침 화면을 보지 않는다. 이
@@ -10235,14 +10237,14 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   페이지 구역의 나타남 기준(IntersectionObserver `threshold` 0)이다. 와이어, 서버, 저장 모양과 키, 버스 사건 이름, 계약 표지, forward floor, 새
   바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 앱 화면의 CSS, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다.
   이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `4abbf312`를 되돌린다. 이 열차는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수
     있었고, 9.0.48(위 항목, 2026-11-15 11:05 KST 배포)이 그 위로 나갔다. 9.0.48은 9.0.47이 바꾼 파일(`browser/service-worker.ts`, `browser/classic-runtime/editorial-pages.ts`, 디자인 시스템 E2E 명세, 서비스 워커 캐시 단위 시험)을 건드리지 않았다: 9.0.47의 squash에서 문서와 버전만 바뀐 파일을 뺀 패치는 9.0.48 위에서도 거꾸로 깨끗이 적용된다(이 기록의 `git apply -R --check`). 변경 하나만 빼려면 공개 페이지의 탐색은 고침 `29a43e64`와 `5aac95a3`(함께)과 그 시험 행을, 나타남은 고침 `ebe08ab0`과 새 E2E 행을
     되돌린다(보고서 §3.6, §4.6).
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 14098000139, 9.0.46 / v821 `74d46d9e`의 App
     `1f40c6de`, 빌드 821)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v822를
     받은 클라이언트에 낮은 epoch v821을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로
-    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
+    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.46)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 서비스 워커의 탐색 처리와 공개 페이지의 나타남을 보지 않는다. 이
@@ -10260,14 +10262,14 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   바뀌면 움직임 없이 다시 놓음)다. 와이어, 서버, 저장 모양과 키, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler
   설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을
   따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `74d46d9e`를 되돌린다. 이 열차는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수
     있었고, 9.0.47(위 항목, 2026-11-14 13:00 KST 배포)이 그 위로 나갔다. 9.0.47은 9.0.46이 바꾼 파일(CSS 둘, `src/ui/setup-shared.ts`, 두 안전 영역 명세와 새 오른쪽에서 왼쪽 명세, 단위 시험)을 건드리지 않았다: 9.0.46의 squash에서 문서와 버전만 바뀐 파일을 뺀 패치는 9.0.47 위에서도 거꾸로 깨끗이 적용된다(이 기록의 `git apply -R --check`). 변경 하나만 빼려면 아래 끝은 고침 `ef3805fb`의 CSS와 두 안전 영역 명세의 바뀐 기대를(9.0.45의 동작으로 돌아감), 오른쪽에서 왼쪽은 고침
     `634ec0a2`와 새 명세·단위 시험 행을 되돌린다(보고서 §3.6, §4.6).
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13919305566, 9.0.45 / v820 `c4675c51`의 App
     `1d5b0a8b`, 빌드 820)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v821을
     받은 클라이언트에 낮은 epoch v820을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로
-    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
+    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.45)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 화면 배치를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지
@@ -10282,14 +10284,14 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   아래 안전 영역만큼, `right: auto`), 채팅 창의 규칙(`right: auto`), 미디어 고르기 화면 닫기 버튼 줄의 여백(글 쓰는 방향을 따름)이다.
   TypeScript 런타임, 와이어, 서버, 저장 모양과 키, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS,
   신호와 중계 프레임 모양, 서비스 워커 원본, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `c4675c51`을 되돌린다. 이 열차는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수
     있었고, 9.0.46(위 항목, 2026-11-12 14:40 KST 배포)이 그 위로 나갔다. 9.0.46은 두 안전 영역 명세에서 9.0.45가 더한 행 바로 뒤와 그 둘레에 자기 행과 기대를 더했다: 9.0.45의 squash에서 문서와 버전만 바뀐 여섯 파일을 뺀 패치(세 파일)는 9.0.46 위에서 거꾸로 적용되지 않는다(`e2e/safe-area-layout.test.ts`와 `e2e/safe-area-runtime.test.ts`에서 멈춤, 9.0.46의 기록의 `git apply -R --check`). `css/style.css`의 9.0.45 규칙은 글자로는 혼자 되돌려지지만, 그것만 빼면 모든 탭이 화면 아래 끝까지 그려지는 9.0.46에서 미디어 화면만 홈 표시줄 위에서 끝나 그 아래 띠에 뒤쪽 화면이 다시 비치고, 두 명세에 남은 9.0.45의 행이 실패한다. 그래서 9.0.45의 고침은 이제 9.0.46의 변경과 함께 앞으로만 되돌린다. 고침 하나만 빼려면 미디어 화면의 아래 끝은 세 선언과 두 명세의 그 기대를, 오른쪽에서 왼쪽 자리는 `right: auto` 두 줄과 닫기 버튼 줄의
     여백과 두 명세의 그 기대를 되돌린다(보고서 §3.6, §4.6).
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13902869847, 9.0.44 / v819 `3dd9d05d`의 App
     `2af24151`, 빌드 819)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v820을
     받은 클라이언트에 낮은 epoch v819를 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로
-    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
+    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.44)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 화면 배치를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지
@@ -10305,13 +10307,13 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `src/player/transport.ts`, `src/player/media-session.ts`, `src/types/index.ts`)이다. 와이어, 서버, 저장 모양과 키, 버스 사건 이름, 계약
   표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, 글꼴 파일, 42개 언어의 문구,
   npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `3dd9d05d`를 되돌린다. 이 열차는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수
     있었고, 9.0.45(위 항목, 2026-11-12 09:38 KST 배포)가 그 위로 나갔다. 9.0.45는 9.0.44가 화면 아래 끝까지 늘린 재생 화면 위에 미디어 화면 둘을 같은 아래 끝까지 맞췄고, 9.0.44가 fixture 명세에 더한 재생 화면 행 바로 뒤에 자기 행을 더했다: 9.0.44의 squash에서 문서와 버전만 바뀐 여섯 파일을 뺀 패치(20 파일)는 9.0.45 위에서 거꾸로 적용되지 않는다(`e2e/safe-area-layout.test.ts`에서 멈춤, 9.0.45의 기록의 `git apply -R --check`). `css/style.css`의 재생 화면 규칙은 글자로는 혼자 되돌려지지만, 그것만 빼면 재생 화면의 아래 끝이 화면 아래 끝이기를 기대하는 9.0.45의 실제 방 행이 실패한다. 그래서 재생 화면의 규칙은 이제 9.0.45의 미디어 화면 고침과 함께 앞으로만 되돌린다. 증분 하나만 빼려면 재생 화면은 그 규칙 하나와 두 명세의 기대를, 이름 맞추기는 세 커밋의 변경을 되돌린다(보고서 §3.6, §4).
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13848343170, 9.0.43 / v818 `3b8ec6e3`의 App
     `ce3d671f`, 빌드 818)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v819를
     받은 클라이언트에 낮은 epoch v818을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로
-    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
+    검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.43)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를
     더하지 않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 화면 배치와 소리 복구를 보지 않는다. 이 릴리스는 성공해 그 복구는
@@ -10327,14 +10329,14 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   화면 영상의 버튼에 같은 안전 영역 기준을 쓰며, 탭 영역의 자리를 바탕 규칙이 잡아 사이드바 배치의 다섯 탭이 모두 고정 배치가 됨). 와이어, 서버,
   저장 모양과 키, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커
   원본, 글꼴 파일, 42개 언어의 문구, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `3b8ec6e3`을 되돌린다. 이 열차는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수
     있었고, 9.0.44(위 항목, 2026-11-11 19:55 KST 배포)가 그 위로 나갔다. 9.0.44는 9.0.43이 고친 `css/style.css`의 사이드바 배치 블록에 규칙 하나를 더하고 9.0.43이 더한 두 안전 영역 명세를 고쳐 그 위에 쌓였다: 9.0.43의 squash에서 문서와 버전만 바뀐 다섯 파일을 뺀 패치는 9.0.44 위에서 거꾸로 적용되지 않는다(`css/style.css`, 두 명세, `index.html`의 cache 키 줄에서 멈춤, 9.0.44의 기록의 `git apply -R --check`). 그래서 이 열차는 이제 9.0.44의 재생 화면 규칙과 함께 앞으로만 되돌린다. 아래 9.0.42 항목의 열차와는 다른 파일을 바꿨다: 9.0.42의 squash에서 문서와 버전 거울 여섯 파일을 뺀 패치는 이 열차 위에서도 깨끗하게
     거꾸로 적용된다(이 기록의 `git apply -R --check`).
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13833173702, 9.0.42 / v815 `808d0d9d`의 App `45dade96`, 빌드
     815)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v818을 받은 클라이언트에 낮은
     epoch v815를 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.42)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 화면 배치를 보지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
   - 사용자가 알아챌 변화: 업데이트 창이 한 번 뜬다. 안전 영역이 없는 기기의 왼쪽에서 오른쪽 화면은 그대로다. 홈 화면에 설치한 iPad·iPhone과 노치가
@@ -10348,7 +10350,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   시도에 알림을 다시 내지 않음, 일반 갈래의 늦은 재개를 5초까지 기다려 한 번 맞춤)과 시간 집의 주석 하나다. 와이어, 서버, 저장 모양과 키, 버스 사건
   이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, CSS, 문구, npm 의존성은
   바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `808d0d9d`를 되돌리거나, 증분 하나만 그 커밋들의 변경을 되돌린다(보고서 §3.6, §4.5, §5.4,
     §8.4.6, 모두 머지 전 머리에서 충돌 없이 됨). 이 열차는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수 있었고, 9.0.43(위 항목, 2026-11-11 15:16 KST 배포)이 그 위로 나갔다. 9.0.43은
     다른 파일을 바꿔, 이 열차의 squash에서 문서와 버전 거울 여섯 파일을 뺀 패치는 9.0.43 위에서도 깨끗하게 거꾸로 적용된다(9.0.43의 기록의 `git apply
@@ -10357,7 +10359,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13824511180, 9.0.41 / v814 `91f6bb0c`의 App `a89ade21`, 빌드
     814)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v815를 받은 클라이언트에 낮은
     epoch v814를 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목대로 명시적으로 검토한 CLI 되돌리기로만 하고,
-    급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
+    급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계가 실패하면 checkpoint의 App(9.0.41)을 되돌린다. 이 릴리스는 계약 표지와 forward floor를 더하지
     않아 그 되돌림을 막지 않는다. `app`의 배포 뒤 smoke는 HTTP만 보고 오디오 복구를 지나지 않는다. 이 릴리스는 성공해 그 복구는 돌지 않았다.
   - 사용자가 알아챌 변화: 업데이트 창이 한 번 뜬다. Chromium에서 돌아올 때 복구 창이 잠깐 닫혔다 다시 뜨던 것이 한 번만 뜬다. 드문 경우 셋이 바뀐다:
@@ -10373,7 +10375,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   맞춤)이다. 와이어, 서버, IndexedDB·localStorage·sessionStorage 모양, 저장 키, 버스 사건 이름, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩,
   Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, CSS, 글꼴 파일, 시스템 오디오 파일, YouTube 코드, PRO 코드, 42개 언어의 문구,
   npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의 squash `91f6bb0c`를 되돌리거나, 7C-K8만 그 다섯 커밋의 변경을 되돌린다(보고서 §4.7: 부딪치는 두
     곳을 RO-37 id 없는 부모의 글로 풀고 7C-7이 7C-K8을 인용한 줄을 손으로 고침). 7C는 다른 App 열차가 그 위에 쌓이기 전까지 혼자 되돌릴 수 있었고, 9.0.42(위 9.0.42 절)가 같은 주인 파일을 고쳐 그 위에 쌓였으므로(2026-11-11 11:55
     KST 배포) 이제 9.0.42의 변경과 함께 앞으로만 되돌린다. 이
@@ -10383,7 +10385,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13780298445, 9.0.40 / v813 `b44cbbfb`의 App `e61f7de9`, 빌드
     813)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v814를 받은 클라이언트에 낮은
     epoch v813을 돌려주고 이 열차 전체를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙',
-    결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는
+    결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는
     `versions deploy`로 그 버전을 100% 되돌리고(`--config cloudflare/wrangler.app.toml`, message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI
     rollback 한 줄을 더한다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.40 ~
     9.0.27 항목의 checkpoint App으로 손으로 되돌리면 이 열차도 함께 빠진다.
@@ -10413,7 +10415,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   알약의 것 사이를 이어 바꾸는 CSS 전환(`css/style.css`)이다. 와이어, 서버, IndexedDB·localStorage·sessionStorage 모양, 저장 키, 버스 사건, 계약 표지,
   forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, `src/`의 런타임 파일, 글꼴 파일, 42개
   언어의 문구, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱 업데이트가 나가면
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱 업데이트가 나가면
     그다음 번호). 가장 최근 main 위에서 이 열차의
     변경을 되돌리거나(squash `b44cbbfb` 하나로 혼자 되돌리는 창은 위 항목의 머지(2026-11-11 01:00 KST)로 닫힘. 그 squash에서 문서와 버전 거울 여섯 파일을 뺀 패치는 9.0.41 위에서도 깨끗하게 거꾸로 적용됨, 9.0.41의 기록의 `git apply -R --check`), 부분 하나만 그 부분 커밋들의 패치를 거꾸로 적용한다(최종 머리에서 한국어 자간 넷과 데모 단계 라벨 다섯이 부분마다 새것부터
     깨끗하게 거꾸로 적용됨, 보고서 §8과 라운드 4. 두 부분은 서로 다른 파일을 바꿈). 이 열차의 머지(2026-11-06 14:41 KST)로 아래 9.0.39 항목의 열차를
@@ -10421,7 +10423,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13480649065, 9.0.39 / v812 `5b3cfcb0`의 App `4cf5e560`, 빌드
     812)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만 읽음). v813 이상을 받은 클라이언트에 낮은
     epoch v812를 돌려주고 이 열차 전체와 위 9.0.41 항목의 7C 열차를 한꺼번에 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙',
-    결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는
+    결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는
     `versions deploy`로 그 버전을 100% 되돌리고(`--config cloudflare/wrangler.app.toml`, message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI
     rollback 한 줄을 더한다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.39 ~
     9.0.27 항목의 checkpoint App으로 손으로 되돌리면 이 열차와 위 9.0.41 항목도 함께 빠진다.
@@ -10452,7 +10454,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   (`css/style.css`)이다. 와이어, 서버, IndexedDB·localStorage·sessionStorage 모양, 저장 키, 버스 사건, 계약 표지, forward floor, 새 바닥, D1, 비밀,
   바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, 시스템 오디오 파일, PRO 코드, 42개 언어의 문구, npm 의존성은 바꾸지 않았다.
   이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로 2026-11-06 14:53 KST에, 7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로 2026-11-06 14:53 KST에, 7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱
     업데이트가 나가면 그다음 번호).
     가장 최근 main 위에서 이 열차의 변경을 되돌리거나(squash `5b3cfcb0` 하나로 혼자 되돌리는 창은 위 항목의 머지(2026-11-06 14:41 KST)로 닫힘. 7B의 런타임 파일과 숫자의 글꼴 파일 패치는 9.0.40 위에서 깨끗하게 거꾸로 적용됐고(9.0.41 위에서는 7C가 그 코드를 옮겨 7B의 런타임 파일 패치가 깨끗하게 거꾸로 적용되지 않으며 숫자의 글꼴 파일 패치는 그대로 적용됨, 9.0.41의 기록의 `git apply -R --check`), 단계 버튼의 런타임 패치 `8fb3d9f5`, `8afced6c`는 9.0.40의 데모 부분을 먼저 거꾸로 적용해야 깨끗하며 그 시험 패치 `ed50bc88`은 시험만 커밋 `019091c7`의 행도 되돌림, 9.0.40의 기록의 `git apply -R --check`), 부분 하나만 그 부분 커밋들의 패치를 거꾸로 적용한다(버전 올리기 머리에서 세 부분 모두 새것부터
     깨끗하게 거꾸로 적용됨, 보고서 §9와 라운드 2. 단계 버튼만 빼고 숫자를 남기면 폭 320px의 말라얄람어 1단계가 다시 잘리므로 함께 빼거나 다른 길로
@@ -10496,7 +10498,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   화면 폭으로(스크롤 막대가 화면 끝으로, 글과 단추의 자리는 그대로)이다. 와이어, 서버, IndexedDB·localStorage·sessionStorage 모양, 저장 키, 계약 표지,
   forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, 글꼴 파일, 시스템 오디오 코드, 42개 언어의
   문구, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로 2026-11-05 21:22 KST에, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로 2026-11-06 14:53 KST에, 7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로 2026-11-05 21:22 KST에, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로 2026-11-06 14:53 KST에, 7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱
     업데이트가 나가면 그다음 번호).
     가장 최근 main 위에서 이 열차의 변경을 되돌리거나(squash `9e62c26c` 하나로 혼자 되돌리는 창은 위 항목의 머지(2026-11-05 21:08 KST)로 닫힘. 런타임 파일 패치는 9.0.39 ~ 9.0.41 위에서도 깨끗하게 거꾸로 적용되고 시험 파일 `src/i18n/__tests__/chip-label-width.test.ts`만 다시 맞춤, 9.0.39 ~ 9.0.41의 기록의 `git apply -R --check`), 부분 하나만 그 부분 커밋들의 패치를 거꾸로 적용한다(버전 올리기 머리에서 다섯 부분 모두 새것부터 깨끗하게 거꾸로
     적용됨, 보고서 §11과 라운드 2. (1)을 되돌리면 §2 9.0.33·9.0.31·9.0.29·9.0.21 절의 문장 넷도 되돌림). 이 열차의 머지(2026-11-05 05:59
@@ -10536,7 +10538,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   YouTube 큰 버튼의 '검색', 42개 언어의 칸 아래 문구, 디자인 시스템 Input fields 카드, [화면 바뀜])이다. 와이어, 서버, IndexedDB·localStorage
   모양, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 신호와 중계 프레임 모양, 서비스 워커 원본, 글꼴 파일, 시스템
   오디오 코드, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.859 / v859 이상이다(오너의 UI 정리 열차가 9.0.38 / v811로 2026-11-05 06:14 KST에, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로 같은 날 21:22 KST에, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로 2026-11-06 14:53 KST에, 7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고 그 릴리스는 9.0.860 / v860 이상이다(오너의 UI 정리 열차가 9.0.38 / v811로 2026-11-05 06:14 KST에, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로 같은 날 21:22 KST에, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로 2026-11-06 14:53 KST에, 7C 열차가 9.0.41 / v814로 2026-11-11 01:14 KST에 먼저 나갔고(위 항목), 그 전에 다른 앱
     업데이트가 나가면 그다음 번호).
     가장 최근 main 위에서 이 열차의 변경을 되돌리거나(squash `d1665230` 하나로 혼자 되돌리는 창은 위 항목의 머지(2026-11-05 05:59 KST)로 닫힘), 증분 하나만 그 증분 커밋들의 패치를 거꾸로 적용한다(버전 올리기 머리에서 7A의 문서 밖 패치, 7A-1의 네
     커밋, 아이폰 고침 전체, 입력칸 전체가 깨끗하게 거꾸로 적용됨, 보고서 §10과 라운드 2. 9.0.38 위에서는 입력칸의 `css/style.css` 패치를 다시 맞춰야 함, 이 기록의 `git apply -R --check`). 7A만 혼자 되돌리는 길은 위 9.0.39 항목의 7B 머지(2026-11-05 21:08 KST)로 닫혔다(7B가
@@ -10580,7 +10582,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   모양, 저장 키, 신호와 중계 프레임 모양, 서비스 워커 원본과 `APP_SHELL`, 앱 화면의 글꼴과 CSS, 시스템 오디오 코드, npm 의존성은
   바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목)
-    나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호).
+    나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호).
     squash `6f9cf6f8`을 되돌리면 지운 Pretendard 사본과 시트, Noto Cyrillic·Greek 파일, 번호 없는 면, 공개 글꼴 로더 둘과 옛 링크가
     git에서 돌아와 내려받기가 필요 없다. 페이지 묶음 하나만 되돌리는 길은 없다(I9의 은퇴 가드와 지운 파일이 묶임, 보고서 §10). T1(#569, 2026-11-04 13:22 KST,
     시험·가드·문서만)의 머지로 되돌리기는 가장 최근 main 위에서 하게 됐고, 이 열차를 혼자 되돌리는 창은 9.0.37 열차(#570)의 머지(13:36 KST, 위 항목)로 닫혀
@@ -10623,7 +10625,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   CORS, 저장 데이터 모양, 저장 키, 신호와 중계 프레임 모양, 타이머 이름, 로그 줄, 시스템 오디오 코드, 글꼴, CSS, npm 의존성은 바꾸지 않았다. 이
   항목은 위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 공개 페이지 글꼴 열차가 9.0.36 / v809로(2026-11-03 22:22 KST,
-    위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목), 소리 복구 고침 열차가 9.0.42 / v815로(2026-11-11 11:55 KST, 위 항목) 나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 6D는 Phase 6의 마지막
+    위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목), 소리 복구 고침 열차가 9.0.42 / v815로(2026-11-11 11:55 KST, 위 항목) 나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 6D는 Phase 6의 마지막
     열차라 다음 App 업데이트(공개 페이지 글꼴 열차, 9.0.36 / v809)가 머지되기 전까지 혼자
     되돌릴 수 있었고(squash `cfa81bdc`를 되돌리거나, 증분을 골라 그
     커밋 패치를 거꾸로 적용: 대비 길만은 `8a0edafb`, `45919599`, `f808c3bc`을 이 차례로, 6D-6만은 그 셋과 `ba957b2b`, `1d2fcdcb`,
@@ -10637,7 +10639,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     `b5278b0b`, 빌드 807)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만
     읽음). v808 이상을 받은 클라이언트에 낮은 epoch v807을 돌려주고 이 열차 전체(6D-1 ~ 6D-5, 6D-6과 그 대비 길, 6C-3)와 위 9.0.36 항목의 공개 페이지 글꼴 열차, 9.0.37 항목의 7A·아이폰 복귀·입력칸 열차, 9.0.38 항목의 오너의 UI 정리 열차, 9.0.39 항목의 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.40 항목의 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.41 항목의 7C 열차를 한꺼번에 빼므로 위
     현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI
-    되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을
+    되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을
     100% 되돌리고(`--config cloudflare/wrangler.app.toml`, message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI rollback 한 줄을
     더한다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.34 ~
     9.0.27 항목의 checkpoint App으로 손으로 되돌리면 이 열차와 위 9.0.36 ~ 9.0.41 항목도 함께 빠진다.
@@ -10671,7 +10673,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   시스템의 거울과 견본)다. 와이어, 서버, 저장 모양, 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 저장
   데이터 모양, 저장 키, 신호와 중계 프레임 모양, 타이머 이름, 로그 줄, 시스템 오디오 코드, 글꼴, npm 의존성은 바꾸지 않았다. 이 항목은
   위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱
     업데이트가 나가면 그다음 번호). 6C, 라이트 테두리(`c3281b45`, CSS 두
     파일), 라이트 구분선(`9fb6f1f8`, 일곱 파일)은 서로 얽히지 않아 각각 혼자 되돌릴 수 있고(squash `cd8eaf47` 안의 그 커밋의 패치를
     거꾸로 적용), 아래 9.0.33 항목과 같은 규칙으로 그 창은 다음 App 업데이트(6D, 9.0.35 / v808. 9.0.34의 기록 때는 공개 페이지 글꼴
@@ -10690,7 +10692,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     `047e6f68`, 빌드 806)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만
     읽음). v807 이상을 받은 클라이언트에 낮은 epoch v806을 돌려주고 이 열차 전체(6C, 라이트 테두리, 라이트 구분선)와 위 9.0.35 항목의 6D, 9.0.36 항목의 공개 페이지 글꼴 열차, 9.0.37 항목의 7A·아이폰 복귀·입력칸 열차, 9.0.38 항목의 오너의 UI 정리 열차, 9.0.39 항목의 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.40 항목의 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.41 항목의 7C 열차를 한꺼번에 빼므로 위
     현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는 App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI
-    되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을
+    되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드 되돌리기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을
     100% 되돌리고(`--config cloudflare/wrangler.app.toml`, message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI rollback 한 줄을
     더한다. 그 App 버전은 git 출처가 없으므로 다음 수리 릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.33 ~
     9.0.27 항목의 checkpoint App으로 손으로 되돌리면 이 열차도 함께 빠진다.
@@ -10722,7 +10724,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   원본은 저장소에 그대로이고, 공개 페이지와 OG 그림은 Pretendard 그대로다. 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩,
   Wrangler 설정, CORS, 저장 데이터 모양, 저장 키, 신호와 중계 프레임 모양, YouTube 시작과 시스템 오디오 코드, npm 의존성은 바꾸지
   않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 6C와 라이트 두 증분이 9.0.34 / v807로(2026-11-02 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 6C와 라이트 두 증분이 9.0.34 / v807로(2026-11-02 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱
     업데이트가 나가면 그다음 번호). 이 열차만 혼자 되돌릴 수 있는 것(squash `4faf38d9` 하나를 되돌림)은 다음 App 업데이트(6C를 실은 9.0.34)가
     머지되기 전까지였고 그 창은 9.0.34의 머지(2026-11-02 21:06 KST)로 닫혔다. 이제는 가장 최근 main 위에서 새 `agent/` 갈래로 이 열차의 변경을 되돌리는 앞으로 고치기다(다음
     SemVer·epoch, 전체 관문, App 릴리스, 기록). 내려받기가 필요 없다: 되돌리는 커밋이 KR 시트 120면과 구운 KR 사본 67개를
@@ -10732,7 +10734,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13115751050, 9.0.32 / v805 `3ea689b9`의 App
     `e19b7085`, 빌드 805)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만
     읽음). v806 이상을 받은 클라이언트에 낮은 epoch v805를 돌려주고 위 9.0.34, 9.0.35, 9.0.36, 9.0.37, 9.0.38, 9.0.39, 9.0.40과 9.0.41 항목도 함께 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는
-    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.859 / v859 이상의 코드
+    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 9.0.860 / v860 이상의 코드
     되돌리기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을 100% 되돌리고(`--config cloudflare/wrangler.app.toml`,
     message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI rollback 한 줄을 더한다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.32 ~ 9.0.27 항목의 checkpoint App으로 손으로 되돌리면 이
@@ -10762,7 +10764,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   화면, 소리, 와이어, 타이머 이름, 로그 줄, 준비 이벤트는 그대로이고(T0a 골든과 T0b 참값표가 바이트 그대로 통과), 계약 표지, forward
   floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 저장 데이터 모양, 저장 키, 신호와 중계 프레임 모양, 시스템 오디오 코드, 글꼴과
   CSS, 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 앱 한글 Pretendard가 9.0.33 / v806으로(2026-11-02 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 앱 한글 Pretendard가 9.0.33 / v806으로(2026-11-02 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱
     업데이트가 나가면 그다음 번호). 6B만 혼자 되돌릴 수 있는 것(squash `3ea689b9` 하나를 되돌림)은 다음 App 업데이트가 머지되기 전까지였다(6B 보고서는 6C-1 라우터가 6B-1 장부
     claim으로 갈리는 6C를 적음, 계획). 그보다 먼저 9.0.33이 2026-11-02 12:59 KST에 머지돼(`4faf38d9`) 그 창은 닫혔다. 이제는 가장 최근 main 위에서 새 `agent/` 갈래로 6B의 변경을 거꾸로 되돌리고 다음 SemVer·epoch, 전체 게이트,
     App 릴리스, 기록으로 앞으로 되돌린다(9.0.33은 YouTube 시작 코드를 건드리지 않았고, 9.0.34의 6C와 9.0.35의 6D는 6B의 장부와 그 독자가 있는 파일을 다시 바꿨으므로 그 위에서 다시 맞춤[추론]). 와이어와 프레임 시각이 같아 되돌린 빌드와 9.0.32 이상은 같은 방에서 그대로 함께 쓴다. 6B
@@ -10771,7 +10773,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13099442949, 9.0.31 / v804 `ba28943e`의 App
     `dff554a2`, 빌드 804)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만
     읽음). v805 이상을 받은 클라이언트에 낮은 epoch v804를 돌려주고 위 9.0.33 항목의 한글 면, 9.0.34 항목의 6C·라이트 두 증분, 9.0.35 항목의 6D, 9.0.36 항목의 공개 페이지 글꼴 열차, 9.0.37 항목의 7A·아이폰 복귀·입력칸 열차, 9.0.38 항목의 오너의 UI 정리 열차, 9.0.39 항목의 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.40 항목의 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.41 항목의 7C 열차도 함께 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는
-    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 가장 최근 main 위에서 6B의 변경을 되돌리는 9.0.859 / v859 이상의 앞으로
+    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 가장 최근 main 위에서 6B의 변경을 되돌리는 9.0.860 / v860 이상의 앞으로
     고치기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을 100% 되돌리고(`--config cloudflare/wrangler.app.toml`,
     message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI rollback 한 줄을 더한다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.31 ~ 9.0.27 항목의 checkpoint App으로 손으로 되돌리면 6B, 9.0.33, 9.0.34, 9.0.35, 9.0.36, 9.0.37도
@@ -10798,7 +10800,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   앉는다. 입력 글꼴(`fonts/inter`, `fonts/noto/`)은 저장소에 그대로이고 소개와 사이트맵은 JP·SC·TC 원본을 계속 쓴다. 계약 표지,
   forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 저장 데이터 모양, 저장 키, 신호와 중계 프레임 모양, YouTube 시작과
   시스템 오디오 코드, npm 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱
     업데이트가 나가면 그다음 번호). 이 열차만 혼자 되돌릴 수 있는 것(squash `ba28943e` 하나를 되돌림)은 다음 App 업데이트(6B)가
     머지되기 전까지였고, 6B가 2026-11-02 05:21 KST에 머지돼(`3ea689b9`) 그 창은 닫혔다. 이제는 가장 최근 main 위에서 새 `agent/` 갈래로 앞으로 고친다(다음 SemVer·epoch, 전체 관문, App
     릴리스, 기록). 위 9.0.33 항목이 같은 KR 시트, 구운 KR 사본, `font-metrics.ts`를 바꿨으므로 굽기를 되돌리는 변경은 9.0.33 위에서 다시 맞춘다(9.0.34와 9.0.35는 글꼴과 줄 상자를 건드리지 않음). 입력 글꼴이 저장소에 그대로라 내려받기가 필요 없고, 되돌린 시트는 다시 입력을 가리키며(9.0.30과 같은 바이트라
@@ -10808,7 +10810,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13086827457, 9.0.30 / v803 `3c098e9d`의 App
     `50e0527d`, 빌드 803)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만
     읽음). v804 이상을 받은 클라이언트에 낮은 epoch v803을 돌려주고 위 9.0.32 항목의 6B, 9.0.33 항목의 한글 면, 9.0.34 항목의 6C와 라이트 두 증분, 9.0.35 항목의 6D, 9.0.36 항목의 공개 페이지 글꼴 열차, 9.0.37 항목의 7A·아이폰 복귀·입력칸 열차, 9.0.38 항목의 오너의 UI 정리 열차, 9.0.39 항목의 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.40 항목의 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.41 항목의 7C 열차도 함께 빼므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는
-    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 가장 최근 main 위에서 이 열차의 변경을 되돌리는 9.0.859 / v859 이상의
+    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 가장 최근 main 위에서 이 열차의 변경을 되돌리는 9.0.860 / v860 이상의
     앞으로 고치기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을 100% 되돌리고(`--config cloudflare/wrangler.app.toml`,
     message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI rollback 한 줄을 더한다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.30 ~ 9.0.27 항목의 checkpoint App으로 손으로 되돌리면 이
@@ -10838,7 +10840,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `src/youtube/iframe-audio.ts`)과 R4-Q3 주석(`src/pro-room/snapshot.ts`)이다. 화면, 소리, 와이어, 타이머 이름, 로그 줄은 그대로이고
   (T0a 골든과 고정 행이 그대로 통과), 계약 표지, forward floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 저장 데이터 모양, 저장
   키, 신호와 중계 프레임 모양, 시스템 오디오 코드, 의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
-  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 굽기와 탭 제목이 9.0.31 / v804로(2026-11-01 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱
+  - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기이고, 굽기와 탭 제목이 9.0.31 / v804로(2026-11-01 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱
     업데이트가 나가면 그다음 번호). 6A만 혼자 되돌릴 수 있는 것은 6B가 머지되기 전까지였고, 6B가 2026-11-02 05:21 KST에 머지돼 그 창은 닫혔다(6B 장부가 6A-1의 소유자 질의와 6A-3의
     상수를, 6C-2가 6A-4의 `iframe-audio.ts`를, 6D-1이 6A-3의 1,800 ms와 120 ms × 8을 씀, 계획). 이제는 6A부터 가장 최근 열차까지
     새 `agent/` 갈래에서 거꾸로 되돌리고 다음 SemVer·epoch, 전체 게이트, App 릴리스, 기록으로 앞으로 되돌린다. 와이어와 프레임
@@ -10847,7 +10849,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 급할 때의 Cloudflare App 되돌리기: 대상은 이 릴리스의 checkpoint App(artifact 13055689762, 9.0.29 / v802 `c4667abc`의 App
     `f9c684cb`, 빌드 802)이고, 저장 최소 빌드 795 이상이라 `lower`가 필요 없으며 PRO는 그대로 둔다(그 App도 schemaVersion 2만
     읽음). v803을 받은 클라이언트에 낮은 epoch v802를 돌려주므로 위 현재 경계 줄 (5)와 §2 9.0.29 절의 열린 항목('낮은 epoch로 가는
-    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 6A부터 가장 최근 열차까지 거꾸로 되돌리는 9.0.859 / v859 이상의 앞으로
+    App 손 되돌리기의 규칙', 결정 전)대로 명시적으로 검토한 CLI 되돌리기로만 하고, 급하지 않으면 6A부터 가장 최근 열차까지 거꾸로 되돌리는 9.0.860 / v860 이상의 앞으로
     되돌리기가 기본이다. 수동 CLI 되돌리기는 `versions deploy`로 그 버전을 100% 되돌리고(`--config cloudflare/wrangler.app.toml`,
     message는 `Rollback: <이유>`), 뒤에 §1을 덮어쓰고 이력에 CLI rollback 한 줄을 더한다. 그 App 버전은 git 출처가 없으므로 다음 수리
     릴리스는 `all`이다([운영](hotfix-procedure.md#normal-hotfix)). 아래 9.0.29 ~ 9.0.27 항목의 checkpoint App으로 손으로 되돌리면 6A도
@@ -10875,7 +10877,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   floor, 새 바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 저장 데이터 모양, 저장 키, 신호와 중계 프레임 모양, 시스템 오디오 코드,
   npm 의존성은 바꾸지 않았다(새 제3자 자산은 글꼴 파일, §1 의존성·호환). 이 항목은 위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 앞으로 되돌리기(되돌리는 커밋, 새 패치, 더 높은 epoch)이고, Phase 6 6A가 9.0.30 / v803으로(2026-11-01
-    05:17 KST, 위 항목), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). Pretendard 파일이 배포된 채이고 데이터, 바닥, Durable Object, D1 상태가 바뀌지
+    05:17 KST, 위 항목), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목) 이미 나갔으므로 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). Pretendard 파일이 배포된 채이고 데이터, 바닥, Durable Object, D1 상태가 바뀌지
     않아 쉽다. 옛 선택 글꼴 캐시는 9.0.29가 지웠으므로 되돌린 앱은 Pretendard를 한 번 다시 받는다. 되돌리면 앱 글자가 9.0.28의
     글꼴 동작(Pretendard, 언어별 제목 자간, 파일 이름은 받은 그대로 보이기)으로 돌아온다. 저장·전송되는 이름과 통신 모양이 그대로라
     9.0.29와 되돌린 빌드는 같은 방에서 그대로 함께 쓴다.
@@ -10890,7 +10892,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     되돌리기 조건이나 9.0.27의 공유 다섯 번 확인이 실패할 때, 그 checkpoint App 9.0.27 `e3457d38`이나 9.0.26 `b8dc4281`)는
     9.0.29의 글꼴 전환도 함께 빼고(9.0.30 ~ 9.0.41이 나간 뒤로는 6A, 굽기·탭 제목, 6B, 한글 면, 6C와 라이트 두 증분, 6D, 공개 페이지 글꼴 열차, 7A·아이폰 복귀·입력칸 열차, 오너의 UI 정리 열차, 7B·숫자 고정폭·데모 단계 버튼 열차, 공개 페이지 한국어 자간·데모 단계 라벨 열차, 7C 열차도 함께 뺌) 낮은 epoch(v801, v800이나 v799)로 돌아간다. 보고서의 한계(처음 몇 분, 낮은 epoch 복원
     금지)와 hotfix-procedure의 명시적으로 검토한 CLI 되돌리기가 이 경우를 다르게 답하므로 결정 전이다(§2 9.0.29 절의
-    열린 항목). 오너나 릴리스 담당이 정할 때까지 hotfix-procedure를 따른다: 급하지 않으면 그 증분만 빼는 9.0.859 / v859 이상의
+    열린 항목). 오너나 릴리스 담당이 정할 때까지 hotfix-procedure를 따른다: 급하지 않으면 그 증분만 빼는 9.0.860 / v860 이상의
     코드 되돌리기가 기본이고, 급하면 명시적으로 검토한 CLI 되돌리기로만 하며, 그 검토는 글꼴 전환이 함께 빠지고 v802를 이미
     받은 클라이언트에 낮은 epoch가 돌아가는 것을 함께 본다.
   - 실패한 `app` 실행의 자동 복구: App 배포 뒤 단계(App smoke, 소유권 확인)가 실패하면 'Restore release-owned Workers after a
@@ -10922,7 +10924,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   바닥, D1, 비밀, 바인딩, Wrangler 설정, CORS, 저장 데이터 모양, 저장 키, 신호와 중계 프레임 모양, 청취자 코드, 업로드 큐,
   의존성은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기다. 글꼴 전환이 9.0.29 / v802로(2026-10-31 23:39 KST),
-    Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST) 이미 나갔으므로(위 항목) 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면
+    Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST) 이미 나갔으므로(위 항목) 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면
     공유자는 다시
     LAN-direct가 실패한 뒤에야 SFU 발행을 시작하고(LAN-direct가 성공한 공유는 Realtime 세션을 열지 않음), 재생목록 현재 행
     아이콘은 예전 크기(재생 18px, 일시정지 16px), 업로드 행은 번호 없이 번호 칸에 고리를 둔 예전 모양으로 돌아온다. 재생목록을
@@ -10969,7 +10971,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   D1, 비밀, 바인딩, Wrangler 설정, CORS, 저장 데이터 모양, 저장 키, 신호와 중계 프레임 모양, 의존성은 바꾸지 않았다. 이
   항목은 위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기다. App 9.0.28 열차가 9.0.28 / v801로(2026-10-31
-    11:29 KST), 글꼴 전환이 9.0.29 / v802로(같은 날 23:39 KST), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST) 이미 나갔으므로(위 항목) 그 릴리스는 9.0.859 / v859 이상이다(그
+    11:29 KST), 글꼴 전환이 9.0.29 / v802로(같은 날 23:39 KST), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST) 이미 나갔으므로(위 항목) 그 릴리스는 9.0.860 / v860 이상이다(그
     전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면 iPhone Safari
     청취자는 다시 정제되지 않은 host→prflx 쌍을 첫 판독에서 거절해 SFU로 가고, LAN 후보 없이 수집을 끝낸 경로는 다시 공유자의
     증명 창까지 기다리며, 새 진단 줄이 없어지고, 채팅 포커스는 9.0.26 동작으로 돌아온다. 9.0.27과 되돌린 빌드 사이의
@@ -11046,7 +11048,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   모양은 바꾸지 않았다. 이 항목은 위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기다. App 9.0.27 열차가 9.0.27 / v800으로(2026-10-31
     04:31 KST), App 9.0.28 열차가 9.0.28 / v801로(같은 날 11:29 KST), 글꼴 전환이 9.0.29 / v802로(같은 날 23:39 KST), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST) 이미 나갔으므로(위
-    항목) 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면 LAN-direct는 9.0.25의 두 왕복(탐색 뒤 미디어 재제안, 시도 전체 2초 마감)으로, 채팅 시트에는 X가
+    항목) 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면 LAN-direct는 9.0.25의 두 왕복(탐색 뒤 미디어 재제안, 시도 전체 2초 마감)으로, 채팅 시트에는 X가
     돌아온다. 그 사이 9.0.26과
     되돌린 빌드 사이의 LAN-direct는 경로 없이 SFU로 간다.
   - 급할 때의 Cloudflare App 되돌리기는 이 릴리스의 checkpoint App(artifact 12953960262, 9.0.25 / v798 `b8ae59e7`의 App
@@ -11088,7 +11090,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   바꾸지 않는다(App Worker는 주석 하나).
   - 기본은 더 높은 SemVer와 캐시 epoch의 코드 되돌리기다. App 9.0.26 열차가 9.0.26 / v799로(같은 날 13:08 KST), App
     9.0.27 열차가 9.0.27 / v800으로(2026-10-31 04:31 KST), App 9.0.28 열차가 9.0.28 / v801로(같은 날 11:29 KST), 글꼴 전환이 9.0.29 / v802로(같은 날
-    23:39 KST), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST) 이미 나갔으므로(위 항목) 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호).
+    23:39 KST), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST) 이미 나갔으므로(위 항목) 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호).
   - 급할 때의 Cloudflare 되돌리기는 이 릴리스의 checkpoint App(artifact 12938145012, 9.0.24 / v797 `78ec56f5`의 App
     `dd820d37`. 9.0.22 이상이라 두 스키마를 모두 읽음)으로 할 수 있다. 바닥 795 이상이라 `lower`가 필요 없다. 이미 열린 9.0.25 탭은 새로 고칠 때까지 남는다.
   - 실패한 `app` 실행의 자동 복구: App을 checkpoint로 되돌린다. 위와 같은 이유로 안전하다. Worker 호환 바닥 평가가 실패하면
@@ -11122,7 +11124,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기(forward revert)다. Phase 5.5 R3가 9.0.25 /
     v798로, App 9.0.26 열차가 9.0.26 / v799로, App 9.0.27 열차가 9.0.27 / v800으로, App 9.0.28 열차가 9.0.28 / v801로, 글꼴 전환이
     9.0.29 / v802로, Phase 6 6A가 9.0.30 / v803으로, 굽기와 탭 제목이 9.0.31 / v804로, Phase 6 6B가 9.0.32 / v805로, 앱 한글 Pretendard가 9.0.33 / v806으로, 6C와 라이트 두 증분이 9.0.34 / v807로, Phase 6 6D가 9.0.35 / v808로, 공개 페이지 글꼴 열차가 9.0.36 / v809로, 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로, 오너의 UI 정리 열차가 9.0.38 / v811로, 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로, 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로, 7C 열차가 9.0.41 / v814로 이미 나갔으므로(2026-10-30 07:18 KST와 13:08 KST, 2026-10-31 04:31 KST, 11:29 KST와 23:39 KST, 2026-11-01 05:17 KST와 23:17 KST, 2026-11-02 05:34 KST, 13:12 KST와 21:20 KST, 2026-11-03 16:40 KST와 22:22 KST, 2026-11-04 13:51 KST, 2026-11-05 06:14 KST와 21:22 KST, 2026-11-06 14:53 KST, 2026-11-11 01:14 KST, 위 항목) 그
-    릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면 번역 페이지가 포르투갈어(브라질) 고정, 로더 없음,
+    릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면 번역 페이지가 포르투갈어(브라질) 고정, 로더 없음,
     로그인 결과에 말이 없음으로 돌아가고 App 링크는 다시 늘 `/translate`다. 9.0.23과 9.0.24는 같은 방에서 그대로 함께 쓴다.
   - 급할 때의 Cloudflare App 되돌리기는 이 릴리스의 checkpoint(artifact 12921334051, 9.0.23 / v796 `5a5afb0e`의 App
     `dddfabe3`)로 할 수 있고, 9.0.23 / v796(빌드 796)은 저장 최소 빌드(F2 뒤 795) 이상이라 `lower`와 PRO 단계 없이
@@ -11199,7 +11201,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기(forward revert)다. 9.0.24 / v797, 9.0.25 /
     v798, 9.0.26 / v799, 9.0.27 / v800, 9.0.28 / v801, 9.0.29 / v802, 9.0.30 / v803, 9.0.31 / v804, 9.0.32 / v805, 9.0.33 / v806, 9.0.34 / v807, 9.0.35 / v808, 9.0.36 / v809, 9.0.37 / v810, 9.0.38 / v811, 9.0.39 / v812, 9.0.40 / v813, 9.0.41 / v814가 이미 나갔으므로(2026-10-30 03:20, 07:18, 13:08 KST와
-    2026-10-31 04:31, 11:29, 23:39 KST, 2026-11-01 05:17, 23:17 KST, 2026-11-02 05:34, 13:12, 21:20 KST, 2026-11-03 16:40 KST와 22:22 KST, 2026-11-04 13:51 KST, 2026-11-05 06:14 KST와 21:22 KST, 2026-11-06 14:53 KST, 2026-11-11 01:14 KST와 11:55 KST, 위 항목) 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면
+    2026-10-31 04:31, 11:29, 23:39 KST, 2026-11-01 05:17, 23:17 KST, 2026-11-02 05:34, 13:12, 21:20 KST, 2026-11-03 16:40 KST와 22:22 KST, 2026-11-04 13:51 KST, 2026-11-05 06:14 KST와 21:22 KST, 2026-11-06 14:53 KST, 2026-11-11 01:14 KST와 11:55 KST, 위 항목) 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면
     세션 나가기 확인과
     위험 색조, 게스트 연결 끊김 본문,
     PRO 새로고침 필요 뒤의 뒤로, ja·zh 제목 줄바꿈과 제목 넘침 규칙, 데모 4단계와 머리글, 수동 싱크 배치, 바꾼 글자가
@@ -11228,7 +11230,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   LAN-direct 마감을 읽을 뿐 쓰지 않음). 이 항목은 위 현재 경계 줄을 따른다.
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch의 코드 되돌리기(forward revert)다. 9.0.23 / v796, 9.0.24 / v797,
     9.0.25 / v798, 9.0.26 / v799, 9.0.27 / v800, 9.0.28 / v801, 9.0.29 / v802, 9.0.30 / v803, 9.0.31 / v804, 9.0.32 / v805, 9.0.33 / v806, 9.0.34 / v807, 9.0.35 / v808, 9.0.36 / v809, 9.0.37 / v810, 9.0.38 / v811, 9.0.39 / v812, 9.0.40 / v813, 9.0.41 / v814가 이미 나갔으므로(2026-10-29 21:22 KST, 2026-10-30
-    03:20, 07:18, 13:08 KST와 2026-10-31 04:31, 11:29, 23:39 KST, 2026-11-01 05:17, 23:17 KST, 2026-11-02 05:34, 13:12, 21:20 KST, 2026-11-03 16:40 KST와 22:22 KST, 2026-11-04 13:51 KST, 2026-11-05 06:14 KST와 21:22 KST, 2026-11-06 14:53 KST, 2026-11-11 01:14 KST와 11:55 KST, 위 항목) 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가
+    03:20, 07:18, 13:08 KST와 2026-10-31 04:31, 11:29, 23:39 KST, 2026-11-01 05:17, 23:17 KST, 2026-11-02 05:34, 13:12, 21:20 KST, 2026-11-03 16:40 KST와 22:22 KST, 2026-11-04 13:51 KST, 2026-11-05 06:14 KST와 21:22 KST, 2026-11-06 14:53 KST, 2026-11-11 01:14 KST와 11:55 KST, 위 항목) 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가
     나가면 그다음 번호). 되돌리면 지운 보내기(SESSION_FULL `message`, OPERATOR_TOAST
     `text`, 게스트의 SFU 능력 표지와 그 종류, 첫 SDP `iceRestartVersion`, peer-open 표지 넷, presence/close 세 필드)가
     돌아오고 v2 받기와 공유 시간 집이 빠진다. 바닥 789 이상의 받는 쪽은 두 모양을 받는다. PRO 스냅샷 schemaVersion 2를
@@ -11378,7 +11380,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   - 기본은 hotfix 절차대로 더 높은 SemVer와 캐시 epoch로 9.0.18 코드를 다시 내는 것이고, 9.0.20 / v793, 9.0.21 /
     v794, 9.0.22 / v795, 9.0.23 / v796, 9.0.24 / v797, 9.0.25 / v798, 9.0.26 / v799, 9.0.27 / v800, 9.0.28 / v801, 9.0.29 / v802, 9.0.30 / v803, 9.0.31 / v804, 9.0.32 / v805, 9.0.33 / v806, 9.0.34 / v807, 9.0.35 / v808, 9.0.36 / v809, 9.0.37 / v810, 9.0.38 / v811, 9.0.39 / v812, 9.0.40 / v813, 9.0.41 / v814가
     이미 나갔으므로(2026-10-29 05:52, 15:23, 18:35, 21:22 KST, 2026-10-30 03:20, 07:18, 13:08 KST, 2026-10-31 04:31, 11:29, 23:39
-    KST, 2026-11-01 05:17, 23:17 KST, 2026-11-02 05:34, 13:12, 21:20 KST, 2026-11-03 16:40 KST와 22:22 KST, 2026-11-04 13:51 KST, 2026-11-05 06:14 KST와 21:22 KST, 2026-11-06 14:53 KST, 2026-11-11 01:14 KST와 11:55 KST, 위 항목) 그 릴리스는 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호).
+    KST, 2026-11-01 05:17, 23:17 KST, 2026-11-02 05:34, 13:12, 21:20 KST, 2026-11-03 16:40 KST와 22:22 KST, 2026-11-04 13:51 KST, 2026-11-05 06:14 KST와 21:22 KST, 2026-11-06 14:53 KST, 2026-11-11 01:14 KST와 11:55 KST, 위 항목) 그 릴리스는 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호).
     되돌리면 버튼 글자 양식과 간격, 호버 규칙(9.0.18의
     `@media (hover: hover)`), 빨강, − 아이콘, 이름·힌트 문구가 9.0.18로 돌아올 뿐이다. 9.0.18과 9.0.19는 같은 방에서
     그대로 함께 쓴다.
@@ -11407,7 +11409,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     번역 페이지 입구 열차가 9.0.24 / v797로(2026-10-30 03:20 KST, 위 항목), Phase 5.5 R3가 9.0.25 / v798로(같은 날 07:18
     KST, 위 항목), App 9.0.26 열차가 9.0.26 / v799로(같은 날 13:08 KST, 위 항목), App 9.0.27 열차가 9.0.27 / v800으로
     (2026-10-31 04:31 KST, 위 항목), App 9.0.28 열차가 9.0.28 / v801로(같은 날 11:29 KST, 위 항목), 글꼴 전환이 9.0.29 / v802로(같은
-    날 23:39 KST, 위 항목), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST, 위 항목), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목), 소리 복구 고침 열차가 9.0.42 / v815로(2026-11-11 11:55 KST, 위 항목) 나갔으므로 그 릴리스는 hotfix 절차대로 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면
+    날 23:39 KST, 위 항목), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST, 위 항목), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목), 소리 복구 고침 열차가 9.0.42 / v815로(2026-11-11 11:55 KST, 위 항목) 나갔으므로 그 릴리스는 hotfix 절차대로 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면
     브라우저 영수증이 다시
     24시간(재생 명령 10분, 예약 15분) 남아 바쁜 방의 원장이 하루 안에 찰 수 있고, 원장이 찬 재생목록 작업에는 옛 토스트가 돌아온다.
   - 실패한 `all` 실행의 자동 복구: 릴리스는 PRO Worker를 가장 먼저 배포하므로, 그 뒤
@@ -11446,7 +11448,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
     21:22 KST, 위 항목), 번역 페이지 입구 열차가 9.0.24 / v797로(2026-10-30 03:20 KST, 위 항목), Phase 5.5 R3가 9.0.25 /
     v798로(같은 날 07:18 KST, 위 항목), App 9.0.26 열차가 9.0.26 / v799로(같은 날 13:08 KST, 위 항목), App 9.0.27 열차가
     9.0.27 / v800으로(2026-10-31 04:31 KST, 위 항목), App 9.0.28 열차가 9.0.28 / v801로(같은 날 11:29 KST, 위 항목),
-    글꼴 전환이 9.0.29 / v802로(같은 날 23:39 KST, 위 항목), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST, 위 항목), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목), 소리 복구 고침 열차가 9.0.42 / v815로(2026-11-11 11:55 KST, 위 항목) 나갔으므로 9.0.859 / v859 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면 R2 내부 복사, 완료 재시도, 실패 안내와 권한 확인 중 안내가 9.0.16 동작으로 돌아오고, 이미 쓴 선택 필드는 옛 코드가 읽되 쓰지 않는다.
+    글꼴 전환이 9.0.29 / v802로(같은 날 23:39 KST, 위 항목), Phase 6 6A가 9.0.30 / v803으로(2026-11-01 05:17 KST, 위 항목), 굽기와 탭 제목이 9.0.31 / v804로(같은 날 23:17 KST, 위 항목), Phase 6 6B가 9.0.32 / v805로(2026-11-02 05:34 KST, 위 항목), 앱 한글 Pretendard가 9.0.33 / v806으로(같은 날 13:12 KST, 위 항목), 6C와 라이트 두 증분이 9.0.34 / v807로(같은 날 21:20 KST, 위 항목), Phase 6 6D가 9.0.35 / v808로(2026-11-03 16:40 KST, 위 항목), 공개 페이지 글꼴 열차가 9.0.36 / v809로(같은 날 22:22 KST, 위 항목), 7A·아이폰 복귀·입력칸 열차가 9.0.37 / v810으로(2026-11-04 13:51 KST, 위 항목), 오너의 UI 정리 열차가 9.0.38 / v811로(2026-11-05 06:14 KST, 위 항목), 7B·숫자 고정폭·데모 단계 버튼 열차가 9.0.39 / v812로(2026-11-05 21:22 KST, 위 항목), 공개 페이지 한국어 자간·데모 단계 라벨 열차가 9.0.40 / v813으로(2026-11-06 14:53 KST, 위 항목), 7C 열차가 9.0.41 / v814로(2026-11-11 01:14 KST, 위 항목), 소리 복구 고침 열차가 9.0.42 / v815로(2026-11-11 11:55 KST, 위 항목) 나갔으므로 9.0.860 / v860 이상이다(그 전에 다른 앱 업데이트가 나가면 그다음 번호). 되돌리면 R2 내부 복사, 완료 재시도, 실패 안내와 권한 확인 중 안내가 9.0.16 동작으로 돌아오고, 이미 쓴 선택 필드는 옛 코드가 읽되 쓰지 않는다.
   - 실패한 `all` 실행의 자동 복구: 릴리스는 PRO Worker를 가장 먼저 배포하므로, 그 뒤
     단계(remote-share·signaling·Developer API smoke, App 배포, App smoke)가 실패하면 'Restore release-owned Workers
     after a failed release'가 이 릴리스의 checkpoint(artifact 12709897585)에 든 9.0.16 PRO Worker(`319f6e8f`, 릴리스 W

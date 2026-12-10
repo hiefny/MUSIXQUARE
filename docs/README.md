@@ -97,7 +97,7 @@ runbooks. Neither belongs in a general setup document.
 ## Maintained evidence and completed records
 
 - [App 9.0.859 / v859: 모양 있는 버튼의 올림·누름 밝기 폭 맞추기
-  (2026-12-10)](design/app-9-0-859-train-2026-12-10.md): 배포 전, target `app`, 빌드 바닥 851 유지.
+  (2026-12-10)](design/app-9-0-859-train-2026-12-10.md): 2026-12-10 22:57 KST 배포([Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780), attempt 1, target `app`). App `7dac1f8c` → `c7c59e7a`, 다른 다섯 Worker와 빌드 바닥 851 유지.
   main `81c0bba0a` 위 시험 먼저 `94432354a`, 제품 변경 `248509afc`, 구성요소 시험 정리 `00c14c33b`,
   버전 올리기 `a41d01769`. 오너가 다섯 장면의 전후 사진과 대비 강화 Retry의 기본색 예외를 확인하고 진행을 승인했다.
   실제 기준·변경 코드의 로컬 Chromium 측정에서 보통 대비 가만히 110장, 10,438,248픽셀 차이 0;
@@ -105,7 +105,11 @@ runbooks. Neither belongs in a general setup document.
   모두 4.5:1 이상(최저 4.69); 누름 배율 220쌍 유지. 검정에 가까운 대비 강화 세 조합은 CIELAB 약 3의
   예외이며, 다크 Retry의 기본 면은 글자 대비를 위해 바뀐다. 390px·1440px QR의 가만히 여덟 쌍도 픽셀 차이 0.
   최종 로컬 관문은 `a41d0176973de37502710cc0cb5baa267bb1b6f5`, 2026-12-10 21:37:29~22:30:30 KST, 37/37단계 및 별도 Worker 번들·전체 타입 검사 종료 코드 0.
-  PR·exact-main CI·배포 성공은 아직 이 근거에 포함하지 않는다. 실기기·운영 조작과 버튼 가장자리 클릭 개선은 남긴다.
+  PR #683의 마지막 머리 `8e2914c65`에서 CI 11개 작업·자동 코드 검토를 통과하고 `38a98364`로 머지했다.
+  exact-main CI 48559936348 attempt 1의 후보로 배포했으며 smoke 넷, 공개 자산·헤드리스 첫 방문 일곱,
+  health와 Drift 48562324515(32 pass / 0 fail / 5 manual-only)가 통과했다. 23:01 상태 조회의 rooms/pro는
+  배포 후, website/connection은 배포 전 관측이다. 20경로 역패치 검사는 통과했고 실제 rollback은 하지 않았다.
+  실기기·운영 버튼 조작과 버튼 가장자리 클릭 개선은 남긴다.
 
 - [App 9.0.858 / v858 train: one thin layer of the label colour on every dialog button's hover and press
   (2026-12-10)](design/app-9-0-858-train-2026-12-10.md): deployed on 2026-12-10 at 07:22 KST (Release 48419206347 attempt 1, App `41dd5a52` to `7dac1f8c`, PR #681 squash `59596503`, exact-main CI 48417241513 attempt 1, Drift Audit 48419748520 with 32 pass, 0 fail and 5 manual-only rows). From the branch `agent/app-9-0-858-dialog-layer`

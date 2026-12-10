@@ -721,15 +721,17 @@ test.describe('Chat message limit', () => {
             else root.setAttribute('data-contrast', contrastName);
             const parse = (value: string): number[] =>
               (value.match(/[\d.]+/gu) ?? []).map(Number).slice(0, 4);
-            const paletteStyle = getComputedStyle(root);
-            const tokenColor = (token: string): string => {
-              const hex = paletteStyle.getPropertyValue(token).trim();
-              const channels = hex
-                .slice(1)
-                .match(/.{2}/gu)!
-                .map((channel) => Number.parseInt(channel, 16));
-              return `rgb(${channels.join(', ')})`;
-            };
+            // Let the engine resolve the palette, including minified CSS colours.
+            const swatch = document.createElement('span');
+            swatch.hidden = true;
+            swatch.style.color = `var(${foregroundToken})`;
+            swatch.style.backgroundColor = 'var(--bg)';
+            swatch.style.borderTopColor = 'var(--surface-1)';
+            document.body.append(swatch);
+            const sample = getComputedStyle(swatch);
+            const expectedForeground = sample.color;
+            const surfaces = [sample.backgroundColor, sample.borderTopColor];
+            swatch.remove();
             const count = document.querySelector<HTMLElement>('#chat-limit-count')!;
             let background = [0, 0, 0, 0];
             for (let node: Element | null = count; node; node = node.parentElement) {
@@ -740,26 +742,14 @@ test.describe('Chat message limit', () => {
               }
             }
             const backgroundColor = `rgb(${background.slice(0, 3).join(', ')})`;
-            const surface = ['--bg', '--surface-1'].find(
-              (token) => tokenColor(token) === backgroundColor && (background[3] ?? 1) === 1,
-            );
             const countColor = getComputedStyle(
               count.querySelector('.chat-limit-count-value')!,
             ).color;
-            const foreground = parse(countColor);
-            const luminance = ([r, g, b]: number[]): number =>
-              [r!, g!, b!]
-                .map((channel) => channel / 255)
-                .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-                .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index]!, 0);
-            const [light, dark] = [luminance(foreground), luminance(background)].sort(
-              (a, b) => b - a,
-            );
             return {
-              ratio: Math.round(((light! + 0.05) / (dark! + 0.05)) * 100) / 100,
-              surface,
-              expectedBackground: surface ? tokenColor(surface) : '',
-              expectedForeground: tokenColor(foregroundToken),
+              surfaces,
+              backgroundColor,
+              backgroundAlpha: background[3] ?? 1,
+              expectedForeground,
               countColor,
               sendColor: getComputedStyle(document.getElementById('btn-chat-send')!).color,
               gaugeColor: getComputedStyle(count.closest('.chat-input-wrapper')!, '::after')
@@ -777,19 +767,16 @@ test.describe('Chat message limit', () => {
           ] as const,
         );
         // Desktop exposes the page canvas; the phone composer paints surface-1.
-        // Validate the actual solid background, then calculate the expectation
-        // independently from its palette token and the approved foreground role.
-        expect(colors.surface, palette).toBeDefined();
+        expect(colors.backgroundAlpha, palette).toBe(1);
+        expect(colors.surfaces, palette).toContain(colors.backgroundColor);
         expect(colors.countColor, palette).toBe(colors.expectedForeground);
-        expect(colors.ratio, palette).toBe(
-          contrastRatio(colors.expectedForeground, colors.expectedBackground),
-        );
+        const ratio = contrastRatio(colors.countColor, colors.backgroundColor);
         if (draft < LIMIT) expect(colors.countColor, palette).toBe(colors.sendColor);
         else expect(colors.countColor, palette).toBe(colors.gaugeColor);
         if (contrast !== 'normal') {
-          expect(colors.ratio, palette).toBeGreaterThanOrEqual(draft < LIMIT ? 6.7 : 7.8);
+          expect(ratio, palette).toBeGreaterThanOrEqual(draft < LIMIT ? 6.7 : 7.8);
         } else if (draft === LIMIT && theme === 'dark') {
-          expect(colors.ratio, palette).toBeGreaterThanOrEqual(7.8);
+          expect(ratio, palette).toBeGreaterThanOrEqual(7.8);
         }
       }
     }

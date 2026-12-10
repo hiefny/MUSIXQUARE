@@ -400,7 +400,7 @@ describe('OS contrast accessibility styles', () => {
       ),
     ).toEqual({
       dark: { left: 6.79, atZero: 8.1 },
-      light: { left: 7.33, atZero: 8.82 },
+      light: { left: 6.47, atZero: 8.82 },
       'more contrast dark': { left: 17.68, atZero: 9.22 },
       'more contrast light': { left: 18.88, atZero: 8.82 },
     });

@@ -8495,6 +8495,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     box-shadow: none;
   }
 
+  /* The field fills its parent. Leave six tabular digits, their tracking and
+     room for the caret before sharing the remaining width between both ends. */
+  #setup-join-code {
+    --clearable-editor-reserved-space: clamp(
+      0px,
+      calc(50% - 3ch - 3 * 0.12em - 2px),
+      48px
+    );
+  }
+
   .setup-join-input::placeholder {
     color: var(--text-muted);
     opacity: 1;

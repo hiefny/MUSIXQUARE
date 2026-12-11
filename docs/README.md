@@ -96,6 +96,7 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.861 · 가로 화면 초대 코드 여섯 자리](design/app-9-0-861-train-2026-12-11.md) (2026-12-11). 안전영역이 큰 가로 화면에서 입력 중과 키보드를 닫은 뒤의 숫자·커서·지우기 버튼을 검사했다.
 - [App 9.0.860 · 보조 글자색, 서비스 이용 안내와 채팅 남은 글자 수](design/app-9-0-860-train-2026-12-11.md) (2026-12-11). 일반·대비 강화 테마, 강제 색상과 데스크톱·모바일 입력면을 검증했다. [PR #685](https://github.com/hiefny/MUSIXQUARE/pull/685)의 main `5659eefcc`를 02:43 KST에 App으로 배포했다. App은 `c7c59e7a`에서 `ad4bfcce`로 바뀌었다. [Release 48607198984](https://github.com/hiefny/MUSIXQUARE/actions/runs/48607198984)
 - [App 9.0.859 / v859: 모양 있는 버튼의 올림·누름 밝기 폭 맞추기
   (2026-12-10)](design/app-9-0-859-train-2026-12-10.md): 2026-12-10 22:57 KST 배포([Release 48561777780](https://github.com/hiefny/MUSIXQUARE/actions/runs/48561777780), attempt 1, target `app`). App `7dac1f8c` → `c7c59e7a`, 다른 다섯 Worker와 빌드 바닥 851 유지.

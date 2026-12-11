@@ -404,10 +404,16 @@ function createClearableEditorsController(
     // The chat composer gives the button its own column next to the editor.
     if (editor.dataset.clearableLayout === 'column') return;
 
-    const narrow = rect.width < NARROW_EDITOR_WIDTH;
-    const inside = narrow ? BUTTON_SIZE / 2 + 2 : BUTTON_SIZE;
-    const reservation = narrow ? NARROW_RESERVATION : FULL_RESERVATION;
-    editor.style.setProperty(RESERVED_SPACE_PROPERTY, `${reservation}px`);
+    // The invite field reserves space for all six digits in CSS. Follow its
+    // actual padding so the full-size hit target stays outside the text.
+    let reservation: number;
+    if (editor.id === 'setup-join-code') {
+      reservation = Number.parseFloat(style.paddingInlineEnd);
+    } else {
+      reservation = rect.width < NARROW_EDITOR_WIDTH ? NARROW_RESERVATION : FULL_RESERVATION;
+      editor.style.setProperty(RESERVED_SPACE_PROPERTY, `${reservation}px`);
+    }
+    const inside = Math.max(0, reservation - (FULL_RESERVATION - BUTTON_SIZE));
 
     const left =
       style.direction === 'rtl' ? rect.left - (BUTTON_SIZE - inside) : rect.right - inside;

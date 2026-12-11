@@ -339,6 +339,69 @@ test.describe('phone setup scroll area', () => {
     });
   }
 
+  test('shows all six invite digits before and after dismissing the landscape keyboard', async ({
+    page,
+    browserName,
+  }) => {
+    await openSetup(page, { width: 874, height: 402 });
+    // Desktop engines have no hardware inset. Supply the right inset observed on the phone.
+    const root = page.locator('html');
+    await root.evaluate((el) => el.style.setProperty('--safe-right', '62px'));
+    const area = await enterStep(page, 'join');
+    const input = area.locator('#setup-join-code');
+    const clear = area.locator('button[aria-controls="setup-join-code"]');
+    await expect(page.locator('#setup-overlay .setup-mobile-view')).toHaveCSS(
+      'padding-right',
+      '62px',
+    );
+    await expect(input).toHaveCSS('font-size', '32px');
+    await input.focus();
+
+    // Playwright has no OS keyboard. Deliver its visual-viewport resize to the app.
+    const setVisualHeight = (height: number) =>
+      page.evaluate((height) => {
+        const viewport = window.visualViewport!;
+        Object.defineProperty(viewport, 'height', { configurable: true, value: height });
+        viewport.dispatchEvent(new Event('resize'));
+      }, height);
+    await setVisualHeight(174);
+    if (browserName === 'webkit') await expect(root).toHaveClass(/\bkeyboard-open\b/);
+    await input.pressSequentially('123456');
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    await expect(input).toBeFocused();
+    await expect(clear).toBeVisible();
+    await expect(clear).toHaveCSS('width', '44px');
+    await expect(clear).toHaveCSS('height', '44px');
+
+    const expectAllDigitsVisible = async (state: string) => {
+      await expect(input).toHaveValue('123456');
+      const scroll = await input.evaluate((el) => ({
+        offset: el.scrollLeft,
+        overflow: el.scrollWidth - el.clientWidth,
+      }));
+      expect.soft(scroll, state).toEqual({ offset: 0, overflow: 0 });
+      const textRight = await input.evaluate(
+        (el) => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight),
+      );
+      const button = (await clear.boundingBox())!;
+      expect(button.x, state + ': clear target covers digits').toBeGreaterThanOrEqual(textRight);
+      expect(
+        button.x + button.width,
+        state + ': clear target outside safe area',
+      ).toBeLessThanOrEqual(874 - 62);
+    };
+    await expectAllDigitsVisible('with the caret at the end');
+    await setVisualHeight(402);
+    await input.blur();
+    await expect(root).not.toHaveClass(/\bkeyboard-open\b/);
+    await expect(input).not.toBeFocused();
+    await expectAllDigitsVisible('after blur');
+    await clear.click();
+    await expect(input).toHaveValue('');
+  });
+
   for (const { width, height } of PANEL_VIEWPORTS) {
     test(`keeps the two-column panel's own 28px at ${width}x${height}`, async ({ page }) => {
       await openSetup(page, { width, height });

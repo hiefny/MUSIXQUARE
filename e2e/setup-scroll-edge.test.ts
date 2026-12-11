@@ -379,7 +379,7 @@ test.describe('phone setup scroll area', () => {
       await expect(input).toHaveValue('123456');
       const scroll = await input.evaluate((el) => ({
         offset: el.scrollLeft,
-        overflow: el.scrollWidth - el.clientWidth,
+        overflow: Math.max(0, el.scrollWidth - el.clientWidth),
       }));
       expect.soft(scroll, state).toEqual({ offset: 0, overflow: 0 });
       const textRight = await input.evaluate(

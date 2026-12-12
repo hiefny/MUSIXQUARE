@@ -3114,6 +3114,24 @@ describe('action button label contract', () => {
     expect(ruleValues(appCss, `${demoExit}${enabled}:active`, 'background')).toEqual([
       'var(--control-danger-press)',
     ]);
+    // Those are its only surfaces in all four sheets: a desktop, narrow or
+    // right-to-left rule that gave it a background would take it off its pair.
+    // Selectors are read with their line breaks folded, since the hover and
+    // press selectors span several lines.
+    const demoSurfaces: string[] = [];
+    for (const { path, root } of sheets) {
+      root.walkDecls(/^background/u, (declaration) => {
+        const rule = declaration.parent as unknown as { selectors?: string[] };
+        if (
+          rule.selectors?.some((selector) =>
+            /\.demo-large-actions\b.*\.leave-session-btn/u.test(selector.replace(/\s+/gu, ' ')),
+          )
+        ) {
+          demoSurfaces.push(where(declaration, path));
+        }
+      });
+    }
+    expect(demoSurfaces, demoSurfaces.join(', ')).toHaveLength(3);
 
     // No action button or label paints a red of its own, in its label, icon,
     // surface, border or shadow.

@@ -51,6 +51,28 @@ function customPropertyValue(stylesheet: string, token: string): string | undefi
     .toLowerCase();
 }
 
+/** The declarations of every rule with exactly this selector, comments removed. */
+function paletteBlock(stylesheet: string, selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const blocks = [
+    ...stylesheet
+      .replace(/\/\*[\s\S]*?\*\//gu, '')
+      .matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'gu')),
+  ];
+  expect(blocks.length, selector).toBeGreaterThan(0);
+  return blocks.map((match) => match[1]).join('\n');
+}
+
+/** Dark, light and both more-contrast palettes, by the app setting and by the OS. */
+const PALETTE_SELECTORS = [
+  ':root',
+  "html[data-theme='light']",
+  "html[data-contrast='more']",
+  "html:not([data-contrast='normal'])",
+  "html[data-theme='light'][data-contrast='more']",
+  "html[data-theme='light']:not([data-contrast='normal'])",
+] as const;
+
 function sectionWithHeading(name: string): HTMLElement {
   const heading = [...designDocument.querySelectorAll('h2')].find(
     (candidate) => candidate.textContent?.trim() === name,
@@ -1599,29 +1621,14 @@ describe('public design-system page contract', () => {
   it('mirrors the danger foreground and the destructive tints of every palette', () => {
     // The public page follows the app in both themes, including OS contrast.
     const appStylesheet = readFileSync(resolve('css/style.css'), 'utf8');
-    const block = (stylesheet: string, selector: string): string => {
-      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-      const blocks = [
-        ...stylesheet
-          .replace(/\/\*[\s\S]*?\*\//gu, '')
-          .matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'gu')),
-      ];
-      expect(blocks.length, selector).toBeGreaterThan(0);
-      return blocks.map((match) => match[1]).join('\n');
-    };
     for (const stylesheet of [appStylesheet, designTokenStylesheet]) {
       expect(
-        customPropertyValue(block(stylesheet, "html[data-theme='light']"), '--danger-foreground'),
+        customPropertyValue(
+          paletteBlock(stylesheet, "html[data-theme='light']"),
+          '--danger-foreground',
+        ),
       ).toBeUndefined();
     }
-    const selectors = [
-      ':root',
-      "html[data-theme='light']",
-      "html[data-contrast='more']",
-      "html:not([data-contrast='normal'])",
-      "html[data-theme='light'][data-contrast='more']",
-      "html[data-theme='light']:not([data-contrast='normal'])",
-    ];
     const tokens = [
       '--danger-foreground',
       '--control-danger',
@@ -1633,9 +1640,9 @@ describe('public design-system page contract', () => {
       '--control-danger-dialog-hover',
       '--control-danger-dialog-press',
     ];
-    for (const selector of selectors) {
-      const app = block(appStylesheet, selector);
-      const mirror = block(designTokenStylesheet, selector);
+    for (const selector of PALETTE_SELECTORS) {
+      const app = paletteBlock(appStylesheet, selector);
+      const mirror = paletteBlock(designTokenStylesheet, selector);
       for (const token of tokens) {
         expect(customPropertyValue(mirror, token), selector + ' ' + token).toBe(
           customPropertyValue(app, token),
@@ -1656,6 +1663,31 @@ describe('public design-system page contract', () => {
     expect(tokenRows['--control-danger-dialog-*']).toBe(
       'rest 10%; hover/press 17.3% dark, 16.9% light',
     );
+  });
+
+  it('mirrors the play button surfaces of every palette', () => {
+    // The public previews and the UI kit read the mirror, so their pressed
+    // play button paints what the app paints. The press reads
+    // --play-fab-bg-active, which aliases the press token in every palette.
+    const appStylesheet = readFileSync(resolve('css/style.css'), 'utf8');
+    const tokens = [
+      '--play-fab-bg-idle',
+      '--play-fab-bg-hover',
+      '--play-fab-bg-press',
+      '--play-fab-bg-active',
+      '--play-fab-bg-disabled',
+    ];
+    const surfaces = (stylesheet: string) =>
+      Object.fromEntries(
+        PALETTE_SELECTORS.map((selector) => {
+          const block = paletteBlock(stylesheet, selector);
+          return [
+            selector,
+            Object.fromEntries(tokens.map((token) => [token, customPropertyValue(block, token)])),
+          ];
+        }),
+      );
+    expect(surfaces(designTokenStylesheet)).toEqual(surfaces(appStylesheet));
   });
 
   it('describes filled icons as the default and exposes a deliberate stroke exception', () => {

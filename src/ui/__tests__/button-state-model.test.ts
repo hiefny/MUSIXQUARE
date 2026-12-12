@@ -351,6 +351,9 @@ const COMPACT: Viewport = { width: 1024, height: 768 };
  */
 const DIMMED_SYSTEM_AUDIO = `<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact unsupported" id="btn-system-audio" data-target><div class="btn-icon-bg"></div><span class="media-source-label-row"><span class="media-source-label-text">System audio</span></span></button></div></div>`;
 
+/** The round play button of the play tab, between previous and next. */
+const PLAY_FAB = `<div class="play-btn-group"><button class="play-fab" id="play-btn" data-target>Play</button></div>`;
+
 const SURFACE_2 = 'var(--surface-2)';
 const SURFACE_HOVER = 'var(--surface-2-hover)';
 const PLAY_HOVER = 'var(--play-action-surface-hover)';
@@ -416,6 +419,16 @@ const ROWS: readonly Row[] = [
     family: 'Diagnostics action while disabled',
     markup: `<div class="debug-memory-overlay onboarding-diagnostics-overlay"><button class="onboarding-diagnostics-action" disabled data-target>COPY</button></div>`,
     checks: [{ property: 'background', states: steady('rgba(255, 255, 255, 0.1)') }, STILL],
+  },
+  {
+    // The browser keeps the 10% alpha of the forced surface, so a hover or
+    // press colour that is not the resting one would fill the button.
+    family: 'Diagnostics Close in forced colours',
+    viewport: { ...PHONE, forcedColors: true },
+    markup: `<div class="debug-memory-overlay onboarding-diagnostics-overlay"><button class="onboarding-diagnostics-action" data-target>CLOSE</button></div>`,
+    checks: [
+      { property: 'background', computed: true, states: steady('rgba(255, 255, 255, 0.1)') },
+    ],
   },
   {
     family: 'Google sign-in keeps its brand fill and changes by its own pair',
@@ -740,6 +753,48 @@ const ROWS: readonly Row[] = [
     family: 'Demo play (icon only)',
     markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>Play</button></div></div></div>`,
     checks: [{ property: 'background', states: steady('transparent') }, shrink(0.92)],
+  },
+  {
+    // A mouse press shows the press token as a finger's does: it is the hover
+    // colour in every palette, but Highlight in forced colours.
+    family: 'Play button',
+    markup: PLAY_FAB,
+    checks: [
+      {
+        property: 'background',
+        states: [
+          'var(--play-fab-bg-idle)',
+          'var(--play-fab-bg-hover)',
+          'var(--play-fab-bg-active)',
+          'var(--play-fab-bg-active)',
+        ],
+      },
+      shrink(0.92),
+    ],
+  },
+  {
+    family: 'Play button in forced colours',
+    viewport: { ...PHONE, forcedColors: true },
+    markup: PLAY_FAB,
+    checks: [
+      {
+        property: 'background',
+        computed: true,
+        states: ['ButtonFace', 'ButtonFace', 'Highlight', 'Highlight'],
+      },
+      shrink(0.92),
+    ],
+  },
+  {
+    family: 'Play button without media to play (aria-disabled)',
+    markup: PLAY_FAB.replace('data-target', 'aria-disabled="true" data-target'),
+    checks: [{ property: 'background', states: steady('var(--play-fab-bg-disabled)') }, STILL],
+  },
+  {
+    // Like the play button, a mouse press reads the press token, not the hover one.
+    family: 'Chat YouTube card',
+    markup: `<div class="chat-group mine"><div class="chat-row"><div class="chat-bubble mine has-youtube"><div class="chat-text"><button type="button" class="chat-youtube-btn" data-target>YouTube</button></div></div></div></div>`,
+    checks: [step('var(--youtube-filled)', 'var(--youtube-filled-hover)'), shrink(0.97)],
   },
 
   // Tinted and red pills keep their own tints.

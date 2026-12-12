@@ -37,6 +37,8 @@ import { waitForBootstrapReady } from './helpers/bootstrap.ts';
  * selected controls. Existing press scales and transitions remain unchanged.
  * Disabled, locked and busy controls stay still. Dialog pills retain their
  * generated ::before at zero opacity to preserve resting text rendering.
+ * Forced colours keep every resting surface; only a pressed play button
+ * fills with Highlight there.
  * A touch press is read with the hover gate off, as hover-pointer.ts does.
  * The unit counterpart resolves these rows through the source cascade.
  */
@@ -315,6 +317,12 @@ interface Family {
   scaleProperty?: boolean;
   /** A dialog pill's label colour layer at rest, on hover and pressed (mouse or finger). */
   layer?: readonly [number, number, number];
+  /**
+   * Rest, hover and press surfaces in forced colours, as system colours. A
+   * family without them keeps its resting surface in every state there: the
+   * system colours own the states.
+   */
+  forced?: readonly [string, string, string];
 }
 
 const S2 = 'var(--surface-2)';
@@ -356,6 +364,9 @@ const settingsGrid = (locked: boolean, target: 'chip' | 'selected') => `
   </div></div>`;
 const demo = (inner: string) =>
   `<div id="demo-overlay" class="demo-overlay active" style="position: static; overflow: visible">${inner}</div>`;
+/** The play tab's round play button, between previous and next. */
+const playFab = (attributes = '') =>
+  `<div class="play-btn-group"><button class="play-fab" id="play-btn" ${attributes} data-target>P</button></div>`;
 
 const FAMILIES: readonly Family[] = [
   {
@@ -714,6 +725,21 @@ const FAMILIES: readonly Family[] = [
     shrink: 0.92,
   },
   {
+    // Forced colours fill a pressed play button with Highlight, under a mouse
+    // as under a finger.
+    name: 'Play button',
+    markup: playFab(),
+    surface: ['var(--play-fab-bg-idle)', 'var(--play-fab-bg-hover)', 'var(--play-fab-bg-press)'],
+    forced: ['ButtonFace', 'ButtonFace', 'Highlight'],
+    shrink: 0.92,
+  },
+  {
+    name: 'Play button without media to play (aria-disabled)',
+    markup: playFab('aria-disabled="true"'),
+    surface: still('var(--play-fab-bg-disabled)'),
+    shrink: null,
+  },
+  {
     name: 'Change nickname (blue tint)',
     markup: `<div><button class="accent-action-btn" data-target>Change nickname</button></div>`,
     surface: [
@@ -895,7 +921,7 @@ test.describe('shaped controls on the built cascade', () => {
     }
   });
 
-  test('forced colours keep the press as a shrink and leave unavailable controls still', async ({
+  test('forced colours keep the surfaces, press as a shrink and leave unavailable controls still', async ({
     page,
     browserName,
   }) => {
@@ -909,7 +935,18 @@ test.describe('shaped controls on the built cascade', () => {
     for (const [index, family] of FAMILIES.entries()) {
       const target = page.locator(`section[data-family="${index}"] [data-target]`);
       const readings = await pointerReadings(page, target, family.pseudo ?? null);
+      // The browser keeps the alpha of a forced surface, so a hover or press
+      // colour other than the resting one would show as a new fill.
+      const [rest, hover, press] = family.forced
+        ? await Promise.all(family.forced.map((colour) => resolveToken(target, colour)))
+        : [readings.rest.background, readings.rest.background, readings.rest.background];
+      const surfaces = { rest, hover, press, touch: press };
       for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
+        if (readings[state].background !== surfaces[state]) {
+          problems.push(
+            `forced colours ${family.name} ${state}: surface ${readings[state].background}, expected ${surfaces[state]}`,
+          );
+        }
         const pressed = state === 'press' || state === 'touch';
         const wanted = pressed && family.shrink !== null ? family.shrink : 1;
         const actual = shrinkOf(readings[state], family.scaleProperty);
@@ -927,6 +964,26 @@ test.describe('shaped controls on the built cascade', () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  test('forced colours fill a mouse press on the play button with Highlight, as a finger press', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Forced colours are emulated in Chromium only');
+    await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const play = FAMILIES.filter((family) => family.name === 'Play button');
+    expect(play).toHaveLength(1);
+    for (const palette of PALETTES.slice(0, 2)) {
+      await page.setContent(familyPage(play, await compiledCss, palette));
+      const target = page.locator('#play-btn');
+      const { press, touch } = await pointerReadings(page, target, null);
+      expect(touch.background, `${palette.name} finger press`).toBe(
+        await resolveToken(target, 'Highlight'),
+      );
+      expect(press.background, `${palette.name} mouse press`).toBe(touch.background);
+    }
   });
 });
 

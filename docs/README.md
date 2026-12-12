@@ -96,6 +96,38 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [App 9.0.862 / v862 train: in forced colours a mouse press on the round Play button fills with Highlight again and the
+  diagnostics buttons keep their surface, with the other fixes from an independent review of 9.0.859 to 9.0.861
+  (2026-12-12 to 2026-12-13)](design/app-9-0-862-train-2026-12-12.md): not yet deployed. From the branch
+  `agent/app-9-0-862-review-fixes` (the tests `9c83a278`, the fix `9d4987d6`, the branch review's fixes `0e470597` and
+  `141dfa8d`, and the version bump `52b1450b` over main `b251ff34`, #688); target `app` (7 App runtime paths against
+  production `b02e4824`: `css/style.css`, `public/designsystem/colors_and_type.css`, `src/ui/clearable-editors.ts`
+  (comments only) and four version mirrors; the other five Workers 0, no dependency change), the App build floor
+  stays 851. On 2026-12-12 the owner asked the release operator to review the owner's own commits #683 to #688 (App
+  9.0.859 to 9.0.861 and their records), then to fix what the review found: of the 11 findings an independent review
+  confirmed, this train fixes the six in the app, its tests and the public design system mirror. In forced colours
+  (Windows contrast themes) a mouse press on Play showed the hover's ButtonFace, not the Highlight of a finger press,
+  because 9.0.859 placed the gated `.play-fab` hover rule after its press rule in `css/style.css`; that rule and the
+  `.chat-youtube-btn` hover rule now come before their press rules, and the diagnostics CLOSE and COPY keep their
+  resting 10% alpha surface on hover and press instead of solid ButtonFace. Outside forced colours the app looks the
+  same. The mirror takes the app's play button tokens in all six palette blocks, three comments now say that the chat
+  input's clear button is an in-flow grid cell, and tests again count the demo exit surfaces in all four sheets and
+  check that the chat count starts below the whole 44px clear target. The tests came first (on the old code 5 of 196
+  tests in the changed unit files and 2 of 12 in Chromium `button-state-model` failed, and mutations proved the demo
+  exit and chat count checks), and an independent review of the branch confirmed four of nine findings, all fixed. The
+  final local gate at the bump `52b1450b` (2026-12-12 22:39 to 2026-12-13 00:02:49 KST) passed all
+  82 steps in three runs (unit 834 files / 21,206 passed,
+  1 skipped; Chromium 41 related files 576
+  passed / 3 skipped; WebKit lane 339 passed / 48
+  skipped; WebKit service-worker smoke 1; `candidate` 20
+  passed / 11 skipped; critical E2E 101): the first stopped at step 35 (Chromium
+  `button-state-model`) and the second, resumed from that step, at step 55 (Chromium `keyboard-focus-ring`), each on one
+  failed test the branch did not change (a guest's seek bar did not take `is-dragging` within 15 s of a mouse press;
+  focus was still on the page body 15 s after a chat command opened the account window); each test then passed when
+  rerun alone (4 of 4 and 5 of 5 runs), and the third run resumed at step 55 and passed the rest. Left as limits: no
+  real device or real Windows contrast theme was used, and forced colours were checked only in Chromium's emulation,
+  where ButtonFace and Canvas are the same colour, so the diagnostics change is visible only under custom themes; the
+  five release record findings wait for this train's post-deploy record PR.
 - [App 9.0.861 · 가로 화면 초대 코드 여섯 자리](design/app-9-0-861-train-2026-12-11.md) (2026-12-11). 안전영역이 큰 가로 화면에서 입력 중과 키보드를 닫은 뒤의 숫자·커서·지우기 버튼을 검사했다. [PR #687](https://github.com/hiefny/MUSIXQUARE/pull/687) main `b02e4824`을 12:28 KST에 배포했다. [Release 48705739897](https://github.com/hiefny/MUSIXQUARE/actions/runs/48705739897)
 - [App 9.0.860 · 보조 글자색, 서비스 이용 안내와 채팅 남은 글자 수](design/app-9-0-860-train-2026-12-11.md) (2026-12-11). 일반·대비 강화 테마, 강제 색상과 데스크톱·모바일 입력면을 검증했다. [PR #685](https://github.com/hiefny/MUSIXQUARE/pull/685)의 main `5659eefcc`를 02:43 KST에 App으로 배포했다. App은 `c7c59e7a`에서 `ad4bfcce`로 바뀌었다. [Release 48607198984](https://github.com/hiefny/MUSIXQUARE/actions/runs/48607198984)
 - [App 9.0.859 / v859: 모양 있는 버튼의 올림·누름 밝기 폭 맞추기

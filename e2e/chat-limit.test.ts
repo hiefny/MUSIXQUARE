@@ -293,6 +293,8 @@ interface CountLayout {
   clear: Box | null;
   clearGlyph: Box | null;
   clearHit: boolean;
+  /** A tap on the middle of the number lands on the clear button. */
+  countTapClears: boolean;
   sendHit: boolean;
   wrapper: Box;
 }
@@ -320,8 +322,10 @@ async function countLayout(page: Page): Promise<CountLayout> {
       glyph.x + glyph.width / 2,
       glyph.y + glyph.height / 2,
     ).matrixTransform(arrow.getScreenCTM()!).x;
-    const receivesCenterHit = (element: Element): boolean => {
-      const bounds = element.getBoundingClientRect();
+    const count = document.getElementById('chat-limit-count')!;
+    /** Whether a tap on the middle of `at` reaches `element`. */
+    const receivesCenterHit = (element: Element, at: Element = element): boolean => {
+      const bounds = at.getBoundingClientRect();
       return element.contains(
         document.elementFromPoint(
           (bounds.left + bounds.right) / 2,
@@ -344,7 +348,7 @@ async function countLayout(page: Page): Promise<CountLayout> {
             scaleX,
       },
       direction: getComputedStyle(input.closest('.chat-input-wrapper')!).direction,
-      count: box(document.getElementById('chat-limit-count')!),
+      count: box(count),
       number: box(number),
       send: box(send),
       arrow: box(arrow),
@@ -352,6 +356,7 @@ async function countLayout(page: Page): Promise<CountLayout> {
       clear: clear ? box(clear) : null,
       clearGlyph: clear ? box(clear.querySelector('path')!) : null,
       clearHit: clear ? receivesCenterHit(clear) : false,
+      countTapClears: clear ? receivesCenterHit(clear, count) : false,
       sendHit: receivesCenterHit(send),
       wrapper: box(input.closest('.chat-input-wrapper')!),
     };
@@ -364,6 +369,13 @@ function expectCountBesideSend(layout: CountLayout): void {
   expect(layout.clearGlyph).not.toBeNull();
   const clearGlyph = layout.clearGlyph!;
   expect(layout.number.top).toBeGreaterThanOrEqual(clearGlyph.bottom - 0.5);
+  // The whole 44px clear target ends above the number, not only its glyph.
+  // The number takes no pointer events, so a finger on it would otherwise
+  // press clear and empty the draft.
+  expect(layout.count.top, 'count / clear target').toBeGreaterThanOrEqual(
+    layout.clear!.bottom - 0.5,
+  );
+  expect(layout.countTapClears, 'a tap on the count clears the draft').toBe(false);
   expect(layout.count.top).toBeGreaterThanOrEqual(layout.wrapper.top - 0.5);
   expect(layout.count.bottom).toBeLessThanOrEqual(layout.wrapper.bottom + 0.5);
   const centerX = (box: Box): number => (box.left + box.right) / 2;

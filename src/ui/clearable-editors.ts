@@ -5,6 +5,12 @@
  * the editor in the DOM preserves modal/accessibility ownership, while
  * viewport-to-offset-parent positioning keeps them visually attached through
  * scrolling and translated dialog/drawer animations.
+ *
+ * The exception is an editor marked data-clearable-layout="column" (the chat
+ * input): its button is an in-flow grid cell that CSS sizes and places, so
+ * positionEntry() shows or hides it (button.hidden) but skips the space
+ * reservation and the viewport positioning. Showing or hiding it changes the
+ * grid's columns, and with them where the text and the count sit.
  */
 
 import { bus } from '../core/events.ts';

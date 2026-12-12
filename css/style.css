@@ -495,7 +495,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Text-field clear affordances are out-of-flow siblings so they stay in the
-     editor's modal/accessibility tree without changing grid/flex sizing. */
+     editor's modal/accessibility tree without changing grid/flex sizing.
+     The exception is an editor with data-clearable-layout="column" (the chat
+     input): its clear button is an in-flow grid cell that CSS sizes
+     (.chat-drawer-input .clearable-editor-button), so showing or hiding it
+     changes that grid's columns. */
   /* Intentional priority: runtime measures the component padding before reserving the clear-button hit area. These two reservations must win over editor-specific padding, including inline integration styles; ordinary field geometry remains component-owned. */
   .clearable-editor-active {
     padding-inline-end: calc(
@@ -2793,6 +2797,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: transform 0.2s;
   }
 
+  :where(html[data-hover-pointer])
+    .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):hover {
+    background: var(--play-fab-bg-hover);
+  }
+
   .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):active {
     background: var(--play-fab-bg-active);
     transform: scale(0.92);
@@ -2830,11 +2839,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .play-fab.is-loading .play-loading-spinner {
     display: block;
-  }
-
-  :where(html[data-hover-pointer])
-    .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):hover {
-    background: var(--play-fab-bg-hover);
   }
 
   .playlist-title-area {
@@ -9260,7 +9264,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Lights up in blue when input is not empty */
-  /* The out-of-flow clear button may sit between the editor and send action. */
+  /* The clear button may sit between the editor and send action. In the chat
+     drawer's composer it is an in-flow grid cell (data-clearable-layout="column"),
+     not an out-of-flow sibling. */
   .chat-input:not(:empty) ~ .chat-send-btn {
     color: var(--primary);
   }
@@ -9937,6 +9943,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
   }
 
+  :where(html[data-hover-pointer])
+    .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    background: var(--youtube-filled-hover);
+  }
+
   .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(0.97);
     background: var(--youtube-filled-press);
@@ -9955,11 +9966,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .chat-bubble.whisper
     .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
     background: transparent;
-  }
-
-  :where(html[data-hover-pointer])
-    .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
-    background: var(--youtube-filled-hover);
   }
 
   .chat-bubble.whisper .chat-yt-play-row {
@@ -14697,7 +14703,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --play-fab-bg-hover: ButtonFace !important;
     --switch-on-hover: rgba(var(--primary-rgb), 0.18) !important;
     --google-button-hover: ButtonFace !important;
-    --diagnostics-action-hover: ButtonFace !important;
+    --diagnostics-action-hover: rgba(255, 255, 255, 0.1) !important;
   }
 
   :is(button, [role='button'], [role='switch'], [role='tab']) {

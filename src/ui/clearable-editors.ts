@@ -8,7 +8,8 @@
  *
  * The exception is an editor marked data-clearable-layout="column" (the chat
  * input): its button is an in-flow grid cell that CSS sizes and places, so
- * positionEntry() leaves it alone. Showing or hiding that button changes the
+ * positionEntry() shows or hides it (button.hidden) but skips the space
+ * reservation and the viewport positioning. Showing or hiding it changes the
  * grid's columns, and with them where the text and the count sit.
  */
 

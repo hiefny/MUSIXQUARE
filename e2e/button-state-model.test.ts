@@ -971,19 +971,28 @@ test.describe('shaped controls on the built cascade', () => {
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'Forced colours are emulated in Chromium only');
-    await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
     await page.setViewportSize({ width: 390, height: 844 });
     const play = FAMILIES.filter((family) => family.name === 'Play button');
     expect(play).toHaveLength(1);
+    const highlights = new Set<string>();
     for (const palette of PALETTES.slice(0, 2)) {
+      // The forced :root block overrides every data-theme token. Chromium picks
+      // its forced system palette from prefers-color-scheme, so set that too.
+      await page.emulateMedia({
+        reducedMotion: 'reduce',
+        forcedColors: 'active',
+        colorScheme: palette.theme,
+      });
       await page.setContent(familyPage(play, await compiledCss, palette));
       const target = page.locator('#play-btn');
       const { press, touch } = await pointerReadings(page, target, null);
-      expect(touch.background, `${palette.name} finger press`).toBe(
-        await resolveToken(target, 'Highlight'),
-      );
+      const highlight = await resolveToken(target, 'Highlight');
+      highlights.add(highlight);
+      expect(touch.background, `${palette.name} finger press`).toBe(highlight);
       expect(press.background, `${palette.name} mouse press`).toBe(touch.background);
     }
+    // The dark and the light forced palette each ran, not one palette twice.
+    expect(highlights.size).toBe(2);
   });
 });
 

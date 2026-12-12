@@ -976,8 +976,9 @@ test.describe('shaped controls on the built cascade', () => {
     expect(play).toHaveLength(1);
     const highlights = new Set<string>();
     for (const palette of PALETTES.slice(0, 2)) {
-      // The forced :root block overrides every data-theme token. Chromium picks
-      // its forced system palette from prefers-color-scheme, so set that too.
+      // The forced :root block sets the play button's tokens to system colours
+      // whatever data-theme says. Chromium picks its forced system palette from
+      // prefers-color-scheme, so set that too.
       await page.emulateMedia({
         reducedMotion: 'reduce',
         forcedColors: 'active',

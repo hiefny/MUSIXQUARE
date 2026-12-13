@@ -61,6 +61,7 @@ import {
   beginAudioOutputGestureRecovery,
   claimPlayRequestAttemptForDialog,
   getPendingPlaybackScopeAttemptForHealth,
+  recheckInterruptedFileOutput,
   retireAudioContextRecoveryAttempt,
   whenPlayRequestAttemptReprepared,
   type PlayRequestRestartPreparation,
@@ -104,7 +105,7 @@ import { initPlayback } from './player/playback.ts';
 import { initPlaylist } from './player/playlist.ts';
 import { initDecodeHandlers } from './player/decode.ts';
 import { isFilePipelineBusyForPlay, recoverStalePlayLock } from './player/transport.ts';
-import { isLocalFilePaused } from './player/_state.ts';
+import { getPlayerNode, isLocalFilePaused } from './player/_state.ts';
 import {
   captureLocalFileOutputIdentity,
   isLocalFileOutputIdentityCurrent,
@@ -222,7 +223,7 @@ function initKeyboardShortcuts(): void {
 
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
-      bus.emit('player:toggle-play');
+      bus.emit('player:toggle-play', e.isTrusted);
     }
   });
 
@@ -598,12 +599,12 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
 }
 
 /**
- * Restore this device's local-file output after a background return.
+ * Restore this device's local-file output after a background return, native picker or explicit iOS Play.
  * Resolves true when audio recovery owns, or has already published, the
  * participant-local file alignment for this return, so the background-return
  * Sync must not start a competing one.
  */
-async function resumeAudioForBackgroundRecovery(): Promise<boolean> {
+async function resumeAudioForBackgroundRecovery(request?: LocalOutputCheck): Promise<boolean> {
   if (!isPlaybackPlayingFile()) return false;
 
   // The app guard is registered before the lazily-created AudioContext
@@ -611,6 +612,19 @@ async function resumeAudioForBackgroundRecovery(): Promise<boolean> {
   // exact incident before the inspector captures one-shot recovery tokens.
   await delay(0);
   if (!isPlaybackPlayingFile()) return false;
+  if (request) {
+    if (pendingOutputCheck !== request) return false;
+    pendingOutputCheck = null;
+    if (
+      document.visibilityState !== 'visible' ||
+      !isLocalFileOutputIdentityCurrent(request.playback) ||
+      request.source !== getPlayerNode() ||
+      isLocalFilePaused() ||
+      isForcedAppUpdatePending()
+    )
+      return false;
+    if (recheckInterruptedFileOutput() || audioRecoveryPrompt) return true;
+  }
 
   const output = await inspectBackgroundFileOutput();
   if (output.status === 'stale') {
@@ -629,30 +643,39 @@ async function resumeAudioForBackgroundRecovery(): Promise<boolean> {
     const reason = output.reason === 'clock-stalled' ? 'clock-stalled' : 'context-not-running';
     longBackgroundWarning.yieldToAudioRecovery();
     const queueItemId = captureLocalFileOutputIdentity()?.queueItemId ?? null;
+    const attempt = getPendingPlaybackScopeAttemptForHealth();
+    const isCurrent = attempt
+      ? () => getPendingPlaybackScopeAttemptForHealth() === attempt
+      : undefined;
     bus.emit('audio:output-recovery-needed', {
       reason,
       source: 'background-resume',
       queueItemId,
+      isCurrent,
     });
     // The dialog's gesture publishes the rejoin that aligns this output.
-    await requestAudioOutputRecovery(reason, 'background-resume', queueItemId);
+    await requestAudioOutputRecovery(reason, 'background-resume', queueItemId, isCurrent);
     return true;
   }
   if (output.status === 'not-applicable') return false;
+  // A healthy local check has no settings, play-lock or room work to do.
+  if (request && !output.rejoinRequired) return false;
 
   // applySettingsAsync is intentionally synchronous; do not insert a
   // microtask gap between the inspector's exact source claim and rejoin.
   if (isAudioReady()) applySettingsAsync();
   if (output.isCurrent?.() !== true) return true;
-  const lockRecovery = recoverStalePlayLock('background-resume', Date.now(), {
-    preservePlaybackState: true,
-  });
-  if (lockRecovery.recovered) {
+  const lockRecovery = request
+    ? null
+    : recoverStalePlayLock('background-resume', Date.now(), {
+        preservePlaybackState: true,
+      });
+  if (lockRecovery?.recovered) {
     log.warn('[Audio] Foreground recovery discarded a stalled play owner', lockRecovery.snapshot);
   }
   if (output.rejoinEmitted) return true;
-  if (!output.rejoinRequired && !lockRecovery.recovered) return false;
-  const rejoinIdentityCurrent = lockRecovery.recovered
+  if (!output.rejoinRequired && !lockRecovery?.recovered) return false;
+  const rejoinIdentityCurrent = lockRecovery?.recovered
     ? output.isPlaybackCurrent?.() === true
     : output.isCurrent?.() === true;
   if (!rejoinIdentityCurrent) return true;
@@ -668,6 +691,9 @@ async function resumeAudioForBackgroundRecovery(): Promise<boolean> {
 }
 
 async function recoverLongBackgroundResume(hiddenMs: number): Promise<void> {
+  // This return already inspects local output, including a picker dismissal
+  // delivered just before visibilitychange. Never start a second sampler.
+  pendingOutputCheck = null;
   log.warn(`[App] Background resume (${Math.round(hiddenMs / 1000)}s): attempting recovery`);
 
   longBackgroundWarning.beginIncident();
@@ -693,6 +719,14 @@ async function recoverLongBackgroundResume(hiddenMs: number): Promise<void> {
   });
 }
 
+interface LocalOutputCheck {
+  readonly playback: LocalFileOutputIdentity;
+  readonly source: ReturnType<typeof getPlayerNode>;
+  phase: 'picker' | 'play' | 'ready';
+}
+
+let pendingOutputCheck: LocalOutputCheck | null = null;
+
 function initAudioOutputRecovery(): void {
   // The forced update dialog takes a return's one dialog slot (RO-51): it
   // withdraws the warning and the audio recovery dialog, open or queued.
@@ -702,6 +736,14 @@ function initAudioOutputRecovery(): void {
     activeAudioRecoveryAbortController?.abort();
   });
   const abortSupersededRecovery = (): void => {
+    if (
+      pendingOutputCheck &&
+      (!getState('setup.sessionStarted') ||
+        (pendingOutputCheck.phase !== 'play' && !isPlaybackPlayingFile()) ||
+        !isLocalFileOutputIdentityCurrent(pendingOutputCheck.playback))
+    ) {
+      pendingOutputCheck = null;
+    }
     if (
       activeAudioRecoveryIdentity &&
       !audioRecoveryIdentityStillCurrent(activeAudioRecoveryIdentity)
@@ -718,6 +760,57 @@ function initAudioOutputRecovery(): void {
   bus.on('player:buffer-changed', abortSupersededRecovery);
   bus.on('state:room.context', abortSupersededRecovery);
   bus.on('state:setup.sessionStarted', abortSupersededRecovery);
+  bus.on('playback:local-output-rejoin', ({ reason }) => {
+    if (reason !== 'audio-context-recovered') return;
+    // WebKit can grant the original resume after the deadline, before the
+    // user taps. Withdraw only a prompt the verified attempt no longer owns.
+    if (!activeAudioRecoveryGestureActivated) abortSupersededRecovery();
+  });
+  const inspectReadyOutput = (): void => {
+    if (pendingOutputCheck?.phase === 'ready' && document.visibilityState === 'visible') {
+      observeAudioRecoveryOperation(
+        resumeAudioForBackgroundRecovery(pendingOutputCheck),
+        'local file output check',
+      );
+    }
+  };
+  document.addEventListener('visibilitychange', inspectReadyOutput);
+  bus.on('audio:file-play-gesture', () => {
+    const playback = captureLocalFileOutputIdentity();
+    if (
+      playback?.kind !== 'queue-file' ||
+      document.visibilityState !== 'visible' ||
+      audioRecoveryPrompt ||
+      isForcedAppUpdatePending()
+    )
+      return;
+    // The existing PLAY already resumes the context and replaces the source.
+    // Unlock iOS synchronously, then verify only after PLAY actually starts.
+    primeIosAudioFromGesture();
+    pendingOutputCheck = { playback, source: null, phase: 'play' };
+  });
+  bus.on('ui:loop-start', () => {
+    if (pendingOutputCheck?.phase !== 'play') return;
+    pendingOutputCheck = {
+      playback: pendingOutputCheck.playback,
+      source: getPlayerNode(),
+      phase: 'ready',
+    };
+    inspectReadyOutput();
+  });
+  bus.on('app:file-picker', (phase) => {
+    if (phase === 'open') {
+      const playback = captureLocalFileOutputIdentity();
+      const source = getPlayerNode();
+      pendingOutputCheck =
+        playback?.kind === 'queue-file' && source && isPlaybackPlayingFile() && !isLocalFilePaused()
+          ? { playback, source, phase: 'picker' }
+          : null;
+    } else if (pendingOutputCheck?.phase === 'picker') {
+      pendingOutputCheck.phase = 'ready';
+      inspectReadyOutput();
+    }
+  });
   bus.on('audio:output-recovery-needed', (event) => {
     countAudioRecovery(event.source === 'play' ? DIALOG_REQUESTS_PLAY : DIALOG_REQUESTS_RETURN);
     if (event.source === 'background-resume') {

@@ -299,6 +299,7 @@ const en: Record<I18nKey, string> = {
   'connect.current_device': 'Current device',
   'connect.no_session': 'Start a session first',
   'connect.generating_qr': 'Generating QR code...',
+  'connect.qr_load_failed': "Couldn't load the QR code",
   'connect.kick_title': 'Kick device',
   'connect.kick_message': 'Remove {{name}} from the session?',
   'connect.kick_yes': 'Kick',
@@ -407,7 +408,8 @@ const en: Record<I18nKey, string> = {
   'help.local_file': 'Choose local file',
   'help.load_local': 'Load local file',
   'help.youtube_compat': 'YouTube',
-  'help.youtube_no_effects': 'In YouTube mode, role settings and audio effects are unavailable.',
+  'help.youtube_no_effects':
+    'In YouTube mode, role\u00a0settings and audio\u00a0effects are unavailable.',
   'help.media_synced_detail': 'The selected media plays simultaneously on all connected devices.',
   'help.wifi_hotspot': 'A hotspot can also put everyone on the same network',
 

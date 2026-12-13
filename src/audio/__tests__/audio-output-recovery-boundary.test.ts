@@ -179,7 +179,7 @@ describe('RO-01 an OS interruption inside the play-request late-suspend fence (2
 
       expect(fake.ops).toEqual(INTERRUPTION_REFUSED);
       expect(trace.order).toEqual(['binding@interrupted>resume()']);
-      expect(bus.needed).toEqual([]);
+      expect(bus.needed).toEqual(mode === 'file' ? ['background-resume:context-not-running'] : []);
       expect(playbackScope.view(o)).toEqual(outside);
       expect(fake.statechangeListenerCount).toBe(1);
     },

@@ -303,6 +303,7 @@ const el: Record<I18nKey, string> = {
   'connect.current_device': 'Τρέχουσα συσκευή',
   'connect.no_session': 'Ξεκινήστε πρώτα μια συνεδρία',
   'connect.generating_qr': 'Δημιουργία κωδικού QR...',
+  'connect.qr_load_failed': 'Δεν ήταν δυνατή η φόρτωση του κωδικού QR',
   'connect.kick_title': 'Αφαίρεση συσκευής',
   'connect.kick_message': 'Να αφαιρεθεί η συσκευή {{name}} από τη συνεδρία;',
   'connect.kick_yes': 'Αφαίρεση',

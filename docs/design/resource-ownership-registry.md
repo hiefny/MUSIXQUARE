@@ -470,9 +470,15 @@ RO-58 owner-in-place
   and once since 7C-5, the owner's one probe site, its automatic and second-step checks included;
   since 7C-3 the dialog's no-resume probe also serves a local-file PLAY's foreground clock check,
   which `src/player/transport.ts` asks the owner for and no longer probes itself) resumes only for
-  its one `attemptResume: true` caller, the background check in `output-health.ts`, after both of
-  that file's ownership checks report no attempt. The recovery dialog and media session call the
-  owner's gesture functions. UI sounds ask the owner first and wake the context only while no
+  its one `attemptResume: true` caller, the return check in `output-health.ts`, after both of
+  that file's ownership checks report no attempt. From App 9.0.863, `app.ts` also asks for that
+  check after file selection or cancellation on the same playing file and source. A background
+  return takes priority. A pending interruption stays with `recheckInterruptedFileOutput` in
+  `context-recovery.ts`. The same owner's automatic resume deadline now also covers a blocked
+  queue file. A trusted Play on a paused iOS queue file uses the same media primer as the dialog
+  and requests one check of the started source, without another native resume from the UI.
+  The dialog and media session call the owner's gesture functions. UI sounds ask the owner
+  first and wake the context only while no
   owner holds it for a tap (Phase 7 7B-3).
 - **Lifecycle operations:** native `resume()` (in `context.ts` for `ensureRunning`, the probe
   and the gesture restart; in `context-recovery.ts` the automatic resume with nothing playing and,
@@ -4802,7 +4808,10 @@ entry needs the owner's acceptance and is not implied by this registry.
   never removes a named holder. The host-wait holder of `src/ui/keep-open-notice.ts`, the only
   priority holder, ended in App 9.0.852: guests now get chat rows about the host instead (owner
   decision 2026-12-02).
-- **Lifecycle operations:** show with text, update progress, hide.
+- **Lifecycle operations:** show with text, update progress, hide. From App 9.0.863,
+  `playback.ts` and `preload.ts` each publish the file transfer's text and numeric value
+  in one `showLoader` call instead of two writes. That removes one CHECK 8 call in each file.
+  The receive starts at 0 and the same holder supplies the visible percent, fill and accessible value.
 - **Deadline owner:** none; each load's own deadlines end it, and the reset only repaints.
 - **Timing-constant home:** `src/ui/toast.ts` (`loader-reset`, 400 ms).
 - **Anchor tests:**

@@ -295,6 +295,7 @@ const he: Record<I18nKey, string> = {
   'connect.current_device': 'המכשיר הנוכחי',
   'connect.no_session': 'יש ליצור חדר קודם',
   'connect.generating_qr': 'קוד QR נוצר...',
+  'connect.qr_load_failed': 'לא ניתן לטעון את קוד ה-QR',
   'connect.kick_title': 'הסרת מכשיר',
   'connect.kick_message': 'להסיר את {{name}} מהחדר?',
   'connect.kick_yes': 'הסרה',

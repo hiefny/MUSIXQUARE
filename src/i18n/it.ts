@@ -302,6 +302,7 @@ const it: Record<I18nKey, string> = {
   'connect.current_device': 'Questo dispositivo',
   'connect.no_session': 'Apri prima una stanza',
   'connect.generating_qr': 'Generazione codice QR...',
+  'connect.qr_load_failed': 'Impossibile caricare il codice QR',
   'connect.kick_title': 'Rimuovi dispositivo',
   'connect.kick_message': 'Vuoi rimuovere {{name}} dalla stanza?',
   'connect.kick_yes': 'Rimuovi',

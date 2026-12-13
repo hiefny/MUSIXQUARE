@@ -27,7 +27,7 @@ function expectHeaderProgress(percent: number): void {
   expect(headerProgressPercent()).toBeCloseTo(percent, 4);
 }
 
-// The status words carry no percent (App 9.0.855), so while a loader shows,
+// The status's accessible name excludes its visible percent. While a loader shows,
 // the header has a progress bar screen readers hear, named by the status box.
 // The bar is its own empty element (#header-progress) over the fill's full
 // extent, never the fill: the fill is scaled with the value, and a box that
@@ -2241,6 +2241,36 @@ describe('header status count', () => {
     restoreClamp();
   });
 
+  it('keeps the transfer percent visible through a two-line cut, resize and foreground change', () => {
+    const label = 'Finishing the download of this next track...';
+    perLine = 12;
+    showLoader(true, label, PRO, { transferPercent: 99.9 });
+    expect(countLayout(content())).toMatchObject({ count: ' 99%', room: ' 99%' });
+    expect(countLayout(content())?.words).toMatch(/…$/);
+    expect(readerText(content())).toBe(label);
+    expect(headerProgressBar()).toEqual(progressBarAt('99'));
+
+    showLoader(true, 'Uploading tracks 1/2', 'pro-room-upload-2');
+    updateLoader(100, PRO);
+    expect(headerLoaderText()).toBe('Uploading tracks 1/2');
+    showLoader(false, undefined, 'pro-room-upload-2');
+    expect(countLayout(content())).toMatchObject({ count: ' 100%', room: ' 100%' });
+    expect(readerText(content())).toBe(label);
+    expect(headerProgressBar()).toEqual(progressBarAt('100'));
+
+    perLine = 60;
+    TestResizeObserver.resize();
+    expect(countLayout(content())).toBeNull();
+    expect(headerLoaderText()).toBe(`${label} 100%`);
+    expect(readerText(content())).toBe(label);
+    showLoader(true, 'Receiving...', PRO, { transferPercent: 0 });
+    expect(headerLoaderText()).toBe('Receiving... 0%');
+    expect(headerProgressBar()).toEqual(progressBarAt('0'));
+    showLoader(true, 'Preparing: song 100%', PRO);
+    expect(readerText(content())).toBe('Preparing: song 100%');
+    expect(TestResizeObserver.watched()).toEqual([]);
+  });
+
   it('keeps a status with a count that fits as its plain text', () => {
     showLoader(true, 'Uploading tracks 12/120', PRO);
     expect(countLayout(content())).toBeNull();
@@ -2838,7 +2868,7 @@ describe('updateLoader', () => {
   });
 });
 
-// The status words carry no percent (App 9.0.855), so screen readers learn
+// The visible percent is aria-hidden so screen readers learn
 // how far a load has come from the progress bar alone. While a loader shows,
 // #header-progress, an empty element over the fill's full extent, is a
 // progress bar named by the status box and follows the foreground holder

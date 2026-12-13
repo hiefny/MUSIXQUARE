@@ -303,6 +303,7 @@ const ptBr: Record<I18nKey, string> = {
   'connect.current_device': 'Este dispositivo',
   'connect.no_session': 'Crie uma sala primeiro',
   'connect.generating_qr': 'Gerando código QR...',
+  'connect.qr_load_failed': 'Não foi possível carregar o código QR',
   'connect.kick_title': 'Remover dispositivo',
   'connect.kick_message': 'Remover {{name}} da sala?',
   'connect.kick_yes': 'Remover',

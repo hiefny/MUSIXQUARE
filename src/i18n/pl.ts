@@ -302,6 +302,7 @@ const pl: Record<I18nKey, string> = {
   'connect.current_device': 'To urządzenie',
   'connect.no_session': 'Najpierw utwórz pokój',
   'connect.generating_qr': 'Generowanie kodu QR…',
+  'connect.qr_load_failed': 'Nie udało się wczytać kodu QR',
   'connect.kick_title': 'Wyrzuć urządzenie',
   'connect.kick_message': 'Wyrzucić {{name}} z pokoju?',
   'connect.kick_yes': 'Wyrzuć',

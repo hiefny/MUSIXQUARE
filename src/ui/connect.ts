@@ -9,6 +9,7 @@ import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
+import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { showDialog } from './dialog.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
 import { showToast } from './toast.ts';
@@ -162,20 +163,12 @@ async function generateQR(containerId: string): Promise<void> {
   const shouldRestoreInviteFocus = container.contains(document.activeElement);
 
   if (!sessionStarted || !sessionCode || !/^\d{6}$/.test(sessionCode)) {
-    const p = document.createElement('p');
-    p.className = 'qr-placeholder';
-    p.setAttribute('data-i18n', 'connect.no_session');
-    p.textContent = t('connect.no_session');
-    container.replaceChildren(p);
+    renderLocalizedPlaceholder(container, 'connect.no_session', 'qr-placeholder');
     renderSignalingRecoveryControls();
     return;
   }
 
-  const loadingP = document.createElement('p');
-  loadingP.className = 'qr-placeholder';
-  loadingP.setAttribute('data-i18n', 'connect.generating_qr');
-  loadingP.textContent = t('connect.generating_qr');
-  container.replaceChildren(loadingP);
+  renderLocalizedPlaceholder(container, 'connect.generating_qr', 'qr-placeholder');
   renderSignalingRecoveryControls();
 
   try {
@@ -259,11 +252,7 @@ async function generateQR(containerId: string): Promise<void> {
   } catch (e) {
     if (_qrGeneration.get(containerId) !== gen) return;
     log.warn('[Connect] QR generation failed', e);
-    const errP = document.createElement('p');
-    errP.className = 'qr-placeholder';
-    errP.setAttribute('data-i18n', 'connect.no_session');
-    errP.textContent = t('connect.no_session');
-    container.replaceChildren(errP);
+    renderLocalizedPlaceholder(container, 'connect.qr_load_failed', 'qr-placeholder');
     renderSignalingRecoveryControls();
   }
 }

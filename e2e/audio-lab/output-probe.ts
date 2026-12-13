@@ -54,6 +54,7 @@ interface Gate {
 
 interface Lab {
   ctx: AudioContext | null;
+  trackSource: AudioBufferSourceNode | null;
   ops: string[];
   starts: number;
   dialogShows: number;
@@ -110,6 +111,7 @@ async function instrument(page: Page, uiSounds: boolean): Promise<void> {
     };
     const lab: Lab = {
       ctx: null,
+      trackSource: null,
       ops: [],
       starts: 0,
       dialogShows: 0,
@@ -203,8 +205,10 @@ async function instrument(page: Page, uiSounds: boolean): Promise<void> {
       const start = source.start.bind(source);
       source.start = (...args: Parameters<AudioBufferSourceNode['start']>) => {
         start(...args);
-        if ((source.buffer?.duration ?? 0) > 1) lab.starts += 1;
-        else lab.ops.push(`${now()} tone`);
+        if ((source.buffer?.duration ?? 0) > 1) {
+          lab.trackSource = source;
+          lab.starts += 1;
+        } else lab.ops.push(`${now()} tone`);
       };
       return source;
     };
@@ -360,6 +364,24 @@ export async function releaseGates(page: Page): Promise<void> {
 export async function resumeFromPageScript(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await (window as unknown as LabWindow).__audioLab.ctx?.resume();
+  });
+}
+
+/** The browser delivers a real suspended statechange while the page stays visible. */
+export async function suspendFromPageScript(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const { ctx } = (window as unknown as LabWindow).__audioLab;
+    if (!ctx) throw new Error('no AudioContext captured');
+    await ctx.suspend();
+  });
+}
+
+/** Lose the track's output while the context and the source clock keep running. */
+export async function disconnectPlayingSource(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const { trackSource } = (window as unknown as LabWindow).__audioLab;
+    if (!trackSource) throw new Error('no track source captured');
+    trackSource.disconnect();
   });
 }
 

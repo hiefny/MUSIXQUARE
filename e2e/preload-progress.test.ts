@@ -97,6 +97,38 @@ function headerProgressBar(page: Page, name: string): Locator {
   return page.getByRole('progressbar', { name, exact: true });
 }
 
+async function expectTransferProgress(page: Page, name: string, percent: number): Promise<void> {
+  const text = page.locator('#header-loading-text');
+  await expect(text).toHaveText(`${name} ${percent}%`);
+  // The visible number must not also become part of the bar's accessible name.
+  await expect(headerProgressBar(page, name)).toHaveAttribute('aria-valuenow', String(percent));
+  const content = text.locator('.header-loading-text-content');
+  await expect(content).toBeVisible();
+  await expect
+    .poll(() =>
+      content.evaluate((node, suffix) => {
+        // A clamped status draws its number separately from its reader text.
+        const count = node.querySelector<HTMLElement>('.header-loading-text-count');
+        if (count) {
+          if (count.dataset.count?.trim() !== suffix) return false;
+          const box = node.getBoundingClientRect();
+          const number = count.getBoundingClientRect();
+          return (
+            number.width > 0 &&
+            number.left >= box.left - 0.5 &&
+            number.right <= box.right + 0.5 &&
+            number.top >= box.top - 0.5 &&
+            number.bottom <= box.bottom + 0.5
+          );
+        }
+        return (
+          node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1
+        );
+      }, `${percent}%`),
+    )
+    .toBe(true);
+}
+
 interface Box {
   x: number;
   y: number;
@@ -209,6 +241,7 @@ test('keeps promoted preload progress and waiting animation until the file is re
     // fill's full extent, never an empty one.
     const startName = `Preparing next track... (${FILE_NAME})`;
     await expect(text).toHaveText(startName);
+    await expect(text).not.toContainText('%');
     const indeterminate = headerProgressBar(page, startName);
     await expect(indeterminate).toBeAttached();
     await expect(indeterminate).not.toHaveAttribute('aria-valuenow');
@@ -221,13 +254,9 @@ test('keeps promoted preload progress and waiting animation until the file is re
     expectSameBox(barBox, fullExtent, 'indeterminate');
 
     await sendChunkRange(page, 0, 42);
-    await expect(text).toHaveText('Preparing next track...');
-    await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
     // 42 of 50 chunks, read as the holder's whole percent.
-    await expect(headerProgressBar(page, 'Preparing next track...')).toHaveAttribute(
-      'aria-valuenow',
-      '84',
-    );
+    await expectTransferProgress(page, 'Preparing next track...', 84);
+    await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
     // The fill grew; the bar's box did not.
     expect(await progressBarBox(headerProgressBar(page, 'Preparing next track...'))).toEqual(
       barBox,
@@ -245,13 +274,9 @@ test('keeps promoted preload progress and waiting animation until the file is re
       { queueItemId: NEXT, name: FILE_NAME },
     );
     await waitForState(page, 'playback.lifecycle', 'AWAITING_PRELOAD');
-    await expect(text).toHaveText('Finishing download...');
-    await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
     // The promoted load now reports through the default holder, at the same percent.
-    await expect(headerProgressBar(page, 'Finishing download...')).toHaveAttribute(
-      'aria-valuenow',
-      '84',
-    );
+    await expectTransferProgress(page, 'Finishing download...', 84);
+    await expect.poll(() => headerPercent(page)).toBeGreaterThan(83.5);
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
 
     // The loader's turning layer (src/ui/material-elastic-spinner.ts).
@@ -281,21 +306,22 @@ test('keeps promoted preload progress and waiting animation until the file is re
         }),
       )
       .toBeGreaterThan(animation.time + 150);
-    await expect(text).toHaveText('Finishing download...');
+    await expect(text).toHaveText('Finishing download... 84%');
 
     await sendChunkRange(page, 42, 45);
-    await expect(text).toHaveText('Finishing download...');
+    await expectTransferProgress(page, 'Finishing download...', 90);
     await expect.poll(() => headerPercent(page)).toBeGreaterThan(89.5);
     expect(await headerPercent(page)).toBeLessThanOrEqual(90.05);
-    await expect(headerProgressBar(page, 'Finishing download...')).toHaveAttribute(
-      'aria-valuenow',
-      '90',
-    );
     // A second value, the same box: still the fill's full extent.
     expect(await progressBarBox(headerProgressBar(page, 'Finishing download...'))).toEqual(barBox);
     expectSameBox(await headerFillExtent(page), fullExtent, 'fill extent at 90');
     await expect(page.locator('#play-btn')).toHaveAttribute('aria-busy', 'true');
     await page.screenshot({ path: testInfo.outputPath('promoted-preload-90-percent.png') });
+
+    // The compact landscape sidebar has room for two lines. The number must
+    // still fit when the status wraps after a rotation.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectTransferProgress(page, 'Finishing download...', 90);
 
     await sendChunkRange(page, 45, TOTAL_CHUNKS);
     await waitForFilePlaybackReady(page);

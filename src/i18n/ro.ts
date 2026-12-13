@@ -303,6 +303,7 @@ const ro: Record<I18nKey, string> = {
   'connect.current_device': 'Dispozitivul actual',
   'connect.no_session': 'Pornește mai întâi o sesiune',
   'connect.generating_qr': 'Se generează codul QR...',
+  'connect.qr_load_failed': 'Codul QR nu a putut fi încărcat',
   'connect.kick_title': 'Elimină dispozitivul',
   'connect.kick_message': 'Elimini dispozitivul {{name}} din sesiune?',
   'connect.kick_yes': 'Elimină',

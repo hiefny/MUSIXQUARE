@@ -300,6 +300,7 @@ const hu: Record<I18nKey, string> = {
   'connect.current_device': 'Ez az eszköz',
   'connect.no_session': 'Előbb indíts munkamenetet',
   'connect.generating_qr': 'QR-kód létrehozása...',
+  'connect.qr_load_failed': 'Nem sikerült betölteni a QR-kódot',
   'connect.kick_title': 'Eszköz eltávolítása',
   'connect.kick_message': 'Eltávolítod ezt a résztvevőt a munkamenetből: {{name}}?',
   'connect.kick_yes': 'Eltávolítás',

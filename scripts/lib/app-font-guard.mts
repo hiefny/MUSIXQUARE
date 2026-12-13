@@ -322,6 +322,10 @@ export function stackOrderProblems(stack: readonly string[]): string[] {
  * other rule that tells the two UIs apart, and on a recorded rule that is gone.
  */
 export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
+  '.playback-mode-note:lang(ko)':
+    'The translated YouTube and system audio notices balance lines in Korean and English. Korean also keeps words whole between spaces.',
+  '.playback-mode-note:lang(en)':
+    'The English notices balance the lines around the paired terms for role settings and audio effects. Other translations keep their normal wrapping.',
   'html:lang(ko) .setup-header-text h2':
     "the start screen's translated heading: only the Korean UI shows Korean words there, kept whole like the paragraph below it",
   'html:lang(ko) .header-loading-text-content':

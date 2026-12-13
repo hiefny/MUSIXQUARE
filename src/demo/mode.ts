@@ -5,6 +5,7 @@ import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { MSG } from '../core/constants.ts';
 import { t } from '../i18n/index.ts';
+import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { loadDemoFile } from '../player/decode.ts';
 import {
   getCurrentAudioBuffer,
@@ -1067,14 +1068,10 @@ async function renderDemoQRCode(code: string): Promise<void> {
   // code could clobber the placeholder set on the subsequent invalid call.
   const gen = ++_demoQrGeneration;
 
+  // Returning to the previous code must supersede an in-flight replacement.
+  _lastQrRenderedCode = null;
   if (!/^\d{6}$/.test(code)) {
-    const p = document.createElement('p');
-    p.className = 'demo-session-qr-placeholder';
-    p.textContent = t('connect.no_session');
-    container.replaceChildren(p);
-    // Placeholder is never cached: it must re-render on i18n changes, and
-    // the next valid code must always render.
-    _lastQrRenderedCode = null;
+    renderLocalizedPlaceholder(container, 'connect.no_session', 'demo-session-qr-placeholder');
     return;
   }
 
@@ -1099,7 +1096,9 @@ async function renderDemoQRCode(code: string): Promise<void> {
       svg.removeAttribute('height');
     }
   } catch (error) {
+    if (gen !== _demoQrGeneration) return;
     log.warn('[Demo] QR generation failed', error);
+    renderLocalizedPlaceholder(container, 'connect.qr_load_failed', 'demo-session-qr-placeholder');
   }
 }
 

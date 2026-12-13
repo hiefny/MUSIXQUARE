@@ -290,6 +290,7 @@ const zhHant: Record<I18nKey, string> = {
   'connect.current_device': '目前裝置',
   'connect.no_session': '請先建立房間',
   'connect.generating_qr': '正在產生 QR 碼…',
+  'connect.qr_load_failed': '無法載入 QR 碼',
   'connect.kick_title': '將裝置移出房間',
   'connect.kick_message': '要將 {{name}} 移出房間嗎？',
   'connect.kick_yes': '移出',

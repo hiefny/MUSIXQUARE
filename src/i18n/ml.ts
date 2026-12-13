@@ -297,6 +297,7 @@ const ml: Record<I18nKey, string> = {
   'connect.current_device': 'നിലവിലെ ഡിവൈസ്',
   'connect.no_session': 'ആദ്യം ഒരു സെഷൻ ആരംഭിക്കുക',
   'connect.generating_qr': 'QR കോഡ് സൃഷ്ടിക്കുന്നു...',
+  'connect.qr_load_failed': 'QR കോഡ് ലോഡ് ചെയ്യാനായില്ല',
   'connect.kick_title': 'ഡിവൈസ് പുറത്താക്കുക',
   'connect.kick_message': 'സെഷനിൽ നിന്ന് {{name}}-നെ നീക്കണോ?',
   'connect.kick_yes': 'പുറത്താക്കുക',

@@ -947,6 +947,7 @@ function openFileSelector(): void {
     showToast(t('toast.cant_select_file'));
     return;
   }
+  bus.emit('app:file-picker', 'open');
   input.click();
 }
 
@@ -1437,8 +1438,8 @@ export function initPlayerControls(): void {
   $on('btn-prev', 'click', () => {
     if (!isPlaybackModeSystemAudio()) bus.emit('playlist:prev-track');
   });
-  $on('play-btn', 'click', () => {
-    if (!isPlaybackModeSystemAudio()) bus.emit('player:toggle-play');
+  $on('play-btn', 'click', (event) => {
+    if (!isPlaybackModeSystemAudio()) bus.emit('player:toggle-play', event.isTrusted);
   });
   $on('btn-next', 'click', () => {
     if (!isPlaybackModeSystemAudio()) bus.emit('playlist:next-track');
@@ -1875,9 +1876,14 @@ export function initPlayerControls(): void {
   const fileInput = getUiElement<HTMLInputElement>('file-input');
   if (fileInput) {
     fileInput.accept = AUDIO_FILE_ACCEPT;
+    // The native picker can play a preview without ever hiding this page.
+    // Cancel leaves the source panel open, but also ends the audio handoff.
+    const pickerClosed = (): void => bus.emit('app:file-picker', 'close');
+    fileInput.addEventListener('cancel', pickerClosed, { signal: domSignal });
     fileInput.addEventListener(
       'change',
       (e) => {
+        pickerClosed();
         closeMediaSourcePopup();
         bus.emit('app:files-selected', (e.target as HTMLInputElement).files);
         (e.target as HTMLInputElement).value = '';
@@ -2128,10 +2134,23 @@ export function initPlayerControls(): void {
   });
 
   // Player actions
-  _busScope.on('player:toggle-play', () => {
+  _busScope.on('player:toggle-play', (trusted) => {
     // A PRO endpoint that is still preparing shows a spinner the pointer cannot
     // press; keep the keyboard path equally inert until media is ready.
     if (_proPlaybackTransitionLoading && getRoomContext().kind === 'pro') return;
+    if (
+      trusted &&
+      IS_IOS &&
+      !_playIconShowsPlaying &&
+      !_proPlaybackControlLoading &&
+      isPlaybackModeFile() &&
+      getState('playback.activity') === 'paused' &&
+      !isFilePipelineBusyForPlay() &&
+      !isProRoomTrackChangeIntentPending() &&
+      hasRoomCapability('playback.control')
+    ) {
+      bus.emit('audio:file-play-gesture');
+    }
     togglePlay({ displayedPlaying: _playIconShowsPlaying });
   });
 

@@ -298,6 +298,7 @@ const vi: Record<I18nKey, string> = {
   'connect.current_device': 'Thiết bị này',
   'connect.no_session': 'Hãy tạo phòng trước',
   'connect.generating_qr': 'Đang tạo mã QR...',
+  'connect.qr_load_failed': 'Không thể tải mã QR',
   'connect.kick_title': 'Mời thiết bị ra khỏi phòng',
   'connect.kick_message': 'Mời {{name}} ra khỏi phòng?',
   'connect.kick_yes': 'Mời ra',

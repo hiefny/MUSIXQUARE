@@ -75,7 +75,7 @@ import {
   clearPreviousTrackState,
   finalizeGuestFile,
 } from './decode.ts';
-import { showLoader, updateLoader, showToast } from '../ui/toast.ts';
+import { showLoader, showToast } from '../ui/toast.ts';
 import {
   createFileTrackMeta,
   isExternalOwner,
@@ -1177,10 +1177,9 @@ export function initPlayback(): void {
     }
   });
 
-  // Transfer progress: the header fill shows the percentage, not the words.
+  // Publish the received percentage with its label and fill in one render.
   bus.on('storage:transfer-progress', (progress, _total) => {
-    showLoader(true, t('transfer.receiving'));
-    updateLoader(progress);
+    showLoader(true, t('transfer.receiving'), undefined, { transferPercent: progress });
   });
 
   // Host: Send playback state to newly connected peer (late-join bootstrap)

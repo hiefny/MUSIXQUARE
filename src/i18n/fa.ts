@@ -296,6 +296,7 @@ const fa: Record<I18nKey, string> = {
   'connect.current_device': 'دستگاه فعلی',
   'connect.no_session': 'ابتدا یک جلسه شروع کنید',
   'connect.generating_qr': 'در حال ساخت کد QR...',
+  'connect.qr_load_failed': 'بارگذاری کد QR انجام نشد',
   'connect.kick_title': 'حذف دستگاه',
   'connect.kick_message': '{{name}} از جلسه حذف شود؟',
   'connect.kick_yes': 'حذف',

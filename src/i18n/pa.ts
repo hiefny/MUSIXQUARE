@@ -296,6 +296,7 @@ const pa: Record<I18nKey, string> = {
   'connect.current_device': 'ਮੌਜੂਦਾ ਡਿਵਾਈਸ',
   'connect.no_session': 'ਪਹਿਲਾਂ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ',
   'connect.generating_qr': 'QR ਕੋਡ ਬਣ ਰਿਹਾ ਹੈ...',
+  'connect.qr_load_failed': 'QR ਕੋਡ ਲੋਡ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ',
   'connect.kick_title': 'ਡਿਵਾਈਸ ਨੂੰ ਕੱਢੋ',
   'connect.kick_message': '{{name}} ਨੂੰ ਸੈਸ਼ਨ ਵਿੱਚੋਂ ਕੱਢਣਾ ਹੈ?',
   'connect.kick_yes': 'ਕੱਢੋ',

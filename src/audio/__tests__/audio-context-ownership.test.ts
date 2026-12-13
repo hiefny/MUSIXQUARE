@@ -36,6 +36,7 @@
  * and name the increment planned to change it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUDIO_CLOCK_SAMPLE_MS, AUDIO_RECOVERY_RESUME_DEADLINE_MS } from '../context-protocol.ts';
 import {
   FakeNativeAudioContext,
   fakeAudioContextConstructor,
@@ -54,6 +55,7 @@ const NO_ATTEMPT = { pending: false, current: false, gestureToken: 'none' };
 /** A committed attempt stays the active one until a newer attempt or a rebind. */
 const COMPLETED = { pending: false, current: true, gestureToken: 'none' };
 const QUIET_BUS = { needed: [], neededEvents: [], rejoins: [] };
+const BLOCKED_FILE = 'background-resume:context-not-running';
 
 type Orders = NonNullable<FakeNativeCallPlan['statechange']>;
 
@@ -183,6 +185,158 @@ async function parkInterruptedPlayback(o: Owners, fake: FakeNativeAudioContext):
   expect(fake.calls('resume')).toBe(1);
   return token!;
 }
+
+describe('RO-01 local-file picker interruption', () => {
+  it.each<[string, FakeNativeCallPlan]>([
+    ['is refused', { outcome: 'reject' }],
+    ['never settles', { outcome: 'never' }],
+    ['settles while still interrupted', { toState: 'unchanged' }],
+  ])('requests one gesture on the same file when automatic resume %s', async (_, plan) => {
+    const fake = new FakeNativeAudioContext().planResume(plan);
+    const o = await loadOwners(fake);
+    stageFilePlayback(o);
+    const bus = recordBus(o);
+    bind(o, fake);
+    expect(o.recovery.recheckInterruptedFileOutput()).toBe(false);
+    fake.transition('interrupted');
+    expect(o.recovery.recheckInterruptedFileOutput()).toBe(true);
+    expect(bus.needed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(AUDIO_RECOVERY_RESUME_DEADLINE_MS);
+    expect(bus.needed).toEqual([BLOCKED_FILE]);
+    expect(bus.neededEvents[0]).toMatchObject({ queueItemId: QUEUE_A });
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(true);
+    expect(o.recovery.recheckInterruptedFileOutput()).toBe(true);
+    expect(fake.calls('resume')).toBe(1);
+    expect(bus.needed).toEqual([BLOCKED_FILE]);
+    expect(bus.rejoins).toEqual([]);
+    const token = o.recovery.getPendingPlaybackScopeAttemptForGesture()!;
+    const resumed = o.recovery.beginPlaybackScopeRecoveryFromGesture();
+    expect(fake.calls('resume')).toBe(2);
+    const finished = o.recovery.finishPlaybackScopeRecoveryFromGesture(token, {
+      running: (await resumed).running,
+      isCurrent: () => bus.neededEvents[0]?.isCurrent?.() === true,
+    });
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS);
+    await expect(finished).resolves.toEqual({ kind: 'recovered', rejoinEmitted: true });
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
+    expect(bus.rejoins).toEqual(['audio-context-recovered']);
+  });
+
+  it.each([true, false])('verifies a late resume once (statechange %s)', async (statechange) => {
+    const fake = new FakeNativeAudioContext().planResume({ outcome: 'never' });
+    const o = await loadOwners(fake);
+    stageFilePlayback(o);
+    const bus = recordBus(o);
+    bind(o, fake);
+    fake.transition('suspended');
+    await vi.advanceTimersByTimeAsync(AUDIO_RECOVERY_RESUME_DEADLINE_MS);
+    fake.transition('running', { statechange });
+    expect(o.recovery.recheckInterruptedFileOutput()).toBe(true);
+    expect(o.recovery.recheckInterruptedFileOutput()).toBe(true);
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(true);
+    expect(bus.rejoins).toEqual([]);
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS);
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
+    expect(bus.needed).toEqual([BLOCKED_FILE]);
+    expect(bus.rejoins).toEqual(['audio-context-recovered']);
+    expect(fake.calls('resume')).toBe(1);
+  });
+
+  it.each(['advancing', 'frozen'])(
+    'checks a silent running transition on visible return after a hidden refusal (clock %s)',
+    async (clock) => {
+      const fake = new FakeNativeAudioContext();
+      const o = await loadOwners(fake);
+      stageFilePlayback(o);
+      const bus = recordBus(o);
+      bind(o, fake);
+      setVisibility('hidden');
+      const token = await parkInterruptedPlayback(o, fake);
+      if (clock === 'frozen') fake.freezeClock();
+      fake.transition('running', { statechange: false });
+      await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS * 2);
+      expect(bus).toEqual(QUIET_BUS);
+      setVisibility('visible');
+      expect(bus).toEqual(QUIET_BUS);
+      await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS * 2);
+      expect(fake.calls('resume')).toBe(1);
+      expect(playbackScope(o, token)).toEqual(clock === 'frozen' ? PARKED : COMPLETED);
+      expect(bus.needed).toEqual(clock === 'frozen' ? ['background-resume:clock-stalled'] : []);
+      expect(bus.rejoins).toEqual(clock === 'frozen' ? [] : ['audio-context-recovered']);
+    },
+  );
+
+  it.each(['advancing', 'frozen'])(
+    'checks a silent running transition before the automatic resume deadline (clock %s)',
+    async (clock) => {
+      const fake = new FakeNativeAudioContext().planResume({ toState: 'unchanged' });
+      const o = await loadOwners(fake);
+      stageFilePlayback(o);
+      const bus = recordBus(o);
+      bind(o, fake);
+      fake.transition('interrupted');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fake.state).toBe('interrupted');
+      if (clock === 'frozen') fake.freezeClock();
+      fake.transition('running', { statechange: false });
+      await vi.advanceTimersByTimeAsync(AUDIO_RECOVERY_RESUME_DEADLINE_MS);
+      expect(bus).toEqual(QUIET_BUS);
+      await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS * 2);
+      expect(fake.calls('resume')).toBe(1);
+      expect(bus.needed).toEqual(clock === 'frozen' ? ['background-resume:clock-stalled'] : []);
+      expect(bus.rejoins).toEqual(clock === 'frozen' ? [] : ['audio-context-recovered']);
+    },
+  );
+
+  it.each(['hidden', 'paused', 'replaced', 'missing'] as const)(
+    'keeps a blocked resume quiet for a %s file',
+    async (change) => {
+      const fake = new FakeNativeAudioContext().planResume({ outcome: 'never' });
+      const o = await loadOwners(fake);
+      stageFilePlayback(o);
+      if (change === 'missing') o.setState('files.current', null);
+      const bus = recordBus(o);
+      bind(o, fake);
+      fake.transition('interrupted');
+      if (change === 'hidden') setVisibility('hidden');
+      if (change === 'paused') o.setState('playback.activity', 'paused');
+      if (change === 'replaced') stageFilePlayback(o, QUEUE_B);
+      await vi.advanceTimersByTimeAsync(AUDIO_RECOVERY_RESUME_DEADLINE_MS);
+      expect(o.recovery.recheckInterruptedFileOutput()).toBe(false);
+      expect(bus).toEqual(QUIET_BUS);
+    },
+  );
+
+  it('does not offer a delayed gesture to a replacement buffer for the same item', async () => {
+    const fake = new FakeNativeAudioContext().planResume({ outcome: 'reject' });
+    const o = await loadOwners(fake);
+    stageFilePlayback(o);
+    const bus = recordBus(o);
+    bind(o, fake);
+    fake.transition('interrupted');
+    await vi.advanceTimersByTimeAsync(0);
+    o.playerState.setCurrentAudioBuffer({ duration: 32 } as AudioBuffer);
+    await vi.advanceTimersByTimeAsync(AUDIO_RECOVERY_RESUME_DEADLINE_MS);
+    expect(o.recovery.recheckInterruptedFileOutput()).toBe(false);
+    expect(bus).toEqual(QUIET_BUS);
+  });
+
+  it('uses the existing pending interruption on picker return without a second notice at the deadline', async () => {
+    const fake = new FakeNativeAudioContext().planResume({ outcome: 'reject' });
+    const o = await loadOwners(fake);
+    stageFilePlayback(o);
+    const bus = recordBus(o);
+    bind(o, fake);
+    fake.transition('interrupted');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bus.needed).toEqual([]);
+    expect(o.recovery.recheckInterruptedFileOutput()).toBe(true);
+    expect(bus.needed).toEqual([BLOCKED_FILE]);
+    await vi.advanceTimersByTimeAsync(AUDIO_RECOVERY_RESUME_DEADLINE_MS);
+    expect(bus.needed).toEqual([BLOCKED_FILE]);
+    expect(fake.calls('resume')).toBe(1);
+  });
+});
 
 /** Install media-session.ts on a stub navigator.mediaSession; returns its PLAY handler. */
 async function loadMediaSession(): Promise<() => void> {
@@ -657,7 +811,7 @@ describe('RO-01 gesture resume slower than the 750 ms deadline (fix lane G7)', (
       expect(bus.rejoins).toEqual(['audio-context-recovered']);
       expect(playbackScope(o, token)).toEqual(COMPLETED);
       expect(o.context.getPendingForegroundAudioContextClockHealthCheck()).toBeNull();
-      expect(bus.needed).toEqual([]);
+      expect(bus.needed).toEqual(cause === 'state-interruption' ? [BLOCKED_FILE] : []);
       // Proof only: the gesture's resume is the last native call.
       expect(fake.calls('resume')).toBe(resumesBefore + 1);
       expect(fake.calls('suspend')).toBe(cause === 'background-clock-stalled' ? 1 : 0);
@@ -720,7 +874,8 @@ describe('RO-01 gesture resume slower than the 750 ms deadline (fix lane G7)', (
       expect(playbackScope(o, token)).toEqual(COMPLETED);
       expect(requirement).toBeNull();
       expect(bus.rejoins).toEqual(['audio-context-recovered']);
-      expect(bus.needed).toEqual([]);
+      expect(bus.needed).toEqual([BLOCKED_FILE]);
+      expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
       expect(fake.calls('resume')).toBe(2);
       expect(fake.calls('suspend')).toBe(0);
     },
@@ -755,7 +910,7 @@ describe('RO-01 gesture resume slower than the 750 ms deadline (fix lane G7)', (
       expect(requirement?.attemptToken).toBe(token);
       expect(requirement?.isCurrent()).toBe(true);
       expect(bus.rejoins).toEqual([]);
-      expect(bus.needed).toEqual([]);
+      expect(bus.needed).toEqual(cause === 'state-interruption' ? [BLOCKED_FILE] : []);
     },
   );
 
@@ -786,7 +941,9 @@ describe('RO-01 gesture resume slower than the 750 ms deadline (fix lane G7)', (
       expect(fake.state).toBe('running');
       expect(playbackScope(o, token)).toEqual(NO_ATTEMPT);
       expect(clockRequirement(o)).toBeNull();
-      expect(bus).toEqual(QUIET_BUS);
+      expect(bus.rejoins).toEqual([]);
+      expect(bus.needed).toEqual(cause === 'state-interruption' ? [BLOCKED_FILE] : []);
+      if (cause === 'state-interruption') expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
       expect(fake.calls('resume')).toBe(resumesBefore + 1);
     },
   );
@@ -816,8 +973,11 @@ describe('RO-01 gesture resume slower than the 750 ms deadline (fix lane G7)', (
       // gesture. Before G7 nothing probed and nothing was asked.
       expect(fake.state).toBe('suspended');
       expect(playbackScope(o, token)).toEqual(PARKED);
-      expect(bus.needed).toEqual(['background-resume:clock-stalled']);
-      expect(bus.neededEvents[0]?.isCurrent?.()).toBe(true);
+      expect(bus.needed).toEqual([
+        ...(cause === 'state-interruption' ? [BLOCKED_FILE] : []),
+        'background-resume:clock-stalled',
+      ]);
+      expect(bus.neededEvents.at(-1)?.isCurrent?.()).toBe(true);
       expect(bus.rejoins).toEqual([]);
       expect(fake.calls('suspend')).toBe(suspendsBefore + 1);
     },

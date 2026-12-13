@@ -297,6 +297,7 @@ const kn: Record<I18nKey, string> = {
   'connect.current_device': 'ಪ್ರಸ್ತುತ ಸಾಧನ',
   'connect.no_session': 'ಮೊದಲು ಸೆಷನ್ ಪ್ರಾರಂಭಿಸಿ',
   'connect.generating_qr': 'QR ಕೋಡ್ ರಚಿಸಲಾಗುತ್ತಿದೆ...',
+  'connect.qr_load_failed': 'QR ಕೋಡ್ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
   'connect.kick_title': 'ಸಾಧನವನ್ನು ಹೊರಹಾಕಿ',
   'connect.kick_message': '{{name}} ಅವರನ್ನು ಸೆಷನ್‌ನಿಂದ ಹೊರಹಾಕಬೇಕೆ?',
   'connect.kick_yes': 'ಹೊರಹಾಕಿ',

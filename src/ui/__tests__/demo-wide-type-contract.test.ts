@@ -1,14 +1,8 @@
 // @vitest-environment node
 /**
- * The demo tour's two-column text takes the sizes of the app's text in the
- * same role (owner decision 2026-11-04, from pictures at 1920 and 1024 px):
- * the step title the desktop start carousel title's, the step copy the
- * carousel description's and the track names the playlist track name's.
- *
- * The carousel sizes are custom properties on #setup-overlay (css/desktop.css),
- * outside the demo overlay, so the demo writes the same values out. This test
- * keeps the two equal: a change to the start carousel fails here until the
- * demo follows or the owner parts them. The phone demo keeps its own sizes.
+ * Each demo subtitle follows the welcome carousel at the same viewport.
+ * The text below the QR stays at the empty playlist and chat size in every
+ * layout. The QR placeholder uses the same emphasis as other status labels.
  */
 import { readFileSync } from 'node:fs';
 import { parse as parseCss, type AtRule, type Node, type Root } from 'postcss';
@@ -41,7 +35,7 @@ function declarations(root: Root, selector: string, condition: string | null) {
   return values;
 }
 
-describe('demo tour text in the two-column layout', () => {
+describe('demo tour text across layouts', () => {
   const app = parseCss(readFileSync('css/style.css', 'utf8'));
   const desktop = parseCss(readFileSync('css/desktop.css', 'utf8'));
   const carousel = declarations(desktop, '#setup-overlay', DESKTOP);
@@ -52,10 +46,55 @@ describe('demo tour text in the two-column layout', () => {
     expect(twoColumnSize('.demo-step-copy h2')).toBe(carousel['--setup-ob-title']);
   });
 
-  it('gives the step copy the desktop start carousel description size', () => {
-    expect(carousel['--setup-ob-desc']).toBe('clamp(13px, 1.1vw, 15px)');
-    expect(twoColumnSize('.demo-step-copy p')).toBe(carousel['--setup-ob-desc']);
-    expect(twoColumnSize('.demo-step-body')).toBe(carousel['--setup-ob-desc']);
+  it('shares the carousel description size and line height on phones, tablets and desktops', () => {
+    for (const overlay of ['#setup-overlay', '#demo-overlay']) {
+      expect(declarations(app, overlay, TWO_COLUMNS)['--setup-ob-desc']).toBe(
+        'clamp(13px, 2.8vh, 15px)',
+      );
+      expect(declarations(desktop, overlay, DESKTOP)['--setup-ob-desc']).toBe(
+        'clamp(13px, 1.1vw, 15px)',
+      );
+    }
+    for (const selector of ['.ob-slide .ob-desc', '.demo-step-copy p']) {
+      expect(declarations(app, selector, null)).toMatchObject({
+        'font-size': '14px',
+        'line-height': '1.6',
+      });
+    }
+    for (const selector of ['.desktop-diagram-area .ob-slide .ob-desc', '.demo-step-copy p']) {
+      expect(declarations(app, selector, TWO_COLUMNS)).toMatchObject({
+        'font-size': 'var(--setup-ob-desc)',
+        'line-height': '1.5',
+      });
+    }
+  });
+
+  it('keeps session guidance in the same fixed body style as empty lists', () => {
+    for (const selector of ['.chat-empty', '.list-empty-state', '.demo-step-body']) {
+      expect(declarations(app, selector, null)).toMatchObject({
+        'font-size': '14px',
+        'font-weight': 'var(--font-weight-body)',
+        'line-height': '1.6',
+        color: 'var(--text-muted)',
+        'text-align': 'center',
+      });
+      expect(twoColumnSize(selector)).toBeUndefined();
+    }
+  });
+
+  it('uses the playback notice style for QR status labels in both views', () => {
+    for (const selector of [
+      '.playback-mode-note',
+      '.qr-placeholder',
+      '.demo-session-qr-placeholder',
+    ]) {
+      expect(declarations(app, selector, null)).toMatchObject({
+        'font-size': '14px',
+        'font-weight': 'var(--font-weight-label)',
+        color: 'var(--text-sub)',
+        'text-align': 'center',
+      });
+    }
   });
 
   it('gives the track names the playlist track name size', () => {
@@ -66,8 +105,6 @@ describe('demo tour text in the two-column layout', () => {
 
   it('keeps the phone demo sizes', () => {
     expect(declarations(app, '.demo-step-copy h2', null)['font-size']).toBe('22px');
-    expect(declarations(app, '.demo-step-copy p', null)['font-size']).toBe('14px');
-    expect(declarations(app, '.demo-step-body', null)['font-size']).toBe('14px');
     expect(declarations(app, '.demo-track-row strong', null)['font-size']).toBe('14px');
     expect(declarations(app, '.demo-step-copy h2', SMALL_PHONES)['font-size']).toBe('20px');
   });

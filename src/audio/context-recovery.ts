@@ -194,6 +194,8 @@ interface PlaybackScopeAttempt extends RecoveryAttemptBase<ContextResumeResult> 
   prepareTimedOut: boolean;
   notifyWhenPrepared: boolean;
   preparedNotificationSent: boolean;
+  /** A picker return and a refused automatic resume can describe the same interruption. */
+  blockedResumeReported: boolean;
   /**
    * A file attempt's own trusted gesture already met a clock still frozen
    * once, and the owner parked it again for one more tap (owner decision
@@ -326,6 +328,8 @@ interface AudioContextResumeRequest<Result> {
 interface AudioContextResumeFlight<Result> {
   /** Settles at the deadline, or when the native resume is refused. */
   readonly settled: Promise<Result>;
+  /** The same deadline stays available after an early native settlement. */
+  readonly deadline: Promise<void>;
   /** Until the running state promotes it, it is refused, or its owner drops it. */
   readonly active: () => boolean;
   /** The owner retired or replaced its attempt: the resume promotes nothing any more. */
@@ -837,11 +841,8 @@ function requestAudioContextResume<Result>(
     () => landRecoveryResume(entry),
     () => undefined,
   );
-  const settled = raceAudioRecoveryDeadline(
-    request.deadlineSlot,
-    nativeResume,
-    delay(AUDIO_RECOVERY_RESUME_DEADLINE_MS),
-  )
+  const deadline = delay(AUDIO_RECOVERY_RESUME_DEADLINE_MS);
+  const settled = raceAudioRecoveryDeadline(request.deadlineSlot, nativeResume, deadline)
     .then(() => {
       let outcome: 'running' | 'not-running' | 'lost' = 'lost';
       if (request.holds()) {
@@ -865,6 +866,7 @@ function requestAudioContextResume<Result>(
     });
   return {
     settled,
+    deadline,
     active: () => entry.active,
     drop: () => dropRecoveryResume(entry),
   };
@@ -1613,6 +1615,7 @@ function createPlaybackScopeAttempt(
     prepareTimedOut: false,
     notifyWhenPrepared: false,
     preparedNotificationSent: false,
+    blockedResumeReported: false,
     frozenTapReparked: false,
   };
   pendingPlaybackScopeAttempt = recovery;
@@ -1739,13 +1742,20 @@ async function prepareStalledPlaybackScopeAttempt(
   );
 }
 
-function emitUnhealthyRecovery(
-  recovery: PlaybackScopeAttempt,
-  reason: 'context-not-running' | 'clock-stalled',
-): void {
-  if (!ownsAttempt(recovery) || !identityStillCurrent(recovery.identity)) return;
+function reportBlockedResume(recovery: PlaybackScopeAttempt): void {
+  if (
+    recovery.blockedResumeReported ||
+    recovery.phase !== 'awaiting-resume' ||
+    document.visibilityState !== 'visible' ||
+    !isAudioContextPrepared(recovery.context) ||
+    !ownsAttempt(recovery) ||
+    !identityStillCurrent(recovery.identity)
+  ) {
+    return;
+  }
+  recovery.blockedResumeReported = true;
   bus.emit('audio:output-recovery-needed', {
-    reason,
+    reason: 'context-not-running',
     source: 'background-resume',
     queueItemId: recovery.identity.queueItemId,
     isCurrent: () => ownsAttempt(recovery) && identityStillCurrent(recovery.identity),
@@ -1799,7 +1809,7 @@ function scheduleAutomaticClockVerification(recovery: PlaybackScopeAttempt): voi
       }
       if (health.reason === 'not-running') {
         setAttemptPhase(recovery, 'awaiting-resume');
-        emitUnhealthyRecovery(recovery, 'context-not-running');
+        reportBlockedResume(recovery);
       }
       // `hidden` and `inconclusive` preserve the provisional token. The next
       // exact foreground/PLAY probe may resolve it; neither is proof of harm.
@@ -1881,19 +1891,6 @@ function resumeContext(
     setAttemptPhase(recovery, source === 'automatic' ? 'automatic-resuming' : 'gesture-resuming');
     recovery.clockVerified = false;
   }
-  const reportBlockedDemoResume = (): void => {
-    // Demo has no resident queue file, so its semantic interruption owner must
-    // surface a failed automatic resume instead of leaving the app inspector
-    // waiting on this pending attempt forever. Hidden attempts stay quiet.
-    if (
-      source === 'automatic' &&
-      recovery.identity.demoOutput &&
-      document.visibilityState === 'visible' &&
-      isAudioContextPrepared(recovery.context)
-    ) {
-      emitUnhealthyRecovery(recovery, 'context-not-running');
-    }
-  };
 
   // The one recovery resume (Phase 7 7B-5, C1-I12), with this
   // owner's step rules; a newer resume of the same attempt replaces an older
@@ -1922,13 +1919,29 @@ function resumeContext(
       ),
     landed: () => handleRetiredResumeLanding(recovery),
     result: (outcome) => {
-      reportBlockedDemoResume();
+      if (source === 'automatic' && recovery.identity.demoOutput) reportBlockedResume(recovery);
       return outcome === 'refused'
         ? { running: false, rejoinEmitted: false }
         : contextResumeResult(recovery);
     },
   });
   recovery.resume = flight;
+  // A native picker can interrupt playback without hiding the document. The
+  // inspector defers to this attempt, so only this owner can offer a gesture.
+  // WebKit can settle resume() before returning to running. Give that edge
+  // the rest of this same flight's budget before asking for a tap.
+  if (
+    source === 'automatic' &&
+    recovery.identity.mode === 'file' &&
+    captureLocalFileOutputIdentity()?.kind === 'queue-file'
+  ) {
+    Promise.all([flight.settled, flight.deadline])
+      .then(() => {
+        if (recovery.resume !== flight || verifySilentFileResume(recovery)) return;
+        reportBlockedResume(recovery);
+      })
+      .catch((error) => log.debug('[Audio] Interruption follow-up failed', error));
+  }
   const operation = flight.settled.finally(() => {
     if (recovery[slot] === operation) recovery[slot] = null;
   });
@@ -1991,6 +2004,45 @@ function observeRunningInterruption(): void {
   }
 }
 
+/** An early settlement may precede a switch to running with no statechange. */
+function verifySilentFileResume(recovery: PlaybackScopeAttempt): boolean {
+  if (
+    recovery.cause !== 'state-interruption' ||
+    recovery.phase !== 'awaiting-resume' ||
+    recovery.identity.mode !== 'file' ||
+    document.visibilityState !== 'visible' ||
+    String(recovery.context.state) !== 'running' ||
+    !ownsAttempt(recovery) ||
+    !identityStillCurrent(recovery.identity) ||
+    captureLocalFileOutputIdentity()?.kind !== 'queue-file'
+  ) {
+    return false;
+  }
+  observeRunningInterruption();
+  scheduleAutomaticClockVerification(recovery);
+  return true;
+}
+
+/**
+ * A file picker closed while a native interruption was pending. Its owner
+ * still has the only right to resume, verify and rejoin this output.
+ * False leaves a fresh inspection to the caller.
+ */
+export function recheckInterruptedFileOutput(): boolean {
+  const recovery = pendingPlaybackScopeAttempt;
+  if (!recovery || !ownsAttempt(recovery) || document.visibilityState !== 'visible') return false;
+  const identity = activePlaybackIdentity();
+  if (identity?.mode !== 'file' || !captureLocalFileOutputIdentity()) return false;
+  if (!identitiesEqual(recovery.identity, identity)) {
+    retirePlaybackScopeAttempt(recovery);
+    return false;
+  }
+  if (recovery.cause === 'state-interruption' && !verifySilentFileResume(recovery)) {
+    reportBlockedResume(recovery);
+  }
+  return true;
+}
+
 export function isPlaybackScopeAttemptCurrent(attemptToken: object): boolean {
   const recovery = activePlaybackScopeAttempt;
   return Boolean(
@@ -2023,6 +2075,7 @@ export function beginPlaybackScopeRecoveryFromGesture(): Promise<ContextResumeRe
     }
     return resumeContext(recovery, 'gesture');
   }
+  recovery.blockedResumeReported = false;
   if (String(recovery.context.state) === 'running') {
     setAttemptPhase(recovery, 'awaiting-clock-verification');
     recovery.clockVerified = false;
@@ -2889,8 +2942,18 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       retirePlaybackScopeAttempt(recovery);
     }
   };
-  const disposeDemoIdentityObservers = [
-    bus.on('player:buffer-changed', retireSupersededDemoOutput),
+  const disposeIdentityObservers = [
+    bus.on('player:buffer-changed', () => {
+      if (disposed || activeBindingToken !== bindingToken) return;
+      // A re-decode can replace a queue file's PCM without changing its
+      // resident or queue id. Retire that interruption instead of retaining
+      // the old buffer while a native promise is outstanding.
+      const recovery = pendingPlaybackScopeAttempt;
+      if (recovery?.identity.mode === 'file' && recovery.cause === 'state-interruption') {
+        retirePlaybackScopeAttempt(recovery);
+      }
+      retireSupersededDemoOutput();
+    }),
     bus.on('state:demo.active', retireSupersededDemoOutput),
     bus.on('state:demo.currentTrackIndex', retireSupersededDemoOutput),
     bus.on('state:playback.activity', retireSupersededDemoOutput),
@@ -2919,6 +2982,7 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       });
       return;
     }
+    if (verifySilentFileResume(recovery)) return;
     // Either cause: a running attempt that could not prove its clock while
     // hidden has no other prober on return (fix lane G7). A stalled attempt is
     // never resumed here; only its trusted gesture resumes it.
@@ -3181,7 +3245,7 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
 
   return () => {
     disposed = true;
-    for (const dispose of disposeDemoIdentityObservers) dispose();
+    for (const dispose of disposeIdentityObservers) dispose();
     if (foregroundHealthToken) {
       consumeForegroundAudioContextClockHealthCheck(foregroundHealthToken);
       foregroundHealthToken = null;

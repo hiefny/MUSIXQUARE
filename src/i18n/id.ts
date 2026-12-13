@@ -303,6 +303,7 @@ const id: Record<I18nKey, string> = {
   'connect.current_device': 'Perangkat ini',
   'connect.no_session': 'Buat ruang terlebih dahulu',
   'connect.generating_qr': 'Membuat kode QR...',
+  'connect.qr_load_failed': 'Kode QR tidak dapat dimuat',
   'connect.kick_title': 'Keluarkan perangkat',
   'connect.kick_message': 'Keluarkan {{name}} dari ruang?',
   'connect.kick_yes': 'Keluarkan',

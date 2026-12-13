@@ -56,7 +56,7 @@ function layerOf(node: Node): string | null {
   return null;
 }
 
-/** The rules whose selector is exactly `selector`, with their layer, condition and declarations. */
+/** Match a complete selector even when the rule is shared with the demo. */
 function rulesFor(root: Root, selector: string) {
   const found: {
     layer: string | null;
@@ -64,7 +64,7 @@ function rulesFor(root: Root, selector: string) {
     values: Record<string, string>;
   }[] = [];
   root.walkRules((rule) => {
-    if (rule.selector.replace(/\s+/gu, ' ').trim() !== selector) return;
+    if (!rule.selectors.some((part) => part.replace(/\s+/gu, ' ').trim() === selector)) return;
     const values: Record<string, string> = {};
     rule.each((child) => {
       if (child.type === 'decl') values[child.prop] = child.value;
@@ -153,16 +153,17 @@ describe('start screen text rules that drew nothing', () => {
     );
     expect(carriers).toEqual([]);
 
-    // The slide rule shares the base rule's layer and outranks it, and the
-    // desktop diagram area's rule sits in a later layer.
-    expect(rulesFor(app, '.ob-slide .ob-desc')).toEqual([
+    // Include shared typography rules and ignore the slide's fade transitions.
+    const sizesFor = (selector: string) =>
+      rulesFor(app, selector).filter(({ values }) => 'font-size' in values || 'font' in values);
+    expect(sizesFor('.ob-slide .ob-desc')).toEqual([
       expect.objectContaining({
         layer: 'base',
         condition: null,
         values: expect.objectContaining({ 'font-size': '14px' }),
       }),
     ]);
-    expect(rulesFor(app, '.desktop-diagram-area .ob-slide .ob-desc')).toEqual([
+    expect(sizesFor('.desktop-diagram-area .ob-slide .ob-desc')).toEqual([
       expect.objectContaining({
         layer: 'responsive',
         condition: '@media (min-width: 720px)',

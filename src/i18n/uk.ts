@@ -301,6 +301,7 @@ const uk: Record<I18nKey, string> = {
   'connect.current_device': 'Поточний пристрій',
   'connect.no_session': 'Спочатку почніть сеанс',
   'connect.generating_qr': 'Створення QR-коду...',
+  'connect.qr_load_failed': 'Не вдалося завантажити QR-код',
   'connect.kick_title': 'Вилучити пристрій',
   'connect.kick_message': 'Вилучити {{name}} із сеансу?',
   'connect.kick_yes': 'Вилучити',

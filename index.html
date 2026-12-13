@@ -1171,7 +1171,7 @@
          stylesheet. It runs after the boot splash so the splash never waits
          for it. The main SPA deliberately does not load third-party
          analytics. Source: browser/classic-runtime/bootstrap.ts -->
-    <script src="/bootstrap.js?cache=v862"></script>
+    <script src="/bootstrap.js?cache=v863"></script>
 
     <!-- Reveal body (toggles body.fouc-loaded) once style.css has parsed.
          Source: browser/classic-runtime/fouc-cleanup.ts -->
@@ -1650,7 +1650,7 @@
         </div>
       </div>
       <div class="tab-body tab-body-anchor" data-custom-scroll>
-        <div class="system-audio-playlist-note" id="system-audio-playlist-note">
+        <div class="playback-mode-note system-audio-playlist-note" id="system-audio-playlist-note">
           <span data-i18n="system_audio.sharing">Sharing System Audio</span>
         </div>
         <ul class="playlist-ul playlist-list" id="playlist-ui">
@@ -2184,12 +2184,12 @@
         <div class="settings-subtab-panel" id="settings-subtab-panel-audio" data-panel="audio">
           <!-- YouTube mode notice (shown only while PLAYING_YOUTUBE) -->
           <div
-            class="youtube-settings-note"
+            class="playback-mode-note youtube-settings-note"
             id="youtube-settings-note"
             role="note"
             data-i18n="help.youtube_no_effects"
           >
-            In YouTube mode, role settings and audio effects are unavailable.
+            In YouTube mode, role&nbsp;settings and audio&nbsp;effects are unavailable.
           </div>
 
           <!-- File-only role/effect controls are disabled while YouTube owns playback. -->

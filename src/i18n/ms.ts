@@ -305,6 +305,7 @@ const ms: Record<I18nKey, string> = {
   'connect.current_device': 'Peranti semasa',
   'connect.no_session': 'Mulakan sesi terlebih dahulu',
   'connect.generating_qr': 'Menjana kod QR...',
+  'connect.qr_load_failed': 'Kod QR tidak dapat dimuatkan',
   'connect.kick_title': 'Keluarkan peranti',
   'connect.kick_message': 'Keluarkan {{name}} daripada sesi?',
   'connect.kick_yes': 'Keluarkan',

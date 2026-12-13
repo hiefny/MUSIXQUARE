@@ -302,6 +302,7 @@ const nl: Record<I18nKey, string> = {
   'connect.current_device': 'Dit apparaat',
   'connect.no_session': 'Maak eerst een kamer',
   'connect.generating_qr': 'QR-code maken...',
+  'connect.qr_load_failed': 'De QR-code kon niet worden geladen',
   'connect.kick_title': 'Apparaat verwijderen',
   'connect.kick_message': '{{name}} uit de kamer verwijderen?',
   'connect.kick_yes': 'Verwijderen',

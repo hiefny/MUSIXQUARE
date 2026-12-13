@@ -296,6 +296,7 @@ const gu: Record<I18nKey, string> = {
   'connect.current_device': 'હાલનું ડિવાઇસ',
   'connect.no_session': 'પહેલા સત્ર શરૂ કરો',
   'connect.generating_qr': 'QR કોડ બની રહ્યો છે...',
+  'connect.qr_load_failed': 'QR કોડ લોડ કરી શકાયો નથી',
   'connect.kick_title': 'ડિવાઇસ દૂર કરો',
   'connect.kick_message': '{{name}} ને સત્રમાંથી દૂર કરવા છે?',
   'connect.kick_yes': 'દૂર કરો',

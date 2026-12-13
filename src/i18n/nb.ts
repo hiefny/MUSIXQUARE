@@ -302,6 +302,7 @@ const nb: Record<I18nKey, string> = {
   'connect.current_device': 'Denne enheten',
   'connect.no_session': 'Start en økt først',
   'connect.generating_qr': 'Oppretter QR-kode…',
+  'connect.qr_load_failed': 'Kunne ikke laste inn QR-koden',
   'connect.kick_title': 'Fjern enhet',
   'connect.kick_message': 'Vil du fjerne {{name}} fra økten?',
   'connect.kick_yes': 'Fjern',

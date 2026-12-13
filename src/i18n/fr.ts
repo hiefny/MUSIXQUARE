@@ -301,6 +301,7 @@ const fr: Record<I18nKey, string> = {
   'connect.current_device': 'Cet appareil',
   'connect.no_session': 'Créez d’abord un salon',
   'connect.generating_qr': 'Génération du code QR…',
+  'connect.qr_load_failed': 'Impossible de charger le code QR',
   'connect.kick_title': 'Expulser un appareil',
   'connect.kick_message': 'Expulser {{name}} du salon ?',
   'connect.kick_yes': 'Expulser',

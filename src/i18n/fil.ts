@@ -307,6 +307,7 @@ const fil: Record<I18nKey, string> = {
   'connect.current_device': 'Kasalukuyang device',
   'connect.no_session': 'Magsimula muna ng session',
   'connect.generating_qr': 'Ginagawa ang QR code...',
+  'connect.qr_load_failed': 'Hindi ma-load ang QR code',
   'connect.kick_title': 'Alisin ang device',
   'connect.kick_message': 'Alisin si {{name}} sa session?',
   'connect.kick_yes': 'Alisin',

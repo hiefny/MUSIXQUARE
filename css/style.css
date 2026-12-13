@@ -1668,8 +1668,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      compact sidebar, whose 155px rail cuts most translated status copy
      (owner decision 2026-12-06), and in the phone and wide header rows
      (owner request 2026-12-08). The lines sit in the middle of the box,
-     where one line sits. The header fill shows progress, so no status
-     carries a percent; only the upload statuses, PRO and Standard, count
+     where one line sits. File transfers also show their percent beside
+     the words. The upload statuses, PRO and Standard, count
      files: the PRO ones end in their count, and the Standard operator one
      names the file after it. */
   .header-loading-text-content {
@@ -2019,10 +2019,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: pre;
   }
 
-  /* Settings tab header follows the common tab header layout */
+  /* Playback and invitation status text. Keep the sync spinner independent. */
+  .playback-mode-note,
+  .youtube-sync-loading-overlay > span:not(.material-elastic-spinner),
+  .qr-placeholder,
+  .demo-session-qr-placeholder {
+    font-size: 14px;
+    font-weight: var(--font-weight-label);
+    text-align: center;
+  }
 
-  /* YouTube Together mode: lock/blur advanced Settings (keep Theme available) */
-  .youtube-settings-note {
+  /* The sync overlay keeps white text over the video. */
+  .playback-mode-note,
+  .qr-placeholder,
+  .demo-session-qr-placeholder {
+    color: var(--text-sub);
+  }
+
+  /* Both notices stay centered over the unavailable controls as they scroll. */
+  .playback-mode-note {
     display: none;
     position: sticky;
     top: 50%;
@@ -2030,17 +2045,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     z-index: 10;
     align-items: center;
     justify-content: center;
-    color: var(--text-sub);
-    font-size: 14px;
-    font-weight: var(--font-weight-label);
-    text-align: center;
     padding: 0 32px;
+    overflow-wrap: anywhere;
     pointer-events: none;
     height: 0;
     overflow: visible;
   }
 
-  body.mode-youtube #youtube-settings-note {
+  .playback-mode-note:lang(ko),
+  .playback-mode-note:lang(en) {
+    text-wrap: balance;
+  }
+
+  .playback-mode-note:lang(ko) {
+    word-break: keep-all;
+  }
+
+  body.mode-youtube .youtube-settings-note,
+  body.mode-system-audio .system-audio-playlist-note {
     display: flex;
   }
 
@@ -2048,18 +2070,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     position: relative;
   }
 
+  /* Only stacked settings have a divider directly above the zero-height note. */
+  @media (max-width: 1279.98px), (max-height: 719.98px) {
+    body.mode-youtube .settings-subtab-panel[data-panel='audio'] {
+      padding-top: 40px;
+    }
+  }
+
   .youtube-settings-disabled-wrap {
     position: relative;
   }
 
-  body.mode-youtube .youtube-settings-disabled-wrap {
+  body.mode-youtube .youtube-settings-disabled-wrap,
+  body.mode-system-audio #tab-playlist .playlist-list {
     filter: blur(7px) saturate(0.95);
     opacity: 0.5;
     pointer-events: none;
     transform: translateZ(0);
   }
 
-  html[data-theme='light'] body.mode-youtube .youtube-settings-disabled-wrap {
+  html[data-theme='light'] body.mode-youtube .youtube-settings-disabled-wrap,
+  html[data-theme='light'] body.mode-system-audio #tab-playlist .playlist-list {
     filter: blur(6px) saturate(0.95);
     opacity: 0.6;
   }
@@ -2332,10 +2363,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .youtube-sync-loading-overlay > span:not(.material-elastic-spinner) {
-    font-size: 15px;
-    font-weight: var(--font-weight-label);
     line-height: 1.5;
-    text-align: center;
   }
 
   .youtube-sync-loading-spinner {
@@ -5328,10 +5356,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .qr-placeholder {
-    font-size: 13px;
-    font-weight: var(--font-weight-label);
-    color: var(--text-sub);
-    text-align: center;
     padding: 32px 0;
   }
 
@@ -7824,8 +7848,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
+  /* The welcome slides and tour steps share the description below the title. */
+  .demo-step-copy p,
   .ob-slide .ob-desc {
     font-size: 14px;
+    font-weight: var(--font-weight-body);
     color: var(--text-sub);
     line-height: 1.6;
     word-break: keep-all;
@@ -8668,15 +8695,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     stroke: none;
   }
 
+  /* The message below the demo QR stays the same size as empty list hints. */
+  .chat-empty,
+  .list-empty-state,
+  .demo-step-body {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: var(--font-weight-body);
+    text-align: center;
+    line-height: 1.6;
+  }
+
   .chat-empty,
   .list-empty-state {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-muted);
-    font-size: 14px;
-    text-align: center;
-    line-height: 1.6;
     flex: 1;
   }
 
@@ -10806,19 +10840,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-step-copy p {
     margin: 6px 0 0;
-    font-size: 14px;
-    line-height: 1.5;
-    font-weight: var(--font-weight-body);
-    color: var(--text-sub);
-    word-break: keep-all;
   }
 
   .demo-step-body {
-    margin: 6px 0 0;
-    font-size: 14px;
-    line-height: 1.55;
-    font-weight: var(--font-weight-body);
-    color: var(--text-sub);
+    margin: 0;
     word-break: keep-all;
     white-space: pre-line;
   }
@@ -10838,7 +10863,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-session-content .demo-step-body {
     max-width: 420px;
-    margin-top: 0;
   }
 
   .demo-session-qr {
@@ -10864,9 +10888,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-session-qr-placeholder {
     margin: 0;
-    color: var(--text-muted);
-    font-size: 12px;
-    font-weight: var(--font-weight-label);
   }
 
   .demo-role-diagram {
@@ -11429,17 +11450,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       gap: clamp(14px, 2.4vh, 24px);
     }
 
-    /* The step title and copy take the desktop start carousel's title and
-       description sizes (--setup-ob-title and --setup-ob-desc in
-       css/desktop.css, scoped to #setup-overlay), and the track names the
-       playlist's .track-name size (demo-wide-type-contract.test.ts). */
+    /* Step titles follow the desktop carousel title. */
     .demo-step-copy h2 {
       font-size: clamp(22px, 2.2vw, 28px);
-    }
-
-    .demo-step-copy p,
-    .demo-step-body {
-      font-size: clamp(13px, 1.1vw, 15px);
     }
 
     .demo-session-qr {
@@ -12087,7 +12100,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --setup-icon-svg: clamp(28px, 6vh, 40px);
       --setup-slider-w: clamp(260px, 62vh, 500px);
       --setup-ob-title: clamp(20px, 4.5vh, 26px);
-      --setup-ob-desc: clamp(13px, 2.8vh, 15px);
       /* 1.5 × the title, less the viewport's 4px margin and the description's
          line spacing; the flex column does not collapse the two margins. */
       --setup-nav-mt: calc(var(--setup-ob-title) * 1.5 - 8px);
@@ -12095,6 +12107,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --setup-actions-top: 8px;
       --setup-actions-bottom: 16px;
       --setup-panel-bg: var(--surface-1);
+    }
+
+    #setup-overlay,
+    #demo-overlay {
+      --setup-ob-desc: clamp(13px, 2.8vh, 15px);
     }
   }
   .fullscreen-btn {
@@ -14354,6 +14371,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: calc(var(--setup-ob-title) * 0.54);
     }
 
+    .demo-step-copy p,
     .desktop-diagram-area .ob-slide .ob-desc {
       font-size: var(--setup-ob-desc);
       line-height: 1.5;

@@ -291,6 +291,7 @@ const zhHans: Record<I18nKey, string> = {
   'connect.current_device': '当前设备',
   'connect.no_session': '请先创建房间',
   'connect.generating_qr': '正在生成二维码...',
+  'connect.qr_load_failed': '无法加载二维码',
   'connect.kick_title': '移除设备',
   'connect.kick_message': '要将 {{name}} 从房间中移除吗？',
   'connect.kick_yes': '移除',

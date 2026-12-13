@@ -295,6 +295,7 @@ const te: Record<I18nKey, string> = {
   'connect.current_device': 'ఈ పరికరం',
   'connect.no_session': 'ముందుగా సెషన్‌ను ప్రారంభించండి',
   'connect.generating_qr': 'QR కోడ్ రూపొందుతోంది...',
+  'connect.qr_load_failed': 'QR కోడ్‌ను లోడ్ చేయలేకపోయాం',
   'connect.kick_title': 'పరికరాన్ని తొలగించు',
   'connect.kick_message': 'సెషన్ నుండి {{name}}ను తొలగించాలా?',
   'connect.kick_yes': 'తొలగించు',

@@ -1504,7 +1504,7 @@ export function handleFileStart(data: Record<string, unknown>, conn?: DataConnec
 
   startChunkWatchdog();
 
-  showLoader(true, t('transfer.receiving'));
+  showLoader(true, t('transfer.receiving'), undefined, { transferPercent: 0 });
 }
 
 // Preload has no resume protocol; store reconciliation below is intentionally

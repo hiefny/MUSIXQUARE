@@ -302,6 +302,7 @@ const ja: Record<I18nKey, string> = {
   'connect.current_device': 'このデバイス',
   'connect.no_session': '先にルームを作成してください',
   'connect.generating_qr': 'QRコードを生成中...',
+  'connect.qr_load_failed': 'QRコードを読み込めませんでした',
   'connect.kick_title': 'デバイスを退出させる',
   'connect.kick_message': '{{name}}をルームから退出させますか？',
   'connect.kick_yes': '退出させる',

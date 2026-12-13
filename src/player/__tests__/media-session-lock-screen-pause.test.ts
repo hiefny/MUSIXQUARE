@@ -108,9 +108,13 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
       fake.transition('interrupted');
       await vi.advanceTimersByTimeAsync(1_000);
       expect(playbackScope.view(o)).toEqual({ attempt: 'file', gesture: true });
+      // The automatic resume has already missed its deadline before PAUSE.
+      const beforePause = visibility === 'visible' ? ['background-resume:context-not-running'] : [];
+      expect(bus.needed).toEqual(beforePause);
 
       mediaSession.pause();
       await vi.advanceTimersByTimeAsync(1_000);
+      if (visibility === 'visible') expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
       expect(o.getState('playback.activity')).toBe('paused');
       expect(o.playerState.isLocalFilePaused()).toBe(true);
       // The hidden boundary armed the start's clock check; a visible
@@ -128,7 +132,7 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
       // stopped, so it can never prove its clock: the owner retires it and
       // arms the start's clock check in its place (the hidden boundary's
       // stays), and this one PLAY rejoins the room itself, which clears the
-      // local pause. No second PLAY, no dialog.
+      // local pause. No second PLAY or new dialog.
       expect(fake.ops.slice(before)).toEqual([
         'resume()',
         'statechange:running',
@@ -136,7 +140,7 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
       ]);
       expect(fake.state).toBe('running');
       expect(bus.rejoins).toEqual(['media-session-play']);
-      expect(bus.needed).toEqual([]);
+      expect(bus.needed).toEqual(beforePause);
       expect(router.resyncs()).toBe(1);
       expect(o.playerState.isLocalFilePaused()).toBe(false);
       expect(playbackScope.view(o)).toEqual({ attempt: 'none', gesture: false });
@@ -170,8 +174,10 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
     fake.planResume({ outcome: 'reject' });
     fake.transition('interrupted');
     await vi.advanceTimersByTimeAsync(1_000);
+    expect(bus.needed).toEqual(['background-resume:context-not-running']);
     mediaSession.pause();
     await vi.advanceTimersByTimeAsync(1_000);
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
 
     fake.freezeClock();
     mediaSession.play();
@@ -191,7 +197,8 @@ describe('Media Session lock-screen PAUSE then PLAY (C1-I5)', () => {
     await vi.advanceTimersByTimeAsync(500);
     await expect(first).resolves.toBe('prepared');
     expect(fake.state).toBe('suspended');
-    expect(bus.needed).toEqual([]);
+    expect(bus.needed).toEqual(['background-resume:context-not-running']);
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
   });
 
   it('with an OS interruption pending: a PAUSE while that PLAY resumes the context keeps the guest paused', async () => {

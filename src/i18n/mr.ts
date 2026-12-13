@@ -296,6 +296,7 @@ const mr: Record<I18nKey, string> = {
   'connect.current_device': 'सध्याचे डिव्हाइस',
   'connect.no_session': 'आधी सत्र सुरू करा',
   'connect.generating_qr': 'QR कोड तयार होत आहे...',
+  'connect.qr_load_failed': 'QR कोड लोड करता आला नाही',
   'connect.kick_title': 'डिव्हाइस काढा',
   'connect.kick_message': '{{name}} यांना सत्रातून काढायचे?',
   'connect.kick_yes': 'काढा',

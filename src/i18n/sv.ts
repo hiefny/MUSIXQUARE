@@ -304,6 +304,7 @@ const sv: Record<I18nKey, string> = {
   'connect.current_device': 'Den här enheten',
   'connect.no_session': 'Starta en session först',
   'connect.generating_qr': 'Skapar QR-kod…',
+  'connect.qr_load_failed': 'Det gick inte att läsa in QR-koden',
   'connect.kick_title': 'Ta bort enhet',
   'connect.kick_message': 'Ta bort {{name}} från sessionen?',
   'connect.kick_yes': 'Ta bort',

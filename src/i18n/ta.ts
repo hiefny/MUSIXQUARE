@@ -298,6 +298,7 @@ const ta: Record<I18nKey, string> = {
   'connect.current_device': 'இந்தச் சாதனம்',
   'connect.no_session': 'முதலில் ஓர் அமர்வைத் தொடங்கவும்',
   'connect.generating_qr': 'QR குறியீடு உருவாக்கப்படுகிறது...',
+  'connect.qr_load_failed': 'QR குறியீட்டை ஏற்ற முடியவில்லை',
   'connect.kick_title': 'சாதனத்தை நீக்கு',
   'connect.kick_message': 'அமர்விலிருந்து {{name}}-ஐ நீக்கவா?',
   'connect.kick_yes': 'நீக்கு',

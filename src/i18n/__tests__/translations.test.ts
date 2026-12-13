@@ -1450,12 +1450,9 @@ describe('Owner copy for App 9.0.852', () => {
   });
 });
 
-describe('Owner copy for App 9.0.855', () => {
-  // Owner 2026-12-06: the header status says what is happening and the header
-  // fill shows how far along it is, so the transfer statuses carry no percent.
-  // A percent in the words also changed their line count in the two-line
-  // landscape sidebar while it grew. (The PRO upload status keeps its file
-  // count; it is not one of these keys.)
+describe('Transfer labels for App 9.0.863', () => {
+  // The header adds the visible percentage from the same value as the fill.
+  // Translated labels stay number-free so it appears exactly once.
   const dictionaries = APP_DICTIONARIES as Readonly<Record<string, Record<string, string>>>;
   const STATUS_KEYS = [
     'transfer.download_finishing',

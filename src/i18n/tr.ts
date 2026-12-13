@@ -297,6 +297,7 @@ const tr: Record<I18nKey, string> = {
   'connect.current_device': 'Bu cihaz',
   'connect.no_session': 'Önce bir oda oluştur',
   'connect.generating_qr': 'QR kodu oluşturuluyor...',
+  'connect.qr_load_failed': 'QR kodu yüklenemedi',
   'connect.kick_title': 'Cihazı odadan çıkar',
   'connect.kick_message': '{{name}} odadan çıkarılsın mı?',
   'connect.kick_yes': 'Çıkar',

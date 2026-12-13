@@ -297,6 +297,7 @@ const bn: Record<I18nKey, string> = {
   'connect.current_device': 'এই ডিভাইস',
   'connect.no_session': 'আগে একটি সেশন শুরু করুন',
   'connect.generating_qr': 'QR কোড তৈরি হচ্ছে...',
+  'connect.qr_load_failed': 'QR কোড লোড করা যায়নি',
   'connect.kick_title': 'ডিভাইস সরান',
   'connect.kick_message': 'সেশন থেকে {{name}}-কে সরাবেন?',
   'connect.kick_yes': 'সরান',

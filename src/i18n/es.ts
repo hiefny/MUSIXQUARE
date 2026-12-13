@@ -303,6 +303,7 @@ const es: Record<I18nKey, string> = {
   'connect.current_device': 'Este dispositivo',
   'connect.no_session': 'Crea una sala primero',
   'connect.generating_qr': 'Generando código QR...',
+  'connect.qr_load_failed': 'No se pudo cargar el código QR',
   'connect.kick_title': 'Expulsar dispositivo',
   'connect.kick_message': '¿Expulsar a {{name}} de la sala?',
   'connect.kick_yes': 'Expulsar',

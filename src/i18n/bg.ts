@@ -301,6 +301,7 @@ const bg: Record<I18nKey, string> = {
   'connect.current_device': 'Текущо устройство',
   'connect.no_session': 'Първо стартирай сесия',
   'connect.generating_qr': 'Генериране на QR код...',
+  'connect.qr_load_failed': 'QR кодът не можа да се зареди',
   'connect.kick_title': 'Премахване на устройство',
   'connect.kick_message': 'Да премахнем ли {{name}} от сесията?',
   'connect.kick_yes': 'Премахване',

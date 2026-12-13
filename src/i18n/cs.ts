@@ -300,6 +300,7 @@ const cs: Record<I18nKey, string> = {
   'connect.current_device': 'Toto zařízení',
   'connect.no_session': 'Nejprve spusťte relaci',
   'connect.generating_qr': 'Generuje se QR kód...',
+  'connect.qr_load_failed': 'QR kód se nepodařilo načíst',
   'connect.kick_title': 'Odebrat zařízení',
   'connect.kick_message': 'Odebrat {{name}} z relace?',
   'connect.kick_yes': 'Odebrat',

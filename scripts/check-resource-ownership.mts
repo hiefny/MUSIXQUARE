@@ -811,7 +811,10 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
   ],
   [
     'src/player/playback.ts',
-    { count: 8, reason: "guest wait, request and receive of the current track's file" },
+    {
+      count: 7,
+      reason: 'guest wait, request and receive with one write for the label and progress',
+    },
   ],
   [
     'src/share/remote-share.ts',
@@ -820,9 +823,9 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
   [
     'src/storage/preload.ts',
     {
-      count: 4,
+      count: 3,
       reason:
-        'PLAY of a preloaded track: the awaited receive (its ID is undefined when awaited) and ' +
+        'PLAY of a preloaded track: one write for the awaited receive label and progress and ' +
         'the request fallback; a background receive is named',
     },
   ],

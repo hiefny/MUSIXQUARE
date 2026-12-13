@@ -84,7 +84,13 @@ own rejoin (Decision 4).
    one listener calls, in a fixed order whatever arrived first, the binding
    (`bindAudioContextStateDispatch`), the lease, the fence and the recovery resumes' promotion
    (either owner's since 7B-5); fixing the order is itself a behaviour change, recorded with 7B-4.
-4. **A gesture resume is synchronous inside the activation callback.** No `await` precedes native
+4. **A gesture resume is synchronous inside the activation callback.** Since App 9.0.863 a
+   trusted Play on a paused iOS queue file reuses the dialog's media primer before transport
+   starts. It requests one local clock check after the source starts, with no delay to PLAY.
+   A visible picker return checks that same file and source through the return inspector, or
+   leaves a pending interruption to the owner. Its existing resume deadline also allows the
+   owner to request a tap for a queue file still blocked on a visible page. A late verified
+   resume withdraws a stale dialog before a tap. No `await` precedes native
    `resume()` on a gesture path (the recovery dialog's button, a lock-screen PLAY, the start tap),
    so the call keeps the transient activation. A running-but-frozen context is suspended before
    the dialog shows, so the button never spends its activation awaiting `suspend()`. Since 7B-5 one

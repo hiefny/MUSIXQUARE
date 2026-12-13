@@ -293,6 +293,7 @@ const ar: Record<I18nKey, string> = {
   'connect.current_device': 'الجهاز الحالي',
   'connect.no_session': 'ابدأ جلسة أولًا',
   'connect.generating_qr': 'جارٍ إنشاء رمز QR...',
+  'connect.qr_load_failed': 'تعذّر تحميل رمز QR',
   'connect.kick_title': 'إزالة جهاز',
   'connect.kick_message': 'هل تريد إزالة {{name}} من الجلسة؟',
   'connect.kick_yes': 'إزالة',

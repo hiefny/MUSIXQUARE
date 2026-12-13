@@ -301,6 +301,7 @@ const ru: Record<I18nKey, string> = {
   'connect.current_device': 'Это устройство',
   'connect.no_session': 'Сначала создайте комнату',
   'connect.generating_qr': 'Генерация QR-кода...',
+  'connect.qr_load_failed': 'Не удалось загрузить QR-код',
   'connect.kick_title': 'Исключить устройство',
   'connect.kick_message': 'Исключить {{name}} из комнаты?',
   'connect.kick_yes': 'Исключить',

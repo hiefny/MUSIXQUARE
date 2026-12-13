@@ -116,6 +116,38 @@ describe('demo playback sync bootstrap', () => {
     vi.useRealTimers();
   });
 
+  it('clears a failed demo QR and ignores stale failures after the code changes', async () => {
+    const container = document.createElement('div');
+    container.id = 'demo-session-qr';
+    document.body.append(container);
+    const qr = (await import('qrcode')).default;
+    const encode = vi.spyOn(qr, 'toString');
+    try {
+      setState('network.sessionCode', '123456');
+      await vi.dynamicImportSettled();
+      expect(container.querySelector('svg')).not.toBeNull();
+
+      encode.mockRejectedValueOnce(new Error('QR unavailable'));
+      setState('network.sessionCode', '234567');
+      await vi.dynamicImportSettled();
+      expect(container.querySelector('svg')).toBeNull();
+      expect(container.firstElementChild?.getAttribute('data-i18n')).toBe('connect.qr_load_failed');
+
+      setState('network.sessionCode', '123456');
+      await vi.dynamicImportSettled();
+      expect(container.querySelector('svg')).not.toBeNull();
+
+      encode.mockRejectedValueOnce(new Error('Old QR unavailable'));
+      setState('network.sessionCode', '234567');
+      setState('network.sessionCode', '');
+      await vi.dynamicImportSettled();
+      expect(container.firstElementChild?.getAttribute('data-i18n')).toBe('connect.no_session');
+    } finally {
+      encode.mockRestore();
+      container.remove();
+    }
+  });
+
   it('compensates late demo play delivery by the time since the shared start', async () => {
     const hostConn = { open: true, peer: 'host-1' } as DataConnection;
     const immediateSync = vi.fn();

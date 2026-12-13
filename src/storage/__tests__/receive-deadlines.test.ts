@@ -114,7 +114,7 @@ afterEach(() => {
 });
 
 describe('guest receive deadlines', () => {
-  it('opens a receive with the status words only; the header fill carries the percentage', async () => {
+  it('opens a receive at zero percent even after an earlier load', async () => {
     enterRoute('local', 7);
     await handleFilePrepare(prepareMsg(7), conn);
     vi.mocked(showLoader).mockClear();
@@ -131,7 +131,9 @@ describe('guest receive deadlines', () => {
       conn,
     );
 
-    expect(showLoader).toHaveBeenLastCalledWith(true, 'transfer.receiving');
+    expect(showLoader).toHaveBeenLastCalledWith(true, 'transfer.receiving', undefined, {
+      transferPercent: 0,
+    });
   });
 
   it('gives every connection type except remote the local deadline', () => {

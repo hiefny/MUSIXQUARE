@@ -989,6 +989,8 @@ describe('the background output inspection beside these owners (real owners)', (
     fake.transition('suspended');
     await vi.advanceTimersByTimeAsync(1_000);
     expect(fake.state).toBe('suspended');
+    expect(bus.needed).toEqual(['background-resume:context-not-running']);
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(true);
 
     // It answers at once, without a clock sample.
     const inspection = track(health.inspectBackgroundFileOutput());
@@ -1010,7 +1012,8 @@ describe('the background output inspection beside these owners (real owners)', (
       'statechange:running',
     ]);
     expect(bus.rejoins).toEqual(['audio-context-recovered']);
-    expect(bus.needed).toEqual([]);
+    expect(bus.needed).toEqual(['background-resume:context-not-running']);
+    expect(bus.neededEvents[0]?.isCurrent?.()).toBe(false);
   });
 
   it('does not adopt a semantic recovery that appears during its foreground probe', async () => {

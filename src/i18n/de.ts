@@ -303,6 +303,7 @@ const de: Record<I18nKey, string> = {
   'connect.current_device': 'Dieses Gerät',
   'connect.no_session': 'Starte zuerst einen Raum',
   'connect.generating_qr': 'QR-Code wird erstellt...',
+  'connect.qr_load_failed': 'QR-Code konnte nicht geladen werden',
   'connect.kick_title': 'Gerät entfernen',
   'connect.kick_message': '{{name}} aus dem Raum entfernen?',
   'connect.kick_yes': 'Entfernen',

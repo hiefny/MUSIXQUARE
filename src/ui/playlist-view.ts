@@ -551,6 +551,23 @@ function scheduleSubPlaylistBatch(
   _subPlaylistRenderFrames.add(frame);
 }
 
+function syncDeferredLoadHint(subUl: HTMLUListElement, show: boolean): void {
+  const existing = subUl.querySelector('.sub-track-item.loading');
+  if (!show) {
+    existing?.remove();
+    return;
+  }
+  if (existing) return;
+
+  const hintItem = document.createElement('li');
+  hintItem.className = 'sub-track-item loading';
+  const hint = document.createElement('span');
+  hint.className = 'sub-name';
+  hint.textContent = t('playlist.deferred_load_hint');
+  hintItem.appendChild(hint);
+  subUl.appendChild(hintItem);
+}
+
 function appendSubPlaylist(
   entry: HTMLLIElement,
   item: PlaylistItem,
@@ -566,7 +583,9 @@ function appendSubPlaylist(
   subUl.dataset.queueItemId = item.queueItemId;
   const subData = getPlaylistSubItems(item);
 
-  if (subData?.ids) {
+  // A timeout records loadError on an empty ID list. Real tracks take
+  // precedence if they arrive after that timeout.
+  if (subData?.ids.length) {
     const ids = subData.ids;
     subUl.dataset.renderState = 'items';
     subUl.dataset.itemCount = String(ids.length);
@@ -588,14 +607,8 @@ function appendSubPlaylist(
     }
     subUl.appendChild(fragment);
 
-    if (ids.length <= 1 && !subData.manifestComplete) {
-      const hintItem = document.createElement('li');
-      hintItem.className = 'sub-track-item loading';
-      const hint = document.createElement('span');
-      hint.className = 'sub-name';
-      hint.textContent = t('playlist.deferred_load_hint');
-      hintItem.replaceChildren(hint);
-      subUl.appendChild(hintItem);
+    if (ids.length === 1) {
+      syncDeferredLoadHint(subUl, !subData.manifestComplete);
     } else if (initialEnd < ids.length) {
       subUl.setAttribute('aria-busy', 'true');
       scheduleSubPlaylistBatch(
@@ -632,7 +645,7 @@ function appendSubPlaylist(
 /**
  * Title fetches arrive one or a small batch at a time. Rebuilding a 5,000-row
  * playlist for each title creates quadratic DOM work. If the ID manifest is
- * unchanged, patch only mounted labels and let progressive batches read the
+ * unchanged, patch mounted labels and let progressive batches read the
  * latest titles when they are created.
  */
 function patchRenderedSubPlaylistTitles(list: HTMLElement): boolean {
@@ -655,6 +668,9 @@ function patchRenderedSubPlaylistTitles(list: HTMLElement): boolean {
       }
       _renderedSubPlaylistIds.set(subUl, latest.ids);
     }
+
+    // A single-video list can become complete without changing its ID or title.
+    if (latest.ids.length === 1) syncDeferredLoadHint(subUl, !latest.manifestComplete);
 
     for (const row of subUl.querySelectorAll<HTMLElement>(
       '.sub-track-item[data-sub-index][data-video-id]',

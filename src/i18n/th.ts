@@ -290,6 +290,7 @@ const th: Record<I18nKey, string> = {
   'connect.current_device': 'อุปกรณ์นี้',
   'connect.no_session': 'สร้างห้องก่อน',
   'connect.generating_qr': 'กำลังสร้างรหัส QR...',
+  'connect.qr_load_failed': 'ไม่สามารถโหลดรหัส QR ได้',
   'connect.kick_title': 'นำอุปกรณ์ออก',
   'connect.kick_message': 'ต้องการนำ {{name}} ออกจากห้องหรือไม่?',
   'connect.kick_yes': 'นำออก',

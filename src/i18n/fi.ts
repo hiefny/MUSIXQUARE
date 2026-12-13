@@ -300,6 +300,7 @@ const fi: Record<I18nKey, string> = {
   'connect.current_device': 'Tämä laite',
   'connect.no_session': 'Aloita ensin istunto',
   'connect.generating_qr': 'Luodaan QR-koodia…',
+  'connect.qr_load_failed': 'QR-koodia ei voitu ladata',
   'connect.kick_title': 'Poista laite',
   'connect.kick_message': 'Poistetaanko {{name}} istunnosta?',
   'connect.kick_yes': 'Poista',

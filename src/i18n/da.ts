@@ -300,6 +300,7 @@ const da: Record<I18nKey, string> = {
   'connect.current_device': 'Denne enhed',
   'connect.no_session': 'Start først en session',
   'connect.generating_qr': 'Opretter QR-kode…',
+  'connect.qr_load_failed': 'Kunne ikke indlæse QR-koden',
   'connect.kick_title': 'Fjern enhed',
   'connect.kick_message': 'Fjern {{name}} fra sessionen?',
   'connect.kick_yes': 'Fjern',

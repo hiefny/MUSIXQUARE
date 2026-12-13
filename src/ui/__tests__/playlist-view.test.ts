@@ -14,7 +14,7 @@ import { setLanguageMode, t } from '../../i18n/index.ts';
 import { initPlaylistView, updatePlaylistUI } from '../playlist-view.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../material-elastic-spinner.ts';
 import { safeSend } from '../../network/peer.ts';
-import { updateSubItemTitle } from '../../youtube/_state.ts';
+import { updateSubItemIds, updateSubItemTitle } from '../../youtube/_state.ts';
 import { ProRoomUploadQueue } from '../../pro-room/upload-queue.ts';
 import { setActiveProRoomUploadQueue } from '../../pro-room/active-upload-queue.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
@@ -1516,6 +1516,73 @@ describe('playlist queue identity rendering and actions', () => {
           (record) => record.target === chevron && !hasClass(record.oldValue, 'active'),
         ),
       ).toHaveLength(1);
+    });
+
+    it('distinguishes waiting, timeout, retry and late tracks when the playlist has no IDs', async () => {
+      const items = sampleItems();
+      items[1] = { ...items[1]!, isExpanded: false };
+      setState('playlist.items', items);
+      setState('youtube.subItemsMap', {});
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+
+      const subList = () => revealOf(YT_B)?.querySelector<HTMLElement>('.sub-playlist');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        chevronOf(YT_B).click();
+        expect(subList()?.dataset.renderState).toBe('loading');
+        expect(subList()?.textContent).toBe(t('playlist.loading_info'));
+
+        vi.runOnlyPendingTimers();
+        await nextAnimationFrame();
+        expect(getState('youtube.subItemsMap').PL_TEST).toMatchObject({ ids: [], loadError: true });
+        expect(subList()?.dataset.renderState).toBe('error');
+        expect(subList()?.textContent).toBe(t('playlist.sub_load_failed'));
+
+        chevronOf(YT_B).click();
+        chevronOf(YT_B).click();
+        expect(subList()?.dataset.renderState).toBe('loading');
+        expect(subList()?.textContent).toBe('불러오는 중...');
+
+        vi.runOnlyPendingTimers();
+        await nextAnimationFrame();
+        expect(subList()?.dataset.renderState).toBe('error');
+        setState('youtube.subItemsMap', {
+          PL_TEST: { ids: ['video-a'], titles: ['First'], loadError: true, manifestComplete: true },
+        });
+        await nextAnimationFrame();
+        expect(subList()?.dataset.renderState).toBe('items');
+        expect(subList()?.querySelector('.sub-name')?.textContent).toBe('First');
+        expect(subList()?.querySelector('.loading, .error')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps the play-to-load hint for a partial list with one known video', () => {
+      setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['First'] } });
+      updatePlaylistUI();
+      const list = revealOf(YT_B)?.querySelector('.sub-playlist');
+      expect(list?.querySelectorAll('[data-sub-index]')).toHaveLength(1);
+      expect(list?.querySelector('.loading')?.textContent).toBe(t('playlist.deferred_load_hint'));
+    });
+
+    it('removes the hint in place when the first video turns out to be the entire list', async () => {
+      setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['First'] } });
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      const list = revealOf(YT_B)!.querySelector('.sub-playlist')!;
+      const row = list.querySelector('[data-sub-index="0"]')!;
+      expect(list.querySelector('.loading')?.textContent).toBe(t('playlist.deferred_load_hint'));
+
+      updateSubItemTitle('PL_TEST', 0, 'Resolved title');
+      expect(list.querySelectorAll('.loading')).toHaveLength(1);
+      updateSubItemIds('PL_TEST', ['video-a'], { manifestComplete: true });
+      await nextAnimationFrame();
+
+      expect(revealOf(YT_B)?.querySelector('[data-sub-index="0"]')).toBe(row);
+      expect(row.querySelector('.sub-name')?.textContent).toBe('Resolved title');
+      expect(list.querySelector('.loading')).toBeNull();
     });
 
     it('opens a list whose tracks land while it opens without rebuilding it a frame later', async () => {

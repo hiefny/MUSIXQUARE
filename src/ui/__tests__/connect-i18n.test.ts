@@ -949,6 +949,31 @@ describe('connect signaling health status', () => {
 });
 
 describe('connect i18n refresh', () => {
+  it('keeps QR failures distinct from missing sessions in both invite panels', async () => {
+    const qr = (await import('qrcode')).default;
+    const encode = vi.spyOn(qr, 'toString').mockRejectedValue(new Error('QR unavailable'));
+    const messages = () =>
+      Array.from(document.querySelectorAll('.qr-placeholder'), (el) => el.textContent);
+    try {
+      setState('network.appRole', 'host');
+      setState('network.sessionCode', '123456');
+      initConnect();
+      expect(messages()).toEqual(Array(2).fill('세션을 먼저 시작하세요'));
+      setState('setup.sessionStarted', true);
+      expect(messages()).toEqual(Array(2).fill('QR 코드 생성 중...'));
+      await vi.dynamicImportSettled();
+      expect(messages()).toEqual(Array(2).fill('QR 코드를 불러올 수 없어요'));
+      setLanguageMode('en');
+      expect(messages()).toEqual(Array(2).fill("Couldn't load the QR code"));
+    } finally {
+      encode.mockRestore();
+    }
+    bus.emit('ui:connect-tab-opened');
+    await vi.dynamicImportSettled();
+    expect(document.querySelectorAll('.qr-svg')).toHaveLength(2);
+    expect(messages()).toEqual([]);
+  });
+
   it('keeps generated QR placeholders translatable', () => {
     initConnect();
 

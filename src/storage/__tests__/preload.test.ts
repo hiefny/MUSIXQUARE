@@ -1547,19 +1547,19 @@ describe('PLAY_PRELOADED receiving progress', () => {
   it('promotes the existing 84% prefix and keeps the foreground progress moving', async () => {
     const toast = await import('../../ui/toast.ts');
     const show = vi.spyOn(toast, 'showLoader');
-    const update = vi.spyOn(toast, 'updateLoader');
     const { ramContiguousCount, ramReadChunk } = await import('../ramstore.ts');
     const usePreloaded = vi.fn();
     bus.on('storage:use-preloaded', usePreloaded);
     await receiveTo84Percent();
 
-    expect(update).toHaveBeenLastCalledWith(84, 'preload-receive');
+    expect(show).toHaveBeenLastCalledWith(true, 'Preparing next track...', 'preload-receive', {
+      transferPercent: 84,
+    });
     expect(ramContiguousCount(Q1, true, sessionId)).toBe(21);
     const firstChunk = await ramReadChunk(Q1, true, sessionId, 0);
     expect(firstChunk).toEqual(new Uint8Array(CHUNK_SIZE).fill(1));
     const sessionBeforePromotion = getState('preload.sessionState').get(sessionId);
     show.mockClear();
-    update.mockClear();
     storageMocks.postCommand.mockClear();
 
     await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'next.mp3' }, hostConn);
@@ -1567,10 +1567,11 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
     expect(getState('preload.sessionState').get(sessionId)).toBe(sessionBeforePromotion);
     expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'next.mp3', sessionId);
-    expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined);
-    expect(update).toHaveBeenLastCalledWith(84, undefined);
+    expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined, {
+      transferPercent: 84,
+    });
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download...',
+      'Finishing download... 84%',
     );
     expect(storageMocks.postCommand).not.toHaveBeenCalled();
 
@@ -1581,10 +1582,11 @@ describe('PLAY_PRELOADED receiving progress', () => {
       [22, 92],
     ] as const) {
       await receiveChunk(chunkIndex);
-      expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined);
-      expect(update).toHaveBeenLastCalledWith(pct, undefined);
+      expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined, {
+        transferPercent: pct,
+      });
       expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-        'Finishing download...',
+        `Finishing download... ${pct}%`,
       );
     }
     await vi.advanceTimersByTimeAsync(400);
@@ -1641,13 +1643,15 @@ describe('PLAY_PRELOADED receiving progress', () => {
     expect(show).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download...',
+      'Finishing download... 84%',
     );
 
     await receiveChunk(21);
-    expect(update).toHaveBeenLastCalledWith(88, undefined);
+    expect(show).toHaveBeenLastCalledWith(true, 'Finishing download...', undefined, {
+      transferPercent: 88,
+    });
     expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
-      'Finishing download...',
+      'Finishing download... 88%',
     );
   });
 });

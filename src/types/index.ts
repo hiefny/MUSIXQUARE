@@ -1248,6 +1248,8 @@ interface BaseEventMap {
   'audio:reverb-type-change': [type: string];
   'audio:reset-eq': [];
   'audio:surround-toggled': [];
+  /** Trusted local Play on iOS, before transport can yield to a room command. */
+  'audio:file-play-gesture': [];
   /** Local Web Audio output needs a trusted foreground recovery gesture. */
   'audio:output-recovery-needed': [
     event: Readonly<{
@@ -1285,7 +1287,7 @@ interface BaseEventMap {
 
   // ── Player ────────────────────────────────────────────────────────
   'player:ended': [];
-  'player:toggle-play': [];
+  'player:toggle-play': [trusted?: boolean];
   'player:stop-all-media': [
     options?: { silent?: boolean; cancelInFlight?: boolean; clearBuffer?: boolean },
   ];
@@ -1674,6 +1676,7 @@ interface BaseEventMap {
   'setup:app-entrance': [];
 
   // ── App ───────────────────────────────────────────────────────────
+  'app:file-picker': [phase: 'open' | 'close'];
   'app:files-selected': [files: FileList | readonly File[] | null];
   'app:lazy-feature-load-failed': [
     feature: 'announcement' | 'connect' | 'pro-room' | 'room-session' | 'visualizer-spectrum',

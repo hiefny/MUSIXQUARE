@@ -57,9 +57,10 @@ const HEADER_PROGRESS_ARIA = [
 interface LoaderHolder {
   text: string;
   percent: number;
+  showPercent: boolean;
   /**
-   * Whether this holder has reported progress (updateLoader with its ID, or
-   * with no ID for the default holder). Until then its percent only carries
+   * Whether this holder has reported progress through updateLoader or the
+   * transferPercent option. Until then its percent only carries
    * the fill over from what came before, and the progress bar is
    * indeterminate.
    */
@@ -71,6 +72,8 @@ interface LoaderHolder {
 
 interface LoaderOptions {
   priority?: boolean;
+  /** Publish a determinate file transfer and its visible value together. */
+  transferPercent?: number;
 }
 
 // A holder owns the full visual state, not only a visibility hold. This lets a
@@ -416,19 +419,31 @@ function statusLineMotionAllowed(loadingText: HTMLElement, content: HTMLElement)
 // the words end in the ellipsis, and the count ends the last line with the
 // space the status puts before it. A status that fits keeps its plain text,
 // so it looks exactly as before in every layout. The count is the status's
-// last characters, digits on both sides of a slash after at least one word:
-// both PRO upload statuses end so in every language (t() writes their numbers
-// with String(), so in ASCII digits; \p{Nd} also takes any other script's),
-// and no other status does: the rest end in words or in a file name, and a
-// file name holds no slash.
-const STATUS_COUNT_PATTERN = /^(.*?)(\s*)(\p{Nd}+\/\p{Nd}+)$/su;
+// last characters. File transfers keep their whole percentage in that same
+// space. Only a transfer supplies a percent, even if a file name ends in %.
+const STATUS_COUNT_PATTERN = /^(.*?)(\s*)(\p{Nd}+\/\p{Nd}+|(?:100|[0-9]{1,2})%)$/su;
 const STATUS_COUNT_ATTRIBUTE = 'data-status-count';
+const TRANSFER_PERCENT_ATTRIBUTE = 'data-transfer-percent';
 
 /** The count at the end of a status, with the space before it, or null. */
-function statusCount(text: string): string | null {
+function statusCount(content: HTMLElement, text: string): string | null {
+  if (text.endsWith('%') && !content.hasAttribute(TRANSFER_PERCENT_ATTRIBUTE)) return null;
   // The shortest words leave the count all of its digits.
   const match = STATUS_COUNT_PATTERN.exec(text);
   return match && /\S/u.test(match[1] ?? '') ? `${match[2]}${match[3]}` : null;
+}
+
+// Keep the progress bar's name stable. Its aria-valuenow already reports
+// the number, including when the clamp uses the visually hidden label.
+function writeStatusLabel(target: HTMLElement, text: string, percent: string | null): void {
+  if (!percent) {
+    target.textContent = text;
+    return;
+  }
+  const value = document.createElement('span');
+  value.setAttribute('aria-hidden', 'true');
+  value.textContent = percent;
+  target.replaceChildren(text.slice(0, -percent.length), value);
 }
 
 /**
@@ -448,14 +463,17 @@ function writeStatusText(
   count: string | null,
   shown = '',
 ): HTMLElement | null {
+  const percent = content.hasAttribute(TRANSFER_PERCENT_ATTRIBUTE)
+    ? statusCount(content, text)
+    : null;
   if (count === null) {
     content.removeAttribute(STATUS_COUNT_ATTRIBUTE);
-    content.textContent = text;
+    writeStatusLabel(content, text, percent);
     return null;
   }
   const reader = document.createElement('span');
   reader.className = 'sr-only';
-  reader.textContent = text;
+  writeStatusLabel(reader, text, percent);
   const drawn = document.createElement('span');
   drawn.className = 'header-loading-text-count';
   drawn.setAttribute('aria-hidden', 'true');
@@ -541,7 +559,7 @@ let _statusCountWidth = Number.NaN;
  */
 function fitStatusText(content: HTMLElement, text: string): void {
   writeStatusText(content, text, null);
-  const count = statusCount(text);
+  const count = statusCount(content, text);
   if (count === null) return;
   _statusCountWidth = content.getBoundingClientRect().width;
   if (statusFits(content)) return;
@@ -585,7 +603,7 @@ let _statusCountObserver: ResizeObserver | null = null;
  * "ResizeObserver loop" error.
  */
 function watchStatusCount(content: HTMLElement | null, text: string): void {
-  if (!content || statusCount(text) === null || typeof ResizeObserver === 'undefined') {
+  if (!content || statusCount(content, text) === null || typeof ResizeObserver === 'undefined') {
     unwatchStatusCount();
     return;
   }
@@ -617,7 +635,7 @@ function addStatusGhost(loadingText: HTMLElement, status: HTMLElement, text: str
   const content = document.createElement('span');
   content.className = 'header-loading-text-content';
   const words = status.querySelector<HTMLElement>(':scope > .header-loading-text-words');
-  writeStatusText(content, text, words ? statusCount(text) : null, words?.dataset.words);
+  writeStatusText(content, text, words ? statusCount(status, text) : null, words?.dataset.words);
   box.append(content);
   loadingText.after(box);
   return content;
@@ -628,8 +646,14 @@ function setStatusText(
   content: HTMLElement,
   text: string,
   animate: boolean,
+  showPercent: boolean,
 ): void {
-  if (content.textContent === text) return;
+  if (
+    content.textContent === text &&
+    content.hasAttribute(TRANSFER_PERCENT_ATTRIBUTE) === showPercent
+  )
+    return;
+  content.toggleAttribute(TRANSFER_PERCENT_ATTRIBUTE, showPercent);
   if (!animate || !loadingText?.parentElement || !statusLineMotionAllowed(loadingText, content)) {
     stopStatusLineMotion();
     fitStatusText(content, text);
@@ -719,8 +743,7 @@ function setStatusText(
 }
 
 /**
- * Since App 9.0.855 the status words carry no percent, so only the fill shows
- * how far a load has come. While a loader shows, #header-progress is a
+ * The status and fill share one progress value. While a loader shows, #header-progress is a
  * progress bar named by the status: indeterminate until the foreground holder
  * reports progress, then that holder's whole percent, rounded down so that 100
  * comes only when a holder reports it (PRO transfers and the operator uplink
@@ -773,8 +796,9 @@ function renderLoader(holder: LoaderHolder, animateText = true): void {
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
   const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
   if (loadingTextContent) {
-    setStatusText(loadingText, loadingTextContent, holder.text, animateText);
-    watchStatusCount(loadingTextContent, holder.text);
+    const text = holder.showPercent ? `${holder.text} ${Math.floor(holder.percent)}%` : holder.text;
+    setStatusText(loadingText, loadingTextContent, text, animateText, holder.showPercent);
+    watchStatusCount(loadingTextContent, text);
   }
   if (progressBg) setHeaderProgressTarget(progressBg, holder.percent);
   if (progressBar) syncHeaderProgressSemantics(progressBar, holder);
@@ -845,9 +869,17 @@ export function showLoader(
           // The carried-over percent is not this holder's progress: the bar
           // stays indeterminate until the holder reports its own.
           progressKnown: false,
+          showPercent: false,
           order: ++_loaderOrder,
           priority: options.priority === true,
         };
+    if (options.transferPercent !== undefined) {
+      holder.percent = clampProgress(options.transferPercent);
+      holder.progressKnown = true;
+      holder.showPercent = true;
+    } else if (txt !== undefined) {
+      holder.showPercent = false;
+    }
     _loaderHolders.set(key, holder);
     clearManagedTimer('loader-reset');
     syncHeaderActionsInset();

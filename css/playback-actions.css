@@ -19,42 +19,6 @@
     opacity: 1;
   }
 
-  /* Playlist: blur + overlay */
-  body.mode-system-audio #tab-playlist .playlist-list {
-    filter: blur(7px) saturate(0.95);
-    opacity: 0.5;
-    pointer-events: none;
-    transform: translateZ(0);
-  }
-
-  html[data-theme='light'] body.mode-system-audio #tab-playlist .playlist-list {
-    filter: blur(6px) saturate(0.95);
-    opacity: 0.6;
-  }
-
-  /* Playlist note overlay */
-  .system-audio-playlist-note {
-    display: none;
-    position: sticky;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 10;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-sub);
-    font-size: 14px;
-    font-weight: var(--font-weight-label);
-    text-align: center;
-    padding: 0 32px;
-    pointer-events: none;
-    height: 0;
-    overflow: visible;
-  }
-
-  body.mode-system-audio .system-audio-playlist-note {
-    display: flex;
-  }
-
   /* While a share gets ready, in both room kinds. The option stays focusable
      (aria-disabled, never native disabled), so the busy look keys on
      aria-busy. The preparing label takes more lines than System Audio in

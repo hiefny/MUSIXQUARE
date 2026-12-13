@@ -297,6 +297,7 @@ const ur: Record<I18nKey, string> = {
   'connect.current_device': 'موجودہ آلہ',
   'connect.no_session': 'پہلے سیشن شروع کریں',
   'connect.generating_qr': 'QR کوڈ بنایا جا رہا ہے...',
+  'connect.qr_load_failed': 'QR کوڈ لوڈ نہیں ہو سکا',
   'connect.kick_title': 'آلہ نکالیں',
   'connect.kick_message': '{{name}} کو سیشن سے نکال دیں؟',
   'connect.kick_yes': 'نکالیں',

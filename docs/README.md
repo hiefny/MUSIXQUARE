@@ -131,11 +131,12 @@ runbooks. Neither belongs in a general setup document.
   stale, the shipped 9.0.857 and 9.0.860 to 9.0.862 still named as the next fix in the record and in this index (now
   9.0.863 / v863, with this index's shipped ranges now ending at 9.0.862), the current rollback boundary in section 4
   that still named 9.0.856 as the production App, the 9.0.861 iPhone item ticked without its clear button check (that
-  check is open again), and the App build floor row without its revision and page read. Whether the 9.0.857 button check
-  keeps only the edge click, and whether each train's next-number line should point at section 1 instead, stay with the
-  owner. Left as limits: no real device or real Windows contrast theme was used, and forced colours were checked only in
-  Chromium's emulation, where ButtonFace and Canvas are the same colour, so the diagnostics change is visible only under
-  custom themes.
+  check stayed open until the owner saw the clear button work on a real iPhone on 2026-12-13), and the App build floor
+  row without its revision and page read. On 2026-12-13 the owner closed the 9.0.857 button check and had each train's
+  next-number line point at the release record's §1 instead (a docs PR changed the record, this index and the hotfix
+  procedure). Left as limits: no real device or real Windows contrast theme was used, and forced colours were checked
+  only in Chromium's emulation, where ButtonFace and Canvas are the same colour, so the diagnostics change is visible
+  only under custom themes.
 - [App 9.0.861 · 가로 화면 초대 코드 여섯 자리](design/app-9-0-861-train-2026-12-11.md) (2026-12-11). 안전영역이 큰 가로 화면에서 입력 중과 키보드를 닫은 뒤의 숫자·커서·지우기 버튼을 검사했다. [PR #687](https://github.com/hiefny/MUSIXQUARE/pull/687) main `b02e4824`을 12:28 KST에 배포했다. [Release 48705739897](https://github.com/hiefny/MUSIXQUARE/actions/runs/48705739897)
 - [App 9.0.860 · 보조 글자색, 서비스 이용 안내와 채팅 남은 글자 수](design/app-9-0-860-train-2026-12-11.md) (2026-12-11). 일반·대비 강화 테마, 강제 색상과 데스크톱·모바일 입력면을 검증했다. [PR #685](https://github.com/hiefny/MUSIXQUARE/pull/685)의 main `5659eefcc`를 02:43 KST에 App으로 배포했다. App은 `c7c59e7a`에서 `ad4bfcce`로 바뀌었다. [Release 48607198984](https://github.com/hiefny/MUSIXQUARE/actions/runs/48607198984)
 - [App 9.0.859 / v859: 모양 있는 버튼의 올림·누름 밝기 폭 맞추기
@@ -445,9 +446,9 @@ runbooks. Neither belongs in a general setup document.
   visits in Chromium, WebKit iPhone and five locales, and Drift Audit 46960270865 (32 pass / 0 fail / 5 manual-only;
   the App secret-name inventory matches all 19 names, live build 852) passed. No manual Full E2E was run (the owner's
   rule); the production large-room R2 smoke first runs on 9.0.852 in the weekly run of 2026-12-08. The default
-  rollback is a forward revert at 9.0.863 / v863 or the next free number; the checkpoint App `b564f6d7` (9.0.851) is
-  the reviewed CLI rollback target when urgent. Nothing was checked on real devices or in a live browser's update
-  dialog.
+  rollback is a forward revert at the next free number in the release record's §1; the checkpoint App `b564f6d7`
+  (9.0.851) is the reviewed CLI rollback target when urgent. Nothing was checked on real devices or in a live browser's
+  update dialog.
 - [App 9.0.851 / v851 train: the PRO clock in the plain RFC 5905 four-timestamp form with integer server stamps (clock
   reply version 2, no compatibility with older apps) and safe across device wall-clock steps, PRO READY clock rounds that
   open with the PREPARE and wait past a slow best, the setup QR spinner fades, nudged desktop carousel chevrons and a
@@ -552,7 +553,7 @@ runbooks. Neither belongs in a general setup document.
   and then Signaling to the release checkpoint, ahead of every other rollback order, and open 9.0.851 tabs reload; a clock
   revert is the same `all` hard cut back to version 1 (reverting 9.0.850 now needs this train reversed first, checked
   again at the squash `49e8ad8b`), while a forward fix that drops only an App-only increment can ship with `app`; the
-  default rollback is a forward revert at 9.0.863 / v863 or the next free number. Remaining limits:
+  default rollback is a forward revert at the next free number in the release record's §1. Remaining limits:
   passive PRO paths fail closed after a refused step until the next sample, and a step with no reply in flight is caught
   only at the next sample (up to 30 s); 50 ms is stricter than the Standard rooms' 100 ms for coarse browser clocks; the
   20 ms margin is a judgment, and a PREPARE accepted near its deadline can decide on a slow best; the reported lag's cause
@@ -616,8 +617,8 @@ runbooks. Neither belongs in a general setup document.
   Chromium, WebKit iPhone and five locales, PRO health `8eca2c6c`, Developer API health `d5feae24`, the public status
   (all passing, with the first server checks of rooms and PRO after the deploy at 11:00 KST) and Drift Audit 46556766671 (32 pass / 0 fail / 5 manual-only; all six Workers match their secret-name
   inventories, live build 850) passed. No manual Full E2E was run, as it is not a rule. The default rollback is a
-  forward revert at 9.0.863 / v863 or the next free number; the checkpoint (App `f36c1085` and the 9.0.845 versions of
-  the other five Workers) is the reviewed CLI rollback target when urgent.
+  forward revert at the next free number in the release record's §1; the checkpoint (App `f36c1085` and the 9.0.845
+  versions of the other five Workers) is the reviewed CLI rollback target when urgent.
 - [App 9.0.849 / v849 train: undo and redo in the chat composer and the rich text fields stay whole after a send, a clear, a command or an autocomplete, and the manual sync value takes no undo (2026-11-30)](design/app-9-0-849-train-2026-11-30.md):
   released on 2026-11-30 23:12 KST in Release 46436088690 (PR #655, squash `319f9d2d`, exact-main CI 46433945429
   attempt 1, candidate artifact 15386842005) as App 9.0.849 / v849 (App build 849, target `app`, one update dialog;
@@ -648,8 +649,8 @@ runbooks. Neither belongs in a general setup document.
   iPhone Korean keyboard reset) and the update dialog in a live browser were not checked, Safari with VoiceOver on
   macOS may read the cleared text aloud, and an undo used up while the composer cannot be edited (muted, or inert
   behind a dialog) can still let a later redo stack text, as on 9.0.848, with the send still cut at 500. The default
-  rollback is a forward revert at 9.0.863 / v863 or the next free number; the checkpoint App `aacd0b81` (9.0.848) is
-  the reviewed CLI rollback target when urgent, which would bring the stacked redo back.
+  rollback is a forward revert at the next free number in the release record's §1; the checkpoint App `aacd0b81`
+  (9.0.848) is the reviewed CLI rollback target when urgent, which would bring the stacked redo back.
 - [App 9.0.848 / v848 train: a hard 500-unit chat limit that stops typing like maxlength and pastes only what fits, a toast kept above the chat composer on the open sheet and the desktop panel, and the limit gauge in the warning mark colour with more contrast (2026-11-30)](design/app-9-0-848-train-2026-11-30.md):
   released on 2026-11-30 17:37 KST in Release 46382972786 (PR #653, squash `eaaeba72`, exact-main CI 46380729256
   attempt 2, candidate artifact 15358522232 from attempt 1) as App 9.0.848 / v848 (App build 848, target `app`, one
@@ -704,8 +705,9 @@ runbooks. Neither belongs in a general setup document.
   release the owner chose to fix it in the next App update, so that undo after a send brings the sent text back, and
   9.0.849 shipped that fix on 2026-11-30 at 23:12 KST. No real iPhone, iPad or Android device, screen reader or Windows
   contrast theme was used; those checks remain, as listed in the report, and no manual Full E2E was run (the owner
-  later confirmed that a manual Full E2E after a deploy is not a rule). The default rollback is a forward revert at 9.0.863 / v863 or the next free number; the checkpoint App
-  `5bccc9fc` (9.0.847) is the reviewed CLI rollback target when urgent, which would bring the soft limit back.
+  later confirmed that a manual Full E2E after a deploy is not a rule). The default rollback is a forward revert at the
+  next free number in the release record's §1; the checkpoint App `5bccc9fc` (9.0.847) is the reviewed CLI rollback
+  target when urgent, which would bring the soft limit back.
 - [App 9.0.847 / v847 train: one view transition at a time with the iOS view-transition, host QR and scrollbar flicker fix, instant transitions under reduced motion, a soft chat message limit, and the iPad Playlist bottom edge (2026-11-28)](design/app-9-0-847-train-2026-11-28.md):
   released on 2026-11-28 22:12 KST in Release 46148258737 (PR #650, squash `7a6d0cb9`, exact-main CI 46147486231
   attempt 1, candidate artifact 15264471629) as App 9.0.847 / v847 (App build 847, target `app`, one update dialog;
@@ -775,8 +777,8 @@ runbooks. Neither belongs in a general setup document.
   sends pastes through the editing pipeline; the thread was answered and resolved. Windows WebKit paints no named
   view-transition group, and no real iPhone, iPad or Android device or GPU compositing was used; the device checks
   and the manual Full E2E decision remain, as listed in the report. The default rollback is a forward revert at
-  9.0.863 / v863 or the next free number; going back to the checkpoint App `e8449371` is only an explicitly reviewed
-  CLI rollback when urgent, and either way the 9.0.837 reduced motion item opens again.
+  the next free number in the release record's §1; going back to the checkpoint App `e8449371` is only an explicitly
+  reviewed CLI rollback when urgent, and either way the 9.0.837 reduced motion item opens again.
 - [App 9.0.846 / v846 train: the App cron starts the `/status` browser checks through `workflow_dispatch`, and a No expiry Developer API key for the smoke room `000001` (2026-11-27)](design/app-9-0-846-train-2026-11-27.md):
   released on 2026-11-27 17:17 KST in Release 45964254315 (PR #648, squash `1f955f9c`, exact-main CI 45962710091
   attempt 1, candidate artifact 15181104825) as App 9.0.846 / v846 (App build 846, target `app`, one update dialog;
@@ -1870,14 +1872,14 @@ runbooks. Neither belongs in a general setup document.
   decision. The owner's device rows (D10 to D14) and the 7C-K8 scene on a phone wait; they are not a gate. The
   release record's §2 carries the train as post-deploy items, its §4 the 9.0.41 entry and current boundary line (5),
   and the hotfix procedure's 9.0.25 bullet names 9.0.41's merge SHA, Release ID and App version. The open items
-  8.11.12 and 8.11.7 link this report and stay open. The default rollback is a forward revert at 9.0.863 / v863 or the
-  next free number; 7C reverted alone until another App train stacked on it, and 9.0.42 did on 2026-11-11 (it changes
-  the same owner file), so 7C now reverts forward together with 9.0.42's changes; its merge ended 9.0.40's standalone revert
-  window (9.0.40's patches still reverse cleanly on 9.0.41), and 7B now reverts only forward with it. Phase 7's end
-  condition 7 counts 14 days without a new field report from this deploy, to 2026-11-25 01:14 KST. Known gap 3 and
-  three fixable items found in the build go to the next App update (9.0.42 / v815 expected), as the owner decided on
-  2026-11-09 and 2026-11-10. Not verified: real devices, Safari and WebKit audio paths, the update dialog and anything
-  else in a production browser.
+  8.11.12 and 8.11.7 link this report and stay open. The default rollback is a forward revert at the next free number in
+  the release record's §1; 7C reverted alone until another App train stacked on it, and 9.0.42 did on 2026-11-11 (it
+  changes the same owner file), so 7C now reverts forward together with 9.0.42's changes; its merge ended 9.0.40's
+  standalone revert window (9.0.40's patches still reverse cleanly on 9.0.41), and 7B now reverts only forward with it.
+  Phase 7's end condition 7 counts 14 days without a new field report from this deploy, to 2026-11-25 01:14 KST. Known
+  gap 3 and three fixable items found in the build go to the next App update (9.0.42 / v815 expected), as the owner
+  decided on 2026-11-09 and 2026-11-10. Not verified: real devices, Safari and WebKit audio paths, the update dialog and
+  anything else in a production browser.
 - [App 9.0.40 / v813 train: Korean text on the public pages at tracking 0, and the demo step label easing into its size and weight (2026-11-06)](design/app-9-0-40-train-2026-11-06.md):
   released on 2026-11-06 14:53 KST in Release 42170829938 (PR #576, squash `b44cbbfb`) as App 9.0.40 / v813 (App
   build 813, target `app`, one update dialog); `raise_app_build_floor` false, Developer API D1 false. Only the App
@@ -1955,10 +1957,10 @@ runbooks. Neither belongs in a general setup document.
   carries the train as post-deploy items, its §4 the 9.0.40 entry and current boundary line (5), and the hotfix
   procedure's 9.0.25 bullet names 9.0.40's merge SHA, Release ID and App version. This train's merge ended 9.0.39's
   standalone revert window; 9.0.39's step-button runtime patches now reverse only after part (2), and its test patch
-  `ed50bc88` also needs `019091c7`'s row reversed. The default rollback is a forward revert at 9.0.863 / v863 or the
-  next free number now that 9.0.41 shipped (its merge also ended this train's standalone revert window; this train's
-  patches still reverse cleanly on 9.0.41). Not verified: real devices, Safari, the opening step's frames in WebKit, and the events page
-  and chat bubbles in production.
+  `ed50bc88` also needs `019091c7`'s row reversed. The default rollback is a forward revert at the next free number in
+  the release record's §1 now that 9.0.41 shipped (its merge also ended this train's standalone revert window; this
+  train's patches still reverse cleanly on 9.0.41). Not verified: real devices, Safari, the opening step's frames in
+  WebKit, and the events page and chat bubbles in production.
 - [App 9.0.39 / v812 train: Phase 7 7B, every digit tabular and the demo step buttons (2026-11-05)](design/app-9-0-39-train-2026-11-05.md):
   released on 2026-11-05 21:22 KST in Release 42026274351 (PR #574, squash `5b3cfcb0`) as App 9.0.39 / v812 (App
   build 812, target `app`, one update dialog); `raise_app_build_floor` false, Developer API D1 false. Only the App
@@ -2037,9 +2039,9 @@ runbooks. Neither belongs in a general setup document.
   The release record's §2 carries the train as post-deploy items, its §4 the 9.0.39 entry and current boundary line
   (5), and the hotfix procedure's 9.0.25 bullet names 9.0.39's merge SHA, Release ID and App version. This train's
   merge ended 9.0.38's standalone revert window and the path that reverses 7A's patches alone; the default rollback
-  is a forward revert at 9.0.863 / v863 or the next free number now that 9.0.40 to 9.0.862 shipped (9.0.40's merge also
-  ended this train's standalone revert window); T2's merge on 2026-11-07 ended 7B's standalone revert window, and since
-  7C (the 9.0.41 / v814 train, above) merged on 2026-11-11, 7B reverts only forward together with it.
+  is a forward revert at the next free number in the release record's §1 now that 9.0.40 to 9.0.862 shipped (9.0.40's
+  merge also ended this train's standalone revert window); T2's merge on 2026-11-07 ended 7B's standalone revert window,
+  and since 7C (the 9.0.41 / v814 train, above) merged on 2026-11-11, 7B reverts only forward together with it.
   Not verified: real devices, WebKit for 7B (local WebKit has no AudioContext), Safari's drawing of the new cmap,
   and the opening step's first frames in WebKit or in right-to-left locales; Linux saw only the PR and exact-main CI
   gates and the post-merge Full E2E.
@@ -2154,11 +2156,10 @@ runbooks. Neither belongs in a general setup document.
   scrollbar in a short window in production. The release record's §2 carries the train as post-deploy items, its
   §4 the 9.0.38 entry and current boundary line (5), and the hotfix procedure's 9.0.25 bullet names 9.0.38's merge
   SHA, Release ID and App version. This train's merge ended 9.0.37's standalone revert window, and the 9.0.39
-  train's merge (2026-11-05 21:08 KST) ended this train's; the default rollback is a forward revert at 9.0.863 / v863
-  or the next free number now that 9.0.39 to 9.0.862 shipped.
-  Not verified: real devices (the iPhone COPY with the keyboard up, touch scrolling from the side
-  margins), and WebKit beyond the Playwright lanes (local, and Linux in the post-merge Full E2E, where the
-  two new specs' first Linux run is read from the row counts).
+  train's merge (2026-11-05 21:08 KST) ended this train's; the default rollback is a forward revert at the next free
+  number in the release record's §1 now that 9.0.39 to 9.0.862 shipped. Not verified: real devices (the iPhone COPY with
+  the keyboard up, touch scrolling from the side margins), and WebKit beyond the Playwright lanes (local, and Linux in
+  the post-merge Full E2E, where the two new specs' first Linux run is read from the row counts).
 - [App 9.0.37 / v810 train: Phase 7 7A, the iPhone guest YouTube return and the input design system (2026-11-04)](design/app-9-0-37-train-2026-11-04.md):
   released on 2026-11-04 13:51 KST in Release 41775435927 (PR #570, squash `d1665230`) as App 9.0.37 / v810 (App build
   810, target `app`, one update dialog); `raise_app_build_floor` false, Developer API D1 false. Only the App Worker
@@ -2219,8 +2220,8 @@ runbooks. Neither belongs in a general setup document.
   its §4 the 9.0.37 entry and current boundary line (5), and the hotfix procedure's 9.0.25 bullet names 9.0.37's merge SHA,
   Release ID and App version; the 9.0.36 report carries dated notes for 9.0.37's merge and release. This train's merge ended
   9.0.36's standalone revert window, and 9.0.38's merge (2026-11-05 05:59 KST) ended this train's; the default rollback is a
-  forward revert at 9.0.863 / v863 or the next free number now that 9.0.39 to 9.0.862 shipped (7A's patches alone could be
-  reversed only until 7B merged, which happened in the 9.0.39 train on 2026-11-05 21:08 KST).
+  forward revert at the next free number in the release record's §1 now that 9.0.39 to 9.0.862 shipped (7A's patches
+  alone could be reversed only until 7B merged, which happened in the 9.0.39 train on 2026-11-05 21:08 KST).
 - [iPhone YouTube return at the moment of the browser stop (2026-11-03)](design/ios-youtube-return-train-2026-11-03.md):
   released on 2026-11-04 13:51 KST as one increment of the App 9.0.37 / v810 train above (PR #570, squash `d1665230`),
   moved onto T1 on main `34dbe592` and then onto T1's squash `2c6544ff` on 2026-11-04 (`872f8bc3`, `f858db58`,
@@ -2383,7 +2384,7 @@ runbooks. Neither belongs in a general setup document.
   boundary line (5), and the hotfix procedure's 9.0.25 bullet names 9.0.36's merge SHA, Release
   ID and App version; the 6D report carries dated notes for 9.0.36's merge and release. This
   train's merge ended 6D's standalone revert window, and the 9.0.37 train's merge ended this train's own; the default
-  rollback is a forward revert at 9.0.863 / v863 or the next free number now that 9.0.37 to 9.0.862 shipped.
+  rollback is a forward revert at the next free number in the release record's §1 now that 9.0.37 to 9.0.862 shipped.
 - [App 9.0.35 / v808 train: Phase 6 6D, the YouTube start recoveries in one module, the Standard host's local start wait, the PRO start tokens, the late-joining PRO device's COMMIT catch-up and one mute rule below 0.5 % master volume (2026-11-02)](design/phase6-6d-recovery-pro-arm-2026-11-02.md):
   released on 2026-11-03 16:40 KST in Release 41597588008 (PR #565, squash `cfa81bdc`) as App
   9.0.35 / v808 (App build 808, target `app`, one update dialog, the last of Phase 6's four; the bump
@@ -2459,7 +2460,7 @@ runbooks. Neither belongs in a general setup document.
   answered Q29 to ship as is, keeping the fallback and the rare late-snapshot timeout), 6C-3's
   before/after table and timing check against the approved table, the Phase 6 end-condition
   check (condition 6's 14 days count from this release), mixed versions, rollback (checkpoint App
-  9.0.34 / v807, a forward fix at 9.0.863 / v863 or the next free number now that
+  9.0.34 / v807, a forward fix at the next free number in the release record's §1 now that
   the public-page font train shipped as 9.0.36 and the App trains from 9.0.37 to 9.0.862 shipped), the blind device
   candidates, the three open items, now linked from the release record, and the Phase 7 handoff. QA rounds 1 to 4 ran on the first branch (old base `bdb5759a`). QA round 5 moved it
   onto `432d4ae7` (four docs-only conflicts, every commit's `src` and `scripts` patch unchanged)
@@ -2570,7 +2571,7 @@ runbooks. Neither belongs in a general setup document.
   notes for 9.0.35's merge and release. This train's merge ended the standalone revert windows of
   6C and the two light-theme increments; 6D's own window closed when the next App update, the
   public-page font train, merged (2026-11-03 22:08 KST), and the default rollback is a forward
-  fix at 9.0.863 / v863 or the next free number (9.0.36 to 9.0.862 shipped).
+  fix at the next free number in the release record's §1 (9.0.36 to 9.0.862 shipped).
 - [App 9.0.34 / v807 train: Phase 6 6C (one YouTube state router, one iframe audio owner and shared arm steps), no light-theme stroke on the dialog grey button and the selection bar, and lighter light-theme dividers (2026-11-02)](design/phase6-6c-router-iframe-audio-arm-steps-2026-11-02.md):
   released on 2026-11-02 21:20 KST in Release 41443521522 (PR #563, squash `cd8eaf47`) as App
   9.0.34 / v807 (App build 807, target `app`, one update dialog, two visible light-theme changes;
@@ -2630,9 +2631,9 @@ runbooks. Neither belongs in a general setup document.
   names 9.0.34's merge SHA, Release ID and App
   version; the 9.0.33 and 6B reports carry dated notes for 9.0.34's merge and release. This train's merge ended 9.0.33's standalone revert window; its own windows (6C and each light
   increment) closed when the next App update, 6D as 9.0.35, merged on 2026-11-03 16:27 KST, so a
-  revert now goes forward at 9.0.863 / v863 or later (9.0.36 to 9.0.862 shipped too) and reverting 6C takes 6D with it.
-  6C-1 turns `iframe.ts`'s fixed-order dispatch of iframe states to the start owners into a router
-  with one decision per start claim kind (a kind without one does not compile) and merges the
+  revert now goes forward at the next free number in the release record's §1 (9.0.36 to 9.0.862 shipped too) and
+  reverting 6C takes 6D with it. 6C-1 turns `iframe.ts`'s fixed-order dispatch of iframe states to the start owners into
+  a router with one decision per start claim kind (a kind without one does not compile) and merges the
   Standard host's held room time into one read, the pending-start predicate staying the legacy
   hold's; 6C-2 makes `src/youtube/iframe-audio.ts` the owner of the App's iframe audio writes, the
   PRO pause gate's iframe token and the holds (the gate mutes at once, parking gets the verified
@@ -2691,15 +2692,14 @@ runbooks. Neither belongs in a general setup document.
   versions, rollback (checkpoint App 9.0.33 / v806,
   build 806, deploy SHA `4faf38d9`; a manual rollback to it removes the whole train v807 and gives
   its clients a lower epoch, so the default is a forward revert of the whole train or one increment
-  as 9.0.35 / v808, or the next App update's number after that if another ships first, now 9.0.863 /
-  v863 since 6D shipped as 9.0.35, the public-page font train as 9.0.36 and the App trains from 9.0.37 to 9.0.862 after them; 6C and each light commit alone only until the next App update
-  merged (6D as 9.0.35 / v808 by the release owner's 2026-11-03 decision, merged on 2026-11-03
-  16:27 KST; this record named the public-page font train), as the record rules for 9.0.31, 6B and
-  9.0.33, then a forward fix on the latest main; reverting 6C after 6D merged takes 6D with it), the blind device candidates
-  and the owner's own light-theme look at the grey button, the selection bar and the dividers (not
-  blind, since the owner has seen the pictures), the open item for
-  the YouTube first-note alignment, the Phase 7
-  contracts (rechecked on top of #559) and one new log-only defect. QA round 9, on the new tip
+  as 9.0.35 / v808, or the next App update's number after that if another ships first, now the next free number in the
+  release record's §1 since 6D shipped as 9.0.35, the public-page font train as 9.0.36 and the App trains from 9.0.37 to
+  9.0.862 after them; 6C and each light commit alone only until the next App update merged (6D as 9.0.35 / v808 by the
+  release owner's 2026-11-03 decision, merged on 2026-11-03 16:27 KST; this record named the public-page font train), as
+  the record rules for 9.0.31, 6B and 9.0.33, then a forward fix on the latest main; reverting 6C after 6D merged takes
+  6D with it), the blind device candidates and the owner's own light-theme look at the grey button, the selection bar
+  and the dividers (not blind, since the owner has seen the pictures), the open item for the YouTube first-note
+  alignment, the Phase 7 contracts (rechecked on top of #559) and one new log-only defect. QA round 9, on the new tip
   `c3281b45` (2026-11-02 16:46 to 17:30 KST): types, lint and format; the unit suite 752 files /
   18,005 with nothing skipped or rerun; critical coverage 110 files / 4,501 (round 8's totals) and
   Worker coverage 69 files / 3,325; the build and all 37 `guard:*` scripts one by one, every one
@@ -2806,8 +2806,8 @@ runbooks. Neither belongs in a general setup document.
   MUSIXQUARE Hangul and Noto, keeping the Pretendard source file), the 9.0.31 section's 14.5 px CJK
   residual is gone for Hangul (kana and Han keep it), its §4 the 9.0.33 entry and current boundary
   line (5), and the hotfix procedure's 9.0.25 bullet names 9.0.33's merge SHA, Release ID and App
-  version. The rollback boundary is a forward revert at 9.0.863 / v863 or later now that 9.0.34 to
-  9.0.862 shipped; the train could be reverted alone only until 6C (9.0.34 / v807) merged, which happened
+  version. The rollback boundary is a forward revert at the next free number in the release record's §1 now that 9.0.34
+  to 9.0.862 shipped; the train could be reverted alone only until 6C (9.0.34 / v807) merged, which happened
   at 21:06 KST the same day, so a fix now goes forward, and its own merge had ended 6B's
   standalone revert window; a manual rollback to the checkpoint's 9.0.32 App restores a lower
   epoch and removes every later App train too, so until the open lower-epoch rule is decided it is only an explicitly reviewed CLI
@@ -2893,8 +2893,8 @@ runbooks. Neither belongs in a general setup document.
   the blind post-deploy check, the next steps with 6C and its 6C-3 table for the owner, open
   items), its §4 the 9.0.32 entry and current boundary line (5), and the hotfix procedure's 9.0.25
   bullet names 9.0.32's merge SHA, Release ID and App version. The rollback boundary is a forward
-  revert at 9.0.863 / v863 or later now that 9.0.33 to 9.0.862 shipped; 6B could be reverted alone only until
-  the next App update merged, which became 9.0.33 (`4faf38d9`, 2026-11-02 12:59 KST) rather than
+  revert at the next free number in the release record's §1 now that 9.0.33 to 9.0.862 shipped; 6B could be reverted
+  alone only until the next App update merged, which became 9.0.33 (`4faf38d9`, 2026-11-02 12:59 KST) rather than
   6C, so a fix now goes forward on the latest main; 6B's own merge had ended the standalone revert
   windows of 9.0.31 and 6A; a manual rollback to the checkpoint's 9.0.31 App restores a lower
   epoch and removes every later App train too, so until the open lower-epoch rule is decided it is only an
@@ -2981,10 +2981,11 @@ runbooks. Neither belongs in a general setup document.
   tabular glyphs and leaves the line box, the tab header and the Hangul faces alone, and 9.0.40 / v813 (2026-11-06 14:53 KST, entry above) changes only the public pages' Korean tracking and the demo step label's opening, and 9.0.41 / v814 (2026-11-11 01:14 KST, top entry) changes neither the fonts nor the CSS, so the blind checks now run on 9.0.41 (the tab's
   number '2' is now Inter's tabular '2') and the Korean line heights now
   measure MUSIXQUARE Hangul. The rollback boundary is a forward revert at
-  9.0.863 / v863 or later now that 9.0.32 to 9.0.862 shipped; the train could be reverted alone only until the next App update (6B)
-  merged (`3ea689b9`, 2026-11-02 05:21 KST), so a fix now goes forward on the latest main, refitted over 9.0.33, which changed the same KR sheet and baked KR copies; a manual rollback to the checkpoint's 9.0.30 App
-  restores a lower epoch and removes 6B and every later App train too, so until the open lower-epoch rule is decided it is only an explicitly
-  reviewed CLI rollback.
+  the next free number in the release record's §1 now that 9.0.32 to 9.0.862 shipped; the train could be reverted alone
+  only until the next App update (6B) merged (`3ea689b9`, 2026-11-02 05:21 KST), so a fix now goes forward on the latest
+  main, refitted over 9.0.33, which changed the same KR sheet and baked KR copies; a manual rollback to the checkpoint's
+  9.0.30 App restores a lower epoch and removes 6B and every later App train too, so until the open lower-epoch rule is
+  decided it is only an explicitly reviewed CLI rollback.
 - [Phase 6 train 6A: one YouTube start timing home, owner queries for the start timers and one verified iframe audio restore (2026-10-31)](design/phase6-6a-start-constants-owner-queries-2026-10-31.md):
   released on 2026-11-01 05:17 KST in Release 41237978646 (PR #550, squash `3c098e9d`) as App
   9.0.30 / v803 (App build 803, target `app`, one update dialog; the bump `8d148fff` is the last
@@ -3071,10 +3072,11 @@ runbooks. Neither belongs in a general setup document.
   answers and the delegation, Q6, rollback, the post-deploy check, the next Phase 6 steps T0b and
   then 6B, open items), its §4 the 9.0.30 entry and current boundary line (5), and the hotfix
   procedure's 9.0.25 bullet names 9.0.30's merge SHA, Release ID and App version. The rollback
-  boundary is a forward revert at 9.0.863 / v863 or later now that 9.0.31 to 9.0.862 shipped; a manual rollback
-  to the checkpoint's 9.0.29 App restores a lower epoch (and removes every later App train too), so until the open lower-epoch rule is decided it is only an
-  explicitly reviewed CLI rollback, and 6A could be reverted alone only until 6B merged (`3ea689b9`,
-  2026-11-02 05:21 KST), so it now reverts forward together with every later train.
+  boundary is a forward revert at the next free number in the release record's §1 now that 9.0.31 to 9.0.862 shipped; a
+  manual rollback to the checkpoint's 9.0.29 App restores a lower epoch (and removes every later App train too), so
+  until the open lower-epoch rule is decided it is only an explicitly reviewed CLI rollback, and 6A could be reverted
+  alone only until 6B merged (`3ea689b9`, 2026-11-02 05:21 KST), so it now reverts forward together with every later
+  train.
 - [App font switch to Inter and Noto, owner decisions (2026-10-31)](design/app-font-inter-noto-2026-10-31.md):
   released on 2026-10-31 23:39 KST in Release 41210993444 (PR #548, squash `c4667abc`) as App
   9.0.29 / v802 (App build 802, target `app`: App runtime paths only, no other Worker, no runtime
@@ -3103,14 +3105,14 @@ runbooks. Neither belongs in a general setup document.
   train that moves the public pages to the app fonts, since 9.0.33 Inter, MUSIXQUARE Hangul and Noto, keeping `fonts/PretendardVariable.woff2` as the Hangul faces' source), its §4
   the 9.0.29 entry and current boundary line (5) (checkpoint artifact 13045399758, App 9.0.28
   `89ad188d`), and the hotfix procedure's 9.0.25 bullet names 9.0.29's merge SHA, Release ID and
-  App version. The rollback boundary is a forward revert at 9.0.863 / v863 or later now that 9.0.30
-  to 9.0.862 shipped; the report
+  App version. The rollback boundary is a forward revert at the next free number in the release record's §1 now that
+  9.0.30 to 9.0.862 shipped; the report
   allows a CLI rollback of the App Worker only in the first minutes, before clients take the new
   service worker, and forbids restoring a lower epoch, while the hotfix procedure allows an
   explicitly reviewed CLI rollback to a saved version. A manual rollback after those minutes to a
   checkpoint App below v802 (9.0.28 `89ad188d`, or the 9.0.28 and 9.0.27 entries' urgent targets
   `e3457d38` and `b8dc4281`) is therefore an open item for the owner or release owner; until they
-  decide, the record follows the hotfix procedure: a code revert at 9.0.863 / v863 or later when
+  decide, the record follows the hotfix procedure: a code revert at the next free number in the release record's §1 when
   not urgent, and only an explicitly reviewed CLI rollback when urgent. Since 9.0.30 shipped, its
   checkpoint App (9.0.29 `f9c684cb` at v802) is a lower-epoch target under the same rule, and since
   9.0.31 shipped, so is its checkpoint App (9.0.30 `50e0527d` at v803), and since 9.0.32 shipped, so is its checkpoint App (9.0.31 `dff554a2` at v804), and since 9.0.33 shipped, so is its checkpoint App (9.0.32 `e19b7085` at v805). The app draws with
@@ -3215,7 +3217,7 @@ runbooks. Neither belongs in a general setup document.
   moved from the 9.0.27 section, the post-deploy check and the open owner questions, with the
   playlist follow-up updated in place), its §4 the 9.0.28 entry and current boundary line (5), and
   the hotfix procedure's 9.0.25 bullet names 9.0.28's merge SHA, Release ID and App version. The
-  rollback boundary is a forward revert at 9.0.863 / v863 or later now that 9.0.29 to 9.0.862
+  rollback boundary is a forward revert at the next free number in the release record's §1 now that 9.0.29 to 9.0.862
   shipped, or the checkpoint's 9.0.27 App without `lower` with the PRO Worker left in place, which
   now also removes every later App train (from the 9.0.29 font switch on) and restores a lower service-worker epoch, so until the owner or
   release owner decides the open rule in the 9.0.29 entry above, only as an explicitly reviewed CLI
@@ -3344,7 +3346,7 @@ runbooks. Neither belongs in a general setup document.
   pointer to the 9.0.28 section, and the chat Tab cycle follow-up, now closed), its §4 the 9.0.27 entry and
   current boundary line (5) (checkpoint artifact 13005387697, App 9.0.26 `b8dc4281`), and the
   hotfix procedure's 9.0.25 bullet names 9.0.27's merge SHA, Release ID and App version. The
-  rollback boundary is a forward revert at 9.0.863 / v863 or later now that 9.0.28 to 9.0.862
+  rollback boundary is a forward revert at the next free number in the release record's §1 now that 9.0.28 to 9.0.862
   shipped, or the checkpoint's 9.0.26 App without `lower` with the PRO Worker left in place, which
   now also removes every later App train (from 9.0.28 on) and restores a lower service-worker epoch
   (the same open rule as in the 9.0.28 entry).
@@ -3466,8 +3468,8 @@ runbooks. Neither belongs in a general setup document.
   lines. The release record's §2 carries both increments as post-deploy items, its §4 the 9.0.26
   entry and current boundary line (5) (checkpoint artifact 12953960262, App 9.0.25 `b4e8fc56`), and
   the hotfix procedure's 9.0.25 bullet names 9.0.26's merge SHA, Release ID and App version. The
-  rollback boundary is a forward revert at 9.0.863 / v863 or later now that 9.0.27 to 9.0.862 shipped, or the
-  checkpoint's 9.0.25 App without `lower` with the PRO Worker left in place.
+  rollback boundary is a forward revert at the next free number in the release record's §1 now that 9.0.27 to 9.0.862
+  shipped, or the checkpoint's 9.0.25 App without `lower` with the PRO Worker left in place.
 - [PRO system-audio LAN-direct in one round trip (2026-10-30)](design/pro-lan-direct-one-round-trip-2026-10-30.md):
   released on 2026-10-30 13:08 KST in the App 9.0.26 / v799 train above (target `app`). On a
   desktop sharer with an iPhone listener on one Wi-Fi every PRO share went to
@@ -3572,7 +3574,7 @@ runbooks. Neither belongs in a general setup document.
   runtime-dependency merge freeze; its §4 entry and current boundary lines (5) and (8) name the
   merge SHA, the Release ID and checkpoint artifact 12938145012 (App 9.0.24 `dd820d37`), and the
   hotfix procedure's 9.0.25 sentence names the merge SHA and the Release ID. The rollback boundary
-  is a forward revert at 9.0.863 / v863 or later now that 9.0.26 to 9.0.862 shipped, or the
+  is a forward revert at the next free number in the release record's §1 now that 9.0.26 to 9.0.862 shipped, or the
   checkpoint's 9.0.24 App without `lower` with the PRO Worker left in place. The App 9.0.26 train
   (entry above) replaced
   the two-round-trip LAN-direct negotiation with one round trip on 2026-10-30 13:08 KST.
@@ -3620,8 +3622,8 @@ runbooks. Neither belongs in a general setup document.
   Analytics counts the `/translate` arrivals over the next days). The release record's §2 now
   carries the 9.0.24 post-deploy items (scope and status, post-deploy checks with owner device
   check candidates, none with results yet, and the arrivals the loader does not count) and §4 its
-  rollback boundary (a forward revert at 9.0.863 / v863 or later now that 9.0.25 to 9.0.862 shipped,
-  or the checkpoint's 9.0.23 App `dddfabe3` without `lower`). Phase 5.5 R3, where the App stops receiving
+  rollback boundary (a forward revert at the next free number in the release record's §1 now that 9.0.25 to 9.0.862
+  shipped, or the checkpoint's 9.0.23 App `dddfabe3` without `lower`). Phase 5.5 R3, where the App stops receiving
   PRO snapshot schemaVersion 1, shipped next as 9.0.25 / v798 on 2026-10-30 07:18 KST (entry above).
 - [Phase 5.5 R2: the PRO Worker sends PRO snapshot schemaVersion 2 (2026-10-29)](design/phase5-5-r2-v2-send-2026-10-29.md):
   released on 2026-10-30 00:30 KST in Release 40901986997 (PR #528, squash `0e5a9b87`): the second
@@ -3721,8 +3723,9 @@ runbooks. Neither belongs in a general setup document.
   5 manual-only). The release record's §2 now carries the 9.0.23 post-deploy items (scope and status,
   post-deploy checks with the owner device check list, and open owner items with the owner step for
   outdated approved translation suggestions, now six keys with the Swedish one) and §4 its rollback
-  boundary (a forward revert at 9.0.863 / v863 or later now that 9.0.24 to 9.0.862 shipped, or the checkpoint's 9.0.22 App `e8966418`
-  without `lower`); the record closed the 9.0.20 owner items this train implemented.
+  boundary (a forward revert at the next free number in the release record's §1 now that 9.0.24 to 9.0.862 shipped, or
+  the checkpoint's 9.0.22 App `e8966418` without `lower`); the record closed the 9.0.20 owner items this train
+  implemented.
 - [Phase 5.5 R1: old-version removal train 3 and PRO snapshot v2 reading, 9.0.22 (2026-10-29)](design/phase5-5-r1-train3-v2-accept-2026-10-29.md):
   released on 2026-10-29 18:35 KST in Release 40850068382 (PR #524, squash `71f5b96c`): the first
   runtime release of Phase 5.5 (9.0.22 / v795, App build 795, bump `16d24d89`, target `all` with 27
@@ -3771,9 +3774,9 @@ runbooks. Neither belongs in a general setup document.
   not verified. The release record's §2 now carries the 9.0.22 post-deploy items (scope and
   status, the owner device checks, and the Phase 5.5 steps: F2 to build 795, R2 and R3, all done
   on 2026-10-30) and §4 its entry
-  (a forward revert at 9.0.863 / v863 or later now that 9.0.23 to 9.0.862 shipped, or the checkpoint's 9.0.21 App `06e79397` and
-  9.0.20 Workers); with the F1 evidence the record closed the release A item's device check of a
-  mixed room with a 9.0.14 device.
+  (a forward revert at the next free number in the release record's §1 now that 9.0.23 to 9.0.862 shipped, or the
+  checkpoint's 9.0.21 App `06e79397` and 9.0.20 Workers); with the F1 evidence the record closed the release A item's
+  device check of a mixed room with a 9.0.14 device.
 - [UI follow-up train 9.0.21: transient text at 600 and chips on one line (2026-10-29)](design/ui-followup-921-2026-10-29.md):
   released on 2026-10-29 15:23 KST in Release 40828643393 (PR #522, squash `3bfdffcb`): the next
   app update after 9.0.20 (9.0.21 / v794, bump `a538da11`, target `app` with 58 App runtime paths
@@ -3801,9 +3804,9 @@ runbooks. Neither belongs in a general setup document.
   with identical patches, and its assembly review moved the bump after the review fixes. The release
   record's §2 now carries the 9.0.21 post-deploy items (scope and status, post-deploy checks, open
   owner items and the owner step for outdated approved translation suggestions) and §4 its rollback
-  boundary (a forward revert at 9.0.863 / v863 or later now that 9.0.22 to 9.0.862 shipped, or the checkpoint's 9.0.20 App
-  `50d6557f`); the release closed the focus race item and the 9.0.20 owner decisions this train
-  implemented. The report lists the owner decisions, each
+  boundary (a forward revert at the next free number in the release record's §1 now that 9.0.22 to 9.0.862 shipped, or
+  the checkpoint's 9.0.20 App `50d6557f`); the release closed the focus race item and the 9.0.20 owner decisions this
+  train implemented. The report lists the owner decisions, each
   increment with its commits and tests-first evidence, the SHA map after assembly, the review
   findings, visible changes, what did not change, open owner items (among them seven native checks),
   mixed versions and rollback, what release preparation did and what is left (the squash message

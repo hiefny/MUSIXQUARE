@@ -211,7 +211,7 @@ async function performLocalOutputRejoin(request: RejoinRequest): Promise<RejoinR
       // local AudioBufferSourceNode at the logical position; this event never
       // manufactures a room-wide PLAY or SEEK command.
       setLocalPause(mode, false);
-      bus.emit('playback:refresh-current-position');
+      bus.emit('playback:refresh-current-position', request.reason);
       return { rejoined: true };
     }
     return { rejoined: false };

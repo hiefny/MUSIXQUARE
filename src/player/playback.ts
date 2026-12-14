@@ -921,7 +921,7 @@ export function initPlayback(): void {
 
   // Long background resume recovery: rebuild/re-arm the current file source at
   // the logical position without surfacing a manual-sync toast.
-  bus.on('playback:refresh-current-position', () => {
+  bus.on('playback:refresh-current-position', (reason) => {
     if (!isPlaybackPlayingFile()) return;
     const identity = captureLocalFileOutputIdentity();
     if (!identity) return;
@@ -941,6 +941,7 @@ export function initPlayback(): void {
     if (isActiveStandardRoomCoordinator() && handleEnded()) return;
     void play(position, 0, capturedAt, () => isLocalFileOutputIdentityCurrent(identity), {
       outputOnly: true,
+      refreshAfterAudioRecovery: reason === 'audio-context-recovered',
     }).catch((error) => log.warn('[Playback] Failed to refresh the current file position:', error));
   });
 

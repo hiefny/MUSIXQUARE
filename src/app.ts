@@ -721,8 +721,8 @@ async function recoverLongBackgroundResume(hiddenMs: number): Promise<void> {
 
 interface LocalOutputCheck {
   readonly playback: LocalFileOutputIdentity;
-  readonly source: ReturnType<typeof getPlayerNode>;
-  phase: 'picker' | 'play' | 'ready';
+  source: ReturnType<typeof getPlayerNode>;
+  phase: 'picker' | 'play' | 'picker-ready' | 'play-ready';
 }
 
 let pendingOutputCheck: LocalOutputCheck | null = null;
@@ -766,8 +766,28 @@ function initAudioOutputRecovery(): void {
     // user taps. Withdraw only a prompt the verified attempt no longer owns.
     if (!activeAudioRecoveryGestureActivated) abortSupersededRecovery();
   });
+  bus.on('player:recovered-output-replaced', (previous, current) => {
+    // Quick Look can interrupt, briefly recover and then freeze the new source
+    // before the picker closes. Follow only this committed replacement, never
+    // an intervening seek, Play or change of track.
+    const check = pendingOutputCheck;
+    if (
+      (check?.phase === 'picker' || check?.phase === 'picker-ready') &&
+      check.source === previous &&
+      getPlayerNode() === current &&
+      isLocalFileOutputIdentityCurrent(check.playback) &&
+      isPlaybackPlayingFile() &&
+      !isLocalFilePaused()
+    ) {
+      check.source = current;
+    }
+  });
   const inspectReadyOutput = (): void => {
-    if (pendingOutputCheck?.phase === 'ready' && document.visibilityState === 'visible') {
+    if (
+      (pendingOutputCheck?.phase === 'picker-ready' ||
+        pendingOutputCheck?.phase === 'play-ready') &&
+      document.visibilityState === 'visible'
+    ) {
       observeAudioRecoveryOperation(
         resumeAudioForBackgroundRecovery(pendingOutputCheck),
         'local file output check',
@@ -794,7 +814,7 @@ function initAudioOutputRecovery(): void {
     pendingOutputCheck = {
       playback: pendingOutputCheck.playback,
       source: getPlayerNode(),
-      phase: 'ready',
+      phase: 'play-ready',
     };
     inspectReadyOutput();
   });
@@ -807,7 +827,7 @@ function initAudioOutputRecovery(): void {
           ? { playback, source, phase: 'picker' }
           : null;
     } else if (pendingOutputCheck?.phase === 'picker') {
-      pendingOutputCheck.phase = 'ready';
+      pendingOutputCheck.phase = 'picker-ready';
       inspectReadyOutput();
     }
   });

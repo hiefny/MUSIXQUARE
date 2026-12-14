@@ -472,7 +472,10 @@ RO-58 owner-in-place
   which `src/player/transport.ts` asks the owner for and no longer probes itself) resumes only for
   its one `attemptResume: true` caller, the return check in `output-health.ts`, after both of
   that file's ownership checks report no attempt. From App 9.0.863, `app.ts` also asks for that
-  check after file selection or cancellation on the same playing file and source. A background
+  check after file selection or cancellation on the same playing file and source. From App
+  9.0.864 a pending picker check follows a committed Standard host source replacement from
+  verified context recovery (RO-10) while the previous source and file identity still match.
+  A background
   return takes priority. A pending interruption stays with `recheckInterruptedFileOutput` in
   `context-recovery.ts`. The same owner's automatic resume deadline now also covers a blocked
   queue file. A trusted Play on a paused iOS queue file uses the same media primer as the dialog
@@ -2257,7 +2260,9 @@ RO-58 owner-in-place
   recovery dialog in `app.ts`) and the rejoin router (`local-output-rejoin.ts`: host refresh then
   `play(outputOnly)`, guest `sync:force-resync`). The router also releases and restores the local
   pause flag that `media-session.ts` and `playback.ts` write. `app.ts` maps the source to an
-  intent and branches between retry and rejoin.
+  intent and branches between retry and rejoin. From App 9.0.864 the host refresh forwards
+  its reason. Only a successful `audio-context-recovered` replacement reports the old and
+  new sources to the existing picker check in `app.ts` (RO-01). This starts no extra playback.
 - **Target single owner:** unchanged. `play()` and the play lock stay the only starter; the
   `failedPlayRecoveryGeneration` fence arbitrates. Which `play()` calls move the fence, and which
   return early and leave a pending dialog retry valid, is invariant C13 in

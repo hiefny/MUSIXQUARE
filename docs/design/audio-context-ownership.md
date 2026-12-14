@@ -88,7 +88,11 @@ own rejoin (Decision 4).
    trusted Play on a paused iOS queue file reuses the dialog's media primer before transport
    starts. It requests one local clock check after the source starts, with no delay to PLAY.
    A visible picker return checks that same file and source through the return inspector, or
-   leaves a pending interruption to the owner. Its existing resume deadline also allows the
+   leaves a pending interruption to the owner. Since App 9.0.864 a verified automatic recovery
+   on a Standard host can replace the source while the picker is open. The check follows the
+   exact committed replacement on the same playing file, so a subsequent clock stall is still
+   detectable on return. A seek, pause or track change breaks that continuity.
+   The existing resume deadline also allows the
    owner to request a tap for a queue file still blocked on a visible page. A late verified
    resume withdraws a stale dialog before a tap. No `await` precedes native
    `resume()` on a gesture path (the recovery dialog's button, a lock-screen PLAY, the start tap),

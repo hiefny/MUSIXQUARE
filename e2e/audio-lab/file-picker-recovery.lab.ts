@@ -43,7 +43,25 @@ async function cancelPicker(page: Page): Promise<void> {
   await page.locator('#file-input').dispatchEvent('cancel', { bubbles: true });
 }
 
-async function expectOneRestore(page: Page, starts: number, notice: string, tapped: boolean) {
+async function rejoinWhilePickerOpen(page: Page, starts: number): Promise<void> {
+  // Quick Look interrupts playback, then the automatic resume replaces the
+  // source for the same track before the chooser has closed.
+  await suspendFromPageScript(page);
+  await expect.poll(async () => (await readLab(page)).starts).toBe(starts + 1);
+  const lab = await readLab(page);
+  expect(lab.rejoins).toEqual(['audio-context-recovered']);
+  expect(lab.needed).toEqual([]);
+  expect(lab.dialogShows).toBe(0);
+  expect(lab.state).toBe('running');
+}
+
+async function expectOneRestore(
+  page: Page,
+  starts: number,
+  notice: string,
+  tapped: boolean,
+  priorRejoins = 0,
+) {
   await expect(page.locator(DIALOG)).toHaveCount(0);
   await expect.poll(async () => (await readLab(page)).starts).toBe(starts + 1);
   await page.waitForTimeout(OBSERVE_MS);
@@ -51,31 +69,72 @@ async function expectOneRestore(page: Page, starts: number, notice: string, tapp
   expect(lab.needed).toEqual([notice]);
   expect(lab.dialogShows).toBe(1);
   expect(countOps(lab.ops, 'resume@click:')).toBe(tapped ? 1 : 0);
-  expect(lab.rejoins).toEqual(['audio-context-recovered']);
+  expect(lab.rejoins).toEqual(
+    Array.from({ length: priorRejoins + 1 }, () => 'audio-context-recovered'),
+  );
   expect(lab.starts).toBe(starts + 1);
   expect(lab.activity).toEqual([]);
   expect(lab.state).toBe('running');
 }
 
 for (const action of ['cancel', 'change']) {
-  test(`a frozen clock on picker ${action} offers one tap and restores the playing track`, async ({
+  for (const rejoined of [false, true]) {
+    const after = rejoined ? ' after an automatic rejoin' : '';
+    test(`a frozen clock on picker ${action}${after} offers one tap and restores the playing track`, async ({
+      page,
+    }) => {
+      const starts = await openPicker(page);
+      const playing = await readState(page, 'playlist.currentQueueItemId');
+      if (rejoined) await rejoinWhilePickerOpen(page, starts);
+      const priorRejoins = rejoined ? 1 : 0;
+      const beforeFreeze = starts + priorRejoins;
+      await freeze(page);
+      if (action === 'cancel') await cancelPicker(page);
+      else {
+        await uploadFixture(page, 'test02');
+        await waitForPlaylistCount(page, 2);
+      }
+      await expect(page.locator(DIALOG)).toBeVisible();
+      await expect(page.locator(RESTORE)).toHaveText('Restore audio');
+      const beforeTap = await readLab(page);
+      expect(beforeTap.state).toBe('suspended');
+      expect(beforeTap.starts).toBe(beforeFreeze);
+      expect(beforeTap.dialogShows).toBe(1);
+      expect(beforeTap.activity).toEqual([]);
+      await unfreeze(page);
+      await page.locator(RESTORE).click();
+      await expectOneRestore(
+        page,
+        beforeFreeze,
+        'background-resume:clock-stalled',
+        true,
+        priorRejoins,
+      );
+      expect(await readState(page, 'playlist.currentQueueItemId')).toBe(playing);
+    });
+  }
+}
+
+for (const paused of [false, true]) {
+  test(`picker cancel after an automatic rejoin respects ${paused ? 'Pause' : 'healthy playback'}`, async ({
     page,
   }) => {
     const starts = await openPicker(page);
-    const playing = await readState(page, 'playlist.currentQueueItemId');
-    await freeze(page);
-    if (action === 'cancel') await cancelPicker(page);
-    else {
-      await uploadFixture(page, 'test02');
-      await waitForPlaylistCount(page, 2);
+    await rejoinWhilePickerOpen(page, starts);
+    if (paused) {
+      await sendTransportCommand(page, 'player:toggle-play');
+      await waitForPlaybackProjection(page, 'PAUSED');
+      await freeze(page);
     }
-    await expect(page.locator(DIALOG)).toBeVisible();
-    await expect(page.locator(RESTORE)).toHaveText('Restore audio');
-    expect((await readLab(page)).state).toBe('suspended');
-    await unfreeze(page);
-    await page.locator(RESTORE).click();
-    await expectOneRestore(page, starts, 'background-resume:clock-stalled', true);
-    expect(await readState(page, 'playlist.currentQueueItemId')).toBe(playing);
+    await cancelPicker(page);
+    await page.waitForTimeout(OBSERVE_MS);
+    const lab = await readLab(page);
+    expect(lab.needed).toEqual([]);
+    expect(lab.dialogShows).toBe(0);
+    expect(lab.rejoins).toEqual(['audio-context-recovered']);
+    expect(lab.starts).toBe(starts + 1);
+    expect(lab.activity).toEqual(paused ? ['paused'] : []);
+    expect(lab.state).toBe('running');
   });
 }
 
@@ -131,16 +190,35 @@ for (const recovery of ['tap', 'late resume']) {
   });
 }
 
+async function sendTransportCommand(page: Page, action: string): Promise<void> {
+  await page.evaluate((event) => {
+    const bus = (window as unknown as Record<string, unknown>).__MUSIXQUARE_BUS__ as {
+      emit: (event: string) => void;
+    };
+    bus.emit(event);
+  }, action);
+}
+
+test('a later recovery cannot adopt an unrelated same-track replacement', async ({ page }) => {
+  const starts = await openPicker(page);
+  await sendTransportCommand(page, 'playback:refresh-current-position');
+  await expect.poll(async () => (await readLab(page)).starts).toBe(starts + 1);
+  await rejoinWhilePickerOpen(page, starts + 1);
+  await freeze(page);
+  await cancelPicker(page);
+  await page.waitForTimeout(OBSERVE_MS);
+  const lab = await readLab(page);
+  expect(lab.needed).toEqual([]);
+  expect(lab.dialogShows).toBe(0);
+  expect(lab.starts).toBe(starts + 2);
+  expect(lab.state).toBe('running');
+});
+
 for (const action of ['player:toggle-play', 'playlist:next-track']) {
   test(`a picker return after ${action} cannot restore the old output`, async ({ page }) => {
     const starts = await openPicker(page, 2);
     // A transport command from outside the picker supersedes its track.
-    await page.evaluate((event) => {
-      const bus = (window as unknown as Record<string, unknown>).__MUSIXQUARE_BUS__ as {
-        emit: (event: string) => void;
-      };
-      bus.emit(event);
-    }, action);
+    await sendTransportCommand(page, action);
     const paused = action === 'player:toggle-play';
     if (paused) await waitForPlaybackProjection(page, 'PAUSED');
     else await expect.poll(async () => (await readLab(page)).starts).toBe(starts + 1);

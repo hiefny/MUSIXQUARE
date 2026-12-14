@@ -340,6 +340,8 @@ interface PlayRecoveryOptions {
    * audio if replacement preparation fails.
    */
   readonly outputOnly?: boolean;
+  /** Only a verified context rejoin can carry a pending picker check to its new source. */
+  readonly refreshAfterAudioRecovery?: boolean;
   /**
    * `catch-up` preserves the requested timeline across a delayed recovery.
    * `canonical-rebase` restarts the captured position and lets a host publish
@@ -1450,6 +1452,7 @@ async function _internalPlay(
           {
             suppressPrompt: true,
             outputOnly: recoveryOptions?.outputOnly,
+            refreshAfterAudioRecovery: recoveryOptions?.refreshAfterAudioRecovery,
             recoveryGeneration: expectedRecoveryGeneration,
           },
         );
@@ -1794,6 +1797,9 @@ async function _internalPlay(
     stopPlayerNode();
     setPlayerNode(newNode);
     startedSourceNode = newNode;
+    if (recoveryOptions?.refreshAfterAudioRecovery && previousNode) {
+      bus.emit('player:recovered-output-replaced', previousNode, newNode);
+    }
   }
 
   // Update timing

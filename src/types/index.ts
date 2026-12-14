@@ -14,6 +14,7 @@ import type {
 } from '../core/constants.ts';
 import type { RoomEffectsState } from '../core/room-effects.ts';
 import type { SystemAudioSurface } from '../core/system-audio-profile.ts';
+import type { FilePlaybackSource } from '../player/file-playback-resource.ts';
 
 export type { SystemAudioSurface } from '../core/system-audio-profile.ts';
 
@@ -1293,7 +1294,10 @@ interface BaseEventMap {
   ];
   /** A validated host command selected an occurrence this guest cannot decode. */
   'player:unavailable-file-selected': [queueItemId: QueueItemId, sessionId?: number];
-  'playback:refresh-current-position': [];
+  'playback:refresh-current-position': [
+    reason?: BaseEventMap['playback:local-output-rejoin'][0]['reason'],
+  ];
+  'player:recovered-output-replaced': [previous: FilePlaybackSource, current: FilePlaybackSource];
   /**
    * Rejoin only this browser's output to the authoritative room timeline.
    * This must never manufacture a room-wide play/seek command.

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LANGUAGE_OPTIONS, localizedAppPath } from '../../i18n/locales.ts';
 
 import {
   createViteConfig,
@@ -13,6 +14,7 @@ import {
   INITIAL_TRANSFER_BUDGET,
   INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO,
   assertInitialTransferBudget,
+  checkLocalizedInitialTransfers,
   collectEagerAssetUrls,
   measureInitialTransfer,
 } from '../../../scripts/check-initial-transfer-budget.mts';
@@ -40,6 +42,17 @@ function fixture(): string {
   writeFileSync(join(directory, 'assets', 'main.js'), 'import"./runtime.js";start();');
   writeFileSync(join(directory, 'dummy_audio.mp3'), Buffer.from([0x49, 0x44, 0x33, 0x04]));
   return directory;
+}
+
+function localizedFixture(): { directory: string; html: string } {
+  const directory = fixture();
+  const html = readFileSync(join(directory, 'index.html'), 'utf8');
+  for (const { code } of LANGUAGE_OPTIONS) {
+    const folder = join(directory, localizedAppPath(code));
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'index.html'), html);
+  }
+  return { directory, html };
 }
 
 afterEach(() => {
@@ -126,6 +139,39 @@ describe('initial transfer budget', () => {
     ]);
     expect(measurement.entries.find(({ url }) => url === '/dummy_audio.mp3')?.rawBytes).toBe(4);
     expect(measurement.eagerFontBytes).toBe(0);
+  });
+
+  it('checks every generated language and resolves its own eager assets against that page', async () => {
+    const { directory, html } = localizedFixture();
+    const greek = join(directory, 'el', 'index.html');
+    writeFileSync(greek, html + '<link rel="stylesheet" href="extra.css">');
+    await expect(checkLocalizedInitialTransfers(directory)).rejects.toThrow(/\/el\/.*extra\.css/u);
+    writeFileSync(join(directory, 'el', 'extra.css'), 'body{color:green}');
+    const pages = await checkLocalizedInitialTransfers(directory);
+    expect(pages.map((page) => page.path)).toEqual(
+      LANGUAGE_OPTIONS.map(({ code }) => localizedAppPath(code)),
+    );
+    const root = pages.find((page) => page.path === '/')!;
+    const localized = pages.find((page) => page.path === '/el/')!;
+    expect(localized.measurement.eagerTotalGzipBytes).toBeGreaterThan(
+      root.measurement.eagerTotalGzipBytes,
+    );
+    const budget = {
+      ...INITIAL_TRANSFER_BUDGET,
+      eagerTotalGzipBytes: Math.ceil(
+        root.measurement.eagerTotalGzipBytes / (1 - INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO),
+      ),
+    };
+    expect(() => assertInitialTransferBudget(root.measurement, budget)).not.toThrow();
+    await expect(checkLocalizedInitialTransfers(directory, budget)).rejects.toThrow(
+      /\/el\/[\s\S]*eagerTotalGzipBytes/u,
+    );
+  });
+
+  it('reports a missing localized entry even when the root passes', async () => {
+    const { directory } = localizedFixture();
+    rmSync(join(directory, 'ko', 'index.html'));
+    await expect(checkLocalizedInitialTransfers(directory)).rejects.toThrow(/\/ko\/.*index\.html/u);
   });
 
   it('counts the font files an eager stylesheet declares as eager font bytes', async () => {

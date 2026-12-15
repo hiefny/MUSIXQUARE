@@ -11,7 +11,8 @@
  * the share-image files and their licence, the maintenance page's font names
  * (its module ships with every Worker), and a frozen ad record.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -74,6 +75,39 @@ describe('retired fonts', () => {
       ['a.css', 'body { font-family: var(--font-sans, sans-serif); }'],
     ] as const) {
       expect(pretendardFontReferences(file, text), text).toEqual([]);
+    }
+  });
+
+  it('skips only local render inputs, outputs and Worker scratch files in the source scan', () => {
+    const root = mkdtempSync(resolve(tmpdir(), 'mxqr-font-scan-'));
+    try {
+      const shipped = [
+        '.workshop/promo',
+        'cloudflare/scratchpad',
+        'public/scratch',
+        'public/promo/output',
+      ];
+      for (const folder of [
+        ...shipped,
+        '.workshop/promo/frames',
+        '.workshop/promo/output/archive',
+        '.workshop/promo/source',
+        'cloudflare/scratch',
+      ]) {
+        mkdirSync(resolve(root, folder), { recursive: true });
+        writeFileSync(resolve(root, folder, 'page.css'), 'body{font-family:Pretendard}');
+        writeFileSync(resolve(root, folder, 'Pretendard.woff2'), '');
+      }
+      expect(pretendardMentions(root)).toEqual(
+        shipped
+          .flatMap((folder) => [
+            `${folder}/Pretendard.woff2: a Pretendard file`,
+            `${folder}/page.css: font-family:Pretendard`,
+          ])
+          .sort(),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

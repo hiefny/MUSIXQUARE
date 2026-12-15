@@ -17,7 +17,7 @@ import {
 // would be cut (owner decision 2026-12-08): the words take the ellipsis and
 // the count stays at the end. A status that fits stays exactly as it was. The
 // PRO upload statuses are the statuses with a count; in the landscape sidebar
-// they are cut in Tamil, Malayalam, Kannada and German, and on a 390px phone
+// they can be cut in Tamil, Malayalam, Kannada and German, and on a 390px phone
 // zoomed to 175% in Hebrew. These runs upload a real batch of 120 files in a
 // PRO room whose API answers come from routes (room 000001): the first eleven
 // files are empty and fail at once, so the twelfth shows "12/120" while its
@@ -468,22 +468,55 @@ for (const [language, cutKeys, viewport, where] of CUT_STATUSES) {
         // The status shows in the header.
         await expect(page.locator('#main-header')).toHaveClass(/\bloading\b/);
         await expect(status).toHaveCSS('opacity', '1');
-        await status.screenshot({ path: testInfo.outputPath(`${language}-${key}.png`) });
-        const view = await statusView(page);
-        const cut = cutKeys.includes(key);
-        const label = `${language} ${key}${cut ? ' (cut)' : ''}`;
-        expect(view.plainText, `${label}: the count layout only when cut`).toBe(!cut);
-        expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
-        expect(view.readerText, `${label}: a reader gets the whole status`).toBe(expected);
-        expect(view.countsShown, `${label}: one whole count shows`).toBe(1);
-        expect(
-          await wordsInkUnderCount(page),
-          `${label}: no word or ellipsis under the count`,
-        ).toBe(0);
-        if (browserName === 'chromium') {
+        const check = async (cut: boolean, size: string) => {
+          const label = `${language} ${key} ${size}`;
           await expect
-            .poll(() => accessibleStatus(page), { message: `${label}: accessibility tree` })
-            .toEqual({ barName: expected, statusText: expected });
+            .poll(async () => (await statusView(page)).plainText, {
+              message: `${label}: the count layout only when cut`,
+            })
+            .toBe(!cut);
+          await status.screenshot({ path: testInfo.outputPath(`${language}-${key}-${size}.png`) });
+          const view = await statusView(page);
+          expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
+          expect(view.readerText, `${label}: a reader gets the whole status`).toBe(expected);
+          expect(view.countsShown, `${label}: one whole count shows`).toBe(1);
+          expect(
+            await wordsInkUnderCount(page),
+            `${label}: no word or ellipsis under the count`,
+          ).toBe(0);
+          if (browserName === 'chromium') {
+            await expect
+              .poll(() => accessibleStatus(page), { message: `${label}: accessibility tree` })
+              .toEqual({ barName: expected, statusText: expected });
+          }
+        };
+        if (language === 'de' && cutKeys.includes(key)) {
+          // At the real 155px width the last word and count just fit on
+          // some platforms. Measure the unclamped text independently, then
+          // exercise both layouts well away from that line break.
+          const overflows = await status.evaluate((box, text) => {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:absolute;visibility:hidden;width:100%';
+            probe.textContent = text;
+            box.append(probe);
+            const lines =
+              probe.getBoundingClientRect().height /
+              Number.parseFloat(getComputedStyle(probe).lineHeight);
+            probe.remove();
+            return lines > 2;
+          }, expected);
+          await check(overflows, 'sidebar');
+          await status.evaluate((box) => {
+            box.style.maxWidth = '128px';
+          });
+          await check(true, 'narrow');
+          await status.evaluate((box) => {
+            box.style.removeProperty('max-width');
+          });
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await check(false, 'wide');
+        } else {
+          await check(cutKeys.includes(key), 'default');
         }
       }
     } finally {

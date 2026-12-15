@@ -29,7 +29,8 @@ git switch -c agent/describe-the-fix
 # For public/PWA runtime inputs or product copy, bump SERVICE_WORKER_CACHE_VERSION
 # and set the product patch to that new epoch (the next number in §1 of the
 # release record) in the same commit, with both package-lock entries and both
-# admin mirrors. A Worker-only change bumps neither. See "Client Update Behavior"
+# admin mirrors. Match the bootstrap.js cache query in index.html to that epoch.
+# A Worker-only change bumps neither. See "Client Update Behavior"
 # below.
 
 npm run typecheck

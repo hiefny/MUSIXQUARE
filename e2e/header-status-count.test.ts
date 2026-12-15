@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { APP_DICTIONARIES } from '../src/i18n/catalogs.ts';
 import { E2E_APP_ORIGIN } from './config.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
+import { installLocalYouTube } from './helpers/youtube-source.ts';
 import {
   PRO_ROOM_CODE,
   OWNER_RECOVERY_CLAIM,
@@ -74,6 +75,7 @@ async function openRoom(
   // The text changes in place, so each status is measured where it settles.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await injectPeerServer(page);
+  await installLocalYouTube(page);
   await page.addInitScript(
     ({ signalingUrl, language }) => {
       (window as unknown as Record<string, unknown>).__MUSIXQUARE_TRANSPORT__ = {
@@ -612,20 +614,27 @@ test('decides again when the phone turns or the account pill changes width while
       await check(label, cut);
     }
 
-    // On the 390px phone the account pill's text grows, as when an account
-    // name comes in, which narrows the status box until the status is cut,
-    // and shrinks back.
-    const roleText = page.locator('#role-text');
-    const role = (await roleText.textContent()) ?? '';
-    for (const [label, cut] of [
-      ['A long account name here', true],
-      [role, false],
-    ] as const) {
-      await roleText.evaluate((node, value) => {
-        node.textContent = value;
-      }, label);
-      await check(`account pill "${label}"`, cut);
-    }
+    // The app can refresh #role-text during an upload. Exercise both
+    // ResizeObservers by growing the real pill to its CSS maximum, as a
+    // long name does, without editing the status or its published inset.
+    const badge = page.locator('#role-badge');
+    const widths = () =>
+      page.evaluate(() => ({
+        pill: document.getElementById('role-badge')!.offsetWidth,
+        status: document.getElementById('header-loading-text')!.offsetWidth,
+      }));
+    const initial = await widths();
+    await badge.evaluate((node) => {
+      node.style.width = '100vw';
+    });
+    await expect.poll(async () => (await widths()).pill).toBeGreaterThan(initial.pill);
+    await expect.poll(async () => (await widths()).status).toBeLessThan(initial.status);
+    await check('wide account pill', true);
+    await badge.evaluate((node) => {
+      node.style.removeProperty('width');
+    });
+    await expect.poll(widths).toEqual(initial);
+    await check('original account pill', false);
     expect(await pageErrors(), 'no size report waits for a later frame').toEqual([]);
   } finally {
     releaseReservation();

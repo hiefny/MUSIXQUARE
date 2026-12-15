@@ -617,6 +617,7 @@ test.describe('Chat message limit', () => {
     };
     const input = page.locator('#chat-input');
     const count = page.locator('#chat-limit-count');
+    const clearButton = page.locator('.clearable-editor-button[aria-controls="chat-input"]');
     // The visible number; the sentence beside it is for screen readers only.
     const number = count.locator('.chat-limit-count-value');
 
@@ -624,6 +625,9 @@ test.describe('Chat message limit', () => {
     await expect(count).toBeHidden();
     await expect(input).toHaveAccessibleDescription('');
     await described('');
+    // The clear button gets its own grid column on the next layout frame.
+    // Compare the same nonempty editor before and after the count appears.
+    await expect(clearButton).toBeVisible();
     const before = await countLayout(page);
     await page.keyboard.type('a');
     await expect(count).toBeVisible();
@@ -639,6 +643,7 @@ test.describe('Chat message limit', () => {
     await expect(number).toHaveText('35');
     await expect(input).toHaveAccessibleDescription('35 left');
     await described('35 left');
+    await expect(clearButton).toBeVisible();
     expectCountBesideSend(await countLayout(page));
 
     const status = page.locator('#chat-limit-status');

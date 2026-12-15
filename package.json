@@ -1,6 +1,6 @@
 {
   "name": "musixquare",
-  "version": "9.0.864",
+  "version": "9.0.865",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -201,7 +201,8 @@
   "overrides": {
     "miniflare": {
       "sharp": "0.35.5",
-      "undici": "7.30.2"
+      "undici": "7.30.2",
+      "ws": "$ws"
     },
     "satori": {
       "fflate": "0.7.5"

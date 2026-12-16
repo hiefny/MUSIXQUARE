@@ -103,6 +103,7 @@ const APP_SHELL = [
   './dummy_audio.mp3',
   './icons/icon-512.png',
   './icons/youtube/grey-12.svg',
+  './icons/youtube/grey-14.svg',
   './icons/youtube/white-12.svg',
   './icons/youtube/red-14.svg',
   './icons/youtube/red-16.svg',

@@ -121,6 +121,7 @@ describe('service worker cache policy', () => {
     // SHA-256 of the unedited Data API downloads in THIRD-PARTY-NOTICES.md.
     const icons = {
       'grey-12': 'effa5332755971369e3adec8ecc5bf9d9ab6ff569072ff4ceb27a6c574837acf',
+      'grey-14': '8769918722dde81e90757f9448c04677a58f7a1cd3e8e98e2a0bc559f1a1bb28',
       'white-12': '62313cb5a5a49420ea9c8b6ea81d6578aae24a5e56d143bcd5b138eecd29156e',
       'red-14': '0c24699f741d6529c1c58f58f9debe22103f5e1753ab9d60de853ea02313f08d',
       'red-16': 'da91b97b0361485d070835f269e126024308499850f9f5fc6fa233fcef3ed1df',

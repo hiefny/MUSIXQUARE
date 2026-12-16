@@ -9997,13 +9997,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: url('/icons/youtube/white-14.svg') center / auto 100% no-repeat;
   }
 
-  .chat-bubble.whisper .chat-yt-play-row::before {
-    background-image: url('/icons/youtube/red-14.svg');
+  /* Whisper cards use the same Grey and White variants as the playlist. */
+  html[data-theme='light'] .chat-bubble.whisper .chat-yt-play-row::before {
+    background-image: url('/icons/youtube/grey-14.svg');
   }
 
   @media (forced-colors: active) {
     .chat-yt-play-row::before {
-      background-image: url('/icons/youtube/red-14.svg');
+      background-image: url('/icons/youtube/red-14.svg') !important;
     }
   }
 
@@ -10054,10 +10055,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: transparent;
   }
 
-  .chat-bubble.whisper .chat-yt-play-row {
-    color: #9370db;
-  }
-
+  .chat-bubble.whisper .chat-yt-play-row,
   .chat-bubble.whisper .chat-yt-title {
     color: inherit;
   }

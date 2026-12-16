@@ -1,7 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { cleanupContexts, createHostGuestContexts } from './helpers/context-factory.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
-import { setupHostAndStart } from './helpers/setup-flow.ts';
-import { readState, waitForAppFonts } from './helpers/wait.ts';
+import { connectHostAndGuest, setupHostAndStart } from './helpers/setup-flow.ts';
+import {
+  openChatDrawer,
+  readState,
+  sendChat as sendRoomChat,
+  waitForAppFonts,
+} from './helpers/wait.ts';
 
 const FIRST_URL = 'https://youtu.be/dQw4w9WgXc';
 const SECOND_URL = 'https://youtu.be/aqz-KE-bpKQ';
@@ -133,6 +139,67 @@ async function readObservation(page: Page): Promise<ChatObservation> {
   return page.evaluate(() => structuredClone((window as ChatTestWindow).__chatBubbleObservation));
 }
 
+async function expectCardIcon(playRow: Locator, color: 'grey' | 'white' | 'red'): Promise<void> {
+  const icon = await playRow.evaluate((row) => {
+    const mark = getComputedStyle(row, '::before');
+    return {
+      image: mark.backgroundImage,
+      width: mark.flexBasis,
+      height: mark.height,
+      gap: getComputedStyle(row).columnGap,
+    };
+  });
+  expect(icon).toEqual({
+    image: expect.stringContaining(`/icons/youtube/${color}-14.svg`),
+    width: '20px',
+    height: '14px',
+    gap: '7px',
+  });
+}
+
+test('YouTube whispers match the title color in each theme and keep shared cards white on red', async ({
+  browser,
+}) => {
+  const pair = await createHostGuestContexts(browser);
+  const { hostPage, guestPage } = pair;
+  try {
+    for (const page of [hostPage, guestPage]) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.route('https://www.youtube.com/oembed*', (route) =>
+        route.fulfill({ json: { title: 'Sample track' } }),
+      );
+    }
+    await connectHostAndGuest(hostPage, guestPage);
+    await Promise.all([openChatDrawer(hostPage), openChatDrawer(guestPage)]);
+    await sendRoomChat(hostPage, `/w #1 ${FIRST_URL}`);
+    await sendRoomChat(hostPage, SECOND_URL);
+
+    for (const [page, theme, icon, text] of [
+      [hostPage, 'light', 'grey', 'rgb(48, 53, 64)'],
+      [guestPage, 'dark', 'white', 'rgb(238, 238, 238)'],
+    ] as const) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+      }, theme);
+      const whisper = page.locator(`${BUBBLES}.whisper .chat-youtube-btn`);
+      const shared = page.locator(`${BUBBLES}:not(.whisper) .chat-youtube-btn`);
+      await expect(whisper.locator('.chat-yt-title')).toHaveText('Sample track');
+      await expect(whisper.locator('.chat-yt-title')).toHaveCSS('color', text);
+      await expect(whisper.locator('.chat-yt-label')).toHaveCSS('color', text);
+      await expectCardIcon(whisper.locator('.chat-yt-play-row'), icon);
+      await expect(shared).toHaveCSS('background-color', 'rgb(255, 0, 51)');
+      await expect(shared.locator('.chat-yt-label')).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expectCardIcon(shared.locator('.chat-yt-play-row'), 'white');
+
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expectCardIcon(whisper.locator('.chat-yt-play-row'), 'red');
+      await expectCardIcon(shared.locator('.chat-yt-play-row'), 'red');
+    }
+  } finally {
+    await cleanupContexts(pair);
+  }
+});
+
 for (const theme of ['light', 'dark']) {
   test(`mobile ${theme}: mixed YouTube messages keep ordered separate bubbles and existing styles`, async ({
     page,
@@ -212,21 +279,7 @@ for (const theme of ['light', 'dark']) {
     });
 
     const playRow = page.locator(`${BUBBLES} .chat-yt-play-row`);
-    const icon = await playRow.evaluate((row) => {
-      const mark = getComputedStyle(row, '::before');
-      return {
-        image: mark.backgroundImage,
-        width: mark.flexBasis,
-        height: mark.height,
-        gap: getComputedStyle(row).columnGap,
-      };
-    });
-    expect(icon).toEqual({
-      image: expect.stringContaining('/icons/youtube/white-14.svg'),
-      width: '20px',
-      height: '14px',
-      gap: '7px',
-    });
+    await expectCardIcon(playRow, 'white');
     // Tap the center of the mark itself, not the title.
     await playRow.tap({ position: { x: 10, y: 8 } });
     await expect

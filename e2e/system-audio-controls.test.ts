@@ -926,10 +926,23 @@ function readPickerIconColours(page: Page) {
       const svg = document.querySelector(`#media-source-overlay ${selector} .btn-icon-bg > svg`);
       return svg ? getComputedStyle(svg).fill : null;
     };
+    const mark = document.querySelector<HTMLImageElement>('#btn-youtube-source img')!;
+    await mark.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 23;
+    canvas.height = 16;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(mark, 0, 0, canvas.width, canvas.height);
     const spinner = document.querySelector('#btn-system-audio .system-audio-loading-spinner');
     return {
       local: fill('.file-select-btn:first-of-type'),
-      youtube: fill('.file-select-btn:has(.btn-icon-bg.youtube)'),
+      youtube: {
+        path: new URL(mark.currentSrc).pathname,
+        width: mark.getBoundingClientRect().width,
+        height: mark.getBoundingClientRect().height,
+        red: [...context.getImageData(4, 8, 1, 1).data],
+        triangle: [...context.getImageData(11, 8, 1, 1).data],
+      },
       system: fill('#btn-system-audio'),
       spinner: spinner ? getComputedStyle(spinner).color : null,
     };
@@ -958,7 +971,13 @@ for (const theme of ['dark', 'light'] as const) {
       await page.mouse.move(1, 1);
       const rest = await readPickerIconColours(page);
       expect(rest.local).toBe(rest.system);
-      expect(rest.youtube).toBe('rgb(255, 0, 51)');
+      expect(rest.youtube).toMatchObject({
+        path: '/icons/youtube/red-16.svg',
+        height: 16,
+        red: [255, 0, 51, 255],
+        triangle: [255, 255, 255, 255],
+      });
+      expect(rest.youtube.width).toBeCloseTo(22.84, 1);
 
       await local.hover();
       expect(await readPickerIconColours(page)).toMatchObject({

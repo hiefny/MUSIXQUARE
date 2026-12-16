@@ -211,7 +211,24 @@ for (const theme of ['light', 'dark']) {
       trustedTimestampClicks: 1,
     });
 
-    await page.locator(`${BUBBLES} .chat-youtube-btn`).tap();
+    const playRow = page.locator(`${BUBBLES} .chat-yt-play-row`);
+    const icon = await playRow.evaluate((row) => {
+      const mark = getComputedStyle(row, '::before');
+      return {
+        image: mark.backgroundImage,
+        width: mark.flexBasis,
+        height: mark.height,
+        gap: getComputedStyle(row).columnGap,
+      };
+    });
+    expect(icon).toEqual({
+      image: expect.stringContaining('/icons/youtube/white-14.svg'),
+      width: '20px',
+      height: '14px',
+      gap: '7px',
+    });
+    // Tap the center of the mark itself, not the title.
+    await playRow.tap({ position: { x: 10, y: 8 } });
     await expect
       .poll(async () => (await readObservation(page)).youtubeActions)
       .toEqual([FIRST_URL]);

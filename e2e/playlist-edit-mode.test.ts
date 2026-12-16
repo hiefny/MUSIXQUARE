@@ -769,6 +769,11 @@ test.describe('Playlist delete slide-out', () => {
         (slot) => {
           const style = getComputedStyle(slot);
           const box = slot.getBoundingClientRect();
+          const title = slot.nextElementSibling!.getBoundingClientRect();
+          const handle = slot
+            .closest('.track-item')!
+            .querySelector('.track-leading')!
+            .getBoundingClientRect();
           const center = (selector: string) => {
             const icon = slot.querySelector(selector)?.getBoundingClientRect();
             return icon
@@ -799,6 +804,9 @@ test.describe('Playlist delete slide-out', () => {
           );
           const round = (value: number) => Math.round(value * 100) / 100;
           return {
+            titleGap: Math.max(title.left - box.right, box.left - title.right),
+            handleGap: Math.max(box.left - handle.right, handle.left - box.right),
+            handleWidth: handle.width,
             current: slot.classList.contains('playlist-current-leading'),
             tracks: `${style.gridTemplateRows}/${style.gridTemplateColumns}`,
             type: center('.type-icon'),
@@ -821,6 +829,9 @@ test.describe('Playlist delete slide-out', () => {
     );
     expect(cells[0]!.current).toBe(true);
     for (const cell of cells) {
+      expect(cell.titleGap).toBeCloseTo(12, 1);
+      expect(cell.handleGap).toBeCloseTo(2, 1);
+      expect(cell.handleWidth).toBe(44);
       expect(cell.tracks).toBe('16px/16px');
       expect(cell.type).toEqual([8, 8]);
     }

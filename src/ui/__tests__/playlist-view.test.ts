@@ -1092,19 +1092,47 @@ describe('playlist queue identity rendering and actions', () => {
     expect(document.activeElement).toBe(replacement);
   });
 
-  it('draws the YouTube playlist icon without an inline transform', () => {
+  it('sizes the file and playlist icons inside their cells without inline transforms', () => {
     setState('playlist.items', sampleItems());
     updatePlaylistUI();
 
+    const note = document.querySelector(`.track-name[data-queue-item-id="${FILE_A}"] .type-icon`);
+    expect(note?.getAttribute('viewBox')).toBe('2 2 20 20');
     const icon = document.querySelector(`.track-name[data-queue-item-id="${YT_B}"] .type-icon`);
     expect(icon).not.toBeNull();
-    // The list glyph draws 120% of the other source icons, matching the
-    // YouTube logo's weight. Its viewBox carries that size instead of an
-    // inline transform, so the current row's state rule shrinks it by the
-    // same ratio as the other source icons.
-    expect(icon?.getAttribute('style')).not.toContain('transform');
-    expect(icon?.getAttribute('style')).toBe('fill:#FF0033;');
-    expect(icon?.getAttribute('viewBox')).toBe('2 2 20 20');
+    // Inside the 16px cell the list and triangle draw at 15 × 14px.
+    expect(note?.hasAttribute('style')).toBe(false);
+    expect(icon?.hasAttribute('style')).toBe(false);
+    expect(icon?.getAttribute('viewBox')).toBe('3 4 16 16');
+  });
+
+  it('uses the official mark only on single YouTube videos in a mixed queue', () => {
+    const items = sampleItems();
+    const video = {
+      ...items[1]!,
+      playlistId: null,
+      queueItemId: '00000000-0000-4000-8000-000000000003',
+      isExpanded: false,
+    };
+    setState('playlist.items', [...items, video]);
+    setState('playlist.currentQueueItemId', YT_B);
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'playing');
+    updatePlaylistUI();
+
+    const icons = document.querySelectorAll<HTMLImageElement>(
+      '#playlist-ui .track-name[data-action="play"] > .track-type-slot > .youtube-track-icon',
+    );
+    expect([...icons].map((icon) => icon.getAttribute('src'))).toEqual([
+      '/icons/youtube/grey-12.svg',
+      '/icons/youtube/white-12.svg',
+    ]);
+    for (const icon of icons) {
+      expect(icon.closest('button')?.dataset.queueItemId).toBe(video.queueItemId);
+      expect(icon.alt).toBe('YouTube');
+      expect(icon.getAttribute('height')).toBe('12');
+      expect(icon.draggable).toBe(false);
+    }
   });
 
   it('does not rebuild every row for play/pause activity changes', async () => {

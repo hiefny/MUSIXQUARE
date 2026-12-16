@@ -499,10 +499,7 @@ describe('public design-system page contract', () => {
       'Cello Suite No. 1 Prelude',
       'Well-Tempered Clavier Book I',
     ]);
-    expect(thirdSource).toBeTruthy();
-    expect(designStylesheet).toMatch(
-      /\.playlist-source\.youtube-playlist\s*\{[^}]*transform:\s*scale\(1\.2\);/su,
-    );
+    expect(thirdSource?.getAttribute('viewBox')).toBe('3 4 16 16');
     expect(expandButtons).toHaveLength(1);
     expect(items.slice(0, 2).every((item) => item.querySelector('.expand-toggle') === null)).toBe(
       true,

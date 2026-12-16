@@ -258,8 +258,8 @@
           </p>
         </div>
         <aside class="lp-split__aside">
-          <div class="lp-chat lp-chat--flat" aria-hidden="true">
-            <div class="lp-chat-group lp-chat-group--pinned">
+          <div class="lp-chat lp-chat--flat">
+            <div class="lp-chat-group lp-chat-group--pinned" aria-hidden="true">
               <div class="lp-chat-bubble lp-chat-bubble--pin">
                 <div class="lp-chat-pin__label" data-i18n="remote.pin_label">NOTICE · HOST</div>
                 <div class="lp-chat-pin__text" data-i18n="remote.pin_text">
@@ -267,7 +267,7 @@
                 </div>
               </div>
             </div>
-            <div class="lp-chat-group lp-chat-group--others">
+            <div class="lp-chat-group lp-chat-group--others" aria-hidden="true">
               <div class="lp-chat-sender">
                 <svg
                   class="lp-chat-crown"
@@ -288,32 +288,32 @@
               </div>
             </div>
             <div class="lp-chat-group lp-chat-group--mine">
-              <div class="lp-chat-sender" data-i18n="remote.peer_name">Peer 1</div>
-              <div class="lp-chat-row">
+              <div class="lp-chat-sender" data-i18n="remote.peer_name" aria-hidden="true">
+                Peer 1
+              </div>
+              <div class="lp-chat-row" aria-hidden="true">
                 <div class="lp-chat-bubble lp-chat-bubble--mine" data-i18n="remote.peer_msg1">
                   working from a café lol
                 </div>
               </div>
               <div class="lp-chat-row">
-                <div class="lp-chat-bubble lp-chat-bubble--yt">
+                <a
+                  class="lp-chat-bubble lp-chat-bubble--yt"
+                  href="https://www.youtube.com/results?search_query=Late+Night+Drive+Tokyo+Mix"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <div class="lp-chat-yt__row">
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="15"
-                      height="15"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"
-                      />
-                    </svg>
+                    <picture>
+                      <source media="(forced-colors: active)" srcset="/icons/youtube/red-14.svg" />
+                      <img src="/icons/youtube/white-14.svg" height="14" alt="" />
+                    </picture>
                     <span class="lp-chat-yt__label">YouTube</span>
                   </div>
                   <div class="lp-chat-yt__title">Late Night Drive · Tokyo Mix</div>
-                </div>
+                </a>
               </div>
-              <div class="lp-chat-row">
+              <div class="lp-chat-row" aria-hidden="true">
                 <div class="lp-chat-time">9:12</div>
                 <div class="lp-chat-bubble lp-chat-bubble--mine">
                   <span class="lp-chat-ts">1:04:11</span>
@@ -321,7 +321,7 @@
                 </div>
               </div>
             </div>
-            <div class="lp-chat-group lp-chat-group--others">
+            <div class="lp-chat-group lp-chat-group--others" aria-hidden="true">
               <div class="lp-chat-sender">
                 <svg
                   class="lp-chat-crown"
@@ -341,7 +341,7 @@
                 <div class="lp-chat-time">9:13</div>
               </div>
             </div>
-            <div class="lp-chat-group lp-chat-group--whisper">
+            <div class="lp-chat-group lp-chat-group--whisper" aria-hidden="true">
               <div class="lp-chat-sender lp-chat-sender--whisper" data-i18n="remote.whisper_sender">
                 whisper to HOST
               </div>

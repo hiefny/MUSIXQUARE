@@ -50,6 +50,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --accent-rgb: var(--primary-rgb);
     --text-main: #eeeeee;
     --text-sub: #a1a1aa;
+    --playlist-source-color: #fff;
     --text-muted: #71717a;
     --range-fill-idle: rgba(238, 238, 238, 0.75);
     --range-fill-active: var(--text-main);
@@ -300,6 +301,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --text-main: #303540;
     /* Contrast dark text */
     --text-sub: #585f66;
+    --playlist-source-color: #666;
     /* Darker grey for legibility */
     --text-muted: #868e96;
     /* Darker grey for legibility */
@@ -3207,10 +3209,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     display: flex;
     align-items: center;
-    gap: 8px;
+    /* Borrow 4px from the gap after the number. The 44px drag handle
+       and the title's starting edge stay put, including in RTL. */
+    margin-inline-start: -4px;
     min-width: 0;
     cursor: pointer;
     border-radius: var(--radius-pill);
+  }
+
+  /* Older TVs also omit the 16px flex gap between the handle and button. */
+  @supports not (inset: 0) {
+    .track-name {
+      margin-inline-start: 12px;
+    }
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .track-name:focus-visible {
@@ -3344,6 +3355,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      box) and push the current row's icons down and to the inline end; a fixed
      track lets the larger icons overflow evenly instead. */
   .track-type-slot {
+    /* Chromium 79 has grid gaps but no flex gaps. Keep the title clear. */
+    margin-inline-end: 12px;
     display: grid;
     grid-template: 16px / 16px;
     place-items: center;
@@ -3352,12 +3365,41 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 0 0 16px;
   }
 
+  /* Centre the original 17.13 × 12 artwork without shrinking it to a square.
+     The 12px gap to the title leaves over 11px beside the mark. */
+  .youtube-track-icon {
+    grid-area: 1 / 1;
+    width: auto;
+    height: 12px;
+  }
+
+  .playlist-current-leading:is(.is-current-loading, .is-current-playing, .is-current-paused)
+    .youtube-track-icon {
+    opacity: 0;
+  }
+
+  /* Match the note and list to the official mark. Select the original SVG
+     for the app theme, or the OS background when forced colors are active. */
+  .playlist-video-on-light,
+  html[data-theme='light'] .playlist-video-on-dark {
+    display: none;
+  }
+
+  html[data-theme='light'] .playlist-video-on-light {
+    display: block;
+  }
+
+  .btn-icon-bg.youtube > img {
+    flex: none;
+    width: auto;
+  }
+
   .type-icon {
     grid-area: 1 / 1;
     width: 16px;
     height: 16px;
     flex-shrink: 0;
-    fill: var(--text-sub);
+    fill: var(--playlist-source-color);
     transition: opacity 0.14s ease;
   }
 
@@ -9940,18 +9982,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 100%;
     align-items: center;
     justify-content: flex-start;
-    gap: 6px;
+    gap: 7px;
     color: #ffffff;
     font-family: var(--font-sans);
     line-height: normal;
   }
 
-  .chat-yt-play-row svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    display: block;
-    margin: 0;
+  /* Keep images out of parsed chat markup. The official 19.99 × 14 mark
+     retains its intrinsic ratio and stays above 12px during the card press. */
+  .chat-yt-play-row::before {
+    content: '';
+    flex: 0 0 20px;
+    height: 14px;
+    background: url('/icons/youtube/white-14.svg') center / auto 100% no-repeat;
+  }
+
+  .chat-bubble.whisper .chat-yt-play-row::before {
+    background-image: url('/icons/youtube/red-14.svg');
+  }
+
+  @media (forced-colors: active) {
+    .chat-yt-play-row::before {
+      background-image: url('/icons/youtube/red-14.svg');
+    }
   }
 
   .chat-yt-label {
@@ -9959,7 +10012,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-label);
     letter-spacing: 0;
     line-height: 16px;
-    /* Match SVG height exactly */
     height: 16px;
     display: inline-block;
   }
@@ -10044,11 +10096,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   [data-theme='light'] .chat-preview-btn .chat-preview-icon,
   [data-theme='light'] .file-select-btn svg {
     fill: #444444;
-  }
-
-  /* Explicitly keep the YouTube icon red in light mode */
-  [data-theme='light'] .file-select-btn .btn-icon-bg.youtube svg {
-    fill: #ff0033;
   }
 
   /* ── Nudge Sync Overlay ─────────────────────────────────────── */
@@ -11828,10 +11875,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        own surface shows hover and press (owner decision 2026-11-17), and the
        preparing spinner draws with this colour. */
     color: var(--text-main);
-  }
-
-  .btn-icon-bg.youtube {
-    color: #ff0033;
   }
 
   .btn-icon-bg > svg {
@@ -14671,6 +14714,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 }
 
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  .playlist-video-on-light {
+    display: none;
+  }
+
+  .playlist-video-on-dark {
+    display: block;
+  }
+}
+
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  .playlist-video-on-light {
+    display: block;
+  }
+
+  .playlist-video-on-dark {
+    display: none;
+  }
+}
+
 /* System color ownership is intentionally unlayered: normal OS-palette declarations (icon fill and QR opt-out included) must outrank every presentation layer. The explicit important declarations below protect focus, selection and disabled controls. */
 
 @media (forced-colors: active) {
@@ -14692,6 +14755,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --youtube-filled: Highlight !important;
     --text-main: CanvasText !important;
     --text-sub: CanvasText !important;
+    --playlist-source-color: CanvasText !important;
     --text-muted: CanvasText !important;
     --range-fill-idle: CanvasText !important;
     --range-fill-active: Highlight !important;

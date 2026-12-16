@@ -825,7 +825,7 @@ main {
 .lp-chat-bubble--yt {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   width: 100%;
   max-width: 240px;
   padding: 13px 16px 15px;
@@ -879,11 +879,12 @@ main {
 .lp-chat-yt__row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
-.lp-chat-yt__row svg {
-  flex-shrink: 0;
+.lp-chat-yt__row picture {
+  display: flex;
+  flex: none;
 }
 
 .lp-chat-yt__label {

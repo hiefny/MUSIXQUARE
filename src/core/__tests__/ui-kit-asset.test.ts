@@ -402,6 +402,24 @@ describe('strict TypeScript UI kit asset', () => {
       clickButtonByText(dom.window.document, 'Playlist');
       expect(dom.window.document.querySelector('.mq-title')?.textContent).toContain('Playlist');
       expect(dom.window.document.body.textContent).toContain('Cello Suite No. 1 Prelude');
+      const videos = dom.window.document.querySelectorAll<HTMLAnchorElement>('.mq-youtube-link');
+      expect(videos).toHaveLength(2);
+      for (const video of videos) {
+        expect(video.hostname).toBe('www.youtube.com');
+        expect(video.closest('button')).toBeNull();
+        expect(video.querySelector('.playlist-video-on-dark')?.getAttribute('src')).toBe(
+          '/icons/youtube/white-12.svg',
+        );
+        expect(video.querySelector('.playlist-video-on-light')?.getAttribute('src')).toBe(
+          '/icons/youtube/grey-12.svg',
+        );
+        expect([...video.querySelectorAll('img')].map((img) => img.height)).toEqual([12, 12]);
+      }
+      clickButtonByText(dom.window.document, 'Well-Tempered Clavier Book I');
+      expect(dom.window.document.querySelector('.row.active .mq-source-icon.youtube')).toBeTruthy();
+      expect(dom.window.document.querySelector('.row.active .mq-track-name')?.textContent).toBe(
+        'Well-Tempered Clavier Book I',
+      );
 
       clickButtonByText(dom.window.document, 'Connect');
       expect(dom.window.document.body.textContent).toContain('492815');

@@ -166,6 +166,14 @@ without modifying either source.
   MUSIXQUARE draws its own ring (one still ring mask over two turning wedges)
   and ships no file from the package.
 
+## 16. YouTube Icons
+
+The files under [public/icons/youtube](public/icons/youtube/) are unmodified
+SVGs from the [official small-use YouTube Icons archive](https://developers.google.com/static/youtube/images/youtube-small-use-icons.zip)
+for YouTube Data API implementations. YouTube retains its trademark rights.
+Use of these marks is subject to the
+[YouTube Branding Guidelines](https://developers.google.com/youtube/terms/branding-guidelines).
+
 ### License Summaries
 
 #### MIT License

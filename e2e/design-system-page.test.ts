@@ -468,11 +468,18 @@ test('keeps the Design System rail and examples coherent at every layout size', 
         ].map((icon) => {
           const rect = icon.getBoundingClientRect();
           const name = icon.closest<HTMLElement>('.playlist-name')!;
+          const bounds = name.getBoundingClientRect();
           const label = icon.nextElementSibling!.getBoundingClientRect();
+          const rtl = getComputedStyle(name).direction === 'rtl';
+          const path = icon.querySelector('path')!.getBoundingClientRect();
           return {
+            artwork: [path.width, path.height],
+            leftInset: path.left - rect.left,
+            fill: getComputedStyle(icon).fill,
             gap: getComputedStyle(name).gap,
+            titleInset: rtl ? bounds.right - label.right : label.left - bounds.left,
             transform: getComputedStyle(icon).transform,
-            visualGap: label.left - rect.right,
+            visualGap: rtl ? rect.left - label.right : label.left - rect.right,
             width: rect.width,
           };
         }),
@@ -657,18 +664,26 @@ test('keeps the Design System rail and examples coherent at every layout size', 
       playbackCount: 0,
       playlistCount: 3,
     });
-    expect(components.playlistSourceIcons.map((icon) => icon.gap)).toEqual(['8px', '8px', '8px']);
-    expect(components.playlistSourceIcons.slice(0, 2).map((icon) => icon.transform)).toEqual([
-      'none',
-      'none',
+    expect(components.playlistSourceIcons.map((icon) => icon.gap)).toEqual([
+      '12px',
+      '12px',
+      '12px',
     ]);
-    expect(components.playlistSourceIcons[2]?.transform).toBe('matrix(1.2, 0, 0, 1.2, 0, 0)');
-    expect(components.playlistSourceIcons.slice(0, 2).map((icon) => icon.width)).toEqual([16, 16]);
-    expect(components.playlistSourceIcons[2]?.width).toBeCloseTo(19.2, 1);
-    expect(components.playlistSourceIcons.slice(0, 2).map((icon) => icon.visualGap)).toEqual([
-      8, 8,
+    expect(components.playlistSourceIcons.map((icon) => icon.titleInset)).toEqual([24, 24, 24]);
+    expect(components.playlistSourceIcons.map((icon) => icon.fill)).toEqual([
+      'rgb(255, 255, 255)',
+      'rgb(59, 130, 246)',
+      'rgb(255, 255, 255)',
     ]);
-    expect(components.playlistSourceIcons[2]?.visualGap).toBeCloseTo(6.4, 1);
+    for (const icon of components.playlistSourceIcons) {
+      expect(icon.transform).toBe('none');
+      expect(icon.width).toBe(16);
+      expect(icon.visualGap).toBe(12);
+    }
+    expect(components.playlistSourceIcons[0]?.artwork[0]).toBeCloseTo(10.4, 1);
+    expect(components.playlistSourceIcons[0]?.artwork[1]).toBeCloseTo(14.4, 1);
+    expect(components.playlistSourceIcons[2]?.artwork).toEqual([15, 14]);
+    expect(components.playlistSourceIcons[2]?.leftInset).toBe(1);
     expect(components.volumeCycle).toEqual({ mutedMarks: 1, waves: 2 });
     expect(components.playlistRemoval).toEqual({
       actionCount: 2,
@@ -981,6 +996,25 @@ test('keeps the Design System rail and examples coherent at every layout size', 
   }
 
   expect(consoleErrors).toEqual([]);
+});
+
+test('matches the playlist preview source icons to the selected theme', async ({ page }) => {
+  await page.goto('/designsystem/preview/playlist.html');
+  const marks = page.locator('.name img:visible');
+  for (const [theme, fill, asset] of [
+    ['dark', 'rgb(255, 255, 255)', 'white-12'],
+    ['light', 'rgb(102, 102, 102)', 'grey-12'],
+  ] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    await expect(page.locator('.name .source').first()).toHaveCSS('fill', fill);
+    await expect(page.locator('.name .source.youtube')).toHaveCSS('fill', fill);
+    await expect(marks).toHaveCount(1);
+    await expect(marks).toHaveAttribute('src', `/icons/youtube/${asset}.svg`);
+    await expect(marks).toHaveCSS('height', '12px');
+    await expect(page.locator('.state')).toHaveCSS('fill', 'rgb(59, 130, 246)');
+  }
 });
 
 test('centres the pinned notice X on its header time, as the app does', async ({ page }) => {

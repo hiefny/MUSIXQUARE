@@ -4217,7 +4217,7 @@ describe('Chat Module', () => {
       expect(button?.getAttribute('onpointerenter')).toBeNull();
       expect(root.querySelector('.chat-timestamp')?.getAttribute('data-seek')).toBe('42');
       expect(
-        root.querySelector('script,img,iframe,object,embed,link,style,foreignObject,math,meta'),
+        root.querySelector('script,img,svg,iframe,object,embed,link,style,foreignObject,math,meta'),
       ).toBeNull();
       expectNoEventHandlerAttributes(root);
     });

@@ -983,7 +983,7 @@
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   color: var(--text-main);
   font-size: 15px;
   font-weight: var(--font-weight-unselected);
@@ -1005,23 +1005,17 @@
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
+  margin-inline-start: -4px;
   fill: currentColor;
 }
 
-.playlist-source.local {
-  color: var(--text-sub);
-}
-
+.playlist-source.local,
 .playlist-source.youtube {
-  color: var(--youtube-filled);
+  color: var(--playlist-source-color);
 }
 
 .playlist-source.playing {
   color: var(--primary);
-}
-
-.playlist-source.youtube-playlist {
-  transform: scale(1.2);
 }
 
 .expand-toggle {
@@ -1695,7 +1689,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 7px;
   border: 0;
   border-radius: var(--radius-m);
   border-bottom-right-radius: 4px;
@@ -1732,15 +1726,13 @@
 .chat-yt-play-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   line-height: 16px;
 }
 
-.chat-yt-play-row svg {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  fill: currentColor;
+.chat-yt-play-row picture {
+  display: flex;
+  flex: none;
 }
 
 .chat-yt-label {

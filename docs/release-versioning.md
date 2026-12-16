@@ -134,6 +134,19 @@ is also the App build number that the App build floor compares; the floor itself
 is not in the manifest, because it is runtime state that can change between
 releases.
 
+The App public boundary smoke gives each anonymous session, capability, origin,
+localized page and missing-page GET or HEAD request 10 seconds including the
+body. On a timeout or recognized transient network failure it waits 2 seconds
+and repeats just that request once with a fresh deadline. An unexpected HTTP
+status or invalid headers fail even if the body also stalls. Content and access
+checks never trigger retries. The build-floor probe keeps its own single repeat
+for the paired build and floor read, including a 5xx or unreadable live build.
+
+Transport failures and retry responses log the method, fixed path, attempt,
+phase, elapsed milliseconds, HTTP status and validated Cloudflare Ray ID when
+available. Error names and codes come from an allowlist. The log excludes raw
+errors, cookies and response bodies.
+
 The Standard HTTPS signaling smoke records each failed bridge open, send, poll,
 or close with the client role, HTTP status, recognized machine error code,
 elapsed milliseconds, and Cloudflare Ray ID; a failed send also names its client

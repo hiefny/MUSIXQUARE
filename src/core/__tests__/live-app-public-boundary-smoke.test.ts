@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   verifyAppBuildFloorClientReadBoundary,
@@ -315,6 +315,174 @@ describe('live app public boundary smoke', () => {
     await expect(verifyProductionOriginBoundary({ read: async () => result })).rejects.toThrow(
       `Production App still trusts the Toss origin ${REJECTED_TOSS_ORIGINS[0]}`,
     );
+  });
+});
+
+describe('live App public boundary transport', () => {
+  const config = '/api/security-config';
+  const paid = '/api/get-turn-config';
+  const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+  const socketError = (code: string) =>
+    new TypeError('private transport detail', { cause: { code, message: 'private token' } });
+  const brokenBody = () =>
+    new ReadableStream({
+      start(controller) {
+        controller.error(socketError('UND_ERR_SOCKET'));
+      },
+    });
+
+  function stubRequests(respond: (path: string, method: string) => Response) {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => new AbortController().signal);
+    const paths: string[] = [];
+    const methods: string[] = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      const method = init?.method ?? 'GET';
+      paths.push(url.pathname);
+      methods.push(method);
+      return respond(url.pathname, method);
+    });
+    vi.stubGlobal('fetch', fetch);
+    return { paths, methods, fetch, timeout, warnings: () => warn.mock.calls.flat().join(' ') };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it.each([config, paid])(
+    'retries just %s after a connection reset with a fresh deadline',
+    async (failed) => {
+      let first = true;
+      const { paths, fetch, timeout, warnings } = stubRequests((path) => {
+        if (path === failed && first) {
+          first = false;
+          throw socketError('ECONNRESET');
+        }
+        return path === config
+          ? Response.json({ capabilityRequired: true })
+          : Response.json({ error: 'CAPABILITY_REQUIRED' }, { status: 401 });
+      });
+      const result = verifyProductionCapabilityBoundary().catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(1_999);
+      expect([...paths].sort()).toEqual([paid, config]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(paths.slice(2)).toEqual([failed]);
+      expect(await result).toMatchObject({ anonymousPaidApiRejected: true });
+      expect(timeout.mock.calls).toEqual([[10_000], [10_000], [10_000]]);
+      const signals = fetch.mock.calls.map(([, init]) => init?.signal);
+      expect(new Set(signals).size).toBe(3);
+      for (const signal of signals) expect(signal).toBeInstanceOf(AbortSignal);
+      for (const field of [
+        'method=GET',
+        `path=${failed}`,
+        'retryInMs=2000',
+        'phase=fetch',
+        'attempt=1',
+        'elapsedMs=',
+        'code=ECONNRESET',
+      ]) {
+        expect(warnings()).toContain(field);
+      }
+      expect(warnings()).not.toContain('private');
+    },
+  );
+
+  it.each(['fetch', 'body'])(
+    'retries only the missing HTML GET on a %s interruption',
+    async (phase) => {
+      let first = true;
+      const { methods, warnings } = stubRequests((_path, method) => {
+        const interrupted = method === 'GET' && first;
+        if (interrupted) {
+          first = false;
+          if (phase === 'fetch') throw new DOMException('private timeout detail', 'TimeoutError');
+        }
+        const html = '<h1>Invalid URL.</h1><a aria-label="Go to MUSIXQUARE"></a>';
+        return new Response(interrupted ? brokenBody() : method === 'GET' ? html : null, {
+          status: 404,
+          headers: {
+            'Content-Type': 'text/html',
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+            'CF-Ray': interrupted ? '0123456789abcdef-SEA' : 'private identifier',
+          },
+        });
+      });
+      const result = verifyUnknownHtmlRouteBoundary().catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(methods).toEqual(['GET', 'HEAD', 'GET']);
+      expect(await result).toEqual({ unknownHtmlRoutesRejected: true });
+      expect(warnings()).toContain(`phase=${phase}`);
+      expect(warnings()).toContain('attempt=2 phase=received');
+      if (phase === 'body') {
+        expect(warnings()).toContain('code=UND_ERR_SOCKET');
+        expect(warnings()).toContain('status=404 ray=0123456789abcdef-SEA');
+      }
+      expect(warnings()).not.toContain('private');
+    },
+  );
+
+  it('fails after two timeouts without a third attempt', async () => {
+    const { fetch } = stubRequests(() => {
+      throw new DOMException('private timeout detail', 'TimeoutError');
+    });
+    const result = verifyAnonymousAccountSessionBoundary().catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(await result).toBeInstanceOf(Error);
+    expect(String(await result)).toContain('attempt=2 phase=fetch');
+    expect(String(await result)).toContain('name=TimeoutError code=TIMEOUT');
+    expect(String(await result)).not.toContain('private');
+  });
+
+  it.each([
+    [
+      'generic TypeError',
+      () => {
+        throw new TypeError('invalid options');
+      },
+    ],
+    [
+      'abort without a deadline',
+      () => {
+        throw new DOMException('cancelled', 'AbortError');
+      },
+    ],
+    [
+      'unrecognized cause',
+      () => {
+        throw socketError('PRIVATE_CODE');
+      },
+    ],
+    ['HTTP rate limit', () => new Response(null, { status: 429, headers })],
+    [
+      'session cookie and a broken body',
+      () =>
+        new Response(brokenBody(), {
+          headers: { ...headers, 'Set-Cookie': '__Host-mxqr_session=private' },
+        }),
+    ],
+    ['HTTP failure', () => new Response('unavailable', { status: 503, headers })],
+    ['HTTP failure with a broken body', () => new Response(brokenBody(), { status: 503, headers })],
+    ['malformed JSON', () => new Response('{', { headers })],
+    [
+      'permissive projection',
+      () => Response.json({ configured: true, authenticated: true, account: {} }, { headers }),
+    ],
+  ] as const)('does not repeat an anonymous session read on %s', async (_label, response) => {
+    const { fetch } = stubRequests(response);
+    const result = verifyAnonymousAccountSessionBoundary().catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(await result).toBeInstanceOf(Error);
+    expect(String(await result)).not.toMatch(/private/i);
   });
 });
 

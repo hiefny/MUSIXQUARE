@@ -50,6 +50,18 @@ import {
   waitForChatMessage,
 } from './helpers/wait.ts';
 
+// Partial repaints can round the same curved edge differently in Chromium
+// (seen on the desktop Media button). Rasterize whole tiles in this spec so
+// the two font runs can still require byte-for-byte identical PNGs.
+test.use({
+  launchOptions: async ({ launchOptions }, use) => {
+    await use({
+      ...launchOptions,
+      args: [...(launchOptions.args ?? []), '--disable-partial-raster'],
+    });
+  },
+});
+
 type UiLanguage = 'ko' | 'en';
 
 interface AppFacesRecord {

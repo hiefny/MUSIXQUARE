@@ -123,7 +123,6 @@ interface UiKitIcons {
   readonly theme: UiKitIcon;
   readonly uiSound: UiKitIcon;
   readonly volume: UiKitIcon;
-  readonly youtube: UiKitIcon;
 }
 
 type UiKitRole = 'center' | 'left' | 'right' | 'sub';
@@ -165,6 +164,7 @@ declare namespace JSX {
   }
 
   interface IntrinsicElements {
+    a: UiKitDomProps & { readonly href: string; readonly target: string; readonly rel: string };
     br: UiKitDomProps;
     button: UiKitButtonProps;
     circle: UiKitSvgProps;
@@ -173,6 +173,7 @@ declare namespace JSX {
     h3: UiKitDomProps;
     header: UiKitDomProps;
     i: UiKitDomProps;
+    img: UiKitDomProps & { readonly src: string; readonly alt: string; readonly height: number };
     input: UiKitInputProps;
     nav: UiKitDomProps;
     path: UiKitSvgProps;

@@ -3161,27 +3161,14 @@ describe('action button label contract', () => {
     // that marks danger, an error or a destructive action as text or as an
     // icon reads --danger-foreground; red surfaces read the --control-danger
     // tints, or --danger-filled under white icons (white text on it needs its
-    // own check: the chat badge is 3.76:1). Only the YouTube mark keeps
-    // its brand red, because it names the source, not a danger.
-    const BRAND_REDS: ReadonlyArray<{ selector: RegExp; declaration: string; reason: string }> = [
-      {
-        selector: /\.btn-icon-bg\.youtube/u,
-        declaration: 'color: #ff0033',
-        reason: 'YouTube mark on the media source option.',
-      },
-      {
-        selector: /\.btn-icon-bg\.youtube svg$/u,
-        declaration: 'fill: #ff0033',
-        reason: 'YouTube mark on the media source option in light theme.',
-      },
-    ];
+    // own check: the chat badge is 3.76:1). The official YouTube
+    // mark carries its own colours in an external asset.
     const PALETTE =
       /^--(?:(?:danger|youtube)-filled(?:-hover|-press)?|danger-foreground|control-danger(?:-hover|-press|-(?:pill|dialog)(?:-hover|-press)?)?)$/u;
     const TEXT_OR_ICON =
       /^(?:color|fill|stroke|border(?:-[\w-]+)?-color|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|outline(?:-color)?|text-decoration(?:-color)?|caret-color|--[\w-]*foreground)$/u;
     const SURFACE = /^(?:background(?:-color|-image)?|box-shadow|--[\w-]*(?:surface|hover))$/u;
     const violations: string[] = [];
-    let brandSeen = 0;
     for (const { path, root } of sheets) {
       root.walkDecls((declaration) => {
         const rule = declaration.parent;
@@ -3192,13 +3179,7 @@ describe('action button label contract', () => {
         const value = `${declaration.prop}: ${declaration.value}`;
         const at = `${where(declaration, path)} ${selectors.join(', ')} { ${value} }`;
         if (isRedLiteral(declaration.value)) {
-          const brand = BRAND_REDS.some(
-            (allowed) =>
-              allowed.declaration === value &&
-              selectors.every((selector) => allowed.selector.test(selector)),
-          );
-          if (brand) brandSeen += 1;
-          else violations.push(`hard-coded red: ${at}`);
+          violations.push(`hard-coded red: ${at}`);
           return;
         }
         if (
@@ -3216,8 +3197,6 @@ describe('action button label contract', () => {
       });
     }
     expect(violations).toEqual([]);
-    // The YouTube option keeps its two brand icon colours.
-    expect(brandSeen).toBe(2);
 
     // A red cannot hide in a color syntax the guards do not read.
     const unreadable: string[] = [];
@@ -3268,18 +3247,13 @@ describe('action button label contract', () => {
       expect(ruleValues(appCss, icon, 'color'), icon).toEqual(['var(--danger-foreground)']);
     }
 
-    // Scripts paint no red of their own either: the YouTube link errors read
-    // the role (there is no --danger token), and only the YouTube source icon
-    // in playlist rows keeps the brand red.
+    // YouTube link errors use the same role. Source icons carry no inline red.
     const scriptReds: string[] = [];
     for (const { path, source } of templateSources()) {
       for (const match of source.matchAll(
-        /var\(--danger[,)]|#(?:ff3b30|ef4444|ff4d4f|d70015|a4001d|d90000)\b|rgba?\(\s*255\s*,\s*(?:59|77)\s*,/giu,
+        /var\(--danger[,)]|#(?:ff3b30|ef4444|ff4d4f|d70015|a4001d|d90000|ff0033)\b|rgba?\(\s*255\s*,\s*(?:59|77)\s*,/giu,
       )) {
         scriptReds.push(`${path}: ${match[0]}`);
-      }
-      for (const match of source.matchAll(/#ff0033\b/giu)) {
-        if (path !== 'src/ui/playlist-view.ts') scriptReds.push(`${path}: ${match[0]}`);
       }
     }
     expect(scriptReds).toEqual([]);

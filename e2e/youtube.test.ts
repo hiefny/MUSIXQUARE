@@ -7,7 +7,7 @@ import {
 } from './helpers/context-factory.ts';
 import { connectHostAndGuest } from './helpers/setup-flow.ts';
 import { uploadFixture, uploadFixtures } from './helpers/file-upload.ts';
-import { installFakeYt } from './helpers/fake-yt.ts';
+import { configureFakeYt, installFakeYt } from './helpers/fake-yt.ts';
 import {
   navigateToTab,
   navigateToSubtab,
@@ -169,6 +169,58 @@ test.describe('YouTube Integration', () => {
     ]);
     expect(await readPlaybackProjection(pair.hostPage)).toBe('PLAYING_YOUTUBE');
     expect(await readPlaybackProjection(pair.guestPage)).toBe('PLAYING_YOUTUBE');
+  });
+
+  test('a YouTube mark gives way to playback in the same slot without shifting the title', async () => {
+    const page = pair.hostPage;
+    await uploadFixture(page, 'test01');
+    await waitForPlaylistCount(page, 1);
+    await navigateToTab(page, 'play');
+    await submitYouTubeUrl(page, YT_VIDEO);
+    await waitForPlaylistCount(page, 2);
+    await navigateToTab(page, 'playlist');
+
+    const mark = page.locator('#playlist-ui .youtube-track-icon:visible');
+    for (const [theme, asset, fill] of [
+      ['dark', 'white', 'rgb(255, 255, 255)'],
+      ['light', 'grey', 'rgb(102, 102, 102)'],
+    ] as const) {
+      await navigateToTab(page, 'settings');
+      await navigateToSubtab(page, 'general');
+      await page.locator('button.ch-opt[data-theme="' + theme + '"]').click();
+      await navigateToTab(page, 'playlist');
+      await expect(mark).toHaveCount(1);
+      await expect(mark).toHaveAttribute('src', '/icons/youtube/' + asset + '-12.svg');
+      await expect(page.locator('#playlist-ui .type-icon')).toHaveCSS('fill', fill);
+    }
+    const size = await mark.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const bounds = img.getBoundingClientRect();
+      const title = img.parentElement!.nextElementSibling!.getBoundingClientRect();
+      return {
+        width: bounds.width,
+        height: bounds.height,
+        titleLeft: title.left,
+        clearSpace: Math.max(title.left - bounds.right, bounds.left - title.right),
+        opacity: getComputedStyle(img).opacity,
+      };
+    });
+    expect(size.width).toBeCloseTo(17.13, 1);
+    expect(size.height).toBeCloseTo(12, 1);
+    expect(size.clearSpace).toBeCloseTo(11.44, 1);
+    expect(size.opacity).toBe('1');
+    await configureFakeYt(page, { autoPlayOnLoad: true });
+    await mark.click();
+    await waitForPlaybackProjection(page, 'PLAYING_YOUTUBE');
+    await navigateToTab(page, 'playlist');
+    const active = page.locator('#playlist-ui .track-item.active');
+    await expect(active.locator('.track-playing-indicator')).toHaveCSS('opacity', '1');
+    await expect(active.locator('.youtube-track-icon:visible')).toHaveCSS('opacity', '0');
+    const title = active.locator('.track-name-text');
+    expect(await title.evaluate((el) => el.getBoundingClientRect().left)).toBeCloseTo(
+      size.titleLeft,
+      1,
+    );
   });
 
   test('playlist URL is registered with its production playlist identity', async () => {

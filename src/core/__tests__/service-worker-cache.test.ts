@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,6 +115,26 @@ describe('service worker cache policy', () => {
     expect(APP_SHELL_SOURCE).toContain('./fouc-cleanup.js');
     expect(APP_SHELL_SOURCE).toContain('./noscript.css');
     expect(APP_SHELL_SOURCE).toContain('./wordmark-anim.js');
+  });
+
+  it('ships the original small-use YouTube SVGs in the offline shell', () => {
+    // SHA-256 of the unedited Data API downloads in THIRD-PARTY-NOTICES.md.
+    const icons = {
+      'grey-12': 'effa5332755971369e3adec8ecc5bf9d9ab6ff569072ff4ceb27a6c574837acf',
+      'white-12': '62313cb5a5a49420ea9c8b6ea81d6578aae24a5e56d143bcd5b138eecd29156e',
+      'red-14': '0c24699f741d6529c1c58f58f9debe22103f5e1753ab9d60de853ea02313f08d',
+      'red-16': 'da91b97b0361485d070835f269e126024308499850f9f5fc6fa233fcef3ed1df',
+      'white-14': '74f89d55c0738954f955debcf0d7f0cd7e151b3afd0a9a0d40d9d6d5bde9e5ae',
+    };
+    for (const [name, digest] of Object.entries(icons)) {
+      const path = '/icons/youtube/' + name + '.svg';
+      expect(APP_SHELL_SOURCE).toContain('.' + path);
+      expect(
+        createHash('sha256')
+          .update(readFileSync('public' + path))
+          .digest('hex'),
+      ).toBe(digest);
+    }
   });
 
   it('precaches the queryless account-completion document and its stable assets', () => {

@@ -7,22 +7,6 @@ interface PlaylistProps {
   readonly tracks: readonly UiKitTrack[];
 }
 
-function PlaylistSourceIcon({ source }: { readonly source: UiKitTrackSource }): JSX.Element {
-  if (source === 'youtube-playlist') {
-    return (
-      <svg className="mq-source-icon youtube" viewBox="0 0 24 24">
-        <path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z" />
-      </svg>
-    );
-  }
-
-  return source === 'youtube' ? (
-    <I.youtube className="mq-source-icon youtube" />
-  ) : (
-    <I.file className="mq-source-icon" />
-  );
-}
-
 function Playlist({
   tracks,
   activeIdx,
@@ -58,13 +42,39 @@ function Playlist({
                   ))}
                 <I.grip className="mq-reorder-grip" />
               </button>
+              {track.source === 'youtube' && (
+                <a
+                  className="mq-youtube-link"
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(track.title)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <img
+                    className="playlist-video-on-dark"
+                    src="/icons/youtube/white-12.svg"
+                    height={12}
+                    alt={`Find ${track.title} on YouTube`}
+                  />
+                  <img
+                    className="playlist-video-on-light"
+                    src="/icons/youtube/grey-12.svg"
+                    height={12}
+                    alt={`Find ${track.title} on YouTube`}
+                  />
+                </a>
+              )}
               <button
                 className="mq-track-name"
                 aria-label={`Play ${track.title}`}
                 aria-pressed={active}
                 onClick={() => onPick(index)}
               >
-                <PlaylistSourceIcon source={track.source} />
+                {track.source === 'file' && <I.file className="mq-source-icon" />}
+                {track.source === 'youtube-playlist' && (
+                  <svg className="mq-source-icon youtube" viewBox="2 3 18 18">
+                    <path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z" />
+                  </svg>
+                )}
                 <span>{track.title}</span>
               </button>
               <button

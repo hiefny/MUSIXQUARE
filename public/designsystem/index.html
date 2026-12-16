@@ -1063,7 +1063,7 @@
                   <div class="playlist-item">
                     <span class="playlist-leading">1</span>
                     <span class="playlist-name">
-                      <svg class="playlist-source local" viewBox="0 0 24 24" aria-hidden="true">
+                      <svg class="playlist-source local" viewBox="2 2 20 20" aria-hidden="true">
                         <path
                           d="M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.16-1.75 4.45-4H15V6h4V3h-7Z"
                         />
@@ -1119,7 +1119,7 @@
                     <span class="playlist-name">
                       <svg
                         class="playlist-source youtube youtube-playlist"
-                        viewBox="0 0 24 24"
+                        viewBox="3 4 16 16"
                         aria-hidden="true"
                       >
                         <path d="M4 10h12v2H4Zm0-4h12v2H4Zm0 8h8v2H4Zm10 0v6l5-3Z" />
@@ -1425,17 +1425,24 @@
                   <div class="chat-row">
                     <div class="chat-time">9:12</div>
                     <div class="chat-bubble mine has-youtube">
-                      <button type="button" class="chat-youtube-btn" aria-label="Play YouTube link">
+                      <a
+                        class="chat-youtube-btn"
+                        href="https://www.youtube.com/results?search_query=Well-Tempered+Clavier+Book+I"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         <span class="chat-yt-play-row">
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path
-                              d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816ZM9 16V8l8 3.993L9 16Z"
+                          <picture>
+                            <source
+                              media="(forced-colors: active)"
+                              srcset="/icons/youtube/red-14.svg"
                             />
-                          </svg>
+                            <img src="/icons/youtube/white-14.svg" height="14" alt="" />
+                          </picture>
                           <span class="chat-yt-label">YouTube</span>
                         </span>
                         <span class="chat-yt-title">Well-Tempered Clavier Book I</span>
-                      </button>
+                      </a>
                     </div>
                   </div>
                 </div>

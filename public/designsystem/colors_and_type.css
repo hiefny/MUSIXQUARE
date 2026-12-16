@@ -21,6 +21,7 @@
   --warning-foreground: #f59e0b;
   --danger-foreground: #ff3b30; /* every destructive or error text and icon */
   --youtube-filled: #ff0033;
+  --playlist-source-color: #fff;
   --accent: var(--primary);
   --accent-rgb: var(--primary-rgb);
 
@@ -140,6 +141,7 @@
 
 html[data-theme='light'] {
   color-scheme: light;
+  --playlist-source-color: #666;
   --bg: #f8f9fa;
   --surface-1: #ffffff;
   --surface-2: #eff1f3;
@@ -322,6 +324,7 @@ html[data-theme='light'][data-contrast='more'] {
     --warning-foreground: LinkText !important;
     --danger-foreground: ButtonText !important;
     --youtube-filled: Highlight !important;
+    --playlist-source-color: CanvasText !important;
     --text-main: CanvasText !important;
     --text-sub: CanvasText !important;
     --text-muted: CanvasText !important;
@@ -335,6 +338,34 @@ html[data-theme='light'][data-contrast='more'] {
     --scrollbar-thumb: CanvasText !important;
     --scrollbar-thumb-hover: Highlight !important;
     --scrollbar-thumb-active: Highlight !important;
+  }
+}
+
+/* The playlist preview and UI kit use the original mark for each background. */
+.playlist-video-on-light,
+html[data-theme='light'] .playlist-video-on-dark {
+  display: none;
+}
+
+html[data-theme='light'] .playlist-video-on-light {
+  display: block;
+}
+
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  html[data-theme] .playlist-video-on-dark {
+    display: block;
+  }
+  html[data-theme] .playlist-video-on-light {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  html[data-theme] .playlist-video-on-light {
+    display: block;
+  }
+  html[data-theme] .playlist-video-on-dark {
+    display: none;
   }
 }
 

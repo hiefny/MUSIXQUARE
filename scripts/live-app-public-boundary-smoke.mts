@@ -16,7 +16,6 @@ const PAID_BOUNDARY_URL = 'https://musixquare.com/api/get-turn-config';
 const UNKNOWN_HTML_ROUTE_URL = 'https://musixquare.com/__mxqr_live_smoke__/missing-html-route';
 const APP_BUILD_FLOOR_CLIENT_READ_URL = `https://musixquare.com${APP_BUILD_FLOOR_CLIENT_PATH}`;
 const APP_BUILD_FLOOR_CLIENT_READ_MAX_BYTES = 4 * 1024;
-const APP_BUILD_FLOOR_CLIENT_READ_RETRY_DELAY_MS = 2_000;
 // The Apps-in-Toss build is retired. Its two former app-scoped origins and an
 // unrelated mini-app origin must all be refused.
 export const REJECTED_TOSS_ORIGINS = Object.freeze([
@@ -25,6 +24,7 @@ export const REJECTED_TOSS_ORIGINS = Object.freeze([
   'https://unrelated.apps.tossmini.com',
 ]);
 export const APP_PUBLIC_BOUNDARY_TIMEOUT_MS = 10_000;
+const APP_PUBLIC_BOUNDARY_RETRY_DELAY_MS = 2_000;
 const MUSIXQUARE_COOKIE_RE = /(?:^|[,\r\n]\s*)(?:__Host|__Secure)-mxqr_[^=;,]*=/;
 
 export interface AnonymousAccountSessionBoundaryRead {
@@ -157,111 +157,175 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// Only transport errors have a retry budget. In particular, a generic fetch
+// TypeError can also mean a bad request option, redirect or certificate.
+const RETRYABLE_TRANSPORT_CODES = new Set([
+  'EAI_AGAIN',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EPIPE',
+  'ETIMEDOUT',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+  'UND_ERR_SOCKET',
+]);
+
+function describeTransport(error: unknown, signal: AbortSignal) {
+  const name = error instanceof Error || error instanceof DOMException ? error.name : '';
+  const cause = isRecord(error) && isRecord(error.cause) ? error.cause : error;
+  const rawCode = isRecord(cause) ? cause.code : undefined;
+  const known = typeof rawCode === 'string' && RETRYABLE_TRANSPORT_CODES.has(rawCode);
+  const timeout = name === 'TimeoutError' || (name === 'AbortError' && signal.aborted);
+  return {
+    retryable: timeout || (known && name !== 'AbortError'),
+    name: ['TimeoutError', 'AbortError', 'TypeError', 'Error'].includes(name) ? name : 'unknown',
+    code: known ? rawCode : timeout ? 'TIMEOUT' : 'unknown',
+  };
+}
+
+interface PublicProbe {
+  method?: 'GET' | 'HEAD';
+  accept?: string;
+  origin?: string;
+  acceptsHeaders: (response: Response) => boolean;
+}
+
+// Each GET/HEAD owns its own attempt and deadline, including the body read.
+// Reject visible contract violations before a stalled body could hide them.
+// The build-floor check already owns its separate, paired read and retry.
+async function readPublicProbe(
+  url: string,
+  { method = 'GET', accept = 'application/json', origin, acceptsHeaders }: PublicProbe,
+): Promise<{ response: Response; text: string }> {
+  const label =
+    `method=${method} path=${new URL(url).pathname}` +
+    (origin ? ` originProbe=${REJECTED_TOSS_ORIGINS.indexOf(origin) + 1}` : '');
+  for (let attempt = 1; ; attempt++) {
+    const start = performance.now();
+    const signal = AbortSignal.timeout(APP_PUBLIC_BOUNDARY_TIMEOUT_MS);
+    let response: Response | undefined;
+    const diagnostic = (phase: string) => {
+      const ray = response?.headers.get('cf-ray') ?? '';
+      return (
+        `[app-public-boundary] ${label} attempt=${attempt} phase=${phase}` +
+        ` elapsedMs=${Math.round(performance.now() - start)} status=${response?.status ?? 'none'}` +
+        ` ray=${/^[0-9a-f]{16}(?:-[A-Z]{3,4})?$/.test(ray) ? ray : 'none'}`
+      );
+    };
+    try {
+      response = await fetch(url, {
+        method,
+        cache: 'no-store',
+        headers: origin ? { Accept: accept, Origin: origin } : { Accept: accept },
+        signal,
+      });
+      if (acceptsHeaders(response)) {
+        // Origin probes need only status and CORS headers.
+        if (origin) await response.body?.cancel().catch(() => undefined);
+        const text = origin ? '' : await response.text();
+        if (attempt > 1) console.warn(diagnostic('received'));
+        return { response, text };
+      }
+    } catch (error) {
+      const failure = describeTransport(error, signal);
+      const detail =
+        diagnostic(response ? 'body' : 'fetch') + ` name=${failure.name} code=${failure.code}`;
+      if (!failure.retryable || attempt !== 1) throw new Error(detail);
+      console.warn(`${detail} retryInMs=${APP_PUBLIC_BOUNDARY_RETRY_DELAY_MS}`);
+      await new Promise((resolve) => setTimeout(resolve, APP_PUBLIC_BOUNDARY_RETRY_DELAY_MS));
+      continue;
+    }
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error(`${diagnostic('headers')} unexpected HTTP status or headers`);
+  }
+}
+
+function validSeoCache(kind: 'app' | 'about', cacheControl: string): boolean {
+  return cacheControl.toLowerCase().includes(kind === 'app' ? 'no-store' : 's-maxage=86400');
+}
+
+type UnknownRouteHeaders = Pick<
+  UnknownHtmlRouteBoundaryRead,
+  'status' | 'contentType' | 'cacheControl' | 'robotsTag'
+>;
+
+function unknownRouteHeaders(response: Response): UnknownRouteHeaders {
+  return {
+    status: response.status,
+    contentType: response.headers.get('Content-Type') || '',
+    cacheControl: response.headers.get('Cache-Control') || '',
+    robotsTag: response.headers.get('X-Robots-Tag') || '',
+  };
+}
+
+function validUnknownRouteHeaders(headers: UnknownRouteHeaders): boolean {
+  return (
+    headers.status === 404 &&
+    headers.contentType.toLowerCase().includes('text/html') &&
+    headers.cacheControl.toLowerCase().includes('no-store') &&
+    headers.robotsTag.toLowerCase() === 'noindex, nofollow'
+  );
+}
+
 async function readAnonymousSession(): Promise<AnonymousAccountSessionBoundaryRead> {
-  let response: Response;
-  let text: string;
-  try {
-    response = await fetch(AUTH_SESSION_URL, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(APP_PUBLIC_BOUNDARY_TIMEOUT_MS),
-    });
-    text = await response.text();
-  } catch {
-    throw new Error('Anonymous account session boundary request failed');
-  }
-  let payload: unknown;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    throw new Error('Anonymous account session boundary returned invalid JSON');
-  }
+  const { response, text } = await readPublicProbe(AUTH_SESSION_URL, {
+    acceptsHeaders: ({ status, headers }) =>
+      status === 200 &&
+      (headers.get('Cache-Control') ?? '').toLowerCase().includes('no-store') &&
+      !MUSIXQUARE_COOKIE_RE.test(headers.get('Set-Cookie') ?? ''),
+  });
+  const payload = parseJsonBody(text);
+  if (!payload) throw new Error('Anonymous account session boundary returned invalid JSON');
   return {
     status: response.status,
     cacheControl: response.headers.get('Cache-Control') || '',
     setCookie: response.headers.get('Set-Cookie'),
-    payload,
+    payload: payload.value,
   };
 }
 
 async function readCapabilityBoundary(): Promise<ProductionCapabilityBoundaryRead> {
-  let configResponse: Response;
-  let paidResponse: Response;
-  let configText: string;
-  let paidText: string;
-  try {
-    [configResponse, paidResponse] = await Promise.all([
-      fetch(SECURITY_CONFIG_URL, {
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(APP_PUBLIC_BOUNDARY_TIMEOUT_MS),
-      }),
-      fetch(PAID_BOUNDARY_URL, {
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(APP_PUBLIC_BOUNDARY_TIMEOUT_MS),
-      }),
-    ]);
-    [configText, paidText] = await Promise.all([configResponse.text(), paidResponse.text()]);
-  } catch {
-    throw new Error('Production capability boundary request failed');
-  }
-  let config: unknown;
-  let paid: unknown;
-  try {
-    config = JSON.parse(configText);
-    paid = JSON.parse(paidText);
-  } catch {
-    throw new Error('Production capability boundary returned invalid JSON');
+  const [config, paid] = await Promise.all([
+    readPublicProbe(SECURITY_CONFIG_URL, { acceptsHeaders: ({ status }) => status === 200 }),
+    readPublicProbe(PAID_BOUNDARY_URL, { acceptsHeaders: ({ status }) => status === 401 }),
+  ]);
+  const settings = parseJsonBody(config.text);
+  const rejection = parseJsonBody(paid.text);
+  if (!settings || !rejection) {
+    throw new Error(
+      `Production capability boundary returned invalid JSON for ${settings ? 'get-turn-config' : 'security-config'}`,
+    );
   }
   return {
-    configStatus: configResponse.status,
-    config,
-    paidStatus: paidResponse.status,
-    paid,
+    configStatus: config.response.status,
+    config: settings.value,
+    paidStatus: paid.response.status,
+    paid: rejection.value,
   };
 }
 
 async function readOriginBoundary(origin: string): Promise<ProductionOriginBoundaryRead> {
-  let response: Response;
-  try {
-    response = await fetch(PAID_BOUNDARY_URL, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json', Origin: origin },
-      signal: AbortSignal.timeout(APP_PUBLIC_BOUNDARY_TIMEOUT_MS),
-    });
-  } catch {
-    throw new Error('Production App origin boundary request failed');
-  }
-  try {
-    return {
-      status: response.status,
-      allowOrigin: response.headers.get('Access-Control-Allow-Origin'),
-    };
-  } finally {
-    try {
-      await response.body?.cancel();
-    } catch {
-      // Body cleanup cannot replace the origin-boundary result.
-    }
-  }
+  const { response } = await readPublicProbe(PAID_BOUNDARY_URL, {
+    origin,
+    acceptsHeaders: ({ status }) => status === 401 || status === 403,
+  });
+  return {
+    status: response.status,
+    allowOrigin: response.headers.get('Access-Control-Allow-Origin'),
+  };
 }
 
 async function readLocalizedSeoBoundary(): Promise<LocalizedSeoBoundaryRead[]> {
   return Promise.all(
-    LOCALIZED_SEO_EXPECTATIONS.map(async ({ path }) => {
-      let response: Response;
-      let html: string;
-      try {
-        response = await fetch(`https://musixquare.com${path}`, {
-          cache: 'no-store',
-          headers: { Accept: 'text/html' },
-          signal: AbortSignal.timeout(APP_PUBLIC_BOUNDARY_TIMEOUT_MS),
-        });
-        html = await response.text();
-      } catch {
-        throw new Error(`Localized SEO boundary request failed: ${path}`);
-      }
+    LOCALIZED_SEO_EXPECTATIONS.map(async ({ path, page }) => {
+      const { response, text: html } = await readPublicProbe(`https://musixquare.com${path}`, {
+        accept: 'text/html',
+        acceptsHeaders: ({ status, headers }) =>
+          status === 200 && validSeoCache(page, headers.get('Cache-Control') ?? ''),
+      });
 
       const dom = new JSDOM(html);
       const document = dom.window.document;
@@ -288,32 +352,12 @@ async function readLocalizedSeoBoundary(): Promise<LocalizedSeoBoundaryRead[]> {
 async function readUnknownHtmlRouteBoundary(): Promise<UnknownHtmlRouteBoundaryRead[]> {
   return Promise.all(
     (['GET', 'HEAD'] as const).map(async (method) => {
-      let response: Response;
-      try {
-        response = await fetch(UNKNOWN_HTML_ROUTE_URL, {
-          method,
-          cache: 'no-store',
-          headers: { Accept: 'text/html,application/xhtml+xml' },
-          signal: AbortSignal.timeout(APP_PUBLIC_BOUNDARY_TIMEOUT_MS),
-        });
-      } catch {
-        throw new Error(`Unknown HTML route boundary request failed: ${method}`);
-      }
-
-      let body: string;
-      try {
-        body = await response.text();
-      } catch {
-        throw new Error(`Unknown HTML route boundary body read failed: ${method}`);
-      }
-      return {
+      const { response, text: body } = await readPublicProbe(UNKNOWN_HTML_ROUTE_URL, {
         method,
-        status: response.status,
-        contentType: response.headers.get('Content-Type') || '',
-        cacheControl: response.headers.get('Cache-Control') || '',
-        robotsTag: response.headers.get('X-Robots-Tag') || '',
-        body,
-      };
+        accept: 'text/html,application/xhtml+xml',
+        acceptsHeaders: (received) => validUnknownRouteHeaders(unknownRouteHeaders(received)),
+      });
+      return { method, ...unknownRouteHeaders(response), body };
     }),
   );
 }
@@ -360,7 +404,7 @@ async function readClientFloorOnceMore(
     failure = error instanceof Error ? error.message : String(error);
   }
   log(`[app-public-boundary] App build floor client read got ${failure}; reading once more`);
-  await wait(APP_BUILD_FLOOR_CLIENT_READ_RETRY_DELAY_MS);
+  await wait(APP_PUBLIC_BOUNDARY_RETRY_DELAY_MS);
   return read();
 }
 
@@ -526,7 +570,7 @@ export async function verifyLocalizedSeoBoundary({
     const page = pages.find(({ path }) => path === expectation.path);
     const expectedXDefault =
       expectation.page === 'app' ? 'https://musixquare.com/' : 'https://musixquare.com/about';
-    const cacheControl = String(page?.cacheControl || '').toLowerCase();
+    const cacheControl = String(page?.cacheControl || '');
     if (
       !page ||
       page.status !== 200 ||
@@ -537,9 +581,7 @@ export async function verifyLocalizedSeoBoundary({
       page.description.trim().length === 0 ||
       page.alternateCount !== LANGUAGE_OPTIONS.length + 1 ||
       page.xDefault !== expectedXDefault ||
-      (expectation.page === 'app'
-        ? !cacheControl.includes('no-store')
-        : !cacheControl.includes('s-maxage=86400'))
+      !validSeoCache(expectation.page, cacheControl)
     ) {
       throw new Error(`Localized SEO boundary is invalid: ${expectation.path}`);
     }
@@ -560,14 +602,8 @@ export async function verifyUnknownHtmlRouteBoundary({
     results.length !== 2 ||
     !get ||
     !head ||
-    get.status !== 404 ||
-    head.status !== 404 ||
-    !get.contentType.toLowerCase().includes('text/html') ||
-    !head.contentType.toLowerCase().includes('text/html') ||
-    !get.cacheControl.toLowerCase().includes('no-store') ||
-    !head.cacheControl.toLowerCase().includes('no-store') ||
-    get.robotsTag.toLowerCase() !== 'noindex, nofollow' ||
-    head.robotsTag.toLowerCase() !== 'noindex, nofollow' ||
+    !validUnknownRouteHeaders(get) ||
+    !validUnknownRouteHeaders(head) ||
     !get.body.includes('Invalid URL.') ||
     !get.body.includes('aria-label="Go to MUSIXQUARE"') ||
     head.body !== ''

@@ -1,7 +1,15 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
+
+// On Windows, running workerd alongside many TypeScript analyses can starve
+// both of CPU. Keep Vitest's defaults where even watch mode (half the CPUs)
+// would use fewer workers. Explicit --maxWorkers still takes precedence.
+const windowsWorkerCap = 5;
+const capWorkers = process.platform === 'win32' && availableParallelism() >= 2 * windowsWorkerCap;
 
 export default defineConfig({
   test: {
+    ...(capWorkers ? { maxWorkers: windowsWorkerCap } : {}),
     include: ['src/**/__tests__/**/*.test.ts'],
     exclude: ['src/**/__tests__/fixtures/**'],
     setupFiles: ['./src/core/__tests__/network-guard.setup.ts'],

@@ -96,7 +96,7 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
-- [App 9.0.865 · 브라우저 검사, 언어별 첫 로딩 예산과 개발 의존성](design/app-9-0-865-train-2026-12-16.md) (2026-12-16). 강제 색상, 독일어 업로드 건수와 게스트 슬라이더 검사를 정비하고 42개 언어의 첫 화면과 로컬 글꼴 검사 범위를 확인한다.
+- [App 9.0.865 · 브라우저 검사, 언어별 첫 로딩 예산과 개발 의존성](design/app-9-0-865-train-2026-12-16.md) (2026-12-16). 강제 색상, 독일어·타밀어 업로드, 채팅과 게스트 슬라이더 검사를 정비했다. main CI와 전체 브라우저 검사, App 배포 후 42개 언어의 첫 화면과 기존 탭 업데이트를 확인했다.
 - [App 9.0.864 · iPadOS 파일 미리보기 뒤 오디오 재점검](design/app-9-0-864-train-2026-12-14.md) (2026-12-14). 파일 선택창이 열린 동안 같은 곡의 오디오가 자동 복구된 뒤 다시 멈추는 순서와 복구 안내를 검증한다.
 - [App 9.0.863 · 로딩 퍼센트와 로컬 오디오 복구, 재생·초대·데모 안내와 YouTube 재생목록](design/app-9-0-863-train-2026-12-14.md) (2026-12-14). 두 줄 안에서 진행률을 보존하는 표시, 파일 미리보기 후 오디오 점검과 기기별 복구, 42개 언어의 여백과 겹침, 초대 QR 생성 실패, YouTube 목록 응답 지연과 단일 영상 안내 해제를 다룬다.
 - [App 9.0.862 / v862 train: in forced colours a mouse press on the round Play button fills with Highlight again and the

@@ -499,6 +499,33 @@ root changed. These are local build measurements before the train's version
 bump, not an exact-main CI release candidate. Increments and limits are in the
 [old-version removal train 1 report](old-version-removal-1-2026-10-25.md).
 
+### 2026-12-16 maintenance review across all localized entries
+
+The root page on App 9.0.864 used 566,393 B gzip. The same build's Greek
+entry used 570,579 B, 9 B over the 570,570 B maintenance ceiling. Malayalam
+had the largest raw graph with only 5,157 B left before its ceiling. The
+shared JavaScript had 10,112 B left. The owner chose to increase working
+room while keeping startup and room entry unchanged.
+
+Apply the October 14 adjustment once to the three aggregates (5%, rounded
+to the nearest byte). Keep the 5% reserve on every positive limit, the two
+entry limits, zero eager fonts and the secondary chunk check. The enforced
+ceiling rounds down to whole bytes.
+
+| Metric | Largest 9.0.864 page (B) | Previous limit (B) | Revised limit (B) | Enforced ceiling (B) |
+| --- | ---: | ---: | ---: | ---: |
+| Eager JavaScript gzip | 481,456 | 517,440 | 543,312 | 516,146 |
+| Eager total raw | 2,150,939 | 2,269,575 | 2,383,054 | 2,263,901 |
+| Eager total gzip | 570,579 | 600,600 | 630,630 | 599,098 |
+
+`guard:initial-transfer-budget` checks each page generated from
+`LANGUAGE_OPTIONS`, including the English root. It resolves relative
+references from each page, reuses compressed asset sizes by file and
+reports the peak page for each metric independently. A missing page,
+unmeasurable asset or budget violation fails the build with its route.
+The [9.0.865 report](app-9-0-865-train-2026-12-16.md) records the new build.
+This review leaves the deferred graph and service worker install set intact.
+
 ## Consequences
 
 Setup, the lightweight demo protocol bridge, visualizer, file-drop, and

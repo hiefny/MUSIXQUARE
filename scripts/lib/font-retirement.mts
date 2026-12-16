@@ -155,7 +155,17 @@ function isTestFile(relative: string): boolean {
   return /(?:^|\/)__tests__\//u.test(relative) || /\.test\.tsx?$/u.test(relative);
 }
 
+// Local-only trees in .gitignore. Match the full source path so new files
+// in public/ and other shipped trees are checked even before git add.
+const LOCAL_ONLY_DIRECTORIES = new Set([
+  '.workshop/promo/frames',
+  '.workshop/promo/output',
+  '.workshop/promo/source',
+  'cloudflare/scratch',
+]);
+
 function walk(repoRoot: string, relative: string): string[] {
+  if (LOCAL_ONLY_DIRECTORIES.has(relative)) return [];
   const absolute = path.join(repoRoot, relative);
   if (!existsSync(absolute)) return [];
   if (!statSync(absolute).isDirectory()) return [relative];

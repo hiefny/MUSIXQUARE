@@ -1169,9 +1169,12 @@ test.describe('the real app', () => {
         seek.evaluate((element) => getComputedStyle(element).getPropertyValue('--range-fill'));
       const restFill = await fill();
       const restInk = await readInkBox(guest, area, seek);
-      const seekBox = (await seek.boundingBox())!;
       for (const gate of [true, false]) {
-        await guest.mouse.move(seekBox.x + seekBox.width / 3, seekBox.y + seekBox.height / 2);
+        // readInkBox temporarily hides the input. Let Playwright verify it
+        // receives pointer events again before each real press. A locator
+        // click would also wait for this aria-disabled control to enable.
+        const seekBox = (await seek.boundingBox())!;
+        await seek.hover({ position: { x: seekBox.width / 3, y: seekBox.height / 2 } });
         await setHoverGate(guest, gate);
         await guest.mouse.down();
         await expect(seek).toHaveClass(/\bis-dragging\b/u);

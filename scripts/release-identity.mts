@@ -8,6 +8,7 @@ const SERVICE_WORKER_CACHE_VERSION_RE =
   /\b(?:export\s+)?const\s+(?:SERVICE_WORKER_CACHE_VERSION|CACHE_VERSION)\s*=\s*['"]v([1-9]\d*)['"]\s*;/gu;
 const ADMIN_WORKER_ASSET_VERSION_RE = /\bconst\s+ADMIN_ASSET_VERSION\s*=\s*['"]([^'"]+)['"]\s*;/gu;
 const ADMIN_SCRIPT_VERSION_RE = /\bconst\s+ADMIN_SCRIPT_VERSION\s*=\s*['"]([^'"]+)['"]\s*;/gu;
+const BOOTSTRAP_SRC_RE = /<script\b[^>]*\ssrc\s*=\s*['"](\/bootstrap\.js(?:[?#][^'"]*)?)['"]/giu;
 const PRODUCT_PACKAGE_NAME = 'musixquare'; // brand-capitalization: allow-technical
 
 export interface ReleaseIdentity {
@@ -19,6 +20,7 @@ export interface ReleaseIdentitySources {
   packageSource: string;
   lockSource: string;
   serviceWorkerSource: string;
+  indexSource?: string;
   appWorkerSource?: string;
   adminScriptSource?: string;
 }
@@ -75,6 +77,7 @@ export function parseReleaseIdentity({
   packageSource,
   lockSource,
   serviceWorkerSource,
+  indexSource,
   appWorkerSource,
   adminScriptSource,
 }: ReleaseIdentitySources): ReleaseIdentity {
@@ -105,6 +108,14 @@ export function parseReleaseIdentity({
     );
   }
 
+  if (indexSource !== undefined) {
+    const expected = `/bootstrap.js?cache=v${serviceWorkerCacheEpoch}`;
+    const scripts = [...indexSource.replace(/<!--[\s\S]*?-->/gu, '').matchAll(BOOTSTRAP_SRC_RE)];
+    if (scripts.length !== 1 || scripts[0]?.[1] !== expected) {
+      throw new Error(`index.html must load exactly one bootstrap script at ${expected}.`);
+    }
+  }
+
   if (appWorkerSource !== undefined || adminScriptSource !== undefined) {
     const workerMatches = [
       ...String(appWorkerSource || '').matchAll(ADMIN_WORKER_ASSET_VERSION_RE),
@@ -132,6 +143,7 @@ export function readReleaseIdentity(repositoryRoot = process.cwd()): ReleaseIden
   return parseReleaseIdentity({
     packageSource: readFileSync(resolve(repositoryRoot, 'package.json'), 'utf8'),
     lockSource: readFileSync(resolve(repositoryRoot, 'package-lock.json'), 'utf8'),
+    indexSource: readFileSync(resolve(repositoryRoot, 'index.html'), 'utf8'),
     serviceWorkerSource: readFileSync(
       resolve(repositoryRoot, 'scripts', 'service-worker-asset.ts'),
       'utf8',

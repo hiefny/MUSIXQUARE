@@ -98,6 +98,21 @@ describe('canonical release identity', () => {
     ).toThrow('Admin asset versions must match');
   });
 
+  it('requires one bootstrap request with the same cache key as the service worker', () => {
+    const tag = '<script src="/bootstrap.js?cache=v829"></script>';
+    const parse = (indexSource: string) => parseReleaseIdentity({ ...sources(), indexSource });
+    expect(parse(tag).serviceWorkerCacheEpoch).toBe(829);
+    for (const html of [
+      `<!-- ${tag} -->`,
+      tag + tag,
+      '<script src="/bootstrap.js"></script>',
+      '<script src="/bootstrap.js?cache=v828"></script>',
+      '<script src="/bootstrap.js?cache=v829&other=1"></script>',
+    ]) {
+      expect(() => parse(html), html).toThrow('/bootstrap.js?cache=v829');
+    }
+  });
+
   it('keeps the repository guard wired into checked builds', () => {
     const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
       version: string;

@@ -1897,9 +1897,11 @@ interface FillBarReading {
   bar: { top: number; bottom: number; left: number; right: number } | null;
   /** The bar's middle pixel and the colours it may be. */
   barPixel: number[] | null;
-  barColor: number[];
-  primaryColor: number[];
-  highlightColor: number[];
+  barColor: string;
+  barOpacity: number;
+  primaryColor: string;
+  highlightColor: string;
+  barBackdrop: number[] | null;
   /** A pixel of the wash beside the bar, and what the wash is made of. */
   washPixel: number[];
   headerColor: number[];
@@ -1953,9 +1955,9 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
       const [withBar, withoutBar] = await Promise.all([decode(shownPng), decode(hiddenPng)]);
       const { width, height } = withBar;
       const scale = width / clip.width;
-      const pixel = (x: number, y: number): number[] => {
+      const pixel = (x: number, y: number, image = withBar): number[] => {
         const offset = (Math.floor(y * scale) * width + Math.floor(x * scale)) * 4;
-        return [...withBar.data.slice(offset, offset + 3)];
+        return [...image.data.slice(offset, offset + 3)];
       };
       let strongest = 0;
       const change = new Float32Array(width * height);
@@ -1992,11 +1994,11 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
       }
       const rgb = (color: string): number[] =>
         (color.match(/[\d.]+/gu) ?? []).slice(0, 3).map((channel) => Math.round(Number(channel)));
-      const resolved = (value: string): number[] => {
+      const resolved = (value: string): string => {
         const probe = document.createElement('div');
         probe.style.backgroundColor = value;
         document.body.append(probe);
-        const color = rgb(getComputedStyle(probe).backgroundColor);
+        const color = getComputedStyle(probe).backgroundColor;
         probe.remove();
         return color;
       };
@@ -2005,6 +2007,7 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
       const fill = document.getElementById('header-progress-bg')!;
       const fillBox = fill.getBoundingClientRect();
       const before = getComputedStyle(fill, '::before');
+      const after = getComputedStyle(fill, '::after');
       const fillOpacity = Number(getComputedStyle(fill).opacity);
       const fillLeft = fillBox.left - clip.x;
       // The wash 2px beside the bar, 4px inside the fill's first end, where
@@ -2016,7 +2019,11 @@ async function readFillBar(page: Page): Promise<FillBarReading> {
         headerHeight: headerBox.bottom - clip.y,
         bar,
         barPixel: bar ? pixel((bar.left + bar.right) / 2, (bar.top + bar.bottom) / 2) : null,
-        barColor: rgb(getComputedStyle(fill, '::after').backgroundColor),
+        barBackdrop: bar
+          ? pixel((bar.left + bar.right) / 2, (bar.top + bar.bottom) / 2, withoutBar)
+          : null,
+        barColor: after.backgroundColor,
+        barOpacity: Number(after.opacity),
         primaryColor: resolved('var(--primary)'),
         highlightColor: resolved('Highlight'),
         washPixel: pixel(fillLeft + 4, washY),
@@ -2138,15 +2145,20 @@ for (const sample of fillBarCases) {
             `${label}: #${tab.id} clear of the bar`,
           ).toBeGreaterThanOrEqual(8);
         }
-        // More contrast draws it in the palette's blue, forced colors in
-        // Highlight, and it is solid.
-        expect(reading.barColor, `${label}: bar colour`).toEqual(
-          palette.bar === 'primary' ? reading.primaryColor : reading.highlightColor,
-        );
+        // Highlight itself can be translucent. Compare the whole system
+        // colour, then composite it over the same pixel without the bar.
+        // The app must not introduce any additional transparency.
+        const color = palette.bar === 'primary' ? reading.primaryColor : reading.highlightColor;
+        expect(reading.barColor, `${label}: bar colour`).toBe(color);
+        expect(reading.barOpacity, `${label}: bar opacity`).toBe(1);
+        const channels = (color.match(/[\d.]+/gu) ?? []).map(Number);
+        const alpha = channels[3] ?? 1;
         reading.barPixel!.forEach((channel, index) => {
+          const backdrop = reading.barBackdrop![index]!;
+          const expected = Math.round(channels[index]! * alpha + backdrop * (1 - alpha));
           expect(
-            Math.abs(channel - reading.barColor[index]!),
-            `${label}: solid bar`,
+            Math.abs(channel - expected),
+            `${label}: solid bar, ${color} over ${reading.barBackdrop}, got ${reading.barPixel}`,
           ).toBeLessThanOrEqual(1);
         });
       }

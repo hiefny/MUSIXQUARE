@@ -2,7 +2,7 @@
 /**
  * Ratchet the production app's HTML-declared eager transfer graph.
  *
- * The graph includes index.html plus same-origin script, stylesheet,
+ * Each localized graph includes its index.html plus same-origin script, stylesheet,
  * modulepreload, preload, default-eager images (including responsive picture
  * candidates), video posters, and eager media references emitted into that
  * document. Media is eager when preload is in the HTML automatic state (empty
@@ -19,6 +19,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { LANGUAGE_OPTIONS, localizedAppPath } from '../src/i18n/locales.ts';
 import {
   INITIAL_TRANSFER_BUDGET,
   INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO,
@@ -73,7 +74,10 @@ function srcsetUrls(value: string): string[] {
     .filter((candidate): candidate is string => Boolean(candidate));
 }
 
-export function collectEagerAssetUrls(html: string): {
+export function collectEagerAssetUrls(
+  html: string,
+  source = 'dist/index.html',
+): {
   urls: string[];
   entryScriptUrl: string;
 } {
@@ -92,7 +96,7 @@ export function collectEagerAssetUrls(html: string): {
       urls.push(url);
       if ((attrs.get('type') ?? '').toLowerCase() === 'module') {
         if (entryScriptUrl !== null) {
-          throw new Error('dist/index.html declares more than one module entry script.');
+          throw new Error(`${source} declares more than one module entry script.`);
         }
         entryScriptUrl = url;
       }
@@ -141,17 +145,17 @@ export function collectEagerAssetUrls(html: string): {
   }
 
   if (entryScriptUrl === null) {
-    throw new Error('dist/index.html does not declare a module entry script.');
+    throw new Error(`${source} does not declare a module entry script.`);
   }
   return { urls: [...new Set(urls)], entryScriptUrl };
 }
 
-function localAssetPath(distDirectory: string, assetUrl: string): string | null {
+function localAssetPath(distDirectory: string, assetUrl: string, base: URL): string | null {
   const trimmedUrl = assetUrl.trim();
   if (/^[a-z][a-z\d+.-]*:/iu.test(trimmedUrl) || trimmedUrl.startsWith('//')) {
     throw new Error(`Cross-origin/data eager asset cannot be budgeted: ${assetUrl}`);
   }
-  const parsed = new URL(assetUrl, 'https://musixquare.invalid/');
+  const parsed = new URL(assetUrl, base);
   if (parsed.origin !== 'https://musixquare.invalid') {
     throw new Error(`Cross-origin/data eager asset cannot be budgeted: ${assetUrl}`);
   }
@@ -183,15 +187,23 @@ function gzipBytes(contents: Uint8Array): number {
   return gzipSync(contents, { level: 9 }).byteLength;
 }
 
-export async function measureInitialTransfer(
-  distDirectory = path.join(repoRoot, 'dist'),
+type AssetCache = Map<string, { contents: Buffer; gzipBytes: number }>;
+
+async function measurePage(
+  distDirectory: string,
+  appPath: string,
+  assets: AssetCache,
 ): Promise<InitialTransferMeasurement> {
-  const htmlPath = path.join(distDirectory, 'index.html');
+  const base = new URL(appPath, 'https://musixquare.invalid/');
+  const htmlPath = path.join(distDirectory, appPath, 'index.html');
   const html = await readFile(htmlPath);
-  const { urls, entryScriptUrl } = collectEagerAssetUrls(html.toString('utf8'));
+  const { urls, entryScriptUrl } = collectEagerAssetUrls(
+    html.toString('utf8'),
+    `dist${appPath}index.html`,
+  );
   const entries: InitialTransferEntry[] = [
     {
-      url: '/index.html',
+      url: `${appPath}index.html`,
       file: htmlPath,
       rawBytes: html.byteLength,
       gzipBytes: gzipBytes(html),
@@ -200,17 +212,19 @@ export async function measureInitialTransfer(
 
   const measured = new Set<string>();
   const measure = async (url: string): Promise<Buffer> => {
-    const file = localAssetPath(distDirectory, url);
+    const file = localAssetPath(distDirectory, url, base);
     if (!file) throw new Error(`Eager asset does not resolve to a file: ${url}`);
-    let contents;
-    try {
-      contents = await readFile(file);
-    } catch (error) {
-      throw new Error(`Eager asset is missing from dist/: ${url}`, { cause: error });
+    let asset = assets.get(file);
+    if (!asset) {
+      const contents = await readFile(file).catch((error: unknown) => {
+        throw new Error(`Eager asset is missing from dist/: ${url}`, { cause: error });
+      });
+      asset = { contents, gzipBytes: gzipBytes(contents) };
+      assets.set(file, asset);
     }
     measured.add(url);
-    entries.push({ url, file, rawBytes: contents.byteLength, gzipBytes: gzipBytes(contents) });
-    return contents;
+    entries.push({ url, file, rawBytes: asset.contents.byteLength, gzipBytes: asset.gzipBytes });
+    return asset.contents;
   };
   const stylesheets: { url: string; css: string }[] = [];
   for (const url of urls) {
@@ -227,7 +241,7 @@ export async function measureInitialTransfer(
           `Cross-origin/data eager asset cannot be budgeted: ${fontUrl} in ${sheetUrl}`,
         );
       }
-      const resolved = new URL(fontUrl, new URL(sheetUrl, 'https://musixquare.invalid/'));
+      const resolved = new URL(fontUrl, new URL(sheetUrl, base));
       const url = `${resolved.pathname}${resolved.search}`;
       if (!measured.has(url)) await measure(url);
     }
@@ -249,6 +263,12 @@ export async function measureInitialTransfer(
     eagerFontBytes: fontEntries.reduce((sum, item) => sum + item.rawBytes, 0),
     entries,
   };
+}
+
+export function measureInitialTransfer(
+  distDirectory = path.join(repoRoot, 'dist'),
+): Promise<InitialTransferMeasurement> {
+  return measurePage(distDirectory, '/', new Map());
 }
 
 export function assertInitialTransferBudget(
@@ -280,16 +300,44 @@ function kib(value: number): string {
   return `${(value / 1024).toFixed(1)} KiB`;
 }
 
+export async function checkLocalizedInitialTransfers(
+  distDirectory = path.join(repoRoot, 'dist'),
+  budget = INITIAL_TRANSFER_BUDGET,
+): Promise<{ path: string; measurement: InitialTransferMeasurement }[]> {
+  // Share compression work across pages, never their declared asset sets.
+  const assets: AssetCache = new Map();
+  const pages = [];
+  for (const { code } of LANGUAGE_OPTIONS) {
+    const appPath = localizedAppPath(code);
+    try {
+      const measurement = await measurePage(distDirectory, appPath, assets);
+      assertInitialTransferBudget(measurement, budget);
+      pages.push({ path: appPath, measurement });
+    } catch (error) {
+      throw new Error(`${appPath} ${error instanceof Error ? error.message : String(error)}`, {
+        cause: error,
+      });
+    }
+  }
+  return pages;
+}
+
 async function main(): Promise<void> {
-  const measurement = await measureInitialTransfer();
-  assertInitialTransferBudget(measurement);
+  const pages = await checkLocalizedInitialTransfers();
+  const peak = (metric: keyof InitialTransferBudget): string => {
+    const largest = pages.reduce((a, b) =>
+      a.measurement[metric] >= b.measurement[metric] ? a : b,
+    );
+    const bytes = largest.measurement[metric];
+    return `${kib(bytes)} (${bytes} B at ${largest.path})`;
+  };
   console.log(
     [
-      'Initial transfer budget passed:',
-      `entry ${kib(measurement.entryScriptRawBytes)} raw / ${kib(measurement.entryScriptGzipBytes)} gzip`,
-      `eager JS ${kib(measurement.eagerJavaScriptGzipBytes)} gzip`,
-      `eager total ${kib(measurement.eagerTotalRawBytes)} raw / ${kib(measurement.eagerTotalGzipBytes)} gzip`,
-      `eager fonts ${kib(measurement.eagerFontBytes)}`,
+      `Initial transfer budget passed for ${pages.length} pages. Peak sizes:`,
+      `entry raw ${peak('entryScriptRawBytes')}, gzip ${peak('entryScriptGzipBytes')}`,
+      `eager JS gzip ${peak('eagerJavaScriptGzipBytes')}`,
+      `eager total raw ${peak('eagerTotalRawBytes')}, gzip ${peak('eagerTotalGzipBytes')}`,
+      `eager fonts ${peak('eagerFontBytes')}`,
       `${INITIAL_TRANSFER_MINIMUM_HEADROOM_RATIO * 100}% minimum headroom preserved for every positive budget`,
     ].join('\n  '),
   );

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { APP_DICTIONARIES } from '../src/i18n/catalogs.ts';
 import { E2E_APP_ORIGIN } from './config.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
+import { installLocalYouTube } from './helpers/youtube-source.ts';
 import {
   PRO_ROOM_CODE,
   OWNER_RECOVERY_CLAIM,
@@ -17,7 +18,7 @@ import {
 // would be cut (owner decision 2026-12-08): the words take the ellipsis and
 // the count stays at the end. A status that fits stays exactly as it was. The
 // PRO upload statuses are the statuses with a count; in the landscape sidebar
-// they are cut in Tamil, Malayalam, Kannada and German, and on a 390px phone
+// they can be cut in Tamil, Malayalam, Kannada and German, and on a 390px phone
 // zoomed to 175% in Hebrew. These runs upload a real batch of 120 files in a
 // PRO room whose API answers come from routes (room 000001): the first eleven
 // files are empty and fail at once, so the twelfth shows "12/120" while its
@@ -74,6 +75,7 @@ async function openRoom(
   // The text changes in place, so each status is measured where it settles.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await injectPeerServer(page);
+  await installLocalYouTube(page);
   await page.addInitScript(
     ({ signalingUrl, language }) => {
       (window as unknown as Record<string, unknown>).__MUSIXQUARE_TRANSPORT__ = {
@@ -468,22 +470,55 @@ for (const [language, cutKeys, viewport, where] of CUT_STATUSES) {
         // The status shows in the header.
         await expect(page.locator('#main-header')).toHaveClass(/\bloading\b/);
         await expect(status).toHaveCSS('opacity', '1');
-        await status.screenshot({ path: testInfo.outputPath(`${language}-${key}.png`) });
-        const view = await statusView(page);
-        const cut = cutKeys.includes(key);
-        const label = `${language} ${key}${cut ? ' (cut)' : ''}`;
-        expect(view.plainText, `${label}: the count layout only when cut`).toBe(!cut);
-        expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
-        expect(view.readerText, `${label}: a reader gets the whole status`).toBe(expected);
-        expect(view.countsShown, `${label}: one whole count shows`).toBe(1);
-        expect(
-          await wordsInkUnderCount(page),
-          `${label}: no word or ellipsis under the count`,
-        ).toBe(0);
-        if (browserName === 'chromium') {
+        const check = async (cut: boolean, size: string) => {
+          const label = `${language} ${key} ${size}`;
           await expect
-            .poll(() => accessibleStatus(page), { message: `${label}: accessibility tree` })
-            .toEqual({ barName: expected, statusText: expected });
+            .poll(async () => (await statusView(page)).plainText, {
+              message: `${label}: the count layout only when cut`,
+            })
+            .toBe(!cut);
+          await status.screenshot({ path: testInfo.outputPath(`${language}-${key}-${size}.png`) });
+          const view = await statusView(page);
+          expect(view.text, `${label}: the DOM keeps the whole status`).toBe(expected);
+          expect(view.readerText, `${label}: a reader gets the whole status`).toBe(expected);
+          expect(view.countsShown, `${label}: one whole count shows`).toBe(1);
+          expect(
+            await wordsInkUnderCount(page),
+            `${label}: no word or ellipsis under the count`,
+          ).toBe(0);
+          if (browserName === 'chromium') {
+            await expect
+              .poll(() => accessibleStatus(page), { message: `${label}: accessibility tree` })
+              .toEqual({ barName: expected, statusText: expected });
+          }
+        };
+        if (language === 'de' && cutKeys.includes(key)) {
+          // At the real 155px width the last word and count just fit on
+          // some platforms. Measure the unclamped text independently, then
+          // exercise both layouts well away from that line break.
+          const overflows = await status.evaluate((box, text) => {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:absolute;visibility:hidden;width:100%';
+            probe.textContent = text;
+            box.append(probe);
+            const lines =
+              probe.getBoundingClientRect().height /
+              Number.parseFloat(getComputedStyle(probe).lineHeight);
+            probe.remove();
+            return lines > 2;
+          }, expected);
+          await check(overflows, 'sidebar');
+          await status.evaluate((box) => {
+            box.style.maxWidth = '128px';
+          });
+          await check(true, 'narrow');
+          await status.evaluate((box) => {
+            box.style.removeProperty('max-width');
+          });
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await check(false, 'wide');
+        } else {
+          await check(cutKeys.includes(key), 'default');
         }
       }
     } finally {
@@ -579,20 +614,27 @@ test('decides again when the phone turns or the account pill changes width while
       await check(label, cut);
     }
 
-    // On the 390px phone the account pill's text grows, as when an account
-    // name comes in, which narrows the status box until the status is cut,
-    // and shrinks back.
-    const roleText = page.locator('#role-text');
-    const role = (await roleText.textContent()) ?? '';
-    for (const [label, cut] of [
-      ['A long account name here', true],
-      [role, false],
-    ] as const) {
-      await roleText.evaluate((node, value) => {
-        node.textContent = value;
-      }, label);
-      await check(`account pill "${label}"`, cut);
-    }
+    // The app can refresh #role-text during an upload. Exercise both
+    // ResizeObservers by growing the real pill to its CSS maximum, as a
+    // long name does, without editing the status or its published inset.
+    const badge = page.locator('#role-badge');
+    const widths = () =>
+      page.evaluate(() => ({
+        pill: document.getElementById('role-badge')!.offsetWidth,
+        status: document.getElementById('header-loading-text')!.offsetWidth,
+      }));
+    const initial = await widths();
+    await badge.evaluate((node) => {
+      node.style.width = '100vw';
+    });
+    await expect.poll(async () => (await widths()).pill).toBeGreaterThan(initial.pill);
+    await expect.poll(async () => (await widths()).status).toBeLessThan(initial.status);
+    await check('wide account pill', true);
+    await badge.evaluate((node) => {
+      node.style.removeProperty('width');
+    });
+    await expect.poll(widths).toEqual(initial);
+    await check('original account pill', false);
     expect(await pageErrors(), 'no size report waits for a later frame').toEqual([]);
   } finally {
     releaseReservation();

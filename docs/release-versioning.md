@@ -47,7 +47,10 @@ such as `v829` means "the 829th app-shell cache boundary"; from 9.0.829 it is
 also the product version's patch number. It changes only when the PWA
 cache/update contract requires existing clients to migrate, and then the
 product version changes with it. `guard:sw-cache-version` independently checks
-its history and monotonicity.
+its history and monotonicity. Update the `/bootstrap.js?cache=v<epoch>` script
+URL in `index.html` in the same commit. `guard:release-identity` checks this
+source URL before the build, and `guard:sw-app-shell` checks the emitted URL
+against the installed app shell.
 
 ## App build number and floor
 

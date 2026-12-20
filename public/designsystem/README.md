@@ -247,6 +247,10 @@ Playlist/Chat, and Settings occupy a three-column dashboard.
   Card-like choices, navigation tabs, underlined subtabs, and grouped chat
   bubbles keep their own geometry; do not turn `--radius-m` into a pill or add
   a global button shape override.
+- Enabled blue primary actions use the brand blue with a vertical tint that
+  reaches 10% white at the bottom. The narrow reflections follow the button's
+  edge. Keep destructive, busy and disabled actions, the final demo step and
+  high-contrast palettes free of these highlights.
 - Press feedback is compact and immediate; avoid long decorative motion.
 - Use `:focus-visible` and retain semantic buttons, labels, and ARIA state.
   In the app's stylesheets a focus ring is for keyboard navigation only: start
@@ -310,7 +314,12 @@ Prefer an existing path from `index.html` before introducing a new icon.
   rounded stroke samples in `preview/iconography.html` are generic.
 - Do not add an icon font or runtime icon dependency for a single glyph.
 - Use `assets/logo-wordmark.svg` for the full custom wordmark and
-  `assets/favicon.svg` for compact brand placement.
+  `assets/favicon.svg` for compact brand placement. Keep this copy identical
+  to `public/favicon.svg`. The 8C note runs from #3b82f6 to #6ca1f8. Tabs use
+  the transparent version. The 192px and 512px home-screen tiles have white
+  backgrounds so masking the tile keeps the note intact.
+  Browsers cache the design-system SVG for a year. In page links, use the
+  first 12 hex digits of its SHA-256 hash as the v query parameter.
 - The wordmark's Q tail and R leg hang below its letters. Keep the asset's
   `viewBox="43 12 214 26"`, or, when a copy is sized by the letters'
   `43 12 214 24` box as the app header is, put `overflow="visible"` on the

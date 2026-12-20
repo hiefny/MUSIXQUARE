@@ -245,12 +245,14 @@ function initRoomCount(): void {
     const copy = document.createElement('span');
     copy.className = 'lp-room-count__copy';
     copy.append(document.createTextNode(beforeCount));
-    if (locale.toLowerCase().startsWith('ko') && afterCount.startsWith('개의')) {
+    // Keep attached counters with the number without adding a space to the translation.
+    const counter = ['개의', '件の', 'টি'].find((suffix) => afterCount.startsWith(suffix));
+    if (counter) {
       const quantity = document.createElement('span');
       quantity.className = 'lp-room-count__quantity';
-      quantity.append(value, document.createTextNode('개의'));
+      quantity.append(value, document.createTextNode(counter));
       copy.append(quantity);
-      afterCount = afterCount.slice('개의'.length);
+      afterCount = afterCount.slice(counter.length);
     } else {
       copy.append(value);
     }

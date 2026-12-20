@@ -178,6 +178,44 @@ test.describe('About header in the safe area', () => {
   }
 });
 
+test('keeps attached room counters with the number and preserves translated spaces', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.route('**/about', async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    await route.fulfill({
+      response,
+      body: html.replace('<html ', '<html data-mxqr-rooms-opened="15000" '),
+    });
+  });
+
+  for (const [lang, suffix, attached] of [
+    ['ko', '개의', true],
+    ['ja', '件の', true],
+    ['bn', 'টি', true],
+    ['zh-hans', ' 个房间', false],
+    ['en', ' rooms', false],
+    ['pl', '.', false],
+  ] as const) {
+    await page.goto(`/${lang}/about`);
+    const number = page.locator('[data-room-count] strong');
+    await expect(number).toBeVisible();
+    const metrics = await number.evaluate((value) => {
+      const style = getComputedStyle(value);
+      return {
+        after: value.nextSibling?.textContent,
+        marginEm: Number.parseFloat(style.marginInlineEnd) / Number.parseFloat(style.fontSize),
+        whiteSpace: getComputedStyle(value.parentElement!).whiteSpace,
+      };
+    });
+    expect(metrics.after?.startsWith(suffix), lang).toBe(true);
+    expect(metrics.marginEm, lang).toBeCloseTo(attached ? 0.08 : 0, 2);
+    if (attached) expect(metrics.whiteSpace, lang).toBe('nowrap');
+  }
+});
+
 test.describe('About language route intent', () => {
   test.use({ locale: 'ko-KR' });
 

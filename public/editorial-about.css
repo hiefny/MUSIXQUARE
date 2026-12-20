@@ -64,6 +64,10 @@ main {
   white-space: nowrap;
 }
 
+.lp-room-count__quantity > strong {
+  margin-inline-end: 0.08em;
+}
+
 :lang(ko) .lp-room-count__copy {
   word-break: keep-all;
 }

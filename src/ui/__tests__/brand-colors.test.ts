@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
@@ -47,12 +48,65 @@ describe('filled UI brand colors', () => {
       '/designsystem/colors_and_type.css',
     );
     await expect(readFile(`public${stylesheetHref}`, 'utf8')).resolves.toContain(':root');
-    expect(html).toMatch(
-      /<link\s+rel="icon"\s+href="\/designsystem\/assets\/favicon\.svg"\s*\/?>/u,
+  });
+
+  it('changes the public favicon URL when the year-cached SVG changes', async () => {
+    const svg = await readFile('public/designsystem/assets/favicon.svg');
+    const revision = createHash('sha256').update(svg).digest('hex').slice(0, 12);
+    const expected = `/designsystem/assets/favicon.svg?v=${revision}`;
+    const sources = [
+      '.workshop/developers/developers.html',
+      '.workshop/faq/faq.html',
+      '.workshop/landing/landing.html',
+      '.workshop/privacy/privacy.html',
+      '.workshop/sitemap/sitemap.html',
+      '.workshop/status/status.html',
+      '.workshop/terms/terms.html',
+      '.workshop/translate/translate.html',
+      'public/blog/index.html',
+      'public/designsystem/index.html',
+      'public/history/index.html',
+      'cloudflare/app-worker.ts',
+    ];
+    for (const path of sources) {
+      const html = await readFile(path, 'utf8');
+      const urls = [...html.matchAll(/<link\s+rel="icon"\s+href="([^"]+)"/gu)].map(
+        (match) => match[1],
+      );
+      expect(urls, path).toEqual(
+        path === 'cloudflare/app-worker.ts' ? [expected, expected] : [expected],
+      );
+    }
+  });
+
+  it('keeps the transparent brand mark and tab icons separate from the install tile', async () => {
+    const [svg, brand, ico] = await Promise.all([
+      readFile('public/favicon.svg', 'utf8'),
+      readFile('public/designsystem/assets/favicon.svg', 'utf8'),
+      readFile('public/favicon.ico'),
+    ]);
+    expect(brand).toBe(svg);
+    expect(svg).toMatch(
+      /id="mx-blue"[^>]*>\s*<stop stop-color="#3b82f6"[^]*?offset="1" stop-color="#6ca1f8"/u,
     );
-    await expect(readFile('public/designsystem/assets/favicon.svg', 'utf8')).resolves.toContain(
-      '<svg',
-    );
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBe(4);
+    for (const [index, size] of [16, 32, 48, 64].entries()) {
+      const entry = 6 + 16 * index;
+      expect([ico[entry], ico[entry + 1]]).toEqual([size, size]);
+      const start = ico.readUInt32LE(entry + 12);
+      const png = ico.subarray(start, start + ico.readUInt32LE(entry + 8));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size]);
+      if (size === 32 || size === 48) {
+        expect(png).toEqual(await readFile(`public/icons/icon-${size}.png`));
+      }
+    }
+    for (const path of ['index.html', 'public/designsystem/loading.html']) {
+      const html = await readFile(path, 'utf8');
+      expect(html).toContain('rel="icon" href="/favicon.svg" sizes="any"');
+      expect(html).not.toMatch(/rel="icon" href="\/icons\/icon-(?:192|512)\.png"/u);
+      expect(html).toContain('rel="apple-touch-icon" href="/icons/icon-192.png"');
+    }
   });
 
   it('keeps the balanced surface-2 palette synchronized across public surfaces', async () => {

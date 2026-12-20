@@ -3052,7 +3052,8 @@ describe('action button label contract', () => {
     ).toEqual(['background-color 0.18s ease, transform 0.2s, box-shadow 0.2s']);
     const modifierProperties = new Set<string>();
     appCss.walkRules((rule) => {
-      if (!rule.selectors.some((selector) => hasClass(selector, 'dialog-danger'))) return;
+      if (!rule.selectors.some((selector) => hasClass(withoutNegations(selector), 'dialog-danger')))
+        return;
       rule.walkDecls((declaration) => {
         modifierProperties.add(declaration.prop);
       });

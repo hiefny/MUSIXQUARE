@@ -33,8 +33,8 @@ import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 
 /**
  * Every visible shape uses its resting surface's hover and press colour pair.
- * The painted OKLCH lightness changes about 0.03, including blue fills and
- * selected controls. Existing press scales and transitions remain unchanged.
+ * Flat fills use the shared OKLCH step. The primary CTA has distinct hover
+ * and press colours under its reflections. Press scales stay unchanged.
  * Disabled, locked and busy controls stay still. Dialog pills retain their
  * generated ::before at zero opacity to preserve resting text rendering.
  * Forced colours keep every resting surface; only a pressed play button
@@ -62,6 +62,8 @@ type PaletteName = (typeof PALETTES)[number]['name'];
 
 interface Reading {
   background: string;
+  image: string;
+  width: number;
   transform: string;
   scale: string;
   color: string;
@@ -88,6 +90,8 @@ async function readControl(target: Locator, pseudo: string | null = null): Promi
     const layer = getComputedStyle(element, '::before');
     return {
       background: surface.backgroundColor,
+      image: surface.backgroundImage,
+      width: element.getBoundingClientRect().width,
       transform: css.transform,
       scale: css.scale,
       color: css.color,
@@ -273,7 +277,13 @@ async function pointerReadings(
  * label overflow check reads it), and the pill must paint its resting colour
  * mixed with the label colour by that much (within 3 of 255 per channel).
  */
-function layerProblems(name: string, look: Look, opacity: number, rest: Look): string[] {
+function layerProblems(
+  name: string,
+  look: Look,
+  opacity: number,
+  rest: Look,
+  reflection?: number,
+): string[] {
   const problems: string[] = [];
   if (!layerDrawn(look)) problems.push(`${name}: no layer (content ${look.layer.content})`);
   if (look.overflow.x > 0 || look.overflow.y > 0) {
@@ -290,7 +300,13 @@ function layerProblems(name: string, look: Look, opacity: number, rest: Look): s
     const under = rest.pixel.map((value, channel) =>
       base[3]! < 1 ? (value - base[channel]! * base[3]!) / (1 - base[3]!) : value,
     );
-    const expected = paintOver(rgbaOf(look.background), under);
+    let expected = paintOver(rgbaOf(look.background), under);
+    if (reflection !== undefined) {
+      // The middle of the 2px sample is 9px in from the left. At half
+      // height the white stop is 3.14% and neither radial light reaches it.
+      const side = reflection * Math.max(0, 1 - 9 / (look.width * 0.35));
+      expected = paintOver([124, 188, 255, side], paintOver([255, 255, 255, 0.0314], expected));
+    }
     const off = Math.max(
       ...expected.map((value, channel) => Math.abs(value - look.pixel![channel]!)),
     );
@@ -310,6 +326,8 @@ interface Family {
   /** Rest, hover and press surfaces, as tokens or colours. A finger's press matches the mouse press. */
   surface: readonly [string, string, string];
   palettes?: Partial<Record<PaletteName, readonly [string, string, string]>>;
+  /** Blue actions with a gradient in the two default palettes. */
+  cta?: boolean;
   /** The press shrink, or null for a control that never moves. */
   shrink: number | null;
   pseudo?: string;
@@ -333,6 +351,10 @@ const PLAY_PRESS = 'var(--play-action-surface-press)';
 const PLAY = 'var(--play-action-surface)';
 const SELECTED = 'var(--control-active)';
 const BLUE = 'var(--primary-filled)';
+const CTA = {
+  dark: [BLUE, '#438afa', '#296ce7'],
+  light: [BLUE, '#2d71ed', '#2565dd'],
+} as const;
 const still = (surface: string): readonly [string, string, string] => [surface, surface, surface];
 const DIALOG_DANGER = 'var(--control-danger-dialog)';
 /** The generated layer remains clear in every state. */
@@ -371,6 +393,7 @@ const playFab = (attributes = '') =>
 const FAMILIES: readonly Family[] = [
   {
     name: 'Startup failure Retry',
+    cta: true,
     markup:
       '<div class="bootstrap-failure" style="position:static;display:block;opacity:1;visibility:visible;transform:none"><button id="bootstrap-retry" data-target>Retry</button></div>',
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
@@ -458,6 +481,7 @@ const FAMILIES: readonly Family[] = [
   },
   {
     name: 'Close (blue)',
+    cta: true,
     markup: accountRow('close'),
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
     shrink: 0.97,
@@ -516,6 +540,7 @@ const FAMILIES: readonly Family[] = [
   },
   {
     name: 'Create a room (blue)',
+    cta: true,
     markup: `<div class="ob-actions"><button class="btn-ob-primary" data-target>Create</button></div>`,
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
     shrink: 0.97,
@@ -564,6 +589,7 @@ const FAMILIES: readonly Family[] = [
   },
   {
     name: 'Manual sync Done (blue)',
+    cta: true,
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn">Reset</button><button class="sync-done-btn" data-target>Done</button></div>`,
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
     shrink: 0.96,
@@ -801,7 +827,8 @@ async function checkFamilies(
   for (const [index, family] of families.entries()) {
     const target = page.locator(`section[data-family="${index}"] [data-target]`);
     const pseudo = family.pseudo ?? null;
-    const surface = family.palettes?.[palette.name] ?? family.surface;
+    const lit = family.cta && palette.contrast === 'normal';
+    const surface = lit ? CTA[palette.theme] : (family.palettes?.[palette.name] ?? family.surface);
     const [rest, hover, press] = await Promise.all(
       surface.map((token) => resolveToken(target, token)),
     );
@@ -812,6 +839,9 @@ async function checkFamilies(
     for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
       const reading = readings[state];
       const label = `${palette.name} ${family.name} ${state}`;
+      if (family.cta && (reading.image.match(/gradient\(/g)?.length ?? 0) !== (lit ? 4 : 0)) {
+        problems.push(`${label}: unexpected primary action layers ${reading.image}`);
+      }
       if (reading.background !== expected[state]) {
         problems.push(`${label}: surface ${reading.background}, expected ${expected[state]}`);
       }
@@ -827,7 +857,12 @@ async function checkFamilies(
       if (family.layer) {
         const [atRest, hovered, held] = family.layer;
         const opacity = state === 'rest' ? atRest : state === 'hover' ? hovered : held;
-        problems.push(...layerProblems(label, reading, opacity, readings.rest));
+        const reflection = lit
+          ? state === 'hover' || state === 'press'
+            ? 0.21
+            : 0.145
+          : undefined;
+        problems.push(...layerProblems(label, reading, opacity, readings.rest, reflection));
         // More contrast keeps 4.5:1 for every label (owner rule 2026-10-27);
         // the default palettes do not chase it.
         if (palette.contrast === 'more' && panel) {
@@ -859,6 +894,62 @@ test.describe('shaped controls on the built cascade', () => {
       expect(await checkFamilies(page, COMPACT_FAMILIES, palette)).toEqual([]);
     });
   }
+
+  test('only available primary actions show the blue reflections', async ({ page }) => {
+    await page.setContent(familyPage([], await compiledCss, PALETTES[0]));
+    const actions = [
+      'btn-ob-primary',
+      'dialog-primary',
+      'playlist-selection-move',
+      'sync-done-btn',
+      'demo-step-next',
+    ];
+    const plain = ['dialog-primary dialog-danger', 'btn-ob-secondary', 'demo-step-next is-final'];
+    await page.locator('main').evaluate(
+      (main, classes) => {
+        for (const name of classes) {
+          const button = document.createElement('button');
+          button.className = name;
+          main.appendChild(button);
+        }
+        const chip = document.createElement('div');
+        chip.id = 'youtube-ios-sync-overlay';
+        const label = document.createElement('span');
+        label.style.backgroundColor = 'var(--primary-filled, #3b82f6)';
+        chip.appendChild(label);
+        main.appendChild(chip);
+      },
+      [...actions, ...plain],
+    );
+    const buttons = page.locator('main > button');
+    const layers = () =>
+      buttons.evaluateAll((items) =>
+        items.map(
+          (button) => (getComputedStyle(button).backgroundImage.match(/gradient\(/g) ?? []).length,
+        ),
+      );
+    const allPlain = [...actions, ...plain].map(() => 0);
+    expect(await layers()).toEqual([...actions.map(() => 4), ...plain.map(() => 0)]);
+    const chip = page.locator('#youtube-ios-sync-overlay > span');
+    await expect(chip).toHaveCSS('background-image', /linear-gradient/);
+    for (const state of ['disabled', 'aria-disabled', 'aria-busy']) {
+      await buttons.evaluateAll(
+        (items, name) => items.forEach((item) => item.setAttribute(name, 'true')),
+        state,
+      );
+      expect(await layers(), state).toEqual(allPlain);
+      await buttons.evaluateAll(
+        (items, name) => items.forEach((item) => item.removeAttribute(name)),
+        state,
+      );
+    }
+    await page.emulateMedia({ contrast: 'more' });
+    expect(await layers()).toEqual(allPlain);
+    await expect(chip).toHaveCSS('background-image', 'none');
+    await page.emulateMedia({ contrast: 'no-preference', forcedColors: 'active' });
+    expect(await layers()).toEqual(allPlain);
+    await expect(chip).toHaveCSS('background-image', 'none');
+  });
 
   test('an unavailable seek bar keeps its resting fill under a press', async ({
     page,
@@ -1085,22 +1176,30 @@ async function expectStill(
 }
 
 /** A usable dialog pill changes its own surface and retains the clear layer. */
-async function expectDialogPill(page: Page, target: Locator, name: string) {
+async function expectDialogPill(
+  page: Page,
+  target: Locator,
+  name: string,
+  role: 'primary' | 'secondary',
+) {
   const readings = await appReadings(page, target);
   const opacity = { rest: 0, hover: 0, press: 0, touch: 0 };
-  const token = await target.evaluate((element) =>
-    element.classList.contains('dialog-danger')
-      ? '--control-danger-dialog'
-      : element.classList.contains('dialog-primary')
-        ? '--primary-filled'
-        : '--surface-2',
+  const theme =
+    (await page.locator('html').getAttribute('data-theme')) === 'light' ? 'light' : 'dark';
+  const surface =
+    role === 'primary'
+      ? CTA[theme]
+      : ['var(--surface-2)', 'var(--surface-2-hover)', 'var(--surface-2-press)'];
+  const [rest, hover, press] = await Promise.all(
+    surface.map((token) => resolveToken(target, token)),
   );
-  const hover = await resolveToken(target, `var(${token}-hover)`);
-  const press = await resolveToken(target, `var(${token}-press)`);
   for (const state of ['rest', 'hover', 'press', 'touch'] as const) {
     const reading = readings[state];
     expect(reading.background, `${name} ${state} surface`).toBe(
-      state === 'rest' ? readings.rest.background : state === 'hover' ? hover : press,
+      state === 'rest' ? rest : state === 'hover' ? hover : press,
+    );
+    expect(reading.image.includes('linear-gradient'), `${name} ${state} light`).toBe(
+      role === 'primary',
     );
     expect(layerDrawn(reading), `${name} ${state} layer drawn`).toBe(true);
     expect(reading.layer.opacity, `${name} ${state} layer`).toBeCloseTo(opacity[state], 3);
@@ -1307,8 +1406,19 @@ test.describe('the real app', () => {
     const copy = page.locator('#btn-playlist-transfer-copy');
     await expect(copy).toBeEnabled();
     // The blue Copy and grey Close use their own colour pairs.
-    await expectDialogPill(page, copy, 'transfer Copy');
-    await expectDialogPill(page, page.locator('#btn-playlist-transfer-close'), 'transfer Close');
+    await expectDialogPill(page, copy, 'transfer Copy', 'primary');
+    await expectDialogPill(
+      page,
+      page.locator('#btn-playlist-transfer-move'),
+      'transfer Move',
+      'primary',
+    );
+    await expectDialogPill(
+      page,
+      page.locator('#btn-playlist-transfer-close'),
+      'transfer Close',
+      'secondary',
+    );
     await expect(page.locator('#playlist-transfer-overlay')).toHaveClass(/\bshow\b/u);
   });
 

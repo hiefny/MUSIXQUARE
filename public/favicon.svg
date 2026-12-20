@@ -90,7 +90,7 @@
       <feGaussianBlur stdDeviation=".025"/>
     </filter>
   <clipPath id="mx-edge-zone"><path clip-rule="evenodd" d="M5 2H20V22H5Z M18.725 3.229H12.236A0.046 0.046 0 0 0 12.19 3.275V12.1958381A0.279 0.279 0 0 1 11.8214319 12.4600701C11.4045184 12.3187467 11.0030286 12.229 10.5 12.229C8.13671352 12.229 6.229 14.13671352 6.229 16.5C6.229 18.86328648 8.13671352 20.771 10.5 20.771C11.92509002 20.771 13.18577068 20.06925097 13.969262 18.99156497 14.771 17.88878081 14.771 16.80783121 14.771 15.85460444V6.06A0.261 0.261 0 0 1 15.032 5.799H18.725A0.046 0.046 0 0 0 18.771 5.753V3.275A0.046 0.046 0 0 0 18.725 3.229Z"/></clipPath></defs>
-  <g transform="translate(1.92 1.92) scale(0.84)">
+  <g id="mx-note">
     <!-- Independent soft, neutral shadow and cool, transmitted light. -->
     <use id="mx-shadow" xlink:href="#mx-shell" transform="translate(.39 .48)" fill="#232323"
          opacity="0.047" filter="url(#mx-ambient)"/>

@@ -2,7 +2,7 @@
 <!-- MUSIXQUARE-authored asset: AGPLv3 section 7 terms are in ADDITIONAL_TERMS.md; trademark use is addressed separately in TRADEMARKS.md. -->
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="1024" height="1024" viewBox="0 0 24 24" role="img" aria-labelledby="mx-title">
-  <title id="mx-title">MUSIXQUARE · Glass C · Reflected light</title>
+  <title id="mx-title">MUSIXQUARE · Glass C · Graphite</title>
   <!-- Avoid rounding the final subpixel blur up to a whole pixel on small WebKit canvases. -->
   <style>@media (max-width: 384px) { #mx-finish { filter: none } }</style>
   <defs>
@@ -12,23 +12,23 @@
     <clipPath id="mx-body"><use xlink:href="#mx-shell"/></clipPath>
     <clipPath id="mx-inset"><use xlink:href="#mx-core"/></clipPath>
     <linearGradient id="mx-blue" gradientUnits="userSpaceOnUse" x1="12" y1="3" x2="12" y2="21">
-      <stop stop-color="#3b82f6"/>
-      <stop offset=".17" stop-color="#3c83f6"/>
-      <stop offset=".36" stop-color="#4387f6"/>
-      <stop offset=".56" stop-color="#4e8ef7"/>
-      <stop offset=".75" stop-color="#5894f7"/>
-      <stop offset=".91" stop-color="#629bf8"/>
-      <stop offset="1" stop-color="#6ca1f8"/>
+      <stop stop-color="#a1a1aa"/>
+      <stop offset=".17" stop-color="#a1a1aa"/>
+      <stop offset=".36" stop-color="#a5a5ad"/>
+      <stop offset=".56" stop-color="#aaaab2"/>
+      <stop offset=".75" stop-color="#afafb7"/>
+      <stop offset=".91" stop-color="#b4b4bb"/>
+      <stop offset="1" stop-color="#b9b9bf"/>
     </linearGradient>
     <radialGradient id="mx-depth-tint" gradientUnits="userSpaceOnUse" cx="10.24" cy="15.02" r="2.7">
-      <stop stop-color="#254dbd" stop-opacity=".041"/>
-      <stop offset="1" stop-color="#254dbd" stop-opacity="0"/>
+      <stop stop-color="#58595f" stop-opacity=".041"/>
+      <stop offset="1" stop-color="#58595f" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="mx-bowl" gradientUnits="userSpaceOnUse" cx="10.5" cy="16.5" r="4.5">
-      <stop stop-color="#c1ddff" stop-opacity="0"/>
-      <stop offset=".38" stop-color="#c1ddff" stop-opacity="0"/>
-      <stop offset=".68" stop-color="#b8d5ff" stop-opacity=".06"/>
-      <stop offset="1" stop-color="#a2ccff" stop-opacity=".164"/>
+      <stop stop-color="#e5e6ec" stop-opacity="0"/>
+      <stop offset=".38" stop-color="#e5e6ec" stop-opacity="0"/>
+      <stop offset=".68" stop-color="#dddee4" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#d2d3d9" stop-opacity=".164"/>
     </radialGradient>
     <linearGradient id="mx-depth" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="21">
       <stop stop-color="white" stop-opacity="0"/>
@@ -43,27 +43,27 @@
       <rect x="5" y="11" width="11" height="11" fill="url(#mx-depth)"/>
     </mask>
     <linearGradient id="mx-tip" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="18.8" y2="0">
-      <stop stop-color="#6282dd" stop-opacity="0"/>
-      <stop offset="1" stop-color="#5c86d6" stop-opacity=".23"/>
+      <stop stop-color="#8d8e94" stop-opacity="0"/>
+      <stop offset="1" stop-color="#8e8f95" stop-opacity=".23"/>
     </linearGradient>
     <linearGradient id="mx-bevel" gradientUnits="userSpaceOnUse" x1="12" y1="3" x2="12" y2="21">
-      <stop stop-color="#6d91e9"/>
-      <stop offset=".45" stop-color="#6d93e7"/>
-      <stop offset="1" stop-color="#7094e6"/>
+      <stop stop-color="#9b9ca2"/>
+      <stop offset=".45" stop-color="#9c9da3"/>
+      <stop offset="1" stop-color="#9d9ea4"/>
     </linearGradient>
     <!-- Light arrives from the upper left, with a broad maximum on the shoulder. -->
     <linearGradient id="mx-key" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="20">
-      <stop stop-color="#c2e7ff" stop-opacity=".8"/>
-      <stop offset=".08" stop-color="#b7deff" stop-opacity=".575"/>
-      <stop offset=".38" stop-color="#b5ddff" stop-opacity=".57"/>
-      <stop offset=".48" stop-color="#badfff" stop-opacity=".58"/>
-      <stop offset=".55" stop-color="#cbe8ff" stop-opacity=".805"/>
-      <stop offset=".65" stop-color="#c9e6ff" stop-opacity=".79"/>
-      <stop offset=".74" stop-color="#c6e4ff" stop-opacity=".7"/>
-      <stop offset=".79" stop-color="#c1e1ff" stop-opacity=".57"/>
-      <stop offset=".86" stop-color="#bbddff" stop-opacity=".29"/>
-      <stop offset=".94" stop-color="#b9dfff" stop-opacity=".055"/>
-      <stop offset="1" stop-color="#b9dfff" stop-opacity="0"/>
+      <stop stop-color="#ecedf3" stop-opacity=".8"/>
+      <stop offset=".08" stop-color="#e3e4ea" stop-opacity=".575"/>
+      <stop offset=".38" stop-color="#e2e3e9" stop-opacity=".57"/>
+      <stop offset=".48" stop-color="#e4e5eb" stop-opacity=".58"/>
+      <stop offset=".55" stop-color="#eeeff5" stop-opacity=".805"/>
+      <stop offset=".65" stop-color="#edeef4" stop-opacity=".79"/>
+      <stop offset=".74" stop-color="#ebecf2" stop-opacity=".7"/>
+      <stop offset=".79" stop-color="#e7e8ee" stop-opacity=".57"/>
+      <stop offset=".86" stop-color="#e3e4ea" stop-opacity=".29"/>
+      <stop offset=".94" stop-color="#e4e5eb" stop-opacity=".055"/>
+      <stop offset="1" stop-color="#e4e5eb" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="mx-key-fade" gradientUnits="userSpaceOnUse" x1="12.23" y1="0" x2="18.78" y2="0">
       <stop stop-color="white"/>
@@ -90,19 +90,19 @@
       <feGaussianBlur stdDeviation=".025"/>
     </filter>
   <clipPath id="mx-edge-zone"><path clip-rule="evenodd" d="M5 2H20V22H5Z M18.725 3.229H12.236A0.046 0.046 0 0 0 12.19 3.275V12.1958381A0.279 0.279 0 0 1 11.8214319 12.4600701C11.4045184 12.3187467 11.0030286 12.229 10.5 12.229C8.13671352 12.229 6.229 14.13671352 6.229 16.5C6.229 18.86328648 8.13671352 20.771 10.5 20.771C11.92509002 20.771 13.18577068 20.06925097 13.969262 18.99156497 14.771 17.88878081 14.771 16.80783121 14.771 15.85460444V6.06A0.261 0.261 0 0 1 15.032 5.799H18.725A0.046 0.046 0 0 0 18.771 5.753V3.275A0.046 0.046 0 0 0 18.725 3.229Z"/></clipPath></defs>
-  <g transform="translate(1.92 1.92) scale(0.84)">
+  <g id="mx-note">
     <!-- Independent soft, neutral shadow and cool, transmitted light. -->
     <use id="mx-shadow" xlink:href="#mx-shell" transform="translate(.39 .48)" fill="#232323"
          opacity="0.047" filter="url(#mx-ambient)"/>
-    <use id="mx-glow" xlink:href="#mx-shell" transform="translate(.352 .414)" fill="#4e84fe"
+    <use id="mx-glow" xlink:href="#mx-shell" transform="translate(.352 .414)" fill="#8c8d93"
          opacity="0.265" filter="url(#mx-scatter)"/>
     <g id="mx-finish" filter="url(#mx-polish)">
       <g clip-path="url(#mx-body)"><rect x="5" y="2" width="15" height="20" fill="url(#mx-blue)"/><rect x="5" y="11" width="11" height="11" fill="url(#mx-bowl)" mask="url(#mx-depth-fade)"/>
         <circle cx="10.24" cy="15.02" r="2.7" fill="url(#mx-depth-tint)"/>
         <rect x="13" y="2" width="7" height="20" fill="url(#mx-tip)"/>
-        <g clip-path="url(#mx-edge-zone)"><use id="mx-edge-stroke" xlink:href="#mx-shell" fill="none" stroke="#b9d2fc" stroke-width=".21" filter="url(#mx-frost)" opacity="0.5"/></g></g><g clip-path="url(#mx-inset)"><g id="mx-bounce" fill="none" opacity="0.17">
-          <use xlink:href="#mx-core" stroke="#bcdeff" stroke-width=".36" opacity=".764" filter="url(#mx-return)"/>
-          <use xlink:href="#mx-core" stroke="#cfeaff" stroke-width=".134" opacity=".156"/>
+        <g clip-path="url(#mx-edge-zone)"><use id="mx-edge-stroke" xlink:href="#mx-shell" fill="none" stroke="#dbdce2" stroke-width=".21" filter="url(#mx-frost)" opacity="0.5"/></g></g><g clip-path="url(#mx-inset)"><g id="mx-bounce" fill="none" opacity="0.17">
+          <use xlink:href="#mx-core" stroke="#e4e5eb" stroke-width=".36" opacity=".764" filter="url(#mx-return)"/>
+          <use xlink:href="#mx-core" stroke="#f1f2f8" stroke-width=".134" opacity=".156"/>
         </g>
         <g id="mx-specular" mask="url(#mx-flag)" fill="none" opacity="0">
           <use xlink:href="#mx-window" stroke="url(#mx-key)" stroke-width="0.402"/>

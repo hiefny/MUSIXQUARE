@@ -2,6 +2,14 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
+function iconRevision(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+}
+
+function versionedIcon(path: string, bytes: Uint8Array): string {
+  return `${path}?v=${iconRevision(bytes)}`;
+}
+
 describe('filled UI brand colors', () => {
   it('keeps public identity chips dotless and removes decorative color glows', async () => {
     const paths = [
@@ -52,8 +60,7 @@ describe('filled UI brand colors', () => {
 
   it('changes the public favicon URL when the year-cached SVG changes', async () => {
     const svg = await readFile('public/designsystem/assets/favicon.svg');
-    const revision = createHash('sha256').update(svg).digest('hex').slice(0, 12);
-    const expected = `/designsystem/assets/favicon.svg?v=${revision}`;
+    const expected = versionedIcon('/designsystem/assets/favicon.svg', svg);
     const sources = [
       '.workshop/developers/developers.html',
       '.workshop/faq/faq.html',
@@ -85,7 +92,14 @@ describe('filled UI brand colors', () => {
       readFile('public/designsystem/assets/favicon.svg', 'utf8'),
       readFile('public/favicon.ico'),
     ]);
-    expect(brand).toBe(svg);
+    // Public pages and the app share the full-size 8C contour and glass layers.
+    const geometry = (source: string) =>
+      source.replace(/#[\da-f]{6}\b/gu, '#color').replace(/<title[^>]*>.*?<\/title>/u, '');
+    expect(geometry(brand)).toBe(geometry(svg));
+    expect(svg).toContain('<g id="mx-note">');
+    expect(brand).toMatch(
+      /id="mx-blue"[^>]*>\s*<stop stop-color="#a1a1aa"[^]*?offset="1" stop-color="#b9b9bf"/u,
+    );
     expect(svg).toMatch(
       /id="mx-blue"[^>]*>\s*<stop stop-color="#3b82f6"[^]*?offset="1" stop-color="#6ca1f8"/u,
     );
@@ -101,12 +115,55 @@ describe('filled UI brand colors', () => {
         expect(png).toEqual(await readFile(`public/icons/icon-${size}.png`));
       }
     }
+    const tabs = await Promise.all(
+      ['/favicon.ico', '/icons/icon-32.png', '/icons/icon-48.png', '/favicon.svg'].map(
+        async (path) => versionedIcon(path, await readFile(`public${path}`)),
+      ),
+    );
+    const worker = await readFile('browser/service-worker.ts', 'utf8');
+    const player = await readFile('src/player/media-session.ts', 'utf8');
+    for (const url of tabs.filter((url) => url.startsWith('/favicon.'))) {
+      expect(worker).toContain(`'.${url}'`);
+      if (url.startsWith('/favicon.svg')) expect(player).toContain(`src: '${url}'`);
+    }
     for (const path of ['index.html', 'public/designsystem/loading.html']) {
       const html = await readFile(path, 'utf8');
-      expect(html).toContain('rel="icon" href="/favicon.svg" sizes="any"');
-      expect(html).not.toMatch(/rel="icon" href="\/icons\/icon-(?:192|512)\.png"/u);
-      expect(html).toContain('rel="apple-touch-icon" href="/icons/icon-192.png"');
+      expect(
+        [...html.matchAll(/<link\s+rel="icon"\s+href="([^"]+)"/gu)].map((match) => match[1]),
+        path,
+      ).toEqual(tabs);
+      expect(html).toContain(`rel="icon" href="${tabs[3]}" sizes="any"`);
     }
+  });
+
+  it('versions install tiles by file contents and keeps mask padding out of the Apple icon', async () => {
+    // The locale contract compares all other manifests with the English one.
+    const manifest = JSON.parse(await readFile('public/manifests/en.webmanifest', 'utf8')) as {
+      icons: unknown;
+    };
+    const worker = await readFile('browser/service-worker.ts', 'utf8');
+    const expected = [];
+    for (const size of [192, 512]) {
+      const revisions = new Set<string>();
+      for (const purpose of ['any', 'maskable']) {
+        const path = `/icons/icon-${purpose === 'maskable' ? 'maskable-' : ''}${size}.png`;
+        const png = await readFile(`public${path}`);
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)], path).toEqual([size, size]);
+        const src = versionedIcon(path, png);
+        revisions.add(iconRevision(png));
+        expected.push({ src, sizes: `${size}x${size}`, type: 'image/png', purpose });
+        if (purpose === 'maskable') continue;
+        if (size === 512) {
+          expect(worker).toContain(`'.${src}'`);
+        } else {
+          for (const page of ['index.html', 'public/designsystem/loading.html']) {
+            expect(await readFile(page, 'utf8')).toContain(`rel="apple-touch-icon" href="${src}"`);
+          }
+        }
+      }
+      expect(revisions.size).toBe(2);
+    }
+    expect(manifest.icons).toEqual(expected);
   });
 
   it('keeps the balanced surface-2 palette synchronized across public surfaces', async () => {

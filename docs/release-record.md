@@ -4,7 +4,7 @@
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Status             | Runbook — 현재 릴리스 상태. 프로덕션 배포·롤백마다 §1을 덮어쓰고, 열린 항목이 바뀌면 §2를 고친다                                                                                                                |
 | Applies to         | 프로덕션 App·Worker 6종의 현재 배포 상태, 열린 확인 항목, 릴리스·QA 때 지킬 기준                                                                                                                                |
-| Last source review | 2026-12-16 (배포 SHA `eac75676a`, Release 49816745083 attempt 1 성공, 운영 확인과 Drift 49817341646 성공) |
+| Last source review | 2026-12-20 (배포 SHA `bdd448266`, Release 50594671487 attempt 1 성공, 운영 확인과 Drift 50594912167 성공) |
 | Executable sources | [CI](../.github/workflows/ci.yml), [Production Release](../.github/workflows/release.yml), [배포 범위·복구 판정](../scripts/release-deployment-state.mts), [D1 계약](../cloudflare/d1-migrations.manifest.json) |
 | Related documents  | [릴리스 이력](release-history.md), [정식 배포·복구 절차](hotfix-procedure.md), [버전 규칙](release-versioning.md), [QA 범위 설계](qa-domains.md), [허용한 위험](known-accepted.md), [작업 지침](../AGENTS.md)   |
 
@@ -23,31 +23,27 @@ gh run list --workflow e2e.yml --branch main --limit 3
 
 ## 1. 현재 운영 상태
 
-App 9.0.868 / v868을 2026-12-16 23:15 KST에 배포했다. 귓속말의 YouTube 카드에서 공식 소형 아이콘과 글자색을 재생목록에 맞췄다. [릴리스 보고서](design/app-9-0-868-train-2026-12-16.md#배포와-복구)
+App 9.0.869 / v869를 2026-12-20 16:09 KST에 배포했다. 소개 페이지의 한국어·일본어·벵골어에서 방 수와 단위 사이에 여백을 주고 한 줄에 묶었다. [릴리스 보고서](design/app-9-0-869-train-2026-12-20.md#배포와-복구)
 
 | 항목 | 값 |
 | --- | --- |
-| App 버전 / SW 캐시 | `9.0.868` / `v868`, App 빌드 868. 변경 코드 `445bd04a2`, 최종 PR 커밋 `49e6a3f30`, 배포 main `eac75676a`. 진입 자산 `main-1MakH8UM.js`(875,355 B)와 `main-wPQH-Gah.css`(355,768 B). 다음 수정 릴리스는 9.0.869 / v869 이상이다. |
-| 마지막 프로덕션 변경 | [Release 49816745083](https://github.com/hiefny/MUSIXQUARE/actions/runs/49816745083) attempt 1 성공. target `app`, Developer API D1=false, raise_app_build_floor=false. 후보 검증 23:13:16 ~ 23:13:26, 배포 23:13:29 ~ 23:15:30 KST. 배포 작업 44단계 성공, 50단계 제외. 복구는 실행하지 않았다. |
-| 배포 main SHA | [PR #705](https://github.com/hiefny/MUSIXQUARE/pull/705) squash `eac75676a999877429a4c2bb639d3d0a9e0349c6`. 부모 `dc40b6384`, 트리 `72a252142`는 최종 PR과 같다. [PR CI 49811141215](https://github.com/hiefny/MUSIXQUARE/actions/runs/49811141215)와 [main push CI 49813637352](https://github.com/hiefny/MUSIXQUARE/actions/runs/49813637352) 모두 첫 시도에 11개 작업 통과. main push CI의 [후보 17007309617](https://github.com/hiefny/MUSIXQUARE/actions/runs/49813637352/artifacts/17007309617)를 사용했다. |
-| Worker | App 버전 `27aed484-78c8-4834-81fa-55c4434417c1`에 100% 배포. 메시지 `git:eac75676a999877429a4c2bb639d3d0a9e0349c6`. [배포 기록 17009434256](https://github.com/hiefny/MUSIXQUARE/actions/runs/49816745083/artifacts/17009434256)에서 최종 소유와 호환 판정을 확인했다. pro-room `83ed4157`, remote-share `ee4aba6f`, signaling `8a03d9a3`, developer-api-facade `eb8fab0f`, developer-api `0afbc2e8` 유지. |
-| 운영 smoke / 공개 확인 | 진입 파일과 연결 자산 23개, 익명 계정·권한과 최소 빌드 읽기, PRO 공개 경계, Standard HTTPS 시그널링 통과. 기존 Chrome 탭 v867 → v868 업데이트, Chrome·WebKit 영어·한국어 첫 방문, 42개 언어의 진입 자산과 SVG 6개 검증 통과. 운영 Chrome에서 두 테마의 송수신 귓속말, 재생목록과 미디어 선택을 확인했다. |
-| 최소 앱 빌드 | 저장 851, 유효 851, revision 4 유지. 23:16:46 KST 기준 live·보고 868. 배포 검사에서 `clientFloorRead=verified`, strict=false였고 운영·보고 빌드 일치 후 재검사에서 strict=true, effectiveMinAppBuild=851. |
-| 복구 | [체크포인트 17007957620](https://github.com/hiefny/MUSIXQUARE/actions/runs/49816745083/artifacts/17007957620)의 직전 App은 9.0.867 / v867 `edfba47b-a60f-4651-84f5-481ca341a61f`이다. [커밋 표지 17008398014](https://github.com/hiefny/MUSIXQUARE/actions/runs/49816745083/artifacts/17008398014)의 커밋과 대상이 일치한다. |
-| 활성 복구 경계 | 다음 빌드에서 수정하는 방법을 우선한다. 비상시 §4의 현재 경계와 9.0.868 항목을 따른다. 직전 App은 최소 빌드 851 이상으로 Signaling 공동 경계를 넘지 않는다. |
-| 검증 범위 | Windows, Node.js 24.22.3. `edb656f9b`의 전체 단위 검사 834개 파일 21,241건 통과. 로컬 운영 빌드와 main CI 후보 951개 파일의 SHA-256이 모두 같았다. [회차별 로컬 검사](design/app-9-0-868-train-2026-12-16.md#로컬-검증) |
-| Operations Drift Audit | [감사 49817341646](https://github.com/hiefny/MUSIXQUARE/actions/runs/49817341646) attempt 1, `eac75676a`, 23:16:01 ~ 23:16:40 KST 성공. [보고서 17010176034](https://github.com/hiefny/MUSIXQUARE/actions/runs/49817341646/artifacts/17010176034)에서 자동 32개 통과, 실패 0개, 수동 전용 5개. |
-| Full E2E | 별도 Full E2E 워크플로는 실행하지 않았다. main CI의 필수 브라우저 검사와 로컬 Chromium 8건 통과. Windows WebKit은 WebRTC 방 연결을 지원하지 않아 표시만 확인했다. 실물 모바일 기기와 실제 Windows 대비 테마는 확인하지 않았다. |
+| App 버전 / SW 캐시 | `9.0.869` / `v869`, App 빌드 869. 변경 코드 `af18cef19`, 최종 PR 커밋 `80f1c5c81`, 배포 main `bdd448266`. 진입 자산 `main-DjETC-_7.js`(875,355 B)와 `main-wPQH-Gah.css`(355,768 B). 소개 페이지 스크립트는 `landing-eVGJI0uH.js`(7,079 B)다. 다음 수정 릴리스는 9.0.870 / v870 이상이다. |
+| 마지막 프로덕션 변경 | [Release 50594671487](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594671487) attempt 1 성공. target `app`, Developer API D1=false, raise_app_build_floor=false. 후보 검증 16:07:25 ~ 16:07:37, 배포 16:07:44 ~ 16:09:41 KST. 배포 작업 44단계 성공, 50단계 제외. 복구는 실행하지 않았다. |
+| 배포 main SHA | [PR #708](https://github.com/hiefny/MUSIXQUARE/pull/708) squash `bdd4482664d38b82604dee56cf70976389afed2e`. 부모 `5f9d6e90f`, 트리 `78aabc259`는 최종 PR과 같다. [PR CI 50593235540](https://github.com/hiefny/MUSIXQUARE/actions/runs/50593235540)와 [main push CI 50593937090](https://github.com/hiefny/MUSIXQUARE/actions/runs/50593937090) 모두 첫 시도에 11개 작업 통과. main push CI의 [배포 후보 17352723404](https://github.com/hiefny/MUSIXQUARE/actions/runs/50593937090/artifacts/17352723404)를 사용했다. |
+| Worker | App 버전 `da27e87d-2a14-4145-b89e-4010deea7034`에 100% 배포. 메시지 `git:bdd4482664d38b82604dee56cf70976389afed2e`. [배포 기록 17353252192](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594671487/artifacts/17353252192)에서 소유와 호환 판정을 확인했다. pro-room `83ed4157`, remote-share `ee4aba6f`, signaling `8a03d9a3`, developer-api-facade `eb8fab0f`, developer-api `0afbc2e8` 유지. |
+| 운영 smoke / 공개 확인 | 진입 파일과 연결 자산 23개, 익명 계정·권한과 최소 빌드 읽기, PRO 공개 경계, Standard HTTPS 시그널링 통과. Chromium 기존 탭 v868 → v869 업데이트와 Chromium·WebKit 영어·한국어 첫 방문을 확인했다. 42개 언어 및 공용 주소 86개에서 새 파일을 확인했고 두 브라우저의 운영 화면에서 세 언어의 여백과 줄바꿈을 확인했다. |
+| 최소 앱 빌드 | 저장 851, 유효 851, revision 4 유지. 16:10:01 KST 기준 운영·보고 빌드 869. 배포 검사와 운영 재검사에서 `clientFloorRead=verified`, `strict=true`, `effectiveMinAppBuild=851`. |
+| 복구 | [체크포인트 17353645368](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594671487/artifacts/17353645368)의 직전 App은 9.0.868 / v868 `27aed484-78c8-4834-81fa-55c4434417c1`이다. [커밋 표지 17353770102](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594671487/artifacts/17353770102)의 커밋과 대상이 일치한다. |
+| 활성 복구 경계 | 다음 빌드에서 수정하는 방법을 우선한다. 비상시 §4의 현재 경계와 9.0.869 항목을 따른다. 직전 App은 최소 빌드 851 이상으로 Signaling 공동 경계를 넘지 않는다. |
+| 검증 범위 | Windows, Node.js 24.22.3. `af18cef19`에서 단위 검사 834개 파일 21,255건 통과. `bdd448266`의 운영 빌드와 main CI 후보 951개 파일의 SHA-256이 모두 같았다. Chromium과 WebKit에서 각각 42개 언어 297개 조합 통과. [회차별 로컬 검사](design/app-9-0-869-train-2026-12-20.md#로컬-검증) |
+| Operations Drift Audit | [감사 50594912167](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594912167) attempt 1, `bdd448266`, 16:10:07 ~ 16:10:48 KST 성공. [감사 보고서 17352804828](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594912167/artifacts/17352804828)에서 자동 32건 통과, 실패 0건, 수동 전용 5건 확인. |
+| Full E2E | 별도 Full E2E 워크플로와 실물 모바일 기기 검사는 이번에 실행하지 않았다. main CI 필수 브라우저 검사, 로컬 소개 페이지 14건과 핵심 Chromium 101건, 운영 후보·오프라인·WebKit 서비스 워커 검사 통과. |
 | 의존성·호환 | 기존 App D1 계약 여덟 개를 적용하고 검증했다. 의존성, D1 스키마, 비밀·바인딩, API, 방 프로토콜과 저장 형식은 그대로다. [iPadOS 파일 미리보기 복귀](design/app-9-0-864-train-2026-12-14.md#ipados-실기기-확인)는 12월 16일 오너가 완료를 확인했다. |
 
 ## 2. 열린 확인 항목
 
 해결하면 근거(커밋, 실행 ID, 문서)를 PR 설명에 적고 이 목록에서 지운다. 근거
 없이 완료로 표시하지 않는다.
-
-### App 9.0.869 / v869 · 소개 페이지의 방 수와 단위 간격
-
-- [ ] [변경과 로컬 검증](design/app-9-0-869-train-2026-12-20.md)을 확인했다. 한국어·일본어·벵골어에서 방 수와 바로 뒤의 단위 사이에 여백을 주고 한 줄에 묶었다. 2026-12-20에 오너가 배포를 승인했다. 최소 빌드 851과 데이터 계약을 유지한다. 병합한 main 커밋의 CI 후보를 확인한 뒤 App만 배포하고 운영 화면과 업데이트 동작을 확인한다.
 
 ### App 9.0.862 / v862 열차(9.0.859 ~ 9.0.861 독립 검토의 지적 여섯 고침: 강제 색상의 재생 버튼 누름과 진단 창 버튼 바탕, 시험 빈틈 둘, 디자인 시스템 거울, 주석) 배포 뒤 확인: Release 49003643369가 attempt 1에 성공했고(App `6ee66e07` → `66316459`, 다른 다섯 Worker 그대로), 바닥 851 그대로, exact-main CI attempt 1 통과, 공개 읽기·헤드리스 첫 방문·PRO와 Developer API health·`/api/status`·Drift 통과, 최종 로컬 관문(`52b1450b`) 세 실행으로 82단계 모두 통과(앞 두 실행은 35번째와 55번째 단계에서 갈래가 바꾸지 않은 Chromium 시험 하나씩의 실패로 멈춰 그 단계부터 이어 돌림), 시험 먼저(옛 코드에서 단위 5·Chromium 2 실패), 오너 결정(2026-12-12의 고침 지시, 2026-12-13의 배포 허락), [화면 바뀜] 강제 색상(Windows 대비 테마)에서 마우스로 누른 재생 버튼이 손가락 누름처럼 다시 Highlight로 채워짐·강제 색상의 진단 창 CLOSE와 COPY가 올림과 누름 때도 가만히 있을 때의 바탕을 지킴·디자인 시스템 미리 보기(`/designsystem/preview/buttons-primary.html`)와 UI kit의 재생 버튼 누름 견본이 앱과 같아짐(디자인 시스템 첫 페이지는 그대로), [화면 그대로] 강제 색상 밖의 모든 팔레트(라이트, 다크, 대비 강화), 기록 지적 (3) ~ (7)은 이 열차의 배포 기록 PR에서 고침(남은 오너 결정 둘과 9.0.861 지우기 버튼의 실물 아이폰 확인은 2026-12-13에 마침), 실제 기기와 실제 Windows 대비 테마로는 보지 않음
 
@@ -9216,15 +9212,16 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   방에는 0으로 `lower`한 것과 같다(정책 수용,
   [보고서의 '바닥이 거르지 못하는 곳'](design/phase5-5-r2-v2-send-2026-10-29.md#바닥-795와-이-릴리스가-기대는-것)). 그때 고칠
   것은 App 보고이고 바닥을 내리지 않는다.
-  (5) 지금 운영 App은 9.0.868(귓속말의 YouTube 카드 색상, 2026-12-16 23:15 KST,
-  [Release 49816745083](https://github.com/hiefny/MUSIXQUARE/actions/runs/49816745083), PR #705 squash `eac75676`, App
-  `27aed484`)이고, 다른 다섯 Worker는 9.0.851 `all` 릴리스(2026-12-02 18:02 KST, [Release 46846309818](https://github.com/hiefny/MUSIXQUARE/actions/runs/46846309818),
+  (5) 지금 운영 App은 9.0.869(소개 페이지의 방 수와 단위 간격, 2026-12-20 16:09 KST,
+  [Release 50594671487](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594671487), PR #708 squash `bdd44826`, App
+  `da27e87d`)이고, 다른 다섯 Worker는 9.0.851 `all` 릴리스(2026-12-02 18:02 KST, [Release 46846309818](https://github.com/hiefny/MUSIXQUARE/actions/runs/46846309818),
   PR #659 squash `49e8ad8b`)의 버전 그대로다(PRO room `83ed4157`, remote-share `ee4aba6f`, signaling `8a03d9a3`, Developer API facade
   `eb8fab0f`, Developer API `0afbc2e8`. signaling 말고 넷은 런타임 그대로 다시 배포됨). 그 앞 다섯 Worker는 9.0.850 `all` 릴리스(2026-12-01 10:50 KST,
   [Release 46556005830](https://github.com/hiefny/MUSIXQUARE/actions/runs/46556005830), PR #657 squash `3682d6d7`)의 버전이었고(PRO room `8eca2c6c`, remote-share `becc3ca2`, signaling `3df766b9`,
   Developer API facade `04b8cdab`, Developer API `d5feae24`, 9.0.851의 checkpoint artifact 15587705898), 그 앞 다섯 Worker는 9.0.845 `all` 릴리스(2026-11-27 02:13 KST, [Release 45865175393](https://github.com/hiefny/MUSIXQUARE/actions/runs/45865175393),
   PR #646 squash `8bf07f29`)의 버전이었다(PRO room `6ec2b944`, remote-share `5175d0e0`, signaling `e3f167c8`, Developer API facade `261d6101`, Developer API
-  `b9b4e497`, 9.0.850의 checkpoint artifact 15442853390). 9.0.868 바로 앞의 App은 9.0.867 릴리스(2026-12-16 22:09 KST,
+  `b9b4e497`, 9.0.850의 checkpoint artifact 15442853390). 9.0.869 바로 앞의 App은 9.0.868 릴리스(2026-12-16 23:15 KST,
+  [Release 49816745083](https://github.com/hiefny/MUSIXQUARE/actions/runs/49816745083), PR #705 squash `eac75676`)의 `27aed484`였다. 9.0.868 바로 앞의 App은 9.0.867 릴리스(2026-12-16 22:09 KST,
   [Release 49803674732](https://github.com/hiefny/MUSIXQUARE/actions/runs/49803674732), PR #703 squash `151d0f16`)의 `edfba47b`였다. 9.0.867 바로 앞의 App은 9.0.866 릴리스(2026-12-16 17:39 KST,
   [Release 49755171401](https://github.com/hiefny/MUSIXQUARE/actions/runs/49755171401), PR #700 squash `f717a776`)의 `c422f63e`였다. 9.0.866 바로 앞의 App은 9.0.865 릴리스(2026-12-16 12:04 KST,
   [Release 49706563740](https://github.com/hiefny/MUSIXQUARE/actions/runs/49706563740), PR #697 squash `734a7a36`)의 `71b2c61e`였다. 9.0.865 바로 앞의 App은 9.0.864 릴리스(2026-12-14 10:28 KST,
@@ -9260,13 +9257,16 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   정리 릴리스의 checkpoint이자 실패 자동 복구 대상)이고, (6)과 (9)의 PRO 단계는 그대로 9.0.22의 PRO Worker로 간다. 9.0.845, 9.0.850과 9.0.851의 signaling도 peer-open
   표지를 광고하지 않으므로(9.0.851의 signaling은 PRO 시계 응답만 바꿈) (2)의 Signaling 단계도 그대로다. 9.0.851은 이 줄의 (1)(바닥 851)과
   (10)(App과 Signaling의 짝 되돌리기)을 바꿨으므로, 아래 checkpoint App으로의 되돌리기는 모두 (1)대로 대상 빌드로 하는 `lower`를 먼저 하고 App 단계
-  바로 뒤에 (10)의 Signaling 단계를 둔다. 다만 9.0.868의 checkpoint App(9.0.867 `edfba47b`, 빌드 867),
+  바로 뒤에 (10)의 Signaling 단계를 둔다. 다만 9.0.869의 checkpoint App(9.0.868 `27aed484`, 빌드 868),
+  9.0.868의 checkpoint App(9.0.867 `edfba47b`, 빌드 867),
   9.0.867의 checkpoint App(9.0.866 `c422f63e`, 빌드 866),
   9.0.866의 checkpoint App(9.0.865 `71b2c61e`, 빌드 865),
   9.0.865의 checkpoint App(9.0.864 `14baf6f6`, 빌드 864),
   9.0.864의 checkpoint App(9.0.863 `0892995b`, 빌드 863), 9.0.863의 checkpoint App(9.0.862 `66316459`, 빌드 862), 9.0.862의 checkpoint App(9.0.861 `6ee66e07`, 빌드 861), 9.0.861의 checkpoint App(9.0.860 `ad4bfcce`, 빌드 860), 9.0.860의 checkpoint App(9.0.859 `c7c59e7a`, 빌드 859), 9.0.859의 checkpoint App(9.0.858 `7dac1f8c`, 빌드 858), 9.0.858의 checkpoint App(9.0.857 `41dd5a52`, 빌드 857), 9.0.857의 checkpoint App(9.0.856 `26d22042`, 빌드 856), 9.0.856의 checkpoint App(9.0.855 `e2564594`, 빌드 855), 9.0.855의 checkpoint App(9.0.854 `cc922682`, 빌드 854), 9.0.854의 checkpoint App(9.0.853 `0edc0546`, 빌드 853), 9.0.853의 checkpoint App(9.0.852 `14a2e592`, 빌드 852)과 9.0.852의 checkpoint App(9.0.851 `b564f6d7`, 빌드 851)으로의 되돌리기는 저장 최소 빌드 851 이상이고 9.0.851을
-  건너지 않으므로 `lower`도 (10)의 Signaling 단계도 없다. 9.0.868, 9.0.867, 9.0.866, 9.0.865, 9.0.864, 9.0.863, 9.0.862, 9.0.861, 9.0.860, 9.0.859, 9.0.858, 9.0.857, 9.0.856, 9.0.855, 9.0.854, 9.0.853, 9.0.852, 9.0.850, 9.0.849, 9.0.848, 9.0.847, 9.0.846과 9.0.845는 이 줄의 다른 경계를 바꾸지 않았다(새 경계가 없는 9.0.862, 9.0.861, 9.0.860, 9.0.859, 9.0.858, 9.0.857, 9.0.856, 9.0.855, 9.0.854, 9.0.853, 9.0.852, 9.0.850, 9.0.849, 9.0.848과 9.0.847은 아래 각 항목, 되돌려도 남는 Worker 비밀과 Git 출처 없는
-  checkpoint App은 아래 9.0.846 항목, 되돌려도 남는 cron과 D1 표는 아래 9.0.845 항목): 9.0.868의 checkpoint(artifact 17007957620)가 담은 App 9.0.867 / v867(`edfba47b`, 빌드 867, 바닥 851 이상으로 Signaling 공동 경계 위),
+  건너지 않으므로 `lower`도 (10)의 Signaling 단계도 없다. 9.0.869, 9.0.868, 9.0.867, 9.0.866, 9.0.865, 9.0.864, 9.0.863, 9.0.862, 9.0.861, 9.0.860, 9.0.859, 9.0.858, 9.0.857, 9.0.856, 9.0.855, 9.0.854, 9.0.853, 9.0.852, 9.0.850, 9.0.849, 9.0.848, 9.0.847, 9.0.846과 9.0.845는 이 줄의 다른 경계를 바꾸지 않았다(새 경계가 없는 9.0.862, 9.0.861, 9.0.860, 9.0.859, 9.0.858, 9.0.857, 9.0.856, 9.0.855, 9.0.854, 9.0.853, 9.0.852, 9.0.850, 9.0.849, 9.0.848과 9.0.847은 아래 각 항목, 되돌려도 남는 Worker 비밀과 Git 출처 없는
+  checkpoint App은 아래 9.0.846 항목, 되돌려도 남는 cron과 D1 표는 아래 9.0.845 항목).
+  9.0.869의 checkpoint(artifact 17353645368)가 담은 App 9.0.868 / v868(`27aed484`, 빌드 868, 바닥 851 이상으로 Signaling 공동 경계 위),
+  9.0.868의 checkpoint(artifact 17007957620)가 담은 App 9.0.867 / v867(`edfba47b`, 빌드 867, 바닥 851 이상으로 Signaling 공동 경계 위),
   9.0.867의 checkpoint(artifact 17003521331)가 담은 App 9.0.866 / v866(`c422f63e`, 빌드 866, 바닥 851 이상으로 Signaling 공동 경계 위),
   9.0.866의 checkpoint(artifact 16979275728)가 담은 App 9.0.865 / v865(`71b2c61e`, 빌드 865, 바닥 851 이상으로 Signaling 공동 경계 위),
   9.0.865의 checkpoint(artifact 16956229952)가 담은 App 9.0.864 / v864(`14baf6f6`, 빌드 864, 바닥 851 이상으로 Signaling 공동 경계 위),
@@ -9284,10 +9284,11 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   빼고 낮은 epoch로 돌아가며(9.0.861 아래로는 가로 화면 초대 코드 여섯 자리 열차, 9.0.860 아래로는 보조 글자색·본문 불투명도·채팅 잔여 숫자 열차, 9.0.859 아래로는 모양 있는 버튼의 올림·누름 밝기 폭 맞추기 열차, 9.0.858 아래로는 모든 대화상자 버튼의 글자색 얇은 막 열차, 9.0.857 아래로는 헤더 로딩 진행·PRO 방·음량·버튼의 호버와 누름 열차, 9.0.856 아래로는 가로 사이드바의 헤더 로딩 글자의 줄 수가 바뀔 때 첫 줄이 상태 상자의 진입 곡선으로 바로 움직이는 열차, 9.0.855 아래로는 헤더 로딩 글자의 퍼센트 빼기와 가로 사이드바의 두 줄·줄 바뀜 모션·늘 보이는 로고·역할 배지 아래 거리 열차, 9.0.854 아래로는 기다리는 워커의 빌드를 이미 돌리는 혼자인 페이지의 조용한 업데이트 열차, 9.0.853 아래로는 PRO 복원의 첫 시계 표본 열차, 9.0.852 아래로는 업데이트 제안의 바닥 읽기와 떠나 있던 페이지의 창·오너 요청 넷·오디오 준비 토스트·숨은 방장의 데모 입장 거절·펼침·PRO 입장 로더 열차, 9.0.851 아래로는 PRO 시계 RFC 5905·PRO READY 라운드·화면이 꺼진 일반 방 재생·셋업 QR·꺾쇠·화면 보호기 열차, 9.0.850 아래로는 PRO 방이 끊기지 않게·4타임스탬프 시계·화면이 꺼진 PRO 폰의 재생 유지 열차, 9.0.849 아래로는 채팅 입력칸과 서식 입력칸의 되돌리기·다시 실행·수동 싱크 값의 되돌리기 막기 열차, 9.0.848 아래로는 채팅 메시지 하드 500 제한·입력칸 위의 토스트·대비 강화의 게이지 색 열차, 9.0.847 아래로는 화면 전환은 한 번에 하나·채팅 메시지 소프트 제한·iPad 재생목록 아래 끝 열차, 9.0.846 아래로는 App 분 cron의 status 브라우저 점검 시작과 방 `000001` No expiry 키 열차, 9.0.845 아래로는 공개 `/status` 페이지와 15분 점검 열차, 9.0.844 아래로는 `/designsystem` Loading states 부트 스플래시 프리뷰 카드와 `/designsystem/loading` 열차, 9.0.843 아래로는 메인 재생 버튼 호버 커서와 부트 스플래시 상승·스피너 타이밍 열차, 9.0.842 아래로는 의존성·도구 열차, 9.0.841 아래로는 휴대폰 토스트 열차, 9.0.840 아래로는 목록 행 아이콘·`.pro-upload-cancel`·선택 바 액션 열차, 9.0.839 아래로는 선택 바 공간 열차, 9.0.838 아래로는 스크롤 막대 썸의 끊김·대화상자 초점 열차, 9.0.837 아래로는 테마 크로스페이드 열차, 9.0.836 아래로는 테마 전환·창 닫힘·스크롤 막대 썸 길이 열차, 9.0.835 아래로는 오프라인 방 안내 열차, 9.0.834 아래로는 스크롤 막대를 누르는 동안 목록 잡아 두기 열차, 9.0.833 아래로는 스크롤 막대의 호버 나타남과 붙잡기 열차, 9.0.832 아래로는 세션 초기화 화면의 페이드인 열차, 9.0.831 아래로는 9.0.830·9.0.831 열차(늦은 앱 스타일, 소리 복구, 한자 차례, 아이콘 색, 직결 증명 창, 선택 창, Inter 기호, 초점 테두리, 공유 씹힘, 디자인 시스템 로고), 9.0.829 아래로는 휴대폰 시작 화면·버전 규칙·시스템 오디오 준비 중·홈 바 띠 열차, 9.0.53 아래로는 설치 앱 첫 열기·링 마스크 열차, 9.0.52 아래로는 Phase 8 앱 CSS 열차, 9.0.51 아래로는 새로고침 자리 열차, 9.0.50 아래로는 로딩 표시 회전 층 열차, 9.0.49 아래로는 세션 새로고침 이음매 열차, 9.0.48 아래로는 로딩 화면 열차, 9.0.47 아래로는 느린 공개 페이지와 디자인 시스템 나타남 열차, 9.0.46 아래로는 가로 배치의 아래 끝과 오른쪽에서 왼쪽 다섯 곳 열차, 9.0.45 아래로는 미디어 화면과 오른쪽에서 왼쪽 자리 열차, 9.0.44 아래로는 재생 화면과 이름 맞추기 열차, 9.0.43 아래로는 안전 영역 열차, 9.0.42 아래로는 소리 복구의 명백한 결함 열차, 9.0.41 아래로는 7C 열차, 9.0.40 아래로는 공개 페이지 한국어 자간·데모 단계 라벨 열차, 9.0.39 아래로는 7B·숫자 고정폭·데모 단계 버튼 열차, 9.0.38 아래로는 오너의 UI 정리 열차, 9.0.37 아래로는 7A·아이폰 복귀·입력칸 열차, 9.0.36 아래로는 공개 페이지 글꼴 열차, 9.0.35 아래로는 6D, 9.0.34 아래로는 6C와 라이트 두 증분, 9.0.33 아래로는 앱 한글 Pretendard, 9.0.32 아래로는 6B, 9.0.31 아래로는 굽기와 탭 제목 열차, 9.0.30 아래로는 6A, 9.0.29 아래로는 글꼴 전환도 함께 뺌), 9.0.29 보고서는 App Worker CLI 되돌리기를 클라이언트가 새 SW를 받기 전 처음 몇
   분에만 쓰라고 적는다(낮은 epoch 복원 금지, 아래 9.0.29 항목). 낮은 epoch로 가는 이 손 되돌리기(9.0.29의 checkpoint App으로는 그 몇 분 뒤)는 결정 전이라(§2
   9.0.29 절의 열린 항목) 오너나 릴리스 담당이 정할 때까지 hotfix-procedure를 따른다: 급하지 않으면 §1의 다음 번호 이상의
-  코드 되돌리기, 급하면 명시적으로 검토한 CLI 되돌리기로만 한다. 아래 9.0.27 ~ 9.0.868 항목의 급할 때 되돌리기도 이 문장을
-  따른다. 9.0.26 ~ 9.0.868도 schemaVersion 1을
-  읽지 않으므로 (8)과 (9)가 9.0.25 App과 그 탭에 대해 적은 것은 9.0.26 ~ 9.0.868 App과 그 탭에도 그대로이고, (8)의 App
-  단계와 (9)의 (a)는 여전히 schemaVersion 1도 읽는 9.0.25 릴리스 checkpoint의 App(9.0.24 `dd820d37`)이다(9.0.868 릴리스 checkpoint의 9.0.867 `edfba47b`,
+  코드 되돌리기, 급하면 명시적으로 검토한 CLI 되돌리기로만 한다. 아래 9.0.27 ~ 9.0.869 항목의 급할 때 되돌리기도 이 문장을
+  따른다. 9.0.26 ~ 9.0.869도 schemaVersion 1을
+  읽지 않으므로 (8)과 (9)가 9.0.25 App과 그 탭에 대해 적은 것은 9.0.26 ~ 9.0.869 App과 그 탭에도 그대로이고, (8)의 App
+  단계와 (9)의 (a)는 여전히 schemaVersion 1도 읽는 9.0.25 릴리스 checkpoint의 App(9.0.24 `dd820d37`)이다(9.0.869 릴리스 checkpoint의 9.0.868 `27aed484`,
+  9.0.868 릴리스 checkpoint의 9.0.867 `edfba47b`,
   9.0.867 릴리스 checkpoint의 9.0.866 `c422f63e`,
   9.0.866 릴리스 checkpoint의 9.0.865 `71b2c61e`,
   9.0.865 릴리스 checkpoint의 9.0.864 `14baf6f6`,
@@ -9315,7 +9316,7 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   `23f29283`, App `e3457d38`)과 9.0.26(2026-10-30 13:08 KST, Release 41001009672, PR #534 squash `cbbc56d9`, App
   `b8dc4281`)은 이 줄의 경계를 바꾸지 않았고, 그 앞 9.0.25(2026-10-30 07:18 KST, Release 40964572017, PR #532 squash
   `b8ae59e7`, App `b4e8fc56`)가 (3)의 손 PRO 되돌리기 바닥을 (8)로 올렸다. (3)과 (4)의 '9.0.22 이상 App'에는 9.0.23 ~
-  9.0.868이 든다(9.0.830은 나가지 않음). (6) PRO 스냅샷
+  9.0.869가 든다(9.0.830은 나가지 않음). (6) PRO 스냅샷
   schemaVersion 2를 처음 보내는 PRO Worker(바닥 795 뒤의 `pro-room` 릴리스: PR #528 squash `0e5a9b87`, 2026-10-30 00:30 KST
   [Release 40901986997](https://github.com/hiefny/MUSIXQUARE/actions/runs/40901986997), PRO room `ef882f7c`, checkpoint
   artifact 12909218206)가 배포됐으므로 App을 그 스키마를 읽는 첫 빌드 9.0.22(빌드 795) 아래로 내리는 일은 이 순서로만
@@ -9379,6 +9380,8 @@ PRO 방장 공지의 중도 참여 복원은 별도 정책이며 이번 서비�
   다시 들어오기만 막는다(열린 페이지는 남음). 오너의 바닥 결정과 그 비용은 [보고서 §5](design/app-9-0-851-train-2026-12-01.md#5-배포-범위와-호환성)에
   있고, 올린 실행은 Release 46846309818의 올리기 단계다(§1 '최소 앱 빌드', 아래 9.0.851 항목). [운영](hotfix-procedure.md#worker-scope-and-order),
   [보고서의 되돌리기](design/app-9-0-851-train-2026-12-01.md#6-되돌리기와-남긴-한계)
+- **App 9.0.869 열차 · 소개 페이지의 방 수와 단위 간격 (2026-12-20 16:09 KST)**. [Release 50594671487](https://github.com/hiefny/MUSIXQUARE/actions/runs/50594671487)에서 App만 배포했다. 직전 App은 9.0.868 `27aed484`(체크포인트 17353645368)다. §1의 다음 빌드로 수정하는 방법을 우선한다. 긴급 복구 시 정식 절차로 App만 9.0.868로 되돌릴 수 있다. 최소 빌드와 데이터 계약이 같아 Signaling과 D1은 유지한다. [보고서](design/app-9-0-869-train-2026-12-20.md#배포와-복구)
+
 - **App 9.0.868 열차 · 귓속말의 YouTube 카드 색상 (2026-12-16 23:15 KST)**. [Release 49816745083](https://github.com/hiefny/MUSIXQUARE/actions/runs/49816745083)에서 App을 배포했다. 직전 App은 9.0.867 `edfba47b`(체크포인트 17007957620)다. §1의 다음 빌드에서 수정하는 방법을 우선한다. 긴급 복구 시 정식 절차로 App만 9.0.867로 되돌릴 수 있다. 최소 빌드와 데이터 계약이 같아 Signaling과 D1은 유지한다. [보고서](design/app-9-0-868-train-2026-12-16.md#배포와-복구)
 
 - **App 9.0.867 열차 · YouTube 아이콘과 재생목록 간격 (2026-12-16 22:09 KST)**. [Release 49803674732](https://github.com/hiefny/MUSIXQUARE/actions/runs/49803674732)에서 App을 배포했다. 직전 App은 9.0.866 `c422f63e`(체크포인트 17003521331)다. §1의 다음 빌드에서 수정하는 방법을 우선한다. 긴급 복구 시 정식 절차로 App만 9.0.866으로 되돌릴 수 있다. 최소 빌드와 데이터 계약이 같아 Signaling과 D1은 유지한다. [보고서](design/app-9-0-867-train-2026-12-16.md#배포와-복구)

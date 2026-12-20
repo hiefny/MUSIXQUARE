@@ -119,6 +119,9 @@ jobs:
         run: corepack npm ci
 
       - name: Lint
+        # Type-aware lint of the full src tree can exceed Node's default 4 GiB heap.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run lint
 
       - name: Formatting

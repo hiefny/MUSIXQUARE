@@ -252,7 +252,7 @@ describe('updateMediaSessionMetadata', () => {
   it('uses favicon for non-YouTube artwork', () => {
     updateMediaSessionMetadata({ name: 'Song', type: 'audio' } as never);
     const artwork = navigator.mediaSession.metadata!.artwork[0].src;
-    expect(artwork).toBe('/favicon.svg');
+    expect(artwork).toMatch(/^\/favicon\.svg\?v=[a-f0-9]{12}$/u);
     expect(new URL(artwork, 'https://musixquare.com/123456/').pathname).toBe('/favicon.svg');
   });
 });

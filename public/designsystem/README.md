@@ -314,12 +314,16 @@ Prefer an existing path from `index.html` before introducing a new icon.
   rounded stroke samples in `preview/iconography.html` are generic.
 - Do not add an icon font or runtime icon dependency for a single glyph.
 - Use `assets/logo-wordmark.svg` for the full custom wordmark and
-  `assets/favicon.svg` for compact brand placement. Keep this copy identical
-  to `public/favicon.svg`. The 8C note runs from #3b82f6 to #6ca1f8. Tabs use
-  the transparent version. The 192px and 512px home-screen tiles have white
-  backgrounds so masking the tile keeps the note intact.
-  Browsers cache the design-system SVG for a year. In page links, use the
-  first 12 hex digits of its SHA-256 hash as the v query parameter.
+  `assets/favicon.svg` for public tabs. The app tab uses `public/favicon.svg`.
+  Both draw the same full-size 8C note on a transparent 24-unit canvas.
+  Public tabs use #a1a1aa to #b9b9bf. App tabs use #3b82f6 to #6ca1f8.
+  Render the 16, 32, 48 and 64px ICO frames and the 32 and 48px PNGs from the blue SVG.
+- For 192 and 512px home-screen tiles, place the blue note on opaque white.
+  Scale the `mx-note` group about (12, 12) by 0.84 for `any` and Apple,
+  or by 0.7224 (0.84 × 0.86) for `maskable`. Only maskable icons get the extra padding.
+  Keep manifest locations and app identity stable. For each icon URL, use the
+  first 12 hex digits of that file's SHA-256 as the `v` query parameter.
+  Match the preloaded icon URLs in the service worker to the HTML and manifests.
 - The wordmark's Q tail and R leg hang below its letters. Keep the asset's
   `viewBox="43 12 214 26"`, or, when a copy is sized by the letters'
   `43 12 214 24` box as the app header is, put `overflow="visible"` on the

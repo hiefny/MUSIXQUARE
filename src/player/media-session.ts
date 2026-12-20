@@ -131,7 +131,7 @@ export function updateMediaSessionMetadata(item: Partial<TrackMeta> | null): voi
       artwork = [{ src: thumb, sizes: '480x360', type: 'image/jpeg' }];
     }
   } else {
-    artwork = [{ src: '/favicon.svg', sizes: '512x512', type: 'image/svg+xml' }];
+    artwork = [{ src: '/favicon.svg?v=8427697ea030', sizes: '512x512', type: 'image/svg+xml' }];
   }
 
   navigator.mediaSession.metadata = new MediaMetadata({

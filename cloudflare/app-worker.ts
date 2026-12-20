@@ -416,7 +416,7 @@ const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.870';
+const ADMIN_ASSET_VERSION = '9.0.871';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -12736,7 +12736,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
   <meta name="twitter:description" content="MUSIXQUARE administration.">
   <meta name="twitter:image" content="${esc(origin)}/og-admin.png">
   <meta name="twitter:image:alt" content="MUSIXQUARE Admin">
-  <link rel="icon" href="/designsystem/assets/favicon.svg?v=8148549e2f87">
+  <link rel="icon" href="/designsystem/assets/favicon.svg?v=64780e6fec2e">
   <script src="${PUBLIC_HAN_ORDER_SCRIPT_URL}"></script>
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.first}">
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.stacks}">
@@ -16170,7 +16170,7 @@ function renderSoroArticleHtml(
   <meta name="twitter:description" content="${esc(description)}">
   <meta name="twitter:image" content="${esc(socialImage)}">
   <meta name="twitter:image:alt" content="MUSIXQUARE Blog">
-  <link rel="icon" href="/designsystem/assets/favicon.svg?v=8148549e2f87">
+  <link rel="icon" href="/designsystem/assets/favicon.svg?v=64780e6fec2e">
   <script src="${PUBLIC_HAN_ORDER_SCRIPT_URL}"></script>
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.first}">
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.stacks}">

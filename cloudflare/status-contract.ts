@@ -16,9 +16,9 @@
  * workflow_dispatch trigger in .github/workflows/status-monitor.yml, the
  * repository that STATUS_MONITOR_WORKFLOW_REF names (against
  * cloudflare/github-actions-oidc.ts, which this leaf cannot import),
- * browser/classic-runtime/status-page.ts, .workshop/status/status.html, the
- * fixtures in e2e/fixtures/status/ and the claim path that
- * cloudflare/signaling-worker.ts declares.
+ * browser/classic-runtime/status-page.ts, .workshop/status/status.html and
+ * the fixtures in e2e/fixtures/status/. The App and Signaling Workers import
+ * the same claim path from this module.
  *
  * Cloudflare documents a 15-minute wall-clock limit for Cron Trigger
  * invocations and a 30-second default CPU limit for schedules whose interval

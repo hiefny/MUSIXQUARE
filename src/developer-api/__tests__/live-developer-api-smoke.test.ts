@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import developerApi from '../../../cloudflare/developer-api-worker.ts';
 
 import {
   assertDeveloperApiCanary,
@@ -58,18 +59,21 @@ function success(command: string, data: unknown, status = 200, headers: HeadersI
   responseHeaders.set('Musixquare-Version', '2');
   return json({ ok: true, command, data }, status, responseHeaders);
 }
+function errorFields(code: string, retryable: boolean) {
+  return {
+    code,
+    message: 'The request could not be completed.',
+    requestId: `req_${'R'.repeat(22)}`,
+    retryable,
+  };
+}
+
 function apiError(code: string, status = 503, retryable = true) {
-  return json(
-    {
-      error: {
-        code,
-        message: 'The request could not be completed.',
-        requestId: `req_${'R'.repeat(22)}`,
-        retryable,
-      },
-    },
-    status,
-  );
+  return json({ ok: false, error: errorFields(code, retryable) }, status);
+}
+
+function previousWorkerNotFound() {
+  return json({ error: errorFields('NOT_FOUND', false) }, 404);
 }
 
 afterEach(() => {
@@ -223,6 +227,109 @@ describe('Developer API live canary smoke', () => {
     expect(malformedFetch).toHaveBeenCalledOnce();
   });
 
+  it.each(['API_NOT_CONFIGURED', 'BACKEND_UNAVAILABLE'])(
+    'retries the actual Worker %s response while bindings are unavailable',
+    async (code) => {
+      // With ingress configured the request reaches the missing database binding.
+      // Let the Worker serialize both failures so fixture drift cannot mask a regression.
+      const ingress = {
+        MXQR_DEVELOPER_API_RATE_SECRET: 'r'.repeat(32),
+        MXQR_DEVELOPER_API_KEY_PEPPER: 'p'.repeat(32),
+        DEVELOPER_API_LIMITERS: {
+          idFromName: (name: string) => name,
+          get: () => ({
+            fetch: async () =>
+              json({
+                allowed: true,
+                limit: 120,
+                remaining: 119,
+                resetAtMs: Date.now(),
+                retryAfterSeconds: 0,
+              }),
+          }),
+        },
+      };
+      const fetch = vi.fn(async (url: string, init: RequestInit) =>
+        developerApi.fetch(new Request(url, init), {
+          DEVELOPER_API_MODE: 'enabled',
+          ...(code === 'BACKEND_UNAVAILABLE' ? ingress : {}),
+        }),
+      );
+      vi.stubGlobal('fetch', fetch);
+      const wait = vi.fn(async () => {});
+      await expect(
+        assertDeveloperApiCanary(API_KEY, ROOM, {
+          retryDelaysMs: [0, 1, 2],
+          wait,
+        }),
+      ).rejects.toThrow(`after 3 attempts: HTTP 503 (${code})`);
+      expect(wait.mock.calls).toEqual([[1], [2]]);
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual(
+        Array(3).fill(`https://api.musixquare.com/rooms/${ROOM}`),
+      );
+    },
+  );
+
+  it('only tolerates the previous Worker’s 404 within the bounded initial room read', async () => {
+    const fetch = vi.fn(async () => previousWorkerNotFound());
+    vi.stubGlobal('fetch', fetch);
+    const wait = vi.fn(async () => {});
+    const run = () => assertDeveloperApiCanary(API_KEY, ROOM, { retryDelaysMs: [0, 1], wait });
+    await expect(run()).rejects.toThrow('after 2 attempts: HTTP 404 (NOT_FOUND)');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(wait).toHaveBeenCalledExactlyOnceWith(1);
+
+    fetch
+      .mockClear()
+      .mockResolvedValueOnce(success('room.get', roomProjection(), 200, VERSION_HEADERS));
+    wait.mockClear();
+    await expect(run()).rejects.toThrow('/playback smoke returned HTTP 404 (NOT_FOUND)');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['current 404', () => apiError('NOT_FOUND', 404, false)],
+    ['unrelated 404', () => json({ error: errorFields('OTHER', false) }, 404)],
+    ['incomplete 404', () => json({ error: { code: 'NOT_FOUND' } }, 404)],
+    ['extra 404 fields', () => json({ error: errorFields('NOT_FOUND', false), detail: true }, 404)],
+    [
+      'invalid request ID',
+      () => json({ error: { ...errorFields('NOT_FOUND', false), requestId: 'bad' } }, 404),
+    ],
+    ['nonretryable 503', () => apiError('BACKEND_UNAVAILABLE', 503, false)],
+    [
+      'contradictory 503',
+      () => json({ ok: true, error: errorFields('API_NOT_CONFIGURED', true) }, 503),
+    ],
+    [
+      'active maintenance',
+      () =>
+        json(
+          {
+            error: 'SERVICE_MAINTENANCE',
+            maintenance: true,
+            revision: 1,
+            activatedAt: 1,
+            settlesAt: 2,
+          },
+          503,
+        ),
+    ],
+  ] as const)('stops immediately on %s', async (_label, reply) => {
+    const fetch = vi.fn(async () => reply());
+    vi.stubGlobal('fetch', fetch);
+    const wait = vi.fn(async () => {});
+    await expect(
+      assertDeveloperApiCanary(API_KEY, ROOM, {
+        retryDelaysMs: [0, 1],
+        wait,
+      }),
+    ).rejects.toThrow('/room smoke returned HTTP');
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(wait).not.toHaveBeenCalled();
+  });
+
   it('stops before writes if the Worker build matches but the control version differs', async () => {
     const fetchRoom = vi.fn(async () =>
       json({ ok: true, command: 'room.get', data: roomProjection() }, 200, {
@@ -259,10 +366,29 @@ describe('Developer API live canary smoke', () => {
   it.each([
     ['stale data-plane convergence', 'success', null, 'stale'],
     ['backend convergence', 'success', null, 'backend'],
+    ['previous public Worker', 'success', null, 'previous'],
+    [
+      'rejected completion and missing cleanup target',
+      'rejected',
+      'media.completeUpload returned HTTP 503 (BACKEND_UNAVAILABLE)',
+      'stale',
+    ],
+    [
+      'cleanup failure after success',
+      'cleanup-failed',
+      'queue.remove returned HTTP 404 (NOT_FOUND)',
+      'stale',
+    ],
     ['mixed backend and network convergence', 'success', null, 'mixed'],
     ['post-commit timeout', 'timeout', 'simulated post-commit timeout', 'maintenance'],
     ['post-commit damaged response', 'damaged', 'returned invalid JSON', 'network'],
     ['YouTube post-commit timeout', 'youtube-timeout', 'YouTube response lost', 'stale'],
+    [
+      'YouTube lost response and missing cleanup target',
+      'youtube-both',
+      'YouTube response lost',
+      'stale',
+    ],
     ['YouTube post-commit damaged response', 'youtube-damaged', 'returned invalid JSON', 'stale'],
     [
       'private asset version in completion',
@@ -350,6 +476,7 @@ describe('Developer API live canary smoke', () => {
               throw new TypeError('simulated edge reset');
             }
             if (roomReadAttempts === 1) {
+              if (convergenceMode === 'previous') return previousWorkerNotFound();
               if (convergenceMode === 'stale') {
                 return json({ stale: true }, 200, {
                   'X-MXQR-Developer-API-Version': 'stale-worker-version',
@@ -443,7 +570,7 @@ describe('Developer API live canary smoke', () => {
             youtubePresent = true;
             youtubeName = JSON.parse(String(init.body)).name;
             competingPresent = completionMode === 'youtube-concurrent';
-            if (completionMode === 'youtube-timeout')
+            if (completionMode === 'youtube-timeout' || completionMode === 'youtube-both')
               throw new DOMException('YouTube response lost', 'TimeoutError');
             if (completionMode === 'youtube-damaged')
               return new Response('{"committed":', { status: 201 });
@@ -462,6 +589,7 @@ describe('Developer API live canary smoke', () => {
             JSON.parse(String(init.body)).queueItemId === YOUTUBE_ITEM_ID
           ) {
             youtubePresent = false;
+            if (completionMode === 'youtube-both') return apiError('NOT_FOUND', 404, false);
             return success('queue.remove', queue(currentYouTubeItems(), 4));
           }
           if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/media.beginUpload`) {
@@ -489,6 +617,7 @@ describe('Developer API live canary smoke', () => {
             url.pathname === `/rooms/${ROOM}/commands/media.completeUpload` &&
             JSON.parse(String(init.body)).assetId === ASSET_ID
           ) {
+            if (completionMode === 'rejected') return apiError('BACKEND_UNAVAILABLE');
             audioPresent = true;
             if (completionMode === 'timeout') {
               throw new DOMException('simulated post-commit timeout', 'TimeoutError');
@@ -528,6 +657,9 @@ describe('Developer API live canary smoke', () => {
             JSON.parse(String(init.body)).queueItemId === AUDIO_ITEM_ID
           ) {
             audioPresent = false;
+            if (completionMode === 'rejected' || completionMode === 'cleanup-failed') {
+              return apiError('NOT_FOUND', 404, false);
+            }
             return success('queue.remove', queue(currentYouTubeItems(), 6));
           }
           throw new Error(`Unexpected smoke request: ${method} ${url}`);
@@ -541,13 +673,26 @@ describe('Developer API live canary smoke', () => {
         retryDelaysMs: [0, 1_000, 2_000],
         wait: convergenceWait,
       });
-      if (expectedError) {
+      if (completionMode === 'rejected' || completionMode === 'youtube-both') {
+        await expect(smoke).rejects.toMatchObject({
+          name: 'AggregateError',
+          message: expect.stringContaining(expectedError),
+          errors: [
+            expect.objectContaining({ message: expect.stringContaining(expectedError) }),
+            expect.objectContaining({
+              message: expect.stringContaining('queue.remove returned HTTP 404'),
+            }),
+          ],
+        });
+      } else if (expectedError) {
         await expect(smoke).rejects.toThrow(expectedError);
       } else {
         await expect(smoke).resolves.toBeUndefined();
       }
       const youtubeFailed =
-        completionMode === 'youtube-timeout' || completionMode === 'youtube-damaged';
+        completionMode === 'youtube-timeout' ||
+        completionMode === 'youtube-damaged' ||
+        completionMode === 'youtube-both';
       expect(uploadBytes).toBe(youtubeFailed ? 0 : 46);
       const expectedRoomReadAttempts = convergenceMode === 'mixed' ? 3 : 2;
       expect(roomReadAttempts).toBe(expectedRoomReadAttempts);

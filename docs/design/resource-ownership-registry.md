@@ -4346,7 +4346,7 @@ RO-58 owner-in-place
 - **Lifecycle operations:** read, refresh, reconcile a login, sign out, delete.
 - **Deadline owner:** the session owner's recovery tail; the popup monitors.
 - **Timing-constant home:** the wire contract `src/account/account-sync-protocol.ts`
-  (`ACCOUNT_SYNC_CHANNEL`, `ACCOUNT_SYNC_STORAGE_KEY`, the 8 to 160 character pulse token bounds and
+  (`accountSync.channel`, `accountSync.storageKey`, the 8 to 160 character pulse token bounds and
   the mutation pulse) for the app (Phase 2, C8-I1). The completion page and the events page cannot
   import it and keep their own literals (owner decision O6, 2026-10-23), pinned by
   `src/account/__tests__/account-pulse-contract.test.ts` (the events page's copy of the id bounds

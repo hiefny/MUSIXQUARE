@@ -59,6 +59,20 @@ import { isStandardRoomRole } from '../rooms/authority.ts';
 /** goBack callback — set by the orchestrator to avoid circular imports */
 let _goBack: () => void = () => {};
 const DEFAULT_SETUP_ROLE = 0;
+let retryableCodeFlow: number | null = null;
+
+function isActiveHostCodeFlow(flowId: number | null): boolean {
+  return (
+    flowId === getHostCodeFlowId() &&
+    isStandardRoomRole('host') &&
+    !getState('setup.sessionStarted')
+  );
+}
+
+/** The same Retry as the code screen. A new attempt or Back advances this flow ID. */
+export function canRetryHostCreation(): boolean {
+  return isActiveHostCodeFlow(retryableCodeFlow);
+}
 
 export function setHostGoBack(fn: () => void): void {
   _goBack = fn;
@@ -117,10 +131,8 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
   if (appRole !== 'host') return;
 
   const flowId = incrementHostCodeFlowId();
-  const inviteFlowIsCurrent = (): boolean =>
-    flowId === getHostCodeFlowId() &&
-    isStandardRoomRole('host') &&
-    !getState('setup.sessionStarted');
+  retryableCodeFlow = null;
+  const inviteFlowIsCurrent = (): boolean => isActiveHostCodeFlow(flowId);
   setupSetHostError(null);
   // Fetch the QR encoder alongside the code, not after it: a late encoder
   // splits the code and QR reveals into two steps.
@@ -214,8 +226,10 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
       : isOfflineSignalingSetupFailure(e);
     // The forced update dialog owns a refusal below the App build floor: no
     // error text under it (Retry stays, for when the dialog cannot show).
+    const forcedUpdate = isHandledByForcedAppUpdate(e);
+    if (!reloadRequired && !forcedUpdate) retryableCodeFlow = flowId;
     setupSetHostError(
-      isHandledByForcedAppUpdate(e)
+      forcedUpdate
         ? null
         : t(
             offline

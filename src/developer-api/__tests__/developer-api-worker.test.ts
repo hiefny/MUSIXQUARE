@@ -829,7 +829,15 @@ describe('Developer API read-only public Worker', () => {
       );
 
       expect(response.status).toBe(400);
-      expect(await errorCode(response)).toBe('INVALID_REQUEST');
+      expect(await response.json()).toMatchObject({
+        ok: false,
+        error: {
+          code: 'INVALID_REQUEST',
+          message: expect.stringContaining('Remove X-MXQR-Effects-Version'),
+          retryable: false,
+        },
+      });
+      expect(setup.database.first).not.toHaveBeenCalled();
       expect(setup.facadeFetch).not.toHaveBeenCalled();
     },
   );
@@ -3691,7 +3699,7 @@ describe('V2 public control contract', () => {
   });
 
   it.each(['/v1', '/v2'])('retires the %s prefix even with a valid header', async (prefix) => {
-    const { env, facadeFetch } = await createEnvironment();
+    const { env, database, facadeFetch } = await createEnvironment();
     const headers = { 'Musixquare-Version': '2' };
     const path = prefix + '/rooms/' + ROOM_CODE;
     for (const request of [
@@ -3700,10 +3708,38 @@ describe('V2 public control contract', () => {
     ]) {
       const response = await developerApiWorker.fetch(request, env);
       expect(response.status).toBe(404);
-      expect(await errorCode(response)).toBe('NOT_FOUND');
+      const { error } = await response.json();
+      expect(error).toMatchObject({ code: 'NOT_FOUND', retryable: false });
+      expect(error.message).not.toContain(ROOM_CODE);
+      if (prefix === '/v1') expect(error.message).toContain('/rooms/{roomCode}');
+      else expect(error.message).toBe('The requested resource was not found.');
     }
+    expect(database.first).not.toHaveBeenCalled();
     expect(facadeFetch).not.toHaveBeenCalled();
   });
+
+  it.each([playbackPayload().item, youtubePlaybackPayload().item])(
+    'reads $kind thumbnails up to 2048 characters without truncating them',
+    async (item) => {
+      for (const length of [2048, 2049]) {
+        const thumbnail = 'x'.repeat(length);
+        const { env } = await createEnvironment({
+          facadePayload: { ...queuePayload(), items: [{ ...item, thumbnail }] },
+        });
+        const response = await developerApiWorker.fetch(
+          apiRequest('/rooms/' + ROOM_CODE + '/queue'),
+          env,
+        );
+        if (length === 2048) {
+          expect(response.status).toBe(200);
+          expect(await response.json()).toMatchObject({ data: { items: [{ thumbnail }] } });
+        } else {
+          expect(response.status).toBe(503);
+          expect(await errorCode(response)).toBe('INTERNAL_RESPONSE_INVALID');
+        }
+      }
+    },
+  );
 
   it('rejects queue IDs in read results that V2 play and remove cannot address', async () => {
     const id = 'queue_item_000001';

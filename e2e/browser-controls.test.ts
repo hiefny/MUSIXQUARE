@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { makeWav } from './helpers/test-wave.ts';
+import { navigateToSubtab, navigateToTab } from './helpers/wait.ts';
 import { fulfillProJson, OWNER_RECOVERY_CLAIM, PRO_ROOM_CODE } from './helpers/pro-room-fixture.ts';
 import { E2E_APP_ORIGIN } from './config.ts';
 import type {} from '../src/control/browser.ts';
@@ -190,6 +191,63 @@ test('control clients can host, join, sync and manage playback without private h
       return fresh.ok && fresh.data.items.length === 3;
     });
     expect(detached).toBe(true);
+
+    // The production bundle exposes no state hooks. Grant control in the UI,
+    // then verify that the host actually switches tracks for the guest.
+    const queue = await guest.evaluate(() => window.mx!.queue.get());
+    if (!queue.ok || !queue.data.items[0]) throw Error('Expected the first audio item');
+    const first = queue.data.items[0].queueItemId;
+    const selectFirst = () => guest.evaluate((id) => window.mx!.playback.playItem(id), first);
+    expect(await selectFirst()).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+    await navigateToTab(page, 'settings');
+    await navigateToSubtab(page, 'connect');
+    const operator = page.locator('.device-entry:visible .d-op-btn');
+    await expect(operator).toHaveCount(1);
+    await operator.click();
+    await expect
+      .poll(() => guest.evaluate(() => window.mx!.getCapabilities()))
+      .toMatchObject({
+        data: {
+          commands: expect.arrayContaining([
+            'playback.playItem',
+            'playback.seek',
+            'playback.next',
+            'queue.remove',
+          ]),
+        },
+      });
+    expect(await selectFirst()).toMatchObject({ ok: true, data: { status: 'accepted' } });
+    for (const player of [page, guest]) {
+      await expect
+        .poll(() => player.evaluate(() => window.mx!.playback.get()))
+        .toMatchObject({ data: { queueItemId: first, title: 'Alpha', controlReady: true } });
+    }
+    expect((await guest.evaluate(() => window.mx!.playback.seek(14))).ok).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const playback = await window.mx!.playback.get();
+          return playback.ok ? playback.data.positionSeconds : 0;
+        }),
+      )
+      .toBeGreaterThan(13);
+    expect((await guest.evaluate(() => window.mx!.playback.next())).ok).toBe(true);
+    for (const player of [page, guest]) {
+      await expect
+        .poll(() => player.evaluate(() => window.mx!.playback.get()))
+        .toMatchObject({ data: { title: 'Bravo' } });
+    }
+    expect((await guest.evaluate((id) => window.mx!.queue.remove(id), first)).ok).toBe(true);
+    for (const player of [page, guest]) {
+      await expect
+        .poll(() =>
+          player.evaluate(async () => {
+            const result = await window.mx!.queue.get();
+            return result.ok ? result.data.items.map((entry) => entry.queueItemId) : [];
+          }),
+        )
+        .toEqual(queue.data.items.slice(1).map((entry) => entry.queueItemId));
+    }
   } finally {
     await guest.close();
   }
@@ -221,6 +279,43 @@ test('a PRO claim link needs a person and never enters a control snapshot', asyn
   expect(JSON.stringify(result.caps)).not.toContain('room.join');
   expect(JSON.stringify(result)).not.toContain(OWNER_RECOVERY_CLAIM);
   expect(sent.filter((path) => path.endsWith('/owner-recovery'))).toEqual([]);
+});
+
+test('a claim without a room lets Standard setup proceed without redeeming the claim', async ({
+  page,
+  browser,
+}) => {
+  const guest = await browser.newPage();
+  const calls: string[] = [];
+  try {
+    for (const tab of [page, guest]) {
+      await injectPeerServer(tab);
+      await tab.route('**/api/pro-room/**', async (route) => {
+        calls.push(new URL(route.request().url()).pathname);
+        await fulfillProJson(tab, route, { error: 'UNEXPECTED_REQUEST' }, 403);
+      });
+      await tab.goto(E2E_APP_ORIGIN + '/#pro-recovery=' + OWNER_RECOVERY_CLAIM);
+      await expect(tab.locator('#btn-setup-host')).toBeVisible();
+      await expect.poll(() => tab.evaluate(() => window.mx?.version)).toBe(2);
+      expect(await tab.evaluate((code) => window.mx!.room.join(code), PRO_ROOM_CODE)).toMatchObject(
+        { ok: false, error: { code: 'FORBIDDEN' } },
+      );
+      expect(JSON.stringify(await tab.evaluate(() => window.mx!.getState()))).not.toContain(
+        OWNER_RECOVERY_CLAIM,
+      );
+    }
+    const created = await page.evaluate(() => window.mx!.room.create());
+    if (!created.ok || !created.data.roomCode) throw Error('Expected a Standard room');
+    expect(
+      (await guest.evaluate((code) => window.mx!.room.join(code), created.data.roomCode)).ok,
+    ).toBe(true);
+    await expect
+      .poll(() => guest.evaluate(() => window.mx!.room.get()))
+      .toMatchObject({ data: { status: 'connected', role: 'guest' } });
+    expect(calls.filter((path) => path.endsWith('/owner-recovery'))).toEqual([]);
+  } finally {
+    await guest.close();
+  }
 });
 
 test('a join with a PIN returns control while setup is waiting for the user', async ({ page }) => {

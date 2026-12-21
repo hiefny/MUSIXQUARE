@@ -172,6 +172,44 @@ describe('Developer API public documentation', () => {
     }
   });
 
+  it('distinguishes available key scopes from live room authority and documents both 503 bodies', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    for (const source of [html, spec]) {
+      expect(source).toContain('authority generation');
+      expect(source).toContain('SERVICE_MAINTENANCE');
+      expect(source).toContain('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE');
+      expect(source).toContain('Retry-After');
+    }
+    const maintenance = extractDeclarationBlock(spec, '    ServiceMaintenance:\n', '    Error:\n');
+    expect(maintenance).toContain(
+      'required: [error, maintenance, revision, activatedAt, settlesAt]',
+    );
+    expect(maintenance).toContain('maintenance: { const: true }');
+    const unavailable = spec.slice(spec.indexOf('    Unavailable:\n'));
+    expect(unavailable).toContain('oneOf:');
+    for (const schema of ['Error', 'ServiceMaintenance']) {
+      expect(unavailable).toContain(`$ref: '#/components/schemas/${schema}'`);
+    }
+    expect(spec.match(/'503': \{ \$ref: '#\/components\/responses\/Unavailable' \}/g)).toHaveLength(
+      endpoints.length,
+    );
+  });
+
+  it('keeps the larger returned thumbnail limit separate from write metadata', async () => {
+    const spec = await readFile(OPENAPI_PATH, 'utf8');
+    const outputs = extractDeclarationBlock(spec, '    QueueItem:\n', '    Room:\n');
+    const inputs = extractDeclarationBlock(
+      spec,
+      '    YouTubeQueueItemCreate:\n',
+      '    MediaUploadReservation:\n',
+    );
+    expect(outputs.match(/thumbnail: .*maxLength: 2048 /g)).toHaveLength(2);
+    expect(inputs.match(/thumbnail: .*maxLength: 512 /g)).toHaveLength(2);
+  });
+
   it('documents persistent room-wide effects, scopes, ranges, and partial commands', async () => {
     const [html, spec] = await Promise.all([
       readFile(DOC_PATH, 'utf8'),
@@ -207,6 +245,8 @@ describe('Developer API public documentation', () => {
       expect(html).toContain(example);
     }
     expect(html).toContain('YouTube playback is unaffected');
+    expect(html).toContain('<code>decaySeconds</code> 0.1&ndash;10,');
+    expect(spec.match(/decaySeconds: .*minimum: 0\.1, maximum: 10 /g)).toHaveLength(2);
     expect(html).toContain('do not control device-local volume, channel roles');
 
     expect(spec).toContain('operationId: getEffects');
@@ -407,7 +447,7 @@ describe('Developer API public documentation', () => {
     expect(documentedResultCodes).toEqual(runtimeResultCodes);
     for (const code of runtimeResultCodes) expect(spec).toContain(`        - ${code}`);
 
-    expect(html).toContain('Immediate non-2xx responses use the uppercase codes below');
+    expect(html).toContain('Other immediate non-2xx responses use the uppercase codes below');
     expect(html).toContain('inspect its lowercase <code>resultCode</code>');
     expect(spec).toContain("code: { $ref: '#/components/schemas/ApiErrorCode' }");
     expect(spec).toContain("resultCode: { $ref: '#/components/schemas/CommandResultCode' }");
@@ -472,6 +512,11 @@ describe('Developer API public documentation', () => {
       '    CommandId:\n',
     );
     expect(mutationKey).toContain(`${mutationHours}-hour replay receipt`);
+    const capacity = valueOf('DEVELOPER_MUTATION_IDEMPOTENCY_MAX_ITEMS');
+    for (const source of [mutationKey, uploadKey, html]) {
+      expect(source).toContain(`${capacity} slots`);
+      expect(source).toContain('AI BOT');
+    }
     expect(mutationKey).toContain('ROOM_STATE_CAPACITY_EXCEEDED');
     expect(commandKey).toContain('name: Idempotency-Key');
     expect(commandKey).toContain(`${commandMinutes}-minute replay receipt`);

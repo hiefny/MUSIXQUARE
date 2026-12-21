@@ -450,21 +450,33 @@ function emptyResponse(
 
 type DeveloperApiErrorCode = keyof typeof ERROR_MESSAGES | 'DEVELOPER_API_AUTHORITY_STALE';
 
+// These hints depend only on the request syntax, never on a room or credential lookup.
+const migrationHints = {
+  roomPath:
+    'Use /rooms/{roomCode} without the /v1 prefix. See https://musixquare.com/developers/ for the new commands.',
+  effectsHeader: 'Remove X-MXQR-Effects-Version. The full effects state is included by default.',
+} as const;
+
 function errorResponse(
   code: DeveloperApiErrorCode,
   status: number,
   requestId: string,
-  options: { retryable?: boolean; headers?: Readonly<HeaderRecord> } = {},
+  options: {
+    retryable?: boolean;
+    headers?: Readonly<HeaderRecord>;
+    migration?: keyof typeof migrationHints;
+  } = {},
 ): Response {
+  const message =
+    code === 'DEVELOPER_API_AUTHORITY_STALE'
+      ? 'The request could not be completed.'
+      : ERROR_MESSAGES[code];
   return jsonResponse(
     {
       ok: false,
       error: {
         code,
-        message:
-          code === 'DEVELOPER_API_AUTHORITY_STALE'
-            ? 'The request could not be completed.'
-            : ERROR_MESSAGES[code],
+        message: options.migration ? migrationHints[options.migration] : message,
         requestId,
         retryable: options.retryable === true,
       },
@@ -2297,13 +2309,20 @@ async function handleApiRequest(
     return errorResponse('NOT_FOUND', 404, requestId);
   }
   const route = parseRoute(request.method, url);
-  if (!route) return errorResponse('NOT_FOUND', 404, requestId);
+  if (!route) {
+    return errorResponse(
+      'NOT_FOUND',
+      404,
+      requestId,
+      url.pathname.startsWith('/v1/rooms/') ? { migration: 'roomPath' } : {},
+    );
+  }
   const version = request.headers.get(apiVersionHeader.name) ?? apiVersionHeader.defaultValue;
   if (version !== apiVersionHeader.value)
     return errorResponse('UNSUPPORTED_API_VERSION', 400, requestId);
   // V2 always serves the full effects projection.
   if (request.headers.has('x-mxqr-effects-version'))
-    return errorResponse('INVALID_REQUEST', 400, requestId);
+    return errorResponse('INVALID_REQUEST', 400, requestId, { migration: 'effectsHeader' });
   if (request.method === 'POST' && mode === 'read-only')
     return errorResponse('NOT_FOUND', 404, requestId);
   if (request.method === 'GET' && request.body) return errorResponse('NOT_FOUND', 404, requestId);

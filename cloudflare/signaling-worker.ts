@@ -554,8 +554,8 @@ const ROOM_META_KEY = 'roomMeta';
 // and records status_probe_room_opened and status_probe_guest_joined instead
 // of the counted room_opened and guest_joined. Both records have their own
 // keys because RoomMeta is exact-key, so an older Worker ignores them. This
-// file is the home of these values; status-policy-parity.test.ts pins the
-// App's copy of the path.
+// file owns the keys and lifetimes. Both Workers import the claim path from
+// status-contract.ts.
 const STATUS_PROBE_CLAIM_KEY = 'status-probe-claim';
 const STATUS_PROBE_ROOM_KEY = 'status-probe-room';
 const STATUS_PROBE_CLAIM_TTL_MS = 120_000;

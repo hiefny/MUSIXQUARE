@@ -38,7 +38,11 @@
  *     quota/replay Durable Object. Local tests only; never set in production.
  */
 
-import { remoteShareFormat } from './remote-share-contract.ts';
+import {
+  isRemoteShareActorId,
+  isRemoteShareRequestId,
+  remoteShareFormat,
+} from './remote-share-contract.ts';
 import {
   consumeAbuseRateLimit,
   gateServiceMaintenance,
@@ -273,12 +277,6 @@ const STANDARD_ROOM_CODE_RE = /^[1-9]\d{5}$/;
 // pair together under its signing secret before any durable replay lookup.
 // The capability still gates access, but rotating that short-lived token must
 // not break an outcome-unknown retry by the same private browser actor.
-const CLIENT_SESSION_REQUEST_ID_RE = new RegExp(
-  `^${remoteShareFormat.requestPrefix}[A-Za-z0-9_-]{43}$`,
-);
-const CLIENT_SESSION_ACTOR_ID_RE = new RegExp(
-  `^${remoteShareFormat.actorPrefix}[A-Za-z0-9_-]{43}$`,
-);
 const SESSION_RECEIPT_KEY_RE = /^rs_[A-Za-z0-9_-]{43}$/;
 const DEFAULT_ALLOWED_ORIGINS = new Set([
   'https://musixquare.com',
@@ -1982,8 +1980,8 @@ async function handleSession(
 
   // Every current client sends the v3 body. The cached six-field body and the
   // v2 body (a deterministic `rs_` request ID without an actor) are invalid.
-  const validSessionBody =
-    hasExactOwnKeys(body, [
+  if (
+    !hasExactOwnKeys(body, [
       'roomId',
       'sessionId',
       'queueItemId',
@@ -1992,10 +1990,10 @@ async function handleSession(
       'size',
       'requestId',
       'actorId',
-    ]) &&
-    CLIENT_SESSION_REQUEST_ID_RE.test(String(isRecord(body) ? body.requestId || '' : '')) &&
-    CLIENT_SESSION_ACTOR_ID_RE.test(String(isRecord(body) ? body.actorId || '' : ''));
-  if (!validSessionBody || !isRecord(body)) {
+    ]) ||
+    !isRemoteShareRequestId(body.requestId) ||
+    !isRemoteShareActorId(body.actorId)
+  ) {
     return json(request, env, { error: 'invalid upload session request' }, 400);
   }
 
@@ -2003,8 +2001,8 @@ async function handleSession(
   const sessionId = Number(body.sessionId);
   const queueItemId = safeQueueItemId(body.queueItemId);
   const storedSize = Number(body.size);
-  const clientRequestId = String(body.requestId);
-  const clientActorId = String(body.actorId);
+  const clientRequestId = body.requestId;
+  const clientActorId = body.actorId;
   if (
     !roomId ||
     !Number.isSafeInteger(sessionId) ||

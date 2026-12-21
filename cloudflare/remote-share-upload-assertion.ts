@@ -1,4 +1,8 @@
-import { remoteShareFormat } from './remote-share-contract.ts';
+import {
+  isRemoteShareActorId,
+  isRemoteShareRequestId,
+  remoteShareFormat,
+} from './remote-share-contract.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
@@ -61,8 +65,6 @@ const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 const STANDARD_ROOM_CODE_RE = /^[1-9]\d{5}$/;
 const PEER_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ACTOR_ID_RE = /^rsa_[A-Za-z0-9_-]{43}$/;
-const REQUEST_ID_RE = /^rs3_[A-Za-z0-9_-]{43}$/;
 const SHA256_BASE64URL_RE = /^[A-Za-z0-9_-]{43}$/;
 const KEY_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const PAYLOAD_KEYS = Object.freeze([
@@ -215,10 +217,8 @@ function validBoundFields(value: unknown): value is RemoteShareUploadAssertionIn
     Number.isSafeInteger(candidate.size) &&
     candidate.size > 0 &&
     candidate.size <= REMOTE_SHARE_MAX_BYTES &&
-    typeof candidate.actorId === 'string' &&
-    ACTOR_ID_RE.test(candidate.actorId) &&
-    typeof candidate.requestId === 'string' &&
-    REQUEST_ID_RE.test(candidate.requestId) &&
+    isRemoteShareActorId(candidate.actorId) &&
+    isRemoteShareRequestId(candidate.requestId) &&
     validBodySha256(candidate.bodySha256)
   );
 }

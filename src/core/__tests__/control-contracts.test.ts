@@ -28,7 +28,11 @@ import {
   STANDARD_HTTP_BRIDGE_OBJECT_PREFIX,
   STANDARD_HTTP_BRIDGE_HEADER_VALUE,
 } from '../../../cloudflare/room-service-routes.ts';
-import { remoteShareFormat } from '../../../cloudflare/remote-share-contract.ts';
+import {
+  isRemoteShareActorId,
+  isRemoteShareRequestId,
+  remoteShareFormat,
+} from '../../../cloudflare/remote-share-contract.ts';
 
 // Use fixed inputs from the deployed contracts so a coordinated rename cannot silently strand a client.
 describe('public controls and independent compatibility boundaries', () => {
@@ -141,4 +145,19 @@ describe('public controls and independent compatibility boundaries', () => {
       actorPrefix: 'rsa_',
     });
   });
+
+  it.each([
+    ['rs3_', isRemoteShareRequestId, isRemoteShareActorId],
+    ['rsa_', isRemoteShareActorId, isRemoteShareRequestId],
+  ] as const)(
+    'validates %s upload identifiers at every boundary without type coercion',
+    (prefix, matches, other) => {
+      const id = prefix + 'A'.repeat(41) + '-_';
+      expect(matches(id)).toBe(true);
+      expect(other(id)).toBe(false);
+      for (const invalid of [id.slice(0, -1), id + 'A', id.slice(0, -1) + '/', [id], null]) {
+        expect(matches(invalid)).toBe(false);
+      }
+    },
+  );
 });

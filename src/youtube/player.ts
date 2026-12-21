@@ -2971,8 +2971,15 @@ export function initYouTube(): void {
         isCanonicalYouTubeManualOffsetEndpoint() &&
         !!getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER) &&
         isPlaybackPlayingYouTube();
+      // A buffering iframe can still represent a playing room. Only an explicit
+      // target should consult that intent. Keep the screen's toggle semantics.
       const playing =
-        state === YT.PlayerState.PLAYING || settlingCoordinatorStillPlaying || virtualHostPlaying;
+        state === YT.PlayerState.PLAYING ||
+        (desiredPlaying !== undefined &&
+          state === YT.PlayerState.BUFFERING &&
+          isPlaybackPlayingYouTube()) ||
+        settlingCoordinatorStillPlaying ||
+        virtualHostPlaying;
       if (desiredPlaying === playing) return;
       if (playing) {
         if (virtualHostPlaying) {

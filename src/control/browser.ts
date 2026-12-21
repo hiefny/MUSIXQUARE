@@ -11,6 +11,7 @@ import {
 type RoomSnapshot = {
   status:
     | 'connected'
+    | 'disconnected'
     | 'joining'
     | 'password-required'
     | 'interaction-required'

@@ -314,16 +314,34 @@ function hasExactKeys(value: unknown, keys: readonly string[]): value is JsonObj
   );
 }
 
+function isCanaryError(error: unknown): error is { code: string; retryable: boolean } {
+  return (
+    hasExactKeys(error, ['code', 'message', 'requestId', 'retryable']) &&
+    typeof error.code === 'string' &&
+    typeof error.message === 'string' &&
+    typeof error.requestId === 'string' &&
+    DEVELOPER_API_REQUEST_ID_RE.test(error.requestId) &&
+    typeof error.retryable === 'boolean'
+  );
+}
+
 function canaryConvergenceFailure(response: Response, payload: unknown): string {
+  // During the V1 cutover an old edge cannot route /rooms yet. A current
+  // NOT_FOUND includes ok:false and must fail immediately, even on read one.
+  if (
+    response.status === 404 &&
+    hasExactKeys(payload, ['error']) &&
+    isCanaryError(payload.error) &&
+    payload.error.code === 'NOT_FOUND' &&
+    !payload.error.retryable
+  )
+    return 'HTTP 404 (NOT_FOUND)';
   if (response.status !== 503) return '';
   if (
-    hasExactKeys(payload, ['error']) &&
-    hasExactKeys(payload.error, ['code', 'message', 'requestId', 'retryable']) &&
-    typeof payload.error.code === 'string' &&
+    hasExactKeys(payload, ['ok', 'error']) &&
+    payload.ok === false &&
+    isCanaryError(payload.error) &&
     DEVELOPER_API_CANARY_CONVERGENCE_CODES.has(payload.error.code) &&
-    typeof payload.error.message === 'string' &&
-    typeof payload.error.requestId === 'string' &&
-    DEVELOPER_API_REQUEST_ID_RE.test(payload.error.requestId) &&
     payload.error.retryable === true
   ) {
     return `HTTP 503 (${payload.error.code})`;
@@ -341,6 +359,26 @@ function canaryConvergenceFailure(response: Response, payload: unknown): string 
     return 'HTTP 503 (SERVICE_MAINTENANCE_STATUS_UNAVAILABLE)';
   }
   return '';
+}
+
+// A lost response can follow a durable write. Clean up once in either case,
+// keeping the original failure visible even if the row was never committed.
+async function withCanaryCleanup(
+  run: () => Promise<void>,
+  cleanup: () => Promise<unknown>,
+): Promise<void> {
+  try {
+    await run();
+  } catch (failure) {
+    try {
+      await cleanup();
+    } catch (cleanupFailure) {
+      const message = failure instanceof Error ? failure.message : 'Developer API canary failed';
+      throw new AggregateError([failure, cleanupFailure], `${message} (cleanup also failed)`);
+    }
+    throw failure;
+  }
+  await cleanup();
 }
 
 function assertNoPrivateFields(value: unknown, label: string): void {
@@ -571,48 +609,50 @@ export async function assertDeveloperApiCanary(
     return stringField(matches[0], 'queueItemId');
   };
   let youtubeQueueItemId: string | null = null;
-  try {
-    const { payload: addedPayload } = await apiJson(
-      `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/queue.add`,
-      apiKey,
-      jsonWrite('POST', apiKey, 'youtube-add', {
-        videoId: 'dQw4w9WgXcQ',
-        name: youtubeSmokeName,
-        title: 'MUSIXQUARE API smoke',
-      }),
-      201,
-    );
-    const added = assertQueueProjection(addedPayload, roomCode, 'Developer API YouTube add');
-    youtubeQueueItemId = ownYouTubeItemId(added);
-    if (!youtubeQueueItemId) {
-      throw new Error('Developer API YouTube add did not create exactly one queue item');
-    }
-    const { payload: reorderedPayload } = await apiJson(
-      `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/queue.reorder`,
-      apiKey,
-      jsonWrite('POST', apiKey, 'queue-order', {
-        basePlaylistRevision: added.playlistRevision,
-        queueItemIds: added.items.map((item) => stringField(item, 'queueItemId')),
-      }),
-    );
-    assertQueueProjection(reorderedPayload, roomCode, 'Developer API queue reorder');
-  } finally {
-    if (!youtubeQueueItemId) {
-      // The add may already be durable when its response is lost. Recover only
-      // this invocation's item through a read; never replay the mutation or
-      // infer ownership from every item added since the initial snapshot.
-      const { payload } = await apiJson(`${DEVELOPER_ROOMS_PREFIX}${roomCode}/queue`, apiKey);
-      youtubeQueueItemId = ownYouTubeItemId(
-        assertQueueProjection(payload, roomCode, 'Developer API YouTube cleanup lookup'),
+  await withCanaryCleanup(
+    async () => {
+      const { payload: addedPayload } = await apiJson(
+        `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/queue.add`,
+        apiKey,
+        jsonWrite('POST', apiKey, 'youtube-add', {
+          videoId: 'dQw4w9WgXcQ',
+          name: youtubeSmokeName,
+          title: 'MUSIXQUARE API smoke',
+        }),
+        201,
       );
-    }
-    if (youtubeQueueItemId) {
-      await deleteQueueItem(apiKey, roomCode, youtubeQueueItemId, 'youtube-cleanup');
-    }
-  }
+      const added = assertQueueProjection(addedPayload, roomCode, 'Developer API YouTube add');
+      youtubeQueueItemId = ownYouTubeItemId(added);
+      if (!youtubeQueueItemId) {
+        throw new Error('Developer API YouTube add did not create exactly one queue item');
+      }
+      const { payload: reorderedPayload } = await apiJson(
+        `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/queue.reorder`,
+        apiKey,
+        jsonWrite('POST', apiKey, 'queue-order', {
+          basePlaylistRevision: added.playlistRevision,
+          queueItemIds: added.items.map((item) => stringField(item, 'queueItemId')),
+        }),
+      );
+      assertQueueProjection(reorderedPayload, roomCode, 'Developer API queue reorder');
+    },
+    async () => {
+      if (!youtubeQueueItemId) {
+        // The add may already be durable when its response is lost. Recover only
+        // this invocation's item through a read; never replay the mutation or
+        // infer ownership from every item added since the initial snapshot.
+        const { payload } = await apiJson(`${DEVELOPER_ROOMS_PREFIX}${roomCode}/queue`, apiKey);
+        youtubeQueueItemId = ownYouTubeItemId(
+          assertQueueProjection(payload, roomCode, 'Developer API YouTube cleanup lookup'),
+        );
+      }
+      if (youtubeQueueItemId) {
+        await deleteQueueItem(apiKey, roomCode, youtubeQueueItemId, 'youtube-cleanup');
+      }
+    },
+  );
 
   const wav = smokeWav();
-  let uploadedQueueItemId: string | null = null;
   const { payload: reservation } = await apiJson(
     `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/media.beginUpload`,
     apiKey,
@@ -651,7 +691,7 @@ export async function assertDeveloperApiCanary(
   // queueItemId as the cleanup authority rather than waiting for the completion
   // response: the Worker may commit the append even when that response times
   // out or is damaged in transit.
-  uploadedQueueItemId = reservation.queueItemId;
+  const { queueItemId: uploadedQueueItemId, assetId } = reservation;
   const uploadUrl = new URL(reservationUpload.url);
   if (uploadUrl.protocol !== 'https:') {
     throw new Error('Developer API media reservation returned an unsafe upload URL');
@@ -664,37 +704,36 @@ export async function assertDeveloperApiCanary(
   if (!uploadResponse.ok) {
     throw new Error(`Developer API direct media upload returned HTTP ${uploadResponse.status}`);
   }
-  try {
-    const { payload: completed } = await apiJson(
-      `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/media.completeUpload`,
-      apiKey,
-      jsonWrite('POST', apiKey, 'media-complete', { assetId: reservation.assetId }),
-      201,
-    );
-    const completedAsset =
-      isJsonObject(completed) && isJsonObject(completed.asset) ? completed.asset : null;
-    const completedQueueItem =
-      isJsonObject(completed) && isJsonObject(completed.queueItem) ? completed.queueItem : null;
-    if (
-      !isJsonObject(completed) ||
-      completed.roomCode !== roomCode ||
-      completedAsset?.assetId !== reservation.assetId ||
-      completedAsset.kind !== 'pro-r2' ||
-      completedAsset.byteLength !== wav.byteLength ||
-      completedAsset.mime !== 'audio/wav' ||
-      completedQueueItem?.kind !== 'audio' ||
-      typeof completedQueueItem.queueItemId !== 'string' ||
-      completedQueueItem.queueItemId !== reservation.queueItemId ||
-      typeof completed.playlistRevision !== 'number' ||
-      !Number.isSafeInteger(completed.playlistRevision)
-    ) {
-      throw new Error('Developer API media completion returned an invalid envelope');
-    }
-  } finally {
-    if (uploadedQueueItemId) {
-      await deleteQueueItem(apiKey, roomCode, uploadedQueueItemId, 'media-cleanup');
-    }
-  }
+  await withCanaryCleanup(
+    async () => {
+      const { payload: completed } = await apiJson(
+        `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/media.completeUpload`,
+        apiKey,
+        jsonWrite('POST', apiKey, 'media-complete', { assetId }),
+        201,
+      );
+      const completedAsset =
+        isJsonObject(completed) && isJsonObject(completed.asset) ? completed.asset : null;
+      const completedQueueItem =
+        isJsonObject(completed) && isJsonObject(completed.queueItem) ? completed.queueItem : null;
+      if (
+        !isJsonObject(completed) ||
+        completed.roomCode !== roomCode ||
+        completedAsset?.assetId !== assetId ||
+        completedAsset.kind !== 'pro-r2' ||
+        completedAsset.byteLength !== wav.byteLength ||
+        completedAsset.mime !== 'audio/wav' ||
+        completedQueueItem?.kind !== 'audio' ||
+        typeof completedQueueItem.queueItemId !== 'string' ||
+        completedQueueItem.queueItemId !== uploadedQueueItemId ||
+        typeof completed.playlistRevision !== 'number' ||
+        !Number.isSafeInteger(completed.playlistRevision)
+      ) {
+        throw new Error('Developer API media completion returned an invalid envelope');
+      }
+    },
+    () => deleteQueueItem(apiKey, roomCode, uploadedQueueItemId, 'media-cleanup'),
+  );
 }
 
 export async function waitForDeveloperApiReady(

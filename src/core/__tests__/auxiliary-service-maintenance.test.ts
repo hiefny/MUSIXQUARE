@@ -189,10 +189,19 @@ describe('auxiliary Worker service-maintenance gates', () => {
     expect(health.status).toBe(200);
 
     const blocked = await developerApiWorker.fetch(
-      new Request('https://api.musixquare.com/rooms/000001'),
+      new Request('https://api.musixquare.com/rooms/000001', { headers: { Accept: 'text/html' } }),
       env,
     );
     expect(blocked.status).toBe(503);
+    expect(blocked.headers.get('content-type')).toContain('application/json');
+    expect(blocked.headers.get('retry-after')).toBe('60');
+    expect(await blocked.json()).toEqual({
+      maintenance: true,
+      error: 'SERVICE_MAINTENANCE',
+      revision: ACTIVE_STATUS.revision,
+      activatedAt: ACTIVE_STATUS.activatedAt,
+      settlesAt: expect.any(Number),
+    });
 
     const facadeBlocked = await developerApiFacadeWorker.fetch(
       new Request('https://developer-api-facade.internal/internal/v1/read', { method: 'POST' }),

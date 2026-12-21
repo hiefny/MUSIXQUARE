@@ -404,12 +404,15 @@ function proceedToGuestCode(mode: number): void {
 }
 
 /** Expose progress from the existing setup owners without disclosing form values. */
-export function guestAdmissionStatus():
-  'joining' | 'password-required' | 'interaction-required' | 'join-failed' | null {
+export function guestAdmissionStatus(
+  target = getPendingAutoJoinCode(),
+): 'joining' | 'password-required' | 'interaction-required' | 'join-failed' | null {
   if (getState('setup.sessionStarted')) return null;
   if (_roomPasswordPromptOpen) return 'password-required';
   if (
-    hasPendingProRoomClaim() ||
+    // A stray claim on a welcome or Standard link must never be consumed by
+    // automation. Only entering a PRO room can take the one-time credential.
+    (isProRoomCode(target) && hasPendingProRoomClaim()) ||
     document.getElementById('dialog-overlay')?.getAttribute('aria-hidden') === 'false'
   )
     return 'interaction-required';
@@ -420,19 +423,27 @@ export function guestAdmissionStatus():
     getState('network.isConnecting')
   )
     return 'joining';
-  if (
-    ['setup-guest-error', 'setup-auto-join-error'].some((id) => {
-      const message = setupEl(id);
-      return message && !message.hidden && !!message.textContent;
-    })
-  )
-    return 'join-failed';
+  if (isStandardRoomRole('guest')) {
+    const invite = getPendingAutoJoinCode();
+    const area = setupEl(invite ? 'setup-auto-join-area' : 'setup-join-area');
+    const message = setupEl(invite ? 'setup-auto-join-error' : 'setup-guest-error');
+    const code = invite ?? (setupEl('setup-join-code') as HTMLInputElement | null)?.value;
+    if (
+      area?.style.display === 'flex' &&
+      message &&
+      !message.hidden &&
+      message.textContent &&
+      code &&
+      /^\d{6}$/.test(code.replace(/\s/g, ''))
+    )
+      return 'join-failed';
+  }
   return null;
 }
 
 /** The setup owner observes completion. A PIN dialog must leave the CLI free to read room.get. */
 export function joinControlledRoom(code: string): boolean {
-  const status = guestAdmissionStatus();
+  const status = guestAdmissionStatus(code);
   if ((status !== null && status !== 'join-failed') || getState('setup.sessionStarted'))
     return false;
   const invite = getPendingAutoJoinCode();

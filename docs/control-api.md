@@ -30,7 +30,9 @@ await window.mx.room.join('123456');
 await window.mx.room.get();
 ```
 
-A join can return `{status: 'accepted'}` before the connection completes. Check `room.get()` for `joining`, `connected`, `password-required`, `interaction-required` or `join-failed`. One-time claim links are reserved for the interactive setup flow. Passwords, activation, consent and any required audio gesture use the regular app UI. An isolated headless browser cannot complete every interactive prompt. A session can also be in `setup` or `demo`. The controls do not grant host privileges.
+A join can return `{status: 'accepted'}` before the connection completes. Check `room.get()` for `joining`, `connected`, `password-required`, `interaction-required` or `join-failed`. A Standard guest sees `disconnected` when the host link closes during a session. Leaving the join screen clears the failed status. A session can also be in `setup` or `demo`. If room creation fails, check `getCapabilities()` for `room.create` before trying again.
+
+One-time PRO claims require interactive setup. A pending claim on a welcome page leaves Standard room creation and joining available. A control cannot redeem that claim by supplying a PRO code. Passwords, activation, consent and any required audio gesture use the regular app UI. An isolated headless browser cannot complete every interactive prompt. The controls do not grant host privileges.
 
 On the host, add a video or pass an array of browser `File` objects selected by the user. The browser follows the same media behavior as the UI. Read the queue again after the application has processed the request.
 
@@ -53,6 +55,8 @@ When comparing effect percentages, allow for floating-point rounding. For exampl
 ## Command reference
 
 `mx.invoke('playback.seek', { positionSeconds: 30 })` and `mx.playback.seek(30)` issue the same command. The terminal accepts dotted names or a group and a verb. Each transport checks the current room, capability and arguments on every call. The permissions snapshot can change. Unavailable media or a pending transition can still prevent a permitted operation.
+
+In a Standard room, an operator's `playback.playItem` sends a request to the host. After acceptance, read `playback.get()` to confirm the selection. During system audio sharing, the browser locks `queue.remove` and keeps `queue.setMode` available to users with queue permission.
 
 | Browser and PRO | Arguments to the named method |
 | --- | --- |
@@ -178,9 +182,11 @@ The client generates a key for writes when you omit it. Write results include `i
 Keep the existing valid key. Only the public HTTP protocol changes. The key's scopes, expiry, revocation, room binding and authority checks continue to apply. The browser's PRO session and the private service facade use separate versioning.
 
 1. Replace the base with `https://api.musixquare.com/rooms/{roomCode}`. Keep the bearer token server-side. You can pin the [HTTP version](#call-the-pro-http-api) with `Musixquare-Version: 2`.
-2. Read `GET /capabilities`. Other reads keep their resource paths, including `/playback`, `/queue`, `/effects` and `/commands/{commandId}`. Remove the old effects version header.
+2. Read `GET /capabilities` for key scopes and service mode. It skips the room lookup, so it cannot verify the current room state or authority generation. Check each command's result. Other reads keep their resource paths, including `/playback`, `/queue`, `/effects` and `/commands/{commandId}`. Remove the old effects version header.
 3. Send each write via `POST /commands/{name}` with `Content-Type: application/json`, a unique `Idempotency-Key` and a JSON object. Supply `{}` when the command takes no arguments. Remove the old `type` field.
-4. Read the response under `data` when `ok` is true. Failures use `ok: false` and an `error` object. Read `apiVersion` from `getCapabilities()`. The public response omits internal `schemaVersion` and asset format numbers. Pass signed upload headers through unchanged. Conditional reads may return HTTP 304 with no body. Handle service maintenance and transport failures separately.
+4. Read the response under `data` when `ok` is true. API errors use `ok: false` and an `error` object. Read `apiVersion` from `getCapabilities()`. The public response omits internal `schemaVersion` and asset format numbers. Pass signed upload headers through unchanged. Conditional reads may return HTTP 304 with no body.
+
+For HTTP 503, check `maintenance === true` first. The service maintenance response omits `ok`. Its `error` is the string `SERVICE_MAINTENANCE` or `SERVICE_MAINTENANCE_STATUS_UNAVAILABLE`. Respect `Retry-After` before checking again. The Node client reports either case as `MAINTENANCE`.
 
 | V1 operation | V2 name | Example arguments |
 | --- | --- | --- |
@@ -194,5 +200,7 @@ Keep the existing valid key. Only the public HTTP protocol changes. The key's sc
 | Reserve or complete upload | `media.beginUpload`, `media.completeUpload` | Metadata or `{"assetId":"…"}` |
 
 An HTTP 202 receipt can still be pending. Check `commands.get` until the result is `applied`, `rejected` or `expired`. Playback, playlist selection and effects have 10-minute receipts from acceptance. Upload reservation receipts end when the signed PUT URL expires. Other mutation receipts last 24 hours. Reuse an idempotency key only for the identical intent within the applicable window. After a revision conflict read the new state and choose a new intent and key.
+
+All API keys and AI BOT share 256 slots per room for queue edits, mode changes, upload reservations and upload completions. Each accepted mutation occupies one slot until its receipt expires. An upload can use two slots while both receipts are live. Use `queue.addBatch` for up to 100 YouTube items per slot. If the ledger fills, new API mutations return HTTP 409 `ROOM_STATE_CAPACITY_EXCEEDED`. Existing receipts remain replayable. Wait for a receipt to expire before sending a new mutation.
 
 See the [OpenAPI 3.1 contract](../public/developers/openapi.yaml) for exact schemas and the [developer reference](https://musixquare.com/developers/) for the deployed version.

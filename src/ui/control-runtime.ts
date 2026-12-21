@@ -12,6 +12,10 @@ import { getRoomContext, hasRoomCapability, isStandardRoomRole } from '../rooms/
 import { getPlaybackModeActivitySnapshot, isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import { peekTrackPosition, seekTo } from '../player/transport.ts';
 import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
+import { getQueueItemById } from '../player/queue-model.ts';
+import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
+import { MAX_PLAYLIST_SUB_ITEMS } from '../youtube/constants.ts';
+import { getPlaylistSubItems } from '../youtube/queue-manifest.ts';
 import {
   CONTROL_API_VERSION,
   failure,
@@ -29,7 +33,7 @@ import {
 } from './player-controls.ts';
 import { getSeekUnavailableReason } from './seekbar.ts';
 import { EQ_PRESETS, setChannel, setTheme } from './settings.ts';
-import { startHostFlow } from './setup-host.ts';
+import { canRetryHostCreation, startHostFlow } from './setup-host.ts';
 import { guestAdmissionStatus, joinControlledRoom } from './setup-guest.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
 import { getPendingAutoJoinCode } from './setup-shared.ts';
@@ -78,7 +82,7 @@ function permissions(): Record<BrowserCommand, boolean> {
     'settings.get': true,
     'settings.theme': true,
     'room.get': true,
-    'room.create': welcome && supportsStandardRooms(),
+    'room.create': (welcome || (setup && canRetryHostCreation())) && supportsStandardRooms(),
     'room.join': welcome || (setup && isStandardRoomRole('guest')),
     'playback.get': connected,
     'queue.get': connected,
@@ -91,7 +95,7 @@ function permissions(): Record<BrowserCommand, boolean> {
     'playback.playItem': playback,
     'queue.add': connected && hasRoomCapability('media.add'),
     'queue.addFiles': connected && hasRoomCapability('asset.upload'),
-    'queue.remove': queue,
+    'queue.remove': queue && !isPlaybackModeSystemAudio(),
     'queue.setMode': queue,
     'audio.volume': connected && !isSynchronizedVolumeLocked(),
     'audio.channel': connected && !isSystemAudioCaptureActive(),
@@ -107,7 +111,9 @@ function room(): BrowserData['room.get'] {
   const code = getInviteCode();
   return {
     status: session
-      ? 'connected'
+      ? isStandardRoomRole('guest') && !getState('network.hostConn')?.open
+        ? 'disconnected'
+        : 'connected'
       : getState('demo.active')
         ? 'demo'
         : (guestAdmissionStatus() ?? 'setup'),
@@ -231,22 +237,24 @@ function transport(command: BrowserCommand, params: Parameters): ControlResult {
       typeof queueItemId !== 'string'
     )
       return invalid();
-    const item = getState('playlist.items').find((entry) => entry.queueItemId === queueItemId);
+    const item = getQueueItemById(queueItemId);
     if (!item) return failure('NOT_FOUND', 'No item with that queue ID.');
-    if (command === 'queue.remove') bus.emit('playlist:remove-tracks', [queueItemId]);
-    else {
+    if (command === 'queue.remove') {
+      bus.emit('playlist:remove-tracks', [queueItemId]);
+    } else if (sub) {
       if (
-        sub &&
-        (typeof youtubeSubIndex !== 'number' ||
-          !Number.isSafeInteger(youtubeSubIndex) ||
-          youtubeSubIndex < 0 ||
-          !item.playlistId ||
-          youtubeSubIndex >= 5000)
+        typeof youtubeSubIndex !== 'number' ||
+        !Number.isSafeInteger(youtubeSubIndex) ||
+        youtubeSubIndex < 0 ||
+        !item.playlistId ||
+        youtubeSubIndex >= MAX_PLAYLIST_SUB_ITEMS
       )
         return invalid();
-      bus.emit('playlist:play-track', queueItemId, sub ? Number(youtubeSubIndex) : undefined, {
-        explicitPlaybackIntent: true,
-      });
+      const list = getPlaylistSubItems(item);
+      if (list && youtubeSubIndex >= list.ids.length) return invalid();
+      if (!seekSubItem(queueItemId, youtubeSubIndex)) return busy();
+    } else if (!playQueueItem(queueItemId)) {
+      return busy();
     }
     return accepted(command);
   }
@@ -336,6 +344,8 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       const pending = getPendingAutoJoinCode();
       if (pending && pending !== code) return invalid();
       if (!isProRoomCode(code) && !supportsStandardRooms()) return noWebRtc();
+      if (guestAdmissionStatus(code) === 'interaction-required')
+        return failure('FORBIDDEN', 'Complete the PRO claim in the app or join from a fresh tab.');
       if (!joinControlledRoom(code))
         return failure(
           'JOIN_FAILED',

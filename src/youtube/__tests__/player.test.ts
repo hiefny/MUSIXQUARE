@@ -3260,6 +3260,49 @@ describe('YouTube Player', () => {
   });
 
   describe('Explicit browser commands', () => {
+    it.each([3, 5, -1, 0, 2])(
+      'only pauses active buffering during an explicit pause in iframe state %i',
+      async (state) => {
+        const { initYouTube } = await import('../player.ts');
+        const { markYtPlayerReady, setYouTubePlayer, setYtLoadInProgress } =
+          await import('../_state.ts');
+        const { broadcast } = await import('../../network/peer.ts');
+        const player = makeFakeYtPlayer({
+          __state: state,
+          __currentTime: 12,
+          __videoId: 'VIDEO_ID_01',
+        });
+        (window as unknown as { YT: unknown }).YT = {
+          PlayerState: { PLAYING: 1, PAUSED: 2, BUFFERING: 3 },
+        };
+        setState('network.appRole', 'host');
+        setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+        setPlaybackYouTubePlaying();
+        const iframe = player as unknown as YouTubePlayerInstance;
+        setYouTubePlayer(iframe);
+        markYtPlayerReady(iframe);
+        setYtLoadInProgress(false);
+        try {
+          initYouTube();
+          bus.emit('youtube:toggle-play', false);
+          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(
+            state === 3 ? 1 : 0,
+          );
+          if (state === 3) {
+            expect(broadcast).toHaveBeenCalledWith(
+              expect.objectContaining({
+                type: MSG.YOUTUBE_STATE,
+                queueItemId: QUEUE_ITEM_ID,
+                state: 2,
+              }),
+            );
+          } else expect(broadcast).not.toHaveBeenCalled();
+        } finally {
+          setYouTubePlayer(null);
+        }
+      },
+    );
+
     it('adds a single video without dismissing chat', async () => {
       const { initYouTube } = await import('../player.ts');
       initYouTube();

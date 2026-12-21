@@ -166,6 +166,7 @@ async function request(path, init) {
     },
   });
   const result = await response.json();
+  if (response.status === 503 &amp;&amp; result.maintenance === true) throw new Error(result.error);
   if (!response.ok || !result.ok) throw new Error(result.error?.code ?? 'Request failed');
   return result.data;
 }
@@ -185,7 +186,11 @@ console.log((await read('/capabilities')).commands);</code></pre>
         <dl>
           <div>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/capabilities</span></dt>
-            <dd>Use <code>getCapabilities</code> to list commands allowed by your key and the service mode. Each request still checks the current room state.</dd>
+            <dd>
+              <code>getCapabilities</code> lists commands allowed by your key and the service mode.
+              It skips the room lookup, so it cannot verify room state or the current authority generation.
+              Check the result of each command even when it appears in this list.
+            </dd>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}</span></dt>
@@ -287,6 +292,13 @@ console.log((await read('/capabilities')).commands);</code></pre>
           upload URL expires, and every other mutation key, such as a queue, queue-mode, or upload-completion key, for
           24 hours.
         </p>
+        <p>
+          All API keys and AI BOT share 256 slots per room for queue edits, mode changes, upload reservations
+          and upload completions. Each accepted mutation uses one slot until its receipt expires.
+          Use <code>queue.addBatch</code> for up to 100 YouTube items in a single slot. Once all slots
+          are in use, new mutations return <code>409 ROOM_STATE_CAPACITY_EXCEEDED</code>. You can still
+          replay a recorded request. Wait for a receipt to expire before submitting a new mutation.
+        </p>
         <pre class="policy-code"><code>const playKey = crypto.randomUUID();
 const command = await submit('playback.playItem', {
   queueItemId: selectedItem.queueItemId,
@@ -346,7 +358,7 @@ console.log(effectsCommand.commandId, effectsCommand.status);</code></pre>
           <div>
             <dt>Reverb</dt>
             <dd>
-              <code>mixPercent</code> 0&ndash;100, <code>decaySeconds</code> 0.1&ndash;30,
+              <code>mixPercent</code> 0&ndash;100, <code>decaySeconds</code> 0.1&ndash;10,
               <code>preDelaySeconds</code> 0&ndash;1, and <code>lowCutPercent</code> /
               <code>highCutPercent</code> 0&ndash;100. The app's Studio preset is
               <code>{ mixPercent: 40, decaySeconds: 1, preDelaySeconds: 0.02, lowCutPercent: 0, highCutPercent: 0 }</code>.
@@ -656,8 +668,8 @@ await Promise.all(workers);</code></pre>
         <p>
           A successful room call returns <code>{"ok":true,"command":"…","data":{…}}</code>.
           Successful room responses, including <code>304 Not Modified</code>, report the selected
-          version in <code>Musixquare-Version</code>. JSON responses include
-          <code>X-Request-Id</code>. Keep that value when reporting a failure. Errors include a stable
+          version in <code>Musixquare-Version</code>. Keep the <code>X-Request-Id</code> header when
+          reporting a failure, if present. API errors include a stable
           code, human-readable message, request ID and <code>retryable</code> flag.
         </p>
         <pre class="policy-code"><code>{
@@ -670,7 +682,13 @@ await Promise.all(workers);</code></pre>
   }
 }</code></pre>
         <p class="api-note">
-          Immediate non-2xx responses use the uppercase codes below. A command that was accepted with
+          For HTTP 503, check <code>maintenance === true</code> first. During maintenance or when the service
+          cannot confirm its status, the body omits <code>ok</code>. Its <code>error</code> is the string
+          <code>SERVICE_MAINTENANCE</code> or <code>SERVICE_MAINTENANCE_STATUS_UNAVAILABLE</code>.
+          Wait for the <code>Retry-After</code> interval before checking again.
+        </p>
+        <p class="api-note">
+          Other immediate non-2xx responses use the uppercase codes below. A command that was accepted with
           <code>202</code> is different: poll it and inspect its lowercase <code>resultCode</code>. Never treat a
           lowercase command result as an HTTP error code. Retry automatically only when <code>retryable</code> is
           <code>true</code>, and honor <code>Retry-After</code> when it is present.
@@ -767,7 +785,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="ROOM_STATE_CAPACITY_EXCEEDED">
             <dt><code>ROOM_STATE_CAPACITY_EXCEEDED</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>The bounded persistent room record cannot accept this change. Reduce playlist or stored state before submitting a new mutation.</dd>
+            <dd>Room storage or the shared receipt ledger is full. For a full ledger, wait for a receipt to expire. Deleting tracks or changing keys will not free a receipt.</dd>
           </div>
           <div data-api-error-code="UNAUTHORIZED">
             <dt><code>UNAUTHORIZED</code> &middot; 401 &middot; retryable: false</dt>

@@ -10,7 +10,9 @@ info:
     The API can read and control persistent room-wide audio effects as well as playback and the playlist.
     A room has three playlists, numbered 1 to 3; playlist 1 is the default one. Exactly one is active, and every
     request that does not name a playlist acts on the active playlist exactly as in the app.
-    Successful room calls return ok, command and data. Errors return ok set to false and an error object.
+    Successful room calls return ok, command and data. API errors return ok set to false and an error object.
+    A service maintenance response (HTTP 503) has maintenance set to true, a string error and no ok field.
+    Honor Retry-After before checking service availability again.
     Use a dotted command name in the URL and send its arguments as JSON. Commands with no arguments require {}.
     Playback and effect commands are authorized and applied by the PRO room server even when the room sleeps.
     HTTP 202 returns a command receipt. Read commands.get for its result. An applied selection may still be
@@ -54,7 +56,9 @@ paths:
       operationId: getCapabilities
       x-command: getCapabilities
       description: |
-        Requires a valid room key. Lists enabled commands for this key and the current service mode. Room state is checked again on dispatch.
+        Requires a valid room key. Lists commands allowed by the key scopes and current service mode.
+        This call skips the room lookup. It cannot verify the current room state or authority generation.
+        Handle authorization and state conflicts when issuing the actual command.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
         - $ref: '#/components/parameters/ApiVersion'
@@ -1024,10 +1028,11 @@ components:
       in: header
       required: true
       description: |
-        Reuse the same value only when retrying the same mutation. MUSIXQUARE retains a bounded
-        24-hour replay receipt and never evicts a live receipt to admit a newer request. If a room
-        exhausts that bounded window, a new mutation fails without being applied with
-        ROOM_STATE_CAPACITY_EXCEEDED; previously accepted keys remain replayable.
+        Reuse the same value only when retrying the same mutation. Each accepted queue change,
+        mode update or upload completion uses one slot for a 24-hour replay receipt. All API keys
+        and AI BOT share 256 slots per room, including unexpired upload reservations. Use queue.addBatch
+        to add up to 100 YouTube items in a single slot. When full, new mutations fail with HTTP 409
+        ROOM_STATE_CAPACITY_EXCEEDED. Existing receipts remain replayable. Wait for a receipt to expire.
       schema:
         type: string
         minLength: 16
@@ -1061,9 +1066,9 @@ components:
         reservation by default and never more than 60 minutes, so a retry never returns an expired URL.
         Inside that window, a retry with the same key and body returns the same reservation. After it, the
         key is no longer remembered and a resend creates a new reservation that holds its own room capacity;
-        an abandoned earlier reservation is released when it expires. The receipt shares the bounded mutation
-        ledger, so if a room exhausts it, a new reservation fails without being applied with
-        ROOM_STATE_CAPACITY_EXCEEDED.
+        an abandoned earlier reservation is released when it expires. All API keys and AI BOT share
+        256 slots per room for reservations, queue changes, mode updates and upload completions.
+        A full room ledger rejects new reservations with HTTP 409 ROOM_STATE_CAPACITY_EXCEEDED.
       schema:
         type: string
         minLength: 16
@@ -1426,7 +1431,7 @@ components:
             name: { type: string, minLength: 1, maxLength: 512 }
             title: { type: string, minLength: 1, maxLength: 512 }
             artist: { type: string, minLength: 1, maxLength: 512 }
-            thumbnail: { type: string, minLength: 1, maxLength: 512 }
+            thumbnail: { type: string, minLength: 1, maxLength: 2048 }
             addedBy: { $ref: '#/components/schemas/QueueItemAddedBy' }
             youtubeSubItemCount:
               type: integer
@@ -1447,7 +1452,7 @@ components:
             name: { type: string, minLength: 1, maxLength: 512 }
             title: { type: string, minLength: 1, maxLength: 512 }
             artist: { type: string, minLength: 1, maxLength: 512 }
-            thumbnail: { type: string, minLength: 1, maxLength: 512 }
+            thumbnail: { type: string, minLength: 1, maxLength: 2048 }
             byteLength: { type: integer, minimum: 1, maximum: 209715200 }
             addedBy: { $ref: '#/components/schemas/QueueItemAddedBy' }
     Room:
@@ -1733,6 +1738,18 @@ components:
         UNSUPPORTED_API_VERSION: { httpStatus: 400, retryable: false }
         UPLOAD_INCOMPLETE: { httpStatus: 409, retryable: true }
         UPLOAD_MISMATCH: { httpStatus: 409, retryable: false }
+    ServiceMaintenance:
+      type: object
+      additionalProperties: false
+      required: [error, maintenance, revision, activatedAt, settlesAt]
+      properties:
+        error:
+          type: string
+          enum: [SERVICE_MAINTENANCE, SERVICE_MAINTENANCE_STATUS_UNAVAILABLE]
+        maintenance: { const: true }
+        revision: { type: integer, minimum: 0 }
+        activatedAt: { type: [integer, 'null'], description: Activation time in Unix milliseconds when known. }
+        settlesAt: { type: [integer, 'null'], description: Propagation estimate in Unix milliseconds when known. }
     Error:
       type: object
       additionalProperties: false
@@ -1775,5 +1792,12 @@ components:
         Retry-After: { schema: { type: integer, minimum: 1 } }
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Unavailable:
-      description: API disabled, misconfigured, or temporarily unavailable.
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+      description: API disabled, misconfigured, temporarily unavailable or under service maintenance.
+      headers:
+        Retry-After: { schema: { type: integer, minimum: 1 } }
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Error'
+              - $ref: '#/components/schemas/ServiceMaintenance'

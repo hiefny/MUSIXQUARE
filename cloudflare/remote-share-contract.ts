@@ -10,3 +10,21 @@ export const remoteShareFormat = {
   requestPrefix: 'rs3_',
   actorPrefix: 'rsa_',
 } as const;
+
+// Both identifiers have the same base64url payload. Match their literal
+// prefixes separately so each side accepts exactly the same wire values.
+function matchesUploadId(value: unknown, prefix: string): value is string {
+  return (
+    typeof value === 'string' &&
+    value.startsWith(prefix) &&
+    /^[A-Za-z0-9_-]{43}$/.test(value.slice(prefix.length))
+  );
+}
+
+export function isRemoteShareActorId(value: unknown): value is string {
+  return matchesUploadId(value, remoteShareFormat.actorPrefix);
+}
+
+export function isRemoteShareRequestId(value: unknown): value is string {
+  return matchesUploadId(value, remoteShareFormat.requestPrefix);
+}

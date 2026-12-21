@@ -93,7 +93,7 @@ floor. Consequences for a release:
 
 ## API, protocol, and storage schemas
 
-OpenAPI `info.version`, URL majors such as `/v2`, frame versions, D1 schema
+OpenAPI `info.version`, HTTP API versions, frame versions, D1 schema
 revisions, and R2 object versions belong to their own wire or storage contract.
 They advance only when that contract changes. They never inherit the product
 version or service-worker cache epoch.
@@ -104,12 +104,20 @@ client and public Worker share this value. The Worker checks the private
 response before returning public fields. A caller can use `getCapabilities`
 to read the API version and available commands.
 
+The public Developer API keeps room paths under `/rooms/{roomCode}`. The
+[Developer catalog](../cloudflare/developer-api-catalog.ts) defines the
+`Musixquare-Version` header. The Node client, PRO CLI, MCP server and release
+checks pin the supported version. The default for requests without that header
+is fixed at 2. A new major must preserve the previous behavior for these
+callers during its support period. Unsupported values fail before dispatch.
+The deployment diagnostic headers identify Worker builds independently.
+
 Use the owning module when changing an internal format. Each side of the
 exchange reads the same definition.
 
 | Compatibility boundary | Definition |
 | --- | --- |
-| Public commands and room URL prefix | [Developer catalog](../cloudflare/developer-api-catalog.ts) |
+| Public commands, room URL prefix and version header | [Developer catalog](../cloudflare/developer-api-catalog.ts) |
 | Private service calls, projections and receipts | [Facade and room routes](../cloudflare/developer-api-internal.ts) |
 | Installed PRO client sessions and snapshots | [Session contract](../cloudflare/pro-room-session-contract.ts) |
 | Room record keys and schemas | [Room storage](../cloudflare/pro-room-storage.ts) |

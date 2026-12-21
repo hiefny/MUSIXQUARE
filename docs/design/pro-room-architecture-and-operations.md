@@ -1101,8 +1101,9 @@ dependency that is absent:
 The browser synchronizes master volume and all five effect groups through
 `/settings-sync`, whose writes require `effects.control`. The effects-only
 `/effects` endpoint of earlier Apps is gone since 2026-10-26 (404). Public
-Developer API `GET /v2/rooms/{roomCode}/effects` returns resource schema
-version 2 including `virtualTreble` in `data`. It requires no version header.
+Developer API `GET /rooms/{roomCode}/effects` includes `virtualTreble` in
+`data`. As with other room requests, `Musixquare-Version: 2` is optional and
+omission selects version 2. There is no separate effects version to select.
 The [V2 control guide](../control-api.md) covers the public routes, existing
 room keys and command receipts. The private facade keeps its independent
 contract. Effects live in the canonical v2 room core.

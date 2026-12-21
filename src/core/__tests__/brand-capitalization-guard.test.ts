@@ -17,6 +17,8 @@ describe('MUSIXQUARE brand-capitalization guard', () => {
     'musixquare!',
     '<title>Musixquare</title>',
     'A Musixquare-branded screen',
+    'Musixquare-Versioning',
+    'Musixquare-Version-preview',
     'A musixquare-branded screen',
     'A musixquare-app-branded screen',
     'A musixquare-theme-inspired screen',
@@ -35,6 +37,7 @@ describe('MUSIXQUARE brand-capitalization guard', () => {
     'const audience = "musixquare-remote-share-upload";',
     'const kind = "musixquare-approved-translations";',
     'X-Musixquare-Navigation-Source',
+    'Musixquare-Version: 2',
     'MusixquareServiceControl',
     '/\\bmusixquare\\b/iu; // brand-capitalization: allow-technical',
   ])('preserves canonical copy and fixed technical spellings: %s', (source) => {

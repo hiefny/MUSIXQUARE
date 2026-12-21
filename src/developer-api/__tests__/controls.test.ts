@@ -244,7 +244,7 @@ describe('PRO client safety and recovery', () => {
     const result = await mx.playback.next();
     expect(fetch).toHaveBeenCalledOnce();
     expect(fetch).toHaveBeenCalledWith(
-      'https://api.musixquare.com/v2/rooms/012345/commands/playback.next',
+      'https://api.musixquare.com/rooms/012345/commands/playback.next',
       expect.objectContaining({ method: 'POST', body: '{}', redirect: 'error' }),
     );
     expect(result).toMatchObject({
@@ -253,19 +253,27 @@ describe('PRO client safety and recovery', () => {
       error: { code: 'TRANSPORT_ERROR', retryable: false },
     });
     expect(JSON.stringify(result)).not.toContain(apiKey);
+    expect(fetch.mock.calls[0]?.[1].headers.get('Musixquare-Version')).toBe('2');
     expect(fetch.mock.calls[0]?.[1].headers.get('Idempotency-Key')).toBe(result.idempotencyKey);
   });
 
-  it('rejects mismatched responses even when the HTTP request succeeded', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(Response.json({ ok: true, command: 'queue.get', data: { items: [] } })),
-    );
-    await expect(createProClient(credentials).room.get()).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'INVALID_RESPONSE' },
-    });
-  });
+  it.each([
+    ['queue.get', '2'],
+    ['room.get', '3'],
+    ['room.get', null],
+  ] as const)(
+    'rejects a successful room response for command %s and version %s',
+    async (command, version) => {
+      const headers = new Headers();
+      if (version) headers.set('Musixquare-Version', version);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(Response.json({ ok: true, command, data: {} }, { headers })),
+      );
+      await expect(createProClient(credentials).room.get()).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'INVALID_RESPONSE' },
+      });
+    },
+  );
 });

@@ -58,7 +58,7 @@
     <section class="policy-hero">
       <h1>Developer API</h1>
       <p>Connect a server, bot, or integration to one MUSIXQUARE PRO room.</p>
-      <p class="policy-date">API version: v2 · Updated December 21, 2026</p>
+      <p class="policy-date">API version 2 · Updated December 22, 2026</p>
     </section>
 
     <article class="policy-doc">
@@ -70,7 +70,13 @@
           assigned scopes.
         </p>
         <p>Use this base URL for all room requests.</p>
-        <pre class="policy-code"><code>https://api.musixquare.com/v2</code></pre>
+        <pre class="policy-code"><code>https://api.musixquare.com</code></pre>
+        <p>
+          Room URLs stay the same across versions. For example, use
+          <code>GET /rooms/{roomCode}</code> to read a room.
+          The optional <code>Musixquare-Version: 2</code> header selects version 2 explicitly.
+          Requests without it stay on version 2.
+        </p>
         <p class="api-note">
           This is a server-to-server API. Calls made directly from browser pages are rejected. Keep the API key in a
           server environment variable, never in client-side JavaScript, an app bundle, a URL, or a public repository.
@@ -92,7 +98,7 @@ console.log(await mx.getState());</code></pre>
 
       <details class="policy-accordion" id="authentication">
         <summary class="policy-accordion__summary"><h2>2. Authentication</h2></summary>
-        <p>Send the room-bound key as a Bearer credential on every versioned request.</p>
+        <p>Send the room-bound key as a Bearer credential on every room request.</p>
         <pre class="policy-code"><code>Authorization: Bearer mxqr_live_&lt;key-id&gt;.&lt;secret&gt;</code></pre>
         <dl>
           <div>
@@ -144,7 +150,7 @@ console.log(await mx.getState());</code></pre>
           The following examples reuse <code>read</code> and <code>submit</code>.
           Save the idempotency key with each write before sending it, so a transport failure can be reconciled.
         </p>
-        <pre class="policy-code"><code>const baseUrl = 'https://api.musixquare.com/v2';
+        <pre class="policy-code"><code>const baseUrl = 'https://api.musixquare.com';
 const roomCode = process.env.MXQR_ROOM;
 const apiKey = process.env.MXQR_API_KEY;
 if (!/^0\d{5}$/.test(roomCode ?? '') || !apiKey) throw new Error('Check room and credentials');
@@ -153,7 +159,11 @@ async function request(path, init) {
   const response = await fetch(baseUrl + '/rooms/' + roomCode + path, {
     ...init,
     redirect: 'error',
-    headers: { Authorization: 'Bearer ' + apiKey, ...init.headers },
+    headers: {
+      Authorization: 'Bearer ' + apiKey,
+      'Musixquare-Version': '2',
+      ...init.headers,
+    },
   });
   const result = await response.json();
   if (!response.ok || !result.ok) throw new Error(result.error?.code ?? 'Request failed');
@@ -202,7 +212,7 @@ console.log((await read('/capabilities')).commands);</code></pre>
             <dd>
               Canonical full room-wide effect state, its revision, and last update time. This state remains available
               while the PRO room is sleeping. No extra effects version header is needed. The
-              response uses schema version 2 and includes <code>virtualTreble</code> with the other four effects.
+              response includes <code>virtualTreble</code> with the other four effects.
             </dd>
           </div>
           <div>
@@ -371,7 +381,7 @@ console.log(effectsCommand.commandId, effectsCommand.status);</code></pre>
             <dt>Virtual treble</dt>
             <dd>
               <code>enabled</code> is a boolean. Use <code>true</code> to turn the room-wide exciter on and
-              <code>false</code> to turn it off. Every effects read uses version 2 and includes this field.
+              <code>false</code> to turn it off. Every effects read includes this field.
             </dd>
           </div>
         </dl>
@@ -645,7 +655,8 @@ await Promise.all(workers);</code></pre>
         <summary class="policy-accordion__summary"><h2>10. Responses and Errors</h2></summary>
         <p>
           A successful room call returns <code>{"ok":true,"command":"…","data":{…}}</code>.
-          Each resource in <code>data</code> keeps its own schema version. JSON responses include
+          Successful room responses, including <code>304 Not Modified</code>, report the selected
+          version in <code>Musixquare-Version</code>. JSON responses include
           <code>X-Request-Id</code>. Keep that value when reporting a failure. Errors include a stable
           code, human-readable message, request ID and <code>retryable</code> flag.
         </p>
@@ -762,6 +773,10 @@ await Promise.all(workers);</code></pre>
             <dt><code>UNAUTHORIZED</code> &middot; 401 &middot; retryable: false</dt>
             <dd>The Bearer key is missing, malformed, expired, revoked, or unknown. Obtain a valid room-bound key.</dd>
           </div>
+          <div data-api-error-code="UNSUPPORTED_API_VERSION">
+            <dt><code>UNSUPPORTED_API_VERSION</code> &middot; 400 &middot; retryable: false</dt>
+            <dd>Send <code>Musixquare-Version: 2</code> once or omit the header. Empty, repeated and unsupported values are rejected before the command runs.</dd>
+          </div>
           <div data-api-error-code="UPLOAD_INCOMPLETE">
             <dt><code>UPLOAD_INCOMPLETE</code> &middot; 409 &middot; retryable: true</dt>
             <dd>The signed direct upload is not visible as complete yet. Honor <code>Retry-After</code>, then retry completion for the same reservation.</dd>
@@ -829,12 +844,17 @@ await Promise.all(workers);</code></pre>
       <details class="policy-accordion" id="compatibility-and-contact">
         <summary class="policy-accordion__summary"><h2>11. Compatibility and Contact</h2></summary>
         <p>
-          The public API now uses <code>v2</code>. Keep your existing valid room key. Update your client
-          to the new base URL and read successful results from <code>data</code>. Send changes to
+          Keep your existing valid room key. Remove the version prefix from room URLs and read successful
+          results from <code>data</code>. Send changes to
           <code>POST /rooms/{roomCode}/commands/{name}</code> with a JSON arguments object.
           Move the action name out of the old <code>type</code> field and omit the effects version header.
           Empty commands use <code>{}</code>. Confirm a queue clear explicitly. The previous public routes
           have been retired. Ignore new optional response fields you do not recognize.
+        </p>
+        <p>
+          The Node client, PRO CLI and PRO MCP server send the version header automatically.
+          A future breaking change will require an explicit version choice. New commands and optional
+          response fields can appear within a version.
         </p>
         <p>
           For API key issuance, revocation, or integration questions, contact

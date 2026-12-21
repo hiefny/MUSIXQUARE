@@ -45,6 +45,7 @@ const PUBLIC_ERROR_CONTRACT = [
   ['ROOM_SLEEPING', 409, false],
   ['ROOM_STATE_CAPACITY_EXCEEDED', 409, false],
   ['UNAUTHORIZED', 401, false],
+  ['UNSUPPORTED_API_VERSION', 400, false],
   ['UPLOAD_INCOMPLETE', 409, true],
   ['UPLOAD_MISMATCH', 409, false],
 ] as const;
@@ -80,8 +81,12 @@ describe('Developer API public documentation', () => {
         `<span class="api-method">${method}</span><span class="api-path">${path}</span>`,
       );
     }
-    expect(html).toContain('https://api.musixquare.com/v2');
-    expect(html).not.toContain('api.musixquare.com/v1');
+    expect(html).toContain('<code>https://api.musixquare.com</code>');
+    expect(html).toContain("const baseUrl = 'https://api.musixquare.com';");
+    expect(html).not.toMatch(/api\.musixquare\.com\/v\d+/);
+    expect(html).toContain("baseUrl + '/rooms/' + roomCode + path");
+    expect(html).toContain('<code>Musixquare-Version: 2</code>');
+    expect(html).toContain("'Musixquare-Version': '2'");
     expect(html).toContain('window.mx');
     expect(html).toContain('Keep your existing valid room key');
     expect(html).toContain('return result.data;');
@@ -109,10 +114,21 @@ describe('Developer API public documentation', () => {
   it('publishes an OpenAPI 3.1 contract for the same route surface', async () => {
     const spec = await readFile(OPENAPI_PATH, 'utf8');
     const paths = [...spec.matchAll(/^ {2}(\/\S+):$/gm)].map((m) => m[1]);
-    expect(paths.sort()).toEqual(['/health', ...endpoints.map((e) => '/v2' + e.path)].sort());
+    expect(paths.sort()).toEqual(['/health', ...endpoints.map((e) => e.path)].sort());
+    const health = spec.split('  /health:\n')[1]?.split(/^ {2}\//m)[0];
+    expect(health).not.toContain('ApiVersion');
+    expect(spec).toContain(
+      '    ApiVersion:\n      name: Musixquare-Version\n      in: header\n      required: false',
+    );
+    expect(spec).toContain("schema: { type: string, enum: ['2'], default: '2' }");
+    expect(spec).toContain("schema: { type: string, const: '2' }");
     for (const { path, method, name } of endpoints) {
-      const operation = spec.split('  /v2' + path + ':\n')[1]?.split(/^ {2}\/|^components:/m)[0];
+      const operation = spec.split('  ' + path + ':\n')[1]?.split(/^ {2}\/|^components:/m)[0];
       expect(operation).toContain('    ' + method.toLowerCase() + ':');
+      expect(operation?.match(/#\/components\/parameters\/ApiVersion'/g)).toHaveLength(1);
+      expect(operation).toContain(
+        "Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }",
+      );
       expect(operation).toContain('x-command: ' + name + '\n');
       expect(operation).toContain('required: [ok, command, data]');
       expect(operation).toContain('command: { const: ' + name + ' }');
@@ -216,7 +232,8 @@ describe('Developer API public documentation', () => {
     );
     expect(effects).toContain('Always includes virtualTreble');
     expect(effects).toContain('IfNoneMatch');
-    expect(effects).toContain("'304': { description: Representation is unchanged. }");
+    expect(effects).toContain("'304': { $ref: '#/components/responses/NotModified' }");
+    expect(spec).toContain('    NotModified:\n      description: Representation is unchanged.');
     expect(spec).toContain(
       'required: [mixPercent, decaySeconds, preDelaySeconds, lowCutPercent, highCutPercent]',
     );

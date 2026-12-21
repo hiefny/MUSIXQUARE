@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CONTROL_API_VERSION } from '../../control/protocol.ts';
 import { accountStorage } from '../../account/account-storage.ts';
-import { DEVELOPER_ROOMS_PREFIX } from '../../../cloudflare/developer-api-catalog.ts';
+import {
+  DEVELOPER_ROOMS_PREFIX,
+  apiVersionHeader,
+} from '../../../cloudflare/developer-api-catalog.ts';
 import {
   facadeRoutes,
   roomRoutes,
@@ -31,7 +34,8 @@ import { remoteShareFormat } from '../../../cloudflare/remote-share-contract.ts'
 describe('public controls and independent compatibility boundaries', () => {
   it('keeps the external API, projection payloads and command receipts independently versioned', () => {
     expect(CONTROL_API_VERSION).toBe(2);
-    expect(DEVELOPER_ROOMS_PREFIX).toBe('/v2/rooms/');
+    expect(DEVELOPER_ROOMS_PREFIX).toBe('/rooms/');
+    expect(apiVersionHeader).toEqual({ name: 'Musixquare-Version', value: '2', defaultValue: '2' });
     expect(projectionSchema).toEqual({
       room: 1,
       playback: 1,
@@ -88,6 +92,7 @@ describe('public controls and independent compatibility boundaries', () => {
     '/api/pro-room/v1/rooms/000001%2Fqueue',
     '/api/pro-room-alt/v1/rooms/000001',
     '/v2/rooms/000001',
+    '/rooms/000001',
   ])('does not route %s as an app session', (path) => {
     expect(matchProRoomFacade(path)).toBeNull();
   });

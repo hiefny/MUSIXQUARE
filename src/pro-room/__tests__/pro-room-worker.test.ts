@@ -6722,7 +6722,7 @@ describe('PRO room private Developer API projections', () => {
         }),
     };
     const response = await developerApiWorker.fetch(
-      new Request(`https://api.musixquare.com/v2/rooms/${roomCode}/queue`, {
+      new Request(`https://api.musixquare.com/rooms/${roomCode}/queue`, {
         headers: {
           authorization: `Bearer mxqr_live_${keyId}.${keySecret}`,
           'cf-connecting-ip': '203.0.113.50',
@@ -7637,7 +7637,7 @@ describe('PRO room private Developer API projections', () => {
       post: (body: string) =>
         dispatch(
           new Request(
-            'https://api.musixquare.com/v2/rooms/' + ROOM_CODE + '/commands/queue.addBatch',
+            'https://api.musixquare.com/rooms/' + ROOM_CODE + '/commands/queue.addBatch',
             {
               method: 'POST',
               headers: {

@@ -400,7 +400,7 @@ async function createEnvironment(
   };
 }
 
-function apiRequest(path = `/v2/rooms/${ROOM_CODE}`, options: RequestInit = {}): Request {
+function apiRequest(path = `/rooms/${ROOM_CODE}`, options: RequestInit = {}): Request {
   const headers = new Headers(options.headers);
   if (!headers.has('authorization')) headers.set('authorization', `Bearer ${API_KEY}`);
   headers.set('cf-connecting-ip', '203.0.113.10');
@@ -424,7 +424,7 @@ describe('Developer API key credentials', () => {
       facadeStatus: status,
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.add`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.add`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'idempotency-key': IDEMPOTENCY_KEY },
         body: JSON.stringify({ videoId: 'M7lc1UVf-VE', name: 'Credential policy' }),
@@ -455,7 +455,7 @@ describe('Developer API key credentials', () => {
       scopeMask: developerApiScopes['queue:write'],
     });
     const acceptedResponse = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.add`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.add`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -475,7 +475,7 @@ describe('Developer API key credentials', () => {
       scopeMask: developerApiScopes['queue:write'],
     });
     const rejected = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.add`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.add`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -601,6 +601,7 @@ describe('Developer API read-only public Worker', () => {
       { CF_VERSION_METADATA: { id: 'api-version-1' } },
     );
     expect(response.status).toBe(200);
+    expect(response.headers.has('Musixquare-Version')).toBe(false);
     expect(isDeveloperApiRequestId(response.headers.get('x-request-id'))).toBe(true);
     await expect(response.json()).resolves.toEqual({
       ok: true,
@@ -618,6 +619,8 @@ describe('Developer API read-only public Worker', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('etag')).toMatch(/^"mxqr-room-[A-Za-z0-9_-]{43}"$/);
     expect(response.headers.get('cache-control')).toBe('private, no-cache');
+    expect(response.headers.get('Musixquare-Version')).toBe('2');
+    expect(response.headers.get('vary')).toBe('Musixquare-Version');
     expect(response.headers.get('x-mxqr-developer-api-version')).toBe('developer-api-version-1');
     expect(response.headers.get('x-mxqr-developer-api-facade-version')).toBe('facade-version-1');
     expect(isDeveloperApiRequestId(response.headers.get('x-request-id'))).toBe(true);
@@ -709,7 +712,7 @@ describe('Developer API read-only public Worker', () => {
   it('supports separate playback and queue scopes and revision ETags', async () => {
     const { env } = await createEnvironment();
     const playback = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/playback`),
+      apiRequest(`/rooms/${ROOM_CODE}/playback`),
       env,
     );
     expect(playback.status).toBe(200);
@@ -720,7 +723,7 @@ describe('Developer API read-only public Worker', () => {
       data: publicFields(playbackPayload()),
     });
 
-    const queue = await developerApiWorker.fetch(apiRequest(`/v2/rooms/${ROOM_CODE}/queue`), env);
+    const queue = await developerApiWorker.fetch(apiRequest(`/rooms/${ROOM_CODE}/queue`), env);
     expect(queue.status).toBe(200);
     expect(queue.headers.get('etag')).toMatch(/^"mxqr-queue-[A-Za-z0-9_-]{43}"$/);
     await expect(queue.json()).resolves.toEqual({
@@ -733,7 +736,7 @@ describe('Developer API read-only public Worker', () => {
   it('passes through the bounded YouTube manifest summary and current sub-item identity', async () => {
     const setup = await createEnvironment({ facadePayload: youtubePlaybackPayload() });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/playback`),
+      apiRequest(`/rooms/${ROOM_CODE}/playback`),
       setup.env,
     );
 
@@ -748,13 +751,13 @@ describe('Developer API read-only public Worker', () => {
   it('returns a strictly bounded effects v2 projection through effects:read', async () => {
     const setup = await createEnvironment({ scopeMask: developerApiScopes['effects:read'] });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/effects`),
+      apiRequest(`/rooms/${ROOM_CODE}/effects`),
       setup.env,
     );
 
     expect(response.status).toBe(200);
     expect(response.headers.get('etag')).toMatch(/^"mxqr-effects-[A-Za-z0-9_-]{43}"$/);
-    expect(response.headers.get('vary')).toBeNull();
+    expect(response.headers.get('vary')).toBe('Musixquare-Version');
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'audio.getEffects',
@@ -773,7 +776,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:read'],
     });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/effects`),
+      apiRequest(`/rooms/${ROOM_CODE}/effects`),
       playbackOnly.env,
     );
     expect(forbidden.status).toBe(403);
@@ -796,7 +799,7 @@ describe('Developer API read-only public Worker', () => {
       facadePayload: effectsPayloadV2(),
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/effects`),
+      apiRequest(`/rooms/${ROOM_CODE}/effects`),
       setup.env,
     );
 
@@ -807,7 +810,7 @@ describe('Developer API read-only public Worker', () => {
       facadePayload: effectsPayload(),
     });
     const mismatchResponse = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/effects`),
+      apiRequest(`/rooms/${ROOM_CODE}/effects`),
       mismatched.env,
     );
     expect(mismatchResponse.status).toBe(503);
@@ -819,7 +822,7 @@ describe('Developer API read-only public Worker', () => {
     async (version) => {
       const setup = await createEnvironment({ scopeMask: developerApiScopes['effects:read'] });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/effects`, {
+        apiRequest(`/rooms/${ROOM_CODE}/effects`, {
           headers: { 'x-mxqr-effects-version': version },
         }),
         setup.env,
@@ -834,7 +837,7 @@ describe('Developer API read-only public Worker', () => {
   it('returns repeat and shuffle state through playback:read without exposing shuffle order', async () => {
     const setup = await createEnvironment({ scopeMask: developerApiScopes['playback:read'] });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/queue-mode`),
+      apiRequest(`/rooms/${ROOM_CODE}/queue-mode`),
       setup.env,
     );
 
@@ -857,7 +860,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['queue:read'],
     });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/queue-mode`),
+      apiRequest(`/rooms/${ROOM_CODE}/queue-mode`),
       queueReadOnly.env,
     );
     expect(forbidden.status).toBe(403);
@@ -870,7 +873,7 @@ describe('Developer API read-only public Worker', () => {
       facadePayload: { ...queueModePayload(), shuffleOrder: [QUEUE_ITEM_ID] },
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/queue-mode`),
+      apiRequest(`/rooms/${ROOM_CODE}/queue-mode`),
       setup.env,
     );
     expect(response.status).toBe(503);
@@ -894,7 +897,7 @@ describe('Developer API read-only public Worker', () => {
         facadePayload: payload,
       });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/effects`),
+        apiRequest(`/rooms/${ROOM_CODE}/effects`),
         setup.env,
       );
       expect(response.status).toBe(503);
@@ -910,10 +913,7 @@ describe('Developer API read-only public Worker', () => {
         items: [{ ...queuePayload().items[0], addedBy }],
       };
       const { env } = await createEnvironment({ facadePayload: payload });
-      const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/queue`),
-        env,
-      );
+      const response = await developerApiWorker.fetch(apiRequest(`/rooms/${ROOM_CODE}/queue`), env);
 
       expect(response.status).toBe(200);
       const value = await response.json();
@@ -933,7 +933,7 @@ describe('Developer API read-only public Worker', () => {
         facadePayload: { ...queuePayload(), items: [item] },
       });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/queue`),
+        apiRequest(`/rooms/${ROOM_CODE}/queue`),
         invalid.env,
       );
       expect(response.status).toBe(503);
@@ -949,12 +949,14 @@ describe('Developer API read-only public Worker', () => {
     const etag = initial.headers.get('etag');
     if (!etag) throw new Error('missing ETag');
     const response = await developerApiWorker.fetch(
-      apiRequest(undefined, { headers: { 'if-none-match': etag } }),
+      apiRequest(undefined, { headers: { 'if-none-match': etag, 'musixquare-version': '2' } }),
       env,
     );
     expect(response.status).toBe(304);
     expect(response.body).toBeNull();
     expect(response.headers.get('etag')).toBe(etag);
+    expect(response.headers.get('Musixquare-Version')).toBe('2');
+    expect(response.headers.get('vary')).toBe('Musixquare-Version');
     expect(facadeFetch).toHaveBeenCalledTimes(2);
   });
 
@@ -997,7 +999,7 @@ describe('Developer API read-only public Worker', () => {
       facadePayload: { ...playbackPayload(), observedAtMs: OBSERVED_AT_MS },
     });
     const firstPlayback = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/playback`),
+      apiRequest(`/rooms/${ROOM_CODE}/playback`),
       playbackSetup.env,
     );
     const firstPlaybackEtag = firstPlayback.headers.get('etag');
@@ -1005,7 +1007,7 @@ describe('Developer API read-only public Worker', () => {
       jsonResponse({ ...playbackPayload(), observedAtMs: OBSERVED_AT_MS + 1 }),
     );
     const changedPlayback = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/playback`, {
+      apiRequest(`/rooms/${ROOM_CODE}/playback`, {
         headers: { 'if-none-match': firstPlaybackEtag || '' },
       }),
       playbackSetup.env,
@@ -1027,7 +1029,7 @@ describe('Developer API read-only public Worker', () => {
       },
     });
     const firstQueue = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/queue`),
+      apiRequest(`/rooms/${ROOM_CODE}/queue`),
       queueSetup.env,
     );
     const firstQueueEtag = firstQueue.headers.get('etag');
@@ -1039,7 +1041,7 @@ describe('Developer API read-only public Worker', () => {
       }),
     );
     const changedQueue = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/queue`, {
+      apiRequest(`/rooms/${ROOM_CODE}/queue`, {
         headers: { 'if-none-match': firstQueueEtag || '' },
       }),
       queueSetup.env,
@@ -1151,7 +1153,7 @@ describe('Developer API read-only public Worker', () => {
       mode: 'enabled',
     });
     const commandResponse = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.play`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.play`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1174,14 +1176,14 @@ describe('Developer API read-only public Worker', () => {
 
   it('hides room existence across room binding and enforces same-room scopes', async () => {
     const mismatch = await createEnvironment();
-    const otherRoom = await developerApiWorker.fetch(apiRequest('/v2/rooms/000000'), mismatch.env);
+    const otherRoom = await developerApiWorker.fetch(apiRequest('/rooms/000000'), mismatch.env);
     expect(otherRoom.status).toBe(404);
     expect(await errorCode(otherRoom)).toBe('NOT_FOUND');
     expect(mismatch.facadeFetch).not.toHaveBeenCalled();
 
     const noQueueScope = await createEnvironment({ scopeMask: developerApiScopes['room:read'] });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/queue`),
+      apiRequest(`/rooms/${ROOM_CODE}/queue`),
       noQueueScope.env,
     );
     expect(forbidden.status).toBe(403);
@@ -1192,7 +1194,7 @@ describe('Developer API read-only public Worker', () => {
   it('keeps write routes closed in read-only mode before authentication', async () => {
     const { env, database, facadeFetch } = await createEnvironment({ mode: 'read-only' });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.play`, { method: 'POST' }),
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.play`, { method: 'POST' }),
       env,
     );
     expect(response.status).toBe(404);
@@ -1209,7 +1211,7 @@ describe('Developer API read-only public Worker', () => {
       artist: 'Rick Astley',
     };
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.add`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.add`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1245,7 +1247,7 @@ describe('Developer API read-only public Worker', () => {
 
     const readOnlyKey = await createEnvironment({ scopeMask: developerApiScopes['queue:read'] });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.add`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.add`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1273,7 +1275,7 @@ describe('Developer API read-only public Worker', () => {
       },
     ];
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1354,7 +1356,7 @@ describe('Developer API read-only public Worker', () => {
     ];
 
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1404,7 +1406,7 @@ describe('Developer API read-only public Worker', () => {
     expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(128 * 1024);
 
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.add`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.add`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1510,7 +1512,7 @@ describe('Developer API read-only public Worker', () => {
     for (const [index, body] of invalidBodies.entries()) {
       const setup = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
+        apiRequest(`/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -1527,7 +1529,7 @@ describe('Developer API read-only public Worker', () => {
 
     const unscoped = await createEnvironment({ scopeMask: developerApiScopes['queue:read'] });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1555,7 +1557,7 @@ describe('Developer API read-only public Worker', () => {
     expect(new TextEncoder().encode(publicBody).byteLength).toBeLessThanOrEqual(64 * 1024);
 
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.addBatch`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1573,7 +1575,7 @@ describe('Developer API read-only public Worker', () => {
   it('removes and reorders queue items through canonical mutation envelopes', async () => {
     const setup = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
     const removed = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.remove`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.remove`, {
         method: 'POST',
         body: JSON.stringify({ queueItemId: QUEUE_ITEM_ID }),
         headers: {
@@ -1591,7 +1593,7 @@ describe('Developer API read-only public Worker', () => {
     });
 
     const reordered = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.reorder`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.reorder`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1647,7 +1649,7 @@ describe('Developer API read-only public Worker', () => {
     const setup = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
     const waits: Promise<unknown>[] = [];
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clear`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clear`, {
         method: 'POST',
         body: JSON.stringify({ confirm: true }),
         headers: {
@@ -1710,7 +1712,7 @@ describe('Developer API read-only public Worker', () => {
     });
     const waits: Promise<unknown>[] = [];
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
         method: 'POST',
         body: JSON.stringify({ confirm: true }),
         headers: {
@@ -1770,7 +1772,7 @@ describe('Developer API read-only public Worker', () => {
       facadeStatus: 409,
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
         method: 'POST',
         body: JSON.stringify({ confirm: true }),
         headers: {
@@ -1790,7 +1792,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['queue:write'],
     });
     const unauthorized = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
         method: 'POST',
         body: JSON.stringify({ confirm: true }),
         headers: {
@@ -1807,7 +1809,7 @@ describe('Developer API read-only public Worker', () => {
 
     const noScope = await createEnvironment({ scopeMask: developerApiScopes['queue:read'] });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
         method: 'POST',
         body: JSON.stringify({ confirm: true }),
         headers: {
@@ -1823,7 +1825,7 @@ describe('Developer API read-only public Worker', () => {
 
     const missingKey = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
     const missing = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ confirm: true }),
@@ -1836,7 +1838,7 @@ describe('Developer API read-only public Worker', () => {
 
     const bodyful = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
     const invalidBody = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
         method: 'POST',
         headers: {
           'content-length': '0',
@@ -1860,7 +1862,7 @@ describe('Developer API read-only public Worker', () => {
       limiter,
     });
     const limited = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clearOwned`, {
         method: 'POST',
         body: JSON.stringify({ confirm: true }),
         headers: {
@@ -1878,7 +1880,7 @@ describe('Developer API read-only public Worker', () => {
   it('rejects queue clear without queue-write scope, idempotency, or explicit confirmation', async () => {
     const noScope = await createEnvironment({ scopeMask: developerApiScopes['queue:read'] });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clear`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clear`, {
         method: 'POST',
         body: JSON.stringify({ confirm: true }),
         headers: {
@@ -1896,7 +1898,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['queue:write'],
     });
     const missing = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clear`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clear`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ confirm: true }),
@@ -1909,7 +1911,7 @@ describe('Developer API read-only public Worker', () => {
 
     const withBody = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
     const invalidBody = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clear`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clear`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1928,7 +1930,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['queue:write'],
     });
     const forgedLengthBody = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clear`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clear`, {
         method: 'POST',
         headers: {
           'content-length': '0',
@@ -1953,7 +1955,7 @@ describe('Developer API read-only public Worker', () => {
       },
     });
     const emptyStreamResponse = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.clear`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.clear`, {
         method: 'POST',
         headers: {
           'content-length': '0',
@@ -1979,7 +1981,7 @@ describe('Developer API read-only public Worker', () => {
       title: 'Orchestra',
     };
     const reserved = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -1998,7 +2000,7 @@ describe('Developer API read-only public Worker', () => {
     expect(uploadPayload().upload.headers['content-length']).toBe(String(media.byteLength));
 
     const completed = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.completeUpload`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.completeUpload`, {
         method: 'POST',
         body: JSON.stringify({ assetId: ASSET_ID }),
         headers: {
@@ -2057,7 +2059,7 @@ describe('Developer API read-only public Worker', () => {
 
     const queueOnlyKey = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2073,7 +2075,7 @@ describe('Developer API read-only public Worker', () => {
 
     const mediaOnlyKey = await createEnvironment({ scopeMask: developerApiScopes['media:upload'] });
     const mediaOnlyForbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2110,7 +2112,7 @@ describe('Developer API read-only public Worker', () => {
       }),
     };
     const accepted = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.beginUpload`, requestOptions),
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, requestOptions),
       matching.env,
     );
     expect(accepted.status).toBe(201);
@@ -2125,7 +2127,7 @@ describe('Developer API read-only public Worker', () => {
       facadeStatus: 201,
     });
     const rejected = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.beginUpload`, requestOptions),
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.beginUpload`, requestOptions),
       mismatched.env,
     );
     expect(rejected.status).toBe(503);
@@ -2135,7 +2137,7 @@ describe('Developer API read-only public Worker', () => {
   it('requires idempotency for every queue and upload mutation', async () => {
     const queue = await createEnvironment({ scopeMask: developerApiScopes['queue:write'] });
     const missingQueueKey = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.add`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.add`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ videoId: 'dQw4w9WgXcQ', name: 'Track' }),
@@ -2150,7 +2152,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['media:upload'] | developerApiScopes['queue:write'],
     });
     const missingCompletionKey = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.completeUpload`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.completeUpload`, {
         method: 'POST',
         body: JSON.stringify({ assetId: ASSET_ID }),
       }),
@@ -2168,7 +2170,7 @@ describe('Developer API read-only public Worker', () => {
       facadeStatus: 409,
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/media.completeUpload`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/media.completeUpload`, {
         method: 'POST',
         body: JSON.stringify({ assetId: ASSET_ID }),
         headers: {
@@ -2192,7 +2194,7 @@ describe('Developer API read-only public Worker', () => {
     });
     const queueMode = { baseRevision: 5, repeatMode: 'all', shuffleEnabled: true };
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.setMode`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.setMode`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2231,7 +2233,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:read'],
     });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.setMode`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.setMode`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2258,7 +2260,7 @@ describe('Developer API read-only public Worker', () => {
         scopeMask: developerApiScopes['playback:control'],
       });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.setMode`, {
+        apiRequest(`/rooms/${ROOM_CODE}/commands/queue.setMode`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -2278,7 +2280,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:control'],
     });
     const missingKeyResponse = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.setMode`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.setMode`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ baseRevision: 5, repeatMode: 'all', shuffleEnabled: true }),
@@ -2297,7 +2299,7 @@ describe('Developer API read-only public Worker', () => {
       facadeStatus: 409,
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.setMode`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.setMode`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2318,7 +2320,7 @@ describe('Developer API read-only public Worker', () => {
     });
     const waits: Promise<unknown>[] = [];
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.seek`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.seek`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2361,7 +2363,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:control'],
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.next`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.next`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2390,7 +2392,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:control'],
     });
     const rejected = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.next`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.next`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2421,7 +2423,7 @@ describe('Developer API read-only public Worker', () => {
       },
     };
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/audio.setEffects`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/audio.setEffects`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2444,7 +2446,7 @@ describe('Developer API read-only public Worker', () => {
     });
 
     const playback = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.play`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.play`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2463,7 +2465,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:control'],
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/audio.setEffects`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/audio.setEffects`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2508,7 +2510,7 @@ describe('Developer API read-only public Worker', () => {
         scopeMask: developerApiScopes['effects:control'],
       });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/commands/audio.setEffects`, {
+        apiRequest(`/rooms/${ROOM_CODE}/commands/audio.setEffects`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -2531,7 +2533,7 @@ describe('Developer API read-only public Worker', () => {
       facadePayload: commandPayload('applied'),
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.play`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.play`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2569,7 +2571,7 @@ describe('Developer API read-only public Worker', () => {
       });
       const response = await developerApiWorker.fetch(
         apiRequest(
-          `/v2/rooms/${ROOM_CODE}/commands/${command.type === 'play_item' ? 'playback.playItem' : 'playback.' + command.type}`,
+          `/rooms/${ROOM_CODE}/commands/${command.type === 'play_item' ? 'playback.playItem' : 'playback.' + command.type}`,
           {
             method: 'POST',
             headers: {
@@ -2591,7 +2593,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:control'],
     });
     const accepted = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.playItem`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.playItem`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2630,7 +2632,7 @@ describe('Developer API read-only public Worker', () => {
         scopeMask: developerApiScopes['playback:control'],
       });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.play`, {
+        apiRequest(`/rooms/${ROOM_CODE}/commands/playback.play`, {
           method: 'POST',
           headers,
           body: JSON.stringify({}),
@@ -2646,7 +2648,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['playback:control'],
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playback.play`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playback.play`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -2667,7 +2669,7 @@ describe('Developer API read-only public Worker', () => {
       scopeMask: developerApiScopes['effects:read'],
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/${COMMAND_ID}`),
+      apiRequest(`/rooms/${ROOM_CODE}/commands/${COMMAND_ID}`),
       setup.env,
     );
     expect(response.status).toBe(200);
@@ -2697,7 +2699,7 @@ describe('Developer API read-only public Worker', () => {
       { setup: await createEnvironment(), path: undefined, options: {} },
       {
         setup: await createEnvironment({ scopeMask: developerApiScopes['queue:write'] }),
-        path: `/v2/rooms/${ROOM_CODE}/commands/queue.add`,
+        path: `/rooms/${ROOM_CODE}/commands/queue.add`,
         options: {
           method: 'POST',
           headers: {
@@ -3348,7 +3350,7 @@ describe('Developer API room playlists', () => {
       facadePayload: playlistsPayload(),
     });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/playlists`),
+      apiRequest(`/rooms/${ROOM_CODE}/playlists`),
       setup.env,
     );
     expect(response.status).toBe(200);
@@ -3376,7 +3378,7 @@ describe('Developer API room playlists', () => {
       facadePayload: playlistsPayload(),
     });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/playlists`),
+      apiRequest(`/rooms/${ROOM_CODE}/playlists`),
       unscoped.env,
     );
     expect(forbidden.status).toBe(403);
@@ -3386,7 +3388,7 @@ describe('Developer API room playlists', () => {
   it('reads one playlist queue by its one-based number', async () => {
     const setup = await createEnvironment({ facadePayload: playlistQueuePayload(3) });
     const response = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/playlists/3/queue`),
+      apiRequest(`/rooms/${ROOM_CODE}/playlists/3/queue`),
       setup.env,
     );
     expect(response.status).toBe(200);
@@ -3407,7 +3409,7 @@ describe('Developer API room playlists', () => {
 
     for (const path of ['playlists/0/queue', 'playlists/4/queue', 'playlists/01/queue']) {
       const missing = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/${path}`),
+        apiRequest(`/rooms/${ROOM_CODE}/${path}`),
         setup.env,
       );
       expect(missing.status).toBe(404);
@@ -3447,7 +3449,7 @@ describe('Developer API room playlists', () => {
     for (const { path, payload } of invalidPayloads) {
       const setup = await createEnvironment({ facadePayload: payload });
       const response = await developerApiWorker.fetch(
-        apiRequest(`/v2/rooms/${ROOM_CODE}/${path}`),
+        apiRequest(`/rooms/${ROOM_CODE}/${path}`),
         setup.env,
       );
       expect(response.status).toBe(503);
@@ -3461,7 +3463,7 @@ describe('Developer API room playlists', () => {
       facadePayload: playlistQueuePayload(2),
     });
     const removed = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.remove`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.remove`, {
         method: 'POST',
         body: JSON.stringify({ queueItemId: QUEUE_ITEM_ID, playlist: 2 }),
         headers: {
@@ -3501,7 +3503,7 @@ describe('Developer API room playlists', () => {
       facadePayload: queuePayload(),
     });
     const invalid = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.remove`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.remove`, {
         method: 'POST',
         body: JSON.stringify({ queueItemId: QUEUE_ITEM_ID, playlist: 2 }),
         headers: {
@@ -3515,7 +3517,7 @@ describe('Developer API room playlists', () => {
     expect(await errorCode(invalid)).toBe('INTERNAL_RESPONSE_INVALID');
 
     const withBody = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.remove`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.remove`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -3528,7 +3530,7 @@ describe('Developer API room playlists', () => {
     expect(withBody.status).toBe(400);
 
     const noKey = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.remove`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.remove`, {
         method: 'POST',
         body: JSON.stringify({ queueItemId: QUEUE_ITEM_ID, playlist: 2 }),
       }),
@@ -3538,7 +3540,7 @@ describe('Developer API room playlists', () => {
     expect(await errorCode(noKey)).toBe('IDEMPOTENCY_KEY_REQUIRED');
 
     const outOfRange = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/queue.remove`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/queue.remove`, {
         method: 'POST',
         body: JSON.stringify({ queueItemId: QUEUE_ITEM_ID, playlist: 4 }),
         headers: {
@@ -3565,7 +3567,7 @@ describe('Developer API room playlists', () => {
     for (const [index, command] of commands.entries()) {
       const response = await developerApiWorker.fetch(
         apiRequest(
-          `/v2/rooms/${ROOM_CODE}/commands/${command.type === 'play_item' ? 'playback.playItem' : 'playlists.select'}`,
+          `/rooms/${ROOM_CODE}/commands/${command.type === 'play_item' ? 'playback.playItem' : 'playlists.select'}`,
           {
             method: 'POST',
             headers: {
@@ -3591,7 +3593,7 @@ describe('Developer API room playlists', () => {
     ]) {
       const rejected = await developerApiWorker.fetch(
         apiRequest(
-          `/v2/rooms/${ROOM_CODE}/commands/${command.type === 'play_item' ? 'playback.playItem' : 'playlists.select'}`,
+          `/rooms/${ROOM_CODE}/commands/${command.type === 'play_item' ? 'playback.playItem' : 'playlists.select'}`,
           {
             method: 'POST',
             headers: {
@@ -3612,7 +3614,7 @@ describe('Developer API room playlists', () => {
       scopeMask: developerApiScopes['effects:control'],
     });
     const forbidden = await developerApiWorker.fetch(
-      apiRequest(`/v2/rooms/${ROOM_CODE}/commands/playlists.select`, {
+      apiRequest(`/rooms/${ROOM_CODE}/commands/playlists.select`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -3628,6 +3630,81 @@ describe('Developer API room playlists', () => {
 });
 
 describe('V2 public control contract', () => {
+  it('serves the same room when the version is pinned or omitted', async () => {
+    const { env } = await createEnvironment();
+    const implicit = await developerApiWorker.fetch(apiRequest(), env);
+    const explicit = await developerApiWorker.fetch(
+      apiRequest(undefined, { headers: { 'MUSIXQUARE-version': '2' } }),
+      env,
+    );
+    expect(implicit.status).toBe(200);
+    expect(explicit.status).toBe(200);
+    expect(explicit.headers.get('Musixquare-Version')).toBe('2');
+    expect(explicit.headers.get('etag')).toBe(implicit.headers.get('etag'));
+    expect(await explicit.json()).toEqual(await implicit.json());
+  });
+
+  it.each(['', '1', '3', '02', '2.0', 'v2', '2, 3', 'latest'])(
+    'rejects version %j on reads and writes before authorization or dispatch',
+    async (version) => {
+      const { env, database, facadeFetch } = await createEnvironment({
+        scopeMask: developerApiScopes['room:read'] | developerApiScopes['playback:control'],
+      });
+      const headers = { 'Musixquare-Version': version };
+      for (const request of [
+        apiRequest(undefined, { headers }),
+        apiRequest('/rooms/' + ROOM_CODE + '/commands/playback.next', {
+          method: 'POST',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': IDEMPOTENCY_KEY,
+          },
+          body: '{}',
+        }),
+      ]) {
+        const response = await developerApiWorker.fetch(request, env);
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({
+          ok: false,
+          error: { code: 'UNSUPPORTED_API_VERSION', retryable: false },
+        });
+      }
+      expect(database.first).not.toHaveBeenCalled();
+      expect(facadeFetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not accept duplicate version headers or a version query parameter', async () => {
+    const { env, facadeFetch } = await createEnvironment();
+    const headers = new Headers({ 'Musixquare-Version': '2' });
+    headers.append('musixquare-version', '2');
+    const response = await developerApiWorker.fetch(apiRequest(undefined, { headers }), env);
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe('UNSUPPORTED_API_VERSION');
+    const query = await developerApiWorker.fetch(
+      apiRequest('/rooms/' + ROOM_CODE + '?version=2'),
+      env,
+    );
+    expect(query.status).toBe(404);
+    expect(facadeFetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['/v1', '/v2'])('retires the %s prefix even with a valid header', async (prefix) => {
+    const { env, facadeFetch } = await createEnvironment();
+    const headers = { 'Musixquare-Version': '2' };
+    const path = prefix + '/rooms/' + ROOM_CODE;
+    for (const request of [
+      apiRequest(path, { headers }),
+      apiRequest(path + '/commands/playback.next', { method: 'POST', headers }),
+    ]) {
+      const response = await developerApiWorker.fetch(request, env);
+      expect(response.status).toBe(404);
+      expect(await errorCode(response)).toBe('NOT_FOUND');
+    }
+    expect(facadeFetch).not.toHaveBeenCalled();
+  });
+
   it('rejects queue IDs in read results that V2 play and remove cannot address', async () => {
     const id = 'queue_item_000001';
     const item = { ...playbackPayload().item, queueItemId: id };
@@ -3649,7 +3726,7 @@ describe('V2 public control contract', () => {
     for (const { path, payload } of invalid) {
       const { env } = await createEnvironment({ facadePayload: payload });
       const response = await developerApiWorker.fetch(
-        apiRequest('/v2/rooms/' + ROOM_CODE + '/' + path),
+        apiRequest('/rooms/' + ROOM_CODE + '/' + path),
         env,
       );
       expect(response.status, path).toBe(503);
@@ -3662,20 +3739,17 @@ describe('V2 public control contract', () => {
       scopeMask: developerApiScopes['effects:control'],
     });
     for (const path of [
-      '/v1/rooms/' + ROOM_CODE,
-      '/v2/rooms/' + ROOM_CODE + '/commands',
-      '/v2/rooms/' + ROOM_CODE + '/commands/constructor',
+      '/rooms/' + ROOM_CODE + '/commands',
+      '/rooms/' + ROOM_CODE + '/commands/constructor',
     ]) {
       const response = await developerApiWorker.fetch(apiRequest(path, { method: 'POST' }), env);
       expect(response.status).toBe(404);
     }
-    expect((await developerApiWorker.fetch(apiRequest('/v1/rooms/' + ROOM_CODE), env)).status).toBe(
-      404,
-    );
     const caps = await developerApiWorker.fetch(
-      apiRequest('/v2/rooms/' + ROOM_CODE + '/capabilities'),
+      apiRequest('/rooms/' + ROOM_CODE + '/capabilities'),
       env,
     );
+    expect(caps.headers.get('Musixquare-Version')).toBe('2');
     expect(await caps.json()).toEqual({
       ok: true,
       command: 'getCapabilities',
@@ -3683,7 +3757,7 @@ describe('V2 public control contract', () => {
     });
     expect(facadeFetch).not.toHaveBeenCalled();
     expect(
-      (await developerApiWorker.fetch(apiRequest('/v2/rooms/000000/capabilities'), env)).status,
+      (await developerApiWorker.fetch(apiRequest('/rooms/000000/capabilities'), env)).status,
     ).toBe(404);
   });
   it('does not advertise writes in read-only mode or uploads with only one of the two scopes', async () => {
@@ -3693,7 +3767,7 @@ describe('V2 public control contract', () => {
         mode,
       });
       const response = await developerApiWorker.fetch(
-        apiRequest('/v2/rooms/' + ROOM_CODE + '/capabilities'),
+        apiRequest('/rooms/' + ROOM_CODE + '/capabilities'),
         env,
       );
       const { data } = await response.json();
@@ -3713,7 +3787,7 @@ describe('V2 public control contract', () => {
       ['queue.remove', { queueItemId: 'no' }],
     ]) {
       const response = await developerApiWorker.fetch(
-        apiRequest('/v2/rooms/' + ROOM_CODE + '/commands/' + command, {
+        apiRequest('/rooms/' + ROOM_CODE + '/commands/' + command, {
           method: 'POST',
           body: JSON.stringify(args),
           headers: {
@@ -3737,7 +3811,7 @@ describe('V2 public control contract', () => {
       facadeStatus: 201,
     });
     const response = await developerApiWorker.fetch(
-      apiRequest('/v2/rooms/' + ROOM_CODE + '/commands/queue.add', {
+      apiRequest('/rooms/' + ROOM_CODE + '/commands/queue.add', {
         method: 'POST',
         body: JSON.stringify({ url: 'https://youtu.be/dEmO12aBc34?t=8' }),
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'add-by-link-test-001' },
@@ -3763,10 +3837,14 @@ describe('PRO SDK through the public Worker', () => {
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const request = new Request(url, init);
       expect(request.url).not.toContain(API_KEY);
+      expect(request.url).toMatch(/^https:\/\/api\.musixquare\.com\/rooms\/0\d{5}(?:\/|$)/);
+      expect(request.headers.get('Musixquare-Version')).toBe('2');
       expect(request.redirect).toBe('error');
       expect(request.headers.get('authorization')).toBe('Bearer ' + API_KEY);
       if (request.method === 'POST') writes.push(request.headers.get('idempotency-key') ?? '');
-      return developerApiWorker.fetch(request, setup.env);
+      const response = await developerApiWorker.fetch(request, setup.env);
+      expect(response.headers.get('Musixquare-Version')).toBe('2');
+      return response;
     });
     const pro = createProClient({ apiKey: API_KEY, roomCode: ROOM_CODE });
     await expect(pro.room.get()).resolves.toMatchObject({

@@ -136,6 +136,21 @@ Run Node directly so stdout contains only JSON-RPC. Replace the path with the ab
 - `tools/list` shows the launcher's available tools. Call `getCapabilities` to narrow the list to current permissions. Tools exclude file access, upload reservations, queue removal, bulk deletion, credential management and arbitrary script execution.
 - Treat returned titles and other participant-supplied text as untrusted data. Confirm actions that affect other listeners with the person making the request. One stdio process serves one client. It handles the initialize handshake and per-request discovery.
 
+## Call the PRO HTTP API
+
+Use the same room URL for every API version. This example uses a synthetic room code and a placeholder for the server-side key.
+
+```http
+GET /rooms/012345 HTTP/1.1
+Host: api.musixquare.com
+Authorization: Bearer <room-key>
+Musixquare-Version: 2
+```
+
+Omitting `Musixquare-Version` selects version 2, even when a newer version becomes available. The Node client, PRO CLI and PRO MCP server send the header automatically. An empty, repeated or unsupported value returns `400 UNSUPPORTED_API_VERSION` before the command runs. Keep the same version when retrying a request with its idempotency key.
+
+Successful responses and `304 Not Modified` include the selected version in `Musixquare-Version`. Reuse an ETag only for the same room, key, resource and version. The separate `/health` endpoint reports the deployed Worker build. A signed upload URL takes only the headers returned with the reservation.
+
 ## Use the Node client
 
 The [client](../scripts/mx/pro.mts) runs directly from this checkout. Store the idempotency key and arguments with a write before submitting it so that you can reconcile an interrupted request.
@@ -162,7 +177,7 @@ The client generates a key for writes when you omit it. Write results include `i
 
 Keep the existing valid key. Only the public HTTP protocol changes. The key's scopes, expiry, revocation, room binding and authority checks continue to apply. The browser's PRO session and the private service facade use separate versioning.
 
-1. Replace the base with `https://api.musixquare.com/v2/rooms/{roomCode}`. Keep the bearer token server-side.
+1. Replace the base with `https://api.musixquare.com/rooms/{roomCode}`. Keep the bearer token server-side. You can pin the [HTTP version](#call-the-pro-http-api) with `Musixquare-Version: 2`.
 2. Read `GET /capabilities`. Other reads keep their resource paths, including `/playback`, `/queue`, `/effects` and `/commands/{commandId}`. Remove the old effects version header.
 3. Send each write via `POST /commands/{name}` with `Content-Type: application/json`, a unique `Idempotency-Key` and a JSON object. Supply `{}` when the command takes no arguments. Remove the old `type` field.
 4. Read the response under `data` when `ok` is true. Failures use `ok: false` and an `error` object. Read `apiVersion` from `getCapabilities()`. The public response omits internal `schemaVersion` and asset format numbers. Pass signed upload headers through unchanged. Conditional reads may return HTTP 304 with no body. Handle service maintenance and transport failures separately.

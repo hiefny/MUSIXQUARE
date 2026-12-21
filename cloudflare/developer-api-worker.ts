@@ -22,6 +22,7 @@ import {
 import {
   DEVELOPER_ROOMS_PREFIX,
   actions,
+  apiVersionHeader,
   reads,
   isAction,
   isRead,
@@ -283,6 +284,7 @@ const ERROR_MESSAGES = Object.freeze({
   RATE_LIMITED: 'Too many requests. Try again later.',
   ROOM_SLEEPING: 'The room is sleeping and cannot accept playback commands.',
   UNAUTHORIZED: 'A valid Developer API key is required.',
+  UNSUPPORTED_API_VERSION: `Send a single ${apiVersionHeader.name} header with the value ${apiVersionHeader.value}.`,
 });
 
 const encoder = new TextEncoder();
@@ -2296,6 +2298,9 @@ async function handleApiRequest(
   }
   const route = parseRoute(request.method, url);
   if (!route) return errorResponse('NOT_FOUND', 404, requestId);
+  const version = request.headers.get(apiVersionHeader.name) ?? apiVersionHeader.defaultValue;
+  if (version !== apiVersionHeader.value)
+    return errorResponse('UNSUPPORTED_API_VERSION', 400, requestId);
   // V2 always serves the full effects projection.
   if (request.headers.has('x-mxqr-effects-version'))
     return errorResponse('INVALID_REQUEST', 400, requestId);
@@ -2341,12 +2346,11 @@ async function handleApiRequest(
             ? await authenticatedMediaUploadCompleteLimit(env, principal)
             : await authenticatedReadLimit(env, principal);
   if (!limiter) return errorResponse('BACKEND_UNAVAILABLE', 503, requestId, { retryable: true });
-  const limiterHeaders = rateHeaders(limiter);
   if (!limiter.allowed) {
     return errorResponse('RATE_LIMITED', 429, requestId, {
       retryable: true,
       headers: {
-        ...limiterHeaders,
+        ...rateHeaders(limiter),
         'retry-after': String(Math.max(1, limiter.retryAfterSeconds)),
       },
     });
@@ -2359,6 +2363,11 @@ async function handleApiRequest(
     return errorResponse('FORBIDDEN', 403, requestId);
   }
 
+  const successHeaders = {
+    ...rateHeaders(limiter),
+    [apiVersionHeader.name]: version,
+    vary: apiVersionHeader.name,
+  };
   const success = (data: JsonRecord) => ({
     ok: true,
     command: route.command,
@@ -2369,7 +2378,7 @@ async function handleApiRequest(
       success(describePermissions(principal.scopeMask, mode === 'read-only')),
       200,
       requestId,
-      limiterHeaders,
+      successHeaders,
     );
   }
   if (route.kind !== 'read' && route.kind !== 'command-status' && route.kind !== 'command-create') {
@@ -2605,7 +2614,7 @@ async function handleApiRequest(
       expectedStatus,
       auditAtMs,
     );
-    return jsonResponse(success(facade.payload), expectedStatus, requestId, limiterHeaders);
+    return jsonResponse(success(facade.payload), expectedStatus, requestId, successHeaders);
   }
 
   if (route.kind === 'command-create') {
@@ -2697,7 +2706,7 @@ async function handleApiRequest(
       202,
       auditAtMs,
     );
-    return jsonResponse(success(facade.payload), 202, requestId, limiterHeaders);
+    return jsonResponse(success(facade.payload), 202, requestId, successHeaders);
   }
 
   if (route.kind === 'command-status') {
@@ -2729,7 +2738,7 @@ async function handleApiRequest(
       success(facade.payload),
       200,
       requestId,
-      limiterHeaders,
+      successHeaders,
       'private, no-cache',
     );
   }
@@ -2758,7 +2767,7 @@ async function handleApiRequest(
   const versionHeaders = dataPlaneVersionHeaders(env, facade.facadeWorkerVersionId);
   if (ifNoneMatch !== null && ifNoneMatchMatches(ifNoneMatch, etag)) {
     return emptyResponse(304, requestId, {
-      ...limiterHeaders,
+      ...successHeaders,
       ...versionHeaders,
       etag,
     });
@@ -2767,7 +2776,7 @@ async function handleApiRequest(
     payload,
     200,
     requestId,
-    { ...limiterHeaders, ...versionHeaders, etag },
+    { ...successHeaders, ...versionHeaders, etag },
     'private, no-cache',
   );
 }

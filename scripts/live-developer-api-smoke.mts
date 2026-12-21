@@ -2,7 +2,7 @@
 
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DEVELOPER_ROOMS_PREFIX } from '../cloudflare/developer-api-catalog.ts';
+import { DEVELOPER_ROOMS_PREFIX, apiVersionHeader } from '../cloudflare/developer-api-catalog.ts';
 
 const API_ORIGIN = 'https://api.musixquare.com';
 // Cloudflare can report a 100% deployment before every custom-domain edge
@@ -101,7 +101,14 @@ function authorizationHeaders(apiKey: string, extra?: HeadersInit): Headers {
   const headers = new Headers(extra);
   headers.set('Accept', 'application/json');
   headers.set('Authorization', `Bearer ${apiKey}`);
+  headers.set(apiVersionHeader.name, apiVersionHeader.value);
   return headers;
+}
+
+function assertControlVersion(response: Response): void {
+  if (response.headers.get(apiVersionHeader.name) !== apiVersionHeader.value) {
+    throw new Error(`Developer API expected ${apiVersionHeader.name}: ${apiVersionHeader.value}`);
+  }
 }
 
 async function apiJson(
@@ -387,7 +394,7 @@ export async function assertDeveloperApiCanary(
   if (!/^mxqr_live_[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{43}$/.test(apiKey)) {
     throw new Error('MXQR_DEVELOPER_API_SMOKE_KEY has an invalid format');
   }
-  const authorization = `Bearer ${apiKey}`;
+  const headers = authorizationHeaders(apiKey);
   let roomEtag = '';
   let room: JsonObject | null = null;
   let playback: JsonObject | null = null;
@@ -402,11 +409,6 @@ export async function assertDeveloperApiCanary(
     '/effects': 'audio.getEffects',
     '/queue-mode': 'queue.getMode',
   })) {
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-      Authorization: authorization,
-    };
-
     const attemptDelays = suffix ? [0] : retryDelaysMs;
     let response = null;
     let payload = null;
@@ -474,6 +476,7 @@ export async function assertDeveloperApiCanary(
         `Developer API /room smoke remained unavailable after ${attemptDelays.length} attempts: ${lastRetryableFailure || '<unknown>'}`,
       );
     }
+    assertControlVersion(response);
     payload = unwrapControlResult(payload, command);
     assertNoPrivateFields(payload, `Developer API ${suffix || '/room'} smoke`);
     if (!isJsonObject(payload) || payload.roomCode !== roomCode) {
@@ -498,20 +501,17 @@ export async function assertDeveloperApiCanary(
   if (!queueMode) throw new Error('Developer API queue-mode response was not observed');
   const notModified = await fetchWithTimeout(`${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${roomCode}`, {
     cache: 'no-store',
-    headers: {
-      Accept: 'application/json',
-      Authorization: authorization,
-      'If-None-Match': roomEtag,
-    },
+    headers: authorizationHeaders(apiKey, { 'If-None-Match': roomEtag }),
   });
   if (notModified.status !== 304 || notModified.body !== null) {
     throw new Error(`Developer API ETag smoke returned HTTP ${notModified.status}`);
   }
+  assertControlVersion(notModified);
   const browserOrigin = await fetchWithTimeout(
     `${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${roomCode}`,
     {
       cache: 'no-store',
-      headers: { Authorization: authorization, Origin: 'https://example.invalid' },
+      headers: authorizationHeaders(apiKey, { Origin: 'https://example.invalid' }),
     },
   );
   if (browserOrigin.status !== 403 || browserOrigin.headers.has('access-control-allow-origin')) {
@@ -520,7 +520,7 @@ export async function assertDeveloperApiCanary(
   const otherRoom = roomCode === '000000' ? '000001' : '000000';
   const mismatch = await fetchWithTimeout(`${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${otherRoom}`, {
     cache: 'no-store',
-    headers: { Authorization: authorization },
+    headers,
   });
   if (mismatch.status !== 404) throw new Error('Developer API room binding smoke failed');
 

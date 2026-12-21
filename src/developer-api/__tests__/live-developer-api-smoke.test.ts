@@ -54,7 +54,9 @@ function json(value: unknown, status = 200, headers: HeadersInit = {}) {
 }
 
 function success(command: string, data: unknown, status = 200, headers: HeadersInit = {}) {
-  return json({ ok: true, command, data }, status, headers);
+  const responseHeaders = new Headers(headers);
+  responseHeaders.set('Musixquare-Version', '2');
+  return json({ ok: true, command, data }, status, responseHeaders);
 }
 function apiError(code: string, status = 503, retryable = true) {
   return json(
@@ -221,6 +223,24 @@ describe('Developer API live canary smoke', () => {
     expect(malformedFetch).toHaveBeenCalledOnce();
   });
 
+  it('stops before writes if the Worker build matches but the control version differs', async () => {
+    const fetchRoom = vi.fn(async () =>
+      json({ ok: true, command: 'room.get', data: roomProjection() }, 200, {
+        ...VERSION_HEADERS,
+        'Musixquare-Version': '3',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchRoom);
+    await expect(
+      assertDeveloperApiCanary(API_KEY, ROOM, {
+        expectedWorkerVersion: WORKER_VERSION,
+        expectedFacadeVersion: FACADE_VERSION,
+        retryDelaysMs: [0],
+      }),
+    ).rejects.toThrow('Musixquare-Version: 2');
+    expect(fetchRoom).toHaveBeenCalledOnce();
+  });
+
   it('rejects a room response carrying the internal projection version', async () => {
     const fetchRoom = vi.fn(async () =>
       success('room.get', { ...roomProjection(), schemaVersion: 1 }, 200, VERSION_HEADERS),
@@ -305,23 +325,26 @@ describe('Developer API live canary smoke', () => {
             const body = init.body as Uint8Array;
             uploadBytes = body.byteLength;
             expect(method).toBe('PUT');
+            expect(new Headers(init.headers).has('Musixquare-Version')).toBe(false);
+            expect(new Headers(init.headers).has('Authorization')).toBe(false);
             expect(new Headers(init.headers).get('content-length')).toBe('46');
             return new Response(null, { status: 200 });
           }
 
-          if (url.pathname === `/v2/rooms/${OTHER_ROOM}`) {
+          expect(new Headers(init.headers).get('Musixquare-Version')).toBe('2');
+          if (url.pathname === `/rooms/${OTHER_ROOM}`) {
             return new Response(null, { status: 404 });
           }
-          if (url.pathname === `/v2/rooms/${ROOM}` && new Headers(init.headers).has('origin')) {
+          if (url.pathname === `/rooms/${ROOM}` && new Headers(init.headers).has('origin')) {
             return new Response(null, { status: 403 });
           }
           if (
-            url.pathname === `/v2/rooms/${ROOM}` &&
+            url.pathname === `/rooms/${ROOM}` &&
             new Headers(init.headers).get('if-none-match') === '"room-etag"'
           ) {
-            return new Response(null, { status: 304 });
+            return new Response(null, { status: 304, headers: { 'Musixquare-Version': '2' } });
           }
-          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}`) {
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}`) {
             roomReadAttempts += 1;
             if (convergenceMode === 'mixed' && roomReadAttempts === 2) {
               throw new TypeError('simulated edge reset');
@@ -355,7 +378,7 @@ describe('Developer API live canary smoke', () => {
               ...VERSION_HEADERS,
             });
           }
-          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/playback`) {
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/playback`) {
             return success('playback.get', {
               view: 'playback',
               roomCode: ROOM,
@@ -368,10 +391,10 @@ describe('Developer API live canary smoke', () => {
               item: null,
             });
           }
-          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/queue`) {
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/queue`) {
             return success('queue.get', queue(currentYouTubeItems(), youtubePresent ? 2 : 1));
           }
-          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/effects`) {
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/effects`) {
             expect(new Headers(init.headers).has('x-mxqr-effects-version')).toBe(false);
             return success(
               'audio.getEffects',
@@ -400,7 +423,7 @@ describe('Developer API live canary smoke', () => {
               },
             );
           }
-          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/queue-mode`) {
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/queue-mode`) {
             return success(
               'queue.getMode',
               {
@@ -416,7 +439,7 @@ describe('Developer API live canary smoke', () => {
               { ETag: '"queue-mode-etag"' },
             );
           }
-          if (method === 'POST' && url.pathname === `/v2/rooms/${ROOM}/commands/queue.add`) {
+          if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/queue.add`) {
             youtubePresent = true;
             youtubeName = JSON.parse(String(init.body)).name;
             competingPresent = completionMode === 'youtube-concurrent';
@@ -426,7 +449,7 @@ describe('Developer API live canary smoke', () => {
               return new Response('{"committed":', { status: 201 });
             return success('queue.add', queue(currentYouTubeItems(), 2), 201);
           }
-          if (method === 'POST' && url.pathname === `/v2/rooms/${ROOM}/commands/queue.reorder`) {
+          if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/queue.reorder`) {
             expect(youtubePresent).toBe(true);
             expect(JSON.parse(String(init.body)).queueItemIds).toEqual(
               currentYouTubeItems().map((item) => item.queueItemId),
@@ -435,16 +458,13 @@ describe('Developer API live canary smoke', () => {
           }
           if (
             method === 'POST' &&
-            url.pathname === `/v2/rooms/${ROOM}/commands/queue.remove` &&
+            url.pathname === `/rooms/${ROOM}/commands/queue.remove` &&
             JSON.parse(String(init.body)).queueItemId === YOUTUBE_ITEM_ID
           ) {
             youtubePresent = false;
             return success('queue.remove', queue(currentYouTubeItems(), 4));
           }
-          if (
-            method === 'POST' &&
-            url.pathname === `/v2/rooms/${ROOM}/commands/media.beginUpload`
-          ) {
+          if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/media.beginUpload`) {
             return success(
               'media.beginUpload',
               {
@@ -466,7 +486,7 @@ describe('Developer API live canary smoke', () => {
           }
           if (
             method === 'POST' &&
-            url.pathname === `/v2/rooms/${ROOM}/commands/media.completeUpload` &&
+            url.pathname === `/rooms/${ROOM}/commands/media.completeUpload` &&
             JSON.parse(String(init.body)).assetId === ASSET_ID
           ) {
             audioPresent = true;
@@ -504,7 +524,7 @@ describe('Developer API live canary smoke', () => {
           }
           if (
             method === 'POST' &&
-            url.pathname === `/v2/rooms/${ROOM}/commands/queue.remove` &&
+            url.pathname === `/rooms/${ROOM}/commands/queue.remove` &&
             JSON.parse(String(init.body)).queueItemId === AUDIO_ITEM_ID
           ) {
             audioPresent = false;
@@ -537,17 +557,17 @@ describe('Developer API live canary smoke', () => {
       expect(youtubePresent).toBe(false);
       expect(competingPresent).toBe(completionMode === 'youtube-concurrent');
       expect(audioPresent).toBe(false);
-      expect(calls).toContain(`GET https://api.musixquare.com/v2/rooms/${ROOM}/effects`);
+      expect(calls).toContain(`GET https://api.musixquare.com/rooms/${ROOM}/effects`);
       expect(
-        calls.filter((call) => call === `GET https://api.musixquare.com/v2/rooms/${ROOM}/effects`),
+        calls.filter((call) => call === `GET https://api.musixquare.com/rooms/${ROOM}/effects`),
       ).toHaveLength(1);
-      expect(calls).toContain(`GET https://api.musixquare.com/v2/rooms/${ROOM}/queue-mode`);
+      expect(calls).toContain(`GET https://api.musixquare.com/rooms/${ROOM}/queue-mode`);
       if (!youtubeFailed) expect(calls).toContain('PUT https://storage.example/upload');
       const mutationCalls = calls.filter((call) => /^(?:POST|PUT|DELETE) /u.test(call));
       expect(mutationCalls.length).toBeGreaterThan(0);
       expect(new Set(mutationCalls).size).toBe(mutationCalls.length);
       expect(calls.at(-1)).toBe(
-        `POST https://api.musixquare.com/v2/rooms/${ROOM}/commands/queue.remove/${youtubeFailed ? YOUTUBE_ITEM_ID : AUDIO_ITEM_ID}`,
+        `POST https://api.musixquare.com/rooms/${ROOM}/commands/queue.remove/${youtubeFailed ? YOUTUBE_ITEM_ID : AUDIO_ITEM_ID}`,
       );
     },
   );

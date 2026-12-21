@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   DEVELOPER_ROOMS_PREFIX,
+  apiVersionHeader,
   isAction,
   isRead,
   reads,
@@ -45,7 +46,13 @@ function readPath(name: keyof typeof reads, params: Parameters): string | null {
 
 function decode(name: string, response: Response, value: unknown): ControlResult {
   if (record(value)) {
-    if (response.ok && value.ok === true && value.command === name && record(value.data)) {
+    if (
+      response.ok &&
+      response.headers.get(apiVersionHeader.name) === apiVersionHeader.value &&
+      value.ok === true &&
+      value.command === name &&
+      record(value.data)
+    ) {
       return { ok: true, command: name, data: value.data };
     }
     const error = value.error;
@@ -90,7 +97,11 @@ export function createProClient({ roomCode, apiKey }: ProOptions) {
     if (!record(params)) return failure('INVALID_REQUEST', 'Expected named arguments.');
     const path = isRead(name) ? readPath(name, params) : '/commands/' + name;
     if (path === null) return failure('INVALID_REQUEST', 'Invalid read parameters.');
-    const headers = new Headers({ authorization: 'Bearer ' + apiKey, accept: 'application/json' });
+    const headers = new Headers({
+      authorization: 'Bearer ' + apiKey,
+      accept: 'application/json',
+      [apiVersionHeader.name]: apiVersionHeader.value,
+    });
     const init: RequestInit = { method: 'GET', headers, redirect: 'error', cache: 'no-store' };
     if (options.signal) init.signal = options.signal;
     let idempotencyKey: string | undefined;

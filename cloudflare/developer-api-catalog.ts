@@ -1,6 +1,13 @@
 import { CONTROL_API_VERSION } from '../src/control/protocol.ts';
 
-export const DEVELOPER_ROOMS_PREFIX = `/v${CONTROL_API_VERSION}/rooms/`;
+export const DEVELOPER_ROOMS_PREFIX = '/rooms/';
+
+export const apiVersionHeader = {
+  name: 'Musixquare-Version',
+  value: String(CONTROL_API_VERSION),
+  // Keep unpinned clients on 2. A new major needs an explicit compatibility decision.
+  defaultValue: '2' satisfies `${typeof CONTROL_API_VERSION}`,
+} as const;
 
 /** Public control vocabulary. No credentials, UI imports or transport state. */
 export const reads = {

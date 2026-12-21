@@ -76,11 +76,11 @@ function playbackPayload() {
     revision: 3,
     playlistRevision: 4,
     state: 'playing',
-    queueItemId: 'queue_item_000001',
+    queueItemId: QUEUE_ITEM_ID,
     positionSeconds: 12.5,
     observedAtMs: OBSERVED_AT_MS,
     item: {
-      queueItemId: 'queue_item_000001',
+      queueItemId: QUEUE_ITEM_ID,
       kind: 'audio',
       name: 'Orchestra.flac',
       addedBy: 'participant',
@@ -120,7 +120,7 @@ function queuePayload() {
     view: 'queue',
     roomCode: ROOM_CODE,
     playlistRevision: 4,
-    currentQueueItemId: 'queue_item_000001',
+    currentQueueItemId: QUEUE_ITEM_ID,
     items: [playbackPayload().item],
   };
 }
@@ -995,7 +995,7 @@ describe('Developer API read-only public Worker', () => {
     expect(changedPlayback.headers.get('etag')).not.toBe(firstPlaybackEtag);
 
     const secondQueueItem = {
-      queueItemId: 'queue_item_000002',
+      queueItemId: '123e4567-e89b-42d3-a456-426614174001',
       kind: 'youtube',
       name: 'Second item',
       addedBy: 'participant',
@@ -1015,7 +1015,7 @@ describe('Developer API read-only public Worker', () => {
     queueSetup.env.DEVELOPER_API_FACADE.fetch = vi.fn(async () =>
       jsonResponse({
         ...queuePayload(),
-        currentQueueItemId: 'queue_item_000001',
+        currentQueueItemId: QUEUE_ITEM_ID,
         items: [...queuePayload().items, secondQueueItem],
       }),
     );
@@ -3308,7 +3308,7 @@ describe('Developer API room playlists', () => {
       playlist,
       active,
       playlistRevision: 4,
-      currentQueueItemId: active ? 'queue_item_000001' : null,
+      currentQueueItemId: active ? QUEUE_ITEM_ID : null,
       items: [playbackPayload().item],
     };
   }
@@ -3418,7 +3418,7 @@ describe('Developer API room playlists', () => {
         },
       },
       { path: 'playlists/3/queue', payload: { ...queue, playlist: 2 } },
-      { path: 'playlists/3/queue', payload: { ...queue, currentQueueItemId: 'queue_item_000001' } },
+      { path: 'playlists/3/queue', payload: { ...queue, currentQueueItemId: QUEUE_ITEM_ID } },
       { path: 'playlists/3/queue', payload: { ...queue, view: 'queue' } },
       { path: 'playlists/3/queue', payload: queuePayload() },
     ];
@@ -3606,6 +3606,35 @@ describe('Developer API room playlists', () => {
 });
 
 describe('V2 public control contract', () => {
+  it('rejects queue IDs in read results that V2 play and remove cannot address', async () => {
+    const id = 'queue_item_000001';
+    const item = { ...playbackPayload().item, queueItemId: id };
+    const invalid = [
+      { path: 'playback', payload: { ...playbackPayload(), queueItemId: id, item } },
+      { path: 'queue', payload: { ...queuePayload(), currentQueueItemId: null, items: [item] } },
+      {
+        path: 'playlists/3/queue',
+        payload: {
+          ...queuePayload(),
+          view: 'playlist-queue',
+          playlist: 3,
+          active: true,
+          currentQueueItemId: id,
+          items: [item],
+        },
+      },
+    ];
+    for (const { path, payload } of invalid) {
+      const { env } = await createEnvironment({ facadePayload: payload });
+      const response = await developerApiWorker.fetch(
+        apiRequest('/v2/rooms/' + ROOM_CODE + '/' + path),
+        env,
+      );
+      expect(response.status, path).toBe(503);
+      expect(await errorCode(response)).toBe('INTERNAL_RESPONSE_INVALID');
+    }
+  });
+
   it('keeps the existing key verifier and exposes only permitted commands, never the old API', async () => {
     const { env, facadeFetch } = await createEnvironment({
       scopeMask: developerApiScopes['effects:control'],

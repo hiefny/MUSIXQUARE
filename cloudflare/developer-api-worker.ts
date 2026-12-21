@@ -1324,7 +1324,7 @@ function validQueueItem(value: unknown): value is QueueItem {
       ['title', 'artist', 'thumbnail', 'byteLength', 'youtubeSubItemCount', 'youtubeEntrySubIndex'],
     ) ||
     typeof value.queueItemId !== 'string' ||
-    !/^[A-Za-z0-9_-]{16,128}$/.test(value.queueItemId) ||
+    !QUEUE_ITEM_UUID_RE.test(value.queueItemId) ||
     (value.kind !== 'youtube' && value.kind !== 'audio') ||
     boundedString(value.name, 512) === null
   ) {
@@ -1432,8 +1432,7 @@ function validateFacadePayload(
       !isFiniteNonNegative(value.positionSeconds) ||
       !isSafeNonNegativeInteger(value.observedAtMs) ||
       (value.queueItemId !== null &&
-        (typeof value.queueItemId !== 'string' ||
-          !/^[A-Za-z0-9_-]{16,128}$/.test(value.queueItemId))) ||
+        (typeof value.queueItemId !== 'string' || !QUEUE_ITEM_UUID_RE.test(value.queueItemId))) ||
       (value.item !== null && !validQueueItem(value.item)) ||
       (value.item === null) !== (value.queueItemId === null) ||
       (value.item && value.item.queueItemId !== value.queueItemId) ||
@@ -1465,7 +1464,7 @@ function validateFacadePayload(
       !isSafeNonNegativeInteger(value.playlistRevision) ||
       (value.currentQueueItemId !== null &&
         (typeof value.currentQueueItemId !== 'string' ||
-          !/^[A-Za-z0-9_-]{16,128}$/.test(value.currentQueueItemId))) ||
+          !QUEUE_ITEM_UUID_RE.test(value.currentQueueItemId))) ||
       !Array.isArray(value.items) ||
       value.items.length > 1_000 ||
       !value.items.every(validQueueItem) ||
@@ -1519,7 +1518,7 @@ function validateFacadePayload(
       (value.currentQueueItemId !== null &&
         (!value.active ||
           typeof value.currentQueueItemId !== 'string' ||
-          !/^[A-Za-z0-9_-]{16,128}$/.test(value.currentQueueItemId))) ||
+          !QUEUE_ITEM_UUID_RE.test(value.currentQueueItemId))) ||
       !Array.isArray(value.items) ||
       value.items.length > 1_000 ||
       !value.items.every(validQueueItem) ||

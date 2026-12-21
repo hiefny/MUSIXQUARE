@@ -48,6 +48,8 @@ await controls.getState();
 
 Browser results such as `accepted` acknowledge dispatch. Check the room, queue or playback snapshot to verify completion. A first file may remain `pending` until you press play. Use `controlReady` to determine whether the play control is available. Audio output can still require a gesture. A repeated play or pause that already matches the current state returns `unchanged`. Repeating `next` or `queue.add` is a new operation.
 
+When comparing effect percentages, allow for floating-point rounding. For example, a 14% reverb mix can read back as `14.000000000000002`. A check such as `Math.abs(mixPercent - 14) < 1e-9` avoids sending a second write for the same setting.
+
 ## Command reference
 
 `mx.invoke('playback.seek', { positionSeconds: 30 })` and `mx.playback.seek(30)` issue the same command. The terminal accepts dotted names or a group and a verb. Each transport checks the current room, capability and arguments on every call. The permissions snapshot can change. Unavailable media or a pending transition can still prevent a permitted operation.

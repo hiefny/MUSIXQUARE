@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Log, LogLevel, Miniflare } from 'miniflare';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SERVICE_CONTROL_SHARED_READ_MAX_MS } from '../../../cloudflare/service-maintenance.ts';
+import { localWorkerdPort } from './helpers/local-workerd-port.ts';
 
 // Exercise the shipped handlers in actual workerd request contexts. A service
 // binding stands in for slow D1/control I/O; these are not native D1 tests.
@@ -79,6 +80,7 @@ async function harness(owned = true, options: { frontControl?: boolean } = {}) {
   });
   runtime = new Miniflare(
     convertV4MiniflareOptions({
+      port: await localWorkerdPort(),
       log: new Log(LogLevel.NONE),
       workers: [
         {
@@ -257,6 +259,7 @@ async function roomHarness() {
   });
   runtime = new Miniflare(
     convertV4MiniflareOptions({
+      port: await localWorkerdPort(),
       log: new Log(LogLevel.NONE),
       workers: [
         {

@@ -1,6 +1,16 @@
 // Resource owner: RO-07, RO-08, RO-53 (signaling broadcast delivery, asset
 // duration reads and the browser receipt ledger; see
 // docs/design/resource-ownership-registry.md).
+import { roomServiceRoutes, SIGNALING_BROADCAST_PATH } from './room-service-routes.ts';
+import { PRO_SIGNALING_TICKET_VERSION, PRO_SIGNALING_TICKET_KIND } from './signaling-transport.ts';
+import { roomStorage } from './pro-room-storage.ts';
+import { proSessionSchema, proRoomPath, proRoomCodeFromPath } from './pro-room-session-contract.ts';
+import {
+  roomRoutes,
+  projectionSchema,
+  receiptSchema,
+  INITIAL_MEDIA_ASSET_VERSION,
+} from './developer-api-internal.ts';
 import {
   ACCOUNT_ASSERTION_AUDIENCE_PRO_ROOM,
   ACCOUNT_ASSERTION_HEADER,
@@ -34,8 +44,6 @@ import {
   playlistItemsAt,
   PRO_ROOM_PLAYLIST_SLOT_COUNT,
   referencedPlaylistAssetIds,
-  slotItemStorageKey,
-  STORAGE_V2_SLOTS_KEY,
   storedPlaylistSlots,
   summarizePlaylistSlots,
   swapActivePlaylist,
@@ -917,7 +925,7 @@ interface InMemoryCheckpoint {
   persistedSlotItemSignatures: Map<string, string>;
   persistedSlotsSignature: string | null;
   persistedPresenceLastSeenAtMs: Map<string, number>;
-  hasV2Persistence: boolean;
+  hasPersistedCore: boolean;
   heartbeatDurabilityDirty: boolean;
   lastHeartbeatDurabilityPersistedAtMs: number | null;
   heartbeatFlushGeneration: number;
@@ -950,7 +958,7 @@ interface SessionAdmissionThrottle {
   entries: Map<string, RateLimitRecord>;
 }
 
-interface StoredV2Envelope {
+interface StoredRoomEnvelope {
   schemaVersion: number;
   core: Omit<ProRoomState, 'playlist'>;
   playlistOrder: string[];
@@ -1145,13 +1153,8 @@ function exactInternalRoomGeneration(request: Request, payload: unknown) {
     : null;
 }
 
-// PRO snapshot schemaVersion (publicSnapshot), not the storage schema below.
-const SCHEMA_VERSION = 2;
 // Keep the bounded core and playlist rows in separate keys so a large queue
 // cannot crowd media completion metadata out of the Durable Object record.
-const STORAGE_V2_CORE_KEY = 'pro-room:v2:core';
-const STORAGE_V2_PLAYLIST_PREFIX = 'pro-room:v2:playlist:';
-const STORAGE_V2_SCHEMA_VERSION = 2;
 const ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
 const ASSET_MAX_BYTES = 200 * 1024 * 1024;
 const DEVELOPER_YOUTUBE_BATCH_MAX_ITEMS = 100;
@@ -1430,6 +1433,9 @@ const PLAYBACK_TRANSITION_ID_RE = /^transition_[A-Za-z0-9_-]{22}$/;
 const OWNER_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 // The wire version of the `pro-queue-addition` hint. Its bounded first-track
 // title is an optional field of version 1.
+const SESSION_FINGERPRINT_PURPOSE = 'session-create-fingerprint:v1';
+const SESSION_CREATION_PURPOSE = 'session-create:v1';
+const OPAQUE_CREDENTIAL_MARKER = 'v1';
 const QUEUE_ADDITION_HINT_VERSION = 1;
 const DEVELOPER_COMMAND_TTL_MS = 30 * 1000;
 const DEVELOPER_COMMAND_MAX_ATTEMPTS = 3;
@@ -1827,20 +1833,25 @@ async function createProSignalingTicket(payload: unknown, secret: string) {
   return `${encoded}.${await hmacBase64Url(secret, encoded)}`;
 }
 
+async function signOpaqueCredential(secret: string, value: string) {
+  const body = `${OPAQUE_CREDENTIAL_MARKER}.${value}`;
+  return `${body}.${await hmacBase64Url(secret, body)}`;
+}
+
 async function createOpaqueCredential(secret: string) {
-  const random = randomToken(32);
-  return `v1.${random}.${await hmacBase64Url(secret, `v1.${random}`)}`;
+  return signOpaqueCredential(secret, randomToken(32));
 }
 
 async function createDeterministicOpaqueCredential(secret: string, context: string) {
   const deterministic = await hmacBase64Url(secret, `pro-room-credential\u0000${context}`);
-  return `v1.${deterministic}.${await hmacBase64Url(secret, `v1.${deterministic}`)}`;
+  return signOpaqueCredential(secret, deterministic);
 }
 
 async function verifyOpaqueCredential(token: string, secret: string) {
   if (!token || typeof secret !== 'string' || secret.length < 32) return false;
   const parts = token.split('.');
-  if (parts.length !== 3 || parts[0] !== 'v1' || !parts[1] || !parts[2]) return false;
+  if (parts.length !== 3 || parts[0] !== OPAQUE_CREDENTIAL_MARKER || !parts[1] || !parts[2])
+    return false;
   return constantTimeEqual(await hmacBase64Url(secret, `${parts[0]}.${parts[1]}`), parts[2]);
 }
 
@@ -1993,7 +2004,7 @@ function initialRoomState(
   roomGeneration = INITIAL_PRO_ROOM_GENERATION,
 ): ProRoomState {
   return {
-    v: 1,
+    v: roomStorage.stateSchema,
     roomCode,
     roomGeneration,
     provisioned,
@@ -2483,7 +2494,7 @@ function publicSnapshot(room: ProRoomState, session: RoomSession | null = null) 
   // shape. The entry policy and the playlist summaries come from the same room
   // state as the playlist they describe.
   return {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: proSessionSchema.snapshot,
     roomCode: room.roomCode,
     status: room.status,
     passwordRequired: room.passwordRequired,
@@ -2550,12 +2561,10 @@ function developerProjection(
   projection: unknown,
   nowMs: number,
   requesterKeyId: string | undefined,
-  effectsVersion = 1,
 ) {
-  void effectsVersion;
   if (projection === 'room') {
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema.room,
       view: 'room',
       roomCode: room.roomCode,
       status: room.status,
@@ -2587,7 +2596,7 @@ function developerProjection(
       );
     }
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema.playback,
       view: 'playback',
       roomCode: room.roomCode,
       revision: room.playback.revision,
@@ -2603,7 +2612,7 @@ function developerProjection(
   }
   if (projection === 'queue') {
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema.queue,
       view: 'queue',
       roomCode: room.roomCode,
       playlistRevision: room.playlistRevision,
@@ -2616,7 +2625,7 @@ function developerProjection(
   if (projection === 'playlists') {
     const summary = summarizePlaylistSlots(room.playlist, room.playlistSlots);
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema.playlists,
       view: 'playlists',
       roomCode: room.roomCode,
       playlistRevision: room.playlistRevision,
@@ -2636,7 +2645,7 @@ function developerProjection(
 function developerPlaylistQueue(room: ProRoomState, slot: number, requesterKeyId?: string) {
   const active = slot === (room.playlistSlots?.activeSlot ?? 0);
   return {
-    schemaVersion: 1,
+    schemaVersion: projectionSchema['playlist-queue'],
     view: 'playlist-queue',
     roomCode: room.roomCode,
     playlist: slot + 1,
@@ -3158,7 +3167,7 @@ function parseDeveloperMediaUpload(value: unknown): DeveloperMediaUpload | null 
 
 function publicDeveloperCommand(record: DeveloperCommandRecord) {
   return {
-    schemaVersion: 1,
+    schemaVersion: receiptSchema.command,
     roomCode: record.roomCode,
     commandId: record.commandId,
     status: record.status,
@@ -4296,10 +4305,6 @@ class RoomStateStorageCommitError extends Error {
   }
 }
 
-function playlistStorageKey(queueItemId: string) {
-  return `${STORAGE_V2_PLAYLIST_PREFIX}${queueItemId}`;
-}
-
 function playlistItemSignature(item: PlaylistItem) {
   return JSON.stringify(item);
 }
@@ -4319,7 +4324,7 @@ function parseStoredPlaylistItem(value: unknown) {
 function splitPersistentRoomState(room: ProRoomState) {
   const { playlist: _playlist, playlistSlots: _playlistSlots, ...core } = room;
   return {
-    schemaVersion: STORAGE_V2_SCHEMA_VERSION,
+    schemaVersion: roomStorage.coreSchema,
     core,
     playlistOrder: room.playlist.map((item: PlaylistItem) => item.queueItemId),
   };
@@ -4333,10 +4338,10 @@ function serializedPlaylistStateByteLength(room: ProRoomState) {
   return encoder.encode(JSON.stringify(room.playlist)).byteLength;
 }
 
-function validStoredV2Core(value: unknown): value is StoredV2Envelope {
+function validStoredRoomCore(value: unknown): value is StoredRoomEnvelope {
   if (
     !isRecord(value) ||
-    value.schemaVersion !== STORAGE_V2_SCHEMA_VERSION ||
+    value.schemaVersion !== roomStorage.coreSchema ||
     !isRecord(value.core) ||
     !Array.isArray(value.playlistOrder) ||
     value.playlistOrder.length > PLAYLIST_MAX_ITEMS
@@ -4381,7 +4386,7 @@ async function getStorageEntries(
       continue;
     }
     const loaded = await storage.get(batch);
-    if (!(loaded instanceof Map)) throw new Error('PRO_ROOM_PERSISTENCE_V2_BATCH_INVALID');
+    if (!(loaded instanceof Map)) throw new Error(roomStorage.invalid.batch);
     for (const key of batch) values.set(key, loaded.get(key));
   }
   return values;
@@ -4549,7 +4554,7 @@ export default {
     const maintenance = await readFailStaticServiceMaintenance(env, { context });
     const maintenanceDiagnostic = maintenanceGateDiagnostic(maintenance, 503);
     if (maintenanceDiagnostic) {
-      const code = url.pathname.match(/^\/v1\/rooms\/(\d{6})(?:\/|$)/)?.[1];
+      const code = proRoomCodeFromPath(url.pathname);
       reportProRoomFrontDiagnostic(
         {
           scope: 'front',
@@ -4576,25 +4581,24 @@ export default {
     if (url.search || url.hash || request.url.length > 8192) {
       return withPublicHeaders(errorResponse('INVALID_REQUEST', 400), origin);
     }
-    const match = url.pathname.match(/^\/v1\/rooms\/(\d{6})(?:\/|$)/);
-    if (!match || !isProRoomCode(match[1])) {
+    const routeCode = proRoomCodeFromPath(url.pathname);
+    if (!isProRoomCode(routeCode)) {
       return withPublicHeaders(errorResponse('ROOM_NOT_FOUND', 404), origin);
     }
-    if (url.pathname.startsWith(`/v1/rooms/${match[1]}/internal/`)) {
+    const roomBase = proRoomPath(routeCode);
+    if (url.pathname.startsWith(`${roomBase}/internal/`)) {
       return withPublicHeaders(errorResponse('ROOM_NOT_FOUND', 404), origin);
     }
     const ownerTransferPreparePath =
-      request.method === 'POST' && url.pathname === `/v1/rooms/${match[1]}/owner-transfer/prepare`;
-    const bootstrapPath =
-      request.method === 'GET' && url.pathname === `/v1/rooms/${match[1]}/bootstrap`;
+      request.method === 'POST' && url.pathname === `${roomBase}/owner-transfer/prepare`;
+    const bootstrapPath = request.method === 'GET' && url.pathname === `${roomBase}/bootstrap`;
     // App build floor: only the three entry paths are checked, so a live
     // presence survives a floor change. Claim links run after a gated
     // bootstrap in the same flow; every other path is in-session.
     if (
       bootstrapPath ||
       (request.method === 'POST' &&
-        (url.pathname === `/v1/rooms/${match[1]}/sessions` ||
-          url.pathname === `/v1/rooms/${match[1]}/presence/enter`))
+        (url.pathname === `${roomBase}/sessions` || url.pathname === `${roomBase}/presence/enter`))
     ) {
       const floor = (await readAppBuildFloor(env, { context })).effectiveMinAppBuild;
       if (floor > 0 && (parseAppBuild(request.headers.get(APP_BUILD_HEADER)) ?? 0) < floor) {
@@ -4605,7 +4609,7 @@ export default {
       }
     }
     const roomGeneration = await frontProvisionedRoomGeneration(
-      match[1],
+      routeCode,
       env,
       Date.now(),
       ownerTransferPreparePath || bootstrapPath,
@@ -4634,14 +4638,14 @@ export default {
         : readBodyBytesLimited(request, REQUEST_MAX_BYTES, PUBLIC_MUTATION_BODY_TIMEOUT_MS);
     const ipHash = await hmacBase64Url(rateSecret, `pro-room-rate:${rawIp}`);
     const headers = new Headers(request.headers);
-    headers.set('x-mxqr-pro-room-code', match[1]);
+    headers.set('x-mxqr-pro-room-code', routeCode);
     headers.set(PRO_ROOM_GENERATION_HEADER, proRoomGenerationHeaderValue(roomGeneration));
     headers.set('x-mxqr-pro-ip-hash', ipHash);
     // Only this front door assigns the admission throttle key. Never forward a
     // caller-supplied value; session creation receives a keyed digest of the
     // client's IPv4 address or IPv6 /64 rather than of the exact address.
     headers.delete(PRO_ROOM_ADMISSION_KEY_HEADER);
-    if (request.method === 'POST' && url.pathname === `/v1/rooms/${match[1]}/sessions`) {
+    if (request.method === 'POST' && url.pathname === `${roomBase}/sessions`) {
       headers.set(
         PRO_ROOM_ADMISSION_KEY_HEADER,
         await hmacBase64Url(
@@ -4667,7 +4671,7 @@ export default {
       body = buffered.body;
     }
     const stub = env.PRO_ROOMS.get(
-      env.PRO_ROOMS.idFromName(proRoomObjectName(match[1], roomGeneration)),
+      env.PRO_ROOMS.idFromName(proRoomObjectName(routeCode, roomGeneration)),
     );
     const upstreamInit: RequestInit = { method: request.method, headers, signal: request.signal };
     if (body !== null) upstreamInit.body = body;
@@ -4708,7 +4712,7 @@ export class MusixquareProRoom {
   persistedSlotItemSignatures: Map<string, string>;
   persistedSlotsSignature: string | null;
   persistedPresenceLastSeenAtMs: Map<string, number>;
-  hasV2Persistence: boolean;
+  hasPersistedCore: boolean;
   heartbeatDurabilityDirty: boolean;
   lastHeartbeatDurabilityPersistedAtMs: number | null;
   heartbeatFlushGeneration: number;
@@ -4765,7 +4769,7 @@ export class MusixquareProRoom {
     this.persistedSlotItemSignatures = new Map();
     this.persistedSlotsSignature = null;
     this.persistedPresenceLastSeenAtMs = new Map();
-    this.hasV2Persistence = false;
+    this.hasPersistedCore = false;
     this.heartbeatDurabilityDirty = false;
     this.lastHeartbeatDurabilityPersistedAtMs = null;
     this.heartbeatFlushGeneration = 0;
@@ -6720,7 +6724,7 @@ export class MusixquareProRoom {
       persistedSlotItemSignatures: new Map(this.persistedSlotItemSignatures),
       persistedSlotsSignature: this.persistedSlotsSignature,
       persistedPresenceLastSeenAtMs: new Map(this.persistedPresenceLastSeenAtMs),
-      hasV2Persistence: this.hasV2Persistence,
+      hasPersistedCore: this.hasPersistedCore,
       heartbeatDurabilityDirty: this.heartbeatDurabilityDirty,
       lastHeartbeatDurabilityPersistedAtMs: this.lastHeartbeatDurabilityPersistedAtMs,
       heartbeatFlushGeneration: this.heartbeatFlushGeneration,
@@ -6759,7 +6763,7 @@ export class MusixquareProRoom {
     this.persistedSlotItemSignatures = checkpoint.persistedSlotItemSignatures;
     this.persistedSlotsSignature = checkpoint.persistedSlotsSignature;
     this.persistedPresenceLastSeenAtMs = checkpoint.persistedPresenceLastSeenAtMs;
-    this.hasV2Persistence = checkpoint.hasV2Persistence;
+    this.hasPersistedCore = checkpoint.hasPersistedCore;
     this.heartbeatDurabilityDirty = checkpoint.heartbeatDurabilityDirty;
     this.lastHeartbeatDurabilityPersistedAtMs = checkpoint.lastHeartbeatDurabilityPersistedAtMs;
     this.heartbeatFlushGeneration = checkpoint.heartbeatFlushGeneration;
@@ -6827,26 +6831,28 @@ export class MusixquareProRoom {
   }
 
   async loadRoomFromStorage() {
-    const storedV2 = await this.storage.get(STORAGE_V2_CORE_KEY);
-    if (storedV2 !== undefined && storedV2 !== null) {
-      if (!validStoredV2Core(storedV2)) {
-        throw new Error('PRO_ROOM_PERSISTENCE_V2_CORE_INVALID');
+    const storedRoom = await this.storage.get(roomStorage.core);
+    if (storedRoom !== undefined && storedRoom !== null) {
+      if (!validStoredRoomCore(storedRoom)) {
+        throw new Error(roomStorage.invalid.core);
       }
-      const playlistKeys = storedV2.playlistOrder.map(playlistStorageKey);
+      const playlistKeys = storedRoom.playlistOrder.map(roomStorage.playlistItem);
       const storedPlaylist = await getStorageEntries(this.storage, playlistKeys);
       const playlist = [];
-      for (const queueItemId of storedV2.playlistOrder) {
-        const item = parseStoredPlaylistItem(storedPlaylist.get(playlistStorageKey(queueItemId)));
+      for (const queueItemId of storedRoom.playlistOrder) {
+        const item = parseStoredPlaylistItem(
+          storedPlaylist.get(roomStorage.playlistItem(queueItemId)),
+        );
         if (!item || item.queueItemId !== queueItemId) {
-          throw new Error('PRO_ROOM_PERSISTENCE_V2_PLAYLIST_INVALID');
+          throw new Error(roomStorage.invalid.playlist);
         }
         playlist.push(item);
       }
-      const room: ProRoomState = { ...storedV2.core, playlist };
-      const storedSlots = await this.storage.get(STORAGE_V2_SLOTS_KEY);
+      const room: ProRoomState = { ...storedRoom.core, playlist };
+      const storedSlots = await this.storage.get(roomStorage.slots);
       let slotsSignature: string | null = null;
       if (storedSlots !== undefined && storedSlots !== null) {
-        room.playlistSlots = await this.loadPlaylistSlots(storedSlots, storedV2.playlistOrder);
+        room.playlistSlots = await this.loadPlaylistSlots(storedSlots, storedRoom.playlistOrder);
         slotsSignature = JSON.stringify(storedPlaylistSlots(room.playlistSlots));
       }
       assertBoundedRoomState(room);
@@ -6867,7 +6873,7 @@ export class MusixquareProRoom {
           participant.lastSeenAtMs,
         ]),
       );
-      this.hasV2Persistence = true;
+      this.hasPersistedCore = true;
       return;
     }
 
@@ -6876,7 +6882,7 @@ export class MusixquareProRoom {
     this.persistedSlotItemSignatures = new Map();
     this.persistedSlotsSignature = null;
     this.persistedPresenceLastSeenAtMs = new Map();
-    this.hasV2Persistence = false;
+    this.hasPersistedCore = false;
   }
 
   // Inactive playlists fail closed exactly like the core record: a room whose
@@ -6891,17 +6897,17 @@ export class MusixquareProRoom {
     );
     const activeIds = new Set(activeOrder);
     if (!stored || stored.orders.some((order) => order.some((id) => activeIds.has(id)))) {
-      throw new Error('PRO_ROOM_PERSISTENCE_V2_SLOTS_INVALID');
+      throw new Error(roomStorage.invalid.slots);
     }
     const rows = await getStorageEntries(
       this.storage,
-      stored.orders.flat().map(slotItemStorageKey),
+      stored.orders.flat().map(roomStorage.slotItem),
     );
     const inactive = stored.orders.map((order) =>
       order.map((queueItemId) => {
-        const item = parseStoredPlaylistItem(rows.get(slotItemStorageKey(queueItemId)));
+        const item = parseStoredPlaylistItem(rows.get(roomStorage.slotItem(queueItemId)));
         if (!item || item.queueItemId !== queueItemId) {
-          throw new Error('PRO_ROOM_PERSISTENCE_V2_SLOTS_INVALID');
+          throw new Error(roomStorage.invalid.slots);
         }
         return item;
       }),
@@ -7043,14 +7049,14 @@ export class MusixquareProRoom {
     const changedEntries = this.activeRoom.playlist
       .filter(
         (item) =>
-          !this.hasV2Persistence ||
+          !this.hasPersistedCore ||
           this.persistedPlaylistSignatures.get(item.queueItemId) !==
             nextSignatures.get(item.queueItemId),
       )
-      .map((item): [string, unknown] => [playlistStorageKey(item.queueItemId), item]);
+      .map((item): [string, unknown] => [roomStorage.playlistItem(item.queueItemId), item]);
     const removedKeys = [...this.persistedPlaylistSignatures.keys()]
       .filter((queueItemId) => !nextSignatures.has(queueItemId))
-      .map(playlistStorageKey);
+      .map(roomStorage.playlistItem);
     // Inactive playlists share the transaction, so a switch that moves rows
     // between the two key families is atomic with the core record.
     const inactiveItems = inactivePlaylistItems(this.activeRoom.playlistSlots);
@@ -7059,27 +7065,27 @@ export class MusixquareProRoom {
     );
     for (const item of inactiveItems) {
       if (
-        !this.hasV2Persistence ||
+        !this.hasPersistedCore ||
         this.persistedSlotItemSignatures.get(item.queueItemId) !==
           nextSlotItemSignatures.get(item.queueItemId)
       ) {
-        changedEntries.push([slotItemStorageKey(item.queueItemId), item]);
+        changedEntries.push([roomStorage.slotItem(item.queueItemId), item]);
       }
     }
     for (const queueItemId of this.persistedSlotItemSignatures.keys()) {
       if (!nextSlotItemSignatures.has(queueItemId))
-        removedKeys.push(slotItemStorageKey(queueItemId));
+        removedKeys.push(roomStorage.slotItem(queueItemId));
     }
     const nextSlotsRecord = storedPlaylistSlots(this.activeRoom.playlistSlots);
     const nextSlotsSignature = nextSlotsRecord ? JSON.stringify(nextSlotsRecord) : null;
     if (nextSlotsSignature !== this.persistedSlotsSignature) {
-      if (nextSlotsRecord) changedEntries.push([STORAGE_V2_SLOTS_KEY, nextSlotsRecord]);
-      else removedKeys.push(STORAGE_V2_SLOTS_KEY);
+      if (nextSlotsRecord) changedEntries.push([roomStorage.slots, nextSlotsRecord]);
+      else removedKeys.push(roomStorage.slots);
     }
     const write = async (storage: DurableObjectStoragePort) => {
       await putStorageEntries(storage, changedEntries);
       await deleteStorageKeys(storage, removedKeys);
-      await storage.put(STORAGE_V2_CORE_KEY, storedCore);
+      await storage.put(roomStorage.core, storedCore);
     };
     try {
       if (typeof this.storage.transaction === 'function') {
@@ -7102,7 +7108,7 @@ export class MusixquareProRoom {
         participant.lastSeenAtMs,
       ]),
     );
-    this.hasV2Persistence = true;
+    this.hasPersistedCore = true;
     // The room transaction above is already authoritative. Alarm maintenance
     // is a post-commit scheduling concern: a transient setAlarm/deleteAlarm
     // failure must not turn a committed mutation into an apparent failed one.
@@ -7767,27 +7773,27 @@ export class MusixquareProRoom {
         // mutation queue for an atomic view, but do not clone the bounded
         // multi-megabyte room merely to prepare a capacity rollback that can
         // never be used by this route.
-        if (url.pathname === '/internal/developer/v1/read') {
+        if (url.pathname === roomRoutes.read) {
           return this.handleInternalDeveloperRead(request);
         }
         return this.withStateCapacityRollback(
           async () => {
-            if (url.pathname === '/internal/developer/v1/commands/create') {
+            if (url.pathname === roomRoutes.commands.create) {
               return this.handleInternalDeveloperCommandCreate(request);
             }
-            if (url.pathname === '/internal/developer/v1/commands/status') {
+            if (url.pathname === roomRoutes.commands.status) {
               return this.handleInternalDeveloperCommandStatus(request);
             }
-            if (url.pathname === '/internal/developer/v1/queue/mutate') {
+            if (url.pathname === roomRoutes.queue.mutate) {
               return this.handleInternalDeveloperQueueMutation(request);
             }
-            if (url.pathname === '/internal/developer/v1/queue-mode/update') {
+            if (url.pathname === roomRoutes.queue.updateMode) {
               return this.handleInternalDeveloperQueueModeUpdate(request);
             }
-            if (url.pathname === '/internal/developer/v1/media/uploads/create') {
+            if (url.pathname === roomRoutes.media.reserve) {
               return this.handleInternalDeveloperMediaUploadCreate(request);
             }
-            if (url.pathname === '/internal/developer/v1/media/uploads/complete') {
+            if (url.pathname === roomRoutes.media.complete) {
               return this.handleInternalDeveloperMediaUploadComplete(request);
             }
             return errorResponse('NOT_FOUND', 404);
@@ -7802,7 +7808,7 @@ export class MusixquareProRoom {
         );
       });
     }
-    const prefix = `/v1/rooms/${this.activeRoom.roomCode}`;
+    const prefix = proRoomPath(this.activeRoom.roomCode);
     if (!url.pathname.startsWith(`${prefix}/`)) return errorResponse('ROOM_NOT_FOUND', 404);
     if (!this.activeRoom.provisioned) return errorResponse('ROOM_NOT_FOUND', 404);
     if (request.method === 'GET' && url.pathname === `${prefix}/bootstrap`) {
@@ -7988,7 +7994,7 @@ export class MusixquareProRoom {
 
   private async withAdmissionDiagnostics(request: Request, task: () => Promise<Response>) {
     const suffix = new URL(request.url).pathname.slice(
-      `/v1/rooms/${this.activeRoom.roomCode}`.length,
+      proRoomPath(this.activeRoom.roomCode).length,
     );
     const operation = admissionOperation(suffix);
     if (!operation) return task();
@@ -8271,7 +8277,7 @@ export class MusixquareProRoom {
     const leaseToken = randomToken(24);
     {
       const minuteKey = `bot-minute:${auth.tokenHash}`;
-      const hourKey = `bot-room-hour-v1:${this.activeRoom.roomCode}`;
+      const hourKey = roomStorage.botRoomHour(this.activeRoom.roomCode);
       const minuteLimit = this.botRateLimitResponse(minuteKey, BOT_MEMBER_MINUTE_LIMIT, nowMs);
       if (minuteLimit) return minuteLimit;
       const hourLimit = this.botRateLimitResponse(hourKey, BOT_ROOM_HOUR_LIMIT, nowMs);
@@ -8309,7 +8315,7 @@ export class MusixquareProRoom {
     const response = await this.withStateCapacityRollback(
       () =>
         this.handleInternalDeveloperCommandCreate(
-          new Request('https://pro-room.internal/internal/developer/v1/commands/create', {
+          new Request('https://pro-room.internal' + roomRoutes.commands.create, {
             method: 'POST',
             headers: {
               'content-type': 'application/json',
@@ -8480,7 +8486,7 @@ export class MusixquareProRoom {
     if (plan.intent === 'add_youtube') {
       const queueIdempotencyKey = await botDerivedIdempotencyKey(parsed.value.requestId, 'queue');
       const queueResponse = await mutateQueue(
-        new Request('https://pro-room.internal/internal/developer/v1/queue/mutate', {
+        new Request('https://pro-room.internal' + roomRoutes.queue.mutate, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -8549,7 +8555,7 @@ export class MusixquareProRoom {
     } else if (plan.intent === 'remove_items' || plan.intent === 'clear_queue') {
       const queueIdempotencyKey = await botDerivedIdempotencyKey(parsed.value.requestId, 'queue');
       const queueResponse = await mutateQueue(
-        new Request('https://pro-room.internal/internal/developer/v1/queue/mutate', {
+        new Request('https://pro-room.internal' + roomRoutes.queue.mutate, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -8603,7 +8609,7 @@ export class MusixquareProRoom {
       const queueModeResponse = await this.withStateCapacityRollback(
         () =>
           this.handleInternalDeveloperQueueModeUpdate(
-            new Request('https://pro-room.internal/internal/developer/v1/queue-mode/update', {
+            new Request('https://pro-room.internal' + roomRoutes.queue.updateMode, {
               method: 'POST',
               headers: {
                 'content-type': 'application/json',
@@ -8717,7 +8723,7 @@ export class MusixquareProRoom {
       (parsed.value.keyId !== undefined &&
         !matchesPattern(parsed.value.keyId, DEVELOPER_API_KEY_ID_RE)) ||
       (parsed.value.projection === 'effects'
-        ? parsed.value.effectsVersion !== 2
+        ? parsed.value.effectsVersion !== projectionSchema.effects
         : parsed.value.effectsVersion !== undefined) ||
       (parsed.value.projection === 'playlist-queue'
         ? !isDeveloperPlaylistNumber(parsed.value.playlist)
@@ -8747,7 +8753,6 @@ export class MusixquareProRoom {
       parsed.value.projection,
       Date.now(),
       parsed.value.keyId,
-      parsed.value.projection === 'effects' ? 2 : 1,
     );
     return projection ? jsonResponse(projection) : errorResponse('ROOM_STATE_INVALID', 503);
   }
@@ -9616,7 +9621,7 @@ export class MusixquareProRoom {
     const nowMs = Date.now();
     const assetId = `asset_${randomToken(24)}`;
     const queueItemId = randomQueueItemId();
-    const version = 1;
+    const version = INITIAL_MEDIA_ASSET_VERSION;
     const objectPrefix = `${proRoomMediaPrefix(
       this.activeRoom.roomCode,
       this.activeRoom.roomGeneration,
@@ -9683,7 +9688,7 @@ export class MusixquareProRoom {
     this.activeRoom.quota.reservedBytes += media.byteLength;
     this.activeRoom.revision += 1;
     const responseBody = {
-      schemaVersion: 1,
+      schemaVersion: receiptSchema.uploadReservation,
       roomCode: this.activeRoom.roomCode,
       assetId,
       queueItemId,
@@ -9889,7 +9894,7 @@ export class MusixquareProRoom {
     this.reconcileAssetGarbageCollection(nowMs);
     this.activeRoom.revision += 1;
     const responseBody = {
-      schemaVersion: 1,
+      schemaVersion: receiptSchema.uploadCompletion,
       roomCode: this.activeRoom.roomCode,
       asset: publicAsset(asset),
       queueItem: developerQueueItem(queueItem, parsed.value.keyId),
@@ -12846,7 +12851,7 @@ export class MusixquareProRoom {
       );
       const { response, bytes } = await fetchWithDeadline(
         (boundedRequest) => stub.fetch(boundedRequest),
-        new Request('https://signaling.internal/internal/realtime/v1/broadcast', {
+        new Request('https://signaling.internal' + SIGNALING_BROADCAST_PATH, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -13824,7 +13829,7 @@ export class MusixquareProRoom {
       );
       const { response, bytes } = await fetchWithDeadline(
         (boundedRequest) => stub.fetch(boundedRequest),
-        new Request('https://signaling.internal/internal/admin/v1/decommission', {
+        new Request('https://signaling.internal' + roomServiceRoutes.decommission, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -13912,7 +13917,7 @@ export class MusixquareProRoom {
       const stub = namespace.get(namespace.idFromName(limiterName));
       const { response, bytes } = await fetchWithDeadline(
         (boundedRequest) => stub.fetch(boundedRequest),
-        new Request('https://developer-api.internal/internal/admin/v1/decommission', {
+        new Request('https://developer-api.internal' + roomServiceRoutes.decommission, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -15376,13 +15381,13 @@ export class MusixquareProRoom {
     const scope = `session-create:${actorHash}`;
     const fingerprint = await hmacBase64Url(
       sessionSecret,
-      `session-create-fingerprint:v1\u0000${scope}\u0000${JSON.stringify({
+      `${SESSION_FINGERPRINT_PURPOSE}\u0000${scope}\u0000${JSON.stringify({
         pin,
         requestId,
       })}`,
     );
     const credentialContext = [
-      'session-create:v1',
+      SESSION_CREATION_PURPOSE,
       this.activeRoom.roomCode,
       String(this.activeRoom.roomGeneration),
       scope,
@@ -16491,8 +16496,8 @@ export class MusixquareProRoom {
     const presenceIncarnationId = participant.presenceIncarnationId;
     const ticket = await createProSignalingTicket(
       {
-        v: 1,
-        kind: 'pro-signaling',
+        v: PRO_SIGNALING_TICKET_VERSION,
+        kind: PRO_SIGNALING_TICKET_KIND,
         roomCode: this.activeRoom.roomCode,
         ...proRoomGenerationWireFields(this.activeRoom.roomGeneration),
         participantId: auth.session.participantId,
@@ -16566,7 +16571,7 @@ export class MusixquareProRoom {
         ? this.playbackPrepareEvent(pendingTransition, nowMs)
         : null;
     const responseBody = {
-      schemaVersion: 1,
+      schemaVersion: proSessionSchema.playbackResult,
       roomCode: this.activeRoom.roomCode,
       status: result.status,
       ...(result.status === 'preparing'
@@ -17573,7 +17578,7 @@ export class MusixquareProRoom {
     }
     const nowMs = Date.now();
     const assetId = `asset_${randomToken(24)}`;
-    const version = 1;
+    const version = INITIAL_MEDIA_ASSET_VERSION;
     const objectPrefix = `${proRoomMediaPrefix(
       this.activeRoom.roomCode,
       this.activeRoom.roomGeneration,

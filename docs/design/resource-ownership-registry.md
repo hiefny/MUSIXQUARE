@@ -2048,6 +2048,9 @@ RO-58 owner-in-place
   `scheduleAlarm` asks the outbox for one due time and `alarm` runs its drain. Worker caller
   allowlist for `/internal/realtime/v1/broadcast`: `postSignalingBroadcast` in
   `pro-room-worker.ts` only (the route itself is `handleFetch` in `signaling-worker.ts`).
+  The caller check counts one shared path definition in `cloudflare/room-service-routes.ts`
+  and one use of `SIGNALING_BROADCAST_PATH` at each end. The shared definition replaces
+  the two copies of the URL and adds no caller or lifecycle.
 - **Lifecycle operations:** enqueue, dispatch, back off, drop on an epoch change, persist the
   retry marker, normalize on load; send once (no-retry lane).
 - **Deadline owner:** each lane's backoff; the no-retry lane has none. `scheduleAlarm` stays the

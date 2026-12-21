@@ -1,3 +1,6 @@
+/** Public control protocol. Independent of app builds and private storage records. */
+export const CONTROL_API_VERSION = 2;
+
 export type ControlResult<T = unknown> =
   | { ok: true; command: string; data: T }
   | { ok: false; error: { code: string; message: string; retryable: boolean; requestId?: string } };

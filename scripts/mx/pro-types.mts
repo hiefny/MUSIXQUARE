@@ -8,7 +8,7 @@ type Quota = {
   usedBytes: number;
   reservedBytes: number;
 };
-type Resource = { schemaVersion: 1; roomCode: string };
+type Resource = { roomCode: string };
 type Item = {
   queueItemId: string;
   name: string;
@@ -67,7 +67,6 @@ type Data = {
     youtubeSubIndex?: number;
   };
   'audio.getEffects': {
-    schemaVersion: 2;
     view: 'effects';
     roomCode: string;
     revision: number;
@@ -103,7 +102,6 @@ type Data = {
     asset: {
       kind: 'pro-r2';
       assetId: string;
-      version: 1;
       byteLength: number;
       mime: string;
       sha256?: string;

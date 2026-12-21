@@ -1,8 +1,8 @@
+import { remoteShareFormat } from './remote-share-contract.ts';
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
 
-export const REMOTE_SHARE_UPLOAD_ASSERTION_VERSION = 1;
-export const REMOTE_SHARE_UPLOAD_ASSERTION_KEYRING_VERSION = 1;
 export const REMOTE_SHARE_UPLOAD_ASSERTION_AUDIENCE = 'musixquare-remote-share-upload';
 export const REMOTE_SHARE_UPLOAD_ASSERTION_SCOPE = 'remote-share.upload';
 export const REMOTE_SHARE_UPLOAD_ASSERTION_TTL_SECONDS = 60;
@@ -240,7 +240,7 @@ export async function createRemoteShareUploadAssertion(
   if (!UUID_V4_RE.test(jti)) return null;
   const expiresAt = nowSeconds + REMOTE_SHARE_UPLOAD_ASSERTION_TTL_SECONDS;
   const payload = {
-    v: REMOTE_SHARE_UPLOAD_ASSERTION_VERSION,
+    v: remoteShareFormat.uploadAssertion,
     aud: REMOTE_SHARE_UPLOAD_ASSERTION_AUDIENCE,
     scope: REMOTE_SHARE_UPLOAD_ASSERTION_SCOPE,
     role: 'host',
@@ -285,7 +285,7 @@ function validatePayload(
       ? options.nowSeconds
       : Math.floor(Date.now() / 1000);
   if (
-    candidate.v !== REMOTE_SHARE_UPLOAD_ASSERTION_VERSION ||
+    candidate.v !== remoteShareFormat.uploadAssertion ||
     candidate.aud !== REMOTE_SHARE_UPLOAD_ASSERTION_AUDIENCE ||
     candidate.scope !== REMOTE_SHARE_UPLOAD_ASSERTION_SCOPE ||
     candidate.role !== 'host' ||

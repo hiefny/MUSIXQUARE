@@ -12,6 +12,7 @@
  * reached D1 but whose response was lost.
  */
 
+import { accountStorage } from './account-storage.ts';
 import { addAccountStats, type AccountStats, type AccountStatsDelta } from './api.ts';
 import {
   getAccountSnapshot,
@@ -123,8 +124,6 @@ const TRACK_COUNT_MAX_THRESHOLD_MS = 10_000;
 const TRACK_COUNT_DURATION_FRACTION = 0.5;
 const LEADERSHIP_SETTLE_MS = 1_000;
 const AUTO_FLUSH_DELAY_MS = 30_000;
-
-const SESSION_COUNTED_STORAGE_KEY = 'mxqr-account-activity-session-counted-v1';
 
 const MAX_BATCH: AccountStatsDelta = {
   sessionCountDelta: 100,
@@ -311,9 +310,9 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
       deps.hasReconnectMarker() ||
       safeStorageRead(deps.storage, RECONNECT_TARGET_KEY) !== null;
     this.#resumeSessionCounted =
-      canResume && safeStorageRead(deps.storage, SESSION_COUNTED_STORAGE_KEY) === '1';
+      canResume && safeStorageRead(deps.storage, accountStorage.sessionCounted) === '1';
     if (!canResume) {
-      safeStorageRemove(deps.storage, SESSION_COUNTED_STORAGE_KEY);
+      safeStorageRemove(deps.storage, accountStorage.sessionCounted);
     }
 
     if (this.#sessionActive) this.#beginParticipation();
@@ -545,7 +544,7 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
   abortPendingJoin(): void {
     if (this.#sessionActive) return;
     this.#resumeSessionCounted = false;
-    safeStorageRemove(this.#deps.storage, SESSION_COUNTED_STORAGE_KEY);
+    safeStorageRemove(this.#deps.storage, accountStorage.sessionCounted);
   }
 
   #advance(now: number): void {
@@ -593,7 +592,7 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     this.#trackDurationSeconds = null;
     this.#listeningRemainderMs = 0;
     this.#trackKey = null;
-    safeStorageRemove(this.#deps.storage, SESSION_COUNTED_STORAGE_KEY);
+    safeStorageRemove(this.#deps.storage, accountStorage.sessionCounted);
   }
 
   #resetAccountBoundary(): void {
@@ -607,7 +606,7 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     this.#trackDurationSeconds = null;
 
     this.#resumeSessionCounted = false;
-    safeStorageRemove(this.#deps.storage, SESSION_COUNTED_STORAGE_KEY);
+    safeStorageRemove(this.#deps.storage, accountStorage.sessionCounted);
   }
 
   #reconcileTrackKey(): void {
@@ -669,7 +668,7 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     // Persist before attempting delivery. A response can be lost after the
     // server commits, so a hard reconnect must never manufacture a retry.
     this.#sessionCounted = true;
-    safeStorageWrite(this.#deps.storage, SESSION_COUNTED_STORAGE_KEY, '1');
+    safeStorageWrite(this.#deps.storage, accountStorage.sessionCounted, '1');
     this.#queueDelta({ sessionCountDelta: 1 });
   }
 
@@ -1029,7 +1028,7 @@ export const __accountActivityStatsForTests = {
   TRACK_COUNT_DURATION_FRACTION,
   LEADERSHIP_SETTLE_MS,
   AUTO_FLUSH_DELAY_MS,
-  SESSION_COUNTED_STORAGE_KEY,
+  SESSION_COUNTED_STORAGE_KEY: accountStorage.sessionCounted,
   RECONNECT_TARGET_STORAGE_KEY: RECONNECT_TARGET_KEY,
   trackCountThresholdMs,
   electCurrentDeviceLeader,

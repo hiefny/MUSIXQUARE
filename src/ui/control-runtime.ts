@@ -12,7 +12,12 @@ import { getRoomContext, hasRoomCapability, isStandardRoomRole } from '../rooms/
 import { getPlaybackModeActivitySnapshot, isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import { peekTrackPosition, seekTo } from '../player/transport.ts';
 import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
-import { failure, singleVideoId, type ControlResult } from '../control/protocol.ts';
+import {
+  CONTROL_API_VERSION,
+  failure,
+  singleVideoId,
+  type ControlResult,
+} from '../control/protocol.ts';
 import type { BrowserData } from '../control/browser.ts';
 import type { BrowserCommand, Parameters } from '../control/client.ts';
 import {
@@ -172,7 +177,7 @@ function read(command: BrowserCommand) {
   switch (command) {
     case 'getCapabilities':
       return {
-        apiVersion: 2,
+        apiVersion: CONTROL_API_VERSION,
         commands: Object.entries(permissions())
           .filter(([, enabled]) => enabled)
           .map(([key]) => key),

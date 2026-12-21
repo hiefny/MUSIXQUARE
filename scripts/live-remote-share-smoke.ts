@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { remoteShareFormat } from '../cloudflare/remote-share-contract.ts';
+import { CAPABILITY_PROOF_PREFIX } from '../cloudflare/app-capability-contract.ts';
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type WebSocketClient from 'ws';
@@ -65,7 +67,7 @@ const UPLOAD_ASSERTION_MIN_LENGTH = 64;
 const UPLOAD_ASSERTION_MAX_LENGTH = 4096;
 
 interface RemoteShareReadiness {
-  roomUploadAssertionVersion: 1;
+  roomUploadAssertionVersion: typeof remoteShareFormat.uploadAssertion;
   roomUploadAssertionKeyringVersion: 1;
   roomUploadAssertionMode: 'required';
   roomUploadAssertionRequired: true;
@@ -182,10 +184,10 @@ async function waitForRemoteShareWorkerReady(): Promise<RemoteShareReadiness> {
     }
 
     const wholeObjectReady =
-      config.wholeObjectVersion === 1 && config.downloadAuthorizationVersion === 1;
-    const roomUploadAssertionVersion = config.roomUploadAssertionVersion === 1 ? 1 : 0;
-    const roomUploadAssertionKeyringVersion =
-      config.roomUploadAssertionKeyringVersion === 1 ? 1 : 0;
+      config.wholeObjectVersion === remoteShareFormat.wholeObject &&
+      config.downloadAuthorizationVersion === remoteShareFormat.downloadAuthorization;
+    const roomUploadAssertionVersion = config.roomUploadAssertionVersion;
+    const roomUploadAssertionKeyringVersion = config.roomUploadAssertionKeyringVersion;
     const roomUploadAssertionMode =
       config.roomUploadAssertionMode === 'required' ? 'required' : null;
     const roomUploadAssertionRequired = config.roomUploadAssertionRequired === true;
@@ -207,12 +209,12 @@ async function waitForRemoteShareWorkerReady(): Promise<RemoteShareReadiness> {
       roomUploadAssertionRequired: config.roomUploadAssertionRequired,
     });
     if (
-      config.workerContractVersion === 3 &&
+      config.workerContractVersion === remoteShareFormat.worker &&
       config.sessionReplayRequired === true &&
       config.sessionReplayEnabled === true &&
       wholeObjectReady &&
-      roomUploadAssertionVersion === 1 &&
-      roomUploadAssertionKeyringVersion === 1 &&
+      roomUploadAssertionVersion === remoteShareFormat.uploadAssertion &&
+      roomUploadAssertionKeyringVersion === remoteShareFormat.uploadKeyring &&
       roomUploadAssertionMode === 'required' &&
       roomUploadAssertionRequired &&
       workerVersionReady
@@ -355,7 +357,7 @@ async function requestCapabilityToken(): Promise<string> {
     ) {
       throw new Error('invalid capability proof-of-work challenge');
     }
-    const prefix = `mxqr-pow-v1:${challenge.challenge}:`;
+    const prefix = `${CAPABILITY_PROOF_PREFIX}${challenge.challenge}:`;
     let solution = -1;
     for (let candidate = 0; candidate < Number.MAX_SAFE_INTEGER; candidate += 1) {
       const digest = createHash('sha256').update(`${prefix}${candidate}`).digest();
@@ -440,7 +442,7 @@ async function openRoomUploadAssertionAuthorityAttempt(
   provider: RoomUploadAssertionProvider | null;
   close(): void;
 }> {
-  if (readiness.roomUploadAssertionVersion !== 1) {
+  if (readiness.roomUploadAssertionVersion !== remoteShareFormat.uploadAssertion) {
     return { provider: null, close: () => {} };
   }
   const url = new URL(`${SIGNALING_ORIGIN}/${roomId}/ws`);
@@ -830,7 +832,7 @@ function assertUploadMetadata(session: RemoteShareSession, sourceFile: File): vo
     'x-amz-meta-name': encodeURIComponent(sourceFile.name),
     'x-amz-meta-mime': encodeURIComponent(sourceFile.type),
     'x-amz-meta-stored-size': String(sourceFile.size),
-    'x-amz-meta-format-version': 'whole-object-v1',
+    'x-amz-meta-format-version': remoteShareFormat.storedObject,
     'x-amz-meta-object-id': session.objectId,
   };
   for (const [name, value] of Object.entries(expected)) {
@@ -953,8 +955,8 @@ async function runWholeObjectSmoke(
   const queueItemId = randomUUID();
   const sessionId = Date.now();
   const sourceFile = new File([sourceBytes], FILE_NAME, { type: FILE_MIME });
-  const requestId = `rs3_${randomBytes(32).toString('base64url')}`;
-  const actorId = `rsa_${randomBytes(32).toString('base64url')}`;
+  const requestId = `${remoteShareFormat.requestPrefix}${randomBytes(32).toString('base64url')}`;
+  const actorId = `${remoteShareFormat.actorPrefix}${randomBytes(32).toString('base64url')}`;
   const expectedSha256 = createHash('sha256').update(sourceBytes).digest('hex');
   let session: RemoteShareSession | undefined;
   let cleaned = false;
@@ -1094,7 +1096,7 @@ async function runWholeObjectSmoke(
     cancelResponseBody(afterDelete, 'deleted object probe complete');
 
     return {
-      wireFormat: 'whole-v1',
+      wireFormat: remoteShareFormat.peerObject,
       durableSessionReplay: true,
       replayPreservedAllocation: true,
       replayFreshUploadUrl: true,

@@ -4,6 +4,7 @@
 
 // TransferState and other shared value constants live in core/constants.ts.
 
+import type { remoteShareFormat } from '../../cloudflare/remote-share-contract.ts';
 import type {
   TransferStateValue,
   MsgType,
@@ -73,7 +74,7 @@ export interface RemoteFileSharePayload {
    * Peer descriptor format. `whole-v1` names the WebRTC handoff contract;
    * Worker tokens/R2 metadata use the storage-layer name `whole-object-v1`.
    */
-  storageFormat: 'whole-v1';
+  storageFormat: typeof remoteShareFormat.peerObject;
   storedSize: number;
   downloadToken: string;
   name: string;

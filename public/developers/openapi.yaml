@@ -143,7 +143,7 @@ paths:
       operationId: getEffects
       x-command: audio.getEffects
       description: |
-        Requires effects:read. Always returns schemaVersion 2 including virtualTreble, even while the PRO room sleeps.
+        Requires effects:read. Always includes virtualTreble, even while the PRO room sleeps.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
         - $ref: '#/components/parameters/IfNoneMatch'
@@ -1099,9 +1099,8 @@ components:
     PlaylistsState:
       type: object
       additionalProperties: false
-      required: [schemaVersion, view, roomCode, playlistRevision, activePlaylist, playlists]
+      required: [view, roomCode, playlistRevision, activePlaylist, playlists]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: playlists }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         playlistRevision: { type: integer, minimum: 0 }
@@ -1117,7 +1116,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           playlist,
@@ -1127,7 +1125,6 @@ components:
           items,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: playlist-queue }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         playlist: { $ref: '#/components/schemas/PlaylistNumber' }
@@ -1197,9 +1194,8 @@ components:
     EffectsState:
       type: object
       additionalProperties: false
-      required: [schemaVersion, view, roomCode, revision, updatedAtMs, effects]
+      required: [view, roomCode, revision, updatedAtMs, effects]
       properties:
-        schemaVersion: { const: 2 }
         view: { const: effects }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         revision: { type: integer, minimum: 0 }
@@ -1210,7 +1206,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           revision,
@@ -1220,7 +1215,6 @@ components:
           shuffleEnabled,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: queue-mode }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         revision: { type: integer, minimum: 0 }
@@ -1287,9 +1281,8 @@ components:
     CommandStatus:
       type: object
       additionalProperties: false
-      required: [schemaVersion, roomCode, commandId, status, createdAtMs, expiresAtMs]
+      required: [roomCode, commandId, status, createdAtMs, expiresAtMs]
       properties:
-        schemaVersion: { const: 1 }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         commandId: { type: string, pattern: '^cmd_[A-Za-z0-9_-]{22}$' }
         status: { enum: [pending, dispatched, applied, rejected, expired] }
@@ -1382,7 +1375,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           status,
@@ -1393,7 +1385,6 @@ components:
           quota,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: room }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         status: { enum: [unactivated, active, suspended] }
@@ -1410,7 +1401,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           revision,
@@ -1422,7 +1412,6 @@ components:
           item,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: playback }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         revision: { type: integer, minimum: 0 }
@@ -1444,9 +1433,8 @@ components:
     Queue:
       type: object
       additionalProperties: false
-      required: [schemaVersion, view, roomCode, playlistRevision, currentQueueItemId, items]
+      required: [view, roomCode, playlistRevision, currentQueueItemId, items]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: queue }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         playlistRevision: { type: integer, minimum: 0 }
@@ -1540,7 +1528,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           roomCode,
           assetId,
           queueItemId,
@@ -1551,7 +1538,6 @@ components:
           quota,
         ]
       properties:
-        schemaVersion: { const: 1 }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         assetId: { type: string, minLength: 16, maxLength: 128 }
         queueItemId: { $ref: '#/components/schemas/QueueItemId' }
@@ -1578,11 +1564,10 @@ components:
     ProAsset:
       type: object
       additionalProperties: false
-      required: [kind, assetId, version, byteLength, mime]
+      required: [kind, assetId, byteLength, mime]
       properties:
         kind: { const: pro-r2 }
         assetId: { type: string, minLength: 16, maxLength: 128 }
-        version: { const: 1 }
         byteLength: { type: integer, minimum: 1, maximum: 209715200 }
         mime: { type: string, minLength: 3, maxLength: 255 }
         sha256:
@@ -1593,9 +1578,8 @@ components:
     MediaUploadCompleted:
       type: object
       additionalProperties: false
-      required: [schemaVersion, roomCode, asset, queueItem, playlistRevision, quota]
+      required: [roomCode, asset, queueItem, playlistRevision, quota]
       properties:
-        schemaVersion: { const: 1 }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         asset: { $ref: '#/components/schemas/ProAsset' }
         queueItem: { $ref: '#/components/schemas/QueueItem' }

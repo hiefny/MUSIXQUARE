@@ -1,3 +1,4 @@
+import { CAPABILITY_PROOF_PREFIX } from '../../cloudflare/app-capability-contract.ts';
 import {
   cancelResponseBody,
   readBoundedJsonResponse,
@@ -608,7 +609,7 @@ async function solveCapabilityProofOfWork(
   }
 
   const encoder = new TextEncoder();
-  const prefix = `mxqr-pow-v1:${challenge}:`;
+  const prefix = `${CAPABILITY_PROOF_PREFIX}${challenge}:`;
   for (let start = 0; start < Number.MAX_SAFE_INTEGER; start += POW_BATCH_SIZE) {
     throwIfAborted(signal);
     if (cancelGeneration !== capabilityCancelGeneration) {

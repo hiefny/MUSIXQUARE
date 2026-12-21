@@ -4,20 +4,23 @@ import { validateProSignalingCredentialBoundary } from '../../../scripts/pro-sig
 
 const CHECKED_IN_SIGNALING_WORKER = readFileSync('cloudflare/signaling-worker.ts', 'utf8');
 
+const TRANSPORT = readFileSync('cloudflare/signaling-transport.ts', 'utf8');
+
 const SUBPROTOCOL_ONLY_WORKER = `
-const PRO_SIGNALING_WEBSOCKET_PROTOCOL = 'mxqr.pro-signaling.v1';
-const PRO_SIGNALING_TICKET_PROTOCOL_PREFIX = 'mxqr.ticket.';
+import { PRO_SIGNALING_WEBSOCKET_PROTOCOL, PRO_SIGNALING_TICKET_PROTOCOL_PREFIX } from './signaling-transport.ts';
 function readProSignalingCredential(request, url) {
   if (url.search || url.hash) return null;
   const protocolHeader = request.headers.get('Sec-WebSocket-Protocol');
   const protocols = protocolHeader.split(',');
   if (protocols.length !== 2) return null;
+  if (protocols[0] !== PRO_SIGNALING_WEBSOCKET_PROTOCOL ||
+      !protocols[1].startsWith(PRO_SIGNALING_TICKET_PROTOCOL_PREFIX)) return null;
   return protocols;
 }
 `;
 
 function validate(workerSource = SUBPROTOCOL_ONLY_WORKER): string[] {
-  return validateProSignalingCredentialBoundary({ workerSource });
+  return validateProSignalingCredentialBoundary({ workerSource, transportSource: TRANSPORT });
 }
 
 describe('PRO signaling credential boundary guard', () => {
@@ -25,8 +28,22 @@ describe('PRO signaling credential boundary guard', () => {
     expect(
       validateProSignalingCredentialBoundary({
         workerSource: CHECKED_IN_SIGNALING_WORKER,
+        transportSource: TRANSPORT,
       }),
     ).toEqual([]);
+  });
+
+  it('pins both transport markers and their import in the credential reader', () => {
+    for (const marker of ['mxqr.pro-signaling.v1', 'mxqr.ticket.']) {
+      const errors = validateProSignalingCredentialBoundary({
+        workerSource: CHECKED_IN_SIGNALING_WORKER,
+        transportSource: TRANSPORT.replace(marker, 'unrecognized'),
+      });
+      expect(errors).toHaveLength(1);
+    }
+    expect(
+      validate(SUBPROTOCOL_ONLY_WORKER.replace('./signaling-transport.ts', './other.ts')),
+    ).toHaveLength(2);
   });
 
   it.each([

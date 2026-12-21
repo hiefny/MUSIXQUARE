@@ -8,6 +8,19 @@
  */
 
 import {
+  DEVELOPER_KEY_DIGEST_VERSION,
+  developerKeyDigestInput,
+} from './developer-api-credential.ts';
+import { roomServiceRoutes } from './room-service-routes.ts';
+import {
+  facadeRoutes,
+  projectionSchema,
+  receiptSchema,
+  INITIAL_MEDIA_ASSET_VERSION,
+  type Projection,
+} from './developer-api-internal.ts';
+import {
+  DEVELOPER_ROOMS_PREFIX,
   actions,
   reads,
   isAction,
@@ -17,7 +30,7 @@ import {
   type ReadCommand,
   type Scope,
 } from './developer-api-catalog.ts';
-import { singleVideoId } from '../src/control/protocol.ts';
+import { CONTROL_API_VERSION, singleVideoId } from '../src/control/protocol.ts';
 import {
   isProRoomGeneration,
   proRoomGenerationHeaderValue,
@@ -29,8 +42,6 @@ type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
 type BodyReader = ReadableStreamDefaultReader<Uint8Array>;
 type CancellableBody = { cancel(reason?: unknown): Promise<void> };
-type Projection =
-  'room' | 'playback' | 'queue' | 'effects' | 'queue-mode' | 'playlists' | 'playlist-queue';
 
 interface DeveloperApiEnvPort {
   readonly CF_VERSION_METADATA?: unknown;
@@ -164,6 +175,7 @@ interface PortableDeveloperApiHandler {
 }
 
 const PRO_ROOM_GENERATION_HEADER = 'x-mxqr-pro-room-generation';
+const INGRESS_PURPOSE = 'developer-api-ingress:v1';
 const API_KEY_RE = /^mxqr_live_([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/;
 const ROOM_CODE_RE = /^0\d{5}$/;
 const REQUEST_ID_RE = /^req_[A-Za-z0-9_-]{22}$/;
@@ -390,7 +402,7 @@ export async function deriveDeveloperApiKeyDigest(
   ) {
     throw new Error('Invalid Developer API key material');
   }
-  return hmacBase64Url(pepper, `mxqr-developer-api-key:v1\u0000${keyId}\u0000${secret}`);
+  return hmacBase64Url(pepper, developerKeyDigestInput(keyId, secret));
 }
 
 function apiHeaders(
@@ -535,7 +547,7 @@ function normalizeKeyRow(value: unknown): DeveloperApiPrincipal | null {
     label === null ||
     !DIGEST_RE.test(String(value.secret_digest || '')) ||
     typeof value.secret_digest !== 'string' ||
-    value.digest_version !== 1 ||
+    value.digest_version !== DEVELOPER_KEY_DIGEST_VERSION ||
     !validScopeMask(value.scope_mask) ||
     (value.status !== 'active' && value.status !== 'revoked') ||
     !isSafeNonNegativeInteger(value.created_at) ||
@@ -640,7 +652,7 @@ async function authenticate(
   if (pepper.length < 32) return { configurationError: true };
   const parsed = readBearer(request);
   if (!parsed) {
-    await hmacBase64Url(pepper, 'mxqr-developer-api-key:v1\u0000invalid\u0000invalid');
+    await hmacBase64Url(pepper, developerKeyDigestInput('invalid', 'invalid'));
     return { unauthorized: true };
   }
   let rawRow;
@@ -1257,7 +1269,7 @@ function validateCommandPayload(value: unknown, roomCode: string): JsonRecord | 
       ['schemaVersion', 'roomCode', 'commandId', 'status', 'createdAtMs', 'expiresAtMs'],
       ['completedAtMs', 'resultCode'],
     ) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.command ||
     value.roomCode !== roomCode ||
     typeof value.commandId !== 'string' ||
     !COMMAND_ID_RE.test(value.commandId) ||
@@ -1359,10 +1371,7 @@ function validateFacadePayload(
   expectedView: Projection,
   roomCode: string,
 ): JsonRecord | null {
-  if (
-    !isRecord(value) ||
-    (expectedView === 'effects' ? value.schemaVersion !== 2 : value.schemaVersion !== 1)
-  ) {
+  if (!isRecord(value) || value.schemaVersion !== projectionSchema[expectedView]) {
     return null;
   }
   if (value.view !== expectedView || value.roomCode !== roomCode) return null;
@@ -1603,7 +1612,7 @@ function validateUploadPayload(
       'upload',
       'quota',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.uploadReservation ||
     value.roomCode !== roomCode ||
     typeof value.assetId !== 'string' ||
     !ASSET_ID_RE.test(value.assetId) ||
@@ -1688,7 +1697,7 @@ function validateUploadCompletionPayload(
       'playlistRevision',
       'quota',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.uploadCompletion ||
     value.roomCode !== roomCode ||
     !isSafeNonNegativeInteger(value.playlistRevision) ||
     !validQuota(value.quota) ||
@@ -1699,7 +1708,7 @@ function validateUploadCompletionPayload(
     typeof value.asset.assetId !== 'string' ||
     !ASSET_ID_RE.test(value.asset.assetId) ||
     value.asset.assetId !== expectedAssetId ||
-    value.asset.version !== 1 ||
+    value.asset.version !== INITIAL_MEDIA_ASSET_VERSION ||
     !isSafeNonNegativeInteger(value.asset.byteLength) ||
     value.asset.byteLength <= 0 ||
     value.asset.byteLength > ASSET_MAX_BYTES ||
@@ -1777,11 +1786,12 @@ function describePermissions(mask: number, readOnly: boolean) {
     const required = requiredMask(name);
     return (mask & required) === required;
   });
-  return { apiVersion: 2, commands };
+  return { apiVersion: CONTROL_API_VERSION, commands };
 }
 
 function parseRoute(method: string, url: URL): ApiRoute | null {
-  const match = /^\/v2\/rooms\/(0\d{5})(\/.*)?$/.exec(url.pathname);
+  if (!url.pathname.startsWith(DEVELOPER_ROOMS_PREFIX)) return null;
+  const match = /^(0\d{5})(\/.*)?$/.exec(url.pathname.slice(DEVELOPER_ROOMS_PREFIX.length));
   const roomCode = match?.[1];
   if (!roomCode) return null;
   const path = match[2] ?? '';
@@ -1888,7 +1898,7 @@ async function ingressLimit(
   const secret = String(env.MXQR_DEVELOPER_API_RATE_SECRET || '');
   if (secret.length < 32) return null;
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  const ipHash = await hmacBase64Url(secret, `developer-api-ingress:v1\u0000${ip}`);
+  const ipHash = await hmacBase64Url(secret, `${INGRESS_PURPOSE}\u0000${ip}`);
   return callLimiter(env, `ingress:${ipHash}`, 'ingress-read');
 }
 
@@ -1989,14 +1999,13 @@ async function facadeRead(
   env: DeveloperApiEnvPort,
   route: Extract<ApiRoute, { kind: 'read' }>,
   principal: DeveloperApiPrincipal,
-  effectsVersion: number,
 ): Promise<FacadeCallResult> {
   const facade = env.DEVELOPER_API_FACADE;
   if (!isFetcher(facade)) return { configurationError: true };
   try {
     const outcome = await fetchJsonLimited(
       () =>
-        facade.fetch('https://developer-api-facade.internal/internal/v1/read', {
+        facade.fetch('https://developer-api-facade.internal' + facadeRoutes.read, {
           method: 'POST',
           headers: facadeGenerationHeaders(principal.roomGeneration),
           body: JSON.stringify({
@@ -2004,7 +2013,7 @@ async function facadeRead(
             ...facadeAuthorityBody(principal.roomGeneration, principal.developerAuthorityEpoch),
             keyId: principal.keyId,
             projection: route.view,
-            ...(route.view === 'effects' ? { effectsVersion } : {}),
+            ...(route.view === 'effects' ? { effectsVersion: projectionSchema.effects } : {}),
             ...(route.playlist === undefined ? {} : { playlist: route.playlist }),
           }),
         }),
@@ -2206,6 +2215,16 @@ function auditWriteBestEffort(
   context.waitUntil(audit);
 }
 
+// Translate only validated service responses. Upload request headers must stay byte-for-byte intact.
+function publicData(payload: JsonRecord): JsonRecord {
+  const { schemaVersion: _internal, ...data } = payload;
+  if (isRecord(data.asset)) {
+    const { version: _storage, ...asset } = data.asset;
+    data.asset = asset;
+  }
+  return data;
+}
+
 async function etagFor(view: Projection, payload: JsonRecord): Promise<string> {
   const digest = new Uint8Array(
     await crypto.subtle.digest('SHA-256', encoder.encode(JSON.stringify(payload))),
@@ -2340,7 +2359,11 @@ async function handleApiRequest(
     return errorResponse('FORBIDDEN', 403, requestId);
   }
 
-  const success = (data: unknown) => ({ ok: true, command: route.command, data });
+  const success = (data: JsonRecord) => ({
+    ok: true,
+    command: route.command,
+    data: publicData(data),
+  });
   if (route.kind === 'capabilities') {
     return jsonResponse(
       success(describePermissions(principal.scopeMask, mode === 'read-only')),
@@ -2372,7 +2395,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, COMMAND_REQUEST_MAX_BYTES),
       );
       if (!queueMode) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue-mode/update';
+      path = facadeRoutes.queue.updateMode;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2387,7 +2410,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
       if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2403,7 +2426,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
       if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2415,7 +2438,7 @@ async function handleApiRequest(
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
       auditAction = 'queue.add_youtube_batch';
     } else if (route.kind === 'queue-clear') {
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2426,7 +2449,7 @@ async function handleApiRequest(
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
       auditAction = 'queue.clear';
     } else if (route.kind === 'queue-clear-owned') {
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2445,7 +2468,7 @@ async function handleApiRequest(
         (params.playlist !== undefined && !isPlaylistNumber(params.playlist))
       )
         return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2472,7 +2495,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
       if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = { keyId: principal.keyId, roomCode: route.roomCode, idempotencyKey, mutation };
       expectedStatus = 200;
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
@@ -2482,7 +2505,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, MEDIA_UPLOAD_REQUEST_MAX_BYTES),
       );
       if (!media) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/media/uploads/create';
+      path = facadeRoutes.media.reserve;
       body = { keyId: principal.keyId, roomCode: route.roomCode, idempotencyKey, media };
       expectedStatus = 201;
       validator = (value, roomCode) =>
@@ -2497,7 +2520,7 @@ async function handleApiRequest(
       )
         return errorResponse('INVALID_REQUEST', 400, requestId);
       const assetId = params.assetId;
-      path = '/internal/v1/media/uploads/complete';
+      path = facadeRoutes.media.complete;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2605,7 +2628,7 @@ async function handleApiRequest(
     }
     const facade = await facadeCommand(
       env,
-      '/internal/v1/commands/create',
+      facadeRoutes.commands.create,
       {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2645,9 +2668,8 @@ async function handleApiRequest(
         retryable: facade.status === 429 || facade.status === 503,
       });
     }
-    const invalidCommandResponse =
-      !facade.backendError && (facade.invalidResponse || facade.status !== 202);
-    if (facade.backendError || invalidCommandResponse) {
+    if (facade.backendError || facade.invalidResponse || facade.status !== 202 || !facade.payload) {
+      const invalidCommandResponse = !facade.backendError;
       auditCommandBestEffort(
         env,
         context,
@@ -2681,7 +2703,7 @@ async function handleApiRequest(
   if (route.kind === 'command-status') {
     const facade = await facadeCommand(
       env,
-      '/internal/v1/commands/status',
+      facadeRoutes.commands.status,
       { roomCode: route.roomCode, keyId: principal.keyId, commandId: route.commandId },
       route.roomCode,
       principal.roomGeneration,
@@ -2695,7 +2717,7 @@ async function handleApiRequest(
         retryable: facade.status === 429 || facade.status === 503,
       });
     }
-    if (facade.backendError || facade.invalidResponse || facade.status !== 200) {
+    if (facade.backendError || facade.invalidResponse || facade.status !== 200 || !facade.payload) {
       return errorResponse(
         facade.invalidResponse ? 'INTERNAL_RESPONSE_INVALID' : 'BACKEND_UNAVAILABLE',
         503,
@@ -2712,7 +2734,7 @@ async function handleApiRequest(
     );
   }
 
-  const facade = await facadeRead(env, route, principal, 2);
+  const facade = await facadeRead(env, route, principal);
   if (facade.configurationError) {
     return errorResponse('API_NOT_CONFIGURED', 503, requestId, { retryable: true });
   }
@@ -2966,7 +2988,7 @@ export class DeveloperApiRateLimiter {
 
   private async handleFetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/internal/admin/v1/decommission') {
+    if (url.pathname === roomServiceRoutes.decommission) {
       const value = await readRequestJsonLimited(request, 1024);
       const generation = exactInternalRoomGeneration(request, value);
       if (

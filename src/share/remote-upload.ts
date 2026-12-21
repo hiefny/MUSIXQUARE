@@ -1,3 +1,4 @@
+import { remoteShareFormat } from '../../cloudflare/remote-share-contract.ts';
 import { getState, setState } from '../core/state.ts';
 import { REMOTE_SHARE_MAX_BYTES } from '../core/constants.ts';
 import { uploadWholeObject } from './r2-client.ts';
@@ -109,7 +110,7 @@ export async function uploadRemoteFile(
       roomId,
       objectId: uploaded.objectId,
       downloadUrl: uploaded.downloadUrl,
-      storageFormat: 'whole-v1',
+      storageFormat: remoteShareFormat.peerObject,
       storedSize: uploaded.storedSize,
       downloadToken: uploaded.downloadToken,
       name: file.name,

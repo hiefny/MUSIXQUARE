@@ -66,8 +66,8 @@ export const SERVICE_CONTROL_SHARED_READ_MAX_MS = 2 * SERVICE_CONTROL_READ_TIMEO
 // before maintenance begins also bypasses Workers and may finish afterward.
 const SERVICE_CONTROL_EDGE_PROPAGATION_MS = 2_000;
 const SERVICE_CONTROL_ORIGIN = 'https://service-control.internal';
-const ABUSE_RATE_OBJECT_PREFIX = 'musixquare-abuse-rate-v1';
-const ABUSE_RATE_PAIR_OBJECT_PREFIX = 'musixquare-abuse-rate-pair-v1';
+export const ABUSE_RATE_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-v1:';
+export const ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-pair-v1:';
 const ABUSE_RATE_OPERATION_ID_RE = /^[A-Za-z0-9._:-]{8,64}$/;
 const ABUSE_RATE_OPERATION_HISTORY_LIMIT = 1024;
 const ABUSE_RATE_PAIR_PRIMARY_LIMIT = 1024;
@@ -926,7 +926,7 @@ export async function consumeAbuseRateLimit(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unbound' };
   try {
-    const objectName = `${ABUSE_RATE_OBJECT_PREFIX}:${scope}:${identity}`;
+    const objectName = `${ABUSE_RATE_OBJECT_NAME_PREFIX}${scope}:${identity}`;
     const stub = namedServiceControlStub(binding, objectName);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(
@@ -1061,7 +1061,7 @@ export async function consumeAbuseRateLimitPair(
   const binding = serviceControlBinding(env);
   if (!binding) return { status: 'unbound' };
   try {
-    const objectName = `${ABUSE_RATE_PAIR_OBJECT_PREFIX}:${scope}:${identity}`;
+    const objectName = `${ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX}${scope}:${identity}`;
     const stub = namedServiceControlStub(binding, objectName);
     if (!isServiceControlStub(stub)) return { status: 'unavailable' };
     const outcome = await fetchServiceControlResponse(

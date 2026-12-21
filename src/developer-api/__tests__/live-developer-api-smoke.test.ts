@@ -23,7 +23,6 @@ const VERSION_HEADERS = {
 
 function queue(items: Array<Record<string, unknown>> = [], playlistRevision = 1) {
   return {
-    schemaVersion: 1,
     view: 'queue',
     roomCode: ROOM,
     playlistRevision,
@@ -34,7 +33,6 @@ function queue(items: Array<Record<string, unknown>> = [], playlistRevision = 1)
 
 function roomProjection() {
   return {
-    schemaVersion: 1,
     view: 'room',
     roomCode: ROOM,
     status: 'active',
@@ -223,6 +221,21 @@ describe('Developer API live canary smoke', () => {
     expect(malformedFetch).toHaveBeenCalledOnce();
   });
 
+  it('rejects a room response carrying the internal projection version', async () => {
+    const fetchRoom = vi.fn(async () =>
+      success('room.get', { ...roomProjection(), schemaVersion: 1 }, 200, VERSION_HEADERS),
+    );
+    vi.stubGlobal('fetch', fetchRoom);
+    await expect(
+      assertDeveloperApiCanary(API_KEY, ROOM, {
+        expectedWorkerVersion: WORKER_VERSION,
+        expectedFacadeVersion: FACADE_VERSION,
+        retryDelaysMs: [0],
+      }),
+    ).rejects.toThrow('Invalid V2 response for room.get');
+    expect(fetchRoom).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['stale data-plane convergence', 'success', null, 'stale'],
     ['backend convergence', 'success', null, 'backend'],
@@ -231,6 +244,12 @@ describe('Developer API live canary smoke', () => {
     ['post-commit damaged response', 'damaged', 'returned invalid JSON', 'network'],
     ['YouTube post-commit timeout', 'youtube-timeout', 'YouTube response lost', 'stale'],
     ['YouTube post-commit damaged response', 'youtube-damaged', 'returned invalid JSON', 'stale'],
+    [
+      'private asset version in completion',
+      'storage-version',
+      'Invalid V2 response for media.completeUpload',
+      'stale',
+    ],
     ['concurrent queue insertion', 'youtube-concurrent', null, 'stale'],
   ] as const)(
     'exercises scoped reads, queue mutations, direct upload, completion, and cleanup: %s',
@@ -338,7 +357,6 @@ describe('Developer API live canary smoke', () => {
           }
           if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/playback`) {
             return success('playback.get', {
-              schemaVersion: 1,
               view: 'playback',
               roomCode: ROOM,
               revision: 1,
@@ -358,7 +376,6 @@ describe('Developer API live canary smoke', () => {
             return success(
               'audio.getEffects',
               {
-                schemaVersion: 2,
                 view: 'effects',
                 roomCode: ROOM,
                 revision: 1,
@@ -387,7 +404,6 @@ describe('Developer API live canary smoke', () => {
             return success(
               'queue.getMode',
               {
-                schemaVersion: 1,
                 view: 'queue-mode',
                 roomCode: ROOM,
                 revision: 0,
@@ -432,7 +448,6 @@ describe('Developer API live canary smoke', () => {
             return success(
               'media.beginUpload',
               {
-                schemaVersion: 1,
                 roomCode: ROOM,
                 assetId: ASSET_ID,
                 queueItemId: AUDIO_ITEM_ID,
@@ -467,12 +482,11 @@ describe('Developer API live canary smoke', () => {
             return success(
               'media.completeUpload',
               {
-                schemaVersion: 1,
                 roomCode: ROOM,
                 asset: {
                   kind: 'pro-r2',
+                  ...(completionMode === 'storage-version' ? { version: 1 } : {}),
                   assetId: ASSET_ID,
-                  version: 1,
                   byteLength: 46,
                   mime: 'audio/wav',
                 },

@@ -1,6 +1,11 @@
 /** Node-only PRO client. A credential never belongs in the page, a URL or a CLI argument. */
 import { randomUUID } from 'node:crypto';
-import { isAction, isRead, reads } from '../../cloudflare/developer-api-catalog.ts';
+import {
+  DEVELOPER_ROOMS_PREFIX,
+  isAction,
+  isRead,
+  reads,
+} from '../../cloudflare/developer-api-catalog.ts';
 import {
   commonControls,
   typedInvoke,
@@ -74,7 +79,7 @@ export function createProClient({ roomCode, apiKey }: ProOptions) {
     !/^mxqr_live_[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{43}$/.test(apiKey)
   )
     throw new Error('Set MXQR_API_KEY to a valid room-bound key.');
-  const base = 'https://api.musixquare.com/v2/rooms/' + roomCode;
+  const base = 'https://api.musixquare.com' + DEVELOPER_ROOMS_PREFIX + roomCode;
   const send = async (
     name: string,
     params: Parameters = {},

@@ -49,6 +49,14 @@ type KeyRow = {
   last_used_hour: number | null;
 };
 
+// Service fixtures include storage metadata. The HTTP contract has its own shape.
+function publicFields<T extends { schemaVersion: number }>({
+  schemaVersion: _schema,
+  ...fields
+}: T) {
+  return fields;
+}
+
 function roomPayload() {
   return {
     schemaVersion: 1,
@@ -307,7 +315,8 @@ async function createEnvironment(
   } = {},
 ) {
   const now = Date.now();
-  const digest = await deriveDeveloperApiKeyDigest(KEY_PEPPER, KEY_ID, KEY_SECRET);
+  // Fixed pre-V2 credential fixture. Generating this with the verifier would mask a breaking change.
+  const digest = 't-WvXWz3W0zg8BS5_vRbRl-hNe2ZlGHHq2vCek5CogE';
   const defaultRow: KeyRow = {
     key_id: KEY_ID,
     room_code: ROOM_CODE,
@@ -615,7 +624,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'room.get',
-      data: roomPayload(),
+      data: publicFields(roomPayload()),
     });
     expect(database.first).toHaveBeenCalledTimes(1);
     expect(limiter.calls).toHaveLength(2);
@@ -674,7 +683,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'room.get',
-      data: roomPayload(),
+      data: publicFields(roomPayload()),
     });
   });
 
@@ -708,7 +717,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(playback.json()).resolves.toEqual({
       ok: true,
       command: 'playback.get',
-      data: playbackPayload(),
+      data: publicFields(playbackPayload()),
     });
 
     const queue = await developerApiWorker.fetch(apiRequest(`/v2/rooms/${ROOM_CODE}/queue`), env);
@@ -717,7 +726,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(queue.json()).resolves.toEqual({
       ok: true,
       command: 'queue.get',
-      data: queuePayload(),
+      data: publicFields(queuePayload()),
     });
   });
 
@@ -732,7 +741,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'playback.get',
-      data: youtubePlaybackPayload(),
+      data: publicFields(youtubePlaybackPayload()),
     });
   });
 
@@ -749,7 +758,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'audio.getEffects',
-      data: effectsPayloadV2(),
+      data: publicFields(effectsPayloadV2()),
     });
     expect(JSON.parse(String(setup.facadeFetch.mock.calls[0]?.[1]?.body))).toEqual({
       roomCode: ROOM_CODE,
@@ -769,6 +778,16 @@ describe('Developer API read-only public Worker', () => {
     );
     expect(forbidden.status).toBe(403);
     expect(playbackOnly.facadeFetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects public version numbers substituted for the private room schema', async () => {
+    const setup = await createEnvironment({
+      scopeMask: developerApiScopes['room:read'],
+      facadePayload: { ...roomPayload(), schemaVersion: 2 },
+    });
+    const response = await developerApiWorker.fetch(apiRequest(), setup.env);
+    expect(response.status).toBe(503);
+    expect(await errorCode(response)).toBe('INTERNAL_RESPONSE_INVALID');
   });
 
   it('rejects a downgraded effects backend response', async () => {
@@ -824,7 +843,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'queue.getMode',
-      data: queueModePayload(),
+      data: publicFields(queueModePayload()),
     });
     expect(JSON.parse(String(setup.facadeFetch.mock.calls[0]?.[1]?.body))).toEqual({
       roomCode: ROOM_CODE,
@@ -898,7 +917,7 @@ describe('Developer API read-only public Worker', () => {
 
       expect(response.status).toBe(200);
       const value = await response.json();
-      expect(value).toEqual({ ok: true, command: 'queue.get', data: payload });
+      expect(value).toEqual({ ok: true, command: 'queue.get', data: publicFields(payload) });
       expect(JSON.stringify(value)).not.toContain(KEY_ID);
     },
   );
@@ -1205,7 +1224,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'queue.add',
-      data: queuePayload(),
+      data: publicFields(queuePayload()),
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -1270,7 +1289,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'queue.addBatch',
-      data: queuePayload(),
+      data: publicFields(queuePayload()),
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -1568,7 +1587,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(removed.json()).resolves.toEqual({
       ok: true,
       command: 'queue.remove',
-      data: queuePayload(),
+      data: publicFields(queuePayload()),
     });
 
     const reordered = await developerApiWorker.fetch(
@@ -1586,7 +1605,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(reordered.json()).resolves.toEqual({
       ok: true,
       command: 'queue.reorder',
-      data: queuePayload(),
+      data: publicFields(queuePayload()),
     });
 
     expect(setup.facadeFetch).toHaveBeenCalledTimes(2);
@@ -1644,7 +1663,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'queue.clear',
-      data: queuePayload(),
+      data: publicFields(queuePayload()),
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -1707,7 +1726,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'queue.clearOwned',
-      data: payload,
+      data: publicFields(payload),
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -1974,7 +1993,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(reserved.json()).resolves.toEqual({
       ok: true,
       command: 'media.beginUpload',
-      data: uploadPayload(),
+      data: publicFields(uploadPayload()),
     });
     expect(uploadPayload().upload.headers['content-length']).toBe(String(media.byteLength));
 
@@ -1993,7 +2012,10 @@ describe('Developer API read-only public Worker', () => {
     await expect(completed.json()).resolves.toEqual({
       ok: true,
       command: 'media.completeUpload',
-      data: uploadCompletionPayload(),
+      data: {
+        ...publicFields(uploadCompletionPayload()),
+        asset: { kind: 'pro-r2', assetId: ASSET_ID, byteLength: 4096, mime: 'audio/flac' },
+      },
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -2185,7 +2207,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'queue.setMode',
-      data: queueModePayload(),
+      data: publicFields(queueModePayload()),
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -2311,7 +2333,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'playback.seek',
-      data: commandPayload(),
+      data: publicFields(commandPayload()),
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -2524,7 +2546,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'playback.play',
-      data: commandPayload('applied'),
+      data: publicFields(commandPayload('applied')),
     });
   });
 
@@ -2652,7 +2674,7 @@ describe('Developer API read-only public Worker', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'commands.get',
-      data: commandPayload('applied'),
+      data: publicFields(commandPayload('applied')),
     });
     const [input, init] = setup.facadeFetch.mock.calls[0]!;
     expect(new URL(String(input)).pathname).toBe('/internal/v1/commands/status');
@@ -3334,7 +3356,7 @@ describe('Developer API room playlists', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'playlists.get',
-      data: playlistsPayload(),
+      data: publicFields(playlistsPayload()),
     });
     expect(forwardedCalls(setup.facadeFetch)).toEqual([
       {
@@ -3372,7 +3394,7 @@ describe('Developer API room playlists', () => {
     await expect(response.json()).resolves.toEqual({
       ok: true,
       command: 'playlists.getQueue',
-      data: playlistQueuePayload(3),
+      data: publicFields(playlistQueuePayload(3)),
     });
     expect(forwardedCalls(setup.facadeFetch)[0]?.body).toEqual({
       roomCode: ROOM_CODE,
@@ -3453,7 +3475,7 @@ describe('Developer API room playlists', () => {
     await expect(removed.json()).resolves.toEqual({
       ok: true,
       command: 'queue.remove',
-      data: playlistQueuePayload(2),
+      data: publicFields(playlistQueuePayload(2)),
     });
     expect(setup.limiter.calls.map((call) => call.body.operation)).toEqual([
       'ingress-read',
@@ -3750,17 +3772,17 @@ describe('PRO SDK through the public Worker', () => {
     await expect(pro.room.get()).resolves.toMatchObject({
       ok: true,
       command: 'room.get',
-      data: roomPayload(),
+      data: publicFields(roomPayload()),
     });
     await expect(pro.playback.seek(16)).resolves.toMatchObject({
       ok: true,
       command: 'playback.seek',
-      data: commandPayload(),
+      data: publicFields(commandPayload()),
     });
     await expect(pro.commands.get(COMMAND_ID)).resolves.toMatchObject({
       ok: true,
       command: 'commands.get',
-      data: commandPayload('applied'),
+      data: publicFields(commandPayload('applied')),
     });
     await expect(
       pro.invoke('playback.next', {}, { idempotencyKey: IDEMPOTENCY_KEY }),

@@ -2,8 +2,8 @@
  * Account pulse wire contract (registry RO-28; structural plan C8-I1).
  *
  * Documents on the origin wake each other after an account change with one
- * pulse: a BroadcastChannel message on ACCOUNT_SYNC_CHANNEL, the same JSON
- * under ACCOUNT_SYNC_STORAGE_KEY in localStorage (its storage event reaches
+ * pulse: a BroadcastChannel message on accountSync.channel, the same JSON
+ * under accountSync.storageKey in localStorage (its storage event reaches
  * tabs without BroadcastChannel) and, from the OAuth completion page, a
  * window message to an opener that survived. The pulse carries no account
  * data; every receiver re-reads the HttpOnly session.
@@ -28,8 +28,10 @@
  * src/account/__tests__/account-pulse-contract.test.ts.
  */
 
-export const ACCOUNT_SYNC_CHANNEL = 'mxqr-account-v1';
-export const ACCOUNT_SYNC_STORAGE_KEY = 'mxqr-account-refresh';
+export const accountSync = Object.freeze({
+  channel: 'mxqr-account-v1',
+  storageKey: 'mxqr-account-refresh',
+});
 
 /** Receivers accept a pulse id and an accountClient token of 8 to 160 characters. */
 const ACCOUNT_PULSE_TOKEN_MIN_LENGTH = 8;
@@ -82,7 +84,7 @@ export function parseAccountPulse(value: unknown): AccountPulse | null {
 }
 
 /**
- * Read the new value of a storage event for ACCOUNT_SYNC_STORAGE_KEY. Null
+ * Read the new value of a storage event for accountSync.storageKey. Null
  * when the key was removed or the value is not pulse JSON with an id,
  * including the opaque token tabs before 8.3.30 stored.
  */

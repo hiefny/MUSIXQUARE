@@ -1,3 +1,4 @@
+import { proSessionSchema } from '../../cloudflare/pro-room-session-contract.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { PRO_ROOM_MAX_PLAYLIST_ITEMS, type ProRoomSnapshot } from './contracts.ts';
 import { isProRoomCode } from './room-code.ts';
@@ -11,7 +12,7 @@ export type ProRoomRepeatMode = 0 | 1 | 2;
  * older client can continue joining while a newer Worker is deployed.
  */
 export interface ProRoomQueueModeSnapshot {
-  schemaVersion: 1;
+  schemaVersion: typeof proSessionSchema.queueMode;
   view: 'queue-mode';
   roomCode: string;
   revision: number;
@@ -52,7 +53,7 @@ export function parseProRoomQueueModeSnapshot(
       'shuffleEnabled',
       'shuffleOrder',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== proSessionSchema.queueMode ||
     value.view !== 'queue-mode' ||
     !isProRoomCode(value.roomCode) ||
     (expectedRoomCode !== undefined && value.roomCode !== expectedRoomCode) ||
@@ -77,7 +78,7 @@ export function parseProRoomQueueModeSnapshot(
   if (!value.shuffleEnabled && shuffleOrder.length !== 0) return null;
 
   return {
-    schemaVersion: 1,
+    schemaVersion: proSessionSchema.queueMode,
     view: 'queue-mode',
     roomCode: value.roomCode,
     revision: value.revision,

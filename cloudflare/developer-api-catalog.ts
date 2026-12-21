@@ -1,3 +1,7 @@
+import { CONTROL_API_VERSION } from '../src/control/protocol.ts';
+
+export const DEVELOPER_ROOMS_PREFIX = `/v${CONTROL_API_VERSION}/rooms/`;
+
 /** Public control vocabulary. No credentials, UI imports or transport state. */
 export const reads = {
   getCapabilities: { path: '/capabilities', scopes: [] },

@@ -24,6 +24,8 @@
     id: refreshId,
     accountClient,
   };
+  // Mirrored across standalone classic scripts by account-pulse-contract.test.ts.
+  const syncChannel = 'mxqr-account-v1';
   const storageKey = 'mxqr-account-refresh';
   const translations: CompletionTranslations = {
     en: [
@@ -372,7 +374,7 @@
     /* The opener may have closed or use an incompatible origin. */
   }
   try {
-    const channel = new BroadcastChannel('mxqr-account-v1');
+    const channel = new BroadcastChannel(syncChannel);
     channel.postMessage(message);
     channel.close();
   } catch {

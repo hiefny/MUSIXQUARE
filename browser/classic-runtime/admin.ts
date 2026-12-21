@@ -72,7 +72,7 @@ interface ProGrantVoucherBatch {
     readonly title: string;
   };
   readonly exportedAt: string;
-  readonly format: 'mxqr-pro-grant-vouchers-v1';
+  readonly format: typeof PRO_GRANT_VOUCHER_FILE_FORMAT;
   readonly pool: ProGrantPool;
   readonly requestId: string;
   readonly roomLabelPrefix: string;
@@ -348,7 +348,7 @@ interface ProRoomDialogTarget {
 
 type ProRoomApiRefresh = (message?: string, isError?: boolean, reload?: boolean) => Promise<void>;
 
-const ADMIN_SCRIPT_VERSION = '9.0.872';
+const ADMIN_SCRIPT_VERSION = '9.0.873';
 
 function reportUnexpectedAdminActionFailure(error: unknown): void {
   console.error('[admin] Unexpected asynchronous action failure.', error);
@@ -628,6 +628,7 @@ function proGrantCampaignDisplayTitle(
 const PRO_GRANT_CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const PRO_GRANT_VOUCHER_CODE_RE = /^MXQ(?:-[0-9A-HJKMNP-TV-Z]{5}){4}$/;
 const PRO_GRANT_BATCH_REQUEST_ID_RE = /^batch_[A-Za-z0-9_-]{22}$/;
+const PRO_GRANT_VOUCHER_FILE_FORMAT = 'mxqr-pro-grant-vouchers-v1';
 const PRO_GRANT_VOUCHER_FILE_MAX_BYTES = 256 * 1024;
 const PRO_GRANT_ROOM_PROVISION_CONCURRENCY = 4;
 const developerApiScopeLabels: Readonly<Record<string, string>> = Object.freeze({
@@ -877,7 +878,7 @@ function createProGrantVoucherExport(
   const lastRoomCode = config.roomCodes.at(-1);
   if (!firstRoomCode || !lastRoomCode) throw new Error('Voucher room range is empty.');
   return {
-    format: 'mxqr-pro-grant-vouchers-v1',
+    format: PRO_GRANT_VOUCHER_FILE_FORMAT,
     warning: 'PLAINTEXT VOUCHER CODES. Store and distribute securely.',
     exportedAt: new Date().toISOString(),
     requestId,
@@ -928,7 +929,7 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
       'roomLabelPrefix',
       'vouchers',
     ]) ||
-    value.format !== 'mxqr-pro-grant-vouchers-v1' ||
+    value.format !== PRO_GRANT_VOUCHER_FILE_FORMAT ||
     typeof value.warning !== 'string' ||
     typeof value.exportedAt !== 'string' ||
     !Number.isFinite(Date.parse(value.exportedAt)) ||

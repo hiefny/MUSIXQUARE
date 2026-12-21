@@ -8,8 +8,8 @@
  * ownership.
  */
 
-const SESSION_STORAGE_KEY = 'mxqr-account-login-return-v1';
-const DURABLE_STORAGE_KEY = 'mxqr-account-login-return-durable-v1';
+import { accountStorage } from './account-storage.ts';
+
 const MAX_AGE_MS = 10 * 60 * 1000;
 const MAX_FUTURE_SKEW_MS = 60_000;
 const ATTEMPT_ID_RE = /^[A-Za-z0-9_-]{8,128}$/;
@@ -131,7 +131,7 @@ function readIntent(
 
 function readSessionIntent(): AccountLoginReturnIntent | null {
   try {
-    return readIntent(window.sessionStorage, SESSION_STORAGE_KEY);
+    return readIntent(window.sessionStorage, accountStorage.sessionLoginReturn);
   } catch {
     return null;
   }
@@ -139,7 +139,7 @@ function readSessionIntent(): AccountLoginReturnIntent | null {
 
 function readDurableIntent(): AccountLoginReturnIntent | null {
   try {
-    return readIntent(window.localStorage, DURABLE_STORAGE_KEY, true);
+    return readIntent(window.localStorage, accountStorage.durableLoginReturn, true);
   } catch {
     return null;
   }
@@ -148,7 +148,7 @@ function readDurableIntent(): AccountLoginReturnIntent | null {
 function removeIntent(storage: Storage, key: string, attemptId?: string): void {
   try {
     if (attemptId !== undefined) {
-      const current = readIntent(storage, key, key === DURABLE_STORAGE_KEY);
+      const current = readIntent(storage, key, key === accountStorage.durableLoginReturn);
       if (current?.attemptId !== attemptId) return;
     }
     storage.removeItem(key);
@@ -159,12 +159,12 @@ function removeIntent(storage: Storage, key: string, attemptId?: string): void {
 
 function clearAttempt(attemptId: string): void {
   try {
-    removeIntent(window.sessionStorage, SESSION_STORAGE_KEY, attemptId);
+    removeIntent(window.sessionStorage, accountStorage.sessionLoginReturn, attemptId);
   } catch {
     // Storage can be unavailable in hardened/private browser modes.
   }
   try {
-    removeIntent(window.localStorage, DURABLE_STORAGE_KEY, attemptId);
+    removeIntent(window.localStorage, accountStorage.durableLoginReturn, attemptId);
   } catch {
     // Storage can be unavailable in hardened/private browser modes.
   }
@@ -236,7 +236,7 @@ export function rememberAccountLoginReturn(
     createdAt,
   };
   try {
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionIntent));
+    window.sessionStorage.setItem(accountStorage.sessionLoginReturn, JSON.stringify(sessionIntent));
   } catch {
     // The server-owned returnTo remains the normal callback path.
   }
@@ -251,7 +251,7 @@ export function rememberAccountLoginReturn(
     createdAt,
   };
   try {
-    window.localStorage.setItem(DURABLE_STORAGE_KEY, JSON.stringify(durableIntent));
+    window.localStorage.setItem(accountStorage.durableLoginReturn, JSON.stringify(durableIntent));
   } catch {
     // Same-context OAuth still works through sessionStorage/server returnTo.
   }
@@ -314,7 +314,7 @@ export function consumeAccountLoginReturnForRoom(
   const durableIntent = readDurableIntent();
   if (durableIntent?.roomCode !== roomCode) return null;
   if (durableIntent.attemptId) clearAttempt(durableIntent.attemptId);
-  else removeIntent(window.localStorage, DURABLE_STORAGE_KEY);
+  else removeIntent(window.localStorage, accountStorage.durableLoginReturn);
   return { allowSilentTakeover: false, source: 'pwa-relaunch' };
 }
 
@@ -327,7 +327,7 @@ export function clearCurrentAccountLoginReturn(): void {
   }
   // Never remove the shared durable slot here because it may belong to another
   // active tab.
-  removeIntent(window.sessionStorage, SESSION_STORAGE_KEY);
+  removeIntent(window.sessionStorage, accountStorage.sessionLoginReturn);
 }
 
 export function clearAccountLoginReturn(attemptId?: string): void {
@@ -336,21 +336,21 @@ export function clearAccountLoginReturn(attemptId?: string): void {
     return;
   }
   try {
-    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    window.sessionStorage.removeItem(accountStorage.sessionLoginReturn);
   } catch {
     // Best-effort cleanup only.
   }
   try {
-    window.localStorage.removeItem(DURABLE_STORAGE_KEY);
+    window.localStorage.removeItem(accountStorage.durableLoginReturn);
   } catch {
     // Best-effort cleanup only.
   }
 }
 
 export const __accountLoginReturnForTests = {
-  STORAGE_KEY: SESSION_STORAGE_KEY,
-  SESSION_STORAGE_KEY,
-  DURABLE_STORAGE_KEY,
+  STORAGE_KEY: accountStorage.sessionLoginReturn,
+  SESSION_STORAGE_KEY: accountStorage.sessionLoginReturn,
+  DURABLE_STORAGE_KEY: accountStorage.durableLoginReturn,
   MAX_AGE_MS,
   parseIntent,
 };

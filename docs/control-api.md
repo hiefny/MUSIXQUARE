@@ -165,7 +165,7 @@ Keep the existing valid key. Only the public HTTP protocol changes. The key's sc
 1. Replace the base with `https://api.musixquare.com/v2/rooms/{roomCode}`. Keep the bearer token server-side.
 2. Read `GET /capabilities`. Other reads keep their resource paths, including `/playback`, `/queue`, `/effects` and `/commands/{commandId}`. Remove the old effects version header.
 3. Send each write via `POST /commands/{name}` with `Content-Type: application/json`, a unique `Idempotency-Key` and a JSON object. Supply `{}` when the command takes no arguments. Remove the old `type` field.
-4. Read the response under `data` when `ok` is true. Failures use `ok: false` and an `error` object. Resource-level `schemaVersion` values remain independent. Conditional reads may return HTTP 304 with no body. Handle service maintenance and transport failures separately.
+4. Read the response under `data` when `ok` is true. Failures use `ok: false` and an `error` object. Read `apiVersion` from `getCapabilities()`. The public response omits internal `schemaVersion` and asset format numbers. Pass signed upload headers through unchanged. Conditional reads may return HTTP 304 with no body. Handle service maintenance and transport failures separately.
 
 | V1 operation | V2 name | Example arguments |
 | --- | --- | --- |

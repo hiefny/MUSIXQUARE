@@ -1,3 +1,5 @@
+import { proSessionSchema } from './pro-room-session-contract.ts';
+import { projectionSchema } from './developer-api-internal.ts';
 import { hasExactKeys, isSafeNonNegativeInteger } from './pro-room-validation.ts';
 
 export interface QueueModePlaylistItem {
@@ -22,14 +24,14 @@ export interface RoomWithQueueMode {
 }
 
 export interface PublicQueueMode extends StoredQueueMode {
-  schemaVersion: 1;
+  schemaVersion: typeof proSessionSchema.queueMode;
   view: 'queue-mode';
   roomCode: string;
   playlistRevision: number;
 }
 
 export interface DeveloperQueueMode {
-  schemaVersion: 1;
+  schemaVersion: (typeof projectionSchema)['queue-mode'];
   view: 'queue-mode';
   roomCode: string;
   revision: number;
@@ -121,7 +123,7 @@ export function normalizeStoredQueueMode(
 
 export function publicQueueMode(room: RoomWithQueueMode): PublicQueueMode {
   return {
-    schemaVersion: 1,
+    schemaVersion: proSessionSchema.queueMode,
     view: 'queue-mode',
     roomCode: room.roomCode,
     revision: room.queueMode.revision,
@@ -135,7 +137,7 @@ export function publicQueueMode(room: RoomWithQueueMode): PublicQueueMode {
 
 export function developerQueueMode(room: RoomWithQueueMode): DeveloperQueueMode {
   return {
-    schemaVersion: 1,
+    schemaVersion: projectionSchema['queue-mode'],
     view: 'queue-mode',
     roomCode: room.roomCode,
     revision: room.queueMode.revision,

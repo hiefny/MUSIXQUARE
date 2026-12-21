@@ -1,11 +1,11 @@
 import type { RoomEffectsState } from '../core/room-effects.ts';
 import type { ProCommand } from '../../cloudflare/developer-api-catalog.ts';
-import type { ControlResult } from './protocol.ts';
+import { CONTROL_API_VERSION, type ControlResult } from './protocol.ts';
 
 export type Parameters = Record<string, unknown>;
 export type Invoke = (command: string, params?: Parameters) => Promise<ControlResult>;
 
-export type Capabilities = { apiVersion: 2; commands: string[] };
+export type Capabilities = { apiVersion: typeof CONTROL_API_VERSION; commands: string[] };
 export type QueueMode = { repeatMode: 'off' | 'one' | 'all'; shuffleEnabled: boolean };
 
 type EffectsPatch = Partial<Omit<RoomEffectsState, 'reverb'>> & {
@@ -43,7 +43,7 @@ export function typedInvoke<Data, Options = never>(send: Invoke): TypedInvoke<Da
 // Named methods pass through the same validation and permissions as invoke().
 export function commonControls<Data>(invoke: TypedInvoke<Data>) {
   return {
-    version: 2 as const,
+    version: CONTROL_API_VERSION,
     invoke,
     getCapabilities: () => invoke('getCapabilities'),
     room: { get: () => invoke('room.get') },
@@ -76,7 +76,7 @@ export function commonControls<Data>(invoke: TypedInvoke<Data>) {
       getEffects: () => invoke('audio.getEffects'),
       setEffects: (effects: EffectsPatch) => invoke('audio.setEffects', { effects }),
     },
-  };
+  } as const;
 }
 
 export type BrowserCommand =

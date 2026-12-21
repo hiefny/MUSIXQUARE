@@ -124,6 +124,8 @@ describe('Developer API public documentation', () => {
 
     expect(spec).toMatch(/^openapi: 3\.1\.0/m);
     expect(spec).toMatch(/^ {2}version: 2\.0\.0$/m);
+    expect(spec).not.toContain('schemaVersion');
+    expect(spec).not.toMatch(/^ {8}version: /m);
     expect(spec).toContain('operationId: listPlaylists');
     expect(spec).toContain('operationId: getPlaylistQueue');
     expect(spec).toContain('operationId: deleteQueueItem');
@@ -200,9 +202,7 @@ describe('Developer API public documentation', () => {
     expect(spec).toContain('EffectsPatch:');
     expect(spec).toContain('command: { const: audio.setEffects }');
     expect(spec).toContain('minProperties: 1');
-    expect(spec).toContain(
-      'required: [schemaVersion, view, roomCode, revision, updatedAtMs, effects]',
-    );
+    expect(spec).toContain('required: [view, roomCode, revision, updatedAtMs, effects]');
     expect(spec).toContain(
       'required: [reverb, equalizer, virtualBass, virtualSurround, virtualTreble]',
     );
@@ -214,7 +214,7 @@ describe('Developer API public documentation', () => {
       'operationId: getEffects\n',
       'operationId: getQueueMode\n',
     );
-    expect(effects).toContain('Always returns schemaVersion 2');
+    expect(effects).toContain('Always includes virtualTreble');
     expect(effects).toContain('IfNoneMatch');
     expect(effects).toContain("'304': { description: Representation is unchanged. }");
     expect(spec).toContain(

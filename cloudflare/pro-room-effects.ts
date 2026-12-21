@@ -1,3 +1,5 @@
+import { proSessionSchema } from './pro-room-session-contract.ts';
+import { projectionSchema } from './developer-api-internal.ts';
 import { hasExactKeys, isSafeNonNegativeInteger } from './pro-room-validation.ts';
 
 type RoomEffectsReverbField =
@@ -50,7 +52,7 @@ export interface RoomWithEffects {
 }
 
 export interface PublicEffects {
-  schemaVersion: 2;
+  schemaVersion: typeof projectionSchema.effects;
   view: 'effects';
   roomCode: string;
   revision: number;
@@ -59,7 +61,7 @@ export interface PublicEffects {
 }
 
 export interface PublicSettingsSync {
-  schemaVersion: 1;
+  schemaVersion: typeof proSessionSchema.settingsSync;
   view: 'settings-sync';
   roomCode: string;
   revision: number;
@@ -259,7 +261,7 @@ export function normalizeStoredEffects(
 
 export function publicEffects(room: RoomWithEffects): PublicEffects {
   return {
-    schemaVersion: 2,
+    schemaVersion: projectionSchema.effects,
     view: 'effects',
     roomCode: room.roomCode,
     revision: room.effects.revision,
@@ -270,7 +272,7 @@ export function publicEffects(room: RoomWithEffects): PublicEffects {
 
 export function publicSettingsSync(room: RoomWithEffects): PublicSettingsSync {
   return {
-    schemaVersion: 1,
+    schemaVersion: proSessionSchema.settingsSync,
     view: 'settings-sync',
     roomCode: room.roomCode,
     revision: room.effects.revision,

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { roomServiceRoutes } from '../cloudflare/room-service-routes.ts';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -491,7 +492,7 @@ export async function readAlternateSignalingSurface({
       redirect: 'error',
       signal: AbortSignal.timeout(MESSAGE_TIMEOUT_MS),
     }),
-    fetcher(`${ALTERNATE_SIGNALING_HTTP_ORIGIN}/internal/developer/v1/dispatch`, {
+    fetcher(`${ALTERNATE_SIGNALING_HTTP_ORIGIN}${roomServiceRoutes.dispatch}`, {
       headers: { Accept: 'application/json' },
       redirect: 'error',
       signal: AbortSignal.timeout(MESSAGE_TIMEOUT_MS),

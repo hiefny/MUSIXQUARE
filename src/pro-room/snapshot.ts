@@ -1,3 +1,4 @@
+import { proSessionSchema } from '../../cloudflare/pro-room-session-contract.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import type {
   DevicePlatform,
@@ -14,7 +15,6 @@ import {
   PRO_ROOM_MAX_PRESENCE_ITEMS,
   PRO_ROOM_MAX_YOUTUBE_MANIFEST_ITEMS,
   PRO_ROOM_QUOTA_BYTES,
-  PRO_ROOM_SNAPSHOT_SCHEMA_VERSION,
   type ProRoomPlaybackCheckpoint,
   type ProRoomAdministrator,
   type ProRoomCapability,
@@ -796,7 +796,7 @@ const SNAPSHOT_KEYS = [
 export function parseProRoomSnapshot(value: unknown): ProRoomSnapshot | null {
   if (
     !isRecord(value) ||
-    value.schemaVersion !== PRO_ROOM_SNAPSHOT_SCHEMA_VERSION ||
+    value.schemaVersion !== proSessionSchema.snapshot ||
     !hasExactKeys(value, SNAPSHOT_KEYS)
   ) {
     return null;
@@ -984,7 +984,7 @@ export function parseProRoomSnapshot(value: unknown): ProRoomSnapshot | null {
   }
 
   return {
-    schemaVersion: PRO_ROOM_SNAPSHOT_SCHEMA_VERSION,
+    schemaVersion: proSessionSchema.snapshot,
     roomCode: value.roomCode,
     status: value.status,
     passwordRequired: value.passwordRequired,

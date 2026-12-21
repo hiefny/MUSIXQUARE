@@ -6742,7 +6742,6 @@ describe('PRO room private Developer API projections', () => {
     expect(result).toMatchObject({ ok: true, command: 'queue.get' });
     const payload = result.data;
     expect(payload).toEqual({
-      schemaVersion: 1,
       view: 'queue',
       roomCode,
       playlistRevision: 5,
@@ -7707,10 +7706,11 @@ describe('PRO room private Developer API projections', () => {
       reverb: { mixPercent: 27 },
     });
     expect(effects).toMatchObject({ ok: true });
-    expect(await mx.audio.getEffects()).toMatchObject({
+    const fx = await mx.audio.getEffects();
+    expect(fx).not.toHaveProperty('data.schemaVersion');
+    expect(fx).toMatchObject({
       ok: true,
       data: {
-        schemaVersion: 2,
         effects: { virtualTreble: { enabled: true }, reverb: { mixPercent: 27 } },
       },
     });

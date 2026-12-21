@@ -130,6 +130,8 @@ function hasPrepare(value: unknown): boolean {
   return isRecord(value) && typeof value.prepare === 'function';
 }
 
+const VOUCHER_PURPOSE = 'pro-grant-voucher:v1';
+const VOUCHER_BATCH_PURPOSE = 'pro-grant-voucher-batch:v1';
 const PUBLIC_ROUTE_RE =
   /^\/api\/pro-grants\/campaigns\/([a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)\/(session|redeem|setup-link)$/;
 const ADMIN_ROUTE_RE =
@@ -1995,11 +1997,7 @@ async function redeemVoucher(
   }
 
   const pepper = String(property(env, 'MXQR_PRO_GRANT_VOUCHER_PEPPER') || '');
-  const codeDigest = await keyedDigest(
-    pepper,
-    'pro-grant-voucher:v1',
-    `${campaign.slug}\u0000${code}`,
-  );
+  const codeDigest = await keyedDigest(pepper, VOUCHER_PURPOSE, `${campaign.slug}\u0000${code}`);
   if (!codeDigest) return responseJson({ error: 'PRO_GRANT_UNAVAILABLE' }, 503);
   const voucher = await first(
     db
@@ -2358,7 +2356,7 @@ async function batchFingerprint(
 ): Promise<string | null> {
   return keyedDigest(
     pepper,
-    'pro-grant-voucher-batch:v1',
+    VOUCHER_BATCH_PURPOSE,
     `${campaignId}\u0000${vouchers
       .map((item) => `${item.roomCode}:${item.codeDigest}`)
       .sort()
@@ -2438,7 +2436,7 @@ async function adminVoucherBatch(
   for (const item of normalized) {
     const codeDigest = await keyedDigest(
       pepper,
-      'pro-grant-voucher:v1',
+      VOUCHER_PURPOSE,
       `${campaign.slug}\u0000${item.code}`,
     );
     if (!codeDigest) return responseJson({ error: 'PRO_GRANT_UNAVAILABLE' }, 503);

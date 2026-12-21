@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test';
 import type { Invoke } from '../../src/control/client.ts';
-import { failure, type ControlResult } from '../../src/control/protocol.ts';
+import { CONTROL_API_VERSION, failure, type ControlResult } from '../../src/control/protocol.ts';
 
 type ControlledPage = { mx?: { version: number; invoke: Invoke } };
 
@@ -27,7 +27,10 @@ export async function openBrowserSession(address = 'https://musixquare.com/') {
   try {
     const page = await browser.newPage();
     await page.goto(url.href, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => (globalThis as ControlledPage).mx?.version === 2);
+    await page.waitForFunction(
+      (version) => (globalThis as ControlledPage).mx?.version === version,
+      CONTROL_API_VERSION,
+    );
     if (new URL(page.url()).origin !== url.origin) throw new Error('Unexpected app origin.');
     const invoke: Invoke = async (name, params = {}) => {
       if (page.isClosed() || new URL(page.url()).origin !== url.origin)
@@ -35,9 +38,9 @@ export async function openBrowserSession(address = 'https://musixquare.com/') {
       try {
         // Never evaluate arbitrary client text or expose the browser context as an agent tool.
         return await page.evaluate(
-          async ({ name, params, origin }): Promise<ControlResult> => {
+          async ({ name, params, origin, version }): Promise<ControlResult> => {
             const app = globalThis as ControlledPage & { location: { origin: string } };
-            if (app.location.origin !== origin || app.mx?.version !== 2) {
+            if (app.location.origin !== origin || app.mx?.version !== version) {
               return {
                 ok: false,
                 error: { code: 'NOT_READY', message: 'App unavailable.', retryable: false },
@@ -45,7 +48,7 @@ export async function openBrowserSession(address = 'https://musixquare.com/') {
             }
             return app.mx.invoke(name, params);
           },
-          { name, params, origin: url.origin },
+          { name, params, origin: url.origin, version: CONTROL_API_VERSION },
         );
       } catch {
         return failure('NOT_READY', 'Check the browser session before repeating the operation.');

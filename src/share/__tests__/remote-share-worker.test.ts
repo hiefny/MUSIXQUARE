@@ -6,6 +6,7 @@ import {
   REMOTE_SHARE_UPLOAD_ASSERTION_KEYRING_PREFIX,
   createRemoteShareUploadAssertion,
 } from '../../../cloudflare/remote-share-upload-assertion.ts';
+import { remoteShareFormat } from '../../../cloudflare/remote-share-contract.ts';
 import { SERVICE_CONTROL_OBJECT_NAME } from '../../../cloudflare/service-maintenance.ts';
 import { importTranspiledLiveSmoke } from '../../core/__tests__/live-smoke-module-fixture.ts';
 import { createAtomicRateControlBinding } from '../../core/__tests__/service-control-rate-limit-fixture.ts';
@@ -922,7 +923,8 @@ describe('remote-share Worker capability gate', () => {
   });
 
   it('requires and exercises the actor-bound v3 session replay contract in production smoke', () => {
-    expect(liveSmokeSource).toContain('config.workerContractVersion === 3');
+    expect(remoteShareFormat).toMatchObject({ worker: 3, uploadAssertion: 1, uploadKeyring: 1 });
+    expect(liveSmokeSource).toContain('config.workerContractVersion === remoteShareFormat.worker');
     expect(liveSmokeSource).toContain('config.sessionReplayRequired === true');
     expect(liveSmokeSource).toContain('config.sessionReplayEnabled === true');
     expect(liveSmokeSource).toContain('replay.objectId !== session.objectId');
@@ -939,8 +941,12 @@ describe('remote-share Worker capability gate', () => {
     expect(liveSmokeSource).toContain('function cancelResponseBody(');
     expect(liveSmokeSource).not.toContain('await response.body?.cancel');
     expect(liveSmokeSource).toContain("process.argv.includes('--require-assertion')");
-    expect(liveSmokeSource).toContain('roomUploadAssertionVersion === 1');
-    expect(liveSmokeSource).toContain('roomUploadAssertionKeyringVersion === 1');
+    expect(liveSmokeSource).toContain(
+      'roomUploadAssertionVersion === remoteShareFormat.uploadAssertion',
+    );
+    expect(liveSmokeSource).toContain(
+      'roomUploadAssertionKeyringVersion === remoteShareFormat.uploadKeyring',
+    );
     expect(liveSmokeSource).toContain("roomUploadAssertionMode === 'required'");
     expect(liveSmokeSource).toContain('roomUploadAssertionRequired');
     expect(liveSmokeSource).toContain('MXQR_EXPECTED_REMOTE_SHARE_VERSION');

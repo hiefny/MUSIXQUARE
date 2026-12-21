@@ -25,6 +25,7 @@ const ROOM_CODE_RE = /^0\d{5}$/u;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/u;
 const REQUEST_ID_RE = /^batch_[A-Za-z0-9_-]{22}$/u;
 const VOUCHER_ID_RE = /^voucher_[A-Za-z0-9_-]{16,64}$/u;
+const PRO_GRANT_VOUCHER_FILE_FORMAT = 'mxqr-pro-grant-vouchers-v1';
 const VOUCHER_CODE_RE = /^MXQ(?:-[0-9A-HJKMNP-TV-Z]{5}){4}$/u;
 const SAFE_REASON_RE = /^[a-z][a-z0-9_]{2,63}$/u;
 const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -129,7 +130,7 @@ interface ProGrantRoomInventoryClassification {
 
 interface ProGrantArtifactPayload {
   [key: string]: unknown;
-  format: 'mxqr-pro-grant-vouchers-v1';
+  format: typeof PRO_GRANT_VOUCHER_FILE_FORMAT;
   warning?: unknown;
   exportedAt?: unknown;
   requestId: string;
@@ -532,7 +533,7 @@ function artifactPathInsideRoot(
 }
 
 function isProGrantArtifactPayload(value: unknown): value is ProGrantArtifactPayload {
-  if (!isRecord(value) || value.format !== 'mxqr-pro-grant-vouchers-v1') return false;
+  if (!isRecord(value) || value.format !== PRO_GRANT_VOUCHER_FILE_FORMAT) return false;
   if (
     typeof value.requestId !== 'string' ||
     !REQUEST_ID_RE.test(value.requestId) ||
@@ -1040,7 +1041,7 @@ export async function runProGrantCampaignCli({
       return { roomCode, code };
     });
     const artifactPayload: ProGrantArtifactPayload = {
-      format: 'mxqr-pro-grant-vouchers-v1',
+      format: PRO_GRANT_VOUCHER_FILE_FORMAT,
       warning: 'PLAINTEXT VOUCHER CODES. Store and distribute securely. This file is not tracked.',
       exportedAt: new Date(now()).toISOString(),
       requestId,

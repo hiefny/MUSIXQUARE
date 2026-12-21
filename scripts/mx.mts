@@ -1,11 +1,11 @@
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import type { Invoke, Parameters } from '../src/control/client.ts';
-import { failure } from '../src/control/protocol.ts';
+import { CONTROL_API_VERSION, failure } from '../src/control/protocol.ts';
 import { createMcpHandler } from './mx/mcp.mts';
 import { createProClient } from './mx/pro.mts';
 
-const help = `MUSIXQUARE control · V2
+const help = `MUSIXQUARE control · V${CONTROL_API_VERSION}
 
   node scripts/mx.mts browser [--url=http://127.0.0.1:3000/]
       Keep an isolated browser open. Enter one command per line, exit with Ctrl+D or exit.

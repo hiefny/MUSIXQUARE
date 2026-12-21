@@ -166,6 +166,7 @@ export async function collectProductionSecurityFindings({
   const remoteShareConfigPath = path.join(repoRoot, 'cloudflare', 'wrangler.remote-share.toml');
   const signalingConfigPath = path.join(repoRoot, 'cloudflare', 'wrangler.signaling.toml');
   const signalingWorkerPath = path.join(repoRoot, 'cloudflare', 'signaling-worker.ts');
+  const signalingTransportPath = path.join(repoRoot, 'cloudflare', 'signaling-transport.ts');
   const standardRoomPinMembershipPath = path.join(
     repoRoot,
     'cloudflare',
@@ -177,6 +178,7 @@ export async function collectProductionSecurityFindings({
     remoteShareConfig,
     signalingConfig,
     signalingWorker,
+    signalingTransport,
     standardRoomPinMembership,
   ] = await Promise.all([
     readFile(proConfigPath, 'utf8'),
@@ -184,6 +186,7 @@ export async function collectProductionSecurityFindings({
     readFile(remoteShareConfigPath, 'utf8'),
     readFile(signalingConfigPath, 'utf8'),
     readFile(signalingWorkerPath, 'utf8'),
+    readFile(signalingTransportPath, 'utf8'),
     readFile(standardRoomPinMembershipPath, 'utf8'),
   ]);
 
@@ -196,6 +199,7 @@ export async function collectProductionSecurityFindings({
     proSignalingCredentialErrors: [
       ...validateProSignalingCredentialBoundary({
         workerSource: signalingWorker,
+        transportSource: signalingTransport,
       }),
     ],
     standardRoomPinStorageErrors: [

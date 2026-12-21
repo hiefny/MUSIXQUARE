@@ -353,7 +353,7 @@ function syncStandardChannelFromAudio(): void {
   selectStandardChannelButton(isSystemAudioCaptureActive() ? 0 : getState('audio.channelMode'));
 }
 
-function setChannel(mode: number): void {
+export function setChannel(mode: number): void {
   selectStandardChannelButton(mode);
   bus.emit('audio:set-channel-mode', mode);
 
@@ -623,7 +623,7 @@ function resetEQ(): void {
 
 // ─── EQ Preset Chips ───────────────────────────────────────────
 
-const EQ_PRESETS: Record<string, number[]> = {
+export const EQ_PRESETS: Record<string, number[]> = {
   bright: [0, -2, 0, 4, 6],
   warm: [5, 3, 0, -2, -3],
 };

@@ -2931,7 +2931,7 @@ export function initYouTube(): void {
     populateSubItemsForQueueItem(queueItemId);
   });
 
-  bus.on('youtube:toggle-play', () => {
+  bus.on('youtube:toggle-play', (desiredPlaying) => {
     if (routeProYouTubeToggleIntent()) return;
     if (isYtLoadInProgress()) {
       log.debug('[YouTube] Load already in progress, ignoring toggle');
@@ -2942,10 +2942,16 @@ export function initYouTube(): void {
     const canControlPlayback = hasRoomCapability('playback.control');
 
     if (hostConn && canControlPlayback) {
-      // OP sends toggle request — let host decide based on ITS player state
-      // (Guest's local player may be desynchronized from host due to ads/buffering)
+      // Explicit targets use existing play/pause messages so a stale operator
+      // view cannot toggle a host that already reached the requested state.
       const queueItemId = getCurrentQueueItemId();
-      if (queueItemId) safeSend(hostConn, { type: MSG.REQUEST_YOUTUBE_TOGGLE, queueItemId });
+      const type =
+        desiredPlaying === undefined
+          ? MSG.REQUEST_YOUTUBE_TOGGLE
+          : desiredPlaying
+            ? MSG.REQUEST_YOUTUBE_PLAY
+            : MSG.REQUEST_YOUTUBE_PAUSE;
+      if (queueItemId) safeSend(hostConn, { type, queueItemId });
       return;
     }
 
@@ -2965,11 +2971,10 @@ export function initYouTube(): void {
         isCanonicalYouTubeManualOffsetEndpoint() &&
         !!getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER) &&
         isPlaybackPlayingYouTube();
-      if (
-        state === YT.PlayerState.PLAYING ||
-        settlingCoordinatorStillPlaying ||
-        virtualHostPlaying
-      ) {
+      const playing =
+        state === YT.PlayerState.PLAYING || settlingCoordinatorStillPlaying || virtualHostPlaying;
+      if (desiredPlaying === playing) return;
+      if (playing) {
         if (virtualHostPlaying) {
           // Its iframe is still waiting at zero or has already reached ENDED.
           // Resolve a real paused position before releasing the virtual clock.
@@ -4099,8 +4104,7 @@ export function initYouTube(): void {
     }
   });
 
-  // YouTube load from chat message link
-  bus.on('youtube:load-from-chat', (url) => {
+  function addYouTubeLink(url: string, fromChat: boolean): void {
     if (!url) return;
 
     // Only participants with the explicit media-management capability can
@@ -4128,8 +4132,7 @@ export function initYouTube(): void {
       showLiveStreamSyncWarning();
     }
 
-    // Close chat drawer if open
-    bus.emit('ui:close-chat-drawer');
+    if (fromChat) bus.emit('ui:close-chat-drawer');
 
     if (requestStandardOperatorYouTubeAdd(url, url)) return;
 
@@ -4140,7 +4143,11 @@ export function initYouTube(): void {
       return;
     }
     _addYouTubeToPlaylist(videoId, null, url, url);
-  });
+  }
+  bus.on('youtube:load-from-chat', (url) => addYouTubeLink(url, true));
+  bus.on('youtube:queue-video', (videoId) =>
+    addYouTubeLink('https://www.youtube.com/watch?v=' + videoId, false),
+  );
 
   // Host: Send YouTube state to newly connected peer (late-join bootstrap)
   const bootstrapYouTubePeer = (conn: DataConnection): void => {

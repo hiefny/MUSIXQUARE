@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: [
     'release-smoke.test.ts',
+    'browser-controls.test.ts',
     'production-candidate-smoke.test.ts',
     'locale-recovery.test.ts',
     'translation-retry.test.ts',

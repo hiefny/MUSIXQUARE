@@ -226,6 +226,28 @@ function syncPlayButtonLoadingClass(): void {
   }
 }
 
+/** A decoded first file can remain pending until the user asks to play. */
+export function isPlaybackControlReady(): boolean {
+  return (
+    !isPlaybackModeSystemAudio() &&
+    _playButtonMediaEnabled &&
+    !_proPlaybackControlLoading &&
+    !_proPlaybackTransitionLoading &&
+    !isProRoomTrackChangeIntentPending() &&
+    (!isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
+    hasRoomCapability('playback.control')
+  );
+}
+
+export function requestControlledPlayback(
+  playing: boolean,
+): 'pending' | 'unchanged' | 'unavailable' {
+  if (!isPlaybackControlReady()) return 'unavailable';
+  if ((getState('playback.activity') === 'playing') === playing) return 'unchanged';
+  togglePlay({ desiredPlaying: playing });
+  return 'pending';
+}
+
 function syncPlayButtonAuthority(): void {
   const context = getRoomContext();
   const roomAuthorityApplies = context.kind === 'pro' || getState('network.appRole') !== 'idle';
@@ -432,6 +454,11 @@ function onVolChange(val: number): void {
   }
 }
 
+export function commitControlVolume(percent: number): void {
+  onVolInput(percent);
+  onVolChange(percent);
+}
+
 function toggleMute(): void {
   if (isSynchronizedVolumeLocked()) return;
   const masterVolume = getState('audio.masterVolume') ?? 1;
@@ -503,7 +530,7 @@ export function updateInviteCodeUI(): void {
   });
 }
 
-function getConnectedDeviceCount(): number {
+export function getConnectedDeviceCount(): number {
   const lastKnownDeviceList = getState('network.lastKnownDeviceList');
   if (Array.isArray(lastKnownDeviceList) && lastKnownDeviceList.length) {
     return lastKnownDeviceList.filter((d) => d && d.status === 'connected').length;

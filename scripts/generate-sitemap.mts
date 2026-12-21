@@ -17,7 +17,7 @@ const ENGLISH_ONLY_PAGES = [
   { path: '/privacy', lastmod: '2026-10-21', changefreq: 'yearly', priority: '0.6' },
   { path: '/terms', lastmod: '2026-10-10', changefreq: 'yearly', priority: '0.6' },
   { path: '/faq', lastmod: '2026-10-10', changefreq: 'monthly', priority: '0.7' },
-  { path: '/developers', lastmod: '2026-08-17', changefreq: 'monthly', priority: '0.7' },
+  { path: '/developers', lastmod: '2026-12-21', changefreq: 'monthly', priority: '0.7' },
   { path: '/designsystem', lastmod: '2026-08-31', changefreq: 'monthly', priority: '0.5' },
   { path: '/translate', lastmod: '2026-09-08', changefreq: 'monthly', priority: '0.5' },
   { path: '/sitemap', lastmod: '2026-09-11', changefreq: 'monthly', priority: '0.5' },

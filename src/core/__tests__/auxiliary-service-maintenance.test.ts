@@ -90,7 +90,7 @@ afterEach(() => {
 describe('auxiliary Worker service-maintenance gates', () => {
   it.each([
     ['remote-share', remoteShareWorker, 'https://share.musixquare.com/session'],
-    ['Developer API', developerApiWorker, 'https://api.musixquare.com/v1/rooms/000001'],
+    ['Developer API', developerApiWorker, 'https://api.musixquare.com/v2/rooms/000001'],
     [
       'Developer API facade',
       developerApiFacadeWorker,
@@ -134,7 +134,7 @@ describe('auxiliary Worker service-maintenance gates', () => {
     // The scheduled task and the shared control read each retain an event owner.
     expect(context.waitUntil).toHaveBeenCalledTimes(2);
     const response = developerApiWorker.fetch(
-      new Request('https://api.musixquare.com/v1/rooms/000001'),
+      new Request('https://api.musixquare.com/v2/rooms/000001'),
       control.env,
       context,
     );
@@ -189,7 +189,7 @@ describe('auxiliary Worker service-maintenance gates', () => {
     expect(health.status).toBe(200);
 
     const blocked = await developerApiWorker.fetch(
-      new Request('https://api.musixquare.com/v1/rooms/000001'),
+      new Request('https://api.musixquare.com/v2/rooms/000001'),
       env,
     );
     expect(blocked.status).toBe(503);

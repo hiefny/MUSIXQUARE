@@ -58,7 +58,7 @@
     <section class="policy-hero">
       <h1>Developer API</h1>
       <p>Connect a server, bot, or integration to one MUSIXQUARE PRO room.</p>
-      <p class="policy-date">API version: v1 · Updated August 17, 2026</p>
+      <p class="policy-date">API version: v2 · Updated December 21, 2026</p>
     </section>
 
     <article class="policy-doc">
@@ -69,14 +69,24 @@
           persistent playlist, and uploads audio to a PRO room. Each key is bound to one room and only receives its
           assigned scopes.
         </p>
-        <p>All versioned endpoints use this base URL:</p>
-        <pre class="policy-code"><code>https://api.musixquare.com/v1</code></pre>
+        <p>Use this base URL for all room requests.</p>
+        <pre class="policy-code"><code>https://api.musixquare.com/v2</code></pre>
         <p class="api-note">
           This is a server-to-server API. Calls made directly from browser pages are rejected. Keep the API key in a
           server environment variable, never in client-side JavaScript, an app bundle, a URL, or a public repository.
         </p>
         <p>
-          Machine-readable reference: <a href="/developers/openapi.yaml">OpenAPI 3.1 specification</a>.
+          In the app itself, <code>window.mx</code> controls your current session with your existing permissions.
+          You can host or join a Standard room, manage playback and adjust device settings without an API key.
+          The PRO API also works when no participant has the app open.
+        </p>
+        <pre class="policy-code"><code>const mx = window.mx;
+console.log(await mx.getCapabilities());
+console.log(await mx.getState());</code></pre>
+        <p>
+          See the <a href="/developers/openapi.yaml">OpenAPI 3.1 specification</a> for every HTTP operation and
+          the <a href="https://github.com/hiefny/MUSIXQUARE/blob/main/docs/control-api.md">control guide</a>
+          for the browser, Node client, terminal and MCP.
         </p>
       </details>
 
@@ -129,24 +139,44 @@
 
       <details class="policy-accordion" id="quick-start">
         <summary class="policy-accordion__summary"><h2>3. Quick Start</h2></summary>
-        <p>Node.js 18 or later includes the <code>fetch</code> API used below.</p>
-        <pre class="policy-code"><code>const baseUrl = 'https://api.musixquare.com/v1';
-const roomCode = process.env.MXQR_ROOM_CODE;
+        <p>
+          This server example uses Node.js 24. Keep the two environment variables on the server.
+          The following examples reuse <code>read</code> and <code>submit</code>.
+          Save the idempotency key with each write before sending it, so a transport failure can be reconciled.
+        </p>
+        <pre class="policy-code"><code>const baseUrl = 'https://api.musixquare.com/v2';
+const roomCode = process.env.MXQR_ROOM;
 const apiKey = process.env.MXQR_API_KEY;
+if (!/^0\d{5}$/.test(roomCode ?? '') || !apiKey) throw new Error('Check room and credentials');
 
-if (!roomCode || !apiKey) throw new Error('MXQR_ROOM_CODE and MXQR_API_KEY are required');
+async function request(path, init) {
+  const response = await fetch(baseUrl + '/rooms/' + roomCode + path, {
+    ...init,
+    redirect: 'error',
+    headers: { Authorization: 'Bearer ' + apiKey, ...init.headers },
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(result.error?.code ?? 'Request failed');
+  return result.data;
+}
 
-const response = await fetch(`${baseUrl}/rooms/${roomCode}`, {
-  headers: { Authorization: `Bearer ${apiKey}` },
+const read = path =&gt; request(path, {});
+const submit = (command, args, key) =&gt; request('/commands/' + command, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+  body: JSON.stringify(args),
 });
 
-if (!response.ok) throw new Error(await response.text());
-console.log(await response.json());</code></pre>
+console.log((await read('/capabilities')).commands);</code></pre>
       </details>
 
       <details class="policy-accordion" id="read-room-state">
         <summary class="policy-accordion__summary"><h2>4. Read Room State</h2></summary>
         <dl>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/capabilities</span></dt>
+            <dd>Use <code>getCapabilities</code> to list commands allowed by your key and the service mode. Each request still checks the current room state.</dd>
+          </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}</span></dt>
             <dd>Room status, runtime, participant count, control availability, revisions, and storage quota.</dd>
@@ -171,7 +201,7 @@ console.log(await response.json());</code></pre>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/effects</span></dt>
             <dd>
               Canonical full room-wide effect state, its revision, and last update time. This state remains available
-              while the PRO room is sleeping. Send the required <code>X-MXQR-Effects-Version: 2</code> header. The
+              while the PRO room is sleeping. No extra effects version header is needed. The
               response uses schema version 2 and includes <code>virtualTreble</code> with the other four effects.
             </dd>
           </div>
@@ -182,6 +212,14 @@ console.log(await response.json());</code></pre>
               the PRO room is sleeping.
             </dd>
           </div>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/playlists</span></dt>
+            <dd>Read a summary of the three playlists. Slot 1 is the default.</dd>
+          </div>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/playlists/{playlist}/queue</span></dt>
+            <dd>Read one playlist by number (1, 2 or 3). Inactive playlists have no current selection.</dd>
+          </div>
         </dl>
         <p>
           <code>addedBy</code> is always present: <code>participant</code> for an item added directly in the app,
@@ -190,8 +228,9 @@ console.log(await response.json());</code></pre>
           are never exposed.
         </p>
         <p>
-          Read responses include an <code>ETag</code>. Send it later as <code>If-None-Match</code>; an unchanged
-          representation returns <code>304 Not Modified</code> without a JSON body.
+          Room, playback, effects, queue-mode, queue and playlist reads include an <code>ETag</code>.
+          Reuse it in <code>If-None-Match</code>. An unchanged representation returns <code>304 Not Modified</code>
+          without a JSON body.
         </p>
       </details>
 
@@ -199,11 +238,28 @@ console.log(await response.json());</code></pre>
         <summary class="policy-accordion__summary"><h2>5. Control Playback</h2></summary>
         <dl>
           <div>
-            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands</span></dt>
-            <dd>
-              Submit <code>play</code>, <code>pause</code>, <code>seek</code>, <code>next</code>, or
-              <code>play_item</code>.
-            </dd>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/playback.play</span></dt>
+            <dd>Start or resume the selection. Send <code>{}</code>.</dd>
+          </div>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/playback.pause</span></dt>
+            <dd>Pause the selection. Send <code>{}</code>.</dd>
+          </div>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/playback.next</span></dt>
+            <dd>Advance once. Send <code>{}</code>.</dd>
+          </div>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/playback.seek</span></dt>
+            <dd>Send <code>positionSeconds</code> between 0 and 604800.</dd>
+          </div>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/playback.playItem</span></dt>
+            <dd>Select an item by <code>queueItemId</code>. The optional <code>playlist</code> switches to its slot first.</dd>
+          </div>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/playlists.select</span></dt>
+            <dd>Send <code>playlist</code> (1, 2 or 3). Switching stops playback and clears the selection.</dd>
           </div>
           <div>
             <dt class="api-endpoint"><span class="api-method">GET</span><span class="api-path">/rooms/{roomCode}/commands/{commandId}</span></dt>
@@ -221,27 +277,18 @@ console.log(await response.json());</code></pre>
           upload URL expires, and every other mutation key, such as a queue, queue-mode, or upload-completion key, for
           24 hours.
         </p>
-        <pre class="policy-code"><code>const response = await fetch(`${baseUrl}/rooms/${roomCode}/commands`, {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-  body: JSON.stringify({
-    type: 'play_item',
-    queueItemId: 'queue_item_000001',
-    youtubeSubIndex: 2,
-  }),
-});
-
-const command = await response.json();
-console.log(command.commandId, command.status);</code></pre>
+        <pre class="policy-code"><code>const playKey = crypto.randomUUID();
+const command = await submit('playback.playItem', {
+  queueItemId: selectedItem.queueItemId,
+  youtubeSubIndex: 2,
+}, playKey);
+const receipt = await read('/commands/' + command.commandId);
+console.log(receipt.commandId, receipt.status);</code></pre>
         <p>
-          <code>next</code> behaves like the app's Next button. When the selected top-level item is a YouTube
+          <code>playback.next</code> behaves like the app's Next button. When the selected top-level item is a YouTube
           playlist aggregate, it advances to the next video inside that aggregate first. After the aggregate's last
           video, it advances to the next top-level item using the room's current repeat and shuffle settings.
-          <code>play_item</code> is different: it force-selects the exact top-level item identified by
+          <code>playback.playItem</code> selects the exact top-level item identified by
           <code>queueItemId</code>. For a YouTube playlist aggregate with a complete manifest, add the zero-based
           <code>youtubeSubIndex</code> to select an exact inner video. The room server derives the matching video ID;
           clients do not send one.
@@ -257,38 +304,34 @@ console.log(command.commandId, command.status);</code></pre>
       <details class="policy-accordion" id="control-audio-effects">
         <summary class="policy-accordion__summary"><h2>6. Control Audio Effects</h2></summary>
         <p>
-          Submit <code>set_effects</code> through the same command endpoint and poll the returned command ID through
-          <code>/commands/{commandId}</code>. The request is a partial update: omitted effects and omitted reverb
+          Submit <code>audio.setEffects</code> and poll the returned command ID through
+          <code>/commands/{commandId}</code>. The request is a partial update. Omitted effects and omitted reverb
           fields keep their current values. All supplied fields are validated and applied as one command. The
           <code>effects</code> object and every supplied nested object must contain at least one field.
         </p>
-        <pre class="policy-code"><code>const response = await fetch(`${baseUrl}/rooms/${roomCode}/commands`, {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-  body: JSON.stringify({
-    type: 'set_effects',
-    effects: {
-      reverb: {
-        mixPercent: 40,
-        decaySeconds: 1,
-        preDelaySeconds: 0.02,
-        lowCutPercent: 0,
-        highCutPercent: 0,
-      },
-      equalizer: { bandsDb: [5, 3, 0, -2, -3] },
-      virtualBass: { strengthPercent: 60 },
-      virtualSurround: { widthPercent: 120 },
-      virtualTreble: { enabled: true },
+        <dl>
+          <div>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/audio.setEffects</span></dt>
+            <dd>Send <code>effects</code> with the fields you want to change.</dd>
+          </div>
+        </dl>
+        <pre class="policy-code"><code>const effectsKey = crypto.randomUUID();
+const effectsCommand = await submit('audio.setEffects', {
+  effects: {
+    reverb: {
+      mixPercent: 40,
+      decaySeconds: 1,
+      preDelaySeconds: 0.02,
+      lowCutPercent: 0,
+      highCutPercent: 0,
     },
-  }),
-});
-
-const command = await response.json();
-console.log(command.commandId, command.status);</code></pre>
+    equalizer: { bandsDb: [5, 3, 0, -2, -3] },
+    virtualBass: { strengthPercent: 60 },
+    virtualSurround: { widthPercent: 120 },
+    virtualTreble: { enabled: true },
+  },
+}, effectsKey);
+console.log(effectsCommand.commandId, effectsCommand.status);</code></pre>
         <dl>
           <div>
             <dt>Reverb</dt>
@@ -334,7 +377,7 @@ console.log(command.commandId, command.status);</code></pre>
         </dl>
         <p>
           Effect state is persisted across PRO room sleep/wake cycles and client reconnects, and joining devices
-          receive the current state. <code>set_effects</code> is applied directly by the room server even while the
+          receive the current state. <code>audio.setEffects</code> is applied directly by the room server even while the
           runtime is sleeping; there is no browser coordinator. Read <code>/effects</code> after the command becomes
           <code>applied</code> to observe the canonical result.
         </p>
@@ -353,14 +396,15 @@ console.log(command.commandId, command.status);</code></pre>
         <summary class="policy-accordion__summary"><h2>7. Manage the Playlist</h2></summary>
         <dl>
           <div>
-            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/queue/items</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.add</span></dt>
             <dd>
-              Add one independent YouTube video, or include <code>playlistId</code> to add one YouTube playlist
-              aggregate whose <code>videoId</code> is its entry video.
+              Send <code>url</code> with a single HTTPS YouTube link or video ID, optionally with a display
+              <code>name</code>. To add a playlist aggregate, send <code>videoId</code>, <code>name</code>
+              and <code>playlistId</code>.
             </dd>
           </div>
           <div>
-            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/queue/items/batch</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.addBatch</span></dt>
             <dd>
               Atomically add 1&ndash;100 YouTube items in order. If one item is invalid or the complete batch does
               not fit, none are added. The effective limit is whichever comes first: 100 items or a 128 KiB
@@ -372,37 +416,37 @@ console.log(command.commandId, command.status);</code></pre>
             </dd>
           </div>
           <div>
-            <dt class="api-endpoint"><span class="api-method">DELETE</span><span class="api-path">/rooms/{roomCode}/queue/items</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.clear</span></dt>
             <dd>
-              Clear the entire playlist atomically with no request body. Warning: this removes tracks added by
+              Send <code>{"confirm":true}</code> after explicit approval. This removes tracks added by
               people and by every API credential. It stops current playback, clears the current selection, and
               returns one updated queue with no items.
             </dd>
           </div>
           <div>
-            <dt class="api-endpoint"><span class="api-method">DELETE</span><span class="api-path">/rooms/{roomCode}/queue/items/owned</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.clearOwned</span></dt>
             <dd>
-              Atomically remove only items added by the API credential making this request, with no request body.
+              Send <code>{"confirm":true}</code> to remove items added by the current API credential.
               An empty match is a successful no-op. Playback stops and the selection clears only when the current
               item belongs to this credential; released media references become eligible for later R2 cleanup.
             </dd>
           </div>
           <div>
-            <dt class="api-endpoint"><span class="api-method">DELETE</span><span class="api-path">/rooms/{roomCode}/queue/items/{queueItemId}</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.remove</span></dt>
             <dd>
-              Remove only the identified queue item with no request body. Removing media also releases its playlist
-              reference for later cleanup.
+              Send <code>queueItemId</code> to remove one item. Optionally supply a <code>playlist</code> slot.
+              Removing an inactive item leaves playback unchanged. Released media can be cleaned up later.
             </dd>
           </div>
           <div>
-            <dt class="api-endpoint"><span class="api-method">PUT</span><span class="api-path">/rooms/{roomCode}/queue/order</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.reorder</span></dt>
             <dd>
               Replace the order with <code>queueItemIds</code>, an exact permutation of the current queue, and the
               <code>basePlaylistRevision</code> returned by the latest queue read.
             </dd>
           </div>
           <div>
-            <dt class="api-endpoint"><span class="api-method">PUT</span><span class="api-path">/rooms/{roomCode}/queue-mode</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/queue.setMode</span></dt>
             <dd>
               Replace repeat and shuffle settings with an explicit desired state. Requires
               <code>playback:control</code>, a unique <code>Idempotency-Key</code>, and the revision returned by the
@@ -410,58 +454,24 @@ console.log(command.commandId, command.status);</code></pre>
             </dd>
           </div>
         </dl>
-        <pre class="policy-code"><code>await fetch(`${baseUrl}/rooms/${roomCode}/queue/items`, {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-  body: JSON.stringify({
-    videoId: '&lt;youtube-video-id&gt;',
-    name: 'Example video',
-    title: 'Example title',
-    artist: 'Example artist',
-  }),
-});</code></pre>
-        <pre class="policy-code"><code>// Add one YouTube playlist aggregate with its complete ordered manifest.
-await fetch(`${baseUrl}/rooms/${roomCode}/queue/items`, {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-  body: JSON.stringify({
-    videoId: '&lt;playlist-entry-video-id&gt;',
-    videoIds: ['&lt;playlist-entry-video-id&gt;', '&lt;next-video-id&gt;'],
-    playlistId: '&lt;youtube-playlist-id&gt;',
-    name: 'Example playlist',
-    title: 'Example playlist',
-  }),
-});</code></pre>
-        <pre class="policy-code"><code>const batchResponse = await fetch(
-  `${baseUrl}/rooms/${roomCode}/queue/items/batch`,
-  {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': crypto.randomUUID(),
-    },
-    body: JSON.stringify({
-      items: videos.map(({ videoId, title, artist }) =&gt; ({
-        videoId,
-        name: title,
-        title,
-        artist,
-      })),
-    }),
-  },
-);
-
-if (!batchResponse.ok) throw new Error(await batchResponse.text());
-const queueAfterBatch = await batchResponse.json();</code></pre>
+        <pre class="policy-code"><code>const addKey = crypto.randomUUID();
+const updatedQueue = await submit('queue.add', {
+  url: 'https://youtu.be/dEmO12aBc34',
+  name: 'Example video',
+}, addKey);</code></pre>
+        <pre class="policy-code"><code>const playlistKey = crypto.randomUUID();
+await submit('queue.add', {
+  videoId: entryVideoId,
+  videoIds: [entryVideoId, nextVideoId],
+  playlistId,
+  name: 'Example playlist',
+}, playlistKey);</code></pre>
+        <pre class="policy-code"><code>const batchKey = crypto.randomUUID();
+const queueAfterBatch = await submit('queue.addBatch', {
+  items: videos.map(({ videoId, title, artist }) =&gt; ({
+    videoId, name: title, title, artist,
+  })),
+}, batchKey);</code></pre>
         <p>
           Batch canonicalization follows request order. For every non-empty <code>playlistId</code>, the first item
           supplies the aggregate's position, entry <code>videoId</code>, and display metadata; later items with that
@@ -472,84 +482,41 @@ const queueAfterBatch = await batchResponse.json();</code></pre>
           but the number of
           appended top-level items can therefore be smaller than <code>items.length</code>.
         </p>
-        <pre class="policy-code"><code>const clearResponse = await fetch(`${baseUrl}/rooms/${roomCode}/queue/items`, {
-  method: 'DELETE',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-});
-
-if (!clearResponse.ok) throw new Error(await clearResponse.text());
-
-const clearedQueue = await clearResponse.json();
-console.log(clearedQueue.currentQueueItemId); // null
-console.log(clearedQueue.items.length); // 0</code></pre>
-        <pre class="policy-code"><code>// Safe bot cleanup: human tracks and tracks from other API keys remain.
-const cleanupResponse = await fetch(`${baseUrl}/rooms/${roomCode}/queue/items/owned`, {
-  method: 'DELETE',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-});
-
-if (!cleanupResponse.ok) throw new Error(await cleanupResponse.text());
-
-const queueAfterCleanup = await cleanupResponse.json();
-console.log(queueAfterCleanup.items);</code></pre>
-        <pre class="policy-code"><code>const queue = await fetch(`${baseUrl}/rooms/${roomCode}/queue`, {
-  headers: { Authorization: `Bearer ${apiKey}` },
-}).then((response) => response.json());
-
-await fetch(`${baseUrl}/rooms/${roomCode}/queue/order`, {
-  method: 'PUT',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-  body: JSON.stringify({
-    basePlaylistRevision: queue.playlistRevision,
-    queueItemIds: queue.items.map((item) => item.queueItemId).reverse(),
-  }),
-});</code></pre>
-        <pre class="policy-code"><code>const queueMode = await fetch(`${baseUrl}/rooms/${roomCode}/queue-mode`, {
-  headers: { Authorization: `Bearer ${apiKey}` },
-}).then((response) =&gt; response.json());
-
-const queueModeResponse = await fetch(`${baseUrl}/rooms/${roomCode}/queue-mode`, {
-  method: 'PUT',
-  headers: {
-    Authorization: `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-  body: JSON.stringify({
-    baseRevision: queueMode.revision,
-    repeatMode: 'all',
-    shuffleEnabled: true,
-  }),
-});
-
-if (queueModeResponse.status === 409) {
-  // Read the latest state, decide again, then retry with its revision and a new key.
-  throw new Error('Queue mode changed concurrently');
-}
-
-const updatedQueueMode = await queueModeResponse.json();</code></pre>
+        <pre class="policy-code"><code>// Ask the operator to confirm the entire queue first.
+if (confirmedEntireQueue) {
+  const clearKey = crypto.randomUUID();
+  const clearedQueue = await submit('queue.clear', { confirm: true }, clearKey);
+  console.log(clearedQueue.currentQueueItemId); // null
+  console.log(clearedQueue.items.length); // 0
+}</code></pre>
+        <pre class="policy-code"><code>// Tracks from participants and other keys remain.
+if (confirmedOwnedItems) {
+  const cleanupKey = crypto.randomUUID();
+  const queueAfterCleanup = await submit('queue.clearOwned', { confirm: true }, cleanupKey);
+  console.log(queueAfterCleanup.items);
+}</code></pre>
+        <pre class="policy-code"><code>const queue = await read('/queue');
+const reorderKey = crypto.randomUUID();
+await submit('queue.reorder', {
+  basePlaylistRevision: queue.playlistRevision,
+  queueItemIds: queue.items.map(item =&gt; item.queueItemId).reverse(),
+}, reorderKey);</code></pre>
+        <pre class="policy-code"><code>const queueMode = await read('/queue-mode');
+const modeKey = crypto.randomUUID();
+const updatedQueueMode = await submit('queue.setMode', {
+  baseRevision: queueMode.revision,
+  repeatMode: 'all',
+  shuffleEnabled: true,
+}, modeKey);</code></pre>
         <p>
-          Collection <code>DELETE /queue/items</code> clears every person's and every integration's item;
-          <code>DELETE /queue/items/owned</code> removes only items owned by the current API credential; item
-          <code>DELETE /queue/items/{queueItemId}</code> removes exactly one. All three require a unique
-          <code>Idempotency-Key</code> for each new intent. Replaying a key returns the current sanitized queue without
-          applying that mutation again. Reordering rejects a stale playlist revision; fetch the queue again instead
-          of retrying an old order blindly. Queue writes remain available while the room is sleeping and do not start
-          playback automatically. A full clear always stops current playback; an owned cleanup stops it only when it
-          removes the selected item.
+          <code>queue.clear</code> clears the active playlist. <code>queue.clearOwned</code> removes only items
+          owned by this credential. <code>queue.remove</code> removes exactly one. Each new intent requires its own
+          <code>Idempotency-Key</code>. During the replay window, reusing that key with the same request returns
+          the current sanitized queue. If a reorder conflicts with another change, read the latest queue before
+          deciding on a new order. Queue writes work while the room sleeps and do not start playback automatically.
         </p>
         <p>
-          Queue mode is an explicit setter, not a toggle: every update supplies
+          Every queue mode update supplies the desired state with
           <code>baseRevision</code>, <code>repeatMode</code> (<code>off</code>, <code>all</code>, or
           <code>one</code>), and <code>shuffleEnabled</code>. On
           <code>409 QUEUE_MODE_REVISION_CONFLICT</code>, read <code>/queue-mode</code> again, reconsider the desired
@@ -576,7 +543,7 @@ const updatedQueueMode = await queueModeResponse.json();</code></pre>
         </p>
         <dl>
           <div>
-            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/media/uploads</span></dt>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/media.beginUpload</span></dt>
             <dd>
               Reserve capacity and receive an opaque asset ID, signed PUT URL, exact required headers,
               <code>uploadExpiresAtMs</code>, and the later <code>completionExpiresAtMs</code> grace deadline.
@@ -587,48 +554,29 @@ const updatedQueueMode = await queueModeResponse.json();</code></pre>
             <dd>Send the exact declared number of bytes directly to R2 using every returned header.</dd>
           </div>
           <div>
-            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/media/uploads/{assetId}/complete</span></dt>
-            <dd>Verify the object, finalize it, and append exactly one audio item to the playlist.</dd>
+            <dt class="api-endpoint"><span class="api-method">POST</span><span class="api-path">/rooms/{roomCode}/commands/media.completeUpload</span></dt>
+            <dd>Send <code>assetId</code> to verify the upload and append one audio item to the playlist.</dd>
           </div>
         </dl>
-        <pre class="policy-code"><code>const reservationResponse = await fetch(
-  `${baseUrl}/rooms/${roomCode}/media/uploads`,
-  {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': crypto.randomUUID(),
-    },
-    body: JSON.stringify({
-      name: 'music.flac',
-      byteLength: audioBuffer.byteLength,
-      mime: 'audio/flac',
-      title: 'Example title',
-      artist: 'Example artist',
-    }),
-  },
-);
+        <pre class="policy-code"><code>const reservationKey = crypto.randomUUID();
+const reservation = await submit('media.beginUpload', {
+  name: 'music.flac',
+  byteLength: audioBuffer.byteLength,
+  mime: 'audio/flac',
+}, reservationKey);
 
-const reservation = await reservationResponse.json();
-
-await fetch(reservation.upload.url, {
+const transfer = await fetch(reservation.upload.url, {
   method: reservation.upload.method,
   headers: reservation.upload.headers,
   body: audioBuffer,
-  redirect: 'manual',
+  redirect: 'error',
 });
+if (!transfer.ok) throw new Error('Upload failed');
 
-await fetch(
-  `${baseUrl}/rooms/${roomCode}/media/uploads/${reservation.assetId}/complete`,
-  {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Idempotency-Key': crypto.randomUUID(),
-    },
-  },
-);</code></pre>
+const completionKey = crypto.randomUUID();
+const completed = await submit('media.completeUpload', {
+  assetId: reservation.assetId,
+}, completionKey);</code></pre>
         <p class="api-note">
           Treat the signed upload URL as a temporary credential. Do not log it, follow redirects, alter its query
           string, omit returned headers, or send a different content length. Completing an upload appends the item but
@@ -696,10 +644,13 @@ await Promise.all(workers);</code></pre>
       <details class="policy-accordion" id="errors">
         <summary class="policy-accordion__summary"><h2>10. Responses and Errors</h2></summary>
         <p>
-          JSON responses include <code>X-Request-Id</code>. Keep that value when reporting a failure. Error responses
-          use a stable code, human-readable message, request ID, and <code>retryable</code> flag.
+          A successful room call returns <code>{"ok":true,"command":"…","data":{…}}</code>.
+          Each resource in <code>data</code> keeps its own schema version. JSON responses include
+          <code>X-Request-Id</code>. Keep that value when reporting a failure. Errors include a stable
+          code, human-readable message, request ID and <code>retryable</code> flag.
         </p>
         <pre class="policy-code"><code>{
+  "ok": false,
   "error": {
     "code": "RATE_LIMITED",
     "message": "Too many requests. Try again later.",
@@ -741,7 +692,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="COORDINATOR_INCOMPATIBLE">
             <dt><code>COORDINATOR_INCOMPATIBLE</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>Legacy v1 compatibility value. Current PRO rooms are server-authoritative and do not use a browser coordinator. If an older or transitioning backend returns this code, read current state and update the integration before retrying.</dd>
+            <dd>Reserved value. Current PRO rooms are server-authoritative and do not use a browser coordinator. If an older or transitioning backend returns this code, read current state and update the integration before retrying.</dd>
           </div>
           <div data-api-error-code="DEVELOPER_API_AUTHORITY_STALE">
             <dt><code>DEVELOPER_API_AUTHORITY_STALE</code> &middot; 409 &middot; retryable: false</dt>
@@ -773,7 +724,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="NO_MEDIA">
             <dt><code>NO_MEDIA</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>No playable item is currently selected. Choose a queue item in the app or submit <code>play_item</code> with a valid <code>queueItemId</code>.</dd>
+            <dd>No playable item is currently selected. Choose a queue item in the app or submit <code>playback.playItem</code> with a valid <code>queueItemId</code>.</dd>
           </div>
           <div data-api-error-code="PLAYLIST_CAPACITY_EXCEEDED">
             <dt><code>PLAYLIST_CAPACITY_EXCEEDED</code> &middot; 409 &middot; retryable: false</dt>
@@ -801,7 +752,7 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-api-error-code="ROOM_SLEEPING">
             <dt><code>ROOM_SLEEPING</code> &middot; 409 &middot; retryable: false</dt>
-            <dd>Legacy v1 compatibility value. The current server-authoritative path accepts canonical playback and effect commands while the room runtime is sleeping. If this code is observed, read room state and treat the responding backend as incompatible or in transition.</dd>
+            <dd>Reserved value. The current server-authoritative path accepts canonical playback and effect commands while the room runtime is sleeping. If this code is observed, read room state and treat the responding backend as incompatible or in transition.</dd>
           </div>
           <div data-api-error-code="ROOM_STATE_CAPACITY_EXCEEDED">
             <dt><code>ROOM_STATE_CAPACITY_EXCEEDED</code> &middot; 409 &middot; retryable: false</dt>
@@ -822,10 +773,10 @@ await Promise.all(workers);</code></pre>
         </dl>
         <p><strong>Accepted command result codes</strong></p>
         <p>
-          A successful <code>POST /commands</code> returns <code>202</code> and a command ID. Poll that command until it
-          is terminal. Before submitting another intent after any non-success result, read canonical playback and
-          queue state first. Result names containing <code>coordinator</code> are retained only for v1 wire
-          compatibility; current PRO rooms do not elect a browser coordinator.
+          Playback, playlist selection and effects commands return <code>202</code> with a command ID.
+          Poll <code>/commands/{commandId}</code> until the receipt is terminal. After a non-success result,
+          read current playback and queue state before submitting a new intent. Coordination result names
+          are reserved for older records.
         </p>
         <dl aria-label="Developer API asynchronous command result codes">
           <div data-command-result-code="applied">
@@ -862,15 +813,15 @@ await Promise.all(workers);</code></pre>
           </div>
           <div data-command-result-code="coordinator_changed">
             <dt><code>coordinator_changed</code></dt>
-            <dd>Legacy v1 compatibility value for a superseded browser-coordinator command. Current server-authoritative rooms do not emit it for ordinary command handling.</dd>
+            <dd>Reserved value for a superseded browser-coordinator command. Current server-authoritative rooms do not emit it for ordinary command handling.</dd>
           </div>
           <div data-command-result-code="coordinator_incompatible">
             <dt><code>coordinator_incompatible</code></dt>
-            <dd>Legacy v1 compatibility value for an unsupported browser-coordinator control version. Current server-authoritative rooms do not require that browser role.</dd>
+            <dd>Reserved value for an unsupported browser-coordinator control version. Current server-authoritative rooms do not require that browser role.</dd>
           </div>
           <div data-command-result-code="coordinator_unavailable">
             <dt><code>coordinator_unavailable</code></dt>
-            <dd>Legacy v1 compatibility value for loss of a browser coordinator. Current server-authoritative rooms continue without one.</dd>
+            <dd>Reserved value for loss of a browser coordinator. Current server-authoritative rooms continue without one.</dd>
           </div>
         </dl>
       </details>
@@ -878,8 +829,12 @@ await Promise.all(workers);</code></pre>
       <details class="policy-accordion" id="compatibility-and-contact">
         <summary class="policy-accordion__summary"><h2>11. Compatibility and Contact</h2></summary>
         <p>
-          The URL major version is <code>v1</code>. New optional response fields may be added compatibly; clients should
-          ignore fields they do not recognize. Removing a field or changing its meaning requires a new major version.
+          The public API now uses <code>v2</code>. Keep your existing valid room key. Update your client
+          to the new base URL and read successful results from <code>data</code>. Send changes to
+          <code>POST /rooms/{roomCode}/commands/{name}</code> with a JSON arguments object.
+          Move the action name out of the old <code>type</code> field and omit the effects version header.
+          Empty commands use <code>{}</code>. Confirm a queue clear explicitly. The previous public routes
+          have been retired. Ignore new optional response fields you do not recognize.
         </p>
         <p>
           For API key issuance, revocation, or integration questions, contact

@@ -55,6 +55,7 @@ export default defineConfig({
       // monitor's OIDC report), the App minute cron's start of the browser
       // monitor, the public answer and the status note.
       'src/core/__tests__/{admin-status-note,github-actions-oidc-policy,status-api,status-browser-monitor,status-checks,status-contract,status-dispatch,status-monitor-workflow,status-note-text,status-ops,status-payload,status-policy-parity,status-probe-claim,status-store-sqlite,status-worker-routes}.test.ts',
+      'src/core/__tests__/developer-api-docs.test.ts',
       'src/developer-api/__tests__/{developer-api-credential,developer-api-facade-worker,developer-api-worker}.test.ts',
       'src/network/transport/__tests__/{cloudflare-signaling,cloudflare-signaling-worker,signaling-liveness}.test.ts',
       'src/pro-room/__tests__/{pro-room-app-build-floor,pro-room-claims,pro-room-generation,pro-room-grants,pro-room-permissions,pro-room-playback-timing,pro-room-playlists,pro-room-queue-mode,pro-room-receipt-timing,pro-room-worker,service-control,youtube-occurrence-manifest}.test.ts',

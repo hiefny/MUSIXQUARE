@@ -1426,7 +1426,7 @@ interface BaseEventMap {
       positionSeconds?: number;
     },
   ];
-  'youtube:toggle-play': [];
+  'youtube:toggle-play': [desiredPlaying?: boolean];
   /** Desired participant-local state from OS/headphone media controls. */
   'youtube:set-local-paused': [paused: boolean, reason?: 'media-session-play'];
   /**
@@ -1486,6 +1486,7 @@ interface BaseEventMap {
   'youtube:preview': [url: string];
   'youtube:search-from-input': [];
   'youtube:load-from-input': [];
+  'youtube:queue-video': [videoId: string];
   'youtube:load-from-chat': [url: string];
   // opts.silent: caller is mid-transition to another mode and will claim
   // playback shortly, so skip the IDLE bounce and avoid a body-class flash.

@@ -536,7 +536,7 @@ function setPlaylistPressedState(element: Element, pressed: boolean): void {
   element.setAttribute('aria-pressed', String(pressed));
 }
 
-export function toggleRepeat(): void {
+export function toggleRepeat(desired?: 0 | 1 | 2): void {
   if (!hasRoomCapability('queue.mutate')) {
     showRoomCapabilityRequired('queue.mutate');
     return;
@@ -544,7 +544,7 @@ export function toggleRepeat(): void {
   const hostConn = getState('network.hostConn');
   if (refuseHostCommand(hostConn, { type: MSG.REQUEST_SETTING })) return;
   const repeatMode = getState('playlist.repeatMode') || 0;
-  const nextMode = (repeatMode + 1) % 3;
+  const nextMode = desired ?? (repeatMode + 1) % 3;
   setRepeatMode(nextMode);
 
   if (hostConn) {
@@ -603,7 +603,7 @@ function syncShuffleControl(enabled: boolean): void {
   setPlaylistPressedState(btn, enabled);
 }
 
-export function toggleShuffle(): void {
+export function toggleShuffle(desired?: boolean): void {
   if (!hasRoomCapability('queue.mutate')) {
     showRoomCapabilityRequired('queue.mutate');
     return;
@@ -611,7 +611,7 @@ export function toggleShuffle(): void {
   const hostConn = getState('network.hostConn');
   if (refuseHostCommand(hostConn, { type: MSG.REQUEST_SETTING })) return;
   const isShuffle = getState('playlist.isShuffle');
-  const nextShuffle = !isShuffle;
+  const nextShuffle = desired ?? !isShuffle;
   setShuffle(nextShuffle);
 
   if (hostConn) {

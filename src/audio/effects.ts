@@ -970,6 +970,27 @@ export function syncRoomEffectsUI(state: RoomEffectsState = captureRoomEffectsSt
   bus.emit('ui:sync-exciter', state.virtualTreble.enabled);
 }
 
+/** Validate every field before changing any slider, then publish once. */
+export function commitRoomEffectsPatch(patch: Record<string, unknown>): boolean {
+  if (!canAdjustLocalRoomEffects() || !Object.keys(patch).length) return false;
+  const current = captureRoomEffectsState();
+  const update: Record<string, unknown> = { ...current, ...patch };
+  if ('reverb' in patch) {
+    if (
+      !patch.reverb ||
+      typeof patch.reverb !== 'object' ||
+      Array.isArray(patch.reverb) ||
+      !Object.keys(patch.reverb).length
+    )
+      return false;
+    update.reverb = { ...current.reverb, ...patch.reverb };
+  }
+  const state = parseRoomEffectsState(update);
+  if (!state || !applyRoomEffectsState(state)) return false;
+  publishRoomEffectsEdit();
+  return true;
+}
+
 /**
  * Re-baseline the room-wide DSP graph and settings UI without a change toast.
  * Persisted PRO state and Developer API commands both use this exact path.

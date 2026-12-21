@@ -5,5 +5,9 @@
     "pro-room-generation.ts",
     "service-maintenance.ts"
   ],
-  "include": ["developer-api-worker.ts", "developer-api-worker.contract.ts"]
+  "include": [
+    "developer-api-catalog.ts",
+    "developer-api-worker.ts",
+    "developer-api-worker.contract.ts"
+  ]
 }

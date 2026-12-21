@@ -2044,6 +2044,8 @@ export function togglePlay(
      * a room-wide Pause. Explicit play/pause callers omit it.
      */
     readonly displayedPlaying?: boolean;
+    /** Explicit commands preserve the target through the YouTube owner, even for an operator. */
+    readonly desiredPlaying?: boolean;
   } = {},
 ): void {
   if (isGuestBlocked()) return;
@@ -2095,7 +2097,8 @@ export function togglePlay(
 
   // YouTube mode
   if (isYouTubeOwner()) {
-    bus.emit('youtube:toggle-play');
+    if (options.desiredPlaying === undefined) bus.emit('youtube:toggle-play');
+    else bus.emit('youtube:toggle-play', options.desiredPlaying);
     return;
   }
 

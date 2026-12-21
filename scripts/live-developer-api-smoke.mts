@@ -121,7 +121,14 @@ async function apiJson(
     const code = error && typeof error.code === 'string' ? error.code : '<missing>';
     throw new Error(`Developer API ${path} returned HTTP ${response.status} (${code})`);
   }
-  return { response, payload };
+  const name = path.split('/commands/')[1];
+  return {
+    response,
+    payload: unwrapControlResult(
+      payload,
+      name?.startsWith('cmd_') ? 'commands.get' : (name ?? 'queue.get'),
+    ),
+  };
 }
 
 function jsonWrite(method: string, apiKey: string, operation: string, body: unknown): RequestInit {
@@ -135,13 +142,14 @@ function jsonWrite(method: string, apiKey: string, operation: string, body: unkn
   };
 }
 
-function emptyWrite(method: string, apiKey: string, operation: string): RequestInit {
-  return {
-    method,
-    headers: authorizationHeaders(apiKey, {
-      'Idempotency-Key': idempotencyKey(operation),
-    }),
-  };
+function unwrapControlResult(value: unknown, command: string): unknown {
+  if (
+    !hasExactKeys(value, ['ok', 'command', 'data']) ||
+    value.ok !== true ||
+    value.command !== command
+  )
+    throw new Error('Invalid V2 response for ' + command);
+  return value.data;
 }
 
 function smokeWav(): Uint8Array {
@@ -243,9 +251,9 @@ async function deleteQueueItem(
   operation: string,
 ): Promise<QueueProjection> {
   const { payload } = await apiJson(
-    `/v1/rooms/${roomCode}/queue/items/${encodeURIComponent(queueItemId)}`,
+    `/v2/rooms/${roomCode}/commands/queue.remove`,
     apiKey,
-    emptyWrite('DELETE', apiKey, operation),
+    jsonWrite('POST', apiKey, operation, { queueItemId }),
   );
   return assertQueueProjection(payload, roomCode, `Developer API ${operation}`);
 }
@@ -353,7 +361,7 @@ function assertNoPrivateFields(value: unknown, label: string): void {
 }
 
 export async function assertDeveloperApiOff(): Promise<void> {
-  const response = await fetchWithTimeout(`${API_ORIGIN}/v1/rooms/000000`, {
+  const response = await fetchWithTimeout(`${API_ORIGIN}/v2/rooms/000000`, {
     cache: 'no-store',
     headers: { Accept: 'application/json' },
   });
@@ -388,12 +396,18 @@ export async function assertDeveloperApiCanary(
   let effects: JsonObject | null = null;
   let queueMode: JsonObject | null = null;
   let effectsEtag = '';
-  for (const suffix of ['', '/playback', '/queue', '/effects', '/queue-mode']) {
+  for (const [suffix, command] of Object.entries({
+    '': 'room.get',
+    '/playback': 'playback.get',
+    '/queue': 'queue.get',
+    '/effects': 'audio.getEffects',
+    '/queue-mode': 'queue.getMode',
+  })) {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       Authorization: authorization,
     };
-    if (suffix === '/effects') headers['X-MXQR-Effects-Version'] = '2';
+
     const attemptDelays = suffix ? [0] : retryDelaysMs;
     let response = null;
     let payload = null;
@@ -403,7 +417,7 @@ export async function assertDeveloperApiCanary(
       const waitMs = attemptDelays[attemptIndex];
       if (waitMs !== undefined && waitMs > 0) await wait(waitMs);
       try {
-        response = await fetchWithTimeout(`${API_ORIGIN}/v1/rooms/${roomCode}${suffix}`, {
+        response = await fetchWithTimeout(`${API_ORIGIN}/v2/rooms/${roomCode}${suffix}`, {
           cache: 'no-store',
           headers,
           ...(!suffix ? { signal: AbortSignal.timeout(CANARY_INITIAL_REQUEST_TIMEOUT_MS) } : {}),
@@ -458,6 +472,7 @@ export async function assertDeveloperApiCanary(
         `Developer API /room smoke remained unavailable after ${attemptDelays.length} attempts: ${lastRetryableFailure || '<unknown>'}`,
       );
     }
+    payload = unwrapControlResult(payload, command);
     assertNoPrivateFields(payload, `Developer API ${suffix || '/room'} smoke`);
     if (!isJsonObject(payload) || payload.roomCode !== roomCode) {
       throw new Error('Developer API returned the wrong room');
@@ -472,9 +487,6 @@ export async function assertDeveloperApiCanary(
     } else if (suffix === '/effects') {
       effects = assertEffectsProjection(payload, roomCode, 'Developer API effects smoke');
       effectsEtag = response.headers.get('etag') || '';
-      if (response.headers.get('vary') !== 'X-MXQR-Effects-Version') {
-        throw new Error('Developer API effects response omitted its representation Vary header');
-      }
     } else {
       queueMode = assertQueueModeProjection(payload, roomCode, 'Developer API queue-mode smoke');
     }
@@ -482,7 +494,7 @@ export async function assertDeveloperApiCanary(
   if (!roomEtag) throw new Error('Developer API room response omitted ETag');
   if (!effects || !effectsEtag) throw new Error('Developer API effects response omitted ETag');
   if (!queueMode) throw new Error('Developer API queue-mode response was not observed');
-  const notModified = await fetchWithTimeout(`${API_ORIGIN}/v1/rooms/${roomCode}`, {
+  const notModified = await fetchWithTimeout(`${API_ORIGIN}/v2/rooms/${roomCode}`, {
     cache: 'no-store',
     headers: {
       Accept: 'application/json',
@@ -493,7 +505,7 @@ export async function assertDeveloperApiCanary(
   if (notModified.status !== 304 || notModified.body !== null) {
     throw new Error(`Developer API ETag smoke returned HTTP ${notModified.status}`);
   }
-  const browserOrigin = await fetchWithTimeout(`${API_ORIGIN}/v1/rooms/${roomCode}`, {
+  const browserOrigin = await fetchWithTimeout(`${API_ORIGIN}/v2/rooms/${roomCode}`, {
     cache: 'no-store',
     headers: { Authorization: authorization, Origin: 'https://example.invalid' },
   });
@@ -501,7 +513,7 @@ export async function assertDeveloperApiCanary(
     throw new Error('Developer API browser-origin boundary smoke failed');
   }
   const otherRoom = roomCode === '000000' ? '000001' : '000000';
-  const mismatch = await fetchWithTimeout(`${API_ORIGIN}/v1/rooms/${otherRoom}`, {
+  const mismatch = await fetchWithTimeout(`${API_ORIGIN}/v2/rooms/${otherRoom}`, {
     cache: 'no-store',
     headers: { Authorization: authorization },
   });
@@ -515,9 +527,9 @@ export async function assertDeveloperApiCanary(
         : null;
   if (playbackCommand) {
     const { payload: command } = await apiJson(
-      `/v1/rooms/${roomCode}/commands`,
+      `/v2/rooms/${roomCode}/commands/playback.${playbackCommand.type}`,
       apiKey,
-      jsonWrite('POST', apiKey, 'playback-same-state', playbackCommand),
+      jsonWrite('POST', apiKey, 'playback-same-state', {}),
       202,
     );
     if (
@@ -528,7 +540,7 @@ export async function assertDeveloperApiCanary(
       throw new Error('Developer API command smoke returned an invalid command id');
     }
     await apiJson(
-      `/v1/rooms/${roomCode}/commands/${encodeURIComponent(command.commandId)}`,
+      `/v2/rooms/${roomCode}/commands/${encodeURIComponent(command.commandId)}`,
       apiKey,
     );
   }
@@ -556,7 +568,7 @@ export async function assertDeveloperApiCanary(
   let youtubeQueueItemId: string | null = null;
   try {
     const { payload: addedPayload } = await apiJson(
-      `/v1/rooms/${roomCode}/queue/items`,
+      `/v2/rooms/${roomCode}/commands/queue.add`,
       apiKey,
       jsonWrite('POST', apiKey, 'youtube-add', {
         videoId: 'dQw4w9WgXcQ',
@@ -571,9 +583,9 @@ export async function assertDeveloperApiCanary(
       throw new Error('Developer API YouTube add did not create exactly one queue item');
     }
     const { payload: reorderedPayload } = await apiJson(
-      `/v1/rooms/${roomCode}/queue/order`,
+      `/v2/rooms/${roomCode}/commands/queue.reorder`,
       apiKey,
-      jsonWrite('PUT', apiKey, 'queue-order', {
+      jsonWrite('POST', apiKey, 'queue-order', {
         basePlaylistRevision: added.playlistRevision,
         queueItemIds: added.items.map((item) => stringField(item, 'queueItemId')),
       }),
@@ -584,7 +596,7 @@ export async function assertDeveloperApiCanary(
       // The add may already be durable when its response is lost. Recover only
       // this invocation's item through a read; never replay the mutation or
       // infer ownership from every item added since the initial snapshot.
-      const { payload } = await apiJson(`/v1/rooms/${roomCode}/queue`, apiKey);
+      const { payload } = await apiJson(`/v2/rooms/${roomCode}/queue`, apiKey);
       youtubeQueueItemId = ownYouTubeItemId(
         assertQueueProjection(payload, roomCode, 'Developer API YouTube cleanup lookup'),
       );
@@ -597,7 +609,7 @@ export async function assertDeveloperApiCanary(
   const wav = smokeWav();
   let uploadedQueueItemId: string | null = null;
   const { payload: reservation } = await apiJson(
-    `/v1/rooms/${roomCode}/media/uploads`,
+    `/v2/rooms/${roomCode}/commands/media.beginUpload`,
     apiKey,
     jsonWrite('POST', apiKey, 'media-reserve', {
       name: 'musixquare-api-smoke.wav',
@@ -650,9 +662,9 @@ export async function assertDeveloperApiCanary(
   }
   try {
     const { payload: completed } = await apiJson(
-      `/v1/rooms/${roomCode}/media/uploads/${encodeURIComponent(reservation.assetId)}/complete`,
+      `/v2/rooms/${roomCode}/commands/media.completeUpload`,
       apiKey,
-      emptyWrite('POST', apiKey, 'media-complete'),
+      jsonWrite('POST', apiKey, 'media-complete', { assetId: reservation.assetId }),
       201,
     );
     const completedAsset =

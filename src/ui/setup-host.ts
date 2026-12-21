@@ -70,7 +70,13 @@ function startHostCodeFlow(mode: number): void {
   });
 }
 
-export function startHostFlow(): void {
+// The setup button returns immediately. A control client waits for the same
+// invitation to finish, then enters the session if setup still owns the flow.
+export function startHostFlow(): void;
+export function startHostFlow(options: { startWhenReady: true }): Promise<string | undefined>;
+export function startHostFlow(options?: {
+  startWhenReady: true;
+}): void | Promise<string | undefined> {
   incrementHostCodeFlowId();
   setupSetHostError(null);
 
@@ -102,11 +108,11 @@ export function startHostFlow(): void {
     const sliderArea = setupEl('ob-slider-area');
     if (sliderArea) sliderArea.hidden = true;
   });
-
+  if (options?.startWhenReady === true) return proceedToHostCode(DEFAULT_SETUP_ROLE, true);
   startHostCodeFlow(DEFAULT_SETUP_ROLE);
 }
 
-async function proceedToHostCode(mode: number): Promise<void> {
+async function proceedToHostCode(mode: number, start = false): Promise<string | undefined> {
   const appRole = getState('network.appRole');
   if (appRole !== 'host') return;
 
@@ -191,6 +197,8 @@ async function proceedToHostCode(mode: number): Promise<void> {
       ],
       'horizontal-with-back',
     );
+    if (start && inviteFlowIsCurrent()) startSessionFromHost(mode);
+    return code;
   } catch (e) {
     // User navigated away — ignore the error silently
     if (flowId !== getHostCodeFlowId()) return;

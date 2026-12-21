@@ -88,6 +88,17 @@ remain authoritative as module and dependency counts evolve.
 
 ---
 
+## Control from the console, terminal or an AI client
+
+In a running app, use `await window.mx.getCapabilities()` to see what your current
+session can do. `await window.mx.getState()` returns a copy of the visible room
+and device state. The PRO client can also issue server-side commands while the
+room is empty. Keep API keys on the server.
+
+See the [control guide](docs/control-api.md) for browser examples, the Node
+client, CLI, MCP setup and V1 migration, or the [OpenAPI contract](public/developers/openapi.yaml)
+for the PRO HTTP API.
+
 ## Translation contributions
 
 Suggest better wording in any of our 42 languages, including English and Korean,

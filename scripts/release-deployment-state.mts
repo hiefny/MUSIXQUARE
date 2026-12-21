@@ -415,6 +415,8 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
   ],
   'developer-api': [
     'cloudflare/developer-api-worker.ts',
+    'cloudflare/developer-api-catalog.ts',
+    'src/control/protocol.ts',
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-room-generation.ts',
@@ -473,6 +475,8 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'scripts/localized-html-lib.mts',
     'scripts/locale-seo-metadata.mts',
     'cloudflare/app-worker.ts',
+    // The browser controls share the PRO command vocabulary with the public API.
+    'cloudflare/developer-api-catalog.ts',
     'cloudflare/pro-room-diagnostics.ts',
     'cloudflare/pro-room-media-timing.ts',
     'cloudflare/pro-room-receipt-timing.ts',

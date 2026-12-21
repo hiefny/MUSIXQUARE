@@ -55,6 +55,9 @@ function json(value: unknown, status = 200, headers: HeadersInit = {}) {
   return Response.json(value, { status, headers });
 }
 
+function success(command: string, data: unknown, status = 200, headers: HeadersInit = {}) {
+  return json({ ok: true, command, data }, status, headers);
+}
 function apiError(code: string, status = 503, retryable = true) {
   return json(
     {
@@ -274,7 +277,10 @@ describe('Developer API live canary smoke', () => {
           expect(init.signal).toBeInstanceOf(AbortSignal);
           const url = new URL(String(input));
           const method = init.method || 'GET';
-          calls.push(`${method} ${url.origin}${url.pathname}`);
+          const removing = url.pathname.endsWith('/commands/queue.remove');
+          calls.push(
+            `${method} ${url.origin}${url.pathname}${removing ? '/' + JSON.parse(String(init.body)).queueItemId : ''}`,
+          );
 
           if (url.origin === 'https://storage.example') {
             const body = init.body as Uint8Array;
@@ -284,19 +290,19 @@ describe('Developer API live canary smoke', () => {
             return new Response(null, { status: 200 });
           }
 
-          if (url.pathname === `/v1/rooms/${OTHER_ROOM}`) {
+          if (url.pathname === `/v2/rooms/${OTHER_ROOM}`) {
             return new Response(null, { status: 404 });
           }
-          if (url.pathname === `/v1/rooms/${ROOM}` && new Headers(init.headers).has('origin')) {
+          if (url.pathname === `/v2/rooms/${ROOM}` && new Headers(init.headers).has('origin')) {
             return new Response(null, { status: 403 });
           }
           if (
-            url.pathname === `/v1/rooms/${ROOM}` &&
+            url.pathname === `/v2/rooms/${ROOM}` &&
             new Headers(init.headers).get('if-none-match') === '"room-etag"'
           ) {
             return new Response(null, { status: 304 });
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}`) {
+          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}`) {
             roomReadAttempts += 1;
             if (convergenceMode === 'mixed' && roomReadAttempts === 2) {
               throw new TypeError('simulated edge reset');
@@ -325,10 +331,13 @@ describe('Developer API live canary smoke', () => {
               }
               throw new TypeError('simulated edge reset');
             }
-            return json(roomProjection(), 200, { ETag: '"room-etag"', ...VERSION_HEADERS });
+            return success('room.get', roomProjection(), 200, {
+              ETag: '"room-etag"',
+              ...VERSION_HEADERS,
+            });
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/playback`) {
-            return json({
+          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/playback`) {
+            return success('playback.get', {
               schemaVersion: 1,
               view: 'playback',
               roomCode: ROOM,
@@ -341,14 +350,15 @@ describe('Developer API live canary smoke', () => {
               item: null,
             });
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/queue`) {
-            return json(queue(currentYouTubeItems(), youtubePresent ? 2 : 1));
+          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/queue`) {
+            return success('queue.get', queue(currentYouTubeItems(), youtubePresent ? 2 : 1));
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/effects`) {
-            const effectsVersion = new Headers(init.headers).get('x-mxqr-effects-version');
-            return json(
+          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/effects`) {
+            expect(new Headers(init.headers).has('x-mxqr-effects-version')).toBe(false);
+            return success(
+              'audio.getEffects',
               {
-                schemaVersion: effectsVersion === '2' ? 2 : 1,
+                schemaVersion: 2,
                 view: 'effects',
                 roomCode: ROOM,
                 revision: 1,
@@ -364,18 +374,18 @@ describe('Developer API live canary smoke', () => {
                   equalizer: { bandsDb: [0, 0, 0, 0, 0] },
                   virtualBass: { strengthPercent: 0 },
                   virtualSurround: { widthPercent: 100 },
-                  ...(effectsVersion === '2' ? { virtualTreble: { enabled: false } } : {}),
+                  virtualTreble: { enabled: false },
                 },
               },
               200,
               {
-                ETag: effectsVersion === '2' ? '"effects-v2-etag"' : '"effects-etag"',
-                ...(effectsVersion === '2' ? { Vary: 'X-MXQR-Effects-Version' } : {}),
+                ETag: '"effects-v2-etag"',
               },
             );
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/queue-mode`) {
-            return json(
+          if (method === 'GET' && url.pathname === `/v2/rooms/${ROOM}/queue-mode`) {
+            return success(
+              'queue.getMode',
               {
                 schemaVersion: 1,
                 view: 'queue-mode',
@@ -390,7 +400,7 @@ describe('Developer API live canary smoke', () => {
               { ETag: '"queue-mode-etag"' },
             );
           }
-          if (method === 'POST' && url.pathname === `/v1/rooms/${ROOM}/queue/items`) {
+          if (method === 'POST' && url.pathname === `/v2/rooms/${ROOM}/commands/queue.add`) {
             youtubePresent = true;
             youtubeName = JSON.parse(String(init.body)).name;
             competingPresent = completionMode === 'youtube-concurrent';
@@ -398,24 +408,29 @@ describe('Developer API live canary smoke', () => {
               throw new DOMException('YouTube response lost', 'TimeoutError');
             if (completionMode === 'youtube-damaged')
               return new Response('{"committed":', { status: 201 });
-            return json(queue(currentYouTubeItems(), 2), 201);
+            return success('queue.add', queue(currentYouTubeItems(), 2), 201);
           }
-          if (method === 'PUT' && url.pathname === `/v1/rooms/${ROOM}/queue/order`) {
+          if (method === 'POST' && url.pathname === `/v2/rooms/${ROOM}/commands/queue.reorder`) {
             expect(youtubePresent).toBe(true);
             expect(JSON.parse(String(init.body)).queueItemIds).toEqual(
               currentYouTubeItems().map((item) => item.queueItemId),
             );
-            return json(queue(currentYouTubeItems(), 3));
+            return success('queue.reorder', queue(currentYouTubeItems(), 3));
           }
           if (
-            method === 'DELETE' &&
-            url.pathname === `/v1/rooms/${ROOM}/queue/items/${YOUTUBE_ITEM_ID}`
+            method === 'POST' &&
+            url.pathname === `/v2/rooms/${ROOM}/commands/queue.remove` &&
+            JSON.parse(String(init.body)).queueItemId === YOUTUBE_ITEM_ID
           ) {
             youtubePresent = false;
-            return json(queue(currentYouTubeItems(), 4));
+            return success('queue.remove', queue(currentYouTubeItems(), 4));
           }
-          if (method === 'POST' && url.pathname === `/v1/rooms/${ROOM}/media/uploads`) {
-            return json(
+          if (
+            method === 'POST' &&
+            url.pathname === `/v2/rooms/${ROOM}/commands/media.beginUpload`
+          ) {
+            return success(
+              'media.beginUpload',
               {
                 schemaVersion: 1,
                 roomCode: ROOM,
@@ -436,7 +451,8 @@ describe('Developer API live canary smoke', () => {
           }
           if (
             method === 'POST' &&
-            url.pathname === `/v1/rooms/${ROOM}/media/uploads/${ASSET_ID}/complete`
+            url.pathname === `/v2/rooms/${ROOM}/commands/media.completeUpload` &&
+            JSON.parse(String(init.body)).assetId === ASSET_ID
           ) {
             audioPresent = true;
             if (completionMode === 'timeout') {
@@ -448,7 +464,8 @@ describe('Developer API live canary smoke', () => {
                 headers: { 'Content-Type': 'application/json' },
               });
             }
-            return json(
+            return success(
+              'media.completeUpload',
               {
                 schemaVersion: 1,
                 roomCode: ROOM,
@@ -472,11 +489,12 @@ describe('Developer API live canary smoke', () => {
             );
           }
           if (
-            method === 'DELETE' &&
-            url.pathname === `/v1/rooms/${ROOM}/queue/items/${AUDIO_ITEM_ID}`
+            method === 'POST' &&
+            url.pathname === `/v2/rooms/${ROOM}/commands/queue.remove` &&
+            JSON.parse(String(init.body)).queueItemId === AUDIO_ITEM_ID
           ) {
             audioPresent = false;
-            return json(queue(currentYouTubeItems(), 6));
+            return success('queue.remove', queue(currentYouTubeItems(), 6));
           }
           throw new Error(`Unexpected smoke request: ${method} ${url}`);
         }),
@@ -505,17 +523,17 @@ describe('Developer API live canary smoke', () => {
       expect(youtubePresent).toBe(false);
       expect(competingPresent).toBe(completionMode === 'youtube-concurrent');
       expect(audioPresent).toBe(false);
-      expect(calls).toContain(`GET https://api.musixquare.com/v1/rooms/${ROOM}/effects`);
+      expect(calls).toContain(`GET https://api.musixquare.com/v2/rooms/${ROOM}/effects`);
       expect(
-        calls.filter((call) => call === `GET https://api.musixquare.com/v1/rooms/${ROOM}/effects`),
+        calls.filter((call) => call === `GET https://api.musixquare.com/v2/rooms/${ROOM}/effects`),
       ).toHaveLength(1);
-      expect(calls).toContain(`GET https://api.musixquare.com/v1/rooms/${ROOM}/queue-mode`);
+      expect(calls).toContain(`GET https://api.musixquare.com/v2/rooms/${ROOM}/queue-mode`);
       if (!youtubeFailed) expect(calls).toContain('PUT https://storage.example/upload');
       const mutationCalls = calls.filter((call) => /^(?:POST|PUT|DELETE) /u.test(call));
       expect(mutationCalls.length).toBeGreaterThan(0);
       expect(new Set(mutationCalls).size).toBe(mutationCalls.length);
       expect(calls.at(-1)).toBe(
-        `DELETE https://api.musixquare.com/v1/rooms/${ROOM}/queue/items/${youtubeFailed ? YOUTUBE_ITEM_ID : AUDIO_ITEM_ID}`,
+        `POST https://api.musixquare.com/v2/rooms/${ROOM}/commands/queue.remove/${youtubeFailed ? YOUTUBE_ITEM_ID : AUDIO_ITEM_ID}`,
       );
     },
   );

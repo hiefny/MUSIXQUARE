@@ -13,9 +13,12 @@ export const DEVELOPER_API_READINESS_RETRY_DELAYS_MS = Object.freeze([
   0, 1_000, 2_000, 4_000, 8_000, 15_000, 20_000, 20_000, 20_000, 20_000, 20_000, 20_000,
 ]);
 // The exact API version can become healthy before its Worker-to-Worker and
-// Durable Object dependencies converge at the edge. Only the first read-only
-// canary request receives this narrower retry window; mutations are never
-// replayed by the smoke runner.
+// Durable Object dependencies converge at the edge. The first read-only canary
+// request spends this narrower window on those failures. During the V1 cutover
+// the same window, shared by the whole run, also covers a later request that an
+// edge still running the previous public Worker answered: that Worker rejects
+// /rooms in its router, before authentication or any room call, so the request
+// was never executed and is sent again unchanged. No other mutation is replayed.
 export const DEVELOPER_API_CANARY_RETRY_DELAYS_MS = Object.freeze([
   0, 1_000, 2_000, 4_000, 8_000, 15_000, 20_000,
 ]);
@@ -86,6 +89,31 @@ function delay(milliseconds: number): Promise<void> {
   return new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds));
 }
 
+interface CanaryRetryWindow {
+  /** Attempts the run has taken from the schedule, the first one included. */
+  readonly attempts: number;
+  /** Waits for the next delay. False once the bounded window is spent. */
+  next(): Promise<boolean>;
+}
+
+// One bounded window for the whole canary run. Every tolerated retry, whatever
+// its reason, takes the next delay, so the run cannot outlast the schedule.
+function createCanaryRetryWindow(delaysMs: readonly number[], wait: Wait): CanaryRetryWindow {
+  let attempts = 1;
+  return {
+    get attempts() {
+      return attempts;
+    },
+    async next() {
+      if (attempts >= delaysMs.length) return false;
+      const waitMs = delaysMs[attempts];
+      attempts += 1;
+      if (waitMs !== undefined && waitMs > 0) await wait(waitMs);
+      return true;
+    },
+  };
+}
+
 function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   return fetch(input, {
     ...init,
@@ -111,17 +139,49 @@ function assertControlVersion(response: Response): void {
   }
 }
 
+class PreviousWorkerStillServing extends Error {}
+
+// Sends one canary request. An edge that still runs the previous public Worker
+// never executed it, so the identical request, idempotency key included, goes
+// out again while the shared window lasts. Every other answer is returned as is.
+async function canaryFetch(
+  path: string,
+  init: RequestInit,
+  retryWindow: CanaryRetryWindow,
+): Promise<Response> {
+  for (;;) {
+    const response = await fetchWithTimeout(`${API_ORIGIN}${path}`, {
+      cache: 'no-store',
+      ...init,
+    });
+    if (response.status !== 404) return response;
+    let payload: unknown;
+    try {
+      payload = await response.clone().json();
+    } catch {
+      return response;
+    }
+    if (!isPreviousWorkerNotFound(response.status, payload)) return response;
+    if (!(await retryWindow.next())) {
+      throw new PreviousWorkerStillServing(
+        `Developer API ${path} still reached the previous public Worker after the shared window of ${retryWindow.attempts} attempts: HTTP 404 (NOT_FOUND)`,
+      );
+    }
+  }
+}
+
 async function apiJson(
   path: string,
   apiKey: string,
+  retryWindow: CanaryRetryWindow,
   init: RequestInit = {},
   expectedStatus = 200,
 ): Promise<{ response: Response; payload: unknown }> {
-  const response = await fetchWithTimeout(`${API_ORIGIN}${path}`, {
-    cache: 'no-store',
-    ...init,
-    headers: authorizationHeaders(apiKey, init.headers),
-  });
+  const response = await canaryFetch(
+    path,
+    { ...init, headers: authorizationHeaders(apiKey, init.headers) },
+    retryWindow,
+  );
   const payload = await readJson(response, `Developer API ${path}`);
   if (response.status !== expectedStatus) {
     const error = isJsonObject(payload) && isJsonObject(payload.error) ? payload.error : null;
@@ -255,10 +315,12 @@ async function deleteQueueItem(
   roomCode: string,
   queueItemId: string,
   operation: string,
+  retryWindow: CanaryRetryWindow,
 ): Promise<QueueProjection> {
   const { payload } = await apiJson(
     `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/queue.remove`,
     apiKey,
+    retryWindow,
     jsonWrite('POST', apiKey, operation, { queueItemId }),
   );
   return assertQueueProjection(payload, roomCode, `Developer API ${operation}`);
@@ -325,17 +387,21 @@ function isCanaryError(error: unknown): error is { code: string; retryable: bool
   );
 }
 
-function canaryConvergenceFailure(response: Response, payload: unknown): string {
-  // During the V1 cutover an old edge cannot route /rooms yet. A current
-  // NOT_FOUND includes ok:false and must fail immediately, even on read one.
-  if (
-    response.status === 404 &&
+// Before the V1 cutover the public Worker knew no /rooms route and answered
+// with exactly this body from its router. A current NOT_FOUND includes ok:false
+// and must fail immediately, even on read one.
+function isPreviousWorkerNotFound(status: number, payload: unknown): boolean {
+  return (
+    status === 404 &&
     hasExactKeys(payload, ['error']) &&
     isCanaryError(payload.error) &&
     payload.error.code === 'NOT_FOUND' &&
     !payload.error.retryable
-  )
-    return 'HTTP 404 (NOT_FOUND)';
+  );
+}
+
+function canaryConvergenceFailure(response: Response, payload: unknown): string {
+  if (isPreviousWorkerNotFound(response.status, payload)) return 'HTTP 404 (NOT_FOUND)';
   if (response.status !== 503) return '';
   if (
     hasExactKeys(payload, ['ok', 'error']) &&
@@ -433,6 +499,9 @@ export async function assertDeveloperApiCanary(
     throw new Error('MXQR_DEVELOPER_API_SMOKE_KEY has an invalid format');
   }
   const headers = authorizationHeaders(apiKey);
+  const retryWindow = createCanaryRetryWindow(retryDelaysMs, wait);
+  const initialDelayMs = retryDelaysMs[0];
+  if (initialDelayMs !== undefined && initialDelayMs > 0) await wait(initialDelayMs);
   let roomEtag = '';
   let room: JsonObject | null = null;
   let playback: JsonObject | null = null;
@@ -447,28 +516,31 @@ export async function assertDeveloperApiCanary(
     '/effects': 'audio.getEffects',
     '/queue-mode': 'queue.getMode',
   })) {
-    const attemptDelays = suffix ? [0] : retryDelaysMs;
     let response = null;
     let payload = null;
     let lastRetryableFailure = '';
     let converged = false;
-    for (let attemptIndex = 0; attemptIndex < attemptDelays.length; attemptIndex += 1) {
-      const waitMs = attemptDelays[attemptIndex];
-      if (waitMs !== undefined && waitMs > 0) await wait(waitMs);
+    // Only the first read loops here, on convergence failures. A later read is
+    // sent once; canaryFetch alone resends it past an edge on the previous Worker.
+    for (let attempt = true; attempt; attempt = !suffix && (await retryWindow.next())) {
       try {
-        response = await fetchWithTimeout(
-          `${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${roomCode}${suffix}`,
-          {
-            cache: 'no-store',
-            headers,
-            ...(!suffix ? { signal: AbortSignal.timeout(CANARY_INITIAL_REQUEST_TIMEOUT_MS) } : {}),
-          },
-        );
+        response = suffix
+          ? await canaryFetch(
+              `${DEVELOPER_ROOMS_PREFIX}${roomCode}${suffix}`,
+              { headers },
+              retryWindow,
+            )
+          : await fetchWithTimeout(`${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${roomCode}`, {
+              cache: 'no-store',
+              headers,
+              signal: AbortSignal.timeout(CANARY_INITIAL_REQUEST_TIMEOUT_MS),
+            });
       } catch (error) {
         if (!suffix) {
           lastRetryableFailure = `request failed (${error instanceof Error ? error.name : 'unknown error'})`;
           continue;
         }
+        if (error instanceof PreviousWorkerStillServing) throw error;
         throw new Error(
           `Developer API ${suffix || '/room'} smoke request failed: ${error instanceof Error ? error.message : String(error)}`,
         );
@@ -511,7 +583,7 @@ export async function assertDeveloperApiCanary(
     }
     if (!converged || response?.status !== 200 || !payload) {
       throw new Error(
-        `Developer API /room smoke remained unavailable after ${attemptDelays.length} attempts: ${lastRetryableFailure || '<unknown>'}`,
+        `Developer API /room smoke remained unavailable after ${retryWindow.attempts} attempts: ${lastRetryableFailure || '<unknown>'}`,
       );
     }
     assertControlVersion(response);
@@ -537,29 +609,31 @@ export async function assertDeveloperApiCanary(
   if (!roomEtag) throw new Error('Developer API room response omitted ETag');
   if (!effects || !effectsEtag) throw new Error('Developer API effects response omitted ETag');
   if (!queueMode) throw new Error('Developer API queue-mode response was not observed');
-  const notModified = await fetchWithTimeout(`${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${roomCode}`, {
-    cache: 'no-store',
-    headers: authorizationHeaders(apiKey, { 'If-None-Match': roomEtag }),
-  });
+  const notModified = await canaryFetch(
+    `${DEVELOPER_ROOMS_PREFIX}${roomCode}`,
+    { headers: authorizationHeaders(apiKey, { 'If-None-Match': roomEtag }) },
+    retryWindow,
+  );
   if (notModified.status !== 304 || notModified.body !== null) {
     throw new Error(`Developer API ETag smoke returned HTTP ${notModified.status}`);
   }
   assertControlVersion(notModified);
-  const browserOrigin = await fetchWithTimeout(
-    `${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${roomCode}`,
-    {
-      cache: 'no-store',
-      headers: authorizationHeaders(apiKey, { Origin: 'https://example.invalid' }),
-    },
+  const browserOrigin = await canaryFetch(
+    `${DEVELOPER_ROOMS_PREFIX}${roomCode}`,
+    { headers: authorizationHeaders(apiKey, { Origin: 'https://example.invalid' }) },
+    retryWindow,
   );
   if (browserOrigin.status !== 403 || browserOrigin.headers.has('access-control-allow-origin')) {
     throw new Error('Developer API browser-origin boundary smoke failed');
   }
   const otherRoom = roomCode === '000000' ? '000001' : '000000';
-  const mismatch = await fetchWithTimeout(`${API_ORIGIN}${DEVELOPER_ROOMS_PREFIX}${otherRoom}`, {
-    cache: 'no-store',
-    headers,
-  });
+  // An edge on the previous Worker also answers 404 here. canaryFetch resends past
+  // it, so this status is the current Worker's room binding.
+  const mismatch = await canaryFetch(
+    `${DEVELOPER_ROOMS_PREFIX}${otherRoom}`,
+    { headers },
+    retryWindow,
+  );
   if (mismatch.status !== 404) throw new Error('Developer API room binding smoke failed');
 
   const playbackCommand =
@@ -572,6 +646,7 @@ export async function assertDeveloperApiCanary(
     const { payload: command } = await apiJson(
       `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/playback.${playbackCommand.type}`,
       apiKey,
+      retryWindow,
       jsonWrite('POST', apiKey, 'playback-same-state', {}),
       202,
     );
@@ -585,6 +660,7 @@ export async function assertDeveloperApiCanary(
     await apiJson(
       `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/${encodeURIComponent(command.commandId)}`,
       apiKey,
+      retryWindow,
     );
   }
 
@@ -614,6 +690,7 @@ export async function assertDeveloperApiCanary(
       const { payload: addedPayload } = await apiJson(
         `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/queue.add`,
         apiKey,
+        retryWindow,
         jsonWrite('POST', apiKey, 'youtube-add', {
           videoId: 'dQw4w9WgXcQ',
           name: youtubeSmokeName,
@@ -629,6 +706,7 @@ export async function assertDeveloperApiCanary(
       const { payload: reorderedPayload } = await apiJson(
         `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/queue.reorder`,
         apiKey,
+        retryWindow,
         jsonWrite('POST', apiKey, 'queue-order', {
           basePlaylistRevision: added.playlistRevision,
           queueItemIds: added.items.map((item) => stringField(item, 'queueItemId')),
@@ -641,13 +719,17 @@ export async function assertDeveloperApiCanary(
         // The add may already be durable when its response is lost. Recover only
         // this invocation's item through a read; never replay the mutation or
         // infer ownership from every item added since the initial snapshot.
-        const { payload } = await apiJson(`${DEVELOPER_ROOMS_PREFIX}${roomCode}/queue`, apiKey);
+        const { payload } = await apiJson(
+          `${DEVELOPER_ROOMS_PREFIX}${roomCode}/queue`,
+          apiKey,
+          retryWindow,
+        );
         youtubeQueueItemId = ownYouTubeItemId(
           assertQueueProjection(payload, roomCode, 'Developer API YouTube cleanup lookup'),
         );
       }
       if (youtubeQueueItemId) {
-        await deleteQueueItem(apiKey, roomCode, youtubeQueueItemId, 'youtube-cleanup');
+        await deleteQueueItem(apiKey, roomCode, youtubeQueueItemId, 'youtube-cleanup', retryWindow);
       }
     },
   );
@@ -656,6 +738,7 @@ export async function assertDeveloperApiCanary(
   const { payload: reservation } = await apiJson(
     `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/media.beginUpload`,
     apiKey,
+    retryWindow,
     jsonWrite('POST', apiKey, 'media-reserve', {
       name: 'musixquare-api-smoke.wav',
       byteLength: wav.byteLength,
@@ -709,6 +792,7 @@ export async function assertDeveloperApiCanary(
       const { payload: completed } = await apiJson(
         `${DEVELOPER_ROOMS_PREFIX}${roomCode}/commands/media.completeUpload`,
         apiKey,
+        retryWindow,
         jsonWrite('POST', apiKey, 'media-complete', { assetId }),
         201,
       );
@@ -732,7 +816,7 @@ export async function assertDeveloperApiCanary(
         throw new Error('Developer API media completion returned an invalid envelope');
       }
     },
-    () => deleteQueueItem(apiKey, roomCode, uploadedQueueItemId, 'media-cleanup'),
+    () => deleteQueueItem(apiKey, roomCode, uploadedQueueItemId, 'media-cleanup', retryWindow),
   );
 }
 

@@ -270,20 +270,41 @@ describe('Developer API live canary smoke', () => {
     },
   );
 
-  it('only tolerates the previous Worker’s 404 within the bounded initial room read', async () => {
-    const fetch = vi.fn(async () => previousWorkerNotFound());
+  it('resends a request an edge on the previous Worker answered, inside one bounded window', async () => {
+    const fetch = vi.fn(async (_url: string) => previousWorkerNotFound());
     vi.stubGlobal('fetch', fetch);
     const wait = vi.fn(async () => {});
-    const run = () => assertDeveloperApiCanary(API_KEY, ROOM, { retryDelaysMs: [0, 1], wait });
-    await expect(run()).rejects.toThrow('after 2 attempts: HTTP 404 (NOT_FOUND)');
+    const run = (retryDelaysMs: number[]) =>
+      assertDeveloperApiCanary(API_KEY, ROOM, { retryDelaysMs, wait });
+    await expect(run([0, 1])).rejects.toThrow('after 2 attempts: HTTP 404 (NOT_FOUND)');
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(wait).toHaveBeenCalledExactlyOnceWith(1);
 
+    // The room read converged on its second attempt, yet the next request lands
+    // on the old edge every time. The run shares one window: the room read took
+    // one retry from it, so /playback gets the single retry that is left and the
+    // run fails before any write.
     fetch
       .mockClear()
+      .mockResolvedValueOnce(previousWorkerNotFound())
       .mockResolvedValueOnce(success('room.get', roomProjection(), 200, VERSION_HEADERS));
     wait.mockClear();
-    await expect(run()).rejects.toThrow('/playback smoke returned HTTP 404 (NOT_FOUND)');
+    await expect(run([0, 1, 2])).rejects.toThrow(
+      `/rooms/${ROOM}/playback still reached the previous public Worker after the shared window of 3 attempts: HTTP 404 (NOT_FOUND)`,
+    );
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      ...Array(2).fill(`https://api.musixquare.com/rooms/${ROOM}`),
+      ...Array(2).fill(`https://api.musixquare.com/rooms/${ROOM}/playback`),
+    ]);
+    expect(wait.mock.calls).toEqual([[1], [2]]);
+
+    // A current NOT_FOUND on a later request is a real failure and is never resent.
+    fetch
+      .mockClear()
+      .mockResolvedValueOnce(success('room.get', roomProjection(), 200, VERSION_HEADERS))
+      .mockResolvedValueOnce(apiError('NOT_FOUND', 404, false));
+    wait.mockClear();
+    await expect(run([0, 1, 2])).rejects.toThrow('/playback smoke returned HTTP 404 (NOT_FOUND)');
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(wait).not.toHaveBeenCalled();
   });
@@ -291,6 +312,7 @@ describe('Developer API live canary smoke', () => {
   it.each([
     ['current 404', () => apiError('NOT_FOUND', 404, false)],
     ['unrelated 404', () => json({ error: errorFields('OTHER', false) }, 404)],
+    ['retryable old-shaped 404', () => json({ error: errorFields('NOT_FOUND', true) }, 404)],
     ['incomplete 404', () => json({ error: { code: 'NOT_FOUND' } }, 404)],
     ['extra 404 fields', () => json({ error: errorFields('NOT_FOUND', false), detail: true }, 404)],
     [
@@ -367,6 +389,7 @@ describe('Developer API live canary smoke', () => {
     ['stale data-plane convergence', 'success', null, 'stale'],
     ['backend convergence', 'success', null, 'backend'],
     ['previous public Worker', 'success', null, 'previous'],
+    ['an edge still on the previous public Worker', 'success', null, 'previous-edge'],
     [
       'rejected completion and missing cleanup target',
       'rejected',
@@ -435,6 +458,17 @@ describe('Developer API live canary smoke', () => {
       let uploadBytes = 0;
       let roomReadAttempts = 0;
       const calls: string[] = [];
+      // Requests the old edge answers once each: a read, the conditional read,
+      // the room-binding probe and a write. The old router never reaches the
+      // handlers below.
+      const previousEdgeTargets = [
+        `GET /rooms/${ROOM}/playback`,
+        `GET /rooms/${ROOM} if-none-match`,
+        `GET /rooms/${OTHER_ROOM}`,
+        `POST /rooms/${ROOM}/commands/queue.add`,
+      ];
+      const previousEdgeKeys = new Map<string, string | null>();
+      let acceptedAddKey: string | null = null;
 
       vi.stubGlobal(
         'fetch',
@@ -458,6 +492,17 @@ describe('Developer API live canary smoke', () => {
           }
 
           expect(new Headers(init.headers).get('Musixquare-Version')).toBe('2');
+          const conditional = new Headers(init.headers).has('if-none-match');
+          const target = `${method} ${url.pathname}${conditional ? ' if-none-match' : ''}`;
+          if (
+            convergenceMode === 'previous-edge' &&
+            previousEdgeTargets.includes(target) &&
+            !previousEdgeKeys.has(target)
+          ) {
+            calls.pop();
+            previousEdgeKeys.set(target, new Headers(init.headers).get('Idempotency-Key'));
+            return previousWorkerNotFound();
+          }
           if (url.pathname === `/rooms/${OTHER_ROOM}`) {
             return new Response(null, { status: 404 });
           }
@@ -476,7 +521,8 @@ describe('Developer API live canary smoke', () => {
               throw new TypeError('simulated edge reset');
             }
             if (roomReadAttempts === 1) {
-              if (convergenceMode === 'previous') return previousWorkerNotFound();
+              if (convergenceMode === 'previous' || convergenceMode === 'previous-edge')
+                return previousWorkerNotFound();
               if (convergenceMode === 'stale') {
                 return json({ stale: true }, 200, {
                   'X-MXQR-Developer-API-Version': 'stale-worker-version',
@@ -569,6 +615,7 @@ describe('Developer API live canary smoke', () => {
           if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/queue.add`) {
             youtubePresent = true;
             youtubeName = JSON.parse(String(init.body)).name;
+            acceptedAddKey = new Headers(init.headers).get('Idempotency-Key');
             competingPresent = completionMode === 'youtube-concurrent';
             if (completionMode === 'youtube-timeout' || completionMode === 'youtube-both')
               throw new DOMException('YouTube response lost', 'TimeoutError');
@@ -670,7 +717,10 @@ describe('Developer API live canary smoke', () => {
       const smoke = assertDeveloperApiCanary(API_KEY, ROOM, {
         expectedWorkerVersion: WORKER_VERSION,
         expectedFacadeVersion: FACADE_VERSION,
-        retryDelaysMs: [0, 1_000, 2_000],
+        retryDelaysMs:
+          convergenceMode === 'previous-edge'
+            ? [0, 1_000, 2_000, 4_000, 8_000, 15_000]
+            : [0, 1_000, 2_000],
         wait: convergenceWait,
       });
       if (completionMode === 'rejected' || completionMode === 'youtube-both') {
@@ -697,8 +747,21 @@ describe('Developer API live canary smoke', () => {
       const expectedRoomReadAttempts = convergenceMode === 'mixed' ? 3 : 2;
       expect(roomReadAttempts).toBe(expectedRoomReadAttempts);
       expect(convergenceWait.mock.calls).toEqual(
-        convergenceMode === 'mixed' ? [[1_000], [2_000]] : [[1_000]],
+        convergenceMode === 'previous-edge'
+          ? [[1_000], [2_000], [4_000], [8_000], [15_000]]
+          : convergenceMode === 'mixed'
+            ? [[1_000], [2_000]]
+            : [[1_000]],
       );
+      if (convergenceMode === 'previous-edge') {
+        // Each request went out again after the old edge's answer, and the
+        // write kept its idempotency key. Only the resent copy was applied.
+        expect([...previousEdgeKeys.keys()]).toEqual(previousEdgeTargets);
+        expect(acceptedAddKey).toMatch(/^smoke\.youtube-add\./u);
+        expect(previousEdgeKeys.get(previousEdgeTargets[3]!)).toBe(acceptedAddKey);
+      } else {
+        expect(previousEdgeKeys.size).toBe(0);
+      }
       expect(youtubePresent).toBe(false);
       expect(competingPresent).toBe(completionMode === 'youtube-concurrent');
       expect(audioPresent).toBe(false);

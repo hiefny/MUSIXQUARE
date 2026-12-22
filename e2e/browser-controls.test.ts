@@ -192,6 +192,19 @@ test('control clients can host, join, sync and manage playback without private h
     });
     expect(detached).toBe(true);
 
+    // The operator checks below follow the queue order, so turn off the random
+    // order enabled above. With it on, the next track could be the video.
+    expect(
+      (
+        await page.evaluate(() =>
+          window.mx!.queue.setMode({ repeatMode: 'off', shuffleEnabled: false }),
+        )
+      ).ok,
+    ).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => window.mx!.queue.getMode()))
+      .toMatchObject({ data: { repeatMode: 'off', shuffleEnabled: false } });
+
     // The production bundle exposes no state hooks. Grant control in the UI,
     // then verify that the host actually switches tracks for the guest.
     const queue = await guest.evaluate(() => window.mx!.queue.get());

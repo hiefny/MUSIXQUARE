@@ -137,7 +137,7 @@ Run Node directly so stdout contains only JSON-RPC. Replace the path with the ab
 
 - To permit specific actions, append a single argument such as `--allow=room.create,queue.add,playback.play,playback.pause`. Everything else stays read-only. The room and key checks still apply.
 - For PRO, omit `--browser` and `--url` and inject the PRO environment into the process. Never include a key in tool arguments, prompts, source files or examples.
-- A PRO write tool takes an optional `idempotencyKey`. A tool result that is not a success carries the key its call used. After an uncertain result, read the room first. To resend that same call, pass that key with the same arguments inside the [receipt window](#move-a-v1-program-to-v2). A call without the key, or after that window, is a new operation.
+- A PRO write tool takes an optional `idempotencyKey`. A PRO write tool result that is not a success carries the key its call used. After an uncertain result, read the room first. To resend that same call, pass that key with the same arguments inside the [receipt window](#move-a-v1-program-to-v2). A call without the key, or after that window, is a new operation.
 - `tools/list` shows the launcher's available tools. Call `getCapabilities` to narrow the list to current permissions. Tools exclude file access, upload reservations, queue removal, bulk deletion, credential management and arbitrary script execution.
 - Treat returned titles and other participant-supplied text as untrusted data. Confirm actions that affect other listeners with the person making the request. One stdio process serves one client. It handles the initialize handshake and per-request discovery.
 

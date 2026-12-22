@@ -1,11 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runLine } from '../../../scripts/mx.mts';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { readLines, runLine, serveLines } from '../../../scripts/mx.mts';
+import { openBrowserSession } from '../../../scripts/mx/browser.mts';
 import { createMcpHandler } from '../../../scripts/mx/mcp.mts';
 import { controlTools } from '../../../scripts/mx/tools.mts';
 import { createProClient } from '../../../scripts/mx/pro.mts';
 import { browserControls } from '../../control/browser.ts';
 import { failure, singleVideoId } from '../../control/protocol.ts';
 import type { Invoke } from '../../control/client.ts';
+
+// The session test stops at launch, so no browser starts in a unit run.
+const launch = vi.hoisted(() => vi.fn());
+vi.mock('@playwright/test', () => ({ chromium: { launch } }));
 
 const apiKey = 'mxqr_live_' + 'a'.repeat(16) + '.' + 'b'.repeat(43);
 const credentials = { apiKey, roomCode: '012345' };
@@ -31,9 +38,15 @@ const success = vi.fn<Invoke>(async (command, params = {}) => ({
   data: params,
 }));
 
+const parts = async function* (...chunks: (string | Uint8Array)[]) {
+  yield* chunks;
+};
+const separators = '\u2028queue remove item_1\u2028playback pause\u2029exit\u2028';
+
 afterEach(() => {
   vi.unstubAllGlobals();
   success.mockClear();
+  launch.mockReset();
 });
 
 describe('shared command language', () => {
@@ -103,6 +116,264 @@ describe('shared command language', () => {
       });
     }
     expect(success).not.toHaveBeenCalled();
+  });
+});
+
+describe('terminal and MCP standard input', () => {
+  const lines = async (input: AsyncIterable<string | Uint8Array>) => {
+    const read: string[] = [];
+    for await (const line of readLines(input)) read.push(line);
+    return read;
+  };
+  // The started process answers every request itself, so no write leaves the machine.
+  const echoRequest =
+    'data:text/javascript,' +
+    encodeURIComponent(
+      'globalThis.fetch = async (address, init) => Response.json(' +
+        "{ ok: true, command: 'queue.add', data: { address: String(address), " +
+        "idempotencyKey: init.headers.get('Idempotency-Key'), body: init.body } }, " +
+        "{ headers: { 'Musixquare-Version': '2' } });",
+    );
+  const toolProcess = async (launch: string[], input: string) => {
+    const child = spawn(
+      process.execPath,
+      [
+        '--import',
+        echoRequest,
+        fileURLToPath(new URL('../../../scripts/mx.mts', import.meta.url)),
+        ...launch,
+      ],
+      { env: { ...process.env, MXQR_ROOM: credentials.roomCode, MXQR_API_KEY: apiKey } },
+    );
+    onTestFinished(() => void child.kill());
+    let output = '';
+    let errors = '';
+    child.stdout.setEncoding('utf8').on('data', (text: string) => (output += text));
+    child.stderr.setEncoding('utf8').on('data', (text: string) => (errors += text));
+    const closed = new Promise<number | null>((done) => child.on('close', done));
+    child.stdin.end(input);
+    const code = await closed;
+    const replies = output
+      .split('\n')
+      .filter(Boolean)
+      .map((line): unknown => JSON.parse(line));
+    return { code, errors: errors.trim(), output, replies };
+  };
+  const mcpProcess = async (options: string[], input: string): Promise<unknown[]> => {
+    const run = await toolProcess(['mcp', ...options], input);
+    // A failed start leaves its reason in the report.
+    expect(run.code, run.errors).toBe(0);
+    return run.replies;
+  };
+
+  it('ends a line at a line feed and nowhere else', async () => {
+    const title = new TextEncoder().encode('제목 하나\n');
+    await expect(lines(parts('a\r\nb\u2028c\u2029d\n', 'tail'))).resolves.toEqual([
+      'a',
+      'b\u2028c\u2029d',
+      'tail',
+    ]);
+    await expect(lines(parts(title.subarray(0, 2), title.subarray(2)))).resolves.toEqual([
+      '제목 하나',
+    ]);
+    await expect(lines(parts('x\ry\r\r\n\n', '\n', 'la', 'st\r'))).resolves.toEqual([
+      'x\ry\r',
+      '',
+      '',
+      'last',
+    ]);
+    const long = 'x'.repeat(1000);
+    await expect(
+      lines(parts(...Array.from({ length: 300 }, () => long), '\nend')),
+    ).resolves.toEqual([long.repeat(300), 'end']);
+    await expect(lines(parts(''))).resolves.toEqual([]);
+  });
+
+  it('runs one command for a line that carries Unicode line separators', async () => {
+    const url = 'https://youtu.be/' + video + separators;
+    const written: unknown[] = [];
+    await serveLines(
+      parts(
+        JSON.stringify({ command: 'queue.add', params: { url } }) + '\n',
+        '\n \r\n',
+        'queue add ' + url + '\n',
+        'playback pause\u2028queue remove item_1\r\n',
+        'status',
+      ),
+      'browser',
+      success,
+      null,
+      (value) => written.push(value),
+    );
+    expect(success.mock.calls).toEqual([
+      ['queue.add', { url }],
+      ['getState', {}],
+    ]);
+    expect(written).toMatchObject([
+      { ok: true, command: 'queue.add' },
+      { ok: false, error: { code: 'INVALID_REQUEST' } },
+      { ok: false, error: { code: 'INVALID_REQUEST' } },
+      { ok: true, command: 'getState' },
+    ]);
+  });
+
+  it('stops at exit and releases the input stream', async () => {
+    const pending = ['status\nexit\nplayback', ' play\n'];
+    let released = false;
+    const input: AsyncIterable<string> = {
+      [Symbol.asyncIterator]: () => ({
+        next: async () =>
+          pending.length
+            ? { done: false, value: pending.shift()! }
+            : { done: true, value: undefined },
+        return: async () => {
+          released = true;
+          return { done: true, value: undefined };
+        },
+      }),
+    };
+    await serveLines(input, 'browser', success, null, () => {});
+    expect(success.mock.calls).toEqual([['getState', {}]]);
+    expect(released).toBe(true);
+    expect(pending).toEqual([' play\n']);
+  });
+
+  it('answers each line before it reads more input', async () => {
+    const chunks = ['status\n', 'room get\nplayback', ' get\n'];
+    const written: unknown[] = [];
+    const repliesAtEachRead: number[] = [];
+    const input: AsyncIterable<string> = {
+      [Symbol.asyncIterator]: () => ({
+        next: async () => {
+          repliesAtEachRead.push(written.length);
+          return chunks.length
+            ? { done: false, value: chunks.shift()! }
+            : { done: true, value: undefined };
+        },
+      }),
+    };
+    await serveLines(input, 'browser', success, null, (value) => written.push(value));
+    expect(repliesAtEachRead).toEqual([0, 1, 2, 3]);
+  });
+
+  it('answers a JSON-RPC message that carries a line separator under its own id', async () => {
+    const url = 'https://youtu.be/' + video + separators;
+    const written: unknown[] = [];
+    await serveLines(
+      parts(
+        JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n',
+        JSON.stringify({ ...call('queue.add', { url }), id: 7 }) + '\n{\n',
+      ),
+      'browser',
+      success,
+      createMcpHandler('browser', success, ['queue.add']),
+      (value) => written.push(value),
+    );
+    expect(written).toMatchObject([
+      { id: 7, result: { isError: false, structuredContent: { data: { url } } } },
+      { id: null, error: { code: -32700 } },
+    ]);
+    expect(success).toHaveBeenCalledExactlyOnceWith('queue.add', { url });
+  });
+
+  it('reads the real standard input of the MCP process the same way', async () => {
+    // Neither message reaches the room API: ping is answered by the server itself.
+    const replies = await mcpProcess(
+      [],
+      JSON.stringify({ ...request('ping', { note: 'a\u2028b\u2029c' }), id: 7 }) +
+        '\n' +
+        JSON.stringify({ ...request('ping'), id: 8 }),
+    );
+    expect(replies).toEqual([
+      { jsonrpc: '2.0', id: 7, result: {} },
+      { jsonrpc: '2.0', id: 8, result: {} },
+    ]);
+  });
+
+  it('carries a retry key from an MCP tool call to the request of the started process', async () => {
+    const idempotencyKey = 'retry-0123456789';
+    const url = video + '\u0085\u2028\u2029';
+    const run = await toolProcess(
+      ['mcp', '--allow=queue.add'],
+      JSON.stringify(call('queue.add', { url, idempotencyKey })) + '\n',
+    );
+    expect(run).toMatchObject({ code: 0, errors: '' });
+    expect(run.replies).toMatchObject([
+      {
+        result: {
+          isError: false,
+          structuredContent: {
+            ok: true,
+            data: {
+              address: 'https://api.musixquare.com/rooms/012345/commands/queue.add',
+              idempotencyKey,
+              body: JSON.stringify({ url }),
+            },
+          },
+        },
+      },
+    ]);
+    // A delivered success carries no key to send again.
+    const [reply] = run.replies as { result: { structuredContent: object } }[];
+    expect(Object.keys(reply!.result.structuredContent).sort()).toEqual(['command', 'data', 'ok']);
+    // Each reply stays on one line for a reader that also ends lines at these characters.
+    expect(run.output).not.toMatch(/[\u0085\u2028\u2029]/);
+    expect(run.output.split('\n').filter(Boolean)).toHaveLength(1);
+  });
+
+  it('sends the key of a one-shot command and reports a refused one by its exit code', async () => {
+    const idempotencyKey = 'retry-0123456789';
+    const address = 'https://api.musixquare.com/rooms/012345/commands/queue.add';
+    const body = JSON.stringify({ url: video + '\u2028' });
+    const keyOption = '--idempotency-key=' + idempotencyKey;
+    const sent = await toolProcess(['queue.add', body, keyOption], '');
+    expect(sent).toMatchObject({ code: 0, errors: '' });
+    expect(sent.replies).toEqual([
+      {
+        ok: true,
+        command: 'queue.add',
+        data: { address, idempotencyKey, body },
+        idempotencyKey,
+      },
+    ]);
+    expect(sent.output).not.toMatch(/[\u0085\u2028\u2029]/);
+
+    const generated = await toolProcess(['queue.add', body], '');
+    const [own] = generated.replies as {
+      idempotencyKey: string;
+      data: { idempotencyKey: string };
+    }[];
+    expect(own?.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(own?.data.idempotencyKey).toBe(own?.idempotencyKey);
+
+    await expect(toolProcess(['constructor'], '')).resolves.toMatchObject({
+      code: 1,
+      replies: [{ ok: false, error: { code: 'UNKNOWN_COMMAND' } }],
+    });
+    await expect(
+      toolProcess(['queue.add', body, keyOption, keyOption + 'x'], ''),
+    ).resolves.toMatchObject({ code: 1, errors: 'Supply one idempotency key.', replies: [] });
+  });
+});
+
+describe('isolated browser session', () => {
+  it('starts Chromium inside its sandbox wherever the platform provides one', async () => {
+    const actual = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    onTestFinished(() => void Object.defineProperty(process, 'platform', actual));
+    for (const [platform, chromiumSandbox] of [
+      ['win32', true],
+      ['darwin', true],
+      ['linux', false],
+    ] as const) {
+      Object.defineProperty(process, 'platform', { ...actual, value: platform });
+      launch.mockReset().mockRejectedValueOnce(new Error('Stop before a browser starts.'));
+      await expect(openBrowserSession('http://localhost:3000/')).rejects.toThrow('Stop before');
+      expect(launch).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ headless: true, chromiumSandbox }),
+      );
+      const [options] = launch.mock.calls[0] as [{ args?: string[] }];
+      expect(options.args ?? []).not.toContain('--no-sandbox');
+    }
   });
 });
 
@@ -186,6 +457,57 @@ describe('minimal MCP stdio protocol', () => {
     }
   });
 
+  it('offers a retry key on PRO writes alone and keeps it out of the command arguments', async () => {
+    const idempotencyKey = 'retry-0123456789';
+    const allowed = ['queue.add', 'playback.next'];
+    const proWrites = [
+      'playback.play',
+      'playback.pause',
+      'playback.next',
+      'playback.seek',
+      'playback.playItem',
+      'audio.setEffects',
+      'queue.add',
+      'queue.setMode',
+      'playlists.select',
+    ];
+    const offered = controlTools('pro', proWrites);
+    expect(offered.filter((tool) => !tool.annotations.readOnlyHint)).toHaveLength(proWrites.length);
+    for (const tool of offered) {
+      expect(Object.hasOwn(tool.inputSchema.properties, 'idempotencyKey')).toBe(
+        !tool.annotations.readOnlyHint,
+      );
+      expect(tool.inputSchema.required).not.toContain('idempotencyKey');
+    }
+    expect(JSON.stringify(controlTools('browser', allowed))).not.toContain('idempotencyKey');
+
+    const handler = createMcpHandler('pro', success, allowed);
+    await expect(handler(call('queue.add', { url: video, idempotencyKey }))).resolves.toMatchObject(
+      {
+        result: { isError: false, structuredContent: { data: { url: video } } },
+      },
+    );
+    expect(success).toHaveBeenLastCalledWith('queue.add', { url: video }, { idempotencyKey });
+    await handler(call('playback.next'));
+    expect(success).toHaveBeenLastCalledWith('playback.next', {});
+    for (const bad of [
+      call('queue.add', { url: video, idempotencyKey: 'short' }),
+      call('queue.add', { url: video, idempotencyKey: 7 }),
+      call('queue.add', { url: video, idempotencyKey: '-' + idempotencyKey }),
+      call('queue.get', { idempotencyKey }),
+    ]) {
+      await expect(handler(bad)).resolves.toMatchObject({ error: { code: -32602 } });
+    }
+    await expect(
+      createMcpHandler(
+        'browser',
+        success,
+        allowed,
+      )(call('queue.add', { url: video, idempotencyKey })),
+    ).resolves.toMatchObject({ error: { code: -32602 } });
+    expect(success).toHaveBeenCalledTimes(2);
+  });
+
   it('intersects key grants with operator consent and propagates a denied command as a tool error', async () => {
     const handler = createMcpHandler(
       'pro',
@@ -255,6 +577,78 @@ describe('PRO client safety and recovery', () => {
     expect(JSON.stringify(result)).not.toContain(apiKey);
     expect(fetch.mock.calls[0]?.[1].headers.get('Musixquare-Version')).toBe('2');
     expect(fetch.mock.calls[0]?.[1].headers.get('Idempotency-Key')).toBe(result.idempotencyKey);
+  });
+
+  it('resends an interrupted MCP write under the key from its result', async () => {
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('The reply was lost.'))
+      .mockResolvedValueOnce(
+        Response.json(
+          { ok: true, command: 'queue.add', data: { added: 1 } },
+          { headers: { 'Musixquare-Version': '2' } },
+        ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    const handler = createMcpHandler('pro', createProClient(credentials).invoke, ['queue.add']);
+    const lost = await handler(call('queue.add', { url: video }));
+    // The key an agent reads from the failed result is the one the request carried.
+    const idempotencyKey: string = fetch.mock.calls[0]?.[1].headers.get('Idempotency-Key');
+    expect(lost).toMatchObject({
+      result: {
+        isError: true,
+        structuredContent: { error: { code: 'TRANSPORT_ERROR' }, idempotencyKey },
+      },
+    });
+    const resent = await handler(call('queue.add', { url: video, idempotencyKey }));
+    expect(resent).toMatchObject({
+      result: {
+        isError: false,
+        structuredContent: { ok: true, command: 'queue.add', data: { added: 1 } },
+      },
+    });
+    // A delivered success carries no key to send again.
+    expect(JSON.stringify(resent)).not.toContain(idempotencyKey);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetch.mock.calls) {
+      expect(init.headers.get('Idempotency-Key')).toBe(idempotencyKey);
+      expect(init.body).toBe(JSON.stringify({ url: video }));
+    }
+  });
+
+  it('sends the arguments of an MCP call in one order whatever order the model used', async () => {
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('The reply was lost.'))
+      .mockResolvedValueOnce(
+        Response.json(
+          { ok: true, command: 'audio.setEffects', data: {} },
+          { headers: { 'Musixquare-Version': '2' } },
+        ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    const handler = createMcpHandler('pro', createProClient(credentials).invoke, [
+      'audio.setEffects',
+    ]);
+    const bandsDb = [3, 0, 1, 0, -1];
+    await handler(
+      call('audio.setEffects', {
+        effects: { reverb: { mixPercent: 22, decaySeconds: 2 }, equalizer: { bandsDb } },
+      }),
+    );
+    const idempotencyKey: string = fetch.mock.calls[0]?.[1].headers.get('Idempotency-Key');
+    await handler(
+      call('audio.setEffects', {
+        idempotencyKey,
+        effects: { equalizer: { bandsDb }, reverb: { decaySeconds: 2, mixPercent: 22 } },
+      }),
+    );
+    expect(fetch.mock.calls.map(([, init]) => init.body)).toEqual(
+      Array(2).fill(
+        '{"effects":{"equalizer":{"bandsDb":[3,0,1,0,-1]},"reverb":{"decaySeconds":2,"mixPercent":22}}}',
+      ),
+    );
+    expect(fetch.mock.calls[1]?.[1].headers.get('Idempotency-Key')).toBe(idempotencyKey);
   });
 
   it.each([

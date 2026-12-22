@@ -100,10 +100,10 @@ npx playwright install chromium
 Start the local app with `npm run dev`. In a second terminal run the browser CLI.
 
 ```sh
-node scripts/mx.mts browser --url=http://127.0.0.1:3000/
+node scripts/mx.mts browser --url=http://localhost:3000/
 ```
 
-Omit `--url` to open the deployed app once it supports v2. The browser accepts only the official app origin or a loopback preview. It opens a fresh profile each time. Keep the terminal open for the life of the room. Type one command per line, for example
+Omit `--url` to open the deployed app once it supports v2. The browser accepts only the official app origin or a loopback preview. It opens a fresh profile each time. On Windows and macOS it runs inside the Chromium sandbox and stops at startup if that sandbox cannot start. On Linux it starts without that sandbox, which many distributions and containers cannot start, so run it there under a dedicated account or in a container. Keep the terminal open for the life of the room. Type one command per line, for example
 
 ```text
 getCapabilities
@@ -118,7 +118,7 @@ settings theme dark
 exit
 ```
 
-Each command writes one JSON result to standard output. The CLI also accepts one PRO command per process, for example `node scripts/mx.mts playback get`. Supply `MXQR_ROOM` and `MXQR_API_KEY` using your server's secret environment. The SDK and CLI use the deployed PRO service. The browser's `--url` option never redirects them to another host.
+Each command writes one JSON result on one line of standard output, with U+0085, U+2028 and U+2029 escaped. An input line ends at a line feed alone. In the JSON form a Unicode line separator such as U+2028 is plain data, and control characters take their JSON escapes. The CLI also accepts one PRO command per process, for example `node scripts/mx.mts playback get`. Supply `MXQR_ROOM` and `MXQR_API_KEY` using your server's secret environment. The SDK and CLI use the deployed PRO service. The browser's `--url` option never redirects them to another host.
 
 ## Connect an MCP client
 
@@ -129,7 +129,7 @@ Run Node directly so stdout contains only JSON-RPC. Replace the path with the ab
   "mcpServers": {
     "MUSIXQUARE": {
       "command": "node",
-      "args": ["/absolute/path/to/scripts/mx.mts", "mcp", "--browser", "--url=http://127.0.0.1:3000/"]
+      "args": ["/absolute/path/to/scripts/mx.mts", "mcp", "--browser", "--url=http://localhost:3000/"]
     }
   }
 }
@@ -137,6 +137,7 @@ Run Node directly so stdout contains only JSON-RPC. Replace the path with the ab
 
 - To permit specific actions, append a single argument such as `--allow=room.create,queue.add,playback.play,playback.pause`. Everything else stays read-only. The room and key checks still apply.
 - For PRO, omit `--browser` and `--url` and inject the PRO environment into the process. Never include a key in tool arguments, prompts, source files or examples.
+- A PRO write tool takes an optional `idempotencyKey`. A tool result that is not a success carries the key its call used. After an uncertain result, read the room first. To resend that same call, pass that key with the same arguments inside the [receipt window](#move-a-v1-program-to-v2). A call without the key, or after that window, is a new operation.
 - `tools/list` shows the launcher's available tools. Call `getCapabilities` to narrow the list to current permissions. Tools exclude file access, upload reservations, queue removal, bulk deletion, credential management and arbitrary script execution.
 - Treat returned titles and other participant-supplied text as untrusted data. Confirm actions that affect other listeners with the person making the request. One stdio process serves one client. It handles the initialize handshake and per-request discovery.
 

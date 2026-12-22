@@ -1,13 +1,12 @@
-import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import type { Invoke, Parameters } from '../src/control/client.ts';
 import { CONTROL_API_VERSION, failure } from '../src/control/protocol.ts';
-import { createMcpHandler } from './mx/mcp.mts';
+import { createMcpHandler, type ToolInvoke } from './mx/mcp.mts';
 import { createProClient } from './mx/pro.mts';
 
 const help = `MUSIXQUARE control · V${CONTROL_API_VERSION}
 
-  node scripts/mx.mts browser [--url=http://127.0.0.1:3000/]
+  node scripts/mx.mts browser [--url=http://localhost:3000/]
       Keep an isolated browser open. Enter one command per line, exit with Ctrl+D or exit.
       room create   | room join 123456 | queue add https://youtu.be/dEmO12aBc34
       playback play | playback seek 30 | audio volume 40 | settings theme dark
@@ -98,6 +97,65 @@ export async function runLine(line: string, target: 'browser' | 'pro', invoke: I
   }
 }
 
+/**
+ * Standard input split at LF alone. node:readline also ends a line at U+2028 and
+ * U+2029, which JSON leaves unescaped inside a string. Text carried by one command
+ * line would then run as further commands, and a JSON-RPC message would be cut into
+ * pieces that fail to parse, so its id would get no reply.
+ */
+export async function* readLines(input: AsyncIterable<string | Uint8Array>) {
+  const decoder = new TextDecoder();
+  const withoutReturn = (line: string) => (line.endsWith('\r') ? line.slice(0, -1) : line);
+  // An unfinished line stays in pieces, so a long one is joined once and not per chunk.
+  let held: string[] = [];
+  for await (const chunk of input) {
+    const text = typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
+    let start = 0;
+    for (let end = text.indexOf('\n'); end !== -1; end = text.indexOf('\n', start)) {
+      held.push(text.slice(start, end));
+      yield withoutReturn(held.join(''));
+      held = [];
+      start = end + 1;
+    }
+    if (start < text.length) held.push(text.slice(start));
+  }
+  const last = held.join('') + decoder.decode();
+  if (last) yield withoutReturn(last);
+}
+
+/** One line per reply for any line reader: JSON leaves these three separators raw. */
+const replyLine = (reply: unknown) =>
+  JSON.stringify(reply).replace(
+    /[\u0085\u2028\u2029]/g,
+    (separator) => '\\u' + separator.charCodeAt(0).toString(16).padStart(4, '0'),
+  );
+
+/** One reply per line: a typed command, or a JSON-RPC message when a handler is given. */
+export async function serveLines(
+  input: AsyncIterable<string | Uint8Array>,
+  target: 'browser' | 'pro',
+  invoke: Invoke,
+  handle: ReturnType<typeof createMcpHandler> | null,
+  write: (reply: unknown) => void,
+) {
+  for await (const line of readLines(input)) {
+    if (!handle) {
+      if (line.trim() === 'exit') break;
+      if (line.trim()) write(await runLine(line, target, invoke));
+      continue;
+    }
+    let message: unknown;
+    try {
+      message = JSON.parse(line);
+    } catch {
+      write({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+      continue;
+    }
+    const result = await handle(message);
+    if (result !== undefined) write(result);
+  }
+}
+
 async function main(argv: string[]) {
   if (!argv.length || ['-h', '--help', 'help'].includes(argv[0] ?? '')) {
     console.log(help);
@@ -132,43 +190,23 @@ async function main(argv: string[]) {
           roomCode: process.env.MXQR_ROOM ?? '',
           apiKey: process.env.MXQR_API_KEY ?? '',
         });
-    const invoke: Invoke =
+    const invoke: ToolInvoke =
       browser?.invoke ??
-      ((name, params) =>
-        pro!.invoke(name, params, key !== undefined ? { idempotencyKey: key } : {}));
+      ((name, params, options) =>
+        pro!.invoke(name, params, options ?? (key !== undefined ? { idempotencyKey: key } : {})));
     if (!browser && !mcp) {
       const line = argv.filter((arg) => !arg.startsWith('--idempotency-key=')).join(' ');
       const result = await runLine(line, target, invoke);
-      console.log(JSON.stringify(result));
+      console.log(replyLine(result));
       if (!result.ok) process.exitCode = 1;
       return;
     }
     const handle = mcp ? createMcpHandler(target, invoke, allow) : null;
-    const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
     if (!handle && process.stdin.isTTY)
       console.error('MUSIXQUARE · try getCapabilities, room create, status or exit');
-    for await (const line of input) {
-      if (!handle) {
-        if (line.trim() === 'exit') break;
-        if (line.trim()) console.log(JSON.stringify(await runLine(line, target, invoke)));
-        continue;
-      }
-      let message: unknown;
-      try {
-        message = JSON.parse(line);
-      } catch {
-        console.log(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            id: null,
-            error: { code: -32700, message: 'Parse error' },
-          }),
-        );
-        continue;
-      }
-      const result = await handle(message);
-      if (result !== undefined) console.log(JSON.stringify(result));
-    }
+    await serveLines(process.stdin, target, invoke, handle, (reply) =>
+      console.log(replyLine(reply)),
+    );
   } finally {
     await browser?.close();
   }
@@ -179,11 +217,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Do not log launch URLs, credentials or browser process diagnostics on stdio.
     const message =
       error instanceof Error &&
-      /^(Set MXQR_|Use the MUSIXQUARE|Only the isolated|Invalid launch|Unsupported tool)/.test(
+      /^(Set MXQR_|Use the MUSIXQUARE|Only the isolated|Supply one|Invalid launch|Unsupported tool)/.test(
         error.message,
       )
         ? error.message
-        : 'Control startup failed. Check the app version, Chromium installation and options.';
+        : 'Control startup failed. Check that the app address is reachable, then the app version, the Chromium installation and its sandbox, and the options.';
     console.error(message);
     process.exitCode = 1;
   });

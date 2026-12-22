@@ -16,6 +16,9 @@ import {
 import type { ProData } from './pro-types.mts';
 import { failure, type ControlResult } from '../../src/control/protocol.ts';
 
+/** The Idempotency-Key format the public API accepts. */
+export const idempotencyKeyPattern = '^[A-Za-z0-9][A-Za-z0-9._~-]{14,126}[A-Za-z0-9]$';
+
 type ProOptions = { roomCode: string; apiKey: string };
 type CallOptions = { idempotencyKey?: string; signal?: AbortSignal };
 type ProResult = ControlResult & { idempotencyKey?: string };
@@ -107,7 +110,7 @@ export function createProClient({ roomCode, apiKey }: ProOptions) {
     let idempotencyKey: string | undefined;
     if (isAction(name)) {
       idempotencyKey = options.idempotencyKey ?? randomUUID();
-      if (!/^[A-Za-z0-9][A-Za-z0-9._~-]{14,126}[A-Za-z0-9]$/.test(idempotencyKey))
+      if (!new RegExp(idempotencyKeyPattern).test(idempotencyKey))
         return failure('INVALID_REQUEST', 'Invalid Idempotency-Key.');
       headers.set('Content-Type', 'application/json');
       headers.set('Idempotency-Key', idempotencyKey);

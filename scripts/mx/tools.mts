@@ -1,5 +1,6 @@
 import type { BrowserCommand, Parameters } from '../../src/control/client.ts';
 import type { ProCommand } from '../../cloudflare/developer-api-catalog.ts';
+import { idempotencyKeyPattern } from './pro.mts';
 
 type Target = 'pro' | 'browser';
 type Group = {
@@ -12,7 +13,7 @@ type Group = {
 type Field =
   | Group
   | { type: 'array'; minItems: number; maxItems: number; items: Field }
-  | { type: 'string'; enum?: readonly string[]; pattern?: string }
+  | { type: 'string'; enum?: readonly string[]; pattern?: string; description?: string }
   | { type: 'number' | 'integer'; minimum: number; maximum: number }
   | { type: 'boolean' };
 type Tool = {
@@ -80,6 +81,23 @@ const effects = partial({
 const choice = (...values: string[]): Field => ({ type: 'string', enum: values });
 const playlist: Field = { type: 'integer', minimum: 1, maximum: 3 };
 const queueItemId: Field = { type: 'string', pattern: '^[A-Za-z0-9_-]{1,128}$' };
+// The handler passes this as a call option. It never joins the command arguments.
+const retryKey: Field = {
+  type: 'string',
+  pattern: idempotencyKeyPattern,
+  description:
+    "Only to resend this same call after an uncertain result. Pass the idempotencyKey from that result with the same arguments. The service honours a key while the command's receipt lasts: ten minutes for playback, playlist selection and effects, longer for queue changes. After that, read the room and send a new request only if the change is still needed.",
+};
+const withRetryKey = (tool: Tool): Tool =>
+  tool.annotations.readOnlyHint
+    ? tool
+    : {
+        ...tool,
+        inputSchema: {
+          ...tool.inputSchema,
+          properties: { ...tool.inputSchema.properties, idempotencyKey: retryKey },
+        },
+      };
 
 // An agent never gets a generic JS evaluator, local file reader, grant editor,
 // bulk delete, media reservation URL or arbitrary network target.
@@ -169,7 +187,9 @@ export function controlTools(target: Target, allow: readonly string[]): Tool[] {
   }
   if (allow.some((name) => !tools.some((tool) => tool.name === name)))
     throw new Error('Unsupported tool in --allow.');
-  return tools.filter((tool) => tool.annotations.readOnlyHint || allow.includes(tool.name));
+  return tools
+    .filter((tool) => tool.annotations.readOnlyHint || allow.includes(tool.name))
+    .map((tool) => (target === 'pro' ? withRetryKey(tool) : tool));
 }
 
 function validField(field: Field, value: unknown): boolean {

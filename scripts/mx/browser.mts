@@ -21,6 +21,10 @@ export async function openBrowserSession(address = 'https://musixquare.com/') {
     throw new Error('Use the MUSIXQUARE app or a loopback preview.');
   const browser = await chromium.launch({
     headless: true,
+    // The OS sandbox contains a compromised renderer, and this session stays open on remote
+    // media for the life of a room. Linux often cannot start the sandbox unprivileged, so it
+    // keeps Playwright's default there.
+    chromiumSandbox: process.platform !== 'linux',
     ignoreDefaultArgs: ['--mute-audio'],
     env: Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^MXQR_/i.test(key))),
   });

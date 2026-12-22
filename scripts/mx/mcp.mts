@@ -1,5 +1,13 @@
-import type { Invoke, Parameters } from '../../src/control/client.ts';
+import type { Parameters } from '../../src/control/client.ts';
+import type { ControlResult } from '../../src/control/protocol.ts';
 import { controlTools, validToolInput } from './tools.mts';
+
+/** A PRO write can carry the key of the interrupted call it repeats. */
+export type ToolInvoke = (
+  command: string,
+  params?: Parameters,
+  options?: { idempotencyKey: string },
+) => Promise<ControlResult>;
 
 const modern = '2026-07-28';
 const legacy = '2025-11-25';
@@ -13,10 +21,22 @@ function object(x: unknown): x is Parameters {
   return typeof x === 'object' && x !== null && !Array.isArray(x);
 }
 
+// A model can list the same arguments in another order, and the service can then
+// refuse a resend as a different command. Arrays keep their order.
+function ordered(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(ordered);
+  if (!object(value)) return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, ordered(value[key])]),
+  );
+}
+
 /** One stdio peer. Tool selection belongs to the launcher, never to a tool call. */
 export function createMcpHandler(
   target: 'pro' | 'browser',
-  invoke: Invoke,
+  invoke: ToolInvoke,
   allow: readonly string[] = [],
 ) {
   const tools = controlTools(target, allow);
@@ -75,7 +95,14 @@ export function createMcpHandler(
     if (!tool || !object(args) || !validToolInput(tool, args))
       return error(-32602, 'Unknown tool or invalid arguments');
     try {
-      let result = await invoke(tool.name, args);
+      // Only a PRO write declares the key, and a room command never takes it as an argument.
+      const { idempotencyKey, ...rest } = args;
+      const command = ordered(rest) as Parameters;
+      let result = await (typeof idempotencyKey === 'string'
+        ? invoke(tool.name, command, { idempotencyKey })
+        : invoke(tool.name, command));
+      // A delivered success needs no resend, and its key sent again would only replay it.
+      if (result.ok) result = { ok: true, command: result.command, data: result.data };
       if (
         result.ok &&
         tool.name === 'getCapabilities' &&

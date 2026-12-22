@@ -3923,6 +3923,8 @@ describe('PRO SDK through the public Worker', () => {
       id: 1,
       result: { isError: false, structuredContent: { ok: true, command: 'playback.play' } },
     });
+    // A delivered success carries no key to send again, also when the client made the key.
+    expect(JSON.stringify(response)).not.toContain(writes[3]);
     expect(JSON.stringify(response)).not.toContain(API_KEY);
     expect(writes).toHaveLength(4);
     expect(new Set(writes).size).toBe(4);

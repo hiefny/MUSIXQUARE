@@ -153,9 +153,10 @@ describe('terminal and MCP standard input', () => {
     const closed = new Promise<number | null>((done) => child.on('close', done));
     child.stdin.end(input);
     const code = await closed;
+    // Every line the process wrote is one reply: an empty line fails to parse here.
     const replies = output
       .split('\n')
-      .filter(Boolean)
+      .slice(0, -1)
       .map((line): unknown => JSON.parse(line));
     return { code, errors: errors.trim(), output, replies };
   };
@@ -239,21 +240,38 @@ describe('terminal and MCP standard input', () => {
   });
 
   it('answers each line before it reads more input', async () => {
-    const chunks = ['status\n', 'room get\nplayback', ' get\n'];
-    const written: unknown[] = [];
-    const repliesAtEachRead: number[] = [];
-    const input: AsyncIterable<string> = {
-      [Symbol.asyncIterator]: () => ({
-        next: async () => {
-          repliesAtEachRead.push(written.length);
-          return chunks.length
-            ? { done: false, value: chunks.shift()! }
-            : { done: true, value: undefined };
-        },
-      }),
+    const repliesAtEachRead = async (
+      chunks: string[],
+      handle: ReturnType<typeof createMcpHandler> | null,
+    ) => {
+      const written: unknown[] = [];
+      const counts: number[] = [];
+      const input: AsyncIterable<string> = {
+        [Symbol.asyncIterator]: () => ({
+          next: async () => {
+            counts.push(written.length);
+            return chunks.length
+              ? { done: false, value: chunks.shift()! }
+              : { done: true, value: undefined };
+          },
+        }),
+      };
+      await serveLines(input, 'browser', success, handle, (value) => written.push(value));
+      return counts;
     };
-    await serveLines(input, 'browser', success, null, (value) => written.push(value));
-    expect(repliesAtEachRead).toEqual([0, 1, 2, 3]);
+    await expect(
+      repliesAtEachRead(['status\n', 'room get\nplayback', ' get\n'], null),
+    ).resolves.toEqual([0, 1, 2, 3]);
+    // The same holds for JSON-RPC messages: one tool call is answered before the next starts.
+    const [first, second, third] = ['getState', 'room.get', 'playback.get'].map((name, index) =>
+      JSON.stringify({ ...call(name), id: index + 1 }),
+    );
+    await expect(
+      repliesAtEachRead(
+        [first + '\n', second + '\n' + third!.slice(0, 9), third!.slice(9) + '\n'],
+        createMcpHandler('browser', success),
+      ),
+    ).resolves.toEqual([0, 1, 2, 3]);
   });
 
   it('answers a JSON-RPC message that carries a line separator under its own id', async () => {
@@ -318,7 +336,7 @@ describe('terminal and MCP standard input', () => {
     expect(Object.keys(reply!.result.structuredContent).sort()).toEqual(['command', 'data', 'ok']);
     // Each reply stays on one line for a reader that also ends lines at these characters.
     expect(run.output).not.toMatch(/[\u0085\u2028\u2029]/);
-    expect(run.output.split('\n').filter(Boolean)).toHaveLength(1);
+    expect(run.output.indexOf('\n')).toBe(run.output.length - 1);
   });
 
   it('sends the key of a one-shot command and reports a refused one by its exit code', async () => {
@@ -439,7 +457,11 @@ describe('minimal MCP stdio protocol', () => {
     }
     expect(success).not.toHaveBeenCalled();
     const args = {
-      effects: { reverb: { mixPercent: 22 }, equalizer: { bandsDb: [0, 3, 0, 1, -1] } },
+      effects: {
+        reverb: { mixPercent: 0 },
+        equalizer: { bandsDb: [0, 3, 0, 1, -1] },
+        virtualTreble: { enabled: false },
+      },
     };
     await expect(handler(call('audio.setEffects', args))).resolves.toMatchObject({
       result: { resultType: 'complete', isError: false, structuredContent: { data: args } },
@@ -536,7 +558,7 @@ describe('minimal MCP stdio protocol', () => {
     });
     expect(JSON.stringify(reply)).not.toContain('queue.clear');
     await expect(handler(call('playback.play'))).resolves.toMatchObject({
-      result: { isError: true, structuredContent: { ok: false, error: { code: 'FORBIDDEN' } } },
+      result: { isError: true, structuredContent: failure('FORBIDDEN', 'Missing scope.') },
     });
   });
 });
@@ -583,6 +605,7 @@ describe('PRO client safety and recovery', () => {
     const fetch = vi
       .fn()
       .mockRejectedValueOnce(new Error('The reply was lost.'))
+      .mockRejectedValueOnce(new Error('The reply was lost again.'))
       .mockResolvedValueOnce(
         Response.json(
           { ok: true, command: 'queue.add', data: { added: 1 } },
@@ -600,6 +623,8 @@ describe('PRO client safety and recovery', () => {
         structuredContent: { error: { code: 'TRANSPORT_ERROR' }, idempotencyKey },
       },
     });
+    // A resend that fails too carries the same key for the next one.
+    await expect(handler(call('queue.add', { url: video, idempotencyKey }))).resolves.toEqual(lost);
     const resent = await handler(call('queue.add', { url: video, idempotencyKey }));
     expect(resent).toMatchObject({
       result: {
@@ -609,7 +634,7 @@ describe('PRO client safety and recovery', () => {
     });
     // A delivered success carries no key to send again.
     expect(JSON.stringify(resent)).not.toContain(idempotencyKey);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(3);
     for (const [, init] of fetch.mock.calls) {
       expect(init.headers.get('Idempotency-Key')).toBe(idempotencyKey);
       expect(init.body).toBe(JSON.stringify({ url: video }));

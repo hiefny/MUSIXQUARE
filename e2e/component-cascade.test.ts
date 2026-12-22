@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import cascadeLayers from '@csstools/postcss-cascade-layers';
 import isPseudoClass from '@csstools/postcss-is-pseudo-class';
+import { buttonColorsPlugin } from '../scripts/button-colors.mts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupHostAndStart } from './helpers/setup-flow.ts';
 import { useAnonymousAccountSession } from './helpers/context-factory.ts';
@@ -14,11 +15,19 @@ import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 const appCss = ['css/style.css', 'css/desktop.css', 'css/rtl.css']
   .map((path) => readFileSync(path, 'utf8'))
   .join('\n');
-const compiledCss = postcss([cascadeLayers(), isPseudoClass({ preserve: false })])
+const compiledCss = postcss([
+  buttonColorsPlugin,
+  cascadeLayers(),
+  isPseudoClass({ preserve: false }),
+])
   .process(appCss, { from: undefined })
   .then((result) => result.css);
 // The whole app stylesheet as css/app.css imports it, play-tab actions included.
-const compiledActionCss = postcss([cascadeLayers(), isPseudoClass({ preserve: false })])
+const compiledActionCss = postcss([
+  buttonColorsPlugin,
+  cascadeLayers(),
+  isPseudoClass({ preserve: false }),
+])
   .process(`${appCss}\n${readFileSync('css/playback-actions.css', 'utf8')}`, { from: undefined })
   .then((result) => result.css);
 
@@ -40,6 +49,113 @@ const viewports = [
   { width: 844, height: 300 },
   { width: 844, height: 180 },
 ];
+
+test('light shadows separate surfaces without splitting chat or covering a dialog', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setContent(`<!doctype html>
+    <html data-theme="light"><head>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <style>${await compiledActionCss}</style>
+    </head><body>
+      <header id="main-header"></header>
+      <nav class="bottom-nav"></nav>
+      <div class="chat-drawer open" id="chat-drawer">
+        <div class="chat-drawer-messages"></div>
+        <div class="chat-drawer-input">
+          <div class="chat-input-wrapper"><input id="chat-input" class="chat-input"></div>
+        </div>
+      </div>
+      <div id="media-source-overlay"></div>
+      <div id="youtube-url-overlay"></div>
+      <div class="dialog-overlay" id="dialog-overlay"></div>
+    </body></html>`);
+
+  const drawer = page.locator('#chat-drawer');
+  await expect(drawer).not.toHaveCSS('box-shadow', 'none');
+  await expect(drawer).toHaveCSS(
+    'box-shadow',
+    await page.locator('.bottom-nav').evaluate((nav) => getComputedStyle(nav).boxShadow),
+  );
+  await page.locator('#chat-input').focus();
+  for (const part of [
+    '.chat-drawer-messages',
+    '.chat-drawer-input',
+    '.chat-input-wrapper',
+    '#chat-input',
+  ]) {
+    await expect(page.locator(part)).toHaveCSS('box-shadow', 'none');
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(drawer).toHaveCSS('box-shadow', 'none');
+  const header = page.locator('#main-header');
+  await expect(header).not.toHaveCSS('box-shadow', 'none');
+  for (const id of ['media-source-overlay', 'youtube-url-overlay']) {
+    const sheet = page.locator('#' + id);
+    await sheet.evaluate((element) => element.classList.add('active'));
+    const order = await page.evaluate((sheetId) => {
+      const layer = (name: string) =>
+        Number(getComputedStyle(document.getElementById(name)!).zIndex);
+      return [layer(sheetId), layer('main-header'), layer('dialog-overlay')] as const;
+    }, id);
+    expect(order[0]).toBeLessThan(order[1]);
+    expect(order[1]).toBeLessThan(order[2]);
+    await sheet.evaluate((element) => element.classList.remove('active'));
+  }
+});
+
+test('the header rises over an open sheet only on a light desktop without the setup screen', async ({
+  page,
+}) => {
+  await page.setContent(`<!doctype html>
+    <html><head><style>${await compiledActionCss}</style></head><body>
+      <header id="main-header"></header>
+      <div id="setup-overlay" class="onboarding-overlay"></div>
+      <div id="media-source-overlay"></div>
+      <div id="youtube-url-overlay"></div>
+    </body></html>`);
+  const base = { theme: 'light', contrast: '', width: 1440, height: 900, setup: false };
+  for (const [state, rises] of [
+    [base, true],
+    [{ ...base, contrast: 'normal' }, true],
+    [{ ...base, width: 1280, height: 720 }, true],
+    [{ ...base, theme: 'dark' }, false],
+    [{ ...base, contrast: 'more' }, false],
+    [{ ...base, setup: true }, false],
+    [{ ...base, width: 1279 }, false],
+    [{ ...base, height: 719 }, false],
+  ] as const) {
+    await page.setViewportSize({ width: state.width, height: state.height });
+    for (const id of ['media-source-overlay', 'youtube-url-overlay']) {
+      const [sheet = NaN, header = NaN] = await page.evaluate(
+        ({ state, id }) => {
+          const root = document.documentElement;
+          root.dataset.theme = state.theme;
+          if (state.contrast) root.dataset.contrast = state.contrast;
+          else delete root.dataset.contrast;
+          const setup = document.getElementById('setup-overlay')!;
+          setup.classList.toggle('active', state.setup);
+          const open = document.getElementById(id)!;
+          open.classList.add('active');
+          const layers = [open, document.getElementById('main-header')!].map((element) =>
+            Number(getComputedStyle(element).zIndex),
+          );
+          open.classList.remove('active');
+          return layers;
+        },
+        { state, id },
+      );
+      // Below the desktop size a sheet sits inside its panel, with no layer.
+      const layer = Number.isNaN(sheet) ? 5000 : sheet;
+      expect(header > layer, `${id} ${JSON.stringify(state)}: ${header} over ${sheet}`).toBe(rises);
+      expect(header < layer, `${id} ${JSON.stringify(state)}: ${header} under ${sheet}`).toBe(
+        !rises,
+      );
+    }
+  }
+});
 
 for (const mode of [
   { theme: 'dark', direction: 'ltr' },
@@ -328,14 +444,14 @@ test('destructive labels and surfaces share one red per palette, darker only in 
       contrast: 'normal',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [239, 68, 68, 0.1], leave: [255, 59, 48, 0.08] },
-      interactiveAlpha: 0.173,
+      interactiveAlpha: 0.1686,
     },
     {
       theme: 'light',
       contrast: 'normal',
       color: 'rgb(255, 59, 48)',
       surfaces: { remove: [239, 68, 68, 0.1], leave: [255, 59, 48, 0.08] },
-      interactiveAlpha: 0.169,
+      interactiveAlpha: 0.1765,
     },
     {
       theme: 'dark',

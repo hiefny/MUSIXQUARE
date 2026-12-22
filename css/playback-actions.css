@@ -130,7 +130,7 @@
   /* Hover raises the surface and never moves the button: Sync and Media
      share one grid cell and merge into Stop sharing, which tracks the
      pointer against the row's two halves, and a lift would move a button off
-     its half. A press shrinks the whole button like every other pill (0.97):
+     its half. A press shrinks the whole button like every other pill:
      the merge sizes the halves from the row, which a button's transform does
      not change. */
   :where(html[data-hover-pointer])
@@ -148,7 +148,7 @@
       [aria-busy='true']
     ):active {
     background: var(--play-action-surface-press);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
     box-shadow: none;
   }
 

@@ -113,7 +113,7 @@
 }
 
 .mq-nav .tab:active svg {
-  transform: scale(0.9);
+  transform: scale(var(--press-scale));
 }
 
 [data-theme='dark'] .mq-nav .tab span {
@@ -162,7 +162,7 @@
 }
 
 .mq-iconbtn:active {
-  transform: scale(0.95);
+  transform: scale(var(--press-scale));
 }
 
 .mq-iconbtn svg {
@@ -198,7 +198,7 @@
 }
 
 .mq-cta:active {
-  transform: scale(0.98);
+  transform: scale(var(--press-scale));
 }
 
 .mq-cta.ghost {
@@ -257,7 +257,7 @@
 
 .mq-fab:active {
   background: var(--play-fab-bg-active);
-  transform: scale(0.92);
+  transform: scale(var(--press-scale));
 }
 
 .mq-fab svg {
@@ -652,7 +652,7 @@ svg.stroke-icon {
 
 .mq-leave-session:active {
   background: var(--control-danger-hover, rgba(255, 59, 48, 0.13));
-  transform: scale(0.97);
+  transform: scale(var(--press-scale));
 }
 
 @media (hover: hover) {

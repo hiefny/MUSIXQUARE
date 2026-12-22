@@ -473,9 +473,10 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'tsconfig.ui-kit.json',
     'cloudflare/app-static-assets/_headers',
     // vite.config.ts helpers whose values reach the emitted App: browser
-    // targets and the locale recovery assets.
+    // targets, the locale recovery assets and the computed button colours.
     'scripts/browser-target.ts',
     'scripts/locale-recovery-assets.ts',
+    'scripts/button-colors.mts',
     'scripts/classic-runtime-assets.ts',
     'scripts/translation-catalog.ts',
     'scripts/translation-catalog-assets.ts',

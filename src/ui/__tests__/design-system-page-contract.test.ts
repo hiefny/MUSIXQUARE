@@ -3,10 +3,18 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parse as parseCss } from 'postcss';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { compileButtonColors } from '../../../scripts/button-colors.mts';
 import { CHAT_LIMIT_FLASH_HOLD_MS, CHAT_LIMIT_WARN_START } from '../../chat/message-length.ts';
 import { MAX_MSG_LENGTH } from '../../core/constants.ts';
 import en from '../../i18n/en.ts';
+
+function appPalette(): string {
+  const sheet = parseCss(readFileSync(resolve('css/style.css'), 'utf8'));
+  compileButtonColors(sheet);
+  return sheet.toString();
+}
 
 const PLAY_PATH = 'M8 5v14l11-7z';
 const PLAY_MEDIA_PATH =
@@ -163,10 +171,10 @@ describe('public design-system page contract', () => {
         '#71717a',
       ],
       light: [
-        '#f8f9fa',
+        '#fafafb',
         '#ffffff',
-        '#eff1f3',
-        '#b7b9bb',
+        '#f0f0f2',
+        '#b9b9bb',
         '#e4e6e8',
         '#3b82f6',
         '#303540',
@@ -265,12 +273,12 @@ describe('public design-system page contract', () => {
       '--youtube-filled': '#ff0033',
       '--control-active': 'rgba(var(--primary-rgb), 0.13)',
       '--control-danger': 'rgba(255, 59, 48, 0.09)',
-      '--control-danger-hover': 'rgba(255, 59, 48, 0.16)',
+      '--control-danger-hover': 'rgba(255, 59, 48, 0.1569)',
       '--control-danger-pill': 'rgba(255, 59, 48, 0.08)',
-      '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.141)',
+      '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.1373)',
       '--control-danger-pill-press': 'var(--control-danger-pill-hover)',
       '--control-danger-dialog': 'rgba(239, 68, 68, 0.1)',
-      '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.173)',
+      '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.1686)',
       '--control-danger-dialog-press': 'var(--control-danger-dialog-hover)',
     } as const;
 
@@ -1617,7 +1625,7 @@ describe('public design-system page contract', () => {
 
   it('mirrors the danger foreground and the destructive tints of every palette', () => {
     // The public page follows the app in both themes, including OS contrast.
-    const appStylesheet = readFileSync(resolve('css/style.css'), 'utf8');
+    const appStylesheet = appPalette();
     for (const stylesheet of [appStylesheet, designTokenStylesheet]) {
       expect(
         customPropertyValue(
@@ -1653,20 +1661,121 @@ describe('public design-system page contract', () => {
       ]),
     );
     expect(tokenRows['--danger-foreground']).toBe('#ff3b30');
-    expect(tokenRows['--control-danger-hover']).toBe('red 16% / 14.9%');
+    expect(tokenRows['--control-danger-hover']).toBe('red 15.69% / 14.51%');
     expect(tokenRows['--control-danger-pill-*']).toBe(
-      'rest 8%; hover/press 14.1% dark, 15.1% light',
+      'rest 8%; hover/press 13.73% dark, 15.29% light',
     );
     expect(tokenRows['--control-danger-dialog-*']).toBe(
-      'rest 10%; hover/press 17.3% dark, 16.9% light',
+      'rest 10%; hover/press 16.86% dark, 17.65% light',
     );
+  });
+
+  it('presses every sample of an app control at the mirrored scale and moves none on hover', () => {
+    expect(customPropertyValue(paletteBlock(designTokenStylesheet, ':root'), '--press-scale')).toBe(
+      customPropertyValue(paletteBlock(appPalette(), ':root'), '--press-scale'),
+    );
+    const row = [...designDocument.querySelectorAll('.tokens .token-row')].find(
+      (candidate) => candidate.querySelector('.tok')?.textContent?.trim() === '--press-scale',
+    );
+    expect(row?.querySelector('.val')?.textContent?.trim()).toBe('0.98');
+
+    const pressed: string[] = [];
+    parseCss(designStylesheet).walkRules((rule) => {
+      rule.walkDecls(/^(?:transform|translate|scale)$/u, ({ value }) => {
+        for (const selector of rule.selectors) {
+          expect(selector, 'a hover that moves').not.toContain(':hover');
+          if (!selector.includes(':active')) continue;
+          expect(value, selector).toBe('scale(var(--press-scale))');
+          pressed.push(selector.replace(':active', '').replace(/ svg$/u, ''));
+        }
+      });
+    });
+    // As in the app, the switch and the row's select mark answer without a
+    // shrink.
+    const still = '.toggle-sample, .playlist-select';
+    const missing = [...designDocument.querySelectorAll<HTMLButtonElement>('button')]
+      .filter((button) => !button.disabled && !button.matches(still))
+      .filter((button) => !pressed.some((selector) => button.matches(selector)))
+      .map((button) => button.className);
+    expect(missing).toEqual([]);
+  });
+
+  it('presses the app controls drawn on the other public pages at the same scale', () => {
+    const scale = customPropertyValue(paletteBlock(appPalette(), ':root'), '--press-scale');
+    const presses = (path: string) => {
+      const source = readFileSync(resolve(path), 'utf8');
+      const css = path.endsWith('.html')
+        ? [...source.matchAll(/<style>([\s\S]*?)<\/style>/gu)].map(([, sheet]) => sheet).join('\n')
+        : source;
+      const found: Record<string, string> = {};
+      parseCss(css).walkRules((rule) => {
+        rule.walkDecls('transform', ({ value }) => {
+          for (const selector of rule.selectors) {
+            if (selector.includes(':active')) found[selector] = value;
+          }
+        });
+      });
+      return found;
+    };
+    const token = 'scale(var(--press-scale))';
+    // These load colors_and_type.css.
+    expect(presses('public/designsystem/preview/buttons-primary.html')).toEqual({
+      '.button:active': token,
+      '.fab:active': token,
+    });
+    expect(presses('browser/ui-kit/static/app/app.css')).toEqual({
+      '.mq-nav .tab:active svg': token,
+      '.mq-iconbtn:active': token,
+      '.mq-cta:active': token,
+      '.mq-fab:active': token,
+      '.mq-leave-session:active': token,
+    });
+    expect(presses('public/editorial-about.css')).toEqual({ '.lp-copy-link:active': token });
+    // These load no mirror, so they write the number.
+    const literal = `scale(${scale})`;
+    expect(presses('public/account-complete.css')).toEqual({ 'button:active': literal });
+    expect(presses('public/events/event.css')).toEqual({
+      '.primary-button:active': literal,
+      '.secondary-button:active': literal,
+      '.google-button:active': literal,
+      '.clearable-editor-button:active svg': literal,
+    });
+    expect(presses('public/admin.css')).toMatchObject({
+      '.clearable-editor-button:active svg': literal,
+    });
+  });
+
+  it('draws the event page in the palette and theme colour of the app', () => {
+    const app = appPalette();
+    const event = readFileSync(resolve('public/events/event.css'), 'utf8');
+    const script = readFileSync(resolve('browser/classic-runtime/events/theme.ts'), 'utf8');
+    const background: string[] = [];
+    for (const selector of [':root', "html[data-theme='light']"]) {
+      const mirror = paletteBlock(event, selector);
+      for (const token of [
+        '--bg',
+        '--surface-1',
+        '--surface-2',
+        '--surface-3',
+        '--divider',
+        '--text-main',
+        '--text-sub',
+        '--text-muted',
+      ]) {
+        expect(customPropertyValue(mirror, token), `${selector} ${token}`).toBe(
+          customPropertyValue(paletteBlock(app, selector), token),
+        );
+      }
+      background.push(customPropertyValue(mirror, '--bg')!);
+    }
+    expect(script).toContain(`dark ? '${background[0]}' : '${background[1]}'`);
   });
 
   it('mirrors the play button surfaces of every palette', () => {
     // The public previews and the UI kit read the mirror, so their pressed
     // play button paints what the app paints. The press reads
     // --play-fab-bg-active, which aliases the press token in every palette.
-    const appStylesheet = readFileSync(resolve('css/style.css'), 'utf8');
+    const appStylesheet = appPalette();
     const tokens = [
       '--play-fab-bg-idle',
       '--play-fab-bg-hover',

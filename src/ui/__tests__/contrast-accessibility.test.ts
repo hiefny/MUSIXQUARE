@@ -112,7 +112,7 @@ describe('secondary copy uses its intended colour without extra fading', () => {
     const onPage = contrastRatio(light['--text-sub']!, light['--bg']!);
     const onComposer = contrastRatio(light['--text-sub']!, light['--surface-1']!);
 
-    expect(onPage).toBeCloseTo(6.14, 2);
+    expect(onPage).toBeCloseTo(6.21, 2);
     expect(onComposer).toBeCloseTo(6.47, 2);
     expect(onPage).toBeGreaterThanOrEqual(6.1);
     expect(onComposer).toBeGreaterThanOrEqual(6.1);
@@ -156,7 +156,7 @@ describe('secondary copy uses its intended colour without extra fading', () => {
       // The approved ordinary service notes keep this measured MUTED colour.
       // Every other copy and every more-contrast palette keeps the 4.5 floor.
       if (selector === '.legal-desc' && (name === 'dark' || name === 'light')) {
-        expect(ratio, context).toBeCloseTo(name === 'dark' ? 3.88 : 3.15, 2);
+        expect(ratio, context).toBeCloseTo(name === 'dark' ? 3.88 : 3.18, 2);
       } else {
         expect(ratio, context).toBeGreaterThanOrEqual(4.5);
       }
@@ -212,6 +212,9 @@ describe('secondary copy uses its intended colour without extra fading', () => {
     const memory = firstRuleDeclarations(css, '.debug-memory-hint', 'color');
     expect(memory.color).toBe(status.color);
     expect(firstRuleDeclarations(css, '.debug-memory-overlay').background).toBe(
+      'var(--diagnostics-panel)',
+    );
+    expect(firstRuleDeclarations(css, ':root', '--diagnostics-panel')['--diagnostics-panel']).toBe(
       'rgba(0, 0, 0, 0.88)',
     );
     // An 88% black overlay over white is the brightest possible backdrop.

@@ -201,7 +201,7 @@ describe('filled UI brand colors', () => {
       'public/designsystem/index.html',
       'public/designsystem/preview/colors-light.html',
     ]) {
-      expect(sourceByPath.get(path), `${path} light surface-2`).toContain('#eff1f3');
+      expect(sourceByPath.get(path), `${path} light surface-2`).toContain('#f0f0f2');
     }
 
     const combined = sources.map(([, source]) => source).join('\n');

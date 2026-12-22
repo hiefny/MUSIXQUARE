@@ -209,11 +209,13 @@ function isRuntimeAppPath(rawPath: string): boolean {
   return new Set([
     'index.html',
     // vite.config.ts build helpers whose values reach the emitted App: the
-    // JavaScript and CSS browser targets and the locale recovery assets. The
+    // JavaScript and CSS browser targets, the locale recovery assets and the
+    // computed hover and press colours of the button faces. The
     // config's dev-server, chunk-warning, and auxiliary-asset helpers are not
     // listed, matching the App release paths in release-deployment-state.
     'scripts/browser-target.ts',
     'scripts/locale-recovery-assets.ts',
+    'scripts/button-colors.mts',
     'scripts/classic-runtime-assets.ts',
     'scripts/translation-catalog.ts',
     'scripts/translation-catalog-assets.ts',

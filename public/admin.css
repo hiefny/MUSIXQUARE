@@ -3583,7 +3583,7 @@ input.clearable-editor-active[type='search']::-webkit-search-cancel-button {
 }
 
 .clearable-editor-button:active svg {
-  transform: scale(0.9);
+  transform: scale(0.98);
 }
 
 @media (hover: hover) {

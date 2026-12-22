@@ -63,7 +63,7 @@ function animationTiming(page: Page, selector: string, name: string): Promise<st
 // The app's background (css/style.css --bg) and, in the installed iOS app, the
 // colour iOS paints the strip under a short first screen with before any
 // stylesheet loads (owner report, 2026-11-16), which the splash starts on.
-const APP_BG = { dark: 'rgb(18, 18, 18)', light: 'rgb(248, 249, 250)' } as const;
+const APP_BG = { dark: 'rgb(18, 18, 18)', light: 'rgb(250, 250, 251)' } as const;
 const STRIP = { dark: 'rgb(0, 0, 0)', light: 'rgb(255, 255, 255)' } as const;
 /**
  * The installed app splash's rise and fade length: index.html's 0.3 s (owner
@@ -1016,7 +1016,7 @@ test.describe('session reset screen', () => {
       installedDark: 'rgb(0, 0, 0)',
       installedLight: 'rgb(255, 255, 255)',
       browserDark: 'rgb(18, 18, 18)',
-      browserLight: 'rgb(248, 249, 250)',
+      browserLight: 'rgb(250, 250, 251)',
     });
   });
 

@@ -474,7 +474,7 @@ test.describe('boot splash wordmark reveal', () => {
     await expect(splash).toHaveCSS('color', 'rgb(238, 238, 238)');
 
     await page.emulateMedia({ colorScheme: 'light' });
-    await expect(splash).toHaveCSS('background-color', 'rgb(248, 249, 250)');
+    await expect(splash).toHaveCSS('background-color', 'rgb(250, 250, 251)');
     await expect(splash).toHaveCSS('color', 'rgb(48, 53, 64)');
 
     await expect(splash).toHaveAttribute('data-phase', 'loader', { timeout: 8_000 });

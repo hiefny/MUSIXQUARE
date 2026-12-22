@@ -1,6 +1,6 @@
 {
   "name": "musixquare",
-  "version": "9.0.876",
+  "version": "9.0.877",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -155,6 +155,7 @@
     "test:all": "vitest run && npm run build:checked && npm run test:e2e"
   },
   "devDependencies": {
+    "@csstools/color-helpers": "6.1.2",
     "@csstools/postcss-cascade-layers": "6.0.2",
     "@csstools/postcss-is-pseudo-class": "6.0.3",
     "@eslint/js": "^10.0.1",

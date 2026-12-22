@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import cascadeLayers from '@csstools/postcss-cascade-layers';
 import isPseudoClass from '@csstools/postcss-is-pseudo-class';
+import { buttonColorsPlugin } from '../scripts/button-colors.mts';
 import {
   cleanupContexts,
   createHostGuestContexts,
@@ -34,7 +35,7 @@ import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 /**
  * Every visible shape uses its resting surface's hover and press colour pair.
  * The painted OKLCH lightness changes about 0.03, including blue fills and
- * selected controls. Existing press scales and transitions remain unchanged.
+ * selected controls. Scaling controls share one press size at every width.
  * Disabled, locked and busy controls stay still. Dialog pills retain their
  * generated ::before at zero opacity to preserve resting text rendering.
  * Forced colours keep every resting surface; only a pressed play button
@@ -48,7 +49,11 @@ import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 const appCss = ['css/style.css', 'css/desktop.css', 'css/rtl.css', 'css/playback-actions.css']
   .map((path) => readFileSync(path, 'utf8'))
   .join('\n');
-const compiledCss = postcss([cascadeLayers(), isPseudoClass({ preserve: false })])
+const compiledCss = postcss([
+  buttonColorsPlugin,
+  cascadeLayers(),
+  isPseudoClass({ preserve: false }),
+])
   .process(appCss, { from: undefined })
   .then((result) => result.css);
 
@@ -213,6 +218,8 @@ async function dialogPanel(page: Page): Promise<string> {
     return color;
   });
 }
+
+const PRESS_SCALE = 0.98;
 
 /** The press scale a reading shows, or 1 when it does not shrink. */
 function shrinkOf(reading: Reading, scaleProperty = false): number {
@@ -408,14 +415,19 @@ const FAMILIES: readonly Family[] = [
         'var(--google-button-press)',
       ],
     },
-    shrink: 0.98,
+    shrink: PRESS_SCALE,
   },
-  { name: 'Sync', markup: playRow('sync'), surface: [PLAY, PLAY_HOVER, PLAY_PRESS], shrink: 0.97 },
+  {
+    name: 'Sync',
+    markup: playRow('sync'),
+    surface: [PLAY, PLAY_HOVER, PLAY_PRESS],
+    shrink: PRESS_SCALE,
+  },
   {
     name: 'Media',
     markup: playRow('media'),
     surface: [PLAY, PLAY_HOVER, PLAY_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Syncing (aria-disabled and busy)',
@@ -437,14 +449,14 @@ const FAMILIES: readonly Family[] = [
       'var(--play-action-stop-hover)',
       'var(--play-action-stop-hover)',
     ],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   // Dialog pills use their surface pair and keep their transparent layer.
   {
     name: 'Sign out',
     markup: accountRow('logout'),
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
     layer: LAYER,
   },
   {
@@ -455,21 +467,21 @@ const FAMILIES: readonly Family[] = [
       'var(--control-danger-dialog-hover)',
       'var(--control-danger-dialog-press)',
     ],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
     layer: LAYER,
   },
   {
     name: 'Close (blue)',
     markup: accountRow('close'),
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
     layer: LAYER,
   },
   {
     name: 'Stay (grey)',
     markup: leaveRow('stay'),
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
     layer: LAYER,
   },
   {
@@ -480,7 +492,7 @@ const FAMILIES: readonly Family[] = [
       'var(--control-danger-dialog-hover)',
       'var(--control-danger-dialog-press)',
     ],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
     layer: LAYER,
   },
   {
@@ -508,7 +520,7 @@ const FAMILIES: readonly Family[] = [
     name: 'Join a room',
     markup: `<div class="ob-actions"><button class="btn-ob-secondary" data-target>Join</button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Please wait... (disabled)',
@@ -520,7 +532,7 @@ const FAMILIES: readonly Family[] = [
     name: 'Create a room (blue)',
     markup: `<div class="ob-actions"><button class="btn-ob-primary" data-target>Create</button></div>`,
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Joining... (disabled blue)',
@@ -532,7 +544,7 @@ const FAMILIES: readonly Family[] = [
     name: 'Go back circle',
     markup: `<div class="ob-actions"><button class="btn-ob-icon" data-target>Back</button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Go back circle while a join runs (disabled)',
@@ -544,7 +556,7 @@ const FAMILIES: readonly Family[] = [
     name: 'Copy invite link',
     markup: `<div class="qr-container"><button type="button" class="btn-copy-invite-link" data-mode="copy" aria-disabled="false" data-target><span data-i18n="connect.copy_invite_link">Copy invite link</span></button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Reconnecting invite button (aria-disabled)',
@@ -556,44 +568,44 @@ const FAMILIES: readonly Family[] = [
     name: 'Manual sync -10',
     markup: `<div class="sync-nudge-row"><button class="sync-nudge-btn" data-target>-10</button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.94,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Manual sync Reset',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn" data-target>Reset</button><button class="sync-done-btn">Done</button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.96,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Manual sync Done (blue)',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn">Reset</button><button class="sync-done-btn" data-target>Done</button></div>`,
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
-    shrink: 0.96,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'LOGIN badge',
     markup: `<div class="header-right"><button type="button" class="role-badge" id="role-badge" data-target><span id="role-text">LOGIN</span></button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.94,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Signed-in nickname badge (blue)',
     markup: `<div class="header-right"><button type="button" class="role-badge account-authenticated" id="role-badge" data-target><span id="role-text">Nickname</span></button></div>`,
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
-    shrink: 0.94,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Selection bar Cancel circle',
     markup: `<div class="playlist-selection-bar" style="position: static; animation: none"><button type="button" class="playlist-selection-action playlist-selection-cancel" data-target>x</button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.94,
+    shrink: PRESS_SCALE,
     scaleProperty: true,
   },
   {
     name: 'Repeat circle when off',
     markup: `<div class="playlist-title-area"><button class="tab-action-btn" id="btn-repeat" data-target>R</button></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.9,
+    shrink: PRESS_SCALE,
     pseudo: '::before',
   },
   {
@@ -601,7 +613,7 @@ const FAMILIES: readonly Family[] = [
     markup: `<div class="playlist-title-area"><button class="tab-action-btn active" id="btn-repeat" data-target>R</button></div>`,
     surface: ['var(--primary)', 'var(--primary-hover)', 'var(--primary-press)'],
     palettes: { 'light more contrast': [BLUE, 'var(--primary-hover)', 'var(--primary-press)'] },
-    shrink: 0.9,
+    shrink: PRESS_SCALE,
     pseudo: '::before',
   },
   {
@@ -609,7 +621,7 @@ const FAMILIES: readonly Family[] = [
     markup: `<div class="playlist-title-area"><button class="tab-action-btn active-one" id="btn-repeat" data-target>R</button></div>`,
     surface: ['var(--primary)', 'var(--primary-hover)', 'var(--primary-press)'],
     palettes: { 'light more contrast': [BLUE, 'var(--primary-hover)', 'var(--primary-press)'] },
-    shrink: 0.9,
+    shrink: PRESS_SCALE,
     pseudo: '::before',
   },
   {
@@ -638,13 +650,13 @@ const FAMILIES: readonly Family[] = [
     name: 'Settings chip',
     markup: settingsGrid(false, 'chip'),
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Selected settings chip',
     markup: settingsGrid(false, 'selected'),
     surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Locked settings chip',
@@ -664,7 +676,7 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="false" data-target>Bass</button></div></div>`,
     ),
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Selected demo effect choice',
@@ -672,7 +684,7 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="true" data-target>Bass</button></div></div>`,
     ),
     surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Demo role switch',
@@ -680,7 +692,7 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false" data-target>Left</button><button type="button" aria-pressed="true">Bass</button></div>`,
     ),
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Selected demo role',
@@ -688,7 +700,7 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false">Left</button><button type="button" aria-pressed="true" data-target>Bass</button></div>`,
     ),
     surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Demo step dot',
@@ -696,7 +708,7 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-step-nav" style="position: static"><button type="button" class="active" data-demo-step="1"><span>1. Connect</span></button><button type="button" data-demo-step="2" data-target><span>2. Role</span></button><button type="button" class="demo-step-next">Next</button></div>`,
     ),
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.92,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Demo step dot folding away (is-collapsing)',
@@ -704,7 +716,7 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-step-nav" style="position: static"><button type="button" class="active" data-demo-step="1"><span>1. Connect</span></button><button type="button" class="is-collapsing" data-demo-step="2" data-target><span>2. Role</span></button><button type="button" class="demo-step-next">Next</button></div>`,
     ),
     surface: still(S2),
-    shrink: 0.92,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Current demo step',
@@ -712,7 +724,7 @@ const FAMILIES: readonly Family[] = [
       `<div class="demo-step-nav" style="position: static"><button type="button" class="active" data-demo-step="1" data-target><span>1. Connect</span></button><button type="button" class="demo-step-next">Next</button></div>`,
     ),
     surface: [SELECTED, 'var(--control-active-hover)', 'var(--control-active-press)'],
-    shrink: 0.92,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Demo play while loading (disabled)',
@@ -724,7 +736,7 @@ const FAMILIES: readonly Family[] = [
     name: 'Demo play (icon only)',
     markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>P</button></div></div></div>`,
     surface: still('transparent'),
-    shrink: 0.92,
+    shrink: PRESS_SCALE,
   },
   {
     // Forced colours fill a pressed play button with Highlight, under a mouse
@@ -733,7 +745,7 @@ const FAMILIES: readonly Family[] = [
     markup: playFab(),
     surface: ['var(--play-fab-bg-idle)', 'var(--play-fab-bg-hover)', 'var(--play-fab-bg-press)'],
     forced: ['ButtonFace', 'ButtonFace', 'Highlight'],
-    shrink: 0.92,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Play button without media to play (aria-disabled)',
@@ -749,7 +761,7 @@ const FAMILIES: readonly Family[] = [
       'var(--accent-action-hover)',
       'var(--accent-action-press)',
     ],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Leave this session (red tint)',
@@ -759,7 +771,7 @@ const FAMILIES: readonly Family[] = [
       'var(--control-danger-pill-hover)',
       'var(--control-danger-pill-press)',
     ],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
 ];
 
@@ -769,7 +781,7 @@ const COMPACT_FAMILIES: readonly Family[] = [
     name: 'Media picker Close circle',
     markup: `<div id="media-source-overlay"><div class="ob-actions"><button class="btn-ob-secondary flex-1" id="btn-close-media-popup" data-target><span>Close</span></button></div></div>`,
     surface: [S2, S2_HOVER, S2_PRESS],
-    shrink: 0.97,
+    shrink: PRESS_SCALE,
   },
 ];
 
@@ -1114,7 +1126,7 @@ async function expectDialogPill(page: Page, target: Locator, name: string) {
   }
   expect(shrinkOf(readings.hover), `${name} hover size`).toBe(1);
   for (const state of ['press', 'touch'] as const) {
-    expect(shrinkOf(readings[state]), `${name} ${state} size`).toBeCloseTo(0.97, 3);
+    expect(shrinkOf(readings[state]), `${name} ${state} size`).toBeCloseTo(PRESS_SCALE, 3);
   }
 }
 
@@ -1234,7 +1246,7 @@ test.describe('the real app', () => {
       const studio = host.locator('#grid-reverb .ch-opt[data-rvb-type="studio"]');
       await expectStep(host, studio, 'host reverb chip', {
         hover: 'var(--surface-2-hover)',
-        shrink: 0.97,
+        shrink: PRESS_SCALE,
       });
       const selected = host.locator('#grid-reverb .ch-opt.active');
       const selectedReadings = await appReadings(host, selected);
@@ -1246,8 +1258,8 @@ test.describe('the real app', () => {
           ),
         );
       }
-      expect(shrinkOf(selectedReadings.press)).toBeCloseTo(0.97, 3);
-      expect(shrinkOf(selectedReadings.touch)).toBeCloseTo(0.97, 3);
+      expect(shrinkOf(selectedReadings.press)).toBeCloseTo(PRESS_SCALE, 3);
+      expect(shrinkOf(selectedReadings.touch)).toBeCloseTo(PRESS_SCALE, 3);
     } finally {
       await cleanupContexts(pair);
     }
@@ -1266,11 +1278,11 @@ test.describe('the real app', () => {
     await expectStill(page, page.locator('#btn-sync'), 'host Sync without media');
     await expectStep(page, page.locator('#btn-media-source'), 'host Media', {
       hover: 'var(--play-action-surface-hover)',
-      shrink: 0.97,
+      shrink: PRESS_SCALE,
     });
     await expectStep(page, page.locator('#role-badge'), 'LOGIN badge', {
       hover: 'var(--surface-2-hover)',
-      shrink: 0.94,
+      shrink: PRESS_SCALE,
     });
 
     await uploadFixtures(page, ['test01', 'test02']);
@@ -1278,13 +1290,13 @@ test.describe('the real app', () => {
     await expect(page.locator('#btn-sync')).toHaveAttribute('aria-disabled', 'false');
     await expectStep(page, page.locator('#btn-sync'), 'host Sync', {
       hover: 'var(--play-action-surface-hover)',
-      shrink: 0.97,
+      shrink: PRESS_SCALE,
     });
 
     await navigateToTab(page, 'playlist');
     await expectStep(page, page.locator('#btn-shuffle'), 'Shuffle circle', {
       hover: 'var(--surface-2-hover)',
-      shrink: 0.9,
+      shrink: PRESS_SCALE,
       pseudo: '::before',
     });
 
@@ -1298,8 +1310,8 @@ test.describe('the real app', () => {
     for (const state of ['hover', 'press', 'touch'] as const) {
       expect(cancelReadings[state].background, `selection Cancel ${state}`).toBe(up);
     }
-    expect(shrinkOf(cancelReadings.press, true)).toBeCloseTo(0.94, 3);
-    expect(shrinkOf(cancelReadings.touch, true)).toBeCloseTo(0.94, 3);
+    expect(shrinkOf(cancelReadings.press, true)).toBeCloseTo(PRESS_SCALE, 3);
+    expect(shrinkOf(cancelReadings.touch, true)).toBeCloseTo(PRESS_SCALE, 3);
 
     // Copy and Move wait for a playlist: natively disabled, they stay still.
     await page.locator('.playlist-selection-move').click();
@@ -1444,7 +1456,7 @@ test.describe('the setup screen', () => {
     await expect(back).toBeEnabled();
     await expectStep(page, back, 'Go back circle', {
       hover: 'var(--surface-2-hover)',
-      shrink: 0.97,
+      shrink: PRESS_SCALE,
     });
 
     await page.goto('/');
@@ -1560,8 +1572,8 @@ test.describe('the media picker on a device that cannot share system audio', () 
             answers.rest.background,
           );
         }
-        expect(shrinkOf(answers.press), `YouTube press, ${when}`).toBeCloseTo(0.97, 3);
-        expect(shrinkOf(answers.touch), `YouTube touch, ${when}`).toBeCloseTo(0.97, 3);
+        expect(shrinkOf(answers.press), `YouTube press, ${when}`).toBeCloseTo(PRESS_SCALE, 3);
+        expect(shrinkOf(answers.touch), `YouTube touch, ${when}`).toBeCloseTo(PRESS_SCALE, 3);
       }
     }
 

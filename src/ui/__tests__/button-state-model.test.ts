@@ -6,6 +6,7 @@ import { compare, selectorSpecificity, type Specificity } from '@csstools/select
 import { parse as parseCss, type AtRule, type Node as CssNode, type Rule } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import { afterEach, describe, expect, it } from 'vitest';
+import { compileButtonColors } from '../../../scripts/button-colors.mts';
 
 /**
  * One hover and press model for every control with its own visible shape
@@ -16,10 +17,7 @@ import { afterEach, describe, expect, it } from 'vitest';
  * - Every visible shape uses the hover and press tokens of its resting
  *   surface. Their painted OKLCH lightness moves about 0.03, including blue
  *   fills and selected controls (owner decision 2026-12-10).
- * - A press keeps that step and adds the shrink its size already uses: 0.97
- *   for pills and chips, 0.96 for Reset and Done, 0.94 for the sync nudges,
- *   the header badge and the selection bar circles, 0.92 for the demo step
- *   dots and the round play buttons, 0.9 for the playlist circles.
+ * - A press keeps that step and shrinks every scaling action to 98%.
  * - A dialog pill retains its generated ::before at opacity zero in every
  *   state, preserving the resting label rasterization. Its surface changes
  *   through colour tokens, without a label-colour veil.
@@ -107,7 +105,9 @@ function readSites(): Site[] {
   const sites: Site[] = [];
   let order = 0;
   for (const file of STYLESHEETS) {
-    parseCss(readFileSync(resolve(file), 'utf8')).walkRules((rule) => {
+    const sheet = parseCss(readFileSync(resolve(file), 'utf8'));
+    compileButtonColors(sheet);
+    sheet.walkRules((rule) => {
       const conditions = conditionsOf(rule);
       if (!conditions) return;
       const declarations: Declared[] = [];
@@ -372,10 +372,11 @@ function step(rest: string, up: string): Check {
 }
 
 /** A press shrink, never a hover lift. */
-function shrink(scale: number): Check {
-  const pressed = `scale(${scale})`;
-  return { property: 'transform', states: ['none', 'none', pressed, pressed] };
-}
+const SHRINK: Check = {
+  property: 'transform',
+  computed: true,
+  states: ['none', 'none', 'scale(0.98)', 'scale(0.98)'],
+};
 
 const STILL: Check = { property: 'transform', states: steady('none') };
 
@@ -389,7 +390,7 @@ const CLEAR_LAYER: readonly Check[] = [
 
 /** A dialog pill uses its own surface pair and the existing press shrink. */
 function dialogPill(rest: string): Check[] {
-  return [step(rest, rest.replace(')', '-hover)')), ...CLEAR_LAYER, shrink(0.97)];
+  return [step(rest, rest.replace(')', '-hover)')), ...CLEAR_LAYER, SHRINK];
 }
 
 /** A dialog pill that cannot be used keeps its surface, layer and size. */
@@ -413,12 +414,12 @@ const ROWS: readonly Row[] = [
   {
     family: 'Diagnostics Close',
     markup: `<div class="debug-memory-overlay onboarding-diagnostics-overlay"><button class="onboarding-diagnostics-action" data-target>CLOSE</button></div>`,
-    checks: [step('rgba(255, 255, 255, 0.1)', 'var(--diagnostics-action-hover)')],
+    checks: [step('var(--diagnostics-action)', 'var(--diagnostics-action-hover)')],
   },
   {
     family: 'Diagnostics action while disabled',
     markup: `<div class="debug-memory-overlay onboarding-diagnostics-overlay"><button class="onboarding-diagnostics-action" disabled data-target>COPY</button></div>`,
-    checks: [{ property: 'background', states: steady('rgba(255, 255, 255, 0.1)') }, STILL],
+    checks: [{ property: 'background', states: steady('var(--diagnostics-action)') }, STILL],
   },
   {
     // The browser keeps the 10% alpha of the forced surface, so a hover or
@@ -433,32 +434,7 @@ const ROWS: readonly Row[] = [
   {
     family: 'Google sign-in keeps its brand fill and changes by its own pair',
     markup: `<button class="account-google-button" data-target>Continue with Google</button>`,
-    checks: [
-      {
-        property: 'background',
-        states: [
-          '#ffffff',
-          'var(--google-button-hover)',
-          'var(--google-button-press)',
-          'var(--google-button-press)',
-        ],
-        palettes: {
-          light: [
-            '#131314',
-            'var(--google-button-hover)',
-            'var(--google-button-press)',
-            'var(--google-button-press)',
-          ],
-          'light more contrast': [
-            '#131314',
-            'var(--google-button-hover)',
-            'var(--google-button-press)',
-            'var(--google-button-press)',
-          ],
-        },
-      },
-      shrink(0.98),
-    ],
+    checks: [step('var(--google-button)', 'var(--google-button-hover)'), SHRINK],
   },
   // Grey and white surface pills.
   {
@@ -467,7 +443,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync" data-target>Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source">Media</button>
     </div>`,
-    checks: [step(PLAY_SURFACE, PLAY_HOVER), shrink(0.97)],
+    checks: [step(PLAY_SURFACE, PLAY_HOVER), SHRINK],
   },
   {
     family: 'Media (play tab)',
@@ -475,7 +451,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync">Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" data-target>Media</button>
     </div>`,
-    checks: [step(PLAY_SURFACE, PLAY_HOVER), shrink(0.97)],
+    checks: [step(PLAY_SURFACE, PLAY_HOVER), SHRINK],
   },
   {
     family: 'Sync while unavailable or syncing (aria-disabled)',
@@ -499,10 +475,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync" disabled>Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" data-target>Stop</button>
     </div>`,
-    checks: [
-      step('var(--play-action-stop-surface)', 'var(--play-action-stop-hover)'),
-      shrink(0.97),
-    ],
+    checks: [step('var(--play-action-stop-surface)', 'var(--play-action-stop-hover)'), SHRINK],
   },
   {
     family: 'Stop sharing under the hover lock',
@@ -511,7 +484,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" data-target>Stop</button>
     </div>`,
     // The lock freezes the surface only; a press still shrinks.
-    checks: [{ property: 'background', states: steady('var(--motion-media-bg)') }, shrink(0.97)],
+    checks: [{ property: 'background', states: steady('var(--motion-media-bg)') }, SHRINK],
   },
   // Dialog pills share the surface pairs and keep the clear generated layer.
   {
@@ -576,7 +549,7 @@ const ROWS: readonly Row[] = [
   {
     family: 'Join a room and the other setup grey pills',
     markup: `<div class="ob-actions"><button class="btn-ob-secondary" data-target>Join</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Please wait... (setup grey pill, disabled)',
@@ -586,7 +559,7 @@ const ROWS: readonly Row[] = [
   {
     family: 'Go back circle (setup)',
     markup: `<div class="ob-actions"><button class="btn-ob-icon" id="btn-setup-back" data-target>Back</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Go back circle while a join runs (disabled)',
@@ -596,39 +569,39 @@ const ROWS: readonly Row[] = [
   {
     family: 'Copy invite link',
     markup: `<div class="qr-container"><button type="button" class="btn-copy-invite-link" data-mode="copy" aria-disabled="false" data-target>Copy invite link</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Copy invite link after the room expired',
     markup: `<div class="qr-container"><button type="button" class="btn-copy-invite-link" data-mode="expired" aria-disabled="false" data-target>Copy invite link</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Reconnect (invite button while recovering, aria-disabled)',
     markup: `<div class="qr-container"><button type="button" class="btn-copy-invite-link" data-mode="recovering" aria-disabled="true" data-target>Reconnecting</button></div>`,
-    checks: [{ property: 'background', states: steady('rgba(245, 158, 11, 0.08)') }, STILL],
+    checks: [{ property: 'background', states: steady('var(--warning-tint)') }, STILL],
   },
   {
     family: 'Manual sync nudge (-10, -1, +1, +10)',
     markup: `<div class="sync-nudge-row"><button class="sync-nudge-btn" id="btn-nudge-minus10" data-target>-10</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.94)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Manual sync Reset',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn" id="btn-auto-sync" data-target>Reset</button><button class="sync-done-btn" id="btn-sync-done">Done</button></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.96)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'LOGIN badge (signed out)',
     markup: `<div class="header-right"><button type="button" class="role-badge" id="role-badge" data-target><span id="role-text">LOGIN</span></button></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.94)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Selection bar Cancel circle',
     markup: `<div class="playlist-selection-bar"><button type="button" class="playlist-selection-action playlist-selection-cancel" data-target>Cancel</button></div>`,
     checks: [
       step(SURFACE_2, SURFACE_HOVER),
-      { property: 'scale', states: ['none', 'none', '0.94', '0.94'] },
+      { property: 'scale', computed: true, states: ['none', 'none', '0.98', '0.98'] },
     ],
   },
   {
@@ -637,7 +610,7 @@ const ROWS: readonly Row[] = [
     markup: `<div id="media-source-overlay"><div class="ob-actions"><button class="btn-ob-secondary flex-1" id="btn-close-media-popup" data-target>Close</button></div></div>`,
     checks: [
       step(SURFACE_2, SURFACE_HOVER),
-      shrink(0.97),
+      SHRINK,
       {
         property: 'color',
         states: ['var(--text-sub)', 'var(--text-main)', 'var(--text-main)', 'var(--text-main)'],
@@ -650,7 +623,7 @@ const ROWS: readonly Row[] = [
     checks: [
       { ...step(SURFACE_2, SURFACE_HOVER), pseudo: '::before' },
       { property: 'background', states: steady('transparent') },
-      shrink(0.9),
+      SHRINK,
     ],
   },
   {
@@ -675,7 +648,7 @@ const ROWS: readonly Row[] = [
           ],
         },
       },
-      shrink(0.9),
+      SHRINK,
     ],
   },
   {
@@ -700,7 +673,7 @@ const ROWS: readonly Row[] = [
           ],
         },
       },
-      shrink(0.9),
+      SHRINK,
     ],
   },
   {
@@ -718,7 +691,11 @@ const ROWS: readonly Row[] = [
     // No hover surface, lift or shadow, and no press surface or shrink.
     checks: [
       { property: 'background', states: steady(PLAY_SURFACE) },
-      { property: 'box-shadow', states: steady('none') },
+      {
+        property: 'box-shadow',
+        states: steady('none'),
+        palettes: { light: steady('var(--shadow-card)') },
+      },
       STILL,
     ],
   },
@@ -727,7 +704,7 @@ const ROWS: readonly Row[] = [
   {
     family: 'Create a room (blue setup pill)',
     markup: `<div class="ob-actions"><button class="btn-ob-primary" id="btn-setup-confirm" data-target>Start</button></div>`,
-    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.97)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), SHRINK],
   },
   {
     family: 'Joining... (blue setup pill, disabled)',
@@ -737,12 +714,12 @@ const ROWS: readonly Row[] = [
   {
     family: 'Signed-in nickname badge',
     markup: `<div class="header-right"><button type="button" class="role-badge account-authenticated" id="role-badge" data-target><span id="role-text">Nickname</span></button></div>`,
-    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.94)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), SHRINK],
   },
   {
     family: 'Manual sync Done (blue)',
     markup: `<div class="sync-bottom-row adaptive-action-group"><button class="sync-reset-btn" id="btn-auto-sync">Reset</button><button class="sync-done-btn" id="btn-sync-done" data-target>Done</button></div>`,
-    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.96)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), SHRINK],
   },
   {
     family: 'Demo play while loading (disabled)',
@@ -752,7 +729,7 @@ const ROWS: readonly Row[] = [
   {
     family: 'Demo play (icon only)',
     markup: `<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-transport"><button type="button" class="demo-play-button" data-target>Play</button></div></div></div>`,
-    checks: [{ property: 'background', states: steady('transparent') }, shrink(0.92)],
+    checks: [{ property: 'background', states: steady('transparent') }, SHRINK],
   },
   {
     // A mouse press shows the press token as a finger's does: it is the hover
@@ -769,7 +746,7 @@ const ROWS: readonly Row[] = [
           'var(--play-fab-bg-active)',
         ],
       },
-      shrink(0.92),
+      SHRINK,
     ],
   },
   {
@@ -782,7 +759,7 @@ const ROWS: readonly Row[] = [
         computed: true,
         states: ['ButtonFace', 'ButtonFace', 'Highlight', 'Highlight'],
       },
-      shrink(0.92),
+      SHRINK,
     ],
   },
   {
@@ -794,7 +771,7 @@ const ROWS: readonly Row[] = [
     // Like the play button, a mouse press reads the press token, not the hover one.
     family: 'Chat YouTube card',
     markup: `<div class="chat-group mine"><div class="chat-row"><div class="chat-bubble mine has-youtube"><div class="chat-text"><button type="button" class="chat-youtube-btn" data-target>YouTube</button></div></div></div></div>`,
-    checks: [step('var(--youtube-filled)', 'var(--youtube-filled-hover)'), shrink(0.97)],
+    checks: [step('var(--youtube-filled)', 'var(--youtube-filled-hover)'), SHRINK],
   },
 
   // Tinted and red pills keep their own tints.
@@ -805,13 +782,13 @@ const ROWS: readonly Row[] = [
       {
         property: 'background',
         states: [
-          'rgba(0, 122, 255, 0.08)',
+          'var(--accent-action)',
           'var(--accent-action-hover)',
           'var(--accent-action-press)',
           'var(--accent-action-press)',
         ],
       },
-      shrink(0.97),
+      SHRINK,
     ],
   },
   {
@@ -827,7 +804,7 @@ const ROWS: readonly Row[] = [
           'var(--control-danger-pill-press)',
         ],
       },
-      shrink(0.97),
+      SHRINK,
     ],
   },
 
@@ -835,12 +812,12 @@ const ROWS: readonly Row[] = [
   {
     family: 'Settings choice chip',
     markup: `<div id="tab-settings"><div class="channel-grid" id="grid-reverb" role="group"><button type="button" class="ch-opt" aria-pressed="false" data-target>Studio</button><button type="button" class="ch-opt active" aria-pressed="true">Off</button></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Selected settings chip',
     markup: `<div id="tab-settings"><div class="channel-grid" id="grid-reverb" role="group"><button type="button" class="ch-opt">Studio</button><button type="button" class="ch-opt active" aria-pressed="true" data-target>Off</button></div></div>`,
-    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.97)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), SHRINK],
   },
   {
     family: 'Settings chip in a group only room admins may change (locked)',
@@ -855,42 +832,42 @@ const ROWS: readonly Row[] = [
   {
     family: 'Demo effect choice',
     markup: `<div id="demo-overlay"><div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="false" data-target>Bass boost</button></div></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Selected demo effect choice',
     markup: `<div id="demo-overlay"><div class="demo-effects-content"><div class="demo-large-actions"><button type="button" class="ch-opt demo-choice" aria-pressed="true" data-target>Bass boost</button></div></div></div>`,
-    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.97)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), SHRINK],
   },
   {
     family: 'Demo role switch',
     markup: `<div id="demo-overlay"><div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false" data-target>Left</button><button type="button" aria-pressed="true">Bass</button></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.97)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Selected demo role',
     markup: `<div id="demo-overlay"><div class="demo-role-segmented" role="group"><button type="button" aria-pressed="false">Left</button><button type="button" aria-pressed="true" data-target>Bass</button></div></div>`,
-    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.97)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), SHRINK],
   },
   {
     family: 'Demo step dot',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1">1</button><button type="button" data-demo-step="2" data-target>2</button><button type="button" class="demo-step-next">Next</button></div></div>`,
-    checks: [step(SURFACE_2, SURFACE_HOVER), shrink(0.92)],
+    checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
     family: 'Demo step dot folding away (is-collapsing)',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1">1</button><button type="button" class="is-collapsing" data-demo-step="2" data-target>2</button><button type="button" class="demo-step-next">Next</button></div></div>`,
-    checks: [{ property: 'background', states: steady(SURFACE_2) }, shrink(0.92)],
+    checks: [{ property: 'background', states: steady(SURFACE_2) }, SHRINK],
   },
   {
     family: 'Current demo step',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1" data-target>1</button><button type="button" class="demo-step-next">Next</button></div></div>`,
-    checks: [step(SELECTED, 'var(--control-active-hover)'), shrink(0.92)],
+    checks: [step(SELECTED, 'var(--control-active-hover)'), SHRINK],
   },
   {
     family: 'Demo Next (blue)',
     markup: `<div id="demo-overlay"><div class="demo-step-nav"><button type="button" class="active" data-demo-step="1">1</button><button type="button" class="demo-step-next" data-target>Next</button></div></div>`,
-    checks: [step(BLUE, 'var(--primary-filled-hover)'), shrink(0.92)],
+    checks: [step(BLUE, 'var(--primary-filled-hover)'), SHRINK],
   },
 ];
 
@@ -993,7 +970,7 @@ describe('the play tab pair', () => {
     return list;
   }
 
-  it('presses Sync and Media at 0.97 and eases the shrink like the other pills', () => {
+  it('presses Sync and Media at the shared scale and eases the shrink like the other pills', () => {
     expect(
       declarations(
         componentRule(
@@ -1002,7 +979,7 @@ describe('the play tab pair', () => {
       ),
     ).toEqual([
       'background: var(--play-action-surface-press)',
-      'transform: scale(0.97)',
+      'transform: scale(var(--press-scale))',
       'box-shadow: none',
     ]);
     const transition = declarations(
@@ -1083,17 +1060,144 @@ describe('transitions that carry a press', () => {
   });
 });
 
-describe('media picker options under reduced motion', () => {
-  it('drops the hover lift and keeps the press shrink, like every other pill', () => {
-    document.body.innerHTML = `<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact" id="btn-local-file" data-target>Local file</button></div></div>`;
-    const target = document.querySelector('[data-target]')!;
-    const viewport = { ...PHONE, reducedMotion: true };
-    const values = STATES.map((state) => {
-      applyState(target, 'dark', state);
-      return cascade(target, null, 'transform', viewport)?.declared.value ?? 'none';
-    });
-    expect(values).toEqual(['none', 'none', 'scale(0.97)', 'scale(0.97)']);
+describe('standalone controls use the shared press scale', () => {
+  it.each([
+    'ctrl-btn',
+    'fullscreen-btn',
+    'header-help-btn',
+    'subtab-pill',
+    'ob-dot',
+    'chat-pinned-notice-dismiss',
+    'expand-toggle',
+    'device-expand-toggle',
+    'btn-kick-device',
+    'btn-kick-physical-device',
+    'pro-upload-cancel',
+    'language-option',
+  ])('%s scales only while enabled and held', (className) => {
+    const button = document.createElement('button');
+    button.className = className;
+    document.body.append(button);
+    for (const viewport of [PHONE, COMPACT, { width: 1440, height: 900 }]) {
+      const sizes = STATES.map((state) => {
+        applyState(button, 'light', state);
+        return read(button, SHRINK, viewport);
+      });
+      expect(sizes).toEqual(SHRINK.states);
+      for (const attr of ['disabled', 'aria-disabled', 'aria-busy']) {
+        button.setAttribute(attr, 'true');
+        expect(read(button, SHRINK, viewport), attr).toBe('none');
+        button.removeAttribute(attr);
+      }
+    }
   });
+});
+
+describe('every press shrink', () => {
+  /** A selector without its layout-neutral guards and its press state. */
+  const control = (selector: string) =>
+    selector
+      .replace(/:not\((?:[^()]|\([^()]*\))*\)/gu, '')
+      .replace(/:is\(:active, \[data-touch-pressed\]\)|:active/gu, '')
+      .replace(/:is\( /gu, ':is(')
+      .replace(/ \)/gu, ')');
+
+  it('reads --press-scale, so no control returns to a size of its own', () => {
+    const presses = SITES.filter((site) => /:active|\[data-touch-pressed\]/u.test(site.selector))
+      // Slider thumbs stay at their own size while they are dragged.
+      .filter((site) => !/-(?:slider|range)-thumb$/u.test(site.selector))
+      .flatMap((site) =>
+        site.declarations
+          .filter(({ prop, value }) => /^(?:transform|scale)$/u.test(prop) && value !== 'none')
+          .map(({ value }) => ({ name: control(site.selector), value })),
+      );
+    const literal = presses.filter(
+      ({ value }) =>
+        !/^(?:var\(--press-scale\)|(?:translate\(-50%, 0\) )?scale\(var\(--press-scale\)\))$/u.test(
+          value,
+        ),
+    );
+    expect(literal).toEqual([]);
+    expect([...new Set(presses.map(({ name }) => name))].sort()).toEqual(
+      [
+        '#btn-media-source',
+        '#btn-sync',
+        '#demo-overlay .ch-opt.demo-choice',
+        '#media-source-overlay .file-select-btn',
+        '#media-source-overlay .file-select-btn-large',
+        '#role-badge',
+        '#setup-role-grid .ch-opt',
+        '#tab-settings .ch-opt',
+        '.accent-action-btn',
+        '.account-dialog-title-edit',
+        '.account-google-button',
+        '.administrator-action-button',
+        '.btn-copy-invite-link',
+        '.btn-ob-icon',
+        '.btn-ob-primary',
+        '.btn-ob-secondary',
+        '.chat-preview-btn',
+        '.chat-scroll-down-btn',
+        '.chat-send-btn',
+        '.chat-youtube-btn',
+        '.clearable-editor-button svg',
+        '.demo-play-button',
+        '.demo-role-segmented button',
+        '.demo-session-qr',
+        '.demo-settings-button',
+        '.demo-step-nav button',
+        '.dialog-primary',
+        '.dialog-secondary',
+        '.file-select-btn',
+        '.leave-session-btn',
+        '.nav-item svg',
+        '.ob-nav-arrow',
+        '.play-action-buttons :is(#btn-sync, #btn-media-source)',
+        '.play-fab',
+        '.playlist-current-jump-btn.is-above',
+        '.playlist-selection-action',
+        '.playlist-switch-button',
+        '.room-password-refresh',
+        '.setup-language-button',
+        '.setup-qr-scan-button',
+        '.sync-done-btn',
+        '.sync-nudge-btn',
+        '.sync-reset-btn',
+        '.tab-action-btn',
+        '.volume-icon-button',
+        '.yt-search-result',
+        '.yt-search-submit-btn',
+        // The standalone controls above, one by one.
+        ':is(.ctrl-btn, .fullscreen-btn, .header-help-btn, .subtab-pill, .ob-dot, .chat-pinned-notice-dismiss, .expand-toggle, .device-expand-toggle, .btn-kick-device, .btn-kick-physical-device, .pro-upload-cancel, .language-option)',
+      ].sort(),
+    );
+  });
+});
+
+describe('media picker feedback', () => {
+  it.each([false, true])(
+    'stays centered and drops the shadow on press, reduced motion %s',
+    (reducedMotion) => {
+      document.body.innerHTML = `<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact" id="btn-local-file" data-target>Local file</button></div></div>`;
+      const target = document.querySelector('[data-target]')!;
+      const viewport = { ...PHONE, reducedMotion };
+      for (const palette of PALETTES) {
+        const sizes = STATES.map((state) => {
+          applyState(target, palette, state);
+          const shadow = cascade(target, null, 'box-shadow', viewport)?.declared.value ?? 'none';
+          if (state === 'press' || state === 'touch') expect(shadow).toBe('none');
+          else if (palette === 'light') expect(shadow).toBe('var(--shadow-card)');
+          return read(target, SHRINK, viewport);
+        });
+        expect(sizes).toEqual(SHRINK.states);
+        applyState(target, palette, 'rest');
+        target.setAttribute('data-touch-pressed', '');
+        expect(read(target, SHRINK, viewport)).toBe('scale(0.98)');
+        expect(cascade(target, null, 'box-shadow', viewport)?.declared.value).toBe('none');
+        target.removeAttribute('data-touch-pressed');
+      }
+    },
+  );
 
   it('keeps a share that is getting ready still, with or without reduced motion', () => {
     document.body.innerHTML = `<div id="media-source-overlay"><div class="setup-slot-list"><button class="file-select-btn btn-label-compact" id="btn-system-audio" aria-busy="true" aria-disabled="true" data-target>Preparing</button></div></div>`;
@@ -1122,7 +1226,7 @@ describe('media picker options under reduced motion', () => {
             .join(' | ');
         });
         expect(values, `${palette}, reduced motion ${reducedMotion}`).toEqual(
-          steady(`${PLAY_SURFACE} | none | none`),
+          steady(`${PLAY_SURFACE} | ${palette === 'light' ? 'var(--shadow-card)' : 'none'} | none`),
         );
       }
     }
@@ -1152,6 +1256,39 @@ describe('media picker options under reduced motion', () => {
 });
 
 describe('the QR scan tile', () => {
+  it('keeps one fixed colour per theme and contrast mode', () => {
+    document.body.innerHTML = `<div class="setup-qr-stage"><button type="button" class="setup-qr-scan-button" data-target>Scan</button></div>`;
+    const target = document.querySelector('[data-target]')!;
+    const surface = (viewport: Viewport) =>
+      computedValue(
+        target,
+        cascade(target, null, 'background', viewport)!.declared.value,
+        viewport,
+      );
+    const fixed: Record<Palette, string> = {
+      dark: '#1c1c1c',
+      light: '#f3f3f4',
+      'dark more contrast': '#181818',
+      'light more contrast': '#dbdbdb',
+    };
+    for (const palette of PALETTES) {
+      applyState(target, palette, 'rest');
+      expect(surface(PHONE), palette).toBe(fixed[palette]);
+      if (palette.endsWith('more contrast')) {
+        document.documentElement.removeAttribute('data-contrast');
+        expect(surface({ ...PHONE, prefersContrast: true }), `${palette} by the OS`).toBe(
+          fixed[palette],
+        );
+      }
+      for (const state of STATES) {
+        applyState(target, palette, state);
+        expect(surface({ ...PHONE, forcedColors: true }), `${palette} forced ${state}`).toBe(
+          'ButtonFace',
+        );
+      }
+    }
+  });
+
   it('turns its icon blue on hover only while it can be used', () => {
     for (const disabled of [false, true]) {
       document.body.innerHTML = `<div class="setup-qr-stage"><button type="button" class="setup-qr-scan-button" ${disabled ? 'disabled' : ''} data-target>Scan</button></div>`;

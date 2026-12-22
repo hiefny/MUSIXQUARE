@@ -328,7 +328,7 @@ main {
 
 .lp-copy-link:active {
   background: var(--surface-3);
-  transform: scale(0.97);
+  transform: scale(var(--press-scale));
 }
 
 .lp-toast {

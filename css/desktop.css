@@ -460,7 +460,8 @@
       cursor: pointer;
       transition:
         color 0.2s,
-        border-color 0.2s;
+        border-color 0.2s,
+        transform 0.12s ease;
       text-align: center;
     }
 

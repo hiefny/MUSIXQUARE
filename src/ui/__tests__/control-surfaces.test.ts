@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parse } from 'postcss';
 import { describe, expect, it } from 'vitest';
+import { compileButtonColors } from '../../../scripts/button-colors.mts';
 
 const enabled = ":not(:disabled):not([aria-disabled='true']):not([aria-busy='true'])";
 
@@ -20,17 +21,19 @@ function backgrounds(css: string, selector: string): string[] {
 
 describe('integrated borderless control surfaces', () => {
   it('owns the shared semantic state tokens in the core component stylesheet', async () => {
-    const css = await readFile('css/style.css', 'utf8');
+    const sheet = parse(await readFile('css/style.css', 'utf8'));
+    compileButtonColors(sheet);
+    const css = sheet.toString();
 
     expect(css).toContain('--control-active: rgba(var(--primary-rgb), 0.13);');
     expect(css).toContain('--control-danger: rgba(255, 59, 48, 0.09);');
-    expect(css).toContain('--control-danger-hover: rgba(255, 59, 48, 0.16);');
+    expect(css).toContain('--control-danger-hover: rgba(255, 59, 48, 0.1569);');
     expect(css).toMatch(
-      /html\[data-theme='light'\]\s*\{[^}]*--control-active:\s*rgba\(var\(--primary-rgb\), 0\.11\);[^}]*--control-danger:\s*rgba\(255, 59, 48, 0\.075\);[^}]*--control-danger-hover:\s*rgba\(255, 59, 48, 0\.149\);/u,
+      /html\[data-theme='light'\]\s*\{[^}]*--control-active:\s*rgba\(var\(--primary-rgb\), 0\.11\);[^}]*--control-danger:\s*rgba\(255, 59, 48, 0\.075\);[^}]*--control-danger-hover:\s*rgba\(255, 59, 48, 0\.1451\);/u,
     );
     // Both actions share the same destructive pill tokens.
     expect(css).toContain('--control-danger-pill: rgba(255, 59, 48, 0.08);');
-    expect(css).toContain('--control-danger-pill-hover: rgba(255, 59, 48, 0.141);');
+    expect(css).toContain('--control-danger-pill-hover: rgba(255, 59, 48, 0.1373);');
     expect(css).toContain('--control-danger-pill-press: var(--control-danger-pill-hover);');
   });
 

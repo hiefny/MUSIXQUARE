@@ -12,6 +12,7 @@ import {
   type Rule,
 } from 'postcss';
 import { describe, expect, it } from 'vitest';
+import { compileButtonColors } from '../../../scripts/button-colors.mts';
 
 // Owner decisions (2026-10-27, final 2026-10-28): every button label takes
 // one of three size roles, and labels in one role differ only by color: CTA
@@ -304,7 +305,11 @@ const SHEET_PATHS = [
   'css/rtl.css',
   'css/playback-actions.css',
 ] as const;
-const sheets = SHEET_PATHS.map((path) => ({ path, root: parseCss(read(path)) }));
+const sheets = SHEET_PATHS.map((path) => {
+  const root = parseCss(read(path));
+  compileButtonColors(root);
+  return { path, root };
+});
 const appCss = sheets[0]!.root;
 const playCss = sheets[3]!.root;
 
@@ -2951,16 +2956,16 @@ describe('action button label contract', () => {
       dark: {
         ...shared,
         '--control-danger': 'rgba(255, 59, 48, 0.09)',
-        '--control-danger-hover': 'rgba(255, 59, 48, 0.16)',
-        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.141)',
-        '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.173)',
+        '--control-danger-hover': 'rgba(255, 59, 48, 0.1569)',
+        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.1373)',
+        '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.1686)',
       },
       light: {
         ...shared,
         '--control-danger': 'rgba(255, 59, 48, 0.075)',
-        '--control-danger-hover': 'rgba(255, 59, 48, 0.149)',
-        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.151)',
-        '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.169)',
+        '--control-danger-hover': 'rgba(255, 59, 48, 0.1451)',
+        '--control-danger-pill-hover': 'rgba(255, 59, 48, 0.1529)',
+        '--control-danger-dialog-hover': 'rgba(239, 68, 68, 0.1765)',
       },
     };
     for (const [palette, tokens] of Object.entries(decided)) {

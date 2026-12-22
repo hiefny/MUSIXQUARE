@@ -245,12 +245,35 @@ export function initHoverPointer(): void {
   const markHoverInput = (event: PointerEvent): void => {
     if (isHoverInput(event)) setHoverPointer(true);
   };
+  // Some touch browsers delay :active until release. Mirror contact on media
+  // choices without taking pointer capture or changing scrolling and clicks.
+  let contact: { button: HTMLButtonElement; id: number } | null = null;
+  const releaseContact = (event: Event): void => {
+    if (!contact || ('pointerId' in event && event.pointerId !== contact.id)) return;
+    contact.button.removeAttribute('data-touch-pressed');
+    contact = null;
+  };
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    window.addEventListener(type, releaseContact, { capture: true, passive: true });
+  }
+  window.addEventListener('blur', releaseContact);
+  window.addEventListener('pagehide', releaseContact);
   document.addEventListener('pointermove', markHoverInput, { passive: true });
   document.addEventListener('pointerover', markHoverInput, { passive: true, capture: true });
   document.addEventListener(
     'pointerdown',
     (event) => {
-      if (event.pointerType === 'touch') setHoverPointer(false);
+      if (event.pointerType === 'touch') {
+        setHoverPointer(false);
+        if (event.isPrimary && event.target instanceof Element) {
+          contact?.button.removeAttribute('data-touch-pressed');
+          const button = event.target.closest<HTMLButtonElement>(
+            '#media-source-overlay button.file-select-btn',
+          );
+          contact = button ? { button, id: event.pointerId } : null;
+          button?.setAttribute('data-touch-pressed', '');
+        }
+      }
       releaseKey();
       setKeyboardNavigation(false);
     },

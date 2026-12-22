@@ -122,7 +122,7 @@
 }
 
 .theme-palette[data-palette='light'] {
-  --palette-bg: #f8f9fa;
+  --palette-bg: #fafafb;
   --palette-main: #303540;
   --palette-sub: #585f66;
 }
@@ -641,9 +641,6 @@
 .btn:hover {
   background: var(--surface-3);
 }
-.btn:active {
-  transform: scale(0.97);
-}
 .btn.primary,
 .btn.ghost {
   background: var(--play-action-surface);
@@ -684,11 +681,10 @@
 }
 
 .fab:hover {
-  transform: scale(1.04);
+  background: var(--play-fab-bg-hover);
 }
 .fab:active {
   background: var(--play-fab-bg-active);
-  transform: scale(0.95);
 }
 .fab svg {
   width: 28px;
@@ -778,8 +774,52 @@
   line-height: 1;
 }
 
-.tab-action-btn-sample:active {
-  transform: scale(0.9);
+/* Every sample of an app control presses at the app's one scale, eased, and
+   none moves on hover. The clear button and the tabs shrink only their icon;
+   a disabled button stays still. */
+.choice-card,
+.range-icon-button,
+.expand-toggle,
+.playlist-selection-action,
+.device-expand-toggle,
+.d-op-btn.administrator-state-button,
+.btn-kick-device,
+.btn-kick-physical-device,
+.chat-youtube-btn,
+.subtab-pill,
+.yt-search-result,
+.btn-ob-primary,
+.btn-ob-secondary,
+.dialog-primary,
+.dialog-secondary,
+.clearable-editor-button svg,
+.app-bottom-nav .tab svg {
+  transition: transform 0.2s ease;
+}
+
+.btn:active,
+.fab:active,
+.tab-action-btn-sample:active,
+.playlist-selection-action:active,
+.choice-card:active,
+.range-icon-button:active,
+.expand-toggle:active,
+.device-expand-toggle:active,
+.d-op-btn.administrator-state-button:active,
+.btn-kick-device:active,
+.btn-kick-physical-device:active,
+.chat-youtube-btn:active,
+.subtab-pill:active,
+.chat-send-btn:active,
+.yt-search-submit-btn:not(:disabled):active,
+.yt-search-result:active,
+.btn-ob-primary:not(:disabled):active,
+.btn-ob-secondary:active,
+.dialog-primary:active,
+.dialog-secondary:active,
+.clearable-editor-button:active svg,
+.app-bottom-nav .tab:active svg {
+  transform: scale(var(--press-scale));
 }
 
 .identity-row {
@@ -2327,7 +2367,9 @@ html[data-contrast='more'] .chat-input-wrapper {
   background: transparent;
   color: var(--surface-3);
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .chat-send-btn {

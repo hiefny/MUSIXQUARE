@@ -251,7 +251,9 @@ Playlist/Chat, and Settings occupy a three-column dashboard.
   reaches 10% white at the bottom. The narrow reflections follow the button's
   edge. Keep destructive, busy and disabled actions, the final demo step and
   high-contrast palettes free of these highlights.
-- Press feedback is compact and immediate; avoid long decorative motion.
+- Press feedback is compact and immediate; avoid long decorative motion. A
+  pressed control, or the icon of an icon-only tab, shrinks to `--press-scale`
+  (0.98). Hover changes colour and never moves a control.
 - Use `:focus-visible` and retain semantic buttons, labels, and ARIA state.
   In the app's stylesheets a focus ring is for keyboard navigation only: start
   every rule that draws for `:focus-visible` with

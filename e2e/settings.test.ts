@@ -91,7 +91,7 @@ test.describe('Settings Panel', () => {
 
     await clickAndWaitActive(pair.hostPage, '.ch-opt[data-theme="light"]');
     await waitForTheme(pair.hostPage, 'light');
-    expect(await readSurface()).toEqual({ token: '#eff1f3', resolved: 'rgb(239, 241, 243)' });
+    expect(await readSurface()).toEqual({ token: '#f0f0f2', resolved: 'rgb(240, 240, 242)' });
   });
 
   test('theme selection persists with active class', async () => {

@@ -99,6 +99,29 @@ const withRetryKey = (tool: Tool): Tool =>
         },
       };
 
+/** The words that stand before the dot in a command name. */
+export const commandGroups: readonly string[] = [
+  'audio',
+  'queue',
+  'settings',
+  'playback',
+  'media',
+  'room',
+  'playlists',
+  'commands',
+];
+
+/**
+ * Only a value that starts with a command group is repeated: a secret can be pasted in its place,
+ * and one of letters alone looks like any other word. That includes a misspelled getState.
+ */
+const quotedName = (value: string) =>
+  value.length <= 24 &&
+  /^[a-z]+\.[a-z]+$/i.test(value) &&
+  commandGroups.includes(value.slice(0, value.indexOf('.')))
+    ? ` "${value}"`
+    : '';
+
 // An agent never gets a generic JS evaluator, local file reader, grant editor,
 // bulk delete, media reservation URL or arbitrary network target.
 export function controlTools(target: Target, allow: readonly string[]): Tool[] {
@@ -185,8 +208,8 @@ export function controlTools(target: Target, allow: readonly string[]): Tool[] {
       write('playlists.select', 'Switch the active playlist. This stops playback.', { playlist }),
     );
   }
-  if (allow.some((name) => !tools.some((tool) => tool.name === name)))
-    throw new Error('Unsupported tool in --allow.');
+  const unknown = allow.find((name) => !tools.some((tool) => tool.name === name));
+  if (unknown !== undefined) throw new Error(`Unsupported tool${quotedName(unknown)} in --allow.`);
   return tools
     .filter((tool) => tool.annotations.readOnlyHint || allow.includes(tool.name))
     .map((tool) => (target === 'pro' ? withRetryKey(tool) : tool));

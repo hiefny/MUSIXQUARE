@@ -1,5 +1,5 @@
 import { createProClient } from '../../../scripts/mx/pro.mts';
-import { runLine } from '../../../scripts/mx.mts';
+import { runLine } from '../../../scripts/mx/cli.mts';
 import { createMcpHandler } from '../../../scripts/mx/mcp.mts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';

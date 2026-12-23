@@ -17,7 +17,7 @@ function playwrightCommand(): string {
 /** Downloads the browser on request only, and resolves to the exit code of the download. */
 export function installBrowser(headed: boolean, start: typeof spawn = spawn): Promise<number> {
   const command = playwrightCommand();
-  // Outside a project that lists it, Playwright warns that its own package should be installed first.
+  // Under npx, Playwright warns that its own package should be installed first.
   console.error('Installing Chromium for this version. Ignore any advice to run another command.');
   // Without a channel, a headless launch uses only the headless shell and a window only the
   // full build.

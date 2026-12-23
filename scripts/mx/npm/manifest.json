@@ -1,0 +1,29 @@
+{
+  "name": "musixquare",
+  "version": "0.1.0",
+  "description": "Control MUSIXQUARE rooms from a terminal or an MCP client",
+  "keywords": ["musixquare", "mcp", "mcp-server", "cli", "audio", "music", "synchronized-playback"],
+  "homepage": "https://github.com/hiefny/MUSIXQUARE/blob/main/docs/control-api.md",
+  "bugs": {
+    "url": "https://github.com/hiefny/MUSIXQUARE/issues",
+    "email": "contact@musixquare.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiefny/MUSIXQUARE.git",
+    "directory": "scripts/mx"
+  },
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "bin": {
+    "musixquare": "bin/musixquare.mjs"
+  },
+  "files": ["bin/musixquare.mjs"],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

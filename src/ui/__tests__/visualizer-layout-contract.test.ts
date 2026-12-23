@@ -136,6 +136,8 @@ describe('visualizer layout contract', () => {
     );
     expect(stageRules).toHaveLength(5);
     expect(stageRules[0]).toMatch(/(?:^|\n)\s*min-height:\s*200px;/u);
+    // Without this a short landscape screen squeezes the stage to that floor.
+    expect(stageRules[0]).toMatch(/(?:^|\n)\s*flex-shrink:\s*0;/u);
     // The floor holds for both engines, so no layout may restate the height.
     for (const rule of stageRules.slice(1)) {
       expect(rule).not.toMatch(

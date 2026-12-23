@@ -802,7 +802,34 @@ describe('autoplay-policy recovery', () => {
     const pill = gate?.querySelector(':scope > span.dialog-primary');
     expect(pill?.textContent).toBe('youtube.tap_to_play');
     expect(pill?.hasAttribute('style')).toBe(false);
-    expect(pill?.querySelector('svg')?.getAttribute('fill')).toBe('currentColor');
+    const icon = pill?.querySelector('svg');
+    expect(icon?.getAttribute('fill')).toBe('currentColor');
+    expect(icon?.getAttribute('width')).toBe('20');
+    expect(icon?.getAttribute('height')).toBe('20');
+    expect(icon?.getAttribute('viewBox')).toBe('0 0 24 24');
+    // The gate covers the video and centres its pill.
+    const layout = (gate as HTMLButtonElement).style;
+    expect({
+      position: layout.position,
+      top: layout.top,
+      left: layout.left,
+      width: layout.width,
+      height: layout.height,
+      padding: layout.padding,
+      display: layout.display,
+      alignItems: layout.alignItems,
+      justifyContent: layout.justifyContent,
+    }).toEqual({
+      position: 'absolute',
+      top: '0px',
+      left: '0px',
+      width: '100%',
+      height: '100%',
+      padding: '0px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
     expect(getState('youtube.currentSubIndex')).toBe(0);
     expect(getState('playlist.currentQueueItemId')).toBe(QUEUE_ITEM_ID);
     expect(tryNext).not.toHaveBeenCalled();

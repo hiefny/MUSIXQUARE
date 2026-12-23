@@ -213,9 +213,40 @@ describe('hover pointer owner', () => {
         send('pointerdown', 1, 'touch', sheet);
         expect(action.hasAttribute('data-touch-pressed')).toBe(false);
       }
-      expect(sheet.hasAttribute('data-touch-pressed')).toBe(false);
+      expect(document.querySelector('[data-touch-pressed]')).toBeNull();
     } finally {
       sheet.remove();
+    }
+  });
+
+  it('forgets a pressed control that leaves the page at the next release', async () => {
+    installAnyHover(true);
+    const { initHoverPointer } = await freshHoverPointer();
+    initHoverPointer();
+    const button = document.createElement('button');
+    const send = (type: string, target: Element) => {
+      const event = pointer(type, 'touch');
+      Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } });
+      target.dispatchEvent(event);
+    };
+    document.body.append(button);
+    try {
+      send('pointerdown', button);
+      expect(button.hasAttribute('data-touch-pressed')).toBe(true);
+      button.remove();
+      // The page, not the removed control, receives the release.
+      send('pointerup', document.body);
+      expect(button.hasAttribute('data-touch-pressed')).toBe(false);
+      document.body.append(button);
+      expect(document.querySelector('[data-touch-pressed]')).toBeNull();
+
+      // The handler holds no contact any more, so another release of the same
+      // pointer leaves a mark that it did not set.
+      button.setAttribute('data-touch-pressed', '');
+      send('pointerup', document.body);
+      expect(button.hasAttribute('data-touch-pressed')).toBe(true);
+    } finally {
+      button.remove();
     }
   });
 

@@ -770,3 +770,31 @@ for (const { name, options } of [
     }
   });
 }
+
+test('a video that keeps buffering after the tour is not skipped for the next track', async ({
+  page,
+}) => {
+  await prepareVideoRoom(page);
+  await setupHostAndStart(page);
+  await submitYouTubeSource(page, `https://www.youtube.com/watch?v=${VIDEO}`);
+  await videoPlays(page, VIDEO);
+  await seekVideo(page, 42);
+  const row = await readState(page, 'playlist.currentQueueItemId');
+  await uploadFixture(page, 'test02');
+  await expect
+    .poll(async () => ((await readState(page, 'playlist.items')) as unknown[]).length)
+    .toBe(2);
+  expect(await readState(page, 'playlist.currentQueueItemId')).toBe(row);
+
+  await openTourLastStep(page);
+  // Longer than the host waits before it skips a video that never loads.
+  await configureFakeYt(page, { cuedSeek: 'play', cuedSeekDelayMs: 20_000 });
+  await clearFakeYtLog(page);
+  await page.locator('[data-demo-exit]').click();
+
+  await videoWaits(page, VIDEO, 25_000);
+  expect(await readState(page, 'playlist.currentQueueItemId')).toBe(row);
+  await activity(page, 'paused');
+  await page.locator('#play-btn').click();
+  await videoPlays(page, VIDEO);
+});

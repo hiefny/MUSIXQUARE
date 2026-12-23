@@ -842,4 +842,81 @@ describe('a paused room restoration', () => {
       );
     },
   );
+
+  // The threshold for a video that never loads is 18 s of BUFFERING.
+  describe('whose seek leaves the video buffering', () => {
+    /** On a stalled network the video neither starts nor pauses. */
+    async function stalledFixture() {
+      const h = await fixture();
+      const skipped = vi.fn();
+      bus.on('youtube:try-next-internal', skipped);
+      bus.on('playlist:next-track', skipped);
+      h.player.__seekStateSequence = [3];
+      h.player.pauseVideo = () => {};
+      h.player.playVideo = () => h.player.__setState(3);
+      const load = h.player.loadVideoById;
+      h.player.loadVideoById = (id, seconds) => {
+        load(id, seconds);
+        h.player.__setState(3);
+      };
+      return { ...h, skipped };
+    }
+
+    async function stalledRestore(positionSeconds: number) {
+      const h = await stalledFixture();
+      restoreAt(positionSeconds);
+      h.finishCue();
+      if (positionSeconds === 0) h.player.__setState(3);
+      expect(h.player.getPlayerState()).toBe(3);
+      return h;
+    }
+
+    /** With this guest, a press at the start of a video runs the zero-start barrier. */
+    async function connectZeroStartGuest() {
+      const peer = { peer: 'peer-guest', open: true, send: vi.fn(), close: vi.fn(), on: vi.fn() };
+      setState('network.activeHostConnByPeerId', new Map([['peer-guest', peer]]));
+      const zeroStart = await import('../zero-start.ts');
+      zeroStart.handleYouTubeZeroStartCapability('peer-guest', {
+        type: MSG.YOUTUBE_ZERO_START_CAPABILITY,
+        version: 2,
+        platform: 'other',
+        ready: true,
+      });
+      expect(zeroStart.canUseYouTubeZeroStart()).toBe(true);
+    }
+
+    it.each([42, 0])('at %i is not skipped as unavailable', async (positionSeconds) => {
+      const h = await stalledRestore(positionSeconds);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(h.player.getPlayerState()).toBe(3);
+      expect(h.skipped).not.toHaveBeenCalled();
+      expect(getState('playlist.currentQueueItemId')).toBe(B);
+      expect(getState('playback.activity')).toBe('paused');
+    });
+
+    it.each([42, 0])('at %i is skipped after a press on Play', async (positionSeconds) => {
+      const h = await stalledRestore(positionSeconds);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(h.skipped).not.toHaveBeenCalled();
+      bus.emit('youtube:toggle-play');
+      await vi.advanceTimersByTimeAsync(40_000);
+      expect(h.skipped).toHaveBeenCalled();
+    });
+
+    it.each(['put back', 'only paused'])(
+      'is skipped after a start at zero that failed when it was %s',
+      async (kind) => {
+        const h = kind === 'put back' ? await stalledRestore(0) : await stalledFixture();
+        await connectZeroStartGuest();
+        h.player.__currentTime = 0;
+        bus.emit('youtube:toggle-play');
+        await vi.advanceTimersByTimeAsync(20_000);
+        // The barrier and its recovery gave up, and the room still reads paused.
+        expect(h.state.getYtAutoplayIntent()).toBe(false);
+        expect(getState('playback.activity')).toBe('paused');
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(h.skipped).toHaveBeenCalled();
+      },
+    );
+  });
 });

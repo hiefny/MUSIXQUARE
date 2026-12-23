@@ -1202,6 +1202,9 @@ interface IframeRuntime {
    *  stall guards applies (iOS gate, tab hidden, scraping). See the
    *  unavailable-video heuristic in updateYouTubeUI. */
   unavailableStuckSince: number | null;
+  /** Playback has been asked for since this load. False only for a video that
+   *  was put back paused and that nobody has started. */
+  playbackWanted: boolean;
   /** Last duration sample used for live-stream detection. */
   liveDurationSample: number;
   /** Consecutive frames whose duration kept increasing while playing. */
@@ -1227,6 +1230,7 @@ const _ifr: IframeRuntime = {
   scrapeStartSubIndex: null,
   scrapeSession: 0,
   unavailableStuckSince: null,
+  playbackWanted: false,
   liveDurationSample: 0,
   liveDurationGrowthFrames: 0,
   liveStreamToastShown: false,
@@ -1781,6 +1785,7 @@ export function loadYouTubeVideo(
   showYouTubeSyncOverlay(false);
   setYtIOSWatchdog(null);
   _ifr.unavailableStuckSince = null;
+  _ifr.playbackWanted = false;
 
   // Reset pre-empt guard on every new load. The guard compares against
   // the iframe's current playlistIdx; if the value is stale from a prior
@@ -3724,8 +3729,13 @@ function updateYouTubeUI(): void {
     // CUED is only a failure candidate after an actual play intent. A track
     // deliberately prepared for manual start may remain CUED indefinitely and
     // must never auto-skip merely because the listener has not pressed Play.
+    // Nor may BUFFERING of a video put back paused: its seek can buffer for as
+    // long as the network needs. A press on Play stays recorded for the load,
+    // because a start that fails clears the intent and leaves the room paused.
+    if (getYtAutoplayIntent() || isPlaybackPlayingYouTube()) _ifr.playbackWanted = true;
     const stuckStateEligible =
-      state === 3 || ((state === -1 || state === 5) && getYtAutoplayIntent());
+      (state === 3 && _ifr.playbackWanted) ||
+      ((state === -1 || state === 5) && getYtAutoplayIntent());
     const iosOverlayVisible =
       document.getElementById('youtube-ios-sync-overlay')?.style.display === 'flex';
     const stuckEligible =

@@ -29,6 +29,7 @@ import {
 } from '../../../scripts/lib/mx-package.mts';
 import {
   checkNetworkGuard,
+  checkNoAttempts,
   checkNoArtwork,
   jsonRpcReplies,
   smokeOptions,
@@ -148,6 +149,9 @@ describe('control tool npm package', () => {
     await expect(other.build).rejects.toThrow('Review BUNDLE_INPUTS');
     const warned = attempt('warning', { 'scripts/mx.mts': 'console.log({ a: 1, a: 2 });' });
     await expect(warned.build).rejects.toThrow('esbuild warned');
+    // What esbuild adds around a function under keepNames.
+    const helper = attempt('helper', { 'scripts/mx.mts': '__name(() => 1, "sent");' });
+    await expect(helper.build).rejects.toThrow('keepNames');
     const twoBins = { ...manifest, bin: { ...manifest.bin, second: 'bin/second.mjs' } };
     const bins = attempt('bins', { 'scripts/mx/npm/manifest.json': JSON.stringify(twoBins) });
     await expect(bins.build).rejects.toThrow('exactly one bin');
@@ -155,7 +159,8 @@ describe('control tool npm package', () => {
       'scripts/mx/npm/README.md': '<!-- repository-only:start -->\nNotice\n\n# Guide\n',
     });
     await expect(block.build).rejects.toThrow('broken repository-only block');
-    for (const { kept } of [other, warned, bins, block]) expect(existsSync(kept)).toBe(true);
+    for (const { kept } of [other, warned, helper, bins, block])
+      expect(existsSync(kept)).toBe(true);
   });
 
   it('leaves the repository-only notice out of the published guide', () => {
@@ -284,6 +289,19 @@ describe('npm publish checks', () => {
     const work = mkdtempSync(join(tmpdir(), 'mx-package-guard-'));
     try {
       await expect(checkNetworkGuard(work)).resolves.toBeUndefined();
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  it('fails the smoke test after a single attempt to reach another computer', () => {
+    const work = mkdtempSync(join(tmpdir(), 'mx-package-attempts-'));
+    const log = join(work, 'attempts.log');
+    try {
+      writeFileSync(log, '');
+      expect(() => checkNoAttempts(log)).not.toThrow();
+      writeFileSync(log, '192.0.2.1\n');
+      expect(() => checkNoAttempts(log)).toThrow('Connections to other computers: 192.0.2.1.');
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

@@ -129,8 +129,12 @@ async function bundle(root: string, program: string, version: string): Promise<s
   if (result.warnings.length) {
     throw new Error(`esbuild warned: ${result.warnings.map(({ text }) => text).join(' ')}`);
   }
+  const source = result.outputFiles.map(({ text }) => text).join('');
+  if (source.includes('__name(')) {
+    throw new Error('The bundle calls the keepNames helper, which a page does not have.');
+  }
   assertBundleClosure(result.metafile);
-  return result.outputFiles.map(({ text }) => text).join('');
+  return source;
 }
 
 /** The output folder changes only after the README and the bundle have passed every check. */

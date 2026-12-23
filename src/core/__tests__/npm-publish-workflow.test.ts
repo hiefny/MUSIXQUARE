@@ -30,7 +30,9 @@ describe('npm publish workflow', () => {
 
   it('gives the OIDC token and the npm environment to the staging job alone', () => {
     expect(workflow).toContain('\npermissions:\n  contents: read\n\n');
-    expect(workflow.match(/id-token: write/gu)).toHaveLength(1);
+    // Any other write permission, in either YAML form, would show up in this list.
+    const writes = workflow.match(/^.*:\s*["']?write\b.*$/gmu) ?? [];
+    expect(writes.map((line) => line.trim())).toEqual(['id-token: write']);
     expect(workflow.match(/environment:/gu)).toHaveLength(1);
     const stage = job(workflow, 'stage');
     expect(stage).toContain('\n    environment:\n      name: npm\n');
@@ -45,6 +47,16 @@ describe('npm publish workflow', () => {
       stage.indexOf('npm stage publish'),
     );
     expect(workflow).not.toContain('secrets.');
+  });
+
+  it('leaves no repository token behind any checkout', () => {
+    const checkouts = workflow
+      .split(/\n {6}- /u)
+      .filter((step) => step.includes('uses: actions/checkout@'));
+    expect(checkouts.length).toBeGreaterThan(0);
+    expect(checkouts).toHaveLength(workflow.split('actions/checkout@').length - 1);
+    for (const step of checkouts)
+      expect(step).toMatch(/\n {8}with:\n(?: {10}.*\n)*? {10}persist-credentials: false\n/u);
   });
 
   it('tests the exact tarball on every supported Node before staging', () => {

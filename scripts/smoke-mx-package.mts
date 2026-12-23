@@ -166,6 +166,12 @@ server.closeAllConnections();`;
   );
 }
 
+/** One attempt is enough to fail the run. The guard writes one host on each line of the log. */
+export function checkNoAttempts(log: string): void {
+  const tried = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+  check(tried.length === 0, `Connections to other computers: ${tried.join(', ')}.`);
+}
+
 async function npm(
   args: readonly string[],
   cwd: string,
@@ -495,8 +501,7 @@ async function smoke(root: string, options: SmokeOptions): Promise<void> {
     check(server.asked.length === 0, 'A missing browser must stop before any request.');
     await checkInstaller(installed, server, false);
     await checkInstaller(installed, server, true);
-    const tried = readFileSync(attempts, 'utf8').split('\n').filter(Boolean);
-    check(tried.length === 0, `Connections to other computers: ${tried.join(', ')}.`);
+    checkNoAttempts(attempts);
     console.log(`[mx-package] ${name}@${version} passed on Node ${process.versions.node}`);
   } finally {
     await server.close();

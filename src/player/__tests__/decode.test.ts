@@ -856,6 +856,33 @@ describe('host preload activation result (SA-05)', () => {
     expect(getState('files.current')?.blob).toBe(file);
   });
 
+  it.each([
+    { label: 'host', guest: false, isOperator: false, expected: true },
+    { label: 'standard guest', guest: true, isOperator: false, expected: false },
+    { label: 'standard administrator', guest: true, isOperator: true, expected: true },
+  ])(
+    'writes the play-button state for $label after activation',
+    async ({ guest, isOperator, expected }) => {
+      mocks.decodeAudioData.mockResolvedValue({ duration: 120 });
+      setState('network.appRole', guest ? 'guest' : 'host');
+      if (guest) setState('network.hostConn', makeConnection('host'));
+      setState('network.isOperator', isOperator);
+      setState('network.standardRoomCapabilities', isOperator ? ['playback.control'] : null);
+      const file = new File([new Uint8Array([1, 2, 3])], 'next.mp3', { type: 'audio/mpeg' });
+      const item = makeFileTrack(file);
+      setState('playlist.items', [item]);
+      setCurrentIndex(0);
+      stagePreload(item, file);
+      const buttonStates: boolean[] = [];
+      bus.on('ui:play-btn-state', (enabled) => buttonStates.push(enabled));
+
+      const { loadPreloadedTrack } = await import('../decode.ts');
+      await expect(loadPreloadedTrack(item.queueItemId)).resolves.toBe(true);
+
+      expect(buttonStates).toEqual([expected]);
+    },
+  );
+
   it('returns false when no preloaded blob exists', async () => {
     const item = makeTrack('missing.mp3');
     setState('playlist.items', [item]);
@@ -939,6 +966,8 @@ describe('host preload activation result (SA-05)', () => {
     const ready = stagePreload(item, file);
 
     const { loadPreloadedTrack } = await import('../decode.ts');
+    const buttonStates: boolean[] = [];
+    bus.on('ui:play-btn-state', (enabled) => buttonStates.push(enabled));
     const pending = loadPreloadedTrack(item.queueItemId);
     await vi.waitFor(() => expect(mocks.decodeAudioData).toHaveBeenCalledOnce());
 
@@ -947,6 +976,7 @@ describe('host preload activation result (SA-05)', () => {
     resolveDecode({ duration: 120 } as AudioBuffer);
 
     await expect(pending).resolves.toBe(false);
+    expect(buttonStates).toEqual([]);
     expect(getState('files.current')).toBeNull();
   });
 });

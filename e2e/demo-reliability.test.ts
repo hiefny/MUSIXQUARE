@@ -3,8 +3,13 @@ import { fileURLToPath } from 'node:url';
 import { cleanupContexts, createHostGuestContexts } from './helpers/context-factory.ts';
 import { connectHostAndGuest, setupGuest, setupHostAndStart } from './helpers/setup-flow.ts';
 import { navigateToTab, readState, waitForFilePlaybackReady } from './helpers/wait.ts';
-import { uploadFixture } from './helpers/file-upload.ts';
+import { uploadFixture, uploadFixtures } from './helpers/file-upload.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
+import {
+  installLocalYouTube,
+  submitYouTubeSource,
+  waitForYouTubePlayback,
+} from './helpers/youtube-source.ts';
 
 const DEMO_URL = 'https://demo.musixquare.com/linelight/*.m4a';
 const AUDIO = fileURLToPath(new URL('./fixtures/demo-track.mp3', import.meta.url));
@@ -32,7 +37,7 @@ async function emit(page: Page, event: string): Promise<void> {
   }, event);
 }
 
-async function nativeAction(page: Page, action: 'play' | 'pause'): Promise<void> {
+async function nativeAction(page: Page, action: 'play' | 'pause' | 'nexttrack'): Promise<void> {
   await page.evaluate((action) => {
     const actions = (
       window as unknown as {
@@ -65,14 +70,25 @@ async function transportButtons(page: Page) {
   );
 }
 
-/** Take the tour through its last step and back to the uncovered player. */
-async function takeTour(page: Page): Promise<void> {
+async function preloadedName(page: Page, name: string): Promise<void> {
+  await expect
+    .poll(async () => ((await readState(page, 'preload.ready')) as { name: string } | null)?.name)
+    .toBe(name);
+}
+
+/** Take the tour to its last step, where the exit button is. */
+async function openTourLastStep(page: Page): Promise<void> {
   await emit(page, 'demo:enter');
   await activity(page, 'playing');
   await expect(page.locator('#demo-overlay')).toHaveClass(/active/);
   await expect(page.locator('body')).not.toHaveClass(/demo-chrome-hiding/);
   await page.locator('[data-demo-step="3"]').click();
   await page.locator('[data-demo-next]').click();
+}
+
+/** Take the tour through its last step and back to the uncovered player. */
+async function takeTour(page: Page): Promise<void> {
+  await openTourLastStep(page);
   await page.locator('[data-demo-exit]').click();
   await expect(page.locator('#demo-overlay')).not.toHaveClass(/active|exiting/);
   await expect(page.locator('#demo-curtain')).toHaveCSS('opacity', '0');
@@ -293,4 +309,57 @@ test('a file paused before the tour is available after it and plays', async ({ p
   await expect.poll(() => transportButtons(page)).toEqual(before);
   await play.click();
   await activity(page, 'playing');
+});
+
+test('a preloaded file started while the tour closes keeps play available', async ({ page }) => {
+  await prepare(page);
+  await page.route(DEMO_URL, (route) => route.fulfill({ path: AUDIO, contentType: 'audio/mpeg' }));
+  await setupHostAndStart(page);
+  await uploadFixtures(page, ['test01', 'test02']);
+  await waitForFilePlaybackReady(page);
+  await preloadedName(page, 'test-02.mp3');
+  await openTourLastStep(page);
+
+  // Hold the closing curtain so the next track always starts behind it.
+  await page.evaluate(() => {
+    const curtain = document.getElementById('demo-curtain')!;
+    const animate = curtain.animate.bind(curtain);
+    curtain.animate = (keyframes, options) => {
+      const animation = animate(keyframes, options);
+      animation.pause();
+      return animation;
+    };
+  });
+  await page.locator('[data-demo-exit]').click();
+  await expect.poll(() => readState(page, 'demo.active')).toBe(false);
+  await nativeAction(page, 'nexttrack');
+
+  await activity(page, 'playing');
+  expect(await readState(page, 'player.currentTrackMeta')).toMatchObject({ name: 'test-02.mp3' });
+  await expect(page.locator('#demo-overlay')).not.toHaveClass(/active|exiting/);
+  await activity(page, 'playing');
+  await expect(page.locator('#play-btn')).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('a preloaded file played after a tour that replaced a video makes play available', async ({
+  page,
+}) => {
+  await prepare(page);
+  await installLocalYouTube(page);
+  await page.route(DEMO_URL, (route) => route.fulfill({ path: AUDIO, contentType: 'audio/mpeg' }));
+  await setupHostAndStart(page);
+  await submitYouTubeSource(page, 'https://www.youtube.com/watch?v=FAKEVID0001');
+  await waitForYouTubePlayback(page, 'FAKEVID0001');
+  await uploadFixture(page, 'test02');
+  await preloadedName(page, 'test-02.mp3');
+  await navigateToTab(page, 'play');
+
+  await takeTour(page);
+  const play = page.locator('#play-btn');
+  await expect(play).toHaveAttribute('aria-disabled', 'true');
+  await page.locator('#btn-next').click();
+
+  await activity(page, 'playing');
+  expect(await readState(page, 'player.currentTrackMeta')).toMatchObject({ name: 'test-02.mp3' });
+  await expect(play).toHaveAttribute('aria-disabled', 'false');
 });

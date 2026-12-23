@@ -2017,4 +2017,337 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     expect(mocks.play).not.toHaveBeenCalled();
     expect(mocks.broadcast).not.toHaveBeenCalled();
   });
+
+  describe('play button after the demo', () => {
+    const fileId = '11111111-1111-4111-8111-111111111121';
+    const youtubeId = '11111111-1111-4111-8111-111111111122';
+    const fileItem = {
+      queueItemId: fileId,
+      type: 'file' as const,
+      name: 'song.mp3',
+      videoId: null,
+      playlistId: null,
+    };
+    const youtubeItem = {
+      queueItemId: youtubeId,
+      type: 'youtube' as const,
+      name: 'Video',
+      videoId: 'FAKEVID0001',
+      playlistId: null,
+    };
+    let states: boolean[];
+
+    beforeEach(() => {
+      states = [];
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<button id="play-btn" aria-disabled="true"></button>',
+      );
+      const button = document.getElementById('play-btn')!;
+      bus.on('ui:play-btn-state', (enabled) => {
+        states.push(enabled);
+        button.setAttribute('aria-disabled', String(!enabled));
+      });
+      // The real loader reports the decoded demo track as ready (decode.ts).
+      mocks.loadDemoFile.mockImplementation(async () => {
+        setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+        bus.emit('ui:play-btn-state', true);
+      });
+    });
+
+    function startHost(): void {
+      setState('network.appRole', 'host');
+      setState('setup.sessionStarted', true);
+    }
+
+    function loadHostFile(): void {
+      setState('playlist.items', [fileItem]);
+      setState('playlist.currentQueueItemId', fileId);
+      const blob = new Blob(['song']);
+      setState('files.current', {
+        queueItemId: fileId,
+        indexHint: 0,
+        name: fileItem.name,
+        sessionId: 7,
+        blob,
+        mime: 'audio/mpeg',
+        size: blob.size,
+      });
+      setCurrentAudioBuffer({ duration: 200 } as AudioBuffer);
+      setPlaybackTrackMeta(fileItem);
+      setPlaybackFilePaused();
+      bus.emit('ui:play-btn-state', true);
+    }
+
+    async function loadDemo(): Promise<void> {
+      await flush();
+      FakeXHR.pending[0]!.resolveOk();
+      await flush(50);
+      expect(getState('demo.active')).toBe(true);
+      expect(states.at(-1)).toBe(true);
+    }
+
+    async function runHostDemo(): Promise<void> {
+      bus.emit('demo:enter');
+      await loadDemo();
+    }
+
+    /** A guest of a host whose playlist is empty, taken into the demo. */
+    async function runGuestDemo(capabilities: RoomCapability[] | null): Promise<DataConnection> {
+      const hostConn = { open: true, peer: 'host-1' } as DataConnection;
+      setState('network.hostConn', hostConn);
+      setState('network.appRole', 'guest');
+      setState('network.isOperator', capabilities !== null);
+      setState('network.standardRoomCapabilities', capabilities);
+      if (capabilities) bus.emit('ui:play-btn-state', true);
+      markQueueAuthorityReady(hostConn);
+      const flags = {
+        reverbOn: false,
+        bassBoostOn: false,
+        trebleBoostOn: false,
+        surroundOn: false,
+      };
+      await handleData({ type: MSG.DEMO_ENTER, index: 0, ...flags }, hostConn);
+      await loadDemo();
+      return hostConn;
+    }
+
+    /** Keep the exit curtain closing until the returned callback covers the page. */
+    function holdExitCurtain(): () => Promise<void> {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="demo-overlay" class="active"></div><div id="demo-curtain"></div>',
+      );
+      const animation = { cancel: vi.fn(), onfinish: null, oncancel: null } as unknown as Animation;
+      Object.defineProperty(document.getElementById('demo-curtain')!, 'animate', {
+        configurable: true,
+        value: vi.fn(() => animation),
+      });
+      return async () => {
+        expect(animation.onfinish).toBeTypeOf('function');
+        animation.onfinish!.call(animation, new Event('finish') as AnimationPlaybackEvent);
+        await flush(20);
+      };
+    }
+
+    it('is unavailable again in a room with nothing loaded', async () => {
+      startHost();
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it('is unavailable again when a later demo track fails to load before the exit', async () => {
+      startHost();
+      await runHostDemo();
+      mocks.loadDemoFile.mockRejectedValueOnce(new Error('decode failed'));
+      FakeXHR.pending.find((xhr) => xhr.url === DEMO_TRACKS[1].url)!.resolveOk();
+      setPlaybackIdle();
+      bus.emit('player:ended');
+      await flush(50);
+      expect(getCurrentAudioBuffer()).toBeNull();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it.each([
+      { name: 'stays available after a playlist played to its end', available: true },
+      { name: 'stays unavailable when Play was unavailable with tracks listed', available: false },
+    ])('$name', async ({ available }) => {
+      startHost();
+      setState('playlist.items', [fileItem]);
+      bus.emit('ui:play-btn-state', available);
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      expect(states.at(-1)).toBe(available);
+    });
+
+    it('is unavailable when the playlist was emptied during the demo', async () => {
+      startHost();
+      setState('playlist.items', [fileItem]);
+      bus.emit('ui:play-btn-state', true);
+      await runHostDemo();
+      setState('playlist.items', []);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it('is available with a file that was put back', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playback.activity')).toBe('paused');
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('is unavailable when the captured file cannot be put back', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+      setState('playlist.items', []);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('files.current')).toBeNull();
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it.each(['youtube', 'system-audio'] as const)(
+      'is unavailable after a demo that replaced %s',
+      async (mode) => {
+        startHost();
+        setState('playlist.items', [youtubeItem]);
+        setState('playlist.currentQueueItemId', youtubeId);
+        setState('playback.mode', mode);
+        setState('playback.activity', 'playing');
+        bus.emit('ui:play-btn-state', true);
+        await runHostDemo();
+
+        bus.emit('demo:request-exit');
+        await flush(50);
+
+        expect(getState('playback.mode')).toBeNull();
+        expect(states.at(-1)).toBe(false);
+      },
+    );
+
+    it('keeps the state of a track that became ready just before the exit', async () => {
+      startHost();
+      await runHostDemo();
+      setPlaybackTrackMeta(fileItem);
+      bus.emit('ui:play-btn-state', true);
+      states.length = 0;
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(states).toEqual([]);
+    });
+
+    it.each(['file', 'youtube'] as const)(
+      'keeps the state of a %s that became ready behind the exit curtain',
+      async (mode) => {
+        startHost();
+        await runHostDemo();
+        const coverPage = holdExitCurtain();
+        bus.emit('demo:request-exit');
+        expect(states.at(-1)).toBe(false);
+
+        setPlaybackTrackMeta(mode === 'file' ? fileItem : youtubeItem);
+        setState('playback.mode', mode);
+        setState('playback.activity', 'playing');
+        bus.emit('ui:play-btn-state', true);
+        await coverPage();
+
+        expect(getState('playback.mode')).toBe(mode);
+        expect(states.at(-1)).toBe(true);
+      },
+    );
+
+    it('is unavailable when the host loses its authority behind the exit curtain', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+      const coverPage = holdExitCurtain();
+      bus.emit('demo:request-exit');
+      setState('network.appRole', 'guest');
+      await coverPage();
+
+      expect(getCurrentAudioBuffer()).toBeNull();
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it('is unavailable after an authority reset, which puts no media back', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+
+      bus.emit('demo:authority-reset');
+      await flush(50);
+
+      expect(getCurrentAudioBuffer()).toBeNull();
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it('leaves nothing of the demo in a PRO room and keeps the state the room writes', async () => {
+      startHost();
+      setState('playlist.items', [fileItem]);
+      bus.emit('ui:play-btn-state', true);
+      await runHostDemo();
+      const coverPage = holdExitCurtain();
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['playback.control'],
+      });
+      expect(getState('demo.active')).toBe(false);
+      expect(states.at(-1)).toBe(false);
+
+      bus.emit('ui:play-btn-state', true);
+      await coverPage();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it.each([
+      { name: 'no permission', capabilities: null, available: false },
+      { name: 'playback permission', capabilities: ['playback.control'], available: true },
+      { name: 'only media permission', capabilities: ['media.add'], available: false },
+    ] satisfies Array<{ name: string; capabilities: RoomCapability[] | null; available: boolean }>)(
+      'follows the permission of a guest with $name',
+      async ({ capabilities, available }) => {
+        const hostConn = await runGuestDemo(capabilities);
+
+        await handleData({ type: MSG.DEMO_EXIT }, hostConn);
+        await flush(50);
+
+        expect(getState('demo.active')).toBe(false);
+        expect(states.at(-1)).toBe(available);
+      },
+    );
+
+    it('keeps a playback permission granted to a guest during the demo', async () => {
+      const hostConn = await runGuestDemo(null);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      bus.emit('ui:play-btn-state', true);
+
+      await handleData({ type: MSG.DEMO_EXIT }, hostConn);
+      await flush(50);
+
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('is unavailable to a guest whose host is gone', async () => {
+      await runGuestDemo(null);
+
+      setState('network.hostConn', null);
+      await flush(50);
+
+      expect(getState('demo.active')).toBe(false);
+      expect(states.at(-1)).toBe(false);
+    });
+  });
 });

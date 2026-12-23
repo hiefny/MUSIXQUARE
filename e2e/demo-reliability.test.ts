@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { cleanupContexts, createHostGuestContexts } from './helpers/context-factory.ts';
 import { connectHostAndGuest, setupGuest, setupHostAndStart } from './helpers/setup-flow.ts';
-import { readState } from './helpers/wait.ts';
+import { navigateToTab, readState, waitForFilePlaybackReady } from './helpers/wait.ts';
+import { uploadFixture } from './helpers/file-upload.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 
 const DEMO_URL = 'https://demo.musixquare.com/linelight/*.m4a';
@@ -46,6 +47,35 @@ async function nativeAction(page: Page, action: 'play' | 'pause'): Promise<void>
 
 async function activity(page: Page, expected: string): Promise<void> {
   await expect.poll(() => readState(page, 'playback.activity')).toBe(expected);
+}
+
+/** What the main screen's previous, play and next buttons show. */
+async function transportButtons(page: Page) {
+  return page.evaluate(() =>
+    ['btn-prev', 'play-btn', 'btn-next'].map((id) => {
+      const button = document.getElementById(id) as HTMLButtonElement;
+      return {
+        id,
+        unavailable: button.getAttribute('aria-disabled'),
+        disabled: button.disabled,
+        background: getComputedStyle(button).backgroundColor,
+        opacity: getComputedStyle(button).opacity,
+      };
+    }),
+  );
+}
+
+/** Take the tour through its last step and back to the uncovered player. */
+async function takeTour(page: Page): Promise<void> {
+  await emit(page, 'demo:enter');
+  await activity(page, 'playing');
+  await expect(page.locator('#demo-overlay')).toHaveClass(/active/);
+  await expect(page.locator('body')).not.toHaveClass(/demo-chrome-hiding/);
+  await page.locator('[data-demo-step="3"]').click();
+  await page.locator('[data-demo-next]').click();
+  await page.locator('[data-demo-exit]').click();
+  await expect(page.locator('#demo-overlay')).not.toHaveClass(/active|exiting/);
+  await expect(page.locator('#demo-curtain')).toHaveCSS('opacity', '0');
 }
 
 test('demo native pause and resume retain host authority and restore guest sync', async ({
@@ -224,5 +254,43 @@ test('retry replaces a demo preload rejected by the native audio decoder', async
   await expect(page.locator('#manual-sync-overlay')).not.toHaveClass(/show/);
   await page.locator('[data-demo-play]').click();
   await expect.poll(() => secondTrackRequests).toBe(2);
+  await activity(page, 'playing');
+});
+
+test('a tour in an empty room leaves the transport buttons as they were', async ({ page }) => {
+  await prepare(page);
+  await page.route(DEMO_URL, (route) => route.fulfill({ path: AUDIO, contentType: 'audio/mpeg' }));
+  await setupHostAndStart(page);
+  await navigateToTab(page, 'play');
+  const before = await transportButtons(page);
+  expect(before[1]).toMatchObject({ id: 'play-btn', unavailable: 'true', disabled: false });
+
+  await takeTour(page);
+
+  await expect.poll(() => transportButtons(page)).toEqual(before);
+  expect(await readState(page, 'playlist.items')).toEqual([]);
+});
+
+test('a file paused before the tour is available after it and plays', async ({ page }) => {
+  await prepare(page);
+  await page.route(DEMO_URL, (route) => route.fulfill({ path: AUDIO, contentType: 'audio/mpeg' }));
+  await setupHostAndStart(page);
+  await uploadFixture(page, 'test01');
+  await waitForFilePlaybackReady(page);
+  await navigateToTab(page, 'play');
+  const play = page.locator('#play-btn');
+  await play.click();
+  await activity(page, 'playing');
+  await play.click();
+  await activity(page, 'paused');
+  await page.mouse.move(0, 0);
+  const before = await transportButtons(page);
+  expect(before[1]).toMatchObject({ id: 'play-btn', unavailable: 'false', disabled: false });
+
+  await takeTour(page);
+
+  await activity(page, 'paused');
+  await expect.poll(() => transportButtons(page)).toEqual(before);
+  await play.click();
   await activity(page, 'playing');
 });

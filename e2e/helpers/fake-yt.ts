@@ -49,11 +49,12 @@ export interface FakeYtOptions {
    * What seekTo() does on a video that is cued or unstarted. By default it only
    * moves the time. 'play' buffers, then plays: a pause sent before PLAYING is
    * lost. 'ignore' leaves the video cued and 'refuse' leaves it unstarted, both
-   * at the time it had. With any of them a pause changes nothing before the
-   * video has started, and seeks and pauses are lost before the player is ready.
+   * at the time it had. 'buffer-refuse' buffers at the new time and is then
+   * refused. With any of them a pause changes nothing before the video has
+   * started, and seeks and pauses are lost before the player is ready.
    */
-  cuedSeek?: 'play' | 'ignore' | 'refuse';
-  /** With cuedSeek 'play', the time from the seek to PLAYING. */
+  cuedSeek?: 'play' | 'ignore' | 'refuse' | 'buffer-refuse';
+  /** The time from the seek to PLAYING ('play') or to the refusal ('buffer-refuse'). */
   cuedSeekDelayMs?: number;
   /** Report index -1 without a playlist, as the player does for one video. */
   noIndexWithoutPlaylist?: boolean;
@@ -205,26 +206,32 @@ const FAKE_YT_INIT = `
     return player.__state === 5 || player.__state === -1;
   }
 
+  function refuseStart(player) {
+    applyState(player, -1, true);
+    setTimeout(function() {
+      if (player.__destroyed || !player.__events.onAutoplayBlocked) return;
+      player.__events.onAutoplayBlocked({ target: player });
+    }, finiteDelay(config.stateChangeDelayMs));
+  }
+
   /** Apply config.cuedSeek; false leaves the seek to the default behaviour. */
   function seekBeforeStart(player, time) {
     if (!config.cuedSeek || !notStarted(player)) return false;
     if (config.cuedSeek === 'ignore' || !player.__ready) return true;
     var generation = ++player.__transitionGeneration;
     if (config.cuedSeek === 'refuse') {
-      applyState(player, -1, true);
-      setTimeout(function() {
-        if (player.__destroyed || !player.__events.onAutoplayBlocked) return;
-        player.__events.onAutoplayBlocked({ target: player });
-      }, finiteDelay(config.stateChangeDelayMs));
+      refuseStart(player);
       return true;
     }
+    var refused = config.cuedSeek === 'buffer-refuse';
     player.__currentTime = time;
     player.__seekStartGeneration = generation;
     applyState(player, 3, true);
     setTimeout(function() {
       if (player.__destroyed || player.__transitionGeneration !== generation) return;
       player.__seekStartGeneration = -1;
-      applyState(player, 1, true);
+      if (refused) refuseStart(player);
+      else applyState(player, 1, true);
     }, finiteDelay(config.cuedSeekDelayMs));
     return true;
   }

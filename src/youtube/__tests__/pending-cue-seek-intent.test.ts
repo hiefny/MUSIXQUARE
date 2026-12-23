@@ -843,6 +843,78 @@ describe('a paused room restoration', () => {
     },
   );
 
+  describe.each(['resident', 'new', 'parked'] as const)(
+    'on a %s player whose start buffers and is then refused',
+    (kind) => {
+      async function refusedRestore() {
+        const native = await import('../native-control-authority.ts');
+        const h = await fixture();
+        // The listener does not watch a player that carries mocked methods.
+        Object.assign(h.player, { loadPlaylist: () => {}, cuePlaylist: () => {} });
+        // A pause changes nothing before the video has started.
+        const pause = h.player.pauseVideo;
+        h.player.pauseVideo = () => {
+          if ([1, 2].includes(h.player.__state)) pause();
+        };
+        h.cueAtOnce();
+        if (kind === 'parked') h.state.setYtPrimed(true);
+        if (kind !== 'resident') {
+          h.stopPlayback();
+          expect(h.state.getYouTubePlayer() === null).toBe(kind === 'new');
+        }
+        native.initYouTubeNativeControlAuthority();
+        h.player.__seekStateSequence = [3];
+        h.player.__stateNotifyDelayMs = 5;
+        h.player.__log.length = 0;
+        broadcastMock.mockClear();
+
+        restoreAt(42);
+        if (kind === 'new') {
+          h.player.__state = 5;
+          h.player.__videoId = VID_B;
+          h.yt.fireReady();
+        }
+        await vi.advanceTimersByTimeAsync(300);
+        expect(h.player.getPlayerState()).toBe(3);
+        h.player.__setState(-1);
+        await vi.advanceTimersByTimeAsync(6_000);
+        expect(h.player.__log).toContainEqual(
+          expect.objectContaining({ op: 'seekTo', args: [42, true] }),
+        );
+        return h;
+      }
+
+      it('starts the room with a later press on the player', async () => {
+        const h = await refusedRestore();
+        h.player.__seekStateSequence = [];
+        h.player.__log.length = 0;
+
+        h.player.__setState(3);
+        await vi.advanceTimersByTimeAsync(200);
+        h.player.__setState(1);
+        await vi.advanceTimersByTimeAsync(6_000);
+
+        expect(h.player.getPlayerState()).toBe(1);
+        expect(getState('playback.activity')).toBe('playing');
+        expect(broadcastMock).toHaveBeenCalledWith(
+          expect.objectContaining({ type: MSG.YOUTUBE_STATE, state: 1 }),
+        );
+      });
+
+      it('stays paused while nobody presses', async () => {
+        const h = await refusedRestore();
+        await vi.advanceTimersByTimeAsync(6_000);
+
+        expect(h.player.getPlayerState()).toBe(-1);
+        expect(getState('playback.activity')).toBe('paused');
+        expect(h.player.__log.map(({ op }) => op)).not.toContain('playVideo');
+        expect(broadcastMock).not.toHaveBeenCalledWith(
+          expect.objectContaining({ type: MSG.YOUTUBE_STATE, state: 1 }),
+        );
+      });
+    },
+  );
+
   // The threshold for a video that never loads is 18 s of BUFFERING.
   describe('whose seek leaves the video buffering', () => {
     /** On a stalled network the video neither starts nor pauses. */

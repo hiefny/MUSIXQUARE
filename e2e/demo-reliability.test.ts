@@ -20,6 +20,7 @@ import {
 import {
   clearFakeYtLog,
   configureFakeYt,
+  controlFakeYt,
   installFakeYt,
   readFakeYtLog,
   readFakeYtSnapshot,
@@ -721,6 +722,10 @@ for (const { name, options } of [
   { name: 'plays after a wait', options: { cuedSeek: 'play', cuedSeekDelayMs: 5_000 } },
   { name: 'is ignored', options: { cuedSeek: 'ignore' } },
   { name: 'is refused', options: { cuedSeek: 'refuse' } },
+  {
+    name: 'buffers and is then refused',
+    options: { cuedSeek: 'buffer-refuse', cuedSeekDelayMs: 300 },
+  },
 ] as const) {
   test(`nothing starts by itself after the tour when the seek of a cued video ${name}`, async ({
     browser,
@@ -770,6 +775,42 @@ for (const { name, options } of [
     }
   });
 }
+
+test('a press on the player starts the room after its first start was refused', async ({
+  browser,
+}) => {
+  const pair = await createHostGuestContexts(browser);
+  const { hostPage: host, guestPage: guest } = pair;
+  try {
+    await Promise.all([prepareVideoRoom(host), prepareVideoRoom(guest)]);
+    await connectHostAndGuest(host, guest);
+    await submitYouTubeSource(host, `https://www.youtube.com/watch?v=${VIDEO}`);
+    await Promise.all([videoPlays(host, VIDEO), videoPlays(guest, VIDEO)]);
+    await seekVideo(host, 42);
+    await openTourLastStep(host);
+    for (const page of [host, guest]) {
+      await configureFakeYt(page, { cuedSeek: 'buffer-refuse', cuedSeekDelayMs: 300 });
+      await clearFakeYtLog(page);
+    }
+    await host.locator('[data-demo-exit]').click();
+    await videoWaits(host, VIDEO);
+    await activity(host, 'paused');
+    expect(await readFakeYtSnapshot(host)).toMatchObject({ state: -1, currentTime: 42 });
+
+    // The player's own control reports its states without a command from the app.
+    await controlFakeYt(host, { state: 3 });
+    await host.waitForTimeout(200);
+    await controlFakeYt(host, { state: 1 });
+
+    await activity(host, 'playing');
+    await Promise.all([videoPlays(host, VIDEO), videoPlays(guest, VIDEO)]);
+    await host.waitForTimeout(3_000);
+    expect(await readState(host, 'playback.activity')).toBe('playing');
+    expect((await readFakeYtSnapshot(host))?.state).toBe(1);
+  } finally {
+    await cleanupContexts(pair);
+  }
+});
 
 test('a video that keeps buffering after the tour is not skipped for the next track', async ({
   page,

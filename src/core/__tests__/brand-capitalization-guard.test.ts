@@ -23,6 +23,10 @@ describe('MUSIXQUARE brand-capitalization guard', () => {
     'A musixquare-app-branded screen',
     'A musixquare-theme-inspired screen',
     'A musixquare-approved-translations-inspired screen',
+    'Install musixquare today',
+    'npx Musixquare',
+    'npx musixquare-tools',
+    'musixquare@home',
   ])('rejects user-facing copy with noncanonical casing: %s', (source) => {
     expect(violations(source)).toEqual([expect.stringMatching(/musixquare/iu)]);
   });
@@ -39,6 +43,14 @@ describe('MUSIXQUARE brand-capitalization guard', () => {
     'X-Musixquare-Navigation-Source',
     'Musixquare-Version: 2',
     'MusixquareServiceControl',
+    'npx musixquare browser',
+    'npx -y musixquare mcp',
+    'npm install -g musixquare',
+    '"args": ["-y", "musixquare@0.1.0", "mcp"]',
+    'Run `musixquare@latest`.',
+    'npm dist-tag add musixquare@0.1.0 latest',
+    'npm stage list musixquare',
+    'npm view musixquare dist-tags',
     '/\\bmusixquare\\b/iu; // brand-capitalization: allow-technical',
   ])('preserves canonical copy and fixed technical spellings: %s', (source) => {
     expect(violations(source)).toEqual([]);

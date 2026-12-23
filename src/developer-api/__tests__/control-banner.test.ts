@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, it, vi } from 'vitest';
 import { banner, fullBanner, terminalLook } from '../../../scripts/mx/banner.mts';
 
-const short = { name: 'short-name', version: '1.2.3 · control API v2' };
+const short = { name: 'musixquare', version: '1.2.3 · control API v2' };
 const checkout = { name: 'node scripts/mx.mts', version: 'control API v2' };
 const logo = (columns: number, depth = 1) =>
   banner(columns, { depth, commands: false }).split('\n').slice(1, -2);
@@ -103,10 +103,10 @@ describe('start screen commands', () => {
     expect(lines(120)).toEqual([
       '',
       ...withNote,
-      under + 'short-name browser         host or join a room from this terminal',
-      under + 'short-name mcp --browser   connect an AI client',
+      under + 'musixquare browser         host or join a room from this terminal',
+      under + 'musixquare mcp --browser   connect an AI client',
       under +
-        'short-name --help          all commands' +
+        'musixquare --help          all commands' +
         ' '.repeat(94 - 39 - 22) +
         '1.2.3 · control API v2',
       '',
@@ -116,9 +116,9 @@ describe('start screen commands', () => {
       '',
       ...medium,
       '',
-      '  short-name browser         host or join a room from this terminal',
-      '  short-name mcp --browser   connect an AI client',
-      '  short-name --help          all commands    1.2.3 · control API v2',
+      '  musixquare browser         host or join a room from this terminal',
+      '  musixquare mcp --browser   connect an AI client',
+      '  musixquare --help          all commands    1.2.3 · control API v2',
       '',
       '',
     ]);
@@ -128,9 +128,9 @@ describe('start screen commands', () => {
     const dim = (text: string) => `\x1b[2m${text}\x1b[22m`;
     for (const depth of [4, 8, 24])
       expect(lines(80, { ...short, depth }).slice(5, 8)).toEqual([
-        `  ${dim('short-name ')}browser         ${dim('host or join a room from this terminal')}`,
-        `  ${dim('short-name ')}mcp --browser   ${dim('connect an AI client')}`,
-        `  ${dim('short-name ')}--help          ${dim('all commands')}    ${dim(short.version)}`,
+        `  ${dim('musixquare ')}browser         ${dim('host or join a room from this terminal')}`,
+        `  ${dim('musixquare ')}mcp --browser   ${dim('connect an AI client')}`,
+        `  ${dim('musixquare ')}--help          ${dim('all commands')}    ${dim(short.version)}`,
       ]);
   });
 

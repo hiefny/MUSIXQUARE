@@ -113,6 +113,10 @@ Repository-only documentation (`README.md`, `CONTRIBUTING.md`, `docs/**`, and
 `cloudflare/*ops.md`), example configuration, GitHub workflow, and test/guard
 changes that feed neither an App nor Worker bundle are published by a reviewed
 merge to GitHub `main`; they do not justify a Cloudflare Production Release.
+Changes to the control tool package (`scripts/mx/**` and the sources it bundles)
+reach npm users only through the
+[npm package procedure](hotfix-procedure.md#npm-package), not through a merge or a
+Production Release.
 Files under `public/**`, hosted
 `.workshop/{landing,privacy,terms,faq,developers,translate,sitemap,status}/**`, and App/Worker runtime
 inputs must use the applicable version/cache/exact-SHA release path in

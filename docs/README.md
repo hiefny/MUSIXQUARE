@@ -81,6 +81,8 @@ runbooks. Neither belongs in a general setup document.
 ## Maintained engineering guides and contracts
 
 - [MUSIXQUARE control API v2](control-api.md) — browser, Node, CLI, MCP and PRO key migration.
+- [Control tool package README](../scripts/mx/npm/README.md) — the page npm shows. Not published yet; see the
+  [npm package procedure](hotfix-procedure.md#npm-package).
 - [Whole-project QA domains](qa-domains.md) — 30 domains and 122
   detailed scopes with criteria, source/test entry points, verification methods,
   and cross-feature sequences. This is a QA planning guide, not new pass evidence.
@@ -97,6 +99,7 @@ runbooks. Neither belongs in a general setup document.
 
 ## Maintained evidence and completed records
 
+- [터미널 도구 npm 패키지 준비](design/control-tool-package-2026-12-23.md) (2026-12-24). 패키지 빌드와 설치 검사, CI 작업과 공개용 워크플로, 빌드한 패키지로 실행한 확인, 로컬 검증 범위, 첫 공개 뒤에 넣을 문장과 철회 방법을 기록했다. 아직 공개하지 않았다.
 - [App 9.0.878 · 재생 영역 최소 높이, 누른 버튼과 재생 안내, 데모 모드 뒤의 재생 버튼, 터미널 도구의 브라우저 창](design/app-9-0-878-train-2026-12-23.md) (2026-12-24). 02:06 KST에 App을 배포했다. YouTube 임베드 플레이어의 최소 크기에 맞춘 재생 영역 높이 200px, 누르는 동안 그림자를 내지 않는 버튼, 공용 버튼 모양과 키보드 초점 선을 쓰는 재생 안내, 데모 모드가 끝난 뒤의 재생 버튼 상태, 창 없는 세션에서 YouTube 플레이어를 불러오지 않는 터미널 도구, 로컬 검증과 배포 뒤 운영 확인을 기록했다.
 - [App 9.0.872~9.0.877 · 브라우저 제어, Developer API V2, 라이트 테마와 버튼 상태](design/app-9-0-872-train-2026-12-21.md) (2026-12-23). 11:11 KST에 여섯 Worker를 배포했다. 일반 방의 재생·삭제 권한, 공개 V1에서 V2로의 전환, 버전 헤더, 기존 키와 내부 규격 호환성, 라이트 테마 표면과 버튼 상태, 터미널 도구의 시작 화면과 창 모드, 로컬 검증과 배포 뒤 운영 확인을 기록했다.
 - [App 9.0.871 · 단색 버튼 복원과 8C 아이콘 크기 조정](design/app-9-0-871-train-2026-12-21.md) (2026-12-21). 02:02 KST에 App을 배포했다. 기존 앱 탭의 업데이트와 공개 파비콘 교체, 42개 언어의 설치 정보, 단색 버튼과 오프라인 실행을 확인했다.

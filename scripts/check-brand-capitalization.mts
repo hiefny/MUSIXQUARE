@@ -85,6 +85,19 @@ function isFixedTechnicalSpelling(source: string, match: RegExpExecArray): boole
     return true;
   }
 
+  // npm requires a lowercase package name, so only its commands and exact specs may use it.
+  if (spelling === 'musixquare' && !/^[-/]/u.test(after)) {
+    if (/\bnpx(?: (?:-y|--yes))? $/u.test(before)) return true;
+    if (
+      /\bnpm (?:i|install|view|deprecate|undeprecate|dist-tag (?:add|ls)|stage list) (?:-g )?$/u.test(
+        before,
+      )
+    )
+      return true;
+    if (/^@(?:latest|next|\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)(?![\w.-]*\w)/u.test(after))
+      return true;
+  }
+
   // Existing protocol headers are fixed mixed-case identifiers, not brand copy.
   if (/X-$/u.test(before) && /^-[A-Za-z0-9]/u.test(after)) return true;
   if (spelling === 'Musixquare' && /^-Version(?![A-Za-z0-9_-])/u.test(after)) return true;

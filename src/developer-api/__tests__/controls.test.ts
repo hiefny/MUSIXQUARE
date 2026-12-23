@@ -78,6 +78,8 @@ const withPlaywright = (code: string) =>
       JSON.stringify(preload(code)) +
       ' } : next(specifier, context) });',
   );
+/** What a launch on Linux writes first. A started process runs on the platform of this computer. */
+const sandboxNotice = 'On Linux the browser runs without the Chromium sandbox.';
 const spawnTool = (
   launch: string[],
   { script = launcher, env = {} as NodeJS.ProcessEnv, imports = [withoutPlaywright] } = {},
@@ -88,9 +90,16 @@ const spawnTool = (
     { env: { ...process.env, MXQR_ROOM: credentials.roomCode, MXQR_API_KEY: apiKey, ...env } },
   );
   onTestFinished(() => void child.kill());
-  const text = { output: '', errors: '' };
+  const text = {
+    output: '',
+    raw: '',
+    /** Standard error without that first line, so one expectation holds on every platform. */
+    get errors() {
+      return process.platform === 'linux' ? this.raw.replace(sandboxNotice + '\n', '') : this.raw;
+    },
+  };
   child.stdout.setEncoding('utf8').on('data', (chunk: string) => (text.output += chunk));
-  child.stderr.setEncoding('utf8').on('data', (chunk: string) => (text.errors += chunk));
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => (text.raw += chunk));
   const closed = new Promise<number | null>((done) => child.on('close', done));
   return { stdin: child.stdin, text, closed };
 };
@@ -722,8 +731,12 @@ describe('starting the tool', () => {
       [['browser', '--headed', url], 'undefined in a window'],
       [['mcp', '--browser', url, '--channel=msedge', '--headed'], 'msedge in a window'],
     ] as const) {
-      const run = await startTool([...launch], { imports });
-      expect(run.errors.split('\n')[0]?.trim()).toBe('Channel ' + channel);
+      const tool = spawnTool([...launch], { imports });
+      tool.stdin.end();
+      await tool.closed;
+      expect(tool.text.errors.split('\n')[0]?.trim()).toBe('Channel ' + channel);
+      // Each launch names the missing sandbox once, and only where it is really off.
+      expect(tool.text.raw.split(sandboxNotice)).toHaveLength(process.platform === 'linux' ? 2 : 1);
     }
   });
 

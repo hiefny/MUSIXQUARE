@@ -16,7 +16,7 @@ npx musixquare@0.1.0 install-browser --headed
 npx musixquare@0.1.0 browser --headed
 ```
 
-Then type one command per line. The video address is an example. Without arguments, `npx musixquare@0.1.0` shows the main commands.
+Then type one command per line. The video address is an example, so replace it with a real one. Without arguments, `npx musixquare@0.1.0` shows the main commands.
 
 ```text
 room create
@@ -26,7 +26,7 @@ audio volume 30
 exit
 ```
 
-Each command prints one line of JSON. `accepted` means that the app took the request, so read the state again to see the result. The first video in an empty queue starts by itself. `playback play` works once `playback get` shows `"controlReady":true`. Keep the window visible while YouTube plays. A room you create ends when the tool exits.
+Each command prints one line of JSON. `accepted` means that the app took the request, so read the state again to see the result. A refused command prints `"ok":false` with a reason, and the tool keeps running. The first video in an empty queue starts by itself. `playback play` works once `playback get` shows `"controlReady":true`. Keep the window visible while YouTube plays. A room you create ends when the tool exits.
 
 You can also pipe the lines in. When the input ends, the commands already sent still run. From then on a command without an answer for 60 seconds ends the session with exit code 1. That command may have taken effect. Ctrl+C ends the tool and its browser at any time, and so do the signals SIGTERM and SIGHUP.
 
@@ -49,7 +49,7 @@ npx musixquare@0.1.0 install-browser
 npx musixquare@0.1.0 browser --headless
 ```
 
-A session without a window never plays YouTube, and no option changes that. As the host of a Standard room it refuses `queue add` with `WINDOW_REQUIRED`. As a guest or in a PRO room it stays silent while the other devices play the video. Files that others add to the room still play.
+A session without a window never plays YouTube, and no option changes that. A Standard room hosted without a window cannot play YouTube on any device, even if a guest adds the video, because the host keeps the time for the room. The session refuses its own `queue add` with `WINDOW_REQUIRED`, and this tool cannot add local files, so host with a window. As a guest or in a PRO room the session stays silent while the other devices play the video. Files that others add to the room still play.
 
 ## Connect an MCP client
 
@@ -68,9 +68,9 @@ Run `install-browser --headed` once as shown above, then add the server to your 
 
 If your client cannot start `npx` on Windows, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "musixquare@0.1.0", "mcp", "--browser", "--headed"]`.
 
-The server starts read-only. To enable actions, name them in one more argument: `--allow=room.create,queue.add,playback.play`. Keep the exact version, so that a new release never starts without your decision. `--channel` works here too, as one more argument.
+The server starts read-only. To enable actions, name them in one more argument: `--allow=room.create,queue.add,playback.play,playback.pause`. `room.create` exists only with `--browser`. Keep the exact version, so that a new release never starts without your decision. `--channel` works here too, as one more argument.
 
-The server never asks about a window. Without `--headed` it has none, needs the smaller build, and follows the rules of [a session without a window](#run-without-a-window).
+With `--headed`, a browser window opens each time your client connects. The server never asks about a window. Without `--headed` it has none, needs the smaller build, and follows the rules of [a session without a window](#run-without-a-window).
 
 The browser starts to open when your client initializes the connection, lists the tools or calls one. The server answers while the browser is still opening, and tool calls wait for it. If the browser or the app cannot open, each tool call returns the reason. Fix the cause and restart the server. The 60-second limit after the end of the input applies here too.
 

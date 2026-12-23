@@ -207,6 +207,23 @@ describe('control tool npm package', () => {
       for (const match of pinned) expect(match[1], path).toBe(manifest.version);
     }
   });
+
+  it('keeps the window options in the examples people copy', () => {
+    // YouTube plays only in a window, so the first example and the MCP example
+    // open one, and the section about running without one names what it refuses.
+    const readme = readFileSync('scripts/mx/npm/README.md', 'utf8');
+    const run = `npx musixquare@${manifest.version}`;
+    for (const text of [
+      `${run} install-browser --headed`,
+      `${run} browser --headed`,
+      `${run} install-browser\n`,
+      `${run} browser --headless`,
+      `"args": ["-y", "musixquare@${manifest.version}", "mcp", "--browser", "--headed"]`,
+      `"args": ["/c", "npx", "-y", "musixquare@${manifest.version}", "mcp", "--browser", "--headed"]`,
+      'WINDOW_REQUIRED',
+    ])
+      expect(readme, text).toContain(text);
+  });
 });
 
 describe('npm publish checks', () => {

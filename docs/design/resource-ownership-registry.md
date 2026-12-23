@@ -794,7 +794,10 @@ RO-58 owner-in-place
   auxiliary `YOUTUBE_STATE` hold since 6B-2; `hasProtectedTransitionOwner` also asks the query
   `sync.ts` registers (`registerYouTubeNativeControlSyncOwnerQuery`), which `sync.ts` answers from
   its own state-action and rendezvous-stage timers. Each owner reads its own timers today, so a
-  later timer merge changes only the owner's answer.
+  later timer merge changes only the owner's answer. The end of a system-audio share
+  (`src/audio/system-capture.ts`) and the end of the demo (`src/demo/mode.ts`) both ask `player.ts`
+  to put the room's video back at its position through `youtube:restore-room-playback`, the demo
+  always paused; neither commands the player itself.
   - **The ledger, the run's facades and the run's snapshot** (CHECK 12 since 6B-2): outside
     `zero-start.ts` only the run claim's registration in `player.ts` references the run's
     ownership facades (`isYouTubeZeroStartInFlight` and `isYouTubeZeroStartProtocolActive`: 2, an

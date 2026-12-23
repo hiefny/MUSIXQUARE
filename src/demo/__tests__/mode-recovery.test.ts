@@ -2035,6 +2035,11 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       videoId: 'FAKEVID0001',
       playlistId: null,
     };
+    const listItem = {
+      ...youtubeItem,
+      videoId: 'FAKEVID0011',
+      playlistId: 'PLfakelist0000001',
+    };
     let states: boolean[];
 
     beforeEach(() => {
@@ -2077,6 +2082,37 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       setPlaybackTrackMeta(fileItem);
       setPlaybackFilePaused();
       bus.emit('ui:play-btn-state', true);
+    }
+
+    /** The seventh video of a playlist row at 1:13. The stop loses both values. */
+    function loadHostVideo(activity: 'playing' | 'paused'): void {
+      setState('playlist.items', [listItem]);
+      setState('playlist.currentQueueItemId', youtubeId);
+      setState('youtube.currentSubIndex', 6);
+      mocks.getTrackPosition.mockReturnValue(73);
+      setPlaybackTrackMeta(listItem);
+      setState('playback.mode', 'youtube');
+      setState('playback.activity', activity);
+      bus.emit('ui:play-btn-state', true);
+      mocks.stopAllMedia.mockImplementation(() => {
+        setState('player.pausedAt', 0);
+        setState('youtube.currentSubIndex', -1);
+        mocks.getTrackPosition.mockReturnValue(0);
+        setPlaybackIdle();
+      });
+    }
+
+    /** Stand in for the YouTube owner, which reports its load in the same call. */
+    function watchRoomRestore() {
+      const restore = vi.fn(({ queueItemId }: { queueItemId: string }) => {
+        const row = getState('playlist.items').find((item) => item.queueItemId === queueItemId);
+        setPlaybackTrackMeta(row ?? null);
+        setState('playback.mode', 'youtube');
+        setState('playback.activity', 'paused');
+        bus.emit('ui:play-btn-state', true);
+      });
+      bus.on('youtube:restore-room-playback', restore);
+      return restore;
     }
 
     async function loadDemo(): Promise<void> {
@@ -2318,24 +2354,186 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(states.at(-1)).toBe(false);
     });
 
-    it.each(['youtube', 'system-audio'] as const)(
-      'is unavailable after a demo that replaced %s',
-      async (mode) => {
+    it('is unavailable after a demo that replaced system audio', async () => {
+      const restore = watchRoomRestore();
+      startHost();
+      setState('playlist.items', [youtubeItem]);
+      setState('playlist.currentQueueItemId', youtubeId);
+      setState('playback.mode', 'system-audio');
+      setState('playback.activity', 'playing');
+      bus.emit('ui:play-btn-state', true);
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playback.mode')).toBeNull();
+      expect(getState('playlist.currentQueueItemId')).toBe(youtubeId);
+      expect(getState('player.currentTrackMeta')).toBeNull();
+      expect(restore).not.toHaveBeenCalled();
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it.each(['playing', 'paused'] as const)(
+      'is available with the video that was %s before the demo, asked back paused',
+      async (activity) => {
+        const restore = watchRoomRestore();
         startHost();
-        setState('playlist.items', [youtubeItem]);
-        setState('playlist.currentQueueItemId', youtubeId);
-        setState('playback.mode', mode);
-        setState('playback.activity', 'playing');
-        bus.emit('ui:play-btn-state', true);
+        loadHostVideo(activity);
         await runHostDemo();
+        states.length = 0;
 
         bus.emit('demo:request-exit');
         await flush(50);
 
-        expect(getState('playback.mode')).toBeNull();
-        expect(states.at(-1)).toBe(false);
+        expect(restore).toHaveBeenCalledOnce();
+        expect(restore).toHaveBeenCalledWith({
+          queueItemId: youtubeId,
+          videoId: 'FAKEVID0011',
+          playlistId: 'PLfakelist0000001',
+          name: 'Video',
+          autoplay: false,
+          positionSeconds: 73,
+          subIndex: 6,
+        });
+        // Nothing is written over what the load reports.
+        expect(getState('playback.mode')).toBe('youtube');
+        expect(getState('player.currentTrackMeta')).toEqual(listItem);
+        expect(states).toEqual([true, true]);
       },
     );
+
+    it('shows a video chosen during the demo instead, from its start', async () => {
+      const restore = watchRoomRestore();
+      startHost();
+      loadHostVideo('playing');
+      await runHostDemo();
+      const other = { ...youtubeItem, queueItemId: fileId, videoId: 'FAKEVID0002' };
+      setState('playlist.items', [other]);
+      setState('playlist.currentQueueItemId', other.queueItemId);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(restore).toHaveBeenCalledOnce();
+      expect(restore).toHaveBeenCalledWith(
+        expect.objectContaining({
+          queueItemId: other.queueItemId,
+          videoId: 'FAKEVID0002',
+          playlistId: null,
+          autoplay: false,
+          positionSeconds: 0,
+          subIndex: 0,
+        }),
+      );
+      expect(getState('playlist.currentQueueItemId')).toBe(other.queueItemId);
+    });
+
+    it('is available with a file chosen during the demo, which a press loads', async () => {
+      const restore = watchRoomRestore();
+      startHost();
+      loadHostVideo('playing');
+      await runHostDemo();
+      setState('playlist.items', [fileItem]);
+      setState('playlist.currentQueueItemId', fileId);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(restore).not.toHaveBeenCalled();
+      expect(getState('playlist.currentQueueItemId')).toBe(fileId);
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('playback.mode')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it.each([
+      { name: 'nothing is selected any more', selected: null },
+      { name: 'the selected row is gone', selected: youtubeId },
+    ])('never selects a removed video again when $name', async ({ selected }) => {
+      const restore = watchRoomRestore();
+      startHost();
+      loadHostVideo('playing');
+      await runHostDemo();
+      setState('playlist.items', [fileItem]);
+      setState('playlist.currentQueueItemId', selected);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(restore).not.toHaveBeenCalled();
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('leaves the video to the host on a guest', async () => {
+      const restore = watchRoomRestore();
+      loadHostVideo('playing');
+      await runGuestDemo(['playback.control']);
+      const resident = { name: 'kept' };
+      setState('transfer.meta', resident);
+
+      const hostConn = getState('network.hostConn')!;
+      await handleData({ type: MSG.DEMO_EXIT }, hostConn);
+      await flush(50);
+
+      expect(getState('demo.active')).toBe(false);
+      expect(restore).not.toHaveBeenCalled();
+      expect(getState('playlist.currentQueueItemId')).toBe(youtubeId);
+      expect(getState('transfer.meta')).toEqual(resident);
+      expect(getState('player.currentTrackMeta')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it.each(['authority-reset', 'lost-authority', 'pro-room', 'newer-video'] as const)(
+      'asks no video back after %s',
+      async (change) => {
+        const restore = watchRoomRestore();
+        startHost();
+        loadHostVideo('playing');
+        await runHostDemo();
+        const coverPage = holdExitCurtain();
+        if (change === 'pro-room') {
+          setState('room.context', {
+            kind: 'pro',
+            roomId: '000001',
+            role: 'member',
+            coordinatorId: null,
+            epoch: 1,
+            snapshotRevision: 1,
+            capabilities: ['playback.control'],
+          });
+        } else {
+          bus.emit(change === 'authority-reset' ? 'demo:authority-reset' : 'demo:request-exit');
+        }
+        expect(getState('demo.active')).toBe(false);
+        if (change === 'lost-authority') setState('network.appRole', 'guest');
+        if (change === 'newer-video') {
+          setState('playback.mode', 'youtube');
+          setState('playback.activity', 'playing');
+        }
+        await coverPage();
+
+        expect(restore).not.toHaveBeenCalled();
+      },
+    );
+
+    it('asks no video back when a new demo starts before the restore', async () => {
+      const restore = watchRoomRestore();
+      startHost();
+      loadHostVideo('playing');
+      await runHostDemo();
+      const coverPage = holdExitCurtain();
+      bus.emit('demo:request-exit');
+      const stop = bus.on('ui:seek-reset', () => {
+        stop();
+        bus.emit('demo:enter');
+      });
+      await coverPage();
+
+      expect(getState('demo.active')).toBe(true);
+      expect(restore).not.toHaveBeenCalled();
+    });
 
     it('keeps the state of a track that became ready just before the exit', async () => {
       startHost();

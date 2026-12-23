@@ -45,6 +45,18 @@ export interface FakeYtOptions {
   loadedFraction?: number;
   /** Refuse scripted playback and report it through onAutoplayBlocked. */
   blockAutoplay?: boolean;
+  /**
+   * What seekTo() does on a video that is cued or unstarted. By default it only
+   * moves the time. 'play' buffers, then plays: a pause sent before PLAYING is
+   * lost. 'ignore' leaves the video cued and 'refuse' leaves it unstarted, both
+   * at the time it had. With any of them a pause changes nothing before the
+   * video has started, and seeks and pauses are lost before the player is ready.
+   */
+  cuedSeek?: 'play' | 'ignore' | 'refuse';
+  /** With cuedSeek 'play', the time from the seek to PLAYING. */
+  cuedSeekDelayMs?: number;
+  /** Report index -1 without a playlist, as the player does for one video. */
+  noIndexWithoutPlaylist?: boolean;
 }
 
 export interface FakeYtLogEntry {
@@ -106,7 +118,10 @@ const FAKE_YT_INIT = `
     hardMuteFails: false,
     unmuteDelayMs: 0,
     loadedFraction: 1,
-    blockAutoplay: false
+    blockAutoplay: false,
+    cuedSeek: '',
+    cuedSeekDelayMs: 0,
+    noIndexWithoutPlaylist: false
   }, window.__fakeYtConfig || {});
 
   var currentClick = null;
@@ -186,6 +201,34 @@ const FAKE_YT_INIT = `
     else setTimeout(start, delay);
   }
 
+  function notStarted(player) {
+    return player.__state === 5 || player.__state === -1;
+  }
+
+  /** Apply config.cuedSeek; false leaves the seek to the default behaviour. */
+  function seekBeforeStart(player, time) {
+    if (!config.cuedSeek || !notStarted(player)) return false;
+    if (config.cuedSeek === 'ignore' || !player.__ready) return true;
+    var generation = ++player.__transitionGeneration;
+    if (config.cuedSeek === 'refuse') {
+      applyState(player, -1, true);
+      setTimeout(function() {
+        if (player.__destroyed || !player.__events.onAutoplayBlocked) return;
+        player.__events.onAutoplayBlocked({ target: player });
+      }, finiteDelay(config.stateChangeDelayMs));
+      return true;
+    }
+    player.__currentTime = time;
+    player.__seekStartGeneration = generation;
+    applyState(player, 3, true);
+    setTimeout(function() {
+      if (player.__destroyed || player.__transitionGeneration !== generation) return;
+      player.__seekStartGeneration = -1;
+      applyState(player, 1, true);
+    }, finiteDelay(config.cuedSeekDelayMs));
+    return true;
+  }
+
   function FakePlayer(containerId, opts) {
     var self = this;
     self.__id = ++window.__fakeYtInstanceId;
@@ -202,6 +245,8 @@ const FAKE_YT_INIT = `
     self.__muted = false;
     self.__loadedFraction = Number.isFinite(config.loadedFraction) ? config.loadedFraction : 1;
     self.__transitionGeneration = 0;
+    self.__seekStartGeneration = -1;
+    self.__ready = false;
     self.__muteGeneration = 0;
     self.__playStartedAt = null;
     self.__playStartedFrom = 0;
@@ -215,6 +260,8 @@ const FAKE_YT_INIT = `
     self.pauseVideo = function() {
       if (self.__destroyed) return;
       pushLog('pauseVideo', undefined, self);
+      if (self.__seekStartGeneration === self.__transitionGeneration) return;
+      if (config.cuedSeek && notStarted(self)) return;
       ++self.__transitionGeneration;
       applyState(self, 2, true);
     };
@@ -227,6 +274,7 @@ const FAKE_YT_INIT = `
     self.seekTo = function(t, allowAhead) {
       if (self.__destroyed) return;
       pushLog('seekTo', [t, allowAhead], self);
+      if (seekBeforeStart(self, t)) return;
       self.__currentTime = t;
       if (self.__state === 1) {
         self.__playStartedFrom = t;
@@ -338,7 +386,9 @@ const FAKE_YT_INIT = `
     };
     self.getDuration = function() { return self.__duration; };
     self.getVideoData = function() { return { video_id: self.__videoId, title: 'Fake Title' }; };
-    self.getPlaylistIndex = function() { return self.__playlistIdx; };
+    self.getPlaylistIndex = function() {
+      return config.noIndexWithoutPlaylist && self.__playlist.length === 0 ? -1 : self.__playlistIdx;
+    };
     self.getPlaylist = function() { return self.__playlist; };
     self.getVolume = function() { return self.__volume; };
     self.getIframe = function() { return document.createElement('div'); };
@@ -380,6 +430,7 @@ const FAKE_YT_INIT = `
       if (readyFired) return;
       readyFired = true;
       if (self.__destroyed) return;
+      self.__ready = true;
       var readyGeneration = self.__transitionGeneration;
       applyState(self, 5, false);
       if (self.__events.onReady) {

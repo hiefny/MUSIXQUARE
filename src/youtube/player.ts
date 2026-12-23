@@ -88,6 +88,7 @@ import {
   registerYouTubeAudioHolds,
   releaseYouTubePauseGate,
 } from './iframe-audio.ts';
+import { instrumentYouTubeStableControls } from './native-control-origin.ts';
 import {
   configureYouTubePlayerRuntimeHooks,
   type PendingAutoSyncOptions,
@@ -2858,6 +2859,9 @@ export function initYouTube(): void {
     }
 
     if (getState('player.isFirstTrackLoad')) setState('player.isFirstTrackLoad', false);
+    // A parked player can take the load later. Until then the sub-index must
+    // already name the video this restore is about.
+    setYouTubeSubIndex(subIndex);
     bus.emit(
       'youtube:load',
       videoId || payload.videoId || null,
@@ -2866,6 +2870,9 @@ export function initYouTube(): void {
       false,
       subIndex,
     );
+    // Every load reports playing, and a video that stays cued never reports
+    // PAUSED. A load that failed at once has already left YouTube mode.
+    if (!autoplay && isPlaybackModeYouTube()) setPlaybackYouTubePaused();
     setPendingAutoSyncOnReady(true, {
       isTrackTransition: false,
       targetTime: positionSeconds,
@@ -3238,6 +3245,11 @@ export function initYouTube(): void {
   bus.on('youtube:player-ready', () => {
     const pending = consumePendingAutoSyncOnReadyOwned();
     if (!pending) return;
+    // A seek can start a video that is only cued. The native-control listener
+    // meets a new player on this same event, after the commands below, and
+    // would take that start for a press on the iframe. Record them from the first.
+    const player = getYouTubePlayer();
+    if (pending.state === 2 && player) instrumentYouTubeStableControls(player);
     // Route through youtube:auto-play so we share the same code path as
     // the post-load flow in playTrack (scheduleYtAutoSync with
     // skipSeek + autoplayIntent flip).
@@ -3246,6 +3258,15 @@ export function initYouTube(): void {
 
   bus.on('youtube:get-position', (callback) => {
     if (typeof callback === 'function') {
+      // Until the player is ready, a load that will seek is already at its target.
+      const target =
+        _pendingAutoSyncOnReady && pendingAutoSyncMatchesCurrentOwner()
+          ? (_pendingAutoSyncOptions?.targetTime ?? 0)
+          : 0;
+      if (Number.isFinite(target) && target > 0) {
+        callback(target);
+        return;
+      }
       try {
         const player = getYouTubePlayer();
         const pos = player ? readCanonicalYouTubeTime(player) : 0;

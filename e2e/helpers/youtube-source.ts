@@ -11,6 +11,11 @@ import type { PlaylistItem } from '../../src/types/index.ts';
 /** Install before navigation: source-entry scenarios never depend on a live iframe. */
 export async function installLocalYouTube(page: Page): Promise<void> {
   await installFakeYt(page);
+  await answerVideoTitles(page);
+}
+
+/** Answer the title lookup locally, for a player installed with its own options. */
+export async function answerVideoTitles(page: Page): Promise<void> {
   await page.route(/https:\/\/www\.youtube\.com\/oembed(?:\?|$)/, (route) =>
     route.fulfill({
       contentType: 'application/json',

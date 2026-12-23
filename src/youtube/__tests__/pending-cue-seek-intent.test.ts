@@ -250,6 +250,10 @@ async function fixture() {
     stopPlayback,
     cues,
     yt,
+    /** Complete every later cue inside its command, as a fast player does. */
+    cueAtOnce() {
+      player.cueVideoById = completeCue;
+    },
     finishCue() {
       const cue = cues.shift();
       expect(cue).toBeDefined();
@@ -694,4 +698,148 @@ it('healthy control: new seek after completed CUED/start remains at the latest t
   await vi.advanceTimersByTimeAsync(2500);
   expect(h.player.getCurrentTime()).toBeGreaterThanOrEqual(70);
   expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
+});
+
+describe('a paused room restoration', () => {
+  const restoreAt = (positionSeconds: number, autoplay = false) =>
+    bus.emit('youtube:restore-room-playback', {
+      queueItemId: B,
+      videoId: VID_B,
+      playlistId: null,
+      positionSeconds,
+      autoplay,
+    });
+  const readPosition = () => {
+    let position = -1;
+    bus.emit('youtube:get-position', (value) => (position = value));
+    return position;
+  };
+
+  it.each([
+    { positionSeconds: 42, autoplay: false, reported: 'paused' },
+    { positionSeconds: 0, autoplay: false, reported: 'paused' },
+    { positionSeconds: 42, autoplay: true, reported: 'playing' },
+  ])(
+    'at $positionSeconds with autoplay $autoplay reports $reported before the cue settles',
+    async ({ positionSeconds, autoplay, reported }) => {
+      const h = await fixture();
+      restoreAt(positionSeconds, autoplay);
+      expect(getState('playback.mode')).toBe('youtube');
+      expect(getState('playback.activity')).toBe(reported);
+      expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(true);
+      h.finishCue();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(getState('playback.activity')).toBe(reported);
+      expect(h.player.getPlayerState()).toBe(autoplay ? 1 : 2);
+    },
+  );
+
+  it('answers its position until the cue settles, then the position of the player', async () => {
+    const h = await fixture();
+    expect(readPosition()).toBe(20);
+    restoreAt(42);
+    expect(readPosition()).toBe(42);
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
+    h.player.__currentTime = 50;
+    expect(readPosition()).toBe(50);
+  });
+
+  it('leaves a pending start at zero to the position of the player', async () => {
+    const h = await fixture();
+    restoreAt(0);
+    h.player.__currentTime = 7;
+    expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(true);
+    expect(readPosition()).toBe(7);
+  });
+
+  it('selects the video inside a playlist row before the load', async () => {
+    const seen: Array<number | null> = [];
+    bus.on('youtube:load', () => seen.push(getState('youtube.currentSubIndex')));
+    await fixture();
+    const ids = [VID_A, VID_B, 'wxyzabcdefg'];
+    setState('playlist.items', [
+      ...getState('playlist.items').slice(0, 1),
+      {
+        queueItemId: B,
+        type: 'youtube',
+        name: 'B',
+        videoId: VID_A,
+        playlistId: 'PLfakelist0000001',
+        youtubeVideoIds: ids,
+      },
+    ]);
+    seen.length = 0;
+    bus.emit('youtube:restore-room-playback', {
+      queueItemId: B,
+      videoId: VID_A,
+      playlistId: 'PLfakelist0000001',
+      positionSeconds: 30,
+      subIndex: 2,
+      autoplay: false,
+    });
+    expect(seen).toEqual([2]);
+    expect(broadcastMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: MSG.YOUTUBE_PLAY, videoId: ids[2], autoplay: false }),
+    );
+  });
+
+  it('leaves YouTube mode to a load that failed at once', async () => {
+    const h = await fixture();
+    h.stopPlayback();
+    expect(h.state.getYouTubePlayer()).toBeNull();
+    window.YT!.Player = function () {
+      throw new Error('no player');
+    } as unknown as NonNullable<typeof window.YT>['Player'];
+    restoreAt(42);
+    expect(getState('playback.mode')).toBeNull();
+    expect(getState('playback.activity')).toBe('idle');
+    expect(getState('playlist.currentQueueItemId')).toBe(B);
+  });
+
+  it.each(['resident', 'new', 'parked'] as const)(
+    'on a %s player is not taken for a press on the iframe when its seek starts the video',
+    async (kind) => {
+      const native = await import('../native-control-authority.ts');
+      const h = await fixture();
+      // The listener does not watch a player that carries mocked methods.
+      Object.assign(h.player, { loadPlaylist: () => {}, cuePlaylist: () => {} });
+      h.cueAtOnce();
+      if (kind === 'parked') h.state.setYtPrimed(true);
+      if (kind !== 'resident') {
+        h.stopPlayback();
+        expect(h.state.getYouTubePlayer() === null).toBe(kind === 'new');
+      }
+      // Started here, the listener first meets a new player when it is ready.
+      native.initYouTubeNativeControlAuthority();
+      h.player.__seekStateSequence = [3, 1];
+      // The states arrive after the commands, as they do from an iframe. PAUSED
+      // of the first pause is not among them: the start overtakes it.
+      h.player.__stateNotifyDelayMs = 5;
+      h.player.__log.length = 0;
+      broadcastMock.mockClear();
+
+      restoreAt(42);
+      expect(getState('playback.activity')).toBe('paused');
+      if (kind === 'new') {
+        h.player.__state = 5;
+        h.player.__videoId = VID_B;
+        h.yt.fireReady();
+      }
+      await vi.advanceTimersByTimeAsync(4_500);
+
+      expect(h.player.getVideoData().video_id).toBe(VID_B);
+      expect(h.player.__log).toContainEqual(
+        expect.objectContaining({ op: 'seekTo', args: [42, true] }),
+      );
+      expect(h.player.getPlayerState()).toBe(2);
+      expect(h.player.getCurrentTime()).toBeCloseTo(42, 0);
+      expect(getState('playback.activity')).toBe('paused');
+      expect(h.player.__log.map(({ op }) => op)).not.toContain('playVideo');
+      expect(broadcastMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: MSG.YOUTUBE_STATE, state: 1 }),
+      );
+    },
+  );
 });

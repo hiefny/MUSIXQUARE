@@ -269,6 +269,33 @@ jobs:
       - name: Worker runtime coverage
         run: npm run test:coverage:workers
 
+  control-package:
+    name: Control tool package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # This job gates the App release too, so after npm ci it needs no network.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install dependencies with pinned npm
+        run: corepack npm ci
+
+      - name: Build the npm package
+        # Called directly: an npm alias would edit package.json, a runtime path
+        # for guard:sw-cache-version.
+        run: node scripts/build-mx-package.mts
+
+      - name: Install it and run the command through its link
+        run: node scripts/smoke-mx-package.mts
+
   release-tooling-coverage:
     name: Release tooling coverage
     runs-on: ubuntu-latest

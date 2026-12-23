@@ -32,6 +32,7 @@ describe('tooling reproducibility contracts', () => {
       '.github/workflows/ci.yml',
       '.github/workflows/e2e.yml',
       '.github/workflows/ops-drift-audit.yml',
+      '.github/workflows/npm-publish.yml',
       '.github/workflows/release.yml',
     ]) {
       expect(readFileSync(workflowPath, 'utf8'), workflowPath).toContain(

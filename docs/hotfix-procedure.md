@@ -1391,6 +1391,276 @@ gh workflow run app-build-floor.yml --ref main -f action=lower -f min_app_build=
   or after rolling the App back below it) is reported as manual-only, not as an error: that App
   never reports, so no floor is enforced.
 
+## npm package
+
+The terminal control tool is published to npm on its own path. A merge or a
+`Production Release` never publishes it, and publishing it deploys nothing to
+Cloudflare. The version rules are in
+[release versioning](release-versioning.md#control-tool-package).
+[`npm-publish.yml`](../.github/workflows/npm-publish.yml) runs by hand on `main`
+only, in its own concurrency group. Mode `check` builds and tests the tarball.
+Mode `stage` does the same and then uploads that tarball to npm's staging area.
+Nothing becomes public until the owner approves it on npm with two-factor
+authentication (2FA).
+
+Only the owner can approve or reject a staged version, move a tag, deprecate,
+unpublish, or change the trusted publisher and the package settings. These steps
+need the owner's npm login and cannot run in the workflow. The owner runs
+`npm login` just before the first `npm` command that needs it and `npm logout`
+right after the last one, also when a step failed. Nobody else logs in, and no npm
+token is created or stored. The workflow never logs in: npm trusts it through its
+GitHub identity (OIDC). The `npm stage` commands need npm 11.15.0 or later.
+
+### Check the commit to build
+
+The workflow builds whatever `main` is when it starts, which can be newer than the
+last release or the last merge of the package. That commit must meet both
+conditions:
+
+- Its own `main` push CI succeeded.
+- Production runs its App and API. Nothing that feeds the App or a Worker changed
+  after the live release.
+
+Check them immediately before the run whose tarball will be published:
+
+```bash
+git fetch origin main
+sha="$(git rev-parse origin/main)"
+gh run list --workflow ci.yml --branch main --event push --commit "$sha" --json conclusion,headSha,url
+live="$(gh run list --workflow release.yml --status success --limit 1 --json headSha --jq '.[0].headSha')"
+echo "main $sha, live $live"
+git diff --no-renames --name-only "$live" "$sha" -- . ':(exclude)docs' ':(exclude).github' \
+  ':(exclude)scripts/mx' ':(exclude)scripts/mx.mts' ':(exclude,glob)**/__tests__/**'
+```
+
+The CI conclusion must be `success`. `live` stands for the App and all Workers,
+because a partial release proves that the Workers it leaves out have no undeployed
+change (see [Normal Hotfix](#normal-hotfix)). It is wrong after a CLI rollback, an
+emergency deployment, or a later failed release whose Workers were not all
+restored, so §1 of the [release record](release-record.md) must name the same
+commit and show that its production checks passed. Also read the `Automatic
+rollback` result of any failed release that is newer than `live`.
+
+Every path that the last command prints must be one that feeds neither the App nor
+a Worker, such as a guard. If any other path is listed, run the `Production
+Release` first and check again.
+
+List the runs of the workflow just before you start it, and again after:
+
+```bash
+gh run list --workflow npm-publish.yml --limit 3 --json databaseId,createdAt,event,status,headSha,url
+```
+
+The run you started is the one whose `databaseId` is missing from the first list,
+and its `createdAt` (UTC) is the time you started it. If it is not there yet, list
+again. A matching `headSha` alone does not identify it, because an earlier run, such
+as the `check` run before `stage`, can have the same commit. Take the summary and the
+artifact from the `url` of your run only.
+
+Then compare the `headSha` of that run with `$sha`. If they differ, `main` moved in
+between. Cancel the run, reject the version if it is already staged, and check the
+new commit.
+
+### Publish a version
+
+1. Set the new version in `scripts/mx/npm/manifest.json` and in every pinned
+   example of the [package README](../scripts/mx/npm/README.md). After the first
+   publish the [control API guide](control-api.md) and the
+   [root README](../README.md) carry
+   [pinned examples](#sentences-to-add-after-the-first-publish) too, so change them
+   as well. Merge the pull request and wait for its main CI, which includes the
+   `Control tool package` job.
+2. Keep one staged version at a time. npm fixes the tag when a version is staged,
+   so approving an older one later would move `latest` back. The owner runs
+   `npm login`, looks for a waiting version with `npm stage list musixquare` and
+   rejects it with `npm stage reject <id>`. The login stays until step 6.
+3. Run the workflow in `check`:
+
+   ```bash
+   gh workflow run npm-publish.yml --ref main -f mode=check
+   ```
+
+4. When it has passed, [check the commit to build](#check-the-commit-to-build) and
+   then immediately run `stage`:
+
+   ```bash
+   gh workflow run npm-publish.yml --ref main -f mode=stage
+   ```
+
+   `stage` stops when the version is already published, or is a stable version
+   that is not higher than every published stable one. It cannot see a version
+   that is still staged, and it checks neither the CI result nor the live release.
+   `ENEEDAUTH` in the staging job means that the trusted publisher settings do
+   not match or have expired.
+5. The owner compares the staged file with the tested one. The run summary shows
+   the SHA-512 of `package.tgz`:
+
+   ```bash
+   npm stage list musixquare
+   npm stage download <id>
+   sha512sum <file>
+   ```
+
+   In PowerShell use `(Get-FileHash <file> -Algorithm SHA512).Hash`. Letter case
+   does not matter. npm itself shows the same value in base64. If the values
+   differ, reject the version.
+6. The owner approves it with `npm stage approve <id>` or under Staged Packages on
+   npmjs.com, and then runs `npm logout`. If the publish stops at an earlier step,
+   the owner logs out there.
+7. Verify from an empty folder outside a checkout:
+
+   ```bash
+   npx -y musixquare@<version> --version
+   npm view musixquare dist-tags
+   ```
+
+   npm's malware scan often takes about 5 minutes and sometimes 15 or more, and
+   caches can answer "no matching version" for about 5 minutes. Wait before
+   treating either as a failure.
+8. Write the live version, its npm tag and the date in the
+   [npm package section](release-record.md#터미널-도구-npm-패키지) of the release
+   record. That section is outside §1, so a deployment does not overwrite it. The
+   [release history](release-history.md) gets no row.
+
+### First version
+
+npm accepts a trusted publisher only for a package that exists. The workflow
+therefore cannot publish the first version, and the owner publishes it by hand from
+the owner's own computer and npm account. This section is written for the stable 0.1.0,
+with the next version, 0.1.1, going through the workflow. The owner chose this on
+2026-12-23, as the [release record](release-record.md#터미널-도구-npm-패키지) notes.
+
+Until the first publish the name is not reserved: show no command with it in the
+root README or the [control API guide](control-api.md), and check that
+`npm view musixquare` still answers 404 before merging the package and again before
+publishing.
+
+The [package README](../scripts/mx/npm/README.md) names the package before it
+exists, so it starts with a notice between two `repository-only` comments. The
+build leaves that block out, and the page on npm never shows it.
+
+1. In the GitHub repository settings create the environment `npm`, limited to the
+   branch `main`, without secrets and without an administrator bypass.
+2. [Check the commit to build](#check-the-commit-to-build), then immediately run
+   the workflow in `check`. When it has passed, download the artifact of that run
+   and compare the SHA-512 of `package.tgz` with the run summary:
+
+   ```bash
+   gh run download <databaseId> --name "npm-package-$sha-<databaseId>" --dir <new folder>
+   sha512sum <new folder>/package.tgz
+   ```
+
+   Never publish a local build: its `gitHead` can name a commit that does not
+   contain the built files.
+
+   Then try that exact file against the deployed app. In another empty folder
+   outside a checkout install it:
+
+   ```bash
+   npm install <path to package.tgz>
+   ```
+
+   Continue only if that succeeded. Without the installed file `npx` asks the
+   registry for the name, which is not registered yet. In the same folder run:
+
+   ```bash
+   npx musixquare install-browser --headed
+   npx musixquare browser --headed
+   ```
+
+   Type the commands of the first example in the
+   [package README](../scripts/mx/npm/README.md) with the address of a real video,
+   and check that you hear it. If anything fails, do not publish. If a release or a
+   rollback happens before step 3, repeat this step.
+3. The owner opens a terminal in the folder with that file, runs `npm login`,
+   publishes and confirms with 2FA:
+
+   ```bash
+   npm publish ./package.tgz --access public
+   ```
+
+   If npm answers 403 because the name is too similar to another one, stop. This
+   version carries no provenance.
+
+   For a prerelease such as `0.1.0-rc.1`, first merge that version as in step 1 of
+   [Publish a version](#publish-a-version) and repeat step 2 for that commit. npm
+   refuses a prerelease without a tag:
+
+   ```bash
+   npm publish ./package.tgz --access public --tag next
+   ```
+
+   The next version is then 0.1.0 through the workflow.
+4. The owner runs `npm logout` at once, also when the publish failed and the work
+   stops here. It ends the login on that computer, which could otherwise publish
+   again without the workflow.
+5. Verify and record the version as in steps 7 and 8 of
+   [Publish a version](#publish-a-version).
+6. Merge the change that follows the first publish. It sets the next version,
+   removes the `repository-only` block from the package README, the "Not
+   published yet" note and the words "아직 공개하지 않았다." from the
+   [documentation index](README.md), and adds the
+   [two sentences below](#sentences-to-add-after-the-first-publish). They name the
+   next version, so do steps 6 to 8 in one sitting.
+7. In the package settings on npmjs.com add the trusted publisher: GitHub Actions,
+   organization or user `hiefny`, repository `MUSIXQUARE`, workflow
+   `npm-publish.yml`, environment `npm`, staging only. npm does not check these
+   values when it saves them, and an unused setting expires after two days.
+8. Stage and approve the next version the same day, from step 2 of
+   [Publish a version](#publish-a-version). The owner logs in again for it and
+   logs out after the approval, as that section says.
+9. On npmjs.com the owner sets publishing access to require 2FA and disallow tokens.
+
+The workflow file name and the environment name are part of that setting.
+Renaming either one stops publishing until the owner creates the setting again.
+
+### Sentences to add after the first publish
+
+Until the first version is public these stand only here. The change in step 6 adds
+them with the version it sets, written here for 0.1.1.
+
+As the first paragraph under "Run without a browser window" in the
+[control API guide](control-api.md):
+
+> Outside a checkout, run `npx musixquare@0.1.1 install-browser` once and then `npx musixquare@0.1.1 browser --headless`. The commands and options are the same as below, with `npx musixquare@0.1.1` in place of `node scripts/mx.mts`.
+
+At the end of "Control from the console, terminal or an AI client" in the
+[root README](../README.md):
+
+> Outside a checkout, `npx musixquare@0.1.1 browser` starts the same tool from [npm](https://www.npmjs.com/package/musixquare).
+
+The same change adds both files to the list in the test "names the package version
+in every pinned example" (`src/core/__tests__/mx-package.test.ts`). A later version
+then cannot miss one of them.
+
+### Withdraw a bad version
+
+The owner runs `npm login` first and `npm logout` after step 2, and works in this
+order. The tag comes first, because npm refuses to deprecate a version while it is
+being scanned.
+
+1. Move the tag back: `npm dist-tag add musixquare@<good> latest`. If there is no
+   good version, as after a bad first one, skip this step. `latest` then stays on
+   the bad version until step 3, because npm does not allow removing that tag.
+2. Mark the version: `npm deprecate musixquare@<bad> "<reason>, use <good>"`.
+   Without a good version, write `"<reason>, do not use"`. `npx` still runs the
+   version and only shows this message.
+3. Publish a higher version with the fix. Without a good version do it as soon as
+   possible, and make it a stable one: a prerelease gets the tag `next` and leaves
+   `latest` on the bad version. If the trusted publisher is not set up yet, do steps
+   6 and 7 of [First version](#first-version) first. Then change the message of
+   step 2 to name the fixed version, with a login and a logout of its own.
+4. Update the [npm package section](release-record.md#터미널-도구-npm-패키지) of the
+   release record.
+
+Someone who pinned the bad version stays on it and sees only the deprecation
+message. Unpublishing is not the normal way. npm allows it within 72 hours if
+nothing depends on the package, and the version number stays used.
+
+The tool speaks one control API major. Before a rollback returns the public API to
+a major that the published version does not speak, move `latest` to a version that
+speaks it, or deprecate the published versions if there is none.
+
 ## Rollback
 
 If a deployment is bad:
@@ -1401,7 +1671,8 @@ If a deployment is bad:
    precondition, so coordinate a manual change and recheck that no newer deploy
    appeared before applying it. The App build floor is not such a forward floor:
    an App below it may be restored after its `lower` (see
-   [App Build Floor](#app-build-floor)).
+   [App Build Floor](#app-build-floor)). If the rollback changes the control API
+   major, handle the [npm package](#withdraw-a-bad-version) first.
 2. In git, prepare a revert without committing it immediately:
 
    ```bash

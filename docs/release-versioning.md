@@ -133,6 +133,42 @@ scripts against the module contract.
 
 Cloudflare Wrangler `compatibility_date` selects the runtime behavior for a Worker.
 
+## Control tool package
+
+The npm package of the terminal control tool has its own version. Its single
+source of truth is [`scripts/mx/npm/manifest.json`](../scripts/mx/npm/manifest.json).
+It starts at 0.1.0 and is never derived from the product version or the App
+build number. The root `package.json` describes the private App product and
+takes no part in a publish.
+
+- Below 1.0, a patch is a fix and a minor is a new or changed command, option
+  or output.
+- Each package version speaks exactly one major of the control API
+  (`CONTROL_API_VERSION`, now 2), and `--version` prints both numbers. A new
+  control API major needs a new package version, at least a minor below 1.0.
+- Raising the Node.js minimum (`engines` in the manifest) and changing the
+  `playwright-core` version are visible to users. The build pins the exact
+  `playwright-core` of `package-lock.json`, so a dependency update reaches users
+  only with the next package version. When that version needs another Chromium
+  build, each user has to run `install-browser` again. Say so in the change that
+  raises the version.
+- A stable version gets the npm tag `latest`, a prerelease such as `0.2.0-rc.1`
+  gets `next`. A stable version must be higher than every published stable one.
+- A published version number can never be used again.
+- Publish only from a `main` commit whose own push CI succeeded and whose App and
+  API are live in production. The workflow builds whatever `main` is when it
+  starts and checks neither, so
+  [check that commit](hotfix-procedure.md#check-the-commit-to-build) immediately
+  before the `stage` run. For the first version, do it before the `check` run
+  whose tarball the owner publishes by hand.
+
+The pinned examples in the [package README](../scripts/mx/npm/README.md) name
+the manifest version, and a unit test compares them. The package's `gitHead`
+field records the source commit. The live version, its npm tag and its date are in
+the [npm package section](release-record.md#터미널-도구-npm-패키지) of the release
+record. The steps are in the
+[npm package procedure](hotfix-procedure.md#npm-package).
+
 ## Document dates
 
 Dates in ADRs, audits, policy pages, sitemap entries, and filenames record when

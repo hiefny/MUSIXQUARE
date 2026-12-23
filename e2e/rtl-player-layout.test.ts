@@ -335,6 +335,9 @@ test.describe('Playback controls in the authored application layout', () => {
             `Video ${dimension} no longer follows the playback stage`,
           ).toBeLessThanOrEqual(0.75);
         }
+        // YouTube asks for an embedded player of at least 200 by 200 pixels.
+        expect(videoFrame!.width).toBeGreaterThanOrEqual(200);
+        expect(videoFrame!.height).toBeGreaterThanOrEqual(200);
         for (const selector of Object.keys(audioRails)) {
           for (const dimension of ['x', 'y', 'width', 'height'] as const) {
             expect(

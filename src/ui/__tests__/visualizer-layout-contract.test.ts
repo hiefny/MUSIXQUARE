@@ -21,7 +21,7 @@ describe('visualizer layout contract', () => {
       /class="playback-stage"[\s\S]*?class="vinyl-wrapper"[\s\S]*?class="video-wrapper"/u,
     );
     expect(stylesheet).toMatch(
-      /\.playback-stage\s*\{[\s\S]*?max-width:\s*600px;[\s\S]*?min-height:\s*0;[\s\S]*?aspect-ratio:\s*16\s*\/\s*9;[\s\S]*?contain:\s*size;[\s\S]*?flex-shrink:\s*0;/u,
+      /\.playback-stage\s*\{[\s\S]*?max-width:\s*600px;[\s\S]*?min-height:\s*200px;[\s\S]*?aspect-ratio:\s*16\s*\/\s*9;[\s\S]*?contain:\s*size;[\s\S]*?flex-shrink:\s*0;/u,
     );
     expect(stylesheet).toMatch(
       /\.video-wrapper\s*\{[\s\S]*?width:\s*100%;[\s\S]*?height:\s*100%;[\s\S]*?border-radius:\s*16px;[\s\S]*?position:\s*absolute;/u,
@@ -127,6 +127,24 @@ describe('visualizer layout contract', () => {
     expect({ barAboveNav, barHeight }).toEqual({ barAboveNav: 14, barHeight: 70 });
     expect(toastOffset - barAboveNav - barHeight).toBe(16);
     expect(toastClearance).toBe(16);
+  });
+
+  it('keeps the shared stage at least 200px high in every layout', () => {
+    // YouTube asks for an embedded player of at least 200 by 200 pixels.
+    const stageRules = [stylesheet, desktopStylesheet].flatMap((css) =>
+      [...css.matchAll(/(?:^|\n)\s*\.playback-stage\s*\{([^}]*)\}/gu)].map((match) => match[1]!),
+    );
+    expect(stageRules).toHaveLength(5);
+    expect(stageRules[0]).toMatch(/(?:^|\n)\s*min-height:\s*200px;/u);
+    // Without this a short landscape screen squeezes the stage to that floor.
+    expect(stageRules[0]).toMatch(/(?:^|\n)\s*flex-shrink:\s*0;/u);
+    // The floor holds for both engines, so no layout may restate the height.
+    for (const rule of stageRules.slice(1)) {
+      expect(rule).not.toMatch(
+        /(?:^|\n)\s*(?:(?:min-|max-)?(?:height|block-size)|aspect-ratio)\s*:/u,
+      );
+    }
+    expect(stylesheet).not.toMatch(/mode-youtube[^{}]*\.playback-stage/u);
   });
 
   it('centers both visualizer modes inside the shared stage without sizing the stage', () => {

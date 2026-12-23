@@ -226,15 +226,15 @@ describe('filled UI brand colors', () => {
     }
   });
 
-  it('keeps standalone primary fallbacks on the brand blue', async () => {
+  it('keeps the brand blue fallback in CSS and out of the YouTube play prompt', async () => {
     const [css, youtubeIframe] = await Promise.all([
       readFile('css/style.css', 'utf8'),
       readFile('src/youtube/iframe.ts', 'utf8'),
     ]);
 
     expect(css).toContain('var(--primary-filled, #3b82f6)');
-    expect(youtubeIframe).toContain('var(--primary-filled, #3b82f6)');
-    expect(`${css}\n${youtubeIframe}`).not.toContain('var(--primary-filled, #2563eb)');
+    expect(css).not.toContain('var(--primary-filled, #2563eb)');
+    expect(youtubeIframe).not.toContain('var(--primary-filled');
   });
 
   it('keeps the final demo step on the established translucent active surface', async () => {

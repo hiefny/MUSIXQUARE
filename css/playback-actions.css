@@ -146,10 +146,9 @@
   .play-action-buttons
     :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
-    ):active {
+    ):is(:active, [data-touch-pressed]) {
     background: var(--play-action-surface-press);
     transform: scale(var(--press-scale));
-    box-shadow: none;
   }
 
   /* An unavailable button (aria-disabled, as a syncing Sync is too) keeps
@@ -285,7 +284,10 @@
   }
 
   .play-action-buttons[data-sharing='true']:not([data-hover-locked])
-    #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):is(
+      :active,
+      [data-touch-pressed]
+    ) {
     background: var(--play-action-stop-hover);
   }
 

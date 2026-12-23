@@ -245,9 +245,9 @@ export function initHoverPointer(): void {
   const markHoverInput = (event: PointerEvent): void => {
     if (isHoverInput(event)) setHoverPointer(true);
   };
-  // Some touch browsers delay :active until release. Mirror contact on media
-  // choices without taking pointer capture or changing scrolling and clicks.
-  let contact: { button: HTMLButtonElement; id: number } | null = null;
+  // Some touch browsers delay :active until release. Mirror button contact
+  // without taking pointer capture or changing scrolling and clicks.
+  let contact: { button: Element; id: number } | null = null;
   const releaseContact = (event: Event): void => {
     if (!contact || ('pointerId' in event && event.pointerId !== contact.id)) return;
     contact.button.removeAttribute('data-touch-pressed');
@@ -267,8 +267,8 @@ export function initHoverPointer(): void {
         setHoverPointer(false);
         if (event.isPrimary && event.target instanceof Element) {
           contact?.button.removeAttribute('data-touch-pressed');
-          const button = event.target.closest<HTMLButtonElement>(
-            '#media-source-overlay button.file-select-btn',
+          const button = event.target.closest(
+            'button, [role="button"], .graphic-speaker[data-role-mode]',
           );
           contact = button ? { button, id: event.pointerId } : null;
           button?.setAttribute('data-touch-pressed', '');

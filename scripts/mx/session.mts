@@ -48,10 +48,10 @@ function limitAfterEnd(warn: (sentence: string) => void) {
 }
 
 /**
- * A browser session that callers can use before it is open. The opening starts at once and
- * commands wait for it in order. After a failure each command rejects with the sentence that
- * `warn` received once. The same holds for the commands left when one gets no answer after the
- * end of the input.
+ * A browser session that callers can use before it is open. The opening begins once, at the
+ * first `start` or command, and commands wait for it in order. After a failure each command
+ * rejects with the sentence that `warn` received once. The same holds for the commands left
+ * when one gets no answer after the end of the input.
  */
 export function deferSession(
   open: (signal: AbortSignal) => Promise<BrowserSession>,
@@ -60,11 +60,12 @@ export function deferSession(
   const stop = new AbortController();
   const { run, inputEnded } = limitAfterEnd(warn);
   let settled = false;
-  const start = async (): Promise<BrowserSession | StartupError> => {
+  let session: Promise<BrowserSession | StartupError> | undefined;
+  const attempt = async (): Promise<BrowserSession | StartupError> => {
     try {
-      const session = await open(stop.signal);
-      if (!stop.signal.aborted) return session;
-      await session.close();
+      const opened = await open(stop.signal);
+      if (!stop.signal.aborted) return opened;
+      await opened.close();
     } catch (error) {
       if (!stop.signal.aborted) {
         const sentence = startupMessage(error);
@@ -74,11 +75,12 @@ export function deferSession(
     }
     return new StartupError('The input closed before the browser was ready.');
   };
-  const session = start().finally(() => (settled = true));
-  let last: Promise<unknown> = session;
+  const start = () => (session ??= attempt().finally(() => (settled = true)));
+  let last: Promise<unknown> | undefined;
   const invoke: Invoke = (name, params) => {
-    const result = last.then(async () => {
-      const opened = await session;
+    const opening = start();
+    const result = (last ?? opening).then(async () => {
+      const opened = await opening;
       if (opened instanceof StartupError) throw opened;
       return run(() => opened.invoke(name, params));
     });
@@ -87,12 +89,18 @@ export function deferSession(
   };
   return {
     invoke,
+    // A failed opening is a value here, so nothing is left to catch.
+    start: (): void => {
+      start().catch(() => {});
+    },
+    /** Also true before the start, because the message read next can be the one that starts. */
     opening: () => !settled,
     inputEnded,
     /** Runs the commands already taken first. An opening that none of them needs ends early. */
     close: async () => {
       inputEnded();
-      if (last === session) stop.abort();
+      if (!session) return;
+      if (!last) stop.abort();
       await last;
       const opened = await session;
       if (!(opened instanceof StartupError)) await opened.close();

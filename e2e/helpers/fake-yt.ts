@@ -43,6 +43,8 @@ export interface FakeYtOptions {
   hardMuteFails?: boolean;
   unmuteDelayMs?: number;
   loadedFraction?: number;
+  /** Refuse scripted playback and report it through onAutoplayBlocked. */
+  blockAutoplay?: boolean;
 }
 
 export interface FakeYtLogEntry {
@@ -103,7 +105,8 @@ const FAKE_YT_INIT = `
     hardMuteDelayMs: 0,
     hardMuteFails: false,
     unmuteDelayMs: 0,
-    loadedFraction: 1
+    loadedFraction: 1,
+    blockAutoplay: false
   }, window.__fakeYtConfig || {});
 
   var currentClick = null;
@@ -165,6 +168,14 @@ const FAKE_YT_INIT = `
   }
 
   function beginPlaying(player, delayMs, generation) {
+    if (config.blockAutoplay) {
+      applyState(player, -1, true);
+      setTimeout(function() {
+        if (player.__destroyed || !player.__events.onAutoplayBlocked) return;
+        player.__events.onAutoplayBlocked({ target: player });
+      }, finiteDelay(config.stateChangeDelayMs));
+      return;
+    }
     if (config.emitBuffering) applyState(player, 3, true);
     var start = function() {
       if (player.__destroyed || player.__transitionGeneration !== generation) return;

@@ -80,6 +80,19 @@ const withPlaywright = (code: string) =>
   );
 /** What a launch on Linux writes first. A started process runs on the platform of this computer. */
 const sandboxNotice = 'On Linux the browser runs without the Chromium sandbox.';
+const windowQuestion =
+  'Open a browser window too? YouTube plays only in a window that you can see. [Y/n] ';
+const windowlessNotice =
+  'No browser window: YouTube does not play on this computer. Start again with --headed to play it in a window.';
+const windowNotice = 'Keep the window visible while YouTube plays.';
+const windowlessRoomNotice =
+  'Without a window this room cannot play YouTube, and this tool cannot add local files. Start again with --headed to host.';
+const blockedNotice =
+  'A YouTube video was not played here, because this session has no window. If this session hosts the room, playback stopped for everyone.';
+const windowRequired =
+  'YouTube needs a browser window on the device that hosts the room. Start this tool again with --headed and create a new room.';
+/** Takes the rule of a session without a window, in the code of a stand-in page. */
+const takesRule = 'context: () => ({ route: async () => {} }),';
 const spawnTool = (
   launch: string[],
   { script = launcher, env = {} as NodeJS.ProcessEnv, imports = [withoutPlaywright] } = {},
@@ -527,7 +540,7 @@ describe('starting the tool', () => {
       const run = await startTool(launch, { env });
       expect(run).toMatchObject({ code: 0, errors: '' });
       expect(run.output).toContain('node scripts/mx.mts install-browser [--headed]');
-      expect(run.output).toMatch(/mx\.mts browser .*\[--headed\]/);
+      expect(run.output).toMatch(/mx\.mts browser .*\[--headed\|--headless\]/);
       // Only the double-quote-free form survives every shell.
       expect(run.output).not.toMatch(/'\{/);
     }
@@ -599,14 +612,14 @@ describe('starting the tool', () => {
 
   it('draws the logo on standard error before an interactive browser opens', async () => {
     const startWith = (env: NodeJS.ProcessEnv, ...streams: Stream[]) =>
-      startTool(['browser', '--url=http://localhost:3000/'], {
+      startTool(['browser', '--headless', '--url=http://localhost:3000/'], {
         env: { ...blockTerminal, ...env },
         input: 'status\nexit\n',
         imports: [
           terminals(...streams),
           withPlaywright(
             "export const chromium = { launch: async () => { console.error('Launching.'); return {" +
-              'newPage: async () => ({ goto: async () => ({ ok: () => true }),' +
+              `newPage: async () => ({ ${takesRule} goto: async () => ({ ok: () => true }),` +
               "waitForFunction: async () => {}, url: () => 'http://localhost:3000/'," +
               'isClosed: () => false, evaluate: async (_, { name }) =>' +
               '({ ok: true, command: name, data: {} }) }), close: async () => {} }; } };',
@@ -619,16 +632,20 @@ describe('starting the tool', () => {
     const [logo = '', rest = ''] = run.errors.split('Launching.');
     expect(logo).toMatch(drawn);
     expect(logo).not.toMatch(/mx\.mts|control API/);
-    expect(rest.trim()).toBe('MUSIXQUARE · try getCapabilities, room create, status or exit');
+    const hint = 'MUSIXQUARE · try getCapabilities, room create, status or exit';
+    expect(rest.trim().split(/\s*\n/)).toEqual([windowlessNotice, hint]);
     // Replies stay one JSON object per line, also when a person reads them.
     expect(run.output).toBe('{"ok":true,"command":"getState","data":{}}\n');
-    await expect(start('stdout', 'stderr')).resolves.toMatchObject({ errors: 'Launching.' });
+    const unattended = await start('stdout', 'stderr');
+    expect(unattended.errors.split(/\s*\n/)).toEqual(['Launching.', windowlessNotice]);
     const piped = await start('stdin', 'stdout');
     expect(piped.errors).not.toMatch(drawn);
     expect(piped.output).toBe(run.output);
     // The hint already names the tool where the artwork cannot be drawn.
     const plain = await startWith({ TERM: 'dumb' }, 'stdin', 'stdout', 'stderr');
-    expect(plain.errors.replace(/\s+/g, ' ')).toBe('Launching. ' + rest.trim());
+    expect(plain.errors.replace(/\s+/g, ' ')).toBe(
+      ['Launching.', windowlessNotice, hint].join(' '),
+    );
   });
 
   it('draws nothing for MCP, one command, the version or a refused option', async () => {
@@ -684,6 +701,11 @@ describe('starting the tool', () => {
       [['mcp', '--browser', '--url=nowhere'], 'Use the MUSIXQUARE app or a loopback preview.'],
       [['mcp', '--headed'], 'Only the isolated browser accepts --headed.'],
       [['queue.add', video, '--headed'], 'Only the isolated browser accepts --headed.'],
+      [['mcp', '--headless'], 'Only the isolated browser accepts --headless.'],
+      [['queue.add', video, '--headless'], 'Only the isolated browser accepts --headless.'],
+      [['browser', '--headed', '--headless'], 'Use --headed or --headless, not both.'],
+      [['mcp', '--browser', '--headless', '--headed'], 'Use --headed or --headless, not both.'],
+      [['browser', '--headless=yes'], 'Use --headless without a value.'],
       [['browser', '--headed=yes'], 'Use --headed without a value.'],
       [['mcp', '--browser', '--headed='], 'Use --headed without a value.'],
       [
@@ -692,6 +714,7 @@ describe('starting the tool', () => {
       ],
       [['install-browser', 'firefox'], 'install-browser accepts only --headed.'],
       [['install-browser', '--headed', 'firefox'], 'install-browser accepts only --headed.'],
+      [['install-browser', '--headless'], 'install-browser accepts only --headed.'],
       [['install-browser', '--headed=yes'], 'Use --headed without a value.'],
     ] as const) {
       await expect(startTool([...launch], { input })).resolves.toEqual({
@@ -710,6 +733,8 @@ describe('starting the tool', () => {
       [['mcp', '--browser', '--channel=chrome', '--channel=msedge'], 'Supply --channel once.'],
       [['browser', '--headed', '--headed'], 'Supply --headed once.'],
       [['mcp', '--browser', '--headed', '--headed=yes'], 'Supply --headed once.'],
+      [['browser', '--headless', '--headless'], 'Supply --headless once.'],
+      [['mcp', '--browser', '--headless', '--headless'], 'Supply --headless once.'],
       [['install-browser', '--headed', '--headed'], 'Supply --headed once.'],
     ] as const) {
       await expect(startTool([...launch])).resolves.toEqual({ code: 1, output: '', errors });
@@ -732,7 +757,8 @@ describe('starting the tool', () => {
       [['mcp', '--browser', url, '--channel=msedge', '--headed'], 'msedge in a window'],
     ] as const) {
       const tool = spawnTool([...launch], { imports });
-      tool.stdin.end();
+      // The plain command opens the browser by itself, an MCP session at its first request.
+      tool.stdin.end(launch[0] === 'mcp' ? JSON.stringify(call('getState')) + '\n' : '');
       await tool.closed;
       expect(tool.text.errors.split('\n')[0]?.trim()).toBe('Channel ' + channel);
       // Each launch names the missing sandbox once, and only where it is really off.
@@ -747,14 +773,14 @@ describe('starting the tool', () => {
         withPlaywright(
           'const running = setInterval(() => {}, 1000); let stop = () => {};' +
             'export const chromium = { launch: async () => ({' +
-            'newPage: async () => ({ goto: () => new Promise((_, reject) => {' +
+            `newPage: async () => ({ ${takesRule} goto: () => new Promise((_, reject) => {` +
             "console.error('Loading.'); stop = reject; }) })," +
             "close: async () => { clearInterval(running); stop(new Error('Closed.'));" +
             "console.error('Browser closed.'); } }) };",
         ),
       ],
     });
-    tool.stdin.write(JSON.stringify(request('ping', { _meta: metadata })) + '\n');
+    tool.stdin.write(JSON.stringify(request('tools/list', { _meta: metadata })) + '\n');
     await vi.waitFor(() => expect(tool.text.errors).toContain('Loading.'), 10_000);
     await vi.waitFor(() => expect(tool.text.output).toContain('"id":1'), 10_000);
     expect(tool.text.errors).not.toContain('Browser closed.');
@@ -762,6 +788,122 @@ describe('starting the tool', () => {
     await expect(tool.closed).resolves.toBe(0);
     expect(tool.text.errors).toContain('Browser closed.');
     expect(tool.text.errors).not.toContain('could not');
+  });
+
+  /**
+   * An MCP process whose stand-in browser prints a line for each launch. The launch goes on
+   * until the input has ended, unless it fails at once.
+   */
+  const startCounted = (fails = false) => {
+    const tool = spawnTool(['mcp', '--browser', '--url=http://localhost:3000/'], {
+      imports: [
+        withPlaywright(
+          "import { once } from 'node:events'; import { setTimeout } from 'node:timers/promises';" +
+            "export const chromium = { launch: async () => { console.error('Launched.');" +
+            (fails ? "throw new Error('No browser here.');" : '') +
+            "if (!process.stdin.readableEnded) await once(process.stdin, 'end');" +
+            "await setTimeout(50); return { close: async () => console.error('Browser closed.') }; } };",
+        ),
+      ],
+    });
+    return {
+      ...tool,
+      lines: () => tool.text.errors.split(/\s*\n/).filter(Boolean),
+      /** Sends one request and waits for its reply. */
+      ask: async (id: number, message: object) => {
+        tool.stdin.write(JSON.stringify({ ...message, id }) + '\n');
+        await vi.waitFor(() => expect(tool.text.output).toContain(`"id":${id},`), 10_000);
+        const line = tool.text.output.split('\n').find((text) => text.includes(`"id":${id},`));
+        return JSON.parse(line ?? '') as { result?: Record<string, unknown> };
+      },
+      /** Leaves a launch that has begun the time to print its line. */
+      expectNoLaunch: async () => {
+        await new Promise((done) => setTimeout(done, 600));
+        expect(tool.text.raw).toBe('');
+      },
+    };
+  };
+  const discover = request('server/discover', { _meta: metadata });
+  const listTools = request('tools/list', { _meta: metadata });
+  const initialize = request('initialize', {
+    protocolVersion: '2025-11-25',
+    clientInfo,
+    capabilities: {},
+  });
+
+  it('starts no browser for a process that is only asked what it supports', async () => {
+    const tool = startCounted();
+    for (const id of [1, 2])
+      expect(await tool.ask(id, discover)).toMatchObject({
+        result: { supportedVersions: ['2026-07-28', '2025-11-25'] },
+      });
+    await tool.expectNoLaunch();
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.text.raw).toBe('');
+    // The same holds for an input that ends right behind the request, and for an empty one.
+    for (const input of [JSON.stringify(discover) + '\n', '']) {
+      const piped = startCounted();
+      piped.stdin.end(input);
+      await expect(piped.closed).resolves.toBe(0);
+      expect(piped.text.raw).toBe('');
+      expect(piped.text.output.split('\n')).toHaveLength(input ? 2 : 1);
+    }
+  });
+
+  it('starts the browser once for the tool list and answers without waiting for it', async () => {
+    const tool = startCounted();
+    await tool.ask(1, discover);
+    await tool.expectNoLaunch();
+    // The launch ends only after the input, so these replies cannot have waited for it.
+    expect((await tool.ask(2, listTools)).result).toHaveProperty('tools');
+    await vi.waitFor(() => expect(tool.lines()).toEqual(['Launched.']), 10_000);
+    expect((await tool.ask(3, listTools)).result).toHaveProperty('tools');
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.lines()).toEqual(['Launched.', 'Browser closed.']);
+  });
+
+  it('starts the browser at initialize, before any other request', async () => {
+    const tool = startCounted();
+    await tool.expectNoLaunch();
+    expect((await tool.ask(1, initialize)).result).toHaveProperty('serverInfo');
+    await vi.waitFor(() => expect(tool.lines()).toEqual(['Launched.']), 10_000);
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.lines()).toEqual(['Launched.', 'Browser closed.']);
+  });
+
+  it('gives the calls the reason of a launch that fails after discovery', async () => {
+    const tool = startCounted(true);
+    await tool.ask(1, discover);
+    await tool.expectNoLaunch();
+    const replies = [await tool.ask(2, call('room.get')), await tool.ask(3, call('queue.get'))];
+    const [launched, sentence, ...more] = tool.lines();
+    expect([launched, more]).toEqual(['Launched.', []]);
+    expect(sentence).toMatch(/^The browser could not start\. /);
+    const refused = { isError: true, content: [{ type: 'text', text: sentence }] };
+    expect(replies).toMatchObject([{ result: refused }, { result: refused }]);
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(1);
+    expect(tool.lines()).toEqual(['Launched.', sentence]);
+  });
+
+  it('opens one browser for a client that asks a first process only what it supports', async () => {
+    const probe = startCounted();
+    await probe.ask(1, discover);
+    await probe.expectNoLaunch();
+    probe.stdin.end();
+    await probe.closed;
+    const session = startCounted();
+    await session.ask(1, discover);
+    await session.ask(2, listTools);
+    session.stdin.write(JSON.stringify({ ...call('room.get'), id: 3 }) + '\n');
+    await vi.waitFor(() => expect(session.lines()).toContain('Launched.'), 10_000);
+    session.stdin.end();
+    await session.closed;
+    const launches = [...probe.lines(), ...session.lines()].filter((line) => line === 'Launched.');
+    expect(launches).toHaveLength(1);
   });
 
   /** Pipes two calls in one go to a browser whose launch goes on after the end of the input. */
@@ -792,7 +934,7 @@ describe('starting the tool', () => {
 
   it('runs the calls received before the input ended, then closes the browser', async () => {
     const { code, errors, replies } = await pipeCalls(
-      'return { newPage: async () => ({ goto: async () => ({ ok: () => true }),' +
+      `return { newPage: async () => ({ ${takesRule} goto: async () => ({ ok: () => true }),` +
         "waitForFunction: async () => {}, url: () => 'http://localhost:3000/'," +
         'isClosed: () => false, evaluate: async (_, { name }) => {' +
         "console.error('Ran ' + name); return { ok: true, command: name, data: {} }; } })," +
@@ -832,6 +974,7 @@ describe('starting the tool', () => {
         withPlaywright(
           'const running = setInterval(() => {}, 1000);' +
             'export const chromium = { launch: async () => ({ newPage: async () => ({' +
+            takesRule +
             'goto: async () => ({ ok: () => true }), waitForFunction: async () => {},' +
             "url: () => 'http://localhost:3000/', isClosed: () => false," +
             "evaluate: (_, { name }) => { console.error('Ran ' + name);" +
@@ -866,6 +1009,7 @@ describe('starting the tool', () => {
       { id: 4, result: {} },
     ]);
     expect(tool.text.errors.trim().split(/\s*\n/)).toEqual([
+      windowlessNotice,
       'Ran room.get',
       'Ran queue.get',
       unanswered,
@@ -891,6 +1035,7 @@ describe('starting the tool', () => {
       stuck,
     ]);
     expect(tool.text.errors.trim().split(/\s*\n/)).toEqual([
+      windowlessNotice,
       'Ran room.get',
       'Ran queue.get',
       unanswered,
@@ -903,7 +1048,18 @@ describe('starting the tool', () => {
     tool.stdin.write('room get\nexit\nplayback get\n');
     await expect(tool.closed).resolves.toBe(0);
     expect(tool.text.output).toBe('{"ok":true,"command":"room.get","data":{}}\n');
-    expect(tool.text.errors.trim().split(/\s*\n/)).toEqual(['Ran room.get', 'Browser closed.']);
+    expect(tool.text.errors.trim().split(/\s*\n/)).toEqual([
+      windowlessNotice,
+      'Ran room.get',
+      'Browser closed.',
+    ]);
+  });
+
+  it('closes the browser of the plain command when no command came', async () => {
+    const tool = startStuck(['browser']);
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.text.errors.trim().split(/\s*\n/)).toEqual([windowlessNotice, 'Browser closed.']);
   });
 
   it('ends on each signal with no word about a closed window', async () => {
@@ -916,10 +1072,13 @@ describe('starting the tool', () => {
     ] as const)
       for (const loading of [false, true]) {
         const tool = start(loading ? ['mcp', '--browser'] : ['browser'], signal, loading);
-        if (!loading) tool.stdin.write('status\n');
+        tool.stdin.write(loading ? JSON.stringify(call('getState')) + '\n' : 'status\n');
         // The input stays open: the signal alone ends the process.
         await expect(tool.closed).resolves.toBe(code);
-        expect(tool.text.errors.trim(), signal).toBe('Exit.');
+        // The page is still loading in the second case, so the session has not started.
+        expect(tool.text.errors.trim().split(/\s*\n/), signal).toEqual(
+          loading ? ['Exit.'] : [windowNotice, 'Exit.'],
+        );
         expect(tool.text.output).toBe('');
       }
   });
@@ -983,12 +1142,280 @@ describe('starting the tool', () => {
       await vi.waitFor(() => expect(tool.text.output).toContain(gone), 10_000);
       tool.stdin.end();
       await expect(tool.closed).resolves.toBe(0);
-      expect(tool.text.errors.trim()).toBe(
+      expect(tool.text.errors.trim().split(/\s*\n/)).toEqual([
+        windowNotice,
         'The browser window was closed. Start this tool again to continue.',
-      );
+      ]);
       // The notice stays off standard output: one line per request.
       expect(tool.text.output.trim().split('\n')).toHaveLength(2);
     }
+  });
+
+  const app = '--url=http://localhost:3000/';
+  /** What a page answers to room.get. A windowed page has no context: nothing may ask for it. */
+  const room = (role: string, kind: string) => JSON.stringify({ role, kind, status: 'connected' });
+  /**
+   * A stand-in browser that prints its launch, the rule, the opened page and each command.
+   * A playback.get makes the page ask twice for what the rule holds back, and the page refuses
+   * the one command named last.
+   */
+  const playerBrowser = (state = room('host', 'standard'), rule = '', refused = '') =>
+    withPlaywright(
+      'const running = setInterval(() => {}, 1000); let abort;' +
+        "const ask = () => abort({ abort: async () => console.error('Aborted.') });" +
+        'export const chromium = { launch: async ({ headless }) => {' +
+        "console.error(headless ? 'Launched.' : 'Launched in a window.');" +
+        'return { newPage: async () => ({ ...(headless ? { context: () => ({' +
+        "route: async (_, handler) => { console.error('Rule set.'); abort = handler;" +
+        rule +
+        "} }) } : { once() {}, off() {} }), goto: async () => { console.error('Opened.');" +
+        'return { ok: () => true }; }, waitForFunction: async () => {}, isClosed: () => false,' +
+        "url: () => 'http://localhost:3000/', evaluate: async (_, { name }) => {" +
+        "console.error('Ran ' + name); if (name === 'playback.get') { await ask(); await ask(); }" +
+        `if (name === '${refused}') return { ok: false, error: { code: 'FORBIDDEN',` +
+        "message: 'Refused.', retryable: false } };" +
+        `return { ok: true, command: name, data: name === 'room.get' ? ${state} : {} }; } }),` +
+        'close: async () => clearInterval(running) }; } };',
+    );
+  const atTerminal = (launch: string[], ...streams: Stream[]) => ({
+    launch: [...launch, app],
+    env: { TERM: 'dumb' },
+    imports: [playerBrowser(), terminals(...streams)],
+  });
+  const askTool = (input: string, launch = ['browser'], ...streams: Stream[]) => {
+    const { launch: argv, ...options } = atTerminal(
+      launch,
+      ...(streams.length > 0 ? streams : (['stdin', 'stderr'] as const)),
+    );
+    return startTool(argv, { ...options, input });
+  };
+  const hint = 'MUSIXQUARE · try getCapabilities, room create, status or exit';
+  const printed = (errors: string) => errors.split(/\s*\n/).filter(Boolean);
+
+  it('asks a person at a terminal once whether to open a window', async () => {
+    for (const [answer, launched, notice] of [
+      ['', 'Launched in a window.', windowNotice],
+      ['y', 'Launched in a window.', windowNotice],
+      [' YES \r', 'Launched in a window.', windowNotice],
+      ['n', 'Launched.', windowlessNotice],
+      ['No', 'Launched.', windowlessNotice],
+    ] as const) {
+      const run = await askTool(answer + '\nstatus\nexit\n');
+      expect(run.code, run.errors).toBe(0);
+      expect(run.errors.split(windowQuestion), answer).toHaveLength(2);
+      // The terminal itself ends the line of the question when the person presses Enter.
+      expect(printed(run.errors.replace(windowQuestion, ''))).toEqual([
+        launched,
+        ...(launched === 'Launched.' ? ['Rule set.'] : []),
+        'Opened.',
+        notice,
+        hint,
+        'Ran getState',
+      ]);
+      expect(run.output).toBe('{"ok":true,"command":"getState","data":{}}\n');
+    }
+  });
+
+  it('repeats the question until an answer and takes no command before it', async () => {
+    const run = await askTool('room create\nyess\n{"command":"status"}\nn\nstatus\nexit\n');
+    expect(run.code, run.errors).toBe(0);
+    expect(run.errors.split(windowQuestion)).toHaveLength(5);
+    expect(run.errors.match(/Ran .*/g)).toEqual(['Ran getState']);
+    expect(run.output).toBe('{"ok":true,"command":"getState","data":{}}\n');
+
+    const { launch: argv, ...options } = atTerminal(['browser'], 'stdin', 'stderr');
+    const tool = spawnTool(argv, options);
+    await vi.waitFor(() => expect(tool.text.errors).toContain(windowQuestion), 10_000);
+    await new Promise((done) => setTimeout(done, 600));
+    expect(tool.text.errors).toBe(windowQuestion);
+    tool.stdin.end('n\nstatus');
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.text.output).toContain('getState');
+  });
+
+  it('ends without a browser when the input ends at the question', async () => {
+    for (const input of ['', 'perhaps\n', 'perhaps']) {
+      const run = await askTool(input);
+      expect(run).toMatchObject({ code: 0, output: '' });
+      expect(run.errors.replaceAll(windowQuestion.trim(), '').trim(), input).toBe('');
+    }
+  });
+
+  it('ends with 130 at an interrupt during the question', async () => {
+    // Windows delivers no signal to a child process, so there the event stands in for it.
+    const interrupt = preload(
+      'const write = process.stderr.write.bind(process.stderr); process.stderr.write = (text, ...rest) => {' +
+        "if (String(text).includes('[Y/n]')) setImmediate(() => process.platform === 'win32' ?" +
+        "process.emit('SIGINT', 'SIGINT') : process.kill(process.pid, 'SIGINT'));" +
+        'return write(text, ...rest); };',
+    );
+    const { launch: argv, ...options } = atTerminal(['browser'], 'stdin', 'stderr');
+    const tool = spawnTool(argv, { ...options, imports: [...options.imports, interrupt] });
+    await expect(tool.closed).resolves.toBe(130);
+    expect(tool.text.errors).toBe(windowQuestion);
+  });
+
+  it('ends after a failed start although the terminal stays open', async () => {
+    for (const [answer, sentence] of [
+      ['y', /window is not installed\. Run ".* install-browser --headed" once, or add --channel=/],
+      ['n', /Chromium for this version is not installed\. Run ".* install-browser" once/],
+    ] as const) {
+      const failing = withPlaywright(
+        'export const chromium = { launch: async () => { throw new Error("Executable doesn\'t exist"); } };',
+      );
+      const tool = spawnTool(['browser', app], {
+        env: { TERM: 'dumb' },
+        imports: [failing, terminals('stdin', 'stderr')],
+      });
+      tool.stdin.write(answer + '\n');
+      await expect(tool.closed).resolves.toBe(1);
+      expect(tool.text.errors).toMatch(sentence);
+    }
+  });
+
+  it('asks nothing without both terminals, with either option or for MCP', async () => {
+    const list = JSON.stringify(listTools) + '\n';
+    const all: Stream[] = ['stdin', 'stdout', 'stderr'];
+    for (const [launch, streams, input, launched] of [
+      [['browser'], ['stdin', 'stdout'], 'status\n', 'Launched.'],
+      [['browser'], ['stdout', 'stderr'], 'status\n', 'Launched.'],
+      [['browser', '--headed'], all, 'status\n', 'Launched in a window.'],
+      [['browser', '--headless'], all, 'status\n', 'Launched.'],
+      [['mcp', '--browser'], all, list + JSON.stringify(call('getState')) + '\n', 'Launched.'],
+      [
+        ['mcp', '--browser', '--headed'],
+        all,
+        JSON.stringify(call('getState')) + '\n',
+        'Launched in a window.',
+      ],
+      [
+        ['mcp', '--browser', '--headless'],
+        all,
+        JSON.stringify(call('getState')) + '\n',
+        'Launched.',
+      ],
+    ] as const) {
+      const run = await askTool(input, [...launch], ...streams);
+      expect(run.code, run.errors).toBe(0);
+      expect(run.errors, launch.join(' ')).not.toContain('[Y/n]');
+      expect(printed(run.errors)[0]).toBe(launched);
+    }
+  });
+
+  it('sets the rule before the app opens, without a window alone, and says which it is', async () => {
+    for (const command of [['browser'], ['mcp', '--browser']])
+      for (const channel of [[], ['--channel=chrome']])
+        for (const headed of [false, true]) {
+          const launch = [...command, ...channel, ...(headed ? ['--headed'] : []), app];
+          const run = await startTool(launch, {
+            imports: [playerBrowser()],
+            input: command[0] === 'mcp' ? JSON.stringify(call('getState')) + '\n' : 'status\n',
+          });
+          expect(run.code, run.errors).toBe(0);
+          expect(printed(run.errors), launch.join(' ')).toEqual([
+            ...(headed
+              ? ['Launched in a window.', 'Opened.', windowNotice]
+              : ['Launched.', 'Rule set.', 'Opened.', windowlessNotice]),
+            'Ran getState',
+          ]);
+          expect(run.output.trim().split('\n')).toHaveLength(1);
+        }
+  });
+
+  it('does not open the app when the rule cannot be set', async () => {
+    const sentence =
+      'The browser could not be kept from loading the YouTube player, so the session did not start.';
+    const imports = [playerBrowser(undefined, "throw new Error('No rule " + apiKey + "');")];
+    const run = await startTool(['browser', app], { imports, input: 'status\n' });
+    expect(run).toMatchObject({ code: 1, output: '' });
+    expect(printed(run.errors)).toEqual(['Launched.', 'Rule set.', sentence]);
+    const mcp = await startTool(['mcp', '--browser', app], {
+      imports,
+      input: JSON.stringify(call('getState')) + '\n',
+    });
+    expect(mcp.code).toBe(1);
+    expect(printed(mcp.errors)).toEqual(['Launched.', 'Rule set.', sentence]);
+    expect(JSON.parse(mcp.output)).toMatchObject({
+      result: { isError: true, content: [{ type: 'text', text: sentence }] },
+    });
+  });
+
+  it('says once on standard error that a video was not played here', async () => {
+    const run = await startTool(['browser', app], {
+      imports: [playerBrowser()],
+      input: 'playback get\nplayback get\n',
+    });
+    expect(run.code, run.errors).toBe(0);
+    expect(run.errors.match(/Aborted\./g)).toHaveLength(4);
+    expect(printed(run.errors).filter((line) => line === blockedNotice)).toHaveLength(1);
+    expect(run.output).toBe('{"ok":true,"command":"playback.get","data":{}}\n'.repeat(2));
+  });
+
+  it('refuses a video in a Standard room that it hosts without a window', async () => {
+    const refusal = {
+      ok: false,
+      error: { code: 'WINDOW_REQUIRED', message: windowRequired, retryable: false },
+    };
+    const input = 'room create\nqueue add ' + video + '\n';
+    const run = await startTool(['browser', app], { imports: [playerBrowser()], input });
+    expect(run.code, run.errors).toBe(0);
+    expect(run.errors).not.toContain('Ran queue.add');
+    expect(printed(run.errors).filter((line) => line === windowlessRoomNotice)).toHaveLength(1);
+    const [created, refused] = run.output.trim().split('\n');
+    expect(JSON.parse(created!)).toMatchObject({ ok: true, command: 'room.create' });
+    expect(JSON.parse(refused!)).toEqual(refusal);
+
+    const mcp = await startTool(['mcp', '--browser', '--allow=queue.add', app], {
+      imports: [playerBrowser()],
+      input: JSON.stringify(call('queue.add', { url: video })) + '\n',
+    });
+    expect(mcp.errors).not.toContain('Ran queue.add');
+    const { result } = JSON.parse(mcp.output) as {
+      result: { isError: boolean; content: { text: string }[]; structuredContent: unknown };
+    };
+    expect(result).toMatchObject({ isError: true, structuredContent: refusal });
+    expect(result.content[0]!.text).toContain(windowRequired);
+  });
+
+  it('leaves the video of a guest, a PRO participant and a session with a window alone', async () => {
+    for (const [state, more] of [
+      [room('guest', 'standard'), []],
+      [room('host', 'pro'), []],
+      [room('member', 'pro'), []],
+      [room('host', 'standard'), ['--headed']],
+    ] as const) {
+      const run = await startTool(['browser', ...more, app], {
+        imports: [playerBrowser(state)],
+        input: 'room create\nqueue add ' + video + '\n',
+      });
+      expect(run.code, run.errors).toBe(0);
+      expect(run.errors, state).toContain('Ran queue.add');
+      expect(run.output).not.toContain('WINDOW_REQUIRED');
+      expect(run.errors.includes(windowlessRoomNotice)).toBe(more.length === 0);
+    }
+  });
+
+  it('says nothing about the room when the page did not create it', async () => {
+    const run = await startTool(['browser', app], {
+      imports: [playerBrowser(undefined, '', 'room.create')],
+      input: 'room create\n',
+    });
+    expect(run.errors).toContain('Ran room.create');
+    expect(run.errors).not.toContain(windowlessRoomNotice);
+    expect(JSON.parse(run.output)).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+  });
+
+  it('shows a video in the help only where a window opens', async () => {
+    const { output } = await startTool(['--help']);
+    const forms = output.split(/\n\n/);
+    const browser = forms.filter((form) => /mx\.mts browser/.test(form));
+    expect(browser).toHaveLength(2);
+    for (const form of browser)
+      expect(form.includes('youtu.be'), form).toBe(/mx\.mts browser --headed\n/.test(form));
+    expect(output).toContain('YouTube plays only with a window.');
+    const mcp = forms.find((form) => form.includes('mcp [--browser]'));
+    expect(mcp).toContain('--url, --channel, --headed and --headless');
+    expect(mcp).toContain('YouTube plays there only with --headed.');
   });
 
   it('sends nothing for JSON that arrived inside literal quotes', async () => {
@@ -1150,6 +1577,7 @@ describe('isolated browser session', () => {
         events.emit('close');
       };
       const page = Object.assign(events, {
+        context: () => ({ route: async () => {} }),
         goto: async () => ({ ok: () => true }),
         waitForFunction: async () => {},
         waitForEvent: (name: string, { timeout }: { timeout: number }) =>
@@ -1187,7 +1615,7 @@ describe('isolated browser session', () => {
       byHand.closeWindow();
       await expect(session.invoke('room.get')).resolves.toMatchObject(gone);
       await session.close();
-      expect(printed).toEqual([[closedText]]);
+      expect(printed).toEqual([[windowNotice], [closedText]]);
 
       openPage();
       await (await openBrowserSession(address, { headed: true })).close();
@@ -1196,7 +1624,7 @@ describe('isolated browser session', () => {
       const windowless = await openBrowserSession(address);
       hidden.closeWindow();
       await windowless.close();
-      expect(printed).toHaveLength(1);
+      expect(printed.slice(2)).toEqual([[windowNotice], [windowlessNotice]]);
     });
 
     it('ends the process on a signal from before the launch until the browser is closed', async () => {
@@ -1258,6 +1686,19 @@ describe('isolated browser session', () => {
       await expect(openBrowserSession(address, { headed: true })).rejects.toThrow(closedText);
     });
 
+    it('sends no video to a page that cannot say whose room it is', async () => {
+      stderrCalls();
+      const evaluate = vi.fn(async () => failure('NOT_READY', 'From the page.'));
+      openPage({ evaluate });
+      const session = await openBrowserSession(address);
+      await expect(session.invoke('queue.add', { url: video })).resolves.toMatchObject({
+        ok: false,
+        error: { message: 'From the page.' },
+      });
+      expect(evaluate).toHaveBeenCalledOnce();
+      await session.close();
+    });
+
     it('sends commands to the app alone and goes on when the window returns to it', async () => {
       const evaluate = vi.fn(async () => ({ ok: true, command: 'room.get', data: {} }));
       const { state } = openPage({ evaluate });
@@ -1271,10 +1712,73 @@ describe('isolated browser session', () => {
     });
   });
 
+  it('holds back the hosts of the YouTube player and nothing else', async () => {
+    const route = vi.fn(async (..._: unknown[]) => {});
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => stderr.mockRestore());
+    launch.mockResolvedValueOnce({
+      newPage: async () => ({
+        context: () => ({ route }),
+        goto: async () => ({ ok: () => true }),
+        waitForFunction: async () => {},
+        url: () => address,
+      }),
+      close: async () => {},
+    });
+    await (await openBrowserSession(address)).close();
+    expect(route).toHaveBeenCalledOnce();
+    const [held, abort] = route.mock.calls[0] as unknown as [
+      (url: URL) => boolean,
+      (route: { abort: () => Promise<void> }) => Promise<void>,
+    ];
+    for (const url of [
+      'https://www.youtube.com/iframe_api',
+      'https://www.youtube.com/embed/' + video,
+      'https://www.youtube.com/oembed/',
+      'https://www.youtube.com/oembed2',
+      'https://www.youtube.com:8443/oembed',
+      'http://www.youtube.com/oembed',
+      'https://youtube.com/oembed',
+      'https://m.youtube.com/oembed',
+      'https://WWW.YouTube.com/iframe_api',
+      'https://www.youtube.com./iframe_api',
+      'https://youtube.com/watch?v=' + video,
+      'https://a.b.youtube.com/',
+      'https://youtube-nocookie.com/',
+      'https://www.youtube-nocookie.com/embed/' + video,
+      'https://youtu.be/' + video,
+      'https://googlevideo.com/',
+      'https://r1---sn-a.googlevideo.com/videoplayback',
+      'https://s.ytimg.com/yts/player.js',
+      'http://img.youtube.com/vi/' + video + '/0.jpg',
+    ])
+      expect(held(new URL(url)), url).toBe(true);
+    for (const url of [
+      'https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fyoutu.be%2F' + video,
+      'https://i.ytimg.com/vi/' + video + '/hqdefault.jpg',
+      'https://img.youtube.com/vi/' + video + '/0.jpg',
+      'https://notyoutube.com/iframe_api',
+      'https://youtube.com.example/iframe_api',
+      'https://notyoutu.be/',
+      'https://notgooglevideo.com/',
+      'https://xs.ytimg.com/',
+      'https://example.org/www.youtube.com/iframe_api',
+      'https://example.org/?url=https://www.youtube.com/iframe_api',
+      'https://musixquare.com/',
+      address,
+    ])
+      expect(held(new URL(url)), url).toBe(false);
+    // A page that closes takes its requests along, and the abort then has nothing left to do.
+    await expect(abort({ abort: () => Promise.reject(new Error('Closed.')) })).resolves.toBe(
+      undefined,
+    );
+  });
+
   it('tells an address that does not open from an app without this API version', async () => {
     const opened = { ok: () => true };
     const timeout = Object.assign(new Error('Timeout. ' + secret), { name: 'TimeoutError' });
     const page = (over: object) => ({
+      context: () => ({ route: async () => {} }),
       goto: async () => opened,
       waitForFunction: async () => {},
       url: () => address,
@@ -1314,7 +1818,8 @@ describe('isolated browser session', () => {
     let fail = (_: Error) => {};
     const goto = vi.fn(() => new Promise((_, reject) => (fail = reject)));
     const close = vi.fn(async () => fail(new Error('Closed.')));
-    const browser = { newPage: async () => ({ goto, url: () => address }), close };
+    const context = () => ({ route: async () => {} });
+    const browser = { newPage: async () => ({ context, goto, url: () => address }), close };
     launch.mockResolvedValue(browser);
     const loading = openBrowserSession(address, { signal: stop.signal });
     await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());
@@ -1333,6 +1838,7 @@ describe('isolated browser session', () => {
     const stop = new AbortController();
     const close = vi.fn(async () => {});
     const page = {
+      context: () => ({ route: async () => {} }),
       goto: async () => ({ ok: () => true }),
       waitForFunction: async () => {},
       url: () => address,
@@ -1431,7 +1937,7 @@ describe('MCP while the browser opens', () => {
       input.readable as unknown as AsyncIterable<string>,
       'browser',
       session.invoke,
-      createMcpHandler('browser', session.invoke),
+      createMcpHandler('browser', session.invoke, [], session.start),
       (reply) => written.push(reply as (typeof written)[number]),
       session.opening,
     ).then(session.close);
@@ -1475,6 +1981,18 @@ describe('MCP while the browser opens', () => {
     ]);
     expect(close).toHaveBeenCalledOnce();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('reads on behind a call that is itself the first message', async () => {
+    const open = deferred<Session>();
+    const { written, send, end, served } = serve(() => open.promise);
+    await send(1, call('room.get'));
+    await send(2, list);
+    await vi.waitFor(() => expect(ids(written)).toEqual([2]));
+    open.resolve({ invoke: success, close: async () => {} });
+    await end();
+    await served;
+    expect(ids(written)).toEqual([2, 1]);
   });
 
   it('gives every tool call the startup sentence that it printed once', async () => {
@@ -1708,6 +2226,68 @@ describe('minimal MCP stdio protocol', () => {
     });
     await expect(handler(call('room.create'))).resolves.toMatchObject({ error: { code: -32602 } });
     expect(success).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a client of the browser alone that YouTube needs a window', async () => {
+    const sentence =
+      'Without --headed, YouTube does not play in this session and a Standard room it hosts cannot play YouTube.';
+    const hello = request('initialize', {
+      protocolVersion: '2025-11-25',
+      clientInfo,
+      capabilities: {},
+    });
+    for (const message of [hello, request('server/discover', { _meta: metadata })]) {
+      const browser = JSON.stringify(await createMcpHandler('browser', success)(message));
+      expect(browser).toContain(sentence);
+      expect(browser).toContain('Use getCapabilities before changing a room.');
+      const pro = JSON.stringify(await createMcpHandler('pro', success)(message));
+      expect(pro).toContain('Use getCapabilities before changing a room.');
+      expect(pro).not.toContain('YouTube');
+    }
+    const described = (target: 'browser' | 'pro', name: string) =>
+      controlTools(target, [name]).find((tool) => tool.name === name)?.description;
+    expect(described('browser', 'queue.add')).toBe(
+      'Add one YouTube video by its HTTPS URL or video ID. A Standard room hosted without --headed refuses it.',
+    );
+    expect(described('pro', 'queue.add')).toBe(
+      'Add one YouTube video by its HTTPS URL or video ID.',
+    );
+    expect(described('browser', 'room.create')).toBe(
+      'Start a Standard room in this browser session. Without --headed it cannot play YouTube.',
+    );
+  });
+
+  it('begins a session at the requests that belong to one and at no other message', async () => {
+    const begin = vi.fn();
+    const handler = createMcpHandler('browser', success, [], begin);
+    const initialize = { protocolVersion: '2025-11-25', clientInfo, capabilities: {} };
+    for (const other of [
+      request('server/discover', { _meta: metadata }),
+      request('server/discover'),
+      request('ping', { _meta: metadata }),
+      request('ping'),
+      request('resources/list', { _meta: metadata }),
+      request('tools/list', { _meta: { [versionKey]: 'unsupported' } }),
+      request('tools/list'),
+      request('initialize'),
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { ...call('room.get'), id: undefined },
+      { id: 1, method: 'tools/list' },
+      null,
+    ])
+      await handler(other);
+    expect(begin).not.toHaveBeenCalled();
+    for (const [index, wanted] of [
+      request('initialize', initialize),
+      request('tools/list'),
+      request('tools/list', { _meta: metadata }),
+      call('room.get'),
+      // The client is at work here too and will correct the call.
+      call('room.create'),
+    ].entries()) {
+      await handler(wanted);
+      expect(begin).toHaveBeenCalledTimes(index + 1);
+    }
   });
 
   it('states how long and for whom a cached reply holds in the 2026-07-28 revision alone', async () => {

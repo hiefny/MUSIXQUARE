@@ -1017,6 +1017,11 @@ export async function loadPreloadedTrack(
     if (!getState('preload.activeTarget')) clearManagedTimer('preloadUiWatchdog');
 
     const hostConn = getState('network.hostConn');
+    // Like the other loaders: Play may be unavailable from before this track,
+    // for example after a demo that ended with nothing loaded.
+    if (ownsPublishedTarget()) {
+      bus.emit('ui:play-btn-state', !hostConn || hasRoomCapability('playback.control'));
+    }
     if (hostConn?.open) {
       setManagedTimer(
         'playback-preload-auto-sync',

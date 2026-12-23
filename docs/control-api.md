@@ -70,6 +70,8 @@ In a Standard room, an operator's `playback.playItem` sends a request to the hos
 | `queue.setMode(mode)` | Supply both `repeatMode` (`off`, `one`, `all`) and `shuffleEnabled` (boolean). PRO also requires `baseRevision` from `queue.getMode().data.revision` after awaiting the read. |
 | `audio.getEffects()`, `audio.setEffects(patch)` | Read or update effects. A patch such as `{reverb: {mixPercent: 20}}` changes only the supplied fields. Raw `invoke` wraps the patch as `{effects: patch}`. |
 
+In a terminal or MCP session [without a window](#run-without-a-browser-window), the host of a Standard room refuses `queue.add` with `WINDOW_REQUIRED`.
+
 | Browser only | Details |
 | --- | --- |
 | `getState()` | Detached summary of room, device settings and currently available media state |
@@ -99,21 +101,29 @@ node scripts/mx.mts install-browser
 
 `install-browser` runs the installer of the Playwright version that this tool launches, so it fetches the Chromium build that matches. A Playwright command from another version can fetch a build that this tool does not find. It downloads the headless shell of Chromium and the small helper programs that come with it from Playwright's servers, and skips what is already there. Playwright also removes cached browser builds that none of its installations on the computer uses. Run it again after a dependency update changes Playwright. No other command of this tool downloads a browser.
 
-To use an installed Google Chrome or Microsoft Edge instead, skip that command and add `--channel=chrome` or `--channel=msedge` to `browser` or `mcp --browser`. The session still starts without a window and with a fresh profile.
+To use an installed Google Chrome or Microsoft Edge instead, skip that command and add `--channel=chrome` or `--channel=msedge` to `browser` or `mcp --browser`. The profile is still a fresh one.
 
 Start the local app with `npm run dev`. In a second terminal run the browser CLI.
 
 ```sh
-node scripts/mx.mts browser --url=http://localhost:3000/
+node scripts/mx.mts browser --headless --url=http://localhost:3000/
 ```
 
-Omit `--url` to open the deployed app once it supports v2. The browser accepts only the official app origin or a loopback preview. It opens a fresh profile each time. On Windows and macOS it runs inside the Chromium sandbox. If that sandbox cannot start, the `browser` command stops at startup, while `mcp --browser` keeps answering and each tool call returns the startup sentence. On Linux it starts without that sandbox, which many distributions and containers cannot start, so run it there under a dedicated account or in a container. Without `--headed` there is no window. [Add one](#work-in-the-browser-window-too) for the steps you do by hand. Keep the terminal open for the life of the room. Type one command per line, for example
+Omit `--url` to open the deployed app once it supports v2. The browser accepts only the official app origin or a loopback preview. It opens a fresh profile each time. On Windows and macOS it runs inside the Chromium sandbox. If that sandbox cannot start, the `browser` command stops at startup, while `mcp --browser` keeps answering and each tool call returns the startup sentence. On Linux it starts without that sandbox, which many distributions and containers cannot start, so run it there under a dedicated account or in a container. Keep the terminal open for the life of the room.
+
+When you start `browser` in a terminal without `--headed` or `--headless`, it asks once whether to open a browser window too. Enter or `y` opens [a window](#work-in-the-browser-window-too), and `n` goes on without one. No command is taken before the answer. `--headed` opens a window and `--headless` goes on without one, both without the question. If standard input or standard error is not a terminal, there is no question and no window.
+
+A session without a window never plays YouTube. YouTube requires its embedded player to be displayed to the person who uses it. The tool therefore stops every request to the hosts of the player and lets only video titles and still images through. No option turns this off. Standard error says so at the start, each time the session creates a room, and the first time a video was not played for this reason. Files that others add to the room still play.
+
+- As the host of a Standard room, a session without a window cannot play YouTube on any device, because the host's player keeps the time for the room. `queue.add` returns `WINDOW_REQUIRED`. The terminal cannot add local files either, so host with a window.
+- As a guest or a PRO participant, it stays silent while the other devices play the video. Commands that the session is permitted to use still act on the room.
+
+Type one command per line, for example
 
 ```text
 getCapabilities
 room create
 status
-queue add https://youtu.be/dEmO12aBc34
 playback get
 audio volume 30
 audio eq warm
@@ -126,17 +136,27 @@ Each command writes one JSON result on one line of standard output, with U+0085,
 
 You can also pipe the lines in. When the input ends, the commands already sent still run before the browser closes. From then on a command that gets no answer for 60 seconds ends the session. That command and any valid command behind it return `NOT_READY`, one sentence appears on standard error and the exit code is 1. The stuck command may have taken effect. If the room outlives this session, check it before repeating the command. The 60 seconds start again with each answer. While the input is open the tool waits without a limit. Ctrl+C ends the tool and its browser at any time, and so do the signals SIGTERM and SIGHUP.
 
-Give `--url`, `--channel`, `--headed`, `--allow` and `--idempotency-key` at most once each. The tool refuses a repeated one with exit code 1 before it starts a browser or sends a command. `node scripts/mx.mts --help` lists the options, and `node scripts/mx.mts --version` prints the control API version.
+Give `--url`, `--channel`, `--headed`, `--headless`, `--allow` and `--idempotency-key` at most once each, and only one of `--headed` and `--headless`. The tool refuses anything else with exit code 1 before it starts a browser or sends a command. `node scripts/mx.mts --help` lists the options, and `node scripts/mx.mts --version` prints the control API version.
 
 Without arguments the tool draws a start screen with the main commands if standard output is a terminal that can draw it and is wide enough. Otherwise it prints the help text: into a pipe or a file, with `TERM=dumb`, in the old Windows console and in a terminal too narrow for the artwork with its commands. In a terminal `browser` draws the logo on standard error before the browser opens, and leaves it out where the terminal cannot draw it. Replies, MCP sessions and one-shot commands never contain artwork. A narrow terminal gets a smaller logo, and `NO_COLOR` turns the colors off.
 
 ## Work in the browser window too
 
-Some steps need a person in the page, such as answering a consent prompt, making the gesture that audio requires or choosing files. Add `--headed` to open the same isolated browser with a window.
+YouTube plays only in a window. Some steps also need a person in the page, such as answering a consent prompt, making the gesture that audio requires or choosing files. Add `--headed` to open the same isolated browser with a window.
 
 ```sh
 node scripts/mx.mts browser --headed --url=http://localhost:3000/
 ```
+
+To host a room with a video, create the room and add the video. The first one in an empty queue starts by itself.
+
+```text
+room create
+queue add https://youtu.be/dEmO12aBc34
+playback get
+```
+
+Keep the window visible while YouTube plays.
 
 - The terminal keeps working beside the window, and both act on the same page and room. `mcp --browser` accepts `--headed` too.
 - The window needs the full Chromium build, which `install-browser` alone does not download. Run `node scripts/mx.mts install-browser --headed` once. To use your installed Chrome or Edge without a download, add `--channel=chrome` or `--channel=msedge`. The profile is still a fresh one, so your usual sign-ins are not there.
@@ -160,10 +180,12 @@ Run Node directly so stdout contains only JSON-RPC. Replace the path with the ab
 }
 ```
 
+- The browser starts to open at the first `initialize`, `tools/list` or `tools/call`. A process that is only asked for `server/discover` never starts one.
 - The server answers the handshake and `tools/list` while the browser is still opening. Tool calls wait for it and then run in order. A wrong launch option still stops the process at once.
 - If the browser or the app cannot open, the process keeps answering. One sentence with the reason appears on standard error, and every tool call returns the same sentence as an error. Fix the cause and restart the server, because it does not try again.
 - When the input ends, calls already received still run and get their replies before the browser closes, even if it was still opening. The [60-second limit](#run-without-a-browser-window) of the `browser` command applies here too. A call it cuts off returns an error, and so do the calls behind it. After that or a failed start the exit code is 1.
 - To permit specific actions, append a single argument such as `--allow=room.create,queue.add,playback.play,playback.pause`. Everything else stays read-only. A name the tool does not offer stops it at once. The message repeats that name only when it looks like a command and starts with one of the command groups, such as `queue.`, because a secret can be pasted there by mistake. The room and key checks still apply.
+- The server never asks about a window and has none unless you add `--headed` to `args`. `queue.add` and `playback.play` in the example above need it to play YouTube on this computer. Without it, `queue.add` in a Standard room that this session hosts returns a tool error with `WINDOW_REQUIRED`.
 - For PRO, omit `--browser` and `--url` and inject the PRO environment into the process. Never include a key in tool arguments, prompts, source files or examples.
 - A PRO write tool takes an optional `idempotencyKey`. A PRO write tool result that is not a success carries the key its call used. After an uncertain result, read the room first. To resend that same call, pass that key with the same arguments inside the [receipt window](#move-a-v1-program-to-v2). A call without the key, or after that window, is a new operation.
 - `tools/list` shows the launcher's available tools. Call `getCapabilities` to narrow the list to current permissions. Tools exclude file access, upload reservations, queue removal, bulk deletion, credential management and arbitrary script execution.

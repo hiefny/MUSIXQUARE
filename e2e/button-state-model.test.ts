@@ -22,6 +22,8 @@ import {
   proCorsHeaders,
 } from './helpers/pro-room-fixture.ts';
 import { connectHostAndGuest, setupHostAndStart } from './helpers/setup-flow.ts';
+import { configureFakeYt } from './helpers/fake-yt.ts';
+import { installLocalYouTube, submitYouTubeSource } from './helpers/youtube-source.ts';
 import {
   navigateToSubtab,
   navigateToTab,
@@ -31,6 +33,7 @@ import {
   waitForViewTransitionEnd,
 } from './helpers/wait.ts';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
+import { APP_DICTIONARIES } from '../src/i18n/catalogs.ts';
 
 /**
  * Every visible shape uses its resting surface's hover and press colour pair.
@@ -68,6 +71,7 @@ type PaletteName = (typeof PALETTES)[number]['name'];
 interface Reading {
   background: string;
   backgroundImage: string;
+  boxShadow: string;
   transform: string;
   scale: string;
   color: string;
@@ -95,6 +99,7 @@ async function readControl(target: Locator, pseudo: string | null = null): Promi
     return {
       background: surface.backgroundColor,
       backgroundImage: surface.backgroundImage,
+      boxShadow: css.boxShadow,
       transform: css.transform,
       scale: css.scale,
       color: css.color,
@@ -324,6 +329,8 @@ interface Family {
   pseudo?: string;
   /** The selection bar circles shrink with the scale property. */
   scaleProperty?: boolean;
+  /** Casts the light card shadow at rest in the light palette. */
+  cardShadow?: true;
   /** A dialog pill's label colour layer at rest, on hover and pressed (mouse or finger). */
   layer?: readonly [number, number, number];
   /**
@@ -418,16 +425,25 @@ const FAMILIES: readonly Family[] = [
     shrink: PRESS_SCALE,
   },
   {
+    name: 'Chat preview',
+    markup: '<button class="chat-preview-btn" id="chat-preview-btn" data-target>Chat</button>',
+    surface: [PLAY, PLAY_HOVER, PLAY_PRESS],
+    shrink: PRESS_SCALE,
+    cardShadow: true,
+  },
+  {
     name: 'Sync',
     markup: playRow('sync'),
     surface: [PLAY, PLAY_HOVER, PLAY_PRESS],
     shrink: PRESS_SCALE,
+    cardShadow: true,
   },
   {
     name: 'Media',
     markup: playRow('media'),
     surface: [PLAY, PLAY_HOVER, PLAY_PRESS],
     shrink: PRESS_SCALE,
+    cardShadow: true,
   },
   {
     name: 'Syncing (aria-disabled and busy)',
@@ -833,6 +849,17 @@ async function checkFamilies(
         problems.push(`${label}: surface ${reading.background}, expected ${expected[state]}`);
       }
       const pressed = state === 'press' || state === 'touch';
+      if (pressed && reading.boxShadow !== 'none') {
+        problems.push(`${label}: pressed control still casts ${reading.boxShadow}`);
+      }
+      if (
+        state === 'rest' &&
+        family.cardShadow &&
+        palette.name === 'light' &&
+        reading.boxShadow === 'none'
+      ) {
+        problems.push(`${label}: no card shadow`);
+      }
       const wanted = pressed && family.shrink !== null ? family.shrink : 1;
       const actual = shrinkOf(reading, family.scaleProperty);
       if (Math.abs(actual - wanted) > 0.001) {
@@ -876,6 +903,91 @@ test.describe('shaped controls on the built cascade', () => {
       expect(await checkFamilies(page, COMPACT_FAMILIES, palette)).toEqual([]);
     });
   }
+
+  test('tap to play uses the primary pill while the whole video receives the press', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const styleOf = (target: Locator) =>
+      target.evaluate((element) => {
+        const css = getComputedStyle(element);
+        return [
+          css.backgroundColor,
+          css.color,
+          css.borderRadius,
+          css.height,
+          css.paddingInlineStart,
+          css.fontSize,
+          css.fontWeight,
+          css.lineHeight,
+          css.letterSpacing,
+        ];
+      });
+    for (const { theme, contrast } of PALETTES) {
+      await page.mouse.move(1, 1);
+      await page.setContent(`<!doctype html>
+        <html data-theme="${theme}" data-contrast="${contrast}" data-hover-pointer>
+          <head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${await compiledCss}</style></head>
+          <body class="fouc-loaded"><main style="padding: 20px">
+            <button class="dialog-primary" id="reference">Play</button>
+            <button id="youtube-ios-sync-overlay" style="display:flex;align-items:center;justify-content:center;width:300px;height:180px;padding:0">
+              <span class="dialog-primary"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>탭하여 재생</span>
+            </button>
+          </main></body>
+        </html>`);
+      const gate = page.locator('#youtube-ios-sync-overlay');
+      const pill = gate.locator('span');
+      await expect.poll(() => styleOf(pill)).toEqual(await styleOf(page.locator('#reference')));
+      await expect(pill).toHaveCSS('box-shadow', 'none');
+      await expect(pill).toHaveCSS('text-shadow', 'none');
+      // Measure from the painted triangle, not from the edge of its SVG viewport.
+      const imbalance = await pill.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        const triangle = element.querySelector('path')!.getBoundingClientRect();
+        const label = document.createRange();
+        label.selectNodeContents(element.lastChild!);
+        return Math.abs(
+          triangle.left - bounds.left - (bounds.right - label.getBoundingClientRect().right),
+        );
+      });
+      expect(imbalance).toBeLessThan(1.5);
+      await gate.hover({ position: { x: 6, y: 6 } });
+      await expect(pill).toHaveCSS(
+        'background-color',
+        await resolveToken(gate, 'var(--primary-filled-hover)'),
+      );
+      await page.mouse.down();
+      const pressed = await readControl(pill);
+      expect(pressed.background).toBe(await resolveToken(gate, 'var(--primary-filled-press)'));
+      expect(shrinkOf(pressed)).toBeCloseTo(PRESS_SCALE);
+      await expect(gate).toHaveCSS('transform', 'none');
+      await page.mouse.up();
+      await setHoverGate(page, false);
+      await gate.evaluate((element) => element.setAttribute('data-touch-pressed', ''));
+      expect(await readControl(pill)).toEqual(pressed);
+    }
+  });
+
+  test('the speaker diagram drops its shadow during a press', async ({ page }) => {
+    await page.setContent(`<!doctype html>
+      <html data-theme="light" data-contrast="normal">
+        <head><style>${await compiledCss}</style></head>
+        <body class="fouc-loaded">
+          <svg width="80" height="80">
+            <g class="graphic-speaker" data-role-mode="1"><rect width="60" height="60" /></g>
+          </svg>
+        </body>
+      </html>`);
+    const speaker = page.locator('.graphic-speaker');
+    await expect(speaker).not.toHaveCSS('filter', 'none');
+    await speaker.hover();
+    await page.mouse.down();
+    await expect(speaker).toHaveCSS('filter', 'none');
+    await page.mouse.up();
+    await expect(speaker).not.toHaveCSS('filter', 'none');
+    await speaker.evaluate((element) => element.setAttribute('data-touch-pressed', ''));
+    await expect(speaker).toHaveCSS('filter', 'none');
+  });
 
   test('an unavailable seek bar keeps its resting fill under a press', async ({
     page,
@@ -1474,6 +1586,208 @@ test.describe('the setup screen', () => {
   });
 });
 
+/**
+ * Opens the play tab as a host. Chromium creates a room. Rooms need local
+ * PeerJS sessions that the WebKit lane does not set up, so there the page
+ * takes the host's role without one, as the media picker check below does.
+ */
+async function openHostPlayTab(page: Page, browserName: string): Promise<void> {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await injectPeerServer(page);
+  await useAnonymousAccountSession(page);
+  if (browserName === 'chromium') {
+    await setupHostAndStart(page);
+  } else {
+    await page.goto('/');
+    await waitForBootstrapReady(page);
+    await page.locator('#btn-setup-host').waitFor({ state: 'visible' });
+    await page.evaluate(() => {
+      document.getElementById('setup-overlay')?.classList.remove('active');
+      document.body.classList.remove('overlay-open');
+      const setState = Reflect.get(window, '__MUSIXQUARE_SET_STATE__') as (
+        path: string,
+        value: unknown,
+      ) => void;
+      setState('network.appRole', 'host');
+    });
+  }
+  await navigateToTab(page, 'play');
+}
+
+/**
+ * Puts one finger on the control's centre and returns what cancels that
+ * contact. Chromium takes a real touch. WebKit has no driver for one that
+ * stays down, so the page dispatches the same pointer events there.
+ */
+async function touchContact(
+  page: Page,
+  target: Locator,
+  browserName: string,
+): Promise<() => Promise<void>> {
+  if (browserName !== 'chromium') {
+    const send = (type: string) =>
+      target.evaluate((element, name) => {
+        element.dispatchEvent(
+          new PointerEvent(name, {
+            bubbles: true,
+            isPrimary: true,
+            pointerId: 7,
+            pointerType: 'touch',
+          }),
+        );
+      }, type);
+    await send('pointerdown');
+    return () => send('pointercancel');
+  }
+  // Without the browser's own gestures the control never matches :active, as
+  // in a browser that delays it until release, and no long press begins
+  // however slowly the states are read. Pointer events still arrive.
+  await page.evaluate(() => {
+    window.addEventListener('touchstart', (event) => event.preventDefault(), {
+      capture: true,
+      passive: false,
+    });
+  });
+  const box = await target.boundingBox();
+  if (!box) throw new Error('The control has no box');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  });
+  return async () => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await cdp.detach();
+  };
+}
+
+test.describe('a finger on a button in the running app', () => {
+  test.use({ hasTouch: true });
+
+  test('Chat takes the pressed look from the contact and its card shadow back after it', async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(90_000);
+    await openHostPlayTab(page, browserName);
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    const chat = page.locator('#chat-preview-btn');
+    await chat.scrollIntoViewIfNeeded();
+    await waitForViewTransitionEnd(page);
+    const rest = await readControl(chat);
+    const pressed = await resolveToken(chat, 'var(--play-action-surface-press)');
+    expect(rest.background).not.toBe(pressed);
+    expect(rest.boxShadow).not.toBe('none');
+
+    const cancel = await touchContact(page, chat, browserName);
+    await expect(chat).toHaveAttribute('data-touch-pressed', '');
+    await expect(chat).toHaveCSS('background-color', pressed);
+    await expect(chat).toHaveCSS('box-shadow', 'none');
+    // The look came from the contact mark alone.
+    expect(await chat.evaluate((element) => element.matches(':active'))).toBe(false);
+
+    await cancel();
+    await expect(chat).not.toHaveAttribute('data-touch-pressed');
+    await expect(chat).toHaveCSS('background-color', rest.background);
+    await expect(chat).toHaveCSS('box-shadow', rest.boxShadow);
+  });
+});
+
+/** Picks a video whose scripted playback is refused, so the app asks for a tap. */
+async function openTapToPlay(page: Page, browserName: string): Promise<Locator> {
+  // No request leaves this machine: the player and the title are stand-ins.
+  await page.route(
+    (url) => /^https?:$/u.test(url.protocol) && url.hostname !== '127.0.0.1',
+    (route) => route.abort(),
+  );
+  await installLocalYouTube(page);
+  await openHostPlayTab(page, browserName);
+  await configureFakeYt(page, { blockAutoplay: true });
+  await submitYouTubeSource(page, 'https://www.youtube.com/watch?v=FAKEVID0001');
+  const prompt = page.locator('.video-wrapper > #youtube-ios-sync-overlay');
+  await expect(prompt).toBeVisible();
+  return prompt;
+}
+
+test.describe('the tap-to-play prompt the app shows', () => {
+  test('its pill sits in the middle of the video with a 20px icon and the translated label', async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(90_000);
+    const prompt = await openTapToPlay(page, browserName);
+    const { language, label, video, pill, icon } = await prompt.evaluate(async (element) => {
+      await Promise.all(
+        element
+          .getAnimations({ subtree: true })
+          .map((animation) => animation.finished.catch(() => undefined)),
+      );
+      const box = (target: Element) => {
+        const { left, top, right, bottom, width, height } = target.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      };
+      const chip = element.querySelector('.dialog-primary')!;
+      return {
+        language: document.documentElement.lang,
+        label: chip.textContent,
+        video: box(document.querySelector('.video-wrapper')!),
+        pill: box(chip),
+        icon: box(chip.querySelector('svg')!),
+      };
+    });
+    const dictionary = Object.entries(APP_DICTIONARIES).find(([code]) => code === language)?.[1];
+    expect(dictionary, language).toBeDefined();
+    expect(label).toBe(dictionary!['youtube.tap_to_play']);
+
+    expect(video.width).toBeGreaterThan(0);
+    const offCentre = {
+      x: Math.abs(pill.left + pill.right - video.left - video.right) / 2,
+      y: Math.abs(pill.top + pill.bottom - video.top - video.bottom) / 2,
+    };
+    expect(offCentre.x).toBeLessThan(1.5);
+    expect(offCentre.y).toBeLessThan(1.5);
+    expect(pill.left).toBeGreaterThanOrEqual(video.left);
+    expect(pill.right).toBeLessThanOrEqual(video.right);
+    expect(pill.top).toBeGreaterThanOrEqual(video.top);
+    expect(pill.bottom).toBeLessThanOrEqual(video.bottom);
+    expect(icon.width).toBeCloseTo(20, 1);
+    expect(icon.height).toBeCloseTo(20, 1);
+  });
+
+  test('its icon takes the icon colour on the Highlight pill in forced colours', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Forced colours are emulated in Chromium only');
+    test.setTimeout(90_000);
+    const prompt = await openTapToPlay(page, browserName);
+    const pill = prompt.locator('.dialog-primary');
+    const icon = pill.locator('svg');
+    const highlights = new Set<string>();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active', colorScheme });
+      const system = await prompt.evaluate((element) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'HighlightText';
+        probe.style.backgroundColor = 'Highlight';
+        element.append(probe);
+        const css = getComputedStyle(probe);
+        const colors = { highlight: css.backgroundColor, highlightText: css.color };
+        probe.remove();
+        return colors;
+      });
+      highlights.add(system.highlight);
+      await expect(pill, colorScheme).toHaveCSS('background-color', system.highlight);
+      await expect(icon, colorScheme).toHaveCSS('fill', system.highlightText);
+      const [ink, surface] = [system.highlightText, system.highlight].map(rgbaOf);
+      expect(contrastRatio(ink!, surface!), colorScheme).toBeGreaterThan(3);
+    }
+    // The light and the dark forced palette each ran, not one palette twice.
+    expect(highlights.size).toBe(2);
+  });
+});
+
 interface OptionLook {
   background: string;
   transform: string;
@@ -1562,11 +1876,15 @@ test.describe('the media picker on a device that cannot share system audio', () 
         const when = `${theme}, ${reducedMotion}`;
         await page.emulateMedia({ reducedMotion });
         const looks = await appLooks(page, option, () => readOption(option));
+        expect(looks.rest.boxShadow, `dimmed option, ${when}`).toBe('none');
         for (const state of ['hover', 'press', 'touch'] as const) {
           expect(looks[state], `dimmed option ${state}, ${when}`).toEqual(looks.rest);
         }
         // The usable option beside it still hovers and presses.
         const answers = await appReadings(page, youtube);
+        if (theme === 'light') expect(answers.rest.boxShadow).not.toBe('none');
+        expect(answers.press.boxShadow).toBe('none');
+        expect(answers.touch.boxShadow).toBe('none');
         for (const state of ['hover', 'press', 'touch'] as const) {
           expect(answers[state].background, `YouTube ${state}, ${when}`).not.toBe(
             answers.rest.background,

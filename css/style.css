@@ -2247,16 +2247,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + var(--safe-nav-bottom, 0px));
   }
 
-  /* The visualizer and YouTube iframe share one 16:9 footprint. Switching
-     engines only swaps the stage content, so track metadata and controls do
-     not move. Short viewports scroll instead of giving the two modes
-     different shrink behavior. */
+  /* The visualizer and YouTube iframe share one footprint: 16:9 by width,
+     but never lower than 200px, the smallest size YouTube allows its embedded
+     player. The floor applies to both engines, so switching only swaps the
+     stage content and track metadata and controls do not move. Short
+     viewports scroll instead of giving the two modes different shrink
+     behavior. */
   .playback-stage {
     --visualizer-content-block-size: min(55vw, 320px);
 
     width: 100%;
     max-width: 600px;
-    min-height: 0;
+    min-height: 200px;
     aspect-ratio: 16 / 9;
     contain: size;
     flex-shrink: 0;
@@ -7615,7 +7617,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  .dialog-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+  /* The whole video is one button. Only its visible play pill scales. */
+  #youtube-ios-sync-overlay > .dialog-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: calc(100% - 24px);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+
+  #youtube-ios-sync-overlay > .dialog-primary > svg {
+    flex: none;
+    /* Discount the empty leading edge of the play triangle's 20px box. */
+    margin-inline-start: -6px;
+  }
+
+  .dialog-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
+  #youtube-ios-sync-overlay:is(:active, [data-touch-pressed]) > .dialog-primary {
     transform: scale(var(--press-scale));
   }
 
@@ -7653,13 +7673,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer])
     .dialog-primary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
-    ):hover {
+    ):hover,
+  :where(html[data-hover-pointer]) #youtube-ios-sync-overlay:hover > .dialog-primary {
     background: var(--primary-filled-hover);
   }
 
   .dialog-primary:not(.dialog-danger):not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
-    ):active {
+    ):active,
+  #youtube-ios-sync-overlay:is(:active, [data-touch-pressed]) > .dialog-primary {
     background: var(--primary-filled-press);
   }
 
@@ -9423,7 +9445,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--play-action-surface-hover);
   }
 
-  .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+  .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):is(
+      :active,
+      [data-touch-pressed]
+    ) {
     background: var(--play-action-surface-press);
     transform: scale(var(--press-scale));
   }
@@ -10093,8 +10118,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.7;
   }
 
-  /* Light play actions stay flat; their intentional white surface is owned by
-     --play-action-surface alongside the rest of the theme palette. */
+  /* The light surface uses --play-action-surface. Its resting shadow is
+     applied in the responsive layer, alongside the other white cards. */
   [data-theme='light'] .chat-preview-btn,
   [data-theme='light'] .file-select-btn {
     box-shadow: none;
@@ -12076,6 +12101,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: -2px;
   }
 
+  /* The tap-to-play button covers the whole video, which clips a ring drawn
+     outside it. Its ring shows on the pill, where its hover and press show. */
+  :where(html:not([data-keyboard-navigation='off'])) #youtube-ios-sync-overlay:focus-visible {
+    outline: none;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    #youtube-ios-sync-overlay:focus-visible
+    > .dialog-primary {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   /* ─── Accessibility: Reduced Motion ─────────────────────────── */
   @media (prefers-reduced-motion: reduce) {
     .file-drop-feedback,
@@ -13522,7 +13560,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       box-shadow: var(--shadow-card);
     }
 
-    html[data-theme='light']:not([data-contrast='more']) .graphic-speaker:not(.active) {
+    html[data-theme='light']:not([data-contrast='more'])
+      .graphic-speaker:not(.active):not(:active):not([data-touch-pressed]) {
       filter: var(--shadow-speaker);
     }
   }
@@ -14557,14 +14596,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
-  /* Drop the media card shadow immediately, including during touch contact
-     on browsers which defer :active. Keep the color and scale transitions. */
+  /* Only an available, unpressed button casts a shadow. A touch can precede
+     :active. Leave focus outlines and the surrounding panel's shadow alone. */
+  :is(button, [role='button']):is(
+    :active,
+    [data-touch-pressed],
+    :disabled,
+    [aria-disabled='true'],
+    [aria-busy='true'],
+    .unsupported
+  ) {
+    box-shadow: none;
+  }
+
+  /* The picker uses transition: all. Drop its shadow immediately without
+     changing the width and opacity transitions of the playback row. */
   #media-source-overlay
     .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
       .unsupported
     ):is(:active, [data-touch-pressed]) {
     transition-property: transform, background-color, color, border-color;
-    box-shadow: none;
     background-color: var(--play-action-surface-press);
     transform: scale(var(--press-scale));
   }
@@ -15015,6 +15066,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-step-nav .demo-step-next:not(.is-final) svg {
     color: HighlightText !important;
+  }
+
+  /* The tap-to-play pill's fill is Highlight too (--primary-filled). Its icon
+     only inherits a color and no rule sets another, so this needs no
+     !important. */
+  #youtube-ios-sync-overlay > .dialog-primary > svg {
+    color: HighlightText;
+  }
+
+  /* Its keyboard ring shows on the pill here too, as wide as the other
+     controls' rings. The button's own is !important above, so only
+     !important removes it; nothing important reaches the pill. */
+  :where(html:not([data-keyboard-navigation='off'])) #youtube-ios-sync-overlay:focus-visible {
+    outline: none !important;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    #youtube-ios-sync-overlay:focus-visible
+    > .dialog-primary {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
 
   /* Dialog choice radios are transparent; their surfaces carry the state.

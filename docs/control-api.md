@@ -30,7 +30,7 @@ await window.mx.room.join('123456');
 await window.mx.room.get();
 ```
 
-A join can return `{status: 'accepted'}` before the connection completes. Check `room.get()` for `joining`, `connected`, `password-required`, `interaction-required` or `join-failed`. A Standard guest sees `disconnected` when the host link closes during a session. Leaving the join screen clears the failed status. A session can also be in `setup` or `demo`. If room creation fails, check `getCapabilities()` for `room.create` before trying again.
+A join can return `{status: 'accepted'}` before the connection completes. Check `room.get()` for `joining`, `connected`, `password-required`, `interaction-required` or `join-failed`. A Standard guest sees `disconnected` when the host link closes during a session. Leaving the join screen clears the failed status. A session can also be in `setup` or `demo`. If room creation fails, check `getCapabilities()` for `room.create` before trying again. After a participant's browser closes, the host can keep reporting the old `participantCount` for about 15 seconds, or longer if the connection does not close cleanly.
 
 One-time PRO claims require interactive setup. A pending claim on a welcome page leaves Standard room creation and joining available. A control cannot redeem that claim by supplying a PRO code. Passwords, activation, consent and any required audio gesture use the regular app UI. An isolated headless browser cannot complete every interactive prompt. The controls do not grant host privileges.
 

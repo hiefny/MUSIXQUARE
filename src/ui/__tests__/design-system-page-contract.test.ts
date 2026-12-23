@@ -1690,13 +1690,20 @@ describe('public design-system page contract', () => {
         }
       });
     });
-    // As in the app, the switch and the row's select mark answer without a
-    // shrink.
-    const still = '.toggle-sample, .playlist-select';
-    const missing = [...designDocument.querySelectorAll<HTMLButtonElement>('button')]
-      .filter((button) => !button.disabled && !button.matches(still))
-      .filter((button) => !pressed.some((selector) => button.matches(selector)))
-      .map((button) => button.className);
+    // A sample may be a link or a row with the button role, like the chat's
+    // YouTube card. As in the app, the switch, the row's select mark and the
+    // track rows answer without a shrink; the boot splash is a link to its own
+    // page, not a control.
+    const still = '.toggle-sample, .playlist-select, .sub-track-item, .boot-splash-demo';
+    const samples = new Set([
+      ...designDocument.querySelectorAll<HTMLElement>('button'),
+      ...sectionWithHeading('Components').querySelectorAll<HTMLElement>('a[href], [role="button"]'),
+    ]);
+    expect([...samples].some((sample) => sample.matches('a.chat-youtube-btn'))).toBe(true);
+    const missing = [...samples]
+      .filter((sample) => !sample.matches(':disabled') && !sample.matches(still))
+      .filter((sample) => !pressed.some((selector) => sample.matches(selector)))
+      .map((sample) => sample.className);
     expect(missing).toEqual([]);
   });
 
@@ -1794,6 +1801,29 @@ describe('public design-system page contract', () => {
         }),
       );
     expect(surfaces(designTokenStylesheet)).toEqual(surfaces(appStylesheet));
+
+    // The page's own sample answers rest, hover and press with the same tokens
+    // as the app's button. The app's guards for touch and unavailable buttons
+    // do not change which token a state reads.
+    expect(designDocument.querySelector('button.fab')).toBeTruthy();
+    const background = (stylesheet: string, target: string) => {
+      const found: string[] = [];
+      parseCss(stylesheet).walkRules((rule) => {
+        const matches = rule.selectors.some(
+          (selector) => selector.replace(/:(?:not|where)\([^)]*\)/gu, '').trim() === target,
+        );
+        if (!matches) return;
+        rule.walkDecls(/^background(?:-color)?$/u, ({ value }) => {
+          found.push(value);
+        });
+      });
+      return found;
+    };
+    for (const state of ['', ':hover', ':active']) {
+      const app = background(appStylesheet, `.play-fab${state}`);
+      expect(app, `.play-fab${state}`).toHaveLength(1);
+      expect(background(designStylesheet, `.fab${state}`), `.fab${state}`).toEqual(app);
+    }
   });
 
   it('describes filled icons as the default and exposes a deliberate stroke exception', () => {

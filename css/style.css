@@ -12101,6 +12101,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: -2px;
   }
 
+  /* The tap-to-play button covers the whole video, which clips a ring drawn
+     outside it. Its ring shows on the pill, where its hover and press show. */
+  :where(html:not([data-keyboard-navigation='off'])) #youtube-ios-sync-overlay:focus-visible {
+    outline: none;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    #youtube-ios-sync-overlay:focus-visible
+    > .dialog-primary {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   /* ─── Accessibility: Reduced Motion ─────────────────────────── */
   @media (prefers-reduced-motion: reduce) {
     .file-drop-feedback,
@@ -15060,6 +15073,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      !important. */
   #youtube-ios-sync-overlay > .dialog-primary > svg {
     color: HighlightText;
+  }
+
+  /* Its keyboard ring shows on the pill here too, as wide as the other
+     controls' rings. The button's own is !important above, so only
+     !important removes it; nothing important reaches the pill. */
+  :where(html:not([data-keyboard-navigation='off'])) #youtube-ios-sync-overlay:focus-visible {
+    outline: none !important;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    #youtube-ios-sync-overlay:focus-visible
+    > .dialog-primary {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
 
   /* Dialog choice radios are transparent; their surfaces carry the state.

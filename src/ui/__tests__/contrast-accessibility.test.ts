@@ -647,6 +647,45 @@ describe('OS contrast accessibility styles', () => {
     ).toEqual(['color: HighlightText;']);
   });
 
+  it('shows the tap-to-play keyboard ring on its pill, as other controls show theirs', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedStart = css.lastIndexOf('@media (forced-colors: active) {');
+    const keyboard = ":where(html:not([data-keyboard-navigation='off']))";
+    const prompt = '#youtube-ios-sync-overlay:focus-visible';
+    const bodies = (source: string, selector: string): string[] =>
+      styleRules(source)
+        .filter((rule) => rule.selectors.includes(selector))
+        .map((rule) => rule.body.replace(/\s+/gu, ' ').trim());
+
+    // The button covers the video, which clips a ring outside it, so the pill
+    // carries the ring (src/youtube/iframe.ts builds both).
+    const base = css.slice(0, forcedStart);
+    expect(bodies(base, `${keyboard} ${prompt}`)).toEqual(['outline: none;']);
+    expect(bodies(base, `${keyboard} ${prompt} > .dialog-primary`)).toEqual(
+      bodies(base, `${keyboard} :focus-visible`),
+    );
+
+    // The forced ring of buttons is !important, so only !important removes it.
+    // Nothing important reaches the pill.
+    const forced = css.slice(forcedStart);
+    const [control] = bodies(
+      forced,
+      `${keyboard} :is(a, button, [role='button'], [role='switch'], [role='tab']):focus-visible`,
+    );
+    expect(control).toContain('!important');
+    expect(bodies(forced, `${keyboard} ${prompt}`)).toEqual(['outline: none !important;']);
+    expect(bodies(forced, `${keyboard} ${prompt} > .dialog-primary`)).toEqual([
+      control!.replaceAll(' !important', ''),
+    ]);
+
+    // Every rule for the prompt's focus sits behind the keyboard gate.
+    const focusRules = styleRules(css)
+      .flatMap((rule) => rule.selectors)
+      .filter((selector) => /#youtube-ios-sync-overlay[^ ]*:focus/u.test(selector));
+    expect(focusRules).toHaveLength(4);
+    for (const selector of focusRules) expect(selector.startsWith(`${keyboard} `)).toBe(true);
+  });
+
   it('restores range geometry after forced colors removes authored gradients', async () => {
     const css = await readFile('css/style.css', 'utf8');
 

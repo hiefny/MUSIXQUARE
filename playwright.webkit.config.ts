@@ -39,6 +39,7 @@ export default defineConfig({
     'account-complete-fonts.test.ts',
     'safe-area-layout.test.ts',
     'keyboard-focus-ring-key-turn.test.ts',
+    'keyboard-focus-ring-youtube-prompt.test.ts',
     'offline-room-entry.test.ts',
     'theme-switch-motion.test.ts',
     'dialog-exit-motion.test.ts',

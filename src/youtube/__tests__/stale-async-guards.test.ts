@@ -799,6 +799,10 @@ describe('autoplay-policy recovery', () => {
     expect(gate).toBeInstanceOf(HTMLButtonElement);
     expect((gate as HTMLButtonElement | null)?.type).toBe('button');
     expect(gate?.getAttribute('aria-label')).toBe('youtube.tap_to_play');
+    const pill = gate?.querySelector(':scope > span.dialog-primary');
+    expect(pill?.textContent).toBe('youtube.tap_to_play');
+    expect(pill?.hasAttribute('style')).toBe(false);
+    expect(pill?.querySelector('svg')?.getAttribute('fill')).toBe('currentColor');
     expect(getState('youtube.currentSubIndex')).toBe(0);
     expect(getState('playlist.currentQueueItemId')).toBe(QUEUE_ITEM_ID);
     expect(tryNext).not.toHaveBeenCalled();

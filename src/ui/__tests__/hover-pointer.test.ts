@@ -176,19 +176,21 @@ describe('hover pointer owner', () => {
     expect(flagged()).toBe(true);
   });
 
-  it('mirrors only the primary media touch and clears it on release, interruption or blur', async () => {
+  it('mirrors only the primary button touch and clears it on release, interruption or blur', async () => {
     installAnyHover(true);
     const { initHoverPointer } = await freshHoverPointer();
     initHoverPointer();
     const sheet = document.createElement('div');
-    sheet.id = 'media-source-overlay';
-    sheet.innerHTML = '<button class="file-select-btn"><span>Media</span></button>';
+    sheet.innerHTML = `
+      <button><span>Chat</span></button>
+      <div role="button"><span>Media</span></div>
+      <svg><g class="graphic-speaker" data-role-mode="1"><rect /></g></svg>`;
     const button = sheet.querySelector('button')!;
-    const label = sheet.querySelector('span')!;
-    const send = (type: string, id = 1, device = 'touch') => {
+    const label = button.querySelector('span')!;
+    const send = (type: string, id = 1, device = 'touch', target: Element = label) => {
       const event = pointer(type, device);
       Object.defineProperties(event, { pointerId: { value: id }, isPrimary: { value: id === 1 } });
-      label.dispatchEvent(event);
+      target.dispatchEvent(event);
     };
     const pressed = () => button.hasAttribute('data-touch-pressed');
     document.body.append(sheet);
@@ -204,9 +206,14 @@ describe('hover pointer owner', () => {
         else send(type);
         expect(pressed(), type).toBe(false);
       }
-      sheet.removeAttribute('id');
-      send('pointerdown');
-      expect(pressed()).toBe(false);
+      for (const selector of ['[role="button"]', '.graphic-speaker']) {
+        const action = sheet.querySelector(selector)!;
+        send('pointerdown', 1, 'touch', action.firstElementChild!);
+        expect(action.hasAttribute('data-touch-pressed')).toBe(true);
+        send('pointerdown', 1, 'touch', sheet);
+        expect(action.hasAttribute('data-touch-pressed')).toBe(false);
+      }
+      expect(sheet.hasAttribute('data-touch-pressed')).toBe(false);
     } finally {
       sheet.remove();
     }

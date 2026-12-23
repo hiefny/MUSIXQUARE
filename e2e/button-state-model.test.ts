@@ -68,6 +68,7 @@ type PaletteName = (typeof PALETTES)[number]['name'];
 interface Reading {
   background: string;
   backgroundImage: string;
+  boxShadow: string;
   transform: string;
   scale: string;
   color: string;
@@ -95,6 +96,7 @@ async function readControl(target: Locator, pseudo: string | null = null): Promi
     return {
       background: surface.backgroundColor,
       backgroundImage: surface.backgroundImage,
+      boxShadow: css.boxShadow,
       transform: css.transform,
       scale: css.scale,
       color: css.color,
@@ -415,6 +417,12 @@ const FAMILIES: readonly Family[] = [
         'var(--google-button-press)',
       ],
     },
+    shrink: PRESS_SCALE,
+  },
+  {
+    name: 'Chat preview',
+    markup: '<button class="chat-preview-btn" id="chat-preview-btn" data-target>Chat</button>',
+    surface: [PLAY, PLAY_HOVER, PLAY_PRESS],
     shrink: PRESS_SCALE,
   },
   {
@@ -833,6 +841,9 @@ async function checkFamilies(
         problems.push(`${label}: surface ${reading.background}, expected ${expected[state]}`);
       }
       const pressed = state === 'press' || state === 'touch';
+      if (pressed && reading.boxShadow !== 'none') {
+        problems.push(`${label}: pressed control still casts ${reading.boxShadow}`);
+      }
       const wanted = pressed && family.shrink !== null ? family.shrink : 1;
       const actual = shrinkOf(reading, family.scaleProperty);
       if (Math.abs(actual - wanted) > 0.001) {
@@ -876,6 +887,91 @@ test.describe('shaped controls on the built cascade', () => {
       expect(await checkFamilies(page, COMPACT_FAMILIES, palette)).toEqual([]);
     });
   }
+
+  test('tap to play uses the primary pill while the whole video receives the press', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const styleOf = (target: Locator) =>
+      target.evaluate((element) => {
+        const css = getComputedStyle(element);
+        return [
+          css.backgroundColor,
+          css.color,
+          css.borderRadius,
+          css.height,
+          css.paddingInlineStart,
+          css.fontSize,
+          css.fontWeight,
+          css.lineHeight,
+          css.letterSpacing,
+        ];
+      });
+    for (const { theme, contrast } of PALETTES) {
+      await page.mouse.move(1, 1);
+      await page.setContent(`<!doctype html>
+        <html data-theme="${theme}" data-contrast="${contrast}" data-hover-pointer>
+          <head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${await compiledCss}</style></head>
+          <body class="fouc-loaded"><main style="padding: 20px">
+            <button class="dialog-primary" id="reference">Play</button>
+            <button id="youtube-ios-sync-overlay" style="display:flex;align-items:center;justify-content:center;width:300px;height:180px;padding:0">
+              <span class="dialog-primary"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>탭하여 재생</span>
+            </button>
+          </main></body>
+        </html>`);
+      const gate = page.locator('#youtube-ios-sync-overlay');
+      const pill = gate.locator('span');
+      await expect.poll(() => styleOf(pill)).toEqual(await styleOf(page.locator('#reference')));
+      await expect(pill).toHaveCSS('box-shadow', 'none');
+      await expect(pill).toHaveCSS('text-shadow', 'none');
+      // Measure from the painted triangle, not from the edge of its SVG viewport.
+      const imbalance = await pill.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        const triangle = element.querySelector('path')!.getBoundingClientRect();
+        const label = document.createRange();
+        label.selectNodeContents(element.lastChild!);
+        return Math.abs(
+          triangle.left - bounds.left - (bounds.right - label.getBoundingClientRect().right),
+        );
+      });
+      expect(imbalance).toBeLessThan(1.5);
+      await gate.hover({ position: { x: 6, y: 6 } });
+      await expect(pill).toHaveCSS(
+        'background-color',
+        await resolveToken(gate, 'var(--primary-filled-hover)'),
+      );
+      await page.mouse.down();
+      const pressed = await readControl(pill);
+      expect(pressed.background).toBe(await resolveToken(gate, 'var(--primary-filled-press)'));
+      expect(shrinkOf(pressed)).toBeCloseTo(PRESS_SCALE);
+      await expect(gate).toHaveCSS('transform', 'none');
+      await page.mouse.up();
+      await setHoverGate(page, false);
+      await gate.evaluate((element) => element.setAttribute('data-touch-pressed', ''));
+      expect(await readControl(pill)).toEqual(pressed);
+    }
+  });
+
+  test('the speaker diagram drops its shadow during a press', async ({ page }) => {
+    await page.setContent(`<!doctype html>
+      <html data-theme="light" data-contrast="normal">
+        <head><style>${await compiledCss}</style></head>
+        <body class="fouc-loaded">
+          <svg width="80" height="80">
+            <g class="graphic-speaker" data-role-mode="1"><rect width="60" height="60" /></g>
+          </svg>
+        </body>
+      </html>`);
+    const speaker = page.locator('.graphic-speaker');
+    await expect(speaker).not.toHaveCSS('filter', 'none');
+    await speaker.hover();
+    await page.mouse.down();
+    await expect(speaker).toHaveCSS('filter', 'none');
+    await page.mouse.up();
+    await expect(speaker).not.toHaveCSS('filter', 'none');
+    await speaker.evaluate((element) => element.setAttribute('data-touch-pressed', ''));
+    await expect(speaker).toHaveCSS('filter', 'none');
+  });
 
   test('an unavailable seek bar keeps its resting fill under a press', async ({
     page,
@@ -1562,11 +1658,15 @@ test.describe('the media picker on a device that cannot share system audio', () 
         const when = `${theme}, ${reducedMotion}`;
         await page.emulateMedia({ reducedMotion });
         const looks = await appLooks(page, option, () => readOption(option));
+        expect(looks.rest.boxShadow, `dimmed option, ${when}`).toBe('none');
         for (const state of ['hover', 'press', 'touch'] as const) {
           expect(looks[state], `dimmed option ${state}, ${when}`).toEqual(looks.rest);
         }
         // The usable option beside it still hovers and presses.
         const answers = await appReadings(page, youtube);
+        if (theme === 'light') expect(answers.rest.boxShadow).not.toBe('none');
+        expect(answers.press.boxShadow).toBe('none');
+        expect(answers.touch.boxShadow).toBe('none');
         for (const state of ['hover', 'press', 'touch'] as const) {
           expect(answers[state].background, `YouTube ${state}, ${when}`).not.toBe(
             answers.rest.background,

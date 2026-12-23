@@ -379,6 +379,11 @@ const SHRINK: Check = {
 };
 
 const STILL: Check = { property: 'transform', states: steady('none') };
+const FLAT: Check = { property: 'box-shadow', states: steady('none') };
+const CARD_SHADOW: Check = {
+  ...FLAT,
+  palettes: { light: ['var(--shadow-card)', 'var(--shadow-card)', 'none', 'none'] },
+};
 
 const DIALOG_DANGER = 'var(--control-danger-dialog)';
 
@@ -438,12 +443,17 @@ const ROWS: readonly Row[] = [
   },
   // Grey and white surface pills.
   {
+    family: 'Chat preview (play tab)',
+    markup: '<button class="chat-preview-btn" id="chat-preview-btn" data-target>Chat</button>',
+    checks: [step(PLAY_SURFACE, PLAY_HOVER), SHRINK, CARD_SHADOW],
+  },
+  {
     family: 'Sync (play tab)',
     markup: `<div class="play-action-buttons play-actions-row" data-sharing="false">
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync" data-target>Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source">Media</button>
     </div>`,
-    checks: [step(PLAY_SURFACE, PLAY_HOVER), SHRINK],
+    checks: [step(PLAY_SURFACE, PLAY_HOVER), SHRINK, CARD_SHADOW],
   },
   {
     family: 'Media (play tab)',
@@ -451,7 +461,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync">Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" data-target>Media</button>
     </div>`,
-    checks: [step(PLAY_SURFACE, PLAY_HOVER), SHRINK],
+    checks: [step(PLAY_SURFACE, PLAY_HOVER), SHRINK, CARD_SHADOW],
   },
   {
     family: 'Sync while unavailable or syncing (aria-disabled)',
@@ -459,7 +469,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync" aria-disabled="true" aria-busy="true" data-target>Syncing</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source">Media</button>
     </div>`,
-    checks: [{ property: 'background', states: steady(PLAY_SURFACE) }, STILL],
+    checks: [{ property: 'background', states: steady(PLAY_SURFACE) }, STILL, FLAT],
   },
   {
     family: 'Media while unavailable (aria-disabled)',
@@ -467,7 +477,7 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync">Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" aria-disabled="true" data-target>Media</button>
     </div>`,
-    checks: [{ property: 'background', states: steady(PLAY_SURFACE) }, STILL],
+    checks: [{ property: 'background', states: steady(PLAY_SURFACE) }, STILL, FLAT],
   },
   {
     family: 'Stop sharing (Media while sharing)',
@@ -475,7 +485,11 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-sync" disabled>Sync</button>
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" data-target>Stop</button>
     </div>`,
-    checks: [step('var(--play-action-stop-surface)', 'var(--play-action-stop-hover)'), SHRINK],
+    checks: [
+      step('var(--play-action-stop-surface)', 'var(--play-action-stop-hover)'),
+      SHRINK,
+      CARD_SHADOW,
+    ],
   },
   {
     family: 'Stop sharing under the hover lock',
@@ -484,7 +498,11 @@ const ROWS: readonly Row[] = [
       <button class="file-select-btn file-select-btn-large flex-1" id="btn-media-source" data-target>Stop</button>
     </div>`,
     // The lock freezes the surface only; a press still shrinks.
-    checks: [{ property: 'background', states: steady('var(--motion-media-bg)') }, SHRINK],
+    checks: [
+      { property: 'background', states: steady('var(--motion-media-bg)') },
+      SHRINK,
+      CARD_SHADOW,
+    ],
   },
   // Dialog pills share the surface pairs and keep the clear generated layer.
   {
@@ -689,15 +707,7 @@ const ROWS: readonly Row[] = [
     family: 'System audio option a device cannot share (dimmed)',
     markup: DIMMED_SYSTEM_AUDIO,
     // No hover surface, lift or shadow, and no press surface or shrink.
-    checks: [
-      { property: 'background', states: steady(PLAY_SURFACE) },
-      {
-        property: 'box-shadow',
-        states: steady('none'),
-        palettes: { light: steady('var(--shadow-card)') },
-      },
-      STILL,
-    ],
+    checks: [{ property: 'background', states: steady(PLAY_SURFACE) }, STILL, FLAT],
   },
 
   // Solid fills use a colour pair too, with their existing press shrink.
@@ -974,13 +984,12 @@ describe('the play tab pair', () => {
     expect(
       declarations(
         componentRule(
-          ".play-action-buttons :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active",
+          ".play-action-buttons :is(#btn-sync, #btn-media-source):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):is(:active, [data-touch-pressed])",
         ),
       ),
     ).toEqual([
       'background: var(--play-action-surface-press)',
       'transform: scale(var(--press-scale))',
-      'box-shadow: none',
     ]);
     const transition = declarations(
       componentRule('.play-action-buttons :is(#btn-sync, #btn-media-source)', 'transition'),
@@ -1098,9 +1107,9 @@ describe('every press shrink', () => {
   const control = (selector: string) =>
     selector
       .replace(/:not\((?:[^()]|\([^()]*\))*\)/gu, '')
-      .replace(/:is\(:active, \[data-touch-pressed\]\)|:active/gu, '')
       .replace(/:is\( /gu, ':is(')
-      .replace(/ \)/gu, ')');
+      .replace(/ \)/gu, ')')
+      .replace(/:is\(:active, \[data-touch-pressed\]\)|:active/gu, '');
 
   it('reads --press-scale, so no control returns to a size of its own', () => {
     const presses = SITES.filter((site) => /:active|\[data-touch-pressed\]/u.test(site.selector))
@@ -1128,6 +1137,7 @@ describe('every press shrink', () => {
         '#role-badge',
         '#setup-role-grid .ch-opt',
         '#tab-settings .ch-opt',
+        '#youtube-ios-sync-overlay > .dialog-primary',
         '.accent-action-btn',
         '.account-dialog-title-edit',
         '.account-google-button',
@@ -1171,6 +1181,42 @@ describe('every press shrink', () => {
         ':is(.ctrl-btn, .fullscreen-btn, .header-help-btn, .subtab-pill, .ob-dot, .chat-pinned-notice-dismiss, .expand-toggle, .device-expand-toggle, .btn-kick-device, .btn-kick-physical-device, .pro-upload-cancel, .language-option)',
       ].sort(),
     );
+  });
+});
+
+describe('button shadows', () => {
+  it('shows the full press on contact even when the browser delays :active', () => {
+    for (const row of ROWS.filter((entry) => entry.checks.includes(CARD_SHADOW))) {
+      const target = render(row);
+      applyState(target, 'light', 'rest');
+      document.documentElement.removeAttribute('data-hover-pointer');
+      target.setAttribute('data-touch-pressed', '');
+      for (const check of row.checks) {
+        expect(read(target, check, PHONE), row.family).toBe(
+          (check.palettes?.light ?? check.states)[3],
+        );
+      }
+      target.removeAttribute('data-touch-pressed');
+      expect(read(target, CARD_SHADOW, PHONE), row.family).toBe('var(--shadow-card)');
+    }
+  });
+
+  it('keeps unavailable buttons flat without flattening their container', () => {
+    document.body.innerHTML =
+      '<div class="sync-glass-panel"><button class="file-select-btn">Media</button></div>';
+    const panel = document.querySelector('.sync-glass-panel')!;
+    const button = panel.querySelector('button')!;
+    for (const attr of ['disabled', 'aria-disabled', 'aria-busy']) {
+      button.setAttribute(attr, 'true');
+      for (const state of STATES) {
+        applyState(button, 'light', state);
+        expect(read(button, FLAT, PHONE), attr).toBe('none');
+        expect(read(panel, CARD_SHADOW, PHONE), attr).toBe('var(--shadow-card)');
+      }
+      button.removeAttribute(attr);
+      applyState(button, 'light', 'rest');
+      expect(read(button, CARD_SHADOW, PHONE), attr).toBe('var(--shadow-card)');
+    }
   });
 });
 
@@ -1226,7 +1272,7 @@ describe('media picker feedback', () => {
             .join(' | ');
         });
         expect(values, `${palette}, reduced motion ${reducedMotion}`).toEqual(
-          steady(`${PLAY_SURFACE} | ${palette === 'light' ? 'var(--shadow-card)' : 'none'} | none`),
+          steady(`${PLAY_SURFACE} | none | none`),
         );
       }
     }

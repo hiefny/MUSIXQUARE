@@ -80,6 +80,8 @@ const withPlaywright = (code: string) =>
   );
 /** What a launch on Linux writes first. A started process runs on the platform of this computer. */
 const sandboxNotice = 'On Linux the browser runs without the Chromium sandbox.';
+const windowQuestion =
+  'Open a browser window too? YouTube plays only in a window that you can see. [Y/n] ';
 const windowlessNotice =
   'No browser window: YouTube does not play on this computer. Start again with --headed to play it in a window.';
 const windowNotice =
@@ -539,7 +541,7 @@ describe('starting the tool', () => {
       const run = await startTool(launch, { env });
       expect(run).toMatchObject({ code: 0, errors: '' });
       expect(run.output).toContain('node scripts/mx.mts install-browser [--headed]');
-      expect(run.output).toMatch(/mx\.mts browser .*\[--headed\]/);
+      expect(run.output).toMatch(/mx\.mts browser .*\[--headed\|--headless\]/);
       // Only the double-quote-free form survives every shell.
       expect(run.output).not.toMatch(/'\{/);
     }
@@ -611,7 +613,7 @@ describe('starting the tool', () => {
 
   it('draws the logo on standard error before an interactive browser opens', async () => {
     const startWith = (env: NodeJS.ProcessEnv, ...streams: Stream[]) =>
-      startTool(['browser', '--url=http://localhost:3000/'], {
+      startTool(['browser', '--headless', '--url=http://localhost:3000/'], {
         env: { ...blockTerminal, ...env },
         input: 'status\nexit\n',
         imports: [
@@ -700,6 +702,11 @@ describe('starting the tool', () => {
       [['mcp', '--browser', '--url=nowhere'], 'Use the MUSIXQUARE app or a loopback preview.'],
       [['mcp', '--headed'], 'Only the isolated browser accepts --headed.'],
       [['queue.add', video, '--headed'], 'Only the isolated browser accepts --headed.'],
+      [['mcp', '--headless'], 'Only the isolated browser accepts --headless.'],
+      [['queue.add', video, '--headless'], 'Only the isolated browser accepts --headless.'],
+      [['browser', '--headed', '--headless'], 'Use --headed or --headless, not both.'],
+      [['mcp', '--browser', '--headless', '--headed'], 'Use --headed or --headless, not both.'],
+      [['browser', '--headless=yes'], 'Use --headless without a value.'],
       [['browser', '--headed=yes'], 'Use --headed without a value.'],
       [['mcp', '--browser', '--headed='], 'Use --headed without a value.'],
       [
@@ -708,6 +715,7 @@ describe('starting the tool', () => {
       ],
       [['install-browser', 'firefox'], 'install-browser accepts only --headed.'],
       [['install-browser', '--headed', 'firefox'], 'install-browser accepts only --headed.'],
+      [['install-browser', '--headless'], 'install-browser accepts only --headed.'],
       [['install-browser', '--headed=yes'], 'Use --headed without a value.'],
     ] as const) {
       await expect(startTool([...launch], { input })).resolves.toEqual({
@@ -726,6 +734,8 @@ describe('starting the tool', () => {
       [['mcp', '--browser', '--channel=chrome', '--channel=msedge'], 'Supply --channel once.'],
       [['browser', '--headed', '--headed'], 'Supply --headed once.'],
       [['mcp', '--browser', '--headed', '--headed=yes'], 'Supply --headed once.'],
+      [['browser', '--headless', '--headless'], 'Supply --headless once.'],
+      [['mcp', '--browser', '--headless', '--headless'], 'Supply --headless once.'],
       [['install-browser', '--headed', '--headed'], 'Supply --headed once.'],
     ] as const) {
       await expect(startTool([...launch])).resolves.toEqual({ code: 1, output: '', errors });
@@ -1165,7 +1175,130 @@ describe('starting the tool', () => {
         `return { ok: true, command: name, data: name === 'room.get' ? ${state} : {} }; } }),` +
         'close: async () => clearInterval(running) }; } };',
     );
+  const atTerminal = (launch: string[], ...streams: Stream[]) => ({
+    launch: [...launch, app],
+    env: { TERM: 'dumb' },
+    imports: [playerBrowser(), terminals(...streams)],
+  });
+  const askTool = (input: string, launch = ['browser'], ...streams: Stream[]) => {
+    const { launch: argv, ...options } = atTerminal(
+      launch,
+      ...(streams.length > 0 ? streams : (['stdin', 'stderr'] as const)),
+    );
+    return startTool(argv, { ...options, input });
+  };
+  const hint = 'MUSIXQUARE · try getCapabilities, room create, status or exit';
   const printed = (errors: string) => errors.split(/\s*\n/).filter(Boolean);
+
+  it('asks a person at a terminal once whether to open a window', async () => {
+    for (const [answer, launched, notice] of [
+      ['', 'Launched in a window.', windowNotice],
+      ['y', 'Launched in a window.', windowNotice],
+      [' YES \r', 'Launched in a window.', windowNotice],
+      ['n', 'Launched.', windowlessNotice],
+      ['No', 'Launched.', windowlessNotice],
+    ] as const) {
+      const run = await askTool(answer + '\nstatus\nexit\n');
+      expect(run.code, run.errors).toBe(0);
+      expect(run.errors.split(windowQuestion), answer).toHaveLength(2);
+      // The terminal itself ends the line of the question when the person presses Enter.
+      expect(printed(run.errors.replace(windowQuestion, ''))).toEqual([
+        launched,
+        ...(launched === 'Launched.' ? ['Rule set.'] : []),
+        'Opened.',
+        notice,
+        hint,
+        'Ran getState',
+      ]);
+      expect(run.output).toBe('{"ok":true,"command":"getState","data":{}}\n');
+    }
+  });
+
+  it('repeats the question until an answer and takes no command before it', async () => {
+    const run = await askTool('room create\nyess\n{"command":"status"}\nn\nstatus\nexit\n');
+    expect(run.code, run.errors).toBe(0);
+    expect(run.errors.split(windowQuestion)).toHaveLength(5);
+    expect(run.errors.match(/Ran .*/g)).toEqual(['Ran getState']);
+    expect(run.output).toBe('{"ok":true,"command":"getState","data":{}}\n');
+
+    const { launch: argv, ...options } = atTerminal(['browser'], 'stdin', 'stderr');
+    const tool = spawnTool(argv, options);
+    await vi.waitFor(() => expect(tool.text.errors).toContain(windowQuestion), 10_000);
+    await new Promise((done) => setTimeout(done, 600));
+    expect(tool.text.errors).toBe(windowQuestion);
+    tool.stdin.end('n\nstatus');
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.text.output).toContain('getState');
+  });
+
+  it('ends without a browser when the input ends at the question', async () => {
+    for (const input of ['', 'perhaps\n', 'perhaps']) {
+      const run = await askTool(input);
+      expect(run).toMatchObject({ code: 0, output: '' });
+      expect(run.errors.replaceAll(windowQuestion.trim(), '').trim(), input).toBe('');
+    }
+  });
+
+  it('ends with 130 at an interrupt during the question', async () => {
+    // Windows delivers no signal to a child process, so there the event stands in for it.
+    const interrupt = preload(
+      'const write = process.stderr.write.bind(process.stderr); process.stderr.write = (text, ...rest) => {' +
+        "if (String(text).includes('[Y/n]')) setImmediate(() => process.platform === 'win32' ?" +
+        "process.emit('SIGINT', 'SIGINT') : process.kill(process.pid, 'SIGINT'));" +
+        'return write(text, ...rest); };',
+    );
+    const { launch: argv, ...options } = atTerminal(['browser'], 'stdin', 'stderr');
+    const tool = spawnTool(argv, { ...options, imports: [...options.imports, interrupt] });
+    await expect(tool.closed).resolves.toBe(130);
+    expect(tool.text.errors).toBe(windowQuestion);
+  });
+
+  it('ends after a failed start although the terminal stays open', async () => {
+    for (const [answer, sentence] of [
+      ['y', /window is not installed\. Run ".* install-browser --headed" once, or add --channel=/],
+      ['n', /Chromium for this version is not installed\. Run ".* install-browser" once/],
+    ] as const) {
+      const failing = withPlaywright(
+        'export const chromium = { launch: async () => { throw new Error("Executable doesn\'t exist"); } };',
+      );
+      const tool = spawnTool(['browser', app], {
+        env: { TERM: 'dumb' },
+        imports: [failing, terminals('stdin', 'stderr')],
+      });
+      tool.stdin.write(answer + '\n');
+      await expect(tool.closed).resolves.toBe(1);
+      expect(tool.text.errors).toMatch(sentence);
+    }
+  });
+
+  it('asks nothing without both terminals, with either option or for MCP', async () => {
+    const list = JSON.stringify(listTools) + '\n';
+    const all: Stream[] = ['stdin', 'stdout', 'stderr'];
+    for (const [launch, streams, input, launched] of [
+      [['browser'], ['stdin', 'stdout'], 'status\n', 'Launched.'],
+      [['browser'], ['stdout', 'stderr'], 'status\n', 'Launched.'],
+      [['browser', '--headed'], all, 'status\n', 'Launched in a window.'],
+      [['browser', '--headless'], all, 'status\n', 'Launched.'],
+      [['mcp', '--browser'], all, list + JSON.stringify(call('getState')) + '\n', 'Launched.'],
+      [
+        ['mcp', '--browser', '--headed'],
+        all,
+        JSON.stringify(call('getState')) + '\n',
+        'Launched in a window.',
+      ],
+      [
+        ['mcp', '--browser', '--headless'],
+        all,
+        JSON.stringify(call('getState')) + '\n',
+        'Launched.',
+      ],
+    ] as const) {
+      const run = await askTool(input, [...launch], ...streams);
+      expect(run.code, run.errors).toBe(0);
+      expect(run.errors, launch.join(' ')).not.toContain('[Y/n]');
+      expect(printed(run.errors)[0]).toBe(launched);
+    }
+  });
 
   it('sets the rule before the app opens, without a window alone, and says which it is', async () => {
     for (const command of [['browser'], ['mcp', '--browser']])
@@ -1258,6 +1391,19 @@ describe('starting the tool', () => {
       expect(run.output).not.toContain('WINDOW_REQUIRED');
       expect(run.errors.includes(windowlessRoomNotice)).toBe(more.length === 0);
     }
+  });
+
+  it('shows a video in the help only where a window opens', async () => {
+    const { output } = await startTool(['--help']);
+    const forms = output.split(/\n\n/);
+    const browser = forms.filter((form) => /mx\.mts browser/.test(form));
+    expect(browser).toHaveLength(2);
+    for (const form of browser)
+      expect(form.includes('youtu.be'), form).toBe(/mx\.mts browser --headed\n/.test(form));
+    expect(output).toContain('YouTube plays only with a window.');
+    expect(forms.find((form) => form.includes('mcp [--browser]'))).toContain(
+      '--url, --channel, --headed and --headless',
+    );
   });
 
   it('sends nothing for JSON that arrived inside literal quotes', async () => {

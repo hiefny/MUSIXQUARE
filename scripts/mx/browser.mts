@@ -123,12 +123,12 @@ function watchWindow(page: Page): () => void {
 const endingSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 /**
- * Ends the process on a signal while a browser may run.
+ * Ends the process on a signal while the tool asks its question or a browser may run.
  * Playwright's own handlers close the browser first, which looks like a window closed by hand,
  * and only the one for SIGINT ends the process. This one is there before them. Playwright stops
  * the browser and removes its profile when the process exits.
  */
-function endOnSignal(): () => void {
+export function endOnSignal(): () => void {
   const end = (signal: (typeof endingSignals)[number]) =>
     process.exit(128 + constants.signals[signal]);
   for (const signal of endingSignals) process.on(signal, end);

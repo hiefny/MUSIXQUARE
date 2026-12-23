@@ -2,7 +2,7 @@ import { ReadableStream } from 'node:stream/web';
 import type { Invoke, Parameters } from '../../src/control/client.ts';
 import { CONTROL_API_VERSION, failure } from '../../src/control/protocol.ts';
 import { fullBanner, terminalLook } from './banner.mts';
-import { appAddress, openBrowserSession, type BrowserChannel } from './browser.mts';
+import { appAddress, endOnSignal, openBrowserSession, type BrowserChannel } from './browser.mts';
 import { installBrowser } from './install.mts';
 import { createMcpHandler, type ToolInvoke } from './mcp.mts';
 import { createProClient } from './pro.mts';
@@ -13,11 +13,15 @@ import { commandGroups, controlTools } from './tools.mts';
 
 const help = `MUSIXQUARE control · V${CONTROL_API_VERSION}
 
-  ${program} browser [--url=http://localhost:3000/] [--channel=chrome|msedge] [--headed]
+  ${program} browser [--url=http://localhost:3000/] [--channel=chrome|msedge] [--headed|--headless]
       Keep an isolated browser open. Enter one command per line, exit with Ctrl+D or exit.
-      room create   | room join 123456 | queue add https://youtu.be/dEmO12aBc34
-      playback play | playback seek 30 | audio volume 40 | settings theme dark
-      With --headed the browser has a window for the steps you do by hand.
+      room join 123456 | playback play | playback seek 30 | audio volume 40
+      YouTube plays only with a window. In a terminal the tool asks whether to open one.
+      --headed opens it without asking, and --headless runs without one.
+
+  ${program} browser --headed
+      Host a room with YouTube, and do the steps that need a person in the window.
+      room create | queue add https://youtu.be/dEmO12aBc34 | playback pause
 
   ${program} install-browser [--headed]
       Download the Chromium build the browser needs, once per version of this tool.
@@ -32,7 +36,8 @@ const help = `MUSIXQUARE control · V${CONTROL_API_VERSION}
 
   ${program} mcp [--browser] [--allow=room.create,playback.play]
       MCP stdio starts read-only. Only explicitly listed actions are enabled.
-      With --browser it also takes --url, --channel and --headed.
+      With --browser it also takes --url, --channel, --headed and --headless.
+      YouTube plays there only with --headed.
 
   ${program} --version
 
@@ -139,8 +144,8 @@ export async function* readLines(input: AsyncIterable<string | Uint8Array>) {
  * Reads on while a call runs, so the end of the input is seen even behind a call that never
  * answers. The chunks wait in memory: they come from the program that started this one.
  */
-function readAhead(input: NodeJS.ReadStream, ended: () => void) {
-  return new ReadableStream<Uint8Array>({
+function readAhead(input: AsyncIterable<string | Uint8Array>, ended: () => void) {
+  return new ReadableStream<string | Uint8Array>({
     async start(controller) {
       try {
         for await (const chunk of input) controller.enqueue(chunk);
@@ -150,7 +155,7 @@ function readAhead(input: NodeJS.ReadStream, ended: () => void) {
       controller.close();
     },
     // After exit the read that is under way would otherwise hold the process.
-    cancel: () => void input.destroy(),
+    cancel: () => void process.stdin.destroy(),
   });
 }
 
@@ -200,10 +205,10 @@ const channels: readonly string[] = ['chrome', 'msedge'] satisfies BrowserChanne
 const isChannel = (value: string): value is BrowserChannel => channels.includes(value);
 
 /** A switch without a value. One that is given would otherwise be dropped without a word. */
-function readHeaded(argv: string[]): boolean {
-  const given = argv.filter((arg) => /^--headed(?:=|$)/.test(arg));
-  if (given.length > 1) throw new StartupError('Supply --headed once.');
-  if (given[0]?.includes('=')) throw new StartupError('Use --headed without a value.');
+function readSwitch(argv: string[], name: string): boolean {
+  const given = argv.filter((arg) => arg === name || arg.startsWith(name + '='));
+  if (given.length > 1) throw new StartupError(`Supply ${name} once.`);
+  if (given[0]?.includes('=')) throw new StartupError(`Use ${name} without a value.`);
   return given.length === 1;
 }
 
@@ -219,13 +224,17 @@ function readLaunch(argv: string[]) {
   };
   const address = option('--url');
   const channel = option('--channel');
-  const headed = readHeaded(argv);
+  const headed = readSwitch(argv, '--headed');
+  const headless = readSwitch(argv, '--headless');
   if (address !== undefined && target !== 'browser')
     throw new StartupError('Only the isolated browser accepts --url.');
   if (channel !== undefined && target !== 'browser')
     throw new StartupError('Only the isolated browser accepts --channel.');
   if (headed && target !== 'browser')
     throw new StartupError('Only the isolated browser accepts --headed.');
+  if (headless && target !== 'browser')
+    throw new StartupError('Only the isolated browser accepts --headless.');
+  if (headed && headless) throw new StartupError('Use --headed or --headless, not both.');
   if (channel !== undefined && !isChannel(channel))
     throw new StartupError('Use --channel=chrome or --channel=msedge.');
   const key = option('--idempotency-key', 'Supply one idempotency key.');
@@ -233,14 +242,16 @@ function readLaunch(argv: string[]) {
   if (mcp || target === 'browser') {
     for (const arg of argv.slice(1)) {
       if (mcp && (arg === '--browser' || arg.startsWith('--allow='))) continue;
-      if (target === 'browser' && /^--(?:(?:url|channel)=|headed$)/.test(arg)) continue;
+      if (target === 'browser' && /^--(?:(?:url|channel)=|head(?:ed|less)$)/.test(arg)) continue;
       throw new StartupError(`Invalid launch option. Run "${program} --help" for examples.`);
     }
   }
   // A mistyped name or address stops here, before a browser starts or a missing key is reported.
   if (mcp) controlTools(target, allow);
   if (target === 'browser') appAddress(address);
-  return { mcp, target, address, choice: { channel, headed }, key, allow };
+  // Left open when neither is given, because a person at a terminal is asked.
+  const choice = { channel, headed: headed || headless ? headed : undefined };
+  return { mcp, target, address, choice, key, allow };
 }
 
 function fail(sentence: string) {
@@ -272,11 +283,55 @@ function proInvoke(key: string | undefined): ToolInvoke {
     pro.invoke(name, params, options ?? (key !== undefined ? { idempotencyKey: key } : {}));
 }
 
+/** Asks until one line answers. The end of the input is no answer. */
+async function askForWindow(lines: AsyncIterator<string>): Promise<boolean | undefined> {
+  const release = endOnSignal();
+  try {
+    for (;;) {
+      process.stderr.write(
+        'Open a browser window too? YouTube plays only in a window that you can see. [Y/n] ',
+      );
+      const { done, value } = await lines.next();
+      if (done) return undefined;
+      const answer = value.trim().toLowerCase();
+      if (['', 'y', 'yes'].includes(answer)) return true;
+      if (['n', 'no'].includes(answer)) return false;
+    }
+  } finally {
+    release();
+  }
+}
+
+/** Hands on the lines behind the answer, which can have arrived together with it. */
+async function* remaining(lines: AsyncIterable<string>) {
+  for await (const line of lines) yield line + '\n';
+}
+
 async function control(argv: string[]) {
   const launch = readLaunch(argv);
-  const { mcp, target, key, allow } = launch;
+  const typed = launch.target === 'browser' && !launch.mcp && process.stdin.isTTY;
   // Standard output carries the replies, and the browser takes a while to open.
-  if (target === 'browser' && !mcp && process.stdin.isTTY) showBanner(process.stderr, false);
+  if (typed) showBanner(process.stderr, false);
+  if (!typed || !process.stderr.isTTY || launch.choice.headed !== undefined)
+    return serve(argv, launch, process.stdin);
+  const lines = readLines(process.stdin);
+  try {
+    const headed = await askForWindow(lines);
+    if (headed === undefined) return;
+    launch.choice.headed = headed;
+    await serve(argv, launch, remaining(lines));
+  } finally {
+    // The read that is under way would hold the process after a browser that did not open.
+    process.stdin.destroy();
+  }
+}
+
+async function serve(
+  argv: string[],
+  launch: ReturnType<typeof readLaunch>,
+  source: AsyncIterable<string | Uint8Array>,
+) {
+  const { mcp, target, key, allow } = launch;
   const browser = await openTarget(launch);
   try {
     const invoke = browser?.invoke ?? proInvoke(key);
@@ -291,7 +346,7 @@ async function control(argv: string[]) {
     if (!handle && process.stdin.isTTY)
       console.error('MUSIXQUARE · try getCapabilities, room create, status or exit');
     const write = (reply: unknown) => console.log(replyLine(reply));
-    const input = browser ? readAhead(process.stdin, browser.inputEnded) : process.stdin;
+    const input = browser ? readAhead(source, browser.inputEnded) : source;
     await serveLines(input, target, invoke, handle, write, browser?.opening);
   } finally {
     await browser?.close();
@@ -315,7 +370,7 @@ async function main(argv: string[]) {
   } else if (first === '--version' || first === '-v') {
     console.log(`MUSIXQUARE ${versionText}`);
   } else if (first === 'install-browser') {
-    const headed = readHeaded(argv);
+    const headed = readSwitch(argv, '--headed');
     if (argv.length > (headed ? 2 : 1))
       throw new StartupError('install-browser accepts only --headed.');
     process.exitCode = await installBrowser(headed);

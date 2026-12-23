@@ -1,3 +1,5 @@
+import { proRoomPath } from '../cloudflare/pro-room-session-contract.ts';
+import { roomStorage } from '../cloudflare/pro-room-storage.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -16,7 +18,7 @@ const BASELINE_COMMIT = '8cedc0815456984a61929891a820ef85978bb5ae';
 const BASELINE_WORKER_PATH = 'cloudflare/pro-room-worker.js';
 const CURRENT_WORKER_PATH = 'cloudflare/pro-room-worker.ts';
 const ROOM_CODE = '000000';
-const BASE_URL = `https://pro.musixquare.com/v1/rooms/${ROOM_CODE}`;
+const BASE_URL = 'https://pro.musixquare.com' + proRoomPath(ROOM_CODE);
 const ACTIVATION_SECRET = 'activation-secret-'.padEnd(48, 'a');
 const PIN_PEPPER = 'pin-pepper-'.padEnd(48, 'p');
 const SESSION_SECRET = 'session-secret-'.padEnd(48, 's');
@@ -955,15 +957,15 @@ function summarizeRun(
       setAlarmCalls: storage.metrics.setAlarmCalls,
       deleteAlarmCalls: storage.metrics.deleteAlarmCalls,
       core: {
-        calls: storage.metrics.callsByKey['pro-room:v2:core'] || 0,
-        bytes: storage.metrics.bytesByKey['pro-room:v2:core'] || 0,
+        calls: storage.metrics.callsByKey[roomStorage.core] || 0,
+        bytes: storage.metrics.bytesByKey[roomStorage.core] || 0,
       },
       playlistRows: {
         calls: Object.entries(storage.metrics.callsByKey)
-          .filter(([key]) => key.startsWith('pro-room:v2:playlist:'))
+          .filter(([key]) => key.startsWith(roomStorage.playlistPrefix))
           .reduce((sum, [, calls]) => sum + calls, 0),
         bytes: Object.entries(storage.metrics.bytesByKey)
-          .filter(([key]) => key.startsWith('pro-room:v2:playlist:'))
+          .filter(([key]) => key.startsWith(roomStorage.playlistPrefix))
           .reduce((sum, [, bytes]) => sum + bytes, 0),
       },
     },

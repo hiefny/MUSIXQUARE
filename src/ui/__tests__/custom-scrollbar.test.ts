@@ -3135,9 +3135,16 @@ describe('compact-landscape scrollbar ownership contract', () => {
     expect(stylesheet).toMatch(
       /#media-source-overlay\s+\.setup-slot-list\s*\{[^}]*padding-block:\s*6px;[^}]*scroll-padding-block:\s*6px;/s,
     );
-    expect(stylesheet).toMatch(
-      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*#media-source-overlay\s+\.file-select-btn(?::not\([^)]*\))+:hover\s*\{[^}]*transform:\s*none;/s,
-    );
+    // No hover lift in either motion mode. Press still scales in place.
+    const hoverRules: string[] = [];
+    parseCss(stylesheet).walkRules((rule) => {
+      if (!/\.file-select-btn\b[^,]*:hover/u.test(rule.selector)) return;
+      hoverRules.push(rule.selector);
+      rule.walkDecls(/^(transform|translate)$/u, (decl) => {
+        expect(decl.value, rule.selector).toBe('none');
+      });
+    });
+    expect(hoverRules.length).toBeGreaterThan(0);
   });
 });
 

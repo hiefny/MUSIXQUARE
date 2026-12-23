@@ -1,6 +1,25 @@
 // MUSIXQUARE-authored file: AGPLv3 section 7 terms are in ADDITIONAL_TERMS.md; trademark use is addressed separately in TRADEMARKS.md.
 // Resource owner: RO-09, RO-25 (owner-transfer saga row and Developer API
 // authority fence row; see docs/design/resource-ownership-registry.md).
+import { PRO_CLAIM_MARKER } from './pro-room-crypto.ts';
+import {
+  DEVELOPER_KEY_DIGEST_VERSION,
+  developerKeyDigestInput,
+} from './developer-api-credential.ts';
+import { CAPABILITY_PROOF_PREFIX } from './app-capability-contract.ts';
+import { STANDARD_SIGNALING_BRIDGE_PREFIX } from './signaling-transport.ts';
+import {
+  roomServiceRoutes,
+  bridgePaths,
+  STANDARD_HTTP_BRIDGE_HEADER_VALUE,
+  STANDARD_HTTP_BRIDGE_OBJECT_PREFIX,
+} from './room-service-routes.ts';
+import {
+  PRO_ROOM_FACADE_PREFIX,
+  PRO_ENTRY_POLICY_HEADERS,
+  proRoomPath,
+  matchProRoomFacade,
+} from './pro-room-session-contract.ts';
 import { handleProBotRequest } from './pro-bot.ts';
 import { reportProRoomFrontDiagnostic } from './pro-room-diagnostics.ts';
 import { PRO_ROOM_MEDIA_COMPLETE_TIMEOUT_MS } from './pro-room-media-timing.ts';
@@ -392,9 +411,6 @@ const STANDARD_SIGNALING_BRIDGE_BODY_MAX_BYTES = 96 * 1024;
 // status cron's rooms check both pass these, so they have one home.
 const STANDARD_SIGNALING_BRIDGE_CALL_TIMEOUT_MS = 5_000;
 const STANDARD_SIGNALING_BRIDGE_POLL_TIMEOUT_MS = 18_000;
-const STANDARD_SIGNALING_BRIDGE_PREFIX = '/api/standard-signaling/v1/bridge';
-const STANDARD_SIGNALING_BRIDGE_OBJECT_PREFIX = 'mxqr-standard-http-bridge-v1:';
-const STANDARD_SIGNALING_BRIDGE_INTERNAL_PREFIX = '/internal/standard-http-bridge/v1';
 const STANDARD_SIGNALING_BRIDGE_SESSION_ID_RE = /^[A-Za-z0-9_-]{32}$/;
 const STANDARD_SIGNALING_BRIDGE_GENERATION_RE = /^[A-Za-z0-9_-]{22}$/;
 const STANDARD_SIGNALING_ROOM_ID_RE = /^[1-9]\d{5}$/;
@@ -416,7 +432,7 @@ const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.871';
+const ADMIN_ASSET_VERSION = '9.0.877';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -454,6 +470,7 @@ const ADMIN_SESSION_TTL_SECONDS = 12 * 60 * 60;
 const ADMIN_PASSWORD_MIN_BYTES = 16;
 const ADMIN_PASSWORD_MAX_BYTES = 256;
 const ADMIN_SESSION_NONCE_RE = /^[A-Za-z0-9_-]{22}$/;
+const PRO_SESSION_ACTOR_PURPOSE = 'pro-room-session-actor:v2';
 const ADMIN_SESSION_SIGNATURE_DOMAIN = 'mxqr-admin-session:v1\0';
 const ACCOUNT_EXPECTED_SCOPE_HEADER = 'X-MXQR-Account-Expected-Scope';
 const ACCOUNT_STATS_SCOPE_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -504,6 +521,11 @@ const FENCE_DIGEST_RE = /^[A-Za-z0-9_-]{43}$/;
 const ADMIN_PRO_ROOM_ACTIVATION_RECONCILE_MIN_AGE_MS = 60 * 1000;
 const ADMIN_PRO_ROOM_ACTIVATION_RECONCILE_BATCH_SIZE = 25;
 const ADMIN_PRO_ROOM_OWNER_STATE_BATCH_SIZE = 25;
+const developerAdminPurpose = {
+  issueId: 'mxqr-developer-api-admin-issue-id:v2',
+  issueSecret: 'mxqr-developer-api-admin-issue-secret:v2',
+  fence: 'developer-api-authority-fence:v1',
+} as const;
 const ADMIN_DEVELOPER_API_KEY_ID_RE = /^[A-Za-z0-9_-]{16}$/;
 const ADMIN_DEVELOPER_API_KEY_SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
 const ADMIN_DEVELOPER_API_KEY_DEFAULT_DAYS = 90;
@@ -542,9 +564,7 @@ const ADMIN_DEVELOPER_API_KEY_ALL_SCOPE_BITS = Object.values(ADMIN_DEVELOPER_API
   (mask, bit) => mask | bit,
   0,
 );
-const PRO_ROOM_FACADE_PREFIX = '/api/pro-room';
 const PRO_ROOM_FACADE_HEALTH_PATH = `${PRO_ROOM_FACADE_PREFIX}/health`;
-const PRO_ROOM_FACADE_PATH_RE = /^\/api\/pro-room(\/v1\/rooms\/(0\d{5})(?:\/|$).*)$/;
 const PRO_ROOM_UPSTREAM_ORIGIN = 'https://pro-room.internal';
 const PRO_ROOM_SESSION_ACTOR_HEADER = 'X-MXQR-Pro-Session-Actor';
 const PRO_ROOM_SESSION_CREATE_REQUEST_ID_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
@@ -711,7 +731,7 @@ function proRoomCookieNames(roomCode: string) {
 }
 
 function proRoomFacadeCookiePath(roomCode: string) {
-  return `${PRO_ROOM_FACADE_PREFIX}/v1/rooms/${roomCode}`;
+  return PRO_ROOM_FACADE_PREFIX + proRoomPath(roomCode);
 }
 
 function forwardedProRoomCookies(rawCookie: string | null, roomCode: string) {
@@ -767,7 +787,7 @@ async function proRoomSessionActorHint(env: AppEnv, roomCode: string, body: Json
   // room/DO so that adding that cookie cannot fork one logical admission.
   // PIN remains outside this identity and inside the PRO receipt fingerprint,
   // preserving same-requestId/different-PIN conflict detection.
-  return hmacSha256(secret, `pro-room-session-actor:v2\u0000${roomCode}\u0000${body.requestId}`);
+  return hmacSha256(secret, `${PRO_SESSION_ACTOR_PURPOSE}\u0000${roomCode}\u0000${body.requestId}`);
 }
 
 function splitSetCookieHeader(headers: {
@@ -932,14 +952,14 @@ async function repairUnforwardedAccountProRoomLink(
 
 async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
   const isHealth = url.pathname === PRO_ROOM_FACADE_HEALTH_PATH;
-  const route = url.pathname.match(PRO_ROOM_FACADE_PATH_RE);
+  const route = matchProRoomFacade(url.pathname);
   if (!isHealth && !route) {
     return json({ error: 'PRO_ROOM_ROUTE_NOT_FOUND' }, 404, { 'Cache-Control': 'no-store' });
   }
 
   if (route) {
-    const [, upstreamPath, roomCode] = route;
-    if (upstreamPath && roomCode && upstreamPath === `/v1/rooms/${roomCode}/bot/commands`) {
+    const { upstreamPath, roomCode } = route;
+    if (upstreamPath === proRoomPath(roomCode) + '/bot/commands') {
       return handleProBotRequest(request, env, {
         roomCode,
         forwardedCookies: forwardedProRoomCookies(request.headers.get('Cookie'), roomCode),
@@ -1033,12 +1053,9 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
     bufferedMutationBody = buffered.body;
   }
 
-  const [, upstreamPath, roomCode] = route;
-  if (!upstreamPath || !roomCode) {
-    return json({ error: 'PRO_ROOM_ROUTE_NOT_FOUND' }, 404, { 'Cache-Control': 'no-store' });
-  }
-  const sessionCreatePath =
-    request.method === 'POST' && upstreamPath === `/v1/rooms/${roomCode}/sessions`;
+  const { upstreamPath, roomCode } = route;
+  const roomBase = proRoomPath(roomCode);
+  const sessionCreatePath = request.method === 'POST' && upstreamPath === `${roomBase}/sessions`;
   const sessionCreateBody = sessionCreatePath
     ? parseProRoomSessionCreateBody(bufferedMutationBody)
     : null;
@@ -1068,19 +1085,19 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
   // grants downstream account authority or accompanies the service assertion.
   headers.delete(ACCOUNT_EXPECTED_SCOPE_HEADER);
   const accountRequiredAssertionPaths = new Set([
-    `/v1/rooms/${roomCode}/activation`,
-    `/v1/rooms/${roomCode}/owner-recovery`,
-    `/v1/rooms/${roomCode}/owner-transfer`,
+    `${roomBase}/activation`,
+    `${roomBase}/owner-recovery`,
+    `${roomBase}/owner-transfer`,
   ]);
   const accountLinkAssertionPaths = new Set([
     ...accountRequiredAssertionPaths,
-    `/v1/rooms/${roomCode}/sessions`,
-    `/v1/rooms/${roomCode}/sessions/current/account`,
+    `${roomBase}/sessions`,
+    `${roomBase}/sessions/current/account`,
   ]);
-  const accountLeaseAssertionPath = `/v1/rooms/${roomCode}/sessions/current/account/lease`;
+  const accountLeaseAssertionPath = `${roomBase}/sessions/current/account/lease`;
   const accountRequired = accountRequiredAssertionPaths.has(upstreamPath);
-  const activationPath = upstreamPath === `/v1/rooms/${roomCode}/activation`;
-  const ownershipTransferPath = upstreamPath === `/v1/rooms/${roomCode}/owner-transfer`;
+  const activationPath = upstreamPath === `${roomBase}/activation`;
+  const ownershipTransferPath = upstreamPath === `${roomBase}/owner-transfer`;
   let accountAssertionContext: { accountId: string; roomGeneration: number } | null = null;
   if (accountLinkAssertionPaths.has(upstreamPath) || upstreamPath === accountLeaseAssertionPath) {
     let recordedRoomGeneration = null;
@@ -1121,7 +1138,7 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
           ? await preflightOwnershipTransferAccountLink(env, roomCode)
           : await preflightRegisteredProRoomAccountLink(env, roomCode);
         if (roomLink) {
-          if (upstreamPath === `/v1/rooms/${roomCode}/activation`) {
+          if (activationPath) {
             const grantAuthorized = await authorizeProGrantActivation(env, {
               accountId: account.accountId,
               roomCode,
@@ -1238,9 +1255,9 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
         ? 'presence_enter'
         : upstreamPath.endsWith('/presence/close')
           ? 'presence_close'
-          : /^\/v1\/rooms\/\d{6}\/media\/reservations$/.test(upstreamPath)
+          : upstreamPath === roomBase + '/media/reservations'
             ? 'media_reserve'
-            : /^\/v1\/rooms\/\d{6}\/media\/[A-Za-z0-9_-]{16,128}\/complete$/.test(upstreamPath)
+            : /^\/media\/[A-Za-z0-9_-]{16,128}\/complete$/.test(upstreamPath.slice(roomBase.length))
               ? 'media_complete'
               : 'other';
   const reportUpstreamFailure = (
@@ -1282,11 +1299,7 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
     upstream.bytes,
     request.method === 'HEAD',
   );
-  if (
-    response.ok &&
-    upstreamPath === `/v1/rooms/${roomCode}/activation` &&
-    accountAssertionContext
-  ) {
+  if (response.ok && activationPath && accountAssertionContext) {
     await finalizeProGrantActivation(env, {
       accountId: accountAssertionContext.accountId,
       roomCode,
@@ -2052,7 +2065,7 @@ async function verifyCapabilityPowProof(
   const expectedIp = await capabilityIpHash(secret, request);
   if (!constantTimeEqual(String(payload.ip || ''), expectedIp)) return null;
 
-  const digest = await sha256Bytes(`mxqr-pow-v1:${challenge}:${solution}`);
+  const digest = await sha256Bytes(`${CAPABILITY_PROOF_PREFIX}${challenge}:${solution}`);
   if (!hasLeadingZeroBits(digest, payload.difficulty)) return null;
   return payload;
 }
@@ -4826,7 +4839,7 @@ async function fenceProRoomSignalingForOwnerAccountDeletion(
     const stub = namespace.get(namespace.idFromName(proRoomObjectName(roomCode, roomGeneration)));
     result = await fetchServiceBindingResponse(
       (boundedRequest) => stub.fetch(boundedRequest),
-      new Request('https://signaling.internal/internal/admin/v1/owner-account-deleted', {
+      new Request('https://signaling.internal' + roomServiceRoutes.ownerAccountDeleted, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -5353,6 +5366,13 @@ interface AdminOwnerRecoveryLink extends JsonObject {
   expiresAt: number;
 }
 
+function isProClaimFragment(hash: string, purpose: 'recovery' | 'transfer'): boolean {
+  const prefix = `#pro-${purpose}=${PRO_CLAIM_MARKER}.`;
+  return (
+    hash.startsWith(prefix) && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(hash.slice(prefix.length))
+  );
+}
+
 function isValidAdminOwnerRecoveryLink(
   payload: unknown,
   roomCode: string,
@@ -5380,7 +5400,7 @@ function isValidAdminOwnerRecoveryLink(
       url.port === '' &&
       url.pathname === `/${roomCode}` &&
       url.search === '' &&
-      /^#pro-recovery=v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(url.hash)
+      isProClaimFragment(url.hash, 'recovery')
     );
   } catch {
     return false;
@@ -5425,7 +5445,7 @@ function isValidAdminOwnerTransferLink(
       url.port === '' &&
       url.pathname === `/${roomCode}` &&
       url.search === '' &&
-      /^#pro-transfer=v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(url.hash)
+      isProClaimFragment(url.hash, 'transfer')
     );
   } catch {
     return false;
@@ -5778,11 +5798,11 @@ async function deriveAdminDeveloperApiKeyMaterial(
   const generationDomain = `${roomCode}\u0000${roomGeneration}`;
   const keyIdMaterial = await hmacSha256(
     pepper,
-    `mxqr-developer-api-admin-issue-id:v2\u0000${generationDomain}\u0000${requestId}`,
+    `${developerAdminPurpose.issueId}\u0000${generationDomain}\u0000${requestId}`,
   );
   const secret = await hmacSha256(
     pepper,
-    `mxqr-developer-api-admin-issue-secret:v2\u0000${generationDomain}\u0000${requestId}`,
+    `${developerAdminPurpose.issueSecret}\u0000${generationDomain}\u0000${requestId}`,
   );
   return { keyId: keyIdMaterial.slice(0, 16), secret };
 }
@@ -5822,7 +5842,7 @@ function recoverAdminDeveloperApiKeyReplay(
     !key ||
     key.status !== 'active' ||
     !constantTimeEqual(String(row?.secret_digest || ''), digest) ||
-    row?.digest_version !== 1 ||
+    row?.digest_version !== DEVELOPER_KEY_DIGEST_VERSION ||
     row?.label !== issue.label ||
     row?.scope_mask !== issue.scopeMask ||
     expiresAt - createdAt !== issue.days * ADMIN_DEVELOPER_API_DAY_MS
@@ -6249,7 +6269,7 @@ async function revokeDeveloperApiKeysForAuthorityChange(
 async function developerApiAuthorityFenceDigest(env: AppEnv, purpose: string, material: string) {
   const secret = String(env.MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET || '');
   if (secret.length < 32) throw new Error('PRO account assertion secret unavailable');
-  return hmacSha256(secret, `developer-api-authority-fence:v1\u0000${purpose}\u0000${material}`);
+  return hmacSha256(secret, `${developerAdminPurpose.fence}\u0000${purpose}\u0000${material}`);
 }
 
 /**
@@ -6343,7 +6363,7 @@ function ownerTransferClaimSelector(bytes: Uint8Array | null): OwnerTransferClai
     const parts = body.claimToken.split('.');
     if (
       parts.length !== 3 ||
-      parts[0] !== 'v1' ||
+      parts[0] !== PRO_CLAIM_MARKER ||
       !parts[1] ||
       !/^[A-Za-z0-9_-]+$/.test(parts[1]) ||
       !/^[A-Za-z0-9_-]{43}$/.test(parts[2] || '')
@@ -8463,7 +8483,7 @@ async function handleProRoomOwnershipTransferSaga({
   }
 
   const prepareUrl = new URL(
-    `/v1/rooms/${roomCode}/owner-transfer/prepare`,
+    proRoomPath(roomCode) + '/owner-transfer/prepare',
     PRO_ROOM_UPSTREAM_ORIGIN,
   );
   let prepareResult;
@@ -8812,7 +8832,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
     }
     const digest = await hmacSha256(
       developerApiAdminPepper(env),
-      `mxqr-developer-api-key:v1\u0000${newKeyId}\u0000${secret}`,
+      developerKeyDigestInput(newKeyId, secret),
     );
     const actorId = await adminDeveloperApiAuditActor(request, env);
     let replayed;
@@ -8913,7 +8933,7 @@ async function handleAdminDeveloperApiKeys(request: Request, env: AppEnv, pathna
           (key_id, room_code, room_generation, authority_epoch, label, secret_digest,
            digest_version, scope_mask, status, created_at, updated_at,
            expires_at, revoked_at, last_used_hour)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, 'active', ?8, ?8, ?9, NULL, NULL
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ${DEVELOPER_KEY_DIGEST_VERSION}, ?7, 'active', ?8, ?8, ?9, NULL, NULL
           WHERE NOT EXISTS (
             SELECT 1 FROM mxqr_developer_api_room_authority_fences AS fence
              WHERE fence.room_code = ?2 AND fence.room_generation = ?3
@@ -13846,9 +13866,7 @@ function standardSignalingBridgeStub(
   namespace: AppDurableObjectNamespace,
   sessionId: string,
 ): AppDurableObjectStub {
-  return namespace.get(
-    namespace.idFromName(`${STANDARD_SIGNALING_BRIDGE_OBJECT_PREFIX}${sessionId}`),
-  );
+  return namespace.get(namespace.idFromName(`${STANDARD_HTTP_BRIDGE_OBJECT_PREFIX}${sessionId}`));
 }
 
 function standardSignalingBridgeHeaders(corsHeaders: HeadersInit): Record<string, string> {
@@ -13886,17 +13904,14 @@ async function callStandardSignalingBridge(
   const startedAt = Date.now();
   const upstream = await fetchServiceBindingResponse(
     (request) => stub.fetch(request),
-    new Request(
-      `https://signaling.internal${STANDARD_SIGNALING_BRIDGE_INTERNAL_PREFIX}/${operation}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-MXQR-Standard-HTTP-Bridge': 'v1',
-        },
-        body: JSON.stringify(body),
+    new Request('https://signaling.internal' + bridgePaths[operation], {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-MXQR-Standard-HTTP-Bridge': STANDARD_HTTP_BRIDGE_HEADER_VALUE,
       },
-    ),
+      body: JSON.stringify(body),
+    }),
     STANDARD_SIGNALING_BRIDGE_BODY_MAX_BYTES,
     timeoutMs,
     (reason, error) => {
@@ -14249,14 +14264,14 @@ async function fetchStatusProBootstrap(
   const upstream = await fetchServiceBindingResponse(
     (input) => proRoomPublicApi.fetch(input),
     new Request(
-      new URL(`/v1/rooms/${STATUS_PRO_PROBE_ROOM_CODE}/bootstrap`, PRO_ROOM_UPSTREAM_ORIGIN),
+      new URL(proRoomPath(STATUS_PRO_PROBE_ROOM_CODE) + '/bootstrap', PRO_ROOM_UPSTREAM_ORIGIN),
       {
         method: 'GET',
         headers: {
           Accept: 'application/json',
           Origin: 'https://musixquare.com',
           [APP_BUILD_HEADER]: String(appBuild),
-          'X-MXQR-Pro-Entry-Policy': 'optional-v1',
+          ...PRO_ENTRY_POLICY_HEADERS,
         },
         redirect: 'manual',
       },

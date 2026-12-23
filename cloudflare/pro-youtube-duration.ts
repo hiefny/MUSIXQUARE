@@ -4,6 +4,7 @@ import { constantTimeEqual, hmacBase64Url } from './pro-room-crypto.ts';
 export const PRO_YOUTUBE_DURATION_PATH = '/internal/pro-youtube-duration';
 const INTERNAL_ORIGIN = 'https://pro-youtube-metadata.internal';
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const SIGNATURE_PURPOSE = 'MUSIXQUARE:pro-youtube-duration:v1';
 const SIGNATURE_HEADER = 'x-mxqr-youtube-metadata-signature';
 const TIMESTAMP_HEADER = 'x-mxqr-youtube-metadata-time';
 const SIGNATURE_MAX_AGE_MS = 30_000;
@@ -54,7 +55,7 @@ function validSecret(value: unknown): value is string {
 function signaturePayload(videoId: string, timestamp: string): string {
   // A separate domain prevents an account assertion from authorizing paid
   // metadata access, even though both Workers already share this secret.
-  return `MUSIXQUARE:pro-youtube-duration:v1\nGET\n${INTERNAL_ORIGIN}${PRO_YOUTUBE_DURATION_PATH}\n${videoId}\n${timestamp}`;
+  return `${SIGNATURE_PURPOSE}\nGET\n${INTERNAL_ORIGIN}${PRO_YOUTUBE_DURATION_PATH}\n${videoId}\n${timestamp}`;
 }
 
 function durationSeconds(value: unknown): number | null {

@@ -1,3 +1,10 @@
+/** Existing keys use this database format independently of the public control API. */
+export const DEVELOPER_KEY_DIGEST_VERSION = 1;
+
+export function developerKeyDigestInput(keyId: string, secret: string): string {
+  return `mxqr-developer-api-key:v${DEVELOPER_KEY_DIGEST_VERSION}\u0000${keyId}\u0000${secret}`;
+}
+
 /** Fresh authority check at the room's serialized mutation boundary. */
 interface CredentialDatabase {
   prepare(query: string): {

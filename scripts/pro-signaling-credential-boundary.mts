@@ -49,6 +49,7 @@ function staticStringValue(
 function analyzeWorker(workerSource: string): {
   readsTicketQuery: boolean;
   credentialReaderBody: string;
+  transportImports: Set<string>;
 } {
   const sourceFile = ts.createSourceFile(
     'signaling-worker.ts',
@@ -85,6 +86,21 @@ function analyzeWorker(workerSource: string): {
     }
   }
 
+  const transportImports = new Set<string>();
+  for (const statement of sourceFile.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      statement.moduleSpecifier.text !== './signaling-transport.ts' ||
+      statement.importClause?.isTypeOnly
+    )
+      continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const binding of bindings.elements) {
+      if (!binding.isTypeOnly && !binding.propertyName) transportImports.add(binding.name.text);
+    }
+  }
   let readsTicketQuery = false;
   let credentialReaderBody = '';
   walk(sourceFile, (node) => {
@@ -112,7 +128,7 @@ function analyzeWorker(workerSource: string): {
     }
   });
 
-  return { readsTicketQuery, credentialReaderBody };
+  return { readsTicketQuery, credentialReaderBody, transportImports };
 }
 
 /**
@@ -122,19 +138,31 @@ function analyzeWorker(workerSource: string): {
  */
 export function validateProSignalingCredentialBoundary({
   workerSource,
+  transportSource,
 }: {
   workerSource: string;
+  transportSource: string;
 }): string[] {
   const errors: string[] = [];
-  const { readsTicketQuery, credentialReaderBody } = analyzeWorker(workerSource);
+  const { readsTicketQuery, credentialReaderBody, transportImports } = analyzeWorker(workerSource);
 
   if (readsTicketQuery) {
     errors.push('PRO signaling must never read a ticket credential from URL search parameters');
   }
-  if (!workerSource.includes("const PRO_SIGNALING_WEBSOCKET_PROTOCOL = 'mxqr.pro-signaling.v1';")) {
+  if (
+    !transportImports.has('PRO_SIGNALING_WEBSOCKET_PROTOCOL') ||
+    !credentialReaderBody.includes('PRO_SIGNALING_WEBSOCKET_PROTOCOL') ||
+    !transportSource.includes(
+      "export const PRO_SIGNALING_WEBSOCKET_PROTOCOL = 'mxqr.pro-signaling.v1';",
+    )
+  ) {
     errors.push('PRO signaling must retain the stable WebSocket protocol marker');
   }
-  if (!workerSource.includes("const PRO_SIGNALING_TICKET_PROTOCOL_PREFIX = 'mxqr.ticket.';")) {
+  if (
+    !transportImports.has('PRO_SIGNALING_TICKET_PROTOCOL_PREFIX') ||
+    !credentialReaderBody.includes('PRO_SIGNALING_TICKET_PROTOCOL_PREFIX') ||
+    !transportSource.includes("export const PRO_SIGNALING_TICKET_PROTOCOL_PREFIX = 'mxqr.ticket.';")
+  ) {
     errors.push('PRO signaling must retain the dedicated ticket subprotocol prefix');
   }
   if (!credentialReaderBody.includes("request.headers.get('Sec-WebSocket-Protocol')")) {

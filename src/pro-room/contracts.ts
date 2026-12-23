@@ -1,10 +1,6 @@
+import type { proSessionSchema } from '../../cloudflare/pro-room-session-contract.ts';
 import type { DevicePlatform, PlaylistSlotsSummary, QueueItemId } from '../types/index.ts';
 
-/**
- * PRO snapshot schemaVersion 2, the only snapshot wire the App reads and the
- * shape of every parsed snapshot (`snapshot.ts`).
- */
-export const PRO_ROOM_SNAPSHOT_SCHEMA_VERSION = 2 as const;
 export const PRO_ROOM_QUOTA_BYTES = 1024 * 1024 * 1024;
 export const PRO_ROOM_MAX_ASSET_BYTES = 200 * 1024 * 1024;
 export const PRO_ROOM_MAX_PLAYLIST_ITEMS = 1000;
@@ -277,7 +273,7 @@ export type ProRoomSystemAudioState =
  * shape and key order.
  */
 export interface ProRoomSnapshot {
-  schemaVersion: typeof PRO_ROOM_SNAPSHOT_SCHEMA_VERSION;
+  schemaVersion: typeof proSessionSchema.snapshot;
   roomCode: string;
   status: ProRoomStatus;
   /** Whether entering the room asks a non-owner for the room PIN. */

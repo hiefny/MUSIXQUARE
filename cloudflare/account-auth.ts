@@ -251,6 +251,13 @@ const ACCOUNT_STATS_TRACK_DELTA_MAX = 1000;
 const ACCOUNT_STATS_SCOPE_HEADER = 'X-MXQR-Account-Stats-Scope';
 const ACCOUNT_EXPECTED_SCOPE_HEADER = 'X-MXQR-Account-Expected-Scope';
 const ACCOUNT_STATS_SCOPE_PURPOSE = 'account-stats-session-scope:v1';
+const accountPurpose = {
+  session: 'account-session:v1',
+  subject: 'google-subject:v1',
+  state: 'oauth-state:v1',
+  flowKey: 'mxqr-oauth-flow-key:v1',
+} as const;
+const FLOW_TOKEN_MARKER = 'v1';
 const FLOW_TOKEN_AAD = new TextEncoder().encode('mxqr-oauth-flow:v1');
 const SESSION_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 const ACCOUNT_STATS_SCOPE_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -382,7 +389,7 @@ async function readAccountCookies(
       markAccountCookieForCleanup(config, name);
       continue;
     }
-    const sessionHash = await hmacDigest(config.sessionPepper, 'account-session:v1', value);
+    const sessionHash = await hmacDigest(config.sessionPepper, accountPurpose.session, value);
     if (name === AUTH_SESSION_COOKIE) {
       cookies.push({ name, value, sessionHash, createdAtMs: null });
       continue;
@@ -525,7 +532,7 @@ async function hmacDigest(secret: string, purpose: string, value: string): Promi
 }
 
 async function flowEncryptionKey(secret: string): Promise<CryptoKey> {
-  const digest = await sha256(new TextEncoder().encode(`mxqr-oauth-flow-key:v1\u0000${secret}`));
+  const digest = await sha256(new TextEncoder().encode(`${accountPurpose.flowKey}\u0000${secret}`));
   return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM', length: 256 }, false, [
     'encrypt',
     'decrypt',
@@ -543,7 +550,7 @@ async function sealFlow(payload: OAuthFlow, secret: string): Promise<string> {
       plaintext,
     ),
   );
-  return `v1.${bytesToBase64Url(iv)}.${bytesToBase64Url(ciphertext)}`;
+  return `${FLOW_TOKEN_MARKER}.${bytesToBase64Url(iv)}.${bytesToBase64Url(ciphertext)}`;
 }
 
 async function openFlow(
@@ -553,7 +560,7 @@ async function openFlow(
 ): Promise<OAuthFlow | null> {
   if (typeof token !== 'string' || token.length > 4096) return null;
   const parts = token.split('.');
-  if (parts.length !== 3 || parts[0] !== 'v1') return null;
+  if (parts.length !== 3 || parts[0] !== FLOW_TOKEN_MARKER) return null;
   const iv = base64UrlToBytes(parts[1], 12);
   const ciphertext = base64UrlToBytes(parts[2], 2048);
   if (!iv || iv.length !== 12 || !ciphertext || ciphertext.length < 17) return null;
@@ -1220,7 +1227,7 @@ async function createAccountSession(
   ) {
     throw new Error('ACCOUNT_SESSION_TIME_INVALID');
   }
-  const subjectHash = await hmacDigest(config.subjectPepper, 'google-subject:v1', googleSub);
+  const subjectHash = await hmacDigest(config.subjectPepper, accountPurpose.subject, googleSub);
   const proposedAccountId = `acct_${randomToken(16)}`;
   const accountUpsert = await d1Run(
     config.db,
@@ -1251,7 +1258,7 @@ async function createAccountSession(
   }
 
   const token = randomToken(32);
-  const sessionHash = await hmacDigest(config.sessionPepper, 'account-session:v1', token);
+  const sessionHash = await hmacDigest(config.sessionPepper, accountPurpose.session, token);
   const [sessionInsert] = await d1Batch(config.db, [
     {
       sql: `INSERT INTO ${SESSION_TABLE}
@@ -1646,7 +1653,7 @@ function hasOnlySingleValueParameters(
 }
 
 async function consumeOAuthFlow(config: ConfiguredAuthConfig, flow: OAuthFlow): Promise<boolean> {
-  const stateHash = await hmacDigest(config.stateSecret, 'oauth-state:v1', flow.state);
+  const stateHash = await hmacDigest(config.stateSecret, accountPurpose.state, flow.state);
   const consumed = await d1Run(
     config.db,
     `INSERT OR IGNORE INTO ${OAUTH_FLOW_TABLE} (state_hash, created_at, expires_at)

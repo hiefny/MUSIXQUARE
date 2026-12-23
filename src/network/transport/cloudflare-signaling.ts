@@ -4,6 +4,10 @@ import {
   APP_UPDATE_REQUIRED_ERROR_TYPE,
   parseAppBuild,
 } from '../../../cloudflare/app-build-floor-contract.ts';
+import {
+  isRemoteShareActorId,
+  isRemoteShareRequestId,
+} from '../../../cloudflare/remote-share-contract.ts';
 import { CHUNK_SIZE, MSG, RTC_INTERRUPTION_GRACE_MS } from '../../core/constants.ts';
 import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
 import { withRequestDeadline } from '../../core/request-lifetime.ts';
@@ -299,8 +303,8 @@ function normalizeRemoteShareUploadAssertionError(
 
 function isRemoteShareUploadAssertionRequest(value: RemoteShareUploadAssertionRequest): boolean {
   return (
-    REMOTE_SHARE_UPLOAD_ACTOR_ID_RE.test(value.actorId) &&
-    REMOTE_SHARE_UPLOAD_REQUEST_ID_RE.test(value.requestId) &&
+    isRemoteShareActorId(value.actorId) &&
+    isRemoteShareRequestId(value.requestId) &&
     Number.isSafeInteger(value.sessionId) &&
     value.sessionId > 0 &&
     REMOTE_SHARE_UPLOAD_QUEUE_ITEM_ID_RE.test(value.queueItemId) &&
@@ -504,8 +508,6 @@ const REMOTE_SHARE_UPLOAD_ASSERTION_TOKEN_MAX_LENGTH = 4096;
 const REMOTE_SHARE_UPLOAD_ASSERTION_CORRELATION_ID_RE = /^rsaq_[A-Za-z0-9_-]{32}$/;
 const REMOTE_SHARE_UPLOAD_ASSERTION_ERROR_RE = /^[A-Z][A-Z0-9_]{2,63}$/;
 const REMOTE_SHARE_UPLOAD_ASSERTION_BODY_SHA256_RE = /^[A-Za-z0-9_-]{43}$/;
-const REMOTE_SHARE_UPLOAD_ACTOR_ID_RE = /^rsa_[A-Za-z0-9_-]{43}$/;
-const REMOTE_SHARE_UPLOAD_REQUEST_ID_RE = /^rs3_[A-Za-z0-9_-]{43}$/;
 const REMOTE_SHARE_UPLOAD_QUEUE_ITEM_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

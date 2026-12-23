@@ -1,5 +1,6 @@
 /** Optional Google account UI. Authentication never gates room playback. */
 
+import { accountStorage } from '../account/account-storage.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import {
   buildGoogleLoginUrl,
@@ -55,7 +56,6 @@ import { applyUserTextFontFallback } from './user-text-font.ts';
 
 const _busScope = createBusScope();
 const ACCOUNT_COMPLETION_PATH = '/account-complete.html';
-const ACCOUNT_SAME_TAB_WELCOME_INTENT_KEY = 'mxqr-account-welcome-intent-v1';
 const ACCOUNT_SAME_TAB_WELCOME_INTENT_TTL_MS = 10 * 60 * 1000;
 const ACCOUNT_LOGIN_POPUP_POLL_MS = 250;
 const ACCOUNT_STATS_PLACEHOLDER = '-';
@@ -130,7 +130,7 @@ let _pendingWelcomeAccountResultId: string | null = null;
 function armSameTabWelcomeIntent(): void {
   try {
     window.sessionStorage.setItem(
-      ACCOUNT_SAME_TAB_WELCOME_INTENT_KEY,
+      accountStorage.welcomeIntent,
       JSON.stringify({ createdAt: Date.now() }),
     );
   } catch {
@@ -140,7 +140,7 @@ function armSameTabWelcomeIntent(): void {
 
 function clearSameTabWelcomeIntent(): void {
   try {
-    window.sessionStorage.removeItem(ACCOUNT_SAME_TAB_WELCOME_INTENT_KEY);
+    window.sessionStorage.removeItem(accountStorage.welcomeIntent);
   } catch {
     // Nothing else relies on this optional UI correlation hint.
   }
@@ -149,8 +149,8 @@ function clearSameTabWelcomeIntent(): void {
 function consumeSameTabWelcomeIntent(): boolean {
   let createdAt: unknown = null;
   try {
-    const raw = window.sessionStorage.getItem(ACCOUNT_SAME_TAB_WELCOME_INTENT_KEY);
-    window.sessionStorage.removeItem(ACCOUNT_SAME_TAB_WELCOME_INTENT_KEY);
+    const raw = window.sessionStorage.getItem(accountStorage.welcomeIntent);
+    window.sessionStorage.removeItem(accountStorage.welcomeIntent);
     if (raw) createdAt = (JSON.parse(raw) as { createdAt?: unknown }).createdAt;
   } catch {
     clearSameTabWelcomeIntent();

@@ -367,8 +367,14 @@ const SKIP_WAITING_BASELINE: Baseline = new Map<string, Allowance>([
 
 const BROADCAST_ENDPOINT = '/internal/realtime/v1/broadcast';
 
-/** RO-07: string literals naming the signaling broadcast endpoint. */
+const BROADCAST_BINDING = 'SIGNALING_BROADCAST_PATH';
+
+/** RO-07: one endpoint declaration and the value references at either end of the request. */
 const BROADCAST_ENDPOINT_BASELINE: Baseline = new Map<string, Allowance>([
+  [
+    'cloudflare/room-service-routes.ts :: <module>',
+    { count: 1, reason: 'the shared path literal for both ends of the RO-07 request' },
+  ],
   [
     'cloudflare/pro-room-worker.ts :: postSignalingBroadcast',
     {
@@ -1830,11 +1836,22 @@ function collectFacts(relPath: string, text: string): FileFacts {
       facts.authorityFenceWriteSites.push(`${relPath} :: ${enclosingFunctionName(node)}`);
     }
     if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
-      if (node.text.includes(BROADCAST_ENDPOINT)) {
+      if (node.text.includes(BROADCAST_ENDPOINT) || node.text === BROADCAST_BINDING) {
         facts.broadcastEndpointSites.push(`${relPath} :: ${enclosingFunctionName(node)}`);
       }
       if (node.text === 'SKIP_WAITING') facts.skipWaitingSends += 1;
       if (node.text.toLowerCase().includes(REALTIME_STUN_HOST)) facts.mediaTuningSites += 1;
+    } else if (ts.isIdentifier(node) && node.text === BROADCAST_BINDING) {
+      // Count value uses and prohibit hiding one behind a renamed import or destructuring.
+      const parent = node.parent;
+      if (
+        isValueReference(node) ||
+        ((ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) &&
+          parent.propertyName === node) ||
+        ts.isBindingElement(parent)
+      ) {
+        facts.broadcastEndpointSites.push(`${relPath} :: ${enclosingFunctionName(node)}`);
+      }
     } else if (ts.isIdentifier(node) && node.text === DURATION_READER && isValueReference(node)) {
       // Any value use, so passing the reader around cannot hide a caller.
       facts.durationReadSites.push(`${relPath} :: ${enclosingFunctionName(node)}`);

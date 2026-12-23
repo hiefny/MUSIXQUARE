@@ -39,14 +39,17 @@
  */
 
 import {
+  isRemoteShareActorId,
+  isRemoteShareRequestId,
+  remoteShareFormat,
+} from './remote-share-contract.ts';
+import {
   consumeAbuseRateLimit,
   gateServiceMaintenance,
   readServiceMaintenance,
 } from './service-maintenance.ts';
 import {
   parseRemoteShareUploadAssertionKeyring,
-  REMOTE_SHARE_UPLOAD_ASSERTION_KEYRING_VERSION,
-  REMOTE_SHARE_UPLOAD_ASSERTION_VERSION,
   verifyRemoteShareUploadAssertion,
 } from './remote-share-upload-assertion.ts';
 
@@ -199,9 +202,11 @@ const QUOTA_STATE_MAX_SERIALIZED_BYTES = 1_500_000;
 const QUOTA_ALARM_RETRY_MS = 60 * 1000;
 const EXPIRY_TOMBSTONE_SWEEP_MS = 60 * 1000;
 const EXPIRY_TOMBSTONE_QUIET_MS = 60 * 60 * 1000;
-const WHOLE_OBJECT_VERSION = 1;
-const WORKER_CONTRACT_VERSION = 3;
-const DOWNLOAD_AUTHORIZATION_VERSION = 1;
+const sessionPurpose = {
+  request: 'upload-session-request:v3',
+  session: 'upload-session:v3',
+  actor: 'remote-share-client-actor:v3',
+} as const;
 const ROOM_UPLOAD_ASSERTION_HEADER = 'x-mxqr-room-upload-assertion';
 const ROOM_UPLOAD_ASSERTION_METRICS: ReadonlySet<unknown> = new Set([
   'remote_share_upload_assertion_verified',
@@ -209,9 +214,6 @@ const ROOM_UPLOAD_ASSERTION_METRICS: ReadonlySet<unknown> = new Set([
 ]);
 const ROOM_UPLOAD_ASSERTION_REJECT_METRICS_PER_WINDOW = 10;
 const METRICS_TABLE = 'mxqr_metric_buckets';
-// Storage/token format name. The peer descriptor deliberately calls the same
-// downloaded bytes `whole-v1`; the distinct names identify the storage and wire layers.
-const WHOLE_OBJECT_STORAGE_FORMAT = 'whole-object-v1';
 const UPLOAD_PLACEHOLDER_FORMAT = 'whole-object-upload-placeholder-v1';
 const UPLOAD_HTTP_ETAG_RE = /^"[\x21\x23-\x7e]{1,128}"$/;
 const DOWNLOAD_TOKEN_KIND = 'download';
@@ -275,8 +277,6 @@ const STANDARD_ROOM_CODE_RE = /^[1-9]\d{5}$/;
 // pair together under its signing secret before any durable replay lookup.
 // The capability still gates access, but rotating that short-lived token must
 // not break an outcome-unknown retry by the same private browser actor.
-const V3_CLIENT_SESSION_REQUEST_ID_RE = /^rs3_[A-Za-z0-9_-]{43}$/;
-const V3_CLIENT_SESSION_ACTOR_ID_RE = /^rsa_[A-Za-z0-9_-]{43}$/;
 const SESSION_RECEIPT_KEY_RE = /^rs_[A-Za-z0-9_-]{43}$/;
 const DEFAULT_ALLOWED_ORIGINS = new Set([
   'https://musixquare.com',
@@ -809,7 +809,7 @@ async function uploadSessionRequestKey(
 ): Promise<string> {
   return `rs_${await hmacSha256(
     secret,
-    `upload-session-request:v3\u0000${authorityScope}\u0000${clientRequestId}`,
+    `${sessionPurpose.request}\u0000${authorityScope}\u0000${clientRequestId}`,
   )}`;
 }
 
@@ -928,7 +928,7 @@ async function uploadSessionOperationId(
     metadata.mime,
     metadata.storedSize,
   ]);
-  return `rs_${await hmacSha256(secret, `upload-session:v3\u0000${canonical}`)}`;
+  return `rs_${await hmacSha256(secret, `${sessionPurpose.session}\u0000${canonical}`)}`;
 }
 
 function readCapabilityToken(request: Request): string {
@@ -1010,13 +1010,13 @@ function handleSecurityConfig(request: Request, env: RemoteShareEnvPort): Respon
     capabilityRequired: isCapabilityRequired(env),
     scope: CAPABILITY_SCOPE,
     ttl: CAPABILITY_TOKEN_TTL_DEFAULT,
-    workerContractVersion: WORKER_CONTRACT_VERSION,
+    workerContractVersion: remoteShareFormat.worker,
     sessionReplayRequired: !allowStatelessRemoteShareSession(env),
     sessionReplayEnabled: roomStorageSessionReplayEnabled(env),
-    wholeObjectVersion: WHOLE_OBJECT_VERSION,
-    downloadAuthorizationVersion: DOWNLOAD_AUTHORIZATION_VERSION,
-    roomUploadAssertionVersion: REMOTE_SHARE_UPLOAD_ASSERTION_VERSION,
-    roomUploadAssertionKeyringVersion: REMOTE_SHARE_UPLOAD_ASSERTION_KEYRING_VERSION,
+    wholeObjectVersion: remoteShareFormat.wholeObject,
+    downloadAuthorizationVersion: remoteShareFormat.downloadAuthorization,
+    roomUploadAssertionVersion: remoteShareFormat.uploadAssertion,
+    roomUploadAssertionKeyringVersion: remoteShareFormat.uploadKeyring,
     roomUploadAssertionMode: assertionMode,
     roomUploadAssertionRequired: assertionMode === 'required',
     ...workerVersionFields(env),
@@ -1219,7 +1219,7 @@ function cleanupPayloadMatches(
 ): payload is JsonRecord & { exp: number; iat: number } {
   return (
     hasExactOwnKeys(payload, CLEANUP_TOKEN_KEYS) &&
-    payload.v === WHOLE_OBJECT_VERSION &&
+    payload.v === remoteShareFormat.wholeObject &&
     payload.kind === CLEANUP_TOKEN_KIND &&
     payload.aud === CLEANUP_TOKEN_AUDIENCE &&
     payload.method === CLEANUP_TOKEN_METHOD &&
@@ -1853,7 +1853,7 @@ async function issueUploadSession(
     ...(quotaEnabled ? { 'if-match': reservation.uploadEtag } : {}),
     'x-amz-meta-cleanup-token': reservation.cleanupToken,
     'x-amz-meta-expires-at': String(reservation.expiresAt),
-    'x-amz-meta-format-version': WHOLE_OBJECT_STORAGE_FORMAT,
+    'x-amz-meta-format-version': remoteShareFormat.storedObject,
     'x-amz-meta-mime': reservation.mime,
     'x-amz-meta-name': reservation.name,
     'x-amz-meta-object-id': reservation.objectId,
@@ -1873,10 +1873,10 @@ async function issueUploadSession(
   if (!uploadUrl) throw new Error('r2 s3 config missing');
   const completeToken = await createSignedToken(
     {
-      v: WHOLE_OBJECT_VERSION,
+      v: remoteShareFormat.wholeObject,
       ...(quotaEnabled ? { quotaReservationVersion: 1 } : {}),
       kind: 'complete',
-      storageFormat: WHOLE_OBJECT_STORAGE_FORMAT,
+      storageFormat: remoteShareFormat.storedObject,
       roomId: reservation.roomId,
       objectId: reservation.objectId,
       objectKey: reservation.objectKey,
@@ -1980,8 +1980,8 @@ async function handleSession(
 
   // Every current client sends the v3 body. The cached six-field body and the
   // v2 body (a deterministic `rs_` request ID without an actor) are invalid.
-  const v3Body =
-    hasExactOwnKeys(body, [
+  if (
+    !hasExactOwnKeys(body, [
       'roomId',
       'sessionId',
       'queueItemId',
@@ -1990,10 +1990,10 @@ async function handleSession(
       'size',
       'requestId',
       'actorId',
-    ]) &&
-    V3_CLIENT_SESSION_REQUEST_ID_RE.test(String(isRecord(body) ? body.requestId || '' : '')) &&
-    V3_CLIENT_SESSION_ACTOR_ID_RE.test(String(isRecord(body) ? body.actorId || '' : ''));
-  if (!v3Body || !isRecord(body)) {
+    ]) ||
+    !isRemoteShareRequestId(body.requestId) ||
+    !isRemoteShareActorId(body.actorId)
+  ) {
     return json(request, env, { error: 'invalid upload session request' }, 400);
   }
 
@@ -2001,8 +2001,8 @@ async function handleSession(
   const sessionId = Number(body.sessionId);
   const queueItemId = safeQueueItemId(body.queueItemId);
   const storedSize = Number(body.size);
-  const clientRequestId = String(body.requestId);
-  const clientActorId = String(body.actorId);
+  const clientRequestId = body.requestId;
+  const clientActorId = body.actorId;
   if (
     !roomId ||
     !Number.isSafeInteger(sessionId) ||
@@ -2038,7 +2038,7 @@ async function handleSession(
   // by the same private browser actor recovers its durable receipt.
   const replayAuthorityScope = await hmacSha256(
     secret,
-    `remote-share-client-actor:v3\u0000${clientActorId}`,
+    `${sessionPurpose.actor}\u0000${clientActorId}`,
   );
   const receiptRequestId = await uploadSessionRequestKey(
     secret,
@@ -2141,7 +2141,7 @@ async function handleSession(
   }
   const cleanupToken = await createCleanupToken(
     {
-      v: WHOLE_OBJECT_VERSION,
+      v: remoteShareFormat.wholeObject,
       kind: CLEANUP_TOKEN_KIND,
       aud: CLEANUP_TOKEN_AUDIENCE,
       method: CLEANUP_TOKEN_METHOD,
@@ -2326,10 +2326,10 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
     !roomId ||
     !payload ||
     !hasExactOwnKeys(payload, expectedTokenKeys) ||
-    payload.v !== WHOLE_OBJECT_VERSION ||
+    payload.v !== remoteShareFormat.wholeObject ||
     (payload.quotaReservationVersion !== undefined && payload.quotaReservationVersion !== 1) ||
     payload.kind !== 'complete' ||
-    payload.storageFormat !== WHOLE_OBJECT_STORAGE_FORMAT ||
+    payload.storageFormat !== remoteShareFormat.storedObject ||
     payload.roomId !== roomId ||
     payload.objectId !== objectId ||
     !isSafeInteger(payload.sessionId) ||
@@ -2391,7 +2391,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
     object.size !== storedSize ||
     object.size > REMOTE_SHARE_MAX_BYTES ||
     metadataStoredSize !== storedSize ||
-    storedFormat !== WHOLE_OBJECT_STORAGE_FORMAT ||
+    storedFormat !== remoteShareFormat.storedObject ||
     storedRoomId !== roomId ||
     storedObjectId !== objectId ||
     !constantTimeEqual(storedCleanupToken, payload.cleanupToken) ||
@@ -2455,7 +2455,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
   }
   const downloadToken = await createDownloadToken(
     {
-      v: DOWNLOAD_AUTHORIZATION_VERSION,
+      v: remoteShareFormat.downloadAuthorization,
       kind: DOWNLOAD_TOKEN_KIND,
       aud: DOWNLOAD_TOKEN_AUDIENCE,
       method: DOWNLOAD_TOKEN_METHOD,
@@ -2463,7 +2463,7 @@ async function handleComplete(request: Request, env: RemoteShareEnvPort): Promis
       objectId,
       key,
       storedSize,
-      storageFormat: WHOLE_OBJECT_STORAGE_FORMAT,
+      storageFormat: remoteShareFormat.storedObject,
       iat: tokenIssuedAt,
       exp: objectExpiresAt,
     },
@@ -2524,7 +2524,7 @@ async function handleDownload(
   if (
     !payload ||
     !hasExactOwnKeys(payload, DOWNLOAD_TOKEN_KEYS) ||
-    payload.v !== DOWNLOAD_AUTHORIZATION_VERSION ||
+    payload.v !== remoteShareFormat.downloadAuthorization ||
     payload.kind !== DOWNLOAD_TOKEN_KIND ||
     payload.aud !== DOWNLOAD_TOKEN_AUDIENCE ||
     payload.method !== request.method ||
@@ -2532,7 +2532,7 @@ async function handleDownload(
     payload.roomId !== roomId ||
     payload.objectId !== objectId ||
     payload.key !== key ||
-    payload.storageFormat !== WHOLE_OBJECT_STORAGE_FORMAT ||
+    payload.storageFormat !== remoteShareFormat.storedObject ||
     !isSafeInteger(payload.storedSize) ||
     payload.storedSize <= 0 ||
     payload.storedSize > REMOTE_SHARE_MAX_BYTES ||

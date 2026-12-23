@@ -1,4 +1,18 @@
 import {
+  PRO_SIGNALING_TICKET_KIND,
+  PRO_SIGNALING_TICKET_VERSION,
+  PRO_SIGNALING_WEBSOCKET_PROTOCOL,
+  PRO_SIGNALING_TICKET_PROTOCOL_PREFIX,
+} from './signaling-transport.ts';
+import { STATUS_PROBE_CLAIM_INTERNAL_PATH } from './status-contract.ts';
+import {
+  roomServiceRoutes,
+  SIGNALING_BROADCAST_PATH,
+  bridgePaths,
+  STANDARD_HTTP_BRIDGE_HEADER_VALUE,
+  STANDARD_HTTP_BRIDGE_OBJECT_PREFIX,
+} from './room-service-routes.ts';
+import {
   ProRoomDiagnostics,
   maintenanceGateDiagnostic,
   reportProRoomFrontDiagnostic,
@@ -540,9 +554,8 @@ const ROOM_META_KEY = 'roomMeta';
 // and records status_probe_room_opened and status_probe_guest_joined instead
 // of the counted room_opened and guest_joined. Both records have their own
 // keys because RoomMeta is exact-key, so an older Worker ignores them. This
-// file is the home of these values; status-policy-parity.test.ts pins the
-// App's copy of the path.
-const STATUS_PROBE_CLAIM_PATH = '/internal/status-probe/v1/claim';
+// file owns the keys and lifetimes. Both Workers import the claim path from
+// status-contract.ts.
 const STATUS_PROBE_CLAIM_KEY = 'status-probe-claim';
 const STATUS_PROBE_ROOM_KEY = 'status-probe-room';
 const STATUS_PROBE_CLAIM_TTL_MS = 120_000;
@@ -557,17 +570,10 @@ const STANDARD_WS_RATE_OBJECT_PREFIX = 'musixquare-standard-ws-open-rate-v1:';
 const STANDARD_WS_RATE_OBJECT_NAME_RE = /^musixquare-standard-ws-open-rate-v1:[A-Za-z0-9_-]{43}$/;
 const STANDARD_WS_RATE_CONSUME_PATH = '/internal/standard-ws-open-rate/v1/consume';
 const STANDARD_WS_RATE_FETCH_TIMEOUT_MS = 2_000;
-const STANDARD_HTTP_BRIDGE_OBJECT_PREFIX = 'mxqr-standard-http-bridge-v1:';
-const STANDARD_HTTP_BRIDGE_OBJECT_NAME_RE = /^mxqr-standard-http-bridge-v1:([A-Za-z0-9_-]{32})$/;
 const STANDARD_HTTP_BRIDGE_SESSION_ID_RE = /^[A-Za-z0-9_-]{32}$/;
 const STANDARD_HTTP_BRIDGE_GENERATION_RE = /^[A-Za-z0-9_-]{22}$/;
 const STANDARD_HTTP_BRIDGE_ROOM_ID_RE = /^[1-9]\d{5}$/;
 const STANDARD_HTTP_BRIDGE_HEADER = 'x-mxqr-standard-http-bridge';
-const STANDARD_HTTP_BRIDGE_HEADER_VALUE = 'v1';
-const STANDARD_HTTP_BRIDGE_OPEN_PATH = '/internal/standard-http-bridge/v1/open';
-const STANDARD_HTTP_BRIDGE_SEND_PATH = '/internal/standard-http-bridge/v1/send';
-const STANDARD_HTTP_BRIDGE_POLL_PATH = '/internal/standard-http-bridge/v1/poll';
-const STANDARD_HTTP_BRIDGE_CLOSE_PATH = '/internal/standard-http-bridge/v1/close';
 const STANDARD_HTTP_BRIDGE_META_KEY = 'standard-http-bridge-meta-v1';
 const STANDARD_HTTP_BRIDGE_BODY_MAX_BYTES = 96 * 1024;
 const STANDARD_HTTP_BRIDGE_LEASE_MS = 45_000;
@@ -625,10 +631,6 @@ const PRO_CHAT_CONTROL_STATE_KEY = 'proChatControlState';
 const PRO_BOT_REQUEST_PROOFS_KEY = 'proBotRequestProofs';
 const PRO_DECOMMISSIONED_KEY = 'proRoomDecommissioned';
 const PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY = 'proOwnerAccountDeletionFence';
-const PRO_SIGNALING_TICKET_KIND = 'pro-signaling';
-const PRO_SIGNALING_TICKET_VERSION = 1;
-const PRO_SIGNALING_WEBSOCKET_PROTOCOL = 'mxqr.pro-signaling.v1';
-const PRO_SIGNALING_TICKET_PROTOCOL_PREFIX = 'mxqr.ticket.';
 const PRO_ROOM_GENERATION_HEADER = 'x-mxqr-pro-room-generation';
 const PRO_SIGNALING_TICKET_MAX_SECONDS = 5 * 60;
 const PRO_SIGNALING_CLOCK_SKEW_SECONDS = 30;
@@ -2599,9 +2601,13 @@ export class MusixquareRoom {
     this.state = state;
     this.env = env;
     const objectName = String(state.id?.name || '');
-    const standardHttpBridgeMatch = objectName.match(STANDARD_HTTP_BRIDGE_OBJECT_NAME_RE);
     this.standardHttpBridgeOnly = objectName.startsWith(STANDARD_HTTP_BRIDGE_OBJECT_PREFIX);
-    this.standardHttpBridgeSessionId = standardHttpBridgeMatch?.[1] || null;
+    const bridgeId = this.standardHttpBridgeOnly
+      ? objectName.slice(STANDARD_HTTP_BRIDGE_OBJECT_PREFIX.length)
+      : '';
+    this.standardHttpBridgeSessionId = STANDARD_HTTP_BRIDGE_SESSION_ID_RE.test(bridgeId)
+      ? bridgeId
+      : null;
     const requestResponsePair = (
       globalThis as typeof globalThis & {
         WebSocketRequestResponsePair?: new (request: string, response: string) => unknown;
@@ -3351,22 +3357,22 @@ export class MusixquareRoom {
       return json({ error: 'NOT_FOUND' }, 404);
     }
     if (
-      url.pathname !== STANDARD_HTTP_BRIDGE_OPEN_PATH &&
-      url.pathname !== STANDARD_HTTP_BRIDGE_SEND_PATH &&
-      url.pathname !== STANDARD_HTTP_BRIDGE_POLL_PATH &&
-      url.pathname !== STANDARD_HTTP_BRIDGE_CLOSE_PATH
+      url.pathname !== bridgePaths.open &&
+      url.pathname !== bridgePaths.send &&
+      url.pathname !== bridgePaths.poll &&
+      url.pathname !== bridgePaths.close
     ) {
       return json({ error: 'NOT_FOUND' }, 404);
     }
     const value = await readBoundedJson(request, STANDARD_HTTP_BRIDGE_BODY_MAX_BYTES);
     if (value === null) return json({ error: 'INVALID_STANDARD_HTTP_BRIDGE_REQUEST' }, 400);
-    if (url.pathname === STANDARD_HTTP_BRIDGE_OPEN_PATH) {
+    if (url.pathname === bridgePaths.open) {
       return this.handleStandardHttpBridgeOpen(value);
     }
-    if (url.pathname === STANDARD_HTTP_BRIDGE_SEND_PATH) {
+    if (url.pathname === bridgePaths.send) {
       return this.handleStandardHttpBridgeSend(value);
     }
-    if (url.pathname === STANDARD_HTTP_BRIDGE_POLL_PATH) {
+    if (url.pathname === bridgePaths.poll) {
       return this.handleStandardHttpBridgePoll(value, request.signal);
     }
     return this.handleStandardHttpBridgeClose(value);
@@ -5701,7 +5707,7 @@ export class MusixquareRoom {
       }
       return this.consumeStandardWsOpenRate();
     }
-    const proRealtimeBroadcast = url.pathname === '/internal/realtime/v1/broadcast';
+    const proRealtimeBroadcast = url.pathname === SIGNALING_BROADCAST_PATH;
     // PRO socket upgrades and room broadcasts are in-session traffic and use
     // the fail-static gate; every other route keeps the blocking one.
     if (proRealtimeBroadcast || PRO_ROOM_PATH.test(url.pathname)) {
@@ -5719,26 +5725,26 @@ export class MusixquareRoom {
       if (request.method !== 'POST' || url.search || url.hash) {
         return json({ error: 'NOT_FOUND' }, 404);
       }
-      if (url.pathname === '/internal/developer/v1/dispatch') {
+      if (url.pathname === roomServiceRoutes.dispatch) {
         return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
       }
-      if (url.pathname === '/internal/developer/v1/invalidate') {
+      if (url.pathname === roomServiceRoutes.invalidate) {
         return json({ error: 'PRO_COORDINATOR_REMOVED' }, 409);
       }
       if (proRealtimeBroadcast) {
         return this.enqueueProAdmission(() => this.handleInternalProRealtimeBroadcast(request));
       }
-      if (url.pathname === '/internal/admin/v1/decommission') {
+      if (url.pathname === roomServiceRoutes.decommission) {
         return this.enqueueProAdmission(() =>
           this.enqueueProChatMutation(() => this.handleInternalAdminDecommission(request)),
         );
       }
-      if (url.pathname === '/internal/admin/v1/owner-account-deleted') {
+      if (url.pathname === roomServiceRoutes.ownerAccountDeleted) {
         return this.enqueueProAdmission(() =>
           this.enqueueProChatMutation(() => this.handleInternalOwnerAccountDeletedFence(request)),
         );
       }
-      if (url.pathname === STATUS_PROBE_CLAIM_PATH) {
+      if (url.pathname === STATUS_PROBE_CLAIM_INTERNAL_PATH) {
         return this.handleInternalStatusProbeClaim(request);
       }
       return json({ error: 'NOT_FOUND' }, 404);

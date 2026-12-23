@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
-import { PLAYBACK_STATE } from '../../core/constants.ts';
+import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import {
   createSystemAudioTrackMeta,
   setPlaybackFilePaused,
@@ -480,11 +480,51 @@ describe('initMediaSession', () => {
     const fn = vi.fn();
     bus.on('playlist:play-track', fn);
     setPlaybackIdle();
+    setState('network.appRole', 'host');
+    setState('playlist.items', [
+      {
+        queueItemId: CURRENT_QUEUE_ITEM_ID,
+        type: 'file',
+        name: 'a.wav',
+        videoId: null,
+        playlistId: null,
+      },
+    ]);
     setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
     _handlers['play']();
     expect(fn).toHaveBeenCalledWith(CURRENT_QUEUE_ITEM_ID, undefined, {
       explicitPlaybackIntent: true,
     });
+  });
+
+  it('routes an idle operator guest’s hardware Play to the host, never to local playback', () => {
+    const local = vi.fn();
+    const send = vi.fn();
+    bus.on('playlist:play-track', local);
+    setPlaybackIdle();
+    setState('network.appRole', 'guest');
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['playback.control']);
+    setState('network.hostConn', { open: true, send } as never);
+    setState('playlist.items', [
+      {
+        queueItemId: CURRENT_QUEUE_ITEM_ID,
+        type: 'file',
+        name: 'a.wav',
+        videoId: null,
+        playlistId: null,
+      },
+    ]);
+    setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
+    _handlers['play']();
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.REQUEST_TRACK_CHANGE,
+      queueItemId: CURRENT_QUEUE_ITEM_ID,
+    });
+    setState('network.hostConn', null);
+    _handlers['play']();
+    expect(send).toHaveBeenCalledOnce();
+    expect(local).not.toHaveBeenCalled();
   });
 
   // Non-OP guests must still be able to pause/resume their OWN local pause —

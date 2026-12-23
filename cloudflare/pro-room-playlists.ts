@@ -11,10 +11,9 @@
  * playlists are empty again at slot 0 deletes the record.
  */
 
+import { roomStorage } from './pro-room-storage.ts';
+
 export const PRO_ROOM_PLAYLIST_SLOT_COUNT = 3;
-export const STORAGE_V2_SLOTS_KEY = 'pro-room:v2:slots';
-const STORAGE_V2_SLOT_ITEM_PREFIX = 'pro-room:v2:slot-item:';
-const STORAGE_SLOTS_SCHEMA_VERSION = 1;
 
 /** The structural part of a Worker playlist item these helpers read. */
 interface SlotPlaylistItem {
@@ -29,7 +28,7 @@ export interface ProRoomPlaylistSlots<T> {
 }
 
 export interface StoredPlaylistSlots {
-  schemaVersion: typeof STORAGE_SLOTS_SCHEMA_VERSION;
+  schemaVersion: typeof roomStorage.slotsSchema;
   activeSlot: number;
   orders: string[][];
 }
@@ -46,10 +45,6 @@ export function isPlaylistSlot(value: unknown): value is number {
     value >= 0 &&
     value < PRO_ROOM_PLAYLIST_SLOT_COUNT
   );
-}
-
-export function slotItemStorageKey(queueItemId: string) {
-  return `${STORAGE_V2_SLOT_ITEM_PREFIX}${queueItemId}`;
 }
 
 export function emptyPlaylistSlots<T>(): ProRoomPlaylistSlots<T> {
@@ -75,7 +70,7 @@ export function parseStoredPlaylistSlots(
   if (
     keys.length !== 3 ||
     !['schemaVersion', 'activeSlot', 'orders'].every((key) => keys.includes(key)) ||
-    record.schemaVersion !== STORAGE_SLOTS_SCHEMA_VERSION ||
+    record.schemaVersion !== roomStorage.slotsSchema ||
     !isPlaylistSlot(record.activeSlot) ||
     !Array.isArray(record.orders) ||
     record.orders.length !== PRO_ROOM_PLAYLIST_SLOT_COUNT
@@ -98,7 +93,7 @@ export function parseStoredPlaylistSlots(
     }
     orders.push(ids);
   }
-  return { schemaVersion: STORAGE_SLOTS_SCHEMA_VERSION, activeSlot, orders };
+  return { schemaVersion: roomStorage.slotsSchema, activeSlot, orders };
 }
 
 /** The record to store, or null when the room is back to one playlist at slot 0. */
@@ -109,7 +104,7 @@ export function storedPlaylistSlots<T extends SlotPlaylistItem>(
     return null;
   }
   return {
-    schemaVersion: STORAGE_SLOTS_SCHEMA_VERSION,
+    schemaVersion: roomStorage.slotsSchema,
     activeSlot: slots.activeSlot,
     orders: slots.inactive.map((items, slot) =>
       slot === slots.activeSlot ? [] : items.map((item) => item.queueItemId),

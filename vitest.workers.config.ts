@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     setupFiles: ['./src/core/__tests__/network-guard.setup.ts'],
     include: [
+      'src/core/__tests__/control-contracts.test.ts',
       'src/core/__tests__/{about-lifetime-room-count-worker,account-assertion,account-auth,account-auth-request-lifetime,account-auth-sqlite,account-nickname-policy,app-build-floor-app-worker,app-build-floor-contract,app-build-floor-ops,app-maintenance-admin,app-worker-cors,auxiliary-service-maintenance,designsystem-preview-indexing,display-name-policy,event-campaign-route,pro-bot-worker,service-maintenance,standard-room-account-assertion,standard-room-pin-membership}.test.ts',
       'src/core/__tests__/account-cookie-ordering.test.ts',
       'src/core/__tests__/screensaver-security.test.ts',
@@ -55,7 +56,8 @@ export default defineConfig({
       // monitor's OIDC report), the App minute cron's start of the browser
       // monitor, the public answer and the status note.
       'src/core/__tests__/{admin-status-note,github-actions-oidc-policy,status-api,status-browser-monitor,status-checks,status-contract,status-dispatch,status-monitor-workflow,status-note-text,status-ops,status-payload,status-policy-parity,status-probe-claim,status-store-sqlite,status-worker-routes}.test.ts',
-      'src/developer-api/__tests__/{developer-api-credential,developer-api-facade-worker,developer-api-worker}.test.ts',
+      'src/core/__tests__/developer-api-docs.test.ts',
+      'src/developer-api/__tests__/{developer-api-credential,developer-api-facade-worker,developer-api-worker,live-developer-api-smoke}.test.ts',
       'src/network/transport/__tests__/{cloudflare-signaling,cloudflare-signaling-worker,signaling-liveness}.test.ts',
       'src/pro-room/__tests__/{pro-room-app-build-floor,pro-room-claims,pro-room-generation,pro-room-grants,pro-room-permissions,pro-room-playback-timing,pro-room-playlists,pro-room-queue-mode,pro-room-receipt-timing,pro-room-worker,service-control,youtube-occurrence-manifest}.test.ts',
       'src/pro-room/__tests__/pro-youtube-duration.test.ts',

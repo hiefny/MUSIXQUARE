@@ -10,12 +10,11 @@ import { log } from '../core/log.ts';
 import { isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
-import { MSG } from '../core/constants.ts';
 import type { PlaylistItem, QueueItemId } from '../types/index.ts';
 import { findQueueItemIndex, getQueueItemById } from '../player/queue-model.ts';
 import { escapeHtml } from './dom.ts';
 import { t } from '../i18n/index.ts';
-import { safeSend } from '../network/peer.ts';
+import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { getYouTubePlayer, setSubItemsLoadError } from '../youtube/_state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from '../youtube/queue-manifest.ts';
@@ -31,8 +30,6 @@ import {
   type PlaylistCurrentSelection,
 } from './playlist-current-jump.ts';
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
-import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
-import { beginProRoomTrackChangeIntent } from '../player/track-change-intent.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setControlHint, setControlUnavailable } from './control-hint.ts';
 import {
@@ -1094,39 +1091,6 @@ function visiblePlaylistItems(items: readonly PlaylistItem[]): readonly Playlist
 function queueItemIdFromElement(element: Element | null): QueueItemId | null {
   if (!(element instanceof HTMLElement)) return null;
   return element.dataset.queueItemId || null;
-}
-
-function playQueueItem(queueItemId: QueueItemId): void {
-  if (!getQueueItemById(queueItemId)) return;
-  if (!hasRoomCapability('playback.control')) {
-    showRoomCapabilityRequired('playback.control');
-    return;
-  }
-  const hostConn = getState('network.hostConn');
-  if (!hostConn) {
-    bus.emit('playlist:play-track', queueItemId, undefined, { explicitPlaybackIntent: true });
-  } else {
-    const sent = safeSend(hostConn, { type: MSG.REQUEST_TRACK_CHANGE, queueItemId });
-    const roomContext = getState('room.context');
-    if (sent && roomContext.kind === 'pro' && roomContext.role === 'member') {
-      beginProRoomTrackChangeIntent(queueItemId);
-    }
-  }
-}
-
-function seekSubItem(queueItemId: QueueItemId, subIndex: number): void {
-  if (!Number.isSafeInteger(subIndex) || subIndex < 0 || !getQueueItemById(queueItemId)) return;
-  if (!hasRoomCapability('playback.control')) {
-    showRoomCapabilityRequired('playback.control');
-    return;
-  }
-  const hostConn = getState('network.hostConn');
-  if (!hostConn) {
-    const isCurrent = queueItemId === getState('playlist.currentQueueItemId');
-    bus.emit('youtube:sub-seek', queueItemId, subIndex, isCurrent);
-  } else {
-    safeSend(hostConn, { type: MSG.REQUEST_YOUTUBE_SUB_SEEK, queueItemId, subIdx: subIndex });
-  }
 }
 
 function installDomDelegation(list: HTMLElement): void {

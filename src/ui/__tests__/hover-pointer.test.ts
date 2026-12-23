@@ -176,6 +176,42 @@ describe('hover pointer owner', () => {
     expect(flagged()).toBe(true);
   });
 
+  it('mirrors only the primary media touch and clears it on release, interruption or blur', async () => {
+    installAnyHover(true);
+    const { initHoverPointer } = await freshHoverPointer();
+    initHoverPointer();
+    const sheet = document.createElement('div');
+    sheet.id = 'media-source-overlay';
+    sheet.innerHTML = '<button class="file-select-btn"><span>Media</span></button>';
+    const button = sheet.querySelector('button')!;
+    const label = sheet.querySelector('span')!;
+    const send = (type: string, id = 1, device = 'touch') => {
+      const event = pointer(type, device);
+      Object.defineProperties(event, { pointerId: { value: id }, isPrimary: { value: id === 1 } });
+      label.dispatchEvent(event);
+    };
+    const pressed = () => button.hasAttribute('data-touch-pressed');
+    document.body.append(sheet);
+    try {
+      send('pointerdown', 1, 'mouse');
+      send('pointerdown', 2);
+      expect(pressed()).toBe(false);
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'pagehide']) {
+        send('pointerdown');
+        send('pointerup', 2);
+        expect(pressed()).toBe(true);
+        if (type === 'blur' || type === 'pagehide') window.dispatchEvent(new Event(type));
+        else send(type);
+        expect(pressed(), type).toBe(false);
+      }
+      sheet.removeAttribute('id');
+      send('pointerdown');
+      expect(pressed()).toBe(false);
+    } finally {
+      sheet.remove();
+    }
+  });
+
   it('marks a pen or mouse as a hover pointer and clears it on touch', async () => {
     installAnyHover(false);
     const { initHoverPointer } = await freshHoverPointer();

@@ -2048,6 +2048,9 @@ RO-58 owner-in-place
   `scheduleAlarm` asks the outbox for one due time and `alarm` runs its drain. Worker caller
   allowlist for `/internal/realtime/v1/broadcast`: `postSignalingBroadcast` in
   `pro-room-worker.ts` only (the route itself is `handleFetch` in `signaling-worker.ts`).
+  The caller check counts one shared path definition in `cloudflare/room-service-routes.ts`
+  and one use of `SIGNALING_BROADCAST_PATH` at each end. The shared definition replaces
+  the two copies of the URL and adds no caller or lifecycle.
 - **Lifecycle operations:** enqueue, dispatch, back off, drop on an epoch change, persist the
   retry marker, normalize on load; send once (no-retry lane).
 - **Deadline owner:** each lane's backoff; the no-retry lane has none. `scheduleAlarm` stays the
@@ -4343,7 +4346,7 @@ RO-58 owner-in-place
 - **Lifecycle operations:** read, refresh, reconcile a login, sign out, delete.
 - **Deadline owner:** the session owner's recovery tail; the popup monitors.
 - **Timing-constant home:** the wire contract `src/account/account-sync-protocol.ts`
-  (`ACCOUNT_SYNC_CHANNEL`, `ACCOUNT_SYNC_STORAGE_KEY`, the 8 to 160 character pulse token bounds and
+  (`accountSync.channel`, `accountSync.storageKey`, the 8 to 160 character pulse token bounds and
   the mutation pulse) for the app (Phase 2, C8-I1). The completion page and the events page cannot
   import it and keep their own literals (owner decision O6, 2026-10-23), pinned by
   `src/account/__tests__/account-pulse-contract.test.ts` (the events page's copy of the id bounds

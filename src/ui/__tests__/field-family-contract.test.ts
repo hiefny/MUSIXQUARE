@@ -1082,6 +1082,7 @@ describe('the design-system page mirrors the field family', () => {
       '--chat-limit-progress',
       '--chat-limit-warning',
       '--radius-pill',
+      '--press-scale',
       '--button-label-size',
       '--button-label-line-height',
       '--button-label-letter-spacing',

@@ -7,6 +7,7 @@
  *    trusted loopback host.
  */
 
+import { remoteShareFormat } from '../../cloudflare/remote-share-contract.ts';
 import {
   getCapabilityHeaders,
   invalidateCapabilityToken,
@@ -83,11 +84,13 @@ interface RemoteShareSecurityConfig {
   sessionReplayEnabled: boolean;
   wholeObjectVersion: number;
   downloadAuthorizationVersion: number;
-  roomUploadAssertionVersion: 1;
+  roomUploadAssertionVersion: typeof remoteShareFormat.uploadAssertion;
   roomUploadAssertionMode: 'required';
 }
 
 const ENDPOINT_STORAGE_KEY = 'musixquare-remote-share-endpoint';
+const SESSION_REQUEST_PURPOSE = 'remote-share-upload-session-v3';
+const SESSION_ACTOR_PURPOSE = 'remote-share-session-actor-id:v3';
 const SESSION_ACTOR_STORAGE_KEY = 'musixquare-remote-share-session-actor-v3';
 const SESSION_ACTOR_SECRET_RE = /^[A-Za-z0-9_-]{43}$/u;
 // Large files may legitimately take far longer than five minutes on mobile.
@@ -351,7 +354,7 @@ function validateRemoteShareUploadHeaders(
     !REMOTE_SHARE_UPLOAD_ETAG_RE.test(value['if-match']) ||
     value['x-amz-meta-cleanup-token'] !== body.cleanupToken ||
     value['x-amz-meta-expires-at'] !== String(body.expiresAt) ||
-    value['x-amz-meta-format-version'] !== 'whole-object-v1' ||
+    value['x-amz-meta-format-version'] !== remoteShareFormat.storedObject ||
     value['x-amz-meta-mime'] !==
       encodedRemoteShareMetadata(meta.mime, 'application/octet-stream') ||
     value['x-amz-meta-name'] !== encodedRemoteShareMetadata(meta.name, 'track') ||
@@ -567,19 +570,29 @@ async function getRemoteShareSecurityConfig(
     const roomUploadAssertionVersion = payload.roomUploadAssertionVersion;
     const roomUploadAssertionMode = payload.roomUploadAssertionMode;
     // The Remote Worker has no optional mode since old-version removal train 2.
-    if (roomUploadAssertionVersion !== 1 || roomUploadAssertionMode !== 'required') {
+    if (
+      roomUploadAssertionVersion !== remoteShareFormat.uploadAssertion ||
+      roomUploadAssertionMode !== 'required'
+    ) {
       throw new Error('REMOTE_SHARE_PROTOCOL_UNAVAILABLE');
     }
     const value: RemoteShareSecurityConfig = {
       capabilityRequired: payload.capabilityRequired === true,
       workerContractVersion:
-        payload.workerContractVersion === 3 ? payload.workerContractVersion : 0,
+        payload.workerContractVersion === remoteShareFormat.worker
+          ? payload.workerContractVersion
+          : 0,
       sessionReplayRequired: payload.sessionReplayRequired === true,
       sessionReplayEnabled: payload.sessionReplayEnabled === true,
-      wholeObjectVersion: payload.wholeObjectVersion === 1 ? payload.wholeObjectVersion : 0,
+      wholeObjectVersion:
+        payload.wholeObjectVersion === remoteShareFormat.wholeObject
+          ? payload.wholeObjectVersion
+          : 0,
       downloadAuthorizationVersion:
-        payload.downloadAuthorizationVersion === 1 ? payload.downloadAuthorizationVersion : 0,
-      roomUploadAssertionVersion: 1,
+        payload.downloadAuthorizationVersion === remoteShareFormat.downloadAuthorization
+          ? payload.downloadAuthorizationVersion
+          : 0,
+      roomUploadAssertionVersion,
       roomUploadAssertionMode,
     };
     remoteShareSecurityConfigCache = {
@@ -602,11 +615,11 @@ async function supportsWholeObjectTransfer(signal?: AbortSignal): Promise<boolea
   if (!endpoint) return false;
   const config = await getRemoteShareSecurityConfig(endpoint, signal);
   return (
-    config.workerContractVersion === 3 &&
+    config.workerContractVersion === remoteShareFormat.worker &&
     config.sessionReplayRequired &&
     config.sessionReplayEnabled &&
-    config.wholeObjectVersion === 1 &&
-    config.downloadAuthorizationVersion === 1
+    config.wholeObjectVersion === remoteShareFormat.wholeObject &&
+    config.downloadAuthorizationVersion === remoteShareFormat.downloadAuthorization
   );
 }
 
@@ -681,7 +694,7 @@ async function uploadSessionIdentity(
 ): Promise<{ actorId: string; requestId: string }> {
   const actorSecret = sessionActorSecret();
   const canonical = JSON.stringify([
-    'remote-share-upload-session-v3',
+    SESSION_REQUEST_PURPOSE,
     meta.roomId,
     meta.sessionId,
     meta.queueItemId,
@@ -690,10 +703,13 @@ async function uploadSessionIdentity(
     meta.size,
   ]);
   const [actorId, requestId] = await Promise.all([
-    signSessionActorValue(actorSecret, 'remote-share-session-actor-id:v3'),
+    signSessionActorValue(actorSecret, SESSION_ACTOR_PURPOSE),
     signSessionActorValue(actorSecret, canonical),
   ]);
-  return { actorId: `rsa_${actorId}`, requestId: `rs3_${requestId}` };
+  return {
+    actorId: `${remoteShareFormat.actorPrefix}${actorId}`,
+    requestId: `${remoteShareFormat.requestPrefix}${requestId}`,
+  };
 }
 
 async function requestUploadSession(

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import developerApi from '../../../cloudflare/developer-api-worker.ts';
 
 import {
   assertDeveloperApiCanary,
@@ -23,7 +24,6 @@ const VERSION_HEADERS = {
 
 function queue(items: Array<Record<string, unknown>> = [], playlistRevision = 1) {
   return {
-    schemaVersion: 1,
     view: 'queue',
     roomCode: ROOM,
     playlistRevision,
@@ -34,7 +34,6 @@ function queue(items: Array<Record<string, unknown>> = [], playlistRevision = 1)
 
 function roomProjection() {
   return {
-    schemaVersion: 1,
     view: 'room',
     roomCode: ROOM,
     status: 'active',
@@ -55,18 +54,26 @@ function json(value: unknown, status = 200, headers: HeadersInit = {}) {
   return Response.json(value, { status, headers });
 }
 
+function success(command: string, data: unknown, status = 200, headers: HeadersInit = {}) {
+  const responseHeaders = new Headers(headers);
+  responseHeaders.set('Musixquare-Version', '2');
+  return json({ ok: true, command, data }, status, responseHeaders);
+}
+function errorFields(code: string, retryable: boolean) {
+  return {
+    code,
+    message: 'The request could not be completed.',
+    requestId: `req_${'R'.repeat(22)}`,
+    retryable,
+  };
+}
+
 function apiError(code: string, status = 503, retryable = true) {
-  return json(
-    {
-      error: {
-        code,
-        message: 'The request could not be completed.',
-        requestId: `req_${'R'.repeat(22)}`,
-        retryable,
-      },
-    },
-    status,
-  );
+  return json({ ok: false, error: errorFields(code, retryable) }, status);
+}
+
+function previousWorkerNotFound() {
+  return json({ error: errorFields('NOT_FOUND', false) }, 404);
 }
 
 afterEach(() => {
@@ -220,14 +227,198 @@ describe('Developer API live canary smoke', () => {
     expect(malformedFetch).toHaveBeenCalledOnce();
   });
 
+  it.each(['API_NOT_CONFIGURED', 'BACKEND_UNAVAILABLE'])(
+    'retries the actual Worker %s response while bindings are unavailable',
+    async (code) => {
+      // With ingress configured the request reaches the missing database binding.
+      // Let the Worker serialize both failures so fixture drift cannot mask a regression.
+      const ingress = {
+        MXQR_DEVELOPER_API_RATE_SECRET: 'r'.repeat(32),
+        MXQR_DEVELOPER_API_KEY_PEPPER: 'p'.repeat(32),
+        DEVELOPER_API_LIMITERS: {
+          idFromName: (name: string) => name,
+          get: () => ({
+            fetch: async () =>
+              json({
+                allowed: true,
+                limit: 120,
+                remaining: 119,
+                resetAtMs: Date.now(),
+                retryAfterSeconds: 0,
+              }),
+          }),
+        },
+      };
+      const fetch = vi.fn(async (url: string, init: RequestInit) =>
+        developerApi.fetch(new Request(url, init), {
+          DEVELOPER_API_MODE: 'enabled',
+          ...(code === 'BACKEND_UNAVAILABLE' ? ingress : {}),
+        }),
+      );
+      vi.stubGlobal('fetch', fetch);
+      const wait = vi.fn(async () => {});
+      await expect(
+        assertDeveloperApiCanary(API_KEY, ROOM, {
+          retryDelaysMs: [0, 1, 2],
+          wait,
+        }),
+      ).rejects.toThrow(`after 3 attempts: HTTP 503 (${code})`);
+      expect(wait.mock.calls).toEqual([[1], [2]]);
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual(
+        Array(3).fill(`https://api.musixquare.com/rooms/${ROOM}`),
+      );
+    },
+  );
+
+  it('resends a request an edge on the previous Worker answered, inside one bounded window', async () => {
+    const fetch = vi.fn(async (_url: string) => previousWorkerNotFound());
+    vi.stubGlobal('fetch', fetch);
+    const wait = vi.fn(async () => {});
+    const run = (retryDelaysMs: number[]) =>
+      assertDeveloperApiCanary(API_KEY, ROOM, { retryDelaysMs, wait });
+    await expect(run([0, 1])).rejects.toThrow('after 2 attempts: HTTP 404 (NOT_FOUND)');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(wait).toHaveBeenCalledExactlyOnceWith(1);
+
+    // The room read converged on its second attempt, yet the next request lands
+    // on the old edge every time. The run shares one window: the room read took
+    // one retry from it, so /playback gets the single retry that is left and the
+    // run fails before any write.
+    fetch
+      .mockClear()
+      .mockResolvedValueOnce(previousWorkerNotFound())
+      .mockResolvedValueOnce(success('room.get', roomProjection(), 200, VERSION_HEADERS));
+    wait.mockClear();
+    await expect(run([0, 1, 2])).rejects.toThrow(
+      `/rooms/${ROOM}/playback still reached the previous public Worker after the shared window of 3 attempts: HTTP 404 (NOT_FOUND)`,
+    );
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      ...Array(2).fill(`https://api.musixquare.com/rooms/${ROOM}`),
+      ...Array(2).fill(`https://api.musixquare.com/rooms/${ROOM}/playback`),
+    ]);
+    expect(wait.mock.calls).toEqual([[1], [2]]);
+
+    // A current NOT_FOUND on a later request is a real failure and is never resent.
+    fetch
+      .mockClear()
+      .mockResolvedValueOnce(success('room.get', roomProjection(), 200, VERSION_HEADERS))
+      .mockResolvedValueOnce(apiError('NOT_FOUND', 404, false));
+    wait.mockClear();
+    await expect(run([0, 1, 2])).rejects.toThrow('/playback smoke returned HTTP 404 (NOT_FOUND)');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['current 404', () => apiError('NOT_FOUND', 404, false)],
+    ['unrelated 404', () => json({ error: errorFields('OTHER', false) }, 404)],
+    ['retryable old-shaped 404', () => json({ error: errorFields('NOT_FOUND', true) }, 404)],
+    ['incomplete 404', () => json({ error: { code: 'NOT_FOUND' } }, 404)],
+    ['extra 404 fields', () => json({ error: errorFields('NOT_FOUND', false), detail: true }, 404)],
+    [
+      'invalid request ID',
+      () => json({ error: { ...errorFields('NOT_FOUND', false), requestId: 'bad' } }, 404),
+    ],
+    ['nonretryable 503', () => apiError('BACKEND_UNAVAILABLE', 503, false)],
+    [
+      'contradictory 503',
+      () => json({ ok: true, error: errorFields('API_NOT_CONFIGURED', true) }, 503),
+    ],
+    [
+      'active maintenance',
+      () =>
+        json(
+          {
+            error: 'SERVICE_MAINTENANCE',
+            maintenance: true,
+            revision: 1,
+            activatedAt: 1,
+            settlesAt: 2,
+          },
+          503,
+        ),
+    ],
+  ] as const)('stops immediately on %s', async (_label, reply) => {
+    const fetch = vi.fn(async () => reply());
+    vi.stubGlobal('fetch', fetch);
+    const wait = vi.fn(async () => {});
+    await expect(
+      assertDeveloperApiCanary(API_KEY, ROOM, {
+        retryDelaysMs: [0, 1],
+        wait,
+      }),
+    ).rejects.toThrow('/room smoke returned HTTP');
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it('stops before writes if the Worker build matches but the control version differs', async () => {
+    const fetchRoom = vi.fn(async () =>
+      json({ ok: true, command: 'room.get', data: roomProjection() }, 200, {
+        ...VERSION_HEADERS,
+        'Musixquare-Version': '3',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchRoom);
+    await expect(
+      assertDeveloperApiCanary(API_KEY, ROOM, {
+        expectedWorkerVersion: WORKER_VERSION,
+        expectedFacadeVersion: FACADE_VERSION,
+        retryDelaysMs: [0],
+      }),
+    ).rejects.toThrow('Musixquare-Version: 2');
+    expect(fetchRoom).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a room response carrying the internal projection version', async () => {
+    const fetchRoom = vi.fn(async () =>
+      success('room.get', { ...roomProjection(), schemaVersion: 1 }, 200, VERSION_HEADERS),
+    );
+    vi.stubGlobal('fetch', fetchRoom);
+    await expect(
+      assertDeveloperApiCanary(API_KEY, ROOM, {
+        expectedWorkerVersion: WORKER_VERSION,
+        expectedFacadeVersion: FACADE_VERSION,
+        retryDelaysMs: [0],
+      }),
+    ).rejects.toThrow('Invalid V2 response for room.get');
+    expect(fetchRoom).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['stale data-plane convergence', 'success', null, 'stale'],
     ['backend convergence', 'success', null, 'backend'],
+    ['previous public Worker', 'success', null, 'previous'],
+    ['an edge still on the previous public Worker', 'success', null, 'previous-edge'],
+    [
+      'rejected completion and missing cleanup target',
+      'rejected',
+      'media.completeUpload returned HTTP 503 (BACKEND_UNAVAILABLE)',
+      'stale',
+    ],
+    [
+      'cleanup failure after success',
+      'cleanup-failed',
+      'queue.remove returned HTTP 404 (NOT_FOUND)',
+      'stale',
+    ],
     ['mixed backend and network convergence', 'success', null, 'mixed'],
     ['post-commit timeout', 'timeout', 'simulated post-commit timeout', 'maintenance'],
     ['post-commit damaged response', 'damaged', 'returned invalid JSON', 'network'],
     ['YouTube post-commit timeout', 'youtube-timeout', 'YouTube response lost', 'stale'],
+    [
+      'YouTube lost response and missing cleanup target',
+      'youtube-both',
+      'YouTube response lost',
+      'stale',
+    ],
     ['YouTube post-commit damaged response', 'youtube-damaged', 'returned invalid JSON', 'stale'],
+    [
+      'private asset version in completion',
+      'storage-version',
+      'Invalid V2 response for media.completeUpload',
+      'stale',
+    ],
     ['concurrent queue insertion', 'youtube-concurrent', null, 'stale'],
   ] as const)(
     'exercises scoped reads, queue mutations, direct upload, completion, and cleanup: %s',
@@ -267,6 +458,17 @@ describe('Developer API live canary smoke', () => {
       let uploadBytes = 0;
       let roomReadAttempts = 0;
       const calls: string[] = [];
+      // Requests the old edge answers once each: a read, the conditional read,
+      // the room-binding probe and a write. The old router never reaches the
+      // handlers below.
+      const previousEdgeTargets = [
+        `GET /rooms/${ROOM}/playback`,
+        `GET /rooms/${ROOM} if-none-match`,
+        `GET /rooms/${OTHER_ROOM}`,
+        `POST /rooms/${ROOM}/commands/queue.add`,
+      ];
+      const previousEdgeKeys = new Map<string, string | null>();
+      let acceptedAddKey: string | null = null;
 
       vi.stubGlobal(
         'fetch',
@@ -274,34 +476,53 @@ describe('Developer API live canary smoke', () => {
           expect(init.signal).toBeInstanceOf(AbortSignal);
           const url = new URL(String(input));
           const method = init.method || 'GET';
-          calls.push(`${method} ${url.origin}${url.pathname}`);
+          const removing = url.pathname.endsWith('/commands/queue.remove');
+          calls.push(
+            `${method} ${url.origin}${url.pathname}${removing ? '/' + JSON.parse(String(init.body)).queueItemId : ''}`,
+          );
 
           if (url.origin === 'https://storage.example') {
             const body = init.body as Uint8Array;
             uploadBytes = body.byteLength;
             expect(method).toBe('PUT');
+            expect(new Headers(init.headers).has('Musixquare-Version')).toBe(false);
+            expect(new Headers(init.headers).has('Authorization')).toBe(false);
             expect(new Headers(init.headers).get('content-length')).toBe('46');
             return new Response(null, { status: 200 });
           }
 
-          if (url.pathname === `/v1/rooms/${OTHER_ROOM}`) {
+          expect(new Headers(init.headers).get('Musixquare-Version')).toBe('2');
+          const conditional = new Headers(init.headers).has('if-none-match');
+          const target = `${method} ${url.pathname}${conditional ? ' if-none-match' : ''}`;
+          if (
+            convergenceMode === 'previous-edge' &&
+            previousEdgeTargets.includes(target) &&
+            !previousEdgeKeys.has(target)
+          ) {
+            calls.pop();
+            previousEdgeKeys.set(target, new Headers(init.headers).get('Idempotency-Key'));
+            return previousWorkerNotFound();
+          }
+          if (url.pathname === `/rooms/${OTHER_ROOM}`) {
             return new Response(null, { status: 404 });
           }
-          if (url.pathname === `/v1/rooms/${ROOM}` && new Headers(init.headers).has('origin')) {
+          if (url.pathname === `/rooms/${ROOM}` && new Headers(init.headers).has('origin')) {
             return new Response(null, { status: 403 });
           }
           if (
-            url.pathname === `/v1/rooms/${ROOM}` &&
+            url.pathname === `/rooms/${ROOM}` &&
             new Headers(init.headers).get('if-none-match') === '"room-etag"'
           ) {
-            return new Response(null, { status: 304 });
+            return new Response(null, { status: 304, headers: { 'Musixquare-Version': '2' } });
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}`) {
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}`) {
             roomReadAttempts += 1;
             if (convergenceMode === 'mixed' && roomReadAttempts === 2) {
               throw new TypeError('simulated edge reset');
             }
             if (roomReadAttempts === 1) {
+              if (convergenceMode === 'previous' || convergenceMode === 'previous-edge')
+                return previousWorkerNotFound();
               if (convergenceMode === 'stale') {
                 return json({ stale: true }, 200, {
                   'X-MXQR-Developer-API-Version': 'stale-worker-version',
@@ -325,11 +546,13 @@ describe('Developer API live canary smoke', () => {
               }
               throw new TypeError('simulated edge reset');
             }
-            return json(roomProjection(), 200, { ETag: '"room-etag"', ...VERSION_HEADERS });
+            return success('room.get', roomProjection(), 200, {
+              ETag: '"room-etag"',
+              ...VERSION_HEADERS,
+            });
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/playback`) {
-            return json({
-              schemaVersion: 1,
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/playback`) {
+            return success('playback.get', {
               view: 'playback',
               roomCode: ROOM,
               revision: 1,
@@ -341,14 +564,14 @@ describe('Developer API live canary smoke', () => {
               item: null,
             });
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/queue`) {
-            return json(queue(currentYouTubeItems(), youtubePresent ? 2 : 1));
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/queue`) {
+            return success('queue.get', queue(currentYouTubeItems(), youtubePresent ? 2 : 1));
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/effects`) {
-            const effectsVersion = new Headers(init.headers).get('x-mxqr-effects-version');
-            return json(
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/effects`) {
+            expect(new Headers(init.headers).has('x-mxqr-effects-version')).toBe(false);
+            return success(
+              'audio.getEffects',
               {
-                schemaVersion: effectsVersion === '2' ? 2 : 1,
                 view: 'effects',
                 roomCode: ROOM,
                 revision: 1,
@@ -364,20 +587,19 @@ describe('Developer API live canary smoke', () => {
                   equalizer: { bandsDb: [0, 0, 0, 0, 0] },
                   virtualBass: { strengthPercent: 0 },
                   virtualSurround: { widthPercent: 100 },
-                  ...(effectsVersion === '2' ? { virtualTreble: { enabled: false } } : {}),
+                  virtualTreble: { enabled: false },
                 },
               },
               200,
               {
-                ETag: effectsVersion === '2' ? '"effects-v2-etag"' : '"effects-etag"',
-                ...(effectsVersion === '2' ? { Vary: 'X-MXQR-Effects-Version' } : {}),
+                ETag: '"effects-v2-etag"',
               },
             );
           }
-          if (method === 'GET' && url.pathname === `/v1/rooms/${ROOM}/queue-mode`) {
-            return json(
+          if (method === 'GET' && url.pathname === `/rooms/${ROOM}/queue-mode`) {
+            return success(
+              'queue.getMode',
               {
-                schemaVersion: 1,
                 view: 'queue-mode',
                 roomCode: ROOM,
                 revision: 0,
@@ -390,34 +612,37 @@ describe('Developer API live canary smoke', () => {
               { ETag: '"queue-mode-etag"' },
             );
           }
-          if (method === 'POST' && url.pathname === `/v1/rooms/${ROOM}/queue/items`) {
+          if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/queue.add`) {
             youtubePresent = true;
             youtubeName = JSON.parse(String(init.body)).name;
+            acceptedAddKey = new Headers(init.headers).get('Idempotency-Key');
             competingPresent = completionMode === 'youtube-concurrent';
-            if (completionMode === 'youtube-timeout')
+            if (completionMode === 'youtube-timeout' || completionMode === 'youtube-both')
               throw new DOMException('YouTube response lost', 'TimeoutError');
             if (completionMode === 'youtube-damaged')
               return new Response('{"committed":', { status: 201 });
-            return json(queue(currentYouTubeItems(), 2), 201);
+            return success('queue.add', queue(currentYouTubeItems(), 2), 201);
           }
-          if (method === 'PUT' && url.pathname === `/v1/rooms/${ROOM}/queue/order`) {
+          if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/queue.reorder`) {
             expect(youtubePresent).toBe(true);
             expect(JSON.parse(String(init.body)).queueItemIds).toEqual(
               currentYouTubeItems().map((item) => item.queueItemId),
             );
-            return json(queue(currentYouTubeItems(), 3));
+            return success('queue.reorder', queue(currentYouTubeItems(), 3));
           }
           if (
-            method === 'DELETE' &&
-            url.pathname === `/v1/rooms/${ROOM}/queue/items/${YOUTUBE_ITEM_ID}`
+            method === 'POST' &&
+            url.pathname === `/rooms/${ROOM}/commands/queue.remove` &&
+            JSON.parse(String(init.body)).queueItemId === YOUTUBE_ITEM_ID
           ) {
             youtubePresent = false;
-            return json(queue(currentYouTubeItems(), 4));
+            if (completionMode === 'youtube-both') return apiError('NOT_FOUND', 404, false);
+            return success('queue.remove', queue(currentYouTubeItems(), 4));
           }
-          if (method === 'POST' && url.pathname === `/v1/rooms/${ROOM}/media/uploads`) {
-            return json(
+          if (method === 'POST' && url.pathname === `/rooms/${ROOM}/commands/media.beginUpload`) {
+            return success(
+              'media.beginUpload',
               {
-                schemaVersion: 1,
                 roomCode: ROOM,
                 assetId: ASSET_ID,
                 queueItemId: AUDIO_ITEM_ID,
@@ -436,8 +661,10 @@ describe('Developer API live canary smoke', () => {
           }
           if (
             method === 'POST' &&
-            url.pathname === `/v1/rooms/${ROOM}/media/uploads/${ASSET_ID}/complete`
+            url.pathname === `/rooms/${ROOM}/commands/media.completeUpload` &&
+            JSON.parse(String(init.body)).assetId === ASSET_ID
           ) {
+            if (completionMode === 'rejected') return apiError('BACKEND_UNAVAILABLE');
             audioPresent = true;
             if (completionMode === 'timeout') {
               throw new DOMException('simulated post-commit timeout', 'TimeoutError');
@@ -448,14 +675,14 @@ describe('Developer API live canary smoke', () => {
                 headers: { 'Content-Type': 'application/json' },
               });
             }
-            return json(
+            return success(
+              'media.completeUpload',
               {
-                schemaVersion: 1,
                 roomCode: ROOM,
                 asset: {
                   kind: 'pro-r2',
+                  ...(completionMode === 'storage-version' ? { version: 1 } : {}),
                   assetId: ASSET_ID,
-                  version: 1,
                   byteLength: 46,
                   mime: 'audio/wav',
                 },
@@ -472,11 +699,15 @@ describe('Developer API live canary smoke', () => {
             );
           }
           if (
-            method === 'DELETE' &&
-            url.pathname === `/v1/rooms/${ROOM}/queue/items/${AUDIO_ITEM_ID}`
+            method === 'POST' &&
+            url.pathname === `/rooms/${ROOM}/commands/queue.remove` &&
+            JSON.parse(String(init.body)).queueItemId === AUDIO_ITEM_ID
           ) {
             audioPresent = false;
-            return json(queue(currentYouTubeItems(), 6));
+            if (completionMode === 'rejected' || completionMode === 'cleanup-failed') {
+              return apiError('NOT_FOUND', 404, false);
+            }
+            return success('queue.remove', queue(currentYouTubeItems(), 6));
           }
           throw new Error(`Unexpected smoke request: ${method} ${url}`);
         }),
@@ -486,36 +717,65 @@ describe('Developer API live canary smoke', () => {
       const smoke = assertDeveloperApiCanary(API_KEY, ROOM, {
         expectedWorkerVersion: WORKER_VERSION,
         expectedFacadeVersion: FACADE_VERSION,
-        retryDelaysMs: [0, 1_000, 2_000],
+        retryDelaysMs:
+          convergenceMode === 'previous-edge'
+            ? [0, 1_000, 2_000, 4_000, 8_000, 15_000]
+            : [0, 1_000, 2_000],
         wait: convergenceWait,
       });
-      if (expectedError) {
+      if (completionMode === 'rejected' || completionMode === 'youtube-both') {
+        await expect(smoke).rejects.toMatchObject({
+          name: 'AggregateError',
+          message: expect.stringContaining(expectedError),
+          errors: [
+            expect.objectContaining({ message: expect.stringContaining(expectedError) }),
+            expect.objectContaining({
+              message: expect.stringContaining('queue.remove returned HTTP 404'),
+            }),
+          ],
+        });
+      } else if (expectedError) {
         await expect(smoke).rejects.toThrow(expectedError);
       } else {
         await expect(smoke).resolves.toBeUndefined();
       }
       const youtubeFailed =
-        completionMode === 'youtube-timeout' || completionMode === 'youtube-damaged';
+        completionMode === 'youtube-timeout' ||
+        completionMode === 'youtube-damaged' ||
+        completionMode === 'youtube-both';
       expect(uploadBytes).toBe(youtubeFailed ? 0 : 46);
       const expectedRoomReadAttempts = convergenceMode === 'mixed' ? 3 : 2;
       expect(roomReadAttempts).toBe(expectedRoomReadAttempts);
       expect(convergenceWait.mock.calls).toEqual(
-        convergenceMode === 'mixed' ? [[1_000], [2_000]] : [[1_000]],
+        convergenceMode === 'previous-edge'
+          ? [[1_000], [2_000], [4_000], [8_000], [15_000]]
+          : convergenceMode === 'mixed'
+            ? [[1_000], [2_000]]
+            : [[1_000]],
       );
+      if (convergenceMode === 'previous-edge') {
+        // Each request went out again after the old edge's answer, and the
+        // write kept its idempotency key. Only the resent copy was applied.
+        expect([...previousEdgeKeys.keys()]).toEqual(previousEdgeTargets);
+        expect(acceptedAddKey).toMatch(/^smoke\.youtube-add\./u);
+        expect(previousEdgeKeys.get(previousEdgeTargets[3]!)).toBe(acceptedAddKey);
+      } else {
+        expect(previousEdgeKeys.size).toBe(0);
+      }
       expect(youtubePresent).toBe(false);
       expect(competingPresent).toBe(completionMode === 'youtube-concurrent');
       expect(audioPresent).toBe(false);
-      expect(calls).toContain(`GET https://api.musixquare.com/v1/rooms/${ROOM}/effects`);
+      expect(calls).toContain(`GET https://api.musixquare.com/rooms/${ROOM}/effects`);
       expect(
-        calls.filter((call) => call === `GET https://api.musixquare.com/v1/rooms/${ROOM}/effects`),
+        calls.filter((call) => call === `GET https://api.musixquare.com/rooms/${ROOM}/effects`),
       ).toHaveLength(1);
-      expect(calls).toContain(`GET https://api.musixquare.com/v1/rooms/${ROOM}/queue-mode`);
+      expect(calls).toContain(`GET https://api.musixquare.com/rooms/${ROOM}/queue-mode`);
       if (!youtubeFailed) expect(calls).toContain('PUT https://storage.example/upload');
       const mutationCalls = calls.filter((call) => /^(?:POST|PUT|DELETE) /u.test(call));
       expect(mutationCalls.length).toBeGreaterThan(0);
       expect(new Set(mutationCalls).size).toBe(mutationCalls.length);
       expect(calls.at(-1)).toBe(
-        `DELETE https://api.musixquare.com/v1/rooms/${ROOM}/queue/items/${youtubeFailed ? YOUTUBE_ITEM_ID : AUDIO_ITEM_ID}`,
+        `POST https://api.musixquare.com/rooms/${ROOM}/commands/queue.remove/${youtubeFailed ? YOUTUBE_ITEM_ID : AUDIO_ITEM_ID}`,
       );
     },
   );

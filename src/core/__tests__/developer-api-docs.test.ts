@@ -1,5 +1,19 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { actions, reads } from '../../../cloudflare/developer-api-catalog.ts';
+
+const endpoints = [
+  ...Object.entries(reads).map(([name, { path }]) => ({
+    method: 'GET',
+    path: '/rooms/{roomCode}' + path,
+    name,
+  })),
+  ...Object.keys(actions).map((name) => ({
+    method: 'POST',
+    path: '/rooms/{roomCode}/commands/' + name,
+    name,
+  })),
+];
 
 const DOC_PATH = '.workshop/developers/developers.html';
 const OPENAPI_PATH = 'public/developers/openapi.yaml';
@@ -31,6 +45,7 @@ const PUBLIC_ERROR_CONTRACT = [
   ['ROOM_SLEEPING', 409, false],
   ['ROOM_STATE_CAPACITY_EXCEEDED', 409, false],
   ['UNAUTHORIZED', 401, false],
+  ['UNSUPPORTED_API_VERSION', 400, false],
   ['UPLOAD_INCOMPLETE', 409, true],
   ['UPLOAD_MISMATCH', 409, false],
 ] as const;
@@ -61,24 +76,20 @@ describe('Developer API public documentation', () => {
 
   it('documents every enabled public route and the server-only security boundary', async () => {
     const html = await readFile(DOC_PATH, 'utf8');
-    const expectedRoutes = [
-      '/rooms/{roomCode}',
-      '/rooms/{roomCode}/playback',
-      '/rooms/{roomCode}/effects',
-      '/rooms/{roomCode}/queue-mode',
-      '/rooms/{roomCode}/queue',
-      '/rooms/{roomCode}/commands',
-      '/rooms/{roomCode}/commands/{commandId}',
-      '/rooms/{roomCode}/queue/items',
-      '/rooms/{roomCode}/queue/items/batch',
-      '/rooms/{roomCode}/queue/items/owned',
-      '/rooms/{roomCode}/queue/items/{queueItemId}',
-      '/rooms/{roomCode}/queue/order',
-      '/rooms/{roomCode}/media/uploads',
-      '/rooms/{roomCode}/media/uploads/{assetId}/complete',
-    ];
-
-    for (const route of expectedRoutes) expect(html).toContain(route);
+    for (const { method, path } of endpoints) {
+      expect(html).toContain(
+        `<span class="api-method">${method}</span><span class="api-path">${path}</span>`,
+      );
+    }
+    expect(html).toContain('<code>https://api.musixquare.com</code>');
+    expect(html).toContain("const baseUrl = 'https://api.musixquare.com';");
+    expect(html).not.toMatch(/api\.musixquare\.com\/v\d+/);
+    expect(html).toContain("baseUrl + '/rooms/' + roomCode + path");
+    expect(html).toContain('<code>Musixquare-Version: 2</code>');
+    expect(html).toContain("'Musixquare-Version': '2'");
+    expect(html).toContain('window.mx');
+    expect(html).toContain('Keep your existing valid room key');
+    expect(html).toContain('return result.data;');
     expect(html).toContain('server-to-server API');
     expect(html).toContain('Calls made directly from browser pages are rejected');
     expect(html).toContain('Authority and attribution');
@@ -102,33 +113,39 @@ describe('Developer API public documentation', () => {
 
   it('publishes an OpenAPI 3.1 contract for the same route surface', async () => {
     const spec = await readFile(OPENAPI_PATH, 'utf8');
-    const expectedPaths = [
-      '/health:',
-      '/v1/rooms/{roomCode}:',
-      '/v1/rooms/{roomCode}/playback:',
-      '/v1/rooms/{roomCode}/effects:',
-      '/v1/rooms/{roomCode}/queue-mode:',
-      '/v1/rooms/{roomCode}/queue:',
-      '/v1/rooms/{roomCode}/playlists:',
-      '/v1/rooms/{roomCode}/playlists/{playlist}/queue:',
-      '/v1/rooms/{roomCode}/playlists/{playlist}/queue/items/{queueItemId}:',
-      '/v1/rooms/{roomCode}/commands:',
-      '/v1/rooms/{roomCode}/commands/{commandId}:',
-      '/v1/rooms/{roomCode}/queue/items:',
-      '/v1/rooms/{roomCode}/queue/items/batch:',
-      '/v1/rooms/{roomCode}/queue/items/owned:',
-      '/v1/rooms/{roomCode}/queue/items/{queueItemId}:',
-      '/v1/rooms/{roomCode}/queue/order:',
-      '/v1/rooms/{roomCode}/media/uploads:',
-      '/v1/rooms/{roomCode}/media/uploads/{assetId}/complete:',
-    ];
+    const paths = [...spec.matchAll(/^ {2}(\/\S+):$/gm)].map((m) => m[1]);
+    expect(paths.sort()).toEqual(['/health', ...endpoints.map((e) => e.path)].sort());
+    const health = spec.split('  /health:\n')[1]?.split(/^ {2}\//m)[0];
+    expect(health).not.toContain('ApiVersion');
+    expect(spec).toContain(
+      '    ApiVersion:\n      name: Musixquare-Version\n      in: header\n      required: false',
+    );
+    expect(spec).toContain("schema: { type: string, enum: ['2'], default: '2' }");
+    expect(spec).toContain("schema: { type: string, const: '2' }");
+    for (const { path, method, name } of endpoints) {
+      const operation = spec.split('  ' + path + ':\n')[1]?.split(/^ {2}\/|^components:/m)[0];
+      expect(operation).toContain('    ' + method.toLowerCase() + ':');
+      expect(operation?.match(/#\/components\/parameters\/ApiVersion'/g)).toHaveLength(1);
+      expect(operation).toContain(
+        "Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }",
+      );
+      expect(operation).toContain('x-command: ' + name + '\n');
+      expect(operation).toContain('required: [ok, command, data]');
+      expect(operation).toContain('command: { const: ' + name + ' }');
+      expect(operation).toContain("data: { $ref: '#/components/schemas/");
+      if (method === 'POST') expect(operation).toContain('requestBody:');
+    }
+    expect(spec).toContain('required: [ok, error]');
+    expect(spec).toContain('ok: { const: false }');
 
     expect(spec).toMatch(/^openapi: 3\.1\.0/m);
-    expect(spec).toMatch(/^ {2}version: 1\.1\.0$/m);
+    expect(spec).toMatch(/^ {2}version: 2\.0\.0$/m);
+    expect(spec).not.toContain('schemaVersion');
+    expect(spec).not.toMatch(/^ {8}version: /m);
     expect(spec).toContain('operationId: listPlaylists');
     expect(spec).toContain('operationId: getPlaylistQueue');
-    expect(spec).toContain('operationId: removePlaylistQueueItem');
-    expect(spec).toContain('type: { const: switch_playlist }');
+    expect(spec).toContain('operationId: deleteQueueItem');
+    expect(spec).toContain('command: { const: playlists.select }');
     expect(spec).not.toMatch(/^ {2}version: .*beta/im);
     expect(spec).toContain('url: https://api.musixquare.com');
     expect(spec).toContain('developerApiKey: []');
@@ -138,7 +155,6 @@ describe('Developer API public documentation', () => {
     expect(spec).toContain('Idempotency-Key');
     expect(spec).toContain('queueItemIds');
     expect(spec).toContain('sha256:');
-    for (const path of expectedPaths) expect(spec).toContain(path);
     expect(spec).not.toContain('/internal/');
   });
 
@@ -156,6 +172,44 @@ describe('Developer API public documentation', () => {
     }
   });
 
+  it('distinguishes available key scopes from live room authority and documents both 503 bodies', async () => {
+    const [html, spec] = await Promise.all([
+      readFile(DOC_PATH, 'utf8'),
+      readFile(OPENAPI_PATH, 'utf8'),
+    ]);
+    for (const source of [html, spec]) {
+      expect(source).toContain('authority generation');
+      expect(source).toContain('SERVICE_MAINTENANCE');
+      expect(source).toContain('SERVICE_MAINTENANCE_STATUS_UNAVAILABLE');
+      expect(source).toContain('Retry-After');
+    }
+    const maintenance = extractDeclarationBlock(spec, '    ServiceMaintenance:\n', '    Error:\n');
+    expect(maintenance).toContain(
+      'required: [error, maintenance, revision, activatedAt, settlesAt]',
+    );
+    expect(maintenance).toContain('maintenance: { const: true }');
+    const unavailable = spec.slice(spec.indexOf('    Unavailable:\n'));
+    expect(unavailable).toContain('oneOf:');
+    for (const schema of ['Error', 'ServiceMaintenance']) {
+      expect(unavailable).toContain(`$ref: '#/components/schemas/${schema}'`);
+    }
+    expect(spec.match(/'503': \{ \$ref: '#\/components\/responses\/Unavailable' \}/g)).toHaveLength(
+      endpoints.length,
+    );
+  });
+
+  it('keeps the larger returned thumbnail limit separate from write metadata', async () => {
+    const spec = await readFile(OPENAPI_PATH, 'utf8');
+    const outputs = extractDeclarationBlock(spec, '    QueueItem:\n', '    Room:\n');
+    const inputs = extractDeclarationBlock(
+      spec,
+      '    YouTubeQueueItemCreate:\n',
+      '    MediaUploadReservation:\n',
+    );
+    expect(outputs.match(/thumbnail: .*maxLength: 2048 /g)).toHaveLength(2);
+    expect(inputs.match(/thumbnail: .*maxLength: 512 /g)).toHaveLength(2);
+  });
+
   it('documents persistent room-wide effects, scopes, ranges, and partial commands', async () => {
     const [html, spec] = await Promise.all([
       readFile(DOC_PATH, 'utf8'),
@@ -165,7 +219,7 @@ describe('Developer API public documentation', () => {
     expect(html).toContain('<code>effects:read</code>');
     expect(html).toContain('<code>effects:control</code>');
     expect(html).toContain('/rooms/{roomCode}/effects');
-    expect(html).toContain("type: 'set_effects'");
+    expect(html).toContain("submit('audio.setEffects'");
     expect(html).toContain('every supplied nested object must contain at least one field');
     expect(html).toContain('persisted across PRO room sleep/wake cycles and client reconnects');
     expect(html).toMatch(
@@ -185,12 +239,14 @@ describe('Developer API public documentation', () => {
       'on value is <code>60</code>; off is\n              <code>0</code>',
       'on value is <code>120</code>; neutral/off is <code>100</code>',
       'virtualTreble: { enabled: true }',
-      '<code>X-MXQR-Effects-Version: 2</code>',
+      'No extra effects version header is needed',
       '<code>enabled</code> is a boolean',
     ]) {
       expect(html).toContain(example);
     }
     expect(html).toContain('YouTube playback is unaffected');
+    expect(html).toContain('<code>decaySeconds</code> 0.1&ndash;10,');
+    expect(spec.match(/decaySeconds: .*minimum: 0\.1, maximum: 10 /g)).toHaveLength(2);
     expect(html).toContain('do not control device-local volume, channel roles');
 
     expect(spec).toContain('operationId: getEffects');
@@ -198,30 +254,26 @@ describe('Developer API public documentation', () => {
     expect(spec).toContain('RoomEffects:');
     expect(spec).not.toContain('EffectsStateV2:');
     expect(spec).not.toContain('RoomEffectsV2:');
-    expect(spec).toContain('SetEffectsCommand:');
+    expect(spec).toContain('EffectsArguments:');
     expect(spec).toContain('EffectsPatch:');
-    expect(spec).toContain('type: { const: set_effects }');
+    expect(spec).toContain('command: { const: audio.setEffects }');
     expect(spec).toContain('minProperties: 1');
-    expect(spec).toContain(
-      'required: [schemaVersion, view, roomCode, revision, updatedAtMs, effects]',
-    );
+    expect(spec).toContain('required: [view, roomCode, revision, updatedAtMs, effects]');
     expect(spec).toContain(
       'required: [reverb, equalizer, virtualBass, virtualSurround, virtualTreble]',
     );
     expect(spec).toContain('virtualTreble: { $ref:');
-    expect(spec).toContain('X-MXQR-Effects-Version: 2 is required');
-    const effectsVersion = extractDeclarationBlock(
+    expect(spec).not.toContain('X-MXQR-Effects-Version');
+    expect(spec).not.toContain('EffectsVersion:');
+    const effects = extractDeclarationBlock(
       spec,
-      '    EffectsVersion:\n',
-      '    IdempotencyKey:\n',
+      'operationId: getEffects\n',
+      'operationId: getQueueMode\n',
     );
-    expect(effectsVersion).toContain('required: true');
-    expect(effectsVersion).toContain("const: '2'");
-    expect(effectsVersion).not.toContain('default:');
-    expect(effectsVersion).not.toContain('enum:');
-    expect(spec).toContain(
-      "'304':\n          description: Representation is unchanged.\n          headers:\n            Vary: { schema: { const: X-MXQR-Effects-Version } }",
-    );
+    expect(effects).toContain('Always includes virtualTreble');
+    expect(effects).toContain('IfNoneMatch');
+    expect(effects).toContain("'304': { $ref: '#/components/responses/NotModified' }");
+    expect(spec).toContain('    NotModified:\n      description: Representation is unchanged.');
     expect(spec).toContain(
       'required: [mixPercent, decaySeconds, preDelaySeconds, lowCutPercent, highCutPercent]',
     );
@@ -240,7 +292,7 @@ describe('Developer API public documentation', () => {
     ]);
 
     expect(html).toContain('/rooms/{roomCode}/queue-mode');
-    expect(html).toContain('Queue mode is an explicit setter, not a toggle');
+    expect(html).toContain('Every queue mode update supplies the desired state');
     expect(html).toContain('<code>409 QUEUE_MODE_REVISION_CONFLICT</code>');
     expect(html).toContain('work while the PRO room is sleeping');
     expect(html).toContain('The exact shuffle order is server-owned and intentionally hidden');
@@ -259,7 +311,7 @@ describe('Developer API public documentation', () => {
     expect(spec).not.toMatch(/^\s+shuffleOrder:/m);
   });
 
-  it('documents exact YouTube sub-item reads and play_item control in both references', async () => {
+  it('documents exact YouTube sub-item reads and playback.playItem control in both references', async () => {
     const [html, spec] = await Promise.all([
       readFile(DOC_PATH, 'utf8'),
       readFile(OPENAPI_PATH, 'utf8'),
@@ -274,7 +326,7 @@ describe('Developer API public documentation', () => {
       expect(html).toContain(`<code>${field}</code>`);
       expect(spec).toContain(`${field}:`);
     }
-    expect(html).toContain("type: 'play_item'");
+    expect(html).toContain("submit('playback.playItem'");
     expect(html).toContain('clients do not send one');
     expect(spec).toContain('the server derives and validates the video ID');
     expect(spec).toContain('minimum: 0');
@@ -287,7 +339,7 @@ describe('Developer API public documentation', () => {
       readFile(OPENAPI_PATH, 'utf8'),
     ]);
 
-    expect(html).toContain('/rooms/{roomCode}/queue/items/batch');
+    expect(html).toContain('/rooms/{roomCode}/commands/queue.addBatch');
     expect(html).toContain('Atomically add 1&ndash;100 YouTube items');
     expect(html).toContain('whichever comes first: 100 items or a 128 KiB');
     expect(html).toContain('A manifest accepts 1&ndash;5,000 IDs, preserves duplicates');
@@ -308,20 +360,15 @@ describe('Developer API public documentation', () => {
       readFile(OPENAPI_PATH, 'utf8'),
     ]);
 
-    expect(html).toContain(
-      '<span class="api-method">DELETE</span><span class="api-path">/rooms/{roomCode}/queue/items</span>',
-    );
-    expect(html).toContain(
-      '<span class="api-method">DELETE</span><span class="api-path">/rooms/{roomCode}/queue/items/owned</span>',
-    );
-    expect(html).toContain(
-      '<span class="api-method">DELETE</span><span class="api-path">/rooms/{roomCode}/queue/items/{queueItemId}</span>',
-    );
-    expect(html).toContain("method: 'DELETE'");
-    expect(html).toContain("'Idempotency-Key': crypto.randomUUID()");
+    expect(html).toContain("submit('queue.clear', { confirm: true }, clearKey)");
+    expect(html).toContain("submit('queue.clearOwned', { confirm: true }, cleanupKey)");
+    expect(html).toContain("method: 'POST'");
+    expect(html).toContain("'Idempotency-Key': key");
+    expect(spec).toContain('confirm: { const: true }');
+    expect(spec.match(/#\/components\/schemas\/ConfirmArguments'/g)).toHaveLength(2);
     expect(html).toContain('clearedQueue.currentQueueItemId); // null');
     expect(html).toContain('clearedQueue.items.length); // 0');
-    expect(html).toContain('Safe bot cleanup: human tracks and tracks from other API keys remain.');
+    expect(html).toContain('Tracks from participants and other keys remain.');
     expect(html).toContain('removes tracks added by');
 
     expect(spec).toContain('operationId: clearQueue');
@@ -400,7 +447,7 @@ describe('Developer API public documentation', () => {
     expect(documentedResultCodes).toEqual(runtimeResultCodes);
     for (const code of runtimeResultCodes) expect(spec).toContain(`        - ${code}`);
 
-    expect(html).toContain('Immediate non-2xx responses use the uppercase codes below');
+    expect(html).toContain('Other immediate non-2xx responses use the uppercase codes below');
     expect(html).toContain('inspect its lowercase <code>resultCode</code>');
     expect(spec).toContain("code: { $ref: '#/components/schemas/ApiErrorCode' }");
     expect(spec).toContain("resultCode: { $ref: '#/components/schemas/CommandResultCode' }");
@@ -465,6 +512,11 @@ describe('Developer API public documentation', () => {
       '    CommandId:\n',
     );
     expect(mutationKey).toContain(`${mutationHours}-hour replay receipt`);
+    const capacity = valueOf('DEVELOPER_MUTATION_IDEMPOTENCY_MAX_ITEMS');
+    for (const source of [mutationKey, uploadKey, html]) {
+      expect(source).toContain(`${capacity} slots`);
+      expect(source).toContain('AI BOT');
+    }
     expect(mutationKey).toContain('ROOM_STATE_CAPACITY_EXCEEDED');
     expect(commandKey).toContain('name: Idempotency-Key');
     expect(commandKey).toContain(`${commandMinutes}-minute replay receipt`);
@@ -479,11 +531,7 @@ describe('Developer API public documentation', () => {
     expect(uploadKey).toContain('ROOM_STATE_CAPACITY_EXCEEDED');
     expect(uploadKey).not.toMatch(/\bhour\b/u);
 
-    const createCommand = extractDeclarationBlock(
-      spec,
-      'operationId: createRoomCommand\n',
-      'requestBody:',
-    );
+    const createCommand = extractDeclarationBlock(spec, 'operationId: play\n', 'requestBody:');
     const createUpload = extractDeclarationBlock(
       spec,
       'operationId: createMediaUpload\n',
@@ -491,7 +539,7 @@ describe('Developer API public documentation', () => {
     );
     expect(createCommand).toContain("- $ref: '#/components/parameters/CommandIdempotencyKey'");
     expect(createUpload).toContain("- $ref: '#/components/parameters/UploadIdempotencyKey'");
-    expect(spec.match(/#\/components\/parameters\/CommandIdempotencyKey'/g)).toHaveLength(1);
+    expect(spec.match(/#\/components\/parameters\/CommandIdempotencyKey'/g)).toHaveLength(7);
     expect(spec.match(/#\/components\/parameters\/UploadIdempotencyKey'/g)).toHaveLength(1);
     expect(spec.match(/#\/components\/parameters\/IdempotencyKey'/g)?.length).toBeGreaterThan(0);
 
@@ -546,7 +594,7 @@ describe('Developer API public documentation', () => {
     ]
       .map((match) => match[1] ?? '')
       .filter((operation) => !operation.includes('operationId: getHealth'));
-    expect(authenticatedReads).toHaveLength(8);
+    expect(authenticatedReads).toHaveLength(Object.keys(reads).length);
     for (const operation of authenticatedReads) {
       expect(operation).toContain("'409': { $ref: '#/components/responses/Conflict' }");
     }

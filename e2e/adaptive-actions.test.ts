@@ -1,13 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import postcss from 'postcss';
+import { buttonColorsPlugin } from '../scripts/button-colors.mts';
 import { APP_FONT_SHEETS } from '../src/i18n/app-font-contract.ts';
 import { APP_DICTIONARIES as LOCALES } from '../src/i18n/catalogs.ts';
 import { LANGUAGE_OPTIONS, languageDirection } from '../src/i18n/locales.ts';
 import { isDesktopLayoutSize } from '../src/core/layout-breakpoints.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../src/ui/material-elastic-spinner.ts';
 
-const APP_STYLES = readFileSync(resolve('css/style.css'), 'utf8');
+// The hover and press colours are build-time calls, invalid until resolved.
+const APP_STYLES = postcss([buttonColorsPlugin]).process(
+  readFileSync(resolve('css/style.css'), 'utf8'),
+  { from: undefined },
+).css;
 const DESKTOP_STYLES = readFileSync(resolve('css/desktop.css'), 'utf8');
 const ROOM_STYLES = readFileSync(resolve('css/playback-actions.css'), 'utf8');
 const RTL_STYLES = readFileSync(resolve('css/rtl.css'), 'utf8');
@@ -2389,7 +2395,20 @@ test.describe('content-based adaptive action groups', () => {
     await row.evaluate((element) => {
       delete (element as HTMLElement).dataset.hoverLocked;
     });
-    await expect(media).not.toHaveCSS('background-color', 'rgb(13, 27, 41)');
+    // Unlocked, the pointer still over it: the app's own hover colour returns.
+    const [rest, hover] = await media.evaluate((element) =>
+      ['--play-action-surface', '--play-action-surface-hover'].map((token) => {
+        const probe = document.createElement('i');
+        probe.style.backgroundColor = `var(${token})`;
+        element.append(probe);
+        const { backgroundColor } = getComputedStyle(probe);
+        probe.remove();
+        return backgroundColor;
+      }),
+    );
+    expect(hover).toMatch(/^rgb\(/u);
+    expect(hover).not.toBe(rest);
+    await expect(media).toHaveCSS('background-color', hover!);
   });
 
   for (const viewportWidth of [320, 1440]) {

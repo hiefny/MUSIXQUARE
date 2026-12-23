@@ -1,5 +1,7 @@
-const PRO_SIGNALING_WEBSOCKET_PROTOCOL = 'mxqr.pro-signaling.v1';
-const PRO_SIGNALING_TICKET_PROTOCOL_PREFIX = 'mxqr.ticket.';
+import {
+  PRO_SIGNALING_WEBSOCKET_PROTOCOL,
+  PRO_SIGNALING_TICKET_PROTOCOL_PREFIX,
+} from '../../cloudflare/signaling-transport.ts';
 
 const PRO_SIGNALING_TICKET_RE = /^[A-Za-z0-9_-]{1,3072}\.[A-Za-z0-9_-]{43}$/;
 

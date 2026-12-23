@@ -2994,9 +2994,11 @@ describe('optional account UI', () => {
 
     expect(baseRules).toContain('border: 0');
     expect(baseRules).toContain('box-shadow: none');
-    expect(baseRules).toContain('background: #ffffff');
+    expect(baseRules).toContain('background: var(--google-button)');
+    expect(stylesheet).toMatch(/:root\s*\{[^}]*--google-button:\s*#ffffff;/u);
     expect(baseRules).toContain('color: #1f1f1f');
-    expect(lightThemeRules).toContain('background: #131314');
+    expect(lightThemeRules).toContain('background: var(--google-button)');
+    expect(stylesheet).toMatch(/html\[data-theme='light'\]\s*\{[^}]*--google-button:\s*#131314;/u);
     expect(lightThemeRules).toContain('color: #e3e3e3');
     expect(lightThemeRules).not.toContain('border:');
     expect(markRules).toContain('background: transparent');

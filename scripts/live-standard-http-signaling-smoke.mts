@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { CAPABILITY_PROOF_PREFIX } from '../cloudflare/app-capability-contract.ts';
+import { STANDARD_SIGNALING_BRIDGE_PREFIX } from '../cloudflare/signaling-transport.ts';
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
@@ -16,7 +18,7 @@ import {
 } from './live-smoke-rate-limit-retry.mts';
 
 const APP_ORIGIN = 'https://musixquare.com';
-const BRIDGE_PREFIX = `${APP_ORIGIN}/api/standard-signaling/v1/bridge`;
+const BRIDGE_PREFIX = APP_ORIGIN + STANDARD_SIGNALING_BRIDGE_PREFIX;
 const REQUEST_TIMEOUT_MS = 20_000;
 const WAIT_TIMEOUT_MS = 12_000;
 const MAX_JSON_BYTES = 128 * 1024;
@@ -225,7 +227,9 @@ export function solveCapabilityProof(challenge: string, difficulty: number): str
     throw new Error('HTTP signaling smoke received an invalid proof-of-work challenge');
   }
   for (let nonce = 0; nonce < 50_000_000; nonce += 1) {
-    const digest = createHash('sha256').update(`mxqr-pow-v1:${challenge}:${nonce}`).digest();
+    const digest = createHash('sha256')
+      .update(`${CAPABILITY_PROOF_PREFIX}${challenge}:${nonce}`)
+      .digest();
     if (hasLeadingZeroBits(digest, difficulty)) return String(nonce);
   }
   throw new Error('HTTP signaling smoke proof-of-work budget exhausted');

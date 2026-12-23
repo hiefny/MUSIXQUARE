@@ -1,5 +1,6 @@
 // Pure signaling validation; storage and socket lifecycle stay in signaling-worker.ts.
 import { isOptionalAppBuild } from './app-build-floor-contract.ts';
+import { isRemoteShareActorId, isRemoteShareRequestId } from './remote-share-contract.ts';
 import { validateStandardRoomPasswordSetFrame } from './standard-room-pin-membership.ts';
 export const WS_MESSAGE_MAX_BYTES = 64 * 1024;
 export const PRO_REALTIME_BODY_MAX_BYTES = 8 * 1024;
@@ -40,8 +41,6 @@ const PRO_SERVER_EVENT_TYPES = new Set<string>([
   'system-audio-invalidated',
 ]);
 const REMOTE_SHARE_UPLOAD_ASSERTION_CORRELATION_ID_RE = /^rsaq_[A-Za-z0-9_-]{32}$/;
-const REMOTE_SHARE_UPLOAD_ASSERTION_ACTOR_ID_RE = /^rsa_[A-Za-z0-9_-]{43}$/;
-const REMOTE_SHARE_UPLOAD_ASSERTION_REQUEST_ID_RE = /^rs3_[A-Za-z0-9_-]{43}$/;
 const REMOTE_SHARE_UPLOAD_ASSERTION_BODY_SHA256_RE = /^[A-Za-z0-9_-]{43}$/;
 const REMOTE_SHARE_UPLOAD_ASSERTION_QUEUE_ITEM_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -932,10 +931,8 @@ export function validateIncomingMessage(message: unknown, role: string): Incomin
     ]) &&
       typeof message.correlationId === 'string' &&
       REMOTE_SHARE_UPLOAD_ASSERTION_CORRELATION_ID_RE.test(message.correlationId) &&
-      typeof message.actorId === 'string' &&
-      REMOTE_SHARE_UPLOAD_ASSERTION_ACTOR_ID_RE.test(message.actorId) &&
-      typeof message.requestId === 'string' &&
-      REMOTE_SHARE_UPLOAD_ASSERTION_REQUEST_ID_RE.test(message.requestId) &&
+      isRemoteShareActorId(message.actorId) &&
+      isRemoteShareRequestId(message.requestId) &&
       typeof message.sessionId === 'number' &&
       Number.isSafeInteger(message.sessionId) &&
       message.sessionId > 0 &&

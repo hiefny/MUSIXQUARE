@@ -55,7 +55,7 @@ import {
 } from '../youtube/search.ts';
 import { primeYouTubePlayer, waitForPendingYouTubePrimeBounce } from '../youtube/iframe.ts';
 import { YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS } from '../youtube/constants.ts';
-import { getYouTubePlayer } from '../youtube/_state.ts';
+import { getYouTubePlayer, isYtLoadInProgress } from '../youtube/_state.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import { initSeekBar } from './seekbar.ts';
 import { installRangeDragGuard, syncRangeProgress } from './range-drag.ts';
@@ -224,6 +224,32 @@ function syncPlayButtonLoadingClass(): void {
     overlay.hidden = !showYouTubeOverlay;
     overlay.setAttribute('aria-hidden', String(!showYouTubeOverlay));
   }
+}
+
+/** A decoded first file can remain pending until the user asks to play. */
+export function isPlaybackControlReady(): boolean {
+  // Standard toggles are ignored during an iframe load. PRO dispatches to the
+  // room server before consulting the local player.
+  if (isPlaybackModeYouTube() && getRoomContext().kind !== 'pro' && isYtLoadInProgress())
+    return false;
+  return (
+    !isPlaybackModeSystemAudio() &&
+    _playButtonMediaEnabled &&
+    !_proPlaybackControlLoading &&
+    !_proPlaybackTransitionLoading &&
+    !isProRoomTrackChangeIntentPending() &&
+    (!isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
+    hasRoomCapability('playback.control')
+  );
+}
+
+export function requestControlledPlayback(
+  playing: boolean,
+): 'pending' | 'unchanged' | 'unavailable' {
+  if (!isPlaybackControlReady()) return 'unavailable';
+  if ((getState('playback.activity') === 'playing') === playing) return 'unchanged';
+  togglePlay({ desiredPlaying: playing });
+  return 'pending';
 }
 
 function syncPlayButtonAuthority(): void {
@@ -432,6 +458,11 @@ function onVolChange(val: number): void {
   }
 }
 
+export function commitControlVolume(percent: number): void {
+  onVolInput(percent);
+  onVolChange(percent);
+}
+
 function toggleMute(): void {
   if (isSynchronizedVolumeLocked()) return;
   const masterVolume = getState('audio.masterVolume') ?? 1;
@@ -503,7 +534,7 @@ export function updateInviteCodeUI(): void {
   });
 }
 
-function getConnectedDeviceCount(): number {
+export function getConnectedDeviceCount(): number {
   const lastKnownDeviceList = getState('network.lastKnownDeviceList');
   if (Array.isArray(lastKnownDeviceList) && lastKnownDeviceList.length) {
     return lastKnownDeviceList.filter((d) => d && d.status === 'connected').length;

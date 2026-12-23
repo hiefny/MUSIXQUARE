@@ -87,6 +87,7 @@ function isFixedTechnicalSpelling(source: string, match: RegExpExecArray): boole
 
   // Existing protocol headers are fixed mixed-case identifiers, not brand copy.
   if (/X-$/u.test(before) && /^-[A-Za-z0-9]/u.test(after)) return true;
+  if (spelling === 'Musixquare' && /^-Version(?![A-Za-z0-9_-])/u.test(after)) return true;
 
   return false;
 }

@@ -4,6 +4,7 @@
  * Manages: Message validation, handler registry, dispatch (handleData).
  */
 
+import { remoteShareFormat } from '../../cloudflare/remote-share-contract.ts';
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
@@ -199,7 +200,7 @@ function isRemoteFileShare(d: Record<string, unknown>): boolean {
   if (!hasValidRemoteFileShareCommonFields(d)) return false;
   return (
     hasExactKeys(d, REMOTE_FILE_SHARE_REQUIRED_KEYS, REMOTE_FILE_SHARE_COMMON_OPTIONAL_KEYS) &&
-    d.storageFormat === 'whole-v1' &&
+    d.storageFormat === remoteShareFormat.peerObject &&
     STANDARD_REMOTE_ROOM_ID_RE.test(d.roomId as string) &&
     Number.isSafeInteger(d.storedSize) &&
     d.storedSize === d.size &&

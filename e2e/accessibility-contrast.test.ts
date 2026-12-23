@@ -346,11 +346,11 @@ test.describe('OS contrast CSS integration', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('html')).not.toHaveAttribute('data-contrast');
     expect(await lightContrastHierarchy(page)).toEqual({
-      bg: '#f8f9fa',
+      bg: '#fafafb',
       divider: '#e4e6e8',
       surface1: '#ffffff',
-      surface2: '#eff1f3',
-      surface3: '#b7b9bb',
+      surface2: '#f0f0f2',
+      surface3: '#b9b9bb',
       textMain: '#303540',
     });
     expect(
@@ -358,7 +358,7 @@ test.describe('OS contrast CSS integration', () => {
         backgroundColor: getComputedStyle(body).backgroundColor,
         color: getComputedStyle(body).color,
       })),
-    ).toEqual({ backgroundColor: 'rgb(248, 249, 250)', color: 'rgb(48, 53, 64)' });
+    ).toEqual({ backgroundColor: 'rgb(250, 250, 251)', color: 'rgb(48, 53, 64)' });
   });
 
   test('persisted off suppresses authored contrast even when the OS requests more', async ({

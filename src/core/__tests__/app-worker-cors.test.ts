@@ -9172,6 +9172,13 @@ describe('Cloudflare app worker Developer API key administration', () => {
 
     const [, keyMaterial] = payload.apiKey.split('mxqr_live_');
     const [keyId, secret] = keyMaterial.split('.');
+    // Replaying an issue request across builds must yield the same key pair.
+    const material = (purpose: string) =>
+      createHmac('sha256', String(env.MXQR_DEVELOPER_API_KEY_PEPPER))
+        .update([purpose, '000001', '0', requestId].join('\u0000'))
+        .digest('base64url');
+    expect(keyId).toBe(material('mxqr-developer-api-admin-issue-id:v2').slice(0, 16));
+    expect(secret).toBe(material('mxqr-developer-api-admin-issue-secret:v2'));
     const stored = keyRows.get(keyId)!;
     expect(stored.room_code).toBe('000001');
     expect(stored.secret_digest).toBe(
@@ -13176,6 +13183,13 @@ describe('Cloudflare app worker PRO room facade', () => {
         request.headers.get('X-MXQR-Pro-Session-Actor'),
       );
       expect(actorHints[0]).toMatch(/^[A-Za-z0-9_-]{43}$/u);
+      expect(actorHints[0]).toBe(
+        createHmac('sha256', env.MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET)
+          .update(
+            ['pro-room-session-actor:v2', '000001', 'session-actor-recovery-0001'].join('\u0000'),
+          )
+          .digest('base64url'),
+      );
       expect(actorHints[1]).toBe(actorHints[0]);
       expect(actorHints).not.toContain('spoofed-browser-value');
       expect(forwarded[0]!.headers.get('X-MXQR-Account-Assertion')).toBeNull();

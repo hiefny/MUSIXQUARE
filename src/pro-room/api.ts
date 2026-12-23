@@ -1,4 +1,9 @@
 import {
+  proSessionSchema,
+  PRO_ROOM_FACADE_PREFIX,
+  proRoomPath,
+} from '../../cloudflare/pro-room-session-contract.ts';
+import {
   PRO_ROOM_MAX_ASSET_BYTES,
   PRO_ROOM_MAX_ADMINISTRATOR_ITEMS,
   PRO_ROOM_MAX_PLAYLIST_ITEMS,
@@ -66,7 +71,7 @@ import type { ProPlaybackTimingMode } from './playback-authority-hooks.ts';
 
 export { ProRoomApiError } from './api-error.ts';
 
-const PRO_ROOM_PRODUCTION_ENDPOINT = 'https://musixquare.com/api/pro-room';
+const PRO_ROOM_PRODUCTION_ENDPOINT = 'https://musixquare.com' + PRO_ROOM_FACADE_PREFIX;
 const PRO_ROOM_R2_HOST = '01353882e4eea3a5acaa0c45e8336af4.r2.cloudflarestorage.com';
 export const proRoomR2HostForTests = PRO_ROOM_R2_HOST;
 
@@ -212,7 +217,7 @@ export interface ExecuteProRoomPlaybackCommandInput {
 }
 
 export interface ProRoomPlaybackCommandResult {
-  schemaVersion: 1;
+  schemaVersion: typeof proSessionSchema.playbackResult;
   roomCode: string;
   status: 'preparing' | 'committed' | 'unchanged';
   transition: ProRoomPlaybackPrepareEvent | null;
@@ -478,12 +483,12 @@ function parseEndpoint(value: unknown): string | null {
   const isProductionFacade =
     url.protocol === 'https:' &&
     (url.hostname === 'musixquare.com' || url.hostname === 'www.musixquare.com') &&
-    normalizedPath === '/api/pro-room';
+    normalizedPath === PRO_ROOM_FACADE_PREFIX;
   const isLocal =
     (url.protocol === 'http:' || url.protocol === 'https:') && isLoopbackBrowserHref(url.href);
   if (!isMusixquareService && !isProductionFacade && !isLocal) return null;
   if (url.username || url.password || url.search || url.hash) return null;
-  if (isLocal && normalizedPath !== '/' && normalizedPath !== '/api/pro-room') return null;
+  if (isLocal && normalizedPath !== '/' && normalizedPath !== PRO_ROOM_FACADE_PREFIX) return null;
   return normalizedPath === '/' ? url.origin : `${url.origin}${normalizedPath}`;
 }
 
@@ -501,7 +506,7 @@ function readBrowserHref(): string | undefined {
 
 function resolveLoopbackProRoomEndpoint(baseHref: unknown): string | null {
   if (!isLoopbackBrowserHref(baseHref)) return null;
-  return new URL('/api/pro-room', baseHref).href;
+  return new URL(PRO_ROOM_FACADE_PREFIX, baseHref).href;
 }
 
 /** Resolve a build-time override without permitting arbitrary credential exfiltration origins. */
@@ -531,7 +536,7 @@ export {
 
 function roomPath(code: string): string {
   if (!isProRoomCode(code)) throw new ProRoomApiError('INVALID_ROOM_CODE');
-  return `/v1/rooms/${code}`;
+  return proRoomPath(code);
 }
 
 function validatePin(pin: string): string {
@@ -1227,7 +1232,7 @@ function parsePlaybackCommandResult(
       ['schemaVersion', 'roomCode', 'status', 'playback', 'serverTimeMs'],
       ['transition'],
     ) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== proSessionSchema.playbackResult ||
     value.roomCode !== expectedCode ||
     (value.status !== 'preparing' &&
       value.status !== 'committed' &&
@@ -1241,7 +1246,7 @@ function parsePlaybackCommandResult(
     value.transition === undefined ? null : parseProRoomPlaybackPrepareEvent(value.transition);
   if (!playback || (value.status === 'preparing') !== (transition !== null)) return null;
   return {
-    schemaVersion: 1,
+    schemaVersion: proSessionSchema.playbackResult,
     roomCode: expectedCode,
     status: value.status,
     transition,

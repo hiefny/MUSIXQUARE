@@ -4,6 +4,7 @@
 
 // TransferState and other shared value constants live in core/constants.ts.
 
+import type { remoteShareFormat } from '../../cloudflare/remote-share-contract.ts';
 import type {
   TransferStateValue,
   MsgType,
@@ -73,7 +74,7 @@ export interface RemoteFileSharePayload {
    * Peer descriptor format. `whole-v1` names the WebRTC handoff contract;
    * Worker tokens/R2 metadata use the storage-layer name `whole-object-v1`.
    */
-  storageFormat: 'whole-v1';
+  storageFormat: typeof remoteShareFormat.peerObject;
   storedSize: number;
   downloadToken: string;
   name: string;
@@ -1426,7 +1427,7 @@ interface BaseEventMap {
       positionSeconds?: number;
     },
   ];
-  'youtube:toggle-play': [];
+  'youtube:toggle-play': [desiredPlaying?: boolean];
   /** Desired participant-local state from OS/headphone media controls. */
   'youtube:set-local-paused': [paused: boolean, reason?: 'media-session-play'];
   /**
@@ -1486,6 +1487,7 @@ interface BaseEventMap {
   'youtube:preview': [url: string];
   'youtube:search-from-input': [];
   'youtube:load-from-input': [];
+  'youtube:queue-video': [videoId: string];
   'youtube:load-from-chat': [url: string];
   // opts.silent: caller is mid-transition to another mode and will claim
   // playback shortly, so skip the IDLE bounce and avoid a body-class flash.

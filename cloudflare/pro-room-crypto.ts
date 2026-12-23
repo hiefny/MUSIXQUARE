@@ -1,3 +1,6 @@
+/** Outer format of a signed PRO claim, separate from each claim's payload schema. */
+export const PRO_CLAIM_MARKER = 'v1';
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
 
@@ -69,13 +72,14 @@ export async function hmacBase64Url(secret: unknown, value: unknown): Promise<st
 
 export async function createSignedToken(payload: unknown, secret: unknown): Promise<string> {
   const encoded = base64UrlEncode(encoder.encode(JSON.stringify(payload)));
-  return `v1.${encoded}.${await hmacBase64Url(secret, `v1.${encoded}`)}`;
+  const body = `${PRO_CLAIM_MARKER}.${encoded}`;
+  return `${body}.${await hmacBase64Url(secret, body)}`;
 }
 
 export async function verifySignedToken(token: unknown, secret: unknown): Promise<unknown | null> {
   try {
     const parts = String(token || '').split('.');
-    if (parts.length !== 3 || parts[0] !== 'v1' || !parts[1] || !parts[2]) return null;
+    if (parts.length !== 3 || parts[0] !== PRO_CLAIM_MARKER || !parts[1] || !parts[2]) return null;
     const expected = await hmacBase64Url(secret, `${parts[0]}.${parts[1]}`);
     if (!constantTimeEqual(expected, parts[2])) return null;
     const payload: unknown = JSON.parse(decoder.decode(base64UrlDecode(parts[1])));

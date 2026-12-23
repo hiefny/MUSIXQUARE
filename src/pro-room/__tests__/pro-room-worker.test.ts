@@ -35,6 +35,7 @@ import {
   MusixquareProRoom,
   default as proRoomWorker,
 } from '../../../cloudflare/pro-room-worker.ts';
+import { createProClient } from '../../../scripts/mx/pro.mts';
 import developerApiFacadeWorker from '../../../cloudflare/developer-api-facade-worker.ts';
 import developerApiWorker, {
   deriveDeveloperApiKeyDigest,
@@ -6721,7 +6722,7 @@ describe('PRO room private Developer API projections', () => {
         }),
     };
     const response = await developerApiWorker.fetch(
-      new Request(`https://api.musixquare.com/v1/rooms/${roomCode}/queue`, {
+      new Request(`https://api.musixquare.com/rooms/${roomCode}/queue`, {
         headers: {
           authorization: `Bearer mxqr_live_${keyId}.${keySecret}`,
           'cf-connecting-ip': '203.0.113.50',
@@ -6737,9 +6738,10 @@ describe('PRO room private Developer API projections', () => {
       },
     );
     expect(response.status).toBe(200);
-    const payload = await response.json();
+    const result = await responseJson(response);
+    expect(result).toMatchObject({ ok: true, command: 'queue.get' });
+    const payload = result.data;
     expect(payload).toEqual({
-      schemaVersion: 1,
       view: 'queue',
       roomCode,
       playlistRevision: 5,
@@ -7557,7 +7559,10 @@ describe('PRO room private Developer API projections', () => {
     return { body, items };
   }
 
-  async function publicDeveloperQueueChain(worker: MusixquareProRoom) {
+  async function publicDeveloperQueueChain(
+    worker: MusixquareProRoom,
+    mask: number = developerApiScopes['queue:write'],
+  ) {
     const keyId = 'C'.repeat(16);
     const keySecret = 'D'.repeat(43);
     const pepper = 'developer-api-pepper'.padEnd(48, 'p');
@@ -7574,7 +7579,7 @@ describe('PRO room private Developer API projections', () => {
             label: 'A'.repeat(64),
             secret_digest: secretDigest,
             digest_version: 1,
-            scope_mask: developerApiScopes['queue:write'],
+            scope_mask: mask,
             status: 'active',
             created_at: nowMs - 1_000,
             updated_at: nowMs - 1_000,
@@ -7613,33 +7618,131 @@ describe('PRO room private Developer API projections', () => {
         },
       }),
     );
+    const apiKey = 'mxqr_live_' + keyId + '.' + keySecret;
+    const dispatch = (request: Request) =>
+      developerApiWorker.fetch(request, {
+        DEVELOPER_API_MODE: 'enabled',
+        MXQR_DEVELOPER_API_KEY_PEPPER: pepper,
+        MXQR_DEVELOPER_API_RATE_SECRET: 'developer-api-rate'.padEnd(48, 'r'),
+        DEVELOPER_API_DB: database,
+        DEVELOPER_API_LIMITERS: limiter,
+        DEVELOPER_API_FACADE: { fetch: facadeFetch },
+      });
     return {
       roomFetch,
       facadeFetch,
       roomRequestBytes,
+      apiKey,
+      dispatch,
       post: (body: string) =>
-        developerApiWorker.fetch(
-          new Request(`https://api.musixquare.com/v1/rooms/${ROOM_CODE}/queue/items/batch`, {
-            method: 'POST',
-            headers: {
-              authorization: `Bearer mxqr_live_${keyId}.${keySecret}`,
-              'content-type': 'application/json',
-              'idempotency-key': 'K'.repeat(128),
-              'cf-connecting-ip': '203.0.113.50',
+        dispatch(
+          new Request(
+            'https://api.musixquare.com/rooms/' + ROOM_CODE + '/commands/queue.addBatch',
+            {
+              method: 'POST',
+              headers: {
+                authorization: 'Bearer ' + apiKey,
+                'content-type': 'application/json',
+                'idempotency-key': 'K'.repeat(128),
+                'cf-connecting-ip': '203.0.113.50',
+              },
+              body,
             },
-            body,
-          }),
-          {
-            DEVELOPER_API_MODE: 'enabled',
-            MXQR_DEVELOPER_API_KEY_PEPPER: pepper,
-            MXQR_DEVELOPER_API_RATE_SECRET: 'developer-api-rate'.padEnd(48, 'r'),
-            DEVELOPER_API_DB: database,
-            DEVELOPER_API_LIMITERS: limiter,
-            DEVELOPER_API_FACADE: { fetch: facadeFetch },
-          },
+          ),
         ),
     };
   }
+
+  it('runs a V2 SDK session through the public Worker, private facade and sleeping PRO room with an existing key digest', async () => {
+    const { worker, ownerCookie } = await activatedRoom();
+    expect(
+      (await worker.fetch(request('/presence/current', { method: 'DELETE' }, ownerCookie))).status,
+    ).toBe(200);
+    const chain = await publicDeveloperQueueChain(
+      worker,
+      Object.values(developerApiScopes).reduce((mask, bit) => mask | bit, 0),
+    );
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      expect(new URL(request.url).origin).toBe('https://api.musixquare.com');
+      request.headers.set('cf-connecting-ip', '203.0.113.50');
+      return chain.dispatch(request);
+    });
+    const mx = createProClient({ apiKey: chain.apiKey, roomCode: ROOM_CODE });
+    expect(await mx.room.get()).toMatchObject({
+      ok: true,
+      data: { status: 'active', runtime: 'sleeping', participantCount: 0 },
+    });
+    expect(await mx.getCapabilities()).toMatchObject({
+      ok: true,
+      data: {
+        apiVersion: 2,
+        commands: expect.arrayContaining(['queue.add', 'audio.setEffects', 'playback.playItem']),
+      },
+    });
+    const source = { url: 'https://youtu.be/dEmO12aBc34', name: 'Synthetic video' };
+    const key = { idempotencyKey: 'replay-the-same-request' };
+    const added = await mx.invoke('queue.add', source, key);
+    expect(added).toMatchObject({
+      ok: true,
+      data: { items: [{ name: 'Synthetic video', addedBy: 'current_api_key' }] },
+    });
+    if (!added.ok || !added.data.items[0]) throw Error('Expected a persisted queue item');
+    const id = added.data.items[0].queueItemId;
+    expect(await mx.invoke('queue.add', source, key)).toEqual(added);
+    const play = await mx.playback.playItem(id);
+    expect(play).toMatchObject({ ok: true });
+    if (!play.ok) throw Error('Expected a command receipt');
+    expect(await mx.commands.get(play.data.commandId)).toMatchObject({
+      ok: true,
+      data: { status: 'applied' },
+    });
+    expect(await mx.playback.get()).toMatchObject({
+      ok: true,
+      data: { queueItemId: id, youtubeVideoId: 'dEmO12aBc34' },
+    });
+    const effects = await mx.audio.setEffects({
+      virtualTreble: { enabled: true },
+      reverb: { mixPercent: 27 },
+    });
+    expect(effects).toMatchObject({ ok: true });
+    const fx = await mx.audio.getEffects();
+    expect(fx).not.toHaveProperty('data.schemaVersion');
+    expect(fx).toMatchObject({
+      ok: true,
+      data: {
+        effects: { virtualTreble: { enabled: true }, reverb: { mixPercent: 27 } },
+      },
+    });
+    const mode = await mx.queue.getMode();
+    if (!mode.ok) throw Error('Expected the queue mode');
+    const update = {
+      repeatMode: 'all' as const,
+      shuffleEnabled: true,
+      baseRevision: mode.data.revision,
+    };
+    expect(await mx.queue.setMode(update)).toMatchObject({
+      ok: true,
+      data: { repeatMode: 'all', shuffleEnabled: true },
+    });
+    expect(await mx.queue.setMode({ ...update, repeatMode: 'off' })).toMatchObject({
+      ok: false,
+      error: { code: 'QUEUE_MODE_REVISION_CONFLICT' },
+    });
+    expect(await mx.invoke('queue.clear', {})).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_REQUEST' },
+    });
+    expect(await mx.queue.get()).toMatchObject({
+      ok: true,
+      data: { items: [{ queueItemId: id }] },
+    });
+    expect(await mx.queue.clearOwned({ confirm: true })).toMatchObject({
+      ok: true,
+      data: { items: [] },
+    });
+    expect(chain.roomFetch).toHaveBeenCalled();
+  });
 
   it('accepts and replays an exact-128-KiB public batch through both Workers and the room', async () => {
     const { worker, state } = await activatedRoom();
@@ -7652,7 +7755,8 @@ describe('PRO room private Developer API projections', () => {
     const accepted = await responseJson(first);
     expect(chain.roomRequestBytes[0]).toBeGreaterThan(128 * 1024);
     expect(chain.roomRequestBytes[0]).toBeLessThan(192 * 1024);
-    expect(accepted.items).toHaveLength(2);
+    expect(accepted).toMatchObject({ ok: true, command: 'queue.addBatch' });
+    expect(accepted.data.items).toHaveLength(2);
 
     const persisted = storedCanonicalRoom(state);
     expect(persisted.playlistRevision).toBe(before.playlistRevision + 1);

@@ -1,3 +1,4 @@
+import { proSessionSchema } from '../../cloudflare/pro-room-session-contract.ts';
 import { REVERB_DEFAULT_DECAY, REVERB_DEFAULT_PREDELAY } from './constants.ts';
 
 interface RoomReverbState {
@@ -26,7 +27,7 @@ export interface RoomEffectsState {
 
 /** Atomic PRO room authority used by the per-device settings-sync option. */
 export interface ProRoomSettingsSyncSnapshot {
-  schemaVersion: 1;
+  schemaVersion: typeof proSessionSchema.settingsSync;
   view: 'settings-sync';
   roomCode: string;
   revision: number;
@@ -180,7 +181,7 @@ export function parseProRoomSettingsSyncSnapshot(
       'masterVolume',
       'effects',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== proSessionSchema.settingsSync ||
     value.view !== 'settings-sync' ||
     typeof value.roomCode !== 'string' ||
     !/^0\d{5}$/.test(value.roomCode) ||
@@ -199,7 +200,7 @@ export function parseProRoomSettingsSyncSnapshot(
   const effects = parseRoomEffectsState(value.effects);
   return effects
     ? {
-        schemaVersion: 1,
+        schemaVersion: proSessionSchema.settingsSync,
         view: 'settings-sync',
         roomCode: value.roomCode,
         revision: value.revision as number,

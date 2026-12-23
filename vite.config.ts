@@ -5,6 +5,7 @@ import postcss, { type Plugin as PostCssPlugin } from 'postcss';
 import postcssCascadeLayers from '@csstools/postcss-cascade-layers';
 import postcssIsPseudoClass from '@csstools/postcss-is-pseudo-class';
 import { version as appVersion } from './package.json';
+import { buttonColorsPlugin } from './scripts/button-colors.mts';
 import { INITIAL_TRANSFER_BUDGET } from './scripts/initial-transfer-budget-config.mts';
 import { collectRenderedWorkerAssets } from './scripts/service-worker-app-shell-guard-lib.mts';
 import { classicRuntimeAssets } from './scripts/classic-runtime-assets.ts';
@@ -74,11 +75,20 @@ function legacyCssPlugins() {
         });
       },
     } satisfies PostCssPlugin,
+    buttonColorsPlugin,
     postcssCascadeLayers(LEGACY_CSS_OPTIONS),
     postcssIsPseudoClass({ preserve: false }),
     {
       postcssPlugin: 'musixquare-fail-closed-legacy-css',
       OnceExit(root, { result }) {
+        // buttonColorsPlugin resolves only a lowercase call that is the whole
+        // value. A leftover is an invalid colour: the face would lose its
+        // hover and press fill. PostCSS leaves comments out of a value.
+        root.walkDecls((declaration) => {
+          if (/\bmx-hover\s*\(/iu.test(declaration.value)) {
+            throw declaration.error(`Unresolved mx-hover() call in ${declaration.prop}.`);
+          }
+        });
         const warnings = result.warnings();
         if (warnings.length > 0) {
           throw new Error(

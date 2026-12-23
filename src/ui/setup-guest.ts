@@ -45,6 +45,7 @@ import { showDialog } from './dialog.ts';
 import { precreateYouTubePlayer } from '../youtube/player.ts';
 import { prepareSetupStartFromGesture } from './setup-start.ts';
 import { gateSetupYouTubeGesture } from './setup-youtube-gate.ts';
+import { hasPendingProRoomClaim } from '../pro-room/claim-fragment.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
 import { describeProRoomJoinFailure, enterProRoomFromSetup } from '../pro-room/setup-flow.ts';
 import { initGuestQrScanner, stopGuestQrScanner } from './setup-qr-scanner.ts';
@@ -400,6 +401,64 @@ function proceedToGuestCode(mode: number): void {
     }
     input.focus();
   }
+}
+
+/** Expose progress from the existing setup owners without disclosing form values. */
+export function guestAdmissionStatus(
+  target = getPendingAutoJoinCode(),
+): 'joining' | 'password-required' | 'interaction-required' | 'join-failed' | null {
+  if (getState('setup.sessionStarted')) return null;
+  if (_roomPasswordPromptOpen) return 'password-required';
+  if (
+    // A stray claim on a welcome or Standard link must never be consumed by
+    // automation. Only entering a PRO room can take the one-time credential.
+    (isProRoomCode(target) && hasPendingProRoomClaim()) ||
+    document.getElementById('dialog-overlay')?.getAttribute('aria-hidden') === 'false'
+  )
+    return 'interaction-required';
+  if (
+    _youtubeGate?.pending ||
+    _waitingForActivation ||
+    _proJoinGeneration !== null ||
+    getState('network.isConnecting')
+  )
+    return 'joining';
+  if (isStandardRoomRole('guest')) {
+    const invite = getPendingAutoJoinCode();
+    const area = setupEl(invite ? 'setup-auto-join-area' : 'setup-join-area');
+    const message = setupEl(invite ? 'setup-auto-join-error' : 'setup-guest-error');
+    const code = invite ?? (setupEl('setup-join-code') as HTMLInputElement | null)?.value;
+    if (
+      area?.style.display === 'flex' &&
+      message &&
+      !message.hidden &&
+      message.textContent &&
+      code &&
+      /^\d{6}$/.test(code.replace(/\s/g, ''))
+    )
+      return 'join-failed';
+  }
+  return null;
+}
+
+/** The setup owner observes completion. A PIN dialog must leave the CLI free to read room.get. */
+export function joinControlledRoom(code: string): boolean {
+  const status = guestAdmissionStatus(code);
+  if ((status !== null && status !== 'join-failed') || getState('setup.sessionStarted'))
+    return false;
+  const invite = getPendingAutoJoinCode();
+  if (invite) {
+    if (code !== invite) return false;
+    observeGuestJoin(_handleInviteLinkJoin(DEFAULT_SETUP_ROLE));
+  } else {
+    if (setupEl('btn-setup-guest')) startGuestFlow();
+    const input = setupEl('setup-join-code') as HTMLInputElement | null;
+    if (!input || input.disabled || !isStandardRoomRole('guest')) return false;
+    input.value = code;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    observeGuestJoin(handleSetupJoinWithRole(DEFAULT_SETUP_ROLE));
+  }
+  return true;
 }
 
 export async function handleSetupJoinWithRole(

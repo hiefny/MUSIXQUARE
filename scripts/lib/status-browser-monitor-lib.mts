@@ -31,6 +31,7 @@
  * beside the code they bound.
  */
 
+import { STANDARD_SIGNALING_BRIDGE_PREFIX } from '../../cloudflare/signaling-transport.ts';
 import { Buffer } from 'node:buffer';
 
 import {
@@ -94,11 +95,11 @@ const STANDARD_ROOM_ID_RE = /^[1-9]\d{5}$/u;
 const PEER_ID_RE = /^[A-Za-z0-9_-]{1,96}$/u;
 const ROOM_SOCKET_PATH_RE = /^\/api\/rooms\/([1-9]\d{5})\/ws$/u;
 const BRIDGE_PATH_PREFIX = '/api/standard-signaling/';
-const BRIDGE_OPEN_PATH = '/api/standard-signaling/v1/bridge/open';
+const BRIDGE_OPEN_PATH = STANDARD_SIGNALING_BRIDGE_PREFIX + '/open';
 const BRIDGE_SESSION_PATHS: ReadonlySet<string> = new Set([
-  '/api/standard-signaling/v1/bridge/send',
-  '/api/standard-signaling/v1/bridge/poll',
-  '/api/standard-signaling/v1/bridge/close',
+  STANDARD_SIGNALING_BRIDGE_PREFIX + '/send',
+  STANDARD_SIGNALING_BRIDGE_PREFIX + '/poll',
+  STANDARD_SIGNALING_BRIDGE_PREFIX + '/close',
 ]);
 
 // ── Results and the report body ──────────────────────────────────────────

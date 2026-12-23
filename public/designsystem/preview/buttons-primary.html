@@ -52,6 +52,9 @@
         background: var(--primary);
         color: #fff;
       }
+      .button:active {
+        transform: scale(var(--press-scale));
+      }
       .button svg {
         width: 22px;
         height: 22px;
@@ -70,7 +73,7 @@
       }
       .fab:active {
         background: var(--play-fab-bg-active);
-        transform: scale(0.92);
+        transform: scale(var(--press-scale));
       }
       .fab svg {
         width: 28px;

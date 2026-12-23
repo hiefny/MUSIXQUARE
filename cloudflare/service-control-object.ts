@@ -5,6 +5,8 @@ import { parseAnnouncementExpiry } from './announcement-expiry.ts';
 import { hasExactKeys } from './pro-room-validation.ts';
 import { effectiveAppBuildFloor, parseAppBuild } from './app-build-floor-contract.ts';
 import {
+  ABUSE_RATE_OBJECT_NAME_PREFIX,
+  ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX,
   ABUSE_RATE_CONSUME_PATH,
   ABUSE_RATE_IDEMPOTENT_CONSUME_PATH,
   ABUSE_RATE_PAIR_CONSUME_PATH,
@@ -50,8 +52,6 @@ const SERVICE_CONTROL_REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,128}$/;
 // Keep these in lockstep with service-maintenance.ts. Named abuse-rate
 // Durable Objects own only their counter state, so loading unrelated global
 // maintenance and announcement records on every cold start is unnecessary.
-const ABUSE_RATE_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-v1:';
-const ABUSE_RATE_PAIR_OBJECT_NAME_PREFIX = 'musixquare-abuse-rate-pair-v1:';
 const ABUSE_RATE_STATE_KEY = 'abuse-rate-state-v1';
 const ABUSE_RATE_PAIR_STATE_KEY = 'abuse-rate-pair-state-v1';
 const ABUSE_RATE_REQUEST_MAX_BYTES = 1024;

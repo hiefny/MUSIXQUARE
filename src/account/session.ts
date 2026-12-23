@@ -19,8 +19,7 @@ import {
   setAccountUnavailable,
 } from './state.ts';
 import {
-  ACCOUNT_SYNC_CHANNEL,
-  ACCOUNT_SYNC_STORAGE_KEY,
+  accountSync,
   createAccountRefreshMessage,
   parseAccountPulse,
   parseAccountPulseStorageValue,
@@ -159,7 +158,7 @@ function broadcastAccountChange(): void {
     // Storage events do not fire in this tab (which already applied the
     // mutation) but wake every other same-origin tab through the listener
     // registered below. The pulse carries no account data.
-    window.localStorage.setItem(ACCOUNT_SYNC_STORAGE_KEY, JSON.stringify(message));
+    window.localStorage.setItem(accountSync.storageKey, JSON.stringify(message));
   } catch {
     // Storage may be disabled. Focus/visibility refresh remains the fallback.
   }
@@ -355,7 +354,7 @@ function receiveWindowMessagePulse(event: MessageEvent): void {
 }
 
 function receiveStoragePulse(event: StorageEvent): void {
-  if (event.key !== ACCOUNT_SYNC_STORAGE_KEY) return;
+  if (event.key !== accountSync.storageKey) return;
   receiveAccountPulse(parseAccountPulseStorageValue(event.newValue));
 }
 
@@ -436,7 +435,7 @@ function bindAccountPulseReceiver(): void {
   window.addEventListener('storage', receiveStoragePulse);
   if (typeof BroadcastChannel !== 'undefined') {
     try {
-      _syncChannel = new BroadcastChannel(ACCOUNT_SYNC_CHANNEL);
+      _syncChannel = new BroadcastChannel(accountSync.channel);
       _syncChannel.addEventListener('message', receiveBroadcastPulse);
     } catch {
       _syncChannel = null;

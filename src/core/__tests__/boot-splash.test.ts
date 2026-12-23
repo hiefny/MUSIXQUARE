@@ -201,7 +201,7 @@ describe('boot splash', () => {
       fg: declaration(STYLE, "  html[data-theme='light'] {", '--text-main'),
     };
     expect(dark).toEqual({ bg: '#121212', fg: '#eeeeee' });
-    expect(light).toEqual({ bg: '#f8f9fa', fg: '#303540' });
+    expect(light).toEqual({ bg: '#fafafb', fg: '#303540' });
 
     for (const [opener, palette] of [
       ['      .boot-splash {', dark],

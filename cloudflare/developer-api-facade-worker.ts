@@ -7,6 +7,14 @@
  */
 
 import {
+  facadeRoutes,
+  roomRoutes,
+  projectionSchema,
+  receiptSchema,
+  INITIAL_MEDIA_ASSET_VERSION,
+  type Projection,
+} from './developer-api-internal.ts';
+import {
   isProRoomGeneration,
   proRoomGenerationHeaderValue,
   proRoomObjectName,
@@ -16,8 +24,6 @@ import { gateServiceMaintenance } from './service-maintenance.ts';
 type JsonRecord = Record<string, unknown>;
 type BodyReader = ReadableStreamDefaultReader<Uint8Array>;
 type CancellableBody = { cancel(reason?: unknown): Promise<void> };
-type Projection =
-  'room' | 'playback' | 'queue' | 'effects' | 'queue-mode' | 'playlists' | 'playlist-queue';
 
 interface DeveloperApiFacadeEnvPort {
   readonly CF_VERSION_METADATA?: unknown;
@@ -481,10 +487,7 @@ function sanitizeQueueItem(value: unknown): SanitizedQueueItem | null {
 
 function sanitizeProjection(value: unknown, projection: Projection, roomCode: string) {
   if (!isRecord(value) || value.roomCode !== roomCode) return null;
-  if (
-    value.view !== projection ||
-    (projection === 'effects' ? value.schemaVersion !== 2 : value.schemaVersion !== 1)
-  ) {
+  if (value.view !== projection || value.schemaVersion !== projectionSchema[projection]) {
     return null;
   }
   if (projection === 'room') {
@@ -504,7 +507,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
       return null;
     }
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema[projection],
       view: 'room',
       roomCode,
       status: value.status,
@@ -563,7 +566,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
       return null;
     }
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema[projection],
       view: 'playback',
       roomCode,
       revision: value.revision,
@@ -602,7 +605,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
       return null;
     }
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema[projection],
       view: 'queue',
       roomCode,
       playlistRevision: value.playlistRevision,
@@ -649,7 +652,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
     });
     if (!hasNoNull(playlists)) return null;
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema[projection],
       view: 'playlists',
       roomCode,
       playlistRevision: value.playlistRevision,
@@ -691,7 +694,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
       return null;
     }
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema[projection],
       view: 'playlist-queue',
       roomCode,
       playlist: value.playlist,
@@ -749,7 +752,7 @@ function sanitizeProjection(value: unknown, projection: Projection, roomCode: st
       return null;
     }
     return {
-      schemaVersion: 1,
+      schemaVersion: projectionSchema[projection],
       view: 'queue-mode',
       roomCode,
       revision: value.revision,
@@ -1181,7 +1184,7 @@ function sanitizeUpload(
       'upload',
       'quota',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.uploadReservation ||
     value.roomCode !== roomCode ||
     typeof value.assetId !== 'string' ||
     !ASSET_ID_RE.test(value.assetId) ||
@@ -1250,7 +1253,7 @@ function sanitizeUpload(
     return null;
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: receiptSchema.uploadReservation,
     roomCode,
     assetId: value.assetId,
     queueItemId: value.queueItemId,
@@ -1274,7 +1277,7 @@ function sanitizeUploadCompletion(value: unknown, roomCode: string, expectedAsse
       'playlistRevision',
       'quota',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.uploadCompletion ||
     value.roomCode !== roomCode ||
     !isSafeNonNegativeInteger(value.playlistRevision) ||
     !quota ||
@@ -1285,7 +1288,7 @@ function sanitizeUploadCompletion(value: unknown, roomCode: string, expectedAsse
     typeof value.asset.assetId !== 'string' ||
     !ASSET_ID_RE.test(value.asset.assetId) ||
     value.asset.assetId !== expectedAssetId ||
-    value.asset.version !== 1 ||
+    value.asset.version !== INITIAL_MEDIA_ASSET_VERSION ||
     !isSafeNonNegativeInteger(value.asset.byteLength) ||
     value.asset.byteLength <= 0 ||
     value.asset.byteLength > ASSET_MAX_BYTES ||
@@ -1298,7 +1301,7 @@ function sanitizeUploadCompletion(value: unknown, roomCode: string, expectedAsse
     return null;
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: receiptSchema.uploadCompletion,
     roomCode,
     asset: { ...value.asset },
     queueItem,
@@ -1352,7 +1355,7 @@ function sanitizeCommand(value: unknown, roomCode: string) {
     return null;
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: receiptSchema.command,
     roomCode,
     commandId: value.commandId,
     status: value.status,
@@ -1456,13 +1459,13 @@ const developerApiFacadeWorker = {
     if (
       request.method !== 'POST' ||
       ![
-        '/internal/v1/read',
-        '/internal/v1/commands/create',
-        '/internal/v1/commands/status',
-        '/internal/v1/queue-mode/update',
-        '/internal/v1/queue/mutate',
-        '/internal/v1/media/uploads/create',
-        '/internal/v1/media/uploads/complete',
+        facadeRoutes.read,
+        facadeRoutes.commands.create,
+        facadeRoutes.commands.status,
+        facadeRoutes.queue.updateMode,
+        facadeRoutes.queue.mutate,
+        facadeRoutes.media.reserve,
+        facadeRoutes.media.complete,
       ].includes(url.pathname) ||
       url.search ||
       url.hash ||
@@ -1474,7 +1477,7 @@ const developerApiFacadeWorker = {
     }
     const rawBody = await readJsonBody(
       request,
-      url.pathname === '/internal/v1/queue/mutate'
+      url.pathname === facadeRoutes.queue.mutate
         ? QUEUE_MUTATION_REQUEST_MAX_BYTES
         : REQUEST_MAX_BYTES,
     );
@@ -1497,7 +1500,7 @@ const developerApiFacadeWorker = {
     const developerAuthorityEpoch =
       typeof body.developerAuthorityEpoch === 'number' ? body.developerAuthorityEpoch : undefined;
 
-    if (url.pathname === '/internal/v1/read') {
+    if (url.pathname === facadeRoutes.read) {
       if (
         !hasExactKeys(
           body,
@@ -1509,7 +1512,7 @@ const developerApiFacadeWorker = {
         (body.keyId !== undefined &&
           (typeof body.keyId !== 'string' || !API_KEY_ID_RE.test(body.keyId))) ||
         (body.projection === 'effects'
-          ? body.effectsVersion !== 2
+          ? body.effectsVersion !== projectionSchema.effects
           : body.effectsVersion !== undefined) ||
         // Only the per-playlist queue names a playlist; every other view
         // keeps its exact single-playlist request shape.
@@ -1524,11 +1527,11 @@ const developerApiFacadeWorker = {
         namespace,
         body.roomCode,
         roomGeneration,
-        '/internal/developer/v1/read',
+        roomRoutes.read,
         {
           ...developerAuthorityWireFields(developerAuthorityEpoch),
           ...(body.keyId === undefined ? {} : { keyId: body.keyId }),
-          ...(body.projection === 'effects' ? { effectsVersion: 2 } : {}),
+          ...(body.projection === 'effects' ? { effectsVersion: projectionSchema.effects } : {}),
           projection: body.projection,
           ...(body.projection === 'playlist-queue' ? { playlist: body.playlist } : {}),
         },
@@ -1553,7 +1556,7 @@ const developerApiFacadeWorker = {
         : jsonResponse({ error: 'INVALID_BACKEND_RESPONSE' }, 503);
     }
 
-    if (url.pathname === '/internal/v1/queue-mode/update') {
+    if (url.pathname === facadeRoutes.queue.updateMode) {
       if (
         !hasExactKeys(
           body,
@@ -1575,7 +1578,7 @@ const developerApiFacadeWorker = {
         namespace,
         body.roomCode,
         roomGeneration,
-        '/internal/developer/v1/queue-mode/update',
+        roomRoutes.queue.updateMode,
         {
           roomCode: body.roomCode,
           ...developerAuthorityWireFields(developerAuthorityEpoch),
@@ -1599,7 +1602,7 @@ const developerApiFacadeWorker = {
         : jsonResponse({ error: 'INVALID_BACKEND_RESPONSE' }, 503);
     }
 
-    if (url.pathname === '/internal/v1/commands/create') {
+    if (url.pathname === facadeRoutes.commands.create) {
       if (
         !hasExactKeys(
           body,
@@ -1621,7 +1624,7 @@ const developerApiFacadeWorker = {
         namespace,
         body.roomCode,
         roomGeneration,
-        '/internal/developer/v1/commands/create',
+        roomRoutes.commands.create,
         {
           roomCode: body.roomCode,
           ...developerAuthorityWireFields(developerAuthorityEpoch),
@@ -1651,7 +1654,7 @@ const developerApiFacadeWorker = {
         : jsonResponse({ error: 'INVALID_BACKEND_RESPONSE' }, 503);
     }
 
-    if (url.pathname === '/internal/v1/queue/mutate') {
+    if (url.pathname === facadeRoutes.queue.mutate) {
       if (
         !hasExactKeys(
           body,
@@ -1674,7 +1677,7 @@ const developerApiFacadeWorker = {
         namespace,
         body.roomCode,
         roomGeneration,
-        '/internal/developer/v1/queue/mutate',
+        roomRoutes.queue.mutate,
         {
           roomCode: body.roomCode,
           ...developerAuthorityWireFields(developerAuthorityEpoch),
@@ -1708,7 +1711,7 @@ const developerApiFacadeWorker = {
         : jsonResponse({ error: 'INVALID_BACKEND_RESPONSE' }, 503);
     }
 
-    if (url.pathname === '/internal/v1/media/uploads/create') {
+    if (url.pathname === facadeRoutes.media.reserve) {
       if (
         !hasExactKeys(
           body,
@@ -1730,7 +1733,7 @@ const developerApiFacadeWorker = {
         namespace,
         body.roomCode,
         roomGeneration,
-        '/internal/developer/v1/media/uploads/create',
+        roomRoutes.media.reserve,
         {
           roomCode: body.roomCode,
           ...developerAuthorityWireFields(developerAuthorityEpoch),
@@ -1754,7 +1757,7 @@ const developerApiFacadeWorker = {
         : jsonResponse({ error: 'INVALID_BACKEND_RESPONSE' }, 503);
     }
 
-    if (url.pathname === '/internal/v1/media/uploads/complete') {
+    if (url.pathname === facadeRoutes.media.complete) {
       if (
         !hasExactKeys(
           body,
@@ -1777,7 +1780,7 @@ const developerApiFacadeWorker = {
         namespace,
         body.roomCode,
         roomGeneration,
-        '/internal/developer/v1/media/uploads/complete',
+        roomRoutes.media.complete,
         {
           roomCode: body.roomCode,
           ...developerAuthorityWireFields(developerAuthorityEpoch),
@@ -1821,7 +1824,7 @@ const developerApiFacadeWorker = {
       namespace,
       body.roomCode,
       roomGeneration,
-      '/internal/developer/v1/commands/status',
+      roomRoutes.commands.status,
       {
         roomCode: body.roomCode,
         ...developerAuthorityWireFields(developerAuthorityEpoch),

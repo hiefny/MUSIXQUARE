@@ -93,7 +93,7 @@ vi.mock('../setup-shared.ts', () => ({
   hideSetupOverlay: vi.fn(),
 }));
 
-import { setHostGoBack, startHostFlow } from '../setup-host.ts';
+import { canRetryHostCreation, setHostGoBack, startHostFlow } from '../setup-host.ts';
 import { requestForcedAppUpdateFor, setForcedAppUpdateHandler } from '../../core/app-build.ts';
 import { createLazyFeatureLoadError } from '../../core/lazy-feature-failure.ts';
 
@@ -127,6 +127,7 @@ beforeEach(() => {
   mocks.flowId = 0;
   mocks.state.clear();
   mocks.state.set('network.appRole', 'idle');
+  mocks.state.set('room.context', { kind: 'standard' });
   document.body.innerHTML = '<input id="setup-code"><div id="ob-slider-area"></div>';
 });
 
@@ -232,10 +233,12 @@ describe('host setup recovery', () => {
     // Retry has no transition of its own batched before the step's: the
     // spinner would show at once, inside that transition's images
     // (setup-host-invite.ts waits only for one already batched).
+    expect(canRetryHostCreation()).toBe(true);
     mocks.animateTransition.mockClear();
     mocks.resetVisual.mockClear();
     const retry = mocks.actions[1]?.onClick as (() => void) | undefined;
     retry?.();
+    expect(canRetryHostCreation()).toBe(false);
     expect(mocks.resetVisual).toHaveBeenCalledOnce();
     expect(mocks.animateTransition.mock.invocationCallOrder[0]!).toBeLessThan(
       mocks.resetVisual.mock.invocationCallOrder[0]!,
@@ -325,6 +328,7 @@ describe('host setup recovery', () => {
         expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
       });
       expect(mocks.setupSetHostError).toHaveBeenLastCalledWith(null);
+      expect(canRetryHostCreation()).toBe(false);
       expect(mocks.setupSetHostError).not.toHaveBeenCalledWith('error.session_create_fail');
     });
 
@@ -408,6 +412,7 @@ describe('host setup recovery', () => {
       id: 'btn-setup-confirm',
       text: 'common.refresh',
     });
+    expect(canRetryHostCreation()).toBe(false);
 
     const refresh = mocks.actions[1]?.onClick as (() => void) | undefined;
     refresh?.();

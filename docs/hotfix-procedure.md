@@ -749,8 +749,8 @@ as `cloudflare/app-build-floor-contract.ts` or
 does require one; the guard derives these files from the value-import graph of
 `src/`, `browser/`, `index.html`, and the public `.workshop` pages at both ends
 of the checked range. The `vite.config.ts` helpers that change the emitted App,
-`scripts/browser-target.ts` and `scripts/locale-recovery-assets.ts`, also
-require one. Files under `public/**` and the
+`scripts/browser-target.ts`, `scripts/locale-recovery-assets.ts`, and
+`scripts/button-colors.mts`, also require one. Files under `public/**` and the
 production `.workshop/{landing,privacy,terms,faq,developers,translate,sitemap,status}/**` trees are App
 artifact inputs and do require a covering bump. The guard reads committed
 first-parent `HEAD`, not the working tree, so run `npm run build:checked` after

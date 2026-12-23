@@ -1,16 +1,21 @@
 #!/usr/bin/env node
 
+import {
+  PRO_ROOM_FACADE_PREFIX,
+  PRO_ROOMS_PATH,
+  PRO_ENTRY_POLICY_HEADERS,
+} from '../cloudflare/pro-room-session-contract.ts';
 import { pathToFileURL } from 'node:url';
 
 import { appBuildRequestHeaders, resolveLiveSmokeAppBuild } from './live-smoke-app-build.mts';
 
-const PRO_ROOM_HEALTH_URL = 'https://musixquare.com/api/pro-room/health';
-const PRO_ROOM_BOUNDARY_BASE_URL = 'https://musixquare.com/api/pro-room/v1/rooms';
+const PRO_ROOM_URL = 'https://musixquare.com' + PRO_ROOM_FACADE_PREFIX;
+const PRO_ROOM_HEALTH_URL = PRO_ROOM_URL + '/health';
+const PRO_ROOM_BOUNDARY_BASE_URL = PRO_ROOM_URL + PRO_ROOMS_PATH;
 // The App's entry-policy opt-in. The PRO Worker since 2026-10-26 reports the
 // entry policy without it, and an earlier one only with it, so with it both
 // give the same answer and a rollback across that release keeps this smoke
 // green.
-const PRO_ROOM_ENTRY_POLICY_HEADER = Object.freeze({ 'X-MXQR-Pro-Entry-Policy': 'optional-v1' });
 const PRO_ROOM_ACTIVATION_CANARY: BoundaryCanary = Object.freeze({
   roomCode: '000000',
   expected: 'activation_required',
@@ -156,7 +161,7 @@ async function readJsonBoundary(path: string): Promise<BoundaryReadResult> {
     headers: {
       Accept: 'application/json',
       ...appBuildRequestHeaders(resolveLiveSmokeAppBuild().build),
-      ...PRO_ROOM_ENTRY_POLICY_HEADER,
+      ...PRO_ENTRY_POLICY_HEADERS,
     },
   });
   const text = await response.text();

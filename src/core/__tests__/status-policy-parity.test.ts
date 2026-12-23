@@ -362,10 +362,11 @@ describe('status policy parity (resource record RO-57)', () => {
 
   it("keeps signaling's claim route and status probe events on the contract and the admin metrics", () => {
     const signaling = read('cloudflare/signaling-worker.ts');
-    expect(stringConstant(signaling, 'STATUS_PROBE_CLAIM_PATH')).toBe(
-      STATUS_PROBE_CLAIM_INTERNAL_PATH,
+    expect(STATUS_PROBE_CLAIM_INTERNAL_PATH).toBe('/internal/status-probe/v1/claim');
+    expect(signaling).toContain(
+      "import { STATUS_PROBE_CLAIM_INTERNAL_PATH } from './status-contract.ts'",
     );
-    expect(signaling).toContain('url.pathname === STATUS_PROBE_CLAIM_PATH');
+    expect(signaling).toContain('url.pathname === STATUS_PROBE_CLAIM_INTERNAL_PATH');
     const probeEvents = [
       ...new Set([...signaling.matchAll(/'(status_probe_[a-z_]+)'/gu)].map((match) => match[1])),
     ].sort();

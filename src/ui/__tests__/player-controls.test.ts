@@ -17,6 +17,7 @@ import {
   createSystemAudioTrackMeta,
   setPlaybackIdle,
   setPlaybackSystemAudioPlaying,
+  setPlaybackYouTubePlaying,
   setSystemAudioReceiving,
 } from '../../player/ownership.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
@@ -24,6 +25,7 @@ import { markStandardRoomAuthorityConfirmed, setRoomContext } from '../../rooms/
 import { roomCapabilityFeedbackTip } from '../../rooms/permission-feedback.ts';
 import type { DataConnection, TrackMeta } from '../../types/index.ts';
 import { registerYouTubeStartClaim } from '../../youtube/start-ownership.ts';
+import { setYtLoadInProgress } from '../../youtube/_state.ts';
 import { broadcastYouTubeSync, guestRendezvousSync } from '../../youtube/sync.ts';
 import {
   isYouTubeZeroStartInFlight,
@@ -54,6 +56,8 @@ import {
   getStandardRolePreset,
   getInviteCode,
   initPlayerControls,
+  isPlaybackControlReady,
+  requestControlledPlayback,
   updateRoleBadge,
 } from '../player-controls.ts';
 
@@ -3093,6 +3097,25 @@ describe('initPlayerControls playback mode rendering', () => {
       for (const command of commands) expect(command).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('keeps explicit Standard pause unavailable while the YouTube owner ignores toggles', () => {
+    renderPlaybackControls();
+    setState('network.appRole', 'host');
+    setPlaybackYouTubePlaying();
+    initPlayerControls();
+    bus.emit('ui:play-btn-state', true);
+    const requested = vi.fn();
+    bus.on('youtube:toggle-play', requested);
+    setYtLoadInProgress(true);
+    try {
+      expect(isPlaybackControlReady()).toBe(false);
+      expect(requestControlledPlayback(false)).toBe('unavailable');
+      expect(requested).not.toHaveBeenCalled();
+    } finally {
+      setYtLoadInProgress(false);
+    }
+    expect(isPlaybackControlReady()).toBe(true);
+  });
 
   it('locks an existing system-audio receiver and preserves guest feedback after sharing', () => {
     renderPlaybackControls();

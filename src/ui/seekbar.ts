@@ -36,7 +36,7 @@ import { showToast } from './toast.ts';
 
 type SeekUnavailableReason = 'no-media' | 'not-ready' | 'permission' | 'system-audio';
 
-function getSeekUnavailableReason(): SeekUnavailableReason | null {
+export function getSeekUnavailableReason(): SeekUnavailableReason | null {
   if (isProPlaybackTrackSelectionPending() || _proPlaybackTransitionLoading) return 'not-ready';
   const playback = getPlaybackModeActivitySnapshot();
   if (playback.activity === 'idle') return 'no-media';

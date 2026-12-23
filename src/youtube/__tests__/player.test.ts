@@ -3259,6 +3259,88 @@ describe('YouTube Player', () => {
     });
   });
 
+  describe('Explicit browser commands', () => {
+    it.each([3, 5, -1, 0, 2])(
+      'only pauses active buffering during an explicit pause in iframe state %i',
+      async (state) => {
+        const { initYouTube } = await import('../player.ts');
+        const { markYtPlayerReady, setYouTubePlayer, setYtLoadInProgress } =
+          await import('../_state.ts');
+        const { broadcast } = await import('../../network/peer.ts');
+        const player = makeFakeYtPlayer({
+          __state: state,
+          __currentTime: 12,
+          __videoId: 'VIDEO_ID_01',
+        });
+        (window as unknown as { YT: unknown }).YT = {
+          PlayerState: { PLAYING: 1, PAUSED: 2, BUFFERING: 3 },
+        };
+        setState('network.appRole', 'host');
+        setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+        setPlaybackYouTubePlaying();
+        const iframe = player as unknown as YouTubePlayerInstance;
+        setYouTubePlayer(iframe);
+        markYtPlayerReady(iframe);
+        setYtLoadInProgress(false);
+        try {
+          initYouTube();
+          bus.emit('youtube:toggle-play', false);
+          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(
+            state === 3 ? 1 : 0,
+          );
+          if (state === 3) {
+            expect(broadcast).toHaveBeenCalledWith(
+              expect.objectContaining({
+                type: MSG.YOUTUBE_STATE,
+                queueItemId: QUEUE_ITEM_ID,
+                state: 2,
+              }),
+            );
+          } else expect(broadcast).not.toHaveBeenCalled();
+        } finally {
+          setYouTubePlayer(null);
+        }
+      },
+    );
+
+    it('adds a single video without dismissing chat', async () => {
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      const closeChat = vi.fn();
+      bus.on('ui:close-chat-drawer', closeChat);
+      bus.emit('youtube:queue-video', 'VIDEO_ID_01');
+      expect(getState('playlist.items')[0]?.videoId).toBe('VIDEO_ID_01');
+      expect(closeChat).not.toHaveBeenCalled();
+    });
+
+    it('sends explicit play and pause requests for a standard operator', async () => {
+      const { initYouTube } = await import('../player.ts');
+      const { safeSend } = await import('../../network/peer.ts');
+      const host = dataConnection('host');
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', host);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      initYouTube();
+      setState('playlist.currentQueueItemId', 'track-1');
+      bus.emit('youtube:toggle-play', true);
+      expect(safeSend).toHaveBeenCalledWith(host, {
+        type: MSG.REQUEST_YOUTUBE_PLAY,
+        queueItemId: 'track-1',
+      });
+      bus.emit('youtube:toggle-play', false);
+      expect(safeSend).toHaveBeenCalledWith(host, {
+        type: MSG.REQUEST_YOUTUBE_PAUSE,
+        queueItemId: 'track-1',
+      });
+      bus.emit('youtube:toggle-play');
+      expect(safeSend).toHaveBeenCalledWith(host, {
+        type: MSG.REQUEST_YOUTUBE_TOGGLE,
+        queueItemId: 'track-1',
+      });
+    });
+  });
+
   describe('Chat add auto-rendezvous', () => {
     it('marks first idle YouTube adds as fresh loads after load cleanup', async () => {
       const { initYouTube, consumePendingAutoSyncOnReady, setPendingAutoSyncOnReady } =

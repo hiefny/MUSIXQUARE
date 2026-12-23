@@ -146,6 +146,28 @@ function scanQueryClaims(search: string): QueryClaimScan {
 // then lives only in this module closure until the direct-entry flow takes it.
 let earlyFragmentClaims = takeEarlyClaimHandoff();
 
+/** A programmatic join must leave every one-time claim for the person who opened the link. */
+export function hasPendingProRoomClaim(): boolean {
+  const pending = earlyFragmentClaims;
+  if (
+    pending &&
+    (pending.activationClaimPresent ||
+      pending.ownerRecoveryClaimPresent ||
+      pending.ownerTransferClaimPresent ||
+      pending.activationClaimToken ||
+      pending.ownerRecoveryClaimToken ||
+      pending.ownerTransferClaimToken)
+  )
+    return true;
+  if (typeof window === 'undefined') return false;
+  for (const part of [window.location.search, window.location.hash.slice(1)]) {
+    if (!part) continue;
+    const scan = scanQueryClaims(part);
+    if (scan.activationPresent || scan.recoveryPresent || scan.transferPresent) return true;
+  }
+  return false;
+}
+
 function singleRestorableClaim(claims: ProRoomFragmentClaims): RestorableClaim | null {
   const values = [
     {

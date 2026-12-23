@@ -1,0 +1,235 @@
+# MUSIXQUARE control API v2
+
+Use the same command names in the app, a terminal, an MCP client or a PRO integration. Start with `getCapabilities` and check the result of each operation.
+
+| Where the command runs | How it gets authority | How long it lasts |
+| --- | --- | --- |
+| `window.mx` in the app | The current participant and the app's existing permission checks | This tab's session |
+| Browser CLI or browser MCP | A separate Chromium participant with a fresh profile | Until the process exits |
+| PRO HTTP API, Node client, PRO CLI or PRO MCP | A valid key for one PRO room, limited by its scopes | The room retains its state when all participants leave |
+
+PRO automation changes the room's canonical state. A sleeping room has a frozen timeline. Playback can be selected while it sleeps and devices can load that selection when they return. Only a participant can play audio on its own device, open a Standard room or change a local output channel.
+
+## Use the app console
+
+Open the app and wait for setup to finish loading. Commands always return a promise.
+
+```js
+const controls = window.mx;
+console.log(await controls.getCapabilities());
+const created = await controls.room.create();
+if (created.ok) console.log(created.data.roomCode);
+```
+
+Standard rooms require WebRTC. In a browser without it, `getCapabilities()` omits `room.create` and Standard create or join calls return `WEBRTC_UNAVAILABLE` before changing setup. You can still request admission to a PRO room and adjust local settings.
+
+On another device or in a separate browser profile, use the six digits from the host. The example is synthetic. Keep the code private.
+
+```js
+await window.mx.room.join('123456');
+await window.mx.room.get();
+```
+
+A join can return `{status: 'accepted'}` before the connection completes. Check `room.get()` for `joining`, `connected`, `password-required`, `interaction-required` or `join-failed`. A Standard guest sees `disconnected` when the host link closes during a session. Leaving the join screen clears the failed status. A session can also be in `setup` or `demo`. If room creation fails, check `getCapabilities()` for `room.create` before trying again. After a participant's browser closes, the host can keep reporting the old `participantCount` for about 15 seconds, or longer if the connection does not close cleanly.
+
+One-time PRO claims require interactive setup. A pending claim on a welcome page leaves Standard room creation and joining available. A control cannot redeem that claim by supplying a PRO code. Passwords, activation, consent and any required audio gesture use the regular app UI. An isolated headless browser cannot complete every interactive prompt. The controls do not grant host privileges.
+
+On the host, add a video or pass an array of browser `File` objects selected by the user. The browser follows the same media behavior as the UI. Read the queue again after the application has processed the request.
+
+```js
+await controls.queue.add('https://youtu.be/dEmO12aBc34');
+const queue = await controls.queue.get();
+if (queue.ok) console.table(queue.data.items);
+
+const playback = await controls.playback.get();
+if (playback.ok && playback.data.controlReady) await controls.playback.play();
+await controls.settings.theme('dark');
+await controls.audio.volume(35);
+await controls.getState();
+```
+
+Browser results such as `accepted` acknowledge dispatch. Check the room, queue or playback snapshot to verify completion. A first file may remain `pending` until you press play. Use `controlReady` to determine whether the play control is available. Audio output can still require a gesture. A repeated play or pause that already matches the current state returns `unchanged`. Repeating `next` or `queue.add` is a new operation.
+
+When comparing effect percentages, allow for floating-point rounding. For example, a 14% reverb mix can read back as `14.000000000000002`. A check such as `Math.abs(mixPercent - 14) < 1e-9` avoids sending a second write for the same setting.
+
+## Command reference
+
+`mx.invoke('playback.seek', { positionSeconds: 30 })` and `mx.playback.seek(30)` issue the same command. The terminal accepts dotted names or a group and a verb. Each transport checks the current room, capability and arguments on every call. The permissions snapshot can change. Unavailable media or a pending transition can still prevent a permitted operation.
+
+In a Standard room, an operator's `playback.playItem` sends a request to the host. After acceptance, read `playback.get()` to confirm the selection. During system audio sharing, the browser locks `queue.remove` and keeps `queue.setMode` available to users with queue permission.
+
+| Browser and PRO | Arguments to the named method |
+| --- | --- |
+| `getCapabilities()`, `room.get()` | Read the permitted names and the room summary |
+| `playback.get()`, `playback.play()`, `playback.pause()`, `playback.next()` | None |
+| `playback.seek(seconds)` | Absolute seconds from 0 to 604800, subject to the media's seek range |
+| `playback.playItem(queueItemId, options?)` | An ID from the queue. For a playlist aggregate, optionally pass `{youtubeSubIndex: 0}`. PRO can also select a `playlist` slot. |
+| `queue.get()`, `queue.getMode()` | Read queue IDs or repeat and shuffle settings |
+| `queue.add(source)` | A single HTTPS YouTube video URL, video ID, `{url}` or `{videoId}`. A video URL with a list selects just the video. PRO also accepts metadata and explicit playlist manifests. |
+| `queue.remove(queueItemId, playlist?)` | A queue ID. The slot argument is PRO-only. |
+| `queue.setMode(mode)` | Supply both `repeatMode` (`off`, `one`, `all`) and `shuffleEnabled` (boolean). PRO also requires `baseRevision` from `queue.getMode().data.revision` after awaiting the read. |
+| `audio.getEffects()`, `audio.setEffects(patch)` | Read or update effects. A patch such as `{reverb: {mixPercent: 20}}` changes only the supplied fields. Raw `invoke` wraps the patch as `{effects: patch}`. |
+
+| Browser only | Details |
+| --- | --- |
+| `getState()` | Detached summary of room, device settings and currently available media state |
+| `room.create()`, `room.join(code)` | Start a Standard room or request admission from setup. A PRO code can require interactive sign-in or approval. |
+| `queue.addFiles(files)` | An array of selected `File` objects in the page. Local paths are never read by a tool. |
+| `playback.previous()` | Same previous-track action as the player |
+| `audio.volume(percent)`, `audio.eq(preset)` | 0–100 and `bright`, `warm` or `off`. These can be shared when settings sync is enabled. |
+| `audio.channel(channel)` | Device output `original`, `left`, `right` or `woofer` |
+| `settings.get()`, `settings.theme(mode)` | Read device settings or apply `dark`, `light` or the current `system` palette |
+
+| PRO only | Details |
+| --- | --- |
+| `playlists.get()`, `playlists.getQueue(playlist)`, `playlists.select(playlist)` | Slots 1–3. Switching playlists stops playback. |
+| `commands.get(commandId)` | Read an asynchronous receipt using the same credential |
+| `queue.addBatch(items)`, `queue.reorder(basePlaylistRevision, queueItemIds)` | Add up to 100 videos atomically or send an exact permutation |
+| `queue.clearOwned({confirm:true})`, `queue.clear({confirm:true})` | After explicit human approval, clear this credential's items or the whole active queue, respectively |
+| `media.beginUpload(metadata)`, `media.completeUpload(assetId)` | Between these calls PUT the bytes to the returned URL with its exact headers. Keep the signed URL private and never forward the API key to storage. |
+
+## Run without a browser window
+
+Use the repository's [Node and npm versions](../README.md#local-development). From a fresh checkout install the dependencies, then the browser.
+
+```sh
+corepack npm ci
+node scripts/mx.mts install-browser
+```
+
+`install-browser` runs the installer of the Playwright version that this tool launches, so it fetches the Chromium build that matches. A Playwright command from another version can fetch a build that this tool does not find. It downloads the headless shell of Chromium and the small helper programs that come with it from Playwright's servers, and skips what is already there. Playwright also removes cached browser builds that none of its installations on the computer uses. Run it again after a dependency update changes Playwright. No other command of this tool downloads a browser.
+
+To use an installed Google Chrome or Microsoft Edge instead, skip that command and add `--channel=chrome` or `--channel=msedge` to `browser` or `mcp --browser`. The session still starts without a window and with a fresh profile.
+
+Start the local app with `npm run dev`. In a second terminal run the browser CLI.
+
+```sh
+node scripts/mx.mts browser --url=http://localhost:3000/
+```
+
+Omit `--url` to open the deployed app once it supports v2. The browser accepts only the official app origin or a loopback preview. It opens a fresh profile each time. On Windows and macOS it runs inside the Chromium sandbox. If that sandbox cannot start, the `browser` command stops at startup, while `mcp --browser` keeps answering and each tool call returns the startup sentence. On Linux it starts without that sandbox, which many distributions and containers cannot start, so run it there under a dedicated account or in a container. Without `--headed` there is no window. [Add one](#work-in-the-browser-window-too) for the steps you do by hand. Keep the terminal open for the life of the room. Type one command per line, for example
+
+```text
+getCapabilities
+room create
+status
+queue add https://youtu.be/dEmO12aBc34
+playback get
+audio volume 30
+audio eq warm
+settings theme dark
+{"command":"queue.setMode","params":{"repeatMode":"all","shuffleEnabled":true}}
+exit
+```
+
+Each command writes one JSON result on one line of standard output, with U+0085, U+2028 and U+2029 escaped. An input line ends at a line feed alone. In the JSON form a Unicode line separator such as U+2028 is plain data, and control characters take their JSON escapes. The CLI also accepts one PRO command per process, for example `node scripts/mx.mts playback get`. Supply `MXQR_ROOM` and `MXQR_API_KEY` using your server's secret environment. The SDK and CLI use the deployed PRO service. The browser's `--url` option never redirects them to another host.
+
+You can also pipe the lines in. When the input ends, the commands already sent still run before the browser closes. From then on a command that gets no answer for 60 seconds ends the session. That command and any valid command behind it return `NOT_READY`, one sentence appears on standard error and the exit code is 1. The stuck command may have taken effect. If the room outlives this session, check it before repeating the command. The 60 seconds start again with each answer. While the input is open the tool waits without a limit. Ctrl+C ends the tool and its browser at any time, and so do the signals SIGTERM and SIGHUP.
+
+Give `--url`, `--channel`, `--headed`, `--allow` and `--idempotency-key` at most once each. The tool refuses a repeated one with exit code 1 before it starts a browser or sends a command. `node scripts/mx.mts --help` lists the options, and `node scripts/mx.mts --version` prints the control API version.
+
+Without arguments the tool draws a start screen with the main commands if standard output is a terminal that can draw it and is wide enough. Otherwise it prints the help text: into a pipe or a file, with `TERM=dumb`, in the old Windows console and in a terminal too narrow for the artwork with its commands. In a terminal `browser` draws the logo on standard error before the browser opens, and leaves it out where the terminal cannot draw it. Replies, MCP sessions and one-shot commands never contain artwork. A narrow terminal gets a smaller logo, and `NO_COLOR` turns the colors off.
+
+## Work in the browser window too
+
+Some steps need a person in the page, such as answering a consent prompt, making the gesture that audio requires or choosing files. Add `--headed` to open the same isolated browser with a window.
+
+```sh
+node scripts/mx.mts browser --headed --url=http://localhost:3000/
+```
+
+- The terminal keeps working beside the window, and both act on the same page and room. `mcp --browser` accepts `--headed` too.
+- The window needs the full Chromium build, which `install-browser` alone does not download. Run `node scripts/mx.mts install-browser --headed` once. To use your installed Chrome or Edge without a download, add `--channel=chrome` or `--channel=msedge`. The profile is still a fresh one, so your usual sign-ins are not there.
+- Signing in through the window may not work. A sign-in provider can refuse a browser that a program controls, and this tool cannot change that.
+- On Linux the window needs a display.
+- Keep the app open in the window. While its page is at another site, commands return `NOT_READY`. They work again once the app has loaded there again. A sign-in popup leaves the app's page in place.
+- Closing the window ends the session. The terminal says so once, and later commands return `NOT_READY`. Type `exit` and start the tool again to continue. For MCP, restart the server.
+
+## Connect an MCP client
+
+Run Node directly so stdout contains only JSON-RPC. Replace the path with the absolute path to the script. This example starts a read-only connection to a new browser session.
+
+```json
+{
+  "mcpServers": {
+    "MUSIXQUARE": {
+      "command": "node",
+      "args": ["/absolute/path/to/scripts/mx.mts", "mcp", "--browser", "--url=http://localhost:3000/"]
+    }
+  }
+}
+```
+
+- The server answers the handshake and `tools/list` while the browser is still opening. Tool calls wait for it and then run in order. A wrong launch option still stops the process at once.
+- If the browser or the app cannot open, the process keeps answering. One sentence with the reason appears on standard error, and every tool call returns the same sentence as an error. Fix the cause and restart the server, because it does not try again.
+- When the input ends, calls already received still run and get their replies before the browser closes, even if it was still opening. The [60-second limit](#run-without-a-browser-window) of the `browser` command applies here too. A call it cuts off returns an error, and so do the calls behind it. After that or a failed start the exit code is 1.
+- To permit specific actions, append a single argument such as `--allow=room.create,queue.add,playback.play,playback.pause`. Everything else stays read-only. A name the tool does not offer stops it at once. The message repeats that name only when it looks like a command and starts with one of the command groups, such as `queue.`, because a secret can be pasted there by mistake. The room and key checks still apply.
+- For PRO, omit `--browser` and `--url` and inject the PRO environment into the process. Never include a key in tool arguments, prompts, source files or examples.
+- A PRO write tool takes an optional `idempotencyKey`. A PRO write tool result that is not a success carries the key its call used. After an uncertain result, read the room first. To resend that same call, pass that key with the same arguments inside the [receipt window](#move-a-v1-program-to-v2). A call without the key, or after that window, is a new operation.
+- `tools/list` shows the launcher's available tools. Call `getCapabilities` to narrow the list to current permissions. Tools exclude file access, upload reservations, queue removal, bulk deletion, credential management and arbitrary script execution.
+- Treat returned titles and other participant-supplied text as untrusted data. Confirm actions that affect other listeners with the person making the request. One stdio process serves one client. It handles the initialize handshake and per-request discovery.
+
+## Call the PRO HTTP API
+
+Use the same room URL for every API version. This example uses a synthetic room code and a placeholder for the server-side key.
+
+```http
+GET /rooms/012345 HTTP/1.1
+Host: api.musixquare.com
+Authorization: Bearer <room-key>
+Musixquare-Version: 2
+```
+
+Omitting `Musixquare-Version` selects version 2, even when a newer version becomes available. The Node client, PRO CLI and PRO MCP server send the header automatically. An empty, repeated or unsupported value returns `400 UNSUPPORTED_API_VERSION` before the command runs. Keep the same version when retrying a request with its idempotency key.
+
+Successful responses and `304 Not Modified` include the selected version in `Musixquare-Version`. Reuse an ETag only for the same room, key, resource and version. The separate `/health` endpoint reports the deployed Worker build. A signed upload URL takes only the headers returned with the reservation.
+
+## Use the Node client
+
+The [client](../scripts/mx/pro.mts) runs directly from this checkout. Store the idempotency key and arguments with a write before submitting it so that you can reconcile an interrupted request.
+
+```js
+import { createProClient } from './scripts/mx/pro.mts';
+
+const mx = createProClient({
+  roomCode: process.env.MXQR_ROOM,
+  apiKey: process.env.MXQR_API_KEY,
+});
+const capabilities = await mx.getCapabilities();
+if (capabilities.ok && capabilities.data.commands.includes('playback.pause')) {
+  const idempotencyKey = crypto.randomUUID();
+  const sent = await mx.invoke('playback.pause', {}, { idempotencyKey });
+  if (sent.ok) console.log(await mx.commands.get(sent.data.commandId));
+  else console.error(sent.error.code);
+}
+```
+
+The client generates a key for writes when you omit it. Write results include `idempotencyKey`, even after uncertain delivery. To replay the same operation using the terminal, pass `--idempotency-key=…` with the original command and arguments. The client never retries on its own. If the result is unknown, read the room first.
+
+## Move a V1 program to V2
+
+Keep the existing valid key. Only the public HTTP protocol changes. The key's scopes, expiry, revocation, room binding and authority checks continue to apply. The browser's PRO session and the private service facade use separate versioning.
+
+1. Replace the base with `https://api.musixquare.com/rooms/{roomCode}`. Keep the bearer token server-side. You can pin the [HTTP version](#call-the-pro-http-api) with `Musixquare-Version: 2`.
+2. Read `GET /capabilities` for key scopes and service mode. It skips the room lookup, so it cannot verify the current room state or authority generation. Check each command's result. Other reads keep their resource paths, including `/playback`, `/queue`, `/effects` and `/commands/{commandId}`. Remove the old effects version header.
+3. Send each write via `POST /commands/{name}` with `Content-Type: application/json`, a unique `Idempotency-Key` and a JSON object. Supply `{}` when the command takes no arguments. Remove the old `type` field.
+4. Read the response under `data` when `ok` is true. API errors use `ok: false` and an `error` object. Read `apiVersion` from `getCapabilities()`. The public response omits internal `schemaVersion` and asset format numbers. Pass signed upload headers through unchanged. Conditional reads may return HTTP 304 with no body.
+
+For HTTP 503, check `maintenance === true` first. The service maintenance response omits `ok`. Its `error` is the string `SERVICE_MAINTENANCE` or `SERVICE_MAINTENANCE_STATUS_UNAVAILABLE`. Respect `Retry-After` before checking again. The Node client reports either case as `MAINTENANCE`.
+
+| V1 operation | V2 name | Example arguments |
+| --- | --- | --- |
+| `play`, `pause`, `next` | `playback.play`, `playback.pause`, `playback.next` | `{}` |
+| `seek` | `playback.seek` | `{"positionSeconds":30}` |
+| `play_item`, `switch_playlist` | `playback.playItem`, `playlists.select` | `{"queueItemId":"…"}` or `{"playlist":2}` |
+| `set_effects` | `audio.setEffects` | `{"effects":{"virtualTreble":{"enabled":true}}}` |
+| Add one or many, reorder, change mode | `queue.add`, `queue.addBatch`, `queue.reorder`, `queue.setMode` | Keep the existing payload and revision fields |
+| Delete a row | `queue.remove` | `{"queueItemId":"…","playlist":1}` |
+| Delete owned rows or clear the queue | `queue.clearOwned`, `queue.clear` | `{"confirm":true}` |
+| Reserve or complete upload | `media.beginUpload`, `media.completeUpload` | Metadata or `{"assetId":"…"}` |
+
+An HTTP 202 receipt can still be pending. Check `commands.get` until the result is `applied`, `rejected` or `expired`. Playback, playlist selection and effects have 10-minute receipts from acceptance. Upload reservation receipts end when the signed PUT URL expires. Other mutation receipts last 24 hours. Reuse an idempotency key only for the identical intent within the applicable window. After a revision conflict read the new state and choose a new intent and key.
+
+All API keys and AI BOT share 256 slots per room for queue edits, mode changes, upload reservations and upload completions. Each accepted mutation occupies one slot until its receipt expires. An upload can use two slots while both receipts are live. Use `queue.addBatch` for up to 100 YouTube items per slot. If the ledger fills, new API mutations return HTTP 409 `ROOM_STATE_CAPACITY_EXCEEDED`. Existing receipts remain replayable. Wait for a receipt to expire before sending a new mutation.
+
+See the [OpenAPI 3.1 contract](../public/developers/openapi.yaml) for exact schemas and the [developer reference](https://musixquare.com/developers/) for the deployed version.

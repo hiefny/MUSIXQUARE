@@ -151,6 +151,7 @@ import { initGlobalFileDrop } from './ui/file-drop.ts';
 import { initClearableEditors } from './ui/clearable-editors.ts';
 import { initAllCustomScrollbars } from './ui/custom-scrollbar.ts';
 import { initSettings } from './ui/settings.ts';
+import { installBrowserControls } from './ui/control-entry.ts';
 import { initSetup } from './ui/setup.ts';
 import { failOpenSetupBootGuard } from './ui/setup-boot-guard.ts';
 import { initDemoModeLoader } from './demo/loader.ts';
@@ -1353,6 +1354,7 @@ async function bootstrap(): Promise<void> {
     window.__MXQR = debugObj;
   }
 
+  installBrowserControls();
   publishBootstrapReadiness();
   let updateCompletion: string | null = null;
   try {

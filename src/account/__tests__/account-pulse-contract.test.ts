@@ -32,7 +32,7 @@ import { __resetUnloadExemptionsForTests } from '../../core/page-lifecycle.ts';
 import { resetState } from '../../core/state.ts';
 import { __resetAccountUiForTests, initAccount, openAccountDialog } from '../../ui/account.ts';
 import { showToast } from '../../ui/toast.ts';
-import { ACCOUNT_SYNC_CHANNEL, ACCOUNT_SYNC_STORAGE_KEY } from '../account-sync-protocol.ts';
+import { accountSync } from '../account-sync-protocol.ts';
 import { __resetAccountSessionForTests, signOutAccount } from '../session.ts';
 import { __resetAccountStateForTests, getAccountSnapshot } from '../state.ts';
 import {
@@ -177,8 +177,8 @@ const LITERAL_SCAN_TIMEOUT_MS = 60_000;
 
 describe('C8-I1 wire literals', () => {
   it('keeps the frozen wire values in the app protocol module', () => {
-    expect(ACCOUNT_SYNC_CHANNEL).toBe(CHANNEL);
-    expect(ACCOUNT_SYNC_STORAGE_KEY).toBe(STORAGE_KEY);
+    expect(accountSync.channel).toBe(CHANNEL);
+    expect(accountSync.storageKey).toBe(STORAGE_KEY);
   });
 
   it(

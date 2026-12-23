@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import postcss from 'postcss';
 import cascadeLayers from '@csstools/postcss-cascade-layers';
 import isPseudoClass from '@csstools/postcss-is-pseudo-class';
+import { buttonColorsPlugin } from '../scripts/button-colors.mts';
 import { APP_FONT_SHEETS } from '../src/i18n/app-font-contract.ts';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
 import { useAnonymousAccountSession } from './helpers/context-factory.ts';
@@ -27,7 +28,11 @@ const body = fullBody
   .slice(fullBody.indexOf(RENDER_ASSETS_SLOT) + RENDER_ASSETS_SLOT.length)
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '');
-const compiledCss = postcss([cascadeLayers(), isPseudoClass({ preserve: false })])
+const compiledCss = postcss([
+  buttonColorsPlugin,
+  cascadeLayers(),
+  isPseudoClass({ preserve: false }),
+])
   .process(
     ['style', 'desktop', 'rtl', 'playback-actions']
       .map((name) => readFileSync(`css/${name}.css`, 'utf8'))

@@ -1,12 +1,22 @@
 openapi: 3.1.0
 info:
   title: MUSIXQUARE Developer API
-  version: 1.1.0
+  version: 2.0.0
   description: |
     Server-to-server API for one room-bound MUSIXQUARE PRO room.
+    Room URLs stay the same across API versions. Omit Musixquare-Version to use version 2
+    or send Musixquare-Version: 2 to pin it explicitly. A different value, an empty header or
+    multiple values return HTTP 400 UNSUPPORTED_API_VERSION. The health endpoint is independent.
     The API can read and control persistent room-wide audio effects as well as playback and the playlist.
     A room has three playlists, numbered 1 to 3; playlist 1 is the default one. Exactly one is active, and every
-    request that does not name a playlist acts on the active playlist exactly as in version 1.0.
+    request that does not name a playlist acts on the active playlist exactly as in the app.
+    Successful room calls return ok, command and data. API errors return ok set to false and an error object.
+    A service maintenance response (HTTP 503) has maintenance set to true, a string error and no ok field.
+    Honor Retry-After before checking service availability again.
+    Use a dotted command name in the URL and send its arguments as JSON. Commands with no arguments require {}.
+    Playback and effect commands are authorized and applied by the PRO room server even when the room sleeps.
+    HTTP 202 returns a command receipt. Read commands.get for its result. An applied selection may still be
+    loading on individual devices. The sleeping timeline remains frozen until participants return.
     API keys must never be embedded in browser code or other public clients.
     Write requests require an active, unexpired key at the room's final authorization check,
     after request parsing and asynchronous preparation, even if initial authentication succeeded earlier.
@@ -41,115 +51,589 @@ paths:
                   ok: { const: true }
                   service: { const: musixquare-developer-api }
                   workerVersionId: { type: string }
-  /v1/rooms/{roomCode}:
+  /rooms/{roomCode}/capabilities:
     get:
-      operationId: getRoom
+      operationId: getCapabilities
+      x-command: getCapabilities
+      description: |
+        Requires a valid room key. Lists commands allowed by the key scopes and current service mode.
+        This call skips the room lookup. It cannot verify the current room state or authority generation.
+        Handle authorization and state conflicts when issuing the actual command.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+      responses:
+        '200':
+          description: Key-scoped command list.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: getCapabilities }
+                  data: { $ref: '#/components/schemas/Capabilities' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}:
+    get:
+      operationId: getRoom
+      x-command: room.get
+      description: |
+        Requires room:read. Returns room status and storage quota.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Sanitized room status.
           headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
             ETag: { schema: { type: string } }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Room' }
-        '304': { description: Representation is unchanged. }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: room.get }
+                  data: { $ref: '#/components/schemas/Room' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/playback:
+  /rooms/{roomCode}/playback:
     get:
       operationId: getPlayback
+      x-command: playback.get
+      description: |
+        Requires playback:read. Returns the canonical selection and room timeline.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Canonical playback snapshot at observedAtMs.
           headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
             ETag: { schema: { type: string } }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Playback' }
-        '304': { description: Representation is unchanged. }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playback.get }
+                  data: { $ref: '#/components/schemas/Playback' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/effects:
+  /rooms/{roomCode}/effects:
     get:
       operationId: getEffects
+      x-command: audio.getEffects
       description: |
-        Returns the canonical full room-wide audio-effect state. Requires effects:read. The state remains
-        readable while the PRO room is sleeping and persists across sleep/wake cycles and client reconnects.
-        X-MXQR-Effects-Version: 2 is required. The version 2 representation includes virtualTreble.
+        Requires effects:read. Always includes virtualTreble, even while the PRO room sleeps.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IfNoneMatch'
-        - $ref: '#/components/parameters/EffectsVersion'
       responses:
         '200':
           description: Canonical full room-wide audio-effect state.
           headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
             ETag: { schema: { type: string } }
-            Vary: { schema: { const: X-MXQR-Effects-Version } }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/EffectsState' }
-        '304':
-          description: Representation is unchanged.
-          headers:
-            Vary: { schema: { const: X-MXQR-Effects-Version } }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: audio.getEffects }
+                  data: { $ref: '#/components/schemas/EffectsState' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/queue-mode:
+  /rooms/{roomCode}/queue-mode:
     get:
       operationId: getQueueMode
+      x-command: queue.getMode
       description: |
         Returns the canonical repeat and shuffle settings. Requires playback:read. The state remains readable
         while the PRO room is sleeping and persists across sleep/wake cycles and client reconnects. The
         server-owned exact shuffle order is intentionally not exposed.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Canonical repeat and shuffle settings.
           headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
             ETag: { schema: { type: string } }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/QueueModeState' }
-        '304': { description: Representation is unchanged. }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.getMode }
+                  data: { $ref: '#/components/schemas/QueueModeState' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-    put:
+  /rooms/{roomCode}/queue:
+    get:
+      operationId: getQueue
+      x-command: queue.get
+      description: |
+        Requires queue:read. Returns the active playlist in canonical order.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Sanitized persistent playlist.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.get }
+                  data: { $ref: '#/components/schemas/Queue' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/playlists:
+    get:
+      operationId: listPlaylists
+      x-command: playlists.get
+      description: |
+        Returns a summary of the room's three playlists and which one is active. Requires queue:read.
+        byteLength is the total size of a playlist's uploaded audio files, or null when it has none.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Playlist summaries.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playlists.get }
+                  data: { $ref: '#/components/schemas/PlaylistsState' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/playlists/{playlist}/queue:
+    get:
+      operationId: getPlaylistQueue
+      x-command: playlists.getQueue
+      description: |
+        Returns one playlist's items, whether or not it is active. Requires queue:read. currentQueueItemId is
+        always null for an inactive playlist.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/Playlist'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: The playlist's sanitized items.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playlists.getQueue }
+                  data: { $ref: '#/components/schemas/PlaylistQueueState' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/{commandId}:
+    get:
+      operationId: getRoomCommand
+      x-command: commands.get
+      description: |
+        Look up a command by its commandId with the same credential that issued it.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandId'
+      responses:
+        '200':
+          description: Current command state.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: commands.get }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/playback.play:
+    post:
+      operationId: play
+      x-command: playback.play
+      description: |
+        Requires playback:control. Start or resume the selection.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmptyArguments' }
+      responses:
+        '202':
+          description: Command accepted, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playback.play }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/playback.pause:
+    post:
+      operationId: pause
+      x-command: playback.pause
+      description: |
+        Requires playback:control. Pause the current selection.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmptyArguments' }
+      responses:
+        '202':
+          description: Command accepted, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playback.pause }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/playback.next:
+    post:
+      operationId: next
+      x-command: playback.next
+      description: |
+        Requires playback:control. Advance inside a YouTube aggregate first, then advance to the next top-level item under the current repeat and shuffle settings.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmptyArguments' }
+      responses:
+        '202':
+          description: Command accepted, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playback.next }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/playback.seek:
+    post:
+      operationId: seek
+      x-command: playback.seek
+      description: |
+        Requires playback:control. Seek to the requested absolute position.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SeekArguments' }
+      responses:
+        '202':
+          description: Command accepted, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playback.seek }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/playback.playItem:
+    post:
+      operationId: playItem
+      x-command: playback.playItem
+      description: |
+        Requires playback:control. Select a queue item. For an aggregate with a complete manifest,
+        optional youtubeSubIndex identifies a zero-based entry and the server derives and validates the video ID.
+        When playlist specifies an inactive playlist, the room switches to it before playing the item.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlayItemArguments' }
+      responses:
+        '202':
+          description: Command accepted, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playback.playItem }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/playlists.select:
+    post:
+      operationId: selectPlaylist
+      x-command: playlists.select
+      description: |
+        Requires playback:control. Switching playlists stops playback and clears the selection.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaylistArguments' }
+      responses:
+        '202':
+          description: Command accepted, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: playlists.select }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/audio.setEffects:
+    post:
+      operationId: setEffects
+      x-command: audio.setEffects
+      description: |
+        Requires effects:control. Apply only the supplied room-wide audio settings.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/CommandIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EffectsArguments' }
+      responses:
+        '202':
+          description: Command accepted, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: audio.setEffects }
+                  data: { $ref: '#/components/schemas/CommandStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/queue.setMode:
+    post:
       operationId: updateQueueMode
+      x-command: queue.setMode
       description: |
         Replaces the repeat and shuffle settings with one explicit desired state. Requires playback:control and
-        a unique Idempotency-Key. Read this resource first and send its revision as baseRevision. This is not a
-        toggle operation: all three request fields are required. A stale baseRevision returns 409
-        QUEUE_MODE_REVISION_CONFLICT; read the latest state, decide the desired state again, and retry with the new
+        a unique Idempotency-Key. Read queue.getMode first and send its revision as baseRevision. All three fields are required. A stale baseRevision returns 409
+        QUEUE_MODE_REVISION_CONFLICT. Read the latest state, decide the desired state again, and retry with the new
         revision and a new Idempotency-Key. The update is available while the room is sleeping and applies when it
         next wakes. The server preserves its hidden exact order while shuffle remains enabled, generates one when
         shuffle changes from disabled to enabled, and clears it when shuffle is disabled.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -159,110 +643,18 @@ paths:
       responses:
         '200':
           description: Updated canonical settings, including an idempotent replay.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/QueueModeState' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409':
-          description: |
-            The supplied queue-mode revision is stale, or the idempotency key conflicts with another request.
-            For QUEUE_MODE_REVISION_CONFLICT, GET the latest queue mode before retrying.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/queue:
-    get:
-      operationId: getQueue
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/IfNoneMatch'
-      responses:
-        '200':
-          description: Sanitized persistent playlist.
           headers:
-            ETag: { schema: { type: string } }
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Queue' }
-        '304': { description: Representation is unchanged. }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/playlists:
-    get:
-      operationId: listPlaylists
-      description: |
-        Returns a summary of the room's three playlists and which one is active. Requires queue:read.
-        byteLength is the total size of a playlist's uploaded audio files, or null when it has none.
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/IfNoneMatch'
-      responses:
-        '200':
-          description: Playlist summaries.
-          headers:
-            ETag: { schema: { type: string } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PlaylistsState' }
-        '304': { description: Representation is unchanged. }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/playlists/{playlist}/queue:
-    get:
-      operationId: getPlaylistQueue
-      description: |
-        Returns one playlist's items, whether or not it is active. Requires queue:read. currentQueueItemId is
-        always null for an inactive playlist.
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/Playlist'
-        - $ref: '#/components/parameters/IfNoneMatch'
-      responses:
-        '200':
-          description: The playlist's sanitized items.
-          headers:
-            ETag: { schema: { type: string } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PlaylistQueueState' }
-        '304': { description: Representation is unchanged. }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/playlists/{playlist}/queue/items/{queueItemId}:
-    delete:
-      operationId: removePlaylistQueueItem
-      description: |
-        Removes one item from the named playlist. Requires queue:write and a unique Idempotency-Key. Removing
-        from the active playlist behaves like deleteQueueItem; removing from an inactive playlist never changes
-        playback.
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/Playlist'
-        - $ref: '#/components/parameters/QueueItemId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      responses:
-        '200':
-          description: Item removed, including an idempotent replay.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PlaylistQueueState' }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.setMode }
+                  data: { $ref: '#/components/schemas/QueueModeState' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -270,83 +662,40 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/commands:
-    post:
-      operationId: createRoomCommand
-      description: |
-        Creates one fenced playback or room-wide audio-effect intent. Playback commands require
-        playback:control; set_effects requires effects:control. next behaves like the app's Next button: it advances
-        inside the current YouTube playlist aggregate first, then advances to the next top-level queue item using
-        the room's repeat and shuffle settings. play_item force-selects the exact top-level queueItemId. When that
-        item is a YouTube playlist aggregate with a complete manifest, optional youtubeSubIndex selects an exact
-        zero-based item inside the aggregate; the server derives and validates the video ID. Optional playlist names
-        the playlist that holds queueItemId; when it is not the active one, the room first switches to it.
-        switch_playlist makes another playlist active; switching stops playback and selects no item.
-        Playback and effect commands are authorized and applied by the PRO room server, including while the runtime is
-        sleeping. An applied play_item command means the server committed the canonical selection; connected or
-        returning devices may still be loading it. There is no browser coordinator. The sleeping timeline remains
-        frozen until participants return, and canonical state remains readable across sleep/wake cycles.
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/CommandIdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/RoomCommand' }
-      responses:
-        '202':
-          description: Command accepted, including an idempotent replay.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/CommandStatus' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/commands/{commandId}:
-    get:
-      operationId: getRoomCommand
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/CommandId'
-      responses:
-        '200':
-          description: Current command state.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/CommandStatus' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/queue/items:
+  /rooms/{roomCode}/commands/queue.add:
     post:
       operationId: addYouTubeQueueItem
+      x-command: queue.add
       description: |
         Adds one canonical YouTube item to the end of the playlist without starting playback. Without playlistId,
         the item is an independent top-level video. With playlistId, the item is one top-level playlist aggregate
         keyed by that ID and videoId is the aggregate's entry video. A complete ordered videoIds manifest may be
         supplied for deterministic server-side navigation; it must contain videoId, which may be a non-first entry.
+        Requires queue:write.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/YouTubeQueueItemCreate' }
+            schema: { $ref: '#/components/schemas/VideoArguments' }
       responses:
         '201':
           description: Item appended, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Queue' }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.add }
+                  data: { $ref: '#/components/schemas/Queue' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -354,33 +703,10 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-    delete:
-      operationId: clearQueue
-      description: |
-        Atomically stops current playback, clears the current selection, and removes every item from the
-        persistent playlist. This collection operation has no request body and returns one updated sanitized
-        queue snapshot with currentQueueItemId set to null and items set to an empty array. Media references
-        released by the clear become eligible for later cleanup. Warning: this includes items added directly
-        by participants and items added through every Developer API credential.
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      responses:
-        '200':
-          description: The current sanitized queue after the accepted clear or an idempotent replay.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Queue' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/queue/items/batch:
+  /rooms/{roomCode}/commands/queue.addBatch:
     post:
       operationId: addYouTubeQueueItemsBatch
+      x-command: queue.addBatch
       description: |
         Atomically appends between 1 and 100 canonical YouTube items in the supplied order without starting
         playback. Each distinct playlistId creates exactly one top-level playlist aggregate. When a playlistId
@@ -394,8 +720,10 @@ paths:
         is invalid or that result does not fit, no item is appended. The appended count can therefore be smaller
         than items.length. One successful batch advances the playlist revision once. The effective limit is
         whichever is reached first: 100 items or a 128 KiB complete public JSON request.
+        Requires queue:write.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -405,9 +733,18 @@ paths:
       responses:
         '201':
           description: The full batch was appended, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Queue' }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.addBatch }
+                  data: { $ref: '#/components/schemas/Queue' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -415,45 +752,37 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/queue/items/owned:
-    delete:
-      operationId: deleteQueueItemsOwnedByCurrentApiKey
-      description: |
-        Atomically removes only queue items added by the Developer API credential making this request. The
-        operation has no request body, requires queue:write and a unique Idempotency-Key, and succeeds as a
-        no-op when there are no matching items. Current playback stops and the selection clears only when the
-        selected item belongs to this credential. Released media references become eligible for later R2
-        garbage collection. Items added directly by participants or by another API credential remain untouched.
-      parameters:
-        - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      responses:
-        '200':
-          description: The current sanitized queue after the accepted owned cleanup or an idempotent replay.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Queue' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '429': { $ref: '#/components/responses/RateLimited' }
-        '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/queue/items/{queueItemId}:
-    delete:
+  /rooms/{roomCode}/commands/queue.remove:
+    post:
       operationId: deleteQueueItem
-      description: Removes only the queue item identified by queueItemId without stopping unrelated playback.
+      x-command: queue.remove
+      description: |
+        Requires queue:write. Remove one item by its queueItemId. Without playlist, the result is the active queue.
+        When playlist is supplied, the result contains that playlist. Removing an inactive item leaves playback unchanged.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/QueueItemId'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RemoveArguments' }
       responses:
         '200':
           description: Item removed, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Queue' }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.remove }
+                  data: { $ref: '#/components/schemas/QueueAfterRemoval' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -461,12 +790,16 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/queue/order:
-    put:
+  /rooms/{roomCode}/commands/queue.reorder:
+    post:
       operationId: reorderQueue
-      description: Replaces the order with an exact permutation of the current queue item IDs.
+      x-command: queue.reorder
+      description: |
+        Replaces the order with an exact permutation of the current queue item IDs.
+        Requires queue:write.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -476,9 +809,18 @@ paths:
       responses:
         '200':
           description: Queue reordered, including an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Queue' }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.reorder }
+                  data: { $ref: '#/components/schemas/Queue' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -486,12 +828,99 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/media/uploads:
+  /rooms/{roomCode}/commands/queue.clearOwned:
     post:
-      operationId: createMediaUpload
-      description: Reserves room capacity and returns a short-lived direct R2 PUT request.
+      operationId: deleteQueueItemsOwnedByCurrentApiKey
+      x-command: queue.clearOwned
+      description: |
+        Atomically removes only queue items added by the Developer API credential making this request. The
+        operation needs confirm set to true, requires queue:write and a unique Idempotency-Key, and succeeds as a
+        no-op when there are no matching items. Current playback stops and the selection clears only when the
+        selected item belongs to this credential. Released media references become eligible for later R2
+        garbage collection. Items added directly by participants or by another API credential remain untouched.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmArguments' }
+      responses:
+        '200':
+          description: The current sanitized queue after the accepted owned cleanup or an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.clearOwned }
+                  data: { $ref: '#/components/schemas/Queue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/queue.clear:
+    post:
+      operationId: clearQueue
+      x-command: queue.clear
+      description: |
+        Atomically stops current playback, clears the current selection, and removes every item from the
+        persistent playlist. This operation requires confirm set to true and returns one updated sanitized
+        queue snapshot with currentQueueItemId set to null and items set to an empty array. Media references
+        released by the clear become eligible for later cleanup. Warning: this includes items added directly
+        by participants and items added through every Developer API credential.
+        Requires queue:write.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmArguments' }
+      responses:
+        '200':
+          description: The current sanitized queue after the accepted clear or an idempotent replay.
+          headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: queue.clear }
+                  data: { $ref: '#/components/schemas/Queue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /rooms/{roomCode}/commands/media.beginUpload:
+    post:
+      operationId: createMediaUpload
+      x-command: media.beginUpload
+      description: |
+        Reserves room capacity and returns a short-lived direct R2 PUT request.
+        Requires media:upload and queue:write.
+      parameters:
+        - $ref: '#/components/parameters/RoomCode'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/UploadIdempotencyKey'
       requestBody:
         required: true
@@ -502,11 +931,19 @@ paths:
         '201':
           description: Upload reserved, including an idempotent replay.
           headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
             Cache-Control: { schema: { const: no-store } }
             Referrer-Policy: { schema: { const: no-referrer } }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/MediaUploadReservation' }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: media.beginUpload }
+                  data: { $ref: '#/components/schemas/MediaUploadReservation' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -514,23 +951,39 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/Unavailable' }
-  /v1/rooms/{roomCode}/media/uploads/{assetId}/complete:
+  /rooms/{roomCode}/commands/media.completeUpload:
     post:
       operationId: completeMediaUpload
-      description: Verifies and finalizes the object, then appends one paused, non-autoplaying queue item.
+      x-command: media.completeUpload
+      description: |
+        Verifies and finalizes the object, then appends one paused, non-autoplaying queue item.
+        Requires media:upload and queue:write.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
-        - $ref: '#/components/parameters/AssetId'
+        - $ref: '#/components/parameters/ApiVersion'
         - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompleteUploadArguments' }
       responses:
         '201':
           description: Upload finalized and attached, including an idempotent replay.
           headers:
+            Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
             Cache-Control: { schema: { const: no-store } }
             Referrer-Policy: { schema: { const: no-referrer } }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/MediaUploadCompleted' }
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ok, command, data]
+                properties:
+                  ok: { const: true }
+                  command: { const: media.completeUpload }
+                  data: { $ref: '#/components/schemas/MediaUploadCompleted' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -548,7 +1001,18 @@ components:
         Highest-privilege room credential within its assigned scopes. MUSIXQUARE does not verify the human requester
         behind an API action. The integration must authenticate and distinguish the requesting user, the executing
         integration, and the user's exact intent, and must confirm destructive or broadly scoped actions explicitly.
+  headers:
+    ApiVersion:
+      description: API version used for this room response.
+      required: true
+      schema: { type: string, const: '2' }
   parameters:
+    ApiVersion:
+      name: Musixquare-Version
+      in: header
+      required: false
+      description: Omission selects version 2. Send only one value.
+      schema: { type: string, enum: ['2'], default: '2' }
     RoomCode:
       name: roomCode
       in: path
@@ -559,23 +1023,16 @@ components:
       in: header
       required: false
       schema: { type: string, maxLength: 128 }
-    EffectsVersion:
-      name: X-MXQR-Effects-Version
-      in: header
-      required: true
-      description: Required effects read representation. Only version 2 is supported.
-      schema:
-        type: string
-        const: '2'
     IdempotencyKey:
       name: Idempotency-Key
       in: header
       required: true
       description: |
-        Reuse the same value only when retrying the same mutation. MUSIXQUARE retains a bounded
-        24-hour replay receipt and never evicts a live receipt to admit a newer request. If a room
-        exhausts that bounded window, a new mutation fails without being applied with
-        ROOM_STATE_CAPACITY_EXCEEDED; previously accepted keys remain replayable.
+        Reuse the same value only when retrying the same mutation. Each accepted queue change,
+        mode update or upload completion uses one slot for a 24-hour replay receipt. All API keys
+        and AI BOT share 256 slots per room, including unexpired upload reservations. Use queue.addBatch
+        to add up to 100 YouTube items in a single slot. When full, new mutations fail with HTTP 409
+        ROOM_STATE_CAPACITY_EXCEEDED. Existing receipts remain replayable. Wait for a receipt to expire.
       schema:
         type: string
         minLength: 16
@@ -609,9 +1066,9 @@ components:
         reservation by default and never more than 60 minutes, so a retry never returns an expired URL.
         Inside that window, a retry with the same key and body returns the same reservation. After it, the
         key is no longer remembered and a resend creates a new reservation that holds its own room capacity;
-        an abandoned earlier reservation is released when it expires. The receipt shares the bounded mutation
-        ledger, so if a room exhausts it, a new reservation fails without being applied with
-        ROOM_STATE_CAPACITY_EXCEEDED.
+        an abandoned earlier reservation is released when it expires. All API keys and AI BOT share
+        256 slots per room for reservations, queue changes, mode updates and upload completions.
+        A full room ledger rejects new reservations with HTTP 409 ROOM_STATE_CAPACITY_EXCEEDED.
       schema:
         type: string
         minLength: 16
@@ -622,82 +1079,92 @@ components:
       in: path
       required: true
       schema: { type: string, pattern: '^cmd_[A-Za-z0-9_-]{22}$' }
-    QueueItemId:
-      name: queueItemId
-      in: path
-      required: true
-      schema: { $ref: '#/components/schemas/QueueItemId' }
     Playlist:
       name: playlist
       in: path
       required: true
       description: One-based playlist number; playlist 1 is the default one.
       schema: { $ref: '#/components/schemas/PlaylistNumber' }
-    AssetId:
-      name: assetId
-      in: path
-      required: true
-      schema: { type: string, minLength: 16, maxLength: 128, pattern: '^[A-Za-z0-9_-]+$' }
   schemas:
-    RoomCommand:
-      oneOf:
-        - $ref: '#/components/schemas/PlaybackCommand'
-        - $ref: '#/components/schemas/SwitchPlaylistCommand'
-        - $ref: '#/components/schemas/SetEffectsCommand'
-    PlaybackCommand:
-      oneOf:
-        - type: object
-          additionalProperties: false
-          required: [type]
-          properties: { type: { const: play } }
-        - type: object
-          additionalProperties: false
-          required: [type]
-          properties: { type: { const: pause } }
-        - type: object
-          additionalProperties: false
-          required: [type]
-          properties:
-            type:
-              const: next
-              description: |
-                Behaves like the app's Next button: advances within the current YouTube playlist aggregate first,
-                then advances to the next top-level item under the room's repeat and shuffle settings.
-        - type: object
-          additionalProperties: false
-          required: [type, positionSeconds]
-          properties:
-            type: { const: seek }
-            positionSeconds: { type: number, minimum: 0, maximum: 604800 }
-        - type: object
-          additionalProperties: false
-          required: [type, queueItemId]
-          properties:
-            type: { const: play_item }
-            queueItemId: { $ref: '#/components/schemas/QueueItemId' }
-            youtubeSubIndex:
-              type: integer
-              minimum: 0
-              maximum: 4999
-              description: |
-                Optional zero-based item inside a YouTube playlist aggregate. The target queue item must expose a
-                complete manifest summary and the index must be smaller than youtubeSubItemCount. Omit this field
-                to select the aggregate's canonical entry video, preserving the original play_item behavior.
-            playlist:
-              $ref: '#/components/schemas/PlaylistNumber'
-              description: |
-                Optional playlist that holds queueItemId. Omit it to play an item of the active playlist as in 1.0.
-                Naming an inactive playlist switches the room to it, stopping playback, and then plays the item.
-    SwitchPlaylistCommand:
+    Capabilities:
       type: object
       additionalProperties: false
-      required: [type, playlist]
-      description: |
-        Makes the named playlist active. Requires playback:control. Switching stops playback and selects no item;
-        naming the already active playlist completes as already_applied.
+      required: [apiVersion, commands]
       properties:
-        type: { const: switch_playlist }
+        apiVersion: { const: 2 }
+        commands:
+          type: array
+          uniqueItems: true
+          items: { type: string }
+    EmptyArguments:
+      type: object
+      maxProperties: 0
+    SeekArguments:
+      type: object
+      additionalProperties: false
+      required: [positionSeconds]
+      properties:
+        positionSeconds: { type: number, minimum: 0, maximum: 604800 }
+    PlayItemArguments:
+      type: object
+      additionalProperties: false
+      required: [queueItemId]
+      properties:
+        queueItemId: { $ref: '#/components/schemas/QueueItemId' }
+        youtubeSubIndex:
+          type: integer
+          minimum: 0
+          maximum: 4999
+          description: |
+            Optional zero-based item inside a YouTube playlist aggregate with a complete manifest.
+            Use an index smaller than youtubeSubItemCount or omit to play the canonical entry video.
         playlist: { $ref: '#/components/schemas/PlaylistNumber' }
+    PlaylistArguments:
+      type: object
+      additionalProperties: false
+      required: [playlist]
+      properties:
+        playlist: { $ref: '#/components/schemas/PlaylistNumber' }
+    RemoveArguments:
+      type: object
+      additionalProperties: false
+      required: [queueItemId]
+      properties:
+        queueItemId: { $ref: '#/components/schemas/QueueItemId' }
+        playlist: { $ref: '#/components/schemas/PlaylistNumber' }
+    QueueAfterRemoval:
+      oneOf:
+        - $ref: '#/components/schemas/Queue'
+        - $ref: '#/components/schemas/PlaylistQueueState'
+    ConfirmArguments:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm: { const: true }
+    CompleteUploadArguments:
+      type: object
+      additionalProperties: false
+      required: [assetId]
+      properties:
+        assetId: { type: string, minLength: 16, maxLength: 128, pattern: '^[A-Za-z0-9_-]+$' }
+    VideoArguments:
+      oneOf:
+        - $ref: '#/components/schemas/YouTubeQueueItemCreate'
+        - type: object
+          additionalProperties: false
+          required: [videoId]
+          properties:
+            videoId: { type: string, pattern: '^[A-Za-z0-9_-]{11}$' }
+        - type: object
+          additionalProperties: false
+          required: [url]
+          description: |
+            One HTTPS YouTube video link or an 11-character video ID. Only the video ID is used.
+            Supply name for display or use the extracted video ID as the default name.
+          properties:
+            url: { type: string, minLength: 11, maxLength: 2048 }
+            name: { type: string, minLength: 1, maxLength: 512 }
     PlaylistNumber:
       type: integer
       minimum: 1
@@ -717,9 +1184,8 @@ components:
     PlaylistsState:
       type: object
       additionalProperties: false
-      required: [schemaVersion, view, roomCode, playlistRevision, activePlaylist, playlists]
+      required: [view, roomCode, playlistRevision, activePlaylist, playlists]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: playlists }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         playlistRevision: { type: integer, minimum: 0 }
@@ -735,7 +1201,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           playlist,
@@ -745,7 +1210,6 @@ components:
           items,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: playlist-queue }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         playlist: { $ref: '#/components/schemas/PlaylistNumber' }
@@ -758,12 +1222,11 @@ components:
           type: array
           maxItems: 1000
           items: { $ref: '#/components/schemas/QueueItem' }
-    SetEffectsCommand:
+    EffectsArguments:
       type: object
       additionalProperties: false
-      required: [type, effects]
+      required: [effects]
       properties:
-        type: { const: set_effects }
         effects: { $ref: '#/components/schemas/EffectsPatch' }
     EffectsPatch:
       type: object
@@ -816,9 +1279,8 @@ components:
     EffectsState:
       type: object
       additionalProperties: false
-      required: [schemaVersion, view, roomCode, revision, updatedAtMs, effects]
+      required: [view, roomCode, revision, updatedAtMs, effects]
       properties:
-        schemaVersion: { const: 2 }
         view: { const: effects }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         revision: { type: integer, minimum: 0 }
@@ -829,7 +1291,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           revision,
@@ -839,7 +1300,6 @@ components:
           shuffleEnabled,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: queue-mode }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         revision: { type: integer, minimum: 0 }
@@ -906,9 +1366,8 @@ components:
     CommandStatus:
       type: object
       additionalProperties: false
-      required: [schemaVersion, roomCode, commandId, status, createdAtMs, expiresAtMs]
+      required: [roomCode, commandId, status, createdAtMs, expiresAtMs]
       properties:
-        schemaVersion: { const: 1 }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         commandId: { type: string, pattern: '^cmd_[A-Za-z0-9_-]{22}$' }
         status: { enum: [pending, dispatched, applied, rejected, expired] }
@@ -922,7 +1381,7 @@ components:
         Terminal result for a command that was already accepted with HTTP 202. These lowercase values are not
         immediate HTTP error codes. applied and already_applied are successful; all other values require the client
         to read canonical playback and queue state before deciding whether to submit a new intent. The three
-        coordinator_* values remain in v1 only for wire compatibility; current server-authoritative PRO rooms do not
+        coordinator_* values remain reserved for older room records. current server-authoritative PRO rooms do not
         elect a browser coordinator.
       enum:
         - applied
@@ -972,7 +1431,7 @@ components:
             name: { type: string, minLength: 1, maxLength: 512 }
             title: { type: string, minLength: 1, maxLength: 512 }
             artist: { type: string, minLength: 1, maxLength: 512 }
-            thumbnail: { type: string, minLength: 1, maxLength: 512 }
+            thumbnail: { type: string, minLength: 1, maxLength: 2048 }
             addedBy: { $ref: '#/components/schemas/QueueItemAddedBy' }
             youtubeSubItemCount:
               type: integer
@@ -983,7 +1442,7 @@ components:
               type: integer
               minimum: 0
               maximum: 4999
-              description: Zero-based canonical entry item used when play_item omits youtubeSubIndex.
+              description: Zero-based canonical entry item used when playback.playItem omits youtubeSubIndex.
         - type: object
           additionalProperties: false
           required: [queueItemId, kind, name, byteLength, addedBy]
@@ -993,7 +1452,7 @@ components:
             name: { type: string, minLength: 1, maxLength: 512 }
             title: { type: string, minLength: 1, maxLength: 512 }
             artist: { type: string, minLength: 1, maxLength: 512 }
-            thumbnail: { type: string, minLength: 1, maxLength: 512 }
+            thumbnail: { type: string, minLength: 1, maxLength: 2048 }
             byteLength: { type: integer, minimum: 1, maximum: 209715200 }
             addedBy: { $ref: '#/components/schemas/QueueItemAddedBy' }
     Room:
@@ -1001,7 +1460,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           status,
@@ -1012,7 +1470,6 @@ components:
           quota,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: room }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         status: { enum: [unactivated, active, suspended] }
@@ -1029,7 +1486,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           view,
           roomCode,
           revision,
@@ -1041,7 +1497,6 @@ components:
           item,
         ]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: playback }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         revision: { type: integer, minimum: 0 }
@@ -1063,9 +1518,8 @@ components:
     Queue:
       type: object
       additionalProperties: false
-      required: [schemaVersion, view, roomCode, playlistRevision, currentQueueItemId, items]
+      required: [view, roomCode, playlistRevision, currentQueueItemId, items]
       properties:
-        schemaVersion: { const: 1 }
         view: { const: queue }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         playlistRevision: { type: integer, minimum: 0 }
@@ -1130,7 +1584,7 @@ components:
             first occurrence creates the top-level aggregate. Repeated manifest-less entries contribute videoId in
             request order; repeated full manifests must be byte-for-byte identical and are preserved once. Mixed or
             conflicting manifest forms are rejected. Entries without playlistId always remain independent.
-          items: { $ref: '#/components/schemas/YouTubeQueueItemCreate' }
+          items: { $ref: '#/components/schemas/VideoArguments' }
     QueueOrderReplace:
       type: object
       additionalProperties: false
@@ -1159,7 +1613,6 @@ components:
       additionalProperties: false
       required:
         [
-          schemaVersion,
           roomCode,
           assetId,
           queueItemId,
@@ -1170,7 +1623,6 @@ components:
           quota,
         ]
       properties:
-        schemaVersion: { const: 1 }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         assetId: { type: string, minLength: 16, maxLength: 128 }
         queueItemId: { $ref: '#/components/schemas/QueueItemId' }
@@ -1197,11 +1649,10 @@ components:
     ProAsset:
       type: object
       additionalProperties: false
-      required: [kind, assetId, version, byteLength, mime]
+      required: [kind, assetId, byteLength, mime]
       properties:
         kind: { const: pro-r2 }
         assetId: { type: string, minLength: 16, maxLength: 128 }
-        version: { const: 1 }
         byteLength: { type: integer, minimum: 1, maximum: 209715200 }
         mime: { type: string, minLength: 3, maxLength: 255 }
         sha256:
@@ -1212,9 +1663,8 @@ components:
     MediaUploadCompleted:
       type: object
       additionalProperties: false
-      required: [schemaVersion, roomCode, asset, queueItem, playlistRevision, quota]
+      required: [roomCode, asset, queueItem, playlistRevision, quota]
       properties:
-        schemaVersion: { const: 1 }
         roomCode: { type: string, pattern: '^0[0-9]{5}$' }
         asset: { $ref: '#/components/schemas/ProAsset' }
         queueItem: { $ref: '#/components/schemas/QueueItem' }
@@ -1225,7 +1675,7 @@ components:
       description: |
         Stable code returned inside error.code for an immediate non-2xx HTTP response. The associated HTTP status
         and retryable flag are part of the public contract below. Honor Retry-After for RATE_LIMITED and
-        UPLOAD_INCOMPLETE. COORDINATOR_INCOMPATIBLE and ROOM_SLEEPING remain in v1 only as legacy compatibility
+        UPLOAD_INCOMPLETE. COORDINATOR_INCOMPATIBLE and ROOM_SLEEPING are reserved compatibility
         values; current server-authoritative PRO rooms do not require a browser coordinator and accept canonical
         playback/effect commands while sleeping. DEVELOPER_API_AUTHORITY_STALE means the room authority advanced
         beyond this key's issuance epoch; ask the operator to issue a new key for the current room authority.
@@ -1256,6 +1706,7 @@ components:
         - ROOM_SLEEPING
         - ROOM_STATE_CAPACITY_EXCEEDED
         - UNAUTHORIZED
+        - UNSUPPORTED_API_VERSION
         - UPLOAD_INCOMPLETE
         - UPLOAD_MISMATCH
       x-legacy-values: [COORDINATOR_INCOMPATIBLE, ROOM_SLEEPING]
@@ -1284,13 +1735,27 @@ components:
         ROOM_SLEEPING: { httpStatus: 409, retryable: false }
         ROOM_STATE_CAPACITY_EXCEEDED: { httpStatus: 409, retryable: false }
         UNAUTHORIZED: { httpStatus: 401, retryable: false }
+        UNSUPPORTED_API_VERSION: { httpStatus: 400, retryable: false }
         UPLOAD_INCOMPLETE: { httpStatus: 409, retryable: true }
         UPLOAD_MISMATCH: { httpStatus: 409, retryable: false }
+    ServiceMaintenance:
+      type: object
+      additionalProperties: false
+      required: [error, maintenance, revision, activatedAt, settlesAt]
+      properties:
+        error:
+          type: string
+          enum: [SERVICE_MAINTENANCE, SERVICE_MAINTENANCE_STATUS_UNAVAILABLE]
+        maintenance: { const: true }
+        revision: { type: integer, minimum: 0 }
+        activatedAt: { type: [integer, 'null'], description: Activation time in Unix milliseconds when known. }
+        settlesAt: { type: [integer, 'null'], description: Propagation estimate in Unix milliseconds when known. }
     Error:
       type: object
       additionalProperties: false
-      required: [error]
+      required: [ok, error]
       properties:
+        ok: { const: false }
         error:
           type: object
           additionalProperties: false
@@ -1301,8 +1766,13 @@ components:
             requestId: { type: string }
             retryable: { type: boolean }
   responses:
+    NotModified:
+      description: Representation is unchanged.
+      headers:
+        ETag: { schema: { type: string } }
+        Musixquare-Version: { $ref: '#/components/headers/ApiVersion' }
     BadRequest:
-      description: Request shape, idempotency key, or value is invalid.
+      description: Invalid request, idempotency key or API version. Use a single supported Musixquare-Version value.
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Unauthorized:
       description: Unknown, malformed, expired, or revoked key.
@@ -1322,5 +1792,12 @@ components:
         Retry-After: { schema: { type: integer, minimum: 1 } }
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Unavailable:
-      description: API disabled, misconfigured, or temporarily unavailable.
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+      description: API disabled, misconfigured, temporarily unavailable or under service maintenance.
+      headers:
+        Retry-After: { schema: { type: integer, minimum: 1 } }
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Error'
+              - $ref: '#/components/schemas/ServiceMaintenance'

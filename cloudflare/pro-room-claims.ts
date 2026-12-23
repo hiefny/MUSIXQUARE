@@ -1,4 +1,5 @@
 import {
+  PRO_CLAIM_MARKER,
   base64UrlDecode,
   base64UrlEncode,
   constantTimeEqual,
@@ -9,6 +10,8 @@ import {
 } from './pro-room-crypto.ts';
 import { INITIAL_PRO_ROOM_GENERATION, isProRoomGeneration } from './pro-room-generation.ts';
 import { hasExactKeys, isSafeNonNegativeInteger } from './pro-room-validation.ts';
+
+const REVOCATION_PURPOSE = 'owner-transfer-revocation:v1';
 
 export const PRO_ROOM_ACTIVATION_CLAIM_MAX_LIFETIME_MS = 24 * 60 * 60 * 1000;
 export const PRO_ROOM_OWNER_RECOVERY_CLAIM_DEFAULT_LIFETIME_MS = 10 * 60 * 1000;
@@ -514,8 +517,8 @@ export async function issueProRoomOwnerTransferRevocationReceipt(
       }),
     ),
   );
-  const signature = await hmacBase64Url(secret, `owner-transfer-revocation:v1\u0000${payloadPart}`);
-  return `v1.${payloadPart}.${signature}`;
+  const signature = await hmacBase64Url(secret, `${REVOCATION_PURPOSE}\u0000${payloadPart}`);
+  return `${PRO_CLAIM_MARKER}.${payloadPart}.${signature}`;
 }
 
 export async function verifyProRoomOwnerTransferRevocationReceipt(
@@ -527,11 +530,8 @@ export async function verifyProRoomOwnerTransferRevocationReceipt(
   if (typeof token !== 'string' || typeof secret !== 'string' || secret.length < 32) return null;
   try {
     const parts = token.split('.');
-    if (parts.length !== 3 || parts[0] !== 'v1' || !parts[1] || !parts[2]) return null;
-    const expectedMac = await hmacBase64Url(
-      secret,
-      `owner-transfer-revocation:v1\u0000${parts[1]}`,
-    );
+    if (parts.length !== 3 || parts[0] !== PRO_CLAIM_MARKER || !parts[1] || !parts[2]) return null;
+    const expectedMac = await hmacBase64Url(secret, `${REVOCATION_PURPOSE}\u0000${parts[1]}`);
     if (!constantTimeEqual(expectedMac, parts[2])) return null;
     const payload: unknown = JSON.parse(decoder.decode(base64UrlDecode(parts[1])));
     return isValidOwnerTransferRevocationReceipt(payload, expected, nowMs) ? payload : null;

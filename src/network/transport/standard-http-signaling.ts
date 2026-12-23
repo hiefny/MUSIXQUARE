@@ -1,3 +1,4 @@
+import { STANDARD_SIGNALING_BRIDGE_PREFIX } from '../../../cloudflare/signaling-transport.ts';
 import { fetchWithCapability } from '../../core/capability.ts';
 import {
   cancelResponseBody,
@@ -213,7 +214,7 @@ export class StandardHttpSignalingSocket extends EventTarget {
     if (!/^[A-Za-z0-9_-]{1,96}$/.test(options.peerId)) {
       throw new Error('INVALID_HTTP_SIGNALING_PEER');
     }
-    const prefix = options.endpointPrefix ?? '/api/standard-signaling/v1/bridge';
+    const prefix = options.endpointPrefix ?? STANDARD_SIGNALING_BRIDGE_PREFIX;
     if (!/^\/(?!\/)[A-Za-z0-9/_-]+$/.test(prefix)) {
       throw new Error('INVALID_HTTP_SIGNALING_ENDPOINT');
     }

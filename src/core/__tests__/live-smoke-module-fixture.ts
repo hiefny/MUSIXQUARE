@@ -1,3 +1,5 @@
+import * as capabilityContract from '../../../cloudflare/app-capability-contract.ts';
+import * as remoteShareContract from '../../../cloudflare/remote-share-contract.ts';
 import * as appBuild from '../../../scripts/live-smoke-app-build.mts';
 import * as rateLimitRetry from '../../../scripts/live-smoke-rate-limit-retry.mts';
 
@@ -8,6 +10,18 @@ import * as rateLimitRetry from '../../../scripts/live-smoke-rate-limit-retry.mt
  * tests assert on.
  */
 const LINKED_MODULES = [
+  {
+    pattern: /import\s*\{([^}]*)\}\s*from\s*'\.\.\/cloudflare\/app-capability-contract\.ts';/,
+    global: '__mxqrSmokeCapability',
+    module: capabilityContract,
+    required: false,
+  },
+  {
+    pattern: /import\s*\{([^}]*)\}\s*from\s*'\.\.\/cloudflare\/remote-share-contract\.ts';/,
+    global: '__mxqrSmokeShareContract',
+    module: remoteShareContract,
+    required: false,
+  },
   {
     pattern: /import\s*\{([^}]*)\}\s*from\s*'\.\/live-smoke-rate-limit-retry\.mts';/,
     global: '__mxqrSmokeRateLimitRetry',

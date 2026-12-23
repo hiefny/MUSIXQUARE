@@ -142,7 +142,7 @@ function showHostGuestSelection(): void {
         id: 'btn-setup-host',
         textKey: 'setup.host_button',
         kind: 'primary',
-        onClick: startHostFlow,
+        onClick: () => startHostFlow(),
       },
       {
         id: 'btn-setup-guest',

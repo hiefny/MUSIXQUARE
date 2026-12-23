@@ -1781,7 +1781,10 @@ describe('status browser monitor transport parity', () => {
 
   it('gates the HTTP bridge the App falls back to', () => {
     const bridge = source('src/network/transport/standard-http-signaling.ts');
-    expect(bridge).toContain("options.endpointPrefix ?? '/api/standard-signaling/v1/bridge'");
+    expect(bridge).toContain('options.endpointPrefix ?? STANDARD_SIGNALING_BRIDGE_PREFIX');
+    expect(source('cloudflare/signaling-transport.ts')).toContain(
+      "export const STANDARD_SIGNALING_BRIDGE_PREFIX = '/api/standard-signaling/v1/bridge'",
+    );
     expect(bridge).toMatch(
       /const body = JSON\.stringify\(\{\s+roomId: this\.#options\.roomId,\s+role: this\.#options\.role,\s+peerId: this\.#options\.peerId,\s+\}\);/u,
     );

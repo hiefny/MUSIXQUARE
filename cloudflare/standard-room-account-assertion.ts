@@ -46,6 +46,12 @@ const ACCOUNT_ID_RE = /^acct_[A-Za-z0-9_-]{22}$/;
 const ACCOUNT_SUBJECT_RE = /^sub_[A-Za-z0-9_-]{22}$/;
 const ROOM_CODE_RE = /^\d{6}$/;
 const PEER_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
+const assertionPurpose = {
+  account: 'standard-room-assertion:v1',
+  deletion: 'standard-room-deletion-assertion:v1',
+  subject: 'standard-room-account-subject:v1',
+  member: 'standard-room-member:v1',
+} as const;
 const ASSERTION_VERSION = 1;
 const ASSERTION_TTL_SECONDS = 60;
 const ASSERTION_CLOCK_SKEW_SECONDS = 30;
@@ -94,11 +100,11 @@ async function hmacBytes(secret: string, purpose: string, value: string): Promis
 }
 
 async function signPart(secret: string, value: string): Promise<string> {
-  return bytesToBase64Url(await hmacBytes(secret, 'standard-room-assertion:v1', value));
+  return bytesToBase64Url(await hmacBytes(secret, assertionPurpose.account, value));
 }
 
 async function signDeletionPart(secret: string, value: string): Promise<string> {
-  return bytesToBase64Url(await hmacBytes(secret, 'standard-room-deletion-assertion:v1', value));
+  return bytesToBase64Url(await hmacBytes(secret, assertionPurpose.deletion, value));
 }
 
 /**
@@ -118,11 +124,7 @@ export async function deriveStandardRoomAccountSubject(
   ) {
     return null;
   }
-  const digest = await hmacBytes(
-    secret,
-    'standard-room-account-subject:v1',
-    `${roomCode}\u0000${accountId}`,
-  );
+  const digest = await hmacBytes(secret, assertionPurpose.subject, `${roomCode}\u0000${accountId}`);
   return `sub_${bytesToBase64Url(digest).slice(0, 22)}`;
 }
 
@@ -376,6 +378,6 @@ export async function deriveStandardRoomMemberId(
   ) {
     return null;
   }
-  const digest = await hmacBytes(roomSecret, 'standard-room-member:v1', accountSubject);
+  const digest = await hmacBytes(roomSecret, assertionPurpose.member, accountSubject);
   return `member_${bytesToBase64Url(digest).slice(0, 22)}`;
 }

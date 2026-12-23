@@ -8,6 +8,31 @@
  */
 
 import {
+  DEVELOPER_KEY_DIGEST_VERSION,
+  developerKeyDigestInput,
+} from './developer-api-credential.ts';
+import { roomServiceRoutes } from './room-service-routes.ts';
+import {
+  facadeRoutes,
+  projectionSchema,
+  receiptSchema,
+  INITIAL_MEDIA_ASSET_VERSION,
+  type Projection,
+} from './developer-api-internal.ts';
+import {
+  DEVELOPER_ROOMS_PREFIX,
+  actions,
+  apiVersionHeader,
+  reads,
+  isAction,
+  isRead,
+  type ProCommand,
+  type Action,
+  type ReadCommand,
+  type Scope,
+} from './developer-api-catalog.ts';
+import { CONTROL_API_VERSION, singleVideoId } from '../src/control/protocol.ts';
+import {
   isProRoomGeneration,
   proRoomGenerationHeaderValue,
   proRoomObjectName,
@@ -18,8 +43,6 @@ type JsonRecord = Record<string, unknown>;
 type HeaderRecord = Record<string, string>;
 type BodyReader = ReadableStreamDefaultReader<Uint8Array>;
 type CancellableBody = { cancel(reason?: unknown): Promise<void> };
-type Projection =
-  'room' | 'playback' | 'queue' | 'effects' | 'queue-mode' | 'playlists' | 'playlist-queue';
 
 interface DeveloperApiEnvPort {
   readonly CF_VERSION_METADATA?: unknown;
@@ -153,6 +176,7 @@ interface PortableDeveloperApiHandler {
 }
 
 const PRO_ROOM_GENERATION_HEADER = 'x-mxqr-pro-room-generation';
+const INGRESS_PURPOSE = 'developer-api-ingress:v1';
 const API_KEY_RE = /^mxqr_live_([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/;
 const ROOM_CODE_RE = /^0\d{5}$/;
 const REQUEST_ID_RE = /^req_[A-Za-z0-9_-]{22}$/;
@@ -260,6 +284,7 @@ const ERROR_MESSAGES = Object.freeze({
   RATE_LIMITED: 'Too many requests. Try again later.',
   ROOM_SLEEPING: 'The room is sleeping and cannot accept playback commands.',
   UNAUTHORIZED: 'A valid Developer API key is required.',
+  UNSUPPORTED_API_VERSION: `Send a single ${apiVersionHeader.name} header with the value ${apiVersionHeader.value}.`,
 });
 
 const encoder = new TextEncoder();
@@ -379,7 +404,7 @@ export async function deriveDeveloperApiKeyDigest(
   ) {
     throw new Error('Invalid Developer API key material');
   }
-  return hmacBase64Url(pepper, `mxqr-developer-api-key:v1\u0000${keyId}\u0000${secret}`);
+  return hmacBase64Url(pepper, developerKeyDigestInput(keyId, secret));
 }
 
 function apiHeaders(
@@ -425,20 +450,33 @@ function emptyResponse(
 
 type DeveloperApiErrorCode = keyof typeof ERROR_MESSAGES | 'DEVELOPER_API_AUTHORITY_STALE';
 
+// These hints depend only on the request syntax, never on a room or credential lookup.
+const migrationHints = {
+  roomPath:
+    'Use /rooms/{roomCode} without the /v1 prefix. See https://musixquare.com/developers/ for the new commands.',
+  effectsHeader: 'Remove X-MXQR-Effects-Version. The full effects state is included by default.',
+} as const;
+
 function errorResponse(
   code: DeveloperApiErrorCode,
   status: number,
   requestId: string,
-  options: { retryable?: boolean; headers?: Readonly<HeaderRecord> } = {},
+  options: {
+    retryable?: boolean;
+    headers?: Readonly<HeaderRecord>;
+    migration?: keyof typeof migrationHints;
+  } = {},
 ): Response {
+  const message =
+    code === 'DEVELOPER_API_AUTHORITY_STALE'
+      ? 'The request could not be completed.'
+      : ERROR_MESSAGES[code];
   return jsonResponse(
     {
+      ok: false,
       error: {
         code,
-        message:
-          code === 'DEVELOPER_API_AUTHORITY_STALE'
-            ? 'The request could not be completed.'
-            : ERROR_MESSAGES[code],
+        message: options.migration ? migrationHints[options.migration] : message,
         requestId,
         retryable: options.retryable === true,
       },
@@ -523,7 +561,7 @@ function normalizeKeyRow(value: unknown): DeveloperApiPrincipal | null {
     label === null ||
     !DIGEST_RE.test(String(value.secret_digest || '')) ||
     typeof value.secret_digest !== 'string' ||
-    value.digest_version !== 1 ||
+    value.digest_version !== DEVELOPER_KEY_DIGEST_VERSION ||
     !validScopeMask(value.scope_mask) ||
     (value.status !== 'active' && value.status !== 'revoked') ||
     !isSafeNonNegativeInteger(value.created_at) ||
@@ -628,7 +666,7 @@ async function authenticate(
   if (pepper.length < 32) return { configurationError: true };
   const parsed = readBearer(request);
   if (!parsed) {
-    await hmacBase64Url(pepper, 'mxqr-developer-api-key:v1\u0000invalid\u0000invalid');
+    await hmacBase64Url(pepper, developerKeyDigestInput('invalid', 'invalid'));
     return { unauthorized: true };
   }
   let rawRow;
@@ -829,63 +867,6 @@ async function readRequestJsonLimited(
     return JSON.parse(decoder.decode(bytes));
   } catch {
     return null;
-  }
-}
-
-async function hasNonEmptyRequestBody(request: Request): Promise<boolean> {
-  const declared = request.headers.get('content-length');
-  if (declared !== null) {
-    const normalized = declared.trim();
-    if (!/^\d+$/.test(normalized) || Number(normalized) !== 0) return true;
-  }
-  if (!request.body) return false;
-
-  let reader: BodyReader | null = null;
-  let timeout: ReturnType<typeof setTimeout> | null = null;
-  let abort: (() => void) | null = null;
-  try {
-    reader = request.body.getReader();
-    let stop: ((outcome: { kind: 'timeout' | 'aborted' }) => void) | undefined;
-    const stopped = new Promise<{ kind: 'timeout' | 'aborted' }>((resolve) => {
-      stop = resolve;
-    });
-    timeout = setTimeout(() => {
-      stop?.({ kind: 'timeout' });
-      cancelBodyReader(reader, 'REQUEST_BODY_TIMEOUT');
-    }, PUBLIC_REQUEST_BODY_TIMEOUT_MS);
-    abort = () => {
-      stop?.({ kind: 'aborted' });
-      cancelBodyReader(reader, request.signal.reason);
-    };
-    if (request.signal.aborted) abort();
-    else request.signal.addEventListener('abort', abort, { once: true });
-    while (true) {
-      const outcome = await Promise.race([
-        reader.read().then(
-          (value) => ({ kind: 'read' as const, value }),
-          () => ({ kind: 'invalid' as const }),
-        ),
-        stopped,
-      ]);
-      if (outcome.kind !== 'read') return true;
-      const { done, value } = outcome.value;
-      if (done) return false;
-      if (value?.byteLength) {
-        cancelBodyReader(reader, 'UNEXPECTED_REQUEST_BODY');
-        return true;
-      }
-    }
-  } catch {
-    // A bodyless endpoint cannot safely treat an unreadable stream as empty.
-    return true;
-  } finally {
-    if (timeout !== null) clearTimeout(timeout);
-    if (abort) request.signal.removeEventListener('abort', abort);
-    try {
-      reader?.releaseLock();
-    } catch {
-      /* pending non-cooperative stream read */
-    }
   }
 }
 
@@ -1104,6 +1085,12 @@ function parseYouTubeVideoIds(
 }
 
 function parseYouTubeQueueItem(value: unknown): YouTubeQueueItem | null {
+  if (hasExactKeys(value, ['videoId'])) value = { videoId: value.videoId, name: value.videoId };
+  if (hasExactKeys(value, ['url'], ['name'])) {
+    const videoId = singleVideoId(value.url);
+    if (!videoId) return null;
+    value = { videoId, name: value.name === undefined ? videoId : value.name };
+  }
   if (
     !hasExactKeys(
       value,
@@ -1296,7 +1283,7 @@ function validateCommandPayload(value: unknown, roomCode: string): JsonRecord | 
       ['schemaVersion', 'roomCode', 'commandId', 'status', 'createdAtMs', 'expiresAtMs'],
       ['completedAtMs', 'resultCode'],
     ) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.command ||
     value.roomCode !== roomCode ||
     typeof value.commandId !== 'string' ||
     !COMMAND_ID_RE.test(value.commandId) ||
@@ -1363,7 +1350,7 @@ function validQueueItem(value: unknown): value is QueueItem {
       ['title', 'artist', 'thumbnail', 'byteLength', 'youtubeSubItemCount', 'youtubeEntrySubIndex'],
     ) ||
     typeof value.queueItemId !== 'string' ||
-    !/^[A-Za-z0-9_-]{16,128}$/.test(value.queueItemId) ||
+    !QUEUE_ITEM_UUID_RE.test(value.queueItemId) ||
     (value.kind !== 'youtube' && value.kind !== 'audio') ||
     boundedString(value.name, 512) === null
   ) {
@@ -1398,10 +1385,7 @@ function validateFacadePayload(
   expectedView: Projection,
   roomCode: string,
 ): JsonRecord | null {
-  if (
-    !isRecord(value) ||
-    (expectedView === 'effects' ? value.schemaVersion !== 2 : value.schemaVersion !== 1)
-  ) {
+  if (!isRecord(value) || value.schemaVersion !== projectionSchema[expectedView]) {
     return null;
   }
   if (value.view !== expectedView || value.roomCode !== roomCode) return null;
@@ -1471,8 +1455,7 @@ function validateFacadePayload(
       !isFiniteNonNegative(value.positionSeconds) ||
       !isSafeNonNegativeInteger(value.observedAtMs) ||
       (value.queueItemId !== null &&
-        (typeof value.queueItemId !== 'string' ||
-          !/^[A-Za-z0-9_-]{16,128}$/.test(value.queueItemId))) ||
+        (typeof value.queueItemId !== 'string' || !QUEUE_ITEM_UUID_RE.test(value.queueItemId))) ||
       (value.item !== null && !validQueueItem(value.item)) ||
       (value.item === null) !== (value.queueItemId === null) ||
       (value.item && value.item.queueItemId !== value.queueItemId) ||
@@ -1504,7 +1487,7 @@ function validateFacadePayload(
       !isSafeNonNegativeInteger(value.playlistRevision) ||
       (value.currentQueueItemId !== null &&
         (typeof value.currentQueueItemId !== 'string' ||
-          !/^[A-Za-z0-9_-]{16,128}$/.test(value.currentQueueItemId))) ||
+          !QUEUE_ITEM_UUID_RE.test(value.currentQueueItemId))) ||
       !Array.isArray(value.items) ||
       value.items.length > 1_000 ||
       !value.items.every(validQueueItem) ||
@@ -1558,7 +1541,7 @@ function validateFacadePayload(
       (value.currentQueueItemId !== null &&
         (!value.active ||
           typeof value.currentQueueItemId !== 'string' ||
-          !/^[A-Za-z0-9_-]{16,128}$/.test(value.currentQueueItemId))) ||
+          !QUEUE_ITEM_UUID_RE.test(value.currentQueueItemId))) ||
       !Array.isArray(value.items) ||
       value.items.length > 1_000 ||
       !value.items.every(validQueueItem) ||
@@ -1643,7 +1626,7 @@ function validateUploadPayload(
       'upload',
       'quota',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.uploadReservation ||
     value.roomCode !== roomCode ||
     typeof value.assetId !== 'string' ||
     !ASSET_ID_RE.test(value.assetId) ||
@@ -1728,7 +1711,7 @@ function validateUploadCompletionPayload(
       'playlistRevision',
       'quota',
     ]) ||
-    value.schemaVersion !== 1 ||
+    value.schemaVersion !== receiptSchema.uploadCompletion ||
     value.roomCode !== roomCode ||
     !isSafeNonNegativeInteger(value.playlistRevision) ||
     !validQuota(value.quota) ||
@@ -1739,7 +1722,7 @@ function validateUploadCompletionPayload(
     typeof value.asset.assetId !== 'string' ||
     !ASSET_ID_RE.test(value.asset.assetId) ||
     value.asset.assetId !== expectedAssetId ||
-    value.asset.version !== 1 ||
+    value.asset.version !== INITIAL_MEDIA_ASSET_VERSION ||
     !isSafeNonNegativeInteger(value.asset.byteLength) ||
     value.asset.byteLength <= 0 ||
     value.asset.byteLength > ASSET_MAX_BYTES ||
@@ -1754,226 +1737,106 @@ function validateUploadCompletionPayload(
   return value;
 }
 
-interface BaseApiRoute {
-  roomCode: string;
-  requiredScope: number;
+type ApiRoute = { roomCode: string; command: ProCommand; requiredScope: number } & (
+  | { kind: 'capabilities' }
+  | { kind: 'read'; view: Projection; playlist?: number }
+  | { kind: 'command-status'; commandId: string }
+  | { kind: 'command-create'; intent: DeveloperCommand['type'] }
+  | {
+      kind:
+        | 'queue-add'
+        | 'queue-add-batch'
+        | 'media-create'
+        | 'media-complete'
+        | 'queue-clear'
+        | 'queue-clear-owned'
+        | 'queue-reorder'
+        | 'queue-remove'
+        | 'queue-mode-update';
+    }
+);
+
+// Only this mapping selects a private operation. A request body cannot override the intent.
+const writeOperations = {
+  'playback.play': { kind: 'command-create', intent: 'play' },
+  'playback.pause': { kind: 'command-create', intent: 'pause' },
+  'playback.next': { kind: 'command-create', intent: 'next' },
+  'playback.seek': { kind: 'command-create', intent: 'seek' },
+  'playback.playItem': { kind: 'command-create', intent: 'play_item' },
+  'playlists.select': { kind: 'command-create', intent: 'switch_playlist' },
+  'audio.setEffects': { kind: 'command-create', intent: 'set_effects' },
+  'queue.add': { kind: 'queue-add' },
+  'queue.addBatch': { kind: 'queue-add-batch' },
+  'queue.remove': { kind: 'queue-remove' },
+  'queue.clear': { kind: 'queue-clear' },
+  'queue.clearOwned': { kind: 'queue-clear-owned' },
+  'queue.reorder': { kind: 'queue-reorder' },
+  'queue.setMode': { kind: 'queue-mode-update' },
+  'media.beginUpload': { kind: 'media-create' },
+  'media.completeUpload': { kind: 'media-complete' },
+} as const satisfies Record<Action, { kind: ApiRoute['kind']; intent?: DeveloperCommand['type'] }>;
+
+const readViews = {
+  'room.get': 'room',
+  'playback.get': 'playback',
+  'audio.getEffects': 'effects',
+  'queue.getMode': 'queue-mode',
+  'queue.get': 'queue',
+  'playlists.get': 'playlists',
+} as const satisfies Record<
+  Exclude<ReadCommand, 'commands.get' | 'playlists.getQueue' | 'getCapabilities'>,
+  Projection
+>;
+
+function requiredMask(command: ProCommand): number {
+  const scopes: readonly Scope[] = isAction(command) ? actions[command] : reads[command].scopes;
+  return scopes.reduce((mask, scope) => mask | developerApiScopes[scope], 0);
 }
 
-type ApiRoute =
-  | (BaseApiRoute & { kind: 'read'; view: Projection; playlist?: number })
-  | (BaseApiRoute & { kind: 'command-status'; commandId: string })
-  | (BaseApiRoute & { kind: 'command-create' })
-  | (BaseApiRoute & { kind: 'queue-add' })
-  | (BaseApiRoute & { kind: 'queue-add-batch' })
-  | (BaseApiRoute & { kind: 'media-create' })
-  | (BaseApiRoute & { kind: 'media-complete'; assetId: string })
-  | (BaseApiRoute & { kind: 'queue-clear' })
-  | (BaseApiRoute & { kind: 'queue-clear-owned' })
-  | (BaseApiRoute & { kind: 'queue-reorder' })
-  | (BaseApiRoute & { kind: 'queue-remove'; queueItemId: string; playlist?: number })
-  | (BaseApiRoute & { kind: 'queue-mode-update' });
+function describePermissions(mask: number, readOnly: boolean) {
+  const commands = [...Object.keys(reads), ...Object.keys(actions)].filter((name) => {
+    if (!isAction(name) && !isRead(name)) return false;
+    if (readOnly && isAction(name)) return false;
+    const required = requiredMask(name);
+    return (mask & required) === required;
+  });
+  return { apiVersion: CONTROL_API_VERSION, commands };
+}
 
 function parseRoute(method: string, url: URL): ApiRoute | null {
-  if (method === 'GET') {
-    const readMatch = url.pathname.match(
-      /^\/v1\/rooms\/(0\d{5})(?:\/(playback|queue|effects|queue-mode))?$/,
-    );
-    const readRoomCode = readMatch?.[1];
-    const readView = readMatch?.[2] ?? 'room';
-    if (
-      typeof readRoomCode === 'string' &&
-      (readView === 'room' ||
-        readView === 'playback' ||
-        readView === 'queue' ||
-        readView === 'effects' ||
-        readView === 'queue-mode')
-    ) {
-      return {
-        kind: 'read',
-        roomCode: readRoomCode,
-        view: readView,
-        requiredScope:
-          readView === 'room'
-            ? SCOPE_ROOM_READ
-            : readView === 'playback'
-              ? SCOPE_PLAYBACK_READ
-              : readView === 'queue'
-                ? SCOPE_QUEUE_READ
-                : readView === 'effects'
-                  ? SCOPE_EFFECTS_READ
-                  : SCOPE_PLAYBACK_READ,
-      };
-    }
-    const playlistsMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/playlists$/);
-    const playlistsRoomCode = playlistsMatch?.[1];
-    if (typeof playlistsRoomCode === 'string') {
-      return {
-        kind: 'read',
-        roomCode: playlistsRoomCode,
-        view: 'playlists',
-        requiredScope: SCOPE_QUEUE_READ,
-      };
-    }
-    const playlistQueueMatch = url.pathname.match(
-      /^\/v1\/rooms\/(0\d{5})\/playlists\/([1-3])\/queue$/,
-    );
-    const playlistQueueRoomCode = playlistQueueMatch?.[1];
-    const playlistQueueNumber = Number(playlistQueueMatch?.[2]);
-    if (typeof playlistQueueRoomCode === 'string' && isPlaylistNumber(playlistQueueNumber)) {
-      return {
-        kind: 'read',
-        roomCode: playlistQueueRoomCode,
-        view: 'playlist-queue',
-        playlist: playlistQueueNumber,
-        requiredScope: SCOPE_QUEUE_READ,
-      };
-    }
-    const statusMatch = url.pathname.match(
-      /^\/v1\/rooms\/(0\d{5})\/commands\/(cmd_[A-Za-z0-9_-]{22})$/,
-    );
-    const statusRoomCode = statusMatch?.[1];
-    const commandId = statusMatch?.[2];
-    if (typeof statusRoomCode === 'string' && typeof commandId === 'string') {
-      return {
-        kind: 'command-status',
-        roomCode: statusRoomCode,
-        commandId,
-        // Status records are strictly key-bound by the PRO room service. A
-        // key must be able to poll its own effect command without also being
-        // granted unrelated playback control.
-        requiredScope: 0,
-      };
-    }
-    return null;
-  }
+  if (!url.pathname.startsWith(DEVELOPER_ROOMS_PREFIX)) return null;
+  const match = /^(0\d{5})(\/.*)?$/.exec(url.pathname.slice(DEVELOPER_ROOMS_PREFIX.length));
+  const roomCode = match?.[1];
+  if (!roomCode) return null;
+  const path = match[2] ?? '';
+  const base = (command: ProCommand) => ({
+    roomCode,
+    command,
+    requiredScope: requiredMask(command),
+  });
   if (method === 'POST') {
-    const createMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/commands$/);
-    const createRoomCode = createMatch?.[1];
-    if (typeof createRoomCode === 'string') {
-      return {
-        kind: 'command-create',
-        roomCode: createRoomCode,
-        // The command body selects playback:control or effects:control after
-        // strict parsing. Do not force effect-only credentials to inherit
-        // playback authority.
-        requiredScope: 0,
-      };
-    }
-    const queueItemMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/queue\/items$/);
-    const queueItemRoomCode = queueItemMatch?.[1];
-    if (typeof queueItemRoomCode === 'string') {
-      return {
-        kind: 'queue-add',
-        roomCode: queueItemRoomCode,
-        requiredScope: SCOPE_QUEUE_WRITE,
-      };
-    }
-    const queueBatchMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/queue\/items\/batch$/);
-    const queueBatchRoomCode = queueBatchMatch?.[1];
-    if (typeof queueBatchRoomCode === 'string') {
-      return {
-        kind: 'queue-add-batch',
-        roomCode: queueBatchRoomCode,
-        requiredScope: SCOPE_QUEUE_WRITE,
-      };
-    }
-    const completeMatch = url.pathname.match(
-      /^\/v1\/rooms\/(0\d{5})\/media\/uploads\/([A-Za-z0-9][A-Za-z0-9_-]{15,127})\/complete$/,
-    );
-    const completeRoomCode = completeMatch?.[1];
-    const assetId = completeMatch?.[2];
-    if (typeof completeRoomCode === 'string' && typeof assetId === 'string') {
-      return {
-        kind: 'media-complete',
-        roomCode: completeRoomCode,
-        assetId,
-        requiredScope: SCOPE_MEDIA_UPLOAD | SCOPE_QUEUE_WRITE,
-      };
-    }
-    const uploadMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/media\/uploads$/);
-    const uploadRoomCode = uploadMatch?.[1];
-    if (typeof uploadRoomCode === 'string') {
-      return {
-        kind: 'media-create',
-        roomCode: uploadRoomCode,
-        requiredScope: SCOPE_MEDIA_UPLOAD | SCOPE_QUEUE_WRITE,
-      };
-    }
-    return null;
+    const command = /^\/commands\/([a-z]+\.[a-zA-Z]+)$/.exec(path)?.[1];
+    if (!command || !isAction(command)) return null;
+    return { ...base(command), ...writeOperations[command] };
   }
-  if (method === 'DELETE') {
-    const clearMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/queue\/items$/);
-    const clearRoomCode = clearMatch?.[1];
-    if (typeof clearRoomCode === 'string') {
-      return {
-        kind: 'queue-clear',
-        roomCode: clearRoomCode,
-        requiredScope: SCOPE_QUEUE_WRITE,
-      };
-    }
-    const clearOwnedMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/queue\/items\/owned$/);
-    const clearOwnedRoomCode = clearOwnedMatch?.[1];
-    if (typeof clearOwnedRoomCode === 'string') {
-      return {
-        kind: 'queue-clear-owned',
-        roomCode: clearOwnedRoomCode,
-        requiredScope: SCOPE_QUEUE_WRITE,
-      };
-    }
-    const playlistRemoveMatch = url.pathname.match(
-      /^\/v1\/rooms\/(0\d{5})\/playlists\/([1-3])\/queue\/items\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i,
-    );
-    const playlistRemoveRoomCode = playlistRemoveMatch?.[1];
-    const playlistRemoveNumber = Number(playlistRemoveMatch?.[2]);
-    const playlistRemoveQueueItemId = playlistRemoveMatch?.[3];
-    if (
-      typeof playlistRemoveRoomCode === 'string' &&
-      isPlaylistNumber(playlistRemoveNumber) &&
-      typeof playlistRemoveQueueItemId === 'string'
-    ) {
-      return {
-        kind: 'queue-remove',
-        roomCode: playlistRemoveRoomCode,
-        queueItemId: playlistRemoveQueueItemId,
-        playlist: playlistRemoveNumber,
-        requiredScope: SCOPE_QUEUE_WRITE,
-      };
-    }
-    const removeMatch = url.pathname.match(
-      /^\/v1\/rooms\/(0\d{5})\/queue\/items\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i,
-    );
-    const removeRoomCode = removeMatch?.[1];
-    const queueItemId = removeMatch?.[2];
-    return typeof removeRoomCode === 'string' && typeof queueItemId === 'string'
-      ? {
-          kind: 'queue-remove',
-          roomCode: removeRoomCode,
-          queueItemId,
-          requiredScope: SCOPE_QUEUE_WRITE,
-        }
-      : null;
+  if (method !== 'GET') return null;
+  if (path === reads.getCapabilities.path)
+    return { ...base('getCapabilities'), kind: 'capabilities' };
+  for (const command of Object.keys(readViews) as (keyof typeof readViews)[]) {
+    if (path === reads[command].path)
+      return { ...base(command), kind: 'read', view: readViews[command] };
   }
-  if (method === 'PUT') {
-    const queueModeMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/queue-mode$/);
-    const queueModeRoomCode = queueModeMatch?.[1];
-    if (typeof queueModeRoomCode === 'string') {
-      return {
-        kind: 'queue-mode-update',
-        roomCode: queueModeRoomCode,
-        requiredScope: SCOPE_PLAYBACK_CONTROL,
-      };
-    }
-    const orderMatch = url.pathname.match(/^\/v1\/rooms\/(0\d{5})\/queue\/order$/);
-    const orderRoomCode = orderMatch?.[1];
-    return typeof orderRoomCode === 'string'
-      ? {
-          kind: 'queue-reorder',
-          roomCode: orderRoomCode,
-          requiredScope: SCOPE_QUEUE_WRITE,
-        }
-      : null;
-  }
-  return null;
+  const playlist = /^\/playlists\/([1-3])\/queue$/.exec(path)?.[1];
+  if (playlist)
+    return {
+      ...base('playlists.getQueue'),
+      kind: 'read',
+      view: 'playlist-queue',
+      playlist: Number(playlist),
+    };
+  const commandId = /^\/commands\/(cmd_[A-Za-z0-9_-]{22})$/.exec(path)?.[1];
+  // Polls are key-bound by the PRO room, including for effects-only credentials.
+  return commandId ? { ...base('commands.get'), kind: 'command-status', commandId } : null;
 }
 
 type RateOperation =
@@ -2049,7 +1912,7 @@ async function ingressLimit(
   const secret = String(env.MXQR_DEVELOPER_API_RATE_SECRET || '');
   if (secret.length < 32) return null;
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  const ipHash = await hmacBase64Url(secret, `developer-api-ingress:v1\u0000${ip}`);
+  const ipHash = await hmacBase64Url(secret, `${INGRESS_PURPOSE}\u0000${ip}`);
   return callLimiter(env, `ingress:${ipHash}`, 'ingress-read');
 }
 
@@ -2150,14 +2013,13 @@ async function facadeRead(
   env: DeveloperApiEnvPort,
   route: Extract<ApiRoute, { kind: 'read' }>,
   principal: DeveloperApiPrincipal,
-  effectsVersion: number,
 ): Promise<FacadeCallResult> {
   const facade = env.DEVELOPER_API_FACADE;
   if (!isFetcher(facade)) return { configurationError: true };
   try {
     const outcome = await fetchJsonLimited(
       () =>
-        facade.fetch('https://developer-api-facade.internal/internal/v1/read', {
+        facade.fetch('https://developer-api-facade.internal' + facadeRoutes.read, {
           method: 'POST',
           headers: facadeGenerationHeaders(principal.roomGeneration),
           body: JSON.stringify({
@@ -2165,7 +2027,7 @@ async function facadeRead(
             ...facadeAuthorityBody(principal.roomGeneration, principal.developerAuthorityEpoch),
             keyId: principal.keyId,
             projection: route.view,
-            ...(route.view === 'effects' ? { effectsVersion } : {}),
+            ...(route.view === 'effects' ? { effectsVersion: projectionSchema.effects } : {}),
             ...(route.playlist === undefined ? {} : { playlist: route.playlist }),
           }),
         }),
@@ -2367,6 +2229,16 @@ function auditWriteBestEffort(
   context.waitUntil(audit);
 }
 
+// Translate only validated service responses. Upload request headers must stay byte-for-byte intact.
+function publicData(payload: JsonRecord): JsonRecord {
+  const { schemaVersion: _internal, ...data } = payload;
+  if (isRecord(data.asset)) {
+    const { version: _storage, ...asset } = data.asset;
+    data.asset = asset;
+  }
+  return data;
+}
+
 async function etagFor(view: Projection, payload: JsonRecord): Promise<string> {
   const digest = new Uint8Array(
     await crypto.subtle.digest('SHA-256', encoder.encode(JSON.stringify(payload))),
@@ -2437,45 +2309,23 @@ async function handleApiRequest(
     return errorResponse('NOT_FOUND', 404, requestId);
   }
   const route = parseRoute(request.method, url);
-  if (!route) return errorResponse('NOT_FOUND', 404, requestId);
-  const effectsVersionHeader = request.headers.get('x-mxqr-effects-version');
-  if (effectsVersionHeader !== null && (route.kind !== 'read' || route.view !== 'effects')) {
-    return errorResponse('INVALID_REQUEST', 400, requestId);
+  if (!route) {
+    return errorResponse(
+      'NOT_FOUND',
+      404,
+      requestId,
+      url.pathname.startsWith('/v1/rooms/') ? { migration: 'roomPath' } : {},
+    );
   }
-  const effectsVersion =
-    route.kind === 'read' && route.view === 'effects'
-      ? effectsVersionHeader === '2'
-        ? 2
-        : null
-      : 1;
-  if (effectsVersion === null) {
-    return errorResponse('INVALID_REQUEST', 400, requestId);
-  }
-  const writeRoute = [
-    'command-create',
-    'queue-mode-update',
-    'queue-add',
-    'queue-add-batch',
-    'queue-clear',
-    'queue-clear-owned',
-    'queue-remove',
-    'queue-reorder',
-    'media-create',
-    'media-complete',
-  ].includes(route.kind);
-  if (writeRoute && mode === 'read-only') {
+  const version = request.headers.get(apiVersionHeader.name) ?? apiVersionHeader.defaultValue;
+  if (version !== apiVersionHeader.value)
+    return errorResponse('UNSUPPORTED_API_VERSION', 400, requestId);
+  // V2 always serves the full effects projection.
+  if (request.headers.has('x-mxqr-effects-version'))
+    return errorResponse('INVALID_REQUEST', 400, requestId, { migration: 'effectsHeader' });
+  if (request.method === 'POST' && mode === 'read-only')
     return errorResponse('NOT_FOUND', 404, requestId);
-  }
   if (request.method === 'GET' && request.body) return errorResponse('NOT_FOUND', 404, requestId);
-  if (
-    (route.kind === 'queue-clear' ||
-      route.kind === 'queue-clear-owned' ||
-      route.kind === 'queue-remove' ||
-      route.kind === 'media-complete') &&
-    (await hasNonEmptyRequestBody(request))
-  ) {
-    return errorResponse('INVALID_REQUEST', 400, requestId);
-  }
 
   const ingress = await ingressLimit(request, env);
   if (!ingress) return errorResponse('API_NOT_CONFIGURED', 503, requestId, { retryable: true });
@@ -2515,12 +2365,11 @@ async function handleApiRequest(
             ? await authenticatedMediaUploadCompleteLimit(env, principal)
             : await authenticatedReadLimit(env, principal);
   if (!limiter) return errorResponse('BACKEND_UNAVAILABLE', 503, requestId, { retryable: true });
-  const limiterHeaders = rateHeaders(limiter);
   if (!limiter.allowed) {
     return errorResponse('RATE_LIMITED', 429, requestId, {
       retryable: true,
       headers: {
-        ...limiterHeaders,
+        ...rateHeaders(limiter),
         'retry-after': String(Math.max(1, limiter.retryAfterSeconds)),
       },
     });
@@ -2533,17 +2382,25 @@ async function handleApiRequest(
     return errorResponse('FORBIDDEN', 403, requestId);
   }
 
-  if (
-    route.kind === 'queue-add' ||
-    route.kind === 'queue-mode-update' ||
-    route.kind === 'queue-add-batch' ||
-    route.kind === 'queue-clear' ||
-    route.kind === 'queue-clear-owned' ||
-    route.kind === 'queue-remove' ||
-    route.kind === 'queue-reorder' ||
-    route.kind === 'media-create' ||
-    route.kind === 'media-complete'
-  ) {
+  const successHeaders = {
+    ...rateHeaders(limiter),
+    [apiVersionHeader.name]: version,
+    vary: apiVersionHeader.name,
+  };
+  const success = (data: JsonRecord) => ({
+    ok: true,
+    command: route.command,
+    data: publicData(data),
+  });
+  if (route.kind === 'capabilities') {
+    return jsonResponse(
+      success(describePermissions(principal.scopeMask, mode === 'read-only')),
+      200,
+      requestId,
+      successHeaders,
+    );
+  }
+  if (route.kind !== 'read' && route.kind !== 'command-status' && route.kind !== 'command-create') {
     const rawIdempotencyKey = request.headers.get('idempotency-key');
     if (rawIdempotencyKey === null || rawIdempotencyKey.length === 0) {
       return errorResponse('IDEMPOTENCY_KEY_REQUIRED', 400, requestId);
@@ -2551,6 +2408,11 @@ async function handleApiRequest(
     const idempotencyKey = readIdempotencyKey(request);
     if (!idempotencyKey) return errorResponse('INVALID_REQUEST', 400, requestId);
 
+    if (route.kind === 'queue-clear' || route.kind === 'queue-clear-owned') {
+      const params = await readRequestJsonLimited(request, COMMAND_REQUEST_MAX_BYTES);
+      if (!hasExactKeys(params, ['confirm']) || params.confirm !== true)
+        return errorResponse('INVALID_REQUEST', 400, requestId);
+    }
     let path: string;
     let body: JsonRecord;
     let expectedStatus: number;
@@ -2561,7 +2423,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, COMMAND_REQUEST_MAX_BYTES),
       );
       if (!queueMode) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue-mode/update';
+      path = facadeRoutes.queue.updateMode;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2576,7 +2438,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
       if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2592,7 +2454,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
       if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2604,7 +2466,7 @@ async function handleApiRequest(
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
       auditAction = 'queue.add_youtube_batch';
     } else if (route.kind === 'queue-clear') {
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2615,7 +2477,7 @@ async function handleApiRequest(
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
       auditAction = 'queue.clear';
     } else if (route.kind === 'queue-clear-owned') {
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2626,19 +2488,27 @@ async function handleApiRequest(
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
       auditAction = 'queue.clear_owned';
     } else if (route.kind === 'queue-remove') {
-      path = '/internal/v1/queue/mutate';
+      const params = await readRequestJsonLimited(request, COMMAND_REQUEST_MAX_BYTES);
+      if (
+        !hasExactKeys(params, ['queueItemId'], ['playlist']) ||
+        typeof params.queueItemId !== 'string' ||
+        !QUEUE_ITEM_UUID_RE.test(params.queueItemId) ||
+        (params.playlist !== undefined && !isPlaylistNumber(params.playlist))
+      )
+        return errorResponse('INVALID_REQUEST', 400, requestId);
+      path = facadeRoutes.queue.mutate;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
         idempotencyKey,
         mutation: {
           type: 'remove',
-          queueItemId: route.queueItemId,
-          ...(route.playlist === undefined ? {} : { playlist: route.playlist }),
+          queueItemId: params.queueItemId,
+          ...(params.playlist === undefined ? {} : { playlist: params.playlist }),
         },
       };
       expectedStatus = 200;
-      const removalPlaylist = route.playlist;
+      const removalPlaylist = params.playlist;
       // A removal from a named playlist answers with that playlist's queue.
       validator =
         removalPlaylist === undefined
@@ -2653,7 +2523,7 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, QUEUE_MUTATION_REQUEST_MAX_BYTES),
       );
       if (!mutation) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/queue/mutate';
+      path = facadeRoutes.queue.mutate;
       body = { keyId: principal.keyId, roomCode: route.roomCode, idempotencyKey, mutation };
       expectedStatus = 200;
       validator = (value, roomCode) => validateFacadePayload(value, 'queue', roomCode);
@@ -2663,24 +2533,31 @@ async function handleApiRequest(
         await readRequestJsonLimited(request, MEDIA_UPLOAD_REQUEST_MAX_BYTES),
       );
       if (!media) return errorResponse('INVALID_REQUEST', 400, requestId);
-      path = '/internal/v1/media/uploads/create';
+      path = facadeRoutes.media.reserve;
       body = { keyId: principal.keyId, roomCode: route.roomCode, idempotencyKey, media };
       expectedStatus = 201;
       validator = (value, roomCode) =>
         validateUploadPayload(value, roomCode, principal.roomGeneration, media);
       auditAction = 'media.upload.reserve';
     } else {
-      path = '/internal/v1/media/uploads/complete';
+      const params = await readRequestJsonLimited(request, COMMAND_REQUEST_MAX_BYTES);
+      if (
+        !hasExactKeys(params, ['assetId']) ||
+        typeof params.assetId !== 'string' ||
+        !ASSET_ID_RE.test(params.assetId)
+      )
+        return errorResponse('INVALID_REQUEST', 400, requestId);
+      const assetId = params.assetId;
+      path = facadeRoutes.media.complete;
       body = {
         keyId: principal.keyId,
         roomCode: route.roomCode,
         actorName: principal.label,
         idempotencyKey,
-        assetId: route.assetId,
+        assetId,
       };
       expectedStatus = 201;
-      validator = (value, roomCode) =>
-        validateUploadCompletionPayload(value, roomCode, route.assetId);
+      validator = (value, roomCode) => validateUploadCompletionPayload(value, roomCode, assetId);
       auditAction = 'media.upload.complete';
     }
 
@@ -2756,7 +2633,7 @@ async function handleApiRequest(
       expectedStatus,
       auditAtMs,
     );
-    return jsonResponse(facade.payload, expectedStatus, requestId, limiterHeaders);
+    return jsonResponse(success(facade.payload), expectedStatus, requestId, successHeaders);
   }
 
   if (route.kind === 'command-create') {
@@ -2767,9 +2644,10 @@ async function handleApiRequest(
     if (!IDEMPOTENCY_KEY_RE.test(idempotencyKey)) {
       return errorResponse('INVALID_REQUEST', 400, requestId);
     }
-    const command = parseDeveloperCommand(
-      await readRequestJsonLimited(request, COMMAND_REQUEST_MAX_BYTES),
-    );
+    const params = await readRequestJsonLimited(request, COMMAND_REQUEST_MAX_BYTES);
+    if (!isRecord(params) || Object.prototype.hasOwnProperty.call(params, 'type'))
+      return errorResponse('INVALID_REQUEST', 400, requestId);
+    const command = parseDeveloperCommand({ ...params, type: route.intent });
     if (!command) return errorResponse('INVALID_REQUEST', 400, requestId);
     const commandScope =
       command.type === 'set_effects' ? SCOPE_EFFECTS_CONTROL : SCOPE_PLAYBACK_CONTROL;
@@ -2778,7 +2656,7 @@ async function handleApiRequest(
     }
     const facade = await facadeCommand(
       env,
-      '/internal/v1/commands/create',
+      facadeRoutes.commands.create,
       {
         keyId: principal.keyId,
         roomCode: route.roomCode,
@@ -2818,9 +2696,8 @@ async function handleApiRequest(
         retryable: facade.status === 429 || facade.status === 503,
       });
     }
-    const invalidCommandResponse =
-      !facade.backendError && (facade.invalidResponse || facade.status !== 202);
-    if (facade.backendError || invalidCommandResponse) {
+    if (facade.backendError || facade.invalidResponse || facade.status !== 202 || !facade.payload) {
+      const invalidCommandResponse = !facade.backendError;
       auditCommandBestEffort(
         env,
         context,
@@ -2848,13 +2725,13 @@ async function handleApiRequest(
       202,
       auditAtMs,
     );
-    return jsonResponse(facade.payload, 202, requestId, limiterHeaders);
+    return jsonResponse(success(facade.payload), 202, requestId, successHeaders);
   }
 
   if (route.kind === 'command-status') {
     const facade = await facadeCommand(
       env,
-      '/internal/v1/commands/status',
+      facadeRoutes.commands.status,
       { roomCode: route.roomCode, keyId: principal.keyId, commandId: route.commandId },
       route.roomCode,
       principal.roomGeneration,
@@ -2868,7 +2745,7 @@ async function handleApiRequest(
         retryable: facade.status === 429 || facade.status === 503,
       });
     }
-    if (facade.backendError || facade.invalidResponse || facade.status !== 200) {
+    if (facade.backendError || facade.invalidResponse || facade.status !== 200 || !facade.payload) {
       return errorResponse(
         facade.invalidResponse ? 'INTERNAL_RESPONSE_INVALID' : 'BACKEND_UNAVAILABLE',
         503,
@@ -2876,10 +2753,16 @@ async function handleApiRequest(
         { retryable: true },
       );
     }
-    return jsonResponse(facade.payload, 200, requestId, limiterHeaders, 'private, no-cache');
+    return jsonResponse(
+      success(facade.payload),
+      200,
+      requestId,
+      successHeaders,
+      'private, no-cache',
+    );
   }
 
-  const facade = await facadeRead(env, route, principal, effectsVersion);
+  const facade = await facadeRead(env, route, principal);
   if (facade.configurationError) {
     return errorResponse('API_NOT_CONFIGURED', 503, requestId, { retryable: true });
   }
@@ -2894,9 +2777,8 @@ async function handleApiRequest(
     return errorResponse('INTERNAL_RESPONSE_INVALID', 503, requestId, { retryable: true });
   }
 
-  const etag = await etagFor(route.view, facade.payload);
-  const representationHeaders: HeaderRecord =
-    route.view === 'effects' ? { vary: 'X-MXQR-Effects-Version' } : {};
+  const payload = success(facade.payload);
+  const etag = await etagFor(route.view, payload);
   const ifNoneMatch = request.headers.get('if-none-match');
   if (ifNoneMatch !== null && encoder.encode(ifNoneMatch).byteLength > ETAG_HEADER_MAX_BYTES) {
     return errorResponse('NOT_FOUND', 404, requestId);
@@ -2904,17 +2786,16 @@ async function handleApiRequest(
   const versionHeaders = dataPlaneVersionHeaders(env, facade.facadeWorkerVersionId);
   if (ifNoneMatch !== null && ifNoneMatchMatches(ifNoneMatch, etag)) {
     return emptyResponse(304, requestId, {
-      ...limiterHeaders,
-      ...representationHeaders,
+      ...successHeaders,
       ...versionHeaders,
       etag,
     });
   }
   return jsonResponse(
-    facade.payload,
+    payload,
     200,
     requestId,
-    { ...limiterHeaders, ...representationHeaders, ...versionHeaders, etag },
+    { ...successHeaders, ...versionHeaders, etag },
     'private, no-cache',
   );
 }
@@ -3135,7 +3016,7 @@ export class DeveloperApiRateLimiter {
 
   private async handleFetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/internal/admin/v1/decommission') {
+    if (url.pathname === roomServiceRoutes.decommission) {
       const value = await readRequestJsonLimited(request, 1024);
       const generation = exactInternalRoomGeneration(request, value);
       if (

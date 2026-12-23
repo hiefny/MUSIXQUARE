@@ -13,9 +13,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
 @layer base {
   :root {
-    /* Button faces move by about 0.03 OKLCH lightness from rest. Press uses
-       the hover color and each control's existing scale and timing.
-       Translucent pairs are calibrated over their own panel. */
+    /* Press shares the hover color. Keep the same scale at every breakpoint. */
+    --press-scale: 0.98;
     /* Palette - Deep & Clean & Flat */
     --bg: #121212;
     --surface-1: #1a1a1a;
@@ -57,48 +56,57 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --play-fab-bg-idle: rgba(238, 238, 238, 0.9);
     --play-fab-bg-active: var(--play-fab-bg-press);
     --play-fab-bg-disabled: rgba(238, 238, 238, 0.2);
+    /* Vite resolves mx-hover(face, ...backdrops) in OKLCH at build time.
+       Aliases let pressed controls reuse the result in every palette. */
+    --switch-on: rgba(var(--primary-rgb), 0.18);
+    --accent-action: rgba(0, 122, 255, 0.08);
+    --warning-tint: rgba(245, 158, 11, 0.08);
+    --diagnostics-panel: rgba(0, 0, 0, 0.88);
+    --diagnostics-action: rgba(255, 255, 255, 0.1);
+    --google-button: #ffffff;
     --control-active: rgba(var(--primary-rgb), 0.13);
     --control-danger: rgba(255, 59, 48, 0.09);
-    --control-danger-hover: rgba(255, 59, 48, 0.16);
+    --control-danger-hover: mx-hover(--control-danger, --surface-1);
     /* The leave-session and stop-sharing pills at rest, on hover and on
        press: each pair is calibrated over the canvas in its theme. */
     --control-danger-pill: rgba(255, 59, 48, 0.08);
-    --control-danger-pill-hover: rgba(255, 59, 48, 0.141);
+    --control-danger-pill-hover: mx-hover(--control-danger-pill, --bg);
     --control-danger-pill-press: var(--control-danger-pill-hover);
     --control-danger-dialog: rgba(239, 68, 68, 0.1);
-    --control-danger-dialog-hover: rgba(239, 68, 68, 0.173);
+    --control-danger-dialog-hover: mx-hover(--control-danger-dialog, --glass-bg);
     --control-danger-dialog-press: var(--control-danger-dialog-hover);
-    --surface-2-hover: #272727;
+    --surface-2-hover: mx-hover(--surface-2);
     --surface-2-press: var(--surface-2-hover);
-    --surface-3-hover: #484848;
+    --surface-3-hover: mx-hover(--surface-3);
     --surface-3-press: var(--surface-3-hover);
     --play-action-surface-hover: var(--surface-2-hover);
     --play-action-surface-press: var(--play-action-surface-hover);
-    --primary-filled-hover: #458cff;
+    --primary-filled-hover: mx-hover(--primary-filled);
     --primary-filled-press: var(--primary-filled-hover);
-    --primary-hover: #458cff;
+    --primary-hover: mx-hover(--primary);
     --primary-press: var(--primary-hover);
-    --danger-filled-hover: #fa4f4d;
+    --danger-filled-hover: mx-hover(--danger-filled);
     --danger-filled-press: var(--danger-filled-hover);
-    --youtube-filled-hover: #ff3f49;
+    --youtube-filled-hover: mx-hover(--youtube-filled);
     --youtube-filled-press: var(--youtube-filled-hover);
-    --inverse-fill-hover: #f8f8f8;
+    --inverse-fill-hover: mx-hover(--text-main);
     --inverse-fill-press: var(--inverse-fill-hover);
-    --setup-tile-hover: #232323;
+    --setup-tile: #1c1c1c;
+    --setup-tile-hover: mx-hover(--setup-tile);
     --setup-tile-press: var(--setup-tile-hover);
     --control-danger-press: var(--control-danger-hover);
-    --control-active-hover: rgba(var(--primary-rgb), 0.196);
+    --control-active-hover: mx-hover(--control-active, --bg, --surface-1);
     --control-active-press: var(--control-active-hover);
-    --accent-action-hover: rgba(0, 122, 255, 0.149);
+    --accent-action-hover: mx-hover(--accent-action, --bg);
     --accent-action-press: var(--accent-action-hover);
-    --warning-tint-hover: rgba(245, 158, 11, 0.122);
+    --warning-tint-hover: mx-hover(--warning-tint, --bg);
     --warning-tint-press: var(--warning-tint-hover);
-    --play-fab-bg-hover: rgba(238, 238, 238, 0.944);
+    --play-fab-bg-hover: mx-hover(--play-fab-bg-idle, --bg);
     --play-fab-bg-press: var(--play-fab-bg-hover);
-    --switch-on-hover: rgba(var(--primary-rgb), 0.239);
+    --switch-on-hover: mx-hover(--switch-on, --bg);
     --switch-on-press: var(--switch-on-hover);
-    --google-button-hover: #f5f5f5;
-    --diagnostics-action-hover: rgba(255, 255, 255, 0.125);
+    --google-button-hover: mx-hover(--google-button);
+    --diagnostics-action-hover: mx-hover(--diagnostics-action, --diagnostics-panel);
     --google-button-press: var(--google-button-hover);
     --diagnostics-action-press: var(--diagnostics-action-hover);
 
@@ -281,14 +289,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      body, consume the inherited values instead of shadowing them. */
   html[data-theme='light'] {
     /* Palette - Light & Sleek */
-    --bg: #f8f9fa;
-    /* Soft dynamic background */
+    --bg: #fafafb;
+    --shadow-header: 0 1px 3px rgb(21 31 48 / 2.4%), 0 4px 14px rgb(21 31 48 / 2.4%);
+    --shadow-nav: 0 -1px 3px rgb(21 31 48 / 2.4%), 0 -4px 14px rgb(21 31 48 / 2.4%);
+    --shadow-panel: 0 0 3px rgb(21 31 48 / 3%), 0 0 18px rgb(21 31 48 / 4.2%);
+    --shadow-card: 0 1px 3px rgb(21 31 48 / 3%), 0 3px 12px rgb(21 31 48 / 3%);
+    --shadow-dialog: drop-shadow(0 3px 12px rgb(21 31 48 / 5.4%));
+    --shadow-speaker: drop-shadow(0 1px 2px rgb(21 31 48 / 4.2%));
+    /* Header, navigation and cards */
     --surface-1: #ffffff;
-    /* Pure white for depth */
-    --surface-2: #eff1f3;
-    /* Header/Nav/Cards */
-    --surface-3: #b7b9bb;
+    /* Inputs and neutral buttons */
+    --surface-2: #f0f0f2;
     /* Interactions */
+    --surface-3: #b9b9bb;
     --play-action-surface: var(--surface-1);
     /* White keeps available play actions from reading like disabled controls. */
     --ob-icon-circle-bg: var(--surface-2);
@@ -310,9 +323,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --play-fab-bg-idle: rgba(48, 53, 64, 0.9);
     --play-fab-bg-active: var(--play-fab-bg-press);
     --play-fab-bg-disabled: rgba(48, 53, 64, 0.2);
+    --google-button: #131314;
     --control-active: rgba(var(--primary-rgb), 0.11);
     --control-danger: rgba(255, 59, 48, 0.075);
-    --control-danger-hover: rgba(255, 59, 48, 0.149);
+    --control-danger-hover: mx-hover(--control-danger, --surface-1);
     --warning-foreground: #6b4100;
 
     --glass-bg: var(--surface-1);
@@ -325,24 +339,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --scrollbar-thumb: rgba(0, 0, 0, 0.2);
     --scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
     --scrollbar-thumb-active: rgba(0, 0, 0, 0.6);
-    --surface-2-hover: #e5e7e9;
-    --surface-3-hover: #adb0b2;
-    --play-action-surface-hover: #f5f5f5;
-    --primary-filled-hover: #3278ec;
-    --primary-hover: #3278ec;
-    --danger-filled-hover: #e4383b;
-    --youtube-filled-hover: #ef002f;
-    --inverse-fill-hover: #292d38;
-    --setup-tile-hover: #e8e9eb;
-    --control-danger-pill-hover: rgba(255, 59, 48, 0.151);
-    --control-danger-dialog-hover: rgba(239, 68, 68, 0.169);
-    --control-active-hover: rgba(var(--primary-rgb), 0.192);
-    --accent-action-hover: rgba(0, 122, 255, 0.148);
-    --warning-tint-hover: rgba(245, 158, 11, 0.208);
-    --play-fab-bg-hover: rgba(48, 53, 64, 0.941);
-    --switch-on-hover: rgba(var(--primary-rgb), 0.259);
-    --google-button-hover: #0b0b0c;
-    --diagnostics-action-hover: rgba(255, 255, 255, 0.065);
+    --surface-2-hover: mx-hover(--surface-2);
+    --surface-3-hover: mx-hover(--surface-3);
+    --play-action-surface-hover: mx-hover(--play-action-surface);
+    --primary-filled-hover: mx-hover(--primary-filled);
+    --primary-hover: mx-hover(--primary);
+    --danger-filled-hover: mx-hover(--danger-filled);
+    --youtube-filled-hover: mx-hover(--youtube-filled);
+    --inverse-fill-hover: mx-hover(--text-main);
+    --setup-tile: #f3f3f4;
+    --setup-tile-hover: mx-hover(--setup-tile);
+    --control-danger-pill-hover: mx-hover(--control-danger-pill, --bg);
+    --control-danger-dialog-hover: mx-hover(--control-danger-dialog, --glass-bg);
+    --control-active-hover: mx-hover(--control-active, --bg, --surface-1);
+    --accent-action-hover: mx-hover(--accent-action, --bg);
+    --warning-tint-hover: mx-hover(--warning-tint, --bg);
+    --play-fab-bg-hover: mx-hover(--play-fab-bg-idle, --bg);
+    --switch-on-hover: mx-hover(--switch-on, --bg);
+    --google-button-hover: mx-hover(--google-button);
+    --diagnostics-action-hover: mx-hover(--diagnostics-action, --diagnostics-panel);
   }
 
   /* Once an external file drag reaches the app, keep cross-origin media
@@ -560,7 +575,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .clearable-editor-button:active svg {
-    transform: scale(0.9);
+    transform: scale(var(--press-scale));
   }
 
   :where(html[data-hover-pointer]) .clearable-editor-button:hover {
@@ -1356,7 +1371,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .volume-icon-button:active {
-    transform: scale(0.94);
+    transform: scale(var(--press-scale));
   }
 
   .volume-icon-button .volume-icon {
@@ -1593,7 +1608,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .setup-language-button:active {
-    transform: scale(0.98);
+    transform: scale(var(--press-scale));
   }
 
   .setup-greeting-text {
@@ -1809,7 +1824,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* The header badge hovers and presses on --surface-3 while it is grey
      (signed out); blue, it keeps its fill. Either way a press shrinks it
-     like the other small pills (0.94). */
+     like the other small pills. */
   :where(html[data-hover-pointer])
     #role-badge:not(.account-authenticated):not(.pro-equal):not(:disabled):not(
       [aria-disabled='true']
@@ -1824,7 +1839,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   #role-badge:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.94);
+    transform: scale(var(--press-scale));
   }
 
   :where(html[data-hover-pointer])
@@ -1985,7 +2000,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-switch-button:active {
-    transform: scale(0.98);
+    transform: scale(var(--press-scale));
   }
 
   .playlist-switch-button svg {
@@ -2159,7 +2174,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .tab-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.9);
+    transform: scale(var(--press-scale));
     background: transparent;
   }
 
@@ -2789,7 +2804,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     padding: 8px;
     opacity: 0.8;
-    transition: opacity 0.2s;
+    transition: opacity 0.2s, transform 0.12s ease;
     border-radius: var(--radius-pill);
   }
 
@@ -2834,7 +2849,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):active {
     background: var(--play-fab-bg-active);
-    transform: scale(0.92);
+    transform: scale(var(--press-scale));
   }
 
   /* aria-disabled preserves the click that explains why playback cannot
@@ -3518,7 +3533,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: color 0.2s ease;
+    transition: color 0.2s ease, transform 0.12s ease;
     color: var(--text-muted);
     background: transparent;
     border: none;
@@ -3703,7 +3718,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
     transition:
       opacity 0.15s,
-      color 0.15s;
+      color 0.15s,
+      transform 0.12s ease;
     color: var(--text-muted);
     padding: 0;
   }
@@ -4122,7 +4138,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-selection-action:active {
-    scale: 0.94;
+    scale: var(--press-scale);
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .playlist-selection-action:focus-visible {
@@ -4176,8 +4192,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
-  /* The grey Cancel circle hovers and presses on --surface-3, with the
-     bar's own 0.94 press. */
+  /* The grey Cancel circle hovers and presses on --surface-3. */
   :where(html[data-hover-pointer])
     .playlist-selection-cancel:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -4263,7 +4278,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .room-password-toggle.active {
-    background: rgba(var(--primary-rgb), 0.18);
+    background: var(--switch-on);
   }
 
   html[dir='rtl'] .room-password-toggle {
@@ -4397,7 +4412,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .room-password-refresh:not(:disabled):not([aria-disabled='true']):active {
-    transform: scale(0.95);
+    transform: scale(var(--press-scale));
   }
 
   @media (max-width: 420px) {
@@ -4796,7 +4811,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--surface-2-hover);
   }
 
-  /* A press shrinks each usable chip to 0.97 and uses its matching
+  /* A press shrinks each usable chip and uses its matching
      hover color. Selected chips keep the blue tint family. */
   #tab-settings
     .ch-opt:not(.active):not(.selected):not(:disabled):not([aria-disabled='true']):not(
@@ -4812,7 +4827,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #tab-settings .ch-opt:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
   #demo-overlay
     .ch-opt.demo-choice:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   /* A locked group (effects only room admins may change) shows no hover and
@@ -5154,7 +5169,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .administrator-action-button:active {
-    transform: scale(0.94);
+    transform: scale(var(--press-scale));
   }
 
   .d-op-btn {
@@ -5209,7 +5224,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: none;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: color 0.15s;
+    transition: color 0.15s, transform 0.12s ease;
     color: var(--text-muted);
     padding: 0;
   }
@@ -5277,7 +5292,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 24px;
     border: none;
     border-radius: var(--radius-pill);
-    background: rgba(0, 122, 255, 0.08);
+    background: var(--accent-action);
     color: #007aff;
     font-size: var(--button-label-size);
     font-weight: var(--font-weight-label);
@@ -5296,7 +5311,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .accent-action-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--accent-action-press);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   .accent-action-btn svg {
@@ -5353,7 +5368,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .leave-session-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--control-danger-pill-press);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   .leave-session-btn svg {
@@ -5461,7 +5476,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .btn-copy-invite-link:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--surface-2-press);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   /* While the room reconnects (aria-disabled) the button keeps its size. */
@@ -5472,7 +5487,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .btn-copy-invite-link[data-mode='recover'],
   .btn-copy-invite-link[data-mode='recovering'] {
     border: none;
-    background: rgba(245, 158, 11, 0.08);
+    background: var(--warning-tint);
     color: var(--warning-foreground);
     box-shadow: none;
   }
@@ -5734,7 +5749,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .nav-item:active svg {
-    transform: scale(0.9);
+    transform: scale(var(--press-scale));
   }
 
   /* Dark mode adaptive colors */
@@ -6246,7 +6261,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .account-dialog-title-edit:not(:disabled):active {
-    transform: scale(0.98);
+    transform: scale(var(--press-scale));
   }
 
   .account-dialog-title-edit:disabled {
@@ -6381,7 +6396,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     gap: 10px;
     border: 0;
     border-radius: var(--radius-pill);
-    background: #ffffff;
+    background: var(--google-button);
     box-shadow: none;
     color: #1f1f1f;
     font-family: 'Google Sans', Arial, sans-serif;
@@ -6401,7 +6416,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   html[data-theme='light'] .account-google-button {
-    background: #131314;
+    background: var(--google-button);
     color: #e3e3e3;
   }
 
@@ -6413,7 +6428,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .account-google-button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.98);
+    transform: scale(var(--press-scale));
     background: var(--google-button-press);
   }
 
@@ -6684,7 +6699,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       0.2px calc(100% - 29px),
       0 calc(100% - var(--dialog-squircle-corner))
     );
-    filter: drop-shadow(0 20px 48px rgba(0, 0, 0, 0.32));
+    filter: var(--shadow-dialog, drop-shadow(0 20px 48px rgba(0, 0, 0, 0.32)));
     overflow: hidden;
     animation: modalSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
     display: flex;
@@ -7371,7 +7386,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-appearance: none;
     transition:
       background-color 0.18s ease,
-      color 0.18s ease;
+      color 0.18s ease,
+      transform 0.12s ease;
   }
 
   :where(html[data-hover-pointer]) .language-option:hover {
@@ -7600,7 +7616,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .dialog-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   /* A primary action that leaves the session (dialog.ts tone 'danger': the
@@ -7659,7 +7675,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .dialog-secondary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
     box-shadow: none;
     background: var(--surface-2-press);
     border-color: var(--surface-2-press);
@@ -8032,7 +8048,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .ob-nav-arrow:active {
-    transform: scale(0.9);
+    transform: scale(var(--press-scale));
   }
 
   /* Hide carousel arrows on mobile — swipe is enough */
@@ -8106,7 +8122,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .btn-ob-icon:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--surface-2-press);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   .btn-ob-icon svg {
@@ -8359,7 +8375,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     place-items: center;
     padding: 22px;
     border: 0;
-    background: color-mix(in srgb, var(--surface-2) 76%, transparent);
+    background: var(--setup-tile);
     color: var(--text-main);
     cursor: pointer;
     transition:
@@ -8416,7 +8432,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .setup-qr-scan-button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.98);
+    transform: scale(var(--press-scale));
     background: var(--setup-tile-press);
   }
 
@@ -8517,7 +8533,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   #setup-role-grid
     .ch-opt:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   #setup-role-grid .ch-opt.selected {
@@ -8647,9 +8663,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #media-source-overlay .setup-slot-list {
     flex: 0 1 auto;
     min-height: 0;
-    /* The choices are their own scrollport on short viewports. Keep enough
-       inset for the first row's hover lift/shadow and keyboard focus ring so
-       neither is clipped by the scrollport edge. */
+    /* Leave room for the outer rows' shadows and keyboard focus rings in
+       this scrollport. The choices stay centered on hover and press. */
     padding-block: 6px;
     scroll-padding-block: 6px;
     overflow-y: auto;
@@ -8662,7 +8677,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .btn-ob-primary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
   .btn-ob-secondary:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   :where(html[data-hover-pointer])
@@ -9348,7 +9363,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-send-btn:active {
-    transform: scale(0.92);
+    transform: scale(var(--press-scale));
     opacity: 0.8;
   }
 
@@ -9410,7 +9425,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--play-action-surface-press);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   .chat-preview-left {
@@ -9523,7 +9538,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   [data-theme='light'] .chat-drawer {
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--shadow-nav, 0 -8px 32px rgba(0, 0, 0, 0.08));
     /* Softer shadow in light mode */
   }
 
@@ -9677,6 +9692,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     background: transparent;
     cursor: pointer;
+    transition: transform 0.12s ease;
   }
 
   html[dir='rtl'] .chat-pinned-notice-dismiss {
@@ -9823,7 +9839,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-scroll-down-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: translate(-50%, 0) scale(0.92);
+    transform: translate(-50%, 0) scale(var(--press-scale));
     background-color: var(--inverse-fill-press);
   }
 
@@ -9857,7 +9873,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-current-jump-btn.is-above:active {
-    transform: translate(-50%, 0) scale(0.92);
+    transform: translate(-50%, 0) scale(var(--press-scale));
   }
 
   @media (min-width: 720px) {
@@ -10036,7 +10052,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-youtube-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
     background: var(--youtube-filled-press);
   }
 
@@ -10288,7 +10304,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .sync-nudge-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.94);
+    transform: scale(var(--press-scale));
     background: var(--surface-2-press);
   }
 
@@ -10327,7 +10343,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .sync-reset-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.96);
+    transform: scale(var(--press-scale));
     background: var(--surface-2-press);
   }
 
@@ -10342,7 +10358,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .sync-done-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.96);
+    transform: scale(var(--press-scale));
     opacity: 1;
     background: var(--primary-filled-press);
   }
@@ -10580,7 +10596,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-play-button:not(:disabled):active,
   .demo-settings-button:active {
-    transform: scale(0.92);
+    transform: scale(var(--press-scale));
   }
 
   .demo-play-button > svg,
@@ -10922,7 +10938,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .demo-session-qr:active {
-    transform: scale(0.985);
+    transform: scale(var(--press-scale));
   }
 
   .demo-session-qr .qr-svg {
@@ -11002,7 +11018,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--surface-2-hover);
   }
 
-  /* Pressed like the chips: the hover's own step and the 0.97 shrink. */
+  /* Pressed like the chips with the hover color and the shared scale. */
   .demo-role-segmented
     button:not([aria-pressed='true']):not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -11012,7 +11028,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-role-segmented
     button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   .demo-role-segmented svg {
@@ -11383,7 +11399,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .demo-step-nav button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    transform: scale(0.92);
+    transform: scale(var(--press-scale));
   }
 
   :where(html[data-hover-pointer])
@@ -11683,7 +11699,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .file-select-btn-large:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
       .unsupported
     ):active {
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
     background: var(--surface-2-press);
   }
 
@@ -11726,7 +11742,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       .unsupported
     ):hover {
     background: var(--play-action-surface-hover);
-    transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 
@@ -11735,7 +11750,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     ):active {
     background: var(--play-action-surface-press);
     color: var(--text-main);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   .file-select-btn.unsupported {
@@ -11746,7 +11761,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      Chromium) is dimmed, and its press only shows a toast that says why. Like
      every unavailable button it keeps its resting surface, label and size
      under a hover and a press. The id keeps these above the light hover and
-     press; the reduced-motion press below leaves it out. */
+     press. */
   :where(html[data-hover-pointer]) #media-source-overlay .file-select-btn.unsupported:hover {
     background: var(--play-action-surface);
     transform: none;
@@ -12008,7 +12023,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #btn-sync:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
   #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--play-action-surface-press);
-    transform: scale(0.97);
+    transform: scale(var(--press-scale));
   }
 
   /* Animation for one-time attention hints */
@@ -12063,24 +12078,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* ─── Accessibility: Reduced Motion ─────────────────────────── */
   @media (prefers-reduced-motion: reduce) {
-    :where(html[data-hover-pointer])
-      #media-source-overlay
-      .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
-        .unsupported
-      ):hover {
-      transform: none;
-    }
-
-    /* A press still shrinks at once. It follows the equally guarded hover
-       cancel, so mouse and finger presses agree. Unavailable, preparing and
-       unsupported options keep their resting size. */
-    #media-source-overlay
-      .file-select-btn:not([aria-disabled='true']):not(.unsupported):not(:disabled):not(
-        [aria-busy='true']
-      ):active {
-      transform: scale(0.97);
-    }
-
     .file-drop-feedback,
     .file-drop-feedback-icon {
       transition: none !important;
@@ -12169,7 +12166,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: opacity 0.3s;
+    transition: opacity 0.3s, transform 0.12s ease;
     opacity: 0;
     /* Hidden by default */
     z-index: 10;
@@ -12690,7 +12687,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .yt-search-submit-btn:not(:disabled):active {
-    transform: scale(0.92);
+    transform: scale(var(--press-scale));
     opacity: 0.8;
   }
 
@@ -12853,7 +12850,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .yt-search-result:active {
-    transform: scale(0.99);
+    transform: scale(var(--press-scale));
   }
 
   .yt-search-thumb {
@@ -12980,7 +12977,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     position: fixed;
     inset: 0;
     z-index: 99999;
-    background: rgba(0, 0, 0, 0.88);
+    background: var(--diagnostics-panel);
     /* Column layout so live-updating graphs always sit at the bottom of the
        viewport rather than below a long, scrolling text snapshot. */
     display: flex;
@@ -13055,7 +13052,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 1 1 0;
     border: 1px solid rgba(255, 255, 255, 0.32);
     border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--diagnostics-action);
     color: #f4f4f4;
     font-family: 'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     font-size: 11px;
@@ -13201,6 +13198,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --danger-filled-hover: #ae1726;
     --youtube-filled-hover: #ae1726;
     --inverse-fill-hover: #f5f5f5;
+    --setup-tile: #181818;
     --setup-tile-hover: #1f1f1f;
     --control-active-hover: rgba(var(--primary-rgb), 0.322);
     --accent-action-hover: rgba(0, 122, 255, 0.152);
@@ -13213,6 +13211,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   html[data-theme='light'][data-contrast='more'] {
     --bg: #f2f2f2;
+    --shadow-header: initial;
+    --shadow-nav: initial;
+    --shadow-panel: initial;
+    --shadow-card: initial;
+    --shadow-dialog: initial;
+    --shadow-speaker: initial;
     --surface-1: #ffffff;
     --surface-2: #d4d4d4;
     --surface-3: #a8a8a8;
@@ -13244,6 +13248,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --danger-filled-hover: #950019;
     --youtube-filled-hover: #950019;
     --inverse-fill-hover: #0b0b0b;
+    --setup-tile: #dbdbdb;
     --setup-tile-hover: #d1d1d1;
     --control-danger-pill-hover: rgba(176, 0, 32, 0.213);
     --control-danger-dialog-hover: rgba(176, 0, 32, 0.212);
@@ -13364,6 +13369,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --danger-filled-hover: #ae1726;
       --youtube-filled-hover: #ae1726;
       --inverse-fill-hover: #f5f5f5;
+      --setup-tile: #181818;
       --setup-tile-hover: #1f1f1f;
       --control-active-hover: rgba(var(--primary-rgb), 0.322);
       --accent-action-hover: rgba(0, 122, 255, 0.152);
@@ -13376,6 +13382,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html[data-theme='light']:not([data-contrast='normal']) {
       --bg: #f2f2f2;
+      --shadow-header: initial;
+      --shadow-nav: initial;
+      --shadow-panel: initial;
+      --shadow-card: initial;
+      --shadow-dialog: initial;
+      --shadow-speaker: initial;
       --surface-1: #ffffff;
       --surface-2: #d4d4d4;
       --surface-3: #a8a8a8;
@@ -13405,6 +13417,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --danger-filled-hover: #950019;
       --youtube-filled-hover: #950019;
       --inverse-fill-hover: #0b0b0b;
+      --setup-tile: #dbdbdb;
       --setup-tile-hover: #d1d1d1;
       --control-danger-pill-hover: rgba(176, 0, 32, 0.213);
       --control-danger-dialog-hover: rgba(176, 0, 32, 0.212);
@@ -13466,6 +13479,54 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 /* Responsive layout owns geometry. Component tokens describe shape; active playback/overlay/entrance states are defined separately. */
 
 @layer responsive {
+  /* The light canvas and the white surfaces are close in value. Separate
+     whole surfaces here, keeping the chat composer inside the drawer flat. */
+  @media (forced-colors: none) {
+    html[data-theme='light']:not([data-contrast='more']) #main-header {
+      box-shadow: var(--shadow-header);
+    }
+
+    @media (max-width: 719.98px) {
+      html[data-theme='light']:not([data-contrast='more']) .bottom-nav,
+      html[data-theme='light']:not([data-contrast='more']) .demo-mobile-shell::before {
+        box-shadow: var(--shadow-nav);
+      }
+    }
+
+    @media (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px) {
+      /* The header becomes a side rail with transparent navigation. */
+      html[data-theme='light']:not([data-contrast='more']) #main-header {
+        box-shadow: var(--shadow-panel);
+      }
+    }
+
+    @media (min-width: 720px) {
+      html[data-theme='light']:not([data-contrast='more']) #setup-overlay .setup-mobile-view,
+      html[data-theme='light']:not([data-contrast='more']) .demo-control-stage {
+        z-index: 1;
+        box-shadow: var(--shadow-panel);
+      }
+    }
+
+    html[data-theme='light']:not([data-contrast='more']) .toast > span,
+    html[data-theme='light']:not([data-contrast='more'])
+      :is(
+        .playlist-reorder-ghost,
+        .playlist-reorder-settle,
+        .playlist-selection-bar,
+        .chat-cmd-suggest,
+        .sync-glass-panel,
+        .chat-preview-btn,
+        .file-select-btn
+      ) {
+      box-shadow: var(--shadow-card);
+    }
+
+    html[data-theme='light']:not([data-contrast='more']) .graphic-speaker:not(.active) {
+      filter: var(--shadow-speaker);
+    }
+  }
+
   /* Only a short portrait stack needs to sacrifice the subtitle row.
      Landscape has enough horizontal room to keep TRACK / ARTIST visible. */
   @media (max-height: 720px) and (orientation: portrait) {
@@ -14164,7 +14225,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         margin-block: -7.5px;
         transition:
           color 0.15s,
-          background 0.15s;
+          background 0.15s,
+          transform 0.12s ease;
         cursor: pointer;
         padding: 0;
       }
@@ -14476,6 +14538,49 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 /* Active UI states own presentation while mounted: playback mode, entrance, overlay stacking, demo chrome and fullscreen. */
 
 @layer states {
+  /* Only standalone actions shrink here. Drag targets and switches retain
+     their own gestures, and icon-only controls keep their existing targets. */
+  :is(
+      .ctrl-btn,
+      .fullscreen-btn,
+      .header-help-btn,
+      .subtab-pill,
+      .ob-dot,
+      .chat-pinned-notice-dismiss,
+      .expand-toggle,
+      .device-expand-toggle,
+      .btn-kick-device,
+      .btn-kick-physical-device,
+      .pro-upload-cancel,
+      .language-option
+    ):not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(.unsupported):active {
+    transform: scale(var(--press-scale));
+  }
+
+  /* Drop the media card shadow immediately, including during touch contact
+     on browsers which defer :active. Keep the color and scale transitions. */
+  #media-source-overlay
+    .file-select-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
+      .unsupported
+    ):is(:active, [data-touch-pressed]) {
+    transition-property: transform, background-color, color, border-color;
+    box-shadow: none;
+    background-color: var(--play-action-surface-press);
+    transform: scale(var(--press-scale));
+  }
+
+  @media (min-width: 1280px) and (min-height: 720px) {
+    /* On desktop these sheets start under the header. Paint its shadow
+       above the sheet (5000), still below dialogs (6000). The overlays are
+       matched by attribute: the layer lowering pads every selector by the
+       most ids one selector names. */
+    html[data-theme='light']:not([data-contrast='more'])
+      body:has(> [id='media-source-overlay'].active, > [id='youtube-url-overlay'].active):not(:has(> [id='setup-overlay'].active))
+      > #main-header {
+      z-index: 5001;
+    }
+  }
+
   /* In the installed iOS app body paints the root's background: iOS paints
      the strip under a short first screen with the page's background, body's
      over the root's (inferred), and the boot splash sheet (index.html) holds the root's
@@ -14773,7 +14878,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --danger-filled-hover: Highlight !important;
     --youtube-filled-hover: Highlight !important;
     --inverse-fill-hover: CanvasText !important;
-    --setup-tile-hover: color-mix(in srgb, var(--surface-2) 76%, transparent) !important;
+    --setup-tile: ButtonFace !important;
+    --setup-tile-hover: ButtonFace !important;
     --control-danger-hover: var(--control-danger) !important;
     --control-danger-pill-hover: var(--control-danger-pill) !important;
     --control-danger-dialog-hover: var(--control-danger-dialog) !important;

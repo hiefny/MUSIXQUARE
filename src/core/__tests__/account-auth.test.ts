@@ -1,3 +1,4 @@
+import { createDecipheriv, createHash, createHmac } from 'node:crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import appWorker from '../../../cloudflare/app-worker.ts';
 import {
@@ -1052,6 +1053,25 @@ describe('Google Authorization Code + PKCE account flow', () => {
     expect(flowSetCookie).not.toContain('Domain=');
     expect(flowSetCookie).not.toContain(result.location.searchParams.get('state'));
     expect(db.flows.size).toBe(1);
+    // A browser can start on one build and finish on another. Read this
+    // synthetic flow using the deployed format independently of the Worker.
+    const state = result.location.searchParams.get('state')!;
+    const [marker, iv, sealed] = result.flowCookie.split('=')[1].split('.');
+    expect(marker).toBe('v1');
+    const data = Buffer.from(sealed, 'base64url');
+    const key = createHash('sha256').update(`mxqr-oauth-flow-key:v1\u0000${STATE_SECRET}`).digest();
+    const reader = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
+    reader.setAAD(Buffer.from('mxqr-oauth-flow:v1'));
+    reader.setAuthTag(data.subarray(-16));
+    const flow = Buffer.concat([reader.update(data.subarray(0, -16)), reader.final()]);
+    expect(JSON.parse(flow.toString('utf8'))).toMatchObject({ state });
+    expect(
+      db.flows.has(
+        createHmac('sha256', STATE_SECRET)
+          .update(`oauth-state:v1\u0000${state}`)
+          .digest('base64url'),
+      ),
+    ).toBe(true);
 
     expect(result.callback.status).toBe(303);
     expect(result.callback.headers.get('Location')).toBe(
@@ -1086,6 +1106,16 @@ describe('Google Authorization Code + PKCE account flow', () => {
     expect(storedAccount.account_id).toMatch(/^acct_[A-Za-z0-9_-]{22}$/);
     expect(storedAccount.google_subject_hash).not.toBe(GOOGLE_SUBJECT);
     expect(storedSession.session_hash).not.toBe(rawSessionToken);
+    expect(storedAccount.google_subject_hash).toBe(
+      createHmac('sha256', SUBJECT_PEPPER)
+        .update(`google-subject:v1\u0000${GOOGLE_SUBJECT}`)
+        .digest('base64url'),
+    );
+    expect(storedSession.session_hash).toBe(
+      createHmac('sha256', SESSION_PEPPER)
+        .update(`account-session:v1\u0000${rawSessionToken}`)
+        .digest('base64url'),
+    );
     expect(JSON.stringify([...db.boundValues])).not.toContain(GOOGLE_SUBJECT);
     expect(JSON.stringify([...db.boundValues])).not.toContain(GOOGLE_EMAIL);
     expect(JSON.stringify([...db.boundValues])).not.toContain('must-never-be-stored');

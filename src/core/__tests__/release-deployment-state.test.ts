@@ -1676,6 +1676,7 @@ describe('release deployment rollback state', () => {
         expect(paths).toContain('scripts/classic-runtime-assets.ts');
         expect(paths).toContain('scripts/browser-target.ts');
         expect(paths).toContain('scripts/locale-recovery-assets.ts');
+        expect(paths).toContain('scripts/button-colors.mts');
         expect(paths).toContain('scripts/translation-catalog.ts');
         expect(paths).toContain('scripts/translation-catalog-assets.ts');
         expect(paths).not.toContain('scripts/auxiliary-browser-assets.ts');

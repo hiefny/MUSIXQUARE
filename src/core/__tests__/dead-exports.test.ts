@@ -46,8 +46,9 @@ describe('Dead-export ratchet', () => {
       // The multiple-playlist work consumes one more previously self-only export.
       // The background-stop return e2e spec reads the resume guard's threshold.
       // The PRO runtime reads the room's share view from the system-audio service.
-      expect(summary).toContain('baseline 20), self-only: 74 ');
-      expect(summary).toMatch(/self-only: 74 .*baseline 74\)$/u);
+      // Browser controls read getInviteCode and call setTheme across modules.
+      expect(summary).toContain('baseline 20), self-only: 72 ');
+      expect(summary).toMatch(/self-only: 72 .*baseline 72\)$/u);
       expect(output).toContain('OK');
     },
     DEAD_EXPORT_TEST_TIMEOUT_MS,

@@ -367,6 +367,21 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       );
     });
 
+    it.each([
+      "import { SIGNALING_BROADCAST_PATH } from './room-service-routes.ts';\nexport const path = SIGNALING_BROADCAST_PATH;",
+      "import { SIGNALING_BROADCAST_PATH as path } from './room-service-routes.ts';\nexport { path };",
+      "import * as routes from './room-service-routes.ts';\nexport const path = routes['SIGNALING_BROADCAST_PATH'];",
+    ])('rejects a second consumer of the shared broadcast path (%#)', (source) => {
+      const findings = findingsOf(
+        withSources((sources) => {
+          sources.set('cloudflare/rogue-broadcast.ts', source);
+        }),
+      );
+      expect(findings).toContain(
+        'UNSANCTIONED signaling broadcast endpoint (RO-07): cloudflare/rogue-broadcast.ts',
+      );
+    });
+
     it('rejects a third duration reader, called or passed on', () => {
       const findings = findingsOf(
         withSources((sources) => {

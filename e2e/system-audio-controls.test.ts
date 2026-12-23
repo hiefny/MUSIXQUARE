@@ -302,8 +302,8 @@ test('sharing surfaces do not acquire hover merely by expanding under a stationa
   await expect(media).toHaveCSS('background-color', colors.hover);
 });
 
-/** A pill's press: an even 0.97 shrink about its centre (owner request 2026-12-09). */
-const PILL_PRESS = /^matrix\(0\.97, 0, 0, 0\.97, 0, 0\)$/u;
+/** A pill's press: an even 0.98 shrink about its centre. */
+const PILL_PRESS = /^matrix\(0\.98, 0, 0, 0\.98, 0, 0\)$/u;
 
 test('a press held on Stop sharing through the merge shrinks it, and the next pointer move releases the hover lock onto its press tint', async ({
   page,

@@ -8,7 +8,8 @@
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
-import { getQueueItemById } from './queue-model.ts';
+import { getCurrentQueueItemId, getQueueItemById } from './queue-model.ts';
+import { playQueueItem } from './queue-selection.ts';
 import { getPlaylistSubItems } from '../youtube/queue-manifest.ts';
 import type { PlaybackActivityValue } from '../core/constants.ts';
 import { togglePlay, stopPlayback, skipTime, pause } from './transport.ts';
@@ -21,7 +22,6 @@ import {
   isPlaybackPlayingFile,
   isPlaybackPlayingYouTube,
 } from './ownership.ts';
-import { getCurrentQueueItemId } from './queue-model.ts';
 import type { TrackMeta } from '../types/index.ts';
 import { getTrackDisplayTitle } from './track-display.ts';
 import {
@@ -293,11 +293,7 @@ export function initMediaSession(): void {
     if (isPlaybackIdle()) {
       if (isNonOperatorGuest()) return;
       // Try to play from current playlist position instead of blocking
-      if (currentQueueItemId) {
-        bus.emit('playlist:play-track', currentQueueItemId, undefined, {
-          explicitPlaybackIntent: true,
-        });
-      }
+      if (currentQueueItemId) playQueueItem(currentQueueItemId);
       return;
     }
     // Already playing — bail. Some BT/headphone wrappers can re-fire 'play'

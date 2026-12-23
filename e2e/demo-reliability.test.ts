@@ -2,7 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { cleanupContexts, createHostGuestContexts } from './helpers/context-factory.ts';
 import { connectHostAndGuest, setupGuest, setupHostAndStart } from './helpers/setup-flow.ts';
-import { navigateToTab, readState, waitForFilePlaybackReady } from './helpers/wait.ts';
+import {
+  navigateToSubtab,
+  navigateToTab,
+  readState,
+  waitForFilePlaybackReady,
+  waitForState,
+} from './helpers/wait.ts';
 import { uploadFixture, uploadFixtures } from './helpers/file-upload.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import {
@@ -13,6 +19,7 @@ import {
 
 const DEMO_URL = 'https://demo.musixquare.com/linelight/*.m4a';
 const AUDIO = fileURLToPath(new URL('./fixtures/demo-track.mp3', import.meta.url));
+const ADDED_FILE = fileURLToPath(new URL('./fixtures/test-01.mp3', import.meta.url));
 
 async function prepare(page: Page): Promise<void> {
   await injectPeerServer(page);
@@ -362,4 +369,54 @@ test('a preloaded file played after a tour that replaced a video makes play avai
   await activity(page, 'playing');
   expect(await readState(page, 'player.currentTrackMeta')).toMatchObject({ name: 'test-02.mp3' });
   await expect(play).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('a file a guest adds to an empty room during the tour leaves play available', async ({
+  browser,
+}) => {
+  const pair = await createHostGuestContexts(browser);
+  const { hostPage: host, guestPage: guest } = pair;
+  try {
+    for (const page of [host, guest]) {
+      await prepare(page);
+      await page.route(DEMO_URL, (route) =>
+        route.fulfill({ path: AUDIO, contentType: 'audio/mpeg' }),
+      );
+    }
+    await connectHostAndGuest(host, guest);
+    await navigateToTab(host, 'settings');
+    await navigateToSubtab(host, 'connect');
+    await host.locator('.d-op-btn[data-administrator-state="inactive"]:visible').first().click();
+    await waitForState(guest, 'network.isOperator', true);
+    await navigateToTab(host, 'play');
+    const play = host.locator('#play-btn');
+    await expect(play).toHaveAttribute('aria-disabled', 'true');
+
+    // The tour covers the page, but a file picker that is already open stays open.
+    await navigateToTab(guest, 'play');
+    await guest.locator('#btn-media-source').click();
+    const picker = guest.waitForEvent('filechooser');
+    await guest.locator('#btn-local-file').click();
+    const chooser = await picker;
+    await openTourLastStep(host);
+    await expect(guest.locator('#demo-overlay')).toHaveClass(/active/);
+    await chooser.setFiles(ADDED_FILE);
+    await expect
+      .poll(() => readState(host, 'playlist.items'))
+      .toMatchObject([{ name: 'test-01.mp3' }]);
+    expect(await readState(host, 'demo.active')).toBe(true);
+    expect(await readState(host, 'playlist.currentQueueItemId')).toBeNull();
+
+    await host.locator('[data-demo-exit]').click();
+    await expect(host.locator('#demo-overlay')).not.toHaveClass(/active|exiting/);
+    await expect(host.locator('#demo-curtain')).toHaveCSS('opacity', '0');
+    await expect(play).toHaveAttribute('aria-disabled', 'false');
+    expect(await readState(host, 'playlist.currentQueueItemId')).toBeNull();
+    await play.click();
+
+    await activity(host, 'playing');
+    expect(await readState(host, 'player.currentTrackMeta')).toMatchObject({ name: 'test-01.mp3' });
+  } finally {
+    await cleanupContexts(pair);
+  }
 });

@@ -2172,6 +2172,36 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(states.at(-1)).toBe(available);
     });
 
+    it.each([
+      { type: 'file', item: fileItem },
+      { type: 'youtube', item: youtubeItem },
+    ])(
+      'is available when a $type track was added to an empty playlist during the demo',
+      async ({ item }) => {
+        startHost();
+        await runHostDemo();
+        setState('playlist.items', [item]);
+
+        bus.emit('demo:request-exit');
+        await flush(50);
+
+        expect(getState('playlist.currentQueueItemId')).toBeNull();
+        expect(states.at(-1)).toBe(true);
+      },
+    );
+
+    it('stays unavailable when a track joined a list whose Play was unavailable', async () => {
+      startHost();
+      setState('playlist.items', [fileItem]);
+      await runHostDemo();
+      setState('playlist.items', [fileItem, youtubeItem]);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(states.at(-1)).toBe(false);
+    });
+
     it('is unavailable when the playlist was emptied during the demo', async () => {
       startHost();
       setState('playlist.items', [fileItem]);
@@ -2324,6 +2354,22 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
         await flush(50);
 
         expect(getState('demo.active')).toBe(false);
+        expect(states.at(-1)).toBe(available);
+      },
+    );
+
+    it.each([
+      { name: 'without playback permission', capabilities: null, available: false },
+      { name: 'with playback permission', capabilities: ['playback.control'], available: true },
+    ] satisfies Array<{ name: string; capabilities: RoomCapability[] | null; available: boolean }>)(
+      'follows the permission of a guest $name when a track was added during the demo',
+      async ({ capabilities, available }) => {
+        const hostConn = await runGuestDemo(capabilities);
+        setState('playlist.items', [fileItem]);
+
+        await handleData({ type: MSG.DEMO_EXIT }, hostConn);
+        await flush(50);
+
         expect(states.at(-1)).toBe(available);
       },
     );

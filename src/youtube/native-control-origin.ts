@@ -34,6 +34,10 @@ interface PlayerInstrumentation {
     expiresAt: number;
     deadlineAt: number;
     buffering: boolean;
+    /** Issued before the video had played: only this seek can start it. */
+    fromCue: boolean;
+    /** The video is buffering for that first start and has not given it up. */
+    buffersFirstStart: boolean;
   } | null;
   seekCallback: YouTubeStableActivity | null;
 }
@@ -187,11 +191,15 @@ function installSeekMethod(player: YouTubePlayerInstance, owner: PlayerInstrumen
   const wrapped = (target: number, allowSeekAhead: boolean): void => {
     owner.revision += 1;
     owner.seekCallback = null;
+    const previous = owner.seek;
     owner.seek = null;
     try {
       const expected = owner.expected[owner.expected.length - 1]?.activity;
       const state = expected ? (expected === 'playing' ? 1 : 2) : player.getPlayerState?.();
       const position = player.getCurrentTime?.();
+      const liveState = player.getPlayerState?.();
+      // A repeated seek takes over the first start the video is buffering for.
+      const repeatsFirstStart = liveState === 3 && previous?.fromCue === true;
       if (Number.isFinite(target) && Number.isFinite(position)) {
         owner.seek = {
           target,
@@ -199,7 +207,9 @@ function installSeekMethod(player: YouTubePlayerInstance, owner: PlayerInstrumen
           videoId: player.getVideoData?.()?.video_id || '',
           expiresAt: performance.now() + SEEK_OWNERSHIP_MS,
           deadlineAt: performance.now() + SEEK_FEEDBACK_DEADLINE_MS,
-          buffering: false,
+          buffering: repeatsFirstStart,
+          fromCue: liveState === 5 || liveState === -1 || repeatsFirstStart,
+          buffersFirstStart: repeatsFirstStart,
         };
       }
       Reflect.apply(original, player, [target, allowSeekAhead]);
@@ -229,8 +239,11 @@ export function getYouTubeControlRevision(player: YouTubePlayerInstance): number
 export function isYouTubeProgrammaticSeekPending(player: YouTubePlayerInstance): boolean {
   const owner = instrumentationByPlayer.get(player);
   if (!owner?.seek) return false;
+  // A cued video that buffers for this seek has no playback of its own yet, so
+  // on a slow network its first start still belongs to the seek. A start that
+  // was given up does not: after the deadline the next one is the user's.
   if (
-    performance.now() > owner.seek.deadlineAt ||
+    (performance.now() > owner.seek.deadlineAt && !owner.seek.buffersFirstStart) ||
     player.getVideoData?.()?.video_id !== owner.seek.videoId
   ) {
     owner.seek = null;
@@ -251,6 +264,8 @@ export function observeYouTubeProgrammaticSeekState(
   if (!owner) return false;
   owner.seekCallback = null;
   if (!isYouTubeProgrammaticSeekPending(player)) {
+    // The video played without this seek, so its first start is over.
+    if (owner.seek && (state === 1 || state === 2)) owner.seek.fromCue = false;
     // Late BUFFERING at the issued target is further operation evidence,
     // unlike an isolated PAUSED that could be a fresh user action. Reattach
     // only within the original absolute deadline; never refresh it forever.
@@ -259,9 +274,16 @@ export function observeYouTubeProgrammaticSeekState(
     owner.seek.expiresAt = Math.min(performance.now() + SEEK_OWNERSHIP_MS, owner.seek.deadlineAt);
   }
   const seek = owner.seek!;
-  if (state === 3) seek.buffering = true;
+  if (state === 3) {
+    seek.buffering = true;
+    seek.buffersFirstStart = seek.fromCue;
+  }
+  // Back to unstarted or cued: the browser refused the start.
+  if (state === -1 || state === 5) seek.buffersFirstStart = false;
   if (state === 1 || state === 2) {
     owner.seekCallback = state === 1 ? 'playing' : 'paused';
+    seek.fromCue = false;
+    seek.buffersFirstStart = false;
     if (
       (state === seek.state || ![1, 2].includes(seek.state)) &&
       Math.abs(player.getCurrentTime() - seek.target) <= 1

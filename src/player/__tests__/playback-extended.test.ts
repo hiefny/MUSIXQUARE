@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
@@ -479,6 +479,67 @@ describe('togglePlay file pipeline guard', () => {
         explicitPlaybackIntent: true,
       }),
     );
+  });
+
+  describe('with a selected YouTube row that is not loaded', () => {
+    const playTrack = vi.fn().mockResolvedValue(undefined);
+
+    beforeEach(() => {
+      playTrack.mockClear();
+      lazyPlaylistMocks.loadPlaylistModule.mockResolvedValue({ playTrack });
+      setState('network.appRole', 'host');
+      setState('playlist.items', [
+        { ...playlistItem(QID_OLD, 'Video'), type: 'youtube', videoId: 'FAKEVID0001' },
+      ]);
+      setState('playlist.currentQueueItemId', QID_OLD);
+    });
+
+    afterEach(() => lazyPlaylistMocks.loadPlaylistModule.mockReset());
+
+    it('loads the row on the host', async () => {
+      togglePlay();
+
+      await vi.waitFor(() =>
+        expect(playTrack).toHaveBeenCalledWith(QID_OLD, undefined, {
+          explicitPlaybackIntent: true,
+        }),
+      );
+      expect(showToast).not.toHaveBeenCalled();
+    });
+
+    it('loads nothing on a guest with playback control', async () => {
+      const send = vi.fn();
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', dataConnection('host-1', send));
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+
+      togglePlay();
+      await Promise.resolve();
+
+      expect(lazyPlaylistMocks.loadPlaylistModule).not.toHaveBeenCalled();
+    });
+
+    it('loads nothing under the tour', async () => {
+      setState('demo.active', true);
+
+      togglePlay();
+      await Promise.resolve();
+
+      expect(lazyPlaylistMocks.loadPlaylistModule).not.toHaveBeenCalled();
+    });
+
+    it('leaves the press to YouTube once it owns playback', async () => {
+      const toggle = vi.fn();
+      bus.on('youtube:toggle-play', toggle);
+      setPlaybackYouTubePlaying();
+
+      togglePlay();
+      await Promise.resolve();
+
+      expect(toggle).toHaveBeenCalledOnce();
+      expect(lazyPlaylistMocks.loadPlaylistModule).not.toHaveBeenCalled();
+    });
   });
 
   it('ignores play while the next file is decoding even if an old buffer is still resident', () => {

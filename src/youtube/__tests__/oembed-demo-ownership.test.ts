@@ -12,7 +12,7 @@ import { clearAllManagedTimers } from '../../core/timers.ts';
 import { setCurrentAudioBuffer } from '../../player/_state.ts';
 import { setPlaybackFilePlaying, setPlaybackIdle } from '../../player/ownership.ts';
 import { createDemoTrackMeta, DEMO_TRACKS } from '../../demo/tracks.ts';
-import { makeFakeYtPlayer } from './__helpers__/fake-yt-player.ts';
+import { makeFakeYtPlayer, type FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 
 vi.mock('../../core/log.ts', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -35,7 +35,12 @@ vi.mock('../../audio/effects.ts', () => ({
 }));
 vi.mock('../../player/transport.ts', () => ({
   fmtTime: (seconds: number) => String(seconds),
-  getTrackPosition: () => 0,
+  getTrackPosition: () => {
+    let position = 0;
+    if (getState('playback.mode') === 'youtube')
+      bus.emit('youtube:get-position', (value) => (position = value));
+    return position;
+  },
   getLocalFilePendingStartDeadlineMs: () => undefined,
   isLocalFileStartPending: () => false,
   isFilePipelineBusyForPlay: () => false,
@@ -103,6 +108,7 @@ class DemoXHR {
 
 let videoSequence = 0;
 let fireYouTubeReady: () => void;
+let player: FakeYtPlayer;
 
 function delayedMetadataBody() {
   const bytes = new TextEncoder().encode(
@@ -143,7 +149,7 @@ beforeEach(async () => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
-  const player = makeFakeYtPlayer();
+  player = makeFakeYtPlayer();
   vi.stubGlobal('YT', {
     Player: function (
       _element: string,
@@ -156,6 +162,7 @@ beforeEach(async () => {
       },
     ) {
       player.__videoId = options.videoId ?? '';
+      player.__currentTime = 0;
       player.__onStateChange = options.events.onStateChange;
       fireYouTubeReady = () => options.events.onReady({ target: player });
       return player;
@@ -238,7 +245,7 @@ describe('background YouTube title ownership across demo entry', () => {
     });
   });
 
-  it('does not restore YouTube metadata after demo exits with the old row still selected', async () => {
+  it('applies a late title to the video that comes back, paused, after the demo', async () => {
     const { body, queueItemId } = await addYouTubeWithPendingTitle();
     bus.emit('demo:enter');
     await vi.advanceTimersByTimeAsync(1);
@@ -247,15 +254,43 @@ describe('background YouTube title ownership across demo entry', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(getState('demo.active')).toBe(false);
     expect(getState('playlist.currentQueueItemId')).toBe(queueItemId);
-    expect(getState('player.currentTrackMeta')).toBeNull();
-    expect(getState('playback.mode')).toBeNull();
-    expect(getState('playback.activity')).toBe('idle');
+    expect(getState('player.currentTrackMeta')).toMatchObject({ queueItemId, type: 'youtube' });
+    expect(getState('playback.mode')).toBe('youtube');
+    expect(getState('playback.activity')).toBe('paused');
     body.finish();
     await vi.advanceTimersByTimeAsync(1);
     expect(getState('playlist.items')[0].title).toBe('Delayed YouTube title');
-    expect(getState('player.currentTrackMeta')).toBeNull();
-    expect(getState('playback.mode')).toBeNull();
-    expect(getState('playback.activity')).toBe('idle');
+    expect(getState('player.currentTrackMeta')).toMatchObject({
+      queueItemId,
+      title: 'Delayed YouTube title',
+      artist: 'YouTube author',
+    });
+    expect(getState('playback.mode')).toBe('youtube');
+    expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it('keeps the position through a second demo that starts before the video is ready', async () => {
+    await addYouTubeWithPendingTitle();
+    fireYouTubeReady();
+    await vi.advanceTimersByTimeAsync(1);
+    player.__currentTime = 73;
+    for (let tour = 0; tour < 2; tour += 1) {
+      bus.emit('demo:enter');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(getState('demo.active')).toBe(true);
+      player.__log.length = 0;
+      bus.emit('demo:request-exit');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(getState('playback.mode')).toBe('youtube');
+      expect(player.__currentTime).toBe(0);
+    }
+    fireYouTubeReady();
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(player.getCurrentTime()).toBe(73);
+    expect(player.getPlayerState()).toBe(2);
+    expect(player.__log.map(({ op }) => op)).not.toContain('playVideo');
+    expect(getState('playback.activity')).toBe('paused');
   });
 
   it('refreshes metadata for an owned YouTube player after a local pause', async () => {

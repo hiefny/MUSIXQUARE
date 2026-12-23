@@ -107,6 +107,8 @@ type DemoSnapshot = {
   transferMeta: Partial<FileMeta>;
   currentAudioBuffer: FilePlaybackResource | null;
   pausedAt: number;
+  // The video inside a YouTube playlist row.
+  youtubeSubIndex: number;
   duration: number;
   playback: PlaybackModeActivity;
   playAvailable: boolean;
@@ -255,10 +257,13 @@ function captureSnapshot(): DemoSnapshot {
   const playback = getPlaybackModeActivitySnapshot();
   const currentAudioBuffer = getCurrentAudioBuffer();
   const fallbackPausedAt = getState('player.pausedAt') ?? 0;
-  const legacyFilePosition =
-    playback.mode === 'file' &&
-    (playback.activity === 'playing' || playback.activity === 'paused') &&
-    currentAudioBuffer
+  // Read while the media is still loaded: the stop that follows the capture
+  // destroys or parks the YouTube player and later resets its sub-index.
+  const livePosition =
+    playback.mode === 'youtube' ||
+    (playback.mode === 'file' &&
+      (playback.activity === 'playing' || playback.activity === 'paused') &&
+      currentAudioBuffer)
       ? getTrackPosition()
       : fallbackPausedAt;
   const snapshot: DemoSnapshot = {
@@ -281,9 +286,8 @@ function captureSnapshot(): DemoSnapshot {
     currentFile: getState('files.current'),
     transferMeta: { ...(getState('transfer.meta') || {}) },
     currentAudioBuffer,
-    pausedAt: Number.isFinite(legacyFilePosition)
-      ? Math.max(0, legacyFilePosition)
-      : fallbackPausedAt,
+    pausedAt: Number.isFinite(livePosition) ? Math.max(0, livePosition) : fallbackPausedAt,
+    youtubeSubIndex: getState('youtube.currentSubIndex') ?? -1,
     duration: currentAudioBuffer?.duration ?? 0,
     playback,
     playAvailable: document.getElementById('play-btn')?.getAttribute('aria-disabled') === 'false',
@@ -359,6 +363,45 @@ function failClosedDemoMediaRestore(snapshot: DemoSnapshot): void {
     setPlaybackIdle();
     bus.emit('ui:play-btn-state', false);
   }
+}
+
+/**
+ * Ask the YouTube owner to put the room's video back, paused. The demo decides
+ * whether: the host does it once, for the row that is selected now, and only
+ * while this exit is still the latest. A row chosen during the demo wins and
+ * starts from its beginning; a removed row is never selected again. A guest
+ * writes nothing here, because the host's messages bring the video.
+ */
+function restoreDemoYouTube(snapshot: DemoSnapshot, isCurrent: () => boolean): void {
+  if (!snapshot.room.coordinatorAtCapture || !isCurrent()) return;
+  setState('files.current', null);
+  setState('transfer.meta', {});
+  const queueItemId = getState('playlist.currentQueueItemId');
+  if (queueItemId === null) return;
+  const row = getQueueItemById(queueItemId);
+  if (!row) {
+    // A press then starts the first listed track.
+    setState('playlist.currentQueueItemId', null);
+    return;
+  }
+  if (row.type !== 'youtube') {
+    // A press loads a selected file.
+    setPlaybackTrackMeta(row);
+    bus.emit('ui:play-btn-state', true);
+    return;
+  }
+  const sameRow = queueItemId === snapshot.currentQueueItemId;
+  // Last: the load claims playback and reports Play in the same call, and a
+  // later write here would undo that.
+  bus.emit('youtube:restore-room-playback', {
+    queueItemId,
+    videoId: row.videoId ?? null,
+    playlistId: row.playlistId ?? null,
+    name: row.name || row.title || null,
+    autoplay: false,
+    positionSeconds: sameRow ? snapshot.pausedAt : 0,
+    subIndex: sameRow ? snapshot.youtubeSubIndex : 0,
+  });
 }
 
 function restoreSnapshot(
@@ -440,7 +483,9 @@ function restoreSnapshot(
         });
       }
     } else {
-      if (snapshot.playback.mode === 'youtube' || snapshot.playback.mode === 'system-audio') {
+      if (snapshot.playback.mode === 'youtube') {
+        restoreDemoYouTube(snapshot, options.isCurrent ?? (() => true));
+      } else if (snapshot.playback.mode === 'system-audio') {
         setState('playlist.currentQueueItemId', snapshot.currentQueueItemId);
         setState('files.current', null);
         setState('transfer.meta', {});

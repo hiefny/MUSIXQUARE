@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
   classifyYouTubeStableStateOrigin,
   expectYouTubeStableActivity,
   instrumentYouTubeStableControls,
+  observeYouTubeProgrammaticSeekState,
 } from '../native-control-origin.ts';
 
 function createPlayer(initialState: number): YouTubePlayerInstance & { state: number } {
@@ -108,5 +109,209 @@ describe('YouTube stable-control origin tracking', () => {
     expect(() => player.playVideo()).toThrow('iframe unavailable');
     player.state = 1;
     expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe('native');
+  });
+
+  it.each([
+    { video: 'a cued', from: 5, repeated: false, origin: 'programmatic' },
+    { video: 'a cued and twice sought', from: 5, repeated: true, origin: 'programmatic' },
+    { video: 'an unstarted', from: -1, repeated: false, origin: 'programmatic' },
+    { video: 'a paused', from: 2, repeated: false, origin: 'native' },
+  ])(
+    'classifies the slow start after a seek of $video video as $origin',
+    ({ from, repeated, origin }) => {
+      vi.useFakeTimers();
+      try {
+        const player = createPlayer(from);
+        let position = 0;
+        Object.assign(player, {
+          seekTo: (target: number) => (position = target),
+          getCurrentTime: () => position,
+          getVideoData: () => ({ video_id: 'video' }),
+        });
+        expect(instrumentYouTubeStableControls(player)).toBe(true);
+
+        player.seekTo(42, true);
+        player.state = 3;
+        observeYouTubeProgrammaticSeekState(player, 3);
+        if (repeated) {
+          vi.advanceTimersByTime(1_000);
+          player.seekTo(45, true);
+        }
+        vi.advanceTimersByTime(6_000);
+        // It has already played past the target when the state arrives.
+        position += 3;
+        observeYouTubeProgrammaticSeekState(player, 1);
+        expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe(origin);
+
+        // The start ends the seek: the next change is a press on the iframe.
+        observeYouTubeProgrammaticSeekState(player, 2);
+        expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('native');
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  // Steps are [ms after the first seek, reported state], or a repeated seek.
+  const SEEK = 'seek';
+  const CUED = 5;
+  const UNSTARTED = -1;
+  it.each<{
+    order: string;
+    from: number;
+    steps: Array<[number, number | typeof SEEK]>;
+    origin: 'programmatic' | 'native';
+  }>([
+    {
+      order: 'a cued video that buffers past the deadline',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [6_000, 1],
+      ],
+      origin: 'programmatic',
+    },
+    {
+      order: 'a cued video that reports unstarted before it buffers',
+      from: CUED,
+      steps: [
+        [100, UNSTARTED],
+        [200, 3],
+        [10_000, 1],
+      ],
+      origin: 'programmatic',
+    },
+    {
+      order: 'a start given up as unstarted, then a late start',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [500, UNSTARTED],
+        [6_000, 3],
+        [6_200, 1],
+      ],
+      origin: 'native',
+    },
+    {
+      order: 'a start given up as cued, then a late start',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [500, CUED],
+        [6_000, 3],
+        [6_200, 1],
+      ],
+      origin: 'native',
+    },
+    {
+      order: 'a start given up after the deadline, then a later start',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [5_000, UNSTARTED],
+        [8_000, 3],
+        [8_200, 1],
+      ],
+      origin: 'native',
+    },
+    {
+      order: 'a start given up and resumed inside the deadline',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [500, UNSTARTED],
+        [2_000, 3],
+        [9_000, 1],
+      ],
+      origin: 'programmatic',
+    },
+    {
+      order: 'a start given up, then playing inside the deadline',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [500, UNSTARTED],
+        [2_000, 1],
+      ],
+      origin: 'programmatic',
+    },
+    {
+      order: 'an unstarted video that buffers past the deadline',
+      from: UNSTARTED,
+      steps: [
+        [200, 3],
+        [6_000, 1],
+      ],
+      origin: 'programmatic',
+    },
+    {
+      order: 'a paused video that buffers past the deadline',
+      from: 2,
+      steps: [
+        [200, 3],
+        [6_000, 1],
+      ],
+      origin: 'native',
+    },
+    {
+      order: 'a cued video sought again while it buffers',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [1_000, SEEK],
+        [6_000, 1],
+      ],
+      origin: 'programmatic',
+    },
+    {
+      order: 'a video sought again after its start was given up',
+      from: CUED,
+      steps: [
+        [200, 3],
+        [500, UNSTARTED],
+        [1_000, SEEK],
+        [7_000, 3],
+        [7_200, 1],
+      ],
+      origin: 'native',
+    },
+    {
+      order: 'a cued video that ignored it, played later and buffers again',
+      from: CUED,
+      steps: [
+        [2_000, 1],
+        [2_500, 3],
+        [6_000, 1],
+      ],
+      origin: 'native',
+    },
+  ])('takes the start as $origin after a seek of $order', ({ from, steps, origin }) => {
+    vi.useFakeTimers();
+    try {
+      const player = createPlayer(from);
+      let position = 0;
+      Object.assign(player, {
+        seekTo: (target: number) => (position = target),
+        getCurrentTime: () => position,
+        getVideoData: () => ({ video_id: 'video' }),
+      });
+      expect(instrumentYouTubeStableControls(player)).toBe(true);
+
+      player.seekTo(42, true);
+      let elapsed = 0;
+      for (const [at, step] of steps) {
+        vi.advanceTimersByTime(at - elapsed);
+        elapsed = at;
+        if (step === SEEK) {
+          player.seekTo(42, true);
+          continue;
+        }
+        player.state = step;
+        observeYouTubeProgrammaticSeekState(player, step);
+      }
+      expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe(origin);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

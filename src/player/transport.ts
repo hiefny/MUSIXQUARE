@@ -2140,12 +2140,18 @@ export function togglePlay(
   // resident PCM is missing (the previous buffer may have belonged to another
   // row). On the local-authority path, treat Play as an explicit retry of the
   // selected row; standard-room guests continue to request playback below.
+  // A selected YouTube row that no player holds (its load failed, or playback
+  // stopped) is loaded the same way, except under the demo, whose exit puts the
+  // room's video back.
   if (!hostConn && !isActuallyPlaying && currentQueueItemId) {
     const selectedItem = playlistItems.find((item) => item.queueItemId === currentQueueItemId);
     const resident = getState('files.current');
     if (
-      selectedItem?.type === 'file' &&
-      (!getCurrentAudioBuffer() || resident?.queueItemId !== currentQueueItemId)
+      (selectedItem?.type === 'file' &&
+        (!getCurrentAudioBuffer() || resident?.queueItemId !== currentQueueItemId)) ||
+      (selectedItem?.type === 'youtube' &&
+        getState('playback.mode') === null &&
+        !getState('demo.active'))
     ) {
       void loadPlaylistModule()
         .then((mod) =>

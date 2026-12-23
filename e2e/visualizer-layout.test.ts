@@ -2,7 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupHostAndStart } from './helpers/setup-flow.ts';
-import { navigateToTab, readState } from './helpers/wait.ts';
+import { uploadFixture } from './helpers/file-upload.ts';
+import {
+  installLocalYouTube,
+  submitYouTubeSource,
+  waitForYouTubePlayback,
+} from './helpers/youtube-source.ts';
+import { navigateToTab, readState, waitForFilePlaybackReady } from './helpers/wait.ts';
 
 const MOBILE_WIDTHS = [360, 390, 430] as const;
 const MAX_LAYOUT_DRIFT_PX = 0.5;
@@ -659,6 +665,86 @@ test.describe('mobile visualizer layout', () => {
           `${viewport.width}x${viewport.height} ${key}: local=${local[key]}, youtube=${youtube[key]}`,
         ).toBeLessThanOrEqual(MAX_LAYOUT_DRIFT_PX);
       }
+    }
+  });
+
+  test('keeps the YouTube player at least 200px by 200px at every size', async ({ page }) => {
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, (route) => route.abort());
+    await installLocalYouTube(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setupHostAndStart(page);
+    await expect(page.locator('.track-title-wrapper')).not.toHaveClass(/app-entrance/, {
+      timeout: 5_000,
+    });
+
+    const readBoxes = async (viewport: { width: number; height: number }) => {
+      await page.setViewportSize(viewport);
+      await page.evaluate(({ height }) => {
+        document.documentElement.style.setProperty('--app-height', `${height}px`);
+      }, viewport);
+      await settleLayout(page);
+      return page.evaluate(
+        (selectors) =>
+          selectors.map((selector) => {
+            const rect = document.querySelector(selector)?.getBoundingClientRect();
+            return rect && { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+          }),
+        ['.playback-stage', '.video-wrapper', '#youtube-player'],
+      );
+    };
+    const expectSameBox = (actual: object, expected: object, label: string) => {
+      for (const [key, value] of Object.entries(expected)) {
+        expect(Math.abs(Reflect.get(actual, key) - value), `${label} ${key}`).toBeLessThanOrEqual(
+          MAX_LAYOUT_DRIFT_PX,
+        );
+      }
+    };
+
+    await uploadFixture(page, 'test01');
+    await waitForFilePlaybackReady(page);
+    const localStages = new Map<string, object>();
+    for (const viewport of [
+      { width: 320, height: 568 },
+      { width: 1280, height: 800 },
+    ]) {
+      const [stage] = await readBoxes(viewport);
+      localStages.set(`${viewport.width}x${viewport.height}`, stage!);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await submitYouTubeSource(page, 'https://www.youtube.com/watch?v=FAKEVID0001');
+    await waitForYouTubePlayback(page, 'FAKEVID0001');
+    await page.evaluate(() => {
+      // The real API replaces its host element with an iframe of the requested size.
+      const iframe = document.createElement('iframe');
+      iframe.id = 'youtube-player';
+      iframe.width = '100%';
+      iframe.height = '100%';
+      iframe.setAttribute('frameborder', '0');
+      document.getElementById('youtube-player')!.replaceWith(iframe);
+    });
+
+    for (const viewport of [
+      { width: 320, height: 568 },
+      { width: 344, height: 882 },
+      { width: 355, height: 740 },
+      { width: 356, height: 740 },
+      { width: 390, height: 844 },
+      { width: 1280, height: 800 },
+      { width: 1284, height: 900 },
+      { width: 1290, height: 900 },
+      { width: 844, height: 390 },
+      { width: 568, height: 320 },
+    ]) {
+      const size = `${viewport.width}x${viewport.height}`;
+      const [stage, wrapper, player] = await readBoxes(viewport);
+      for (const [name, box] of Object.entries({ stage, wrapper, player })) {
+        expect.soft(box!.width, `${size} ${name} width`).toBeGreaterThanOrEqual(200);
+        expect.soft(box!.height, `${size} ${name} height`).toBeGreaterThanOrEqual(200);
+      }
+      expectSameBox(wrapper!, stage!, `${size} wrapper`);
+      const localStage = localStages.get(size);
+      if (localStage) expectSameBox(stage!, localStage, `${size} local stage`);
     }
   });
 

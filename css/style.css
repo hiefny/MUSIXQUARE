@@ -2247,16 +2247,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + var(--safe-nav-bottom, 0px));
   }
 
-  /* The visualizer and YouTube iframe share one 16:9 footprint. Switching
-     engines only swaps the stage content, so track metadata and controls do
-     not move. Short viewports scroll instead of giving the two modes
-     different shrink behavior. */
+  /* The visualizer and YouTube iframe share one footprint: 16:9 by width,
+     but never lower than 200px, the smallest size YouTube allows its embedded
+     player. The floor applies to both engines, so switching only swaps the
+     stage content and track metadata and controls do not move. Short
+     viewports scroll instead of giving the two modes different shrink
+     behavior. */
   .playback-stage {
     --visualizer-content-block-size: min(55vw, 320px);
 
     width: 100%;
     max-width: 600px;
-    min-height: 0;
+    min-height: 200px;
     aspect-ratio: 16 / 9;
     contain: size;
     flex-shrink: 0;

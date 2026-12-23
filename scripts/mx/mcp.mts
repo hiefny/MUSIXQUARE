@@ -45,10 +45,12 @@ function ordered(value: unknown): unknown {
 /**
  * One stdio peer. Tool selection belongs to the launcher, never to a tool call.
  *
- * `begin` runs at each request that belongs to a session: an accepted `initialize`, `tools/list`
- * and `tools/call`. A client can start a process only to ask `server/discover` and end it right
- * after the reply, so that request does not count. A `ping`, a notification and a refused
- * message need nothing from the browser either.
+ * `begin` runs at each request that belongs to a session: an accepted `initialize`, and every
+ * `tools/list` and `tools/call` that reaches its method. That includes a call which is then
+ * refused for its tool or arguments, because that client is at work and will correct it. A
+ * client can start a process only to ask `server/discover` and end it right after the reply, so
+ * that request does not count. A `ping`, a notification and a message refused before its method
+ * need nothing from the browser either.
  */
 export function createMcpHandler(
   target: 'pro' | 'browser',

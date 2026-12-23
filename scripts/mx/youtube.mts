@@ -11,8 +11,7 @@ import { StartupError } from './startup.mts';
  */
 export const windowlessNotice =
   'No browser window: YouTube does not play on this computer. Start again with --headed to play it in a window.';
-export const windowNotice =
-  'Keep the window visible while YouTube plays: close the welcome message first, stay on the Home tab and do not minimise the window.';
+export const windowNotice = 'Keep the window visible while YouTube plays.';
 
 const playerHost =
   /^(?:(?:.+\.)?(?:youtube|youtube-nocookie|googlevideo)\.com|youtu\.be|s\.ytimg\.com)\.?$/;

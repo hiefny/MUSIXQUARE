@@ -84,8 +84,7 @@ const windowQuestion =
   'Open a browser window too? YouTube plays only in a window that you can see. [Y/n] ';
 const windowlessNotice =
   'No browser window: YouTube does not play on this computer. Start again with --headed to play it in a window.';
-const windowNotice =
-  'Keep the window visible while YouTube plays: close the welcome message first, stay on the Home tab and do not minimise the window.';
+const windowNotice = 'Keep the window visible while YouTube plays.';
 const windowlessRoomNotice =
   'Without a window this room cannot play YouTube, and this tool cannot add local files. Start again with --headed to host.';
 const blockedNotice =
@@ -1157,9 +1156,10 @@ describe('starting the tool', () => {
   const room = (role: string, kind: string) => JSON.stringify({ role, kind, status: 'connected' });
   /**
    * A stand-in browser that prints its launch, the rule, the opened page and each command.
-   * A playback.get makes the page ask twice for what the rule holds back.
+   * A playback.get makes the page ask twice for what the rule holds back, and the page refuses
+   * the one command named last.
    */
-  const playerBrowser = (state = room('host', 'standard'), rule = '') =>
+  const playerBrowser = (state = room('host', 'standard'), rule = '', refused = '') =>
     withPlaywright(
       'const running = setInterval(() => {}, 1000); let abort;' +
         "const ask = () => abort({ abort: async () => console.error('Aborted.') });" +
@@ -1172,6 +1172,8 @@ describe('starting the tool', () => {
         'return { ok: () => true }; }, waitForFunction: async () => {}, isClosed: () => false,' +
         "url: () => 'http://localhost:3000/', evaluate: async (_, { name }) => {" +
         "console.error('Ran ' + name); if (name === 'playback.get') { await ask(); await ask(); }" +
+        `if (name === '${refused}') return { ok: false, error: { code: 'FORBIDDEN',` +
+        "message: 'Refused.', retryable: false } };" +
         `return { ok: true, command: name, data: name === 'room.get' ? ${state} : {} }; } }),` +
         'close: async () => clearInterval(running) }; } };',
     );
@@ -1393,6 +1395,16 @@ describe('starting the tool', () => {
     }
   });
 
+  it('says nothing about the room when the page did not create it', async () => {
+    const run = await startTool(['browser', app], {
+      imports: [playerBrowser(undefined, '', 'room.create')],
+      input: 'room create\n',
+    });
+    expect(run.errors).toContain('Ran room.create');
+    expect(run.errors).not.toContain(windowlessRoomNotice);
+    expect(JSON.parse(run.output)).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+  });
+
   it('shows a video in the help only where a window opens', async () => {
     const { output } = await startTool(['--help']);
     const forms = output.split(/\n\n/);
@@ -1401,9 +1413,9 @@ describe('starting the tool', () => {
     for (const form of browser)
       expect(form.includes('youtu.be'), form).toBe(/mx\.mts browser --headed\n/.test(form));
     expect(output).toContain('YouTube plays only with a window.');
-    expect(forms.find((form) => form.includes('mcp [--browser]'))).toContain(
-      '--url, --channel, --headed and --headless',
-    );
+    const mcp = forms.find((form) => form.includes('mcp [--browser]'));
+    expect(mcp).toContain('--url, --channel, --headed and --headless');
+    expect(mcp).toContain('YouTube plays there only with --headed.');
   });
 
   it('sends nothing for JSON that arrived inside literal quotes', async () => {
@@ -2232,6 +2244,17 @@ describe('minimal MCP stdio protocol', () => {
       expect(pro).toContain('Use getCapabilities before changing a room.');
       expect(pro).not.toContain('YouTube');
     }
+    const described = (target: 'browser' | 'pro', name: string) =>
+      controlTools(target, [name]).find((tool) => tool.name === name)?.description;
+    expect(described('browser', 'queue.add')).toBe(
+      'Add one YouTube video by its HTTPS URL or video ID. A Standard room hosted without --headed refuses it.',
+    );
+    expect(described('pro', 'queue.add')).toBe(
+      'Add one YouTube video by its HTTPS URL or video ID.',
+    );
+    expect(described('browser', 'room.create')).toBe(
+      'Start a Standard room in this browser session. Without --headed it cannot play YouTube.',
+    );
   });
 
   it('begins a session at the requests that belong to one and at no other message', async () => {

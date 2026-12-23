@@ -39,11 +39,19 @@ function ordered(value: unknown): unknown {
   );
 }
 
-/** One stdio peer. Tool selection belongs to the launcher, never to a tool call. */
+/**
+ * One stdio peer. Tool selection belongs to the launcher, never to a tool call.
+ *
+ * `begin` runs at each request that belongs to a session: an accepted `initialize`, `tools/list`
+ * and `tools/call`. A client can start a process only to ask `server/discover` and end it right
+ * after the reply, so that request does not count. A `ping`, a notification and a refused
+ * message need nothing from the browser either.
+ */
 export function createMcpHandler(
   target: 'pro' | 'browser',
   invoke: ToolInvoke,
   allow: readonly string[] = [],
+  begin: () => void = () => {},
 ) {
   const tools = controlTools(target, allow);
   let initialized = false;
@@ -91,13 +99,16 @@ export function createMcpHandler(
       )
         return error(-32602, 'Invalid initialization parameters');
       initialized = true;
+      begin();
       return complete({ protocolVersion: legacy, capabilities, serverInfo, instructions });
     }
     if (message.method === 'ping') return complete({});
     if (!current && !initialized) return error(-32600, 'Initialize the connection first');
+    if (message.method !== 'tools/list' && message.method !== 'tools/call')
+      return error(-32601, 'Method not found');
+    begin();
     if (message.method === 'tools/list')
       return complete(current ? { ...cacheable, tools } : { tools });
-    if (message.method !== 'tools/call') return error(-32601, 'Method not found');
     const tool = tools.find((entry) => entry.name === params.name);
     const args = params.arguments === undefined ? {} : params.arguments;
     if (!tool || !object(args) || !validToolInput(tool, args))

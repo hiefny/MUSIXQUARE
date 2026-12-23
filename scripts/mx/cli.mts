@@ -249,15 +249,18 @@ function fail(sentence: string) {
 }
 
 /**
- * An MCP client gives up on a server that is silent until Chromium and the app are ready. The
- * plain command opens first and stops there after a failure, before it reads any input.
+ * An MCP client gives up on a server that is silent until Chromium and the app are ready, so
+ * there the opening waits for the first request of a session. The plain command opens first and
+ * stops there after a failure, before it reads any input.
  */
 async function openTarget({ mcp, target, address, choice }: ReturnType<typeof readLaunch>) {
   if (target === 'pro') return null;
   if (mcp)
     return deferSession((signal) => openBrowserSession(address, { ...choice, signal }), fail);
   const session = await openBrowserSession(address, choice);
-  return deferSession(async () => session, fail);
+  const opened = deferSession(async () => session, fail);
+  opened.start();
+  return opened;
 }
 
 function proInvoke(key: string | undefined): ToolInvoke {
@@ -284,7 +287,7 @@ async function control(argv: string[]) {
       if (!result.ok) process.exitCode = 1;
       return;
     }
-    const handle = mcp ? createMcpHandler(target, invoke, allow) : null;
+    const handle = mcp ? createMcpHandler(target, invoke, allow, browser?.start) : null;
     if (!handle && process.stdin.isTTY)
       console.error('MUSIXQUARE · try getCapabilities, room create, status or exit');
     const write = (reply: unknown) => console.log(replyLine(reply));

@@ -732,7 +732,8 @@ describe('starting the tool', () => {
       [['mcp', '--browser', url, '--channel=msedge', '--headed'], 'msedge in a window'],
     ] as const) {
       const tool = spawnTool([...launch], { imports });
-      tool.stdin.end();
+      // The plain command opens the browser by itself, an MCP session at its first request.
+      tool.stdin.end(launch[0] === 'mcp' ? JSON.stringify(call('getState')) + '\n' : '');
       await tool.closed;
       expect(tool.text.errors.split('\n')[0]?.trim()).toBe('Channel ' + channel);
       // Each launch names the missing sandbox once, and only where it is really off.
@@ -754,7 +755,7 @@ describe('starting the tool', () => {
         ),
       ],
     });
-    tool.stdin.write(JSON.stringify(request('ping', { _meta: metadata })) + '\n');
+    tool.stdin.write(JSON.stringify(request('tools/list', { _meta: metadata })) + '\n');
     await vi.waitFor(() => expect(tool.text.errors).toContain('Loading.'), 10_000);
     await vi.waitFor(() => expect(tool.text.output).toContain('"id":1'), 10_000);
     expect(tool.text.errors).not.toContain('Browser closed.');
@@ -762,6 +763,122 @@ describe('starting the tool', () => {
     await expect(tool.closed).resolves.toBe(0);
     expect(tool.text.errors).toContain('Browser closed.');
     expect(tool.text.errors).not.toContain('could not');
+  });
+
+  /**
+   * An MCP process whose stand-in browser prints a line for each launch. The launch goes on
+   * until the input has ended, unless it fails at once.
+   */
+  const startCounted = (fails = false) => {
+    const tool = spawnTool(['mcp', '--browser', '--url=http://localhost:3000/'], {
+      imports: [
+        withPlaywright(
+          "import { once } from 'node:events'; import { setTimeout } from 'node:timers/promises';" +
+            "export const chromium = { launch: async () => { console.error('Launched.');" +
+            (fails ? "throw new Error('No browser here.');" : '') +
+            "if (!process.stdin.readableEnded) await once(process.stdin, 'end');" +
+            "await setTimeout(50); return { close: async () => console.error('Browser closed.') }; } };",
+        ),
+      ],
+    });
+    return {
+      ...tool,
+      lines: () => tool.text.errors.split(/\s*\n/).filter(Boolean),
+      /** Sends one request and waits for its reply. */
+      ask: async (id: number, message: object) => {
+        tool.stdin.write(JSON.stringify({ ...message, id }) + '\n');
+        await vi.waitFor(() => expect(tool.text.output).toContain(`"id":${id},`), 10_000);
+        const line = tool.text.output.split('\n').find((text) => text.includes(`"id":${id},`));
+        return JSON.parse(line ?? '') as { result?: Record<string, unknown> };
+      },
+      /** Leaves a launch that has begun the time to print its line. */
+      expectNoLaunch: async () => {
+        await new Promise((done) => setTimeout(done, 600));
+        expect(tool.text.raw).toBe('');
+      },
+    };
+  };
+  const discover = request('server/discover', { _meta: metadata });
+  const listTools = request('tools/list', { _meta: metadata });
+  const initialize = request('initialize', {
+    protocolVersion: '2025-11-25',
+    clientInfo,
+    capabilities: {},
+  });
+
+  it('starts no browser for a process that is only asked what it supports', async () => {
+    const tool = startCounted();
+    for (const id of [1, 2])
+      expect(await tool.ask(id, discover)).toMatchObject({
+        result: { supportedVersions: ['2026-07-28', '2025-11-25'] },
+      });
+    await tool.expectNoLaunch();
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.text.raw).toBe('');
+    // The same holds for an input that ends right behind the request, and for an empty one.
+    for (const input of [JSON.stringify(discover) + '\n', '']) {
+      const piped = startCounted();
+      piped.stdin.end(input);
+      await expect(piped.closed).resolves.toBe(0);
+      expect(piped.text.raw).toBe('');
+      expect(piped.text.output.split('\n')).toHaveLength(input ? 2 : 1);
+    }
+  });
+
+  it('starts the browser once for the tool list and answers without waiting for it', async () => {
+    const tool = startCounted();
+    await tool.ask(1, discover);
+    await tool.expectNoLaunch();
+    // The launch ends only after the input, so these replies cannot have waited for it.
+    expect((await tool.ask(2, listTools)).result).toHaveProperty('tools');
+    await vi.waitFor(() => expect(tool.lines()).toEqual(['Launched.']), 10_000);
+    expect((await tool.ask(3, listTools)).result).toHaveProperty('tools');
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.lines()).toEqual(['Launched.', 'Browser closed.']);
+  });
+
+  it('starts the browser at initialize, before any other request', async () => {
+    const tool = startCounted();
+    await tool.expectNoLaunch();
+    expect((await tool.ask(1, initialize)).result).toHaveProperty('serverInfo');
+    await vi.waitFor(() => expect(tool.lines()).toEqual(['Launched.']), 10_000);
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.lines()).toEqual(['Launched.', 'Browser closed.']);
+  });
+
+  it('gives the calls the reason of a launch that fails after discovery', async () => {
+    const tool = startCounted(true);
+    await tool.ask(1, discover);
+    await tool.expectNoLaunch();
+    const replies = [await tool.ask(2, call('room.get')), await tool.ask(3, call('queue.get'))];
+    const [launched, sentence, ...more] = tool.lines();
+    expect([launched, more]).toEqual(['Launched.', []]);
+    expect(sentence).toMatch(/^The browser could not start\. /);
+    const refused = { isError: true, content: [{ type: 'text', text: sentence }] };
+    expect(replies).toMatchObject([{ result: refused }, { result: refused }]);
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(1);
+    expect(tool.lines()).toEqual(['Launched.', sentence]);
+  });
+
+  it('opens one browser for a client that asks a first process only what it supports', async () => {
+    const probe = startCounted();
+    await probe.ask(1, discover);
+    await probe.expectNoLaunch();
+    probe.stdin.end();
+    await probe.closed;
+    const session = startCounted();
+    await session.ask(1, discover);
+    await session.ask(2, listTools);
+    session.stdin.write(JSON.stringify({ ...call('room.get'), id: 3 }) + '\n');
+    await vi.waitFor(() => expect(session.lines()).toContain('Launched.'), 10_000);
+    session.stdin.end();
+    await session.closed;
+    const launches = [...probe.lines(), ...session.lines()].filter((line) => line === 'Launched.');
+    expect(launches).toHaveLength(1);
   });
 
   /** Pipes two calls in one go to a browser whose launch goes on after the end of the input. */
@@ -906,6 +1023,13 @@ describe('starting the tool', () => {
     expect(tool.text.errors.trim().split(/\s*\n/)).toEqual(['Ran room.get', 'Browser closed.']);
   });
 
+  it('closes the browser of the plain command when no command came', async () => {
+    const tool = startStuck(['browser']);
+    tool.stdin.end();
+    await expect(tool.closed).resolves.toBe(0);
+    expect(tool.text.errors.trim()).toBe('Browser closed.');
+  });
+
   it('ends on each signal with no word about a closed window', async () => {
     const start = (launch: string[], signal: string, loading: boolean) =>
       startSignalled([...launch, '--headed', '--url=http://localhost:3000/'], signal, loading);
@@ -916,7 +1040,7 @@ describe('starting the tool', () => {
     ] as const)
       for (const loading of [false, true]) {
         const tool = start(loading ? ['mcp', '--browser'] : ['browser'], signal, loading);
-        if (!loading) tool.stdin.write('status\n');
+        tool.stdin.write(loading ? JSON.stringify(call('getState')) + '\n' : 'status\n');
         // The input stays open: the signal alone ends the process.
         await expect(tool.closed).resolves.toBe(code);
         expect(tool.text.errors.trim(), signal).toBe('Exit.');
@@ -1431,7 +1555,7 @@ describe('MCP while the browser opens', () => {
       input.readable as unknown as AsyncIterable<string>,
       'browser',
       session.invoke,
-      createMcpHandler('browser', session.invoke),
+      createMcpHandler('browser', session.invoke, [], session.start),
       (reply) => written.push(reply as (typeof written)[number]),
       session.opening,
     ).then(session.close);
@@ -1475,6 +1599,18 @@ describe('MCP while the browser opens', () => {
     ]);
     expect(close).toHaveBeenCalledOnce();
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('reads on behind a call that is itself the first message', async () => {
+    const open = deferred<Session>();
+    const { written, send, end, served } = serve(() => open.promise);
+    await send(1, call('room.get'));
+    await send(2, list);
+    await vi.waitFor(() => expect(ids(written)).toEqual([2]));
+    open.resolve({ invoke: success, close: async () => {} });
+    await end();
+    await served;
+    expect(ids(written)).toEqual([2, 1]);
   });
 
   it('gives every tool call the startup sentence that it printed once', async () => {
@@ -1708,6 +1844,39 @@ describe('minimal MCP stdio protocol', () => {
     });
     await expect(handler(call('room.create'))).resolves.toMatchObject({ error: { code: -32602 } });
     expect(success).toHaveBeenCalledTimes(1);
+  });
+
+  it('begins a session at the requests that belong to one and at no other message', async () => {
+    const begin = vi.fn();
+    const handler = createMcpHandler('browser', success, [], begin);
+    const initialize = { protocolVersion: '2025-11-25', clientInfo, capabilities: {} };
+    for (const other of [
+      request('server/discover', { _meta: metadata }),
+      request('server/discover'),
+      request('ping', { _meta: metadata }),
+      request('ping'),
+      request('resources/list', { _meta: metadata }),
+      request('tools/list', { _meta: { [versionKey]: 'unsupported' } }),
+      request('tools/list'),
+      request('initialize'),
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { ...call('room.get'), id: undefined },
+      { id: 1, method: 'tools/list' },
+      null,
+    ])
+      await handler(other);
+    expect(begin).not.toHaveBeenCalled();
+    for (const [index, wanted] of [
+      request('initialize', initialize),
+      request('tools/list'),
+      request('tools/list', { _meta: metadata }),
+      call('room.get'),
+      // The client is at work here too and will correct the call.
+      call('room.create'),
+    ].entries()) {
+      await handler(wanted);
+      expect(begin).toHaveBeenCalledTimes(index + 1);
+    }
   });
 
   it('states how long and for whom a cached reply holds in the 2026-07-28 revision alone', async () => {

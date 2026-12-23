@@ -262,7 +262,7 @@ function fail(sentence: string) {
 /**
  * An MCP client gives up on a server that is silent until Chromium and the app are ready, so
  * there the opening waits for the first request of a session. The plain command opens first and
- * stops there after a failure, before it reads any input.
+ * stops there after a failure, before it runs any command.
  */
 async function openTarget({ mcp, target, address, choice }: ReturnType<typeof readLaunch>) {
   if (target === 'pro') return null;

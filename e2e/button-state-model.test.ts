@@ -22,6 +22,8 @@ import {
   proCorsHeaders,
 } from './helpers/pro-room-fixture.ts';
 import { connectHostAndGuest, setupHostAndStart } from './helpers/setup-flow.ts';
+import { configureFakeYt } from './helpers/fake-yt.ts';
+import { installLocalYouTube, submitYouTubeSource } from './helpers/youtube-source.ts';
 import {
   navigateToSubtab,
   navigateToTab,
@@ -1567,6 +1569,85 @@ test.describe('the setup screen', () => {
     const guestBack = page.locator('#btn-setup-back');
     await expect(guestBack).toBeDisabled();
     await expectStill(page, guestBack, 'Go back circle while joining');
+  });
+});
+
+/**
+ * Opens the play tab as a host. Chromium creates a room. Rooms need local
+ * PeerJS sessions that the WebKit lane does not set up, so there the page
+ * takes the host's role without one, as the media picker check below does.
+ */
+async function openHostPlayTab(page: Page, browserName: string): Promise<void> {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await injectPeerServer(page);
+  await useAnonymousAccountSession(page);
+  if (browserName === 'chromium') {
+    await setupHostAndStart(page);
+  } else {
+    await page.goto('/');
+    await waitForBootstrapReady(page);
+    await page.locator('#btn-setup-host').waitFor({ state: 'visible' });
+    await page.evaluate(() => {
+      document.getElementById('setup-overlay')?.classList.remove('active');
+      document.body.classList.remove('overlay-open');
+      const setState = Reflect.get(window, '__MUSIXQUARE_SET_STATE__') as (
+        path: string,
+        value: unknown,
+      ) => void;
+      setState('network.appRole', 'host');
+    });
+  }
+  await navigateToTab(page, 'play');
+}
+
+/** Picks a video whose scripted playback is refused, so the app asks for a tap. */
+async function openTapToPlay(page: Page, browserName: string): Promise<Locator> {
+  // No request leaves this machine: the player and the title are stand-ins.
+  await page.route(
+    (url) => /^https?:$/u.test(url.protocol) && url.hostname !== '127.0.0.1',
+    (route) => route.abort(),
+  );
+  await installLocalYouTube(page);
+  await openHostPlayTab(page, browserName);
+  await configureFakeYt(page, { blockAutoplay: true });
+  await submitYouTubeSource(page, 'https://www.youtube.com/watch?v=FAKEVID0001');
+  const prompt = page.locator('.video-wrapper > #youtube-ios-sync-overlay');
+  await expect(prompt).toBeVisible();
+  return prompt;
+}
+
+test.describe('the tap-to-play prompt the app shows', () => {
+  test('its icon takes the icon colour on the Highlight pill in forced colours', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Forced colours are emulated in Chromium only');
+    test.setTimeout(90_000);
+    const prompt = await openTapToPlay(page, browserName);
+    const pill = prompt.locator('.dialog-primary');
+    const icon = pill.locator('svg');
+    const highlights = new Set<string>();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active', colorScheme });
+      const system = await prompt.evaluate((element) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'HighlightText';
+        probe.style.backgroundColor = 'Highlight';
+        element.append(probe);
+        const css = getComputedStyle(probe);
+        const colors = { highlight: css.backgroundColor, highlightText: css.color };
+        probe.remove();
+        return colors;
+      });
+      highlights.add(system.highlight);
+      await expect(pill, colorScheme).toHaveCSS('background-color', system.highlight);
+      await expect(icon, colorScheme).toHaveCSS('fill', system.highlightText);
+      const [ink, surface] = [system.highlightText, system.highlight].map(rgbaOf);
+      expect(contrastRatio(ink!, surface!), colorScheme).toBeGreaterThan(3);
+    }
+    // The light and the dark forced palette each ran, not one palette twice.
+    expect(highlights.size).toBe(2);
   });
 });
 

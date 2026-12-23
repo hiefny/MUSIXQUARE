@@ -15055,6 +15055,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: HighlightText !important;
   }
 
+  /* The tap-to-play pill's fill is Highlight too (--primary-filled). Its icon
+     only inherits a color and no rule sets another, so this needs no
+     !important. */
+  #youtube-ios-sync-overlay > .dialog-primary > svg {
+    color: HighlightText;
+  }
+
   /* Dialog choice radios are transparent; their surfaces carry the state.
      Forced colors paint a Canvas backplate behind text, so HighlightText
      copy would vanish on it. The chosen row's copy keeps the OS text colors

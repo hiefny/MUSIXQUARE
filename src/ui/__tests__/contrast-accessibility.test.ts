@@ -631,6 +631,22 @@ describe('OS contrast accessibility styles', () => {
     );
   });
 
+  it('gives the tap-to-play icon the icon color on its Highlight pill', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+
+    // The icon's fill is currentColor (src/youtube/iframe.ts), so without its
+    // own color it takes the label's system text color on the Highlight fill.
+    expect(forcedCss).toMatch(/--primary-filled:\s*Highlight !important;/u);
+    expect(
+      styleRules(forcedCss)
+        .filter((rule) =>
+          rule.selectors.includes('#youtube-ios-sync-overlay > .dialog-primary > svg'),
+        )
+        .map((rule) => rule.body.trim()),
+    ).toEqual(['color: HighlightText;']);
+  });
+
   it('restores range geometry after forced colors removes authored gradients', async () => {
     const css = await readFile('css/style.css', 'utf8');
 

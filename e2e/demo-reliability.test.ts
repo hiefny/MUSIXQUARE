@@ -371,6 +371,15 @@ test('a preloaded file played after a tour that replaced a video makes play avai
   await expect(play).toHaveAttribute('aria-disabled', 'false');
 });
 
+/** Make the guest an administrator and return the host to the player. */
+async function giveGuestControl(host: Page, guest: Page): Promise<void> {
+  await navigateToTab(host, 'settings');
+  await navigateToSubtab(host, 'connect');
+  await host.locator('.d-op-btn[data-administrator-state="inactive"]:visible').first().click();
+  await waitForState(guest, 'network.isOperator', true);
+  await navigateToTab(host, 'play');
+}
+
 /** List one track in the host's second playlist and switch the room to it. */
 async function switchToFilledPlaylist(host: Page): Promise<void> {
   await uploadFixture(host, 'test02');
@@ -406,11 +415,7 @@ for (const { place, listed } of [
       }
       await connectHostAndGuest(host, guest);
       if (listed.length > 0) await switchToFilledPlaylist(host);
-      await navigateToTab(host, 'settings');
-      await navigateToSubtab(host, 'connect');
-      await host.locator('.d-op-btn[data-administrator-state="inactive"]:visible').first().click();
-      await waitForState(guest, 'network.isOperator', true);
-      await navigateToTab(host, 'play');
+      await giveGuestControl(host, guest);
       const play = host.locator('#play-btn');
       await expect(play).toHaveAttribute('aria-disabled', 'true');
       expect(await readState(host, 'playlist.items')).toMatchObject(
@@ -448,3 +453,57 @@ for (const { place, listed } of [
     }
   });
 }
+
+test('a playlist that a guest ends during the tour leaves play available', async ({ browser }) => {
+  const pair = await createHostGuestContexts(browser);
+  const { hostPage: host, guestPage: guest } = pair;
+  try {
+    await Promise.all([prepare(host), prepare(guest)]);
+    await host.route(DEMO_URL, (route) =>
+      route.fulfill({ path: AUDIO, contentType: 'audio/mpeg' }),
+    );
+    // The tour ends on a device that cannot load its track, so Next works there.
+    await guest.route(DEMO_URL, (route) => route.fulfill({ status: 503, body: 'unavailable' }));
+    await connectHostAndGuest(host, guest);
+    await uploadFixture(host, 'test01');
+    await waitForFilePlaybackReady(host);
+    expect(await readState(host, 'playlist.repeatMode')).toBe(0);
+    await giveGuestControl(host, guest);
+    const play = host.locator('#play-btn');
+    await expect(play).toHaveAttribute('aria-disabled', 'false');
+    const selected = await readState(host, 'playlist.currentQueueItemId');
+    expect(selected).not.toBeNull();
+    await waitForState(guest, 'playlist.currentQueueItemId', selected);
+    await navigateToTab(guest, 'play');
+
+    const failedDownload = guest.waitForResponse(DEMO_URL);
+    await emit(host, 'demo:enter');
+    await activity(host, 'playing');
+    await failedDownload;
+    await expect.poll(() => readState(guest, 'demo.active')).toBe(false);
+    await expect(guest.locator('#demo-overlay')).not.toHaveClass(/active|exiting/);
+    await guest.locator('#btn-next').click();
+    await expect.poll(() => readState(host, 'playlist.currentQueueItemId')).toBeNull();
+    expect(await readState(host, 'demo.active')).toBe(true);
+
+    // The tour's own play button loads the demo track again.
+    await host.locator('#btn-demo-settings').click();
+    await host.locator('[data-demo-play]').click();
+    await activity(host, 'playing');
+    await host.locator('#btn-demo-settings').click();
+    await host.locator('[data-demo-step="3"]').click();
+    await host.locator('[data-demo-next]').click();
+    await host.locator('[data-demo-exit]').click();
+    await expect(host.locator('#demo-overlay')).not.toHaveClass(/active|exiting/);
+    await expect(host.locator('#demo-curtain')).toHaveCSS('opacity', '0');
+
+    expect(await readState(host, 'playlist.items')).toMatchObject([{ name: 'test-01.mp3' }]);
+    expect(await readState(host, 'playlist.currentQueueItemId')).toBeNull();
+    await expect(play).toHaveAttribute('aria-disabled', 'false');
+    await play.click();
+    await activity(host, 'playing');
+    expect(await readState(host, 'player.currentTrackMeta')).toMatchObject({ name: 'test-01.mp3' });
+  } finally {
+    await cleanupContexts(pair);
+  }
+});

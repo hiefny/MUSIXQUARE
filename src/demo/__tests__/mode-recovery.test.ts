@@ -2258,6 +2258,53 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(states.at(-1)).toBe(true);
     });
 
+    it.each([
+      { name: 'a loaded file', ready: true },
+      { name: 'a file that was still loading', ready: false },
+    ])('is available when the room deselected $name during the demo', async ({ ready }) => {
+      startHost();
+      loadHostFile();
+      if (!ready) {
+        setCurrentAudioBuffer(null);
+        setState('files.current', null);
+        bus.emit('ui:play-btn-state', false);
+      }
+      await runHostDemo();
+      // The end of the playlist, reached by a guest's Next, leaves this state.
+      setPlaybackIdle();
+      setCurrentAudioBuffer(null);
+      setPlaybackTrackMeta(null);
+      setState('playlist.currentQueueItemId', null);
+      setState('files.current', null);
+      // The tour's own play button loads the demo track again.
+      bus.emit('demo:toggle-play');
+      await flush(50);
+      expect(getState('player.currentTrackMeta')).not.toBeNull();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playlist.items')).toEqual([fileItem]);
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      expect(getState('player.currentTrackMeta')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('stays available from the exit until a captured file is put back', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+      const coverPage = holdExitCurtain();
+      states.length = 0;
+
+      bus.emit('demo:request-exit');
+      expect(states).toEqual([true]);
+      await coverPage();
+
+      expect(getState('playback.activity')).toBe('paused');
+      expect(states).toEqual([true, true]);
+    });
+
     it('is unavailable when the captured file cannot be put back', async () => {
       startHost();
       loadHostFile();
@@ -2324,7 +2371,7 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       },
     );
 
-    it('is unavailable when the host loses its authority behind the exit curtain', async () => {
+    it('is available for the listed track when the host loses its authority behind the exit curtain', async () => {
       startHost();
       loadHostFile();
       await runHostDemo();
@@ -2334,10 +2381,10 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       await coverPage();
 
       expect(getCurrentAudioBuffer()).toBeNull();
-      expect(states.at(-1)).toBe(false);
+      expect(states.at(-1)).toBe(true);
     });
 
-    it('is unavailable after an authority reset, which puts no media back', async () => {
+    it('is available for the listed track after an authority reset, which puts no media back', async () => {
       startHost();
       loadHostFile();
       await runHostDemo();
@@ -2346,7 +2393,7 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       await flush(50);
 
       expect(getCurrentAudioBuffer()).toBeNull();
-      expect(states.at(-1)).toBe(false);
+      expect(states.at(-1)).toBe(true);
     });
 
     it('leaves nothing of the demo in a PRO room and keeps the state the room writes', async () => {

@@ -297,21 +297,25 @@ function captureSnapshot(): DemoSnapshot {
 
 /**
  * What the play button shows once the demo's own track is gone and before
- * anything is put back. For a host, a track added during the demo makes Play
- * available: it was only listed, because the demo was playing, and a press can
- * start the list. Otherwise, with nothing loaded when the demo started, Play is
- * as it was then if the playlist still has tracks. A captured file, video or
- * system audio writes its own state when it is put back. A guest's value
- * follows its permission, as a grant or revoke writes it, and may have changed
- * during the demo.
+ * anything is put back. For a host, Play is unavailable in two states only: the
+ * playlist is empty, or nothing was loaded and Play was unavailable when the
+ * demo started and every track listed now was already listed then, so the room
+ * looks as it did before. In every other state Play stays available, as loading
+ * the demo track left it, and a press can start a listed track. Media that is
+ * put back afterwards writes its own state. A guest's value follows its
+ * permission, as a grant or revoke writes it, and may have changed during the
+ * demo.
  */
 function isPlayAvailableAfterDemo(snapshot: DemoSnapshot | null): boolean {
   if (isProRoomDemoBlocked()) return false;
   if (getState('network.hostConn')) return hasRoomCapability('playback.control');
-  if (!snapshot) return false;
   const items = getState('playlist.items');
-  if (items.some((item) => !snapshot.queueItemIds.has(item.queueItemId))) return true;
-  return snapshot.playback.mode === null && snapshot.playAvailable && items.length > 0;
+  const sameAsUnavailableStart =
+    snapshot !== null &&
+    snapshot.playback.mode === null &&
+    !snapshot.playAvailable &&
+    items.every((item) => snapshot.queueItemIds.has(item.queueItemId));
+  return items.length > 0 && !sameAsUnavailableStart;
 }
 
 function releaseSnapshotResource(snapshot: DemoSnapshot | null): void {
@@ -1596,8 +1600,8 @@ function exitDemoMode(options: ExitDemoOptions = {}): void {
   // already have published real metadata while the exit curtain is opening.
   if (getState('player.currentTrackMeta') === activeDemoTrackMeta) {
     setPlaybackTrackMeta(null);
-    // Loading the demo track made Play available. That ends here, before the
-    // restore below or a later load writes the state of real media.
+    // Loading the demo track made Play available. Write what it is without that
+    // track, before the restore below or a later load writes its own state.
     bus.emit('ui:play-btn-state', isPlayAvailableAfterDemo(snapshot));
   }
   setCurrentAudioBuffer(null);

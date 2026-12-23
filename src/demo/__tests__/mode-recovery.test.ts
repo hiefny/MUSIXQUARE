@@ -2190,16 +2190,47 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       },
     );
 
-    it('stays unavailable when a track joined a list whose Play was unavailable', async () => {
+    it.each([
+      { name: 'joined a list whose Play was unavailable', items: [fileItem, youtubeItem] },
+      { name: 'replaced the only listed track', items: [youtubeItem] },
+    ])('is available when an added track $name during the demo', async ({ items }) => {
       startHost();
       setState('playlist.items', [fileItem]);
       await runHostDemo();
+      setState('playlist.items', items);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('stays unavailable when only a removal changed a list whose Play was unavailable', async () => {
+      startHost();
       setState('playlist.items', [fileItem, youtubeItem]);
+      await runHostDemo();
+      setState('playlist.items', [youtubeItem]);
 
       bus.emit('demo:request-exit');
       await flush(50);
 
       expect(states.at(-1)).toBe(false);
+    });
+
+    it('is available from the exit on when a track was added next to a loaded file', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+      setState('playlist.items', [fileItem, youtubeItem]);
+      const coverPage = holdExitCurtain();
+
+      bus.emit('demo:request-exit');
+      expect(states.at(-1)).toBe(true);
+      await coverPage();
+
+      expect(getState('playback.activity')).toBe('paused');
+      expect(states.at(-1)).toBe(true);
     });
 
     it('is unavailable when the playlist was emptied during the demo', async () => {

@@ -110,7 +110,7 @@ type DemoSnapshot = {
   duration: number;
   playback: PlaybackModeActivity;
   playAvailable: boolean;
-  playlistEmpty: boolean;
+  queueItemIds: ReadonlySet<QueueItemId>;
 };
 
 type RestoreSnapshotOptions = {
@@ -287,7 +287,7 @@ function captureSnapshot(): DemoSnapshot {
     duration: currentAudioBuffer?.duration ?? 0,
     playback,
     playAvailable: document.getElementById('play-btn')?.getAttribute('aria-disabled') === 'false',
-    playlistEmpty: getState('playlist.items').length === 0,
+    queueItemIds: new Set(getState('playlist.items').map((item) => item.queueItemId)),
   };
   // Demo playback replaces the current resource. Its prior large-track
   // decoder remains owned by this snapshot until restoration or dismissal.
@@ -297,22 +297,21 @@ function captureSnapshot(): DemoSnapshot {
 
 /**
  * What the play button shows once the demo's own track is gone and before
- * anything is put back. For a host with nothing loaded when the demo started,
- * Play is available if the playlist has tracks now, and either Play was
- * available before the demo or the playlist was empty then. So a playlist that
- * played to its end keeps Play available, and a track added to an empty
- * playlist during the demo can be started. A guest's value follows its
- * permission, as a grant or revoke writes it, and may have changed during the
- * demo.
+ * anything is put back. For a host, a track added during the demo makes Play
+ * available: it was only listed, because the demo was playing, and a press can
+ * start the list. Otherwise, with nothing loaded when the demo started, Play is
+ * as it was then if the playlist still has tracks. A captured file, video or
+ * system audio writes its own state when it is put back. A guest's value
+ * follows its permission, as a grant or revoke writes it, and may have changed
+ * during the demo.
  */
 function isPlayAvailableAfterDemo(snapshot: DemoSnapshot | null): boolean {
   if (isProRoomDemoBlocked()) return false;
   if (getState('network.hostConn')) return hasRoomCapability('playback.control');
-  return (
-    snapshot?.playback.mode === null &&
-    (snapshot.playAvailable || snapshot.playlistEmpty) &&
-    getState('playlist.items').length > 0
-  );
+  if (!snapshot) return false;
+  const items = getState('playlist.items');
+  if (items.some((item) => !snapshot.queueItemIds.has(item.queueItemId))) return true;
+  return snapshot.playback.mode === null && snapshot.playAvailable && items.length > 0;
 }
 
 function releaseSnapshotResource(snapshot: DemoSnapshot | null): void {

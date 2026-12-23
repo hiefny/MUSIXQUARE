@@ -3,12 +3,13 @@ import type { Browser, Page } from '@playwright/test';
 import type { Invoke } from '../../src/control/client.ts';
 import { CONTROL_API_VERSION, failure, type ControlResult } from '../../src/control/protocol.ts';
 import { StartupError, startupSentences } from './startup.mts';
+import { blockPlayer, windowNotice, windowlessNotice, withoutPlayer } from './youtube.mts';
 
 type ControlledPage = { mx?: { version: number; invoke: Invoke } };
 export type BrowserSession = { invoke: Invoke; close: () => Promise<void> };
 /** A browser the person already has, in place of the downloaded Chromium. */
 export type BrowserChannel = 'chrome' | 'msedge';
-type LaunchChoice = { channel?: BrowserChannel | undefined; headed?: boolean };
+type LaunchChoice = { channel?: BrowserChannel | undefined; headed?: boolean | undefined };
 
 /** The app address, checked before anything starts. */
 export function appAddress(address = 'https://musixquare.com/'): URL {
@@ -100,6 +101,7 @@ async function openApp(browser: Browser, url: URL, headed: boolean): Promise<Pag
   // A person can resize the window, and a page of a fixed size would not follow it.
   const page = await browser.newPage(headed ? { viewport: null } : {});
   try {
+    if (!headed) await blockPlayer(page.context());
     await loadApp(page, url);
     return page;
   } catch (error) {
@@ -121,10 +123,10 @@ function watchWindow(page: Page): () => void {
 const endingSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 /**
- * Ends the process on a signal while a browser may run. Playwright's own handlers close the
- * browser first, which looks like a window closed by hand, and only the one for SIGINT ends the
- * process. This one is there before them. Playwright stops the browser and removes its profile
- * when the process exits.
+ * Ends the process on a signal while a browser may run.
+ * Playwright's own handlers close the browser first, which looks like a window closed by hand,
+ * and only the one for SIGINT ends the process. This one is there before them. Playwright stops
+ * the browser and removes its profile when the process exits.
  */
 function endOnSignal(): () => void {
   const end = (signal: (typeof endingSignals)[number]) =>
@@ -191,7 +193,9 @@ export async function openBrowserSession(
     signal?.throwIfAborted();
     const page = await openApp(browser, url, headed);
     if (headed) unwatch = watchWindow(page);
-    return { invoke: pageInvoke(page, url), close };
+    console.error(headed ? windowNotice : windowlessNotice);
+    const invoke = pageInvoke(page, url);
+    return { invoke: headed ? invoke : withoutPlayer(invoke), close };
   } catch (error) {
     await close();
     throw error;

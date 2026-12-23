@@ -159,9 +159,12 @@ export function controlTools(target: Target, allow: readonly string[]): Tool[] {
       'Change only the supplied audio effects. This may affect everyone in the room.',
       { effects },
     ),
-    write('queue.add', 'Add one YouTube video by its HTTPS URL or video ID.', {
-      url: { type: 'string' },
-    }),
+    write(
+      'queue.add',
+      'Add one YouTube video by its HTTPS URL or video ID.' +
+        (target === 'browser' ? ' A Standard room hosted without --headed refuses it.' : ''),
+      { url: { type: 'string' } },
+    ),
     write('queue.setMode', 'Set the repeat and shuffle settings together.', {
       repeatMode: choice('off', 'one', 'all'),
       shuffleEnabled: { type: 'boolean' },
@@ -180,7 +183,10 @@ export function controlTools(target: Target, allow: readonly string[]): Tool[] {
     tools.push(
       read('getState', 'Read the current browser session and local settings.'),
       read('settings.get', 'Read the local appearance and output settings.'),
-      write('room.create', 'Start a Standard room in this browser session.'),
+      write(
+        'room.create',
+        'Start a Standard room in this browser session. Without --headed it cannot play YouTube.',
+      ),
       write('room.join', 'Request entry to a room. Check room.get for completion.', {
         code: { type: 'string', pattern: '^[0-9]{6}$' },
       }),

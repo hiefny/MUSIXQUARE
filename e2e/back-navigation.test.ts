@@ -145,6 +145,16 @@ async function openRoom(
   await expect(page.locator('#setup-overlay')).not.toHaveClass(/\bactive\b/);
   await waitForAnotherGuard(page, 0);
   await expect(page.locator('#btn-media-source')).toBeVisible();
+  // Hand over a room at rest. html.is-booting keeps ordinary transitions off
+  // and can outlast the room entry on a fast run, so a test that turns motion
+  // on would find no transition to observe.
+  await page.waitForFunction(
+    () =>
+      !document.documentElement.classList.contains('is-booting') &&
+      document.querySelector('.app-entrance') === null,
+    undefined,
+    { timeout: 10_000 },
+  );
   return code;
 }
 

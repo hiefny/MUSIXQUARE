@@ -122,22 +122,31 @@ function layerDrawn(reading: Reading): boolean {
 }
 
 /**
- * The colour a pill paints 8px in from its left end on its middle line:
- * inside the pill and left of its label (the side padding is at least 18px),
- * so the surface and its layer, not the label. Channels 0 to 255, averaged
- * over a 2px square. The decode runs on a document canvas, which WebKit on
- * Windows reads where an OffscreenCanvas does not.
+ * The colour a pill paints 8px in from its left end (or its right) on its
+ * middle line: inside the pill and left of its label (the side padding is at
+ * least 14px), so the surface and its layer, not the label. Channels 0 to
+ * 255, averaged over a 2px square. The decode runs on a document canvas,
+ * which WebKit on Windows reads where an OffscreenCanvas does not. 'allow'
+ * samples an animation held at a time of its run, which 'disabled' would
+ * finish first.
  */
-async function samplePill(page: Page, target: Locator): Promise<number[]> {
+async function samplePill(
+  page: Page,
+  target: Locator,
+  {
+    animations = 'disabled',
+    side = 'left',
+  }: { animations?: 'disabled' | 'allow'; side?: 'left' | 'right' } = {},
+): Promise<number[]> {
   const box = await target.boundingBox();
   if (!box) throw new Error('The pill has no box');
   const clip = {
-    x: Math.round(box.x + 8),
+    x: Math.round(side === 'left' ? box.x + 8 : box.x + box.width - 10),
     y: Math.round(box.y + box.height / 2) - 1,
     width: 2,
     height: 2,
   };
-  const png = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
+  const png = await page.screenshot({ clip, animations, caret: 'hide' });
   return page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), {
@@ -801,8 +810,24 @@ const COMPACT_FAMILIES: readonly Family[] = [
   },
 ];
 
+/** The hints that draw attention to a control, 0.4 s with the tint and 0.4 s without. */
+const HINTS = [
+  {
+    name: 'Media (first room entry, and Play without media)',
+    markup: playRow('media'),
+    className: 'attention-hint',
+    tint: 'rgba(var(--primary-rgb), 0.4)',
+  },
+  {
+    name: 'Pinned notice',
+    markup: `<div class="chat-pinned-notice" data-target><button type="button" class="chat-pinned-notice-open">Notice</button></div>`,
+    className: 'notice-attention-hint',
+    tint: 'rgba(255, 193, 7, 0.4)',
+  },
+] as const;
+
 function familyPage(
-  families: readonly Family[],
+  families: readonly Pick<Family, 'markup'>[],
   css: string,
   palette: (typeof PALETTES)[number],
 ): string {
@@ -903,6 +928,59 @@ test.describe('shaped controls on the built cascade', () => {
       expect(await checkFamilies(page, COMPACT_FAMILIES, palette)).toEqual([]);
     });
   }
+
+  test('an attention hint tints the surface and leaves the shadow alone', async ({ page }) => {
+    test.setTimeout(120_000);
+    // Reduced motion would end the hint at once.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const palette of PALETTES) {
+      await page.setContent(familyPage(HINTS, await compiledCss, palette));
+      for (const [index, hint] of HINTS.entries()) {
+        const target = page.locator(`section[data-family="${index}"] [data-target]`);
+        const name = `${palette.name} ${hint.name}`;
+        const { boxShadow } = await readControl(target);
+        if (palette.name === 'light' && hint.className === 'attention-hint') {
+          expect(boxShadow, `${name} at rest`).not.toBe('none');
+        }
+        const surface = await samplePill(page, target);
+        const tinted = paintOver(rgbaOf(await resolveToken(target, hint.tint)), surface);
+
+        await target.evaluate((element, className) => {
+          element.classList.add(className);
+          for (const animation of element.getAnimations()) animation.pause();
+        }, hint.className);
+        for (const [time, colour] of [
+          [200, tinted],
+          [600, surface],
+          [1000, tinted],
+          [1400, surface],
+        ] as const) {
+          const running = await target.evaluate((element, at) => {
+            const animations = element.getAnimations();
+            for (const animation of animations) animation.currentTime = at;
+            return animations.length;
+          }, time);
+          expect(running, `${name} at ${time} ms`).toBe(1);
+          await expect(target, `${name} at ${time} ms`).toHaveCSS('box-shadow', boxShadow);
+          for (const side of ['left', 'right'] as const) {
+            const painted = await samplePill(page, target, { animations: 'allow', side });
+            const off = Math.max(
+              ...painted.map((value, channel) => Math.abs(value - colour[channel]!)),
+            );
+            expect(
+              off,
+              `${name} at ${time} ms paints ${painted.map(Math.round).join(',')} on the ${side}`,
+            ).toBeLessThan(4);
+          }
+        }
+
+        // A press during the hint still drops the shadow.
+        await target.evaluate((element) => element.setAttribute('data-touch-pressed', ''));
+        await expect(target, `${name} pressed`).toHaveCSS('box-shadow', 'none');
+      }
+    }
+  });
 
   test('tap to play uses the primary pill while the whole video receives the press', async ({
     page,

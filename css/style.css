@@ -819,14 +819,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* The tint is a background image, over the surface and under the label. A
+     running animation outranks the button's own shadow rule, so a tint drawn
+     as an inset shadow took the light card shadow away until the hint ended. */
   @keyframes attention-hint-fill {
     0% {
-      box-shadow: inset 0 0 0 100px var(--attention-hint-color);
+      background-image: linear-gradient(var(--attention-hint-color), var(--attention-hint-color));
     }
 
     50%,
     100% {
-      box-shadow: inset 0 0 0 100px var(--attention-hint-transparent);
+      background-image: linear-gradient(
+        var(--attention-hint-transparent),
+        var(--attention-hint-transparent)
+      );
     }
   }
 

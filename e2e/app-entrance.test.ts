@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
+import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupHost } from './helpers/setup-flow.ts';
 
 interface EntranceExpectation {
@@ -261,6 +262,8 @@ test.describe('app entrance choreography', () => {
   }) => {
     test.skip(browserName === 'webkit', 'Desktop entrance timing is covered by the Chromium lane.');
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Without this the room opens on PeerJS's public server.
+    await injectPeerServer(page);
     await setupHost(page);
 
     const expectations: EntranceExpectation[] = [

@@ -1218,6 +1218,25 @@ describe('button shadows', () => {
       expect(read(button, CARD_SHADOW, PHONE), attr).toBe('var(--shadow-card)');
     }
   });
+
+  it('leaves box-shadow out of every animation', () => {
+    // A running animation outranks every rule above, so a keyframe that sets
+    // box-shadow takes a resting shadow away until it ends. The Media hint
+    // did, and its card shadow popped back in when the hint stopped
+    // (e2e/button-state-model.test.ts runs that hint).
+    const shadowed: string[] = [];
+    let keyframes = 0;
+    for (const file of STYLESHEETS) {
+      parseCss(readFileSync(resolve(file), 'utf8')).walkAtRules(/keyframes$/u, (animation) => {
+        keyframes += 1;
+        animation.walkDecls('box-shadow', () => {
+          shadowed.push(`${file}: ${animation.params}`);
+        });
+      });
+    }
+    expect(keyframes).toBeGreaterThan(10);
+    expect(shadowed).toEqual([]);
+  });
 });
 
 describe('media picker feedback', () => {

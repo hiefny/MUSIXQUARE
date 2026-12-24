@@ -122,22 +122,26 @@ function layerDrawn(reading: Reading): boolean {
 }
 
 /**
- * The colour a pill paints 8px in from its left end on its middle line:
- * inside the pill and left of its label (the side padding is at least 14px),
- * so the surface and its layer, not the label. Channels 0 to 255, averaged
- * over a 2px square. The decode runs on a document canvas, which WebKit on
- * Windows reads where an OffscreenCanvas does not. 'allow' samples an
- * animation held at a time of its run, which 'disabled' would finish first.
+ * The colour a pill paints 8px in from its left end (or its right) on its
+ * middle line: inside the pill and left of its label (the side padding is at
+ * least 14px), so the surface and its layer, not the label. Channels 0 to
+ * 255, averaged over a 2px square. The decode runs on a document canvas,
+ * which WebKit on Windows reads where an OffscreenCanvas does not. 'allow'
+ * samples an animation held at a time of its run, which 'disabled' would
+ * finish first.
  */
 async function samplePill(
   page: Page,
   target: Locator,
-  animations: 'disabled' | 'allow' = 'disabled',
+  {
+    animations = 'disabled',
+    side = 'left',
+  }: { animations?: 'disabled' | 'allow'; side?: 'left' | 'right' } = {},
 ): Promise<number[]> {
   const box = await target.boundingBox();
   if (!box) throw new Error('The pill has no box');
   const clip = {
-    x: Math.round(box.x + 8),
+    x: Math.round(side === 'left' ? box.x + 8 : box.x + box.width - 10),
     y: Math.round(box.y + box.height / 2) - 1,
     width: 2,
     height: 2,
@@ -959,14 +963,16 @@ test.describe('shaped controls on the built cascade', () => {
           }, time);
           expect(running, `${name} at ${time} ms`).toBe(1);
           await expect(target, `${name} at ${time} ms`).toHaveCSS('box-shadow', boxShadow);
-          const painted = await samplePill(page, target, 'allow');
-          const off = Math.max(
-            ...painted.map((value, channel) => Math.abs(value - colour[channel]!)),
-          );
-          expect(
-            off,
-            `${name} at ${time} ms paints ${painted.map(Math.round).join(',')}`,
-          ).toBeLessThan(4);
+          for (const side of ['left', 'right'] as const) {
+            const painted = await samplePill(page, target, { animations: 'allow', side });
+            const off = Math.max(
+              ...painted.map((value, channel) => Math.abs(value - colour[channel]!)),
+            );
+            expect(
+              off,
+              `${name} at ${time} ms paints ${painted.map(Math.round).join(',')} on the ${side}`,
+            ).toBeLessThan(4);
+          }
         }
 
         // A press during the hint still drops the shadow.

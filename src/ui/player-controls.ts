@@ -28,6 +28,7 @@ import {
   copyTextToClipboard,
   updateTitleWithMarquee,
   normalizeEmptyContentEditable,
+  refuseTextFormatting,
   onWindowBack,
   onFullscreenSurfaceHostChange,
   beginBackSurfaceTransition,
@@ -1705,6 +1706,7 @@ export function initPlayerControls(): void {
       },
       { signal: domSignal },
     );
+    refuseTextFormatting(ytInput, domSignal);
     ytInput.addEventListener(
       'paste',
       (e) => {

@@ -1227,6 +1227,8 @@ export function initCustomScrollbar(container: HTMLElement): void {
   track.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
     if (e.target === thumb) return;
+    // As on the thumb, the press leaves focus where the person is typing.
+    e.preventDefault();
     barPressedByMouse = true;
     syncScrollHeld();
     const rect = track.getBoundingClientRect();

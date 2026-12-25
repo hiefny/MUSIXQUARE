@@ -1378,6 +1378,21 @@ export function normalizeEmptyContentEditable(el: HTMLElement, e: Event): void {
   }
 }
 
+/**
+ * Keeps a plain-text contentEditable plain. Bold, italic and the like (Ctrl+B)
+ * would show in the field but never in what it sends or saves. The writing
+ * direction is no text style, so its commands stay.
+ */
+export function refuseTextFormatting(el: HTMLElement, signal?: AbortSignal): void {
+  el.addEventListener(
+    'beforeinput',
+    (e) => {
+      if (/^format(?!Set\w+TextDirection$)/.test(e.inputType)) e.preventDefault();
+    },
+    { signal },
+  );
+}
+
 // ─── Marquee Title ───────────────────────────────────────────────
 
 let _currentMarqueeText: string | null = null;
@@ -1467,7 +1482,13 @@ function copyTextWithDom(text: string): boolean {
   } finally {
     textarea.remove();
     if (active?.isConnected) active.focus({ preventScroll: true });
-    if (range && selection) {
+    // Putting a range back into an editor moves focus there, away from the
+    // button just pressed, unless the editor is what had focus.
+    const node = range?.startContainer;
+    const editor = (node instanceof Element ? node : node?.parentElement)?.closest(
+      '[contenteditable]:not([contenteditable="false"])',
+    );
+    if (range && selection && (!editor || editor === active)) {
       selection.removeAllRanges();
       selection.addRange(range);
     }

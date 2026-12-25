@@ -1240,6 +1240,7 @@ interface BaseEventMap {
   'account:open': [];
   'account:deleted': [];
   'account:deletion-pending': [];
+  'account:session-ended': [];
   // ── Audio ─────────────────────────────────────────────────────────
   'audio:ready': [];
   'audio:activate': [];

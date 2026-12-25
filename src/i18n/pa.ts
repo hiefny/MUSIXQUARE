@@ -60,6 +60,8 @@ const pa: Record<I18nKey, string> = {
   'account.login_title': 'ਸਾਈਨ ਇਨ ਕਰੋ',
   'account.login_cancelled': 'ਸਾਈਨ ਇਨ ਰੱਦ ਹੋ ਗਿਆ',
   'account.login_failed': 'ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋ ਸਕਿਆ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+  'account.login_popup_blocked': 'ਤੁਹਾਡੇ ਬ੍ਰਾਊਜ਼ਰ ਨੇ ਸਾਈਨ-ਇਨ ਵਿੰਡੋ ਰੋਕ ਦਿੱਤੀ\nਪੌਪ-ਅੱਪ ਚਾਲੂ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+  'account.session_ended': 'ਤੁਹਾਡਾ ਸਾਈਨ ਇਨ ਖਤਮ ਹੋ ਗਿਆ\nਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ',
   'account.welcome_back': 'ਮੁੜ ਜੀ ਆਇਆਂ ਨੂੰ\n{{name}}',
   'account.login_message':
     'ਵੱਖ-ਵੱਖ ਰੂਮਾਂ ਵਿੱਚ ਆਪਣਾ ਉਪਨਾਮ ਕਾਇਮ ਰੱਖਣ ਲਈ Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ। ਤੁਸੀਂ ਸਾਈਨ ਇਨ ਕੀਤੇ ਬਿਨਾਂ ਵੀ ਅੱਗੇ ਵਧ ਸਕਦੇ ਹੋ।',
@@ -67,6 +69,7 @@ const pa: Record<I18nKey, string> = {
   'account.terms': 'ਸ਼ਰਤਾਂ',
   'account.privacy': 'ਪਰਦੇਦਾਰੀ',
   'account.unavailable': 'ਸਾਈਨ ਇਨ ਕੁਝ ਸਮੇਂ ਲਈ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਇਸ ਤੋਂ ਬਿਨਾਂ ਵੀ ਅੱਗੇ ਵਧ ਸਕਦੇ ਹੋ।',
+  'account.still_unavailable': 'ਸਾਈਨ ਇਨ ਅਜੇ ਵੀ ਉਪਲਬਧ ਨਹੀਂ ਹੈ\nਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'account.account_title': 'ਖਾਤਾ',
   'account.stats_sessions_label': 'ਸ਼ਾਮਲ ਹੋਏ ਸੈਸ਼ਨ',
   'account.stats_listening_label': 'ਸੁਣਨ ਦਾ ਸਮਾਂ',

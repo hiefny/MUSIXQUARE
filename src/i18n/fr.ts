@@ -59,6 +59,9 @@ const fr: Record<I18nKey, string> = {
   'account.login_title': 'Se connecter',
   'account.login_cancelled': 'La connexion a été annulée',
   'account.login_failed': 'Connexion impossible\nRéessayez',
+  'account.login_popup_blocked':
+    'Le navigateur a bloqué la fenêtre de connexion\nAutorisez les fenêtres contextuelles, puis réessayez',
+  'account.session_ended': 'Votre connexion a expiré\nReconnectez-vous',
   'account.welcome_back': 'Ravi de vous revoir\n{{name}}',
   'account.login_message':
     'Connectez-vous avec Google pour conserver votre pseudo entre les salons. Vous pouvez continuer à utiliser MUSIXQUARE sans vous connecter.',
@@ -67,6 +70,7 @@ const fr: Record<I18nKey, string> = {
   'account.privacy': 'Confidentialité',
   'account.unavailable':
     'La connexion est temporairement indisponible. Vous pouvez continuer sans compte.',
+  'account.still_unavailable': 'La connexion est toujours indisponible\nRéessayez plus tard',
   'account.account_title': 'Compte',
   'account.stats_sessions_label': 'Salons rejoints',
   'account.stats_listening_label': 'Temps d’écoute',

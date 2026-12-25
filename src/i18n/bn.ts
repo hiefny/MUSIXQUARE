@@ -59,6 +59,9 @@ const bn: Record<I18nKey, string> = {
   'account.login_title': 'সাইন ইন করুন',
   'account.login_cancelled': 'সাইন-ইন বাতিল করা হয়েছে',
   'account.login_failed': 'সাইন ইন করা যায়নি\nআবার চেষ্টা করুন',
+  'account.login_popup_blocked':
+    'আপনার ব্রাউজার সাইন-ইন উইন্ডোটি আটকে দিয়েছে\nপপ-আপের অনুমতি দিয়ে আবার চেষ্টা করুন',
+  'account.session_ended': 'আপনার সাইন-ইনের মেয়াদ শেষ হয়েছে\nআবার সাইন ইন করুন',
   'account.welcome_back': 'আবার স্বাগতম\n{{name}}',
   'account.login_message':
     'সব রুমে আপনার ডাকনাম একই রাখতে Google দিয়ে সাইন ইন করুন। সাইন ইন না করেও চালিয়ে যেতে পারবেন।',
@@ -66,6 +69,7 @@ const bn: Record<I18nKey, string> = {
   'account.terms': 'শর্তাবলি',
   'account.privacy': 'গোপনীয়তা',
   'account.unavailable': 'সাইন-ইন সাময়িকভাবে পাওয়া যাচ্ছে না। এটি ছাড়াই চালিয়ে যেতে পারবেন।',
+  'account.still_unavailable': 'সাইন-ইন এখনও পাওয়া যাচ্ছে না\nপরে আবার চেষ্টা করুন',
   'account.account_title': 'অ্যাকাউন্ট',
   'account.stats_sessions_label': 'যোগ দেওয়া সেশন',
   'account.stats_listening_label': 'শোনার সময়',

@@ -7,6 +7,7 @@ import {
   applyAccountSession,
   setAccountAnonymous,
   setAccountLoading,
+  setAccountUnavailable,
 } from '../../account/state.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
@@ -468,7 +469,9 @@ describe('PRO room entry connecting loader', { concurrent: false }, () => {
     requestProRoomLeave();
     await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
     await settle();
+    // Back to a first read that is still open: only an unavailable account loads again.
     setAccountAnonymous(false);
+    setAccountUnavailable();
     setAccountLoading();
     registerProPlaybackMediaEndpoint(null);
     for (const spy of restoreSpies.splice(0).reverse()) spy.mockRestore();

@@ -57,6 +57,9 @@ const it: Record<I18nKey, string> = {
   'account.login_title': 'Accedi',
   'account.login_cancelled': 'Accesso annullato',
   'account.login_failed': 'Accesso non riuscito\nRiprova',
+  'account.login_popup_blocked':
+    'Il browser ha bloccato la finestra di accesso\nConsenti i popup e riprova',
+  'account.session_ended': 'Il tuo accesso è scaduto\nAccedi di nuovo',
   'account.welcome_back': 'Che bello rivederti\n{{name}}',
   'account.login_message':
     'Accedi con Google per mantenere il tuo nickname in tutte le stanze. Puoi continuare a usare MUSIXQUARE senza accedere.',
@@ -65,6 +68,7 @@ const it: Record<I18nKey, string> = {
   'account.privacy': 'Privacy',
   'account.unavailable':
     'L’accesso è temporaneamente non disponibile. Puoi continuare senza accedere.',
+  'account.still_unavailable': 'L’accesso non è ancora disponibile\nRiprova più tardi',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Stanze a cui hai partecipato',
   'account.stats_listening_label': 'Tempo di ascolto',

@@ -60,6 +60,8 @@ const ml: Record<I18nKey, string> = {
   'account.login_title': 'സൈൻ ഇൻ ചെയ്യുക',
   'account.login_cancelled': 'സൈൻ ഇൻ റദ്ദാക്കി',
   'account.login_failed': 'സൈൻ ഇൻ ചെയ്യാനായില്ല\nവീണ്ടും ശ്രമിക്കുക',
+  'account.login_popup_blocked': 'ബ്രൗസർ സൈൻ ഇൻ വിൻഡോ തടഞ്ഞു\nപോപ്പ്-അപ്പുകൾ അനുവദിച്ച് വീണ്ടും ശ്രമിക്കുക',
+  'account.session_ended': 'നിങ്ങളുടെ സൈൻ ഇൻ കാലാവധി കഴിഞ്ഞു\nവീണ്ടും സൈൻ ഇൻ ചെയ്യുക',
   'account.welcome_back': 'വീണ്ടും സ്വാഗതം\n{{name}}',
   'account.login_message':
     'റൂമുകൾ മാറിയാലും നിങ്ങളുടെ വിളിപ്പേര് നിലനിർത്താൻ Google ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക. സൈൻ ഇൻ ചെയ്യാതെയും തുടരാം.',
@@ -67,6 +69,7 @@ const ml: Record<I18nKey, string> = {
   'account.terms': 'നിബന്ധനകൾ',
   'account.privacy': 'സ്വകാര്യത',
   'account.unavailable': 'സൈൻ ഇൻ ഇപ്പോൾ ലഭ്യമല്ല. അതില്ലാതെയും തുടരാം.',
+  'account.still_unavailable': 'സൈൻ ഇൻ ഇപ്പോഴും ലഭ്യമല്ല\nപിന്നീട് വീണ്ടും ശ്രമിക്കുക',
   'account.account_title': 'അക്കൗണ്ട്',
   'account.stats_sessions_label': 'ചേർന്ന സെഷനുകൾ',
   'account.stats_listening_label': 'ശ്രവിച്ച സമയം',

@@ -58,6 +58,8 @@ const id: Record<I18nKey, string> = {
   'account.login_title': 'Masuk',
   'account.login_cancelled': 'Proses masuk dibatalkan',
   'account.login_failed': 'Tidak dapat masuk\nCoba lagi',
+  'account.login_popup_blocked': 'Browser memblokir jendela masuk\nIzinkan pop-up, lalu coba lagi',
+  'account.session_ended': 'Masa masuk Anda sudah berakhir\nSilakan masuk lagi',
   'account.welcome_back': 'Senang bertemu lagi\n{{name}}',
   'account.login_message':
     'Masuk dengan Google agar nama panggilan tetap sama di setiap ruang. Anda tetap dapat melanjutkan tanpa masuk.',
@@ -66,6 +68,7 @@ const id: Record<I18nKey, string> = {
   'account.privacy': 'Privasi',
   'account.unavailable':
     'Fitur masuk sementara tidak tersedia. Anda tetap dapat melanjutkan tanpa akun.',
+  'account.still_unavailable': 'Fitur masuk masih belum tersedia\nCoba lagi nanti',
   'account.account_title': 'Akun',
   'account.stats_sessions_label': 'Sesi yang diikuti',
   'account.stats_listening_label': 'Waktu mendengarkan',

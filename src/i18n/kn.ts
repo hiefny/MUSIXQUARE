@@ -60,6 +60,9 @@ const kn: Record<I18nKey, string> = {
   'account.login_title': 'ಸೈನ್ ಇನ್ ಮಾಡಿ',
   'account.login_cancelled': 'ಸೈನ್ ಇನ್ ರದ್ದಾಗಿದೆ',
   'account.login_failed': 'ಸೈನ್ ಇನ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'account.login_popup_blocked':
+    'ನಿಮ್ಮ ಬ್ರೌಸರ್ ಸೈನ್-ಇನ್ ವಿಂಡೋವನ್ನು ನಿರ್ಬಂಧಿಸಿದೆ\nಪಾಪ್-ಅಪ್‌ಗಳನ್ನು ಅನುಮತಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'account.session_ended': 'ನಿಮ್ಮ ಸೈನ್ ಇನ್ ಅವಧಿ ಮುಗಿದಿದೆ\nಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ',
   'account.welcome_back': 'ಮತ್ತೆ ಸ್ವಾಗತ\n{{name}}',
   'account.login_message':
     'ವಿವಿಧ ರೂಮ್‌ಗಳಲ್ಲಿ ನಿಮ್ಮ ಅಡ್ಡಹೆಸರನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಸೈನ್ ಇನ್ ಮಾಡದೆಯೂ ಮುಂದುವರಿಯಬಹುದು.',
@@ -67,6 +70,7 @@ const kn: Record<I18nKey, string> = {
   'account.terms': 'ನಿಯಮಗಳು',
   'account.privacy': 'ಗೌಪ್ಯತೆ',
   'account.unavailable': 'ಸೈನ್ ಇನ್ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ. ಅದಿಲ್ಲದೆಯೂ ಮುಂದುವರಿಯಬಹುದು.',
+  'account.still_unavailable': 'ಸೈನ್ ಇನ್ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ\nನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'account.account_title': 'ಖಾತೆ',
   'account.stats_sessions_label': 'ಸೇರಿದ ಸೆಷನ್‌ಗಳು',
   'account.stats_listening_label': 'ಆಲಿಸಿದ ಸಮಯ',

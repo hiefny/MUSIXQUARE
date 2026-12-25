@@ -60,6 +60,8 @@ const te: Record<I18nKey, string> = {
   'account.login_title': 'సైన్ ఇన్',
   'account.login_cancelled': 'సైన్-ఇన్ రద్దు చేయబడింది',
   'account.login_failed': 'సైన్ ఇన్ చేయడం సాధ్యపడలేదు\nమళ్లీ ప్రయత్నించండి',
+  'account.login_popup_blocked': 'మీ బ్రౌజర్ సైన్-ఇన్ విండోను బ్లాక్ చేసింది\nపాప్-అప్‌లను అనుమతించి మళ్లీ ప్రయత్నించండి',
+  'account.session_ended': 'మీ సైన్-ఇన్ గడువు ముగిసింది\nమళ్లీ సైన్ ఇన్ చేయండి',
   'account.welcome_back': 'మళ్లీ స్వాగతం\n{{name}}',
   'account.login_message':
     'అన్ని గదుల్లో మీ మారుపేరు అలాగే ఉంచుకోవడానికి Googleతో సైన్ ఇన్ చేయండి. సైన్ ఇన్ చేయకుండానే కొనసాగవచ్చు.',
@@ -67,6 +69,7 @@ const te: Record<I18nKey, string> = {
   'account.terms': 'నిబంధనలు',
   'account.privacy': 'గోప్యత',
   'account.unavailable': 'సైన్-ఇన్ తాత్కాలికంగా అందుబాటులో లేదు. అది లేకుండానే కొనసాగవచ్చు.',
+  'account.still_unavailable': 'సైన్-ఇన్ ఇంకా అందుబాటులో లేదు\nతర్వాత మళ్లీ ప్రయత్నించండి',
   'account.account_title': 'ఖాతా',
   'account.stats_sessions_label': 'చేరిన సెషన్‌లు',
   'account.stats_listening_label': 'విన్న సమయం',

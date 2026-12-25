@@ -58,6 +58,9 @@ const ko = {
   'account.login_title': '로그인',
   'account.login_cancelled': '로그인이 취소됐어요',
   'account.login_failed': '로그인하지 못했어요\n다시 시도해 주세요',
+  'account.login_popup_blocked':
+    '브라우저가 로그인 창을 막았어요\n팝업을 허용한 뒤 다시 시도해 주세요',
+  'account.session_ended': '로그인이 끝났어요\n다시 로그인해 주세요',
   'account.welcome_back': '다시 만나 반가워요\n{{name}} 님',
   'account.login_message':
     'Google로 로그인하면 다른 방에서도 닉네임을 유지할 수 있어요. 로그인 없이도 계속 이용할 수 있어요.',
@@ -65,6 +68,7 @@ const ko = {
   'account.terms': '이용약관',
   'account.privacy': '개인정보 처리방침',
   'account.unavailable': '로그인을 잠시 사용할 수 없어요. 로그인 없이 계속 이용할 수 있어요.',
+  'account.still_unavailable': '아직 로그인할 수 없어요\n잠시 후 다시 시도해 주세요',
   'account.account_title': '계정',
   'account.stats_sessions_label': '참여한 세션',
   'account.stats_listening_label': '감상 시간',

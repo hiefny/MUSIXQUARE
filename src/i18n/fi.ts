@@ -60,6 +60,9 @@ const fi: Record<I18nKey, string> = {
   'account.login_title': 'Kirjaudu sisään',
   'account.login_cancelled': 'Kirjautuminen peruutettiin',
   'account.login_failed': 'Kirjautuminen epäonnistui\nYritä uudelleen',
+  'account.login_popup_blocked':
+    'Selain esti kirjautumisikkunan\nSalli ponnahdusikkunat ja yritä uudelleen',
+  'account.session_ended': 'Kirjautumisesi on vanhentunut\nKirjaudu sisään uudelleen',
   'account.welcome_back': 'Tervetuloa takaisin\n{{name}}',
   'account.login_message':
     'Kirjaudu Google-tilillä, jotta nimimerkkisi säilyy huoneesta toiseen. Voit jatkaa myös kirjautumatta.',
@@ -67,6 +70,8 @@ const fi: Record<I18nKey, string> = {
   'account.terms': 'Käyttöehdot',
   'account.privacy': 'Tietosuoja',
   'account.unavailable': 'Kirjautuminen ei ole tilapäisesti käytettävissä. Voit jatkaa ilman sitä.',
+  'account.still_unavailable':
+    'Kirjautuminen ei ole vieläkään käytettävissä\nYritä myöhemmin uudelleen',
   'account.account_title': 'Tili',
   'account.stats_sessions_label': 'Istuntoihin liittymiset',
   'account.stats_listening_label': 'Kuunteluaika',

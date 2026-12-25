@@ -60,6 +60,9 @@ const da: Record<I18nKey, string> = {
   'account.login_title': 'Log ind',
   'account.login_cancelled': 'Login blev annulleret',
   'account.login_failed': 'Kunne ikke logge ind\nPrøv igen',
+  'account.login_popup_blocked':
+    'Din browser blokerede loginvinduet\nTillad pop op-vinduer, og prøv igen',
+  'account.session_ended': 'Dit login er udløbet\nLog ind igen',
   'account.welcome_back': 'Velkommen tilbage\n{{name}}',
   'account.login_message':
     'Log ind med Google for at beholde dit kaldenavn på tværs af rum. Du kan fortsætte uden at logge ind.',
@@ -67,6 +70,7 @@ const da: Record<I18nKey, string> = {
   'account.terms': 'Vilkår',
   'account.privacy': 'Privatlivspolitik',
   'account.unavailable': 'Login er midlertidigt utilgængeligt. Du kan fortsætte uden det.',
+  'account.still_unavailable': 'Login er stadig ikke tilgængeligt\nPrøv igen senere',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Sessioner, du har deltaget i',
   'account.stats_listening_label': 'Lyttetid',

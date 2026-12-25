@@ -59,6 +59,9 @@ const es: Record<I18nKey, string> = {
   'account.login_title': 'Iniciar sesión',
   'account.login_cancelled': 'Se canceló el inicio de sesión',
   'account.login_failed': 'No se pudo iniciar sesión\nInténtalo de nuevo',
+  'account.login_popup_blocked':
+    'El navegador bloqueó la ventana de inicio de sesión\nPermite las ventanas emergentes e inténtalo de nuevo',
+  'account.session_ended': 'Tu sesión de cuenta ha terminado\nInicia sesión de nuevo',
   'account.welcome_back': 'Qué bueno verte de nuevo\n{{name}}',
   'account.login_message':
     'Inicia sesión con Google para conservar tu apodo entre salas. Puedes continuar sin iniciar sesión.',
@@ -67,6 +70,7 @@ const es: Record<I18nKey, string> = {
   'account.privacy': 'Privacidad',
   'account.unavailable':
     'El inicio de sesión no está disponible temporalmente. Puedes continuar sin él.',
+  'account.still_unavailable': 'Todavía no se puede iniciar sesión\nInténtalo de nuevo más tarde',
   'account.account_title': 'Cuenta',
   'account.stats_sessions_label': 'Salas en las que participaste',
   'account.stats_listening_label': 'Tiempo de escucha',

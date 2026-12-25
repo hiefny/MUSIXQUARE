@@ -60,6 +60,9 @@ const nb: Record<I18nKey, string> = {
   'account.login_title': 'Logg inn',
   'account.login_cancelled': 'Innloggingen ble avbrutt',
   'account.login_failed': 'Kunne ikke logge inn\nPrøv igjen',
+  'account.login_popup_blocked':
+    'Nettleseren blokkerte innloggingsvinduet\nTillat popup-vinduer, og prøv igjen',
+  'account.session_ended': 'Innloggingen din er utløpt\nLogg inn igjen',
   'account.welcome_back': 'Velkommen tilbake\n{{name}}',
   'account.login_message':
     'Logg inn med Google for å beholde kallenavnet ditt på tvers av rom. Du kan fortsette uten å logge inn.',
@@ -68,6 +71,7 @@ const nb: Record<I18nKey, string> = {
   'account.privacy': 'Personvern',
   'account.unavailable':
     'Innlogging er midlertidig utilgjengelig. Du kan fortsette uten å logge inn.',
+  'account.still_unavailable': 'Innlogging er fortsatt ikke tilgjengelig\nPrøv igjen senere',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Økter du har deltatt i',
   'account.stats_listening_label': 'Lyttetid',

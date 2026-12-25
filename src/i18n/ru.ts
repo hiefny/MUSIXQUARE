@@ -57,6 +57,9 @@ const ru: Record<I18nKey, string> = {
   'account.login_title': 'Войти',
   'account.login_cancelled': 'Вход отменён',
   'account.login_failed': 'Не удалось войти\nПопробуйте ещё раз',
+  'account.login_popup_blocked':
+    'Браузер заблокировал окно входа\nРазрешите всплывающие окна и повторите попытку',
+  'account.session_ended': 'Срок входа истёк\nВойдите ещё раз',
   'account.welcome_back': 'С возвращением\n{{name}}',
   'account.login_message':
     'Войдите через Google, чтобы сохранить псевдоним во всех комнатах. MUSIXQUARE можно продолжать использовать без входа.',
@@ -64,6 +67,7 @@ const ru: Record<I18nKey, string> = {
   'account.terms': 'Условия',
   'account.privacy': 'Конфиденциальность',
   'account.unavailable': 'Вход временно недоступен. Вы можете продолжить без аккаунта.',
+  'account.still_unavailable': 'Вход пока недоступен\nПовторите попытку позже',
   'account.account_title': 'Аккаунт',
   'account.stats_sessions_label': 'Посещённые сеансы',
   'account.stats_listening_label': 'Время прослушивания',

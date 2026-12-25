@@ -60,6 +60,9 @@ const nl: Record<I18nKey, string> = {
   'account.login_title': 'Inloggen',
   'account.login_cancelled': 'Het inloggen is geannuleerd',
   'account.login_failed': 'Inloggen mislukt\nProbeer het opnieuw',
+  'account.login_popup_blocked':
+    'Je browser heeft het inlogvenster geblokkeerd\nSta pop-ups toe en probeer het opnieuw',
+  'account.session_ended': 'Je bent niet meer ingelogd\nLog opnieuw in',
   'account.welcome_back': 'Welkom terug\n{{name}}',
   'account.login_message':
     'Log in met Google om je bijnaam in alle kamers te behouden. Je kunt MUSIXQUARE ook zonder inloggen blijven gebruiken.',
@@ -67,6 +70,7 @@ const nl: Record<I18nKey, string> = {
   'account.terms': 'Voorwaarden',
   'account.privacy': 'Privacy',
   'account.unavailable': 'Inloggen is tijdelijk niet beschikbaar. Je kunt zonder account doorgaan.',
+  'account.still_unavailable': 'Inloggen is nog niet beschikbaar\nProbeer het later opnieuw',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Bezochte kamers',
   'account.stats_listening_label': 'Luistertijd',

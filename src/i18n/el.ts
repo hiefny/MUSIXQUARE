@@ -59,6 +59,9 @@ const el: Record<I18nKey, string> = {
   'account.login_title': 'Σύνδεση',
   'account.login_cancelled': 'Η σύνδεση ακυρώθηκε',
   'account.login_failed': 'Η σύνδεση απέτυχε\nΔοκιμάστε ξανά',
+  'account.login_popup_blocked':
+    'Ο φυλλομετρητής απέκλεισε το παράθυρο σύνδεσης\nΕπιτρέψτε τα αναδυόμενα παράθυρα και δοκιμάστε ξανά',
+  'account.session_ended': 'Η σύνδεσή σας έληξε\nΣυνδεθείτε ξανά',
   'account.welcome_back': 'Καλώς ήρθατε ξανά,\n{{name}}',
   'account.login_message':
     'Συνδεθείτε με Google για να διατηρείτε το ψευδώνυμό σας σε όλα τα δωμάτια. Μπορείτε να συνεχίσετε και χωρίς σύνδεση.',
@@ -67,6 +70,7 @@ const el: Record<I18nKey, string> = {
   'account.privacy': 'Απόρρητο',
   'account.unavailable':
     'Η σύνδεση είναι προσωρινά μη διαθέσιμη. Μπορείτε να συνεχίσετε χωρίς αυτήν.',
+  'account.still_unavailable': 'Η σύνδεση δεν είναι ακόμη διαθέσιμη\nΔοκιμάστε ξανά αργότερα',
   'account.account_title': 'Λογαριασμός',
   'account.stats_sessions_label': 'Δωμάτια που επισκεφθήκατε',
   'account.stats_listening_label': 'Χρόνος ακρόασης',

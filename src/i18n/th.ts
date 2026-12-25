@@ -56,6 +56,8 @@ const th: Record<I18nKey, string> = {
   'account.login_title': 'เข้าสู่ระบบ',
   'account.login_cancelled': 'ยกเลิกการเข้าสู่ระบบแล้ว',
   'account.login_failed': 'เข้าสู่ระบบไม่ได้\nลองอีกครั้ง',
+  'account.login_popup_blocked': 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ\nอนุญาตป๊อปอัปแล้วลองอีกครั้ง',
+  'account.session_ended': 'การเข้าสู่ระบบหมดอายุแล้ว\nเข้าสู่ระบบอีกครั้ง',
   'account.welcome_back': 'ยินดีที่ได้พบกันอีก\n{{name}}',
   'account.login_message':
     'เข้าสู่ระบบด้วย Google เพื่อใช้ชื่อเล่นเดิมในทุกห้อง คุณยังใช้ MUSIXQUARE ต่อได้โดยไม่ต้องเข้าสู่ระบบ',
@@ -63,6 +65,7 @@ const th: Record<I18nKey, string> = {
   'account.terms': 'ข้อกำหนด',
   'account.privacy': 'ความเป็นส่วนตัว',
   'account.unavailable': 'ไม่สามารถเข้าสู่ระบบได้ชั่วคราว คุณยังใช้งานต่อได้โดยไม่ต้องมีบัญชี',
+  'account.still_unavailable': 'ยังเข้าสู่ระบบไม่ได้\nลองอีกครั้งภายหลัง',
   'account.account_title': 'บัญชี',
   'account.stats_sessions_label': 'ห้องที่เข้าร่วม',
   'account.stats_listening_label': 'เวลาฟัง',

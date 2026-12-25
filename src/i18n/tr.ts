@@ -56,6 +56,9 @@ const tr: Record<I18nKey, string> = {
   'account.login_title': 'Oturum aç',
   'account.login_cancelled': 'Oturum açma iptal edildi',
   'account.login_failed': 'Oturum açılamadı\nLütfen tekrar dene',
+  'account.login_popup_blocked':
+    'Tarayıcı oturum açma penceresini engelledi\nAçılır pencerelere izin verip tekrar dene',
+  'account.session_ended': 'Hesap oturumun sona erdi\nLütfen tekrar oturum aç',
   'account.welcome_back': 'Tekrar hoş geldin\n{{name}}',
   'account.login_message':
     'Takma adını odalar arasında korumak için Google ile oturum aç. Oturum açmadan da kullanmaya devam edebilirsin.',
@@ -64,6 +67,7 @@ const tr: Record<I18nKey, string> = {
   'account.privacy': 'Gizlilik',
   'account.unavailable':
     'Oturum açma geçici olarak kullanılamıyor. Hesap olmadan devam edebilirsin.',
+  'account.still_unavailable': 'Oturum açma hâlâ kullanılamıyor\nDaha sonra tekrar dene',
   'account.account_title': 'Hesap',
   'account.stats_sessions_label': 'Katıldığın odalar',
   'account.stats_listening_label': 'Dinleme süresi',

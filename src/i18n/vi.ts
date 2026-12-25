@@ -58,6 +58,9 @@ const vi: Record<I18nKey, string> = {
   'account.login_title': 'Đăng nhập',
   'account.login_cancelled': 'Đã hủy đăng nhập',
   'account.login_failed': 'Không thể đăng nhập\nVui lòng thử lại',
+  'account.login_popup_blocked':
+    'Trình duyệt đã chặn cửa sổ đăng nhập\nHãy cho phép cửa sổ bật lên rồi thử lại',
+  'account.session_ended': 'Phiên đăng nhập đã hết hạn\nVui lòng đăng nhập lại',
   'account.welcome_back': 'Rất vui được gặp lại bạn\n{{name}}',
   'account.login_message':
     'Đăng nhập bằng Google để giữ biệt danh của bạn trong mọi phòng. Bạn vẫn có thể tiếp tục dùng MUSIXQUARE mà không cần đăng nhập.',
@@ -66,6 +69,7 @@ const vi: Record<I18nKey, string> = {
   'account.privacy': 'Quyền riêng tư',
   'account.unavailable':
     'Tạm thời không thể đăng nhập. Bạn vẫn có thể tiếp tục mà không cần tài khoản.',
+  'account.still_unavailable': 'Vẫn chưa thể đăng nhập\nVui lòng thử lại sau',
   'account.account_title': 'Tài khoản',
   'account.stats_sessions_label': 'Phòng đã tham gia',
   'account.stats_listening_label': 'Thời gian nghe',

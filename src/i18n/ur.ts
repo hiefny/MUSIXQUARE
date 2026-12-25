@@ -59,6 +59,9 @@ const ur: Record<I18nKey, string> = {
   'account.login_title': 'سائن ان',
   'account.login_cancelled': 'سائن ان منسوخ کر دیا گیا',
   'account.login_failed': 'سائن ان نہیں ہو سکا\nدوبارہ کوشش کریں',
+  'account.login_popup_blocked':
+    'آپ کے براؤزر نے سائن ان ونڈو روک دی\nپاپ اپ کی اجازت دے کر دوبارہ کوشش کریں',
+  'account.session_ended': 'آپ کا سائن ان ختم ہو گیا\nدوبارہ سائن ان کریں',
   'account.welcome_back': 'دوبارہ خوش آمدید\n{{name}}',
   'account.login_message':
     'تمام کمروں میں اپنا عرفی نام برقرار رکھنے کے لیے Google سے سائن ان کریں۔ آپ سائن ان کیے بغیر بھی جاری رکھ سکتے ہیں۔',
@@ -66,6 +69,7 @@ const ur: Record<I18nKey, string> = {
   'account.terms': 'شرائط',
   'account.privacy': 'رازداری',
   'account.unavailable': 'سائن ان عارضی طور پر دستیاب نہیں۔ آپ اس کے بغیر بھی جاری رکھ سکتے ہیں۔',
+  'account.still_unavailable': 'سائن ان ابھی بھی دستیاب نہیں\nبعد میں دوبارہ کوشش کریں',
   'account.account_title': 'اکاؤنٹ',
   'account.stats_sessions_label': 'جن سیشنز میں شامل ہوئے',
   'account.stats_listening_label': 'سننے کا دورانیہ',

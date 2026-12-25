@@ -59,6 +59,9 @@ const ar: Record<I18nKey, string> = {
   'account.login_title': 'تسجيل الدخول',
   'account.login_cancelled': 'أُلغي تسجيل الدخول',
   'account.login_failed': 'تعذّر تسجيل الدخول\nيرجى المحاولة مرة أخرى',
+  'account.login_popup_blocked':
+    'حظر متصفحك نافذة تسجيل الدخول\nاسمح بالنوافذ المنبثقة ثم حاول مجددًا',
+  'account.session_ended': 'انتهت صلاحية تسجيل دخولك\nيرجى تسجيل الدخول مرة أخرى',
   'account.welcome_back': 'مرحبًا بعودتك\n{{name}}',
   'account.login_message':
     'سجّل الدخول باستخدام Google للاحتفاظ باسمك المستعار في جميع الغرف. ويمكنك المتابعة من دون تسجيل الدخول.',
@@ -66,6 +69,7 @@ const ar: Record<I18nKey, string> = {
   'account.terms': 'الشروط',
   'account.privacy': 'الخصوصية',
   'account.unavailable': 'تسجيل الدخول غير متاح مؤقتًا. يمكنك المتابعة من دونه.',
+  'account.still_unavailable': 'تسجيل الدخول لا يزال غير متاح\nيرجى المحاولة لاحقًا',
   'account.account_title': 'الحساب',
   'account.stats_sessions_label': 'الجلسات التي انضممت إليها',
   'account.stats_listening_label': 'مدة الاستماع',

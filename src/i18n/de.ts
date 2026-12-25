@@ -59,6 +59,9 @@ const de: Record<I18nKey, string> = {
   'account.login_title': 'Anmelden',
   'account.login_cancelled': 'Die Anmeldung wurde abgebrochen',
   'account.login_failed': 'Anmeldung fehlgeschlagen\nVersuche es erneut',
+  'account.login_popup_blocked':
+    'Dein Browser hat das Anmeldefenster blockiert\nErlaube Pop-ups und versuche es erneut',
+  'account.session_ended': 'Deine Anmeldung ist abgelaufen\nMelde dich erneut an',
   'account.welcome_back': 'Willkommen zurück\n{{name}}',
   'account.login_message':
     'Melde dich mit Google an, um deinen Nickname in allen Räumen zu behalten. Du kannst auch ohne Anmeldung weitermachen.',
@@ -67,6 +70,7 @@ const de: Record<I18nKey, string> = {
   'account.privacy': 'Datenschutz',
   'account.unavailable':
     'Die Anmeldung ist vorübergehend nicht verfügbar. Du kannst ohne sie fortfahren.',
+  'account.still_unavailable': 'Die Anmeldung ist noch nicht verfügbar\nVersuche es später erneut',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Besuchte Räume',
   'account.stats_listening_label': 'Hörzeit',

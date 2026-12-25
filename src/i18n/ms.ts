@@ -59,6 +59,9 @@ const ms: Record<I18nKey, string> = {
   'account.login_title': 'Log masuk',
   'account.login_cancelled': 'Log masuk dibatalkan',
   'account.login_failed': 'Tidak dapat log masuk\nSila cuba lagi',
+  'account.login_popup_blocked':
+    'Pelayar anda menyekat tetingkap log masuk\nBenarkan tetingkap timbul, kemudian cuba lagi',
+  'account.session_ended': 'Log masuk anda telah tamat\nSila log masuk semula',
   'account.welcome_back': 'Selamat kembali\n{{name}}',
   'account.login_message':
     'Log masuk dengan Google untuk mengekalkan nama panggilan anda di semua bilik. Anda boleh meneruskan tanpa log masuk.',
@@ -67,6 +70,7 @@ const ms: Record<I18nKey, string> = {
   'account.privacy': 'Privasi',
   'account.unavailable':
     'Log masuk tidak tersedia buat sementara waktu. Anda boleh meneruskan tanpanya.',
+  'account.still_unavailable': 'Log masuk masih tidak tersedia\nSila cuba lagi nanti',
   'account.account_title': 'Akaun',
   'account.stats_sessions_label': 'Sesi disertai',
   'account.stats_listening_label': 'Masa mendengar',

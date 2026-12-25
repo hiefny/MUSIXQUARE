@@ -58,6 +58,8 @@ const zhHans: Record<I18nKey, string> = {
   'account.login_title': '登录',
   'account.login_cancelled': '已取消登录',
   'account.login_failed': '登录失败\n请重试',
+  'account.login_popup_blocked': '浏览器阻止了登录窗口\n请允许弹出窗口后重试',
+  'account.session_ended': '登录已失效\n请重新登录',
   'account.welcome_back': '欢迎回来\n{{name}}',
   'account.login_message':
     '使用 Google 登录，即可在不同房间中保留昵称。不登录也可以继续使用 MUSIXQUARE。',
@@ -65,6 +67,7 @@ const zhHans: Record<I18nKey, string> = {
   'account.terms': '条款',
   'account.privacy': '隐私',
   'account.unavailable': '暂时无法登录。不登录也可以继续使用。',
+  'account.still_unavailable': '仍然无法登录\n请稍后重试',
   'account.account_title': '账号',
   'account.stats_sessions_label': '加入的房间',
   'account.stats_listening_label': '收听时长',

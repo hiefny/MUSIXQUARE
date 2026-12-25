@@ -59,6 +59,9 @@ const ptBr: Record<I18nKey, string> = {
   'account.login_title': 'Entrar',
   'account.login_cancelled': 'O login foi cancelado',
   'account.login_failed': 'Não foi possível entrar\nTente novamente',
+  'account.login_popup_blocked':
+    'O navegador bloqueou a janela de login\nPermita pop-ups e tente novamente',
+  'account.session_ended': 'Seu login expirou\nEntre novamente',
   'account.welcome_back': 'Que bom ter você de volta\n{{name}}',
   'account.login_message':
     'Entre com o Google para manter seu apelido em todas as salas. Você pode continuar usando o MUSIXQUARE sem entrar.',
@@ -67,6 +70,7 @@ const ptBr: Record<I18nKey, string> = {
   'account.privacy': 'Privacidade',
   'account.unavailable':
     'O login está temporariamente indisponível. Você pode continuar sem fazer login.',
+  'account.still_unavailable': 'Ainda não é possível entrar\nTente novamente mais tarde',
   'account.account_title': 'Conta',
   'account.stats_sessions_label': 'Salas acessadas',
   'account.stats_listening_label': 'Tempo de escuta',

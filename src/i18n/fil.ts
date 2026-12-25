@@ -59,6 +59,9 @@ const fil: Record<I18nKey, string> = {
   'account.login_title': 'Mag-sign in',
   'account.login_cancelled': 'Kinansela ang pag-sign in',
   'account.login_failed': 'Hindi makapag-sign in\nPakisubukan muli',
+  'account.login_popup_blocked':
+    'Hinarangan ng browser mo ang window sa pag-sign in\nPayagan ang mga pop-up, saka subukan muli',
+  'account.session_ended': 'Natapos na ang pag-sign in mo\nMag-sign in ulit',
   'account.welcome_back': 'Maligayang pagbabalik\n{{name}}',
   'account.login_message':
     'Mag-sign in gamit ang Google para magamit ang parehong palayaw sa iba’t ibang kuwarto. Maaari kang magpatuloy nang hindi nagsa-sign in.',
@@ -67,6 +70,7 @@ const fil: Record<I18nKey, string> = {
   'account.privacy': 'Patakaran sa Privacy',
   'account.unavailable':
     'Pansamantalang hindi available ang pag-sign in. Maaari kang magpatuloy nang wala ito.',
+  'account.still_unavailable': 'Hindi pa rin available ang pag-sign in\nPakisubukan muli mamaya',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Mga sinalihang session',
   'account.stats_listening_label': 'Oras ng pakikinig',

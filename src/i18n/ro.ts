@@ -60,6 +60,9 @@ const ro: Record<I18nKey, string> = {
   'account.login_title': 'Autentifică-te',
   'account.login_cancelled': 'Autentificarea a fost anulată',
   'account.login_failed': 'Autentificarea nu a reușit\nÎncearcă din nou',
+  'account.login_popup_blocked':
+    'Browserul a blocat fereastra de autentificare\nPermite ferestrele pop-up, apoi încearcă din nou',
+  'account.session_ended': 'Autentificarea ta a expirat\nAutentifică-te din nou',
   'account.welcome_back': 'Bine ai revenit,\n{{name}}',
   'account.login_message':
     'Autentifică-te cu Google pentru a-ți păstra pseudonimul în toate camerele. Poți continua fără să te autentifici.',
@@ -67,6 +70,8 @@ const ro: Record<I18nKey, string> = {
   'account.terms': 'Termeni',
   'account.privacy': 'Confidențialitate',
   'account.unavailable': 'Autentificarea este indisponibilă temporar. Poți continua fără ea.',
+  'account.still_unavailable':
+    'Autentificarea este în continuare indisponibilă\nÎncearcă din nou mai târziu',
   'account.account_title': 'Cont',
   'account.stats_sessions_label': 'Camere accesate',
   'account.stats_listening_label': 'Timp de ascultare',

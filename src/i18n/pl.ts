@@ -57,6 +57,9 @@ const pl: Record<I18nKey, string> = {
   'account.login_title': 'Zaloguj się',
   'account.login_cancelled': 'Logowanie anulowano',
   'account.login_failed': 'Nie udało się zalogować\nSpróbuj ponownie',
+  'account.login_popup_blocked':
+    'Przeglądarka zablokowała okno logowania\nZezwól na wyskakujące okna i spróbuj ponownie',
+  'account.session_ended': 'Logowanie wygasło\nZaloguj się ponownie',
   'account.welcome_back': 'Miło Cię znowu widzieć\n{{name}}',
   'account.login_message':
     'Zaloguj się przez Google, aby zachować pseudonim we wszystkich pokojach. Możesz nadal korzystać z MUSIXQUARE bez logowania.',
@@ -64,6 +67,7 @@ const pl: Record<I18nKey, string> = {
   'account.terms': 'Warunki',
   'account.privacy': 'Prywatność',
   'account.unavailable': 'Logowanie jest chwilowo niedostępne. Możesz kontynuować bez konta.',
+  'account.still_unavailable': 'Logowanie nadal jest niedostępne\nSpróbuj ponownie później',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Odwiedzone pokoje',
   'account.stats_listening_label': 'Czas słuchania',

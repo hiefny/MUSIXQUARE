@@ -59,6 +59,8 @@ const he: Record<I18nKey, string> = {
   'account.login_title': 'התחברות',
   'account.login_cancelled': 'ההתחברות בוטלה',
   'account.login_failed': 'לא הצלחנו להתחבר\nכדאי לנסות שוב',
+  'account.login_popup_blocked': 'הדפדפן חסם את חלון ההתחברות\nיש לאפשר חלונות קופצים ולנסות שוב',
+  'account.session_ended': 'תוקף ההתחברות פג\nיש להתחבר שוב',
   'account.welcome_back': 'טוב שחזרת\n{{name}}',
   'account.login_message':
     'אפשר להתחבר באמצעות Google כדי לשמור על אותו כינוי בכל החדרים. ניתן להמשיך גם בלי להתחבר.',
@@ -66,6 +68,7 @@ const he: Record<I18nKey, string> = {
   'account.terms': 'תנאי שימוש',
   'account.privacy': 'פרטיות',
   'account.unavailable': 'ההתחברות אינה זמינה כרגע. ניתן להמשיך בלעדיה.',
+  'account.still_unavailable': 'ההתחברות עדיין אינה זמינה\nכדאי לנסות שוב מאוחר יותר',
   'account.account_title': 'חשבון',
   'account.stats_sessions_label': 'חדרים שהצטרפת אליהם',
   'account.stats_listening_label': 'זמן האזנה',

@@ -60,6 +60,9 @@ const ta: Record<I18nKey, string> = {
   'account.login_title': 'உள்நுழை',
   'account.login_cancelled': 'உள்நுழைவு ரத்துசெய்யப்பட்டது',
   'account.login_failed': 'உள்நுழைய முடியவில்லை\nமீண்டும் முயலவும்',
+  'account.login_popup_blocked':
+    'உங்கள் உலாவி உள்நுழைவுச் சாளரத்தைத் தடுத்தது\nபாப்-அப்களை அனுமதித்து மீண்டும் முயலவும்',
+  'account.session_ended': 'உங்கள் உள்நுழைவு காலாவதியானது\nமீண்டும் உள்நுழையவும்',
   'account.welcome_back': 'மீண்டும் வரவேற்கிறோம்\n{{name}}',
   'account.login_message':
     'எல்லா அறைகளிலும் உங்கள் புனைப்பெயரைத் தக்கவைக்க Google மூலம் உள்நுழையுங்கள். உள்நுழையாமலும் தொடரலாம்.',
@@ -67,6 +70,7 @@ const ta: Record<I18nKey, string> = {
   'account.terms': 'விதிமுறைகள்',
   'account.privacy': 'தனியுரிமை',
   'account.unavailable': 'உள்நுழைவு தற்காலிகமாகக் கிடைக்கவில்லை. அது இல்லாமலும் தொடரலாம்.',
+  'account.still_unavailable': 'உள்நுழைவு இன்னும் கிடைக்கவில்லை\nபின்னர் மீண்டும் முயலவும்',
   'account.account_title': 'கணக்கு',
   'account.stats_sessions_label': 'பங்கேற்ற அமர்வுகள்',
   'account.stats_listening_label': 'கேட்ட நேரம்',

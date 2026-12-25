@@ -60,6 +60,9 @@ const sv: Record<I18nKey, string> = {
   'account.login_title': 'Logga in',
   'account.login_cancelled': 'Inloggningen avbröts',
   'account.login_failed': 'Det gick inte att logga in\nFörsök igen',
+  'account.login_popup_blocked':
+    'Webbläsaren blockerade inloggningsfönstret\nTillåt popup-fönster och försök igen',
+  'account.session_ended': 'Din inloggning har gått ut\nLogga in igen',
   'account.welcome_back': 'Välkommen tillbaka\n{{name}}',
   'account.login_message':
     'Logga in med Google för att behålla ditt smeknamn mellan olika rum. Du kan fortsätta utan att logga in.',
@@ -68,6 +71,7 @@ const sv: Record<I18nKey, string> = {
   'account.privacy': 'Integritet',
   'account.unavailable':
     'Inloggning är tillfälligt otillgänglig. Du kan fortsätta utan att logga in.',
+  'account.still_unavailable': 'Det går fortfarande inte att logga in\nFörsök igen senare',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Sessioner du har anslutit till',
   'account.stats_listening_label': 'Lyssningstid',

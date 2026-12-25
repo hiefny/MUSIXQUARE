@@ -60,6 +60,9 @@ const hi: Record<I18nKey, string> = {
   'account.login_title': 'साइन इन करें',
   'account.login_cancelled': 'साइन-इन रद्द कर दिया गया',
   'account.login_failed': 'साइन इन नहीं हो सका\nकृपया फिर कोशिश करें',
+  'account.login_popup_blocked':
+    'आपके ब्राउज़र ने साइन-इन विंडो रोक दी\nपॉप-अप की अनुमति दें, फिर कोशिश करें',
+  'account.session_ended': 'आपका साइन-इन समाप्त हो गया\nकृपया फिर से साइन इन करें',
   'account.welcome_back': 'फिर से स्वागत है\n{{name}}',
   'account.login_message':
     'अलग-अलग रूम में अपना निकनेम बनाए रखने के लिए Google से साइन इन करें। आप बिना साइन इन किए भी जारी रख सकते हैं।',
@@ -67,6 +70,7 @@ const hi: Record<I18nKey, string> = {
   'account.terms': 'शर्तें',
   'account.privacy': 'गोपनीयता',
   'account.unavailable': 'साइन-इन अभी उपलब्ध नहीं है। आप इसके बिना भी जारी रख सकते हैं।',
+  'account.still_unavailable': 'साइन-इन अब भी उपलब्ध नहीं है\nकृपया बाद में फिर कोशिश करें',
   'account.account_title': 'अकाउंट',
   'account.stats_sessions_label': 'जिन सेशन में शामिल हुए',
   'account.stats_listening_label': 'सुनने का समय',

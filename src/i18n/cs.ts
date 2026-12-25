@@ -59,6 +59,9 @@ const cs: Record<I18nKey, string> = {
   'account.login_title': 'Přihlášení',
   'account.login_cancelled': 'Přihlášení bylo zrušeno',
   'account.login_failed': 'Přihlášení se nezdařilo\nZkuste to znovu',
+  'account.login_popup_blocked':
+    'Prohlížeč zablokoval přihlašovací okno\nPovolte vyskakovací okna a zkuste to znovu',
+  'account.session_ended': 'Platnost přihlášení skončila\nPřihlaste se znovu',
   'account.welcome_back': 'Vítejte zpět,\n{{name}}',
   'account.login_message':
     'Přihlaste se přes Google a zachovejte si přezdívku ve všech místnostech. Pokračovat můžete i bez přihlášení.',
@@ -66,6 +69,7 @@ const cs: Record<I18nKey, string> = {
   'account.terms': 'Podmínky',
   'account.privacy': 'Soukromí',
   'account.unavailable': 'Přihlášení je dočasně nedostupné. Můžete pokračovat bez něj.',
+  'account.still_unavailable': 'Přihlášení je stále nedostupné\nZkuste to znovu později',
   'account.account_title': 'Účet',
   'account.stats_sessions_label': 'Navštívené místnosti',
   'account.stats_listening_label': 'Doba poslechu',

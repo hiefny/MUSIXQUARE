@@ -59,6 +59,9 @@ const hu: Record<I18nKey, string> = {
   'account.login_title': 'Bejelentkezés',
   'account.login_cancelled': 'Bejelentkezés megszakítva',
   'account.login_failed': 'Nem sikerült bejelentkezni\nPróbáld újra',
+  'account.login_popup_blocked':
+    'A böngésző letiltotta a bejelentkezési ablakot\nEngedélyezd az előugró ablakokat, majd próbáld újra',
+  'account.session_ended': 'A bejelentkezésed lejárt\nJelentkezz be újra',
   'account.welcome_back': 'Üdv újra,\n{{name}}',
   'account.login_message':
     'Jelentkezz be Google-fiókkal, hogy minden szobában megtartsd a becenevedet. Bejelentkezés nélkül is folytathatod.',
@@ -66,6 +69,7 @@ const hu: Record<I18nKey, string> = {
   'account.terms': 'Feltételek',
   'account.privacy': 'Adatvédelem',
   'account.unavailable': 'A bejelentkezés átmenetileg nem érhető el. Nélküle is folytathatod.',
+  'account.still_unavailable': 'A bejelentkezés még mindig nem érhető el\nPróbáld újra később',
   'account.account_title': 'Fiók',
   'account.stats_sessions_label': 'Meglátogatott szobák',
   'account.stats_listening_label': 'Hallgatási idő',

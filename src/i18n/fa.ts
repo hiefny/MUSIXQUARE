@@ -58,6 +58,9 @@ const fa: Record<I18nKey, string> = {
   'account.login_title': 'ورود',
   'account.login_cancelled': 'ورود لغو شد',
   'account.login_failed': 'ورود انجام نشد\nدوباره تلاش کنید',
+  'account.login_popup_blocked':
+    'مرورگر پنجرهٔ ورود را مسدود کرد\nپنجره‌های بازشو را مجاز کنید و دوباره تلاش کنید',
+  'account.session_ended': 'اعتبار ورود شما تمام شد\nدوباره وارد شوید',
   'account.welcome_back': 'خوش برگشتید\n{{name}}',
   'account.login_message':
     'برای حفظ نام مستعار خود در همهٔ اتاق‌ها با Google وارد شوید. بدون ورود هم می‌توانید ادامه دهید.',
@@ -65,6 +68,7 @@ const fa: Record<I18nKey, string> = {
   'account.terms': 'شرایط',
   'account.privacy': 'حریم خصوصی',
   'account.unavailable': 'ورود موقتاً در دسترس نیست. می‌توانید بدون آن ادامه دهید.',
+  'account.still_unavailable': 'ورود هنوز در دسترس نیست\nبعداً دوباره تلاش کنید',
   'account.account_title': 'حساب',
   'account.stats_sessions_label': 'جلسه‌هایی که به آن‌ها پیوسته‌اید',
   'account.stats_listening_label': 'زمان گوش دادن',

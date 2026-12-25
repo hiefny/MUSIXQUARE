@@ -59,6 +59,9 @@ const bg: Record<I18nKey, string> = {
   'account.login_title': 'Вход',
   'account.login_cancelled': 'Входът бе отменен',
   'account.login_failed': 'Входът не бе успешен\nОпитай отново',
+  'account.login_popup_blocked':
+    'Браузърът блокира прозореца за вход\nРазреши изскачащите прозорци и опитай отново',
+  'account.session_ended': 'Входът ти изтече\nВлез отново',
   'account.welcome_back': 'Радваме се да те видим отново\n{{name}}',
   'account.login_message':
     'Влез с Google, за да използваш един и същ псевдоним във всички стаи. Можеш да продължиш и без вход.',
@@ -66,6 +69,7 @@ const bg: Record<I18nKey, string> = {
   'account.terms': 'Условия',
   'account.privacy': 'Поверителност',
   'account.unavailable': 'Входът временно не е достъпен. Можеш да продължиш без него.',
+  'account.still_unavailable': 'Входът все още не е достъпен\nОпитай отново по-късно',
   'account.account_title': 'Профил',
   'account.stats_sessions_label': 'Посетени стаи',
   'account.stats_listening_label': 'Време на слушане',

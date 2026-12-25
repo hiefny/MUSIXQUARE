@@ -60,6 +60,9 @@ const gu: Record<I18nKey, string> = {
   'account.login_title': 'સાઇન ઇન કરો',
   'account.login_cancelled': 'સાઇન ઇન રદ થયું',
   'account.login_failed': 'સાઇન ઇન થઈ શક્યું નથી\nફરી પ્રયાસ કરો',
+  'account.login_popup_blocked':
+    'તમારા બ્રાઉઝરે સાઇન-ઇન વિન્ડો અવરોધી\nપૉપ-અપ મંજૂર કરો અને ફરી પ્રયાસ કરો',
+  'account.session_ended': 'તમારું સાઇન ઇન સમાપ્ત થયું\nફરી સાઇન ઇન કરો',
   'account.welcome_back': 'ફરી સ્વાગત છે\n{{name}}',
   'account.login_message':
     'જુદા જુદા રૂમમાં તમારું ઉપનામ જાળવી રાખવા Google વડે સાઇન ઇન કરો. સાઇન ઇન કર્યા વિના પણ આગળ વધી શકો છો.',
@@ -67,6 +70,7 @@ const gu: Record<I18nKey, string> = {
   'account.terms': 'શરતો',
   'account.privacy': 'ગોપનીયતા',
   'account.unavailable': 'સાઇન ઇન હમણાં ઉપલબ્ધ નથી. તેના વિના પણ આગળ વધી શકો છો.',
+  'account.still_unavailable': 'સાઇન ઇન હજુ ઉપલબ્ધ નથી\nપછીથી ફરી પ્રયાસ કરો',
   'account.account_title': 'ખાતું',
   'account.stats_sessions_label': 'જોડાયેલા સત્રોની સંખ્યા',
   'account.stats_listening_label': 'સાંભળવાનો સમય',

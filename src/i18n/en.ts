@@ -60,6 +60,9 @@ const en: Record<I18nKey, string> = {
   'account.login_title': 'Sign in',
   'account.login_cancelled': 'Sign-in was cancelled',
   'account.login_failed': "Couldn't sign in\nPlease try again",
+  'account.login_popup_blocked':
+    'Your browser blocked the sign-in window\nAllow pop-ups and try again',
+  'account.session_ended': 'Your sign-in has ended\nPlease sign in again',
   'account.welcome_back': 'Welcome back\n{{name}}',
   'account.login_message':
     'Sign in with Google to keep your nickname across rooms. You can continue without signing in.',
@@ -67,6 +70,7 @@ const en: Record<I18nKey, string> = {
   'account.terms': 'Terms',
   'account.privacy': 'Privacy',
   'account.unavailable': 'Sign-in is temporarily unavailable. You can continue without it.',
+  'account.still_unavailable': "Sign-in still isn't available\nPlease try again later",
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Sessions joined',
   'account.stats_listening_label': 'Listening time',

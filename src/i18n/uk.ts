@@ -59,6 +59,9 @@ const uk: Record<I18nKey, string> = {
   'account.login_title': 'Увійти',
   'account.login_cancelled': 'Вхід скасовано',
   'account.login_failed': 'Не вдалося ввійти\nСпробуйте ще раз',
+  'account.login_popup_blocked':
+    'Браузер заблокував вікно входу\nДозвольте спливні вікна й повторіть спробу',
+  'account.session_ended': 'Термін дії входу минув\nУвійдіть ще раз',
   'account.welcome_back': 'З поверненням,\n{{name}}',
   'account.login_message':
     'Увійдіть через Google, щоб зберігати свій псевдонім у різних кімнатах. Можна продовжити без входу.',
@@ -66,6 +69,7 @@ const uk: Record<I18nKey, string> = {
   'account.terms': 'Умови',
   'account.privacy': 'Конфіденційність',
   'account.unavailable': 'Вхід тимчасово недоступний. Можна продовжити без нього.',
+  'account.still_unavailable': 'Вхід досі недоступний\nСпробуйте ще раз пізніше',
   'account.account_title': 'Обліковий запис',
   'account.stats_sessions_label': 'Відвідані кімнати',
   'account.stats_listening_label': 'Час прослуховування',

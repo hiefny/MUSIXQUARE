@@ -59,6 +59,9 @@ const ja: Record<I18nKey, string> = {
   'account.login_title': 'ログイン',
   'account.login_cancelled': 'ログインがキャンセルされました',
   'account.login_failed': 'ログインできませんでした\nもう一度お試しください',
+  'account.login_popup_blocked':
+    'ブラウザがログイン画面をブロックしました\nポップアップを許可してもう一度お試しください',
+  'account.session_ended': 'ログインの有効期限が切れました\nもう一度ログインしてください',
   'account.welcome_back': 'おかえりなさい\n{{name}}さん',
   'account.login_message':
     'Googleでログインすると、ルームが変わってもニックネームを引き継げます。ログインしなくても引き続き利用できます。',
@@ -66,6 +69,7 @@ const ja: Record<I18nKey, string> = {
   'account.terms': '利用規約',
   'account.privacy': 'プライバシー',
   'account.unavailable': '現在ログインを利用できません。ログインせずに続けられます。',
+  'account.still_unavailable': 'まだログインできません\nしばらくしてからもう一度お試しください',
   'account.account_title': 'アカウント',
   'account.stats_sessions_label': '参加したセッション',
   'account.stats_listening_label': '再生時間',

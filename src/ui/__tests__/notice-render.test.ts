@@ -239,6 +239,48 @@ describe('one place for the room notice and the service notice', () => {
     expect(banner().hidden).toBe(true);
   });
 
+  it('shows an older service notice when the newer room notice is closed', () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven', now());
+    renderer.clearPinnedNotice();
+    const rendered = vi.fn();
+    bus.on('chat:message-rendered', rendered);
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now() - HOUR, service('A'));
+    expect(banner().hidden).toBe(false);
+    expect(noticeText()).toBe('Maintenance soon');
+    expect(renderer.isServiceNoticeCovered('A')).toBe(false);
+    expect(rendered).toHaveBeenCalledOnce();
+
+    renderer.clearPinnedNotice('A');
+    expect(banner().hidden).toBe(true);
+  });
+
+  it('shows an older room notice when the newer service notice is closed', () => {
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now(), service('A'));
+    renderer.clearPinnedNotice();
+    renderer.restoreRoomNotice('HOST', 'We close at eleven', now() - HOUR);
+    expect(banner().hidden).toBe(false);
+    expect(noticeText()).toBe('We close at eleven');
+  });
+
+  it('goes on to a notice that was never shown when the one above it is closed', () => {
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now(), service('A'));
+    renderer.restoreRoomNotice('HOST', 'We close at eleven', now() - HOUR);
+    renderer.clearPinnedNotice();
+    expect(banner().hidden).toBe(false);
+    expect(noticeText()).toBe('We close at eleven');
+    renderer.clearPinnedNotice();
+    expect(banner().hidden).toBe(true);
+    renderer.clearPinnedNotice('A');
+    expect(banner().hidden).toBe(true);
+  });
+
+  it('leaves the banner empty when the notice below was already shown', () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven', now() - HOUR);
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now(), service('A'));
+    renderer.clearPinnedNotice();
+    expect(banner().hidden).toBe(true);
+  });
+
   it('does not announce a notice again that this device already shows', () => {
     renderer.addNoticeChatMessage('HOST', 'We close at eleven', now());
     const rendered = vi.fn();

@@ -751,6 +751,8 @@ interface PinnedNotice {
   serviceId: string | undefined;
   /** Closed on this device with the X; it does not come back. */
   closed: boolean;
+  /** Has been on the banner of this device. */
+  shown: boolean;
 }
 
 const NOTICE_DATE_TIMER = 'chat-notice-date';
@@ -772,7 +774,7 @@ function createPinnedNotice(
   // Keep an empty-sender fallback for older system-originated pinned notices.
   // New automatic application events use gray CHAT_SYSTEM rows instead.
   const displayName = sender || t('chat.system_sender');
-  return { sender: displayName, text, timestamp, order, serviceId, closed: false };
+  return { sender: displayName, text, timestamp, order, serviceId, closed: false, shown: false };
 }
 
 function pinNotice(notice: PinnedNotice): void {
@@ -780,7 +782,8 @@ function pinNotice(notice: PinnedNotice): void {
   if (notice.serviceId === undefined) roomNotice = notice;
   else serviceNotice = notice;
 
-  if (other && other.order > notice.order) {
+  // A closed notice leaves the banner free, also for an older one.
+  if (other && !other.closed && other.order > notice.order) {
     if (topNotice !== other) showTopNotice(other);
     return;
   }
@@ -878,6 +881,7 @@ function showTopNotice(notice: PinnedNotice | null): void {
   renderNoticeTime();
   body.textContent = notice.text;
   applyUserTextFontFallback(body, notice.text);
+  notice.shown = true;
   banner.classList.remove('notice-attention-hint');
   banner.hidden = false;
   // Hide the chat title once a notice is pinned — same rule as first message.
@@ -892,11 +896,15 @@ export function clearRoomPinnedNotice(): void {
   if (wasTop) showTopNotice(serviceNotice);
 }
 
-/** With an ID, withdraws that service notice. Without, closes the banner on this device. */
+/**
+ * With an ID, withdraws that service notice. Without, closes the notice on the
+ * banner of this device and goes on to the other one if nobody saw it here yet.
+ */
 export function clearPinnedNotice(serviceId?: string): void {
   if (serviceId === undefined) {
     if (topNotice) topNotice.closed = true;
-    showTopNotice(topNotice);
+    const other = topNotice === serviceNotice ? roomNotice : serviceNotice;
+    showTopNotice(other && !other.closed && !other.shown ? other : topNotice);
     return;
   }
   if (serviceNotice?.serviceId !== serviceId) return;

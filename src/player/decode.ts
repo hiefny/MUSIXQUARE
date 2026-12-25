@@ -106,6 +106,10 @@ import {
 // every cancellable boundary. Memory reservations are accounting only under the
 // production unbounded policy; they do not pre-reject normal files.
 
+// How long a decode runs before the user hears that the audio is being
+// prepared. A track that is ready sooner just plays.
+const PREPARING_NOTICE_DELAY_MS = 500;
+
 class DecodeSupersededError extends Error {
   constructor(readonly label: string) {
     super(`Decode superseded: ${label}`);
@@ -318,6 +322,33 @@ function finishPreloadActivation(owner: PreloadActivation): void {
   setPlayPreloadedInProgress(false);
 }
 
+/**
+ * Decode the current track. Both paths that do, loadAndBroadcastFile and
+ * loadPreloadedTrack, tell the user the same plain way: one "preparing audio"
+ * toast, only when the decode takes a while, and gone once it ends.
+ */
+async function decodeWithPreparingNotice(
+  blob: Blob,
+  label: string,
+  fileName: string,
+  queueItemId: QueueItemId,
+  isCurrent: () => boolean,
+  onSlow?: () => void,
+): Promise<DecodeAdmissionLease> {
+  const ended = new AbortController();
+  const noticeTimer = globalThis.setTimeout(() => {
+    if (!isCurrent()) return;
+    onSlow?.();
+    showToast(t('toast.hprecision_sync'), { signal: ended.signal });
+  }, PREPARING_NOTICE_DELAY_MS);
+  try {
+    return await decodeBlobToAudioBuffer(blob, label, fileName, queueItemId, isCurrent);
+  } finally {
+    globalThis.clearTimeout(noticeTimer);
+    ended.abort();
+  }
+}
+
 // ─── Load And Publish File (Local Authority) ───────────────────────
 
 export async function loadAndBroadcastFile(
@@ -338,7 +369,13 @@ export async function loadAndBroadcastFile(
 
   if (!Number.isSafeInteger(sessionId) || sessionId <= 0 || !isCurrentOwner()) return false;
 
-  showLoader(true, t('toast.preparing', { name: getFileDisplayName(file.name) }));
+  // A PRO resume or seek prepares the file this device already plays. That is
+  // no new track, so the header names it only once the decode takes a while.
+  const loaded = getState('files.current');
+  const isResidentAgain = loaded?.queueItemId === queueItemId && loaded.blob === file;
+  const showPreparingLoader = (): void =>
+    showLoader(true, t('toast.preparing', { name: getFileDisplayName(file.name) }));
+  if (!isResidentAgain) showPreparingLoader();
   stopAllMedia({ silent: true });
   if (!isCurrentOwner()) return false;
 
@@ -365,19 +402,17 @@ export async function loadAndBroadcastFile(
     if (!isCurrentOwner()) return false;
 
     log.debug('[BufferMode] Decoding audio for high-precision sync...');
-    // loadPreloadedTrack shows this same toast: one plain notice for both paths.
-    showToast(t('toast.hprecision_sync'));
-
     // The previous track is already stopped. Drop the app-owned PCM reference
     // before admission so the next decode does not guarantee a two-buffer peak.
     if (getCurrentAudioBuffer()) setCurrentAudioBuffer(null);
     decoding = true;
-    const decoded = await decodeBlobToAudioBuffer(
+    const decoded = await decodeWithPreparingNotice(
       file,
       'host-load',
       file.name,
       queueItemId,
       isCurrentOwner,
+      isResidentAgain ? showPreparingLoader : undefined,
     );
     decoding = false;
     const audioBuffer = decoded.audioBuffer;
@@ -976,12 +1011,9 @@ export async function loadPreloadedTrack(
     }
 
     log.debug('[Preload] Decoding audio for Buffer Mode...');
-    // The direct path's toast: the user sees one "preparing audio" notice
-    // whichever path decodes the track, and no decoding jargon.
-    showToast(t('toast.hprecision_sync'));
 
     decoding = true;
-    const decoded = await decodeBlobToAudioBuffer(
+    const decoded = await decodeWithPreparingNotice(
       localBlob,
       'preload',
       ready.name,

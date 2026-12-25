@@ -207,6 +207,7 @@ const id: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Tidak ada media yang sedang diputar',
   'player.select_file_hint': 'Pilih file atau periksa daftar putar',
+  'player.wait_for_media_hint': 'Media yang ditambahkan diputar secara sinkron',
   'player.visualizer': 'Visualisasi audio',
   'player.seek': 'Posisi pemutaran',
   'player.seek_unavailable_system_audio':
@@ -587,7 +588,6 @@ const id: Record<I18nKey, string> = {
   'toast.no_tracks': 'Tidak ada media untuk diputar',
   'toast.add_media_to_play': 'Silakan tambahkan media untuk diputar',
   'toast.no_invite_code': 'Belum ada kode undangan',
-  'toast.invite_code_settings': 'Bagikan tautan undangan dari tab Hubungkan',
   'toast.cant_select_file': 'Tidak dapat memilih file',
   'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
   'toast.no_supported_audio_files': 'Tidak ada file audio yang dapat ditambahkan',

@@ -111,6 +111,7 @@ const th: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ไม่มีสื่อที่กำลังเล่น',
   'player.select_file_hint': 'เลือกไฟล์หรือดูเพลย์ลิสต์',
+  'player.wait_for_media_hint': 'เมื่อมีการเพิ่มสื่อ สื่อจะเล่นที่นี่แบบซิงก์กัน',
   'player.visualizer': 'ภาพแสดงเสียง',
   'player.seek': 'ตำแหน่งการเล่น',
   'player.seek_unavailable_system_audio': 'เลื่อนตำแหน่งการเล่นไม่ได้ขณะแชร์เสียงระบบ',
@@ -590,7 +591,6 @@ const th: Record<I18nKey, string> = {
   'toast.no_tracks': 'ไม่มีรายการให้เล่น',
   'toast.add_media_to_play': 'โปรดเพิ่มสื่อเพื่อเล่น',
   'toast.no_invite_code': 'ยังไม่มีรหัสเชิญ',
-  'toast.invite_code_settings': 'แชร์ลิงก์เชิญได้จากแท็บ "เชื่อมต่อ"',
   'toast.cant_select_file': 'เลือกไฟล์ไม่ได้',
   'toast.unsupported_files_excluded': 'จะข้ามไฟล์ที่ไม่รองรับ {{count}} ไฟล์',
   'toast.no_supported_audio_files': 'ไม่มีไฟล์เสียงที่เพิ่มได้',

@@ -19,11 +19,11 @@ import {
 import { isOfflineSignalingSetupFailure } from '../network/setup-offline-failure.ts';
 import { isHandledByForcedAppUpdate } from '../core/app-build.ts';
 import { clearLatestPinnedNotice } from '../chat/protocol.ts';
+import { isDemoPromptDue } from '../demo/storage.ts';
 import { createHostSessionWithShortCode, broadcastDeviceList } from '../network/peer.ts';
 import {
   t,
   bus,
-  showToast,
   updateRoleBadge,
   updateInviteCodeUI,
   selectStandardChannelButton,
@@ -285,6 +285,10 @@ function startSessionFromHost(mode: number = DEFAULT_SETUP_ROLE): void {
   const appRole = getState('network.appRole');
   if (appRole !== 'host' || getState('setup.sessionStarted')) return;
 
+  // Read before the Start gesture records app use: a first-time host gets the
+  // demo prompt next, which would cover the hint and gives it on Later instead.
+  const demoPromptComes = isDemoPromptDue();
+
   prepareSetupStartFromGesture()?.catch((error: unknown) => {
     log.warn('[Setup] Host media activation failed', error);
   });
@@ -305,30 +309,13 @@ function startSessionFromHost(mode: number = DEFAULT_SETUP_ROLE): void {
   // Show host in device list immediately (don't wait for a guest to connect)
   broadcastDeviceList();
 
-  // Delay toast until View Transition completes to prevent transform conflict
-  setManagedTimer(
-    'host-start-toast',
-    () => {
-      showToast(t('toast.invite_code_settings'));
-    },
-    350,
-  );
-
-  setManagedTimer(
-    'host-start-blink',
-    () => {
-      const btn = document.getElementById('btn-media-source');
-      if (btn) {
-        btn.classList.add('attention-hint');
-        btn.addEventListener(
-          'animationend',
-          () => {
-            btn.classList.remove('attention-hint');
-          },
-          { once: true },
-        );
-      }
-    },
-    400,
-  );
+  // Wait for the View Transition, then bring the button into a short window
+  // before it blinks. Focus stays where it is.
+  if (!demoPromptComes) {
+    setManagedTimer(
+      'host-start-blink',
+      () => bus.emit('ui:reveal-media-source', { focus: false }),
+      400,
+    );
+  }
 }

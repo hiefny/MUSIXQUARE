@@ -116,6 +116,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Pemain ──────────────────────────────────────────────────────
   'player.no_media': 'Tiada media sedang dimainkan',
   'player.select_file_hint': 'Pilih fail atau semak senarai main',
+  'player.wait_for_media_hint': 'Media yang ditambah dimainkan secara segerak',
   'player.visualizer': 'Pemapar audio',
   'player.seek': 'Kedudukan main balik',
   'player.seek_unavailable_system_audio':
@@ -633,7 +634,6 @@ const ms: Record<I18nKey, string> = {
   'toast.no_tracks': 'Tiada trek untuk dimainkan',
   'toast.add_media_to_play': 'Sila tambah media',
   'toast.no_invite_code': 'Belum ada kod jemputan',
-  'toast.invite_code_settings': 'Kongsi pautan jemputan melalui tab Sambung',
   'toast.cant_select_file': 'Tidak dapat memilih fail',
   'toast.unsupported_files_excluded': 'Fail yang tidak disokong dilangkau: {{count}}',
   'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',

@@ -115,6 +115,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Mitään mediaa ei toisteta',
   'player.select_file_hint': 'Valitse tiedosto tai tarkista soittolista',
+  'player.wait_for_media_hint': 'Lisätty media toistetaan synkronoidusti',
   'player.visualizer': 'Äänen visualisointi',
   'player.seek': 'Toistokohta',
   'player.seek_unavailable_system_audio':
@@ -623,7 +624,6 @@ const fi: Record<I18nKey, string> = {
   'toast.no_tracks': 'Ei toistettavia kappaleita',
   'toast.add_media_to_play': 'Lisää mediaa',
   'toast.no_invite_code': 'Kutsukoodia ei ole vielä',
-  'toast.invite_code_settings': 'Jaa kutsulinkki Yhteys-välilehdeltä',
   'toast.cant_select_file': 'Tiedostoa ei voi valita',
   'toast.unsupported_files_excluded': 'Ohitettiin tiedostoja, joita ei tueta: {{count}}',
   'toast.no_supported_audio_files': 'Lisättäviä tuettuja äänitiedostoja ei ole',

@@ -114,6 +114,7 @@ const uk: Record<I18nKey, string> = {
   // ─── Програвач ───────────────────────────────────────────────────
   'player.no_media': 'Медіа не відтворюється',
   'player.select_file_hint': 'Виберіть файл або перегляньте плейліст',
+  'player.wait_for_media_hint': 'Додані медіа відтворюватимуться синхронно',
   'player.visualizer': 'Візуалізатор аудіо',
   'player.seek': 'Позиція відтворення',
   'player.seek_unavailable_system_audio':
@@ -626,7 +627,6 @@ const uk: Record<I18nKey, string> = {
   'toast.no_tracks': 'Немає треків для відтворення',
   'toast.add_media_to_play': 'Додайте медіа',
   'toast.no_invite_code': 'Коду запрошення ще немає',
-  'toast.invite_code_settings': 'Поділіться посиланням на вкладці «Підключення»',
   'toast.cant_select_file': 'Не вдалося вибрати файл',
   'toast.unsupported_files_excluded': 'Непідтримувані файли пропущено: {{count}}',
   'toast.no_supported_audio_files': 'Немає підтримуваних аудіофайлів для додавання',

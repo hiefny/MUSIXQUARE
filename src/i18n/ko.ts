@@ -113,6 +113,7 @@ const ko = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': '재생 중인 미디어 없음',
   'player.select_file_hint': '파일을 선택하거나 재생목록을 확인하세요',
+  'player.wait_for_media_hint': '미디어가 추가되면 함께 재생돼요',
   'player.visualizer': '오디오 비주얼라이저',
   'player.seek': '재생 위치',
   'player.seek_unavailable_system_audio': '시스템 오디오 공유 중에는 재생 위치를 이동할 수 없어요',
@@ -606,7 +607,6 @@ const ko = {
   'toast.no_tracks': '재생할 트랙이 없어요',
   'toast.add_media_to_play': '미디어를 추가해 주세요',
   'toast.no_invite_code': '초대 코드가 아직 없어요',
-  'toast.invite_code_settings': '연결 탭에서 초대 링크를 공유할 수 있어요',
   'toast.cant_select_file': '파일을 선택할 수 없어요',
   'toast.unsupported_files_excluded': '지원하지 않는 파일 {{count}}개는 제외돼요',
   'toast.no_supported_audio_files': '추가할 수 있는 오디오 파일이 없어요',

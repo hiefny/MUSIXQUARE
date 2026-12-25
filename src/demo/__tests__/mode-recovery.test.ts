@@ -11,6 +11,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
+import { showDialog } from '../../ui/dialog.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -350,6 +351,42 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     expect(getState('demo.active')).toBe(false);
     expect(mocks.safeSend).toHaveBeenCalledWith(hostConn, { type: MSG.REQUEST_DEMO_ENTER });
     expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: 'points a first-time host to Media after Later', action: 'cancel', listed: false },
+    { name: 'gives no hint when a track was added meanwhile', action: 'cancel', listed: true },
+    { name: 'gives no hint when the host takes the demo', action: 'ok', listed: false },
+  ] as const)('$name', async ({ action, listed }) => {
+    localStorage.clear();
+    const { initDemoMode } = await import('../mode.ts');
+    initDemoMode({ suppressFirstRunPrompt: false });
+    vi.mocked(showDialog).mockResolvedValueOnce({ action });
+    const reveal = vi.fn();
+    bus.on('ui:reveal-media-source', reveal);
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    await flush(700);
+    expect(showDialog).toHaveBeenCalledOnce();
+    expect(reveal).not.toHaveBeenCalled();
+    if (listed) {
+      setState('playlist.items', [
+        {
+          queueItemId: '91111111-1111-4111-8111-111111111111',
+          type: 'file',
+          name: 'added.mp3',
+          videoId: null,
+          playlistId: null,
+        },
+      ]);
+    }
+
+    await flush(2500);
+    if (action === 'cancel' && !listed) {
+      expect(reveal).toHaveBeenCalledExactlyOnceWith({ focus: false });
+    } else {
+      expect(reveal).not.toHaveBeenCalled();
+    }
   });
 
   it('proxies demo:request-exit to the host when a guest has room.configure capability', async () => {

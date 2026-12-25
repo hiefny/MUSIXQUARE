@@ -115,6 +115,7 @@ const da: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Der afspilles ikke noget medie',
   'player.select_file_hint': 'Vælg en fil, eller tjek afspilningslisten',
+  'player.wait_for_media_hint': 'Tilføjede medier afspilles synkroniseret',
   'player.visualizer': 'Lydvisualisering',
   'player.seek': 'Afspilningsposition',
   'player.seek_unavailable_system_audio': 'Du kan ikke spole, mens systemlyd bliver delt',
@@ -624,7 +625,6 @@ const da: Record<I18nKey, string> = {
   'toast.no_tracks': 'Der er ingen numre at afspille',
   'toast.add_media_to_play': 'Tilføj et medie',
   'toast.no_invite_code': 'Der er endnu ingen invitationskode',
-  'toast.invite_code_settings': 'Del invitationslinket fra fanen Forbind',
   'toast.cant_select_file': 'Kan ikke vælge en fil',
   'toast.unsupported_files_excluded': 'Ikke-understøttede filer sprunget over: {{count}}',
   'toast.no_supported_audio_files': 'Der er ingen understøttede lydfiler at tilføje',

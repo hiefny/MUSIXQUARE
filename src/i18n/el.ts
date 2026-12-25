@@ -115,6 +115,7 @@ const el: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Δεν αναπαράγονται πολυμέσα',
   'player.select_file_hint': 'Επιλέξτε αρχείο ή ελέγξτε τη λίστα αναπαραγωγής',
+  'player.wait_for_media_hint': 'Όσα προστεθούν θα παίζουν συγχρονισμένα',
   'player.visualizer': 'Απεικόνιση ήχου',
   'player.seek': 'Θέση αναπαραγωγής',
   'player.seek_unavailable_system_audio':
@@ -639,7 +640,6 @@ const el: Record<I18nKey, string> = {
   'toast.no_tracks': 'Δεν υπάρχουν κομμάτια για αναπαραγωγή',
   'toast.add_media_to_play': 'Προσθέστε πολυμέσα',
   'toast.no_invite_code': 'Δεν υπάρχει ακόμα κωδικός πρόσκλησης',
-  'toast.invite_code_settings': 'Κοινοποιήστε τον σύνδεσμο πρόσκλησης από την καρτέλα Σύνδεση',
   'toast.cant_select_file': 'Δεν είναι δυνατή η επιλογή αρχείου',
   'toast.unsupported_files_excluded': 'Μη υποστηριζόμενα αρχεία που παραλείφθηκαν: {{count}}',
   'toast.no_supported_audio_files': 'Δεν υπάρχουν υποστηριζόμενα αρχεία ήχου για προσθήκη',

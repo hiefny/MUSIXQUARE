@@ -116,6 +116,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Inget spelas upp',
   'player.select_file_hint': 'Välj en fil eller kontrollera spellistan',
+  'player.wait_for_media_hint': 'Media som läggs till spelas upp synkroniserat',
   'player.visualizer': 'Ljudvisualisering',
   'player.seek': 'Uppspelningsposition',
   'player.seek_unavailable_system_audio': 'Du kan inte spola medan systemljud delas',
@@ -626,7 +627,6 @@ const sv: Record<I18nKey, string> = {
   'toast.no_tracks': 'Det finns inga spår att spela',
   'toast.add_media_to_play': 'Lägg till media',
   'toast.no_invite_code': 'Det finns ingen inbjudningskod ännu',
-  'toast.invite_code_settings': 'Dela inbjudningslänken från fliken Anslut',
   'toast.cant_select_file': 'Det går inte att välja en fil',
   'toast.unsupported_files_excluded': 'Filer som inte stöds hoppades över: {{count}}',
   'toast.no_supported_audio_files': 'Det finns inga ljudfiler som stöds att lägga till',

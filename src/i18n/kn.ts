@@ -115,6 +115,7 @@ const kn: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ಯಾವುದೇ ಮೀಡಿಯಾ ಪ್ಲೇ ಆಗುತ್ತಿಲ್ಲ',
   'player.select_file_hint': 'ಫೈಲ್ ಆರಿಸಿ ಅಥವಾ ಪ್ಲೇಲಿಸ್ಟ್ ಪರಿಶೀಲಿಸಿ',
+  'player.wait_for_media_hint': 'ಮೀಡಿಯಾ ಸೇರಿಸಿದಾಗ ಸಿಂಕ್‌ನಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ',
   'player.visualizer': 'ಆಡಿಯೊ ದೃಶ್ಯೀಕರಣ',
   'player.seek': 'ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ',
   'player.seek_unavailable_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿರುವಾಗ ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ',
@@ -604,7 +605,6 @@ const kn: Record<I18nKey, string> = {
   'toast.no_tracks': 'ಪ್ಲೇ ಮಾಡಲು ಯಾವುದೇ ಟ್ರ್ಯಾಕ್‌ಗಳಿಲ್ಲ',
   'toast.add_media_to_play': 'ದಯವಿಟ್ಟು ಮೀಡಿಯಾ ಸೇರಿಸಿ',
   'toast.no_invite_code': 'ಇನ್ನೂ ಆಮಂತ್ರಣ ಕೋಡ್ ಇಲ್ಲ',
-  'toast.invite_code_settings': 'ಸಂಪರ್ಕ ಟ್ಯಾಬ್‌ನಿಂದ ಆಮಂತ್ರಣ ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ',
   'toast.cant_select_file': 'ಫೈಲ್ ಆರಿಸಲಾಗುವುದಿಲ್ಲ',
   'toast.unsupported_files_excluded': 'ಬೆಂಬಲಿಸದ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
   'toast.no_supported_audio_files': 'ಸೇರಿಸಲು ಬೆಂಬಲಿತ ಆಡಿಯೊ ಫೈಲ್‌ಗಳಿಲ್ಲ',

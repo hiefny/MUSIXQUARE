@@ -99,6 +99,9 @@ vi.mock('../setup-shared.ts', () => ({
 }));
 
 import { canRetryHostCreation, setHostGoBack, startHostFlow } from '../setup-host.ts';
+import { bus, showToast } from '../setup-shared.ts';
+import { setManagedTimer } from '../../core/timers.ts';
+import { markAppUsed } from '../../demo/storage.ts';
 import { requestForcedAppUpdateFor, setForcedAppUpdateHandler } from '../../core/app-build.ts';
 import { createLazyFeatureLoadError } from '../../core/lazy-feature-failure.ts';
 
@@ -184,6 +187,33 @@ describe('Back from the code screen', () => {
     await mocks.confirmLeave.mock.results[0]!.value;
     await Promise.resolve();
     expect(goBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('the hint after Start', () => {
+  async function startRoom(): Promise<void> {
+    mocks.createSession.mockResolvedValueOnce('654321');
+    startHostFlow();
+    await vi.waitFor(() => expect(mocks.setupSetCode).toHaveBeenCalledWith('654321'));
+    mocks.state.set('network.appRole', 'host');
+    (mocks.actions[1]!.onClick as () => void)();
+    expect(mocks.state.get('setup.sessionStarted')).toBe(true);
+    for (const [, callback] of vi.mocked(setManagedTimer).mock.calls) void callback();
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it('brings Media into view without taking focus, and shows no tip toast', async () => {
+    markAppUsed();
+    await startRoom();
+    expect(bus.emit).toHaveBeenCalledWith('ui:reveal-media-source', { focus: false });
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('leaves the hint to the demo prompt for a first-time host', async () => {
+    await startRoom();
+    expect(bus.emit).not.toHaveBeenCalledWith('ui:reveal-media-source', expect.anything());
+    expect(showToast).not.toHaveBeenCalled();
   });
 });
 

@@ -114,6 +114,7 @@ const he: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'לא מתנגנת מדיה',
   'player.select_file_hint': 'בחרו קובץ או עברו לרשימת ההשמעה',
+  'player.wait_for_media_hint': 'כשתתווסף מדיה, היא תתנגן כאן יחד עם כולם',
   'player.visualizer': 'תצוגה חזותית של השמע',
   'player.seek': 'מיקום ההפעלה',
   'player.seek_unavailable_system_audio': 'אי אפשר לשנות מיקום בזמן שיתוף שמע המערכת',
@@ -603,7 +604,6 @@ const he: Record<I18nKey, string> = {
   'toast.no_tracks': 'אין רצועות להפעלה',
   'toast.add_media_to_play': 'יש להוסיף מדיה',
   'toast.no_invite_code': 'אין עדיין קוד הזמנה',
-  'toast.invite_code_settings': 'אפשר לשתף את קישור ההזמנה מהכרטיסייה „חיבור”',
   'toast.cant_select_file': 'אי אפשר לבחור קובץ',
   'toast.unsupported_files_excluded': 'קבצים שאינם נתמכים דולגו: {{count}}',
   'toast.no_supported_audio_files': 'אין קובצי שמע נתמכים להוספה',

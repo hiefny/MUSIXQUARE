@@ -115,6 +115,7 @@ const en: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'No media playing',
   'player.select_file_hint': 'Select a file or check the playlist',
+  'player.wait_for_media_hint': 'Media plays in sync once added',
   'player.visualizer': 'Audio visualizer',
   'player.seek': 'Playback position',
   'player.seek_unavailable_system_audio': "You can't seek while system audio is being shared",
@@ -618,7 +619,6 @@ const en: Record<I18nKey, string> = {
   'toast.no_tracks': 'No tracks to play',
   'toast.add_media_to_play': 'Please add media',
   'toast.no_invite_code': 'No invite code yet',
-  'toast.invite_code_settings': 'Share the invite link from the Connect tab',
   'toast.cant_select_file': "Can't select a file",
   'toast.unsupported_files_excluded': 'Unsupported files skipped: {{count}}',
   'toast.no_supported_audio_files': 'No supported audio files to add',

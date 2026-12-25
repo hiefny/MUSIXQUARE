@@ -115,6 +115,7 @@ const ta: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'எந்த மீடியாவும் இயங்கவில்லை',
   'player.select_file_hint': 'ஒரு கோப்பைத் தேர்வுசெய்யுங்கள் அல்லது பிளேலிஸ்ட்டைப் பாருங்கள்',
+  'player.wait_for_media_hint': 'மீடியா சேர்த்ததும் ஒத்திசைந்து இயங்கும்',
   'player.visualizer': 'ஆடியோ காட்சியாக்கி',
   'player.seek': 'இயக்க நேரம்',
   'player.seek_unavailable_system_audio': 'சிஸ்டம் ஆடியோ பகிரப்படும்போது இயக்க நேரத்தை மாற்ற முடியாது',
@@ -615,7 +616,6 @@ const ta: Record<I18nKey, string> = {
   'toast.no_tracks': 'இயக்க டிராக்குகள் இல்லை',
   'toast.add_media_to_play': 'மீடியாவைச் சேர்க்கவும்',
   'toast.no_invite_code': 'இன்னும் அழைப்புக் குறியீடு இல்லை',
-  'toast.invite_code_settings': 'இணைப்பு தாவலில் இருந்து அழைப்பு இணைப்பைப் பகிரவும்',
   'toast.cant_select_file': 'கோப்பைத் தேர்வுசெய்ய முடியவில்லை',
   'toast.unsupported_files_excluded': 'ஆதரிக்கப்படாத கோப்புகள் தவிர்க்கப்பட்டன: {{count}}',
   'toast.no_supported_audio_files': 'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை',

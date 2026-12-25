@@ -203,6 +203,7 @@ const vi: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Không có nội dung đang phát',
   'player.select_file_hint': 'Chọn tệp hoặc kiểm tra danh sách phát',
+  'player.wait_for_media_hint': 'Nội dung được thêm sẽ phát đồng bộ',
   'player.visualizer': 'Hiển thị âm thanh',
   'player.seek': 'Vị trí phát',
   'player.seek_unavailable_system_audio': 'Không thể tua khi đang chia sẻ âm thanh hệ thống',
@@ -577,7 +578,6 @@ const vi: Record<I18nKey, string> = {
   'toast.no_tracks': 'Không có mục nào để phát',
   'toast.add_media_to_play': 'Vui lòng thêm nội dung để phát',
   'toast.no_invite_code': 'Chưa có mã mời',
-  'toast.invite_code_settings': 'Chia sẻ liên kết mời từ thẻ Kết nối',
   'toast.cant_select_file': 'Không thể chọn tệp',
   'toast.unsupported_files_excluded': 'Đã bỏ qua {{count}} tệp không được hỗ trợ',
   'toast.no_supported_audio_files': 'Không có tệp âm thanh được hỗ trợ để thêm',

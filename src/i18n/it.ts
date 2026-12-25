@@ -113,6 +113,7 @@ const it: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nessuna riproduzione in corso',
   'player.select_file_hint': 'Seleziona un file o controlla la playlist',
+  'player.wait_for_media_hint': 'I contenuti aggiunti partiranno in sincronia',
   'player.visualizer': 'Visualizzatore audio',
   'player.seek': 'Posizione di riproduzione',
   'player.seek_unavailable_system_audio':
@@ -639,7 +640,6 @@ const it: Record<I18nKey, string> = {
   'toast.no_tracks': 'Nessuna traccia da riprodurre',
   'toast.add_media_to_play': 'Aggiungi contenuti da riprodurre',
   'toast.no_invite_code': 'Codice d’invito non ancora generato',
-  'toast.invite_code_settings': 'Puoi condividere il link d’invito dalla scheda Connetti',
   'toast.cant_select_file': 'Impossibile selezionare il file',
   'toast.unsupported_files_excluded': 'File non supportati esclusi: {{count}}',
   'toast.no_supported_audio_files': 'Nessun file audio supportato da aggiungere',

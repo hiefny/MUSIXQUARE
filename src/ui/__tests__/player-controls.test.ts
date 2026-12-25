@@ -20,6 +20,7 @@ import {
   setPlaybackYouTubePlaying,
   setSystemAudioReceiving,
 } from '../../player/ownership.ts';
+import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
 import { markStandardRoomAuthorityConfirmed, setRoomContext } from '../../rooms/authority.ts';
 import { roomCapabilityFeedbackTip } from '../../rooms/permission-feedback.ts';
@@ -63,6 +64,13 @@ import {
 
 const PLAY_QUEUE_ITEM_ID = '00000000-0000-4000-8000-000000000001';
 const PAUSE_QUEUE_ITEM_ID = '00000000-0000-4000-8000-000000000002';
+const LISTED_TRACK = {
+  queueItemId: PLAY_QUEUE_ITEM_ID,
+  type: 'file' as const,
+  name: 'listed.mp3',
+  videoId: null,
+  playlistId: null,
+};
 
 const zeroStartFacade = vi.hoisted(() => ({ fallback: false, active: false, inFlight: false }));
 /** The recovery's pending claim, as the start ledger reads it. */
@@ -990,6 +998,51 @@ describe('initPlayerControls empty-play media guidance', () => {
       }
     },
   );
+
+  it('brings the button into view and blinks it without taking focus for the start hint', () => {
+    document.body.innerHTML =
+      '<button id="play-btn"></button><button id="btn-media-source">Media<i></i></button>';
+    const button = document.getElementById('btn-media-source') as HTMLButtonElement;
+    const scrollIntoView = vi.fn();
+    button.scrollIntoView = scrollIntoView;
+    initPlayerControls();
+    document.getElementById('play-btn')!.focus();
+
+    bus.emit('ui:reveal-media-source', { focus: false });
+
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(button.classList.contains('attention-hint')).toBe(true);
+    expect(document.activeElement).toBe(document.getElementById('play-btn'));
+    // Another animation inside the button does not end the hint.
+    button.querySelector('i')!.dispatchEvent(new Event('animationend', { bubbles: true }));
+    expect(button.classList.contains('attention-hint')).toBe(true);
+  });
+
+  it.each([
+    ['btn-prev', 'playlist:prev-track'],
+    ['btn-next', 'playlist:next-track'],
+  ] as const)('guides %s to Media while the playlist is empty', (id, step) => {
+    document.body.innerHTML = `<button id="${id}"></button><button id="btn-media-source">Media</button>`;
+    setActiveStandardHost();
+    initPlayerControls();
+    const stepped = vi.fn();
+    bus.on(step, stepped);
+    const button = document.getElementById(id) as HTMLButtonElement;
+    const media = document.getElementById('btn-media-source')!;
+
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    button.click();
+    expect(showToast).toHaveBeenCalledWith(t('toast.add_media_to_play'));
+    expect(media.classList.contains('attention-hint')).toBe(true);
+    expect(document.activeElement).toBe(media);
+    expect(stepped).not.toHaveBeenCalled();
+
+    // A playlist that played to its end still steps through its tracks.
+    setState('playlist.items', [LISTED_TRACK]);
+    expect(button.getAttribute('aria-disabled')).toBe('false');
+    button.click();
+    expect(stepped).toHaveBeenCalledOnce();
+  });
 
   it('uses instant scrolling when reduced motion is requested', () => {
     const innerWidth = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
@@ -2709,7 +2762,8 @@ describe('initPlayerControls playback mode rendering', () => {
     const stop = vi.fn();
     bus.on('system-audio:stop', stop);
     sync.focus();
-    media.classList.add('attention-hint');
+    bus.emit('ui:reveal-media-source', { focus: false });
+    expect(media.classList.contains('attention-hint')).toBe(true);
 
     setPlaybackSystemAudioPlaying();
 
@@ -3261,7 +3315,7 @@ describe('initPlayerControls playback mode rendering', () => {
     };
     setRoomContext(context, 'pending');
     initPlayerControls();
-    bus.emit('ui:play-btn-state', true);
+    setState('playlist.items', [LISTED_TRACK]);
     const play = document.getElementById('play-btn')!;
     const media = document.getElementById('btn-media-source')!;
     expect(play.getAttribute('aria-disabled')).toBe('true');
@@ -3276,10 +3330,33 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(play.getAttribute('aria-disabled')).toBe('true');
 
     setRoomContext(context);
-    bus.emit('ui:play-btn-state', true);
     expect(play.getAttribute('aria-disabled')).toBe('false');
     expect(play.hasAttribute('title')).toBe(false);
     expect(media.hasAttribute('title')).toBe(false);
+  });
+
+  it('dims Play by the playlist, not by the last load signal, for host and operator alike', () => {
+    renderPlaybackControls();
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host-1'));
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['playback.control']);
+    initPlayerControls();
+    const play = document.getElementById('play-btn')!;
+
+    // An operator grant in an empty room gives nothing to play.
+    bus.emit('ui:play-btn-state', true);
+    expect(play.getAttribute('aria-disabled')).toBe('true');
+    expect(isPlaybackControlReady()).toBe(false);
+
+    // Tracks listed after a playlist change, a share or somebody else's add.
+    setState('playlist.items', [LISTED_TRACK]);
+    bus.emit('ui:play-btn-state', false);
+    expect(play.getAttribute('aria-disabled')).toBe('false');
+    expect(isPlaybackControlReady()).toBe(true);
+
+    setState('playlist.items', []);
+    expect(play.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('updates a ready PRO play button immediately when playback authority is revoked or granted', () => {
@@ -3297,7 +3374,7 @@ describe('initPlayerControls playback mode rendering', () => {
     initPlayerControls();
     const playBtn = document.getElementById('play-btn');
 
-    bus.emit('ui:play-btn-state', true);
+    setState('playlist.items', [LISTED_TRACK]);
     expect(playBtn?.getAttribute('aria-disabled')).toBe('false');
 
     setState('room.context', { ...context, snapshotRevision: 2, capabilities: [] });
@@ -3314,7 +3391,7 @@ describe('initPlayerControls playback mode rendering', () => {
     setState('network.isOperator', true);
     setState('network.standardRoomCapabilities', ['media.add', 'queue.mutate']);
     initPlayerControls();
-    bus.emit('ui:play-btn-state', true);
+    setState('playlist.items', [LISTED_TRACK]);
 
     for (const id of ['btn-prev', 'play-btn', 'btn-next']) {
       expect(document.getElementById(id)?.getAttribute('aria-disabled')).toBe('true');
@@ -3861,6 +3938,21 @@ describe('initPlayerControls track metadata subtitle', () => {
 
     expect(subtitle.textContent).toBe(expectedHint);
     expect(subtitle.title).toBe(expectedHint);
+  });
+
+  it('asks to choose a file only from someone who may add media', () => {
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host-1'));
+    const subtitle = renderTrackMetadata();
+    expect(subtitle.textContent).toBe(t('player.wait_for_media_hint'));
+
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['media.add']);
+    expect(subtitle.textContent).toBe(t('player.select_file_hint'));
+
+    setState('network.isOperator', false);
+    setState('network.standardRoomCapabilities', null);
+    expect(subtitle.textContent).toBe(t('player.wait_for_media_hint'));
   });
 
   it('shows estimated bitrate before the local extension and omits artist', () => {
@@ -4868,6 +4960,36 @@ describe('initPlayerControls sync button', () => {
     document.getElementById('btn-sync')?.click();
 
     expect(showToast).toHaveBeenCalledWith('Not ready yet\nTry again in a moment');
+  });
+
+  it('tells a guest that nothing is playing once the room state says so', () => {
+    renderSyncControls();
+    const host = makeConnection('host-1');
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', host);
+    initPlayerControls();
+    const sync = document.getElementById('btn-sync')!;
+    expect(sync.title).toBe(t('player.not_ready_tip'));
+
+    // The host's first playlist, then its answer about this guest's role.
+    markQueueAuthorityReady(host);
+    bus.emit('network:role-badge-update');
+    expect(sync.title).toBe(t('player.no_media'));
+    sync.click();
+    expect(showToast).toHaveBeenLastCalledWith(t('player.no_media'));
+
+    // Someone who may add media keeps the sentence that asks to choose some.
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['media.add']);
+    sync.click();
+    expect(showToast).toHaveBeenLastCalledWith(t('toast.sync_no_media'));
+
+    // A chosen track that is still on its way is worth waiting for.
+    setState('playlist.items', [LISTED_TRACK]);
+    setState('playlist.currentQueueItemId', PLAY_QUEUE_ITEM_ID);
+    expect(sync.title).toBe(t('player.not_ready_tip'));
+    sync.click();
+    expect(showToast).toHaveBeenLastCalledWith(t('toast.sync_not_ready'));
   });
 
   it('runs guest YouTube rendezvous before opening the manual sync panel', async () => {

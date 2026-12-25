@@ -113,6 +113,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'لا توجد وسائط قيد التشغيل',
   'player.select_file_hint': 'اختر ملفًا أو راجع قائمة التشغيل',
+  'player.wait_for_media_hint': 'عند إضافة وسائط، ستعمل هنا بالتزامن',
   'player.visualizer': 'العرض المرئي للصوت',
   'player.seek': 'موضع التشغيل',
   'player.seek_unavailable_system_audio': 'لا يمكنك الانتقال داخل المقطع أثناء مشاركة صوت النظام',
@@ -606,7 +607,6 @@ const ar: Record<I18nKey, string> = {
   'toast.no_tracks': 'لا توجد مقاطع للتشغيل',
   'toast.add_media_to_play': 'يرجى إضافة وسائط',
   'toast.no_invite_code': 'لا يوجد رمز دعوة بعد',
-  'toast.invite_code_settings': 'شارك رابط الدعوة من تبويب الاتصال',
   'toast.cant_select_file': 'تعذّر اختيار ملف',
   'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
   'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',

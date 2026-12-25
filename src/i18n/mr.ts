@@ -115,6 +115,7 @@ const mr: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'कोणतेही मीडिया प्ले होत नाही',
   'player.select_file_hint': 'फाइल निवडा किंवा प्लेलिस्ट तपासा',
+  'player.wait_for_media_hint': 'मीडिया जोडल्यावर ते येथे सिंकमध्ये प्ले होईल',
   'player.visualizer': 'ऑडिओ दृश्यरूप',
   'player.seek': 'प्लेबॅकचे स्थान',
   'player.seek_unavailable_system_audio': 'सिस्टम ऑडिओ शेअर होत असताना स्थान बदलता येत नाही',
@@ -601,7 +602,6 @@ const mr: Record<I18nKey, string> = {
   'toast.no_tracks': 'प्ले करण्यासाठी कोणतेही ट्रॅक नाहीत',
   'toast.add_media_to_play': 'कृपया मीडिया जोडा',
   'toast.no_invite_code': 'अद्याप आमंत्रण कोड नाही',
-  'toast.invite_code_settings': 'कनेक्ट टॅबमधून आमंत्रण लिंक शेअर करा',
   'toast.cant_select_file': 'फाइल निवडता येत नाही',
   'toast.unsupported_files_excluded': 'असमर्थित फाइल्स वगळल्या: {{count}}',
   'toast.no_supported_audio_files': 'जोडण्यासाठी कोणत्याही समर्थित ऑडिओ फाइल नाहीत',

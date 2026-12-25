@@ -197,6 +197,7 @@ const zhHans: Record<I18nKey, string> = {
   // Player
   'player.no_media': '暂无播放中的媒体',
   'player.select_file_hint': '请选择文件或检查播放列表',
+  'player.wait_for_media_hint': '添加媒体后会在这里同步播放',
   'player.visualizer': '音频可视化',
   'player.seek': '播放位置',
   'player.seek_unavailable_system_audio': '共享系统音频时无法调整播放位置',
@@ -547,7 +548,6 @@ const zhHans: Record<I18nKey, string> = {
   'toast.no_tracks': '没有可播放的媒体',
   'toast.add_media_to_play': '请添加媒体',
   'toast.no_invite_code': '还没有邀请码',
-  'toast.invite_code_settings': '可在“连接”标签页分享邀请链接',
   'toast.cant_select_file': '无法选择文件',
   'toast.unsupported_files_excluded': '将跳过 {{count}} 个不支持的文件',
   'toast.no_supported_audio_files': '没有可添加的兼容音频文件',

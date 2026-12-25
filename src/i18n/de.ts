@@ -206,6 +206,7 @@ const de: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Keine Medienwiedergabe',
   'player.select_file_hint': 'Wähle eine Datei oder prüfe die Playlist',
+  'player.wait_for_media_hint': 'Hinzugefügte Medien laufen hier synchron',
   'player.visualizer': 'Audio-Visualisierung',
   'player.seek': 'Wiedergabeposition',
   'player.seek_unavailable_system_audio':
@@ -600,7 +601,6 @@ const de: Record<I18nKey, string> = {
   'toast.no_tracks': 'Keine Titel zum Abspielen',
   'toast.add_media_to_play': 'Bitte Medien hinzufügen',
   'toast.no_invite_code': 'Noch kein Einladungscode',
-  'toast.invite_code_settings': 'Teile den Einladungslink im Tab „Verbinden“',
   'toast.cant_select_file': 'Datei kann nicht ausgewählt werden',
   'toast.unsupported_files_excluded': 'Nicht unterstützte Dateien übersprungen: {{count}}',
   'toast.no_supported_audio_files': 'Keine unterstützten Audiodateien gefunden',

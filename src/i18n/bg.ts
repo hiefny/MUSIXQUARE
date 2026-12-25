@@ -114,6 +114,7 @@ const bg: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Няма възпроизвеждана медия',
   'player.select_file_hint': 'Избери файл или провери плейлиста',
+  'player.wait_for_media_hint': 'Добавената медия ще звучи синхронно',
   'player.visualizer': 'Визуализация на звука',
   'player.seek': 'Позиция на възпроизвеждане',
   'player.seek_unavailable_system_audio': 'Не можеш да превърташ, докато се споделя системен звук',
@@ -632,7 +633,6 @@ const bg: Record<I18nKey, string> = {
   'toast.no_tracks': 'Няма песни за възпроизвеждане',
   'toast.add_media_to_play': 'Добави медия',
   'toast.no_invite_code': 'Все още няма код за покана',
-  'toast.invite_code_settings': 'Сподели връзката за покана от раздела „Свързване“',
   'toast.cant_select_file': 'Файлът не може да бъде избран',
   'toast.unsupported_files_excluded': 'Пропуснати неподдържани файлове: {{count}}',
   'toast.no_supported_audio_files': 'Няма поддържани аудиофайлове за добавяне',

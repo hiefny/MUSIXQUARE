@@ -113,6 +113,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'رسانه‌ای در حال پخش نیست',
   'player.select_file_hint': 'یک فایل انتخاب کنید یا فهرست پخش را ببینید',
+  'player.wait_for_media_hint': 'وقتی رسانه‌ای اضافه شود، اینجا همگام پخش می‌شود',
   'player.visualizer': 'نمایشگر صوتی',
   'player.seek': 'موقعیت پخش',
   'player.seek_unavailable_system_audio':
@@ -611,7 +612,6 @@ const fa: Record<I18nKey, string> = {
   'toast.no_tracks': 'قطعه‌ای برای پخش نیست',
   'toast.add_media_to_play': 'رسانه اضافه کنید',
   'toast.no_invite_code': 'هنوز کد دعوتی وجود ندارد',
-  'toast.invite_code_settings': 'پیوند دعوت را از زبانهٔ اتصال به اشتراک بگذارید',
   'toast.cant_select_file': 'نمی‌توان فایل انتخاب کرد',
   'toast.unsupported_files_excluded': 'فایل‌های پشتیبانی‌نشده رد شدند: {{count}}',
   'toast.no_supported_audio_files': 'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست',

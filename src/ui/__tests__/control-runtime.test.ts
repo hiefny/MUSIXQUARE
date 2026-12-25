@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
-import { MSG } from '../../core/constants.ts';
+import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -194,6 +194,9 @@ describe('browser controls use the same room authority as the playlist', () => {
   });
 
   it('rejects unavailable controls, missing IDs and invalid effect patches without changing state', async () => {
+    // The listed track is still arriving.
+    setPlaybackFilePlaying();
+    setState('playback.lifecycle', PLAYBACK_STATE.DOWNLOADING);
     expect(await runBrowserCommand('playback.play', {})).toMatchObject({
       ok: false,
       error: { code: 'NOT_READY' },

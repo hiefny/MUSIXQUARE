@@ -114,6 +114,7 @@ const bn: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'কোনো মিডিয়া চলছে না',
   'player.select_file_hint': 'একটি ফাইল বেছে নিন বা প্লেলিস্ট দেখুন',
+  'player.wait_for_media_hint': 'মিডিয়া যোগ করা হলে তা এখানে সিঙ্ক করে চলবে',
   'player.visualizer': 'অডিও ভিজ্যুয়ালাইজার',
   'player.seek': 'প্লেব্যাকের অবস্থান',
   'player.seek_unavailable_system_audio':
@@ -608,7 +609,6 @@ const bn: Record<I18nKey, string> = {
   'toast.no_tracks': 'চালানোর মতো কোনো ট্র্যাক নেই',
   'toast.add_media_to_play': 'মিডিয়া যোগ করুন',
   'toast.no_invite_code': 'এখনো কোনো আমন্ত্রণ কোড নেই',
-  'toast.invite_code_settings': 'সংযোগ ট্যাব থেকে আমন্ত্রণ লিংক শেয়ার করুন',
   'toast.cant_select_file': 'ফাইল বেছে নেওয়া যাচ্ছে না',
   'toast.unsupported_files_excluded': 'অসমর্থিত ফাইল বাদ দেওয়া হয়েছে: {{count}}',
   'toast.no_supported_audio_files': 'যোগ করার মতো কোনো সমর্থিত অডিও ফাইল নেই',

@@ -196,6 +196,7 @@ const zhHant: Record<I18nKey, string> = {
   // Player
   'player.no_media': '目前沒有播放中的媒體',
   'player.select_file_hint': '請選擇檔案或檢查播放清單',
+  'player.wait_for_media_hint': '新增媒體後會在這裡同步播放',
   'player.visualizer': '音訊視覺化',
   'player.seek': '播放位置',
   'player.seek_unavailable_system_audio': '分享系統音訊時無法調整播放位置',
@@ -546,7 +547,6 @@ const zhHant: Record<I18nKey, string> = {
   'toast.no_tracks': '沒有可播放的項目',
   'toast.add_media_to_play': '請新增媒體',
   'toast.no_invite_code': '還沒有邀請碼',
-  'toast.invite_code_settings': '可在「連線」分頁分享邀請連結',
   'toast.cant_select_file': '無法選擇檔案',
   'toast.unsupported_files_excluded': '將略過 {{count}} 個不支援的檔案',
   'toast.no_supported_audio_files': '沒有可加入的音訊檔案',

@@ -115,6 +115,7 @@ const te: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ఏ మీడియా ప్లే కావడం లేదు',
   'player.select_file_hint': 'ఫైల్‌ను ఎంచుకోండి లేదా ప్లేలిస్ట్‌ను చూడండి',
+  'player.wait_for_media_hint': 'మీడియా జోడించాక సింక్‌లో ప్లే అవుతుంది',
   'player.visualizer': 'ఆడియో విజువలైజర్',
   'player.seek': 'ప్లేబ్యాక్ స్థానం',
   'player.seek_unavailable_system_audio': 'సిస్టమ్ ఆడియో షేర్ చేస్తున్నప్పుడు ప్లేబ్యాక్ స్థానాన్ని మార్చలేరు',
@@ -598,7 +599,6 @@ const te: Record<I18nKey, string> = {
   'toast.no_tracks': 'ప్లే చేయడానికి ట్రాక్‌లు లేవు',
   'toast.add_media_to_play': 'మీడియాను జోడించండి',
   'toast.no_invite_code': 'ఇంకా ఆహ్వాన కోడ్ లేదు',
-  'toast.invite_code_settings': 'కనెక్ట్ ట్యాబ్ నుండి ఆహ్వాన లింక్‌ను షేర్ చేయండి',
   'toast.cant_select_file': 'ఫైల్‌ను ఎంచుకోలేరు',
   'toast.unsupported_files_excluded': 'మద్దతు లేని ఫైల్‌లు దాటవేయబడ్డాయి: {{count}}',
   'toast.no_supported_audio_files': 'జోడించడానికి మద్దతు ఉన్న ఆడియో ఫైల్‌లు లేవు',

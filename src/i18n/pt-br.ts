@@ -207,6 +207,7 @@ const ptBr: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Nenhuma mídia sendo reproduzida',
   'player.select_file_hint': 'Selecione um arquivo ou confira a playlist',
+  'player.wait_for_media_hint': 'A mídia adicionada tocará em sincronia',
   'player.visualizer': 'Visualizador de áudio',
   'player.seek': 'Posição da reprodução',
   'player.seek_unavailable_system_audio':
@@ -599,7 +600,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.no_tracks': 'Não há faixas para reproduzir',
   'toast.add_media_to_play': 'Adicione mídia para reproduzir',
   'toast.no_invite_code': 'Ainda não há código de convite',
-  'toast.invite_code_settings': 'Compartilhe o link de convite pela aba Conectar',
   'toast.cant_select_file': 'Não é possível selecionar um arquivo',
   'toast.unsupported_files_excluded': '{{count}} arquivos não compatíveis ignorados',
   'toast.no_supported_audio_files': 'Não há arquivos de áudio compatíveis para adicionar',

@@ -112,6 +112,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Oynatılan medya yok',
   'player.select_file_hint': 'Bir dosya seç veya çalma listesine göz at',
+  'player.wait_for_media_hint': 'Medya eklendiğinde senkronize oynatılır',
   'player.visualizer': 'Ses görselleştiricisi',
   'player.seek': 'Oynatma konumu',
   'player.seek_unavailable_system_audio': 'Sistem sesi paylaşılırken oynatma konumu değiştirilemez',
@@ -612,7 +613,6 @@ const tr: Record<I18nKey, string> = {
   'toast.no_tracks': 'Oynatılacak medya bulunmuyor',
   'toast.add_media_to_play': 'Oynatmak için medya ekle',
   'toast.no_invite_code': 'Davet kodu henüz oluşturulmadı',
-  'toast.invite_code_settings': 'Davet bağlantısını Bağlan sekmesinden paylaşabilirsin',
   'toast.cant_select_file': 'Dosya seçilemiyor',
   'toast.unsupported_files_excluded': 'Desteklenmeyen {{count}} dosya atlanacak',
   'toast.no_supported_audio_files': 'Eklenebilecek ses dosyası yok',

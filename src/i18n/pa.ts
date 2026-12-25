@@ -115,6 +115,7 @@ const pa: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ਕੋਈ ਮੀਡੀਆ ਨਹੀਂ ਚੱਲ ਰਿਹਾ',
   'player.select_file_hint': 'ਫ਼ਾਈਲ ਚੁਣੋ ਜਾਂ ਪਲੇਲਿਸਟ ਵੇਖੋ',
+  'player.wait_for_media_hint': 'ਮੀਡੀਆ ਜੋੜੇ ਜਾਣ ਤੇ ਉਹ ਇੱਥੇ ਸਿੰਕ ਵਿੱਚ ਚੱਲੇਗਾ',
   'player.visualizer': 'ਆਡੀਓ ਵਿਜ਼ੁਅਲਾਈਜ਼ਰ',
   'player.seek': 'ਪਲੇਬੈਕ ਦੀ ਥਾਂ',
   'player.seek_unavailable_system_audio': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਹੋਣ ਦੌਰਾਨ ਪਲੇਬੈਕ ਦੀ ਥਾਂ ਨਹੀਂ ਬਦਲੀ ਜਾ ਸਕਦੀ',
@@ -600,7 +601,6 @@ const pa: Record<I18nKey, string> = {
   'toast.no_tracks': 'ਚਲਾਉਣ ਲਈ ਕੋਈ ਟਰੈਕ ਨਹੀਂ ਹੈ',
   'toast.add_media_to_play': 'ਕਿਰਪਾ ਕਰਕੇ ਮੀਡੀਆ ਜੋੜੋ',
   'toast.no_invite_code': 'ਹਾਲੇ ਸੱਦਾ ਕੋਡ ਨਹੀਂ ਹੈ',
-  'toast.invite_code_settings': 'ਕਨੈਕਟ ਟੈਬ ਵਿੱਚੋਂ ਸੱਦਾ ਲਿੰਕ ਸਾਂਝਾ ਕਰੋ',
   'toast.cant_select_file': 'ਫ਼ਾਈਲ ਨਹੀਂ ਚੁਣੀ ਜਾ ਸਕਦੀ',
   'toast.unsupported_files_excluded': 'ਨਾ-ਚੱਲਣ ਵਾਲੀਆਂ ਫ਼ਾਈਲਾਂ ਛੱਡੀਆਂ ਗਈਆਂ: {{count}}',
   'toast.no_supported_audio_files': 'ਜੋੜਨ ਲਈ ਕੋਈ ਚੱਲਣ ਯੋਗ ਆਡੀਓ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ',

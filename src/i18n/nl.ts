@@ -115,6 +115,7 @@ const nl: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Er wordt niets afgespeeld',
   'player.select_file_hint': 'Kies een bestand of bekijk de afspeellijst',
+  'player.wait_for_media_hint': 'Toegevoegde media speelt hier synchroon af',
   'player.visualizer': 'Audiovisualisatie',
   'player.seek': 'Afspeelpositie',
   'player.seek_unavailable_system_audio': 'Je kunt niet spoelen terwijl systeemaudio wordt gedeeld',
@@ -640,7 +641,6 @@ const nl: Record<I18nKey, string> = {
   'toast.no_tracks': 'Geen tracks om af te spelen',
   'toast.add_media_to_play': 'Voeg media toe om af te spelen',
   'toast.no_invite_code': 'Nog geen uitnodigingscode',
-  'toast.invite_code_settings': 'Deel de uitnodigingslink via de tab Verbinden',
   'toast.cant_select_file': 'Kan geen bestand kiezen',
   'toast.unsupported_files_excluded': 'Niet-ondersteunde bestanden overgeslagen: {{count}}',
   'toast.no_supported_audio_files': 'Geen ondersteunde audiobestanden gevonden',

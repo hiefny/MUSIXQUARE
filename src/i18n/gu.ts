@@ -115,6 +115,7 @@ const gu: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'કોઈ મીડિયા ચાલી રહ્યું નથી',
   'player.select_file_hint': 'ફાઇલ પસંદ કરો અથવા પ્લેલિસ્ટ તપાસો',
+  'player.wait_for_media_hint': 'મીડિયા ઉમેરાય ત્યારે તે અહીં સિંકમાં ચાલશે',
   'player.visualizer': 'ઑડિયો વિઝ્યુઅલાઇઝર',
   'player.seek': 'પ્લેબૅકનું સ્થાન',
   'player.seek_unavailable_system_audio': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે પ્લેબૅકનું સ્થાન બદલી શકાતું નથી',
@@ -600,7 +601,6 @@ const gu: Record<I18nKey, string> = {
   'toast.no_tracks': 'ચલાવવા કોઈ ટ્રૅક નથી',
   'toast.add_media_to_play': 'કૃપા કરીને મીડિયા ઉમેરો',
   'toast.no_invite_code': 'હજી આમંત્રણ કોડ નથી',
-  'toast.invite_code_settings': 'જોડાણ ટૅબમાંથી આમંત્રણ લિંક શેર કરો',
   'toast.cant_select_file': 'ફાઇલ પસંદ કરી શકાતી નથી',
   'toast.unsupported_files_excluded': 'અસમર્થિત ફાઇલો છોડી: {{count}}',
   'toast.no_supported_audio_files': 'ઉમેરવા માટે કોઈ સમર્થિત ઑડિયો ફાઇલ નથી',

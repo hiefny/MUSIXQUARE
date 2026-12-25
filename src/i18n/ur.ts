@@ -114,6 +114,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'کوئی میڈیا نہیں چل رہا',
   'player.select_file_hint': 'فائل منتخب کریں یا پلے لسٹ دیکھیں',
+  'player.wait_for_media_hint': 'میڈیا شامل ہونے پر وہ یہاں ایک ساتھ چلے گا',
   'player.visualizer': 'آڈیو ویژولائزر',
   'player.seek': 'پلے بیک کی پوزیشن',
   'player.seek_unavailable_system_audio': 'سسٹم آڈیو شیئر ہوتے وقت آگے پیچھے نہیں جا سکتے',
@@ -617,7 +618,6 @@ const ur: Record<I18nKey, string> = {
   'toast.no_tracks': 'چلانے کے لیے کوئی ٹریک نہیں',
   'toast.add_media_to_play': 'میڈیا شامل کریں',
   'toast.no_invite_code': 'ابھی دعوتی کوڈ نہیں',
-  'toast.invite_code_settings': 'کنیکٹ ٹیب سے دعوتی لنک شیئر کریں',
   'toast.cant_select_file': 'فائل منتخب نہیں ہو سکتی',
   'toast.unsupported_files_excluded': 'غیر معاون فائلیں چھوڑ دی گئیں: {{count}}',
   'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی معاون آڈیو فائل نہیں',

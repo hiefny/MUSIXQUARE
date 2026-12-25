@@ -115,6 +115,7 @@ const ml: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'മീഡിയ ഒന്നും പ്ലേ ചെയ്യുന്നില്ല',
   'player.select_file_hint': 'ഒരു ഫയൽ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ പ്ലേലിസ്റ്റ് പരിശോധിക്കുക',
+  'player.wait_for_media_hint': 'മീഡിയ ചേർത്താൽ അത് ഇവിടെ സിങ്കിൽ പ്ലേ ചെയ്യും',
   'player.visualizer': 'ഓഡിയോ ദൃശ്യാവിഷ്കാരം',
   'player.seek': 'പ്ലേബാക്ക് സ്ഥാനം',
   'player.seek_unavailable_system_audio': 'സിസ്റ്റം ഓഡിയോ പങ്കിടുമ്പോൾ പ്ലേബാക്ക് സ്ഥാനം മാറ്റാനാകില്ല',
@@ -608,7 +609,6 @@ const ml: Record<I18nKey, string> = {
   'toast.no_tracks': 'പ്ലേ ചെയ്യാൻ ട്രാക്കുകളില്ല',
   'toast.add_media_to_play': 'മീഡിയ ചേർക്കുക',
   'toast.no_invite_code': 'ക്ഷണ കോഡ് ഇതുവരെ ലഭ്യമല്ല',
-  'toast.invite_code_settings': 'ബന്ധിപ്പിക്കുക ടാബിൽ നിന്ന് ക്ഷണ ലിങ്ക് പങ്കിടുക',
   'toast.cant_select_file': 'ഫയൽ തിരഞ്ഞെടുക്കാനാകില്ല',
   'toast.unsupported_files_excluded': 'പിന്തുണയ്ക്കാത്ത ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
   'toast.no_supported_audio_files': 'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല',

@@ -67,6 +67,7 @@ vi.mock('../../share/remote-share.ts', () => ({ cancelRemoteShareWait: vi.fn() }
 vi.mock('../../player/ownership.ts', () => ({
   getPlaybackSelectionTrackMeta: vi.fn((meta) => meta),
   isPlaybackModeYouTube: vi.fn(() => true),
+  isSystemAudioOwner: vi.fn(() => false),
   setPlaybackTrackMeta: vi.fn(),
   updatePlaybackTrackDetails: vi.fn(),
 }));
@@ -94,7 +95,11 @@ import {
   handleRequestYouTubeToggle,
 } from '../handlers.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from '../iframe.ts';
-import { isPlaybackModeYouTube, updatePlaybackTrackDetails } from '../../player/ownership.ts';
+import {
+  isPlaybackModeYouTube,
+  isSystemAudioOwner,
+  updatePlaybackTrackDetails,
+} from '../../player/ownership.ts';
 
 const operatorConnection = { peer: 'operator-peer', open: true } as never;
 const request = { queueItemId: QUEUE_ITEM_ID };
@@ -145,6 +150,16 @@ describe('YouTube operator requests while the room already plays', () => {
     expect(play).toHaveBeenCalledExactlyOnceWith(QUEUE_ITEM_ID, undefined, {
       explicitPlaybackIntent: true,
     });
+    expect(sendRoomPlaybackTo).not.toHaveBeenCalled();
+  });
+
+  it('keeps the host system audio share when an operator device asks for the video', () => {
+    vi.mocked(isPlaybackModeYouTube).mockReturnValueOnce(false);
+    vi.mocked(isSystemAudioOwner).mockReturnValueOnce(true);
+    const play = vi.fn();
+    bus.on('playlist:play-track', play);
+    handleRequestYouTubePlay({ ...request, needsVideo: true }, operatorConnection);
+    expect(play).not.toHaveBeenCalled();
     expect(sendRoomPlaybackTo).not.toHaveBeenCalled();
   });
 });

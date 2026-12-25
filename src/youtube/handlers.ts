@@ -22,6 +22,7 @@ import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
   getPlaybackSelectionTrackMeta,
   isPlaybackModeYouTube,
+  isSystemAudioOwner,
   setPlaybackTrackMeta,
 } from '../player/ownership.ts';
 import {
@@ -225,8 +226,9 @@ export function handleRequestYouTubePlay(
 
   if (!isPlaybackModeYouTube()) {
     // Nothing holds the selected video here: load and start it, as this
-    // device's own Play does. The demo puts the room's video back itself.
-    if (!getState('demo.active')) {
+    // device's own Play does. The demo puts the room's video back itself, and
+    // a system audio share only ends when this host ends it.
+    if (!isSystemAudioOwner() && !getState('demo.active')) {
       bus.emit('playlist:play-track', data.queueItemId as QueueItemId, undefined, {
         explicitPlaybackIntent: true,
       });

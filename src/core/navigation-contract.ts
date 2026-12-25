@@ -65,6 +65,14 @@ export const LEAVE_FALLBACK_MS = 1_000;
 /** The room code an update or reconnect returns to; setup reads it as a reconnect. */
 export const RECONNECT_TARGET_KEY = 'mxqr_reconnect_target';
 
+/**
+ * The Standard room this tab last joined as a guest. Its address leaves the
+ * page after the join, so the next document opens that room's Start screen
+ * from here (core/navigation.ts keeps, reads and forgets it). Forgotten once
+ * the guest leaves or is removed, or the room is gone.
+ */
+export const JOINED_ROOM_KEY = 'mxqr-joined-room';
+
 /** When this tab last asked a waiting worker to activate. */
 export const SW_UPDATE_KEY = 'sw-updated-at';
 
@@ -132,7 +140,7 @@ export const PREVIOUS_AUDIO_RECOVERY_KEY = 'mxqr-prev-audio-recovery';
  * screen in this tab (ui/returning-device-settings.ts): JSON with the room
  * code, output role, manual sync, woofer cutoff and, while settings sync is
  * off, volume and effects. The next document that starts setup uses it only
- * when its address opens that same room, and removes it otherwise and once a
- * join succeeds.
+ * when it opens that same room, and removes it otherwise and once a join
+ * succeeds.
  */
 export const DEVICE_SETTINGS_RETURN_KEY = 'mxqr-device-settings';

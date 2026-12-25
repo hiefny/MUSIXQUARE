@@ -1,11 +1,11 @@
 /**
  * How this device was set in its room, brought back when the same tab returns
- * to the same room: an update, Reconnect, a PIN change or a reload of a PRO
- * room starts a new document, which would join with a centre role, no manual
- * sync and, while settings sync is off, full volume and no effects.
+ * to the same room: an update, Reconnect, a PIN change or a reload starts a new
+ * document, which would join with a centre role, no manual sync and, while
+ * settings sync is off, full volume and no effects.
  *
  * Kept at pagehide, because every one of those returns leaves through it. The
- * next document's setup drops it unless its address opens that same room's
+ * next document's setup drops it unless it opens that same room's
  * Start screen, so a person who left or was removed, whose next page is the
  * home screen, starts fresh in the next room. A join that succeeds removes it
  * (setup.ts); until then a reload of the Start screen still finds it.
@@ -54,7 +54,7 @@ function keepForNextPage(): void {
   }
 }
 
-/** Once per document, as setup starts: `code` is the room its address opens, or ''. */
+/** Once per document, as setup starts: `code` is the room this page opens, or ''. */
 export function initReturningDeviceSettings(code: string): void {
   returning = null;
   // Capture runs before the app-wide pagehide listener that leaves the

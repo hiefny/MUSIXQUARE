@@ -13,6 +13,7 @@ vi.mock('../../core/wake-lock.ts', () => ({
 
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
+import { readJoinedRoom, rememberJoinedRoom } from '../../core/navigation.ts';
 import { MSG } from '../../core/constants.ts';
 import { clearAllManagedTimers, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
 import { broadcastDeviceList, detectConnectionType, getPeer, setPeer } from '../peer-state.ts';
@@ -322,6 +323,15 @@ describe('leaveSession', () => {
     leaveSession();
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('forgets the room a reload returns to on explicit leave but keeps it for pagehide', () => {
+    rememberJoinedRoom('123456');
+    leaveSession({ preserveAccountLoginReturn: true });
+    expect(readJoinedRoom()).toBe('123456');
+
+    leaveSession();
+    expect(readJoinedRoom()).toBe('');
   });
 
   it('clears stale track metadata together with the playlist and playback state', () => {

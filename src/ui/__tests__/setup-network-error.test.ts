@@ -69,6 +69,10 @@ vi.mock('../setup-guest.ts', () => ({
   restoreGuestJoinControlsAfterFailure: vi.fn(),
 }));
 
+vi.mock('../returning-device-settings.ts', () => ({
+  initReturningDeviceSettings: vi.fn(),
+}));
+
 vi.mock('../dom.ts', () => ({
   animateTransition: vi.fn((apply: () => void) => apply()),
 }));
@@ -118,7 +122,11 @@ import { markProRoomTransportRecovered } from '../../pro-room/transport-recovery
 import { initSetup } from '../setup.ts';
 import { showDialog } from '../dialog.ts';
 import { setHostGoBack } from '../setup-host.ts';
-import { setupRenderActions, setupRenderActionsInTransition } from '../setup-shared.ts';
+import {
+  setPendingAutoJoinCode,
+  setupRenderActions,
+  setupRenderActionsInTransition,
+} from '../setup-shared.ts';
 import {
   promptForRoomPassword,
   restoreGuestJoinControlsAfterFailure,
@@ -127,6 +135,9 @@ import {
 import { showToast } from '../toast.ts';
 import { scheduleDocumentReload, scheduleSessionReset } from '../../core/session-reset.ts';
 import { log } from '../../core/log.ts';
+import { readJoinedRoom } from '../../core/navigation.ts';
+import { setManagedTimer } from '../../core/timers.ts';
+import { initReturningDeviceSettings } from '../returning-device-settings.ts';
 import { CloudflareDataConnection } from '../../network/transport/cloudflare-signaling.ts';
 
 function startJoining(): void {
@@ -489,6 +500,126 @@ describe('setup network error messages', () => {
       ],
       'vertical',
     );
+  });
+});
+
+describe('a reload after joining a Standard room', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** The next document of this tab starts setup at `path`. */
+  function openNextPage(path = window.location.pathname): void {
+    bus.clear();
+    resetState();
+    window.history.replaceState({}, '', path);
+    vi.mocked(setPendingAutoJoinCode).mockClear();
+    vi.mocked(initReturningDeviceSettings).mockClear();
+    vi.mocked(startGuestFlow).mockClear();
+    vi.mocked(setManagedTimer).mockClear();
+    initSetup();
+  }
+
+  function join(code: string): void {
+    setState('network.lastJoinCode', code);
+    bus.emit('setup:guest-join-success');
+  }
+
+  it.each(['/123456', '/', '/ko/'])(
+    'opens the Start screen of the room joined from %s, with its device settings',
+    (path) => {
+      window.history.replaceState({}, '', path);
+      join('123456');
+      expect(window.location.pathname).not.toBe('/123456');
+
+      openNextPage();
+
+      expect(setPendingAutoJoinCode).toHaveBeenCalledExactlyOnceWith('123456');
+      expect(initReturningDeviceSettings).toHaveBeenCalledExactlyOnceWith('123456');
+      const start = vi
+        .mocked(setManagedTimer)
+        .mock.calls.find(([name]) => name === 'auto-join-start');
+      start?.[1]();
+      expect(startGuestFlow).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('opens the room of an invite link instead of the one before it', () => {
+    join('123456');
+    openNextPage('/654321');
+
+    expect(setPendingAutoJoinCode).toHaveBeenCalledExactlyOnceWith('654321');
+    expect(initReturningDeviceSettings).toHaveBeenCalledExactlyOnceWith('654321');
+  });
+
+  it('leaves a PRO room to its address', () => {
+    join('123456');
+    join('000001');
+
+    expect(readJoinedRoom()).toBe('');
+  });
+
+  it('forgets the room once it has ended, and says the host left', () => {
+    join('123456');
+    openNextPage();
+    startJoining();
+    setState('network.lastJoinCode', '123456');
+
+    bus.emit('network:error', Object.assign(new Error('x'), { type: 'peer-unavailable' }));
+
+    expect(restoreGuestJoinControlsAfterFailure).toHaveBeenCalledExactlyOnceWith(
+      'error.host_left',
+      false,
+      false,
+    );
+    expect(readJoinedRoom()).toBe('');
+  });
+
+  it('keeps the room when a later attempt fails for another reason', () => {
+    join('123456');
+    openNextPage();
+    startJoining();
+    setState('network.lastJoinCode', '123456');
+
+    bus.emit('network:error', new Error('HOST_UNREACHABLE'));
+
+    expect(readJoinedRoom()).toBe('123456');
+  });
+
+  it.each([
+    ['the host ended the connection', () => bus.emit('network:kicked-from-session')],
+    ['the host removed the guest', () => bus.emit('network:kicked-explicitly')],
+  ])('opens the first screen after %s', (_name, remove) => {
+    join('123456');
+    remove();
+    expect(readJoinedRoom()).toBe('');
+
+    openNextPage();
+
+    expect(setPendingAutoJoinCode).not.toHaveBeenCalledWith('123456');
+    expect(initReturningDeviceSettings).toHaveBeenCalledExactlyOnceWith('');
+  });
+
+  it.each([
+    ['secondary', ''],
+    ['ok', '123456'],
+  ] as const)('after a lost host, %s leaves the kept room as "%s"', async (action, kept) => {
+    join('123456');
+    setState('network.isConnecting', false);
+    vi.mocked(showDialog).mockResolvedValueOnce({ action });
+
+    bus.emit('network:error', new Error('HOST_DISCONNECTED'));
+    // A reload while the dialog waits still returns to the room.
+    expect(readJoinedRoom()).toBe('123456');
+    await flush();
+
+    expect(readJoinedRoom()).toBe(kept);
+  });
+
+  it('keeps the room when a changed PIN asks everyone to rejoin', async () => {
+    join('123456');
+    bus.emit('network:kicked-explicitly', 'room-pin-changed');
+    await flush();
+
+    expect(readJoinedRoom()).toBe('123456');
   });
 });
 

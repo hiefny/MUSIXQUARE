@@ -5,9 +5,15 @@ import {
   currentRoomPageUrl,
   navigateHome,
   navigateToAppHome,
+  readJoinedRoom,
+  rememberJoinedRoom,
   returnToRoomStart,
 } from '../navigation.ts';
-import { NAVIGATION_COMMIT_TIMEOUT_MS, RECONNECT_TARGET_KEY } from '../navigation-contract.ts';
+import {
+  JOINED_ROOM_KEY,
+  NAVIGATION_COMMIT_TIMEOUT_MS,
+  RECONNECT_TARGET_KEY,
+} from '../navigation-contract.ts';
 import { isSessionResetPending, scheduleSessionReset } from '../session-reset.ts';
 import {
   IN_ROOM,
@@ -50,6 +56,25 @@ describe('app home navigation', () => {
   });
 });
 
+describe('the Standard room a reload returns to', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it('keeps only a room code', () => {
+    rememberJoinedRoom('../123456');
+    expect(readJoinedRoom()).toBe('');
+    sessionStorage.setItem(JOINED_ROOM_KEY, '../123456');
+    expect(readJoinedRoom()).toBe('');
+    rememberJoinedRoom(ROOM_CODE);
+    expect(readJoinedRoom()).toBe(ROOM_CODE);
+  });
+
+  it('is forgotten when the page goes to the app home (the logo, and Back without history)', () => {
+    rememberJoinedRoom(ROOM_CODE);
+    navigateToAppHome({ replace: vi.fn() });
+    expect(readJoinedRoom()).toBe('');
+  });
+});
+
 // C6-3: the home and return-to-room-start intents, at the owner boundary (the
 // real reset with recorded location sinks; see the page navigation harness).
 describe('navigation intents', () => {
@@ -72,6 +97,7 @@ describe('navigation intents', () => {
   ] as const)(
     'navigates home behind the reset screen, keeping history as %s',
     async (history, op) => {
+      rememberJoinedRoom(ROOM_CODE);
       navigateHome(MSG_LEAVING, { history });
 
       expect(isSessionResetPending()).toBe(true);
@@ -81,6 +107,8 @@ describe('navigation intents', () => {
       // 'push' is the setup-guest Back buttons' location.href = '/', kept by the
       // owner's Phase 2 decision 6; every other home navigation replaces.
       expect(shell.sinks.calls).toEqual([expect.objectContaining({ op, url: '/' })]);
+      // Leave and the Start screen's Back both end the return to the room.
+      expect(readJoinedRoom()).toBe('');
       expect(shell.beforeunloadPrompts()).toBe(false);
     },
   );

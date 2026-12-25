@@ -246,7 +246,7 @@ async function _handleInviteLinkJoin(defaultMode: number): Promise<void> {
   }
 
   const activation = prepareSetupStartFromGesture();
-  // An update, a reconnect or a PRO reload returns here in the same tab.
+  // An update, a reconnect or a reload returns here in the same tab.
   const mode = restoreReturningDeviceSettings(autoCode) ?? defaultMode;
 
   setPendingGuestRoleMode(mode);

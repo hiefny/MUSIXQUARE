@@ -55,6 +55,7 @@ vi.mock('../../core/navigation.ts', async (importOriginal) => {
 vi.mock('../../ui/dialog.ts', () => ({ showDialog: mocks.showDialog }));
 vi.mock('../../ui/toast.ts', () => ({ showToast: mocks.showToast }));
 
+import { readJoinedRoom, rememberJoinedRoom } from '../../core/navigation.ts';
 import { getPeer, setPeer } from '../peer-state.ts';
 import { __standardRoomPrerequisitesForTests } from '../standard-room-prerequisites.ts';
 import {
@@ -1293,8 +1294,10 @@ describe('lost-session dialog', () => {
   it.each(['secondary', 'back'])(
     'leaves for the home screen when it closes as %s',
     async (action) => {
+      rememberJoinedRoom('123456');
       await loseGuestSession(action);
 
+      expect(readJoinedRoom()).toBe('');
       expect(mocks.scheduleDocumentReload).toHaveBeenCalledExactlyOnceWith(
         t('dialog.leaving_session'),
       );

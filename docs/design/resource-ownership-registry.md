@@ -3969,7 +3969,10 @@ RO-58 owner-in-place
   at its sink and optionally writes the reconnect marker) serves `sw-register.ts`,
   `src/ui/setup.ts`, `src/ui/connect.ts` and the lost-session dialog's Restart for a guest in
   `src/network/peer.ts` (2026-10-28), whose Restart for anyone else and Go back are its two
-  `scheduleDocumentReload` requests. Connect requests a fresh admission only after
+  `scheduleDocumentReload` requests. The same module keeps the Standard room a guest joined
+  (`JOINED_ROOM_KEY`) for the Start screen a reload opens; both home intents forget it, and so do
+  `leaveSession` on a confirmed leave and the setup and lost-session exits that reload.
+  Connect requests a fresh admission only after
   the user chooses to rejoin an expired Standard room; observing expiry never navigates.
   `scheduleSessionReset` is still called directly from `app.ts` (the confirmed Back leave),
   `src/ui/player-controls.ts` (the logo reset) and `src/pro-room/runtime.ts` (terminal PRO

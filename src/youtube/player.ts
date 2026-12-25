@@ -3581,7 +3581,8 @@ export function initYouTube(): void {
       });
       selectQueueItemById(queueItemId);
     } else {
-      showToast(t('youtube.added_to_playlist'));
+      // The first YouTube track also opens the keep-open window.
+      showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
     }
 
     // Start title population only after the media transition above. A fresh

@@ -8,6 +8,7 @@ import { t } from '../i18n/index.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
 import { isHostSilentFor } from '../network/host-presence.ts';
 import type { StandardOperatorFileUplinkProgress } from '../types/index.ts';
+import { isCenteredWindowOpen, onOverlayStackChange } from './dom.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 
 // Authored toast copy is shown in full: a long line wraps instead of being cut
@@ -27,6 +28,8 @@ const TOAST_COLON_RE = /: |：\s?/u;
 const TOAST_DEFAULT_DURATION_MS = 2000;
 const TOAST_MAX_DURATION_MS = 7000;
 const TOAST_READING_MS_PER_CHAR = 50;
+// The leaving fade of .toast (css/style.css), after which its text can go.
+const TOAST_LEAVE_MS = 200;
 const ELLIPSIS = '…';
 
 // ─── Loader (Header Progress Bar) ────────────────────────────────
@@ -988,15 +991,19 @@ function toastDurationMs(displayText: string, requestedMs: number | undefined): 
 
 // A window on top makes the rest of the page inert and aria-hidden
 // (src/ui/dom.ts), the toast included, so a screen reader no longer hears
-// it. A window whose own actions answer through toasts (the media picker,
-// which stays open while a system audio share gets ready) carries a visually
-// hidden status marked data-toast-echo. While that window is the one on top,
-// the toast is repeated there until it hides.
+// it. Every window in index.html carries a visually hidden status marked
+// data-toast-echo, so that what was done in the window is still answered.
+// While that window is the one on top, the toast is repeated there until it
+// hides. A window can open in the same moment as its toast, and a status
+// that appears with its text already in it is often not read, so the text
+// follows a moment later.
+const TOAST_ECHO_DELAY_MS = 100;
 const TOAST_ECHO_SELECTOR = '[data-toast-echo]';
 const HIDDEN_FROM_ASSISTIVE_TECHNOLOGY = '[inert], [aria-hidden="true"], [hidden]';
 let _toastEcho: HTMLElement | null = null;
 
 function clearToastEcho(): void {
+  clearManagedTimer('toast-echo');
   if (_toastEcho) _toastEcho.textContent = '';
   _toastEcho = null;
 }
@@ -1004,15 +1011,86 @@ function clearToastEcho(): void {
 function echoToast(toast: HTMLElement, displayText: string): void {
   clearToastEcho();
   if (!toast.closest(HIDDEN_FROM_ASSISTIVE_TECHNOLOGY)) return;
-  const echo = Array.from(document.querySelectorAll<HTMLElement>(TOAST_ECHO_SELECTOR)).find(
-    (region) => !region.closest(HIDDEN_FROM_ASSISTIVE_TECHNOLOGY),
+  setManagedTimer(
+    'toast-echo',
+    () => {
+      const echo = Array.from(document.querySelectorAll<HTMLElement>(TOAST_ECHO_SELECTOR)).find(
+        (region) => !region.closest(HIDDEN_FROM_ASSISTIVE_TECHNOLOGY),
+      );
+      if (!echo) return;
+      echo.textContent = displayText;
+      _toastEcho = echo;
+    },
+    TOAST_ECHO_DELAY_MS,
   );
-  if (!echo) return;
-  echo.textContent = displayText;
-  _toastEcho = echo;
 }
 
-export function showToast(msg: unknown, options: { durationMs?: number } = {}): void {
+interface ToastOptions {
+  durationMs?: number;
+  /** Aborting it takes this toast down, but never a newer one in its place. */
+  signal?: AbortSignal;
+  /**
+   * For a toast that can come together with a centred window and would cover
+   * its buttons: it waits until the window is closed and any other toast has
+   * gone, and shows then only if this still returns true.
+   */
+  afterWindow?: () => boolean;
+}
+
+interface ToastRequest {
+  msg: unknown;
+  options: ToastOptions;
+}
+
+let _shownToast: ToastRequest | null = null;
+let _waitingToast: ToastRequest | null = null;
+let _stopWatchingWindows: (() => void) | null = null;
+
+function settleWaitingToast(): void {
+  const windowOpen = isCenteredWindowOpen();
+  if (windowOpen && _shownToast?.options.afterWindow) {
+    // The window opened over it.
+    _waitingToast = _shownToast;
+    hideToast();
+    return;
+  }
+  if (_waitingToast && !windowOpen && !_shownToast) {
+    const { msg, options } = _waitingToast;
+    _waitingToast = null;
+    if (options.afterWindow?.()) showToast(msg, options);
+  }
+  if (!_waitingToast && !_shownToast?.options.afterWindow) {
+    _stopWatchingWindows?.();
+    _stopWatchingWindows = null;
+  }
+}
+
+/** `fullText` is the tooltip of a message shown shortened. */
+function writeToastText(msgEl: HTMLElement, displayText: string, fullText = ''): void {
+  msgEl.innerText = displayText;
+  msgEl.title = fullText;
+}
+
+function hideToast(): void {
+  _shownToast = null;
+  clearToastEcho();
+  document.getElementById('toast')?.classList.remove('show');
+  // The hidden toast stays in the page, where a screen reader would still
+  // find its last text. Only the text goes: hiding the live region itself
+  // could keep the next toast from being read.
+  setManagedTimer(
+    'toast-hide',
+    () => {
+      const msgEl = document.getElementById('toast-msg');
+      if (msgEl) writeToastText(msgEl, '');
+    },
+    TOAST_LEAVE_MS,
+  );
+  settleWaitingToast();
+}
+
+export function showToast(msg: unknown, options: ToastOptions = {}): void {
+  if (options.signal?.aborted) return;
   try {
     const t = document.getElementById('toast');
     const msgEl = document.getElementById('toast-msg');
@@ -1024,9 +1102,26 @@ export function showToast(msg: unknown, options: { durationMs?: number } = {}): 
       return;
     }
 
-    msgEl.innerText = displayText;
+    const request: ToastRequest = { msg, options };
+    if (options.afterWindow) {
+      _stopWatchingWindows ??= onOverlayStackChange(settleWaitingToast);
+      if (isCenteredWindowOpen()) {
+        _waitingToast = request;
+        return;
+      }
+      _waitingToast = null;
+    }
+    _shownToast = request;
+    options.signal?.addEventListener(
+      'abort',
+      () => {
+        if (_shownToast === request) hideToast();
+      },
+      { once: true },
+    );
+
+    writeToastText(msgEl, displayText, displayText === text ? '' : text);
     applyUserTextFontFallback(msgEl, displayText);
-    msgEl.title = displayText === text ? '' : text;
     // If `.show` is already on (back-to-back toasts), briefly remove it and
     // force a reflow so the entrance animation replays — otherwise the new
     // text swaps in mid-display without any visual cue.
@@ -1038,18 +1133,7 @@ export function showToast(msg: unknown, options: { durationMs?: number } = {}): 
     t.classList.add('show');
     echoToast(t, displayText);
 
-    setManagedTimer(
-      'toast-hide',
-      () => {
-        clearToastEcho();
-        try {
-          t.classList.remove('show');
-        } catch {
-          /* noop */
-        }
-      },
-      toastDurationMs(displayText, options.durationMs),
-    );
+    setManagedTimer('toast-hide', hideToast, toastDurationMs(displayText, options.durationMs));
   } catch {
     console.info('[Toast fallback]', msg);
   }

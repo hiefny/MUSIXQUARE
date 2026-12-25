@@ -281,14 +281,35 @@ describe('app UX markup contract', () => {
     );
   });
 
-  // The media picker stays open while a system audio share gets ready, and
-  // the page under it, the toast included, is inert. Its hidden status
-  // repeats each toast for screen readers (src/ui/toast.ts).
-  it('gives the media picker a hidden status that repeats toasts', () => {
-    const echoes = appDocument.querySelectorAll('[data-toast-echo]');
+  // The page under a window, the toast included, is inert. The window's
+  // hidden status repeats each toast for screen readers (src/ui/toast.ts), so
+  // a failed press in a window that stays open is still answered.
+  it.each([
+    'setup-overlay',
+    'demo-overlay',
+    'media-source-overlay',
+    'youtube-url-overlay',
+    'dialog-overlay',
+    'signaling-recovery-overlay',
+    'account-dialog-overlay',
+    'administrator-permissions-overlay',
+    'language-dialog-overlay',
+    'playlist-slots-overlay',
+    'playlist-transfer-overlay',
+    'manual-sync-overlay',
+  ])('gives %s one hidden status that repeats toasts', (id) => {
+    const overlay = appDocument.getElementById(id)!;
+    const echoes = overlay.querySelectorAll('[data-toast-echo]');
     expect(echoes).toHaveLength(1);
     const status = echoes[0]!;
-    expect(appDocument.getElementById('media-source-overlay')?.contains(status)).toBe(true);
+    // A screen reader stays inside the modal element itself.
+    const modal = overlay.matches('[aria-modal="true"]')
+      ? overlay
+      : (overlay.querySelector('[aria-modal="true"]') ?? overlay);
+    expect(modal.contains(status)).toBe(true);
+    expect(status.closest('[aria-hidden="true"], [hidden]')).toBe(
+      overlay.getAttribute('aria-hidden') === 'true' ? overlay : null,
+    );
     expect(status.getAttribute('role')).toBe('status');
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(status.getAttribute('aria-atomic')).toBe('true');

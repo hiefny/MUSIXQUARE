@@ -5811,7 +5811,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--surface-1);
     color: var(--text-main);
     padding: 14px 28px;
-    border-radius: 100px;
+    /* A pill up to two lines (69px high); a longer message keeps this corner
+       instead of bulging into an egg. */
+    border-radius: 35px;
     font-size: 14px;
     font-weight: var(--font-weight-label);
     line-height: 1.45;

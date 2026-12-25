@@ -352,6 +352,29 @@ describe('QA3 R17 actual registered lifecycle probes', () => {
     expect(ytState.getYouTubePlayer()).toBe(player);
     expect(getState('playback.mode')).toBe('youtube');
   });
+  it('says once that the effects are off, not again from one video to the next', () => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getVideoData).mockReturnValue({ video_id: 'vidA000000A' });
+    const handle = installYtNamespace(player);
+    const notices = () =>
+      showToastMock.mock.calls.filter(([message]) => message === 'youtube.effects_disabled');
+    registeredLoad();
+    // It waits behind the keep-open window of the first YouTube track, and
+    // only while YouTube still plays.
+    const { afterWindow } = notices()[0]![1]!;
+    expect(afterWindow!()).toBe(true);
+    handle.fireReady();
+
+    registeredLoad(SECOND_QUEUE_ITEM_ID, 'vidB000000B');
+    expect(player.loadVideoById).toHaveBeenCalled();
+    expect(notices()).toHaveLength(1);
+
+    // Coming back from another source, the effects go off again.
+    bus.emit('youtube:stop-mode');
+    expect(afterWindow!()).toBe(false);
+    registeredLoad();
+    expect(notices()).toHaveLength(2);
+  });
   it('retires a noReady facade at the deadline and ignores its late callbacks after retry', () => {
     const player = createMockYtPlayer();
     const retired = installYtNamespace(player);

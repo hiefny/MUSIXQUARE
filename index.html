@@ -3655,6 +3655,10 @@
             <!-- JS will populate -->
           </div>
         </div>
+        <!-- The page under a window, the toast included, is inert while the
+             window is on top; src/ui/toast.ts repeats each toast in the
+             data-toast-echo status of the window on top. -->
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -3705,6 +3709,7 @@
           </button>
         </div>
         <button type="button" class="dialog-link-action" id="btn-dialog-link" hidden></button>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -3735,6 +3740,7 @@
           ></button>
           <button type="button" class="dialog-primary" id="btn-signaling-recovery-retry"></button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -3879,6 +3885,7 @@
             id="btn-account-center-close"
           ></button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -3973,6 +3980,7 @@
             Done
           </button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4029,6 +4037,7 @@
             >Help translate</a
           >
         </nav>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4079,6 +4088,7 @@
           </button>
         </div>
         <p class="language-translate-link playlist-storage-usage" id="playlist-storage-usage" hidden></p>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4130,6 +4140,7 @@
             Close
           </button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4187,6 +4198,7 @@
           <button class="sync-reset-btn" id="btn-auto-sync" data-i18n="common.reset">Reset</button>
           <button class="sync-done-btn" id="btn-sync-done" data-i18n="common.done">Done</button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4596,6 +4608,7 @@
           </div>
         </section>
       </div>
+      <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
     </div>
     <div id="demo-curtain" class="demo-curtain" aria-hidden="true"></div>
 
@@ -4678,8 +4691,6 @@
           </button>
         </div>
 
-        <!-- The page under the picker, the toast included, is inert while the
-             picker is on top; src/ui/toast.ts repeats each toast here. -->
         <p
           id="media-source-status"
           class="sr-only"
@@ -4804,6 +4815,7 @@
             Add to Playlist
           </button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 

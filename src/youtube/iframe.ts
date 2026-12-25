@@ -1941,7 +1941,12 @@ export function loadYouTubeVideo(
     );
   }
 
-  showToast(t('youtube.effects_disabled'));
+  // From one YouTube video to the next the effects are already off. The first
+  // YouTube track also opens the keep-open window (src/ui/keep-open-notice.ts),
+  // so this waits for it, unless YouTube has ended by then.
+  if (!isYouTubeToYouTube) {
+    showToast(t('youtube.effects_disabled'), { afterWindow: isPlaybackModeYouTube });
+  }
 
   const container = ensureYouTubePlayerContainer();
   if (!container) {

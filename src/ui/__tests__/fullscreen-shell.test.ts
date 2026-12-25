@@ -26,11 +26,21 @@ function zIndexes(selector: string): number[] {
  */
 describe('fullscreen shell layer', () => {
   const [shell = NaN] = zIndexes('body.has-fake-fullscreen .tab-content.active');
+  const [video = NaN] = zIndexes('.video-wrapper.fake-fullscreen');
 
   it.each(['.dialog-overlay', '.toast'])('paints %s above the video', (selector) => {
     const layers = zIndexes(selector);
     expect(layers.length).toBeGreaterThan(0);
-    for (const layer of layers) expect(layer).toBeGreaterThan(shell);
+    for (const layer of layers) {
+      expect(layer).toBeGreaterThan(shell);
+      expect(layer).toBeGreaterThan(video);
+    }
+  });
+
+  // On the wide dashboard the Play panel can hold the video without being the
+  // active tab, which then fills the screen beside it.
+  it('covers the active tab with the video', () => {
+    expect(video).toBeGreaterThan(shell);
   });
 
   it.each([

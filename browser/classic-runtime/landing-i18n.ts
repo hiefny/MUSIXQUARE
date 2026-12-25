@@ -582,11 +582,11 @@
     'standin.lead':
       'MUSIXQUARE puede sacarte del apuro. Basta con un teléfono y una tableta de la mochila para empezar.',
     'standin.aria':
-      'Ordenador silenciado sobre dos teléfonos activos que funcionan como altavoces izquierdo y derecho',
+      'Computadora sin sonido sobre dos teléfonos activos que funcionan como altavoces izquierdo y derecho',
     'standin.desktop_label': 'Computadora de escritorio',
     'standin.desktop_value':
       'Los teléfonos o las tabletas del escritorio se convierten en altavoces',
-    'standin.laptop_label': 'Portátil',
+    'standin.laptop_label': 'Laptop',
     'standin.laptop_value': 'Varios dispositivos en lugar de altavoces integrados débiles',
     'standin.feature_label': 'Función',
     'standin.feature_value': 'Compartir audio del sistema (Beta)',
@@ -891,9 +891,9 @@
       'Elk apparaat krijgt één rol: links, rechts, subwoofer of volledig stereogeluid. De ruimte zelf wordt het systeem.',
     'array.aria':
       'Telefoon links, laptop in het midden en telefoon rechts. Surroundopstelling met drie apparaten.',
-    'code.h2': 'Zes cijfers<br>meer is niet nodig',
+    'code.h2': 'Zes cijfers,<br>meer is niet nodig',
     'code.lead':
-      'Start een sessie en deel de zescijferige uitnodigingscode. Iedereen met een ondersteunde browser kan binnen enkele seconden deelnemen.',
+      'Maak een kamer en deel de zescijferige uitnodigingscode. Iedereen met een ondersteunde browser kan binnen enkele seconden deelnemen.',
     'code.aria_code': 'Voorbeeld van een uitnodigingscode',
     'code.aria_qr': 'QR-code voor musixquare.com',
     'code.copy_btn': 'Uitnodigingslink kopiëren',
@@ -929,7 +929,7 @@
     'sync.transport_label': 'Overdracht',
     'sync.transport_value': 'P2P, WebRTC',
     'sync.effects_label': 'Effecten',
-    'sync.effects_value': '5-bands-EQ · Reverb · Virtualizer',
+    'sync.effects_value': '5-bands-EQ · Galm · Virtualizer',
     'sync.platforms_label': 'Platformen',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Host',
@@ -949,7 +949,7 @@
     'standin.platform_value': 'Chromium-browsers op computers',
     'standin.caveat':
       'Beta: alleen Chromium op computers, maximaal 4 apparaten inclusief het delende apparaat. Direct delen binnen hetzelfde netwerk heeft geen tijdslimiet; delen op afstand of via een tussenstation stopt automatisch na 2 uur. Live audio heeft onvermijdelijke vertraging; zet het volume van het delende apparaat lager.',
-    'cta.h2': 'Start een sessie',
+    'cta.h2': 'Maak een kamer',
     'cta.btn': 'MUSIXQUARE openen',
     'footer.app': 'App',
     'footer.history': 'Geschiedenis',
@@ -1975,7 +1975,7 @@
 
     'code.h2': 'Šest číslic.<br>Nic víc.',
     'code.lead':
-      'Spusťte relaci a sdílejte šestimístný kód. Každý s podporovaným prohlížečem se může připojit během několika sekund.',
+      'Vytvořte místnost a sdílejte šestimístný kód. Každý s podporovaným prohlížečem se může připojit během několika sekund.',
     'code.aria_code': 'Ukázkový kód místnosti',
     'code.aria_qr': 'QR kód pro musixquare.com',
     'code.copy_btn': 'Kopírovat zvací odkaz',
@@ -2007,7 +2007,7 @@
     'remote.whisper_msg': 'zeptej se v oznámení na tipy do playlistu',
 
     'sync.h2': 'Synchronizované přehrávání.<br>Napříč sítěmi.',
-    'sync.lead': 'Každé zařízení měří zpoždění a udržuje přehrávání přesně zarovnané.',
+    'sync.lead': 'Každé zařízení měří zpoždění a udržuje přehrávání přesně sladěné.',
     'sync.video_label': 'MÉDIA',
     'sync.video_value': 'Synchronizované přehrávání médií',
     'sync.transport_label': 'Přenos',
@@ -2035,7 +2035,7 @@
     'standin.caveat':
       'Beta: pouze Chromium na počítačích, nejvýše 4 zařízení včetně vysílajícího zařízení. Přímé sdílení ve stejné síti nemá časový limit; vzdálené nebo zprostředkované sdílení se automaticky ukončí po 2 hodinách. Živý zvuk má nevyhnutelné zpoždění, proto snižte hlasitost vysílajícího zařízení.',
 
-    'cta.h2': 'Spusťte relaci.',
+    'cta.h2': 'Vytvořte místnost.',
     'cta.btn': 'Spustit MUSIXQUARE',
 
     'footer.app': 'Aplikace',
@@ -2072,14 +2072,14 @@
 
     'code.h2': 'Έξι ψηφία.<br>Τίποτε άλλο.',
     'code.lead':
-      'Ξεκινήστε μια συνεδρία και κοινοποιήστε τον εξαψήφιο κωδικό. Όποιος χρησιμοποιεί υποστηριζόμενο φυλλομετρητή μπορεί να συνδεθεί σε λίγα δευτερόλεπτα.',
+      'Ανοίξτε ένα δωμάτιο και κοινοποιήστε τον εξαψήφιο κωδικό. Όποιος χρησιμοποιεί υποστηριζόμενο φυλλομετρητή μπορεί να συνδεθεί σε λίγα δευτερόλεπτα.',
     'code.aria_code': 'Παράδειγμα κωδικού δωματίου',
     'code.aria_qr': 'Κωδικός QR για το musixquare.com',
     'code.copy_btn': 'Αντιγραφή συνδέσμου πρόσκλησης',
     'code.toast_success': 'Ο σύνδεσμος πρόσκλησης αντιγράφηκε',
     'code.toast_fail': 'Η αντιγραφή απέτυχε',
 
-    'remote.h2': 'Δεν είστε στο ίδιο δωμάτιο;<br>Κανένα πρόβλημα.',
+    'remote.h2': 'Δεν είστε στον ίδιο χώρο;<br>Κανένα πρόβλημα.',
     'remote.lead':
       'Συνομιλήστε, ακούστε μουσική ή παρακολουθήστε YouTube μαζί, ακόμα κι από διαφορετικά σημεία της πόλης.',
     'remote.chat_label': 'Συνομιλία',
@@ -2133,7 +2133,7 @@
     'standin.caveat':
       'Beta: μόνο Chromium σε υπολογιστές, έως 4 συσκευές μαζί με τη συσκευή μετάδοσης. Η απευθείας μετάδοση στο ίδιο δίκτυο δεν έχει χρονικό όριο· η απομακρυσμένη ή αναμεταδιδόμενη μετάδοση σταματά αυτόματα μετά από 2 ώρες. Ο ζωντανός ήχος έχει αναπόφευκτη καθυστέρηση, οπότε χαμηλώστε την ένταση στη συσκευή μετάδοσης.',
 
-    'cta.h2': 'Ξεκινήστε μια συνεδρία.',
+    'cta.h2': 'Ανοίξτε ένα δωμάτιο.',
     'cta.btn': 'Εκκίνηση MUSIXQUARE',
 
     'footer.app': 'Εφαρμογή',
@@ -3103,16 +3103,16 @@
 
     'code.h2': 'Шест цифри.<br>Нищо друго.',
     'code.lead':
-      'Стартирай сесия и сподели шестцифрения код. Всеки с поддържан браузър може да се присъедини за секунди.',
+      'Отвори стая и сподели шестцифрения код. Всеки с поддържан браузър може да се присъедини за секунди.',
     'code.aria_code': 'Примерен код за стая',
     'code.aria_qr': 'QR код за musixquare.com',
     'code.copy_btn': 'Копиране на връзката за покана',
     'code.toast_success': 'Връзката за покана е копирана',
     'code.toast_fail': 'Копирането е неуспешно',
 
-    'remote.h2': 'Не си в стаята?<br>Няма проблем.',
+    'remote.h2': 'Не сте на едно място?<br>Няма проблем.',
     'remote.lead':
-      'Разговаряй, слушай музика или гледай YouTube заедно с другите дори от различни краища на града.',
+      'Разговаряй, слушай музика или гледай YouTube заедно с другите, дори когато сте далеч един от друг.',
     'remote.chat_label': 'Чат',
     'remote.chat_value': 'Чат в реално време',
     'remote.whisper_label': 'Лично съобщение',
@@ -3163,7 +3163,7 @@
     'standin.caveat':
       'Beta: само Chromium на компютър, до 4 устройства, включително споделящото устройство. Директното споделяне в една и съща мрежа няма времево ограничение; отдалеченото или препредаваното споделяне приключва автоматично след 2 часа. Звукът на живо неизбежно има закъснение, затова намали силата на звука на споделящото устройство.',
 
-    'cta.h2': 'Стартирай сесия.',
+    'cta.h2': 'Създай стая.',
     'cta.btn': 'Стартиране на MUSIXQUARE',
 
     'footer.app': 'Приложение',
@@ -3200,7 +3200,7 @@
 
     'code.h2': 'Seks cifre.<br>Ikke andet.',
     'code.lead':
-      'Start en session, og del den sekscifrede kode. Alle med en understøttet browser kan deltage på få sekunder.',
+      'Åbn et rum, og del den sekscifrede kode. Alle med en understøttet browser kan deltage på få sekunder.',
     'code.aria_code': 'Eksempel på rumkode',
     'code.aria_qr': 'QR-kode til musixquare.com',
     'code.copy_btn': 'Kopiér invitationslink',
@@ -3236,7 +3236,7 @@
     'sync.transport_label': 'Overførsel',
     'sync.transport_value': 'P2P · WebRTC',
     'sync.effects_label': 'Effekter',
-    'sync.effects_value': '5-bånds-EQ · Efterklang · Virtualisering',
+    'sync.effects_value': '5-bånds-EQ · Efterklang · Virtuelle effekter',
     'sync.platforms_label': 'Platforme',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Vært',
@@ -3258,7 +3258,7 @@
     'standin.caveat':
       'Beta: kun Chromium på computere, højst 4 enheder inklusive den enhed, der deler. Direkte deling på samme netværk har ingen tidsgrænse; fjerndeling eller deling via en mellemserver afsluttes automatisk efter 2 timer. Live-lyd har uundgåelig forsinkelse, så skru ned for lydstyrken på den enhed, der deler.',
 
-    'cta.h2': 'Start en session.',
+    'cta.h2': 'Åbn et rum.',
     'cta.btn': 'Start MUSIXQUARE',
 
     'footer.app': 'App',

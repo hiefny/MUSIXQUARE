@@ -426,7 +426,6 @@
     if (profileIncomplete) {
       loginDescription.textContent = '이벤트에 참여하려면 닉네임 설정을 마쳐 주세요.';
       accountActionLabel.textContent = '닉네임 설정하기';
-      accountAction.classList.remove('is-auth-pending');
       accountAction.removeAttribute('aria-busy');
       accountAction.disabled = false;
     } else {

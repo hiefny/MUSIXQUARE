@@ -24,7 +24,8 @@
  * computes them from the input cmaps: Inter from fonts/inter/ (Google's
  * bytes), Noto Sans KR from fonts/noto/noto-sans-kr/ (the copies without
  * locl), Noto Sans JP, SC and TC from fonts/noto/noto-sans-{jp,sc,tc}/
- * (Google's shards, which the static pages keep using unchanged).
+ * (Google's shards). Only the font tools read these three folders: the app and
+ * the pages outside it load the baked copies.
  *
  * Each face is decoded, patched, encoded with the wawoff2 encoder and decoded
  * again, one at a time (the WOFF2 encoder and decoder are not reentrant).

@@ -9,11 +9,14 @@ import type { LanguageCode } from './locales.ts';
  *   CJK families with the range edits that give each script exactly one
  *   family, and the Thai face alone.
  * - The single-script sheets (Arabic, Hebrew and the eight Indic scripts) are
- *   Google's sheets in css/fonts/, shared with the static pages.
+ *   Google's sheets in css/fonts/.
  *
- * Generated sheets carry a 'font-' prefix so their emitted file names never
- * collide with the static pages' 'noto-*.css' sheets, which the build and the
- * retryable stylesheet loader match by name.
+ * The pages outside the app load the same sheets, joined into
+ * /web-fonts/first.css and rest.css (scripts/public-font-sheets.mts).
+ *
+ * Each id is its sheet's file name, by which the build and the retryable
+ * stylesheet loader find the emitted file; the generated ones start with
+ * 'font-'.
  */
 export const APP_FONT_SHEETS = [
   { id: 'font-inter', path: 'css/fonts/app/font-inter.css', family: 'Inter' },

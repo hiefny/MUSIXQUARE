@@ -1,7 +1,8 @@
 /**
  * The app's font owner: the only code that loads the app's font sheets
  * (src/i18n/app-font-contract.ts) and asks the browser for their faces. The
- * static pages load their own sheets through static-page-fonts.ts.
+ * pages outside the app link the same faces as /web-fonts/first.css, rest.css
+ * and stacks.css (scripts/public-font-sheets.mts).
  *
  * Importing a sheet only declares its @font-face rules; the browser fetches a
  * WOFF2 shard when text needs one of its glyphs. Every family is declared in

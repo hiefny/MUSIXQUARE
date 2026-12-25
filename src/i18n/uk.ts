@@ -115,7 +115,7 @@ const uk: Record<I18nKey, string> = {
   // ─── Програвач ───────────────────────────────────────────────────
   'player.no_media': 'Медіа не відтворюється',
   'player.select_file_hint': 'Виберіть файл або перегляньте плейліст',
-  'player.wait_for_media_hint': 'Запущені медіа відтворюватимуться синхронно',
+  'player.wait_for_media_hint': 'Запущені медіа гратимуть синхронно',
   'player.visualizer': 'Візуалізатор аудіо',
   'player.seek': 'Позиція відтворення',
   'player.seek_unavailable_system_audio':

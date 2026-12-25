@@ -23,8 +23,9 @@
  * A row marked "Looks like a defect" pins today's behaviour, not claimed right.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
-import { getState, resetState } from '../../core/state.ts';
+import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { broadcast, leaveSession, safeSend, sendToHost } from '../../network/peer.ts';
 import { initMediaSession } from '../../player/media-session.ts';
@@ -32,6 +33,7 @@ import type { QueueItemId } from '../../types/index.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { isStandardHostYouTubeLocalStartPending } from '../local-offset.ts';
 import { stopYouTubeMode } from '../player.ts';
+import { isYouTubeStartUnderWay } from '../player-runtime-bridge.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
 import { getYouTubeZeroStartPendingCanonicalPosition } from '../zero-start.ts';
@@ -250,6 +252,50 @@ describe('Standard host with a sync edit still waiting when a zero-start begins'
     expect(opNames(current.iframe()).filter((op) => op === 'playVideo')).toHaveLength(2);
     expect(getState('sync.youtubeLocalOffset')).toBe(0.3);
     expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(0.3, 2);
+  });
+});
+
+describe('Standard host pausing the next track while its prepared iframe already rests', () => {
+  it.each(['host button', 'operator'])('shows the room paused (%s)', async (by) => {
+    // A real iframe reports changes only, and later: this one is silent when a
+    // pause finds it paused.
+    const current = await startRig('host', { iframeInit: { __stateNotifyDelayMs: 0 } });
+    const fake = current.iframe();
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(6_000);
+    expect(getState('playback.activity')).toBe('playing');
+
+    // The start that follows Next, once its video is cued.
+    bus.emit('youtube:auto-play', { isTrackTransition: true, zeroStart: true, targetTime: 0 });
+    while (!(fake.__state === 2 && isYouTubeStartUnderWay()) && current.now() < 9_000) {
+      await current.advanceTo(current.now() + 10);
+    }
+    await current.advanceTo(current.now() + 50);
+    expect(fake.__state).toBe(2);
+    expect(isYouTubeStartUnderWay()).toBe(true);
+    expect(getState('playback.activity')).toBe('playing');
+
+    const icon = vi.fn();
+    bus.on('ui:update-play-state', icon);
+    if (by === 'operator') {
+      setState('network.connectedPeers', [
+        { id: current.remotePeerId, isOp: true, conn: current.conn },
+      ] as never);
+      current.deliver({
+        type: MSG.REQUEST_YOUTUBE_PAUSE,
+        queueItemId: getState('playlist.currentQueueItemId'),
+      });
+    } else bus.emit('youtube:toggle-play', false);
+    await current.advanceTo(current.now() + 3_000);
+
+    expect(fake.__state).toBe(2);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(icon).toHaveBeenLastCalledWith(false);
+
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(current.now() + 5_000);
+    expect(fake.__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
   });
 });
 

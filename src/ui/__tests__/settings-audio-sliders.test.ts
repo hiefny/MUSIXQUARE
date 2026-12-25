@@ -232,6 +232,16 @@ it('keeps a value whole at the edge while the name and its default wrap from one
   for (const button of defaults) expect(button.previousElementSibling!.matches(name)).toBe(true);
 });
 
+it("orders a value and its unit by the unit's own script, as its default beside it does", () => {
+  const values = [...document.querySelectorAll('.val-disp')];
+  expect(values).toHaveLength(6);
+  for (const value of values) expect(value.getAttribute('dir'), value.id).toBe('auto');
+  // A direction in the right-to-left sheet would win over the attribute.
+  parseCss(readFileSync('css/rtl.css', 'utf8')).walkRules((rule) => {
+    if (rule.selector.includes('.val-disp')) expect(rule.toString()).not.toMatch(/direction|bidi/u);
+  });
+});
+
 it('puts a slider back to its default from the text beside it, and not on a double click', () => {
   const decay = document.getElementById('reverb-decay-slider') as HTMLInputElement;
   const cutoff = document.getElementById('cutoff-slider') as HTMLInputElement;

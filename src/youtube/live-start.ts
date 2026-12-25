@@ -48,7 +48,7 @@ export function resolveYouTubeLiveStart(
     : Math.max(0, head - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
 }
 
-/** The iframe whose last start was from the top, before it could name a live. */
+/** The iframe whose last start was from the top, until it is known whether that is a live. */
 let unresolvedFreshStart: YouTubeLivePlayer | null = null;
 
 /**

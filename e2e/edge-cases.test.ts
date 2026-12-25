@@ -105,11 +105,17 @@ test.describe('Edge Cases', () => {
 
   // ── Empty State Navigation ──────────────────────────────────
 
-  test('next/prev on empty playlist does not crash', async () => {
+  test('next/prev on empty playlist points at Media and does not crash', async () => {
     await connectHostAndGuest(pair.hostPage, pair.guestPage);
 
-    await pair.hostPage.click('#btn-next');
-    await pair.hostPage.click('#btn-prev');
+    // Like Play, both look unavailable but still answer a press.
+    for (const id of ['#btn-next', '#btn-prev']) {
+      const button = pair.hostPage.locator(id);
+      await expect(button).toHaveAttribute('aria-disabled', 'true');
+      await button.click({ force: true });
+      await expect(pair.hostPage.locator('#toast-msg')).toContainText('Please add media');
+      await expect(pair.hostPage.locator('#btn-media-source')).toBeFocused();
+    }
 
     const index = await readCurrentQueueIndex(pair.hostPage);
     expect(index).toBe(-1);

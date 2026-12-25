@@ -828,7 +828,7 @@ it.each([
   'host-skip',
   'operator-pause',
   'operator-seek',
-  'revoked-operator-pause',
+  'revoked-operator-seek',
 ] as const)('carries out a %s made while the host sets its YouTube timing', async (command) => {
   const h = await fixture();
   const { togglePlay } = await import('../../player/transport.ts');
@@ -848,11 +848,11 @@ it.each([
   if (command === 'host-pause') togglePlay({ displayedPlaying: true });
   else if (command === 'host-seek') h.seekTo(70);
   else if (command === 'host-skip') bus.emit('youtube:skip-time', 60);
-  else if (command === 'operator-seek') {
+  else if (command.endsWith('operator-seek')) {
     (await import('../../player/playback.ts')).initPlayback();
     registered.get(MSG.REQUEST_SEEK)!({ queueItemId: A, time: 70 }, operator);
   } else handleRequestYouTubePause({ queueItemId: A }, operator);
-  if (command === 'revoked-operator-pause') vi.mocked(verifyOperator).mockReturnValue(false);
+  if (command === 'revoked-operator-seek') vi.mocked(verifyOperator).mockReturnValue(false);
 
   await vi.advanceTimersByTimeAsync(9000);
   vi.mocked(verifyOperator).mockReturnValue(true);
@@ -866,9 +866,93 @@ it.each([
     .map((frame) => frame.state);
   if (pauses) expect(states).toContain(2);
   else expect(states).not.toContain(2);
-  if (command.endsWith('seek') || command.endsWith('skip'))
+  if (['host-seek', 'host-skip', 'operator-seek'].includes(command))
     expect(h.player.getCurrentTime()).toBeGreaterThan(65);
   else expect(h.player.getCurrentTime()).toBeLessThan(45);
+});
+
+describe('a Pause pressed while the host sets its YouTube timing', () => {
+  /** The host's room plays with a timing edit that has just begun. */
+  async function editing(prepare: (h: Awaited<ReturnType<typeof fixture>>) => void) {
+    const h = await fixture();
+    const { togglePlay } = await import('../../player/transport.ts');
+    const { handleRequestYouTubePause, handleRequestYouTubePlay } = await import('../handlers.ts');
+    const { isStandardHostManualOffsetTransactionPending } =
+      await import('../standard-host-manual-offset-gate.ts');
+    h.player.getPlaylistIndex = () => -1;
+    togglePlay({ desiredPlaying: true });
+    await vi.advanceTimersByTimeAsync(6000);
+    prepare(h);
+    bus.emit('youtube:set-coordinator-manual-offset', 0.25, 'committed');
+    broadcastMock.mockClear();
+    const operator = { peer: 'operator', open: true } as DataConnection;
+    const press = (by: string, playing: boolean): void => {
+      if (by === 'host') togglePlay({ desiredPlaying: playing });
+      else if (playing) handleRequestYouTubePlay({ queueItemId: A }, operator);
+      else handleRequestYouTubePause({ queueItemId: A }, operator);
+    };
+    return { ...h, press, isEditing: isStandardHostManualOffsetTransactionPending };
+  }
+
+  const sentStates = () =>
+    broadcastMock.mock.calls
+      .map((call) => call[0])
+      .filter((frame) => frame.type === MSG.YOUTUBE_STATE);
+
+  it.each(['host', 'operator'])(
+    'pauses the room at once when the video stalls in the edit (%s)',
+    async (by) => {
+      // The resume of the edit buffers and never plays.
+      const h = await editing(({ player }) => {
+        player.playVideo = () => player.__setState(3);
+        player.__autoPlayOnLoad = false;
+      });
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(h.isEditing()).toBe(true);
+      expect(h.player.getPlayerState()).toBe(3);
+
+      h.press(by, false);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(h.isEditing()).toBe(false);
+      // The guests played on during the stall: 20 s at the start, 14 s of play.
+      expect(sentStates().map(({ state }) => state)).toEqual([2]);
+      expect(sentStates()[0]!.time).toBeGreaterThan(33.5);
+      expect(sentStates()[0]!.time).toBeLessThan(34.5);
+      expect(h.player.getCurrentTime()).toBeCloseTo(
+        sentStates()[0]!.time + getState('sync.youtubeLocalOffset'),
+        1,
+      );
+      await vi.advanceTimersByTimeAsync(9000);
+      expect(h.player.getPlayerState()).toBe(2);
+      expect(getState('playback.activity')).toBe('paused');
+    },
+  );
+
+  it.each([
+    ['host', 15],
+    ['host', 60],
+    ['operator', 60],
+  ])('lets a Play pressed after it start the room (%s, %i ms state lag)', async (by, lagMs) => {
+    // The real iframe answers its state from the last message it sent.
+    const h = await editing(({ player }) => {
+      let answered = player.__state;
+      const notify = player.__onStateChange;
+      player.getPlayerState = () => answered;
+      player.__onStateChange = (event) => {
+        setTimeout(() => {
+          answered = event.data;
+          notify?.(event);
+        }, lagMs);
+      };
+    });
+    h.press(by, false);
+    await vi.advanceTimersByTimeAsync(150);
+    h.press(by, true);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(h.player.__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+    expect(sentStates().at(-1)!.state).toBe(1);
+  });
 });
 
 it('does not lend a superseded seek to a new queue occurrence', async () => {

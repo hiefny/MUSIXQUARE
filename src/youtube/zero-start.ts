@@ -249,6 +249,8 @@ interface YouTubeZeroStartDependencies {
   onPhaseChange?(snapshot: YouTubeZeroStartSnapshot): void;
   onBusyChange?(busy: boolean): void;
   onPlaybackStarted?(event: YouTubeZeroStartPlaybackStartedEvent): void;
+  /** The host's released start gave up the timeline without a newer action taking it. */
+  onHostStartSettled?(videoId: string): void;
   onFallbackRequired?(event: YouTubeZeroStartFallbackEvent): void;
   onHostFallbackRequired?(event: YouTubeZeroStartHostFallbackEvent): void;
   onError?(reason: string, error?: unknown): void;
@@ -862,6 +864,7 @@ class YouTubeZeroStartController {
         this.#localRun = null;
         if (this.#hostBarrier?.runId === run.runId) this.#hostBarrier = null;
         this.#emitState();
+        if (this.#deps.getRole() === 'host') this.#deps.onHostStartSettled?.(run.videoId);
       }, YOUTUBE_ZERO_START_TIMING.timelineStopAfterMs + YOUTUBE_ZERO_START_TIMING.timelinePollMs);
       return false;
     }
@@ -900,12 +903,13 @@ class YouTubeZeroStartController {
       this.#hostBarrier.armedGuestIds.delete(peerId);
       return;
     }
-    if (this.#localRun?.phase === 'playing') {
+    if (run?.phase === 'playing') {
       // Playback is already established; only the short calibration window
       // still owns protocol state. End it locally without ABORT, otherwise
       // unaffected guests would pause a healthy release. The replacement
       // connection joins through the ordinary canonical late-join bootstrap.
       this.cancel('authority-changed', false);
+      this.#deps.onHostStartSettled?.(run.videoId);
       return;
     }
     if (this.#localRun || this.#hostBarrier) {

@@ -362,6 +362,8 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     const { initDemoMode } = await import('../mode.ts');
     initDemoMode({ suppressFirstRunPrompt: false });
     vi.mocked(showDialog).mockResolvedValueOnce({ action });
+    // A long translation keeps its toast up longer than two seconds.
+    mocks.showToast.mockReturnValueOnce(2650);
     const reveal = vi.fn();
     bus.on('ui:reveal-media-source', reveal);
     setState('network.appRole', 'host');
@@ -381,7 +383,11 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       ]);
     }
 
-    await flush(2500);
+    // Not while the toast still shows.
+    await flush(2640);
+    expect(reveal).not.toHaveBeenCalled();
+    await flush(20);
+    mocks.showToast.mockReset();
     if (action === 'cancel' && !listed) {
       expect(reveal).toHaveBeenCalledExactlyOnceWith({ focus: false });
     } else {

@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
-import { resetState, setState } from '../../core/state.ts';
+import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { broadcast, safeSend, sendToHost } from '../../network/peer.ts';
 import type { QueueItemId } from '../../types/index.ts';
@@ -88,7 +88,8 @@ afterEach(() => {
   delete window.onYouTubeIframeAPIReady;
 });
 
-async function startHost(withGuest: boolean): Promise<StandardRig> {
+/** `canShareStart` false: the guest cannot use the shared start, so the room starts in two stages. */
+async function startHost(withGuest: boolean, canShareStart = true): Promise<StandardRig> {
   rig = await setUpStandardRig({
     role: 'host',
     sends: {
@@ -101,6 +102,7 @@ async function startHost(withGuest: boolean): Promise<StandardRig> {
     videoId: 'liveStart01',
     hostPeerId: 'host-1',
     guestPeerId: 'guest-1',
+    remoteGuestAdvertises: canShareStart,
   });
   if (!withGuest) setState('network.activeHostConnByPeerId', new Map());
   return rig;
@@ -137,6 +139,26 @@ describe('a Standard room starts a live at the broadcast’s current point', () 
     expect(rendezvous.length).toBeGreaterThan(0);
     for (const time of [...starts, ...rendezvous]) expectNow(time, live.head());
   });
+
+  it.each([500, 1_500, 3_000])(
+    'with a guest, once the iframe names the live %i ms in',
+    async (knownAfterMs) => {
+      const current = await startHost(true);
+      const live = makeIframeLive(current.iframe(), {
+        ageSec: 40 * 60,
+        rewindSec: 12 * HOUR,
+        knownAfterMs,
+      });
+
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(12_000);
+
+      expect(current.iframe().__state).toBe(1);
+      expectNow(current.iframe().getCurrentTime(), live.head());
+      expectNow(sentTimes(current, MSG.YOUTUBE_STATE).at(-1) ?? 0, live.head());
+      expectNow(sentTimes(current, MSG.YOUTUBE_SYNC).at(-1) ?? 0, live.head());
+    },
+  );
 
   it('replaces a start from the top once the iframe reports a live', async () => {
     const current = await startHost(false);
@@ -232,8 +254,29 @@ describe('a Standard room starts a live at the broadcast’s current point', () 
       expectNow(fake.getCurrentTime(), live.head());
     });
 
-    it('while the iframe does not name the live yet', async () => {
-      const current = await startHost(false);
+    /** The ways a person can pause a Standard room at its host's iframe. */
+    const PAUSES = {
+      'the host button': () => bus.emit('youtube:toggle-play'),
+      'an operator': (current: StandardRig) => {
+        setState('network.connectedPeers', [
+          { id: current.remotePeerId, isOp: true, conn: current.conn },
+        ] as never);
+        current.deliver({
+          type: MSG.REQUEST_YOUTUBE_PAUSE,
+          queueItemId: getState('playlist.currentQueueItemId'),
+        });
+      },
+      // What the native-control authority promotes the iframe's own PAUSE to.
+      'the iframe itself': (current: StandardRig) => {
+        const targetTime = current.iframe().getCurrentTime();
+        current.iframe().__setState(2);
+        bus.emit('youtube:auto-play', { targetTime, skipSeek: false, zeroStart: false, state: 2 });
+      },
+    };
+    const pauseCases = Object.keys(PAUSES) as Array<keyof typeof PAUSES>;
+
+    it.each(pauseCases)('while the iframe does not name the live yet, by %s', async (by) => {
+      const current = await startHost(true, false);
       const fake = current.iframe();
       const live = makeIframeLive(fake, {
         ageSec: 40 * 60,
@@ -242,11 +285,34 @@ describe('a Standard room starts a live at the broadcast’s current point', () 
       });
       bus.emit('youtube:toggle-play');
       await current.advanceTo(500);
-      bus.emit('youtube:toggle-play');
+      PAUSES[by](current);
       await current.advanceTo(2_000);
       expect(fake.__state).toBe(2);
       bus.emit('youtube:toggle-play');
       await current.advanceTo(9_000);
+      expectNow(fake.getCurrentTime(), live.head());
+    });
+
+    it.each(pauseCases)('just after a shared start released it at 0:00, by %s', async (by) => {
+      const current = await startHost(true);
+      const fake = current.iframe();
+      const live = makeIframeLive(fake, {
+        ageSec: 40 * 60,
+        rewindSec: 12 * HOUR,
+        knownAfterMs: 3_500,
+      });
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(3_000);
+      expect(isYouTubeStartUnderWay()).toBe(false);
+      expect(fake.__state).toBe(1);
+
+      PAUSES[by](current);
+      await current.advanceTo(6_000);
+      expect(fake.__state).toBe(2);
+      expect(fake.getCurrentTime()).toBeLessThan(5);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(14_000);
+      expect(fake.__state).toBe(1);
       expectNow(fake.getCurrentTime(), live.head());
     });
 

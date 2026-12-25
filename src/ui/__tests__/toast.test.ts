@@ -721,6 +721,23 @@ describe('showToast', () => {
     expect(toast.classList.contains('show')).toBe(false);
   });
 
+  it('says when a toast has faded out, by the time the sheet fades it', async () => {
+    const fade = parseCss(await readFile('css/style.css', 'utf8'));
+    const seconds: number[] = [];
+    fade.walkRules('.toast', (rule) => {
+      rule.walkDecls('transition', ({ value }) => {
+        seconds.push(Number(value.match(/opacity ([\d.]+)s/u)?.[1]));
+      });
+    });
+    expect(seconds).toHaveLength(1);
+    const fadeMs = seconds[0]! * 1000;
+
+    expect(showToast('Track added')).toBe(2000 + fadeMs);
+    // 95 characters at 50 ms each.
+    expect(showToast('y'.repeat(95))).toBe(4750 + fadeMs);
+    expect(showToast('Camera preview did not start', { durationMs: 6000 })).toBe(6000 + fadeMs);
+  });
+
   it('falls back to console.info when DOM elements missing', () => {
     document.body.innerHTML = '';
     const spy = vi.spyOn(console, 'info').mockImplementation(() => {});

@@ -2847,18 +2847,15 @@ describe('Chat Module', () => {
           params?.name ? `${key}(${params.name})` : key) as typeof t);
         try {
           addWhisperMessage('Minsu', 'psst', false);
-          expect(preview().textContent).toBe(
-            'chat.cmd_whisper_from(\u2068Minsu\u2069): \u2068psst\u2069',
-          );
+          expect(preview().textContent).toBe('chat.preview_whisper_from(Minsu): psst');
+          // The name and the message are cut on their own when the line is full.
+          expect(preview().querySelector('.chat-preview-name')?.textContent).toBe('Minsu');
+          expect(preview().querySelector('.chat-preview-message')?.textContent).toBe('psst');
           addWhisperMessage('Minsu', 'me too', true);
-          expect(preview().textContent).toBe(
-            'chat.cmd_whisper_to(\u2068Minsu\u2069): \u2068me too\u2069',
-          );
+          expect(preview().textContent).toBe('chat.preview_whisper_to(Minsu): me too');
           expect(badge().textContent).toBe('1');
           addNoticeChatMessage('Minsu', 'break at nine');
-          expect(preview().textContent).toBe(
-            'chat.cmd_notice_prefix · \u2068Minsu\u2069: \u2068break at nine\u2069',
-          );
+          expect(preview().textContent).toBe('chat.cmd_notice_prefix · Minsu: break at nine');
         } finally {
           vi.mocked(t).mockImplementation(((key: string) => key) as typeof t);
         }
@@ -2906,6 +2903,44 @@ describe('Chat Module', () => {
         bus.emit('chat:room-notice-withdrawn');
         expect(badge().textContent).toBe('2');
         expect(preview().textContent).toContain('still here');
+      });
+
+      it('shows a notice that comes up from below a newer one, without counting it', async () => {
+        const { restoreRoomNotice } = await import('../chat-render.ts');
+        const banner =
+          '<div id="chat-pinned-notice" hidden><button id="btn-chat-notice-close"></button><span id="chat-pinned-notice-label"></span><span id="chat-pinned-notice-text"></span></div>';
+        document.getElementById('chat-pinned-notice')!.outerHTML = banner;
+        openTab('playlist');
+        bus.emit('chat:notice-message', 'MUSIXQUARE', 'maintenance tonight', 500, {
+          source: 'service',
+          id: 'A',
+        });
+        restoreRoomNotice('HOST', 'break at nine', 100);
+        expect(preview().textContent).toContain('maintenance tonight');
+        expect(badge().textContent).toBe('1');
+
+        bus.emit('chat:service-notice-withdrawn', 'A');
+        expect(document.getElementById('chat-pinned-notice-text')!.textContent).toBe(
+          'break at nine',
+        );
+        expect(preview().textContent).toBe('chat.cmd_notice_prefix · HOST: break at nine');
+        expect(badge().classList).not.toContain('show');
+        expect(navButton().classList).not.toContain('has-unread');
+
+        // It is a room notice like any other from here on.
+        bus.emit('chat:room-notice-withdrawn');
+        expect(preview().textContent).toBe('chat.start');
+        expect(badge().classList).not.toContain('show');
+      });
+
+      it('leaves the line alone when a notice seen before comes up again', () => {
+        document.getElementById('chat-pinned-notice')!.innerHTML =
+          '<span id="chat-pinned-notice-label"></span><span id="chat-pinned-notice-text"></span>';
+        bus.emit('chat:notice-message', 'HOST', 'break at nine', 100);
+        serviceNotice('A', 'maintenance tonight');
+        receive('newer');
+        bus.emit('chat:service-notice-withdrawn', 'A');
+        expect(preview().textContent).toBe('Minsu: newer');
       });
 
       it('marks the main tab only for chat that arrives while another tab is open', () => {
@@ -4345,7 +4380,7 @@ describe('Chat Module', () => {
       bus.emit('chat:message-rendered', '小明们', 'かな', false);
 
       const preview = document.querySelector<HTMLElement>('.chat-preview-text');
-      expect(preview?.textContent).toBe('\u2068小明们\u2069: \u2068かな\u2069');
+      expect(preview?.textContent).toBe('小明们: かな');
       // Japanese wins the Han order over Simplified Chinese.
       expectFontClasses(preview, 'user-text-font', 'user-text-font-ja');
       expect(preview?.classList.contains('user-text-font-zh-hans')).toBe(false);

@@ -201,6 +201,7 @@ function permissionDeniedMessage(permission: Permission): string {
     return roomCapabilityFeedbackMessage('room.configure');
   }
   if (permission === 'physical-host') return t('toast.host_setting_required');
+  if (permission === 'bot' && !isBotRoom()) return t('chat.bot_unavailable');
   return t('chat.cmd_no_permission');
 }
 
@@ -992,8 +993,10 @@ export function executeCommand(
   }
   if (!hasPermission(def.permission)) {
     // An administrator's rights rest while the link to the host is closed. The
-    // link is the reason then, and the draft stays for a retry.
+    // link is the reason then, and the draft stays for a retry. No link brings
+    // the BOT to a Standard room.
     if (
+      def.permission !== 'bot' &&
       isStandardRoomMember() &&
       getState('network.isOperator') &&
       getState('network.hostConn')?.open !== true

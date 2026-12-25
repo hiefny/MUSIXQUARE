@@ -1412,6 +1412,8 @@ interface BaseEventMap {
    * `kind` names anything but an ordinary message: a whisper by its direction,
    * or a notice, shown in the banner and not as a row in the list.
    * `serviceNoticeId` is set for a MUSIXQUARE service notice only.
+   * `late` marks a notice that a newer one kept off the banner until now. It
+   * shows in the preview and counts as no new message.
    */
   'chat:message-rendered': [
     sender: string,
@@ -1419,6 +1421,7 @@ interface BaseEventMap {
     isMine: boolean,
     kind?: 'whisper-to' | 'whisper-from' | 'notice',
     serviceNoticeId?: string,
+    late?: boolean,
   ];
 
   // ── YouTube ───────────────────────────────────────────────────────

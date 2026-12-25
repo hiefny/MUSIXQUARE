@@ -691,13 +691,45 @@ describe('app UX markup contract', () => {
     expect(appDocument.getElementById('chat-pinned-notice-text')?.getAttribute('dir')).toBe('auto');
   });
 
+  it('leaves the message two fifths of the closed chat line', () => {
+    expect(declarationsForSelector('.chat-preview-text:not([data-i18n])').join('\n')).toContain(
+      'grid-template-columns: repeat(5, minmax(0, max-content))',
+    );
+    expect(declarationsForSelector('.chat-preview-label').join('\n')).toContain(
+      'grid-column: 1 / span 3',
+    );
+    expect(declarationsForSelector('.chat-preview-message').join('\n')).toContain(
+      'grid-column: 4 / span 2',
+    );
+  });
+
+  it('breaks a YouTube card title inside a word only when the word is longer than the line', () => {
+    const title = declarationsForSelector('.chat-yt-title').join('\n');
+    expect(title).toContain('overflow-wrap: anywhere');
+    expect(title).not.toContain('break-all');
+  });
+
+  it('draws the edge of the open chat sheet over its messages in contrast themes', () => {
+    const edge = declarationsForSelector('.chat-drawer.open::after').join('\n');
+    expect(edge).toContain('border: 1px solid CanvasText');
+    expect(edge).toContain('pointer-events: none');
+  });
+
   it('keeps the command list inside a short chat sheet', () => {
     const list = appStylesheet.match(/\.chat-cmd-suggest\s*\{([^}]*)\}/u)?.[1] ?? '';
     // Handle row 36px (16px above and below its 4px bar), composer 58px
     // (10px, a 40px line, 6px and the 2px underline), 4px between them.
     expect(list.replace(/\s+/gu, ' ')).toContain(
-      'max-height: min( 240px, calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) ) );',
+      '--chat-cmd-room: calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) );',
     );
+    expect(list).toMatch(/max-height:\s*min\(240px, var\(--chat-cmd-room\)\);/u);
+    // A list that fills the sheet hides the message text beside its corners.
+    expect(list).toContain('clamp(0px, calc(240px - var(--chat-cmd-room)), 5px)');
+    for (const [, shadow = ''] of appStylesheet.matchAll(
+      /\.chat-cmd-suggest[^{}]*\{[^}]*?box-shadow:([^;]*);/gu,
+    )) {
+      expect(shadow).toContain('var(--chat-cmd-rim)');
+    }
     expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/u);
     expect(list).toMatch(/overflow-y:\s*auto;/u);
   });

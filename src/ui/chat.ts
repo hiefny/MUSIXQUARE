@@ -55,6 +55,7 @@ import {
   isContainerAtBottom,
   keepFocusInChatDrawer,
   refreshPinnedNoticeLabel,
+  WHISPER_NAME_TOKEN,
 } from './chat-render.ts';
 import { seekFromTimeLink } from './seekbar.ts';
 import { showToast } from './toast.ts';
@@ -165,14 +166,18 @@ let _serviceNotice: {
   offMainTab: boolean;
 } | null = null;
 
-function chatPreviewLabel({ sender, kind }: ChatPreview): string {
-  // The name keeps its own direction inside a translated label.
-  const name = `\u2068${sender}\u2069`;
-  if (kind === 'whisper-to') return t('chat.cmd_whisper_to', { name });
-  if (kind === 'whisper-from') return t('chat.cmd_whisper_from', { name });
-  if (kind !== 'notice') return name;
+/** The words before and after the sender's name. */
+function chatPreviewLabel({ sender, kind }: ChatPreview): [string, string] {
+  if (kind === 'whisper-to' || kind === 'whisper-from') {
+    const key = kind === 'whisper-to' ? 'chat.preview_whisper_to' : 'chat.preview_whisper_from';
+    const [before = '', after = ''] = t(key, { name: WHISPER_NAME_TOKEN }).split(
+      WHISPER_NAME_TOKEN,
+    );
+    return [before, after];
+  }
+  if (kind !== 'notice') return ['', ''];
   const prefix = t('chat.cmd_notice_prefix');
-  return sender ? `${prefix} · ${name}` : prefix;
+  return [sender ? `${prefix} · ` : prefix, ''];
 }
 
 function renderChatPreview(): void {
@@ -188,7 +193,21 @@ function renderChatPreview(): void {
     return;
   }
   previewText.removeAttribute('data-i18n');
-  previewText.textContent = `${chatPreviewLabel(preview)}: \u2068${preview.text}\u2069`;
+  // The name and the message keep their own direction, and each ends in its own
+  // ellipsis: a long label must not push the message off the line.
+  const [before, after] = chatPreviewLabel(preview);
+  const name = document.createElement('span');
+  name.className = 'chat-preview-name';
+  name.dir = 'auto';
+  name.textContent = preview.sender;
+  const label = document.createElement('span');
+  label.className = 'chat-preview-label';
+  label.append(before, name, `${after}:`);
+  const message = document.createElement('span');
+  message.className = 'chat-preview-message';
+  message.dir = 'auto';
+  message.textContent = preview.text;
+  previewText.replaceChildren(label, ' ', message);
   applyUserTextFontFallback(previewText, `${preview.sender}: ${preview.text}`);
 }
 
@@ -2867,13 +2886,13 @@ export function initChat(): void {
   // Render primitives emit this when a chat, whisper, or banner-only notice
   // reaches the UI.
   // Keeps drawer/unread state out of chat-render.ts (single-direction dep).
-  _busScope.on('chat:message-rendered', (sender, text, isMine, kind, serviceNoticeId) => {
+  _busScope.on('chat:message-rendered', (sender, text, isMine, kind, serviceNoticeId, late) => {
     const preview: ChatPreview = { sender, text, kind };
     if (serviceNoticeId === undefined) {
       const before = _messagePreview;
       _messagePreview = preview;
       if (_serviceNotice) _serviceNotice.preview = null;
-      const unread = !isMine && incrementUnread();
+      const unread = !isMine && !late && incrementUnread();
       if (kind === 'notice') {
         _roomNotice = {
           preview,
@@ -2885,7 +2904,7 @@ export function initChat(): void {
     } else {
       // A new service notice replaces the one before it, in the banner too.
       dropServiceNotice();
-      const unread = incrementUnread();
+      const unread = !late && incrementUnread();
       _serviceNotice = {
         id: serviceNoticeId,
         preview,

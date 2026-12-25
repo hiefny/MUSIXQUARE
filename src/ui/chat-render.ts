@@ -37,7 +37,7 @@ const MAX_CHAT_MESSAGES_WHILE_READING = 400;
 // peer name in its own bidi isolation boundary. A plain dir="auto" on the
 // whole label is incorrect for translations (for example Urdu) that place a
 // Latin-script nickname before the localized RTL text.
-const WHISPER_NAME_TOKEN = '\uE000';
+export const WHISPER_NAME_TOKEN = '\uE000';
 
 // Sticky-bottom tolerance: how close to the bottom (in CSS px) counts as
 // "still at the bottom" when deciding whether a new message should auto-
@@ -822,15 +822,19 @@ function pinNotice(notice: PinnedNotice): void {
 
   // A closed notice leaves the banner free, also for an older one.
   if (other && !other.closed && other.order > notice.order) {
-    if (topNotice !== other) showTopNotice(other);
+    if (topNotice !== other) bringUpNotice(other);
     return;
   }
   showTopNotice(notice);
   const banner = document.getElementById('chat-pinned-notice');
   if (banner) playPinnedNoticeAttentionHint(banner);
 
-  // Notices live only in the pinned banner. Keep preview/unread behavior
-  // so users still notice a room-wide announcement while the drawer is closed.
+  announceNotice(notice, false);
+}
+
+// Notices live only in the pinned banner. Keep preview/unread behavior
+// so users still notice a room-wide announcement while the drawer is closed.
+function announceNotice(notice: PinnedNotice, late: boolean): void {
   bus.emit(
     'chat:message-rendered',
     noticeSenderName(notice.sender),
@@ -838,6 +842,7 @@ function pinNotice(notice: PinnedNotice): void {
     false,
     'notice',
     notice.serviceId,
+    late,
   );
 }
 
@@ -919,6 +924,14 @@ function renderNoticeTime(): void {
   setManagedTimer(NOTICE_DATE_TIMER, renderNoticeTime, midnight.getTime() - now.getTime());
 }
 
+/** Puts the other notice on the banner once the one above it is gone. */
+function bringUpNotice(notice: PinnedNotice | null): void {
+  const unseen = notice !== null && !notice.closed && !notice.shown;
+  showTopNotice(notice);
+  // Nobody saw it here yet, so the closed chat's line names it as well.
+  if (unseen) announceNotice(notice, true);
+}
+
 function showTopNotice(notice: PinnedNotice | null): void {
   // A reading dialog closed here returns focus to the open button first.
   cancelNoticeDialog();
@@ -952,7 +965,7 @@ function showTopNotice(notice: PinnedNotice | null): void {
 export function clearRoomPinnedNotice(): void {
   const wasTop = roomNotice !== null && topNotice === roomNotice;
   roomNotice = null;
-  if (wasTop) showTopNotice(serviceNotice);
+  if (wasTop) bringUpNotice(serviceNotice);
 }
 
 /**
@@ -963,11 +976,11 @@ export function clearPinnedNotice(serviceId?: string): void {
   if (serviceId === undefined) {
     if (topNotice) topNotice.closed = true;
     const other = topNotice === serviceNotice ? roomNotice : serviceNotice;
-    showTopNotice(other && !other.closed && !other.shown ? other : topNotice);
+    bringUpNotice(other && !other.closed && !other.shown ? other : topNotice);
     return;
   }
   if (serviceNotice?.serviceId !== serviceId) return;
   const wasTop = topNotice === serviceNotice;
   serviceNotice = null;
-  if (wasTop) showTopNotice(roomNotice);
+  if (wasTop) bringUpNotice(roomNotice);
 }

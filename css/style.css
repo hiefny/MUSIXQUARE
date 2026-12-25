@@ -9784,25 +9784,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* ── Command Autocomplete Dropdown ── */
   .chat-cmd-suggest {
+    /* 98px is the sheet's handle row (36px), the one-line composer (58px) and
+       the gap above it (4px): on a short phone the list ends below the handle
+       and scrolls. */
+    --chat-cmd-room: calc(
+      var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) -
+        var(--safe-nav-bottom, 0px)
+    );
     position: absolute;
     bottom: calc(100% + 4px);
     left: 0;
     right: 0;
     background: var(--surface-1);
     border-radius: 12px;
-    box-shadow: none;
+    /* There the messages end at the list's top edge, and bits of their text
+       would show beside its round corners: a rim in the sheet's colour covers
+       them. */
+    --chat-cmd-rim: 0 0 0 clamp(0px, calc(240px - var(--chat-cmd-room)), 5px) var(--surface-1);
+    box-shadow: var(--chat-cmd-rim);
     overflow: hidden;
     z-index: 10;
-    /* 98px is the sheet's handle row (36px), the one-line composer (58px) and
-       the gap above it (4px): on a short phone the list ends below the handle
-       and scrolls. */
-    max-height: min(
-      240px,
-      calc(
-        var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) -
-          var(--safe-nav-bottom, 0px)
-      )
-    );
+    max-height: min(240px, var(--chat-cmd-room));
     overflow-y: auto;
   }
 
@@ -10067,6 +10069,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     letter-spacing: var(--button-label-letter-spacing);
     color: var(--text-sub);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* A message, not the starter text. On a full line the label takes at most
+     three fifths and the message the rest; a short one of them leaves its room
+     to the other. */
+  .chat-preview-text:not([data-i18n]) {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, max-content));
+    align-items: baseline;
+  }
+
+  .chat-preview-label {
+    grid-column: 1 / span 3;
+    /* The space after the colon: the grid drops the one in the text. */
+    margin-inline-end: 0.28em;
+    display: flex;
+    align-items: baseline;
+    overflow: hidden;
+    white-space: pre;
+  }
+
+  .chat-preview-message {
+    grid-column: 4 / span 2;
+  }
+
+  .chat-preview-name,
+  .chat-preview-message {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -10674,7 +10706,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: inherit;
     line-height: 1.45;
     text-align: start;
-    word-break: break-all;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -10732,6 +10764,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .chat-timestamp:active {
     opacity: 0.7;
+  }
+
+  /* The usual ring is as blue as the bubble. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .chat-bubble.mine:not(.whisper)
+    .chat-timestamp:focus-visible {
+    outline-color: white;
   }
 
   /* The light surface uses --play-action-surface. Its resting shadow is
@@ -14412,12 +14451,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         .playlist-reorder-ghost,
         .playlist-reorder-settle,
         .playlist-selection-bar,
-        .chat-cmd-suggest,
         .sync-glass-panel,
         .chat-preview-btn,
         .file-select-btn
       ) {
       box-shadow: var(--shadow-card);
+    }
+
+    html[data-theme='light']:not([data-contrast='more']) .chat-cmd-suggest {
+      box-shadow: var(--chat-cmd-rim), var(--shadow-card);
     }
 
     html[data-theme='light']:not([data-contrast='more'])
@@ -14949,6 +14991,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       cx: 30.7px;
       cy: 5.3px;
       r: 4px;
+    }
+
+    /* Read from the left, the label follows on the dot's side. The dot stands
+       closer to the note there, 5px before the word. */
+    html:not([dir='rtl']) .nav-unread-dot {
+      cx: 26px;
     }
 
     .bottom-nav button span {
@@ -16246,10 +16294,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: 1px solid CanvasText;
   }
 
-  .chat-drawer.open,
   .toast > span {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+
+  /* Drawn over the messages: a system row fills the sheet's whole width and
+     would paint over an outline of the sheet itself. */
+  .chat-drawer.open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid CanvasText;
+    border-radius: inherit;
+    pointer-events: none;
   }
 
   /* A link, so the buttons' outline does not reach it. A border leaves its

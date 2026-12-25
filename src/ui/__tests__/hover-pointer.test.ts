@@ -1262,9 +1262,14 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
     }
   });
 
-  it('draws every ring in the one ring colour', () => {
+  it('draws every ring in the one ring colour, but for the one on a bubble of that colour', () => {
+    const ON_BLUE = '.chat-bubble.mine:not(.whisper) .chat-timestamp:focus-visible';
+    expect(compactRulesFor(`${RING} ${ON_BLUE}`)).toEqual([
+      { conditions: [], declarations: ['outline-color: white'] },
+    ]);
     const paler = selectorSites()
       .filter((site) => afterGate(site.selector, RING) !== null)
+      .filter((site) => afterGate(site.selector, RING)?.trim() !== ON_BLUE)
       .filter((site) => atRuleOf(site.rule.parent) !== FORCED)
       .flatMap((site) =>
         declarations(site.rule)

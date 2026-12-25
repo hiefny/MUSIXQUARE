@@ -3,7 +3,8 @@ import type { QueueItemId } from '../types/index.ts';
 import { getEffectiveScrollViewport } from './scroll-viewport.ts';
 import { isInsideCollapsedReveal } from './reveal-panel.ts';
 
-const VISIBILITY_TOLERANCE_PX = 2;
+/** The row counts as gone once more than this share of it is out of view. */
+const HIDDEN_SHARE_LIMIT = 0.5;
 
 export interface PlaylistCurrentSelection {
   queueItemId: QueueItemId | null;
@@ -78,8 +79,8 @@ function createButton(panel: HTMLElement): HTMLButtonElement {
 }
 
 /**
- * Shows a chat-style locator only while the active queue occurrence is outside
- * the playlist viewport. The actual centering remains owned by
+ * Shows a chat-style locator only while more than half of the active queue
+ * occurrence is outside the playlist viewport. The actual centering remains owned by
  * PlaylistFollowController so both automatic follow and explicit follow use the
  * same scaled-coordinate and reduced-motion policy.
  */
@@ -161,15 +162,16 @@ export function createPlaylistCurrentJumpController(
     const topWithinPanel = (viewport.top - panelRect.top) / viewport.renderedScale + 16;
     button.style.setProperty('--playlist-current-jump-top', `${Math.max(16, topWithinPanel)}px`);
 
-    const clippedAbove = targetRect.top < viewport.top - VISIBILITY_TOLERANCE_PX;
-    const clippedBelow = targetRect.bottom > viewport.bottom + VISIBILITY_TOLERANCE_PX;
-    if (!clippedAbove && !clippedBelow) {
+    // A share, not a length: a sub-track row is shorter than a track row. Less
+    // than half cut, the row still shows its title, which the button would cover.
+    const hiddenAbove = Math.max(0, viewport.top - targetRect.top);
+    const hiddenBelow = Math.max(0, targetRect.bottom - viewport.bottom);
+    if (hiddenAbove + hiddenBelow <= targetRect.height * HIDDEN_SHARE_LIMIT) {
       hideButton();
       return;
     }
 
-    const direction = clippedAbove ? 'above' : 'below';
-    showButton(direction);
+    showButton(hiddenAbove > hiddenBelow ? 'above' : 'below');
   }
 
   function scheduleRefresh(): void {

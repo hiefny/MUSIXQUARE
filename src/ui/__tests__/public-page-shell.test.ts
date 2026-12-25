@@ -6,6 +6,8 @@ import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 
+import { compileClassicRuntimeAsset } from '../../../scripts/classic-runtime-assets.ts';
+
 const read = (file: string): string => readFileSync(resolve(file), 'utf8');
 const plainScript = (source: string): string =>
   ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
@@ -109,7 +111,11 @@ describe('copying where the browser refuses the Clipboard API', () => {
       Object.defineProperty(dom.window, 'matchMedia', {
         value: () => ({ matches: true, addEventListener: vi.fn() }),
       });
-      dom.window.eval(plainScript(read('.workshop/landing/main.ts')));
+      const aboutModule = await compileClassicRuntimeAsset(process.cwd(), {
+        sourcePath: '.workshop/landing/main.ts',
+        outputPath: 'landing-main.js',
+      });
+      dom.window.eval(aboutModule.code);
       document.getElementById('lp-copy-link')!.click();
       await vi.waitFor(() =>
         expect(document.getElementById('lp-toast-msg')?.textContent).toBe(

@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
-import { transformWithEsbuild } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { BOOT_PREFLIGHT_SCRIPT_SHA256 } from '../../core/boot-preflight.ts';
@@ -433,11 +432,11 @@ describe('localized static HTML materialization', () => {
         ({ outputPath }) => outputPath === 'landing-bootstrap.js',
       );
       const bootstrap = await compileClassicRuntimeAsset(process.cwd(), bootstrapAsset!);
-      const pageModule = await transformWithEsbuild(
-        await readFile('.workshop/landing/main.ts', 'utf8'),
-        'landing-main.ts',
-        { loader: 'ts', format: 'iife', target: 'es2018' },
-      );
+      const pageModule = await compileClassicRuntimeAsset(process.cwd(), {
+        sourcePath: '.workshop/landing/main.ts',
+        outputPath: 'landing-main.js',
+        target: 'es2018',
+      });
       const dom = new JSDOM(materializedAbout('en').html, {
         runScripts: 'outside-only',
         url: `${SITE_ORIGIN}/about`,

@@ -1,5 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { build } from 'esbuild';
 import { transformWithEsbuild, type Plugin } from 'vite';
 
 import { useAsyncConnectMiddleware } from './async-connect-middleware.ts';
@@ -252,8 +253,7 @@ export async function compileClassicRuntimeAsset(
   asset: ClassicRuntimeAsset,
 ): Promise<CompiledClassicRuntimeAsset> {
   const source = await readFile(path.resolve(repoRoot, asset.sourcePath), 'utf8');
-  const transformed = await transformWithEsbuild(source, asset.sourcePath, {
-    loader: 'ts',
+  const options = {
     format: 'iife',
     target: asset.target ?? 'es2022',
     sourcemap: false,
@@ -262,9 +262,27 @@ export async function compileClassicRuntimeAsset(
     minifyIdentifiers: asset.minify ?? false,
     legalComments: 'inline',
     charset: 'utf8',
-  });
-  assertClassicRuntimeJavaScript(asset, transformed.code);
-  return { ...asset, code: transformed.code };
+  } as const;
+  let code: string | undefined;
+  if (/^import\b/mu.test(source)) {
+    // Code shared with a page module is copied in: the page still loads one script.
+    const bundled = await build({
+      ...options,
+      absWorkingDir: repoRoot,
+      entryPoints: [path.resolve(repoRoot, asset.sourcePath)],
+      bundle: true,
+      write: false,
+      platform: 'browser',
+      logLevel: 'silent',
+    });
+    code = bundled.outputFiles[0]?.text;
+    if (code === undefined) throw new Error(`Expected compiled output for ${asset.sourcePath}.`);
+  } else {
+    code = (await transformWithEsbuild(source, asset.sourcePath, { ...options, loader: 'ts' }))
+      .code;
+  }
+  assertClassicRuntimeJavaScript(asset, code);
+  return { ...asset, code };
 }
 
 export async function compileClassicRuntimeAssets(

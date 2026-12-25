@@ -3,177 +3,21 @@
  * copy, reveal effects, and reduced-motion-aware product illustrations.
  */
 
-const EDITORIAL_LOAD_DELAY_MS = 300;
+import {
+  initEditorialPageLoader,
+  initHairlineScale,
+  initReveal,
+  initScrollProgress,
+  initSmoothAnchor,
+} from '../../browser/public-page-chrome.ts';
 
 type LandingTranslator = (key: string, fallback: string) => string;
 type LandingWindow = Window & { __landingT?: LandingTranslator };
-
-let updateHeaderProgress: (() => void) | null = null;
-let pendingEditorialNavigation = false;
 
 function translateLanding(key: string, fallback: string): string {
   const landingWindow: LandingWindow = window;
   const translator = landingWindow.__landingT;
   return typeof translator === 'function' ? translator(key, fallback) : fallback;
-}
-
-function isInViewport(el: HTMLElement): boolean {
-  const r = el.getBoundingClientRect();
-  const vh = window.innerHeight || document.documentElement.clientHeight;
-  return r.top < vh - 80 && r.bottom > 0;
-}
-
-function initReveal(): void {
-  const targets = document.querySelectorAll<HTMLElement>('[data-animate]');
-  if (targets.length === 0) return;
-
-  if (!('IntersectionObserver' in window)) {
-    targets.forEach((el) => el.classList.add('is-visible'));
-    return;
-  }
-
-  const initiallyVisible: HTMLElement[] = [];
-  targets.forEach((el) => {
-    if (isInViewport(el)) initiallyVisible.push(el);
-  });
-  if (initiallyVisible.length > 0) {
-    setTimeout(() => {
-      initiallyVisible.forEach((el) => el.classList.add('is-visible'));
-    }, 20);
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.1, rootMargin: '0px 0px -80px 0px' },
-  );
-
-  targets.forEach((el) => {
-    if (!initiallyVisible.includes(el)) observer.observe(el);
-  });
-}
-
-function initScrollProgress(): void {
-  const bar = document.querySelector<HTMLElement>('.lp-header-progress');
-  if (!bar) return;
-  const header = document.querySelector<HTMLElement>('.lp-header');
-  const doc = document.documentElement;
-  let raf = 0;
-  const update = () => {
-    raf = 0;
-    if (header?.classList.contains('is-loading')) return;
-    const max = doc.scrollHeight - doc.clientHeight;
-    const pct = max > 0 ? (doc.scrollTop / max) * 100 : 0;
-    bar.style.width = pct + '%';
-  };
-  const schedule = () => {
-    if (raf) return;
-    raf = requestAnimationFrame(update);
-  };
-  updateHeaderProgress = update;
-  update();
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule, { passive: true });
-}
-
-function setHeaderLoading(loading: boolean): void {
-  const header = document.querySelector<HTMLElement>('.lp-header');
-  const bar = document.querySelector<HTMLElement>('.lp-header-progress');
-  if (!header) return;
-
-  if (loading) {
-    header.classList.add('is-loading');
-    if (bar) bar.style.width = '100%';
-    return;
-  }
-
-  header.classList.remove('is-loading');
-  requestAnimationFrame(() => updateHeaderProgress?.());
-}
-
-function initEditorialPageLoader(): void {
-  window.setTimeout(() => setHeaderLoading(false), EDITORIAL_LOAD_DELAY_MS);
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
-    pendingEditorialNavigation = false;
-    setHeaderLoading(false);
-  });
-
-  document.querySelectorAll<HTMLAnchorElement>('.editorial-site-tab[href]').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      const href = link.getAttribute('href');
-      if (!href) return;
-
-      const url = new URL(href, window.location.href);
-      if (url.origin !== window.location.origin) return;
-
-      event.preventDefault();
-      if (pendingEditorialNavigation) return;
-
-      pendingEditorialNavigation = true;
-      setHeaderLoading(true);
-      window.setTimeout(() => {
-        window.location.assign(url.href);
-      }, EDITORIAL_LOAD_DELAY_MS);
-    });
-  });
-}
-
-function initHairlineScale(): void {
-  const update = (): void => {
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    document.documentElement.style.setProperty('--hairline-scale', String(Math.min(1, 1 / dpr)));
-  };
-
-  update();
-  window.addEventListener('resize', update, { passive: true });
-}
-
-function initSmoothAnchor(): void {
-  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      if (
-        e.defaultPrevented ||
-        e.button !== 0 ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.shiftKey ||
-        e.altKey
-      ) {
-        return;
-      }
-      const id = link.getAttribute('href')?.slice(1);
-      if (!id) return;
-      const target = document.getElementById(id);
-      if (!target) return;
-      e.preventDefault();
-      const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth';
-      if (id === 'top') {
-        window.scrollTo({ top: 0, behavior });
-        return;
-      }
-      target.scrollIntoView({ behavior, block: 'start' });
-    });
-  });
 }
 
 /**

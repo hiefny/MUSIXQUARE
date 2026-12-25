@@ -1,12 +1,17 @@
-/** Shared standalone chrome, reveal, and navigation-progress behavior for editorial pages. */
+/** Language-aware links, standalone chrome, and shared page behavior for editorial pages. */
+
+import {
+  initEditorialPageLoader,
+  initHairlineScale,
+  initReveal,
+  initScrollProgress,
+  initSmoothAnchor,
+  refreshScrollProgress,
+} from '../public-page-chrome.ts';
 
 (function installEditorialPageRuntime() {
-  const EDITORIAL_LOAD_DELAY_MS = 300;
-  let updateHeaderProgress: (() => void) | null = null;
-  let pendingEditorialNavigation = false;
   const EDITORIAL_CHROME_COLOR = '#1a1a1a';
   const APP_LANGUAGE_STORE_KEY = 'musixquare-lang';
-  const STATIC_LANGUAGE_STORE_KEY = 'mxqr-landing-lang';
   const EDITORIAL_LANGUAGE_CODES = new Set([
     'en',
     'ko',
@@ -69,7 +74,7 @@
     if (normalized.startsWith('zh')) {
       return /(?:tw|hk|mo|hant)/u.test(normalized) ? 'zh-hant' : 'zh-hans';
     }
-    if (normalized.startsWith('pt')) return 'pt-br';
+    if (normalized === 'pt' || normalized.startsWith('pt-')) return 'pt-br';
     if (normalized === 'in' || normalized.startsWith('in-')) return 'id';
     if (normalized === 'iw' || normalized.startsWith('iw-')) return 'he';
     if (normalized === 'no' || normalized.startsWith('no-')) return 'nb';
@@ -95,18 +100,8 @@
     }
     if (queryLanguage) return { code: queryLanguage, explicitQuery: true };
 
-    const appPreference = readLanguageStore(APP_LANGUAGE_STORE_KEY);
-    const appLanguage = normalizeEditorialLanguage(appPreference);
+    const appLanguage = normalizeEditorialLanguage(readLanguageStore(APP_LANGUAGE_STORE_KEY));
     if (appLanguage) return { code: appLanguage, explicitQuery: false };
-
-    // `system` is an explicit app preference. Do not revive a stale static-page
-    // choice when the user has asked all surfaces to follow the browser.
-    if (String(appPreference || '').toLowerCase() !== 'system') {
-      const staticLanguage = normalizeEditorialLanguage(
-        readLanguageStore(STATIC_LANGUAGE_STORE_KEY),
-      );
-      if (staticLanguage) return { code: staticLanguage, explicitQuery: false };
-    }
 
     try {
       const candidates = navigator.languages?.length
@@ -205,185 +200,9 @@
     }
   }
 
-  function isInViewport(element: Element): boolean {
-    const rectangle = element.getBoundingClientRect();
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    return rectangle.top < viewportHeight - 80 && rectangle.bottom > 0;
-  }
-
-  function initReveal(): void {
-    const targets = document.querySelectorAll<HTMLElement>('[data-animate]');
-    if (!targets.length) return;
-
-    if (document.body && document.body.getAttribute('data-soro-view') === 'article') {
-      const articleSection = document.getElementById('articles');
-      if (articleSection) articleSection.classList.add('is-visible');
-    }
-
-    if (!('IntersectionObserver' in window)) {
-      targets.forEach(function (el) {
-        el.classList.add('is-visible');
-      });
-      return;
-    }
-
-    const initiallyVisible: HTMLElement[] = [];
-    targets.forEach((element) => {
-      if (isInViewport(element)) initiallyVisible.push(element);
-    });
-
-    if (initiallyVisible.length) {
-      window.setTimeout(() => {
-        initiallyVisible.forEach((element) => {
-          element.classList.add('is-visible');
-        });
-      }, 20);
-    }
-
-    // Reveal a section once any part of it passes the 80px bottom margin, the
-    // same test as isInViewport. A share-of-the-section threshold never fires
-    // for a section taller than the margin-trimmed viewport times ten: the
-    // Design System's Components section on a 375 x 812 phone peaks at 6.9%.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0, rootMargin: '0px 0px -80px 0px' },
-    );
-
-    targets.forEach((element) => {
-      if (initiallyVisible.indexOf(element) === -1) observer.observe(element);
-    });
-  }
-
-  function initScrollProgress(): void {
-    const bar = document.querySelector<HTMLElement>('.lp-header-progress');
-    if (!bar) return;
-    const progressBar = bar;
-    const header = document.querySelector('.lp-header');
-    const doc = document.documentElement;
-    let raf = 0;
-
-    function update(): void {
-      raf = 0;
-      if (header && header.classList.contains('is-loading')) return;
-      const max = doc.scrollHeight - doc.clientHeight;
-      const pct = max > 0 ? (doc.scrollTop / max) * 100 : 0;
-      progressBar.style.width = pct + '%';
-    }
-
-    function schedule(): void {
-      if (raf) return;
-      raf = window.requestAnimationFrame(update);
-    }
-
-    updateHeaderProgress = update;
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-  }
-
-  function setHeaderLoading(loading: boolean): void {
-    const header = document.querySelector('.lp-header');
-    const bar = document.querySelector<HTMLElement>('.lp-header-progress');
-    if (!header) return;
-
-    if (loading) {
-      header.classList.add('is-loading');
-      if (bar) bar.style.width = '100%';
-      return;
-    }
-
-    header.classList.remove('is-loading');
-    window.requestAnimationFrame(function () {
-      updateHeaderProgress?.();
-    });
-  }
-
-  function initEditorialPageLoader(): void {
-    window.addEventListener('pageshow', (event) => {
-      if (!event.persisted) return;
-      pendingEditorialNavigation = false;
-      setHeaderLoading(false);
-    });
-    window.setTimeout(function () {
-      setHeaderLoading(false);
-    }, EDITORIAL_LOAD_DELAY_MS);
-
-    document.querySelectorAll<HTMLAnchorElement>('.editorial-site-tab[href]').forEach((link) => {
-      link.addEventListener('click', (event) => {
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        ) {
-          return;
-        }
-
-        const href = link.getAttribute('href');
-        if (!href) return;
-
-        const url = new URL(href, window.location.href);
-        if (url.origin !== window.location.origin) return;
-
-        event.preventDefault();
-        if (pendingEditorialNavigation) return;
-
-        pendingEditorialNavigation = true;
-        setHeaderLoading(true);
-        window.setTimeout(() => {
-          window.location.assign(url.href);
-        }, EDITORIAL_LOAD_DELAY_MS);
-      });
-    });
-  }
-
-  function initHairlineScale(): void {
-    function update(): void {
-      const dpr = Math.max(1, window.devicePixelRatio || 1);
-      document.documentElement.style.setProperty('--hairline-scale', String(Math.min(1, 1 / dpr)));
-    }
-
-    update();
-    window.addEventListener('resize', update, { passive: true });
-  }
-
-  function initSmoothAnchor(): void {
-    document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
-      link.addEventListener('click', (event) => {
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        ) {
-          return;
-        }
-        const id = (link.getAttribute('href') || '').slice(1);
-        if (!id) return;
-        const target = document.getElementById(id);
-        if (!target) return;
-        event.preventDefault();
-        const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-          ? 'auto'
-          : 'smooth';
-        if (id === 'top') {
-          window.scrollTo({ top: 0, behavior });
-          return;
-        }
-        target.scrollIntoView({ behavior, block: 'start' });
-      });
-    });
+  function showArticle(): void {
+    if (document.body?.getAttribute('data-soro-view') !== 'article') return;
+    document.getElementById('articles')?.classList.add('is-visible');
   }
 
   function initArticleEntryScroll(): void {
@@ -397,7 +216,7 @@
     function scrollToArticle(): void {
       const y = articleTarget.getBoundingClientRect().top + window.pageYOffset;
       window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
-      updateHeaderProgress?.();
+      refreshScrollProgress();
     }
 
     window.requestAnimationFrame(function () {
@@ -410,6 +229,7 @@
     syncEditorialThemeChrome();
     initStandaloneMode();
     initHairlineScale();
+    showArticle();
     initReveal();
     initScrollProgress();
     initLocaleAwareLinks();

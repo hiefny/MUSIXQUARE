@@ -6,6 +6,7 @@
     "moduleDetection": "legacy",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -17,5 +18,5 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["browser/classic-runtime/**/*.ts"]
+  "include": ["browser/classic-runtime/**/*.ts", "browser/public-page-chrome.ts"]
 }

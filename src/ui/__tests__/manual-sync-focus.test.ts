@@ -251,7 +251,7 @@ describe('manual sync initial editor selection', () => {
     }
   });
 
-  /** Types one character at a time at the caret, as a browser does. */
+  /** Types one character at a time over the selection or at the caret, as a browser does. */
   function typeAtCaret(text: string, offset: number): void {
     window.getSelection()!.collapse(editor().firstChild, offset);
     for (const data of text) {
@@ -261,7 +261,9 @@ describe('manual sync initial editor selection', () => {
       const before = range.startContainer === editor() && range.startOffset > 0;
       const at = before ? editor().textContent!.length : range.startOffset;
       const current = editor().textContent!;
-      editor().textContent = current.slice(0, at) + data + current.slice(at);
+      const toEnd = range.endContainer === editor() && range.endOffset > 0;
+      const end = range.collapsed ? at : toEnd ? current.length : range.endOffset;
+      editor().textContent = current.slice(0, at) + data + current.slice(end);
       window.getSelection()!.collapse(editor().firstChild, at + data.length);
       editor().dispatchEvent(new InputEvent('input', init));
     }
@@ -273,6 +275,13 @@ describe('manual sync initial editor selection', () => {
     [0, 1, '35', 35],
     [0, 0, '35', 35],
     [0.237, 4, '-120', -120],
+    [0.06, 0, '-120', -120],
+    [0.06, 1, '-120', -120],
+    [0.06, 2, '-120', -120],
+    [-0.06, 0, '+120', 120],
+    [0.06, 0, '120', 120],
+    [0.06, 0, '-', -60],
+    [0.06, 1, '35', 3560],
     [0, 1, '\u06f1\u06f2\u06f0', 120],
     [0, 1, '\u2212\u0967\u0968\u0966', -120],
   ] as const)(
@@ -293,6 +302,16 @@ describe('manual sync initial editor selection', () => {
       }
     },
   );
+
+  it('takes a number composed in one piece to the left of the shown value', () => {
+    setState('sync.localOffset', 0.06);
+    openDemoSyncRuntime();
+    editor().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    editor().textContent = '-120+60';
+    window.getSelection()!.collapse(editor().firstChild, 4);
+    editor().dispatchEvent(new CompositionEvent('compositionend', { data: '-120', bubbles: true }));
+    expect(editor().textContent).toBe('-120');
+  });
 
   it('keeps a pasted number that ends in 0 over the selected 0', () => {
     openDemoSyncRuntime();

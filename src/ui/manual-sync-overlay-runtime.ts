@@ -228,8 +228,33 @@ function bindEditor(editor: HTMLElement): void {
     editor.textContent = side === 'before' ? text.slice(0, -1) : text.slice(1);
     placeCaretAtEnd(editor);
   };
-  const normalizeTyping = () => {
+  // A sign typed before or inside the shown number starts a new one, and so do
+  // digits typed before its sign. After a sign alone the old digits stay but
+  // are selected: the next digit replaces them, and Done only flips the sign.
+  const startTypedNumber = (data: string | null) => {
+    const typed = sanitizeDraft(data || '');
+    const selection = window.getSelection();
+    const caretNode = selection?.focusNode;
+    if (!typed || !selection || !caretNode || !editor.contains(caretNode)) return;
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.setStart(caretNode, selection.focusOffset);
+    const following = range.toString();
+    if (!/^[+-]/u.test(typed) && !/^[+-]/u.test(following)) return;
+    const signOnly = typed === '+' || typed === '-';
+    const draft = signOnly ? sanitizeDraft(typed + following) : typed;
+    if (!signOnly && editor.textContent === draft) return;
+    editor.textContent = draft;
+    placeCaretAtEnd(editor);
+    if (!signOnly || draft === typed) return;
+    range.selectNodeContents(editor);
+    range.setStart(editor.firstChild!, 1);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+  const normalizeTyping = (data: string | null) => {
     dropTypedOverZero();
+    startTypedNumber(data);
     normalizeDraft(editor);
   };
   const completeEdit = () => {
@@ -253,9 +278,9 @@ function bindEditor(editor: HTMLElement): void {
     isComposing = true;
     noteTypingBesideZero();
   });
-  editor.addEventListener('compositionend', () => {
+  editor.addEventListener('compositionend', (event) => {
     isComposing = false;
-    normalizeTyping();
+    normalizeTyping(event.data);
   });
   refuseTextFormatting(editor);
   editor.addEventListener('beforeinput', (event) => {
@@ -277,7 +302,7 @@ function bindEditor(editor: HTMLElement): void {
   editor.addEventListener('input', (event) => {
     if (isInputOutsideComposition(event)) isComposing = false;
     normalizeEmptyContentEditable(editor, event);
-    if (!isComposing) normalizeTyping();
+    if (!isComposing) normalizeTyping((event as InputEvent).data);
   });
   editor.addEventListener('paste', (event) => {
     event.preventDefault();

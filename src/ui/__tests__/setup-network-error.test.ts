@@ -353,6 +353,20 @@ describe('setup network error messages', () => {
     expect(sessionStorage.getItem('mxqr_reconnect_target')).toBeNull();
   });
 
+  it('keeps saying the host left when the code of a reconnect is typed by hand and retried', () => {
+    sessionStorage.setItem('mxqr_reconnect_target', '482913');
+    setState('network.lastJoinCode', '482913');
+
+    bus.emit('network:error', Object.assign(new Error('x'), { type: 'peer-unavailable' }));
+    setState('network.isConnecting', true);
+    bus.emit('network:error', Object.assign(new Error('x'), { type: 'peer-unavailable' }));
+
+    expect(vi.mocked(restoreGuestJoinControlsAfterFailure).mock.calls).toEqual([
+      ['error.host_left', false, false],
+      ['error.host_left', false, false],
+    ]);
+  });
+
   it('never asks to check a code on the invite screen, on Start or on Retry', () => {
     vi.mocked(getPendingAutoJoinCode).mockReturnValue('482913');
     try {

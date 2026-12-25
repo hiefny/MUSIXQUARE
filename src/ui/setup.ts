@@ -642,8 +642,10 @@ export function initSetup(): void {
       if (isJoinedRoom) forgetJoinedRoom();
       let isKnownRoom = isJoinedRoom || (!!joinCode && joinCode === getPendingAutoJoinCode());
       try {
-        isKnownRoom ||= !!joinCode && joinCode === sessionStorage.getItem(RECONNECT_TARGET_KEY);
-        sessionStorage.removeItem(RECONNECT_TARGET_KEY);
+        // The mark stays while its own room is tried, so every retry says the same.
+        if (joinCode && joinCode === sessionStorage.getItem(RECONNECT_TARGET_KEY)) {
+          isKnownRoom = true;
+        } else sessionStorage.removeItem(RECONNECT_TARGET_KEY);
       } catch {
         /* noop */
       }

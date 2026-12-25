@@ -74,6 +74,7 @@ import {
   PREV_TRACK_RESTART_THRESHOLD_SEC,
   BROADCAST_SYNC_MIN_INTERVAL_MS,
   IMMEDIATE_ACTION_COOLDOWN_MS,
+  SCRIPT_LOAD_TIMEOUT_MS,
   YOUTUBE_PRIME_VIDEO_ID,
   YOUTUBE_FRESH_START_MAX_SEC,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_SEC,
@@ -93,6 +94,9 @@ import {
   configureYouTubePlayerRuntimeHooks,
   type PendingAutoSyncOptions,
 } from './player-runtime-bridge.ts';
+
+/** How often a pending autoplay intent asks whether its video is ready. */
+const PENDING_AUTO_SYNC_POLL_MS = 50;
 
 // YouTube rendezvous-autoplay intent: set by any caller that loaded a track
 // with autoplay=false but wants playback to start once the player (or its
@@ -180,14 +184,16 @@ function pollPendingAutoSyncReady(generation: number, attempt = 0): void {
         }
       }
 
-      // Playlist scraping can legitimately take about 4.5 seconds. Keep a
-      // bounded identity-aware watchdog so a synchronous/missed CUED event
-      // cannot strand the next track, while stale B→C events can never consume
-      // C's intent.
-      if (attempt < 160) pollPendingAutoSyncReady(generation, attempt + 1);
+      // A slow load may use its whole time limit, so the intent lasts as long:
+      // a video that gets ready just in time still starts, and a load that
+      // fails ends the intent itself. Keep a bounded identity-aware watchdog so
+      // a synchronous/missed CUED event cannot strand the next track, while
+      // stale B→C events can never consume C's intent.
+      if (attempt < SCRIPT_LOAD_TIMEOUT_MS / PENDING_AUTO_SYNC_POLL_MS)
+        pollPendingAutoSyncReady(generation, attempt + 1);
       else clearPendingAutoSync();
     },
-    50,
+    PENDING_AUTO_SYNC_POLL_MS,
   );
 }
 
@@ -4344,7 +4350,6 @@ configureYouTubePlayerRuntimeHooks({
   cancelPendingAutoSync: cancelYtAutoSync,
   consumePendingAutoSyncOnReady: consumePendingAutoSyncOnReadyOwned,
   isYouTubeAutoSyncPending: isYouTubeAutoSyncPendingOwned,
-  setPendingAutoSyncOnReady,
 });
 
 // The start owners' live queries, which the start ledger calls each time it

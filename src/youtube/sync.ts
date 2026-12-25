@@ -927,6 +927,24 @@ function deferManualRendezvousUntilReady(
   setManagedTimer('yt-manual-rendezvous-retry', runPendingManualRendezvous, retryAfterMs);
 }
 
+/**
+ * The Sync press of a guest whose YouTube load failed: `load` gets the video
+ * the host's last heartbeat named, and the guest then joins the host's
+ * position as after a host Sync press. False when no recent heartbeat shows
+ * that the host still plays the guest's current track.
+ */
+export function rejoinHostYouTube(load: (videoId: string, subIndex: number) => void): boolean {
+  const snapshot = _rt.lastHostSnapshot;
+  if (!snapshot?._videoId || getHostNow() - snapshot.hostClockAt > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS) {
+    return false;
+  }
+  load(snapshot._videoId, Math.max(0, snapshot._subIndex ?? 0));
+  // The load's teardown forgot the heartbeat it was started from.
+  _rt.lastHostSnapshot ??= snapshot;
+  deferManualRendezvousUntilReady('load-again');
+  return true;
+}
+
 // Self-started re-alignment helpers (fallback follow-up, small-drift realign).
 /**
  * A newly admitted precision attempt re-anchors this guest: it fulfils or
@@ -2759,6 +2777,9 @@ function handleYouTubeStop(data: Record<string, unknown>, conn?: DataConnection)
   if (data.queueItemId !== getState('player.currentTrackMeta')?.queueItemId) return;
 
   _rt.autoSyncUntil = 0;
+  // A guest that is not in YouTube mode skips the teardown below that forgets
+  // it, and its Sync press must not load a track the host has stopped.
+  _rt.lastHostSnapshot = null;
   clearPendingManualRendezvous();
   clearRendezvousFollowUp();
   _rt.smallDriftStreak = null;

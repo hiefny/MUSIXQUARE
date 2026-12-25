@@ -71,7 +71,9 @@ const platform = vi.hoisted(() => ({ android: false, systemAudioCapture: false }
 const youtubePrimer = vi.hoisted(() => ({
   prime: vi.fn((_options?: { retryPending?: boolean }) => false),
   wait: vi.fn(async () => true),
+  preload: vi.fn(),
 }));
+const retryGuestYouTubeLoad = vi.hoisted(() => vi.fn(() => false));
 
 const proPlaybackRuntime = vi.hoisted(() => ({
   reconcile: vi.fn<() => Promise<boolean>>(),
@@ -120,7 +122,13 @@ vi.mock('../../youtube/zero-start.ts', () => ({
   isYouTubeZeroStartInFlight: vi.fn(() => zeroStartFacade.inFlight),
 }));
 
+vi.mock('../../youtube/handlers.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../youtube/handlers.ts')>()),
+  retryGuestYouTubeLoad,
+}));
+
 vi.mock('../../youtube/iframe.ts', () => ({
+  preloadYouTubeApi: youtubePrimer.preload,
   primeYouTubePlayer: youtubePrimer.prime,
   waitForPendingYouTubePrimeBounce: youtubePrimer.wait,
 }));
@@ -1349,6 +1357,17 @@ describe('YouTube popup initial focus', () => {
     // The real modal stack can focus the editable before the delayed fallback.
     expect(document.activeElement).toBe(elements.input);
   }
+
+  it('fetches the YouTube player code once the YouTube window opens, not before', () => {
+    const elements = setup();
+    elements.opener.click();
+    vi.advanceTimersByTime(0);
+    expect(youtubePrimer.preload).not.toHaveBeenCalled();
+    elements.youtube.click();
+    vi.advanceTimersByTime(0);
+    expect(elements.overlay.classList.contains('active')).toBe(true);
+    expect(youtubePrimer.preload).toHaveBeenCalledOnce();
+  });
 
   it('preserves Tab navigation when the delayed initial focus becomes due', () => {
     const elements = setup();
@@ -2657,6 +2676,23 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(mediaBtn?.getAttribute('data-i18n-aria-label')).toBe('player.play_media');
     expect(mediaBtn?.getAttribute('aria-label')).toBe(t('player.play_media'));
     expect(mediaBtn?.classList.contains('sys-audio-guest')).toBe(false);
+  });
+
+  it('loads the YouTube track again when a guest without media presses Sync', () => {
+    renderPlaybackControls();
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host'));
+    initPlayerControls();
+    const sync = document.getElementById('btn-sync')!;
+
+    sync.click();
+    expect(showToast).toHaveBeenCalledWith(t('toast.sync_not_ready'));
+
+    vi.mocked(showToast).mockClear();
+    retryGuestYouTubeLoad.mockReturnValueOnce(true);
+    sync.click();
+    expect(retryGuestYouTubeLoad).toHaveBeenCalledTimes(2);
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it('removes the stop-sharing label when PRO system-audio ownership moves away', () => {

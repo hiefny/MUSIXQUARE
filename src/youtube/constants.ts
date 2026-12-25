@@ -39,7 +39,7 @@ export const HEARTBEAT_INTERVAL_MS = 3000;
  *  (manual syncs, future additions) emit the event rapidly. */
 export const BROADCAST_SYNC_MIN_INTERVAL_MS = 500;
 
-/** UI poll interval (updateYouTubeUI — seekbar, title, crash detection).
+/** UI poll interval (updateYouTubeUI — seekbar, title).
  *  A hidden, idle player drops to iframe.ts's UI_LOOP_IDLE_INTERVAL_MS. */
 export const UI_LOOP_INTERVAL_MS = 500;
 
@@ -324,9 +324,9 @@ export const YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS = 1500;
  *  won't false-trigger. Ads are PLAYING-state so they never reach here. */
 export const UNAVAILABLE_STUCK_THRESHOLD_MS = 18000;
 
-// The crash-detection window and the hidden idle UI cadence are module-private
-// in iframe.ts, beside the loop that uses them, and the title-crawl waits in
-// search.ts: an export here costs the eager bundle even once it is inlined.
+// The hidden idle UI cadence is module-private in iframe.ts, beside the loop
+// that uses it, and the title-crawl waits in search.ts: an export here costs
+// the eager bundle even once it is inlined.
 
 /** YouTube API script load timeout — guards against infinite "loading..." UI. */
 export const SCRIPT_LOAD_TIMEOUT_MS = 15000;

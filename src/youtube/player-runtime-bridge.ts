@@ -14,14 +14,12 @@ interface YouTubePlayerRuntimeHooks {
   cancelPendingAutoSync(): void;
   consumePendingAutoSyncOnReady(): PendingAutoSyncOptions | null;
   isYouTubeAutoSyncPending(): boolean;
-  setPendingAutoSyncOnReady(active: boolean, options?: PendingAutoSyncOptions | null): void;
 }
 
 const unavailableHooks: YouTubePlayerRuntimeHooks = {
   cancelPendingAutoSync: () => undefined,
   consumePendingAutoSyncOnReady: () => null,
   isYouTubeAutoSyncPending: () => false,
-  setPendingAutoSyncOnReady: () => undefined,
 };
 
 let runtimeHooks = unavailableHooks;
@@ -54,11 +52,4 @@ export function consumePendingAutoSyncOnReadyFromIframe(): PendingAutoSyncOption
  */
 export function isYouTubeAutoSyncPending(): boolean {
   return runtimeHooks.isYouTubeAutoSyncPending();
-}
-
-export function setPendingAutoSyncOnReadyFromIframe(
-  active: boolean,
-  options: PendingAutoSyncOptions | null = null,
-): void {
-  runtimeHooks.setPendingAutoSyncOnReady(active, options);
 }

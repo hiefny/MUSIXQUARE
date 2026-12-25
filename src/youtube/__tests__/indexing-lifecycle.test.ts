@@ -333,6 +333,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true); // Retention path used by the persistent iOS iframe.
     setPlaybackFilePlaying();
     setState('network.appRole', 'host');
@@ -361,6 +362,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true);
     setPlaybackFilePlaying();
     setState('network.appRole', 'guest');
@@ -382,6 +384,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true);
     setPlaybackFilePlaying();
     setState('network.appRole', 'host');
@@ -412,6 +415,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true);
     setPlaybackFilePlaying();
     setState('network.appRole', 'host');

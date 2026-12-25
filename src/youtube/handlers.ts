@@ -17,6 +17,7 @@ import { YOUTUBE_FRESH_START_MAX_SEC } from './constants.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from './iframe.ts';
 import { toCanonicalYouTubeTime } from './local-offset.ts';
 import { isStandardHostManualOffsetTransactionPending } from './standard-host-manual-offset-gate.ts';
+import { rejoinHostYouTube } from './sync.ts';
 import { cancelIncomingFileTransfer } from '../storage/transfer-receive.ts';
 import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
@@ -188,6 +189,23 @@ export function handleYouTubePlay(data: Record<string, unknown>, conn?: DataConn
   if (playlistItem.playlistId) {
     bus.emit('youtube:populate-sub-items', playlistItem.playlistId, queueItemId);
   }
+}
+
+/**
+ * Load the room's YouTube track again on a guest whose load failed, as if the
+ * host had just started it. True when a load began: the guest plays nothing,
+ * its current track is a YouTube one and the host still plays it.
+ */
+export function retryGuestYouTubeLoad(): boolean {
+  const hostConn = getState('network.hostConn');
+  const item = getQueueItemById(getCurrentQueueItemId());
+  if (!hostConn?.open || getState('playback.mode') || item?.type !== 'youtube') return false;
+  return rejoinHostYouTube((videoId, subIndex) =>
+    handleYouTubePlay(
+      { videoId, playlistId: item.playlistId, queueItemId: item.queueItemId, subIndex },
+      hostConn,
+    ),
+  );
 }
 
 /**

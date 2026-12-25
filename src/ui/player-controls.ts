@@ -53,7 +53,12 @@ import {
   getYouTubeInputIntent,
   setYouTubePrimaryButton,
 } from '../youtube/search.ts';
-import { primeYouTubePlayer, waitForPendingYouTubePrimeBounce } from '../youtube/iframe.ts';
+import { retryGuestYouTubeLoad } from '../youtube/handlers.ts';
+import {
+  preloadYouTubeApi,
+  primeYouTubePlayer,
+  waitForPendingYouTubePrimeBounce,
+} from '../youtube/iframe.ts';
 import { YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS } from '../youtube/constants.ts';
 import { getYouTubePlayer, isYtLoadInProgress } from '../youtube/_state.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
@@ -796,6 +801,8 @@ function openYouTubePopup(returnFocus?: HTMLElement | null): void {
   // eager primer was not ready for the setup tap (or its first bounce timed
   // out), retry it here before the user spends time entering a URL.
   primeYouTubePlayer();
+  // Opening this window is the first sign that a video will follow.
+  preloadYouTubeApi();
   animateTransition(() => {
     const overlay = getUiElement('youtube-url-overlay');
     if (overlay) {
@@ -1084,6 +1091,8 @@ function handleMainSyncBtn(): void {
   const unavailableReason = getMainSyncUnavailableReason();
   if (unavailableReason) {
     closeManualSyncOverlay();
+    // A guest whose YouTube load failed has nothing left to wait for.
+    if (unavailableReason === 'not-ready' && retryGuestYouTubeLoad()) return;
     showToast(getMainSyncUnavailableMessage(unavailableReason));
     return;
   }

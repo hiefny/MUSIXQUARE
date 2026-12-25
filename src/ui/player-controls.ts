@@ -1179,7 +1179,9 @@ function installAndroidRangeScrollFix(signal: AbortSignal): void {
   try {
     const locks = new Map<HTMLElement, { count: number; overflowY: string }>();
     const options = { passive: true, signal };
-    document.querySelectorAll('input[type="range"]').forEach((range) => {
+    // Horizontal sliders let a vertical swipe scroll; only the equalizer bands
+    // are dragged along the scroll direction.
+    document.querySelectorAll('input[type="range"].eq-slider').forEach((range) => {
       const scrollParent = range.closest('.tab-content') as HTMLElement | null;
       if (!scrollParent) return;
 
@@ -1784,7 +1786,7 @@ export function initPlayerControls(): void {
   syncVolumeSlider();
   syncVolumeAuthorityUI();
 
-  // Prevent range drags from scrolling the containing tab on Android.
+  // Keep vertical band drags from scrolling the containing tab on Android.
   installAndroidRangeScrollFix(domSignal);
 
   // Volume sync

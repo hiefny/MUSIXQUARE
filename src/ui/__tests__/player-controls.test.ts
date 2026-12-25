@@ -679,6 +679,14 @@ describe('Android range scroll ownership', () => {
     expect(parent.style.overflowY).toBe('auto');
   });
 
+  it('leaves the page free to scroll under a horizontal slider', () => {
+    const { parent } = openActualEqualizer();
+    const cutoff = parent.querySelector<HTMLElement>('#cutoff-slider')!;
+    const a = touch(1, cutoff);
+    dispatchTouch(cutoff, 'touchstart', [a], [a]);
+    expect(parent.style.overflowY).toBe('auto');
+  });
+
   it('restores the original parent style for a single completed touch', () => {
     const { first, parent } = openActualEqualizer();
     const a = touch(1, first);

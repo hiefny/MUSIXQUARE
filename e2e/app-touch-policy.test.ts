@@ -262,7 +262,8 @@ test('nested playlist and chat keep scrolling while range and drag surfaces keep
   const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
   try {
     const volume = page.locator('#volume-slider');
-    await expect(volume).toHaveCSS('touch-action', 'none');
+    await expect(volume).toHaveCSS('touch-action', 'pan-y');
+    await expect(page.locator('#eq-slider-0')).toHaveCSS('touch-action', 'none');
     if (cdp) {
       const before = Number(await volume.inputValue());
       const box = await volume.boundingBox();
@@ -275,6 +276,16 @@ test('nested playlist and chat keep scrolling while range and drag surfaces keep
       );
       await expect.poll(async () => Number(await volume.inputValue())).toBeLessThan(before - 20);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+      // A swipe up that only starts on the slider belongs to the page.
+      const settled = await volume.inputValue();
+      await touchStroke(
+        page,
+        cdp,
+        { x: box.x + box.width * 0.85, y: box.y + box.height / 2 },
+        { x: box.x + box.width * 0.85, y: box.y + box.height / 2 - 120 },
+      );
+      await expect(volume).toHaveValue(settled);
     }
 
     await page.locator('.nav-item[data-tab="playlist"]').tap();

@@ -17,10 +17,11 @@ import {
   onWindowBack,
   startOverlayExit,
   syncOverlayState,
+  syncScrollTabStop,
   trackOverlayExit,
 } from './dom.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
-import { destroyCustomScrollbar, initCustomScrollbar } from './custom-scrollbar.ts';
+import { isKeyboardNavigation } from './hover-pointer.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import { createSelectionCheckSvg } from './selection-mark.ts';
 
@@ -658,19 +659,23 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     // closing dialog keeps its tone and the removal runs no transition.
     afterExit.push(() => okBtn.classList.remove('dialog-danger'));
   }
-  const reading = o.contentLayout === 'reading' && !inputCfg && !choice;
+  // Without a field, the copy is what scrolls on a short screen, and every
+  // opening starts at the title and the first line (css/style.css).
+  const copyScrolls = !inputCfg && !choice;
+  const reading = o.contentLayout === 'reading' && copyScrolls;
+  if (copyScrolls) {
+    overlay.classList.add('dialog-copy-scroll');
+    msgEl.scrollTop = 0;
+    if (dialogPanel) dialogPanel.scrollTop = 0;
+    // A closed dialog takes no Tab stop, though its copy is still on screen.
+    cleanup.push(() => msgEl.removeAttribute('tabindex'));
+    afterExit.push(() => overlay.classList.remove('dialog-copy-scroll'));
+  }
   if (reading) {
     overlay.classList.add('dialog-reading');
     msgEl.dir = 'auto';
     msgEl.tabIndex = 0;
-    msgEl.scrollTop = 0;
-    if (dialogPanel) dialogPanel.scrollTop = 0;
-    initCustomScrollbar(msgEl);
-    bus.emit('ui:scrollbar-reveal', msgEl);
-    // A closed dialog takes no Tab stop, though its copy is still on screen.
-    cleanup.push(() => msgEl.removeAttribute('tabindex'));
     afterExit.push(() => {
-      destroyCustomScrollbar(msgEl);
       overlay.classList.remove('dialog-reading');
       msgEl.removeAttribute('dir');
     });
@@ -1051,8 +1056,10 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       const pageTarget =
         choicePageShown && choice
           ? choice.focusTarget()
-          : reading
-            ? msgEl
+          : copyScrolls
+            ? reading || syncScrollTabStop(msgEl)
+              ? msgEl
+              : null
             : ((_dialogInputFocusTarget || _dialogInput) as HTMLElement | null);
       const focusables = [pageTarget, ...actionButtons].filter(
         (x): x is HTMLElement => x != null && x.offsetParent !== null,
@@ -1111,7 +1118,9 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         } else {
           const pick =
             defaultFocus === 'secondary' && hasSecondary && secondaryBtn ? secondaryBtn : okBtn;
-          (pick || okBtn)!.focus();
+          // Where even the actions do not fit, the dialog still opens at its
+          // title. A person navigating by keyboard sees the button Enter presses.
+          (pick || okBtn)!.focus({ preventScroll: !isKeyboardNavigation() });
         }
       } catch {
         /* ignore */

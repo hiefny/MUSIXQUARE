@@ -844,34 +844,94 @@ describe('Dialog System', () => {
     });
   });
 
-  describe('reading layout', () => {
-    const resizeObservers: Array<{ disconnect: ReturnType<typeof vi.fn> }> = [];
+  describe('short screens', () => {
+    const overlay = () => document.getElementById('dialog-overlay')!;
+    const message = () => document.getElementById('dialog-message')!;
+    const ok = () => document.getElementById('btn-dialog-ok')!;
+    const overflowMessage = () => {
+      Object.defineProperty(message(), 'scrollHeight', { value: 200, configurable: true });
+      Object.defineProperty(message(), 'clientHeight', { value: 60, configurable: true });
+      Object.defineProperty(message(), 'offsetParent', { value: overlay(), configurable: true });
+    };
+    const pressTab = () => {
+      const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      window.dispatchEvent(event);
+    };
 
-    beforeEach(() => {
-      resizeObservers.length = 0;
-      // Exercise the real scrollbar lifecycle; jsdom only needs its absent
-      // layout-observer/media APIs supplied, not a fake scrollbar implementation.
-      vi.stubGlobal(
-        'ResizeObserver',
-        class {
-          observe = vi.fn();
-          unobserve = vi.fn();
-          disconnect = vi.fn();
-          constructor() {
-            resizeObservers.push(this);
-          }
-        },
+    afterEach(async () => {
+      const { closeDialog } = await import('../dialog.ts');
+      document.documentElement.removeAttribute('data-keyboard-navigation');
+      closeDialog();
+      vi.advanceTimersByTime(20);
+    });
+
+    it('marks the shared messages for the custom scrollbar', () => {
+      const parsed = new DOMParser().parseFromString(INDEX_SOURCE, 'text/html');
+      for (const id of ['dialog-message', 'signaling-recovery-message']) {
+        const text = parsed.getElementById(id)!;
+        expect(text.hasAttribute('data-custom-scroll'), id).toBe(true);
+        expect(text.hasAttribute('data-custom-scroll-contained'), id).toBe(true);
+      }
+      expect(STYLE_SOURCE).toMatch(
+        /#dialog-overlay\.dialog-copy-scroll \.dialog-message,\s*#signaling-recovery-overlay \.dialog-message \{\s*flex-shrink: 1;[^}]*overflow-y: auto;/,
       );
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        dispatchEvent: vi.fn(() => false),
-      }));
+    });
+
+    it('scrolls the copy, not the title and actions, unless there is a field', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const notice = showDialog({ title: 'Notice', message: 'Long copy' });
+      vi.advanceTimersByTime(10);
+      expect(overlay().classList.contains('dialog-copy-scroll')).toBe(true);
+      closeDialog('ok');
+      await notice;
+      vi.advanceTimersByTime(10);
+
+      const field = showDialog({ title: 'Name', inputField: {} });
+      vi.advanceTimersByTime(10);
+      expect(overlay().classList.contains('show')).toBe(true);
+      expect(overlay().classList.contains('dialog-copy-scroll')).toBe(false);
+      closeDialog('ok');
+      await field;
+    });
+
+    it.each([
+      { navigation: 'off', preventScroll: true },
+      { navigation: 'on', preventScroll: false },
+    ])(
+      'opens at its title unless a keyboard person needs the button in view ($navigation)',
+      async ({ navigation, preventScroll }) => {
+        const { showDialog, closeDialog } = await import('../dialog.ts');
+        document.documentElement.setAttribute('data-keyboard-navigation', navigation);
+        const focus = vi.spyOn(ok(), 'focus');
+        message().scrollTop = 40;
+        const promise = showDialog({ title: 'Notice', message: 'Long copy' });
+        vi.advanceTimersByTime(10);
+        expect(message().scrollTop).toBe(0);
+        expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll });
+        closeDialog('ok');
+        await promise;
+      },
+    );
+
+    it('gives overflowing copy a Tab stop while the dialog is open', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const short = showDialog({ title: 'Notice', message: 'Short copy' });
+      vi.advanceTimersByTime(10);
+      pressTab();
+      expect(document.activeElement).toBe(ok());
+      expect(message().hasAttribute('tabindex')).toBe(false);
+
+      overflowMessage();
+      pressTab();
+      expect(document.activeElement).toBe(message());
+      closeDialog('ok');
+      await short;
+      expect(message().hasAttribute('tabindex')).toBe(false);
+    });
+  });
+
+  describe('reading layout', () => {
+    beforeEach(() => {
       const overlay = document.getElementById('dialog-overlay')!;
       const panel = document.createElement('div');
       panel.setAttribute('role', 'dialog');
@@ -888,7 +948,6 @@ describe('Dialog System', () => {
       const { closeDialog } = await import('../dialog.ts');
       closeDialog();
       vi.advanceTimersByTime(20);
-      vi.unstubAllGlobals();
     });
 
     it('keeps RTL and HTML-looking notice text literal and focuses its reading surface', async () => {
@@ -915,7 +974,6 @@ describe('Dialog System', () => {
         expect(panel.getAttribute('aria-describedby')).toBe(message.id);
         expect(overlay.classList.contains('dialog-reading')).toBe(true);
         expect(document.activeElement).toBe(message);
-        expect(panel.querySelectorAll('.cscroll-track')).toHaveLength(1);
       } finally {
         closeDialog('ok');
         await promise;
@@ -923,10 +981,9 @@ describe('Dialog System', () => {
     });
 
     it.each(['close', 'abort'] as const)(
-      'removes reading state and scrollbar on %s before opening a queued ordinary dialog',
+      'removes reading state on %s before opening a queued ordinary dialog',
       async (action) => {
         const { showDialog, closeDialog } = await import('../dialog.ts');
-        const { bus } = await import('../../core/events.ts');
         const overlay = document.getElementById('dialog-overlay')!;
         const message = document.getElementById('dialog-message')!;
         const controller = new AbortController();
@@ -937,8 +994,7 @@ describe('Dialog System', () => {
         });
         const ordinary = showDialog({ title: 'Plain dialog', message: 'Plain text' });
         vi.advanceTimersByTime(10);
-        expect(overlay.querySelectorAll('.cscroll-track')).toHaveLength(1);
-        expect(resizeObservers).toHaveLength(1);
+        expect(overlay.classList.contains('dialog-reading')).toBe(true);
         if (action === 'abort') controller.abort();
         else closeDialog('close');
         await expect(reading).resolves.toEqual({
@@ -947,18 +1003,13 @@ describe('Dialog System', () => {
         expect(overlay.classList.contains('dialog-reading')).toBe(false);
         expect(message.hasAttribute('tabindex')).toBe(false);
         expect(message.hasAttribute('dir')).toBe(false);
-        expect(overlay.querySelector('.cscroll-track')).toBeNull();
-        expect(resizeObservers[0]!.disconnect).toHaveBeenCalledTimes(1);
         try {
-          vi.advanceTimersByTime(20);
-          bus.emit('ui:scrollbar-reveal', message);
           vi.advanceTimersByTime(20);
           expect(document.getElementById('dialog-title')?.textContent).toBe('Plain dialog');
           expect(message.textContent).toBe('Plain text');
           expect(overlay.classList.contains('dialog-reading')).toBe(false);
           expect(message.hasAttribute('tabindex')).toBe(false);
           expect(message.hasAttribute('dir')).toBe(false);
-          expect(overlay.querySelector('.cscroll-track')).toBeNull();
           expect(document.activeElement).toBe(document.getElementById('btn-dialog-ok'));
         } finally {
           closeDialog('ok');
@@ -1008,7 +1059,6 @@ describe('Dialog System', () => {
         await expect(promise).resolves.toEqual({ action: 'back' });
         expect(document.activeElement).toBe(launcher);
         expect(overlay.classList.contains('show')).toBe(false);
-        expect(overlay.querySelector('.cscroll-track')).toBeNull();
         expect(key('Tab').defaultPrevented).toBe(false);
         vi.advanceTimersByTime(20);
         expect(document.activeElement).toBe(launcher);
@@ -1763,15 +1813,23 @@ describe('Dialog System', () => {
       );
     });
 
+    it('places a stepped dialog at once with reduced motion', () => {
+      // The app-wide rule gives every property a 0.01ms transition there, and
+      // dialog.ts would read the old place of the panel it just moved.
+      expect(STYLE_SOURCE).toMatch(
+        /@media \(prefers-reduced-motion: reduce\) \{(?:(?!\n {2}\}\n)[\s\S])*#dialog-overlay\.dialog-stepped \.dialog \{\s*transition: none;/,
+      );
+    });
+
     it('gives a stepped dialog the short-height spacing on landscape phones', () => {
       const start = STYLE_SOURCE.indexOf(
-        '@media (max-height: 480px) {\n    #dialog-overlay.dialog-stepped {',
+        '@media (max-height: 480px) {\n    #dialog-overlay,\n    #signaling-recovery-overlay {',
       );
       expect(start).toBeGreaterThan(-1);
       const media = STYLE_SOURCE.slice(start, STYLE_SOURCE.indexOf('\n  }\n', start));
       // Keep the compact spacing request here; e2e/safe-area-layout.test.ts
       // checks how the shared overlay's safe-area bound fits the actual viewport.
-      expect(media).toMatch(/#dialog-overlay\.dialog-stepped \{\s*--dialog-edge-gap: 12px;/);
+      expect(media).toMatch(/#signaling-recovery-overlay \{\s*--dialog-edge-gap: 12px;/);
       expect(media).toContain('max-height: var(--dialog-available-height)');
       expect(media).toMatch(/\.dialog-choice-surface \{\s*padding-block: 11px;/);
       expect(media).toMatch(/\.dialog-actions > button \{\s*min-height: 48px;/);
@@ -2246,7 +2304,7 @@ describe('exit', () => {
     expect(overlay().classList.contains('dialog-with-link')).toBe(true);
     expect(link().hidden).toBe(false);
     expect(message().getAttribute('dir')).toBe('auto');
-    expect(panel().querySelectorAll('.cscroll-track')).toHaveLength(1);
+    expect(overlay().classList.contains('dialog-copy-scroll')).toBe(true);
 
     endExit();
     expect(closing()).toBe(false);
@@ -2255,7 +2313,7 @@ describe('exit', () => {
     expect(overlay().classList.contains('dialog-with-link')).toBe(false);
     expect(link().hidden).toBe(true);
     expect(message().hasAttribute('dir')).toBe(false);
-    expect(panel().querySelector('.cscroll-track')).toBeNull();
+    expect(overlay().classList.contains('dialog-copy-scroll')).toBe(false);
   });
 
   it('leaves a stepped dialog on its choice page and returns the choice', async () => {

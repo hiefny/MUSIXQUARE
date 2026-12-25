@@ -81,9 +81,21 @@ const SHORT_SCREEN_COMPRESSIONS: ReadonlyArray<{
   },
   {
     condition: '@media (max-height: 480px)',
-    element: '#dialog-overlay.dialog-stepped .dialog-actions > button',
+    element: ':is(#dialog-overlay, #signaling-recovery-overlay) .dialog-actions > button',
     declaration: 'min-height: 48px',
-    reason: 'Stepped dialog: both choices usually fit without scrolling (runtime class).',
+    reason: 'Shared dialogs: copy and actions, or both choices, usually fit without scrolling.',
+  },
+  {
+    condition: SHORT_SCREEN,
+    element: '#signaling-recovery-overlay .dialog-actions',
+    declaration: 'gap: 6px',
+    reason: "Shared dialogs without a field: the account dialog's gap, for the same reason.",
+  },
+  {
+    condition: SHORT_SCREEN,
+    element: '#signaling-recovery-overlay .dialog-actions > button',
+    declaration: 'min-height: 44px',
+    reason: "Shared dialogs without a field: the account dialog's pills.",
   },
   {
     condition: '@media (max-height: 480px)',

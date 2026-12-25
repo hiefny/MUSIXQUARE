@@ -38,6 +38,17 @@ export function cycleFocusWithin(
   focusable[nextIndex]?.focus({ preventScroll: true });
 }
 
+/**
+ * Text that scrolls takes a Tab stop while it overflows, so a person without
+ * a pointer can scroll it with the arrow keys. Returns whether it has one.
+ */
+export function syncScrollTabStop(text: HTMLElement): boolean {
+  const scrolls = text.scrollHeight > text.clientHeight + 1;
+  if (scrolls) text.tabIndex = 0;
+  else text.removeAttribute('tabindex');
+  return scrolls;
+}
+
 // ─── Batch View Transition ───────────────────────────────────────
 // animateTransition() is the app's only caller of startViewTransition(), and
 // it runs one native view transition at a time. Calls made in one task share

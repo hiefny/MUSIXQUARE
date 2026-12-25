@@ -6807,6 +6807,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: keep-all;
   }
 
+  /* A dialog without a field keeps its title and actions in view: where the
+     screen is too short for all of it, only the copy gives up height, and the
+     custom scrollbar beside it shows that there is more. Its margins are the
+     shared message padding, so nothing moves where the dialog fits. */
+  #dialog-overlay.dialog-copy-scroll .dialog-message,
+  #signaling-recovery-overlay .dialog-message {
+    flex-shrink: 1;
+    min-height: 1.58em;
+    margin: 8px 24px 24px;
+    padding: 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+
   /* Full notices use the normal dialog surface/motion, with copy scrolling
      inside the straight edges so its scrollbar never meets the rounded corners. */
   #dialog-overlay.dialog-reading .dialog-message {
@@ -7164,11 +7179,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: block;
   }
 
-  /* Short landscape phones: a stepped dialog takes the short-height spacing
-     the account dialog uses, so both choices usually fit without scrolling.
-     Both pages share it, so the title keeps its offset inside the panel. */
+  /* Short landscape phones: the shared dialogs take the short-height spacing
+     the account dialog uses, so their copy and actions, or both choices of a
+     stepped dialog, usually fit without scrolling. Both pages of a stepped
+     dialog share it, so the title keeps its offset inside the panel. */
   @media (max-height: 480px) {
-    #dialog-overlay.dialog-stepped {
+    #dialog-overlay,
+    #signaling-recovery-overlay {
       --dialog-edge-gap: 12px;
     }
 
@@ -7176,12 +7193,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       max-height: var(--dialog-available-height);
     }
 
-    #dialog-overlay.dialog-stepped .dialog-header {
+    #dialog-overlay .dialog-header,
+    #signaling-recovery-overlay .dialog-header {
       padding-block-start: 22px;
     }
 
-    #dialog-overlay.dialog-stepped .dialog-message {
+    #dialog-overlay .dialog-message {
       padding-block-end: 16px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-message,
+    #signaling-recovery-overlay .dialog-message {
+      margin-block-end: 16px;
+      padding-block-end: 0;
     }
 
     #dialog-overlay.dialog-stepped .dialog-choice-frame {
@@ -7192,12 +7216,47 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-block: 11px;
     }
 
-    #dialog-overlay.dialog-stepped .dialog-actions {
+    #dialog-overlay .dialog-actions,
+    #signaling-recovery-overlay .dialog-actions {
       padding-block-end: 22px;
     }
 
-    #dialog-overlay.dialog-stepped .dialog-actions > button {
+    #dialog-overlay .dialog-actions > button,
+    #signaling-recovery-overlay .dialog-actions > button {
       min-height: 48px;
+    }
+
+    #dialog-overlay .dialog-link-action {
+      margin-block-end: 16px;
+    }
+  }
+
+  /* At 350px or less a dialog without a field takes the account dialog's
+     short-screen pills (44px, 6px apart; see .account-dialog-actions above). */
+  @media (max-height: 350px) {
+    #dialog-overlay.dialog-copy-scroll .dialog-header,
+    #signaling-recovery-overlay .dialog-header {
+      padding-block-start: 12px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-message,
+    #signaling-recovery-overlay .dialog-message {
+      margin-block-end: 12px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-actions,
+    #signaling-recovery-overlay .dialog-actions {
+      padding-block-end: 12px;
+      gap: 6px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-actions > button,
+    #signaling-recovery-overlay .dialog-actions > button {
+      min-height: 44px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-link-action {
+      margin-block: 4px 6px;
     }
   }
 
@@ -7212,6 +7271,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .dialog-choice-surface {
+      transition: none;
+    }
+
+    /* dialog.ts reads the panel's place right after it moves the panel. The
+       app-wide 0.01ms transition would still answer with the old place. */
+    #dialog-overlay.dialog-stepped .dialog {
       transition: none;
     }
   }
@@ -14905,7 +14970,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-top: 18px;
     }
 
-    html.keyboard-open #dialog-overlay .dialog-message {
+    html.keyboard-open #dialog-overlay:not(.dialog-copy-scroll) .dialog-message {
       padding-bottom: 12px;
     }
 

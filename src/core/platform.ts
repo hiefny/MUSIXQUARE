@@ -212,8 +212,25 @@ function roundedPositive(value: number | undefined): number {
   return Number.isFinite(value) && (value ?? 0) > 0 ? Math.round(value ?? 0) : 0;
 }
 
+/** Input types that raise no soft keyboard. A slider keeps focus after its drag. */
+const KEYBOARDLESS_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]);
+
 function hasEditableFocus(): boolean {
-  return document.activeElement?.matches('input, textarea, [contenteditable="true"]') === true;
+  const active = document.activeElement;
+  if (active instanceof HTMLInputElement) {
+    return !active.readOnly && !KEYBOARDLESS_INPUT_TYPES.has(active.type);
+  }
+  return active?.matches('textarea, [contenteditable="true"]') === true;
 }
 
 function mediaViewportLandscape(): boolean | null {
@@ -354,6 +371,26 @@ function resetKeyboardViewportTransitionState(): void {
   const root = document.documentElement;
   root.classList.remove('keyboard-open');
   root.style.setProperty('--keyboard-overlap', '0px');
+  root.style.setProperty('--keyboard-view-top', '0px');
+}
+
+/**
+ * An installed iOS app's portrait height. Its first screen can be short by the
+ * home indicator strip, so a window as wide as the screen and at most that much
+ * shorter takes the screen's height, as index.html's head preflight does for
+ * the splash. An iPad app beside another one, or in a smaller window, does not
+ * fill the screen and keeps its own height.
+ */
+function resolveIOSStandalonePortraitHeight(innerHeight: number, visualHeight: number): number {
+  const windowHeight = Math.max(innerHeight, visualHeight);
+  const screenWidth = roundedPositive(window.screen?.width);
+  const screenHeight = roundedPositive(window.screen?.height);
+  const wide = Math.max(screenWidth, screenHeight);
+  const narrow = Math.min(screenWidth, screenHeight);
+  const fillsScreen =
+    Math.abs(roundedPositive(window.innerWidth) - narrow) <= 1 &&
+    wide - innerHeight <= IOS_STANDALONE_SAFE_AREA_DELTA_MAX;
+  return fillsScreen ? Math.max(windowHeight, wide) : windowHeight;
 }
 
 function endBootSplashHold(root: HTMLElement): void {
@@ -475,6 +512,8 @@ function updateAppHeightNow(): void {
   // iOS Safari (non-PWA): JS height signals can exclude safe-area-inset
   // under viewport-fit=cover. Measure actual CSS viewport via a fixed-position probe.
   // Probe element is cached to avoid createElement/appendChild/removeChild on every resize.
+  // The probe is also the exact height a fixed window is laid out in.
+  let fixedLayoutHeight = roundedPositive(window.innerHeight);
   if (IS_IOS && !isLandscape && !isStandalone) {
     try {
       if (!_iosViewportProbe && document.body) {
@@ -485,7 +524,10 @@ function updateAppHeightNow(): void {
       }
       if (_iosViewportProbe) {
         const cssVh = _iosViewportProbe.offsetHeight;
-        if (cssVh > 0) h = Math.max(h, cssVh);
+        if (cssVh > 0) {
+          h = Math.max(h, cssVh);
+          fixedLayoutHeight = cssVh;
+        }
       }
     } catch (e) {
       log.debug('[Platform] iOS viewport probe failed:', e);
@@ -494,7 +536,8 @@ function updateAppHeightNow(): void {
 
   // ── Keyboard Detection (mobile only) ───────────────────────────
   // Detect soft keyboard from an editable focus plus visualViewport shrink.
-  // Sets keyboard-open class and --keyboard-overlap CSS variable proactively.
+  // Sets keyboard-open class and the CSS variables that place windows with a
+  // text field in the part of the screen the keyboard leaves.
   //
   // Detection is locked for ~1s right after orientationchange. Without the
   // lock, visualViewport.resize fires repeatedly during the rotation
@@ -540,10 +583,15 @@ function updateAppHeightNow(): void {
       log.debug('[Platform] Keyboard closed');
     }
 
-    // Set keyboard overlap CSS variable
-    const overlap = root.classList.contains('keyboard-open') ? Math.max(0, kbShrink) : 0;
+    // How much of the fixed layout lies above the visible part (the browser
+    // scrolls the view down to a covered field) and how much the keyboard
+    // covers below it. Where the browser shrinks the page itself, both are 0.
+    const keyboardOpen = root.classList.contains('keyboard-open');
+    const viewTop = keyboardOpen ? roundedPositive(vv.offsetTop) : 0;
+    const overlap = keyboardOpen ? Math.max(0, fixedLayoutHeight - viewTop - kbVvH) : 0;
     try {
       root.style.setProperty('--keyboard-overlap', `${overlap}px`);
+      root.style.setProperty('--keyboard-view-top', `${viewTop}px`);
     } catch (e) {
       log.debug('[Platform] --keyboard-overlap set failed:', e);
     }
@@ -557,13 +605,12 @@ function updateAppHeightNow(): void {
       (_keyboardFreezeUntil > 0 && Date.now() < _keyboardFreezeUntil));
 
   // iOS PWA signals have different safe-area behaviour by orientation.
-  // Portrait retains the historical screen-height fallback for the top inset.
+  // Portrait falls back to the screen's height while the window fills it.
   // Landscape excludes visualViewport/root.clientHeight from authority because
   // WebKit may shorten both by the home-indicator area on a cold launch.
   if (IS_IOS && isStandalone) {
     const ih = roundedPositive(window.innerHeight);
     const vvH = roundedPositive(vv?.height);
-    const scrH = roundedPositive(window.screen?.height);
     const layoutWidth = roundedPositive(window.innerWidth);
     const cssLayout = isLandscape ? measureIOSStandaloneLayoutViewport() : { width: 0, height: 0 };
     const fullH = isLandscape
@@ -575,7 +622,7 @@ function updateAppHeightNow(): void {
           cssLayoutWidth: cssLayout.width,
           cssLayoutHeight: cssLayout.height,
         })
-      : Math.max(ih, vvH, scrH);
+      : resolveIOSStandalonePortraitHeight(ih, vvH);
     if (isLandscape) root.style.removeProperty('height');
     if (fullH > 0 && !shouldFreezeAppHeight) {
       try {

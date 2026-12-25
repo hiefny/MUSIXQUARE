@@ -2933,6 +2933,29 @@ describe('Chat Module', () => {
         expect(badge().classList).not.toContain('show');
       });
 
+      it.each(['room', 'service'])(
+        'leaves newer chat in the line when a %s notice comes up from below another one',
+        async (late) => {
+          const { restoreRoomNotice } = await import('../chat-render.ts');
+          document.getElementById('chat-pinned-notice')!.innerHTML =
+            '<span id="chat-pinned-notice-label"></span><span id="chat-pinned-notice-text"></span>';
+          // The one posted later covers the other from the start.
+          bus.emit('chat:notice-message', 'MUSIXQUARE', 'maintenance tonight', 500, {
+            source: 'service',
+            id: 'A',
+          });
+          restoreRoomNotice('HOST', 'break at nine', late === 'room' ? 100 : 900);
+          receive('first');
+          receive('newest question');
+          if (late === 'room') bus.emit('chat:service-notice-withdrawn', 'A');
+          else bus.emit('chat:room-notice-withdrawn');
+          expect(document.getElementById('chat-pinned-notice-text')!.textContent).toBe(
+            late === 'room' ? 'break at nine' : 'maintenance tonight',
+          );
+          expect(preview().textContent).toBe('Minsu: newest question');
+        },
+      );
+
       it('leaves the line alone when a notice seen before comes up again', () => {
         document.getElementById('chat-pinned-notice')!.innerHTML =
           '<span id="chat-pinned-notice-label"></span><span id="chat-pinned-notice-text"></span>';

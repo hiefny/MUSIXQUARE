@@ -375,6 +375,17 @@
       bottom: max(var(--toast-rest-bottom), calc(var(--chat-composer-height, 0px) + 16px));
     }
 
+    /* Above the Done button of the language window, as css/style.css has it:
+       the rule for the composer outranks that one here. */
+    @media (max-height: 799.98px) {
+      body:has(.language-dialog-overlay.show) #toast {
+        bottom: max(
+          var(--toast-rest-bottom),
+          calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 48px))) / 2 + 124px)
+        );
+      }
+    }
+
     /* Desktop entrance animation for chat (can't use .app-entrance
        because mobile .chat-drawer has its own transform/transition
        for the slide-up drawer that conflicts) */

@@ -161,6 +161,13 @@ describe('visualizer layout contract', () => {
       ),
     );
     expect(stylesheet).toMatch(/\.language-dialog\s*\{[^}]*max-height:\s*min\(500px,/u);
+    // The wide layout has its own place for a toast, so it repeats this one.
+    expect(desktopStylesheet).toMatch(
+      new RegExp(
+        String.raw`@media \(max-height: 799\.98px\)\s*\{\s*body:has\(\.language-dialog-overlay\.show\) #toast\s*\{\s*bottom:\s*max\(\s*var\(--toast-rest-bottom\),[\s\S]*?/ 2 \+ ${actions + 8}px\)`,
+        'u',
+      ),
+    );
   });
 
   it('keeps the shared stage at least 200px high in every layout', () => {

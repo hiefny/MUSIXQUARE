@@ -588,6 +588,27 @@ describe('OS contrast accessibility styles', () => {
     expect(forcedCss).not.toMatch(/\.language-option\.active\s*\)\s*\*\s*\{/u);
   });
 
+  it('rings what stands on a Highlight fill in HighlightText', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+    const ringed = [...forcedCss.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].flatMap(
+      ([, selectorList, body]) =>
+        /outline-color:\s*HighlightText !important;/u.test(body!)
+          ? splitSelectors(selectorList!.replace(/\/\*[\s\S]*?\*\//gu, ''))
+          : [],
+    );
+    for (const place of [
+      '.chat-bubble.mine:not(.whisper) .chat-timestamp:focus-visible',
+      '.language-dialog .language-option.active:focus-visible',
+      '.yt-search-results .yt-search-result.selected:focus-visible',
+    ]) {
+      expect(
+        ringed.some((selector) => selector.replace(/\s+/gu, ' ').trim().endsWith(place)),
+        place,
+      ).toBe(true);
+    }
+  });
+
   it('keeps base-layer important colors and opacity from outranking the forced-colors rules', async () => {
     const [css, playbackCss] = await Promise.all([
       readFile('css/style.css', 'utf8'),

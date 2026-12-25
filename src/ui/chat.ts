@@ -2888,9 +2888,12 @@ export function initChat(): void {
   // Keeps drawer/unread state out of chat-render.ts (single-direction dep).
   _busScope.on('chat:message-rendered', (sender, text, isMine, kind, serviceNoticeId, late) => {
     const preview: ChatPreview = { sender, text, kind };
+    // A late notice is older than any chat this device has shown, so it takes
+    // the line only from another notice or the starter text.
+    const isShown = !late || !_messagePreview || _messagePreview.kind === 'notice';
     if (serviceNoticeId === undefined) {
       const before = _messagePreview;
-      _messagePreview = preview;
+      if (isShown) _messagePreview = preview;
       if (_serviceNotice) _serviceNotice.preview = null;
       const unread = !isMine && !late && incrementUnread();
       if (kind === 'notice') {
@@ -2907,7 +2910,7 @@ export function initChat(): void {
       const unread = !late && incrementUnread();
       _serviceNotice = {
         id: serviceNoticeId,
-        preview,
+        preview: isShown ? preview : null,
         unread,
         offMainTab: unread && !isMainTabOpen(),
       };

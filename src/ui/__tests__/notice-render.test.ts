@@ -89,7 +89,14 @@ describe('pinned notice ownership and full-text dialog', () => {
     setState('network.filterEnabled', true);
     renderer.addNoticeChatMessage('HOST', '야 시발 뭐야');
     expect(bannerText()).toBe('야 ** 뭐야');
-    expect(rendered).toHaveBeenLastCalledWith('HOST', '야 ** 뭐야', false, 'notice', undefined);
+    expect(rendered).toHaveBeenLastCalledWith(
+      'HOST',
+      '야 ** 뭐야',
+      false,
+      'notice',
+      undefined,
+      false,
+    );
     renderer.showPinnedNotice();
     expect(dialogMessage().textContent).toBe('야 ** 뭐야');
 
@@ -227,10 +234,19 @@ describe('one place for the room notice and the service notice', () => {
     expect(noticeText()).toBe('Maintenance soon');
     expect(rendered).toHaveBeenCalledOnce();
 
+    // Nobody saw it on this device yet, so it is announced once more, as late.
     renderer.clearPinnedNotice('A');
     expect(banner().hidden).toBe(false);
     expect(noticeText()).toBe('We close at eleven');
-    expect(rendered).toHaveBeenCalledOnce();
+    expect(rendered).toHaveBeenCalledTimes(2);
+    expect(rendered).toHaveBeenLastCalledWith(
+      'HOST',
+      'We close at eleven',
+      false,
+      'notice',
+      undefined,
+      true,
+    );
   });
 
   it('keeps a newer room notice when the older service notice arrives after it', () => {

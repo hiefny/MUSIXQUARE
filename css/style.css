@@ -6130,7 +6130,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      window's Done button, so the toast stands 8px above that button, over the
      list. A lower screen shows no translate link under the button, and the
      usual place is above it already. The window is up to 500px high in the
-     middle of the screen, and its button starts 116px above its bottom edge. */
+     middle of the screen, and its button starts 116px above its bottom edge.
+     css/desktop.css repeats this for the lowest wide windows. */
   @media (min-height: 420px) and (max-height: 799.98px) {
     body:has(.language-dialog-overlay.show) #toast {
       bottom: max(
@@ -10121,10 +10122,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* A message, not the starter text. On a full line the label takes at most
      three fifths and the message the rest; a short one of them leaves its room
-     to the other. */
+     to the other. The columns are written out: with repeat() Chromium keeps
+     the room the label leaves, and short messages end in an ellipsis. */
   .chat-preview-text:not([data-i18n]) {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, max-content));
+    grid-template-columns:
+      minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
+      minmax(0, max-content) minmax(0, max-content);
     align-items: baseline;
   }
 
@@ -16351,6 +16355,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: -3px !important;
   }
 
+  /* A time link in one's own message sits on a Highlight bubble. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .chat-bubble.mine:not(.whisper)
+    .chat-timestamp:focus-visible,
   :where(html:not([data-keyboard-navigation='off']))
     .language-dialog
     .language-option.active:focus-visible,

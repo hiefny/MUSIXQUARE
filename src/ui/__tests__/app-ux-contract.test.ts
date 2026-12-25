@@ -692,9 +692,12 @@ describe('app UX markup contract', () => {
   });
 
   it('leaves the message two fifths of the closed chat line', () => {
-    expect(declarationsForSelector('.chat-preview-text:not([data-i18n])').join('\n')).toContain(
-      'grid-template-columns: repeat(5, minmax(0, max-content))',
-    );
+    // Written out: with repeat() Chromium cuts a short message beside free room.
+    expect(
+      declarationsForSelector('.chat-preview-text:not([data-i18n])')
+        .join('\n')
+        .replace(/\s+/gu, ' '),
+    ).toContain(`grid-template-columns: ${Array(5).fill('minmax(0, max-content)').join(' ')}`);
     expect(declarationsForSelector('.chat-preview-label').join('\n')).toContain(
       'grid-column: 1 / span 3',
     );

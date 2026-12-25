@@ -159,10 +159,12 @@ describe('About page current UI contract', () => {
     }
   });
 
-  it('sizes the Tamil and Malayalam titles so their longest words fit at 320px', () => {
+  it('sizes the Japanese, Tamil and Malayalam titles so their longest words fit at 320px', () => {
     // Width of the longest title word in font sizes, as Chromium draws it.
     const column = 320 - 2 * 24;
     for (const [selector, longestWord] of [
+      // Seven letters that keep-all holds together, each 0.94 wide (size-adjust).
+      [':lang(ja) .lp-h1', 6.58],
       [':is(:lang(ta), :lang(ml)) .lp-h1', 6.71],
       [':lang(ta) .lp-h2', 11.88],
       [':lang(ml) .lp-h2', 11.02],
@@ -171,7 +173,8 @@ describe('About page current UI contract', () => {
     ] as const) {
       const start = editorialBaseStyles.indexOf(`\n${selector} {`);
       expect(start, selector).toBeGreaterThan(0);
-      const vw = /font-size:\s*min\(([\d.]+)vw,/u.exec(editorialBaseStyles.slice(start))![1];
+      const rule = editorialBaseStyles.slice(start, editorialBaseStyles.indexOf('}', start));
+      const vw = /font-size:\s*min\(([\d.]+)vw,/u.exec(rule)?.[1];
       expect((Number(vw) / 100) * 320 * longestWord, selector).toBeLessThanOrEqual(column);
     }
   });

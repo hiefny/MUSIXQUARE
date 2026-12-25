@@ -825,9 +825,10 @@ html:not([data-page-script], [data-landing-copy-pending]) .lp-header.is-loading:
   word-break: keep-all;
 }
 
+/* The first line is one unbroken word: below 342px it needs less than 44px. */
 :lang(ja) .lp-h1 {
   letter-spacing: 0;
-  font-size: clamp(44px, 6vw, 88px);
+  font-size: min(12.9vw, clamp(44px, 6vw, 88px));
   line-height: 1.12;
   word-break: keep-all;
   overflow-wrap: normal;

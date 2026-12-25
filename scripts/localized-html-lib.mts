@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
+import ts from 'typescript';
 
 import {
   BOOT_PREFLIGHT_SCRIPT_ATTRIBUTE,
@@ -166,6 +167,103 @@ function placeAboutRestFontSheet(document: Document, code: LanguageCode): void {
   if (restFontSheetInHead(code)) stacks.after(rest);
 }
 
+/** The address of one language's About dictionary, which the page scripts ask for too. */
+export function landingDictionaryPath(code: LanguageCode): string {
+  return `/landing-i18n/${code}.js`;
+}
+
+/**
+ * A localized copy already shows its own language, so its first section needs
+ * no wait and only its own dictionary. The English copy also serves /about,
+ * which follows the visitor: it stays hidden until its script knows the
+ * language (browser/classic-runtime/landing-i18n.ts).
+ */
+function placeAboutDictionary(document: Document, code: LanguageCode): void {
+  const firstSection = document.querySelector('[data-animate]');
+  const runtime = document.querySelector('script[src="/landing-i18n.js"]');
+  if (!firstSection || !runtime) throw new Error('About must keep its first section and copy');
+  firstSection.classList.toggle('is-visible', code !== 'en');
+  if (code === 'en') {
+    document.documentElement.setAttribute('data-landing-split', '');
+    return;
+  }
+  const dictionary = document.createElement('script');
+  dictionary.setAttribute('src', landingDictionaryPath(code));
+  runtime.before(dictionary, '\n    ');
+}
+
+/**
+ * Splits the compiled About copy (all languages in one source, which the
+ * translation tools read) into the script with English alone and one file per
+ * other language.
+ */
+export function splitLandingDictionaries(landingI18nJavaScript: string): {
+  readonly runtime: string;
+  readonly dictionaries: ReadonlyMap<LanguageCode, string>;
+} {
+  const source = ts.createSourceFile(
+    'landing-i18n.js',
+    landingI18nJavaScript,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.JS,
+  );
+  const dictionaries = new Map<LanguageCode, string>();
+  const removed: { start: number; end: number }[] = [];
+  const take = (code: string, value: ts.Expression, node: ts.Node): void => {
+    dictionaries.set(
+      code as LanguageCode,
+      `(window.__landingDictionaries ??= {})[${JSON.stringify(code)}] = ${value.getText(source)};\n`,
+    );
+    removed.push({ start: node.getStart(source), end: node.end });
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isExpressionStatement(node) && ts.isCallExpression(node.expression)) {
+      const { expression, arguments: args } = node.expression;
+      const [code, value] = args;
+      if (
+        ts.isIdentifier(expression) &&
+        expression.text === 'addLang' &&
+        code &&
+        value &&
+        ts.isStringLiteral(code)
+      ) {
+        take(code.text, value, node);
+        return;
+      }
+    }
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.name.getText(source) === 'baseDictionaries' &&
+      node.initializer &&
+      ts.isObjectLiteralExpression(node.initializer)
+    ) {
+      for (const property of node.initializer.properties) {
+        if (!ts.isPropertyAssignment(property)) continue;
+        const code = ts.isStringLiteral(property.name)
+          ? property.name.text
+          : property.name.getText();
+        if (code !== 'en') take(code, property.initializer, property);
+      }
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+
+  const expected = LANGUAGE_OPTIONS.map(({ code }) => code).filter((code) => code !== 'en');
+  const missing = expected.filter((code) => !dictionaries.has(code));
+  if (missing.length > 0 || dictionaries.size !== expected.length) {
+    throw new Error(`landing-i18n.js does not hold every About language: ${missing.join(', ')}`);
+  }
+
+  let runtime = landingI18nJavaScript;
+  for (const { start, end } of removed.sort((left, right) => right.start - left.start)) {
+    runtime = runtime.slice(0, start) + runtime.slice(end);
+  }
+  return { runtime, dictionaries };
+}
+
 function removeNonLicenseComments(document: Document): void {
   const comments: Comment[] = [];
   const walker = document.createTreeWalker(document, 128 /* NodeFilter.SHOW_COMMENT */);
@@ -252,6 +350,7 @@ export function localizeAboutDocument(document: Document, code: LanguageCode): A
   }
   preserveAboutLocaleAcrossEditorialPages(document, code);
   placeAboutRestFontSheet(document, code);
+  placeAboutDictionary(document, code);
 
   return {
     description: meta(document, 'meta[name="description"]').content,

@@ -260,6 +260,7 @@
     MXQRStaticLang?: StaticLanguageRuntime;
     __landingLang?: string;
     __landingT?: (key: string, fallback?: string) => string;
+    __landingDictionaries?: Partial<Record<LocaleCode, TranslationDictionary>>;
   } = window;
 
   function addLang(code: Exclude<LocaleCode, 'en' | 'ko'>, dict: TranslationDictionary): void {
@@ -3960,7 +3961,9 @@
   } as const satisfies Readonly<Record<LocaleCode, string>>;
 
   function isLocaleCode(value: unknown): value is LocaleCode {
-    return typeof value === 'string' && Object.prototype.hasOwnProperty.call(i18n, value);
+    return (
+      typeof value === 'string' && Object.prototype.hasOwnProperty.call(fallbackOgLocales, value)
+    );
   }
 
   function normalizeSelection(lang: unknown): LocaleCode {
@@ -4044,6 +4047,14 @@
   function contentLangFor(selection: unknown): LocaleCode {
     const selected = normalizeSelection(selection);
     return i18n[selected] ? selected : 'en';
+  }
+
+  // The build keeps only English in this file and writes every other language
+  // to /landing-i18n/<code>.js (splitLandingDictionaries in
+  // scripts/localized-html-lib.mts); a localized page links its own before
+  // this script.
+  function takeLoadedDictionaries(): void {
+    Object.assign(i18n, landingWindow.__landingDictionaries);
   }
 
   function dictionaryFor(lang: LocaleCode): TranslationDictionary {
@@ -4158,6 +4169,42 @@
     if (staticLang) staticLang.update(selected);
   }
 
+  /** The first section stays hidden until its copy is in the visitor's language. */
+  function revealFirstSection(): void {
+    document.querySelector('[data-animate]')?.classList.add('is-visible');
+  }
+
+  function showLang(selection: unknown): void {
+    const lang = normalizeSelection(selection);
+    if (!i18n[lang]) {
+      loadDictionary(lang);
+      return;
+    }
+    applyLang(lang);
+    revealFirstSection();
+  }
+
+  function loadDictionary(lang: LocaleCode): void {
+    const script = document.createElement('script');
+    script.src = '/landing-i18n/' + lang + '.js';
+    // The page module reveals nothing while this is set, so no English shows.
+    document.documentElement.setAttribute('data-landing-copy-pending', '');
+    const settle = (): void => {
+      document.documentElement.removeAttribute('data-landing-copy-pending');
+      takeLoadedDictionaries();
+      // The page module rewrites its own copy on the same event. English is
+      // already in the document when the language file cannot be loaded.
+      landingWindow.dispatchEvent(
+        new CustomEvent('mxqr:static-language-change', {
+          detail: { lang: i18n[lang] ? lang : 'en' },
+        }),
+      );
+    };
+    script.addEventListener('load', settle);
+    script.addEventListener('error', settle);
+    document.head.appendChild(script);
+  }
+
   function isStaticLanguageChangeDetail(value: unknown): value is StaticLanguageChangeDetail {
     return typeof value === 'object' && value !== null;
   }
@@ -4165,12 +4212,13 @@
   function handleStaticLanguageChange(event: Event): void {
     if (!(event instanceof CustomEvent)) return;
     const detail: unknown = event.detail;
-    applyLang(isStaticLanguageChangeDetail(detail) ? detail.lang : undefined);
+    showLang(isStaticLanguageChangeDetail(detail) ? detail.lang : undefined);
   }
 
   landingWindow.addEventListener('mxqr:static-language-change', handleStaticLanguageChange);
 
-  applyLang(
+  takeLoadedDictionaries();
+  showLang(
     landingWindow.__landingLang ||
       (landingWindow.MXQRStaticLang && landingWindow.MXQRStaticLang.resolve('en')) ||
       'en',

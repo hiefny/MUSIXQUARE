@@ -457,7 +457,12 @@ function initPhoneTilt(): void {
 
 function boot(): void {
   initHairlineScale();
-  initReveal();
+  // The copy may still be waiting for its language file (landing-i18n.ts).
+  if (document.documentElement.hasAttribute('data-landing-copy-pending')) {
+    window.addEventListener('mxqr:static-language-change', initReveal, { once: true });
+  } else {
+    initReveal();
+  }
   initSmoothAnchor();
   initScrollProgress();
   initEditorialPageLoader();

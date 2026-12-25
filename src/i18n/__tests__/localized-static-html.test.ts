@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
+import { transformWithEsbuild } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { BOOT_PREFLIGHT_SCRIPT_SHA256 } from '../../core/boot-preflight.ts';
@@ -14,6 +15,7 @@ import {
   renderLocalizedAbout,
   renderLocalizedApp,
   SITE_ORIGIN,
+  splitLandingDictionaries,
 } from '../../../scripts/localized-html-lib.mts';
 import { localeSeoMetadata } from '../../../scripts/locale-seo-metadata.mts';
 import {
@@ -372,6 +374,98 @@ describe('localized static HTML materialization', () => {
     );
     expect(koreanApp.querySelectorAll('[data-mxqr-website-schema]')).toHaveLength(0);
   });
+
+  it('sends each localized About copy its own dictionary and shows its first section at once', () => {
+    const { runtime, dictionaries } = splitLandingDictionaries(landingI18nJavaScript);
+    expect(() => new Function(runtime)).not.toThrow();
+    expect([...dictionaries.keys()].sort()).toEqual(
+      LANGUAGE_OPTIONS.map(({ code }) => code)
+        .filter((code) => code !== 'en')
+        .sort(),
+    );
+    expect(runtime.length).toBeLessThan(landingI18nJavaScript.length / 8);
+
+    for (const { code } of LANGUAGE_OPTIONS) {
+      const html = materializedAbout(code).html;
+      const document = documentFor(html);
+      const scripts = Array.from(document.body.querySelectorAll('script[src]'), (script) =>
+        script.getAttribute('src'),
+      ).filter((src) => src?.startsWith('/landing-i18n'));
+      const first = document.querySelector('[data-animate]');
+      if (code === 'en') {
+        // This copy also serves /about, which follows the visitor's language.
+        expect(scripts).toEqual(['/landing-i18n.js']);
+        expect(first?.classList.contains('is-visible')).toBe(false);
+        expect(document.documentElement.hasAttribute('data-landing-split')).toBe(true);
+        continue;
+      }
+      expect(scripts, code).toEqual([`/landing-i18n/${code}.js`, '/landing-i18n.js']);
+      expect(first?.classList.contains('is-visible'), code).toBe(true);
+      const dom = new JSDOM(html, {
+        runScripts: 'outside-only',
+        url: `${SITE_ORIGIN}${localizedAboutPath(code)}`,
+      });
+      try {
+        const before = dom.window.document.querySelector('main')?.innerHTML;
+        (dom.window as unknown as { __landingLang?: string }).__landingLang = code;
+        dom.window.eval(dictionaries.get(code) ?? '');
+        dom.window.eval(runtime);
+        expect(dom.window.document.querySelector('main')?.innerHTML, code).toBe(before);
+      } finally {
+        dom.window.close();
+      }
+    }
+  });
+
+  it.each(['load', 'error'] as const)(
+    "keeps the shared About's first section hidden until the visitor's language settles by %s",
+    async (outcome) => {
+      const { runtime, dictionaries } = splitLandingDictionaries(landingI18nJavaScript);
+      const bootstrapAsset = CLASSIC_RUNTIME_ASSETS.find(
+        ({ outputPath }) => outputPath === 'landing-bootstrap.js',
+      );
+      const bootstrap = await compileClassicRuntimeAsset(process.cwd(), bootstrapAsset!);
+      const pageModule = await transformWithEsbuild(
+        await readFile('.workshop/landing/main.ts', 'utf8'),
+        'landing-main.ts',
+        { loader: 'ts', format: 'iife', target: 'es2018' },
+      );
+      const dom = new JSDOM(materializedAbout('en').html, {
+        runScripts: 'outside-only',
+        url: `${SITE_ORIGIN}/about`,
+      });
+      try {
+        const { document } = dom.window;
+        Object.defineProperty(document, 'readyState', { configurable: true, value: 'complete' });
+        dom.window.matchMedia = (() => ({ matches: true })) as never;
+        dom.window.localStorage.setItem('musixquare-lang', 'ja');
+        dom.window.eval(bootstrap.code);
+        expect(
+          document.querySelector('link[rel="preload"][as="script"]')?.getAttribute('href'),
+        ).toBe('/landing-i18n/ja.js');
+
+        dom.window.eval(runtime);
+        dom.window.eval(pageModule.code);
+        const first = document.querySelector('[data-animate]')!;
+        const heading = document.querySelector('[data-i18n="hero.h1"]')!;
+        const english = heading.innerHTML;
+        expect(first.classList.contains('is-visible')).toBe(false);
+
+        const request = document.querySelector<HTMLScriptElement>(
+          'script[src="/landing-i18n/ja.js"]',
+        )!;
+        if (outcome === 'load') dom.window.eval(dictionaries.get('ja') ?? '');
+        request.dispatchEvent(new dom.window.Event(outcome));
+
+        expect(first.classList.contains('is-visible')).toBe(true);
+        expect(document.documentElement.lang).toBe(outcome === 'load' ? 'ja' : 'en');
+        if (outcome === 'load') expect(heading.innerHTML).toBe('すべての端末を<br>ひとつの音へ');
+        else expect(heading.innerHTML).toBe(english);
+      } finally {
+        dom.window.close();
+      }
+    },
+  );
 
   it('links each About locale to its explicit app-language entry without changing SEO paths', () => {
     for (const option of LANGUAGE_OPTIONS) {

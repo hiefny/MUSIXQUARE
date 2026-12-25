@@ -529,9 +529,16 @@ describe('About', () => {
       'browser/classic-runtime/landing-i18n.ts',
       '.workshop/landing/main.ts',
     ]) {
-      expect(read(file), file).not.toMatch(
-        /ensureFont|ensurePickerFonts|FONT_STYLESHEET|\/css\/fonts\/|data-static-lang-font|document\.fonts|new FontFace|createElement\(\s*['"]link['"]\s*\)/u,
+      const source = read(file);
+      expect(source, file).not.toMatch(
+        /ensureFont|ensurePickerFonts|FONT_STYLESHEET|\/css\/fonts\/|data-static-lang-font|document\.fonts|new FontFace/u,
       );
+      // The only link a script may add starts the download of a language's words.
+      for (const link of source.split(/createElement\(\s*['"]link['"]\s*\)/u).slice(1)) {
+        expect(link, file).toMatch(
+          /^;\s*preload\.rel = 'preload';\s*preload\.setAttribute\('as', 'script'\);\s*preload\.href = '\/landing-i18n\/'/u,
+        );
+      }
     }
   });
 });

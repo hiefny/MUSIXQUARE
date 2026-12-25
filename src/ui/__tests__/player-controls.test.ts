@@ -3063,6 +3063,21 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(button.getAttribute('aria-busy')).toBe('false');
   });
 
+  it.each(['btn-prev', 'play-btn', 'btn-next'])(
+    'ignores the repeats of a held Enter on %s',
+    (id) => {
+      renderPlaybackControls();
+      initPlayerControls();
+      const button = document.getElementById(id)!;
+      // A browser clicks a focused button for every Enter keydown left uncancelled.
+      const press = (key: string, repeat: boolean) =>
+        button.dispatchEvent(new KeyboardEvent('keydown', { key, repeat, cancelable: true }));
+      expect(press('Enter', false)).toBe(true);
+      expect(press('Enter', true)).toBe(false);
+      expect(press('Tab', true)).toBe(true);
+    },
+  );
+
   it('keeps a keyboard toggle inert while a PRO endpoint shows its loading spinner', () => {
     renderPlaybackControls();
     setState('room.context', {

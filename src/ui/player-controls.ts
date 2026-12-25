@@ -1473,6 +1473,13 @@ export function initPlayerControls(): void {
   }
 
   // Player buttons
+  // Browsers click a focused button again for every repeat of a held Enter.
+  for (const id of ['btn-prev', 'play-btn', 'btn-next']) {
+    $on(id, 'keydown', (event) => {
+      const { key, repeat } = event as KeyboardEvent;
+      if (repeat && key === 'Enter') event.preventDefault();
+    });
+  }
   $on('btn-prev', 'click', () => {
     if (!isPlaybackModeSystemAudio()) bus.emit('playlist:prev-track');
   });

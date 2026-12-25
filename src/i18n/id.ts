@@ -62,7 +62,7 @@ const id: Record<I18nKey, string> = {
   'account.unavailable':
     'Fitur masuk sementara tidak tersedia. Anda tetap dapat melanjutkan tanpa akun.',
   'account.account_title': 'Akun',
-  'account.stats_sessions_label': 'Ruang yang dimasuki',
+  'account.stats_sessions_label': 'Sesi yang diikuti',
   'account.stats_listening_label': 'Waktu mendengarkan',
   'account.stats_tracks_label': 'Media yang diputar',
   'account.stats_count_value': '{{count}}',

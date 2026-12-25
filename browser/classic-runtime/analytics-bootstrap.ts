@@ -1,8 +1,8 @@
 /**
  * Production-only Cloudflare Web Analytics loader for standalone public pages.
- * It counts a visit only on musixquare.com, and only when neither the address
- * nor the page before it carries a query or a room code. The app itself loads
- * no analytics.
+ * It counts a visit only on musixquare.com and its subdomains, and only when
+ * the address has no query, fragment or room code and the page before it had
+ * no query or room code. The app itself loads no analytics.
  */
 (function installStandaloneAnalytics() {
   const ANALYTICS_SRC = 'https://static.cloudflareinsights.com/beacon.min.js';

@@ -581,6 +581,7 @@ const REVIEWED_DEFERRED_APP_SHELL_ROOTS = [
 
 const DEFERRED_ENTRY_MODULES = [
   ...REVIEWED_DEFERRED_APP_SHELL_ROOTS,
+  '/src/network/transport/cloudflare-signaling.ts',
   '/src/network/system-audio-host.ts',
   '/src/network/system-audio-guest.ts',
   '/src/network/system-audio-sfu.ts',

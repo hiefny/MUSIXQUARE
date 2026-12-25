@@ -754,7 +754,6 @@ const ja: Record<I18nKey, string> = {
   'pro.loading': 'PROルームを読み込み中...',
   'pro.reconnecting': '再接続中...',
   'pro.connecting_server': 'サーバーに接続中...',
-  'pro.resume_tap': 'タップして再生を続ける',
   'pro.pin_title': 'ルームのパスワードを入力',
   'pro.pin_message': 'このPROルームの8桁のパスワードを入力してください。',
   'pro.pin_retry_message': 'パスワードが正しくありません',
@@ -782,6 +781,7 @@ const ja: Record<I18nKey, string> = {
     'あなたのアカウントでログインしている別のデバイスが、このデバイスをルームから切断しました。',
   'pro.owner_only': 'この操作はルームのオーナーのみ行えます',
   'pro.connect_failed': 'PROルームに接続できませんでした',
+  'pro.track_load_failed': 'トラックを読み込めませんでした',
   'pro.room_full': 'このPROルームは満員です',
   'pro.room_full_detail':
     'オーナーを含め最大100台まで接続できます\nオーナー用の枠が常に一つ確保されています',
@@ -816,6 +816,7 @@ const ja: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}}のアップロードをキャンセル',
   'pro.upload.confirming_file': '{{name}}のアップロードを完了しています',
   'pro.downloading': 'ファイルを読み込み中...',
+  'pro.playlist_changing': 'プレイリストを更新中...',
   'pro.quota_exceeded': 'このPROルームは1GBの保存上限に達しました',
   'pro.file_too_large': 'このファイルは1ファイルあたり200MBの上限を超えています',
   'pro.room_state_limit':

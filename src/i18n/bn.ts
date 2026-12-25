@@ -806,7 +806,6 @@ const bn: Record<I18nKey, string> = {
   'pro.loading': 'PRO রুম লোড হচ্ছে...',
   'pro.reconnecting': 'আবার সংযুক্ত হচ্ছে...',
   'pro.connecting_server': 'সার্ভারে সংযুক্ত হচ্ছে...',
-  'pro.resume_tap': 'প্লেব্যাক আবার চালু করতে ট্যাপ করুন',
   'pro.pin_title': 'রুমের পাসওয়ার্ড লিখুন',
   'pro.pin_message': 'এই PRO রুমের 8 সংখ্যার পাসওয়ার্ড লিখুন।',
   'pro.pin_retry_message': 'পাসওয়ার্ডটি সঠিক নয়',
@@ -834,6 +833,7 @@ const bn: Record<I18nKey, string> = {
     'আপনার অ্যাকাউন্টে সাইন ইন করা অন্য একটি ডিভাইস এই ডিভাইসটিকে রুম থেকে বিচ্ছিন্ন করেছে।',
   'pro.owner_only': 'শুধু রুমের মালিক এটি করতে পারবেন',
   'pro.connect_failed': 'PRO রুমে সংযোগ করা যায়নি',
+  'pro.track_load_failed': 'ট্র্যাকটি লোড করা যায়নি',
   'pro.room_full': 'এই PRO রুমটি পূর্ণ হয়ে গেছে',
   'pro.room_full_detail':
     'মালিকসহ সর্বোচ্চ 100টি ডিভাইস থাকতে পারে\nমালিকের জন্য সবসময় একটি জায়গা সংরক্ষিত থাকে',
@@ -865,6 +865,7 @@ const bn: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}}-এর আপলোড বাতিল করুন',
   'pro.upload.confirming_file': '{{name}}-এর আপলোড শেষ করা হচ্ছে',
   'pro.downloading': 'ফাইল লোড হচ্ছে...',
+  'pro.playlist_changing': 'প্লেলিস্ট আপডেট হচ্ছে...',
   'pro.quota_exceeded': 'এই PRO রুমের 1 GB স্টোরেজ সীমা পূর্ণ হয়েছে',
   'pro.file_too_large': 'এই ফাইলটি প্রতি ফাইলের 200 MB সীমার চেয়ে বড়',
   'pro.room_state_limit': 'এই PRO রুমে এখন আর কোনো পরিবর্তন করা যাবে না\nকিছুক্ষণ পরে আবার চেষ্টা করুন',

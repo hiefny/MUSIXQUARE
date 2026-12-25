@@ -836,7 +836,6 @@ const ru: Record<I18nKey, string> = {
   'pro.loading': 'Загрузка PRO-комнаты...',
   'pro.reconnecting': 'Повторное подключение...',
   'pro.connecting_server': 'Подключение к серверу...',
-  'pro.resume_tap': 'Коснитесь, чтобы продолжить воспроизведение',
   'pro.pin_title': 'Пароль комнаты',
   'pro.pin_message': 'Введите 8-значный пароль этой PRO-комнаты.',
   'pro.pin_retry_message': 'Неверный пароль',
@@ -864,6 +863,7 @@ const ru: Record<I18nKey, string> = {
     'Другое устройство, вошедшее в ваш аккаунт, отключило это устройство от комнаты.',
   'pro.owner_only': 'Это может сделать только владелец комнаты',
   'pro.connect_failed': 'Не удалось подключиться к PRO-комнате',
+  'pro.track_load_failed': 'Не удалось загрузить материал',
   'pro.room_full': 'Эта PRO-комната заполнена',
   'pro.room_full_detail':
     'Может быть до 100 устройств, включая устройство владельца\nОдно место всегда остаётся за владельцем',
@@ -898,6 +898,7 @@ const ru: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Отменить загрузку {{name}}',
   'pro.upload.confirming_file': 'Завершение загрузки {{name}}',
   'pro.downloading': 'Загрузка файла...',
+  'pro.playlist_changing': 'Обновление плейлиста...',
   'pro.quota_exceeded': 'В PRO-комнате исчерпан лимит хранилища 1 ГБ',
   'pro.file_too_large': 'Этот файл превышает лимит 200 МБ на файл',
   'pro.room_state_limit':

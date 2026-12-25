@@ -802,7 +802,6 @@ const ar: Record<I18nKey, string> = {
   'pro.loading': 'جارٍ تحميل غرفة PRO...',
   'pro.reconnecting': 'جارٍ إعادة الاتصال...',
   'pro.connecting_server': 'جارٍ الاتصال بالخادم...',
-  'pro.resume_tap': 'اضغط لاستئناف التشغيل',
   'pro.pin_title': 'إدخال كلمة مرور الغرفة',
   'pro.pin_message': 'أدخل كلمة المرور المؤلفة من 8 أرقام لغرفة PRO هذه.',
   'pro.pin_retry_message': 'كلمة المرور غير صحيحة',
@@ -829,6 +828,7 @@ const ar: Record<I18nKey, string> = {
   'pro.device_removed_message': 'قطع جهاز آخر مسجّل الدخول إلى حسابك اتصال هذا الجهاز بالغرفة.',
   'pro.owner_only': 'لا يستطيع تنفيذ ذلك إلا مالك الغرفة',
   'pro.connect_failed': 'تعذّر الاتصال بغرفة PRO',
+  'pro.track_load_failed': 'تعذّر تحميل المقطع',
   'pro.room_full': 'غرفة PRO هذه ممتلئة',
   'pro.room_full_detail':
     'تتسع لما يصل إلى 100 جهاز، بما فيها جهاز مالك الغرفة، ويبقى مكان واحد محجوزًا له دائمًا',
@@ -860,6 +860,7 @@ const ar: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'إلغاء رفع {{name}}',
   'pro.upload.confirming_file': 'جارٍ إنهاء رفع {{name}}',
   'pro.downloading': 'جارٍ تحميل الملف...',
+  'pro.playlist_changing': 'جارٍ تحديث قائمة التشغيل...',
   'pro.quota_exceeded': 'بلغت غرفة PRO هذه حد التخزين البالغ 1 GB',
   'pro.file_too_large': 'يتجاوز هذا الملف الحد الأقصى لكل ملف، وهو 200 MB',
   'pro.room_state_limit':

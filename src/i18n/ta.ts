@@ -817,7 +817,6 @@ const ta: Record<I18nKey, string> = {
   'pro.loading': 'PRO அறை ஏற்றப்படுகிறது...',
   'pro.reconnecting': 'மீண்டும் இணைக்கிறது...',
   'pro.connecting_server': 'சர்வருடன் இணைக்கிறது...',
-  'pro.resume_tap': 'பிளேபேக்கைத் தொடரத் தட்டவும்',
   'pro.pin_title': 'அறைக் கடவுச்சொல்லை உள்ளிடு',
   'pro.pin_message': 'இந்த PRO அறையின் 8 இலக்கக் கடவுச்சொல்லை உள்ளிடவும்.',
   'pro.pin_retry_message': 'அந்தக் கடவுச்சொல் சரியல்ல',
@@ -845,6 +844,7 @@ const ta: Record<I18nKey, string> = {
     'உங்கள் கணக்கில் உள்நுழைந்துள்ள மற்றொரு சாதனம் இந்தச் சாதனத்தை அறையிலிருந்து துண்டித்தது.',
   'pro.owner_only': 'அறை உரிமையாளர் மட்டுமே இதைச் செய்ய முடியும்',
   'pro.connect_failed': 'PRO அறையுடன் இணைக்க முடியவில்லை',
+  'pro.track_load_failed': 'டிராக்கை ஏற்ற முடியவில்லை',
   'pro.room_full': 'இந்த PRO அறை நிரம்பியுள்ளது',
   'pro.room_full_detail':
     'உரிமையாளர் உட்பட அதிகபட்சம் 100 சாதனங்கள் இணையலாம்\nஉரிமையாளருக்காக எப்போதும் ஓர் இடம் ஒதுக்கப்பட்டிருக்கும்',
@@ -878,6 +878,7 @@ const ta: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} பதிவேற்றத்தை ரத்துசெய்',
   'pro.upload.confirming_file': '{{name}} பதிவேற்றம் முடிக்கப்படுகிறது',
   'pro.downloading': 'கோப்பு ஏற்றப்படுகிறது...',
+  'pro.playlist_changing': 'பிளேலிஸ்ட் புதுப்பிக்கப்படுகிறது...',
   'pro.quota_exceeded': 'இந்த PRO அறை அதன் 1 GB சேமிப்பக வரம்பை எட்டிவிட்டது',
   'pro.file_too_large': 'இந்தக் கோப்பு ஒரு கோப்புக்கான 200 MB வரம்பைவிடப் பெரியது',
   'pro.room_state_limit':

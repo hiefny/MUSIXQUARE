@@ -797,7 +797,6 @@ const kn: Record<I18nKey, string> = {
   'pro.loading': 'PRO ರೂಮ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'pro.reconnecting': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.connecting_server': 'ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
-  'pro.resume_tap': 'ಪ್ಲೇಬ್ಯಾಕ್ ಪುನರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'pro.pin_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'pro.pin_message': 'ಈ PRO ರೂಮ್‌ನ 8-ಅಂಕಿಯ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
   'pro.pin_retry_message': 'ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಾಗಿಲ್ಲ',
@@ -824,6 +823,7 @@ const kn: Record<I18nKey, string> = {
     'ನಿಮ್ಮ ಖಾತೆಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿದ ಇನ್ನೊಂದು ಸಾಧನವು ಈ ಸಾಧನದ ರೂಮ್ ಸಂಪರ್ಕವನ್ನು ಕಡಿತಗೊಳಿಸಿದೆ.',
   'pro.owner_only': 'ಇದನ್ನು ರೂಮ್ ಮಾಲೀಕರು ಮಾತ್ರ ಮಾಡಬಹುದು',
   'pro.connect_failed': 'PRO ರೂಮ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ',
+  'pro.track_load_failed': 'ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
   'pro.room_full': 'ಈ PRO ರೂಮ್ ತುಂಬಿದೆ',
   'pro.room_full_detail':
     'ಮಾಲೀಕರೂ ಸೇರಿ ಗರಿಷ್ಠ 100 ಸಾಧನಗಳು ಇರಬಹುದು\nಮಾಲೀಕರಿಗಾಗಿ ಯಾವಾಗಲೂ ಒಂದು ಸ್ಥಾನವನ್ನು ಮೀಸಲಿಡಲಾಗುತ್ತದೆ',
@@ -855,6 +855,7 @@ const kn: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} ಅಪ್‌ಲೋಡ್ ರದ್ದುಮಾಡಿ',
   'pro.upload.confirming_file': '{{name}} ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ',
   'pro.downloading': 'ಫೈಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
+  'pro.playlist_changing': 'ಪ್ಲೇಲಿಸ್ಟ್ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತಿದೆ...',
   'pro.quota_exceeded': 'ಈ PRO ರೂಮ್ 1 GB ಸಂಗ್ರಹ ಮಿತಿಯನ್ನು ತಲುಪಿದೆ',
   'pro.file_too_large': 'ಈ ಫೈಲ್ ಪ್ರತಿ ಫೈಲ್‌ಗೆ ಇರುವ 200 MB ಮಿತಿಗಿಂತ ದೊಡ್ಡದಾಗಿದೆ',
   'pro.room_state_limit':

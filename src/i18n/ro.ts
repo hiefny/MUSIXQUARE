@@ -844,7 +844,6 @@ const ro: Record<I18nKey, string> = {
   'pro.loading': 'Se încarcă camera PRO...',
   'pro.reconnecting': 'Se reconectează...',
   'pro.connecting_server': 'Se conectează la server...',
-  'pro.resume_tap': 'Apasă pentru a relua redarea',
   'pro.pin_title': 'Introdu parola camerei',
   'pro.pin_message': 'Introdu parola din 8 cifre a acestei camere PRO.',
   'pro.pin_retry_message': 'Parola nu este corectă',
@@ -873,6 +872,7 @@ const ro: Record<I18nKey, string> = {
     'Un alt dispozitiv conectat la contul tău a deconectat acest dispozitiv de la cameră.',
   'pro.owner_only': 'Numai proprietarul camerei poate face acest lucru',
   'pro.connect_failed': 'Conectarea la camera PRO a eșuat',
+  'pro.track_load_failed': 'Piesa nu a putut fi încărcată',
   'pro.room_full': 'Această cameră PRO este plină',
   'pro.room_full_detail':
     'Poate avea cel mult 100 de dispozitive, inclusiv pe cel al proprietarului\nUn loc este mereu rezervat pentru proprietar',
@@ -905,6 +905,7 @@ const ro: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Anulează încărcarea fișierului {{name}}',
   'pro.upload.confirming_file': 'Se finalizează încărcarea fișierului {{name}}',
   'pro.downloading': 'Se încarcă fișierul...',
+  'pro.playlist_changing': 'Se actualizează lista de redare...',
   'pro.quota_exceeded': 'Această cameră PRO a atins limita de stocare de 1 GB',
   'pro.file_too_large': 'Acest fișier depășește limita de 200 MB per fișier',
   'pro.room_state_limit':

@@ -838,7 +838,6 @@ const bg: Record<I18nKey, string> = {
   'pro.loading': 'Зареждане на PRO стаята...',
   'pro.reconnecting': 'Повторно свързване...',
   'pro.connecting_server': 'Свързване със сървъра...',
-  'pro.resume_tap': 'Докосни, за да продължиш възпроизвеждането',
   'pro.pin_title': 'Въведи паролата за стаята',
   'pro.pin_message': 'Въведи 8-цифрената парола за тази PRO стая.',
   'pro.pin_retry_message': 'Паролата е неправилна',
@@ -866,6 +865,7 @@ const bg: Record<I18nKey, string> = {
     'Друго устройство, влязло в профила ти, прекъсна връзката на това устройство със стаята.',
   'pro.owner_only': 'Само собственикът на стаята може да направи това',
   'pro.connect_failed': 'Свързването с PRO стаята е неуспешно',
+  'pro.track_load_failed': 'Песента не бе заредена',
   'pro.room_full': 'Тази PRO стая е пълна',
   'pro.room_full_detail':
     'Може да има до 100 устройства, включително това на собственика\nЕдно място винаги е запазено за собственика',
@@ -898,6 +898,7 @@ const bg: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Отмяна на качването на {{name}}',
   'pro.upload.confirming_file': 'Завършване на качването на {{name}}',
   'pro.downloading': 'Зареждане на файла...',
+  'pro.playlist_changing': 'Обновяване на плейлиста...',
   'pro.quota_exceeded': 'Тази PRO стая е достигнала лимита си за съхранение от 1 GB',
   'pro.file_too_large': 'Файлът надвишава лимита от 200 MB за един файл',
   'pro.room_state_limit':

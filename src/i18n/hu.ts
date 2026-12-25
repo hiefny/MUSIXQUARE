@@ -837,7 +837,6 @@ const hu: Record<I18nKey, string> = {
   'pro.loading': 'PRO-szoba betöltése...',
   'pro.reconnecting': 'Újracsatlakozás...',
   'pro.connecting_server': 'Csatlakozás a kiszolgálóhoz...',
-  'pro.resume_tap': 'Koppints a lejátszás folytatásához',
   'pro.pin_title': 'Add meg a szobajelszót',
   'pro.pin_message': 'Add meg a PRO-szoba nyolcjegyű jelszavát.',
   'pro.pin_retry_message': 'A jelszó helytelen',
@@ -865,6 +864,7 @@ const hu: Record<I18nKey, string> = {
     'Egy másik, a fiókodba bejelentkezett eszköz leválasztotta ezt az eszközt a szobáról.',
   'pro.owner_only': 'Ezt csak a szobatulajdonos teheti meg',
   'pro.connect_failed': 'Nem sikerült csatlakozni a PRO-szobához',
+  'pro.track_load_failed': 'Nem sikerült betölteni a számot',
   'pro.room_full': 'Ez a PRO-szoba megtelt',
   'pro.room_full_detail':
     'Legfeljebb 100 eszköz csatlakozhat, a szobatulajdonosé is beleértve\nEgy hely mindig a szobatulajdonosnak van fenntartva',
@@ -897,6 +897,7 @@ const hu: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} feltöltésének megszakítása',
   'pro.upload.confirming_file': '{{name}} feltöltésének befejezése',
   'pro.downloading': 'Fájl betöltése...',
+  'pro.playlist_changing': 'Lejátszási lista frissítése...',
   'pro.quota_exceeded': 'A PRO-szoba elérte az 1 GB-os tárhelykorlátot',
   'pro.file_too_large': 'Ez a fájl meghaladja a fájlonkénti 200 MB-os korlátot',
   'pro.room_state_limit':

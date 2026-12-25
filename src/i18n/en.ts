@@ -818,7 +818,6 @@ const en: Record<I18nKey, string> = {
   'pro.loading': 'Loading PRO room...',
   'pro.reconnecting': 'Reconnecting...',
   'pro.connecting_server': 'Connecting to the server...',
-  'pro.resume_tap': 'Tap to resume playback',
   'pro.pin_title': 'Enter room password',
   'pro.pin_message': 'Enter the 8-digit password for this PRO room.',
   'pro.pin_retry_message': 'That password is not correct',
@@ -846,6 +845,7 @@ const en: Record<I18nKey, string> = {
     'Another device signed in to your account disconnected this device from the room.',
   'pro.owner_only': 'Only the room owner can do that',
   'pro.connect_failed': 'Could not connect to the PRO room',
+  'pro.track_load_failed': "Couldn't load the track",
   'pro.room_full': 'This PRO room is full',
   'pro.room_full_detail': 'Up to 100 devices, owner included\nThe owner always keeps one spot',
   'pro.join_rate_limited': 'Too many join attempts\nTry again in {{count}} minutes',
@@ -877,6 +877,7 @@ const en: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Cancel upload of {{name}}',
   'pro.upload.confirming_file': 'Finishing upload of {{name}}',
   'pro.downloading': 'Loading file...',
+  'pro.playlist_changing': 'Updating the playlist...',
   'pro.quota_exceeded': 'This PRO room has reached its 1 GB storage limit',
   'pro.file_too_large': 'This file is larger than the 200 MB per-file limit',
   'pro.room_state_limit':

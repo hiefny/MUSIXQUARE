@@ -805,7 +805,6 @@ const ml: Record<I18nKey, string> = {
   'pro.loading': 'PRO റൂം ലോഡ് ചെയ്യുന്നു...',
   'pro.reconnecting': 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു...',
   'pro.connecting_server': 'സർവറിലേക്ക് ബന്ധിപ്പിക്കുന്നു...',
-  'pro.resume_tap': 'പ്ലേബാക്ക് തുടരാൻ ടാപ്പ് ചെയ്യുക',
   'pro.pin_title': 'റൂം പാസ്‌വേഡ് നൽകുക',
   'pro.pin_message': 'ഈ PRO റൂമിന്റെ 8 അക്ക പാസ്‌വേഡ് നൽകുക.',
   'pro.pin_retry_message': 'ആ പാസ്‌വേഡ് ശരിയല്ല',
@@ -831,6 +830,7 @@ const ml: Record<I18nKey, string> = {
     'നിങ്ങളുടെ അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്ത മറ്റൊരു ഡിവൈസ് ഈ ഡിവൈസിനെ റൂമിൽ നിന്ന് വിച്ഛേദിച്ചു.',
   'pro.owner_only': 'റൂം ഉടമയ്ക്ക് മാത്രമേ അത് ചെയ്യാനാകൂ',
   'pro.connect_failed': 'PRO റൂമിലേക്ക് ബന്ധിപ്പിക്കാനായില്ല',
+  'pro.track_load_failed': 'ട്രാക്ക് ലോഡ് ചെയ്യാനായില്ല',
   'pro.room_full': 'ഈ PRO റൂം നിറഞ്ഞു',
   'pro.room_full_detail':
     'ഉടമ ഉൾപ്പെടെ പരമാവധി 100 ഡിവൈസുകൾ ചേരാം\nഉടമയ്ക്കായി എപ്പോഴും ഒരു സ്ഥാനം മാറ്റിവച്ചിരിക്കും',
@@ -863,6 +863,7 @@ const ml: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} അപ്‌ലോഡ് ചെയ്യുന്നത് റദ്ദാക്കുക',
   'pro.upload.confirming_file': '{{name}} അപ്‌ലോഡ് പൂർത്തിയാക്കുന്നു',
   'pro.downloading': 'ഫയൽ ലോഡ് ചെയ്യുന്നു...',
+  'pro.playlist_changing': 'പ്ലേലിസ്റ്റ് അപ്ഡേറ്റ് ചെയ്യുന്നു...',
   'pro.quota_exceeded': 'ഈ PRO റൂം 1 GB സ്റ്റോറേജ് പരിധിയിലെത്തി',
   'pro.file_too_large': 'ഈ ഫയൽ ഓരോ ഫയലിനുമുള്ള 200 MB പരിധിയേക്കാൾ വലുതാണ്',
   'pro.room_state_limit': 'ഈ PRO റൂമിൽ ഇപ്പോൾ കൂടുതൽ മാറ്റങ്ങൾ വരുത്താനാവില്ല\nകുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',

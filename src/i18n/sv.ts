@@ -832,7 +832,6 @@ const sv: Record<I18nKey, string> = {
   'pro.loading': 'Läser in PRO-rummet…',
   'pro.reconnecting': 'Ansluter igen…',
   'pro.connecting_server': 'Ansluter till servern…',
-  'pro.resume_tap': 'Tryck för att återuppta uppspelningen',
   'pro.pin_title': 'Ange rumslösenord',
   'pro.pin_message': 'Ange det 8-siffriga lösenordet för PRO-rummet.',
   'pro.pin_retry_message': 'Lösenordet är inte korrekt',
@@ -860,6 +859,7 @@ const sv: Record<I18nKey, string> = {
     'En annan enhet som är inloggad på ditt konto har kopplat bort den här enheten från rummet.',
   'pro.owner_only': 'Bara rumsägaren kan göra detta',
   'pro.connect_failed': 'Det gick inte att ansluta till PRO-rummet',
+  'pro.track_load_failed': 'Det gick inte att läsa in spåret',
   'pro.room_full': 'PRO-rummet är fullt',
   'pro.room_full_detail':
     'Det rymmer upp till 100 enheter, inklusive ägarens\nEn plats är alltid reserverad för rumsägaren',
@@ -893,6 +893,7 @@ const sv: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Avbryt uppladdningen av {{name}}',
   'pro.upload.confirming_file': 'Slutför uppladdningen av {{name}}',
   'pro.downloading': 'Läser in filen…',
+  'pro.playlist_changing': 'Uppdaterar spellistan…',
   'pro.quota_exceeded': 'PRO-rummet har nått lagringsgränsen på 1 GB',
   'pro.file_too_large': 'Filen är större än gränsen på 200 MB per fil',
   'pro.room_state_limit':

@@ -811,7 +811,6 @@ const fa: Record<I18nKey, string> = {
   'pro.loading': 'اتاق PRO در حال بارگیری است...',
   'pro.reconnecting': 'در حال اتصال دوباره...',
   'pro.connecting_server': 'در حال اتصال به سرور...',
-  'pro.resume_tap': 'برای ادامهٔ پخش بزنید',
   'pro.pin_title': 'گذرواژهٔ اتاق را وارد کنید',
   'pro.pin_message': 'گذرواژهٔ 8 رقمی این اتاق PRO را وارد کنید.',
   'pro.pin_retry_message': 'گذرواژه درست نیست',
@@ -839,6 +838,7 @@ const fa: Record<I18nKey, string> = {
     'دستگاه دیگری که با حساب شما وارد شده است، اتصال این دستگاه را از اتاق قطع کرد.',
   'pro.owner_only': 'فقط مالک اتاق می‌تواند این کار را انجام دهد',
   'pro.connect_failed': 'اتصال به اتاق PRO انجام نشد',
+  'pro.track_load_failed': 'قطعه بارگیری نشد',
   'pro.room_full': 'این اتاق PRO پر است',
   'pro.room_full_detail':
     'گنجایش حداکثر 100 دستگاه را با احتساب مالک دارد\nیک جا همیشه برای مالک اتاق نگه داشته می‌شود',
@@ -872,6 +872,7 @@ const fa: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'لغو بارگذاری {{name}}',
   'pro.upload.confirming_file': 'در حال پایان بارگذاری {{name}}',
   'pro.downloading': 'فایل در حال بارگیری است...',
+  'pro.playlist_changing': 'فهرست پخش در حال به‌روزرسانی است...',
   'pro.quota_exceeded': 'این اتاق PRO به سقف فضای 1 GB رسیده است',
   'pro.file_too_large': 'این فایل از سقف 200 MB برای هر فایل بزرگ‌تر است',
   'pro.room_state_limit': 'این اتاق PRO فعلاً تغییرات بیشتری نمی‌پذیرد\nکمی بعد دوباره تلاش کنید',

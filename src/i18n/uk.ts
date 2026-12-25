@@ -831,7 +831,6 @@ const uk: Record<I18nKey, string> = {
   'pro.loading': 'Завантаження кімнати PRO...',
   'pro.reconnecting': 'Повторне підключення...',
   'pro.connecting_server': 'Підключення до сервера...',
-  'pro.resume_tap': 'Торкніться, щоб продовжити відтворення',
   'pro.pin_title': 'Введіть пароль кімнати',
   'pro.pin_message': 'Введіть 8-значний пароль цієї кімнати PRO.',
   'pro.pin_retry_message': 'Неправильний пароль',
@@ -859,6 +858,7 @@ const uk: Record<I18nKey, string> = {
     'Інший пристрій, у якому виконано вхід у ваш обліковий запис, відключив цей пристрій від кімнати.',
   'pro.owner_only': 'Це може зробити лише власник кімнати',
   'pro.connect_failed': 'Не вдалося підключитися до кімнати PRO',
+  'pro.track_load_failed': 'Не вдалося завантажити трек',
   'pro.room_full': 'Ця кімната PRO заповнена',
   'pro.room_full_detail':
     'Може бути до 100 пристроїв, включно з пристроєм власника\nОдне місце завжди залишається за власником',
@@ -891,6 +891,7 @@ const uk: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Скасувати надсилання {{name}}',
   'pro.upload.confirming_file': 'Завершення надсилання {{name}}',
   'pro.downloading': 'Завантаження файла...',
+  'pro.playlist_changing': 'Оновлення плейліста...',
   'pro.quota_exceeded': 'Ця кімната PRO досягла ліміту сховища в 1 ГБ',
   'pro.file_too_large': 'Цей файл перевищує ліміт у 200 МБ на один файл',
   'pro.room_state_limit':

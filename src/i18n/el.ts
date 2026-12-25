@@ -852,7 +852,6 @@ const el: Record<I18nKey, string> = {
   'pro.loading': 'Φόρτωση δωματίου PRO...',
   'pro.reconnecting': 'Επανασύνδεση...',
   'pro.connecting_server': 'Σύνδεση με τον διακομιστή...',
-  'pro.resume_tap': 'Πατήστε για συνέχιση της αναπαραγωγής',
   'pro.pin_title': 'Εισαγάγετε κωδικό πρόσβασης δωματίου',
   'pro.pin_message': 'Εισαγάγετε τον οκταψήφιο κωδικό πρόσβασης αυτού του δωματίου PRO.',
   'pro.pin_retry_message': 'Ο κωδικός πρόσβασης δεν είναι σωστός',
@@ -881,6 +880,7 @@ const el: Record<I18nKey, string> = {
     'Μια άλλη συσκευή συνδεδεμένη στον λογαριασμό σας αποσύνδεσε αυτή τη συσκευή από το δωμάτιο.',
   'pro.owner_only': 'Μόνο ο κάτοχος του δωματίου μπορεί να το κάνει',
   'pro.connect_failed': 'Δεν ήταν δυνατή η σύνδεση στο δωμάτιο PRO',
+  'pro.track_load_failed': 'Δεν ήταν δυνατή η φόρτωση του κομματιού',
   'pro.room_full': 'Αυτό το δωμάτιο PRO είναι γεμάτο',
   'pro.room_full_detail':
     'Δέχεται έως 100 συσκευές, μαζί με τη συσκευή του κατόχου\nΜία θέση είναι πάντα δεσμευμένη για τον κάτοχο',
@@ -914,6 +914,7 @@ const el: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Ακύρωση αποστολής του {{name}}',
   'pro.upload.confirming_file': 'Ολοκλήρωση αποστολής του {{name}}',
   'pro.downloading': 'Φόρτωση αρχείου...',
+  'pro.playlist_changing': 'Ενημέρωση λίστας αναπαραγωγής...',
   'pro.quota_exceeded': 'Αυτό το δωμάτιο PRO έφτασε το όριο αποθήκευσης 1 GB',
   'pro.file_too_large': 'Αυτό το αρχείο υπερβαίνει το όριο των 200 MB ανά αρχείο',
   'pro.room_state_limit':

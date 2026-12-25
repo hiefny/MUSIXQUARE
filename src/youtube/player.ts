@@ -3449,6 +3449,52 @@ export function initYouTube(): void {
       .catch((e) => log.warn('[YouTube] Title fetch handler error:', e));
   }
 
+  // Each lookup starts at once and has its own deadline (oembed.ts); only the
+  // adds wait for one another, so tracks enter the room in the order chosen.
+  let proDetailedAddTail: Promise<void> = Promise.resolve();
+  function addProYouTubeWithDetails(
+    track: PlaylistItem,
+    url: string,
+    session: ProRoomMediaHookSession,
+    completeManifestVideoIds?: readonly string[],
+  ): void {
+    const loaderId = `youtube-track-details:${track.queueItemId}`;
+    const hideLoader = (): void => {
+      session.signal.removeEventListener('abort', hideLoader);
+      showLoader(false, undefined, loaderId);
+    };
+    showLoader(true, t('youtube.fetching_info'), loaderId);
+    session.signal.addEventListener('abort', hideLoader, { once: true });
+
+    let artist = '';
+    const lookup = fetchOEmbedTitle(url, (metadata) => {
+      artist = metadata.authorName;
+    }).catch((error) => {
+      log.warn('[YouTube] Title fetch handler error:', error);
+      return null;
+    });
+    proDetailedAddTail = proDetailedAddTail
+      .then(() => lookup)
+      .then((title) => {
+        hideLoader();
+        if (
+          !isProRoomMediaHookSessionCurrent(session) ||
+          getRoomContext().kind !== 'pro' ||
+          !hasRoomCapability('media.add')
+        ) {
+          return;
+        }
+        // Without an answer the track still goes in, under the name it has.
+        const detailed = title
+          ? { ...track, name: title, title, ...(artist ? { artist } : {}) }
+          : track;
+        if (!handleProRoomYouTubeForSession(session, detailed, url, completeManifestVideoIds)) {
+          showToast(t('youtube.fetch_failed'));
+        }
+      })
+      .catch((error) => log.warn('[YouTube] PRO add failed:', error));
+  }
+
   /**
    * Shared helper: add a YouTube entry to the playlist, broadcast, load, and fetch title.
    * Used by both `youtube:load-from-input` and `youtube:load-from-chat`.
@@ -3524,6 +3570,12 @@ export function initYouTube(): void {
       if (!acceptedSession || !isProRoomMediaHookSessionCurrent(acceptedSession)) {
         if (proMediaHookSession) return queueItemId;
         showToast(t('youtube.fetch_failed'));
+        return queueItemId;
+      }
+      // The room lets only its owner change a track that is already listed, so
+      // an administrator's track is added with the details it will keep.
+      if (!hasRoomCapability('room.configure')) {
+        addProYouTubeWithDetails(newTrack, url, acceptedSession, completeManifestVideoIds);
         return queueItemId;
       }
       const handled = handleProRoomYouTubeForSession(

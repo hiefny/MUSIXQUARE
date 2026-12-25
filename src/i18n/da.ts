@@ -828,7 +828,6 @@ const da: Record<I18nKey, string> = {
   'pro.loading': 'Indlæser PRO-rummet…',
   'pro.reconnecting': 'Opretter forbindelse igen…',
   'pro.connecting_server': 'Opretter forbindelse til serveren…',
-  'pro.resume_tap': 'Tryk for at genoptage afspilningen',
   'pro.pin_title': 'Indtast adgangskoden til rummet',
   'pro.pin_message': 'Indtast den 8-cifrede adgangskode til dette PRO-rum.',
   'pro.pin_retry_message': 'Adgangskoden er ikke korrekt',
@@ -856,6 +855,7 @@ const da: Record<I18nKey, string> = {
     'En anden enhed, der er logget ind med din konto, har afbrudt denne enheds forbindelse til rummet.',
   'pro.owner_only': 'Kun rummets ejer kan gøre dette',
   'pro.connect_failed': 'Kunne ikke oprette forbindelse til PRO-rummet',
+  'pro.track_load_failed': 'Kunne ikke indlæse nummeret',
   'pro.room_full': 'Dette PRO-rum er fuldt',
   'pro.room_full_detail':
     'Det kan have op til 100 enheder inklusive ejerens\nDer er altid én plads reserveret til ejeren',
@@ -888,6 +888,7 @@ const da: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Annuller upload af {{name}}',
   'pro.upload.confirming_file': 'Afslutter upload af {{name}}',
   'pro.downloading': 'Indlæser filen…',
+  'pro.playlist_changing': 'Opdaterer afspilningslisten…',
   'pro.quota_exceeded': 'Dette PRO-rum har nået lagergrænsen på 1 GB',
   'pro.file_too_large': 'Denne fil er større end grænsen på 200 MB pr. fil',
   'pro.room_state_limit':

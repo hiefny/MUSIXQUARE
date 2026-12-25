@@ -753,7 +753,6 @@ const id: Record<I18nKey, string> = {
   'pro.loading': 'Memuat ruang PRO...',
   'pro.reconnecting': 'Menyambungkan kembali...',
   'pro.connecting_server': 'Menghubungkan ke server...',
-  'pro.resume_tap': 'Ketuk untuk melanjutkan pemutaran',
   'pro.pin_title': 'Masukkan sandi ruang',
   'pro.pin_message': 'Masukkan sandi 8 digit untuk ruang PRO ini.',
   'pro.pin_retry_message': 'Sandi salah',
@@ -781,6 +780,7 @@ const id: Record<I18nKey, string> = {
     'Perangkat lain yang masuk dengan akun Anda telah memutus koneksi perangkat ini dari ruang.',
   'pro.owner_only': 'Hanya pemilik ruang yang dapat melakukannya',
   'pro.connect_failed': 'Tidak dapat terhubung ke ruang PRO',
+  'pro.track_load_failed': 'Tidak dapat memuat media',
   'pro.room_full': 'Ruang PRO ini sudah penuh',
   'pro.room_full_detail':
     'Dapat menampung hingga 100 perangkat, termasuk milik pemilik ruang\nSatu tempat selalu disediakan untuk pemilik ruang',
@@ -814,6 +814,7 @@ const id: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Batalkan unggahan {{name}}',
   'pro.upload.confirming_file': 'Menyelesaikan unggahan {{name}}',
   'pro.downloading': 'Memuat file...',
+  'pro.playlist_changing': 'Memperbarui daftar putar...',
   'pro.quota_exceeded': 'Ruang PRO ini telah mencapai batas penyimpanan 1 GB',
   'pro.file_too_large': 'File ini melebihi batas 200 MB per file',
   'pro.room_state_limit':

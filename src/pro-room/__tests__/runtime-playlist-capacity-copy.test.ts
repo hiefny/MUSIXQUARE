@@ -5,6 +5,7 @@ import { bus } from '../../core/events.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
 import { t } from '../../i18n/index.ts';
+import * as toastUi from '../../ui/toast.ts';
 import type { PlaylistSlotsSummary, QueueItemId } from '../../types/index.ts';
 import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
 import { ProRoomApiError } from '../api-error.ts';
@@ -219,10 +220,6 @@ const PATHS: readonly PlaylistPath[] = [
         'https://youtube.test/added',
       ),
   },
-  {
-    name: 'edit track details',
-    start: () => handleProRoomTrackMetadata(FIRST, { name: 'Renamed', title: 'Renamed' }),
-  },
   { name: 'remove tracks', start: () => handleProRoomTrackRemoval([SECOND]) },
   {
     name: 'move a track',
@@ -273,14 +270,14 @@ describe('PRO playlist feedback when the room receipt ledger is full', () => {
 
   it('keeps the other playlist failure messages', async () => {
     expect(
-      await toastsAfter(PATHS[2]!, new ProRoomApiError('PLAYLIST_CAPACITY_EXCEEDED', 409)),
+      await toastsAfter(PATHS[1]!, new ProRoomApiError('PLAYLIST_CAPACITY_EXCEEDED', 409)),
     ).toEqual([t('playlist.queue_full')]);
   });
 
   // A playlist past its own byte budget answers PLAYLIST_CAPACITY_EXCEEDED on
-  // the paths that make a playlist larger: adding, editing details, copying
-  // and moving tracks to another playlist.
-  it.each([PATHS[0]!, PATHS[1]!, PATHS[5]!, PATHS[6]!])(
+  // the paths that make a playlist larger and that a person asked for: adding,
+  // copying and moving tracks to another playlist.
+  it.each([PATHS[0]!, PATHS[4]!, PATHS[5]!])(
     'says the playlist is full when its byte budget refuses to $name',
     async (path) => {
       expect(
@@ -290,14 +287,59 @@ describe('PRO playlist feedback when the room receipt ledger is full', () => {
   );
 
   it('keeps the move failure message for other errors', async () => {
-    expect(await toastsAfter(PATHS[3]!, new ProRoomApiError('NETWORK_ERROR'))).toEqual([
+    expect(await toastsAfter(PATHS[2]!, new ProRoomApiError('NETWORK_ERROR'))).toEqual([
       t('playlist.reorder_failed'),
     ]);
   });
 
   it('keeps the connection failure message for other errors', async () => {
-    expect(await toastsAfter(PATHS[4]!, new ProRoomApiError('NETWORK_ERROR'))).toEqual([
+    expect(await toastsAfter(PATHS[3]!, new ProRoomApiError('NETWORK_ERROR'))).toEqual([
       t('pro.connect_failed'),
     ]);
+  });
+
+  // The app saves a video's title by itself after an add.
+  it('keeps the full playlist message when the title of the refused track fails too', async () => {
+    await join(snapshot(), new ProRoomApiError('PLAYLIST_CAPACITY_EXCEEDED', 409));
+    const toasts: string[] = [];
+    const stopListening = bus.on('ui:show-toast', (message) => {
+      toasts.push(String(message));
+    });
+    try {
+      expect(PATHS[0]!.start()).toBe(true);
+      expect(handleProRoomTrackMetadata(ADDED, { name: 'Title', title: 'Title' })).toBe(true);
+      expect(handleProRoomTrackMetadata(FIRST, { name: 'Title', title: 'Title' })).toBe(true);
+      await vi.waitFor(() =>
+        expect(ProRoomApiClient.prototype.updateCompactSnapshot).toHaveBeenCalledTimes(2),
+      );
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(toasts).toEqual([t('playlist.queue_full')]);
+    } finally {
+      stopListening();
+    }
+  });
+
+  it('shows a wait in the header only while a slow playlist switch is unanswered', async () => {
+    await join(snapshot(), new ProRoomApiError('NETWORK_ERROR'));
+    const showLoader = vi.spyOn(toastUi, 'showLoader');
+    const waits = (): unknown[][] =>
+      showLoader.mock.calls.filter(([, , id]) => id?.startsWith('pro-room-playlist-change-'));
+    let answer!: (reason: unknown) => void;
+    vi.mocked(ProRoomApiClient.prototype.switchPlaylist).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          answer = reject;
+        }),
+    );
+
+    expect(handleProRoomPlaylistSwitch(1)).toBe(true);
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    expect(waits()).toEqual([]);
+    await vi.waitFor(() =>
+      expect(waits()).toEqual([[true, t('pro.playlist_changing'), expect.any(String)]]),
+    );
+    answer(new ProRoomApiError('NETWORK_ERROR'));
+    await vi.waitFor(() => expect(waits()).toHaveLength(2));
+    expect(waits()[1]).toEqual([false, undefined, waits()[0]![2]]);
   });
 });

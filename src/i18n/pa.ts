@@ -795,7 +795,6 @@ const pa: Record<I18nKey, string> = {
   'pro.loading': 'PRO ਰੂਮ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.reconnecting': 'ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
   'pro.connecting_server': 'ਸਰਵਰ ਨਾਲ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ...',
-  'pro.resume_tap': 'ਪਲੇਬੈਕ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ',
   'pro.pin_title': 'ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ',
   'pro.pin_message': 'ਇਸ PRO ਰੂਮ ਦਾ 8-ਅੰਕਾਂ ਵਾਲਾ ਪਾਸਵਰਡ ਦਾਖਲ ਕਰੋ।',
   'pro.pin_retry_message': 'ਉਹ ਪਾਸਵਰਡ ਸਹੀ ਨਹੀਂ ਹੈ',
@@ -823,6 +822,7 @@ const pa: Record<I18nKey, string> = {
     'ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਸਾਈਨ ਇਨ ਕੀਤੀ ਕਿਸੇ ਹੋਰ ਡਿਵਾਈਸ ਨੇ ਇਸ ਡਿਵਾਈਸ ਨੂੰ ਰੂਮ ਤੋਂ ਡਿਸਕਨੈਕਟ ਕਰ ਦਿੱਤਾ ਹੈ।',
   'pro.owner_only': 'ਇਹ ਸਿਰਫ਼ ਰੂਮ ਦਾ ਮਾਲਕ ਕਰ ਸਕਦਾ ਹੈ',
   'pro.connect_failed': 'PRO ਰੂਮ ਨਾਲ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕਿਆ',
+  'pro.track_load_failed': 'ਟਰੈਕ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ',
   'pro.room_full': 'ਇਹ PRO ਰੂਮ ਭਰ ਗਿਆ ਹੈ',
   'pro.room_full_detail':
     'ਮਾਲਕ ਸਮੇਤ ਵੱਧ ਤੋਂ ਵੱਧ 100 ਡਿਵਾਈਸਾਂ ਜੁੜ ਸਕਦੀਆਂ ਹਨ\nਮਾਲਕ ਲਈ ਹਮੇਸ਼ਾ ਇੱਕ ਥਾਂ ਰਾਖਵੀਂ ਰੱਖੀ ਜਾਂਦੀ ਹੈ',
@@ -852,6 +852,7 @@ const pa: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} ਦਾ ਅੱਪਲੋਡ ਰੱਦ ਕਰੋ',
   'pro.upload.confirming_file': '{{name}} ਦਾ ਅੱਪਲੋਡ ਪੂਰਾ ਹੋ ਰਿਹਾ ਹੈ',
   'pro.downloading': 'ਫ਼ਾਈਲ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
+  'pro.playlist_changing': 'ਪਲੇਲਿਸਟ ਅੱਪਡੇਟ ਹੋ ਰਹੀ ਹੈ...',
   'pro.quota_exceeded': 'ਇਸ PRO ਰੂਮ ਦੀ 1 GB ਸਟੋਰੇਜ ਹੱਦ ਪੂਰੀ ਹੋ ਗਈ ਹੈ',
   'pro.file_too_large': 'ਇਹ ਫ਼ਾਈਲ ਹਰੇਕ ਫ਼ਾਈਲ ਲਈ 200 MB ਦੀ ਹੱਦ ਤੋਂ ਵੱਡੀ ਹੈ',
   'pro.room_state_limit': 'ਇਸ PRO ਰੂਮ ਵਿੱਚ ਇਸ ਵੇਲੇ ਹੋਰ ਬਦਲਾਅ ਨਹੀਂ ਕੀਤੇ ਜਾ ਸਕਦੇ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',

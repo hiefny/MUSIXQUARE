@@ -138,6 +138,8 @@ const vi: Record<I18nKey, string> = {
   'settings.language_desc': 'Chọn ngôn ngữ hoặc dùng ngôn ngữ hệ thống.',
   'settings.theme_desc': 'Chọn giao diện sáng hoặc tối.',
   'player.visualizer_mode_hint': 'Chọn cách hiển thị âm thanh.',
+  'player.visualizer_help':
+    'Nhấn vào phần hiển thị âm thanh ở trang chủ để chuyển giữa vòng tròn và phổ.',
   'settings.ui_sounds_desc': 'Bật hoặc tắt âm báo, âm thanh khi vào–rời phòng và âm chạm.',
   'settings.reverb_desc': 'Điều chỉnh độ vang và cộng hưởng của âm thanh.',
   'settings.eq_desc': 'Điều chỉnh âm sắc. Hãy dùng cùng với điều khiển âm lượng.',
@@ -369,7 +371,7 @@ const vi: Record<I18nKey, string> = {
   'demo.surround': 'Âm thanh vòm',
   'demo.role_bass_short': 'Trầm',
   'demo.role_center_short': 'Giữa',
-  'demo.step_nav_label': 'Các bước demo',
+  'demo.step_nav_label': 'Các bước trải nghiệm',
   'demo.step_connect': '1. Kết nối',
   'demo.step_role': '2. Đặt vai trò',
   'demo.step_effects': '3. Hiệu ứng',
@@ -378,7 +380,7 @@ const vi: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Bạn có thể mời thiết bị khác bất cứ lúc nào.',
   'demo.session_body_connected':
     'Hiện có {{count}} thiết bị đang kết nối.\nHãy đặt vai trò cho từng thiết bị.',
-  'demo.session_body_alone': 'Hiện chỉ thiết bị này đang phát.\nHãy mời thiết bị khác.',
+  'demo.session_body_alone': 'Hiện chỉ có thiết bị này đang kết nối.\nHãy mời thiết bị khác.',
   'demo.effects_step_title': 'Tự tạo trải nghiệm âm thanh cao cấp của riêng bạn.',
   'demo.effects_step_subtitle':
     'Bạn có thể tinh chỉnh các hiệu ứng âm học nâng cao này bất cứ lúc nào trong Cài đặt.',
@@ -386,8 +388,9 @@ const vi: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Bắt đầu ngay và cùng phát nội dung!',
   'demo.track_list_label': 'Danh sách bài demo',
   'demo.host_only_exit': 'Chỉ chủ phòng mới có thể nhấn nút này',
+  'demo.host_ended': 'Chủ phòng đã kết thúc phần trải nghiệm',
   'demo.external_playback_stopped':
-    'Chế độ demo đã dừng phát YouTube hoặc âm thanh hệ thống hiện tại',
+    'Phần trải nghiệm đã dừng phát YouTube hoặc âm thanh hệ thống hiện tại',
   'setup.how_to_connect': 'Cách kết nối',
   'setup.set_role': 'Đặt vai trò cho thiết bị này',
   'setup.what_sound': 'Thiết bị này sẽ phát gì?',
@@ -475,7 +478,7 @@ const vi: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Đang tải bài demo từ máy chủ...',
   'transfer.demo_loaded': 'Bài demo đã sẵn sàng',
-  'transfer.demo_load_fail': 'Không thể tải bài demo:',
+  'transfer.demo_load_fail': 'Không thể tải phần trải nghiệm\nHãy thử lại sau',
   'transfer.demo_loading_short': 'Đang tải bài demo...',
   'transfer.file_requesting': 'Đang yêu cầu tệp...',
   'transfer.file_sending': 'Đang gửi tệp...',
@@ -563,6 +566,8 @@ const vi: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Chủ phòng đã kết thúc kết nối',
   'toast.host_background_blocked':
     'Thiết bị của chủ phòng đã chuyển sang nền\nCó thể điều khiển khi chủ phòng mở lại ứng dụng',
+  'toast.host_demo_blocked':
+    'Chủ phòng đang mở phần trải nghiệm\nVui lòng thử lại sau khi kết thúc',
   'toast.host_unresponsive_chat': 'Không thể gửi tin nhắn\nThiết bị của chủ phòng không phản hồi',
   'toast.host_unresponsive_blocked': 'Không thể gửi yêu cầu\nThiết bị của chủ phòng không phản hồi',
   'toast.announcement_available': 'Có thông báo mới\nHãy kiểm tra khung trò chuyện',

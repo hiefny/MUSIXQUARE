@@ -1521,7 +1521,7 @@ describe('seek bar work while nothing changes on screen', () => {
     }
   });
 
-  it.each(['page', 'screensaver'] as const)(
+  it.each(['page', 'screensaver', 'demo'] as const)(
     'parks the loop while the %s hides the seek bar and repaints as it returns',
     (cover) => {
       const frames = installFrameQueue();
@@ -1531,6 +1531,8 @@ describe('seek bar work while nothing changes on screen', () => {
         if (cover === 'page') {
           hidden = next;
           document.dispatchEvent(new Event('visibilitychange'));
+        } else if (cover === 'demo') {
+          setState('demo.active', next);
         } else {
           if (next) document.body.dataset.visualizerCovered = 'true';
           else delete document.body.dataset.visualizerCovered;

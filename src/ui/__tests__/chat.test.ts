@@ -3157,6 +3157,80 @@ describe('Chat Module', () => {
       );
     });
 
+    describe('cover over the play panel', () => {
+      const covered = () => document.body.hasAttribute('data-visualizer-covered');
+      const settle = (propertyName: 'transform' | 'height') => {
+        const event = new Event('transitionend');
+        Object.defineProperty(event, 'propertyName', { value: propertyName });
+        document.getElementById('chat-drawer')!.dispatchEvent(event);
+      };
+      const key = (name: string) =>
+        document
+          .querySelector('.chat-drawer-header')!
+          .dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+      const openAt = async (width: number, height: number) => {
+        vi.useFakeTimers();
+        renderChatShell();
+        vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(width);
+        vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height);
+        document.documentElement.style.setProperty('--app-height', `${height}px`);
+        const { initChat, toggleChatDrawer } = await import('../chat.ts');
+        initChat();
+        toggleChatDrawer();
+        return toggleChatDrawer;
+      };
+      afterEach(async () => {
+        const { toggleChatDrawer } = await import('../chat.ts');
+        if (document.getElementById('chat-drawer')?.classList.contains('open')) toggleChatDrawer();
+        document.documentElement.style.removeProperty('--app-height');
+        vi.useRealTimers();
+      });
+
+      it('rests what is behind a full-height sheet until the sheet starts to leave', async () => {
+        await openAt(390, 844);
+        settle('transform');
+        expect(covered()).toBe(false);
+
+        key('ArrowUp');
+        expect(covered()).toBe(false);
+        settle('height');
+        expect(covered()).toBe(true);
+
+        key('ArrowDown');
+        expect(covered()).toBe(false);
+        settle('height');
+        expect(covered()).toBe(false);
+      });
+
+      it('wakes it as soon as a drag begins and covers again once the sheet is back', async () => {
+        await openAt(390, 844);
+        settle('transform');
+        key('ArrowUp');
+        settle('height');
+        const header = document.querySelector('.chat-drawer-header')!;
+        header.dispatchEvent(
+          new MouseEvent('mousedown', { button: 0, clientY: 10, bubbles: true }),
+        );
+        expect(covered()).toBe(false);
+        window.dispatchEvent(new MouseEvent('mousemove', { clientY: 30 }));
+        window.dispatchEvent(new MouseEvent('mouseup', { clientY: 30 }));
+        expect(covered()).toBe(false);
+        settle('height');
+        expect(covered()).toBe(true);
+      });
+
+      it('covers a low landscape page once the sheet is up and wakes it as the sheet closes', async () => {
+        const toggleChatDrawer = await openAt(844, 390);
+        expect(covered()).toBe(false);
+        settle('transform');
+        expect(covered()).toBe(true);
+        toggleChatDrawer();
+        expect(covered()).toBe(false);
+        settle('transform');
+        expect(covered()).toBe(false);
+      });
+    });
+
     it('reveals the drawer scrollbar when the chat surface opens', async () => {
       renderChatShell();
       const { toggleChatDrawer } = await import('../chat.ts');

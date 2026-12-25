@@ -147,7 +147,6 @@
         align-items: center;
         justify-content: center;
         flex-wrap: wrap;
-        gap: 6px;
       }
       .brand-wordmark {
         width: clamp(84px, 20vmin, 134px);
@@ -159,6 +158,19 @@
       #backAfter {
         min-width: 0;
         overflow-wrap: anywhere;
+      }
+      /* Text a language joins to the name keeps only a hair of space from the wordmark. */
+      #backBefore {
+        margin-inline-end: 2px;
+      }
+      #backAfter {
+        margin-inline-start: 2px;
+      }
+      #backBefore.spaced {
+        margin-inline-end: 6px;
+      }
+      #backAfter.spaced {
+        margin-inline-start: 6px;
       }
       .display-music-info {
         position: absolute;
@@ -215,6 +227,12 @@
           transition: none;
         }
       }
+      /* The picture keeps its own colours under a contrast theme, so what lies on it does too. */
+      @media (forced-colors: active) {
+        html {
+          forced-color-adjust: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -222,12 +240,19 @@
 
     <div id="grainLayer" class="film-grain-overlay" aria-hidden="true"></div>
 
-    <main id="mainStage" class="clock-stage" aria-label="Clock">
-      <canvas id="opticalClockCanvas" role="img" aria-label="Current time"></canvas>
+    <main id="mainStage" class="clock-stage" aria-label="Screensaver">
+      <canvas id="opticalClockCanvas" role="img"></canvas>
       <canvas id="speckleFieldCanvas" aria-hidden="true"></canvas>
     </main>
     <div id="displayChrome" class="display-chrome">
-      <button id="displayBack" class="display-back" type="button" aria-label="Back to MUSIXQUARE">
+      <!-- The script shows this: at once in a page of its own, and in the app in its language. -->
+      <button
+        id="displayBack"
+        class="display-back"
+        type="button"
+        aria-label="Back to MUSIXQUARE"
+        hidden
+      >
         <span class="back-chevron" aria-hidden="true"></span
         ><span class="back-copy"
           ><span id="backBefore">Back to</span

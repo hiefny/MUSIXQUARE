@@ -220,6 +220,8 @@ const hu: Record<I18nKey, string> = {
   'settings.language_desc': 'Válassz nyelvet, vagy használd a rendszer nyelvét.',
   'settings.theme_desc': 'Válassz világos vagy sötét témát.',
   'player.visualizer_mode_hint': 'Válaszd ki a hang megjelenítési módját.',
+  'player.visualizer_help':
+    'A kezdőlapon a hangmegjelenítőt megnyomva válthatsz a kör és a spektrum között.',
   'settings.ui_sounds_desc':
     'Kapcsold be vagy ki az értesítések, belépések, kilépések és érintések hangját.',
   'settings.reverb_desc': 'Állítsd be a hang zengetését és rezonanciáját.',
@@ -383,7 +385,8 @@ const hu: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Bármikor meghívhatsz egy másik eszközt.',
   'demo.session_body_connected':
     'Jelenleg {{count}} eszköz csatlakozik.\nÁllíts be mindegyikhez egy szerepet.',
-  'demo.session_body_alone': 'Jelenleg csak ez az eszköz szól.\nHívj meg most egy másik eszközt.',
+  'demo.session_body_alone':
+    'Jelenleg csak ez az eszköz csatlakozik.\nHívj meg most egy másik eszközt.',
   'demo.effects_step_title': 'Alakítsd ki a prémium hangzást.',
   'demo.effects_step_subtitle':
     'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod a Beállításokban.',
@@ -391,8 +394,9 @@ const hu: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Vágj bele a közös lejátszásba.',
   'demo.track_list_label': 'Bemutatószámok listája',
   'demo.host_only_exit': 'Ezt csak a házigazda nyomhatja meg',
+  'demo.host_ended': 'A házigazda befejezte a bemutatót',
   'demo.external_playback_stopped':
-    'A bemutató mód leállította a YouTube vagy a rendszerhang aktuális lejátszását',
+    'A bemutató leállította a YouTube vagy a rendszerhang aktuális lejátszását',
   'setup.how_to_connect': 'Csatlakozás menete',
   'setup.set_role': 'Állítsd be az eszköz szerepét',
   'setup.what_sound': 'Mit játsszon le ez az eszköz?',
@@ -617,6 +621,7 @@ const hu: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'A házigazda megszakította a kapcsolatot',
   'toast.host_background_blocked':
     'A házigazda eszköze háttérbe került\nÚjra vezérelhetsz, ha a házigazda megnyitja az alkalmazást',
+  'toast.host_demo_blocked': 'A házigazda éppen a bemutatót futtatja\nPróbáld újra, ha véget ért',
   'toast.host_unresponsive_chat':
     'Nem sikerült elküldeni az üzenetet\nA házigazda eszköze nem válaszol',
   'toast.host_unresponsive_blocked':
@@ -692,7 +697,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Bemutatószám betöltése a kiszolgálóról...',
   'transfer.demo_loaded': 'A bemutatószám készen áll',
-  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen:',
+  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen\nPróbáld újra egy pillanat múlva',
   'transfer.demo_loading_short': 'Bemutatószám betöltése...',
   'transfer.file_requesting': 'Fájl kérése...',
   'transfer.file_sending': 'Fájl küldése…',

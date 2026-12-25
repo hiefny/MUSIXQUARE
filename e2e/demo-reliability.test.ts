@@ -436,7 +436,7 @@ for (const { place, listed } of [
         listed.map((name) => ({ name })),
       );
 
-      // The tour covers the page, but a file picker that is already open stays open.
+      // The tour closes the media window, but a file picker that is already open stays open.
       await navigateToTab(guest, 'play');
       await guest.locator('#btn-media-source').click();
       const picker = guest.waitForEvent('filechooser');
@@ -444,6 +444,7 @@ for (const { place, listed } of [
       const chooser = await picker;
       await openTourLastStep(host);
       await expect(guest.locator('#demo-overlay')).toHaveClass(/active/);
+      await expect(guest.locator('#media-source-overlay')).not.toHaveClass(/active/);
       await chooser.setFiles(ADDED_FILE);
       await expect
         .poll(() => readState(host, 'playlist.items'))
@@ -468,7 +469,9 @@ for (const { place, listed } of [
   });
 }
 
-test('a playlist that a guest ends during the tour leaves play available', async ({ browser }) => {
+test('a guest cannot change the track during the tour, which leaves play available', async ({
+  browser,
+}) => {
   const pair = await createHostGuestContexts(browser);
   const { hostPage: host, guestPage: guest } = pair;
   try {
@@ -497,13 +500,11 @@ test('a playlist that a guest ends during the tour leaves play available', async
     await expect.poll(() => readState(guest, 'demo.active')).toBe(false);
     await expect(guest.locator('#demo-overlay')).not.toHaveClass(/active|exiting/);
     await guest.locator('#btn-next').click();
-    await expect.poll(() => readState(host, 'playlist.currentQueueItemId')).toBeNull();
+    await expect(guest.locator('#toast')).toContainText('The host is running the tour');
+    expect(await readState(host, 'playlist.currentQueueItemId')).toBe(selected);
     expect(await readState(host, 'demo.active')).toBe(true);
-
-    // The tour's own play button loads the demo track again.
-    await host.locator('#btn-demo-settings').click();
-    await host.locator('[data-demo-play]').click();
     await activity(host, 'playing');
+
     await host.locator('#btn-demo-settings').click();
     await host.locator('[data-demo-step="3"]').click();
     await host.locator('[data-demo-next]').click();
@@ -512,7 +513,7 @@ test('a playlist that a guest ends during the tour leaves play available', async
     await expect(host.locator('#demo-curtain')).toHaveCSS('opacity', '0');
 
     expect(await readState(host, 'playlist.items')).toMatchObject([{ name: 'test-01.mp3' }]);
-    expect(await readState(host, 'playlist.currentQueueItemId')).toBeNull();
+    expect(await readState(host, 'playlist.currentQueueItemId')).toBe(selected);
     await expect(play).toHaveAttribute('aria-disabled', 'false');
     await play.click();
     await activity(host, 'playing');

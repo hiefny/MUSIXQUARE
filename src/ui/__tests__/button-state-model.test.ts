@@ -1500,7 +1500,6 @@ describe('every press shrink', () => {
         '.clearable-editor-button svg',
         '.demo-play-button',
         '.demo-role-segmented button',
-        '.demo-session-qr',
         '.demo-settings-button',
         '.demo-step-nav button',
         '.dialog-primary',

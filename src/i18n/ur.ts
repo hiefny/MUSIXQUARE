@@ -216,6 +216,8 @@ const ur: Record<I18nKey, string> = {
   'settings.language_desc': 'زبان منتخب کریں یا سسٹم کی زبان استعمال کریں۔',
   'settings.theme_desc': 'ہلکی یا گہری تھیم منتخب کریں۔',
   'player.visualizer_mode_hint': 'آواز دکھانے کا انداز منتخب کریں۔',
+  'player.visualizer_help':
+    'دائرہ نما اور اسپیکٹرم کے درمیان بدلنے کے لیے ہوم پر آڈیو ویژولائزر دبائیں۔',
   'settings.ui_sounds_desc': 'اطلاع، شامل ہونے، نکلنے اور چھونے کی آوازیں آن یا آف کریں۔',
   'settings.reverb_desc': 'آواز کی بازگشت اور گونج ایڈجسٹ کریں۔',
   'settings.eq_desc': 'آواز کا ٹون ایڈجسٹ کریں۔ اسے آواز کے کنٹرول کے ساتھ استعمال کریں۔',
@@ -368,7 +370,7 @@ const ur: Record<I18nKey, string> = {
   'demo.surround': 'سراؤنڈ',
   'demo.role_bass_short': 'بیس',
   'demo.role_center_short': 'مرکز',
-  'demo.step_nav_label': 'ڈیمو کے مراحل',
+  'demo.step_nav_label': 'جائزے کے مراحل',
   'demo.step_connect': '1. کنیکٹ کریں',
   'demo.step_role': '2. کردار چنیں',
   'demo.step_effects': '3. ایفیکٹس',
@@ -376,7 +378,7 @@ const ur: Record<I18nKey, string> = {
   'demo.session_title': 'یہ کمرہ {{code}} ہے۔',
   'demo.session_subtitle': 'آپ کسی بھی وقت ایک اور آلہ مدعو کر سکتے ہیں۔',
   'demo.session_body_connected': 'اس وقت {{count}} آلات منسلک ہیں۔\nہر آلے کا کردار مقرر کریں۔',
-  'demo.session_body_alone': 'اس وقت صرف یہی آلہ چل رہا ہے۔\nابھی ایک اور آلہ مدعو کریں۔',
+  'demo.session_body_alone': 'اس وقت صرف یہی آلہ منسلک ہے۔\nابھی ایک اور آلہ مدعو کریں۔',
   'demo.effects_step_title': 'اپنی بہترین آواز بنائیں۔',
   'demo.effects_step_subtitle':
     'آپ ان اعلیٰ صوتی خصوصیات کو ترتیبات میں کسی بھی وقت باریک بینی سے بدل سکتے ہیں۔',
@@ -384,7 +386,8 @@ const ur: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'فوراً شروع کریں اور دوسروں کے ساتھ چلائیں۔',
   'demo.track_list_label': 'ڈیمو ٹریک لسٹ',
   'demo.host_only_exit': 'صرف میزبان یہ دبا سکتا ہے',
-  'demo.external_playback_stopped': 'ڈیمو موڈ نے موجودہ YouTube یا سسٹم آڈیو پلے بیک روک دیا',
+  'demo.host_ended': 'میزبان نے جائزہ ختم کر دیا',
+  'demo.external_playback_stopped': 'جائزے نے موجودہ YouTube یا سسٹم آڈیو پلے بیک روک دیا',
   'setup.how_to_connect': 'کنیکٹ کرنے کا طریقہ',
   'setup.set_role': 'اس آلے کا کردار مقرر کریں',
   'setup.what_sound': 'یہ آلہ کیا چلائے؟',
@@ -602,6 +605,7 @@ const ur: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'میزبان نے کنکشن ختم کر دیا',
   'toast.host_background_blocked':
     'میزبان کا آلہ پس منظر میں ہے\nمیزبان ایپ دوبارہ کھولے تو آپ کنٹرول کر سکیں گے',
+  'toast.host_demo_blocked': 'میزبان ابھی جائزہ چلا رہا ہے\nجائزہ ختم ہونے کے بعد دوبارہ کوشش کریں',
   'toast.host_unresponsive_chat': 'پیغام نہیں بھیجا جا سکا\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.host_unresponsive_blocked': 'درخواست نہیں بھیجی جا سکی\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.announcement_available': 'نئی اطلاع موجود ہے\nچیٹ پینل دیکھیں',
@@ -673,7 +677,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'سرور سے ڈیمو ٹریک لوڈ ہو رہا ہے...',
   'transfer.demo_loaded': 'ڈیمو ٹریک تیار ہے',
-  'transfer.demo_load_fail': 'ڈیمو لوڈ ناکام ہوا:',
+  'transfer.demo_load_fail': 'جائزہ لوڈ نہیں ہو سکا\nکچھ دیر بعد دوبارہ کوشش کریں',
   'transfer.demo_loading_short': 'ڈیمو ٹریک لوڈ ہو رہا ہے...',
   'transfer.file_requesting': 'فائل کی درخواست ہو رہی ہے...',
   'transfer.file_sending': 'فائل بھیجی جا رہی ہے…',

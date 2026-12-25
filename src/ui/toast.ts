@@ -1238,6 +1238,7 @@ function standardQueueMutationErrorMessage(reason: string, code: string | null):
   if (code === 'playlist-too-long') return t('youtube.playlist_too_long');
   if (code === 'resolution-failed') return t('youtube.fetch_failed');
   if (code === 'unauthorized') return t('toast.media_management_required');
+  if (code === 'demo-active') return t('toast.host_demo_blocked');
   if (reason === 'settle-timeout' || code === 'conflict' || code === 'invalid-target') {
     return t('playlist.mutation_retry');
   }

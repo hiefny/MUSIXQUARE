@@ -139,6 +139,8 @@ const ja: Record<I18nKey, string> = {
   'settings.language_desc': '言語を選ぶか、システムの言語に合わせられます。',
   'settings.theme_desc': 'ライトテーマとダークテーマを選べます。',
   'player.visualizer_mode_hint': 'サウンドの視覚化方法を選べます。',
+  'player.visualizer_help':
+    'ホームのオーディオビジュアライザーを押すと、円形とスペクトラムを切り替えられます。',
   'settings.ui_sounds_desc': '通知音、入退室音、タッチ音をオン・オフできます。',
   'settings.reverb_desc': '音の残響と響きを調整します。',
   'settings.eq_desc': '音色を調整します。音量調整と併用してください。',
@@ -364,7 +366,7 @@ const ja: Record<I18nKey, string> = {
   'demo.prompt_later': '後で',
   'demo.try_later_toast': '「ヘルプ」タブからいつでも試せます',
   'demo.track_info': 'トラック情報',
-  'demo.exit': 'デモを終了',
+  'demo.exit': '体験を終了',
   'demo.credit': 'デモトラック',
   'demo.role_title': 'デバイスの役割を設定',
   'demo.effects_title': 'エフェクトを試す',
@@ -374,24 +376,26 @@ const ja: Record<I18nKey, string> = {
   'demo.surround': 'サラウンド',
   'demo.role_bass_short': '低音',
   'demo.role_center_short': '中央',
-  'demo.step_nav_label': 'デモ手順',
+  'demo.step_nav_label': '体験の手順',
   'demo.step_connect': '1. デバイス接続',
   'demo.step_role': '2. 役割を設定',
   'demo.step_effects': '3. エフェクト',
-  'demo.step_finish': '4. デモを終了',
+  'demo.step_finish': '4. 体験を終了',
   'demo.session_title': 'あなたのルーム：{{code}}',
   'demo.session_subtitle': 'いつでも別のデバイスを招待できます。',
   'demo.session_body_connected':
     '現在{{count}}台のデバイスが接続されています。\n各デバイスの役割を設定してください。',
-  'demo.session_body_alone': '現在このデバイスだけで再生中です。\n別のデバイスを招待しましょう。',
+  'demo.session_body_alone':
+    '現在このデバイスだけが接続されています。\n別のデバイスを招待しましょう。',
   'demo.effects_step_title': 'より豊かな音に整えましょう。',
   'demo.effects_step_subtitle': 'あとで設定から細かく調整できます。',
   'demo.finish_step_title': '準備完了です！',
   'demo.finish_step_subtitle': 'さっそくアプリに戻って、みんなで一緒に再生しましょう！',
   'demo.track_list_label': 'デモトラック一覧',
   'demo.host_only_exit': 'ホストだけが押せます',
+  'demo.host_ended': 'ホストが体験を終了しました',
   'demo.external_playback_stopped':
-    'デモモードが現在のYouTubeまたはシステムオーディオ再生を停止しました',
+    'アプリの体験を始めたため、YouTubeまたはシステムオーディオの再生を停止しました',
   'setup.how_to_connect': '接続方法',
   'setup.set_role': 'デバイスの役割を設定',
   'setup.what_sound': 'このデバイスで鳴らす音は？',
@@ -480,7 +484,7 @@ const ja: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'サーバーからデモトラックを読み込み中...',
   'transfer.demo_loaded': 'デモトラックの準備ができました',
-  'transfer.demo_load_fail': 'デモの読み込みに失敗しました：',
+  'transfer.demo_load_fail': '体験の読み込みに失敗しました\nしばらくしてからもう一度お試しください',
   'transfer.demo_loading_short': 'デモトラックを読み込み中...',
   'transfer.file_requesting': 'ファイルをリクエスト中...',
   'transfer.file_sending': 'ファイルを送信中...',
@@ -567,6 +571,7 @@ const ja: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'ホストが接続を終了しました',
   'toast.host_background_blocked':
     'ホストデバイスがバックグラウンドにあります\nホストがアプリを開き直すと再び操作できます',
+  'toast.host_demo_blocked': 'ホストがアプリの体験を実行中です\n終了後にもう一度お試しください',
   'toast.host_unresponsive_chat':
     'メッセージを送信できませんでした\nホストデバイスが応答していません',
   'toast.host_unresponsive_blocked':

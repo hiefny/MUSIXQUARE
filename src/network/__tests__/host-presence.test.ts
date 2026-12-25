@@ -22,6 +22,7 @@ import {
   initHostPresence,
   isHostSilentFor,
   noteHostFrame,
+  refuseDuringHostDemo,
   refuseHostCommand,
   refuseWhileHostHidden,
   resetHostPresenceForTests,
@@ -525,6 +526,54 @@ describe('hidden Standard host', () => {
     // The returned host's next ping reply clears the background state.
     noteHostFrame(host, { type: MSG.SYNC_PONG });
     expect(getHostPresence()).toBe('ok');
+  });
+
+  it.each([
+    { type: MSG.REQUEST_TRACK_CHANGE, queueItemId: YOUTUBE_ITEM },
+    { type: MSG.REQUEST_NEXT_TRACK, queueItemId: FILE_ITEM },
+    { type: MSG.REQUEST_PREV_TRACK, queueItemId: FILE_ITEM },
+    { type: MSG.REQUEST_PLAY, queueItemId: FILE_ITEM, time: 0 },
+    { type: MSG.REQUEST_PAUSE, queueItemId: FILE_ITEM },
+    { type: MSG.REQUEST_YOUTUBE_PLAY, queueItemId: YOUTUBE_ITEM, time: 0 },
+  ])("refuses an operator's $type during the host's demo and tells that guest", async (request) => {
+    const guest = connection('guest-1');
+    startStandardHost(guest);
+    const handler = vi.fn();
+    registerHandler(request.type, handler);
+    setState('demo.active', true);
+    await handleData(request, guest);
+    expect(handler).not.toHaveBeenCalled();
+    const answer: unknown = guest.send.mock.calls.at(-1)?.[0];
+    expect(answer).toEqual({
+      type: MSG.HOST_COMMAND_REJECTED,
+      reason: 'demo-active',
+      command: request.type,
+    });
+
+    // The host's answer reaches that guest's page, whose host is not away.
+    resetState();
+    resetHostPresenceForTests();
+    const host = connection('host');
+    joinAsGuest(host);
+    registerHandler(MSG.HOST_COMMAND_REJECTED, handleHostCommandRejectedMessage);
+    await handleData(answer, host);
+    expect(toasts).toEqual([t('toast.host_demo_blocked')]);
+    expect(getHostPresence()).toBe('ok');
+  });
+
+  it('leaves additions, a guest without control and the time after the demo to their handlers', () => {
+    const guest = connection('guest-1');
+    startStandardHost(guest);
+    expect(refuseDuringHostDemo(MSG.REQUEST_NEXT_TRACK, guest)).toBe(false);
+    setState('demo.active', true);
+    expect(refuseDuringHostDemo(MSG.REQUEST_PLAYLIST_ADD_YOUTUBE, guest)).toBe(false);
+    expect(refuseDuringHostDemo(MSG.REQUEST_DEMO_EXIT, guest)).toBe(false);
+
+    const member = connection('guest-2');
+    startStandardHost(member, false);
+    expect(refuseDuringHostDemo(MSG.REQUEST_NEXT_TRACK, member)).toBe(false);
+    expect(guest.send).not.toHaveBeenCalled();
+    expect(member.send).not.toHaveBeenCalled();
   });
 
   it('marks its ping replies only while hidden', () => {

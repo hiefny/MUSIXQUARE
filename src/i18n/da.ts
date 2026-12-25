@@ -221,6 +221,8 @@ const da: Record<I18nKey, string> = {
   'settings.language_desc': 'Vælg et sprog, eller følg systemets sprog.',
   'settings.theme_desc': 'Vælg et lyst eller mørkt tema.',
   'player.visualizer_mode_hint': 'Vælg, hvordan lyden skal visualiseres.',
+  'player.visualizer_help':
+    'Tryk på lydvisualiseringen på startsiden for at skifte mellem cirkel og spektrum.',
   'settings.ui_sounds_desc':
     'Slå lyde for meddelelser, tilslutning, afbrydelse og tryk til eller fra.',
   'settings.reverb_desc': 'Juster lydens efterklang og resonans.',
@@ -377,7 +379,7 @@ const da: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Center',
-  'demo.step_nav_label': 'Demotrin',
+  'demo.step_nav_label': 'Trin i rundvisningen',
   'demo.step_connect': '1. Forbind',
   'demo.step_role': '2. Angiv rolle',
   'demo.step_effects': '3. Lydeffekter',
@@ -386,7 +388,7 @@ const da: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Du kan når som helst invitere en anden enhed.',
   'demo.session_body_connected':
     '{{count}} enheder er forbundet lige nu.\nAngiv en rolle for hver enhed.',
-  'demo.session_body_alone': 'Kun denne enhed afspiller lige nu.\nInviter en anden enhed nu.',
+  'demo.session_body_alone': 'Kun denne enhed er forbundet lige nu.\nInviter en anden enhed nu.',
   'demo.effects_step_title': 'Skab din ideelle lyd.',
   'demo.effects_step_subtitle':
     'Du kan når som helst finjustere disse avancerede lydindstillinger under Indstillinger.',
@@ -394,8 +396,9 @@ const da: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Gå i gang med det samme, og begynd at afspille sammen.',
   'demo.track_list_label': 'Liste over demonumre',
   'demo.host_only_exit': 'Kun værten kan trykke her',
+  'demo.host_ended': 'Værten har afsluttet rundvisningen',
   'demo.external_playback_stopped':
-    'Demotilstanden stoppede den aktuelle afspilning fra YouTube eller systemlyd',
+    'Rundvisningen stoppede den aktuelle afspilning fra YouTube eller systemlyd',
   'setup.how_to_connect': 'Sådan opretter du forbindelse',
   'setup.set_role': 'Angiv denne enheds rolle',
   'setup.what_sound': 'Hvad skal denne enhed afspille?',
@@ -616,6 +619,7 @@ const da: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Værten har afsluttet forbindelsen',
   'toast.host_background_blocked':
     'Værtens enhed er i baggrunden\nNår værten åbner appen igen, kan du styre afspilningen',
+  'toast.host_demo_blocked': 'Værten kører rundvisningen\nPrøv igen, når den er slut',
   'toast.host_unresponsive_chat': 'Kunne ikke sende beskeden\nVærtens enhed svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende anmodningen\nVærtens enhed svarer ikke',
   'toast.announcement_available': 'Ny meddelelse\nSe chatpanelet',
@@ -686,7 +690,7 @@ const da: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Indlæser demonummeret fra serveren…',
   'transfer.demo_loaded': 'Demonummeret er klart',
-  'transfer.demo_load_fail': 'Demoen kunne ikke indlæses:',
+  'transfer.demo_load_fail': 'Rundvisningen kunne ikke indlæses\nPrøv igen om lidt',
   'transfer.demo_loading_short': 'Indlæser demonummer…',
   'transfer.file_requesting': 'Anmoder om filen…',
   'transfer.file_sending': 'Sender filen…',

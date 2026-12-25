@@ -215,6 +215,8 @@ const tr: Record<I18nKey, string> = {
   'settings.language_desc': 'Bir dil seç veya sistem dilini kullan.',
   'settings.theme_desc': 'Aydınlık veya karanlık temayı seç.',
   'player.visualizer_mode_hint': 'Sesin nasıl görselleştirileceğini seç.',
+  'player.visualizer_help':
+    'Daire ile spektrum arasında geçiş yapmak için ana sayfadaki ses görselleştiricisine bas.',
   'settings.ui_sounds_desc': 'Bildirim, giriş-çıkış ve dokunma seslerini açıp kapat.',
   'settings.reverb_desc': 'Sesin yankısını ve çınlamasını ayarla.',
   'settings.eq_desc': 'Sesin tonunu ayarla. Ses düzeyi denetimiyle birlikte kullan.',
@@ -374,10 +376,9 @@ const tr: Record<I18nKey, string> = {
   'demo.step_effects': '3. Efektler',
   'demo.step_finish': '4. Turu bitir',
   'demo.session_title': 'Odan: {{code}}',
-  'demo.session_subtitle': 'İstediğin zaman yeni bir cihaz davet edebilirsin',
+  'demo.session_subtitle': 'İstediğin zaman yeni bir cihaz davet edebilirsin.',
   'demo.session_body_connected': 'Şu anda {{count}} cihaz bağlı.\nHer cihaz için bir rol belirle.',
-  'demo.session_body_alone':
-    'Şu anda yalnızca bu cihaz oynatıyor.\nŞimdi başka bir cihaz davet et.',
+  'demo.session_body_alone': 'Şu anda yalnızca bu cihaz bağlı.\nŞimdi başka bir cihaz davet et.',
   'demo.effects_step_title': 'Kendi gelişmiş ses deneyimini oluştur.',
   'demo.effects_step_subtitle':
     'Daha ayrıntılı ayarları istediğin zaman Ayarlar sekmesinden yapabilirsin.',
@@ -385,8 +386,8 @@ const tr: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Hemen başla ve birlikte oynat!',
   'demo.track_list_label': 'Demo şarkı listesi',
   'demo.host_only_exit': 'Bunu yalnızca oda sahibi yapabilir',
-  'demo.external_playback_stopped':
-    'Demo turu, mevcut YouTube veya sistem sesi oynatımını durdurdu',
+  'demo.host_ended': 'Oda sahibi turu sonlandırdı',
+  'demo.external_playback_stopped': 'Tur, mevcut YouTube veya sistem sesi oynatımını durdurdu',
   'setup.how_to_connect': 'Nasıl bağlanılır',
   'setup.set_role': 'Bu cihazın rolünü ayarla',
   'setup.what_sound': 'Bu cihaz neyi oynatmalı?',
@@ -601,6 +602,7 @@ const tr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Oda sahibi bağlantıyı kapattı',
   'toast.host_background_blocked':
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',
+  'toast.host_demo_blocked': 'Oda sahibi turu yürütüyor\nTur bitince lütfen tekrar dene',
   'toast.host_unresponsive_chat': 'Mesaj gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.host_unresponsive_blocked': 'İstek gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.announcement_available': 'Yeni bir duyuru var\nSohbet panelini kontrol et',
@@ -666,7 +668,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Demo şarkısı sunucudan yükleniyor...',
   'transfer.demo_loaded': 'Demo şarkısı hazır',
-  'transfer.demo_load_fail': 'Demo yüklenemedi:',
+  'transfer.demo_load_fail': 'Tur yüklenemedi\nBirazdan tekrar dene',
   'transfer.demo_loading_short': 'Demo şarkısı yükleniyor...',
   'transfer.file_requesting': 'Dosya talep ediliyor...',
   'transfer.file_sending': 'Dosya gönderiliyor…',

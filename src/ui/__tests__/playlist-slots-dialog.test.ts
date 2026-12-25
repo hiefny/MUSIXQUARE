@@ -290,6 +290,28 @@ describe('an open move dialog', () => {
   });
 });
 
+describe('playlist dialogs and the demo', () => {
+  it('closes both dialogs without a choice when the demo starts', async () => {
+    const { openPlaylistSlotsDialog, openPlaylistTransferDialog } =
+      await import('../playlist-slots-dialog.ts');
+    const transfer = document.getElementById('playlist-transfer-overlay')!;
+    openPlaylistSlotsDialog();
+    rows()[1]!.click();
+    setState('demo.active', true);
+    expect(overlay().classList.contains('show')).toBe(false);
+    expect(overlay().getAttribute('aria-hidden')).toBe('true');
+    expect(switchPlaylist).not.toHaveBeenCalled();
+
+    setState('demo.active', false);
+    const settled = vi.fn();
+    openPlaylistTransferDialog(['track-a'], settled);
+    expect(transfer.classList.contains('show')).toBe(true);
+    setState('demo.active', true);
+    expect(transfer.classList.contains('show')).toBe(false);
+    expect(settled).not.toHaveBeenCalled();
+  });
+});
+
 describe('playlist dialog exit', () => {
   // As in css/style.css, only the closing class starts the exit. jsdom
   // computes animation longhands from a stylesheet and runs no animation.

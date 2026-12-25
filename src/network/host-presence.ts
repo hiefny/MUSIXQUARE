@@ -214,7 +214,11 @@ export function handleHostCommandRejectedMessage(
   data: ProtocolMsg<typeof MSG.HOST_COMMAND_REJECTED>,
   conn: DataConnection,
 ): void {
-  if (conn !== watchedConn || data.reason !== 'host-hidden') return;
+  if (conn !== watchedConn) return;
+  if (data.reason === 'demo-active') {
+    bus.emit('ui:show-toast', t('toast.host_demo_blocked'));
+    return;
+  }
   hostHidden = true;
   evaluate();
   bus.emit('ui:show-toast', t('toast.host_background_blocked'));
@@ -306,6 +310,45 @@ export function refuseWhileHostHidden(
     log.debug('[HostPresence] Rejection send failed', error);
   }
   log.info(`[HostPresence] Refused ${type} while the host tab is hidden`);
+  return true;
+}
+
+/**
+ * Commands for the room's own media. During the host's demo they would load a
+ * room track under the demo, or stop, start or move the demo's track, on every
+ * device.
+ */
+const ROOM_PLAYBACK_COMMAND_TYPES: ReadonlySet<string> = new Set<MsgType>([
+  MSG.REQUEST_PLAY,
+  MSG.REQUEST_PAUSE,
+  MSG.REQUEST_SEEK,
+  MSG.REQUEST_SKIP_TIME,
+  MSG.REQUEST_TRACK_CHANGE,
+  MSG.REQUEST_NEXT_TRACK,
+  MSG.REQUEST_PREV_TRACK,
+  MSG.REQUEST_YOUTUBE_PLAY,
+  MSG.REQUEST_YOUTUBE_PAUSE,
+  MSG.REQUEST_YOUTUBE_TOGGLE,
+  MSG.REQUEST_YOUTUBE_SUB_SEEK,
+]);
+
+/**
+ * While the Standard host is in the demo, refuse a permitted guest's command
+ * for the room's media and tell that guest why (owner decision 2026-12-25).
+ * Playlist requests carry a request ID and are refused in player/playlist.ts.
+ */
+export function refuseDuringHostDemo(type: string, conn: DataConnection): boolean {
+  if (!getState('demo.active') || !isActiveStandardRoomCoordinator()) return false;
+  if (!ROOM_PLAYBACK_COMMAND_TYPES.has(type)) return false;
+  if (!verifyPeerCapability(conn, 'playback.control')) return false;
+  try {
+    if (conn.open) {
+      conn.send({ type: MSG.HOST_COMMAND_REJECTED, reason: 'demo-active', command: type });
+    }
+  } catch (error) {
+    log.debug('[HostPresence] Rejection send failed', error);
+  }
+  log.info(`[HostPresence] Refused ${type} during the demo`);
   return true;
 }
 

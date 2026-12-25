@@ -83,6 +83,7 @@ vi.mock('../../ui/dom.ts', async (importOriginal) => {
     restorePageFocus: vi.fn(),
     setDisabledKeepingFocus: vi.fn(),
     syncOverlayStateAfterExternalLock: vi.fn(),
+    runWithoutViewTransitions: (callback: () => void) => callback(),
     updateOverlayOpenClass: vi.fn(),
     // The real registration also installs dom.ts's one Escape listener,
     // which offers the key to the window Back would reach: the demo here.

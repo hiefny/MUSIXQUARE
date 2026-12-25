@@ -701,6 +701,11 @@ interface OverlayDef {
    * the chrome visible underneath the dim backdrop.
    */
   fullscreen: boolean;
+  /**
+   * A fullscreen overlay that fades over the page and lies above all of it.
+   * The chrome stays in place under it, so both fade as one picture.
+   */
+  keepsChrome?: boolean;
 }
 
 const OVERLAYS = [
@@ -708,7 +713,7 @@ const OVERLAYS = [
   { id: 'demo-overlay', cls: 'active', fullscreen: true },
   { id: 'media-source-overlay', cls: 'active', fullscreen: true },
   { id: 'youtube-url-overlay', cls: 'active', fullscreen: true },
-  { id: 'screensaver-overlay', cls: 'active', fullscreen: true },
+  { id: 'screensaver-overlay', cls: 'active', fullscreen: true, keepsChrome: true },
   { id: 'dialog-overlay', cls: 'show', fullscreen: false },
   { id: 'signaling-recovery-overlay', cls: 'show', fullscreen: false },
   { id: 'account-dialog-overlay', cls: 'show', fullscreen: false },
@@ -780,7 +785,9 @@ export function isScreensaverOpen(): boolean {
 // waiting for the MutationObserver microtask.
 export function updateOverlayOpenClass(): void {
   try {
-    const anyFullscreenActive = OVERLAYS.some((o) => o.fullscreen && isShown(o));
+    const anyFullscreenActive = OVERLAYS.some(
+      (o: OverlayDef) => o.fullscreen && !o.keepsChrome && isShown(o),
+    );
     if (document.body) document.body.classList.toggle('overlay-open', anyFullscreenActive);
   } catch (e) {
     log.debug('[DOM] Overlay class toggle error:', e);

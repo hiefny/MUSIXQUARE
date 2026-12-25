@@ -3,7 +3,7 @@ import { log } from '../core/log.ts';
 import { NOT_DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
 import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { MSG } from '../core/constants.ts';
+import { MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { t } from '../i18n/index.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { loadDemoFile } from '../player/decode.ts';
@@ -35,7 +35,9 @@ import {
   play,
   stopAllMedia,
 } from '../player/transport.ts';
-import { cancelOutgoingFileTransfers } from '../storage/transfer.ts';
+import { resetRecoveryAuthority } from '../storage/recovery.ts';
+import { cancelIncomingFileTransfer, cancelOutgoingFileTransfers } from '../storage/transfer.ts';
+import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
   applySettingsAsync,
   getAppliedRoomEffectsAuthority,
@@ -47,11 +49,13 @@ import { broadcast, safeSend } from '../network/peer.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import { hideSetupOverlay } from '../ui/setup-shared.ts';
 import { showDialog } from '../ui/dialog.ts';
-import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
+import { showLoader, showToast } from '../ui/toast.ts';
 import {
   beginBackSurfaceTransition,
+  isAnyOverlayShown,
   onWindowBack,
   restorePageFocus,
+  runWithoutViewTransitions,
   setDisabledKeepingFocus,
   syncOverlayStateAfterExternalLock,
   updateOverlayOpenClass,
@@ -73,6 +77,7 @@ import { shouldRestoreDemoSnapshotMedia } from './restore-policy.ts';
 import { DEMO_PLAY_START_LEAD_MS, projectDemoPlay } from './playback-timing.ts';
 import { getPendingDemoHostStartAt, setDemoHostStartAt } from './host-start-anchor.ts';
 import { GUEST_START_SYNC_PING_DELAY_MS } from '../player/file-play-timing.ts';
+import { rememberInterruptedGuestFile } from '../player/guest-file-pause.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import {
   getRoomContext,
@@ -123,7 +128,8 @@ type DemoSnapshot = {
 };
 
 type RestoreSnapshotOptions = {
-  audio?: boolean;
+  // 'room-effects' leaves the output role, preamp and cutoff as they are.
+  audio?: boolean | 'room-effects';
   media?: boolean;
   isCurrent?: () => boolean;
 };
@@ -152,6 +158,13 @@ type DemoPlaybackIntent = Readonly<{
     | Readonly<{ kind: 'pause' }>
   );
 
+/** The demo a guest's host is showing, and the host's latest play or pause in it. */
+type HostDemo = Readonly<{
+  index: number;
+  room: DemoRoomIdentity;
+  playback: DemoPlaybackIntent | null;
+}>;
+
 const FLAT_EQ = [0, 0, 0, 0, 0];
 const WARM_EQ = [5, 3, 0, -2, -3];
 const BRIGHT_EQ = [0, -2, 0, 4, 6];
@@ -159,6 +172,8 @@ const V_SHAPE_EQ = [5, 3, 0, 4, 6];
 const DEMO_OVERLAY_FADE_MS = 340;
 const DEMO_OVERLAY_EXIT_TIMER = 'demo-overlay-exit';
 const DEMO_STEP_COLLAPSE_MS = 320;
+// A demo download ends when nothing has arrived for this long.
+const DEMO_DOWNLOAD_STALL_MS = 30_000;
 const DEMO_LAYOUT_REFRESH_DELAYS_MS = [40, 180, 420, 720] as const;
 const _busScope = createBusScope();
 
@@ -171,6 +186,8 @@ function observeDemoOperation(operation: Promise<unknown>, source: string): void
 let _snapshot: DemoSnapshot | null = null;
 /** What had keyboard focus when the demo opened. */
 let _demoOpener: HTMLElement | null = null;
+// The equalizer the room has without the demo's bass or treble button.
+let _demoBaseEq: readonly number[] = FLAT_EQ;
 let _visualizerPlaceholder: Comment | null = null;
 const MEDIA_HINT_AFTER_PROMPT_TIMER = 'demo-prompt-media-hint';
 let _promptInFlight = false;
@@ -188,7 +205,17 @@ let _activeDemoLoadOwner: DemoLoadOwner | null = null;
 let _activeDemoTrackMeta: TrackMeta | null = null;
 let _demoPlaybackIntent: DemoPlaybackIntent | null = null;
 let _appliedDemoPlaybackIntent: DemoPlaybackIntent | null = null;
+// Kept while this guest is out of the demo after a failed load, so it can go back in.
+let _hostDemo: HostDemo | null = null;
+// This guest asked the host to end the demo and was told so already.
+let _demoExitRequested = false;
+// The track whose failed load an open demo has reported. The host's enter and
+// play messages can each start the load again, and one toast is enough.
+let _reportedDemoLoadFailure: number | null = null;
 let _hostDemoPlayOwner: object | null = null;
+// The download the demo header reports in place of the artist, or null. Its
+// percent stays null until the server's first sized progress event.
+let _demoDownload: { percent: number | null } | null = null;
 // Hold DEMO_ENTER/PLAY received during a demo track load. Dropping them would
 // leave guests on the prior track while SYNC_PONG follows the host's timeline.
 let _queuedDemoEnterIndex: number | null = null;
@@ -217,6 +244,24 @@ function shouldShowFirstRunDemoPrompt(): boolean {
   if (!getState('setup.sessionStarted')) return false;
   if (document.getElementById('setup-overlay')?.classList.contains('active')) return false;
   return true;
+}
+
+/**
+ * Whether the host has already started something: a window is open, a track is
+ * listed, media holds the player, or a text field has the focus. On a slow
+ * connection the prompt comes seconds after Start, and over any of these it
+ * would take the host's keys and offer to stop the host's own music.
+ */
+function isHostAlreadyBusy(): boolean {
+  const active = document.activeElement;
+  return (
+    isAnyOverlayShown() ||
+    getState('playlist.items').length > 0 ||
+    getPlaybackModeActivitySnapshot().mode !== null ||
+    active instanceof HTMLInputElement ||
+    active instanceof HTMLTextAreaElement ||
+    (active instanceof HTMLElement && active.isContentEditable)
+  );
 }
 
 function captureDemoRoomIdentity(): DemoRoomIdentity {
@@ -339,15 +384,13 @@ function releaseSnapshotResource(snapshot: DemoSnapshot | null): void {
 }
 
 function failClosedDemoMediaRestore(snapshot: DemoSnapshot): void {
-  // Only clear the captured selection. A newer queue choice is not ours to
-  // erase even when its playback has not reached a non-idle lifecycle yet.
+  // The selected row stays selected while it is listed, whether it is the
+  // captured one or a newer choice. Its file is not loaded here: the host's
+  // Play loads it, and a guest asks the host for it again.
   const selectedQueueItemId = getState('playlist.currentQueueItemId');
   const stillSelected = selectedQueueItemId === snapshot.currentQueueItemId;
-  const successor =
-    selectedQueueItemId !== null && selectedQueueItemId !== snapshot.currentQueueItemId
-      ? getQueueItemById(selectedQueueItemId)
-      : null;
-  if (stillSelected) {
+  const selectedRow = getQueueItemById(selectedQueueItemId);
+  if (stillSelected && !selectedRow) {
     setState('playlist.currentQueueItemId', null);
   }
   if (getState('files.current')?.queueItemId === snapshot.currentQueueItemId) {
@@ -357,11 +400,11 @@ function failClosedDemoMediaRestore(snapshot: DemoSnapshot): void {
     setState('transfer.meta', {});
   }
   if (stillSelected) setCurrentAudioBuffer(null);
-  if (successor) {
+  if (selectedRow) {
     setCurrentAudioBuffer(null);
-    setPlaybackTrackMeta(successor);
+    setPlaybackTrackMeta(selectedRow);
     setPlaybackIdle();
-    bus.emit('ui:play-btn-state', false);
+    bus.emit('ui:play-btn-state', isPlayAvailableAfterDemo(snapshot));
     return;
   }
   if (
@@ -370,7 +413,24 @@ function failClosedDemoMediaRestore(snapshot: DemoSnapshot): void {
   ) {
     setPlaybackTrackMeta(null);
     setPlaybackIdle();
-    bus.emit('ui:play-btn-state', false);
+    bus.emit('ui:play-btn-state', isPlayAvailableAfterDemo(snapshot));
+  }
+}
+
+/**
+ * A room that was stopped still showed its selected track. Show it again while
+ * that row is selected and nothing newer has claimed the title.
+ */
+function restoreStoppedTrackTitle(snapshot: DemoSnapshot): void {
+  if (
+    !snapshot.currentTrackMeta ||
+    snapshot.currentQueueItemId === null ||
+    getState('playlist.currentQueueItemId') !== snapshot.currentQueueItemId ||
+    getState('player.currentTrackMeta') !== null
+  )
+    return;
+  if (getQueueItemById(snapshot.currentQueueItemId)) {
+    setPlaybackTrackMeta(snapshot.currentTrackMeta);
   }
 }
 
@@ -430,7 +490,7 @@ function restoreSnapshot(
       getState('audio.settingsSyncEnabled') && authority !== snapshot.effectsAuthority
         ? authority?.effects
         : undefined;
-    setChannelMode(snapshot.channelMode);
+    if (restoreAudio !== 'room-effects') setChannelMode(snapshot.channelMode);
     setState('audio.reverbMix', effects ? effects.reverb.mixPercent / 100 : snapshot.reverbMix);
     setState('audio.reverbDecay', effects?.reverb.decaySeconds ?? snapshot.reverbDecay);
     setState('audio.reverbPreDelay', effects?.reverb.preDelaySeconds ?? snapshot.reverbPreDelay);
@@ -446,8 +506,10 @@ function restoreSnapshot(
       effects ? effects.virtualBass.strengthPercent / 100 : snapshot.virtualBass,
     );
     setState('audio.exciter', effects?.virtualTreble.enabled ?? snapshot.exciter);
-    setState('audio.userPreampGain', snapshot.userPreampGain);
-    setState('audio.subFreq', snapshot.subFreq);
+    if (restoreAudio !== 'room-effects') {
+      setState('audio.userPreampGain', snapshot.userPreampGain);
+      setState('audio.subFreq', snapshot.subFreq);
+    }
     syncRoomEffectsUI();
   }
   if (restoreMedia && hasCurrentDemoRestoreAuthority(snapshot.room)) {
@@ -467,10 +529,15 @@ function restoreSnapshot(
       setState('transfer.meta', snapshot.transferMeta);
       setState('files.current', snapshot.currentFile);
       setCurrentAudioBuffer(snapshot.currentAudioBuffer);
-      setState(
-        'player.pausedAt',
-        Math.min(snapshot.pausedAt, snapshot.duration || snapshot.pausedAt),
-      );
+      // The host's stop at entry reaches a guest before the demo does, so a
+      // guest never captured the room's position. Only the host's messages set
+      // it, and the host's return can come before or after this one.
+      if (snapshot.room.coordinatorAtCapture) {
+        setState(
+          'player.pausedAt',
+          Math.min(snapshot.pausedAt, snapshot.duration || snapshot.pausedAt),
+        );
+      }
       setPlaybackFilePaused();
       bus.emit('ui:play-btn-state', true);
       if (snapshot.duration > 0) bus.emit('ui:duration-update', snapshot.duration);
@@ -503,6 +570,8 @@ function restoreSnapshot(
         bus.emit('ui:play-btn-state', false);
       } else if (snapshot.playback.mode === 'file') {
         failClosedDemoMediaRestore(snapshot);
+      } else if (snapshot.playback.mode === null) {
+        restoreStoppedTrackTitle(snapshot);
       }
     }
   }
@@ -510,9 +579,26 @@ function restoreSnapshot(
   void applySettingsAsync();
 }
 
-function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): void {
+/** Stops the room's own media. Returns whether it told the user what stopped. */
+function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): boolean {
   if (playback.mode === 'system-audio') {
     bus.emit('system-audio:force-stop');
+  }
+
+  // A guest's unfinished file stops arriving when the host enters the demo.
+  // Retire its waits too, or they report a delay or a failure over the demo.
+  // The guest asks for the file again when the host is back from the demo.
+  const lifecycle = getState('playback.lifecycle');
+  if (
+    getState('network.hostConn') &&
+    (lifecycle === PLAYBACK_STATE.DOWNLOADING ||
+      lifecycle === PLAYBACK_STATE.AWAITING_PRELOAD ||
+      lifecycle === PLAYBACK_STATE.DECODING)
+  ) {
+    cancelIncomingFileTransfer('demo-entry');
+    cancelRemoteShareWait('demo-entry');
+    resetRecoveryAuthority();
+    rememberInterruptedGuestFile(getState('playlist.currentQueueItemId'));
   }
 
   stopAllMedia({
@@ -533,7 +619,9 @@ function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): void {
 
   if (playback.mode === 'youtube' || playback.mode === 'system-audio') {
     showToast(t('demo.external_playback_stopped'));
+    return true;
   }
+  return false;
 }
 
 function clearDemoLayoutRefreshTimers(): void {
@@ -661,7 +749,7 @@ function sendDemoBootstrap(conn: DataConnection): void {
   }
 }
 
-function fetchDemoBlob(track: DemoTrack, reportProgress: boolean): Promise<Blob> {
+function fetchDemoBlob(track: DemoTrack): Promise<Blob> {
   const cached = _demoBlobCache.get(track.id);
   if (cached) return Promise.resolve(cached);
   const inFlight = _demoPreloadInFlight.get(track.id);
@@ -675,10 +763,15 @@ function fetchDemoBlob(track: DemoTrack, reportProgress: boolean): Promise<Blob>
     _demoBlobRequests.add(request);
     request.open('GET', track.url, true);
     request.responseType = 'blob';
-    request.timeout = 30000;
+    const startedAt = performance.now();
+    request.timeout = DEMO_DOWNLOAD_STALL_MS;
     request.onprogress = (event) => {
-      if (!reportProgress || !event.lengthComputable) return;
-      updateLoader(Math.round((event.loaded / event.total) * 100));
+      // The browser counts the timeout from the start of the request. Moved on
+      // with every arrival, it ends a silent download, not a slow one.
+      request.timeout = Math.round(performance.now() - startedAt) + DEMO_DOWNLOAD_STALL_MS;
+      if (event.lengthComputable) {
+        reportDemoDownload(track, Math.round((event.loaded / event.total) * 100));
+      }
     };
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) {
@@ -704,7 +797,7 @@ function fetchDemoBlob(track: DemoTrack, reportProgress: boolean): Promise<Blob>
 function preloadDemoTrack(index: number): void {
   const track = getDemoTrackByIndex(index);
   if (_demoBlobCache.has(track.id) || _demoPreloadInFlight.has(track.id)) return;
-  const request = fetchDemoBlob(track, false).catch((error) => {
+  const request = fetchDemoBlob(track).catch((error) => {
     log.warn(`[Demo] Preload failed for ${track.id}`, error);
     throw error;
   });
@@ -745,6 +838,7 @@ function finishDemoLoad(owner: DemoLoadOwner): boolean {
   if (_activeDemoLoadOwner !== owner) return false;
   _activeDemoLoadOwner = null;
   setState('demo.loading', false);
+  endDemoDownloadReport();
   showLoader(false);
   return true;
 }
@@ -763,7 +857,7 @@ function publishDemoTrackMeta(track: DemoTrack): TrackMeta {
 
 async function fetchDemoBlobForLoad(track: DemoTrack, owner: DemoLoadOwner): Promise<Blob> {
   try {
-    return await fetchDemoBlob(track, true);
+    return await fetchDemoBlob(track);
   } catch (error) {
     // One retry covers a transient participant-side CDN failure. A newer host
     // request or retired room takes priority over retrying obsolete content.
@@ -773,7 +867,7 @@ async function fetchDemoBlobForLoad(track: DemoTrack, owner: DemoLoadOwner): Pro
       _queuedDemoEnterIndex !== null
     )
       throw error;
-    return fetchDemoBlob(track, true);
+    return fetchDemoBlob(track);
   }
 }
 
@@ -794,10 +888,10 @@ async function loadDemoTrack(
   setState('demo.currentTrackIndex', index);
   setCurrentAudioBuffer(null);
   const trackMeta = publishDemoTrackMeta(track);
+  // The app header, where other loads report, is hidden under the tour.
+  _demoDownload = _demoBlobCache.has(track.id) ? null : { percent: null };
   syncDemoTrackText();
 
-  showLoader(true, t('transfer.demo_loading_short'));
-  updateLoader(0);
   try {
     const blob = await fetchDemoBlobForLoad(track, owner);
     if (!isCurrentDemoLoadOwner(owner)) return getDemoLoadResult(owner, 'superseded');
@@ -983,6 +1077,9 @@ function setDemoDomActive(active: boolean, options: { afterCovered?: () => void 
       setDemoChromeHiding(true);
       transitionThroughDemoCurtain(
         () => {
+          // Under the curtain, and at once: a tab fade of its own would show
+          // the player through the page the demo was started from.
+          runWithoutViewTransitions(() => bus.emit('ui:switch-tab', 'play'));
           applyDemoDomActive(overlay);
           // Also when the host opened it for everyone: the page behind is covered.
           syncOverlayStateAfterExternalLock();
@@ -1077,11 +1174,34 @@ function syncDemoTrackText(): void {
   document.querySelectorAll<HTMLElement>('.demo-track-title').forEach((el) => {
     el.textContent = track.shortTitle;
   });
-  document.querySelectorAll<HTMLElement>('.demo-track-artist').forEach((el) => {
-    el.textContent = `© ${track.artist}`;
-  });
-
+  syncDemoTrackCredit();
   syncDemoTrackList();
+}
+
+/** The line under the track name: the artist, or the track's download. */
+function syncDemoTrackCredit(): void {
+  let text = `© ${getCurrentDemoTrack().artist}`;
+  if (_demoDownload) {
+    const { percent } = _demoDownload;
+    text = t('transfer.demo_loading_short') + (percent === null ? '' : ` ${percent}%`);
+  }
+  document.querySelectorAll<HTMLElement>('.demo-track-artist').forEach((el) => {
+    el.textContent = text;
+  });
+}
+
+/** Progress of any demo request. Only the track being loaded is shown. */
+function reportDemoDownload(track: DemoTrack, percent: number): void {
+  if (!_demoDownload || track !== getCurrentDemoTrack() || _demoDownload.percent === percent)
+    return;
+  _demoDownload = { percent };
+  syncDemoTrackCredit();
+}
+
+function endDemoDownloadReport(): void {
+  if (!_demoDownload) return;
+  _demoDownload = null;
+  syncDemoTrackCredit();
 }
 
 function syncDemoTrackList(): void {
@@ -1281,7 +1401,18 @@ function getDemoEqPreset(bassOn: boolean, trebleOn: boolean): number[] {
   if (bassOn && trebleOn) return V_SHAPE_EQ;
   if (bassOn) return WARM_EQ;
   if (trebleOn) return BRIGHT_EQ;
-  return FLAT_EQ;
+  return [..._demoBaseEq];
+}
+
+/**
+ * Remember a settled equalizer that no demo button wrote: the one the demo
+ * started with, or one an administrator chose during it. Switching both tone
+ * buttons off returns to it.
+ */
+function rememberDemoBaseEq(): void {
+  const eqValues = getState('audio.eqValues');
+  if ([WARM_EQ, BRIGHT_EQ, V_SHAPE_EQ].some((preset) => eqMatches(eqValues, preset))) return;
+  _demoBaseEq = [...eqValues];
 }
 
 function applyDemoToneState(
@@ -1303,8 +1434,14 @@ function readDemoEffectStateFromAudio(fallbackTreble = false): DemoEffectState {
   const eqIsBright = eqMatches(eqValues, BRIGHT_EQ);
   const eqIsVShape = eqMatches(eqValues, V_SHAPE_EQ);
   const exciterOn = !!getState('audio.exciter');
+  // The remembered equalizer is what both tone buttons off return to.
+  const eqIsBase = eqMatches(eqValues, _demoBaseEq);
   const trebleOn =
-    exciterOn || eqIsBright || eqIsVShape ? true : eqIsFlat || eqIsWarm ? false : fallbackTreble;
+    exciterOn || eqIsBright || eqIsVShape
+      ? true
+      : eqIsFlat || eqIsWarm || eqIsBase
+        ? false
+        : fallbackTreble;
 
   return {
     reverbOn: (getState('audio.reverbMix') || 0) > 0.001,
@@ -1331,6 +1468,7 @@ function applyDemoEffectState(state: DemoEffectState): void {
 
 function syncDemoEffectStateFromAudio(): void {
   if (!getState('demo.active')) return;
+  rememberDemoBaseEq();
   applyDemoEffectState(readDemoEffectStateFromAudio(!!getState('demo.trebleBoostOn')));
   syncEffectButtons();
   broadcastDemoStateIfChanged();
@@ -1346,6 +1484,16 @@ function isDemoPlaying(): boolean {
   return getState('demo.active') && playback.mode === 'file' && playback.activity === 'playing';
 }
 
+/** Whether a guest is in the open demo without the host's track, whose load failed. */
+function isGuestDemoTrackMissing(): boolean {
+  return (
+    !!getState('network.hostConn') &&
+    getState('demo.active') &&
+    !getState('demo.loading') &&
+    !getCurrentAudioBuffer()
+  );
+}
+
 function syncPlayButton(): void {
   const playing = isDemoPlaying();
   const loading =
@@ -1356,9 +1504,12 @@ function syncPlayButton(): void {
       button.classList.toggle('is-loading', loading);
       button.setAttribute('aria-busy', loading ? 'true' : 'false');
       if (button.matches('[data-demo-play]')) {
-        const disabled = loading || !!getState('network.hostConn');
-        setDisabledKeepingFocus(button, disabled);
-        button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+        // A guest's press still says that the button is the host's, or loads
+        // a track this device could not load.
+        const unavailable =
+          loading || (!!getState('network.hostConn') && !isGuestDemoTrackMissing());
+        setDisabledKeepingFocus(button, loading);
+        button.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
       } else {
         button.disabled = false;
         button.removeAttribute('aria-disabled');
@@ -1571,11 +1722,16 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
         result = await loadDemoTrack(nextIndex, { autoplay: !!options.autoplay }, owner);
       } catch (error) {
         if (drainAfterFailedDemoLoad(owner)) return getDemoLoadResult(owner, 'superseded');
+        if (isCurrentDemoLoadOwner(owner) && _reportedDemoLoadFailure !== nextIndex) {
+          _reportedDemoLoadFailure = nextIndex;
+          showToast(t('transfer.demo_load_fail'));
+        }
         throw error;
       } finally {
         finishDemoLoad(owner);
       }
       if (!isCurrentDemoResult(result)) return getDemoLoadResult(owner, 'superseded');
+      _reportedDemoLoadFailure = null;
     }
     // Re-check after the await because the listener exits demo if hostConn drops
     // mid-load. Without this guard, setDemoDomActive(true) would force the
@@ -1591,10 +1747,14 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   markAppUsed();
   finishPendingDemoExitRestore();
   _snapshot = captureSnapshot();
+  _demoBaseEq = FLAT_EQ;
+  rememberDemoBaseEq();
   const initialEffectState = readDemoEffectStateFromAudio(false);
-  stopPlaybackForDemoEntry(_snapshot.playback);
+  const toldWhatStopped = stopPlaybackForDemoEntry(_snapshot.playback);
   setCurrentAudioBuffer(null);
   _demoStep = 1;
+  _demoExitRequested = false;
+  _reportedDemoLoadFailure = null;
   _demoTrackIndex = normalizeDemoTrackIndex(options.index ?? 0);
   setState('demo.active', true);
   const owner = beginDemoLoad();
@@ -1605,7 +1765,6 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   const focused = document.activeElement;
   _demoOpener = focused instanceof HTMLElement && focused !== document.body ? focused : null;
   hideSetupOverlay();
-  bus.emit('ui:switch-tab', 'play');
   setDemoDomActive(true);
   syncRoleButtons();
   syncEffectButtons();
@@ -1616,12 +1775,14 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
     result = await loadDemoTrack(_demoTrackIndex, { autoplay: !!options.autoplay }, owner);
     if (!isCurrentDemoResult(result)) return result;
     applyPendingDemoPlayback();
-    showToast(t('transfer.demo_loaded'));
+    // One toast shows at a time. The one that says what the tour stopped stays:
+    // a stopped share does not come back, and the track starts by itself.
+    if (!toldWhatStopped) showToast(t('transfer.demo_loaded'));
   } catch (error: unknown) {
     if (!isCurrentDemoLoadOwner(owner)) return getDemoLoadResult(owner, 'superseded');
     if (drainAfterFailedDemoLoad(owner)) return getDemoLoadResult(owner, 'superseded');
     log.error('[Demo] Enter failed:', error);
-    showToast(`${t('transfer.demo_load_fail')} ${(error as Error).message || ''}`.trim());
+    showToast(t('transfer.demo_load_fail'));
     exitDemoMode({ restoreAudioSettings: true });
     return getDemoLoadResult(owner, 'superseded');
   } finally {
@@ -1632,6 +1793,15 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   // catch path exited demo, which also clears the queue).
   if (isCurrentDemoResult(result)) drainQueuedDemoEnter();
   return result;
+}
+
+/** A guest whose effects the room decides, and who may not change them. */
+function followsRoomEffects(): boolean {
+  return (
+    !!getState('network.hostConn') &&
+    getState('audio.settingsSyncEnabled') &&
+    !hasRoomCapability('effects.control')
+  );
 }
 
 function exitDemoMode(options: ExitDemoOptions = {}): void {
@@ -1668,6 +1838,7 @@ function exitDemoMode(options: ExitDemoOptions = {}): void {
   setCurrentAudioBuffer(null);
   setState('demo.active', false);
   setState('demo.loading', false);
+  endDemoDownloadReport();
   showLoader(false);
   setState('demo.currentTrackIndex', -1);
   setState('demo.reverbOn', false);
@@ -1689,17 +1860,19 @@ function exitDemoMode(options: ExitDemoOptions = {}): void {
             '[Demo] Skipping stale media snapshot restore; new playback started during exit',
           );
         }
-        // Completing the demo commits the role and effects the user just chose.
+        // Completing the demo commits the role and effects the user just chose,
+        // except the effects of a guest who follows the room's: those were for
+        // the demo only, and the guest could not switch them off afterwards.
         // Failed/interrupted entry paths opt back into restoring the audio
         // snapshot, while media restoration remains independent.
         // Clear the demo timeline before restoring the captured owner. The
         // restored file-mode projection must be the final writer.
         if (restoreMedia) bus.emit('ui:seek-reset');
+        const ownsAudio = _demoLoadGeneration === exitGeneration && isCurrentDemoRoom(exitRoom);
         restoreSnapshot(snapshot, {
           audio:
-            (options.restoreAudioSettings ?? false) &&
-            _demoLoadGeneration === exitGeneration &&
-            isCurrentDemoRoom(exitRoom),
+            ownsAudio &&
+            ((options.restoreAudioSettings ?? false) || (followsRoomEffects() && 'room-effects')),
           media: restoreMedia,
           isCurrent: () =>
             _demoLoadGeneration === exitGeneration &&
@@ -1749,7 +1922,10 @@ function requestDemoExit(): void {
   if (hostConn) {
     if (canRequestDemoExit()) {
       // A held request already explained itself with a toast.
-      if (safeSend(hostConn, { type: MSG.REQUEST_DEMO_EXIT })) showToast(t('demo.try_later_toast'));
+      if (safeSend(hostConn, { type: MSG.REQUEST_DEMO_EXIT })) {
+        _demoExitRequested = true;
+        showToast(t('demo.try_later_toast'));
+      }
       return;
     }
     // The room's demo is the host's to end. A guest who cannot end it leaves
@@ -1783,6 +1959,7 @@ function advanceDemoStep(): void {
 function getPlacementToastKey(mode: number): Parameters<typeof t>[0] {
   if (mode === -1) return 'role.left_placement';
   if (mode === 1) return 'role.right_placement';
+  if (mode === 2) return 'role.subwoofer_placement';
   return 'role.center_placement';
 }
 
@@ -1831,7 +2008,10 @@ function toggleDemoPlay(): void {
   if (!getState('demo.active')) return;
   if (getState('demo.loading')) return;
   if (getState('network.hostConn')) {
-    showToast(t('demo.host_only_exit'));
+    if (isGuestDemoTrackMissing()) {
+      _reportedDemoLoadFailure = null;
+      enterHostDemo(_demoTrackIndex, 'Guest demo reload');
+    } else showToast(t('demo.host_only_exit'));
     return;
   }
   if (isDemoPlaying()) {
@@ -1858,7 +2038,7 @@ function toggleDemoPlay(): void {
       .catch((error: unknown) => {
         if (!isCurrentDemoLoadOwner(owner)) return;
         log.warn('[Demo] Failed to reload demo track on play tap', error);
-        showToast(`${t('transfer.demo_load_fail')} ${(error as Error).message || ''}`.trim());
+        showToast(t('transfer.demo_load_fail'));
       })
       .finally(() => {
         finishDemoLoad(owner);
@@ -1867,6 +2047,14 @@ function toggleDemoPlay(): void {
   }
   const offset = getState('player.pausedAt') || 0;
   startDemoPlayback(offset);
+}
+
+function requestNextDemoTrack(): void {
+  if (getState('demo.active') && getState('network.hostConn')) {
+    showToast(t('demo.host_only_exit'));
+    return;
+  }
+  advanceDemoTrack();
 }
 
 function advanceDemoTrack(): void {
@@ -1886,17 +2074,36 @@ function advanceDemoTrack(): void {
     .catch((error: unknown) => {
       if (!isCurrentDemoLoadOwner(owner)) return;
       log.warn('[Demo] Failed to advance demo track', error);
-      showToast(`${t('transfer.demo_load_fail')} ${(error as Error).message || ''}`.trim());
+      showToast(t('transfer.demo_load_fail'));
     })
     .finally(() => {
       finishDemoLoad(owner);
     });
 }
 
+/** The demo this guest's host is showing now, or null once it ended or the room changed. */
+function getHostDemo(): HostDemo | null {
+  return _hostDemo?.room.standardHostConnection?.open && isCurrentDemoRoom(_hostDemo.room)
+    ? _hostDemo
+    : null;
+}
+
+function enterHostDemo(index: number, source: string): void {
+  void enterDemoMode({ index, autoplay: false, broadcastEntry: false }).catch((error: unknown) =>
+    log.warn(`[Demo] ${source} failed:`, error),
+  );
+}
+
 function handleDemoEnterMessage(data: Record<string, unknown>, conn?: DataConnection): void {
   if (!isTrustedDemoHostMessage(conn)) return;
   const index = normalizeDemoTrackIndex(data.index);
   if (_demoPlaybackIntent?.index !== index) _demoPlaybackIntent = null;
+  const hostDemo = getHostDemo();
+  _hostDemo = {
+    index,
+    room: captureDemoRoomIdentity(),
+    playback: hostDemo?.index === index ? hostDemo.playback : null,
+  };
   // A load in flight drops the enterDemoMode call below on its
   // demo.loading guard — queue the index so the post-load drain converges.
   if (getState('demo.loading')) _queuedDemoEnterIndex = index === _demoTrackIndex ? null : index;
@@ -1950,11 +2157,10 @@ function handleDemoPlayMessage(data: Record<string, unknown>, conn?: DataConnect
     hostStartAt: Number(data.hostStartAt),
     receivedAt: Date.now(),
   };
+  _hostDemo = { index, room: _demoPlaybackIntent.room, playback: _demoPlaybackIntent };
 
   if (!getState('demo.active') || _demoTrackIndex !== index || !getCurrentAudioBuffer()) {
-    void enterDemoMode({ index, autoplay: false, broadcastEntry: false }).catch((error: unknown) =>
-      log.warn('[Demo] Guest demo play-enter failed:', error),
-    );
+    enterHostDemo(index, 'Guest demo play-enter');
     return;
   }
   applyPendingDemoPlayback();
@@ -1964,14 +2170,19 @@ function handleDemoPauseMessage(data: Record<string, unknown>, conn?: DataConnec
   if (!conn || !isTrustedDemoHostMessage(conn)) return;
   setLocalFilePaused(false);
   const time = Math.max(0, Number(data.time) || 0);
-  if (!getState('demo.active')) return;
-  _demoPlaybackIntent = {
+  const active = getState('demo.active');
+  const hostDemo = getHostDemo();
+  if (!active && !hostDemo) return;
+  const intent: DemoPlaybackIntent = {
     kind: 'pause',
-    index: _queuedDemoEnterIndex ?? _demoTrackIndex,
+    index: active ? (_queuedDemoEnterIndex ?? _demoTrackIndex) : hostDemo!.index,
     time,
     connection: conn,
     room: captureDemoRoomIdentity(),
   };
+  if (hostDemo) _hostDemo = { ...hostDemo, playback: intent };
+  if (!active) return;
+  _demoPlaybackIntent = intent;
   // Stop an already scheduled source immediately; decode completion reapplies
   // the same latest position after loadDemoFile's position reset.
   pause(time);
@@ -1980,7 +2191,10 @@ function handleDemoPauseMessage(data: Record<string, unknown>, conn?: DataConnec
 
 function handleDemoExitMessage(_data: Record<string, unknown>, conn?: DataConnection): void {
   if (!isTrustedDemoHostMessage(conn)) return;
+  _hostDemo = null;
+  const wasOpen = getState('demo.active');
   exitDemoMode({ broadcastExit: false });
+  if (wasOpen && !_demoExitRequested) showToast(t('demo.host_ended'));
 }
 
 function bindDemoDom(): void {
@@ -2048,7 +2262,7 @@ function hintMediaAfterPrompt(): void {
 }
 
 function maybeShowFirstRunPrompt(): void {
-  if (_promptInFlight || !shouldShowFirstRunDemoPrompt()) return;
+  if (_promptInFlight || !shouldShowFirstRunDemoPrompt() || isHostAlreadyBusy()) return;
   _promptInFlight = true;
   showDialog({
     title: t('demo.prompt_title'),
@@ -2139,6 +2353,13 @@ export function initDemoMode(
   _busScope.on('demo:enter', () => {
     if (isProRoomDemoBlocked()) return;
     if (!isDemoHost()) {
+      const hostDemo = getHostDemo();
+      if (hostDemo) {
+        // The host's demo goes on without this guest, whose own load failed.
+        _demoPlaybackIntent = hostDemo.playback;
+        enterHostDemo(hostDemo.index, 'Guest demo re-enter');
+        return;
+      }
       const hostConn = getState('network.hostConn');
       if (hasRoomCapability('room.configure') && hostConn?.open) {
         safeSend(hostConn, { type: MSG.REQUEST_DEMO_ENTER });
@@ -2156,12 +2377,13 @@ export function initDemoMode(
     );
   });
   _busScope.on('demo:authority-reset', () => {
+    _hostDemo = null;
     exitDemoMode({ broadcastExit: false, restoreSnapshot: false });
   });
   _busScope.on('demo:request-exit', () => requestDemoExit());
   _busScope.on('demo:open-info', () => openDemoInfo());
   _busScope.on('demo:toggle-play', () => toggleDemoPlay());
-  _busScope.on('demo:next-track', advanceDemoTrack);
+  _busScope.on('demo:next-track', requestNextDemoTrack);
   _busScope.on('demo:set-role', (mode) => setDemoRole(mode));
   _busScope.on('demo:toggle-reverb', () => toggleDemoReverb());
   _busScope.on('demo:toggle-bass', () => toggleDemoBass());
@@ -2208,6 +2430,7 @@ export function initDemoMode(
   // Host's own demo path is unaffected — host has no hostConn so this
   // listener only fires for guests on hostConn null transition.
   _busScope.on('state:network.hostConn', (hc) => {
+    if (!hc) _hostDemo = null;
     if (!hc && getState('demo.active')) {
       exitDemoMode({ broadcastExit: false, restoreAudioSettings: true });
     }

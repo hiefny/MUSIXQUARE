@@ -217,6 +217,8 @@ const bn: Record<I18nKey, string> = {
   'settings.language_desc': 'একটি ভাষা বেছে নিন অথবা সিস্টেমের ভাষা ব্যবহার করুন।',
   'settings.theme_desc': 'লাইট বা ডার্ক থিম বেছে নিন।',
   'player.visualizer_mode_hint': 'শব্দ কীভাবে দৃশ্যমান হবে তা বেছে নিন।',
+  'player.visualizer_help':
+    'হোমে অডিও ভিজ্যুয়ালাইজারে চাপ দিলে বৃত্তাকার ও স্পেকট্রাম রূপের মধ্যে বদলানো যায়।',
   'settings.ui_sounds_desc': 'নোটিশ, যোগ দেওয়া, চলে যাওয়া ও স্পর্শের শব্দ চালু বা বন্ধ করুন।',
   'settings.reverb_desc': 'শব্দের রিভার্ব ও অনুরণন সামঞ্জস্য করুন।',
   'settings.eq_desc': 'শব্দের টোন সামঞ্জস্য করুন। ভলিউম নিয়ন্ত্রণের সঙ্গে এটি ব্যবহার করুন।',
@@ -368,7 +370,7 @@ const bn: Record<I18nKey, string> = {
   'demo.surround': 'সারাউন্ড',
   'demo.role_bass_short': 'বেস',
   'demo.role_center_short': 'সেন্টার',
-  'demo.step_nav_label': 'ডেমোর ধাপ',
+  'demo.step_nav_label': 'ট্যুরের ধাপ',
   'demo.step_connect': '1. সংযোগ করুন',
   'demo.step_role': '2. ভূমিকা বাছুন',
   'demo.step_effects': '3. ইফেক্ট',
@@ -377,7 +379,7 @@ const bn: Record<I18nKey, string> = {
   'demo.session_subtitle': 'যেকোনো সময় অন্য ডিভাইসকে আমন্ত্রণ জানাতে পারবেন।',
   'demo.session_body_connected':
     'এখন {{count}}টি ডিভাইস সংযুক্ত আছে।\nপ্রতিটি ডিভাইসের ভূমিকা নির্ধারণ করুন।',
-  'demo.session_body_alone': 'এখন শুধু এই ডিভাইসটিতে চলছে।\nএখনই আরেকটি ডিভাইসকে আমন্ত্রণ জানান।',
+  'demo.session_body_alone': 'এখন শুধু এই ডিভাইসটি সংযুক্ত আছে।\nএখনই আরেকটি ডিভাইসকে আমন্ত্রণ জানান।',
   'demo.effects_step_title': 'নিজের পছন্দের প্রিমিয়াম সাউন্ড তৈরি করুন।',
   'demo.effects_step_subtitle':
     'সেটিংস থেকে যেকোনো সময় এই উন্নত অ্যাকুস্টিক সেটিংস সূক্ষ্মভাবে ঠিক করতে পারবেন।',
@@ -385,7 +387,8 @@ const bn: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'এখনই শুরু করুন এবং একসঙ্গে চালান।',
   'demo.track_list_label': 'ডেমো ট্র্যাকের তালিকা',
   'demo.host_only_exit': 'শুধু হোস্ট এটি চাপতে পারবেন',
-  'demo.external_playback_stopped': 'ডেমো মোড বর্তমান YouTube বা সিস্টেম-অডিও প্লেব্যাক থামিয়ে দিয়েছে',
+  'demo.host_ended': 'হোস্ট ট্যুর শেষ করেছেন',
+  'demo.external_playback_stopped': 'ট্যুর বর্তমান YouTube বা সিস্টেম-অডিও প্লেব্যাক থামিয়ে দিয়েছে',
   'setup.how_to_connect': 'কীভাবে সংযোগ করবেন',
   'setup.set_role': 'এই ডিভাইসের ভূমিকা নির্ধারণ করুন',
   'setup.what_sound': 'এই ডিভাইসে কী বাজবে?',
@@ -595,6 +598,7 @@ const bn: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'হোস্ট সংযোগটি শেষ করেছেন',
   'toast.host_background_blocked':
     'হোস্ট ডিভাইস ব্যাকগ্রাউন্ডে আছে\nহোস্ট অ্যাপটি আবার খুললে নিয়ন্ত্রণ করা যাবে',
+  'toast.host_demo_blocked': 'হোস্ট এখন ট্যুর চালাচ্ছেন\nট্যুর শেষ হলে আবার চেষ্টা করুন',
   'toast.host_unresponsive_chat': 'বার্তা পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
   'toast.host_unresponsive_blocked': 'অনুরোধ পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
   'toast.announcement_available': 'নতুন নোটিশ এসেছে\nচ্যাট প্যানেল দেখুন',
@@ -661,7 +665,7 @@ const bn: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'সার্ভার থেকে ডেমো ট্র্যাক লোড হচ্ছে...',
   'transfer.demo_loaded': 'ডেমো ট্র্যাক প্রস্তুত',
-  'transfer.demo_load_fail': 'ডেমো লোড ব্যর্থ হয়েছে:',
+  'transfer.demo_load_fail': 'ট্যুর লোড ব্যর্থ হয়েছে\nএকটু পর আবার চেষ্টা করুন',
   'transfer.demo_loading_short': 'ডেমো ট্র্যাক লোড হচ্ছে...',
   'transfer.file_requesting': 'ফাইলের অনুরোধ করা হচ্ছে...',
   'transfer.file_sending': 'ফাইল পাঠানো হচ্ছে\u2026',

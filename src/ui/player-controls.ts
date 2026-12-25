@@ -8,8 +8,7 @@
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
-import { MAX_SYSTEM_AUDIO_DEVICES, MSG, PLAYBACK_STATE } from '../core/constants.ts';
-import { safeSend } from '../network/peer.ts';
+import { MAX_SYSTEM_AUDIO_DEVICES, PLAYBACK_STATE } from '../core/constants.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
 import { IS_ANDROID, IS_IOS, IS_IPHONE, canCaptureSystemAudio } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -1019,7 +1018,7 @@ function submitYouTubeFromGesture(input: HTMLElement): void {
     });
 }
 
-function closeYouTubePopup(): void {
+function closeYouTubePopup(restoreFocus = true): void {
   invalidateYouTubeGestureSubmit();
   clearManagedTimer('yt-url-focus');
   clearPreviewDebounce();
@@ -1034,11 +1033,26 @@ function closeYouTubePopup(): void {
       if (overlay) {
         overlay.classList.remove('active');
         syncOverlayState();
-        restoreOverlayOpener(returnFocus, overlay);
+        if (restoreFocus) restoreOverlayOpener(returnFocus, overlay);
       }
     },
     { closingWindow: true },
   );
+}
+
+/**
+ * The tour takes the whole screen, on every device of the room. On a desktop
+ * the media windows would be painted over it, and they are inert under it.
+ * A file picker that is already open still adds the file it returns.
+ */
+function closeMediaWindowsForDemo(): void {
+  if (
+    !_mediaSourceCloseQueued &&
+    getUiElement('media-source-overlay')?.classList.contains('active')
+  ) {
+    closeMediaSourcePopup(false);
+  }
+  if (getUiElement('youtube-url-overlay')?.classList.contains('active')) closeYouTubePopup(false);
 }
 
 // ─── File Selector ───────────────────────────────────────────────
@@ -1216,13 +1230,14 @@ function handleDemoSyncBtn(): void {
 }
 
 function syncDemoTransportControls(): void {
-  const disabled =
-    !getState('demo.active') || !!getState('network.hostConn') || getState('demo.loading');
+  const disabled = !getState('demo.active') || getState('demo.loading');
+  // A guest's press still says that the button is the host's.
+  const unavailable = disabled || !!getState('network.hostConn');
   for (const id of ['btn-demo-next-track']) {
     const button = getUiElement<HTMLButtonElement>(id);
     if (!button) continue;
     setDisabledKeepingFocus(button, disabled);
-    button.setAttribute('aria-disabled', String(disabled));
+    button.setAttribute('aria-disabled', String(unavailable));
   }
   const syncButton = getUiElement<HTMLButtonElement>('btn-demo-sync');
   if (syncButton) syncButton.disabled = isPlaybackModeSystemAudio();
@@ -1741,18 +1756,10 @@ export function initPlayerControls(): void {
   }
   $on('btn-close-media-popup', 'click', () => closeMediaSourcePopup());
 
-  // Demo button (Help tab — desktop + mobile)
+  // Demo button (Help tab — desktop + mobile). The demo decides what a guest's
+  // press does: it knows whether the host's demo is still running.
   function handleDemoMediaClick(): void {
-    if (isCoordinator()) {
-      bus.emit('demo:enter');
-      return;
-    }
-    const hostConn = getState('network.hostConn');
-    if (hasRoomCapability('room.configure') && hostConn?.open) {
-      safeSend(hostConn, { type: MSG.REQUEST_DEMO_ENTER });
-      return;
-    }
-    showToast(t('demo.host_only_exit'));
+    bus.emit('demo:enter');
   }
   $on('btn-demo-media', 'click', handleDemoMediaClick);
   $on('btn-demo-media-mobile', 'click', handleDemoMediaClick);
@@ -2370,7 +2377,9 @@ export function initPlayerControls(): void {
   _busScope.on('sync:close-manual', closeManualSyncOverlay);
   _busScope.on('state:demo.active', () => {
     syncDemoTransportControls();
-    if (!getState('demo.active')) {
+    if (getState('demo.active')) {
+      closeMediaWindowsForDemo();
+    } else {
       closeManualSyncOverlay();
       _closeDemoInlineControls();
     }

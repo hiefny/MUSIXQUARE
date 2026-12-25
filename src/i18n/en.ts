@@ -218,6 +218,8 @@ const en: Record<I18nKey, string> = {
   'settings.language_desc': 'Choose a language or follow your system language.',
   'settings.theme_desc': 'Choose a light or dark theme.',
   'player.visualizer_mode_hint': 'Choose how sound is visualized.',
+  'player.visualizer_help':
+    'Press the audio visualizer on the home screen to switch between the circle and the spectrum.',
   'settings.ui_sounds_desc': 'Turn notice, join and leave, and touch sounds on or off.',
   'settings.reverb_desc': "Adjust the sound's reverb and resonance.",
   'settings.eq_desc': 'Adjust the tone of the sound. Use it together with the volume control.',
@@ -370,7 +372,7 @@ const en: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Center',
-  'demo.step_nav_label': 'Demo steps',
+  'demo.step_nav_label': 'Tour steps',
   'demo.step_connect': '1. Connect',
   'demo.step_role': '2. Set role',
   'demo.step_effects': '3. Effects',
@@ -379,15 +381,15 @@ const en: Record<I18nKey, string> = {
   'demo.session_subtitle': 'You can invite another device anytime.',
   'demo.session_body_connected':
     '{{count}} devices are connected right now.\nSet a role for each device.',
-  'demo.session_body_alone': 'Only this device is playing right now.\nInvite another device now.',
+  'demo.session_body_alone': 'Only this device is connected right now.\nInvite another device now.',
   'demo.effects_step_title': 'Craft your sound with advanced audio.',
   'demo.effects_step_subtitle': 'You can fine-tune these effects anytime in Settings.',
   'demo.finish_step_title': "You're all set!",
   'demo.finish_step_subtitle': 'Head back to the app and start playing together.',
   'demo.track_list_label': 'Demo track list',
   'demo.host_only_exit': 'Only the host can press this',
-  'demo.external_playback_stopped':
-    'Demo mode stopped the current YouTube or system-audio playback',
+  'demo.host_ended': 'The host ended the tour',
+  'demo.external_playback_stopped': 'The tour stopped the current YouTube or system-audio playback',
   'setup.how_to_connect': 'How to connect',
   'setup.set_role': "Set this device's role",
   'setup.what_sound': 'What should this device play?',
@@ -602,6 +604,7 @@ const en: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'The host has ended the connection',
   'toast.host_background_blocked':
     'The host device is in the background\nControls work again once the host reopens the app',
+  'toast.host_demo_blocked': 'The host is running the tour\nPlease try again after it ends',
   'toast.host_unresponsive_chat': "Couldn't send the message\nThe host device isn't responding",
   'toast.host_unresponsive_blocked': "Couldn't send the request\nThe host device isn't responding",
   'toast.announcement_available': 'New notice posted\nCheck the chat panel',
@@ -671,7 +674,7 @@ const en: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Loading demo track from server...',
   'transfer.demo_loaded': 'Demo track ready',
-  'transfer.demo_load_fail': 'Demo load failed:',
+  'transfer.demo_load_fail': "Couldn't load the tour\nTry again in a moment",
   'transfer.demo_loading_short': 'Loading demo track...',
   'transfer.file_requesting': 'Requesting file...',
   'transfer.file_sending': 'Sending file\u2026',

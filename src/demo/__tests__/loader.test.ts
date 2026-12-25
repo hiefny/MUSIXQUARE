@@ -8,11 +8,14 @@ const demoRuntime = vi.hoisted(() => ({
   handleProtocolMessage: vi.fn(),
 }));
 const demoStorage = vi.hoisted(() => ({ hasAppUseRecord: vi.fn(() => false) }));
+const toast = vi.hoisted(() => ({ showLoader: vi.fn(), showToast: vi.fn() }));
 const recorder = vi.hoisted(() => ({ prepare: vi.fn<() => Promise<void>>() }));
 
 vi.mock('../../diagnostics/sync-flight-recorder-loader.ts', () => ({
   prepareSyncFlightRecorder: recorder.prepare,
 }));
+
+vi.mock('../../ui/toast.ts', () => toast);
 
 vi.mock('../mode.ts', () => ({
   initDemoMode: demoRuntime.init,
@@ -42,6 +45,7 @@ describe('demo runtime loader', () => {
     demoRuntime.init.mockReset();
     demoRuntime.reconcile.mockReset();
     demoRuntime.handleProtocolMessage.mockReset();
+    toast.showLoader.mockReset();
     demoStorage.hasAppUseRecord.mockReset();
     demoStorage.hasAppUseRecord.mockReturnValue(false);
     vi.doMock('../mode.ts', () => ({
@@ -378,6 +382,24 @@ describe('demo runtime loader', () => {
     expect(demoRuntime.handleProtocolMessage).not.toHaveBeenCalled();
   });
 
+  it('shows the wait for the tour in the app header until it opens', async () => {
+    vi.useFakeTimers();
+    demoRuntime.init.mockImplementationOnce(() => {
+      throw new Error('temporary runtime failure');
+    });
+    const { send } = await guestLoader();
+    expect(toast.showLoader).not.toHaveBeenCalled();
+    const entry = send(enterMessage(0));
+    expect(toast.showLoader).toHaveBeenLastCalledWith(true, expect.any(String), 'demo-runtime');
+    await entry;
+    // Still there while the first retry waits.
+    expect(toast.showLoader).toHaveBeenLastCalledWith(true, expect.any(String), 'demo-runtime');
+    await vi.advanceTimersByTimeAsync(500);
+    await vi.dynamicImportSettled();
+    expect(demoRuntime.handleProtocolMessage).toHaveBeenCalledOnce();
+    expect(toast.showLoader).toHaveBeenLastCalledWith(false, undefined, 'demo-runtime');
+  });
+
   it('bounds persistent failures and reports a current entry once', async () => {
     vi.useFakeTimers();
     demoRuntime.init.mockImplementation(() => {
@@ -393,5 +415,34 @@ describe('demo runtime loader', () => {
     }
     expect(demoRuntime.init).toHaveBeenCalledTimes(4);
     expect(showFailure).toHaveBeenCalledTimes(1);
+    expect(toast.showLoader).toHaveBeenLastCalledWith(false, undefined, 'demo-runtime');
+  });
+
+  it("opens the host's demo from the tour button after the runtime failed to load", async () => {
+    vi.useFakeTimers();
+    demoRuntime.init.mockImplementation(() => {
+      throw new Error('persistent runtime failure');
+    });
+    const { bus, conn, send } = await guestLoader();
+    const enter = enterMessage(1);
+    await send(enter);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.dynamicImportSettled();
+    }
+    demoRuntime.init.mockReset();
+
+    bus.emit('demo:enter');
+    await vi.dynamicImportSettled();
+    expect(demoRuntime.handleProtocolMessage.mock.calls).toEqual([[enter, conn]]);
+  });
+
+  it("keeps the host's demo when a guest presses the tour button while it loads", async () => {
+    const { bus, conn, send } = await guestLoader();
+    const enter = enterMessage(1);
+    const entry = send(enter);
+    bus.emit('demo:enter');
+    await entry;
+    expect(demoRuntime.handleProtocolMessage.mock.calls).toEqual([[enter, conn]]);
   });
 });

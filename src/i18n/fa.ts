@@ -215,6 +215,8 @@ const fa: Record<I18nKey, string> = {
   'settings.language_desc': 'یک زبان انتخاب کنید یا از زبان سیستم پیروی کنید.',
   'settings.theme_desc': 'پوستهٔ روشن یا تیره را انتخاب کنید.',
   'player.visualizer_mode_hint': 'شیوهٔ نمایش تصویری صدا را انتخاب کنید.',
+  'player.visualizer_help':
+    'برای جابه‌جایی بین شکل دایره‌ای و طیفی، نمایشگر صوتی را در خانه فشار دهید.',
   'settings.ui_sounds_desc': 'صدای اعلان، پیوستن، خروج و لمس را روشن یا خاموش کنید.',
   'settings.reverb_desc': 'پژواک و طنین صدا را تنظیم کنید.',
   'settings.eq_desc': 'رنگ صدا را تنظیم کنید. همراه با کنترل صدا به کار ببرید.',
@@ -375,7 +377,7 @@ const fa: Record<I18nKey, string> = {
   'demo.session_subtitle': 'هر زمان خواستید می‌توانید دستگاه دیگری دعوت کنید.',
   'demo.session_body_connected':
     'اکنون {{count}} دستگاه متصل است.\nبرای هر دستگاه یک نقش تعیین کنید.',
-  'demo.session_body_alone': 'اکنون فقط همین دستگاه پخش می‌کند.\nیک دستگاه دیگر دعوت کنید.',
+  'demo.session_body_alone': 'اکنون فقط همین دستگاه متصل است.\nیک دستگاه دیگر دعوت کنید.',
   'demo.effects_step_title': 'صدای دلخواهتان را بسازید.',
   'demo.effects_step_subtitle':
     'هر زمان خواستید می‌توانید این جلوه‌های صوتی پیشرفته را در تنظیمات با دقت بیشتری تنظیم کنید.',
@@ -383,7 +385,8 @@ const fa: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'همین حالا شروع کنید و با هم پخش کنید.',
   'demo.track_list_label': 'فهرست قطعه‌های دمو',
   'demo.host_only_exit': 'فقط میزبان می‌تواند این دکمه را بزند',
-  'demo.external_playback_stopped': 'حالت دمو پخش فعلی YouTube یا صدای سیستم را متوقف کرد',
+  'demo.host_ended': 'میزبان دمو را پایان داد',
+  'demo.external_playback_stopped': 'دمو پخش فعلی YouTube یا صدای سیستم را متوقف کرد',
   'setup.how_to_connect': 'روش اتصال',
   'setup.set_role': 'تنظیم نقش این دستگاه',
   'setup.what_sound': 'این دستگاه چه چیزی پخش کند؟',
@@ -600,6 +603,7 @@ const fa: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'میزبان اتصال را پایان داد',
   'toast.host_background_blocked':
     'دستگاه میزبان در پس‌زمینه است\nوقتی میزبان به برنامه برگردد، کنترل‌ها فعال می‌شوند',
+  'toast.host_demo_blocked': 'میزبان در حال اجرای دمو است\nپس از پایان آن دوباره تلاش کنید',
   'toast.host_unresponsive_chat': 'پیام ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
   'toast.host_unresponsive_blocked': 'درخواست ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
   'toast.announcement_available': 'اعلان تازه‌ای دارید\nپنل گفت‌وگو را ببینید',
@@ -666,7 +670,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'قطعهٔ دمو از سرور بارگیری می‌شود...',
   'transfer.demo_loaded': 'قطعهٔ دمو آماده است',
-  'transfer.demo_load_fail': 'بارگیری دمو انجام نشد:',
+  'transfer.demo_load_fail': 'بارگیری دمو انجام نشد\nکمی بعد دوباره تلاش کنید',
   'transfer.demo_loading_short': 'قطعهٔ دمو در حال بارگیری است...',
   'transfer.file_requesting': 'در حال درخواست فایل...',
   'transfer.file_sending': 'فایل در حال ارسال است…',

@@ -221,6 +221,8 @@ const it: Record<I18nKey, string> = {
   'settings.language_desc': 'Scegli una lingua o usa quella del sistema.',
   'settings.theme_desc': 'Scegli un tema chiaro o scuro.',
   'player.visualizer_mode_hint': 'Scegli come visualizzare l’audio.',
+  'player.visualizer_help':
+    'Premi il visualizzatore audio nella schermata principale per passare dal cerchio allo spettro e viceversa.',
   'settings.ui_sounds_desc': 'Attiva o disattiva i suoni di avviso, ingresso, uscita e tocco.',
   'settings.reverb_desc': 'Regola riverbero e risonanza del suono.',
   'settings.eq_desc': 'Regola il timbro del suono. Usalo insieme al controllo del volume.',
@@ -388,7 +390,7 @@ const it: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'Attualmente ci sono {{count}} dispositivi connessi.\nAssegna un ruolo a ciascun dispositivo.',
   'demo.session_body_alone':
-    'Al momento la riproduzione è attiva solo su questo dispositivo.\nInvita subito un altro dispositivo.',
+    'Al momento è connesso solo questo dispositivo.\nInvita subito un altro dispositivo.',
   'demo.effects_step_title': 'Crea la tua esperienza audio premium.',
   'demo.effects_step_subtitle':
     'Puoi perfezionare queste impostazioni audio avanzate in qualsiasi momento dalle Impostazioni.',
@@ -396,8 +398,9 @@ const it: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Entra subito e inizia a riprodurre in sincronia!',
   'demo.track_list_label': 'Elenco tracce demo',
   'demo.host_only_exit': 'Solo l’host può farlo',
+  'demo.host_ended': 'L’host ha terminato il tour',
   'demo.external_playback_stopped':
-    'La demo ha interrotto la riproduzione di YouTube o dell’audio di sistema',
+    'Il tour ha interrotto la riproduzione di YouTube o dell’audio di sistema',
   'setup.how_to_connect': 'Come connettersi',
   'setup.set_role': 'Imposta il ruolo di questo dispositivo',
   'setup.what_sound': 'Cosa deve riprodurre questo dispositivo?',
@@ -625,6 +628,7 @@ const it: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'L’host ha chiuso la connessione',
   'toast.host_background_blocked':
     'Il dispositivo dell’host è in background\nRiprova quando l’host avrà riaperto l’app',
+  'toast.host_demo_blocked': 'L’host sta mostrando il tour\nRiprova quando è finito',
   'toast.host_unresponsive_chat':
     'Impossibile inviare il messaggio\nIl dispositivo dell’host non risponde',
   'toast.host_unresponsive_blocked':
@@ -700,7 +704,7 @@ const it: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Caricamento traccia demo dal server...',
   'transfer.demo_loaded': 'Traccia demo pronta',
-  'transfer.demo_load_fail': 'Impossibile caricare la traccia demo:',
+  'transfer.demo_load_fail': 'Impossibile caricare il tour\nRiprova tra qualche istante',
   'transfer.demo_loading_short': 'Caricamento traccia demo...',
   'transfer.file_requesting': 'Richiesta file in corso...',
   'transfer.file_sending': 'Invio file in corso…',

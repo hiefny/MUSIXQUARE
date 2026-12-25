@@ -141,6 +141,8 @@ const de: Record<I18nKey, string> = {
   'settings.language_desc': 'Eine Sprache auswählen oder die Systemsprache übernehmen.',
   'settings.theme_desc': 'Zwischen hellem und dunklem Design wählen.',
   'player.visualizer_mode_hint': 'Die Art der Audio-Visualisierung auswählen.',
+  'player.visualizer_help':
+    'Ein Druck auf die Audio-Visualisierung auf der Startseite wechselt zwischen Kreis und Spektrum.',
   'settings.ui_sounds_desc':
     'Hinweis-, Beitritts-, Austritts- und Berührungstöne ein- oder ausschalten.',
   'settings.reverb_desc': 'Nachhall und Räumlichkeit des Klangs anpassen.',
@@ -379,7 +381,7 @@ const de: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Mitte',
-  'demo.step_nav_label': 'Demo-Schritte',
+  'demo.step_nav_label': 'Tour-Schritte',
   'demo.step_connect': '1. Verbinden',
   'demo.step_role': '2. Rolle',
   'demo.step_effects': '3. Effekte',
@@ -388,7 +390,8 @@ const de: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Du kannst jederzeit ein weiteres Gerät einladen.',
   'demo.session_body_connected':
     '{{count}} Geräte sind gerade verbunden.\nLege für jedes Gerät eine Rolle fest.',
-  'demo.session_body_alone': 'Gerade spielt nur dieses Gerät.\nLade jetzt ein weiteres Gerät ein.',
+  'demo.session_body_alone':
+    'Gerade ist nur dieses Gerät verbunden.\nLade jetzt ein weiteres Gerät ein.',
   'demo.effects_step_title': 'Gestalte dein eigenes Premium-Klangerlebnis.',
   'demo.effects_step_subtitle':
     'Du kannst diese erweiterten Klangeinstellungen jederzeit in den Einstellungen feinabstimmen.',
@@ -396,8 +399,9 @@ const de: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Leg direkt los und starte die gemeinsame Wiedergabe!',
   'demo.track_list_label': 'Demo-Titelliste',
   'demo.host_only_exit': 'Nur der Host kann dies drücken',
+  'demo.host_ended': 'Der Host hat die Tour beendet',
   'demo.external_playback_stopped':
-    'Der Demo-Modus hat die aktuelle YouTube- oder Systemaudio-Wiedergabe gestoppt',
+    'Die Tour hat die aktuelle YouTube- oder Systemaudio-Wiedergabe gestoppt',
   'setup.how_to_connect': 'So verbindest du dich',
   'setup.set_role': 'Geräterolle festlegen',
   'setup.what_sound': 'Was soll dieses Gerät wiedergeben?',
@@ -490,7 +494,7 @@ const de: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Demo-Titel wird vom Server geladen...',
   'transfer.demo_loaded': 'Demo-Titel bereit',
-  'transfer.demo_load_fail': 'Demo konnte nicht geladen werden:',
+  'transfer.demo_load_fail': 'Die Tour konnte nicht geladen werden\nVersuche es gleich erneut',
   'transfer.demo_loading_short': 'Demo-Titel wird geladen...',
   'transfer.file_requesting': 'Datei wird angefordert...',
   'transfer.file_sending': 'Datei wird gesendet…',
@@ -585,6 +589,8 @@ const de: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Der Host hat die Verbindung beendet',
   'toast.host_background_blocked':
     'Das Host-Gerät ist im Hintergrund\nDu kannst wieder steuern, sobald der Host die App öffnet',
+  'toast.host_demo_blocked':
+    'Der Host führt gerade die Tour durch\nBitte versuche es nach dem Ende erneut',
   'toast.host_unresponsive_chat':
     'Nachricht konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
   'toast.host_unresponsive_blocked':

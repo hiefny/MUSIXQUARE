@@ -217,6 +217,8 @@ const pl: Record<I18nKey, string> = {
   'settings.language_desc': 'Wybierz język lub używaj języka systemu.',
   'settings.theme_desc': 'Wybierz jasny lub ciemny motyw.',
   'player.visualizer_mode_hint': 'Wybierz sposób wizualizacji dźwięku.',
+  'player.visualizer_help':
+    'Naciśnij wizualizator dźwięku na stronie głównej, aby przełączać między okręgiem a spektrum.',
   'settings.ui_sounds_desc':
     'Włącz lub wyłącz dźwięki powiadomień, dołączania, wychodzenia i dotyku.',
   'settings.reverb_desc': 'Dostosuj pogłos i rezonans dźwięku.',
@@ -384,7 +386,8 @@ const pl: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Możesz w każdej chwili zaprosić inne urządzenie.',
   'demo.session_body_connected':
     'Liczba połączonych urządzeń: {{count}}.\nPrzypisz rolę do każdego urządzenia.',
-  'demo.session_body_alone': 'Obecnie gra tylko to urządzenie.\nZaproś teraz kolejne urządzenie.',
+  'demo.session_body_alone':
+    'Obecnie połączone jest tylko to urządzenie.\nZaproś teraz kolejne urządzenie.',
   'demo.effects_step_title': 'Kształtuj bogatszy dźwięk.',
   'demo.effects_step_subtitle':
     'Szczegółowe ustawienia możesz dostosować w dowolnej chwili w Ustawieniach.',
@@ -392,8 +395,9 @@ const pl: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Zacznij od razu i słuchaj razem z innymi!',
   'demo.track_list_label': 'Lista utworów demo',
   'demo.host_only_exit': 'Tylko host może wykonać tę operację',
+  'demo.host_ended': 'Host zakończył przewodnik',
   'demo.external_playback_stopped':
-    'Przewodnik demo zatrzymał bieżące odtwarzanie YouTube lub dźwięku systemowego',
+    'Przewodnik zatrzymał bieżące odtwarzanie YouTube lub dźwięku systemowego',
   'setup.how_to_connect': 'Jak się połączyć',
   'setup.set_role': 'Ustaw rolę tego urządzenia',
   'setup.what_sound': 'Co ma odtwarzać to urządzenie?',
@@ -618,6 +622,7 @@ const pl: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Host zamknął połączenie',
   'toast.host_background_blocked':
     'Urządzenie hosta działa w tle\nSterowanie znów zadziała, gdy host wróci do aplikacji',
+  'toast.host_demo_blocked': 'Host prowadzi teraz przewodnik\nSpróbuj ponownie po jego zakończeniu',
   'toast.host_unresponsive_chat': 'Nie udało się wysłać wiadomości\nUrządzenie hosta nie odpowiada',
   'toast.host_unresponsive_blocked':
     'Nie udało się wysłać polecenia\nUrządzenie hosta nie odpowiada',
@@ -693,7 +698,7 @@ const pl: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Wczytywanie utworu demo z serwera…',
   'transfer.demo_loaded': 'Utwór demo gotowy',
-  'transfer.demo_load_fail': 'Nie udało się wczytać utworu demo:',
+  'transfer.demo_load_fail': 'Nie udało się wczytać przewodnika\nSpróbuj ponownie za chwilę',
   'transfer.demo_loading_short': 'Wczytywanie utworu demo…',
   'transfer.file_requesting': 'Wysyłanie prośby o plik…',
   'transfer.file_sending': 'Wysyłanie pliku…',

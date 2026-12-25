@@ -11,12 +11,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
-import { showDialog } from '../../ui/dialog.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
-import { clearAllManagedTimers } from '../../core/timers.ts';
+import { clearAllManagedTimers, setManagedTimer } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
 import { syncRoomEffectsUI } from '../../audio/effects.ts';
+import { showDialog } from '../../ui/dialog.ts';
+import { isAnyOverlayShown } from '../../ui/dom.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import {
@@ -25,12 +26,15 @@ import {
   standardRoomCapabilities,
 } from '../../network/standard-room-authority.ts';
 import { getCurrentAudioBuffer, setCurrentAudioBuffer } from '../../player/_state.ts';
+import { takeInterruptedGuestFile } from '../../player/guest-file-pause.ts';
 import type { LargeAudioTrack } from '../../player/file-playback-resource.ts';
 import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
+  setPlaybackSystemAudioPlaying,
   setPlaybackTrackMeta,
+  setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
 import { DEMO_TRACKS } from '../tracks.ts';
 import type { ConnectedPeer, DataConnection, RoomCapability } from '../../types/index.ts';
@@ -117,8 +121,12 @@ vi.mock('../../ui/toast.ts', () => ({
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
   restorePageFocus: vi.fn(),
-  setDisabledKeepingFocus: vi.fn(),
+  setDisabledKeepingFocus: (button: HTMLButtonElement, disabled: boolean) => {
+    button.disabled = disabled;
+  },
   syncOverlayStateAfterExternalLock: vi.fn(),
+  isAnyOverlayShown: vi.fn(() => false),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
 }));
 
@@ -293,6 +301,141 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       'true',
       'false',
     ]);
+  });
+
+  it('names the place for the chosen role, the bass one included', () => {
+    for (const [mode, key] of [
+      [-1, 'role.left_placement'],
+      [0, 'role.center_placement'],
+      [1, 'role.right_placement'],
+      [2, 'role.subwoofer_placement'],
+    ] as const) {
+      bus.emit('demo:set-role', mode);
+      expect(mocks.showToast).toHaveBeenLastCalledWith(t(key));
+    }
+  });
+
+  describe('first-run prompt', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      vi.mocked(showDialog).mockResolvedValue({ action: 'secondary' } as never);
+      setState('network.appRole', 'host');
+    });
+
+    async function startRoom(): Promise<void> {
+      setState('setup.sessionStarted', true);
+      await flush(700);
+    }
+
+    it('asks a new host who has not started anything', async () => {
+      await startRoom();
+      expect(showDialog).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['a window is open', () => void vi.mocked(isAnyOverlayShown).mockReturnValueOnce(true)],
+      ['a track is listed', () => void installLargeResident()],
+      ['media is playing', () => setPlaybackFilePlaying()],
+      [
+        'a text field has the focus',
+        () => {
+          document.body.insertAdjacentHTML('beforeend', '<input id="typing" />');
+          document.getElementById('typing')!.focus();
+        },
+      ],
+    ])('stays away when %s, and asks at the next room start', async (_name, occupy) => {
+      setState('setup.sessionStarted', true);
+      occupy();
+      await flush(700);
+      expect(showDialog).not.toHaveBeenCalled();
+
+      document.getElementById('typing')?.remove();
+      setState('playlist.items', []);
+      setPlaybackIdle();
+      setState('setup.sessionStarted', false);
+      await startRoom();
+      expect(showDialog).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('while the demo track is on its way', () => {
+    const credit = () => document.querySelector('.demo-track-artist')!.textContent;
+    const progress = (xhr: FakeXHR, loaded: number, total: number) =>
+      xhr.onprogress?.({ lengthComputable: total > 0, loaded, total });
+
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div class="demo-track-artist"></div>');
+      setState('network.appRole', 'host');
+      setState('setup.sessionStarted', true);
+    });
+
+    it('shows the download in the demo header, then the artist again', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      const loading = t('transfer.demo_loading_short');
+      expect(credit()).toBe(loading);
+      progress(FakeXHR.pending[0]!, 500, 0);
+      expect(credit()).toBe(loading);
+      progress(FakeXHR.pending[0]!, 430, 1_000);
+      expect(credit()).toBe(`${loading} 43%`);
+
+      FakeXHR.pending[0]!.resolveOk();
+      await flush();
+      expect(credit()).toBe(`© ${DEMO_TRACKS[0]!.artist}`);
+      // The next track is fetched ahead without a word.
+      progress(FakeXHR.pending[1]!, 100, 1_000);
+      expect(credit()).toBe(`© ${DEMO_TRACKS[0]!.artist}`);
+    });
+
+    it('shows how far a track fetched ahead has come when the host moves on to it', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      FakeXHR.pending[0]!.resolveOk();
+      await flush();
+      bus.emit('demo:next-track');
+      await flush();
+      expect(FakeXHR.pending).toHaveLength(2);
+      progress(FakeXHR.pending[1]!, 700, 1_000);
+      expect(credit()).toBe(`${t('transfer.demo_loading_short')} 70%`);
+      bus.emit('demo:request-exit');
+      expect(credit()).toBe(`© ${DEMO_TRACKS[1]!.artist}`);
+    });
+
+    it('ends a silent download after 30 s, not one that keeps arriving', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      const xhr = FakeXHR.pending[0]!;
+      expect(xhr.timeout).toBe(30_000);
+      // XMLHttpRequest counts its timeout from the start of the request.
+      await flush(25_000);
+      progress(xhr, 200, 1_000);
+      expect(xhr.timeout).toBeGreaterThanOrEqual(55_000);
+      expect(xhr.timeout).toBeLessThanOrEqual(55_010);
+    });
+
+    it('says that the demo could not be loaded, without the browser error', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      FakeXHR.pending[0]!.failNetwork();
+      await flush();
+      expect(mocks.showToast).toHaveBeenLastCalledWith(t('transfer.demo_load_fail'));
+      expect(t('transfer.demo_load_fail')).not.toMatch(/[:：]/u);
+    });
+
+    it.each([
+      ['a YouTube video', () => setPlaybackYouTubePlaying(), true],
+      ['a system audio share', () => setPlaybackSystemAudioPlaying(), true],
+      ['nothing the toast is about', () => setPlaybackIdle(), false],
+    ])('keeps the toast about what stopped after %s', async (_name, start, stopped) => {
+      start();
+      bus.emit('demo:enter');
+      await flush();
+      FakeXHR.pending[0]!.resolveOk();
+      await flush();
+      expect(mocks.showToast.mock.calls).toEqual([
+        [t(stopped ? 'demo.external_playback_stopped' : 'transfer.demo_loaded')],
+      ]);
+    });
   });
 
   it('refuses to enter the standard-room demo inside a PRO room', async () => {
@@ -1235,6 +1378,82 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     await flush(50);
   });
 
+  it.each([
+    { name: "the room's own equalizer", entry: [8, -4, 0, 5, 0], off: [8, -4, 0, 5, 0] },
+    { name: 'a flat one over a demo preset', entry: [5, 3, 0, -2, -3], off: [0, 0, 0, 0, 0] },
+    {
+      name: 'the one an administrator chose meanwhile',
+      entry: [8, -4, 0, 5, 0],
+      changed: [1, 2, 3, 2, 1],
+      off: [1, 2, 3, 2, 1],
+    },
+  ])('switching a tone boost off again returns to $name', async ({ entry, changed, off }) => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    setState('audio.eqValues', entry);
+    // Stand in for the effects owner, which commits each value.
+    bus.on('audio:update-effect', (type, _param, value) => {
+      if (type === 'vbass') setState('audio.virtualBass', value / 100);
+      if (type === 'exciter') setState('audio.exciter', value > 0);
+    });
+    bus.on('audio:set-eq', (band, value) => {
+      const next = [...getState('audio.eqValues')];
+      next[band] = value;
+      setState('audio.eqValues', next);
+    });
+    bus.emit('demo:enter');
+    await flush();
+    FakeXHR.pending[0]?.resolveOk();
+    await flush(50);
+    if (changed) {
+      setState('audio.eqValues', changed);
+      await flush(50);
+    }
+
+    for (const toggle of ['demo:toggle-bass', 'demo:toggle-treble'] as const) {
+      bus.emit(toggle);
+      await flush(50);
+      expect(getState('audio.eqValues')).not.toEqual(off);
+      bus.emit(toggle);
+      await flush(50);
+      expect(getState('audio.eqValues')).toEqual(off);
+    }
+
+    bus.emit('demo:request-exit');
+    await flush(50);
+    expect(getState('audio.eqValues')).toEqual(off);
+  });
+
+  it('shows treble as off when another device returns the room to its own equalizer', async () => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    setState('audio.eqValues', [8, -4, 0, 5, 0]);
+    const exciterUpdates: number[] = [];
+    bus.on('audio:update-effect', (type, _param, value) => {
+      if (type === 'exciter') exciterUpdates.push(value);
+    });
+    bus.emit('demo:enter');
+    await flush();
+    FakeXHR.pending[0]?.resolveOk();
+    await flush(50);
+
+    setState('audio.exciter', true);
+    setState('audio.eqValues', [0, -2, 0, 4, 6]);
+    await flush(50);
+    expect(getState('demo.trebleBoostOn')).toBe(true);
+
+    setState('audio.exciter', false);
+    setState('audio.eqValues', [8, -4, 0, 5, 0]);
+    await flush(50);
+    expect(getState('demo.trebleBoostOn')).toBe(false);
+
+    bus.emit('demo:toggle-bass');
+    expect(exciterUpdates).toEqual([0]);
+
+    bus.emit('demo:request-exit');
+    await flush(50);
+  });
+
   it('commits role and effect settings on a normal demo exit', async () => {
     setState('network.appRole', 'host');
     setState('setup.sessionStarted', true);
@@ -1840,6 +2059,200 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     },
   );
 
+  it('moves to the player tab only once the curtain covers the page', async () => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    document.body.innerHTML = `
+      <div id="demo-overlay" aria-hidden="true"></div>
+      <div id="demo-curtain" style="opacity: 0"></div>
+    `;
+    const cover = { cancel: vi.fn(), onfinish: null } as unknown as Animation;
+    Object.defineProperty(document.getElementById('demo-curtain')!, 'animate', {
+      configurable: true,
+      value: vi.fn(() => cover),
+    });
+    const switchTab = vi.fn();
+    bus.on('ui:switch-tab', switchTab);
+
+    bus.emit('demo:enter');
+    await flush();
+    expect(switchTab).not.toHaveBeenCalled();
+
+    cover.onfinish?.call(cover, new Event('finish') as AnimationPlaybackEvent);
+    expect(switchTab.mock.calls).toEqual([['play']]);
+    expect(document.getElementById('demo-overlay')!.classList.contains('active')).toBe(true);
+  });
+
+  describe("a guest in the host's demo", () => {
+    let hostConn: DataConnection;
+    let play: HTMLButtonElement;
+
+    beforeEach(() => {
+      play = document.createElement('button');
+      play.setAttribute('data-demo-play', '');
+      play.addEventListener('click', () => bus.emit('demo:toggle-play'));
+      document.body.append(play);
+      hostConn = { open: true, peer: 'host-1' } as DataConnection;
+      setState('network.hostConn', hostConn);
+      setState('network.appRole', 'guest');
+      markQueueAuthorityReady(hostConn);
+    });
+
+    const receive = async (message: Record<string, unknown>): Promise<void> => {
+      await handleData(message, hostConn);
+      await flush();
+    };
+    const enter = (index: number) =>
+      receive({
+        type: MSG.DEMO_ENTER,
+        index,
+        reverbOn: false,
+        bassBoostOn: false,
+        trebleBoostOn: false,
+        surroundOn: false,
+      });
+    const hostPlay = (index: number) =>
+      receive({ type: MSG.DEMO_PLAY, index, time: 0, hostStartAt: 10_000 });
+    const requestsFor = (index: number) =>
+      FakeXHR.pending.filter((xhr) => xhr.url === DEMO_TRACKS[index]!.url);
+    /** Fail the running request and its one automatic retry. */
+    const failLoad = async (index: number): Promise<void> => {
+      requestsFor(index).at(-1)!.failNetwork();
+      await flush(50);
+      requestsFor(index).at(-1)!.failNetwork();
+      await flush(50);
+    };
+    const load = async (index: number): Promise<void> => {
+      requestsFor(index).at(-1)!.resolveOk();
+      await flush(50);
+    };
+    const failureToasts = () =>
+      mocks.showToast.mock.calls.filter(([text]) => text === t('transfer.demo_load_fail'));
+
+    it("hears that play and next are the host's, instead of nothing", async () => {
+      await enter(0);
+      expect(play.disabled).toBe(true);
+      await load(0);
+      mocks.showToast.mockClear();
+      expect(play.disabled).toBe(false);
+      expect(play.getAttribute('aria-disabled')).toBe('true');
+
+      play.click();
+      bus.emit('demo:next-track');
+
+      expect(mocks.showToast.mock.calls).toEqual([
+        [t('demo.host_only_exit')],
+        [t('demo.host_only_exit')],
+      ]);
+      expect(getState('demo.currentTrackIndex')).toBe(0);
+      // The end of the track is not a press.
+      bus.emit('player:ended');
+      expect(mocks.showToast).toHaveBeenCalledTimes(2);
+    });
+
+    it('is told once when a later track does not load, and its play button tries again', async () => {
+      await enter(0);
+      await load(0);
+      await enter(1);
+      await failLoad(1);
+      expect(failureToasts()).toHaveLength(1);
+      expect(getState('demo.active')).toBe(true);
+
+      // The host starts the track: the load is tried again, without a second toast.
+      await hostPlay(1);
+      await failLoad(1);
+      expect(failureToasts()).toHaveLength(1);
+      expect(play.disabled).toBe(false);
+      expect(play.getAttribute('aria-disabled')).toBe('false');
+
+      play.click();
+      await flush();
+      await failLoad(1);
+      expect(failureToasts()).toHaveLength(2);
+
+      expect(mocks.play).not.toHaveBeenCalled();
+      play.click();
+      await flush();
+      await load(1);
+      expect(mocks.play).toHaveBeenCalledOnce();
+      expect(play.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it.each(['playing', 'paused'] as const)(
+      'goes back into a %s demo with the tour button after its own load failed',
+      async (state) => {
+        await enter(0);
+        await hostPlay(0);
+        await failLoad(0);
+        expect(getState('demo.active')).toBe(false);
+        if (state === 'paused') await receive({ type: MSG.DEMO_PAUSE, time: 70 });
+        expect(getState('demo.active')).toBe(false);
+        mocks.showToast.mockClear();
+
+        bus.emit('demo:enter');
+        await flush();
+        expect(getState('demo.active')).toBe(true);
+        await load(0);
+
+        expect(mocks.showToast).not.toHaveBeenCalledWith(t('demo.host_only_exit'));
+        expect(mocks.play).toHaveBeenCalledTimes(state === 'playing' ? 1 : 0);
+        if (state === 'paused') expect(getState('player.pausedAt')).toBe(70);
+      },
+    );
+
+    it.each(['exit', 'connection'] as const)(
+      'stays out of a demo that is over (%s)',
+      async (end) => {
+        await enter(0);
+        await failLoad(0);
+        if (end === 'exit') await receive({ type: MSG.DEMO_EXIT });
+        else setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+        mocks.showToast.mockClear();
+
+        bus.emit('demo:enter');
+        await flush();
+
+        expect(getState('demo.active')).toBe(false);
+        expect(mocks.showToast.mock.calls).toEqual([[t('demo.host_only_exit')]]);
+      },
+    );
+
+    it('is told when the host ends the demo, not when the connection is lost', async () => {
+      await enter(0);
+      await load(0);
+      mocks.showToast.mockClear();
+      await receive({ type: MSG.DEMO_EXIT });
+      expect(mocks.showToast.mock.calls).toEqual([[t('demo.host_ended')]]);
+      // No demo is open here any more.
+      await receive({ type: MSG.DEMO_EXIT });
+      expect(mocks.showToast).toHaveBeenCalledTimes(1);
+
+      await enter(0);
+      await load(0);
+      setState('network.hostConn', null);
+      await flush();
+      expect(getState('demo.active')).toBe(false);
+      expect(mocks.showToast).not.toHaveBeenCalledWith(t('demo.host_only_exit'));
+      expect(
+        mocks.showToast.mock.calls.filter(([text]) => text === t('demo.host_ended')),
+      ).toHaveLength(1);
+    });
+
+    it('keeps the answer to its own request when the demo ends', async () => {
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
+      await enter(0);
+      await load(0);
+      mocks.showToast.mockClear();
+
+      bus.emit('demo:request-exit');
+      await receive({ type: MSG.DEMO_EXIT });
+
+      expect(getState('demo.active')).toBe(false);
+      expect(mocks.showToast.mock.calls).toEqual([[t('demo.try_later_toast')]]);
+    });
+  });
+
   it('does not retry an aborted guest fetch after exit', async () => {
     const hostConn = { open: true, peer: 'host-1' } as DataConnection;
     setState('network.hostConn', hostConn);
@@ -2394,6 +2807,122 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(getState('files.current')).toBeNull();
       expect(states.at(-1)).toBe(false);
     });
+
+    it('keeps a file that was still loading selected, for the next press to load', async () => {
+      startHost();
+      loadHostFile();
+      setCurrentAudioBuffer(null);
+      setState('files.current', null);
+      bus.emit('ui:play-btn-state', false);
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(fileId);
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('playback.mode')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('is available with another file chosen during a demo that replaced a file', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+      const other = { ...fileItem, queueItemId: youtubeId, name: 'next.mp3' };
+      setState('playlist.items', [fileItem, other]);
+      setState('playlist.currentQueueItemId', other.queueItemId);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(other.queueItemId);
+      expect(getState('player.currentTrackMeta')).toEqual(other);
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('shows the selected track of a stopped room again', async () => {
+      startHost();
+      loadHostFile();
+      setPlaybackIdle();
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('playback.mode')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it.each([
+      { name: 'another track was chosen', items: [fileItem, youtubeItem], selected: youtubeId },
+      { name: 'the track was removed', items: [youtubeItem], selected: null },
+    ])('does not show the old title of a stopped room when $name', async ({ items, selected }) => {
+      startHost();
+      loadHostFile();
+      setPlaybackIdle();
+      await runHostDemo();
+      setState('playlist.items', items);
+      setState('playlist.currentQueueItemId', selected);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('player.currentTrackMeta')).toBeNull();
+    });
+
+    it("keeps a guest's unfinished file selected and retires its waits", async () => {
+      const hostConn = { open: true, peer: 'host-1' } as DataConnection;
+      setState('network.hostConn', hostConn);
+      setState('playlist.items', [fileItem]);
+      setState('playlist.currentQueueItemId', fileId);
+      setPlaybackTrackMeta(fileItem);
+      setState('playback.lifecycle', 'DOWNLOADING');
+      setState('transfer.state', 'RECEIVING');
+      setState('playback.mode', 'file');
+      setState('playback.activity', 'pending');
+      const late = vi.fn();
+      for (const id of ['prepareWatchdog', 'chunkWatchdog', 'remote-share-wait-timeout'])
+        setManagedTimer(id, late, 15_000);
+      await runGuestDemo(null);
+      await flush(20_000);
+      expect(late).not.toHaveBeenCalled();
+      expect(takeInterruptedGuestFile(fileId)).toBe(true);
+
+      await handleData({ type: MSG.DEMO_EXIT }, getState('network.hostConn')!);
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(fileId);
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('playback.mode')).toBeNull();
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it.each([
+      { name: 'before', hostFirst: true },
+      { name: 'after', hostFirst: false },
+    ])(
+      "stands at the host's position when it arrives $name a guest's exit",
+      async ({ hostFirst }) => {
+        loadHostFile();
+        // The host's stop at entry reached this guest first.
+        setState('player.pausedAt', 0);
+        mocks.getTrackPosition.mockReturnValue(0);
+        await runGuestDemo(null);
+        const coverPage = holdExitCurtain();
+        // What the PAUSE handler writes for the host's position (playback.ts).
+        const hostPosition = () => setState('player.pausedAt', 66);
+
+        await handleData({ type: MSG.DEMO_EXIT }, getState('network.hostConn')!);
+        if (hostFirst) hostPosition();
+        await coverPage();
+        if (!hostFirst) hostPosition();
+
+        expect(getState('playback.activity')).toBe('paused');
+        expect(getState('player.pausedAt')).toBe(66);
+      },
+    );
 
     it('is unavailable after a demo that replaced system audio', async () => {
       const restore = watchRoomRestore();

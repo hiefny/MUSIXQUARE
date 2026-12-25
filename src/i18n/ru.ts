@@ -220,6 +220,8 @@ const ru: Record<I18nKey, string> = {
   'settings.language_desc': 'Выберите язык или используйте язык системы.',
   'settings.theme_desc': 'Выберите светлую или тёмную тему.',
   'player.visualizer_mode_hint': 'Выберите способ визуализации звука.',
+  'player.visualizer_help':
+    'Нажмите на аудиовизуализатор на главной странице, чтобы переключиться между кругом и спектром.',
   'settings.ui_sounds_desc': 'Включите или выключите звуки уведомлений, входа, выхода и касаний.',
   'settings.reverb_desc': 'Настройте реверберацию и резонанс звука.',
   'settings.eq_desc': 'Настройте тембр звука. Используйте вместе с регулировкой громкости.',
@@ -376,7 +378,7 @@ const ru: Record<I18nKey, string> = {
   'demo.surround': 'Объёмный звук',
   'demo.role_bass_short': 'Басы',
   'demo.role_center_short': 'Центр',
-  'demo.step_nav_label': 'Шаги демонстрации',
+  'demo.step_nav_label': 'Шаги тура',
   'demo.step_connect': '1. Связь',
   'demo.step_role': '2. Роль',
   'demo.step_effects': '3. Эффекты',
@@ -386,15 +388,16 @@ const ru: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'Сейчас подключено устройств: {{count}}.\nНазначьте роль каждому устройству.',
   'demo.session_body_alone':
-    'Сейчас воспроизводит только это устройство.\nПригласите другое устройство.',
+    'Сейчас подключено только это устройство.\nПригласите другое устройство.',
   'demo.effects_step_title': 'Настройте звук по своему вкусу.',
   'demo.effects_step_subtitle': 'Вы можете настроить все детали позже в Настройках.',
   'demo.finish_step_title': 'Всё готово!',
   'demo.finish_step_subtitle': 'Возвращайтесь в приложение и слушайте вместе!',
   'demo.track_list_label': 'Список демо-треков',
   'demo.host_only_exit': 'Только хост комнаты может это сделать',
+  'demo.host_ended': 'Хост завершил тур',
   'demo.external_playback_stopped':
-    'Демо-тур остановил текущее воспроизведение YouTube или системного звука',
+    'Тур остановил текущее воспроизведение YouTube или системного звука',
   'setup.how_to_connect': 'Как подключиться',
   'setup.set_role': 'Установить роль этого устройства',
   'setup.what_sound': 'Что должно воспроизводить это устройство?',
@@ -618,6 +621,7 @@ const ru: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хост разорвал соединение',
   'toast.host_background_blocked':
     'Устройство хоста в фоновом режиме\nУправление заработает, когда хост вернётся в приложение',
+  'toast.host_demo_blocked': 'Хост сейчас проводит тур\nПовторите попытку, когда он закончится',
   'toast.host_unresponsive_chat': 'Не удалось отправить сообщение\nУстройство хоста не отвечает',
   'toast.host_unresponsive_blocked': 'Не удалось отправить запрос\nУстройство хоста не отвечает',
   'toast.announcement_available': 'Есть новое объявление\nПроверьте чат',
@@ -690,7 +694,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Загрузка демо-трека с сервера...',
   'transfer.demo_loaded': 'Демо-трек готов',
-  'transfer.demo_load_fail': 'Не удалось загрузить демо-трек:',
+  'transfer.demo_load_fail': 'Не удалось загрузить тур\nПопробуйте ещё раз через минуту',
   'transfer.demo_loading_short': 'Загрузка демо-трека...',
   'transfer.file_requesting': 'Запрос файла...',
   'transfer.file_sending': 'Отправка файла…',

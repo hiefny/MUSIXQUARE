@@ -15,6 +15,7 @@ import {
   verifyPeerCapability,
 } from '../rooms/authority.ts';
 import type { DataConnection } from '../types/index.ts';
+import { showLoader } from '../ui/toast.ts';
 import { hasAppUseRecord } from './storage.ts';
 
 type DemoRuntime = typeof import('./mode.ts');
@@ -25,6 +26,7 @@ let runtimeLoad: Promise<DemoRuntime> | null = null;
 let suppressFirstRunPromptOnRuntimeInit = false;
 const RETRY_DELAYS_MS = [500, 1_500, 3_000] as const;
 const RETRY_TIMER = 'demo-runtime-retry';
+const RUNTIME_LOADER_ID = 'demo-runtime';
 type DeferredIntent =
   | { kind: 'local' }
   | { kind: 'request'; conn: DataConnection; message: Record<string, unknown> }
@@ -71,6 +73,7 @@ function isCurrent(work: PendingWork): boolean {
 }
 
 function cancelPending(): void {
+  if (pending) showLoader(false, undefined, RUNTIME_LOADER_ID);
   pending = null;
   intentRevision++;
   clearManagedTimer(RETRY_TIMER);
@@ -100,6 +103,8 @@ function processPending(): Promise<void> {
   // New snapshots replace the mailbox without accelerating an in-flight
   // retry budget. A missing chunk must not become a frame-driven retry loop.
   if (getManagedTimer(RETRY_TIMER)) return Promise.resolve();
+  // The tour opens only once its code is here, and the retries take seconds.
+  showLoader(true, t('transfer.demo_loading_short'), RUNTIME_LOADER_ID);
   processing = loadRuntime(false).then(
     (loaded) => {
       processing = null;
@@ -124,7 +129,12 @@ function processPending(): Promise<void> {
           retryDelay,
         );
       } else {
-        cancelPending();
+        // The host's demo goes on: keep it, so this guest can press the tour
+        // button to try again.
+        if (work.intent.kind === 'remote') {
+          work.failures = 0;
+          showLoader(false, undefined, RUNTIME_LOADER_ID);
+        } else cancelPending();
         bus.emit('ui:show-toast', t('transfer.demo_load_fail'));
       }
     },
@@ -226,13 +236,15 @@ export function initDemoModeLoader(): void {
   });
   scope.on('demo:enter', () => {
     if (runtime) {
-      cancelPending();
+      if (pending?.intent.kind === 'remote') drainPending(runtime);
+      else cancelPending();
       return;
     }
     if (!pending || !isCurrent(pending)) {
       pending = { isCurrentRoom: captureRoom(), failures: 0, intent: { kind: 'local' } };
     }
-    pending.intent = { kind: 'local' };
+    // A guest's press waits for the demo its host already shows.
+    if (pending.intent.kind !== 'remote') pending.intent = { kind: 'local' };
     return processPending();
   });
   scope.on('demo:request-exit', cancelPending);

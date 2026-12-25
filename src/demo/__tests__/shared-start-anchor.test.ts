@@ -136,6 +136,7 @@ vi.mock('../../ui/dom.ts', () => ({
   restorePageFocus: vi.fn(),
   setDisabledKeepingFocus: vi.fn(),
   syncOverlayStateAfterExternalLock: vi.fn(),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
   animateTransition: vi.fn((fn: () => void) => fn()),
 }));

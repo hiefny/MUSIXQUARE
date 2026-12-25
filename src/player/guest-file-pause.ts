@@ -17,6 +17,20 @@ interface GuestFilePause {
 
 let latestPause: GuestFilePause | null = null;
 
+// The file a guest was still receiving when a demo stopped its delivery.
+let interruptedQueueItemId: QueueItemId | null = null;
+
+export function rememberInterruptedGuestFile(queueItemId: QueueItemId | null): void {
+  interruptedQueueItemId = queueItemId;
+}
+
+/** True once, for the host's first position after the demo that names that file. */
+export function takeInterruptedGuestFile(queueItemId: QueueItemId): boolean {
+  if (interruptedQueueItemId !== queueItemId) return false;
+  interruptedQueueItemId = null;
+  return true;
+}
+
 export function clearGuestFilePause(): void {
   latestPause = null;
 }

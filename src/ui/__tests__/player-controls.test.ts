@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
-import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
+import { PLAYBACK_STATE } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { getResolvedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
@@ -1884,6 +1884,36 @@ describe('PRO room media-source capabilities', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(overlay));
     expect(overlay.classList.contains('active')).toBe(true);
   });
+
+  it.each(['media-source-overlay', 'youtube-url-overlay'])(
+    'closes %s when the tour starts, without giving focus back under it',
+    async (id) => {
+      document.body.innerHTML = `
+        <button id="btn-media-source"></button>
+        <div id="media-source-overlay" role="dialog" aria-modal="true" tabindex="-1">
+          <button id="btn-youtube-source"></button>
+        </div>
+        <div id="youtube-url-overlay" role="dialog" aria-modal="true" tabindex="-1">
+          <div id="youtube-url-input" contenteditable="true"></div>
+        </div>
+      `;
+      setState('network.appRole', 'host');
+      setState('network.standardRoomCapabilities', ['media.add', 'asset.upload']);
+      initPlayerControls();
+      const trigger = document.getElementById('btn-media-source') as HTMLButtonElement;
+      trigger.focus();
+      trigger.click();
+      if (id === 'youtube-url-overlay') document.getElementById('btn-youtube-source')!.click();
+      const overlay = document.getElementById(id)!;
+      expect(overlay.classList.contains('active')).toBe(true);
+
+      setState('demo.active', true);
+      await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(false));
+      await Promise.resolve();
+      expect(document.activeElement).not.toBe(trigger);
+      setState('demo.active', false);
+    },
+  );
 
   it('updates the Han order while typing a YouTube search query', () => {
     document.body.innerHTML = `<div id="youtube-url-input" contenteditable="true"></div>`;
@@ -5052,10 +5082,14 @@ describe('initPlayerControls sync button', () => {
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     expect(volume).toHaveBeenCalledExactlyOnceWith(0.63);
     setState('network.hostConn', makeConnection('host-1'));
-    expect(nextButton.disabled).toBe(true);
+    // Unavailable to a guest, but the press reaches the demo, which says why.
+    expect(nextButton.disabled).toBe(false);
     expect(nextButton.getAttribute('aria-disabled')).toBe('true');
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(2);
+    setState('demo.loading', true);
+    expect(nextButton.disabled).toBe(true);
+    setState('demo.loading', false);
 
     setState('network.hostConn', null);
     expect(nextButton.disabled).toBe(false);
@@ -5063,17 +5097,17 @@ describe('initPlayerControls sync button', () => {
     expect(nextButton.disabled).toBe(true);
     expect(nextButton.getAttribute('aria-disabled')).toBe('true');
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(2);
     setState('demo.loading', false);
     expect(nextButton.disabled).toBe(false);
     expect(nextButton.getAttribute('aria-disabled')).toBe('false');
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(2);
+    expect(next).toHaveBeenCalledTimes(3);
 
     setState('demo.active', false);
     expect(nextButton.disabled).toBe(true);
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(2);
+    expect(next).toHaveBeenCalledTimes(3);
   });
 
   it('mutes and restores the same prior volume from either synchronized volume icon', async () => {
@@ -6517,110 +6551,30 @@ describe('initPlayerControls sync button', () => {
   });
 });
 
-describe('demo button host gate', () => {
-  function renderDemoButtons(): { desktopBtn: HTMLButtonElement; mobileBtn: HTMLButtonElement } {
-    const desktopBtn = document.createElement('button');
-    desktopBtn.id = 'btn-demo-media';
-    const mobileBtn = document.createElement('button');
-    mobileBtn.id = 'btn-demo-media-mobile';
-    document.body.appendChild(desktopBtn);
-    document.body.appendChild(mobileBtn);
-    return { desktopBtn, mobileBtn };
-  }
-
-  it('allows the host to trigger demo:enter without showing toast', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    setActiveStandardHost();
+describe('demo button', () => {
+  // The demo itself answers a guest: the host-only toast, a request to the
+  // host, or the host's demo again (demo/mode.ts).
+  it.each(['host', 'guest'] as const)('hands a press of a %s to the demo', (role) => {
+    const buttons = ['btn-demo-media', 'btn-demo-media-mobile'].map((id) => {
+      const button = document.createElement('button');
+      button.id = id;
+      document.body.appendChild(button);
+      return button;
+    });
+    if (role === 'host') setActiveStandardHost();
+    else {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', makeConnection('host-peer'));
+      setState('network.sessionCode', '123456');
+      setState('setup.sessionStarted', true);
+    }
     const enterListener = vi.fn();
     bus.on('demo:enter', enterListener);
-
     initPlayerControls();
 
-    desktopBtn.click();
-    expect(enterListener).toHaveBeenCalledTimes(1);
-    expect(showToast).not.toHaveBeenCalled();
+    for (const button of buttons) button.click();
 
-    mobileBtn.click();
     expect(enterListener).toHaveBeenCalledTimes(2);
-    expect(showToast).not.toHaveBeenCalled();
-  });
-
-  it('blocks a guest from entering demo mode, showing host-only toast instead', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    setState('network.appRole', 'guest');
-    setState('network.hostConn', makeConnection('host-peer'));
-    setState('network.sessionCode', '123456');
-    setState('setup.sessionStarted', true);
-
-    const enterListener = vi.fn();
-    bus.on('demo:enter', enterListener);
-
-    initPlayerControls();
-
-    desktopBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(t('demo.host_only_exit'));
-
-    mobileBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledTimes(2);
-    expect(showToast).toHaveBeenLastCalledWith(t('demo.host_only_exit'));
-  });
-
-  it('blocks an operator without room.configure from entering demo mode, showing host-only toast instead', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    const conn = makeConnection('host-peer');
-    setState('network.appRole', 'guest');
-    setState('network.hostConn', conn);
-    setState('network.sessionCode', '123456');
-    setState('setup.sessionStarted', true);
-    setState('network.isOperator', true);
-    setState('network.standardRoomCapabilities', [
-      'media.add',
-      'playback.control',
-      'members.manage',
-    ]);
-
-    const enterListener = vi.fn();
-    bus.on('demo:enter', enterListener);
-
-    initPlayerControls();
-
-    desktopBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(t('demo.host_only_exit'));
-
-    mobileBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledTimes(2);
-    expect(showToast).toHaveBeenLastCalledWith(t('demo.host_only_exit'));
-  });
-
-  it('proxies demo:enter request to the host when a guest device has room.configure capability', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    const conn = makeConnection('host-peer');
-    setState('network.appRole', 'guest');
-    setState('network.hostConn', conn);
-    setState('network.sessionCode', '123456');
-    setState('setup.sessionStarted', true);
-    setState('network.isOperator', true);
-    setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
-
-    const enterListener = vi.fn();
-    bus.on('demo:enter', enterListener);
-
-    initPlayerControls();
-
-    desktopBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).toHaveBeenCalledWith({ type: MSG.REQUEST_DEMO_ENTER });
-    expect(showToast).not.toHaveBeenCalled();
-
-    mobileBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).toHaveBeenCalledTimes(2);
     expect(showToast).not.toHaveBeenCalled();
   });
 });

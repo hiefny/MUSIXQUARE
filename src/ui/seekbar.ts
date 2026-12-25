@@ -641,12 +641,14 @@ function _startSeekRaf(): void {
 }
 
 // The wide dashboard always shows the Play panel; narrower layouts show only
-// the active tab. A hidden page or the screensaver's cover shows neither.
+// the active tab. A hidden page, a cover (the screensaver, full-height chat) or
+// the demo, which keeps the visualizer but lies over this bar, shows neither.
 function isSeekBarShown(): boolean {
   const playTab = document.getElementById('tab-play');
   return (
     !document.hidden &&
     !document.body.hasAttribute('data-visualizer-covered') &&
+    !getState('demo.active') &&
     (!playTab || playTab.classList.contains('active') || isDesktopLayout())
   );
 }
@@ -753,6 +755,7 @@ function initSeekBarBusHandlers(): void {
   // Emitted inside the tab switch's View Transition callback, after the panel
   // classes change.
   _busScope.on('ui:tab-changed', syncSeekLoopVisibility);
+  _busScope.on('state:demo.active', syncSeekLoopVisibility);
 
   const renderPausedFilePosition = (): void => {
     const playback = getPlaybackModeActivitySnapshot();

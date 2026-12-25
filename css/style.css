@@ -2569,8 +2569,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     will-change: transform;
   }
 
-  /* Set after the screensaver's fade-in and cleared before its fade-out, so
-     the title holds its place unseen and moves on from it. */
+  /* Set once the screensaver or a full-height chat sheet covers the page and
+     cleared before it starts to leave, so the title holds its place unseen and
+     moves on from it. */
   body[data-visualizer-covered] .track-title.marquee {
     animation-play-state: paused;
   }
@@ -11233,7 +11234,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: transform 0.2s;
   }
 
-  .demo-play-button:not(:disabled):active,
+  .demo-play-button:not(:disabled):not([aria-disabled='true']):active,
   .demo-settings-button:active {
     transform: scale(var(--press-scale));
   }
@@ -11361,7 +11362,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-inline-end: 8px;
   }
 
-  .demo-inline-controls button:disabled {
+  /* A guest cannot use play and next, but a press still says why, so those
+     are aria-disabled instead of disabled. */
+  .demo-inline-controls button:disabled,
+  .demo-inline-controls button[aria-disabled='true'] {
     opacity: 0.45;
     cursor: not-allowed;
   }
@@ -11370,7 +11374,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: progress;
   }
 
-  .demo-inline-controls .ctrl-btn:active {
+  .demo-inline-controls .ctrl-btn:not([aria-disabled='true']):active {
     opacity: 0.5;
   }
 
@@ -11575,13 +11579,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: grid;
     place-items: center;
     color: var(--text-main);
-    transition:
-      width 0.25s ease,
-      transform 0.2s ease;
-  }
-
-  .demo-session-qr:active {
-    transform: scale(var(--press-scale));
+    transition: width 0.25s ease;
   }
 
   .demo-session-qr .qr-svg {
@@ -12079,7 +12077,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0));
   }
 
-  @media (min-width: 720px) {
+  /* The tour's two columns: from 720px, and on a phone held sideways that is
+     narrower than that (an iPhone SE, 667px). There the stacked layout would
+     leave the panel about 110px of height, less than its QR code. */
+  @media (min-width: 720px), (min-width: 640px) and (max-height: 480px) {
     .demo-mobile-shell {
       --demo-shell-pad-block: clamp(16px, 3.2vmin, 34px);
       --demo-shell-pad-inline: clamp(18px, 3.6vmin, 40px);
@@ -12237,7 +12238,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .demo-step-nav {
       --demo-step-nav-side: clamp(14px, 2.4vw, 32px);
-      --demo-step-dot-size: clamp(46px, 6.2vh, 52px);
+      /* The dots give up a few pixels up to 788px wide, so that a tall
+         window's row fits the stage, which clips it (720px: 319px of 323px). */
+      --demo-step-dot-size: clamp(46px, min(6.2vh, 6.6vw), 52px);
       --demo-step-pill-size: clamp(
         144px,
         calc(
@@ -12272,6 +12275,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .demo-step-nav button.active span {
       max-width: 128px;
+    }
+  }
+
+  /* Two columns under 720px take tighter gaps, so that the role and effect
+     names and the four step buttons keep the room they have at 720px
+     (640px: a 292px panel, and a 294px row in the 296px stage). */
+  @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
+    .demo-mobile-shell {
+      --demo-control-pad-inline: 11px;
+      --demo-column-gap: 12px;
+      --demo-nav-gap: 6px;
+    }
+
+    .demo-step-nav {
+      --demo-step-dot-size: 44px;
     }
   }
 
@@ -14357,6 +14375,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       }
     }
 
+    /* The tour's two columns on a narrower phone held sideways. */
+    @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
+      html[data-theme='light']:not([data-contrast='more']) .demo-control-stage {
+        box-shadow: var(--shadow-panel);
+      }
+    }
+
     html[data-theme='light']:not([data-contrast='more']) .toast > span,
     html[data-theme='light']:not([data-contrast='more'])
       :is(
@@ -15565,6 +15590,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       width: 100%;
       max-width: 366px;
       margin-inline: auto;
+    }
+  }
+
+  /* The tour's two columns on a narrower phone held sideways: the spectrum
+     stands in the stage between the track name and the step buttons. */
+  @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
+    body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+      height: clamp(170px, min(62%, 48vh), 440px);
+      max-height: 100%;
+      margin: 0;
+      align-self: center;
     }
   }
   html:not(.ios-standalone) body {

@@ -142,6 +142,8 @@ const fr: Record<I18nKey, string> = {
   'settings.language_desc': 'Choisissez une langue ou utilisez celle du système.',
   'settings.theme_desc': 'Choisissez un thème clair ou sombre.',
   'player.visualizer_mode_hint': 'Choisissez le mode de visualisation du son.',
+  'player.visualizer_help':
+    'Appuyez sur le visualiseur audio de l’accueil pour passer du cercle au spectre et inversement.',
   'settings.ui_sounds_desc':
     'Activez ou désactivez les sons des notifications, des arrivées, des départs et des interactions tactiles.',
   'settings.reverb_desc': 'Réglez la réverbération et la résonance du son.',
@@ -377,7 +379,7 @@ const fr: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Graves',
   'demo.role_center_short': 'Centre',
-  'demo.step_nav_label': 'Étapes de la démo',
+  'demo.step_nav_label': 'Étapes de la visite',
   'demo.step_connect': '1. Connexion',
   'demo.step_role': '2. Rôle',
   'demo.step_effects': '3. Effets',
@@ -387,7 +389,7 @@ const fr: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} appareils sont actuellement connectés.\nDéfinissez un rôle pour chaque appareil.',
   'demo.session_body_alone':
-    'Pour l’instant, la lecture se fait uniquement sur cet appareil.\nInvitez-en un autre maintenant.',
+    'Pour l’instant, seul cet appareil est connecté.\nInvitez-en un autre maintenant.',
   'demo.effects_step_title': 'Créez votre expérience sonore haut de gamme.',
   'demo.effects_step_subtitle':
     'Vous pouvez affiner ces effets avancés à tout moment dans les Réglages.',
@@ -395,8 +397,9 @@ const fr: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Lancez-vous et démarrez une lecture synchronisée.',
   'demo.track_list_label': 'Liste des pistes de démo',
   'demo.host_only_exit': 'Seul l’hôte peut appuyer ici',
+  'demo.host_ended': 'L’hôte a terminé la visite',
   'demo.external_playback_stopped':
-    'Le mode démo a arrêté la lecture YouTube ou le partage de l’audio système en cours',
+    'La visite a arrêté la lecture YouTube ou le partage de l’audio système en cours',
   'setup.how_to_connect': 'Comment se connecter',
   'setup.set_role': 'Définir le rôle de cet appareil',
   'setup.what_sound': 'Quel son cet appareil doit-il diffuser ?',
@@ -490,7 +493,7 @@ const fr: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Chargement de la piste de démo depuis le serveur…',
   'transfer.demo_loaded': 'Piste de démo prête',
-  'transfer.demo_load_fail': 'Échec du chargement de la démo :',
+  'transfer.demo_load_fail': 'Échec du chargement de la visite\nRéessayez dans un instant',
   'transfer.demo_loading_short': 'Chargement de la piste de démo…',
   'transfer.file_requesting': 'Demande du fichier…',
   'transfer.file_sending': 'Envoi du fichier…',
@@ -581,6 +584,7 @@ const fr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'L’hôte a mis fin à la connexion',
   'toast.host_background_blocked':
     'L’appareil de l’hôte est en arrière-plan\nRéessayez quand l’hôte aura rouvert l’application',
+  'toast.host_demo_blocked': 'L’hôte présente la visite\nRéessayez une fois qu’elle est terminée',
   'toast.host_unresponsive_chat':
     'Impossible d’envoyer le message\nL’appareil de l’hôte ne répond pas',
   'toast.host_unresponsive_blocked':

@@ -221,6 +221,8 @@ const ms: Record<I18nKey, string> = {
   'settings.language_desc': 'Pilih bahasa atau ikuti bahasa sistem anda.',
   'settings.theme_desc': 'Pilih tema cerah atau gelap.',
   'player.visualizer_mode_hint': 'Pilih cara bunyi dipaparkan.',
+  'player.visualizer_help':
+    'Tekan pemapar audio di Laman Utama untuk bertukar antara bulatan dengan spektrum.',
   'settings.ui_sounds_desc':
     'Hidupkan atau matikan bunyi pemberitahuan, masuk, keluar dan sentuhan.',
   'settings.reverb_desc': 'Laraskan gema dan resonans bunyi.',
@@ -379,7 +381,7 @@ const ms: Record<I18nKey, string> = {
   'demo.surround': 'Keliling',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Tengah',
-  'demo.step_nav_label': 'Langkah demo',
+  'demo.step_nav_label': 'Langkah jelajah',
   'demo.step_connect': '1. Sambung',
   'demo.step_role': '2. Peranan',
   'demo.step_effects': '3. Kesan',
@@ -389,7 +391,7 @@ const ms: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} peranti kini disambungkan.\nTetapkan peranan bagi setiap peranti.',
   'demo.session_body_alone':
-    'Hanya peranti ini sedang memainkan audio.\nJemput peranti lain sekarang.',
+    'Hanya peranti ini disambungkan sekarang.\nJemput peranti lain sekarang.',
   'demo.effects_step_title': 'Hasilkan bunyi premium anda.',
   'demo.effects_step_subtitle':
     'Anda boleh memperhalus tetapan akustik lanjutan ini pada bila-bila masa dalam Tetapan.',
@@ -397,8 +399,9 @@ const ms: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Teruskan dan mula memainkan audio bersama-sama.',
   'demo.track_list_label': 'Senarai trek demo',
   'demo.host_only_exit': 'Hanya hos boleh menekan butang ini',
+  'demo.host_ended': 'Hos telah menamatkan jelajah',
   'demo.external_playback_stopped':
-    'Mod demo menghentikan main balik YouTube atau audio sistem semasa',
+    'Jelajah menghentikan main balik YouTube atau audio sistem semasa',
   'setup.how_to_connect': 'Cara menyambung',
   'setup.set_role': 'Tetapkan peranan peranti ini',
   'setup.what_sound': 'Apakah yang patut dimainkan oleh peranti ini?',
@@ -619,6 +622,7 @@ const ms: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Hos telah menamatkan sambungan',
   'toast.host_background_blocked':
     'Peranti hos berada di latar belakang\nKawalan berfungsi apabila hos membuka semula aplikasi',
+  'toast.host_demo_blocked': 'Hos sedang menjalankan jelajah\nSila cuba lagi selepas jelajah tamat',
   'toast.host_unresponsive_chat':
     'Tidak dapat menghantar mesej\nPeranti hos tidak memberikan respons',
   'toast.host_unresponsive_blocked':
@@ -692,7 +696,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Pemindahan ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Memuatkan trek demo daripada pelayan...',
   'transfer.demo_loaded': 'Trek demo sudah sedia',
-  'transfer.demo_load_fail': 'Gagal memuatkan demo:',
+  'transfer.demo_load_fail': 'Gagal memuatkan jelajah\nCuba lagi sebentar nanti',
   'transfer.demo_loading_short': 'Memuatkan trek demo...',
   'transfer.file_requesting': 'Meminta fail...',
   'transfer.file_sending': 'Menghantar fail…',

@@ -222,6 +222,8 @@ const fi: Record<I18nKey, string> = {
   'settings.language_desc': 'Valitse kieli tai käytä järjestelmän kieltä.',
   'settings.theme_desc': 'Valitse vaalea tai tumma teema.',
   'player.visualizer_mode_hint': 'Valitse, miten ääni visualisoidaan.',
+  'player.visualizer_help':
+    'Vaihda ympyrän ja spektrin välillä painamalla äänen visualisointia aloituksessa.',
   'settings.ui_sounds_desc':
     'Ota ilmoitus-, liittymis-, poistumis- ja kosketusäänet käyttöön tai poista ne käytöstä.',
   'settings.reverb_desc': 'Säädä äänen kaikua ja resonanssia.',
@@ -384,14 +386,15 @@ const fi: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Voit kutsua toisen laitteen milloin tahansa.',
   'demo.session_body_connected':
     'Yhdistettyjä laitteita on nyt {{count}}.\nAseta jokaiselle laitteelle rooli.',
-  'demo.session_body_alone': 'Vain tämä laite toistaa nyt.\nKutsu toinen laite mukaan.',
+  'demo.session_body_alone': 'Vain tämä laite on nyt yhdistetty.\nKutsu toinen laite mukaan.',
   'demo.effects_step_title': 'Muokkaa ääni mieleiseksesi.',
   'demo.effects_step_subtitle': 'Voit hienosäätää näitä tehosteita milloin tahansa Asetuksissa.',
   'demo.finish_step_title': 'Kaikki on valmista!',
   'demo.finish_step_subtitle': 'Aloita heti ja toista yhdessä.',
   'demo.track_list_label': 'Esittelyn kappalelista',
   'demo.host_only_exit': 'Vain isäntä voi painaa tätä',
-  'demo.external_playback_stopped': 'Esittelytila pysäytti YouTuben tai järjestelmän äänen toiston',
+  'demo.host_ended': 'Isäntä lopetti esittelyn',
+  'demo.external_playback_stopped': 'Esittely pysäytti YouTuben tai järjestelmän äänen toiston',
   'setup.how_to_connect': 'Yhdistäminen',
   'setup.set_role': 'Aseta tämän laitteen rooli',
   'setup.what_sound': 'Mitä tämän laitteen pitäisi toistaa?',
@@ -608,6 +611,8 @@ const fi: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Isäntä päätti yhteyden',
   'toast.host_background_blocked':
     'Isäntälaite on taustalla\nVoit hallita toistoa, kun isäntä palaa sovellukseen',
+  'toast.host_demo_blocked':
+    'Isäntä näyttää parhaillaan esittelyä\nYritä uudelleen, kun se päättyy',
   'toast.host_unresponsive_chat': 'Viestiä ei voitu lähettää\nIsäntälaite ei vastaa',
   'toast.host_unresponsive_blocked': 'Pyyntöä ei voitu lähettää\nIsäntälaite ei vastaa',
   'toast.announcement_available': 'Uusi ilmoitus\nTarkista chat-paneeli',
@@ -681,7 +686,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Ladataan esittelykappaletta palvelimelta…',
   'transfer.demo_loaded': 'Esittelykappale on valmis',
-  'transfer.demo_load_fail': 'Esittelyn lataaminen epäonnistui:',
+  'transfer.demo_load_fail': 'Esittelyn lataaminen epäonnistui\nYritä hetken kuluttua uudelleen',
   'transfer.demo_loading_short': 'Ladataan esittelykappaletta…',
   'transfer.file_requesting': 'Pyydetään tiedostoa…',
   'transfer.file_sending': 'Lähetetään tiedostoa…',

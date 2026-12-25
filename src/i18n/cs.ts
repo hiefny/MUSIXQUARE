@@ -218,6 +218,8 @@ const cs: Record<I18nKey, string> = {
   'settings.language_desc': 'Vyberte jazyk nebo použijte jazyk systému.',
   'settings.theme_desc': 'Vyberte světlý nebo tmavý motiv.',
   'player.visualizer_mode_hint': 'Vyberte způsob zobrazení zvuku.',
+  'player.visualizer_help':
+    'Stisknutím vizualizéru zvuku na domovské stránce přepnete mezi kruhem a spektrem.',
   'settings.ui_sounds_desc': 'Zapněte nebo vypněte zvuky oznámení, připojení, odpojení a klepnutí.',
   'settings.reverb_desc': 'Upravte dozvuk a rezonanci zvuku.',
   'settings.eq_desc': 'Upravte barvu zvuku. Nastavte ji společně s hlasitostí.',
@@ -382,15 +384,16 @@ const cs: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Další zařízení můžete pozvat kdykoli.',
   'demo.session_body_connected':
     'Právě připojeno: {{count}} zařízení.\nNastavte roli každého zařízení.',
-  'demo.session_body_alone': 'Právě přehrává jen toto zařízení.\nPozvěte nyní další zařízení.',
+  'demo.session_body_alone': 'Právě je připojeno jen toto zařízení.\nPozvěte nyní další zařízení.',
   'demo.effects_step_title': 'Vylaďte si prvotřídní zvuk.',
   'demo.effects_step_subtitle': 'Tyto efekty můžete kdykoli doladit v Nastavení.',
   'demo.finish_step_title': 'Všechno je připraveno!',
   'demo.finish_step_subtitle': 'Pusťte se do toho a začněte přehrávat společně.',
   'demo.track_list_label': 'Seznam ukázkových skladeb',
   'demo.host_only_exit': 'Toto může stisknout pouze hostitel',
+  'demo.host_ended': 'Hostitel ukončil prohlídku',
   'demo.external_playback_stopped':
-    'Režim ukázky zastavil aktuální přehrávání z YouTube nebo systémového zvuku',
+    'Prohlídka zastavila aktuální přehrávání z YouTube nebo systémového zvuku',
   'setup.how_to_connect': 'Jak se připojit',
   'setup.set_role': 'Nastavte roli tohoto zařízení',
   'setup.what_sound': 'Co má toto zařízení přehrávat?',
@@ -612,6 +615,7 @@ const cs: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Hostitel ukončil připojení',
   'toast.host_background_blocked':
     'Zařízení hostitele je na pozadí\nOvládání se obnoví, až hostitel aplikaci znovu otevře',
+  'toast.host_demo_blocked': 'Hostitel má spuštěnou prohlídku\nZkuste to znovu, až skončí',
   'toast.host_unresponsive_chat': 'Zprávu se nepodařilo odeslat\nZařízení hostitele neodpovídá',
   'toast.host_unresponsive_blocked':
     'Požadavek se nepodařilo odeslat\nZařízení hostitele neodpovídá',
@@ -684,7 +688,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Načítá se ukázková skladba ze serveru...',
   'transfer.demo_loaded': 'Ukázková skladba je připravena',
-  'transfer.demo_load_fail': 'Načtení ukázky se nezdařilo:',
+  'transfer.demo_load_fail': 'Načtení prohlídky se nezdařilo\nZkuste to za chvíli',
   'transfer.demo_loading_short': 'Načítá se ukázková skladba...',
   'transfer.file_requesting': 'Odesílá se žádost o soubor...',
   'transfer.file_sending': 'Odesílá se soubor…',

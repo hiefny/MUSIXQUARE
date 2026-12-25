@@ -211,9 +211,12 @@ export function getDisplayedLanguage(): LanguageCode {
   return _dicts[_resolved] ? _resolved : _displayed;
 }
 
-/** The language a picker marks: the one about to show while it loads, else the one on screen. */
+/**
+ * The language a picker marks: the one asked for while it loads, else the one on
+ * screen. A silent retry marks nothing, because its failure is never announced.
+ */
 export function getSelectedLanguage(): LanguageCode {
-  return _loadingLocales.has(_resolved) ? _resolved : getDisplayedLanguage();
+  return _applying ? _resolved : getDisplayedLanguage();
 }
 
 /**
@@ -620,8 +623,12 @@ function _retryMissingResources(): void {
   if (_fontRuntimeFailed) _loadFontRuntime(getDisplayedLanguage());
 }
 
+/** Whether the language asked for is still on its way to the screen. */
+let _applying = false;
+
 async function _applyLanguage(resolved: LanguageCode): Promise<void> {
   _resolved = resolved;
+  _applying = true;
   _loadFontRuntime(resolved);
 
   if (!_dicts[resolved]) {
@@ -630,6 +637,7 @@ async function _applyLanguage(resolved: LanguageCode): Promise<void> {
     // The fonts follow the language that stays on screen.
     if (!_dicts[resolved]) _loadFontRuntime(getDisplayedLanguage());
   }
+  _applying = false;
   _renderLanguage();
 }
 

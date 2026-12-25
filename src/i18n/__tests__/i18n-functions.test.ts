@@ -1499,6 +1499,45 @@ describe('i18n functions', () => {
       expect(document.documentElement.lang).toBe('ko');
     });
 
+    it('keeps the picker on the shown language while a silent retry fails', async () => {
+      localStorage.setItem('musixquare-lang', 'ko');
+      let failRetry: (() => void) | undefined;
+      let stall = false;
+      vi.doMock('../ja.ts', async () => {
+        if (stall) {
+          await new Promise<void>((resolve) => {
+            failRetry = resolve;
+          });
+        }
+        throw new Error('simulated lazy chunk 404');
+      });
+      const { initI18n, setLanguageMode, getSelectedLanguage } = await import('../index.ts');
+      const { bus } = await import('../../core/events.ts');
+      await initI18n();
+      const toast = vi.fn();
+      const offToast = bus.on('ui:show-toast', toast);
+      setLanguageMode('ja');
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledOnce());
+      const changed = vi.fn();
+      const offChanged = bus.on('i18n:changed', changed);
+
+      // A failed retry announces nothing, so a list opened meanwhile would keep its check.
+      stall = true;
+      window.dispatchEvent(new Event('online'));
+      await vi.waitFor(() => expect(failRetry).toBeTypeOf('function'));
+      expect(getSelectedLanguage()).toBe('ko');
+
+      // Picking it again is the user's own wait, even when it joins that retry.
+      setLanguageMode('ja');
+      expect(getSelectedLanguage()).toBe('ja');
+      failRetry?.();
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+      expect(getSelectedLanguage()).toBe('ko');
+      expect(changed).toHaveBeenCalledExactlyOnceWith('ko');
+      offToast();
+      offChanged();
+    });
+
     it('opens in English without a toast on a stalled load and switches when it arrives', async () => {
       localStorage.setItem('musixquare-lang', 'ja');
       document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';

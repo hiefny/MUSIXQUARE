@@ -40,6 +40,7 @@ import { requestAccountNicknameChange } from './account.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from './material-elastic-spinner.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import { createRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
 import { groupConnectedRoomMembers, type ConnectedRoomMember } from '../rooms/member-directory.ts';
 import type {
@@ -1589,8 +1590,8 @@ async function confirmRevokeAdministrator(administrator: AdministratorView): Pro
   if (!_canManageAdministrators()) return;
   const pressedPlace = captureMemberListFocus();
   const result = await showDialog({
-    title: t('connect.administrator_revoke_title'),
-    message: t('connect.administrator_revoke_message', { name: administrator.displayName }),
+    title: t('connect.administrator_revoke_title', { name: administrator.displayName }),
+    message: t('connect.administrator_revoke_message'),
     buttonText: t('common.revoke'),
     secondaryText: t('common.cancel'),
   });
@@ -1894,6 +1895,11 @@ function openAdministratorPermissionsDialog(administrator: AdministratorView): v
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden', 'false');
   syncOverlayState('administrator-permissions-overlay');
+  const list = overlay.querySelector<HTMLElement>('.administrator-permissions-list');
+  if (list) {
+    list.scrollTop = 0;
+    updateScrollEdges(list);
+  }
   queueMicrotask(() => {
     if (_permissionDialogGeneration !== generation || !overlay.classList.contains('show')) return;
     const firstEditableRow = permissionRows().find((row) => !row.disabled);
@@ -1939,6 +1945,8 @@ function initAdministratorPermissionsDialog(): void {
   const overlay = getUiElement('administrator-permissions-overlay');
   if (!overlay || _permissionDialogInitializedFor === overlay) return;
   _permissionDialogInitializedFor = overlay;
+  const list = overlay.querySelector<HTMLElement>('.administrator-permissions-list');
+  if (list) trackScrollEdges(list);
 
   permissionRows().forEach((row) => {
     row.addEventListener('click', () => {
@@ -2017,6 +2025,10 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       .filter((administrator) => administrator.isOwner)
       .map((administrator) => administrator.memberId),
   );
+  const orderDigits = Math.max(
+    1,
+    ...members.map((member) => String(member.memberDisplayNumber).length),
+  );
   const content = memberListContent(devices, administrators);
   const focusedPlace = captureMemberListFocus();
   renderAdministratorLists(administrators, content);
@@ -2029,6 +2041,8 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
   containers.forEach((container) => {
     if (!claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
+    if (orderDigits > 1) container.dataset.orderDigits = String(orderDigits);
+    else delete container.dataset.orderDigits;
     container.replaceChildren();
 
     members.forEach((member, memberIndex) => {

@@ -3981,62 +3981,66 @@
         <div class="dialog-header administrator-permissions-header">
           <span class="dialog-title" id="administrator-permissions-title"></span>
         </div>
-        <div class="administrator-permissions-list" data-custom-scroll data-custom-scroll-contained>
-          <button
-            type="button"
-            class="administrator-permission-row"
-            data-administrator-permission="media.add"
-            role="switch"
-            aria-checked="false"
-          >
-            <span data-i18n="connect.permission_media_add">Manage media</span>
-            <span class="administrator-permission-toggle" aria-hidden="true">
-              <span class="administrator-permission-toggle-knob"></span>
-            </span>
-          </button>
-          <button
-            type="button"
-            class="administrator-permission-row"
-            data-administrator-permission="playback.control"
-            role="switch"
-            aria-checked="false"
-          >
-            <span class="administrator-permission-label">
-              <span data-i18n="connect.permission_playback_control">Playback control</span>
-              <small
-                class="administrator-permission-inherited"
-                hidden
-                data-i18n="connect.permission_inherited"
-                >Included by default</small>
-            </span>
-            <span class="administrator-permission-toggle" aria-hidden="true">
-              <span class="administrator-permission-toggle-knob"></span>
-            </span>
-          </button>
-          <button
-            type="button"
-            class="administrator-permission-row"
-            data-administrator-permission="members.kick"
-            role="switch"
-            aria-checked="false"
-          >
-            <span data-i18n="connect.permission_members_kick">Kick members</span>
-            <span class="administrator-permission-toggle" aria-hidden="true">
-              <span class="administrator-permission-toggle-knob"></span>
-            </span>
-          </button>
-          <button
-            type="button"
-            class="administrator-permission-row"
-            data-administrator-permission="chat.notice"
-            role="switch"
-            aria-checked="false"
-          >
-            <span data-i18n="connect.permission_chat_notice">Post chat notices</span>
-            <span class="administrator-permission-toggle" aria-hidden="true">
-              <span class="administrator-permission-toggle-knob"></span>
-            </span>
-          </button>
+        <div class="administrator-permissions-frame">
+          <div class="administrator-permissions-list" data-custom-scroll data-custom-scroll-contained>
+            <button
+              type="button"
+              class="administrator-permission-row"
+              data-administrator-permission="media.add"
+              role="switch"
+              aria-checked="false"
+            >
+              <span data-i18n="connect.permission_media_add">Manage media</span>
+              <span class="administrator-permission-toggle" aria-hidden="true">
+                <span class="administrator-permission-toggle-knob"></span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="administrator-permission-row"
+              data-administrator-permission="playback.control"
+              role="switch"
+              aria-checked="false"
+            >
+              <span class="administrator-permission-label">
+                <span data-i18n="connect.permission_playback_control">Playback control</span>
+                <small
+                  class="administrator-permission-inherited"
+                  hidden
+                  data-i18n="connect.permission_inherited"
+                  >Included by default</small>
+              </span>
+              <span class="administrator-permission-toggle" aria-hidden="true">
+                <span class="administrator-permission-toggle-knob"></span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="administrator-permission-row"
+              data-administrator-permission="members.kick"
+              role="switch"
+              aria-checked="false"
+            >
+              <span data-i18n="connect.permission_members_kick">Kick members</span>
+              <span class="administrator-permission-toggle" aria-hidden="true">
+                <span class="administrator-permission-toggle-knob"></span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="administrator-permission-row"
+              data-administrator-permission="chat.notice"
+              role="switch"
+              aria-checked="false"
+            >
+              <span data-i18n="connect.permission_chat_notice">Post chat notices</span>
+              <span class="administrator-permission-toggle" aria-hidden="true">
+                <span class="administrator-permission-toggle-knob"></span>
+              </span>
+            </button>
+          </div>
+          <span class="language-list-edge language-list-edge-top" aria-hidden="true"></span>
+          <span class="language-list-edge language-list-edge-bottom" aria-hidden="true"></span>
         </div>
         <div class="dialog-actions adaptive-action-group">
           <button

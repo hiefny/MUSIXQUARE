@@ -311,9 +311,9 @@ const da: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Tildel administratorrettigheder til {{name}}',
   'connect.kick_member_aria': 'Fjern {{name}}',
   'connect.kick_device_aria': 'Fjern {{name}}',
-  'connect.administrator_revoke_title': 'Tilbagekald administratorrettigheder?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     'Vil du tilbagekalde administratorrettighederne for {{name}}?',
+  'connect.administrator_revoke_message': 'Personen bliver ikke fjernet fra rummet.',
   'connect.permissions_title': 'Tilladelser for {{name}}',
   'connect.permission_media_add': 'Administrer medier',
   'connect.permission_playback_control': 'Styr afspilningen',

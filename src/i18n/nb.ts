@@ -312,9 +312,9 @@ const nb: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Gi {{name}} administratorrettigheter',
   'connect.kick_member_aria': 'Fjern {{name}}',
   'connect.kick_device_aria': 'Fjern {{name}}',
-  'connect.administrator_revoke_title': 'Trekk tilbake administratorrettigheter?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     'Vil du trekke tilbake administratorrettighetene for {{name}}?',
+  'connect.administrator_revoke_message': 'Personen blir ikke fjernet fra rommet.',
   'connect.permissions_title': 'Tillatelser for {{name}}',
   'connect.permission_media_add': 'Administrer medier',
   'connect.permission_playback_control': 'Styr avspillingen',

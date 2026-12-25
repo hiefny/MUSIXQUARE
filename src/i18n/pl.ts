@@ -310,9 +310,9 @@ const pl: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Nadaj uprawnienia administratora użytkownikowi {{name}}',
   'connect.kick_member_aria': 'Wyrzuć użytkownika {{name}}',
   'connect.kick_device_aria': 'Wyrzuć {{name}}',
-  'connect.administrator_revoke_title': 'Odebrać uprawnienia administratora?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     'Odebrać uprawnienia administratora użytkownikowi {{name}}?',
+  'connect.administrator_revoke_message': 'Ta osoba nie zostanie usunięta z pokoju.',
   'connect.permissions_title': 'Uprawnienia użytkownika {{name}}',
   'connect.permission_media_add': 'Zarządzanie multimediami',
   'connect.permission_playback_control': 'Sterowanie odtwarzaniem',

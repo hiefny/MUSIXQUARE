@@ -317,9 +317,8 @@ const fil: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Bigyan si {{name}} ng mga pahintulot ng administrator',
   'connect.kick_member_aria': 'Alisin si {{name}}',
   'connect.kick_device_aria': 'Alisin ang {{name}}',
-  'connect.administrator_revoke_title': 'Bawiin ang pagiging administrator?',
-  'connect.administrator_revoke_message':
-    'Bawiin ang mga pahintulot ng administrator kay {{name}}?',
+  'connect.administrator_revoke_title': 'Bawiin ang mga pahintulot ng administrator kay {{name}}?',
+  'connect.administrator_revoke_message': 'Hindi siya maaalis sa kuwarto.',
   'connect.permissions_title': 'Mga pahintulot ni {{name}}',
   'connect.permission_media_add': 'Pamahalaan ang media',
   'connect.permission_playback_control': 'Kontrol sa pag-play',

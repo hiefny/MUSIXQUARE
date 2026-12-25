@@ -32,6 +32,30 @@ describe('connected-device list layout', () => {
     }
   });
 
+  it('gives the small row buttons a finger-sized target that stops before the next one', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const target =
+      stylesheet.match(
+        /\.d-actions > button::before,\s*\.btn-kick-physical-device::before\s*\{([^}]*)\}/,
+      )?.[1] ?? '';
+    expect(target).toContain('height: 44px');
+    // Half the gap on each side: neighbours meet and never overlap.
+    expect(target).toContain('left: calc(var(--member-action-gap, 8px) / -2)');
+    expect(target).toContain('right: calc(var(--member-action-gap, 8px) / -2)');
+    expect(stylesheet).toMatch(/\.d-actions\s*\{[^}]*gap: var\(--member-action-gap\)/);
+    // On a phone the crown, which grants at one tap, stands 8px from the X.
+    expect(stylesheet).toMatch(
+      /@media \(max-width: 420px\) \{\s*\.device-row\s*\{[^}]*\}[\s\S]{0,120}?\.d-actions\s*\{\s*--member-action-gap: 8px;/,
+    );
+  });
+
+  it('never cuts off the code that tells two devices of one person apart', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const nameRules = stylesheet.match(/\.device-sub-name\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(nameRules).toContain('overflow-wrap: anywhere');
+    expect(nameRules).not.toMatch(/nowrap|ellipsis|overflow: hidden/);
+  });
+
   it('keeps authorized physical-device removal visible before hover', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const kickButtonRules =

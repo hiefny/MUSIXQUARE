@@ -312,9 +312,8 @@ const bg: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Предоставяне на администраторски права на {{name}}',
   'connect.kick_member_aria': 'Премахване на {{name}}',
   'connect.kick_device_aria': 'Премахване на {{name}}',
-  'connect.administrator_revoke_title': 'Отнемане на администраторските права?',
-  'connect.administrator_revoke_message':
-    'Да бъдат ли отнети администраторските права на {{name}}?',
+  'connect.administrator_revoke_title': 'Да бъдат ли отнети администраторските права на {{name}}?',
+  'connect.administrator_revoke_message': 'Това няма да го премахне от стаята.',
   'connect.permissions_title': 'Разрешения на {{name}}',
   'connect.permission_media_add': 'Управление на медията',
   'connect.permission_playback_control': 'Управление на възпроизвеждането',

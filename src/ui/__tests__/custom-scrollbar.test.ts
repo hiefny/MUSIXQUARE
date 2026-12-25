@@ -3025,7 +3025,7 @@ describe('compact-landscape scrollbar ownership contract', () => {
       /class="administrator-permissions-list"\s+data-custom-scroll\s+data-custom-scroll-contained/,
     );
     expect(stylesheet).toMatch(
-      /\.administrator-permissions-dialog\s*>\s*\.cscroll-track\s*{[^}]*right:\s*24px;/s,
+      /\.administrator-permissions-frame\s*>\s*\.cscroll-track\s*{[^}]*right:\s*24px;/s,
     );
   });
 

@@ -304,9 +304,9 @@ const tr: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': '{{name}} adlı katılımcıya yönetici izinleri ver',
   'connect.kick_member_aria': '{{name}} adlı katılımcıyı çıkar',
   'connect.kick_device_aria': '{{name}} öğesini çıkar',
-  'connect.administrator_revoke_title': 'Yöneticilik kaldırılsın mı?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     '{{name}} adlı katılımcının yönetici izinleri kaldırılsın mı?',
+  'connect.administrator_revoke_message': 'Bu işlem katılımcıyı odadan çıkarmaz.',
   'connect.permissions_title': '{{name}} adlı katılımcının izinleri',
   'connect.permission_media_add': 'Medya yönetimi',
   'connect.permission_playback_control': 'Oynatmayı kontrol etme',

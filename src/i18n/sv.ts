@@ -313,9 +313,9 @@ const sv: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Bevilja {{name}} administratörsbehörigheter',
   'connect.kick_member_aria': 'Ta bort {{name}}',
   'connect.kick_device_aria': 'Ta bort {{name}}',
-  'connect.administrator_revoke_title': 'Återkalla administratörsbehörighet?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     'Vill du återkalla administratörsbehörigheterna för {{name}}?',
+  'connect.administrator_revoke_message': 'Personen tas inte bort från rummet.',
   'connect.permissions_title': 'Behörigheter för {{name}}',
   'connect.permission_media_add': 'Hantera media',
   'connect.permission_playback_control': 'Styra uppspelning',

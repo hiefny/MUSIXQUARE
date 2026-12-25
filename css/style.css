@@ -5578,6 +5578,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin: 0 44px;
   }
 
+  /* The installed app has nothing left to install, and no address bar or share
+     button to follow the steps with. */
+  html.standalone .help-install-block {
+    display: none;
+  }
+
   .help-title {
     font-size: 17px;
     font-weight: var(--font-weight-title);
@@ -10296,6 +10302,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: normal;
   }
 
+  /* Which way + and - move the sound: help text under the field. */
+  .sync-direction-hint {
+    font-size: 13px;
+    font-weight: var(--font-weight-body);
+    line-height: 1.45;
+    color: var(--text-sub);
+    text-align: center;
+  }
+
   .sync-nudge-row[hidden] {
     display: none;
   }
@@ -10397,7 +10412,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Short landscape phones keep the manual sync body and its pair in view.
      The pair's top margin never drops below its own row gap, so a wrapped
      Reset never sits closer to the nudge row than to Done. No keyboard-open
-     guard: these rules only change spacing inside the fixed overlay, so they
+     guard: these rules only change spacing and the hint inside the fixed overlay, so they
      cannot feed keyboard detection, and a guard would move the value field
      while it is being edited. */
   @media (max-height: 360px) {
@@ -10409,6 +10424,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .sync-manual-display {
       margin-block: 4px 12px;
+    }
+
+    /* No room for the direction hint beside a wrapped pair without scrolling
+       the nudges away. It still describes the field and the nudges. */
+    .sync-direction-hint {
+      display: none;
     }
 
     .sync-bottom-row.adaptive-action-group {

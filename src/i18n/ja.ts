@@ -242,6 +242,7 @@ const ja: Record<I18nKey, string> = {
   'player.play_speakers': 'スピーカーとして使う',
   'player.auto_sync_label': '自動（ms）',
   'player.manual_sync_label': '手動同期（ms）',
+  'player.manual_sync_hint': 'このデバイスの音が遅いときは+、早いときは-を押してください',
 
   // Playlist
   'playlist.jump_to_current': '再生中のトラックへ移動',
@@ -510,7 +511,8 @@ const ja: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}}のシステムオーディオ接続が不安定です\n復旧を試みています',
   'system_audio.capture_denied': 'オーディオ共有がキャンセルされました',
-  'system_audio.no_audio_track': '「音声を共有」が有効ではありません\nもう一度お試しください',
+  'system_audio.no_audio_track':
+    '共有画面で音声がオンになっていませんでした\nオンにしてもう一度お試しください',
   'system_audio.stop': '共有を停止',
   'system_audio.stop_compact': '停止',
   'system_audio.started':
@@ -946,17 +948,17 @@ const ja: Record<I18nKey, string> = {
 
   // Final help and legal blocks
   'help.install_app_html':
-    'MUSIXQUAREが気に入りましたか？アプリとしてインストールできます。<ul class="help-list"><li><strong>iOS:</strong> 共有 → ホーム画面に追加</li><li><strong>Android:</strong> メニュー → アプリをインストール</li><li><strong>Windows:</strong> アドレスバーのインストールアイコン</li><li><strong>macOS:</strong> 共有 → Dockに追加</li></ul>',
+    'MUSIXQUAREが気に入りましたか？アプリとしてインストールできます。<ul class="help-list"><li><strong>iOS:</strong> 共有 → ホーム画面に追加</li><li><strong>Android:</strong> メニュー → アプリをインストール</li><li><strong>Windows / macOS (Chrome, Edge):</strong> アドレスバーのインストールアイコン</li><li><strong>macOS (Safari):</strong> 共有 → Dockに追加</li></ul>',
   'help.local_recommended_html':
-    'オーディオ共有は同じネットワーク上で最も安定します。<ul class="help-list"><li>リモート参加者も同じ機能を利用できます。</li><li>リモート参加者はCloudflare経路を使用するため、ネットワーク状況によって遅延や受信失敗が発生する場合があります。</li><li>VPNや制限されたネットワークでは接続が不安定になることがあります。</li></ul>',
+    'オーディオ共有は同じネットワーク上で最も安定します。<ul class="help-list"><li>リモート参加者も同じ機能を利用できます。</li><li>リモート参加者はインターネット経由で接続するため、ネットワーク状況によって音が遅れたり届かなかったりする場合があります。</li><li>VPNや制限されたネットワークでは接続が不安定になることがあります。</li></ul>',
   'setup.how_to_connect_html':
     'ホストの<strong>6桁コード</strong>を入力して接続します。<ul class="help-list"><li><strong>ホスト:</strong> 「ルームを作成」→ コードを確認</li><li><strong>参加者:</strong> 「ルームに参加」→ コードを入力</li><li>ホストを含む<strong>最大100台</strong>まで接続できます。</li></ul>',
   'player.play_speakers_html':
-    '各参加者が<strong>役割（出力チャンネル）</strong>を選択します。<ul class="help-list"><li><strong>中央:</strong> ステレオ（標準）出力</li><li><strong>左:</strong> <bdi dir="ltr">L</bdi>チャンネル出力</li><li><strong>右:</strong> <bdi dir="ltr">R</bdi>チャンネル出力</li><li><strong>低音:</strong> 低域ミックス出力</li></ul>役割はいつでも<strong>設定</strong>で変更できます。',
+    '各参加者が<strong>役割</strong>を選択します。<ul class="help-list"><li><strong>中央:</strong> 左右両方の音（標準）</li><li><strong>左:</strong> 左の音だけ</li><li><strong>右:</strong> 右の音だけ</li><li><strong>低音:</strong> 低い音だけ</li></ul>役割はいつでも<strong>設定</strong>で変更できます。',
   'player.play_media_action_html':
-    'ホストには3つの選択肢があります。<ul class="help-list"><li><strong>ローカルファイルを読み込む:</strong> デバイス内の音楽を選択。高精度同期に対応</li><li><strong>YouTubeを一緒に見る:</strong> 動画と再生リストに対応。チャンネル分離とオーディオ効果は無効</li><li><strong>システムオーディオ共有:</strong> ホストがパソコン上のChromium系ブラウザ（Chrome、Edgeなど）を使っている場合に利用可能</li></ul>',
+    'ホストまたはルームオーナーと、「メディアを管理」の権限を持つ管理者がメディアを選べます。<ul class="help-list"><li><strong>ローカルファイルを読み込む:</strong> デバイス内の音楽ファイルを選びます。高い精度で同期できます。</li><li><strong>YouTube:</strong> 動画または再生リストを選びます。左右の音を分けることと、オーディオ効果は利用できません。</li><li><strong>システムオーディオ:</strong> ホストまたはルームオーナーだけが、パソコン上のChromium系ブラウザ（Chrome、Edgeなど）で利用できます。共有するデバイスを含めて最大4台まで接続できます。</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>コードを入力しても接続できない:</strong> コードを確認して、しばらくしてからもう一度お試しください。会社、学校、VPNのネットワークでは接続が制限される場合があります。</li><li><strong>接続が不安定:</strong> ローカル参加者はルーターの近くに移動し、リモート参加者は安定したインターネット接続を使用してください。</li><li><strong>その他の問題:</strong> ネットワーク状態を確認し、すべてのデバイスでアプリを再起動してください。質問がある場合は<a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>を確認するか、最下部のメールアドレスからお問い合わせください。</li></ul>',
+    '<ul class="help-list"><li><strong>コードを入力しても接続できない:</strong> コードを確認して、しばらくしてからもう一度お試しください。会社、学校、VPNのネットワークでは接続が制限される場合があります。</li><li><strong>接続が不安定:</strong> ローカル参加者はルーターの近くに移動し、リモート参加者は安定したインターネット接続を使用してください。</li><li><strong>音が出ない:</strong> デバイスとアプリの音量を上げてください。iPhoneでは消音モードもオフにしてください。</li><li><strong>音がずれる:</strong> 「同期」を押してください。まだ遅れている、または早いデバイスがあれば、開いた画面でそのデバイスの値を調整してください。</li><li><strong>その他の問題:</strong> ネットワーク状態を確認し、すべてのデバイスでアプリを再起動してください。サービスが動いているかどうかは<a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ステータスページ</a>で確認できます。質問がある場合は<a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>を確認するか、最下部のメールアドレスからお問い合わせください。</li></ul>',
   'setup.invite_share_desc_html':
     '複数のデバイスをワイヤレスで接続し<br>パワフルなオーディオシステムを作れます。<br>6桁の招待コードで接続します。',
   'setup.play_together_desc_html':
@@ -968,7 +970,7 @@ const ja: Record<I18nKey, string> = {
   'youtube.enter_link_desc_html': '公開されている動画または再生リストのみ再生できます。',
   'legal.title': 'サービス利用に関する注意',
   'legal.content_html':
-    '<strong>プライバシーポリシー</strong><br><span data-legal-standard-storage>同一ネットワークでは、セッション内容の大半を端末間で直送します。シグナリングサーバーはルーム運営・認証・再接続情報だけを一時処理し、リモート／大規模セッションの一部データはCloudflareを経由します。リモートファイルはCloudflareの非公開ストレージに最長24時間一時保管され、ルーム参加者だけが期限付きでダウンロードできます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span><span data-legal-pro-storage>PROルームの運営に必要なセッション・メンバー・再生リスト・再生・アップロード状態はCloudflareに保存されます。再生リストの元ファイルはCloudflareの非公開ストレージに保管され、ルーム参加者だけが有効期間の短いURLでダウンロードできます。ルーム管理者が再生リストから削除するか、運営者がルームデータを削除すると消去されます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>著作権に関する注意</strong><br>MUSIXQUAREを通じて共有されるコンテンツの権利は、それぞれの権利者に帰属します。システムオーディオ共有とファイル共有は個人的な利用を目的としています。著作権のあるコンテンツの無断配布や公衆送信に関する責任はユーザーにあります。YouTube共有は公式の再生方式を使用し、視聴回数や権利処理は同サービスの方針と権利者設定に従います。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>免責事項</strong><br>MUSIXQUAREは無料で提供されます。一部の機能はYouTubeやCloudflareなど外部サービスに依存するため、それらの変更や停止により一時的な制限が発生する場合があります。リアルタイムのオーディオ同期とリモート共有品質は、ネットワーク、ブラウザポリシー、デバイス性能によって大きく変わることがあります。Wi-Fi以外で利用する場合、モバイルデータ通信料が発生する場合があります。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>プライバシーポリシー</strong><br><span data-legal-standard-storage>同一ネットワークでは、セッション内容の大半を端末間で直送します。シグナリングサーバーはルーム運営・認証・再接続情報だけを一時処理し、リモート／大規模セッションの一部データはCloudflareを経由します。リモートファイルはCloudflareの非公開ストレージに最長24時間一時保管され、ルーム参加者だけが期限付きでダウンロードできます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span><span data-legal-pro-storage>PROルームの運営に必要なセッション・メンバー・再生リスト・再生・アップロード状態はCloudflareに保存されます。再生リストの元ファイルはCloudflareの非公開ストレージに保管され、ルーム参加者だけが有効期間の短いURLでダウンロードできます。ルーム管理者が再生リストから削除するか、運営者がルームデータを削除すると消去されます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>著作権に関する注意</strong><br>MUSIXQUAREを通じて共有されるコンテンツの権利は、それぞれの権利者に帰属します。システムオーディオ共有とファイル共有は個人的な利用を目的としています。著作権のあるコンテンツの無断配布や公衆送信に関する責任はユーザーにあります。YouTube共有は公式の再生方式を使用し、視聴回数や権利処理は同サービスの方針と権利者設定に従います。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>免責事項</strong><br>MUSIXQUAREは無料で提供されます。一部の機能はYouTubeやCloudflareなど外部サービスに依存するため、それらの変更や停止により一時的な制限が発生する場合があります。リアルタイムのオーディオ同期とリモート共有品質は、ネットワーク、ブラウザポリシー、デバイス性能によって大きく変わることがあります。Wi-Fi以外で利用する場合、モバイルデータ通信料が発生する場合があります。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ja;

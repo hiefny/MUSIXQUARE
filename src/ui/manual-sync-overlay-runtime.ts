@@ -411,7 +411,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
           showToast(t('toast.sync_not_ready'));
           return;
         }
-        open();
+        if (open()) showToast(t('toast.yt_manual_sync_prompt'));
       })
       .catch((error) => {
         if (!isCurrentRequest()) return;
@@ -459,7 +459,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
     return;
   }
   bus.emit('sync:force-resync');
-  open();
+  if (open()) showToast(t('toast.yt_manual_sync_prompt'));
 }
 
 export function closeManualSyncOverlayRuntime(cancelPending = true): void {

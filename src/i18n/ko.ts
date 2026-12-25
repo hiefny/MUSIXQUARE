@@ -149,6 +149,7 @@ const ko = {
   'player.play_speakers': '스피커로 재생하기',
   'player.auto_sync_label': '자동 싱크 (ms)',
   'player.manual_sync_label': '수동 싱크 (ms)',
+  'player.manual_sync_hint': '소리가 늦게 들리면 +, 빨리 들리면 -를 눌러 주세요',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': '현재 재생 중인 트랙으로 이동',
@@ -873,17 +874,17 @@ const ko = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'MUSIXQUARE가 마음에 든다면 앱처럼 설치할 수 있어요.<ul class="help-list"><li><strong>iOS:</strong> 공유 → 홈 화면에 추가</li><li><strong>Android:</strong> 메뉴 → 앱 설치</li><li><strong>Windows:</strong> 주소창 설치 아이콘</li><li><strong>macOS:</strong> 공유 → Dock에 추가</li></ul>',
+    'MUSIXQUARE가 마음에 든다면 앱처럼 설치할 수 있어요.<ul class="help-list"><li><strong>iOS:</strong> 공유 → 홈 화면에 추가</li><li><strong>Android:</strong> 메뉴 → 앱 설치</li><li><strong>Windows / macOS (Chrome, Edge):</strong> 주소창 설치 아이콘</li><li><strong>macOS (Safari):</strong> 공유 → Dock에 추가</li></ul>',
   'help.local_recommended_html':
-    '같은 네트워크에서 오디오 공유가 가장 안정적이에요.<ul class="help-list"><li>원격 참여자도 모든 기능을 동일하게 이용할 수 있어요.</li><li>원격 참여자는 Cloudflare 경로를 사용하며 네트워크 상태에 따라 지연이 늘어나거나 수신이 안 될 수 있어요.</li><li>VPN/보안망이 켜져 있으면 연결이 불안정할 수 있어요.</li></ul>',
+    '같은 네트워크에서 오디오 공유가 가장 안정적이에요.<ul class="help-list"><li>원격 참여자도 모든 기능을 동일하게 이용할 수 있어요.</li><li>원격 참여자는 인터넷을 거쳐 연결돼요. 네트워크 상태에 따라 소리가 늦거나 안 나올 수 있어요.</li><li>VPN을 켰거나 회사, 학교처럼 제한된 네트워크에서는 연결이 불안정할 수 있어요.</li></ul>',
   'setup.how_to_connect_html':
     '방장이 알려주는 <strong>6자리 코드</strong>를 입력해 연결해요.<ul class="help-list"><li><strong>방장:</strong> “방 만들기” → 코드 확인</li><li><strong>참여자:</strong> “방 참여하기” → 코드 입력</li><li>연결할 수 있는 기기 수는 <strong>방장 포함 최대 100대</strong>예요.</li></ul>',
   'player.play_speakers_html':
-    '참여자가 <strong>역할(출력 채널)</strong>을 선택해요.<ul class="help-list"><li><strong>중앙:</strong> 스테레오(기본) 출력</li><li><strong>왼쪽:</strong> <bdi dir="ltr">L</bdi> 채널 출력</li><li><strong>오른쪽:</strong> <bdi dir="ltr">R</bdi> 채널 출력</li><li><strong>저음:</strong> 저역 믹스 출력</li></ul>필요하면 <strong>설정</strong>에서 역할을 언제든 바꿀 수 있어요.',
+    '참여자가 <strong>역할</strong>을 선택해요.<ul class="help-list"><li><strong>중앙:</strong> 양쪽 소리 모두(기본)</li><li><strong>왼쪽:</strong> 왼쪽 소리만</li><li><strong>오른쪽:</strong> 오른쪽 소리만</li><li><strong>저음:</strong> 낮은 소리만</li></ul>필요하면 <strong>설정</strong>에서 역할을 언제든 바꿀 수 있어요.',
   'player.play_media_action_html':
-    '방장에게는 3가지 선택지가 나와요.<ul class="help-list"><li><strong>로컬 파일 불러오기:</strong> 기기에서 직접 음악 파일을 선택. 정밀 동기화 가능</li><li><strong>YouTube 함께 보기:</strong> 영상 또는 플레이리스트 지원. 채널 분리와 음향 효과 사용 불가</li><li><strong>시스템 오디오 공유:</strong> 방장이 컴퓨터에서 Chrome 계열 브라우저를 사용하는 경우 이용 가능</li></ul>',
+    '방장과 방 소유자, 그리고 “미디어 관리” 권한이 있는 관리자가 미디어를 고를 수 있어요.<ul class="help-list"><li><strong>로컬 파일 불러오기:</strong> 내 기기에 있는 음악 파일을 골라요. 싱크를 정밀하게 맞출 수 있어요.</li><li><strong>YouTube:</strong> 영상이나 플레이리스트를 골라요. 왼쪽, 오른쪽 소리를 나누거나 음향 효과를 쓸 수는 없어요.</li><li><strong>시스템 오디오 공유:</strong> 방장이나 방 소유자만 컴퓨터의 Chrome 계열 브라우저에서 쓸 수 있어요. 공유하는 기기를 포함해 최대 4대까지 연결할 수 있어요.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>코드를 입력했는데 연결이 안 돼요:</strong> 코드를 다시 확인하고 잠시 후 다시 시도해 주세요. 회사/학교망이나 VPN에서는 연결이 제한될 수 있어요.</li><li><strong>연결이 불안정해요:</strong> 로컬 참여자는 공유기 가까이에서, 원격 참여자는 안정적인 인터넷 환경에서 시도해 주세요.</li><li><strong>기타 문제:</strong> 네트워크 상태를 확인하고 모든 기기의 앱을 다시 시작해 주세요. 문의사항이 있으시다면 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>를 참고해 주시거나 맨 하단의 이메일로 연락해 주세요.</li></ul>',
+    '<ul class="help-list"><li><strong>코드를 입력했는데 연결이 안 돼요:</strong> 코드를 다시 확인하고 잠시 후 다시 시도해 주세요. 회사/학교망이나 VPN에서는 연결이 제한될 수 있어요.</li><li><strong>연결이 불안정해요:</strong> 로컬 참여자는 공유기 가까이에서, 원격 참여자는 안정적인 인터넷 환경에서 시도해 주세요.</li><li><strong>소리가 안 나요:</strong> 기기와 앱의 볼륨을 높여 주세요. iPhone은 무음 모드도 꺼 주세요.</li><li><strong>싱크가 어긋나요:</strong> “동기화”를 눌러 주세요. 그래도 어긋나면 이어서 열리는 창에서 이 기기의 값을 조절해 주세요.</li><li><strong>기타 문제:</strong> 네트워크 상태를 확인하고 모든 기기의 앱을 다시 시작해 주세요. 서비스에 문제가 없는지는 <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">상태 페이지</a>에서 볼 수 있어요. 문의사항이 있으시다면 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>를 참고해 주시거나 맨 하단의 이메일로 연락해 주세요.</li></ul>',
   'chat.peer_connected': '{{name}}님이 입장했어요',
   'chat.tracks_added': '{{name}} 님이 트랙 {{count}}개를 추가했어요',
   'chat.track_added_named': '{{name}} 님이 트랙 1개를 추가했어요: {{title}}',
@@ -901,7 +902,7 @@ const ko = {
   'setup.play_together_desc_html':
     '방장이 미디어를 재생하면<br>연결된 모든 기기에서 동시에 재생돼요.<br>동기화 버튼을 눌러서 싱크를 맞춰 보세요.',
   'setup.spatial_audio_desc_html':
-    '각 기기의 역할을 설정해 보세요.<br>왼쪽, 오른쪽 소리를 따로 재생하고<br>우퍼 모드로 웅장한 저음을 느껴 보세요.',
+    '각 기기의 역할을 설정해 보세요.<br>왼쪽, 오른쪽 소리를 따로 재생하고<br>저음 역할로 웅장한 저음을 느껴 보세요.',
   'setup.advanced_audio_desc_html':
     '방장의 설정에 맞추어<br>리버브, 이퀄라이저, 가상 효과 등<br>고급 효과를 시스템에 적용할 수 있어요.',
   'youtube.enter_link_desc_html': '공개된 영상이나 플레이리스트만 볼 수 있어요',
@@ -920,7 +921,8 @@ const ko = {
   'system_audio.connection_unstable':
     '{{name}} 님의 시스템 오디오 연결이 불안정해요\n복구를 시도 중이에요',
   'system_audio.capture_denied': '오디오 공유가 취소됐어요',
-  'system_audio.no_audio_track': '"오디오 공유" 토글이 켜지지 않았어요\n다시 시도해 주세요',
+  'system_audio.no_audio_track':
+    '공유 창에서 오디오가 켜지지 않았어요\n오디오를 켜고 다시 시도해 주세요',
   'system_audio.stop': '공유 중지',
   'system_audio.stop_compact': '중지',
   'system_audio.started':
@@ -942,7 +944,7 @@ const ko = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': '서비스 이용 안내',
   'legal.content_html':
-    '<strong>개인정보 처리방침</strong><br><span data-legal-standard-storage>같은 네트워크에서는 세션 콘텐츠 대부분이 기기끼리 직접 전송돼요. 시그널링 서버는 방 운영·인증·재연결 정보만 잠시 처리하고, 원격·대규모 세션 일부 데이터는 Cloudflare를 거쳐요. 원격 파일은 Cloudflare 비공개 저장소에 최대 24시간 임시 보관되어 방 참여자에게만 한시적 다운로드가 허용돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span><span data-legal-pro-storage>PRO 방 운영에 필요한 세션·멤버·재생목록·재생·업로드 상태는 Cloudflare에 저장돼요. 재생목록 원본 파일은 Cloudflare 비공개 저장소에 보관되며, 방 참여자만 짧게 유효한 주소로 내려받을 수 있어요. 파일은 방 관리자가 재생목록에서 삭제하거나 운영자가 방 데이터를 삭제하면 말소돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>저작권 관련 유의사항</strong><br>MUSIXQUARE를 통해 공유되는 음악, 영상 등의 콘텐츠에 대한 저작권은 해당 권리자에게 있어요. 시스템 오디오 공유 및 파일 공유 기능은 개인적인 이용을 위한 것이며, 저작권이 있는 콘텐츠의 무단 배포 및 공개 송신에 대한 책임은 사용자에게 있어요. YouTube 공유는 공식 재생 방식을 사용하며, 조회 및 권리 처리는 해당 서비스의 정책과 권리자 설정을 따르게 되어있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>면책 조항</strong><br>MUSIXQUARE는 무료로 제공되고 있어요. 다만 일부 기능이 YouTube나 Cloudflare 등 외부 서비스에 의존하며, 해당 서비스의 변경이나 중단으로 인한 일시적인 기능 제한이 발생할 수 있어요. 실시간 오디오 동기화와 원격 공유 품질은 네트워크 환경, 브라우저 정책, 기기 성능에 따라 크게 달라질 수 있어요. 또한 모바일 데이터 환경에서 사용 시 데이터 요금이 발생할 수 있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>개인정보 처리방침</strong><br><span data-legal-standard-storage>같은 네트워크에서는 세션 콘텐츠 대부분이 기기끼리 직접 전송돼요. 시그널링 서버는 방 운영·인증·재연결 정보만 잠시 처리하고, 원격·대규모 세션 일부 데이터는 Cloudflare를 거쳐요. 원격 파일은 Cloudflare 비공개 저장소에 최대 24시간 임시 보관되어 방 참여자에게만 한시적 다운로드가 허용돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span><span data-legal-pro-storage>PRO 방 운영에 필요한 세션·멤버·재생목록·재생·업로드 상태는 Cloudflare에 저장돼요. 재생목록 원본 파일은 Cloudflare 비공개 저장소에 보관되며, 방 참여자만 짧게 유효한 주소로 내려받을 수 있어요. 파일은 방 관리자가 재생목록에서 삭제하거나 운영자가 방 데이터를 삭제하면 말소돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>저작권 관련 유의사항</strong><br>MUSIXQUARE를 통해 공유되는 음악, 영상 등의 콘텐츠에 대한 저작권은 해당 권리자에게 있어요. 시스템 오디오 공유 및 파일 공유 기능은 개인적인 이용을 위한 것이며, 저작권이 있는 콘텐츠의 무단 배포 및 공개 송신에 대한 책임은 사용자에게 있어요. YouTube 공유는 공식 재생 방식을 사용하며, 조회 및 권리 처리는 해당 서비스의 정책과 권리자 설정을 따르게 되어있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>면책 조항</strong><br>MUSIXQUARE는 무료로 제공되고 있어요. 다만 일부 기능이 YouTube나 Cloudflare 등 외부 서비스에 의존하며, 해당 서비스의 변경이나 중단으로 인한 일시적인 기능 제한이 발생할 수 있어요. 실시간 오디오 동기화와 원격 공유 품질은 네트워크 환경, 브라우저 정책, 기기 성능에 따라 크게 달라질 수 있어요. 또한 모바일 데이터 환경에서 사용 시 데이터 요금이 발생할 수 있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 } as const;
 
 export default ko;

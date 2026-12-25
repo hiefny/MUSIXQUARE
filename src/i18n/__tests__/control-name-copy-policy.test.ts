@@ -100,6 +100,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.add_media': { kinds: ['action'] },
   'player.admin_permission_checking_tip': { kinds: ['tip'] },
   'player.fullscreen': { kinds: ['toggle'] },
+  'player.manual_sync_hint': { kinds: ['visible', 'description'] },
   'player.manual_sync_label': { kinds: ['value'] },
   'player.media_management_checking_tip': { kinds: ['tip'] },
   'player.media_management_required_tip': { kinds: ['tip'] },

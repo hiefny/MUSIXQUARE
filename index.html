@@ -1780,7 +1780,7 @@
       </div>
 
       <div class="tab-body" data-custom-scroll>
-        <div class="help-block">
+        <div class="help-block help-install-block">
           <div class="help-title">
             <svg viewBox="0 0 24 24">
               <path
@@ -1789,7 +1789,7 @@
             </svg>
             <span data-i18n="help.install_app">Install web app</span>
           </div>
-          <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows:</strong> Install icon in the address bar</li><li><strong>macOS:</strong> Share → Add to Dock</li></ul></div>
+          <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Install icon in the address bar</li><li><strong>macOS (Safari):</strong> Share → Add to Dock</li></ul></div>
         </div>
 
         <div class="help-block">
@@ -1801,7 +1801,7 @@
             </svg>
             <span data-i18n="help.local_recommended">Local network recommended</span>
           </div>
-          <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features.</li><li>Remote participants use Cloudflare paths, so latency may increase or reception may fail depending on network conditions.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
+          <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features.</li><li>Remote participants connect over the internet, so sound may arrive late or not at all depending on the network.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
         </div>
 
         <div class="help-block">
@@ -1825,7 +1825,7 @@
             </svg>
             <span data-i18n="player.play_speakers">Use as speaker</span>
           </div>
-          <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role (output channel)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (default) output</li><li><strong>Left:</strong> <bdi dir="ltr">L</bdi> channel output</li><li><strong>Right:</strong> <bdi dir="ltr">R</bdi> channel output</li><li><strong>Bass:</strong> Low-frequency mix output</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
+          <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role</strong>.<ul class="help-list"><li><strong>Center:</strong> Left and right sound together (default)</li><li><strong>Left:</strong> Left sound only</li><li><strong>Right:</strong> Right sound only</li><li><strong>Bass:</strong> Low sounds only</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
         </div>
 
         <div class="help-block">
@@ -1835,7 +1835,7 @@
             </svg>
             <span data-i18n="player.play_media_action">Play media</span>
           </div>
-          <div class="help-desc" data-i18n-html="player.play_media_action_html">The host has 3 options.<ul class="help-list"><li><strong>Load local file:</strong> Pick music from your device. Precise sync supported</li><li><strong>Watch YouTube together:</strong> Videos and playlists supported. No channel split or audio effects</li><li><strong>System audio sharing:</strong> Available when the host uses a Chromium-based browser on a computer</li></ul></div>
+          <div class="help-desc" data-i18n-html="player.play_media_action_html">The host or room owner, and administrators with the “Manage media” permission, can pick media.<ul class="help-list"><li><strong>Load local file:</strong> Pick music files from your device. They sync precisely.</li><li><strong>YouTube:</strong> Pick a video or playlist. Splitting left and right sound and audio effects are not available.</li><li><strong>System audio:</strong> Only for the host or room owner, in a Chromium-based browser on a computer. Up to 4 devices can be connected, including the one sharing.</li></ul></div>
         </div>
 
         <div class="help-block">
@@ -1855,7 +1855,7 @@
             </svg>
             <span data-i18n="help.need_help">Need help?</span>
           </div>
-          <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
+          <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>No sound:</strong> Turn up the volume on the device and in the app. On an iPhone, turn off silent mode too.</li><li><strong>Out of sync:</strong> Press “Sync”. If a device is still late or early, adjust its value in the window that opens.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. See the <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">status page</a> to check whether the service is working. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
         </div>
 
         <div class="help-actions divider-narrower">
@@ -1881,7 +1881,7 @@
           <div class="help-title">
             <span data-i18n="legal.title">Service notes</span>
           </div>
-          <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
+          <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
         </div>
       </div>
     </div>
@@ -2845,7 +2845,7 @@
 
         <div class="settings-subtab-panel" id="settings-subtab-panel-help" data-panel="help">
           <div class="desktop-help-section">
-            <div class="help-block">
+            <div class="help-block help-install-block">
               <div class="help-title">
                 <svg viewBox="0 0 24 24">
                   <path
@@ -2854,7 +2854,7 @@
                 </svg>
                 <span data-i18n="help.install_app">Install web app</span>
               </div>
-              <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows:</strong> Install icon in the address bar</li><li><strong>macOS:</strong> Share → Add to Dock</li></ul></div>
+              <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Install icon in the address bar</li><li><strong>macOS (Safari):</strong> Share → Add to Dock</li></ul></div>
             </div>
 
             <div class="help-block">
@@ -2866,7 +2866,7 @@
                 </svg>
                 <span data-i18n="help.local_recommended">Local network recommended</span>
               </div>
-              <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features.</li><li>Remote participants use Cloudflare paths, so latency may increase or reception may fail depending on network conditions.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
+              <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features.</li><li>Remote participants connect over the internet, so sound may arrive late or not at all depending on the network.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
             </div>
 
             <div class="help-block">
@@ -2890,7 +2890,7 @@
                 </svg>
                 <span data-i18n="player.play_speakers">Use as speaker</span>
               </div>
-              <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role (output channel)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (default) output</li><li><strong>Left:</strong> <bdi dir="ltr">L</bdi> channel output</li><li><strong>Right:</strong> <bdi dir="ltr">R</bdi> channel output</li><li><strong>Bass:</strong> Low-frequency mix output</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
+              <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role</strong>.<ul class="help-list"><li><strong>Center:</strong> Left and right sound together (default)</li><li><strong>Left:</strong> Left sound only</li><li><strong>Right:</strong> Right sound only</li><li><strong>Bass:</strong> Low sounds only</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
             </div>
 
             <div class="help-block">
@@ -2900,7 +2900,7 @@
                 </svg>
                 <span data-i18n="player.play_media_action">Play media</span>
               </div>
-              <div class="help-desc" data-i18n-html="player.play_media_action_html">The host has 3 options.<ul class="help-list"><li><strong>Load local file:</strong> Pick music from your device. Precise sync supported</li><li><strong>Watch YouTube together:</strong> Videos and playlists supported. No channel split or audio effects</li><li><strong>System audio sharing:</strong> Available when the host uses a Chromium-based browser on a computer</li></ul></div>
+              <div class="help-desc" data-i18n-html="player.play_media_action_html">The host or room owner, and administrators with the “Manage media” permission, can pick media.<ul class="help-list"><li><strong>Load local file:</strong> Pick music files from your device. They sync precisely.</li><li><strong>YouTube:</strong> Pick a video or playlist. Splitting left and right sound and audio effects are not available.</li><li><strong>System audio:</strong> Only for the host or room owner, in a Chromium-based browser on a computer. Up to 4 devices can be connected, including the one sharing.</li></ul></div>
             </div>
 
             <div class="help-block">
@@ -2920,7 +2920,7 @@
                 </svg>
                 <span data-i18n="help.need_help">Need help?</span>
               </div>
-              <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
+              <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>No sound:</strong> Turn up the volume on the device and in the app. On an iPhone, turn off silent mode too.</li><li><strong>Out of sync:</strong> Press “Sync”. If a device is still late or early, adjust its value in the window that opens.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. See the <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">status page</a> to check whether the service is working. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
             </div>
 
             <div class="help-actions divider-narrow">
@@ -2946,7 +2946,7 @@
               <div class="help-title">
                 <span data-i18n="legal.title">Service notes</span>
               </div>
-              <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
+              <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
             </div>
           </div>
         </div>
@@ -4167,7 +4167,7 @@
                   role="textbox"
                   aria-label="Manual sync (ms)"
                   data-i18n-aria-label="player.manual_sync_label"
-                  aria-describedby="manual-sync-range-hint"
+                  aria-describedby="manual-sync-range-hint manual-sync-direction-hint"
                   data-placeholder="0"
                   inputmode="text"
                   enterkeyhint="done"
@@ -4178,12 +4178,13 @@
                 ></div>
                 <span id="manual-sync-range-hint" class="sr-only">-9999 … +9999 ms</span>
               </div>
+              <p class="sync-direction-hint" id="manual-sync-direction-hint" data-i18n="player.manual_sync_hint">Press + if this device sounds late, or - if it sounds early</p>
             </div>
             <div class="sync-nudge-row">
-              <button class="sync-nudge-btn" id="btn-nudge-minus10">-10</button>
-              <button class="sync-nudge-btn small" id="btn-nudge-minus1">-1</button>
-              <button class="sync-nudge-btn small" id="btn-nudge-plus1">+1</button>
-              <button class="sync-nudge-btn" id="btn-nudge-plus10">+10</button>
+              <button class="sync-nudge-btn" id="btn-nudge-minus10" aria-describedby="manual-sync-direction-hint">-10</button>
+              <button class="sync-nudge-btn small" id="btn-nudge-minus1" aria-describedby="manual-sync-direction-hint">-1</button>
+              <button class="sync-nudge-btn small" id="btn-nudge-plus1" aria-describedby="manual-sync-direction-hint">+1</button>
+              <button class="sync-nudge-btn" id="btn-nudge-plus10" aria-describedby="manual-sync-direction-hint">+10</button>
             </div>
           </div>
         </div>

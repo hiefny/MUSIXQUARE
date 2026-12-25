@@ -4917,6 +4917,16 @@ describe('initPlayerControls sync button', () => {
     expect(showToast).not.toHaveBeenCalled();
   });
 
+  it('tells a file guest that an automatic sync ran when its panel opens', async () => {
+    const resync = vi.fn();
+    bus.on('sync:force-resync', resync);
+    await openEditableFileSyncControls();
+
+    expect(resync).toHaveBeenCalledOnce();
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'));
+  });
+
   it('discards an unfinished manual offset when its guest connection is retired', async () => {
     const editor = await openEditableFileSyncControls();
     const commits = vi.fn();
@@ -5654,7 +5664,7 @@ describe('initPlayerControls sync button', () => {
       expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
     });
     expect(broadcastSpy).not.toHaveBeenCalled();
-    expect(showToast).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'));
   });
 
   it('opens PRO file sync after reconciliation temporarily replaces the decoded resource', async () => {

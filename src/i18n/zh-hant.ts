@@ -232,6 +232,7 @@ const zhHant: Record<I18nKey, string> = {
   'player.play_speakers': '作為喇叭使用',
   'player.auto_sync_label': '自動（ms）',
   'player.manual_sync_label': '手動同步（ms）',
+  'player.manual_sync_hint': '如果此裝置的聲音偏慢，請按 +；如果偏快，請按 -',
 
   // Playlist
   'playlist.jump_to_current': '跳至目前播放的項目',
@@ -487,7 +488,7 @@ const zhHant: Record<I18nKey, string> = {
   'system_audio.coordinator_update_required': '若要分享系統音訊，請更新正在管理此房間的裝置',
   'system_audio.connection_unstable': '{{name}} 的系統音訊連線不穩定\n正在嘗試恢復',
   'system_audio.capture_denied': '音訊分享已取消',
-  'system_audio.no_audio_track': '未啟用「分享音訊」\n請重試',
+  'system_audio.no_audio_track': '分享視窗中未開啟音訊\n請開啟後重試',
   'system_audio.stop': '停止分享',
   'system_audio.stop_compact': '停止',
   'system_audio.started': '系統音訊可能有些微延遲\n請盡量降低來源裝置音量',
@@ -863,17 +864,17 @@ const zhHant: Record<I18nKey, string> = {
 
   // Final help and legal blocks
   'help.install_app_html':
-    '喜歡 MUSIXQUARE 嗎？你可以將它安裝為應用程式。<ul class="help-list"><li><strong>iOS：</strong>分享 → 加入主畫面</li><li><strong>Android：</strong>選單 → 安裝應用程式</li><li><strong>Windows：</strong>網址列中的安裝圖示</li><li><strong>macOS：</strong>分享 → 加入 Dock</li></ul>',
+    '喜歡 MUSIXQUARE 嗎？你可以將它安裝為應用程式。<ul class="help-list"><li><strong>iOS：</strong>分享 → 加入主畫面</li><li><strong>Android：</strong>選單 → 安裝應用程式</li><li><strong>Windows / macOS (Chrome, Edge)：</strong>網址列中的安裝圖示</li><li><strong>macOS (Safari)：</strong>分享 → 加入 Dock</li></ul>',
   'help.local_recommended_html':
-    '音訊分享在同一網路上最穩定。<ul class="help-list"><li>遠端參與者也可以使用相同功能。</li><li>遠端參與者會使用 Cloudflare 路徑，因此延遲可能增加，或因網路狀況導致接收失敗。</li><li>VPN 或受限網路可能讓連線不穩定。</li></ul>',
+    '音訊分享在同一網路上最穩定。<ul class="help-list"><li>遠端參與者也可以使用相同功能。</li><li>遠端參與者透過網際網路連線，因此聲音可能延遲，或因網路狀況而收不到。</li><li>VPN 或受限網路可能讓連線不穩定。</li></ul>',
   'setup.how_to_connect_html':
     '輸入房主提供的<strong>6 位數邀請碼</strong>進行連線。<ul class="help-list"><li><strong>房主：</strong>「建立房間」→ 查看邀請碼</li><li><strong>參與者：</strong>「加入房間」→ 輸入邀請碼</li><li>包含房主在內，最多可連線 <strong>100 台裝置</strong>。</li></ul>',
   'player.play_speakers_html':
-    '每位參與者選擇一個<strong>角色（輸出聲道）</strong>。<ul class="help-list"><li><strong>中置：</strong>立體聲（預設）輸出</li><li><strong>左：</strong><bdi dir="ltr">L</bdi> 聲道輸出</li><li><strong>右：</strong><bdi dir="ltr">R</bdi> 聲道輸出</li><li><strong>低音：</strong>低頻混合輸出</li></ul>你可以隨時在<strong>設定</strong>中變更角色。',
+    '每位參與者選擇一個<strong>角色</strong>。<ul class="help-list"><li><strong>中置：</strong>左右聲音一起播放（預設）</li><li><strong>左：</strong>僅左側聲音</li><li><strong>右：</strong>僅右側聲音</li><li><strong>低音：</strong>僅低沉的聲音</li></ul>你可以隨時在<strong>設定</strong>中變更角色。',
   'player.play_media_action_html':
-    '房主有 3 個選項。<ul class="help-list"><li><strong>載入本機檔案：</strong>從裝置中選擇音樂。支援精確同步</li><li><strong>一起看 YouTube：</strong>支援影片和播放清單。不支援聲道分離和音訊效果</li><li><strong>系統音訊分享：</strong>房主使用電腦上以 Chromium 為核心的瀏覽器（Chrome、Edge 等）時可用</li></ul>',
+    '房主和擁有「管理媒體」權限的管理員可以選擇媒體。<ul class="help-list"><li><strong>載入本機檔案：</strong>從裝置中選擇音樂檔案。可以精確同步。</li><li><strong>YouTube：</strong>選擇影片或播放清單。無法分開左右聲音，也不能使用音訊效果。</li><li><strong>系統音訊：</strong>僅房主可以在電腦上以 Chromium 為核心的瀏覽器（Chrome、Edge 等）中使用。包含分享的裝置在內，最多可連線 4 台裝置。</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>輸入邀請碼但無法連線：</strong>請檢查邀請碼，稍後再試。公司、學校或 VPN 網路可能限制連線。</li><li><strong>連線不穩定：</strong>同一網路的參與者請靠近路由器，遠端參與者請使用穩定的網路連線。</li><li><strong>其他問題：</strong>請檢查網路狀態，並在所有裝置上重新啟動應用程式。如有疑問，請查看 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>，或透過頁面底部的電子郵件聯絡我們。</li></ul>',
+    '<ul class="help-list"><li><strong>輸入邀請碼但無法連線：</strong>請檢查邀請碼，稍後再試。公司、學校或 VPN 網路可能限制連線。</li><li><strong>連線不穩定：</strong>同一網路的參與者請靠近路由器，遠端參與者請使用穩定的網路連線。</li><li><strong>沒有聲音：</strong>請調高裝置和應用程式的音量。使用 iPhone 時，也請關閉靜音模式。</li><li><strong>聲音不同步：</strong>請按「同步」。如果仍有裝置偏慢或偏快，請在開啟的視窗中調整該裝置的數值。</li><li><strong>其他問題：</strong>請檢查網路狀態，並在所有裝置上重新啟動應用程式。可在<a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">狀態頁面</a>查看服務是否正常。如有疑問，請查看 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>，或透過頁面底部的電子郵件聯絡我們。</li></ul>',
   'setup.invite_share_desc_html':
     '無線連接多台裝置<br>打造強大的音訊系統。<br>使用 6 位邀請碼即可連線。',
   'setup.play_together_desc_html':
@@ -885,7 +886,7 @@ const zhHant: Record<I18nKey, string> = {
   'youtube.enter_link_desc_html': '只能播放公開影片或播放清單。',
   'legal.title': '服務說明',
   'legal.content_html':
-    '<strong>隱私權政策</strong><br><span data-legal-standard-storage>在同一網路內，大部分房間內容會由裝置間直接傳送。信令伺服器只會暫時處理房間運作、身分驗證和重新連線資料；部分遠端或大型房間資料會經由 Cloudflare 傳輸。遠端檔案會在 Cloudflare 的私有儲存空間中暫存最多 24 小時，只有房間參與者能在期限內下載。MUSIXQUARE 不會基於服務提供、營運及安全以外的目的存取、分析或保留資料。</span><span data-legal-pro-storage>PRO 房間運作所需的房間、成員、播放清單、播放及上傳狀態會儲存在 Cloudflare。播放清單的原始檔案會存放在 Cloudflare 的私有儲存空間，只有房間參與者能透過短效 URL 下載。房間管理員從播放清單移除檔案，或營運者刪除房間資料時，檔案就會被刪除。MUSIXQUARE 不會基於服務提供、營運及安全以外的目的存取、分析或保留資料。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>著作權注意事項</strong><br>透過 MUSIXQUARE 分享的內容，其權利歸各自的權利人所有。系統音訊分享和檔案分享僅供個人使用。使用者須對未經授權散布或公開傳輸受著作權保護的內容負責。YouTube 分享使用官方播放方式，觀看次數和權利處理皆依該服務的政策與權利人設定辦理。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>免責聲明</strong><br>MUSIXQUARE 免費提供。部分功能依賴 YouTube 或 Cloudflare 等外部服務，因此這些服務變更或中斷時，功能可能暫時受限。即時音訊同步和遠端分享品質可能會因網路、瀏覽器政策及裝置效能而有很大差異。未使用 Wi-Fi 時，可能會產生行動數據費用。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>隱私權政策</strong><br><span data-legal-standard-storage>在同一網路內，大部分房間內容會由裝置間直接傳送。信令伺服器只會暫時處理房間運作、身分驗證和重新連線資料；部分遠端或大型房間資料會經由 Cloudflare 傳輸。遠端檔案會在 Cloudflare 的私有儲存空間中暫存最多 24 小時，只有房間參與者能在期限內下載。MUSIXQUARE 不會基於服務提供、營運及安全以外的目的存取、分析或保留資料。</span><span data-legal-pro-storage>PRO 房間運作所需的房間、成員、播放清單、播放及上傳狀態會儲存在 Cloudflare。播放清單的原始檔案會存放在 Cloudflare 的私有儲存空間，只有房間參與者能透過短效 URL 下載。房間管理員從播放清單移除檔案，或營運者刪除房間資料時，檔案就會被刪除。MUSIXQUARE 不會基於服務提供、營運及安全以外的目的存取、分析或保留資料。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>著作權注意事項</strong><br>透過 MUSIXQUARE 分享的內容，其權利歸各自的權利人所有。系統音訊分享和檔案分享僅供個人使用。使用者須對未經授權散布或公開傳輸受著作權保護的內容負責。YouTube 分享使用官方播放方式，觀看次數和權利處理皆依該服務的政策與權利人設定辦理。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>免責聲明</strong><br>MUSIXQUARE 免費提供。部分功能依賴 YouTube 或 Cloudflare 等外部服務，因此這些服務變更或中斷時，功能可能暫時受限。即時音訊同步和遠端分享品質可能會因網路、瀏覽器政策及裝置效能而有很大差異。未使用 Wi-Fi 時，可能會產生行動數據費用。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default zhHant;

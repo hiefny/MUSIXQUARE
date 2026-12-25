@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   safeSend: vi.fn(() => true),
   runBackgroundStopSync: vi.fn(() => undefined),
 }));
-const platform = vi.hoisted(() => ({ ios: false }));
+const platform = vi.hoisted(() => ({ ios: false, android: false }));
 
 vi.mock('../../pro-room/playback-authority-hooks.ts', () => ({
   routeProPlaybackCommand: mocks.routeProPlaybackCommand,
@@ -23,11 +23,14 @@ vi.mock('../../player/background-return-sync.ts', () => ({
   runBackgroundStopSync: mocks.runBackgroundStopSync,
 }));
 
-// Only WebKit on iPhone and iPad stops a hidden iframe; most rows run elsewhere.
+// Only phone browsers stop a hidden iframe; most rows run elsewhere.
 vi.mock('../../core/platform.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../core/platform.ts')>()),
   get IS_IOS() {
     return platform.ios;
+  },
+  get IS_ANDROID() {
+    return platform.android;
   },
 }));
 
@@ -271,6 +274,7 @@ describe('iframe-native YouTube control authority', () => {
       guard?.dispose();
       guard = null;
       platform.ios = false;
+      platform.android = false;
       vi.useRealTimers();
       document.getElementById('youtube-player-container')?.remove();
       Reflect.deleteProperty(document, 'visibilityState');
@@ -456,6 +460,148 @@ describe('iframe-native YouTube control authority', () => {
 
       expect(mocks.runBackgroundStopSync).not.toHaveBeenCalled();
       expect(pauseIntent).toHaveBeenCalledExactlyOnceWith(true);
+    });
+  });
+
+  describe('a phone browser stop of a controller iframe (RO-05)', () => {
+    let guard: BackgroundResumeGuardHandle | null = null;
+
+    function showPage(visibility: DocumentVisibilityState): void {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: visibility });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    function installController(room: 'standard' | 'pro'): FakePlayer {
+      const player = createPlayer();
+      if (room === 'pro') {
+        setState('room.context', {
+          kind: 'pro',
+          roomId: '000001',
+          role: 'member',
+          coordinatorId: null,
+          epoch: 7,
+          snapshotRevision: 11,
+          capabilities: ['playback.control'],
+        });
+      } else {
+        setState('network.appRole', 'guest');
+        setState('network.hostConn', { open: true, peer: 'host', send: vi.fn() } as never);
+        setState('network.isOperator', true);
+        setState('network.standardRoomCapabilities', ['playback.control']);
+      }
+      installCurrentYouTube(player);
+      guard = initBackgroundResumeGuard({ recover: () => undefined, warn: () => undefined });
+      return player;
+    }
+
+    function iframeState(player: FakePlayer, state: 1 | 2): void {
+      player.state = state;
+      if (state === 1) setPlaybackYouTubePlaying();
+      else setPlaybackYouTubePaused();
+    }
+
+    function roomCommands(): number {
+      return mocks.routeProPlaybackCommand.mock.calls.length + mocks.safeSend.mock.calls.length;
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      showPage('visible');
+    });
+
+    afterEach(() => {
+      guard?.dispose();
+      guard = null;
+      platform.ios = false;
+      platform.android = false;
+      vi.useRealTimers();
+      Reflect.deleteProperty(document, 'visibilityState');
+    });
+
+    it.each([
+      { room: 'pro', device: 'ios' },
+      { room: 'standard', device: 'ios' },
+      { room: 'pro', device: 'android' },
+      { room: 'standard', device: 'android' },
+    ] as const)(
+      'keeps the stop of a hidden $device iframe local in a $room room',
+      async ({ room, device }) => {
+        platform[device] = true;
+        const player = installController(room);
+
+        showPage('hidden');
+        iframeState(player, 2);
+        expect(isLocalYouTubePaused()).toBe(true);
+        vi.advanceTimersByTime(800);
+        showPage('visible');
+        await vi.dynamicImportSettled();
+
+        expect(roomCommands()).toBe(0);
+        // A PRO room re-applies its checkpoint on every return by itself.
+        expect(mocks.runBackgroundStopSync).toHaveBeenCalledTimes(room === 'pro' ? 0 : 1);
+      },
+    );
+
+    it.each(['pro', 'standard'] as const)(
+      'rejoins the %s room when the stop is processed just after the return',
+      async (room) => {
+        platform.ios = true;
+        const player = installController(room);
+        const rejoin = vi.fn();
+        bus.on('playback:local-output-rejoin', rejoin);
+
+        showPage('hidden');
+        vi.advanceTimersByTime(800);
+        showPage('visible');
+        iframeState(player, 2);
+        await vi.dynamicImportSettled();
+
+        expect(roomCommands()).toBe(0);
+        expect(isLocalYouTubePaused()).toBe(false);
+        expect(rejoin).toHaveBeenCalledTimes(room === 'pro' ? 1 : 0);
+        expect(mocks.runBackgroundStopSync).toHaveBeenCalledTimes(room === 'pro' ? 0 : 1);
+      },
+    );
+
+    it('pauses the room with the PAUSE that follows a PLAY made while hidden', () => {
+      platform.ios = true;
+      const player = installController('pro');
+      showPage('hidden');
+      iframeState(player, 2);
+      iframeState(player, 1);
+      expect(mocks.routeProPlaybackCommand).toHaveBeenLastCalledWith(
+        expect.objectContaining({ kind: 'play' }),
+      );
+      iframeState(player, 2);
+      expect(mocks.routeProPlaybackCommand).toHaveBeenLastCalledWith(
+        expect.objectContaining({ kind: 'pause' }),
+        { wasPlaying: true },
+      );
+    });
+
+    it('does not send the PLAY of an Android browser that resumes the iframe on the return', () => {
+      platform.android = true;
+      const player = installController('pro');
+      const rejoin = vi.fn();
+      bus.on('youtube:set-local-paused', rejoin);
+
+      showPage('hidden');
+      iframeState(player, 2);
+      vi.advanceTimersByTime(5_000);
+      showPage('visible');
+      vi.advanceTimersByTime(200);
+      iframeState(player, 1);
+      vi.advanceTimersByTime(300);
+
+      expect(roomCommands()).toBe(0);
+      expect(rejoin).toHaveBeenCalledExactlyOnceWith(false, 'media-session-play');
+    });
+
+    it('still pauses the room from a hidden iframe on a computer', () => {
+      const player = installController('pro');
+      showPage('hidden');
+      iframeState(player, 2);
+      expect(mocks.routeProPlaybackCommand).toHaveBeenCalledOnce();
     });
   });
 

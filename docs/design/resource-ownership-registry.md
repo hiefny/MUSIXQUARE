@@ -1845,16 +1845,25 @@ RO-58 owner-in-place
   guest rendezvous chain only for a return the background resume guard did not recover; a
   recovered return already runs its own. The hidden period is measured once, by the guard
   (`getLastObservedBackgroundReturn` in `src/core/background-resume-guard.ts`); the route keeps
-  only per-return flags, which the next hidden event resets. On other platforms every unowned
-  PAUSE stays the participant's, as before. Single-shot callers: `src/youtube/iframe.ts`,
+  only per-return flags, which the next hidden event resets. The same route takes such a PAUSE for
+  the browser's from a participant with playback control, whose observation would otherwise pause
+  the whole room: a Standard operator and a PRO controller on iPhone, iPad and Android
+  (`IS_ANDROID`; Chromium stops a hidden iframe and can play it again on the return). A Standard
+  operator's stop goes to the return chain; a PRO room re-applies its checkpoint on every return,
+  and a stop processed after the return asks for that once more through
+  `playback:local-output-rejoin`. A controller's native PLAY just after an Android return with such
+  a stop rejoins locally. A PLAY while hidden still reaches the room and makes the next PAUSE the
+  participant's own. A Standard host's iframe is the room's timeline, so its unowned PAUSE stays a
+  room pause, and so does every other unowned PAUSE. Single-shot callers: `src/youtube/iframe.ts`,
   `src/ui/manual-sync-overlay-runtime.ts` and the host- or user-commanded attempts inside
   `youtube/sync.ts`.
 - **Target single owner:** `local-output-rejoin.ts` as the re-align owner for participant-local
   automatic and OS-triggered attempts; `youtube/sync.ts` keeps the rendezvous primitive and
   host- or user-commanded attempts.
 - **Allowed requesters:** OS and lock-screen PLAY (rejoin events), the background return
-  (`app.ts` through `runBackgroundReturnSync`), an iPhone or iPad Standard guest's browser stop in
-  a return the guard did not recover (the native-control route through `runBackgroundStopSync`),
+  (`app.ts` through `runBackgroundReturnSync`), a Standard guest's browser stop (iPhone and iPad,
+  and an operator on Android) in a return the guard did not recover (the native-control route
+  through `runBackgroundStopSync`), a PRO controller's browser stop after the return,
   the Sync button.
 - **Lifecycle operations:** start a chain, retry on `busy`, wait for a host snapshot, retire on a
   new return (or a bounce's browser stop), a local pause or an identity change.
@@ -1885,7 +1894,9 @@ RO-58 owner-in-place
     PAUSE and permits the next PLAY" and "ends a reserved PRO YouTube retry on a PRO listener
     visible PAUSE and permits the next PLAY"; `native-control-authority.test.ts` "records a
     $visibility $room listener iframe PAUSE as a local pause, published as intent: $published"
-    (only the visible PRO row emits the router's end event).
+    (only the visible PRO row emits the router's end event), and for a controller "keeps the stop of
+    a hidden $device iframe local in a $room room" and "pauses the room with the PAUSE that follows
+    a PLAY made while hidden".
   - Teardown: `local-output-rejoin.test.ts` "does not let a stale busy result schedule work into a
     restarted session"; `native-control-authority.test.ts` "on an iPhone, hands a hidden stop to
     the next return when the page hides again before the chain loads" and "on an iPhone, lets a

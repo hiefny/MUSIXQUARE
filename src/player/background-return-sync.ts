@@ -39,7 +39,8 @@
  * cooldown, and the single retry chain below, which a newer return replaces.
  *
  * Browser stop: WebKit on iPhone and iPad stops a Standard guest's hidden
- * iframe by itself; no other browser does. There the native-control route
+ * iframe by itself. Chromium on Android does too, which the route reads only
+ * for a guest with playback control. There the native-control route
  * takes that unowned PAUSE for the browser's, not the participant's, when it
  * processes it while hidden, or within BACKGROUND_STOP_RETURN_GRACE_MS after
  * the page shows again and before the participant touches the iframe. It puts

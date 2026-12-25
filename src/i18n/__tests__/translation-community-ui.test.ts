@@ -862,6 +862,11 @@ describe('translation editor submission integration', () => {
     ]);
     expect(clear.textContent).toBe('Clear draft');
 
+    // Nor may the second click of a double-click on Undo clear the text again.
+    clear.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 2 }));
+    expect(field('proposal').value).toBe('Vamos ouvir juntos.');
+    expect(clear.textContent).toBe('Clear draft');
+
     clear.click();
     typeProposal('Escutemos juntos.');
     typeProposal('');

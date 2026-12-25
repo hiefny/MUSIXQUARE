@@ -575,10 +575,11 @@ window.addEventListener('storage', (event) => {
   }
 });
 clearButton.addEventListener('click', (event) => {
+  // The second click of a double-click must not reverse the first one.
+  if (event.detail > 1) return;
   const restorable = clearedDraft();
   if (restorable) {
-    // The second click of a double-click is not an Undo.
-    if (event.detail <= 1) restoreDraft(restorable);
+    restoreDraft(restorable);
     return;
   }
   const draft = currentDraft();

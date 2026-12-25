@@ -164,10 +164,18 @@ function getTouchById(list: TouchList, touchId: number): Touch | null {
 /**
  * A press a screen reader makes for its user: Android's has a mouse pointer
  * without pressure, the others have no size. It never moves, so the handle
- * takes the click that follows it instead of starting a drag.
+ * takes the click that follows it instead of starting a drag. Older Safari
+ * gives a real mouse no pressure either, but counts its press in `detail`.
  */
 function isScreenReaderPress(event: PointerEvent): boolean {
-  if (event.pointerType === 'mouse' && event.pressure === 0 && event.width === 1) return true;
+  if (
+    event.pointerType === 'mouse' &&
+    event.pressure === 0 &&
+    event.width === 1 &&
+    event.detail === 0
+  ) {
+    return true;
+  }
   return !IS_ANDROID && event.width === 0 && event.height === 0;
 }
 

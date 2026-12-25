@@ -877,6 +877,30 @@ describe('playlist reorder interaction controller', () => {
       expect(commit).toHaveBeenCalledExactlyOnceWith(IDS.a, IDS.c);
     });
 
+    it.each([
+      { name: 'waits for the click of an Android reader press', detail: 0, drags: false },
+      { name: 'drags with a mouse in a Safari that reports no pressure', detail: 1, drags: true },
+    ])('$name', ({ detail, drags }) => {
+      const { list } = create();
+      const handle = handleOf(list, IDS.a);
+      const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, detail });
+      Object.defineProperties(down, {
+        pointerId: { value: 1 },
+        isPrimary: { value: true },
+        pointerType: { value: 'mouse' },
+        pressure: { value: 0 },
+        width: { value: 1 },
+        height: { value: 1 },
+      });
+
+      handle.dispatchEvent(down);
+
+      expect(document.querySelector('.playlist-reorder-ghost') !== null).toBe(drags);
+      dispatchPointer(list, 'pointerup', 20);
+      press(handle);
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(!drags);
+    });
+
     it('does not lift the row again with the click that ends a drag', () => {
       const { list } = create();
       const handle = handleOf(list, IDS.a);

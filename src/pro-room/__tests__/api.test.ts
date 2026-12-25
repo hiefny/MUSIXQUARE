@@ -1826,6 +1826,30 @@ describe('PRO room cookie session API', () => {
     ).toThrow('PRO_ROOM_API_INVALID_YOUTUBE_IDENTITY');
   });
 
+  it('sends a position past seven days, as a live that has run for months needs', async () => {
+    const snapshot = activeSnapshot();
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+    await establishPresence(client, fetchMock, snapshot);
+    const positionSeconds = 90 * 24 * 60 * 60;
+    const answer = {
+      schemaVersion: 1,
+      roomCode: ROOM_CODE,
+      status: 'unchanged',
+      playback: { ...snapshot.playback, positionSeconds },
+      serverTimeMs: snapshot.playback.updatedAtMs,
+    };
+    fetchMock.mockResolvedValue(jsonResponse(answer));
+
+    await expect(
+      client.executePlaybackCommand({
+        code: ROOM_CODE,
+        command: { type: 'seek', baseRevision: snapshot.playback.revision, positionSeconds },
+        idempotencyKey: IDEMPOTENCY_KEY,
+      }),
+    ).resolves.toMatchObject(answer);
+  });
+
   it.each(['zero-start', 'scheduled-control'] as const)(
     'keeps the %s timingMode of the PREPARE in a playback command answer',
     async (timingMode) => {

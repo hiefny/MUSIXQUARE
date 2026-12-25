@@ -1104,7 +1104,7 @@ components:
       additionalProperties: false
       required: [positionSeconds]
       properties:
-        positionSeconds: { type: number, minimum: 0, maximum: 604800 }
+        positionSeconds: { type: number, minimum: 0, maximum: 315360000 }
     PlayItemArguments:
       type: object
       additionalProperties: false

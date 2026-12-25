@@ -142,7 +142,7 @@ export function controlTools(target: Target, allow: readonly string[]): Tool[] {
     write('playback.pause', 'Pause the selected track.'),
     write('playback.next', 'Advance to the next track once.'),
     write('playback.seek', 'Seek to an absolute position in seconds.', {
-      positionSeconds: { type: 'number', minimum: 0, maximum: 604800 },
+      positionSeconds: { type: 'number', minimum: 0, maximum: 315360000 },
     }),
     write(
       'playback.playItem',

@@ -1386,7 +1386,11 @@ const PBKDF2_ITERATIONS = PBKDF2_MAX_ITERATIONS;
 const MAX_DISPLAY_NAME_LENGTH = 64;
 const MAX_MEDIA_NAME_LENGTH = 2048;
 const MAX_TEXT_LENGTH = 2048;
-const PLAYBACK_MAX_POSITION_SECONDS = 7 * 24 * 60 * 60;
+// Ten years: a live's position counts from the start of its broadcast, and some
+// have run for years. The App, the developer API and its schema use the same value.
+const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
+/** The length of a file or a video that ends. */
+const MEDIA_MAX_DURATION_SECONDS = 7 * 24 * 60 * 60;
 // The transition barrier and COMMIT lead come from the shared timing home
 // (pro-room-playback-timing.ts). This Worker names the start kind in
 // `timingMode` on every transition it stores and on its PREPARE and COMMIT,
@@ -5524,7 +5528,7 @@ export class MusixquareProRoom {
           key === playbackDurationIdentityKey(identity) &&
           ((isFiniteNumber(raw.durationSeconds) &&
             raw.durationSeconds > 0 &&
-            raw.durationSeconds <= PLAYBACK_MAX_POSITION_SECONDS) ||
+            raw.durationSeconds <= MEDIA_MAX_DURATION_SECONDS) ||
             (raw.durationSeconds === null && identity.mediaKind === 'youtube')) &&
           isSafeNonNegativeInteger(raw.checkedAtMs)
         ) {
@@ -5689,7 +5693,7 @@ export class MusixquareProRoom {
       asset.roomGeneration === this.activeRoom.roomGeneration &&
       isFiniteNumber(raw.durationSeconds) &&
       raw.durationSeconds > 0 &&
-      raw.durationSeconds <= PLAYBACK_MAX_POSITION_SECONDS &&
+      raw.durationSeconds <= MEDIA_MAX_DURATION_SECONDS &&
       isSafeNonNegativeInteger(raw.checkedAtMs) &&
       // Server lengths from an older reader, and client-supplied 'upload'
       // lengths (8.9.5-8.10.0), may be too short: treat them as absent so a
@@ -5708,7 +5712,7 @@ export class MusixquareProRoom {
           ? evidence.measuredSeconds
           : undefined
         : evidence?.durationSeconds;
-    return isFiniteNumber(measured) && measured > 0 && measured <= PLAYBACK_MAX_POSITION_SECONDS
+    return isFiniteNumber(measured) && measured > 0 && measured <= MEDIA_MAX_DURATION_SECONDS
       ? measured
       : null;
   }
@@ -6256,7 +6260,7 @@ export class MusixquareProRoom {
               if (
                 isFiniteNumber(duration) &&
                 duration > 0 &&
-                duration <= PLAYBACK_MAX_POSITION_SECONDS
+                duration <= MEDIA_MAX_DURATION_SECONDS
               )
                 this.storeAssetDuration(current, duration, 'server');
               // A decoded length keeps working without a floor; do not read
@@ -6397,7 +6401,7 @@ export class MusixquareProRoom {
           matchesAsset &&
           isFiniteNumber(durationSeconds) &&
           durationSeconds > 0 &&
-          durationSeconds <= PLAYBACK_MAX_POSITION_SECONDS;
+          durationSeconds <= MEDIA_MAX_DURATION_SECONDS;
         if (!appliesToQueue && !appliesToAsset) return;
         if (readSettledServiceMaintenance(this.env).enabled) return;
         const applied = await this.withStateCapacityRollback(
@@ -6416,7 +6420,7 @@ export class MusixquareProRoom {
                 confirmedNotFound ||
                 (isFiniteNumber(durationSeconds) &&
                   durationSeconds > 0 &&
-                  durationSeconds <= PLAYBACK_MAX_POSITION_SECONDS))
+                  durationSeconds <= MEDIA_MAX_DURATION_SECONDS))
             ) {
               this.storePlaybackDurationEvidence(identity, durationSeconds, 'server', nowMs);
             } else if (appliesToQueue) {
@@ -16609,7 +16613,7 @@ export class MusixquareProRoom {
         parsed.value.durationSeconds !== null &&
         (!isFiniteNumber(parsed.value.durationSeconds) ||
           parsed.value.durationSeconds <= 0 ||
-          parsed.value.durationSeconds > PLAYBACK_MAX_POSITION_SECONDS)) ||
+          parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS)) ||
       (parsed.value.status !== 'ready' && parsed.value.status !== 'failed')
     ) {
       return errorResponse('INVALID_REQUEST', 400);
@@ -17670,7 +17674,7 @@ export class MusixquareProRoom {
         (parsed.value.durationSeconds !== undefined &&
           (!isFiniteNumber(parsed.value.durationSeconds) ||
             parsed.value.durationSeconds <= 0 ||
-            parsed.value.durationSeconds > PLAYBACK_MAX_POSITION_SECONDS)))
+            parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS)))
     )
       return errorResponse('INVALID_REQUEST', 400);
     const durationSeconds =
@@ -17902,7 +17906,7 @@ export class MusixquareProRoom {
       parsed.value.byteLength <= 0 ||
       !isFiniteNumber(parsed.value.durationSeconds) ||
       parsed.value.durationSeconds <= 0 ||
-      parsed.value.durationSeconds > PLAYBACK_MAX_POSITION_SECONDS
+      parsed.value.durationSeconds > MEDIA_MAX_DURATION_SECONDS
     )
       return errorResponse('INVALID_REQUEST', 400);
     const asset = this.activeRoom.assets[assetId];

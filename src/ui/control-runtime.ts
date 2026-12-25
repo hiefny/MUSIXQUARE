@@ -264,7 +264,7 @@ function transport(command: BrowserCommand, params: Parameters): ControlResult {
       typeof positionSeconds !== 'number' ||
       !Number.isFinite(positionSeconds) ||
       positionSeconds < 0 ||
-      positionSeconds > 604800
+      positionSeconds > 315_360_000
     )
       return invalid();
     if (getSeekUnavailableReason()) return busy();

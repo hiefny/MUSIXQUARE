@@ -62,7 +62,7 @@ In a Standard room, an operator's `playback.playItem` sends a request to the hos
 | --- | --- |
 | `getCapabilities()`, `room.get()` | Read the permitted names and the room summary |
 | `playback.get()`, `playback.play()`, `playback.pause()`, `playback.next()` | None |
-| `playback.seek(seconds)` | Absolute seconds from 0 to 604800, subject to the media's seek range |
+| `playback.seek(seconds)` | Absolute seconds from 0 to 315360000, subject to the media's seek range |
 | `playback.playItem(queueItemId, options?)` | An ID from the queue. For a playlist aggregate, optionally pass `{youtubeSubIndex: 0}`. PRO can also select a `playlist` slot. |
 | `queue.get()`, `queue.getMode()` | Read queue IDs or repeat and shuffle settings |
 | `queue.add(source)` | A single HTTPS YouTube video URL, video ID, `{url}` or `{videoId}`. A video URL with a list selects just the video. PRO also accepts metadata and explicit playlist manifests. |

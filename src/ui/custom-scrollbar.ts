@@ -555,15 +555,33 @@ function stopFollowingResize(state: ScrollbarState): void {
   state.resizeEndFrame = null;
 }
 
+interface LayoutGeometry {
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+  readonly scrollTop: number;
+  readonly visibleHeight: number;
+  readonly trackTop: number;
+}
+
 function updateLayout(state: ScrollbarState): void {
-  const { container, track, thumb } = state;
-  const hasOverflow = hasVisibleOverflow(container, state.scrollHeld);
+  const hasOverflow = hasVisibleOverflow(state.container, state.scrollHeld);
+  applyOverflowGutter(state, hasOverflow);
+  applyLayout(state, hasOverflow ? measureLayout(state) : null);
+}
+
+function applyOverflowGutter(state: ScrollbarState, hasOverflow: boolean): void {
+  const { container } = state;
   if (
     state.managesOverflowGutter &&
     container.classList.contains('has-scroll-overflow') !== hasOverflow
   ) {
     container.classList.toggle('has-scroll-overflow', hasOverflow);
   }
+}
+
+/** Every read of an overflowing bar's layout, before any of its writes. */
+function measureLayout(state: ScrollbarState): LayoutGeometry {
+  const { container } = state;
   // An opted-in gutter can change wrapping and therefore scrollHeight. Read
   // thumb geometry after applying it; unchanged classes never wake layout.
   const { scrollHeight, clientHeight } = container;
@@ -571,25 +589,6 @@ function updateLayout(state: ScrollbarState): void {
   // the writes below, every read of it would lay the thumb out again first.
   const scrollTop = container.scrollTop;
   const isContained = container.hasAttribute('data-custom-scroll-contained');
-
-  if (!hasOverflow) {
-    stopFollowingResize(state);
-    cancelScrollTimeline(state);
-    cancelFade(state);
-    state.hasOverflow = false;
-    state.maxScroll = 0;
-    state.maxThumbTop = 0;
-    state.visibleHeight = 0;
-    state.thumbHeight = 0;
-    state.revealAfterLayout = false;
-    setTrackVisible(state, false);
-    setStyleIfChanged(track.style, 'height', '0px');
-    setStyleIfChanged(thumb.style, 'display', 'none');
-    resetScriptThumbVisual(state);
-    return;
-  }
-  state.hasOverflow = true;
-  setStyleIfChanged(thumb.style, 'display', '');
 
   const containerRect = container.getBoundingClientRect();
   let visibleHeight = clientHeight;
@@ -612,14 +611,10 @@ function updateLayout(state: ScrollbarState): void {
     }
   }
 
-  state.visibleHeight = visibleHeight;
+  let trackTop: number;
   if (isDesktop || isContained) {
     const parentRect = container.parentElement?.getBoundingClientRect();
-    const offsetTop = parentRect
-      ? (containerRect.top - parentRect.top) / getBodyRenderedScale()
-      : 0;
-    setStyleIfChanged(track.style, 'top', `${offsetTop}px`);
-    setStyleIfChanged(track.style, 'height', `${visibleHeight}px`);
+    trackTop = parentRect ? (containerRect.top - parentRect.top) / getBodyRenderedScale() : 0;
   } else {
     // Mobile: track is position:fixed. If an ancestor uses transform (or
     // perspective), it becomes the containing block for the fixed track —
@@ -640,9 +635,37 @@ function updateLayout(state: ScrollbarState): void {
       state.transformBlockResolved = true;
     }
     const ancestorTop = state.transformBlock ? state.transformBlock.getBoundingClientRect().top : 0;
-    setStyleIfChanged(track.style, 'top', `${containerRect.top - ancestorTop}px`);
-    setStyleIfChanged(track.style, 'height', `${visibleHeight}px`);
+    trackTop = containerRect.top - ancestorTop;
   }
+  return { scrollHeight, clientHeight, scrollTop, visibleHeight, trackTop };
+}
+
+/** Writes a measured layout; null hides the bar of content that does not overflow. */
+function applyLayout(state: ScrollbarState, geometry: LayoutGeometry | null): void {
+  const { track, thumb } = state;
+  if (!geometry) {
+    stopFollowingResize(state);
+    cancelScrollTimeline(state);
+    cancelFade(state);
+    state.hasOverflow = false;
+    state.maxScroll = 0;
+    state.maxThumbTop = 0;
+    state.visibleHeight = 0;
+    state.thumbHeight = 0;
+    state.revealAfterLayout = false;
+    setTrackVisible(state, false);
+    setStyleIfChanged(track.style, 'height', '0px');
+    setStyleIfChanged(thumb.style, 'display', 'none');
+    resetScriptThumbVisual(state);
+    return;
+  }
+  state.hasOverflow = true;
+  setStyleIfChanged(thumb.style, 'display', '');
+
+  const { scrollHeight, clientHeight, scrollTop, visibleHeight, trackTop } = geometry;
+  state.visibleHeight = visibleHeight;
+  setStyleIfChanged(track.style, 'top', `${trackTop}px`);
+  setStyleIfChanged(track.style, 'height', `${visibleHeight}px`);
 
   const ratio = visibleHeight / scrollHeight;
   const previousMaxScroll = state.maxScroll;
@@ -796,16 +819,33 @@ function syncObservedChildren(state: ScrollbarState, records: MutationRecord[]):
 }
 
 export function initCustomScrollbar(container: HTMLElement): void {
-  if (_instances.has(container)) return;
+  initCustomScrollbars([container]);
+}
 
+/**
+ * Builds the bars of several containers with one read of the page's layout per
+ * step instead of one per container: each step reads every container before
+ * the next step writes to any.
+ */
+function initCustomScrollbars(candidates: readonly HTMLElement[]): void {
+  const containers = candidates.filter(
+    (container) => container.parentElement && !_instances.has(container),
+  );
   // Track must be a sibling of the container (not inside it, or it scrolls with content).
   // Append to container's parent and ensure parent is positioned.
-  const parent = container.parentElement;
-  if (!parent) return;
+  const staticParents = containers
+    .map((container) => container.parentElement!)
+    .filter((parent) => getComputedStyle(parent).position === 'static');
+  for (const parent of staticParents) parent.style.position = 'relative';
+  const states = containers.map(mountCustomScrollbar);
 
-  const parentPos = getComputedStyle(parent).position;
-  if (parentPos === 'static') parent.style.position = 'relative';
+  const overflows = states.map((state) => hasVisibleOverflow(state.container, state.scrollHeld));
+  states.forEach((state, index) => applyOverflowGutter(state, overflows[index]!));
+  const geometries = states.map((state, index) => (overflows[index] ? measureLayout(state) : null));
+  states.forEach((state, index) => applyLayout(state, geometries[index]!));
+}
 
+function mountCustomScrollbar(container: HTMLElement): ScrollbarState {
   const track = document.createElement('div');
   track.className = 'cscroll-track';
   if (container.hasAttribute('data-custom-scroll-contained')) {
@@ -818,7 +858,7 @@ export function initCustomScrollbar(container: HTMLElement): void {
   thumbVisual.className = 'cscroll-thumb-visual';
   thumb.appendChild(thumbVisual);
   track.appendChild(thumb);
-  parent.appendChild(track);
+  container.parentElement!.appendChild(track);
 
   const state: ScrollbarState = {
     container,
@@ -1236,17 +1276,14 @@ export function initCustomScrollbar(container: HTMLElement): void {
 
   _instances.set(container, state);
   _instancesByTrack.set(track, state);
-
-  updateLayout(state);
+  return state;
 }
 
 /**
  * Auto-initialize custom scrollbars on all elements with [data-custom-scroll]
  */
 export function initAllCustomScrollbars(): void {
-  document.querySelectorAll<HTMLElement>('[data-custom-scroll]').forEach((el) => {
-    initCustomScrollbar(el);
-  });
+  initCustomScrollbars(Array.from(document.querySelectorAll<HTMLElement>('[data-custom-scroll]')));
 }
 
 export function destroyCustomScrollbar(container: HTMLElement): void {

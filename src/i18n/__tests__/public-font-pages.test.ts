@@ -443,7 +443,7 @@ describe('About', () => {
     const splits = koreanEnglishSplits(page(SOURCE).sheets);
     expect([...new Set(splits.map(({ selector }) => selector))].sort()).toEqual(
       Object.keys(PUBLIC_KOREAN_ENGLISH_COPY_RULES)
-        .filter((selector) => !/policy-hero h1|policy-doc h2/u.test(selector))
+        .filter((selector) => !/policy-hero h1|policy-doc h2|status-note/u.test(selector))
         .sort(),
     );
     for (const { selector, rule } of splits) {

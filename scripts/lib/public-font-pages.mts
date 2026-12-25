@@ -280,6 +280,10 @@ export const PUBLIC_KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> 
   ':lang(ko) .lp-chat-bubble:not(.lp-chat-bubble--yt)':
     "About's translated chat bubbles: Korean tracking 0 (the YouTube bubble's Latin title keeps its own)",
   ':lang(ko) .lp-room-count__copy': "About's translated room count line: keep-all",
+  ':lang(ko) .lp-lead': "About's translated intro paragraphs: keep-all",
+  ':lang(ko) .lp-caveat': "About's translated small notes: keep-all",
+  ':lang(ko) .lp-specs dd': "About's translated table values: keep-all",
+  '.status-note__message:lang(ko)': "the operator's Korean notice on the status page: keep-all",
   ':lang(ko) .policy-doc p': 'translated document paragraphs: keep-all',
   ':lang(ko) .policy-doc dd': 'translated document definitions: keep-all',
   ':lang(ko) .policy-hero h1': 'translated document titles: keep-all',

@@ -69,6 +69,13 @@ main {
     -webkit-mask: url('/designsystem/assets/logo-wordmark.svg') center / contain no-repeat;
     mask: url('/designsystem/assets/logo-wordmark.svg') center / contain no-repeat;
   }
+
+  @media (forced-colors: active) {
+    .brand {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
 }
 
 p {

@@ -71,6 +71,12 @@
   white-space: pre-line;
 }
 
+/* The page is English and only this paragraph is Korean, so it says itself
+   that Korean words stay whole. */
+.status-note__message:lang(ko) {
+  word-break: keep-all;
+}
+
 .policy-hero .status-note p.status-note__posted {
   margin-top: 4px;
   color: var(--text-muted);

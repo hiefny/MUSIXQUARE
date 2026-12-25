@@ -8,6 +8,9 @@
  * tablet posture, whose `(any-hover: hover)` is false, must keep hover for
  * its pen or mouse. Press and focus looks stay outside the gate.
  *
+ * It also lets a press show on an iPhone: Safari there matches :active only on
+ * a page that listens for touchstart.
+ *
  * A classic script cannot import the app module, so this is a copy of the
  * hover part of src/ui/hover-pointer.ts:
  * src/ui/__tests__/public-hover-pointer.test.ts holds it to initHoverPointer.
@@ -46,4 +49,5 @@
     },
     { passive: true, capture: true },
   );
+  document.addEventListener('touchstart', () => {}, { passive: true });
 })();

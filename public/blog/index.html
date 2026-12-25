@@ -139,18 +139,14 @@
       display: none !important;
     }
 
-    #soro-blog .soro-blog-card:focus,
-    #soro-blog .soro-blog-card:focus-visible {
-      outline: 0;
-      box-shadow: none;
-    }
-
     :where(html[data-hover-pointer]) #soro-blog .soro-blog-card:hover {
       background: rgba(59, 130, 246, 0.09);
       transform: translateY(-1px);
     }
 
     #soro-blog .soro-blog-card:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
       background: rgba(59, 130, 246, 0.09);
       transform: translateY(-1px);
     }
@@ -332,7 +328,7 @@
     }
 
     #soro-blog .soro-blog-page-button:focus-visible {
-      outline: 2px solid #86b7ff;
+      outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
 

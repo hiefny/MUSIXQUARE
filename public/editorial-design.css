@@ -388,7 +388,6 @@
   color: var(--text-sub);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .tokens .use {

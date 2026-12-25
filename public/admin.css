@@ -2,6 +2,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :root {
@@ -59,6 +60,12 @@ button {
   cursor: pointer;
 }
 
+/* The phone's own tap colour is off above, so a pressed control dims instead.
+   A control's own pressed look wins. */
+:where(a:active, summary:active, button:active:not(:disabled)) {
+  opacity: 0.8;
+}
+
 .admin-shell {
   width: min(1100px, calc(100vw - 48px));
   margin: 0 auto;
@@ -81,6 +88,15 @@ button {
   background: currentColor;
   mask: url('/designsystem/assets/logo-wordmark.svg') center / contain no-repeat;
   -webkit-mask: url('/designsystem/assets/logo-wordmark.svg') center / contain no-repeat;
+}
+
+/* A contrast theme paints backgrounds in its page colour, which would hide a
+   wordmark drawn as a masked background. */
+@media (forced-colors: active) {
+  .admin-wordmark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 .admin-wordmark-small {

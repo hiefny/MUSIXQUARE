@@ -16,6 +16,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -34,6 +35,11 @@ body {
 
 a {
   color: inherit;
+}
+
+/* The phone's own tap colour is off above, so a pressed link dims instead. */
+:where(a:active) {
+  opacity: 0.7;
 }
 
 .policy-header {
@@ -60,6 +66,15 @@ a {
   background: currentColor;
   mask: url("/designsystem/assets/logo-wordmark.svg") center / contain no-repeat;
   -webkit-mask: url("/designsystem/assets/logo-wordmark.svg") center / contain no-repeat;
+}
+
+/* A contrast theme paints backgrounds in its page colour, which would hide a
+   wordmark drawn as a masked background. */
+@media (forced-colors: active) {
+  .policy-wordmark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 .policy-home {

@@ -1185,13 +1185,20 @@ function syncDemoTrackText(): void {
 
 /** The line under the track name: the artist, or the track's download. */
 function syncDemoTrackCredit(): void {
-  let text = `© ${getCurrentDemoTrack().artist}`;
-  if (_demoDownload) {
-    const { percent } = _demoDownload;
-    text = t('transfer.demo_loading_short') + (percent === null ? '' : ` ${percent}%`);
-  }
+  const percent = _demoDownload?.percent ?? null;
+  const text = _demoDownload
+    ? t('transfer.demo_loading_short')
+    : `© ${getCurrentDemoTrack().artist}`;
   document.querySelectorAll<HTMLElement>('.demo-track-artist').forEach((el) => {
-    el.textContent = text;
+    // The line is one row: the words give way, the percentage always shows.
+    const words = document.createElement('span');
+    words.textContent = text;
+    el.replaceChildren(words);
+    if (percent === null) return;
+    const share = document.createElement('span');
+    share.className = 'demo-track-percent';
+    share.textContent = ` ${percent}%`;
+    el.append(share);
   });
 }
 

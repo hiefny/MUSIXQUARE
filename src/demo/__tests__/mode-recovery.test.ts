@@ -378,6 +378,7 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(credit()).toBe(loading);
       progress(FakeXHR.pending[0]!, 430, 1_000);
       expect(credit()).toBe(`${loading} 43%`);
+      expect(document.querySelector('.demo-track-percent')!.textContent).toBe(' 43%');
 
       FakeXHR.pending[0]!.resolveOk();
       await flush();

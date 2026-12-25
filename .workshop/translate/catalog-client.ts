@@ -10,6 +10,8 @@ export interface TranslationCatalog {
   locale: CatalogLanguage;
   languages: CatalogLanguage[];
   entries: Entry[];
+  /** Entry ids whose wording for some counts is written outside the catalog. */
+  separateCountForms: string[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -86,11 +88,18 @@ export async function loadTranslationCatalog(
       !Array.isArray(catalog.entries) ||
       catalog.entries.length === 0 ||
       !catalog.entries.every(isEntry) ||
-      new Set(catalog.entries.map(({ id }) => id)).size !== catalog.entries.length
+      new Set(catalog.entries.map(({ id }) => id)).size !== catalog.entries.length ||
+      !Array.isArray(catalog.separateCountForms) ||
+      !catalog.separateCountForms.every((id) => typeof id === 'string')
     ) {
       throw new Error('Invalid translation catalog.');
     }
-    return { locale: catalog.locale, languages: catalog.languages, entries: catalog.entries };
+    return {
+      locale: catalog.locale,
+      languages: catalog.languages,
+      entries: catalog.entries,
+      separateCountForms: catalog.separateCountForms,
+    };
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener('abort', abort);

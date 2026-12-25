@@ -321,7 +321,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
           replaceIn(
             sources,
             'src/player/video.ts',
-            "wrapper.toggleAttribute('inert', parked);",
+            "element.toggleAttribute('inert', inert);",
             'void parked;',
           );
         }),
@@ -2482,8 +2482,8 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
             replaceIn(
               sources,
               player,
-              '    if (state === 1 || midSync) {\n',
-              '    if (state === 1 || midSync || (isYouTubeStartSyncOwned() && proYouTubeAuthorityOwnsHardMute())) {\n',
+              '    if (isYouTubeRoomPlaying(state) || midSync) {\n',
+              '    if (isYouTubeRoomPlaying(state) || midSync || (isYouTubeStartSyncOwned() && proYouTubeAuthorityOwnsHardMute())) {\n',
             ),
           ),
         );
@@ -2538,12 +2538,6 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
         // Another ledger query in place of the allowed one.
         const swapped = findingsOf(
           withSources((sources) => {
-            replaceIn(
-              sources,
-              player,
-              ' registerYouTubeStartClaim } from',
-              ' isYouTubeStartTimelineHeld, registerYouTubeStartClaim } from',
-            );
             replaceIn(sources, player, midSyncOwned, '      isYouTubeStartTimelineHeld() ||\n');
           }),
         );

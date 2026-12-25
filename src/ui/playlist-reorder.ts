@@ -1174,6 +1174,7 @@ export function createPlaylistReorderController(
   }
 
   function onKeyDown(event: KeyboardEvent): void {
+    if (event.defaultPrevented) return;
     const target = asElement(event.target);
     const handle = target?.closest<HTMLElement>(HANDLE_SELECTOR);
     if (!handle || !list.contains(handle)) return;

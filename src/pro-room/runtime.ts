@@ -52,6 +52,11 @@ import {
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
 import {
+  claimTrackLoadFailureNotice,
+  forgetTrackLoadFailureNotice,
+  isTrackLoadFailureNoticed,
+} from '../player/track-load-notice.ts';
+import {
   isAudioDecodeAdmissionError,
   reserveEncodedReceiveMemoryWithinBudget,
 } from '../player/decode-admission.ts';
@@ -1119,6 +1124,32 @@ function reportPlaylistError(error: unknown): void {
   bus.emit('ui:show-toast', message);
 }
 
+/** A change the room answers sooner than this shows no wait, so nothing flashes. */
+const PLAYLIST_CHANGE_WAIT_DELAY_MS = 600;
+let playlistChangeWaitSequence = 0;
+
+/**
+ * Switching playlists and copying or moving tracks close their window before
+ * the room answers, so a slow answer shows the header loader meanwhile. The
+ * request's own deadline bounds the wait.
+ */
+function showPlaylistChangeWait<T>(change: Promise<T>): Promise<T> {
+  const id = `pro-room-playlist-change-${++playlistChangeWaitSequence}`;
+  let shown = false;
+  setManagedTimer(
+    id,
+    () => {
+      shown = true;
+      showLoader(true, t('pro.playlist_changing'), id);
+    },
+    PLAYLIST_CHANGE_WAIT_DELAY_MS,
+  );
+  return change.finally(() => {
+    clearManagedTimer(id);
+    if (shown) showLoader(false, undefined, id);
+  });
+}
+
 function ensureForegroundDownloadLoader(owner: PendingFileDownload): void {
   if (owner.loaderId !== null) return;
   owner.loaderId = openTransferLoader('download', t('pro.downloading'));
@@ -1236,6 +1267,7 @@ function startProRoomFileDownload(
         next[index] = { ...next[index]!, file };
         setState('playlist.items', next);
         published = true;
+        if (isTrackLoadFailureNoticed(queueItemId)) forgetTrackLoadFailureNotice();
         return file;
       } finally {
         receiveReservation?.release();
@@ -1251,7 +1283,13 @@ function startProRoomFileDownload(
         }
         return null;
       }
-      if (getState('playlist.currentQueueItemId') === queueItemId) reportPlaylistError(error);
+      log.warn('[PRO] Track download failed', error);
+      if (
+        getState('playlist.currentQueueItemId') === queueItemId &&
+        claimTrackLoadFailureNotice(queueItemId)
+      ) {
+        bus.emit('ui:show-toast', t('pro.track_load_failed'));
+      }
       throw error;
     })
     .finally(() => {
@@ -1658,7 +1696,11 @@ function installMediaHooks(
           },
           { signal },
         )
-        .catch(reportCurrentPlaylistError(signal));
+        .catch((error: unknown) => {
+          // The app fills in titles by itself. Nobody asked for this write, so
+          // its failure must not cover the message of what the person did.
+          log.warn('[PRO] Track details were not saved', error);
+        });
       return true;
     },
     removeTracks(queueItemIds) {
@@ -1670,7 +1712,9 @@ function installMediaHooks(
     switchPlaylist(slot) {
       const signal = captureMutationSignal();
       if (!signal || getState('playlist.slots') === null || !isPlaylistSlot(slot)) return false;
-      void manager.switchPlaylist(slot, { signal }).catch(reportCurrentPlaylistError(signal));
+      void showPlaylistChangeWait(manager.switchPlaylist(slot, { signal })).catch(
+        reportCurrentPlaylistError(signal),
+      );
       return true;
     },
     transferTracks(queueItemIds, targetSlots, mode, onDone) {
@@ -1685,8 +1729,9 @@ function installMediaHooks(
       ) {
         return false;
       }
-      void manager
-        .transferTracks(queueItemIds, targetSlots, mode, { signal })
+      void showPlaylistChangeWait(
+        manager.transferTracks(queueItemIds, targetSlots, mode, { signal }),
+      )
         .then(() => {
           if (!signal.aborted) onDone?.();
         })
@@ -2944,6 +2989,7 @@ const playbackController = new ProRoomPlaybackController({
   executePlaybackCommand: (input, signal) => api.executePlaybackCommand(input, signal),
   recoverTerminalSession: (error) => recoverTerminalSession(error),
   reportPlaybackCommandLimit: () => bus.emit('ui:show-toast', t('pro.room_state_limit')),
+  reportPlaybackCommandUnreachable: () => bus.emit('ui:show-toast', t('pro.connect_failed')),
   holdsCheckpointReapply: () => holdsCheckpointReapply(),
 });
 
@@ -3293,6 +3339,11 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     }
     return;
   }
+  // The room can no longer pause this device, and a notice below can stay open
+  // for long. Stop only now, after teardown, so the stop is this tab's own and
+  // not a playback change of the room.
+  bus.emit('system-audio:force-stop');
+  bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
   const endReason = error.sessionEndReason;
   if (typeof window !== 'undefined' && isProRoomRemovalReason(endReason)) {
     // Removed by the owner/an administrator or by a sibling device. Never
@@ -3355,7 +3406,6 @@ function refreshHeartbeatAdjunctState(
   }
   void playbackController.restorePersistedPlayback(snapshot, playbackIsCurrent).catch((error) => {
     log.warn('[PRO] Server playback reconciliation failed', error);
-    bus.emit('ui:show-toast', t('pro.resume_tap'));
   });
 }
 
@@ -4566,7 +4616,6 @@ async function finalizeOpenedRoom(
   if (!pendingTransition) {
     void playbackController.restorePersistedPlayback(snapshot).catch((error) => {
       log.warn('[PRO] Persistent playback restore failed', error);
-      bus.emit('ui:show-toast', t('pro.resume_tap'));
     });
   }
   return snapshot;

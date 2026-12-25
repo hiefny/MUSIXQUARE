@@ -25,10 +25,18 @@ export function hasAppUseRecord(): boolean {
   return storageGet(APP_USED_KEY) === '1';
 }
 
+/**
+ * Whether a new host is offered the demo after Start. Start records app use, so
+ * a caller asking later passes the answer from before it.
+ */
+export function isDemoPromptDue(appUsedBefore = hasAppUseRecord()): boolean {
+  return !appUsedBefore && !hasSeenDemoPrompt() && !/^\/\d{6}\/?$/.test(window.location.pathname);
+}
+
 export function markDemoPromptSeen(): void {
   storageSet(DEMO_PROMPT_SEEN_KEY, '1');
 }
 
-export function hasSeenDemoPrompt(): boolean {
+function hasSeenDemoPrompt(): boolean {
   return storageGet(DEMO_PROMPT_SEEN_KEY) === '1';
 }

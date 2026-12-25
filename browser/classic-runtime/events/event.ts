@@ -37,6 +37,7 @@
   }
 
   type CampaignNotice = readonly [title: string, message: string, retryable: boolean];
+  type TextParts = readonly (string | Node)[];
 
   function reportUnexpectedAsyncFailure(error: unknown): void {
     console.error('[event] Unexpected asynchronous action failure.', error);
@@ -104,6 +105,7 @@
   const ACCOUNT_PULSE_ID_MAX_LENGTH = 160;
   const REQUEST_TIMEOUT_MS = 15000;
   const RESPONSE_MAX_BYTES = 64 * 1024;
+  const CONTACT_EMAIL = 'contact@musixquare.com';
   const ROOM_CODE_PATTERN = /^0\d{5}$/;
 
   const steps = Array.from(document.querySelectorAll<HTMLElement>('.step'));
@@ -115,11 +117,16 @@
   const loginDescription = requiredElement('login-description');
   const loginMessage = requiredElement('login-message');
   const redeemCode = requiredInput('redeem-code');
+  const viewport = document.querySelector('meta[name="viewport"]');
+  const viewportContent = viewport?.getAttribute('content') ?? '';
   const redeemMessage = requiredElement('redeem-message');
   const redeemSubmit = requiredButton('redeem-submit');
+  const usedTitle = requiredElement('used-title');
+  const usedMessage = requiredElement('used-message');
   const noticeTitle = requiredElement('notice-title');
   const noticeMessage = requiredElement('notice-message');
-  const noticeActions = requiredElement('notice-actions');
+  const noticeSignIn = requiredButton('notice-sign-in');
+  const noticeOpenApp = requiredElement('notice-open-app');
   const noticeRetry = requiredButton('notice-retry');
   const nicknameDialog = requiredDialog('nickname-dialog');
   const nicknameForm = requiredForm('nickname-form');
@@ -139,6 +146,8 @@
   let currentRoomGeneration: number | null = null;
   let roomSetupRequired = false;
   let needsProfile = false;
+  // A signed-out visitor of a stopped campaign asked to sign in for a room they already have.
+  let roomSignInRequested = false;
   let currentAccountScope: string | null = null;
   let accountGeneration = 0;
   let viewGeneration = 0;
@@ -152,6 +161,7 @@
   let sessionGeneration = 0;
   let sessionMutationRevision = 0;
   let toastTimer = 0;
+  let toastLift = 0;
   let authChannel: BroadcastChannel | null = null;
   const accountClientId = createClientId();
 
@@ -209,8 +219,31 @@
     }
   }
 
+  /** Scrolls the step only when the element sits below its visible part. */
+  function revealInStep(element: HTMLElement): void {
+    const scroller = element.closest('.step-scroll');
+    if (!scroller) return;
+    const hidden = element.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+    if (hidden > 0) scroller.scrollTop += Math.ceil(hidden);
+  }
+
+  /**
+   * Tells the stylesheet how much room the buttons of this step take below the toast.
+   * A toast that already shows only makes way for taller buttons. Shorter ones leave it in place.
+   */
+  function placeToast(isNew: boolean): void {
+    const actions = document.querySelector<HTMLElement>('.step.is-active .step-actions');
+    // The step that only loads has no buttons, and the next step is on its way.
+    if (!actions) return;
+    const height = actions.offsetHeight;
+    if (!isNew && height <= toastLift) return;
+    toastLift = height;
+    toast.style.setProperty('--step-actions-height', height + 'px');
+  }
+
   function showToast(message: string): void {
     window.clearTimeout(toastTimer);
+    placeToast(true);
     toast.textContent = message;
     toast.classList.add('is-visible');
     toastTimer = window.setTimeout(function () {
@@ -220,11 +253,7 @@
 
   function setView(view: string, focus?: boolean): void {
     const generation = ++viewGeneration;
-    if (view !== 'redeem' && redeemIntent) {
-      redeemIntent = null;
-      redeemCode.disabled = false;
-      setBusy(redeemSubmit, false, '확인하는 중', '확인하기');
-    }
+    if (view !== 'redeem' && redeemIntent) releaseRedeemForm();
     if (view !== 'success') {
       setupIntent = null;
       setBusy(openRoomButton, false, '불러오는 중', '방 설정 시작하기');
@@ -240,6 +269,7 @@
         // aria-hidden and pointer-events remain the compatibility fallback.
       }
     });
+    placeToast(false);
     if (focus === false) return;
     window.requestAnimationFrame(function () {
       if (generation !== viewGeneration || nicknameDialog.open) return;
@@ -401,36 +431,65 @@
   }
 
   function campaignNotice(status: string): CampaignNotice {
-    if (status === 'scheduled' || status === 'pending' || status === 'draft') {
+    if (status === 'scheduled' || status === 'draft') {
       return ['이벤트가 아직 시작되지 않았어요', '이벤트가 시작된 뒤 다시 방문해 주세요.', false];
     }
-    if (status === 'ended' || status === 'closed' || status === 'revoked') {
+    if (status === 'ended' || status === 'revoked') {
       return ['이 이벤트는 종료되었어요', '참여해 주셔서 감사합니다.', false];
-    }
-    if (status === 'exhausted' || status === 'sold_out') {
-      return ['준비된 PRO 방이 모두 지급되었어요', '다음 이벤트를 기다려 주세요.', false];
     }
     return ['이벤트를 잠시 이용할 수 없어요', '잠시 후 다시 시도해 주세요.', true];
   }
 
-  function showNotice(title: string, message: string, retryable: boolean): void {
+  function showNotice(
+    title: string,
+    message: string | TextParts,
+    retryable: boolean,
+    offersSignIn = false,
+  ): void {
     noticeTitle.textContent = title;
-    noticeMessage.textContent = message;
-    noticeActions.hidden = !retryable;
+    noticeMessage.replaceChildren(...(typeof message === 'string' ? [message] : message));
+    noticeSignIn.hidden = !offersSignIn;
+    noticeOpenApp.hidden = retryable;
+    noticeRetry.hidden = !retryable;
     setView('notice');
+  }
+
+  function contactParts(): TextParts {
+    const contact = document.createElement('a');
+    contact.href = 'mailto:' + CONTACT_EMAIL;
+    contact.textContent = CONTACT_EMAIL;
+    return ['도움이 필요하면 ', contact, '으로 문의해 주세요.'];
+  }
+
+  function showUnavailableRoomNotice(): void {
+    showNotice('이 PRO 방을 사용할 수 없어요', contactParts(), false);
+  }
+
+  function showSessionError(error: ApiError): void {
+    if (error.code === 'CAMPAIGN_NOT_FOUND' || error.code === 'INVALID_CAMPAIGN_PATH') {
+      showNotice('이벤트를 찾을 수 없어요', '받은 주소가 맞는지 확인해 주세요.', false);
+    } else if (error.status === 429) {
+      showNotice('지금 요청이 많아요', '1분쯤 뒤에 다시 시도해 주세요.', true);
+    } else {
+      // Status 0 means no answer arrived; anything else is the server's own trouble.
+      showNotice(
+        '이벤트를 불러오지 못했어요',
+        error.status === 0 ? '연결을 확인한 뒤 다시 시도해 주세요.' : '잠시 후 다시 시도해 주세요.',
+        true,
+      );
+    }
   }
 
   function renderLogin(profileIncomplete: boolean): void {
     needsProfile = profileIncomplete;
-    loginMessage.textContent = '';
+    accountAction.classList.toggle('is-nickname', profileIncomplete);
     if (profileIncomplete) {
       loginDescription.textContent = '이벤트에 참여하려면 닉네임 설정을 마쳐 주세요.';
       accountActionLabel.textContent = '닉네임 설정하기';
-      accountAction.classList.remove('is-auth-pending');
-      accountAction.removeAttribute('aria-busy');
-      accountAction.disabled = false;
     } else {
-      loginDescription.textContent = '이벤트에 참여하시려면 먼저 로그인해 주세요.';
+      loginDescription.textContent = roomSignInRequested
+        ? '방을 받은 계정으로 로그인해 주세요.'
+        : '이벤트에 참여하시려면 먼저 로그인해 주세요.';
       accountActionLabel.textContent = 'Google로 계속하기';
     }
     setView('login');
@@ -453,31 +512,31 @@
     openRoomButton.textContent = roomSetupRequired ? '방 설정 시작하기' : 'MUSIXQUARE로 이동';
 
     if (roomSetupRequired) {
-      replaceGuideRow(0, [createStrong('방 설정 시작하기'), '를 눌러요.']);
-      replaceGuideRow(1, ['MUSIXQUARE에서 ', createStrong('시작하기'), '를 선택해요.']);
-      replaceGuideRow(2, [createStrong('방 암호'), '를 설정하고 사용을 시작해요.']);
-      replaceGuideRow(3, ['이후에는 ', successRoomGuide, '으로 입장해요.']);
-    } else {
-      replaceGuideRow(0, [createStrong('MUSIXQUARE로 이동'), '해요.']);
-      replaceGuideRow(1, [createStrong('방 참여하기'), '를 선택해요.']);
-      replaceGuideRow(2, [
-        successRoomGuide,
-        '을 입력하고 ',
-        createStrong('시작하기'),
-        '를 눌러요.',
+      renderGuide([
+        [createStrong('방 설정 시작하기'), '를 눌러요.'],
+        ['MUSIXQUARE에서 ', createStrong('시작하기'), '를 선택해요.'],
+        ['계정을 확인하고 ', createStrong('등록'), '을 누르면 바로 시작해요.'],
+        ['이후에는 ', successRoomGuide, '번 방으로 입장해요.'],
+        ['방 암호는 원하면 나중에 ', createStrong('연결'), ' 탭에서 켤 수 있어요.'],
       ]);
-      replaceGuideRow(3, [createStrong('방 암호'), '로 입장해요.']);
+    } else {
+      // The button opens the room's own address, which asks for no number.
+      renderGuide([
+        [createStrong('MUSIXQUARE로 이동'), '해요.'],
+        [createStrong('시작하기'), '를 눌러 입장해요.'],
+      ]);
     }
     setView('success');
   }
 
-  function replaceGuideRow(index: number, parts: readonly (string | Node)[]): void {
-    const item = setupGuide.children[index];
-    const row = item && item.querySelector('span');
-    if (!row) return;
-    row.replaceChildren(
-      ...parts.map(function (part) {
-        return typeof part === 'string' ? document.createTextNode(part) : part;
+  function renderGuide(rows: readonly TextParts[]): void {
+    setupGuide.replaceChildren(
+      ...rows.map(function (parts) {
+        const item = document.createElement('li');
+        const row = document.createElement('span');
+        row.append(...parts);
+        item.append(row);
+        return item;
       }),
     );
   }
@@ -513,23 +572,32 @@
         profilePromptOffered = false;
       }
       renderCampaignTitle(session.campaignTitle);
+      // The login message stays until the next attempt or a finished sign-in.
+      if (session.authenticated) loginMessage.textContent = '';
+      if (session.authenticated || session.campaignStatus === 'active') roomSignInRequested = false;
       if (session.authenticated && session.profileComplete && session.redemption) {
         needsProfile = false;
         profilePromptOffered = false;
         if (session.redemption.status === 'orphaned' || session.redemption.status === 'revoked') {
-          showNotice(
-            '이 PRO 방을 사용할 수 없어요',
-            '도움이 필요하면 MUSIXQUARE 운영자에게 문의해 주세요.',
-            false,
-          );
+          showUnavailableRoomNotice();
           return;
         }
         renderSuccess(session.redemption);
         return;
       }
       if (session.campaignStatus !== 'active') {
+        if (roomSignInRequested) {
+          renderLogin(false);
+          return;
+        }
         const notice = campaignNotice(session.campaignStatus);
-        showNotice(notice[0], notice[1], notice[2]);
+        // The server tells only a signed-in account about its room, and nobody
+        // has one before the campaign starts.
+        const mayHaveRoom =
+          !session.authenticated &&
+          session.campaignStatus !== 'scheduled' &&
+          session.campaignStatus !== 'draft';
+        showNotice(notice[0], notice[1], notice[2], mayHaveRoom);
         return;
       }
       if (!session.authenticated) {
@@ -548,25 +616,23 @@
       needsProfile = false;
       profilePromptOffered = false;
       setView('redeem');
-    } catch (_error) {
+    } catch (error) {
       if (generation !== sessionGeneration) return;
       if (mutationRevision !== sessionMutationRevision) {
         await loadSession({ keepView: true });
         return;
       }
-      showNotice('이벤트를 불러오지 못했어요', '연결을 확인한 뒤 다시 시도해 주세요.', true);
+      showSessionError(isApiError(error) ? error : makeApiError('INVALID_RESPONSE', 502));
     }
   }
 
   function resetAccountAction() {
     if (authPopup) {
-      accountAction.disabled = true;
-      accountAction.setAttribute('aria-busy', 'true');
+      // The button stays pressable: a press brings the login window forward.
       accountActionLabel.textContent = '로그인 창을 확인해 주세요';
       return;
     }
     accountAction.disabled = false;
-    accountAction.removeAttribute('aria-busy');
     accountActionLabel.textContent = needsProfile ? '닉네임 설정하기' : 'Google로 계속하기';
   }
 
@@ -631,16 +697,28 @@
           ? '로그인이 취소됐어요.'
           : '로그인하지 못했어요. 다시 시도해 주세요.';
     }
+    // The window is done: a press must not open another one before the session
+    // read below has answered and released the button.
+    if (authPopup) accountAction.disabled = true;
     authPopup = null;
     stopAuthPopupMonitor();
     refreshAfterAuthSignal().catch(reportUnexpectedAsyncFailure);
   }
 
+  function focusOpenAuthPopup(): boolean {
+    if (!authPopup) return false;
+    try {
+      if (authPopup.closed) return false;
+      authPopup.focus();
+    } catch (_error) {
+      // The provider may own a window that cannot be read or focused; it is still open.
+    }
+    return true;
+  }
+
   function openGoogleLogin(): void {
+    if (focusOpenAuthPopup()) return;
     loginMessage.textContent = '';
-    accountAction.disabled = true;
-    accountAction.setAttribute('aria-busy', 'true');
-    accountActionLabel.textContent = '로그인 창을 확인해 주세요';
 
     const completionPath =
       '/account-complete.html?accountClient=' + encodeURIComponent(accountClientId);
@@ -677,7 +755,36 @@
       resetAccountAction();
       return;
     }
+    resetAccountAction();
     monitorAuthPopup(popup);
+  }
+
+  function showNicknameDialog(): void {
+    try {
+      nicknameDialog.showModal();
+    } catch (_error) {
+      nicknameDialog.setAttribute('open', '');
+    }
+    fitNicknameDialog();
+  }
+
+  /**
+   * Centre the open dialog in the part of the page the soft keyboard leaves,
+   * so its buttons stay in reach while the nickname is typed. A page the
+   * visitor has zoomed keeps the plain centre.
+   */
+  function fitNicknameDialog(): void {
+    const viewport = window.visualViewport;
+    if (!viewport || !nicknameDialog.open) return;
+    const zoomed = viewport.scale > 1.01;
+    const top = zoomed ? 0 : Math.max(0, Math.round(viewport.offsetTop));
+    const bottom = zoomed ? 0 : Math.max(0, Math.round(window.innerHeight - viewport.height) - top);
+    nicknameDialog.style.setProperty('--view-top', `${top}px`);
+    nicknameDialog.style.setProperty('--view-bottom', `${bottom}px`);
+    nicknameDialog.classList.toggle('is-keyboard-open', top + bottom > 0);
+    if (nicknameDialog.scrollHeight > nicknameDialog.clientHeight + 1) {
+      nicknameInput.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   function openNicknameDialog(): void {
@@ -687,24 +794,25 @@
     nicknameMessage.textContent = '12자 이내로 입력해 주세요.';
     nicknameMessage.classList.remove('is-error');
     nicknameInput.setAttribute('aria-invalid', 'false');
-    try {
-      nicknameDialog.showModal();
-    } catch (_error) {
-      nicknameDialog.setAttribute('open', '');
-    }
+    showNicknameDialog();
     window.requestAnimationFrame(function () {
       if (nicknameIntent !== intent || !nicknameDialog.open) return;
       safeFocus(nicknameInput);
     });
   }
 
+  function releaseNicknameForm(): void {
+    if (nicknameIntent) nicknameIntent.pending = false;
+    nicknameInput.disabled = false;
+    setBusy(nicknameSubmit, false, '저장하는 중', '확인');
+    nicknameCancel.disabled = false;
+  }
+
   function closeNicknameDialog(): void {
     nicknameIntent = null;
     if (nicknameDialog.open) nicknameDialog.close();
     nicknameInput.value = '';
-    nicknameInput.disabled = false;
-    setBusy(nicknameSubmit, false, '저장하는 중', '확인');
-    nicknameCancel.disabled = false;
+    releaseNicknameForm();
   }
 
   function nicknameValidationMessage(value: string): string {
@@ -718,6 +826,8 @@
   }
 
   function showNicknameError(message: string): void {
+    // A disabled field cannot take the focus.
+    releaseNicknameForm();
     nicknameMessage.textContent = message;
     nicknameMessage.classList.add('is-error');
     nicknameInput.setAttribute('aria-invalid', 'true');
@@ -729,8 +839,7 @@
     const intent = nicknameIntent;
     if (!intent || intent.pending || !nicknameDialog.open || intent.scope !== currentAccountScope)
       return;
-    const isCurrent = () =>
-      nicknameIntent === intent && currentAccountScope === intent.scope && nicknameDialog.open;
+    const isCurrent = () => nicknameIntent === intent && currentAccountScope === intent.scope;
     const nickname = nicknameInput.value.normalize('NFC');
     const validationMessage = nicknameValidationMessage(nickname);
     if (validationMessage) {
@@ -774,28 +883,66 @@
         showNicknameError('닉네임을 설정하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     } finally {
-      if (isCurrent()) {
-        intent.pending = false;
-        nicknameInput.disabled = false;
-        setBusy(nicknameSubmit, false, '저장하는 중', '확인');
-        nicknameCancel.disabled = false;
-      }
+      if (isCurrent()) releaseNicknameForm();
     }
   }
 
-  function resetRedeemForm(): void {
+  function normalizeRedeemCode(value: string): string {
+    return value.toUpperCase().replace(/\s+/g, '');
+  }
+
+  /** Rewrites the typed code and keeps the caret where the person is typing. */
+  function normalizeRedeemInput(): void {
+    const typed = redeemCode.value;
+    const normalized = normalizeRedeemCode(typed);
+    if (normalized === typed) return;
+    const caretAfter = (position: number | null) =>
+      normalizeRedeemCode(typed.slice(0, position ?? typed.length)).length;
+    const start = caretAfter(redeemCode.selectionStart);
+    const end = caretAfter(redeemCode.selectionEnd);
+    // Writing the value moves the caret to the end.
+    redeemCode.value = normalized;
+    redeemCode.setSelectionRange(start, end);
+  }
+
+  /**
+   * iOS zooms the page into a focused field whose text is smaller than 16px and
+   * stays zoomed. The code needs smaller text to fit a phone, so the zoom is
+   * held only for this field: browsers inside other apps obey the limit for
+   * pinch zoom too. Only iOS engines know this property.
+   */
+  function holdFieldZoom(held: boolean): void {
+    if (typeof CSS === 'undefined' || !CSS.supports('-webkit-touch-callout', 'none')) return;
+    viewport?.setAttribute('content', viewportContent + (held ? ', maximum-scale=1' : ''));
+  }
+
+  function releaseRedeemForm(): void {
     redeemIntent = null;
-    redeemCode.value = '';
     redeemCode.disabled = false;
-    redeemCode.setAttribute('aria-invalid', 'false');
-    redeemMessage.textContent = '';
     setBusy(redeemSubmit, false, '확인하는 중', '확인하기');
   }
 
+  function resetRedeemForm(): void {
+    releaseRedeemForm();
+    redeemCode.value = '';
+    redeemCode.setAttribute('aria-invalid', 'false');
+    redeemMessage.textContent = '';
+  }
+
   function showRedeemError(message: string): void {
+    // A disabled field cannot take the focus.
+    releaseRedeemForm();
     redeemCode.setAttribute('aria-invalid', 'true');
     redeemMessage.textContent = message;
     safeFocus(redeemCode);
+    revealInStep(redeemMessage);
+  }
+
+  function showRefusedCode(title: string, message: string | TextParts): void {
+    resetRedeemForm();
+    usedTitle.textContent = title;
+    usedMessage.replaceChildren(...(typeof message === 'string' ? [message] : message));
+    setView('used');
   }
 
   async function submitRedeem(event: Event): Promise<void> {
@@ -807,7 +954,7 @@
     ) {
       return;
     }
-    const code = redeemCode.value.trim().toUpperCase().replace(/\s+/g, '');
+    const code = normalizeRedeemCode(redeemCode.value);
     if (!code) {
       showRedeemError('리딤 코드를 입력해 주세요.');
       return;
@@ -823,6 +970,8 @@
       document.documentElement.dataset.view === 'redeem';
     redeemCode.value = code;
     redeemCode.disabled = true;
+    // A disabled field can lose the focus without a blur event.
+    holdFieldZoom(false);
     setBusy(redeemSubmit, true, '확인하는 중', '확인하기');
     redeemCode.setAttribute('aria-invalid', 'false');
     redeemMessage.textContent = '';
@@ -860,18 +1009,24 @@
       if (!isCurrent()) return;
       const apiError = isApiError(error) ? error : makeApiError('NETWORK_ERROR', 0);
       if (apiError.code === 'REDEEM_CODE_USED') {
-        resetRedeemForm();
-        setView('used');
+        showRefusedCode(
+          '아쉽게도 이미 사용된 코드예요',
+          '다른 리딤 코드가 있다면 다시 입력해 주세요.',
+        );
+        return;
+      }
+      if (apiError.code === 'REDEEM_CODE_REVOKED') {
+        showRefusedCode('더 이상 사용할 수 없는 코드예요', [
+          '취소된 코드예요. ',
+          ...contactParts(),
+        ]);
         return;
       }
       if (apiError.code === 'ACCOUNT_SESSION_CHANGED') {
         resetRedeemForm();
         showToast('로그인 상태를 다시 확인해 주세요');
         await loadSession();
-      } else if (
-        apiError.code === 'INVALID_REDEEM_CODE' ||
-        apiError.code === 'REDEEM_CODE_INVALID'
-      ) {
+      } else if (apiError.code === 'REDEEM_CODE_INVALID') {
         showRedeemError('리딤 코드를 확인해 주세요.');
       } else if (apiError.code === 'ACCOUNT_SESSION_REQUIRED' || apiError.status === 401) {
         resetRedeemForm();
@@ -883,13 +1038,6 @@
         profilePromptOffered = true;
         renderLogin(true);
         openNicknameDialog();
-      } else if (apiError.code === 'ACCOUNT_CAMPAIGN_LIMIT_REACHED') {
-        resetRedeemForm();
-        showNotice(
-          '이미 이 이벤트의 PRO 방을 받았어요',
-          '이번 이벤트에서는 계정당 하나의 방을 받을 수 있어요.',
-          false,
-        );
       } else if (apiError.code === 'ACCOUNT_PRO_ROOM_LIMIT_REACHED') {
         resetRedeemForm();
         showNotice(
@@ -900,18 +1048,18 @@
       } else if (apiError.code === 'CAMPAIGN_NOT_ACTIVE') {
         resetRedeemForm();
         loadSession().catch(reportUnexpectedAsyncFailure);
-      } else if (apiError.code === 'PRO_GRANT_UNAVAILABLE') {
+      } else if (apiError.code === 'PRO_GRANT_UNAVAILABLE' && apiError.status === 409) {
+        // The room this account got earlier was withdrawn. The same code with
+        // 503 is a passing server fault, which keeps the code for another try.
         resetRedeemForm();
-        showNotice('준비된 PRO 방이 모두 지급되었어요', '다음 이벤트를 기다려 주세요.', false);
+        showUnavailableRoomNotice();
+      } else if (apiError.status === 429) {
+        showRedeemError('지금 요청이 많아요. 1분쯤 뒤에 다시 시도해 주세요.');
       } else {
         showRedeemError('연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.');
       }
     } finally {
-      if (isCurrent()) {
-        redeemIntent = null;
-        redeemCode.disabled = false;
-        setBusy(redeemSubmit, false, '확인하는 중', '확인하기');
-      }
+      if (isCurrent()) releaseRedeemForm();
     }
   }
 
@@ -955,14 +1103,10 @@
     }
     if (!payload.setupRequired) return '/' + expectedRoomCode;
 
+    // The link was made for this request. The server checks its age when it is
+    // used; the clock of this device may be wrong.
     const target = safeRoomTarget(payload.activationUrl, expectedRoomCode);
-    const expiresAt =
-      typeof payload.expiresAt === 'number' && Number.isSafeInteger(payload.expiresAt)
-        ? payload.expiresAt
-        : 0;
-    if (!target || !expiresAt || expiresAt <= Date.now()) {
-      throw makeApiError('INVALID_RESPONSE', 502);
-    }
+    if (!target) throw makeApiError('INVALID_RESPONSE', 502);
     return target;
   }
 
@@ -971,15 +1115,31 @@
     else openGoogleLogin();
   });
 
-  redeemCode.addEventListener('input', function () {
-    const normalized = redeemCode.value.toUpperCase().replace(/\s+/g, '');
-    if (normalized !== redeemCode.value) redeemCode.value = normalized;
+  redeemCode.addEventListener('input', function (event) {
+    // Rewriting the text while an input method composes it would break it up.
+    if (!(event as InputEvent).isComposing) normalizeRedeemInput();
     redeemCode.setAttribute('aria-invalid', 'false');
     redeemMessage.textContent = '';
   });
+  redeemCode.addEventListener('compositionend', normalizeRedeemInput);
+  // iOS may read the limit before the focus event, so a touch sets it already.
+  redeemCode.addEventListener('pointerdown', function () {
+    if (!redeemCode.disabled) holdFieldZoom(true);
+  });
+  redeemCode.addEventListener('pointercancel', function () {
+    if (document.activeElement !== redeemCode) holdFieldZoom(false);
+  });
+  redeemCode.addEventListener('focus', function () {
+    holdFieldZoom(true);
+  });
+  redeemCode.addEventListener('blur', function () {
+    holdFieldZoom(false);
+  });
   addAsyncEventListener(redeemSubmit, 'click', submitRedeem);
   redeemCode.addEventListener('keydown', function (event) {
-    if (event.key !== 'Enter' || event.isComposing) return;
+    // Safari sends the Enter that confirms composed text after the composition
+    // has ended, marked only by keyCode 229.
+    if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     submitRedeem(event).catch(reportUnexpectedAsyncFailure);
   });
@@ -987,6 +1147,11 @@
   tryAnotherButton.addEventListener('click', function () {
     resetRedeemForm();
     setView('redeem');
+  });
+
+  noticeSignIn.addEventListener('click', function () {
+    roomSignInRequested = true;
+    renderLogin(false);
   });
 
   noticeRetry.addEventListener('click', function () {
@@ -998,9 +1163,19 @@
     closeNicknameDialog();
     safeFocus(accountAction);
   });
-  nicknameDialog.addEventListener('close', function () {
-    if (!nicknameDialog.open) closeNicknameDialog();
+  // Escape and the Android back button wait for a running save like Cancel does.
+  nicknameDialog.addEventListener('cancel', function (event) {
+    if (nicknameIntent && nicknameIntent.pending) event.preventDefault();
   });
+  nicknameDialog.addEventListener('close', function () {
+    if (nicknameDialog.open) return;
+    // A repeated Escape closes the dialog without asking, so bring it back
+    // until the save settles.
+    if (nicknameIntent && nicknameIntent.pending) showNicknameDialog();
+    else closeNicknameDialog();
+  });
+  window.visualViewport?.addEventListener('resize', fitNicknameDialog);
+  window.visualViewport?.addEventListener('scroll', fitNicknameDialog);
   nicknameInput.addEventListener('input', function () {
     nicknameInput.setAttribute('aria-invalid', 'false');
     nicknameMessage.textContent = '12자 이내로 입력해 주세요.';
@@ -1017,9 +1192,9 @@
       document.documentElement.dataset.view === 'success';
     try {
       await copyText(roomCode);
-      if (isCurrent()) showToast(roomCode + '을 복사했어요');
+      if (isCurrent()) showToast('방 번호를 복사했어요');
     } catch (_error) {
-      if (isCurrent()) showToast('방 번호는 ' + roomCode + '이에요');
+      if (isCurrent()) showToast('방 번호는 ' + roomCode + '번이에요');
     }
   });
 
@@ -1062,6 +1237,8 @@
         await loadSession();
       } else if (apiError.code === 'ACCOUNT_PROFILE_REQUIRED') {
         await loadSession();
+      } else if (apiError.status === 429) {
+        showToast('지금 요청이 많아요\n1분쯤 뒤에 다시 시도해 주세요');
       } else {
         showToast('방 설정 링크를 불러오지 못했어요\n다시 시도해 주세요');
       }

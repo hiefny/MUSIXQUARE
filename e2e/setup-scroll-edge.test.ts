@@ -23,9 +23,16 @@ const STEP_AREAS: Readonly<Record<Step, string>> = {
   host: '#setup-code-area',
 };
 
-// Short phones, where every step overflows and draws its bar, and a phone
-// held sideways under 720px, which keeps the one-column layout.
+// Windows under 720px wide so short that every step overflows and draws its
+// bar, upright and sideways. The steps give up their empty space and QR size
+// first, so real phones mostly fit without scrolling.
 const PHONE_VIEWPORTS = [
+  { width: 320, height: 330 },
+  { width: 667, height: 240 },
+] as const;
+// Small phones, for the checks that need no overflow.
+const SMALL_PHONE_VIEWPORTS = [
+  { width: 390, height: 844 },
   { width: 390, height: 600 },
   { width: 320, height: 568 },
   { width: 667, height: 375 },
@@ -447,7 +454,7 @@ test.describe('phone setup scroll area', () => {
  * higher, in the card's empty top padding, and the content keeps its place.
  */
 test.describe('phone start screen language button', () => {
-  for (const viewport of [{ width: 390, height: 844 }, ...PHONE_VIEWPORTS]) {
+  for (const viewport of SMALL_PHONE_VIEWPORTS) {
     test(`shows the whole button and keeps the content in place at ${viewport.width}x${viewport.height}`, async ({
       page,
     }) => {
@@ -491,7 +498,7 @@ test.describe('phone start screen language button', () => {
 
   // Every step clips where the welcome step does (owner decision the same
   // day), so scrolled content leaves the screen at the same line on each.
-  for (const viewport of [{ width: 390, height: 844 }, ...PHONE_VIEWPORTS]) {
+  for (const viewport of SMALL_PHONE_VIEWPORTS) {
     for (const step of ['welcome', 'join', 'host'] as const) {
       test(`clips the ${step} step 16px above its title at ${viewport.width}x${viewport.height}`, async ({
         page,

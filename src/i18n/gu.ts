@@ -90,12 +90,13 @@ const gu: Record<I18nKey, string> = {
   'common.previous': 'પાછળ',
   'common.next_desc': 'આગળ',
   'common.volume_percent': 'અવાજ: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ના અવાજનું સ્તર ડિવાઇસના અવાજના બટનથી ગોઠવો',
   'common.muted': 'અવાજ બંધ',
   'common.original': 'મૂળ',
   'common.left': 'ડાબું',
   'common.right': 'જમણું',
   'common.woofer': 'વૂફર',
-  'common.revoke': 'પરવાનગી રદ કરો',
+  'common.revoke': 'પરવાનગી પાછી લો',
   'common.system': 'સિસ્ટમ',
   'common.unknown': 'અજ્ઞાત',
   'common.youtube_video': 'YouTube વિડિયો',
@@ -115,6 +116,7 @@ const gu: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'કોઈ મીડિયા ચાલી રહ્યું નથી',
   'player.select_file_hint': 'ફાઇલ પસંદ કરો અથવા પ્લેલિસ્ટ તપાસો',
+  'player.wait_for_media_hint': 'પ્લેબૅક શરૂ થાય ત્યારે મીડિયા અહીં સિંકમાં ચાલશે',
   'player.visualizer': 'ઑડિયો વિઝ્યુઅલાઇઝર',
   'player.seek': 'પ્લેબૅકનું સ્થાન',
   'player.seek_unavailable_system_audio': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે પ્લેબૅકનું સ્થાન બદલી શકાતું નથી',
@@ -131,7 +133,7 @@ const gu: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'પ્લેબૅક નિયંત્રણની પરવાનગી જરૂરી',
   'player.media_management_required_tip': 'મીડિયા સંચાલનની પરવાનગી જરૂરી',
   'player.not_ready_tip': 'હજી તૈયાર નથી',
-  'player.volume_locked_tip': 'ફક્ત રૂમના સંચાલકો ઑડિયો સેટિંગ્સ બદલી શકે છે',
+  'player.volume_locked_tip': 'ફક્ત આ ડિવાઇસ બદલવા સેટિંગ્સ સિંક બંધ કરો',
   'player.playback_control_checking_tip': 'પ્લેબૅક નિયંત્રણની પરવાનગી તપાસી રહ્યાં છીએ',
   'player.media_management_checking_tip': 'મીડિયા સંચાલનની પરવાનગી તપાસી રહ્યાં છીએ',
   'player.admin_permission_checking_tip': 'સંચાલક પરવાનગી તપાસી રહ્યાં છીએ',
@@ -193,7 +195,7 @@ const gu: Record<I18nKey, string> = {
   'settings.ui_sounds': 'ઇન્ટરફેસના અવાજો',
   'settings.sync_settings': 'સેટિંગ્સ સિંક',
   'settings.sync_settings_desc': 'આ સેટિંગ ચાલુ હોય તે ડિવાઇસ અવાજનું સ્તર અને ઑડિયો ઇફેક્ટ સિંક કરે છે.',
-  'settings.audio_locked_desc': 'ફક્ત રૂમના સંચાલકો ઑડિયો સેટિંગ્સ બદલી શકે છે.',
+  'settings.audio_locked_desc': 'ફક્ત આ ડિવાઇસ બદલવા સેટિંગ્સ સિંક બંધ કરો.',
   'settings.audio_lock_checking_desc': 'સંચાલક પરવાનગી તપાસી રહ્યાં છીએ.',
   'settings.virtual_effects_title': 'વર્ચ્યુઅલ ઇફેક્ટ',
   'settings.virtual_effects_desc':
@@ -258,6 +260,7 @@ const gu: Record<I18nKey, string> = {
   'settings.default_01s': 'મૂળભૂત 0.1 સેકન્ડ',
   'settings.default_20khz': 'મૂળભૂત 20.0kHz',
   'settings.default_20hz': 'મૂળભૂત 20Hz',
+  'settings.default_120hz': 'મૂળભૂત 120Hz',
   'settings.default_5s': 'મૂળભૂત 5.0 સેકન્ડ',
   'settings.invite_code': 'આમંત્રણ કોડ',
   'settings.leave_session': 'સત્રમાંથી બહાર નીકળો',
@@ -277,12 +280,12 @@ const gu: Record<I18nKey, string> = {
   'connect.room_owner_role': 'રૂમનો માલિક',
   'connect.administrator_role': 'સંચાલક',
   'connect.administrator_settings_aria': '{{name}} ની સંચાલક પરવાનગીઓમાં ફેરફાર કરો',
-  'connect.administrator_revoke_aria': '{{name}} ની સંચાલક પરવાનગીઓ રદ કરો',
+  'connect.administrator_revoke_aria': '{{name}} ની સંચાલક પરવાનગીઓ પાછી લો',
   'connect.administrator_grant_aria': '{{name}} ને સંચાલક પરવાનગીઓ આપો',
   'connect.kick_member_aria': '{{name}} ને દૂર કરો',
   'connect.kick_device_aria': '{{name}} દૂર કરો',
-  'connect.administrator_revoke_title': 'સંચાલક પરવાનગી રદ કરવી છે?',
-  'connect.administrator_revoke_message': '{{name}} ની સંચાલક પરવાનગીઓ રદ કરવી છે?',
+  'connect.administrator_revoke_title': 'સંચાલક પરવાનગી પાછી લેવી છે?',
+  'connect.administrator_revoke_message': '{{name}} ની સંચાલક પરવાનગીઓ પાછી લેવી છે?',
   'connect.permissions_title': '{{name}} ની પરવાનગીઓ',
   'connect.permission_media_add': 'મીડિયા સંચાલન',
   'connect.permission_playback_control': 'પ્લેબૅક નિયંત્રણ',
@@ -342,7 +345,7 @@ const gu: Record<I18nKey, string> = {
   'demo.prompt_later': 'પછી',
   'demo.try_later_toast': 'મદદ ટૅબમાંથી ગમે ત્યારે આ ઝલક જોઈ શકો છો',
   'demo.track_info': 'ટ્રૅકની માહિતી',
-  'demo.exit': 'ડેમોમાંથી બહાર નીકળો',
+  'demo.exit': 'ઝલક બંધ કરો',
   'demo.credit': 'ડેમો ટ્રૅક',
   'demo.role_title': 'આ ડિવાઇસની ભૂમિકા નક્કી કરો',
   'demo.effects_title': 'ઇફેક્ટ અજમાવો',
@@ -356,7 +359,7 @@ const gu: Record<I18nKey, string> = {
   'demo.step_connect': '1. ડિવાઇસ જોડો',
   'demo.step_role': '2. ભૂમિકા ગોઠવો',
   'demo.step_effects': '3. ઇફેક્ટ',
-  'demo.step_finish': '4. ડેમો બંધ કરો',
+  'demo.step_finish': '4. ઝલક પૂરી કરો',
   'demo.session_title': 'આ {{code}} નંબરનો રૂમ છે.',
   'demo.session_subtitle': 'બીજા ડિવાઇસને ગમે ત્યારે આમંત્રિત કરી શકો છો.',
   'demo.session_body_connected': 'હમણાં {{count}} ડિવાઇસ જોડાયેલા છે.\nદરેક ડિવાઇસની ભૂમિકા નક્કી કરો.',
@@ -373,7 +376,7 @@ const gu: Record<I18nKey, string> = {
   'setup.what_sound': 'આ ડિવાઇસે શું ચલાવવું જોઈએ?',
   'setup.change_later': 'સેટિંગ્સમાં આ ગમે ત્યારે ગોઠવી શકો છો.',
   'setup.welcome_title': 'સ્વાગત છે',
-  'setup.join_session_subtitle': 'તમે સત્ર {{code}} માં જોડાવા જઈ રહ્યા છો.',
+  'setup.join_session_subtitle': 'તમે રૂમ {{code}} માં જોડાવા જઈ રહ્યા છો.',
   'setup.select_role': 'કૃપા કરીને ભૂમિકા પસંદ કરો',
   'setup.select_role_alt': 'કૃપા કરીને ભૂમિકા પસંદ કરો',
   'setup.greeting': 'નમસ્તે!',
@@ -443,7 +446,7 @@ const gu: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. હોસ્ટ અને મહેમાન ડિવાઇસ વચ્ચે થોડો વિલંબ સામાન્ય છે. પડઘો ટાળવા હોસ્ટ ડિવાઇસનો અવાજ ઘટાડવાની ભલામણ છે.',
   'chat.system_audio_stopped_system_message':
-    'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. આ ડિવાઇસ ફરી સ્પીકર બની શકે તે માટે હોસ્ટ હવે તેનો અવાજ વધારી શકે છે.',
+    'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. હોસ્ટ, તમારું ડિવાઇસ ફરી સ્પીકર બની શકે તે માટે તેનો અવાજ ફરી વધારો.',
   'chat.remote_upload_limited_system_message':
     'ફાઇલ અપલોડની મર્યાદા આવી ગઈ છે\nદૂરસ્થ સહભાગીઓએ પછી ફરી પ્રયાસ કરવો',
   'chat.remote_storage_quota_system_message':
@@ -456,7 +459,7 @@ const gu: Record<I18nKey, string> = {
   'chat.pinned_close': 'સૂચના બંધ કરો',
   'chat.cmd_whisper_from': '{{name}} તરફથી ખાનગી સંદેશ',
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
-  'chat.cmd_target_not_found': 'લક્ષ્ય મળ્યું નથી: {{target}}',
+  'chat.cmd_target_not_found': 'ડિવાઇસ મળ્યું નથી: {{target}}',
   'chat.cmd_no_permission': 'તમારી પાસે પરવાનગી નથી',
   'chat.cmd_nick_changed': 'નામ બદલીને {{name}} કર્યું',
   'chat.cmd_already_op': '{{name}} પહેલેથી સંચાલક છે',
@@ -553,7 +556,7 @@ const gu: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} ના જોડાણમાં ભૂલ',
   'toast.device_kicked': '{{name}} ને દૂર કરવામાં આવ્યા',
   'toast.remote_decode_device_wait':
-    'એક ડિવાઇસ આ ટ્રૅકને ડિકોડ કરી શક્યું નથી\nબાકીના બધાં માટે પ્લેબૅક ચાલુ છે',
+    'એક ડિવાઇસ આ ટ્રૅકને ડિકોડ કરી શક્યું નથી\nબાકીના બધા માટે પ્લેબૅક ચાલુ છે',
   'toast.invite_code_info': '{{count}} જોડાયેલા | કોડ {{code}}',
   'toast.added_tracks': '{{count}} ટ્રૅક ઉમેર્યા',
   'toast.deleted_tracks': '{{count}} ટ્રૅક કાઢી નાખ્યા',
@@ -572,7 +575,7 @@ const gu: Record<I18nKey, string> = {
   'toast.copy_failed': 'કૉપિ થઈ શક્યું નથી',
   'toast.email_copied': 'ઈમેલ સરનામું કૉપિ થયું!',
   'toast.settings_sync_enabled': 'સેટિંગ્સ સિંક ચાલુ છે',
-  'toast.settings_sync_admin_required': 'સેટિંગ્સ સિંક ચાલુ છે\nફક્ત રૂમના સંચાલકો ઑડિયો સેટિંગ્સ બદલી શકે છે',
+  'toast.settings_sync_admin_required': 'સેટિંગ્સ સિંક ચાલુ છે\nફક્ત આ ડિવાઇસ માટે તેને સેટિંગ્સમાં બંધ કરો',
   'toast.virtual_bass_on': 'વર્ચ્યુઅલ બેસ ચાલુ છે',
   'toast.virtual_bass_off': 'વર્ચ્યુઅલ બેસ બંધ છે',
   'toast.virtual_treble_on': 'વર્ચ્યુઅલ ટ્રેબલ ચાલુ છે',
@@ -600,7 +603,6 @@ const gu: Record<I18nKey, string> = {
   'toast.no_tracks': 'ચલાવવા કોઈ ટ્રૅક નથી',
   'toast.add_media_to_play': 'કૃપા કરીને મીડિયા ઉમેરો',
   'toast.no_invite_code': 'હજી આમંત્રણ કોડ નથી',
-  'toast.invite_code_settings': 'જોડાણ ટૅબમાંથી આમંત્રણ લિંક શેર કરો',
   'toast.cant_select_file': 'ફાઇલ પસંદ કરી શકાતી નથી',
   'toast.unsupported_files_excluded': 'અસમર્થિત ફાઇલો છોડી: {{count}}',
   'toast.no_supported_audio_files': 'ઉમેરવા માટે કોઈ સમર્થિત ઑડિયો ફાઇલ નથી',
@@ -703,15 +705,19 @@ const gu: Record<I18nKey, string> = {
   'dialog.return_home_title': 'સત્રમાંથી બહાર નીકળો',
   'dialog.return_home_msg': 'શરૂઆતની સ્ક્રીન પર પાછા જવું છે?',
   'dialog.return_home_detail': 'હાલના સત્રમાંથી તમારું જોડાણ તૂટી જશે.',
+  'dialog.return_home_host_detail': 'તમે બહાર નીકળશો તો રૂમ બંધ થઈ જશે અને બધાનું જોડાણ તૂટી જશે.',
+  'dialog.return_home_uploads': 'અપલોડ થઈ રહેલા {{count}} ટ્રૅક રદ થશે.',
   'dialog.leaving_session': 'સત્રમાંથી બહાર નીકળી રહ્યા છીએ...',
   'dialog.refreshing_session': 'સત્ર રિફ્રેશ થઈ રહ્યું છે...',
   'dialog.background_resume_title': 'ઍપ થોડી વાર માટે પૃષ્ઠભૂમિમાં ગઈ હતી',
   'dialog.audio_recovery_title': 'ઑડિયો અચાનક થોભી ગયો',
   'dialog.audio_recovery_message':
-    'પૃષ્ઠભૂમિમાંથી પાછા આવ્યા પછી આ ડિવાઇસનો ઑડિયો પાછો આવ્યો નથી. MUSIXQUARE આ ડિવાઇસનો અવાજ ફરી ગોઠવે ત્યાં સુધી રૂમનું જોડાણ ચાલુ રહેશે.',
+    'પૃષ્ઠભૂમિમાંથી પાછા આવ્યા પછી આ ડિવાઇસનો ઑડિયો પાછો આવ્યો નથી. MUSIXQUARE આ ડિવાઇસનો અવાજ ફરી ગોઠવે તે દરમિયાન પણ તમારા રૂમનું જોડાણ ચાલુ રહેશે.',
   'dialog.audio_recovery_action': 'ઑડિયો પુનઃસ્થાપિત કરો',
   'dialog.background_resume_message':
     'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો ઍપ સંપૂર્ણ બંધ કરી ફરી ખોલો.',
+  'dialog.background_resume_host_message':
+    'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો થોભાવીને ફરી ચલાવો.\nઍપ બંધ કરશો તો રૂમ બંધ થઈ જશે અને બધાનું જોડાણ તૂટી જશે.',
   'dialog.background_resume_sync_fallback_message':
     'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો ઍપ સંપૂર્ણ બંધ કરી ફરી ખોલો.',
   'dialog.got_it': 'સમજાયું',
@@ -793,7 +799,6 @@ const gu: Record<I18nKey, string> = {
   'pro.loading': 'PRO રૂમ લોડ થઈ રહ્યો છે...',
   'pro.reconnecting': 'ફરી જોડાઈ રહ્યું છે...',
   'pro.connecting_server': 'સર્વર સાથે જોડાઈ રહ્યું છે...',
-  'pro.resume_tap': 'પ્લેબૅક ફરી શરૂ કરવા ટૅપ કરો',
   'pro.pin_title': 'રૂમનો પાસવર્ડ દાખલ કરો',
   'pro.pin_message': 'આ PRO રૂમનો 8-અંકનો પાસવર્ડ દાખલ કરો.',
   'pro.pin_retry_message': 'એ પાસવર્ડ ખોટો છે',
@@ -821,6 +826,7 @@ const gu: Record<I18nKey, string> = {
     'તમારા ખાતામાં સાઇન ઇન કરેલા બીજા ડિવાઇસે આ ડિવાઇસનું રૂમ સાથેનું જોડાણ બંધ કર્યું છે.',
   'pro.owner_only': 'આ ફક્ત રૂમનો માલિક કરી શકે છે',
   'pro.connect_failed': 'PRO રૂમ સાથે જોડાઈ શકાયું નથી',
+  'pro.track_load_failed': 'ટ્રૅક લોડ થઈ શક્યો નથી',
   'pro.room_full': 'આ PRO રૂમ ભરાઈ ગયો છે',
   'pro.room_full_detail':
     'માલિક સહિત વધુમાં વધુ 100 ડિવાઇસ જોડાઈ શકે છે\nમાલિક માટે હંમેશા એક જગ્યા અનામત રહે છે',
@@ -850,6 +856,7 @@ const gu: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} નું અપલોડ રદ કરો',
   'pro.upload.confirming_file': '{{name}} નું અપલોડ પૂરું થઈ રહ્યું છે',
   'pro.downloading': 'ફાઇલ લોડ થઈ રહી છે...',
+  'pro.playlist_changing': 'પ્લેલિસ્ટ અપડેટ થઈ રહી છે...',
   'pro.quota_exceeded': 'આ PRO રૂમમાં સંગ્રહની 1 GB મર્યાદા પૂરી થઈ છે',
   'pro.file_too_large': 'આ ફાઇલ દરેક ફાઇલ માટેની 200 MB મર્યાદાથી મોટી છે',
   'pro.room_state_limit': 'આ PRO રૂમમાં હમણાં વધુ ફેરફારો કરી શકાશે નહીં\nથોડી વાર પછી ફરી પ્રયાસ કરો',
@@ -882,11 +889,11 @@ const gu: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'ઘણાં ડિવાઇસ વાયરલેસ રીતે જોડો<br>અને વિશાળ ઑડિયો સિસ્ટમ બનાવો.<br>જોડાવા માટે 6-અંકનો આમંત્રણ કોડ વાપરો.',
   'setup.play_together_desc_html':
-    'હોસ્ટ મીડિયા ચલાવે ત્યારે,<br>બધા જોડાયેલા ડિવાઇસ સિંકમાં ચાલે છે.<br>મેળવવા સિંક બટન દબાવો.',
+    'હોસ્ટ મીડિયા ચલાવે ત્યારે,<br>બધા જોડાયેલા ડિવાઇસ સિંકમાં ચાલે છે.<br>સિંક બરાબર કરવા સિંક બટન દબાવો.',
   'setup.spatial_audio_desc_html':
     'દરેક ડિવાઇસની ભૂમિકા નક્કી કરો.<br>ડાબી અને જમણી ઑડિયો ચૅનલ અલગ ચલાવો<br>અને વૂફરમાંથી ઊંડો બેસ અનુભવો.',
   'setup.advanced_audio_desc_html':
-    'રિવર્બ, EQ, વર્ચ્યુઅલ ઇફેક્ટ<br>અને બીજા વિકલ્પોથી સમગ્ર સિસ્ટમની<br>સેટિંગ્સ હોસ્ટ સાથે મેળવો.',
+    'હોસ્ટની સેટિંગ્સ પ્રમાણે<br>રિવર્બ, EQ, વર્ચ્યુઅલ ઇફેક્ટ વગેરે<br>સમગ્ર સિસ્ટમ પર લાગુ કરો.',
   'youtube.enter_link_desc_html': 'ફક્ત સાર્વજનિક વિડિયો અથવા પ્લેલિસ્ટ ચલાવી શકાય છે.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
@@ -908,7 +915,8 @@ const gu: Record<I18nKey, string> = {
   'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nશક્ય હોય તો સ્રોતનો અવાજ ઘટાડો',
   'system_audio.stopped': 'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું\nપ્લેલિસ્ટ ફરી શરૂ થઈ રહી છે',
   'system_audio.host_channel_locked': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે ભૂમિકાઓ બદલી શકાતી નથી',
-  'system_audio.effects_guest_only': 'સિસ્ટમ ઑડિયો સક્રિય છે\nધ્વનિ ઇફેક્ટ ફક્ત મહેમાન ડિવાઇસ પર લાગુ થાય છે',
+  'system_audio.effects_guest_only':
+    'સિસ્ટમ ઑડિયો સક્રિય છે\nઑડિયો ઇફેક્ટ ફક્ત મહેમાન ડિવાઇસ પર લાગુ થાય છે',
   'system_audio.desktop_only':
     'ફક્ત Chromium-આધારિત બ્રાઉઝર (Chrome, Edge વગેરે) વાપરતા કમ્પ્યુટર પર ઉપલબ્ધ',
   'system_audio.receive_failed': 'સિસ્ટમ ઑડિયો મળી શક્યો નથી\nહોસ્ટને ફરી શેરિંગ શરૂ કરવા કહો',
@@ -962,4 +970,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'ઉમેરવામાં નહીં આવે એવી અસમર્થિત ફાઇલોની સંખ્યા: {{count}}.',
   },
+  'dialog.return_home_uploads': { one: 'અપલોડ થઈ રહેલો {{count}} ટ્રૅક રદ થશે.' },
 } satisfies LocalePluralMessages;

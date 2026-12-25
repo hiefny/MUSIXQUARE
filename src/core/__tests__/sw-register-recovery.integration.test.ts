@@ -133,6 +133,7 @@ async function registerAndLoadCoordinator(): Promise<typeof import('../session-r
   const pageLifecycle = await import('../page-lifecycle.ts');
   const handlers = pageLifecycle.initPageLifecycleHandlers({
     getRole: () => 'host',
+    isRoomOpen: () => true,
     leaveSession: () => undefined,
   });
   disposeLifecycle = () => handlers.dispose();

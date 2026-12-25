@@ -104,6 +104,53 @@ describe('playlist switcher exit', () => {
   });
 });
 
+describe('playlist list on a short screen', () => {
+  it.each(['playlist-slots-list', 'playlist-transfer-list'])(
+    'gives %s the scrollbar and the edge fades of the language list',
+    (id) => {
+      const list = document.getElementById(id)!;
+      expect(list.hasAttribute('data-custom-scroll')).toBe(true);
+      expect(list.hasAttribute('data-custom-scroll-contained')).toBe(true);
+      expect([...list.parentElement!.children].slice(1).map((edge) => edge.className)).toEqual([
+        'language-list-edge language-list-edge-top',
+        'language-list-edge language-list-edge-bottom',
+      ]);
+    },
+  );
+
+  it('keeps the storage line where the language window drops its link', () => {
+    const line = document.getElementById('playlist-storage-usage')!;
+    const css = readFileSync(resolve('css/style.css'), 'utf8');
+    const start = css.indexOf('@media not all and (min-height: 420px) {\n    .language-translate');
+    expect(start).toBeGreaterThan(-1);
+    const [, selector] = css.slice(start).match(/\{\s*([^{]+?)\s*\{\s*display: none;/)!;
+
+    expect(selector).toContain('.language-translate-link');
+    expect(line.matches('.language-translate-link')).toBe(true);
+    expect(line.matches(selector!)).toBe(false);
+  });
+
+  it('opens at the top of the list and fades the ends that have more', async () => {
+    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+    const list = document.getElementById('playlist-slots-list')!;
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 180 });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 100 });
+    list.scrollTop = 80;
+
+    openPlaylistSlotsDialog();
+    const ends = () =>
+      ['can-scroll-up', 'can-scroll-down'].map((name) => list.classList.contains(name));
+    expect(list.scrollTop).toBe(0);
+    expect(ends()).toEqual([false, true]);
+
+    list.scrollTop = 80;
+    list.dispatchEvent(new Event('scroll'));
+    expect(ends()).toEqual([true, false]);
+    Reflect.deleteProperty(list, 'scrollHeight');
+    Reflect.deleteProperty(list, 'clientHeight');
+  });
+});
+
 describe('playlist dialog exit', () => {
   // As in css/style.css, only the closing class starts the exit. jsdom
   // computes animation longhands from a stylesheet and runs no animation.

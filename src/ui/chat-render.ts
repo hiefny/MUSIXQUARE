@@ -9,6 +9,7 @@
  */
 
 import { bus } from '../core/events.ts';
+import { getState } from '../core/state.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { PEER_NAME_PREFIX } from '../core/constants.ts';
 import { escapeHtml, escapeAttr } from './dom.ts';
@@ -22,11 +23,15 @@ import { log } from '../core/log.ts';
 // module pulls in the network/peer facade (broadcast) and would re-create
 // the ui/network/chat/youtube import cycle.
 import { fetchOEmbedTitle } from '../youtube/oembed.ts';
+import { filterProfanity } from '../chat/profanity.ts';
 
 // Render-owned DOM prune cap. The chat WIRE caps (MAX_MSG_LENGTH,
 // MAX_SENDER_LABEL_LENGTH) live in core/constants.ts — protocol code must
 // not import them from a render module.
 const MAX_CHAT_MESSAGES = 200;
+// Someone reading older messages keeps the rows they read until they are back
+// at the bottom, up to this firm limit.
+const MAX_CHAT_MESSAGES_WHILE_READING = 400;
 
 // Translate the complete label in the active locale, but keep the untrusted
 // peer name in its own bidi isolation boundary. A plain dir="auto" on the
@@ -186,8 +191,12 @@ async function updateYouTubeChatTitle(elementId: string, url: string): Promise<v
     if (title) {
       const el = document.getElementById(elementId);
       if (el) {
+        const messages = el.closest<HTMLElement>('#chat-messages');
+        const isAtBottom = messages !== null && isContainerAtBottom(messages);
         el.textContent = title;
         applyUserTextFontFallback(el, title);
+        // The title can take a line more than the link it replaces.
+        if (isAtBottom) messages.scrollTop = messages.scrollHeight;
       }
     }
   } catch {
@@ -209,8 +218,9 @@ export function keepFocusInChatDrawer(): void {
   if (isAvailableFocusTarget(drawer)) drawer.focus({ preventScroll: true });
 }
 
-function pruneOldMessages(container: HTMLElement): void {
-  const overflow = container.querySelectorAll('.chat-row').length - MAX_CHAT_MESSAGES;
+function pruneOldMessages(container: HTMLElement, isAtBottom: boolean): void {
+  const cap = isAtBottom ? MAX_CHAT_MESSAGES : MAX_CHAT_MESSAGES_WHILE_READING;
+  const overflow = container.querySelectorAll('.chat-row').length - cap;
   if (overflow <= 0) return;
 
   const focused = document.activeElement;
@@ -389,7 +399,7 @@ export function addChatMessage(
       }
     }
 
-    pruneOldMessages(container);
+    pruneOldMessages(container, isAtBottom || isMine);
     if (isAtBottom || isMine) container.scrollTop = container.scrollHeight;
   }
 
@@ -453,8 +463,17 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   row.appendChild(timeNode);
   group.appendChild(row);
   container.appendChild(group);
-  pruneOldMessages(container);
+  pruneOldMessages(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;
+}
+
+/**
+ * Whispers, room notices and BOT replies reach every render path unfiltered, so
+ * the room's filter applies here, before the bubble, banner, dialog and home
+ * preview read the text. Ordinary messages are masked when sent or received.
+ */
+function applyRoomFilter(text: string): string {
+  return getState('network.filterEnabled') ? filterProfanity(text) : text;
 }
 
 // ─── Render: BOT Message ─────────────────────────────────────────
@@ -540,6 +559,7 @@ export function upsertBotChatMessage(
 ): void {
   const normalizedRequestId = requestId.trim();
   if (!normalizedRequestId) return;
+  text = applyRoomFilter(text);
 
   const container = document.getElementById('chat-messages');
   if (!container) return;
@@ -569,7 +589,7 @@ export function upsertBotChatMessage(
     }
   }
 
-  pruneOldMessages(container);
+  pruneOldMessages(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;
 }
 
@@ -578,6 +598,7 @@ export function upsertBotChatMessage(
 export function addWhisperMessage(peerLabel: string, text: string, isSent: boolean): void {
   const container = document.getElementById('chat-messages');
   if (!container) return;
+  text = applyRoomFilter(text);
   const isAtBottom = prepareChatMessageContainer(container);
 
   const now = new Date();
@@ -602,7 +623,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
 
   appendUserChatRows(group, text, isSent, timeStr, false, true);
   container.appendChild(group);
-  pruneOldMessages(container);
+  pruneOldMessages(container, isAtBottom || isSent);
   if (isAtBottom || isSent) container.scrollTop = container.scrollHeight;
 
   // isMine=isSent so chat.ts's handler skips incrementUnread for outgoing
@@ -627,11 +648,13 @@ export function addNoticeChatMessage(
   timestamp?: number,
   service?: EventMap['chat:notice-message'][3],
 ): void {
+  // A service announcement is not room chat.
+  if (service?.source !== 'service') text = applyRoomFilter(text);
   setPinnedNotice(sender, text, timestamp, service);
 
   // Notices live only in the pinned banner. Keep preview/unread behavior
   // so users still notice a room-wide announcement while the drawer is closed.
-  bus.emit('chat:message-rendered', sender || t('chat.cmd_notice_prefix'), text, false);
+  bus.emit('chat:message-rendered', sender || t('chat.cmd_notice_prefix'), text, false, true);
 }
 
 // ─── Pinned Notice Banner ────────────────────────────────────────

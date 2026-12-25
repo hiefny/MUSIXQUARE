@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   BOOT_SPLASH_CONTINUITY_BOX_KEY,
   BOOT_SPLASH_CONTINUITY_KEY,
+  DEVICE_SETTINGS_RETURN_KEY,
+  JOINED_ROOM_KEY,
   LEAVE_FALLBACK_MS,
   NAVIGATION_COMMIT_TIMEOUT_MS,
   NAVIGATION_PREPARE_TIMEOUT_MS,
@@ -72,6 +74,7 @@ describe('next-document sessionStorage markers', () => {
     // version N+1, which reads them; a renamed key silently drops the marker.
     expect({
       RECONNECT_TARGET_KEY,
+      JOINED_ROOM_KEY,
       SW_UPDATE_KEY,
       SW_CONTROLLER_CONFIRMED_KEY,
       UPDATE_COMPLETION_KEY,
@@ -79,8 +82,10 @@ describe('next-document sessionStorage markers', () => {
       PREVIOUS_AUDIO_RECOVERY_KEY,
       BOOT_SPLASH_CONTINUITY_KEY,
       BOOT_SPLASH_CONTINUITY_BOX_KEY,
+      DEVICE_SETTINGS_RETURN_KEY,
     }).toEqual({
       RECONNECT_TARGET_KEY: 'mxqr_reconnect_target',
+      JOINED_ROOM_KEY: 'mxqr-joined-room',
       SW_UPDATE_KEY: 'sw-updated-at',
       SW_CONTROLLER_CONFIRMED_KEY: 'sw-controller-confirmed-at',
       UPDATE_COMPLETION_KEY: 'mxqr-swu',
@@ -88,6 +93,7 @@ describe('next-document sessionStorage markers', () => {
       PREVIOUS_AUDIO_RECOVERY_KEY: 'mxqr-prev-audio-recovery',
       BOOT_SPLASH_CONTINUITY_KEY: 'mxqr-boot-continuity',
       BOOT_SPLASH_CONTINUITY_BOX_KEY: 'mxqr-boot-continuity-box',
+      DEVICE_SETTINGS_RETURN_KEY: 'mxqr-device-settings',
     });
   });
 });

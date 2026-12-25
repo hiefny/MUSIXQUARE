@@ -13,6 +13,13 @@ const PEER_CONFIG = {
   key: 'peerjs',
 };
 
+/** Only the local server, for a test whose page must look like a first visit. */
+export async function useLocalPeerServer(page: Page): Promise<void> {
+  await page.addInitScript((config) => {
+    (window as unknown as Record<string, unknown>).__MUSIXQUARE_PEER_SERVER__ = config;
+  }, PEER_CONFIG);
+}
+
 export async function injectPeerServer(page: Page): Promise<void> {
   await page.addInitScript((config) => {
     (window as unknown as Record<string, unknown>).__MUSIXQUARE_PEER_SERVER__ = config;

@@ -162,7 +162,10 @@ test.describe('Locked audio settings for screen reader users', () => {
     const reverb = guest.locator('#grid-reverb');
     await expect(reverb).toHaveAttribute('aria-disabled', 'true');
     // The hover hint keeps the phrase once the host's role projection is in.
-    await expect(reverb).toHaveAttribute('title', 'Only room admins can change audio settings');
+    await expect(reverb).toHaveAttribute(
+      'title',
+      'Turn off settings sync to change only this device',
+    );
 
     const cdp = await guest.context().newCDPSession(guest);
     await cdp.send('Accessibility.enable');
@@ -172,7 +175,9 @@ test.describe('Locked audio settings for screen reader users', () => {
       normalize((await accessibleSummary(guest, cdp, '#grid-reverb')).description);
     await expect
       .poll(description)
-      .toBe("Only room admins can change audio settings. Adjust the sound's reverb and resonance.");
+      .toBe(
+        "Turn off settings sync to change only this device. Adjust the sound's reverb and resonance.",
+      );
     await cdp.detach();
   });
 });

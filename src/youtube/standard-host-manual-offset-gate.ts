@@ -32,8 +32,12 @@ export interface StandardHostManualOffsetLease {
   readonly generation: number;
   readonly player: YouTubePlayerInstance;
   readonly requestedOffsetSeconds: number;
+  /** The setting shown now and kept afterwards: the request, except for the end guard's 0. */
+  readonly settingOffsetSeconds: number;
   readonly priorRequestedOffset: number;
   readonly priorAppliedOffset: number;
+  /** The setting before the first unsettled edit: where a failed edit goes back to. */
+  readonly baselineRequestedOffset: number;
   readonly scheduled: boolean;
   isCurrent(): boolean;
   publishRequestedOffset(value: number): void;
@@ -82,6 +86,8 @@ let loadedRuntime: RuntimeModule | null = null;
 let runtimeLoad: Promise<RuntimeModule> | null = null;
 let settlementListeners: Array<() => void> = [];
 let settlementEpoch = 0;
+/** The kept Play or Pause; a newer one replaces it, so an old Play cannot undo a Pause. */
+let keptPlaybackWish: (() => void) | null = null;
 let pendingUserInput: PendingUserInput | null = null;
 
 function readUserInputIdentity(player: YouTubePlayerInstance): UserInputIdentity | null {
@@ -116,6 +122,15 @@ function matchesUserInputIdentity(identity: UserInputIdentity): boolean {
     live.subIndex === identity.subIndex &&
     live.videoId === identity.videoId
   );
+}
+
+/**
+ * A room start or seek reads the setting itself, waiting draft included, so
+ * the draft must not run again. Its own pause and seek would land inside that
+ * start, which then reads as paused and rolls back.
+ */
+export function adoptPendingManualOffsetInput(): void {
+  clearPendingUserInput();
 }
 
 function currentPendingUserInput(): PendingUserInput | null {
@@ -219,6 +234,7 @@ function makeLease(
   reservation: ActiveReservation,
   player: YouTubePlayerInstance,
   requestedOffsetSeconds: number,
+  settingOffsetSeconds: number,
   priorRequestedOffset: number,
   priorAppliedOffset: number,
   scheduled = false,
@@ -228,8 +244,10 @@ function makeLease(
     generation: reservation.generation,
     player,
     requestedOffsetSeconds,
+    settingOffsetSeconds,
     priorRequestedOffset,
     priorAppliedOffset,
+    baselineRequestedOffset: reservation.baselineRequestedOffset,
     scheduled,
     isCurrent,
     publishRequestedOffset(value) {
@@ -294,15 +312,28 @@ function restoreFailedLoad(lease: StandardHostManualOffsetLease, error: unknown)
   log.warn('[YouTube Sync] Standard-host manual-offset runtime failed to load:', error);
 }
 
-/** Reserve the gate synchronously, before the dynamic import can yield. */
+/**
+ * Reserve the gate synchronously, before the dynamic import can yield. An
+ * internal 0 is the end guard: it moves only the iframe back to the room
+ * position, and the setting (a waiting draft included) stays for the next track.
+ */
 export function requestStandardHostManualOffsetTransaction(
   player: YouTubePlayerInstance,
   requestedOffsetSeconds: number,
 ): void {
+  const settingOffset = getState('sync.youtubeLocalOffset') || 0;
   clearPendingUserInput(true);
   const priorRequestedOffset = getState('sync.youtubeLocalOffset') || 0;
   const priorAppliedOffset = getState('sync.youtubeCoordinatorAppliedOffset') || 0;
-  beginReservation(player, requestedOffsetSeconds, false, priorRequestedOffset, priorAppliedOffset);
+  beginReservation(
+    player,
+    requestedOffsetSeconds,
+    false,
+    priorRequestedOffset,
+    priorAppliedOffset,
+    undefined,
+    requestedOffsetSeconds === 0 ? settingOffset : requestedOffsetSeconds,
+  );
 }
 
 /** Accumulate user edits without owning playback until an actual command starts. */
@@ -342,7 +373,10 @@ function beginReservation(
   priorRequestedOffset: number,
   priorAppliedOffset: number,
   userIdentity?: UserInputIdentity,
+  settingOffsetSeconds = requestedOffsetSeconds,
 ): void {
+  const requestedOffset = clampOffset(requestedOffsetSeconds);
+  const settingOffset = clampOffset(settingOffsetSeconds);
   const reservation: ActiveReservation = {
     generation: ++generation,
     identity: userIdentity ?? readUserInputIdentity(player),
@@ -350,14 +384,14 @@ function beginReservation(
     previous: activeReservation,
     baselineRequestedOffset: activeReservation?.baselineRequestedOffset ?? priorRequestedOffset,
     baselineAppliedOffset: activeReservation?.baselineAppliedOffset ?? priorAppliedOffset,
-    projectedRequestedOffset: clampOffset(requestedOffsetSeconds),
+    projectedRequestedOffset: settingOffset,
   };
   activeReservation = reservation;
-  const requestedOffset = clampOffset(requestedOffsetSeconds);
   const lease = makeLease(
     reservation,
     player,
     requestedOffset,
+    settingOffset,
     priorRequestedOffset,
     priorAppliedOffset,
     scheduled,
@@ -365,7 +399,7 @@ function beginReservation(
 
   // Requested state is immediate so rapid +/- inputs accumulate. Applied state
   // remains the last physically verified boundary until the runtime commits.
-  setState('sync.youtubeLocalOffset', requestedOffset);
+  setState('sync.youtubeLocalOffset', settingOffset);
   bus.emit('sync:display-update');
 
   const beginIfCurrent = (runtime: RuntimeModule): void => {
@@ -406,17 +440,59 @@ export function afterStandardHostManualOffsetTransaction(listener: () => void): 
   return true;
 }
 
-/** Hard media transitions must synchronously invalidate a deferred command. */
-export function cancelStandardHostManualOffsetTransaction(): boolean {
+/**
+ * Keep a person's playback command until the offset edit settles, as playlist
+ * navigation is kept. It is dropped when another video took over meanwhile.
+ * `wish` marks a Play or a Pause, of which only the newest is kept.
+ *
+ * A Pause ends the edit instead of waiting for it: a stalled iframe cannot
+ * verify an edit, and the room would play on for as long as the stall lasts.
+ * The setting stays and the Pause applies it. Commands kept earlier still run
+ * first, and only they can bring in another video, so the Pause meets it too.
+ */
+export function deferPastStandardHostManualOffset(
+  command: () => void,
+  wish?: 'play' | 'pause',
+): boolean {
+  if (!activeReservation) return false;
+  const queueItemId = getCurrentQueueItemId();
+  const sessionId = getCurrentSessionId();
+  const subIndex = getState('youtube.currentSubIndex');
+  const kept = (): void => {
+    if (
+      wish === 'pause' ||
+      (queueItemId === getCurrentQueueItemId() &&
+        sessionId === getCurrentSessionId() &&
+        subIndex === getState('youtube.currentSubIndex'))
+    ) {
+      command();
+    }
+  };
+  if (wish) {
+    settlementListeners = settlementListeners.filter((listener) => listener !== keptPlaybackWish);
+    keptPlaybackWish = kept;
+  }
+  settlementListeners.push(kept);
+  if (wish === 'pause') {
+    const listeners = settlementListeners;
+    settlementListeners = [];
+    retireActiveEdit();
+    for (const listener of listeners) listener();
+  }
+  return true;
+}
+
+/**
+ * Drop the waiting draft and the running edit; the setting stays. The room's
+ * position stays anchored for a moment, until the next command takes it.
+ */
+function retireActiveEdit(): boolean {
   const reservation = activeReservation;
   const hadPending = clearPendingUserInput();
   if (!reservation && !hadPending) return false;
   activeReservation = null;
   generation += 1;
-  settlementEpoch += 1;
-  settlementListeners = [];
   reservation?.hooks?.cancelForMediaTransition();
-  setState('sync.youtubeLocalOffset', 0);
   if (reservation)
     setManagedTimer(
       PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
@@ -424,6 +500,17 @@ export function cancelStandardHostManualOffsetTransaction(): boolean {
       IMMEDIATE_ACTION_COOLDOWN_MS,
     );
   bus.emit('sync:display-update');
+  return true;
+}
+
+/**
+ * Hard media transitions must synchronously invalidate a deferred command. The
+ * setting stays: the start of the next media applies it.
+ */
+export function cancelStandardHostManualOffsetTransaction(): boolean {
+  if (!retireActiveEdit()) return false;
+  settlementEpoch += 1;
+  settlementListeners = [];
   return true;
 }
 

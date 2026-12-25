@@ -91,6 +91,7 @@ const sv: Record<I18nKey, string> = {
   'common.previous': 'Föregående',
   'common.next_desc': 'Nästa',
   'common.volume_percent': 'Volym: {{val}} %',
+  'common.youtube_device_volume': 'Använd enhetens volymknappar för att justera volymen på YouTube',
   'common.muted': 'Ljud av',
   'common.original': 'Original',
   'common.left': 'Vänster',
@@ -116,6 +117,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Inget spelas upp',
   'player.select_file_hint': 'Välj en fil eller kontrollera spellistan',
+  'player.wait_for_media_hint': 'Media som startas spelas upp synkroniserat',
   'player.visualizer': 'Ljudvisualisering',
   'player.seek': 'Uppspelningsposition',
   'player.seek_unavailable_system_audio': 'Du kan inte spola medan systemljud delas',
@@ -132,18 +134,19 @@ const sv: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Behörighet att styra uppspelningen krävs',
   'player.media_management_required_tip': 'Behörighet att hantera media krävs',
   'player.not_ready_tip': 'Inte klart ännu',
-  'player.volume_locked_tip': 'Bara rumsadministratörer kan ändra ljudinställningar',
+  'player.volume_locked_tip':
+    'Stäng av synkronisering av inställningar för att bara ändra den här enheten',
   'player.playback_control_checking_tip': 'Kontrollerar behörighet att styra uppspelningen',
   'player.media_management_checking_tip': 'Kontrollerar behörighet att hantera media',
   'player.admin_permission_checking_tip': 'Kontrollerar administratörsbehörighet',
-  'player.shuffle_mode': 'Blandning',
+  'player.shuffle_mode': 'Slumpvis uppspelning',
   'player.sync_compact': 'Synka',
   'player.syncing_compact': 'Synkar…',
   'player.play_media': 'Spela upp media',
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Spela upp media',
   'player.add_media': 'Lägg till media',
-  'player.play_start': 'Lägg i kön',
+  'player.play_start': 'Lägg till i spellistan',
   'player.select_media': 'Välj media att spela upp',
   'player.play_together': 'Spela synkroniserat',
   'player.play_speakers': 'Använd som högtalare',
@@ -159,8 +162,8 @@ const sv: Record<I18nKey, string> = {
   'playlist.repeat_all': 'Upprepning av alla spår är aktiverad',
   'playlist.repeat_one': 'Upprepning av aktuellt spår är aktiverad',
   'playlist.repeat_off': 'Upprepning är avstängd',
-  'playlist.shuffle_on': 'Blandning är aktiverad',
-  'playlist.shuffle_off': 'Blandning är avstängd',
+  'playlist.shuffle_on': 'Slumpvis uppspelning är aktiverad',
+  'playlist.shuffle_off': 'Slumpvis uppspelning är avstängd',
   'playlist.empty_hint': 'Inga medier ännu',
   'playlist.loading_info': 'Läser in spårinformation…',
   'playlist.sub_load_failed': 'Det gick inte att läsa in videoinformation',
@@ -196,7 +199,8 @@ const sv: Record<I18nKey, string> = {
   'settings.sync_settings': 'Synkronisera inställningar',
   'settings.sync_settings_desc':
     'Enheter med den här inställningen aktiverad synkroniserar volym och ljudeffekter.',
-  'settings.audio_locked_desc': 'Bara rumsadministratörer kan ändra ljudinställningar.',
+  'settings.audio_locked_desc':
+    'Stäng av synkronisering av inställningar för att bara ändra den här enheten.',
   'settings.audio_lock_checking_desc': 'Kontrollerar administratörsbehörighet.',
   'settings.virtual_effects_title': 'Virtuella effekter',
   'settings.virtual_effects_desc':
@@ -265,6 +269,7 @@ const sv: Record<I18nKey, string> = {
   'settings.default_01s': 'Standard 0,1 s',
   'settings.default_20khz': 'Standard 20,0 kHz',
   'settings.default_20hz': 'Standard 20 Hz',
+  'settings.default_120hz': 'Standard 120 Hz',
   'settings.default_5s': 'Standard 5,0 s',
   'settings.invite_code': 'Inbjudningskod',
   'settings.leave_session': 'Lämna sessionen',
@@ -299,7 +304,7 @@ const sv: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Ingår',
   'connect.kick_member_message': 'Ta bort alla enheter som är anslutna som {{name}}?',
   'connect.device_toggle': 'Anslutna enheter för {{name}}',
-  'connect.device_label': '{{platform}}-enhet ({{code}})',
+  'connect.device_label': 'Enhet ({{platform}}, {{code}})',
   'connect.platform_other': 'Annan',
   'connect.current_device': 'Den här enheten',
   'connect.no_session': 'Starta en session först',
@@ -352,7 +357,7 @@ const sv: Record<I18nKey, string> = {
   'demo.prompt_later': 'Senare',
   'demo.try_later_toast': 'Du kan prova när som helst på fliken Hjälp',
   'demo.track_info': 'Spårinfo',
-  'demo.exit': 'Avsluta demon',
+  'demo.exit': 'Avsluta rundturen',
   'demo.credit': 'Demospår',
   'demo.role_title': 'Ange enhetens roll',
   'demo.effects_title': 'Prova effekter',
@@ -386,7 +391,7 @@ const sv: Record<I18nKey, string> = {
   'setup.what_sound': 'Vad ska den här enheten spela?',
   'setup.change_later': 'Du kan ändra detta när som helst under Inställningar.',
   'setup.welcome_title': 'Välkommen',
-  'setup.join_session_subtitle': 'Du håller på att ansluta till session {{code}}.',
+  'setup.join_session_subtitle': 'Du håller på att ansluta till rum {{code}}.',
   'setup.select_role': 'Välj en roll',
   'setup.select_role_alt': 'Välj en roll',
   'setup.greeting': 'Hej!',
@@ -458,7 +463,7 @@ const sv: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Den här enheten kan inte spela det aktuella spåret.',
   'chat.system_audio_started_system_message':
-    'Delning av systemljud har startat. En liten fördröjning mellan värd- och gästenheter är normal. Vi rekommenderar att du sänker värdenhetens volym för att undvika eko.',
+    'Delning av systemljud har startat. En liten fördröjning mellan värd- och gästenheter är normal. Sänk värdenhetens volym så mycket som möjligt för att undvika eko.',
   'chat.system_audio_stopped_system_message':
     'Delningen av systemljud har avslutats. Värden kan höja volymen igen så att enheten kan användas som högtalare.',
   'chat.remote_upload_limited_system_message':
@@ -473,7 +478,7 @@ const sv: Record<I18nKey, string> = {
   'chat.pinned_close': 'Stäng anslaget',
   'chat.cmd_whisper_from': 'Viskning från {{name}}',
   'chat.cmd_whisper_to': 'Viskning till {{name}}',
-  'chat.cmd_target_not_found': 'Målet hittades inte: {{target}}',
+  'chat.cmd_target_not_found': 'Enheten hittades inte: {{target}}',
   'chat.cmd_no_permission': 'Du saknar behörighet',
   'chat.cmd_nick_changed': 'Namnet har ändrats till {{name}}',
   'chat.cmd_already_op': '{{name}} är redan administratör',
@@ -535,7 +540,7 @@ const sv: Record<I18nKey, string> = {
   'youtube.watch_together': 'Titta på YouTube tillsammans',
   'youtube.ready': 'YouTube är klart!\nTryck på Spela upp',
   'youtube.thumbnail': 'Förhandsbild för YouTube',
-  'youtube.load_fail': 'Det gick inte att läsa in API:t för YouTube\nKontrollera anslutningen!',
+  'youtube.load_fail': 'Det gick inte att läsa in YouTube\nKontrollera internetanslutningen',
   'youtube.video_unavailable': 'Videon är inte tillgänglig, hoppar till nästa spår',
   'youtube.load_timeout': 'Det tog för lång tid att läsa in YouTube\nFörsök igen',
   'youtube.invalid_link': 'Ogiltig YouTube-länk',
@@ -575,7 +580,7 @@ const sv: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} har tagits bort',
   'toast.remote_decode_device_wait':
     'En enhet kunde inte avkoda spåret\nUppspelningen fortsätter för alla andra',
-  'toast.invite_code_info': '{{count}} anslutna | Kod {{code}}',
+  'toast.invite_code_info': 'Anslutna: {{count}} | Kod {{code}}',
   'toast.added_tracks': '{{count}} spår har lagts till',
   'toast.deleted_tracks': '{{count}} spår har raderats',
   'toast.copied_tracks': '{{count}} spår har kopierats',
@@ -597,7 +602,7 @@ const sv: Record<I18nKey, string> = {
   'toast.email_copied': 'E-postadressen har kopierats!',
   'toast.settings_sync_enabled': 'Synkronisering av inställningar är på',
   'toast.settings_sync_admin_required':
-    'Synkronisering av inställningar är på\nBara rumsadministratörer kan ändra ljudinställningar',
+    'Synkronisering av inställningar är på\nBara på den här enheten: stäng av i Inställningar',
   'toast.virtual_bass_on': 'Virtuell bas är på',
   'toast.virtual_bass_off': 'Virtuell bas är av',
   'toast.virtual_treble_on': 'Virtuell diskant är på',
@@ -626,7 +631,6 @@ const sv: Record<I18nKey, string> = {
   'toast.no_tracks': 'Det finns inga spår att spela',
   'toast.add_media_to_play': 'Lägg till media',
   'toast.no_invite_code': 'Det finns ingen inbjudningskod ännu',
-  'toast.invite_code_settings': 'Dela inbjudningslänken från fliken Anslut',
   'toast.cant_select_file': 'Det går inte att välja en fil',
   'toast.unsupported_files_excluded': 'Filer som inte stöds hoppades över: {{count}}',
   'toast.no_supported_audio_files': 'Det finns inga ljudfiler som stöds att lägga till',
@@ -715,13 +719,12 @@ const sv: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Det gick inte att hitta sessionen\nKontrollera koden igen',
   'error.host_left': 'Värden verkar ha lämnat sessionen',
   'error.network_issue': 'Ett nätverksproblem har uppstått\nKontrollera internetanslutningen',
-  'error.signal_server_fail':
-    'Det går inte att nå signaleringsservern\nFörsök igen om en liten stund',
+  'error.signal_server_fail': 'Det går inte att nå rumsservern\nFörsök igen om en liten stund',
   'error.server_disconnected': 'Anslutningen till servern bröts',
   'error.session_id_unavailable': 'Sessions-ID:t är inte tillgängligt\nFörsök igen',
   'error.webrtc_failed': 'WebRTC-anslutningen misslyckades\nKontrollera webbläsarens inställningar',
   'error.browser_unsupported':
-    'Den här webbläsaren kan inte upprätta realtidsanslutningar\nProva Chrome eller Safari',
+    'Den här webbläsaren kan inte upprätta realtidsanslutningar\nProva den senaste versionen av Chrome eller Safari',
   'error.ssl_required': 'En säker anslutning (HTTPS) krävs',
   'error.room_password_required': 'Det här rummet kräver ett lösenord.',
   'error.room_password_invalid': 'Rumslösenordet stämmer inte.',
@@ -735,15 +738,19 @@ const sv: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Lämna sessionen',
   'dialog.return_home_msg': 'Vill du återgå till startskärmen?',
   'dialog.return_home_detail': 'Du kopplas från den aktuella sessionen.',
+  'dialog.return_home_host_detail': 'Om du lämnar stängs rummet och alla kopplas från.',
+  'dialog.return_home_uploads': 'Uppladdningen av {{count}} spår avbryts.',
   'dialog.leaving_session': 'Lämnar sessionen…',
   'dialog.refreshing_session': 'Uppdaterar sessionen…',
   'dialog.background_resume_title': 'Appen låg en kort stund i bakgrunden',
   'dialog.audio_recovery_title': 'Ljudet pausades oväntat',
   'dialog.audio_recovery_message':
-    'Ljudet på den här enheten återställdes inte efter att appen återgick från bakgrunden. Rummet förblir anslutet medan MUSIXQUARE justerar ljudet på enheten.',
+    'Ljudet på den här enheten återställdes inte efter att appen kom tillbaka från bakgrunden. Rummet förblir anslutet medan MUSIXQUARE synkroniserar om ljudet på enheten.',
   'dialog.audio_recovery_action': 'Återställ ljud',
   'dialog.background_resume_message':
     'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
+  'dialog.background_resume_host_message':
+    'Pausa och spela upp igen om synkroniseringen inte fungerar eller ljudet inte spelas.\nOm du stänger appen stängs rummet och alla kopplas från.',
   'dialog.background_resume_sync_fallback_message':
     'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
   'dialog.got_it': 'Jag förstår',
@@ -785,9 +792,9 @@ const sv: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Du har angett fel lösenord för många gånger\nFörsök igen om en liten stund',
   'dialog.session_lost_msg':
-    'Appen försattes i viloläge eller tappade anslutningen, så de andra enheterna har redan kopplats bort. Starta om för att påbörja en ny session.',
+    'Appen försattes i viloläge eller tappade anslutningen, så den här enheten kopplades bort från de andra. Starta om för att påbörja en ny session.',
   'dialog.session_lost_guest_msg':
-    'Appen försattes i viloläge eller tappade anslutningen, så de andra enheterna har redan kopplats bort. Starta om för att ansluta till det här rummet igen.',
+    'Appen försattes i viloläge eller tappade anslutningen, så den här enheten kopplades bort från de andra. Starta om för att ansluta till det här rummet igen.',
   'dialog.session_lost_btn': 'Starta om',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -819,7 +826,7 @@ const sv: Record<I18nKey, string> = {
     'Rummet är länkat till ett annat konto. Be en administratör överföra ägarskapet om du behöver ändra det.',
   'pro.claim_account_capacity_title': 'Kontot kan inte länka fler rum',
   'pro.claim_account_capacity_message':
-    'Kontot har nått gränsen för länkade PRO-rum. Ta bort en befintlig länk och begär sedan en ny.',
+    'Kontot har nått gränsen för länkade PRO-rum. Koppla bort ett av rummen från kontot och begär sedan en ny länk.',
   'pro.claim_failed_title': 'Det gick inte att slutföra begäran',
   'pro.claim_failed_message':
     'Av säkerhetsskäl gjordes inget nytt försök med länken. Be rumsadministratören om en ny länk.',
@@ -832,7 +839,6 @@ const sv: Record<I18nKey, string> = {
   'pro.loading': 'Läser in PRO-rummet…',
   'pro.reconnecting': 'Ansluter igen…',
   'pro.connecting_server': 'Ansluter till servern…',
-  'pro.resume_tap': 'Tryck för att återuppta uppspelningen',
   'pro.pin_title': 'Ange rumslösenord',
   'pro.pin_message': 'Ange det 8-siffriga lösenordet för PRO-rummet.',
   'pro.pin_retry_message': 'Lösenordet är inte korrekt',
@@ -860,6 +866,7 @@ const sv: Record<I18nKey, string> = {
     'En annan enhet som är inloggad på ditt konto har kopplat bort den här enheten från rummet.',
   'pro.owner_only': 'Bara rumsägaren kan göra detta',
   'pro.connect_failed': 'Det gick inte att ansluta till PRO-rummet',
+  'pro.track_load_failed': 'Det gick inte att läsa in spåret',
   'pro.room_full': 'PRO-rummet är fullt',
   'pro.room_full_detail':
     'Det rymmer upp till 100 enheter, inklusive ägarens\nEn plats är alltid reserverad för rumsägaren',
@@ -893,6 +900,7 @@ const sv: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Avbryt uppladdningen av {{name}}',
   'pro.upload.confirming_file': 'Slutför uppladdningen av {{name}}',
   'pro.downloading': 'Läser in filen…',
+  'pro.playlist_changing': 'Uppdaterar spellistan…',
   'pro.quota_exceeded': 'PRO-rummet har nått lagringsgränsen på 1 GB',
   'pro.file_too_large': 'Filen är större än gränsen på 200 MB per fil',
   'pro.room_state_limit':
@@ -950,7 +958,8 @@ const sv: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '”Dela ljud” var inte aktiverat\nFörsök igen',
   'system_audio.stop': 'Sluta dela',
   'system_audio.stop_compact': 'Stoppa',
-  'system_audio.started': 'Systemljudet kan ha en liten fördröjning\nSänk källans volym om möjligt',
+  'system_audio.started':
+    'Systemljudet kan ha en liten fördröjning\nSänk källans volym så mycket som möjligt',
   'system_audio.stopped': 'Delningen av systemljud avslutades\nÅterupptar spellistan',
   'system_audio.host_channel_locked': 'Roller kan inte ändras medan systemljud delas',
   'system_audio.effects_guest_only':

@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   pendingAutoCode: null as string | null,
   pendingRole: 0 as number | null,
   overlayAbort: null as AbortController | null,
+  restoreReturningDeviceSettings: vi.fn<(code: string) => number | null>(() => null),
   scheduleDocumentReload: vi.fn(),
   scheduleSessionReset: vi.fn(),
   setupRenderActions: vi.fn((buttons: Array<Record<string, unknown>>) => {
@@ -100,6 +101,10 @@ vi.mock('../setup-qr-scanner.ts', () => ({
   initGuestQrScanner: (callbacks: typeof mocks.scannerCallbacks) => {
     mocks.scannerCallbacks = callbacks;
   },
+}));
+
+vi.mock('../returning-device-settings.ts', () => ({
+  restoreReturningDeviceSettings: mocks.restoreReturningDeviceSettings,
 }));
 
 vi.mock('../../pro-room/room-code.ts', () => ({
@@ -509,6 +514,22 @@ describe('guest setup recovery', () => {
       expect(field?.hint).toBeUndefined();
     },
   );
+
+  it.each([
+    ['the role this device had in the room', -1, -1],
+    ['the centre role on a first join', null, 0],
+  ])('joins from the room address with %s', async (_case, kept, role) => {
+    mocks.pendingAutoCode = '123456';
+    mocks.restoreReturningDeviceSettings.mockReturnValueOnce(kept);
+    startGuestFlow();
+
+    document.getElementById('btn-setup-confirm')?.click();
+    await vi.waitFor(() => expect(mocks.joinSession).toHaveBeenCalledWith('123456'));
+
+    expect(mocks.restoreReturningDeviceSettings).toHaveBeenCalledExactlyOnceWith('123456');
+    expect(mocks.busEmit).toHaveBeenCalledWith('audio:set-channel-mode', role);
+    expect(mocks.pendingRole).toBe(role);
+  });
 
   it('keeps a failed PRO invite join on its auto-join error and retries the same code', async () => {
     const goBack = vi.fn();

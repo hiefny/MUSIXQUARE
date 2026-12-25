@@ -89,6 +89,7 @@ const vi: Record<I18nKey, string> = {
   'common.previous': 'Trước',
   'common.next_desc': 'Tiếp',
   'common.volume_percent': 'Âm lượng: {{val}}%',
+  'common.youtube_device_volume': 'Hãy dùng nút âm lượng của thiết bị để chỉnh âm lượng YouTube',
   'common.muted': 'Đã tắt tiếng',
   'common.original': 'Gốc',
   'common.left': 'Trái',
@@ -123,7 +124,7 @@ const vi: Record<I18nKey, string> = {
   'settings.sync_settings': 'Đồng bộ cài đặt',
   'settings.sync_settings_desc':
     'Các thiết bị bật cài đặt này sẽ đồng bộ âm lượng và hiệu ứng âm thanh.',
-  'settings.audio_locked_desc': 'Chỉ quản trị viên phòng được đổi cài đặt âm thanh.',
+  'settings.audio_locked_desc': 'Tắt đồng bộ cài đặt để chỉ đổi thiết bị này.',
   'settings.audio_lock_checking_desc': 'Đang kiểm tra quyền quản trị.',
   'settings.virtual_effects_title': 'Hiệu ứng ảo',
   'settings.virtual_effects_desc':
@@ -189,6 +190,7 @@ const vi: Record<I18nKey, string> = {
   'settings.default_01s': 'Mặc định 0,1 giây',
   'settings.default_20khz': 'Mặc định 20,0 kHz',
   'settings.default_20hz': 'Mặc định 20 Hz',
+  'settings.default_120hz': 'Mặc định 120 Hz',
   'settings.default_5s': 'Mặc định 5,0 giây',
   'settings.invite_code': 'Mã mời',
   'settings.leave_session': 'Rời phòng',
@@ -203,6 +205,7 @@ const vi: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Không có nội dung đang phát',
   'player.select_file_hint': 'Chọn tệp hoặc kiểm tra danh sách phát',
+  'player.wait_for_media_hint': 'Nội dung đang phát sẽ đồng bộ tại đây',
   'player.visualizer': 'Hiển thị âm thanh',
   'player.seek': 'Vị trí phát',
   'player.seek_unavailable_system_audio': 'Không thể tua khi đang chia sẻ âm thanh hệ thống',
@@ -219,7 +222,7 @@ const vi: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Cần quyền điều khiển phát',
   'player.media_management_required_tip': 'Cần quyền quản lý nội dung',
   'player.not_ready_tip': 'Chưa sẵn sàng',
-  'player.volume_locked_tip': 'Chỉ quản trị viên phòng được đổi cài đặt âm thanh',
+  'player.volume_locked_tip': 'Tắt đồng bộ cài đặt để chỉ đổi thiết bị này',
   'player.playback_control_checking_tip': 'Đang kiểm tra quyền điều khiển phát',
   'player.media_management_checking_tip': 'Đang kiểm tra quyền quản lý nội dung',
   'player.admin_permission_checking_tip': 'Đang kiểm tra quyền quản trị',
@@ -343,11 +346,11 @@ const vi: Record<I18nKey, string> = {
   'setup.demo_button': 'Trải nghiệm ứng dụng',
   'demo.prompt_title': 'Trải nghiệm MUSIXQUARE',
   'demo.prompt_message': 'Chào mừng bạn! Bạn đã sẵn sàng xem nhanh các tính năng chưa?',
-  'demo.prompt_cta': 'Bắt đầu hướng dẫn',
+  'demo.prompt_cta': 'Bắt đầu trải nghiệm',
   'demo.prompt_later': 'Để sau',
-  'demo.try_later_toast': 'Bạn có thể xem phần hướng dẫn bất cứ lúc nào từ thẻ Trợ giúp',
+  'demo.try_later_toast': 'Bạn có thể trải nghiệm ứng dụng bất cứ lúc nào từ thẻ Trợ giúp',
   'demo.track_info': 'Thông tin bản nhạc',
-  'demo.exit': 'Thoát bản demo',
+  'demo.exit': 'Thoát trải nghiệm',
   'demo.credit': 'Bản nhạc demo',
   'demo.role_title': 'Đặt vai trò cho thiết bị này',
   'demo.effects_title': 'Thử hiệu ứng',
@@ -361,7 +364,7 @@ const vi: Record<I18nKey, string> = {
   'demo.step_connect': '1. Kết nối',
   'demo.step_role': '2. Đặt vai trò',
   'demo.step_effects': '3. Hiệu ứng',
-  'demo.step_finish': '4. Thoát demo',
+  'demo.step_finish': '4. Kết thúc',
   'demo.session_title': 'Phòng của bạn: {{code}}',
   'demo.session_subtitle': 'Bạn có thể mời thiết bị khác bất cứ lúc nào.',
   'demo.session_body_connected':
@@ -552,7 +555,7 @@ const vi: Record<I18nKey, string> = {
   'toast.email_copied': 'Đã sao chép địa chỉ email!',
   'toast.settings_sync_enabled': 'Đồng bộ cài đặt đang bật',
   'toast.settings_sync_admin_required':
-    'Đồng bộ cài đặt đang bật\nChỉ quản trị viên phòng được đổi cài đặt âm thanh',
+    'Đồng bộ cài đặt đang bật\nĐể chỉ đổi thiết bị này, hãy tắt trong Cài đặt',
   'toast.virtual_bass_on': 'Âm trầm ảo đang bật',
   'toast.virtual_bass_off': 'Âm trầm ảo đang tắt',
   'toast.virtual_treble_on': 'Âm cao ảo đang bật',
@@ -577,7 +580,6 @@ const vi: Record<I18nKey, string> = {
   'toast.no_tracks': 'Không có mục nào để phát',
   'toast.add_media_to_play': 'Vui lòng thêm nội dung để phát',
   'toast.no_invite_code': 'Chưa có mã mời',
-  'toast.invite_code_settings': 'Chia sẻ liên kết mời từ thẻ Kết nối',
   'toast.cant_select_file': 'Không thể chọn tệp',
   'toast.unsupported_files_excluded': 'Đã bỏ qua {{count}} tệp không được hỗ trợ',
   'toast.no_supported_audio_files': 'Không có tệp âm thanh được hỗ trợ để thêm',
@@ -647,6 +649,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Rời phòng',
   'dialog.return_home_msg': 'Quay lại màn hình bắt đầu?',
   'dialog.return_home_detail': 'Bạn sẽ ngắt kết nối khỏi phòng hiện tại.',
+  'dialog.return_home_host_detail':
+    'Nếu bạn rời đi, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
+  'dialog.return_home_uploads': '{{count}} bản nhạc đang tải lên sẽ bị hủy.',
   'dialog.leaving_session': 'Đang rời phòng...',
   'dialog.refreshing_session': 'Đang làm mới phòng...',
   'dialog.background_resume_title': 'Ứng dụng vừa chuyển sang nền',
@@ -656,6 +661,8 @@ const vi: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Bật âm thanh',
   'dialog.background_resume_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
+  'dialog.background_resume_host_message':
+    'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy tạm dừng rồi phát lại.\nNếu bạn đóng ứng dụng, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
   'dialog.background_resume_sync_fallback_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
   'dialog.got_it': 'Đã hiểu',
@@ -695,9 +702,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Bạn đã nhập sai mật khẩu quá nhiều lần\nHãy thử lại sau một lát',
   'dialog.session_lost_msg':
-    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên các thiết bị khác đã ngắt kết nối. Hãy khởi động lại để tạo phòng mới.',
+    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên thiết bị này đã mất kết nối với các thiết bị khác. Hãy khởi động lại để tạo phòng mới.',
   'dialog.session_lost_guest_msg':
-    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên các thiết bị khác đã ngắt kết nối. Hãy khởi động lại để vào lại phòng này.',
+    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên thiết bị này đã mất kết nối với các thiết bị khác. Hãy khởi động lại để vào lại phòng này.',
   'dialog.session_lost_btn': 'Khởi động lại',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -741,7 +748,6 @@ const vi: Record<I18nKey, string> = {
   'pro.loading': 'Đang tải phòng PRO...',
   'pro.reconnecting': 'Đang kết nối lại...',
   'pro.connecting_server': 'Đang kết nối với máy chủ...',
-  'pro.resume_tap': 'Chạm để tiếp tục phát',
   'pro.pin_title': 'Nhập mật khẩu phòng',
   'pro.pin_message': 'Nhập mật khẩu 8 chữ số của phòng PRO này.',
   'pro.pin_retry_message': 'Mật khẩu không đúng',
@@ -769,6 +775,7 @@ const vi: Record<I18nKey, string> = {
     'Một thiết bị khác đang đăng nhập bằng tài khoản của bạn đã ngắt kết nối thiết bị này khỏi phòng.',
   'pro.owner_only': 'Chỉ chủ phòng mới có thể thực hiện',
   'pro.connect_failed': 'Không thể kết nối với phòng PRO',
+  'pro.track_load_failed': 'Không thể tải mục',
   'pro.room_full': 'Phòng PRO này đã đầy',
   'pro.room_full_detail':
     'Phòng chứa tối đa 100 thiết bị, bao gồm cả thiết bị của chủ phòng\nLuôn có một chỗ được giữ sẵn cho chủ phòng',
@@ -801,6 +808,7 @@ const vi: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Hủy tải lên {{name}}',
   'pro.upload.confirming_file': 'Đang hoàn tất tải lên {{name}}',
   'pro.downloading': 'Đang tải tệp...',
+  'pro.playlist_changing': 'Đang cập nhật danh sách phát...',
   'pro.quota_exceeded': 'Phòng PRO này đã dùng hết giới hạn lưu trữ 1 GB',
   'pro.file_too_large': 'Tệp này vượt quá giới hạn 200 MB cho mỗi tệp',
   'pro.room_state_limit':
@@ -842,9 +850,9 @@ const vi: Record<I18nKey, string> = {
     'Mục này có dung lượng rất lớn và có thể không phát được trên một số thiết bị.',
   'chat.device_track_unavailable_system_message': 'Thiết bị này không thể phát mục hiện tại.',
   'chat.system_audio_started_system_message':
-    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Nên giảm âm lượng thiết bị của chủ phòng để tránh tiếng vọng.',
+    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Hãy giảm âm lượng thiết bị của chủ phòng xuống mức thấp nhất có thể để tránh tiếng vọng.',
   'chat.system_audio_stopped_system_message':
-    'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng có thể tăng lại âm lượng để thiết bị này tiếp tục làm loa.',
+    'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng hãy tăng lại âm lượng để thiết bị của mình tiếp tục làm loa.',
   'chat.remote_upload_limited_system_message':
     'Đã đạt giới hạn tải tệp lên\nNgười tham gia từ xa nên thử lại sau',
   'chat.remote_storage_quota_system_message':
@@ -912,7 +920,7 @@ const vi: Record<I18nKey, string> = {
   'chat.peer_connected': '{{name}} đã tham gia',
   'chat.tracks_added': '{{name}} đã thêm {{count}} mục',
   'chat.track_added_named': '{{name}} đã thêm 1 mục: {{title}}',
-  'chat.tracks_added_named': '{{name}} đã thêm {{count}} mục, gồm {{title}}',
+  'chat.tracks_added_named': '{{name}} đã thêm {{count}} mục, trong đó có {{title}}',
   'chat.peer_disconnected': '{{name}} đã rời phòng',
   'chat.participant_connection_unstable_recovering':
     'Kết nối của {{name}} không ổn định. Đang thử khôi phục.',
@@ -940,7 +948,7 @@ const vi: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'Đặt vai trò cho từng thiết bị.<br>Phát riêng âm thanh trái và phải<br>và cảm nhận âm trầm sâu từ loa siêu trầm.',
   'setup.advanced_audio_desc_html':
-    'Đồng bộ cài đặt của chủ phòng<br>với độ vang, bộ cân bằng âm thanh, hiệu ứng ảo<br>và nhiều tính năng khác trên toàn hệ thống.',
+    'Áp dụng độ vang, bộ cân bằng, hiệu ứng ảo<br>và các hiệu ứng khác cho cả hệ thống<br>theo cài đặt của chủ phòng.',
   'youtube.enter_link_desc_html': 'Chỉ có thể phát video hoặc danh sách phát công khai.',
   'legal.title': 'Lưu ý về dịch vụ',
   'legal.content_html':

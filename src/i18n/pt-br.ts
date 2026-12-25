@@ -90,6 +90,8 @@ const ptBr: Record<I18nKey, string> = {
   'common.previous': 'Anterior',
   'common.next_desc': 'Próximo',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume':
+    'Use os botões de volume do dispositivo para ajustar o volume do YouTube',
   'common.muted': 'Silenciado',
   'common.original': 'Original',
   'common.left': 'Esquerda',
@@ -125,7 +127,7 @@ const ptBr: Record<I18nKey, string> = {
   'settings.sync_settings_desc':
     'Os dispositivos com esta configuração ativada sincronizam o volume e os efeitos de áudio.',
   'settings.audio_locked_desc':
-    'Só administradores da sala podem alterar as configurações de áudio.',
+    'Desative a sincronização de configurações para alterar só este dispositivo.',
   'settings.audio_lock_checking_desc': 'Verificando a permissão de administrador.',
   'settings.virtual_effects_title': 'Efeitos virtuais',
   'settings.virtual_effects_desc':
@@ -188,11 +190,12 @@ const ptBr: Record<I18nKey, string> = {
   'settings.bass_title': 'Graves virtuais',
   'settings.exciter_title': 'Agudos virtuais',
   'settings.subwoofer_adjust': 'Corte do subwoofer',
-  'settings.subwoofer_cutoff': 'Frequência de corte',
+  'settings.subwoofer_cutoff': 'Frequência de corte do subwoofer',
   'settings.default_0pct': 'Padrão 0%',
   'settings.default_01s': 'Padrão 0,1 s',
   'settings.default_20khz': 'Padrão 20,0 kHz',
   'settings.default_20hz': 'Padrão 20 Hz',
+  'settings.default_120hz': 'Padrão 120 Hz',
   'settings.default_5s': 'Padrão 5,0 s',
   'settings.invite_code': 'Código de convite',
   'settings.leave_session': 'Sair da sala',
@@ -207,6 +210,7 @@ const ptBr: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Nenhuma mídia sendo reproduzida',
   'player.select_file_hint': 'Selecione um arquivo ou confira a playlist',
+  'player.wait_for_media_hint': 'A mídia iniciada tocará em sincronia',
   'player.visualizer': 'Visualizador de áudio',
   'player.seek': 'Posição da reprodução',
   'player.seek_unavailable_system_audio':
@@ -224,7 +228,8 @@ const ptBr: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Requer permissão para controlar a reprodução',
   'player.media_management_required_tip': 'Requer permissão para gerenciar mídia',
   'player.not_ready_tip': 'Ainda não está pronto',
-  'player.volume_locked_tip': 'Só administradores da sala podem alterar as configurações de áudio',
+  'player.volume_locked_tip':
+    'Desative a sincronização de configurações para alterar só este dispositivo',
   'player.playback_control_checking_tip': 'Verificando a permissão para controlar a reprodução',
   'player.media_management_checking_tip': 'Verificando a permissão para gerenciar mídia',
   'player.admin_permission_checking_tip': 'Verificando a permissão de administrador',
@@ -569,7 +574,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.email_copied': 'Endereço de e-mail copiado!',
   'toast.settings_sync_enabled': 'A sincronização de configurações está ativada',
   'toast.settings_sync_admin_required':
-    'A sincronização de configurações está ativada\nSó administradores da sala podem alterar o áudio',
+    'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Configurações',
   'toast.virtual_bass_on': 'Os graves virtuais estão ativados',
   'toast.virtual_bass_off': 'Os graves virtuais estão desativados',
   'toast.virtual_treble_on': 'Os agudos virtuais estão ativados',
@@ -599,7 +604,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.no_tracks': 'Não há faixas para reproduzir',
   'toast.add_media_to_play': 'Adicione mídia para reproduzir',
   'toast.no_invite_code': 'Ainda não há código de convite',
-  'toast.invite_code_settings': 'Compartilhe o link de convite pela aba Conectar',
   'toast.cant_select_file': 'Não é possível selecionar um arquivo',
   'toast.unsupported_files_excluded': '{{count}} arquivos não compatíveis ignorados',
   'toast.no_supported_audio_files': 'Não há arquivos de áudio compatíveis para adicionar',
@@ -626,7 +630,8 @@ const ptBr: Record<I18nKey, string> = {
   'toast.playlist_ended': 'A reprodução da última mídia terminou',
   'toast.connection_closing': 'Conexão perdida; a configuração não foi sincronizada',
   'toast.host_changed_setting': 'Configurações alteradas',
-  'toast.session_mismatch': 'Sessão incompatível\nA transferência do arquivo será repetida',
+  'toast.session_mismatch':
+    'Os dados da sala não coincidem\nA transferência do arquivo será repetida',
 
   // Error
   'error.https_required': 'HTTPS obrigatório: funciona apenas em conexão segura',
@@ -674,6 +679,9 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Sair da sala',
   'dialog.return_home_msg': 'Voltar para a tela inicial?',
   'dialog.return_home_detail': 'Você será desconectado da sala atual.',
+  'dialog.return_home_host_detail':
+    'Se você sair, a sala será encerrada e todos serão desconectados.',
+  'dialog.return_home_uploads': 'O envio de {{count}} faixas será cancelado.',
   'dialog.leaving_session': 'Saindo da sala...',
   'dialog.refreshing_session': 'Atualizando a sala...',
   'dialog.background_resume_title': 'O app foi brevemente para segundo plano',
@@ -683,6 +691,8 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Ativar áudio',
   'dialog.background_resume_message':
     'Se a sincronização falhar ou o áudio não tocar, feche o app completamente e abra de novo.',
+  'dialog.background_resume_host_message':
+    'Se a sincronização falhar ou o áudio não tocar, pause e reproduza de novo.\nSe você fechar o app, a sala será encerrada e todos serão desconectados.',
   'dialog.background_resume_sync_fallback_message':
     'Se a sincronização falhar ou o áudio não tocar, feche o app completamente e abra de novo.',
   'dialog.got_it': 'Entendi',
@@ -769,7 +779,6 @@ const ptBr: Record<I18nKey, string> = {
   'pro.loading': 'Carregando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando ao servidor...',
-  'pro.resume_tap': 'Toque para retomar a reprodução',
   'pro.pin_title': 'Senha da sala',
   'pro.pin_message': 'Digite a senha de 8 dígitos desta sala PRO.',
   'pro.pin_retry_message': 'A senha está incorreta',
@@ -797,6 +806,7 @@ const ptBr: Record<I18nKey, string> = {
     'Outro dispositivo conectado à sua conta desconectou este dispositivo da sala.',
   'pro.owner_only': 'Só o proprietário pode fazer isso',
   'pro.connect_failed': 'Não foi possível conectar à sala PRO',
+  'pro.track_load_failed': 'Não foi possível carregar a faixa',
   'pro.room_full': 'Esta sala PRO está cheia',
   'pro.room_full_detail':
     'Comporta até 100 dispositivos, incluindo o do proprietário\nSempre fica uma vaga reservada para o proprietário',
@@ -817,7 +827,7 @@ const ptBr: Record<I18nKey, string> = {
   'pro.upload.room_state_limit':
     'Esta sala PRO não aceita mais alterações no momento. Selecione o arquivo novamente daqui a pouco.',
   'pro.upload.pending_limit':
-    'Há envios não concluídos demais nesta sala PRO. Tente novamente daqui a pouco.',
+    'Há muitos envios não concluídos nesta sala PRO. Tente novamente daqui a pouco.',
   'pro.upload.playlist_switched':
     'Outra playlist ficou ativa antes de esta faixa ser adicionada. Selecione o arquivo novamente.',
   'pro.upload.permission_required': 'É necessária permissão para gerenciar mídia.',
@@ -830,6 +840,7 @@ const ptBr: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Cancelar o envio de {{name}}',
   'pro.upload.confirming_file': 'Concluindo o envio de {{name}}',
   'pro.downloading': 'Carregando arquivo...',
+  'pro.playlist_changing': 'Atualizando a playlist...',
   'pro.quota_exceeded': 'Esta sala PRO atingiu o limite de armazenamento de 1 GB',
   'pro.file_too_large': 'Este arquivo excede o limite de 200 MB por arquivo',
   'pro.room_state_limit':
@@ -873,9 +884,9 @@ const ptBr: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Este dispositivo não consegue reproduzir a faixa atual.',
   'chat.system_audio_started_system_message':
-    'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos diminuir o volume do dispositivo do anfitrião.',
+    'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos deixar o volume do dispositivo do anfitrião o mais baixo possível.',
   'chat.system_audio_stopped_system_message':
-    'Compartilhamento de áudio do sistema encerrado. Anfitrião, você pode aumentar o volume novamente para que este dispositivo volte a funcionar como alto-falante.',
+    'Compartilhamento de áudio do sistema encerrado. Anfitrião, aumente o volume novamente para que seu dispositivo volte a funcionar como alto-falante.',
   'chat.remote_upload_limited_system_message':
     'Limite de envio de arquivos atingido\nOs participantes remotos devem tentar novamente depois',
   'chat.remote_storage_quota_system_message':
@@ -890,7 +901,7 @@ const ptBr: Record<I18nKey, string> = {
   'chat.pinned_close': 'Dispensar aviso',
   'chat.cmd_whisper_from': 'Mensagem privada de {{name}}',
   'chat.cmd_whisper_to': 'Mensagem privada para {{name}}',
-  'chat.cmd_target_not_found': 'Destinatário não encontrado: {{target}}',
+  'chat.cmd_target_not_found': 'Dispositivo não encontrado: {{target}}',
   'chat.cmd_no_permission': 'Você não tem permissão',
   'chat.cmd_nick_changed': 'Apelido alterado para {{name}}',
   'chat.cmd_already_op': '{{name}} já é administrador',
@@ -1009,6 +1020,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} arquivo não compatível não será adicionado.',
   },
+  'dialog.return_home_uploads': { one: 'O envio de {{count}} faixa será cancelado.' },
   'pro.join_rate_limited': {
     one: 'Muitas tentativas de entrar\nTente novamente em {{count}} minuto',
   },

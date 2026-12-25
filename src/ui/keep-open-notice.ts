@@ -20,6 +20,7 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
+import { forgetJoinedRoom } from '../core/navigation.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
@@ -140,7 +141,10 @@ function offerToLeave(): void {
   })
     .then((result) => {
       if (leaveOffer === offer) leaveOffer = null;
-      if (result.action === 'ok') scheduleDocumentReload(t('dialog.leaving_session'));
+      if (result.action !== 'ok') return;
+      // Left by choice: the reload opens the home screen, not this room.
+      forgetJoinedRoom();
+      scheduleDocumentReload(t('dialog.leaving_session'));
     })
     .catch((error: unknown) => {
       if (leaveOffer === offer) leaveOffer = null;

@@ -13,7 +13,7 @@ import { t, type I18nKey } from '../i18n/index.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { isCompactLandscape } from '../core/platform.ts';
+import { isCompactLandscape, viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
 import { animateTransition, updateOverlayOpenClass } from './dom.ts';
 import { hasHoverPointer, isHovered } from './hover-pointer.ts';
@@ -34,6 +34,8 @@ const OB_CAROUSEL_AUTOPLAY_DELAY_MS = 6000;
 const OB_CAROUSEL_FIRST_DWELL_MS = 3000;
 const OB_CAROUSEL_AUTOPLAY_TIMER = 'setup-ob-carousel-autoplay';
 const OB_CAROUSEL_SWIPE_THRESHOLD_PX = 50;
+/** Space left under an error line that a short screen scrolls into view. */
+const INLINE_ERROR_REVEAL_GAP_PX = 8;
 
 export const BACK_SVG =
   '<svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>';
@@ -395,12 +397,28 @@ export function setupSetGuestJoinBusy(busy: boolean): void {
   }
 }
 
+/**
+ * Scroll the step just far enough to show an error line that a short screen
+ * leaves behind the actions bar. A line that already shows moves nothing.
+ */
+function revealInlineError(error: HTMLElement): void {
+  const area = error.closest<HTMLElement>('[data-custom-scroll]');
+  if (!area || error.hidden) return;
+  const covered = viewportLengthToBodyCssPixels(
+    error.getBoundingClientRect().bottom - area.getBoundingClientRect().bottom,
+  );
+  if (covered > 0) area.scrollTop += covered + INLINE_ERROR_REVEAL_GAP_PX;
+}
+
 function setupSetInlineError(id: string, message: string | null): void {
   const error = setupEl(id);
   if (!error) return;
   const normalized = typeof message === 'string' ? message.trim() : '';
   error.textContent = normalized;
   error.hidden = normalized.length === 0;
+  // The next frame: the caller focuses the field after this, which scrolls the
+  // step to the field alone, and puts its new actions in the bar.
+  if (normalized) requestAnimationFrame(() => revealInlineError(error));
 }
 
 export function setupSetHostError(message: string | null): void {

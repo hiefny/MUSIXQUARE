@@ -54,7 +54,7 @@ test('revoking an administrator during a captured effects drag preserves the loc
     await guest.mouse.move(rail.x + rail.width * 0.9, rail.y + rail.height / 2, { steps: 3 });
     await guest.mouse.up();
     await expect(range).toHaveValue(String(canonical));
-    await expect(guest.locator('#val-rvb-decay')).toHaveText(`${canonical}s`);
+    await expect(guest.locator('#val-rvb-decay')).toHaveText(`${canonical.toFixed(1)}s`);
     await expect(range).not.toHaveClass(/is-dragging/);
     expect(await readState(guest, 'audio.reverbDecay')).toBe(canonical);
 

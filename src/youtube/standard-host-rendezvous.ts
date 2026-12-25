@@ -27,7 +27,7 @@ interface HostRendezvousOptions {
   onWake(): void;
 }
 
-type HostRendezvousStatus = 'pending' | 'resumed' | 'failed';
+type HostRendezvousStatus = 'pending' | 'resumed' | 'failed' | 'end-boundary';
 
 export interface HostLocalRendezvous {
   start(): void;
@@ -108,7 +108,8 @@ export function createHostLocalRendezvous(options: HostRendezvousOptions): HostL
           ) ||
           (options.duration > 0 && target.canonicalTime >= options.duration)
         ) {
-          return fail();
+          fail();
+          return 'end-boundary';
         }
         baselinePosition = player.getCurrentTime();
         if (!Number.isFinite(baselinePosition)) return fail();

@@ -18,7 +18,6 @@ import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
 import {
   IOS_WATCHDOG_MS,
-  UI_LOOP_INTERVAL_MS,
   UNAVAILABLE_STUCK_THRESHOLD_MS,
   YOUTUBE_PRIME_VIDEO_ID,
 } from '../constants.ts';
@@ -136,6 +135,7 @@ vi.mock('../sync.ts', () => ({
 }));
 
 vi.mock('../standard-host-manual-offset-gate.ts', () => ({
+  adoptPendingManualOffsetInput: vi.fn(),
   afterStandardHostManualOffsetTransaction: vi.fn(() => true),
   cancelStandardHostManualOffsetTransaction: vi.fn(() => false),
   isStandardHostManualOffsetTransactionPending: vi.fn(() => false),
@@ -174,21 +174,6 @@ function lastTimerCallback(name: string): (() => void) | undefined {
 
 function timerArmCount(name: string): number {
   return setManagedTimerMock.mock.calls.filter(([timerName]) => timerName === name).length;
-}
-
-/** Six failing UI ticks at the normal cadence, spanning 2.5s: the former
- *  six-failure threshold, which the time-based crash window preserves. */
-function tickThroughCrashWindow(tick: () => void): void {
-  const firstFailureAt = Date.now();
-  const clock = vi.spyOn(Date, 'now');
-  try {
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      clock.mockReturnValue(firstFailureAt + attempt * UI_LOOP_INTERVAL_MS);
-      tick();
-    }
-  } finally {
-    clock.mockRestore();
-  }
 }
 
 function createMockYtPlayer(playlistIds: string[] = []): YouTubePlayerInstance {
@@ -355,151 +340,7 @@ async function startHostScrapeLoad(
 // ─── Scrape poll supersession ──────────────────────────────────────────────
 
 describe('IFrame runtime readiness identity', () => {
-  it.each([true, false])('preserves guest local pause=%s after an iframe crash', async (paused) => {
-    const { loadYouTubeVideo } = await import('../iframe.ts');
-    const { initYouTube } = await import('../player.ts');
-    const { setLocalYouTubePaused, isLocalYouTubePaused } = await import('../_state.ts');
-    const sync = await import('../sync.ts');
-    const realSync = await vi.importActual<typeof import('../sync.ts')>('../sync.ts');
-    initYouTube();
-    wireStopAllMediaChain();
-    setState('network.hostConn', {
-      peer: 'crash-host',
-      open: true,
-      send: () => undefined,
-      close: () => undefined,
-      on: () => undefined,
-    });
-    const item: PlaylistItem = {
-      queueItemId: QUEUE_ITEM_ID,
-      type: 'youtube',
-      name: 'Recoverable video',
-      videoId: 'recoverVid1',
-      playlistId: null,
-    };
-    setState('playlist.items', [item]);
-    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-    setPlaybackTrackMeta({ ...item, title: item.name } as TrackMeta);
-    const previousPlayer = createMockYtPlayer();
-    vi.mocked(previousPlayer.getCurrentTime).mockReturnValue(42);
-    vi.mocked(previousPlayer.getVideoData!).mockReturnValue({ video_id: item.videoId! });
-    const previousHandle = installYtNamespace(previousPlayer);
-    loadYouTubeVideo(item.videoId, null, true, 0);
-    previousHandle.fireReady();
-    previousHandle.fireStateChange(paused ? 2 : 1);
-    setLocalYouTubePaused(paused);
-    const tick = lastTimerCallback('youtubeUILoop')!;
-    tick();
-
-    const replacement = createMockYtPlayer();
-    const replacementHandle = installYtNamespace(replacement);
-    vi.mocked(previousPlayer.getCurrentTime).mockImplementation(() => {
-      throw new Error('iframe unavailable');
-    });
-    // Use the production teardown here: the ordinary mock would conceal its
-    // reset of the local pause flag during the replacement load.
-    const resetSync = vi.fn(realSync.resetYouTubeSyncState);
-    vi.mocked(sync.resetYouTubeSyncState).mockImplementationOnce(resetSync);
-    tickThroughCrashWindow(tick);
-    replacementHandle.fireReady();
-
-    expect(resetSync).toHaveBeenCalledOnce();
-    expect(previousPlayer.destroy).toHaveBeenCalled();
-    expect(isLocalYouTubePaused()).toBe(paused);
-    expect(sync.guestRendezvousSync).toHaveBeenCalledTimes(paused ? 0 : 1);
-  });
-
-  it.each([1, 2])(
-    'preserves host state %s when the iframe crashes and is rebuilt',
-    async (state) => {
-      const { loadYouTubeVideo } = await import('../iframe.ts');
-      const { initYouTube } = await import('../player.ts');
-      initYouTube();
-      wireStopAllMediaChain();
-      const item: PlaylistItem = {
-        queueItemId: QUEUE_ITEM_ID,
-        type: 'youtube',
-        name: 'Recoverable video',
-        videoId: 'recoverVid1',
-        playlistId: null,
-      };
-      setState('playlist.items', [item]);
-      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-      setPlaybackTrackMeta({ ...item, title: item.name } as TrackMeta);
-      const previousPlayer = createMockYtPlayer();
-      vi.mocked(previousPlayer.getCurrentTime).mockReturnValue(42);
-      vi.mocked(previousPlayer.getDuration).mockReturnValue(300);
-      vi.mocked(previousPlayer.getVideoData!).mockReturnValue({ video_id: item.videoId! });
-      const previousHandle = installYtNamespace(previousPlayer);
-      loadYouTubeVideo(item.videoId, null, true, 0);
-      previousHandle.fireReady();
-      previousHandle.fireStateChange(state);
-      const tick = lastTimerCallback('youtubeUILoop');
-      expect(tick).toBeDefined();
-      tick!();
-
-      // Only the native iframe boundary fails. The real UI watchdog rebuilds
-      // the player and the real coordinator consumes its recovery intent.
-      const replacement = createMockYtPlayer();
-      vi.mocked(replacement.getVideoData!).mockReturnValue({ video_id: item.videoId! });
-      const replacementHandle = installYtNamespace(replacement);
-      vi.mocked(previousPlayer.getCurrentTime).mockImplementation(() => {
-        throw new Error('iframe unavailable');
-      });
-      tickThroughCrashWindow(tick!);
-      replacementHandle.fireReady();
-
-      expect(previousPlayer.destroy).toHaveBeenCalled();
-      expect(replacement.playVideo).toHaveBeenCalledTimes(state === 1 ? 1 : 0);
-      if (state === 2) expect(replacement.pauseVideo).toHaveBeenCalled();
-    },
-  );
-
-  it('measures the crash window in time, so sparse idle ticks keep its threshold', async () => {
-    const { loadYouTubeVideo } = await import('../iframe.ts');
-    const { initYouTube } = await import('../player.ts');
-    initYouTube();
-    wireStopAllMediaChain();
-    const item: PlaylistItem = {
-      queueItemId: QUEUE_ITEM_ID,
-      type: 'youtube',
-      name: 'Recoverable video',
-      videoId: 'recoverVid1',
-      playlistId: null,
-    };
-    setState('playlist.items', [item]);
-    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-    setPlaybackTrackMeta({ ...item, title: item.name } as TrackMeta);
-    const previousPlayer = createMockYtPlayer();
-    vi.mocked(previousPlayer.getVideoData!).mockReturnValue({ video_id: item.videoId! });
-    const previousHandle = installYtNamespace(previousPlayer);
-    loadYouTubeVideo(item.videoId, null, true, 0);
-    previousHandle.fireReady();
-    previousHandle.fireStateChange(2);
-    const tick = lastTimerCallback('youtubeUILoop')!;
-    tick();
-    installYtNamespace(createMockYtPlayer());
-    vi.mocked(previousPlayer.getCurrentTime).mockImplementation(() => {
-      throw new Error('iframe unavailable');
-    });
-
-    const firstFailureAt = Date.now();
-    const clock = vi.spyOn(Date, 'now');
-    // Two failures 2s apart, as the hidden idle cadence samples them: the
-    // iframe has not been unresponsive as long as six normal ticks span.
-    clock.mockReturnValue(firstFailureAt);
-    tick();
-    clock.mockReturnValue(firstFailureAt + 4 * UI_LOOP_INTERVAL_MS);
-    tick();
-    expect(previousPlayer.destroy).not.toHaveBeenCalled();
-
-    // The third failure, at the former sixth tick's 2.5s, rebuilds it.
-    clock.mockReturnValue(firstFailureAt + 5 * UI_LOOP_INTERVAL_MS);
-    tick();
-    expect(previousPlayer.destroy).toHaveBeenCalledOnce();
-  });
-
-  it('restarts the crash window after any successful read', async () => {
+  it('keeps the player when its position cannot be read for a while', async () => {
     const { loadYouTubeVideo } = await import('../iframe.ts');
     const { initYouTube } = await import('../player.ts');
     initYouTube();
@@ -521,22 +362,14 @@ describe('IFrame runtime readiness identity', () => {
     handle.fireReady();
     handle.fireStateChange(1);
     const tick = lastTimerCallback('youtubeUILoop')!;
-    const failRead = (): number => {
-      throw new Error('transient iframe miss');
-    };
+    vi.mocked(player.getCurrentTime).mockImplementation(() => {
+      throw new Error('unreadable iframe');
+    });
 
-    const firstFailureAt = Date.now();
-    const clock = vi.spyOn(Date, 'now');
-    vi.mocked(player.getCurrentTime).mockImplementationOnce(failRead);
-    clock.mockReturnValue(firstFailureAt);
-    tick();
-    clock.mockReturnValue(firstFailureAt + UI_LOOP_INTERVAL_MS);
-    tick(); // recovers
-    vi.mocked(player.getCurrentTime).mockImplementationOnce(failRead);
-    clock.mockReturnValue(firstFailureAt + 5 * UI_LOOP_INTERVAL_MS);
-    tick();
+    for (let attempt = 0; attempt < 6; attempt += 1) tick();
 
     expect(player.destroy).not.toHaveBeenCalled();
+    expect(getState('playback.mode')).toBe('youtube');
   });
 
   it('does not expose the synchronous player facade as ready before onReady', async () => {
@@ -856,6 +689,76 @@ describe('autoplay-policy recovery', () => {
     expect(getState('youtube.currentSubIndex')).toBe(0);
     expect(tryNext).not.toHaveBeenCalled();
     expect(nextTrack).not.toHaveBeenCalled();
+  });
+
+  it('times each wanted start afresh, without forgetting a stuck one that buffers', async () => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getPlayerState!).mockReturnValue(-1);
+    vi.mocked(player.getVideoData!).mockReturnValue({ video_id: 'firstVideo1' });
+    const handle = installYtNamespace(player);
+    const { loadYouTubeVideo } = await import('../iframe.ts');
+    const { setYtAutoplayIntent } = await import('../_state.ts');
+
+    setPlaybackYouTubePlaying();
+    wireStopAllMediaChain();
+    setState('network.hostConn', { peer: 'gate-host', open: true } as DataConnection);
+    setState('playlist.items', [
+      { queueItemId: QUEUE_ITEM_ID, type: 'youtube', name: 'Video', videoId: 'firstVideo1' },
+    ] as unknown as PlaylistItem[]);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(10_000);
+    loadYouTubeVideo('firstVideo1', null, false, 0);
+    handle.fireReady();
+    const uiTick = lastTimerCallback('youtubeUILoop');
+    const gate = () => document.getElementById('youtube-ios-sync-overlay');
+
+    setYtAutoplayIntent(true);
+    uiTick?.();
+    // The host pauses before this video ever started, then plays it again.
+    setYtAutoplayIntent(false);
+    now.mockReturnValue(10_000 + IOS_WATCHDOG_MS + 1);
+    setYtAutoplayIntent(true);
+    uiTick?.();
+    expect(gate()).toBeNull();
+
+    // A buffering flicker inside this start does not restart its clock.
+    vi.mocked(player.getPlayerState!).mockReturnValue(3);
+    now.mockReturnValue(10_000 + IOS_WATCHDOG_MS * 1.5);
+    uiTick?.();
+    vi.mocked(player.getPlayerState!).mockReturnValue(-1);
+    now.mockReturnValue(10_000 + IOS_WATCHDOG_MS * 2 + 2);
+    uiTick?.();
+    expect(gate()).not.toBeNull();
+  });
+
+  it("aligns a guest's gate tap as a play prompt and shows the gate again if play stays blocked", async () => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getPlayerState!).mockReturnValue(-1);
+    vi.mocked(player.getVideoData!).mockReturnValue({ video_id: 'firstVideo1' });
+    const handle = installYtNamespace(player);
+    const { loadYouTubeVideo } = await import('../iframe.ts');
+    const { setYtAutoplayIntent } = await import('../_state.ts');
+    const { guestRendezvousSync } = await import('../sync.ts');
+
+    setPlaybackYouTubePlaying();
+    wireStopAllMediaChain();
+    setState('network.hostConn', { peer: 'gate-host', open: true } as DataConnection);
+    setState('playlist.items', [
+      { queueItemId: QUEUE_ITEM_ID, type: 'youtube', name: 'Video', videoId: 'firstVideo1' },
+    ] as unknown as PlaylistItem[]);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    loadYouTubeVideo('firstVideo1', null, false, 0);
+    setYtAutoplayIntent(true);
+    handle.fireAutoplayBlocked();
+    vi.mocked(guestRendezvousSync).mockClear();
+
+    document.getElementById('youtube-ios-sync-overlay')?.click();
+    expect(document.getElementById('youtube-ios-sync-overlay')).toBeNull();
+    expect(guestRendezvousSync).toHaveBeenCalledExactlyOnceWith({ playPrompt: true });
+
+    handle.fireAutoplayBlocked();
+    expect(document.getElementById('youtube-ios-sync-overlay')).not.toBeNull();
   });
 
   it('uses a PRO gate tap only to unlock the iframe before rejoining the server timeline', async () => {
@@ -3014,6 +2917,68 @@ describe('retained iOS player teardown', () => {
 
     expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable');
     expect(nextTrack).toHaveBeenCalledOnce();
+  });
+
+  it('retires a prime player that is not ready yet instead of loading the video on it', async () => {
+    const stateMod = await import('../_state.ts');
+    const { initYouTube } = await import('../player.ts');
+    const { loadYouTubeVideo, precreateYouTubePlayer } = await import('../iframe.ts');
+    initYouTube();
+    wireStopAllMediaChain();
+    // The real API adds the commands to a player only as it gets ready.
+    const prime = { destroy: vi.fn() } as unknown as YouTubePlayerInstance;
+    const primeHandle = installYtNamespace(prime);
+    precreateYouTubePlayer();
+    expect(stateMod.getYouTubePlayer()).toBe(prime);
+    expect(stateMod.isYtPriming()).toBe(true);
+    const primeHost = document.getElementById('youtube-player');
+
+    const target = {
+      ...createMockYtPlayer(),
+      getVideoData: vi.fn(() => ({ video_id: 'realVideo01' })),
+    } satisfies YouTubePlayerInstance;
+    const targetHandle = installYtNamespace(target);
+    setState('playlist.items', [
+      {
+        queueItemId: QUEUE_ITEM_ID,
+        type: 'youtube',
+        name: 'Real target',
+        videoId: 'realVideo01',
+      } as unknown as PlaylistItem,
+    ]);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+
+    loadYouTubeVideo('realVideo01', null, false, 0);
+
+    expect(prime.destroy).toHaveBeenCalledOnce();
+    // The new player gets an empty element, not the prime iframe.
+    expect(document.getElementById('youtube-player')).not.toBe(primeHost);
+    expect(stateMod.getYouTubePlayer()).toBe(target);
+    primeHandle.fireReady();
+    expect(stateMod.isYtPlayerReady()).toBe(false);
+    targetHandle.fireReady();
+    expect(stateMod.isYtPlayerReady()).toBe(true);
+  });
+
+  it('keeps a ready prime player for the chosen video', async () => {
+    const stateMod = await import('../_state.ts');
+    const { initYouTube } = await import('../player.ts');
+    const { loadYouTubeVideo, precreateYouTubePlayer } = await import('../iframe.ts');
+    initYouTube();
+    wireStopAllMediaChain();
+    const prime = {
+      ...createMockYtPlayer(),
+      getVideoData: vi.fn(() => ({ video_id: YOUTUBE_PRIME_VIDEO_ID })),
+    } satisfies YouTubePlayerInstance;
+    const handle = installYtNamespace(prime);
+    precreateYouTubePlayer();
+    handle.fireReady();
+
+    loadYouTubeVideo('realVideo01', null, true, 0);
+
+    expect(prime.destroy).not.toHaveBeenCalled();
+    expect(stateMod.getYouTubePlayer()).toBe(prime);
+    expect(prime.loadVideoById).toHaveBeenCalledWith('realVideo01');
   });
 
   it.each(['missing', 'throwing'] as const)(

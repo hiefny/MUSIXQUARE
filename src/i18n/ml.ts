@@ -27,7 +27,7 @@ const ml: Record<I18nKey, string> = {
   'common.next': 'അടുത്തത്',
   'common.start': 'ആരംഭിക്കുക',
   'common.info': 'വിവരം',
-  'common.stay': 'തുടരുക',
+  'common.stay': 'ഇവിടെ തുടരുക',
   'common.leave': 'പുറത്തുകടക്കുക',
   'common.granted': 'അനുവദിച്ചു',
   'common.revoked': 'പിൻവലിച്ചു',
@@ -90,6 +90,7 @@ const ml: Record<I18nKey, string> = {
   'common.previous': 'മുമ്പത്തേത്',
   'common.next_desc': 'അടുത്തത്',
   'common.volume_percent': 'ശബ്ദനില: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ശബ്ദനില ഡിവൈസിലെ വോളിയം ബട്ടണുകൾ ഉപയോഗിച്ച് ക്രമീകരിക്കുക',
   'common.muted': 'നിശ്ശബ്ദമാക്കി',
   'common.original': 'യഥാർത്ഥം',
   'common.left': 'ഇടത്',
@@ -115,6 +116,7 @@ const ml: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'മീഡിയ ഒന്നും പ്ലേ ചെയ്യുന്നില്ല',
   'player.select_file_hint': 'ഒരു ഫയൽ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ പ്ലേലിസ്റ്റ് പരിശോധിക്കുക',
+  'player.wait_for_media_hint': 'തുടങ്ങിയാൽ മീഡിയ സിങ്കിൽ പ്ലേ ചെയ്യും',
   'player.visualizer': 'ഓഡിയോ ദൃശ്യാവിഷ്കാരം',
   'player.seek': 'പ്ലേബാക്ക് സ്ഥാനം',
   'player.seek_unavailable_system_audio': 'സിസ്റ്റം ഓഡിയോ പങ്കിടുമ്പോൾ പ്ലേബാക്ക് സ്ഥാനം മാറ്റാനാകില്ല',
@@ -131,7 +133,7 @@ const ml: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'പ്ലേബാക്ക് നിയന്ത്രണ അനുമതി ആവശ്യം',
   'player.media_management_required_tip': 'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി ആവശ്യം',
   'player.not_ready_tip': 'ഇതുവരെ തയ്യാറായിട്ടില്ല',
-  'player.volume_locked_tip': 'റൂം അഡ്മിനുകൾക്ക് മാത്രമേ ഓഡിയോ ക്രമീകരണങ്ങൾ മാറ്റാനാകൂ',
+  'player.volume_locked_tip': 'ഈ ഡിവൈസ് മാത്രം മാറ്റാൻ ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓഫ് ചെയ്യുക',
   'player.playback_control_checking_tip': 'പ്ലേബാക്ക് നിയന്ത്രണ അനുമതി പരിശോധിക്കുന്നു',
   'player.media_management_checking_tip': 'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി പരിശോധിക്കുന്നു',
   'player.admin_permission_checking_tip': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു',
@@ -167,7 +169,7 @@ const ml: Record<I18nKey, string> = {
   'playlist.select_mode_hint': 'ഈ ട്രാക്ക് തിരഞ്ഞെടുത്ത് തിരഞ്ഞെടുക്കൽ മോഡിലേക്ക് പോകുക',
   'playlist.deselect_all': 'എല്ലാം തിരഞ്ഞെടുപ്പിൽ നിന്ന് മാറ്റുക',
   'playlist.select_all': 'എല്ലാം തിരഞ്ഞെടുക്കുക',
-  'playlist.selected_count': '{{count}} തെരഞ്ഞെടുത്തു',
+  'playlist.selected_count': '{{count}} തിരഞ്ഞെടുത്തു',
   'playlist.slots_title': 'ഒന്നിലധികം പ്ലേലിസ്റ്റുകൾ',
   'playlist.slots_subtitle': 'ഒന്നിലധികം പ്ലേലിസ്റ്റുകൾ ഉപയോഗിച്ച് ട്രാക്കുകളുടെ സെറ്റുകൾ വേഗത്തിൽ മാറ്റാം.',
   'playlist.slot_tracks': '{{count}} ട്രാക്കുകൾ',
@@ -180,7 +182,7 @@ const ml: Record<I18nKey, string> = {
   'playlist.host_update_required': 'ഈ റൂം നിയന്ത്രിക്കുന്ന ഡിവൈസ് പുതുക്കുക',
   'playlist.queue_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു',
   'playlist.mutation_retry': 'പ്ലേലിസ്റ്റ് മാറി\nവീണ്ടും ശ്രമിക്കുക',
-  'transfer.host_busy': 'ഹോസ്റ്റ് മറ്റൊരു ഫയൽ പ്രോസസ് ചെയ്യുകയാണ്\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'transfer.host_busy': 'ഹോസ്റ്റ് മറ്റൊരു ഫയൽ പ്രോസസ് ചെയ്യുകയാണ്\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'ഡിവൈസ് മധ്യത്തിൽ വയ്ക്കുക',
@@ -194,7 +196,7 @@ const ml: Record<I18nKey, string> = {
   'settings.sync_settings': 'ക്രമീകരണങ്ങളുടെ സിങ്ക്',
   'settings.sync_settings_desc':
     'ഈ ക്രമീകരണം ഓൺ ചെയ്തിരിക്കുന്ന ഡിവൈസുകളുടെ ശബ്ദനിലയും ഓഡിയോ ഇഫക്റ്റുകളും സിങ്ക് ചെയ്യും.',
-  'settings.audio_locked_desc': 'റൂം അഡ്മിനുകൾക്ക് മാത്രമേ ഓഡിയോ ക്രമീകരണങ്ങൾ മാറ്റാനാകൂ.',
+  'settings.audio_locked_desc': 'ഈ ഡിവൈസ് മാത്രം മാറ്റാൻ ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓഫ് ചെയ്യുക.',
   'settings.audio_lock_checking_desc': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു.',
   'settings.virtual_effects_title': 'വിർച്വൽ ഇഫക്റ്റുകൾ',
   'settings.virtual_effects_desc':
@@ -259,6 +261,7 @@ const ml: Record<I18nKey, string> = {
   'settings.default_01s': 'ഡിഫോൾട്ട് 0.1s',
   'settings.default_20khz': 'ഡിഫോൾട്ട് 20.0kHz',
   'settings.default_20hz': 'ഡിഫോൾട്ട് 20Hz',
+  'settings.default_120hz': 'ഡിഫോൾട്ട് 120Hz',
   'settings.default_5s': 'ഡിഫോൾട്ട് 5.0s',
   'settings.invite_code': 'ക്ഷണ കോഡ്',
   'settings.leave_session': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുക',
@@ -376,7 +379,7 @@ const ml: Record<I18nKey, string> = {
   'setup.what_sound': 'ഈ ഡിവൈസ് എന്താണ് പ്ലേ ചെയ്യേണ്ടത്?',
   'setup.change_later': 'ക്രമീകരണങ്ങളിൽ എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.',
   'setup.welcome_title': 'സ്വാഗതം',
-  'setup.join_session_subtitle': 'നിങ്ങൾ {{code}} സെഷനിൽ ചേരാൻ പോകുന്നു.',
+  'setup.join_session_subtitle': 'നിങ്ങൾ {{code}} റൂമിൽ ചേരാൻ പോകുന്നു.',
   'setup.select_role': 'ഒരു റോൾ തിരഞ്ഞെടുക്കുക',
   'setup.select_role_alt': 'ഒരു റോൾ തിരഞ്ഞെടുക്കുക',
   'setup.greeting': 'നമസ്കാരം!',
@@ -446,20 +449,20 @@ const ml: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ ആരംഭിച്ചു. ഹോസ്റ്റിന്റെയും അതിഥി ഡിവൈസുകളുടെയും ഇടയിൽ നേരിയ കാലതാമസം സാധാരണമാണ്. എക്കോ ഒഴിവാക്കാൻ ഹോസ്റ്റ് ഡിവൈസിന്റെ ശബ്ദനില കുറയ്ക്കാൻ ശുപാർശ ചെയ്യുന്നു.',
   'chat.system_audio_stopped_system_message':
-    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു. ഈ ഡിവൈസിന് വീണ്ടും സ്പീക്കറായി പ്രവർത്തിക്കാൻ ഹോസ്റ്റിന് ഇപ്പോൾ അതിന്റെ ശബ്ദനില കൂട്ടാം.',
+    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു. ഹോസ്റ്റ് ഡിവൈസ് വീണ്ടും സ്പീക്കറായി പ്രവർത്തിക്കാൻ ഹോസ്റ്റ് അതിന്റെ ശബ്ദനില വീണ്ടും കൂട്ടണം.',
   'chat.remote_upload_limited_system_message':
     'ഫയൽ അപ്‌ലോഡ് പരിധിയിലെത്തി\nറിമോട്ട് പങ്കാളികൾ പിന്നീട് വീണ്ടും ശ്രമിക്കുക',
   'chat.remote_storage_quota_system_message':
     'റിമോട്ട് പങ്കിടൽ പരിധിയിലെത്തി.\nലോക്കൽ ഫയൽ പങ്കിടൽ ഇപ്പോഴും ലഭ്യമാണ്.',
   'chat.remote_upload_failed_system_message':
-    'റിമോട്ട് ഫയൽ അപ്‌ലോഡ് പരാജയപ്പെട്ടു\nറിമോട്ട് പങ്കാളികൾ അൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+    'റിമോട്ട് ഫയൽ അപ്‌ലോഡ് പരാജയപ്പെട്ടു\nറിമോട്ട് പങ്കാളികൾ അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'chat.host_background_system_message': 'ഹോസ്റ്റ് പശ്ചാത്തലത്തിലാണ്. റൂം അസ്ഥിരമായേക്കാം',
   'chat.host_unresponsive_system_message': 'ഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല. റൂം അസ്ഥിരമായേക്കാം',
   'chat.host_back_system_message': 'ഹോസ്റ്റ് തിരിച്ചെത്തി',
   'chat.pinned_close': 'അറിയിപ്പ് ഒഴിവാക്കുക',
   'chat.cmd_whisper_from': '{{name}}-ൽ നിന്നുള്ള സ്വകാര്യ സന്ദേശം',
   'chat.cmd_whisper_to': '{{name}}-നുള്ള സ്വകാര്യ സന്ദേശം',
-  'chat.cmd_target_not_found': 'ലക്ഷ്യം കണ്ടെത്തിയില്ല: {{target}}',
+  'chat.cmd_target_not_found': 'ഡിവൈസ് കണ്ടെത്തിയില്ല: {{target}}',
   'chat.cmd_no_permission': 'നിങ്ങൾക്ക് അനുമതിയില്ല',
   'chat.cmd_nick_changed': 'പേര് {{name}} എന്നാക്കി മാറ്റി',
   'chat.cmd_already_op': '{{name}} ഇതിനകം അഡ്മിനാണ്',
@@ -536,7 +539,7 @@ const ml: Record<I18nKey, string> = {
   'youtube.loading_large_playlist': 'വലിയ പ്ലേലിസ്റ്റ് ലോഡ് ചെയ്യുന്നു...',
   'youtube.indexing_playlist': 'പ്ലേലിസ്റ്റ് ഇനങ്ങൾ വിശകലനം ചെയ്യുന്നു...',
   'youtube.search_button': 'തിരയുക',
-  'youtube.search_prompt': 'വീഡിയോകൾ കണ്ടെത്താൻ Enter അമർത്തുക അല്ലെങ്കിൽ തിരയുക',
+  'youtube.search_prompt': 'വീഡിയോകൾ കണ്ടെത്താൻ Enter അല്ലെങ്കിൽ “തിരയുക” അമർത്തുക',
   'youtube.searching': 'YouTube-ൽ തിരയുന്നു...',
   'youtube.search_no_results': 'വീഡിയോകളൊന്നും കണ്ടെത്തിയില്ല',
   'youtube.search_failed': 'YouTube തിരയൽ ലഭ്യമല്ല',
@@ -554,8 +557,8 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube പ്ലേ ചെയ്യുമ്പോൾ സ്ക്രീൻസേവർ ഉപയോഗിക്കാനാകില്ല',
-  'toast.device_disconnected': '{{name}}-ന്റെ ബന്ധം വിച്ഛേദിച്ചു',
-  'toast.device_conn_error': '{{name}}-ന്റെ ബന്ധത്തിൽ പിശക്',
+  'toast.device_disconnected': '{{name}}-ന്റെ കണക്ഷൻ വിച്ഛേദിച്ചു',
+  'toast.device_conn_error': '{{name}}-ന്റെ കണക്ഷനിൽ പിശക്',
   'toast.device_kicked': '{{name}}-നെ പുറത്താക്കി',
   'toast.remote_decode_device_wait':
     'ഒരു ഡിവൈസിന് ഈ ട്രാക്ക് ഡീകോഡ് ചെയ്യാനായില്ല\nമറ്റെല്ലാവർക്കും പ്ലേബാക്ക് തുടരുന്നു',
@@ -569,7 +572,7 @@ const ml: Record<I18nKey, string> = {
   'toast.preparing_next': 'അടുത്ത ട്രാക്ക് തയ്യാറാക്കുന്നു... ({{name}})',
   'toast.op_status': '{{label}} അനുമതി {{status}}',
   'toast.file_read_error': 'ഫയൽ വായിക്കുന്നതിൽ പിശക്: {{name}}',
-  'toast.host_ended_connection': 'ഹോസ്റ്റ് ബന്ധം അവസാനിപ്പിച്ചു',
+  'toast.host_ended_connection': 'ഹോസ്റ്റ് കണക്ഷൻ അവസാനിപ്പിച്ചു',
   'toast.host_background_blocked': 'ഹോസ്റ്റ് ഡിവൈസ് പശ്ചാത്തലത്തിലാണ്\nഹോസ്റ്റ് ആപ്പ് വീണ്ടും തുറന്നാൽ നിയന്ത്രിക്കാം',
   'toast.host_unresponsive_chat': 'സന്ദേശം അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
   'toast.host_unresponsive_blocked': 'അഭ്യർത്ഥന അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
@@ -580,7 +583,7 @@ const ml: Record<I18nKey, string> = {
   'toast.email_copied': 'ഇമെയിൽ വിലാസം പകർത്തി!',
   'toast.settings_sync_enabled': 'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്',
   'toast.settings_sync_admin_required':
-    'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്\nറൂം അഡ്മിനുകൾക്ക് മാത്രമേ ഓഡിയോ ക്രമീകരണങ്ങൾ മാറ്റാനാകൂ',
+    'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്\nഈ ഡിവൈസിന് മാത്രം, ക്രമീകരണങ്ങളിൽ ഓഫ് ചെയ്യുക',
   'toast.virtual_bass_on': 'വിർച്വൽ ബാസ് ഓണാണ്',
   'toast.virtual_bass_off': 'വിർച്വൽ ബാസ് ഓഫാണ്',
   'toast.virtual_treble_on': 'വിർച്വൽ ട്രെബിൾ ഓണാണ്',
@@ -594,21 +597,20 @@ const ml: Record<I18nKey, string> = {
   'toast.chat_notice_required': 'ചാറ്റ് അറിയിപ്പുകൾ പോസ്റ്റ് ചെയ്യാനുള്ള അനുമതി ആവശ്യമാണ്',
   'toast.room_owner_required': 'റൂം ഉടമയ്ക്ക് മാത്രമേ ഇത് മാറ്റാനാകൂ',
   'toast.media_management_checking':
-    'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+    'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'toast.playback_control_checking':
-    'പ്ലേബാക്ക് നിയന്ത്രണ അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+    'പ്ലേബാക്ക് നിയന്ത്രണ അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'toast.member_management_checking':
-    'അംഗങ്ങളെ പുറത്താക്കാനുള്ള അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+    'അംഗങ്ങളെ പുറത്താക്കാനുള്ള അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'toast.chat_notice_checking':
-    'ചാറ്റ് അറിയിപ്പുകൾ പോസ്റ്റ് ചെയ്യാനുള്ള അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
-  'toast.admin_permission_checking': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
-  'toast.room_owner_checking': 'റൂം ഉടമയുടെ അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+    'ചാറ്റ് അറിയിപ്പുകൾ പോസ്റ്റ് ചെയ്യാനുള്ള അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
+  'toast.admin_permission_checking': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
+  'toast.room_owner_checking': 'റൂം ഉടമയുടെ അനുമതി പരിശോധിക്കുന്നു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'toast.system_audio_owner_required': 'റൂം തുറന്ന ടാബിൽ നിന്ന് മാത്രമേ നിങ്ങൾക്ക് ഓഡിയോ പങ്കിടാനാകൂ',
   'toast.host_setting_required': 'ഹോസ്റ്റിന് മാത്രമേ ഈ ക്രമീകരണം മാറ്റാനാകൂ',
   'toast.no_tracks': 'പ്ലേ ചെയ്യാൻ ട്രാക്കുകളില്ല',
   'toast.add_media_to_play': 'മീഡിയ ചേർക്കുക',
   'toast.no_invite_code': 'ക്ഷണ കോഡ് ഇതുവരെ ലഭ്യമല്ല',
-  'toast.invite_code_settings': 'ബന്ധിപ്പിക്കുക ടാബിൽ നിന്ന് ക്ഷണ ലിങ്ക് പങ്കിടുക',
   'toast.cant_select_file': 'ഫയൽ തിരഞ്ഞെടുക്കാനാകില്ല',
   'toast.unsupported_files_excluded': 'പിന്തുണയ്ക്കാത്ത ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
   'toast.no_supported_audio_files': 'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല',
@@ -621,15 +623,16 @@ const ml: Record<I18nKey, string> = {
   'toast.hprecision_sync': 'ഓഡിയോ തയ്യാറാക്കുന്നു…',
   'toast.file_ready': 'നിങ്ങളുടെ ഫയൽ തയ്യാറാണ്!\nപ്ലേ അമർത്തുക',
   'toast.sync_not_in_system_audio': 'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ മോഡിൽ സിങ്ക് ലഭ്യമല്ല',
-  'toast.sync_not_ready': 'ഇതുവരെ തയ്യാറായിട്ടില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'toast.sync_not_ready': 'ഇതുവരെ തയ്യാറായിട്ടില്ല\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'toast.sync_no_media': 'സിങ്ക് ചെയ്യാൻ മീഡിയയില്ല\nആദ്യം പ്ലേ ചെയ്യാൻ എന്തെങ്കിലും തിരഞ്ഞെടുക്കുക',
   'toast.host_ad': 'ഹോസ്റ്റ് ഒരു പരസ്യം കാണുന്നതായി തോന്നുന്നു',
   'toast.yt_sync_start': 'സിങ്ക് ചെയ്യുന്നു...',
   'toast.yt_rendezvous_start': 'ഹോസ്റ്റുമായി പൊരുത്തപ്പെടുത്തുന്നു...',
   'toast.yt_rendezvous_done': 'സിങ്ക് പൂർത്തിയായി',
   'toast.yt_rendezvous_host_paused': 'ഹോസ്റ്റ് താൽക്കാലികമായി നിർത്തി; സ്ഥാനം മാത്രം പൊരുത്തപ്പെടുത്തി',
-  'toast.yt_rendezvous_no_data': 'ഹോസ്റ്റിന്റെ പ്ലേബാക്ക് ഡാറ്റ ഇതുവരെ ലഭ്യമല്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
-  'toast.yt_rendezvous_timeout': 'സിങ്ക് പരാജയപ്പെട്ടു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'toast.yt_rendezvous_no_data':
+    'ഹോസ്റ്റിന്റെ പ്ലേബാക്ക് ഡാറ്റ ഇതുവരെ ലഭ്യമല്ല\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
+  'toast.yt_rendezvous_timeout': 'സിങ്ക് പരാജയപ്പെട്ടു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'toast.yt_manual_sync_prompt':
     'സ്വയമേവ സിങ്ക് ചെയ്യാൻ ഇപ്പോൾ ശ്രമിച്ചു\nഇപ്പോഴും കാലതാമസം തോന്നുന്നെങ്കിൽ മൂല്യം ക്രമീകരിക്കുക',
   'toast.playlist_ended': 'അവസാന മീഡിയ ഇനം അവസാനിച്ചു',
@@ -657,11 +660,11 @@ const ml: Record<I18nKey, string> = {
   'share.remote.timeout': 'റിമോട്ട് ഫയൽ പങ്കിടാനുള്ള സമയം കഴിഞ്ഞു',
   'share.remote.too_large': 'ഫയൽ വളരെ വലുതാണ് (പരമാവധി 200 MB)',
   'share.remote.network_error': 'റിമോട്ട് പങ്കിടലിനിടെ നെറ്റ്‌വർക്ക് പിശക്',
-  'share.remote.rate_limited': 'റിമോട്ട് പങ്കിടൽ അപ്‌ലോഡുകൾ വളരെ കൂടുതലാണ്\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'share.remote.rate_limited': 'റിമോട്ട് പങ്കിടൽ അപ്‌ലോഡുകൾ വളരെ കൂടുതലാണ്\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'share.remote.quota_reached': 'റിമോട്ട് പങ്കിടൽ സ്റ്റോറേജ് പരിധിയിലെത്തി',
   'share.remote.auth_failed': 'റിമോട്ട് പങ്കിടൽ അംഗീകാരം പരാജയപ്പെട്ടു\nWorker ക്രമീകരണങ്ങൾ പരിശോധിക്കുക',
   'share.remote.expired': 'റിമോട്ട് ഫയൽ ലിങ്കിന്റെ കാലാവധി കഴിഞ്ഞു\nവീണ്ടും പങ്കിടുക',
-  'share.remote.unavailable': 'റിമോട്ട് പങ്കിടൽ പരാജയപ്പെട്ടു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'share.remote.unavailable': 'റിമോട്ട് പങ്കിടൽ പരാജയപ്പെട്ടു\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'transfer.preload_fail': 'മുൻകൂട്ടി ലോഡ് ചെയ്ത പ്ലേബാക്ക് പരാജയപ്പെട്ടു; വീണ്ടും ലോഡ് ചെയ്യുന്നു',
   'transfer.download_finishing': 'ഡൗൺലോഡ് പൂർത്തിയാക്കുന്നു...',
   'transfer.preparing_next': 'അടുത്ത ട്രാക്ക് തയ്യാറാക്കുന്നു...',
@@ -685,7 +688,7 @@ const ml: Record<I18nKey, string> = {
   'error.network_generic': 'ഒരു നെറ്റ്‌വർക്ക് പിശക് സംഭവിച്ചു',
   'error.session_handshake_failed': 'സെഷൻ ബന്ധം പൂർത്തിയാക്കാനായില്ല. രണ്ട് ഡിവൈസുകളും പുതുക്കി വീണ്ടും ശ്രമിക്കുക.',
   'error.host_unreachable': 'ഹോസ്റ്റ് സെഷനിൽ നിന്ന് പുറത്തുപോയതായി തോന്നുന്നു',
-  'error.host_disconnected': 'ഹോസ്റ്റുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
+  'error.host_disconnected': 'ഹോസ്റ്റുമായുള്ള കണക്ഷൻ വിച്ഛേദിച്ചു',
   'error.host_conn_error': 'ഹോസ്റ്റുമായി ബന്ധിപ്പിക്കുന്നതിനിടെ പിശക് സംഭവിച്ചു',
   'error.connect_failed': 'ബന്ധം പരാജയപ്പെട്ടു',
   'error.peer_not_ready': 'പിയർ ബന്ധം ഇതുവരെ തയ്യാറായിട്ടില്ല',
@@ -694,7 +697,7 @@ const ml: Record<I18nKey, string> = {
   'error.peer_unavailable': 'സെഷൻ കണ്ടെത്താനായില്ല\nകോഡ് വീണ്ടും പരിശോധിക്കുക',
   'error.host_left': 'ഹോസ്റ്റ് സെഷനിൽ നിന്ന് പുറത്തുപോയതായി തോന്നുന്നു',
   'error.network_issue': 'നെറ്റ്‌വർക്കിൽ പ്രശ്നമുണ്ട്\nഇന്റർനെറ്റ് ബന്ധം പരിശോധിക്കുക',
-  'error.signal_server_fail': 'സിഗ്നലിംഗ് സർവറിലേക്ക് എത്താനാകുന്നില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'error.signal_server_fail': 'റൂം സർവറിലേക്ക് എത്താനാകുന്നില്ല\nഅൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
   'error.server_disconnected': 'സർവറുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
   'error.session_id_unavailable': 'സെഷൻ ID ലഭ്യമല്ല\nവീണ്ടും ശ്രമിക്കുക',
   'error.webrtc_failed': 'WebRTC ബന്ധം പരാജയപ്പെട്ടു\nബ്രൗസർ ക്രമീകരണങ്ങൾ പരിശോധിക്കുക',
@@ -712,6 +715,9 @@ const ml: Record<I18nKey, string> = {
   'dialog.return_home_title': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുക',
   'dialog.return_home_msg': 'ആരംഭ സ്ക്രീനിലേക്ക് മടങ്ങണോ?',
   'dialog.return_home_detail': 'നിലവിലെ സെഷനുമായുള്ള നിങ്ങളുടെ ബന്ധം വിച്ഛേദിക്കും.',
+  'dialog.return_home_host_detail':
+    'നിങ്ങൾ പുറത്തുകടന്നാൽ റൂം അടയുകയും എല്ലാവരുടെയും ബന്ധം വിച്ഛേദിക്കപ്പെടുകയും ചെയ്യും.',
+  'dialog.return_home_uploads': 'അപ്‌ലോഡ് ചെയ്യുന്ന {{count}} ട്രാക്കുകൾ റദ്ദാക്കും.',
   'dialog.leaving_session': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുന്നു...',
   'dialog.refreshing_session': 'സെഷൻ പുതുക്കുന്നു...',
   'dialog.background_resume_title': 'ആപ്പ് കുറച്ചുനേരം പശ്ചാത്തലത്തിലേക്ക് മാറിയിരുന്നു',
@@ -721,6 +727,8 @@ const ml: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ഓഡിയോ വീണ്ടെടുക്കുക',
   'dialog.background_resume_message':
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
+  'dialog.background_resume_host_message':
+    'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ താൽക്കാലികമായി നിർത്തി വീണ്ടും പ്ലേ ചെയ്യുക.\nആപ്പ് അടച്ചാൽ റൂം അടയുകയും എല്ലാവരുടെയും ബന്ധം വിച്ഛേദിക്കപ്പെടുകയും ചെയ്യും.',
   'dialog.background_resume_sync_fallback_message':
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
   'dialog.got_it': 'മനസ്സിലായി',
@@ -772,7 +780,7 @@ const ml: Record<I18nKey, string> = {
   'pro.activation_account_continue': 'രജിസ്റ്റർ ചെയ്യുക',
   'pro.activation_account_switch': 'മറ്റൊരു അക്കൗണ്ട്',
   'pro.activation_account_unavailable':
-    'നിങ്ങളുടെ അക്കൗണ്ട് സ്ഥിരീകരിക്കാനായില്ല. അൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക.',
+    'നിങ്ങളുടെ അക്കൗണ്ട് സ്ഥിരീകരിക്കാനായില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.',
   'pro.claim_retry_title': 'PRO ലിങ്ക് ഉപയോഗിച്ച് വീണ്ടും ശ്രമിക്കണോ?',
   'pro.claim_retry_message':
     'ബന്ധം തടസ്സപ്പെട്ടു. ലിങ്ക് ഈ സ്ക്രീനിൽ സുരക്ഷിതമായി സൂക്ഷിച്ചിട്ടുണ്ട്; അതിനാൽ വീണ്ടും ശ്രമിക്കാം.',
@@ -805,7 +813,6 @@ const ml: Record<I18nKey, string> = {
   'pro.loading': 'PRO റൂം ലോഡ് ചെയ്യുന്നു...',
   'pro.reconnecting': 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു...',
   'pro.connecting_server': 'സർവറിലേക്ക് ബന്ധിപ്പിക്കുന്നു...',
-  'pro.resume_tap': 'പ്ലേബാക്ക് തുടരാൻ ടാപ്പ് ചെയ്യുക',
   'pro.pin_title': 'റൂം പാസ്‌വേഡ് നൽകുക',
   'pro.pin_message': 'ഈ PRO റൂമിന്റെ 8 അക്ക പാസ്‌വേഡ് നൽകുക.',
   'pro.pin_retry_message': 'ആ പാസ്‌വേഡ് ശരിയല്ല',
@@ -831,6 +838,7 @@ const ml: Record<I18nKey, string> = {
     'നിങ്ങളുടെ അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്ത മറ്റൊരു ഡിവൈസ് ഈ ഡിവൈസിനെ റൂമിൽ നിന്ന് വിച്ഛേദിച്ചു.',
   'pro.owner_only': 'റൂം ഉടമയ്ക്ക് മാത്രമേ അത് ചെയ്യാനാകൂ',
   'pro.connect_failed': 'PRO റൂമിലേക്ക് ബന്ധിപ്പിക്കാനായില്ല',
+  'pro.track_load_failed': 'ട്രാക്ക് ലോഡ് ചെയ്യാനായില്ല',
   'pro.room_full': 'ഈ PRO റൂം നിറഞ്ഞു',
   'pro.room_full_detail':
     'ഉടമ ഉൾപ്പെടെ പരമാവധി 100 ഡിവൈസുകൾ ചേരാം\nഉടമയ്ക്കായി എപ്പോഴും ഒരു സ്ഥാനം മാറ്റിവച്ചിരിക്കും',
@@ -863,6 +871,7 @@ const ml: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} അപ്‌ലോഡ് ചെയ്യുന്നത് റദ്ദാക്കുക',
   'pro.upload.confirming_file': '{{name}} അപ്‌ലോഡ് പൂർത്തിയാക്കുന്നു',
   'pro.downloading': 'ഫയൽ ലോഡ് ചെയ്യുന്നു...',
+  'pro.playlist_changing': 'പ്ലേലിസ്റ്റ് അപ്ഡേറ്റ് ചെയ്യുന്നു...',
   'pro.quota_exceeded': 'ഈ PRO റൂം 1 GB സ്റ്റോറേജ് പരിധിയിലെത്തി',
   'pro.file_too_large': 'ഈ ഫയൽ ഓരോ ഫയലിനുമുള്ള 200 MB പരിധിയേക്കാൾ വലുതാണ്',
   'pro.room_state_limit': 'ഈ PRO റൂമിൽ ഇപ്പോൾ കൂടുതൽ മാറ്റങ്ങൾ വരുത്താനാവില്ല\nകുറച്ചുകഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക',
@@ -879,14 +888,14 @@ const ml: Record<I18nKey, string> = {
   'player.play_media_action_html':
     'ഹോസ്റ്റിന് 3 ഓപ്ഷനുകളുണ്ട്.<ul class="help-list"><li><strong>ലോക്കൽ ഫയൽ ലോഡ് ചെയ്യുക:</strong> നിങ്ങളുടെ ഡിവൈസിൽ നിന്ന് സംഗീതം തിരഞ്ഞെടുക്കുക. കൃത്യമായ സിങ്ക് പിന്തുണയ്ക്കുന്നു</li><li><strong>ഒരുമിച്ച് YouTube:</strong> വീഡിയോകളും പ്ലേലിസ്റ്റുകളും പിന്തുണയ്ക്കുന്നു. ചാനൽ വേർതിരിക്കലോ ഓഡിയോ ഇഫക്റ്റുകളോ ഇല്ല</li><li><strong>സിസ്റ്റം ഓഡിയോ പങ്കിടൽ:</strong> ഹോസ്റ്റ് കമ്പ്യൂട്ടറിൽ Chromium അടിസ്ഥാനമാക്കിയുള്ള ബ്രൗസർ ഉപയോഗിക്കുമ്പോൾ ലഭ്യമാണ്</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>കോഡ് നൽകിയിട്ടും ബന്ധിപ്പിക്കാനാകുന്നില്ല:</strong> കോഡ് പരിശോധിച്ച് അൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക. കമ്പനി, സ്കൂൾ, VPN നെറ്റ്‌വർക്കുകൾ ബന്ധം നിയന്ത്രിച്ചേക്കാം.</li><li><strong>അസ്ഥിരമായ ബന്ധം:</strong> ലോക്കൽ പങ്കാളികൾ റൂട്ടറിനടുത്ത് തുടരാൻ ശ്രമിക്കുകയും റിമോട്ട് പങ്കാളികൾ സ്ഥിരതയുള്ള ഇന്റർനെറ്റ് ബന്ധം ഉപയോഗിക്കുകയും വേണം.</li><li><strong>മറ്റ് പ്രശ്നങ്ങൾ:</strong> നെറ്റ്‌വർക്ക് നില പരിശോധിച്ച് എല്ലാ ഡിവൈസുകളിലും ആപ്പ് പുനരാരംഭിക്കുക. ചോദ്യങ്ങളുണ്ടെങ്കിൽ <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> കാണുക അല്ലെങ്കിൽ ഏറ്റവും താഴെയുള്ള ഇമെയിൽ വഴി ബന്ധപ്പെടുക.</li></ul>',
+    '<ul class="help-list"><li><strong>കോഡ് നൽകിയിട്ടും ബന്ധിപ്പിക്കാനാകുന്നില്ല:</strong> കോഡ് പരിശോധിച്ച് അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക. കമ്പനി, സ്കൂൾ, VPN നെറ്റ്‌വർക്കുകൾ ബന്ധം നിയന്ത്രിച്ചേക്കാം.</li><li><strong>അസ്ഥിരമായ ബന്ധം:</strong> ലോക്കൽ പങ്കാളികൾ റൂട്ടറിനടുത്ത് തുടരാൻ ശ്രമിക്കുകയും റിമോട്ട് പങ്കാളികൾ സ്ഥിരതയുള്ള ഇന്റർനെറ്റ് ബന്ധം ഉപയോഗിക്കുകയും വേണം.</li><li><strong>മറ്റ് പ്രശ്നങ്ങൾ:</strong> നെറ്റ്‌വർക്ക് നില പരിശോധിച്ച് എല്ലാ ഡിവൈസുകളിലും ആപ്പ് പുനരാരംഭിക്കുക. ചോദ്യങ്ങളുണ്ടെങ്കിൽ <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> കാണുക അല്ലെങ്കിൽ ഏറ്റവും താഴെയുള്ള ഇമെയിൽ വഴി ബന്ധപ്പെടുക.</li></ul>',
   'chat.peer_connected': '{{name}} ചേർന്നു',
   'chat.tracks_added': '{{name}} {{count}} ട്രാക്കുകൾ ചേർത്തു',
   'chat.track_added_named': '{{name}} 1 ട്രാക്ക് ചേർത്തു: {{title}}',
   'chat.tracks_added_named': '{{name}} {{count}} ട്രാക്കുകൾ ചേർത്തു: {{title}} ഉൾപ്പെടെ',
   'chat.peer_disconnected': '{{name}} പുറത്തുപോയി',
   'chat.participant_connection_unstable_recovering':
-    '{{name}}-ന്റെ ബന്ധം അസ്ഥിരമാണ്. വീണ്ടെടുക്കാൻ ശ്രമിക്കുന്നു.',
+    '{{name}}-ന്റെ കണക്ഷൻ അസ്ഥിരമാണ്. വീണ്ടെടുക്കാൻ ശ്രമിക്കുന്നു.',
   'chat.empty_html': 'ഇതുവരെ സന്ദേശങ്ങളില്ല.<br>ആദ്യ സന്ദേശം അയയ്ക്കൂ!',
   'chat.msg_truncated': 'സന്ദേശം {{max}} അക്ഷരങ്ങളായി ചുരുക്കി',
   'chat.limit_remaining': 'ശേഷിക്കുന്നത്: {{count}}',
@@ -979,4 +988,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയൽ ചേർക്കില്ല.',
   },
+  'dialog.return_home_uploads': { one: 'അപ്‌ലോഡ് ചെയ്യുന്ന {{count}} ട്രാക്ക് റദ്ദാക്കും.' },
 } satisfies LocalePluralMessages;

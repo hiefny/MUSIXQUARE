@@ -91,6 +91,8 @@ const ms: Record<I18nKey, string> = {
   'common.previous': 'Sebelumnya',
   'common.next_desc': 'Seterusnya',
   'common.volume_percent': 'Kelantangan: {{val}}%',
+  'common.youtube_device_volume':
+    'Gunakan butang kelantangan peranti untuk melaraskan kelantangan YouTube',
   'common.muted': 'Dibisukan',
   'common.original': 'Asal',
   'common.left': 'Kiri',
@@ -116,6 +118,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Pemain ──────────────────────────────────────────────────────
   'player.no_media': 'Tiada media sedang dimainkan',
   'player.select_file_hint': 'Pilih fail atau semak senarai main',
+  'player.wait_for_media_hint': 'Media yang dimulakan akan segerak di sini',
   'player.visualizer': 'Pemapar audio',
   'player.seek': 'Kedudukan main balik',
   'player.seek_unavailable_system_audio':
@@ -133,7 +136,7 @@ const ms: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Kebenaran mengawal main balik diperlukan',
   'player.media_management_required_tip': 'Kebenaran mengurus media diperlukan',
   'player.not_ready_tip': 'Belum sedia',
-  'player.volume_locked_tip': 'Hanya pentadbir bilik boleh menukar tetapan audio',
+  'player.volume_locked_tip': 'Matikan penyegerakan tetapan untuk menukar peranti ini sahaja',
   'player.playback_control_checking_tip': 'Menyemak kebenaran mengawal main balik',
   'player.media_management_checking_tip': 'Menyemak kebenaran mengurus media',
   'player.admin_permission_checking_tip': 'Menyemak kebenaran pentadbir',
@@ -197,7 +200,7 @@ const ms: Record<I18nKey, string> = {
   'settings.sync_settings': 'Penyegerakan tetapan',
   'settings.sync_settings_desc':
     'Peranti yang menghidupkan tetapan ini akan menyegerakkan kelantangan dan kesan audio.',
-  'settings.audio_locked_desc': 'Hanya pentadbir bilik boleh menukar tetapan audio.',
+  'settings.audio_locked_desc': 'Matikan penyegerakan tetapan untuk menukar peranti ini sahaja.',
   'settings.audio_lock_checking_desc': 'Menyemak kebenaran pentadbir.',
   'settings.virtual_effects_title': 'Kesan maya',
   'settings.virtual_effects_desc':
@@ -267,6 +270,7 @@ const ms: Record<I18nKey, string> = {
   'settings.default_01s': 'Lalai 0.1s',
   'settings.default_20khz': 'Lalai 20.0kHz',
   'settings.default_20hz': 'Lalai 20Hz',
+  'settings.default_120hz': 'Lalai 120Hz',
   'settings.default_5s': 'Lalai 5.0s',
   'settings.invite_code': 'Kod jemputan',
   'settings.leave_session': 'Tinggalkan Sesi',
@@ -355,13 +359,13 @@ const ms: Record<I18nKey, string> = {
   'demo.prompt_later': 'Nanti',
   'demo.try_later_toast': 'Anda boleh mencubanya pada bila-bila masa melalui tab Bantuan',
   'demo.track_info': 'Maklumat trek',
-  'demo.exit': 'Keluar daripada Demo',
+  'demo.exit': 'Tamatkan Jelajah',
   'demo.credit': 'Trek demo',
   'demo.role_title': 'Tetapkan peranan peranti ini',
   'demo.effects_title': 'Cuba kesan audio',
   'demo.reverb': 'Gema',
-  'demo.bass_boost': 'Penguatan Bass',
-  'demo.treble_boost': 'Tingkat trebel',
+  'demo.bass_boost': 'Kuatkan Bass',
+  'demo.treble_boost': 'Kuatkan Trebel',
   'demo.surround': 'Keliling',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Tengah',
@@ -390,7 +394,7 @@ const ms: Record<I18nKey, string> = {
   'setup.what_sound': 'Apakah yang patut dimainkan oleh peranti ini?',
   'setup.change_later': 'Anda boleh melaraskannya pada bila-bila masa dalam Tetapan.',
   'setup.welcome_title': 'Selamat Datang',
-  'setup.join_session_subtitle': 'Anda akan menyertai sesi {{code}}.',
+  'setup.join_session_subtitle': 'Anda akan menyertai bilik {{code}}.',
   'setup.select_role': 'Sila pilih peranan',
   'setup.select_role_alt': 'Sila pilih peranan',
   'setup.greeting': 'Helo!',
@@ -461,9 +465,9 @@ const ms: Record<I18nKey, string> = {
     'Saiz fail trek ini sangat besar dan mungkin tidak dapat dimainkan pada sesetengah peranti.',
   'chat.device_track_unavailable_system_message': 'Peranti ini tidak dapat memainkan trek semasa.',
   'chat.system_audio_started_system_message':
-    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan untuk mengelakkan gema.',
+    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos direndahkan serendah mungkin untuk mengelakkan gema.',
   'chat.system_audio_stopped_system_message':
-    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti ini boleh berfungsi sebagai pembesar suara semula.',
+    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti hos berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
     'Had muat naik fail dicapai\nPeserta jarak jauh perlu cuba lagi kemudian',
   'chat.remote_storage_quota_system_message':
@@ -477,7 +481,7 @@ const ms: Record<I18nKey, string> = {
   'chat.pinned_close': 'Tutup notis',
   'chat.cmd_whisper_from': 'Bisikan daripada {{name}}',
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
-  'chat.cmd_target_not_found': 'Sasaran tidak ditemui: {{target}}',
+  'chat.cmd_target_not_found': 'Peranti tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
   'chat.cmd_nick_changed': 'Nama ditukar kepada {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi pentadbir',
@@ -604,7 +608,7 @@ const ms: Record<I18nKey, string> = {
   'toast.email_copied': 'Alamat e-mel disalin!',
   'toast.settings_sync_enabled': 'Penyegerakan tetapan dihidupkan',
   'toast.settings_sync_admin_required':
-    'Penyegerakan tetapan dihidupkan\nHanya pentadbir bilik boleh menukar tetapan audio',
+    'Penyegerakan tetapan dihidupkan\nUntuk peranti ini sahaja, matikan dalam Tetapan',
   'toast.virtual_bass_on': 'Bass maya dihidupkan',
   'toast.virtual_bass_off': 'Bass maya dimatikan',
   'toast.virtual_treble_on': 'Trebel maya dihidupkan',
@@ -633,7 +637,6 @@ const ms: Record<I18nKey, string> = {
   'toast.no_tracks': 'Tiada trek untuk dimainkan',
   'toast.add_media_to_play': 'Sila tambah media',
   'toast.no_invite_code': 'Belum ada kod jemputan',
-  'toast.invite_code_settings': 'Kongsi pautan jemputan melalui tab Sambung',
   'toast.cant_select_file': 'Tidak dapat memilih fail',
   'toast.unsupported_files_excluded': 'Fail yang tidak disokong dilangkau: {{count}}',
   'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',
@@ -744,6 +747,9 @@ const ms: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Tinggalkan Sesi',
   'dialog.return_home_msg': 'Kembali ke skrin permulaan?',
   'dialog.return_home_detail': 'Sambungan anda dengan sesi semasa akan diputuskan.',
+  'dialog.return_home_host_detail':
+    'Jika anda keluar, bilik akan ditutup dan semua orang akan terputus.',
+  'dialog.return_home_uploads': 'Muat naik {{count}} trek akan dibatalkan.',
   'dialog.leaving_session': 'Meninggalkan sesi...',
   'dialog.refreshing_session': 'Memuat semula sesi...',
   'dialog.background_resume_title': 'Aplikasi beralih ke latar belakang seketika',
@@ -753,6 +759,8 @@ const ms: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika penyegerakan terganggu atau audio tidak dimainkan, tutup aplikasi sepenuhnya dan buka semula.',
+  'dialog.background_resume_host_message':
+    'Jika penyegerakan terganggu atau audio tidak dimainkan, jeda dan mainkan semula.\nJika anda menutup aplikasi, bilik akan ditutup dan semua orang akan terputus.',
   'dialog.background_resume_sync_fallback_message':
     'Jika penyegerakan terganggu atau audio tidak dimainkan, tutup aplikasi sepenuhnya dan buka semula.',
   'dialog.got_it': 'Faham',
@@ -795,9 +803,9 @@ const ms: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Anda telah memasukkan kata laluan yang salah terlalu banyak kali\nCuba lagi sebentar nanti',
   'dialog.session_lost_msg':
-    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi peranti lain sudah terputus. Mulakan semula untuk membuka sesi baharu.',
+    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi sambungan peranti ini dengan peranti lain telah terputus. Mulakan semula untuk membuka sesi baharu.',
   'dialog.session_lost_guest_msg':
-    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi peranti lain sudah terputus. Mulakan semula untuk menyertai bilik ini sekali lagi.',
+    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi sambungan peranti ini dengan peranti lain telah terputus. Mulakan semula untuk menyertai bilik ini sekali lagi.',
   'dialog.session_lost_btn': 'Mulakan semula',
 
   // ─── Bilik PRO ───────────────────────────────────────────────────
@@ -842,7 +850,6 @@ const ms: Record<I18nKey, string> = {
   'pro.loading': 'Memuatkan bilik PRO...',
   'pro.reconnecting': 'Menyambung semula...',
   'pro.connecting_server': 'Menyambung ke pelayan...',
-  'pro.resume_tap': 'Ketik untuk menyambung main balik',
   'pro.pin_title': 'Masukkan kata laluan bilik',
   'pro.pin_message': 'Masukkan kata laluan 8 digit untuk bilik PRO ini.',
   'pro.pin_retry_message': 'Kata laluan itu tidak betul',
@@ -870,6 +877,7 @@ const ms: Record<I18nKey, string> = {
     'Peranti lain yang log masuk ke akaun anda telah memutuskan sambungan peranti ini daripada bilik.',
   'pro.owner_only': 'Hanya pemilik bilik boleh melakukan tindakan itu',
   'pro.connect_failed': 'Tidak dapat menyambung ke bilik PRO',
+  'pro.track_load_failed': 'Tidak dapat memuatkan trek',
   'pro.room_full': 'Bilik PRO ini sudah penuh',
   'pro.room_full_detail':
     'Boleh memuatkan sehingga 100 peranti, termasuk peranti pemilik\nSatu tempat sentiasa dikhaskan untuk pemilik bilik',
@@ -905,6 +913,7 @@ const ms: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Batalkan muat naik {{name}}',
   'pro.upload.confirming_file': 'Menyelesaikan muat naik {{name}}',
   'pro.downloading': 'Memuatkan fail...',
+  'pro.playlist_changing': 'Mengemas kini senarai main...',
   'pro.quota_exceeded': 'Bilik PRO ini telah mencapai had storan 1 GB',
   'pro.file_too_large': 'Fail ini melebihi had 200 MB bagi setiap fail',
   'pro.room_state_limit':
@@ -942,17 +951,17 @@ const ms: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'Tetapkan peranan bagi setiap peranti.<br>Mainkan audio kiri dan kanan secara berasingan<br>dan rasai bass yang mendalam daripada subwufer.',
   'setup.advanced_audio_desc_html':
-    'Padankan tetapan hos<br>dengan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
+    'Mengikut tetapan hos,<br>gunakan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
   'youtube.enter_link_desc_html': 'Hanya video atau senarai main awam boleh dimainkan.',
 
   // ─── Perkongsian Audio Sistem ────────────────────────────────────
   'system_audio.button': 'Audio Sistem',
-  'system_audio.button_preparing': 'Bersedia untuk berkongsi...',
+  'system_audio.button_preparing': 'Menyediakan perkongsian...',
   'system_audio.sharing': 'Berkongsi Audio Sistem',
   'system_audio.receiving': 'Menerima Audio Sistem',
   'system_audio.owner_active': '{{name}} sedang berkongsi audio sistem',
-  'system_audio.owner_preparing': '{{name}} sedang bersedia untuk berkongsi audio sistem',
-  'system_audio.pro_preparing': 'Bersedia untuk berkongsi audio sistem',
+  'system_audio.owner_preparing': '{{name}} sedang menyediakan perkongsian audio sistem',
+  'system_audio.pro_preparing': 'Menyediakan perkongsian audio sistem',
   'system_audio.pro_publish_failed': 'Tidak dapat memulakan perkongsian audio sistem',
   'system_audio.coordinator_update_required':
     'Kemas kini peranti yang menguruskan bilik ini untuk berkongsi audio sistem',

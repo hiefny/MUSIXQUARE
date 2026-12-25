@@ -1184,7 +1184,7 @@ test.describe('Chat message limit', () => {
       expectNoPageErrors(page);
     });
 
-    test('defers Enter during a composition at the limit and sends the trimmed text', async ({
+    test('leaves the Enter that confirms Japanese unsent and defers a Korean one to the trimmed text', async ({
       page,
       context,
     }) => {
@@ -1193,25 +1193,30 @@ test.describe('Chat message limit', () => {
       const truncated = async (): Promise<string[]> =>
         (await probe(page)).toasts.filter((text) => text.includes('truncated'));
 
-      // A commit that fits is sent whole, and nothing is said.
+      // The Enter that confirms Japanese sends nothing. The next one sends the
+      // commit whole, and nothing is said.
       await setDraft(page, LIMIT - 3);
       await clearProbe(page);
       for (const reading of ['き', 'きょ', 'きょう']) await compose(cdp, reading);
       await page.keyboard.press('Enter');
       await commit(cdp, '今日は');
+      await page.waitForTimeout(150);
+      expect((await probe(page)).sent).toEqual([]);
+      await page.keyboard.press('Enter');
       await expect
         .poll(async () => (await probe(page)).sent)
         .toEqual(['a'.repeat(LIMIT - 3) + '今日は']);
       expect(await truncated()).toEqual([]);
 
-      // Japanese at 498: 日本語 is cut to 日本 on the way to the send. The
-      // composer clears before the cut could be seen, so the send says so.
+      // Japanese at 498: 日本語 is cut to 日本. Enter at once clears the
+      // composer before the cut could be seen, so the send says so.
       await page.waitForTimeout(SETTLED_MS);
       await setDraft(page, LIMIT - 2);
       await clearProbe(page);
       for (const reading of ['に', 'にほ', 'にほん', 'にほんご']) await compose(cdp, reading);
       await page.keyboard.press('Enter');
       await commit(cdp, '日本語');
+      await page.keyboard.press('Enter');
       await expect
         .poll(async () => (await probe(page)).sent)
         .toEqual(['a'.repeat(LIMIT - 2) + '日本']);

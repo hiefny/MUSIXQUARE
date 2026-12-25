@@ -40,6 +40,8 @@ interface PlayerInstrumentation {
     buffersFirstStart: boolean;
   } | null;
   seekCallback: YouTubeStableActivity | null;
+  /** A start owner took the latest callback: no press has reached the app since. */
+  startOwned: boolean;
 }
 
 interface StableMethodSpec {
@@ -101,9 +103,13 @@ function armExpectedState(
   activity: YouTubeStableActivity,
   alwaysExpect = false,
 ): number | null {
-  if (!alwaysExpect && !shouldArmExpectation(player, activity)) return null;
-  const token = ++expectedStateSequence;
   pruneExpected(instrumentation);
+  // The player answers late: until it has reported the opposite command before
+  // this one, getPlayerState still gives the state this one asks for.
+  const newest = instrumentation.expected[instrumentation.expected.length - 1];
+  const reversesUnreported = newest !== undefined && newest.activity !== activity;
+  if (!alwaysExpect && !reversesUnreported && !shouldArmExpectation(player, activity)) return null;
+  const token = ++expectedStateSequence;
   instrumentation.expected.push({
     token,
     activity,
@@ -129,6 +135,10 @@ function installStableMethod(
   const wrapped: PlayerMethod = (...args) => {
     instrumentation.revision += 1;
     if (spec.alwaysExpect) instrumentation.seek = null;
+    // A seek ends in what the later command asks for, not in the state it left.
+    else if (instrumentation.seek) {
+      instrumentation.seek.state = spec.activity === 'playing' ? 1 : 2;
+    }
     const token = armExpectedState(
       player,
       instrumentation,
@@ -172,6 +182,7 @@ export function instrumentYouTubeStableControls(player: YouTubePlayerInstance): 
       revision: 0,
       seek: null,
       seekCallback: null,
+      startOwned: false,
     };
     instrumentationByPlayer.set(player, instrumentation);
   }
@@ -262,6 +273,7 @@ export function observeYouTubeProgrammaticSeekState(
 ): boolean {
   const owner = instrumentationByPlayer.get(player);
   if (!owner) return false;
+  owner.startOwned = false;
   owner.seekCallback = null;
   if (!isYouTubeProgrammaticSeekPending(player)) {
     // The video played without this seek, so its first start is over.
@@ -315,12 +327,38 @@ export function classifyYouTubeStableStateOrigin(
 
   pruneExpected(instrumentation);
   const index = instrumentation.expected.findIndex((entry) => entry.activity === activity);
-  if (index === -1) return instrumentation.seekCallback === activity ? 'programmatic' : 'native';
+  if (index === -1) {
+    // A press always reaches the app as a callback that no start owner took.
+    // Until one arrives, an activity change is the start's own: a PRO start
+    // publishes its pause only once it is ready, well after that callback.
+    return instrumentation.startOwned || instrumentation.seekCallback === activity
+      ? 'programmatic'
+      : 'native';
+  }
 
   // Consuming through the matched entry removes superseded expectations that
   // preceded it (for example cue→play where CUED never produced PAUSED).
   instrumentation.expected.splice(0, index + 1);
   return 'programmatic';
+}
+
+/**
+ * A start owner consumed this callback before it could be classified. Its own
+ * record goes with it, or the next real press would read as the app's. Several
+ * commands for one state produce one callback, so their records go together. A
+ * callback that never came leaves its record, which still covers a late one.
+ * Whatever the start publishes before the next ordinary callback stays its own.
+ */
+export function consumeYouTubeStartOwnedState(player: YouTubePlayerInstance, state: number): void {
+  const activity = state === 1 ? 'playing' : state === 2 ? 'paused' : null;
+  const instrumentation = instrumentationByPlayer.get(player);
+  if (instrumentation) instrumentation.startOwned = true;
+  if (!activity || !instrumentation) return;
+  const expected = instrumentation.expected;
+  let end = expected.findIndex((entry) => entry.activity === activity);
+  if (end === -1) return;
+  while (expected[end]?.activity === activity) end += 1;
+  expected.splice(0, end);
 }
 
 export function clearYouTubeStableControlExpectations(player: YouTubePlayerInstance | null): void {

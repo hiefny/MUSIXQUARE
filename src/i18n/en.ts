@@ -90,6 +90,7 @@ const en: Record<I18nKey, string> = {
   'common.previous': 'Previous slide',
   'common.next_desc': 'Next slide',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume': "Use the device's volume buttons to change the YouTube volume",
   'common.muted': 'Muted',
   'common.original': 'Original',
   'common.left': 'Left',
@@ -115,6 +116,7 @@ const en: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'No media playing',
   'player.select_file_hint': 'Select a file or check the playlist',
+  'player.wait_for_media_hint': 'Media plays here in sync once started',
   'player.visualizer': 'Audio visualizer',
   'player.seek': 'Playback position',
   'player.seek_unavailable_system_audio': "You can't seek while system audio is being shared",
@@ -131,7 +133,7 @@ const en: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Playback control permission required',
   'player.media_management_required_tip': 'Media management permission required',
   'player.not_ready_tip': 'Not ready yet',
-  'player.volume_locked_tip': 'Only room admins can change audio settings',
+  'player.volume_locked_tip': 'Turn off settings sync to change only this device',
   'player.playback_control_checking_tip': 'Checking playback control permission',
   'player.media_management_checking_tip': 'Checking media management permission',
   'player.admin_permission_checking_tip': 'Checking administrator permissions',
@@ -195,7 +197,7 @@ const en: Record<I18nKey, string> = {
   'settings.sync_settings': 'Settings sync',
   'settings.sync_settings_desc':
     'Devices with this setting on sync their volume and audio effects.',
-  'settings.audio_locked_desc': 'Only room admins can change audio settings.',
+  'settings.audio_locked_desc': 'Turn off settings sync to change only this device.',
   'settings.audio_lock_checking_desc': 'Checking administrator permissions.',
   'settings.virtual_effects_title': 'Virtual effects',
   'settings.virtual_effects_desc':
@@ -261,6 +263,7 @@ const en: Record<I18nKey, string> = {
   'settings.default_01s': 'Default 0.1s',
   'settings.default_20khz': 'Default 20.0kHz',
   'settings.default_20hz': 'Default 20Hz',
+  'settings.default_120hz': 'Default 120Hz',
   'settings.default_5s': 'Default 5.0s',
   'settings.invite_code': 'Invite code',
   'settings.leave_session': 'Leave Session',
@@ -589,7 +592,7 @@ const en: Record<I18nKey, string> = {
   'toast.email_copied': 'Email address copied!',
   'toast.settings_sync_enabled': 'Settings sync is on',
   'toast.settings_sync_admin_required':
-    'Settings sync is on\nOnly room admins can change audio settings',
+    'Settings sync is on\nFor this device only, turn it off in Settings',
   'toast.virtual_bass_on': 'Virtual bass is on',
   'toast.virtual_bass_off': 'Virtual bass is off',
   'toast.virtual_treble_on': 'Virtual treble is on',
@@ -618,7 +621,6 @@ const en: Record<I18nKey, string> = {
   'toast.no_tracks': 'No tracks to play',
   'toast.add_media_to_play': 'Please add media',
   'toast.no_invite_code': 'No invite code yet',
-  'toast.invite_code_settings': 'Share the invite link from the Connect tab',
   'toast.cant_select_file': "Can't select a file",
   'toast.unsupported_files_excluded': 'Unsupported files skipped: {{count}}',
   'toast.no_supported_audio_files': 'No supported audio files to add',
@@ -723,6 +725,8 @@ const en: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Leave Session',
   'dialog.return_home_msg': 'Return to the start screen?',
   'dialog.return_home_detail': 'You will be disconnected from the current session.',
+  'dialog.return_home_host_detail': 'Leaving ends the room and disconnects everyone.',
+  'dialog.return_home_uploads': '{{count}} tracks still uploading will be cancelled.',
   'dialog.leaving_session': 'Leaving session...',
   'dialog.refreshing_session': 'Refreshing session...',
   'dialog.background_resume_title': 'The app briefly moved to the background',
@@ -732,6 +736,8 @@ const en: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Restore audio',
   'dialog.background_resume_message':
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
+  'dialog.background_resume_host_message':
+    'If playback is out of sync or audio does not play, pause it and play it again.\nClosing the app ends the room and disconnects everyone.',
   'dialog.background_resume_sync_fallback_message':
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
   'dialog.got_it': 'Got it',
@@ -818,7 +824,6 @@ const en: Record<I18nKey, string> = {
   'pro.loading': 'Loading PRO room...',
   'pro.reconnecting': 'Reconnecting...',
   'pro.connecting_server': 'Connecting to the server...',
-  'pro.resume_tap': 'Tap to resume playback',
   'pro.pin_title': 'Enter room password',
   'pro.pin_message': 'Enter the 8-digit password for this PRO room.',
   'pro.pin_retry_message': 'That password is not correct',
@@ -846,6 +851,7 @@ const en: Record<I18nKey, string> = {
     'Another device signed in to your account disconnected this device from the room.',
   'pro.owner_only': 'Only the room owner can do that',
   'pro.connect_failed': 'Could not connect to the PRO room',
+  'pro.track_load_failed': "Couldn't load the track",
   'pro.room_full': 'This PRO room is full',
   'pro.room_full_detail': 'Up to 100 devices, owner included\nThe owner always keeps one spot',
   'pro.join_rate_limited': 'Too many join attempts\nTry again in {{count}} minutes',
@@ -877,6 +883,7 @@ const en: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Cancel upload of {{name}}',
   'pro.upload.confirming_file': 'Finishing upload of {{name}}',
   'pro.downloading': 'Loading file...',
+  'pro.playlist_changing': 'Updating the playlist...',
   'pro.quota_exceeded': 'This PRO room has reached its 1 GB storage limit',
   'pro.file_too_large': 'This file is larger than the 200 MB per-file limit',
   'pro.room_state_limit':

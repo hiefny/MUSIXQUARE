@@ -217,12 +217,24 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'youtube.thumbnail': { kinds: ['thing'] },
 
   // Visible titles that name a control or region through aria-labelledby.
+  'common.mix': { kinds: ['visible'] },
   'player.select_media': { kinds: ['visible'] },
   'playlist.slots_title': { kinds: ['visible'] },
+  'settings.decay_time': { kinds: ['visible'] },
+  'settings.default_01s': { kinds: ['visible'] },
+  'settings.default_0pct': { kinds: ['visible'] },
+  'settings.default_120hz': { kinds: ['visible'] },
+  'settings.default_20hz': { kinds: ['visible'] },
+  'settings.default_20khz': { kinds: ['visible'] },
+  'settings.default_5s': { kinds: ['visible'] },
   'settings.eq_title': { kinds: ['visible'] },
+  'settings.highpass': { kinds: ['visible'] },
   'settings.language': { kinds: ['visible'] },
   'settings.language_dialog_title': { kinds: ['visible'] },
+  'settings.lowpass': { kinds: ['visible'] },
+  'settings.predelay': { kinds: ['visible'] },
   'settings.reverb_title': { kinds: ['visible'] },
+  'settings.subwoofer_adjust': { kinds: ['visible'] },
   'settings.theme': { kinds: ['visible'] },
   'settings.ui_sounds': { kinds: ['visible'] },
   'settings.virtual_effects_title': { kinds: ['visible'] },
@@ -257,6 +269,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'common.peer': { kinds: ['excluded'] },
   'common.unknown': { kinds: ['excluded'] },
   'player.select_file_hint': { kinds: ['excluded'] },
+  'player.wait_for_media_hint': { kinds: ['excluded'] },
   'playlist.video_fallback': { kinds: ['excluded'] },
 };
 
@@ -807,8 +820,8 @@ describe('hint and accessible-name copy policy', () => {
     expect([ko['player.toggle_mute'], en['player.toggle_mute']]).toEqual(['음소거', 'Mute']);
     expect([ko['player.play_aria'], en['player.play_aria']]).toEqual(['재생', 'Play']);
     expect([ko['player.volume_locked_tip'], en['player.volume_locked_tip']]).toEqual([
-      '음향 설정은 방 관리자만 변경 가능',
-      'Only room admins can change audio settings',
+      '설정 동기화를 끄면 내 기기만 변경 가능',
+      'Turn off settings sync to change only this device',
     ]);
     expect([
       ko['player.playback_control_checking_tip'],
@@ -936,10 +949,10 @@ describe('lock reason description copy', () => {
   });
 
   it('pins the lock reason descriptions in Korean and English', () => {
-    // Owner decision (2026-10-28): the toast's own words, as sentences.
+    // They say how to change this device, as the toast does, in one sentence.
     expect([ko['settings.audio_locked_desc'], en['settings.audio_locked_desc']]).toEqual([
-      '방 관리자만 음향 설정을 변경할 수 있어요.',
-      'Only room admins can change audio settings.',
+      '내 기기만 바꾸려면 설정 동기화를 꺼 주세요.',
+      'Turn off settings sync to change only this device.',
     ]);
     expect([
       ko['settings.audio_lock_checking_desc'],

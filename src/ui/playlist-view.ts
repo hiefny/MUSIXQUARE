@@ -1161,7 +1161,7 @@ function installDomDelegation(list: HTMLElement): void {
   list.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
       const target = event.target instanceof Element ? event.target : null;
       const subItem = target?.closest<HTMLElement>('.sub-track-item[data-sub-index]');
       if (!subItem) return;

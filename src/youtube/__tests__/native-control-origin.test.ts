@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
   classifyYouTubeStableStateOrigin,
+  consumeYouTubeStartOwnedState,
   expectYouTubeStableActivity,
   instrumentYouTubeStableControls,
   observeYouTubeProgrammaticSeekState,
@@ -96,6 +97,48 @@ describe('YouTube stable-control origin tracking', () => {
     expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe('programmatic');
 
     player.state = 2;
+    expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('native');
+  });
+
+  it.each([
+    { from: 1, state: 'playing', commands: ['pauseVideo', 'playVideo'] },
+    { from: 2, state: 'paused', commands: ['playVideo', 'pauseVideo'] },
+  ] as const)(
+    'expects $commands issued back to back while the player still reports $state',
+    ({ from, state, commands }) => {
+      const player = createPlayer(from);
+      // Neither command has reached the player's own report yet.
+      Object.assign(player, { playVideo: () => undefined, pauseVideo: () => undefined });
+      expect(instrumentYouTubeStableControls(player)).toBe(true);
+
+      for (const command of commands) player[command]();
+
+      const between = state === 'playing' ? 'paused' : 'playing';
+      expect(classifyYouTubeStableStateOrigin(player, between)).toBe('programmatic');
+      expect(classifyYouTubeStableStateOrigin(player, state)).toBe('programmatic');
+      // Both answers have come: whatever changes next is a press.
+      expect(classifyYouTubeStableStateOrigin(player, between)).toBe('native');
+      expect(classifyYouTubeStableStateOrigin(player, state)).toBe('native');
+
+      // A command for what the player already does leaves nothing waiting.
+      player[commands[1]]();
+      expect(classifyYouTubeStableStateOrigin(player, state)).toBe('native');
+    },
+  );
+
+  it('keeps what a start publishes its own until a callback no start took arrives', () => {
+    const player = createPlayer(1);
+    expect(instrumentYouTubeStableControls(player)).toBe(true);
+
+    player.pauseVideo();
+    consumeYouTubeStartOwnedState(player, 2);
+    expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('programmatic');
+
+    // The start plays; the pause after it is a press, however soon it comes.
+    player.playVideo();
+    observeYouTubeProgrammaticSeekState(player, 1);
+    expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe('programmatic');
+    observeYouTubeProgrammaticSeekState(player, 2);
     expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('native');
   });
 

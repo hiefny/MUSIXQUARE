@@ -432,7 +432,7 @@ const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.880';
+const ADMIN_ASSET_VERSION = '9.0.881';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -14581,6 +14581,13 @@ function replaceMetaName(html: string, name: string, content: string) {
   );
 }
 
+function replaceCanonicalLink(html: string, href: string) {
+  return html.replace(
+    /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/i,
+    `<link rel="canonical" href="${esc(href)}" />`,
+  );
+}
+
 function rewriteInviteMeta(html: string, code: string, origin: string) {
   const imageUrl = `${origin}/og-invite.png`;
   const pageUrl = `${origin}/${code}`;
@@ -14589,6 +14596,8 @@ function rewriteInviteMeta(html: string, code: string, origin: string) {
   const alt = `MUSIXQUARE · Session ${code}`;
 
   let rewritten = html;
+  // Phone browsers share and bookmark the canonical link, not the address.
+  rewritten = replaceCanonicalLink(rewritten, pageUrl);
   rewritten = replaceMetaProperty(rewritten, 'og:url', pageUrl);
   rewritten = replaceMetaProperty(rewritten, 'og:title', title);
   rewritten = replaceMetaProperty(rewritten, 'og:description', description);

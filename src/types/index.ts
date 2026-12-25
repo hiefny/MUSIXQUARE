@@ -661,7 +661,8 @@ export interface ProtocolMap {
   /** Authenticated PRO controller request; the server re-authorizes the target. */
   'request-kick-device': { targetPeerId: string };
   'request-kick-physical-device': { targetPeerId: string };
-  'request-youtube-play': { queueItemId: QueueItemId };
+  /** needsVideo: the sender has no YouTube player for this row and must load it. */
+  'request-youtube-play': { queueItemId: QueueItemId; needsVideo?: boolean };
   'request-youtube-pause': { queueItemId: QueueItemId };
   'request-youtube-toggle': { queueItemId: QueueItemId };
   'request-youtube-sub-seek': { subIdx: number; queueItemId: QueueItemId };
@@ -1352,8 +1353,12 @@ interface BaseEventMap {
   'host-presence:changed': [next: HostPresence, previous: HostPresence, cause: 'host' | 'reset'];
   /** The host has been silent long enough to offer leaving the room. */
   'host-presence:long-unresponsive': [];
-  /** Reveal and emphasize the main player media-source action. */
-  'ui:reveal-media-source': [];
+  /**
+   * Reveal and emphasize the main player media-source action. It also takes
+   * focus unless `focus` is false, for a hint nobody asked for.
+   */
+  'ui:reveal-media-source': [options?: { focus?: boolean }];
+  /** Loaded media changed. Controls derive from room and player state, not from this value. */
   'ui:play-btn-state': [enabled: boolean];
   'ui:play-loading-state': [loading: boolean];
   'ui:update-play-state': [playing: boolean];
@@ -1399,7 +1404,8 @@ interface BaseEventMap {
    * update the preview text and unread badge, keeping drawer state decoupled
    * from render primitives. Unread increments iff !isMine.
    */
-  'chat:message-rendered': [sender: string, text: string, isMine: boolean];
+  /** `pinnedOnly`: a notice, shown in the banner and not as a row in the list. */
+  'chat:message-rendered': [sender: string, text: string, isMine: boolean, pinnedOnly?: boolean];
 
   // ── YouTube ───────────────────────────────────────────────────────
   /**
@@ -1477,9 +1483,11 @@ interface BaseEventMap {
    * for this event before starting rendezvous sync on a fresh player.
    */
   'youtube:player-ready': [];
+  /** This device's iframe load began or ended; read isYtLoadInProgress(). */
+  'youtube:load-progress-changed': [];
   'youtube:zero-start-readiness-changed': [];
   'youtube:broadcast-sync': [];
-  'youtube:apply-manual-sync': [];
+  'youtube:apply-manual-sync': [options?: { suppressProgressToast?: boolean }];
   'youtube:set-coordinator-manual-offset': [
     requestedOffsetSeconds: number,
     inputMode?: 'debounced' | 'committed',

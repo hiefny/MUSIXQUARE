@@ -26,7 +26,12 @@ import {
   YOUTUBE_ARM_RELEASE_ACK_TIMEOUT_MS,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_SEC,
 } from './constants.ts';
-import { restoreYouTubeAudioVerified, writeYouTubeAudio } from './iframe-audio.ts';
+import {
+  isYouTubeVolumeRestored,
+  restoreYouTubeAudioVerified,
+  writeYouTubeAudio,
+} from './iframe-audio.ts';
+import { isYouTubeLive } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 import type {
   ProtocolMsg,
@@ -244,6 +249,8 @@ interface YouTubeZeroStartDependencies {
   onPhaseChange?(snapshot: YouTubeZeroStartSnapshot): void;
   onBusyChange?(busy: boolean): void;
   onPlaybackStarted?(event: YouTubeZeroStartPlaybackStartedEvent): void;
+  /** The host's released start gave up the timeline without a newer action taking it. */
+  onHostStartSettled?(videoId: string): void;
   onFallbackRequired?(event: YouTubeZeroStartFallbackEvent): void;
   onHostFallbackRequired?(event: YouTubeZeroStartHostFallbackEvent): void;
   onError?(reason: string, error?: unknown): void;
@@ -374,7 +381,7 @@ function runAudioRestoreSteps(run: LocalRun, getPlayer: () => YouTubeZeroStartPl
       return (
         actualMuted === run.originalMuted &&
         actualVolume !== null &&
-        Math.abs(actualVolume - run.originalVolume) <= 1
+        isYouTubeVolumeRestored(actualVolume, run.originalVolume)
       );
     },
     detail: () => ({
@@ -857,6 +864,7 @@ class YouTubeZeroStartController {
         this.#localRun = null;
         if (this.#hostBarrier?.runId === run.runId) this.#hostBarrier = null;
         this.#emitState();
+        if (this.#deps.getRole() === 'host') this.#deps.onHostStartSettled?.(run.videoId);
       }, YOUTUBE_ZERO_START_TIMING.timelineStopAfterMs + YOUTUBE_ZERO_START_TIMING.timelinePollMs);
       return false;
     }
@@ -895,12 +903,13 @@ class YouTubeZeroStartController {
       this.#hostBarrier.armedGuestIds.delete(peerId);
       return;
     }
-    if (this.#localRun?.phase === 'playing') {
+    if (run?.phase === 'playing') {
       // Playback is already established; only the short calibration window
       // still owns protocol state. End it locally without ABORT, otherwise
       // unaffected guests would pause a healthy release. The replacement
       // connection joins through the ordinary canonical late-join bootstrap.
       this.cancel('authority-changed', false);
+      this.#deps.onHostStartSettled?.(run.videoId);
       return;
     }
     if (this.#localRun || this.#hostBarrier) {
@@ -1048,21 +1057,19 @@ class YouTubeZeroStartController {
       }
     }
 
-    let originalVolume: number;
-    try {
-      originalVolume = clamp(
-        Math.round(finiteOr(player.getVolume(), desiredAudio?.volume ?? 100)),
-        0,
-        100,
-      );
-    } catch (error) {
-      if (typeof desiredAudio?.volume === 'number' && Number.isFinite(desiredAudio.volume)) {
-        originalVolume = clamp(Math.round(desiredAudio.volume), 0, 100);
-      } else {
+    // The app volume is the user intent. A new iframe still reports the volume
+    // it had before the setVolume it was just sent, so its own answer counts
+    // only when the app names none.
+    let originalVolume = desiredAudio?.volume;
+    if (typeof originalVolume !== 'number' || !Number.isFinite(originalVolume)) {
+      try {
+        originalVolume = finiteOr(player.getVolume(), 100);
+      } catch (error) {
         this.#deps.onError?.('player-audio-state-unavailable', error);
         return false;
       }
     }
+    originalVolume = clamp(Math.round(originalVolume), 0, 100);
 
     const run: LocalRun = {
       runId: message.runId,
@@ -1140,10 +1147,9 @@ class YouTubeZeroStartController {
     const player = this.#deps.getPlayer();
     const desiredAudio = this.#deps.getDesiredAudioState?.();
     let originalMuted = typeof desiredAudio?.muted === 'boolean' ? desiredAudio.muted : false;
-    let originalVolume =
-      typeof desiredAudio?.volume === 'number' && Number.isFinite(desiredAudio.volume)
-        ? clamp(Math.round(desiredAudio.volume), 0, 100)
-        : 100;
+    const hasDesiredVolume =
+      typeof desiredAudio?.volume === 'number' && Number.isFinite(desiredAudio.volume);
+    let originalVolume = hasDesiredVolume ? clamp(Math.round(desiredAudio.volume), 0, 100) : 100;
     let audioStateCaptured = typeof desiredAudio?.muted === 'boolean';
     if (player) {
       try {
@@ -1151,7 +1157,9 @@ class YouTubeZeroStartController {
           originalMuted = player.isMuted();
           audioStateCaptured = true;
         }
-        originalVolume = clamp(Math.round(finiteOr(player.getVolume(), originalVolume)), 0, 100);
+        if (!hasDesiredVolume) {
+          originalVolume = clamp(Math.round(finiteOr(player.getVolume(), 100)), 0, 100);
+        }
       } catch {
         // This run exists only to correlate the later COMMIT fallback.
       }
@@ -1355,6 +1363,12 @@ class YouTubeZeroStartController {
         }
         try {
           player.pauseVideo();
+          if (this.#deps.getRole() === 'host' && isYouTubeLive(player, run.videoId)) {
+            // A live has no common 0:00 to settle at. The host's recovery hands
+            // the room one start at the broadcast's current point.
+            this.#failLocalPrepare(run, 'live-stream');
+            return;
+          }
           run.phase = 'settling';
           this.#emitState();
           this.#settle(run, player);

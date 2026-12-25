@@ -239,7 +239,8 @@ describe('handleAutoSync', () => {
     handleAutoSync();
 
     expect(getState('sync.youtubeLocalOffset')).toBe(0);
-    expect(applySpy).toHaveBeenCalledTimes(1);
+    // The reset toast must stay readable, so the rendezvous reports nothing.
+    expect(applySpy).toHaveBeenCalledExactlyOnceWith({ suppressProgressToast: true });
   });
 });
 

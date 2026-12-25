@@ -90,6 +90,7 @@ const ja: Record<I18nKey, string> = {
   'common.previous': '前へ',
   'common.next_desc': '次へ',
   'common.volume_percent': '音量：{{val}}%',
+  'common.youtube_device_volume': 'YouTubeの音量はデバイスの音量ボタンで調整してください',
   'common.muted': 'ミュート中',
   'common.original': 'オリジナル',
   'common.left': '左',
@@ -124,7 +125,7 @@ const ja: Record<I18nKey, string> = {
   'settings.sync_settings': '設定の同期',
   'settings.sync_settings_desc':
     'この設定をオンにしたデバイス同士で、音量とオーディオ効果が同期されます。',
-  'settings.audio_locked_desc': '音響設定を変更できるのはルーム管理者だけです。',
+  'settings.audio_locked_desc': 'このデバイスだけ変更するには、設定の同期をオフにしてください。',
   'settings.audio_lock_checking_desc': '管理者権限を確認しています。',
   'settings.virtual_effects_title': 'バーチャルエフェクト',
   'settings.virtual_effects_desc':
@@ -192,6 +193,7 @@ const ja: Record<I18nKey, string> = {
   'settings.default_01s': '初期値 0.1秒',
   'settings.default_20khz': '初期値 20.0kHz',
   'settings.default_20hz': '初期値 20Hz',
+  'settings.default_120hz': '初期値 120Hz',
   'settings.default_5s': '初期値 5.0秒',
   'settings.invite_code': '招待コード',
   'settings.leave_session': 'ルームを退出',
@@ -206,6 +208,7 @@ const ja: Record<I18nKey, string> = {
   // Player
   'player.no_media': '再生中のメディアはありません',
   'player.select_file_hint': 'ファイルを選択するかプレイリストを確認してください',
+  'player.wait_for_media_hint': '再生が始まると、ここでも一緒に再生されます',
   'player.visualizer': 'オーディオビジュアライザー',
   'player.seek': '再生位置',
   'player.seek_unavailable_system_audio': 'システムオーディオの共有中は再生位置を移動できません',
@@ -222,7 +225,7 @@ const ja: Record<I18nKey, string> = {
   'player.playback_control_required_tip': '再生操作権限が必要',
   'player.media_management_required_tip': 'メディア管理権限が必要',
   'player.not_ready_tip': 'まだ準備中',
-  'player.volume_locked_tip': '音響設定はルーム管理者のみ変更可能',
+  'player.volume_locked_tip': '設定の同期をオフにすると、このデバイスだけ変更可能',
   'player.playback_control_checking_tip': '再生操作権限を確認中',
   'player.media_management_checking_tip': 'メディア管理権限を確認中',
   'player.admin_permission_checking_tip': '管理者権限を確認中',
@@ -556,7 +559,7 @@ const ja: Record<I18nKey, string> = {
   'toast.email_copied': 'メールアドレスをコピーしました！',
   'toast.settings_sync_enabled': '設定の同期がオンです',
   'toast.settings_sync_admin_required':
-    '設定の同期がオンです\n音響設定を変更できるのはルーム管理者だけです',
+    '設定の同期がオンです\nこのデバイスだけ変更するには、設定でオフにしてください',
   'toast.virtual_bass_on': 'バーチャルベースがオンになりました',
   'toast.virtual_bass_off': 'バーチャルベースがオフになりました',
   'toast.virtual_treble_on': 'バーチャルトレブルがオンになりました',
@@ -586,7 +589,6 @@ const ja: Record<I18nKey, string> = {
   'toast.no_tracks': '再生するトラックがありません',
   'toast.add_media_to_play': 'メディアを追加してください',
   'toast.no_invite_code': '招待コードはまだありません',
-  'toast.invite_code_settings': '「接続」タブから招待リンクを共有できます',
   'toast.cant_select_file': 'ファイルを選択できません',
   'toast.unsupported_files_excluded': '未対応のファイル{{count}}個は除外されます',
   'toast.no_supported_audio_files': '追加できるオーディオファイルがありません',
@@ -657,6 +659,8 @@ const ja: Record<I18nKey, string> = {
   'dialog.return_home_title': 'ルームから退出',
   'dialog.return_home_msg': '開始画面に戻りますか？',
   'dialog.return_home_detail': '現在のルームから切断されます。',
+  'dialog.return_home_host_detail': '退出するとルームが終了し、全員の接続が切れます。',
+  'dialog.return_home_uploads': 'アップロード中のトラック{{count}}件はキャンセルされます。',
   'dialog.leaving_session': 'ルームを退出中...',
   'dialog.refreshing_session': 'セッションを再読み込みしています...',
   'dialog.background_resume_title': 'アプリが一時的にバックグラウンドへ移動しました',
@@ -665,9 +669,11 @@ const ja: Record<I18nKey, string> = {
     'バックグラウンドから戻った後、このデバイスのオーディオを復旧できませんでした。ルームへの接続を維持したまま、MUSIXQUAREがこのデバイスの音を合わせ直します。',
   'dialog.audio_recovery_action': 'オーディオを復旧',
   'dialog.background_resume_message':
-    '同期がずれたり音が出ない場合は、アプリを完全に閉じて開き直してください。',
+    '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
+  'dialog.background_resume_host_message':
+    '同期がずれたり音が出ない場合は、一時停止してからもう一度再生してみてください。\nアプリを閉じるとルームが終了し、全員の接続が切れます。',
   'dialog.background_resume_sync_fallback_message':
-    '同期がずれたり音が出ない場合は、アプリを完全に閉じて開き直してください。',
+    '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
   'dialog.got_it': 'わかりました',
   'dialog.continue_using': '続ける',
   'dialog.leave_session': '退出',
@@ -754,7 +760,6 @@ const ja: Record<I18nKey, string> = {
   'pro.loading': 'PROルームを読み込み中...',
   'pro.reconnecting': '再接続中...',
   'pro.connecting_server': 'サーバーに接続中...',
-  'pro.resume_tap': 'タップして再生を続ける',
   'pro.pin_title': 'ルームのパスワードを入力',
   'pro.pin_message': 'このPROルームの8桁のパスワードを入力してください。',
   'pro.pin_retry_message': 'パスワードが正しくありません',
@@ -782,6 +787,7 @@ const ja: Record<I18nKey, string> = {
     'あなたのアカウントでログインしている別のデバイスが、このデバイスをルームから切断しました。',
   'pro.owner_only': 'この操作はルームのオーナーのみ行えます',
   'pro.connect_failed': 'PROルームに接続できませんでした',
+  'pro.track_load_failed': 'トラックを読み込めませんでした',
   'pro.room_full': 'このPROルームは満員です',
   'pro.room_full_detail':
     'オーナーを含め最大100台まで接続できます\nオーナー用の枠が常に一つ確保されています',
@@ -816,6 +822,7 @@ const ja: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}}のアップロードをキャンセル',
   'pro.upload.confirming_file': '{{name}}のアップロードを完了しています',
   'pro.downloading': 'ファイルを読み込み中...',
+  'pro.playlist_changing': 'プレイリストを更新中...',
   'pro.quota_exceeded': 'このPROルームは1GBの保存上限に達しました',
   'pro.file_too_large': 'このファイルは1ファイルあたり200MBの上限を超えています',
   'pro.room_state_limit':
@@ -859,7 +866,7 @@ const ja: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'このデバイスでは現在のトラックを再生できません。',
   'chat.system_audio_started_system_message':
-    'システムオーディオの共有を開始しました。ホストと参加者のデバイス間に少し遅延があるのは正常です。音が二重に聞こえるのを防ぐため、ホストデバイスの音量を下げることをおすすめします。',
+    'システムオーディオの共有を開始しました。ホストと参加者のデバイス間に少し遅延があるのは正常です。音が二重に聞こえるのを防ぐため、ホストデバイスの音量をできるだけ下げることをおすすめします。',
   'chat.system_audio_stopped_system_message':
     'システムオーディオの共有を終了しました。ホストデバイスの音量を戻して、スピーカーとして再生してください。',
   'chat.remote_upload_limited_system_message':
@@ -963,7 +970,7 @@ const ja: Record<I18nKey, string> = {
   'youtube.enter_link_desc_html': '公開されている動画またはプレイリストのみ再生できます。',
   'legal.title': 'サービス利用に関する注意',
   'legal.content_html':
-    '<strong>プライバシーポリシー</strong><br><span data-legal-standard-storage>同一ネットワークでは、セッション内容の大半を端末間で直送します。シグナリングサーバーはルーム運営・認証・再接続情報だけを一時処理し、リモート／大規模セッションの一部データはCloudflareを経由します。リモートファイルはCloudflareの非公開ストレージに最長24時間一時保管され、ルーム参加者だけが期限付きでダウンロードできます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span><span data-legal-pro-storage>PROルームの運営に必要なセッション・メンバー・プレイリスト・再生・アップロード状態はCloudflareに保存されます。プレイリストの元ファイルはCloudflareの非公開ストレージに保管され、ルーム参加者だけが有効期間の短いURLでダウンロードできます。ルーム管理者がプレイリストから削除するか、運営者がルームデータを削除すると消去されます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>著作権に関する注意</strong><br>MUSIXQUAREを通じて共有されるコンテンツの権利は、それぞれの権利者に帰属します。システムオーディオ共有とファイル共有は個人的な利用を目的としています。著作権のあるコンテンツの無断配布や公衆送信に関する責任はユーザーにあります。YouTube共有は公式の再生方式を使用し、視聴回数や権利処理は同サービスの方針と権利者設定に従います。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>免責事項</strong><br>MUSIXQUAREは無料で提供されます。一部の機能はYouTubeやCloudflareなど外部サービスに依存するため、それらの変更や停止により一時的な制限が発生する場合があります。リアルタイムのオーディオ同期とリモート共有品質は、ネットワーク、ブラウザポリシー、デバイス性能によって大きく変わることがあります。Wi-Fi以外で利用する場合、モバイルデータ通信料が発生する場合があります。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>プライバシーポリシー</strong><br><span data-legal-standard-storage>同じネットワークでは、セッション内容の大半がデバイス間で直接送信されます。シグナリングサーバーはルーム運営・認証・再接続情報だけを一時処理し、リモート／大規模セッションの一部データはCloudflareを経由します。リモートファイルはCloudflareの非公開ストレージに最長24時間一時保管され、ルーム参加者だけが期限付きでダウンロードできます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span><span data-legal-pro-storage>PROルームの運営に必要なセッション・メンバー・プレイリスト・再生・アップロード状態はCloudflareに保存されます。プレイリストの元ファイルはCloudflareの非公開ストレージに保管され、ルーム参加者だけが有効期間の短いURLでダウンロードできます。ルーム管理者がプレイリストから削除するか、運営者がルームデータを削除すると消去されます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>著作権に関する注意</strong><br>MUSIXQUAREを通じて共有されるコンテンツの権利は、それぞれの権利者に帰属します。システムオーディオ共有とファイル共有は個人的な利用を目的としています。著作権のあるコンテンツの無断配布や公衆送信に関する責任はユーザーにあります。YouTube共有は公式の再生方式を使用し、視聴回数や権利処理は同サービスの方針と権利者設定に従います。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>免責事項</strong><br>MUSIXQUAREは無料で提供されます。一部の機能はYouTubeやCloudflareなど外部サービスに依存するため、それらの変更や停止により一時的な制限が発生する場合があります。リアルタイムのオーディオ同期とリモート共有品質は、ネットワーク、ブラウザポリシー、デバイス性能によって大きく変わることがあります。Wi-Fi以外で利用する場合、モバイルデータ通信料が発生する場合があります。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ja;

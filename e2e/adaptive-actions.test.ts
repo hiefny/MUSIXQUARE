@@ -601,7 +601,7 @@ test.describe('content-based adaptive action groups', () => {
       `<div id="youtube-url-overlay">
         <div id="youtube-actions" class="ob-actions setup-card-mt-8-row">
           <button id="youtube-cancel" class="btn-ob-secondary flex-1">Cancel</button>
-          <button id="youtube-play" class="btn-ob-primary yt-play-btn-flex15">Add to Playlist</button>
+          <button id="youtube-play" class="btn-ob-primary yt-play-btn-flex2">Add to Playlist</button>
         </div>
       </div>`,
       { viewportWidth: 390 },

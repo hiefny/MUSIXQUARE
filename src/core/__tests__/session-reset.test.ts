@@ -27,6 +27,7 @@ describe('session reset coordinator', () => {
     const pageLifecycle = await import('../page-lifecycle.ts');
     lifecycle ??= pageLifecycle.initPageLifecycleHandlers({
       getRole: () => 'host',
+      isRoomOpen: () => true,
       leaveSession: () => undefined,
     });
     return coordinator;

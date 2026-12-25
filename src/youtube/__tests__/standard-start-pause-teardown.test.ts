@@ -23,8 +23,9 @@
  * A row marked "Looks like a defect" pins today's behaviour, not claimed right.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
-import { resetState } from '../../core/state.ts';
+import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { broadcast, leaveSession, safeSend, sendToHost } from '../../network/peer.ts';
 import { initMediaSession } from '../../player/media-session.ts';
@@ -32,6 +33,7 @@ import type { QueueItemId } from '../../types/index.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { isStandardHostYouTubeLocalStartPending } from '../local-offset.ts';
 import { stopYouTubeMode } from '../player.ts';
+import { isYouTubeStartUnderWay } from '../player-runtime-bridge.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
 import { getYouTubeZeroStartPendingCanonicalPosition } from '../zero-start.ts';
@@ -40,6 +42,7 @@ import {
   frameRoutes,
   makeMediaCommandsSlow,
   makeReleaseStall,
+  opNames,
   opTrace,
   predicateFlags,
   runStandardScenario,
@@ -229,6 +232,73 @@ function holds(): string {
   }`;
 }
 
+describe('Standard host with a sync edit still waiting when a zero-start begins', () => {
+  it('starts with the edit and never runs it again inside the start', async () => {
+    const current = await startRig('host');
+    await runStandardScenario(current, {
+      ...SCENARIOS.hostAllReady,
+      steps: [
+        {
+          at: 50,
+          run: () => bus.emit('youtube:set-coordinator-manual-offset', 0.3, 'debounced'),
+        },
+        // The edit's own second would end inside the start.
+        { at: 400, run: () => bus.emit('youtube:toggle-play') },
+      ],
+      endAt: 8_000,
+    });
+    expect(current.iframe().getPlayerState()).toBe(1);
+    // The warm-up and the release; the waiting edit would pause and play a third time.
+    expect(opNames(current.iframe()).filter((op) => op === 'playVideo')).toHaveLength(2);
+    expect(getState('sync.youtubeLocalOffset')).toBe(0.3);
+    expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(0.3, 2);
+  });
+});
+
+describe('Standard host pausing the next track while its prepared iframe already rests', () => {
+  it.each(['host button', 'operator'])('shows the room paused (%s)', async (by) => {
+    // A real iframe reports changes only, and later: this one is silent when a
+    // pause finds it paused.
+    const current = await startRig('host', { iframeInit: { __stateNotifyDelayMs: 0 } });
+    const fake = current.iframe();
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(6_000);
+    expect(getState('playback.activity')).toBe('playing');
+
+    // The start that follows Next, once its video is cued.
+    bus.emit('youtube:auto-play', { isTrackTransition: true, zeroStart: true, targetTime: 0 });
+    while (!(fake.__state === 2 && isYouTubeStartUnderWay()) && current.now() < 9_000) {
+      await current.advanceTo(current.now() + 10);
+    }
+    await current.advanceTo(current.now() + 50);
+    expect(fake.__state).toBe(2);
+    expect(isYouTubeStartUnderWay()).toBe(true);
+    expect(getState('playback.activity')).toBe('playing');
+
+    const icon = vi.fn();
+    bus.on('ui:update-play-state', icon);
+    if (by === 'operator') {
+      setState('network.connectedPeers', [
+        { id: current.remotePeerId, isOp: true, conn: current.conn },
+      ] as never);
+      current.deliver({
+        type: MSG.REQUEST_YOUTUBE_PAUSE,
+        queueItemId: getState('playlist.currentQueueItemId'),
+      });
+    } else bus.emit('youtube:toggle-play', false);
+    await current.advanceTo(current.now() + 3_000);
+
+    expect(fake.__state).toBe(2);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(icon).toHaveBeenLastCalledWith(false);
+
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(current.now() + 5_000);
+    expect(fake.__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+  });
+});
+
 describe('Standard host at a -5 s local offset in a zero-start run (pinned 2026-10-30)', () => {
   /** The host's release (+6422, after its 5 s speaker hold) buffers and never reports PLAYING. */
   async function heldReleaseHost(): Promise<StandardRig> {
@@ -253,22 +323,16 @@ describe('Standard host at a -5 s local offset in a zero-start run (pinned 2026-
     });
   });
 
-  it("ignores a Media Session pause during 'starting': the room plays on from 5.178 s and the host replays its iframe from its 0.178 s offset position", async () => {
+  it("pauses the room at 5.178 s on a Media Session pause during 'starting'", async () => {
     const session = installMediaSession();
     const current = await heldReleaseHost();
     const opIndex = current.iframe().__log.length;
     const frameIndex = current.sent.length;
     session.trigger('pause');
     await current.advanceTo(14_000);
-    // Looks like a defect: the pause reaches togglePlay, which sees a
-    // BUFFERING iframe and no legacy hold (the zero-start hold is not in
-    // that slot), so it reads the press as a play at the room position. The
-    // room is neither paused nor rewound: every frame carries state 1 and
-    // the room position (5.178 s when sent, 7.178 s with Stage 2, 10.578 s
-    // at the next heartbeat). Only the host's own iframe starts again, from
-    // 0.178 s, the room position under its -5 s offset. This is the Media
-    // Session handler's path; the iframe's own PAUSE in the same window is
-    // respected (the iframe rows below).
+    // The zero-start hold counts as a playing room, so the Media Session
+    // handler's path pauses it at the room position, like the iframe's own
+    // PAUSE in the same window (the iframe rows below).
     expect({
       ops: opTrace(current.iframe(), current.t0, opIndex),
       frames: framesAt(current, frameIndex),
@@ -279,14 +343,14 @@ describe('Standard host at a -5 s local offset in a zero-start run (pinned 2026-
         '+6600 setVolume(100)',
         '+6600 unMute()',
         '+6600 seekTo(0.178,true)',
-        '+6600 playVideo()',
+        '+6600 pauseVideo()',
       ],
       frames: [
         '+6600 peer:guest-1 youtube-zero-start-abort',
-        '+6600 broadcast:* youtube-state state 1 at 5.178 s',
-        '+6600 broadcast:* youtube-state state 1 at 5.178 s',
-        '+8600 broadcast:* youtube-sync state 1 at 7.178 s',
-        '+12000 broadcast:* youtube-sync state 1 at 10.578 s',
+        '+6600 broadcast:* youtube-state state 2 at 5.178 s',
+        '+6600 broadcast:* youtube-state state 2 at 5.178 s',
+        '+9000 broadcast:* youtube-sync state 2 at 5.178 s',
+        '+12000 broadcast:* youtube-sync state 2 at 5.178 s',
       ],
       flags: '- - - -',
     });
@@ -294,7 +358,7 @@ describe('Standard host at a -5 s local offset in a zero-start run (pinned 2026-
 });
 
 describe('Standard host at a -5 s local offset, Media Session pause during the zero-start speaker hold (pinned 2026-10-30)', () => {
-  it("reads a Media Session pause during 'scheduled' as a new held start at the room position", async () => {
+  it("pauses the room at its position on a Media Session pause during 'scheduled'", async () => {
     const session = installMediaSession();
     const current = await startRig('host', { localOffsetSeconds: -5 });
     await runStandardScenario(current, { ...SCENARIOS.hostAllReady, endAt: 3_000 });
@@ -303,9 +367,8 @@ describe('Standard host at a -5 s local offset, Media Session pause during the z
     const frameIndex = current.sent.length;
     session.trigger('pause');
     await current.advanceTo(6_000);
-    // Looks like a defect: togglePlay reads the room position (1.578 s)
-    // and starts a new legacy rendezvous there, held 3.4 s for the
-    // offset, instead of pausing: the room keeps playing (state 1).
+    // The guests already play from the room position (1.578 s) while this
+    // speaker still waits for its offset.
     expect({
       holdsBefore,
       ops: opTrace(current.iframe(), current.t0, opIndex),
@@ -317,12 +380,14 @@ describe('Standard host at a -5 s local offset, Media Session pause during the z
         '+3000 pauseVideo()',
         '+3000 setVolume(100)',
         '+3000 unMute()',
-        '+3000 pauseVideo()',
         '+3000 seekTo(0,true)',
+        '+3000 pauseVideo()',
       ],
       frames: [
         '+3000 peer:guest-1 youtube-zero-start-abort',
-        '+3000 broadcast:* youtube-state state 1 at 1.578 s',
+        '+3000 broadcast:* youtube-state state 2 at 1.578 s',
+        '+3000 broadcast:* youtube-state state 2 at 1.578 s',
+        '+6000 broadcast:* youtube-sync state 2 at 1.578 s',
       ],
       flags: '- - - -',
     });
@@ -379,44 +444,34 @@ describe("Standard host, the iframe's own PAUSE while a zero-start start holds t
 
   // A 0 s host: the release PLAYING at +1422 starts the run's 2.75 s
   // calibration window, which ends at +4172. The warm-up's own pauseVideo
-  // (+360) left a 'paused' record that lives 4 s (to +4360,
-  // native-control-origin.ts EXPECTED_STATE_TTL_MS): zero-start consumed that
-  // PAUSED callback (iframe.ts:3117) before the native-control path
-  // (iframe.ts:3127), so nothing consumed the record.
+  // (+360) left a 'paused' record (native-control-origin.ts), which the start
+  // owner consumes together with that PAUSED callback. A later PAUSE is the
+  // person's at any time, and the authority promotes it to a room pause.
   const ZERO_OFFSET_ROWS: Record<number, unknown> = {
-    // Looks like a defect: inside the calibration window the authority reads
-    // the iframe's own PAUSE as the warm-up's pause and does not promote it,
-    // and the ordinary host YOUTUBE_STATE is held while the run owns sync
-    // (iframe.ts:3368). Only the host's iframe stops; the room plays on until
-    // the first heartbeat after the window (+6000) carries state 2.
     2_422: {
       flagsBefore: 'owned - protocol -',
-      roomActions: [],
-      ops: [],
+      roomActions: ['+2422 state 2 at 1 s'],
+      ops: ['+2422 seekTo(1,true)', '+2422 pauseVideo()'],
       frames: [
-        '+2672 peer:guest-1 youtube-zero-start-timeline',
-        '+2922 peer:guest-1 youtube-zero-start-timeline',
-        '+3172 peer:guest-1 youtube-zero-start-timeline',
-        '+3422 peer:guest-1 youtube-zero-start-timeline',
-        '+3672 peer:guest-1 youtube-zero-start-timeline',
-        '+3922 peer:guest-1 youtube-zero-start-timeline',
+        '+2422 peer:guest-1 youtube-zero-start-abort',
+        '+2422 broadcast:* youtube-state state 2 at 1 s',
+        '+2422 broadcast:* youtube-state state 2 at 1 s',
+        '+3000 broadcast:* youtube-sync state 2 at 1 s',
         '+6000 broadcast:* youtube-sync state 2 at 1 s',
         '+9000 broadcast:* youtube-sync state 2 at 1 s',
       ],
     },
-    // After the window, the record still reads the PAUSE as the warm-up's,
-    // but the ordinary host YOUTUBE_STATE now pauses the room at once.
     4_300: {
       flagsBefore: '- - - -',
-      roomActions: [],
-      ops: [],
+      roomActions: ['+4300 state 2 at 2.878 s'],
+      ops: ['+4300 seekTo(2.878,true)', '+4300 pauseVideo()'],
       frames: [
+        '+4300 broadcast:* youtube-state state 2 at 2.878 s',
         '+4300 broadcast:* youtube-state state 2 at 2.878 s',
         '+6000 broadcast:* youtube-sync state 2 at 2.878 s',
         '+9000 broadcast:* youtube-sync state 2 at 2.878 s',
       ],
     },
-    // After the record expires, the authority promotes the PAUSE to a room pause.
     5_000: {
       flagsBefore: '- - - -',
       roomActions: ['+5000 state 2 at 3.578 s'],
@@ -432,8 +487,8 @@ describe("Standard host, the iframe's own PAUSE while a zero-start start holds t
 
   it.each([
     [2_422, 'inside the calibration window (1 s after the release)'],
-    [4_300, "after the window, while the warm-up pause's record lives"],
-    [5_000, 'after the window and the record'],
+    [4_300, 'just after the window'],
+    [5_000, 'well after the window'],
   ] as const)("0 s host: the iframe's own PAUSE at +%i, %s", async (at, _when) => {
     installMediaSession();
     const current = await startRig('host');

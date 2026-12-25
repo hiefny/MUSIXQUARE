@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -113,7 +113,7 @@ describe('initSeekBar playback mode gates', () => {
     initSeekBar();
     setState('player.pausedAt', 42);
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('42');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:42');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:42');
     setState('player.pausedAt', 17);
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('17');
   });
@@ -129,7 +129,7 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.value).toBe('0');
     bus.emit('ui:duration-update', 600);
     expect(slider.value).toBe('240');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:240');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:240');
   });
 
   it('does not overwrite a playing timeline when its stored resume position changes', () => {
@@ -253,8 +253,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.max).toBe('0');
     // The unavailable value text is the bar's one-phrase state, not the toast.
     expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
-    expect(document.getElementById('time-curr')?.innerText).toBe('-:--');
-    expect(document.getElementById('time-dur')?.innerText).toBe('-:--');
+    expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
+    expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
   });
 
@@ -281,7 +281,7 @@ describe('initSeekBar playback mode gates', () => {
 
     slider.value = '42';
     slider.dispatchEvent(new Event('input'));
-    expect(current?.innerText).toBe('fmt:42');
+    expect(current?.textContent).toBe('fmt:42');
     expect(slider.getAttribute('aria-valuetext')).toBe('fmt:42');
 
     slider.dispatchEvent(new Event('change'));
@@ -471,7 +471,7 @@ describe('initSeekBar playback mode gates', () => {
     setState('playback.activity', 'paused');
 
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('18.25');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:18');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:18');
   });
 
   it('pins a PRO seek target through stale time updates and the internal prepare reset', () => {
@@ -499,7 +499,7 @@ describe('initSeekBar playback mode gates', () => {
     bus.emit('ui:seek-reset');
 
     expect(slider.value).toBe('42');
-    expect(current?.innerText).toBe('fmt:42');
+    expect(current?.textContent).toBe('fmt:42');
 
     bus.emit('pro-playback:ui-control-settled', {
       token: 41,
@@ -510,7 +510,7 @@ describe('initSeekBar playback mode gates', () => {
     });
 
     expect(slider.value).toBe('42.25');
-    expect(current?.innerText).toBe('fmt:42');
+    expect(current?.textContent).toBe('fmt:42');
   });
 
   it('holds an iOS-style pointer release draft until change admits the command', () => {
@@ -587,6 +587,67 @@ describe('initSeekBar playback mode gates', () => {
     expect(getState('player.isSeeking')).toBe(true);
     slider.dispatchEvent(seekPointer('pointercancel', 2));
     expect(getState('player.isSeeking')).toBe(false);
+  });
+
+  it('drops a seek drag that the system cancels and shows the current position again', () => {
+    vi.stubGlobal('PointerEvent', MouseEvent);
+    try {
+      setState('playback.mode', 'file');
+      setState('playback.activity', 'playing');
+      vi.mocked(getTrackPosition).mockReturnValue(3);
+      // The range guard may be installed before a re-initialized seek bar.
+      installRangeDragGuard();
+      initSeekBar();
+      const slider = document.getElementById('seek-slider') as HTMLInputElement;
+      vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 40));
+      slider.dispatchEvent(seekPointer('pointerdown', 1, 200));
+      slider.dispatchEvent(seekPointer('pointermove', 1, 300));
+      expect(slider.value).toBe('90');
+      slider.dispatchEvent(seekPointer('pointercancel', 1, 300));
+
+      expect(seekTo).not.toHaveBeenCalled();
+      expect(getState('player.isSeeking')).toBe(false);
+      expect(slider.value).toBe('3');
+      expect(slider.classList.contains('is-dragging')).toBe(false);
+
+      // Assistive tools change the bar without a pointer; nothing is left over.
+      slider.value = '50';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(50);
+    } finally {
+      clearAllManagedTimers();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('explains an unavailable seek bar to a tap, not to a swipe that scrolls past it', () => {
+    vi.stubGlobal('PointerEvent', MouseEvent);
+    const consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const toasts = () => consoleInfo.mock.calls.filter(([channel]) => channel === '[Toast]').length;
+    try {
+      setState('playback.mode', 'system-audio');
+      setState('playback.activity', 'playing');
+      initSeekBar();
+      installRangeDragGuard();
+      const slider = document.getElementById('seek-slider') as HTMLInputElement;
+      const touch = (type: string, pointerId: number) =>
+        Object.defineProperty(seekPointer(type, pointerId), 'pointerType', { value: 'touch' });
+
+      slider.dispatchEvent(touch('pointerdown', 1));
+      slider.dispatchEvent(touch('pointercancel', 1));
+      expect(toasts()).toBe(0);
+
+      slider.dispatchEvent(touch('pointerdown', 2));
+      slider.dispatchEvent(touch('pointerup', 2));
+      expect(toasts()).toBe(1);
+      expect(seekTo).not.toHaveBeenCalled();
+    } finally {
+      clearAllManagedTimers();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('retires an old seek drag when a different queue occurrence becomes current', () => {
@@ -795,6 +856,7 @@ describe('initSeekBar playback mode gates', () => {
   it.each(['ArrowRight', 'ArrowUp'])(
     'accepts a new %s keyboard seek after retiring the preceding pointer gesture',
     (key) => {
+      vi.useFakeTimers();
       setState('playback.mode', 'file');
       setState('playback.activity', 'playing');
       setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
@@ -817,11 +879,201 @@ describe('initSeekBar playback mode gates', () => {
       slider.dispatchEvent(new Event('input'));
       slider.dispatchEvent(new Event('change'));
       slider.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+      vi.advanceTimersByTime(350);
 
       expect(seekTo).toHaveBeenCalledExactlyOnceWith(42);
       expect(getState('player.isSeeking')).toBe(false);
+      vi.useRealTimers();
     },
   );
+
+  describe('keyboard and screen reader steps', () => {
+    function startSlider(): HTMLInputElement {
+      vi.useFakeTimers();
+      setState('playback.mode', 'file');
+      setState('playback.activity', 'playing');
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      const slider = document.getElementById('seek-slider') as HTMLInputElement;
+      slider.step = '0.1';
+      slider.dataset.keyboardStep = '5';
+      initSeekBar();
+      installRangeDragGuard();
+      bus.emit('ui:time-update', 'fmt:60', 'fmt:120', 60, 120);
+      return slider;
+    }
+
+    function press(slider: HTMLInputElement, key: string, repeat = false): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      slider.dispatchEvent(event);
+      return event;
+    }
+
+    function release(slider: HTMLInputElement, key: string): void {
+      slider.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+    }
+
+    function assistiveStep(slider: HTMLInputElement, distance: number): void {
+      slider.value = String(Number(slider.value) + distance);
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+    }
+
+    afterEach(() => {
+      clearAllManagedTimers();
+      vi.useRealTimers();
+    });
+
+    it('declares five seconds for one arrow press', () => {
+      const parsed = new DOMParser().parseFromString(
+        readFileSync('index.html', 'utf8'),
+        'text/html',
+      );
+      expect(parsed.getElementById('seek-slider')?.dataset.keyboardStep).toBe('5');
+    });
+
+    it('shows every press at once and seeks once, to the last position', () => {
+      const slider = startSlider();
+      for (let index = 1; index <= 3; index += 1) {
+        expect(press(slider, 'ArrowRight').defaultPrevented).toBe(true);
+        release(slider, 'ArrowRight');
+        expect(slider.value).toBe(String(60 + 5 * index));
+        expect(slider.getAttribute('aria-valuetext')).toBe(`fmt:${60 + 5 * index}`);
+        vi.advanceTimersByTime(200);
+      }
+      expect(seekTo).not.toHaveBeenCalled();
+      expect(getState('player.isSeeking')).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(75);
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('seeks once after a held key is released', () => {
+      const slider = startSlider();
+      press(slider, 'ArrowLeft');
+      vi.advanceTimersByTime(500);
+      press(slider, 'ArrowLeft', true);
+      press(slider, 'ArrowLeft', true);
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).not.toHaveBeenCalled();
+      release(slider, 'ArrowLeft');
+      vi.advanceTimersByTime(350);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(45);
+    });
+
+    it('stays inside the track and leaves a shortcut with a modifier alone', () => {
+      const slider = startSlider();
+      for (let index = 0; index < 20; index += 1) press(slider, 'ArrowUp', index > 0);
+      expect(slider.value).toBe('120');
+      const back = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      slider.dispatchEvent(back);
+      expect(back.defaultPrevented).toBe(false);
+      expect(slider.value).toBe('120');
+    });
+
+    it('seeks at once when focus leaves the bar', () => {
+      const slider = startSlider();
+      press(slider, 'ArrowRight');
+      slider.dispatchEvent(new FocusEvent('blur'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(65);
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([true, false])('drops the position when the track changes, key held: %s', (held) => {
+      const slider = startSlider();
+      press(slider, 'ArrowRight');
+      if (!held) release(slider, 'ArrowRight');
+      setState('playlist.currentQueueItemId', '20000000-0000-4000-8000-000000000002');
+      if (held) {
+        expect(press(slider, 'ArrowRight', true).defaultPrevented).toBe(true);
+        release(slider, 'ArrowRight');
+      }
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).not.toHaveBeenCalled();
+
+      slider.value = '42';
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(42);
+    });
+
+    it('seeks at once while paused, so that Play right after starts from there', () => {
+      const slider = startSlider();
+      vi.mocked(getTrackPosition).mockReturnValue(60);
+      setState('playback.activity', 'paused');
+      const play = vi.fn();
+      bus.on('player:toggle-play', play);
+      press(slider, 'ArrowRight');
+      press(slider, 'ArrowRight', true);
+      expect(seekTo).not.toHaveBeenCalled();
+      release(slider, 'ArrowRight');
+      vi.advanceTimersByTime(100);
+      bus.emit('player:toggle-play');
+      setState('playback.activity', 'playing');
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(70);
+      expect(vi.mocked(seekTo).mock.invocationCallOrder[0]).toBeLessThan(
+        play.mock.invocationCallOrder[0]!,
+      );
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('adds up quick presses while paused, whatever position still arrives', () => {
+      const slider = startSlider();
+      vi.mocked(getTrackPosition).mockReturnValue(60);
+      setState('playback.activity', 'paused');
+      for (let index = 1; index <= 3; index += 1) {
+        press(slider, 'ArrowRight');
+        release(slider, 'ArrowRight');
+        bus.emit('ui:time-update', 'fmt:60', 'fmt:120', 60, 120);
+        expect(slider.value).toBe(String(60 + 5 * index));
+        vi.advanceTimersByTime(200);
+      }
+      expect(seekTo).toHaveBeenLastCalledWith(75);
+      vi.advanceTimersByTime(150);
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('returns to the real position when the seek is no longer allowed', () => {
+      const slider = startSlider();
+      vi.mocked(getTrackPosition).mockReturnValue(60);
+      press(slider, 'ArrowRight');
+      release(slider, 'ArrowRight');
+      expect(slider.value).toBe('65');
+      vi.mocked(isFilePipelineBusyForPlay).mockReturnValue(true);
+      bus.emit('state:playback.lifecycle', getState('playback.lifecycle'), 'playback.lifecycle');
+      expect(slider.value).toBe('60');
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).not.toHaveBeenCalled();
+    });
+
+    it('moves a screen reader step by the same distance and seeks once', () => {
+      const slider = startSlider();
+      assistiveStep(slider, 0.1);
+      expect(slider.value).toBe('65');
+      assistiveStep(slider, 0.1);
+      expect(slider.value).toBe('70');
+      assistiveStep(slider, -0.1);
+      expect(slider.value).toBe('65');
+      expect(seekTo).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(350);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(65);
+    });
+
+    it('keeps the fine precision of a drag', () => {
+      const slider = startSlider();
+      slider.dispatchEvent(seekPointer('pointerdown', 1));
+      slider.value = '60.1';
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(60.1);
+    });
+  });
 
   it('accepts a fresh accessibility adjustment after a completed pointer seek and later queue change', () => {
     setState('playback.mode', 'file');
@@ -952,7 +1204,7 @@ describe('initSeekBar playback mode gates', () => {
     });
 
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('48');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:48');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:48');
   });
 
   it('blocks seek interaction while playback is idle', () => {
@@ -967,8 +1219,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
     expect(slider.getAttribute('aria-valuetext')).toBe(t('player.no_media'));
-    expect(document.getElementById('time-curr')?.innerText).toBe('-:--');
-    expect(document.getElementById('time-dur')?.innerText).toBe('-:--');
+    expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
+    expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
   });
 
@@ -988,8 +1240,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.getAttribute('aria-disabled')).toBe('true');
     // The unavailable value text is the bar's one-phrase state, not the toast.
     expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
-    expect(document.getElementById('time-curr')?.innerText).toBe('-:--');
-    expect(document.getElementById('time-dur')?.innerText).toBe('-:--');
+    expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
+    expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
   });
 });
 
@@ -1041,18 +1293,10 @@ describe('seek bar work while nothing changes on screen', () => {
     return writes;
   }
 
-  // jsdom has no innerText. Give these nodes the browser's plain-text behavior.
+  // The time texts keep one text node, so a write is a write to its data.
   function recordTextWrites(element: HTMLElement): string[] {
-    const writes: string[] = [];
-    Object.defineProperty(element, 'innerText', {
-      configurable: true,
-      get: () => element.textContent,
-      set: (value: string) => {
-        writes.push(value);
-        element.textContent = value;
-      },
-    });
-    return writes;
+    const text = element.appendChild(document.createTextNode(''));
+    return recordWrites(text, 'data', CharacterData.prototype);
   }
 
   function renderPlayPanel(active: boolean): void {
@@ -1142,7 +1386,7 @@ describe('seek bar work while nothing changes on screen', () => {
 
       // Synchronous: the View Transition captures the new tab after this callback.
       expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('47.25');
-      expect(document.getElementById('time-curr')?.innerText).toBe('fmt:47');
+      expect(document.getElementById('time-curr')?.textContent).toBe('fmt:47');
       expect(frames.size).toBe(1);
     } finally {
       cleanup();
@@ -1249,6 +1493,23 @@ describe('seek bar work while nothing changes on screen', () => {
       expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('15');
       expect(frames.size).toBe(1);
     } finally {
+      cleanup();
+    }
+  });
+
+  it('moves the time without removing a node, so a chat draft keeps its undo step', () => {
+    const frames = installFrameQueue();
+    vi.spyOn(performance, 'now').mockReturnValue(1_000);
+    const observer = new MutationObserver(() => undefined);
+    try {
+      startFilePlayback(12);
+      observer.observe(document.body, { childList: true, subtree: true });
+      for (const timestamp of [2_100, 3_100]) frames.run(timestamp);
+      expect(document.getElementById('time-curr')?.textContent).toBe('fmt:14');
+      const removed = observer.takeRecords().filter(({ removedNodes }) => removedNodes.length > 0);
+      expect(removed).toEqual([]);
+    } finally {
+      observer.disconnect();
       cleanup();
     }
   });

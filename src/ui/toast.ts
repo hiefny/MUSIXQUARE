@@ -27,6 +27,8 @@ const TOAST_COLON_RE = /: |：\s?/u;
 const TOAST_DEFAULT_DURATION_MS = 2000;
 const TOAST_MAX_DURATION_MS = 7000;
 const TOAST_READING_MS_PER_CHAR = 50;
+// How long a toast takes to fade once it hides (css/style.css, .toast).
+const TOAST_FADE_OUT_MS = 200;
 const ELLIPSIS = '…';
 
 // ─── Loader (Header Progress Bar) ────────────────────────────────
@@ -1012,7 +1014,8 @@ function echoToast(toast: HTMLElement, displayText: string): void {
   _toastEcho = echo;
 }
 
-export function showToast(msg: unknown, options: { durationMs?: number } = {}): void {
+/** Shows a toast and returns how many milliseconds later it has faded out. */
+export function showToast(msg: unknown, options: { durationMs?: number } = {}): number {
   try {
     const t = document.getElementById('toast');
     const msgEl = document.getElementById('toast-msg');
@@ -1021,7 +1024,7 @@ export function showToast(msg: unknown, options: { durationMs?: number } = {}): 
 
     if (!t || !msgEl) {
       console.info('[Toast]', displayText);
-      return;
+      return 0;
     }
 
     msgEl.innerText = displayText;
@@ -1038,6 +1041,7 @@ export function showToast(msg: unknown, options: { durationMs?: number } = {}): 
     t.classList.add('show');
     echoToast(t, displayText);
 
+    const durationMs = toastDurationMs(displayText, options.durationMs);
     setManagedTimer(
       'toast-hide',
       () => {
@@ -1048,10 +1052,12 @@ export function showToast(msg: unknown, options: { durationMs?: number } = {}): 
           /* noop */
         }
       },
-      toastDurationMs(displayText, options.durationMs),
+      durationMs,
     );
+    return durationMs + TOAST_FADE_OUT_MS;
   } catch {
     console.info('[Toast fallback]', msg);
+    return 0;
   }
 }
 

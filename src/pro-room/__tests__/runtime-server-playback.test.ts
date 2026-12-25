@@ -1854,7 +1854,7 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     await vi.waitFor(() => expect(ProRoomApiClient.prototype.getSettingsSync).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 0));
     setState('setup.sessionStarted', true);
-    const shown = vi.spyOn(toastUi, 'showToast').mockImplementation(() => {});
+    const shown = vi.spyOn(toastUi, 'showToast').mockReturnValue(0);
     restoreSpies.push(shown);
     return () =>
       shown.mock.calls.filter(([message]) => message === t('toast.host_changed_setting'));

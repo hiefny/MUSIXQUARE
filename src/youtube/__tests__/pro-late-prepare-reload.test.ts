@@ -56,6 +56,7 @@ import {
   type ProRoomSnapshot,
 } from '../../pro-room/contracts.ts';
 import {
+  registerProPlaybackCommandHandler,
   registerProPlaybackMediaEndpoint,
   resetProPlaybackAuthorityHooks,
 } from '../../pro-room/playback-authority-hooks.ts';
@@ -74,6 +75,7 @@ import {
   YOUTUBE_ARM_RELEASE_ACK_TIMEOUT_MS,
 } from '../constants.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
+import { initYouTubeNativeControlAuthority } from '../native-control-authority.ts';
 import { initYouTube } from '../player.ts';
 import { getYouTubePlayer, isYtLoadInProgress, resetYouTubeModuleState } from '../_state.ts';
 import { makeFakeYtPlayer, type FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
@@ -841,7 +843,8 @@ describe('PRO late YouTube cohort join on the device (pinned 2026-10-30)', () =>
     const resync = controller.restorePersistedPlayback(snapshot(checkpoint(1, 0, executeAt)));
     await vi.advanceTimersByTimeAsync(0);
     expect(loadedAt).toEqual([preparedAt, syncedAt]);
-    expect(effectsToasts()).toBe(2);
+    // The room's own retry of a track that failed here says nothing again.
+    expect(effectsToasts()).toBe(1);
     expect(Player).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(500);
     iframes[1]!.ready();
@@ -888,6 +891,35 @@ describe('PRO late YouTube cohort join on the device (pinned 2026-10-30)', () =>
     expect(loads).not.toHaveBeenCalled();
     expect(effectsToasts()).toBe(0);
     expect(Player).toHaveBeenCalledOnce();
+  });
+
+  // The arm's own warm-up pause must not hide a real one made just after it.
+  it('pauses the room when a controller stops the video itself 1 s after a shared start', async () => {
+    const { iframes } = installIframeApi();
+    const resident = await residentIframe(iframes, 0);
+    // A real player has these too; the native route trusts only a full API.
+    Object.assign(resident, { loadPlaylist: () => undefined, cuePlaylist: () => undefined });
+    const context = getState('room.context');
+    setState('room.context', { ...context, capabilities: ['playback.control'] });
+    initYouTubeNativeControlAuthority();
+    const command = vi.fn();
+    registerProPlaybackCommandHandler(command);
+    const { controller } = createParticipant();
+
+    controller.acceptPrepare(prepareEvent(1, 0, 'zero-start'));
+    await vi.advanceTimersByTimeAsync(PAST_PREPARE_BUDGET_MS);
+    controller.acceptCommit(commitEvent(2, 0, 'zero-start'));
+    await vi.advanceTimersByTimeAsync(COMMIT_LEAD_MS + 1_000);
+    expect(resident.__state).toBe(1);
+    expect(command).not.toHaveBeenCalled();
+
+    resident.__setState(2);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(command).toHaveBeenCalledOnce();
+    expect(command.mock.lastCall?.[0]).toMatchObject({
+      kind: 'pause',
+      queueItemId: QUEUE_ITEM_ID,
+    });
   });
 
   // (c) Scenario: as above, but the catch-up's warm-up buffers for 2.08 s,

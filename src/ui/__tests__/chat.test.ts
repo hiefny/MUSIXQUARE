@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, onTestFinished, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CHAT_LIMIT_FLASH_HOLD_MS as HOLD } from '../../chat/message-length.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
@@ -438,6 +438,7 @@ describe('Chat Module', () => {
       });
       vi.mocked(showToast).mockImplementation((message) => {
         if (message === 'chat.msg_truncated') order.push('truncate');
+        return 0;
       });
       try {
         sendChatMessage();
@@ -1583,6 +1584,164 @@ describe('Chat Module', () => {
       expect(t).toHaveBeenCalledWith('chat.msg_truncated', { max: MAX_MSG_LENGTH });
     });
 
+    describe('Enter that ends a composition', () => {
+      /** An Enter during the composition (Chromium), or after it (Safari). */
+      type EnterOrder = 'chromium' | 'safari';
+
+      async function mountSender() {
+        vi.useFakeTimers();
+        const { input } = mountComposer();
+        setState('network.appRole', 'host');
+        const sent = vi.fn();
+        bus.on('network:broadcast', sent);
+        const { initChat } = await import('../chat.ts');
+        initChat();
+        input.focus();
+        const enter = (init: KeyboardEventInit = {}): void => {
+          const event = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            keyCode: 13,
+            bubbles: true,
+            cancelable: true,
+            ...init,
+          });
+          input.dispatchEvent(event);
+          vi.advanceTimersByTime(0);
+        };
+        const composeAndConfirm = (order: EnterOrder, text: string, keyCode = 229): void => {
+          input.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+          input.textContent = text;
+          placeCaret(input, text.length);
+          if (order === 'chromium') enter({ isComposing: true, keyCode });
+          input.dispatchEvent(new CompositionEvent('compositionend', { data: text }));
+          vi.advanceTimersByTime(0);
+          if (order === 'safari') enter({ keyCode });
+        };
+        return { input, sent, enter, composeAndConfirm };
+      }
+
+      it.each([
+        ['chromium', '今日'],
+        ['chromium', 'きょう'],
+        ['chromium', '你好'],
+        ['safari', '今日'],
+        ['safari', 'カタカナー'],
+        ['safari', 'ㄋㄧˇ'],
+      ] as const)('only confirms %s %s, and the next Enter sends it', async (order, text) => {
+        const { input, sent, enter, composeAndConfirm } = await mountSender();
+        composeAndConfirm(order, text);
+        expect(sent).not.toHaveBeenCalled();
+        expect(input.textContent).toBe(text);
+        enter();
+        expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text }));
+      });
+
+      it.each([
+        ['chromium', '안녕하세요 일'],
+        ['safari', '안녕하세요 이'],
+        ['chromium', 'tiếng'],
+        ['safari', 'xin'],
+      ] as const)('sends %s %s with that one Enter', async (order, text) => {
+        const { sent, composeAndConfirm } = await mountSender();
+        composeAndConfirm(order, text);
+        expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text }));
+      });
+
+      it('takes Latin letters an input method kept as typed as confirmed for Chinese', async () => {
+        vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['zh-CN', 'en']);
+        const { sent, enter, composeAndConfirm } = await mountSender();
+        composeAndConfirm('chromium', 'nihao');
+        expect(sent).not.toHaveBeenCalled();
+        enter();
+        expect(sent).toHaveBeenCalledOnce();
+        // An Android keyboard composes plain words; its Enter is a key of its own.
+        composeAndConfirm('chromium', 'hello', 13);
+        expect(sent).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it('shows the caret after a paste longer than the composer', async () => {
+      const { input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      let top = 0;
+      Object.defineProperties(input, {
+        scrollHeight: { configurable: true, value: 260 },
+        scrollTop: { configurable: true, get: () => top, set: (value: number) => (top = value) },
+      });
+      pasted(input, 'word '.repeat(60));
+      expect(top).toBe(260);
+    });
+
+    it('shows the caret again once the clear button has narrowed the composer', async () => {
+      const { input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      let top = 0;
+      let width = 322;
+      let height = 220;
+      Object.defineProperties(input, {
+        clientWidth: { configurable: true, get: () => width },
+        scrollHeight: { configurable: true, get: () => height },
+        scrollTop: { configurable: true, get: () => top, set: (value: number) => (top = value) },
+      });
+      const frames: FrameRequestCallback[] = [];
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+        frames.push(callback),
+      );
+      const runFrames = (): void => frames.splice(0).forEach((callback) => callback(0));
+      try {
+        pasted(input, 'word '.repeat(50));
+        expect(top).toBe(220);
+        width = 274;
+        height = 260;
+        runFrames();
+        expect(top).toBe(260);
+
+        // The button is there already: the next frame leaves the view alone.
+        pasted(input, 'more ');
+        top = 40;
+        runFrames();
+        expect(top).toBe(40);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('keeps the words of inserted lines apart', async () => {
+      const { input, status } = mountComposer();
+      setState('network.appRole', 'host');
+      const sent = vi.fn();
+      bus.on('network:broadcast', sent);
+      const { initChat, sendChatMessage } = await import('../chat.ts');
+      initChat();
+      input.focus();
+
+      // Dictation that announces its text goes the way of a paste.
+      placeCaret(input, 0);
+      expect(typed(input, 'first line\nsecond line').defaultPrevented).toBe(true);
+      expect(input.textContent).toBe('first line second line');
+      expect(status.textContent).toBe('');
+
+      // Neither path takes text styles, which a send would drop.
+      const bold = new InputEvent('beforeinput', { inputType: 'formatBold', cancelable: true });
+      expect(input.dispatchEvent(bold)).toBe(false);
+
+      // An extension that writes line elements is read line by line.
+      for (const [html, text] of [
+        ['one<div>two</div><div>three</div>', 'one two three'],
+        ['<div>four</div>five', 'four five'],
+        ['six<br>seven<br>', 'six seven'],
+        ['<span>eight</span>nine', 'eightnine'],
+      ] as const) {
+        input.innerHTML = html;
+        sendChatMessage();
+        expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({ text }));
+      }
+    });
+
     it('says a send right after a cut was cut, once, until the pause has announced it', async () => {
       vi.useFakeTimers();
       const { MAX_MSG_LENGTH } = await import('../../core/constants.ts');
@@ -2173,6 +2332,36 @@ describe('Chat Module', () => {
       }
     });
 
+    it('keeps the rows someone reads until they are back at the bottom, up to a firm limit', async () => {
+      renderMessageShell();
+      const container = document.getElementById('chat-messages')!;
+      const { addChatMessage } = await import('../chat-render.ts');
+      const rows = () => container.querySelectorAll('.chat-row');
+      const add = (count: number): void => {
+        for (let index = 0; index < count; index += 1) {
+          addChatMessage('Peer 1', 'row', false, undefined, 1, 'member-1');
+        }
+      };
+      add(200);
+      const oldest = rows()[0];
+      let distance = 600;
+      Object.defineProperty(container, 'scrollHeight', {
+        configurable: true,
+        get: () => distance,
+      });
+
+      add(200);
+      expect(rows()[0]).toBe(oldest);
+      expect(rows()).toHaveLength(400);
+      add(1);
+      expect(rows()).toHaveLength(400);
+      expect(oldest?.isConnected).toBe(false);
+
+      distance = 0;
+      add(1);
+      expect(rows()).toHaveLength(200);
+    });
+
     it('groups by an explicit room-member key instead of a mutable or duplicated nickname', async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(2026, 0, 1, 9, 5));
@@ -2367,6 +2556,121 @@ describe('Chat Module', () => {
       expect(scrollTo).toHaveBeenCalledWith({ top: 1_000, behavior: 'smooth' });
     });
 
+    describe('a list that changes height on its own', () => {
+      let resizeList: () => void = () => undefined;
+      let clientHeight = 400;
+      let scrollHeight = 1_000;
+
+      function mountScrolledList(scrollTop: number): HTMLElement {
+        renderChatShell();
+        clientHeight = 400;
+        scrollHeight = 1_000;
+        document.getElementById('btn-chat-scroll-down')!.innerHTML =
+          '<span id="chat-scroll-down-badge"></span>';
+        const messages = document.getElementById('chat-messages') as HTMLElement;
+        let top = scrollTop;
+        Object.defineProperties(messages, {
+          scrollHeight: { configurable: true, get: () => scrollHeight },
+          clientHeight: { configurable: true, get: () => clientHeight },
+          scrollTop: {
+            configurable: true,
+            get: () => top,
+            set: (value: number) => {
+              top = Math.max(0, Math.min(value, scrollHeight - clientHeight));
+            },
+          },
+        });
+        vi.stubGlobal(
+          'ResizeObserver',
+          class {
+            private readonly callback: () => void;
+            constructor(callback: () => void) {
+              this.callback = callback;
+            }
+            observe(target: Element): void {
+              if (target === messages) resizeList = this.callback;
+            }
+            disconnect(): void {}
+          },
+        );
+        return messages;
+      }
+
+      function scrollTo(messages: HTMLElement, top: number): void {
+        messages.scrollTop = top;
+        messages.dispatchEvent(new Event('scroll'));
+      }
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it('stays at the newest message when a notice or a taller composer takes height', async () => {
+        const messages = mountScrolledList(600);
+        const { initChat } = await import('../chat.ts');
+        const { addChatMessage } = await import('../chat-render.ts');
+        initChat();
+        const button = document.getElementById('btn-chat-scroll-down')!;
+
+        clientHeight = 320;
+        // A scroll event that arrives before the resize is no reader's choice.
+        messages.dispatchEvent(new Event('scroll'));
+        resizeList();
+        expect(messages.scrollTop).toBe(680);
+        expect(button.classList).not.toContain('show');
+
+        scrollHeight = 1_060;
+        addChatMessage('Peer', 'next', false);
+        messages.scrollTop = 680;
+        clientHeight = 280;
+        resizeList();
+        expect(messages.scrollTop).toBe(780);
+      });
+
+      it('leaves someone who reads older messages where they are, with the button', async () => {
+        const messages = mountScrolledList(600);
+        const { initChat } = await import('../chat.ts');
+        initChat();
+        scrollTo(messages, 200);
+
+        clientHeight = 320;
+        resizeList();
+        expect(messages.scrollTop).toBe(200);
+        expect(document.getElementById('btn-chat-scroll-down')!.classList).toContain('show');
+      });
+
+      it('counts what arrives below a reader on the scroll-down button until the bottom', async () => {
+        const messages = mountScrolledList(600);
+        const { initChat } = await import('../chat.ts');
+        const { addChatMessage, addNoticeChatMessage, addSystemChatMessage } =
+          await import('../chat-render.ts');
+        initChat();
+        const badge = document.getElementById('chat-scroll-down-badge')!;
+
+        addChatMessage('Peer', 'seen at the bottom', false);
+        expect(badge.classList).not.toContain('show');
+
+        scrollTo(messages, 200);
+        addChatMessage('Peer', 'one', false);
+        addSystemChatMessage('room event');
+        addNoticeChatMessage('Peer', 'pinned above');
+        expect(badge.textContent).toBe('1');
+        expect(badge.classList).toContain('show');
+        for (let index = 0; index < 9; index += 1) addChatMessage('Peer', `${index}`, false);
+        expect(badge.textContent).toBe('9+');
+
+        scrollTo(messages, 600);
+        expect(badge.classList).not.toContain('show');
+
+        scrollTo(messages, 0);
+        addChatMessage('Peer', 'again', false);
+        expect(badge.textContent).toBe('1');
+        scrollHeight = 400;
+        bus.emit('chat:clear-all');
+        expect(badge.classList).not.toContain('show');
+      });
+    });
+
     it('uses the shared reduced-motion scroll path for the chat jump control', async () => {
       renderChatShell();
       const messages = document.getElementById('chat-messages') as HTMLElement;
@@ -2453,6 +2757,44 @@ describe('Chat Module', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
       expect(input.getAttribute('aria-expanded')).toBe('false');
       expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+    });
+
+    it('removes no node while a command is typed, so Ctrl+Z takes back the whole text', async () => {
+      renderChatShell();
+      const { t } = await import('../../i18n/index.ts');
+      vi.mocked(t).mockImplementation((key: string) =>
+        key === 'chat.cmd_u_nick' ? '/nick [name]' : key,
+      );
+      onTestFinished(() => {
+        vi.mocked(t).mockImplementation((key: string) => key);
+      });
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const list = document.getElementById('chat-command-suggestions')!;
+      const text = input.appendChild(document.createTextNode(''));
+      const observer = new MutationObserver(() => undefined);
+      observer.observe(document.body, { childList: true, subtree: true });
+      const type = (value: string) => {
+        text.data = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+
+      type('/');
+      const all = list.querySelectorAll('[role="option"]:not([hidden])').length;
+      type('/ni');
+      const shown = list.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])');
+      expect(all).toBeGreaterThan(shown.length);
+      expect(shown).toHaveLength(1);
+      expect(shown[0]!.querySelector('.chat-cmd-usage')?.textContent).toBe('/nick [name]');
+      expect(input.getAttribute('aria-activedescendant')).toBe(shown[0]!.id);
+      type('/nick ');
+      type('/nick a');
+      type('/');
+      expect(list.querySelectorAll('[role="option"]:not([hidden])')).toHaveLength(all);
+      const removed = observer.takeRecords().filter(({ removedNodes }) => removedNodes.length > 0);
+      observer.disconnect();
+      expect(removed).toEqual([]);
     });
 
     it('clears unread badge when chat is cleared remotely', async () => {
@@ -3101,6 +3443,35 @@ describe('Chat Module', () => {
       document.documentElement.style.removeProperty('--app-height');
     });
 
+    it('keeps the sheet open when a drag is brought back to where it began', async () => {
+      renderChatShell();
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+      document.documentElement.style.setProperty('--app-height', '844px');
+      const { initChat, toggleChatDrawer } = await import('../chat.ts');
+      initChat();
+      toggleChatDrawer();
+      const drawer = document.getElementById('chat-drawer') as HTMLElement;
+      const header = drawer.querySelector('.chat-drawer-header') as HTMLElement;
+      const press = (...path: number[]): void => {
+        const at = (type: string, clientY: number) =>
+          new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientY });
+        header.dispatchEvent(at('mousedown', 430));
+        for (const clientY of path) window.dispatchEvent(at('mousemove', clientY));
+        window.dispatchEvent(at('mouseup', path.at(-1) ?? 430));
+        header.dispatchEvent(at('click', path.at(-1) ?? 430));
+      };
+
+      press(490, 430);
+      expect(drawer.classList.contains('open')).toBe(true);
+      press(370, 431);
+      expect(drawer.classList.contains('open')).toBe(true);
+      // A press that never went anywhere still closes it.
+      press();
+      expect(drawer.classList.contains('open')).toBe(false);
+      document.documentElement.style.removeProperty('--app-height');
+    });
+
     it('preserves an older-read bottom gap through drag and snap until user takeover', async () => {
       renderChatShell();
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
@@ -3461,6 +3832,44 @@ describe('Chat Module', () => {
       expect(document.activeElement).toBe(drawer);
       toggleChatDrawer();
       document.documentElement.style.removeProperty('--app-height');
+    });
+
+    it('puts the caret in the composer only when a mouse opens the sheet', async () => {
+      renderChatShell();
+      const drawer = document.getElementById('chat-drawer') as HTMLElement;
+      const input = document.getElementById('chat-input') as HTMLElement;
+      input.tabIndex = 0;
+      input.textContent = 'draft';
+      drawer.append(input);
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844);
+      const { initChat, toggleChatDrawer } = await import('../chat.ts');
+      initChat();
+      const open = (pointerType: string): Element | null => {
+        const button = document.getElementById('chat-preview-btn')!;
+        const down = new MouseEvent('pointerdown', { bubbles: true });
+        Object.defineProperty(down, 'pointerType', { value: pointerType });
+        button.dispatchEvent(down);
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        expect(drawer.classList.contains('open')).toBe(true);
+        const focused = document.activeElement;
+        toggleChatDrawer();
+        return focused;
+      };
+
+      expect(open('mouse')).toBe(input);
+      // The caret follows the draft left from last time.
+      const range = window.getSelection()!.getRangeAt(0);
+      expect(range.collapsed).toBe(true);
+      const before = document.createRange();
+      before.selectNodeContents(input);
+      before.setEnd(range.endContainer, range.endOffset);
+      expect(before.toString()).toBe('draft');
+
+      expect(open('touch')).toBe(drawer);
+      expect(open('pen')).toBe(drawer);
+      setState('network.chatMuted', true);
+      expect(open('mouse')).toBe(drawer);
     });
 
     it('makes the mobile drawer modal, keyboard-resizable, focus-contained, and escapable', async () => {
@@ -4511,6 +4920,52 @@ describe('Chat Module', () => {
       `;
       return document.getElementById('chat-input') as HTMLDivElement;
     }
+
+    it('goes down to the answer to an own command or blocked message, not to room events', async () => {
+      const input = renderSendShell('/help');
+      const messages = document.getElementById('chat-messages')!;
+      let top = 100;
+      Object.defineProperties(messages, {
+        scrollHeight: { configurable: true, value: 1_000 },
+        clientHeight: { configurable: true, value: 400 },
+        scrollTop: {
+          configurable: true,
+          get: () => top,
+          set: (value: number) => (top = Math.min(value, 600)),
+        },
+      });
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      setState('network.appRole', 'guest');
+      const { sendChatMessage } = await import('../chat.ts');
+      const { addSystemChatMessage } = await import('../chat-render.ts');
+
+      addSystemChatMessage('room event');
+      expect(top).toBe(100);
+      sendChatMessage();
+      expect(top).toBe(600);
+
+      top = 100;
+      input.textContent = 'blocked 7244';
+      setState('network.chatFrozen', true);
+      sendChatMessage();
+      expect(top).toBe(600);
+      setState('network.chatFrozen', false);
+
+      input.textContent = 'accepted 7245';
+      sendChatMessage();
+      top = 100;
+      input.textContent = 'too soon 7246';
+      setState('network.slowmodeSeconds', 30);
+      sendChatMessage();
+      expect(top).toBe(600);
+      setState('network.slowmodeSeconds', 0);
+
+      top = 100;
+      vi.mocked(sendToHost).mockReturnValueOnce(false);
+      sendChatMessage();
+      expect(top).toBe(600);
+      expect(input.textContent).toBe('too soon 7246');
+    });
 
     it('allows an identical retry immediately after chat freeze is lifted', async () => {
       renderSendShell('freeze retry 7241');

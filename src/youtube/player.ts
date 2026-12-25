@@ -74,6 +74,7 @@ import {
   PREV_TRACK_RESTART_THRESHOLD_SEC,
   BROADCAST_SYNC_MIN_INTERVAL_MS,
   IMMEDIATE_ACTION_COOLDOWN_MS,
+  SCRIPT_LOAD_TIMEOUT_MS,
   YOUTUBE_PRIME_VIDEO_ID,
   YOUTUBE_FRESH_START_MAX_SEC,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_SEC,
@@ -93,6 +94,9 @@ import {
   configureYouTubePlayerRuntimeHooks,
   type PendingAutoSyncOptions,
 } from './player-runtime-bridge.ts';
+
+/** How often a pending autoplay intent asks whether its video is ready. */
+const PENDING_AUTO_SYNC_POLL_MS = 50;
 
 // YouTube rendezvous-autoplay intent: set by any caller that loaded a track
 // with autoplay=false but wants playback to start once the player (or its
@@ -132,6 +136,76 @@ function pendingAutoSyncMatchesCurrentOwner(): boolean {
     owner.queueItemId === getCurrentQueueItemId() &&
     owner.youtubeSessionId === getCurrentSessionId()
   );
+}
+
+function getPendingAutoSyncState(): 1 | 2 | null {
+  if (!_pendingAutoSyncOnReady || !pendingAutoSyncMatchesCurrentOwner()) return null;
+  return _pendingAutoSyncOptions?.state ?? 1;
+}
+
+/**
+ * A press during a load changes the state stored for the video, so a Pause is
+ * kept and the later readiness cannot start it. A first video is loaded without
+ * a stored start and waits for Play. False when no load is left to wait for.
+ */
+function applyToPendingYouTubeStart(playing: boolean): boolean {
+  if (getPendingAutoSyncState() !== null) {
+    _pendingAutoSyncOptions = { ..._pendingAutoSyncOptions, state: playing ? 1 : 2 };
+  } else {
+    if (!isYtLoadInProgress()) return false;
+    if (!playing) return true;
+    setPendingAutoSyncOnReady(true, {
+      isTrackTransition: false,
+      zeroStart: true,
+      targetTime: 0,
+      subIndex: getState('youtube.currentSubIndex') ?? undefined,
+      skipSeek: true,
+    });
+  }
+  if (playing) setPlaybackYouTubePlaying();
+  else setPlaybackYouTubePaused();
+  bus.emit('ui:update-play-state', playing);
+  return true;
+}
+
+/**
+ * Whether this Standard host's room plays or its shared start is under way.
+ * The iframe alone cannot say: it rests while the start is prepared, and it
+ * can buffer or wait for this speaker's own offset while the room plays.
+ */
+function isStandardHostRoomPlaying(): boolean {
+  const pendingState = getPendingAutoSyncState();
+  if (pendingState !== null) return pendingState === 1;
+  if (
+    isYouTubeStartTimelineHeld() ||
+    isStandardHostYouTubeLocalStartPending() ||
+    isStandardHostYouTubeEndHoldActive()
+  ) {
+    return true;
+  }
+  let state: number;
+  try {
+    state = getYouTubePlayer()?.getPlayerState?.() ?? -1;
+  } catch {
+    return false;
+  }
+  return (
+    isYouTubeRoomPlaying(state) ||
+    readProCoordinatorYouTubeNudgePlaying() === true ||
+    (isPlaybackPlayingYouTube() &&
+      isCanonicalYouTubeManualOffsetEndpoint() &&
+      !!getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER))
+  );
+}
+
+/**
+ * The room is shown as playing, but the browser refused to start this video. It
+ * is still cued or unstarted, so it never reports PAUSED for a pause.
+ */
+function isShownPlayingYouTubeUnstarted(player: YouTubePlayerInstance): boolean {
+  if (!isPlaybackPlayingYouTube()) return false;
+  const state = player.getPlayerState?.();
+  return state === -1 || state === 5;
 }
 
 function retargetPendingAutoSync(targetTime: number): boolean {
@@ -180,14 +254,16 @@ function pollPendingAutoSyncReady(generation: number, attempt = 0): void {
         }
       }
 
-      // Playlist scraping can legitimately take about 4.5 seconds. Keep a
-      // bounded identity-aware watchdog so a synchronous/missed CUED event
-      // cannot strand the next track, while stale B→C events can never consume
-      // C's intent.
-      if (attempt < 160) pollPendingAutoSyncReady(generation, attempt + 1);
+      // A slow load may use its whole time limit, so the intent lasts as long:
+      // a video that gets ready just in time still starts, and a load that
+      // fails ends the intent itself. Keep a bounded identity-aware watchdog so
+      // a synchronous/missed CUED event cannot strand the next track, while
+      // stale B→C events can never consume C's intent.
+      if (attempt < SCRIPT_LOAD_TIMEOUT_MS / PENDING_AUTO_SYNC_POLL_MS)
+        pollPendingAutoSyncReady(generation, attempt + 1);
       else clearPendingAutoSync();
     },
-    50,
+    PENDING_AUTO_SYNC_POLL_MS,
   );
 }
 
@@ -388,7 +464,9 @@ import {
   resetYouTubeSyncState,
 } from './sync.ts';
 import {
+  adoptPendingManualOffsetInput,
   cancelStandardHostManualOffsetTransaction,
+  deferPastStandardHostManualOffset,
   isStandardHostManualOffsetTransactionPending,
 } from './standard-host-manual-offset-gate.ts';
 import {
@@ -400,6 +478,7 @@ import {
   isStandardHostYouTubeEndHoldActive,
   isStandardHostYouTubeLocalStartPending,
   PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
+  readProCoordinatorYouTubeNudgePlaying,
   rebaseProCoordinatorYouTubeNudgeAnchor,
   recordStandardHostYouTubeAutomaticOffset,
   setStandardHostYouTubeLocalStartTimelineReader,
@@ -435,7 +514,11 @@ import {
   type YouTubeZeroStartTargetContext,
   type YouTubeZeroStartWireMessage,
 } from './zero-start.ts';
-import { isYouTubeStartSyncOwned, registerYouTubeStartClaim } from './start-ownership.ts';
+import {
+  isYouTubeStartSyncOwned,
+  isYouTubeStartTimelineHeld,
+  registerYouTubeStartClaim,
+} from './start-ownership.ts';
 import {
   GuestZeroStartRecovery,
   HostZeroStartRecovery,
@@ -449,6 +532,12 @@ import {
   type ProYouTubeLeadPlatform,
   type ProYouTubeLeadSample,
 } from './pro-lead-learner.ts';
+import {
+  isFreshYouTubeStart,
+  isYouTubeLive,
+  resolveYouTubeLiveStart,
+  setUnresolvedFreshYouTubeStart,
+} from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 
 import type { YTNamespace, YouTubePlayerInstance } from './_state.ts';
@@ -544,6 +633,7 @@ function resolveCoordinatorLocalTarget(
   // Its explicit canonical target is now the source of truth.
   clearProCoordinatorYouTubeNudgeAnchor();
   clearStandardHostYouTubeEndHold();
+  adoptPendingManualOffsetInput();
   const duration = getYouTubeDuration(player);
   const outputSeconds =
     playing && isStandardHostYouTubeManualOffsetEndpoint()
@@ -565,11 +655,8 @@ function resolveCoordinatorLocalTarget(
     requestedTarget.effectiveOffset,
     requestedTarget.automaticOffset,
   );
+  // Only this target ignores the setting; the next track applies it again.
   const target = shouldNeutralize ? resolveTarget(0) : requestedTarget;
-  if (shouldNeutralize) {
-    setState('sync.youtubeLocalOffset', 0);
-    bus.emit('sync:display-update');
-  }
   setState('sync.youtubeCoordinatorAppliedOffset', target.effectiveOffset);
   recordStandardHostYouTubeAutomaticOffset(target.automaticOffset);
   return target;
@@ -734,7 +821,49 @@ function tryBeginYouTubeZeroStart(videoId: string, subIndex: number | null): boo
   clearManagedTimer('yt-clock-action');
   clearManagedTimer('yt-seek-play');
   setYtAutoplayIntent(true);
+  adoptPendingManualOffsetInput();
+  setUnresolvedFreshYouTubeStart(getYouTubePlayer());
   return beginYouTubeZeroStart({ queueItemId, videoId, subIndex });
+}
+
+/**
+ * A fence for this YouTube occurrence that holds until a newer room action, or
+ * another iframe, session, queue item or host connection.
+ */
+function captureYouTubeAutoSyncFence(player: YouTubePlayerInstance): () => boolean {
+  const generation = youtubeAutoSyncGeneration;
+  const sessionId = getCurrentSessionId();
+  const queueItemId = getCurrentQueueItemId();
+  const hostConnection = getState('network.hostConn');
+  return () =>
+    generation === youtubeAutoSyncGeneration &&
+    player === getYouTubePlayer() &&
+    sessionId === getCurrentSessionId() &&
+    queueItemId === getCurrentQueueItemId() &&
+    hostConnection === getState('network.hostConn') &&
+    getRoomContext().kind === 'standard';
+}
+
+/**
+ * A start sent before the iframe knew its video was a live plays from wherever
+ * the stream began. Send the room to the current point instead, once. False
+ * when the video stays where it is.
+ */
+function moveLateNamedLive(
+  player: YouTubePlayerInstance,
+  isCurrent: () => boolean,
+  overrides: YouTubeAutoSyncOverrides & { videoId: string },
+): boolean {
+  setUnresolvedFreshYouTubeStart(null);
+  const playedTo = player.getCurrentTime();
+  const lateLiveStart = resolveYouTubeLiveStart(player, playedTo, overrides.videoId);
+  if (lateLiveStart === null || lateLiveStart === playedTo) return false;
+  const restart = (): void => {
+    if (!isCurrent()) return;
+    scheduleYtAutoSync(lateLiveStart, { ...overrides, skipSeek: false, freshStart: false });
+  };
+  if (!deferPastStandardHostManualOffset(restart)) restart();
+  return true;
 }
 
 // ─── YouTube Auto-Sync (SharedClock) ──────────────────────────────
@@ -780,12 +909,21 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
     _pendingAutoSyncOptions = { ..._pendingAutoSyncOptions, state: 1 };
     return;
   }
+  const pausesSharedStart = overrides?.state === 2 && isYouTubeStartTimelineHeld();
+  const player = getYouTubePlayer();
+  // A pause changes nothing on an iframe that already rests, so no PAUSED event
+  // follows: the video never started, or the start owner that rested it for
+  // the release consumed that event. Asked before the cancel below pauses it.
+  const pausesAtRest =
+    overrides?.state === 2 &&
+    player !== null &&
+    (isShownPlayingYouTubeUnstarted(player) ||
+      (isPlaybackPlayingYouTube() && player.getPlayerState?.() === 2));
   invalidateYouTubeZeroStartPendingIntegration();
   // Any ordinary play/pause/seek supersedes a zero-start barrier or its short
   // post-release calibration window. The legacy rendezvous then remains the
   // sole owner of player timers and room broadcasts.
   cancelYouTubeZeroStart('superseded', true);
-  const player = getYouTubePlayer();
   if (!player) return;
   const queueItemId = getCurrentQueueItemId();
   if (!queueItemId) return;
@@ -794,21 +932,24 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
   // or reassert a previous position after a play/seek.
   clearPendingAutoSync();
   retireYouTubeAutoSync();
-  const generation = youtubeAutoSyncGeneration;
-  const sessionId = getCurrentSessionId();
-  const hostConnection = getState('network.hostConn');
-  const isCurrent = (): boolean =>
-    generation === youtubeAutoSyncGeneration &&
-    player === getYouTubePlayer() &&
-    sessionId === getCurrentSessionId() &&
-    queueItemId === getCurrentQueueItemId() &&
-    hostConnection === getState('network.hostConn') &&
-    getRoomContext().kind === 'standard';
+  const isCurrent = captureYouTubeAutoSyncFence(player);
 
   const targetState = overrides?.state ?? 1; // Default to PLAYING
   const subIndex = overrides?.subIndex ?? getState('youtube.currentSubIndex') ?? -1;
   const videoId = (overrides?.videoId ?? player.getVideoData?.()?.video_id) || '';
-  const resolvedTarget = resolveCoordinatorLocalTarget(player, targetTime, targetState === 1);
+  // Pausing a shared start leaves a live where that start would have begun.
+  const isFreshStart = overrides?.freshStart === true || pausesSharedStart;
+  const iframeTime = isFreshStart ? (player.getCurrentTime?.() ?? 0) : 0;
+  const liveStart = isFreshStart ? resolveYouTubeLiveStart(player, iframeTime, videoId) : null;
+  // Any other pause keeps the mark: it chooses no position either.
+  if (isFreshStart || targetState !== 2)
+    setUnresolvedFreshYouTubeStart(isFreshStart && liveStart === null ? player : null);
+  const skipSeek = liveStart === null ? overrides?.skipSeek : liveStart === iframeTime;
+  const resolvedTarget = resolveCoordinatorLocalTarget(
+    player,
+    liveStart ?? targetTime,
+    targetState === 1,
+  );
   const canonicalTargetTime = resolvedTarget.canonicalTime;
   const localTargetTime = resolvedTarget.localTime;
   const localStartDelayMs = targetState === 1 ? (resolvedTarget.localStartDelayMs ?? 0) : 0;
@@ -827,10 +968,7 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
   const localOffsetRequiresSeek =
     isCanonicalYouTubeManualOffsetEndpoint() &&
     Math.abs(localTargetTime - canonicalTargetTime) > Number.EPSILON;
-  if (
-    (!overrides?.skipSeek || localOffsetRequiresSeek || localStartDelayMs > 0) &&
-    canonicalTargetTime >= 0
-  ) {
+  if ((!skipSeek || localOffsetRequiresSeek || localStartDelayMs > 0) && canonicalTargetTime >= 0) {
     player.seekTo(localTargetTime, true);
     if (!isCurrent()) return;
   }
@@ -840,6 +978,12 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
     else player.playVideo?.();
   } else if (targetState === 2) {
     player.pauseVideo?.();
+    if (pausesAtRest) {
+      setYtAutoplayIntent(false);
+      hideYouTubeTapToPlayGate();
+      setPlaybackYouTubePaused();
+      bus.emit('ui:update-play-state', false);
+    }
   }
   if (!isCurrent()) return;
 
@@ -884,6 +1028,14 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
       // A repeat/seek can reuse every media identity. Only the newest action
       // may send the precision stage, even if an older callback was queued.
       if (!isCurrent()) return;
+
+      if (
+        isFreshStart &&
+        liveStart === null &&
+        moveLateNamedLive(player, isCurrent, { ...overrides, videoId })
+      ) {
+        return;
+      }
 
       markYtStateBroadcast();
       // Pass targetState as the intent state. Even after the 2s wait, the
@@ -1378,7 +1530,11 @@ export async function applyProPlaybackYouTubeCommit(
         preparationGeneration: getProYouTubeAuthorityPreparationGeneration(),
         localOffsetSeconds: getState('sync.youtubeLocalOffset') || 0,
         timingMode: request.timingMode,
-        learningEnabled: request.timingMode === 'zero-start' && positiveLeadWasFullyScheduled,
+        // A live settles where its broadcast lets it, so its drift teaches no lead.
+        learningEnabled:
+          request.timingMode === 'zero-start' &&
+          positiveLeadWasFullyScheduled &&
+          !isYouTubeLive(player),
         path: 'prepared',
         uncorrectedCallbackLatenessMs,
         automaticOffsetSeconds:
@@ -1569,6 +1725,31 @@ export async function applyProPlaybackYouTubeCommit(
   }
 }
 
+/**
+ * The playing room's position for one device that already holds the video: a
+ * Play from an operator whose own output is silent. Nobody else is realigned.
+ */
+function sendRunningYouTubeStateTo(conn: DataConnection): void {
+  const player = getYouTubePlayer();
+  const queueItemId = getCurrentQueueItemId();
+  // A shared start being prepared already includes this device.
+  if (!player || !queueItemId || isYouTubeStartSyncOwned() || getPendingAutoSyncState() !== null)
+    return;
+  const subIndex = getState('youtube.currentSubIndex') ?? -1;
+  const videoId = player.getVideoData?.()?.video_id || '';
+  safeSend(conn, {
+    type: MSG.YOUTUBE_STATE,
+    queueItemId,
+    state: 1,
+    time: readCanonicalYouTubeTime(player),
+    subIndex,
+    videoId,
+    hostPlayAt: 0,
+    hostClock: getHostNow(),
+  });
+  scheduleLateJoinRendezvousSync(conn, queueItemId, subIndex, videoId);
+}
+
 function scheduleLateJoinRendezvousSync(
   conn: DataConnection,
   queueItemId: QueueItemId,
@@ -1582,6 +1763,8 @@ function scheduleLateJoinRendezvousSync(
       if (!conn.open || getState('network.hostConn')) return;
       if (!isPlaybackModeYouTube()) return;
       if (queueItemId !== getCurrentQueueItemId()) return;
+      // The host has gone on to another video since, whose start includes this device.
+      if (getPendingAutoSyncState() !== null) return;
 
       // A still-settling local nudge changes the iframe position before that
       // position is reliably observable. Do not combine an old currentTime
@@ -1908,6 +2091,14 @@ function populateSubItemsForQueueItem(queueItemId: QueueItemId): void {
 
 type YouTubeFallbackAudioIntent = { muted: boolean; volume: number };
 
+/**
+ * A buffering iframe can still represent a playing room. A paused one also
+ * buffers for a moment after a seek, so the room's own state decides.
+ */
+function isYouTubeRoomPlaying(playerState: number): boolean {
+  return playerState === 1 || (playerState === 3 && isPlaybackPlayingYouTube());
+}
+
 function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): void {
   const hostConn = getState('network.hostConn');
   if (!hostConn) {
@@ -1928,11 +2119,12 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): voi
       isStandardHostYouTubeEndHoldActive() ||
       !!getManagedTimer('yt-auto-sync') ||
       isStandardHostManualOffsetTransactionPending();
-    if (state === 1 || midSync) {
+    if (isYouTubeRoomPlaying(state) || midSync) {
       // A bare seek would leave the old Stage-2 PLAY rendezvous armed.
       // Rescheduling clears it before setting up the new rendezvous.
       scheduleYtAutoSync(seconds);
     } else {
+      setUnresolvedFreshYouTubeStart(null);
       const resolvedTarget = resolveCoordinatorLocalTarget(player, seconds);
       markYtStateBroadcast();
       const queueItemId = getCurrentQueueItemId();
@@ -1960,8 +2152,14 @@ export function initYouTube(): void {
   // timers/cleanup; its pending release must not survive reinitialization.
   invalidateYouTubeZeroStartPendingIntegration();
   configureYouTubeHandlerRuntimeHooks({
+    applyToPendingYouTubeStart,
     cancelYtAutoSync,
+    isStandardHostRoomPlaying,
     scheduleYtAutoSync,
+    sendRoomPlaybackTo: (conn, needsVideo) => {
+      if (needsVideo) bootstrapYouTubePeer(conn);
+      else sendRunningYouTubeStateTo(conn);
+    },
     tryBeginYouTubeZeroStart,
   });
 
@@ -1978,6 +2176,11 @@ export function initYouTube(): void {
     Map<string, ProPlaylistResolutionAttempt>
   >();
   let zeroStartAppliedGuestOffset = 0;
+  // A very short video: this start leaves the setting out, from its first
+  // neutralized target to its release. The setting itself stays.
+  let zeroStartHostOffsetNeutralized = false;
+  const getZeroStartRequestedOffset = (): number =>
+    zeroStartHostOffsetNeutralized ? 0 : getState('sync.youtubeLocalOffset') || 0;
   let zeroStartAuthoritySignature = '';
   let zeroStartHostConnection = getState('network.hostConn');
   // The guest's local recovery (zero-start-recovery.ts, registry RO-33): its
@@ -2037,6 +2240,7 @@ export function initYouTube(): void {
         videoId: target.videoId,
         subIndex: target.subIndex ?? undefined,
         skipSeek: true,
+        freshStart: true,
         rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
       }),
   );
@@ -2073,7 +2277,7 @@ export function initYouTube(): void {
     const duration = player ? getYouTubeDuration(player) : 0;
     const target = resolveYouTubePlaybackStartTarget(
       canonicalPositionSec,
-      getState('sync.youtubeLocalOffset') || 0,
+      getZeroStartRequestedOffset(),
       duration,
     );
     if (
@@ -2084,8 +2288,7 @@ export function initYouTube(): void {
         target.effectiveOffset,
       )
     ) {
-      setState('sync.youtubeLocalOffset', 0);
-      bus.emit('sync:display-update');
+      zeroStartHostOffsetNeutralized = true;
       return 0;
     }
     return target.localStartDelayMs;
@@ -2100,7 +2303,7 @@ export function initYouTube(): void {
     if (context.role === 'host' && isCanonicalYouTubeManualOffsetEndpoint()) {
       const requestedTarget = resolveProCoordinatorYouTubeTarget(
         canonicalPositionSec,
-        getState('sync.youtubeLocalOffset') || 0,
+        getZeroStartRequestedOffset(),
         duration,
       );
       const shouldNeutralize = shouldNeutralizeStandardHostYouTubeOffsetAtEnd(
@@ -2112,10 +2315,7 @@ export function initYouTube(): void {
       const target = shouldNeutralize
         ? resolveProCoordinatorYouTubeTarget(canonicalPositionSec, 0, duration)
         : requestedTarget;
-      if (shouldNeutralize) {
-        setState('sync.youtubeLocalOffset', 0);
-        bus.emit('sync:display-update');
-      }
+      if (shouldNeutralize) zeroStartHostOffsetNeutralized = true;
       setState('sync.youtubeCoordinatorAppliedOffset', target.effectiveOffset);
       return target.localTime;
     }
@@ -2173,6 +2373,7 @@ export function initYouTube(): void {
       clearPendingReplacementFallback();
       hostRecovery.cancel();
       zeroStartAppliedGuestOffset = 0;
+      zeroStartHostOffsetNeutralized = false;
       clearManagedTimer('yt-clock-action');
       clearManagedTimer('yt-seek-play');
       setLocalYouTubePaused(false);
@@ -2282,9 +2483,7 @@ export function initYouTube(): void {
         const appliedOffset =
           (getState('sync.youtubeCoordinatorAppliedOffset') || 0) + scheduledAdvance;
         setState('sync.youtubeCoordinatorAppliedOffset', appliedOffset);
-        recordStandardHostYouTubeAutomaticOffset(
-          appliedOffset - (getState('sync.youtubeLocalOffset') || 0),
-        );
+        recordStandardHostYouTubeAutomaticOffset(appliedOffset - getZeroStartRequestedOffset());
       }
       log.debug('[YouTube ZeroStart] Playback released', {
         role: getYouTubeZeroStartRole(),
@@ -2293,6 +2492,16 @@ export function initYouTube(): void {
         ...event,
       });
       setLocalYouTubePaused(false);
+    },
+    // The run asked for a live only while it prepared; the iframe can name one
+    // later. A room paused meanwhile keeps the mark for its next Play.
+    onHostStartSettled: (videoId) => {
+      const player = getYouTubePlayer();
+      if (!player || getRoomContext().kind !== 'standard' || !isStandardHostRoomPlaying()) return;
+      moveLateNamedLive(player, captureYouTubeAutoSyncFence(player), {
+        videoId,
+        subIndex: getState('youtube.currentSubIndex') ?? undefined,
+      });
     },
     onFallbackRequired: (event) => {
       if (getYouTubeZeroStartRole() !== 'guest') return;
@@ -2940,15 +3149,14 @@ export function initYouTube(): void {
 
   bus.on('youtube:toggle-play', (desiredPlaying) => {
     if (routeProYouTubeToggleIntent()) return;
-    if (isYtLoadInProgress()) {
-      log.debug('[YouTube] Load already in progress, ignoring toggle');
-      return;
-    }
 
     const hostConn = getState('network.hostConn');
     const canControlPlayback = hasRoomCapability('playback.control');
 
     if (hostConn && canControlPlayback) {
+      // Without a target, a device whose own video still loads cannot know
+      // whether the press would pause the playing room.
+      if (desiredPlaying === undefined && isYtLoadInProgress()) return;
       // Explicit targets use existing play/pause messages so a stale operator
       // view cannot toggle a host that already reached the requested state.
       const queueItemId = getCurrentQueueItemId();
@@ -2965,32 +3173,37 @@ export function initYouTube(): void {
     // Non-OP guest: no toggle permission
     if (hostConn) return;
 
-    // Host direct
+    // Host direct. The target is what was asked when the button was pressed.
+    const playing = isStandardHostRoomPlaying();
+    const targetPlaying = desiredPlaying ?? !playing;
+    if (
+      deferPastStandardHostManualOffset(
+        () => bus.emit('youtube:toggle-play', targetPlaying),
+        targetPlaying ? 'play' : 'pause',
+      )
+    ) {
+      return;
+    }
+    if (applyToPendingYouTubeStart(targetPlaying)) return;
+
     const player = getYouTubePlayer();
     if (!player) return;
-    if (isStandardHostManualOffsetTransactionPending()) return;
     try {
-      const state = player.getPlayerState();
       const currentTime = readCanonicalYouTubeTime(player);
       const virtualHostPlaying =
-        isStandardHostYouTubeLocalStartPending() || isStandardHostYouTubeEndHoldActive();
-      const settlingCoordinatorStillPlaying =
-        isCanonicalYouTubeManualOffsetEndpoint() &&
-        !!getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER) &&
-        isPlaybackPlayingYouTube();
-      // A buffering iframe can still represent a playing room. Only an explicit
-      // target should consult that intent. Keep the screen's toggle semantics.
-      const playing =
-        state === YT.PlayerState.PLAYING ||
-        (desiredPlaying !== undefined &&
-          state === YT.PlayerState.BUFFERING &&
-          isPlaybackPlayingYouTube()) ||
-        settlingCoordinatorStillPlaying ||
-        virtualHostPlaying;
-      if (desiredPlaying === playing) return;
+        isYouTubeStartTimelineHeld() ||
+        isStandardHostYouTubeLocalStartPending() ||
+        isStandardHostYouTubeEndHoldActive();
+      if (targetPlaying === playing) {
+        if (!targetPlaying && isShownPlayingYouTubeUnstarted(player)) {
+          scheduleYtAutoSync(currentTime, { state: 2, skipSeek: true });
+        }
+        return;
+      }
       if (playing) {
-        if (virtualHostPlaying) {
-          // Its iframe is still waiting at zero or has already reached ENDED.
+        if (virtualHostPlaying || readProCoordinatorYouTubeNudgePlaying() !== null) {
+          // Its iframe rests before the start, has already reached ENDED, or
+          // stands wherever a sync edit left it when this pause ended it.
           // Resolve a real paused position before releasing the virtual clock.
           scheduleYtAutoSync(currentTime, { state: 2 });
           return;
@@ -3018,13 +3231,14 @@ export function initYouTube(): void {
         // as a track transition. Resume/seek remains on the mature legacy
         // rendezvous path.
         const videoId = player.getVideoData?.()?.video_id || '';
+        const freshStart = isFreshYouTubeStart(player, currentTime);
         if (
-          currentTime <= YOUTUBE_FRESH_START_MAX_SEC &&
+          freshStart &&
           tryBeginYouTubeZeroStart(videoId, getState('youtube.currentSubIndex') ?? null)
         ) {
           return;
         }
-        scheduleYtAutoSync(currentTime);
+        scheduleYtAutoSync(currentTime, { freshStart });
       }
     } catch (e) {
       log.error('[YouTube] Toggle play error:', e);
@@ -3069,15 +3283,19 @@ export function initYouTube(): void {
       typeof intent === 'object' && intent !== null
         ? intent
         : { isTrackTransition: intent === true };
-    const isTrackTransition = options.isTrackTransition === true;
+    // A pause kept from the load has no transition to run: it only holds the video.
+    const isTrackTransition = options.isTrackTransition === true && options.state !== 2;
     const zeroStartTarget = options.targetTime ?? 0;
     const zeroStartVideoId = options.videoId || player.getVideoData?.()?.video_id || '';
+    const freshStart =
+      options.zeroStart !== false &&
+      zeroStartTarget >= 0 &&
+      zeroStartTarget <= YOUTUBE_FRESH_START_MAX_SEC;
 
     if (
       options.zeroStart === true &&
       (options.state ?? 1) === 1 &&
-      zeroStartTarget >= 0 &&
-      zeroStartTarget <= YOUTUBE_FRESH_START_MAX_SEC &&
+      freshStart &&
       tryBeginYouTubeZeroStart(
         zeroStartVideoId,
         options.subIndex ?? getState('youtube.currentSubIndex') ?? null,
@@ -3107,6 +3325,7 @@ export function initYouTube(): void {
         videoId: options.videoId,
         skipSeek: options.skipSeek ?? true,
         rendezvousDelayMs: options.rendezvousDelayMs ?? TRACK_TRANSITION_RENDEZVOUS_MS,
+        freshStart,
       });
       return;
     }
@@ -3133,6 +3352,7 @@ export function initYouTube(): void {
       skipSeek: options.skipSeek ?? true,
       rendezvousDelayMs: options.rendezvousDelayMs ?? STAGE2_RENDEZVOUS_BROADCAST_MS,
       state: targetState,
+      freshStart,
     });
   });
 
@@ -3223,6 +3443,7 @@ export function initYouTube(): void {
         subIndex: nextIdx,
         videoId: nextVideoId,
         rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
+        freshStart: true,
       });
       return;
     }
@@ -3237,6 +3458,7 @@ export function initYouTube(): void {
       videoId: nextVideoId,
       skipSeek: true,
       rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
+      freshStart: true,
     });
   });
 
@@ -3292,6 +3514,7 @@ export function initYouTube(): void {
   });
 
   bus.on('youtube:skip-time', (seconds) => {
+    if (deferPastStandardHostManualOffset(() => bus.emit('youtube:skip-time', seconds))) return;
     const player = getYouTubePlayer();
     if (!player) return;
     try {
@@ -3309,6 +3532,7 @@ export function initYouTube(): void {
 
   // YouTube seek from seek bar
   bus.on('youtube:seek-to', (seconds) => {
+    if (deferPastStandardHostManualOffset(() => bus.emit('youtube:seek-to', seconds))) return;
     const player = getYouTubePlayer();
     if (!player?.seekTo || !Number.isFinite(seconds)) return;
     try {
@@ -3339,7 +3563,7 @@ export function initYouTube(): void {
     // restarts the current track instead of jumping to the previous sub-video.
     try {
       if (readCanonicalYouTubeTime(player) > PREV_TRACK_RESTART_THRESHOLD_SEC) {
-        scheduleYtAutoSync(0);
+        scheduleYtAutoSync(0, { freshStart: true });
         callback(true);
         return;
       }
@@ -3449,6 +3673,52 @@ export function initYouTube(): void {
       .catch((e) => log.warn('[YouTube] Title fetch handler error:', e));
   }
 
+  // Each lookup starts at once and has its own deadline (oembed.ts); only the
+  // adds wait for one another, so tracks enter the room in the order chosen.
+  let proDetailedAddTail: Promise<void> = Promise.resolve();
+  function addProYouTubeWithDetails(
+    track: PlaylistItem,
+    url: string,
+    session: ProRoomMediaHookSession,
+    completeManifestVideoIds?: readonly string[],
+  ): void {
+    const loaderId = `youtube-track-details:${track.queueItemId}`;
+    const hideLoader = (): void => {
+      session.signal.removeEventListener('abort', hideLoader);
+      showLoader(false, undefined, loaderId);
+    };
+    showLoader(true, t('youtube.fetching_info'), loaderId);
+    session.signal.addEventListener('abort', hideLoader, { once: true });
+
+    let artist = '';
+    const lookup = fetchOEmbedTitle(url, (metadata) => {
+      artist = metadata.authorName;
+    }).catch((error) => {
+      log.warn('[YouTube] Title fetch handler error:', error);
+      return null;
+    });
+    proDetailedAddTail = proDetailedAddTail
+      .then(() => lookup)
+      .then((title) => {
+        hideLoader();
+        if (
+          !isProRoomMediaHookSessionCurrent(session) ||
+          getRoomContext().kind !== 'pro' ||
+          !hasRoomCapability('media.add')
+        ) {
+          return;
+        }
+        // Without an answer the track still goes in, under the name it has.
+        const detailed = title
+          ? { ...track, name: title, title, ...(artist ? { artist } : {}) }
+          : track;
+        if (!handleProRoomYouTubeForSession(session, detailed, url, completeManifestVideoIds)) {
+          showToast(t('youtube.fetch_failed'));
+        }
+      })
+      .catch((error) => log.warn('[YouTube] PRO add failed:', error));
+  }
+
   /**
    * Shared helper: add a YouTube entry to the playlist, broadcast, load, and fetch title.
    * Used by both `youtube:load-from-input` and `youtube:load-from-chat`.
@@ -3524,6 +3794,12 @@ export function initYouTube(): void {
       if (!acceptedSession || !isProRoomMediaHookSessionCurrent(acceptedSession)) {
         if (proMediaHookSession) return queueItemId;
         showToast(t('youtube.fetch_failed'));
+        return queueItemId;
+      }
+      // The room lets only its owner change a track that is already listed, so
+      // an administrator's track is added with the details it will keep.
+      if (!hasRoomCapability('room.configure')) {
+        addProYouTubeWithDetails(newTrack, url, acceptedSession, completeManifestVideoIds);
         return queueItemId;
       }
       const handled = handleProRoomYouTubeForSession(
@@ -4035,11 +4311,11 @@ export function initYouTube(): void {
     ) {
       return;
     }
-    if (isStandardHostManualOffsetTransactionPending()) return;
     const isCurrentNow = queueItemId === getCurrentQueueItemId();
     // Route both same-playlist and cross-media selections through playTrack.
     // The old player guard made a YouTube sub-row a no-op while a local file
     // owned playback; its raw load path also bypassed retained iframe fencing.
+    // playTrack also keeps the choice while a manual offset edit settles.
     bus.emit('playlist:play-track', queueItemId, subIdx, {
       navigateToPlay: !isCurrentNow,
     });
@@ -4236,7 +4512,6 @@ export function initYouTube(): void {
         log.debug('[YouTube] late-join state read:', e);
       }
 
-      const autoplay = ytState === 1;
       const currentSubIndex = getState('youtube.currentSubIndex') ?? -1;
       const subIdx = currentSubIndex >= 0 ? currentSubIndex : 0;
 
@@ -4249,9 +4524,18 @@ export function initYouTube(): void {
       // populate the guest's subItemsMap for navigation.
       const subMap = getState('youtube.subItemsMap') || {};
       const hostIds = subMap[item.playlistId as string]?.ids;
-      const resolvedVideoId =
-        (hostIds && hostIds[subIdx]) || player?.getVideoData?.()?.video_id || item.videoId || null;
+      const selectedVideoId = item.playlistId ? hostIds?.[subIdx] : item.videoId;
+      const liveVideoId = player?.getVideoData?.()?.video_id;
+      const resolvedVideoId = selectedVideoId || liveVideoId || item.videoId || null;
       const currentVideoId = resolvedVideoId || '';
+      if (selectedVideoId && liveVideoId && liveVideoId !== selectedVideoId) {
+        // During a switch the iframe still reports the outgoing video, whose
+        // position and state say nothing about the selected one. Let the
+        // newcomer load it paused now, in time to take part in the start.
+        ytTime = 0;
+        ytState = 2;
+      }
+      const autoplay = isYouTubeRoomPlaying(ytState);
 
       safeSend(conn, {
         type: MSG.YOUTUBE_PLAY,
@@ -4343,8 +4627,8 @@ export function initYouTube(): void {
 configureYouTubePlayerRuntimeHooks({
   cancelPendingAutoSync: cancelYtAutoSync,
   consumePendingAutoSyncOnReady: consumePendingAutoSyncOnReadyOwned,
+  getPendingAutoSyncState,
   isYouTubeAutoSyncPending: isYouTubeAutoSyncPendingOwned,
-  setPendingAutoSyncOnReady,
 });
 
 // The start owners' live queries, which the start ledger calls each time it

@@ -721,6 +721,23 @@ describe('showToast', () => {
     expect(toast.classList.contains('show')).toBe(false);
   });
 
+  it('says when a toast has faded out, by the time the sheet fades it', async () => {
+    const fade = parseCss(await readFile('css/style.css', 'utf8'));
+    const seconds: number[] = [];
+    fade.walkRules('.toast', (rule) => {
+      rule.walkDecls('transition', ({ value }) => {
+        seconds.push(Number(value.match(/opacity ([\d.]+)s/u)?.[1]));
+      });
+    });
+    expect(seconds).toHaveLength(1);
+    const fadeMs = seconds[0]! * 1000;
+
+    expect(showToast('Track added')).toBe(2000 + fadeMs);
+    // 95 characters at 50 ms each.
+    expect(showToast('y'.repeat(95))).toBe(4750 + fadeMs);
+    expect(showToast('Camera preview did not start', { durationMs: 6000 })).toBe(6000 + fadeMs);
+  });
+
   it('falls back to console.info when DOM elements missing', () => {
     document.body.innerHTML = '';
     const spy = vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -823,6 +840,20 @@ describe('toast stylesheet', () => {
     // A theme rule of its own must not bring back a fixed colour such as #fff.
     expect(colors.length).toBeGreaterThan(0);
     for (const { selector, value } of colors) expect(value, selector).toBe('var(--text-main)');
+  });
+
+  it('keeps Korean words whole and leaves every other language as it breaks', async () => {
+    const breaks: string[] = [];
+    parseCss(await readFile('css/style.css', 'utf8')).walkRules((rule) => {
+      if (!/\.toast\s*>\s*span\b/u.test(rule.selector)) return;
+      rule.walkDecls(/^(?:word-break|overflow-wrap)$/u, ({ prop, value }) => {
+        breaks.push(`${rule.selector} ${prop}: ${value}`);
+      });
+    });
+    expect(breaks).toEqual([
+      'html:lang(ko) .toast > span word-break: keep-all',
+      'html:lang(ko) .toast > span overflow-wrap: anywhere',
+    ]);
   });
 });
 

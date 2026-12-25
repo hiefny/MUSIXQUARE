@@ -64,8 +64,8 @@ const ru: Record<I18nKey, string> = {
   'account.stats_listening_label': 'Время прослушивания',
   'account.stats_tracks_label': 'Воспроизведённые медиа',
   'account.stats_count_value': '{{count}}',
-  'account.stats_seconds_value': '{{seconds}} сек.',
-  'account.stats_minutes_value': '{{minutes}} мин.',
+  'account.stats_seconds_value': '{{seconds}} сек',
+  'account.stats_minutes_value': '{{minutes}} мин',
   'account.stats_hours_minutes_value': '{{hours}} ч {{minutes}} мин',
   'account.change_nickname': 'Изменить псевдоним',
   'account.logout': 'Выйти',
@@ -87,6 +87,7 @@ const ru: Record<I18nKey, string> = {
   'common.previous': 'Назад',
   'common.next_desc': 'Далее',
   'common.volume_percent': 'Громкость: {{val}}%',
+  'common.youtube_device_volume': 'Регулируйте громкость YouTube кнопками громкости на устройстве',
   'common.muted': 'Без звука',
   'common.original': 'Оригинал',
   'common.left': 'Левый',
@@ -112,6 +113,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Ничего не воспроизводится',
   'player.select_file_hint': 'Выберите файл или откройте плейлист',
+  'player.wait_for_media_hint': 'Запущенные медиа играют синхронно',
   'player.visualizer': 'Аудиовизуализатор',
   'player.seek': 'Позиция воспроизведения',
   'player.seek_unavailable_system_audio':
@@ -121,7 +123,7 @@ const ru: Record<I18nKey, string> = {
   'player.fullscreen': 'Полноэкранный режим',
   'player.prev_track': 'Предыдущий трек',
   'player.next_track': 'Следующий трек',
-  'player.play_aria': 'Воспроизведение',
+  'player.play_aria': 'Воспроизвести',
   'player.repeat_off_aria': 'Повтор выключен',
   'player.repeat_all_aria': 'Повтор всех материалов',
   'player.repeat_one_aria': 'Повтор текущего материала',
@@ -129,7 +131,8 @@ const ru: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Требуется право на управление воспроизведением',
   'player.media_management_required_tip': 'Требуется право на управление медиа',
   'player.not_ready_tip': 'Ещё не готово',
-  'player.volume_locked_tip': 'Только администраторы комнаты могут менять звук',
+  'player.volume_locked_tip':
+    'Отключите синхронизацию настроек, чтобы менять только это устройство',
   'player.playback_control_checking_tip': 'Проверка права на управление воспроизведением',
   'player.media_management_checking_tip': 'Проверка права на управление медиа',
   'player.admin_permission_checking_tip': 'Проверка прав администратора',
@@ -140,7 +143,7 @@ const ru: Record<I18nKey, string> = {
   'player.play_media_compact': 'Медиа',
   'player.play_media_action': 'Воспроизвести материал',
   'player.add_media': 'Добавить материал',
-  'player.play_start': 'Добавить в очередь',
+  'player.play_start': 'Добавить в плейлист',
   'player.select_media': 'Выберите материал для воспроизведения',
   'player.play_together': 'Синхронное воспроизведение',
   'player.play_speakers': 'Использовать как динамик',
@@ -195,7 +198,8 @@ const ru: Record<I18nKey, string> = {
   'settings.sync_settings': 'Синхронизация настроек',
   'settings.sync_settings_desc':
     'На устройствах, где включена эта настройка, синхронизируются громкость и звуковые эффекты.',
-  'settings.audio_locked_desc': 'Только администраторы комнаты могут менять звук.',
+  'settings.audio_locked_desc':
+    'Отключите синхронизацию настроек, чтобы менять только это устройство.',
   'settings.audio_lock_checking_desc': 'Проверяем права администратора.',
   'settings.virtual_effects_title': 'Виртуальные эффекты',
   'settings.virtual_effects_desc':
@@ -263,6 +267,7 @@ const ru: Record<I18nKey, string> = {
   'settings.default_01s': 'По умолчанию: 0,1 с',
   'settings.default_20khz': 'По умолчанию: 20,0 kHz',
   'settings.default_20hz': 'По умолчанию: 20 Hz',
+  'settings.default_120hz': 'По умолчанию: 120 Hz',
   'settings.default_5s': 'По умолчанию: 5,0 с',
   'settings.invite_code': 'Код приглашения',
   'settings.leave_session': 'Выйти из комнаты',
@@ -458,15 +463,15 @@ const ru: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'На этом устройстве нельзя воспроизвести текущий материал.',
   'chat.system_audio_started_system_message':
-    'Трансляция системного звука запущена. Возможна небольшая задержка между хостом и участниками. Чтобы избежать эха, рекомендуем снизить громкость устройства хоста.',
+    'Трансляция системного звука запущена. Возможна небольшая задержка между хостом и участниками. Чтобы избежать эха, максимально уменьшите громкость устройства хоста.',
   'chat.system_audio_stopped_system_message':
-    'Трансляция системного звука завершена. Хост может снова прибавить громкость, чтобы это устройство опять работало как динамик.',
+    'Трансляция системного звука завершена. Хост может снова прибавить громкость, чтобы его устройство опять работало как динамик.',
   'chat.remote_upload_limited_system_message':
-    'Достигнут лимит загрузки файлов\nУдалённые участники могут попробовать позже',
+    'Достигнут лимит загрузки файлов\nУчастники из других сетей могут попробовать позже',
   'chat.remote_storage_quota_system_message':
     'Достигнут лимит удалённого обмена файлами.\nЛокальный обмен файлами по-прежнему доступен.',
   'chat.remote_upload_failed_system_message':
-    'Не удалось загрузить удалённый файл\nУдалённые участники могут повторить попытку позже',
+    'Не удалось загрузить файл для участников из других сетей\nИм стоит повторить попытку чуть позже',
   'chat.host_background_system_message':
     'Хост в фоновом режиме. Комната может работать нестабильно',
   'chat.host_unresponsive_system_message':
@@ -509,7 +514,7 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_d_users': 'Показывает список подключённых пользователей',
   'chat.cmd_d_bot': 'Поручает ИИ управление плейлистом',
   'chat.cmd_d_clear': 'Очищает историю чата',
-  'chat.cmd_d_screensaver': 'Открыть заставку',
+  'chat.cmd_d_screensaver': 'Открывает заставку',
   'chat.cmd_d_filter': 'Включает/выключает фильтр ненормативной лексики',
   'chat.cmd_d_freeze': 'Блокирует или разблокирует чат',
   'chat.cmd_d_slowmode': 'Устанавливает интервал между сообщениями',
@@ -537,7 +542,7 @@ const ru: Record<I18nKey, string> = {
   'youtube.watch_together': 'Совместный просмотр YouTube',
   'youtube.ready': 'YouTube готов!\nНажмите «Воспроизвести», чтобы начать',
   'youtube.thumbnail': 'Превью-картинка видео на YouTube',
-  'youtube.load_fail': 'Не удалось загрузить API YouTube\nПроверьте подключение к интернету!',
+  'youtube.load_fail': 'Не удалось загрузить YouTube\nПроверьте подключение к интернету',
   'youtube.video_unavailable': 'Видео недоступно, переход к следующему материалу...',
   'youtube.load_timeout': 'Истекло время ожидания загрузки YouTube\nПопробуйте ещё раз',
   'youtube.invalid_link': 'Неверная ссылка на YouTube',
@@ -558,7 +563,7 @@ const ru: Record<I18nKey, string> = {
   'youtube.searching': 'Поиск на YouTube...',
   'youtube.search_no_results': 'Результаты поиска не найдены',
   'youtube.search_failed': 'Поиск на YouTube в данный момент недоступен',
-  'youtube.search_selected': 'Выбранное видео готово к добавлению в очередь',
+  'youtube.search_selected': 'Выбранное видео готово к добавлению в плейлист',
   'youtube.search_results': 'Результаты поиска на YouTube',
   'youtube.live_sync_warning': 'Точная синхронизация прямых трансляций может быть нестабильной',
 
@@ -600,7 +605,7 @@ const ru: Record<I18nKey, string> = {
   'toast.email_copied': 'Адрес электронной почты скопирован в буфер обмена!',
   'toast.settings_sync_enabled': 'Синхронизация настроек включена',
   'toast.settings_sync_admin_required':
-    'Синхронизация настроек включена\nТолько администраторы комнаты могут менять звук',
+    'Синхронизация настроек включена\nДля этого устройства отключите её в Настройках',
   'toast.virtual_bass_on': 'Виртуальный бас включён',
   'toast.virtual_bass_off': 'Виртуальный бас выключен',
   'toast.virtual_treble_on': 'Виртуальные высокие частоты включены',
@@ -614,23 +619,22 @@ const ru: Record<I18nKey, string> = {
   'toast.chat_notice_required': 'Требуется право на публикацию объявлений в чате',
   'toast.room_owner_required': 'Изменить это может только владелец комнаты',
   'toast.media_management_checking':
-    'Проверяем право на управление медиа\nПопробуйте ещё раз через минуту',
+    'Проверяем право на управление медиа\nПопробуйте ещё раз чуть позже',
   'toast.playback_control_checking':
-    'Проверяем право на управление воспроизведением\nПопробуйте ещё раз через минуту',
+    'Проверяем право на управление воспроизведением\nПопробуйте ещё раз чуть позже',
   'toast.member_management_checking':
-    'Проверяем право на исключение участников\nПопробуйте ещё раз через минуту',
+    'Проверяем право на исключение участников\nПопробуйте ещё раз чуть позже',
   'toast.chat_notice_checking':
-    'Проверяем право на публикацию объявлений в чате\nПопробуйте ещё раз через минуту',
+    'Проверяем право на публикацию объявлений в чате\nПопробуйте ещё раз чуть позже',
   'toast.admin_permission_checking':
-    'Проверяем права администратора\nПопробуйте ещё раз через минуту',
-  'toast.room_owner_checking': 'Проверяем права владельца комнаты\nПопробуйте ещё раз через минуту',
+    'Проверяем права администратора\nПопробуйте ещё раз чуть позже',
+  'toast.room_owner_checking': 'Проверяем права владельца комнаты\nПопробуйте ещё раз чуть позже',
   'toast.system_audio_owner_required':
     'Транслировать аудио можно только из вкладки, в которой была создана комната',
   'toast.host_setting_required': 'Изменять эту настройку может только хост комнаты',
   'toast.no_tracks': 'Нет материалов для воспроизведения',
   'toast.add_media_to_play': 'Добавьте медиа для воспроизведения',
   'toast.no_invite_code': 'Код приглашения ещё не создан',
-  'toast.invite_code_settings': 'Поделитесь ссылкой-приглашением на вкладке «Подключение»',
   'toast.cant_select_file': 'Не удаётся выбрать файл',
   'toast.unsupported_files_excluded': 'Пропущено неподдерживаемых файлов: {{count}}',
   'toast.no_supported_audio_files': 'Нет поддерживаемых аудиофайлов для добавления',
@@ -644,16 +648,16 @@ const ru: Record<I18nKey, string> = {
   'toast.file_ready': 'Файл готов!\nНажмите кнопку «Воспроизвести»',
   'toast.sync_not_in_system_audio':
     'Синхронизация не поддерживается в режиме трансляции системного звука',
-  'toast.sync_not_ready': 'Ещё не готово\nПопробуйте ещё раз через минуту',
+  'toast.sync_not_ready': 'Ещё не готово\nПопробуйте ещё раз чуть позже',
   'toast.sync_no_media': 'Нет медиафайла для синхронизации\nСначала выберите, что воспроизвести',
   'toast.host_ad': 'Хост комнаты, похоже, сейчас смотрит рекламу',
   'toast.yt_sync_start': 'Синхронизация...',
   'toast.yt_rendezvous_start': 'Синхронизация с хостом...',
   'toast.yt_rendezvous_done': 'Синхронизация завершена',
-  'toast.yt_rendezvous_host_paused': 'Хост на паузе: выровнена только текущая позиция',
+  'toast.yt_rendezvous_host_paused': 'Хост на паузе: синхронизирована только текущая позиция',
   'toast.yt_rendezvous_no_data':
-    'Нет данных воспроизведения от хоста\nПопробуйте ещё раз через минуту',
-  'toast.yt_rendezvous_timeout': 'Синхронизация не удалась\nПопробуйте ещё раз через минуту',
+    'Нет данных воспроизведения от хоста\nПопробуйте ещё раз чуть позже',
+  'toast.yt_rendezvous_timeout': 'Синхронизация не удалась\nПопробуйте ещё раз чуть позже',
   'toast.yt_manual_sync_prompt':
     'Только что была выполнена автосинхронизация\nЕсли задержка сохраняется, настройте значение вручную',
   'toast.playlist_ended': 'Последний материал завершился',
@@ -674,20 +678,20 @@ const ru: Record<I18nKey, string> = {
   // Remote file sharing (R2-backed transfer)
   'share.remote.uploading': 'Загрузка файла...',
   'share.remote.upload_ready': 'Удалённый обмен файлами готов',
-  'share.remote.waiting': 'Ожидание удалённого файла...',
-  'share.remote.downloading': 'Скачивание удалённого файла...',
+  'share.remote.waiting': 'Ожидание файла...',
+  'share.remote.downloading': 'Скачивание файла...',
   'share.remote.upload_failed': 'Не удалось поделиться файлом удалённо: {{msg}}',
-  'share.remote.download_failed': 'Не удалось скачать удалённый файл: {{msg}}',
+  'share.remote.download_failed': 'Не удалось скачать файл: {{msg}}',
   'share.remote.timeout': 'Истекло время ожидания удалённого обмена файлами',
   'share.remote.too_large': 'Файл превышает лимит (макс. 200 МБ)',
   'share.remote.network_error': 'Ошибка сети при удалённом обмене файлами',
   'share.remote.rate_limited':
-    'Слишком много запросов на удалённый обмен файлами\nПопробуйте ещё раз через минуту',
+    'Слишком много запросов на удалённый обмен файлами\nПопробуйте ещё раз чуть позже',
   'share.remote.quota_reached': 'Достигнут лимит хранилища для удалённого обмена файлами',
   'share.remote.auth_failed':
     'Не удалось авторизовать удалённый обмен файлами\nПроверьте настройки Worker',
-  'share.remote.expired': 'Срок действия ссылки на удалённый файл истёк\nПоделитесь файлом ещё раз',
-  'share.remote.unavailable': 'Удалённый обмен файлами не удался\nПопробуйте ещё раз через минуту',
+  'share.remote.expired': 'Срок действия ссылки на файл истёк\nПоделитесь файлом ещё раз',
+  'share.remote.unavailable': 'Удалённый обмен файлами не удался\nПопробуйте ещё раз чуть позже',
   'transfer.preload_fail': 'Предзагрузка не удалась, повторная загрузка...',
   'transfer.download_finishing': 'Завершение загрузки...',
   'transfer.preparing_next': 'Подготовка следующего материала...',
@@ -722,7 +726,7 @@ const ru: Record<I18nKey, string> = {
   'error.host_left': 'Похоже, хост вышел из комнаты',
   'error.network_issue': 'Проблема с сетью\nПроверьте подключение к интернету',
   'error.signal_server_fail':
-    'Не удалось связаться с сервером сигналинга\nПопробуйте ещё раз через минуту',
+    'Не удалось связаться с сервером комнаты\nПопробуйте ещё раз чуть позже',
   'error.server_disconnected': 'Соединение с сервером разорвано',
   'error.session_id_unavailable': 'Идентификатор комнаты недоступен\nПопробуйте ещё раз',
   'error.webrtc_failed': 'Соединение WebRTC не удалось\nПроверьте настройки браузера',
@@ -740,6 +744,8 @@ const ru: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Выйти из комнаты',
   'dialog.return_home_msg': 'Вернуться на стартовый экран?',
   'dialog.return_home_detail': 'Соединение с текущей комнатой будет разорвано.',
+  'dialog.return_home_host_detail': 'Если вы выйдете, комната закроется и все будут отключены.',
+  'dialog.return_home_uploads': 'Загрузка треков будет отменена: {{count}}.',
   'dialog.leaving_session': 'Выход из комнаты...',
   'dialog.refreshing_session': 'Обновление комнаты...',
   'dialog.background_resume_title': 'Приложение перешло в фоновый режим',
@@ -749,6 +755,8 @@ const ru: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Включить звук',
   'dialog.background_resume_message':
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
+  'dialog.background_resume_host_message':
+    'Если синхронизация сбилась или звук не воспроизводится, поставьте воспроизведение на паузу и запустите его снова.\nЕсли закрыть приложение, комната закроется и все будут отключены.',
   'dialog.background_resume_sync_fallback_message':
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
   'dialog.got_it': 'Понятно',
@@ -773,7 +781,7 @@ const ru: Record<I18nKey, string> = {
     'Доступна новая версия.\nЧтобы применить её, нужно снова войти в комнату.',
   'dialog.feature_refresh_title': 'Нужно обновить страницу',
   'dialog.feature_refresh_msg':
-    'Вышло обновление MUSIXQUARE.\nЧтобы и дальше пользоваться им как обычно, обновите страницу.',
+    'Приложение MUSIXQUARE обновлено.\nЧтобы оно и дальше работало как обычно, обновите страницу.',
   'dialog.reconnect_ask': 'Хотите подключиться заново?',
   'dialog.reconnect': 'Переподключить',
   'dialog.go_back': 'Назад',
@@ -789,9 +797,9 @@ const ru: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Вы слишком много раз ввели неверный пароль\nПовторите попытку чуть позже',
   'dialog.session_lost_msg':
-    'Приложение перешло в спящий режим или потеряло соединение, поэтому остальные устройства уже отключились. Перезапустите приложение, чтобы создать новую комнату.',
+    'Приложение перешло в спящий режим или потеряло соединение, поэтому это устройство отключилось от остальных. Перезапустите приложение, чтобы создать новую комнату.',
   'dialog.session_lost_guest_msg':
-    'Приложение перешло в спящий режим или потеряло соединение, поэтому остальные устройства уже отключились. Перезапустите приложение, чтобы снова войти в эту комнату.',
+    'Приложение перешло в спящий режим или потеряло соединение, поэтому это устройство отключилось от остальных. Перезапустите приложение, чтобы снова войти в эту комнату.',
   'dialog.session_lost_btn': 'Перезапустить',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -836,7 +844,6 @@ const ru: Record<I18nKey, string> = {
   'pro.loading': 'Загрузка PRO-комнаты...',
   'pro.reconnecting': 'Повторное подключение...',
   'pro.connecting_server': 'Подключение к серверу...',
-  'pro.resume_tap': 'Коснитесь, чтобы продолжить воспроизведение',
   'pro.pin_title': 'Пароль комнаты',
   'pro.pin_message': 'Введите 8-значный пароль этой PRO-комнаты.',
   'pro.pin_retry_message': 'Неверный пароль',
@@ -864,6 +871,7 @@ const ru: Record<I18nKey, string> = {
     'Другое устройство, вошедшее в ваш аккаунт, отключило это устройство от комнаты.',
   'pro.owner_only': 'Это может сделать только владелец комнаты',
   'pro.connect_failed': 'Не удалось подключиться к PRO-комнате',
+  'pro.track_load_failed': 'Не удалось загрузить материал',
   'pro.room_full': 'Эта PRO-комната заполнена',
   'pro.room_full_detail':
     'Может быть до 100 устройств, включая устройство владельца\nОдно место всегда остаётся за владельцем',
@@ -898,6 +906,7 @@ const ru: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Отменить загрузку {{name}}',
   'pro.upload.confirming_file': 'Завершение загрузки {{name}}',
   'pro.downloading': 'Загрузка файла...',
+  'pro.playlist_changing': 'Обновление плейлиста...',
   'pro.quota_exceeded': 'В PRO-комнате исчерпан лимит хранилища 1 ГБ',
   'pro.file_too_large': 'Этот файл превышает лимит 200 МБ на файл',
   'pro.room_state_limit':
@@ -931,7 +940,7 @@ const ru: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Подключите несколько устройств по беспроводной сети,<br>чтобы создать мощную аудиосистему.<br>Используйте 6-значный код приглашения для подключения.',
   'setup.play_together_desc_html':
-    'Когда хост воспроизводит материал,<br>все подключённые устройства воспроизводят звук синхронно.<br>Нажмите «Синхронизация», чтобы выровнять звук.',
+    'Когда хост воспроизводит материал,<br>все подключённые устройства воспроизводят звук синхронно.<br>Нажмите кнопку синхронизации, чтобы звук совпал.',
   'setup.spatial_audio_desc_html':
     'Установите роль для каждого устройства.<br>Воспроизводите левый и правый каналы раздельно<br>и ощутите глубокий бас с сабвуфером.',
   'setup.advanced_audio_desc_html':
@@ -957,7 +966,7 @@ const ru: Record<I18nKey, string> = {
   'system_audio.stop': 'Остановить трансляцию',
   'system_audio.stop_compact': 'Стоп',
   'system_audio.started':
-    'Системный звук может воспроизводиться с небольшой задержкой\nПо возможности уменьшите громкость источника',
+    'Системный звук может воспроизводиться с небольшой задержкой\nМаксимально уменьшите громкость источника',
   'system_audio.stopped':
     'Трансляция системного звука завершена\nВоспроизведение плейлиста возобновлено',
   'system_audio.host_channel_locked':
@@ -979,7 +988,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Информация о сервисе',
   'legal.content_html':
-    '<strong>Политика конфиденциальности</strong><br><span data-legal-standard-storage>В одной сети содержимое сеанса обычно передаётся напрямую между устройствами. Сервер сигналинга недолго обрабатывает данные для работы комнаты, аутентификации и переподключения; часть данных удалённых или крупных сеансов передаётся через Cloudflare. Удалённые файлы до 24 часов хранятся в закрытом хранилище Cloudflare; только участники комнаты могут скачивать их в течение ограниченного времени. MUSIXQUARE получает доступ к данным, анализирует или хранит их только для предоставления, работы и защиты сервиса.</span><span data-legal-pro-storage>В комнатах PRO Cloudflare хранит необходимое для работы состояние сеанса, участников, плейлиста, воспроизведения и загрузок. Оригиналы файлов плейлиста хранятся в закрытом хранилище Cloudflare; скачать их по URL с коротким сроком действия могут только участники комнаты. Файлы удаляются, когда администратор убирает их из плейлиста или оператор удаляет данные комнаты. MUSIXQUARE получает доступ к данным, анализирует или хранит их только для предоставления, работы и защиты сервиса.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Узнать больше</a><br><br><strong>Предупреждение об авторских правах</strong><br>Материалы, распространяемые через MUSIXQUARE, принадлежат их законным правообладателям. Функции совместного использования системного звука и файлов предназначены для личного использования. Пользователи несут ответственность за несанкционированное распространение или публичную передачу материалов, защищённых авторским правом. Совместный просмотр YouTube использует официальный способ воспроизведения; учёт просмотров и обработка прав осуществляются в соответствии с политикой сервиса и настройками правообладателей. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Узнать больше</a><br><br><strong>Ограничение ответственности</strong><br>MUSIXQUARE предоставляется бесплатно. Некоторые функции зависят от внешних сервисов, таких как YouTube или Cloudflare, поэтому при изменениях или сбоях в этих сервисах могут возникать временные ограничения. Синхронизация звука в реальном времени и качество удалённого общего доступа во многом зависят от стабильности сети, настроек браузера и производительности устройства. При отсутствии Wi-Fi-соединения может взиматься плата за мобильный интернет-трафик в соответствии с тарифами вашего оператора. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Узнать больше</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">О нас</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">История</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Дизайн</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Перевод</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Политика конфиденциальности</strong><br><span data-legal-standard-storage>В одной сети содержимое сеанса обычно передаётся напрямую между устройствами. Сервер сигналинга недолго обрабатывает данные для работы комнаты, аутентификации и переподключения; часть данных передаётся через Cloudflare, если участники находятся в разных сетях или их много. Файлы для участников из других сетей до 24 часов хранятся в закрытом хранилище Cloudflare; только участники комнаты могут скачивать их в течение ограниченного времени. MUSIXQUARE получает доступ к данным, анализирует или хранит их только для предоставления, работы и защиты сервиса.</span><span data-legal-pro-storage>В PRO-комнатах Cloudflare хранит необходимое для работы состояние сеанса, участников, плейлиста, воспроизведения и загрузок. Оригиналы файлов плейлиста хранятся в закрытом хранилище Cloudflare; скачать их по URL с коротким сроком действия могут только участники комнаты. Файлы удаляются, когда администратор убирает их из плейлиста или оператор удаляет данные комнаты. MUSIXQUARE получает доступ к данным, анализирует или хранит их только для предоставления, работы и защиты сервиса.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Узнать больше</a><br><br><strong>Предупреждение об авторских правах</strong><br>Материалы, распространяемые через MUSIXQUARE, принадлежат их законным правообладателям. Функции совместного использования системного звука и файлов предназначены для личного использования. Пользователи несут ответственность за несанкционированное распространение или публичную передачу материалов, защищённых авторским правом. Совместный просмотр YouTube использует официальный способ воспроизведения; учёт просмотров и обработка прав осуществляются в соответствии с политикой сервиса и настройками правообладателей. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Узнать больше</a><br><br><strong>Ограничение ответственности</strong><br>MUSIXQUARE предоставляется бесплатно. Некоторые функции зависят от внешних сервисов, таких как YouTube или Cloudflare, поэтому при изменениях или сбоях в этих сервисах могут возникать временные ограничения. Синхронизация звука в реальном времени и качество удалённого общего доступа во многом зависят от стабильности сети, настроек браузера и производительности устройства. При отсутствии Wi-Fi-соединения может взиматься плата за мобильный интернет-трафик в соответствии с тарифами вашего оператора. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Узнать больше</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">О нас</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">История</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Дизайн</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Перевод</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ru;
@@ -1069,6 +1078,11 @@ export const pluralMessages = {
     one: '{{count}} неподдерживаемый файл не будет добавлен.',
     few: '{{count}} неподдерживаемых файла не будут добавлены.',
     many: '{{count}} неподдерживаемых файлов не будут добавлены.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'Загрузка {{count}} трека будет отменена.',
+    few: 'Загрузка {{count}} треков будет отменена.',
+    many: 'Загрузка {{count}} треков будет отменена.',
   },
   'pro.join_rate_limited': {
     one: 'Слишком много попыток войти в комнату\nПовторите попытку через {{count}} минуту',

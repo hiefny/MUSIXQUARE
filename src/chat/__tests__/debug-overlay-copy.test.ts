@@ -306,6 +306,25 @@ describe('/debug overlay COPY', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('leaves the caret out of an editor that did not have focus', async () => {
+    const editor = document.createElement('div');
+    editor.setAttribute('contenteditable', 'true');
+    editor.textContent = 'draft';
+    document.body.append(editor);
+    const button = await openSync();
+    installClipboard(undefined);
+    button.focus();
+    const selection = window.getSelection()!;
+    selection.collapse(editor.firstChild, 2);
+    // A browser focuses an editor when a range is put into it; jsdom does not.
+    const addRange = vi.spyOn(selection, 'addRange');
+
+    button.click();
+    expect(button.textContent).toBe('COPIED');
+    expect(document.activeElement).toBe(button);
+    expect(addRange).not.toHaveBeenCalled();
+  });
+
   it('copies with a hidden textarea at once when the Clipboard API is missing or throws', async () => {
     const button = await openSync();
     installClipboard(undefined);

@@ -308,7 +308,7 @@
           <li>
             <div class="lead">WebRTC: playback sync, chat and system audio</div>
             <div class="body">
-              Data channels carry playback control, playlist updates, chat and Nudge Sync data.
+              Data channels carry playback control, playlist updates and chat.
               System audio uses direct WebRTC or Cloudflare Realtime SFU according to room type,
               network classification, audience size and route health. ICE may select TURN for a
               direct media path. ICE candidates received before remote SDP are queued and applied
@@ -338,7 +338,7 @@
             <div class="lead">Eight-channel routing interface</div>
             <div class="body">
               The audio engine includes eight-channel routing primitives. The current interface
-              exposes Center, Left, Right and Subwoofer. The full FL, FR, Center, LFE, side and rear
+              exposes Center, Left, Right and Bass. The full FL, FR, Center, LFE, side and rear
               picker has not been scheduled.
             </div>
           </li>
@@ -377,8 +377,10 @@
           <li>
             <div class="lead">Spotify, Apple Music, Tidal and other DRM services</div>
             <div class="body">
-              DRM-protected audio cannot be captured or passed to Web Audio. Supporting these
-              services would require separate platform integrations and licensing agreements.
+              MUSIXQUARE cannot play these services inside the app or read their protected audio
+              directly. That would require separate platform integrations and licensing agreements.
+              A computer host can try System Audio Sharing, but whether protected audio can be heard
+              depends on the browser and the service.
             </div>
           </li>
         </ul>

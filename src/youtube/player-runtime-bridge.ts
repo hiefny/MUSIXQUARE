@@ -1,3 +1,6 @@
+import { isStandardHostYouTubeLocalStartPending } from './local-offset.ts';
+import { isYouTubeStartTimelineHeld } from './start-ownership.ts';
+
 export interface PendingAutoSyncOptions {
   isTrackTransition?: boolean;
   /** Fresh 0-second shared start; eligible for the zero-start barrier. */
@@ -13,15 +16,15 @@ export interface PendingAutoSyncOptions {
 interface YouTubePlayerRuntimeHooks {
   cancelPendingAutoSync(): void;
   consumePendingAutoSyncOnReady(): PendingAutoSyncOptions | null;
+  getPendingAutoSyncState(): 1 | 2 | null;
   isYouTubeAutoSyncPending(): boolean;
-  setPendingAutoSyncOnReady(active: boolean, options?: PendingAutoSyncOptions | null): void;
 }
 
 const unavailableHooks: YouTubePlayerRuntimeHooks = {
   cancelPendingAutoSync: () => undefined,
   consumePendingAutoSyncOnReady: () => null,
+  getPendingAutoSyncState: () => null,
   isYouTubeAutoSyncPending: () => false,
-  setPendingAutoSyncOnReady: () => undefined,
 };
 
 let runtimeHooks = unavailableHooks;
@@ -56,9 +59,18 @@ export function isYouTubeAutoSyncPending(): boolean {
   return runtimeHooks.isYouTubeAutoSyncPending();
 }
 
-export function setPendingAutoSyncOnReadyFromIframe(
-  active: boolean,
-  options: PendingAutoSyncOptions | null = null,
-): void {
-  runtimeHooks.setPendingAutoSyncOnReady(active, options);
+/** Whether the current video's load still owes the state stored for it. */
+export function isYouTubeLoadStatePending(): boolean {
+  return runtimeHooks.getPendingAutoSyncState() !== null;
+}
+
+/**
+ * Whether a Standard shared start is under way while this iframe is still
+ * silent: its video loads, the devices prepare together, or this speaker waits
+ * for its own offset. A press then means Pause, whatever the iframe reports.
+ */
+export function isYouTubeStartUnderWay(): boolean {
+  if (runtimeHooks.getPendingAutoSyncState() === 1) return true;
+  if (isStandardHostYouTubeLocalStartPending()) return true;
+  return isYouTubeStartTimelineHeld();
 }

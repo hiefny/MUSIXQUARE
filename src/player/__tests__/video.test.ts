@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, setManagedTimer } from '../../core/timers.ts';
@@ -310,6 +311,34 @@ describe('body class sink (playback.mode matrix)', () => {
       }
     });
   }
+
+  it.each([
+    ['youtube', 'youtube-settings-disabled-wrap', 'youtube-settings-note'],
+    ['system-audio', 'playlist-ui', 'system-audio-playlist-note'],
+  ] as const)('closes to the keyboard what %s mode cannot use', (mode, controlsId, noteId) => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div id="${noteId}" tabindex="-1"></div><div id="${controlsId}"><button></button></div>`,
+    );
+    setState('playback.mode', 'file');
+    const controls = document.getElementById(controlsId) as HTMLElement;
+    controls.querySelector('button')?.focus();
+    expect(controls.hasAttribute('inert')).toBe(false);
+
+    setState('playback.mode', mode);
+    expect(controls.hasAttribute('inert')).toBe(true);
+    expect(document.activeElement?.id).toBe(noteId);
+
+    for (const next of ['file', null, mode === 'youtube' ? 'system-audio' : 'youtube'] as const) {
+      setState('playback.mode', mode);
+      setState('playback.mode', next);
+      expect(controls.hasAttribute('inert')).toBe(false);
+    }
+    const markup = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+    expect(markup.getElementById(controlsId)).not.toBeNull();
+    expect(markup.getElementById(controlsId)?.querySelector(`#${noteId}`)).toBeNull();
+    expect(markup.getElementById(noteId)?.getAttribute('tabindex')).toBe('-1');
+  });
 
   it('keeps an existing YouTube iframe resident offscreen outside YouTube mode', () => {
     document.body.innerHTML =

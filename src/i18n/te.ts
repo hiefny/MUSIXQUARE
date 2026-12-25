@@ -18,7 +18,7 @@ const te: Record<I18nKey, string> = {
   'common.cancel': 'రద్దు చేయి',
   'common.delete': 'తొలగించు',
   'common.close': 'మూసివేయి',
-  'common.skip_to_content': 'విషయానికి వెళ్ళండి',
+  'common.skip_to_content': 'కంటెంట్‌కు వెళ్లు',
   'common.reset': 'రీసెట్ చేయి',
   'common.clear_input': 'ఇన్‌పుట్‌ను క్లియర్ చేయి',
   'common.refresh': 'రిఫ్రెష్ చేయి',
@@ -47,8 +47,8 @@ const te: Record<I18nKey, string> = {
   'common.on': 'ఆన్',
   'common.off': 'ఆఫ్',
 
-  'screensaver.back': 'MUSIXQUAREకి తిరిగి వెళ్లండి',
-  'screensaver.turn_on': 'స్క్రీన్‌సేవర్ ఆన్ చేయండి',
+  'screensaver.back': 'MUSIXQUAREకి తిరిగి వెళ్లు',
+  'screensaver.turn_on': 'స్క్రీన్‌సేవర్ ఆన్ చేయి',
   'screensaver.name': 'స్క్రీన్‌సేవర్',
 
   // ─── Account ─────────────────────────────────────────────────────
@@ -90,6 +90,7 @@ const te: Record<I18nKey, string> = {
   'common.previous': 'మునుపటి',
   'common.next_desc': 'తదుపరి',
   'common.volume_percent': 'వాల్యూమ్: {{val}}%',
+  'common.youtube_device_volume': 'YouTube వాల్యూమ్‌ను పరికరంలోని వాల్యూమ్ బటన్‌లతో సర్దుబాటు చేయండి',
   'common.muted': 'మ్యూట్ చేయబడింది',
   'common.original': 'అసలు',
   'common.left': 'ఎడమ',
@@ -115,6 +116,7 @@ const te: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ఏ మీడియా ప్లే కావడం లేదు',
   'player.select_file_hint': 'ఫైల్‌ను ఎంచుకోండి లేదా ప్లేలిస్ట్‌ను చూడండి',
+  'player.wait_for_media_hint': 'మీడియా మొదలయ్యాక సింక్‌లో ప్లే అవుతుంది',
   'player.visualizer': 'ఆడియో విజువలైజర్',
   'player.seek': 'ప్లేబ్యాక్ స్థానం',
   'player.seek_unavailable_system_audio': 'సిస్టమ్ ఆడియో షేర్ చేస్తున్నప్పుడు ప్లేబ్యాక్ స్థానాన్ని మార్చలేరు',
@@ -131,7 +133,7 @@ const te: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'ప్లేబ్యాక్ నియంత్రణ అనుమతి అవసరం',
   'player.media_management_required_tip': 'మీడియా నిర్వహణ అనుమతి అవసరం',
   'player.not_ready_tip': 'ఇంకా సిద్ధంగా లేదు',
-  'player.volume_locked_tip': 'గది అడ్మిన్‌లు మాత్రమే ఆడియో సెట్టింగ్‌లను మార్చగలరు',
+  'player.volume_locked_tip': 'ఈ పరికరాన్ని మాత్రమే మార్చడానికి సెట్టింగ్‌ల సింక్‌ను ఆఫ్ చేయండి',
   'player.playback_control_checking_tip': 'ప్లేబ్యాక్ నియంత్రణ అనుమతిని తనిఖీ చేస్తున్నాం',
   'player.media_management_checking_tip': 'మీడియా నిర్వహణ అనుమతిని తనిఖీ చేస్తున్నాం',
   'player.admin_permission_checking_tip': 'అడ్మిన్ అనుమతిని తనిఖీ చేస్తున్నాం',
@@ -193,7 +195,7 @@ const te: Record<I18nKey, string> = {
   'settings.ui_sounds': 'UI సౌండ్‌లు',
   'settings.sync_settings': 'సెట్టింగ్‌ల సింక్',
   'settings.sync_settings_desc': 'ఈ సెట్టింగ్ ఆన్‌లో ఉన్న పరికరాల వాల్యూమ్, ఆడియో ఎఫెక్ట్‌లు సింక్ అవుతాయి.',
-  'settings.audio_locked_desc': 'గది అడ్మిన్‌లు మాత్రమే ఆడియో సెట్టింగ్‌లను మార్చగలరు.',
+  'settings.audio_locked_desc': 'ఈ పరికరాన్ని మాత్రమే మార్చడానికి సెట్టింగ్‌ల సింక్‌ను ఆఫ్ చేయండి.',
   'settings.audio_lock_checking_desc': 'అడ్మిన్ అనుమతిని తనిఖీ చేస్తున్నాం.',
   'settings.virtual_effects_title': 'వర్చువల్ ఎఫెక్ట్‌లు',
   'settings.virtual_effects_desc':
@@ -257,6 +259,7 @@ const te: Record<I18nKey, string> = {
   'settings.default_01s': 'డిఫాల్ట్ 0.1s',
   'settings.default_20khz': 'డిఫాల్ట్ 20.0kHz',
   'settings.default_20hz': 'డిఫాల్ట్ 20Hz',
+  'settings.default_120hz': 'డిఫాల్ట్ 120Hz',
   'settings.default_5s': 'డిఫాల్ట్ 5.0s',
   'settings.invite_code': 'ఆహ్వాన కోడ్',
   'settings.leave_session': 'సెషన్ నుండి బయటకు వెళ్లు',
@@ -318,7 +321,7 @@ const te: Record<I18nKey, string> = {
   'connect.signaling_expired': 'గది కనెక్షన్ ముగిసింది',
   'connect.signaling_expired_detail':
     'ఈ గదికి మళ్లీ కనెక్ట్ అయ్యే సమయం ముగిసింది.\nప్రస్తుత ప్లేబ్యాక్ కొనసాగుతుంది. మళ్లీ చేరితే ప్రస్తుత సెషన్ నుండి మీరు డిస్‌కనెక్ట్ అవుతారు, ప్లేబ్యాక్ కూడా ఆగిపోతుంది.',
-  'connect.signaling_rejoin': 'మళ్లీ చేరండి',
+  'connect.signaling_rejoin': 'మళ్లీ చేరు',
   'connect.signaling_recovering': 'మళ్లీ కనెక్ట్ అవుతోంది…',
   'connect.signaling_failed': 'సర్వర్ కనెక్షన్ విఫలమైంది',
   'connect.signaling_recover_action': 'మళ్లీ కనెక్ట్ చేయి',
@@ -334,14 +337,14 @@ const te: Record<I18nKey, string> = {
   // ─── Setup ───────────────────────────────────────────────────────
   'setup.host_button': 'గదిని సృష్టించు',
   'setup.guest_button': 'గదిలో చేరు',
-  'setup.demo_button': 'టూర్ చూడండి',
+  'setup.demo_button': 'టూర్ చూడు',
   'demo.prompt_title': 'MUSIXQUAREను అనుభవించండి',
   'demo.prompt_message': 'స్వాగతం! మా ఫీచర్లను త్వరగా చూసేందుకు సిద్ధంగా ఉన్నారా?',
   'demo.prompt_cta': 'టూర్ ప్రారంభించు',
   'demo.prompt_later': 'తర్వాత',
   'demo.try_later_toast': 'సహాయం ట్యాబ్ నుండి ఎప్పుడైనా ప్రయత్నించవచ్చు',
   'demo.track_info': 'ట్రాక్ సమాచారం',
-  'demo.exit': 'డెమో నుండి బయటకు వెళ్లు',
+  'demo.exit': 'టూర్ నుండి బయటకు వెళ్లు',
   'demo.credit': 'డెమో ట్రాక్',
   'demo.role_title': 'ఈ పరికరం పాత్రను సెట్ చేయి',
   'demo.effects_title': 'ఎఫెక్ట్‌లను ప్రయత్నించు',
@@ -373,7 +376,7 @@ const te: Record<I18nKey, string> = {
   'setup.what_sound': 'ఈ పరికరం ఏమి ప్లే చేయాలి?',
   'setup.change_later': 'దీన్ని సెట్టింగ్‌లలో ఎప్పుడైనా మార్చవచ్చు.',
   'setup.welcome_title': 'స్వాగతం',
-  'setup.join_session_subtitle': 'మీరు {{code}} సెషన్‌లో చేరబోతున్నారు.',
+  'setup.join_session_subtitle': 'మీరు {{code}} గదిలో చేరబోతున్నారు.',
   'setup.select_role': 'ఒక పాత్రను ఎంచుకోండి',
   'setup.select_role_alt': 'ఒక పాత్రను ఎంచుకోండి',
   'setup.greeting': 'నమస్కారం!',
@@ -441,7 +444,7 @@ const te: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'సిస్టమ్ ఆడియో షేరింగ్ ప్రారంభమైంది. హోస్ట్, అతిథి పరికరాల మధ్య కొద్దిపాటి ఆలస్యం సాధారణం. ప్రతిధ్వనిని నివారించడానికి హోస్ట్ పరికరం వాల్యూమ్‌ను తగ్గించాలని సిఫార్సు చేస్తున్నాం.',
   'chat.system_audio_stopped_system_message':
-    'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది. ఈ పరికరం మళ్లీ స్పీకర్‌గా పనిచేయడానికి హోస్ట్ ఇప్పుడు వాల్యూమ్‌ను పెంచవచ్చు.',
+    'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది. హోస్ట్ పరికరం మళ్లీ స్పీకర్‌గా పనిచేయడానికి హోస్ట్ ఆ పరికరం వాల్యూమ్‌ను తిరిగి పెంచాలి.',
   'chat.remote_upload_limited_system_message':
     'ఫైల్ అప్‌లోడ్ పరిమితి చేరుకుంది\nరిమోట్‌గా చేరినవారు తర్వాత మళ్లీ ప్రయత్నించండి',
   'chat.remote_storage_quota_system_message':
@@ -451,7 +454,7 @@ const te: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'హోస్ట్ బ్యాక్‌గ్రౌండ్‌లో ఉన్నారు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_unresponsive_system_message': 'హోస్ట్ పరికరం స్పందించడం లేదు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_back_system_message': 'హోస్ట్ తిరిగి వచ్చారు',
-  'chat.pinned_close': 'నోటీస్‌ను తీసివేయి',
+  'chat.pinned_close': 'నోటీస్‌ను మూసివేయి',
   'chat.cmd_whisper_from': '{{name}} నుండి ప్రైవేట్ సందేశం',
   'chat.cmd_whisper_to': '{{name}}కు ప్రైవేట్ సందేశం',
   'chat.cmd_target_not_found': 'పరికరం కనబడలేదు: {{target}}',
@@ -488,7 +491,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_d_users': 'కనెక్ట్ అయిన వినియోగదారులను చూడు',
   'chat.cmd_d_bot': 'ప్లేలిస్ట్‌ను నిర్వహించమని AIని అడుగు',
   'chat.cmd_d_clear': 'చాట్ చరిత్రను క్లియర్ చేయి',
-  'chat.cmd_d_screensaver': 'స్క్రీన్‌సేవర్ తెరవండి',
+  'chat.cmd_d_screensaver': 'స్క్రీన్‌సేవర్ తెరువు',
   'chat.cmd_d_filter': 'అనుచిత పదాల ఫిల్టర్',
   'chat.cmd_d_freeze': 'చాట్‌ను నిలిపివేయి',
   'chat.cmd_d_slowmode': 'స్లో మోడ్',
@@ -573,8 +576,7 @@ const te: Record<I18nKey, string> = {
   'toast.copy_failed': 'కాపీ చేయడం సాధ్యపడలేదు',
   'toast.email_copied': 'ఈమెయిల్ చిరునామా కాపీ అయింది!',
   'toast.settings_sync_enabled': 'సెట్టింగ్‌ల సింక్ ఆన్‌లో ఉంది',
-  'toast.settings_sync_admin_required':
-    'సెట్టింగ్‌ల సింక్ ఆన్‌లో ఉంది\nగది అడ్మిన్‌లు మాత్రమే ఆడియో సెట్టింగ్‌లను మార్చగలరు',
+  'toast.settings_sync_admin_required': 'సెట్టింగ్‌ల సింక్ ఆన్‌లో ఉంది\nఈ పరికరానికి మాత్రమే, సెట్టింగ్‌లలో ఆఫ్ చేయండి',
   'toast.virtual_bass_on': 'వర్చువల్ బేస్ ఆన్‌లో ఉంది',
   'toast.virtual_bass_off': 'వర్చువల్ బేస్ ఆఫ్‌లో ఉంది',
   'toast.virtual_treble_on': 'వర్చువల్ ట్రెబుల్ ఆన్‌లో ఉంది',
@@ -598,7 +600,6 @@ const te: Record<I18nKey, string> = {
   'toast.no_tracks': 'ప్లే చేయడానికి ట్రాక్‌లు లేవు',
   'toast.add_media_to_play': 'మీడియాను జోడించండి',
   'toast.no_invite_code': 'ఇంకా ఆహ్వాన కోడ్ లేదు',
-  'toast.invite_code_settings': 'కనెక్ట్ ట్యాబ్ నుండి ఆహ్వాన లింక్‌ను షేర్ చేయండి',
   'toast.cant_select_file': 'ఫైల్‌ను ఎంచుకోలేరు',
   'toast.unsupported_files_excluded': 'మద్దతు లేని ఫైల్‌లు దాటవేయబడ్డాయి: {{count}}',
   'toast.no_supported_audio_files': 'జోడించడానికి మద్దతు ఉన్న ఆడియో ఫైల్‌లు లేవు',
@@ -701,6 +702,8 @@ const te: Record<I18nKey, string> = {
   'dialog.return_home_title': 'సెషన్ నుండి బయటకు వెళ్లు',
   'dialog.return_home_msg': 'ప్రారంభ స్క్రీన్‌కు తిరిగి వెళ్లాలా?',
   'dialog.return_home_detail': 'ప్రస్తుత సెషన్ నుండి మీరు డిస్‌కనెక్ట్ అవుతారు.',
+  'dialog.return_home_host_detail': 'మీరు నిష్క్రమిస్తే గది మూసివేయబడుతుంది, అందరూ డిస్‌కనెక్ట్ అవుతారు.',
+  'dialog.return_home_uploads': 'అప్‌లోడ్ అవుతున్న {{count}} ట్రాక్‌లు రద్దు చేయబడతాయి.',
   'dialog.leaving_session': 'సెషన్ నుండి వెళ్లిపోతోంది...',
   'dialog.refreshing_session': 'సెషన్ రిఫ్రెష్ అవుతోంది...',
   'dialog.background_resume_title': 'యాప్ కొద్దిసేపు బ్యాక్‌గ్రౌండ్‌కు వెళ్లింది',
@@ -709,6 +712,8 @@ const te: Record<I18nKey, string> = {
     'బ్యాక్‌గ్రౌండ్ నుండి తిరిగి వచ్చిన తర్వాత ఈ పరికరంలోని ఆడియో పునరుద్ధరించబడలేదు. MUSIXQUARE ఈ పరికరం సౌండ్‌ను మళ్లీ సింక్ చేస్తున్నప్పుడు మీ గది కనెక్ట్‌గానే ఉంటుంది.',
   'dialog.audio_recovery_action': 'ఆడియోను పునరుద్ధరించు',
   'dialog.background_resume_message': 'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే యాప్‌ను పూర్తిగా మూసి మళ్లీ తెరవండి.',
+  'dialog.background_resume_host_message':
+    'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే పాజ్ చేసి మళ్లీ ప్లే చేయండి.\nయాప్‌ను మూసివేస్తే గది మూసివేయబడుతుంది, అందరూ డిస్‌కనెక్ట్ అవుతారు.',
   'dialog.background_resume_sync_fallback_message':
     'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే యాప్‌ను పూర్తిగా మూసి మళ్లీ తెరవండి.',
   'dialog.got_it': 'అర్థమైంది',
@@ -725,7 +730,7 @@ const te: Record<I18nKey, string> = {
     'వేరే యాప్‌కు మారినా లేదా స్క్రీన్ ఆఫ్ అయినా YouTube ట్రాక్‌లు ఆగిపోవచ్చు లేదా సింక్ తప్పవచ్చు.',
   'dialog.sw_update_title': 'అప్‌డేట్',
   'dialog.sw_update_msg': 'కొత్త వెర్షన్ సిద్ధంగా ఉంది\nఅప్‌డేట్ చేయడానికి రిఫ్రెష్ చేయండి',
-  'dialog.sw_update_apply': 'వర్తింపజేయండి',
+  'dialog.sw_update_apply': 'వర్తింపజేయి',
   'dialog.sw_update_apply_msg': 'కొత్త వెర్షన్ సిద్ధంగా ఉంది.\nవర్తింపజేస్తే పేజీ మళ్లీ లోడ్ అవుతుంది.',
   'dialog.sw_update_room_host_msg': 'కొత్త వెర్షన్ సిద్ధంగా ఉంది.\nవర్తింపజేయడానికి గదిని మళ్లీ తెరవాలి.',
   'dialog.sw_update_room_guest_msg': 'కొత్త వెర్షన్ సిద్ధంగా ఉంది.\nవర్తింపజేయడానికి గదిలో మళ్లీ చేరాలి.',
@@ -746,9 +751,9 @@ const te: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'మీరు చాలాసార్లు తప్పు పాస్‌వర్డ్ నమోదు చేశారు\nకొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి',
   'dialog.session_lost_msg':
-    'యాప్ నిద్రలోకి వెళ్లింది లేదా కనెక్షన్ పోయింది, కాబట్టి ఇతర పరికరాలు ఇప్పటికే డిస్‌కనెక్ట్ అయ్యాయి. కొత్త సెషన్‌ను ప్రారంభించడానికి రీస్టార్ట్ చేయండి.',
+    'యాప్ నిద్రలోకి వెళ్లింది లేదా కనెక్షన్ పోయింది, కాబట్టి ఈ పరికరం ఇతర పరికరాల నుండి డిస్‌కనెక్ట్ అయింది. కొత్త సెషన్‌ను ప్రారంభించడానికి రీస్టార్ట్ చేయండి.',
   'dialog.session_lost_guest_msg':
-    'యాప్ నిద్రలోకి వెళ్లింది లేదా కనెక్షన్ పోయింది, కాబట్టి ఇతర పరికరాలు ఇప్పటికే డిస్‌కనెక్ట్ అయ్యాయి. ఈ గదిలో మళ్లీ చేరడానికి రీస్టార్ట్ చేయండి.',
+    'యాప్ నిద్రలోకి వెళ్లింది లేదా కనెక్షన్ పోయింది, కాబట్టి ఈ పరికరం ఇతర పరికరాల నుండి డిస్‌కనెక్ట్ అయింది. ఈ గదిలో మళ్లీ చేరడానికి రీస్టార్ట్ చేయండి.',
   'dialog.session_lost_btn': 'రీస్టార్ట్',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────
@@ -788,7 +793,6 @@ const te: Record<I18nKey, string> = {
   'pro.loading': 'PRO గది లోడ్ అవుతోంది...',
   'pro.reconnecting': 'మళ్లీ కనెక్ట్ అవుతోంది...',
   'pro.connecting_server': 'సర్వర్‌కు కనెక్ట్ అవుతోంది...',
-  'pro.resume_tap': 'ప్లేబ్యాక్‌ను కొనసాగించడానికి ట్యాప్ చేయండి',
   'pro.pin_title': 'గది పాస్‌వర్డ్‌ను నమోదు చేయి',
   'pro.pin_message': 'ఈ PRO గది 8 అంకెల పాస్‌వర్డ్‌ను నమోదు చేయండి.',
   'pro.pin_retry_message': 'ఆ పాస్‌వర్డ్ సరైనది కాదు',
@@ -813,6 +817,7 @@ const te: Record<I18nKey, string> = {
   'pro.device_removed_message': 'మీ ఖాతాకు సైన్ ఇన్ అయిన మరో పరికరం ఈ పరికరాన్ని గది నుండి డిస్‌కనెక్ట్ చేసింది.',
   'pro.owner_only': 'గది యజమాని మాత్రమే దీన్ని చేయగలరు',
   'pro.connect_failed': 'PRO గదికి కనెక్ట్ కాలేకపోయాం',
+  'pro.track_load_failed': 'ట్రాక్ లోడ్ కాలేదు',
   'pro.room_full': 'ఈ PRO గది నిండిపోయింది',
   'pro.room_full_detail':
     'యజమానితో కలిపి గరిష్ఠంగా 100 పరికరాలు ఉండవచ్చు\nయజమాని కోసం ఎల్లప్పుడూ ఒక స్థానం ప్రత్యేకంగా ఉంచబడుతుంది',
@@ -821,7 +826,7 @@ const te: Record<I18nKey, string> = {
   'pro.active_tab_title': 'మునుపటి కనెక్షన్ మిగిలి ఉంది',
   'pro.active_tab_message': 'ఇక్కడ కొనసాగితే మునుపటి కనెక్షన్ నిలిపివేయబడుతుంది.',
   'pro.active_tab_replaced': 'ఈ PRO గది ఇప్పటికే మరో ట్యాబ్‌లో తెరిచి ఉంది',
-  'pro.use_this_tab': 'ఇక్కడ కొనసాగించండి',
+  'pro.use_this_tab': 'ఇక్కడ కొనసాగించు',
   'pro.upload.retry_unavailable': 'ఈ అప్‌లోడ్‌ను ఇక పూర్తి చేయలేము. ఫైల్‌ను మళ్లీ ఎంచుకోండి.',
   'pro.upload.failed_retryable': 'అప్‌లోడ్‌ను పూర్తి చేయలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'pro.upload.empty_file': 'ఖాళీ ఫైల్‌ను అప్‌లోడ్ చేయలేరు.',
@@ -843,6 +848,7 @@ const te: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} అప్‌లోడ్‌ను రద్దు చేయి',
   'pro.upload.confirming_file': '{{name}} అప్‌లోడ్ పూర్తవుతోంది',
   'pro.downloading': 'ఫైల్ లోడ్ అవుతోంది...',
+  'pro.playlist_changing': 'ప్లేలిస్ట్ అప్‌డేట్ అవుతోంది...',
   'pro.quota_exceeded': 'ఈ PRO గది 1 GB స్టోరేజ్ పరిమితిని చేరుకుంది',
   'pro.file_too_large': 'ఈ ఫైల్ ఒక్కో ఫైల్‌కు ఉన్న 200 MB పరిమితి కంటే పెద్దది',
   'pro.room_state_limit': 'ఈ PRO గదిలో ప్రస్తుతం మరిన్ని మార్పులు చేయలేము\nకొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి',
@@ -902,7 +908,7 @@ const te: Record<I18nKey, string> = {
   'system_audio.started': 'సిస్టమ్ ఆడియోలో కొద్దిగా ఆలస్యం ఉండవచ్చు\nవీలైతే సోర్స్ వాల్యూమ్‌ను తగ్గించండి',
   'system_audio.stopped': 'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది\nప్లేలిస్ట్ మళ్లీ ప్రారంభమవుతోంది',
   'system_audio.host_channel_locked': 'సిస్టమ్ ఆడియో షేరింగ్ సమయంలో పాత్రలను మార్చలేరు',
-  'system_audio.effects_guest_only': 'సిస్టమ్ ఆడియో యాక్టివ్‌గా ఉంది\nసౌండ్ ఎఫెక్ట్‌లు అతిథి పరికరాలకు మాత్రమే వర్తిస్తాయి',
+  'system_audio.effects_guest_only': 'సిస్టమ్ ఆడియో యాక్టివ్‌గా ఉంది\nఆడియో ఎఫెక్ట్‌లు అతిథి పరికరాలకు మాత్రమే వర్తిస్తాయి',
   'system_audio.desktop_only':
     'Chromium ఆధారిత బ్రౌజర్‌ను (Chrome, Edge మొదలైనవి) ఉపయోగించే కంప్యూటర్లలో మాత్రమే అందుబాటులో ఉంటుంది',
   'system_audio.receive_failed': 'సిస్టమ్ ఆడియోను స్వీకరించలేకపోయాం\nషేరింగ్‌ను మళ్లీ ప్రారంభించమని హోస్ట్‌ను అడగండి',
@@ -962,6 +968,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'మద్దతు లేని {{count}} ఫైల్ జోడించబడదు.',
   },
+  'dialog.return_home_uploads': { one: 'అప్‌లోడ్ అవుతున్న {{count}} ట్రాక్ రద్దు చేయబడుతుంది.' },
   'pro.join_rate_limited': {
     one: 'చేరడానికి చాలా ఎక్కువ ప్రయత్నాలు జరిగాయి\n{{count}} నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి',
   },

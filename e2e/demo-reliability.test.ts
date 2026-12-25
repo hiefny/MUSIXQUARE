@@ -431,7 +431,7 @@ for (const { place, listed } of [
       if (listed.length > 0) await switchToFilledPlaylist(host);
       await giveGuestControl(host, guest);
       const play = host.locator('#play-btn');
-      await expect(play).toHaveAttribute('aria-disabled', 'true');
+      await expect(play).toHaveAttribute('aria-disabled', String(listed.length === 0));
       expect(await readState(host, 'playlist.items')).toMatchObject(
         listed.map((name) => ({ name })),
       );

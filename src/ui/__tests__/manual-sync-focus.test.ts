@@ -83,6 +83,30 @@ describe('manual sync initial editor selection', () => {
     await settled;
   });
 
+  it.each(['the end of its fade', 'opening it again'])(
+    'keeps the panel where the open keyboard put it until %s',
+    (release) => {
+      const root = document.documentElement;
+      const overlay = document.getElementById('manual-sync-overlay')!;
+      const style = document.createElement('style');
+      style.textContent = '.keyboard-open #manual-sync-overlay { padding-bottom: 344px; }';
+      document.body.appendChild(style);
+      overlay.style.transitionProperty = 'opacity';
+      overlay.style.transitionDuration = '0.22s';
+      openDemoSyncRuntime();
+      root.classList.add('keyboard-open');
+
+      closeManualSyncOverlayRuntime();
+      root.classList.remove('keyboard-open');
+
+      expect(getComputedStyle(overlay).paddingBottom).toBe('344px');
+      if (release === 'opening it again') openDemoSyncRuntime();
+      else vi.advanceTimersByTime(320);
+      expect(overlay.style.paddingTop).toBe('');
+      expect(overlay.style.paddingBottom).toBe('');
+    },
+  );
+
   it.each([
     [0, '0'],
     [0.237, '+237'],
@@ -168,6 +192,12 @@ describe('manual sync initial editor selection', () => {
       }
     },
   );
+
+  it('refuses text styles in the offset field', () => {
+    openDemoSyncRuntime();
+    const bold = new InputEvent('beforeinput', { inputType: 'formatBold', cancelable: true });
+    expect(editor().dispatchEvent(bold)).toBe(false);
+  });
 
   it('takes no native undo or redo, so a redrawn value is never merged with a removed one', () => {
     setState('sync.localOffset', 0.12);

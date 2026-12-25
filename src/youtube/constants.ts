@@ -39,7 +39,7 @@ export const HEARTBEAT_INTERVAL_MS = 3000;
  *  (manual syncs, future additions) emit the event rapidly. */
 export const BROADCAST_SYNC_MIN_INTERVAL_MS = 500;
 
-/** UI poll interval (updateYouTubeUI — seekbar, title, crash detection).
+/** UI poll interval (updateYouTubeUI — seekbar, title).
  *  A hidden, idle player drops to iframe.ts's UI_LOOP_IDLE_INTERVAL_MS. */
 export const UI_LOOP_INTERVAL_MS = 500;
 
@@ -134,13 +134,15 @@ export const RENDEZVOUS_DRIFT_SUPPRESS_MS = 2000;
  *  cancellation; only the spacing is shared (registry RO-05). */
 export const LOCAL_OUTPUT_REALIGN_RETRY_MS = [250, 750, 1_500, 3_000, 5_000] as const;
 
-/** On iPhone and iPad, a Standard guest's unowned iframe PAUSE processed this
- *  soon after the page shows again, before the participant touched the iframe,
- *  is taken for the browser's stop of the hidden iframe. Like a stop processed
- *  while hidden, it ends no re-align chain, and the background-return chain
- *  aligns after it (registry RO-05). The value assumes WebKit delivers that
- *  PAUSED within a second of the return; no device measurement backs it yet
- *  (2026-11-03). */
+/** On iPhone and iPad, and on Android for a participant with playback control,
+ *  an unowned iframe PAUSE processed this soon after the page shows again,
+ *  before the participant touched the iframe, is taken for the browser's stop of
+ *  the hidden iframe. Like a stop processed while hidden, it ends no re-align
+ *  chain, and the background-return chain, or a PRO room's own reconciliation,
+ *  aligns after it (registry RO-05). A controller's native PLAY this soon after
+ *  a return whose iframe Android had stopped is the browser's too. The value
+ *  assumes the browser delivers that state within a second of the return; no
+ *  device measurement backs it yet (2026-11-03). */
 export const BACKGROUND_STOP_RETURN_GRACE_MS = 1_000;
 
 /** Delay before the single follow-up rendezvous after a buffer-gate fallback.
@@ -267,6 +269,18 @@ export const PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS = 10_000;
  */
 export const YOUTUBE_FRESH_START_MAX_SEC = 0.12;
 
+/**
+ * An iframe at most this far behind a broadcast's live head plays "now": the
+ * usual delay of a live stream, and the difference between two devices' heads.
+ */
+export const YOUTUBE_LIVE_HEAD_TOLERANCE_SEC = 30;
+
+/**
+ * A fresh start that has to seek to a live goes this far behind the head, so a
+ * device whose own head is a few seconds earlier can reach it too.
+ */
+export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 5;
+
 // ─── Latency EMA Calibration ─────────────────────────────────────────
 // Self-calibration of the guest's playVideo → audible-start latency using
 // drift measurements from successful rendezvous.
@@ -324,9 +338,9 @@ export const YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS = 1500;
  *  won't false-trigger. Ads are PLAYING-state so they never reach here. */
 export const UNAVAILABLE_STUCK_THRESHOLD_MS = 18000;
 
-// The crash-detection window and the hidden idle UI cadence are module-private
-// in iframe.ts, beside the loop that uses them, and the title-crawl waits in
-// search.ts: an export here costs the eager bundle even once it is inlined.
+// The hidden idle UI cadence is module-private in iframe.ts, beside the loop
+// that uses it, and the title-crawl waits in search.ts: an export here costs
+// the eager bundle even once it is inlined.
 
 /** YouTube API script load timeout — guards against infinite "loading..." UI. */
 export const SCRIPT_LOAD_TIMEOUT_MS = 15000;

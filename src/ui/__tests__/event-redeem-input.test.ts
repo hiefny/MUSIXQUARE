@@ -16,6 +16,28 @@ function ruleDeclarations(selector: string): Record<string, string> {
   );
 }
 
+describe('event page text', () => {
+  it('marks a focused field with its border alone, and with a ring in forced colors', () => {
+    expect(ruleDeclarations('.text-input:focus')['border-color']).toBe('var(--primary)');
+    // Forced colors repaint a transparent outline; `none` would leave no mark.
+    expect(ruleDeclarations('.text-input:focus-visible')).toEqual({
+      'outline-color': 'transparent',
+    });
+  });
+
+  it('gives a long event name two lines instead of cutting it at the edge', () => {
+    const name = ruleDeclarations('.event-name');
+    expect(name['white-space']).toBeUndefined();
+    expect(name).toMatchObject({
+      display: '-webkit-box',
+      overflow: 'hidden',
+      'overflow-wrap': 'anywhere',
+      '-webkit-line-clamp': '2',
+      '-webkit-box-orient': 'vertical',
+    });
+  });
+});
+
 describe('event redeem code field', () => {
   // Owner report (2026-10-20): the hint sat low in Chromium, which places the
   // placeholder on the typed text's baseline. The empty field uses the hint's size.
@@ -26,6 +48,35 @@ describe('event redeem code field', () => {
     for (const property of ['font-size', 'font-weight', 'letter-spacing']) {
       expect(empty[property], property).toBe(hint[property]);
     }
-    expect(ruleDeclarations('.redeem-input')['font-size']).toBe('clamp(17px, 5.2vw, 21px)');
+  });
+
+  it('keeps the whole example code in view on a narrow phone', () => {
+    const size = ruleDeclarations('.redeem-input::placeholder')['font-size']!.replace(/\s+/gu, ' ');
+    const [, reserved, hintWidth] = size.match(
+      /^min\( 15px, calc\(\(min\(100vw, 520px\) - var\(--safe-left\) - var\(--safe-right\) - (\d+)px\) \/ ([\d.]+)\) \)$/u,
+    )!;
+    // The example is 19.26em of Inter Semibold wide at these sizes, spacing included.
+    expect(Number(hintWidth)).toBeGreaterThan(19.26);
+    const [, side] = ruleDeclarations('.text-input')['padding']!.split(' ').map(Number.parseFloat);
+    const stepPadding = 2 * 28;
+    const border = 2 * 2;
+    expect(Number(reserved)).toBe(stepPadding + border + 2 * side!);
+  });
+
+  it('keeps a whole typed code in view beside the clear button', () => {
+    const typed = ruleDeclarations('.redeem-input');
+    const size = typed['font-size']!.replace(/\s+/gu, ' ');
+    const [, reserved, codeWidth] = size.match(
+      /^clamp\( 11px, calc\(\(min\(100vw, 520px\) - var\(--safe-left\) - var\(--safe-right\) - (\d+)px\) \/ ([\d.]+)\), 21px \)$/u,
+    )!;
+    // 27 characters of Inter Bold with tabular digits: 99 of 100 codes are at
+    // most 19.35em wide. Letter spacing would come on top of that.
+    expect(Number(codeWidth)).toBeGreaterThanOrEqual(19.35);
+    expect(typed['letter-spacing']).toBe('0');
+    const padding = ruleDeclarations('.redeem-input.clearable-editor-active')['padding-inline'];
+    const [start, end] = padding!.match(/\d+(?=px)/gu)!.map(Number);
+    const stepPadding = 2 * 28;
+    const border = 2 * 2;
+    expect(Number(reserved)).toBe(stepPadding + border + start! + end!);
   });
 });

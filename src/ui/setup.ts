@@ -18,6 +18,7 @@ import {
 import { isOfflineSignalingSetupFailure } from '../network/setup-offline-failure.ts';
 import { isHandledByForcedAppUpdate } from '../core/app-build.ts';
 import { synchronizeCurrentLocalizedAppHead, t } from '../i18n/index.ts';
+import { updateRoomUrlMetadata } from '../i18n/localized-app-document.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
 import { cancelCapabilityChallenge } from '../core/capability.ts';
@@ -42,8 +43,13 @@ import {
 } from './setup-guest.ts';
 import { animateTransition, runWithoutViewTransitions } from './dom.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
-import { returnToRoomStart } from '../core/navigation.ts';
-import { RECONNECT_TARGET_KEY } from '../core/navigation-contract.ts';
+import {
+  forgetJoinedRoom,
+  readJoinedRoom,
+  rememberJoinedRoom,
+  returnToRoomStart,
+} from '../core/navigation.ts';
+import { DEVICE_SETTINGS_RETURN_KEY, RECONNECT_TARGET_KEY } from '../core/navigation-contract.ts';
 import { cancelPendingSessionSetup } from '../network/peer.ts';
 import { keepLinkCloseForNextPage, reportPreviousPageClose } from '../network/last-link-close.ts';
 import {
@@ -73,12 +79,23 @@ import {
   setPendingAutoJoinCode,
 } from './setup-shared.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
+import { initReturningDeviceSettings } from './returning-device-settings.ts';
 import { scheduleStandardRoomPrerequisiteWarmup } from '../network/standard-room-prerequisites.ts';
 import type { StandardRoomPinKickReason } from '../types/index.ts';
 import { bindOnboardingDebugGesture } from './onboarding-debug-gesture.ts';
 import { initOnboardingDiagnostics, openOnboardingDiagnostics } from './onboarding-diagnostics.ts';
 
 let _standardRoomPinRemovalNoticeOpen = false;
+
+/**
+ * This guest left its room for good and a dialog waits for an answer. Silence
+ * every source first, since the host can no longer pause it, and invalidate
+ * pending file loads so a late decode cannot restart it.
+ */
+function silenceMediaAfterRoomLoss(): void {
+  bus.emit('system-audio:force-stop');
+  bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
+}
 
 /**
  * A Standard-room host changed the PIN and chose "Everyone rejoins". The kick
@@ -90,6 +107,9 @@ function showStandardRoomPinRemovalNotice(
   reason: StandardRoomPinKickReason,
   roomCode: string,
 ): void {
+  // Also for the second report: until the kick frame arrives, the host can
+  // still have started media after the socket close stopped it.
+  silenceMediaAfterRoomLoss();
   if (_standardRoomPinRemovalNoticeOpen) return;
   _standardRoomPinRemovalNoticeOpen = true;
   const enabled = reason === 'room-pin-enabled';
@@ -436,6 +456,7 @@ export function initSetup(): void {
     setupSetGuestJoinError(null);
     try {
       sessionStorage.removeItem(RECONNECT_TARGET_KEY);
+      sessionStorage.removeItem(DEVICE_SETTINGS_RETURN_KEY);
     } catch {
       /* noop */
     }
@@ -449,16 +470,26 @@ export function initSetup(): void {
     // code that gets composed into the share URL in connect.ts.
     if (joinCode && /^\d{6}$/.test(joinCode)) setState('network.sessionCode', joinCode);
     const isProRoom = isProRoomCode(joinCode);
+    // The address names a PRO room; a Standard one is kept in this tab instead.
+    if (isProRoom) forgetJoinedRoom();
+    else rememberJoinedRoom(joinCode);
 
     updateRoleBadge();
     hideSetupOverlay();
-    // Clear pending join code & clean URL — connection succeeded
+    // Clear pending join code & clean URL — connection succeeded. A PRO room
+    // stays, so its address names it however it was entered: a reload or a
+    // bookmark then opens it again.
     setPendingAutoJoinCode(null);
     try {
-      if (!isProRoom && /^\/\d{6}\/?$/.test(window.location.pathname)) {
-        window.history.replaceState(window.history.state, '', '/' + window.location.hash);
-        synchronizeCurrentLocalizedAppHead();
+      if (/^\/\d{6}\/?$/.test(window.location.pathname) !== isProRoom) {
+        window.history.replaceState(
+          window.history.state,
+          '',
+          isProRoom ? `/${joinCode}` : '/' + window.location.hash,
+        );
+        if (!isProRoom) synchronizeCurrentLocalizedAppHead();
       }
+      if (isProRoom) updateRoomUrlMetadata(joinCode);
     } catch {
       /* noop */
     }
@@ -598,10 +629,13 @@ export function initSetup(): void {
       // Context-aware: if this is a post-reconnect attempt (flag set by the
       // dialog handler before the hard-reset reload), the user clicked
       // Reconnect — not "I typed a code". Telling them to "double-check the
-      // code" misleads. Show "host left" instead.
-      let isReconnectAttempt = false;
+      // code" misleads. Show "host left" instead. The same goes for the room
+      // a reload returned to, which has ended: forget it.
+      const joinedRoom = getState('setup.sessionStarted') ? '' : readJoinedRoom();
+      let isReconnectAttempt = joinedRoom !== '' && joinedRoom === getState('network.lastJoinCode');
+      if (isReconnectAttempt) forgetJoinedRoom();
       try {
-        isReconnectAttempt = !!sessionStorage.getItem(RECONNECT_TARGET_KEY);
+        isReconnectAttempt ||= !!sessionStorage.getItem(RECONNECT_TARGET_KEY);
         sessionStorage.removeItem(RECONNECT_TARGET_KEY);
       } catch {
         /* noop */
@@ -634,10 +668,8 @@ export function initSetup(): void {
       else bus.emit('setup:guest-join-failure', { error: err, userMessage: setupMsg, invalidCode });
     } else if (msg === 'HOST_DISCONNECTED' || msg === 'HOST_CONNECTION_ERROR') {
       // This is terminal connection loss, after recoverable PRO interruptions
-      // have returned above. Silence every source before showing the dialog,
-      // and invalidate pending file loads so a late decode cannot restart it.
-      bus.emit('system-audio:force-stop');
-      bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
+      // have returned above.
+      silenceMediaAfterRoomLoss();
       // Post-connection disconnect: show dialog + re-enable join
       showDialog({
         title: t('network.disconnected'),
@@ -674,6 +706,7 @@ export function initSetup(): void {
               log.info(`[Setup] Hard-reset reconnect → /${lastCode}`);
             }
           } else {
+            forgetJoinedRoom();
             keepLinkCloseForNextPage();
             scheduleDocumentReload(t('dialog.leaving_session'));
           }
@@ -705,6 +738,7 @@ export function initSetup(): void {
 
   // Kicked from session (guest removed from host device list)
   bus.on('network:kicked-from-session', () => {
+    forgetJoinedRoom();
     showToast(t('toast.host_ended_connection'));
     keepLinkCloseForNextPage();
     scheduleDocumentReload(t('dialog.leaving_session'));
@@ -718,6 +752,8 @@ export function initSetup(): void {
       showStandardRoomPinRemovalNotice(reason, getState('network.lastJoinCode'));
       return;
     }
+    forgetJoinedRoom();
+    silenceMediaAfterRoomLoss();
     showDialog({
       title: t('connect.kicked_title'),
       message: t('connect.kicked_message'),
@@ -729,19 +765,23 @@ export function initSetup(): void {
       });
   });
 
+  // The room this page opens: its /CODE path (e.g. musixquare.com/123456), else
+  // the Standard room this tab was in before a reload (the login return path is
+  // already restored).
+  const startCode = window.location.pathname.match(/^\/(\d{6})\/?$/)?.[1] ?? readJoinedRoom();
+
+  // This device's settings from the previous page, if it was in the same room.
+  initReturningDeviceSettings(startCode);
+
   // The guest's last close before its disconnect reload, once (P4-D5 B).
   reportPreviousPageClose();
 
-  // Check for /CODE path (e.g. musixquare.com/123456)
   try {
-    const pathMatch = window.location.pathname.match(/^\/(\d{6})\/?$/);
-    const joinCode = pathMatch?.[1] || '';
+    if (startCode) {
+      log.info(`[Setup] Auto-join code detected: ${startCode}`);
+      setPendingAutoJoinCode(startCode);
 
-    if (joinCode && /^\d{6}$/.test(joinCode)) {
-      log.info(`[Setup] Auto-join code detected: ${joinCode}`);
-      setPendingAutoJoinCode(joinCode);
-
-      // Direct invite URLs bypass initSetupOverlay(), so hide the app surface
+      // A room's Start screen bypasses initSetupOverlay(), so hide the app surface
       // immediately instead of letting the 200ms auto-join delay flash it.
       _applyEntranceClasses();
 

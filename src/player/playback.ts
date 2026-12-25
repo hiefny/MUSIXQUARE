@@ -33,7 +33,7 @@ import {
 import { registerHandlers, verifyOperator } from '../network/protocol.ts';
 import { clearGuestFilePause, rememberGuestFilePause } from './guest-file-pause.ts';
 import { beginFileRequest, sendFileRequest } from '../network/file-request-authority.ts';
-import type { DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
+import type { AnyProtocolMsg, DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import {
   isGuestR2FileDelivery,
   markLateLocalPeerForR2,
@@ -99,6 +99,7 @@ import {
 import { hasSystemAudioDeviceCapacity } from '../audio/system-audio-policy.ts';
 import { createSystemAudioStartFrame } from '../network/system-audio-start.ts';
 import { getYouTubePlayer } from '../youtube/_state.ts';
+import { deferPastStandardHostManualOffset } from '../youtube/standard-host-manual-offset-gate.ts';
 import { loadPlaylistModule } from './playlist-loader.ts';
 import { isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
 import { captureGuestFilePlayTiming, resolveFilePlayTiming } from './file-play-timing.ts';
@@ -711,6 +712,31 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   transition({ type: 'PAUSE', time, queueItemId: incomingQueueItemId, endOfPlaylist });
 }
 
+/** The room's running file for one device, which joins it without moving the others. */
+function createRunningFilePlay(queueItemId: QueueItemId): AnyProtocolMsg {
+  const item = getQueueItemById(queueItemId);
+  // Running late joins need no future anchor. During a shared start,
+  // retain it so a joining guest cannot begin before the coordinator.
+  const hostStartAt = getStandardHostPendingFileStartAt();
+  return {
+    type: MSG.PLAY,
+    time: getTrackPosition(),
+    queueItemId,
+    name: getState('files.current')?.name || item?.name || item?.file?.name || null,
+    ...(hostStartAt === undefined ? {} : { hostStartAt }),
+  };
+}
+
+/** An operator's Play that must load its row first. */
+function loadRowForOperatorPlay(queueItemId: QueueItemId): void {
+  void loadPlaylistModule()
+    .then((mod) => mod.playTrack(queueItemId, undefined, { explicitPlaybackIntent: true }))
+    .catch((error) => {
+      log.warn('[Playback] Failed to load the playlist for an operator play request:', error);
+      showToast(t('error.network_generic'));
+    });
+}
+
 async function handleRequestPlay(
   data: Record<string, unknown>,
   conn: DataConnection,
@@ -740,12 +766,7 @@ async function handleRequestPlay(
       log.debug('[Playback] Ignoring stale REQUEST_PLAY');
       return;
     }
-    void loadPlaylistModule()
-      .then((mod) => mod.playTrack(firstQueueItemId, undefined, { explicitPlaybackIntent: true }))
-      .catch((error) => {
-        log.warn('[Playback] Failed to load the playlist for an operator play request:', error);
-        showToast(t('error.network_generic'));
-      });
+    loadRowForOperatorPlay(firstQueueItemId);
     return;
   }
   if (data.queueItemId !== currentQueueItemId) {
@@ -771,7 +792,21 @@ async function handleRequestPlay(
     !currentResident ||
     currentResident.queueItemId !== currentQueueItemId
   ) {
-    log.debug('[Playback] Ignoring REQUEST_PLAY without the selected resident file');
+    // Like the host's own Play: a file this host no longer holds is loaded again.
+    if (
+      getQueueItemById(currentQueueItemId)?.type === 'file' &&
+      !isSystemAudioOwner() &&
+      !getState('demo.active')
+    ) {
+      loadRowForOperatorPlay(currentQueueItemId);
+    }
+    return;
+  }
+
+  // The room already plays this file: keep its position and bring in only the
+  // device that asked, whose own position is where it stopped.
+  if (isPlaybackPlayingFile()) {
+    safeSend(conn, createRunningFilePlay(currentQueueItemId));
     return;
   }
 
@@ -839,6 +874,11 @@ async function handleRequestSeek(
 
   // YouTube seek
   if (isYouTubeOwner()) {
+    // A kept request asks for the operator's permission again when it runs.
+    const seekAgain = (): void => {
+      handleRequestSeek(data, conn).catch((e) => log.warn('[Playback] Kept seek failed:', e));
+    };
+    if (deferPastStandardHostManualOffset(seekAgain)) return;
     bus.emit('youtube:seek-to', time);
     return;
   }
@@ -1221,17 +1261,7 @@ export function initPlayback(): void {
         currentItem &&
         currentResident?.queueItemId === currentQueueItemId
       ) {
-        const itemName = currentResident.name || currentItem.name || currentItem.file?.name || null;
-        // Running late joins need no future anchor. During a shared start,
-        // retain it so a joining guest cannot begin before the coordinator.
-        const hostStartAt = getStandardHostPendingFileStartAt();
-        conn.send({
-          type: MSG.PLAY,
-          time: nowPos,
-          queueItemId: currentQueueItemId,
-          name: itemName,
-          ...(hostStartAt === undefined ? {} : { hostStartAt }),
-        });
+        conn.send(createRunningFilePlay(currentQueueItemId));
       } else if (isFilePlaying) {
         log.warn('[Playback] Bootstrap PLAY skipped: selected queue identity is unavailable');
       } else if (!isYouTubeActive) {

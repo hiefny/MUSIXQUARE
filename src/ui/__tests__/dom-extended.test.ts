@@ -9,6 +9,7 @@ import {
   escapeAttr,
   copyTextToClipboard,
   copyTextToClipboardWithoutFocus,
+  refuseTextFormatting,
   animateTransition,
   runWithoutViewTransitions,
   updateOverlayOpenClass,
@@ -70,6 +71,17 @@ describe('escapeHtml', () => {
 describe('escapeAttr', () => {
   it('is the same function as escapeHtml', () => {
     expect(escapeAttr).toBe(escapeHtml);
+  });
+});
+
+describe('refuseTextFormatting', () => {
+  it('refuses text styles and leaves typing, undo and the writing direction alone', () => {
+    const field = document.createElement('div');
+    refuseTextFormatting(field);
+    const refused = (inputType: string): boolean =>
+      !field.dispatchEvent(new InputEvent('beforeinput', { inputType, cancelable: true }));
+    expect(['formatBold', 'formatItalic', 'formatUnderline'].every(refused)).toBe(true);
+    expect(['insertText', 'historyUndo', 'formatSetBlockTextDirection'].some(refused)).toBe(false);
   });
 });
 
@@ -314,6 +326,22 @@ describe('copyTextToClipboard', () => {
     await expect(copyTextToClipboard('preserve ui')).resolves.toBe(true);
 
     expect(document.activeElement).toBe(button);
+  });
+
+  it('leaves the caret out of an editor the pressed button had taken focus from', async () => {
+    document.body.innerHTML =
+      '<div id="editor" contenteditable="true">abcdef</div><button id="copy">copy</button>';
+    const button = document.getElementById('copy')!;
+    button.focus();
+    // The caret stays behind in the editor, as after a press in a browser.
+    window.getSelection()!.collapse(document.getElementById('editor')!.firstChild, 2);
+    installExecCommand(vi.fn(() => true));
+    // A browser focuses an editor when a range is put into it; jsdom does not.
+    const addRange = vi.spyOn(window.getSelection()!, 'addRange');
+
+    await expect(copyTextToClipboard('123456')).resolves.toBe(true);
+    expect(document.activeElement).toBe(button);
+    expect(addRange).not.toHaveBeenCalled();
   });
 
   it('preserves a contenteditable caret selection', async () => {

@@ -40,6 +40,7 @@ import {
 import { setControlUnavailable } from './control-hint.ts';
 import { syncAppThemeChrome, syncDemoThemeChrome } from './theme-chrome.ts';
 import { initCustomScrollbar } from './custom-scrollbar.ts';
+import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import {
   animateTransition,
   finishOverlayExit,
@@ -186,6 +187,16 @@ function _updateHostCtrlLockUI(): void {
       });
     }
   });
+  // A locked device follows the room, so nothing holds its Advanced panels open.
+  if (!locked) return;
+  if (_reverbAdvancedOpened) {
+    _reverbAdvancedOpened = false;
+    syncReverbPresetFromCurrentSliders();
+  }
+  if (_eqAdvancedOpened) {
+    _eqAdvancedOpened = false;
+    syncEqPresetFromCurrentSliders();
+  }
 }
 
 /** Each band slider is named by the equalizer and its frequency (data-eq-freq). */
@@ -369,6 +380,14 @@ function blockLocalSystemAudioRoleChange(): boolean {
 
 // ─── Value Display Helpers ────────────────────────────────────────
 
+const REVERB_SLIDER_IDS: Readonly<Record<string, string>> = {
+  mix: 'reverb-slider',
+  decay: 'reverb-decay-slider',
+  predelay: 'reverb-predelay-slider',
+  lowcut: 'reverb-lowcut-slider',
+  highcut: 'reverb-highcut-slider',
+};
+
 function _setDisp(id: string, text: string): void {
   const el = getUiElement(id);
   if (el) el.innerText = text;
@@ -379,40 +398,70 @@ function setRangeValue(slider: HTMLInputElement, value: number | string): void {
   syncRangeProgress(slider);
 }
 
-function setRangeValueById(id: string, value: number | string): HTMLInputElement | null {
+/** Returns whether the slider now shows another value; its step rounds what it takes. */
+function setRangeValueById(id: string, value: number | string): boolean {
   const slider = getUiElement(id) as HTMLInputElement | null;
-  if (slider) setRangeValue(slider, value);
-  return slider;
+  if (!slider) return false;
+  const shown = slider.value;
+  setRangeValue(slider, value);
+  return slider.value !== shown;
+}
+
+/**
+ * Write a value the way the default beside the slider is written: that text
+ * carries the language's decimal mark, unit, spacing and percent sign side.
+ */
+function formatLikeDefault(key: I18nKey, value: string): string {
+  const hint = t(key);
+  const number = /\d+(?:([.,])\d+)?/.exec(hint);
+  if (!number) return value;
+  const sign = hint[number.index - 1] === '%' ? '%' : '';
+  const unit = hint.slice(number.index + number[0].length);
+  return sign + value.replace('.', number[1] ?? '.') + unit;
+}
+
+function formatFrequency(hz: number): string {
+  return hz >= 1000
+    ? formatLikeDefault('settings.default_20khz', (hz / 1000).toFixed(1))
+    : formatLikeDefault('settings.default_20hz', String(Math.round(hz)));
 }
 
 function formatReverbValDisp(param: string, v: number): void {
   switch (param) {
     case 'mix':
-      _setDisp('val-reverb', v + '%');
+      // The room keeps the mix as a fraction, so it comes back as 28.000000000000004.
+      _setDisp('val-reverb', formatLikeDefault('settings.default_0pct', String(Math.round(v))));
       break;
     case 'decay':
-      _setDisp('val-rvb-decay', parseFloat(v.toFixed(1)) + 's');
+      _setDisp('val-rvb-decay', formatLikeDefault('settings.default_5s', v.toFixed(1)));
       break;
     case 'predelay':
-      _setDisp('val-rvb-predelay', parseFloat(v.toFixed(2)) + 's');
+      _setDisp(
+        'val-rvb-predelay',
+        formatLikeDefault('settings.default_01s', String(parseFloat(v.toFixed(2)))),
+      );
       break;
     case 'lowcut': {
       const lFreq = REVERB_LOWCUT_BASE * Math.pow(REVERB_LOWCUT_FACTOR, v / 100);
-      _setDisp(
-        'val-rvb-lowcut',
-        lFreq >= 1000 ? (lFreq / 1000).toFixed(1) + 'kHz' : Math.round(lFreq) + 'Hz',
-      );
+      _setDisp('val-rvb-lowcut', formatFrequency(lFreq));
       break;
     }
     case 'highcut': {
       const hFreq = REVERB_HIGHCUT_BASE * Math.pow(REVERB_HIGHCUT_FACTOR, v / 100);
-      _setDisp(
-        'val-rvb-highcut',
-        hFreq >= 1000 ? (hFreq / 1000).toFixed(1) + 'kHz' : Math.round(hFreq) + 'Hz',
-      );
+      _setDisp('val-rvb-highcut', formatFrequency(hFreq));
       break;
     }
   }
+}
+
+/** Rewrite the values with units after a language change. */
+function refreshValueDisplays(): void {
+  for (const [param, id] of Object.entries(REVERB_SLIDER_IDS)) {
+    const slider = getUiElement(id) as HTMLInputElement | null;
+    if (slider) formatReverbValDisp(param, Number(slider.value));
+  }
+  const cutoff = getUiElement('cutoff-slider') as HTMLInputElement | null;
+  if (cutoff) _setDisp('val-cutoff', formatFrequency(Number(cutoff.value)));
 }
 
 // ─── Audio Effects Helpers ────────────────────────────────────────
@@ -454,7 +503,7 @@ function showVirtualEffectActionToast(actionMessage: string): void {
 
 function updateAudioEffect(type: string, param: string, value: number, isPreview = false): void {
   if (type === 'reverb') formatReverbValDisp(param, value);
-  else if (type === 'cutoff') _setDisp('val-cutoff', value + ' Hz');
+  else if (type === 'cutoff') _setDisp('val-cutoff', formatFrequency(value));
 
   bus.emit('audio:update-effect', type, param, value, isPreview);
   if (!isPreview && type !== 'cutoff') _notifyGuestOnlyEffects();
@@ -475,6 +524,9 @@ interface ReverbUiPreset {
   lowcut: number;
   highcut: number;
 }
+
+/** The cutoff slider's default, written beside it (settings.default_120hz). */
+const SUB_CUTOFF_DEFAULT_HZ = 120;
 
 const REVERB_DEFAULTS: ReverbUiPreset = {
   mix: 0,
@@ -554,6 +606,17 @@ function detectReverbPreset(): string {
   return 'advanced';
 }
 
+// Advanced has no value of its own: all its sliders may read Off or a preset.
+// Once someone here opens it or moves a slider in it, it stays open until they
+// press another choice, or until the room brings other values.
+let _reverbAdvancedOpened = false;
+let _eqAdvancedOpened = false;
+
+/** Values from the room end a panel opened here, unless a finger is still on it. */
+function yieldsToRoom(areaId: string): boolean {
+  return !getUiElement(areaId)?.querySelector('input.is-dragging');
+}
+
 function setReverbSlidersVisible(visible: boolean): void {
   const area = getUiElement('reverb-sliders-area');
   if (!area) return;
@@ -581,33 +644,42 @@ function syncReverbSlidersToPreset(type: string): void {
   setReverbSlidersVisible(false);
 }
 
-function syncReverbSliderValues(preset: ReverbUiPreset): void {
-  setRangeValueById('reverb-slider', preset.mix);
-  setRangeValueById('reverb-decay-slider', preset.decay);
-  setRangeValueById('reverb-predelay-slider', preset.predelay);
-  setRangeValueById('reverb-lowcut-slider', preset.lowcut);
-  setRangeValueById('reverb-highcut-slider', preset.highcut);
+/** Returns whether any slider now shows another value. */
+function syncReverbSliderValues(preset: ReverbUiPreset): boolean {
+  const changed = [
+    setRangeValueById('reverb-slider', preset.mix),
+    setRangeValueById('reverb-decay-slider', preset.decay),
+    setRangeValueById('reverb-predelay-slider', preset.predelay),
+    setRangeValueById('reverb-lowcut-slider', preset.lowcut),
+    setRangeValueById('reverb-highcut-slider', preset.highcut),
+  ].includes(true);
 
   formatReverbValDisp('mix', preset.mix);
   formatReverbValDisp('decay', preset.decay);
   formatReverbValDisp('predelay', preset.predelay);
   formatReverbValDisp('lowcut', preset.lowcut);
   formatReverbValDisp('highcut', preset.highcut);
+  return changed;
+}
+
+function syncReverbPresetFromCurrentSliders(type?: string): void {
+  const selected = _reverbAdvancedOpened ? 'advanced' : (type ?? detectReverbPreset());
+  selectReverbChip(selected);
+  setReverbSlidersVisible(selected === 'advanced');
 }
 
 function syncReverbControlsFromAudio(type?: string): void {
   // A canonical Off state can retain custom decay and predelay. Projection
   // must preserve those values; only an explicit Off action resets them.
-  syncReverbSliderValues({
+  const changed = syncReverbSliderValues({
     mix: getState('audio.reverbMix') * 100,
     decay: getState('audio.reverbDecay'),
     predelay: getState('audio.reverbPreDelay'),
     lowcut: getState('audio.reverbLowCut'),
     highcut: getState('audio.reverbHighCut'),
   });
-  const selected = type ?? detectReverbPreset();
-  selectReverbChip(selected);
-  setReverbSlidersVisible(selected === 'advanced');
+  if (changed && yieldsToRoom('reverb-sliders-area')) _reverbAdvancedOpened = false;
+  syncReverbPresetFromCurrentSliders(type);
 }
 
 function resetEQ(): void {
@@ -705,7 +777,7 @@ function detectEqPreset(): string {
 }
 
 function syncEqPresetFromCurrentSliders(): void {
-  const detected = detectEqPreset();
+  const detected = _eqAdvancedOpened ? 'advanced' : detectEqPreset();
   clearEqChipActive();
   selectEqChip(detected);
   setEqSlidersVisible(detected === 'advanced');
@@ -836,14 +908,7 @@ function renderLanguageOptions(): void {
 
 function updateLanguageScrollMask(): void {
   const list = getUiElement('language-list');
-  if (!list) return;
-
-  const maxScrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
-  const hasOverflow = maxScrollTop > 2;
-  const scrollTop = list.scrollTop;
-
-  list.classList.toggle('can-scroll-up', hasOverflow && scrollTop > 2);
-  list.classList.toggle('can-scroll-down', hasOverflow && scrollTop < maxScrollTop - 2);
+  if (list) updateScrollEdges(list);
 }
 
 function bindLanguageScrollMask(): void {
@@ -851,7 +916,7 @@ function bindLanguageScrollMask(): void {
   if (!list || list.dataset.scrollMaskBound === '1') return;
 
   list.dataset.scrollMaskBound = '1';
-  list.addEventListener('scroll', () => updateLanguageScrollMask(), { passive: true });
+  trackScrollEdges(list);
 }
 
 let _languagePickerFontsReady = false;
@@ -959,6 +1024,8 @@ export function initSettings(): void {
     if (el) el.addEventListener(evt, fn);
   };
 
+  _reverbAdvancedOpened = false;
+  _eqAdvancedOpened = false;
   _bindHostCtrlLockedAttemptToasts();
   syncEqBandLabels();
 
@@ -1046,9 +1113,14 @@ export function initSettings(): void {
   $on('cutoff-slider', 'change', function (this: HTMLInputElement) {
     updateAudioEffect('cutoff', 'value', Number(this.value));
   });
-  $on('cutoff-slider', 'dblclick', function (this: HTMLInputElement) {
-    updateAudioEffect('cutoff', 'value', 120);
-    setRangeValue(this, 120);
+  $on('cutoff-default-btn', 'click', () => {
+    setRangeValueById('cutoff-slider', SUB_CUTOFF_DEFAULT_HZ);
+    updateAudioEffect('cutoff', 'value', SUB_CUTOFF_DEFAULT_HZ);
+  });
+  _busScope.on('state:audio.subFreq', () => {
+    const hz = getState('audio.subFreq');
+    setRangeValueById('cutoff-slider', hz);
+    _setDisp('val-cutoff', formatFrequency(hz));
   });
 
   // Reverb preset grid
@@ -1056,6 +1128,7 @@ export function initSettings(): void {
     opt.addEventListener('click', () => {
       if (_guardHostCtrl()) return;
       const type = opt.dataset.rvbType!;
+      _reverbAdvancedOpened = type === 'advanced';
       syncReverbSlidersToPreset(type);
       // Off resets reverb; Hall/Space apply preset; Advanced is UI-only
       if (type === 'off') {
@@ -1068,40 +1141,40 @@ export function initSettings(): void {
     });
   });
 
-  const reverbSliders = [
-    { id: 'reverb-slider', param: 'mix', resetVal: REVERB_DEFAULTS.mix },
-    { id: 'reverb-decay-slider', param: 'decay', resetVal: REVERB_DEFAULTS.decay },
-    { id: 'reverb-predelay-slider', param: 'predelay', resetVal: REVERB_DEFAULTS.predelay },
-    { id: 'reverb-lowcut-slider', param: 'lowcut', resetVal: REVERB_DEFAULTS.lowcut },
-    { id: 'reverb-highcut-slider', param: 'highcut', resetVal: REVERB_DEFAULTS.highcut },
-  ];
-  reverbSliders.forEach(({ id, param, resetVal }) => {
+  for (const [param, id] of Object.entries(REVERB_SLIDER_IDS)) {
     $on(id, 'input', function (this: HTMLInputElement) {
       if (_isGuestLocked()) return;
+      _reverbAdvancedOpened = true;
       updateAudioEffect('reverb', param, Number(this.value), true);
     });
     $on(id, 'change', function (this: HTMLInputElement) {
       if (_isGuestLocked()) return;
       updateAudioEffect('reverb', param, Number(this.value));
     });
-    $on(id, 'dblclick', function (this: HTMLInputElement) {
+    // The default written beside the slider puts it back, for mouse, touch and
+    // keyboard alike.
+    $on(`${id.replace('-slider', '')}-default-btn`, 'click', () => {
       if (_guardHostCtrl()) return;
-      updateAudioEffect('reverb', param, resetVal);
-      setRangeValue(this, resetVal);
+      const value = REVERB_DEFAULTS[param as keyof ReverbUiPreset];
+      _reverbAdvancedOpened = true;
+      setRangeValueById(id, value);
+      updateAudioEffect('reverb', param, value);
     });
-  });
+  }
 
   // Guest UI sync: when host changes reverb preset
   _busScope.on('ui:sync-reverb-preset', (type: string) => {
     syncReverbControlsFromAudio(type);
   });
   syncReverbControlsFromAudio();
+  refreshValueDisplays();
 
   // EQ preset grid
   document.querySelectorAll<HTMLElement>('#grid-eq .ch-opt[data-eq-type]').forEach((opt) => {
     opt.addEventListener('click', () => {
       if (_guardHostCtrl()) return;
       const type = opt.dataset.eqType!;
+      _eqAdvancedOpened = type === 'advanced';
       if (type === 'off') {
         resetEQ(); // resetEQ triggers ui:sync-eq-preset('off') which calls syncEqSlidersToPreset
         return;
@@ -1116,6 +1189,9 @@ export function initSettings(): void {
 
   // Guest UI sync: when host changes EQ preset
   _busScope.on('ui:sync-eq-preset', (type: string) => {
+    // The bands came first: a panel still held open here has nothing to follow.
+    if (_eqAdvancedOpened && detectEqPreset() === type) return;
+    _eqAdvancedOpened = false;
     syncEqSlidersToPreset(type);
   });
 
@@ -1123,6 +1199,7 @@ export function initSettings(): void {
   for (let i = 0; i < 5; i++) {
     $on(`eq-slider-${i}`, 'input', function (this: HTMLInputElement) {
       if (_isGuestLocked()) return;
+      _eqAdvancedOpened = true;
       setEQ(i, Number(this.value), true);
     });
     $on(`eq-slider-${i}`, 'change', function (this: HTMLInputElement) {
@@ -1131,9 +1208,9 @@ export function initSettings(): void {
     });
     $on(`eq-slider-${i}`, 'dblclick', () => {
       if (_guardHostCtrl()) return;
+      _eqAdvancedOpened = true;
+      setRangeValueById(`eq-slider-${i}`, 0);
       setEQ(i, 0);
-      const el = getUiElement(`eq-slider-${i}`) as HTMLInputElement;
-      if (el) setRangeValue(el, 0);
     });
   }
 
@@ -1169,23 +1246,14 @@ export function initSettings(): void {
 
   // Reverb individual slider sync (from host broadcast)
   _busScope.on('ui:sync-reverb-param', (param: string, value: number) => {
-    const sliderMap: Record<string, string> = {
-      mix: 'reverb-slider',
-      decay: 'reverb-decay-slider',
-      predelay: 'reverb-predelay-slider',
-      lowcut: 'reverb-lowcut-slider',
-      highcut: 'reverb-highcut-slider',
-    };
-    const sliderId = sliderMap[param];
-    if (sliderId) {
-      setRangeValueById(sliderId, value);
+    const sliderId = REVERB_SLIDER_IDS[param];
+    if (sliderId && setRangeValueById(sliderId, value) && yieldsToRoom('reverb-sliders-area')) {
+      _reverbAdvancedOpened = false;
     }
     formatReverbValDisp(param, value);
 
     // Sync preset chip: detect if current values match a named preset
-    const detected = detectReverbPreset();
-    selectReverbChip(detected);
-    setReverbSlidersVisible(detected === 'advanced');
+    syncReverbPresetFromCurrentSliders();
   });
 
   // Surround toggle sync (from host broadcast)
@@ -1206,8 +1274,9 @@ export function initSettings(): void {
   // EQ band slider/label sync (from audio module via bus, avoids audio→DOM coupling)
   _busScope.on('ui:sync-eq-band', (bandIdx: number, value: number) => {
     _setDisp(`eq-val-${bandIdx}`, value > 0 ? `+${value}` : String(value));
-    const slider = getUiElement(`eq-slider-${bandIdx}`) as HTMLInputElement | null;
-    if (slider && parseFloat(slider.value) !== value) setRangeValue(slider, value);
+    if (setRangeValueById(`eq-slider-${bandIdx}`, value) && yieldsToRoom('eq-sliders-area')) {
+      _eqAdvancedOpened = false;
+    }
     syncEqPresetFromCurrentSliders();
   });
 
@@ -1226,6 +1295,7 @@ export function initSettings(): void {
   _busScope.on('i18n:changed', () => {
     _updateHostCtrlLockUI();
     syncEqBandLabels();
+    refreshValueDisplays();
     refreshLanguageControls();
     updateLanguageScrollMask();
     syncStandardRoleDescription();

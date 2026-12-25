@@ -2731,6 +2731,31 @@ describe('PRO room server-authoritative playback', () => {
     });
   });
 
+  it('accepts a seek past seven days, as a live that has run for months needs', async () => {
+    const context = await activatedRoom();
+    installRealtimeRecorder(context);
+    expect(
+      (await replacePlaylist(context, duplicateVideoPlaylist, 'authority-long-live')).status,
+    ).toBe(200);
+    const paused = await selectAndCommit(context, firstQueueItemId, {
+      state: 'paused',
+      positionSeconds: 12,
+      key: 'authority-long-live-select-0001',
+    });
+    const positionSeconds = 90 * 24 * 60 * 60;
+    const response = await context.worker.fetch(
+      jsonRequest(
+        '/playback/commands',
+        'POST',
+        { type: 'seek', baseRevision: paused.snapshot.playback.revision, positionSeconds },
+        context.ownerCookie,
+        'authority-long-live-seek-0002',
+      ),
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ playback: { positionSeconds } });
+  });
+
   it('gives every rendezvous command the start kind of one table', async () => {
     // Snapshot v2 names the start kind in timingMode on the stored transition,
     // on its PREPARE and on its COMMIT; every transition keeps the 3000 ms
@@ -6802,7 +6827,7 @@ describe('PRO room private Developer API projections', () => {
     vi.useRealTimers();
   });
 
-  it('clamps a frozen playback position to the persisted seven-day state bound', async () => {
+  it('clamps a frozen playback position to the persisted ten-year state bound', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-17T03:00:00.000Z'));
     const { worker } = await activatedRoom();
@@ -6811,10 +6836,10 @@ describe('PRO room private Developer API projections', () => {
       freezePlayback(nowMs: number): void;
     };
     internal.room.playback.state = 'playing';
-    internal.room.playback.positionSeconds = 604_799;
+    internal.room.playback.positionSeconds = 315_359_999;
     internal.room.playback.updatedAtMs = Date.now() - 10_000;
     internal.freezePlayback(Date.now());
-    expect(internal.room.playback.positionSeconds).toBe(604_800);
+    expect(internal.room.playback.positionSeconds).toBe(315_360_000);
   });
 
   it('rejects non-active rooms and exact-body violations', async () => {
@@ -22744,7 +22769,7 @@ describe('persistent PRO room authentication, presence, and state', () => {
       {
         type: 'seek',
         baseRevision: current.snapshot.playback.revision,
-        positionSeconds: 8 * 24 * 60 * 60,
+        positionSeconds: 11 * 365 * 24 * 60 * 60,
       },
       {
         type: 'select',

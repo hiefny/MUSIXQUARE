@@ -16,7 +16,7 @@ const kn: Record<I18nKey, string> = {
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ಸರಿ',
   'common.cancel': 'ರದ್ದುಮಾಡಿ',
-  'common.delete': 'ಅಳಿಸು',
+  'common.delete': 'ಅಳಿಸಿ',
   'common.close': 'ಮುಚ್ಚಿ',
   'common.skip_to_content': 'ವಿಷಯಕ್ಕೆ ತೆರಳಿ',
   'common.reset': 'ಮರುಹೊಂದಿಸಿ',
@@ -90,6 +90,7 @@ const kn: Record<I18nKey, string> = {
   'common.previous': 'ಹಿಂದೆ',
   'common.next_desc': 'ಮುಂದೆ',
   'common.volume_percent': 'ಧ್ವನಿಮಟ್ಟ: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ಧ್ವನಿಮಟ್ಟವನ್ನು ಸಾಧನದ ವಾಲ್ಯೂಮ್ ಬಟನ್‌ಗಳಿಂದ ಹೊಂದಿಸಿ',
   'common.muted': 'ಧ್ವನಿ ಮ್ಯೂಟ್ ಆಗಿದೆ',
   'common.original': 'ಮೂಲ',
   'common.left': 'ಎಡ',
@@ -115,6 +116,7 @@ const kn: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ಯಾವುದೇ ಮೀಡಿಯಾ ಪ್ಲೇ ಆಗುತ್ತಿಲ್ಲ',
   'player.select_file_hint': 'ಫೈಲ್ ಆರಿಸಿ ಅಥವಾ ಪ್ಲೇಲಿಸ್ಟ್ ಪರಿಶೀಲಿಸಿ',
+  'player.wait_for_media_hint': 'ಮೀಡಿಯಾ ಪ್ರಾರಂಭವಾದಾಗ ಸಿಂಕ್‌ನಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ',
   'player.visualizer': 'ಆಡಿಯೊ ದೃಶ್ಯೀಕರಣ',
   'player.seek': 'ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ',
   'player.seek_unavailable_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿರುವಾಗ ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ',
@@ -131,7 +133,7 @@ const kn: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣದ ಅನುಮತಿ ಅಗತ್ಯ',
   'player.media_management_required_tip': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿ ಅಗತ್ಯ',
   'player.not_ready_tip': 'ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ',
-  'player.volume_locked_tip': 'ರೂಮ್ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದು',
+  'player.volume_locked_tip': 'ಈ ಸಾಧನವನ್ನು ಮಾತ್ರ ಬದಲಿಸಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆಫ್ ಮಾಡಿ',
   'player.playback_control_checking_tip': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣದ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
   'player.media_management_checking_tip': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
   'player.admin_permission_checking_tip': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
@@ -194,7 +196,7 @@ const kn: Record<I18nKey, string> = {
   'settings.sync_settings': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್',
   'settings.sync_settings_desc':
     'ಈ ಸೆಟ್ಟಿಂಗ್ ಆನ್ ಇರುವ ಸಾಧನಗಳು ತಮ್ಮ ಧ್ವನಿಮಟ್ಟ ಮತ್ತು ಆಡಿಯೊ ಪರಿಣಾಮಗಳನ್ನು ಸಿಂಕ್ ಮಾಡುತ್ತವೆ.',
-  'settings.audio_locked_desc': 'ರೂಮ್ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದು.',
+  'settings.audio_locked_desc': 'ಈ ಸಾಧನವನ್ನು ಮಾತ್ರ ಬದಲಿಸಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆಫ್ ಮಾಡಿ.',
   'settings.audio_lock_checking_desc': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ.',
   'settings.virtual_effects_title': 'ವರ್ಚುವಲ್ ಪರಿಣಾಮಗಳು',
   'settings.virtual_effects_desc':
@@ -259,6 +261,7 @@ const kn: Record<I18nKey, string> = {
   'settings.default_01s': 'ಡೀಫಾಲ್ಟ್ 0.1 ಸೆಕೆಂಡು',
   'settings.default_20khz': 'ಡೀಫಾಲ್ಟ್ 20.0kHz',
   'settings.default_20hz': 'ಡೀಫಾಲ್ಟ್ 20Hz',
+  'settings.default_120hz': 'ಡೀಫಾಲ್ಟ್ 120Hz',
   'settings.default_5s': 'ಡೀಫಾಲ್ಟ್ 5.0 ಸೆಕೆಂಡು',
   'settings.invite_code': 'ಆಮಂತ್ರಣ ಕೋಡ್',
   'settings.leave_session': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಿ',
@@ -327,7 +330,7 @@ const kn: Record<I18nKey, string> = {
   'connect.signaling_recovery_wait': 'ರೂಮ್ ಸರ್ವರ್ ಅನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ.',
   'connect.signaling_reconnecting': 'ರೂಮ್ ಸರ್ವರ್‌ಗೆ ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'ರೂಮ್ ಸರ್ವರ್ ಸಂಪರ್ಕ ಮರುಸ್ಥಾಪನೆಯಾಗಿದೆ.',
-  'connect.signaling_exhausted': 'ರೂಮ್ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ.\nಹೊಸ ಭಾಗವಹಿಸುವವರು ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  'connect.signaling_exhausted': 'ರೂಮ್ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ.\nಹೊಸ ಭಾಗವಹಿಸುವವರಿಗೆ ಸೇರಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   'connect.signaling_exhausted_pro':
     'ರೂಮ್ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ. ಹೊಸದಾಗಿ ಸೇರುವುದು ಮತ್ತು ನೇರ ಅಪ್‌ಡೇಟ್‌ಗಳು ಸೀಮಿತವಾಗಿವೆ.',
   'connect.signaling_retry': 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
@@ -344,7 +347,7 @@ const kn: Record<I18nKey, string> = {
   'demo.prompt_later': 'ನಂತರ',
   'demo.try_later_toast': 'ಸಹಾಯ ಟ್ಯಾಬ್‌ನಿಂದ ಯಾವಾಗ ಬೇಕಾದರೂ ಇದನ್ನು ಪ್ರಯತ್ನಿಸಬಹುದು',
   'demo.track_info': 'ಟ್ರ್ಯಾಕ್ ಮಾಹಿತಿ',
-  'demo.exit': 'ಡೆಮೊದಿಂದ ಹೊರಡಿ',
+  'demo.exit': 'ಪರಿಚಯ ಮುಗಿಸಿ',
   'demo.credit': 'ಡೆಮೊ ಟ್ರ್ಯಾಕ್',
   'demo.role_title': 'ಈ ಸಾಧನದ ಪಾತ್ರ ಹೊಂದಿಸಿ',
   'demo.effects_title': 'ಪರಿಣಾಮಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ',
@@ -358,7 +361,7 @@ const kn: Record<I18nKey, string> = {
   'demo.step_connect': '1. ಸಂಪರ್ಕಿಸಿ',
   'demo.step_role': '2. ಪಾತ್ರ ಆರಿಸಿ',
   'demo.step_effects': '3. ಪರಿಣಾಮ',
-  'demo.step_finish': '4. ಡೆಮೊ ಮುಗಿಸಿ',
+  'demo.step_finish': '4. ಮುಗಿಸಿ',
   'demo.session_title': 'ಇದು {{code}} ಸಂಖ್ಯೆಯ ರೂಮ್.',
   'demo.session_subtitle': 'ಯಾವಾಗ ಬೇಕಾದರೂ ಮತ್ತೊಂದು ಸಾಧನವನ್ನು ಆಮಂತ್ರಿಸಬಹುದು.',
   'demo.session_body_connected': 'ಈಗ {{count}} ಸಾಧನಗಳು ಸಂಪರ್ಕಗೊಂಡಿವೆ.\nಪ್ರತಿ ಸಾಧನಕ್ಕೂ ಪಾತ್ರ ಹೊಂದಿಸಿ.',
@@ -376,7 +379,7 @@ const kn: Record<I18nKey, string> = {
   'setup.what_sound': 'ಈ ಸಾಧನ ಏನನ್ನು ಪ್ಲೇ ಮಾಡಬೇಕು?',
   'setup.change_later': 'ಇದನ್ನು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಹೊಂದಿಸಬಹುದು.',
   'setup.welcome_title': 'ಸ್ವಾಗತ',
-  'setup.join_session_subtitle': 'ನೀವು {{code}} ಸೆಷನ್‌ಗೆ ಸೇರಲಿದ್ದೀರಿ.',
+  'setup.join_session_subtitle': 'ನೀವು {{code}} ಸಂಖ್ಯೆಯ ರೂಮ್‌ಗೆ ಸೇರಲಿದ್ದೀರಿ.',
   'setup.select_role': 'ದಯವಿಟ್ಟು ಒಂದು ಪಾತ್ರ ಆರಿಸಿ',
   'setup.select_role_alt': 'ದಯವಿಟ್ಟು ಒಂದು ಪಾತ್ರ ಆರಿಸಿ',
   'setup.greeting': 'ನಮಸ್ಕಾರ!',
@@ -420,7 +423,7 @@ const kn: Record<I18nKey, string> = {
   'chat.cmd_frozen': 'ಚಾಟ್ ಅನ್ನು ಸ್ಥಗಿತಗೊಳಿಸಲಾಗಿದೆ',
   'chat.cmd_unfrozen': 'ಚಾಟ್ ಅನ್ನು ಮತ್ತೆ ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ',
   'chat.cmd_frozen_blocked': 'ಚಾಟ್ ಪ್ರಸ್ತುತ ಸ್ಥಗಿತಗೊಂಡಿದೆ',
-  'chat.cmd_muted': '{{name}} ಇನ್ನು ಚಾಟ್ ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ',
+  'chat.cmd_muted': '{{name}} ಅವರಿಗೆ ಇನ್ನು ಚಾಟ್ ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ',
   'chat.cmd_unmuted': '{{name}} ಮತ್ತೆ ಚಾಟ್ ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಬಹುದು',
   'chat.cmd_clear': 'ಚಾಟ್ ತೆರವುಗೊಳಿಸಲಾಗಿದೆ',
   'chat.cmd_filter_on': 'ಅಸಭ್ಯ ಪದಗಳ ಫಿಲ್ಟರ್ ಆನ್ ಆಗಿದೆ',
@@ -443,11 +446,11 @@ const kn: Record<I18nKey, string> = {
     'ಈ ಟ್ರ್ಯಾಕ್ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ, ಆದ್ದರಿಂದ ಇದನ್ನು ಬಳಸುವಾಗ ವಿಳಂಬವಾಗಬಹುದು.',
   'chat.large_local_track_system_message':
     'ಈ ಟ್ರ್ಯಾಕ್‌ನ ಫೈಲ್ ಗಾತ್ರ ಬಹಳ ದೊಡ್ಡದಾಗಿದೆ ಮತ್ತು ಕೆಲವು ಸಾಧನಗಳಲ್ಲಿ ಪ್ಲೇ ಆಗದಿರಬಹುದು.',
-  'chat.device_track_unavailable_system_message': 'ಈ ಸಾಧನವು ಪ್ರಸ್ತುತ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+  'chat.device_track_unavailable_system_message': 'ಈ ಸಾಧನದಲ್ಲಿ ಪ್ರಸ್ತುತ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
   'chat.system_audio_started_system_message':
     'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಪ್ರಾರಂಭವಾಗಿದೆ. ಹೋಸ್ಟ್ ಮತ್ತು ಅತಿಥಿ ಸಾಧನಗಳ ನಡುವೆ ಸ್ವಲ್ಪ ವಿಳಂಬ ಸಹಜ. ಪ್ರತಿಧ್ವನಿ ತಪ್ಪಿಸಲು ಹೋಸ್ಟ್ ಸಾಧನದ ಧ್ವನಿಮಟ್ಟ ಕಡಿಮೆ ಮಾಡುವಂತೆ ಶಿಫಾರಸು ಮಾಡುತ್ತೇವೆ.',
   'chat.system_audio_stopped_system_message':
-    'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ. ಈ ಸಾಧನವನ್ನು ಮತ್ತೆ ಸ್ಪೀಕರ್ ಆಗಿ ಬಳಸಲು ಹೋಸ್ಟ್ ಈಗ ಧ್ವನಿಮಟ್ಟ ಹೆಚ್ಚಿಸಬಹುದು.',
+    'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ. ಹೋಸ್ಟ್ ಸಾಧನ ಮತ್ತೆ ಸ್ಪೀಕರ್ ಆಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸಲು ಹೋಸ್ಟ್ ಅದರ ಧ್ವನಿಮಟ್ಟವನ್ನು ಪುನಃ ಹೆಚ್ಚಿಸಬೇಕು.',
   'chat.remote_upload_limited_system_message':
     'ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಿತಿ ತಲುಪಿದೆ\nದೂರಸ್ಥ ಭಾಗವಹಿಸುವವರು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬೇಕು',
   'chat.remote_storage_quota_system_message': 'ದೂರಸ್ಥ ಹಂಚಿಕೆ ಮಿತಿ ತಲುಪಿದೆ.\nಸ್ಥಳೀಯ ಫೈಲ್ ಹಂಚಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿದೆ.',
@@ -534,7 +537,7 @@ const kn: Record<I18nKey, string> = {
   'youtube.loading_large_playlist': 'ದೊಡ್ಡ ಪ್ಲೇಲಿಸ್ಟ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'youtube.indexing_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್ ಐಟಂಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...',
   'youtube.search_button': 'ಹುಡುಕಿ',
-  'youtube.search_prompt': 'ವೀಡಿಯೊ ಹುಡುಕಲು Enter ಒತ್ತಿರಿ ಅಥವಾ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ',
+  'youtube.search_prompt': 'ವೀಡಿಯೊ ಹುಡುಕಲು Enter ಅಥವಾ “ಹುಡುಕಿ” ಒತ್ತಿರಿ',
   'youtube.searching': 'YouTube ನಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ...',
   'youtube.search_no_results': 'ಯಾವುದೇ ವೀಡಿಯೊ ಕಂಡುಬಂದಿಲ್ಲ',
   'youtube.search_failed': 'YouTube ಹುಡುಕಾಟ ಲಭ್ಯವಿಲ್ಲ',
@@ -576,7 +579,7 @@ const kn: Record<I18nKey, string> = {
   'toast.email_copied': 'ಇಮೇಲ್ ವಿಳಾಸ ನಕಲಿಸಲಾಗಿದೆ!',
   'toast.settings_sync_enabled': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ',
   'toast.settings_sync_admin_required':
-    'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ\nರೂಮ್ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದು',
+    'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ\nಈ ಸಾಧನಕ್ಕೆ ಮಾತ್ರ ಇದನ್ನು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆಫ್ ಮಾಡಿ',
   'toast.virtual_bass_on': 'ವರ್ಚುವಲ್ ಬೇಸ್ ಆನ್ ಆಗಿದೆ',
   'toast.virtual_bass_off': 'ವರ್ಚುವಲ್ ಬೇಸ್ ಆಫ್ ಆಗಿದೆ',
   'toast.virtual_treble_on': 'ವರ್ಚುವಲ್ ಟ್ರೆಬಲ್ ಆನ್ ಆಗಿದೆ',
@@ -604,7 +607,6 @@ const kn: Record<I18nKey, string> = {
   'toast.no_tracks': 'ಪ್ಲೇ ಮಾಡಲು ಯಾವುದೇ ಟ್ರ್ಯಾಕ್‌ಗಳಿಲ್ಲ',
   'toast.add_media_to_play': 'ದಯವಿಟ್ಟು ಮೀಡಿಯಾ ಸೇರಿಸಿ',
   'toast.no_invite_code': 'ಇನ್ನೂ ಆಮಂತ್ರಣ ಕೋಡ್ ಇಲ್ಲ',
-  'toast.invite_code_settings': 'ಸಂಪರ್ಕ ಟ್ಯಾಬ್‌ನಿಂದ ಆಮಂತ್ರಣ ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ',
   'toast.cant_select_file': 'ಫೈಲ್ ಆರಿಸಲಾಗುವುದಿಲ್ಲ',
   'toast.unsupported_files_excluded': 'ಬೆಂಬಲಿಸದ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
   'toast.no_supported_audio_files': 'ಸೇರಿಸಲು ಬೆಂಬಲಿತ ಆಡಿಯೊ ಫೈಲ್‌ಗಳಿಲ್ಲ',
@@ -695,7 +697,8 @@ const kn: Record<I18nKey, string> = {
   'error.server_disconnected': 'ಸರ್ವರ್‌ನಿಂದ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ',
   'error.session_id_unavailable': 'ಸೆಷನ್ ID ಲಭ್ಯವಿಲ್ಲ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'error.webrtc_failed': 'WebRTC ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ\nನಿಮ್ಮ ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ',
-  'error.browser_unsupported': 'ಈ ಬ್ರೌಸರ್ ರಿಯಲ್-ಟೈಮ್ ಸಂಪರ್ಕಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ\nChrome ಅಥವಾ Safari ಪ್ರಯತ್ನಿಸಿ',
+  'error.browser_unsupported':
+    'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ರಿಯಲ್-ಟೈಮ್ ಸಂಪರ್ಕಗಳನ್ನು ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ\nಇತ್ತೀಚಿನ Chrome ಅಥವಾ Safari ಪ್ರಯತ್ನಿಸಿ',
   'error.ssl_required': 'ಸುರಕ್ಷಿತ ಸಂಪರ್ಕ (HTTPS) ಅಗತ್ಯವಿದೆ',
   'error.room_password_required': 'ಈ ರೂಮ್‌ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಅಗತ್ಯವಿದೆ.',
   'error.room_password_invalid': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',
@@ -708,6 +711,8 @@ const kn: Record<I18nKey, string> = {
   'dialog.return_home_title': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಿ',
   'dialog.return_home_msg': 'ಪ್ರಾರಂಭದ ಪರದೆಗೆ ಹಿಂತಿರುಗಬೇಕೆ?',
   'dialog.return_home_detail': 'ಪ್ರಸ್ತುತ ಸೆಷನ್‌ನಿಂದ ನಿಮ್ಮ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
+  'dialog.return_home_host_detail': 'ನೀವು ನಿರ್ಗಮಿಸಿದರೆ ರೂಮ್ ಮುಚ್ಚುತ್ತದೆ ಮತ್ತು ಎಲ್ಲರ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
+  'dialog.return_home_uploads': 'ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿರುವ {{count}} ಟ್ರ್ಯಾಕ್‌ಗಳು ರದ್ದಾಗುತ್ತವೆ.',
   'dialog.leaving_session': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಲಾಗುತ್ತಿದೆ...',
   'dialog.refreshing_session': 'ಸೆಷನ್ ರಿಫ್ರೆಶ್ ಆಗುತ್ತಿದೆ...',
   'dialog.background_resume_title': 'ಆ್ಯಪ್ ಸ್ವಲ್ಪ ಸಮಯ ಹಿನ್ನೆಲೆಗೆ ಹೋಗಿತ್ತು',
@@ -717,6 +722,8 @@ const kn: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ಆಡಿಯೊ ಮರುಸ್ಥಾಪಿಸಿ',
   'dialog.background_resume_message':
     'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ಆ್ಯಪ್ ಅನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
+  'dialog.background_resume_host_message':
+    'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ವಿರಾಮಗೊಳಿಸಿ ಮತ್ತೆ ಪ್ಲೇ ಮಾಡಿ.\nಆ್ಯಪ್ ಮುಚ್ಚಿದರೆ ರೂಮ್ ಮುಚ್ಚುತ್ತದೆ ಮತ್ತು ಎಲ್ಲರ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
   'dialog.background_resume_sync_fallback_message':
     'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ಆ್ಯಪ್ ಅನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
   'dialog.got_it': 'ಅರ್ಥವಾಯಿತು',
@@ -797,7 +804,6 @@ const kn: Record<I18nKey, string> = {
   'pro.loading': 'PRO ರೂಮ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'pro.reconnecting': 'ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
   'pro.connecting_server': 'ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...',
-  'pro.resume_tap': 'ಪ್ಲೇಬ್ಯಾಕ್ ಪುನರಾರಂಭಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'pro.pin_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ',
   'pro.pin_message': 'ಈ PRO ರೂಮ್‌ನ 8-ಅಂಕಿಯ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
   'pro.pin_retry_message': 'ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಾಗಿಲ್ಲ',
@@ -824,6 +830,7 @@ const kn: Record<I18nKey, string> = {
     'ನಿಮ್ಮ ಖಾತೆಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿದ ಇನ್ನೊಂದು ಸಾಧನವು ಈ ಸಾಧನದ ರೂಮ್ ಸಂಪರ್ಕವನ್ನು ಕಡಿತಗೊಳಿಸಿದೆ.',
   'pro.owner_only': 'ಇದನ್ನು ರೂಮ್ ಮಾಲೀಕರು ಮಾತ್ರ ಮಾಡಬಹುದು',
   'pro.connect_failed': 'PRO ರೂಮ್‌ಗೆ ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ',
+  'pro.track_load_failed': 'ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
   'pro.room_full': 'ಈ PRO ರೂಮ್ ತುಂಬಿದೆ',
   'pro.room_full_detail':
     'ಮಾಲೀಕರೂ ಸೇರಿ ಗರಿಷ್ಠ 100 ಸಾಧನಗಳು ಇರಬಹುದು\nಮಾಲೀಕರಿಗಾಗಿ ಯಾವಾಗಲೂ ಒಂದು ಸ್ಥಾನವನ್ನು ಮೀಸಲಿಡಲಾಗುತ್ತದೆ',
@@ -855,6 +862,7 @@ const kn: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} ಅಪ್‌ಲೋಡ್ ರದ್ದುಮಾಡಿ',
   'pro.upload.confirming_file': '{{name}} ಅಪ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗುತ್ತಿದೆ',
   'pro.downloading': 'ಫೈಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
+  'pro.playlist_changing': 'ಪ್ಲೇಲಿಸ್ಟ್ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತಿದೆ...',
   'pro.quota_exceeded': 'ಈ PRO ರೂಮ್ 1 GB ಸಂಗ್ರಹ ಮಿತಿಯನ್ನು ತಲುಪಿದೆ',
   'pro.file_too_large': 'ಈ ಫೈಲ್ ಪ್ರತಿ ಫೈಲ್‌ಗೆ ಇರುವ 200 MB ಮಿತಿಗಿಂತ ದೊಡ್ಡದಾಗಿದೆ',
   'pro.room_state_limit':
@@ -914,7 +922,7 @@ const kn: Record<I18nKey, string> = {
   'system_audio.started': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊದಲ್ಲಿ ಸ್ವಲ್ಪ ವಿಳಂಬ ಇರಬಹುದು\nಸಾಧ್ಯವಾದರೆ ಮೂಲದ ಧ್ವನಿಮಟ್ಟ ಕಡಿಮೆ ಮಾಡಿ',
   'system_audio.stopped': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚಿಕೆ ಮುಗಿದಿದೆ\nಪ್ಲೇಲಿಸ್ಟ್ ಪುನರಾರಂಭವಾಗುತ್ತಿದೆ',
   'system_audio.host_channel_locked': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿರುವಾಗ ಪಾತ್ರಗಳನ್ನು ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ',
-  'system_audio.effects_guest_only': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸಕ್ರಿಯವಾಗಿದೆ\nಧ್ವನಿ ಪರಿಣಾಮಗಳು ಅತಿಥಿ ಸಾಧನಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತವೆ',
+  'system_audio.effects_guest_only': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸಕ್ರಿಯವಾಗಿದೆ\nಆಡಿಯೊ ಪರಿಣಾಮಗಳು ಅತಿಥಿ ಸಾಧನಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತವೆ',
   'system_audio.desktop_only':
     'Chromium-ಆಧಾರಿತ ಬ್ರೌಸರ್ (Chrome, Edge ಮುಂತಾದವು) ಬಳಸುವ ಕಂಪ್ಯೂಟರ್‌ಗಳಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯವಿದೆ',
   'system_audio.receive_failed': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ\nಮತ್ತೆ ಹಂಚಿಕೆ ಪ್ರಾರಂಭಿಸಲು ಹೋಸ್ಟ್‌ಗೆ ತಿಳಿಸಿ',
@@ -969,6 +977,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'ಬೆಂಬಲಿಸದ {{count}} ಫೈಲ್ ಅನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
   },
+  'dialog.return_home_uploads': { one: 'ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿರುವ {{count}} ಟ್ರ್ಯಾಕ್ ರದ್ದಾಗುತ್ತದೆ.' },
   'pro.join_rate_limited': {
     one: 'ಸೇರುವ ಪ್ರಯತ್ನಗಳು ತುಂಬಾ ಹೆಚ್ಚಾಗಿವೆ\n{{count}} ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   },

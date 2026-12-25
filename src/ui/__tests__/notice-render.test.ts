@@ -72,6 +72,27 @@ afterEach(async () => {
 });
 
 describe('pinned notice ownership and full-text dialog', () => {
+  it('masks a room notice everywhere it shows while the filter is on, not a service notice', async () => {
+    const { setState } = await import('../../core/state.ts');
+    const { bus } = await import('../../core/events.ts');
+    const rendered = vi.fn();
+    bus.on('chat:message-rendered', rendered);
+    const bannerText = () => document.getElementById('chat-pinned-notice-text')!.textContent;
+
+    renderer.addNoticeChatMessage('HOST', '야 시발 뭐야');
+    expect(bannerText()).toBe('야 시발 뭐야');
+
+    setState('network.filterEnabled', true);
+    renderer.addNoticeChatMessage('HOST', '야 시발 뭐야');
+    expect(bannerText()).toBe('야 ** 뭐야');
+    expect(rendered).toHaveBeenLastCalledWith('HOST', '야 ** 뭐야', false, true);
+    renderer.showPinnedNotice();
+    expect(dialogMessage().textContent).toBe('야 ** 뭐야');
+
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'shit', 123, service('A'));
+    expect(bannerText()).toBe('shit');
+  });
+
   it('withdraws only the matching service banner', () => {
     renderer.addNoticeChatMessage('MUSIXQUARE', 'Service A', 123, service('A'));
     renderer.clearPinnedNotice('different');

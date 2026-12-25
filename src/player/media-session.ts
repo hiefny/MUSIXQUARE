@@ -31,6 +31,7 @@ import {
   isStandardRoomMember,
 } from '../rooms/authority.ts';
 import { isLocalYouTubePaused } from '../youtube/_state.ts';
+import { isYouTubeStartUnderWay } from '../youtube/player-runtime-bridge.ts';
 import {
   beginPlaybackScopeRecoveryFromGesture,
   finishPlaybackScopeRecoveryFromGesture,
@@ -286,14 +287,19 @@ export function initMediaSession(): void {
         return;
       }
       if (isPlaybackPlayingYouTube()) return;
-      togglePlay();
+      togglePlay({ desiredPlaying: true });
       return;
     }
     const currentQueueItemId = getCurrentQueueItemId();
     if (isPlaybackIdle()) {
       if (isNonOperatorGuest()) return;
-      // Try to play from current playlist position instead of blocking
-      if (currentQueueItemId) playQueueItem(currentQueueItemId);
+      if (!currentQueueItemId) return;
+      // Only this device may be silent. Ask for Play, which leaves a playing
+      // room where it is; selecting the row again would restart it for everyone.
+      // A device that owns the playback itself starts the current row.
+      if (isStandardRoomMember() || getRoomContext().kind === 'pro') {
+        togglePlay({ desiredPlaying: true });
+      } else playQueueItem(currentQueueItemId);
       return;
     }
     // Already playing — bail. Some BT/headphone wrappers can re-fire 'play'
@@ -330,8 +336,9 @@ export function initMediaSession(): void {
         bus.emit('youtube:set-local-paused', true);
         return;
       }
-      if (!isPlaybackPlayingYouTube()) return;
-      togglePlay();
+      // The iframe rests while a shared start is prepared; Pause cancels it.
+      if (!isPlaybackPlayingYouTube() && !isYouTubeStartUnderWay()) return;
+      togglePlay({ desiredPlaying: false });
       return;
     }
     pendingLocalPlayRecovery = null;

@@ -1027,6 +1027,65 @@ describe('strict TypeScript classic browser runtimes', () => {
     },
   );
 
+  it('keeps the event nickname dialog in the part of the page the keyboard leaves', async () => {
+    const [{ code }, eventHtml] = await Promise.all([
+      compiledAsset('events/event.js'),
+      readFile(resolve(REPO_ROOT, 'public/events/index.html'), 'utf8'),
+    ]);
+    const dom = new JSDOM(eventHtml, {
+      pretendToBeVisual: true,
+      runScripts: 'outside-only',
+      url: 'https://musixquare.com/events/asamo-2026',
+    });
+    const viewport = Object.assign(new dom.window.EventTarget(), {
+      height: 768,
+      offsetTop: 0,
+      scale: 1,
+    });
+    Object.defineProperty(dom.window, 'visualViewport', { value: viewport });
+    Object.defineProperty(dom.window, 'fetch', {
+      value: vi.fn(async () =>
+        Response.json({
+          campaign: { slug: 'asamo-2026', status: 'active', title: 'MUSIXQUARE ASAMO' },
+          account: { authenticated: true, profileComplete: false, statsScope: 'A'.repeat(43) },
+          redemption: null,
+        }),
+      ),
+    });
+    dom.window.HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    try {
+      dom.window.eval(code);
+      const dialog = dom.window.document.getElementById('nickname-dialog') as HTMLDialogElement;
+      await vi.waitFor(() => expect(dialog.open).toBe(true));
+      const hidden = () =>
+        ['--view-top', '--view-bottom'].map((name) => dialog.style.getPropertyValue(name));
+      const tight = () => dialog.classList.contains('is-keyboard-open');
+      expect(hidden()).toEqual(['0px', '0px']);
+      expect(tight()).toBe(false);
+
+      Object.assign(viewport, { height: 420, offsetTop: 40 });
+      viewport.dispatchEvent(new dom.window.Event('resize'));
+      expect(hidden()).toEqual(['40px', '308px']);
+      expect(tight()).toBe(true);
+
+      // Dragged up by the keyboard's full height, the page hides only its top.
+      Object.assign(viewport, { offsetTop: 348 });
+      viewport.dispatchEvent(new dom.window.Event('scroll'));
+      expect(hidden()).toEqual(['348px', '0px']);
+      expect(tight()).toBe(true);
+
+      // Zoomed in by hand, the dialog keeps the page's centre.
+      Object.assign(viewport, { scale: 2 });
+      viewport.dispatchEvent(new dom.window.Event('scroll'));
+      expect(hidden()).toEqual(['0px', '0px']);
+      expect(tight()).toBe(false);
+    } finally {
+      dom.window.close();
+    }
+  });
+
   it.each(['normal', 'refresh', 'changed-cookie', 'replaced-dialog'])(
     'fences the compiled event nickname intent through %s',
     async (scenario) => {
@@ -1347,7 +1406,7 @@ describe('strict TypeScript classic browser runtimes', () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(navigation).toHaveBeenCalledTimes(scenario === 'current' ? 1 : 0);
         if (scenario === 'current')
-          expect(doc.getElementById('toast')?.textContent).toBe('000100을 복사했어요');
+          expect(doc.getElementById('toast')?.textContent).toBe('방 번호를 복사했어요');
         else expect(doc.getElementById('toast')?.textContent).toBe('');
         expect((doc.getElementById('open-room') as HTMLButtonElement).disabled).toBe(false);
       } finally {

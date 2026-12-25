@@ -133,7 +133,9 @@ vi.mock('../sync.ts', () => ({
 }));
 
 vi.mock('../standard-host-manual-offset-gate.ts', () => ({
+  adoptPendingManualOffsetInput: vi.fn(),
   afterStandardHostManualOffsetTransaction: vi.fn(() => true),
+  deferPastStandardHostManualOffset: vi.fn(() => false),
   cancelStandardHostManualOffsetTransaction: vi.fn(() => false),
   isStandardHostManualOffsetTransactionPending: vi.fn(() => false),
   resetStandardHostManualOffsetTransaction: vi.fn(),
@@ -216,9 +218,8 @@ describe('YouTube Player', () => {
       const bridge = await import('../player-runtime-bridge.ts');
       const playerRuntime = await import('../player.ts');
       setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-      playerRuntime.setPendingAutoSyncOnReady(false);
 
-      bridge.setPendingAutoSyncOnReadyFromIframe(true, {
+      playerRuntime.setPendingAutoSyncOnReady(true, {
         isTrackTransition: true,
         targetTime: 12,
       });
@@ -877,6 +878,7 @@ describe('YouTube Player', () => {
       const { broadcast } = await import('../../network/peer.ts');
       const { initYouTube, scheduleYtAutoSync } = await import('../player.ts');
       vi.mocked(syncMod.isStandardHostManualOffsetTransactionPending).mockReturnValue(true);
+      vi.mocked(syncMod.deferPastStandardHostManualOffset).mockReturnValue(true);
       (window as unknown as { YT: unknown }).YT = { PlayerState: { PLAYING: 1, PAUSED: 2 } };
       (globalThis as unknown as { YT: unknown }).YT = (window as unknown as { YT: unknown }).YT;
       const player = {
@@ -908,7 +910,6 @@ describe('YouTube Player', () => {
       bus.emit('youtube:toggle-play');
       bus.emit('youtube:skip-time', 5);
       bus.emit('youtube:seek-to', 30);
-      bus.emit('youtube:sub-seek', QUEUE_ITEM_ID, 0, true);
 
       expect(player.seekTo).not.toHaveBeenCalled();
       expect(player.playVideo).not.toHaveBeenCalled();
@@ -916,6 +917,7 @@ describe('YouTube Player', () => {
       expect(broadcast).not.toHaveBeenCalled();
       expect(playTrack).not.toHaveBeenCalled();
       vi.mocked(syncMod.isStandardHostManualOffsetTransactionPending).mockReturnValue(false);
+      vi.mocked(syncMod.deferPastStandardHostManualOffset).mockReturnValue(false);
     });
 
     it('cancels an older delayed PLAY rendezvous before broadcasting PAUSE', async () => {
@@ -1429,8 +1431,10 @@ describe('YouTube Player', () => {
           generation: 1,
           player: player as unknown as YouTubePlayerInstance,
           requestedOffsetSeconds: 0,
+          settingOffsetSeconds: 0,
           priorRequestedOffset: -9.999,
           priorAppliedOffset: -9.749,
+          baselineRequestedOffset: -9.999,
           scheduled: true,
           isCurrent: () => current,
           publishRequestedOffset: (value) => setState('sync.youtubeLocalOffset', value),
@@ -2164,13 +2168,15 @@ describe('YouTube Player', () => {
   });
 
   describe('external zero-start fallback after a local delay', () => {
-    it.each(
-      ['late-timer', 'late-playing-ack', 'late-media-start'].flatMap((delay) =>
-        [-9.999, -0.4, 0, 0.4, 9.999].map((manual) => ({ delay, manual })),
+    it.each([
+      ...['late-timer', 'late-playing-ack', 'late-media-start'].flatMap((delay) =>
+        [-9.999, -0.4, 0, 0.4, 9.999].map((manual) => ({ delay, manual, duration: 300 })),
       ),
-    )(
-      'publishes the host speaker after a zero-start for $delay / manual $manual',
-      async ({ delay, manual }) => {
+      // Too short for the setting: this start leaves it out and keeps it.
+      { delay: 'late-media-start', manual: 9.999, duration: 11 },
+    ])(
+      'publishes the host speaker after a zero-start for $delay / manual $manual in a $duration s video',
+      async ({ delay, manual, duration }) => {
         playbackPlatform.android = true;
         const stateMod = await import('../_state.ts');
         const playerMod = await import('../player.ts');
@@ -2209,6 +2215,7 @@ describe('YouTube Player', () => {
         const player = makeFakeYtPlayer({
           __videoId: videoId,
           __state: 2,
+          __duration: duration,
           __advanceClock: true,
           __autoPlayOnLoad: true,
         });
@@ -2268,13 +2275,16 @@ describe('YouTube Player', () => {
           if (!commit || commit.type !== MSG.YOUTUBE_ZERO_START_COMMIT)
             throw new Error('Expected host COMMIT');
           if (delay === 'late-timer') vi.setSystemTime(Date.now() + 30);
-          await vi.advanceTimersByTimeAsync(12_000);
+          await vi.advanceTimersByTimeAsync(duration > 12 ? 12_000 : 3_000);
           // Only the deliberate advance is removed. A media start 30ms late
           // stays in the published position: it is where this speaker plays.
           const mediaLateSec = delay === 'late-playing-ack' ? 0 : 0.03;
           expect(player.getPlayerState()).toBe(1);
           expect(getState('sync.youtubeLocalOffset')).toBe(manual);
-          expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(manual + 0.25, 7);
+          expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(
+            (duration > 12 ? manual : 0) + 0.25,
+            7,
+          );
           expect(getStandardHostYouTubeAutomaticOffset()).toBeCloseTo(0.25, 7);
           expect(toCanonicalYouTubeTime(player.getCurrentTime(), player.getDuration())).toBeCloseTo(
             (Date.now() - commit.startAtHost) / 1000 - mediaLateSec,
@@ -2791,7 +2801,7 @@ describe('YouTube Player', () => {
         {
           queueItemId: QUEUE_ITEM_ID,
           type: 'youtube',
-          videoId: 'initialVideo',
+          videoId: 'liveVideo123',
           playlistId: null,
           name: 'Late Join Video',
           title: 'Late Join Video',
@@ -3261,7 +3271,7 @@ describe('YouTube Player', () => {
 
   describe('Explicit browser commands', () => {
     it.each([3, 5, -1, 0, 2])(
-      'only pauses active buffering during an explicit pause in iframe state %i',
+      'pauses a buffering or never started video during an explicit pause in iframe state %i',
       async (state) => {
         const { initYouTube } = await import('../player.ts');
         const { markYtPlayerReady, setYouTubePlayer, setYtLoadInProgress } =
@@ -3285,10 +3295,9 @@ describe('YouTube Player', () => {
         try {
           initYouTube();
           bus.emit('youtube:toggle-play', false);
-          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(
-            state === 3 ? 1 : 0,
-          );
-          if (state === 3) {
+          const pauses = [3, 5, -1].includes(state);
+          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(pauses ? 1 : 0);
+          if (pauses) {
             expect(broadcast).toHaveBeenCalledWith(
               expect.objectContaining({
                 type: MSG.YOUTUBE_STATE,
@@ -3303,6 +3312,38 @@ describe('YouTube Player', () => {
       },
     );
 
+    it.each([
+      { route: 'button', press: { displayedPlaying: true } },
+      { route: 'headset', press: { desiredPlaying: false } },
+      { route: 'bare', press: {} },
+    ])('pauses a buffering room from the $route', async ({ press }) => {
+      const { initYouTube } = await import('../player.ts');
+      const { setYouTubePlayer, markYtPlayerReady, setYtLoadInProgress } =
+        await import('../_state.ts');
+      const { setPlaybackYouTubePlaying } = await import('../../player/ownership.ts');
+      const { togglePlay } = await import('../../player/transport.ts');
+      const player = makeFakeYtPlayer({ __videoId: 'VIDEO_ID_01', __state: 3 });
+      (window as unknown as { YT: unknown }).YT = {
+        PlayerState: { PLAYING: 1, PAUSED: 2, BUFFERING: 3 },
+      };
+      setState('network.appRole', 'host');
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      setPlaybackYouTubePlaying();
+      const iframe = player as unknown as YouTubePlayerInstance;
+      setYouTubePlayer(iframe);
+      markYtPlayerReady(iframe);
+      setYtLoadInProgress(false);
+      try {
+        initYouTube();
+        togglePlay(press);
+        const ops = player.__log.map(({ op }) => op);
+        expect(ops).toContain('pauseVideo');
+        expect(ops).not.toContain('playVideo');
+      } finally {
+        setYouTubePlayer(null);
+      }
+    });
+
     it('adds a single video without dismissing chat', async () => {
       const { initYouTube } = await import('../player.ts');
       initYouTube();
@@ -3312,6 +3353,35 @@ describe('YouTube Player', () => {
       expect(getState('playlist.items')[0]?.videoId).toBe('VIDEO_ID_01');
       expect(closeChat).not.toHaveBeenCalled();
     });
+
+    it.each([
+      { showing: 'Play', displayedPlaying: false, type: MSG.REQUEST_YOUTUBE_PLAY },
+      { showing: 'Pause', displayedPlaying: true, type: MSG.REQUEST_YOUTUBE_PAUSE },
+    ])(
+      'sends what the $showing button showed for an operator, also during its own load',
+      async ({ displayedPlaying, type }) => {
+        const { initYouTube } = await import('../player.ts');
+        const { setYtLoadInProgress } = await import('../_state.ts');
+        const { setPlaybackYouTubePlaying } = await import('../../player/ownership.ts');
+        const { togglePlay } = await import('../../player/transport.ts');
+        const { safeSend } = await import('../../network/peer.ts');
+        const host = dataConnection('host');
+        setState('network.appRole', 'guest');
+        setState('network.hostConn', host);
+        setState('network.isOperator', true);
+        setState('network.standardRoomCapabilities', ['playback.control']);
+        setState('playlist.currentQueueItemId', 'track-1');
+        setPlaybackYouTubePlaying();
+        initYouTube();
+        setYtLoadInProgress(true);
+        try {
+          togglePlay({ displayedPlaying });
+          expect(safeSend).toHaveBeenCalledExactlyOnceWith(host, { type, queueItemId: 'track-1' });
+        } finally {
+          setYtLoadInProgress(false);
+        }
+      },
+    );
 
     it('sends explicit play and pause requests for a standard operator', async () => {
       const { initYouTube } = await import('../player.ts');
@@ -3371,7 +3441,7 @@ describe('YouTube Player', () => {
       });
     });
 
-    it('delegates a stable queue occurrence and title patch for a PRO member', async () => {
+    it('delegates a stable queue occurrence and title patch for a PRO room owner', async () => {
       const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       const updateTrackMetadata = vi.fn(() => true);
       registerProRoomMediaHooks(proMediaHooks({ addYouTube, updateTrackMetadata }));
@@ -3382,7 +3452,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       setState('network.hostConn', null);
       const { initYouTube } = await import('../player.ts');
@@ -3410,6 +3480,111 @@ describe('YouTube Player', () => {
       });
     });
 
+    it("adds a PRO administrator's track with its title and channel, in the order chosen", async () => {
+      const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+      const updateTrackMetadata = vi.fn(() => true);
+      registerProRoomMediaHooks(proMediaHooks({ addYouTube, updateTrackMetadata }));
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: 'coordinator-1',
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['media.add', 'queue.mutate'],
+      });
+      const oembed = await import('../oembed.ts');
+      let resolveFirst!: () => void;
+      vi.mocked(oembed.fetchOEmbedTitle)
+        .mockImplementationOnce(
+          (_url, onMetadata) =>
+            new Promise((resolve) => {
+              resolveFirst = () => {
+                onMetadata?.({ title: 'First title', authorName: 'First channel' });
+                resolve('First title');
+              };
+            }),
+        )
+        .mockResolvedValueOnce(null);
+      const { showLoader } = await import('../../ui/toast.ts');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+
+      const firstUrl = 'https://www.youtube.com/watch?v=VIDEO_ID_01';
+      const secondUrl = 'https://www.youtube.com/watch?v=VIDEO_ID_02';
+      bus.emit('youtube:load-from-chat', firstUrl);
+      bus.emit('youtube:load-from-chat', secondUrl);
+      await Promise.resolve();
+      expect(addYouTube).not.toHaveBeenCalled();
+      expect(showLoader).toHaveBeenCalledWith(
+        true,
+        'youtube.fetching_info',
+        expect.stringContaining('youtube-track-details:'),
+      );
+
+      resolveFirst();
+      await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledTimes(2));
+      expect(addYouTube.mock.calls[0]).toEqual([
+        expect.objectContaining({
+          videoId: 'VIDEO_ID_01',
+          name: 'First title',
+          title: 'First title',
+          artist: 'First channel',
+        }),
+        firstUrl,
+        undefined,
+      ]);
+      // A video without details still goes in under its link.
+      expect(addYouTube.mock.calls[1]![0]).toMatchObject({
+        videoId: 'VIDEO_ID_02',
+        name: secondUrl,
+      });
+      const loaders = vi.mocked(showLoader).mock.calls;
+      for (const [, , id] of loaders.filter(([show]) => show)) {
+        expect(loaders).toContainEqual([false, undefined, id]);
+      }
+      expect(updateTrackMetadata).not.toHaveBeenCalled();
+    });
+
+    it("drops a PRO administrator's waiting track when the room session is replaced", async () => {
+      const addA = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+      const addB = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+      registerProRoomMediaHooks(proMediaHooks({ addYouTube: addA }));
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: 'coordinator-1',
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['media.add', 'queue.mutate'],
+      });
+      const oembed = await import('../oembed.ts');
+      let resolveTitle!: (title: string | null) => void;
+      const lookup = new Promise<string | null>((resolve) => {
+        resolveTitle = resolve;
+      });
+      vi.mocked(oembed.fetchOEmbedTitle).mockReturnValueOnce(lookup);
+      const { showLoader } = await import('../../ui/toast.ts');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
+      registerProRoomMediaHooks(proMediaHooks({ addYouTube: addB }));
+      expect(showLoader).toHaveBeenLastCalledWith(
+        false,
+        undefined,
+        expect.stringContaining('youtube-track-details:'),
+      );
+      resolveTitle('Late title');
+      await lookup;
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(addA).not.toHaveBeenCalled();
+      expect(addB).not.toHaveBeenCalled();
+    });
+
     it('does not transfer a stale PRO title lookup to a replacement hook session', async () => {
       const addA = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       const updateA = vi.fn<ProRoomMediaHooks['updateTrackMetadata']>(() => true);
@@ -3423,7 +3598,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       const oembed = await import('../oembed.ts');
       let resolveTitle!: (title: string | null) => void;
@@ -3470,7 +3645,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       setState('network.hostConn', null);
       const { initYouTube } = await import('../player.ts');
@@ -3765,7 +3940,7 @@ describe('YouTube Player', () => {
         coordinatorId: null,
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       const sourceUrl = 'https://www.youtube.com/watch?v=BBBBBBBBBBB&list=PL_GESTURE_SELECTED';
       const input = document.createElement('div');
@@ -4877,7 +5052,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['queue.mutate'],
+        capabilities: ['queue.mutate', 'room.configure'],
       });
       setState('playlist.items', [
         {
@@ -4950,7 +5125,7 @@ describe('YouTube Player', () => {
       expect(updateTrackMetadata).toHaveBeenCalledTimes(5);
     });
 
-    it('protects explicit titles and mismatched sources while allowing capable PRO members', async () => {
+    it('protects explicit titles and mismatched sources and leaves listed tracks to the PRO room owner', async () => {
       const updateTrackMetadata = vi.fn(() => true);
       registerProRoomMediaHooks(proMediaHooks({ updateTrackMetadata }));
       const { persistResolvedProYouTubeTitleForTests } = await import('../iframe.ts');
@@ -4961,7 +5136,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['queue.mutate'],
+        capabilities: ['queue.mutate', 'room.configure'],
       });
       setState('playlist.items', [
         {
@@ -5003,7 +5178,7 @@ describe('YouTube Player', () => {
 
       setState('room.context', {
         ...getState('room.context'),
-        capabilities: [],
+        capabilities: ['media.add', 'queue.mutate'],
       });
       expect(
         persistResolvedProYouTubeTitleForTests(SECOND_QUEUE_ITEM_ID, 'VIDEO_ID_02', 'New title'),

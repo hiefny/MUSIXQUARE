@@ -1,6 +1,39 @@
+import { setManagedTimer } from '../core/timers.ts';
+
 const cancelDragByRange = new WeakMap<HTMLInputElement, () => void>();
 
-/** Retire a gesture when its authority ends, even before another pointer event. */
+/** How far a finger travels sideways before its press becomes a drag. */
+const TOUCH_DRAG_START_PX = 8;
+/** How far a finger may drift and still tap; browsers start a scroll near this. */
+const TOUCH_TAP_DRIFT_PX = 16;
+
+/**
+ * A finger on a horizontal slider may be starting a page scroll, so its press
+ * moves nothing until it proves to be a tap or a sideways drag. The equalizer
+ * bands run along the scroll direction and keep answering at once.
+ */
+export function awaitsDragDirection(range: HTMLInputElement, event: PointerEvent): boolean {
+  return (
+    (event.pointerType === 'touch' || event.pointerType === 'pen') &&
+    !range.classList.contains('eq-slider')
+  );
+}
+
+interface PressPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+function movedSideways(press: PressPoint, event: PointerEvent): boolean {
+  const dx = Math.abs(event.clientX - press.x);
+  return dx >= TOUCH_DRAG_START_PX && dx > Math.abs(event.clientY - press.y);
+}
+
+function isTap(press: PressPoint, event: PointerEvent): boolean {
+  return Math.hypot(event.clientX - press.x, event.clientY - press.y) < TOUCH_TAP_DRIFT_PX;
+}
+
+/** Retire a gesture without committing it, even before another pointer event. */
 export function cancelRangeDrag(range: HTMLInputElement): void {
   cancelDragByRange.get(range)?.();
 }
@@ -70,7 +103,45 @@ function applyRangeValue(range: HTMLInputElement, event: PointerEvent): void {
   range.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function applyRtlHorizontalArrow(range: HTMLInputElement, event: KeyboardEvent): void {
+/**
+ * How far one arrow press moves a range whose own step is too fine for keys:
+ * `data-keyboard-step`, in the range's units. Null leaves the arrows to `step`.
+ */
+export function getRangeKeyboardStep(range: HTMLInputElement): number | null {
+  const step = Number(range.dataset.keyboardStep);
+  return Number.isFinite(step) && step > 0 ? step : null;
+}
+
+export function moveRangeValue(range: HTMLInputElement, from: number, distance: number): void {
+  const { min, max } = getRangeBounds(range);
+  const next = (from + distance).toFixed(getStepPrecision(range.step));
+  range.value = String(clamp(Number(next), min, max));
+  syncRangeProgress(range);
+}
+
+function applyKeyboardStep(range: HTMLInputElement, event: KeyboardEvent, step: number): void {
+  // A modified arrow is a browser shortcut (Back and Forward).
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const increaseKey = getComputedStyle(range).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+  if (!horizontal && event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+  event.preventDefault();
+  const increase = event.key === (horizontal ? increaseKey : 'ArrowUp');
+  const previous = range.value;
+  moveRangeValue(range, Number(previous), increase ? step : -step);
+  if (range.value === previous) return;
+
+  range.dispatchEvent(new Event('input', { bubbles: true }));
+  range.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function applyArrowKey(range: HTMLInputElement, event: KeyboardEvent): void {
+  const keyboardStep = getRangeKeyboardStep(range);
+  if (keyboardStep !== null) {
+    applyKeyboardStep(range, event, keyboardStep);
+    return;
+  }
   if (getComputedStyle(range).direction !== 'rtl') return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 
@@ -104,17 +175,77 @@ export function installRangeDragGuard(root: ParentNode = document): void {
     range.dataset.rangeDragGuard = '1';
 
     let activePointerId: number | null = null;
+    // Set while a finger's press is still neither a tap nor a drag.
+    let undecidedPress: PressPoint | null = null;
+    // Engines run their own touch slider beside this guard: Chromium moves it
+    // on touchstart and sends a change at touchend, even after a scroll. While
+    // a press is undecided, and after a dropped one until the finger lifts,
+    // those events are not the user's choice.
+    let touchGesture = false;
+    let droppedTouch = false;
+    let valueBeforeEngine = range.value;
+    const refuseEngineValue = (event: Event) => {
+      if (!undecidedPress && !droppedTouch) return;
+      event.stopImmediatePropagation();
+      range.value = valueBeforeEngine;
+      syncRangeProgress(range);
+    };
+    range.addEventListener('input', refuseEngineValue, { capture: true });
+    range.addEventListener('change', refuseEngineValue, { capture: true });
+    // The engine acts after these listeners, so they still see the old value.
+    const beforeEngineTouch = (event: TouchEvent) => {
+      valueBeforeEngine = range.value;
+      if (!droppedTouch || event.targetTouches?.length) return;
+      setManagedTimer(
+        `range-dropped-touch:${range.id}`,
+        () => {
+          droppedTouch = false;
+        },
+        0,
+      );
+    };
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) {
+      range.addEventListener(type, beforeEngineTouch, { passive: true });
+    }
+
     syncRangeProgress(range);
     range.addEventListener('input', () => syncRangeProgress(range));
     range.addEventListener('change', () => syncRangeProgress(range));
-    range.addEventListener('keydown', (event) => applyRtlHorizontalArrow(range, event));
+    range.addEventListener('keydown', (event) => {
+      droppedTouch = false;
+      applyArrowKey(range, event);
+    });
+
+    const startDrag = () => {
+      undecidedPress = null;
+      range.classList.add('is-dragging');
+      // A press focuses the slider without a ring, and its arrows bring the
+      // ring back: the input owner decides (src/ui/hover-pointer.ts).
+      range.focus({ preventScroll: true });
+    };
 
     const finishDrag = (event?: PointerEvent, commit = true) => {
       if (activePointerId === null) return;
       if (event && event.pointerId !== activePointerId) return;
 
       const pointerId = activePointerId;
+      const press = undecidedPress;
       activePointerId = null;
+      undecidedPress = null;
+      if (press && commit) {
+        // The browser took the press for its scroll, or the finger swiped off:
+        // only a tap or a sideways flick picks the value under the finger.
+        commit =
+          !!event &&
+          event.type !== 'pointercancel' &&
+          !range.disabled &&
+          (movedSideways(press, event) || isTap(press, event));
+        if (commit && event) {
+          startDrag();
+          applyRangeValue(range, event);
+        }
+      }
+      droppedTouch = !commit && touchGesture;
       range.classList.remove('is-dragging');
       try {
         if (range.hasPointerCapture(pointerId)) {
@@ -132,10 +263,12 @@ export function installRangeDragGuard(root: ParentNode = document): void {
       if (range.disabled || event.button !== 0 || activePointerId !== null) return;
 
       activePointerId = event.pointerId;
-      range.classList.add('is-dragging');
-      // A press focuses the slider without a ring, and its arrows bring the
-      // ring back: the input owner decides (src/ui/hover-pointer.ts).
-      range.focus({ preventScroll: true });
+      touchGesture = event.pointerType === 'touch';
+      droppedTouch = false;
+      valueBeforeEngine = range.value;
+      if (awaitsDragDirection(range, event)) {
+        undecidedPress = { x: event.clientX, y: event.clientY };
+      } else startDrag();
 
       try {
         range.setPointerCapture(event.pointerId);
@@ -144,7 +277,7 @@ export function installRangeDragGuard(root: ParentNode = document): void {
       }
 
       if (event.cancelable) event.preventDefault();
-      applyRangeValue(range, event);
+      if (!undecidedPress) applyRangeValue(range, event);
     });
 
     range.addEventListener('pointermove', (event) => {
@@ -154,6 +287,10 @@ export function installRangeDragGuard(root: ParentNode = document): void {
       if (range.disabled) {
         finishDrag(event, false);
         return;
+      }
+      if (undecidedPress) {
+        if (!movedSideways(undecidedPress, event)) return;
+        startDrag();
       }
       if (event.cancelable) event.preventDefault();
       applyRangeValue(range, event);

@@ -647,6 +647,19 @@ describe('OS contrast accessibility styles', () => {
     ).toEqual(['color: HighlightText;']);
   });
 
+  it('keeps the sync spinner and its line out from behind the tap-to-play pill', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    expect(
+      styleRules(css)
+        .filter((rule) =>
+          rule.selectors.includes(
+            '.video-wrapper:has(> #youtube-ios-sync-overlay) > .youtube-sync-loading-overlay > *',
+          ),
+        )
+        .map((rule) => rule.body.trim()),
+    ).toEqual(['visibility: hidden;']);
+  });
+
   it('shows the tap-to-play keyboard ring on its pill, as other controls show theirs', async () => {
     const css = await readFile('css/style.css', 'utf8');
     const forcedStart = css.lastIndexOf('@media (forced-colors: active) {');

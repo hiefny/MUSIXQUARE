@@ -33,6 +33,69 @@ html[data-theme='light'] {
   color-scheme: light;
 }
 
+/* The app's more-contrast palettes, by the app setting and by the OS. `normal`
+   opts out of the OS preference. This page paints --danger-filled only as error
+   text and lines, so it takes the app's --danger-foreground here. */
+html[data-contrast='more'] {
+  --bg: #000000;
+  --surface-1: #0a0a0a;
+  --surface-2: #1f1f1f;
+  --surface-3: #4d4d4d;
+  --divider: #262626;
+  --primary: #8ab4ff;
+  --primary-rgb: 138, 180, 255;
+  --primary-filled: #0047a8;
+  --danger-filled: #ff3b30;
+  --text-main: #ffffff;
+  --text-sub: #f2f2f2;
+  --text-muted: #d0d0d0;
+}
+
+html[data-theme='light'][data-contrast='more'] {
+  --bg: #f2f2f2;
+  --surface-1: #ffffff;
+  --surface-2: #d4d4d4;
+  --surface-3: #a8a8a8;
+  --divider: #d4d6d8;
+  --primary: #0047a8;
+  --primary-rgb: 0, 71, 168;
+  --danger-filled: #a4001d;
+  --text-main: #000000;
+  --text-sub: #111111;
+  --text-muted: #333333;
+}
+
+@media (prefers-contrast: more) {
+  html:not([data-contrast='normal']) {
+    --bg: #000000;
+    --surface-1: #0a0a0a;
+    --surface-2: #1f1f1f;
+    --surface-3: #4d4d4d;
+    --divider: #262626;
+    --primary: #8ab4ff;
+    --primary-rgb: 138, 180, 255;
+    --primary-filled: #0047a8;
+    --danger-filled: #ff3b30;
+    --text-main: #ffffff;
+    --text-sub: #f2f2f2;
+    --text-muted: #d0d0d0;
+  }
+
+  html[data-theme='light']:not([data-contrast='normal']) {
+    --bg: #f2f2f2;
+    --surface-1: #ffffff;
+    --surface-2: #d4d4d4;
+    --surface-3: #a8a8a8;
+    --divider: #d4d6d8;
+    --primary: #0047a8;
+    --primary-rgb: 0, 71, 168;
+    --danger-filled: #a4001d;
+    --text-main: #000000;
+    --text-sub: #111111;
+    --text-muted: #333333;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -77,6 +140,12 @@ input:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
+}
+
+/* A new step moves the focus to its title so that screen readers announce it.
+   The title is not a control, so it shows no ring. */
+.stage-copy h1:focus {
+  outline: none;
 }
 
 /* Semantic visibility wins over each component's flex/grid display. */
@@ -141,13 +210,20 @@ a:focus-visible {
   background: var(--divider);
 }
 
+/* A long name takes a second line beside the logo and then ends in dots. */
 .event-name {
   min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--text-sub);
   font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .steps {
@@ -233,6 +309,11 @@ a:focus-visible {
   word-break: keep-all;
 }
 
+.stage-copy a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 /* The line under the title while the page checks the event comes and goes
    with that check, so it reads at 600 like the app's label weight. */
 [data-step='loading'] .stage-copy > p {
@@ -301,6 +382,12 @@ a:focus-visible {
   border-color: var(--primary);
 }
 
+/* The border already marks the focused field. Forced colors draw every border
+   alike and paint this transparent ring, so the mark stays there. */
+.text-input:focus-visible {
+  outline-color: transparent;
+}
+
 .text-input[aria-invalid='true'] {
   border-color: var(--danger-filled);
 }
@@ -309,17 +396,29 @@ a:focus-visible {
   opacity: 0.58;
 }
 
+/* The typed size keeps a whole 27-character code in view: such a code is up to
+   19.4em wide at this weight, and 98px are the step's side padding (56px), the
+   field's border (4px) and its padding beside the clear button (38px). */
 .redeem-input {
-  font-size: clamp(17px, 5.2vw, 21px);
+  font-size: clamp(
+    11px,
+    calc((min(100vw, 520px) - var(--safe-left) - var(--safe-right) - 98px) / 19.4),
+    21px
+  );
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.055em;
+  letter-spacing: 0;
   text-align: center;
   text-transform: uppercase;
 }
 
+/* The example code stays whole too: it is 19.3em wide, and 96px are the step's
+   side padding (56px), the field's border (4px) and its padding (36px). */
 .redeem-input::placeholder {
-  font-size: 15px;
+  font-size: min(
+    15px,
+    calc((min(100vw, 520px) - var(--safe-left) - var(--safe-right) - 96px) / 19.6)
+  );
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -327,7 +426,10 @@ a:focus-visible {
 /* Size the empty field like its hint. Chromium sets the placeholder on the
    typed text's baseline, so the smaller hint sat 1.5–2.5px below center. */
 .redeem-input:placeholder-shown {
-  font-size: 15px;
+  font-size: min(
+    15px,
+    calc((min(100vw, 520px) - var(--safe-left) - var(--safe-right) - 96px) / 19.6)
+  );
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -480,6 +582,12 @@ html[data-theme='light'] .google-button {
   display: block;
 }
 
+/* The button that asks for a nickname signs nobody in. The empty place keeps
+   its label centered. */
+.google-button.is-nickname .google-mark {
+  visibility: hidden;
+}
+
 .google-label {
   min-width: 0;
   line-height: 1.35;
@@ -528,7 +636,10 @@ html[data-theme='light'] .google-button {
 .nickname-dialog {
   width: min(420px, calc(100vw - 40px));
   max-width: none;
-  max-height: calc(100dvh - 40px);
+  /* event.ts sets how much a soft keyboard hides above and below. */
+  max-height: calc(100% - 40px - var(--view-top, 0px) - var(--view-bottom, 0px));
+  top: var(--view-top, 0px);
+  bottom: var(--view-bottom, 0px);
   margin: auto;
   padding: 0;
   border: 0;
@@ -586,10 +697,11 @@ html[data-theme='light'] .google-button {
   gap: 12px;
 }
 
+/* The toast stands above the buttons of the step, which the script measures. */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 22px);
+  bottom: calc(var(--step-actions-height, calc(var(--safe-bottom) + 14px)) + 8px);
   z-index: 70;
   width: max-content;
   max-width: calc(100vw - 40px);
@@ -656,6 +768,62 @@ html[data-theme='light'] .google-button {
   }
 }
 
+/* A phone held sideways: the code field has to fit between the header and the
+   button without scrolling. No free space is left above the buttons there, so
+   the toast stands at the end of the header, beside the logo and the name. */
+@media (max-height: 440px) {
+  .step-scroll {
+    padding-top: 8px;
+  }
+
+  .stage-copy {
+    margin-bottom: 12px;
+  }
+
+  .stage-copy h1 {
+    font-size: 22px;
+  }
+
+  .stage-copy > p {
+    margin-top: 4px;
+  }
+
+  /* With the keyboard open there, as in the app's dialogs, the space around
+     the field goes first. event.ts scrolls the field into view, and the 90px
+     under it are its message and the buttons. */
+  .nickname-dialog.is-keyboard-open {
+    max-height: calc(100% - 24px - var(--view-top, 0px) - var(--view-bottom, 0px));
+  }
+
+  .nickname-dialog.is-keyboard-open .nickname-form {
+    padding-block: 18px 12px;
+  }
+
+  .nickname-dialog.is-keyboard-open .nickname-input {
+    scroll-margin-bottom: 90px;
+  }
+
+  .nickname-dialog.is-keyboard-open .dialog-actions {
+    margin-top: 8px;
+  }
+
+  .nickname-dialog.is-keyboard-open .dialog-actions button {
+    min-height: 48px;
+  }
+
+  .toast {
+    top: calc(var(--safe-top) + 32px);
+    right: calc(50% - min(50vw, 260px) + var(--safe-right) + 28px);
+    bottom: auto;
+    left: auto;
+    transform: translate(0, calc(-50% - 10px));
+  }
+
+  .toast.is-visible {
+    transform: translate(0, -50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* User motion preferences take precedence over all component animations. */
   *,
@@ -666,6 +834,12 @@ html[data-theme='light'] .google-button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+
+  /* Even 0.01ms of transition leaves a new step hidden when the focus moves
+     into it, and a hidden field or title cannot take the focus. */
+  .step {
+    transition-property: none;
   }
 }
 
@@ -683,6 +857,12 @@ html[data-theme='light'] .google-button {
     var(--clearable-editor-base-padding-inline-start, 0px) +
       var(--clearable-editor-reserved-space, 48px)
   ) !important;
+}
+
+/* Both sides at the full reserve would hide half of a code. The text may run up
+   to the glyph of the clear button, not to its touch area. */
+.redeem-input.clearable-editor-active {
+  padding-inline: 8px 30px !important;
 }
 
 input.clearable-editor-active[type='search']::-webkit-search-cancel-button {

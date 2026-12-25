@@ -88,12 +88,13 @@ const fa: Record<I18nKey, string> = {
   'common.previous': 'قبلی',
   'common.next_desc': 'بعدی',
   'common.volume_percent': 'صدا: {{val}}%',
+  'common.youtube_device_volume': 'میزان صدای YouTube را با دکمه‌های صدای دستگاه تنظیم کنید',
   'common.muted': 'بی‌صدا',
   'common.original': 'اصلی',
   'common.left': 'چپ',
   'common.right': 'راست',
   'common.woofer': 'ووفر',
-  'common.revoke': 'لغو مجوز',
+  'common.revoke': 'پس گرفتن مجوز',
   'common.system': 'سیستم',
   'common.unknown': 'ناشناخته',
   'common.youtube_video': 'ویدیوی YouTube',
@@ -113,6 +114,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'رسانه‌ای در حال پخش نیست',
   'player.select_file_hint': 'یک فایل انتخاب کنید یا فهرست پخش را ببینید',
+  'player.wait_for_media_hint': 'با شروع پخش، رسانه اینجا همگام پخش می‌شود',
   'player.visualizer': 'نمایشگر صوتی',
   'player.seek': 'موقعیت پخش',
   'player.seek_unavailable_system_audio':
@@ -130,7 +132,7 @@ const fa: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'نیاز به مجوز کنترل پخش',
   'player.media_management_required_tip': 'نیاز به مجوز مدیریت رسانه',
   'player.not_ready_tip': 'هنوز آماده نیست',
-  'player.volume_locked_tip': 'فقط مدیران اتاق می‌توانند تنظیمات صدا را تغییر دهند',
+  'player.volume_locked_tip': 'برای تغییر فقط این دستگاه، همگام‌سازی تنظیمات را خاموش کنید',
   'player.playback_control_checking_tip': 'در حال بررسی مجوز کنترل پخش',
   'player.media_management_checking_tip': 'در حال بررسی مجوز مدیریت رسانه',
   'player.admin_permission_checking_tip': 'در حال بررسی مجوز مدیریت',
@@ -141,7 +143,7 @@ const fa: Record<I18nKey, string> = {
   'player.play_media_compact': 'رسانه',
   'player.play_media_action': 'پخش رسانه',
   'player.add_media': 'افزودن رسانه',
-  'player.play_start': 'افزودن به صف',
+  'player.play_start': 'افزودن به فهرست پخش',
   'player.select_media': 'رسانه‌ای برای پخش انتخاب کنید',
   'player.play_together': 'پخش همگام',
   'player.play_speakers': 'استفاده به‌عنوان بلندگو',
@@ -193,7 +195,7 @@ const fa: Record<I18nKey, string> = {
   'settings.sync_settings': 'همگام‌سازی تنظیمات',
   'settings.sync_settings_desc':
     'دستگاه‌هایی که این گزینه در آن‌ها روشن است، میزان صدا و جلوه‌های صوتی را با هم همگام می‌کنند.',
-  'settings.audio_locked_desc': 'فقط مدیران اتاق می‌توانند تنظیمات صدا را تغییر دهند.',
+  'settings.audio_locked_desc': 'برای تغییر فقط این دستگاه، همگام‌سازی تنظیمات را خاموش کنید.',
   'settings.audio_lock_checking_desc': 'در حال بررسی مجوز مدیریت.',
   'settings.virtual_effects_title': 'جلوه‌های مجازی',
   'settings.virtual_effects_desc':
@@ -258,6 +260,7 @@ const fa: Record<I18nKey, string> = {
   'settings.default_01s': 'پیش‌فرض 0.1 ثانیه',
   'settings.default_20khz': 'پیش‌فرض 20.0 kHz',
   'settings.default_20hz': 'پیش‌فرض 20 Hz',
+  'settings.default_120hz': 'پیش‌فرض 120 Hz',
   'settings.default_5s': 'پیش‌فرض 5.0 ثانیه',
   'settings.invite_code': 'کد دعوت',
   'settings.leave_session': 'خروج از جلسه',
@@ -277,12 +280,12 @@ const fa: Record<I18nKey, string> = {
   'connect.room_owner_role': 'مالک اتاق',
   'connect.administrator_role': 'مدیر',
   'connect.administrator_settings_aria': 'ویرایش مجوزهای مدیریت {{name}}',
-  'connect.administrator_revoke_aria': 'لغو مجوزهای مدیریت {{name}}',
+  'connect.administrator_revoke_aria': 'پس گرفتن مجوزهای مدیریت {{name}}',
   'connect.administrator_grant_aria': 'اعطای مجوزهای مدیریت به {{name}}',
   'connect.kick_member_aria': 'حذف {{name}}',
   'connect.kick_device_aria': 'حذف {{name}}',
-  'connect.administrator_revoke_title': 'مجوز مدیریت لغو شود؟',
-  'connect.administrator_revoke_message': 'مجوزهای مدیریت {{name}} لغو شود؟',
+  'connect.administrator_revoke_title': 'مجوز مدیریت پس گرفته شود؟',
+  'connect.administrator_revoke_message': 'مجوزهای مدیریت {{name}} پس گرفته شود؟',
   'connect.permissions_title': 'مجوزهای {{name}}',
   'connect.permission_media_add': 'مدیریت رسانه',
   'connect.permission_playback_control': 'کنترل پخش',
@@ -296,7 +299,7 @@ const fa: Record<I18nKey, string> = {
   'connect.current_device': 'دستگاه فعلی',
   'connect.no_session': 'ابتدا یک جلسه شروع کنید',
   'connect.generating_qr': 'در حال ساخت کد QR...',
-  'connect.qr_load_failed': 'بارگذاری کد QR انجام نشد',
+  'connect.qr_load_failed': 'کد QR بارگیری نشد',
   'connect.kick_title': 'حذف دستگاه',
   'connect.kick_message': '{{name}} از جلسه حذف شود؟',
   'connect.kick_yes': 'حذف',
@@ -377,7 +380,7 @@ const fa: Record<I18nKey, string> = {
   'setup.what_sound': 'این دستگاه چه چیزی پخش کند؟',
   'setup.change_later': 'هر زمان خواستید می‌توانید این مورد را در تنظیمات تغییر دهید.',
   'setup.welcome_title': 'خوش آمدید',
-  'setup.join_session_subtitle': 'در آستانهٔ پیوستن به جلسهٔ {{code}} هستید.',
+  'setup.join_session_subtitle': 'در آستانهٔ پیوستن به اتاق {{code}} هستید.',
   'setup.select_role': 'یک نقش انتخاب کنید',
   'setup.select_role_alt': 'یک نقش انتخاب کنید',
   'setup.greeting': 'سلام!',
@@ -393,7 +396,7 @@ const fa: Record<I18nKey, string> = {
   'setup.connect_devices': 'برای شروع، دستگاه‌های دیگر خود را متصل کنید.',
   'setup.enter_code_connect': 'کد دعوت',
   'setup.last_step': 'شروع کنیم!',
-  'setup.joining': 'پیوستن...',
+  'setup.joining': 'در حال پیوستن...',
   'setup.six_digit_enter': 'عدد 6 رقمی را وارد کنید',
 
   // ─── Help ────────────────────────────────────────────────────────
@@ -446,9 +449,9 @@ const fa: Record<I18nKey, string> = {
     'حجم فایل این قطعه بسیار زیاد است و ممکن است در بعضی دستگاه‌ها پخش نشود.',
   'chat.device_track_unavailable_system_message': 'این دستگاه نمی‌تواند قطعهٔ فعلی را پخش کند.',
   'chat.system_audio_started_system_message':
-    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و مهمان‌ها طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را کم کنید.',
+    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و مهمان‌ها طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را تا حد ممکن کم کنید.',
   'chat.system_audio_stopped_system_message':
-    'اشتراک‌گذاری صدای سیستم پایان یافت. میزبان می‌تواند صدا را دوباره زیاد کند تا این دستگاه نیز بلندگو باشد.',
+    'اشتراک‌گذاری صدای سیستم پایان یافت. میزبان صدای دستگاه خود را دوباره زیاد کند تا دستگاهش باز هم به‌عنوان بلندگو کار کند.',
   'chat.remote_upload_limited_system_message':
     'سقف بارگذاری فایل پر شده است\nشرکت‌کنندگان راه دور کمی بعد دوباره تلاش کنند',
   'chat.remote_storage_quota_system_message':
@@ -512,7 +515,7 @@ const fa: Record<I18nKey, string> = {
   'chat.debug_copied':
     'اطلاعات اشکال‌زدایی کپی شد\nاگر اشکالی پیدا کردید آن را برای توسعه‌دهنده بفرستید',
   'chat.seek_to': 'رفتن به {{time}}',
-  'chat.copied': 'گفت‌وگو کپی شد',
+  'chat.copied': 'پیام کپی شد',
   'chat.copy_hint': 'برای کپی این پیام، Enter را بزنید',
 
   // ─── YouTube ─────────────────────────────────────────────────────
@@ -523,7 +526,7 @@ const fa: Record<I18nKey, string> = {
   'youtube.watch_together': 'تماشای گروهی YouTube',
   'youtube.ready': 'YouTube آماده است!\nپخش را بزنید',
   'youtube.thumbnail': 'تصویر بندانگشتی پیش‌نمایش YouTube',
-  'youtube.load_fail': 'YouTube API بارگیری نشد\nاتصال را بررسی کنید!',
+  'youtube.load_fail': 'YouTube بارگیری نشد\nاتصال اینترنت را بررسی کنید',
   'youtube.video_unavailable': 'ویدیو در دسترس نیست؛ قطعهٔ بعدی پخش می‌شود',
   'youtube.load_timeout': 'مهلت بارگیری YouTube تمام شد\nدوباره تلاش کنید',
   'youtube.invalid_link': 'پیوند YouTube معتبر نیست',
@@ -585,7 +588,7 @@ const fa: Record<I18nKey, string> = {
   'toast.email_copied': 'نشانی ایمیل کپی شد!',
   'toast.settings_sync_enabled': 'همگام‌سازی تنظیمات روشن است',
   'toast.settings_sync_admin_required':
-    'همگام‌سازی تنظیمات روشن است\nفقط مدیران اتاق می‌توانند تنظیمات صدا را تغییر دهند',
+    'همگام‌سازی تنظیمات روشن است\nفقط برای این دستگاه، آن را در تنظیمات خاموش کنید',
   'toast.virtual_bass_on': 'بیس مجازی روشن است',
   'toast.virtual_bass_off': 'بیس مجازی خاموش است',
   'toast.virtual_treble_on': 'تریبل مجازی روشن است',
@@ -611,7 +614,6 @@ const fa: Record<I18nKey, string> = {
   'toast.no_tracks': 'قطعه‌ای برای پخش نیست',
   'toast.add_media_to_play': 'رسانه اضافه کنید',
   'toast.no_invite_code': 'هنوز کد دعوتی وجود ندارد',
-  'toast.invite_code_settings': 'پیوند دعوت را از زبانهٔ اتصال به اشتراک بگذارید',
   'toast.cant_select_file': 'نمی‌توان فایل انتخاب کرد',
   'toast.unsupported_files_excluded': 'فایل‌های پشتیبانی‌نشده رد شدند: {{count}}',
   'toast.no_supported_audio_files': 'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست',
@@ -699,12 +701,12 @@ const fa: Record<I18nKey, string> = {
   'error.peer_unavailable': 'جلسه پیدا نشد\nکد را دوباره بررسی کنید',
   'error.host_left': 'به نظر می‌رسد میزبان از جلسه خارج شده است',
   'error.network_issue': 'مشکلی در شبکه وجود دارد\nاتصال اینترنت را بررسی کنید',
-  'error.signal_server_fail': 'دسترسی به سرور سیگنال ممکن نیست\nکمی بعد دوباره تلاش کنید',
+  'error.signal_server_fail': 'دسترسی به سرور اتاق ممکن نیست\nکمی بعد دوباره تلاش کنید',
   'error.server_disconnected': 'اتصال به سرور قطع شد',
   'error.session_id_unavailable': 'شناسهٔ جلسه در دسترس نیست\nدوباره تلاش کنید',
   'error.webrtc_failed': 'اتصال WebRTC انجام نشد\nتنظیمات مرورگر را بررسی کنید',
   'error.browser_unsupported':
-    'این مرورگر از اتصال بی‌درنگ پشتیبانی نمی‌کند\nChrome یا Safari را امتحان کنید',
+    'این مرورگر از اتصال بی‌درنگ پشتیبانی نمی‌کند\nجدیدترین نسخهٔ Chrome یا Safari را امتحان کنید',
   'error.ssl_required': 'اتصال امن (HTTPS) لازم است',
   'error.room_password_required': 'این اتاق به گذرواژه نیاز دارد.',
   'error.room_password_invalid': 'گذرواژهٔ اتاق درست نیست.',
@@ -715,8 +717,10 @@ const fa: Record<I18nKey, string> = {
   'dialog.file_drop.message': '{{count}} فایل اضافه شود؟',
   'dialog.file_drop.unsupported_notice': '{{count}} فایل پشتیبانی‌نشده اضافه نمی‌شود.',
   'dialog.return_home_title': 'خروج از جلسه',
-  'dialog.return_home_msg': 'به صفحهٔ شروع برگردید؟',
+  'dialog.return_home_msg': 'می‌خواهید به صفحهٔ شروع برگردید؟',
   'dialog.return_home_detail': 'اتصال شما به جلسهٔ فعلی قطع می‌شود.',
+  'dialog.return_home_host_detail': 'اگر خارج شوید، اتاق بسته می‌شود و اتصال همه قطع می‌شود.',
+  'dialog.return_home_uploads': 'بارگذاری {{count}} قطعه لغو می‌شود.',
   'dialog.leaving_session': 'در حال خروج از جلسه...',
   'dialog.refreshing_session': 'جلسه در حال تازه‌سازی است...',
   'dialog.background_resume_title': 'برنامه برای لحظه‌ای به پس‌زمینه رفت',
@@ -726,6 +730,8 @@ const fa: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'بازیابی صدا',
   'dialog.background_resume_message':
     'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
+  'dialog.background_resume_host_message':
+    'اگر صدا همگام نیست یا پخش نمی‌شود، مکث کنید و دوباره پخش کنید.\nاگر برنامه را ببندید، اتاق بسته می‌شود و اتصال همه قطع می‌شود.',
   'dialog.background_resume_sync_fallback_message':
     'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
   'dialog.got_it': 'متوجه شدم',
@@ -766,9 +772,9 @@ const fa: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'گذرواژه را بیش از حد اشتباه وارد کرده‌اید\nکمی بعد دوباره تلاش کنید',
   'dialog.session_lost_msg':
-    'برنامه به خواب رفت یا اتصال را از دست داد و دستگاه‌های دیگر جدا شده‌اند. برای شروع جلسهٔ جدید، برنامه را دوباره راه‌اندازی کنید.',
+    'برنامه به خواب رفت یا اتصال را از دست داد و به همین دلیل این دستگاه از دستگاه‌های دیگر جدا شد. برای شروع جلسهٔ جدید، برنامه را دوباره راه‌اندازی کنید.',
   'dialog.session_lost_guest_msg':
-    'برنامه به خواب رفت یا اتصال را از دست داد و دستگاه‌های دیگر جدا شده‌اند. برای پیوستن دوباره به این اتاق، برنامه را دوباره راه‌اندازی کنید.',
+    'برنامه به خواب رفت یا اتصال را از دست داد و به همین دلیل این دستگاه از دستگاه‌های دیگر جدا شد. برای پیوستن دوباره به این اتاق، برنامه را دوباره راه‌اندازی کنید.',
   'dialog.session_lost_btn': 'شروع دوباره',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────
@@ -811,7 +817,6 @@ const fa: Record<I18nKey, string> = {
   'pro.loading': 'اتاق PRO در حال بارگیری است...',
   'pro.reconnecting': 'در حال اتصال دوباره...',
   'pro.connecting_server': 'در حال اتصال به سرور...',
-  'pro.resume_tap': 'برای ادامهٔ پخش بزنید',
   'pro.pin_title': 'گذرواژهٔ اتاق را وارد کنید',
   'pro.pin_message': 'گذرواژهٔ 8 رقمی این اتاق PRO را وارد کنید.',
   'pro.pin_retry_message': 'گذرواژه درست نیست',
@@ -839,6 +844,7 @@ const fa: Record<I18nKey, string> = {
     'دستگاه دیگری که با حساب شما وارد شده است، اتصال این دستگاه را از اتاق قطع کرد.',
   'pro.owner_only': 'فقط مالک اتاق می‌تواند این کار را انجام دهد',
   'pro.connect_failed': 'اتصال به اتاق PRO انجام نشد',
+  'pro.track_load_failed': 'قطعه بارگیری نشد',
   'pro.room_full': 'این اتاق PRO پر است',
   'pro.room_full_detail':
     'گنجایش حداکثر 100 دستگاه را با احتساب مالک دارد\nیک جا همیشه برای مالک اتاق نگه داشته می‌شود',
@@ -872,6 +878,7 @@ const fa: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'لغو بارگذاری {{name}}',
   'pro.upload.confirming_file': 'در حال پایان بارگذاری {{name}}',
   'pro.downloading': 'فایل در حال بارگیری است...',
+  'pro.playlist_changing': 'فهرست پخش در حال به‌روزرسانی است...',
   'pro.quota_exceeded': 'این اتاق PRO به سقف فضای 1 GB رسیده است',
   'pro.file_too_large': 'این فایل از سقف 200 MB برای هر فایل بزرگ‌تر است',
   'pro.room_state_limit': 'این اتاق PRO فعلاً تغییرات بیشتری نمی‌پذیرد\nکمی بعد دوباره تلاش کنید',
@@ -886,7 +893,7 @@ const fa: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'هر شرکت‌کننده یک <strong>نقش (کانال خروجی)</strong> انتخاب می‌کند.<ul class="help-list"><li><strong>مرکز:</strong> خروجی استریو (پیش‌فرض)</li><li><strong>چپ:</strong> خروجی کانال <bdi dir="ltr">L</bdi></li><li><strong>راست:</strong> خروجی کانال <bdi dir="ltr">R</bdi></li><li><strong>بیس:</strong> خروجی میکس فرکانس‌های پایین</li></ul>هر زمان خواستید می‌توانید نقش‌ها را در <strong>تنظیمات</strong> تغییر دهید.',
   'player.play_media_action_html':
-    'میزبان 3 گزینه دارد.<ul class="help-list"><li><strong>بارگیری فایل محلی:</strong> موسیقی را از دستگاه انتخاب کنید. همگام‌سازی دقیق پشتیبانی می‌شود</li><li><strong>YouTube گروهی:</strong> ویدیو و فهرست پخش پشتیبانی می‌شود. جداسازی کانال و جلوهٔ صوتی ندارد</li><li><strong>اشتراک‌گذاری صدای سیستم:</strong> وقتی میزبان با رایانه از مرورگری مبتنی بر Chromium استفاده کند در دسترس است</li></ul>',
+    'میزبان 3 گزینه دارد.<ul class="help-list"><li><strong>بارگیری فایل محلی:</strong> موسیقی را از دستگاه انتخاب کنید. همگام‌سازی دقیق پشتیبانی می‌شود</li><li><strong>تماشای گروهی YouTube:</strong> ویدیو و فهرست پخش پشتیبانی می‌شود. جداسازی کانال و جلوهٔ صوتی ندارد</li><li><strong>اشتراک‌گذاری صدای سیستم:</strong> وقتی میزبان با رایانه از مرورگری مبتنی بر Chromium استفاده کند در دسترس است</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>کد را وارد کردید اما متصل نمی‌شود:</strong> کد را بررسی کنید و کمی بعد دوباره تلاش کنید. شبکه‌های شرکت، مدرسه یا VPN ممکن است اتصال را محدود کنند.</li><li><strong>اتصال ناپایدار:</strong> شرکت‌کنندگان محلی به مسیریاب نزدیک‌تر شوند و شرکت‌کنندگان راه دور از اینترنت پایدار استفاده کنند.</li><li><strong>مشکل دیگر:</strong> وضعیت شبکه را بررسی و برنامه را در همهٔ دستگاه‌ها دوباره راه‌اندازی کنید. برای پرسش‌های بیشتر، <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">پرسش‌های متداول</a> را ببینید یا با ایمیل پایین صفحه تماس بگیرید.</li></ul>',
   'chat.peer_connected': '{{name}} پیوست',
@@ -908,7 +915,7 @@ const fa: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'برای هر دستگاه یک نقش تعیین کنید.<br>صدای چپ و راست را جداگانه پخش کنید<br>و بیس عمیق ساب‌ووفر را حس کنید.',
   'setup.advanced_audio_desc_html':
-    'تنظیمات میزبان را در کل سیستم<br>با ریورب، اکولایزر، جلوه‌های مجازی<br>و موارد دیگر هماهنگ کنید.',
+    'مطابق تنظیمات میزبان، ریورب،<br>اکولایزر، جلوه‌های مجازی و موارد دیگر<br>را روی کل سیستم اعمال کنید.',
   'youtube.enter_link_desc_html': 'فقط ویدیوها یا فهرست‌های پخش عمومی قابل پخش‌اند.',
 
   // ─── System Audio Sharing ───────────────────────────────────────
@@ -929,7 +936,7 @@ const fa: Record<I18nKey, string> = {
   'system_audio.stop': 'توقف اشتراک‌گذاری',
   'system_audio.stop_compact': 'توقف',
   'system_audio.started':
-    'ممکن است صدای سیستم کمی تأخیر داشته باشد\nدر صورت امکان صدای منبع را کم کنید',
+    'ممکن است صدای سیستم کمی تأخیر داشته باشد\nصدای منبع را تا حد ممکن کم کنید',
   'system_audio.stopped': 'اشتراک‌گذاری صدای سیستم پایان یافت\nپخش فهرست ادامه می‌یابد',
   'system_audio.host_channel_locked': 'هنگام اشتراک‌گذاری صدای سیستم نمی‌توان نقش‌ها را تغییر داد',
   'system_audio.effects_guest_only':

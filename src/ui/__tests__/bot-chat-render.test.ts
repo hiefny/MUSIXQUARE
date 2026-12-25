@@ -3,6 +3,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
+import { setState } from '../../core/state.ts';
 import { upsertBotChatMessage } from '../chat-render.ts';
 
 vi.mock('../../i18n/index.ts', () => ({
@@ -32,7 +33,20 @@ describe('BOT chat bubble renderer', () => {
   beforeEach(() => {
     bus.clear();
     vi.clearAllMocks();
+    setState('network.filterEnabled', false);
     document.body.innerHTML = '';
+  });
+
+  it('masks a BOT reply while the filter is on', () => {
+    renderShell();
+    const rendered = vi.fn();
+    bus.on('chat:message-rendered', rendered);
+    setState('network.filterEnabled', true);
+
+    upsertBotChatMessage('request-filter', 'complete', '야 시발 뭐야');
+
+    expect(document.querySelector('.chat-bubble.bot .chat-text')?.textContent).toBe('야 ** 뭐야');
+    expect(rendered).toHaveBeenCalledExactlyOnceWith('BOT', '야 ** 뭐야', false);
   });
 
   it('creates an accessible three-dot typing bubble', () => {

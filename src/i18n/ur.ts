@@ -17,11 +17,11 @@ const ur: Record<I18nKey, string> = {
   'common.cancel': 'منسوخ کریں',
   'common.delete': 'حذف کریں',
   'common.close': 'بند کریں',
-  'common.skip_to_content': 'چھوڑیں مواد پر جائیں',
+  'common.skip_to_content': 'مواد پر جائیں',
   'common.reset': 'ری سیٹ کریں',
   'common.clear_input': 'اندراج صاف کریں',
   'common.refresh': 'ریفریش کریں',
-  'common.retry': 'دوبارہ کوشش',
+  'common.retry': 'دوبارہ کوشش کریں',
   'common.later': 'بعد میں',
   'common.next': 'اگلا',
   'common.start': 'شروع کریں',
@@ -89,6 +89,7 @@ const ur: Record<I18nKey, string> = {
   'common.previous': 'پچھلا',
   'common.next_desc': 'اگلا',
   'common.volume_percent': 'آواز: {{val}}%',
+  'common.youtube_device_volume': 'YouTube کی آواز آلے کے والیوم بٹنوں سے ایڈجسٹ کریں',
   'common.muted': 'خاموش',
   'common.original': 'اصل',
   'common.left': 'بائیں',
@@ -114,6 +115,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'کوئی میڈیا نہیں چل رہا',
   'player.select_file_hint': 'فائل منتخب کریں یا پلے لسٹ دیکھیں',
+  'player.wait_for_media_hint': 'پلے بیک شروع ہونے پر میڈیا یہاں ایک ساتھ چلے گا',
   'player.visualizer': 'آڈیو ویژولائزر',
   'player.seek': 'پلے بیک کی پوزیشن',
   'player.seek_unavailable_system_audio': 'سسٹم آڈیو شیئر ہوتے وقت آگے پیچھے نہیں جا سکتے',
@@ -130,7 +132,7 @@ const ur: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'پلے بیک کنٹرول کی اجازت درکار',
   'player.media_management_required_tip': 'میڈیا کے انتظام کی اجازت درکار',
   'player.not_ready_tip': 'ابھی تیار نہیں',
-  'player.volume_locked_tip': 'صرف کمرے کے منتظم آڈیو ترتیبات بدل سکتے ہیں',
+  'player.volume_locked_tip': 'صرف اس آلے کو بدلنے کے لیے ترتیبات کا سنک آف کریں',
   'player.playback_control_checking_tip': 'پلے بیک کنٹرول کی اجازت کی جانچ ہو رہی ہے',
   'player.media_management_checking_tip': 'میڈیا کے انتظام کی اجازت کی جانچ ہو رہی ہے',
   'player.admin_permission_checking_tip': 'منتظم کی اجازت کی جانچ ہو رہی ہے',
@@ -141,7 +143,7 @@ const ur: Record<I18nKey, string> = {
   'player.play_media_compact': 'میڈیا',
   'player.play_media_action': 'میڈیا چلائیں',
   'player.add_media': 'میڈیا شامل کریں',
-  'player.play_start': 'قطار میں شامل کریں',
+  'player.play_start': 'پلے لسٹ میں شامل کریں',
   'player.select_media': 'چلانے کے لیے میڈیا منتخب کریں',
   'player.play_together': 'ہم وقت چلائیں',
   'player.play_speakers': 'اسپیکر کے طور پر استعمال کریں',
@@ -190,10 +192,10 @@ const ur: Record<I18nKey, string> = {
   // ─── Settings ────────────────────────────────────────────────────
   'settings.theme': 'تھیم',
   'settings.ui_sounds': 'انٹرفیس کی آوازیں',
-  'settings.sync_settings': 'ترتیبات سنک کریں',
+  'settings.sync_settings': 'ترتیبات کا سنک',
   'settings.sync_settings_desc':
     'جن آلات پر یہ ترتیب آن ہو، ان کی آواز اور آڈیو ایفیکٹس آپس میں سنک ہوتے ہیں۔',
-  'settings.audio_locked_desc': 'صرف کمرے کے منتظم آڈیو ترتیبات بدل سکتے ہیں۔',
+  'settings.audio_locked_desc': 'صرف اس آلے کو بدلنے کے لیے ترتیبات کا سنک آف کریں۔',
   'settings.audio_lock_checking_desc': 'منتظم کی اجازت کی جانچ ہو رہی ہے۔',
   'settings.virtual_effects_title': 'ورچوئل ایفیکٹس',
   'settings.virtual_effects_desc':
@@ -236,11 +238,11 @@ const ur: Record<I18nKey, string> = {
   'settings.rvb_advanced': 'اعلیٰ',
   'settings.rvb_off': 'آف',
   'settings.reverb_mix': 'ریورب مکس',
-  'settings.reverb_decay': 'ریورب کا زوال',
+  'settings.reverb_decay': 'ریورب ڈیکے',
   'settings.reverb_predelay': 'ریورب پری ڈیلے',
   'settings.reverb_lowcut': 'ریورب لو کٹ',
   'settings.reverb_highcut': 'ریورب ہائی کٹ',
-  'settings.decay_time': 'زوال کا دورانیہ',
+  'settings.decay_time': 'ڈیکے ٹائم',
   'settings.predelay': 'پری ڈیلے',
   'settings.eq_title': 'ایکولائزر',
   'settings.eq_band_aria': 'ایکولائزر {{freq}}',
@@ -257,8 +259,9 @@ const ur: Record<I18nKey, string> = {
   'settings.subwoofer_cutoff': 'سب ووفر کٹ آف فریکوئنسی',
   'settings.default_0pct': 'ڈیفالٹ 0%',
   'settings.default_01s': 'ڈیفالٹ 0.1 سیکنڈ',
-  'settings.default_20khz': 'ڈیفالٹ 20.0 کلو ہرٹز',
-  'settings.default_20hz': 'ڈیفالٹ 20 ہرٹز',
+  'settings.default_20khz': 'ڈیفالٹ 20.0 kHz',
+  'settings.default_20hz': 'ڈیفالٹ 20 Hz',
+  'settings.default_120hz': 'ڈیفالٹ 120 Hz',
   'settings.default_5s': 'ڈیفالٹ 5.0 سیکنڈ',
   'settings.invite_code': 'دعوتی کوڈ',
   'settings.leave_session': 'سیشن چھوڑیں',
@@ -331,7 +334,7 @@ const ur: Record<I18nKey, string> = {
   'connect.signaling_exhausted': 'کمرے کا سرور جواب نہیں دے رہا۔\nنئے شرکا منسلک نہیں ہو سکتے۔',
   'connect.signaling_exhausted_pro':
     'کمرے کا سرور جواب نہیں دے رہا۔ نئے شرکا اور براہ راست اپ ڈیٹس محدود ہیں۔',
-  'connect.signaling_retry': 'دوبارہ کوشش',
+  'connect.signaling_retry': 'دوبارہ کوشش کریں',
   'connect.signaling_restart': 'سیشن دوبارہ شروع کریں',
   'connect.signaling_new_room': 'نیا کمرہ شروع کریں',
 
@@ -345,7 +348,7 @@ const ur: Record<I18nKey, string> = {
   'demo.prompt_later': 'بعد میں',
   'demo.try_later_toast': 'آپ مدد والے ٹیب سے اسے کسی بھی وقت آزما سکتے ہیں',
   'demo.track_info': 'ٹریک کی معلومات',
-  'demo.exit': 'ڈیمو بند کریں',
+  'demo.exit': 'جائزہ ختم کریں',
   'demo.credit': 'ڈیمو ٹریک',
   'demo.role_title': 'اس آلے کا کردار مقرر کریں',
   'demo.effects_title': 'ایفیکٹس آزمائیں',
@@ -359,7 +362,7 @@ const ur: Record<I18nKey, string> = {
   'demo.step_connect': '1. کنیکٹ کریں',
   'demo.step_role': '2. کردار چنیں',
   'demo.step_effects': '3. ایفیکٹس',
-  'demo.step_finish': '4. ڈیمو بند کریں',
+  'demo.step_finish': '4. اختتام',
   'demo.session_title': 'یہ کمرہ {{code}} ہے۔',
   'demo.session_subtitle': 'آپ کسی بھی وقت ایک اور آلہ مدعو کر سکتے ہیں۔',
   'demo.session_body_connected': 'اس وقت {{count}} آلات منسلک ہیں۔\nہر آلے کا کردار مقرر کریں۔',
@@ -377,7 +380,7 @@ const ur: Record<I18nKey, string> = {
   'setup.what_sound': 'یہ آلہ کیا چلائے؟',
   'setup.change_later': 'آپ اسے ترتیبات میں کسی بھی وقت بدل سکتے ہیں۔',
   'setup.welcome_title': 'خوش آمدید',
-  'setup.join_session_subtitle': 'آپ سیشن {{code}} میں شامل ہونے والے ہیں۔',
+  'setup.join_session_subtitle': 'آپ کمرہ نمبر {{code}} میں شامل ہونے والے ہیں۔',
   'setup.select_role': 'کردار منتخب کریں',
   'setup.select_role_alt': 'کردار منتخب کریں',
   'setup.greeting': 'السلام علیکم!',
@@ -394,7 +397,7 @@ const ur: Record<I18nKey, string> = {
   'setup.connect_devices': 'شروع کرنے کے لیے اپنے دوسرے آلات منسلک کریں۔',
   'setup.enter_code_connect': 'دعوتی کوڈ',
   'setup.last_step': 'آئیے شروع کریں!',
-  'setup.joining': 'شمولیت...',
+  'setup.joining': 'شامل ہو رہے ہیں...',
   'setup.six_digit_enter': '6 ہندسوں کا نمبر درج کریں',
 
   // ─── Help ────────────────────────────────────────────────────────
@@ -440,14 +443,15 @@ const ur: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'BOT کے شامل کردہ ٹریک: {{count}}۔ پلے بیک شروع ہو گیا',
   'chat.bot_rate_limited':
     'BOT کی درخواستوں کی حد پوری ہو گئی۔ {{duration}} انتظار کر کے دوبارہ کوشش کریں',
-  'chat.decode_skip_system_message': 'ٹریک چھوڑا جا رہا ہے: کچھ آلات پر فارمیٹ معاون نہیں۔',
+  'chat.decode_skip_system_message':
+    'ٹریک چھوڑا جا رہا ہے: کچھ آلات پر یہ فارمیٹ تعاون یافتہ نہیں۔',
   'chat.large_track_playback_system_message':
     'یہ ٹریک بہت بڑا ہے، اس لیے اسے استعمال کرتے وقت تاخیر ہو سکتی ہے۔',
   'chat.large_local_track_system_message':
     'اس ٹریک کی فائل بہت بڑی ہے اور شاید کچھ آلات پر نہ چلے۔',
   'chat.device_track_unavailable_system_message': 'یہ آلہ موجودہ ٹریک نہیں چلا سکتا۔',
   'chat.system_audio_started_system_message':
-    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور مہمان آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز کم رکھنے کا مشورہ ہے۔',
+    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور مہمان آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز جتنی ہو سکے کم کریں۔',
   'chat.system_audio_stopped_system_message':
     'سسٹم آڈیو شیئر ہونا بند ہو گیا ہے۔ میزبان اپنے آلے کی آواز دوبارہ بڑھا سکتا ہے تاکہ وہ پھر اسپیکر بن سکے۔',
   'chat.remote_upload_limited_system_message':
@@ -463,15 +467,15 @@ const ur: Record<I18nKey, string> = {
   'chat.pinned_close': 'اطلاع ہٹائیں',
   'chat.cmd_whisper_from': '{{name}} کی جانب سے نجی پیغام',
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
-  'chat.cmd_target_not_found': 'ہدف نہیں ملا: {{target}}',
+  'chat.cmd_target_not_found': 'آلہ نہیں ملا: {{target}}',
   'chat.cmd_no_permission': 'آپ کے پاس اجازت نہیں',
   'chat.cmd_nick_changed': 'نام بدل کر {{name}} کر دیا گیا',
   'chat.cmd_already_op': '{{name}} پہلے ہی منتظم ہیں',
   'chat.cmd_not_op': '{{name}} منتظم نہیں ہیں',
   'chat.cmd_help_title': 'دستیاب کمانڈز',
   'chat.cmd_help_target_hint': '* [device] آلے کا منفرد نمبر ہے (مثلاً #1)',
-  'chat.cmd_unknown': 'نامعلوم کمانڈ: /{{cmd}}',
-  'chat.cmd_usage': 'استعمال: {{usage}}',
+  'chat.cmd_unknown': 'نامعلوم کمانڈ: ‎/{{cmd}}',
+  'chat.cmd_usage': 'استعمال: ‎{{usage}}',
   'chat.cmd_users_title': 'منسلک صارفین',
   'chat.cmd_users_me': 'میں',
 
@@ -513,24 +517,24 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'سسٹم ڈیبگ کی معلومات',
   'chat.debug_copied': 'ڈیبگ معلومات کاپی ہو گئیں\nاگر خرابی ملی ہے تو انہیں ڈویلپر کو بھیجیں',
   'chat.seek_to': '{{time}} پر جائیں',
-  'chat.copied': 'چیٹ کاپی ہو گئی',
+  'chat.copied': 'پیغام کاپی ہو گیا',
   'chat.copy_hint': 'یہ چیٹ پیغام کاپی کرنے کے لیے Enter دبائیں',
 
   // ─── YouTube ─────────────────────────────────────────────────────
   'youtube.enter_link': 'YouTube لنک درج کریں',
   'youtube.enter_source': 'YouTube لنک یا تلاش کی اصطلاح',
-  'youtube.enter_link_prompt': 'YouTube لنک یا تلاش درج کریں',
+  'youtube.enter_link_prompt': 'YouTube لنک یا تلاش کی اصطلاح درج کریں',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
   'youtube.watch_together': 'YouTube ساتھ دیکھیں',
   'youtube.ready': 'YouTube تیار ہے!\nچلانے کا بٹن دبائیں',
   'youtube.thumbnail': 'YouTube پیش منظر کی تصویر',
-  'youtube.load_fail': 'YouTube API لوڈ نہیں ہو سکی\nاپنا کنکشن چیک کریں!',
+  'youtube.load_fail': 'YouTube لوڈ نہیں ہو سکا\nاپنا انٹرنیٹ کنکشن چیک کریں',
   'youtube.video_unavailable': 'ویڈیو دستیاب نہیں، اگلا ٹریک چلایا جا رہا ہے',
   'youtube.load_timeout': 'YouTube لوڈ ہونے کا وقت ختم ہو گیا\nدوبارہ کوشش کریں',
   'youtube.invalid_link': 'YouTube لنک درست نہیں',
   'youtube.effects_disabled': 'YouTube ساتھ دیکھیں\nاعلیٰ آڈیو ایفیکٹس بند ہیں',
   'youtube.enter_link_placeholder': 'ویڈیو یا پلے لسٹ کا لنک درج کریں',
-  'youtube.enter_source_toast': 'YouTube لنک یا تلاش درج کریں',
+  'youtube.enter_source_toast': 'YouTube لنک یا تلاش کی اصطلاح درج کریں',
   'youtube.fetching_info': 'ویڈیو کی معلومات لوڈ ہو رہی ہیں...',
   'youtube.fetch_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں',
   'youtube.enter_link_toast': 'YouTube لنک درج کریں',
@@ -586,7 +590,7 @@ const ur: Record<I18nKey, string> = {
   'toast.email_copied': 'ای میل پتہ کاپی ہو گیا!',
   'toast.settings_sync_enabled': 'ترتیبات کا سنک آن ہے',
   'toast.settings_sync_admin_required':
-    'ترتیبات کا سنک آن ہے\nصرف کمرے کے منتظم آڈیو ترتیبات بدل سکتے ہیں',
+    'ترتیبات کا سنک آن ہے\nصرف اس آلے کے لیے اسے ترتیبات میں آف کریں',
   'toast.virtual_bass_on': 'ورچوئل بیس آن ہے',
   'toast.virtual_bass_off': 'ورچوئل بیس آف ہے',
   'toast.virtual_treble_on': 'ورچوئل ٹریبل آن ہے',
@@ -617,10 +621,9 @@ const ur: Record<I18nKey, string> = {
   'toast.no_tracks': 'چلانے کے لیے کوئی ٹریک نہیں',
   'toast.add_media_to_play': 'میڈیا شامل کریں',
   'toast.no_invite_code': 'ابھی دعوتی کوڈ نہیں',
-  'toast.invite_code_settings': 'کنیکٹ ٹیب سے دعوتی لنک شیئر کریں',
   'toast.cant_select_file': 'فائل منتخب نہیں ہو سکتی',
-  'toast.unsupported_files_excluded': 'غیر معاون فائلیں چھوڑ دی گئیں: {{count}}',
-  'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی معاون آڈیو فائل نہیں',
+  'toast.unsupported_files_excluded': 'غیر تعاون یافتہ فائلیں چھوڑ دی گئیں: {{count}}',
+  'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':
     'ایک ہی نیٹ ورک پر براہ راست فائل منتقلی میزبان کے علاوہ زیادہ سے زیادہ 8 مہمان آلات تک مستحکم رہتی ہے۔ بڑے مقامی کمروں میں فائلیں Cloudflare R2 کے ذریعے تقسیم ہو سکتی ہیں۔\n\nجاری رکھیں؟',
@@ -705,11 +708,12 @@ const ur: Record<I18nKey, string> = {
   'error.peer_unavailable': 'سیشن نہیں ملا\nکوڈ دوبارہ چیک کریں',
   'error.host_left': 'لگتا ہے میزبان سیشن چھوڑ چکا ہے',
   'error.network_issue': 'نیٹ ورک میں مسئلہ ہے\nاپنا انٹرنیٹ کنکشن چیک کریں',
-  'error.signal_server_fail': 'سگنلنگ سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
+  'error.signal_server_fail': 'کمرے کے سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
   'error.server_disconnected': 'سرور سے کنکشن منقطع ہو گیا',
   'error.session_id_unavailable': 'سیشن ID دستیاب نہیں\nدوبارہ کوشش کریں',
   'error.webrtc_failed': 'WebRTC کنکشن ناکام ہوا\nاپنے براؤزر کی ترتیبات چیک کریں',
-  'error.browser_unsupported': 'یہ براؤزر فوری کنکشن نہیں بنا سکتا\nChrome یا Safari آزمائیں',
+  'error.browser_unsupported':
+    'یہ براؤزر فوری کنکشن نہیں بنا سکتا\nتازہ ترین Chrome یا Safari آزمائیں',
   'error.ssl_required': 'محفوظ کنکشن (HTTPS) درکار ہے',
   'error.room_password_required': 'اس کمرے کے لیے پاس ورڈ درکار ہے۔',
   'error.room_password_invalid': 'کمرے کا پاس ورڈ درست نہیں۔',
@@ -718,10 +722,13 @@ const ur: Record<I18nKey, string> = {
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'مقامی فائلیں شامل کریں',
   'dialog.file_drop.message': '{{count}} فائلیں شامل کریں؟',
-  'dialog.file_drop.unsupported_notice': '{{count}} غیر معاون فائلیں شامل نہیں کی جائیں گی۔',
+  'dialog.file_drop.unsupported_notice': '{{count}} غیر تعاون یافتہ فائلیں شامل نہیں کی جائیں گی۔',
   'dialog.return_home_title': 'سیشن چھوڑیں',
   'dialog.return_home_msg': 'ابتدائی اسکرین پر واپس جائیں؟',
   'dialog.return_home_detail': 'موجودہ سیشن سے آپ کا کنکشن منقطع ہو جائے گا۔',
+  'dialog.return_home_host_detail':
+    'آپ کے نکلنے پر کمرہ بند ہو جائے گا اور سب کا کنکشن منقطع ہو جائے گا۔',
+  'dialog.return_home_uploads': 'اپ لوڈ ہونے والے {{count}} ٹریک منسوخ ہو جائیں گے۔',
   'dialog.leaving_session': 'سیشن چھوڑا جا رہا ہے...',
   'dialog.refreshing_session': 'سیشن ریفریش ہو رہا ہے...',
   'dialog.background_resume_title': 'ایپ کچھ دیر کے لیے پس منظر میں چلی گئی تھی',
@@ -731,6 +738,8 @@ const ur: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'آڈیو بحال کریں',
   'dialog.background_resume_message':
     'اگر سنک درست نہ ہو یا آڈیو نہ چلے تو ایپ مکمل بند کر کے دوبارہ کھولیں۔',
+  'dialog.background_resume_host_message':
+    'اگر سنک درست نہ ہو یا آڈیو نہ چلے تو روک کر دوبارہ چلائیں۔\nایپ بند کرنے پر کمرہ بند ہو جائے گا اور سب کا کنکشن منقطع ہو جائے گا۔',
   'dialog.background_resume_sync_fallback_message':
     'اگر سنک درست نہ ہو یا آڈیو نہ چلے تو ایپ مکمل بند کر کے دوبارہ کھولیں۔',
   'dialog.got_it': 'سمجھ آ گئی',
@@ -771,10 +780,10 @@ const ur: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'آپ نے کئی بار غلط پاس ورڈ درج کیا ہے\nتھوڑی دیر بعد دوبارہ کوشش کریں',
   'dialog.session_lost_msg':
-    'ایپ سلیپ میں چلی گئی یا کنکشن کھو بیٹھی، اس لیے دوسرے آلات پہلے ہی منقطع ہو چکے ہیں۔ نیا سیشن شروع کرنے کے لیے دوبارہ شروع کریں۔',
+    'ایپ سلیپ میں چلی گئی یا کنکشن کھو بیٹھی، اس لیے یہ آلہ دوسرے آلات سے منقطع ہو گیا۔ نیا سیشن شروع کرنے کے لیے دوبارہ شروع کریں۔',
   'dialog.session_lost_guest_msg':
-    'ایپ سلیپ میں چلی گئی یا کنکشن کھو بیٹھی، اس لیے دوسرے آلات پہلے ہی منقطع ہو چکے ہیں۔ اس کمرے میں دوبارہ شامل ہونے کے لیے دوبارہ شروع کریں۔',
-  'dialog.session_lost_btn': 'دوبارہ شروع',
+    'ایپ سلیپ میں چلی گئی یا کنکشن کھو بیٹھی، اس لیے یہ آلہ دوسرے آلات سے منقطع ہو گیا۔ اس کمرے میں دوبارہ شامل ہونے کے لیے دوبارہ شروع کریں۔',
+  'dialog.session_lost_btn': 'دوبارہ شروع کریں',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────
   // English fallback for the new PRO account confirmation copy.
@@ -805,7 +814,7 @@ const ur: Record<I18nKey, string> = {
     'یہ کمرہ دوسرے اکاؤنٹ سے منسلک ہے۔ اگر اسے بدلنا ہو تو کسی منتظم سے ملکیت منتقل کرنے کو کہیں۔',
   'pro.claim_account_capacity_title': 'یہ اکاؤنٹ مزید کمرہ منسلک نہیں کر سکتا',
   'pro.claim_account_capacity_message':
-    'یہ اکاؤنٹ PRO کمروں کے لنکس کی حد تک پہنچ چکا ہے۔ موجودہ لنک ہٹا کر نیا لنک طلب کریں۔',
+    'یہ اکاؤنٹ PRO کمروں کی حد تک پہنچ چکا ہے۔ کسی ایک کمرے کو اس اکاؤنٹ سے الگ کریں، پھر نیا لنک طلب کریں۔',
   'pro.claim_failed_title': 'یہ درخواست مکمل نہیں ہو سکی',
   'pro.claim_failed_message':
     'حفاظت کی خاطر اس لنک کو دوبارہ نہیں آزمایا گیا۔ کمرے کے منتظم سے نیا لنک مانگیں۔',
@@ -818,7 +827,6 @@ const ur: Record<I18nKey, string> = {
   'pro.loading': 'PRO کمرہ لوڈ ہو رہا ہے...',
   'pro.reconnecting': 'دوبارہ منسلک ہو رہا ہے...',
   'pro.connecting_server': 'سرور سے منسلک ہو رہا ہے...',
-  'pro.resume_tap': 'پلے بیک دوبارہ شروع کرنے کے لیے دبائیں',
   'pro.pin_title': 'کمرے کا پاس ورڈ درج کریں',
   'pro.pin_message': 'اس PRO کمرے کا 8 ہندسوں کا پاس ورڈ درج کریں۔',
   'pro.pin_retry_message': 'پاس ورڈ درست نہیں',
@@ -846,6 +854,7 @@ const ur: Record<I18nKey, string> = {
     'آپ کے اکاؤنٹ میں سائن ان کسی دوسرے آلے نے اس آلے کو کمرے سے منقطع کر دیا ہے۔',
   'pro.owner_only': 'صرف کمرے کا مالک یہ کر سکتا ہے',
   'pro.connect_failed': 'PRO کمرے سے منسلک نہیں ہو سکا',
+  'pro.track_load_failed': 'ٹریک لوڈ نہیں ہو سکا',
   'pro.room_full': 'یہ PRO کمرہ بھر گیا ہے',
   'pro.room_full_detail':
     'مالک سمیت زیادہ سے زیادہ 100 آلات منسلک ہو سکتے ہیں\nمالک کے لیے ہمیشہ ایک جگہ مخصوص رہتی ہے',
@@ -856,7 +865,7 @@ const ur: Record<I18nKey, string> = {
   'pro.active_tab_title': 'پچھلا کنکشن باقی ہے',
   'pro.active_tab_message': 'یہاں جاری رکھنے سے پچھلا کنکشن منقطع ہو جائے گا۔',
   'pro.active_tab_replaced': 'یہ PRO کمرہ پہلے ہی دوسرے ٹیب میں کھلا ہے',
-  'pro.use_this_tab': 'یہیں جاری',
+  'pro.use_this_tab': 'یہیں جاری رکھیں',
   'pro.upload.retry_unavailable': 'یہ اپ لوڈ اب مکمل نہیں کیا جا سکتا۔ فائل دوبارہ منتخب کریں۔',
   'pro.upload.failed_retryable': 'اپ لوڈ مکمل نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
   'pro.upload.empty_file': 'خالی فائل اپ لوڈ نہیں کی جا سکتی۔',
@@ -880,6 +889,7 @@ const ur: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} کا اپ لوڈ منسوخ کریں',
   'pro.upload.confirming_file': '{{name}} کا اپ لوڈ مکمل ہو رہا ہے',
   'pro.downloading': 'فائل لوڈ ہو رہی ہے...',
+  'pro.playlist_changing': 'پلے لسٹ اپ ڈیٹ ہو رہی ہے...',
   'pro.quota_exceeded': 'اس PRO کمرے کی 1 GB اسٹوریج حد پوری ہو گئی ہے',
   'pro.file_too_large': 'یہ فائل فی فائل 200 MB کی حد سے بڑی ہے',
   'pro.room_state_limit':
@@ -917,7 +927,7 @@ const ur: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'ہر آلے کا کردار مقرر کریں۔<br>بائیں اور دائیں آڈیو الگ الگ چلائیں<br>اور سب ووفر سے گہری بیس محسوس کریں۔',
   'setup.advanced_audio_desc_html':
-    'پورے سسٹم پر میزبان کی ترتیبات ملائیں<br>جن میں ریورب، ایکولائزر، ورچوئل ایفیکٹس<br>اور بہت کچھ شامل ہے۔',
+    'میزبان کی ترتیبات کے مطابق<br>ریورب، ایکولائزر، ورچوئل ایفیکٹس<br>اور بہت کچھ پورے سسٹم پر لاگو کریں۔',
   'youtube.enter_link_desc_html': 'صرف عوامی ویڈیوز یا پلے لسٹس چلائی جا سکتی ہیں۔',
 
   // ─── System Audio Sharing ───────────────────────────────────────
@@ -937,11 +947,11 @@ const ur: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '”آڈیو شیئر کریں“ فعال نہیں تھا\nدوبارہ کوشش کریں',
   'system_audio.stop': 'شیئرنگ روکیں',
   'system_audio.stop_compact': 'روکیں',
-  'system_audio.started': 'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nممکن ہو تو ماخذ کی آواز کم کریں',
+  'system_audio.started': 'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nماخذ کی آواز جتنی ہو سکے کم کریں',
   'system_audio.stopped': 'سسٹم آڈیو شیئرنگ ختم ہو گئی\nپلے لسٹ دوبارہ چل رہی ہے',
   'system_audio.host_channel_locked': 'سسٹم آڈیو شیئر ہوتے وقت کردار نہیں بدلے جا سکتے',
   'system_audio.effects_guest_only':
-    'سسٹم آڈیو فعال ہے\nصوتی ایفیکٹس صرف مہمان آلات پر لاگو ہوتے ہیں',
+    'سسٹم آڈیو فعال ہے\nآڈیو ایفیکٹس صرف مہمان آلات پر لاگو ہوتے ہیں',
   'system_audio.desktop_only':
     'صرف Chromium پر مبنی براؤزر (Chrome، Edge وغیرہ) استعمال کرنے والے کمپیوٹرز پر دستیاب ہے',
   'system_audio.receive_failed':
@@ -962,7 +972,7 @@ const ur: Record<I18nKey, string> = {
 export default ur;
 
 export const pluralMessages = {
-  'toast.unsupported_files_excluded': { one: 'غیر معاون فائل چھوڑ دی گئی: {{count}}' },
+  'toast.unsupported_files_excluded': { one: 'غیر تعاون یافتہ فائل چھوڑ دی گئی: {{count}}' },
   'demo.session_body_connected': {
     one: 'اس وقت {{count}} آلہ منسلک ہے۔\nاس آلے کا کردار مقرر کریں۔',
   },
@@ -986,6 +996,7 @@ export const pluralMessages = {
     one: '{{count}} فائل شامل کریں؟',
   },
   'dialog.file_drop.unsupported_notice': {
-    one: '{{count}} غیر معاون فائل شامل نہیں کی جائے گی۔',
+    one: '{{count}} غیر تعاون یافتہ فائل شامل نہیں کی جائے گی۔',
   },
+  'dialog.return_home_uploads': { one: 'اپ لوڈ ہونے والا {{count}} ٹریک منسوخ ہو جائے گا۔' },
 } satisfies LocalePluralMessages;

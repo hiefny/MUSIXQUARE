@@ -417,6 +417,20 @@ describe('Sync right after a zero-start release: no automatic retry (known-accep
       quietToasts: 2,
     });
   });
+
+  it('answers a tap on the play prompt with progress in both windows', async () => {
+    const current = await startRig(SCENARIOS.guestAllReady);
+    await runStandardScenario(current, { ...SCENARIOS.guestAllReady, endAt: 2_000 });
+    vi.mocked(showToast).mockClear();
+    const results = [guestRendezvousSync({ playPrompt: true }).status];
+    await current.advanceTo(4_300);
+    results.push(guestRendezvousSync({ playPrompt: true }).status);
+    expect(results).toEqual(['not-ready', 'awaiting-snapshot']);
+    expect(vi.mocked(showToast).mock.calls.map(([message]) => message)).toEqual([
+      t('toast.yt_rendezvous_start'),
+      t('toast.yt_rendezvous_start'),
+    ]);
+  });
 });
 
 describe('Standard guest fallback deadlines (pinned 2026-10-30)', () => {

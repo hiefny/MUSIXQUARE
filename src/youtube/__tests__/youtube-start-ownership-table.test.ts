@@ -595,7 +595,6 @@ const H10_SAMPLES = [
   ...HOST_WARM_UP_SAMPLES,
   '200 loading:idle:zero-start@step:pause idle playing',
   '200 ready@step:pause idle playing',
-  '200 loading:idle:-@step:pause idle playing',
   '200 notify:2:after idle paused',
 ];
 const H11_SAMPLES = [

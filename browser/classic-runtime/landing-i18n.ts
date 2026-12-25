@@ -375,7 +375,7 @@
     'array.aria': '由左侧手机、中间的笔记本电脑和右侧手机组成的环绕系统。',
     'code.h2': '只要六位数字<br>就能加入',
     'code.lead': '创建房间，分享六位数字。使用受支持浏览器的任何人都能在几秒内加入。',
-    'code.aria_code': '房间代码示例',
+    'code.aria_code': '房间邀请码示例',
     'code.aria_qr': 'musixquare.com 的二维码',
     'code.copy_btn': '复制邀请链接',
     'code.toast_success': '邀请链接已复制',
@@ -455,7 +455,7 @@
       '每台裝置各自扮演一種角色：左喇叭、右喇叭、重低音喇叭或完整立體聲。整個房間就是一套音響系統。',
     'array.aria': '左側手機、中央筆電、右側手機。由三台裝置組成的環繞音效配置。',
     'code.h2': '只要六位數字<br>就能加入',
-    'code.lead': '建立房間並分享六位數邀請碼。使用支援瀏覽器的裝置都能在幾秒內加入。',
+    'code.lead': '建立房間並分享六位數邀請碼。只要使用支援的瀏覽器，任何人都能在幾秒內加入。',
     'code.aria_code': '房間邀請碼範例',
     'code.aria_qr': 'musixquare.com 的 QR 碼',
     'code.copy_btn': '複製邀請連結',
@@ -582,11 +582,11 @@
     'standin.lead':
       'MUSIXQUARE puede sacarte del apuro. Basta con un teléfono y una tableta de la mochila para empezar.',
     'standin.aria':
-      'Ordenador silenciado sobre dos teléfonos activos que funcionan como altavoces izquierdo y derecho',
+      'Computadora sin sonido sobre dos teléfonos activos que funcionan como altavoces izquierdo y derecho',
     'standin.desktop_label': 'Computadora de escritorio',
     'standin.desktop_value':
       'Los teléfonos o las tabletas del escritorio se convierten en altavoces',
-    'standin.laptop_label': 'Portátil',
+    'standin.laptop_label': 'Laptop',
     'standin.laptop_value': 'Varios dispositivos en lugar de altavoces integrados débiles',
     'standin.feature_label': 'Función',
     'standin.feature_value': 'Compartir audio del sistema (Beta)',
@@ -614,7 +614,7 @@
     'header.logo_aria': 'Voltar ao topo',
     'header.try': 'Testar agora',
     'header.try_aria': 'Testar o MUSIXQUARE agora',
-    'hero.h1': 'Todos os dispositivos<br>um só sistema',
+    'hero.h1': 'Todos os dispositivos,<br>um só sistema',
     'hero.lead':
       'O MUSIXQUARE junta celulares, tablets e notebooks em um só sistema de som. Sem instalação: é só compartilhar um código.',
     'hero.btn_ghost': 'Ver como funciona',
@@ -891,9 +891,9 @@
       'Elk apparaat krijgt één rol: links, rechts, subwoofer of volledig stereogeluid. De ruimte zelf wordt het systeem.',
     'array.aria':
       'Telefoon links, laptop in het midden en telefoon rechts. Surroundopstelling met drie apparaten.',
-    'code.h2': 'Zes cijfers<br>meer is niet nodig',
+    'code.h2': 'Zes cijfers,<br>meer is niet nodig',
     'code.lead':
-      'Start een sessie en deel de zescijferige uitnodigingscode. Iedereen met een ondersteunde browser kan binnen enkele seconden deelnemen.',
+      'Maak een kamer en deel de zescijferige uitnodigingscode. Iedereen met een ondersteunde browser kan binnen enkele seconden deelnemen.',
     'code.aria_code': 'Voorbeeld van een uitnodigingscode',
     'code.aria_qr': 'QR-code voor musixquare.com',
     'code.copy_btn': 'Uitnodigingslink kopiëren',
@@ -929,7 +929,7 @@
     'sync.transport_label': 'Overdracht',
     'sync.transport_value': 'P2P, WebRTC',
     'sync.effects_label': 'Effecten',
-    'sync.effects_value': '5-bands-EQ · Reverb · Virtualizer',
+    'sync.effects_value': '5-bands-EQ · Galm · Virtualizer',
     'sync.platforms_label': 'Platformen',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Host',
@@ -949,7 +949,7 @@
     'standin.platform_value': 'Chromium-browsers op computers',
     'standin.caveat':
       'Beta: alleen Chromium op computers, maximaal 4 apparaten inclusief het delende apparaat. Direct delen binnen hetzelfde netwerk heeft geen tijdslimiet; delen op afstand of via een tussenstation stopt automatisch na 2 uur. Live audio heeft onvermijdelijke vertraging; zet het volume van het delende apparaat lager.',
-    'cta.h2': 'Start een sessie',
+    'cta.h2': 'Maak een kamer',
     'cta.btn': 'MUSIXQUARE openen',
     'footer.app': 'App',
     'footer.history': 'Geschiedenis',
@@ -1098,7 +1098,7 @@
     'remote.whisper_sender': 'prywatna wiadomość do hosta',
     'remote.whisper_msg': 'zapytaj w ogłoszeniu o polecane playlisty',
     'sync.h2': 'Zsynchronizowane odtwarzanie<br>w różnych sieciach',
-    'sync.lead': 'Każde urządzenie mierzy opóźnienie i precyzyjnie wyrównuje odtwarzanie.',
+    'sync.lead': 'Każde urządzenie mierzy opóźnienie i precyzyjnie synchronizuje odtwarzanie.',
     'sync.video_label': 'Media',
     'sync.video_value': 'Zsynchronizowane odtwarzanie multimediów',
     'sync.transport_label': 'Transport',
@@ -1184,7 +1184,7 @@
     'remote.whisper_sender': 'личное сообщение ХОСТУ',
     'remote.whisper_msg': 'попроси в объявлении посоветовать плейлисты',
     'sync.h2': 'Синхронное воспроизведение<br>между разными сетями',
-    'sync.lead': 'Каждое устройство измеряет задержку и точно выравнивает воспроизведение.',
+    'sync.lead': 'Каждое устройство измеряет задержку и точно синхронизирует воспроизведение.',
     'sync.video_label': 'Медиа',
     'sync.video_value': 'Синхронное воспроизведение медиа',
     'sync.transport_label': 'Передача',
@@ -1229,7 +1229,7 @@
     'header.logo_aria': 'Başa dön',
     'header.try': 'Hemen dene',
     'header.try_aria': 'MUSIXQUARE’i hemen dene',
-    'hero.h1': 'Her cihaz<br>tek sistem',
+    'hero.h1': 'Tüm cihazlar,<br>tek sistem',
     'hero.lead':
       'MUSIXQUARE birden fazla telefonu, tableti ve dizüstü bilgisayarı tek bir ses sisteminde birleştirir. Kurulum yok; tek bir kod paylaşman yeterli.',
     'hero.btn_ghost': 'Nasıl çalışır',
@@ -1469,7 +1469,7 @@
     'standin.platform_label': 'Nền tảng',
     'standin.platform_value': 'Trình duyệt nền Chromium trên máy tính',
     'standin.caveat':
-      'Beta: chỉ Chromium trên máy tính, tối đa 4 thiết bị kể cả thiết bị phát. Chia sẻ trực tiếp trong cùng mạng không giới hạn thời gian; chia sẻ từ xa hoặc qua trung gian sẽ tự động kết thúc sau 2 giờ. Âm thanh trực tiếp có độ trễ không tránh khỏi; hãy giảm âm lượng thiết bị phát.',
+      'Beta: chỉ Chromium trên máy tính, tối đa 4 thiết bị kể cả thiết bị đang chia sẻ. Chia sẻ trực tiếp trong cùng mạng không giới hạn thời gian; chia sẻ từ xa hoặc qua trung gian sẽ tự động kết thúc sau 2 giờ. Âm thanh trực tiếp có độ trễ không tránh khỏi; hãy giảm âm lượng của thiết bị đang chia sẻ.',
     'cta.h2': 'Mở một phòng.',
     'cta.btn': 'Mở MUSIXQUARE',
     'footer.app': 'Ứng dụng',
@@ -1587,7 +1587,7 @@
 
     'code.h2': 'Enam digit.<br>Itu sahaja.',
     'code.lead':
-      'Mulakan sesi dan kongsikan kod enam digit. Sesiapa yang menggunakan pelayar yang disokong boleh menyertai dalam beberapa saat.',
+      'Buka bilik dan kongsikan kod enam digit. Sesiapa yang menggunakan pelayar yang disokong boleh menyertai dalam beberapa saat.',
     'code.aria_code': 'Contoh kod bilik',
     'code.aria_qr': 'Kod QR untuk musixquare.com',
     'code.copy_btn': 'Salin pautan jemputan',
@@ -1596,7 +1596,7 @@
 
     'remote.h2': 'Tidak berada di tempat yang sama?<br>Tiada masalah.',
     'remote.lead':
-      'Berbual, dengar muzik atau tonton YouTube bersama-sama walaupun berada di seberang bandar.',
+      'Berbual, dengar muzik atau tonton YouTube bersama-sama walaupun anda berjauhan.',
     'remote.chat_label': 'Sembang',
     'remote.chat_value': 'Sembang masa nyata',
     'remote.whisper_label': 'Bisikan',
@@ -1693,7 +1693,7 @@
 
     'remote.h2': 'Wala sa iisang lugar?<br>Walang problema.',
     'remote.lead':
-      'Mag-chat, makinig ng musika, o manood ng YouTube nang sabay kahit nasa magkabilang panig ng bayan.',
+      'Mag-chat, makinig ng musika, o manood ng YouTube nang sabay kahit magkakalayo kayo.',
     'remote.chat_label': 'Chat',
     'remote.chat_value': 'Real-time na chat',
     'remote.whisper_label': 'Pribadong mensahe',
@@ -1759,16 +1759,16 @@
       'MUSIXQUARE перетворює кілька телефонів, планшетів і ноутбуків на єдину синхронізовану звукову систему. Працює у браузері. Без інсталяції.',
     'meta.og_title': 'Про MUSIXQUARE',
     'meta.og_description':
-      'Кожен пристрій: єдина система. Синхронізований звук на кількох пристроях без інсталяції.',
-    'meta.og_image_alt': 'MUSIXQUARE: кожен пристрій, єдина система.',
+      'Усі пристрої, одна система. Синхронізований звук на кількох пристроях без інсталяції.',
+    'meta.og_image_alt': 'MUSIXQUARE: усі пристрої, одна система.',
     'meta.tw_title': 'Про MUSIXQUARE',
-    'meta.tw_description': 'Кожен пристрій, єдина система.',
+    'meta.tw_description': 'Усі пристрої, одна система.',
 
     'header.logo_aria': 'Повернутися нагору',
     'header.try': 'Спробувати зараз',
     'header.try_aria': 'Спробувати MUSIXQUARE зараз',
 
-    'hero.h1': 'Кожен пристрій:<br>єдина система.',
+    'hero.h1': 'Усі пристрої,<br>одна система.',
     'hero.lead':
       'MUSIXQUARE об’єднує кілька телефонів, планшетів і ноутбуків в одну звукову систему. Без інсталяції. Просто поділіться одним кодом.',
     'hero.btn_ghost': 'Як це працює',
@@ -1782,16 +1782,16 @@
 
     'code.h2': 'Шість цифр.<br>І більше нічого.',
     'code.lead':
-      'Почніть сеанс і поділіться шестизначним кодом. Користувачі підтримуваних браузерів зможуть приєднатися за кілька секунд.',
+      'Відкрийте кімнату й поділіться шестизначним кодом. Користувачі підтримуваних браузерів зможуть приєднатися за кілька секунд.',
     'code.aria_code': 'Приклад коду кімнати',
     'code.aria_qr': 'QR-код для musixquare.com',
     'code.copy_btn': 'Копіювати посилання-запрошення',
     'code.toast_success': 'Посилання-запрошення скопійовано',
     'code.toast_fail': 'Не вдалося скопіювати',
 
-    'remote.h2': 'Ви не в одній кімнаті?<br>Не проблема.',
+    'remote.h2': 'Ви не в одному місці?<br>Не проблема.',
     'remote.lead':
-      'Спілкуйтеся, слухайте музику або дивіться YouTube разом, навіть перебуваючи в різних частинах міста.',
+      'Спілкуйтеся, слухайте музику або дивіться YouTube разом, навіть якщо ви далеко одне від одного.',
     'remote.chat_label': 'Чат',
     'remote.chat_value': 'Чат у реальному часі',
     'remote.whisper_label': 'Приватне повідомлення',
@@ -1841,7 +1841,7 @@
     'standin.caveat':
       'Beta: лише Chromium на комп’ютерах, до 4 пристроїв разом із пристроєм, що передає звук. Пряма трансляція в одній мережі не має обмеження часу; віддалена трансляція або трансляція через ретранслятор автоматично завершується через 2 години. Живий звук має неминучу затримку, тож зменште гучність пристрою, що передає звук.',
 
-    'cta.h2': 'Почніть сеанс.',
+    'cta.h2': 'Створіть кімнату.',
     'cta.btn': 'Запустити MUSIXQUARE',
 
     'footer.app': 'Застосунок',
@@ -1878,16 +1878,16 @@
 
     'code.h2': 'Șase cifre.<br>Nimic altceva.',
     'code.lead':
-      'Pornește o sesiune și distribuie codul din șase cifre. Oricine folosește un browser compatibil poate intra în câteva secunde.',
+      'Deschide o cameră și distribuie codul din șase cifre. Oricine folosește un browser compatibil poate intra în câteva secunde.',
     'code.aria_code': 'Exemplu de cod al camerei',
     'code.aria_qr': 'Cod QR pentru musixquare.com',
     'code.copy_btn': 'Copiază linkul de invitație',
     'code.toast_success': 'Linkul de invitație a fost copiat',
     'code.toast_fail': 'Copierea a eșuat',
 
-    'remote.h2': 'Nu ești în aceeași cameră?<br>Nicio problemă.',
+    'remote.h2': 'Nu sunteți în același loc?<br>Nicio problemă.',
     'remote.lead':
-      'Discută, ascultă muzică sau urmărește YouTube împreună cu ceilalți, chiar și din locuri diferite ale orașului.',
+      'Discută, ascultă muzică sau urmărește YouTube împreună cu ceilalți, chiar și la distanță.',
     'remote.chat_label': 'Chat',
     'remote.chat_value': 'Chat în timp real',
     'remote.whisper_label': 'Șoaptă',
@@ -1938,7 +1938,7 @@
     'standin.caveat':
       'Beta: numai Chromium pe computere, maximum 4 dispozitive, inclusiv dispozitivul care transmite. Partajarea directă în aceeași rețea nu are limită de timp; partajarea la distanță sau printr-un server intermediar se încheie automat după 2 ore. Sunetul live are o întârziere inevitabilă, așa că redu volumul dispozitivului care transmite.',
 
-    'cta.h2': 'Pornește o sesiune.',
+    'cta.h2': 'Deschide o cameră.',
     'cta.btn': 'Deschide MUSIXQUARE',
 
     'footer.app': 'Aplicație',
@@ -1975,7 +1975,7 @@
 
     'code.h2': 'Šest číslic.<br>Nic víc.',
     'code.lead':
-      'Spusťte relaci a sdílejte šestimístný kód. Každý s podporovaným prohlížečem se může připojit během několika sekund.',
+      'Vytvořte místnost a sdílejte šestimístný kód. Každý s podporovaným prohlížečem se může připojit během několika sekund.',
     'code.aria_code': 'Ukázkový kód místnosti',
     'code.aria_qr': 'QR kód pro musixquare.com',
     'code.copy_btn': 'Kopírovat zvací odkaz',
@@ -1984,7 +1984,7 @@
 
     'remote.h2': 'Nejste ve stejné místnosti?<br>To nevadí.',
     'remote.lead':
-      'Chatujte, poslouchejte hudbu nebo sledujte YouTube společně, i když jste každý v jiné části města.',
+      'Chatujte, poslouchejte hudbu nebo sledujte YouTube společně, i když jste daleko od sebe.',
     'remote.chat_label': 'Chat',
     'remote.chat_value': 'Chat v reálném čase',
     'remote.whisper_label': 'Soukromá zpráva',
@@ -2007,7 +2007,7 @@
     'remote.whisper_msg': 'zeptej se v oznámení na tipy do playlistu',
 
     'sync.h2': 'Synchronizované přehrávání.<br>Napříč sítěmi.',
-    'sync.lead': 'Každé zařízení měří zpoždění a udržuje přehrávání přesně zarovnané.',
+    'sync.lead': 'Každé zařízení měří zpoždění a udržuje přehrávání přesně sladěné.',
     'sync.video_label': 'MÉDIA',
     'sync.video_value': 'Synchronizované přehrávání médií',
     'sync.transport_label': 'Přenos',
@@ -2035,7 +2035,7 @@
     'standin.caveat':
       'Beta: pouze Chromium na počítačích, nejvýše 4 zařízení včetně vysílajícího zařízení. Přímé sdílení ve stejné síti nemá časový limit; vzdálené nebo zprostředkované sdílení se automaticky ukončí po 2 hodinách. Živý zvuk má nevyhnutelné zpoždění, proto snižte hlasitost vysílajícího zařízení.',
 
-    'cta.h2': 'Spusťte relaci.',
+    'cta.h2': 'Vytvořte místnost.',
     'cta.btn': 'Spustit MUSIXQUARE',
 
     'footer.app': 'Aplikace',
@@ -2072,16 +2072,16 @@
 
     'code.h2': 'Έξι ψηφία.<br>Τίποτε άλλο.',
     'code.lead':
-      'Ξεκινήστε μια συνεδρία και κοινοποιήστε τον εξαψήφιο κωδικό. Όποιος χρησιμοποιεί υποστηριζόμενο φυλλομετρητή μπορεί να συνδεθεί σε λίγα δευτερόλεπτα.',
+      'Ανοίξτε ένα δωμάτιο και κοινοποιήστε τον εξαψήφιο κωδικό. Όποιος χρησιμοποιεί υποστηριζόμενο φυλλομετρητή μπορεί να συνδεθεί σε λίγα δευτερόλεπτα.',
     'code.aria_code': 'Παράδειγμα κωδικού δωματίου',
     'code.aria_qr': 'Κωδικός QR για το musixquare.com',
     'code.copy_btn': 'Αντιγραφή συνδέσμου πρόσκλησης',
     'code.toast_success': 'Ο σύνδεσμος πρόσκλησης αντιγράφηκε',
     'code.toast_fail': 'Η αντιγραφή απέτυχε',
 
-    'remote.h2': 'Δεν είστε στο ίδιο δωμάτιο;<br>Κανένα πρόβλημα.',
+    'remote.h2': 'Δεν είστε στον ίδιο χώρο;<br>Κανένα πρόβλημα.',
     'remote.lead':
-      'Συνομιλήστε, ακούστε μουσική ή παρακολουθήστε YouTube μαζί, ακόμα κι από διαφορετικά σημεία της πόλης.',
+      'Συνομιλήστε, ακούστε μουσική ή παρακολουθήστε YouTube μαζί, ακόμα κι όταν βρίσκεστε μακριά ο ένας από τον άλλον.',
     'remote.chat_label': 'Συνομιλία',
     'remote.chat_value': 'Συνομιλία σε πραγματικό χρόνο',
     'remote.whisper_label': 'Ιδιωτικό μήνυμα',
@@ -2133,7 +2133,7 @@
     'standin.caveat':
       'Beta: μόνο Chromium σε υπολογιστές, έως 4 συσκευές μαζί με τη συσκευή μετάδοσης. Η απευθείας μετάδοση στο ίδιο δίκτυο δεν έχει χρονικό όριο· η απομακρυσμένη ή αναμεταδιδόμενη μετάδοση σταματά αυτόματα μετά από 2 ώρες. Ο ζωντανός ήχος έχει αναπόφευκτη καθυστέρηση, οπότε χαμηλώστε την ένταση στη συσκευή μετάδοσης.',
 
-    'cta.h2': 'Ξεκινήστε μια συνεδρία.',
+    'cta.h2': 'Ανοίξτε ένα δωμάτιο.',
     'cta.btn': 'Εκκίνηση MUSIXQUARE',
 
     'footer.app': 'Εφαρμογή',
@@ -2169,23 +2169,23 @@
 
     'code.h2': 'ستة أرقام.<br>لا شيء آخر.',
     'code.lead':
-      'ابدأ جلسة وشارك الرمز المكوّن من ستة أرقام. يمكن لأي شخص لديه متصفح مدعوم الانضمام خلال ثوانٍ.',
+      'افتح غرفة وشارك الرمز المكوّن من ستة أرقام. يمكن لأي شخص لديه متصفح مدعوم الانضمام خلال ثوانٍ.',
     'code.aria_code': 'مثال على رمز الغرفة',
     'code.aria_qr': 'رمز QR لموقع musixquare.com',
     'code.copy_btn': 'نسخ رابط الدعوة',
     'code.toast_success': 'تم نسخ رابط الدعوة',
     'code.toast_fail': 'تعذر النسخ',
 
-    'remote.h2': 'لست في الغرفة؟<br>لا مشكلة.',
+    'remote.h2': 'لستم في المكان نفسه؟<br>لا مشكلة.',
     'remote.lead':
-      'تحدث بالدردشة أو استمع إلى الموسيقى أو شاهد YouTube مع الآخرين، حتى من الطرف الآخر من المدينة.',
+      'دردش أو استمع إلى الموسيقى أو شاهد YouTube مع الآخرين، مهما كانت المسافة بينكم.',
     'remote.chat_label': 'الدردشة',
     'remote.chat_value': 'دردشة في الوقت الفعلي',
-    'remote.whisper_label': 'همس',
+    'remote.whisper_label': 'رسالة خاصة',
     'remote.whisper_value': 'رسائل خاصة بين شخصين',
     'remote.cowatch_label': 'مشاهدة مشتركة',
     'remote.cowatch_value': 'مشاهدة YouTube معًا وبشكل متزامن',
-    'remote.reach_label': 'نطاق الاتصال',
+    'remote.reach_label': 'التوفّر',
     'remote.reach_value': 'متصفحات مدعومة عبر شبكات مختلفة',
     'remote.caveat': 'ملاحظة: لا تتوفر ميزة فصل القنوات ولا المؤثرات الصوتية مع YouTube.',
     'remote.pin_label': 'إشعار · HOST',
@@ -2261,15 +2261,16 @@
 
     'code.h2': 'شش رقم.<br>همین.',
     'code.lead':
-      'یک جلسه آغاز کنید و کد شش‌رقمی را به اشتراک بگذارید. هر کسی با مرورگر پشتیبانی‌شده می‌تواند ظرف چند ثانیه بپیوندد.',
+      'یک اتاق باز کنید و کد شش‌رقمی را به اشتراک بگذارید. هر کسی با مرورگر پشتیبانی‌شده می‌تواند ظرف چند ثانیه بپیوندد.',
     'code.aria_code': 'نمونهٔ کد اتاق',
     'code.aria_qr': 'کد QR برای musixquare.com',
     'code.copy_btn': 'کپی پیوند دعوت',
     'code.toast_success': 'پیوند دعوت کپی شد',
     'code.toast_fail': 'کپی انجام نشد',
 
-    'remote.h2': 'در اتاق نیستید؟<br>مشکلی نیست.',
-    'remote.lead': 'حتی از آن سوی شهر با هم گفت‌وگو کنید، موسیقی گوش دهید یا YouTube تماشا کنید.',
+    'remote.h2': 'در یک مکان نیستید؟<br>مشکلی نیست.',
+    'remote.lead':
+      'حتی وقتی از هم دورید، با هم گفت‌وگو کنید، موسیقی گوش دهید یا YouTube تماشا کنید.',
     'remote.chat_label': 'گفت‌وگو',
     'remote.chat_value': 'گفت‌وگوی بی‌درنگ',
     'remote.whisper_label': 'پیام خصوصی',
@@ -2354,7 +2355,7 @@
 
     'code.h2': 'چھ ہندسے۔<br>بس اتنا ہی۔',
     'code.lead':
-      'ایک سیشن شروع کریں اور چھ ہندسوں کا کوڈ شیئر کریں۔ مطابقت رکھنے والا براؤزر استعمال کرنے والا کوئی بھی شخص چند سیکنڈ میں شامل ہو سکتا ہے۔',
+      'ایک کمرہ کھولیں اور چھ ہندسوں کا کوڈ شیئر کریں۔ مطابقت رکھنے والا براؤزر استعمال کرنے والا کوئی بھی شخص چند سیکنڈ میں شامل ہو سکتا ہے۔',
     'code.aria_code': 'کمرے کے کوڈ کی مثال',
     'code.aria_qr': 'musixquare.com کے لیے QR کوڈ',
     'code.copy_btn': 'دعوتی لنک کاپی کریں',
@@ -2362,7 +2363,7 @@
     'code.toast_fail': 'کاپی نہیں ہو سکی',
 
     'remote.h2': 'ایک ہی جگہ پر نہیں؟<br>کوئی مسئلہ نہیں۔',
-    'remote.lead': 'شہر کے دوسرے حصے سے بھی چیٹ کریں، موسیقی سنیں یا مل کر YouTube دیکھیں۔',
+    'remote.lead': 'ایک دوسرے سے دور ہو کر بھی چیٹ کریں، موسیقی سنیں یا مل کر YouTube دیکھیں۔',
     'remote.chat_label': 'چیٹ',
     'remote.chat_value': 'ریئل ٹائم چیٹ',
     'remote.whisper_label': 'نجی پیغام',
@@ -2455,14 +2456,14 @@
     'code.toast_fail': 'ההעתקה נכשלה',
 
     'remote.h2': 'לא באותו מקום?<br>אין בעיה.',
-    'remote.lead': 'אפשר להתכתב, להאזין למוזיקה או לצפות יחד ב-YouTube, גם מהצד השני של העיר.',
+    'remote.lead': 'אפשר להתכתב, להאזין למוזיקה או לצפות יחד ב-YouTube, גם כשאתם רחוקים זה מזה.',
     'remote.chat_label': 'צ׳אט',
     'remote.chat_value': 'צ׳אט בזמן אמת',
-    'remote.whisper_label': 'לחישה',
+    'remote.whisper_label': 'הודעה פרטית',
     'remote.whisper_value': 'הודעות פרטיות אחד על אחד',
     'remote.cowatch_label': 'צפייה משותפת',
     'remote.cowatch_value': 'YouTube יחד ובסנכרון',
-    'remote.reach_label': 'טווח',
+    'remote.reach_label': 'זמינות',
     'remote.reach_value': 'דפדפנים נתמכים, בין רשתות שונות',
     'remote.caveat': 'הערה: אין תמיכה בהפרדת ערוצים או באפקטי שמע ב-YouTube.',
     'remote.pin_label': 'הכרזה · HOST',
@@ -2474,7 +2475,7 @@
     'remote.peer_ts_msg': 'השיר הזה די טוב',
     'remote.host_msg2': 'אנגן אותו אחר כך',
     'remote.whisper_sender': 'הודעה פרטית אל HOST',
-    'remote.whisper_msg': 'בקש המלצות לפלייליסט בהודעה',
+    'remote.whisper_msg': 'בקש המלצות לפלייליסט בהכרזה',
 
     'sync.h2': 'הפעלה מסונכרנת.<br>בין רשתות.',
     'sync.lead': 'כל מכשיר מודד את ההשהיה ושומר על תיאום מדויק של ההפעלה.',
@@ -2540,7 +2541,7 @@
 
     'code.h2': 'Sex siffror.<br>Inget mer.',
     'code.lead':
-      'Starta en session och dela den sexsiffriga koden. Alla med en webbläsare som stöds kan ansluta på några sekunder.',
+      'Öppna ett rum och dela den sexsiffriga koden. Alla med en webbläsare som stöds kan ansluta på några sekunder.',
     'code.aria_code': 'Exempel på rumskod',
     'code.aria_qr': 'QR-kod för musixquare.com',
     'code.copy_btn': 'Kopiera inbjudningslänk',
@@ -2549,7 +2550,7 @@
 
     'remote.h2': 'Inte i samma rum?<br>Inga problem.',
     'remote.lead':
-      'Chatta, lyssna på musik eller titta på YouTube tillsammans, även från andra sidan stan.',
+      'Chatta, lyssna på musik eller titta på YouTube tillsammans, även när ni är långt ifrån varandra.',
     'remote.chat_label': 'Chatt',
     'remote.chat_value': 'Chatt i realtid',
     'remote.whisper_label': 'Viskning',
@@ -2642,7 +2643,7 @@
     'code.toast_fail': 'कॉपी नहीं हो सका',
 
     'remote.h2': 'रूम में नहीं हैं?<br>कोई समस्या नहीं।',
-    'remote.lead': 'चाहे शहर के दूसरे छोर पर हों, चैट करें, संगीत सुनें या साथ में YouTube देखें।',
+    'remote.lead': 'चाहे एक-दूसरे से दूर हों, चैट करें, संगीत सुनें या साथ में YouTube देखें।',
     'remote.chat_label': 'चैट',
     'remote.chat_value': 'रियल-टाइम चैट',
     'remote.whisper_label': 'निजी संदेश',
@@ -2650,7 +2651,7 @@
     'remote.cowatch_label': 'साथ देखें',
     'remote.cowatch_value': 'YouTube साथ में, सिंक में',
     'remote.reach_label': 'पहुँच',
-    'remote.reach_value': 'अलग-अलग नेटवर्क पर समर्थित ब्राउज़र',
+    'remote.reach_value': 'समर्थित ब्राउज़र, अलग-अलग नेटवर्क पर भी',
     'remote.caveat': 'ध्यान दें: YouTube में चैनल अलग करना और ऑडियो इफ़ेक्ट उपलब्ध नहीं हैं।',
     'remote.pin_label': 'सूचना · होस्ट',
     'remote.pin_text': 'प्लेलिस्ट के सुझाव भेजें',
@@ -2734,7 +2735,7 @@
     'code.toast_fail': 'কপি করা যায়নি',
 
     'remote.h2': 'একই জায়গায় নেই?<br>কোনো সমস্যা নেই।',
-    'remote.lead': 'শহরের অন্য প্রান্তে থেকেও চ্যাট করুন, গান শুনুন অথবা একসঙ্গে YouTube দেখুন।',
+    'remote.lead': 'একে অপরের থেকে দূরে থাকলেও চ্যাট করুন, গান শুনুন অথবা একসঙ্গে YouTube দেখুন।',
     'remote.chat_label': 'চ্যাট',
     'remote.chat_value': 'রিয়েল-টাইম চ্যাট',
     'remote.whisper_label': 'ব্যক্তিগত বার্তা',
@@ -2742,7 +2743,7 @@
     'remote.cowatch_label': 'একসঙ্গে দেখা',
     'remote.cowatch_value': 'একসঙ্গে YouTube, সিঙ্ক করে',
     'remote.reach_label': 'সংযোগের পরিধি',
-    'remote.reach_value': 'আলাদা নেটওয়ার্কে সমর্থিত ব্রাউজার',
+    'remote.reach_value': 'সমর্থিত ব্রাউজার, আলাদা নেটওয়ার্কেও',
     'remote.caveat': 'মনে রাখবেন: YouTube-এ চ্যানেল আলাদা করা ও অডিও ইফেক্ট পাওয়া যায় না।',
     'remote.pin_label': 'নোটিশ · হোস্ট',
     'remote.pin_text': 'প্লেলিস্টের পরামর্শ দিন',
@@ -2829,7 +2830,7 @@
 
     'remote.h2': 'அறையில் இல்லையா?<br>பிரச்சினை இல்லை.',
     'remote.lead':
-      'நகரின் மறுபுறம் இருந்தாலும் அரட்டையடிக்கலாம், இசை கேட்கலாம் அல்லது ஒன்றாக YouTube பார்க்கலாம்.',
+      'ஒருவருக்கொருவர் தொலைவில் இருந்தாலும் அரட்டையடிக்கலாம், இசை கேட்கலாம் அல்லது ஒன்றாக YouTube பார்க்கலாம்.',
     'remote.chat_label': 'அரட்டை',
     'remote.chat_value': 'நிகழ்நேர அரட்டை',
     'remote.whisper_label': 'தனிச் செய்தி',
@@ -2878,7 +2879,7 @@
     'standin.caveat':
       'Beta: கணினியில் Chromium மட்டும்; ஒலியைப் பகிரும் சாதனம் உட்பட அதிகபட்சம் 4 சாதனங்கள். ஒரே நெட்வொர்க்கில் நேரடியாகப் பகிர்வதற்கு நேர வரம்பு இல்லை; தொலைவிலிருந்து அல்லது இடைநிலைச் சேவையகம் வழியாகப் பகிர்வது 2 மணிநேரத்திற்குப் பிறகு தானாக முடியும். நேரலை ஒலியில் தாமதத்தைத் தவிர்க்க முடியாது, எனவே ஒலியைப் பகிரும் சாதனத்தின் ஒலியளவைக் குறைக்கவும்.',
 
-    'cta.h2': 'ஆரம்பி.',
+    'cta.h2': 'தொடங்கலாம்.',
     'cta.btn': 'MUSIXQUARE-ஐத் தொடங்கு',
 
     'footer.app': 'பயன்பாடு',
@@ -2920,7 +2921,7 @@
     'code.toast_fail': 'కాపీ చేయడం సాధ్యపడలేదు',
 
     'remote.h2': 'ఒకే చోట లేరా?<br>సమస్య లేదు.',
-    'remote.lead': 'పట్టణానికి అవతలి వైపు నుంచైనా చాట్ చేయండి, సంగీతం వినండి లేదా కలిసి YouTube చూడండి.',
+    'remote.lead': 'ఒకరికొకరు దూరంగా ఉన్నా చాట్ చేయండి, సంగీతం వినండి లేదా కలిసి YouTube చూడండి.',
     'remote.chat_label': 'చాట్',
     'remote.chat_value': 'రియల్-టైమ్ చాట్',
     'remote.whisper_label': 'ప్రైవేట్ సందేశం',
@@ -3007,15 +3008,15 @@
     'code.h2': 'Hat számjegy.<br>Semmi más.',
     'code.lead':
       'Nyiss egy szobát, és oszd meg a hatjegyű kódot. Támogatott böngészővel bárki másodpercek alatt csatlakozhat.',
-    'code.aria_code': 'Példa szobakód',
+    'code.aria_code': 'Példa szobakódra',
     'code.aria_qr': 'A musixquare.com QR-kódja',
     'code.copy_btn': 'Meghívóhivatkozás másolása',
     'code.toast_success': 'Meghívóhivatkozás másolva',
     'code.toast_fail': 'A másolás nem sikerült',
 
-    'remote.h2': 'Nem vagy a szobában?<br>Nem gond.',
+    'remote.h2': 'Nem egy helyen vagytok?<br>Nem gond.',
     'remote.lead':
-      'Csevegj, hallgass zenét vagy nézz YouTube-ot együtt másokkal, akár a város két végéből.',
+      'Csevegj, hallgass zenét vagy nézz YouTube-ot együtt másokkal, akár egymástól távol is.',
     'remote.chat_label': 'Csevegés',
     'remote.chat_value': 'Valós idejű csevegés',
     'remote.whisper_label': 'Privát üzenet',
@@ -3070,7 +3071,7 @@
     'cta.btn': 'A MUSIXQUARE indítása',
 
     'footer.app': 'Alkalmazás',
-    'footer.history': 'Előzmények',
+    'footer.history': 'Történet',
     'footer.designsystem': 'Dizájnrendszer',
   });
 
@@ -3103,16 +3104,16 @@
 
     'code.h2': 'Шест цифри.<br>Нищо друго.',
     'code.lead':
-      'Стартирай сесия и сподели шестцифрения код. Всеки с поддържан браузър може да се присъедини за секунди.',
+      'Отвори стая и сподели шестцифрения код. Всеки с поддържан браузър може да се присъедини за секунди.',
     'code.aria_code': 'Примерен код за стая',
     'code.aria_qr': 'QR код за musixquare.com',
     'code.copy_btn': 'Копиране на връзката за покана',
     'code.toast_success': 'Връзката за покана е копирана',
     'code.toast_fail': 'Копирането е неуспешно',
 
-    'remote.h2': 'Не си в стаята?<br>Няма проблем.',
+    'remote.h2': 'Не сте на едно място?<br>Няма проблем.',
     'remote.lead':
-      'Разговаряй, слушай музика или гледай YouTube заедно с другите дори от различни краища на града.',
+      'Разговаряй, слушай музика или гледай YouTube заедно с другите, дори когато сте далеч един от друг.',
     'remote.chat_label': 'Чат',
     'remote.chat_value': 'Чат в реално време',
     'remote.whisper_label': 'Лично съобщение',
@@ -3163,7 +3164,7 @@
     'standin.caveat':
       'Beta: само Chromium на компютър, до 4 устройства, включително споделящото устройство. Директното споделяне в една и съща мрежа няма времево ограничение; отдалеченото или препредаваното споделяне приключва автоматично след 2 часа. Звукът на живо неизбежно има закъснение, затова намали силата на звука на споделящото устройство.',
 
-    'cta.h2': 'Стартирай сесия.',
+    'cta.h2': 'Създай стая.',
     'cta.btn': 'Стартиране на MUSIXQUARE',
 
     'footer.app': 'Приложение',
@@ -3200,7 +3201,7 @@
 
     'code.h2': 'Seks cifre.<br>Ikke andet.',
     'code.lead':
-      'Start en session, og del den sekscifrede kode. Alle med en understøttet browser kan deltage på få sekunder.',
+      'Åbn et rum, og del den sekscifrede kode. Alle med en understøttet browser kan deltage på få sekunder.',
     'code.aria_code': 'Eksempel på rumkode',
     'code.aria_qr': 'QR-kode til musixquare.com',
     'code.copy_btn': 'Kopiér invitationslink',
@@ -3208,7 +3209,8 @@
     'code.toast_fail': 'Kopieringen mislykkedes',
 
     'remote.h2': 'Ikke i samme rum?<br>Intet problem.',
-    'remote.lead': 'Chat, lyt til musik, eller se YouTube sammen, selv fra den anden ende af byen.',
+    'remote.lead':
+      'Chat, lyt til musik, eller se YouTube sammen, selv når I er langt fra hinanden.',
     'remote.chat_label': 'Chat',
     'remote.chat_value': 'Chat i realtid',
     'remote.whisper_label': 'Privat besked',
@@ -3236,7 +3238,7 @@
     'sync.transport_label': 'Overførsel',
     'sync.transport_value': 'P2P · WebRTC',
     'sync.effects_label': 'Effekter',
-    'sync.effects_value': '5-bånds-EQ · Efterklang · Virtualisering',
+    'sync.effects_value': '5-bånds-EQ · Efterklang · Virtuelle effekter',
     'sync.platforms_label': 'Platforme',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Vært',
@@ -3258,7 +3260,7 @@
     'standin.caveat':
       'Beta: kun Chromium på computere, højst 4 enheder inklusive den enhed, der deler. Direkte deling på samme netværk har ingen tidsgrænse; fjerndeling eller deling via en mellemserver afsluttes automatisk efter 2 timer. Live-lyd har uundgåelig forsinkelse, så skru ned for lydstyrken på den enhed, der deler.',
 
-    'cta.h2': 'Start en session.',
+    'cta.h2': 'Åbn et rum.',
     'cta.btn': 'Start MUSIXQUARE',
 
     'footer.app': 'App',
@@ -3295,7 +3297,7 @@
 
     'code.h2': 'Seks sifre.<br>Ikke noe mer.',
     'code.lead':
-      'Start en økt og del den sekssifrede koden. Alle med en støttet nettleser kan bli med på få sekunder.',
+      'Åpne et rom og del den sekssifrede koden. Alle med en støttet nettleser kan bli med på få sekunder.',
     'code.aria_code': 'Eksempel på romkode',
     'code.aria_qr': 'QR-kode for musixquare.com',
     'code.copy_btn': 'Kopier invitasjonslenke',
@@ -3304,7 +3306,7 @@
 
     'remote.h2': 'Ikke i samme rom?<br>Ikke noe problem.',
     'remote.lead':
-      'Chat, lytt til musikk eller se YouTube sammen, selv fra den andre siden av byen.',
+      'Chat, lytt til musikk eller se YouTube sammen, selv når dere er langt fra hverandre.',
     'remote.chat_label': 'Chat',
     'remote.chat_value': 'Chat i sanntid',
     'remote.whisper_label': 'Privat melding',
@@ -3314,7 +3316,7 @@
     'remote.reach_label': 'Rekkevidde',
     'remote.reach_value': 'Støttede nettlesere på tvers av nettverk',
     'remote.caveat': 'Merk: Kanalseparasjon og lydeffekter er ikke tilgjengelige for YouTube.',
-    'remote.pin_label': 'OPPSLAG · HOST',
+    'remote.pin_label': 'VARSEL · HOST',
     'remote.pin_text': 'Tar gjerne imot forslag til spillelisten',
     'remote.host_name': 'HOST',
     'remote.host_msg1': 'hvor er du?',
@@ -3323,7 +3325,7 @@
     'remote.peer_ts_msg': 'denne sangen er ganske bra',
     'remote.host_msg2': 'jeg spiller den senere',
     'remote.whisper_sender': 'privat melding til HOST',
-    'remote.whisper_msg': 'be om forslag til spillelisten i oppslaget',
+    'remote.whisper_msg': 'be om forslag til spillelisten i varselet',
 
     'sync.h2': 'Synkronisert avspilling.<br>På tvers av nettverk.',
     'sync.lead': 'Hver enhet måler forsinkelsen og holder avspillingen presist justert.',
@@ -3332,7 +3334,7 @@
     'sync.transport_label': 'Overføring',
     'sync.transport_value': 'P2P · WebRTC',
     'sync.effects_label': 'Effekter',
-    'sync.effects_value': '5-bånds-EQ · Romklang · Virtualisering',
+    'sync.effects_value': '5-bånds-EQ · Romklang · Virtuelle effekter',
     'sync.platforms_label': 'Plattformer',
     'sync.platforms_value': 'iOS · Android · macOS · Windows',
     'sync.host_label': 'Vert',
@@ -3391,7 +3393,7 @@
 
     'code.h2': 'Kuusi numeroa.<br>Siinä kaikki.',
     'code.lead':
-      'Aloita istunto ja jaa kuusinumeroinen koodi. Kuka tahansa tuetulla selaimella voi liittyä muutamassa sekunnissa.',
+      'Avaa huone ja jaa kuusinumeroinen koodi. Kuka tahansa, jolla on tuettu selain, voi liittyä muutamassa sekunnissa.',
     'code.aria_code': 'Esimerkkihuoneen koodi',
     'code.aria_qr': 'musixquare.com-sivuston QR-koodi',
     'code.copy_btn': 'Kopioi kutsulinkki',
@@ -3400,7 +3402,7 @@
 
     'remote.h2': 'Et ole samassa huoneessa?<br>Ei haittaa.',
     'remote.lead':
-      'Keskustele, kuuntele musiikkia tai katso YouTubea yhdessä, vaikka kaupungin toiselta puolelta.',
+      'Keskustele, kuuntele musiikkia tai katso YouTubea yhdessä, vaikka olisitte kaukana toisistanne.',
     'remote.chat_label': 'Chat',
     'remote.chat_value': 'Reaaliaikainen chat',
     'remote.whisper_label': 'Yksityisviesti',
@@ -3494,10 +3496,10 @@
     'code.toast_fail': 'कॉपी करता आली नाही',
 
     'remote.h2': 'एकाच ठिकाणी नाही?<br>काही हरकत नाही.',
-    'remote.lead': 'शहराच्या दुसऱ्या टोकावरूनही चॅट करा, संगीत ऐका किंवा YouTube वर एकत्र पाहा.',
+    'remote.lead': 'एकमेकांपासून दूर असलात तरी चॅट करा, संगीत ऐका किंवा YouTube वर एकत्र पाहा.',
     'remote.chat_label': 'चॅट',
     'remote.chat_value': 'रिअल-टाइम चॅट',
-    'remote.whisper_label': 'कुजबुज',
+    'remote.whisper_label': 'खासगी संदेश',
     'remote.whisper_value': 'खासगी 1:1 संदेश',
     'remote.cowatch_label': 'एकत्र पाहणे',
     'remote.cowatch_value': 'YouTube एकत्र, सिंकमध्ये',
@@ -3512,7 +3514,7 @@
     'remote.peer_msg1': 'कॅफेमधून काम करतोय, हाहा',
     'remote.peer_ts_msg': 'हे गाणं खूप छान आहे',
     'remote.host_msg2': 'नंतर लावतो',
-    'remote.whisper_sender': 'होस्टला कुजबुज',
+    'remote.whisper_sender': 'होस्टला खासगी संदेश',
     'remote.whisper_msg': 'सूचनेत प्लेलिस्टसाठी शिफारसी माग',
 
     'sync.h2': 'समक्रमित प्लेबॅक.<br>वेगवेगळ्या नेटवर्कवरही.',
@@ -3587,7 +3589,7 @@
     'code.toast_fail': 'કૉપિ થઈ શકી નહીં',
 
     'remote.h2': 'રૂમમાં નથી?<br>કોઈ વાંધો નહીં.',
-    'remote.lead': 'શહેરના બીજા છેડેથી પણ ચૅટ કરો, સંગીત સાંભળો અથવા YouTube પર સાથે જુઓ.',
+    'remote.lead': 'એકબીજાથી દૂર હો તો પણ ચૅટ કરો, સંગીત સાંભળો અથવા YouTube પર સાથે જુઓ.',
     'remote.chat_label': 'ચૅટ',
     'remote.chat_value': 'રિઅલ-ટાઇમ ચૅટ',
     'remote.whisper_label': 'ખાનગી વાત',
@@ -3679,10 +3681,10 @@
     'code.toast_fail': 'ನಕಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
 
     'remote.h2': 'ಒಂದೇ ಕೋಣೆಯಲ್ಲಿ ಇಲ್ಲವೇ?<br>ಪರವಾಗಿಲ್ಲ.',
-    'remote.lead': 'ನಗರದ ಇನ್ನೊಂದು ತುದಿಯಿಂದಲೂ ಚಾಟ್ ಮಾಡಿ, ಸಂಗೀತ ಆಲಿಸಿ ಅಥವಾ YouTube ಅನ್ನು ಒಟ್ಟಿಗೆ ವೀಕ್ಷಿಸಿ.',
+    'remote.lead': 'ಪರಸ್ಪರ ದೂರದಲ್ಲಿದ್ದರೂ ಚಾಟ್ ಮಾಡಿ, ಸಂಗೀತ ಆಲಿಸಿ ಅಥವಾ YouTube ಅನ್ನು ಒಟ್ಟಿಗೆ ವೀಕ್ಷಿಸಿ.',
     'remote.chat_label': 'ಚಾಟ್',
     'remote.chat_value': 'ರಿಯಲ್-ಟೈಮ್ ಚಾಟ್',
-    'remote.whisper_label': 'ಖಾಸಗಿ ಮಾತು',
+    'remote.whisper_label': 'ಖಾಸಗಿ ಸಂದೇಶ',
     'remote.whisper_value': 'ಖಾಸಗಿ 1:1 ಸಂದೇಶಗಳು',
     'remote.cowatch_label': 'ಒಟ್ಟಿಗೆ ವೀಕ್ಷಣೆ',
     'remote.cowatch_value': 'YouTube ಒಟ್ಟಿಗೆ, ಸಿಂಕ್‌ನಲ್ಲಿ',
@@ -3772,15 +3774,15 @@
     'code.toast_success': 'ക്ഷണ ലിങ്ക് പകർത്തി',
     'code.toast_fail': 'പകർത്താനായില്ല',
 
-    'remote.h2': 'ഒരേ മുറിയിലല്ലേ?<br>പ്രശ്നമില്ല.',
-    'remote.lead': 'നഗരത്തിന്റെ മറുവശത്തായാലും ചാറ്റ് ചെയ്യൂ, സംഗീതം കേൾക്കൂ, അല്ലെങ്കിൽ ഒരുമിച്ച് YouTube കാണൂ.',
+    'remote.h2': 'ഒരേ സ്ഥലത്ത് അല്ലെങ്കിലും<br>പ്രശ്നമില്ല.',
+    'remote.lead': 'പരസ്പരം അകലെയായാലും ചാറ്റ് ചെയ്യൂ, സംഗീതം കേൾക്കൂ, അല്ലെങ്കിൽ ഒരുമിച്ച് YouTube കാണൂ.',
     'remote.chat_label': 'ചാറ്റ്',
     'remote.chat_value': 'തത്സമയ ചാറ്റ്',
     'remote.whisper_label': 'സ്വകാര്യ സന്ദേശം',
     'remote.whisper_value': 'സ്വകാര്യ 1:1 സന്ദേശങ്ങൾ',
     'remote.cowatch_label': 'ഒരുമിച്ച് കാണൽ',
     'remote.cowatch_value': 'സിങ്കിൽ ഒരുമിച്ച് YouTube',
-    'remote.reach_label': 'ബന്ധ പരിധി',
+    'remote.reach_label': 'ലഭ്യത',
     'remote.reach_value': 'വ്യത്യസ്ത നെറ്റ്‌വർക്കുകളിലെ പിന്തുണയ്ക്കുന്ന ബ്രൗസറുകൾ',
     'remote.caveat': 'ശ്രദ്ധിക്കുക: YouTube-ൽ ചാനൽ വേർതിരിക്കലും ഓഡിയോ ഇഫക്റ്റുകളും ലഭ്യമല്ല.',
     'remote.pin_label': 'അറിയിപ്പ് · ഹോസ്റ്റ്',
@@ -3861,7 +3863,7 @@
     'code.toast_success': 'ਸੱਦਾ ਲਿੰਕ ਕਾਪੀ ਹੋ ਗਿਆ',
     'code.toast_fail': 'ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕੀ',
     'remote.h2': 'ਇੱਕੋ ਕਮਰੇ ਵਿੱਚ ਨਹੀਂ ਹੋ?<br>ਕੋਈ ਗੱਲ ਨਹੀਂ।',
-    'remote.lead': 'ਸ਼ਹਿਰ ਦੇ ਦੂਜੇ ਪਾਸੇ ਤੋਂ ਵੀ ਚੈਟ ਕਰੋ, ਸੰਗੀਤ ਸੁਣੋ ਜਾਂ ਇਕੱਠੇ YouTube ਵੇਖੋ।',
+    'remote.lead': 'ਇੱਕ-ਦੂਜੇ ਤੋਂ ਦੂਰ ਹੋ ਕੇ ਵੀ ਚੈਟ ਕਰੋ, ਸੰਗੀਤ ਸੁਣੋ ਜਾਂ ਇਕੱਠੇ YouTube ਵੇਖੋ।',
     'remote.chat_label': 'ਚੈਟ',
     'remote.chat_value': 'ਰੀਅਲ-ਟਾਈਮ ਚੈਟ',
     'remote.whisper_label': 'ਨਿੱਜੀ ਸੁਨੇਹਾ',

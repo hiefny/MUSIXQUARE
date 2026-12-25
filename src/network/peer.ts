@@ -11,7 +11,7 @@ import { t } from '../i18n/index.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState, batchSetState } from '../core/state.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
-import { isRoomStartCode, returnToRoomStart } from '../core/navigation.ts';
+import { forgetJoinedRoom, isRoomStartCode, returnToRoomStart } from '../core/navigation.ts';
 import { deactivateNoSleep } from '../core/wake-lock.ts';
 import { showDialog } from '../ui/dialog.ts';
 import { MAX_GUEST_SLOTS, TRANSFER_STATE, PLAYBACK_STATE } from '../core/constants.ts';
@@ -821,6 +821,7 @@ function schedulePeerDisconnectGrace(peer: PeerInstance): void {
             });
             if (returned) keepLinkCloseForNextPage();
           } else if (res.action === 'secondary' || res.action === 'back') {
+            forgetJoinedRoom();
             keepLinkCloseForNextPage();
             scheduleDocumentReload(t('dialog.leaving_session'));
           }
@@ -1148,7 +1149,11 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
   // A user-confirmed leave must not let an abandoned OAuth route pull a later
   // PWA launch back into this room. Confirmed pagehide is different: it is the
   // boundary used by same-tab OAuth navigation and explicitly opts out below.
-  if (!options.preserveAccountLoginReturn) clearCurrentAccountLoginReturn();
+  // The room a reload returns to follows the same rule.
+  if (!options.preserveAccountLoginReturn) {
+    clearCurrentAccountLoginReturn();
+    forgetJoinedRoom();
+  }
   resetGuestSystemAudioShareRoute();
   if (getState('room.context').kind === 'pro' || isProRoomCode(getState('network.sessionCode'))) {
     requestProRoomLeave();

@@ -664,9 +664,9 @@ export class ProRoomPlaylistStateManager {
       this.#validateQueueItemId(queueItemId);
       return this.#mutate((snapshot) => {
         const index = snapshot.playlist.findIndex((item) => item.queueItemId === queueItemId);
-        if (index === -1) {
-          throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_QUEUE_ITEM_NOT_FOUND');
-        }
+        // Titles arrive late: a track that was never accepted, was removed or
+        // belongs to another playlist by now has nothing left to describe.
+        if (index === -1) return null;
         const current = snapshot.playlist[index]!;
         const next: ProRoomPlaylistWireItem = {
           ...current,

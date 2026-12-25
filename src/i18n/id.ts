@@ -90,6 +90,7 @@ const id: Record<I18nKey, string> = {
   'common.previous': 'Sebelumnya',
   'common.next_desc': 'Berikutnya',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume': 'Gunakan tombol volume perangkat untuk mengatur volume YouTube',
   'common.muted': 'Dibisukan',
   'common.original': 'Asli',
   'common.left': 'Kiri',
@@ -124,7 +125,8 @@ const id: Record<I18nKey, string> = {
   'settings.sync_settings': 'Sinkronisasi pengaturan',
   'settings.sync_settings_desc':
     'Perangkat yang mengaktifkan pengaturan ini menyinkronkan volume dan efek audionya.',
-  'settings.audio_locked_desc': 'Hanya admin ruang dapat mengubah pengaturan audio.',
+  'settings.audio_locked_desc':
+    'Matikan sinkronisasi pengaturan untuk mengubah perangkat ini saja.',
   'settings.audio_lock_checking_desc': 'Memeriksa izin admin.',
   'settings.virtual_effects_title': 'Efek virtual',
   'settings.virtual_effects_desc':
@@ -188,11 +190,12 @@ const id: Record<I18nKey, string> = {
   'settings.bass_title': 'Bass virtual',
   'settings.exciter_title': 'Treble virtual',
   'settings.subwoofer_adjust': 'Batas frekuensi subwoofer',
-  'settings.subwoofer_cutoff': 'Frekuensi batas',
+  'settings.subwoofer_cutoff': 'Frekuensi batas subwoofer',
   'settings.default_0pct': 'Bawaan 0%',
   'settings.default_01s': 'Bawaan 0,1 dtk',
   'settings.default_20khz': 'Bawaan 20,0 kHz',
   'settings.default_20hz': 'Bawaan 20 Hz',
+  'settings.default_120hz': 'Bawaan 120 Hz',
   'settings.default_5s': 'Bawaan 5,0 dtk',
   'settings.invite_code': 'Kode undangan',
   'settings.leave_session': 'Keluar ruang',
@@ -207,6 +210,7 @@ const id: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Tidak ada media yang sedang diputar',
   'player.select_file_hint': 'Pilih file atau periksa daftar putar',
+  'player.wait_for_media_hint': 'Media yang mulai diputar akan sinkron di sini',
   'player.visualizer': 'Visualisasi audio',
   'player.seek': 'Posisi pemutaran',
   'player.seek_unavailable_system_audio':
@@ -224,7 +228,7 @@ const id: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Izin kontrol pemutaran diperlukan',
   'player.media_management_required_tip': 'Izin untuk mengelola media diperlukan',
   'player.not_ready_tip': 'Belum siap',
-  'player.volume_locked_tip': 'Hanya admin ruang dapat mengubah pengaturan audio',
+  'player.volume_locked_tip': 'Matikan sinkronisasi pengaturan untuk mengubah perangkat ini saja',
   'player.playback_control_checking_tip': 'Memeriksa izin kontrol pemutaran',
   'player.media_management_checking_tip': 'Memeriksa izin untuk mengelola media',
   'player.admin_permission_checking_tip': 'Memeriksa izin admin',
@@ -560,7 +564,7 @@ const id: Record<I18nKey, string> = {
   'toast.email_copied': 'Alamat email disalin!',
   'toast.settings_sync_enabled': 'Sinkronisasi pengaturan aktif',
   'toast.settings_sync_admin_required':
-    'Sinkronisasi pengaturan aktif\nHanya admin ruang dapat mengubah pengaturan audio',
+    'Sinkronisasi pengaturan aktif\nKhusus perangkat ini, matikan di Pengaturan',
   'toast.virtual_bass_on': 'Bass virtual aktif',
   'toast.virtual_bass_off': 'Bass virtual nonaktif',
   'toast.virtual_treble_on': 'Treble virtual aktif',
@@ -587,7 +591,6 @@ const id: Record<I18nKey, string> = {
   'toast.no_tracks': 'Tidak ada media untuk diputar',
   'toast.add_media_to_play': 'Silakan tambahkan media untuk diputar',
   'toast.no_invite_code': 'Belum ada kode undangan',
-  'toast.invite_code_settings': 'Bagikan tautan undangan dari tab Hubungkan',
   'toast.cant_select_file': 'Tidak dapat memilih file',
   'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
   'toast.no_supported_audio_files': 'Tidak ada file audio yang dapat ditambahkan',
@@ -658,6 +661,9 @@ const id: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Keluar ruang',
   'dialog.return_home_msg': 'Kembali ke layar awal?',
   'dialog.return_home_detail': 'Anda akan terputus dari ruang saat ini.',
+  'dialog.return_home_host_detail':
+    'Jika Anda keluar, ruang akan ditutup dan semua orang akan terputus.',
+  'dialog.return_home_uploads': 'Unggahan {{count}} media akan dibatalkan.',
   'dialog.leaving_session': 'Sedang keluar dari ruang...',
   'dialog.refreshing_session': 'Memuat ulang ruang...',
   'dialog.background_resume_title': 'Aplikasi sempat masuk ke latar belakang',
@@ -667,6 +673,8 @@ const id: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
+  'dialog.background_resume_host_message':
+    'Jika sinkronisasi meleset atau audio tidak berbunyi, jeda lalu putar lagi.\nJika Anda menutup aplikasi, ruang akan ditutup dan semua orang akan terputus.',
   'dialog.background_resume_sync_fallback_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
   'dialog.got_it': 'Mengerti',
@@ -753,7 +761,6 @@ const id: Record<I18nKey, string> = {
   'pro.loading': 'Memuat ruang PRO...',
   'pro.reconnecting': 'Menyambungkan kembali...',
   'pro.connecting_server': 'Menghubungkan ke server...',
-  'pro.resume_tap': 'Ketuk untuk melanjutkan pemutaran',
   'pro.pin_title': 'Masukkan sandi ruang',
   'pro.pin_message': 'Masukkan sandi 8 digit untuk ruang PRO ini.',
   'pro.pin_retry_message': 'Sandi salah',
@@ -781,6 +788,7 @@ const id: Record<I18nKey, string> = {
     'Perangkat lain yang masuk dengan akun Anda telah memutus koneksi perangkat ini dari ruang.',
   'pro.owner_only': 'Hanya pemilik ruang yang dapat melakukannya',
   'pro.connect_failed': 'Tidak dapat terhubung ke ruang PRO',
+  'pro.track_load_failed': 'Tidak dapat memuat media',
   'pro.room_full': 'Ruang PRO ini sudah penuh',
   'pro.room_full_detail':
     'Dapat menampung hingga 100 perangkat, termasuk milik pemilik ruang\nSatu tempat selalu disediakan untuk pemilik ruang',
@@ -814,6 +822,7 @@ const id: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Batalkan unggahan {{name}}',
   'pro.upload.confirming_file': 'Menyelesaikan unggahan {{name}}',
   'pro.downloading': 'Memuat file...',
+  'pro.playlist_changing': 'Memperbarui daftar putar...',
   'pro.quota_exceeded': 'Ruang PRO ini telah mencapai batas penyimpanan 1 GB',
   'pro.file_too_large': 'File ini melebihi batas 200 MB per file',
   'pro.room_state_limit':
@@ -858,7 +867,7 @@ const id: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Berbagi audio sistem dimulai. Sedikit jeda antara host dan peserta adalah wajar, jadi sebaiknya turunkan volume perangkat host sebisa mungkin agar tidak bergema.',
   'chat.system_audio_stopped_system_message':
-    'Berbagi audio sistem berakhir. Host, silakan naikkan kembali volume perangkat Anda agar perangkat ini dapat menjadi speaker lagi.',
+    'Berbagi audio sistem berakhir. Host, silakan naikkan kembali volume perangkat Anda agar dapat menjadi speaker lagi.',
   'chat.remote_upload_limited_system_message':
     'Batas unggahan file tercapai\nPeserta jarak jauh sebaiknya mencoba lagi nanti',
   'chat.remote_storage_quota_system_message':
@@ -954,7 +963,7 @@ const id: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'Tetapkan peran untuk setiap perangkat.<br>Putar audio kiri dan kanan secara terpisah<br>dan rasakan bass yang dalam dari woofer.',
   'setup.advanced_audio_desc_html':
-    'Samakan pengaturan host<br>dengan gema, EQ, efek virtual,<br>dan lainnya di seluruh sistem.',
+    'Terapkan gema, EQ, efek virtual,<br>dan lainnya di seluruh sistem<br>sesuai pengaturan host.',
   'youtube.enter_link_desc_html': 'Hanya video atau daftar putar publik yang dapat diputar.',
   'legal.title': 'Catatan layanan',
   'legal.content_html':

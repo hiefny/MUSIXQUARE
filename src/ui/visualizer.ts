@@ -147,7 +147,8 @@ function toggleVisualizerMode(): void {
 }
 
 function handleVisualizerControlKeydown(event: KeyboardEvent): void {
-  if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+  if (event.defaultPrevented || event.repeat || (event.key !== 'Enter' && event.key !== ' '))
+    return;
   event.preventDefault();
   toggleVisualizerMode();
 }

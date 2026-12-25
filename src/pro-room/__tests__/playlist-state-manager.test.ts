@@ -576,6 +576,23 @@ describe('PRO room playlist state manager', () => {
     );
   });
 
+  it('has nothing to save for the title of a track that is not in the playlist', async () => {
+    const initial = activeSnapshot({ playlistRevision: 1, playlist: [youtube(A)] });
+    const { api } = updatingApi(initial);
+    const manager = new ProRoomPlaylistStateManager({
+      code: ROOM_CODE,
+      api,
+      mediaTransfer: mediaTransfer(),
+      sink: vi.fn(),
+      ...factories(),
+    });
+    await manager.acceptSnapshot(initial);
+
+    await manager.updateMetadata(B, { title: 'Late title' });
+
+    expect(api.updateCompactSnapshot).not.toHaveBeenCalled();
+  });
+
   it('propagates a compact endpoint failure without retrying a retired full mutation', async () => {
     const initial = activeSnapshot({ playlistRevision: 1, playlist: [youtube(A)] });
     const updateCompactSnapshot = vi.fn(async () => {

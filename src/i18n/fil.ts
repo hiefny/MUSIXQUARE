@@ -91,6 +91,8 @@ const fil: Record<I18nKey, string> = {
   'common.previous': 'Nakaraan',
   'common.next_desc': 'Susunod',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume':
+    'Gamitin ang mga volume button ng device para ayusin ang volume ng YouTube',
   'common.muted': 'Naka-mute',
   'common.original': 'Orihinal',
   'common.left': 'Kaliwa',
@@ -116,6 +118,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Walang media na nagpe-play',
   'player.select_file_hint': 'Pumili ng file o tingnan ang playlist',
+  'player.wait_for_media_hint': 'Sabay-sabay ang play ng sisimulang media',
   'player.visualizer': 'Visualizer ng audio',
   'player.seek': 'Posisyon ng playback',
   'player.seek_unavailable_system_audio':
@@ -133,7 +136,8 @@ const fil: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Kailangan ang pahintulot na kontrolin ang pag-play',
   'player.media_management_required_tip': 'Kailangan ang pahintulot na mamahala ng media',
   'player.not_ready_tip': 'Hindi pa handa',
-  'player.volume_locked_tip': 'Mga admin lang ng kuwarto ang makakapagbago ng audio',
+  'player.volume_locked_tip':
+    'I-off ang pag-sync ng mga setting para ang device na ito lang ang mabago',
   'player.playback_control_checking_tip': 'Sinusuri ang pahintulot na kontrolin ang pag-play',
   'player.media_management_checking_tip': 'Sinusuri ang pahintulot na mamahala ng media',
   'player.admin_permission_checking_tip': 'Sinusuri ang pahintulot ng administrator',
@@ -197,7 +201,8 @@ const fil: Record<I18nKey, string> = {
   'settings.sync_settings': 'Pag-sync ng mga setting',
   'settings.sync_settings_desc':
     'Sini-sync ng mga device na naka-on ito ang kanilang volume at mga audio effect.',
-  'settings.audio_locked_desc': 'Mga admin lang ng kuwarto ang makakapagbago ng audio.',
+  'settings.audio_locked_desc':
+    'I-off ang pag-sync ng mga setting para ang device na ito lang ang mabago.',
   'settings.audio_lock_checking_desc': 'Sinusuri ang pahintulot ng administrator.',
   'settings.virtual_effects_title': 'Mga virtual na effect',
   'settings.virtual_effects_desc':
@@ -267,6 +272,7 @@ const fil: Record<I18nKey, string> = {
   'settings.default_01s': 'Default na 0.1s',
   'settings.default_20khz': 'Default na 20.0kHz',
   'settings.default_20hz': 'Default na 20Hz',
+  'settings.default_120hz': 'Default na 120Hz',
   'settings.default_5s': 'Default na 5.0s',
   'settings.invite_code': 'Code ng imbitasyon',
   'settings.leave_session': 'Umalis sa Session',
@@ -357,7 +363,7 @@ const fil: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mamaya',
   'demo.try_later_toast': 'Maaari mo itong subukan anumang oras mula sa tab na Tulong',
   'demo.track_info': 'Impormasyon ng track',
-  'demo.exit': 'Lumabas sa Demo',
+  'demo.exit': 'Lumabas sa Gabay',
   'demo.credit': 'Track ng demo',
   'demo.role_title': 'Itakda ang gampanin ng device na ito',
   'demo.effects_title': 'Subukan ang mga effect',
@@ -380,7 +386,7 @@ const fil: Record<I18nKey, string> = {
     'Ang device na ito lang ang nagpe-play ngayon.\nMag-imbita ng isa pang device.',
   'demo.effects_step_title': 'Buuin ang premium mong tunog.',
   'demo.effects_step_subtitle':
-    'Maaari mong ayusin nang detalyado ang mga advanced na acoustics na ito anumang oras sa Mga Setting.',
+    'Maaari mong ayusin nang detalyado ang mga effect na ito anumang oras sa Mga Setting.',
   'demo.finish_step_title': 'Handa na ang lahat!',
   'demo.finish_step_subtitle': 'Magsimula na at sabay-sabay na mag-play.',
   'demo.track_list_label': 'Listahan ng demo track',
@@ -392,7 +398,7 @@ const fil: Record<I18nKey, string> = {
   'setup.what_sound': 'Ano ang dapat i-play ng device na ito?',
   'setup.change_later': 'Maaari mo itong ayusin anumang oras sa Mga Setting.',
   'setup.welcome_title': 'Maligayang Pagdating',
-  'setup.join_session_subtitle': 'Sasali ka sa session na {{code}}.',
+  'setup.join_session_subtitle': 'Sasali ka sa kuwarto {{code}}.',
   'setup.select_role': 'Pumili ng gampanin',
   'setup.select_role_alt': 'Pumili ng gampanin',
   'setup.greeting': 'Kumusta!',
@@ -467,9 +473,9 @@ const fil: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Hindi ma-play ng device na ito ang kasalukuyang track.',
   'chat.system_audio_started_system_message':
-    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Inirerekomenda naming hinaan ang volume ng host device para maiwasan ang echo.',
+    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
   'chat.system_audio_stopped_system_message':
-    'Natapos na ang pagbabahagi ng system audio. Host, maaari mo nang lakasan ulit ang volume para magamit muli ang device na ito bilang speaker.',
+    'Natapos na ang pagbabahagi ng system audio. Host, pakilakasan ulit ang volume para magamit muli ang device mo bilang speaker.',
   'chat.remote_upload_limited_system_message':
     'Naabot ang limitasyon sa pag-upload ng file\nSubukan muli mamaya ng mga kalahok sa malayo',
   'chat.remote_storage_quota_system_message':
@@ -610,7 +616,7 @@ const fil: Record<I18nKey, string> = {
   'toast.email_copied': 'Nakopya ang email address!',
   'toast.settings_sync_enabled': 'Naka-on ang pag-sync ng mga setting',
   'toast.settings_sync_admin_required':
-    'Naka-on ang pag-sync ng mga setting\nMga admin lang ng kuwarto ang makakapagbago ng audio',
+    'Naka-on ang pag-sync ng mga setting\nSa device na ito lang: i-off sa Mga Setting',
   'toast.virtual_bass_on': 'Naka-on ang virtual bass',
   'toast.virtual_bass_off': 'Naka-off ang virtual bass',
   'toast.virtual_treble_on': 'Naka-on ang virtual treble',
@@ -641,7 +647,6 @@ const fil: Record<I18nKey, string> = {
   'toast.no_tracks': 'Walang track na ipe-play',
   'toast.add_media_to_play': 'Magdagdag ng media',
   'toast.no_invite_code': 'Wala pang code ng imbitasyon',
-  'toast.invite_code_settings': 'Ibahagi ang link ng imbitasyon mula sa tab na Kumonekta',
   'toast.cant_select_file': 'Hindi makapili ng file',
   'toast.unsupported_files_excluded': 'Nilaktawan ang mga file na hindi sinusuportahan: {{count}}',
   'toast.no_supported_audio_files': 'Walang sinusuportahang audio file na maidaragdag',
@@ -750,15 +755,20 @@ const fil: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Umalis sa Session',
   'dialog.return_home_msg': 'Bumalik sa panimulang screen?',
   'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang session.',
+  'dialog.return_home_host_detail':
+    'Kapag umalis ka, magsasara ang kuwarto at madidiskonekta ang lahat.',
+  'dialog.return_home_uploads': 'Makakansela ang pag-upload ng {{count}} track.',
   'dialog.leaving_session': 'Umaalis sa session...',
   'dialog.refreshing_session': 'Nire-refresh ang session...',
   'dialog.background_resume_title': 'Sandaling napunta sa background ang app',
   'dialog.audio_recovery_title': 'Hindi inaasahang na-pause ang audio',
   'dialog.audio_recovery_message':
     'Hindi bumalik ang audio ng device na ito matapos bumalik mula sa background. Mananatiling nakakonekta ang kuwarto mo habang muling inaayos ng MUSIXQUARE ang tunog ng device na ito.',
-  'dialog.audio_recovery_action': 'Ibalik audio',
+  'dialog.audio_recovery_action': 'Ibalik ang audio',
   'dialog.background_resume_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
+  'dialog.background_resume_host_message':
+    'Kung hindi naka-sync o walang audio, i-pause at i-play muli.\nKapag isinara mo ang app, magsasara ang kuwarto at madidiskonekta ang lahat.',
   'dialog.background_resume_sync_fallback_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.got_it': 'Naintindihan ko',
@@ -848,7 +858,6 @@ const fil: Record<I18nKey, string> = {
   'pro.loading': 'Nilo-load ang PRO room...',
   'pro.reconnecting': 'Muling kumokonekta...',
   'pro.connecting_server': 'Kumokonekta sa server...',
-  'pro.resume_tap': 'I-tap para ipagpatuloy ang pag-play',
   'pro.pin_title': 'Ilagay ang password ng kuwarto',
   'pro.pin_message': 'Ilagay ang 8-digit na password para sa PRO room na ito.',
   'pro.pin_retry_message': 'Hindi tama ang password',
@@ -877,6 +886,7 @@ const fil: Record<I18nKey, string> = {
     'Diniskonekta ng isa pang device na naka-sign in sa account mo ang device na ito mula sa kuwarto.',
   'pro.owner_only': 'May-ari lang ng kuwarto ang makakagawa nito',
   'pro.connect_failed': 'Hindi makakonekta sa PRO room',
+  'pro.track_load_failed': 'Hindi ma-load ang track',
   'pro.room_full': 'Puno na ang PRO room na ito',
   'pro.room_full_detail':
     'Hanggang 100 device ang kasya, kasama ang sa may-ari\nLaging may isang puwestong nakalaan para sa may-ari',
@@ -910,6 +920,7 @@ const fil: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Kanselahin ang pag-upload ng {{name}}',
   'pro.upload.confirming_file': 'Tinatapos ang pag-upload ng {{name}}',
   'pro.downloading': 'Nilo-load ang file...',
+  'pro.playlist_changing': 'Ina-update ang playlist...',
   'pro.quota_exceeded': 'Naabot na ng PRO room na ito ang 1 GB na limitasyon sa storage',
   'pro.file_too_large': 'Lumampas ang file na ito sa 200 MB na limitasyon bawat file',
   'pro.room_state_limit':

@@ -18,7 +18,7 @@ const ta: Record<I18nKey, string> = {
   'common.cancel': 'ரத்துசெய்',
   'common.delete': 'நீக்கு',
   'common.close': 'மூடு',
-  'common.skip_to_content': 'உள்ளடக்கத்திற்கு செல்க',
+  'common.skip_to_content': 'உள்ளடக்கத்திற்குச் செல்க',
   'common.reset': 'மீட்டமை',
   'common.clear_input': 'உள்ளீட்டை அழி',
   'common.refresh': 'புதுப்பி',
@@ -37,7 +37,7 @@ const ta: Record<I18nKey, string> = {
   'setup.carousel_dot_aria': '{{total}}-இல் {{current}}-ஆம் ஸ்லைடு',
   'common.message': 'செய்தி',
   'common.mix': 'மிக்ஸ்',
-  'common.wait': 'காத்திருக்கவும்...',
+  'common.wait': 'ஒரு கணம்...',
   'common.guest': 'விருந்தினர்',
   'common.help': 'உதவி',
   'common.increase': 'அதிகரி',
@@ -90,6 +90,7 @@ const ta: Record<I18nKey, string> = {
   'common.previous': 'முந்தையது',
   'common.next_desc': 'அடுத்தது',
   'common.volume_percent': 'ஒலியளவு: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ஒலியளவைச் சாதனத்தின் ஒலியளவு பொத்தான்களால் சரிசெய்யுங்கள்',
   'common.muted': 'ஒலி முடக்கப்பட்டது',
   'common.original': 'அசல்',
   'common.left': 'இடது',
@@ -115,6 +116,7 @@ const ta: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'எந்த மீடியாவும் இயங்கவில்லை',
   'player.select_file_hint': 'ஒரு கோப்பைத் தேர்வுசெய்யுங்கள் அல்லது பிளேலிஸ்ட்டைப் பாருங்கள்',
+  'player.wait_for_media_hint': 'தொடங்கியதும் ஒத்திசைந்து இயங்கும்',
   'player.visualizer': 'ஆடியோ காட்சியாக்கி',
   'player.seek': 'இயக்க நேரம்',
   'player.seek_unavailable_system_audio': 'சிஸ்டம் ஆடியோ பகிரப்படும்போது இயக்க நேரத்தை மாற்ற முடியாது',
@@ -131,13 +133,13 @@ const ta: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'பிளேபேக் கட்டுப்பாட்டு அனுமதி தேவை',
   'player.media_management_required_tip': 'மீடியா நிர்வாக அனுமதி தேவை',
   'player.not_ready_tip': 'இன்னும் தயாராகவில்லை',
-  'player.volume_locked_tip': 'அறை நிர்வாகிகள் மட்டுமே ஆடியோ அமைப்புகளை மாற்ற முடியும்',
+  'player.volume_locked_tip': 'இந்தச் சாதனத்தை மட்டும் மாற்ற, அமைப்புகள் ஒத்திசைவை முடக்கவும்',
   'player.playback_control_checking_tip': 'பிளேபேக் கட்டுப்பாட்டு அனுமதி சரிபார்க்கப்படுகிறது',
   'player.media_management_checking_tip': 'மீடியா நிர்வாக அனுமதி சரிபார்க்கப்படுகிறது',
   'player.admin_permission_checking_tip': 'நிர்வாகி அனுமதி சரிபார்க்கப்படுகிறது',
-  'player.shuffle_mode': 'கலக்கு',
+  'player.shuffle_mode': 'ஷஃபிள்',
   'player.sync_compact': 'சின்க்',
-  'player.syncing_compact': 'சின்க்',
+  'player.syncing_compact': 'சின்க்…',
   'player.play_media': 'மீடியாவை இயக்கு',
   'player.play_media_compact': 'மீடியா',
   'player.play_media_action': 'மீடியாவை இயக்கு',
@@ -158,13 +160,13 @@ const ta: Record<I18nKey, string> = {
   'playlist.repeat_all': 'அனைத்து டிராக்குகளின் மீளியக்கம் இயக்கப்பட்டுள்ளது',
   'playlist.repeat_one': 'தற்போதைய டிராக்கின் மீளியக்கம் இயக்கப்பட்டுள்ளது',
   'playlist.repeat_off': 'மீளியக்கம் முடக்கப்பட்டுள்ளது',
-  'playlist.shuffle_on': 'கலக்கு இயக்கப்பட்டுள்ளது',
-  'playlist.shuffle_off': 'கலக்கு முடக்கப்பட்டுள்ளது',
+  'playlist.shuffle_on': 'ஷஃபிள் இயக்கப்பட்டுள்ளது',
+  'playlist.shuffle_off': 'ஷஃபிள் முடக்கப்பட்டுள்ளது',
   'playlist.empty_hint': 'இன்னும் மீடியா எதுவும் இல்லை',
   'playlist.loading_info': 'டிராக் தகவல் ஏற்றப்படுகிறது...',
   'playlist.sub_load_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
   'playlist.select_track': '{{title}}-ஐத் தேர்ந்தெடு',
-  'playlist.select_mode_hint': 'இந்த டிராக்கைத் தேர்ந்தெடுத்து தேர்வுப் பயன்முறைக்குச் செல்',
+  'playlist.select_mode_hint': 'இந்த டிராக்கைத் தேர்ந்தெடுத்துத் தேர்வுப் பயன்முறைக்குச் செல்',
   'playlist.deselect_all': 'அனைத்துத் தேர்வுகளையும் நீக்கு',
   'playlist.select_all': 'அனைத்தையும் தேர்ந்தெடு',
   'playlist.selected_count': '{{count}} தேர்வுகள்',
@@ -194,7 +196,7 @@ const ta: Record<I18nKey, string> = {
   'settings.sync_settings': 'அமைப்புகள் ஒத்திசைவு',
   'settings.sync_settings_desc':
     'இந்த அமைப்பு இயக்கப்பட்டுள்ள சாதனங்களின் ஒலியளவும் ஆடியோ விளைவுகளும் ஒத்திசைக்கப்படும்.',
-  'settings.audio_locked_desc': 'அறை நிர்வாகிகள் மட்டுமே ஆடியோ அமைப்புகளை மாற்ற முடியும்.',
+  'settings.audio_locked_desc': 'இந்தச் சாதனத்தை மட்டும் மாற்ற, அமைப்புகள் ஒத்திசைவை முடக்கவும்.',
   'settings.audio_lock_checking_desc': 'நிர்வாகி அனுமதி சரிபார்க்கப்படுகிறது.',
   'settings.virtual_effects_title': 'விர்ச்சுவல் விளைவுகள்',
   'settings.virtual_effects_desc':
@@ -260,6 +262,7 @@ const ta: Record<I18nKey, string> = {
   'settings.default_01s': 'இயல்புநிலை 0.1s',
   'settings.default_20khz': 'இயல்புநிலை 20.0kHz',
   'settings.default_20hz': 'இயல்புநிலை 20Hz',
+  'settings.default_120hz': 'இயல்புநிலை 120Hz',
   'settings.default_5s': 'இயல்புநிலை 5.0s',
   'settings.invite_code': 'அழைப்புக் குறியீடு',
   'settings.leave_session': 'அமர்விலிருந்து வெளியேறு',
@@ -343,7 +346,7 @@ const ta: Record<I18nKey, string> = {
   'demo.prompt_message': 'வரவேற்கிறோம்! எங்கள் அம்சங்களை விரைவாகச் சுற்றிப் பார்க்கத் தயாரா?',
   'demo.prompt_cta': 'சுற்றிப் பார்க்கத் தொடங்கு',
   'demo.prompt_later': 'பின்னர்',
-  'demo.try_later_toast': 'உதவி தாவலில் இருந்து எப்போது வேண்டுமானாலும் இதை முயலலாம்',
+  'demo.try_later_toast': 'உதவித் தாவலில் இருந்து எப்போது வேண்டுமானாலும் இதை முயலலாம்',
   'demo.track_info': 'டிராக் தகவல்',
   'demo.exit': 'வெளியேறு',
   'demo.credit': 'டெமோ டிராக்',
@@ -365,9 +368,8 @@ const ta: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'இப்போது {{count}} சாதனங்கள் இணைந்துள்ளன.\nஒவ்வொரு சாதனத்திற்கும் ஒரு பங்கை அமைக்கவும்.',
   'demo.session_body_alone': 'இப்போது இந்தச் சாதனம் மட்டுமே இயங்குகிறது.\nமற்றொரு சாதனத்தை அழைக்கவும்.',
-  'demo.effects_step_title': 'உங்கள் பிரீமியம் ஒலியை உருவாக்குங்கள்.',
-  'demo.effects_step_subtitle':
-    'இந்த மேம்பட்ட ஒலியியல் அமைப்புகளை எப்போது வேண்டுமானாலும் அமைப்புகளில் நுட்பமாகச் சரிசெய்யலாம்.',
+  'demo.effects_step_title': 'உங்கள் ஒலியை மேம்படுத்துங்கள்.',
+  'demo.effects_step_subtitle': 'இந்த விளைவுகளை எப்போது வேண்டுமானாலும் அமைப்புகளில் நுட்பமாகச் சரிசெய்யலாம்.',
   'demo.finish_step_title': 'எல்லாம் தயார்!',
   'demo.finish_step_subtitle': 'இப்போதே தொடங்கி ஒன்றாக இயக்குங்கள்.',
   'demo.track_list_label': 'டெமோ டிராக் பட்டியல்',
@@ -379,7 +381,7 @@ const ta: Record<I18nKey, string> = {
   'setup.what_sound': 'இந்தச் சாதனம் எதை இயக்க வேண்டும்?',
   'setup.change_later': 'அமைப்புகளில் எப்போது வேண்டுமானாலும் இதை மாற்றலாம்.',
   'setup.welcome_title': 'வரவேற்கிறோம்',
-  'setup.join_session_subtitle': '{{code}} அமர்வில் சேரவுள்ளீர்கள்.',
+  'setup.join_session_subtitle': '{{code}} அறையில் சேரவுள்ளீர்கள்.',
   'setup.select_role': 'ஒரு பங்கைத் தேர்வுசெய்யுங்கள்',
   'setup.select_role_alt': 'ஒரு பங்கைத் தேர்வுசெய்யுங்கள்',
   'setup.greeting': 'வணக்கம்!',
@@ -424,8 +426,8 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_frozen': 'அரட்டை உறையவைக்கப்பட்டது',
   'chat.cmd_unfrozen': 'அரட்டை மீண்டும் இயக்கப்பட்டது',
   'chat.cmd_frozen_blocked': 'அரட்டை தற்போது உறையவைக்கப்பட்டுள்ளது',
-  'chat.cmd_muted': '{{name}} இனி அரட்டை செய்திகளை அனுப்ப முடியாது',
-  'chat.cmd_unmuted': '{{name}} மீண்டும் அரட்டை செய்திகளை அனுப்பலாம்',
+  'chat.cmd_muted': '{{name}} இனி அரட்டைச் செய்திகளை அனுப்ப முடியாது',
+  'chat.cmd_unmuted': '{{name}} மீண்டும் அரட்டைச் செய்திகளை அனுப்பலாம்',
   'chat.cmd_clear': 'அரட்டை அழிக்கப்பட்டது',
   'chat.cmd_filter_on': 'தகாத சொல் வடிகட்டி இயக்கப்பட்டது',
   'chat.cmd_filter_off': 'தகாத சொல் வடிகட்டி முடக்கப்பட்டது',
@@ -450,7 +452,7 @@ const ta: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'சிஸ்டம் ஆடியோ பகிர்வு தொடங்கியது. ஹோஸ்ட் மற்றும் விருந்தினர் சாதனங்களுக்கு இடையிலான சிறிய தாமதம் இயல்பானது. எதிரொலியைத் தவிர்க்க ஹோஸ்ட் சாதனத்தின் ஒலியளவைக் குறைக்கப் பரிந்துரைக்கிறோம்.',
   'chat.system_audio_stopped_system_message':
-    'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது. இந்தச் சாதனம் மீண்டும் ஸ்பீக்கராகச் செயல்பட ஹோஸ்ட் இப்போது ஒலியளவை அதிகரிக்கலாம்.',
+    'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது. ஹோஸ்ட், உங்கள் சாதனம் மீண்டும் ஸ்பீக்கராகச் செயல்பட அதன் ஒலியளவை அதிகரிக்கவும்.',
   'chat.remote_upload_limited_system_message':
     'கோப்பு பதிவேற்ற வரம்பை எட்டிவிட்டது\nதொலைநிலைப் பங்கேற்பாளர்கள் பின்னர் மீண்டும் முயலவும்',
   'chat.remote_storage_quota_system_message':
@@ -463,7 +465,7 @@ const ta: Record<I18nKey, string> = {
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
   'chat.cmd_whisper_to': '{{name}}-க்குத் தனிச் செய்தி',
-  'chat.cmd_target_not_found': 'இலக்கு கிடைக்கவில்லை: {{target}}',
+  'chat.cmd_target_not_found': 'சாதனம் கிடைக்கவில்லை: {{target}}',
   'chat.cmd_no_permission': 'உங்களுக்கு அனுமதி இல்லை',
   'chat.cmd_nick_changed': 'பெயர் {{name}} என மாற்றப்பட்டது',
   'chat.cmd_already_op': '{{name}} ஏற்கனவே நிர்வாகியாக உள்ளார்',
@@ -514,7 +516,7 @@ const ta: Record<I18nKey, string> = {
   'chat.debug_copied': 'பிழைத்திருத்தத் தகவல் நகலெடுக்கப்பட்டது\nபிழையைக் கண்டால் உருவாக்குநருக்கு அனுப்பவும்',
   'chat.seek_to': '{{time}}-க்குச் செல்',
   'chat.copied': 'அரட்டை நகலெடுக்கப்பட்டது',
-  'chat.copy_hint': 'இந்த அரட்டை செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
+  'chat.copy_hint': 'இந்த அரட்டைச் செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
 
   // ─── YouTube ─────────────────────────────────────────────────────
   'youtube.enter_link': 'YouTube இணைப்பை உள்ளிடு',
@@ -585,7 +587,7 @@ const ta: Record<I18nKey, string> = {
   'toast.email_copied': 'மின்னஞ்சல் முகவரி நகலெடுக்கப்பட்டது!',
   'toast.settings_sync_enabled': 'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது',
   'toast.settings_sync_admin_required':
-    'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது\nஅறை நிர்வாகிகள் மட்டுமே ஆடியோ அமைப்புகளை மாற்ற முடியும்',
+    'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது\nஇதில் மட்டும் மாற்ற, அமைப்புகளில் முடக்கவும்',
   'toast.virtual_bass_on': 'விர்ச்சுவல் பேஸ் இயக்கப்பட்டுள்ளது',
   'toast.virtual_bass_off': 'விர்ச்சுவல் பேஸ் முடக்கப்பட்டுள்ளது',
   'toast.virtual_treble_on': 'விர்ச்சுவல் டிரெபிள் இயக்கப்பட்டுள்ளது',
@@ -615,7 +617,6 @@ const ta: Record<I18nKey, string> = {
   'toast.no_tracks': 'இயக்க டிராக்குகள் இல்லை',
   'toast.add_media_to_play': 'மீடியாவைச் சேர்க்கவும்',
   'toast.no_invite_code': 'இன்னும் அழைப்புக் குறியீடு இல்லை',
-  'toast.invite_code_settings': 'இணைப்பு தாவலில் இருந்து அழைப்பு இணைப்பைப் பகிரவும்',
   'toast.cant_select_file': 'கோப்பைத் தேர்வுசெய்ய முடியவில்லை',
   'toast.unsupported_files_excluded': 'ஆதரிக்கப்படாத கோப்புகள் தவிர்க்கப்பட்டன: {{count}}',
   'toast.no_supported_audio_files': 'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை',
@@ -721,6 +722,8 @@ const ta: Record<I18nKey, string> = {
   'dialog.return_home_title': 'அமர்விலிருந்து வெளியேறு',
   'dialog.return_home_msg': 'தொடக்கத் திரைக்குத் திரும்பவா?',
   'dialog.return_home_detail': 'தற்போதைய அமர்விலிருந்து உங்கள் இணைப்பு துண்டிக்கப்படும்.',
+  'dialog.return_home_host_detail': 'நீங்கள் வெளியேறினால் அறை மூடப்படும், அனைவரின் இணைப்பும் துண்டிக்கப்படும்.',
+  'dialog.return_home_uploads': 'பதிவேற்றப்படும் {{count}} டிராக்குகள் ரத்துசெய்யப்படும்.',
   'dialog.leaving_session': 'அமர்விலிருந்து வெளியேறுகிறது...',
   'dialog.refreshing_session': 'அமர்வு புதுப்பிக்கப்படுகிறது...',
   'dialog.background_resume_title': 'பயன்பாடு சிறிது நேரம் பின்னணிக்குச் சென்றது',
@@ -730,6 +733,8 @@ const ta: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ஆடியோவை மீட்டெடு',
   'dialog.background_resume_message':
     'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் பயன்பாட்டை முழுமையாக மூடிவிட்டு மீண்டும் திறக்கவும்.',
+  'dialog.background_resume_host_message':
+    'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் இடைநிறுத்தி மீண்டும் இயக்கவும்.\nபயன்பாட்டை மூடினால் அறை மூடப்படும், அனைவரின் இணைப்பும் துண்டிக்கப்படும்.',
   'dialog.background_resume_sync_fallback_message':
     'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் பயன்பாட்டை முழுமையாக மூடிவிட்டு மீண்டும் திறக்கவும்.',
   'dialog.got_it': 'புரிந்தது',
@@ -771,9 +776,9 @@ const ta: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'நீங்கள் பலமுறை தவறான கடவுச்சொல்லை உள்ளிட்டுள்ளீர்கள்\nசிறிது நேரம் கழித்து மீண்டும் முயலவும்',
   'dialog.session_lost_msg':
-    'பயன்பாடு உறக்கநிலைக்குச் சென்றது அல்லது இணைப்பை இழந்தது; எனவே மற்ற சாதனங்கள் ஏற்கனவே துண்டிக்கப்பட்டுவிட்டன. புதிய அமர்வைத் தொடங்க மறுதொடக்கம் செய்யவும்.',
+    'பயன்பாடு உறக்கநிலைக்குச் சென்றது அல்லது இணைப்பை இழந்தது; எனவே இந்தச் சாதனம் மற்ற சாதனங்களிலிருந்து துண்டிக்கப்பட்டது. புதிய அமர்வைத் தொடங்க மறுதொடக்கம் செய்யவும்.',
   'dialog.session_lost_guest_msg':
-    'பயன்பாடு உறக்கநிலைக்குச் சென்றது அல்லது இணைப்பை இழந்தது; எனவே மற்ற சாதனங்கள் ஏற்கனவே துண்டிக்கப்பட்டுவிட்டன. இந்த அறையில் மீண்டும் சேர மறுதொடக்கம் செய்யவும்.',
+    'பயன்பாடு உறக்கநிலைக்குச் சென்றது அல்லது இணைப்பை இழந்தது; எனவே இந்தச் சாதனம் மற்ற சாதனங்களிலிருந்து துண்டிக்கப்பட்டது. இந்த அறையில் மீண்டும் சேர மறுதொடக்கம் செய்யவும்.',
   'dialog.session_lost_btn': 'மறுதொடக்கம் செய்',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────
@@ -787,7 +792,7 @@ const ta: Record<I18nKey, string> = {
     'உங்கள் கணக்கைச் சரிபார்க்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.',
   'pro.claim_retry_title': 'PRO இணைப்பை மீண்டும் முயலவா?',
   'pro.claim_retry_message':
-    'இணைப்பு இடையில் துண்டிக்கப்பட்டது. இணைப்பு இந்தத் திரையில் பாதுகாப்பாக வைக்கப்பட்டுள்ளது; மீண்டும் முயலலாம்.',
+    'நெட்வொர்க் தொடர்பு இடையில் துண்டிக்கப்பட்டது. நீங்கள் திறந்த இணைப்பு இந்தத் திரையில் பாதுகாப்பாக வைக்கப்பட்டுள்ளது; மீண்டும் முயலலாம்.',
   'pro.claim_unavailable_title': 'இந்த இணைப்பை இனி பயன்படுத்த முடியாது',
   'pro.claim_login_title': 'முதலில் உள்நுழையவும்',
   'pro.claim_login_button': 'உள்நுழை',
@@ -817,7 +822,6 @@ const ta: Record<I18nKey, string> = {
   'pro.loading': 'PRO அறை ஏற்றப்படுகிறது...',
   'pro.reconnecting': 'மீண்டும் இணைக்கிறது...',
   'pro.connecting_server': 'சர்வருடன் இணைக்கிறது...',
-  'pro.resume_tap': 'பிளேபேக்கைத் தொடரத் தட்டவும்',
   'pro.pin_title': 'அறைக் கடவுச்சொல்லை உள்ளிடு',
   'pro.pin_message': 'இந்த PRO அறையின் 8 இலக்கக் கடவுச்சொல்லை உள்ளிடவும்.',
   'pro.pin_retry_message': 'அந்தக் கடவுச்சொல் சரியல்ல',
@@ -845,6 +849,7 @@ const ta: Record<I18nKey, string> = {
     'உங்கள் கணக்கில் உள்நுழைந்துள்ள மற்றொரு சாதனம் இந்தச் சாதனத்தை அறையிலிருந்து துண்டித்தது.',
   'pro.owner_only': 'அறை உரிமையாளர் மட்டுமே இதைச் செய்ய முடியும்',
   'pro.connect_failed': 'PRO அறையுடன் இணைக்க முடியவில்லை',
+  'pro.track_load_failed': 'டிராக்கை ஏற்ற முடியவில்லை',
   'pro.room_full': 'இந்த PRO அறை நிரம்பியுள்ளது',
   'pro.room_full_detail':
     'உரிமையாளர் உட்பட அதிகபட்சம் 100 சாதனங்கள் இணையலாம்\nஉரிமையாளருக்காக எப்போதும் ஓர் இடம் ஒதுக்கப்பட்டிருக்கும்',
@@ -863,7 +868,7 @@ const ta: Record<I18nKey, string> = {
   'pro.upload.playlist_full': 'பிளேலிஸ்ட் நிரம்பியுள்ளது.',
   'pro.upload.room_capacity': 'இந்த PRO அறையில் இனி மேலும் டிராக்குகளைச் சேர்க்க முடியாது.',
   'pro.upload.room_state_limit':
-    'இந்த PRO அறையில் இப்போது மேலும் மாற்றங்களைச் செய்ய முடியாது. சிறிது நேரம் கழித்து கோப்பை மீண்டும் தேர்ந்தெடுக்கவும்.',
+    'இந்த PRO அறையில் இப்போது மேலும் மாற்றங்களைச் செய்ய முடியாது. சிறிது நேரம் கழித்துக் கோப்பை மீண்டும் தேர்ந்தெடுக்கவும்.',
   'pro.upload.pending_limit':
     'இந்த PRO அறையில் முடிவடையாத பதிவேற்றங்கள் அதிகமாக உள்ளன. சிறிது நேரம் கழித்து மீண்டும் முயலவும்.',
   'pro.upload.playlist_switched':
@@ -878,6 +883,7 @@ const ta: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} பதிவேற்றத்தை ரத்துசெய்',
   'pro.upload.confirming_file': '{{name}} பதிவேற்றம் முடிக்கப்படுகிறது',
   'pro.downloading': 'கோப்பு ஏற்றப்படுகிறது...',
+  'pro.playlist_changing': 'பிளேலிஸ்ட் மாறுகிறது...',
   'pro.quota_exceeded': 'இந்த PRO அறை அதன் 1 GB சேமிப்பக வரம்பை எட்டிவிட்டது',
   'pro.file_too_large': 'இந்தக் கோப்பு ஒரு கோப்புக்கான 200 MB வரம்பைவிடப் பெரியது',
   'pro.room_state_limit':
@@ -895,7 +901,7 @@ const ta: Record<I18nKey, string> = {
   'player.play_media_action_html':
     'ஹோஸ்டுக்கு 3 விருப்பங்கள் உள்ளன.<ul class="help-list"><li><strong>உள்ளூர் கோப்பை ஏற்று:</strong> உங்கள் சாதனத்திலிருந்து இசையைத் தேர்வுசெய்யுங்கள். துல்லிய ஒத்திசைவு ஆதரிக்கப்படுகிறது</li><li><strong>YouTube-ஐ ஒன்றாகப் பார்:</strong> வீடியோக்களும் பிளேலிஸ்ட்களும் ஆதரிக்கப்படுகின்றன. சேனல் பிரிப்பும் ஆடியோ விளைவுகளும் கிடையாது</li><li><strong>சிஸ்டம் ஆடியோ பகிர்வு:</strong> ஹோஸ்ட் கணினியில் Chromium சார்ந்த உலாவியைப் பயன்படுத்தும்போது கிடைக்கும்</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>குறியீட்டை உள்ளிட்டும் இணைய முடியவில்லையா:</strong> குறியீட்டைச் சரிபார்த்து சிறிது நேரத்தில் மீண்டும் முயலவும். நிறுவனம், பள்ளி அல்லது VPN நெட்வொர்க் இணைப்பைக் கட்டுப்படுத்தலாம்.</li><li><strong>இணைப்பு நிலையற்றதா:</strong> உள்ளூர்ப் பங்கேற்பாளர்கள் ரூட்டருக்கு அருகில் இருக்க முயலவும்; தொலைநிலைப் பங்கேற்பாளர்கள் நிலையான இணைய இணைப்பைப் பயன்படுத்தவும்.</li><li><strong>மற்ற சிக்கல்கள்:</strong> நெட்வொர்க் நிலையைச் சரிபார்த்து எல்லாச் சாதனங்களிலும் பயன்பாட்டை மறுதொடக்கம் செய்யவும். கேள்விகள் இருந்தால் <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>-ஐப் பார்க்கவும் அல்லது கீழே உள்ள மின்னஞ்சல் மூலம் தொடர்புகொள்ளவும்.</li></ul>',
+    '<ul class="help-list"><li><strong>குறியீட்டை உள்ளிட்டும் இணைய முடியவில்லையா:</strong> குறியீட்டைச் சரிபார்த்துச் சிறிது நேரத்தில் மீண்டும் முயலவும். நிறுவனம், பள்ளி அல்லது VPN நெட்வொர்க் இணைப்பைக் கட்டுப்படுத்தலாம்.</li><li><strong>இணைப்பு நிலையற்றதா:</strong> உள்ளூர்ப் பங்கேற்பாளர்கள் ரூட்டருக்கு அருகில் இருக்க முயலவும்; தொலைநிலைப் பங்கேற்பாளர்கள் நிலையான இணைய இணைப்பைப் பயன்படுத்தவும்.</li><li><strong>மற்ற சிக்கல்கள்:</strong> நெட்வொர்க் நிலையைச் சரிபார்த்து எல்லாச் சாதனங்களிலும் பயன்பாட்டை மறுதொடக்கம் செய்யவும். கேள்விகள் இருந்தால் <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>-ஐப் பார்க்கவும் அல்லது கீழே உள்ள மின்னஞ்சல் மூலம் தொடர்புகொள்ளவும்.</li></ul>',
   'chat.peer_connected': '{{name}} சேர்ந்தார்',
   'chat.tracks_added': '{{name}} {{count}} டிராக்குகளைச் சேர்த்தார்',
   'chat.track_added_named': '{{name}} 1 டிராக்கைச் சேர்த்தார்: {{title}}',
@@ -989,6 +995,7 @@ export const pluralMessages = {
   'toast.deleted_tracks': {
     one: '{{count}} டிராக் நீக்கப்பட்டது',
   },
+  'playlist.selected_count': { one: '{{count}} தேர்வு' },
   'playlist.slot_tracks': { one: '{{count}} டிராக்' },
   'playlist.move_title': { one: '{{count}} டிராக்கை நகர்த்து' },
   'toast.copied_tracks': { one: '{{count}} டிராக் நகலெடுக்கப்பட்டது' },
@@ -1002,6 +1009,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'ஆதரிக்கப்படாத {{count}} கோப்பு சேர்க்கப்படாது.',
   },
+  'dialog.return_home_uploads': { one: 'பதிவேற்றப்படும் {{count}} டிராக் ரத்துசெய்யப்படும்.' },
   'pro.join_rate_limited': {
     one: 'சேருவதற்கான முயற்சிகள் அதிகமாகிவிட்டன\n{{count}} நிமிடத்தில் மீண்டும் முயலவும்',
   },

@@ -907,7 +907,8 @@ describe('YouTube Sync', () => {
       setState('playlist.currentQueueItemId', replacementId);
       vi.advanceTimersByTime(100);
 
-      expect(getState('sync.youtubeLocalOffset')).toBe(0);
+      // The replacement's own start applies the setting.
+      expect(getState('sync.youtubeLocalOffset')).toBe(1);
       expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBe(0);
       expect(player.seekTo).toHaveBeenCalledTimes(1);
     });
@@ -1139,7 +1140,9 @@ describe('YouTube Sync', () => {
       vi.advanceTimersByTime(600);
 
       expect(player.seekTo).toHaveBeenCalledWith(115, true);
-      expect(getState('sync.youtubeLocalOffset')).toBe(0);
+      // Only the iframe goes back to the room position; the setting stays for
+      // the next track.
+      expect(getState('sync.youtubeLocalOffset')).toBe(9.999);
       expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBe(0);
     });
 
@@ -1172,7 +1175,7 @@ describe('YouTube Sync', () => {
       vi.advanceTimersByTime(600);
 
       expect(player.seekTo).toHaveBeenCalledWith(119, true);
-      expect(getState('sync.youtubeLocalOffset')).toBe(0);
+      expect(getState('sync.youtubeLocalOffset')).toBe(0.5);
       expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(0, 2);
       expect(broadcast).not.toHaveBeenCalled();
     });

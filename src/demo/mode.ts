@@ -59,7 +59,7 @@ import {
   getNextDemoTrackIndex,
   type DemoTrack,
 } from './tracks.ts';
-import { hasAppUseRecord, hasSeenDemoPrompt, markAppUsed, markDemoPromptSeen } from './storage.ts';
+import { hasAppUseRecord, isDemoPromptDue, markAppUsed, markDemoPromptSeen } from './storage.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
 import type { DataConnection } from '../types/index.ts';
 import type { PlaybackModeActivity } from '../player/ownership.ts';
@@ -72,6 +72,7 @@ import {
   getRoomContext,
   hasRoomCapability,
   isCoordinator,
+  isStandardRoomRole,
   verifyPeerCapability,
 } from '../rooms/authority.ts';
 
@@ -163,6 +164,7 @@ function observeDemoOperation(operation: Promise<unknown>, source: string): void
 
 let _snapshot: DemoSnapshot | null = null;
 let _visualizerPlaceholder: Comment | null = null;
+const MEDIA_HINT_AFTER_PROMPT_TIMER = 'demo-prompt-media-hint';
 let _promptInFlight = false;
 let _suppressFirstRunPrompt = false;
 let _demoStep = 1;
@@ -201,9 +203,8 @@ function isProRoomDemoBlocked(): boolean {
 }
 
 function shouldShowFirstRunDemoPrompt(): boolean {
-  if (_suppressFirstRunPrompt || hasSeenDemoPrompt()) return false;
+  if (!isDemoPromptDue(_suppressFirstRunPrompt)) return false;
   if (isProRoomDemoBlocked()) return false;
-  if (/^\/\d{6}\/?$/.test(window.location.pathname)) return false;
   if (getState('network.appRole') !== 'host') return false;
   if (!getState('setup.sessionStarted')) return false;
   if (document.getElementById('setup-overlay')?.classList.contains('active')) return false;
@@ -2014,6 +2015,23 @@ function bindDemoDom(): void {
   });
 }
 
+/**
+ * The hint that shows a new host where to add media, held back at Start for the
+ * prompt. It comes after the toast, which on a phone rests on that button.
+ */
+function hintMediaAfterPrompt(): void {
+  if (
+    getState('demo.active') ||
+    getState('demo.loading') ||
+    !getState('setup.sessionStarted') ||
+    !isStandardRoomRole('host') ||
+    getState('playback.mode') !== null ||
+    getState('playlist.items').length > 0
+  )
+    return;
+  bus.emit('ui:reveal-media-source', { focus: false });
+}
+
 function maybeShowFirstRunPrompt(): void {
   if (_promptInFlight || !shouldShowFirstRunDemoPrompt()) return;
   _promptInFlight = true;
@@ -2029,7 +2047,8 @@ function maybeShowFirstRunPrompt(): void {
       if (result.action === 'ok') {
         bus.emit('demo:enter');
       } else {
-        showToast(t('demo.try_later_toast'));
+        const toastGoneMs = showToast(t('demo.try_later_toast'));
+        setManagedTimer(MEDIA_HINT_AFTER_PROMPT_TIMER, hintMediaAfterPrompt, toastGoneMs);
       }
     })
     .catch((error) => log.warn('[Demo] Prompt failed:', error))
@@ -2200,4 +2219,5 @@ export function initDemoMode(
   }
 
   clearManagedTimer('demo-first-run-prompt');
+  clearManagedTimer(MEDIA_HINT_AFTER_PROMPT_TIMER);
 }

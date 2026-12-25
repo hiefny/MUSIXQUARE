@@ -44,6 +44,14 @@ beforeAll(() => {
   youtubeIframeSource = readFileSync(resolve('src/youtube/iframe.ts'), 'utf8');
 });
 
+describe('the hint that scrolls to Media', () => {
+  it('stops with room for the shadow under the button where the scroller ends at the window edge', () => {
+    expect(playbackActionsStylesheet).toMatch(
+      /@media \(min-width: 720px\) \{\s*\.play-action-buttons #btn-media-source \{\s*scroll-margin-bottom: 24px;/,
+    );
+  });
+});
+
 describe('control names and states in the app markup (hint and name copy rule)', () => {
   const byId = (id: string) => appDocument.getElementById(id);
 
@@ -206,6 +214,15 @@ describe('app UX markup contract', () => {
       /\.help-question-icon-cutout\s*\{[^}]*fill:\s*var\(--primary-filled\);/u,
     );
     expect(appStylesheet).not.toContain('.help-question-icon-mark');
+  });
+
+  it('puts the Beta badge under the preparing label where both do not fit on one line', () => {
+    expect(appStylesheet).toMatch(
+      /#btn-system-audio\[aria-busy='true'\] \.media-source-label-row\s*\{[^}]*flex-wrap:\s*wrap;/u,
+    );
+    expect(appStylesheet).not.toMatch(
+      /\[aria-busy='true'\] \.media-source-beta-badge\s*\{[^}]*display:\s*none/u,
+    );
   });
 
   it('expresses the intentional theme-specific play-action elevation through a semantic token', () => {
@@ -703,6 +720,9 @@ describe('app UX markup contract', () => {
     expect(rules('.reveal-panel > *')).toEqual([
       { 'min-height': '0', 'min-width': '0', overflow: 'visible' },
     ]);
+    // A locked Advanced panel dims like its buttons and still folds away.
+    expect(rules('.reveal-panel.host-ctrl-locked:not(.collapsed)')).toEqual([{ opacity: '0.4' }]);
+    expect(rules('.host-ctrl-locked')[0]).toMatchObject({ opacity: '0.4' });
     // Under reduced motion every reveal and the device chevron change at once.
     expect(reducedOpen).toEqual({ transition: 'none !important' });
     expect(reducedClosed).toEqual({ transition: 'none !important' });
@@ -789,6 +809,12 @@ describe('app UX markup contract', () => {
     expect(appStylesheet).toMatch(/\.sync-manual-input\s*\{[\s\S]*?padding-block:\s*8px;/u);
   });
 
+  it('names what Enter does on the phone keyboard', () => {
+    const hint = (id: string) => appDocument.getElementById(id)?.getAttribute('enterkeyhint');
+    expect(hint('chat-input')).toBe('send');
+    expect(hint('youtube-url-input')).toBe('search');
+  });
+
   it('keeps the intentional contenteditable URL field and fixed-scale app surface', () => {
     const youtubeField = appDocument.getElementById('youtube-url-input');
     const youtubeSearch = appDocument.getElementById('youtube-search-btn');
@@ -832,12 +858,10 @@ describe('app UX markup contract', () => {
   });
 
   it('keeps Space as the only unmodified single-key playback shortcut', () => {
-    const shortcutStart = appRuntimeSource.indexOf('function initKeyboardShortcuts');
-    const shortcutEnd = appRuntimeSource.indexOf('\nfunction ', shortcutStart + 1);
-    const shortcutSource = appRuntimeSource.slice(shortcutStart, shortcutEnd);
+    const shortcutSource = readFileSync(resolve('src/ui/keyboard-shortcuts.ts'), 'utf8');
 
-    expect(shortcutSource).toContain("e.code === 'Space'");
-    expect(shortcutSource).not.toMatch(/e\.key === ['"][pPsScC]['"]/u);
+    expect(shortcutSource).toContain("event.code === 'Space'");
+    expect(shortcutSource).not.toMatch(/\.key === ['"][pPsScC]['"]/u);
   });
 
   it('publishes a cached-navigation launch as degraded bootstrap readiness', () => {

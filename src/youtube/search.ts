@@ -31,6 +31,7 @@ import {
 } from './constants.ts';
 import { fetchWithTimeout, normalizeExternalTitle } from './oembed.ts';
 import { applyUserTextFontFallback } from '../ui/user-text-font.ts';
+import { setTextInPlace } from '../ui/text-in-place.ts';
 import { cancelResponseBody, readBoundedJsonResponse } from '../core/request-lifetime.ts';
 
 const YOUTUBE_SEARCH_ENDPOINT = '/api/youtube-search';
@@ -406,7 +407,11 @@ function setStatus(key: I18nKey, tone: 'rest' | 'error' = 'rest'): void {
   status.setAttribute('aria-atomic', 'true');
   status.hidden = false;
   status.setAttribute('data-i18n', key);
-  status.textContent = t(key);
+  const text = t(key);
+  // Every letter typed lands here. A repeated error still replaces its text,
+  // because an unchanged live region would not be spoken again.
+  if (tone === 'error' && status.textContent === text) status.textContent = text;
+  else setTextInPlace(status, text);
   status.classList.toggle('error', tone === 'error');
   const input = document.getElementById('youtube-url-input');
   if (key === 'youtube.invalid_link') input?.setAttribute('aria-invalid', 'true');
@@ -456,7 +461,7 @@ export function setYouTubePrimaryButton(mode: YouTubePrimaryMode): void {
   playBtn.disabled = !enabled;
   const label = YOUTUBE_PRIMARY_LABELS[mode];
   playBtn.setAttribute('data-i18n', label);
-  playBtn.textContent = t(label);
+  setTextInPlace(playBtn, t(label));
   playBtn.dataset.mode = mode;
   if (mode === 'busy') playBtn.setAttribute('aria-busy', 'true');
   else playBtn.removeAttribute('aria-busy');

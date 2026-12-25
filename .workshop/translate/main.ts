@@ -11,6 +11,7 @@ import { loadTranslationCatalog } from './catalog-client';
 import { createStorageSession } from './storage-session';
 import { initCommunity } from './community';
 import { createDraftRevisionId } from './draft-revision';
+import { setTextInPlace } from '../../src/ui/text-in-place';
 import {
   DEFAULT_PHRASE_ID,
   readTranslateAddress,
@@ -28,6 +29,7 @@ interface Catalog {
   locale: Language;
   languages: Language[];
   entries: Entry[];
+  separateCountForms?: string[];
 }
 
 function element<T extends HTMLElement>(id: string): T {
@@ -63,6 +65,8 @@ let selectedId = DEFAULT_PHRASE_ID;
 // Untrusted. Requested by every load, Retry included, until the first phrase is selected.
 let pendingPhrase = address.phrase;
 let page = 0;
+// What Clear draft last removed. Undo offers it only on its own language and phrase.
+let cleared: Draft | undefined;
 let requestedLocale = address.locale;
 // The address follows the visitor's own language or phrase choice, not the first view.
 let addressChosen = false;
@@ -102,11 +106,18 @@ const storageMessages: Record<StorageWarning, string> = {
 function setStorageWarning(warning?: StorageWarning): void {
   const target = element('storage-warning');
   target.hidden = !warning && !storageSession.hasConflict;
-  target.textContent = storageSession.hasConflict
-    ? 'Drafts changed in another tab. Copy your changes before reloading.'
-    : warning
-      ? storageMessages[warning]
-      : '';
+  setTextInPlace(
+    target,
+    storageSession.hasConflict
+      ? 'Drafts changed in another tab. Copy your changes before reloading.'
+      : warning
+        ? storageMessages[warning]
+        : '',
+  );
+}
+
+function setSaveStatus(message: string): void {
+  setTextInPlace(element('save-status'), message);
 }
 
 function reportActionFailure(error: unknown): void {
@@ -120,15 +131,16 @@ function persist(): boolean {
   saveTimer = undefined;
   if (!storageSession.beforeSave()) {
     setStorageWarning();
-    element('save-status').textContent = 'Saving paused. Copy your changes before reloading.';
+    setSaveStatus('Saving paused. Copy your changes before reloading.');
     return false;
   }
   const result = saveDrafts([...drafts.values()]);
   if (result.ok) storageSession.afterSave();
   setStorageWarning(result.warning);
-  element('save-status').textContent = result.ok
-    ? 'Saved locally'
-    : 'Not saved. Copy your changes.';
+  // A write that removed the draft leaves nothing to call saved.
+  setSaveStatus(
+    !result.ok ? 'Not saved. Copy your changes.' : currentDraft() ? 'Saved locally' : '',
+  );
   return result.ok;
 }
 
@@ -137,6 +149,20 @@ function writeAddress(search: string): void {
   if (search === window.location.search) return;
   const { pathname, hash } = window.location;
   window.history.replaceState(window.history.state, '', `${pathname}${search}${hash}`);
+  if (visitorActed) syncSharedAddress();
+}
+
+// Phone browsers share and bookmark the canonical link, not the address. It
+// follows the address once a visitor acts here; search engines, which never do,
+// keep the plain page.
+let visitorActed = false;
+function syncSharedAddress(): void {
+  visitorActed = true;
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical) canonical.href = canonical.href.split('?')[0] + window.location.search;
+}
+for (const type of ['pointerdown', 'keydown']) {
+  document.addEventListener(type, syncSharedAddress, { once: true });
 }
 
 function updateSignInReturn(phrase: string | null): void {
@@ -162,6 +188,20 @@ function currentDraft(): Draft | undefined {
   return catalog ? drafts.get(draftKey(catalog.locale.code, selectedId)) : undefined;
 }
 
+function clearedDraft(): Draft | undefined {
+  return cleared &&
+    cleared.locale === catalog?.locale.code &&
+    cleared.id === selectedId &&
+    !currentDraft()
+    ? cleared
+    : undefined;
+}
+
+/** The catalog phrase, or the draft of a phrase the app no longer uses. */
+function shownPhrase(): Entry | undefined {
+  return selectedEntry() ?? currentDraft() ?? clearedDraft();
+}
+
 function referencesChanged(draft: Draft, entry: Entry): boolean {
   return (
     draft.sourceEn !== entry.sourceEn ||
@@ -176,10 +216,15 @@ async function prepareSubmission(draft: Draft): Promise<boolean> {
   const next = await fetchCatalog(draft.locale);
   if (catalog?.locale.code === draft.locale) {
     catalog = next;
-    const entry = selectedEntry();
-    element('editor').hidden = !entry;
-    if (entry) {
-      renderReferences(entry);
+    const phrase = shownPhrase();
+    element('editor').hidden = !phrase;
+    if (!selectedEntry()) {
+      community.setContext(catalog.locale.code, undefined);
+      updateSignInReturn(null);
+      renderResults();
+    }
+    if (phrase) {
+      renderReferences(phrase);
       renderValidation();
     }
   }
@@ -212,6 +257,19 @@ function removeDraft(draft: Draft, focusEditor = false): void {
   if (focusEditor) proposal.focus({ preventScroll: true });
 }
 
+/** Put the draft that Clear draft removed back on its phrase. */
+function restoreDraft(draft: Draft): void {
+  cleared = undefined;
+  drafts.set(draftKey(draft.locale, draft.id), draft);
+  proposal.value = draft.proposed;
+  reason.value = draft.reason;
+  community.clearSubmitStatus();
+  persist();
+  renderValidation();
+  renderResults();
+  proposal.focus({ preventScroll: true });
+}
+
 async function fetchCatalog(locale: string, signal?: AbortSignal): Promise<Catalog> {
   return loadTranslationCatalog(locale, signal);
 }
@@ -221,16 +279,33 @@ function plainPreview(value: string): string {
   return value.replace(/<br\s*\/?\s*>/gi, '\n');
 }
 
+// The browser language must not decide the match. English folding alone would miss
+// Turkish wording (İ, ı), and Turkish folding alone an English capital I.
+const SEARCH_LOCALES = ['en-US', 'tr'];
+
 function filteredEntries(): Entry[] {
   if (!catalog) return [];
-  const query = search.value.trim().toLocaleLowerCase();
-  return catalog.entries.filter((entry) => {
+  const { code } = catalog.locale;
+  let phrases = catalog.entries;
+  if (draftsOnly.checked) {
+    // Drafts of phrases that left the app stay reachable, after the ones in use.
+    const used = new Set(phrases.map((entry) => entry.id));
+    phrases = [
+      ...phrases.filter((entry) => drafts.has(draftKey(code, entry.id))),
+      ...[...drafts.values()].filter((draft) => draft.locale === code && !used.has(draft.id)),
+    ];
+  }
+  const query = search.value.trim();
+  const folds = SEARCH_LOCALES.map((locale) => ({
+    locale,
+    query: query.toLocaleLowerCase(locale),
+  }));
+  return phrases.filter((entry) => {
     if (surface.value !== 'all' && entry.surface !== surface.value) return false;
-    if (draftsOnly.checked && !drafts.has(draftKey(catalog!.locale.code, entry.id))) return false;
     return (
       !query ||
       [entry.key, entry.current, entry.sourceEn, entry.sourceKo].some((value) =>
-        value.toLocaleLowerCase().includes(query),
+        folds.some((fold) => value.toLocaleLowerCase(fold.locale).includes(fold.query)),
       )
     );
   });
@@ -238,6 +313,7 @@ function filteredEntries(): Entry[] {
 
 function renderResults(): void {
   const entries = filteredEntries();
+  const used = new Set(catalog?.entries.map((entry) => entry.id));
   const totalPages = Math.max(1, Math.ceil(entries.length / pageSize));
   page = Math.min(page, totalPages - 1);
   element('result-count').textContent =
@@ -256,7 +332,7 @@ function renderResults(): void {
     keyText.textContent = `${entry.surface === 'about' ? 'About' : 'App'} · ${entry.key}`;
     key.append(keyText);
     const marker = document.createElement('small');
-    marker.textContent = 'Draft';
+    marker.textContent = used.has(entry.id) ? 'Draft' : 'No longer used';
     marker.hidden = !drafts.has(draftKey(catalog!.locale.code, entry.id));
     key.append(marker);
     const text = document.createElement('span');
@@ -287,29 +363,46 @@ function renderResults(): void {
   element<HTMLButtonElement>('next-page').disabled = page + 1 === totalPages;
 }
 
-function renderValidation(): void {
-  const entry = selectedEntry();
-  if (!entry) return;
-  const issues = proposal.value ? validateProposal(entry, proposal.value) : [];
-  const draft = currentDraft();
-  const needsReview = !!draft && referencesChanged(draft, entry);
-  reviewButton.hidden = !needsReview;
+function renderIssues(messages: string[]): void {
   const list = element('proposal-issues');
-  list.replaceChildren();
-  if (needsReview) {
-    const item = document.createElement('li');
-    item.textContent = 'References changed. Review them before submitting.';
-    list.append(item);
-  }
-  for (const issue of issues) {
-    const item = document.createElement('li');
-    item.textContent = issueMessages[issue];
-    list.append(item);
-  }
-  list.hidden = issues.length === 0 && !needsReview;
+  list.hidden = messages.length === 0;
+  const shown = Array.from(list.children, (item) => item.textContent);
+  if (shown.length === messages.length && shown.every((text, i) => text === messages[i])) return;
+  list.replaceChildren(
+    ...messages.map((message) => {
+      const item = document.createElement('li');
+      item.textContent = message;
+      return item;
+    }),
+  );
+}
+
+function renderValidation(): void {
+  if (!shownPhrase()) return;
+  const entry = selectedEntry();
+  const issues = entry && proposal.value ? validateProposal(entry, proposal.value) : [];
+  const draft = currentDraft();
+  const needsReview = !!entry && !!draft && referencesChanged(draft, entry);
+  reviewButton.hidden = !needsReview;
+  // A phrase the app dropped has nothing to compare with or submit to: its
+  // draft can only be copied or cleared.
+  proposal.readOnly = reason.readOnly = !entry;
+  renderIssues([
+    ...(entry
+      ? []
+      : [
+          draft
+            ? 'The app no longer uses this phrase. Copy your text or clear the draft.'
+            : 'The app no longer uses this phrase.',
+        ]),
+    ...(needsReview ? ['References changed. Review them before submitting.'] : []),
+    ...issues.map((issue) => issueMessages[issue]),
+  ]);
   proposal.setAttribute('aria-invalid', String(issues.length > 0 || needsReview));
-  element('character-count').textContent = `${Array.from(proposal.value).length} characters`;
-  clearButton.disabled = !currentDraft();
+  setTextInPlace(element('character-count'), `${Array.from(proposal.value).length} characters`);
+  const restorable = !!clearedDraft();
+  setTextInPlace(clearButton, restorable ? 'Undo' : 'Clear draft');
+  clearButton.disabled = !draft && !restorable;
   community.updateSubmit();
 }
 
@@ -321,6 +414,7 @@ function renderReferences(entry: Entry): void {
   element('current').textContent = entry.current;
   element('current').lang = catalog.locale.htmlLang;
   element('current-label').textContent = `Current · ${catalog.locale.nativeName}`;
+  element('count-help').hidden = !catalog.separateCountForms?.includes(entry.id);
 }
 
 function selectEntry(id: string): void {
@@ -328,21 +422,25 @@ function selectEntry(id: string): void {
   selectedId = id;
   pendingPhrase = null;
   const entry = selectedEntry();
-  element('editor').hidden = !entry;
+  const phrase = shownPhrase();
+  element('editor').hidden = !phrase;
   community.clearSubmitStatus();
   if (catalog) community.setContext(catalog.locale.code, entry);
   updateSignInReturn(entry ? entry.id : null);
-  if (!entry || !catalog) return;
+  if (!phrase || !catalog) return;
   const draft = currentDraft();
-  renderReferences(entry);
+  renderReferences(phrase);
   proposal.value = draft?.proposed ?? '';
   proposal.lang = catalog.locale.htmlLang;
   proposal.dir = ['ar', 'fa', 'he', 'ur'].includes(catalog.locale.code) ? 'rtl' : 'ltr';
   reason.value = draft?.reason ?? '';
-  element('save-status').textContent = draft ? 'Draft restored' : '';
-  if (draft && referencesChanged(draft, entry)) {
-    element('save-status').textContent = 'References changed.';
-  }
+  setSaveStatus(
+    !draft
+      ? ''
+      : entry && referencesChanged(draft, entry)
+        ? 'References changed.'
+        : 'Draft restored',
+  );
   renderValidation();
   renderResults();
 }
@@ -352,6 +450,8 @@ function updateDraft(): void {
   if (!entry || !catalog) return;
   const key = draftKey(catalog.locale.code, entry.id);
   const hadDraft = drafts.has(key);
+  // New text takes the place of the cleared draft.
+  if (clearedDraft()) cleared = undefined;
   if (!proposal.value && !reason.value) drafts.delete(key);
   else
     drafts.set(key, {
@@ -373,11 +473,19 @@ function updateDraft(): void {
       if (marker) marker.hidden = !drafts.has(key);
     }
   }
-  element('save-status').textContent = storageSession.hasConflict
-    ? 'Saving paused. Copy your changes before reloading.'
-    : 'Saving…';
+  setSaveStatus(
+    storageSession.hasConflict ? 'Saving paused. Copy your changes before reloading.' : 'Saving…',
+  );
   if (saveTimer !== undefined) clearTimeout(saveTimer);
   saveTimer = setTimeout(persist, 300);
+}
+
+/** Scroll the phrase list alone, so the page stays where the visitor is. */
+function revealSelectedPhrase(): void {
+  const row = phraseList.querySelector('button[aria-current]')?.getBoundingClientRect();
+  if (!row) return;
+  const list = phraseList.getBoundingClientRect();
+  phraseList.scrollTop += row.top - list.top - (list.height - row.height) / 2;
 }
 
 async function loadCatalog(locale: string, id = pendingPhrase ?? selectedId): Promise<void> {
@@ -389,7 +497,10 @@ async function loadCatalog(locale: string, id = pendingPhrase ?? selectedId): Pr
   requestedLocale = locale;
   catalog = null;
   community.setContext(locale, undefined);
-  surface.disabled = search.disabled = true;
+  surface.disabled = search.disabled = draftsOnly.disabled = true;
+  // Until a catalog has loaded, the language box holds only its state.
+  const firstLoad = language.options.length <= 1;
+  if (firstLoad) language.options[0]!.text = 'Loading…';
   element('editor').hidden = true;
   phraseList.replaceChildren();
   phraseList.setAttribute('aria-busy', 'true');
@@ -399,13 +510,13 @@ async function loadCatalog(locale: string, id = pendingPhrase ?? selectedId): Pr
     const next = await fetchCatalog(locale, active.signal);
     if (active.signal.aborted) return;
     catalog = next;
-    if (language.options.length <= 1) {
+    if (firstLoad) {
       language.replaceChildren(
         ...next.languages.map((lang) => new Option(lang.nativeName, lang.code)),
       );
     }
     language.value = next.locale.code;
-    language.disabled = surface.disabled = search.disabled = false;
+    language.disabled = surface.disabled = search.disabled = draftsOnly.disabled = false;
     page = 0;
     const available = filteredEntries();
     // A requested phrase is untrusted: it only ever selects an id this catalog holds.
@@ -413,10 +524,10 @@ async function loadCatalog(locale: string, id = pendingPhrase ?? selectedId): Pr
       .map((candidate) => available.find((entry) => entry.id === candidate))
       .find((entry) => !!entry);
     // An address phrase opens on the page of the list that shows it.
-    if (fromAddress && preferred?.id === id) {
-      page = Math.floor(available.indexOf(preferred) / pageSize);
-    }
+    const showsAddress = fromAddress && preferred?.id === id;
+    if (showsAddress) page = Math.floor(available.indexOf(preferred) / pageSize);
     selectEntry(preferred?.id ?? available[0]?.id ?? next.entries[0]?.id ?? '');
+    if (showsAddress) revealSelectedPhrase();
     if (addressChosen) rememberSelection();
     if (signInMessage) {
       element('submit-status').textContent = signInMessage;
@@ -427,6 +538,7 @@ async function loadCatalog(locale: string, id = pendingPhrase ?? selectedId): Pr
     element('load-error').textContent = 'Couldn’t load translations.';
     element('load-error').hidden = element('retry').hidden = false;
     element('result-count').textContent = 'Translations unavailable';
+    if (firstLoad) language.options[0]!.text = 'Unavailable';
     console.error(error);
   } finally {
     if (request === active) phraseList.setAttribute('aria-busy', 'false');
@@ -467,6 +579,10 @@ reason.addEventListener('input', updateDraft);
 window.addEventListener('pagehide', () => {
   if (saveTimer !== undefined) persist();
 });
+// Back and Forward over this page's own # links bring an entry with an older choice.
+window.addEventListener('popstate', () => {
+  if (addressChosen) rememberSelection();
+});
 window.addEventListener('storage', (event) => {
   try {
     if (event.storageArea !== window.localStorage) return;
@@ -475,12 +591,21 @@ window.addEventListener('storage', (event) => {
   }
   if (storageSession.observe(event.key, event.newValue)) {
     setStorageWarning();
-    element('save-status').textContent = 'Saving paused. Copy your changes before reloading.';
+    setSaveStatus('Saving paused. Copy your changes before reloading.');
   }
 });
-clearButton.addEventListener('click', () => {
+clearButton.addEventListener('click', (event) => {
+  // The second click of a double-click must not reverse the first one.
+  if (event.detail > 1) return;
+  const restorable = clearedDraft();
+  if (restorable) {
+    restoreDraft(restorable);
+    return;
+  }
   const draft = currentDraft();
-  if (draft) removeDraft(draft, true);
+  if (!draft) return;
+  cleared = draft;
+  removeDraft(draft, true);
 });
 reviewButton.addEventListener('click', () => {
   const entry = selectedEntry();

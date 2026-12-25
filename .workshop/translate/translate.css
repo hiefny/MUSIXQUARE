@@ -139,7 +139,8 @@
   background: var(--surface);
   color: var(--text-main);
   font-weight: 400;
-  font-size: 15px;
+  /* iPhones zoom the page into a focused field below 16px, in landscape too. */
+  font-size: 16px;
   line-height: 1.6;
   padding: 11px 13px;
 }
@@ -196,6 +197,9 @@
   border: 1px solid var(--field-border);
   border-radius: 6px;
   scroll-padding: 6px;
+}
+.translation-phrases:empty {
+  display: none;
 }
 .translation-phrases li + li {
   border-top: 1px solid var(--divider);
@@ -281,6 +285,9 @@
 }
 .translation-reference-label {
   margin-bottom: 7px;
+}
+/* A label is a paragraph in the comparison, where the document text rule is stronger. */
+.translation-doc .translation-reference-label {
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -356,9 +363,19 @@
   background: #ffe14c;
   border-color: #ffe14c;
 }
-.translation-doc :disabled {
+.translation-doc :disabled,
+.translation-doc [aria-disabled='true'] {
   cursor: default;
   opacity: 0.45;
+}
+/* The label dims as a whole, so its box is not dimmed a second time. */
+.translation-doc .translation-checkbox:has(:disabled) {
+  cursor: default;
+  opacity: 0.45;
+}
+.translation-doc .translation-checkbox input:disabled {
+  cursor: default;
+  opacity: 1;
 }
 .translation-doc .translation-alert {
   margin: 16px 0;
@@ -383,7 +400,7 @@
   padding: 22px 18px;
   margin: 0;
 }
-.translation-saved-key {
+.translation-doc .translation-saved-key {
   color: var(--text-muted);
   font-size: 11px;
   overflow-wrap: anywhere;
@@ -415,6 +432,9 @@
 }
 .translation-doc #submit-status {
   margin-top: 12px;
+}
+.translation-doc #suggestions-status {
+  margin-bottom: 12px;
 }
 .translation-community-list {
   list-style: none;
@@ -481,14 +501,12 @@
   scroll-margin-top: 28px;
 }
 @media (max-width: 480px) {
-  .translation-field select,
-  .translation-field input,
-  .translation-field textarea {
-    font-size: 16px;
-  }
   .translation-filters {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+  .translation-keyline {
+    margin-top: 10px;
   }
   .translation-reference {
     padding: 15px;

@@ -218,12 +218,27 @@ export function isCoordinator(): boolean {
  * room code, so it is not sufficient by itself for playback-authority work.
  */
 export function isActiveStandardRoomCoordinator(): boolean {
-  const context = getRoomContext();
+  return getState('setup.sessionStarted') && isStandardRoomOpenHere();
+}
+
+/**
+ * Whether this tab keeps a standard room open. The room is open as soon as the
+ * code screen shows its code, before Start: others can join with it, and the
+ * room ends for all of them when this page closes or goes back.
+ */
+export function isStandardRoomOpenHere(): boolean {
   return (
-    context.kind === 'standard' &&
-    getState('setup.sessionStarted') &&
+    getRoomContext().kind === 'standard' &&
     /^[1-9]\d{5}$/.test(getState('network.sessionCode')) &&
     isCoordinator()
+  );
+}
+
+/** Whether another device is in the standard room this tab keeps open. */
+export function hasGuestsInStandardRoomHere(): boolean {
+  return (
+    isStandardRoomOpenHere() &&
+    getState('network.connectedPeers').some((peer) => peer.status === 'connected')
   );
 }
 

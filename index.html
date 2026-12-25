@@ -1170,7 +1170,7 @@
          stylesheet. It runs after the boot splash so the splash never waits
          for it. The main SPA deliberately does not load third-party
          analytics. Source: browser/classic-runtime/bootstrap.ts -->
-    <script src="/bootstrap.js?cache=v880"></script>
+    <script src="/bootstrap.js?cache=v881"></script>
 
     <!-- Reveal body (toggles body.fouc-loaded) once style.css has parsed.
          Source: browser/classic-runtime/fouc-cleanup.ts -->
@@ -1401,7 +1401,12 @@
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
+                  class="fullscreen-enter-shape"
                   d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"
+                />
+                <path
+                  class="fullscreen-exit-shape"
+                  d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"
                 />
               </svg>
             </button>
@@ -1428,6 +1433,7 @@
               max="0"
               value="0"
               step="0.1"
+              data-keyboard-step="5"
               aria-disabled="true"
               aria-valuetext="No media playing"
               aria-label="Playback position"
@@ -1649,7 +1655,12 @@
         </div>
       </div>
       <div class="tab-body tab-body-anchor" data-custom-scroll>
-        <div class="playback-mode-note system-audio-playlist-note" id="system-audio-playlist-note">
+        <div
+          class="playback-mode-note system-audio-playlist-note"
+          id="system-audio-playlist-note"
+          role="note"
+          tabindex="-1"
+        >
           <span data-i18n="system_audio.sharing">Sharing System Audio</span>
         </div>
         <ul class="playlist-ul playlist-list" id="playlist-ui">
@@ -2186,6 +2197,7 @@
             class="playback-mode-note youtube-settings-note"
             id="youtube-settings-note"
             role="note"
+            tabindex="-1"
             data-i18n="help.youtube_no_effects"
           >
             In YouTube mode, role&nbsp;settings and audio&nbsp;effects are unavailable.
@@ -2312,8 +2324,21 @@
                 <div class="collapsible-slider-content">
                   <div class="slider-wrap">
                     <div class="slider-header">
-                      <span data-i18n="settings.subwoofer_adjust">Subwoofer Cutoff</span>
-                      <span class="val-disp" id="val-cutoff">120 Hz</span>
+                      <span
+                        ><span id="cutoff-name" data-i18n="settings.subwoofer_adjust"
+                          >Subwoofer Cutoff</span
+                        >
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="cutoff-default-btn"
+                          aria-labelledby="cutoff-name cutoff-default-btn"
+                          data-i18n="settings.default_120hz"
+                        >
+                          Default 120Hz
+                        </button></span
+                      >
+                      <span class="val-disp" id="val-cutoff" dir="auto">120Hz</span>
                     </div>
                     <input
                       type="range"
@@ -2401,12 +2426,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="common.mix">Mix</span>
-                        <span class="role-hint-label" data-i18n="settings.default_0pct"
-                          >Default 0%</span
-                        ></span
+                        ><span id="reverb-mix-name" data-i18n="common.mix">Mix</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-default-btn"
+                          aria-labelledby="reverb-mix-name reverb-default-btn"
+                          data-i18n="settings.default_0pct"
+                        >
+                          Default 0%
+                        </button></span
                       >
-                      <span class="val-disp" id="val-reverb">0%</span>
+                      <span class="val-disp" id="val-reverb" dir="auto">0%</span>
                     </div>
                     <input
                       type="range"
@@ -2422,12 +2453,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.decay_time">Decay time</span>
-                        <span class="role-hint-label" data-i18n="settings.default_5s"
-                          >Default 5.0s</span
-                        ></span
+                        ><span id="reverb-decay-name" data-i18n="settings.decay_time">Decay time</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-decay-default-btn"
+                          aria-labelledby="reverb-decay-name reverb-decay-default-btn"
+                          data-i18n="settings.default_5s"
+                        >
+                          Default 5.0s
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-decay">5.0s</span>
+                      <span class="val-disp" id="val-rvb-decay" dir="auto">5.0s</span>
                     </div>
                     <input
                       type="range"
@@ -2444,12 +2481,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.predelay">Pre-delay</span>
-                        <span class="role-hint-label" data-i18n="settings.default_01s"
-                          >Default 0.1s</span
-                        ></span
+                        ><span id="reverb-predelay-name" data-i18n="settings.predelay">Pre-delay</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-predelay-default-btn"
+                          aria-labelledby="reverb-predelay-name reverb-predelay-default-btn"
+                          data-i18n="settings.default_01s"
+                        >
+                          Default 0.1s
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-predelay">0.1s</span>
+                      <span class="val-disp" id="val-rvb-predelay" dir="auto">0.1s</span>
                     </div>
                     <input
                       type="range"
@@ -2466,12 +2509,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.highpass">High-pass</span>
-                        <span class="role-hint-label" data-i18n="settings.default_20hz"
-                          >Default 20Hz</span
-                        ></span
+                        ><span id="reverb-lowcut-name" data-i18n="settings.highpass">High-pass</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-lowcut-default-btn"
+                          aria-labelledby="reverb-lowcut-name reverb-lowcut-default-btn"
+                          data-i18n="settings.default_20hz"
+                        >
+                          Default 20Hz
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-lowcut">20Hz</span>
+                      <span class="val-disp" id="val-rvb-lowcut" dir="auto">20Hz</span>
                     </div>
                     <input
                       type="range"
@@ -2488,12 +2537,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.lowpass">Low-pass</span>
-                        <span class="role-hint-label" data-i18n="settings.default_20khz"
-                          >Default 20.0kHz</span
-                        ></span
+                        ><span id="reverb-highcut-name" data-i18n="settings.lowpass">Low-pass</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-highcut-default-btn"
+                          aria-labelledby="reverb-highcut-name reverb-highcut-default-btn"
+                          data-i18n="settings.default_20khz"
+                        >
+                          Default 20.0kHz
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-highcut">20.0kHz</span>
+                      <span class="val-disp" id="val-rvb-highcut" dir="auto">20.0kHz</span>
                     </div>
                     <input
                       type="range"
@@ -3023,6 +3078,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z" />
           </svg>
+          <span class="chat-preview-badge" id="chat-scroll-down-badge" aria-hidden="true"></span>
         </button>
       </div>
       <div class="chat-drawer-input">
@@ -3065,6 +3121,7 @@
             autocapitalize="off"
             spellcheck="false"
             inputmode="text"
+            enterkeyhint="send"
           ></div>
           <!-- The number left in the last 100 of the 500 a message can send.
                It counts UTF-16 units, the unit the app sends (an emoji takes 2
@@ -3684,7 +3741,12 @@
         <div class="dialog-header">
           <span class="dialog-title" id="dialog-title" data-i18n="common.info">Info</span>
         </div>
-        <div class="dialog-message" id="dialog-message"></div>
+        <div
+          class="dialog-message"
+          id="dialog-message"
+          data-custom-scroll
+          data-custom-scroll-contained
+        ></div>
         <div class="dialog-actions adaptive-action-group">
           <button
             type="button"
@@ -3721,7 +3783,12 @@
         <div class="dialog-header">
           <span class="dialog-title" id="signaling-recovery-title"></span>
         </div>
-        <div class="dialog-message" id="signaling-recovery-message"></div>
+        <div
+          class="dialog-message"
+          id="signaling-recovery-message"
+          data-custom-scroll
+          data-custom-scroll-contained
+        ></div>
         <div class="dialog-actions adaptive-action-group" id="signaling-recovery-actions">
           <button
             type="button"
@@ -3836,6 +3903,8 @@
           id="account-dialog-stats"
           aria-live="polite"
           aria-busy="false"
+          data-custom-scroll
+          data-custom-scroll-contained
           hidden
         >
           <div class="account-dialog-stat-row">
@@ -4053,7 +4122,11 @@
             id="playlist-slots-list"
             role="group"
             aria-labelledby="playlist-slots-title"
+            data-custom-scroll
+            data-custom-scroll-contained
           ></div>
+          <span class="language-list-edge language-list-edge-top" aria-hidden="true"></span>
+          <span class="language-list-edge language-list-edge-bottom" aria-hidden="true"></span>
         </div>
         <div class="dialog-actions adaptive-action-group">
           <button
@@ -4097,7 +4170,11 @@
             id="playlist-transfer-list"
             role="group"
             aria-labelledby="playlist-transfer-title"
+            data-custom-scroll
+            data-custom-scroll-contained
           ></div>
+          <span class="language-list-edge language-list-edge-top" aria-hidden="true"></span>
+          <span class="language-list-edge language-list-edge-bottom" aria-hidden="true"></span>
         </div>
         <div class="dialog-actions adaptive-action-group playlist-transfer-actions">
           <button
@@ -4729,6 +4806,7 @@
               role="textbox"
               aria-label="YouTube link or search term"
               aria-describedby="youtube-preview-status"
+              enterkeyhint="search"
               data-i18n-aria-label="youtube.enter_source"
               data-placeholder="https://youtube.com/…"
               data-i18n-data-placeholder="youtube.enter_source_placeholder"
@@ -4791,7 +4869,7 @@
           </button>
           <button
             id="youtube-play-btn"
-            class="btn-ob-primary yt-play-btn-flex15"
+            class="btn-ob-primary yt-play-btn-flex2"
             disabled
             data-i18n="player.play_start"
             data-mode="off"

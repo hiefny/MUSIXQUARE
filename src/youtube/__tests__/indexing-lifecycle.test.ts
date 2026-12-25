@@ -107,7 +107,9 @@ vi.mock('../sync.ts', () => ({
 }));
 
 vi.mock('../standard-host-manual-offset-gate.ts', () => ({
+  adoptPendingManualOffsetInput: vi.fn(),
   cancelStandardHostManualOffsetTransaction: vi.fn(() => false),
+  deferPastStandardHostManualOffset: vi.fn(() => false),
   isStandardHostManualOffsetTransactionPending: vi.fn(() => false),
   resetStandardHostManualOffsetTransaction: vi.fn(),
 }));
@@ -333,6 +335,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true); // Retention path used by the persistent iOS iframe.
     setPlaybackFilePlaying();
     setState('network.appRole', 'host');
@@ -361,6 +364,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true);
     setPlaybackFilePlaying();
     setState('network.appRole', 'guest');
@@ -382,6 +386,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true);
     setPlaybackFilePlaying();
     setState('network.appRole', 'host');
@@ -412,6 +417,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     installYtNamespace(player);
     stateMod.setYouTubePlayer(player);
+    stateMod.markYtPlayerReady(player);
     stateMod.setYtPrimed(true);
     setPlaybackFilePlaying();
     setState('network.appRole', 'host');

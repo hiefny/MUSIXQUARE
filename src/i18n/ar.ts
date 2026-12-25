@@ -88,6 +88,7 @@ const ar: Record<I18nKey, string> = {
   'common.previous': 'السابق',
   'common.next_desc': 'التالي',
   'common.volume_percent': 'مستوى الصوت: {{val}}%',
+  'common.youtube_device_volume': 'استخدم أزرار مستوى الصوت في الجهاز لضبط صوت YouTube',
   'common.muted': 'مكتوم',
   'common.original': 'أصلي',
   'common.left': 'يسار',
@@ -113,6 +114,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'لا توجد وسائط قيد التشغيل',
   'player.select_file_hint': 'اختر ملفًا أو راجع قائمة التشغيل',
+  'player.wait_for_media_hint': 'عند بدء التشغيل، ستعمل الوسائط هنا بالتزامن',
   'player.visualizer': 'العرض المرئي للصوت',
   'player.seek': 'موضع التشغيل',
   'player.seek_unavailable_system_audio': 'لا يمكنك الانتقال داخل المقطع أثناء مشاركة صوت النظام',
@@ -129,7 +131,7 @@ const ar: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'يلزم إذن التحكم في التشغيل',
   'player.media_management_required_tip': 'يلزم إذن إدارة الوسائط',
   'player.not_ready_tip': 'غير جاهز بعد',
-  'player.volume_locked_tip': 'لا يمكن تغيير إعدادات الصوت إلا لمسؤولي الغرفة',
+  'player.volume_locked_tip': 'أوقف مزامنة الإعدادات لتغيير هذا الجهاز فقط',
   'player.playback_control_checking_tip': 'جارٍ التحقق من إذن التحكم في التشغيل',
   'player.media_management_checking_tip': 'جارٍ التحقق من إذن إدارة الوسائط',
   'player.admin_permission_checking_tip': 'جارٍ التحقق من صلاحية المسؤول',
@@ -192,7 +194,7 @@ const ar: Record<I18nKey, string> = {
   'settings.sync_settings': 'مزامنة الإعدادات',
   'settings.sync_settings_desc':
     'تُزامن الأجهزة التي فعّلت هذا الخيار مستوى الصوت والمؤثرات الصوتية بينها.',
-  'settings.audio_locked_desc': 'لا يمكن تغيير إعدادات الصوت إلا لمسؤولي الغرفة.',
+  'settings.audio_locked_desc': 'أوقف مزامنة الإعدادات لتغيير هذا الجهاز فقط.',
   'settings.audio_lock_checking_desc': 'جارٍ التحقق من صلاحية المسؤول.',
   'settings.virtual_effects_title': 'المؤثرات الافتراضية',
   'settings.virtual_effects_desc': 'تطبيق مؤثرات مُولّدة على الصوت. قد يؤدي ذلك إلى تشوّه شديد.',
@@ -255,6 +257,7 @@ const ar: Record<I18nKey, string> = {
   'settings.default_01s': 'الافتراضي 0.1 ثانية',
   'settings.default_20khz': 'الافتراضي 20.0 kHz',
   'settings.default_20hz': 'الافتراضي 20 Hz',
+  'settings.default_120hz': 'الافتراضي 120 Hz',
   'settings.default_5s': 'الافتراضي 5.0 ثوانٍ',
   'settings.invite_code': 'رمز الدعوة',
   'settings.leave_session': 'مغادرة الجلسة',
@@ -371,7 +374,7 @@ const ar: Record<I18nKey, string> = {
   'setup.what_sound': 'ما الذي ينبغي لهذا الجهاز تشغيله؟',
   'setup.change_later': 'يمكنك تعديل هذا في أي وقت من الإعدادات.',
   'setup.welcome_title': 'مرحبًا',
-  'setup.join_session_subtitle': 'أنت على وشك الانضمام إلى الجلسة {{code}}.',
+  'setup.join_session_subtitle': 'أنت على وشك الانضمام إلى الغرفة {{code}}.',
   'setup.select_role': 'يرجى اختيار دور',
   'setup.select_role_alt': 'يرجى اختيار دور',
   'setup.greeting': 'مرحبًا!',
@@ -387,7 +390,7 @@ const ar: Record<I18nKey, string> = {
   'setup.connect_devices': 'صِل أجهزتك الأخرى للبدء.',
   'setup.enter_code_connect': 'رمز الدعوة',
   'setup.last_step': 'لنبدأ!',
-  'setup.joining': 'الانضمام...',
+  'setup.joining': 'جارٍ الانضمام...',
   'setup.six_digit_enter': 'أدخل الرقم المؤلف من 6 خانات',
 
   // ─── Help ────────────────────────────────────────────────────────
@@ -439,9 +442,9 @@ const ar: Record<I18nKey, string> = {
     'حجم هذا المقطع كبير جدًا وقد يتعذّر تشغيله على بعض الأجهزة.',
   'chat.device_track_unavailable_system_message': 'لا يستطيع هذا الجهاز تشغيل المقطع الحالي.',
   'chat.system_audio_started_system_message':
-    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين أجهزة المضيف والضيوف. ننصح بخفض صوت جهاز المضيف لتجنب الصدى.',
+    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين أجهزة المضيف والضيوف. اخفض صوت جهاز المضيف قدر الإمكان لتجنب الصدى.',
   'chat.system_audio_stopped_system_message':
-    'انتهت مشاركة صوت النظام. يمكن للمضيف رفع مستوى الصوت مجددًا ليعمل هذا الجهاز كمكبر صوت.',
+    'انتهت مشاركة صوت النظام. على المضيف رفع مستوى الصوت مجددًا ليعود جهازه إلى العمل كمكبر صوت.',
   'chat.remote_upload_limited_system_message':
     'تم بلوغ حد رفع الملفات\nعلى المشاركين عن بُعد المحاولة لاحقًا',
   'chat.remote_storage_quota_system_message':
@@ -454,7 +457,7 @@ const ar: Record<I18nKey, string> = {
   'chat.pinned_close': 'إغلاق الإشعار',
   'chat.cmd_whisper_from': 'رسالة خاصة من {{name}}',
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
-  'chat.cmd_target_not_found': 'لم يُعثر على الهدف: {{target}}',
+  'chat.cmd_target_not_found': 'لم يُعثر على الجهاز: {{target}}',
   'chat.cmd_no_permission': 'ليست لديك الصلاحية',
   'chat.cmd_nick_changed': 'تغيّر الاسم إلى {{name}}',
   'chat.cmd_already_op': '{{name}} مسؤول بالفعل',
@@ -515,7 +518,7 @@ const ar: Record<I18nKey, string> = {
   'youtube.watch_together': 'مشاهدة YouTube معًا',
   'youtube.ready': 'YouTube جاهز!\nاضغط تشغيل',
   'youtube.thumbnail': 'صورة معاينة YouTube',
-  'youtube.load_fail': 'فشل تحميل واجهة YouTube API\nتحقق من اتصالك!',
+  'youtube.load_fail': 'تعذّر تحميل YouTube\nيرجى التحقق من اتصالك بالإنترنت',
   'youtube.video_unavailable': 'الفيديو غير متاح، جارٍ تخطيه إلى المقطع التالي',
   'youtube.load_timeout': 'انتهت مهلة تحميل YouTube\nيرجى المحاولة مرة أخرى',
   'youtube.invalid_link': 'رابط YouTube غير صالح',
@@ -577,11 +580,11 @@ const ar: Record<I18nKey, string> = {
   'toast.email_copied': 'تم نسخ عنوان البريد الإلكتروني!',
   'toast.settings_sync_enabled': 'مزامنة الإعدادات مفعّلة',
   'toast.settings_sync_admin_required':
-    'مزامنة الإعدادات مفعّلة\nلا يمكن تغيير إعدادات الصوت إلا لمسؤولي الغرفة',
+    'مزامنة الإعدادات مفعّلة\nلتغيير هذا الجهاز فقط، أوقفها من الإعدادات',
   'toast.virtual_bass_on': 'الجهير الافتراضي مفعّل',
   'toast.virtual_bass_off': 'الجهير الافتراضي متوقف',
-  'toast.virtual_treble_on': 'الترددات العالية الافتراضية مفعّلة',
-  'toast.virtual_treble_off': 'الترددات العالية الافتراضية متوقفة',
+  'toast.virtual_treble_on': 'الحدة الافتراضية مفعّلة',
+  'toast.virtual_treble_off': 'الحدة الافتراضية متوقفة',
   'toast.virtual_surround_on': 'الصوت المحيطي الافتراضي مفعّل',
   'toast.virtual_surround_off': 'الصوت المحيطي الافتراضي متوقف',
   'toast.virtual_effects_off': 'جميع المؤثرات الافتراضية متوقفة',
@@ -606,7 +609,6 @@ const ar: Record<I18nKey, string> = {
   'toast.no_tracks': 'لا توجد مقاطع للتشغيل',
   'toast.add_media_to_play': 'يرجى إضافة وسائط',
   'toast.no_invite_code': 'لا يوجد رمز دعوة بعد',
-  'toast.invite_code_settings': 'شارك رابط الدعوة من تبويب الاتصال',
   'toast.cant_select_file': 'تعذّر اختيار ملف',
   'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
   'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
@@ -693,11 +695,12 @@ const ar: Record<I18nKey, string> = {
   'error.peer_unavailable': 'تعذّر العثور على الجلسة\nيرجى التحقق من الرمز مجددًا',
   'error.host_left': 'يبدو أن المضيف غادر الجلسة',
   'error.network_issue': 'هناك مشكلة في الشبكة\nيرجى التحقق من اتصالك بالإنترنت',
-  'error.signal_server_fail': 'تعذّر الوصول إلى خادم الإشارات\nيرجى المحاولة مجددًا بعد قليل',
+  'error.signal_server_fail': 'تعذّر الوصول إلى خادم الغرفة\nيرجى المحاولة مجددًا بعد قليل',
   'error.server_disconnected': 'انقطع الاتصال بالخادم',
   'error.session_id_unavailable': 'معرّف الجلسة غير متاح\nيرجى المحاولة مرة أخرى',
   'error.webrtc_failed': 'فشل اتصال WebRTC\nتحقق من إعدادات المتصفح',
-  'error.browser_unsupported': 'لا يدعم هذا المتصفح الاتصالات الفورية\nجرّب Chrome أو Safari',
+  'error.browser_unsupported':
+    'لا يدعم هذا المتصفح الاتصالات الفورية\nجرّب أحدث إصدار من Chrome أو Safari',
   'error.ssl_required': 'يلزم اتصال آمن (HTTPS)',
   'error.room_password_required': 'تتطلب هذه الغرفة كلمة مرور.',
   'error.room_password_invalid': 'كلمة مرور الغرفة غير مطابقة.',
@@ -710,6 +713,8 @@ const ar: Record<I18nKey, string> = {
   'dialog.return_home_title': 'مغادرة الجلسة',
   'dialog.return_home_msg': 'هل تريد العودة إلى شاشة البداية؟',
   'dialog.return_home_detail': 'سينقطع اتصالك بالجلسة الحالية.',
+  'dialog.return_home_host_detail': 'إذا غادرت، فستُغلق الغرفة وينقطع اتصال الجميع.',
+  'dialog.return_home_uploads': 'سيتم إلغاء رفع {{count}} من المقاطع.',
   'dialog.leaving_session': 'جارٍ مغادرة الجلسة...',
   'dialog.refreshing_session': 'جارٍ تحديث الجلسة...',
   'dialog.background_resume_title': 'انتقل التطبيق إلى الخلفية لفترة وجيزة',
@@ -719,6 +724,8 @@ const ar: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'استعادة الصوت',
   'dialog.background_resume_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
+  'dialog.background_resume_host_message':
+    'إذا اختلت المزامنة أو لم يعمل الصوت، فأوقف التشغيل مؤقتًا ثم شغّله مجددًا.\nإذا أغلقت التطبيق، فستُغلق الغرفة وينقطع اتصال الجميع.',
   'dialog.background_resume_sync_fallback_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
   'dialog.got_it': 'فهمت',
@@ -757,9 +764,9 @@ const ar: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد قليل',
   'dialog.session_lost_msg':
-    'دخل التطبيق في وضع السكون أو فقد الاتصال، لذلك انقطعت الأجهزة الأخرى بالفعل. أعد التشغيل لبدء جلسة جديدة.',
+    'دخل التطبيق في وضع السكون أو فقد الاتصال، فانقطع اتصال هذا الجهاز بالأجهزة الأخرى. أعد التشغيل لبدء جلسة جديدة.',
   'dialog.session_lost_guest_msg':
-    'دخل التطبيق في وضع السكون أو فقد الاتصال، لذلك انقطعت الأجهزة الأخرى بالفعل. أعد التشغيل للانضمام إلى هذه الغرفة مرة أخرى.',
+    'دخل التطبيق في وضع السكون أو فقد الاتصال، فانقطع اتصال هذا الجهاز بالأجهزة الأخرى. أعد التشغيل للانضمام إلى هذه الغرفة مرة أخرى.',
   'dialog.session_lost_btn': 'إعادة التشغيل',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────
@@ -786,7 +793,7 @@ const ar: Record<I18nKey, string> = {
   'pro.claim_choose_account_button': 'اختيار حساب آخر',
   'pro.claim_account_conflict_title': 'لا يستطيع هذا الحساب استخدام الغرفة',
   'pro.claim_account_conflict_message':
-    'هذه الغرفة مرتبطة بحساب آخر. إذا أردت تغييره، فاطلب من مسؤول نقل الملكية.',
+    'هذه الغرفة مرتبطة بحساب آخر. إذا أردت تغييره، فاطلب من أحد المسؤولين نقل الملكية.',
   'pro.claim_account_capacity_title': 'لا يستطيع هذا الحساب ربط غرفة أخرى',
   'pro.claim_account_capacity_message':
     'بلغ هذا الحساب الحد الأقصى لعدد غرف PRO المرتبطة به. ألغِ ربط إحدى الغرف ثم اطلب رابطًا جديدًا.',
@@ -802,7 +809,6 @@ const ar: Record<I18nKey, string> = {
   'pro.loading': 'جارٍ تحميل غرفة PRO...',
   'pro.reconnecting': 'جارٍ إعادة الاتصال...',
   'pro.connecting_server': 'جارٍ الاتصال بالخادم...',
-  'pro.resume_tap': 'اضغط لاستئناف التشغيل',
   'pro.pin_title': 'إدخال كلمة مرور الغرفة',
   'pro.pin_message': 'أدخل كلمة المرور المؤلفة من 8 أرقام لغرفة PRO هذه.',
   'pro.pin_retry_message': 'كلمة المرور غير صحيحة',
@@ -829,6 +835,7 @@ const ar: Record<I18nKey, string> = {
   'pro.device_removed_message': 'قطع جهاز آخر مسجّل الدخول إلى حسابك اتصال هذا الجهاز بالغرفة.',
   'pro.owner_only': 'لا يستطيع تنفيذ ذلك إلا مالك الغرفة',
   'pro.connect_failed': 'تعذّر الاتصال بغرفة PRO',
+  'pro.track_load_failed': 'تعذّر تحميل المقطع',
   'pro.room_full': 'غرفة PRO هذه ممتلئة',
   'pro.room_full_detail':
     'تتسع لما يصل إلى 100 جهاز، بما فيها جهاز مالك الغرفة، ويبقى مكان واحد محجوزًا له دائمًا',
@@ -860,6 +867,7 @@ const ar: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'إلغاء رفع {{name}}',
   'pro.upload.confirming_file': 'جارٍ إنهاء رفع {{name}}',
   'pro.downloading': 'جارٍ تحميل الملف...',
+  'pro.playlist_changing': 'جارٍ تحديث قائمة التشغيل...',
   'pro.quota_exceeded': 'بلغت غرفة PRO هذه حد التخزين البالغ 1 GB',
   'pro.file_too_large': 'يتجاوز هذا الملف الحد الأقصى لكل ملف، وهو 200 MB',
   'pro.room_state_limit':
@@ -875,7 +883,7 @@ const ar: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'يختار كل مشارك <strong>دورًا (قناة إخراج)</strong>.<ul class="help-list"><li><strong>وسط:</strong> خرج ستيريو (افتراضي)</li><li><strong>يسار:</strong> خرج قناة <bdi dir="ltr">L</bdi></li><li><strong>يمين:</strong> خرج قناة <bdi dir="ltr">R</bdi></li><li><strong>جهير:</strong> خرج مزيج الترددات المنخفضة</li></ul>يمكنك تغيير الأدوار في أي وقت من <strong>الإعدادات</strong>.',
   'player.play_media_action_html':
-    'لدى المضيف 3 خيارات.<ul class="help-list"><li><strong>تحميل ملف محلي:</strong> اختر موسيقى من جهازك. يدعم المزامنة الدقيقة</li><li><strong>YouTube معًا:</strong> يدعم الفيديوهات وقوائم التشغيل. لا يدعم فصل القنوات أو المؤثرات الصوتية</li><li><strong>مشاركة صوت النظام:</strong> متاحة عندما يستخدم المضيف متصفحًا مبنيًا على Chromium على جهاز كمبيوتر</li></ul>',
+    'لدى المضيف 3 خيارات.<ul class="help-list"><li><strong>تحميل ملف محلي:</strong> اختر موسيقى من جهازك. يدعم المزامنة الدقيقة</li><li><strong>مشاهدة YouTube معًا:</strong> يدعم الفيديوهات وقوائم التشغيل. لا يدعم فصل القنوات أو المؤثرات الصوتية</li><li><strong>مشاركة صوت النظام:</strong> متاحة عندما يستخدم المضيف متصفحًا مبنيًا على Chromium على جهاز كمبيوتر</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>أدخلت الرمز لكن تعذّر الاتصال:</strong> تحقق من الرمز وحاول مجددًا بعد قليل. قد تقيّد شبكات الشركات أو المدارس أو شبكات VPN الاتصال.</li><li><strong>الاتصال غير مستقر:</strong> على المشاركين المحليين الاقتراب من جهاز التوجيه، وعلى المشاركين عن بُعد استخدام اتصال إنترنت مستقر.</li><li><strong>مشكلات أخرى:</strong> تحقق من حالة الشبكة وأعد تشغيل التطبيق على جميع الأجهزة. إذا كانت لديك أسئلة، فراجع <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">الأسئلة الشائعة</a> أو تواصل معنا عبر البريد الإلكتروني في أسفل الصفحة.</li></ul>',
   'chat.peer_connected': 'انضم {{name}}',
@@ -916,7 +924,7 @@ const ar: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'لم يتم تفعيل «مشاركة الصوت»\nيرجى المحاولة مجددًا',
   'system_audio.stop': 'إيقاف المشاركة',
   'system_audio.stop_compact': 'إيقاف',
-  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت المصدر إن أمكن',
+  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت المصدر قدر الإمكان',
   'system_audio.stopped': 'انتهت مشاركة صوت النظام\nجارٍ استئناف قائمة التشغيل',
   'system_audio.host_channel_locked': 'لا يمكن تغيير الأدوار أثناء مشاركة صوت النظام',
   'system_audio.effects_guest_only':
@@ -1014,6 +1022,12 @@ export const pluralMessages = {
     two: 'لن تتم إضافة {{count}} ملفين غير مدعومين.',
     few: 'لن تتم إضافة {{count}} ملفات غير مدعومة.',
     many: 'لن تتم إضافة {{count}} ملفًا غير مدعوم.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'سيتم إلغاء رفع {{count}} مقطع.',
+    two: 'سيتم إلغاء رفع {{count}} مقطعين.',
+    few: 'سيتم إلغاء رفع {{count}} مقاطع.',
+    many: 'سيتم إلغاء رفع {{count}} مقطعًا.',
   },
   'pro.join_rate_limited': {
     two: 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقيقتين',

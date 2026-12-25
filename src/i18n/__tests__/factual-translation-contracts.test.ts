@@ -24,7 +24,7 @@ const completedLanguageContracts = {
   ko: ['브라우저만 있으면', '지원되는 브라우저', '컴퓨터', '송신 중인 기기', '볼륨', /완벽|무오차/],
   ja: ['対応ブラウザ', '対応ブラウザ', 'パソコン', '共有元デバイス', '音量', /フレーム|正確/],
   'zh-hans': ['受支持浏览器', '受支持的浏览器', '电脑', '发起共享的设备', '音量', /帧|精准|准确/],
-  'zh-hant': ['支援瀏覽器', '支援的瀏覽器', '電腦', '發起分享的裝置', '音量', /幀|精準|準確/],
+  'zh-hant': ['支援的瀏覽器', '支援的瀏覽器', '電腦', '發起分享的裝置', '音量', /幀|精準|準確/],
   es: [
     'navegador compatible',
     'navegadores compatibles',
@@ -117,7 +117,7 @@ const completedLanguageContracts = {
     'trình duyệt được hỗ trợ',
     'trình duyệt được hỗ trợ',
     'máy tính',
-    'thiết bị phát',
+    'thiết bị đang chia sẻ',
     'âm lượng',
     /khung hình|chính xác/i,
   ],
@@ -409,6 +409,14 @@ describe('completed translation factual contracts', () => {
       '새 버전이 준비되었어요.\n적용하려면 방을 다시 열어야 해요.',
       '새 버전이 준비되었어요.\n적용하려면 방에 다시 입장해야 해요.',
     ]);
+  });
+
+  it('names the unit of both frequency defaults the same way in every locale', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expect(dictionary['settings.default_120hz'].replace('120', '20'), language).toBe(
+        dictionary['settings.default_20hz'],
+      );
+    }
   });
 
   it('gives the lazy-feature recovery dialog its own refresh copy in every locale', () => {

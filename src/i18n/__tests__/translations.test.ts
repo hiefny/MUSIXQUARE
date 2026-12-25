@@ -212,7 +212,12 @@ describe('Translation key integrity', () => {
         expect(dict[key], `${locale}.${key}`).toMatch(invitationTerm);
       }
       for (const key of compactCodeKeys) {
-        expect(dict[key], `${locale}.${key}`).not.toMatch(invitationTerm);
+        // Chinese has no short word for this code: 代码 reads as program code.
+        if (locale === 'zhHans' || locale === 'zhHant') {
+          expect(dict[key], `${locale}.${key}`).toMatch(invitationTerm);
+        } else {
+          expect(dict[key], `${locale}.${key}`).not.toMatch(invitationTerm);
+        }
         expect(dict[key], `${locale}.${key}`).not.toContain('6');
       }
       for (const key of numericKeys) {
@@ -544,24 +549,24 @@ describe('Translation key integrity', () => {
   it('explains synchronized audio authority explicitly in every locale without toast truncation', () => {
     const key = 'toast.settings_sync_admin_required' as const;
     const expected: Record<keyof typeof locales, string> = {
-      ko: '설정 동기화가 켜져 있어요\n방 관리자만 음향 설정을 변경할 수 있어요',
-      en: 'Settings sync is on\nOnly room admins can change audio settings',
-      de: 'Die Einstellungssynchronisierung ist aktiviert\nNur Raumadmins können Audioeinstellungen ändern',
-      es: 'La sincronización de ajustes está activada\nSolo admins de la sala pueden cambiarlos',
-      fr: 'La synchronisation des réglages est activée\nSeuls les admins du salon peuvent les modifier',
-      id: 'Sinkronisasi pengaturan aktif\nHanya admin ruang dapat mengubah pengaturan audio',
+      ko: '설정 동기화가 켜져 있어요\n내 기기만 바꾸려면 설정에서 꺼 주세요',
+      en: 'Settings sync is on\nFor this device only, turn it off in Settings',
+      de: 'Die Einstellungssynchronisierung ist aktiviert\nNur für dieses Gerät: in Einstellungen ausschalten',
+      es: 'La sincronización de ajustes está activada\nPara este dispositivo, apágala en Ajustes',
+      fr: 'La synchronisation des réglages est activée\nSur cet appareil : désactivez-la dans Réglages',
+      id: 'Sinkronisasi pengaturan aktif\nKhusus perangkat ini, matikan di Pengaturan',
       italian:
-        'La sincronizzazione delle impostazioni è attiva\nSolo gli admin della stanza possono cambiarle',
-      ja: '設定の同期がオンです\n音響設定を変更できるのはルーム管理者だけです',
-      nl: 'Instellingensynchronisatie staat aan\nAlleen kamerbeheerders kunnen dit wijzigen',
-      pl: 'Synchronizacja ustawień jest włączona\nTylko administratorzy pokoju mogą je zmieniać',
-      ptBr: 'A sincronização de configurações está ativada\nSó administradores da sala podem alterar o áudio',
-      ru: 'Синхронизация настроек включена\nТолько администраторы комнаты могут менять звук',
-      th: 'เปิดการซิงก์การตั้งค่าอยู่\nผู้ดูแลห้องเท่านั้นที่เปลี่ยนการตั้งค่าเสียงได้',
-      tr: 'Ayar senkronizasyonu açık\nYalnızca oda yöneticileri değiştirebilir',
-      vi: 'Đồng bộ cài đặt đang bật\nChỉ quản trị viên phòng được đổi cài đặt âm thanh',
-      zhHans: '设置同步已开启\n只有房间管理员可以更改音频设置',
-      zhHant: '設定同步已開啟\n只有房間管理員可以變更音訊設定',
+        'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala in Impostazioni',
+      ja: '設定の同期がオンです\nこのデバイスだけ変更するには、設定でオフにしてください',
+      nl: 'Instellingensynchronisatie staat aan\nZet uit in Instellingen voor alleen dit apparaat',
+      pl: 'Synchronizacja ustawień jest włączona\nTylko na tym urządzeniu: wyłącz ją w Ustawieniach',
+      ptBr: 'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Configurações',
+      ru: 'Синхронизация настроек включена\nДля этого устройства отключите её в Настройках',
+      th: 'เปิดการซิงก์การตั้งค่าอยู่\nเปลี่ยนเฉพาะอุปกรณ์นี้ได้โดยปิดในการตั้งค่า',
+      tr: "Ayar senkronizasyonu açık\nSadece bu cihaz için Ayarlar'dan kapat",
+      vi: 'Đồng bộ cài đặt đang bật\nĐể chỉ đổi thiết bị này, hãy tắt trong Cài đặt',
+      zhHans: '设置同步已开启\n只想更改此设备，请在设置中关闭',
+      zhHant: '設定同步已開啟\n只想變更此裝置，請在設定中關閉',
     };
 
     for (const locale of Object.keys(locales) as Array<keyof typeof locales>) {

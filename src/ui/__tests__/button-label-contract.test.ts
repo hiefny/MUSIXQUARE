@@ -176,6 +176,7 @@ const NOT_ROLE_BUTTONS: Readonly<Record<string, string>> = {
   'setup-language-button': 'The setup greeting heading, which opens the language list.',
   'settings-invite-wrapper': 'Invite code display.',
   'settings-sync-indicator': 'Sync status indicator.',
+  'slider-default-btn': "A slider's default value in the hint role beside its name.",
   'demo-step-next': 'Demo step navigation pill, part of the step indicator.',
   'demo-play-button': 'Icon-only demo control.',
   'demo-settings-button': 'Icon-only demo control.',
@@ -268,6 +269,14 @@ const NARROW_OVERRIDES: ReadonlyArray<{
     selector: '.demo-effects-content .demo-large-actions .ch-opt.demo-choice',
     declaration: `font-size: ${ROLE_SIZE_TOKENS.tab}`,
     reason: DEMO_EFFECT_CHOICES,
+  },
+  {
+    condition: '@media (max-width: 359.98px)',
+    selector: '.playlist-selection-toggle:is(:lang(ta), :lang(ml))',
+    declaration: `font-size: ${ROLE_SIZE_TOKENS.tab}`,
+    reason:
+      "The Tamil and Malayalam Deselect all are wider than a 320px phone's whole header " +
+      "row at the CTA role's 15px, even on the line of their own above the count title.",
   },
   {
     condition:

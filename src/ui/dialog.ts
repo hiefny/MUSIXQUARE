@@ -6,19 +6,24 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
+import { viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { showToast } from './toast.ts';
 import { t } from '../i18n/index.ts';
 import {
   finishOverlayExit,
+  holdKeyboardPlacement,
   normalizeEmptyContentEditable,
+  refuseTextFormatting,
   onWindowBack,
   startOverlayExit,
   syncOverlayState,
+  syncScrollTabStop,
   trackOverlayExit,
 } from './dom.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
-import { destroyCustomScrollbar, initCustomScrollbar } from './custom-scrollbar.ts';
+import { isKeyboardNavigation } from './hover-pointer.ts';
+import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import { createSelectionCheckSvg } from './selection-mark.ts';
 
 // ─── Types ───────────────────────────────────────────────────────
@@ -203,10 +208,14 @@ export function closeDialog(action = 'close'): void {
   // The dialog is closed from here: the page takes input, focus and Back at
   // once. Only its panel stays on screen while its exit plays.
   let exiting = false;
+  let releasePlacement: (() => void) | null = null;
   if (overlay) {
     exiting = startOverlayExit(overlay);
     // A dialog shown from here on waits for the exit in the queue.
-    if (exiting) _dialogExitPending = true;
+    if (exiting) {
+      _dialogExitPending = true;
+      releasePlacement = holdKeyboardPlacement(overlay);
+    }
     overlay.setAttribute('aria-hidden', 'true');
     syncOverlayState();
   }
@@ -254,6 +263,7 @@ export function closeDialog(action = 'close'): void {
   if (overlay && exiting) {
     trackOverlayExit(overlay, () => {
       _dialogExitPending = false;
+      releasePlacement?.();
       runDialogSteps(afterExit);
       setManagedTimer('dialog-drain', drainDialogQueue, 0);
     });
@@ -270,6 +280,9 @@ const STEP_SWAP_ACTION_GUARD_MS = 400;
 
 // Relative offset (css/style.css) that keeps a stepped panel's top edge still.
 const STEP_OFFSET_PROPERTY = '--dialog-step-offset';
+
+/** Space above the field that a dialog scrolls to while the keyboard is open. */
+const TYPED_FIELD_TOP_GAP_PX = 12;
 
 /** The language list's check mark, so both selection lists read the same. */
 function createChoiceCheck(): HTMLSpanElement {
@@ -359,17 +372,7 @@ function createDialogChoiceStep(
 
   // Short landscape viewports scroll the list between the fixed title and
   // actions; fade whichever end has more options, as the language list does.
-  const updateEdges = () => {
-    const maxScrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
-    const hasOverflow = maxScrollTop > 2;
-    list.classList.toggle('can-scroll-up', hasOverflow && list.scrollTop > 2);
-    list.classList.toggle('can-scroll-down', hasOverflow && list.scrollTop < maxScrollTop - 2);
-  };
-  list.addEventListener('scroll', updateEdges, { passive: true });
-  window.addEventListener('resize', updateEdges);
-  const resizeObserver =
-    typeof ResizeObserver === 'function' ? new ResizeObserver(() => updateEdges()) : null;
-  resizeObserver?.observe(list);
+  const stopTrackingEdges = trackScrollEdges(list);
 
   const checked = () => radios.find((radio) => radio.checked) ?? null;
   return {
@@ -380,11 +383,9 @@ function createDialogChoiceStep(
     // A native radio group is one Tab stop: its checked radio.
     focusTarget: () => checked() ?? radios[0] ?? null,
     refresh,
-    updateEdges,
+    updateEdges: () => updateScrollEdges(list),
     destroy: () => {
-      list.removeEventListener('scroll', updateEdges);
-      window.removeEventListener('resize', updateEdges);
-      resizeObserver?.disconnect();
+      stopTrackingEdges();
       frame.remove();
     },
   };
@@ -546,6 +547,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       input.dir = 'auto';
       input.setAttribute('role', 'textbox');
       input.setAttribute('aria-label', placeholder || title);
+      input.setAttribute('enterkeyhint', 'done');
       if (placeholder) input.setAttribute('data-placeholder', placeholder);
       if (inputCfg.inputMode) input.setAttribute('inputmode', inputCfg.inputMode);
       if (inputCfg.pattern) input.setAttribute('pattern', inputCfg.pattern);
@@ -562,6 +564,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         normalizeEmptyContentEditable(input, e);
         applyUserTextFontFallback(input, input.textContent || '');
       });
+      refuseTextFormatting(input);
       if (maxLen) {
         input.addEventListener('beforeinput', (e) => {
           if (e.inputType === 'insertCompositionText') return; // Don't break IME
@@ -659,19 +662,23 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     // closing dialog keeps its tone and the removal runs no transition.
     afterExit.push(() => okBtn.classList.remove('dialog-danger'));
   }
-  const reading = o.contentLayout === 'reading' && !inputCfg && !choice;
+  // Without a field, the copy is what scrolls on a short screen, and every
+  // opening starts at the title and the first line (css/style.css).
+  const copyScrolls = !inputCfg && !choice;
+  const reading = o.contentLayout === 'reading' && copyScrolls;
+  if (copyScrolls) {
+    overlay.classList.add('dialog-copy-scroll');
+    msgEl.scrollTop = 0;
+    if (dialogPanel) dialogPanel.scrollTop = 0;
+    // A closed dialog takes no Tab stop, though its copy is still on screen.
+    cleanup.push(() => msgEl.removeAttribute('tabindex'));
+    afterExit.push(() => overlay.classList.remove('dialog-copy-scroll'));
+  }
   if (reading) {
     overlay.classList.add('dialog-reading');
     msgEl.dir = 'auto';
     msgEl.tabIndex = 0;
-    msgEl.scrollTop = 0;
-    if (dialogPanel) dialogPanel.scrollTop = 0;
-    initCustomScrollbar(msgEl);
-    bus.emit('ui:scrollbar-reveal', msgEl);
-    // A closed dialog takes no Tab stop, though its copy is still on screen.
-    cleanup.push(() => msgEl.removeAttribute('tabindex'));
     afterExit.push(() => {
-      destroyCustomScrollbar(msgEl);
       overlay.classList.remove('dialog-reading');
       msgEl.removeAttribute('dir');
     });
@@ -740,6 +747,27 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       dialogPanel?.setAttribute('aria-describedby', msgEl.id);
     });
     on(window, 'resize', resetStepOffset);
+    // The keyboard closing between the pages moves the panel as well.
+    on(window.visualViewport, 'resize', resetStepOffset);
+  }
+
+  // With the keyboard open a sideways phone leaves less height than the
+  // dialog needs, so the panel scrolls inside. Each time it is resized, put the
+  // field being typed in at its top, with the line and buttons that follow it.
+  const revealTypedField = () => {
+    const field = _dialogInput;
+    if (!dialogPanel || !field?.contains(document.activeElement)) return;
+    if (!document.documentElement.classList.contains('keyboard-open')) return;
+    if (dialogPanel.scrollHeight <= dialogPanel.clientHeight + 1) return;
+    dialogPanel.scrollTop +=
+      viewportLengthToBodyCssPixels(
+        field.getBoundingClientRect().top - dialogPanel.getBoundingClientRect().top,
+      ) - TYPED_FIELD_TOP_GAP_PX;
+  };
+  if (dialogPanel && inputCfg && typeof ResizeObserver === 'function') {
+    const panelResizeObserver = new ResizeObserver(revealTypedField);
+    panelResizeObserver.observe(dialogPanel);
+    cleanup.push(() => panelResizeObserver.disconnect());
   }
 
   // The choice page swaps the title and both actions in place; the first
@@ -1031,8 +1059,10 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       const pageTarget =
         choicePageShown && choice
           ? choice.focusTarget()
-          : reading
-            ? msgEl
+          : copyScrolls
+            ? reading || syncScrollTabStop(msgEl)
+              ? msgEl
+              : null
             : ((_dialogInputFocusTarget || _dialogInput) as HTMLElement | null);
       const focusables = [pageTarget, ...actionButtons].filter(
         (x): x is HTMLElement => x != null && x.offsetParent !== null,
@@ -1091,7 +1121,9 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         } else {
           const pick =
             defaultFocus === 'secondary' && hasSecondary && secondaryBtn ? secondaryBtn : okBtn;
-          (pick || okBtn)!.focus();
+          // Where even the actions do not fit, the dialog still opens at its
+          // title. A person navigating by keyboard sees the button Enter presses.
+          (pick || okBtn)!.focus({ preventScroll: !isKeyboardNavigation() });
         }
       } catch {
         /* ignore */

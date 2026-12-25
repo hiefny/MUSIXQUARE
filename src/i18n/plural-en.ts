@@ -25,6 +25,7 @@ export const EN_PLURAL_MESSAGES = {
   'dialog.file_drop.unsupported_notice': {
     one: "{{count}} unsupported file won't be added.",
   },
+  'dialog.return_home_uploads': { one: '{{count}} track still uploading will be cancelled.' },
   'pro.join_rate_limited': {
     one: 'Too many join attempts\nTry again in {{count}} minute',
   },

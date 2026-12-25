@@ -70,7 +70,7 @@ remain authoritative as module and dependency counts evolve.
   - `100000` to `999999`: Temporary Standard Rooms coordinated by a browser host over WebRTC, with Cloudflare signaling/TURN in production and temporary private R2 fallback when direct file delivery is unavailable.
   - `000000` to `099999`: Persistent PRO Rooms backed by dedicated Cloudflare Durable Object actors with durable state and multi-device persistence.
 - **Dynamic Speaker Role Routing**:
-  - Assign connected devices in real time to **Center (Stereo)**, **Left Channel**, **Right Channel**, or **Subwoofer (Low-pass filtered)**.
+  - Assign connected devices in real time to **Center (Stereo)**, **Left Channel**, **Right Channel**, or **Bass (Low-pass filtered)**.
 - **Browser-Native Web Audio DSP**:
   - In-browser 5-band parametric equalizer, convolution reverb engine, Haas stereo widener, and virtual psychoacoustic bass enhancer.
 - **Latency-Aware Clock Synchronization**:

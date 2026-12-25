@@ -28,3 +28,19 @@ it('keeps the crawlable sitemap directory aligned with all supported language en
     ]);
   }
 });
+
+it('lists the terms page under its own title and still finds it by its other name', async () => {
+  const [sitemap, terms] = await Promise.all(
+    ['.workshop/sitemap/sitemap.html', '.workshop/terms/terms.html'].map(
+      async (path) => new JSDOM(await readFile(path, 'utf8')).window.document,
+    ),
+  );
+  const title = terms.querySelector('h1')?.textContent?.trim();
+  const link = sitemap.querySelector('a.page-link[href="/terms"]');
+  const search = link?.closest('[data-item]')?.getAttribute('data-search');
+
+  expect(title).toBe('Terms of Use');
+  expect(link?.querySelector('strong')?.textContent).toBe(title);
+  expect(search).toContain('Terms of Use');
+  expect(search).toContain('Terms of Service');
+});

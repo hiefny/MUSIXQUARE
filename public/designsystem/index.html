@@ -759,7 +759,7 @@
 
         <div class="block" style="margin-top: 48px">
           <h3 class="block-title">Motion recipes</h3>
-          <div class="grid-3">
+          <div class="grid-3" data-motion-samples>
             <div class="motion-card m1">
               <div class="nm">ease-out</div>
               <div class="fn">cubic-bezier(0.2, 0.8, 0.2, 1)</div>
@@ -882,7 +882,7 @@
 
                 <div class="range-specimen range-volume-demo">
                   <div class="range-specimen-title">Volume</div>
-                  <div class="range-volume-control">
+                  <div class="range-volume-control" data-motion-samples>
                     <button
                       type="button"
                       class="range-icon-button volume-cycle-demo"
@@ -1470,7 +1470,7 @@
 
             <div class="comp loading-comp">
               <div class="lbl">Loading states</div>
-              <div class="loading-showcase">
+              <div class="loading-showcase" data-motion-samples>
                 <div class="large-spinner-stage" role="status" aria-label="Loading">
                   <span
                     class="material-elastic-spinner material-elastic-spinner--large"
@@ -2387,13 +2387,14 @@
             <div class="feedback-layout">
               <div class="toast" role="status"><span>Invite code copied</span></div>
               <div class="dialog">
-                <div class="dialog-header"><div class="dialog-title">Leave room?</div></div>
+                <div class="dialog-header"><div class="dialog-title">Leave Session</div></div>
                 <div class="dialog-message">
-                  Return to the start screen? You will be disconnected.
+                  Return to the start screen?<br />
+                  You will be disconnected from the current session.
                 </div>
                 <div class="dialog-actions adaptive-action-group">
                   <button type="button" class="dialog-secondary">Stay</button>
-                  <button type="button" class="dialog-primary">Leave</button>
+                  <button type="button" class="dialog-primary dialog-danger">Leave</button>
                 </div>
               </div>
             </div>

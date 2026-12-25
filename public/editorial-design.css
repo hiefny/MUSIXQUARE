@@ -2846,9 +2846,10 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .app-loading-header-status {
-  font-size: 13px;
+  font-size: 14px;
   /* Like the app's header loading status: label, beside the account pill. */
   font-weight: var(--font-weight-label);
+  line-height: 18px;
   transform: translateY(100%);
   opacity: 0;
   animation:
@@ -3374,13 +3375,15 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .toast {
-  padding: 12px 22px;
+  padding: 14px 28px;
   border-radius: 100px;
   background: var(--surface-1);
   color: var(--text-main);
   display: inline-block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: var(--font-weight-label);
+  line-height: 1.45;
+  text-align: center;
 }
 
 .feedback-layout {
@@ -3402,7 +3405,7 @@ html[data-contrast='more'] .chat-input-wrapper {
 .dialog {
   --dialog-squircle-corner: 34px;
   max-width: 320px;
-  padding: 28px 32px;
+  padding: 30px 32px;
   border: 0;
   border-radius: var(--radius-l);
   filter: drop-shadow(0 20px 48px rgba(0, 0, 0, 0.32));
@@ -3484,7 +3487,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   color: var(--text-sub);
   font-size: 15px;
   font-weight: var(--font-weight-body);
-  line-height: 1.6;
+  line-height: 1.58;
 }
 
 .dialog-actions {
@@ -3497,7 +3500,7 @@ html[data-contrast='more'] .chat-input-wrapper {
 .dialog-primary {
   min-height: 56px;
   min-width: 100px;
-  padding: 0 24px;
+  padding: 0 28px;
   border: 0;
   border-radius: 999px;
   font-family: inherit;
@@ -3514,9 +3517,14 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .dialog-primary {
-  padding: 0 32px;
   background: var(--primary);
   color: #fff;
+}
+
+/* An action that leaves the session, as in the app. */
+.dialog-primary.dialog-danger {
+  background: var(--control-danger-dialog);
+  color: var(--danger-foreground);
 }
 
 .icon-grid {
@@ -3764,6 +3772,12 @@ html[data-contrast='more'] .chat-input-wrapper {
   .token-row .use {
     margin-top: 3px;
   }
+}
+
+/* Samples that move on their own rest while they are off screen
+   (editorial-pages.ts). A group rests as a whole, so its parts stay in step. */
+[data-motion-samples].is-offscreen * {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4427,5 +4441,22 @@ html[data-contrast='more'] .chat-input-wrapper {
 
   #typography .typo-lead {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The page clips what runs past its right edge. The notes go below the two
+   Playlist words, which stay stacked for the guide between them. */
+@media (max-width: 359px) {
+  #typography .typo-runs {
+    font-size: 44px;
+  }
+
+  #typography .typo-optical {
+    grid-template-columns: max-content;
+  }
+
+  #typography .typo-optical .typo-track-lab {
+    order: 1;
+    margin-top: 6px;
   }
 }

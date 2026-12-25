@@ -225,12 +225,30 @@ import {
     });
   }
 
+  /** Rests the design page's moving samples while they are off screen. */
+  function initMotionSamples(): void {
+    const groups = document.querySelectorAll('[data-motion-samples]');
+    if (!groups.length || !('IntersectionObserver' in window)) return;
+
+    // The margin moves a group again before it scrolls into view.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+        });
+      },
+      { rootMargin: '50% 0px' },
+    );
+    groups.forEach((group) => observer.observe(group));
+  }
+
   function boot(): void {
     syncEditorialThemeChrome();
     initStandaloneMode();
     initHairlineScale();
     showArticle();
     initReveal();
+    initMotionSamples();
     initScrollProgress();
     initLocaleAwareLinks();
     initEditorialPageLoader();

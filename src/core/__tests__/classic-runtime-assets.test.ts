@@ -879,6 +879,58 @@ describe('strict TypeScript classic browser runtimes', () => {
     }
   });
 
+  it('rests the moving samples of the design page while they are far off screen', async () => {
+    const { code } = await compiledAsset('editorial-pages.js');
+    const dom = new JSDOM(
+      await readFile(resolve(REPO_ROOT, 'public/designsystem/index.html'), 'utf8'),
+      { url: 'https://musixquare.com/designsystem', runScripts: 'outside-only' },
+    );
+    try {
+      const { window } = dom;
+      window.matchMedia = (() => ({ matches: false, addEventListener: vi.fn() })) as never;
+      window.requestAnimationFrame = vi.fn(() => 1);
+      const observers: Array<{
+        callback: IntersectionObserverCallback;
+        margin: string | undefined;
+        targets: Element[];
+      }> = [];
+      Object.defineProperty(window, 'IntersectionObserver', {
+        configurable: true,
+        value: class {
+          readonly targets: Element[] = [];
+          constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+            observers.push({ callback, margin: options?.rootMargin, targets: this.targets });
+          }
+          observe(target: Element): void {
+            this.targets.push(target);
+          }
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      });
+      window.eval(code);
+      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+
+      const groups = [...window.document.querySelectorAll('[data-motion-samples]')];
+      expect(groups.length).toBeGreaterThan(0);
+      const observer = observers.find(({ targets }) => targets.includes(groups[0]!))!;
+      expect(observer.targets).toEqual(groups);
+      // The margin moves them again before they scroll into view.
+      expect(observer.margin).toBe('50% 0px');
+      const report = (target: Element, isIntersecting: boolean): void =>
+        observer.callback([{ isIntersecting, target } as IntersectionObserverEntry], {} as never);
+      const resting = () => groups.filter((group) => group.classList.contains('is-offscreen'));
+
+      expect(resting()).toEqual([]);
+      for (const group of groups) report(group, false);
+      expect(resting()).toEqual(groups);
+      report(groups[0]!, true);
+      expect(resting()).toEqual(groups.slice(1));
+    } finally {
+      dom.window.close();
+    }
+  });
+
   it('preserves keyboard pagination focus across rebuilt blog controls', async () => {
     const { code } = await compiledAsset('blog-pagination.js');
     const dom = new JSDOM(

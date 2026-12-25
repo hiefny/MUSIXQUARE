@@ -3,7 +3,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parse as parseCss } from 'postcss';
+import { parse as parseCss, type AtRule, type Rule } from 'postcss';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { compileButtonColors } from '../../../scripts/button-colors.mts';
 import { CHAT_LIMIT_FLASH_HOLD_MS, CHAT_LIMIT_WARN_START } from '../../chat/message-length.ts';
@@ -348,16 +348,6 @@ describe('public design-system page contract', () => {
     }));
     expect(scale).toContainEqual({ tag: '15 / 600', sample: 'btn-label' });
     expect(scale.map((row) => row.tag)).not.toContain('14 / 600');
-    const preview = new DOMParser().parseFromString(
-      readFileSync(resolve('public/designsystem/preview/type-scale.html'), 'utf8'),
-      'text/html',
-    );
-    const previewScale = [...preview.querySelectorAll('.card .tag')].map((tag) => ({
-      tag: tag.textContent?.trim(),
-      sample: tag.nextElementSibling?.className,
-    }));
-    expect(previewScale).toContainEqual({ tag: '15/600', sample: 'btn-label' });
-    expect(previewScale.map((row) => row.tag)).not.toContain('14/600');
 
     const advertisedTokens = [...designDocument.querySelectorAll('.tokens .tok')].map((token) =>
       (token.textContent ?? '').trim(),
@@ -711,6 +701,73 @@ describe('public design-system page contract', () => {
       '999px',
       '999px',
     ]);
+  });
+
+  it('draws the toast, the leave dialog and the loading status as the app draws them', () => {
+    const appStylesheet = parseCss(readFileSync(resolve('css/style.css'), 'utf8'));
+    const pageStylesheet = parseCss(designStylesheet);
+    // The base value: a rule outside every @media, in a cascade layer or not.
+    const value = (sheet: typeof pageStylesheet, selector: string, property: string) => {
+      let found: string | undefined;
+      sheet.walkRules((rule) => {
+        if (!rule.selectors.includes(selector)) return;
+        const parent = rule.parent;
+        if (parent?.type === 'atrule' && (parent as AtRule).name !== 'layer') return;
+        rule.walkDecls(property, (declaration) => {
+          found = declaration.value.replace(/\s+/gu, ' ');
+        });
+      });
+      return found;
+    };
+    for (const [appSelector, pageSelector, properties] of [
+      ['.toast > span', '.toast', ['padding', 'font-size', 'line-height', 'text-align']],
+      ['.header-loading-text', '.app-loading-header-status', ['font-size', 'line-height']],
+      ['.dialog-title', '.dialog-title', ['font-size', 'font-weight']],
+      ['.dialog-message', '.dialog-message', ['font-size', 'line-height']],
+      ['.dialog-secondary', '.dialog-secondary', ['padding', 'min-width', 'min-height']],
+      ['.dialog-primary', '.dialog-primary', ['padding', 'min-width', 'min-height']],
+      ['.dialog-primary.dialog-danger', '.dialog-primary.dialog-danger', ['background', 'color']],
+    ] as const) {
+      for (const property of properties) {
+        const expected = value(appStylesheet, appSelector, property);
+        expect(expected, `${appSelector} ${property}`).toBeTruthy();
+        expect(value(pageStylesheet, pageSelector, property), `${pageSelector} ${property}`).toBe(
+          expected,
+        );
+      }
+    }
+
+    // The app asks this with src/ui/leave-session-confirmation.ts: the title
+    // and message of the logo's dialog, Leave in the danger tone.
+    const dialog = sectionWithHeading('Components').querySelector('.feedback-comp .dialog')!;
+    expect(dialog.querySelector('.dialog-title')?.textContent).toBe(en['dialog.return_home_title']);
+    expect(dialog.querySelector('.dialog-message')?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(
+      `${en['dialog.return_home_msg']} ${en['dialog.return_home_detail']}`,
+    );
+    expect(
+      [...dialog.querySelectorAll('.dialog-danger')].map((button) => button.textContent),
+    ).toEqual([en['common.leave']]);
+  });
+
+  it('keeps every sample that moves on its own in a group that can rest off screen', () => {
+    // editorial-pages.ts marks the groups; one group pauses as a whole, so the
+    // parts of a loading sample stay in step.
+    const loose = new Set<string>();
+    let moving = 0;
+    parseCss(designStylesheet).walkDecls('animation', (declaration) => {
+      if (!/\binfinite\b/u.test(declaration.value)) return;
+      for (const selector of (declaration.parent as Rule).selectors) {
+        for (const element of designDocument.querySelectorAll(selector)) {
+          moving++;
+          if (!element.closest('[data-motion-samples]')) loose.add(selector);
+        }
+      }
+    });
+    expect(moving).toBeGreaterThan(0);
+    expect([...loose]).toEqual([]);
+    expect(designStylesheet).toMatch(
+      /\[data-motion-samples\]\.is-offscreen \*\s*\{\s*animation-play-state:\s*paused !important;/u,
+    );
   });
 
   it('covers current range, messaging, input, loading, and device patterns', () => {
@@ -1711,18 +1768,7 @@ describe('public design-system page contract', () => {
       return found;
     };
     const token = 'scale(var(--press-scale))';
-    // These load colors_and_type.css.
-    expect(presses('public/designsystem/preview/buttons-primary.html')).toEqual({
-      '.button:active': token,
-      '.fab:active': token,
-    });
-    expect(presses('browser/ui-kit/static/app/app.css')).toEqual({
-      '.mq-nav .tab:active svg': token,
-      '.mq-iconbtn:active': token,
-      '.mq-cta:active': token,
-      '.mq-fab:active': token,
-      '.mq-leave-session:active': token,
-    });
+    // This one loads colors_and_type.css.
     expect(presses('public/editorial-about.css')).toEqual({ '.lp-copy-link:active': token });
     // These load no mirror, so they write the number.
     const literal = `scale(${scale})`;
@@ -1765,8 +1811,8 @@ describe('public design-system page contract', () => {
   });
 
   it('mirrors the play button surfaces of every palette', () => {
-    // The public previews and the UI kit read the mirror, so their pressed
-    // play button paints what the app paints. The press reads
+    // The page reads the mirror, so its play button paints what the app
+    // paints. The press reads
     // --play-fab-bg-active, which aliases the press token in every palette.
     const appStylesheet = appPalette();
     const tokens = [

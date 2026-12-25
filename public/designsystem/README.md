@@ -312,8 +312,7 @@ Prefer an existing path from `index.html` before introducing a new icon.
   draws 10 of 24 units (about 9.2px at 22px), shorter than the chevron
   beside it; the check keeps its heavier 2.4 as the selected mark. The pinned
   notice's X uses butt ends (its two strokes never join). The playlist
-  switcher's title chevron (`.playlist-switch-button`) stays round, and the
-  rounded stroke samples in `preview/iconography.html` are generic.
+  switcher's title chevron (`.playlist-switch-button`) stays round.
 - Do not add an icon font or runtime icon dependency for a single glyph.
 - Use `assets/logo-wordmark.svg` for the full custom wordmark and
   `assets/favicon.svg` for public tabs. The app tab uses `public/favicon.svg`.
@@ -339,6 +338,6 @@ When changing the visual system:
 1. Update the production source first.
 2. Verify light/dark, mobile/wide, keyboard focus, reduced motion, and at least
    one long translation.
-3. Update `colors_and_type.css`, previews, or the local UI kit only when their
-   guidance changed.
+3. Update `colors_and_type.css` and the design system page (`index.html`) when
+   what they show changed.
 4. Run the normal typecheck, lint, tests, and production build guards.

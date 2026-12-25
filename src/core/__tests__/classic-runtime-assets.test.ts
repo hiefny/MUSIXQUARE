@@ -11,6 +11,7 @@ import {
   assertClassicRuntimeSourceCompleteness,
   classicRuntimeAssetForRequestUrl,
   classicRuntimeAssets,
+  compileClassicRuntimeAsset,
   compileClassicRuntimeAssets,
   type CompiledClassicRuntimeAsset,
 } from '../../../scripts/classic-runtime-assets.ts';
@@ -23,6 +24,15 @@ async function compiledAsset(outputPath: string): Promise<CompiledClassicRuntime
   const asset = assets.find((candidate) => candidate.outputPath === outputPath);
   if (!asset) throw new Error(`Missing compiled classic-runtime fixture: ${outputPath}`);
   return asset;
+}
+
+/** The About page's module as one classic script, so a test can run it. */
+function compiledAboutModule(): Promise<CompiledClassicRuntimeAsset> {
+  return compileClassicRuntimeAsset(REPO_ROOT, {
+    sourcePath: '.workshop/landing/main.ts',
+    outputPath: 'landing-main.js',
+    target: 'es2018',
+  });
 }
 
 function executeClassicScript(code: string, globals: Record<string, unknown>): void {
@@ -151,6 +161,10 @@ describe('strict TypeScript classic browser runtimes', () => {
         target: 'es2018',
       },
       {
+        sourcePath: 'browser/classic-runtime/hover-pointer.ts',
+        outputPath: 'hover-pointer.js',
+      },
+      {
         sourcePath: 'browser/classic-runtime/landing-bootstrap.ts',
         outputPath: 'landing-bootstrap.js',
       },
@@ -240,6 +254,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       'events/theme.js': 'applyInitialEventTheme',
       'fouc-cleanup.js': 'setup-boot-failed',
       'han-order.js': 'data-mxqr-han-order',
+      'hover-pointer.js': 'data-hover-pointer',
       'landing-bootstrap.js': 'applyInitialLandingPreferences',
       'landing-i18n.js': '__landingT',
       'policy-accordion.js': 'details.policy-accordion',
@@ -537,11 +552,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       const { code } =
         page === 'editorial'
           ? await compiledAsset('editorial-pages.js')
-          : await transformWithEsbuild(
-              await readFile(resolve(REPO_ROOT, '.workshop/landing/main.ts'), 'utf8'),
-              'landing-main.ts',
-              { loader: 'ts', format: 'iife', target: 'es2018' },
-            );
+          : await compiledAboutModule();
       const html = await readFile(
         resolve(
           REPO_ROOT,
@@ -605,6 +616,38 @@ describe('strict TypeScript classic browser runtimes', () => {
           behavior: reducedMotion ? 'auto' : 'smooth',
           block: 'start',
         });
+      } finally {
+        dom.window.close();
+      }
+    },
+  );
+
+  it.each(['editorial', 'about'])(
+    'reveals a section of the %s page however much taller than the screen it is',
+    async (page) => {
+      const { code } =
+        page === 'editorial'
+          ? await compiledAsset('editorial-pages.js')
+          : await compiledAboutModule();
+      const dom = new JSDOM('<section data-animate></section>', {
+        url: 'https://musixquare.com/about',
+        runScripts: 'outside-only',
+      });
+      try {
+        const thresholds: unknown[] = [];
+        Object.defineProperty(dom.window, 'IntersectionObserver', {
+          value: class {
+            constructor(_callback: unknown, options?: { threshold?: unknown }) {
+              thresholds.push(options?.threshold);
+            }
+            observe(): void {}
+          },
+        });
+        dom.window.matchMedia = (() => ({ matches: true, addEventListener: vi.fn() })) as never;
+        dom.window.requestAnimationFrame = vi.fn(() => 1);
+        dom.window.eval(code);
+        dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+        expect(thresholds).toEqual([0]);
       } finally {
         dom.window.close();
       }
@@ -724,11 +767,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       const { code } =
         page === 'editorial'
           ? await compiledAsset('editorial-pages.js')
-          : await transformWithEsbuild(
-              await readFile(resolve(REPO_ROOT, '.workshop/landing/main.ts'), 'utf8'),
-              'landing-main.ts',
-              { loader: 'ts', format: 'iife', target: 'es2018' },
-            );
+          : await compiledAboutModule();
       const dom = new JSDOM(
         '<header class="lp-header"><a class="editorial-site-tab" href="/history">History</a></header>',
         { url: 'https://musixquare.com/blog', runScripts: 'outside-only' },
@@ -774,11 +813,7 @@ describe('strict TypeScript classic browser runtimes', () => {
   );
 
   it('runs the About sync clock only near the viewport, resuming at the current time', async () => {
-    const { code } = await transformWithEsbuild(
-      await readFile(resolve(REPO_ROOT, '.workshop/landing/main.ts'), 'utf8'),
-      'landing-main.ts',
-      { loader: 'ts', format: 'iife', target: 'es2018' },
-    );
+    const { code } = await compiledAboutModule();
     const html = await readFile(resolve(REPO_ROOT, '.workshop/landing/landing.html'), 'utf8');
     const dom = new JSDOM(html, {
       url: 'https://musixquare.com/about',
@@ -839,6 +874,58 @@ describe('strict TypeScript classic browser runtimes', () => {
       expect(frames.size).toBe(1);
       report(true);
       expect(frames.size).toBe(1);
+    } finally {
+      dom.window.close();
+    }
+  });
+
+  it('rests the moving samples of the design page while they are far off screen', async () => {
+    const { code } = await compiledAsset('editorial-pages.js');
+    const dom = new JSDOM(
+      await readFile(resolve(REPO_ROOT, 'public/designsystem/index.html'), 'utf8'),
+      { url: 'https://musixquare.com/designsystem', runScripts: 'outside-only' },
+    );
+    try {
+      const { window } = dom;
+      window.matchMedia = (() => ({ matches: false, addEventListener: vi.fn() })) as never;
+      window.requestAnimationFrame = vi.fn(() => 1);
+      const observers: Array<{
+        callback: IntersectionObserverCallback;
+        margin: string | undefined;
+        targets: Element[];
+      }> = [];
+      Object.defineProperty(window, 'IntersectionObserver', {
+        configurable: true,
+        value: class {
+          readonly targets: Element[] = [];
+          constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+            observers.push({ callback, margin: options?.rootMargin, targets: this.targets });
+          }
+          observe(target: Element): void {
+            this.targets.push(target);
+          }
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      });
+      window.eval(code);
+      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+
+      const groups = [...window.document.querySelectorAll('[data-motion-samples]')];
+      expect(groups.length).toBeGreaterThan(0);
+      const observer = observers.find(({ targets }) => targets.includes(groups[0]!))!;
+      expect(observer.targets).toEqual(groups);
+      // The margin moves them again before they scroll into view.
+      expect(observer.margin).toBe('50% 0px');
+      const report = (target: Element, isIntersecting: boolean): void =>
+        observer.callback([{ isIntersecting, target } as IntersectionObserverEntry], {} as never);
+      const resting = () => groups.filter((group) => group.classList.contains('is-offscreen'));
+
+      expect(resting()).toEqual([]);
+      for (const group of groups) report(group, false);
+      expect(resting()).toEqual(groups);
+      report(groups[0]!, true);
+      expect(resting()).toEqual(groups.slice(1));
     } finally {
       dom.window.close();
     }

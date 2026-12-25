@@ -1153,8 +1153,8 @@ describe('settings synchronization preference', () => {
       expect(document.getElementById(`${id}-reason`), id).toBeNull();
     }
 
-    await setLanguageMode('ko');
-    bus.emit('i18n:changed', 'ko');
+    setLanguageMode('ko');
+    await vi.dynamicImportSettled();
     for (const group of groups) {
       expect(group.title).toBe(roomCapabilityFeedbackTip('effects.control'));
     }

@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="../designsystem/colors_and_type.css" />
     <link rel="stylesheet" href="/editorial-base.css" />
     <link rel="stylesheet" href="/editorial-history.css" />
+    <script defer src="/hover-pointer.js"></script>
     <!-- Cloudflare Web Analytics -->
     <script defer src="/analytics-bootstrap.js"></script>
     <!-- End Cloudflare Web Analytics -->
@@ -64,9 +65,9 @@
       </div>
     </nav>
 
-    <section class="hero" data-animate>
+    <main>
+    <section class="hero is-visible" data-animate>
       <div class="editorial-hero__copy">
-        <p class="editorial-kicker">History</p>
         <h1 class="lp-h1">From prototype<br />to launch</h1>
         <p class="lp-lead">
           A timeline of the work that turned an August 2025 Web Audio experiment into MUSIXQUARE.
@@ -78,7 +79,7 @@
           </a>
         </div>
       </div>
-      <div class="logo history-hero-stats" aria-label="MUSIXQUARE history summary">
+      <div class="logo history-hero-stats" role="group" aria-label="MUSIXQUARE history summary">
         <div class="history-stat-card">
           <span class="history-stat-value">Aug 2025</span>
           <span class="history-stat-label">First Web Audio prototype</span>
@@ -98,7 +99,7 @@
       </div>
     </section>
 
-    <main class="page">
+    <div class="page">
       <section class="section" data-animate>
         <div class="section-head"><h2>Prototype</h2></div>
         <div class="section-copy">
@@ -385,11 +386,13 @@
           </li>
         </ul>
       </section>
+    </div>
     </main>
 
     <footer>
       <span>
         © 2026 MUSIXQUARE
+        <span aria-hidden="true">·</span>
         <a href="mailto:contact@musixquare.com">contact@musixquare.com</a>
       </span>
       <span>

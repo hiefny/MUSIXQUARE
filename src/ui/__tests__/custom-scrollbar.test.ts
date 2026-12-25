@@ -149,7 +149,11 @@ Object.defineProperty(globalThis, 'ResizeObserver', {
   value: ResizeObserverStub,
 });
 
-import { initCustomScrollbar, destroyCustomScrollbarForTests } from '../custom-scrollbar.ts';
+import {
+  initAllCustomScrollbars,
+  initCustomScrollbar,
+  destroyCustomScrollbarForTests,
+} from '../custom-scrollbar.ts';
 
 /** Fire the recorded 'change' listeners for a media query (page-global event). */
 function fireMqlChange(query: string): void {
@@ -348,6 +352,54 @@ afterEach(() => {
 });
 
 describe('custom-scrollbar ownership', () => {
+  it('builds every bar of the page with a fixed number of layout passes', () => {
+    const passes = (count: number): number => {
+      const boxes = Array.from({ length: count }, (_, index) =>
+        createScrollbox(`batch-${count}-${index}`),
+      );
+      // A read after a write is what makes the browser lay the page out again.
+      const steps: ('read' | 'write')[] = [];
+      const log = (step: 'read' | 'write'): void => {
+        if (steps.at(-1) !== step) steps.push(step);
+      };
+      for (const box of boxes) {
+        box.scrollHeightSpy.mockImplementation(() => {
+          log('read');
+          return 1000;
+        });
+      }
+      const computedStyle = globalThis.getComputedStyle;
+      const styleSpy = vi
+        .spyOn(globalThis, 'getComputedStyle')
+        .mockImplementation((element, pseudo) => {
+          log('read');
+          return computedStyle.call(window, element, pseudo);
+        });
+      const setProperty = CSSStyleDeclaration.prototype.setProperty;
+      const writeSpy = vi
+        .spyOn(CSSStyleDeclaration.prototype, 'setProperty')
+        .mockImplementation(function (this: CSSStyleDeclaration, ...args) {
+          if (args[0] === 'top' || args[0] === 'height') log('write');
+          return setProperty.apply(this, args);
+        });
+      try {
+        initAllCustomScrollbars();
+      } finally {
+        styleSpy.mockRestore();
+        writeSpy.mockRestore();
+      }
+      for (const box of boxes) {
+        const thumb = box.track().querySelector<HTMLElement>('.cscroll-thumb')!;
+        expect(box.track().style.height).toBe('200px');
+        expect(thumb.style.height).toBe('40px');
+      }
+      return steps.filter((step) => step === 'read').length;
+    };
+
+    const single = passes(1);
+    expect(passes(12)).toBe(single);
+  });
+
   it.each(['touchend', 'touchcancel'] as const)(
     'keeps the first thumb drag when a second finger triggers %s',
     (endType) => {

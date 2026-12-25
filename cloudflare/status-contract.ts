@@ -122,6 +122,13 @@ export const STATUS_RECENT_SLOTS = 96;
 /** How long the ledger keeps a result (48 hours); every server check run prunes older rows. */
 export const STATUS_RESULT_RETENTION_MS = 48 * 60 * 60_000;
 
+/**
+ * When the first checks were recorded: the release that added the ledger went
+ * live on 2026-11-26 at about 17:10 UTC. A slot after it without a row is a
+ * missed check, also when the ledger no longer holds an older row.
+ */
+export const STATUS_MONITORING_BEGAN_MS = Date.UTC(2026, 10, 26, 17, 15);
+
 /** Made-up path of the /api/status edge-cache key; no route serves it. */
 export const STATUS_EDGE_CACHE_KEY_PATH = '/.well-known/mxqr-cache/status/v1';
 

@@ -577,6 +577,25 @@
       if (manifest.getAttribute('href') !== href) manifest.setAttribute('href', href);
     }
 
+    // The app asks for a language's dictionary only after all its own code has
+    // arrived and run. The build lists those hashed files in this tag
+    // (localeModulePreloads in vite.config.ts), so the one this visit needs
+    // starts now. A failed preload leaves the app's import and its recovery
+    // (src/i18n/index.ts) as they are.
+    function preloadDictionary(code: AppLanguageCode): void {
+      const list = document.querySelector('meta[name="mxqr-locale-modules"]');
+      const prefix = `${code}=`;
+      ((list && list.getAttribute('content')) || '').split(' ').forEach(function (entry) {
+        if (entry.indexOf(prefix) !== 0) return;
+        const preload = document.createElement('link');
+        preload.setAttribute('rel', 'preload');
+        preload.setAttribute('as', 'script');
+        preload.setAttribute('crossorigin', '');
+        preload.setAttribute('href', entry.slice(prefix.length));
+        document.head.appendChild(preload);
+      });
+    }
+
     const initialLanguage = resolvedLang || 'en';
     document.documentElement.setAttribute('lang', htmlLangByCode[initialLanguage] || 'en');
     document.documentElement.setAttribute('dir', directionByCode[initialLanguage] || 'ltr');
@@ -584,6 +603,7 @@
     // before this script. Assigning its href only after locale resolution
     // avoids an eager fetch of the wrong language's install metadata.
     syncManifest(initialLanguage);
+    preloadDictionary(initialLanguage);
 
     // Language changes after startup update html[lang]. Keep the install
     // metadata aligned as well, without coupling the classic bootstrap to the

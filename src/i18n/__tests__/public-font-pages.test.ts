@@ -443,7 +443,7 @@ describe('About', () => {
     const splits = koreanEnglishSplits(page(SOURCE).sheets);
     expect([...new Set(splits.map(({ selector }) => selector))].sort()).toEqual(
       Object.keys(PUBLIC_KOREAN_ENGLISH_COPY_RULES)
-        .filter((selector) => !/policy-hero h1|policy-doc h2/u.test(selector))
+        .filter((selector) => !/policy-hero h1|policy-doc h2|status-note/u.test(selector))
         .sort(),
     );
     for (const { selector, rule } of splits) {
@@ -529,9 +529,16 @@ describe('About', () => {
       'browser/classic-runtime/landing-i18n.ts',
       '.workshop/landing/main.ts',
     ]) {
-      expect(read(file), file).not.toMatch(
-        /ensureFont|ensurePickerFonts|FONT_STYLESHEET|\/css\/fonts\/|data-static-lang-font|document\.fonts|new FontFace|createElement\(\s*['"]link['"]\s*\)/u,
+      const source = read(file);
+      expect(source, file).not.toMatch(
+        /ensureFont|ensurePickerFonts|FONT_STYLESHEET|\/css\/fonts\/|data-static-lang-font|document\.fonts|new FontFace/u,
       );
+      // The only link a script may add starts the download of a language's words.
+      for (const link of source.split(/createElement\(\s*['"]link['"]\s*\)/u).slice(1)) {
+        expect(link, file).toMatch(
+          /^;\s*preload\.rel = 'preload';\s*preload\.setAttribute\('as', 'script'\);\s*preload\.href = '\/landing-i18n\/'/u,
+        );
+      }
     }
   });
 });
@@ -661,12 +668,7 @@ describe('the document pages, translate and the sitemap', () => {
   });
 });
 
-const DESIGN_PREVIEWS = readdirSync(resolve(ROOT, 'public/designsystem/preview'))
-  .filter((name) => name.endsWith('.html'))
-  .sort()
-  .map((name) => `public/designsystem/preview/${name}`);
-
-describe('the blog, history, design system, UI kit, events and 404 pages', () => {
+describe('the blog, history, design system, events and 404 pages', () => {
   const EDITORIAL = 'public/editorial-base.css';
   const PAGES: readonly PublicFontPage[] = [
     {
@@ -690,21 +692,6 @@ describe('the blog, history, design system, UI kit, events and 404 pages', () =>
       sheets: [TOKENS, EDITORIAL, 'public/editorial-design.css'],
       htmlLangs: ['en'],
     },
-    ...DESIGN_PREVIEWS.map((html) => ({
-      html,
-      dist: html.replace(/^public\//u, ''),
-      rest: 'body' as const,
-      sheets: [TOKENS],
-      htmlLangs: ['en'],
-    })),
-    {
-      // Served in development only; the production build leaves it out.
-      html: 'browser/ui-kit/static/app/index.html',
-      dist: null,
-      rest: 'body',
-      sheets: [TOKENS, 'browser/ui-kit/static/app/app.css'],
-      htmlLangs: ['en'],
-    },
     {
       // PRO sign-in: its deferred scripts wait for every stylesheet the
       // parser added, so it links no rest.css.
@@ -723,10 +710,6 @@ describe('the blog, history, design system, UI kit, events and 404 pages', () =>
     },
   ];
   const SOURCES = PAGES.map(({ html }) => html);
-
-  it('covers every design-system preview', () => {
-    expect(DESIGN_PREVIEWS).toHaveLength(21);
-  });
 
   it.each(SOURCES)('%s is registered and links the shared font sheets', (source) => {
     const expected = PAGES.find(({ html }) => html === source);
@@ -866,7 +849,6 @@ describe('every page source and built page is a registered public page or a reco
         '.workshop/stray/stray.html',
         'public/blog/index.html',
         '.workshop/landing/landing.html',
-        'browser/ui-kit/static/app/index.html',
         'index.html',
         'public/account-complete.html',
         'public/screensaver.html',
@@ -877,9 +859,8 @@ describe('every page source and built page is a registered public page or a reco
   it('finds every page source of the repository registered or recorded', async () => {
     const sources = await listPageSources(resolve('.'));
     expect(sources).toContain('index.html');
-    expect(sources).toContain('public/designsystem/preview/_shell.html');
+    expect(sources).toContain('public/designsystem/index.html');
     expect(sources).toContain('.workshop/translate/translate.html');
-    expect(sources).toContain('browser/ui-kit/static/app/index.html');
     expect(unlistedPageSources(sources)).toEqual([]);
   });
 
@@ -893,7 +874,7 @@ describe('every page source and built page is a registered public page or a reco
         'ko/stray.html',
         ...copies,
         'blog/index.html',
-        'designsystem/preview/type-scale.html',
+        'designsystem/index.html',
         'account-complete.html',
         'screensaver.html',
         '404.html',

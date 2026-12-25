@@ -1,9 +1,8 @@
 /**
  * The font contract of every page outside the app (the public pages): About
  * and its sibling pages, the blog and its articles, history, the design
- * system with its previews and UI kit, events, admin and 404. They draw text
- * with the app's faces (Inter, MUSIXQUARE Hangul and Noto) and the app's
- * stacks, and load them one way:
+ * system, events, admin and 404. They draw text with the app's faces (Inter,
+ * MUSIXQUARE Hangul and Noto) and the app's stacks, and load them one way:
  * - in the head, before the page's own stylesheets and <style> elements:
  *   /web-fonts/first.css (the faces of Inter, MUSIXQUARE Hangul and Noto Sans
  *   KR) and /web-fonts/stacks.css (the app's stack properties,
@@ -280,6 +279,10 @@ export const PUBLIC_KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> 
   ':lang(ko) .lp-chat-bubble:not(.lp-chat-bubble--yt)':
     "About's translated chat bubbles: Korean tracking 0 (the YouTube bubble's Latin title keeps its own)",
   ':lang(ko) .lp-room-count__copy': "About's translated room count line: keep-all",
+  ':lang(ko) .lp-lead': "About's translated intro paragraphs: keep-all",
+  ':lang(ko) .lp-caveat': "About's translated small notes: keep-all",
+  ':lang(ko) .lp-specs dd': "About's translated table values: keep-all",
+  '.status-note__message:lang(ko)': "the operator's Korean notice on the status page: keep-all",
   ':lang(ko) .policy-doc p': 'translated document paragraphs: keep-all',
   ':lang(ko) .policy-doc dd': 'translated document definitions: keep-all',
   ':lang(ko) .policy-hero h1': 'translated document titles: keep-all',
@@ -308,31 +311,6 @@ export interface PublicFontPage {
 const TOKENS = 'public/designsystem/colors_and_type.css';
 const DOCUMENT = 'public/legal-pages.css';
 const EDITORIAL = 'public/editorial-base.css';
-
-/** The design system's component previews, public/designsystem/preview/. */
-const DESIGN_PREVIEWS = [
-  '_shell',
-  'buttons-icon',
-  'buttons-primary',
-  'channel-grid',
-  'colors-dark',
-  'colors-light',
-  'colors-text',
-  'glass',
-  'iconography',
-  'invite-code',
-  'logo',
-  'motion',
-  'nav-pill',
-  'playlist',
-  'radii',
-  'section-group',
-  'spacing',
-  'toast-dialog',
-  'type-family',
-  'type-scale',
-  'type-weights',
-] as const;
 
 /**
  * Every page outside the app that has switched to the shared sheets, by its
@@ -405,21 +383,6 @@ export const PUBLIC_FONT_PAGES: readonly PublicFontPage[] = [
     dist: 'designsystem/index.html',
     rest: 'body',
     sheets: [TOKENS, EDITORIAL, 'public/editorial-design.css'],
-    htmlLangs: ['en'],
-  },
-  ...DESIGN_PREVIEWS.map((name) => ({
-    html: `public/designsystem/preview/${name}.html`,
-    dist: `designsystem/preview/${name}.html`,
-    rest: 'body' as const,
-    sheets: [TOKENS],
-    htmlLangs: ['en'],
-  })),
-  {
-    // The UI kit is served in development only (scripts/ui-kit-asset.ts).
-    html: 'browser/ui-kit/static/app/index.html',
-    dist: null,
-    rest: 'body',
-    sheets: [TOKENS, 'browser/ui-kit/static/app/app.css'],
     htmlLangs: ['en'],
   },
   {
@@ -524,8 +487,8 @@ export const PUBLIC_FONT_PAGE_EXCLUSIONS: readonly PublicFontPageExclusion[] = [
 
 /**
  * Every page source of the repository, repository-relative: the app
- * document, the HTML under public/ and browser/ui-kit/, and each workshop
- * page (.workshop/<page>/*.html).
+ * document, the HTML under public/, and each workshop page
+ * (.workshop/<page>/*.html).
  */
 export async function listPageSources(repoRoot: string): Promise<string[]> {
   const sources = ['index.html'];
@@ -540,7 +503,6 @@ export async function listPageSources(repoRoot: string): Promise<string[]> {
     }
   };
   await walk('public', Number.POSITIVE_INFINITY);
-  await walk('browser/ui-kit', Number.POSITIVE_INFINITY);
   for (const entry of await readdir(path.join(repoRoot, '.workshop'), { withFileTypes: true })) {
     if (entry.isDirectory()) await walk(`.workshop/${entry.name}`, 0);
   }

@@ -27,7 +27,13 @@
   cursor: pointer;
 }
 
-.static-lang-trigger:hover,
+:where(html[data-hover-pointer]) .static-lang-trigger:hover {
+  border-color: rgba(59, 130, 246, 0.58);
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--text-main, #fff);
+}
+
+.static-lang-trigger:active,
 .static-lang-picker.is-open .static-lang-trigger {
   border-color: rgba(59, 130, 246, 0.58);
   background: rgba(59, 130, 246, 0.12);
@@ -51,7 +57,7 @@
 .static-lang-trigger__chevron {
   width: 7px;
   height: 7px;
-  border-inline-end: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
   opacity: 0.7;
@@ -134,11 +140,20 @@ html[dir='rtl'] .static-lang-menu {
   cursor: pointer;
 }
 
-.static-lang-option:hover,
+:where(html[data-hover-pointer]) .static-lang-option:hover {
+  background: rgba(59, 130, 246, 0.14);
+  outline: none;
+}
+
 .static-lang-option:focus-visible,
 .static-lang-option.is-active {
   background: rgba(59, 130, 246, 0.14);
-  outline: none;
+}
+
+/* Inside the row: the menu clips what sticks out of it. */
+.static-lang-option:focus-visible {
+  outline: 2px solid var(--primary, #3b82f6);
+  outline-offset: -2px;
 }
 
 .static-lang-option.is-active {
@@ -153,8 +168,15 @@ html[dir='rtl'] .static-lang-menu {
   white-space: nowrap;
 }
 
+/* Each name keeps its own writing direction, so its side is set by the menu's:
+   `start` would send every name of the other direction to the far edge. */
 .static-lang-option__native {
   font-weight: 700;
+  text-align: left;
+}
+
+html[dir='rtl'] .static-lang-option__native {
+  text-align: right;
 }
 
 /* Each native name takes the stack of its own language, as the app's

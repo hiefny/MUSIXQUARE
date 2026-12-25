@@ -24,6 +24,7 @@ import {
 } from '../../../scripts/fonts/font-files.mts';
 import { APP_FONT_SHEETS } from '../../i18n/app-font-contract.ts';
 import { CJK_FACE_METRICS, HANGUL_LINE_BOX, INTER_FACE_METRICS } from '../../i18n/font-metrics.ts';
+import { createLabelWidthHarness } from '../../i18n/__tests__/helpers/label-width-harness.ts';
 
 const read = (path: string): string => readFileSync(resolve(path), 'utf8');
 const normalize = (value: string): string => value.replace(/\s+/gu, ' ').trim();
@@ -295,6 +296,44 @@ describe('the Typography section numbers', () => {
     expect(text(leading.querySelector('.typo-note'))).toContain(
       `the phone track title is ${px(size(track.get('font-size')))} on a ${px(size(track.get('line-height')))} line, and on desktop the tab, chat and track titles are ${px(desktopSize)} on a ${px(desktopSize * Number(desktop.get('line-height')))} line`,
     );
+  });
+
+  it('fits the script and tracking samples in a 320px screen', async () => {
+    // The page clips what runs past its right edge, so nobody can scroll to it.
+    const narrow = new Map<string, Map<string, string>>();
+    postcss.parse(read(SECTION_SHEET)).walkAtRules('media', (media) => {
+      if (media.params !== '(max-width: 359px)') return;
+      media.walkRules((rule) => {
+        const found = new Map<string, string>();
+        rule.walkDecls(({ prop, value }) => void found.set(prop, value));
+        narrow.set(normalize(rule.selector).replace('#typography ', ''), found);
+      });
+    });
+    const room = 320 - 2 * 24;
+    const harness = createLabelWidthHarness({ repoRoot: resolve('.') });
+    const width = async (sample: string, htmlLang: string, fontSize: number, weight: number) =>
+      (await harness.measure(sample, { htmlLang, fontSize, weight })).width;
+
+    const runSize = Number.parseFloat(narrow.get('.typo-runs')?.get('font-size') ?? '56');
+    for (const run of block('Scripts').querySelectorAll('.typo-run')) {
+      const sample = run.querySelector('.typo-run-text');
+      const face = text(run.querySelector('.typo-run-face')).toUpperCase();
+      const used =
+        (await width(text(sample), sample?.getAttribute('lang') ?? 'en', runSize, 700)) +
+        16 +
+        (await width(face, 'en', 10, 700)) +
+        10 * 0.12 * face.length;
+      expect(used, face).toBeLessThanOrEqual(room);
+    }
+
+    // Both notes go below the two words, which stay stacked: the guide and
+    // the blue mark run from the first word onto the second.
+    const optical = narrow.get('.typo-optical');
+    expect(optical?.get('grid-template-columns')).toBe('max-content');
+    expect(narrow.get('.typo-optical .typo-track-lab')?.get('order')).toBe('1');
+    for (const note of block('Tracking').querySelectorAll('.typo-optical .typo-track-lab')) {
+      expect(await width(text(note), 'en', 12, 400), text(note)).toBeLessThanOrEqual(room);
+    }
   });
 
   it("names the weights by the app's weight roles", () => {

@@ -217,7 +217,7 @@ a:focus-visible {
   overflow: hidden;
   color: var(--text-sub);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
   word-break: keep-all;
@@ -674,7 +674,7 @@ html[data-theme='light'] .google-button {
 
 .nickname-input {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 400;
 }
 
 /* At rest the nickname line is a hint that stays, not a message, so it reads

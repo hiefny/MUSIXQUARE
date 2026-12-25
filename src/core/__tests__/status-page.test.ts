@@ -275,6 +275,45 @@ describe('the /status page runtime', () => {
     });
   });
 
+  it('does not say that every check passed while the newest check of a service failed', async () => {
+    const body = await fixture('ok');
+    const [website, rooms] = body.components as { recent: { slots: string } }[];
+    website!.recent.slots = `${'o'.repeat(95)}p`;
+    const { document } = await openStatusPage(() => answer(body));
+    expect(overall(document)).toEqual({ state: 'ok', text: 'No ongoing problems' });
+    expect(rowWords(document).website).toBe('Normal');
+    expect(summary(document, 'website')).toBe('Last 24 hours: 1 failed check');
+
+    // A missed check after the failure does not hide it; a later pass does.
+    website!.recent.slots = `${'o'.repeat(94)}pn`;
+    rooms!.recent.slots = `${'o'.repeat(94)}po`;
+    const missed = await openStatusPage(() => answer(body));
+    expect(overall(missed.document).text).toBe('No ongoing problems');
+    website!.recent.slots = 'o'.repeat(96);
+    const passed = await openStatusPage(() => answer(body));
+    expect(overall(passed.document).text).toBe('All checks passed');
+  });
+
+  it('says a problem as old as the kept results began earlier than they reach', async () => {
+    const body = await fixture('problem');
+    const pro = (body.components as { id: string; problemSince: string }[]).find(
+      (entry) => entry.id === 'pro',
+    )!;
+    const generatedMs = Date.parse(body.generatedAt as string);
+    const startedAgo = (minutes: number): void => {
+      pro.problemSince = new Date(generatedMs - minutes * MINUTE_MS).toISOString();
+    };
+    startedAgo(47 * 60 + 50);
+    const old = await openStatusPage(() => answer(body));
+    expect(meta(old.document)).toBe('Started more than 2 days ago, checked 7 minutes ago');
+    // Its own row's time is not the start, so no exact time claims to be.
+    expect(old.document.querySelectorAll('[data-slot="meta"] time')).toHaveLength(1);
+
+    startedAgo(40 * 60);
+    const recent = await openStatusPage(() => answer(body));
+    expect(meta(recent.document)).toBe('Started 1 day ago, checked 7 minutes ago');
+  });
+
   it("keeps the server's overall problem even when no row shows one", async () => {
     const { document } = await openWithFixture('server-problem');
     expect(overall(document)).toEqual({ state: 'problem', text: 'Some services have a problem' });

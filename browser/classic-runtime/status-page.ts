@@ -57,6 +57,8 @@
   // Page-local cadences. The monitors' own timing lives on the server.
   const STATUS_REFRESH_MS = 60_000;
   const STATUS_FETCH_TIMEOUT_MS = 15_000;
+  // How long the ledger keeps a result (cloudflare/status-contract.ts).
+  const STATUS_RESULT_RETENTION_MS = 172_800_000;
   // Cells under each service: the newest SHOWN_SLOTS checks, one per slot of
   // the payload's check interval (96 at 15 minutes is the last 24 hours).
   const SHOWN_SLOTS = 96;
@@ -132,6 +134,18 @@
     if (minutes < 60) return plural(minutes, 'minute');
     if (minutes < 1440) return plural(Math.floor(minutes / 60), 'hour');
     return plural(Math.floor(minutes / 1440), 'day');
+  }
+
+  /**
+   * "Started 21 minutes ago". A start about as old as the ledger is only its
+   * oldest row (or the one after a missed check): the problem began earlier,
+   * at a time nobody kept, so that line names no exact time.
+   */
+  function startedParts(iso: string, elapsedMs: number, slotMs: number): LinePart[] {
+    if (elapsedMs >= STATUS_RESULT_RETENTION_MS - 2 * slotMs) {
+      return [`Started more than ${duration(STATUS_RESULT_RETENTION_MS)} ago`];
+    }
+    return ['Started ', timeNode(iso, ago(elapsedMs))];
   }
 
   function ago(elapsedMs: number): string {
@@ -436,7 +450,7 @@
           .filter((entry) => states.get(entry.id) === 'problem')
           .map((entry) => entry.problemSince),
       );
-      const parts: LinePart[] = started ? ['Started ', timeNode(started, ago(since(started)))] : [];
+      const parts = started ? startedParts(started, since(started), payload.slotMs) : [];
       if (checked) {
         parts.push(parts.length > 0 ? ', checked ' : 'Checked ');
         parts.push(timeNode(checked, ago(since(checked))));
@@ -463,7 +477,11 @@
         setLine(metaLine!, oldest && gap ? ['Not checked for ', timeNode(oldest, gap)] : null);
       }
     } else {
-      setOverall('ok', 'All checks passed');
+      // One failed check is not a problem yet, but it did not pass either.
+      const newestFailed = payload.components.some((entry) =>
+        /p[mn]*$/u.test(entry.recent?.slots ?? ''),
+      );
+      setOverall('ok', newestFailed ? 'No ongoing problems' : 'All checks passed');
       setLine(metaLine!, checkedParts('Checked '));
     }
 

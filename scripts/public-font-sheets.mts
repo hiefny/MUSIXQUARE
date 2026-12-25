@@ -83,9 +83,7 @@ export function publicFontSheetSource(repoRoot: string, group: PublicFontSheetGr
 
 /**
  * Emits dist/web-fonts/first.css and rest.css for every page outside the
- * app. vite.config.ts registers it after About's font binding, whose raw
- * locale sheet copies share a name stem with the app's script sheets until
- * that binding removes them.
+ * app, joined from the sheets the build has already made for the app.
  */
 export const publicFontSheets = (): Plugin => ({
   name: 'public-font-sheets',

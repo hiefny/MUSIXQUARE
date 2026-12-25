@@ -64,9 +64,9 @@
  *   --font-sans in each of its languages, and it tells Korean and English
  *   apart only in the recorded copy rules, never by tracking; the sheets of
  *   the pages the App Worker renders (PUBLIC_WORKER_FONT_PAGES) are held to
- *   the same rules; every page source (the app document, public/, the
- *   workshop pages and the UI kit) is a switched page or a recorded
- *   exception (PUBLIC_FONT_PAGE_EXCLUSIONS, each with its reason) that
+ *   the same rules; every page source (the app document, public/ and the
+ *   workshop pages) is a switched page or a recorded exception
+ *   (PUBLIC_FONT_PAGE_EXCLUSIONS, each with its reason) that
  *   links none of the shared sheets, and the sheet of the exception whose
  *   script adds them (the sign-in completion page) is held to the same
  *   sheet rules and stacks;

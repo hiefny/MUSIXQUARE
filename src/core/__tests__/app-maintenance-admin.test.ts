@@ -731,6 +731,7 @@ describe('app maintenance administration', () => {
       ['/status', '/status.html'],
       ['/status-page.js', '/status-page.js'],
       ['/legal-pages.css', '/legal-pages.css'],
+      ['/hover-pointer.js', '/hover-pointer.js'],
       ['/analytics-bootstrap.js', '/analytics-bootstrap.js'],
       ['/og-status.png', '/og-status.png'],
     ] as const) {

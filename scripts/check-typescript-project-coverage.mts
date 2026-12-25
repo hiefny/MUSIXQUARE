@@ -52,7 +52,6 @@ export const DEFAULT_TSC_PROJECT_PATHS = Object.freeze([
   'tsconfig.auxiliary-browser.json',
   'tsconfig.auxiliary-browser-remote.json',
   'tsconfig.service-worker.json',
-  'tsconfig.ui-kit.json',
   'tsconfig.node-scripts.json',
   'tsconfig.workshop-landing.json',
   'tsconfig.tooling.json',

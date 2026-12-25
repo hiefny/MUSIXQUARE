@@ -495,7 +495,7 @@ describe('onboarding diagnostics overlay', () => {
     expect(document.activeElement).toBe(closeButton);
 
     expect(() => copyButton.click()).not.toThrow();
-    expect(status.textContent).toContain('Copy unavailable');
+    await vi.waitFor(() => expect(status.textContent).toContain('Copy unavailable'));
 
     const writeText = vi.fn(() => Promise.resolve());
     defineNavigatorValue('clipboard', { writeText });

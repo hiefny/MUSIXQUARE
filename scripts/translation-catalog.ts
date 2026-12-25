@@ -341,7 +341,7 @@ export async function loadAppLocaleRecoveryData(repoRoot: string): Promise<
   const english = await readAppDictionary(repoRoot, 'en');
   const modules = new Map();
   for (const { code } of languages) {
-    if (code === 'en' || code === 'ko') continue;
+    if (code === 'en') continue;
     const dictionary = await readAppDictionary(repoRoot, code, english);
     assertKeys(dictionary, Object.keys(english), `recovery:${code}`);
     const pluralMessages = await readPluralMessages(repoRoot, code);

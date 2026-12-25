@@ -1764,8 +1764,8 @@ describe('PRO room media-source capabilities', () => {
 
     const previousLanguage = getResolvedLanguage();
     try {
-      await setLanguageMode('ko');
-      bus.emit('i18n:changed', 'ko');
+      setLanguageMode('ko');
+      await vi.dynamicImportSettled();
       for (const button of buttons) {
         expect(button.title).toBe(roomCapabilityFeedbackTip('queue.mutate'));
         expect(button.title).toBe('미디어 관리 권한 필요');

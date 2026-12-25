@@ -10,14 +10,15 @@ const XHTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 
 const ENGLISH_ONLY_PAGES = [
   { path: '/blog', lastmod: '2026-07-18', changefreq: 'weekly', priority: '0.8' },
-  { path: '/history', lastmod: '2026-08-23', changefreq: 'monthly', priority: '0.8' },
+  { path: '/history', lastmod: '2026-09-03', changefreq: 'monthly', priority: '0.8' },
   { path: '/privacy', lastmod: '2026-12-26', changefreq: 'yearly', priority: '0.6' },
   { path: '/terms', lastmod: '2026-12-26', changefreq: 'yearly', priority: '0.6' },
   { path: '/faq', lastmod: '2026-12-26', changefreq: 'monthly', priority: '0.7' },
   { path: '/developers', lastmod: '2026-12-22', changefreq: 'monthly', priority: '0.7' },
-  { path: '/designsystem', lastmod: '2026-08-31', changefreq: 'monthly', priority: '0.5' },
+  { path: '/designsystem', lastmod: '2026-12-23', changefreq: 'monthly', priority: '0.5' },
   { path: '/translate', lastmod: '2026-09-08', changefreq: 'monthly', priority: '0.5' },
-  { path: '/sitemap', lastmod: '2026-09-11', changefreq: 'monthly', priority: '0.5' },
+  { path: '/sitemap', lastmod: '2026-11-27', changefreq: 'monthly', priority: '0.5' },
+  { path: '/status', lastmod: '2026-11-27', changefreq: 'monthly', priority: '0.5' },
 ] as const;
 
 function absoluteUrl(path: string): string {
@@ -82,7 +83,7 @@ describe('localized sitemap', () => {
 
     for (const url of localizedUrls) {
       const entry = findEntry(entries, url);
-      expect(entry.querySelector('lastmod')?.textContent?.trim(), url).toBe('2026-09-01');
+      expect(entry.querySelector('lastmod')?.textContent?.trim(), url).toBe('2026-10-14');
     }
   });
 
@@ -113,6 +114,18 @@ describe('localized sitemap', () => {
       }
     },
   );
+
+  it('lists every page the visible sitemap leads to', async () => {
+    const listed = urlEntries(await readSitemap()).map(entryLocation);
+    const visible = new JSDOM(await readFile('.workshop/sitemap/sitemap.html', 'utf8')).window
+      .document;
+    const pages = Array.from(
+      visible.querySelectorAll<HTMLAnchorElement>('.page-list a[href^="/"]'),
+      (link) => absoluteUrl(link.getAttribute('href') ?? ''),
+    );
+    expect(pages.length).toBeGreaterThan(5);
+    expect(pages.filter((url) => !listed.includes(url))).toEqual([]);
+  });
 
   it('preserves the existing English-only pages and their metadata', async () => {
     const entries = urlEntries(await readSitemap());

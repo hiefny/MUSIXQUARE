@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { JSDOM } from 'jsdom';
+import ts from 'typescript';
 
 import {
   BOOT_PREFLIGHT_SCRIPT_ATTRIBUTE,
@@ -30,13 +31,6 @@ const APP_ATTRIBUTE_BINDINGS = [
   ['alt', 'data-i18n-alt'],
   ['data-placeholder', 'data-i18n-data-placeholder'],
 ] as const;
-
-interface AboutMetadata {
-  readonly description: string;
-  readonly ogDescription: string;
-  readonly ogImageAlt: string;
-  readonly twitterDescription: string;
-}
 
 function requireTranslation(dictionary: TranslationDictionary, key: string): string {
   const value = dictionary[key];
@@ -166,6 +160,104 @@ function placeAboutRestFontSheet(document: Document, code: LanguageCode): void {
   if (restFontSheetInHead(code)) stacks.after(rest);
 }
 
+/** The address of one language's About dictionary, which the page scripts ask for too. */
+export function landingDictionaryPath(code: LanguageCode): string {
+  return `/landing-i18n/${code}.js`;
+}
+
+/**
+ * A localized copy already shows its own language, so its first section needs
+ * no wait and only its own dictionary. The English copy also serves /about,
+ * which follows the visitor: it stays hidden until its script knows the
+ * language (browser/classic-runtime/landing-i18n.ts).
+ */
+function placeAboutDictionary(document: Document, code: LanguageCode): void {
+  const firstSection = document.querySelector('[data-animate]');
+  const runtime = document.querySelector('script[src="/landing-i18n.js"]');
+  if (!firstSection || !runtime) throw new Error('About must keep its first section and copy');
+  firstSection.classList.toggle('is-visible', code !== 'en');
+  if (code === 'en') {
+    document.documentElement.setAttribute('data-landing-split', '');
+    return;
+  }
+  const dictionary = document.createElement('script');
+  dictionary.setAttribute('src', landingDictionaryPath(code));
+  runtime.before(dictionary, '\n    ');
+}
+
+/**
+ * Splits the compiled About copy (all languages in one source, which the
+ * translation tools read) into the script with English alone and one file per
+ * other language.
+ */
+export function splitLandingDictionaries(landingI18nJavaScript: string): {
+  readonly runtime: string;
+  readonly dictionaries: ReadonlyMap<LanguageCode, string>;
+} {
+  const source = ts.createSourceFile(
+    'landing-i18n.js',
+    landingI18nJavaScript,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.JS,
+  );
+  const dictionaries = new Map<LanguageCode, string>();
+  const removed: { start: number; end: number }[] = [];
+  const take = (code: string, value: ts.Expression, node: ts.Node): void => {
+    // Written after the ES2018 compile step, so no newer syntax such as ??= here.
+    dictionaries.set(
+      code as LanguageCode,
+      `(window.__landingDictionaries = window.__landingDictionaries || {})[${JSON.stringify(code)}] = ${value.getText(source)};\n`,
+    );
+    removed.push({ start: node.getStart(source), end: node.end });
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isExpressionStatement(node) && ts.isCallExpression(node.expression)) {
+      const { expression, arguments: args } = node.expression;
+      const [code, value] = args;
+      if (
+        ts.isIdentifier(expression) &&
+        expression.text === 'addLang' &&
+        code &&
+        value &&
+        ts.isStringLiteral(code)
+      ) {
+        take(code.text, value, node);
+        return;
+      }
+    }
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.name.getText(source) === 'baseDictionaries' &&
+      node.initializer &&
+      ts.isObjectLiteralExpression(node.initializer)
+    ) {
+      for (const property of node.initializer.properties) {
+        if (!ts.isPropertyAssignment(property)) continue;
+        const code = ts.isStringLiteral(property.name)
+          ? property.name.text
+          : property.name.getText();
+        if (code !== 'en') take(code, property.initializer, property);
+      }
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+
+  const expected = LANGUAGE_OPTIONS.map(({ code }) => code).filter((code) => code !== 'en');
+  const missing = expected.filter((code) => !dictionaries.has(code));
+  if (missing.length > 0 || dictionaries.size !== expected.length) {
+    throw new Error(`landing-i18n.js does not hold every About language: ${missing.join(', ')}`);
+  }
+
+  let runtime = landingI18nJavaScript;
+  for (const { start, end } of removed.sort((left, right) => right.start - left.start)) {
+    runtime = runtime.slice(0, start) + runtime.slice(end);
+  }
+  return { runtime, dictionaries };
+}
+
 function removeNonLicenseComments(document: Document): void {
   const comments: Comment[] = [];
   const walker = document.createTreeWalker(document, 128 /* NodeFilter.SHOW_COMMENT */);
@@ -193,11 +285,7 @@ function removeWhitespaceOnlyTextNodes(root: Node): void {
   for (const node of whitespaceNodes) node.remove();
 }
 
-export function localizeAppDocument(
-  document: Document,
-  code: LanguageCode,
-  aboutMetadata: AboutMetadata,
-): void {
+export function localizeAppDocument(document: Document, code: LanguageCode): void {
   const option = LANGUAGE_OPTIONS.find((candidate) => candidate.code === code);
   if (!option) throw new Error(`Unsupported app locale: ${code}`);
 
@@ -216,7 +304,6 @@ export function localizeAppDocument(
   meta(document, 'meta[property="og:title"]').content = title;
   meta(document, 'meta[property="og:description"]').content = description;
   meta(document, 'meta[property="og:url"]').content = pageUrl;
-  meta(document, 'meta[property="og:image:alt"]').content = aboutMetadata.ogImageAlt;
   meta(document, 'meta[name="twitter:title"]').content = title;
   meta(document, 'meta[name="twitter:description"]').content = description;
   canonical(document).href = pageUrl;
@@ -228,7 +315,7 @@ export function localizeAppDocument(
   replaceWebsiteSchema(document, code === 'en');
 }
 
-export function localizeAboutDocument(document: Document, code: LanguageCode): AboutMetadata {
+export function localizeAboutDocument(document: Document, code: LanguageCode): void {
   const option = LANGUAGE_OPTIONS.find((candidate) => candidate.code === code);
   if (!option) throw new Error(`Unsupported About locale: ${code}`);
 
@@ -252,39 +339,29 @@ export function localizeAboutDocument(document: Document, code: LanguageCode): A
   }
   preserveAboutLocaleAcrossEditorialPages(document, code);
   placeAboutRestFontSheet(document, code);
-
-  return {
-    description: meta(document, 'meta[name="description"]').content,
-    ogDescription: meta(document, 'meta[property="og:description"]').content,
-    ogImageAlt: meta(document, 'meta[property="og:image:alt"]').content,
-    twitterDescription: meta(document, 'meta[name="twitter:description"]').content,
-  };
+  placeAboutDictionary(document, code);
 }
 
 export function renderLocalizedAbout(
   aboutHtml: string,
   landingI18nJavaScript: string,
   code: LanguageCode,
-): { readonly html: string; readonly metadata: AboutMetadata } {
+): { readonly html: string } {
   const dom = new JSDOM(aboutHtml, {
     runScripts: 'outside-only',
     url: `${SITE_ORIGIN}${localizedAboutPath(code)}`,
   });
   dom.window.__landingLang = code;
   dom.window.eval(landingI18nJavaScript);
-  const metadata = localizeAboutDocument(dom.window.document, code);
+  localizeAboutDocument(dom.window.document, code);
   const html = dom.serialize();
   dom.window.close();
-  return { html, metadata };
+  return { html };
 }
 
-export function renderLocalizedApp(
-  appHtml: string,
-  code: LanguageCode,
-  aboutMetadata: AboutMetadata,
-): string {
+export function renderLocalizedApp(appHtml: string, code: LanguageCode): string {
   const dom = new JSDOM(appHtml, { url: `${SITE_ORIGIN}${localizedAppPath(code)}` });
-  localizeAppDocument(dom.window.document, code, aboutMetadata);
+  localizeAppDocument(dom.window.document, code);
   // Production comments and source indentation are not user-visible and add
   // several compressed KiB to every localized app shell. Keep the authored-
   // license marker while the source remains fully documented and formatted.

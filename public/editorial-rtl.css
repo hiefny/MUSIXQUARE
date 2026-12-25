@@ -27,10 +27,29 @@ html[dir='rtl'] .lp-sync__label {
   text-align: start;
 }
 
+/* Mine stays on the right and others on the left, as in the app's chat, so the
+ * bubbles' tails point outwards. The words inside keep reading RTL; the YouTube
+ * card's title is Latin. */
+html[dir='rtl'] .lp-chat {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+html[dir='rtl']
+  :is(
+    .lp-chat-bubble:not(.lp-chat-bubble--yt),
+    .lp-chat-group--mine .lp-chat-sender,
+    .lp-chat-sender--whisper,
+    .lp-chat-sender > span
+  ) {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
 html[dir='rtl'] .lp-btn__arrow--right {
   transform: scaleX(-1);
 }
 
-html[dir='rtl'] .lp-btn:hover .lp-btn__arrow--right {
+:where(html[data-hover-pointer])[dir='rtl'] .lp-btn:hover .lp-btn__arrow--right {
   transform: translateX(-2px) scaleX(-1);
 }

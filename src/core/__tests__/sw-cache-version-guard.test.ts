@@ -233,8 +233,6 @@ describe('service-worker CACHE_VERSION guard', () => {
     ['browser/auxiliary-runtime/promo-next.ts', 'export const runtime = true;\n'],
     ['browser/auxiliary-runtime/promo-next/entry.ts', 'export const runtime = true;\n'],
     ['scripts/classic-runtime-assets.ts', 'export const target = "wordmark-anim.js";\n'],
-    ['browser/ui-kit/app/entry.tsx', 'document.body.dataset.kit = "ready";\n'],
-    ['scripts/ui-kit-asset.ts', 'export const target = "app.js";\n'],
     ['scripts/materialize-localized-html.mts', 'export const output = "localized.html";\n'],
     ['scripts/localized-html-lib.mts', 'export const title = "changed";\n'],
     ['scripts/locale-seo-metadata.mts', 'export const locale = "changed";\n'],
@@ -246,7 +244,6 @@ describe('service-worker CACHE_VERSION guard', () => {
     ['fonts/noto/noto-sans-devanagari/devanagari.woff2', 'updated locale font bytes'],
     ['fonts/inter/inter-latin.woff2', 'updated app font bytes'],
     ['fonts/app/inter/inter-latin.woff2', 'updated baked app font bytes'],
-    ['tsconfig.ui-kit.json', '{"compilerOptions":{"strict":true}}\n'],
   ])('tracks the browser build input %s as a PWA runtime change', (filePath, source) => {
     const repository = createRepository();
     write(repository, filePath, source);

@@ -1,11 +1,18 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { getLanguageMode, setLanguageMode, t } from '../../i18n/index.ts';
 import { showDialog, closeDialog } from '../dialog.ts';
 
 let language: ReturnType<typeof getLanguageMode>;
+// Korean is a lazy dictionary; once loaded, switching to it is synchronous.
+beforeAll(async () => {
+  setLanguageMode('ko');
+  await vi.dynamicImportSettled();
+  setLanguageMode('en');
+});
+
 beforeEach(() => {
   closeDialog();
   clearAllManagedTimers();

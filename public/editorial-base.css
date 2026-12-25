@@ -33,6 +33,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -62,6 +63,19 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+/* The phone's own tap colour is off above, so a pressed link dims instead.
+   The buttons have a pressed look of their own. */
+:where(a:not(.lp-btn, .lp-try):active) {
+  opacity: 0.7;
+}
+
+/* One focus ring that shows on the dark page and beside the white buttons and
+   the white tab. A component's own ring wins. */
+:where(a:focus-visible, button:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 svg {
@@ -139,8 +153,16 @@ svg {
     transform 1s cubic-bezier(0.08, 0.82, 0.17, 1);
 }
 
-.lp-logo:hover {
+:where(html[data-hover-pointer]) .lp-logo:hover {
   opacity: 0.7;
+}
+
+/* The logo fills the header, which clips a ring outside it: the ring goes
+   inside, and the padding keeps it off the letters without moving them. */
+.lp-logo:focus-visible {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  outline-offset: -2px;
 }
 
 .lp-logo svg,
@@ -162,6 +184,15 @@ svg {
   background: currentColor;
   mask: url('/designsystem/assets/logo-wordmark.svg') center / contain no-repeat;
   -webkit-mask: url('/designsystem/assets/logo-wordmark.svg') center / contain no-repeat;
+}
+
+/* A contrast theme paints backgrounds in its page colour, which would hide a
+   wordmark drawn as a masked background. */
+@media (forced-colors: active) {
+  .editorial-wordmark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 .lp-try {
@@ -189,7 +220,7 @@ svg {
   transform: translateY(-150%);
 }
 
-.lp-try:hover {
+:where(html[data-hover-pointer]) .lp-try:hover {
   opacity: 0.86;
 }
 
@@ -254,20 +285,22 @@ svg {
     background var(--dur-fast) var(--ease-out);
 }
 
-.editorial-site-tab[href='/about'] {
+/* The same bar on every page. The pages' scripts add the language to these
+   addresses (/ko/about, /blog?lang=ko), so no rule names a whole address. */
+.editorial-site-tab[href$='/about'] {
   width: 72px;
 }
-.editorial-site-tab[href='/blog'] {
+.editorial-site-tab[href^='/blog'] {
   width: 68px;
 }
-.editorial-site-tab[href='/history'] {
+.editorial-site-tab[href^='/history'] {
   width: 80px;
 }
-.editorial-site-tab[href='/designsystem'] {
+.editorial-site-tab[href^='/designsystem'] {
   width: 78px;
 }
 
-.editorial-site-tab:hover {
+:where(html[data-hover-pointer]) .editorial-site-tab:hover {
   color: var(--text-main);
   background: rgba(255, 255, 255, 0.055);
 }
@@ -324,7 +357,8 @@ svg {
   justify-content: center;
   gap: 8px;
   height: 48px;
-  padding: 0 20px 0 28px;
+  padding-block: 0;
+  padding-inline: 28px 20px;
   border: 1px solid var(--primary);
   border-radius: 100px;
   background: var(--primary);
@@ -341,7 +375,7 @@ svg {
     border-color var(--dur-fast) var(--ease-out);
 }
 
-.lp-btn:hover {
+:where(html[data-hover-pointer]) .lp-btn:hover {
   opacity: 0.86;
 }
 
@@ -355,7 +389,7 @@ svg {
   border-color: var(--surface-3);
 }
 
-.lp-btn--ghost:hover {
+:where(html[data-hover-pointer]) .lp-btn--ghost:hover {
   opacity: 1;
   border-color: var(--text-main);
   background: rgba(255, 255, 255, 0.03);
@@ -369,7 +403,7 @@ svg {
 
 .lp-btn--lg {
   height: 56px;
-  padding: 0 28px 0 36px;
+  padding-inline: 36px 28px;
   font-size: 15px;
 }
 
@@ -378,11 +412,11 @@ svg {
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
-.lp-btn:hover .lp-btn__arrow--down {
+:where(html[data-hover-pointer]) .lp-btn:hover .lp-btn__arrow--down {
   transform: translateY(2px);
 }
 
-.lp-btn:hover .lp-btn__arrow--right {
+:where(html[data-hover-pointer]) .lp-btn:hover .lp-btn__arrow--right {
   transform: translateX(2px);
 }
 
@@ -416,15 +450,6 @@ svg {
 
 .editorial-page .lp-btn-row {
   margin-top: 34px;
-}
-
-.editorial-kicker {
-  display: none;
-}
-
-.hero > .meta,
-.hero > .tag {
-  display: none;
 }
 
 .stats,
@@ -618,7 +643,7 @@ code {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.editorial-page footer a:hover {
+:where(html[data-hover-pointer]) .editorial-page footer a:hover {
   color: var(--text-main);
 }
 
@@ -649,12 +674,12 @@ code {
 }
 
 .lp-footer__contact {
-  color: inherit;
+  color: var(--text-sub);
   text-decoration: none;
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.lp-footer__contact:hover {
+:where(html[data-hover-pointer]) .lp-footer__contact:hover {
   color: var(--text-main);
 }
 
@@ -670,7 +695,7 @@ code {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.lp-footer__nav a:hover {
+:where(html[data-hover-pointer]) .lp-footer__nav a:hover {
   color: var(--text-main);
 }
 
@@ -726,6 +751,9 @@ code {
 
 :lang(ko) .lp-h1,
 :lang(ko) .lp-h2,
+:lang(ko) .lp-lead,
+:lang(ko) .lp-caveat,
+:lang(ko) .lp-specs dd,
 :lang(ko) .policy-doc p,
 :lang(ko) .policy-doc dd {
   word-break: keep-all;
@@ -960,14 +988,14 @@ code {
   .editorial-site-tabs .editorial-site-tab + .editorial-site-tab::after {
     content: '';
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     top: 13px;
     bottom: 13px;
     width: 1px;
     background: rgba(255, 255, 255, 0.1);
   }
 
-  .editorial-site-tabs .editorial-site-tab:hover {
+  :where(html[data-hover-pointer]) .editorial-site-tabs .editorial-site-tab:hover {
     color: var(--text-main);
     background: transparent;
   }

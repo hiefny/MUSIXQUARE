@@ -34,6 +34,19 @@ describe('editorial header call to action', () => {
     });
   });
 
+  it.each(STATIC_EDITORIAL_PAGES)(
+    '%s shows its first section without waiting for a script',
+    (path) => {
+      const document = new DOMParser().parseFromString(
+        readFileSync(resolve(path), 'utf8'),
+        'text/html',
+      );
+      const [first, ...rest] = document.querySelectorAll('[data-animate]');
+      expect(first?.classList.contains('is-visible')).toBe(true);
+      expect(rest.some((section) => section.classList.contains('is-visible'))).toBe(false);
+    },
+  );
+
   it('matches the Soro article header and the English About page', () => {
     const worker = readFileSync(resolve('cloudflare/app-worker.ts'), 'utf8');
     const aboutDictionary = readFileSync(

@@ -547,7 +547,7 @@ describe('getYouTubeInputIntent', () => {
 });
 
 describe('YouTube input i18n state', () => {
-  it('keeps dynamic status text translatable', () => {
+  it('keeps dynamic status text translatable', async () => {
     document.body.innerHTML = `
       <div id="youtube-preview"></div>
       <div id="youtube-preview-status"></div>
@@ -555,6 +555,7 @@ describe('YouTube input i18n state', () => {
       <button id="youtube-play-btn"></button>
     `;
     setLanguageMode('ko');
+    await vi.dynamicImportSettled();
 
     clearYouTubeInputState();
 

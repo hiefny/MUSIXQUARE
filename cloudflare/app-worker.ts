@@ -427,7 +427,6 @@ const SORO_RSS_DEFAULT_URL = 'https://app.trysoro.com/api/rss/a07c133f-e3b9-401e
 const SORO_RSS_BACKUP_KEY = 'soro-rss-latest-good.xml';
 const SORO_RSS_BACKUP_META_KEY = 'soro-rss-latest-good.meta.json';
 const SORO_HIDDEN_SLUGS_KEY = 'soro-hidden-slugs.json';
-const SORO_BLOG_CACHE_VERSION_KEY = 'soro-blog-cache-version.json';
 const ADMIN_ANNOUNCEMENT_KEY = 'admin-announcement.json';
 const ADMIN_ANNOUNCEMENT_HISTORY_KEY = 'admin-announcement-history.json';
 const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
@@ -438,7 +437,13 @@ const ADMIN_ASSET_VERSION = '9.0.881';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
-const SORO_BLOG_HTML_CACHE = 'no-store, max-age=0, must-revalidate';
+const SORO_BLOG_HTML_HEADERS = Object.freeze({
+  'Cache-Control': 'no-store, max-age=0, must-revalidate',
+  'CDN-Cache-Control': 'no-store',
+  'Cloudflare-CDN-Cache-Control': 'no-store',
+  Expires: '0',
+  Pragma: 'no-cache',
+});
 const APP_SHELL_FRESH_CACHE_HEADERS = Object.freeze({
   'Cache-Control': 'no-store, max-age=0, must-revalidate',
   'CDN-Cache-Control': 'no-store',
@@ -11535,12 +11540,10 @@ async function handleAdminArticleVisibility(request: Request, env: AppEnv) {
   const isHidden = body.hidden !== false;
   const status = await writeSoroArticleVisibility(env, slug, isHidden);
   if (status === 'unbound') return json({ error: 'SORO_BACKUP_NOT_CONFIGURED' }, 503);
-  const cacheVersion = await touchSoroBlogCacheVersion(env, 'visibility');
   return json({
     ok: true,
     slug,
     hidden: isHidden,
-    cacheVersion,
   });
 }
 
@@ -11658,6 +11661,7 @@ function isServiceMaintenanceAdminBypass(request: Request, url: URL) {
       pathname === PUBLIC_FONT_SHEET_URLS.stacks ||
       pathname === PUBLIC_FONT_SHEET_URLS.rest ||
       pathname === PUBLIC_HAN_ORDER_SCRIPT_URL ||
+      pathname === '/hover-pointer.js' ||
       // The public status page shows maintenance itself, so the page and its
       // stable assets stay up (its hashed stylesheet never reaches the Worker).
       pathname === '/status' ||
@@ -12787,6 +12791,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.first}">
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.stacks}">
   <link rel="stylesheet" href="/admin.css?v=${ADMIN_ASSET_VERSION}">
+  <script defer src="/hover-pointer.js"></script>
   <script src="/clearable-editors.js?v=${ADMIN_ASSET_VERSION}" defer></script>
   <script src="/admin.js?v=${ADMIN_ASSET_VERSION}" defer></script>
 </head>
@@ -13253,12 +13258,19 @@ async function guardSensitiveRequest(
   return null;
 }
 
+/** Answers a CORS preflight or a wrong method; null lets the handler go on. */
+function corsMethodResponse(request: Request, method: 'GET' | 'POST', headers: HeadersInit) {
+  if (request.method === 'OPTIONS')
+    return withSecurityHeaders(new Response(null, { status: 204, headers }));
+  if (request.method !== method) return json({ error: 'Method not allowed' }, 405, headers);
+  return null;
+}
+
 async function handleSecurityConfig(request: Request, env: AppEnv) {
   const trust = trustedCors(request, 'GET, OPTIONS', env, { allowInferred: true });
   const { headers } = trust;
-  if (request.method === 'OPTIONS')
-    return withSecurityHeaders(new Response(null, { status: 204, headers }));
-  if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405, headers);
+  const methodResponse = corsMethodResponse(request, 'GET', headers);
+  if (methodResponse) return methodResponse;
   if (!trust.isTrusted) return json({ error: 'Forbidden' }, 403, headers);
   if (hasInvalidCapabilitySecret(env)) {
     return json({ error: 'CAPABILITY_SECRET_INVALID' }, 503, headers);
@@ -13291,9 +13303,8 @@ async function handleSecurityConfig(request: Request, env: AppEnv) {
 async function handleCapabilityChallenge(request: Request, env: AppEnv) {
   const trust = trustedCors(request, 'POST, OPTIONS', env, { allowInferred: true });
   const { headers } = trust;
-  if (request.method === 'OPTIONS')
-    return withSecurityHeaders(new Response(null, { status: 204, headers }));
-  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, headers);
+  const methodResponse = corsMethodResponse(request, 'POST', headers);
+  if (methodResponse) return methodResponse;
   if (hasInvalidCapabilitySecret(env)) {
     return json({ error: 'CAPABILITY_SECRET_INVALID' }, 503, headers);
   }
@@ -13329,9 +13340,8 @@ async function handleCapabilityChallenge(request: Request, env: AppEnv) {
 async function handleCapabilityToken(request: Request, env: AppEnv) {
   const trust = trustedCors(request, 'POST, OPTIONS', env, { allowInferred: true });
   const { headers } = trust;
-  if (request.method === 'OPTIONS')
-    return withSecurityHeaders(new Response(null, { status: 204, headers }));
-  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, headers);
+  const methodResponse = corsMethodResponse(request, 'POST', headers);
+  if (methodResponse) return methodResponse;
   if (hasInvalidCapabilitySecret(env)) {
     return json({ error: 'CAPABILITY_SECRET_INVALID' }, 503, headers);
   }
@@ -13577,9 +13587,8 @@ function getClientStatusForUpstreamError(status: number, reason: string) {
 async function handleYoutubeSearch(request: Request, env: AppEnv) {
   const trust = trustedCors(request, 'GET, OPTIONS', env);
   const { headers } = trust;
-  if (request.method === 'OPTIONS')
-    return withSecurityHeaders(new Response(null, { status: 204, headers }));
-  if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405, headers);
+  const methodResponse = corsMethodResponse(request, 'GET', headers);
+  if (methodResponse) return methodResponse;
   const guard = await guardSensitiveRequest(request, env, trust, 'youtube-search', 'yt-search', 30);
   if (guard) return guard;
 
@@ -13666,9 +13675,8 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
 async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
   const trust = trustedCors(request, 'GET, OPTIONS', env);
   const { headers } = trust;
-  if (request.method === 'OPTIONS')
-    return withSecurityHeaders(new Response(null, { status: 204, headers }));
-  if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405, headers);
+  const methodResponse = corsMethodResponse(request, 'GET', headers);
+  if (methodResponse) return methodResponse;
   const guard = await guardSensitiveRequest(
     request,
     env,
@@ -13870,9 +13878,8 @@ async function getCloudflareIceServers(env: AppEnv) {
 async function handleTurnConfig(request: Request, env: AppEnv) {
   const trust = trustedCors(request, 'GET, OPTIONS', env);
   const { headers } = trust;
-  if (request.method === 'OPTIONS')
-    return withSecurityHeaders(new Response(null, { status: 204, headers }));
-  if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405, headers);
+  const methodResponse = corsMethodResponse(request, 'GET', headers);
+  if (methodResponse) return methodResponse;
   const guard = await guardSensitiveRequest(request, env, trust, 'turn', 'turn-config', 60, {
     authenticatedRateLimit: ROOM_BURST_TURN_LIMIT,
     // A route hand-off may leave one paid request committed after its browser
@@ -14466,9 +14473,8 @@ function shouldSendPayloadBody(action: string, payload: JsonObject) {
 async function handleRealtime(request: Request, env: AppEnv) {
   const trust = trustedCors(request, 'POST, OPTIONS', env);
   const { headers } = trust;
-  if (request.method === 'OPTIONS')
-    return withSecurityHeaders(new Response(null, { status: 204, headers }));
-  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, headers);
+  const methodResponse = corsMethodResponse(request, 'POST', headers);
+  if (methodResponse) return methodResponse;
 
   const parsedBody = await readJsonBodyLimited(request, REALTIME_JSON_BODY_MAX_BYTES);
   if (!('value' in parsedBody)) return jsonBodyError(parsedBody, headers);
@@ -14607,8 +14613,7 @@ function serializeJsonForHtmlScript(value: {
   image: unknown;
   url: string;
   mainEntityOfPage: string;
-  publisher:
-    { '@type': string; name: string; url: string } | { '@type': string; name: string; url: string };
+  publisher: { '@type': string; name: string; url: string };
 }) {
   return JSON.stringify(value)
     .replace(/</g, '\\u003c')
@@ -14666,12 +14671,16 @@ function stripCdata(value: unknown) {
   return match?.[1] ?? text;
 }
 
+/** A numeric character reference, or its own text when it names no character. */
+function numericReferenceText(match: string, code: string, radix: 10 | 16) {
+  const point = Number.parseInt(code, radix);
+  return point <= 0x10ffff ? String.fromCodePoint(point) : match;
+}
+
 function decodeXmlText(value: string | undefined) {
   return stripCdata(value)
-    .replace(/&#(\d+);/g, (_m, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_m, code: string) =>
-      String.fromCodePoint(Number.parseInt(code, 16)),
-    )
+    .replace(/&#(\d+);/g, (match, code: string) => numericReferenceText(match, code, 10))
+    .replace(/&#x([0-9a-f]+);/gi, (match, code: string) => numericReferenceText(match, code, 16))
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
     .replace(/&lt;/g, '<')
@@ -15118,11 +15127,8 @@ async function ensureSoroImageMirror(
     existing = null;
   }
 
-  if (existing?.customMetadata?.sourceUrl === sourceUrl) {
-    article.localImagePath = localPath;
-    return 'cached';
-  }
-  if (existing && !options.fetchMissing) {
+  // The key names this exact source image, so a stored object is never stale.
+  if (existing) {
     article.localImagePath = localPath;
     return 'cached';
   }
@@ -15164,7 +15170,7 @@ async function ensureSoroImageMirror(
         }
       },
     );
-    if (fetched.status !== 'ok') return existing ? 'cached' : fetched.status;
+    if (fetched.status !== 'ok') return fetched.status;
 
     const mirroredContentType = fetched.contentType.split(';')[0] || '';
     await env.SORO_IMAGE_BUCKET.put(key, fetched.bytes, {
@@ -15182,12 +15188,8 @@ async function ensureSoroImageMirror(
       },
     });
     article.localImagePath = localPath;
-    return existing ? 'updated' : 'written';
+    return 'written';
   } catch {
-    if (existing) {
-      article.localImagePath = localPath;
-      return 'cached';
-    }
     return 'error';
   }
 }
@@ -15254,23 +15256,8 @@ function soroArticleImageUrl(
 
 async function mapSoroListImagePaths(articles: SoroArticle[]) {
   const counts: Record<string, number> = {};
-  const visibleCount = Math.min(articles.length, 12);
-
-  for (let index = 0; index < articles.length; index += 1) {
-    const article = articles[index];
-    if (!article?.image) {
-      counts.none = (counts.none || 0) + 1;
-      continue;
-    }
-
-    const key = await soroImageKey(article);
-    if (!key) {
-      counts.invalid = (counts.invalid || 0) + 1;
-      continue;
-    }
-
-    article.localImagePath = soroImagePublicPath(key);
-    const status = index < visibleCount ? 'mapped' : 'deferred';
+  for (const article of articles) {
+    const status = await mapSoroArticleImagePath(article);
     counts[status] = (counts[status] || 0) + 1;
   }
 
@@ -15401,18 +15388,8 @@ const SORO_ARTICLE_TAG_ATTRIBUTES: Readonly<Record<string, ReadonlySet<string>>>
 
 function decodeSoroHtmlAttribute(value: string) {
   return String(value ?? '')
-    .replace(/&#(\d+);?/g, (match, code: string) => {
-      const point = Number(code);
-      return Number.isInteger(point) && point >= 0 && point <= 0x10ffff
-        ? String.fromCodePoint(point)
-        : match;
-    })
-    .replace(/&#x([0-9a-f]+);?/gi, (match, code: string) => {
-      const point = Number.parseInt(code, 16);
-      return Number.isInteger(point) && point >= 0 && point <= 0x10ffff
-        ? String.fromCodePoint(point)
-        : match;
-    })
+    .replace(/&#(\d+);?/g, (match, code: string) => numericReferenceText(match, code, 10))
+    .replace(/&#x([0-9a-f]+);?/gi, (match, code: string) => numericReferenceText(match, code, 16))
     .replace(/&colon;/gi, ':')
     .replace(/&tab;/gi, '\t')
     .replace(/&newline;/gi, '\n')
@@ -15802,61 +15779,6 @@ async function writeSoroArticleVisibility(env: AppEnv, slug: string, hidden: boo
   }
 }
 
-function normalizeSoroBlogCacheVersion(value: string) {
-  const version = String(value || '').trim();
-  if (!version || version.length > 160 || !/^[A-Za-z0-9._:-]+$/.test(version)) return '0';
-  return version;
-}
-
-async function readSoroBlogCacheVersion(env: AppEnv) {
-  if (!env.SORO_RSS_BACKUP) return 'unbound';
-  const text = await env.SORO_RSS_BACKUP.get(SORO_BLOG_CACHE_VERSION_KEY);
-  if (!text) return '0';
-  try {
-    const data: unknown = JSON.parse(text);
-    return normalizeSoroBlogCacheVersion(
-      isJsonObject(data) && typeof data.version === 'string' ? data.version : '',
-    );
-  } catch {
-    return normalizeSoroBlogCacheVersion(text);
-  }
-}
-
-function createSoroBlogCacheVersion() {
-  const suffix = crypto.randomUUID();
-  return `${Date.now().toString(36)}-${suffix}`;
-}
-
-async function touchSoroBlogCacheVersion(env: AppEnv, reason: string = 'content') {
-  if (!env.SORO_RSS_BACKUP) return 'unbound';
-  const updatedAt = new Date().toISOString();
-  const version = createSoroBlogCacheVersion();
-  await env.SORO_RSS_BACKUP.put(
-    SORO_BLOG_CACHE_VERSION_KEY,
-    JSON.stringify({ version, updatedAt, reason }),
-  );
-  return version;
-}
-
-function soroBlogCacheHeaders(cacheVersion: string) {
-  const version = normalizeSoroBlogCacheVersion(cacheVersion);
-  return {
-    'Cache-Control': SORO_BLOG_HTML_CACHE,
-    'CDN-Cache-Control': 'no-store',
-    'Cloudflare-CDN-Cache-Control': 'no-store',
-    Expires: '0',
-    Pragma: 'no-cache',
-    'X-Soro-Blog-Cache-Version': version,
-    ETag: `W/"soro-blog-${version}"`,
-  };
-}
-
-function injectSoroBlogCacheVersion(html: string, cacheVersion: string) {
-  const version = normalizeSoroBlogCacheVersion(cacheVersion);
-  const meta = `  <meta name="soro-blog-cache-version" content="${esc(version)}">`;
-  return html.includes('</head>') ? html.replace('</head>', `${meta}\n</head>`) : html;
-}
-
 function filterVisibleSoroArticles(articles: SoroArticle[], hiddenSlugs: Set<string>) {
   if (!hiddenSlugs.size) return articles;
   return articles.filter((article) => !hiddenSlugs.has(article.slug));
@@ -15878,15 +15800,9 @@ async function writeSoroBackup(
     itemCount: articles.length,
     bytes: text.length,
   };
-  const cacheVersion = {
-    version: createSoroBlogCacheVersion(),
-    updatedAt: metadata.updatedAt,
-    reason: 'rss-backup',
-  };
   const write = Promise.all([
     env.SORO_RSS_BACKUP.put(SORO_RSS_BACKUP_KEY, text),
     env.SORO_RSS_BACKUP.put(SORO_RSS_BACKUP_META_KEY, JSON.stringify(metadata)),
-    env.SORO_RSS_BACKUP.put(SORO_BLOG_CACHE_VERSION_KEY, JSON.stringify(cacheVersion)),
   ]);
   await write;
   return 'written';
@@ -16028,23 +15944,8 @@ function isPotentialSoroArticlePath(pathname: string) {
   const match = pathname.match(/^\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
   if (!match) return '';
   const slug = match[1];
-  const reserved = new Set([
-    'about',
-    'blog',
-    'privacy',
-    'terms',
-    'faq',
-    'translate',
-    'history',
-    'designsystem',
-    'landing',
-    'changelog',
-    'roadmap',
-    'index',
-    'robots',
-    'sitemap',
-    'status',
-  ]);
+  // Every other public name is redirected or served before this check.
+  const reserved = new Set(['index', 'robots']);
   return slug && !reserved.has(slug) ? slug : '';
 }
 
@@ -16069,18 +15970,14 @@ function renderSoroArticleBodyHtml(
         <h1 class="soro-blog-article-title">${esc(article.title)}</h1>
         ${published ? `<time class="soro-blog-article-date" datetime="${esc(published)}">${esc(article.pubDate)}</time>` : ''}
       </header>
-      ${image ? `<img class="soro-blog-article-image" src="${esc(image)}" alt="${esc(article.title)}">` : ''}
+      <img class="soro-blog-article-image" src="${esc(image)}" alt="${esc(article.title)}">
       <div class="soro-blog-article-content">${safeContent}</div>
     </article>
   </div>`;
 }
 
-function renderSoroArticleInBlogShell(
-  templateHtml: string,
-  article: SoroArticle,
-  requestUrl: string | URL,
-  source: string,
-) {
+/** What both article pages show and tell search engines and link previews. */
+function soroArticlePageParts(article: SoroArticle, requestUrl: string | URL, source: string) {
   const url = new URL(requestUrl);
   const pageUrl = `${url.origin}${soroArticlePath(article.slug)}`;
   const blogUrl = `${url.origin}/blog`;
@@ -16105,14 +16002,40 @@ function renderSoroArticleInBlogShell(
       url: url.origin,
     },
   };
+  return {
+    pageUrl,
+    blogUrl,
+    title,
+    description,
+    image,
+    socialImage,
+    published,
+    safeContent,
+    jsonLd,
+  };
+}
+
+function renderSoroArticleInBlogShell(
+  templateHtml: string,
+  article: SoroArticle,
+  requestUrl: string | URL,
+  source: string,
+) {
+  const {
+    pageUrl,
+    blogUrl,
+    title,
+    description,
+    image,
+    socialImage,
+    published,
+    safeContent,
+    jsonLd,
+  } = soroArticlePageParts(article, requestUrl, source);
   const articleHtml = renderSoroArticleBodyHtml(article, image, published, blogUrl, safeContent);
 
   let html = templateHtml
     .replace('<div id="soro-blog"></div>', () => `<div id="soro-blog">${articleHtml}</div>`)
-    .replace(
-      /\n?<script src="https:\/\/app\.trysoro\.com\/api\/embed\/a07c133f-e3b9-401e-a076-ee36124598a7" defer><\/script>/,
-      '',
-    )
     .replace(
       /<body\b([^>]*)>/i,
       (_match: string, attributes: string) =>
@@ -16196,30 +16119,17 @@ function renderSoroArticleHtml(
 ) {
   if (templateHtml) return renderSoroArticleInBlogShell(templateHtml, article, requestUrl, source);
 
-  const url = new URL(requestUrl);
-  const pageUrl = `${url.origin}${soroArticlePath(article.slug)}`;
-  const blogUrl = `${url.origin}/blog`;
-  const title = `${article.title} · MUSIXQUARE`;
-  const description = article.description || 'MUSIXQUARE blog article.';
-  const image = soroArticleImageUrl(article, url.origin, source);
-  const socialImage = `${url.origin}/og-blog.png`;
-  const published = soroArticleIsoDate(article.pubDate);
-  const safeContent = sanitizeSoroArticleHtml(article.content);
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: article.title,
+  const {
+    pageUrl,
+    blogUrl,
+    title,
     description,
-    datePublished: published || undefined,
     image,
-    url: pageUrl,
-    mainEntityOfPage: pageUrl,
-    publisher: {
-      '@type': 'Organization',
-      name: 'MUSIXQUARE',
-      url: url.origin,
-    },
-  };
+    socialImage,
+    published,
+    safeContent,
+    jsonLd,
+  } = soroArticlePageParts(article, requestUrl, source);
 
   return `<!doctype html>
 <html lang="en">
@@ -16251,6 +16161,7 @@ function renderSoroArticleHtml(
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.stacks}">
   <link rel="stylesheet" href="/designsystem/colors_and_type.css">
   <link rel="stylesheet" href="/editorial-base.css">
+  <script defer src="/hover-pointer.js"></script>
   <style>
     .soro-article-page { max-width: 880px; padding-top: 168px; }
     .soro-article-back { display: inline-flex; gap: 8px; margin-bottom: 34px; color: #c6cbd6; font-size: 14px; font-weight: 700; text-decoration: none; }
@@ -16300,7 +16211,7 @@ function renderSoroArticleHtml(
       <h1 class="soro-article-title">${esc(article.title)}</h1>
       ${published ? `<time class="soro-article-meta" datetime="${esc(published)}">${esc(article.pubDate)}</time>` : ''}
     </header>
-    ${image ? `<img class="soro-article-image" src="${esc(image)}" alt="${esc(article.title)}">` : ''}
+    <img class="soro-article-image" src="${esc(image)}" alt="${esc(article.title)}">
     <div class="soro-article-content">${safeContent}</div>
   </article>
 </main>
@@ -16334,20 +16245,18 @@ async function serveSoroArticlePage(
     readSoroHiddenSlugs(env),
   ]);
   let feeds = initialFeeds;
-  const cacheVersion = await readSoroBlogCacheVersion(env);
   if (hiddenSlugs.has(slug)) return null;
   let { article, source } = findSoroArticle(feeds, slug);
   if (!article && feeds.source === 'backup') {
     feeds = await loadSoroFeeds(env);
     ({ article, source } = findSoroArticle(feeds, slug));
-    if (hiddenSlugs.has(slug)) return null;
   }
   if (!article) return null;
   const imageStatus = await mapSoroArticleImagePath(article);
 
   const headers: Record<string, string> = {
     'Content-Type': 'text/html; charset=utf-8',
-    ...soroBlogCacheHeaders(cacheVersion),
+    ...SORO_BLOG_HTML_HEADERS,
     'X-Soro-Article-Source': source,
     'X-Soro-Backup-Status': feeds.backupStatus || 'unknown',
     'X-Soro-Image-Status': imageStatus,
@@ -16359,10 +16268,7 @@ async function serveSoroArticlePage(
   const shellResponse = await fetchTransformedHtmlAsset(env, request, '/blog/index.html');
   const shellContentType = shellResponse.headers.get('content-type') || '';
   const shellHtml = shellContentType.includes('text/html') ? await shellResponse.text() : '';
-  const html = injectSoroBlogCacheVersion(
-    renderSoroArticleHtml(article, request.url, source, shellHtml),
-    cacheVersion,
-  );
+  const html = renderSoroArticleHtml(article, request.url, source, shellHtml);
   return withSecurityHeaders(
     new Response(html, {
       status: 200,
@@ -16420,7 +16326,6 @@ async function serveSoroBlogIndex(
     loadSoroFeedsForPublic(env, ctx),
     readSoroHiddenSlugs(env),
   ]);
-  const cacheVersion = await readSoroBlogCacheVersion(env);
   const source = feeds.source === 'live' ? 'live' : 'backup';
   const articles = sortedSoroArticles(
     filterVisibleSoroArticles(
@@ -16431,7 +16336,7 @@ async function serveSoroBlogIndex(
   const imageStatus = await mapSoroListImagePaths(articles);
   const headers: Record<string, string> = {
     'Content-Type': 'text/html; charset=utf-8',
-    ...soroBlogCacheHeaders(cacheVersion),
+    ...SORO_BLOG_HTML_HEADERS,
     'X-Soro-Index-Source': source,
     'X-Soro-Backup-Status': feeds.backupStatus || 'unknown',
     'X-Soro-Image-Status': imageStatus || 'none',
@@ -16449,14 +16354,11 @@ async function serveSoroBlogIndex(
 
   const origin = new URL(request.url).origin;
   const blogHtml = renderSoroBlogListHtml(articles, origin, source);
-  let html = await response.text();
-  html = html
-    .replace('<div id="soro-blog"></div>', () => `<div id="soro-blog">${blogHtml}</div>`)
-    .replace(
-      /\n?<script src="https:\/\/app\.trysoro\.com\/api\/embed\/a07c133f-e3b9-401e-a076-ee36124598a7" defer><\/script>/,
-      '',
-    );
-  html = injectSoroBlogCacheVersion(html, cacheVersion);
+  const shellHtml = await response.text();
+  const html = shellHtml.replace(
+    '<div id="soro-blog"></div>',
+    () => `<div id="soro-blog">${blogHtml}</div>`,
+  );
 
   return withSecurityHeaders(
     new Response(html, { status: response.status, headers: dynamicHtmlHeaders(response.headers) }),
@@ -16539,15 +16441,18 @@ async function fetchAsset(env: AppEnv, request: Request, pathname: string | null
   return assets.fetch(new Request(assetUrl, request));
 }
 
+function withoutValidatorsAndRange(request: Request) {
+  const headers = new Headers(request.headers);
+  for (const name of ['If-None-Match', 'If-Modified-Since', 'If-Range', 'Range']) {
+    headers.delete(name);
+  }
+  return new Request(request, { headers });
+}
+
 async function fetchTransformedHtmlAsset(env: AppEnv, request: Request, pathname: string) {
   // Validators and ranges describe the public representation, not the static
   // shell that is about to be rewritten. Always obtain the complete shell.
-  const headers = new Headers(request.headers);
-  headers.delete('If-None-Match');
-  headers.delete('If-Modified-Since');
-  headers.delete('If-Range');
-  headers.delete('Range');
-  return fetchAsset(env, new Request(request, { headers }), pathname);
+  return fetchAsset(env, withoutValidatorsAndRange(request), pathname);
 }
 
 function injectAboutRoomCount(html: string, roomsOpened: unknown) {
@@ -16720,6 +16625,34 @@ function legacyAboutLanguageRedirect(url: URL): URL | null {
   return target;
 }
 
+/**
+ * The public pages: the one address of each and the file it serves. Every
+ * other spelling of an address (capitals, a trailing slash, the file name)
+ * redirects to it.
+ */
+const PUBLIC_PAGE_ASSETS: ReadonlyMap<string, string> = new Map([
+  ['/about', '/about.html'],
+  ['/blog', '/blog/index.html'],
+  ['/privacy', '/privacy.html'],
+  ['/terms', '/terms.html'],
+  ['/faq', '/faq.html'],
+  ['/developers', '/developers.html'],
+  ['/translate', '/translate.html'],
+  ['/sitemap', '/sitemap.html'],
+  ['/status', '/status.html'],
+  ['/history', '/history/index.html'],
+  ['/designsystem', '/designsystem/index.html'],
+  ['/designsystem/loading', '/designsystem/loading.html'],
+]);
+
+function publicPagePath(pathname: string): string | null {
+  const path = pathname
+    .toLowerCase()
+    .replace(/\/+$/, '')
+    .replace(/(?:\/index)?\.html$/, '');
+  return PUBLIC_PAGE_ASSETS.has(path) ? path : null;
+}
+
 function redirectTarget(pathname: string) {
   const lower = pathname.toLowerCase();
   const legacyLocaleRedirect = legacyLocalePathRedirect(pathname);
@@ -16728,33 +16661,10 @@ function redirectTarget(pathname: string) {
   if (localizedRoute && pathname !== localizedRoute.canonicalPathname) {
     return localizedRoute.canonicalPathname;
   }
-  if (/^\/about(?:\.html)?\/*$/.test(lower) && pathname !== '/about') {
-    return '/about';
-  }
+  const pagePath = publicPagePath(pathname);
+  if (pagePath) return pathname === pagePath ? null : pagePath;
   if (['/landing', '/landing/'].includes(lower)) return '/about';
-  if (/^\/translate(?:\.html)?\/*$/.test(lower) && pathname !== '/translate') return '/translate';
-  if (/^\/sitemap(?:\.html)?\/*$/.test(lower) && pathname !== '/sitemap') return '/sitemap';
-  if (/^\/status(?:\.html)?\/*$/.test(lower) && pathname !== '/status') return '/status';
-  if (
-    /^\/designsystem\/loading(?:\.html)?\/*$/.test(lower) &&
-    pathname !== '/designsystem/loading'
-  ) {
-    return '/designsystem/loading';
-  }
   if (['/changelog', '/changelog/', '/roadmap', '/roadmap/'].includes(lower)) return '/history';
-  const canonical = new Map([
-    ['/about', '/about'],
-    ['/blog', '/blog'],
-    ['/privacy', '/privacy'],
-    ['/terms', '/terms'],
-    ['/faq', '/faq'],
-    ['/developers', '/developers'],
-    ['/translate', '/translate'],
-    ['/sitemap', '/sitemap'],
-    ['/status', '/status'],
-    ['/history', '/history'],
-    ['/designsystem', '/designsystem'],
-  ]);
   const eventSlug = eventCampaignSlugFromPath(lower);
   if (eventSlug) {
     const canonicalEventPath = eventPublicPathFromSlug(eventSlug);
@@ -16762,8 +16672,6 @@ function redirectTarget(pathname: string) {
       return canonicalEventPath;
     }
   }
-  const canonicalStaticPath = canonical.get(lower.replace(/\/$/, ''));
-  if (canonicalStaticPath && pathname !== canonicalStaticPath) return canonicalStaticPath;
   return null;
 }
 
@@ -16798,20 +16706,8 @@ function routeStaticPath(pathname: string) {
   const path = pathname.toLowerCase();
   const localizedRoute = localizedStaticRoute(pathname);
   if (localizedRoute) return localizedRoute.assetPathname;
-  if (path === '/about' || path === '/about/') return '/about.html';
-  if (path === '/blog' || path === '/blog/') return '/blog/index.html';
-  if (path === '/privacy' || path === '/privacy/') return '/privacy.html';
-  if (path === '/terms' || path === '/terms/') return '/terms.html';
-  if (path === '/faq' || path === '/faq/') return '/faq.html';
-  if (path === '/developers' || path === '/developers/') return '/developers.html';
-  if (path === '/translate' || path === '/translate/') return '/translate.html';
-  if (path === '/sitemap' || path === '/sitemap/') return '/sitemap.html';
-  if (path === '/status' || path === '/status/') return '/status.html';
-  if (path === '/history' || path === '/history/') return '/history/index.html';
-  if (path === '/designsystem' || path === '/designsystem/') return '/designsystem/index.html';
-  if (path === '/designsystem/loading' || path === '/designsystem/loading/') {
-    return '/designsystem/loading.html';
-  }
+  const pageAsset = PUBLIC_PAGE_ASSETS.get(publicPagePath(path) ?? '');
+  if (pageAsset) return pageAsset;
   if (eventCampaignSlugFromPath(path)) return EVENT_PAGE_ASSET_PATH;
   return null;
 }
@@ -16828,9 +16724,6 @@ function cacheHeadersForPath(pathname: string, assetPathname = pathname): Record
       ...APP_SHELL_FRESH_CACHE_HEADERS,
       'X-Robots-Tag': 'noindex, nofollow',
     };
-  }
-  if (pathname.toLowerCase().startsWith('/designsystem/preview/')) {
-    return { 'X-Robots-Tag': 'noindex' };
   }
   if (
     assetPathname === '/admin.js' ||
@@ -16858,22 +16751,7 @@ function cacheHeadersForPath(pathname: string, assetPathname = pathname): Record
   ) {
     return { 'Cache-Control': 'public, max-age=31536000, immutable' };
   }
-  if (
-    localizedStaticRoute(pathname)?.kind === 'about' ||
-    [
-      '/about',
-      '/blog',
-      '/privacy',
-      '/terms',
-      '/faq',
-      '/developers',
-      '/translate',
-      '/sitemap',
-      '/status',
-      '/history',
-      '/designsystem',
-    ].includes(pathname.toLowerCase().replace(/\/$/, ''))
-  ) {
+  if (localizedStaticRoute(pathname)?.kind === 'about' || publicPagePath(pathname)) {
     return { 'Cache-Control': PUBLIC_PAGE_CACHE_CONTROL };
   }
   return {};
@@ -16924,15 +16802,11 @@ async function customNotFoundResponse(
 
   // The original validator or range belongs to the missing URL, not to the
   // branded error document that supplies its body.
-  const assetHeaders = new Headers(request.headers);
-  assetHeaders.delete('If-None-Match');
-  assetHeaders.delete('If-Modified-Since');
-  assetHeaders.delete('If-Range');
-  assetHeaders.delete('Range');
+  const pageRequest = withoutValidatorsAndRange(request);
 
   let page: Response;
   try {
-    page = await fetchAsset(env, new Request(request, { headers: assetHeaders }), '/404.html');
+    page = await fetchAsset(env, pageRequest, '/404.html');
   } catch {
     return null;
   }
@@ -16960,14 +16834,9 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
   const assetPathname = routeStaticPath(url.pathname);
   const redirect = redirectTarget(url.pathname);
   if (redirect) {
-    const preserveUrlState =
-      localizedRoute !== null ||
-      legacyLocalePathRedirect(url.pathname) !== null ||
-      /^\/(?:about(?:\.html)?|translate(?:\.html)?|sitemap(?:\.html)?|status(?:\.html)?|blog|privacy|terms|faq|developers|history|designsystem(?:\/loading(?:\.html)?)?)\/*$/iu.test(
-        url.pathname,
-      );
     const target = new URL(redirect, url);
-    if (preserveUrlState) {
+    // An event alias leads to a bare campaign address; every page keeps its query.
+    if (!redirect.startsWith('/events/')) {
       target.search = url.search;
       target.hash = url.hash;
     }
@@ -17090,8 +16959,11 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
       const post = url.searchParams.get('post') || '';
       if (isValidSoroSlug(post)) {
         const hiddenSlugs = await readSoroHiddenSlugs(env);
-        if (!hiddenSlugs.has(post))
-          return Response.redirect(new URL(soroArticlePath(post), url).href, 301);
+        if (!hiddenSlugs.has(post)) {
+          url.searchParams.delete('post');
+          url.pathname = soroArticlePath(post);
+          return Response.redirect(url.href, 301);
+        }
       }
       return serveSoroBlogIndex(request, env, ctx);
     }
@@ -17099,8 +16971,10 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
     const soroBlogSlug = isPotentialSoroBlogArticlePath(url.pathname);
     if (soroBlogSlug) {
       const canonicalPath = soroArticlePath(soroBlogSlug);
-      if (url.pathname !== canonicalPath)
-        return Response.redirect(new URL(canonicalPath, url).href, 301);
+      if (url.pathname !== canonicalPath) {
+        url.pathname = canonicalPath;
+        return Response.redirect(url.href, 301);
+      }
       const articleResponse = await serveSoroArticlePage(request, env, soroBlogSlug, ctx);
       if (articleResponse) return articleResponse;
       const missingArticle = new Response('Not found', { status: 404 });
@@ -17127,7 +17001,8 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
     const soroSlug = isPotentialSoroArticlePath(url.pathname);
     if (soroSlug) {
       if (await hasSoroArticlePublic(env, ctx, soroSlug)) {
-        return Response.redirect(new URL(soroArticlePath(soroSlug), url).href, 301);
+        url.pathname = soroArticlePath(soroSlug);
+        return Response.redirect(url.href, 301);
       }
     }
   }
@@ -17142,6 +17017,14 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
   return withSecurityHeaders(response, {
     ...cacheHeadersForPath(url.pathname, assetPathname || url.pathname),
   });
+}
+
+function accountDeletionDependencies(env: AppEnv) {
+  return {
+    purgeProRoomAccountAuthority: (input: Parameters<typeof purgeProRoomAccountAuthority>[0]) =>
+      purgeProRoomAccountAuthority(input, env),
+    orphanAccountProGrants: (accountId: string) => orphanAccountProGrants(env, accountId),
+  };
 }
 
 export default {
@@ -17210,12 +17093,7 @@ export default {
       }
     }
     if (env.MUSIXQUARE_AUTH_DB && (cron === null || cron === '* * * * *')) {
-      ctx.waitUntil(
-        cleanupPendingAccountDeletions(env, {
-          purgeProRoomAccountAuthority: (input) => purgeProRoomAccountAuthority(input, env),
-          orphanAccountProGrants: (accountId: string) => orphanAccountProGrants(env, accountId),
-        }),
-      );
+      ctx.waitUntil(cleanupPendingAccountDeletions(env, accountDeletionDependencies(env)));
       if (getAdminDb(env)) {
         ctx.waitUntil(
           retireDecommissionedAccountProRoomEdges(env, {
@@ -17327,23 +17205,15 @@ export default {
         });
       }
       const authResponse = await handleAccountAuthRequest(request, env, url, {
-        purgeProRoomAccountAuthority: (input) => purgeProRoomAccountAuthority(input, env),
-        orphanAccountProGrants: (accountId: string) => orphanAccountProGrants(env, accountId),
+        ...accountDeletionDependencies(env),
         ...(ctx
           ? {
               deferAccountSessionTouch: (task: Promise<unknown>) => ctx.waitUntil(task),
               deferAccountDeletion: (accountId: string) =>
                 ctx.waitUntil(
-                  cleanupPendingAccountDeletions(
-                    env,
-                    {
-                      purgeProRoomAccountAuthority: (input) =>
-                        purgeProRoomAccountAuthority(input, env),
-                      orphanAccountProGrants: (accountId: string) =>
-                        orphanAccountProGrants(env, accountId),
-                    },
-                    { accountId },
-                  ),
+                  cleanupPendingAccountDeletions(env, accountDeletionDependencies(env), {
+                    accountId,
+                  }),
                 ),
             }
           : {}),

@@ -9,9 +9,11 @@ import {
 } from '../authority-arm.ts';
 import {
   YOUTUBE_ARM_RELEASE_ACK_TIMEOUT_MS,
+  YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS,
 } from '../constants.ts';
 import { makeFakeYtPlayer, ops, type FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
+import { makeIframeLive } from './__helpers__/live-iframe.ts';
 
 // The arm's release timing, read from its home.
 const LATE_YOUTUBE_RELEASE_TOLERANCE_MS = YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS;
@@ -1048,6 +1050,72 @@ describe('YouTubeAuthorityArmController', () => {
       rawReleaseLatenessMs: 25,
     });
     expect(count(player, 'seekTo')).toBe(seeks);
+  });
+
+  // The arm's own part of a live's start; pro-live-start.test.ts runs it in a room.
+  describe('a live that no longer holds the asked position', () => {
+    const HOUR = 60 * 60;
+    const REWIND_SEC = 4 * HOUR;
+
+    async function prepareLive(roomStart?: { kind: 'fresh' | 'continue' }) {
+      const harness = makeHarness();
+      const live = makeIframeLive(harness.player, { ageSec: 30 * HOUR, rewindSec: REWIND_SEC });
+      const { getCurrentTime } = harness.player;
+      let unanswered = 2;
+      harness.player.getCurrentTime = () => {
+        if (harness.controller.phase === 'settling' && unanswered-- > 0) {
+          throw new Error('the iframe cannot answer yet');
+        }
+        return getCurrentTime();
+      };
+      const pending = harness.controller.prepare({
+        ...identity,
+        strategy: 'resident',
+        targetSeconds: 0,
+        roomStart: roomStart && { ...roomStart, basePlaybackRevision: 3 },
+      });
+      await vi.runAllTimersAsync();
+      return { ...harness, live, result: await pending };
+    }
+
+    it.each([
+      ['a fresh start, at the current point', 'fresh', YOUTUBE_LIVE_START_BEHIND_HEAD_SEC],
+      ['a seek, at the oldest part it still plays', 'continue', REWIND_SEC],
+    ] as const)('hands back %s while the room can move it', async (_what, kind, behindHead) => {
+      const { controller, live, player, result } = await prepareLive({ kind });
+
+      expect(result).toMatchObject({ status: 'failed', reason: 'live-start' });
+      const { startSeconds } = result as { startSeconds: number };
+      expect(Math.abs(live.head() - behindHead - startSeconds)).toBeLessThan(5);
+      expect(controller.phase).toBe('idle');
+      expect(player.__state).toBe(2);
+      expect(player.__muted).toBe(false);
+    });
+
+    it('settles where the live lets it when the room cannot move, and keeps up from there', async () => {
+      const { controller, player, result } = await prepareLive();
+      const settledSeconds = player.__currentTime;
+      expect(settledSeconds).toBeGreaterThan(25 * HOUR);
+      expect(result).toMatchObject({
+        status: 'ready',
+        prepared: { targetSeconds: settledSeconds },
+      });
+
+      // The room is two seconds past the position this live could not play.
+      const committed = controller.commit({
+        ...identity,
+        executeDelayMs: 0,
+        targetSeconds: 2,
+        timingMode: 'scheduled-control',
+      });
+      await vi.runAllTimersAsync();
+      await expect(committed).resolves.toMatchObject({
+        status: 'applied',
+        targetSeconds: settledSeconds + 2,
+        catchUpSeconds: 2,
+      });
+      expect(player.__currentTime).toBe(settledSeconds + 2);
+    });
   });
 
   describe('PRO late cohort join (pinned 2026-10-30)', () => {

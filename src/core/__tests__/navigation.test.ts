@@ -68,6 +68,22 @@ describe('the Standard room a reload returns to', () => {
     expect(readJoinedRoom()).toBe(ROOM_CODE);
   });
 
+  it('leaves a reload on the first screen when the browser refuses storage', () => {
+    rememberJoinedRoom(ROOM_CODE);
+    const refusals = (['getItem', 'setItem', 'removeItem'] as const).map((method) =>
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new DOMException('denied', 'SecurityError');
+      }),
+    );
+    try {
+      expect(() => rememberJoinedRoom(ROOM_CODE)).not.toThrow();
+      expect(readJoinedRoom()).toBe('');
+      expect(() => navigateToAppHome({ replace: vi.fn() })).not.toThrow();
+    } finally {
+      for (const refusal of refusals) refusal.mockRestore();
+    }
+  });
+
   it('is forgotten when the page goes to the app home (the logo, and Back without history)', () => {
     rememberJoinedRoom(ROOM_CODE);
     navigateToAppHome({ replace: vi.fn() });

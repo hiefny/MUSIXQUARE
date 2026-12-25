@@ -87,6 +87,25 @@ describe('an Advanced panel opened here', () => {
     expectAdvanced('eq', false);
   });
 
+  it('stays open when a double click puts an equalizer band back to 0', () => {
+    const band = document.getElementById('eq-slider-2') as HTMLInputElement;
+    const doubleClick = () => band.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    chip('eq-type="advanced').click();
+    slide('eq-slider-2', 4);
+    doubleClick();
+    expectAdvanced('eq', true);
+
+    // A panel that is open only because of the room's values stays open too.
+    const effects = createDefaultRoomEffectsState();
+    acceptCanonicalRoomSettings({ ...effects, equalizer: { bandsDb: [0, 0, 4, 0, 0] } }, 1);
+    expectAdvanced('eq', true);
+    doubleClick();
+    expectAdvanced('eq', true);
+    expect(band.value).toBe('0');
+    expect(document.getElementById('eq-val-2')!.innerText).toBe('0');
+    expect(getState('audio.eqValues')).toEqual([0, 0, 0, 0, 0]);
+  });
+
   it('stays open when unchanged values come back from the room', () => {
     chip('rvb-type="advanced').click();
     chip('eq-type="advanced').click();

@@ -1209,9 +1209,9 @@ export function initSettings(): void {
     });
     $on(`eq-slider-${i}`, 'dblclick', () => {
       if (_guardHostCtrl()) return;
+      _eqAdvancedOpened = true;
+      setRangeValueById(`eq-slider-${i}`, 0);
       setEQ(i, 0);
-      const el = getUiElement(`eq-slider-${i}`) as HTMLInputElement;
-      if (el) setRangeValue(el, 0);
     });
   }
 

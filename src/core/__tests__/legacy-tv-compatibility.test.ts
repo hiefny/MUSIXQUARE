@@ -299,6 +299,18 @@ describe('legacy smart-TV app compatibility', () => {
     dom.window.close();
   });
 
+  it('names physical sides for an offset that differs between the inline edges', () => {
+    // The build lowers such an inline offset to :is(:lang(...)) rules, and
+    // assertLegacyCss refuses the whole stylesheet for them.
+    const uneven: string[] = [];
+    parseCss(readFileSync('css/style.css', 'utf8')).walkDecls(/^inset-inline/u, (declaration) => {
+      if (declaration.prop !== 'inset-inline' || /\s/u.test(declaration.value.trim())) {
+        uneven.push(`${declaration.prop}: ${declaration.value}`);
+      }
+    });
+    expect(uneven).toEqual([]);
+  });
+
   it('lowers layers while preserving normal and important cascade order', async () => {
     const transformed = await transformAppCssForLegacyBrowsers(`
       @layer base, desktop;

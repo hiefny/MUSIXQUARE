@@ -1387,11 +1387,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     position: relative;
   }
 
+  /* Physical sides: the build lowers inline offsets to :is() rules, which
+     the oldest TV engines cannot parse. */
   #vol-icon-btn::before {
     content: '';
     position: absolute;
-    inset-block: -13px;
-    inset-inline: -14px 0;
+    top: -13px;
+    right: 0;
+    bottom: -13px;
+    left: -14px;
+  }
+
+  [dir='rtl'] #vol-icon-btn::before {
+    right: -14px;
+    left: 0;
   }
 
   .volume-icon-button .volume-icon {

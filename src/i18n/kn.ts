@@ -636,7 +636,7 @@ const kn: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'ಸರ್ವರ್‌ನಿಂದ ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'transfer.demo_loaded': 'ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಸಿದ್ಧವಾಗಿದೆ',
-  'transfer.demo_load_fail': 'ಡೆಮೊ ಲೋಡ್ ವಿಫಲ:',
+  'transfer.demo_load_fail': 'ಡೆಮೊ ಲೋಡ್ ವಿಫಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'transfer.demo_loading_short': 'ಡೆಮೊ ಟ್ರ್ಯಾಕ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'transfer.file_requesting': 'ಫೈಲ್ ವಿನಂತಿಸಲಾಗುತ್ತಿದೆ...',
   'transfer.file_sending': 'ಫೈಲ್ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…',

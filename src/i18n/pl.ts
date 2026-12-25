@@ -669,7 +669,7 @@ const pl: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Wczytywanie utworu demo z serwera…',
   'transfer.demo_loaded': 'Utwór demo gotowy',
-  'transfer.demo_load_fail': 'Nie udało się wczytać utworu demo:',
+  'transfer.demo_load_fail': 'Nie udało się wczytać utworu demo\nSpróbuj ponownie za chwilę',
   'transfer.demo_loading_short': 'Wczytywanie utworu demo…',
   'transfer.file_requesting': 'Pobieranie pliku…',
   'transfer.file_sending': 'Wysyłanie pliku…',

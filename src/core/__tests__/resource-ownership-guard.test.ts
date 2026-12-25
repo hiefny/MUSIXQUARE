@@ -1182,7 +1182,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 3/u,
       );
-      expect(report.defaultLoaderWrites).toBe(76 + 3);
+      expect(report.defaultLoaderWrites).toBe(73 + 3);
     });
 
     it('counts a holder ID that a branch or a name can leave undefined', () => {
@@ -1214,7 +1214,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 4/u,
       );
-      expect(report.defaultLoaderWrites).toBe(76 + 4);
+      expect(report.defaultLoaderWrites).toBe(73 + 4);
     });
 
     it('fails a raised count in an allowlisted file and a writer that disappears', () => {

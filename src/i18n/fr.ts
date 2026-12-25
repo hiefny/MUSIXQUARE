@@ -464,7 +464,7 @@ const fr: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Chargement de la piste de démo depuis le serveur…',
   'transfer.demo_loaded': 'Piste de démo prête',
-  'transfer.demo_load_fail': 'Échec du chargement de la démo :',
+  'transfer.demo_load_fail': 'Échec du chargement de la démo\nRéessayez dans un instant',
   'transfer.demo_loading_short': 'Chargement de la piste de démo…',
   'transfer.file_requesting': 'Demande du fichier…',
   'transfer.file_sending': 'Envoi du fichier…',

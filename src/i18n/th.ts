@@ -622,7 +622,7 @@ const th: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'กำลังโหลดสื่อเดโมจากเซิร์ฟเวอร์...',
   'transfer.demo_loaded': 'สื่อเดโมพร้อมแล้ว',
-  'transfer.demo_load_fail': 'โหลดเดโมไม่สำเร็จ:',
+  'transfer.demo_load_fail': 'โหลดเดโมไม่สำเร็จ\nลองอีกครั้งภายหลัง',
   'transfer.demo_loading_short': 'กำลังโหลดสื่อเดโม...',
   'transfer.file_requesting': 'กำลังขอไฟล์...',
   'transfer.file_sending': 'กำลังส่งไฟล์...',

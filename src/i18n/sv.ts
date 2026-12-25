@@ -660,7 +660,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Läser in demospåret från servern…',
   'transfer.demo_loaded': 'Demospåret är klart',
-  'transfer.demo_load_fail': 'Det gick inte att läsa in demon:',
+  'transfer.demo_load_fail': 'Det gick inte att läsa in demon\nFörsök igen om en stund',
   'transfer.demo_loading_short': 'Läser in demospår…',
   'transfer.file_requesting': 'Begär filen…',
   'transfer.file_sending': 'Skickar filen…',

@@ -675,7 +675,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Paglilipat ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Nilo-load ang demo track mula sa server...',
   'transfer.demo_loaded': 'Handa na ang demo track',
-  'transfer.demo_load_fail': 'Hindi ma-load ang demo:',
+  'transfer.demo_load_fail': 'Hindi ma-load ang demo\nSubukan muli maya-maya',
   'transfer.demo_loading_short': 'Nilo-load ang demo track...',
   'transfer.file_requesting': 'Hinihingi ang file...',
   'transfer.file_sending': 'Ipinapadala ang file…',

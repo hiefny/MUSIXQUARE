@@ -440,7 +440,7 @@ const zhHant: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': '正在從伺服器載入體驗曲目…',
   'transfer.demo_loaded': '體驗曲目已準備好',
-  'transfer.demo_load_fail': '體驗模式載入失敗：',
+  'transfer.demo_load_fail': '體驗模式載入失敗\n請稍後再試',
   'transfer.demo_loading_short': '正在載入體驗曲目…',
   'transfer.file_requesting': '正在請求檔案…',
   'transfer.file_sending': '正在傳送檔案…',

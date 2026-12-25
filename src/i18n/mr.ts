@@ -634,7 +634,7 @@ const mr: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'सर्व्हरवरून डेमो ट्रॅक लोड होत आहे...',
   'transfer.demo_loaded': 'डेमो ट्रॅक तयार आहे',
-  'transfer.demo_load_fail': 'डेमो लोड अयशस्वी:',
+  'transfer.demo_load_fail': 'डेमो लोड अयशस्वी\nथोड्या वेळाने पुन्हा प्रयत्न करा',
   'transfer.demo_loading_short': 'डेमो ट्रॅक लोड होत आहे...',
   'transfer.file_requesting': 'फाइलची विनंती करत आहे...',
   'transfer.file_sending': 'फाइल पाठवत आहे…',

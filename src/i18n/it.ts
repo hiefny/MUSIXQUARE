@@ -674,7 +674,7 @@ const it: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Caricamento brano demo dal server...',
   'transfer.demo_loaded': 'Brano demo pronto',
-  'transfer.demo_load_fail': 'Impossibile caricare il brano demo:',
+  'transfer.demo_load_fail': 'Impossibile caricare il brano demo\nRiprova tra qualche istante',
   'transfer.demo_loading_short': 'Caricamento brano demo...',
   'transfer.file_requesting': 'Richiesta file in corso...',
   'transfer.file_sending': 'Invio file in corso…',

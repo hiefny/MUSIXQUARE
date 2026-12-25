@@ -676,7 +676,7 @@ const el: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Φόρτωση δοκιμαστικού κομματιού από τον διακομιστή...',
   'transfer.demo_loaded': 'Το δοκιμαστικό κομμάτι είναι έτοιμο',
-  'transfer.demo_load_fail': 'Η φόρτωση της επίδειξης απέτυχε:',
+  'transfer.demo_load_fail': 'Η φόρτωση της επίδειξης απέτυχε\nΔοκιμάστε ξανά σε λίγο',
   'transfer.demo_loading_short': 'Φόρτωση δοκιμαστικού κομματιού...',
   'transfer.file_requesting': 'Αίτημα αρχείου...',
   'transfer.file_sending': 'Αποστολή αρχείου…',

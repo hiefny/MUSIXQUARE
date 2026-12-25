@@ -49,8 +49,13 @@ import { broadcast, safeSend } from '../network/peer.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import { hideSetupOverlay } from '../ui/setup-shared.ts';
 import { showDialog } from '../ui/dialog.ts';
-import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
-import { beginBackSurfaceTransition, onWindowBack, updateOverlayOpenClass } from '../ui/dom.ts';
+import { showLoader, showToast } from '../ui/toast.ts';
+import {
+  beginBackSurfaceTransition,
+  isAnyOverlayShown,
+  onWindowBack,
+  updateOverlayOpenClass,
+} from '../ui/dom.ts';
 import { syncExclusivePressedState } from '../core/aria-state.ts';
 import { syncAppThemeChrome, syncDemoThemeChrome } from '../ui/theme-chrome.ts';
 import type { FileMeta, QueueItemId, ResidentFile, TrackMeta } from '../types/index.ts';
@@ -156,6 +161,8 @@ const V_SHAPE_EQ = [5, 3, 0, 4, 6];
 const DEMO_OVERLAY_FADE_MS = 340;
 const DEMO_OVERLAY_EXIT_TIMER = 'demo-overlay-exit';
 const DEMO_STEP_COLLAPSE_MS = 320;
+// A demo download ends when nothing has arrived for this long.
+const DEMO_DOWNLOAD_STALL_MS = 30_000;
 const DEMO_LAYOUT_REFRESH_DELAYS_MS = [40, 180, 420, 720] as const;
 const _busScope = createBusScope();
 
@@ -185,6 +192,9 @@ let _activeDemoTrackMeta: TrackMeta | null = null;
 let _demoPlaybackIntent: DemoPlaybackIntent | null = null;
 let _appliedDemoPlaybackIntent: DemoPlaybackIntent | null = null;
 let _hostDemoPlayOwner: object | null = null;
+// The download the demo header reports in place of the artist, or null. Its
+// percent stays null until the server's first sized progress event.
+let _demoDownload: { percent: number | null } | null = null;
 // Hold DEMO_ENTER/PLAY received during a demo track load. Dropping them would
 // leave guests on the prior track while SYNC_PONG follows the host's timeline.
 let _queuedDemoEnterIndex: number | null = null;
@@ -214,6 +224,24 @@ function shouldShowFirstRunDemoPrompt(): boolean {
   if (!getState('setup.sessionStarted')) return false;
   if (document.getElementById('setup-overlay')?.classList.contains('active')) return false;
   return true;
+}
+
+/**
+ * Whether the host has already started something: a window is open, a track is
+ * listed, media holds the player, or a text field has the focus. On a slow
+ * connection the prompt comes seconds after Start, and over any of these it
+ * would take the host's keys and offer to stop the host's own music.
+ */
+function isHostAlreadyBusy(): boolean {
+  const active = document.activeElement;
+  return (
+    isAnyOverlayShown() ||
+    getState('playlist.items').length > 0 ||
+    getPlaybackModeActivitySnapshot().mode !== null ||
+    active instanceof HTMLInputElement ||
+    active instanceof HTMLTextAreaElement ||
+    (active instanceof HTMLElement && active.isContentEditable)
+  );
 }
 
 function captureDemoRoomIdentity(): DemoRoomIdentity {
@@ -531,7 +559,8 @@ function restoreSnapshot(
   void applySettingsAsync();
 }
 
-function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): void {
+/** Stops the room's own media. Returns whether it told the user what stopped. */
+function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): boolean {
   if (playback.mode === 'system-audio') {
     bus.emit('system-audio:force-stop');
   }
@@ -570,7 +599,9 @@ function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): void {
 
   if (playback.mode === 'youtube' || playback.mode === 'system-audio') {
     showToast(t('demo.external_playback_stopped'));
+    return true;
   }
+  return false;
 }
 
 function clearDemoLayoutRefreshTimers(): void {
@@ -698,7 +729,7 @@ function sendDemoBootstrap(conn: DataConnection): void {
   }
 }
 
-function fetchDemoBlob(track: DemoTrack, reportProgress: boolean): Promise<Blob> {
+function fetchDemoBlob(track: DemoTrack): Promise<Blob> {
   const cached = _demoBlobCache.get(track.id);
   if (cached) return Promise.resolve(cached);
   const inFlight = _demoPreloadInFlight.get(track.id);
@@ -712,10 +743,15 @@ function fetchDemoBlob(track: DemoTrack, reportProgress: boolean): Promise<Blob>
     _demoBlobRequests.add(request);
     request.open('GET', track.url, true);
     request.responseType = 'blob';
-    request.timeout = 30000;
+    const startedAt = performance.now();
+    request.timeout = DEMO_DOWNLOAD_STALL_MS;
     request.onprogress = (event) => {
-      if (!reportProgress || !event.lengthComputable) return;
-      updateLoader(Math.round((event.loaded / event.total) * 100));
+      // The browser counts the timeout from the start of the request. Moved on
+      // with every arrival, it ends a silent download, not a slow one.
+      request.timeout = Math.round(performance.now() - startedAt) + DEMO_DOWNLOAD_STALL_MS;
+      if (event.lengthComputable) {
+        reportDemoDownload(track, Math.round((event.loaded / event.total) * 100));
+      }
     };
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) {
@@ -741,7 +777,7 @@ function fetchDemoBlob(track: DemoTrack, reportProgress: boolean): Promise<Blob>
 function preloadDemoTrack(index: number): void {
   const track = getDemoTrackByIndex(index);
   if (_demoBlobCache.has(track.id) || _demoPreloadInFlight.has(track.id)) return;
-  const request = fetchDemoBlob(track, false).catch((error) => {
+  const request = fetchDemoBlob(track).catch((error) => {
     log.warn(`[Demo] Preload failed for ${track.id}`, error);
     throw error;
   });
@@ -782,6 +818,7 @@ function finishDemoLoad(owner: DemoLoadOwner): boolean {
   if (_activeDemoLoadOwner !== owner) return false;
   _activeDemoLoadOwner = null;
   setState('demo.loading', false);
+  endDemoDownloadReport();
   showLoader(false);
   return true;
 }
@@ -800,7 +837,7 @@ function publishDemoTrackMeta(track: DemoTrack): TrackMeta {
 
 async function fetchDemoBlobForLoad(track: DemoTrack, owner: DemoLoadOwner): Promise<Blob> {
   try {
-    return await fetchDemoBlob(track, true);
+    return await fetchDemoBlob(track);
   } catch (error) {
     // One retry covers a transient participant-side CDN failure. A newer host
     // request or retired room takes priority over retrying obsolete content.
@@ -810,7 +847,7 @@ async function fetchDemoBlobForLoad(track: DemoTrack, owner: DemoLoadOwner): Pro
       _queuedDemoEnterIndex !== null
     )
       throw error;
-    return fetchDemoBlob(track, true);
+    return fetchDemoBlob(track);
   }
 }
 
@@ -831,10 +868,10 @@ async function loadDemoTrack(
   setState('demo.currentTrackIndex', index);
   setCurrentAudioBuffer(null);
   const trackMeta = publishDemoTrackMeta(track);
+  // The app header, where other loads report, is hidden under the tour.
+  _demoDownload = _demoBlobCache.has(track.id) ? null : { percent: null };
   syncDemoTrackText();
 
-  showLoader(true, t('transfer.demo_loading_short'));
-  updateLoader(0);
   try {
     const blob = await fetchDemoBlobForLoad(track, owner);
     if (!isCurrentDemoLoadOwner(owner)) return getDemoLoadResult(owner, 'superseded');
@@ -1109,11 +1146,34 @@ function syncDemoTrackText(): void {
   document.querySelectorAll<HTMLElement>('.demo-track-title').forEach((el) => {
     el.textContent = track.shortTitle;
   });
-  document.querySelectorAll<HTMLElement>('.demo-track-artist').forEach((el) => {
-    el.textContent = `© ${track.artist}`;
-  });
-
+  syncDemoTrackCredit();
   syncDemoTrackList();
+}
+
+/** The line under the track name: the artist, or the track's download. */
+function syncDemoTrackCredit(): void {
+  let text = `© ${getCurrentDemoTrack().artist}`;
+  if (_demoDownload) {
+    const { percent } = _demoDownload;
+    text = t('transfer.demo_loading_short') + (percent === null ? '' : ` ${percent}%`);
+  }
+  document.querySelectorAll<HTMLElement>('.demo-track-artist').forEach((el) => {
+    el.textContent = text;
+  });
+}
+
+/** Progress of any demo request. Only the track being loaded is shown. */
+function reportDemoDownload(track: DemoTrack, percent: number): void {
+  if (!_demoDownload || track !== getCurrentDemoTrack() || _demoDownload.percent === percent)
+    return;
+  _demoDownload = { percent };
+  syncDemoTrackCredit();
+}
+
+function endDemoDownloadReport(): void {
+  if (!_demoDownload) return;
+  _demoDownload = null;
+  syncDemoTrackCredit();
 }
 
 function syncDemoTrackList(): void {
@@ -1644,7 +1704,7 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   _demoBaseEq = FLAT_EQ;
   rememberDemoBaseEq();
   const initialEffectState = readDemoEffectStateFromAudio(false);
-  stopPlaybackForDemoEntry(_snapshot.playback);
+  const toldWhatStopped = stopPlaybackForDemoEntry(_snapshot.playback);
   setCurrentAudioBuffer(null);
   _demoStep = 1;
   _demoTrackIndex = normalizeDemoTrackIndex(options.index ?? 0);
@@ -1666,12 +1726,14 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
     result = await loadDemoTrack(_demoTrackIndex, { autoplay: !!options.autoplay }, owner);
     if (!isCurrentDemoResult(result)) return result;
     applyPendingDemoPlayback();
-    showToast(t('transfer.demo_loaded'));
+    // One toast shows at a time. The one that says what the tour stopped stays:
+    // a stopped share does not come back, and the track starts by itself.
+    if (!toldWhatStopped) showToast(t('transfer.demo_loaded'));
   } catch (error: unknown) {
     if (!isCurrentDemoLoadOwner(owner)) return getDemoLoadResult(owner, 'superseded');
     if (drainAfterFailedDemoLoad(owner)) return getDemoLoadResult(owner, 'superseded');
     log.error('[Demo] Enter failed:', error);
-    showToast(`${t('transfer.demo_load_fail')} ${(error as Error).message || ''}`.trim());
+    showToast(t('transfer.demo_load_fail'));
     exitDemoMode({ restoreAudioSettings: true });
     return getDemoLoadResult(owner, 'superseded');
   } finally {
@@ -1727,6 +1789,7 @@ function exitDemoMode(options: ExitDemoOptions = {}): void {
   setCurrentAudioBuffer(null);
   setState('demo.active', false);
   setState('demo.loading', false);
+  endDemoDownloadReport();
   showLoader(false);
   setState('demo.currentTrackIndex', -1);
   setState('demo.reverbOn', false);
@@ -1844,6 +1907,7 @@ function advanceDemoStep(): void {
 function getPlacementToastKey(mode: number): Parameters<typeof t>[0] {
   if (mode === -1) return 'role.left_placement';
   if (mode === 1) return 'role.right_placement';
+  if (mode === 2) return 'role.subwoofer_placement';
   return 'role.center_placement';
 }
 
@@ -1919,7 +1983,7 @@ function toggleDemoPlay(): void {
       .catch((error: unknown) => {
         if (!isCurrentDemoLoadOwner(owner)) return;
         log.warn('[Demo] Failed to reload demo track on play tap', error);
-        showToast(`${t('transfer.demo_load_fail')} ${(error as Error).message || ''}`.trim());
+        showToast(t('transfer.demo_load_fail'));
       })
       .finally(() => {
         finishDemoLoad(owner);
@@ -1947,7 +2011,7 @@ function advanceDemoTrack(): void {
     .catch((error: unknown) => {
       if (!isCurrentDemoLoadOwner(owner)) return;
       log.warn('[Demo] Failed to advance demo track', error);
-      showToast(`${t('transfer.demo_load_fail')} ${(error as Error).message || ''}`.trim());
+      showToast(t('transfer.demo_load_fail'));
     })
     .finally(() => {
       finishDemoLoad(owner);
@@ -2092,7 +2156,7 @@ function bindDemoDom(): void {
 }
 
 function maybeShowFirstRunPrompt(): void {
-  if (_promptInFlight || !shouldShowFirstRunDemoPrompt()) return;
+  if (_promptInFlight || !shouldShowFirstRunDemoPrompt() || isHostAlreadyBusy()) return;
   _promptInFlight = true;
   showDialog({
     title: t('demo.prompt_title'),

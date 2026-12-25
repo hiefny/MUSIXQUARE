@@ -441,7 +441,7 @@ const zhHans: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': '正在从服务器加载演示曲目...',
   'transfer.demo_loaded': '演示曲目已准备好',
-  'transfer.demo_load_fail': '演示加载失败：',
+  'transfer.demo_load_fail': '演示加载失败\n请稍后再试',
   'transfer.demo_loading_short': '正在加载演示曲目...',
   'transfer.file_requesting': '正在请求文件...',
   'transfer.file_sending': '正在发送文件...',

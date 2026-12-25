@@ -660,7 +660,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Ladataan esittelykappaletta palvelimelta…',
   'transfer.demo_loaded': 'Esittelykappale on valmis',
-  'transfer.demo_load_fail': 'Esittelyn lataaminen epäonnistui:',
+  'transfer.demo_load_fail': 'Esittelyn lataaminen epäonnistui\nYritä hetken kuluttua uudelleen',
   'transfer.demo_loading_short': 'Ladataan esittelykappaletta…',
   'transfer.file_requesting': 'Pyydetään tiedostoa…',
   'transfer.file_sending': 'Lähetetään tiedostoa…',

@@ -650,7 +650,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'سرور سے ڈیمو ٹریک لوڈ ہو رہا ہے...',
   'transfer.demo_loaded': 'ڈیمو ٹریک تیار ہے',
-  'transfer.demo_load_fail': 'ڈیمو لوڈ ناکام ہوا:',
+  'transfer.demo_load_fail': 'ڈیمو لوڈ ناکام ہوا\nکچھ دیر بعد دوبارہ کوشش کریں',
   'transfer.demo_loading_short': 'ڈیمو ٹریک لوڈ ہو رہا ہے...',
   'transfer.file_requesting': 'فائل کی درخواست ہو رہی ہے...',
   'transfer.file_sending': 'فائل بھیجی جا رہی ہے…',

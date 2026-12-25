@@ -639,7 +639,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'جارٍ تحميل مقطع العرض من الخادم...',
   'transfer.demo_loaded': 'مقطع العرض جاهز',
-  'transfer.demo_load_fail': 'فشل تحميل العرض:',
+  'transfer.demo_load_fail': 'فشل تحميل العرض\nحاول مجددًا بعد قليل',
   'transfer.demo_loading_short': 'جارٍ تحميل مقطع العرض...',
   'transfer.file_requesting': 'جارٍ طلب الملف...',
   'transfer.file_sending': 'جارٍ إرسال الملف…',

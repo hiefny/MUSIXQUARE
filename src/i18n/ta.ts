@@ -648,7 +648,7 @@ const ta: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'சர்வரிலிருந்து டெமோ டிராக் ஏற்றப்படுகிறது...',
   'transfer.demo_loaded': 'டெமோ டிராக் தயாராக உள்ளது',
-  'transfer.demo_load_fail': 'டெமோவை ஏற்ற முடியவில்லை:',
+  'transfer.demo_load_fail': 'டெமோவை ஏற்ற முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
   'transfer.demo_loading_short': 'டெமோ டிராக் ஏற்றப்படுகிறது...',
   'transfer.file_requesting': 'கோப்பு கோரப்படுகிறது...',
   'transfer.file_sending': 'கோப்பு அனுப்பப்படுகிறது\u2026',

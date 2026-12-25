@@ -460,7 +460,7 @@ const ja: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'サーバーからデモトラックを読み込み中...',
   'transfer.demo_loaded': 'デモトラックの準備ができました',
-  'transfer.demo_load_fail': 'デモの読み込みに失敗しました：',
+  'transfer.demo_load_fail': 'デモの読み込みに失敗しました\nしばらくしてからもう一度お試しください',
   'transfer.demo_loading_short': 'デモトラックを読み込み中...',
   'transfer.file_requesting': 'ファイルをリクエスト中...',
   'transfer.file_sending': 'ファイルを送信中...',

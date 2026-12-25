@@ -457,7 +457,7 @@ const vi: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Đang tải bài demo từ máy chủ...',
   'transfer.demo_loaded': 'Bài demo đã sẵn sàng',
-  'transfer.demo_load_fail': 'Không thể tải bài demo:',
+  'transfer.demo_load_fail': 'Không thể tải bài demo\nHãy thử lại sau',
   'transfer.demo_loading_short': 'Đang tải bài demo...',
   'transfer.file_requesting': 'Đang yêu cầu tệp...',
   'transfer.file_sending': 'Đang gửi tệp...',

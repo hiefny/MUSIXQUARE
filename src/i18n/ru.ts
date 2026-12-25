@@ -665,7 +665,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Загрузка демо-трека с сервера...',
   'transfer.demo_loaded': 'Демо-трек готов',
-  'transfer.demo_load_fail': 'Не удалось загрузить демо-трек:',
+  'transfer.demo_load_fail': 'Не удалось загрузить демо-трек\nПопробуйте ещё раз через минуту',
   'transfer.demo_loading_short': 'Загрузка демо-трека...',
   'transfer.file_requesting': 'Запрос файла...',
   'transfer.file_sending': 'Отправка файла…',

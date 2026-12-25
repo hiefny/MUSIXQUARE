@@ -4800,7 +4800,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   the file prepare and decode (`src/player/decode.ts`, hides gated by the load session), the guest
   wait, request and receive of the current track's file (`src/player/playback.ts`,
   `src/storage/transfer-receive.ts`, `src/storage/preload.ts`), the foreground remote-share wait
-  and download (`src/share/remote-share.ts`), the guided demo download (`src/demo/mode.ts`),
+  and download (`src/share/remote-share.ts`), the end of a guided demo track load
+  (`src/demo/mode.ts`; the download itself shows in the tour, which hides the app header),
   YouTube playlist indexing (`src/youtube/iframe.ts`), and clears when a load is superseded or
   ends: a YouTube takeover or stop (`iframe.ts`, `src/youtube/player.ts`), a stuck transfer reset
   (`src/storage/storage.ts`, `src/storage/recovery.ts`) and a failed guest join
@@ -4816,7 +4817,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   background preload receive (`src/storage/preload.ts`; the receive a PLAY waits for writes
   `_default`), remote uploads (`src/share/remote-share.ts`), YouTube info fetches
   (`src/youtube/player.ts`, `src/youtube/standard-playlist.ts`), the route check
-  (`src/player/playback.ts`) and the Standard operator uplink (`src/ui/toast.ts`). A no-ID hide
+  (`src/player/playback.ts`), the wait for the guided demo's code (`src/demo/loader.ts`) and the
+  Standard operator uplink (`src/ui/toast.ts`). A no-ID hide
   never removes a named holder. The host-wait holder of `src/ui/keep-open-notice.ts`, the only
   priority holder, ended in App 9.0.852: guests now get chat rows about the host instead (owner
   decision 2026-12-02).

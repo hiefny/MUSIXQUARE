@@ -466,7 +466,7 @@ const ptBr: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Carregando faixa demo do servidor...',
   'transfer.demo_loaded': 'Faixa demo pronta',
-  'transfer.demo_load_fail': 'Falha ao carregar demo:',
+  'transfer.demo_load_fail': 'Falha ao carregar a demo\nTente novamente em instantes',
   'transfer.demo_loading_short': 'Carregando faixa demo...',
   'transfer.file_requesting': 'Solicitando arquivo...',
   'transfer.file_sending': 'Enviando arquivo…',

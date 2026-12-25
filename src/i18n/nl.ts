@@ -672,7 +672,7 @@ const nl: Record<I18nKey, string> = {
   // Transfer and remote sharing
   'transfer.demo_loading': 'Demotrack laden vanaf server...',
   'transfer.demo_loaded': 'Demotrack klaar',
-  'transfer.demo_load_fail': 'Demo laden mislukt:',
+  'transfer.demo_load_fail': 'Demo laden mislukt\nProbeer het zo opnieuw',
   'transfer.demo_loading_short': 'Demotrack laden...',
   'transfer.file_requesting': 'Bestand aanvragen...',
   'transfer.file_sending': 'Bestand versturen…',

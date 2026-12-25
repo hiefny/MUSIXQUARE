@@ -645,7 +645,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Demo şarkısı sunucudan yükleniyor...',
   'transfer.demo_loaded': 'Demo şarkısı hazır',
-  'transfer.demo_load_fail': 'Demo yüklenemedi:',
+  'transfer.demo_load_fail': 'Demo yüklenemedi\nBirazdan tekrar dene',
   'transfer.demo_loading_short': 'Demo şarkısı yükleniyor...',
   'transfer.file_requesting': 'Dosya talep ediliyor...',
   'transfer.file_sending': 'Dosya gönderiliyor…',

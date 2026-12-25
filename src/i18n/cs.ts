@@ -663,7 +663,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Načítá se ukázková skladba ze serveru...',
   'transfer.demo_loaded': 'Ukázková skladba je připravena',
-  'transfer.demo_load_fail': 'Načtení ukázky se nezdařilo:',
+  'transfer.demo_load_fail': 'Načtení ukázky se nezdařilo\nZkuste to za chvíli',
   'transfer.demo_loading_short': 'Načítá se ukázková skladba...',
   'transfer.file_requesting': 'Vyžaduje se soubor...',
   'transfer.file_sending': 'Odesílá se soubor…',

@@ -631,7 +631,7 @@ const te: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'సర్వర్ నుండి డెమో ట్రాక్ లోడ్ అవుతోంది...',
   'transfer.demo_loaded': 'డెమో ట్రాక్ సిద్ధంగా ఉంది',
-  'transfer.demo_load_fail': 'డెమో లోడ్ విఫలమైంది:',
+  'transfer.demo_load_fail': 'డెమో లోడ్ విఫలమైంది\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
   'transfer.demo_loading_short': 'డెమో ట్రాక్ లోడ్ అవుతోంది...',
   'transfer.file_requesting': 'ఫైల్ అభ్యర్థించబడుతోంది...',
   'transfer.file_sending': 'ఫైల్ పంపబడుతోంది\u2026',

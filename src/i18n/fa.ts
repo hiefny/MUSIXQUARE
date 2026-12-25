@@ -644,7 +644,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'قطعهٔ دمو از سرور بارگیری می‌شود...',
   'transfer.demo_loaded': 'قطعهٔ دمو آماده است',
-  'transfer.demo_load_fail': 'بارگیری دمو انجام نشد:',
+  'transfer.demo_load_fail': 'بارگیری دمو انجام نشد\nکمی بعد دوباره تلاش کنید',
   'transfer.demo_loading_short': 'قطعهٔ دمو در حال بارگیری است...',
   'transfer.file_requesting': 'در حال درخواست فایل...',
   'transfer.file_sending': 'فایل در حال ارسال است…',

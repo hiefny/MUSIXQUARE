@@ -666,7 +666,7 @@ const bg: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Зареждане на демонстрационната песен от сървъра...',
   'transfer.demo_loaded': 'Демонстрационната песен е готова',
-  'transfer.demo_load_fail': 'Демонстрацията не бе заредена:',
+  'transfer.demo_load_fail': 'Демонстрацията не бе заредена\nОпитай след малко',
   'transfer.demo_loading_short': 'Зареждане на демонстрационната песен...',
   'transfer.file_requesting': 'Заявяване на файла...',
   'transfer.file_sending': 'Изпращане на файла…',

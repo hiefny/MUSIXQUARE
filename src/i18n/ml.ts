@@ -641,7 +641,7 @@ const ml: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'സർവറിൽ നിന്ന് ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
   'transfer.demo_loaded': 'ഡെമോ ട്രാക്ക് തയ്യാറാണ്',
-  'transfer.demo_load_fail': 'ഡെമോ ലോഡ് പരാജയപ്പെട്ടു:',
+  'transfer.demo_load_fail': 'ഡെമോ ലോഡ് പരാജയപ്പെട്ടു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
   'transfer.demo_loading_short': 'ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
   'transfer.file_requesting': 'ഫയൽ അഭ്യർത്ഥിക്കുന്നു...',
   'transfer.file_sending': 'ഫയൽ അയയ്ക്കുന്നു…',

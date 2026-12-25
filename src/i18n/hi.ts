@@ -638,7 +638,7 @@ const hi: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'सर्वर से डेमो ट्रैक लोड हो रहा है...',
   'transfer.demo_loaded': 'डेमो ट्रैक तैयार है',
-  'transfer.demo_load_fail': 'डेमो लोड नहीं हो सका:',
+  'transfer.demo_load_fail': 'डेमो लोड नहीं हो सका\nकुछ देर बाद फिर कोशिश करें',
   'transfer.demo_loading_short': 'डेमो ट्रैक लोड हो रहा है...',
   'transfer.file_requesting': 'फ़ाइल का अनुरोध किया जा रहा है...',
   'transfer.file_sending': 'फ़ाइल भेजी जा रही है\u2026',

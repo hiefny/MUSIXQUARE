@@ -657,7 +657,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Laster inn demosporet fra serveren…',
   'transfer.demo_loaded': 'Demosporet er klart',
-  'transfer.demo_load_fail': 'Kunne ikke laste inn demoen:',
+  'transfer.demo_load_fail': 'Kunne ikke laste inn demoen\nPrøv igjen om litt',
   'transfer.demo_loading_short': 'Laster inn demospor…',
   'transfer.file_requesting': 'Ber om filen…',
   'transfer.file_sending': 'Sender filen…',

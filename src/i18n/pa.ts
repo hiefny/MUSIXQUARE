@@ -633,7 +633,7 @@ const pa: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'ਸਰਵਰ ਤੋਂ ਡੈਮੋ ਟਰੈਕ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'transfer.demo_loaded': 'ਡੈਮੋ ਟਰੈਕ ਤਿਆਰ ਹੈ',
-  'transfer.demo_load_fail': 'ਡੈਮੋ ਲੋਡ ਅਸਫਲ:',
+  'transfer.demo_load_fail': 'ਡੈਮੋ ਲੋਡ ਅਸਫਲ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'transfer.demo_loading_short': 'ਡੈਮੋ ਟਰੈਕ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'transfer.file_requesting': 'ਫ਼ਾਈਲ ਦੀ ਬੇਨਤੀ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ...',
   'transfer.file_sending': 'ਫ਼ਾਈਲ ਭੇਜੀ ਜਾ ਰਹੀ ਹੈ…',

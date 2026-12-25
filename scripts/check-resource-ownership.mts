@@ -810,7 +810,7 @@ const AUTHORITY_FENCE_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
  * current foreground media load owns.
  */
 const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
-  ['src/demo/mode.ts', { count: 5, reason: 'guided demo track download and its end' }],
+  ['src/demo/mode.ts', { count: 2, reason: 'the end of a guided demo track load' }],
   [
     'src/player/decode.ts',
     { count: 14, reason: 'file prepare and decode; hides gated by the load session' },

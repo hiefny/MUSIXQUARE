@@ -16,6 +16,8 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, setManagedTimer } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
 import { syncRoomEffectsUI } from '../../audio/effects.ts';
+import { showDialog } from '../../ui/dialog.ts';
+import { isAnyOverlayShown } from '../../ui/dom.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import {
@@ -30,7 +32,9 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
+  setPlaybackSystemAudioPlaying,
   setPlaybackTrackMeta,
+  setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
 import { DEMO_TRACKS } from '../tracks.ts';
 import type { ConnectedPeer, DataConnection, RoomCapability } from '../../types/index.ts';
@@ -116,6 +120,7 @@ vi.mock('../../ui/toast.ts', () => ({
 
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
+  isAnyOverlayShown: vi.fn(() => false),
   updateOverlayOpenClass: vi.fn(),
 }));
 
@@ -295,6 +300,141 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       'true',
       'false',
     ]);
+  });
+
+  it('names the place for the chosen role, the bass one included', () => {
+    for (const [mode, key] of [
+      [-1, 'role.left_placement'],
+      [0, 'role.center_placement'],
+      [1, 'role.right_placement'],
+      [2, 'role.subwoofer_placement'],
+    ] as const) {
+      bus.emit('demo:set-role', mode);
+      expect(mocks.showToast).toHaveBeenLastCalledWith(t(key));
+    }
+  });
+
+  describe('first-run prompt', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      vi.mocked(showDialog).mockResolvedValue({ action: 'secondary' } as never);
+      setState('network.appRole', 'host');
+    });
+
+    async function startRoom(): Promise<void> {
+      setState('setup.sessionStarted', true);
+      await flush(700);
+    }
+
+    it('asks a new host who has not started anything', async () => {
+      await startRoom();
+      expect(showDialog).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['a window is open', () => void vi.mocked(isAnyOverlayShown).mockReturnValueOnce(true)],
+      ['a track is listed', () => void installLargeResident()],
+      ['media is playing', () => setPlaybackFilePlaying()],
+      [
+        'a text field has the focus',
+        () => {
+          document.body.insertAdjacentHTML('beforeend', '<input id="typing" />');
+          document.getElementById('typing')!.focus();
+        },
+      ],
+    ])('stays away when %s, and asks at the next room start', async (_name, occupy) => {
+      setState('setup.sessionStarted', true);
+      occupy();
+      await flush(700);
+      expect(showDialog).not.toHaveBeenCalled();
+
+      document.getElementById('typing')?.remove();
+      setState('playlist.items', []);
+      setPlaybackIdle();
+      setState('setup.sessionStarted', false);
+      await startRoom();
+      expect(showDialog).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('while the demo track is on its way', () => {
+    const credit = () => document.querySelector('.demo-track-artist')!.textContent;
+    const progress = (xhr: FakeXHR, loaded: number, total: number) =>
+      xhr.onprogress?.({ lengthComputable: total > 0, loaded, total });
+
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div class="demo-track-artist"></div>');
+      setState('network.appRole', 'host');
+      setState('setup.sessionStarted', true);
+    });
+
+    it('shows the download in the demo header, then the artist again', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      const loading = t('transfer.demo_loading_short');
+      expect(credit()).toBe(loading);
+      progress(FakeXHR.pending[0]!, 500, 0);
+      expect(credit()).toBe(loading);
+      progress(FakeXHR.pending[0]!, 430, 1_000);
+      expect(credit()).toBe(`${loading} 43%`);
+
+      FakeXHR.pending[0]!.resolveOk();
+      await flush();
+      expect(credit()).toBe(`© ${DEMO_TRACKS[0]!.artist}`);
+      // The next track is fetched ahead without a word.
+      progress(FakeXHR.pending[1]!, 100, 1_000);
+      expect(credit()).toBe(`© ${DEMO_TRACKS[0]!.artist}`);
+    });
+
+    it('shows how far a track fetched ahead has come when the host moves on to it', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      FakeXHR.pending[0]!.resolveOk();
+      await flush();
+      bus.emit('demo:next-track');
+      await flush();
+      expect(FakeXHR.pending).toHaveLength(2);
+      progress(FakeXHR.pending[1]!, 700, 1_000);
+      expect(credit()).toBe(`${t('transfer.demo_loading_short')} 70%`);
+      bus.emit('demo:request-exit');
+      expect(credit()).toBe(`© ${DEMO_TRACKS[1]!.artist}`);
+    });
+
+    it('ends a silent download after 30 s, not one that keeps arriving', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      const xhr = FakeXHR.pending[0]!;
+      expect(xhr.timeout).toBe(30_000);
+      // XMLHttpRequest counts its timeout from the start of the request.
+      await flush(25_000);
+      progress(xhr, 200, 1_000);
+      expect(xhr.timeout).toBeGreaterThanOrEqual(55_000);
+      expect(xhr.timeout).toBeLessThanOrEqual(55_010);
+    });
+
+    it('says that the demo could not be loaded, without the browser error', async () => {
+      bus.emit('demo:enter');
+      await flush();
+      FakeXHR.pending[0]!.failNetwork();
+      await flush();
+      expect(mocks.showToast).toHaveBeenLastCalledWith(t('transfer.demo_load_fail'));
+      expect(t('transfer.demo_load_fail')).not.toMatch(/[:：]/u);
+    });
+
+    it.each([
+      ['a YouTube video', () => setPlaybackYouTubePlaying(), true],
+      ['a system audio share', () => setPlaybackSystemAudioPlaying(), true],
+      ['nothing the toast is about', () => setPlaybackIdle(), false],
+    ])('keeps the toast about what stopped after %s', async (_name, start, stopped) => {
+      start();
+      bus.emit('demo:enter');
+      await flush();
+      FakeXHR.pending[0]!.resolveOk();
+      await flush();
+      expect(mocks.showToast.mock.calls).toEqual([
+        [t(stopped ? 'demo.external_playback_stopped' : 'transfer.demo_loaded')],
+      ]);
+    });
   });
 
   it('refuses to enter the standard-room demo inside a PRO room', async () => {

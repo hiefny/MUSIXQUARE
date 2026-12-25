@@ -464,7 +464,7 @@ const id: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Memuat media demo dari server...',
   'transfer.demo_loaded': 'Media demo siap',
-  'transfer.demo_load_fail': 'Gagal memuat demo:',
+  'transfer.demo_load_fail': 'Gagal memuat demo\nCoba lagi sebentar lagi',
   'transfer.demo_loading_short': 'Memuat media demo...',
   'transfer.file_requesting': 'Meminta file...',
   'transfer.file_sending': 'Mengirim file…',

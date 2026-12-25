@@ -632,7 +632,7 @@ const gu: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'સર્વરમાંથી ડેમો ટ્રૅક લોડ થઈ રહ્યો છે...',
   'transfer.demo_loaded': 'ડેમો ટ્રૅક તૈયાર છે',
-  'transfer.demo_load_fail': 'ડેમો લોડ નિષ્ફળ:',
+  'transfer.demo_load_fail': 'ડેમો લોડ નિષ્ફળ\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'transfer.demo_loading_short': 'ડેમો ટ્રૅક લોડ થઈ રહ્યો છે...',
   'transfer.file_requesting': 'ફાઇલની વિનંતી થઈ રહી છે...',
   'transfer.file_sending': 'ફાઇલ મોકલાઈ રહી છે…',

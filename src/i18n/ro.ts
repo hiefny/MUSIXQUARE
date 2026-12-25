@@ -669,7 +669,8 @@ const ro: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Se încarcă pista demonstrativă de pe server...',
   'transfer.demo_loaded': 'Pista demonstrativă este gata',
-  'transfer.demo_load_fail': 'Încărcarea demonstrației a eșuat:',
+  'transfer.demo_load_fail':
+    'Încărcarea demonstrației a eșuat\nÎncearcă din nou peste câteva momente',
   'transfer.demo_loading_short': 'Se încarcă pista demonstrativă...',
   'transfer.file_requesting': 'Se solicită fișierul...',
   'transfer.file_sending': 'Se trimite fișierul…',

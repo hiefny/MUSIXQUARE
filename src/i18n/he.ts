@@ -636,7 +636,7 @@ const he: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'רצועת ההדגמה נטענת מהשרת...',
   'transfer.demo_loaded': 'רצועת ההדגמה מוכנה',
-  'transfer.demo_load_fail': 'טעינת ההדגמה נכשלה:',
+  'transfer.demo_load_fail': 'טעינת ההדגמה נכשלה\nכדאי לנסות שוב בעוד רגע',
   'transfer.demo_loading_short': 'רצועת ההדגמה נטענת...',
   'transfer.file_requesting': 'מתבצעת בקשה לקובץ...',
   'transfer.file_sending': 'הקובץ בשליחה…',

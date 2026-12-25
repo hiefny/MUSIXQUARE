@@ -659,7 +659,7 @@ const da: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Indlæser demonummeret fra serveren…',
   'transfer.demo_loaded': 'Demonummeret er klart',
-  'transfer.demo_load_fail': 'Demoen kunne ikke indlæses:',
+  'transfer.demo_load_fail': 'Demoen kunne ikke indlæses\nPrøv igen om lidt',
   'transfer.demo_loading_short': 'Indlæser demonummer…',
   'transfer.file_requesting': 'Anmoder om filen…',
   'transfer.file_sending': 'Sender filen…',

@@ -668,7 +668,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Pemindahan ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Memuatkan trek demo daripada pelayan...',
   'transfer.demo_loaded': 'Trek demo sudah sedia',
-  'transfer.demo_load_fail': 'Gagal memuatkan demo:',
+  'transfer.demo_load_fail': 'Gagal memuatkan demo\nCuba lagi sebentar nanti',
   'transfer.demo_loading_short': 'Memuatkan trek demo...',
   'transfer.file_requesting': 'Meminta fail...',
   'transfer.file_sending': 'Menghantar fail…',

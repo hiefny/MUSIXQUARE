@@ -659,7 +659,7 @@ const uk: Record<I18nKey, string> = {
   // ─── Передавання ─────────────────────────────────────────────────
   'transfer.demo_loading': 'Завантаження демонстраційного треку із сервера...',
   'transfer.demo_loaded': 'Демонстраційний трек готовий',
-  'transfer.demo_load_fail': 'Не вдалося завантажити демонстрацію:',
+  'transfer.demo_load_fail': 'Не вдалося завантажити демонстрацію\nСпробуйте трохи пізніше',
   'transfer.demo_loading_short': 'Завантаження демонстраційного треку...',
   'transfer.file_requesting': 'Запит файла...',
   'transfer.file_sending': 'Надсилання файла…',

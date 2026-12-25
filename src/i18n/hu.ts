@@ -666,7 +666,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Bemutatószám betöltése a kiszolgálóról...',
   'transfer.demo_loaded': 'A bemutatószám készen áll',
-  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen:',
+  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen\nPróbáld újra egy pillanat múlva',
   'transfer.demo_loading_short': 'Bemutatószám betöltése...',
   'transfer.file_requesting': 'Fájl kérése...',
   'transfer.file_sending': 'Fájl küldése…',

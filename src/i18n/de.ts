@@ -465,7 +465,7 @@ const de: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Demo-Titel wird vom Server geladen...',
   'transfer.demo_loaded': 'Demo-Titel bereit',
-  'transfer.demo_load_fail': 'Demo konnte nicht geladen werden:',
+  'transfer.demo_load_fail': 'Die Demo konnte nicht geladen werden\nVersuche es gleich erneut',
   'transfer.demo_loading_short': 'Demo-Titel wird geladen...',
   'transfer.file_requesting': 'Datei wird angefordert...',
   'transfer.file_sending': 'Datei wird gesendet…',

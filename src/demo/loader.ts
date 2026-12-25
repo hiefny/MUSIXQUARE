@@ -15,6 +15,7 @@ import {
   verifyPeerCapability,
 } from '../rooms/authority.ts';
 import type { DataConnection } from '../types/index.ts';
+import { showLoader } from '../ui/toast.ts';
 import { hasAppUseRecord } from './storage.ts';
 
 type DemoRuntime = typeof import('./mode.ts');
@@ -25,6 +26,7 @@ let runtimeLoad: Promise<DemoRuntime> | null = null;
 let suppressFirstRunPromptOnRuntimeInit = false;
 const RETRY_DELAYS_MS = [500, 1_500, 3_000] as const;
 const RETRY_TIMER = 'demo-runtime-retry';
+const RUNTIME_LOADER_ID = 'demo-runtime';
 type DeferredIntent =
   | { kind: 'local' }
   | { kind: 'request'; conn: DataConnection; message: Record<string, unknown> }
@@ -71,6 +73,7 @@ function isCurrent(work: PendingWork): boolean {
 }
 
 function cancelPending(): void {
+  if (pending) showLoader(false, undefined, RUNTIME_LOADER_ID);
   pending = null;
   intentRevision++;
   clearManagedTimer(RETRY_TIMER);
@@ -100,6 +103,8 @@ function processPending(): Promise<void> {
   // New snapshots replace the mailbox without accelerating an in-flight
   // retry budget. A missing chunk must not become a frame-driven retry loop.
   if (getManagedTimer(RETRY_TIMER)) return Promise.resolve();
+  // The tour opens only once its code is here, and the retries take seconds.
+  showLoader(true, t('transfer.demo_loading_short'), RUNTIME_LOADER_ID);
   processing = loadRuntime(false).then(
     (loaded) => {
       processing = null;

@@ -641,7 +641,7 @@ const bn: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'সার্ভার থেকে ডেমো ট্র্যাক লোড হচ্ছে...',
   'transfer.demo_loaded': 'ডেমো ট্র্যাক প্রস্তুত',
-  'transfer.demo_load_fail': 'ডেমো লোড ব্যর্থ হয়েছে:',
+  'transfer.demo_load_fail': 'ডেমো লোড ব্যর্থ হয়েছে\nএকটু পর আবার চেষ্টা করুন',
   'transfer.demo_loading_short': 'ডেমো ট্র্যাক লোড হচ্ছে...',
   'transfer.file_requesting': 'ফাইলের অনুরোধ করা হচ্ছে...',
   'transfer.file_sending': 'ফাইল পাঠানো হচ্ছে\u2026',

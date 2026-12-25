@@ -639,8 +639,8 @@ const ko = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': '서버에서 데모 음원 로딩 중...',
   'transfer.demo_loaded': '데모 트랙 준비 완료',
-  'transfer.demo_load_fail': '데모 로드 실패:',
-  'transfer.demo_loading_short': '데모 음원 로딩 중...',
+  'transfer.demo_load_fail': '체험을 불러오지 못했어요\n잠시 후 다시 시도해 주세요',
+  'transfer.demo_loading_short': '데모 트랙 로딩 중...',
   'transfer.file_requesting': '파일 요청 중...',
   'transfer.file_sending': '파일을 보내고 있어요...',
   'transfer.file_wait': '파일 대기 중...\n잠시만 기다려주세요',

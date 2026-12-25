@@ -468,7 +468,7 @@ const es: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Cargando pista demo desde el servidor...',
   'transfer.demo_loaded': 'Pista demo lista',
-  'transfer.demo_load_fail': 'Error al cargar la demo:',
+  'transfer.demo_load_fail': 'Error al cargar la demo\nInténtalo de nuevo en un momento',
   'transfer.demo_loading_short': 'Cargando pista demo...',
   'transfer.file_requesting': 'Solicitando archivo...',
   'transfer.file_sending': 'Enviando archivo...',

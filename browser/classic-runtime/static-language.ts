@@ -34,7 +34,8 @@
   }
 
   const APP_STORE_KEY = 'musixquare-lang';
-  const MOBILE_PICKER_QUERY = '(max-width: 640px)';
+  // The sheet layout in static-language.css: a phone held either way.
+  const MOBILE_PICKER_QUERY = '(max-width: 640px), (max-height: 480px)';
   let pageScrollLock: PageScrollLock | null = null;
   let pickerIdSequence = 0;
 
@@ -413,7 +414,7 @@
     try {
       return window.matchMedia(MOBILE_PICKER_QUERY).matches;
     } catch {
-      return window.innerWidth <= 640;
+      return window.innerWidth <= 640 || window.innerHeight <= 480;
     }
   }
 

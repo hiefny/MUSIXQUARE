@@ -423,6 +423,43 @@ describe('static page language picker', () => {
     dom.window.close();
   });
 
+  it('opens as a sheet over a locked page on a phone held either way', async () => {
+    const css = await readFile('public/static-language.css', 'utf8');
+    const sheet = /@media ([^{]+?) \{\s*html\.static-lang-page-locked/u.exec(css)?.[1];
+    expect(sheet).toBe('(max-width: 640px), (max-height: 480px)');
+
+    const { dom } = await createPickerHarness(false);
+    try {
+      const queries: string[] = [];
+      Object.defineProperty(dom.window, 'matchMedia', {
+        value: (query: string) => {
+          queries.push(query);
+          return { matches: query === sheet };
+        },
+      });
+      const { document } = dom.window;
+      document.querySelector<HTMLButtonElement>('[data-static-lang-trigger]')!.click();
+      expect(queries).toEqual([sheet]);
+      expect(document.body.style.position).toBe('fixed');
+    } finally {
+      dom.window.close();
+    }
+  });
+
+  it('opens below the fixed header on a low window', async () => {
+    const css = await readFile('public/static-language.css', 'utf8');
+    const menu = /\n\.static-lang-menu \{([^}]*)\}/u.exec(css)![1]!;
+    const reserved = Number(/calc\(100vh - (\d+)px/u.exec(menu)![1]);
+    const base = await readFile('public/editorial-base.css', 'utf8');
+    // From the end of the page: its bottom space, the footer's, the button, the gap, the header.
+    expect(base).toContain('padding-bottom: calc(80px + var(--safe-bottom));');
+    expect(base).toContain('padding: 32px var(--pad-right) 32px var(--pad-left);');
+    expect(css).toContain('min-height: 34px;');
+    expect(css).toContain('bottom: calc(100% + 10px);');
+    expect(base).toContain('--header-h: calc(60px + var(--safe-top));');
+    expect(reserved).toBeGreaterThanOrEqual(80 + 32 + 34 + 10 + 60);
+  });
+
   it('uses a viewport-fixed, touch-contained scroller on mobile', async () => {
     const css = await readFile('public/static-language.css', 'utf8');
 

@@ -72,7 +72,12 @@
   inset-inline-end: 0;
   bottom: calc(100% + 10px);
   width: min(310px, calc(100vw - 32px));
-  max-height: min(440px, calc(100vh - 120px));
+  /* At the end of the page the list's lower edge is 156px above the window's,
+     and the fixed header takes the top 60px: the list stays between them. */
+  max-height: min(
+    440px,
+    calc(100vh - 226px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
+  );
   /* Closed, the menu takes no layout: every face is declared on the page,
      so laid-out text fetches its font even at opacity 0, and the 42 names
      would pull every script face on each visit. They fetch theirs when the
@@ -262,23 +267,28 @@ html[dir='rtl'] .static-lang-option__native {
 }
 
 @media (max-width: 640px) {
+  .static-lang-picker {
+    width: 100%;
+  }
+
+  .static-lang-trigger {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* A sheet over the page on a phone, held either way: sideways hardly three
+   rows fit above the button. static-language.ts locks the page on the same
+   condition. */
+@media (max-width: 640px), (max-height: 480px) {
   html.static-lang-page-locked,
   body.static-lang-page-locked {
     overflow: hidden;
     overscroll-behavior: none;
   }
 
-  .static-lang-picker {
-    width: 100%;
-  }
-
   .static-lang-picker.is-open {
     z-index: 1000;
-  }
-
-  .static-lang-trigger {
-    width: 100%;
-    justify-content: center;
   }
 
   .static-lang-backdrop {
@@ -304,6 +314,8 @@ html[dir='rtl'] .static-lang-option__native {
     left: max(16px, env(safe-area-inset-left));
     z-index: 1001;
     width: auto;
+    max-width: 608px;
+    margin-inline: auto;
     max-height: calc(100vh - 32px);
     max-height: min(
       560px,

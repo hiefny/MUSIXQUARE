@@ -1489,7 +1489,8 @@ interface BaseEventMap {
   'youtube:search-from-input': [];
   'youtube:load-from-input': [];
   'youtube:queue-video': [videoId: string];
-  'youtube:load-from-chat': [url: string];
+  // The title the card shows, once its lookup has finished.
+  'youtube:load-from-chat': [url: string, title?: string];
   // opts.silent: caller is mid-transition to another mode and will claim
   // playback shortly, so skip the IDLE bounce and avoid a body-class flash.
   'youtube:stop-mode': [opts?: { silent?: boolean }];

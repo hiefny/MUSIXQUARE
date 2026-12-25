@@ -11,6 +11,7 @@ import {
 import { initYouTube } from '../player.ts';
 import { showToast } from '../../ui/toast.ts';
 import { log } from '../../core/log.ts';
+import { t } from '../../i18n/index.ts';
 import { searchYouTubeFromInput, getSelectedYouTubeSearchResult } from '../search.ts';
 import { fetchOEmbedTitle } from '../oembed.ts';
 import type { PlaylistItem } from '../../types/index.ts';
@@ -148,6 +149,65 @@ describe('H3 YouTube host queue capacity must reject visibly', () => {
       expect(log.error).not.toHaveBeenCalled();
     },
   );
+});
+describe('a YouTube link pressed in chat', () => {
+  const VIDEO = 'https://www.youtube.com/watch?v=aB3dE5gH7_j';
+  const PLAYLIST = 'https://www.youtube.com/playlist?list=PL_CACHED';
+
+  it.each([
+    ['a chat card', () => bus.emit('youtube:load-from-chat', VIDEO)],
+    ['a queued video', () => bus.emit('youtube:queue-video', 'aB3dE5gH7_j')],
+  ])('reports a full playlist for %s and keeps the chat open', (_label, add) => {
+    const original = Array.from({ length: MAX_QUEUE_ITEMS }, (_, i) => row(i));
+    commitPlaylistItems(original);
+    const closeChat = vi.fn();
+    bus.on('ui:close-chat-drawer', closeChat);
+
+    add();
+
+    expect(getState('playlist.items')).toEqual(original);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('playlist.queue_full');
+    expect(closeChat).not.toHaveBeenCalled();
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it('announces the title of the card, or no title before the card has one', () => {
+    const rows: string[] = [];
+    bus.on('chat:system-message', (text) => rows.push(text));
+
+    bus.emit('youtube:load-from-chat', VIDEO, 'Card title');
+    expect(getState('playlist.items').at(-1)?.title).toBe('Card title');
+    expect(t).toHaveBeenCalledWith(
+      'chat.track_added_named',
+      expect.objectContaining({ title: 'Card title' }),
+    );
+
+    bus.emit('youtube:load-from-chat', VIDEO);
+    expect(rows).toEqual(['chat.track_added_named', 'chat.tracks_added']);
+  });
+
+  it('never announces the ID of a playlist the room already holds', async () => {
+    commitPlaylistItems([{ ...row(1), title: 'Evening list', playlistId: 'PL_CACHED' }]);
+    setState('youtube.subItemsMap', {
+      PL_CACHED: { ids: ['aB3dE5gH7_j'], titles: ['First video'], manifestComplete: true },
+    });
+    const rows: string[] = [];
+    bus.on('chat:system-message', (text) => rows.push(text));
+
+    bus.emit('youtube:load-from-chat', PLAYLIST);
+    await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(2));
+    // The row takes the name of the earlier one; the lookup may still correct it.
+    expect(getState('playlist.items')[1].title).toBe('Evening list');
+    expect(rows).toEqual(['chat.tracks_added']);
+
+    bus.emit('youtube:load-from-chat', PLAYLIST, 'Card list');
+    await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(3));
+    expect(rows).toEqual(['chat.tracks_added', 'chat.track_added_named']);
+    expect(t).toHaveBeenCalledWith(
+      'chat.track_added_named',
+      expect.objectContaining({ title: 'Card list' }),
+    );
+  });
 });
 describe('H4 identical YouTube content keeps distinct queue occurrence ownership', () => {
   it('reorder and removal preserve the selected occurrence and exact row objects', () => {

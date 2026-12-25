@@ -2611,6 +2611,8 @@ export function initYouTube(): void {
         data.sourceUrl,
         actorName,
         resolved.videoIds,
+        undefined,
+        data.title,
       );
       if (!isLiveStandardOperatorConnection(conn, roomCode)) return;
       settleStandardQueueMutationRequest(conn, data.requestId, { outcome: 'applied' });
@@ -3461,6 +3463,9 @@ export function initYouTube(): void {
     actorName = localQueueActorName(),
     completeManifestVideoIds?: readonly string[],
     proMediaHookSession?: ProRoomMediaHookSession,
+    // A playlist row may start with a stand-in: its first video's title or its
+    // ID. The chat line is never corrected, so it gets only a title known now.
+    announcedTitle = title,
   ): QueueItemId {
     const playlist = getState('playlist.items') || [];
     const manifestSelectedIndex =
@@ -3595,7 +3600,7 @@ export function initYouTube(): void {
     const hostConn = getState('network.hostConn');
     if (!hostConn) {
       broadcast({ type: MSG.PLAYLIST_UPDATE, ...playlistSnapshot });
-      broadcastTracksAdded(actorName, 1, title);
+      broadcastTracksAdded(actorName, 1, announcedTitle);
 
       if (playlistId && completeManifestVideoIds?.length) {
         const manifestEntry = getState('youtube.subItemsMap')[playlistId];
@@ -3830,6 +3835,8 @@ export function initYouTube(): void {
       sourceUrl,
       localQueueActorName(),
       videoIds,
+      undefined,
+      title,
     );
     return true;
   }
@@ -4132,7 +4139,7 @@ export function initYouTube(): void {
     }
   });
 
-  function addYouTubeLink(url: string, fromChat: boolean): void {
+  function addYouTubeLink(url: string, fromChat: boolean, knownTitle?: string): void {
     if (!url) return;
 
     // Only participants with the explicit media-management capability can
@@ -4156,23 +4163,30 @@ export function initYouTube(): void {
       return;
     }
 
+    // The host answers an administrator's request, and a PRO room its member's.
+    if (getRoomContext().kind === 'standard' && !hostConn && !canAppendPlaylistItems()) {
+      showToast(t('playlist.queue_full'));
+      return;
+    }
+
     if (isYouTubeLiveUrl(url)) {
       showLiveStreamSyncWarning();
     }
 
     if (fromChat) bus.emit('ui:close-chat-drawer');
 
-    if (requestStandardOperatorYouTubeAdd(url, url)) return;
+    const title = knownTitle || url;
+    if (requestStandardOperatorYouTubeAdd(url, title)) return;
 
-    if (playlistId && _resolveAndAddProPlaylist(playlistId, url, url, videoId)) return;
+    if (playlistId && _resolveAndAddProPlaylist(playlistId, title, url, videoId)) return;
 
     if (playlistId) {
-      resolveAndAddStandardPlaylist(playlistId, url, url, videoId);
+      resolveAndAddStandardPlaylist(playlistId, title, url, videoId);
       return;
     }
-    _addYouTubeToPlaylist(videoId, null, url, url);
+    _addYouTubeToPlaylist(videoId, null, title, url);
   }
-  bus.on('youtube:load-from-chat', (url) => addYouTubeLink(url, true));
+  bus.on('youtube:load-from-chat', (url, title) => addYouTubeLink(url, true, title));
   bus.on('youtube:queue-video', (videoId) =>
     addYouTubeLink('https://www.youtube.com/watch?v=' + videoId, false),
   );

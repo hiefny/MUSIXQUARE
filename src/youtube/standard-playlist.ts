@@ -34,7 +34,10 @@ export function resolveCompleteStandardPlaylist(
           playlistId,
           videoId: cached.ids[0],
           videoIds: [...cached.ids],
-          title: playlistId,
+          // The cache keeps no name. An earlier row of the same playlist has it.
+          title:
+            getState('playlist.items').find((item) => item.playlistId === playlistId)?.title ||
+            playlistId,
         }
       : null);
   return raceWithAbortSignal(

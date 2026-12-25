@@ -26,7 +26,11 @@ import {
   YOUTUBE_ARM_RELEASE_ACK_TIMEOUT_MS,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_SEC,
 } from './constants.ts';
-import { restoreYouTubeAudioVerified, writeYouTubeAudio } from './iframe-audio.ts';
+import {
+  isYouTubeVolumeRestored,
+  restoreYouTubeAudioVerified,
+  writeYouTubeAudio,
+} from './iframe-audio.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 import type {
   ProtocolMsg,
@@ -374,7 +378,7 @@ function runAudioRestoreSteps(run: LocalRun, getPlayer: () => YouTubeZeroStartPl
       return (
         actualMuted === run.originalMuted &&
         actualVolume !== null &&
-        Math.abs(actualVolume - run.originalVolume) <= 1
+        isYouTubeVolumeRestored(actualVolume, run.originalVolume)
       );
     },
     detail: () => ({
@@ -1048,21 +1052,19 @@ class YouTubeZeroStartController {
       }
     }
 
-    let originalVolume: number;
-    try {
-      originalVolume = clamp(
-        Math.round(finiteOr(player.getVolume(), desiredAudio?.volume ?? 100)),
-        0,
-        100,
-      );
-    } catch (error) {
-      if (typeof desiredAudio?.volume === 'number' && Number.isFinite(desiredAudio.volume)) {
-        originalVolume = clamp(Math.round(desiredAudio.volume), 0, 100);
-      } else {
+    // The app volume is the user intent. A new iframe still reports the volume
+    // it had before the setVolume it was just sent, so its own answer counts
+    // only when the app names none.
+    let originalVolume = desiredAudio?.volume;
+    if (typeof originalVolume !== 'number' || !Number.isFinite(originalVolume)) {
+      try {
+        originalVolume = finiteOr(player.getVolume(), 100);
+      } catch (error) {
         this.#deps.onError?.('player-audio-state-unavailable', error);
         return false;
       }
     }
+    originalVolume = clamp(Math.round(originalVolume), 0, 100);
 
     const run: LocalRun = {
       runId: message.runId,
@@ -1140,10 +1142,9 @@ class YouTubeZeroStartController {
     const player = this.#deps.getPlayer();
     const desiredAudio = this.#deps.getDesiredAudioState?.();
     let originalMuted = typeof desiredAudio?.muted === 'boolean' ? desiredAudio.muted : false;
-    let originalVolume =
-      typeof desiredAudio?.volume === 'number' && Number.isFinite(desiredAudio.volume)
-        ? clamp(Math.round(desiredAudio.volume), 0, 100)
-        : 100;
+    const hasDesiredVolume =
+      typeof desiredAudio?.volume === 'number' && Number.isFinite(desiredAudio.volume);
+    let originalVolume = hasDesiredVolume ? clamp(Math.round(desiredAudio.volume), 0, 100) : 100;
     let audioStateCaptured = typeof desiredAudio?.muted === 'boolean';
     if (player) {
       try {
@@ -1151,7 +1152,9 @@ class YouTubeZeroStartController {
           originalMuted = player.isMuted();
           audioStateCaptured = true;
         }
-        originalVolume = clamp(Math.round(finiteOr(player.getVolume(), originalVolume)), 0, 100);
+        if (!hasDesiredVolume) {
+          originalVolume = clamp(Math.round(finiteOr(player.getVolume(), 100)), 0, 100);
+        }
       } catch {
         // This run exists only to correlate the later COMMIT fallback.
       }

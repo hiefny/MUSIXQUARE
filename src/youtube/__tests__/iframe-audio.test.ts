@@ -12,6 +12,15 @@
  * timer: the loop only ever asks the caller's schedule for one 120 ms wait.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const platform = vi.hoisted(() => ({ ios: false }));
+vi.mock('../../core/platform.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../core/platform.ts')>()),
+  get IS_IOS() {
+    return platform.ios;
+  },
+}));
+
 import {
   isYouTubeAudioRestored,
   restoreYouTubeAudioVerified,
@@ -153,6 +162,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  platform.ios = false;
   vi.useRealTimers();
 });
 
@@ -204,6 +214,13 @@ describe('isYouTubeAudioRestored', () => {
     const player = makeAudioPlayer({ muted: false, volume: 40 });
     player.volumeRead = 'nan';
     expect(isYouTubeAudioRestored(player, { muted: false, volume: 40 })).toBe(false);
+  });
+
+  it('asks an iPhone only for the mute state: its volume stays with the device buttons', () => {
+    platform.ios = true;
+    const player = makeAudioPlayer({ muted: false, volume: 100 });
+    expect(isYouTubeAudioRestored(player, { muted: false, volume: 40 })).toBe(true);
+    expect(isYouTubeAudioRestored(player, { muted: true, volume: 40 })).toBe(false);
   });
 
   it('lets a failing read throw to its caller', () => {

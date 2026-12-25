@@ -1161,6 +1161,7 @@ describe('YouTube Sync — Regression Integration', () => {
     });
 
     it('retries host audio restoration boundedly after a recovery timeout', async () => {
+      setState('audio.masterVolume', 0.73);
       const handedOffPlayer = installPlayer({
         __state: 2,
         __currentTime: 0,
@@ -1850,6 +1851,7 @@ describe('YouTube Sync — Regression Integration', () => {
     });
 
     it('adopts a slow target load once and verifies delayed unmute before release', async () => {
+      setState('audio.masterVolume', 0.73);
       setState('network.appRole', 'guest');
       setState('network.hostConn', mockHostConn as never);
       const player = installPlayer({

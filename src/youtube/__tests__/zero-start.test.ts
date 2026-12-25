@@ -477,10 +477,31 @@ describe('YouTubeZeroStartController', () => {
       reason: 'all-ready',
       cohort: [HOST_ID, GUEST_ID],
     });
-    expect(harness.guestPlayer.getVolume()).toBe(65);
+    expect(harness.guestPlayer.getVolume()).toBe(80);
     expect(harness.guestPlayer.isMuted()).toBe(false);
 
     vi.advanceTimersByTime(700);
+    expect(harness.guestPlayer.isMuted()).toBe(false);
+  });
+
+  it('starts at the app volume, not at the one the iframe still reports', () => {
+    const harness = makeHarness({
+      guestVolume: 100,
+      guestMuted: false,
+      guestDesiredAudioState: { muted: false, volume: 30 },
+    });
+    harness.guest.advertiseCapability();
+    expect(
+      harness.host.beginHostTransition({
+        queueItemId: QUEUE_ITEM_ID,
+        videoId: VIDEO_ID,
+        subIndex: null,
+      }),
+    ).toBe(true);
+
+    vi.advanceTimersByTime(1_320);
+
+    expect(harness.guestPlayer.getVolume()).toBe(30);
     expect(harness.guestPlayer.isMuted()).toBe(false);
   });
 
@@ -570,7 +591,7 @@ describe('YouTubeZeroStartController', () => {
       runId: 'run-seq-2',
       phase: 'armed',
     });
-    expect(harness.guestPlayer.getVolume()).toBe(65);
+    expect(harness.guestPlayer.getVolume()).toBe(80);
     expect(harness.guestPlayer.isMuted()).toBe(false);
 
     // Host commits Sequence 2
@@ -708,7 +729,7 @@ describe('YouTubeZeroStartController', () => {
       expect.objectContaining({
         runId: 'cold-unready-run',
         desiredMuted: false,
-        desiredVolume: 23,
+        desiredVolume: 77,
       }),
     );
   });

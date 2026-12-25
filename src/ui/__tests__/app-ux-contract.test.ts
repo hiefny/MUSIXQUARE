@@ -797,6 +797,11 @@ describe('app UX markup contract', () => {
     expect(youtubeField?.getAttribute('contenteditable')).toBe('true');
     expect(youtubeField?.getAttribute('dir')).toBe('auto');
     expect(youtubeField?.getAttribute('aria-describedby')).toBe('youtube-preview-status');
+    // A phone keyboard neither rewrites a name nor hides that Enter searches.
+    expect(youtubeField?.getAttribute('autocorrect')).toBe('off');
+    expect(youtubeField?.getAttribute('autocapitalize')).toBe('off');
+    expect(youtubeField?.getAttribute('spellcheck')).toBe('false');
+    expect(youtubeField?.getAttribute('enterkeyhint')).toBe('search');
     expect(youtubeInputWrapper?.contains(youtubeSearch ?? null)).toBe(true);
     expect(youtubeSearch?.tagName).toBe('BUTTON');
     expect((youtubeSearch as HTMLButtonElement | null)?.type).toBe('button');

@@ -27,7 +27,10 @@ import {
   animateTransition,
   copyTextToClipboard,
   updateTitleWithMarquee,
+  bindPlainTextDrop,
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
+  toSingleLineText,
   onWindowBack,
   onFullscreenSurfaceHostChange,
   beginBackSurfaceTransition,
@@ -1665,6 +1668,7 @@ export function initPlayerControls(): void {
     ytInput.addEventListener(
       'input',
       (e) => {
+        if (isInputOutsideComposition(e)) composing = false;
         invalidateYouTubeGestureSubmit();
         youtubePrimaryRanSearch = false;
         // Stray-<br> placeholder restore — shared helper, see dom.ts.
@@ -1715,8 +1719,18 @@ export function initPlayerControls(): void {
           clipboard?.getData('text/uri-list') ||
           clipboard?.getData('URL') ||
           '';
-        document.execCommand('insertText', false, text);
+        document.execCommand('insertText', false, toSingleLineText(text));
       },
+      { signal: domSignal },
+    );
+    // A dragged link carries its title as text in some browsers, so the
+    // address comes first here.
+    bindPlainTextDrop(
+      ytInput,
+      (data) =>
+        toSingleLineText(
+          data.getData('text/uri-list') || data.getData('URL') || data.getData('text/plain'),
+        ),
       { signal: domSignal },
     );
 

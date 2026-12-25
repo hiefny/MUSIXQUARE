@@ -24,6 +24,7 @@ import { getRoomContext, isActiveStandardRoomCoordinator } from '../rooms/author
 import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import {
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
   onWindowBack,
   syncOverlayState,
@@ -242,6 +243,7 @@ function bindEditor(editor: HTMLElement): void {
     if (!event.isComposing && !isComposing) completeEdit();
   });
   editor.addEventListener('input', (event) => {
+    if (isInputOutsideComposition(event)) isComposing = false;
     normalizeEmptyContentEditable(editor, event);
     if (!isComposing) normalizeDraft(editor);
   });

@@ -2674,7 +2674,7 @@ export function initYouTube(): void {
       getAddablePlaylistId(extractYouTubeVideoId(sourceUrl), extractYouTubePlaylistId(sourceUrl))
     ) {
       const loaderId = `youtube-operator-playlist:${requestId}`;
-      showLoader(true, t('youtube.fetching_info'), loaderId);
+      showLoader(true, () => t('youtube.fetching_info'), loaderId);
       onStandardQueueMutationEnd(requestId, () => showLoader(false, undefined, loaderId));
     }
     return true;
@@ -3846,7 +3846,7 @@ export function initYouTube(): void {
       session.signal.removeEventListener('abort', hideLoader);
       showLoader(false, undefined, loaderId);
     };
-    showLoader(true, t('youtube.fetching_info'), loaderId);
+    showLoader(true, () => t('youtube.fetching_info'), loaderId);
     session.signal.addEventListener('abort', hideLoader, { once: true });
 
     let artist = '';
@@ -4173,7 +4173,7 @@ export function initYouTube(): void {
     const targetSlot = getActivePlaylistSlot();
     resolvingStandardPlaylists.set(playlistId, scope);
     const loaderId = `youtube-standard-playlist:${++_proPlaylistResolutionSequence}`;
-    showLoader(true, t('youtube.fetching_info'), loaderId);
+    showLoader(true, () => t('youtube.fetching_info'), loaderId);
     scope.own(() => {
       if (resolvingStandardPlaylists.get(playlistId) === scope) {
         resolvingStandardPlaylists.delete(playlistId);
@@ -4258,7 +4258,7 @@ export function initYouTube(): void {
         hasRoomCapability('media.add')
       );
     };
-    showLoader(true, t('youtube.fetching_info'), loaderId);
+    showLoader(true, () => t('youtube.fetching_info'), loaderId);
     let stopWatchingRoom: (() => void) | null = null;
     const settleAttempt = (): void => {
       session.signal.removeEventListener('abort', abortForSessionReplacement);

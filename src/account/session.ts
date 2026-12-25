@@ -66,9 +66,7 @@ let _recoveryTimer: number | null = null;
 let _recoveryAttempt = 0;
 let _recoveryNeeded = false;
 let _recoveryNotBefore = 0;
-/** The server refused this tab's login; the next answered read says whether it ended. */
-let _sessionRefused = false;
-/** This tab signed out or deleted the account; the read that shows it is still to come. */
+/** This or another tab changed the login; the read that shows the result is still to come. */
 let _sessionEndExpected = false;
 
 const ACCOUNT_REFRESH_DEBOUNCE_MS = 30_000;
@@ -249,19 +247,15 @@ function isAccountAuthRequiredError(error: unknown): boolean {
   return error instanceof AccountApiError && error.status === 401 && error.code === 'AUTH_REQUIRED';
 }
 
-function forgetSessionRefusal(): void {
-  _sessionRefused = false;
-  _sessionEndExpected = false;
-}
-
 /**
  * Apply an ordinary read. A login that ended by itself, or on another device,
  * is announced once, and only here: a sign-out in this tab changes the
- * snapshot itself, and one in another tab arrives as a pulse.
+ * snapshot itself, and one in another tab arrives as a pulse, which makes the
+ * end expected even when an ordinary read is the one that shows it.
  */
 function applyAccountRefresh(response: AccountSessionResponse): void {
-  const ended = _sessionRefused && isAccountAuthenticated() && !response.authenticated;
-  forgetSessionRefusal();
+  const ended = isAccountAuthenticated() && !response.authenticated && !_sessionEndExpected;
+  _sessionEndExpected = false;
   applyAccountSession(response);
   if (ended) bus.emit('account:session-ended');
 }
@@ -437,6 +431,7 @@ function reconcileExternalAccountChange(refreshId: string, loginSuccess = false)
   if (!rememberExternalRefreshId(refreshId)) return;
   if (_mutationDepth > 0) {
     _refreshFollowUp = _operationGeneration;
+    _sessionEndExpected = true;
     return;
   }
   if (_externalRefreshInFlight) {
@@ -508,9 +503,7 @@ export function recheckAccountSession(): void {
  * changes until the server says that the login is over.
  */
 export function noteAccountSessionRefused(): void {
-  if (!isAccountAuthenticated() || _sessionEndExpected) return;
-  _sessionRefused = true;
-  recheckAccountSession();
+  if (isAccountAuthenticated()) recheckAccountSession();
 }
 
 export function startAccountSessionRefresh(): void {
@@ -562,7 +555,7 @@ export async function reconcileAccountLoginSession(): Promise<AccountSessionResp
   // attempt. Do not let an older backoff timer start a competing generation
   // and fence this exact post-login response.
   clearAccountRecoveryTimer();
-  forgetSessionRefusal();
+  _sessionEndExpected = true;
   const generation = ++_operationGeneration;
   const sessionFence = _sessionFence;
   _lastRefreshStartedAt = Date.now();
@@ -570,6 +563,7 @@ export async function reconcileAccountLoginSession(): Promise<AccountSessionResp
     const response = await getAccountSession();
     if (sessionFence === _sessionFence && generation === _operationGeneration) {
       clearAccountRecovery();
+      _sessionEndExpected = false;
       applyAccountSession(response);
     }
     return response;
@@ -773,7 +767,7 @@ export async function signOutAccount(everywhere = false): Promise<void> {
       if (!isAccountAuthRequiredError(error)) throw error;
     }
     clearAccountRecovery();
-    forgetSessionRefusal();
+    _sessionEndExpected = false;
     if (sessionFence === _sessionFence && generation === _operationGeneration) {
       setAccountAnonymous(true);
     } else if (sessionFence === _sessionFence) {
@@ -797,7 +791,7 @@ export async function removeAccount(
   try {
     const result = await deleteAccount(expectedScope);
     clearAccountRecovery();
-    forgetSessionRefusal();
+    _sessionEndExpected = false;
     if (sessionFence === _sessionFence && generation === _operationGeneration) {
       if (result.pending) bus.emit('account:deletion-pending');
       else bus.emit('account:deleted');
@@ -857,5 +851,5 @@ export function __resetAccountSessionForTests(): void {
   _accountLoginResultBatchInFlight = false;
   _mutationDepth = 0;
   _lastRefreshStartedAt = 0;
-  forgetSessionRefusal();
+  _sessionEndExpected = false;
 }

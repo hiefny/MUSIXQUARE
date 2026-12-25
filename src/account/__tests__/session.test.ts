@@ -1271,6 +1271,67 @@ describe('account session mutation ordering', () => {
     expect(getAccountSnapshot().status).toBe('unavailable');
   });
 
+  it('announces an ended login when the read on return is the first to learn of it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(AUTHENTICATED_NEW))
+      .mockImplementation(async () => jsonResponse(ANONYMOUS));
+    vi.stubGlobal('fetch', fetchMock);
+    const ended = vi.fn();
+    bus.on('account:session-ended', ended);
+
+    startAccountSessionRefresh();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+    vi.setSystemTime(Date.now() + 31_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    expect(ended).toHaveBeenCalledOnce();
+
+    // Only the change is news, not every later read of a signed-out app.
+    vi.setSystemTime(Date.now() + 31_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it.each(['answers', 'fails first', 'waits for a nickname save'])(
+    'says nothing about a sign-out in another tab when the read for it %s',
+    async (course) => {
+      const save = deferred<Response>();
+      let signedOut = false;
+      let failures = course === 'fails first' ? 1 : 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method === 'PATCH') return save.promise;
+          if (!signedOut) return jsonResponse(AUTHENTICATED_NEW);
+          if (failures-- > 0) throw new Error('offline');
+          return jsonResponse(ANONYMOUS);
+        }),
+      );
+      const ended = vi.fn();
+      bus.on('account:session-ended', ended);
+      startAccountSessionRefresh();
+      await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+
+      const saving = course === 'waits for a nickname save' ? saveAccountNickname('Minsu') : null;
+      signedOut = true;
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: window.location.origin,
+          data: { type: 'refresh', id: 'refresh:other-tab-0001' },
+        }),
+      );
+      save.resolve(jsonResponse(AUTHENTICATED_NEW));
+      await saving;
+
+      await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'), 3_000);
+      expect(ended).not.toHaveBeenCalled();
+    },
+  );
+
   it('emits a storage pulse for tabs without BroadcastChannel support', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     vi.stubGlobal(

@@ -3,7 +3,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { parse as parseCss } from 'postcss';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { APP_DICTIONARIES } from '../../i18n/catalogs.ts';
@@ -18,7 +18,7 @@ import {
   revokeActiveProRoomAdministrator,
   updateActiveProRoomAdministrator,
 } from '../../pro-room/runtime.ts';
-import { showToast } from '../toast.ts';
+import { showLoader, showToast } from '../toast.ts';
 import { showDialog, type DialogResult } from '../dialog.ts';
 import {
   __resetModalStackForTests,
@@ -841,6 +841,78 @@ describe('connect signaling health status', () => {
     );
   });
 
+  describe('PRO reconnect notice in the header', () => {
+    const healthOf = (status: 'healthy' | 'reconnecting' | 'exhausted' | 'recovered') =>
+      setState('network.signalingHealth', { status, attempt: 1, maxAttempts: 5 });
+    const notices = () =>
+      vi.mocked(showLoader).mock.calls.filter(([, , id]) => id === 'pro-room-reconnecting');
+
+    function enterRoom(kind: 'pro' | 'standard'): void {
+      setState('network.appRole', 'guest');
+      setState('room.context', {
+        kind,
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: [],
+      });
+      initConnect();
+      setState('network.sessionCode', '000001');
+      setState('setup.sessionStarted', true);
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      healthOf('healthy');
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+
+    it('says it is reconnecting after a few seconds and stops once connected', () => {
+      enterRoom('pro');
+      healthOf('reconnecting');
+      vi.advanceTimersByTime(2_000);
+      // Another attempt does not start the wait over.
+      healthOf('reconnecting');
+      expect(notices()).toEqual([]);
+      vi.advanceTimersByTime(1_000);
+      expect(notices()).toEqual([[true, '다시 연결 중...', 'pro-room-reconnecting']]);
+
+      healthOf('exhausted');
+      expect(notices().at(-1)?.[0]).toBe(true);
+      healthOf('recovered');
+      expect(notices().at(-1)).toEqual([false, undefined, 'pro-room-reconnecting']);
+    });
+
+    it('shows nothing for a short gap, a hidden page or an ordinary room', () => {
+      enterRoom('pro');
+      healthOf('reconnecting');
+      vi.advanceTimersByTime(2_000);
+      healthOf('recovered');
+      vi.advanceTimersByTime(10_000);
+      expect(notices()).toEqual([]);
+
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      healthOf('reconnecting');
+      vi.advanceTimersByTime(10_000);
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(2_000);
+      expect(notices()).toEqual([]);
+      healthOf('recovered');
+
+      setState('room.context', { ...getState('room.context'), kind: 'standard' });
+      healthOf('reconnecting');
+      vi.advanceTimersByTime(10_000);
+      expect(notices()).toEqual([]);
+    });
+  });
+
   it('closes the failure modal during retry and reopens it only after another failure', async () => {
     const button = await startHostSessionWithQR();
     const reconnecting = () => {
@@ -1273,6 +1345,56 @@ describe('connect i18n refresh', () => {
     await vi.waitFor(() =>
       expect(mockedKickActiveProRoomMember).toHaveBeenCalledWith('target-member'),
     );
+  });
+
+  it('locks a pressed kick button until the PRO room answers, also in a rebuilt list', async () => {
+    setState('network.appRole', 'guest');
+    setState('network.myId', 'owner-device');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['members.manage', 'room.configure'],
+    });
+    mockedShowDialog.mockResolvedValue({ action: 'ok' });
+    let answer!: (reason: unknown) => void;
+    mockedKickActiveProRoomMember.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          answer = reject;
+        }),
+    );
+    initConnect();
+    const devices = ['friend', 'other'].map((name, index) => ({
+      id: `${name}-device`,
+      label: name,
+      joinOrder: index + 1,
+      status: 'connected' as const,
+      isHost: false,
+      isOp: false,
+      memberId: `${name}-member`,
+      memberDisplayNumber: index + 1,
+      isAuthenticated: true,
+    }));
+    const kickButton = (name: string) =>
+      document.querySelector<HTMLButtonElement>(
+        `#connect-device-list [data-member-id="${name}-member"] .btn-kick-device`,
+      )!;
+    bus.emit('network:device-list-update', devices);
+
+    kickButton('friend').click();
+    await vi.waitFor(() => expect(kickButton('friend').disabled).toBe(true));
+    const pressed = kickButton('friend');
+    bus.emit('network:device-list-update', [...devices]);
+    expect(kickButton('friend')).not.toBe(pressed);
+    expect(kickButton('friend').disabled).toBe(true);
+    expect(kickButton('other').disabled).toBe(false);
+
+    answer(new Error('refused'));
+    await vi.waitFor(() => expect(kickButton('friend').disabled).toBe(false));
   });
 
   it('lets the PRO owner atomically kick an online administrator', async () => {

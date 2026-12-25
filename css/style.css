@@ -5266,6 +5266,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--danger-foreground);
   }
 
+  /* A removal waits for the room's answer. The icons dim by color, because
+     nothing sets an opacity on them, and the rows named here keep the red
+     hover color off a waiting icon. */
+  .administrator-action-button.revoke:disabled,
+  .device-row .d-actions .btn-kick-device:disabled,
+  .device-sublist .device-subrow .btn-kick-physical-device:disabled {
+    cursor: wait;
+    color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+  }
+
   @media (max-width: 420px) {
     .device-row {
       gap: 8px;

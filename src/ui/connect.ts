@@ -7,12 +7,13 @@
 
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
+import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getState, setState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { showDialog } from './dialog.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
-import { showToast } from './toast.ts';
+import { showLoader, showToast } from './toast.ts';
 import {
   copyTextToClipboard,
   finishOverlayExit,
@@ -611,6 +612,51 @@ function renderSignalingRecoveryControls(): void {
   }
 
   syncSignalingInviteButtons();
+  syncProReconnectNotice();
+}
+
+/**
+ * A PRO room goes on playing on a device that lost its connection, so nothing
+ * on the main screen says why that device no longer follows the room. The
+ * header loader says it while the runtime reconnects (RO-29). It waits a few
+ * seconds, so a short gap shows nothing.
+ */
+const PRO_RECONNECT_NOTICE_DELAY_MS = 3_000;
+const PRO_RECONNECT_NOTICE_ID = 'pro-room-reconnecting';
+let _proReconnectNoticeShown = false;
+
+function syncProReconnectNotice(): void {
+  const { status } = getState('network.signalingHealth');
+  const lost =
+    getState('setup.sessionStarted') &&
+    _isProRoom() &&
+    (status === 'reconnecting' || status === 'exhausted');
+  if (!lost) {
+    clearManagedTimer(PRO_RECONNECT_NOTICE_ID);
+    if (!_proReconnectNoticeShown) return;
+    _proReconnectNoticeShown = false;
+    showLoader(false, undefined, PRO_RECONNECT_NOTICE_ID);
+    return;
+  }
+  if (_proReconnectNoticeShown) {
+    showLoader(true, t('pro.reconnecting'), PRO_RECONNECT_NOTICE_ID);
+    return;
+  }
+  // A phone that was locked reconnects right after its return: the wait counts
+  // only the time the person looks at the page.
+  if (document.hidden) {
+    clearManagedTimer(PRO_RECONNECT_NOTICE_ID);
+    return;
+  }
+  if (getManagedTimer(PRO_RECONNECT_NOTICE_ID) !== null) return;
+  setManagedTimer(
+    PRO_RECONNECT_NOTICE_ID,
+    () => {
+      _proReconnectNoticeShown = true;
+      showLoader(true, t('pro.reconnecting'), PRO_RECONNECT_NOTICE_ID);
+    },
+    PRO_RECONNECT_NOTICE_DELAY_MS,
+  );
 }
 
 // ─── Room Password ───────────────────────────────────────────────
@@ -1220,6 +1266,35 @@ function _deviceListTitle(count: number): string {
   return t('connect.device_list', { count });
 }
 
+/**
+ * A member change waits for a PRO room's answer. Its button stays locked until
+ * then, by member, because every presence update builds the lists again.
+ */
+const _pendingMemberActions = new Set<string>();
+
+function bindMemberAction(button: HTMLButtonElement, action: string): void {
+  button.dataset.memberAction = action;
+  button.disabled = _pendingMemberActions.has(action);
+}
+
+function syncMemberActionButtons(): void {
+  document.querySelectorAll<HTMLButtonElement>('button[data-member-action]').forEach((button) => {
+    button.disabled = _pendingMemberActions.has(button.dataset.memberAction || '');
+  });
+}
+
+async function runMemberAction(action: string, run: () => Promise<void>): Promise<void> {
+  if (_pendingMemberActions.has(action)) return;
+  _pendingMemberActions.add(action);
+  syncMemberActionButtons();
+  try {
+    await run();
+  } finally {
+    _pendingMemberActions.delete(action);
+    syncMemberActionButtons();
+  }
+}
+
 function _administratorActionButton(
   className: string,
   ariaLabel: string,
@@ -1302,19 +1377,19 @@ function renderAdministratorLists(members: readonly ConnectedRoomMember[]): void
             () => openAdministratorPermissionsDialog(administrator),
           ),
         );
-        actions.appendChild(
-          _administratorActionButton(
-            'revoke',
-            t('connect.administrator_revoke_aria', { name: administrator.displayName }),
-            REVOKE_ICON,
-            () => {
-              confirmRevokeAdministrator(administrator).catch((error) => {
-                log.warn('[Connect] Administrator revoke confirmation failed', error);
-                showToast(t('error.network_generic'));
-              });
-            },
-          ),
+        const revokeBtn = _administratorActionButton(
+          'revoke',
+          t('connect.administrator_revoke_aria', { name: administrator.displayName }),
+          REVOKE_ICON,
+          () => {
+            confirmRevokeAdministrator(administrator).catch((error) => {
+              log.warn('[Connect] Administrator revoke confirmation failed', error);
+              showToast(t('error.network_generic'));
+            });
+          },
         );
+        bindMemberAction(revokeBtn, `revoke:${administrator.memberId}`);
+        actions.appendChild(revokeBtn);
         row.appendChild(actions);
       }
 
@@ -1374,7 +1449,9 @@ async function confirmRevokeAdministrator(administrator: AdministratorView): Pro
   });
   if (result.action !== 'ok' || !_canManageAdministrators()) return;
   try {
-    await revokeAdministrator(administrator.memberId);
+    await runMemberAction(`revoke:${administrator.memberId}`, () =>
+      revokeAdministrator(administrator.memberId),
+    );
   } catch (error) {
     log.warn('[Connect] Could not revoke administrator', error);
     showToast(t('error.network_generic'));
@@ -1863,18 +1940,16 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
             t('connect.administrator_grant_aria', { name: member.label || t('common.peer') }),
           );
           opBtn.innerHTML = CROWN_ICON;
+          bindMemberAction(opBtn, `grant:${authorityKey}`);
           opBtn.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
-            opBtn.disabled = true;
-            grantAdministrator(member)
-              .catch((error) => {
+            runMemberAction(`grant:${authorityKey}`, () => grantAdministrator(member)).catch(
+              (error) => {
                 log.warn('[Connect] Could not grant administrator', error);
                 showToast(t('error.network_generic'));
-              })
-              .finally(() => {
-                opBtn.disabled = false;
-              });
+              },
+            );
           });
           actions.appendChild(opBtn);
         }
@@ -1911,6 +1986,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
           );
           kickBtn.innerHTML =
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+          bindMemberAction(kickBtn, `kick:${member.key}`);
           kickBtn.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -1941,7 +2017,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                   latestMember.isAdministrator || !!administrator,
                 )
               ) {
-                await kickRoomMember(latestMember);
+                await runMemberAction(`kick:${member.key}`, () => kickRoomMember(latestMember));
               }
             };
             confirmAndKickMember().catch((error) => {
@@ -2010,6 +2086,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
             );
             kickDeviceBtn.innerHTML =
               '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+            bindMemberAction(kickDeviceBtn, `kick-device:${device.id}`);
             kickDeviceBtn.addEventListener('click', (event) => {
               event.preventDefault();
               event.stopPropagation();
@@ -2085,7 +2162,9 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                 ) {
                   return;
                 }
-                await kickRoomPhysicalDevice(latestTarget);
+                await runMemberAction(`kick-device:${latestTarget.id}`, () =>
+                  kickRoomPhysicalDevice(latestTarget),
+                );
               };
               confirmAndKickPhysicalDevice().catch((error) => {
                 log.warn('[Connect] Could not disconnect physical device', error);
@@ -2125,6 +2204,7 @@ export function initConnect(): void {
 
   initSignalingRecoveryDialog();
   renderSignalingRecoveryControls();
+  document.addEventListener('visibilitychange', syncProReconnectNotice);
   initRoomPasswordControls();
   initAdministratorPermissionsDialog();
   syncHostOwnedConnectSections();

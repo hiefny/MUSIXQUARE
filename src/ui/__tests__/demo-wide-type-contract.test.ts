@@ -123,7 +123,7 @@ describe('demo tour text across layouts', () => {
     expect(nav['--demo-step-dot-size']).toBe('clamp(46px, min(6.2vh, 6.6vw), 52px)');
     expect(nav['--demo-step-pill-size']).toMatch(/^clamp\( ?144px,/u);
     expect(declarations(app, '.demo-mobile-shell', NARROW_TWO_COLUMNS)).toEqual({
-      '--demo-control-pad-inline': '11px',
+      '--demo-control-pad-inline': 'clamp(11px, calc(25vw - 149px), 18px)',
       '--demo-column-gap': '12px',
       '--demo-nav-gap': '6px',
     });
@@ -146,6 +146,38 @@ describe('demo tour text across layouts', () => {
       }
     }
     expect(clipped).toEqual([]);
+  });
+
+  // The spectrum stands in the middle of the stage, over the step buttons'
+  // row: 18px above the stage's end in a low window, and up to 46px high.
+  it('ends the spectrum above the step buttons in low windows', () => {
+    const spectrum = 'body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper';
+    expect(declarations(app, '.demo-step-nav', TOUR_TWO_COLUMNS).bottom).toBe(
+      'clamp(18px, 3vh, 32px)',
+    );
+    expect(declarations(app, '.demo-mobile-shell', TOUR_TWO_COLUMNS)).toMatchObject({
+      '--demo-shell-pad-block': 'clamp(16px, 3.2vmin, 34px)',
+    });
+    for (const condition of [TWO_COLUMNS, NARROW_TWO_COLUMNS]) {
+      const values = declarations(app, spectrum, condition);
+      expect(values).toMatchObject({
+        height: 'clamp(170px, min(62%, 48vh), 440px)',
+        'align-self': 'center',
+      });
+      const kept = Number(/^calc\(100% - (\d+)px\)$/u.exec(values['max-height'] ?? '')?.[1]);
+      expect(kept / 2).toBeGreaterThanOrEqual(18 + 46);
+    }
+  });
+
+  it('keeps the line under the demo track name to one row, with the percentage whole', () => {
+    expect(declarations(app, '.demo-track-artist', null)).toMatchObject({
+      display: 'flex',
+      'white-space': 'nowrap',
+    });
+    expect(declarations(app, '.demo-track-artist > :not(.demo-track-percent)', null)).toMatchObject(
+      { 'min-width': '0', overflow: 'hidden', 'text-overflow': 'ellipsis' },
+    );
+    expect(declarations(app, '.demo-track-percent', null)).toMatchObject({ flex: 'none' });
   });
 
   it('keeps the phone demo sizes', () => {

@@ -169,6 +169,8 @@ function hostExitCurtain() {
   return { curtain, animations };
 }
 
+const layoutListeners: Array<() => void> = [];
+
 describe('history Back on the demo', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -179,9 +181,14 @@ describe('history Back on the demo', () => {
     mocks.backHandlers.length = 0;
     FakeXHR.pending = [];
     vi.stubGlobal('XMLHttpRequest', FakeXHR);
+    layoutListeners.length = 0;
     vi.stubGlobal(
       'matchMedia',
-      vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: (_type: string, listener: () => void) => layoutListeners.push(listener),
+        removeEventListener: vi.fn(),
+      })),
     );
     delete document.body.dataset.demoBound;
     document.body.innerHTML = `
@@ -405,5 +412,153 @@ describe('history Back on the demo', () => {
     expect(demoBack()).toBe(true);
     bus.emit('demo:enter');
     expect(mocks.finishBackSurface).toHaveBeenCalledOnce();
+  });
+
+  describe('the curtain on a device that draws frames late', () => {
+    /**
+     * A curtain whose animations keep their last value once they finish, as
+     * fill: forwards does, so that it covers the page until they are cancelled.
+     */
+    function keepingCurtain() {
+      const curtain = document.createElement('div');
+      curtain.id = 'demo-curtain';
+      curtain.style.opacity = '0';
+      document.body.appendChild(curtain);
+      const held: string[] = [];
+      const running: Array<() => void> = [];
+      Object.defineProperty(curtain, 'animate', {
+        value: (keyframes: Array<{ opacity: string }>) => {
+          const slot = held.push(keyframes[0]!.opacity) - 1;
+          const animation = {
+            cancel: () => {
+              held[slot] = '';
+            },
+            onfinish: null as (() => void) | null,
+            oncancel: null,
+          };
+          running.push(() => {
+            if (!held[slot]) return;
+            held[slot] = keyframes.at(-1)!.opacity;
+            animation.onfinish?.();
+          });
+          return animation;
+        },
+      });
+      return {
+        shown: () => held.filter(Boolean).at(-1) ?? curtain.style.opacity,
+        finish: () => running.at(-1)!(),
+        count: () => running.length,
+      };
+    }
+
+    /** Frames that come only when asked for. */
+    function lateFrames() {
+      const queue = new Map<number, FrameRequestCallback>();
+      let id = 0;
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        queue.set(++id, callback);
+        return id;
+      });
+      vi.stubGlobal('cancelAnimationFrame', (handle: number) => queue.delete(handle));
+      return () => {
+        const due = [...queue.values()];
+        queue.clear();
+        due.forEach((callback) => callback(0));
+      };
+    }
+
+    function startRunningDemo(role: 'host' | 'guest'): void {
+      if (role === 'guest') joinAsGuest([]);
+      else {
+        setState('network.appRole', 'host');
+        setState('setup.sessionStarted', true);
+        setState('demo.active', true);
+      }
+      document.getElementById('demo-overlay')!.classList.add('active');
+    }
+
+    function endDemo(role: 'host' | 'guest'): void {
+      if (role === 'guest') setState('network.hostConn', null);
+      else expect(demoBack()).toBe(true);
+    }
+
+    it.each(['host', 'guest'] as const)(
+      'uncovers the page for a %s when the fallback runs before the reveal starts',
+      async (role) => {
+        const frame = lateFrames();
+        const curtain = keepingCurtain();
+        startRunningDemo(role);
+        endDemo(role);
+        curtain.finish();
+        expect(curtain.shown()).toBe('1');
+
+        await flush(920);
+        expect(curtain.shown()).toBe('0');
+        frame();
+        frame();
+        expect(curtain.count()).toBe(1);
+        expect(curtain.shown()).toBe('0');
+        expect(mocks.finishBackSurface).toHaveBeenCalledOnce();
+      },
+    );
+
+    it.each(['while it covers', 'while it uncovers'] as const)(
+      'uncovers the page when the fallback runs %s',
+      async (when) => {
+        const frame = lateFrames();
+        const curtain = keepingCurtain();
+        startRunningDemo('host');
+        endDemo('host');
+        if (when === 'while it uncovers') {
+          curtain.finish();
+          frame();
+          frame();
+          expect(curtain.count()).toBe(2);
+        }
+
+        await flush(920);
+        expect(curtain.shown()).toBe('0');
+        curtain.finish();
+        frame();
+        frame();
+        expect(curtain.shown()).toBe('0');
+      },
+    );
+
+    it('uncovers the page when the demo ends before its start was uncovered', async () => {
+      const frame = lateFrames();
+      const curtain = keepingCurtain();
+      setState('network.appRole', 'host');
+      setState('setup.sessionStarted', true);
+      bus.emit('demo:enter');
+      curtain.finish();
+      expect(document.getElementById('demo-overlay')!.classList.contains('active')).toBe(true);
+
+      expect(demoBack()).toBe(true);
+      curtain.finish();
+      await flush(920);
+      frame();
+      frame();
+      expect(curtain.shown()).toBe('0');
+      expect(document.body.classList.contains('demo-chrome-hiding')).toBe(false);
+    });
+
+    it('still uncovers the started demo when the window changes its layout meanwhile', () => {
+      const frame = lateFrames();
+      const curtain = keepingCurtain();
+      setState('network.appRole', 'host');
+      setState('setup.sessionStarted', true);
+      bus.emit('demo:enter');
+      curtain.finish();
+
+      layoutListeners.forEach((listener) => listener());
+      frame();
+      frame();
+      expect(curtain.count()).toBe(2);
+      curtain.finish();
+      expect(curtain.shown()).toBe('0');
+      expect(document.body.classList.contains('demo-chrome-hiding')).toBe(false);
+      expect(document.getElementById('demo-overlay')!.classList.contains('active')).toBe(true);
+    });
   });
 });

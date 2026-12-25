@@ -336,7 +336,7 @@ const DEMO_PANEL_SOURCES = [
       'var(--demo-control-pad-inline) calc(var(--demo-control-pad-inline) + var(--safe-right))',
   }),
   source('css/style.css', '.demo-mobile-shell', NARROW_TWO_COLUMNS, {
-    '--demo-control-pad-inline': '11px',
+    '--demo-control-pad-inline': 'clamp(11px, calc(25vw - 149px), 18px)',
     '--demo-column-gap': '12px',
   }),
 ];

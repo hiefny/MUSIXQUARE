@@ -997,6 +997,9 @@ function animateDemoCurtain(
     if (_demoCurtainAnimation !== animation) return;
     _demoCurtainAnimation = null;
     curtain.style.opacity = to;
+    // The kept end value would outrank every opacity set later, so that a
+    // covered page whose reveal never starts could not be uncovered.
+    animation.cancel();
     onFinish?.();
   };
   animation.oncancel = () => {
@@ -1063,7 +1066,9 @@ function applyDemoDomInactive(overlay: HTMLElement | null): void {
 }
 
 function setDemoDomActive(active: boolean, options: { afterCovered?: () => void } = {}): void {
-  cancelDemoEnterReveal();
+  // A shown demo that is only refreshed keeps its reveal: nothing would
+  // schedule another one, and the curtain would stay over the page.
+  if (!active) cancelDemoEnterReveal();
   clearManagedTimer(DEMO_OVERLAY_EXIT_TIMER);
   _finishDemoBackSurface?.();
   _finishDemoBackSurface = null;
@@ -1180,13 +1185,20 @@ function syncDemoTrackText(): void {
 
 /** The line under the track name: the artist, or the track's download. */
 function syncDemoTrackCredit(): void {
-  let text = `© ${getCurrentDemoTrack().artist}`;
-  if (_demoDownload) {
-    const { percent } = _demoDownload;
-    text = t('transfer.demo_loading_short') + (percent === null ? '' : ` ${percent}%`);
-  }
+  const percent = _demoDownload?.percent ?? null;
+  const text = _demoDownload
+    ? t('transfer.demo_loading_short')
+    : `© ${getCurrentDemoTrack().artist}`;
   document.querySelectorAll<HTMLElement>('.demo-track-artist').forEach((el) => {
-    el.textContent = text;
+    // The line is one row: the words give way, the percentage always shows.
+    const words = document.createElement('span');
+    words.textContent = text;
+    el.replaceChildren(words);
+    if (percent === null) return;
+    const share = document.createElement('span');
+    share.className = 'demo-track-percent';
+    share.textContent = ` ${percent}%`;
+    el.append(share);
   });
 }
 

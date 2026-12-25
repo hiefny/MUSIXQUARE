@@ -555,7 +555,12 @@ function syncDeferredLoadHint(subUl: HTMLUListElement, show: boolean): void {
     existing?.remove();
     return;
   }
-  if (existing) return;
+  if (existing) {
+    // A list carried over to the next render may date from another language.
+    const name = existing.querySelector('.sub-name');
+    if (name) name.textContent = t('playlist.deferred_load_hint');
+    return;
+  }
 
   const hintItem = document.createElement('li');
   hintItem.className = 'sub-track-item loading';

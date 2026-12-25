@@ -1595,6 +1595,20 @@ describe('playlist queue identity rendering and actions', () => {
       expect(list?.querySelector('.loading')?.textContent).toBe(t('playlist.deferred_load_hint'));
     });
 
+    it('shows the play-to-load hint in the new language after a language change', () => {
+      setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['First'] } });
+      updatePlaylistUI();
+      const hint = () => revealOf(YT_B)?.querySelector('.loading')?.textContent;
+      const korean = t('playlist.deferred_load_hint');
+      expect(hint()).toBe(korean);
+
+      setLanguageMode('en');
+      updatePlaylistUI();
+      expect(t('playlist.deferred_load_hint')).not.toBe(korean);
+      expect(hint()).toBe(t('playlist.deferred_load_hint'));
+      expect(revealOf(YT_B)?.querySelectorAll('.loading')).toHaveLength(1);
+    });
+
     it('removes the hint in place when the first video turns out to be the entire list', async () => {
       setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['First'] } });
       initPlaylistView();

@@ -355,7 +355,7 @@ const zhHant: Record<I18nKey, string> = {
   'demo.session_body_connected': '目前已連線 {{count}} 台裝置。\n請為每台裝置設定角色。',
   'demo.session_body_alone': '目前只有這台裝置在播放。\n現在邀請另一台裝置吧。',
   'demo.effects_step_title': '打造你的專屬高級音效。',
-  'demo.effects_step_subtitle': '你隨時可以在「設定」中微調這些進階音效。',
+  'demo.effects_step_subtitle': '你隨時可以在「設定」中微調這些進階音訊效果。',
   'demo.finish_step_title': '你已全部準備就緒！',
   'demo.finish_step_subtitle': '回到應用程式，一起播放吧。',
   'demo.track_list_label': '體驗曲目清單',

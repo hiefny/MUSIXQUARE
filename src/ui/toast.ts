@@ -1046,6 +1046,12 @@ interface ToastOptions {
    * work that comes with every track: from across the room it reads as a fault.
    */
   skipOverScreensaver?: boolean;
+  /**
+   * The panel of a window that opens with this toast. Where the toast would
+   * lie over its controls, only a screen reader gets the message, through the
+   * window's own status.
+   */
+  clearOf?: HTMLElement | null;
 }
 
 interface ToastRequest {
@@ -1081,6 +1087,14 @@ function settleWaitingToast(): void {
     _stopWatchingWindows?.();
     _stopWatchingWindows = null;
   }
+}
+
+// The least space between a toast and the panel it has to stay clear of.
+const TOAST_PANEL_GAP_PX = 8;
+
+/** Offsets leave out the entrance motion of both, so this is where they come to rest. */
+function wouldCover(toast: HTMLElement, panel: HTMLElement): boolean {
+  return toast.offsetTop < panel.offsetTop + panel.offsetHeight + TOAST_PANEL_GAP_PX;
 }
 
 /** `fullText` is the tooltip of a message shown shortened. */
@@ -1154,7 +1168,7 @@ export function showToast(msg: unknown, options: ToastOptions = {}): number {
       // Access offsetWidth to flush pending style changes before re-adding.
       void t.offsetWidth;
     }
-    t.classList.add('show');
+    if (!options.clearOf || !wouldCover(t, options.clearOf)) t.classList.add('show');
     echoToast(t, displayText);
 
     const durationMs = toastDurationMs(displayText, options.durationMs);

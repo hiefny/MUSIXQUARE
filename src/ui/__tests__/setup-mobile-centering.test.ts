@@ -81,6 +81,10 @@ describe('phone portrait setup centering', () => {
       /\.setup-guest-qr-stage \{[^}]*width: min\(272px, 56vw, 36vh\);\s*width: min\(272px, 56vw, 36dvh\);/,
     );
     expect(css).toMatch(/\.setup-qr-scan-button,\s*\.setup-qr-camera \{[^}]*width: 84%;/);
+    // The picture reaches past the box, whose edge can fall between two pixels.
+    expect(css).toMatch(
+      /\.setup-qr-camera > video \{\s*position: absolute;\s*top: -1px;\s*left: -1px;\s*width: calc\(100% \+ 2px\);\s*height: calc\(100% \+ 2px\);/,
+    );
     expect(css).toMatch(/\.setup-join-input \{[^}]*padding: 8px 0;\s*font-size: 32px;/);
     expect(invite).toContain("const HOST_INVITE_ROOT = 'MUSIXQUARE.COM';");
     expect(invite).toMatch(/type: 'svg',\s*margin: 2,\s*errorCorrectionLevel: 'L'/);
@@ -116,6 +120,17 @@ describe('short phone held upright', () => {
     // 32px spacer below the slides.
     expect(Number(basis)).toBe(24 + 32);
     expect(Number(shrink) * Number(basis)).toBeCloseTo(32, 1);
+  });
+
+  it('leaves out the text only in the languages whose text would be cut', async () => {
+    const css = await block(
+      '(max-width: 359.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait)',
+    );
+    expect(css).toMatch(/\.ob-desc:is\([^{]*:lang\(ml\)[^{]*\{\s*display: none;/);
+    for (const fits of ['ko', 'en', 'ja', 'de', 'fr']) expect(css).not.toContain(`:lang(${fits})`);
+    expect(
+      await block('(max-width: 719.98px) and (max-height: 700px) and (orientation: portrait)'),
+    ).toMatch(/#setup-welcome-area \.ob-desc:lang\(ta\) \{\s*display: none;/);
   });
 
   it('draws the smaller picture from 660px down, below the 664px of a larger phone', async () => {

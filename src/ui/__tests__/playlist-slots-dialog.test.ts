@@ -111,10 +111,19 @@ describe('playlist switcher exit', () => {
       setLanguageMode('fa');
       await vi.waitFor(() => expect(t('common.cancel')).toBe('لغو'));
       openPlaylistSlotsDialog();
-      expect(rows()[0]!.textContent).toContain('4 قطعه · 1 KiB');
+      expect(rows()[0]!.textContent).toContain('4 قطعه · \u20661 KiB\u2069');
     } finally {
       setLanguageMode('en');
     }
+  });
+
+  it('reads the used and the whole storage left to right in every language', async () => {
+    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+    setState('playlist.storageUsage', { usedBytes: 0, limitBytes: 1024 ** 3 });
+    openPlaylistSlotsDialog();
+    expect(document.getElementById('playlist-storage-usage')!.textContent).toBe(
+      '\u20660 B / 1 GiB\u2069',
+    );
   });
 
   it('still switches the room on OK after another playlist was chosen', async () => {

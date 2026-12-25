@@ -142,13 +142,25 @@ interface LandingRuntimeWindow extends Window {
 
   landingWindow.__landingLang = lang;
 
-  // A built shared About page holds English and gets any other language from its
-  // own file; start that download now instead of after the page's last script.
-  if (lang !== 'en' && document.documentElement.hasAttribute('data-landing-split')) {
-    const preload = document.createElement('link');
-    preload.rel = 'preload';
-    preload.setAttribute('as', 'script');
-    preload.href = '/landing-i18n/' + lang + '.js';
-    document.head.appendChild(preload);
+  if (!document.documentElement.hasAttribute('data-landing-split')) return;
+  if (lang === 'en') {
+    // A built shared About page holds English: its first section shows as soon
+    // as it is parsed, before the first paint, so it neither waits nor fades in.
+    const parsed = new MutationObserver(function () {
+      const firstSection = document.querySelector('[data-animate]');
+      if (!firstSection) return;
+      parsed.disconnect();
+      firstSection.classList.add('is-visible');
+    });
+    parsed.observe(document.documentElement, { childList: true, subtree: true });
+    return;
   }
+
+  // It gets any other language from its own file; start that download now
+  // instead of after the page's last script.
+  const preload = document.createElement('link');
+  preload.rel = 'preload';
+  preload.setAttribute('as', 'script');
+  preload.href = '/landing-i18n/' + lang + '.js';
+  document.head.appendChild(preload);
 })();

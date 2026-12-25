@@ -423,6 +423,14 @@ describe('static page language picker', () => {
     dom.window.close();
   });
 
+  it('ends under the fixed header in a low window', async () => {
+    const css = await readFile('public/static-language.css', 'utf8');
+
+    expect(css).toContain(
+      'max-height: min(440px, calc(100dvh - 164px - var(--header-h, 60px) - var(--safe-bottom, 0px)));',
+    );
+  });
+
   it('uses a viewport-fixed, touch-contained scroller on mobile', async () => {
     const css = await readFile('public/static-language.css', 'utf8');
 

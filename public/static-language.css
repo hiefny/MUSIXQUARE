@@ -72,7 +72,11 @@
   inset-inline-end: 0;
   bottom: calc(100% + 10px);
   width: min(310px, calc(100vw - 32px));
-  max-height: min(440px, calc(100vh - 120px));
+  /* At the end of the page the button stands highest, 146px above the window's
+     bottom. The menu ends 10px above it and stays 8px under the fixed header,
+     which would cover its first languages in a low window. */
+  max-height: min(440px, calc(100vh - 164px - var(--header-h, 60px) - var(--safe-bottom, 0px)));
+  max-height: min(440px, calc(100dvh - 164px - var(--header-h, 60px) - var(--safe-bottom, 0px)));
   /* Closed, the menu takes no layout: every face is declared on the page,
      so laid-out text fetches its font even at opacity 0, and the 42 names
      would pull every script face on each visit. They fetch theirs when the

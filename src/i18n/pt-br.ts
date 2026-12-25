@@ -302,7 +302,7 @@ const ptBr: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Remover todos os dispositivos conectados como {{name}}?',
   'connect.device_toggle': 'Dispositivos conectados de {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
-  'connect.platform_other': 'Outro',
+  'connect.device_label_other': 'Outro dispositivo ({{code}})',
   'connect.current_device': 'Este dispositivo',
   'connect.no_session': 'Crie uma sala primeiro',
   'connect.generating_qr': 'Gerando código QR...',
@@ -550,7 +550,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} foi removido',
   'toast.remote_decode_device_wait':
     'Um dispositivo não conseguiu decodificar esta faixa\nA reprodução continua para os outros',
-  'toast.invite_code_info': '{{count}} conectados | Código {{code}}',
+  'toast.invite_code_info': 'Dispositivos conectados: {{count}} | Código {{code}}',
   'toast.added_tracks': '{{count}} faixas adicionadas',
   'toast.deleted_tracks': '{{count}} faixas excluídas',
   'toast.copied_tracks': '{{count}} faixas copiadas',
@@ -648,7 +648,7 @@ const ptBr: Record<I18nKey, string> = {
   'error.host_disconnected': 'Desconectado do anfitrião',
   'error.host_conn_error': 'Ocorreu um erro ao conectar ao anfitrião',
   'error.connect_failed': 'Falha na conexão',
-  'error.peer_not_ready': 'A conexão P2P ainda não está pronta',
+  'error.peer_not_ready': 'A conexão entre os dispositivos ainda não está pronta',
   'error.network_init_failed': 'Falha ao inicializar a rede',
   'error.no_host_id': 'ID do anfitrião não encontrado',
   'error.peer_unavailable': 'Sala não encontrada\nConfira o código novamente',
@@ -658,7 +658,8 @@ const ptBr: Record<I18nKey, string> = {
     'Não foi possível acessar o servidor da sala\nTente novamente em breve',
   'error.server_disconnected': 'Desconectado do servidor',
   'error.session_id_unavailable': 'ID da sala indisponível\nTente novamente',
-  'error.webrtc_failed': 'Falha na conexão WebRTC\nVerifique as configurações do navegador',
+  'error.webrtc_failed':
+    'Não foi possível conectar os dispositivos\nTente outra rede ou outro navegador',
   'error.browser_unsupported':
     'Este navegador não suporta conexões em tempo real\nTente a versão mais recente do Chrome ou Safari',
   'error.ssl_required': 'Uma conexão segura (HTTPS) é necessária',
@@ -864,8 +865,8 @@ const ptBr: Record<I18nKey, string> = {
   'chat.bot_processing': 'O BOT está processando a solicitação...',
   'chat.bot_completed': 'Solicitação do BOT concluída',
   'chat.bot_failed': 'O BOT não conseguiu concluir a solicitação',
-  'chat.bot_added_tracks': 'O BOT adicionou {{count}} faixas',
-  'chat.bot_added_and_playing': 'O BOT adicionou {{count}} faixas e iniciou a reprodução',
+  'chat.bot_added_tracks': 'Faixas adicionadas pelo BOT: {{count}}',
+  'chat.bot_added_and_playing': 'Faixas adicionadas pelo BOT: {{count}}. Reprodução iniciada',
   'chat.bot_rate_limited':
     'O limite de solicitações do BOT foi atingido. Tente novamente em {{duration}}',
   'chat.decode_skip_system_message':

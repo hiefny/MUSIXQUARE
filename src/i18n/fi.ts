@@ -299,7 +299,7 @@ const fi: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Poistetaanko kaikki nimellä {{name}} yhdistetyt laitteet?',
   'connect.device_toggle': 'Käyttäjän {{name}} yhdistetyt laitteet',
   'connect.device_label': 'Laite: {{platform}} ({{code}})',
-  'connect.platform_other': 'Muu',
+  'connect.device_label_other': 'Muu laite ({{code}})',
   'connect.current_device': 'Tämä laite',
   'connect.no_session': 'Aloita ensin istunto',
   'connect.generating_qr': 'Luodaan QR-koodia…',
@@ -458,7 +458,7 @@ const fi: Record<I18nKey, string> = {
     'Tiedosto on erittäin suuri, eikä kappale välttämättä toistu kaikilla laitteilla.',
   'chat.device_track_unavailable_system_message': 'Tämä laite ei voi toistaa nykyistä kappaletta.',
   'chat.system_audio_started_system_message':
-    'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntä- ja vieraslaitteiden välillä on normaalia. Kaikumisen välttämiseksi isäntälaitteen äänenvoimakkuus kannattaa säätää mahdollisimman pieneksi.',
+    'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntälaitteen ja osallistujien laitteiden välillä on normaalia. Kaikumisen välttämiseksi isäntälaitteen äänenvoimakkuus kannattaa säätää mahdollisimman pieneksi.',
   'chat.system_audio_stopped_system_message':
     'Järjestelmän äänen jakaminen päättyi. Isäntä voi taas lisätä äänenvoimakkuutta, jotta tämä laite voi toimia kaiuttimena.',
   'chat.remote_upload_limited_system_message':
@@ -482,7 +482,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [laite] on yksilöllinen numero (esim. #1)',
   'chat.cmd_unknown': 'Tuntematon komento: /{{cmd}}',
   'chat.cmd_usage': 'Käyttö: {{usage}}',
-  'chat.cmd_users_title': 'Yhdistetyt käyttäjät',
+  'chat.cmd_users_title': 'Yhdistetyt osallistujat',
   'chat.cmd_users_me': 'minä',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -504,7 +504,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [laite]',
   'chat.cmd_u_unmute': '/unmute [laite]',
   'chat.cmd_d_help': 'Komentoluettelo',
-  'chat.cmd_d_users': 'Näytä yhdistetyt käyttäjät',
+  'chat.cmd_d_users': 'Näytä yhdistetyt osallistujat',
   'chat.cmd_d_bot': 'Pyydä tekoälyä hallitsemaan soittolistaa',
   'chat.cmd_d_clear': 'Tyhjennä chat-historia',
   'chat.cmd_d_screensaver': 'Avaa näytönsäästäjä',
@@ -633,7 +633,7 @@ const fi: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Lisättäviä tuettuja äänitiedostoja ei ole',
   'dialog.large_room_file.title': 'Tiedostojen jakaminen suuressa huoneessa',
   'dialog.large_room_file.message':
-    'Samassa verkossa suora tiedostonsiirto toimii vakaasti enintään 8 vieraslaitteella isäntää lukuun ottamatta. Tätä suuremmissa paikallisissa huoneissa tiedostoja voidaan jakaa Cloudflare R2:n kautta.\n\nJatketaanko?',
+    'Samassa verkossa suora tiedostonsiirto toimii vakaasti enintään 8 osallistujan laitteella isäntää lukuun ottamatta. Tätä suuremmissa paikallisissa huoneissa tiedostoja voidaan jakaa Cloudflare R2:n kautta.\n\nJatketaanko?',
   'dialog.continue': 'Jatka',
   'toast.sync_reset': 'Synkronoinnin poikkeama nollattiin',
   'toast.stop_sent': 'Pysäytyspyyntö lähetettiin',
@@ -711,7 +711,7 @@ const fi: Record<I18nKey, string> = {
   'error.host_disconnected': 'Yhteys isäntään katkaistiin',
   'error.host_conn_error': 'Isäntään yhdistettäessä tapahtui virhe',
   'error.connect_failed': 'Yhteyden muodostaminen epäonnistui',
-  'error.peer_not_ready': 'Vertaisyhteys ei ole vielä valmis',
+  'error.peer_not_ready': 'Laitteiden välinen yhteys ei ole vielä valmis',
   'error.network_init_failed': 'Verkon alustaminen epäonnistui',
   'error.no_host_id': 'Isännän tunnusta ei löytynyt',
   'error.peer_unavailable': 'Istuntoa ei löytynyt\nTarkista koodi uudelleen',
@@ -720,7 +720,7 @@ const fi: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Huonepalvelimeen ei saada yhteyttä\nYritä pian uudelleen',
   'error.server_disconnected': 'Yhteys palvelimeen katkaistiin',
   'error.session_id_unavailable': 'Istuntotunnus ei ole käytettävissä\nYritä uudelleen',
-  'error.webrtc_failed': 'WebRTC-yhteys epäonnistui\nTarkista selaimen asetukset',
+  'error.webrtc_failed': 'Laitteita ei voitu yhdistää\nKokeile toista verkkoa tai selainta',
   'error.browser_unsupported':
     'Tämä selain ei voi muodostaa reaaliaikaisia yhteyksiä\nKokeile Chromen tai Safarin uusinta versiota',
   'error.ssl_required': 'Suojattu yhteys (HTTPS) vaaditaan',
@@ -909,7 +909,7 @@ const fi: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Jokainen osallistuja valitsee <strong>roolin (lähtökanavan)</strong>.<ul class="help-list"><li><strong>Keski:</strong> Stereoääni (oletus)</li><li><strong>Vasen:</strong> <bdi dir="ltr">L</bdi>-kanavan ääni</li><li><strong>Oikea:</strong> <bdi dir="ltr">R</bdi>-kanavan ääni</li><li><strong>Basso:</strong> Matalien taajuuksien miksaus</li></ul>Rooleja voi vaihtaa milloin tahansa <strong>Asetuksissa</strong>.',
   'player.play_media_action_html':
-    'Isännällä on kolme vaihtoehtoa.<ul class="help-list"><li><strong>Lataa paikallinen tiedosto:</strong> Valitse musiikkia laitteeltasi. Tarkka synkronointi on tuettu</li><li><strong>YouTube yhdessä:</strong> Tukee videoita ja soittolistoja. Ei kanavajakoa tai äänitehosteita</li><li><strong>Järjestelmän äänen jakaminen:</strong> Käytettävissä, kun isäntä käyttää tietokoneella Chromium-pohjaista selainta</li></ul>',
+    'Isännällä on kolme vaihtoehtoa.<ul class="help-list"><li><strong>Paikallinen tiedosto:</strong> Valitse musiikkia laitteeltasi. Tarkka synkronointi on tuettu</li><li><strong>YouTube yhdessä:</strong> Tukee videoita ja soittolistoja. Ei kanavajakoa tai äänitehosteita</li><li><strong>Järjestelmän äänen jakaminen:</strong> Käytettävissä, kun isäntä käyttää tietokoneella Chromium-pohjaista selainta</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Annoit koodin, mutta yhteyttä ei muodostu:</strong> Tarkista koodi ja yritä pian uudelleen. Yritys-, koulu- tai VPN-verkko voi rajoittaa yhteyttä.</li><li><strong>Yhteys on epävakaa:</strong> Paikallisten osallistujien kannattaa pysyä lähempänä reititintä, ja etäosallistujien kannattaa käyttää vakaata internetyhteyttä.</li><li><strong>Muut ongelmat:</strong> Tarkista verkon tila ja käynnistä sovellus uudelleen kaikilla laitteilla. Jos sinulla on kysyttävää, tutustu <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ-sivuun</a> tai ota yhteyttä aivan alhaalla näkyvään sähköpostiosoitteeseen.</li></ul>',
   'chat.peer_connected': '{{name}} liittyi',
@@ -956,7 +956,7 @@ const fi: Record<I18nKey, string> = {
   'system_audio.stopped': 'Järjestelmän äänen jakaminen päättyi\nJatketaan soittolistaa',
   'system_audio.host_channel_locked': 'Rooleja ei voi vaihtaa järjestelmän äänen jakamisen aikana',
   'system_audio.effects_guest_only':
-    'Järjestelmän ääni on käytössä\nÄänitehosteet vaikuttavat vain vieraslaitteisiin',
+    'Järjestelmän ääni on käytössä\nÄänitehosteet vaikuttavat vain osallistujien laitteisiin',
   'system_audio.desktop_only':
     'Käytettävissä vain tietokoneilla, joissa on Chromium-pohjainen selain (Chrome, Edge jne.)',
   'system_audio.receive_failed':

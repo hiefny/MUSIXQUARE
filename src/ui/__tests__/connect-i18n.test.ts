@@ -1591,6 +1591,46 @@ describe('member-level connection and administrator UI', () => {
     }
   });
 
+  it('names a device of an unknown kind with a phrase of its own', async () => {
+    setLanguageMode('sv');
+    await vi.waitFor(() => expect(t('connect.kick_yes')).toBe('Ta bort'));
+    setState('network.appRole', 'guest');
+    setState('network.myId', 'viewer-device');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000077',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: [],
+    });
+    initConnect();
+    bus.emit(
+      'network:device-list-update',
+      [
+        ['device-0002', 'ios'],
+        ['device-0003', 'other'],
+      ].map(([id, devicePlatform], joinOrder) => ({
+        id,
+        label: 'Friend',
+        joinOrder,
+        status: 'connected',
+        isHost: false,
+        isOp: false,
+        memberId: 'friend-member',
+        memberDisplayNumber: 2,
+        isAuthenticated: true,
+        devicePlatform,
+      })),
+    );
+    const names = [...document.querySelectorAll('#connect-device-list .device-sub-name')];
+    expect(names.map((name) => name.textContent)).toEqual([
+      'iOS-enhet (0002)',
+      'Annan enhet (0003)',
+    ]);
+  });
+
   it('keeps the current member blue without a display-row background', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     expect(stylesheet).toMatch(

@@ -227,7 +227,7 @@ const nb: Record<I18nKey, string> = {
   'settings.light': 'Lyst',
   'player.visualizer_circular': 'Sirkulær',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Språkinnstillinger',
+  'settings.language': 'Språk · Language',
   'settings.language_select': 'Velg',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Velg språk',
@@ -301,7 +301,7 @@ const nb: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Vil du fjerne alle enheter som er tilkoblet som {{name}}?',
   'connect.device_toggle': 'Tilkoblede enheter for {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',
-  'connect.platform_other': 'Annen',
+  'connect.device_label_other': 'Annen enhet ({{code}})',
   'connect.current_device': 'Denne enheten',
   'connect.no_session': 'Start en økt først',
   'connect.generating_qr': 'Oppretter QR-kode…',
@@ -354,7 +354,7 @@ const nb: Record<I18nKey, string> = {
   'demo.prompt_later': 'Senere',
   'demo.try_later_toast': 'Du kan prøve den når som helst fra Hjelp-fanen',
   'demo.track_info': 'Sporinfo',
-  'demo.exit': 'Avslutt demo',
+  'demo.exit': 'Avslutt omvisning',
   'demo.credit': 'Demospor',
   'demo.role_title': 'Angi rollen til denne enheten',
   'demo.effects_title': 'Prøv effekter',
@@ -364,7 +364,7 @@ const nb: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Senter',
-  'demo.step_nav_label': 'Demotrinn',
+  'demo.step_nav_label': 'Trinn i omvisningen',
   'demo.step_connect': '1. Koble til',
   'demo.step_role': '2. Angi rolle',
   'demo.step_effects': '3. Lydeffekter',
@@ -459,7 +459,7 @@ const nb: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Denne enheten kan ikke spille av gjeldende spor.',
   'chat.system_audio_started_system_message':
-    'Deling av systemlyd er startet. En liten forsinkelse mellom vertens og gjestenes enheter er normal. Vi anbefaler å senke volumet på vertsenheten så mye som mulig for å unngå ekko.',
+    'Deling av systemlyd er startet. En liten forsinkelse mellom vertens og deltakernes enheter er normal. Vi anbefaler å senke volumet på vertsenheten så mye som mulig for å unngå ekko.',
   'chat.system_audio_stopped_system_message':
     'Deling av systemlyd er avsluttet. Verten kan skru opp volumet igjen, slik at vertsenheten kan fungere som høyttaler.',
   'chat.remote_upload_limited_system_message':
@@ -483,7 +483,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [enhet] er et unikt nummer (f.eks. #1)',
   'chat.cmd_unknown': 'Ukjent kommando: /{{cmd}}',
   'chat.cmd_usage': 'Bruk: {{usage}}',
-  'chat.cmd_users_title': 'Tilkoblede brukere',
+  'chat.cmd_users_title': 'Tilkoblede deltakere',
   'chat.cmd_users_me': 'meg',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -505,7 +505,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [enhet]',
   'chat.cmd_u_unmute': '/unmute [enhet]',
   'chat.cmd_d_help': 'Kommandoliste',
-  'chat.cmd_d_users': 'Vis tilkoblede brukere',
+  'chat.cmd_d_users': 'Vis tilkoblede deltakere',
   'chat.cmd_d_bot': 'Be AI om å administrere spillelisten',
   'chat.cmd_d_clear': 'Tøm chatloggen',
   'chat.cmd_d_screensaver': 'Åpne skjermsparer',
@@ -632,7 +632,7 @@ const nb: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Det finnes ingen støttede lydfiler å legge til',
   'dialog.large_room_file.title': 'Fildeling i et stort rom',
   'dialog.large_room_file.message':
-    'På samme nettverk er direkte filoverføring stabil for opptil 8 gjesteenheter, utenom verten. I større lokale rom kan filer distribueres via Cloudflare R2.\n\nVil du fortsette?',
+    'På samme nettverk er direkte filoverføring stabil for opptil 8 deltakerenheter, utenom verten. I større lokale rom kan filer distribueres via Cloudflare R2.\n\nVil du fortsette?',
   'dialog.continue': 'Fortsett',
   'toast.sync_reset': 'Synkroniseringsforskyvningen er tilbakestilt',
   'toast.stop_sent': 'Forespørselen om å stoppe er sendt',
@@ -719,7 +719,8 @@ const nb: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Kan ikke nå romserveren\nPrøv igjen om litt',
   'error.server_disconnected': 'Tilkoblingen til serveren ble brutt',
   'error.session_id_unavailable': 'Økt-ID-en er utilgjengelig\nPrøv igjen',
-  'error.webrtc_failed': 'WebRTC-tilkoblingen mislyktes\nSjekk nettleserinnstillingene',
+  'error.webrtc_failed':
+    'Enhetene kunne ikke kobles sammen\nPrøv et annet nettverk eller en annen nettleser',
   'error.browser_unsupported':
     'Denne nettleseren kan ikke opprette sanntidstilkoblinger\nPrøv den nyeste versjonen av Chrome eller Safari',
   'error.ssl_required': 'En sikker tilkobling (HTTPS) kreves',
@@ -953,7 +954,8 @@ const nb: Record<I18nKey, string> = {
     'Systemlyd kan ha en liten forsinkelse\nSenk volumet på denne enheten så mye som mulig',
   'system_audio.stopped': 'Delingen av systemlyd er avsluttet\nGjenopptar spillelisten',
   'system_audio.host_channel_locked': 'Roller kan ikke endres mens systemlyd deles',
-  'system_audio.effects_guest_only': 'Systemlyd er aktiv\nLydeffekter brukes bare på gjesteenheter',
+  'system_audio.effects_guest_only':
+    'Systemlyd er aktiv\nLydeffekter brukes bare på deltakernes enheter',
   'system_audio.desktop_only':
     'Bare tilgjengelig på datamaskiner med en Chromium-basert nettleser (Chrome, Edge osv.)',
   'system_audio.receive_failed':

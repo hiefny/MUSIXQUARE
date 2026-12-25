@@ -302,7 +302,7 @@ const de: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Alle als {{name}} verbundenen Geräte entfernen?',
   'connect.device_toggle': 'Verbundene Geräte von {{name}}',
   'connect.device_label': 'Gerät ({{platform}}, {{code}})',
-  'connect.platform_other': 'Sonstiges',
+  'connect.device_label_other': 'Anderes Gerät ({{code}})',
   'connect.current_device': 'Dieses Gerät',
   'connect.no_session': 'Starte zuerst einen Raum',
   'connect.generating_qr': 'QR-Code wird erstellt...',
@@ -649,7 +649,7 @@ const de: Record<I18nKey, string> = {
   'error.host_disconnected': 'Vom Host getrennt',
   'error.host_conn_error': 'Beim Verbinden mit dem Host ist ein Fehler aufgetreten',
   'error.connect_failed': 'Verbindung fehlgeschlagen',
-  'error.peer_not_ready': 'P2P-Verbindung ist noch nicht bereit',
+  'error.peer_not_ready': 'Die Verbindung zwischen den Geräten ist noch nicht bereit',
   'error.network_init_failed': 'Netzwerkinitialisierung fehlgeschlagen',
   'error.no_host_id': 'Keine Host-ID gefunden',
   'error.peer_unavailable': 'Raum nicht gefunden\nBitte Code erneut prüfen',
@@ -659,7 +659,8 @@ const de: Record<I18nKey, string> = {
     'Der Raumserver ist nicht erreichbar\nBitte versuche es gleich noch einmal',
   'error.server_disconnected': 'Vom Server getrennt',
   'error.session_id_unavailable': 'Raum-ID ist nicht verfügbar\nBitte erneut versuchen',
-  'error.webrtc_failed': 'WebRTC-Verbindung fehlgeschlagen\nBrowser-Einstellungen prüfen',
+  'error.webrtc_failed':
+    'Die Geräte konnten nicht verbunden werden\nVersuche es mit einem anderen Netzwerk oder Browser',
   'error.browser_unsupported':
     'Dieser Browser unterstützt keine Echtzeitverbindungen\nVersuche es mit dem neuesten Chrome oder Safari',
   'error.ssl_required': 'Eine sichere Verbindung (HTTPS) ist erforderlich',

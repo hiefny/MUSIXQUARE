@@ -171,7 +171,7 @@ const pl: Record<I18nKey, string> = {
   'playlist.selected_count': 'Wybrano {{count}}',
   'playlist.slots_title': 'Kilka playlist',
   'playlist.slots_subtitle':
-    'Możesz korzystać z kilku playlist, aby szybko przełączać się między zestawami utworów.',
+    'Możesz korzystać z kilku playlist, aby szybko przełączać się między zestawami materiałów.',
   'playlist.slot_tracks': 'Materiały: {{count}}',
   'playlist.move_title': 'Przenieś materiały: {{count}}',
   'playlist.copy_action': 'Kopiuj',
@@ -227,7 +227,7 @@ const pl: Record<I18nKey, string> = {
   'settings.light': 'Jasny',
   'player.visualizer_circular': 'Okrągły',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Język',
+  'settings.language': 'Język · Language',
   'settings.language_select': 'Wybierz',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Wybierz język',
@@ -301,7 +301,7 @@ const pl: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Wyrzucić wszystkie urządzenia użytkownika {{name}}?',
   'connect.device_toggle': 'Połączone urządzenia użytkownika {{name}}',
   'connect.device_label': 'Urządzenie {{platform}} ({{code}})',
-  'connect.platform_other': 'Inna platforma',
+  'connect.device_label_other': 'Inne urządzenie ({{code}})',
   'connect.current_device': 'To urządzenie',
   'connect.no_session': 'Najpierw utwórz pokój',
   'connect.generating_qr': 'Generowanie kodu QR…',
@@ -354,9 +354,9 @@ const pl: Record<I18nKey, string> = {
   'demo.prompt_cta': 'Rozpocznij przewodnik',
   'demo.prompt_later': 'Później',
   'demo.try_later_toast': 'Możesz rozpocząć przewodnik w dowolnej chwili w zakładce Pomoc',
-  'demo.track_info': 'Informacje o utworze',
+  'demo.track_info': 'Informacje o materiale',
   'demo.exit': 'Zakończ przewodnik',
-  'demo.credit': 'Utwór demo',
+  'demo.credit': 'Materiał demo',
   'demo.role_title': 'Ustaw rolę tego urządzenia',
   'demo.effects_title': 'Wypróbuj efekty dźwiękowe',
   'demo.reverb': 'Pogłos',
@@ -380,7 +380,7 @@ const pl: Record<I18nKey, string> = {
     'Szczegółowe ustawienia możesz dostosować w dowolnej chwili w Ustawieniach.',
   'demo.finish_step_title': 'Wszystko gotowe!',
   'demo.finish_step_subtitle': 'Zacznij od razu i słuchaj razem z innymi!',
-  'demo.track_list_label': 'Lista utworów demo',
+  'demo.track_list_label': 'Lista materiałów demo',
   'demo.host_only_exit': 'Tylko host może wykonać tę operację',
   'demo.external_playback_stopped':
     'Przewodnik demo zatrzymał bieżące odtwarzanie YouTube lub dźwięku systemowego',
@@ -670,10 +670,10 @@ const pl: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Niezgodność pokoju\nPrzesyłanie pliku zostanie ponowione',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Wczytywanie utworu demo z serwera…',
-  'transfer.demo_loaded': 'Utwór demo gotowy',
-  'transfer.demo_load_fail': 'Nie udało się wczytać utworu demo:',
-  'transfer.demo_loading_short': 'Wczytywanie utworu demo…',
+  'transfer.demo_loading': 'Wczytywanie materiału demo z serwera…',
+  'transfer.demo_loaded': 'Materiał demo gotowy',
+  'transfer.demo_load_fail': 'Nie udało się wczytać materiału demo:',
+  'transfer.demo_loading_short': 'Wczytywanie materiału demo…',
   'transfer.file_requesting': 'Pobieranie pliku…',
   'transfer.file_sending': 'Wysyłanie pliku…',
   'transfer.file_wait': 'Oczekiwanie na plik…\nPoczekaj chwilę',
@@ -734,7 +734,7 @@ const pl: Record<I18nKey, string> = {
     'Nie można połączyć się z serwerem pokoju\nSpróbuj ponownie za chwilę',
   'error.server_disconnected': 'Odłączono od serwera',
   'error.session_id_unavailable': 'Identyfikator pokoju jest niedostępny\nSpróbuj ponownie',
-  'error.webrtc_failed': 'Połączenie WebRTC nie powiodło się\nSprawdź ustawienia przeglądarki',
+  'error.webrtc_failed': 'Nie udało się połączyć urządzeń\nSpróbuj w innej sieci lub przeglądarce',
   'error.browser_unsupported':
     'Ta przeglądarka nie obsługuje połączeń w czasie rzeczywistym\nUżyj najnowszej wersji Chrome lub Safari',
   'error.ssl_required': 'Wymagane jest bezpieczne połączenie (HTTPS)',
@@ -889,20 +889,20 @@ const pl: Record<I18nKey, string> = {
   'pro.upload.file_too_large': 'Ten plik przekracza limit 200 MB na plik.',
   'pro.upload.quota_exceeded': 'Ten pokój PRO osiągnął limit 1 GB miejsca.',
   'pro.upload.playlist_full': 'Playlista jest pełna.',
-  'pro.upload.room_capacity': 'Ten pokój PRO nie pomieści więcej utworów.',
+  'pro.upload.room_capacity': 'Ten pokój PRO nie pomieści więcej materiałów.',
   'pro.upload.room_state_limit':
     'Ten pokój PRO nie może teraz przyjąć więcej zmian. Wybierz plik ponownie za chwilę.',
   'pro.upload.pending_limit':
     'W tym pokoju PRO jest zbyt wiele niedokończonych przesyłań. Spróbuj ponownie za chwilę.',
   'pro.upload.playlist_switched':
-    'Zanim ten utwór został dodany, aktywna stała się inna playlista. Wybierz plik ponownie.',
+    'Zanim ten materiał został dodany, aktywna stała się inna playlista. Wybierz plik ponownie.',
   'pro.upload.permission_required': 'Wymagane jest uprawnienie do zarządzania multimediami.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Kończenie przesyłania {{current}}/{{total}}',
-  'pro.upload.batch_progress': 'Przesyłanie utworów {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Nie udało się przesłać części utworów',
+  'pro.upload.batch_progress': 'Przesyłanie materiałów {{current}}/{{total}}',
+  'pro.upload.batch_failed_title': 'Nie udało się przesłać części materiałów',
   'pro.upload.batch_failed_message':
-    'Nie udało się przesłać {{failed}} z {{total}} wybranych utworów.',
+    'Nie udało się przesłać {{failed}} z {{total}} wybranych materiałów.',
   'pro.upload.cancel_file': 'Anuluj przesyłanie {{name}}',
   'pro.upload.confirming_file': 'Kończenie przesyłania {{name}}',
   'pro.downloading': 'Ładowanie pliku…',
@@ -939,7 +939,7 @@ const pl: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Połącz bezprzewodowo wiele urządzeń,<br>aby stworzyć potężny system audio.<br>Użyj 6-cyfrowego kodu zaproszenia, aby się połączyć.',
   'setup.play_together_desc_html':
-    'Kiedy host odtwarza materiał,<br>wszystkie połączone urządzenia grają synchronicznie.<br>Naciśnij „Synchronizuj”, aby wyrównać dźwięk.',
+    'Kiedy host odtwarza materiał,<br>wszystkie połączone urządzenia grają synchronicznie.<br>Naciśnij „Sync”, aby zsynchronizować dźwięk.',
   'setup.spatial_audio_desc_html':
     'Ustaw rolę dla każdego urządzenia.<br>Odtwarzaj lewy i prawy dźwięk osobno<br>i poczuj głęboki bas dzięki subwooferowi.',
   'setup.advanced_audio_desc_html':

@@ -230,7 +230,7 @@ const ms: Record<I18nKey, string> = {
   'settings.light': 'Cerah',
   'player.visualizer_circular': 'Bulatan',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Tetapan Bahasa',
+  'settings.language': 'Bahasa · Language',
   'settings.language_select': 'Pilih',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Pilih Bahasa',
@@ -304,7 +304,7 @@ const ms: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Keluarkan semua peranti yang disambungkan sebagai {{name}}?',
   'connect.device_toggle': 'Peranti yang disambungkan untuk {{name}}',
   'connect.device_label': 'Peranti {{platform}} ({{code}})',
-  'connect.platform_other': 'Lain-lain',
+  'connect.device_label_other': 'Peranti lain ({{code}})',
   'connect.current_device': 'Peranti semasa',
   'connect.no_session': 'Mulakan sesi terlebih dahulu',
   'connect.generating_qr': 'Menjana kod QR...',
@@ -358,7 +358,7 @@ const ms: Record<I18nKey, string> = {
   'demo.prompt_later': 'Nanti',
   'demo.try_later_toast': 'Anda boleh mencubanya pada bila-bila masa melalui tab Bantuan',
   'demo.track_info': 'Maklumat trek',
-  'demo.exit': 'Keluar daripada Demo',
+  'demo.exit': 'Tamatkan Jelajah',
   'demo.credit': 'Trek demo',
   'demo.role_title': 'Tetapkan peranan peranti ini',
   'demo.effects_title': 'Cuba kesan audio',
@@ -368,7 +368,7 @@ const ms: Record<I18nKey, string> = {
   'demo.surround': 'Keliling',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Tengah',
-  'demo.step_nav_label': 'Langkah demo',
+  'demo.step_nav_label': 'Langkah jelajah',
   'demo.step_connect': '1. Sambung',
   'demo.step_role': '2. Peranan',
   'demo.step_effects': '3. Kesan',
@@ -464,7 +464,7 @@ const ms: Record<I18nKey, string> = {
     'Saiz fail trek ini sangat besar dan mungkin tidak dapat dimainkan pada sesetengah peranti.',
   'chat.device_track_unavailable_system_message': 'Peranti ini tidak dapat memainkan trek semasa.',
   'chat.system_audio_started_system_message':
-    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan seboleh mungkin untuk mengelakkan gema.',
+    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan peserta adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan seboleh mungkin untuk mengelakkan gema.',
   'chat.system_audio_stopped_system_message':
     'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti ini boleh berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
@@ -489,7 +489,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [peranti] ialah nombor unik (cth. #1)',
   'chat.cmd_unknown': 'Perintah tidak diketahui: /{{cmd}}',
   'chat.cmd_usage': 'Cara guna: {{usage}}',
-  'chat.cmd_users_title': 'Pengguna Disambungkan',
+  'chat.cmd_users_title': 'Peserta Disambungkan',
 
   'chat.cmd_users_me': 'saya',
 
@@ -512,7 +512,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [peranti]',
   'chat.cmd_u_unmute': '/unmute [peranti]',
   'chat.cmd_d_help': 'Senarai perintah',
-  'chat.cmd_d_users': 'Lihat pengguna yang disambungkan',
+  'chat.cmd_d_users': 'Lihat peserta yang disambungkan',
   'chat.cmd_d_bot': 'Minta AI menguruskan senarai main',
   'chat.cmd_d_clear': 'Kosongkan sejarah sembang',
   'chat.cmd_d_screensaver': 'Buka penyelamat skrin',
@@ -643,7 +643,7 @@ const ms: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',
   'dialog.large_room_file.title': 'Perkongsian fail dalam bilik besar',
   'dialog.large_room_file.message':
-    'Pada rangkaian yang sama, pemindahan fail terus stabil untuk sehingga 8 peranti tetamu, tidak termasuk hos. Dalam bilik setempat yang lebih besar, fail mungkin diedarkan melalui Cloudflare R2.\n\nTeruskan?',
+    'Pada rangkaian yang sama, pemindahan fail terus stabil untuk sehingga 8 peranti peserta, tidak termasuk hos. Dalam bilik setempat yang lebih besar, fail mungkin diedarkan melalui Cloudflare R2.\n\nTeruskan?',
   'dialog.continue': 'Teruskan',
   'toast.sync_reset': 'Ofset penyegerakan ditetapkan semula',
   'toast.stop_sent': 'Permintaan berhenti dihantar',
@@ -732,7 +732,7 @@ const ms: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Tidak dapat mencapai pelayan bilik\nSila cuba lagi sebentar nanti',
   'error.server_disconnected': 'Terputus daripada pelayan',
   'error.session_id_unavailable': 'ID sesi tidak tersedia\nSila cuba lagi',
-  'error.webrtc_failed': 'Sambungan WebRTC gagal\nPeriksa tetapan pelayar anda',
+  'error.webrtc_failed': 'Peranti tidak dapat disambungkan\nCuba rangkaian atau pelayar lain',
   'error.browser_unsupported':
     'Pelayar ini tidak boleh membuat sambungan masa nyata\nCuba versi terkini Chrome atau Safari',
   'error.ssl_required': 'Sambungan selamat (HTTPS) diperlukan',
@@ -971,7 +971,7 @@ const ms: Record<I18nKey, string> = {
   'system_audio.stopped': 'Perkongsian audio sistem telah tamat\nMenyambung semula senarai main',
   'system_audio.host_channel_locked': 'Peranan tidak boleh ditukar semasa audio sistem dikongsi',
   'system_audio.effects_guest_only':
-    'Audio sistem aktif\nKesan audio hanya digunakan pada peranti tetamu',
+    'Audio sistem aktif\nKesan audio hanya digunakan pada peranti peserta',
   'system_audio.desktop_only':
     'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium (Chrome, Edge dan sebagainya)',
   'system_audio.receive_failed':

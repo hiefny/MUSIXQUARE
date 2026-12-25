@@ -207,6 +207,21 @@ describe('count-sensitive translations', () => {
     expect(pa('dialog.file_drop.message', { count: 1 })).toBe('1 ਫ਼ਾਈਲ ਜੋੜਨੀ ਹੈ?');
   });
 
+  it('reads naturally with one device, one BOT track, and one listening hour', async () => {
+    const fr = await loadTranslator('fr-FR');
+    expect(fr('toast.invite_code_info', { count: 1, code: '123456' })).toBe(
+      'Appareils connectés : 1 | Code 123456',
+    );
+    const it = await loadTranslator('it-IT');
+    expect(it('toast.invite_code_info', { count: 1, code: '123456' })).toBe(
+      'Dispositivi connessi: 1 | Codice 123456',
+    );
+    const ptBr = await loadTranslator('pt-BR');
+    expect(ptBr('chat.bot_added_tracks', { count: 1 })).toBe('Faixas adicionadas pelo BOT: 1');
+    const hi = await loadTranslator('hi-IN');
+    expect(hi('account.stats_hours_minutes_value', { hours: 1, minutes: 5 })).toBe('1 घं. 5 मि.');
+  });
+
   it('uses singular copy in Urdu, Hebrew, and Nordic locales while retaining neutral fallbacks', async () => {
     // Swedish and Norwegian "spår"/"spor" do not change, so they show the
     // singular on a noun that does.

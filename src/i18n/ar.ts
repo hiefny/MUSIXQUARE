@@ -219,7 +219,7 @@ const ar: Record<I18nKey, string> = {
   'settings.light': 'فاتح',
   'player.visualizer_circular': 'دائري',
   'player.visualizer_spectrum': 'طيفي',
-  'settings.language': 'إعدادات اللغة',
+  'settings.language': 'اللغة · Language',
   'settings.language_select': 'اختيار',
   'settings.language_system': 'النظام',
   'settings.language_dialog_title': 'اختيار اللغة',
@@ -292,7 +292,7 @@ const ar: Record<I18nKey, string> = {
   'connect.kick_member_message': 'هل تريد إزالة كل جهاز متصل باسم {{name}}؟',
   'connect.device_toggle': 'الأجهزة المتصلة باسم {{name}}',
   'connect.device_label': 'جهاز {{platform}} ‏({{code}})',
-  'connect.platform_other': 'آخر',
+  'connect.device_label_other': 'جهاز آخر ‏({{code}})',
   'connect.current_device': 'الجهاز الحالي',
   'connect.no_session': 'ابدأ جلسة أولًا',
   'connect.generating_qr': 'جارٍ إنشاء رمز QR...',
@@ -344,7 +344,7 @@ const ar: Record<I18nKey, string> = {
   'demo.try_later_toast': 'يمكنك تجربتها في أي وقت من تبويب المساعدة',
   'demo.track_info': 'معلومات المقطع',
   'demo.exit': 'إنهاء الجولة',
-  'demo.credit': 'مقطع العرض',
+  'demo.credit': 'المقطع التجريبي',
   'demo.role_title': 'تعيين دور هذا الجهاز',
   'demo.effects_title': 'جرّب المؤثرات',
   'demo.reverb': 'الصدى',
@@ -353,7 +353,7 @@ const ar: Record<I18nKey, string> = {
   'demo.surround': 'الصوت المحيطي',
   'demo.role_bass_short': 'جهير',
   'demo.role_center_short': 'وسط',
-  'demo.step_nav_label': 'خطوات العرض',
+  'demo.step_nav_label': 'خطوات الجولة',
   'demo.step_connect': '1. الاتصال',
   'demo.step_role': '2. تعيين الدور',
   'demo.step_effects': '3. المؤثرات',
@@ -366,7 +366,7 @@ const ar: Record<I18nKey, string> = {
   'demo.effects_step_subtitle': 'يمكنك ضبط هذه الخصائص الصوتية المتقدمة بدقة في الإعدادات متى شئت.',
   'demo.finish_step_title': 'أصبحت جاهزًا!',
   'demo.finish_step_subtitle': 'ابدأ الآن واستمتع بالتشغيل مع الآخرين.',
-  'demo.track_list_label': 'قائمة مقاطع العرض',
+  'demo.track_list_label': 'قائمة المقاطع التجريبية',
   'demo.host_only_exit': 'المضيف وحده يمكنه الضغط على هذا',
   'demo.external_playback_stopped': 'أوقفت الجولة التجريبية YouTube أو صوت النظام',
   'setup.how_to_connect': 'كيفية الاتصال',
@@ -442,7 +442,7 @@ const ar: Record<I18nKey, string> = {
     'حجم هذا المقطع كبير جدًا وقد يتعذّر تشغيله على بعض الأجهزة.',
   'chat.device_track_unavailable_system_message': 'لا يستطيع هذا الجهاز تشغيل المقطع الحالي.',
   'chat.system_audio_started_system_message':
-    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين أجهزة المضيف والضيوف. ننصح بخفض صوت جهاز المضيف قدر الإمكان لتجنب الصدى.',
+    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين جهاز المضيف وأجهزة المشاركين. ننصح بخفض صوت جهاز المضيف قدر الإمكان لتجنب الصدى.',
   'chat.system_audio_stopped_system_message':
     'انتهت مشاركة صوت النظام. يمكن للمضيف رفع مستوى الصوت مجددًا ليعمل هذا الجهاز كمكبر صوت.',
   'chat.remote_upload_limited_system_message':
@@ -466,7 +466,7 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [device] رقم فريد للجهاز (مثل #1)',
   'chat.cmd_unknown': 'أمر غير معروف: ‎/{{cmd}}',
   'chat.cmd_usage': 'طريقة الاستخدام: ‎{{usage}}',
-  'chat.cmd_users_title': 'المستخدمون المتصلون',
+  'chat.cmd_users_title': 'المشاركون المتصلون',
   'chat.cmd_users_me': 'أنا',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -488,7 +488,7 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'قائمة الأوامر',
-  'chat.cmd_d_users': 'عرض المستخدمين المتصلين',
+  'chat.cmd_d_users': 'عرض المشاركين المتصلين',
   'chat.cmd_d_bot': 'اطلب من الذكاء الاصطناعي إدارة قائمة التشغيل',
   'chat.cmd_d_clear': 'مسح سجل الدردشة',
   'chat.cmd_d_screensaver': 'فتح شاشة التوقف',
@@ -616,7 +616,7 @@ const ar: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
   'dialog.large_room_file.title': 'مشاركة الملفات في غرفة كبيرة',
   'dialog.large_room_file.message':
-    'يكون نقل الملفات المباشر على الشبكة نفسها مستقرًا مع ما يصل إلى 8 أجهزة ضيوف، من دون احتساب المضيف. وفي الغرف المحلية الأكبر قد تُوزع الملفات عبر Cloudflare R2.\n\nهل تريد المتابعة؟',
+    'يكون نقل الملفات المباشر على الشبكة نفسها مستقرًا مع ما يصل إلى 8 أجهزة للمشاركين، من دون احتساب المضيف. وفي الغرف المحلية الأكبر قد تُوزع الملفات عبر Cloudflare R2.\n\nهل تريد المتابعة؟',
   'dialog.continue': 'متابعة',
   'toast.sync_reset': 'تمت إعادة ضبط إزاحة المزامنة',
   'toast.stop_sent': 'تم إرسال طلب الإيقاف',
@@ -640,10 +640,10 @@ const ar: Record<I18nKey, string> = {
   'toast.session_mismatch': 'الجلسة غير متطابقة\nستتم إعادة محاولة نقل الملف',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'جارٍ تحميل مقطع العرض من الخادم...',
-  'transfer.demo_loaded': 'مقطع العرض جاهز',
-  'transfer.demo_load_fail': 'فشل تحميل العرض:',
-  'transfer.demo_loading_short': 'جارٍ تحميل مقطع العرض...',
+  'transfer.demo_loading': 'جارٍ تحميل المقطع التجريبي من الخادم...',
+  'transfer.demo_loaded': 'المقطع التجريبي جاهز',
+  'transfer.demo_load_fail': 'تعذر تحميل المقطع التجريبي:',
+  'transfer.demo_loading_short': 'جارٍ تحميل المقطع التجريبي...',
   'transfer.file_requesting': 'جارٍ طلب الملف...',
   'transfer.file_sending': 'جارٍ إرسال الملف…',
   'transfer.file_wait': 'جارٍ انتظار الملف...\nيرجى الانتظار',
@@ -691,7 +691,7 @@ const ar: Record<I18nKey, string> = {
   'error.host_disconnected': 'انقطع الاتصال بالمضيف',
   'error.host_conn_error': 'حدث خطأ أثناء الاتصال بالمضيف',
   'error.connect_failed': 'فشل الاتصال',
-  'error.peer_not_ready': 'اتصال النظير غير جاهز بعد',
+  'error.peer_not_ready': 'الأجهزة غير جاهزة للاتصال بعد',
   'error.network_init_failed': 'فشلت تهيئة الشبكة',
   'error.no_host_id': 'لم يُعثر على معرّف المضيف',
   'error.peer_unavailable': 'تعذّر العثور على الجلسة\nيرجى التحقق من الرمز مجددًا',
@@ -700,7 +700,7 @@ const ar: Record<I18nKey, string> = {
   'error.signal_server_fail': 'تعذّر الوصول إلى خادم الغرفة\nيرجى المحاولة مجددًا بعد قليل',
   'error.server_disconnected': 'انقطع الاتصال بالخادم',
   'error.session_id_unavailable': 'معرّف الجلسة غير متاح\nيرجى المحاولة مرة أخرى',
-  'error.webrtc_failed': 'فشل اتصال WebRTC\nتحقق من إعدادات المتصفح',
+  'error.webrtc_failed': 'تعذر توصيل الأجهزة ببعضها\nجرّب شبكة أو متصفحًا آخر',
   'error.browser_unsupported':
     'لا يدعم هذا المتصفح الاتصالات الفورية\nجرّب أحدث إصدار من Chrome أو Safari',
   'error.ssl_required': 'يلزم اتصال آمن (HTTPS)',
@@ -925,7 +925,7 @@ const ar: Record<I18nKey, string> = {
   'system_audio.stopped': 'انتهت مشاركة صوت النظام\nجارٍ استئناف قائمة التشغيل',
   'system_audio.host_channel_locked': 'لا يمكن تغيير الأدوار أثناء مشاركة صوت النظام',
   'system_audio.effects_guest_only':
-    'صوت النظام قيد التشغيل\nتُطبّق المؤثرات الصوتية على أجهزة الضيوف فقط',
+    'صوت النظام قيد التشغيل\nتُطبّق المؤثرات الصوتية على أجهزة المشاركين فقط',
   'system_audio.desktop_only':
     'متاحة فقط على أجهزة الكمبيوتر التي تستخدم متصفحًا مبنيًا على Chromium ‏(Chrome وEdge وغيرهما)',
   'system_audio.receive_failed': 'تعذّر استقبال صوت النظام\nاطلب من المضيف بدء المشاركة مجددًا',

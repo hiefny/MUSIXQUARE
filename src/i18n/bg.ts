@@ -226,7 +226,7 @@ const bg: Record<I18nKey, string> = {
   'settings.light': 'Светла',
   'player.visualizer_circular': 'Кръгова',
   'player.visualizer_spectrum': 'Спектър',
-  'settings.language': 'Езикови настройки',
+  'settings.language': 'Език · Language',
   'settings.language_select': 'Избиране',
   'settings.language_system': 'Системен',
   'settings.language_dialog_title': 'Избор на език',
@@ -300,7 +300,7 @@ const bg: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Да се премахнат ли всички устройства, свързани като {{name}}?',
   'connect.device_toggle': 'Свързани устройства на {{name}}',
   'connect.device_label': 'Устройство с платформа {{platform}} ({{code}})',
-  'connect.platform_other': 'Друга',
+  'connect.device_label_other': 'Друго устройство ({{code}})',
   'connect.current_device': 'Текущо устройство',
   'connect.no_session': 'Първо стартирай сесия',
   'connect.generating_qr': 'Генериране на QR код...',
@@ -354,7 +354,7 @@ const bg: Record<I18nKey, string> = {
   'demo.prompt_later': 'По-късно',
   'demo.try_later_toast': 'Можеш да я стартираш по всяко време от раздела „Помощ“',
   'demo.track_info': 'Информация за песента',
-  'demo.exit': 'Изход от демото',
+  'demo.exit': 'Край на обиколката',
   'demo.credit': 'Демонстрационна песен',
   'demo.role_title': 'Задай роля на това устройство',
   'demo.effects_title': 'Изпробвай ефектите',
@@ -364,7 +364,7 @@ const bg: Record<I18nKey, string> = {
   'demo.surround': 'Съраунд',
   'demo.role_bass_short': 'Бас',
   'demo.role_center_short': 'Център',
-  'demo.step_nav_label': 'Стъпки на демонстрацията',
+  'demo.step_nav_label': 'Стъпки на обиколката',
   'demo.step_connect': '1. Свързване',
   'demo.step_role': '2. Роля',
   'demo.step_effects': '3. Ефекти',
@@ -463,7 +463,7 @@ const bg: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Това устройство не може да възпроизведе текущата песен.',
   'chat.system_audio_started_system_message':
-    'Споделянето на системен звук започна. Леко закъснение между устройствата на хоста и гостите е нормално. Препоръчваме да намалиш максимално звука на устройството на хоста, за да избегнеш ехо.',
+    'Споделянето на системен звук започна. Леко закъснение между устройствата на хоста и участниците е нормално. Препоръчваме да намалиш максимално звука на устройството на хоста, за да избегнеш ехо.',
   'chat.system_audio_stopped_system_message':
     'Споделянето на системен звук приключи. Хостът може отново да увеличи звука, за да използва това устройство като тонколона.',
   'chat.remote_upload_limited_system_message':
@@ -488,7 +488,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [устройство] е уникален номер (например #1)',
   'chat.cmd_unknown': 'Неизвестна команда: /{{cmd}}',
   'chat.cmd_usage': 'Употреба: {{usage}}',
-  'chat.cmd_users_title': 'Свързани потребители',
+  'chat.cmd_users_title': 'Свързани участници',
   'chat.cmd_users_me': 'аз',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -510,7 +510,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [устройство]',
   'chat.cmd_u_unmute': '/unmute [устройство]',
   'chat.cmd_d_help': 'Списък с команди',
-  'chat.cmd_d_users': 'Преглед на свързаните потребители',
+  'chat.cmd_d_users': 'Преглед на свързаните участници',
   'chat.cmd_d_bot': 'Заявка към AI за управление на плейлиста',
   'chat.cmd_d_clear': 'Изчистване на историята на чата',
   'chat.cmd_d_screensaver': 'Отваряне на скрийнсейвъра',
@@ -642,7 +642,7 @@ const bg: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Няма поддържани аудиофайлове за добавяне',
   'dialog.large_room_file.title': 'Споделяне на файлове в голяма стая',
   'dialog.large_room_file.message':
-    'В една и съща мрежа директното прехвърляне на файлове е стабилно за до 8 гостуващи устройства, без да се брои хостът. В по-големи локални стаи файловете може да се разпространяват чрез Cloudflare R2.\n\nДа продължим ли?',
+    'В една и съща мрежа директното прехвърляне на файлове е стабилно за до 8 устройства на участници, без да се брои хостът. В по-големи локални стаи файловете може да се разпространяват чрез Cloudflare R2.\n\nДа продължим ли?',
   'dialog.continue': 'Продължаване',
   'toast.sync_reset': 'Отместването за синхрон е нулирано',
   'toast.stop_sent': 'Заявката за спиране е изпратена',
@@ -720,7 +720,7 @@ const bg: Record<I18nKey, string> = {
   'error.host_disconnected': 'Връзката с хоста е прекъсната',
   'error.host_conn_error': 'Възникна грешка при свързването с хоста',
   'error.connect_failed': 'Свързването е неуспешно',
-  'error.peer_not_ready': 'Връзката с участника още не е готова',
+  'error.peer_not_ready': 'Връзката между устройствата още не е готова',
   'error.network_init_failed': 'Инициализирането на мрежата е неуспешно',
   'error.no_host_id': 'Не е намерен идентификатор на хоста',
   'error.peer_unavailable': 'Сесията не бе намерена\nПровери кода отново',
@@ -729,7 +729,7 @@ const bg: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Сървърът на стаята е недостъпен\nОпитай отново след малко',
   'error.server_disconnected': 'Връзката със сървъра е прекъсната',
   'error.session_id_unavailable': 'Идентификаторът на сесията не е достъпен\nОпитай отново',
-  'error.webrtc_failed': 'WebRTC връзката е неуспешна\nПровери настройките на браузъра',
+  'error.webrtc_failed': 'Устройствата не можаха да се свържат\nОпитай с друга мрежа или браузър',
   'error.browser_unsupported':
     'Този браузър не може да установява връзки в реално време\nОпитай с най-новата версия на Chrome или Safari',
   'error.ssl_required': 'Необходима е защитена връзка (HTTPS)',
@@ -917,7 +917,7 @@ const bg: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Всеки участник избира <strong>роля (изходен канал)</strong>.<ul class="help-list"><li><strong>Център:</strong> стерео изход (по подразбиране)</li><li><strong>Ляво:</strong> изход на <bdi dir="ltr">L</bdi> канал</li><li><strong>Дясно:</strong> изход на <bdi dir="ltr">R</bdi> канал</li><li><strong>Бас:</strong> смесен нискочестотен изход</li></ul>Можеш да променяш ролите по всяко време в <strong>Настройки</strong>.',
   'player.play_media_action_html':
-    'Хостът има 3 възможности.<ul class="help-list"><li><strong>Зареждане на локален файл:</strong> избор на музика от устройството. Поддържа прецизен синхрон</li><li><strong>YouTube заедно:</strong> поддържа видеоклипове и плейлисти. Няма разделяне по канали или звукови ефекти</li><li><strong>Споделяне на системен звук:</strong> достъпно, когато хостът използва браузър, базиран на Chromium, на компютър</li></ul>',
+    'Хостът има 3 възможности.<ul class="help-list"><li><strong>Локален файл:</strong> избор на музика от устройството. Поддържа прецизен синхрон</li><li><strong>YouTube заедно:</strong> поддържа видеоклипове и плейлисти. Няма разделяне по канали или звукови ефекти</li><li><strong>Споделяне на системен звук:</strong> достъпно, когато хостът използва браузър, базиран на Chromium, на компютър</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Кодът е въведен, но няма връзка:</strong> провери кода и опитай отново след малко. Фирмени, училищни или VPN мрежи може да ограничават връзката.</li><li><strong>Нестабилна връзка:</strong> локалните участници трябва да се приближат до маршрутизатора, а отдалечените да използват стабилна интернет връзка.</li><li><strong>Други проблеми:</strong> провери състоянието на мрежата и рестартирай приложението на всички устройства. Ако имаш въпроси, виж <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ЧЗВ</a> или пиши на имейла в най-долната част на страницата.</li></ul>',
   'chat.peer_connected': '{{name}} се присъедини',
@@ -966,7 +966,7 @@ const bg: Record<I18nKey, string> = {
   'system_audio.host_channel_locked':
     'Ролите не могат да се променят при споделяне на системен звук',
   'system_audio.effects_guest_only':
-    'Системният звук е активен\nЗвуковите ефекти се прилагат само към устройствата на гостите',
+    'Системният звук е активен\nЗвуковите ефекти се прилагат само към устройствата на участниците',
   'system_audio.desktop_only':
     'Достъпно е само на компютри с браузър, базиран на Chromium (Chrome, Edge и др.)',
   'system_audio.receive_failed':

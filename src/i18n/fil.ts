@@ -306,13 +306,13 @@ const fil: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Alisin ang lahat ng device na nakakonekta bilang {{name}}?',
   'connect.device_toggle': 'Mga nakakonektang device ni {{name}}',
   'connect.device_label': 'Device na {{platform}} ({{code}})',
-  'connect.platform_other': 'Iba pa',
+  'connect.device_label_other': 'Ibang device ({{code}})',
   'connect.current_device': 'Kasalukuyang device',
   'connect.no_session': 'Magsimula muna ng session',
   'connect.generating_qr': 'Ginagawa ang QR code...',
   'connect.qr_load_failed': 'Hindi ma-load ang QR code',
   'connect.kick_title': 'Alisin ang device',
-  'connect.kick_message': 'Alisin si {{name}} sa session?',
+  'connect.kick_message': 'Alisin ang {{name}} sa session?',
   'connect.kick_yes': 'Alisin',
   'connect.kick_no': 'Hindi',
   'connect.kicked_title': 'Inalis',
@@ -360,7 +360,7 @@ const fil: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mamaya',
   'demo.try_later_toast': 'Maaari mo itong subukan anumang oras mula sa tab na Tulong',
   'demo.track_info': 'Impormasyon ng track',
-  'demo.exit': 'Lumabas sa Demo',
+  'demo.exit': 'Tapusin ang Gabay',
   'demo.credit': 'Track ng demo',
   'demo.role_title': 'Itakda ang gampanin ng device na ito',
   'demo.effects_title': 'Subukan ang mga effect',
@@ -370,7 +370,7 @@ const fil: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Gitna',
-  'demo.step_nav_label': 'Mga hakbang sa demo',
+  'demo.step_nav_label': 'Mga hakbang sa gabay',
   'demo.step_connect': '1. Kumonekta',
   'demo.step_role': '2. Gampanin',
   'demo.step_effects': '3. Mga effect',
@@ -470,7 +470,7 @@ const fil: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Hindi ma-play ng device na ito ang kasalukuyang track.',
   'chat.system_audio_started_system_message':
-    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Inirerekomenda naming hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
+    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng device ng host at ng mga kalahok. Inirerekomenda naming hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
   'chat.system_audio_stopped_system_message':
     'Natapos na ang pagbabahagi ng system audio. Host, maaari mo nang lakasan ulit ang volume para magamit muli ang device na ito bilang speaker.',
   'chat.remote_upload_limited_system_message':
@@ -496,7 +496,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* Ang [device] ay natatanging numero (hal. #1)',
   'chat.cmd_unknown': 'Hindi kilalang command: /{{cmd}}',
   'chat.cmd_usage': 'Paggamit: {{usage}}',
-  'chat.cmd_users_title': 'Mga Nakakonektang User',
+  'chat.cmd_users_title': 'Mga Nakakonektang Kalahok',
 
   'chat.cmd_users_me': 'ako',
 
@@ -519,7 +519,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'Listahan ng command',
-  'chat.cmd_d_users': 'Tingnan ang mga nakakonektang user',
+  'chat.cmd_d_users': 'Tingnan ang mga nakakonektang kalahok',
   'chat.cmd_d_bot': 'Hilingin sa AI na pamahalaan ang playlist',
   'chat.cmd_d_clear': 'Burahin ang history ng chat',
   'chat.cmd_d_screensaver': 'Buksan ang screensaver',
@@ -651,7 +651,7 @@ const fil: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Walang sinusuportahang audio file na maidaragdag',
   'dialog.large_room_file.title': 'Pagbabahagi ng file sa malaking kuwarto',
   'dialog.large_room_file.message':
-    'Sa iisang network, maaasahan ang direktang paglilipat ng file para sa hanggang 8 bisitang device, hindi kasama ang host. Sa mas malalaking lokal na kuwarto, maaaring ipamahagi ang mga file sa pamamagitan ng Cloudflare R2.\n\nMagpatuloy?',
+    'Sa iisang network, maaasahan ang direktang paglilipat ng file para sa hanggang 8 device ng mga kalahok, hindi kasama ang host. Sa mas malalaking lokal na kuwarto, maaaring ipamahagi ang mga file sa pamamagitan ng Cloudflare R2.\n\nMagpatuloy?',
   'dialog.continue': 'Magpatuloy',
   'toast.sync_reset': 'Na-reset ang sync offset',
   'toast.stop_sent': 'Ipinadala ang hiling na huminto',
@@ -729,7 +729,7 @@ const fil: Record<I18nKey, string> = {
   'error.host_disconnected': 'Nadiskonekta sa host',
   'error.host_conn_error': 'Nagkaroon ng error habang kumokonekta sa host',
   'error.connect_failed': 'Hindi makakonekta',
-  'error.peer_not_ready': 'Hindi pa handa ang peer connection',
+  'error.peer_not_ready': 'Hindi pa handang kumonekta ang mga device',
   'error.network_init_failed': 'Hindi masimulan ang network',
   'error.no_host_id': 'Walang nakitang host ID',
   'error.peer_unavailable': 'Hindi makita ang session\nPakisuri muli ang code',
@@ -738,7 +738,7 @@ const fil: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Hindi maabot ang server ng kuwarto\nPakisubukan muli maya-maya',
   'error.server_disconnected': 'Nadiskonekta sa server',
   'error.session_id_unavailable': 'Hindi available ang session ID\nPakisubukan muli',
-  'error.webrtc_failed': 'Hindi makakonekta sa WebRTC\nSuriin ang mga setting ng browser',
+  'error.webrtc_failed': 'Hindi maikonekta ang mga device\nSubukan ang ibang network o browser',
   'error.browser_unsupported':
     'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang pinakabagong Chrome o Safari',
   'error.ssl_required': 'Kailangan ang ligtas na koneksyon (HTTPS)',
@@ -929,7 +929,7 @@ const fil: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Pumipili ang bawat kalahok ng <strong>gampanin (output channel)</strong>.<ul class="help-list"><li><strong>Gitna:</strong> Stereo (default) na output</li><li><strong>Kaliwa:</strong> Output ng <bdi dir="ltr">L</bdi> channel</li><li><strong>Kanan:</strong> Output ng <bdi dir="ltr">R</bdi> channel</li><li><strong>Bass:</strong> Output ng low-frequency mix</li></ul>Maaari mong palitan ang mga gampanin anumang oras sa <strong>Mga Setting</strong>.',
   'player.play_media_action_html':
-    'May 3 opsyon ang host.<ul class="help-list"><li><strong>Mag-load ng lokal na file:</strong> Pumili ng musika mula sa device mo. Sinusuportahan ang tumpak na pag-sync</li><li><strong>Sabay-sabay na manood sa YouTube:</strong> Sinusuportahan ang mga video at playlist. Walang channel split o audio effect</li><li><strong>Pagbabahagi ng System Audio:</strong> Available kapag gumagamit ang host ng Chromium-based na browser sa computer</li></ul>',
+    'May 3 opsyon ang host.<ul class="help-list"><li><strong>Mag-load ng local file:</strong> Pumili ng musika mula sa device mo. Sinusuportahan ang tumpak na pag-sync</li><li><strong>Sabay-sabay na manood sa YouTube:</strong> Sinusuportahan ang mga video at playlist. Walang channel split o audio effect</li><li><strong>Pagbabahagi ng System Audio:</strong> Available kapag gumagamit ang host ng Chromium-based na browser sa computer</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Inilagay ang code pero hindi makakonekta:</strong> Suriin ang code at subukan muli maya-maya. Maaaring paghigpitan ng network sa kumpanya, paaralan, o VPN ang koneksyon.</li><li><strong>Hindi stable ang koneksyon:</strong> Dapat lumapit sa router ang mga lokal na kalahok, at gumamit ng stable na internet ang mga kalahok na nakakonekta sa malayo.</li><li><strong>Iba pang problema:</strong> Suriin ang status ng network at i-restart ang app sa lahat ng device. Kung mayroon kang tanong, tingnan ang <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o makipag-ugnayan sa amin gamit ang email sa pinakailalim.</li></ul>',
   'chat.peer_connected': 'Sumali si {{name}}',
@@ -977,7 +977,7 @@ const fil: Record<I18nKey, string> = {
   'system_audio.host_channel_locked':
     'Hindi mapapalitan ang mga gampanin habang ibinabahagi ang system audio',
   'system_audio.effects_guest_only':
-    'Aktibo ang system audio\nSa mga bisitang device lang nalalapat ang mga audio effect',
+    'Aktibo ang system audio\nSa mga device ng kalahok lang nalalapat ang mga audio effect',
   'system_audio.desktop_only':
     'Available lang sa mga computer na gumagamit ng Chromium-based na browser (Chrome, Edge, atbp.)',
   'system_audio.receive_failed':

@@ -71,7 +71,7 @@ const ur: Record<I18nKey, string> = {
   'account.stats_count_value': '{{count}}',
   'account.stats_seconds_value': '{{seconds}} سیکنڈ',
   'account.stats_minutes_value': '{{minutes}} منٹ',
-  'account.stats_hours_minutes_value': '{{hours}} گھنٹے {{minutes}} منٹ',
+  'account.stats_hours_minutes_value': 'گھنٹے: {{hours}}، منٹ: {{minutes}}',
   'account.change_nickname': 'عرفی نام تبدیل کریں',
   'account.logout': 'سائن آؤٹ',
   'account.delete_account': 'اکاؤنٹ حذف کریں',
@@ -223,7 +223,7 @@ const ur: Record<I18nKey, string> = {
   'settings.light': 'ہلکی',
   'player.visualizer_circular': 'دائرہ نما',
   'player.visualizer_spectrum': 'اسپیکٹرم',
-  'settings.language': 'زبان کی ترتیبات',
+  'settings.language': 'زبان · Language',
   'settings.language_select': 'منتخب کریں',
   'settings.language_system': 'سسٹم',
   'settings.language_dialog_title': 'زبان منتخب کریں',
@@ -296,7 +296,7 @@ const ur: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} کے نام سے منسلک تمام آلات ہٹا دیں؟',
   'connect.device_toggle': '{{name}} کے منسلک آلات',
   'connect.device_label': '{{platform}} آلہ ({{code}})',
-  'connect.platform_other': 'دیگر',
+  'connect.device_label_other': 'دیگر آلہ ({{code}})',
   'connect.current_device': 'موجودہ آلہ',
   'connect.no_session': 'پہلے سیشن شروع کریں',
   'connect.generating_qr': 'QR کوڈ بنایا جا رہا ہے...',
@@ -348,7 +348,7 @@ const ur: Record<I18nKey, string> = {
   'demo.prompt_later': 'بعد میں',
   'demo.try_later_toast': 'آپ مدد والے ٹیب سے اسے کسی بھی وقت آزما سکتے ہیں',
   'demo.track_info': 'ٹریک کی معلومات',
-  'demo.exit': 'ڈیمو بند کریں',
+  'demo.exit': 'جائزہ ختم کریں',
   'demo.credit': 'ڈیمو ٹریک',
   'demo.role_title': 'اس آلے کا کردار مقرر کریں',
   'demo.effects_title': 'ایفیکٹس آزمائیں',
@@ -358,11 +358,11 @@ const ur: Record<I18nKey, string> = {
   'demo.surround': 'سراؤنڈ',
   'demo.role_bass_short': 'بیس',
   'demo.role_center_short': 'مرکز',
-  'demo.step_nav_label': 'ڈیمو کے مراحل',
+  'demo.step_nav_label': 'جائزے کے مراحل',
   'demo.step_connect': '1. کنیکٹ کریں',
   'demo.step_role': '2. کردار چنیں',
   'demo.step_effects': '3. ایفیکٹس',
-  'demo.step_finish': '4. ڈیمو بند کریں',
+  'demo.step_finish': '4. ختم کریں',
   'demo.session_title': 'یہ کمرہ {{code}} ہے۔',
   'demo.session_subtitle': 'آپ کسی بھی وقت ایک اور آلہ مدعو کر سکتے ہیں۔',
   'demo.session_body_connected': 'اس وقت {{count}} آلات منسلک ہیں۔\nہر آلے کا کردار مقرر کریں۔',
@@ -450,7 +450,7 @@ const ur: Record<I18nKey, string> = {
     'اس ٹریک کی فائل بہت بڑی ہے اور شاید کچھ آلات پر نہ چلے۔',
   'chat.device_track_unavailable_system_message': 'یہ آلہ موجودہ ٹریک نہیں چلا سکتا۔',
   'chat.system_audio_started_system_message':
-    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور مہمان آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز جتنا ممکن ہو کم رکھنے کا مشورہ ہے۔',
+    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور شرکا کے آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز جتنا ممکن ہو کم رکھنے کا مشورہ ہے۔',
   'chat.system_audio_stopped_system_message':
     'سسٹم آڈیو شیئر ہونا بند ہو گیا ہے۔ میزبان اپنے آلے کی آواز دوبارہ بڑھا سکتا ہے تاکہ وہ پھر اسپیکر بن سکے۔',
   'chat.remote_upload_limited_system_message':
@@ -475,7 +475,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [device] آلے کا منفرد نمبر ہے (مثلاً #1)',
   'chat.cmd_unknown': 'نامعلوم کمانڈ: /{{cmd}}',
   'chat.cmd_usage': 'استعمال: {{usage}}',
-  'chat.cmd_users_title': 'منسلک صارفین',
+  'chat.cmd_users_title': 'منسلک شرکا',
   'chat.cmd_users_me': 'میں',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -497,7 +497,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'کمانڈز کی فہرست',
-  'chat.cmd_d_users': 'منسلک صارفین دیکھیں',
+  'chat.cmd_d_users': 'منسلک شرکا دیکھیں',
   'chat.cmd_d_bot': 'مصنوعی ذہانت سے پلے لسٹ کا انتظام کروائیں',
   'chat.cmd_d_clear': 'چیٹ کے پیغامات صاف کریں',
   'chat.cmd_d_screensaver': 'اسکرین سیور کھولیں',
@@ -627,7 +627,7 @@ const ur: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی معاون آڈیو فائل نہیں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':
-    'ایک ہی نیٹ ورک پر براہ راست فائل منتقلی میزبان کے علاوہ زیادہ سے زیادہ 8 مہمان آلات تک مستحکم رہتی ہے۔ بڑے مقامی کمروں میں فائلیں Cloudflare R2 کے ذریعے تقسیم ہو سکتی ہیں۔\n\nجاری رکھیں؟',
+    'ایک ہی نیٹ ورک پر براہ راست فائل منتقلی میزبان کے علاوہ شرکا کے زیادہ سے زیادہ 8 آلات تک مستحکم رہتی ہے۔ بڑے مقامی کمروں میں فائلیں Cloudflare R2 کے ذریعے تقسیم ہو سکتی ہیں۔\n\nجاری رکھیں؟',
   'dialog.continue': 'جاری رکھیں',
   'toast.sync_reset': 'سنک آفسیٹ ری سیٹ ہو گیا',
   'toast.stop_sent': 'روکنے کی درخواست بھیج دی گئی',
@@ -703,7 +703,7 @@ const ur: Record<I18nKey, string> = {
   'error.host_disconnected': 'میزبان سے کنکشن منقطع ہو گیا',
   'error.host_conn_error': 'میزبان سے منسلک ہوتے وقت خرابی ہوئی',
   'error.connect_failed': 'کنکشن ناکام ہوا',
-  'error.peer_not_ready': 'پیئر کنکشن ابھی تیار نہیں',
+  'error.peer_not_ready': 'آلات کے درمیان کنکشن ابھی تیار نہیں',
   'error.network_init_failed': 'نیٹ ورک شروع نہیں ہو سکا',
   'error.no_host_id': 'میزبان کی ID نہیں ملی',
   'error.peer_unavailable': 'سیشن نہیں ملا\nکوڈ دوبارہ چیک کریں',
@@ -712,7 +712,7 @@ const ur: Record<I18nKey, string> = {
   'error.signal_server_fail': 'کمرے کے سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
   'error.server_disconnected': 'سرور سے کنکشن منقطع ہو گیا',
   'error.session_id_unavailable': 'سیشن ID دستیاب نہیں\nدوبارہ کوشش کریں',
-  'error.webrtc_failed': 'WebRTC کنکشن ناکام ہوا\nاپنے براؤزر کی ترتیبات چیک کریں',
+  'error.webrtc_failed': 'آلات آپس میں منسلک نہیں ہو سکے\nکوئی دوسرا نیٹ ورک یا براؤزر آزمائیں',
   'error.browser_unsupported':
     'یہ براؤزر فوری کنکشن نہیں بنا سکتا\nChrome یا Safari کا نیا ورژن آزمائیں',
   'error.ssl_required': 'محفوظ کنکشن (HTTPS) درکار ہے',
@@ -947,7 +947,7 @@ const ur: Record<I18nKey, string> = {
   'system_audio.stopped': 'سسٹم آڈیو شیئرنگ ختم ہو گئی\nپلے لسٹ دوبارہ چل رہی ہے',
   'system_audio.host_channel_locked': 'سسٹم آڈیو شیئر ہوتے وقت کردار نہیں بدلے جا سکتے',
   'system_audio.effects_guest_only':
-    'سسٹم آڈیو فعال ہے\nصوتی ایفیکٹس صرف مہمان آلات پر لاگو ہوتے ہیں',
+    'سسٹم آڈیو فعال ہے\nصوتی ایفیکٹس صرف شرکا کے آلات پر لاگو ہوتے ہیں',
   'system_audio.desktop_only':
     'صرف Chromium پر مبنی براؤزر (Chrome، Edge وغیرہ) استعمال کرنے والے کمپیوٹرز پر دستیاب ہے',
   'system_audio.receive_failed':

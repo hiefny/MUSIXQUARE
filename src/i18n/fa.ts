@@ -222,7 +222,7 @@ const fa: Record<I18nKey, string> = {
   'settings.light': 'روشن',
   'player.visualizer_circular': 'دایره‌ای',
   'player.visualizer_spectrum': 'طیفی',
-  'settings.language': 'تنظیمات زبان',
+  'settings.language': 'زبان · Language',
   'settings.language_select': 'انتخاب',
   'settings.language_system': 'سیستم',
   'settings.language_dialog_title': 'انتخاب زبان',
@@ -295,7 +295,7 @@ const fa: Record<I18nKey, string> = {
   'connect.kick_member_message': 'همهٔ دستگاه‌های متصل با نام {{name}} حذف شوند؟',
   'connect.device_toggle': 'دستگاه‌های متصل با نام {{name}}',
   'connect.device_label': 'دستگاه {{platform}} ({{code}})',
-  'connect.platform_other': 'سایر',
+  'connect.device_label_other': 'دستگاه دیگر ({{code}})',
   'connect.current_device': 'دستگاه فعلی',
   'connect.no_session': 'ابتدا یک جلسه شروع کنید',
   'connect.generating_qr': 'در حال ساخت کد QR...',
@@ -449,7 +449,7 @@ const fa: Record<I18nKey, string> = {
     'حجم فایل این قطعه بسیار زیاد است و ممکن است در بعضی دستگاه‌ها پخش نشود.',
   'chat.device_track_unavailable_system_message': 'این دستگاه نمی‌تواند قطعهٔ فعلی را پخش کند.',
   'chat.system_audio_started_system_message':
-    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و مهمان‌ها طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را تا حد ممکن کم کنید.',
+    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و شرکت‌کنندگان طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را تا حد ممکن کم کنید.',
   'chat.system_audio_stopped_system_message':
     'اشتراک‌گذاری صدای سیستم پایان یافت. میزبان می‌تواند صدا را دوباره زیاد کند تا این دستگاه نیز بلندگو باشد.',
   'chat.remote_upload_limited_system_message':
@@ -473,7 +473,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [device] شمارهٔ یکتای دستگاه است (مثلاً #1)',
   'chat.cmd_unknown': 'فرمان ناشناخته: ‎/{{cmd}}',
   'chat.cmd_usage': 'روش استفاده: ‎{{usage}}‎',
-  'chat.cmd_users_title': 'کاربران متصل',
+  'chat.cmd_users_title': 'شرکت‌کنندگان متصل',
   'chat.cmd_users_me': 'من',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -495,7 +495,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'فهرست فرمان‌ها',
-  'chat.cmd_d_users': 'نمایش کاربران متصل',
+  'chat.cmd_d_users': 'نمایش شرکت‌کنندگان متصل',
   'chat.cmd_d_bot': 'درخواست مدیریت فهرست پخش از هوش مصنوعی',
   'chat.cmd_d_clear': 'پاک کردن سابقهٔ گفت‌وگو',
   'chat.cmd_d_screensaver': 'باز کردن محافظ صفحه',
@@ -621,7 +621,7 @@ const fa: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست',
   'dialog.large_room_file.title': 'اشتراک‌گذاری فایل در اتاق بزرگ',
   'dialog.large_room_file.message':
-    'در یک شبکه، انتقال مستقیم فایل تا 8 دستگاه مهمان، بدون احتساب میزبان، پایدار است. در اتاق‌های محلی بزرگ‌تر ممکن است فایل‌ها از طریق Cloudflare R2 توزیع شوند.\n\nادامه می‌دهید؟',
+    'در یک شبکه، انتقال مستقیم فایل تا 8 دستگاه شرکت‌کننده، بدون احتساب میزبان، پایدار است. در اتاق‌های محلی بزرگ‌تر ممکن است فایل‌ها از طریق Cloudflare R2 توزیع شوند.\n\nادامه می‌دهید؟',
   'dialog.continue': 'ادامه',
   'toast.sync_reset': 'اختلاف همگام‌سازی بازنشانی شد',
   'toast.stop_sent': 'درخواست توقف فرستاده شد',
@@ -697,7 +697,7 @@ const fa: Record<I18nKey, string> = {
   'error.host_disconnected': 'اتصال به میزبان قطع شد',
   'error.host_conn_error': 'هنگام اتصال به میزبان خطایی رخ داد',
   'error.connect_failed': 'اتصال انجام نشد',
-  'error.peer_not_ready': 'اتصال همتا هنوز آماده نیست',
+  'error.peer_not_ready': 'اتصال میان دستگاه‌ها هنوز آماده نیست',
   'error.network_init_failed': 'راه‌اندازی شبکه انجام نشد',
   'error.no_host_id': 'شناسهٔ میزبان پیدا نشد',
   'error.peer_unavailable': 'جلسه پیدا نشد\nکد را دوباره بررسی کنید',
@@ -706,7 +706,7 @@ const fa: Record<I18nKey, string> = {
   'error.signal_server_fail': 'دسترسی به سرور اتاق ممکن نیست\nکمی بعد دوباره تلاش کنید',
   'error.server_disconnected': 'اتصال به سرور قطع شد',
   'error.session_id_unavailable': 'شناسهٔ جلسه در دسترس نیست\nدوباره تلاش کنید',
-  'error.webrtc_failed': 'اتصال WebRTC انجام نشد\nتنظیمات مرورگر را بررسی کنید',
+  'error.webrtc_failed': 'دستگاه‌ها به هم متصل نشدند\nشبکه یا مرورگر دیگری را امتحان کنید',
   'error.browser_unsupported':
     'این مرورگر از اتصال بی‌درنگ پشتیبانی نمی‌کند\nآخرین نسخهٔ Chrome یا Safari را امتحان کنید',
   'error.ssl_required': 'اتصال امن (HTTPS) لازم است',
@@ -937,7 +937,7 @@ const fa: Record<I18nKey, string> = {
   'system_audio.stopped': 'اشتراک‌گذاری صدای سیستم پایان یافت\nپخش فهرست ادامه می‌یابد',
   'system_audio.host_channel_locked': 'هنگام اشتراک‌گذاری صدای سیستم نمی‌توان نقش‌ها را تغییر داد',
   'system_audio.effects_guest_only':
-    'صدای سیستم فعال است\nجلوه‌های صوتی فقط روی دستگاه‌های مهمان اعمال می‌شوند',
+    'صدای سیستم فعال است\nجلوه‌های صوتی فقط روی دستگاه‌های شرکت‌کنندگان اعمال می‌شوند',
   'system_audio.desktop_only':
     'فقط در رایانه‌هایی با مرورگر مبتنی بر Chromium ‏(Chrome، Edge و موارد مشابه) در دسترس است',
   'system_audio.receive_failed':

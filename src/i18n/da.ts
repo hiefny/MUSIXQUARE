@@ -225,7 +225,7 @@ const da: Record<I18nKey, string> = {
   'settings.light': 'Lyst',
   'player.visualizer_circular': 'Cirkulær',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Sprogindstillinger',
+  'settings.language': 'Sprog · Language',
   'settings.language_select': 'Vælg',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Vælg sprog',
@@ -299,7 +299,7 @@ const da: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Fjern alle enheder, der er forbundet som {{name}}?',
   'connect.device_toggle': 'Forbundne enheder for {{name}}',
   'connect.device_label': '{{platform}}-enhed ({{code}})',
-  'connect.platform_other': 'Anden',
+  'connect.device_label_other': 'Anden enhed ({{code}})',
   'connect.current_device': 'Denne enhed',
   'connect.no_session': 'Start først en session',
   'connect.generating_qr': 'Opretter QR-kode…',
@@ -354,7 +354,7 @@ const da: Record<I18nKey, string> = {
   'demo.prompt_later': 'Senere',
   'demo.try_later_toast': 'Du kan altid prøve den fra fanen Hjælp',
   'demo.track_info': 'Nummerinfo',
-  'demo.exit': 'Afslut demo',
+  'demo.exit': 'Afslut rundvisning',
   'demo.credit': 'Demonummer',
   'demo.role_title': 'Angiv denne enheds rolle',
   'demo.effects_title': 'Prøv effekter',
@@ -364,7 +364,7 @@ const da: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Center',
-  'demo.step_nav_label': 'Demotrin',
+  'demo.step_nav_label': 'Trin i rundvisningen',
   'demo.step_connect': '1. Forbind',
   'demo.step_role': '2. Angiv rolle',
   'demo.step_effects': '3. Lydeffekter',
@@ -460,7 +460,7 @@ const da: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Denne enhed kan ikke afspille det aktuelle nummer.',
   'chat.system_audio_started_system_message':
-    'Deling af systemlyd er startet. En lille forsinkelse mellem værtens og gæsternes enheder er normal. Vi anbefaler at sænke værtens lydstyrke så meget som muligt for at undgå ekko.',
+    'Deling af systemlyd er startet. En lille forsinkelse mellem værtens og deltagernes enheder er normal. Vi anbefaler at sænke værtens lydstyrke så meget som muligt for at undgå ekko.',
   'chat.system_audio_stopped_system_message':
     'Deling af systemlyd er afsluttet. Værten kan skrue op igen, så denne enhed kan fungere som højttaler.',
   'chat.remote_upload_limited_system_message':
@@ -484,7 +484,7 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [enhed] er et entydigt nummer (f.eks. #1)',
   'chat.cmd_unknown': 'Ukendt kommando: /{{cmd}}',
   'chat.cmd_usage': 'Brug: {{usage}}',
-  'chat.cmd_users_title': 'Forbundne brugere',
+  'chat.cmd_users_title': 'Forbundne deltagere',
   'chat.cmd_users_me': 'mig',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -506,7 +506,7 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [enhed]',
   'chat.cmd_u_unmute': '/unmute [enhed]',
   'chat.cmd_d_help': 'Kommandoliste',
-  'chat.cmd_d_users': 'Vis forbundne brugere',
+  'chat.cmd_d_users': 'Vis forbundne deltagere',
   'chat.cmd_d_bot': 'Bed AI om at administrere afspilningslisten',
   'chat.cmd_d_clear': 'Ryd chathistorikken',
   'chat.cmd_d_screensaver': 'Åbn pauseskærm',
@@ -634,7 +634,7 @@ const da: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Der er ingen understøttede lydfiler at tilføje',
   'dialog.large_room_file.title': 'Fildeling i et stort rum',
   'dialog.large_room_file.message':
-    'På det samme netværk er direkte filoverførsel stabil med op til 8 gæsteenheder, værten ikke medregnet. I større lokale rum kan filer distribueres via Cloudflare R2.\n\nVil du fortsætte?',
+    'På det samme netværk er direkte filoverførsel stabil med op til 8 deltagerenheder, værten ikke medregnet. I større lokale rum kan filer distribueres via Cloudflare R2.\n\nVil du fortsætte?',
   'dialog.continue': 'Fortsæt',
   'toast.sync_reset': 'Synkroniseringsforskydningen er nulstillet',
   'toast.stop_sent': 'Anmodningen om at stoppe er sendt',
@@ -721,7 +721,8 @@ const da: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Kan ikke kontakte rummets server\nPrøv igen om et øjeblik',
   'error.server_disconnected': 'Forbindelsen til serveren blev afbrudt',
   'error.session_id_unavailable': 'Sessions-id’et er ikke tilgængeligt\nPrøv igen',
-  'error.webrtc_failed': 'WebRTC-forbindelsen mislykkedes\nKontrollér browserens indstillinger',
+  'error.webrtc_failed':
+    'Enhederne kunne ikke forbindes\nPrøv et andet netværk eller en anden browser',
   'error.browser_unsupported':
     'Denne browser kan ikke oprette realtidsforbindelser\nPrøv den nyeste version af Chrome eller Safari',
   'error.ssl_required': 'Der kræves en sikker forbindelse (HTTPS)',
@@ -954,7 +955,8 @@ const da: Record<I18nKey, string> = {
     'Systemlyd kan have en lille forsinkelse\nSænk denne enheds lydstyrke så meget som muligt',
   'system_audio.stopped': 'Delingen af systemlyd er afsluttet\nGenoptager afspilningslisten',
   'system_audio.host_channel_locked': 'Roller kan ikke ændres, mens systemlyd bliver delt',
-  'system_audio.effects_guest_only': 'Systemlyd er aktiv\nLydeffekter anvendes kun på gæsteenheder',
+  'system_audio.effects_guest_only':
+    'Systemlyd er aktiv\nLydeffekter anvendes kun på deltagernes enheder',
   'system_audio.desktop_only':
     'Kun tilgængelig på computere med en Chromium-baseret browser (Chrome, Edge osv.)',
   'system_audio.receive_failed':

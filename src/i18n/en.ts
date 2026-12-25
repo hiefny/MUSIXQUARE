@@ -298,7 +298,7 @@ const en: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Remove every device connected as {{name}}?',
   'connect.device_toggle': 'Connected devices for {{name}}',
   'connect.device_label': '{{platform}} device ({{code}})',
-  'connect.platform_other': 'Other',
+  'connect.device_label_other': 'Other device ({{code}})',
   'connect.current_device': 'Current device',
   'connect.no_session': 'Start a session first',
   'connect.generating_qr': 'Generating QR code...',
@@ -453,7 +453,7 @@ const en: Record<I18nKey, string> = {
     'This track has a very large file size and may not play on some devices.',
   'chat.device_track_unavailable_system_message': 'This device can’t play the current track.',
   'chat.system_audio_started_system_message':
-    "System audio sharing has started. A slight latency between host and guest devices is normal. Lower the host device's volume as far as possible to avoid echoes.",
+    "System audio sharing has started. A slight latency between host and participant devices is normal. Lower the host device's volume as far as possible to avoid echoes.",
   'chat.system_audio_stopped_system_message':
     'System audio sharing has ended. Host, please turn your volume back up so your device can act as a speaker again.',
   'chat.remote_upload_limited_system_message':
@@ -478,7 +478,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [device] is a unique number (e.g. #1)',
   'chat.cmd_unknown': 'Unknown command: /{{cmd}}',
   'chat.cmd_usage': 'Usage: {{usage}}',
-  'chat.cmd_users_title': 'Connected Users',
+  'chat.cmd_users_title': 'Connected Participants',
   'chat.cmd_users_me': 'me',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -500,7 +500,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'Command list',
-  'chat.cmd_d_users': 'View connected users',
+  'chat.cmd_d_users': 'View connected participants',
   'chat.cmd_d_bot': 'Ask AI to manage the playlist',
   'chat.cmd_d_clear': 'Clear chat history',
   'chat.cmd_d_screensaver': 'Open screensaver',
@@ -628,7 +628,7 @@ const en: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'No supported audio files to add',
   'dialog.large_room_file.title': 'File sharing in a large room',
   'dialog.large_room_file.message':
-    'On the same network, direct file transfer is stable for up to 8 guest devices, excluding the host. In larger local rooms, files may be distributed through Cloudflare R2.\n\nContinue?',
+    'On the same network, direct file transfer is stable for up to 8 participant devices, excluding the host. In larger local rooms, files may be distributed through Cloudflare R2.\n\nContinue?',
   'dialog.continue': 'Continue',
   'toast.sync_reset': 'Sync offset reset',
   'toast.stop_sent': 'Stop request sent',
@@ -703,7 +703,7 @@ const en: Record<I18nKey, string> = {
   'error.host_disconnected': 'Disconnected from the host',
   'error.host_conn_error': 'An error occurred while connecting to the host',
   'error.connect_failed': 'Connection failed',
-  'error.peer_not_ready': 'Peer connection is not ready yet',
+  'error.peer_not_ready': 'Not ready to connect yet',
   'error.network_init_failed': 'Network initialization failed',
   'error.no_host_id': 'No host ID found',
   'error.peer_unavailable': "Couldn't find the session\nPlease check the code again",
@@ -712,7 +712,7 @@ const en: Record<I18nKey, string> = {
   'error.signal_server_fail': "Can't reach the room server\nPlease try again shortly",
   'error.server_disconnected': 'Disconnected from the server',
   'error.session_id_unavailable': 'Session ID is unavailable\nPlease try again',
-  'error.webrtc_failed': 'WebRTC connection failed\nCheck your browser settings',
+  'error.webrtc_failed': "Couldn't connect the devices\nTry another network or browser",
   'error.browser_unsupported':
     "This browser can't make real-time connections\nTry the latest Chrome or Safari",
   'error.ssl_required': 'A secure connection (HTTPS) is required',
@@ -943,7 +943,7 @@ const en: Record<I18nKey, string> = {
   'system_audio.stopped': 'System audio sharing ended\nResuming playlist',
   'system_audio.host_channel_locked': 'Cannot change roles during system audio sharing',
   'system_audio.effects_guest_only':
-    'System audio active\nAudio effects apply to guest devices only',
+    'System audio active\nAudio effects apply to participant devices only',
   'system_audio.desktop_only':
     'Only available on computers using a Chromium-based browser (Chrome, Edge, etc.)',
   'system_audio.receive_failed':

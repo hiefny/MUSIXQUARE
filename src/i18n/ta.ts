@@ -140,7 +140,7 @@ const ta: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'நிர்வாகி அனுமதி சரிபார்க்கப்படுகிறது',
   'player.shuffle_mode': 'கலக்கு',
   'player.sync_compact': 'சின்க்',
-  'player.syncing_compact': 'சின்க்',
+  'player.syncing_compact': 'சின்க்…',
   'player.play_media': 'மீடியாவை இயக்கு',
   'player.play_media_compact': 'மீடியா',
   'player.play_media_action': 'மீடியாவை இயக்கு',
@@ -224,7 +224,7 @@ const ta: Record<I18nKey, string> = {
   'settings.light': 'லைட்',
   'player.visualizer_circular': 'வட்ட வடிவம்',
   'player.visualizer_spectrum': 'ஸ்பெக்ட்ரம்',
-  'settings.language': 'மொழி அமைப்புகள்',
+  'settings.language': 'மொழி · Language',
   'settings.language_select': 'தேர்வு',
   'settings.language_system': 'சிஸ்டம்',
   'settings.language_dialog_title': 'மொழியைத் தேர்ந்தெடு',
@@ -297,7 +297,7 @@ const ta: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} என இணைந்துள்ள எல்லாச் சாதனங்களையும் நீக்கவா?',
   'connect.device_toggle': '{{name}}-இன் இணைக்கப்பட்ட சாதனங்கள்',
   'connect.device_label': '{{platform}} சாதனம் ({{code}})',
-  'connect.platform_other': 'மற்றவை',
+  'connect.device_label_other': 'பிற சாதனம் ({{code}})',
   'connect.current_device': 'இந்தச் சாதனம்',
   'connect.no_session': 'முதலில் ஓர் அமர்வைத் தொடங்கவும்',
   'connect.generating_qr': 'QR குறியீடு உருவாக்கப்படுகிறது...',
@@ -451,7 +451,7 @@ const ta: Record<I18nKey, string> = {
     'இந்த டிராக்கின் கோப்பு மிகப் பெரியது; சில சாதனங்களில் இயங்காமல் போகலாம்.',
   'chat.device_track_unavailable_system_message': 'இந்தச் சாதனத்தால் தற்போதைய டிராக்கை இயக்க முடியாது.',
   'chat.system_audio_started_system_message':
-    'சிஸ்டம் ஆடியோ பகிர்வு தொடங்கியது. ஹோஸ்ட் மற்றும் விருந்தினர் சாதனங்களுக்கு இடையிலான சிறிய தாமதம் இயல்பானது. எதிரொலியைத் தவிர்க்க ஹோஸ்ட் சாதனத்தின் ஒலியளவை முடிந்தவரை குறைக்கப் பரிந்துரைக்கிறோம்.',
+    'சிஸ்டம் ஆடியோ பகிர்வு தொடங்கியது. ஹோஸ்ட் மற்றும் பங்கேற்பாளர் சாதனங்களுக்கு இடையிலான சிறிய தாமதம் இயல்பானது. எதிரொலியைத் தவிர்க்க ஹோஸ்ட் சாதனத்தின் ஒலியளவை முடிந்தவரை குறைக்கப் பரிந்துரைக்கிறோம்.',
   'chat.system_audio_stopped_system_message':
     'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது. இந்தச் சாதனம் மீண்டும் ஸ்பீக்கராகச் செயல்பட ஹோஸ்ட் இப்போது ஒலியளவை அதிகரிக்கலாம்.',
   'chat.remote_upload_limited_system_message':
@@ -475,7 +475,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [சாதனம்] என்பது தனித்துவமான எண் (எ.கா. #1)',
   'chat.cmd_unknown': 'தெரியாத கட்டளை: /{{cmd}}',
   'chat.cmd_usage': 'பயன்படுத்தும் முறை: {{usage}}',
-  'chat.cmd_users_title': 'இணைக்கப்பட்ட பயனர்கள்',
+  'chat.cmd_users_title': 'இணைக்கப்பட்ட பங்கேற்பாளர்கள்',
   'chat.cmd_users_me': 'நான்',
 
   // ─── Command usage & description (i18n) ─────────────────────────
@@ -497,7 +497,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [சாதனம்]',
   'chat.cmd_u_unmute': '/unmute [சாதனம்]',
   'chat.cmd_d_help': 'கட்டளைப் பட்டியல்',
-  'chat.cmd_d_users': 'இணைக்கப்பட்ட பயனர்களைப் பார்',
+  'chat.cmd_d_users': 'இணைக்கப்பட்ட பங்கேற்பாளர்களைப் பார்',
   'chat.cmd_d_bot': 'பிளேலிஸ்ட்டை நிர்வகிக்க AI-யிடம் கேள்',
   'chat.cmd_d_clear': 'அரட்டை வரலாற்றை அழி',
   'chat.cmd_d_screensaver': 'திரைக்காப்பானைத் திற',
@@ -625,7 +625,7 @@ const ta: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை',
   'dialog.large_room_file.title': 'பெரிய அறையில் கோப்புப் பகிர்வு',
   'dialog.large_room_file.message':
-    'ஒரே நெட்வொர்க்கில், ஹோஸ்டைத் தவிர 8 விருந்தினர் சாதனங்கள் வரை நேரடிக் கோப்புப் பரிமாற்றம் நிலையாக இருக்கும். இதைவிடப் பெரிய உள்ளூர் அறைகளில் கோப்புகள் Cloudflare R2 மூலம் வழங்கப்படலாம்.\n\nதொடரவா?',
+    'ஒரே நெட்வொர்க்கில், ஹோஸ்டைத் தவிர 8 பங்கேற்பாளர் சாதனங்கள் வரை நேரடிக் கோப்புப் பரிமாற்றம் நிலையாக இருக்கும். இதைவிடப் பெரிய உள்ளூர் அறைகளில் கோப்புகள் Cloudflare R2 மூலம் வழங்கப்படலாம்.\n\nதொடரவா?',
   'dialog.continue': 'தொடர்',
   'toast.sync_reset': 'ஒத்திசைவு ஆஃப்செட் மீட்டமைக்கப்பட்டது',
   'toast.stop_sent': 'நிறுத்தும் கோரிக்கை அனுப்பப்பட்டது',
@@ -701,7 +701,7 @@ const ta: Record<I18nKey, string> = {
   'error.host_disconnected': 'ஹோஸ்டுடனான இணைப்பு துண்டிக்கப்பட்டது',
   'error.host_conn_error': 'ஹோஸ்டுடன் இணைக்கும்போது பிழை ஏற்பட்டது',
   'error.connect_failed': 'இணைப்பு தோல்வியடைந்தது',
-  'error.peer_not_ready': 'பியர் இணைப்பு இன்னும் தயாராகவில்லை',
+  'error.peer_not_ready': 'சாதனங்களுக்கு இடையிலான இணைப்பு இன்னும் தயாராகவில்லை',
   'error.network_init_failed': 'நெட்வொர்க்கைத் தொடங்க முடியவில்லை',
   'error.no_host_id': 'ஹோஸ்ட் ID கிடைக்கவில்லை',
   'error.peer_unavailable': 'அமர்வு கிடைக்கவில்லை\nகுறியீட்டை மீண்டும் சரிபார்க்கவும்',
@@ -710,7 +710,7 @@ const ta: Record<I18nKey, string> = {
   'error.signal_server_fail': 'அறை சர்வரை அணுக முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
   'error.server_disconnected': 'சர்வருடனான இணைப்பு துண்டிக்கப்பட்டது',
   'error.session_id_unavailable': 'அமர்வு ID கிடைக்கவில்லை\nமீண்டும் முயலவும்',
-  'error.webrtc_failed': 'WebRTC இணைப்பு தோல்வியடைந்தது\nஉலாவி அமைப்புகளைச் சரிபார்க்கவும்',
+  'error.webrtc_failed': 'சாதனங்களை இணைக்க முடியவில்லை\nவேறு நெட்வொர்க் அல்லது உலாவியில் முயலவும்',
   'error.browser_unsupported':
     'இந்த உலாவியால் நிகழ்நேர இணைப்புகளை உருவாக்க முடியாது\nChrome அல்லது Safari-இன் புதிய பதிப்பை முயலவும்',
   'error.ssl_required': 'பாதுகாப்பான இணைப்பு (HTTPS) தேவை',
@@ -944,7 +944,7 @@ const ta: Record<I18nKey, string> = {
   'system_audio.stopped': 'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது\nபிளேலிஸ்ட் மீண்டும் தொடங்குகிறது',
   'system_audio.host_channel_locked': 'சிஸ்டம் ஆடியோ பகிர்வின்போது பங்குகளை மாற்ற முடியாது',
   'system_audio.effects_guest_only':
-    'சிஸ்டம் ஆடியோ இயங்குகிறது\nஆடியோ விளைவுகள் விருந்தினர் சாதனங்களுக்கு மட்டுமே பயன்படுத்தப்படும்',
+    'சிஸ்டம் ஆடியோ இயங்குகிறது\nஆடியோ விளைவுகள் பங்கேற்பாளர் சாதனங்களுக்கு மட்டுமே பயன்படுத்தப்படும்',
   'system_audio.desktop_only':
     'Chromium சார்ந்த உலாவியை (Chrome, Edge போன்றவை) பயன்படுத்தும் கணினிகளில் மட்டுமே கிடைக்கும்',
   'system_audio.receive_failed':

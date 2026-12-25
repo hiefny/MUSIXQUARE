@@ -301,7 +301,7 @@ const it: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Vuoi rimuovere tutti i dispositivi connessi come {{name}}?',
   'connect.device_toggle': 'Dispositivi connessi di {{name}}',
   'connect.device_label': 'Dispositivo {{platform}} ({{code}})',
-  'connect.platform_other': 'Altro',
+  'connect.device_label_other': 'Altro dispositivo ({{code}})',
   'connect.current_device': 'Questo dispositivo',
   'connect.no_session': 'Apri prima una stanza',
   'connect.generating_qr': 'Generazione codice QR...',
@@ -587,7 +587,7 @@ const it: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} è stato rimosso',
   'toast.remote_decode_device_wait':
     'Un dispositivo non è riuscito a decodificare questa traccia\nLa riproduzione continua sugli altri',
-  'toast.invite_code_info': '{{count}} dispositivi | Codice: {{code}}',
+  'toast.invite_code_info': 'Dispositivi connessi: {{count}} | Codice {{code}}',
   'toast.added_tracks': '{{count}} tracce aggiunte',
   'toast.deleted_tracks': '{{count}} tracce eliminate',
   'toast.copied_tracks': '{{count}} tracce copiate',
@@ -729,7 +729,7 @@ const it: Record<I18nKey, string> = {
   'error.host_disconnected': 'Connessione con l’host interrotta',
   'error.host_conn_error': 'Errore di connessione con l’host',
   'error.connect_failed': 'Connessione non riuscita',
-  'error.peer_not_ready': 'La connessione P2P non è ancora pronta',
+  'error.peer_not_ready': 'La connessione tra i dispositivi non è ancora pronta',
   'error.network_init_failed': 'Inizializzazione della rete non riuscita',
   'error.no_host_id': 'Identificativo dell’host non trovato',
   'error.peer_unavailable': 'Stanza non trovata\nVerifica il codice inserito',
@@ -739,7 +739,8 @@ const it: Record<I18nKey, string> = {
     'Impossibile raggiungere il server della stanza\nRiprova tra qualche istante',
   'error.server_disconnected': 'Connessione al server interrotta',
   'error.session_id_unavailable': 'Identificativo della stanza non disponibile\nRiprova',
-  'error.webrtc_failed': 'Connessione WebRTC non riuscita\nVerifica le impostazioni del browser',
+  'error.webrtc_failed':
+    'Impossibile connettere i dispositivi\nProva con un’altra rete o un altro browser',
   'error.browser_unsupported':
     'Questo browser non supporta le connessioni in tempo reale\nUsa la versione più recente di Chrome o Safari',
   'error.ssl_required': 'È richiesta una connessione sicura (HTTPS)',
@@ -947,7 +948,7 @@ const it: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Connetti più dispositivi in modalità wireless<br>per creare un enorme sistema audio.<br>Usa un codice d’invito a 6 cifre per connetterti.',
   'setup.play_together_desc_html':
-    'Quando l’host riproduce un contenuto,<br>tutti i dispositivi connessi lo riproducono in sincronia.<br>Premi “Sincronizza” per allineare l’audio.',
+    'Quando l’host riproduce un contenuto,<br>tutti i dispositivi connessi lo riproducono in sincronia.<br>Premi “Sync” per allineare l’audio.',
   'setup.spatial_audio_desc_html':
     'Imposta il ruolo per ciascun dispositivo.<br>Riproduci l’audio sinistro e destro separatamente<br>e senti i bassi profondi grazie al subwoofer.',
   'setup.advanced_audio_desc_html':

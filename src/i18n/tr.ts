@@ -170,7 +170,7 @@ const tr: Record<I18nKey, string> = {
   'playlist.selected_count': '{{count}} seçilmiş',
   'playlist.slots_title': 'Birden fazla çalma listesi',
   'playlist.slots_subtitle':
-    'Birden fazla çalma listesi kullanarak parça grupları arasında hızlıca geçiş yapabilirsin.',
+    'Birden fazla çalma listesi kullanarak medya grupları arasında hızlıca geçiş yapabilirsin.',
   'playlist.slot_tracks': '{{count}} medya öğesi',
   'playlist.move_title': '{{count}} medya öğesini taşı',
   'playlist.copy_action': 'Kopyala',
@@ -222,7 +222,7 @@ const tr: Record<I18nKey, string> = {
   'settings.light': 'Aydınlık',
   'player.visualizer_circular': 'Dairesel',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Dil Ayarları',
+  'settings.language': 'Dil · Language',
   'settings.language_select': 'Seç',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Dil seç',
@@ -296,7 +296,7 @@ const tr: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} olarak bağlı tüm cihazlar çıkarılsın mı?',
   'connect.device_toggle': '{{name}} adlı katılımcının cihazları',
   'connect.device_label': '{{platform}} cihazı ({{code}})',
-  'connect.platform_other': 'Diğer',
+  'connect.device_label_other': 'Diğer cihaz ({{code}})',
   'connect.current_device': 'Bu cihaz',
   'connect.no_session': 'Önce bir oda oluştur',
   'connect.generating_qr': 'QR kodu oluşturuluyor...',
@@ -700,7 +700,7 @@ const tr: Record<I18nKey, string> = {
   'error.host_disconnected': 'Oda sahibiyle bağlantı koptu',
   'error.host_conn_error': 'Oda sahibine bağlanırken hata oluştu',
   'error.connect_failed': 'Bağlantı başarısız',
-  'error.peer_not_ready': 'P2P bağlantısı henüz hazır değil',
+  'error.peer_not_ready': 'Cihazlar arasındaki bağlantı henüz hazır değil',
   'error.network_init_failed': 'Ağ başlatma başarısız',
   'error.no_host_id': 'Oda sahibi kimliği bulunamadı',
   'error.peer_unavailable': 'Oda bulunamadı\nKodu tekrar kontrol et',
@@ -709,7 +709,7 @@ const tr: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Oda sunucusuna bağlanılamıyor\nKısa süre sonra tekrar dene',
   'error.server_disconnected': 'Sunucuyla bağlantı koptu',
   'error.session_id_unavailable': 'Oda kimliği alınamadı\nTekrar dene',
-  'error.webrtc_failed': 'WebRTC bağlantısı başarısız oldu\nTarayıcı ayarlarını kontrol et',
+  'error.webrtc_failed': 'Cihazlar birbirine bağlanamadı\nBaşka bir ağ veya tarayıcı dene',
   'error.browser_unsupported':
     'Bu tarayıcı gerçek zamanlı bağlantıyı desteklemiyor\nGüncel Chrome veya Safari ile dene',
   'error.ssl_required': 'Güvenli bir bağlantı (HTTPS) gereklidir',
@@ -861,19 +861,20 @@ const tr: Record<I18nKey, string> = {
   'pro.upload.file_too_large': 'Bu dosya, dosya başına 200 MB sınırını aşıyor.',
   'pro.upload.quota_exceeded': 'Bu PRO odasının 1 GB depolama sınırı doldu.',
   'pro.upload.playlist_full': 'Çalma listesi dolu.',
-  'pro.upload.room_capacity': 'Bu PRO odasına daha fazla parça eklenemiyor.',
+  'pro.upload.room_capacity': 'Bu PRO odasına daha fazla medya öğesi eklenemiyor.',
   'pro.upload.room_state_limit':
     'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra dosyayı yeniden seç.',
   'pro.upload.pending_limit':
     'Bu PRO odasında tamamlanmamış çok fazla yükleme var. Biraz sonra tekrar dene.',
   'pro.upload.playlist_switched':
-    'Bu parça eklenmeden önce başka bir çalma listesi etkin oldu. Dosyayı yeniden seç.',
+    'Bu medya öğesi eklenmeden önce başka bir çalma listesi etkin oldu. Dosyayı yeniden seç.',
   'pro.upload.permission_required': 'Medya yönetimi izni gerekli.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Yükleme tamamlanıyor {{current}}/{{total}}',
-  'pro.upload.batch_progress': 'Parçalar yükleniyor {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Bazı parçalar yüklenemedi',
-  'pro.upload.batch_failed_message': 'İstenen {{total}} parçanın {{failed}} tanesi yüklenemedi.',
+  'pro.upload.batch_progress': 'Medya öğeleri yükleniyor {{current}}/{{total}}',
+  'pro.upload.batch_failed_title': 'Bazı medya öğeleri yüklenemedi',
+  'pro.upload.batch_failed_message':
+    'İstenen {{total}} medya öğesinin {{failed}} tanesi yüklenemedi.',
   'pro.upload.cancel_file': '{{name}} yüklemesini iptal et',
   'pro.upload.confirming_file': '{{name}} yüklemesi tamamlanıyor',
   'pro.downloading': 'Dosya yükleniyor...',
@@ -892,7 +893,7 @@ const tr: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Her katılımcı bir <strong>rol (çıkış kanalı)</strong> seçer.<ul class="help-list"><li><strong>Merkez:</strong> Stereo çıkış (varsayılan)</li><li><strong>Sol:</strong> <bdi dir="ltr">L</bdi> kanalı çıkışı</li><li><strong>Sağ:</strong> <bdi dir="ltr">R</bdi> kanalı çıkışı</li><li><strong>Bas:</strong> Düşük frekans karışımı çıkışı</li></ul>Rolleri istediğin zaman <strong>Ayarlar</strong> bölümünden değiştirebilirsin.',
   'player.play_media_action_html':
-    'Oda sahibinin 3 oynatma seçeneği vardır.<ul class="help-list"><li><strong>Yerel dosya yükle:</strong> Cihazından müzik seç. Hassas senkronizasyon desteklenir</li><li><strong>YouTube\'u birlikte izle:</strong> Video ve çalma listesi desteği. Ses kanalı ayırma ve efektler kullanılamaz</li><li><strong>Sistem sesi paylaşımı:</strong> Oda sahibi bilgisayarda Chromium tabanlı bir tarayıcı kullandığında kullanılabilir</li></ul>',
+    'Oda sahibinin 3 oynatma seçeneği vardır.<ul class="help-list"><li><strong>Yerel Dosyayı Yükle:</strong> Cihazından müzik seç. Hassas senkronizasyon desteklenir</li><li><strong>YouTube\'u birlikte izle:</strong> Video ve çalma listesi desteği. Ses kanalı ayırma ve efektler kullanılamaz</li><li><strong>Sistem sesi paylaşımı:</strong> Oda sahibi bilgisayarda Chromium tabanlı bir tarayıcı kullandığında kullanılabilir</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Kodu girdim ama bağlanamıyorum:</strong> Kodu doğrula ve kısa süre sonra tekrar dene. Şirket, okul veya VPN ağları bağlantıyı engelliyor olabilir.</li><li><strong>Kararsız bağlantı:</strong> Yerel katılımcıların Wi-Fi yönlendiricisine yakın durması, uzaktaki katılımcıların ise kararlı bir internet bağlantısı kullanması önerilir.</li><li><strong>Diğer sorunlar:</strong> Ağ durumunu kontrol et ve uygulamayı tüm cihazlarda yeniden başlat. Başka soruların için <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Sıkça Sorulan Sorular (SSS)</a> sayfasına bakabilir veya en alttaki e-posta adresinden bize ulaşabilirsin.</li></ul>',
   'chat.peer_connected': '{{name}} odaya katıldı',

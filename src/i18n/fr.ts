@@ -155,7 +155,7 @@ const fr: Record<I18nKey, string> = {
   'settings.light': 'Clair',
   'player.visualizer_circular': 'Circulaire',
   'player.visualizer_spectrum': 'Spectre',
-  'settings.language': 'Langue',
+  'settings.language': 'Langue · Language',
   'settings.language_select': 'Choisir',
   'settings.language_system': 'Système',
   'settings.language_dialog_title': 'Choisir la langue',
@@ -300,7 +300,7 @@ const fr: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Expulser tous les appareils utilisés par {{name}} ?',
   'connect.device_toggle': 'Appareils connectés de {{name}}',
   'connect.device_label': 'Appareil {{platform}} ({{code}})',
-  'connect.platform_other': 'Autre',
+  'connect.device_label_other': 'Autre appareil ({{code}})',
   'connect.current_device': 'Cet appareil',
   'connect.no_session': 'Créez d’abord un salon',
   'connect.generating_qr': 'Génération du code QR…',
@@ -545,7 +545,7 @@ const fr: Record<I18nKey, string> = {
   'toast.device_kicked': 'L’appareil {{name}} a été expulsé',
   'toast.remote_decode_device_wait':
     'Un appareil n’a pas pu décoder cette piste\nLa lecture continue pour les autres',
-  'toast.invite_code_info': '{{count}} connectés | Code {{code}}',
+  'toast.invite_code_info': 'Appareils connectés : {{count}} | Code {{code}}',
   'toast.added_tracks': '{{count}} pistes ajoutées',
   'toast.deleted_tracks': '{{count}} pistes supprimées',
   'toast.copied_tracks': '{{count}} pistes copiées',
@@ -643,7 +643,7 @@ const fr: Record<I18nKey, string> = {
   'error.host_disconnected': 'Déconnecté de l’hôte',
   'error.host_conn_error': 'Une erreur est survenue lors de la connexion à l’hôte',
   'error.connect_failed': 'Échec de la connexion',
-  'error.peer_not_ready': 'La connexion pair à pair n’est pas encore prête',
+  'error.peer_not_ready': 'La connexion entre les appareils n’est pas encore prête',
   'error.network_init_failed': 'Échec de l’initialisation réseau',
   'error.no_host_id': 'Aucun identifiant d’hôte trouvé',
   'error.peer_unavailable': 'Salon introuvable\nVérifiez de nouveau le code',
@@ -653,7 +653,8 @@ const fr: Record<I18nKey, string> = {
     'Impossible de joindre le serveur du salon\nRéessayez dans un instant',
   'error.server_disconnected': 'Déconnecté du serveur',
   'error.session_id_unavailable': 'L’identifiant du salon est indisponible\nVeuillez réessayer',
-  'error.webrtc_failed': 'Échec de la connexion WebRTC\nVérifiez les réglages du navigateur',
+  'error.webrtc_failed':
+    'Impossible de connecter les appareils\nEssayez un autre réseau ou navigateur',
   'error.browser_unsupported':
     'Ce navigateur ne prend pas en charge les connexions en temps réel\nEssayez la dernière version de Chrome ou Safari',
   'error.ssl_required': 'Une connexion sécurisée (HTTPS) est requise',
@@ -964,7 +965,7 @@ const fr: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Chaque participant sélectionne un <strong>rôle (canal de sortie)</strong>.<ul class="help-list"><li><strong>Centre :</strong> sortie stéréo (par défaut)</li><li><strong>Gauche :</strong> sortie du canal <bdi dir="ltr">G</bdi></li><li><strong>Droite :</strong> sortie du canal <bdi dir="ltr">D</bdi></li><li><strong>Graves :</strong> sortie mixée des basses fréquences</li></ul>Vous pouvez changer de rôle à tout moment dans les <strong>Réglages</strong>.',
   'player.play_media_action_html':
-    'L’hôte dispose de 3 options.<ul class="help-list"><li><strong>Charger un fichier local :</strong> choisissez de la musique sur votre appareil. Synchronisation précise prise en charge</li><li><strong>YouTube ensemble :</strong> vidéos et playlists prises en charge. Pas de séparation des canaux ni d’effets audio</li><li><strong>Partage de l’audio système :</strong> disponible lorsque l’hôte utilise un navigateur pour ordinateur basé sur Chromium</li></ul>',
+    'L’hôte dispose de 3 options.<ul class="help-list"><li><strong>Charger fichier local :</strong> choisissez de la musique sur votre appareil. Synchronisation précise prise en charge</li><li><strong>YouTube ensemble :</strong> vidéos et playlists prises en charge. Pas de séparation des canaux ni d’effets audio</li><li><strong>Partage de l’audio système :</strong> disponible lorsque l’hôte utilise un navigateur pour ordinateur basé sur Chromium</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Code saisi mais connexion impossible :</strong> Vérifiez le code puis réessayez dans un instant. Les réseaux d’entreprise, d’école ou les VPN peuvent limiter la connexion.</li><li><strong>Connexion instable :</strong> Les participants locaux devraient rester plus près du routeur, et les participants distants utiliser une connexion Internet stable.</li><li><strong>Autres problèmes :</strong> Vérifiez l’état du réseau et redémarrez l’application sur tous les appareils. Pour toute question, consultez la <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> ou contactez-nous via l’e-mail tout en bas.</li></ul>',
   'setup.invite_share_desc_html':

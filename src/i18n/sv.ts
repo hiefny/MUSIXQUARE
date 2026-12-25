@@ -229,7 +229,7 @@ const sv: Record<I18nKey, string> = {
   'settings.light': 'Ljust',
   'player.visualizer_circular': 'Cirkulär',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Språkinställningar',
+  'settings.language': 'Språk · Language',
   'settings.language_select': 'Välj',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Välj språk',
@@ -303,7 +303,7 @@ const sv: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Ta bort alla enheter som är anslutna som {{name}}?',
   'connect.device_toggle': 'Anslutna enheter för {{name}}',
   'connect.device_label': '{{platform}}-enhet ({{code}})',
-  'connect.platform_other': 'Annan',
+  'connect.device_label_other': 'Annan enhet ({{code}})',
   'connect.current_device': 'Den här enheten',
   'connect.no_session': 'Starta en session först',
   'connect.generating_qr': 'Skapar QR-kod…',
@@ -355,7 +355,7 @@ const sv: Record<I18nKey, string> = {
   'demo.prompt_later': 'Senare',
   'demo.try_later_toast': 'Du kan prova när som helst på fliken Hjälp',
   'demo.track_info': 'Spårinfo',
-  'demo.exit': 'Avsluta demon',
+  'demo.exit': 'Avsluta rundturen',
   'demo.credit': 'Demospår',
   'demo.role_title': 'Ange enhetens roll',
   'demo.effects_title': 'Prova effekter',
@@ -365,7 +365,7 @@ const sv: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Center',
-  'demo.step_nav_label': 'Demosteg',
+  'demo.step_nav_label': 'Steg i rundturen',
   'demo.step_connect': '1. Anslut',
   'demo.step_role': '2. Ange roll',
   'demo.step_effects': '3. Effekter',
@@ -461,7 +461,7 @@ const sv: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Den här enheten kan inte spela det aktuella spåret.',
   'chat.system_audio_started_system_message':
-    'Delning av systemljud har startat. En liten fördröjning mellan värd- och gästenheter är normal. Vi rekommenderar att du sänker värdenhetens volym så mycket som möjligt för att undvika eko.',
+    'Delning av systemljud har startat. En liten fördröjning mellan värdens och deltagarnas enheter är normal. Vi rekommenderar att du sänker värdenhetens volym så mycket som möjligt för att undvika eko.',
   'chat.system_audio_stopped_system_message':
     'Delningen av systemljud har avslutats. Värden kan höja volymen igen så att enheten kan användas som högtalare.',
   'chat.remote_upload_limited_system_message':
@@ -485,7 +485,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [enhet] är ett unikt nummer (t.ex. #1)',
   'chat.cmd_unknown': 'Okänt kommando: /{{cmd}}',
   'chat.cmd_usage': 'Användning: {{usage}}',
-  'chat.cmd_users_title': 'Anslutna användare',
+  'chat.cmd_users_title': 'Anslutna deltagare',
   'chat.cmd_users_me': 'jag',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -507,7 +507,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [enhet]',
   'chat.cmd_u_unmute': '/unmute [enhet]',
   'chat.cmd_d_help': 'Kommandolista',
-  'chat.cmd_d_users': 'Visa anslutna användare',
+  'chat.cmd_d_users': 'Visa anslutna deltagare',
   'chat.cmd_d_bot': 'Be AI att hantera spellistan',
   'chat.cmd_d_clear': 'Rensa chatthistoriken',
   'chat.cmd_d_screensaver': 'Öppna skärmsläckaren',
@@ -578,7 +578,7 @@ const sv: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} har tagits bort',
   'toast.remote_decode_device_wait':
     'En enhet kunde inte avkoda spåret\nUppspelningen fortsätter för alla andra',
-  'toast.invite_code_info': '{{count}} anslutna | Kod {{code}}',
+  'toast.invite_code_info': 'Anslutna enheter: {{count}} | Kod {{code}}',
   'toast.added_tracks': '{{count}} spår har lagts till',
   'toast.deleted_tracks': '{{count}} spår har raderats',
   'toast.copied_tracks': '{{count}} spår har kopierats',
@@ -637,7 +637,7 @@ const sv: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Det finns inga ljudfiler som stöds att lägga till',
   'dialog.large_room_file.title': 'Fildelning i ett stort rum',
   'dialog.large_room_file.message':
-    'I samma nätverk är direkt filöverföring stabil för upp till 8 gästenheter, värden ej inräknad. I större lokala rum kan filer distribueras via Cloudflare R2.\n\nVill du fortsätta?',
+    'I samma nätverk är direkt filöverföring stabil för upp till 8 deltagarenheter, värden ej inräknad. I större lokala rum kan filer distribueras via Cloudflare R2.\n\nVill du fortsätta?',
   'dialog.continue': 'Fortsätt',
   'toast.sync_reset': 'Synkroniseringsförskjutningen har återställts',
   'toast.stop_sent': 'Begäran om att stoppa har skickats',
@@ -664,7 +664,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Läser in demospåret från servern…',
   'transfer.demo_loaded': 'Demospåret är klart',
-  'transfer.demo_load_fail': 'Det gick inte att läsa in demon:',
+  'transfer.demo_load_fail': 'Det gick inte att läsa in demospåret:',
   'transfer.demo_loading_short': 'Läser in demospår…',
   'transfer.file_requesting': 'Begär filen…',
   'transfer.file_sending': 'Skickar filen…',
@@ -723,7 +723,8 @@ const sv: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Det går inte att nå rumsservern\nFörsök igen om en liten stund',
   'error.server_disconnected': 'Anslutningen till servern bröts',
   'error.session_id_unavailable': 'Sessions-ID:t är inte tillgängligt\nFörsök igen',
-  'error.webrtc_failed': 'WebRTC-anslutningen misslyckades\nKontrollera webbläsarens inställningar',
+  'error.webrtc_failed':
+    'Det gick inte att ansluta enheterna till varandra\nProva ett annat nätverk eller en annan webbläsare',
   'error.browser_unsupported':
     'Den här webbläsaren kan inte upprätta realtidsanslutningar\nProva senaste versionen av Chrome eller Safari',
   'error.ssl_required': 'En säker anslutning (HTTPS) krävs',
@@ -959,7 +960,7 @@ const sv: Record<I18nKey, string> = {
   'system_audio.stopped': 'Delningen av systemljud avslutades\nÅterupptar spellistan',
   'system_audio.host_channel_locked': 'Roller kan inte ändras medan systemljud delas',
   'system_audio.effects_guest_only':
-    'Systemljud är aktivt\nLjudeffekter används bara på gästenheter',
+    'Systemljud är aktivt\nLjudeffekter används bara på deltagarnas enheter',
   'system_audio.desktop_only':
     'Endast tillgängligt på datorer med en Chromium-baserad webbläsare (Chrome, Edge osv.)',
   'system_audio.receive_failed':

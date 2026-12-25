@@ -300,7 +300,7 @@ const uk: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Вилучити всі пристрої, підключені під іменем {{name}}?',
   'connect.device_toggle': 'Підключені пристрої користувача {{name}}',
   'connect.device_label': 'Пристрій: {{platform}} ({{code}})',
-  'connect.platform_other': 'інша платформа',
+  'connect.device_label_other': 'Інший пристрій ({{code}})',
   'connect.current_device': 'Поточний пристрій',
   'connect.no_session': 'Спочатку почніть сеанс',
   'connect.generating_qr': 'Створення QR-коду...',
@@ -353,7 +353,7 @@ const uk: Record<I18nKey, string> = {
   'demo.prompt_later': 'Пізніше',
   'demo.try_later_toast': 'Огляд завжди можна запустити на вкладці «Довідка»',
   'demo.track_info': 'Інформація про трек',
-  'demo.exit': 'Вийти з деморежиму',
+  'demo.exit': 'Завершити огляд',
   'demo.credit': 'Демонстраційний трек',
   'demo.role_title': 'Задайте роль цього пристрою',
   'demo.effects_title': 'Спробуйте ефекти',
@@ -363,7 +363,7 @@ const uk: Record<I18nKey, string> = {
   'demo.surround': 'Об’ємний звук',
   'demo.role_bass_short': 'Бас',
   'demo.role_center_short': 'Центр',
-  'demo.step_nav_label': 'Кроки демонстрації',
+  'demo.step_nav_label': 'Кроки огляду',
   'demo.step_connect': '1. Зв’язок',
   'demo.step_role': '2. Вибір ролі',
   'demo.step_effects': '3. Ефекти',
@@ -458,7 +458,7 @@ const uk: Record<I18nKey, string> = {
     'Цей файл дуже великий і може не відтворюватися на деяких пристроях.',
   'chat.device_track_unavailable_system_message': 'Цей пристрій не може відтворити поточний трек.',
   'chat.system_audio_started_system_message':
-    'Розпочато трансляцію системного аудіо. Невелика затримка між пристроями хоста й гостей є нормальною. Щоб уникнути відлуння, радимо якомога більше зменшити гучність пристрою хоста.',
+    'Розпочато трансляцію системного аудіо. Невелика затримка між пристроями хоста й учасників є нормальною. Щоб уникнути відлуння, радимо якомога більше зменшити гучність пристрою хоста.',
   'chat.system_audio_stopped_system_message':
     'Трансляцію системного аудіо завершено. Хост може повернути гучність, щоб цей пристрій знову працював як динамік.',
   'chat.remote_upload_limited_system_message':
@@ -484,7 +484,7 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [пристрій]: унікальний номер (наприклад, #1)',
   'chat.cmd_unknown': 'Невідома команда: /{{cmd}}',
   'chat.cmd_usage': 'Використання: {{usage}}',
-  'chat.cmd_users_title': 'Підключені користувачі',
+  'chat.cmd_users_title': 'Підключені учасники',
 
   'chat.cmd_users_me': 'я',
 
@@ -507,7 +507,7 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [пристрій]',
   'chat.cmd_u_unmute': '/unmute [пристрій]',
   'chat.cmd_d_help': 'Список команд',
-  'chat.cmd_d_users': 'Переглянути підключених користувачів',
+  'chat.cmd_d_users': 'Переглянути підключених учасників',
   'chat.cmd_d_bot': 'Попросити ШІ керувати плейлістом',
   'chat.cmd_d_clear': 'Очистити історію чату',
   'chat.cmd_d_screensaver': 'Відкрити заставку',
@@ -636,7 +636,7 @@ const uk: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Немає підтримуваних аудіофайлів для додавання',
   'dialog.large_room_file.title': 'Обмін файлами у великій кімнаті',
   'dialog.large_room_file.message':
-    'В одній мережі пряме передавання файлів стабільно працює щонайбільше з 8 гостьовими пристроями, не враховуючи хоста. У більших локальних кімнатах файли можуть поширюватися через Cloudflare R2.\n\nПродовжити?',
+    'В одній мережі пряме передавання файлів стабільно працює щонайбільше з 8 пристроями учасників, не враховуючи хоста. У більших локальних кімнатах файли можуть поширюватися через Cloudflare R2.\n\nПродовжити?',
   'dialog.continue': 'Продовжити',
   'toast.sync_reset': 'Зміщення синхронізації скинуто',
   'toast.stop_sent': 'Запит на зупинку надіслано',
@@ -713,7 +713,7 @@ const uk: Record<I18nKey, string> = {
   'error.host_disconnected': 'З’єднання з хостом втрачено',
   'error.host_conn_error': 'Під час підключення до хоста сталася помилка',
   'error.connect_failed': 'Не вдалося підключитися',
-  'error.peer_not_ready': 'Однорангове з’єднання ще не готове',
+  'error.peer_not_ready': 'З’єднання між пристроями ще не готове',
   'error.network_init_failed': 'Не вдалося ініціалізувати мережу',
   'error.no_host_id': 'Ідентифікатор хоста не знайдено',
   'error.peer_unavailable': 'Не вдалося знайти сеанс\nПеревірте код ще раз',
@@ -722,7 +722,7 @@ const uk: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Немає зв’язку із сервером кімнати\nСпробуйте трохи пізніше',
   'error.server_disconnected': 'З’єднання із сервером втрачено',
   'error.session_id_unavailable': 'Ідентифікатор сеансу недоступний\nСпробуйте ще раз',
-  'error.webrtc_failed': 'Не вдалося встановити з’єднання WebRTC\nПеревірте налаштування браузера',
+  'error.webrtc_failed': 'Не вдалося з’єднати пристрої\nСпробуйте іншу мережу або браузер',
   'error.browser_unsupported':
     'Цей браузер не підтримує з’єднання в реальному часі\nСпробуйте найновішу версію Chrome або Safari',
   'error.ssl_required': 'Потрібне безпечне з’єднання (HTTPS)',
@@ -910,7 +910,7 @@ const uk: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Кожен учасник вибирає <strong>роль (вихідний канал)</strong>.<ul class="help-list"><li><strong>Центр:</strong> стереовихід (за замовчуванням)</li><li><strong>Лівий:</strong> вихід каналу <bdi dir="ltr">L</bdi></li><li><strong>Правий:</strong> вихід каналу <bdi dir="ltr">R</bdi></li><li><strong>Бас:</strong> вихід міксу низьких частот</li></ul>Роль можна будь-коли змінити в розділі <strong>«Параметри»</strong>.',
   'player.play_media_action_html':
-    'Хост має 3 варіанти.<ul class="help-list"><li><strong>Завантажити локальний файл:</strong> вибрати музику на пристрої. Підтримується точна синхронізація</li><li><strong>YouTube разом:</strong> підтримуються відео й плейлісти. Без розділення каналів і звукових ефектів</li><li><strong>Трансляція системного аудіо:</strong> доступна, якщо хост використовує на комп’ютері браузер на основі Chromium</li></ul>',
+    'Хост має 3 варіанти.<ul class="help-list"><li><strong>Локальний файл:</strong> вибрати музику на пристрої. Підтримується точна синхронізація</li><li><strong>YouTube разом:</strong> підтримуються відео й плейлісти. Без розділення каналів і звукових ефектів</li><li><strong>Трансляція системного аудіо:</strong> доступна, якщо хост використовує на комп’ютері браузер на основі Chromium</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Ввели код, але не можете підключитися:</strong> перевірте код і спробуйте трохи пізніше. Мережа компанії, навчального закладу або VPN може обмежувати з’єднання.</li><li><strong>Нестабільне з’єднання:</strong> локальним учасникам варто наблизитися до маршрутизатора, а віддаленим варто використовувати стабільне інтернет-з’єднання.</li><li><strong>Інші проблеми:</strong> перевірте стан мережі й перезапустіть застосунок на всіх пристроях. Якщо у вас є запитання, перегляньте <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">поширені запитання</a> або напишіть нам на адресу електронної пошти в самому низу.</li></ul>',
   'chat.peer_connected': '{{name}} тепер у кімнаті',
@@ -958,7 +958,7 @@ const uk: Record<I18nKey, string> = {
     'Трансляцію системного аудіо завершено\nВідтворення плейліста продовжується',
   'system_audio.host_channel_locked': 'Під час трансляції системного аудіо ролі змінювати не можна',
   'system_audio.effects_guest_only':
-    'Системне аудіо активне\nЗвукові ефекти застосовуються лише на гостьових пристроях',
+    'Системне аудіо активне\nЗвукові ефекти застосовуються лише на пристроях учасників',
   'system_audio.desktop_only':
     'Доступно лише на комп’ютерах із браузером на основі Chromium (Chrome, Edge тощо)',
   'system_audio.receive_failed':

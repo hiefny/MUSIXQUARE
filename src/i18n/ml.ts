@@ -223,7 +223,7 @@ const ml: Record<I18nKey, string> = {
   'settings.light': 'ലൈറ്റ്',
   'player.visualizer_circular': 'വൃത്താകാരം',
   'player.visualizer_spectrum': 'സ്പെക്ട്രം',
-  'settings.language': 'ഭാഷാ ക്രമീകരണങ്ങൾ',
+  'settings.language': 'ഭാഷ · Language',
   'settings.language_select': 'മാനുവൽ',
   'settings.language_system': 'സിസ്റ്റം',
   'settings.language_dialog_title': 'ഭാഷ തിരഞ്ഞെടുക്കുക',
@@ -296,13 +296,13 @@ const ml: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} ആയി ബന്ധിപ്പിച്ച എല്ലാ ഡിവൈസുകളും നീക്കണോ?',
   'connect.device_toggle': '{{name}}-ന്റെ ബന്ധിപ്പിച്ച ഡിവൈസുകൾ',
   'connect.device_label': '{{platform}} ഡിവൈസ് ({{code}})',
-  'connect.platform_other': 'മറ്റ്',
+  'connect.device_label_other': 'മറ്റൊരു ഡിവൈസ് ({{code}})',
   'connect.current_device': 'നിലവിലെ ഡിവൈസ്',
   'connect.no_session': 'ആദ്യം ഒരു സെഷൻ ആരംഭിക്കുക',
   'connect.generating_qr': 'QR കോഡ് സൃഷ്ടിക്കുന്നു...',
   'connect.qr_load_failed': 'QR കോഡ് ലോഡ് ചെയ്യാനായില്ല',
   'connect.kick_title': 'ഡിവൈസ് പുറത്താക്കുക',
-  'connect.kick_message': 'സെഷനിൽ നിന്ന് {{name}}-നെ നീക്കണോ?',
+  'connect.kick_message': 'സെഷനിൽ നിന്ന് {{name}} നീക്കണോ?',
   'connect.kick_yes': 'പുറത്താക്കുക',
   'connect.kick_no': 'വേണ്ട',
   'connect.kicked_title': 'പുറത്താക്കി',
@@ -356,7 +356,7 @@ const ml: Record<I18nKey, string> = {
   'demo.surround': 'സറൗണ്ട്',
   'demo.role_bass_short': 'ബാസ്',
   'demo.role_center_short': 'മധ്യം',
-  'demo.step_nav_label': 'ഡെമോ ഘട്ടങ്ങൾ',
+  'demo.step_nav_label': 'പരിചയയാത്രയുടെ ഘട്ടങ്ങൾ',
   'demo.step_connect': '1. കണക്ഷൻ',
   'demo.step_role': '2. റോൾ',
   'demo.step_effects': '3. ഇഫക്റ്റ്',
@@ -447,7 +447,7 @@ const ml: Record<I18nKey, string> = {
     'ഈ ട്രാക്കിന്റെ ഫയൽ വലുപ്പം വളരെ കൂടുതലാണ്; ചില ഡിവൈസുകളിൽ ഇത് പ്ലേ ചെയ്തേക്കില്ല.',
   'chat.device_track_unavailable_system_message': 'ഈ ഡിവൈസിന് നിലവിലെ ട്രാക്ക് പ്ലേ ചെയ്യാനാകില്ല.',
   'chat.system_audio_started_system_message':
-    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ ആരംഭിച്ചു. ഹോസ്റ്റിന്റെയും അതിഥി ഡിവൈസുകളുടെയും ഇടയിൽ നേരിയ കാലതാമസം സാധാരണമാണ്. എക്കോ ഒഴിവാക്കാൻ ഹോസ്റ്റ് ഡിവൈസിന്റെ ശബ്ദനില കഴിയുന്നത്ര കുറയ്ക്കാൻ ശുപാർശ ചെയ്യുന്നു.',
+    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ ആരംഭിച്ചു. ഹോസ്റ്റിന്റെയും പങ്കാളികളുടെയും ഡിവൈസുകൾക്കിടയിൽ നേരിയ കാലതാമസം സാധാരണമാണ്. എക്കോ ഒഴിവാക്കാൻ ഹോസ്റ്റ് ഡിവൈസിന്റെ ശബ്ദനില കഴിയുന്നത്ര കുറയ്ക്കാൻ ശുപാർശ ചെയ്യുന്നു.',
   'chat.system_audio_stopped_system_message':
     'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു. ഈ ഡിവൈസിന് വീണ്ടും സ്പീക്കറായി പ്രവർത്തിക്കാൻ ഹോസ്റ്റിന് ഇപ്പോൾ അതിന്റെ ശബ്ദനില കൂട്ടാം.',
   'chat.remote_upload_limited_system_message':
@@ -471,7 +471,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [ഡിവൈസ്] ഓരോ ഡിവൈസിന്റെയും തനത് നമ്പറാണ് (ഉദാ. #1)',
   'chat.cmd_unknown': 'അജ്ഞാത കമാൻഡ്: /{{cmd}}',
   'chat.cmd_usage': 'ഉപയോഗം: {{usage}}',
-  'chat.cmd_users_title': 'ബന്ധിപ്പിച്ച ഉപയോക്താക്കൾ',
+  'chat.cmd_users_title': 'ബന്ധിപ്പിച്ച പങ്കാളികൾ',
   'chat.cmd_users_me': 'ഞാൻ',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -493,7 +493,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ഡിവൈസ്]',
   'chat.cmd_u_unmute': '/unmute [ഡിവൈസ്]',
   'chat.cmd_d_help': 'കമാൻഡ് ലിസ്റ്റ്',
-  'chat.cmd_d_users': 'ബന്ധിപ്പിച്ച ഉപയോക്താക്കളെ കാണുക',
+  'chat.cmd_d_users': 'ബന്ധിപ്പിച്ച പങ്കാളികളെ കാണുക',
   'chat.cmd_d_bot': 'പ്ലേലിസ്റ്റ് നിയന്ത്രിക്കാൻ AI-യോട് ആവശ്യപ്പെടുക',
   'chat.cmd_d_clear': 'ചാറ്റ് ചരിത്രം മായ്ക്കുക',
   'chat.cmd_d_screensaver': 'സ്ക്രീൻസേവർ തുറക്കുക',
@@ -618,7 +618,7 @@ const ml: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല',
   'dialog.large_room_file.title': 'വലിയ റൂമിലെ ഫയൽ പങ്കിടൽ',
   'dialog.large_room_file.message':
-    'ഒരേ നെറ്റ്‌വർക്കിൽ, ഹോസ്റ്റിനെ ഒഴിവാക്കി പരമാവധി 8 അതിഥി ഡിവൈസുകൾക്ക് നേരിട്ടുള്ള ഫയൽ കൈമാറ്റം സ്ഥിരതയോടെ പ്രവർത്തിക്കും. ഇതിലും വലിയ ലോക്കൽ റൂമുകളിൽ Cloudflare R2 വഴി ഫയലുകൾ വിതരണം ചെയ്തേക്കാം.\n\nതുടരണോ?',
+    'ഒരേ നെറ്റ്‌വർക്കിൽ, ഹോസ്റ്റിനെ ഒഴിവാക്കി പങ്കാളികളുടെ പരമാവധി 8 ഡിവൈസുകൾക്ക് നേരിട്ടുള്ള ഫയൽ കൈമാറ്റം സ്ഥിരതയോടെ പ്രവർത്തിക്കും. ഇതിലും വലിയ ലോക്കൽ റൂമുകളിൽ Cloudflare R2 വഴി ഫയലുകൾ വിതരണം ചെയ്തേക്കാം.\n\nതുടരണോ?',
   'dialog.continue': 'തുടരുക',
   'toast.sync_reset': 'സിങ്ക് ഓഫ്‌സെറ്റ് പുനഃസജ്ജമാക്കി',
   'toast.stop_sent': 'നിർത്താനുള്ള അഭ്യർത്ഥന അയച്ചു',
@@ -692,7 +692,7 @@ const ml: Record<I18nKey, string> = {
   'error.host_disconnected': 'ഹോസ്റ്റുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
   'error.host_conn_error': 'ഹോസ്റ്റുമായി ബന്ധിപ്പിക്കുന്നതിനിടെ പിശക് സംഭവിച്ചു',
   'error.connect_failed': 'ബന്ധം പരാജയപ്പെട്ടു',
-  'error.peer_not_ready': 'പിയർ ബന്ധം ഇതുവരെ തയ്യാറായിട്ടില്ല',
+  'error.peer_not_ready': 'ഡിവൈസുകൾ തമ്മിലുള്ള ബന്ധം ഇതുവരെ തയ്യാറായിട്ടില്ല',
   'error.network_init_failed': 'നെറ്റ്‌വർക്ക് ആരംഭിക്കൽ പരാജയപ്പെട്ടു',
   'error.no_host_id': 'ഹോസ്റ്റ് ID കണ്ടെത്തിയില്ല',
   'error.peer_unavailable': 'സെഷൻ കണ്ടെത്താനായില്ല\nകോഡ് വീണ്ടും പരിശോധിക്കുക',
@@ -701,7 +701,7 @@ const ml: Record<I18nKey, string> = {
   'error.signal_server_fail': 'റൂം സർവറിലേക്ക് എത്താനാകുന്നില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
   'error.server_disconnected': 'സർവറുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
   'error.session_id_unavailable': 'സെഷൻ ID ലഭ്യമല്ല\nവീണ്ടും ശ്രമിക്കുക',
-  'error.webrtc_failed': 'WebRTC ബന്ധം പരാജയപ്പെട്ടു\nബ്രൗസർ ക്രമീകരണങ്ങൾ പരിശോധിക്കുക',
+  'error.webrtc_failed': 'ഡിവൈസുകൾ തമ്മിൽ ബന്ധിപ്പിക്കാനായില്ല\nമറ്റൊരു നെറ്റ്‌വർക്കോ ബ്രൗസറോ പരീക്ഷിക്കുക',
   'error.browser_unsupported':
     'ഈ ബ്രൗസറിന് തത്സമയ ബന്ധങ്ങൾ സൃഷ്ടിക്കാനാകില്ല\nപുതിയ Chrome അല്ലെങ്കിൽ Safari പരീക്ഷിക്കുക',
   'error.ssl_required': 'സുരക്ഷിത ബന്ധം (HTTPS) ആവശ്യമാണ്',
@@ -927,7 +927,7 @@ const ml: Record<I18nKey, string> = {
   'system_audio.stopped': 'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു\nപ്ലേലിസ്റ്റ് തുടരുന്നു',
   'system_audio.host_channel_locked': 'സിസ്റ്റം ഓഡിയോ പങ്കിടുമ്പോൾ റോളുകൾ മാറ്റാനാകില്ല',
   'system_audio.effects_guest_only':
-    'സിസ്റ്റം ഓഡിയോ സജീവമാണ്\nഓഡിയോ ഇഫക്റ്റുകൾ അതിഥി ഡിവൈസുകളിൽ മാത്രം ബാധകമാണ്',
+    'സിസ്റ്റം ഓഡിയോ സജീവമാണ്\nഓഡിയോ ഇഫക്റ്റുകൾ പങ്കാളികളുടെ ഡിവൈസുകളിൽ മാത്രം ബാധകമാണ്',
   'system_audio.desktop_only':
     'Chromium അടിസ്ഥാനമാക്കിയുള്ള ബ്രൗസർ (Chrome, Edge മുതലായവ) ഉപയോഗിക്കുന്ന കമ്പ്യൂട്ടറുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'system_audio.receive_failed':

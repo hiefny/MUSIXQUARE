@@ -223,7 +223,7 @@ const bn: Record<I18nKey, string> = {
   'settings.light': 'লাইট',
   'player.visualizer_circular': 'বৃত্তাকার',
   'player.visualizer_spectrum': 'স্পেকট্রাম',
-  'settings.language': 'ভাষার সেটিংস',
+  'settings.language': 'ভাষা · Language',
   'settings.language_select': 'বেছে নিন',
   'settings.language_system': 'সিস্টেম',
   'settings.language_dialog_title': 'ভাষা বেছে নিন',
@@ -296,13 +296,13 @@ const bn: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} হিসেবে সংযুক্ত সব ডিভাইস সরাবেন?',
   'connect.device_toggle': '{{name}}-এর সংযুক্ত ডিভাইসগুলো',
   'connect.device_label': '{{platform}} ডিভাইস ({{code}})',
-  'connect.platform_other': 'অন্যান্য',
+  'connect.device_label_other': 'অন্য ডিভাইস ({{code}})',
   'connect.current_device': 'এই ডিভাইস',
   'connect.no_session': 'আগে একটি সেশন শুরু করুন',
   'connect.generating_qr': 'QR কোড তৈরি হচ্ছে...',
   'connect.qr_load_failed': 'QR কোড লোড করা যায়নি',
   'connect.kick_title': 'ডিভাইস সরান',
-  'connect.kick_message': 'সেশন থেকে {{name}}-কে সরাবেন?',
+  'connect.kick_message': 'সেশন থেকে {{name}} সরাবেন?',
   'connect.kick_yes': 'সরান',
   'connect.kick_no': 'না',
   'connect.kicked_title': 'সেশন থেকে সরানো হয়েছে',
@@ -348,7 +348,7 @@ const bn: Record<I18nKey, string> = {
   'demo.prompt_later': 'পরে',
   'demo.try_later_toast': 'সহায়তা ট্যাব থেকে যেকোনো সময় এটি দেখতে পারবেন',
   'demo.track_info': 'ট্র্যাকের তথ্য',
-  'demo.exit': 'ডেমো থেকে বের হন',
+  'demo.exit': 'ট্যুর শেষ করুন',
   'demo.credit': 'ডেমো ট্র্যাক',
   'demo.role_title': 'এই ডিভাইসের ভূমিকা নির্ধারণ করুন',
   'demo.effects_title': 'ইফেক্ট ব্যবহার করে দেখুন',
@@ -358,7 +358,7 @@ const bn: Record<I18nKey, string> = {
   'demo.surround': 'সারাউন্ড',
   'demo.role_bass_short': 'বেস',
   'demo.role_center_short': 'সেন্টার',
-  'demo.step_nav_label': 'ডেমোর ধাপ',
+  'demo.step_nav_label': 'ট্যুরের ধাপ',
   'demo.step_connect': '1. সংযোগ করুন',
   'demo.step_role': '2. ভূমিকা বাছুন',
   'demo.step_effects': '3. ইফেক্ট',
@@ -448,7 +448,7 @@ const bn: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'এই ট্র্যাকের ফাইল অনেক বড় এবং কিছু ডিভাইসে নাও চলতে পারে।',
   'chat.device_track_unavailable_system_message': 'এই ডিভাইসটি বর্তমান ট্র্যাক চালাতে পারছে না।',
   'chat.system_audio_started_system_message':
-    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অতিথি ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে রাখুন।',
+    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অংশগ্রহণকারীদের ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে রাখুন।',
   'chat.system_audio_stopped_system_message':
     'সিস্টেম অডিও শেয়ার করা শেষ হয়েছে। এই ডিভাইসটি আবার স্পিকার হিসেবে কাজ করতে হোস্ট এখন ভলিউম বাড়াতে পারেন।',
   'chat.remote_upload_limited_system_message':
@@ -472,7 +472,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [ডিভাইস] হলো একটি অনন্য নম্বর (যেমন #1)',
   'chat.cmd_unknown': 'অজানা কমান্ড: /{{cmd}}',
   'chat.cmd_usage': 'ব্যবহার: {{usage}}',
-  'chat.cmd_users_title': 'সংযুক্ত ব্যবহারকারী',
+  'chat.cmd_users_title': 'সংযুক্ত অংশগ্রহণকারী',
   'chat.cmd_users_me': 'আমি',
 
   // ─── Command usage & description (i18n) ─────────────────────────
@@ -494,7 +494,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ডিভাইস]',
   'chat.cmd_u_unmute': '/unmute [ডিভাইস]',
   'chat.cmd_d_help': 'কমান্ডের তালিকা',
-  'chat.cmd_d_users': 'সংযুক্ত ব্যবহারকারীদের দেখুন',
+  'chat.cmd_d_users': 'সংযুক্ত অংশগ্রহণকারীদের দেখুন',
   'chat.cmd_d_bot': 'AI-কে প্লেলিস্ট পরিচালনা করতে বলুন',
   'chat.cmd_d_clear': 'চ্যাটের ইতিহাস মুছুন',
   'chat.cmd_d_screensaver': 'স্ক্রিনসেভার খুলুন',
@@ -618,7 +618,7 @@ const bn: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'যোগ করার মতো কোনো সমর্থিত অডিও ফাইল নেই',
   'dialog.large_room_file.title': 'বড় রুমে ফাইল শেয়ারিং',
   'dialog.large_room_file.message':
-    'একই নেটওয়ার্কে হোস্ট বাদে সর্বোচ্চ 8টি অতিথি ডিভাইসে সরাসরি ফাইল পাঠানো স্থিতিশীল থাকে। এর চেয়ে বড় লোকাল রুমে ফাইল Cloudflare R2-এর মাধ্যমে বিতরণ করা হতে পারে।\n\nচালিয়ে যাবেন?',
+    'একই নেটওয়ার্কে হোস্ট বাদে অংশগ্রহণকারীদের সর্বোচ্চ 8টি ডিভাইসে সরাসরি ফাইল পাঠানো স্থিতিশীল থাকে। এর চেয়ে বড় লোকাল রুমে ফাইল Cloudflare R2-এর মাধ্যমে বিতরণ করা হতে পারে।\n\nচালিয়ে যাবেন?',
   'dialog.continue': 'চালিয়ে যান',
   'toast.sync_reset': 'সিঙ্ক অফসেট রিসেট হয়েছে',
   'toast.stop_sent': 'থামানোর অনুরোধ পাঠানো হয়েছে',
@@ -692,7 +692,7 @@ const bn: Record<I18nKey, string> = {
   'error.host_disconnected': 'হোস্টের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.host_conn_error': 'হোস্টের সঙ্গে সংযোগ করার সময় সমস্যা হয়েছে',
   'error.connect_failed': 'সংযোগ ব্যর্থ হয়েছে',
-  'error.peer_not_ready': 'পিয়ার সংযোগ এখনো প্রস্তুত নয়',
+  'error.peer_not_ready': 'ডিভাইসগুলোর সংযোগ এখনো প্রস্তুত নয়',
   'error.network_init_failed': 'নেটওয়ার্ক চালু করা যায়নি',
   'error.no_host_id': 'হোস্ট ID পাওয়া যায়নি',
   'error.peer_unavailable': 'সেশনটি পাওয়া যায়নি\nকোডটি আবার পরীক্ষা করুন',
@@ -701,7 +701,7 @@ const bn: Record<I18nKey, string> = {
   'error.signal_server_fail': 'রুম সার্ভারে পৌঁছানো যাচ্ছে না\nএকটু পর আবার চেষ্টা করুন',
   'error.server_disconnected': 'সার্ভারের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.session_id_unavailable': 'সেশন ID পাওয়া যাচ্ছে না\nআবার চেষ্টা করুন',
-  'error.webrtc_failed': 'WebRTC সংযোগ ব্যর্থ হয়েছে\nব্রাউজারের সেটিংস পরীক্ষা করুন',
+  'error.webrtc_failed': 'ডিভাইসগুলো সংযুক্ত করা যায়নি\nঅন্য নেটওয়ার্ক বা ব্রাউজারে চেষ্টা করুন',
   'error.browser_unsupported':
     'এই ব্রাউজার রিয়েল-টাইম সংযোগ তৈরি করতে পারে না\nChrome বা Safari-র নতুন সংস্করণ ব্যবহার করুন',
   'error.ssl_required': 'নিরাপদ সংযোগ (HTTPS) প্রয়োজন',
@@ -883,7 +883,7 @@ const bn: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'প্রতিটি অংশগ্রহণকারী একটি <strong>ভূমিকা (আউটপুট চ্যানেল)</strong> বেছে নেন।<ul class="help-list"><li><strong>সেন্টার:</strong> স্টেরিও (ডিফল্ট) আউটপুট</li><li><strong>বাম:</strong> <bdi dir="ltr">L</bdi> চ্যানেলের আউটপুট</li><li><strong>ডান:</strong> <bdi dir="ltr">R</bdi> চ্যানেলের আউটপুট</li><li><strong>বেস:</strong> নিম্ন ফ্রিকোয়েন্সির মিক্স আউটপুট</li></ul><strong>সেটিংস</strong> থেকে যেকোনো সময় ভূমিকা পরিবর্তন করতে পারবেন।',
   'player.play_media_action_html':
-    'হোস্টের কাছে 3টি বিকল্প আছে।<ul class="help-list"><li><strong>লোকাল ফাইল লোড:</strong> নিজের ডিভাইস থেকে গান বেছে নিন। নির্ভুল সিঙ্ক সমর্থিত</li><li><strong>একসঙ্গে YouTube:</strong> ভিডিও ও প্লেলিস্ট সমর্থিত। চ্যানেল আলাদা করা বা অডিও ইফেক্ট পাওয়া যাবে না</li><li><strong>সিস্টেম অডিও শেয়ারিং:</strong> হোস্ট কম্পিউটারে Chromium-ভিত্তিক ব্রাউজার ব্যবহার করলে পাওয়া যাবে</li></ul>',
+    'হোস্টের কাছে 3টি বিকল্প আছে।<ul class="help-list"><li><strong>লোকাল ফাইল লোড করুন:</strong> নিজের ডিভাইস থেকে গান বেছে নিন। নির্ভুল সিঙ্ক সমর্থিত</li><li><strong>একসঙ্গে YouTube:</strong> ভিডিও ও প্লেলিস্ট সমর্থিত। চ্যানেল আলাদা করা বা অডিও ইফেক্ট পাওয়া যাবে না</li><li><strong>সিস্টেম অডিও শেয়ারিং:</strong> হোস্ট কম্পিউটারে Chromium-ভিত্তিক ব্রাউজার ব্যবহার করলে পাওয়া যাবে</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>কোড লিখেছেন, কিন্তু সংযোগ হচ্ছে না:</strong> কোড পরীক্ষা করে একটু পর আবার চেষ্টা করুন। কোম্পানি, স্কুল বা VPN নেটওয়ার্ক সংযোগে বাধা দিতে পারে।</li><li><strong>সংযোগ অস্থিতিশীল:</strong> লোকাল অংশগ্রহণকারীরা রাউটারের কাছাকাছি থাকার চেষ্টা করুন এবং দূর থেকে যুক্ত অংশগ্রহণকারীরা স্থিতিশীল ইন্টারনেট ব্যবহার করুন।</li><li><strong>অন্যান্য সমস্যা:</strong> নেটওয়ার্কের অবস্থা পরীক্ষা করুন এবং সব ডিভাইসে অ্যাপটি আবার চালু করুন। কোনো প্রশ্ন থাকলে <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> দেখুন অথবা একেবারে নিচে দেওয়া ইমেইলে যোগাযোগ করুন।</li></ul>',
   'chat.peer_connected': '{{name}} যোগ দিয়েছেন',
@@ -929,7 +929,8 @@ const bn: Record<I18nKey, string> = {
     'সিস্টেম অডিওতে সামান্য বিলম্ব হতে পারে\nএই ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে দিন',
   'system_audio.stopped': 'সিস্টেম অডিও শেয়ারিং শেষ হয়েছে\nপ্লেলিস্ট আবার চালু হচ্ছে',
   'system_audio.host_channel_locked': 'সিস্টেম অডিও শেয়ারিংয়ের সময় ভূমিকা পরিবর্তন করা যায় না',
-  'system_audio.effects_guest_only': 'সিস্টেম অডিও চালু আছে\nঅডিও ইফেক্ট শুধু অতিথি ডিভাইসে প্রয়োগ হবে',
+  'system_audio.effects_guest_only':
+    'সিস্টেম অডিও চালু আছে\nঅডিও ইফেক্ট শুধু অংশগ্রহণকারীদের ডিভাইসে প্রয়োগ হবে',
   'system_audio.desktop_only':
     'শুধু Chromium-ভিত্তিক ব্রাউজার (Chrome, Edge ইত্যাদি) চালানো কম্পিউটারে পাওয়া যায়',
   'system_audio.receive_failed': 'সিস্টেম অডিও পাওয়া যায়নি\nহোস্টকে আবার শেয়ার করা শুরু করতে বলুন',

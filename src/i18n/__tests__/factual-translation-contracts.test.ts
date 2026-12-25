@@ -504,6 +504,56 @@ describe('completed translation factual contracts', () => {
     expect(APP_DICTIONARIES.ja['nav.playlist']).toBe(APP_DICTIONARIES.ja['nav.playlist_compact']);
   });
 
+  it('quotes the Sync button in the introduction by the word the button shows', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const quoted = /[“„«]([^”“»]+)[”“»]/u.exec(dictionary['setup.play_together_desc_html'])?.[1];
+      if (quoted) expect(quoted, language).toBe(dictionary['player.sync_compact']);
+      expect(dictionary['player.syncing_compact'], `${language} while syncing`).not.toBe(
+        dictionary['player.sync_compact'],
+      );
+    }
+  });
+
+  it('shows the word Language in the language setting title, so a wrong pick can be undone', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expectContains(dictionary['settings.language'], 'Language', language);
+    }
+  });
+
+  it('says "device" once when it asks to remove a device whose name says it', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const noun = dictionary['connect.device_label'].split(/[\s:]/u)[0]?.toLowerCase();
+      if (!noun || noun.includes('{{')) continue;
+      expect(dictionary['connect.kick_message'].toLowerCase(), language).not.toContain(noun);
+    }
+  });
+
+  it('calls a track by one word in the playlist window and the PRO upload lines', () => {
+    const words = {
+      ru: 'материал',
+      pl: 'materiał',
+      vi: 'mục',
+      th: 'รายการ',
+      tr: 'medya',
+      'zh-hans': '媒体项',
+      'zh-hant': '項',
+    } as const;
+    for (const [language, word] of Object.entries(words)) {
+      const dictionary = APP_DICTIONARIES[language as LanguageCode];
+      for (const key of [
+        'playlist.slot_tracks',
+        'playlist.slots_subtitle',
+        'pro.upload.room_capacity',
+        'pro.upload.playlist_switched',
+        'pro.upload.batch_progress',
+        'pro.upload.batch_failed_title',
+        'pro.upload.batch_failed_message',
+      ] as const) {
+        expectContains(dictionary[key], word, `${language}.${key}`);
+      }
+    }
+  });
+
   it('names the effects on the About page the way the app settings do', async () => {
     for (const [language, landing] of Object.entries(await loadLandingDictionary())) {
       expectContains(

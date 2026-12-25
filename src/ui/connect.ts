@@ -1419,7 +1419,7 @@ function shortDeviceCode(deviceId: string): string {
   return (compact.slice(-4) || deviceId.slice(-4) || '----').toUpperCase();
 }
 
-function devicePlatformName(platform: DevicePlatform | undefined): string {
+function devicePlatformName(platform: DevicePlatform | undefined): string | null {
   switch (platform) {
     case 'ios':
       return 'iOS';
@@ -1432,15 +1432,17 @@ function devicePlatformName(platform: DevicePlatform | undefined): string {
     case 'linux':
       return 'Linux';
     default:
-      return t('connect.platform_other');
+      return null;
   }
 }
 
 function deviceDisplayName(device: DeviceInfo): string {
-  return t('connect.device_label', {
-    platform: devicePlatformName(device.devicePlatform),
-    code: shortDeviceCode(device.id),
-  });
+  const platform = devicePlatformName(device.devicePlatform);
+  const code = shortDeviceCode(device.id);
+  // "Other" cannot stand where a brand name does: many languages would misspell it there.
+  return platform
+    ? t('connect.device_label', { platform, code })
+    : t('connect.device_label_other', { code });
 }
 
 function isAuthenticatedSiblingDevice(

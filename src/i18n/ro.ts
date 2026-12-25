@@ -228,7 +228,7 @@ const ro: Record<I18nKey, string> = {
   'settings.light': 'Luminoasă',
   'player.visualizer_circular': 'Circular',
   'player.visualizer_spectrum': 'Spectru',
-  'settings.language': 'Setări de limbă',
+  'settings.language': 'Limbă · Language',
   'settings.language_select': 'Selectează',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Selectează limba',
@@ -302,13 +302,13 @@ const ro: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Elimini toate dispozitivele conectate cu numele {{name}}?',
   'connect.device_toggle': 'Dispozitive conectate pentru {{name}}',
   'connect.device_label': 'Dispozitiv {{platform}} ({{code}})',
-  'connect.platform_other': 'de alt tip',
+  'connect.device_label_other': 'Alt dispozitiv ({{code}})',
   'connect.current_device': 'Dispozitivul actual',
   'connect.no_session': 'Pornește mai întâi o sesiune',
   'connect.generating_qr': 'Se generează codul QR...',
   'connect.qr_load_failed': 'Codul QR nu a putut fi încărcat',
   'connect.kick_title': 'Elimină dispozitivul',
-  'connect.kick_message': 'Elimini dispozitivul {{name}} din sesiune?',
+  'connect.kick_message': 'Elimini din sesiune: {{name}}?',
   'connect.kick_yes': 'Elimină',
   'connect.kick_no': 'Nu',
   'connect.kicked_title': 'Ai fost eliminat',
@@ -355,7 +355,7 @@ const ro: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mai târziu',
   'demo.try_later_toast': 'Poți încerca oricând din fila Ajutor',
   'demo.track_info': 'Info pistă',
-  'demo.exit': 'Ieși din demonstrație',
+  'demo.exit': 'Încheie turul',
   'demo.credit': 'Pistă demonstrativă',
   'demo.role_title': 'Setează rolul acestui dispozitiv',
   'demo.effects_title': 'Încearcă efectele',
@@ -365,7 +365,7 @@ const ro: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Centru',
-  'demo.step_nav_label': 'Pașii demonstrației',
+  'demo.step_nav_label': 'Pașii turului',
   'demo.step_connect': '1. Conectare',
   'demo.step_role': '2. Alege rolul',
   'demo.step_effects': '3. Efecte',
@@ -461,7 +461,7 @@ const ro: Record<I18nKey, string> = {
     'Fișierul acestei piste este foarte mare și este posibil să nu fie redat pe unele dispozitive.',
   'chat.device_track_unavailable_system_message': 'Acest dispozitiv nu poate reda pista curentă.',
   'chat.system_audio_started_system_message':
-    'Partajarea sunetului sistemului a început. O mică latență între dispozitivul gazdă și dispozitivele invitate este normală. Îți recomandăm să reduci cât mai mult volumul dispozitivului gazdă pentru a evita ecoul.',
+    'Partajarea sunetului sistemului a început. O mică latență între dispozitivul gazdă și dispozitivele participanților este normală. Îți recomandăm să reduci cât mai mult volumul dispozitivului gazdă pentru a evita ecoul.',
   'chat.system_audio_stopped_system_message':
     'Partajarea sunetului sistemului s-a încheiat. Gazdă, poți mări din nou volumul dispozitivului, pentru ca acesta să poată funcționa din nou ca difuzor.',
   'chat.remote_upload_limited_system_message':
@@ -486,7 +486,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [dispozitiv] este un număr unic (de ex. #1)',
   'chat.cmd_unknown': 'Comandă necunoscută: /{{cmd}}',
   'chat.cmd_usage': 'Utilizare: {{usage}}',
-  'chat.cmd_users_title': 'Utilizatori conectați',
+  'chat.cmd_users_title': 'Participanți conectați',
 
   'chat.cmd_users_me': 'eu',
 
@@ -509,7 +509,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [dispozitiv]',
   'chat.cmd_u_unmute': '/unmute [dispozitiv]',
   'chat.cmd_d_help': 'Lista comenzilor',
-  'chat.cmd_d_users': 'Vezi utilizatorii conectați',
+  'chat.cmd_d_users': 'Vezi participanții conectați',
   'chat.cmd_d_bot': 'Cere AI-ului să gestioneze lista de redare',
   'chat.cmd_d_clear': 'Șterge istoricul chatului',
   'chat.cmd_d_screensaver': 'Deschide economizorul de ecran',
@@ -642,7 +642,7 @@ const ro: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Nu există fișiere audio compatibile de adăugat',
   'dialog.large_room_file.title': 'Partajarea fișierelor într-o cameră mare',
   'dialog.large_room_file.message':
-    'În aceeași rețea, transferul direct de fișiere este stabil pentru cel mult 8 dispozitive invitate, fără a include gazda. În camerele locale mai mari, fișierele pot fi distribuite prin Cloudflare R2.\n\nContinui?',
+    'În aceeași rețea, transferul direct de fișiere este stabil pentru cel mult 8 dispozitive ale participanților, fără a include gazda. În camerele locale mai mari, fișierele pot fi distribuite prin Cloudflare R2.\n\nContinui?',
   'dialog.continue': 'Continuă',
   'toast.sync_reset': 'Decalajul de sincronizare a fost resetat',
   'toast.stop_sent': 'Cererea de oprire a fost trimisă',
@@ -725,7 +725,7 @@ const ro: Record<I18nKey, string> = {
   'error.host_disconnected': 'Conexiunea la gazdă s-a întrerupt',
   'error.host_conn_error': 'A apărut o eroare la conectarea cu gazda',
   'error.connect_failed': 'Conectarea a eșuat',
-  'error.peer_not_ready': 'Conexiunea peer nu este încă pregătită',
+  'error.peer_not_ready': 'Conexiunea dintre dispozitive nu este încă pregătită',
   'error.network_init_failed': 'Inițializarea rețelei a eșuat',
   'error.no_host_id': 'ID-ul gazdei nu a fost găsit',
   'error.peer_unavailable': 'Sesiunea nu a fost găsită\nVerifică din nou codul',
@@ -734,7 +734,7 @@ const ro: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Serverul camerei nu poate fi contactat\nÎncearcă din nou în curând',
   'error.server_disconnected': 'Conexiunea la server s-a întrerupt',
   'error.session_id_unavailable': 'ID-ul sesiunii nu este disponibil\nÎncearcă din nou',
-  'error.webrtc_failed': 'Conexiunea WebRTC a eșuat\nVerifică setările browserului',
+  'error.webrtc_failed': 'Dispozitivele nu s-au putut conecta\nÎncearcă altă rețea sau alt browser',
   'error.browser_unsupported':
     'Acest browser nu poate realiza conexiuni în timp real\nÎncearcă ultima versiune de Chrome sau Safari',
   'error.ssl_required': 'Este necesară o conexiune securizată (HTTPS)',
@@ -923,7 +923,7 @@ const ro: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Fiecare participant selectează un <strong>rol (canal de ieșire)</strong>.<ul class="help-list"><li><strong>Centru:</strong> ieșire stereo (implicită)</li><li><strong>Stânga:</strong> ieșire pe canalul <bdi dir="ltr">L</bdi></li><li><strong>Dreapta:</strong> ieșire pe canalul <bdi dir="ltr">R</bdi></li><li><strong>Bas:</strong> ieșire mixtă de joasă frecvență</li></ul>Poți schimba oricând rolurile din <strong>Setări</strong>.',
   'player.play_media_action_html':
-    'Gazda are 3 opțiuni.<ul class="help-list"><li><strong>Încarcă un fișier local:</strong> alege muzică de pe dispozitiv. Acceptă sincronizare precisă</li><li><strong>YouTube împreună:</strong> acceptă videoclipuri și liste de redare. Fără separarea canalelor sau efecte audio</li><li><strong>Partajarea sunetului sistemului:</strong> disponibilă când gazda folosește pe computer un browser bazat pe Chromium</li></ul>',
+    'Gazda are 3 opțiuni.<ul class="help-list"><li><strong>Încarcă fișier local:</strong> alege muzică de pe dispozitiv. Acceptă sincronizare precisă</li><li><strong>YouTube împreună:</strong> acceptă videoclipuri și liste de redare. Fără separarea canalelor sau efecte audio</li><li><strong>Partajarea sunetului sistemului:</strong> disponibilă când gazda folosește pe computer un browser bazat pe Chromium</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Ai introdus codul, dar nu te poți conecta:</strong> verifică-l și încearcă din nou în curând. Rețelele companiilor, școlilor sau rețelele VPN pot restricționa conexiunea.</li><li><strong>Conexiune instabilă:</strong> participanții locali ar trebui să stea mai aproape de router, iar cei de la distanță să folosească o conexiune stabilă la internet.</li><li><strong>Alte probleme:</strong> verifică starea rețelei și repornește aplicația pe toate dispozitivele. Dacă ai întrebări, consultă <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> sau contactează-ne la adresa de e-mail din partea de jos.</li></ul>',
   'chat.peer_connected': '{{name}} a intrat',
@@ -972,7 +972,7 @@ const ro: Record<I18nKey, string> = {
   'system_audio.host_channel_locked':
     'Rolurile nu pot fi schimbate în timpul partajării sunetului sistemului',
   'system_audio.effects_guest_only':
-    'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor invitate',
+    'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor participanților',
   'system_audio.desktop_only':
     'Disponibil numai pe computere care folosesc un browser bazat pe Chromium (Chrome, Edge etc.)',
   'system_audio.receive_failed':

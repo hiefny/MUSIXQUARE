@@ -50,6 +50,14 @@ describe('help tab role names', () => {
     expect(mismatches).toEqual([]);
   });
 
+  it('name the local file option with the words on its button', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expect(helpRoleNames(dictionary['player.play_media_action_html'] ?? '')[0], language).toBe(
+        dictionary['help.load_local'],
+      );
+    }
+  });
+
   it('keep the English fallback in both index.html help panels on the chip words', async () => {
     const html = await readFile('index.html', 'utf8');
     const document = new JSDOM(html).window.document;

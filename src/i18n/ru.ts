@@ -122,8 +122,8 @@ const ru: Record<I18nKey, string> = {
   'player.volume': 'Громкость',
   'player.toggle_mute': 'Без звука',
   'player.fullscreen': 'Полноэкранный режим',
-  'player.prev_track': 'Предыдущий трек',
-  'player.next_track': 'Следующий трек',
+  'player.prev_track': 'Предыдущий материал',
+  'player.next_track': 'Следующий материал',
   'player.play_aria': 'Воспроизвести',
   'player.repeat_off_aria': 'Повтор выключен',
   'player.repeat_all_aria': 'Повтор всех материалов',
@@ -171,7 +171,7 @@ const ru: Record<I18nKey, string> = {
   'playlist.selected_count': 'Выбрано: {{count}}',
   'playlist.slots_title': 'Несколько плейлистов',
   'playlist.slots_subtitle':
-    'Вы можете использовать несколько плейлистов, чтобы быстро переключаться между подборками треков.',
+    'Вы можете использовать несколько плейлистов, чтобы быстро переключаться между подборками материалов.',
   'playlist.slot_tracks': 'Материалы: {{count}}',
   'playlist.move_title': 'Переместить материалы: {{count}}',
   'playlist.copy_action': 'Копировать',
@@ -300,7 +300,7 @@ const ru: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Отключить все устройства пользователя {{name}}?',
   'connect.device_toggle': 'Подключённые устройства пользователя {{name}}',
   'connect.device_label': 'Устройство {{platform}} ({{code}})',
-  'connect.platform_other': 'Другое',
+  'connect.device_label_other': 'Другое устройство ({{code}})',
   'connect.current_device': 'Это устройство',
   'connect.no_session': 'Сначала создайте комнату',
   'connect.generating_qr': 'Генерация QR-кода...',
@@ -353,9 +353,9 @@ const ru: Record<I18nKey, string> = {
   'demo.prompt_cta': 'Начать тур',
   'demo.prompt_later': 'Позже',
   'demo.try_later_toast': 'Вы можете начать тур в любое время на вкладке «Помощь»',
-  'demo.track_info': 'Информация о треке',
+  'demo.track_info': 'О материале',
   'demo.exit': 'Завершить тур',
-  'demo.credit': 'Демо-трек',
+  'demo.credit': 'Демо-материал',
   'demo.role_title': 'Установите роль этого устройства',
   'demo.effects_title': 'Попробовать звуковые эффекты',
   'demo.reverb': 'Реверберация',
@@ -379,7 +379,7 @@ const ru: Record<I18nKey, string> = {
   'demo.effects_step_subtitle': 'Вы можете настроить все детали позже в Настройках.',
   'demo.finish_step_title': 'Всё готово!',
   'demo.finish_step_subtitle': 'Возвращайтесь в приложение и слушайте вместе!',
-  'demo.track_list_label': 'Список демо-треков',
+  'demo.track_list_label': 'Список демо-материалов',
   'demo.host_only_exit': 'Только хост комнаты может это сделать',
   'demo.external_playback_stopped':
     'Демо-тур остановил текущее воспроизведение YouTube или системного звука',
@@ -487,7 +487,7 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [устройство]: уникальный номер устройства (например, #1)',
   'chat.cmd_unknown': 'Неизвестная команда: /{{cmd}}',
   'chat.cmd_usage': 'Использование: {{usage}}',
-  'chat.cmd_users_title': 'Список пользователей',
+  'chat.cmd_users_title': 'Список участников',
   'chat.cmd_users_me': 'Вы',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -509,7 +509,7 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [устройство]',
   'chat.cmd_u_unmute': '/unmute [устройство]',
   'chat.cmd_d_help': 'Показывает список доступных команд',
-  'chat.cmd_d_users': 'Показывает список подключённых пользователей',
+  'chat.cmd_d_users': 'Показывает список подключённых участников',
   'chat.cmd_d_bot': 'Поручает ИИ управление плейлистом',
   'chat.cmd_d_clear': 'Очищает историю чата',
   'chat.cmd_d_screensaver': 'Открыть заставку',
@@ -666,10 +666,10 @@ const ru: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Комната не совпадает\nПередача файла будет повторена',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Загрузка демо-трека с сервера...',
-  'transfer.demo_loaded': 'Демо-трек готов',
-  'transfer.demo_load_fail': 'Не удалось загрузить демо-трек:',
-  'transfer.demo_loading_short': 'Загрузка демо-трека...',
+  'transfer.demo_loading': 'Загрузка демо-материала с сервера...',
+  'transfer.demo_loaded': 'Демо-материал готов',
+  'transfer.demo_load_fail': 'Не удалось загрузить демо-материал:',
+  'transfer.demo_loading_short': 'Загрузка демо-материала...',
   'transfer.file_requesting': 'Запрос файла...',
   'transfer.file_sending': 'Отправка файла…',
   'transfer.file_wait': 'Ожидание файла...\nПожалуйста, подождите',
@@ -729,7 +729,8 @@ const ru: Record<I18nKey, string> = {
     'Не удалось связаться с сервером комнаты\nПопробуйте ещё раз через минуту',
   'error.server_disconnected': 'Соединение с сервером разорвано',
   'error.session_id_unavailable': 'Идентификатор комнаты недоступен\nПопробуйте ещё раз',
-  'error.webrtc_failed': 'Соединение WebRTC не удалось\nПроверьте настройки браузера',
+  'error.webrtc_failed':
+    'Не удалось соединить устройства\nПопробуйте другую сеть или другой браузер',
   'error.browser_unsupported':
     'Этот браузер не поддерживает соединения в реальном времени\nИспользуйте актуальную версию Chrome или Safari',
   'error.ssl_required': 'Требуется безопасное соединение (HTTPS)',
@@ -885,20 +886,20 @@ const ru: Record<I18nKey, string> = {
   'pro.upload.file_too_large': 'Этот файл превышает лимит 200 МБ на файл.',
   'pro.upload.quota_exceeded': 'В PRO-комнате исчерпан лимит хранилища 1 ГБ.',
   'pro.upload.playlist_full': 'Плейлист заполнен.',
-  'pro.upload.room_capacity': 'В эту PRO-комнату больше нельзя добавить треки.',
+  'pro.upload.room_capacity': 'В эту PRO-комнату больше нельзя добавить материалы.',
   'pro.upload.room_state_limit':
     'Эта PRO-комната сейчас не может принять больше изменений. Выберите файл заново чуть позже.',
   'pro.upload.pending_limit':
     'В этой PRO-комнате слишком много незавершённых загрузок. Повторите попытку чуть позже.',
   'pro.upload.playlist_switched':
-    'До добавления этого трека активным стал другой плейлист. Выберите файл заново.',
+    'До добавления этого материала активным стал другой плейлист. Выберите файл заново.',
   'pro.upload.permission_required': 'Требуется право на управление медиа.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Завершение загрузки {{current}}/{{total}}',
-  'pro.upload.batch_progress': 'Загрузка треков {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Некоторые треки не удалось загрузить',
+  'pro.upload.batch_progress': 'Загрузка материалов {{current}}/{{total}}',
+  'pro.upload.batch_failed_title': 'Некоторые материалы не удалось загрузить',
   'pro.upload.batch_failed_message':
-    'Не удалось загрузить {{failed}} из {{total}} выбранных треков.',
+    'Не удалось загрузить {{failed}} из {{total}} выбранных материалов.',
   'pro.upload.cancel_file': 'Отменить загрузку {{name}}',
   'pro.upload.confirming_file': 'Завершение загрузки {{name}}',
   'pro.downloading': 'Загрузка файла...',
@@ -917,7 +918,7 @@ const ru: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Каждый участник выбирает <strong>роль (выходной канал)</strong>.<ul class="help-list"><li><strong>Центр:</strong> стереовыход (по умолчанию)</li><li><strong>Левый:</strong> выход левого канала (<bdi dir="ltr">L</bdi>)</li><li><strong>Правый:</strong> выход правого канала (<bdi dir="ltr">R</bdi>)</li><li><strong>Басы:</strong> микс низких частот</li></ul>Роли можно изменить в любое время в <strong>Настройках</strong>.',
   'player.play_media_action_html':
-    'У хоста есть 3 варианта воспроизведения.<ul class="help-list"><li><strong>Локальный файл:</strong> выберите музыку на своём устройстве. Поддерживается точная синхронизация</li><li><strong>Совместный просмотр YouTube:</strong> поддерживаются видео и плейлисты. Разделение каналов и звуковые эффекты недоступны</li><li><strong>Системный звук:</strong> доступен, когда хост использует на компьютере браузер на базе Chromium</li></ul>',
+    'У хоста есть 3 варианта воспроизведения.<ul class="help-list"><li><strong>Открыть локальный файл:</strong> выберите музыку на своём устройстве. Поддерживается точная синхронизация</li><li><strong>Совместный просмотр YouTube:</strong> поддерживаются видео и плейлисты. Разделение каналов и звуковые эффекты недоступны</li><li><strong>Системный звук:</strong> доступен, когда хост использует на компьютере браузер на базе Chromium</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Код введён, но подключиться не удаётся:</strong> проверьте код и повторите попытку чуть позже. Корпоративные, школьные сети и VPN могут ограничивать подключение.</li><li><strong>Нестабильное соединение:</strong> локальным участникам стоит находиться ближе к роутеру, а удалённым следует использовать стабильное интернет-соединение.</li><li><strong>Другие проблемы:</strong> проверьте состояние сети и перезапустите приложение на всех устройствах. Ответы на другие вопросы ищите в разделе <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">часто задаваемых вопросов</a> или напишите нам по адресу внизу страницы.</li></ul>',
   'chat.peer_connected': '{{name}} присоединяется к комнате',
@@ -935,7 +936,7 @@ const ru: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Подключите несколько устройств по беспроводной сети,<br>чтобы создать мощную аудиосистему.<br>Используйте 6-значный код приглашения для подключения.',
   'setup.play_together_desc_html':
-    'Когда хост воспроизводит материал,<br>все подключённые устройства воспроизводят звук синхронно.<br>Нажмите «Синхронизация», чтобы выровнять звук.',
+    'Когда хост воспроизводит материал,<br>все подключённые устройства воспроизводят звук синхронно.<br>Нажмите кнопку синхронизации, чтобы звук совпал.',
   'setup.spatial_audio_desc_html':
     'Установите роль для каждого устройства.<br>Воспроизводите левый и правый каналы раздельно<br>и ощутите глубокий бас с сабвуфером.',
   'setup.advanced_audio_desc_html':

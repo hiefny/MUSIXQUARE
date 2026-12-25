@@ -228,7 +228,7 @@ const el: Record<I18nKey, string> = {
   'settings.light': 'Φωτεινό',
   'player.visualizer_circular': 'Κυκλική',
   'player.visualizer_spectrum': 'Φάσμα',
-  'settings.language': 'Γλώσσα',
+  'settings.language': 'Γλώσσα · Language',
   'settings.language_select': 'Επιλογή',
   'settings.language_system': 'Σύστημα',
   'settings.language_dialog_title': 'Επιλέξτε γλώσσα',
@@ -302,13 +302,13 @@ const el: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Να αφαιρεθούν όλες οι συσκευές που συνδέονται ως {{name}};',
   'connect.device_toggle': 'Συνδεδεμένες συσκευές για {{name}}',
   'connect.device_label': 'Συσκευή {{platform}} ({{code}})',
-  'connect.platform_other': 'Άλλη',
+  'connect.device_label_other': 'Άλλη συσκευή ({{code}})',
   'connect.current_device': 'Τρέχουσα συσκευή',
   'connect.no_session': 'Ξεκινήστε πρώτα μια συνεδρία',
   'connect.generating_qr': 'Δημιουργία κωδικού QR...',
   'connect.qr_load_failed': 'Δεν ήταν δυνατή η φόρτωση του κωδικού QR',
   'connect.kick_title': 'Αφαίρεση συσκευής',
-  'connect.kick_message': 'Να αφαιρεθεί η συσκευή {{name}} από τη συνεδρία;',
+  'connect.kick_message': 'Να αφαιρεθεί από τη συνεδρία: {{name}};',
   'connect.kick_yes': 'Αφαίρεση',
   'connect.kick_no': 'Όχι',
   'connect.kicked_title': 'Η συσκευή αφαιρέθηκε',
@@ -492,7 +492,7 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* Ως [συσκευή] εισαγάγετε τον μοναδικό αριθμό της (π.χ. #1)',
   'chat.cmd_unknown': 'Άγνωστη εντολή: /{{cmd}}',
   'chat.cmd_usage': 'Χρήση: {{usage}}',
-  'chat.cmd_users_title': 'Συνδεδεμένοι χρήστες',
+  'chat.cmd_users_title': 'Συνδεδεμένα μέλη',
 
   'chat.cmd_users_me': 'εγώ',
 
@@ -515,7 +515,7 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [συσκευή]',
   'chat.cmd_u_unmute': '/unmute [συσκευή]',
   'chat.cmd_d_help': 'Λίστα εντολών',
-  'chat.cmd_d_users': 'Προβολή συνδεδεμένων χρηστών',
+  'chat.cmd_d_users': 'Προβολή συνδεδεμένων μελών',
   'chat.cmd_d_bot': 'Αίτημα στην AI για διαχείριση της λίστας αναπαραγωγής',
   'chat.cmd_d_clear': 'Εκκαθάριση ιστορικού συνομιλίας',
   'chat.cmd_d_screensaver': 'Άνοιγμα προφύλαξης οθόνης',
@@ -744,7 +744,8 @@ const el: Record<I18nKey, string> = {
     'Δεν υπάρχει σύνδεση με τον διακομιστή δωματίου\nΔοκιμάστε ξανά σε λίγο',
   'error.server_disconnected': 'Η σύνδεση με τον διακομιστή διακόπηκε',
   'error.session_id_unavailable': 'Το ID συνεδρίας δεν είναι διαθέσιμο\nΔοκιμάστε ξανά',
-  'error.webrtc_failed': 'Η σύνδεση WebRTC απέτυχε\nΕλέγξτε τις ρυθμίσεις του φυλλομετρητή',
+  'error.webrtc_failed':
+    'Δεν ήταν δυνατή η σύνδεση των συσκευών\nΔοκιμάστε άλλο δίκτυο ή φυλλομετρητή',
   'error.browser_unsupported':
     'Αυτός ο φυλλομετρητής δεν υποστηρίζει συνδέσεις σε πραγματικό χρόνο\nΔοκιμάστε την τελευταία έκδοση Chrome ή Safari',
   'error.ssl_required': 'Απαιτείται ασφαλής σύνδεση (HTTPS)',
@@ -935,7 +936,7 @@ const el: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'Κάθε μέλος επιλέγει έναν <strong>ρόλο (κανάλι εξόδου)</strong>.<ul class="help-list"><li><strong>Κέντρο:</strong> στερεοφωνική έξοδος (προεπιλογή)</li><li><strong>Αριστερό:</strong> έξοδος καναλιού <bdi dir="ltr">L</bdi></li><li><strong>Δεξί:</strong> έξοδος καναλιού <bdi dir="ltr">R</bdi></li><li><strong>Μπάσα:</strong> μικτή έξοδος χαμηλών συχνοτήτων</li></ul>Μπορείτε να αλλάξετε ρόλους οποιαδήποτε στιγμή στις <strong>Ρυθμίσεις</strong>.',
   'player.play_media_action_html':
-    'Ο οικοδεσπότης έχει 3 επιλογές.<ul class="help-list"><li><strong>Φόρτωση τοπικού αρχείου:</strong> επιλέξτε μουσική από τη συσκευή. Υποστηρίζεται ακριβής συγχρονισμός</li><li><strong>YouTube μαζί:</strong> υποστηρίζονται βίντεο και λίστες αναπαραγωγής. Χωρίς διαχωρισμό καναλιών ή ηχητικά εφέ</li><li><strong>Κοινοποίηση ήχου συστήματος:</strong> διαθέσιμη όταν ο οικοδεσπότης χρησιμοποιεί φυλλομετρητή βασισμένο στο Chromium σε υπολογιστή</li></ul>',
+    'Ο οικοδεσπότης έχει 3 επιλογές.<ul class="help-list"><li><strong>Τοπικό αρχείο:</strong> επιλέξτε μουσική από τη συσκευή. Υποστηρίζεται ακριβής συγχρονισμός</li><li><strong>YouTube μαζί:</strong> υποστηρίζονται βίντεο και λίστες αναπαραγωγής. Χωρίς διαχωρισμό καναλιών ή ηχητικά εφέ</li><li><strong>Κοινοποίηση ήχου συστήματος:</strong> διαθέσιμη όταν ο οικοδεσπότης χρησιμοποιεί φυλλομετρητή βασισμένο στο Chromium σε υπολογιστή</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Εισαγάγατε τον κωδικό αλλά δεν μπορείτε να συνδεθείτε:</strong> ελέγξτε τον κωδικό και δοκιμάστε ξανά σε λίγο. Εταιρικά, σχολικά δίκτυα ή VPN ενδέχεται να περιορίζουν τη σύνδεση.</li><li><strong>Ασταθής σύνδεση:</strong> τα τοπικά μέλη μπορούν να πλησιάσουν τον δρομολογητή, ενώ τα απομακρυσμένα μέλη πρέπει να χρησιμοποιούν σταθερή σύνδεση στο διαδίκτυο.</li><li><strong>Άλλα προβλήματα:</strong> ελέγξτε την κατάσταση δικτύου και επανεκκινήστε την εφαρμογή σε όλες τις συσκευές. Για ερωτήσεις, ανατρέξτε στις <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Συχνές ερωτήσεις</a> ή επικοινωνήστε μαζί μας μέσω του email στο κάτω μέρος.</li></ul>',
   'chat.peer_connected': 'Συνδέθηκε: {{name}}',

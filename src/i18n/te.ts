@@ -221,7 +221,7 @@ const te: Record<I18nKey, string> = {
   'settings.light': 'లైట్',
   'player.visualizer_circular': 'వృత్తాకారం',
   'player.visualizer_spectrum': 'స్పెక్ట్రమ్',
-  'settings.language': 'భాష సెట్టింగ్‌లు',
+  'settings.language': 'భాష · Language',
   'settings.language_select': 'ఎంచుకో',
   'settings.language_system': 'సిస్టమ్',
   'settings.language_dialog_title': 'భాషను ఎంచుకో',
@@ -294,7 +294,7 @@ const te: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}}గా కనెక్ట్ అయిన అన్ని పరికరాలను తొలగించాలా?',
   'connect.device_toggle': '{{name}} కనెక్ట్ అయిన పరికరాలు',
   'connect.device_label': '{{platform}} పరికరం ({{code}})',
-  'connect.platform_other': 'ఇతర',
+  'connect.device_label_other': 'ఇతర పరికరం ({{code}})',
   'connect.current_device': 'ఈ పరికరం',
   'connect.no_session': 'ముందుగా సెషన్‌ను ప్రారంభించండి',
   'connect.generating_qr': 'QR కోడ్ రూపొందుతోంది...',
@@ -344,7 +344,7 @@ const te: Record<I18nKey, string> = {
   'demo.prompt_later': 'తర్వాత',
   'demo.try_later_toast': 'సహాయం ట్యాబ్ నుండి ఎప్పుడైనా ప్రయత్నించవచ్చు',
   'demo.track_info': 'ట్రాక్ సమాచారం',
-  'demo.exit': 'డెమో నుండి బయటకు వెళ్లు',
+  'demo.exit': 'టూర్ ముగించు',
   'demo.credit': 'డెమో ట్రాక్',
   'demo.role_title': 'ఈ పరికరం పాత్రను సెట్ చేయి',
   'demo.effects_title': 'ఎఫెక్ట్‌లను ప్రయత్నించు',
@@ -354,7 +354,7 @@ const te: Record<I18nKey, string> = {
   'demo.surround': 'సరౌండ్',
   'demo.role_bass_short': 'బేస్',
   'demo.role_center_short': 'సెంటర్',
-  'demo.step_nav_label': 'డెమో దశలు',
+  'demo.step_nav_label': 'టూర్ దశలు',
   'demo.step_connect': '1. కనెక్ట్',
   'demo.step_role': '2. పాత్ర ఎంపిక',
   'demo.step_effects': '3. ఎఫెక్ట్‌లు',
@@ -442,7 +442,7 @@ const te: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'ఈ ట్రాక్ ఫైల్ చాలా పెద్దది; కొన్ని పరికరాల్లో ప్లే కాకపోవచ్చు.',
   'chat.device_track_unavailable_system_message': 'ఈ పరికరంలో ప్రస్తుత ట్రాక్‌ను ప్లే చేయడం సాధ్యం కాదు.',
   'chat.system_audio_started_system_message':
-    'సిస్టమ్ ఆడియో షేరింగ్ ప్రారంభమైంది. హోస్ట్, అతిథి పరికరాల మధ్య కొద్దిపాటి ఆలస్యం సాధారణం. ప్రతిధ్వనిని నివారించడానికి హోస్ట్ పరికరం వాల్యూమ్‌ను వీలైనంత తగ్గించాలని సిఫార్సు చేస్తున్నాం.',
+    'సిస్టమ్ ఆడియో షేరింగ్ ప్రారంభమైంది. హోస్ట్, పాల్గొనేవారి పరికరాల మధ్య కొద్దిపాటి ఆలస్యం సాధారణం. ప్రతిధ్వనిని నివారించడానికి హోస్ట్ పరికరం వాల్యూమ్‌ను వీలైనంత తగ్గించాలని సిఫార్సు చేస్తున్నాం.',
   'chat.system_audio_stopped_system_message':
     'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది. ఈ పరికరం మళ్లీ స్పీకర్‌గా పనిచేయడానికి హోస్ట్ ఇప్పుడు వాల్యూమ్‌ను పెంచవచ్చు.',
   'chat.remote_upload_limited_system_message':
@@ -466,7 +466,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [పరికరం] ఒక ప్రత్యేక సంఖ్య (ఉదా. #1)',
   'chat.cmd_unknown': 'తెలియని కమాండ్: /{{cmd}}',
   'chat.cmd_usage': 'వాడుక: {{usage}}',
-  'chat.cmd_users_title': 'కనెక్ట్ అయిన వినియోగదారులు',
+  'chat.cmd_users_title': 'కనెక్ట్ అయిన పాల్గొనేవారు',
   'chat.cmd_users_me': 'నేను',
 
   // ─── Command usage & description (i18n) ─────────────────────────
@@ -488,7 +488,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [పరికరం]',
   'chat.cmd_u_unmute': '/unmute [పరికరం]',
   'chat.cmd_d_help': 'కమాండ్‌ల జాబితా',
-  'chat.cmd_d_users': 'కనెక్ట్ అయిన వినియోగదారులను చూడు',
+  'chat.cmd_d_users': 'కనెక్ట్ అయిన పాల్గొనేవారిని చూడు',
   'chat.cmd_d_bot': 'ప్లేలిస్ట్‌ను నిర్వహించమని AIని అడుగు',
   'chat.cmd_d_clear': 'చాట్ చరిత్రను క్లియర్ చేయి',
   'chat.cmd_d_screensaver': 'స్క్రీన్‌సేవర్ తెరవండి',
@@ -556,7 +556,7 @@ const te: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} కనెక్షన్ లోపం',
   'toast.device_kicked': '{{name}} తొలగించబడ్డారు',
   'toast.remote_decode_device_wait': 'ఒక పరికరం ఈ ట్రాక్‌ను డీకోడ్ చేయలేకపోయింది\nమిగతావారికి ప్లేబ్యాక్ కొనసాగుతోంది',
-  'toast.invite_code_info': '{{count}} కనెక్ట్ అయ్యాయి | కోడ్ {{code}}',
+  'toast.invite_code_info': 'కనెక్ట్ అయిన పరికరాలు: {{count}} | కోడ్ {{code}}',
   'toast.added_tracks': '{{count}} ట్రాక్‌లు జోడించబడ్డాయి',
   'toast.deleted_tracks': '{{count}} ట్రాక్‌లు తొలగించబడ్డాయి',
   'toast.copied_tracks': '{{count}} ట్రాక్‌లు కాపీ చేయబడ్డాయి',
@@ -608,7 +608,7 @@ const te: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'జోడించడానికి మద్దతు ఉన్న ఆడియో ఫైల్‌లు లేవు',
   'dialog.large_room_file.title': 'పెద్ద గదిలో ఫైల్ షేరింగ్',
   'dialog.large_room_file.message':
-    'ఒకే నెట్‌వర్క్‌లో హోస్ట్‌ను మినహాయించి 8 అతిథి పరికరాల వరకు నేరుగా ఫైల్ బదిలీ స్థిరంగా ఉంటుంది. అంతకంటే పెద్ద లోకల్ గదుల్లో Cloudflare R2 ద్వారా ఫైల్‌లు పంపిణీ చేయబడవచ్చు.\n\nకొనసాగించాలా?',
+    'ఒకే నెట్‌వర్క్‌లో హోస్ట్‌ను మినహాయించి పాల్గొనేవారి 8 పరికరాల వరకు నేరుగా ఫైల్ బదిలీ స్థిరంగా ఉంటుంది. అంతకంటే పెద్ద లోకల్ గదుల్లో Cloudflare R2 ద్వారా ఫైల్‌లు పంపిణీ చేయబడవచ్చు.\n\nకొనసాగించాలా?',
   'dialog.continue': 'కొనసాగించు',
   'toast.sync_reset': 'సింక్ ఆఫ్‌సెట్ రీసెట్ అయింది',
   'toast.stop_sent': 'ఆపే అభ్యర్థన పంపబడింది',
@@ -682,7 +682,7 @@ const te: Record<I18nKey, string> = {
   'error.host_disconnected': 'హోస్ట్ నుండి డిస్‌కనెక్ట్ అయ్యారు',
   'error.host_conn_error': 'హోస్ట్‌కు కనెక్ట్ అవుతున్నప్పుడు లోపం సంభవించింది',
   'error.connect_failed': 'కనెక్షన్ విఫలమైంది',
-  'error.peer_not_ready': 'పీర్ కనెక్షన్ ఇంకా సిద్ధంగా లేదు',
+  'error.peer_not_ready': 'పరికరాల మధ్య కనెక్షన్ ఇంకా సిద్ధంగా లేదు',
   'error.network_init_failed': 'నెట్‌వర్క్‌ను ప్రారంభించలేకపోయాం',
   'error.no_host_id': 'హోస్ట్ ID కనిపించలేదు',
   'error.peer_unavailable': 'సెషన్ కనిపించలేదు\nకోడ్‌ను మళ్లీ తనిఖీ చేయండి',
@@ -691,7 +691,7 @@ const te: Record<I18nKey, string> = {
   'error.signal_server_fail': 'గది సర్వర్‌ను చేరుకోలేకపోయాం\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
   'error.server_disconnected': 'సర్వర్ నుండి డిస్‌కనెక్ట్ అయ్యారు',
   'error.session_id_unavailable': 'సెషన్ ID అందుబాటులో లేదు\nమళ్లీ ప్రయత్నించండి',
-  'error.webrtc_failed': 'WebRTC కనెక్షన్ విఫలమైంది\nమీ బ్రౌజర్ సెట్టింగ్‌లను తనిఖీ చేయండి',
+  'error.webrtc_failed': 'పరికరాలను కనెక్ట్ చేయలేకపోయాం\nవేరే నెట్‌వర్క్ లేదా బ్రౌజర్‌లో ప్రయత్నించండి',
   'error.browser_unsupported':
     'ఈ బ్రౌజర్‌తో రియల్-టైమ్ కనెక్షన్‌లు చేయడం సాధ్యం కాదు\nChrome లేదా Safari తాజా వెర్షన్‌ను ప్రయత్నించండి',
   'error.ssl_required': 'సురక్షిత కనెక్షన్ (HTTPS) అవసరం',
@@ -862,7 +862,7 @@ const te: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'ప్రతి ఒక్కరూ ఒక <strong>పాత్రను (అవుట్‌పుట్ ఛానెల్)</strong> ఎంచుకుంటారు.<ul class="help-list"><li><strong>సెంటర్:</strong> స్టీరియో (డిఫాల్ట్) అవుట్‌పుట్</li><li><strong>ఎడమ:</strong> <bdi dir="ltr">L</bdi> ఛానెల్ అవుట్‌పుట్</li><li><strong>కుడి:</strong> <bdi dir="ltr">R</bdi> ఛానెల్ అవుట్‌పుట్</li><li><strong>బేస్:</strong> తక్కువ ఫ్రీక్వెన్సీ మిక్స్ అవుట్‌పుట్</li></ul><strong>సెట్టింగ్‌లలో</strong> పాత్రలను ఎప్పుడైనా మార్చవచ్చు.',
   'player.play_media_action_html':
-    'హోస్ట్‌కు 3 ఎంపికలు ఉన్నాయి.<ul class="help-list"><li><strong>లోకల్ ఫైల్ లోడ్:</strong> మీ పరికరం నుండి సంగీతాన్ని ఎంచుకోండి. ఖచ్చితమైన సింక్‌కు మద్దతు ఉంది</li><li><strong>కలిసి YouTube:</strong> వీడియోలు, ప్లేలిస్ట్‌లకు మద్దతు ఉంది. ఛానెల్ విభజన లేదా ఆడియో ఎఫెక్ట్‌లు ఉండవు</li><li><strong>సిస్టమ్ ఆడియో షేరింగ్:</strong> హోస్ట్ కంప్యూటర్‌లో Chromium ఆధారిత బ్రౌజర్‌ను ఉపయోగించినప్పుడు అందుబాటులో ఉంటుంది</li></ul>',
+    'హోస్ట్‌కు 3 ఎంపికలు ఉన్నాయి.<ul class="help-list"><li><strong>లోకల్ ఫైల్‌ను లోడ్ చేయి:</strong> మీ పరికరం నుండి సంగీతాన్ని ఎంచుకోండి. ఖచ్చితమైన సింక్‌కు మద్దతు ఉంది</li><li><strong>కలిసి YouTube:</strong> వీడియోలు, ప్లేలిస్ట్‌లకు మద్దతు ఉంది. ఛానెల్ విభజన లేదా ఆడియో ఎఫెక్ట్‌లు ఉండవు</li><li><strong>సిస్టమ్ ఆడియో షేరింగ్:</strong> హోస్ట్ కంప్యూటర్‌లో Chromium ఆధారిత బ్రౌజర్‌ను ఉపయోగించినప్పుడు అందుబాటులో ఉంటుంది</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>కోడ్ నమోదు చేసినా కనెక్ట్ కావడం లేదా:</strong> కోడ్‌ను తనిఖీ చేసి కాసేపట్లో మళ్లీ ప్రయత్నించండి. కంపెనీ, పాఠశాల లేదా VPN నెట్‌వర్క్ కనెక్షన్‌ను పరిమితం చేయవచ్చు.</li><li><strong>కనెక్షన్ అస్థిరంగా ఉందా:</strong> లోకల్‌గా చేరినవారు రౌటర్‌కు దగ్గరగా ఉండండి; రిమోట్‌గా చేరినవారు స్థిరమైన ఇంటర్నెట్ కనెక్షన్‌ను ఉపయోగించండి.</li><li><strong>ఇతర సమస్యలు:</strong> నెట్‌వర్క్ స్థితిని తనిఖీ చేసి అన్ని పరికరాల్లో యాప్‌ను రీస్టార్ట్ చేయండి. ప్రశ్నలు ఉంటే <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> చూడండి లేదా కింద ఉన్న ఈమెయిల్ ద్వారా సంప్రదించండి.</li></ul>',
   'chat.peer_connected': '{{name}} చేరారు',
@@ -907,7 +907,7 @@ const te: Record<I18nKey, string> = {
   'system_audio.started': 'సిస్టమ్ ఆడియోలో కొద్దిగా ఆలస్యం ఉండవచ్చు\nఈ పరికరం వాల్యూమ్‌ను వీలైనంత తగ్గించండి',
   'system_audio.stopped': 'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది\nప్లేలిస్ట్ మళ్లీ ప్రారంభమవుతోంది',
   'system_audio.host_channel_locked': 'సిస్టమ్ ఆడియో షేరింగ్ సమయంలో పాత్రలను మార్చలేరు',
-  'system_audio.effects_guest_only': 'సిస్టమ్ ఆడియో యాక్టివ్‌గా ఉంది\nసౌండ్ ఎఫెక్ట్‌లు అతిథి పరికరాలకు మాత్రమే వర్తిస్తాయి',
+  'system_audio.effects_guest_only': 'సిస్టమ్ ఆడియో యాక్టివ్‌గా ఉంది\nసౌండ్ ఎఫెక్ట్‌లు పాల్గొనేవారి పరికరాలకు మాత్రమే వర్తిస్తాయి',
   'system_audio.desktop_only':
     'Chromium ఆధారిత బ్రౌజర్‌ను (Chrome, Edge మొదలైనవి) ఉపయోగించే కంప్యూటర్లలో మాత్రమే అందుబాటులో ఉంటుంది',
   'system_audio.receive_failed': 'సిస్టమ్ ఆడియోను స్వీకరించలేకపోయాం\nషేరింగ్‌ను మళ్లీ ప్రారంభించమని హోస్ట్‌ను అడగండి',

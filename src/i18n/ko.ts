@@ -294,7 +294,7 @@ const ko = {
   'connect.kick_member_message': '{{name}} 님과 연결된 모든 기기를 내보낼까요?',
   'connect.device_toggle': '{{name}} 님의 연결 기기',
   'connect.device_label': '{{platform}} 기기 ({{code}})',
-  'connect.platform_other': '기타',
+  'connect.device_label_other': '기타 기기 ({{code}})',
   'connect.current_device': '현재 기기',
   'connect.no_session': '세션을 먼저 시작하세요',
   'connect.generating_qr': 'QR 코드 생성 중...',
@@ -471,7 +471,7 @@ const ko = {
   'chat.cmd_help_target_hint': '* [기기]는 고유 번호로 입력해요 (예: #1)',
   'chat.cmd_unknown': '알 수 없는 명령어: /{{cmd}}',
   'chat.cmd_usage': '사용법: {{usage}}',
-  'chat.cmd_users_title': '접속자 목록',
+  'chat.cmd_users_title': '참여자 목록',
   'chat.cmd_users_me': '나',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -493,7 +493,7 @@ const ko = {
   'chat.cmd_u_mute': '/mute [기기]',
   'chat.cmd_u_unmute': '/unmute [기기]',
   'chat.cmd_d_help': '명령어 목록',
-  'chat.cmd_d_users': '접속자 목록 보기',
+  'chat.cmd_d_users': '참여자 목록 보기',
   'chat.cmd_d_bot': 'AI에게 재생목록 요청',
   'chat.cmd_d_clear': '채팅 내역 삭제',
   'chat.cmd_d_screensaver': '화면 보호기 열기',
@@ -691,7 +691,7 @@ const ko = {
   'error.host_disconnected': '방장과 연결이 끊어졌어요',
   'error.host_conn_error': '방장과 연결 중 오류가 발생했어요',
   'error.connect_failed': '연결에 실패했어요',
-  'error.peer_not_ready': '피어 연결이 아직 준비되지 않았어요',
+  'error.peer_not_ready': '아직 연결할 준비가 되지 않았어요',
   'error.network_init_failed': '네트워크 초기화에 실패했어요',
   'error.no_host_id': '방장 ID가 없어요',
   'error.peer_unavailable': '세션을 찾을 수 없어요\n코드를 다시 확인해 주세요',
@@ -700,7 +700,8 @@ const ko = {
   'error.signal_server_fail': '연결 서버에 접속할 수 없어요\n잠시 후 다시 시도해 주세요',
   'error.server_disconnected': '서버와의 연결이 끊어졌어요',
   'error.session_id_unavailable': '세션 ID를 사용할 수 없어요\n다시 시도해 주세요',
-  'error.webrtc_failed': 'WebRTC 연결에 실패했어요\n브라우저 설정을 확인해 주세요',
+  'error.webrtc_failed':
+    '기기끼리 연결하지 못했어요\n다른 네트워크나 브라우저에서 다시 시도해 주세요',
   'error.browser_unsupported':
     '실시간 연결을 지원하지 않는 브라우저예요\n최신 Chrome이나 Safari로 시도해 주세요',
   'error.ssl_required': 'HTTPS 보안 연결이 필요해요',

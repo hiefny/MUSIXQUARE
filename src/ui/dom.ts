@@ -785,6 +785,8 @@ function onPortalFullscreenChange(): void {
  * The element the browser paints in its fullscreen top layer, if a page
  * surface must sit inside it to stay visible: the top layer covers every
  * z-index outside it. Null when nothing, or the whole document, is fullscreen.
+ * The iOS shell (`body.has-fake-fullscreen`) is not one: it sits under the
+ * windows and toasts by its z-index alone, so nothing moves into it.
  * The modal portal below and the session reset surface (core/session-reset.ts,
  * C6-11) both use it.
  */

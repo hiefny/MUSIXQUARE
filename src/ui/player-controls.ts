@@ -33,11 +33,13 @@ import {
   refuseTextFormatting,
   toSingleLineText,
   onWindowBack,
+  onOverlayStackChange,
   onFullscreenSurfaceHostChange,
   beginBackSurfaceTransition,
   isVideoFillingScreen,
   setDisabledKeepingFocus,
 } from './dom.ts';
+import { isFocusLost } from './focus-target.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
 import { isFilePipelineBusyForPlay, togglePlay } from '../player/transport.ts';
 import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
@@ -153,6 +155,7 @@ let _mediaSourcePreviousFocus: HTMLElement | null = null;
 // shows the fading picker's option back at System Audio.
 let _mediaSourceCloseQueued = false;
 let _youtubePopupPreviousFocus: HTMLElement | null = null;
+let _stopWaitingForOpener: (() => void) | null = null;
 let _mainSyncPending = false;
 let _mainSyncRequestToken = 0;
 let _mediaSourceAttentionButton: HTMLElement | null = null;
@@ -658,8 +661,31 @@ function rememberOverlayOpener(fallbackId: string): HTMLElement | null {
   return getUiElement(fallbackId);
 }
 
+/**
+ * A window that opened over the closing sheet, such as the first YouTube
+ * track's notice, covers the opener, and its own return target is a control of
+ * the closed sheet. Give focus back once nothing covers the opener.
+ */
+function restoreOpenerOnceUncovered(opener: HTMLElement): void {
+  _stopWaitingForOpener = onOverlayStackChange(() => {
+    if (opener.isConnected && opener.closest('[inert]')) return;
+    _stopWaitingForOpener?.();
+    _stopWaitingForOpener = null;
+    // After the closing window has tried its own return target.
+    queueMicrotask(() => {
+      if (opener.isConnected && isFocusLost()) opener.focus({ preventScroll: true });
+    });
+  });
+}
+
 function restoreOverlayOpener(opener: HTMLElement | null, overlay: HTMLElement): void {
+  _stopWaitingForOpener?.();
+  _stopWaitingForOpener = null;
   queueMicrotask(() => {
+    if (opener?.isConnected && opener.closest('[inert]')) {
+      restoreOpenerOnceUncovered(opener);
+      return;
+    }
     const active = document.activeElement;
     if (
       opener?.isConnected &&

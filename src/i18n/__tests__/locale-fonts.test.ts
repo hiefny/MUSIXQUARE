@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APP_FONT_SHEETS } from '../app-font-contract.ts';
+import type { DeclaredFontSheet } from '../first-screen-fonts.ts';
 import {
   FONT_PREFETCH_BATCH_FACES,
   FONT_PREFETCH_IDLE_FALLBACK_MS,
@@ -38,6 +39,8 @@ const sheets = vi.hoisted(() => ({
   abandoned: [] as string[],
   /** Sheets the module declared again with a fresh link, in order. */
   redeclared: [] as string[],
+  /** What the module left for the next visit's first script, in order. */
+  remembered: [] as { sheet: string | undefined; faces: string[] }[][],
 }));
 
 vi.mock('../retryable-stylesheet.ts', () => ({
@@ -56,7 +59,19 @@ vi.mock('../retryable-stylesheet.ts', () => ({
           sheets.redeclared.push(sourceName);
           return true;
         },
+        link: () => Object.assign(document.createElement('link'), { id: sourceName }),
       },
+    );
+  },
+}));
+
+vi.mock('../first-screen-fonts.ts', () => ({
+  rememberFirstScreenFonts: (declared: readonly DeclaredFontSheet[]) => {
+    sheets.remembered.push(
+      declared.map(({ link, faces }) => ({
+        sheet: link?.id,
+        faces: faces.map(({ family }) => family),
+      })),
     );
   },
 }));
@@ -172,6 +187,7 @@ beforeEach(() => {
   sheets.requests.length = 0;
   sheets.abandoned.length = 0;
   sheets.redeclared.length = 0;
+  sheets.remembered.length = 0;
   sheets.behaviour.clear();
   readyState = 'complete';
   visibilityState = 'visible';
@@ -689,6 +705,73 @@ describe('phase B', () => {
     await runIdle();
 
     expect([...sheets.requests].sort()).toEqual([...APP_SHEET_IDS].sort());
+  });
+
+  function drawnFaces(
+    ready: Promise<void> = Promise.resolve(),
+  ): { family: string; status: FontFace['status'] }[] {
+    const faces = ['font-inter', 'font-hangul', 'font-noto-kr', 'font-noto-jp'].map((id) => ({
+      family: `"${APP_FONT_SHEETS.find((sheet) => sheet.id === id)!.family}"`,
+      status: 'loaded' as const,
+    }));
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        ready,
+        load: vi.fn(() => Promise.resolve([{}])),
+        [Symbol.iterator]: () => faces[Symbol.iterator](),
+      },
+    });
+    return faces;
+  }
+
+  it("leaves the start screen's sheets and faces for the next visit once it ends and they have loaded", async () => {
+    let facesLoad!: () => void;
+    const faces = drawnFaces(new Promise((resolve) => (facesLoad = resolve)));
+    let finish!: () => void;
+    sheets.behaviour.set('noto-arabic', () => new Promise<void>((resolve) => (finish = resolve)));
+    const runtime = await freshRuntime();
+
+    await runtime.loadLanguageFonts('ko');
+    await runIdle();
+    expect(sheets.remembered).toEqual([]);
+    finish();
+    await settle();
+    // WebKit reads every face as unloaded until the layout after the last sheet.
+    expect(sheets.remembered).toEqual([]);
+    facesLoad();
+    await settle();
+    await runtime.loadLanguageFonts('ja');
+    await settle();
+
+    expect(sheets.remembered).toEqual([
+      [
+        { sheet: 'font-inter', faces: [faces[0]!.family] },
+        { sheet: 'font-hangul', faces: [faces[1]!.family] },
+        { sheet: 'font-noto-kr', faces: [faces[2]!.family] },
+      ],
+    ]);
+  });
+
+  it('leaves nothing when it ends only after the idle prefetch has begun', async () => {
+    drawnFaces();
+    useFakeTimers();
+    let finish!: () => void;
+    // The other Han families wait for this one past its first deadline.
+    sheets.behaviour.set('font-noto-kr', () => new Promise<void>((resolve) => (finish = resolve)));
+    const runtime = await freshRuntime();
+    const phaseA = runtime.loadLanguageFonts('ko');
+    await runIdle();
+
+    await vi.advanceTimersByTimeAsync(FONT_PREFETCH_QUIET_MS);
+    await runIdle();
+    expect(document.fonts.load).toHaveBeenCalled();
+    finish();
+    await phaseA;
+    await settle();
+
+    expect([...new Set(sheets.requests)].sort()).toEqual([...APP_SHEET_IDS].sort());
+    expect(sheets.remembered).toEqual([]);
   });
 
   it('waits only for an idle slice when the document has already loaded', async () => {

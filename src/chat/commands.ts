@@ -28,6 +28,7 @@ import {
   beginLocalBotChatRequest,
   chatSendWaitSeconds,
   expireBotChatRequest,
+  isNoticeOff,
   noteChatSentToHost,
   publishBotChatResult,
   rememberPinnedNotice,
@@ -445,11 +446,25 @@ function cmdSlowmode(args: string[]): CommandResult {
   }
 }
 
+/** Takes the room notice down for everyone. Its close button hides it here only. */
+function takeNoticeDown(): CommandResult {
+  if (getRoomContext().kind === 'pro') {
+    if (!sendProChatCommand({ kind: 'notice-clear' })) return false;
+  } else if (isPhysicalStandardHost()) {
+    bus.emit('network:broadcast', { type: MSG.CHAT_NOTICE_CLEAR });
+  } else {
+    return sendHostChatCommand('notice', ['off']);
+  }
+  bus.emit('chat:room-notice-withdrawn');
+  addSystemChatMessage(t('chat.cmd_notice_off'));
+}
+
 function cmdNotice(_: string[], rawArgs: string): CommandResult {
   if (!hasVisibleTextContent(rawArgs)) {
     addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_notice') }));
     return;
   }
+  if (isNoticeOff(rawArgs)) return takeNoticeDown();
   const senderLabel = getState('network.myDeviceLabel') || 'HOST';
   const payload = {
     type: MSG.CHAT_NOTICE,

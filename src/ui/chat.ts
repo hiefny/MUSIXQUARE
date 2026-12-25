@@ -38,7 +38,7 @@ import {
 } from '../chat/message-length.ts';
 import {
   chatSendWaitSeconds,
-  clearLatestPinnedNotice,
+  withdrawLatestPinnedNotice,
   noteChatSentToHost,
   registerChatProtocolHandlers,
 } from '../chat/protocol.ts';
@@ -142,6 +142,16 @@ interface ChatPreview {
 /** The newest message, whisper or room notice; null shows the starter text. */
 let _messagePreview: ChatPreview | null = null;
 /**
+ * The room notice that can still be taken down: the preview it replaced, and
+ * the counts it still takes part in.
+ */
+let _roomNotice: {
+  preview: ChatPreview;
+  before: ChatPreview | null;
+  unread: boolean;
+  offMainTab: boolean;
+} | null = null;
+/**
  * The service notice that can still be withdrawn. Its preview shows until a
  * newer message arrives, and the marks say which counts it still takes part in.
  */
@@ -219,6 +229,7 @@ function incrementUnread(): boolean {
 function resetUnread(): void {
   _unreadCount = 0;
   if (_serviceNotice) _serviceNotice.unread = false;
+  if (_roomNotice) _roomNotice.unread = false;
   markUnreadSeenOnMainTab();
 }
 
@@ -226,6 +237,7 @@ function resetUnread(): void {
 function markUnreadSeenOnMainTab(): void {
   _unreadOffMainTab = 0;
   if (_serviceNotice) _serviceNotice.offMainTab = false;
+  if (_roomNotice) _roomNotice.offMainTab = false;
   renderUnread();
 }
 
@@ -235,6 +247,17 @@ function dropServiceNotice(): void {
   if (_serviceNotice.unread) _unreadCount--;
   if (_serviceNotice.offMainTab) _unreadOffMainTab--;
   _serviceNotice = null;
+  renderUnread();
+  renderChatPreview();
+}
+
+/** Takes the room notice out of the preview and the counts it is still in. */
+function dropRoomNotice(): void {
+  if (!_roomNotice) return;
+  if (_roomNotice.unread) _unreadCount--;
+  if (_roomNotice.offMainTab) _unreadOffMainTab--;
+  if (_messagePreview === _roomNotice.preview) _messagePreview = _roomNotice.before;
+  _roomNotice = null;
   renderUnread();
   renderChatPreview();
 }
@@ -2791,9 +2814,18 @@ export function initChat(): void {
   _busScope.on('chat:message-rendered', (sender, text, isMine, kind, serviceNoticeId) => {
     const preview: ChatPreview = { sender, text, kind };
     if (serviceNoticeId === undefined) {
+      const before = _messagePreview;
       _messagePreview = preview;
       if (_serviceNotice) _serviceNotice.preview = null;
-      if (!isMine) incrementUnread();
+      const unread = !isMine && incrementUnread();
+      if (kind === 'notice') {
+        _roomNotice = {
+          preview,
+          before: before && before === _roomNotice?.preview ? _roomNotice.before : before,
+          unread,
+          offMainTab: unread && !isMainTabOpen(),
+        };
+      }
     } else {
       // A new service notice replaces the one before it, in the banner too.
       dropServiceNotice();
@@ -2904,10 +2936,19 @@ export function initChat(): void {
   // Notice messages (host-side for OP-initiated notices)
   _busScope.on('chat:notice-message', (sender, text, timestamp, service) => {
     addNoticeChatMessage(sender, text, timestamp, service);
+    // One that stays below a newer room notice renders nothing, but it still
+    // replaces the service notice before it.
+    if (service && _serviceNotice?.id !== service.id) dropServiceNotice();
   });
   _busScope.on('chat:service-notice-withdrawn', (id) => {
     clearPinnedNotice(id);
     if (_serviceNotice?.id === id) dropServiceNotice();
+  });
+
+  _busScope.on('chat:room-notice-withdrawn', () => {
+    withdrawLatestPinnedNotice();
+    clearRoomPinnedNotice();
+    dropRoomNotice();
   });
 
   // The protocol owns mute state; editor presentation also catches up when
@@ -2951,8 +2992,9 @@ export function initChat(): void {
     resetUnread();
     // A service notice is not part of the room's chat and stays, as its banner does.
     _messagePreview = null;
+    _roomNotice = null;
     renderChatPreview();
-    clearLatestPinnedNotice();
+    withdrawLatestPinnedNotice();
     clearRoomPinnedNotice();
   });
 

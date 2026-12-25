@@ -829,6 +829,7 @@ export interface ProtocolMap {
     /** True only for a live publish; false when hydrating a late joiner. */
     attention?: boolean;
   };
+  'chat-notice-clear': NoPayload;
   'chat-slowmode': { seconds: number };
   'chat-filter': { on: boolean };
   'chat-system': {
@@ -1393,6 +1394,8 @@ interface BaseEventMap {
   ];
   /** Withdraw only the service-owned notice with this ID, never a room notice. */
   'chat:service-notice-withdrawn': [id: string];
+  /** The room notice was taken down for everyone. */
+  'chat:room-notice-withdrawn': [];
   /**
    * Emitted by chat-render.ts when a chat/whisper message is rendered into
    * the DOM, or when a notice reaches its pinned banner. ui/chat.ts listens to

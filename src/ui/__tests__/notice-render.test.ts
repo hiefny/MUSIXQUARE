@@ -10,9 +10,12 @@ vi.mock('../../youtube/oembed.ts', () => ({ fetchOEmbedTitle: vi.fn(async () => 
 
 let renderer: typeof import('../chat-render.ts');
 let dialog: typeof import('../dialog.ts');
+let bus: typeof import('../../core/events.ts').bus;
 let clearAllManagedTimers: typeof import('../../core/timers.ts').clearAllManagedTimers;
 const service = (id: string) => ({ source: 'service' as const, id });
 const banner = () => document.getElementById('chat-pinned-notice')!;
+const noticeText = () => document.getElementById('chat-pinned-notice-text')!.textContent;
+const noticeTime = () => document.getElementById('chat-pinned-notice-time')!.textContent;
 const overlay = () => document.getElementById('dialog-overlay')!;
 const dialogMessage = () => document.getElementById('dialog-message')!;
 
@@ -56,6 +59,7 @@ beforeEach(async () => {
         </div>
       </div>
     </div>`;
+  ({ bus } = await import('../../core/events.ts'));
   renderer = await import('../chat-render.ts');
   dialog = await import('../dialog.ts');
   ({ clearAllManagedTimers } = await import('../../core/timers.ts'));
@@ -118,7 +122,7 @@ describe('pinned notice ownership and full-text dialog', () => {
     expect(overlay().classList.contains('show')).toBe(true);
     expect(dialogMessage().textContent).toBe(message);
     expect(document.getElementById('dialog-title')?.textContent).toBe(
-      `chat.cmd_notice_prefix · \u2068${sender}\u2069`,
+      `chat.cmd_notice_prefix · \u2068${sender}\u2069 · ${noticeTime()}`,
     );
     expect(document.querySelector('#chat-pinned-notice img, #chat-pinned-notice svg')).toBeNull();
     expect(document.querySelector('#dialog-overlay img, #dialog-overlay svg')).toBeNull();
@@ -187,5 +191,126 @@ describe('pinned notice ownership and full-text dialog', () => {
     expect(overlay().classList.contains('show')).toBe(true);
     renderer.clearPinnedNotice('B');
     expect(overlay().classList.contains('show')).toBe(false);
+  });
+});
+
+describe('one place for the room notice and the service notice', () => {
+  const HOUR = 3_600_000;
+  const now = () => Date.now();
+
+  it('keeps a newer service notice when the older room notice arrives after it', () => {
+    const rendered = vi.fn();
+    bus.on('chat:message-rendered', rendered);
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now(), service('A'));
+    renderer.restoreRoomNotice('HOST', 'We close at eleven', now() - HOUR);
+    expect(noticeText()).toBe('Maintenance soon');
+    expect(rendered).toHaveBeenCalledOnce();
+
+    renderer.clearPinnedNotice('A');
+    expect(banner().hidden).toBe(false);
+    expect(noticeText()).toBe('We close at eleven');
+    expect(rendered).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a newer room notice when the older service notice arrives after it', () => {
+    renderer.restoreRoomNotice('HOST', 'We close at eleven', now());
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now() - HOUR, service('A'));
+    expect(noticeText()).toBe('We close at eleven');
+    expect(renderer.isServiceNoticeCovered('A')).toBe(true);
+    renderer.clearRoomPinnedNotice();
+    expect(noticeText()).toBe('Maintenance soon');
+    expect(renderer.isServiceNoticeCovered('A')).toBe(false);
+  });
+
+  it('shows a room notice posted just now although its clock is behind', () => {
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now(), service('A'));
+    renderer.addNoticeChatMessage('HOST', 'Second set at nine', now() - HOUR);
+    expect(noticeText()).toBe('Second set at nine');
+  });
+
+  it('does not bring a closed notice back', () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven', now() - HOUR);
+    renderer.clearPinnedNotice();
+    expect(banner().hidden).toBe(true);
+    renderer.restoreRoomNotice('HOST', 'We close at eleven', now() - HOUR);
+    expect(banner().hidden).toBe(true);
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', now(), service('A'));
+    renderer.clearPinnedNotice('A');
+    expect(banner().hidden).toBe(true);
+  });
+
+  it('does not announce a notice again that this device already shows', () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven', now());
+    const rendered = vi.fn();
+    bus.on('chat:message-rendered', rendered);
+    renderer.restoreRoomNotice('Host tablet', 'We close at eleven', now() + 40);
+    expect(rendered).not.toHaveBeenCalled();
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven', now() + 80);
+    expect(rendered).toHaveBeenCalledOnce();
+  });
+});
+
+describe('dates in the chat', () => {
+  const dates = () =>
+    [...document.querySelectorAll('.chat-date')].map((element) => element.textContent);
+
+  beforeEach(() => {
+    document.documentElement.lang = 'en';
+    vi.setSystemTime(new Date(2026, 11, 24, 21, 5));
+  });
+
+  it('adds the date to a notice that is still up on the next day', () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at nine today', Date.now());
+    expect(noticeTime()).toBe('21:05');
+    vi.advanceTimersByTime(3 * 3_600_000);
+    expect(noticeTime()).toBe('\u2068Dec 24\u2069 21:05');
+    renderer.showPinnedNotice();
+    expect(document.getElementById('dialog-title')?.textContent).toContain('Dec 24');
+  });
+
+  it('puts one date in front of the first message of a new day', () => {
+    renderer.addChatMessage('Minsu', 'yesterday', false, undefined, undefined, 'minsu');
+    renderer.addChatMessage('Minsu', 'yesterday too', false, undefined, undefined, 'minsu');
+    expect(dates()).toEqual([]);
+    vi.setSystemTime(new Date(2026, 11, 25, 21, 5));
+    renderer.addChatMessage('Minsu', 'today', false, undefined, undefined, 'minsu');
+    renderer.addWhisperMessage('Minsu', 'psst', false);
+    expect(dates()).toEqual(['Friday, December 25']);
+
+    // The same person at the same minute of another day is another group, and
+    // the message of the day before keeps its time.
+    const messages = document.getElementById('chat-messages')!;
+    expect([...messages.children].map((element) => element.classList[0])).toEqual([
+      'chat-group',
+      'chat-date',
+      'chat-group',
+      'chat-group',
+    ]);
+    expect(messages.children[0]!.querySelector('.chat-time')).not.toBeNull();
+    expect(document.querySelector('.chat-date')?.getAttribute('aria-live')).toBe('off');
+  });
+
+  it('starts a cleared chat without a date and counts dates as no messages', () => {
+    renderer.addChatMessage('Minsu', 'yesterday', false);
+    document.getElementById('chat-messages')!.replaceChildren();
+    vi.setSystemTime(new Date(2026, 11, 25, 9, 0));
+    for (let index = 0; index < 150; index += 1) {
+      renderer.addChatMessage(`Guest ${index}`, 'one', false);
+    }
+    expect(dates()).toEqual([]);
+    vi.setSystemTime(new Date(2026, 11, 26, 9, 0));
+    renderer.addChatMessage('Minsu', 'two', false);
+    vi.setSystemTime(new Date(2026, 11, 27, 9, 0));
+    for (let index = 0; index < 49; index += 1) {
+      renderer.addChatMessage(`Guest ${index}`, 'three', false);
+    }
+    expect(document.querySelectorAll('.chat-row')).toHaveLength(200);
+    expect(dates()).toHaveLength(2);
+    // The rows of a day that is gone take their date with them.
+    for (let index = 0; index < 151; index += 1) {
+      renderer.addChatMessage(`Late ${index}`, 'four', false);
+    }
+    expect(document.querySelectorAll('.chat-row')).toHaveLength(200);
+    expect(dates()).toEqual(['Sunday, December 27']);
   });
 });

@@ -9,7 +9,7 @@
  */
 
 import { bus } from '../core/events.ts';
-import { setManagedTimer } from '../core/timers.ts';
+import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { PEER_NAME_PREFIX } from '../core/constants.ts';
 import { escapeHtml, escapeAttr } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
@@ -238,6 +238,7 @@ function pruneOldMessages(container: HTMLElement, isAtBottom: boolean): void {
   const focused = document.activeElement;
   const heldFocus = focused !== null && container.contains(focused);
   removeOldestChatRows(container, overflow);
+  removeEmptyChatDates(container);
   // Focus moves only when a pruned row took it; a kept message keeps it.
   if (heldFocus && !focused.isConnected) keepFocusInChatDrawer();
 }
@@ -256,6 +257,13 @@ function removeOldestChatRows(container: HTMLElement, count: number): void {
   }
 }
 
+/** A date whose messages are all gone. */
+function removeEmptyChatDates(container: HTMLElement): void {
+  for (const date of container.querySelectorAll('.chat-date + .chat-date')) {
+    date.previousElementSibling?.remove();
+  }
+}
+
 function prepareChatMessageContainer(container: HTMLElement): boolean {
   const isAtBottom = isContainerAtBottom(container);
   const empty = container.querySelector('.chat-empty');
@@ -265,6 +273,40 @@ function prepareChatMessageContainer(container: HTMLElement): boolean {
   const drawer = document.getElementById('chat-drawer');
   if (drawer) drawer.classList.add('has-messages');
   return isAtBottom;
+}
+
+// ─── Dates ───────────────────────────────────────────────────────
+
+function chatDayKey(date: Date): string {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+function formatChatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  // Chat times use these digits in every language.
+  return new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+    ...options,
+    numberingSystem: 'latn',
+  }).format(date);
+}
+
+/**
+ * Puts the date in front of the first row of a new day. It is not a message:
+ * it takes no place among the counted rows, and a screen reader can read it in
+ * the log but does not announce it.
+ */
+function appendDateWhenDayChanged(container: HTMLElement): void {
+  const now = new Date();
+  const day = chatDayKey(now);
+  const previousDay = container.dataset.chatDay;
+  container.dataset.chatDay = day;
+  if (!previousDay || previousDay === day || !container.querySelector('.chat-group')) return;
+  const row = document.createElement('div');
+  row.className = 'chat-date';
+  row.dir = 'auto';
+  row.setAttribute('aria-live', 'off');
+  row.textContent = formatChatDate(now, { month: 'long', day: 'numeric', weekday: 'long' });
+  applyUserTextFontFallback(row, row.textContent);
+  container.appendChild(row);
 }
 
 function appendUserChatRowContents(
@@ -337,6 +379,7 @@ export function addChatMessage(
 
   if (container) {
     const isAtBottom = prepareChatMessageContainer(container);
+    appendDateWhenDayChanged(container);
 
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
@@ -491,6 +534,7 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   row.appendChild(bubble);
   row.appendChild(timeNode);
   group.appendChild(row);
+  appendDateWhenDayChanged(container);
   container.appendChild(group);
   pruneOldMessages(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;
@@ -587,6 +631,7 @@ export function upsertBotChatMessage(
   const isAtBottom = prepareChatMessageContainer(container);
 
   if (!group) {
+    appendDateWhenDayChanged(container);
     group = createBotChatGroup(normalizedRequestId);
     container.appendChild(group);
   }
@@ -640,6 +685,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
   group.appendChild(senderNode);
 
   appendUserChatRows(group, text, isSent, timeStr, false, true);
+  appendDateWhenDayChanged(container);
   container.appendChild(group);
   pruneOldMessages(container, isAtBottom || isSent);
   if (isAtBottom || isSent) container.scrollTop = container.scrollHeight;
@@ -657,13 +703,17 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
 
 // ─── Render: Notice Message ──────────────────────────────────────
 
-function formatNoticeTime(timestamp: number | undefined): string {
-  const date = new Date(typeof timestamp === 'number' ? timestamp : Date.now());
+/** The time, with the date in front unless the notice is from today. */
+function formatNoticeTime(timestamp: number): string {
+  const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) return '';
-  return `${date.getHours().toString().padStart(2, '0')}:${date
+  const time = `${date.getHours().toString().padStart(2, '0')}:${date
     .getMinutes()
     .toString()
     .padStart(2, '0')}`;
+  if (chatDayKey(date) === chatDayKey(new Date())) return time;
+  // The date keeps its own direction beside the left-to-right time.
+  return `\u2068${formatChatDate(date, { month: 'short', day: 'numeric' })}\u2069 ${time}`;
 }
 
 export function addNoticeChatMessage(
@@ -672,17 +722,81 @@ export function addNoticeChatMessage(
   timestamp?: number,
   service?: EventMap['chat:notice-message'][3],
 ): void {
-  setPinnedNotice(sender, text, timestamp, service);
+  const postedAt = timestamp ?? Date.now();
+  // A room notice posted just now is the newest one whatever the poster's
+  // clock says; otherwise it could stay hidden from the one who posted it.
+  const order = service || !serviceNotice ? postedAt : Math.max(postedAt, serviceNotice.order + 1);
+  pinNotice(createPinnedNotice(sender, text, postedAt, order, service?.id));
+}
 
-  // Notices live only in the pinned banner. Keep preview/unread behavior
-  // so users still notice a room-wide announcement while the drawer is closed.
-  bus.emit('chat:message-rendered', sender, text, false, 'notice', service?.id);
+/**
+ * The room notice as it stood when this device joined or came back. One that
+ * this device already has is not announced again, nor shown again once closed.
+ * Only the text is compared: the poster's own copy carries that device's name
+ * and clock.
+ */
+export function restoreRoomNotice(sender: string, text: string, timestamp: number): void {
+  if (roomNotice?.text === text) return;
+  pinNotice(createPinnedNotice(sender, text, timestamp, timestamp));
 }
 
 // ─── Pinned Notice Banner ────────────────────────────────────────
 
-let pinnedNotice: { sender: string; text: string; serviceId?: string } | null = null;
+interface PinnedNotice {
+  sender: string;
+  text: string;
+  timestamp: number;
+  /** The higher one is the newer one. */
+  order: number;
+  serviceId: string | undefined;
+  /** Closed on this device with the X; it does not come back. */
+  closed: boolean;
+}
+
+const NOTICE_DATE_TIMER = 'chat-notice-date';
+
+// The banner has room for one notice and holds the newest. The other is kept,
+// so that it shows again when the newest is taken down.
+let roomNotice: PinnedNotice | null = null;
+let serviceNotice: PinnedNotice | null = null;
+let topNotice: PinnedNotice | null = null;
 let noticeDialogController: AbortController | null = null;
+
+function createPinnedNotice(
+  sender: string,
+  text: string,
+  timestamp: number,
+  order: number,
+  serviceId?: string,
+): PinnedNotice {
+  // Keep an empty-sender fallback for older system-originated pinned notices.
+  // New automatic application events use gray CHAT_SYSTEM rows instead.
+  const displayName = sender || t('chat.system_sender');
+  return { sender: displayName, text, timestamp, order, serviceId, closed: false };
+}
+
+function pinNotice(notice: PinnedNotice): void {
+  const other = notice.serviceId === undefined ? serviceNotice : roomNotice;
+  if (notice.serviceId === undefined) roomNotice = notice;
+  else serviceNotice = notice;
+
+  if (other && other.order > notice.order) {
+    if (topNotice !== other) showTopNotice(other);
+    return;
+  }
+  showTopNotice(notice);
+  const banner = document.getElementById('chat-pinned-notice');
+  if (banner) playPinnedNoticeAttentionHint(banner);
+
+  // Notices live only in the pinned banner. Keep preview/unread behavior
+  // so users still notice a room-wide announcement while the drawer is closed.
+  bus.emit('chat:message-rendered', notice.sender, notice.text, false, 'notice', notice.serviceId);
+}
+
+/** True while a newer room notice keeps this service notice off the banner. */
+export function isServiceNoticeCovered(serviceId: string): boolean {
+  return serviceNotice?.serviceId === serviceId && topNotice !== serviceNotice;
+}
 
 function cancelNoticeDialog(): void {
   noticeDialogController?.abort();
@@ -691,13 +805,20 @@ function cancelNoticeDialog(): void {
 
 /** Reading a notice does not dismiss its pinned banner. */
 export function showPinnedNotice(): void {
-  const notice = pinnedNotice;
+  const notice = topNotice;
   const banner = document.getElementById('chat-pinned-notice');
   if (!notice || !banner || banner.hidden || noticeDialogController) return;
   const controller = new AbortController();
   noticeDialogController = controller;
   showDialog({
-    title: () => `${t('chat.cmd_notice_prefix')} · \u2068${notice.sender}\u2069`,
+    title: () =>
+      [
+        t('chat.cmd_notice_prefix'),
+        `\u2068${notice.sender}\u2069`,
+        formatNoticeTime(notice.timestamp),
+      ]
+        .filter(Boolean)
+        .join(' · '),
     message: notice.text,
     buttonText: () => t('common.close'),
     contentLayout: 'reading',
@@ -723,33 +844,42 @@ function playPinnedNoticeAttentionHint(banner: HTMLElement): void {
   );
 }
 
-function setPinnedNotice(
-  sender: string,
-  text: string,
-  timestamp?: number,
-  service?: EventMap['chat:notice-message'][3],
-): void {
-  const banner = document.getElementById('chat-pinned-notice');
-  const label = document.getElementById('chat-pinned-notice-label');
+/** Puts the time on the banner, and the date once the day it was posted is over. */
+function renderNoticeTime(): void {
+  clearManagedTimer(NOTICE_DATE_TIMER);
   const time = document.getElementById('chat-pinned-notice-time');
+  if (!time || !topNotice || topNotice.closed) return;
+  time.textContent = formatNoticeTime(topNotice.timestamp);
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  setManagedTimer(NOTICE_DATE_TIMER, renderNoticeTime, midnight.getTime() - now.getTime());
+}
+
+function showTopNotice(notice: PinnedNotice | null): void {
+  // A reading dialog closed here returns focus to the open button first.
+  cancelNoticeDialog();
+  topNotice = notice;
+  const banner = document.getElementById('chat-pinned-notice');
+  if (!notice || notice.closed) {
+    clearManagedTimer(NOTICE_DATE_TIMER);
+    if (!banner) return;
+    const heldFocus = banner.contains(document.activeElement);
+    banner.hidden = true;
+    banner.classList.remove('notice-attention-hint');
+    // A hidden button cannot keep focus.
+    if (heldFocus) keepFocusInChatDrawer();
+    return;
+  }
+  const label = document.getElementById('chat-pinned-notice-label');
   const body = document.getElementById('chat-pinned-notice-text');
   if (!banner || !label || !body) return;
-  // Keep an empty-sender fallback for older system-originated pinned notices.
-  // New automatic application events use gray CHAT_SYSTEM rows instead.
-  const displayName = sender || t('chat.system_sender');
-  cancelNoticeDialog();
-  pinnedNotice = {
-    sender: displayName,
-    text,
-    ...(service?.source === 'service' ? { serviceId: service.id } : {}),
-  };
-  label.textContent = `${t('chat.cmd_notice_prefix')} · ${displayName}`;
-  applyUserTextFontFallback(label, label.textContent || displayName);
-  if (time) time.textContent = formatNoticeTime(timestamp);
-  body.textContent = text;
-  applyUserTextFontFallback(body, text);
+  label.textContent = `${t('chat.cmd_notice_prefix')} · ${notice.sender}`;
+  applyUserTextFontFallback(label, label.textContent || notice.sender);
+  renderNoticeTime();
+  body.textContent = notice.text;
+  applyUserTextFontFallback(body, notice.text);
+  banner.classList.remove('notice-attention-hint');
   banner.hidden = false;
-  playPinnedNoticeAttentionHint(banner);
   // Hide the chat title once a notice is pinned — same rule as first message.
   const drawer = document.getElementById('chat-drawer');
   if (drawer) drawer.classList.add('has-messages');
@@ -757,21 +887,20 @@ function setPinnedNotice(
 
 /** A room moderator can clear room notices, not withdraw a service announcement. */
 export function clearRoomPinnedNotice(): void {
-  if (pinnedNotice?.serviceId !== undefined) return;
-  clearPinnedNotice();
+  const wasTop = roomNotice !== null && topNotice === roomNotice;
+  roomNotice = null;
+  if (wasTop) showTopNotice(serviceNotice);
 }
 
+/** With an ID, withdraws that service notice. Without, closes the banner on this device. */
 export function clearPinnedNotice(serviceId?: string): void {
-  if (serviceId !== undefined && pinnedNotice?.serviceId !== serviceId) return;
-  pinnedNotice = null;
-  // A reading dialog closed here returns focus to the open button first.
-  cancelNoticeDialog();
-  const banner = document.getElementById('chat-pinned-notice');
-  if (banner) {
-    const heldFocus = banner.contains(document.activeElement);
-    banner.hidden = true;
-    banner.classList.remove('notice-attention-hint');
-    // A hidden button cannot keep focus.
-    if (heldFocus) keepFocusInChatDrawer();
+  if (serviceId === undefined) {
+    if (topNotice) topNotice.closed = true;
+    showTopNotice(topNotice);
+    return;
   }
+  if (serviceNotice?.serviceId !== serviceId) return;
+  const wasTop = topNotice === serviceNotice;
+  serviceNotice = null;
+  if (wasTop) showTopNotice(roomNotice);
 }

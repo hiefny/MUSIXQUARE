@@ -66,7 +66,8 @@ vi.mock('../../chat/protocol.ts', () => ({
   publishBotChatResult: botProtocolMocks.publishBotChatResult,
   rememberPinnedNotice: botProtocolMocks.rememberPinnedNotice,
   chatSendWaitSeconds: () => 0,
-  clearLatestPinnedNotice: vi.fn(),
+  withdrawLatestPinnedNotice: vi.fn(),
+  isNoticeOff: (text: string) => text.trim().toLowerCase() === 'off',
   noteChatSentToHost: vi.fn(),
   registerChatProtocolHandlers: vi.fn(),
 }));
@@ -2820,6 +2821,18 @@ describe('Chat Module', () => {
         expect(preview().textContent).toContain('newer');
       });
 
+      it('takes a withdrawn room notice out of the preview and the count', () => {
+        receive('still here');
+        bus.emit('chat:notice-message', 'HOST', 'wrong time', 123);
+        bus.emit('chat:notice-message', 'HOST', 'wrong again', 124);
+        expect(badge().textContent).toBe('3');
+        expect(preview().textContent).toContain('wrong again');
+
+        bus.emit('chat:room-notice-withdrawn');
+        expect(badge().textContent).toBe('2');
+        expect(preview().textContent).toContain('still here');
+      });
+
       it('marks the main tab only for chat that arrives while another tab is open', () => {
         receive();
         openTab('playlist');
@@ -4421,6 +4434,11 @@ describe('Chat Module', () => {
   });
 
   describe('Notice banner', () => {
+    beforeEach(async () => {
+      const { clearRoomPinnedNotice } = await import('../chat-render.ts');
+      clearRoomPinnedNotice();
+    });
+
     function renderNoticeShell(): void {
       document.body.innerHTML = `
         <div id="chat-drawer"></div>
@@ -4444,7 +4462,7 @@ describe('Chat Module', () => {
       });
 
       const { addNoticeChatMessage } = await import('../chat-render.ts');
-      addNoticeChatMessage('HOST', 'playlist requests here', new Date(2026, 0, 1, 9, 5).getTime());
+      addNoticeChatMessage('HOST', 'playlist requests here', new Date().setHours(9, 5));
 
       expect(document.querySelector('.chat-group.notice')).toBeNull();
       expect(document.getElementById('chat-pinned-notice')?.hidden).toBe(false);

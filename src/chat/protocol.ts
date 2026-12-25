@@ -29,6 +29,7 @@ import {
   addSystemChatMessage,
   addWhisperMessage,
   addNoticeChatMessage,
+  restoreRoomNotice,
   formatChatDisplayName,
   upsertBotChatMessage,
 } from '../ui/chat-render.ts';
@@ -47,7 +48,13 @@ type PinnedNoticePayload = {
   attention?: boolean;
 };
 
-let _latestPinnedNotice: PinnedNoticePayload | null = null;
+/** Undefined until this host posts one; null once it was taken down. */
+let _latestPinnedNotice: PinnedNoticePayload | null | undefined;
+
+/** `/notice off` takes the notice down instead of posting the word. */
+export function isNoticeOff(text: string): boolean {
+  return text.trim().toLowerCase() === 'off';
+}
 
 function isNoticeParams(value: unknown): value is Record<string, string | number> {
   if (!value || typeof value !== 'object') return false;
@@ -85,11 +92,21 @@ export function rememberPinnedNotice(data: Record<string, unknown>): void {
 }
 
 export function clearLatestPinnedNotice(): void {
+  _latestPinnedNotice = undefined;
+}
+
+/** Whoever joins or returns from now on drops the notice too. */
+export function withdrawLatestPinnedNotice(): void {
   _latestPinnedNotice = null;
 }
 
 export function sendLatestPinnedNotice(conn: DataConnection | null | undefined): boolean {
-  if (!_latestPinnedNotice) return false;
+  if (_latestPinnedNotice === undefined) return false;
+  if (_latestPinnedNotice === null) {
+    // A guest that was away when the notice was taken down still shows it.
+    safeSend(conn, { type: MSG.CHAT_NOTICE_CLEAR });
+    return true;
+  }
   // Hydration is visual only: a participant joining later must not hear the
   // publish chime for an announcement that already existed.
   safeSend(conn, { ..._latestPinnedNotice, attention: false });
@@ -311,6 +328,10 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     setState('network.chatMuted', payload.muted);
     return;
   }
+  if (frame.channel === 'chat-notice-snapshot') {
+    receiveProRoomNoticeSnapshot(frame);
+    return;
+  }
   if (frame.channel !== 'chat') return;
   const kind = payload.kind;
   const senderId = frame.sender.participantId;
@@ -385,7 +406,21 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
 
   if (kind === 'notice') {
     const text = typeof payload.text === 'string' ? payload.text.slice(0, MAX_MSG_LENGTH) : '';
-    if (text) addNoticeChatMessage(senderLabel, text, Date.now());
+    const postedAtMs = payload.postedAtMs;
+    if (text) {
+      addNoticeChatMessage(
+        senderLabel,
+        text,
+        typeof postedAtMs === 'number' && Number.isSafeInteger(postedAtMs)
+          ? postedAtMs
+          : Date.now(),
+      );
+    }
+    return;
+  }
+
+  if (kind === 'notice-clear') {
+    bus.emit('chat:room-notice-withdrawn');
     return;
   }
 
@@ -427,6 +462,34 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
   ) {
     setState('network.slowmodeSeconds', payload.seconds as number);
   }
+}
+
+/** The notice the server kept for people who come later; null when it was taken down. */
+function receiveProRoomNoticeSnapshot(frame: ProRealtimeRelayEnvelope): void {
+  if (
+    frame.sender.participantId !== 'server' ||
+    frame.sender.presenceIncarnationId !== 'server-chat-state'
+  ) {
+    return;
+  }
+  if (frame.payload.notice === null) {
+    bus.emit('chat:room-notice-withdrawn');
+    return;
+  }
+  const { text, senderLabel, postedAtMs } = (frame.payload.notice ?? {}) as Record<string, unknown>;
+  if (
+    typeof text !== 'string' ||
+    !text ||
+    typeof senderLabel !== 'string' ||
+    !Number.isSafeInteger(postedAtMs)
+  ) {
+    return;
+  }
+  restoreRoomNotice(
+    senderLabel.trim().slice(0, MAX_SENDER_LABEL_LENGTH) || PEER_NAME_PREFIX,
+    text.slice(0, MAX_MSG_LENGTH),
+    postedAtMs as number,
+  );
 }
 
 function proRoomChatBadge(participant: DeviceInfo | undefined): 'host' | 'op' | undefined {
@@ -900,8 +963,20 @@ function handleChatNotice(data: Record<string, unknown>, conn?: DataConnection):
   }
 
   const timestamp = typeof data.ts === 'number' ? data.ts : Date.now();
+  if (data.attention !== true) {
+    restoreRoomNotice(senderLabel, text, timestamp);
+    return;
+  }
   addNoticeChatMessage(senderLabel, text, timestamp);
-  if (data.attention === true) playAnnouncementSound();
+  playAnnouncementSound();
+}
+
+function handleChatNoticeClear(_data: Record<string, unknown>, conn?: DataConnection): void {
+  // Same threat model as handleChatClear: the host takes its own notice down
+  // locally, so a raw frame at the host is a spoofing attempt.
+  if (!getState('network.hostConn')) return;
+  if (!isFromHost(conn)) return;
+  bus.emit('chat:room-notice-withdrawn');
 }
 
 function handleChatSlowmode(data: Record<string, unknown>, conn?: DataConnection): void {
@@ -1029,6 +1104,7 @@ export function registerChatProtocolHandlers(): void {
     [MSG.CHAT_CLEAR]: handleChatClear,
     [MSG.CHAT_WHISPER]: handleChatWhisper,
     [MSG.CHAT_NOTICE]: handleChatNotice,
+    [MSG.CHAT_NOTICE_CLEAR]: handleChatNoticeClear,
     [MSG.CHAT_SLOWMODE]: handleChatSlowmode,
     [MSG.CHAT_FILTER]: handleChatFilter,
     [MSG.CHAT_SYSTEM]: handleChatSystem,

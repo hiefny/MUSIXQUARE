@@ -14,7 +14,7 @@ import { MSG, MAX_MSG_LENGTH, MAX_SENDER_LABEL_LENGTH } from '../core/constants.
 import type { DataConnection } from '../types/index.ts';
 import { registerHandlers } from './protocol.ts';
 import { broadcast } from './peer-state.ts';
-import { rememberPinnedNotice } from '../chat/protocol.ts';
+import { isNoticeOff, rememberPinnedNotice, sendSystemMessage } from '../chat/protocol.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { getRoomContext, isCoordinator, verifyPeerCapability } from '../rooms/authority.ts';
 
@@ -218,6 +218,12 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
     case 'notice': {
       const text = args.join(' ').trim().slice(0, MAX_MSG_LENGTH);
       if (!text) return;
+      if (isNoticeOff(text)) {
+        broadcast({ type: MSG.CHAT_NOTICE_CLEAR });
+        bus.emit('chat:room-notice-withdrawn');
+        sendSystemMessage(conn, 'chat.cmd_notice_off');
+        break;
+      }
       const peerLabel = (peer.label || 'OP').substring(0, MAX_SENDER_LABEL_LENGTH);
       const noticePayload = {
         type: MSG.CHAT_NOTICE,

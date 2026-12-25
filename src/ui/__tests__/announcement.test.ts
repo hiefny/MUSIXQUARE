@@ -128,6 +128,55 @@ describe('announcement polling', () => {
     expect(localStorage.getItem('musixquare-seen-announcement-id')).toBeNull();
   });
 
+  it('shows when the announcement was posted, not when this device received it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          enabled: true,
+          id: 'announcement-1',
+          message: 'Maintenance in thirty minutes.',
+          postedAt: '2026-06-22T01:15:00.000Z',
+          revision: 1,
+        }),
+      ),
+    );
+    const timestamps: Array<number | undefined> = [];
+    bus.on('chat:notice-message', (_sender, _text, timestamp) => timestamps.push(timestamp));
+    const { initAnnouncementPolling } = await import('../announcement.ts');
+    initAnnouncementPolling();
+    setState('network.appRole', 'guest');
+    await flushAnnouncementCheck();
+    expect(timestamps).toEqual([Date.UTC(2026, 5, 22, 1, 15)]);
+  });
+
+  it('does not announce one that stays below a newer room notice', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ enabled: false, revision: 0 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          enabled: true,
+          id: 'announcement-1',
+          message: 'Maintenance in thirty minutes.',
+          postedAt: '2026-06-22T08:01:00.000Z',
+          revision: 1,
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const { addNoticeChatMessage } = await import('../chat-render.ts');
+    bus.on('chat:notice-message', addNoticeChatMessage);
+    const { initAnnouncementPolling } = await import('../announcement.ts');
+    initAnnouncementPolling();
+    setState('network.appRole', 'guest');
+    await flushAnnouncementCheck();
+    addNoticeChatMessage('HOST', 'Second set at nine', Date.UTC(2026, 5, 22, 8, 3));
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    const { showToast } = await import('../toast.ts');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it('drops a late response after the room session stops', async () => {
     let resolveFetch!: (response: Response) => void;
     const fetchMock = vi.fn(

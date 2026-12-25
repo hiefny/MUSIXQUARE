@@ -9109,6 +9109,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-title);
   }
 
+  /* The date in front of the first message of a new day. */
+  .chat-date {
+    align-self: center;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: var(--font-weight-body);
+    font-variant-numeric: tabular-nums;
+  }
+
   .chat-time {
     font-size: 10px;
     font-weight: var(--font-weight-body);
@@ -9840,7 +9849,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Mobile chat grows upward from the input like a native messenger. Desktop
      keeps the conventional panel flow and starts its first message at the top. */
   @media (max-width: 1279.98px), (max-height: 719.98px) {
-    .chat-drawer-messages > .chat-group:first-child {
+    .chat-drawer-messages > :is(.chat-group, .chat-date):first-child {
       margin-top: auto;
     }
   }

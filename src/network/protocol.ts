@@ -1076,6 +1076,7 @@ const PROTOCOL_HANDLER_GUARDED_COMPAT_TYPES: ReadonlySet<MsgType> = new Set([
   MSG.CHAT_FREEZE,
   MSG.CHAT_UNFREEZE,
   MSG.CHAT_CLEAR,
+  MSG.CHAT_NOTICE_CLEAR,
 ]);
 
 function getUnclassifiedProtocolTypes(): MsgType[] {

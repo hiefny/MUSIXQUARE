@@ -13,6 +13,8 @@
  * selection pills' morph and the header crossfade (removal).
  */
 
+import { visibleScrollBounds } from './scroll-viewport.ts';
+
 /** Travel that turns a press into a drag; it also arms an edge a press starts in. */
 export const PLAYLIST_MOVE_TOLERANCE_PX = 8;
 
@@ -45,28 +47,6 @@ export function prefersReducedMotion(): boolean {
   } catch {
     return false;
   }
-}
-
-/** The pane's visible bounds, above a bottom navigation that overlaps it. */
-function visibleScrollBounds(scrollContainer: HTMLElement): { top: number; bottom: number } {
-  const rect = scrollContainer.getBoundingClientRect();
-  let bottom = rect.bottom;
-  const bottomNav = document.querySelector<HTMLElement>('.bottom-nav');
-  if (bottomNav) {
-    const style = window.getComputedStyle(bottomNav);
-    const navRect = bottomNav.getBoundingClientRect();
-    const overlapsHorizontally = navRect.right > rect.left && navRect.left < rect.right;
-    const overlapsVertically = navRect.bottom > rect.top && navRect.top < rect.bottom;
-    if (
-      style.display !== 'none' &&
-      navRect.height > 0 &&
-      overlapsHorizontally &&
-      overlapsVertically
-    ) {
-      bottom = Math.min(bottom, navRect.top);
-    }
-  }
-  return { top: rect.top, bottom };
 }
 
 /**

@@ -176,6 +176,39 @@ describe('hover pointer owner', () => {
     expect(flagged()).toBe(true);
   });
 
+  it('ends a text selection when a mouse presses where nothing can be selected', async () => {
+    installAnyHover(true);
+    const { initHoverPointer } = await freshHoverPointer();
+    initHoverPointer();
+    const page = document.createElement('div');
+    page.innerHTML = `
+      <p style="user-select: text">Some words</p>
+      <button style="user-select: none">Play</button>
+      <input style="user-select: text" />
+      <div contenteditable="true">Draft</div>`;
+    document.body.append(page);
+    const [words, play, field, editor] = [...page.children] as HTMLElement[];
+    Object.defineProperty(editor, 'isContentEditable', { value: true });
+    const keptAfter = (target: Element, type = 'mouse', button = 0, selected = words!) => {
+      window.getSelection()!.selectAllChildren(selected);
+      const event = pointer('pointerdown', type);
+      Object.defineProperty(event, 'button', { value: button });
+      target.dispatchEvent(event);
+      return !window.getSelection()!.isCollapsed;
+    };
+    try {
+      expect(keptAfter(play!)).toBe(false);
+      // The browser itself decides on these, and a right press may copy.
+      expect(keptAfter(words!)).toBe(true);
+      expect(keptAfter(field!)).toBe(true);
+      expect(keptAfter(play!, 'mouse', 2)).toBe(true);
+      expect(keptAfter(play!, 'touch')).toBe(true);
+      expect(keptAfter(play!, 'mouse', 0, editor!)).toBe(true);
+    } finally {
+      page.remove();
+    }
+  });
+
   it('mirrors only the primary button touch and clears it on release, interruption or blur', async () => {
     installAnyHover(true);
     const { initHoverPointer } = await freshHoverPointer();

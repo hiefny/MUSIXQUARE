@@ -1350,6 +1350,8 @@ interface MemberListFocus {
   readonly rowKey: string;
   readonly rowIndex: number;
   readonly buttonClass: string | undefined;
+  /** The person of the row, as the administrator list names them. */
+  readonly authorityKey: string | undefined;
 }
 
 function memberListRowKey(row: HTMLElement): string {
@@ -1370,7 +1372,41 @@ function captureMemberListFocus(): MemberListFocus | null {
     rowKey: memberListRowKey(row),
     rowIndex: memberListRows(list).indexOf(row),
     buttonClass: MEMBER_LIST_BUTTON_CLASSES.find((name) => active.classList.contains(name)),
+    authorityKey: row.dataset.authorityKey,
   };
+}
+
+function focusMemberListTitle(listId: string): void {
+  const title = getUiElement(listId.replace(/-list$/, '-title'));
+  if (!isAvailableFocusTarget(title)) return;
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+}
+
+/**
+ * The crown that made someone an administrator, and the button that took it
+ * back, leave with their press. The buttons that take their place remove
+ * people, so a second Enter must not land there: focus goes to the new
+ * administrator's settings, or to the list's title. True when the press was
+ * one of the two and its button is gone or waits for an answer.
+ */
+function restoreRoleChangeFocus(place: MemberListFocus, list: HTMLElement): boolean {
+  const grants = place.buttonClass === 'administrator-state-button';
+  if (!grants && place.buttonClass !== 'revoke') return false;
+  const row = memberListRows(list).find((item) => memberListRowKey(item) === place.rowKey);
+  const button = row?.querySelector<HTMLButtonElement>(`.${place.buttonClass}`);
+  if (button) return button.disabled;
+  const administrators = grants
+    ? getUiElement(place.listId.replace('-device-', '-administrator-'))
+    : null;
+  const settings = Array.from(
+    administrators?.querySelectorAll<HTMLElement>('.administrator-row') ?? [],
+  )
+    .find((item) => item.dataset.memberId === place.authorityKey)
+    ?.querySelector<HTMLElement>('.settings');
+  if (settings && isAvailableFocusTarget(settings)) settings.focus({ preventScroll: true });
+  else focusMemberListTitle(place.listId);
+  return true;
 }
 
 /**
@@ -1381,7 +1417,7 @@ function captureMemberListFocus(): MemberListFocus | null {
 function restoreMemberListFocus(place: MemberListFocus | null): void {
   if (!place || !isFocusLost()) return;
   const list = getUiElement(place.listId);
-  if (!list) return;
+  if (!list || restoreRoleChangeFocus(place, list)) return;
   const rows = memberListRows(list);
   const sameRow = rows.findIndex((row) => memberListRowKey(row) === place.rowKey);
   const from = sameRow < 0 ? place.rowIndex : sameRow;
@@ -1402,10 +1438,7 @@ function restoreMemberListFocus(place: MemberListFocus | null): void {
       return;
     }
   }
-  const title = getUiElement(place.listId.replace(/-list$/, '-title'));
-  if (!isAvailableFocusTarget(title)) return;
-  title.tabIndex = -1;
-  title.focus({ preventScroll: true });
+  focusMemberListTitle(place.listId);
 }
 
 /**
@@ -2037,6 +2070,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       entry.className = 'device-entry';
       entry.dataset.memberKey = member.key;
       entry.dataset.memberId = member.memberId || '';
+      entry.dataset.authorityKey = memberAuthorityKey(member);
 
       const row = document.createElement('div');
       row.className = `device-row${member.isCurrent ? ' is-current-member' : ''}`;

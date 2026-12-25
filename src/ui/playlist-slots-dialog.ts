@@ -5,7 +5,7 @@
  * switcher marks the active playlist with the picker's check and grey row;
  * confirming another playlist switches the whole room to it, and Cancel on
  * the left leaves without switching. A guest who may not switch sees the
- * same list to read, with OK alone to close it. The move dialog
+ * same list to read, under the reason, with OK alone to close it. The move dialog
  * lists the other playlists with the playlist's minus/check multi-select and
  * copies or moves the selected tracks there. Loaded on first use.
  */
@@ -19,8 +19,8 @@ import { switchPlaylist, transferTracks } from '../player/playlist.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
 import {
+  roomCapabilityFeedbackMessage,
   roomCapabilityFeedbackTip,
-  showRoomCapabilityRequired,
 } from '../rooms/permission-feedback.ts';
 import type { PlaylistSlotSummary, PlaylistTransferMode, QueueItemId } from '../types/index.ts';
 import { setControlUnavailable } from './control-hint.ts';
@@ -38,6 +38,7 @@ import { createSelectionCheckSvg, SELECTION_TOGGLE_PATHS } from './selection-mar
 import { showToast } from './toast.ts';
 
 const SLOTS_OVERLAY_ID = 'playlist-slots-overlay';
+const SLOTS_MESSAGE_ID = 'playlist-slots-message';
 const TRANSFER_OVERLAY_ID = 'playlist-transfer-overlay';
 
 let _pendingSlot = 0;
@@ -165,10 +166,8 @@ function closeOverlay(id: string): void {
 // ─── Switcher ─────────────────────────────────────────────────────
 
 function pickSlot(slot: number): void {
-  if (!hasRoomCapability('queue.mutate')) {
-    if (slot !== _pendingSlot) showRoomCapabilityRequired('queue.mutate');
-    return;
-  }
+  // The dialog's message says why; a toast would cover its button.
+  if (!hasRoomCapability('queue.mutate')) return;
   _pendingSlot = slot;
   _slotPicked = true;
   renderSlots();
@@ -185,7 +184,18 @@ function renderSlots(): void {
   renderSlotRows(list, slots, 'check', pickSlot).forEach((row, slot) => {
     setPressedState(row, slot === _pendingSlot);
     setControlUnavailable(row, slot === _pendingSlot ? null : reason);
+    // A screen reader hears the reason on each row it reaches or presses.
+    if (reason !== null && slot !== _pendingSlot) {
+      row.setAttribute('aria-describedby', SLOTS_MESSAGE_ID);
+    } else row.removeAttribute('aria-describedby');
   });
+  const message = getUiElement(SLOTS_MESSAGE_ID);
+  if (message) {
+    message.classList.toggle('is-reason', !canSwitch);
+    message.textContent = canSwitch
+      ? t('playlist.slots_subtitle')
+      : roomCapabilityFeedbackMessage('queue.mutate');
+  }
   const cancel = getUiElement('btn-playlist-slots-cancel');
   if (cancel) cancel.hidden = !canSwitch;
 
@@ -350,4 +360,6 @@ function bindDialogs(): void {
   bus.on('state:room.context', refreshSlots);
   bus.on('state:network.isOperator', refreshSlots);
   bus.on('state:network.standardRoomCapabilities', refreshSlots);
+  // The markup names the message's usual text, which a new language puts back.
+  bus.on('i18n:changed', refreshSlots);
 }

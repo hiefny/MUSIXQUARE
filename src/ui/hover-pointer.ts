@@ -1,6 +1,7 @@
 /**
  * The app's one input owner. It answers two questions: can the user hover
- * right now, and is the user navigating by keyboard?
+ * right now, and is the user navigating by keyboard? Its press listener also
+ * ends a text selection that the browser would leave behind.
  *
  * Hover. It starts from `(any-hover: hover)` and follows that query's
  * changes, so a mouse or trackpad device hovers from start-up. Real input
@@ -223,6 +224,26 @@ function countKey(event: KeyboardEvent): 'navigates' | 'moves-focus' | 'field-ta
   return target && !isTextEntry(target) && movesWithArrows(target) ? 'navigates' : 'moves-focus';
 }
 
+/**
+ * Take away the blue mark over text a mouse selected (css/style.css lets it
+ * select chat messages, dialog copy and the track's title). A browser does so
+ * only for a press on selectable text, and most of the page is not. A press on
+ * such text, on a field, or with another button keeps the browser's own way,
+ * and so does a selection inside an editor.
+ */
+function clearSelectionOnPress(event: PointerEvent): void {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return;
+  const target = event.target;
+  if (!(target instanceof Element) || isTextEntry(target)) return;
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed) return;
+  const anchor = selection.anchorNode;
+  const selected = anchor instanceof Element ? anchor : anchor?.parentElement;
+  if (selected && isTextEntry(selected)) return;
+  const style = getComputedStyle(target);
+  if ((style.userSelect || style.webkitUserSelect) === 'none') selection.removeAllRanges();
+}
+
 export function initHoverPointer(): void {
   if (installed) return;
   installed = true;
@@ -293,6 +314,7 @@ export function initHoverPointer(): void {
           button?.setAttribute('data-touch-pressed', '');
         }
       }
+      clearSelectionOnPress(event);
       releaseKey();
       setKeyboardNavigation(false);
       let pressed = event.target instanceof Element ? event.target : null;

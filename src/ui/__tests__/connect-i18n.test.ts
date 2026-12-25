@@ -1772,6 +1772,53 @@ describe('keyboard place in the member lists', () => {
     });
   });
 
+  const setAdministrators = (...numbers: number[]) =>
+    setState(
+      'network.standardRoomAdministrators',
+      new Map(
+        numbers.map((number) => [
+          `guest-member-${number}`,
+          {
+            memberId: `guest-member-${number}`,
+            memberDisplayNumber: number,
+            isAuthenticated: true,
+            displayName: `Guest ${number}`,
+            permissions: {
+              'media.add': true,
+              'playback.control': true,
+              'members.kick': true,
+              'chat.notice': true,
+            },
+          },
+        ]),
+      ),
+    );
+  const administratorButton = (number: number, name: string) =>
+    document.querySelector<HTMLButtonElement>(
+      `#connect-administrator-list [data-member-id="guest-member-${number}"] .${name}`,
+    )!;
+
+  it('moves from the crown to the settings of the new administrator, never to Remove', () => {
+    button(2, 'administrator-state-button').focus();
+
+    setAdministrators(2);
+    showGuests(1, 2, 3);
+
+    expect(button(2, 'btn-kick-device')).not.toBeNull();
+    expect(document.activeElement).toBe(administratorButton(2, 'settings'));
+  });
+
+  it('moves to the list title after an administrator became an ordinary member', () => {
+    setAdministrators(1, 2);
+    showGuests(1, 2, 3);
+    administratorButton(2, 'revoke').focus();
+
+    setAdministrators(1);
+    showGuests(1, 2, 3);
+
+    expect(document.activeElement).toBe(document.getElementById('connect-administrator-title'));
+  });
+
   it.each([
     'connect-administrator-list',
     'desktop-administrator-list',

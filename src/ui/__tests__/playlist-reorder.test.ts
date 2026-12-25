@@ -839,6 +839,59 @@ describe('playlist reorder interaction controller', () => {
     expect(document.querySelector('.playlist-reorder-live')?.textContent).toContain('1/3');
   });
 
+  it.each([false, true])(
+    'keeps the lifted row in view while the rows still glide (reduced motion: %s)',
+    (reduced) => {
+      const { list } = create();
+      const scroller = document.querySelector<HTMLElement>('.tab-body')!;
+      const entries = [...list.querySelectorAll<HTMLElement>('.playlist-entry')];
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn((query: string) => ({ matches: reduced && query.includes('reduced-motion') })),
+      );
+      scroller.style.overflowY = 'auto';
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 100 });
+      scroller.getBoundingClientRect = () => domRect(0, 100);
+      // Rows of 56px at their place in the list; a glide shows them elsewhere.
+      const gliding = new Map<HTMLElement, number>();
+      for (const entry of entries) {
+        const top = () =>
+          [...list.querySelectorAll('.playlist-entry')].indexOf(entry) * 56 -
+          scroller.scrollTop +
+          (gliding.get(entry) ?? 0);
+        entry.getBoundingClientRect = () => domRect(top());
+        entry.querySelector<HTMLElement>('.track-item')!.getBoundingClientRect = () =>
+          domRect(top());
+        entry.animate = vi.fn((frames: Keyframe[]) => {
+          const from = /, (-?[\d.]+)px, 0\)/.exec(String(frames[0]!.transform));
+          gliding.set(entry, Number(from![1]));
+          return { cancel: () => gliding.delete(entry) } as unknown as Animation;
+        }) as unknown as HTMLElement['animate'];
+      }
+      const handle = entries[0]!.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+      const press = (key: string) =>
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      const settledTop = () =>
+        [...list.querySelectorAll('.playlist-entry')].indexOf(entries[0]!) * 56 -
+        scroller.scrollTop;
+      const seenTop = () => entries[0]!.getBoundingClientRect().top;
+      const expectInView = () => {
+        for (const top of [settledTop(), seenTop()]) {
+          expect(top).toBeGreaterThanOrEqual(0);
+          expect(top + 48).toBeLessThanOrEqual(100);
+        }
+      };
+      handle.focus();
+      press(' ');
+      // The next press comes before the last glide has ended.
+      for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'End', 'Home']) {
+        press(key);
+        expectInView();
+      }
+      vi.unstubAllGlobals();
+    },
+  );
+
   it('tells picking up, moving, dropping and cancelling apart', () => {
     const { list } = create();
     const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;

@@ -109,6 +109,9 @@ import {
 // How long a decode runs before the user hears that the audio is being
 // prepared. A track that is ready sooner just plays.
 const PREPARING_NOTICE_DELAY_MS = 500;
+/** Once shown, the notice stays this long, so it never just flashes. */
+const PREPARING_NOTICE_MIN_MS = 700;
+const PREPARING_LOADER_ID = 'preparing-notice';
 
 class DecodeSupersededError extends Error {
   constructor(readonly label: string) {
@@ -322,10 +325,35 @@ function finishPreloadActivation(owner: PreloadActivation): void {
   setPlayPreloadedInProgress(false);
 }
 
+/** Takes away the notice that outlasts its decode; null when none does. */
+let endHeldNotice: (() => void) | null = null;
+
+/**
+ * Leave a notice that has only just come up for the rest of its shortest time.
+ * The track is ready and plays meanwhile. Another decode, another track or a
+ * failure ends the notice at once.
+ */
+function holdPreparingNotice(ms: number, ended: AbortController, headerText?: string): void {
+  // A holder of its own: the load clears the shared one when it ends (RO-47).
+  if (headerText !== undefined) showLoader(true, headerText, PREPARING_LOADER_ID);
+  const end = (): void => {
+    if (ended.signal.aborted) return;
+    endHeldNotice = null;
+    stopWatching();
+    ended.abort();
+    showLoader(false, undefined, PREPARING_LOADER_ID);
+  };
+  const stopWatching = bus.on('state:playlist.currentQueueItemId', end);
+  endHeldNotice = end;
+  delay(ms).then(end, end);
+}
+
 /**
  * Decode the current track. Both paths that do, loadAndBroadcastFile and
  * loadPreloadedTrack, tell the user the same plain way: one "preparing audio"
- * toast, only when the decode takes a while, and gone once it ends.
+ * toast, only when the decode takes a while, and gone once it ends, or a moment
+ * later when it had only just come up. `onSlow` shows its text in the header
+ * as well and returns it.
  */
 async function decodeWithPreparingNotice(
   blob: Blob,
@@ -333,19 +361,29 @@ async function decodeWithPreparingNotice(
   fileName: string,
   queueItemId: QueueItemId,
   isCurrent: () => boolean,
-  onSlow?: () => void,
+  onSlow?: () => string,
 ): Promise<DecodeAdmissionLease> {
+  endHeldNotice?.();
   const ended = new AbortController();
+  let shownUntil = 0;
+  let headerText: string | undefined;
   const noticeTimer = globalThis.setTimeout(() => {
     if (!isCurrent()) return;
-    onSlow?.();
+    shownUntil = performance.now() + PREPARING_NOTICE_MIN_MS;
+    headerText = onSlow?.();
     showToast(t('toast.hprecision_sync'), { signal: ended.signal, skipOverScreensaver: true });
   }, PREPARING_NOTICE_DELAY_MS);
   try {
-    return await decodeBlobToAudioBuffer(blob, label, fileName, queueItemId, isCurrent);
+    const decoded = await decodeBlobToAudioBuffer(blob, label, fileName, queueItemId, isCurrent);
+    const leftMs = isCurrent() ? shownUntil - performance.now() : 0;
+    if (leftMs > 0) holdPreparingNotice(leftMs, ended, headerText);
+    else ended.abort();
+    return decoded;
+  } catch (error) {
+    ended.abort();
+    throw error;
   } finally {
     globalThis.clearTimeout(noticeTimer);
-    ended.abort();
   }
 }
 
@@ -373,8 +411,11 @@ export async function loadAndBroadcastFile(
   // no new track, so the header names it only once the decode takes a while.
   const loaded = getState('files.current');
   const isResidentAgain = loaded?.queueItemId === queueItemId && loaded.blob === file;
-  const showPreparingLoader = (): void =>
-    showLoader(true, t('toast.preparing', { name: getFileDisplayName(file.name) }));
+  const showPreparingLoader = (): string => {
+    const text = t('toast.preparing', { name: getFileDisplayName(file.name) });
+    showLoader(true, text);
+    return text;
+  };
   if (!isResidentAgain) showPreparingLoader();
   stopAllMedia({ silent: true });
   if (!isCurrentOwner()) return false;
@@ -501,6 +542,7 @@ export async function loadAndBroadcastFile(
       log.debug('[Load] Decode failed for a superseded load. Skipping failure side effects.');
       return false;
     }
+    endHeldNotice?.();
 
     // Clear corrupt/stale blob so recovery doesn't re-serve it to guests
     const currentResident = getState('files.current');
@@ -1128,6 +1170,7 @@ export async function loadPreloadedTrack(
       log.debug('[Preload] Stale activation failed after supersession; ignoring', error);
       return false;
     }
+    endHeldNotice?.();
     if (!ownsTarget()) {
       finishPreloadActivation(activationOwner);
       if (isExternalOwner()) {

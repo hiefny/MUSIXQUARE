@@ -290,12 +290,12 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(line.textContent).toBe(inLanguage(en));
 
     language.dictionary = ja;
-    events.bus.emit('i18n:changed');
+    events.bus.emit('i18n:changed', 'ja');
     expect(line.textContent).toBe(inLanguage(ja));
 
     shared.hideSetupOverlay();
     language.dictionary = undefined;
-    events.bus.emit('i18n:changed');
+    events.bus.emit('i18n:changed', 'en');
     expect(line.textContent).toBe(inLanguage(ja));
   });
 

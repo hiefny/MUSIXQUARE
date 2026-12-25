@@ -208,7 +208,7 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
     'src/chat/commands.ts',
     [
       "read:appRole @ function:isPhysicalStandardHost :: return (isStandardRoom() && getState('network.appRole') === 'host' && !getState('network.hostConn'))",
-      "read:isOperator @ function:executeCommand :: if (isStandardRoomMember() && getState('network.isOperator') && getState('network.hostConn')?.open !== true)",
+      "read:isOperator @ function:executeCommand :: if (def.permission !== 'bot' && isStandardRoomMember() && getState('network.isOperator') && getState('network.hostConn')?.open !== true)",
     ],
   ],
   [

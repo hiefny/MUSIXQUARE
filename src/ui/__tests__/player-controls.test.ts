@@ -41,7 +41,7 @@ import { showToast } from '../toast.ts';
 import { __resetAccountStateForTests, applyAccountSession } from '../../account/state.ts';
 import { initSettings } from '../settings.ts';
 import { __resetModalStackForTests } from '../dom.ts';
-import { destroyCustomScrollbar, initCustomScrollbar } from '../custom-scrollbar.ts';
+import { destroyCustomScrollbarForTests, initCustomScrollbar } from '../custom-scrollbar.ts';
 import {
   configureSystemAudioCaptureActivityProbe,
   configureSystemAudioCapturedStartProbe,
@@ -753,7 +753,7 @@ describe('Android range scroll ownership', () => {
     const hostPosition = host.style.position;
     initCustomScrollbar(pane);
     releasePaneScrollbar = () => {
-      destroyCustomScrollbar(pane);
+      destroyCustomScrollbarForTests(pane);
       host.style.position = hostPosition;
     };
     const tracks = [...host.children].filter((child) => child.classList.contains('cscroll-track'));

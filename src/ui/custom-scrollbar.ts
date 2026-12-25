@@ -449,9 +449,9 @@ function runLayoutNow(state: ScrollbarState): void {
 
 function relayoutAll(): void {
   // Iterate the live registry at FIRE time, not a snapshot captured at
-  // debounce registration: destroyCustomScrollbar can run inside the
-  // 350/700ms settle window (dialog teardown) and a snapshot would touch a
-  // removed track.
+  // debounce registration: a bar added inside the 350/700ms settle window
+  // needs this re-measure too, and a snapshot would touch the track of one
+  // removed there (destroyCustomScrollbarForTests).
   for (const state of _instances.values()) {
     runLayoutNow(state);
   }
@@ -1249,7 +1249,8 @@ export function initAllCustomScrollbars(): void {
   });
 }
 
-export function destroyCustomScrollbar(container: HTMLElement): void {
+/** The app keeps every bar for the page's life; only tests take one down. */
+export function destroyCustomScrollbarForTests(container: HTMLElement): void {
   const state = _instances.get(container);
   if (!state) return;
   state.destroyed = true;
@@ -1261,7 +1262,7 @@ export function destroyCustomScrollbar(container: HTMLElement): void {
   state.scrollFrame = null;
   stopFollowingResize(state);
   if (state.isDragging) document.body.style.userSelect = '';
-  // A reused container (a reading dialog's message) must not stay held.
+  // A container that gets a bar again must not stay held.
   setScrollHeld(state, false);
   state.observer.disconnect();
   state.resizeObserver.disconnect();

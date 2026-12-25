@@ -2892,6 +2892,19 @@ describe('playlist queue identity rendering and actions', () => {
     }
   });
 
+  it('shows the rows again as soon as the room refuses their deletion', async () => {
+    joinProRoomAsMediaManager();
+    setState('playlist.items', sampleItems());
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    clickSelect(FILE_A);
+    document.querySelector<HTMLButtonElement>('[data-selection-action="delete"]')!.click();
+    expect(renderedQueueIds()).toEqual([YT_B]);
+    bus.emit('playlist:removal-refused', [FILE_A]);
+    updatePlaylistUI();
+    expect(renderedQueueIds()).toEqual([FILE_A, YT_B]);
+  });
+
   it('does not report a remote deletion settled after the room is gone', async () => {
     joinProRoomAsMediaManager();
     setState('playlist.items', sampleItems());

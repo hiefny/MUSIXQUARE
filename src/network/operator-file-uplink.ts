@@ -23,7 +23,7 @@ import {
   resolveAudioMime,
   stripRecognizedAudioFileExtension,
 } from '../media/audio-file.ts';
-import { canAppendPlaylistItems } from '../player/queue-model.ts';
+import { canAppendToPlaylistSlot, getActivePlaylistSlot } from '../player/playlist-slots.ts';
 import { getRoomContext, hasRoomCapability, verifyPeerCapability } from '../rooms/authority.ts';
 import { pumpChunksToPeers } from '../storage/chunk-pump.ts';
 import type {
@@ -77,6 +77,8 @@ interface HostUpload {
   readonly mime: string;
   readonly size: number;
   readonly total: number;
+  /** The playlist that was active when the administrator began adding. */
+  readonly targetSlot: number;
   chunks: ArrayBuffer[];
   expectedChunkIndex: number;
   receivedBytes: number;
@@ -149,6 +151,7 @@ const hostBatchCommits = new Map<
     conn: DataConnection;
     roomCode: string;
     fileCount: number;
+    targetSlot: number;
     committedCount: number;
     firstTitle: string | null;
     updatedAt: number;
@@ -420,6 +423,7 @@ function handleUploadBatchStart(
     conn,
     roomCode,
     fileCount: data.fileCount,
+    targetSlot: getActivePlaylistSlot(),
     committedCount: 0,
     firstTitle: null,
     updatedAt: Date.now(),
@@ -660,10 +664,15 @@ function handleUploadStart(
     return;
   }
 
+  // Every file of one batch goes to the playlist that was active when the
+  // administrator began adding, even when the room switches meanwhile.
+  const batch = hostBatchCommits.get(hostBatchKey(conn.peer, data.requestId));
+  const targetSlot = batch?.conn === conn ? batch.targetSlot : getActivePlaylistSlot();
+
   // Reserve one queue occurrence along with the byte reservation. Without a
   // preflight, a full queue would force the sender to transfer and assemble an
   // entire file only to reject it at commit time.
-  if (!canAppendPlaylistItems(hostUploads.size + 1)) {
+  if (!canAppendToPlaylistSlot(targetSlot, hostUploads.size + 1)) {
     rejectStart(conn, data, 'queue-full');
     return;
   }
@@ -678,6 +687,7 @@ function handleUploadStart(
     mime: resolvedMime,
     size: data.size,
     total: data.total,
+    targetSlot,
     chunks: [],
     expectedChunkIndex: 0,
     receivedBytes: 0,
@@ -796,6 +806,7 @@ function finalizeHostUpload(upload: HostUpload): void {
         commit.outcome = outcome;
       },
       conn,
+      upload.targetSlot,
     );
     if (commit.outcome !== true) {
       clearHostUpload(

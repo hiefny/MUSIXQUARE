@@ -59,7 +59,8 @@ const HEADER_FADE_IN_EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 /**
  * Remote paths (PRO server, Standard host) answer asynchronously. Keep the
  * deleted rows hidden until the canonical playlist drops them, but give a
- * rejected or lost request back to the list instead of hiding it forever.
+ * lost request back to the list instead of hiding it forever. A refusal the
+ * room did send brings its rows back at once (`refuse`).
  */
 const REMOTE_CONFIRMATION_TIMEOUT_MS = 10_000;
 
@@ -69,6 +70,8 @@ interface PlaylistRemovalControllerOptions {
   isPlaylistVisible: () => boolean;
   /** Canonical playlist, including rows hidden while a removal is confirmed. */
   getItems: () => readonly PlaylistItem[];
+  /** Which of the room's playlists `getItems` is, where it has several. */
+  getPlaylistSlot?: () => number;
   onDelete: (queueItemIds: QueueItemId[]) => void;
   /**
    * The canonical playlist no longer holds any row of a deletion this
@@ -106,6 +109,8 @@ export interface PlaylistRemovalController {
   isHidden(queueItemId: QueueItemId): boolean;
   toggle(queueItemId: QueueItemId): void;
   afterRender(): void;
+  /** The room turned down the deletion of exactly these tracks. */
+  refuse(queueItemIds: readonly QueueItemId[]): void;
   cancel(options?: { restoreFocus?: boolean }): void;
   notifyPlaylistHidden(focusTarget?: HTMLElement | null): void;
   destroy(): void;
@@ -207,9 +212,10 @@ function queueItemIdFromButton(button: Element | null): QueueItemId | null {
  * the mode ends, the bar slides down and fades out as one unit.
  *
  * Remote paths keep the deleted rows hidden until the authoritative playlist
- * drops them (at most REMOTE_CONFIRMATION_TIMEOUT_MS; rows of a rejected or
- * lost request come back). `onDeleted` reports a deletion once none of its
- * rows remain, so a refused request never reads as done.
+ * drops them (at most REMOTE_CONFIRMATION_TIMEOUT_MS; rows of a lost request
+ * come back then, those of a refused one at once). `onDeleted` reports a
+ * deletion once none of its rows remain, so a refused request never reads as
+ * done.
  */
 export function createPlaylistRemovalController(
   options: PlaylistRemovalControllerOptions,
@@ -285,6 +291,9 @@ export function createPlaylistRemovalController(
     queueItemIds: ReadonlySet<QueueItemId>;
     /** Remote removals hide their rows until the room confirms them. */
     hidden: boolean;
+    /** The playlist the rows were in; another one says nothing about them. */
+    slot: number;
+    refused: boolean;
     timer: number;
   }
   const sentDeletions: SentDeletion[] = [];
@@ -709,7 +718,13 @@ export function createPlaylistRemovalController(
     // Leaving the room or losing edit authority also empties the list, so
     // only a deletion settled while this device can still edit is reported.
     const canConfirm = options.canRemove();
+    const slot = options.getPlaylistSlot?.() ?? 0;
     for (const deletion of [...sentDeletions]) {
+      // A playlist switch replaces every row, deleted or not.
+      if (deletion.slot !== slot) {
+        retireDeletion(deletion);
+        continue;
+      }
       if ([...deletion.queueItemIds].some((queueItemId) => liveIds.has(queueItemId))) continue;
       retireDeletion(deletion);
       if (canConfirm) options.onDeleted?.(deletion.queueItemIds.size);
@@ -721,6 +736,18 @@ export function createPlaylistRemovalController(
     retireDeletion(deletion);
     // The room never confirmed it: show the rows that are still there.
     if (deletion.hidden && !destroyed) options.onHiddenChange?.();
+  }
+
+  function refuse(queueItemIds: readonly QueueItemId[]): void {
+    const refusedIds = new Set(queueItemIds);
+    const deletion = sentDeletions.find(
+      (sent) =>
+        sent.queueItemIds.size === refusedIds.size &&
+        [...refusedIds].every((queueItemId) => sent.queueItemIds.has(queueItemId)),
+    );
+    if (!deletion) return;
+    deletion.refused = true;
+    expireDeletion(deletion);
   }
 
   function syncDom(): void {
@@ -895,6 +922,8 @@ export function createPlaylistRemovalController(
     const deletion: SentDeletion = {
       queueItemIds: new Set(orderedQueueItemIds),
       hidden: !options.isRemovalLocal?.(),
+      slot: options.getPlaylistSlot?.() ?? 0,
+      refused: false,
       timer: 0,
     };
     deletion.timer = window.setTimeout(
@@ -910,14 +939,20 @@ export function createPlaylistRemovalController(
     if (!destroyed) syncDom();
     // What follows the deletion (survivors closing up, an emptied list's
     // hint) waits until the leaving rows have faded.
-    const exitDelay = !destroyed && exitRows !== null ? slideOutRows(exitRows) : 0;
+    // A deletion refused on the spot leaves its rows where they are.
+    const exitDelay =
+      !destroyed && exitRows !== null && !deletion.refused ? slideOutRows(exitRows) : 0;
     glideRows(rowsBefore, exitDelay);
     if (barTopBefore !== null) {
       // Not under the leaving rows: the room closes as the survivors move in.
       closeRoomAfterFade = true;
       animateBarExit(barTopBefore);
     }
-    if (focusWasOnBar) releaseControlFocus(survivorQueueItemId);
+    if (focusWasOnBar) {
+      releaseControlFocus(
+        deletion.refused ? (orderedQueueItemIds[0] ?? null) : survivorQueueItemId,
+      );
+    }
   }
 
   // Survivors glide to their new rows when tracks are hidden or restored.
@@ -1134,7 +1169,8 @@ export function createPlaylistRemovalController(
 
   // Deletion mode belongs to the track list. Any tap or click elsewhere
   // (another tab, the player, empty space under the list) ends it, while the
-  // mode's own header button and pills keep it.
+  // mode's own header button and pills keep it. So does the move dialog its
+  // Move pill opens, which ends the mode itself once the tracks are sent.
   document.addEventListener(
     'click',
     (event) => {
@@ -1142,7 +1178,12 @@ export function createPlaylistRemovalController(
       const target = event.target;
       if (!(target instanceof Node) || !target.isConnected) return;
       if (list.contains(target) || bar.contains(target) || toggleButton?.contains(target)) return;
-      if (target instanceof Element && target.closest('.cscroll-track')) return;
+      if (
+        target instanceof Element &&
+        target.closest('.cscroll-track, #playlist-transfer-overlay')
+      ) {
+        return;
+      }
       cancel();
     },
     { capture: true, signal: abortController.signal },
@@ -1280,6 +1321,7 @@ export function createPlaylistRemovalController(
       continueRoomScroll();
       morph?.afterRender();
     },
+    refuse,
     cancel,
     notifyPlaylistHidden,
     destroy: () => {

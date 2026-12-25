@@ -1561,12 +1561,16 @@ interface BaseEventMap {
 
   // ── Playlist ────────────────────────────────────────────────────
   'playlist:remove-tracks': [queueItemIds: QueueItemId[]];
+  /** The room certainly did not apply this deletion; its rows are still there. */
+  'playlist:removal-refused': [queueItemIds: readonly QueueItemId[]];
   'playlist:reorder-track': [
     queueItemId: QueueItemId,
     beforeQueueItemId: QueueItemId | null,
     baseRevision: PlaylistRevision,
   ];
   'playlist:items-added': [queueItemIds: QueueItemId[]];
+  /** Standard host: a track went to a playlist that is not the active one. */
+  'playlist:inactive-items-added': [];
   /** Re-render the current authoritative queue after a local request send fails. */
   'playlist:refresh-requested': [];
   /** Fully verified upstream File; the host remains the sole queue writer. */
@@ -1574,6 +1578,8 @@ interface BaseEventMap {
     file: File,
     acknowledge: (outcome: true | false | 'queue-full') => void,
     sourceConnection?: DataConnection,
+    /** The playlist that was active when the upload began. */
+    targetSlot?: number,
   ];
   'standard-room:operator-file-uplink-progress': [progress: StandardOperatorFileUplinkProgress];
   'standard-room:operator-files-added': [

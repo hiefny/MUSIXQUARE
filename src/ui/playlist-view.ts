@@ -1200,6 +1200,7 @@ function loadRemovalController(list: HTMLElement): void {
         canRemove: canRemoveRows,
         isPlaylistVisible: playlistIsVisible,
         getItems: () => getState('playlist.items'),
+        getPlaylistSlot: () => getState('playlist.slots')?.activeSlot ?? 0,
         onDelete: (queueItemIds) => bus.emit('playlist:remove-tracks', queueItemIds),
         // Only the deleting device hears this; nothing is broadcast.
         onDeleted: (count) => bus.emit('ui:show-toast', t('toast.deleted_tracks', { count })),
@@ -1429,6 +1430,9 @@ export function initPlaylistView(): void {
   _busScope.on('state:youtube.currentSubIndex', schedulePlaylistUpdate);
   _busScope.on('state:youtube.subItemsMap', updateSubPlaylistUI);
   _busScope.on('playlist:refresh-requested', schedulePlaylistUpdate);
+  _busScope.on('playlist:removal-refused', (queueItemIds) =>
+    _removalController?.refuse(queueItemIds),
+  );
   _busScope.on('state:network.hostConn', () => {
     cancelQueueInteractions();
     schedulePlaylistUpdate();

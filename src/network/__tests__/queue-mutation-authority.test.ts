@@ -132,6 +132,39 @@ describe('standard queue mutation result fence', () => {
     unsubscribe();
   });
 
+  it('tells the sender of a refusal, but not of a request that got no answer', async () => {
+    const conn = connection('host');
+    configureGuest(conn);
+    const onRejected = vi.fn();
+    const onApplied = vi.fn();
+    expect(sendStandardQueueMutationRequest(addYoutubeRequest(), { onApplied, onRejected })).toBe(
+      true,
+    );
+    vi.advanceTimersByTime(standardQueueMutationTimingForTests.acceptTimeoutMs);
+    expect(onRejected).not.toHaveBeenCalled();
+
+    const requestId = '88888888-8888-4888-8888-888888888888';
+    sendStandardQueueMutationRequest(
+      { ...addYoutubeRequest(), requestId },
+      { onApplied, onRejected },
+    );
+    for (const phase of ['accepted', 'settled'] as const) {
+      await handleData(
+        {
+          type: MSG.OPERATOR_QUEUE_MUTATION_RESULT,
+          requestId,
+          phase,
+          outcome: phase === 'settled' ? 'rejected' : null,
+          revision: 0,
+          code: phase === 'settled' ? 'conflict' : null,
+        },
+        conn,
+      );
+    }
+    expect(onRejected).toHaveBeenCalledOnce();
+    expect(onApplied).not.toHaveBeenCalled();
+  });
+
   it('keeps the short settlement bound for a remove that never settles', async () => {
     const conn = connection('host');
     configureGuest(conn);

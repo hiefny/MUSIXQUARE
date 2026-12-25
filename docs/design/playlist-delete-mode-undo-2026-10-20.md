@@ -35,7 +35,7 @@ badge, cancel) and deleted at once.
   tablet and desktop, and scrolling to the end returns it under the last
   track without covering it.
 - **Exits.** A tap or click anywhere outside the track list, the header toggle
-  and the pills (the custom scrollbar excepted), any `ui:tab-changed` away
+  and the pills (the custom scrollbar and the move dialog excepted), any `ui:tab-changed` away
   from the playlist on phones and on the desktop grid, Escape, Cancel,
   Deselect all, Delete, and the existing room, authority, session and
   system-audio exits. Whenever the mode ends with the playlist on screen, the
@@ -64,7 +64,10 @@ badge, cancel) and deleted at once.
   this device lost `queue.mutate` (for example leaving the room, which also
   empties the list) is not reported.
 - Remote paths keep the deleted rows hidden until the snapshot drops them, at
-  most 10 s; then rows of a rejected or lost request show again. Hidden rows
+  most 10 s; then rows of a lost request show again. Rows of a request the room
+  refused show again as soon as the refusal is known, and a refusal on the
+  Standard host itself plays no exit. A playlist switch settles a waiting
+  deletion without a toast, because the new list says nothing about it. Hidden rows
   are left out of the rendered list, so reorder, follow and the current-row
   locator never target them, and survivors are renumbered.
 

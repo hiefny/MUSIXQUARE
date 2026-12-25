@@ -388,6 +388,53 @@ describe('playlist removal controller', () => {
     }
   });
 
+  it('gives the rows of a refused deletion back at once', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { onDeleted, onHiddenChange, confirm } = deleteFirstRow();
+      onHiddenChange.mockClear();
+      controller!.refuse([B]);
+      expect(controller!.isHidden(A)).toBe(true);
+      controller!.refuse([A]);
+      expect(controller!.isHidden(A)).toBe(false);
+      expect(onHiddenChange).toHaveBeenCalledOnce();
+      // Someone else removing the track later is not this deletion.
+      confirm([A]);
+      expect(onDeleted).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not take a playlist switch for the end of a deletion', () => {
+    let slot = 0;
+    const { onDeleted, confirm } = deleteFirstRow({ getPlaylistSlot: () => slot });
+    slot = 1;
+    confirm([A, B]);
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(controller!.isHidden(A)).toBe(false);
+  });
+
+  it('keeps the selection while the move dialog is pressed', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="playlist-transfer-overlay"><button>Copy</button></div>',
+    );
+    const items = [item(A, 'Alpha'), item(B, 'Beta')];
+    controller = createPlaylistRemovalController({
+      list: document.getElementById('playlist-ui')!,
+      canRemove: () => true,
+      isPlaylistVisible: () => true,
+      getItems: () => items,
+      onDelete: vi.fn(),
+    });
+    controller.toggle(A);
+    document.querySelector<HTMLElement>('#playlist-transfer-overlay button')!.click();
+    expect(controller.isActive).toBe(true);
+    document.getElementById('nav-play')!.click();
+    expect(controller.isActive).toBe(false);
+  });
+
   it('does not report a deletion settled after edit authority is gone', () => {
     let allowed = true;
     const { onDeleted, confirm } = deleteFirstRow({ canRemove: () => allowed });
@@ -564,6 +611,21 @@ describe('playlist removal controller', () => {
         expect(runCalls.map(([, timing]) => timing.duration)).toEqual([260, 200]);
 
         vi.advanceTimersByTime(260);
+        expect(document.querySelector('.playlist-exit-layer')).toBeNull();
+      } finally {
+        rects.mockRestore();
+      }
+    });
+
+    it('leaves the rows of a deletion refused on the spot where they are', () => {
+      const rects = vi
+        .spyOn(Element.prototype, 'getClientRects')
+        .mockReturnValue([{}] as unknown as DOMRectList);
+      try {
+        deleteFirstRow({
+          isRemovalLocal: () => true,
+          onDelete: (queueItemIds) => controller!.refuse(queueItemIds),
+        });
         expect(document.querySelector('.playlist-exit-layer')).toBeNull();
       } finally {
         rects.mockRestore();

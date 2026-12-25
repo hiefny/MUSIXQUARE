@@ -589,6 +589,7 @@ const cs: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Hostitel ukončil připojení',
   'toast.host_background_blocked':
     'Zařízení hostitele je na pozadí\nOvládání se obnoví, až hostitel aplikaci znovu otevře',
+  'toast.host_demo_blocked': 'Hostitel má spuštěnou ukázku\nZkuste to znovu, až skončí',
   'toast.host_unresponsive_chat': 'Zprávu se nepodařilo odeslat\nZařízení hostitele neodpovídá',
   'toast.host_unresponsive_blocked':
     'Požadavek se nepodařilo odeslat\nZařízení hostitele neodpovídá',

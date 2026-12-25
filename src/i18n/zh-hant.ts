@@ -516,6 +516,7 @@ const zhHant: Record<I18nKey, string> = {
   'toast.file_read_error': '檔案讀取錯誤：{{name}}',
   'toast.host_ended_connection': '房主已結束連線',
   'toast.host_background_blocked': '房主裝置已進入背景\n房主重新開啟應用程式後即可恢復操作',
+  'toast.host_demo_blocked': '房主正在進行體驗\n請在體驗結束後再試一次',
   'toast.host_unresponsive_chat': '無法傳送訊息\n房主裝置沒有回應',
   'toast.host_unresponsive_blocked': '無法送出請求\n房主裝置沒有回應',
   'toast.announcement_available': '有新的公告\n請查看聊天視窗',

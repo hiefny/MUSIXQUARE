@@ -591,6 +591,7 @@ const ru: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хост разорвал соединение',
   'toast.host_background_blocked':
     'Устройство хоста в фоновом режиме\nУправление заработает, когда хост вернётся в приложение',
+  'toast.host_demo_blocked': 'Хост сейчас проводит тур\nПовторите попытку, когда он закончится',
   'toast.host_unresponsive_chat': 'Не удалось отправить сообщение\nУстройство хоста не отвечает',
   'toast.host_unresponsive_blocked': 'Не удалось отправить запрос\nУстройство хоста не отвечает',
   'toast.announcement_available': 'Есть новое объявление\nПроверьте чат',

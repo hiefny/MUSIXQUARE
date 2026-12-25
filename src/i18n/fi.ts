@@ -584,6 +584,8 @@ const fi: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Isäntä päätti yhteyden',
   'toast.host_background_blocked':
     'Isäntälaite on taustalla\nVoit hallita toistoa, kun isäntä palaa sovellukseen',
+  'toast.host_demo_blocked':
+    'Isäntä näyttää parhaillaan esittelyä\nYritä uudelleen, kun se päättyy',
   'toast.host_unresponsive_chat': 'Viestiä ei voitu lähettää\nIsäntälaite ei vastaa',
   'toast.host_unresponsive_blocked': 'Pyyntöä ei voitu lähettää\nIsäntälaite ei vastaa',
   'toast.announcement_available': 'Uusi ilmoitus\nTarkista chat-paneeli',

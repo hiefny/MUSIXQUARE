@@ -577,6 +577,7 @@ const ur: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'میزبان نے کنکشن ختم کر دیا',
   'toast.host_background_blocked':
     'میزبان کا آلہ پس منظر میں ہے\nمیزبان ایپ دوبارہ کھولے تو آپ کنٹرول کر سکیں گے',
+  'toast.host_demo_blocked': 'میزبان ابھی ڈیمو چلا رہا ہے\nڈیمو ختم ہونے کے بعد دوبارہ کوشش کریں',
   'toast.host_unresponsive_chat': 'پیغام نہیں بھیجا جا سکا\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.host_unresponsive_blocked': 'درخواست نہیں بھیجی جا سکی\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.announcement_available': 'نئی اطلاع موجود ہے\nچیٹ پینل دیکھیں',

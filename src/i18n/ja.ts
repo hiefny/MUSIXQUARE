@@ -547,6 +547,7 @@ const ja: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'ホストが接続を終了しました',
   'toast.host_background_blocked':
     'ホストデバイスがバックグラウンドにあります\nホストがアプリを開き直すと再び操作できます',
+  'toast.host_demo_blocked': 'ホストがデモを実行中です\n終了後にもう一度お試しください',
   'toast.host_unresponsive_chat':
     'メッセージを送信できませんでした\nホストデバイスが応答していません',
   'toast.host_unresponsive_blocked':

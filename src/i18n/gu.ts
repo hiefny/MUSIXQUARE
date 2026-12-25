@@ -566,6 +566,7 @@ const gu: Record<I18nKey, string> = {
   'toast.file_read_error': 'ફાઇલ વાંચવામાં ભૂલ: {{name}}',
   'toast.host_ended_connection': 'હોસ્ટે જોડાણ બંધ કર્યું છે',
   'toast.host_background_blocked': 'હોસ્ટ ડિવાઇસ પૃષ્ઠભૂમિમાં છે\nહોસ્ટ ઍપ ફરી ખોલશે ત્યારે નિયંત્રણ કરી શકાશે',
+  'toast.host_demo_blocked': 'હોસ્ટ હાલ ડેમો ચલાવી રહ્યા છે\nતે પૂરો થાય પછી ફરી પ્રયાસ કરો',
   'toast.host_unresponsive_chat': 'સંદેશ મોકલી શકાયો નથી\nહોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી',
   'toast.host_unresponsive_blocked': 'વિનંતી મોકલી શકાઈ નથી\nહોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી',
   'toast.announcement_available': 'નવી સૂચના છે\nચૅટ પૅનલ તપાસો',

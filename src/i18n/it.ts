@@ -597,6 +597,7 @@ const it: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'L’host ha chiuso la connessione',
   'toast.host_background_blocked':
     'Il dispositivo dell’host è in background\nRiprova quando l’host avrà riaperto l’app',
+  'toast.host_demo_blocked': 'L’host sta mostrando il tour\nRiprova quando è finito',
   'toast.host_unresponsive_chat':
     'Impossibile inviare il messaggio\nIl dispositivo dell’host non risponde',
   'toast.host_unresponsive_blocked':

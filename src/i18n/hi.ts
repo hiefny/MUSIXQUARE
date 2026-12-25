@@ -572,6 +572,7 @@ const hi: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'होस्ट ने कनेक्शन समाप्त कर दिया है',
   'toast.host_background_blocked':
     'होस्ट डिवाइस बैकग्राउंड में है\nहोस्ट के ऐप फिर से खोलने पर कंट्रोल काम करने लगेंगे',
+  'toast.host_demo_blocked': 'होस्ट अभी डेमो चला रहा है\nडेमो खत्म होने के बाद फिर कोशिश करें',
   'toast.host_unresponsive_chat': 'संदेश नहीं भेजा जा सका\nहोस्ट डिवाइस जवाब नहीं दे रहा है',
   'toast.host_unresponsive_blocked': 'अनुरोध नहीं भेजा जा सका\nहोस्ट डिवाइस जवाब नहीं दे रहा है',
   'toast.announcement_available': 'नई सूचना आई है\nचैट पैनल देखें',

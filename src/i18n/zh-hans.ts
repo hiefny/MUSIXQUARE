@@ -517,6 +517,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.file_read_error': '文件读取错误：{{name}}',
   'toast.host_ended_connection': '房主已结束连接',
   'toast.host_background_blocked': '房主设备已进入后台\n房主重新打开应用后即可恢复操作',
+  'toast.host_demo_blocked': '房主正在进行体验\n请在体验结束后重试',
   'toast.host_unresponsive_chat': '无法发送消息\n房主设备无响应',
   'toast.host_unresponsive_blocked': '无法发送请求\n房主设备无响应',
   'toast.announcement_available': '有新的公告\n请查看聊天窗口',

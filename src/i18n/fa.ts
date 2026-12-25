@@ -576,6 +576,7 @@ const fa: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'میزبان اتصال را پایان داد',
   'toast.host_background_blocked':
     'دستگاه میزبان در پس‌زمینه است\nوقتی میزبان به برنامه برگردد، کنترل‌ها فعال می‌شوند',
+  'toast.host_demo_blocked': 'میزبان در حال اجرای دمو است\nپس از پایان آن دوباره تلاش کنید',
   'toast.host_unresponsive_chat': 'پیام ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
   'toast.host_unresponsive_blocked': 'درخواست ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
   'toast.announcement_available': 'اعلان تازه‌ای دارید\nپنل گفت‌وگو را ببینید',

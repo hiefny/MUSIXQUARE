@@ -571,6 +571,7 @@ const ml: Record<I18nKey, string> = {
   'toast.file_read_error': 'ഫയൽ വായിക്കുന്നതിൽ പിശക്: {{name}}',
   'toast.host_ended_connection': 'ഹോസ്റ്റ് ബന്ധം അവസാനിപ്പിച്ചു',
   'toast.host_background_blocked': 'ഹോസ്റ്റ് ഡിവൈസ് പശ്ചാത്തലത്തിലാണ്\nഹോസ്റ്റ് ആപ്പ് വീണ്ടും തുറന്നാൽ നിയന്ത്രിക്കാം',
+  'toast.host_demo_blocked': 'ഹോസ്റ്റ് ഇപ്പോൾ ഡെമോ നടത്തുകയാണ്\nഅത് കഴിഞ്ഞ ശേഷം വീണ്ടും ശ്രമിക്കുക',
   'toast.host_unresponsive_chat': 'സന്ദേശം അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
   'toast.host_unresponsive_blocked': 'അഭ്യർത്ഥന അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
   'toast.announcement_available': 'പുതിയ അറിയിപ്പ്\nചാറ്റ് പാനൽ പരിശോധിക്കുക',

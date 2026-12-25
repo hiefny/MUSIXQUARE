@@ -552,6 +552,7 @@ const id: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Host telah mengakhiri koneksi',
   'toast.host_background_blocked':
     'Perangkat host sedang berada di latar belakang\nKontrol aktif lagi saat host membuka ulang aplikasi',
+  'toast.host_demo_blocked': 'Host sedang menjalankan tur\nSilakan coba lagi setelah tur selesai',
   'toast.host_unresponsive_chat': 'Tidak dapat mengirim pesan\nPerangkat host tidak merespons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat mengirim permintaan\nPerangkat host tidak merespons',

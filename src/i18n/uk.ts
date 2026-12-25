@@ -588,6 +588,7 @@ const uk: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хост завершив підключення',
   'toast.host_background_blocked':
     'Пристрій хоста у фоновому режимі\nКерування запрацює, коли хост повернеться до застосунку',
+  'toast.host_demo_blocked': 'Хост зараз показує демо\nСпробуйте ще раз, коли воно закінчиться',
   'toast.host_unresponsive_chat': 'Не вдалося надіслати повідомлення\nПристрій хоста не відповідає',
   'toast.host_unresponsive_blocked': 'Не вдалося надіслати запит\nПристрій хоста не відповідає',
   'toast.announcement_available': 'Нове оголошення\nПерегляньте панель чату',

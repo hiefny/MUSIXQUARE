@@ -568,6 +568,7 @@ const ar: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'أنهى المضيف الاتصال',
   'toast.host_background_blocked':
     'جهاز المضيف في الخلفية\nيمكنك التحكم مجددًا عندما يعيد المضيف فتح التطبيق',
+  'toast.host_demo_blocked': 'المضيف يعرض الجولة الآن\nيرجى المحاولة مرة أخرى بعد انتهائها',
   'toast.host_unresponsive_chat': 'تعذّر إرسال الرسالة\nجهاز المضيف لا يستجيب',
   'toast.host_unresponsive_blocked': 'تعذّر إرسال الطلب\nجهاز المضيف لا يستجيب',
   'toast.announcement_available': 'هناك إشعار جديد\nراجعه في لوحة الدردشة',

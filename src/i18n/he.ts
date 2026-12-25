@@ -570,6 +570,7 @@ const he: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'המארח סיים את החיבור',
   'toast.host_background_blocked':
     'מכשיר המארח נמצא ברקע\nהשליטה תחזור כשהמארח יפתח שוב את האפליקציה',
+  'toast.host_demo_blocked': 'המארח מציג עכשיו את ההדגמה\nכדאי לנסות שוב אחרי שהיא תסתיים',
   'toast.host_unresponsive_chat': 'שליחת ההודעה נכשלה\nמכשיר המארח אינו מגיב',
   'toast.host_unresponsive_blocked': 'שליחת הבקשה נכשלה\nמכשיר המארח אינו מגיב',
   'toast.announcement_available': 'יש הכרזה חדשה\nאפשר לצפות בה בחלונית הצ׳אט',

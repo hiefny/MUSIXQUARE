@@ -577,6 +577,11 @@ describe('standard queue mutation feedback', () => {
     expect(document.getElementById('toast-msg')!.innerText).toBe(
       'Media management permission required',
     );
+
+    bus.emit('standard-room:queue-mutation-failed', 'rejected', 'demo-active');
+    expect(document.getElementById('toast-msg')!.innerText).toBe(
+      'The host is running the tour\nPlease try again after it ends',
+    );
   });
 });
 

@@ -598,6 +598,7 @@ const el: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Ο οικοδεσπότης τερμάτισε τη σύνδεση',
   'toast.host_background_blocked':
     'Η συσκευή του οικοδεσπότη είναι στο παρασκήνιο\nΘα έχετε ξανά έλεγχο μόλις ο οικοδεσπότης ανοίξει την εφαρμογή',
+  'toast.host_demo_blocked': 'Ο οικοδεσπότης εκτελεί την περιήγηση\nΔοκιμάστε ξανά όταν τελειώσει',
   'toast.host_unresponsive_chat':
     'Δεν ήταν δυνατή η αποστολή του μηνύματος\nΗ συσκευή του οικοδεσπότη δεν αποκρίνεται',
   'toast.host_unresponsive_blocked':

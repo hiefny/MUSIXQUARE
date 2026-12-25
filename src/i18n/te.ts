@@ -565,6 +565,7 @@ const te: Record<I18nKey, string> = {
   'toast.file_read_error': 'ఫైల్ రీడ్ లోపం: {{name}}',
   'toast.host_ended_connection': 'హోస్ట్ కనెక్షన్‌ను ముగించారు',
   'toast.host_background_blocked': 'హోస్ట్ పరికరం బ్యాక్‌గ్రౌండ్‌లో ఉంది\nహోస్ట్ యాప్‌ను మళ్లీ తెరిచాక నియంత్రించవచ్చు',
+  'toast.host_demo_blocked': 'హోస్ట్ ప్రస్తుతం డెమో నడుపుతున్నారు\nఅది ముగిశాక మళ్లీ ప్రయత్నించండి',
   'toast.host_unresponsive_chat': 'సందేశాన్ని పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
   'toast.host_unresponsive_blocked': 'అభ్యర్థనను పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
   'toast.announcement_available': 'కొత్త నోటీస్\nచాట్ ప్యానెల్‌ను చూడండి',

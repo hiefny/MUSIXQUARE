@@ -1932,9 +1932,10 @@ RO-58 owner-in-place
   are mutually exclusive and other modules branch on `demo.active`;
   `armStandardHostCanonicalTimeline` declines demo output (`demo.active` with no resident file;
   demo tracks publish none) since train 4B (P4-D9), so demo playback never arms the queue anchor
-  or its canonical timeline. A queue file started while the demo flag is still set (an operator
-  guest's track request reaches `playTrack` without a demo check) owns a resident and keeps the
-  queue anchor and its PLAY, as before.
+  or its canonical timeline. A queue file started while the demo flag is still set (a track added
+  to an empty playlist while the demo loads; an operator guest's track request is refused before
+  dispatch, `refuseDuringHostDemo`) owns a resident and keeps the queue anchor and its PLAY, as
+  before.
   The queue anchor validates its output identity; the demo anchor only checks that it lies in the
   future, and only demo code clears it.
 - **Target single owner:** `transport.ts`: one pending shared-start anchor for both kinds,

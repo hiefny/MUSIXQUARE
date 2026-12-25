@@ -545,6 +545,7 @@ const vi: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Chủ phòng đã kết thúc kết nối',
   'toast.host_background_blocked':
     'Thiết bị của chủ phòng đã chuyển sang nền\nCó thể điều khiển khi chủ phòng mở lại ứng dụng',
+  'toast.host_demo_blocked': 'Chủ phòng đang chạy bản demo\nVui lòng thử lại sau khi kết thúc',
   'toast.host_unresponsive_chat': 'Không thể gửi tin nhắn\nThiết bị của chủ phòng không phản hồi',
   'toast.host_unresponsive_blocked': 'Không thể gửi yêu cầu\nThiết bị của chủ phòng không phản hồi',
   'toast.announcement_available': 'Có thông báo mới\nHãy kiểm tra khung trò chuyện',

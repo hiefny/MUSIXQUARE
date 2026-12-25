@@ -600,6 +600,7 @@ const nl: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'De host heeft de verbinding beëindigd',
   'toast.host_background_blocked':
     'Het hostapparaat staat op de achtergrond\nDe bediening werkt weer zodra de host de app opent',
+  'toast.host_demo_blocked': 'De host geeft nu de demo\nProbeer het opnieuw als die is afgelopen',
   'toast.host_unresponsive_chat':
     'Bericht kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_unresponsive_blocked':

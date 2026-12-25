@@ -558,6 +558,7 @@ const th: Record<I18nKey, string> = {
   'toast.file_read_error': 'ข้อผิดพลาดอ่านไฟล์: {{name}}',
   'toast.host_ended_connection': 'เจ้าของห้องสิ้นสุดการเชื่อมต่อแล้ว',
   'toast.host_background_blocked': 'อุปกรณ์ของเจ้าของห้องไปอยู่เบื้องหลัง\nควบคุมได้เมื่อเจ้าของห้องเปิดแอปอีกครั้ง',
+  'toast.host_demo_blocked': 'เจ้าของห้องกำลังเปิดทัวร์แนะนำ\nลองอีกครั้งหลังทัวร์จบ',
   'toast.host_unresponsive_chat': 'ส่งข้อความไม่ได้\nอุปกรณ์ของเจ้าของห้องไม่ตอบสนอง',
   'toast.host_unresponsive_blocked': 'ส่งคำขอไม่ได้\nอุปกรณ์ของเจ้าของห้องไม่ตอบสนอง',
   'toast.announcement_available': 'มีประกาศใหม่\nตรวจสอบแชต',

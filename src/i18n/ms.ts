@@ -593,6 +593,7 @@ const ms: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Hos telah menamatkan sambungan',
   'toast.host_background_blocked':
     'Peranti hos berada di latar belakang\nKawalan berfungsi apabila hos membuka semula aplikasi',
+  'toast.host_demo_blocked': 'Hos sedang menjalankan demo\nSila cuba lagi selepas demo tamat',
   'toast.host_unresponsive_chat':
     'Tidak dapat menghantar mesej\nPeranti hos tidak memberikan respons',
   'toast.host_unresponsive_blocked':

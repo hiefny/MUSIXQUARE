@@ -572,6 +572,7 @@ const ko = {
   'toast.host_ended_connection': '방장이 연결을 종료했어요',
   'toast.host_background_blocked':
     '방장 기기가 백그라운드에 있어요\n방장이 앱을 다시 열면 조작할 수 있어요',
+  'toast.host_demo_blocked': '방장이 앱 체험을 진행하고 있어요\n체험이 끝난 뒤 다시 시도해주세요',
   'toast.host_unresponsive_chat': '메시지를 보낼 수 없었어요\n방장 기기가 응답하지 않아요',
   'toast.host_unresponsive_blocked': '요청을 보낼 수 없었어요\n방장 기기가 응답하지 않아요',
   'toast.announcement_available': '새로운 공지가 있어요\n채팅창을 확인해주세요',

@@ -592,6 +592,7 @@ const bg: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хостът прекрати връзката',
   'toast.host_background_blocked':
     'Устройството на хоста е във фонов режим\nЩе можеш да управляваш, щом хостът отвори приложението',
+  'toast.host_demo_blocked': 'Хостът показва демото\nОпитай отново, след като приключи',
   'toast.host_unresponsive_chat': 'Съобщението не бе изпратено\nУстройството на хоста не отговаря',
   'toast.host_unresponsive_blocked': 'Заявката не бе изпратена\nУстройството на хоста не отговаря',
   'toast.announcement_available': 'Ново известие\nПровери панела за чат',

@@ -601,6 +601,7 @@ const fil: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Tinapos ng host ang koneksyon',
   'toast.host_background_blocked':
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',
+  'toast.host_demo_blocked': 'Pinapatakbo ng host ang demo\nPakisubukan muli kapag tapos na ito',
   'toast.host_unresponsive_chat': 'Hindi maipadala ang mensahe\nHindi tumutugon ang host device',
   'toast.host_unresponsive_blocked': 'Hindi maipadala ang hiling\nHindi tumutugon ang host device',
   'toast.announcement_available': 'May bagong abiso\nTingnan ang chat panel',

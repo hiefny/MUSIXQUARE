@@ -566,6 +566,7 @@ const pa: Record<I18nKey, string> = {
   'toast.file_read_error': 'ਫ਼ਾਈਲ ਪੜ੍ਹਨ ਵਿੱਚ ਗੜਬੜ: {{name}}',
   'toast.host_ended_connection': 'ਹੋਸਟ ਨੇ ਕਨੈਕਸ਼ਨ ਖ਼ਤਮ ਕਰ ਦਿੱਤਾ ਹੈ',
   'toast.host_background_blocked': 'ਹੋਸਟ ਡਿਵਾਈਸ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਹੈ\nਹੋਸਟ ਐਪ ਦੁਬਾਰਾ ਖੋਲ੍ਹੇ ਤਾਂ ਕੰਟਰੋਲ ਫਿਰ ਕੰਮ ਕਰਨਗੇ',
+  'toast.host_demo_blocked': 'ਹੋਸਟ ਹੁਣ ਡੈਮੋ ਚਲਾ ਰਿਹਾ ਹੈ\nਡੈਮੋ ਖਤਮ ਹੋਣ ਤੋਂ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'toast.host_unresponsive_chat': 'ਸੁਨੇਹਾ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ\nਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ',
   'toast.host_unresponsive_blocked': 'ਬੇਨਤੀ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ\nਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ',
   'toast.announcement_available': 'ਨਵੀਂ ਸੂਚਨਾ ਹੈ\nਚੈਟ ਪੈਨਲ ਵੇਖੋ',

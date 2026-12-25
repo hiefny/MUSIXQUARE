@@ -578,6 +578,7 @@ const tr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Oda sahibi bağlantıyı kapattı',
   'toast.host_background_blocked':
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',
+  'toast.host_demo_blocked': 'Oda sahibi turu yürütüyor\nTur bitince lütfen tekrar dene',
   'toast.host_unresponsive_chat': 'Mesaj gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.host_unresponsive_blocked': 'İstek gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.announcement_available': 'Yeni bir duyuru var\nSohbet panelini kontrol et',

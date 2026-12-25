@@ -2085,6 +2085,20 @@ export function transferTracks(
   return true;
 }
 
+/**
+ * During the demo an administrator may not change which room track or playlist
+ * is chosen. Removing the chosen track plays the next one, and an emptied
+ * playlist stops all media, so both would end the demo's sound on every device.
+ */
+function removalChangesSelection(queueItemIds: readonly QueueItemId[]): boolean {
+  const removed = new Set(queueItemIds);
+  const currentQueueItemId = getCurrentQueueItemId();
+  return (
+    (currentQueueItemId !== null && removed.has(currentQueueItemId)) ||
+    (getState('playlist.items') || []).every((item) => removed.has(item.queueItemId))
+  );
+}
+
 function handleRequestPlaylistSwitch(
   data: { requestId: string; baseRevision: number; slot: number },
   conn: DataConnection,
@@ -2097,12 +2111,17 @@ function handleRequestPlaylistSwitch(
   });
   if (outcome !== 'accepted') return;
   // Switching to the playlist that is already active is already done.
-  const applied = data.slot === getActivePlaylistSlot() || switchActivePlaylistAsHost(data.slot);
+  const refusedByDemo = getState('demo.active') && data.slot !== getActivePlaylistSlot();
+  const applied =
+    !refusedByDemo &&
+    (data.slot === getActivePlaylistSlot() || switchActivePlaylistAsHost(data.slot));
   if (!applied) sendPlaylistSlots(conn);
   settleStandardQueueMutationRequest(
     conn,
     data.requestId,
-    applied ? { outcome: 'applied' } : { outcome: 'rejected', code: 'conflict' },
+    applied
+      ? { outcome: 'applied' }
+      : { outcome: 'rejected', code: refusedByDemo ? 'demo-active' : 'conflict' },
   );
 }
 
@@ -2129,9 +2148,12 @@ function handleRequestPlaylistTransfer(
     ]),
   });
   if (outcome !== 'accepted') return;
+  const refusedByDemo =
+    getState('demo.active') && data.mode === 'move' && removalChangesSelection(data.queueItemIds);
   let applied = false;
   try {
-    applied = transferTracksAsHost(data.queueItemIds, data.targetSlots, data.mode);
+    applied =
+      !refusedByDemo && transferTracksAsHost(data.queueItemIds, data.targetSlots, data.mode);
   } catch (error) {
     log.warn('[Playlist] Standard operator transfer failed:', error);
   }
@@ -2142,7 +2164,9 @@ function handleRequestPlaylistTransfer(
   settleStandardQueueMutationRequest(
     conn,
     data.requestId,
-    applied ? { outcome: 'applied' } : { outcome: 'rejected', code: 'conflict' },
+    applied
+      ? { outcome: 'applied' }
+      : { outcome: 'rejected', code: refusedByDemo ? 'demo-active' : 'conflict' },
   );
 }
 
@@ -2364,11 +2388,12 @@ function handleRequestPlaylistRemove(
     settleStandardQueueMutationRequest(conn, data.requestId, { outcome: 'applied' });
     return;
   }
-  if (isCurrentRemovalBlockedByManualOffset(liveQueueItemIds)) {
+  const refusedByDemo = getState('demo.active') && removalChangesSelection(liveQueueItemIds);
+  if (refusedByDemo || isCurrentRemovalBlockedByManualOffset(liveQueueItemIds)) {
     safeSend(conn, { type: MSG.PLAYLIST_UPDATE, ...createPlaylistSnapshot(), refresh: true });
     settleStandardQueueMutationRequest(conn, data.requestId, {
       outcome: 'rejected',
-      code: 'conflict',
+      code: refusedByDemo ? 'demo-active' : 'conflict',
     });
     return;
   }

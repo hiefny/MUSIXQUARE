@@ -555,6 +555,7 @@ const fr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'L’hôte a mis fin à la connexion',
   'toast.host_background_blocked':
     'L’appareil de l’hôte est en arrière-plan\nRéessayez quand l’hôte aura rouvert l’application',
+  'toast.host_demo_blocked': 'L’hôte présente la visite\nRéessayez une fois qu’elle est terminée',
   'toast.host_unresponsive_chat':
     'Impossible d’envoyer le message\nL’appareil de l’hôte ne répond pas',
   'toast.host_unresponsive_blocked':

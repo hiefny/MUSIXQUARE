@@ -593,6 +593,7 @@ const pl: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Host zamknął połączenie',
   'toast.host_background_blocked':
     'Urządzenie hosta działa w tle\nSterowanie znów zadziała, gdy host wróci do aplikacji',
+  'toast.host_demo_blocked': 'Host prowadzi teraz przewodnik\nSpróbuj ponownie po jego zakończeniu',
   'toast.host_unresponsive_chat': 'Nie udało się wysłać wiadomości\nUrządzenie hosta nie odpowiada',
   'toast.host_unresponsive_blocked':
     'Nie udało się wysłać polecenia\nUrządzenie hosta nie odpowiada',

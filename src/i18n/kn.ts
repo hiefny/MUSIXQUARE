@@ -569,6 +569,7 @@ const kn: Record<I18nKey, string> = {
   'toast.file_read_error': 'ಫೈಲ್ ಓದುವಲ್ಲಿ ದೋಷ: {{name}}',
   'toast.host_ended_connection': 'ಹೋಸ್ಟ್ ಸಂಪರ್ಕವನ್ನು ಕೊನೆಗೊಳಿಸಿದ್ದಾರೆ',
   'toast.host_background_blocked': 'ಹೋಸ್ಟ್ ಸಾಧನ ಹಿನ್ನೆಲೆಯಲ್ಲಿದೆ\nಹೋಸ್ಟ್ ಆ್ಯಪ್ ಅನ್ನು ಮತ್ತೆ ತೆರೆದ ನಂತರ ನಿಯಂತ್ರಿಸಬಹುದು',
+  'toast.host_demo_blocked': 'ಹೋಸ್ಟ್ ಈಗ ಡೆಮೊ ನಡೆಸುತ್ತಿದ್ದಾರೆ\nಅದು ಮುಗಿದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'toast.host_unresponsive_chat': 'ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
   'toast.host_unresponsive_blocked': 'ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
   'toast.announcement_available': 'ಹೊಸ ಸೂಚನೆ ಇದೆ\nಚಾಟ್ ಫಲಕ ಪರಿಶೀಲಿಸಿ',

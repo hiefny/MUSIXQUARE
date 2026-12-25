@@ -576,6 +576,7 @@ const ta: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'ஹோஸ்ட் இணைப்பை முடித்தார்',
   'toast.host_background_blocked':
     'ஹோஸ்ட் சாதனம் பின்னணியில் உள்ளது\nஹோஸ்ட் பயன்பாட்டை மீண்டும் திறந்ததும் கட்டுப்படுத்தலாம்',
+  'toast.host_demo_blocked': 'ஹோஸ்ட் இப்போது டெமோவை நடத்துகிறார்\nஅது முடிந்த பிறகு மீண்டும் முயலவும்',
   'toast.host_unresponsive_chat': 'செய்தியை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
   'toast.host_unresponsive_blocked': 'கோரிக்கையை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
   'toast.announcement_available': 'புதிய அறிவிப்பு\nஅரட்டைப் பலகையைப் பார்க்கவும்',

@@ -248,6 +248,13 @@ function bindDialogs(): void {
       return true;
     });
   }
+  // The host's demo covers the main screen; a dialog left open would stay above
+  // it and could still switch or move the room's tracks.
+  bus.on('state:demo.active', () => {
+    if (!getState('demo.active')) return;
+    closeOverlay(SLOTS_OVERLAY_ID);
+    closeOverlay(TRANSFER_OVERLAY_ID);
+  });
   // Another device can switch or fill playlists while a dialog is open.
   bus.on('state:playlist.slots', () => {
     const slots = getState('playlist.slots');

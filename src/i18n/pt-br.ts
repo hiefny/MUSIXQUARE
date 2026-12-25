@@ -560,6 +560,8 @@ const ptBr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'O anfitrião encerrou a conexão',
   'toast.host_background_blocked':
     'O dispositivo do anfitrião está em segundo plano\nTente novamente quando o anfitrião voltar ao app',
+  'toast.host_demo_blocked':
+    'O anfitrião está apresentando o tour\nTente novamente quando ele terminar',
   'toast.host_unresponsive_chat':
     'Não foi possível enviar a mensagem\nO dispositivo do anfitrião não está respondendo',
   'toast.host_unresponsive_blocked':

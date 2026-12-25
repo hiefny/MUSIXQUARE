@@ -589,6 +589,7 @@ const hu: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'A házigazda megszakította a kapcsolatot',
   'toast.host_background_blocked':
     'A házigazda eszköze háttérbe került\nÚjra vezérelhetsz, ha a házigazda megnyitja az alkalmazást',
+  'toast.host_demo_blocked': 'A házigazda éppen a bemutatót futtatja\nPróbáld újra, ha véget ért',
   'toast.host_unresponsive_chat':
     'Nem sikerült elküldeni az üzenetet\nA házigazda eszköze nem válaszol',
   'toast.host_unresponsive_blocked':

@@ -588,6 +588,7 @@ const sv: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Värden har avslutat anslutningen',
   'toast.host_background_blocked':
     'Värdenheten är i bakgrunden\nNär värden öppnar appen igen kan du styra uppspelningen',
+  'toast.host_demo_blocked': 'Värden visar demon just nu\nFörsök igen när den är slut',
   'toast.host_unresponsive_chat': 'Det gick inte att skicka meddelandet\nVärdenheten svarar inte',
   'toast.host_unresponsive_blocked': 'Det gick inte att skicka begäran\nVärdenheten svarar inte',
   'toast.announcement_available': 'Nytt anslag\nKontrollera chattpanelen',

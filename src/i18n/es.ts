@@ -562,6 +562,8 @@ const es: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'El anfitrión finalizó la conexión',
   'toast.host_background_blocked':
     'El dispositivo del anfitrión está en segundo plano\nInténtalo de nuevo cuando el anfitrión vuelva a la app',
+  'toast.host_demo_blocked':
+    'El anfitrión está mostrando la demo\nInténtalo de nuevo cuando termine',
   'toast.host_unresponsive_chat':
     'No se pudo enviar el mensaje\nEl dispositivo del anfitrión no responde',
   'toast.host_unresponsive_blocked':

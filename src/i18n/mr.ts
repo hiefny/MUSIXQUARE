@@ -568,6 +568,7 @@ const mr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'होस्टने कनेक्शन बंद केले आहे',
   'toast.host_background_blocked':
     'होस्ट डिव्हाइस पार्श्वभूमीत आहे\nहोस्टने अ‍ॅप पुन्हा उघडल्यावर नियंत्रण करता येईल',
+  'toast.host_demo_blocked': 'होस्ट सध्या डेमो चालवत आहे\nडेमो संपल्यावर पुन्हा प्रयत्न करा',
   'toast.host_unresponsive_chat': 'संदेश पाठवता आला नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
   'toast.host_unresponsive_blocked': 'विनंती पाठवता आली नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
   'toast.announcement_available': 'नवीन सूचना आहे\nचॅट पॅनेल तपासा',

@@ -570,8 +570,8 @@ export interface ProtocolMap {
   'kick-device': { reason?: string };
   /** Guests show only the translated i18nKey; a key they do not know shows nothing. */
   'operator-toast': { i18nKey: string; i18nParams?: Record<string, string | number> };
-  /** A hidden Standard host refuses a command that would start or move playback. */
-  'host-command-rejected': { reason: 'host-hidden'; command: string };
+  /** A Standard host that is hidden or in the demo refuses a playback command. */
+  'host-command-rejected': { reason: 'host-hidden' | 'demo-active'; command: string };
   'operator-grant': { capabilities: RoomCapability[]; silent?: boolean };
   'operator-revoke': { silent?: boolean };
 
@@ -637,6 +637,7 @@ export interface ProtocolMap {
       | 'conflict'
       | 'unauthorized'
       | 'invalid-target'
+      | 'demo-active'
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'
@@ -1588,6 +1589,7 @@ interface BaseEventMap {
       | 'conflict'
       | 'unauthorized'
       | 'invalid-target'
+      | 'demo-active'
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'

@@ -245,7 +245,7 @@ export function handleRequestYouTubePlay(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-play')) return;
-  if (deferPastStandardHostManualOffset(() => handleRequestYouTubePlay(data, conn))) return;
+  if (deferPastStandardHostManualOffset(() => handleRequestYouTubePlay(data, conn), 'play')) return;
 
   if (!isPlaybackModeYouTube()) {
     // Nothing holds the selected video here: load and start it, as this
@@ -289,7 +289,8 @@ export function handleRequestYouTubePause(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-pause')) return;
-  if (deferPastStandardHostManualOffset(() => handleRequestYouTubePause(data, conn))) return;
+  if (deferPastStandardHostManualOffset(() => handleRequestYouTubePause(data, conn), 'pause'))
+    return;
   if (requireRuntimeHooks().applyToPendingYouTubeStart(false)) return;
 
   const player = getYouTubePlayer();
@@ -307,8 +308,6 @@ export function handleRequestYouTubeToggle(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-toggle')) return;
-
-  if (deferPastStandardHostManualOffset(() => handleRequestYouTubeToggle(data, conn))) return;
 
   if (!getYouTubePlayer()) return;
   if (requireRuntimeHooks().isStandardHostRoomPlaying()) handleRequestYouTubePause(data, conn);

@@ -267,6 +267,14 @@ export function clearProCoordinatorYouTubeNudgeAnchor(): void {
   _nudgeAnchor = null;
 }
 
+/**
+ * Whether the room plays, while a running or just retired nudge still answers
+ * for its position; null when none does. The nudge can rest the iframe itself.
+ */
+export function readProCoordinatorYouTubeNudgePlaying(): boolean | null {
+  return readActiveNudgeAnchor(0) === null ? null : (_nudgeAnchor?.playing ?? null);
+}
+
 /** Rebase an active settling window after an explicit local play/pause state change. */
 export function rebaseProCoordinatorYouTubeNudgeAnchor(
   canonicalTime: number,

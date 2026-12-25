@@ -86,6 +86,8 @@ let loadedRuntime: RuntimeModule | null = null;
 let runtimeLoad: Promise<RuntimeModule> | null = null;
 let settlementListeners: Array<() => void> = [];
 let settlementEpoch = 0;
+/** The kept Play or Pause; a newer one replaces it, so an old Play cannot undo a Pause. */
+let keptPlaybackWish: (() => void) | null = null;
 let pendingUserInput: PendingUserInput | null = null;
 
 function readUserInputIdentity(player: YouTubePlayerInstance): UserInputIdentity | null {
@@ -441,35 +443,55 @@ export function afterStandardHostManualOffsetTransaction(listener: () => void): 
 /**
  * Keep a person's playback command until the offset edit settles, as playlist
  * navigation is kept. It is dropped when another video took over meanwhile.
+ * `wish` marks a Play or a Pause, of which only the newest is kept.
+ *
+ * A Pause ends the edit instead of waiting for it: a stalled iframe cannot
+ * verify an edit, and the room would play on for as long as the stall lasts.
+ * The setting stays and the Pause applies it. Commands kept earlier still run
+ * first, and only they can bring in another video, so the Pause meets it too.
  */
-export function deferPastStandardHostManualOffset(command: () => void): boolean {
+export function deferPastStandardHostManualOffset(
+  command: () => void,
+  wish?: 'play' | 'pause',
+): boolean {
   if (!activeReservation) return false;
   const queueItemId = getCurrentQueueItemId();
   const sessionId = getCurrentSessionId();
   const subIndex = getState('youtube.currentSubIndex');
-  return afterStandardHostManualOffsetTransaction(() => {
+  const kept = (): void => {
     if (
-      queueItemId === getCurrentQueueItemId() &&
-      sessionId === getCurrentSessionId() &&
-      subIndex === getState('youtube.currentSubIndex')
+      wish === 'pause' ||
+      (queueItemId === getCurrentQueueItemId() &&
+        sessionId === getCurrentSessionId() &&
+        subIndex === getState('youtube.currentSubIndex'))
     ) {
       command();
     }
-  });
+  };
+  if (wish) {
+    settlementListeners = settlementListeners.filter((listener) => listener !== keptPlaybackWish);
+    keptPlaybackWish = kept;
+  }
+  settlementListeners.push(kept);
+  if (wish === 'pause') {
+    const listeners = settlementListeners;
+    settlementListeners = [];
+    retireActiveEdit();
+    for (const listener of listeners) listener();
+  }
+  return true;
 }
 
 /**
- * Hard media transitions must synchronously invalidate a deferred command. The
- * setting stays: the start of the next media applies it.
+ * Drop the waiting draft and the running edit; the setting stays. The room's
+ * position stays anchored for a moment, until the next command takes it.
  */
-export function cancelStandardHostManualOffsetTransaction(): boolean {
+function retireActiveEdit(): boolean {
   const reservation = activeReservation;
   const hadPending = clearPendingUserInput();
   if (!reservation && !hadPending) return false;
   activeReservation = null;
   generation += 1;
-  settlementEpoch += 1;
-  settlementListeners = [];
   reservation?.hooks?.cancelForMediaTransition();
   if (reservation)
     setManagedTimer(
@@ -478,6 +500,17 @@ export function cancelStandardHostManualOffsetTransaction(): boolean {
       IMMEDIATE_ACTION_COOLDOWN_MS,
     );
   bus.emit('sync:display-update');
+  return true;
+}
+
+/**
+ * Hard media transitions must synchronously invalidate a deferred command. The
+ * setting stays: the start of the next media applies it.
+ */
+export function cancelStandardHostManualOffsetTransaction(): boolean {
+  if (!retireActiveEdit()) return false;
+  settlementEpoch += 1;
+  settlementListeners = [];
   return true;
 }
 

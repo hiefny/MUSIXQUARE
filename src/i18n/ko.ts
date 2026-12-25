@@ -88,6 +88,7 @@ const ko = {
   'common.previous': '이전 설명',
   'common.next_desc': '다음 설명',
   'common.volume_percent': '볼륨: {{val}}%',
+  'common.youtube_device_volume': 'YouTube 볼륨은 기기의 볼륨 버튼으로 조절해 주세요',
   'common.muted': '음소거',
   'common.original': '오리지널',
   'common.left': '왼쪽',

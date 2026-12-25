@@ -89,6 +89,7 @@ const vi: Record<I18nKey, string> = {
   'common.previous': 'Trước',
   'common.next_desc': 'Tiếp',
   'common.volume_percent': 'Âm lượng: {{val}}%',
+  'common.youtube_device_volume': 'Hãy dùng nút âm lượng của thiết bị để chỉnh âm lượng YouTube',
   'common.muted': 'Đã tắt tiếng',
   'common.original': 'Gốc',
   'common.left': 'Trái',

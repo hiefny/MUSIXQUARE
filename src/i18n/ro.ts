@@ -90,6 +90,8 @@ const ro: Record<I18nKey, string> = {
   'common.previous': 'Înapoi',
   'common.next_desc': 'Înainte',
   'common.volume_percent': 'Volum: {{val}}%',
+  'common.youtube_device_volume':
+    'Reglează volumul YouTube cu butoanele de volum ale dispozitivului',
   'common.muted': 'Sunet dezactivat',
   'common.original': 'Original',
   'common.left': 'Stânga',

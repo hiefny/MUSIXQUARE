@@ -90,6 +90,7 @@ const en: Record<I18nKey, string> = {
   'common.previous': 'Previous slide',
   'common.next_desc': 'Next slide',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume': "Use the device's volume buttons to change the YouTube volume",
   'common.muted': 'Muted',
   'common.original': 'Original',
   'common.left': 'Left',

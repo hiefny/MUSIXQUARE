@@ -2746,6 +2746,7 @@ async function prepareAuthoritativePlayback(
           ? { timeoutMs: PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS }
           : {}),
         keptLoadDeadlineAtMs,
+        roomStart: request.roomStart,
       });
       if (
         keptLoadDeadlineAtMs !== undefined &&

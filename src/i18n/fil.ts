@@ -91,6 +91,8 @@ const fil: Record<I18nKey, string> = {
   'common.previous': 'Nakaraan',
   'common.next_desc': 'Susunod',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume':
+    'Gamitin ang mga volume button ng device para ayusin ang volume ng YouTube',
   'common.muted': 'Naka-mute',
   'common.original': 'Orihinal',
   'common.left': 'Kaliwa',

@@ -89,6 +89,7 @@ const he: Record<I18nKey, string> = {
   'common.previous': 'הקודם',
   'common.next_desc': 'הבא',
   'common.volume_percent': 'עוצמת קול: {{val}}%',
+  'common.youtube_device_volume': 'את עוצמת הקול של YouTube מכוונים בלחצני עוצמת הקול של המכשיר',
   'common.muted': 'מושתק',
   'common.original': 'מקורי',
   'common.left': 'שמאל',

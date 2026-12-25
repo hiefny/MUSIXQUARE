@@ -35,9 +35,9 @@
  * position before the video, seeks again one pause-seek gap after the pause,
  * polls on when a seek throws and gives up once its prepare budget has
  * passed; the PRO arm keeps one target, reads the position last, seeks again
- * at once, fails when its first seek throws and gives up at its prepare
- * deadline. arm-steps-golden.test.ts runs both machines on the same scripted
- * iframe.
+ * at once, takes a live as settled wherever it stops, fails when its first
+ * seek throws and gives up at its prepare deadline. arm-steps-golden.test.ts
+ * runs both machines on the same scripted iframe.
  */
 import {
   YOUTUBE_ARM_HARD_MUTE_MAX_ATTEMPTS,
@@ -78,7 +78,7 @@ export interface YouTubeArmPlayer {
   getCurrentTime(): number;
   getDuration?(): number;
   getPlayerState(): number;
-  getVideoData(): { video_id?: string };
+  getVideoData(): { video_id?: string; isLive?: boolean };
 }
 
 /** The machine's own timer: `callback` after `delayMs`, behind the machine's fences. */
@@ -176,8 +176,9 @@ export function acceptYouTubeWarmPlaying(
  *   poll (`false`): the machine's iframe, which that step reads and
  *   commands, or none to end the step there (the machine fails or cancels
  *   first if it should).
- * @param target The target in seconds, read for each seek and at the start
- *   of each poll, outside the poll's try: a throw there leaves the poll.
+ * @param target The target in seconds, read for each seek (`true`) and at the
+ *   start of each poll (`false`), outside the poll's try: a throw there leaves
+ *   the poll.
  * @param isTargetVideo Whether the iframe holds the machine's video.
  * @param positionFirst true: each poll reads the position right after the
  *   state; false: only for a PAUSED or CUED iframe of the machine's video.
@@ -195,7 +196,7 @@ export function acceptYouTubeWarmPlaying(
  */
 export function settleYouTubeAtTarget<Player extends YouTubeArmPlayer>(
   fence: (seek: boolean) => Player | null,
-  target: () => number,
+  target: (seek: boolean) => number,
   isTargetVideo: (player: Player) => boolean,
   positionFirst: boolean,
   reseekAfterGap: boolean,
@@ -210,7 +211,7 @@ export function settleYouTubeAtTarget<Player extends YouTubeArmPlayer>(
     const player = fence(false);
     if (!player) return;
     attempts += 1;
-    const goal = target();
+    const goal = target(false);
     let state = UNSTARTED;
     let position = Number.POSITIVE_INFINITY;
     try {
@@ -229,9 +230,9 @@ export function settleYouTubeAtTarget<Player extends YouTubeArmPlayer>(
         if (attempts % YOUTUBE_ARM_SETTLE_RESEEK_EVERY === 0) {
           player.pauseVideo();
           if (reseekAfterGap) {
-            schedule(() => fence(true)?.seekTo(target(), true), YOUTUBE_ARM_PAUSE_SEEK_GAP_MS);
+            schedule(() => fence(true)?.seekTo(target(true), true), YOUTUBE_ARM_PAUSE_SEEK_GAP_MS);
           } else {
-            player.seekTo(target(), true);
+            player.seekTo(target(true), true);
           }
         }
       }
@@ -245,7 +246,7 @@ export function settleYouTubeAtTarget<Player extends YouTubeArmPlayer>(
     const player = fence(true);
     if (!player) return;
     try {
-      player.seekTo(target(), true);
+      player.seekTo(target(true), true);
     } catch {
       if (seekFailed) {
         seekFailed();

@@ -91,6 +91,8 @@ const de: Record<I18nKey, string> = {
   'common.previous': 'Zurück',
   'common.next_desc': 'Weiter',
   'common.volume_percent': 'Lautstärke: {{val}}%',
+  'common.youtube_device_volume':
+    'Die YouTube-Lautstärke bitte mit den Lautstärketasten des Geräts regeln',
   'common.muted': 'Stumm',
   'common.original': 'Original',
   'common.left': 'Links',

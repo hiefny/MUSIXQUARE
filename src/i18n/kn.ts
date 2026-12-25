@@ -90,6 +90,7 @@ const kn: Record<I18nKey, string> = {
   'common.previous': 'ಹಿಂದೆ',
   'common.next_desc': 'ಮುಂದೆ',
   'common.volume_percent': 'ಧ್ವನಿಮಟ್ಟ: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ಧ್ವನಿಮಟ್ಟವನ್ನು ಸಾಧನದ ವಾಲ್ಯೂಮ್ ಬಟನ್‌ಗಳಿಂದ ಹೊಂದಿಸಿ',
   'common.muted': 'ಧ್ವನಿ ಮ್ಯೂಟ್ ಆಗಿದೆ',
   'common.original': 'ಮೂಲ',
   'common.left': 'ಎಡ',

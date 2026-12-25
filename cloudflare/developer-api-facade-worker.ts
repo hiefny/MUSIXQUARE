@@ -153,7 +153,8 @@ const QUEUE_ITEM_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]
 const API_KEY_ID_RE = /^[A-Za-z0-9_-]{16}$/;
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9](?:[A-Za-z0-9._~-]{14,126})[A-Za-z0-9]$/;
 const COMMAND_ID_RE = /^cmd_[A-Za-z0-9_-]{22}$/;
-const PLAYBACK_MAX_POSITION_SECONDS = 7 * 24 * 60 * 60;
+// Same as pro-room-worker.ts, which says why.
+const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
 const ASSET_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{15,127}$/;
 const MIME_RE = /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$/;
 const SHA256_RE = /^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/;

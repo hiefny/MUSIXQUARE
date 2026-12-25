@@ -52,6 +52,8 @@ export interface ProParticipant {
   readonly controller: ProRoomPlaybackController;
   /** reportPlaybackTransitionReady; resolves 'waiting' unless the test changes it. */
   readonly reportReady: Mock;
+  /** executePlaybackCommand; answers nothing unless the test plays the server. */
+  readonly executeCommand: Mock;
   /** The canonical snapshot the controller reads from now on. */
   setCanonicalSnapshot(next: ProRoomSnapshot): void;
 }
@@ -180,6 +182,7 @@ export function createProEndpointFixture(identity: ProEndpointIdentity): ProEndp
   const createParticipant = (): ProParticipant => {
     let current = snapshot();
     const reportReady = vi.fn().mockResolvedValue('waiting');
+    const executeCommand = vi.fn();
     const controller = new ProRoomPlaybackController({
       isActive: () => true,
       getCanonicalSnapshot: () => current,
@@ -190,13 +193,14 @@ export function createProEndpointFixture(identity: ProEndpointIdentity): ProEndp
       subscribePlaylistProjection: () => () => undefined,
       runHeartbeat: vi.fn().mockResolvedValue(undefined),
       reportPlaybackTransitionReady: reportReady,
-      executePlaybackCommand: vi.fn(),
+      executePlaybackCommand: executeCommand,
       recoverTerminalSession: vi.fn().mockResolvedValue(undefined),
     });
     controllers.push(controller);
     return {
       controller,
       reportReady,
+      executeCommand,
       setCanonicalSnapshot: (next) => {
         current = next;
       },

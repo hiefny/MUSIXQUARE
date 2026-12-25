@@ -90,6 +90,8 @@ const ptBr: Record<I18nKey, string> = {
   'common.previous': 'Anterior',
   'common.next_desc': 'Próximo',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume':
+    'Use os botões de volume do dispositivo para ajustar o volume do YouTube',
   'common.muted': 'Silenciado',
   'common.original': 'Original',
   'common.left': 'Esquerda',

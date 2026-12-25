@@ -90,6 +90,7 @@ const id: Record<I18nKey, string> = {
   'common.previous': 'Sebelumnya',
   'common.next_desc': 'Berikutnya',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume': 'Gunakan tombol volume perangkat untuk mengatur volume YouTube',
   'common.muted': 'Dibisukan',
   'common.original': 'Asli',
   'common.left': 'Kiri',

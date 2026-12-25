@@ -91,6 +91,8 @@ const fr: Record<I18nKey, string> = {
   'common.previous': 'Précédent',
   'common.next_desc': 'Suivant',
   'common.volume_percent': 'Volume : {{val}} %',
+  'common.youtube_device_volume':
+    'Réglez le volume de YouTube avec les boutons de volume de l’appareil',
   'common.muted': 'Muet',
   'common.original': 'Original',
   'common.left': 'Gauche',

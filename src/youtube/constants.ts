@@ -39,7 +39,7 @@ export const HEARTBEAT_INTERVAL_MS = 3000;
  *  (manual syncs, future additions) emit the event rapidly. */
 export const BROADCAST_SYNC_MIN_INTERVAL_MS = 500;
 
-/** UI poll interval (updateYouTubeUI — seekbar, title, crash detection).
+/** UI poll interval (updateYouTubeUI — seekbar, title).
  *  A hidden, idle player drops to iframe.ts's UI_LOOP_IDLE_INTERVAL_MS. */
 export const UI_LOOP_INTERVAL_MS = 500;
 
@@ -267,6 +267,18 @@ export const PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS = 10_000;
  */
 export const YOUTUBE_FRESH_START_MAX_SEC = 0.12;
 
+/**
+ * An iframe at most this far behind a broadcast's live head plays "now": the
+ * usual delay of a live stream, and the difference between two devices' heads.
+ */
+export const YOUTUBE_LIVE_HEAD_TOLERANCE_SEC = 30;
+
+/**
+ * A fresh start that has to seek to a live goes this far behind the head, so a
+ * device whose own head is a few seconds earlier can reach it too.
+ */
+export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 5;
+
 // ─── Latency EMA Calibration ─────────────────────────────────────────
 // Self-calibration of the guest's playVideo → audible-start latency using
 // drift measurements from successful rendezvous.
@@ -324,9 +336,9 @@ export const YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS = 1500;
  *  won't false-trigger. Ads are PLAYING-state so they never reach here. */
 export const UNAVAILABLE_STUCK_THRESHOLD_MS = 18000;
 
-// The crash-detection window and the hidden idle UI cadence are module-private
-// in iframe.ts, beside the loop that uses them, and the title-crawl waits in
-// search.ts: an export here costs the eager bundle even once it is inlined.
+// The hidden idle UI cadence is module-private in iframe.ts, beside the loop
+// that uses it, and the title-crawl waits in search.ts: an export here costs
+// the eager bundle even once it is inlined.
 
 /** YouTube API script load timeout — guards against infinite "loading..." UI. */
 export const SCRIPT_LOAD_TIMEOUT_MS = 15000;

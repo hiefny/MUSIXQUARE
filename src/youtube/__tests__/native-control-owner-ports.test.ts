@@ -141,7 +141,6 @@ function answerAutoSyncOwner(pending: () => boolean): void {
     cancelPendingAutoSync: () => undefined,
     consumePendingAutoSyncOnReady: () => null,
     isYouTubeAutoSyncPending: pending,
-    setPendingAutoSyncOnReady: () => undefined,
   });
 }
 

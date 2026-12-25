@@ -1,6 +1,9 @@
 import type { QueueItemId, YouTubeZeroStartPlatform } from '../types/index.ts';
 import { MANUAL_SYNC_OFFSET_LIMIT_MS } from '../core/constants.ts';
-import type { ProPlaybackTimingMode } from '../pro-room/playback-authority-hooks.ts';
+import type {
+  ProPlaybackRoomStart,
+  ProPlaybackTimingMode,
+} from '../pro-room/playback-authority-hooks.ts';
 import {
   acceptYouTubeWarmPlaying,
   settleYouTubeAtTarget,
@@ -10,6 +13,7 @@ import {
 import {
   PRO_YOUTUBE_BARRIERED_PREPARE_TIMEOUT_MS,
   YOUTUBE_ARM_RELEASE_ACK_TIMEOUT_MS,
+  YOUTUBE_LIVE_HEAD_TOLERANCE_SEC,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS,
 } from './constants.ts';
 import {
@@ -17,6 +21,7 @@ import {
   restoreYouTubeAudioVerified,
   writeYouTubeAudio,
 } from './iframe-audio.ts';
+import { isYouTubeLive, resolveYouTubeLiveStart } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 
 const PLAYER_STATE = Object.freeze({
@@ -55,6 +60,11 @@ interface YouTubeAuthorityArmPrepareRequest extends YouTubeAuthorityArmIdentity 
   /** App-level audio intent. IFrame mute can be a transient warm-up state. */
   desiredMuted?: boolean;
   desiredVolume?: number;
+  /**
+   * Set while the room can still move this start: a live that cannot start at
+   * the target then fails the prepare with the position it can start at.
+   */
+  roomStart?: ProPlaybackRoomStart | undefined;
 }
 
 interface YouTubeAuthorityArmPreparedRecord extends YouTubeAuthorityArmIdentity {
@@ -76,6 +86,7 @@ type YouTubeAuthorityArmPrepareFailureReason =
 
 type YouTubeAuthorityArmPrepareResult =
   | { status: 'ready'; prepared: YouTubeAuthorityArmPreparedRecord }
+  | { status: 'failed'; reason: 'live-start'; startSeconds: number }
   | { status: 'failed' | 'superseded'; reason: YouTubeAuthorityArmPrepareFailureReason };
 
 interface YouTubeAuthorityArmCommitRequest extends YouTubeAuthorityArmIdentity {
@@ -159,6 +170,11 @@ type ActiveRun = {
   strategy: YouTubeAuthorityArmStrategy;
   player: YouTubeAuthorityArmPlayer;
   targetSeconds: number;
+  roomStart: ProPlaybackRoomStart | undefined;
+  /** The iframe holds a live, seen once its warm plays. */
+  live: boolean;
+  /** How far from the target a live stopped: it settles wherever the broadcast lets it. */
+  liveShiftSeconds: number;
   startedAtMs: number;
   deadlineAtMs: number;
   phase: Exclude<YouTubeAuthorityArmPhase, 'idle'>;
@@ -345,6 +361,9 @@ export class YouTubeAuthorityArmController {
         strategy: request.strategy,
         player,
         targetSeconds: Math.max(0, finiteOr(request.targetSeconds, 0)),
+        roomStart: request.roomStart,
+        live: false,
+        liveShiftSeconds: 0,
         startedAtMs: now,
         deadlineAtMs: now + timeoutMs,
         phase: 'muting',
@@ -424,7 +443,9 @@ export class YouTubeAuthorityArmController {
     );
     const committedTargetSeconds = Math.max(
       0,
-      finiteOr(request.targetSeconds ?? run.targetSeconds, run.targetSeconds),
+      request.targetSeconds === undefined || !Number.isFinite(request.targetSeconds)
+        ? run.targetSeconds
+        : request.targetSeconds + run.liveShiftSeconds,
     );
     const targetDeltaSeconds = committedTargetSeconds - run.targetSeconds;
     run.catchUpSeconds =
@@ -582,11 +603,41 @@ export class YouTubeAuthorityArmController {
     if (!this.#ensurePlayerCurrent(run)) return;
     try {
       run.player.pauseVideo();
+      run.live = isYouTubeLive(run.player, run.identity.videoId);
+      const liveStart = this.#liveStartElsewhere(run);
+      if (liveStart !== null) {
+        this.#failPrepare(run, 'live-start', liveStart);
+        return;
+      }
       run.phase = 'settling';
       this.#emitPhase(run);
       this.#settle(run);
     } catch {
       this.#failPrepare(run, 'player-command-failed');
+    }
+  }
+
+  /**
+   * A live plays only what its broadcast still holds, and 0:00 is not where a
+   * fresh start of one belongs. While the room can still move this start,
+   * the position it should take instead; null when the target stands.
+   */
+  #liveStartElsewhere(run: ActiveRun): number | null {
+    if (!run.live || !run.roomStart) return null;
+    const position = run.player.getCurrentTime();
+    const start =
+      run.roomStart.kind === 'fresh'
+        ? (resolveYouTubeLiveStart(run.player, position) ?? position)
+        : position;
+    return Math.abs(start - run.targetSeconds) > YOUTUBE_LIVE_HEAD_TOLERANCE_SEC ? start : null;
+  }
+
+  /** The position a live stopped at, or the target while the iframe cannot answer. */
+  #livePosition(run: ActiveRun): number {
+    try {
+      return finiteOr(run.player.getCurrentTime(), run.targetSeconds);
+    } catch {
+      return run.targetSeconds;
     }
   }
 
@@ -603,13 +654,21 @@ export class YouTubeAuthorityArmController {
         this.#isCurrent(run) && run.phase === 'settling' && (seek || this.#ensurePlayerCurrent(run))
           ? run.player
           : null,
-      () => run.targetSeconds,
+      // Each poll reads the target first: a live is at it wherever it stops.
+      (seek) => (run.live && !seek ? this.#livePosition(run) : run.targetSeconds),
       (player) => this.#currentVideoId(player) === run.identity.videoId,
       // The position last, the re-seek at once, a failure on the first seek.
       false,
       false,
       () => this.#failPrepare(run, 'player-command-failed'),
-      () => this.#beginAudioRestore(run),
+      () => {
+        if (run.live) {
+          const position = this.#livePosition(run);
+          run.liveShiftSeconds = position - run.targetSeconds;
+          run.targetSeconds = position;
+        }
+        this.#beginAudioRestore(run);
+      },
       () => {
         const expired = this.#now() >= run.deadlineAtMs;
         if (expired) this.#failPrepare(run, 'settle-timeout');
@@ -774,7 +833,11 @@ export class YouTubeAuthorityArmController {
     this.#failPrepare(run, reason);
   }
 
-  #failPrepare(run: ActiveRun, reason: YouTubeAuthorityArmPrepareFailureReason): void {
+  #failPrepare(
+    run: ActiveRun,
+    reason: YouTubeAuthorityArmPrepareFailureReason | 'live-start',
+    startSeconds = 0,
+  ): void {
     if (!this.#isCurrent(run) || run.prepareSettled) return;
     run.phase = 'failed';
     run.prepareSettled = true;
@@ -785,7 +848,11 @@ export class YouTubeAuthorityArmController {
       // Best effort only.
     }
     this.#emitPhase(run);
-    run.prepareResolve({ status: reason === 'superseded' ? 'superseded' : 'failed', reason });
+    run.prepareResolve(
+      reason === 'live-start'
+        ? { status: 'failed', reason, startSeconds }
+        : { status: reason === 'superseded' ? 'superseded' : 'failed', reason },
+    );
     this.#run = null;
     this.#beginDetachedAudioRestore(run);
     this.#deps.onPhaseChange?.('idle');

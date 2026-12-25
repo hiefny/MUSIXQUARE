@@ -8,7 +8,10 @@ import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { recordProStartObservation } from '../diagnostics/pro-start-observations.ts';
 import type { QueueItemId } from '../types/index.ts';
-import { YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS } from '../youtube/constants.ts';
+import {
+  YOUTUBE_FRESH_START_MAX_SEC,
+  YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS,
+} from '../youtube/constants.ts';
 import {
   ProRoomApiError,
   type ProRoomApiClient,
@@ -50,6 +53,7 @@ import {
   type ProPlaybackCommitResult,
   type ProPlaybackPrepareResult,
   type ProPlaybackPrepareRequest,
+  type ProPlaybackRoomStart,
   type ProPlaybackTimingMode,
   type ProPlaybackUserIntent,
 } from './playback-authority-hooks.ts';
@@ -991,6 +995,19 @@ function createImplementation(
     } as const;
   }
 
+  /** The start `playback` makes in a room at `basePlaybackRevision`; undefined when paused. */
+  function roomStartOf(
+    playback: ProRoomPlaybackCheckpoint,
+    timingMode: ProPlaybackTimingMode | undefined,
+    basePlaybackRevision: number,
+  ): ProPlaybackRoomStart | undefined {
+    if (playback.state !== 'playing') return undefined;
+    // Every selection is a zero-start, also one that names a later position.
+    const fresh =
+      timingMode === 'zero-start' && playback.positionSeconds <= YOUTUBE_FRESH_START_MAX_SEC;
+    return { kind: fresh ? 'fresh' : 'continue', basePlaybackRevision };
+  }
+
   function sameServerTransition(
     activeTransition: typeof state.activeTransition,
     event: ProRoomPlaybackPrepareEvent,
@@ -1084,6 +1101,7 @@ function createImplementation(
             0,
             event.deadlineAtMs - serverNowForFrame(event.serverTimeMs, receivedAtMs),
           ),
+          roomStart: roomStartOf(event.target, event.timingMode, event.basePlaybackRevision),
         },
         isCurrent,
       );
@@ -1430,6 +1448,11 @@ function createImplementation(
         {
           ...request,
           missedReady,
+          // The server committed the start this device missed READY for, so the
+          // preparation that could have moved a live's start is this one.
+          roomStart: missedReady
+            ? roomStartOf(playback, event.timingMode, playback.revision)
+            : undefined,
           // The start this catch-up plans: a kept still-loading load must have
           // finished its handshake by then, or the endpoint loads again.
           missedReadyJoinAtMs: missedReady
@@ -2204,7 +2227,8 @@ function createImplementation(
             // playlist snapshot. The local media revision is therefore the
             // exact fence for iframe observations during that short window.
             state.lastAppliedRevision === exactBasePlaybackRevision
-          : snapshot.playback.revision === exactBasePlaybackRevision));
+          : // The snapshot can still be behind a COMMIT this device has seen.
+            snapshot.playback.revision <= exactBasePlaybackRevision));
     if (!exactRevisionIsCurrent) {
       // Revision-fenced automatic work is intentionally weaker than a human
       // command. Never rebase a delayed media observation over another
@@ -2420,21 +2444,28 @@ function createImplementation(
       intent.kind === 'unavailable' ||
       intent.kind === 'advance-sub-video'
         ? intent.observedPlaybackRevision
-        : undefined;
+        : intent.kind === 'select'
+          ? intent.basePlaybackRevision
+          : undefined;
     // A person's command is numbered when queued, so only the newest gesture
-    // reports a full receipt ledger or an unreachable room. The revision-fenced media observations
-    // and the first-append selection take no number and stay silent.
+    // reports a full receipt ledger or an unreachable room. The revision-fenced media
+    // observations and automatic selections take no number and stay silent.
     const userCommand = exactBaseRevision === undefined ? ++state.userCommandSequence : undefined;
     const commandGeneration = state.commandGeneration;
     const authorityGeneration = commandAuthorityGeneration;
     const seekSource = intent.kind === 'seek' ? getCommandPlayback() : null;
     const seekMediaGeneration = commandMediaGeneration;
+    const startTransition = state.activeTransition;
     const canSubmit = (): boolean => {
       if (
         authorityGeneration !== commandAuthorityGeneration ||
         !getState('room.context').capabilities.includes('playback.control')
       )
         return false;
+      // An automatic selection answers one start. A PREPARE that replaced it
+      // has the same base revision, so the revision fence alone lets it pass.
+      if (intent.kind === 'select' && exactBaseRevision !== undefined)
+        return state.activeTransition === startTransition;
       if (intent.kind !== 'seek') return true;
       const playback = getCommandPlayback();
       // Seek is a position in the media the gesture targeted, not a position

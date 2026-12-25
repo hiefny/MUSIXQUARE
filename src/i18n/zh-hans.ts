@@ -87,6 +87,7 @@ const zhHans: Record<I18nKey, string> = {
   'common.previous': '上一个',
   'common.next_desc': '下一个',
   'common.volume_percent': '音量：{{val}}%',
+  'common.youtube_device_volume': '请使用设备的音量键调节 YouTube 音量',
   'common.muted': '已静音',
   'common.original': '原声',
   'common.left': '左',

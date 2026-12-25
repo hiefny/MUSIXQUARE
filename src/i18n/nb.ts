@@ -91,6 +91,7 @@ const nb: Record<I18nKey, string> = {
   'common.previous': 'Forrige',
   'common.next_desc': 'Neste',
   'common.volume_percent': 'Volum: {{val}} %',
+  'common.youtube_device_volume': 'Bruk volumknappene på enheten til å justere volumet på YouTube',
   'common.muted': 'Dempet',
   'common.original': 'Original',
   'common.left': 'Venstre',

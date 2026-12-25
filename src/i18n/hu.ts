@@ -89,6 +89,7 @@ const hu: Record<I18nKey, string> = {
   'common.previous': 'Vissza',
   'common.next_desc': 'Tovább',
   'common.volume_percent': 'Hangerő: {{val}}%',
+  'common.youtube_device_volume': 'A YouTube hangerejét az eszköz hangerőgombjaival állítsd be',
   'common.muted': 'Némítva',
   'common.original': 'Eredeti',
   'common.left': 'Bal',

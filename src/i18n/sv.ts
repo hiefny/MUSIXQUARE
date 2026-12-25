@@ -91,6 +91,7 @@ const sv: Record<I18nKey, string> = {
   'common.previous': 'Föregående',
   'common.next_desc': 'Nästa',
   'common.volume_percent': 'Volym: {{val}} %',
+  'common.youtube_device_volume': 'Använd enhetens volymknappar för att justera volymen på YouTube',
   'common.muted': 'Ljud av',
   'common.original': 'Original',
   'common.left': 'Vänster',

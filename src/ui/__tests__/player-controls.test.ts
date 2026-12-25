@@ -53,6 +53,7 @@ import { keepUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { createSharingActionMotion } from '../sharing-action-motion.ts';
 import { registerSharingActionMotion } from '../sharing-action-motion-port.ts';
 import {
+  commitControlVolume,
   getRoleLabelByChannelMode,
   getStandardRolePreset,
   getInviteCode,
@@ -75,11 +76,13 @@ const LISTED_TRACK = {
 const zeroStartFacade = vi.hoisted(() => ({ fallback: false, active: false, inFlight: false }));
 /** The recovery's pending claim, as the start ledger reads it. */
 const recoveryPending = vi.hoisted(() => vi.fn(() => zeroStartFacade.fallback));
-const platform = vi.hoisted(() => ({ android: false, systemAudioCapture: false }));
+const platform = vi.hoisted(() => ({ android: false, iphone: false, systemAudioCapture: false }));
 const youtubePrimer = vi.hoisted(() => ({
   prime: vi.fn((_options?: { retryPending?: boolean }) => false),
   wait: vi.fn(async () => true),
+  preload: vi.fn(),
 }));
+const retryGuestYouTubeLoad = vi.hoisted(() => vi.fn(() => false));
 
 const proPlaybackRuntime = vi.hoisted(() => ({
   reconcile: vi.fn<() => Promise<boolean>>(),
@@ -119,6 +122,9 @@ vi.mock('../../core/platform.ts', async (importOriginal) => ({
   get IS_ANDROID() {
     return platform.android;
   },
+  get IS_IPHONE() {
+    return platform.iphone;
+  },
   // jsdom is not desktop Chromium; a test opts in to the capture path.
   canCaptureSystemAudio: () => platform.systemAudioCapture,
 }));
@@ -128,7 +134,13 @@ vi.mock('../../youtube/zero-start.ts', () => ({
   isYouTubeZeroStartInFlight: vi.fn(() => zeroStartFacade.inFlight),
 }));
 
+vi.mock('../../youtube/handlers.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../youtube/handlers.ts')>()),
+  retryGuestYouTubeLoad,
+}));
+
 vi.mock('../../youtube/iframe.ts', () => ({
+  preloadYouTubeApi: youtubePrimer.preload,
   primeYouTubePlayer: youtubePrimer.prime,
   waitForPendingYouTubePrimeBounce: youtubePrimer.wait,
 }));
@@ -190,6 +202,7 @@ beforeEach(() => {
   zeroStartFacade.active = false;
   zeroStartFacade.fallback = false;
   platform.android = false;
+  platform.iphone = false;
   platform.systemAudioCapture = false;
   zeroStartFacade.inFlight = false;
   // The start ledger reads the run's two exports and the recovery's pending
@@ -1416,6 +1429,17 @@ describe('YouTube popup initial focus', () => {
     // The real modal stack can focus the editable before the delayed fallback.
     expect(document.activeElement).toBe(elements.input);
   }
+
+  it('fetches the YouTube player code once the YouTube window opens, not before', () => {
+    const elements = setup();
+    elements.opener.click();
+    vi.advanceTimersByTime(0);
+    expect(youtubePrimer.preload).not.toHaveBeenCalled();
+    elements.youtube.click();
+    vi.advanceTimersByTime(0);
+    expect(elements.overlay.classList.contains('active')).toBe(true);
+    expect(youtubePrimer.preload).toHaveBeenCalledOnce();
+  });
 
   it('preserves Tab navigation when the delayed initial focus becomes due', () => {
     const elements = setup();
@@ -2726,6 +2750,23 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(mediaBtn?.classList.contains('sys-audio-guest')).toBe(false);
   });
 
+  it('loads the YouTube track again when a guest without media presses Sync', () => {
+    renderPlaybackControls();
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host'));
+    initPlayerControls();
+    const sync = document.getElementById('btn-sync')!;
+
+    sync.click();
+    expect(showToast).toHaveBeenCalledWith(t('toast.sync_not_ready'));
+
+    vi.mocked(showToast).mockClear();
+    retryGuestYouTubeLoad.mockReturnValueOnce(true);
+    sync.click();
+    expect(retryGuestYouTubeLoad).toHaveBeenCalledTimes(2);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it('removes the stop-sharing label when PRO system-audio ownership moves away', () => {
     renderPlaybackControls();
     setState('room.context', {
@@ -3277,6 +3318,30 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(media.title).toBe(t('player.media_management_required_tip'));
     expect(play.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it.each([
+    { iphone: true, youtube: true, percent: 25, notice: 'common.youtube_device_volume' as const },
+    { iphone: true, youtube: true, percent: 0, notice: 'common.volume_percent' as const },
+    { iphone: true, youtube: false, percent: 25, notice: 'common.volume_percent' as const },
+    { iphone: false, youtube: true, percent: 25, notice: 'common.volume_percent' as const },
+  ])(
+    'names what a volume of $percent % does (iPhone $iphone, YouTube $youtube)',
+    ({ iphone, youtube, percent, notice }) => {
+      platform.iphone = iphone;
+      setActiveStandardHost();
+      if (youtube) setPlaybackYouTubePlaying();
+      else setState('playback.mode', 'file');
+      const setVolume = vi.fn();
+      bus.on('audio:set-volume', setVolume);
+
+      commitControlVolume(percent);
+
+      expect(setVolume).toHaveBeenCalledWith(percent / 100);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(
+        notice === 'common.volume_percent' ? t(notice, { val: percent }) : t(notice),
+      );
+    },
+  );
 
   it('refreshes the repeat, shuffle and volume reasons when the pending answer arrives', () => {
     document.body.innerHTML = `

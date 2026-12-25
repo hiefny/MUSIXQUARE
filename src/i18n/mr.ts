@@ -90,6 +90,7 @@ const mr: Record<I18nKey, string> = {
   'common.previous': 'मागे',
   'common.next_desc': 'पुढे',
   'common.volume_percent': 'आवाज: {{val}}%',
+  'common.youtube_device_volume': 'YouTube चा आवाज डिव्हाइसच्या व्हॉल्यूम बटणांनी समायोजित करा',
   'common.muted': 'आवाज बंद',
   'common.original': 'मूळ',
   'common.left': 'डावा',

@@ -216,9 +216,8 @@ describe('YouTube Player', () => {
       const bridge = await import('../player-runtime-bridge.ts');
       const playerRuntime = await import('../player.ts');
       setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-      playerRuntime.setPendingAutoSyncOnReady(false);
 
-      bridge.setPendingAutoSyncOnReadyFromIframe(true, {
+      playerRuntime.setPendingAutoSyncOnReady(true, {
         isTrackTransition: true,
         targetTime: 12,
       });

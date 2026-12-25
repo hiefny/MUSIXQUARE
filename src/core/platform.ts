@@ -24,6 +24,9 @@ export const IS_IOS: boolean =
   ((installNavigator.userAgentData?.platform ?? navigator.platform ?? '') === 'MacIntel' &&
     navigator.maxTouchPoints > 1);
 
+/** The volume of a web page's media is locked to the hardware buttons here, not on an iPad. */
+export const IS_IPHONE: boolean = IS_IOS && /iPhone|iPod/.test(navigator.userAgent);
+
 // Desktop-mode Android may hide its UA token while retaining an explicit
 // platform hint. Linux plus touch is not evidence of Android.
 export const IS_ANDROID: boolean =

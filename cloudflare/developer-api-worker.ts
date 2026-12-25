@@ -211,7 +211,8 @@ const QUEUE_ITEM_ADDED_BY_VALUES: ReadonlySet<unknown> = new Set([
 const PLAYLIST_MAX_ITEMS = 1_000;
 const YOUTUBE_BATCH_MAX_ITEMS = 100;
 const ASSET_MAX_BYTES = 200 * 1024 * 1024;
-const PLAYBACK_MAX_POSITION_SECONDS = 7 * 24 * 60 * 60;
+// Same as pro-room-worker.ts, which says why.
+const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;
 // The PRO room core remains capped at 1.2 MiB, while its independently stored
 // public playlist is capped below 3 MiB. Leave bounded framing room so every
 // accepted queue remains readable through the unchanged public API contract.

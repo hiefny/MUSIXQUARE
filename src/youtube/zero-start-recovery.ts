@@ -35,7 +35,7 @@
  * the run gives the host's start up after it began (a hard mute or audio
  * restore that never confirms, a COMMIT it cannot send, the prepare budget),
  * or player.ts's replacement fallback finds a cohort guest's connection
- * replaced, this stage brings the iframe to 0:00 within
+ * replaced, this stage brings the iframe to 0:00 (a live only stops) within
  * YOUTUBE_RECOVERY_BRIDGE_MS and hands the start to the legacy two-stage
  * rendezvous. Registry RO-02: a stage of the start owners, never a phase of
  * the run, so the run's facades read false while it holds the recovery claim
@@ -67,6 +67,7 @@ import {
   restoreYouTubeAudioVerified,
   writeYouTubeAudio,
 } from './iframe-audio.ts';
+import { isYouTubeLive } from './live-start.ts';
 import type { YouTubeZeroStartFallbackEvent, YouTubeZeroStartPlayer } from './zero-start.ts';
 
 /** The audio a recovery restores: the user's intent from before the run's hard mute. */
@@ -524,7 +525,7 @@ export class HostZeroStartRecovery {
     const cleanupExactPlayer = (player: YouTubeZeroStartPlayer): void => {
       setYtAutoplayIntent(false);
       player.pauseVideo();
-      player.seekTo(0, true);
+      if (!isYouTubeLive(player)) player.seekTo(0, true);
       writeYouTubeAudio(player, desiredAudio);
     };
 
@@ -604,9 +605,18 @@ export class HostZeroStartRecovery {
           player.loadVideoById(target.videoId, 0);
         }
 
-        const currentVideoId = player.getVideoData().video_id ?? '';
+        const videoData = player.getVideoData();
+        const currentVideoId = videoData.video_id ?? '';
         const playerState = player.getPlayerState();
-        const currentTime = player.getCurrentTime();
+        // A live cannot be brought to 0:00: it only stops, wherever it is, and
+        // the hand-off resolves its start.
+        const live = videoData.isLive === true && currentVideoId === target.videoId;
+        const isAtStart = (): boolean =>
+          live || Math.abs(player.getCurrentTime()) <= YOUTUBE_RECOVERY_SETTLE_EPSILON_SEC;
+        const issueSettle = (): void => {
+          player.pauseVideo();
+          if (!live) player.seekTo(0, true);
+        };
         const canRepositionResident =
           player === handedOffPlayer &&
           target.mediaAction === 'resident-reposition' &&
@@ -616,8 +626,7 @@ export class HostZeroStartRecovery {
           currentVideoId === target.videoId &&
           (playerState === 1 ||
             playerState === 3 ||
-            ((playerState === 2 || playerState === 5) &&
-              Math.abs(currentTime) <= YOUTUBE_RECOVERY_SETTLE_EPSILON_SEC) ||
+            ((playerState === 2 || playerState === 5) && isAtStart()) ||
             canRepositionResident);
         if (!targetReady) {
           scheduleHostFallback(attemptRecovery, YOUTUBE_RECOVERY_POLL_MS);
@@ -625,8 +634,7 @@ export class HostZeroStartRecovery {
         }
 
         if (!settleIssued) {
-          player.pauseVideo();
-          player.seekTo(0, true);
+          issueSettle();
           settleIssued = true;
           scheduleHostFallback(attemptRecovery, YOUTUBE_RECOVERY_POLL_MS);
           return;
@@ -635,10 +643,9 @@ export class HostZeroStartRecovery {
         const settled =
           (player.getVideoData().video_id ?? '') === target.videoId &&
           (player.getPlayerState() === 2 || player.getPlayerState() === 5) &&
-          Math.abs(player.getCurrentTime()) <= YOUTUBE_RECOVERY_SETTLE_EPSILON_SEC;
+          isAtStart();
         if (!settled) {
-          player.pauseVideo();
-          player.seekTo(0, true);
+          issueSettle();
           scheduleHostFallback(attemptRecovery, YOUTUBE_RECOVERY_POLL_MS);
           return;
         }

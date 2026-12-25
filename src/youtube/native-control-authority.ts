@@ -39,6 +39,7 @@ import {
   PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
   toCanonicalYouTubeTime,
 } from './local-offset.ts';
+import { isYouTubeLive } from './live-start.ts';
 import { isStandardHostManualOffsetTransactionPending } from './standard-host-manual-offset-gate.ts';
 import {
   classifyYouTubeStableStateOrigin,
@@ -587,7 +588,9 @@ function routeNativeAction(
   bus.emit('youtube:auto-play', {
     targetTime: positionSeconds,
     skipSeek: false,
-    zeroStart: action === 'play' && positionSeconds <= YOUTUBE_FRESH_START_MAX_SEC,
+    // A live the iframe plays from its beginning was dragged there on purpose.
+    zeroStart:
+      action === 'play' && positionSeconds <= YOUTUBE_FRESH_START_MAX_SEC && !isYouTubeLive(player),
     state: action === 'play' ? 1 : 2,
   });
   log.info(`[YouTube Native Control] Promoted host ${action} to room rendezvous`);

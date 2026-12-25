@@ -11,7 +11,7 @@ import { getState } from '../core/state.ts';
 import { MAX_SYSTEM_AUDIO_DEVICES, MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { safeSend } from '../network/peer.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
-import { IS_ANDROID, IS_IOS, canCaptureSystemAudio } from '../core/platform.ts';
+import { IS_ANDROID, IS_IOS, IS_IPHONE, canCaptureSystemAudio } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import type { I18nKey } from '../i18n/index.ts';
@@ -55,7 +55,12 @@ import {
   getYouTubeInputIntent,
   setYouTubePrimaryButton,
 } from '../youtube/search.ts';
-import { primeYouTubePlayer, waitForPendingYouTubePrimeBounce } from '../youtube/iframe.ts';
+import { retryGuestYouTubeLoad } from '../youtube/handlers.ts';
+import {
+  preloadYouTubeApi,
+  primeYouTubePlayer,
+  waitForPendingYouTubePrimeBounce,
+} from '../youtube/iframe.ts';
 import { YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS } from '../youtube/constants.ts';
 import { getYouTubePlayer, isYtLoadInProgress } from '../youtube/_state.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
@@ -501,7 +506,14 @@ function onVolChange(val: number): void {
     return;
   }
   rememberAudibleVolume();
-  showToast(t('common.volume_percent', { val: Math.round(val) }));
+  const percent = Math.round(val);
+  showToast(
+    // An iPhone changes the volume of a video with its own buttons alone, so
+    // there the slider can only turn YouTube off.
+    IS_IPHONE && percent > 0 && isPlaybackModeYouTube()
+      ? t('common.youtube_device_volume')
+      : t('common.volume_percent', { val: percent }),
+  );
   if (isSettingsSyncEnabled() && canPublishSynchronizedSettings()) {
     bus.emit('settings-sync:publish-local');
   }
@@ -846,6 +858,8 @@ function openYouTubePopup(returnFocus?: HTMLElement | null): void {
   // eager primer was not ready for the setup tap (or its first bounce timed
   // out), retry it here before the user spends time entering a URL.
   primeYouTubePlayer();
+  // Opening this window is the first sign that a video will follow.
+  preloadYouTubeApi();
   animateTransition(() => {
     const overlay = getUiElement('youtube-url-overlay');
     if (overlay) {
@@ -1146,6 +1160,8 @@ function handleMainSyncBtn(): void {
   const unavailableReason = getMainSyncUnavailableReason();
   if (unavailableReason) {
     closeManualSyncOverlay();
+    // A guest whose YouTube load failed has nothing left to wait for.
+    if (unavailableReason === 'not-ready' && retryGuestYouTubeLoad()) return;
     showToast(getMainSyncUnavailableMessage(unavailableReason));
     return;
   }

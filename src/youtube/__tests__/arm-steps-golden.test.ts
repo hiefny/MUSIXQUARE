@@ -31,8 +31,8 @@
  * The rows also show where the two machines' own policies differ:
  * - the clock: zero-start reads Date.now(), the PRO arm performance.now();
  *   both are the fake clock here, so every instant is relative to the PREPARE;
- * - the captured volume: zero-start keeps the iframe's own volume (37 here),
- *   the PRO arm the App's desired volume (80 here, as iframe.ts passes it);
+ * - the captured volume: both take the App's desired volume (80 here), not the
+ *   iframe's own (37 here);
  * - the warm command: zero-start plays a resident iframe where it is (or
  *   loads the target into another one), the PRO arm pauses, seeks to its
  *   target and plays, and refuses an iframe that holds another video;
@@ -660,7 +660,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -670,10 +670,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 phase settling',
       '+340 seekTo(0,true)',
       '+500 phase restoring-audio',
-      '+500 setVolume(37)',
+      '+500 setVolume(80)',
       '+500 unMute()',
       '+620 phase armed',
-      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=37',
+      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('resident playing iframe: its repeated PLAYING is the warm PLAYING', async () => {
@@ -681,7 +681,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -691,10 +691,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 phase settling',
       '+340 seekTo(0,true)',
       '+500 phase restoring-audio',
-      '+500 setVolume(37)',
+      '+500 setVolume(80)',
       '+500 unMute()',
       '+620 phase armed',
-      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=37',
+      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('resident playing iframe, states reported a task later: the warm reads PLAYING itself', async () => {
@@ -702,7 +702,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -711,10 +711,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+261 state 2 consumed',
       '+340 seekTo(0,true)',
       '+500 phase restoring-audio',
-      '+500 setVolume(37)',
+      '+500 setVolume(80)',
       '+500 unMute()',
       '+620 phase armed',
-      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=37',
+      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('resident iframe at the end: seeks to the target before the warm play', async () => {
@@ -722,7 +722,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 seekTo(0,true)',
@@ -733,10 +733,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 phase settling',
       '+340 seekTo(0,true)',
       '+500 phase restoring-audio',
-      '+500 setVolume(37)',
+      '+500 setVolume(80)',
       '+500 unMute()',
       '+620 phase armed',
-      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=37',
+      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('resident iframe at the end whose seek throws: loads the target instead', async () => {
@@ -744,7 +744,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 seekTo(0,true) throws',
@@ -756,10 +756,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 phase settling',
       '+340 seekTo(0,true) throws',
       '+500 phase restoring-audio',
-      '+500 setVolume(37)',
+      '+500 setVolume(80)',
       '+500 unMute()',
       '+620 phase armed',
-      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=37',
+      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('cold iframe: loads the target', async () => {
@@ -767,7 +767,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 loadVideoById(armGolden01,0)',
@@ -777,10 +777,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 phase settling',
       '+340 seekTo(0,true)',
       '+500 phase restoring-audio',
-      '+500 setVolume(37)',
+      '+500 setVolume(80)',
       '+500 unMute()',
       '+620 phase armed',
-      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=37',
+      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('cold iframe with a stale resident decision: loads the target and says why', async () => {
@@ -788,7 +788,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 debug resident-media-mismatch {"runId":"run-1","expectedVideoId":"armGolden01","currentVideoId":"armGolden02"}',
@@ -799,10 +799,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 phase settling',
       '+340 seekTo(0,true)',
       '+500 phase restoring-audio',
-      '+500 setVolume(37)',
+      '+500 setVolume(80)',
       '+500 unMute()',
       '+620 phase armed',
-      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=37',
+      '+620 send youtube-zero-start-armed prepared=620 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('mute reported 70 ms late: three unconfirmed polls, each muting again', async () => {
@@ -813,7 +813,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 mute()',
       '+30 mute()',
       '+60 mute()',
-      '+90 setVolume(37)',
+      '+90 setVolume(80)',
       '+90 mute()',
       '+90 phase warming',
       '+90 playVideo()',
@@ -823,10 +823,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+350 phase settling',
       '+430 seekTo(0,true)',
       '+590 phase restoring-audio',
-      '+590 setVolume(37)',
+      '+590 setVolume(80)',
       '+590 unMute()',
       '+710 phase armed',
-      '+710 send youtube-zero-start-armed prepared=710 warm=0 pos=0 state=2 muted=false volume=37',
+      '+710 send youtube-zero-start-armed prepared=710 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('mute never reported: hard-mute-timeout after the twelfth poll', async () => {
@@ -850,7 +850,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+330 pauseVideo()',
       '+330 state 2 consumed',
       '+330 phase error',
-      '+330 setVolume(37)',
+      '+330 setVolume(80)',
       '+330 unMute()',
       '+450 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -862,7 +862,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 mute()',
       '+0 mute()',
       '+30 mute()',
-      '+60 setVolume(37)',
+      '+60 setVolume(80)',
       '+60 mute()',
       '+60 phase warming',
       '+60 playVideo()',
@@ -872,10 +872,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+320 phase settling',
       '+400 seekTo(0,true)',
       '+560 phase restoring-audio',
-      '+560 setVolume(37)',
+      '+560 setVolume(80)',
       '+560 unMute()',
       '+680 phase armed',
-      '+680 send youtube-zero-start-armed prepared=680 warm=0 pos=0 state=2 muted=false volume=37',
+      '+680 send youtube-zero-start-armed prepared=680 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('the first mute() throws: hard-mute-command-failed, no poll', async () => {
@@ -888,7 +888,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 pauseVideo()',
       '+0 state 2 consumed',
       '+0 phase error',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 unMute()',
       '+120 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -901,14 +901,14 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 mute() throws',
       '+30 mute() throws',
       '+60 mute() throws',
-      '+90 setVolume(37)',
+      '+90 setVolume(80)',
       '+90 mute() throws',
       '+90 error youtube-load-failed "Error: scripted mute fault"',
       '+90 debug prepare-failed {"reason":"youtube-load-failed","error":"Error: scripted mute fault"}',
       '+90 pauseVideo()',
       '+90 state 2 consumed',
       '+90 phase error',
-      '+90 setVolume(37)',
+      '+90 setVolume(80)',
       '+90 unMute()',
       '+210 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -921,7 +921,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 mute()',
       '+30 mute()',
       '+60 mute()',
-      '+90 setVolume(37)',
+      '+90 setVolume(80)',
       '+90 mute()',
       '+90 phase warming',
       '+90 debug resident-media-mismatch {"runId":"run-1","expectedVideoId":"armGolden01","currentVideoId":"armGolden03"}',
@@ -932,10 +932,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+350 phase settling',
       '+430 seekTo(0,true)',
       '+590 phase restoring-audio',
-      '+590 setVolume(37)',
+      '+590 setVolume(80)',
       '+590 unMute()',
       '+710 phase armed',
-      '+710 send youtube-zero-start-armed prepared=710 warm=0 pos=0 state=2 muted=false volume=37',
+      '+710 send youtube-zero-start-armed prepared=710 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('warm never reaches PLAYING: prepare-timeout 10 s after the PREPARE', async () => {
@@ -943,7 +943,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -952,7 +952,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+10000 pauseVideo()',
       '+10000 state 2 consumed',
       '+10000 phase error',
-      '+10000 setVolume(37)',
+      '+10000 setVolume(80)',
       '+10000 unMute()',
       '+10120 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -962,7 +962,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 state 1 consumed',
@@ -973,10 +973,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+360 phase settling',
       '+440 seekTo(0,true)',
       '+600 phase restoring-audio',
-      '+600 setVolume(37)',
+      '+600 setVolume(80)',
       '+600 unMute()',
       '+720 phase armed',
-      '+720 send youtube-zero-start-armed prepared=720 warm=100 pos=0 state=2 muted=false volume=37',
+      '+720 send youtube-zero-start-armed prepared=720 warm=100 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('no iframe at a poll: player-unavailable, the muted iframe left as it is', async () => {
@@ -999,7 +999,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 mute()',
       '+30 mute()',
       '+60 B mute()',
-      '+90 B setVolume(37)',
+      '+90 B setVolume(80)',
       '+90 B mute()',
       '+90 phase warming',
       '+90 B playVideo()',
@@ -1009,10 +1009,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+350 phase settling',
       '+430 B seekTo(0,true)',
       '+590 phase restoring-audio',
-      '+590 B setVolume(37)',
+      '+590 B setVolume(80)',
       '+590 B unMute()',
       '+710 phase armed',
-      '+710 send youtube-zero-start-armed prepared=710 warm=0 pos=0 state=2 muted=false volume=37',
+      '+710 send youtube-zero-start-armed prepared=710 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('iframe replaced while warming: player-replaced, neither iframe touched again', async () => {
@@ -1020,7 +1020,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1035,7 +1035,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1048,10 +1048,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+820 state 2 consumed',
       '+900 seekTo(0,true)',
       '+980 phase restoring-audio',
-      '+980 setVolume(37)',
+      '+980 setVolume(80)',
       '+980 unMute()',
       '+1100 phase armed',
-      '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=0 state=2 muted=false volume=37',
+      '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('seeks that never land: a pause and a later seek on every sixth poll, then prepare-timeout on the first poll after 10 s', async () => {
@@ -1059,7 +1059,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1133,7 +1133,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+10020 pauseVideo()',
       '+10020 state 2 consumed',
       '+10020 phase error',
-      '+10020 setVolume(37)',
+      '+10020 setVolume(80)',
       '+10020 unMute()',
       '+10140 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -1143,7 +1143,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1217,7 +1217,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+10020 pauseVideo()',
       '+10020 state 2 consumed',
       '+10020 phase error',
-      '+10020 setVolume(37)',
+      '+10020 setVolume(80)',
       '+10020 unMute()',
       '+10140 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -1227,7 +1227,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1240,10 +1240,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+500 pauseVideo()',
       '+500 state 2 consumed',
       '+660 phase restoring-audio',
-      '+660 setVolume(37)',
+      '+660 setVolume(80)',
       '+660 unMute()',
       '+780 phase armed',
-      '+780 send youtube-zero-start-armed prepared=780 warm=0 pos=0 state=2 muted=false volume=37',
+      '+780 send youtube-zero-start-armed prepared=780 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('settled for one poll, then drifted: the sixth poll, counting the settled one, seeks again', async () => {
@@ -1251,7 +1251,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1264,10 +1264,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+820 state 2 consumed',
       '+900 seekTo(0,true)',
       '+980 phase restoring-audio',
-      '+980 setVolume(37)',
+      '+980 setVolume(80)',
       '+980 unMute()',
       '+1100 phase armed',
-      '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=0 state=2 muted=false volume=37',
+      '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('settled for one poll, then a position read that throws: the count starts again', async () => {
@@ -1277,7 +1277,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1287,10 +1287,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 phase settling',
       '+340 seekTo(0,true)',
       '+660 phase restoring-audio',
-      '+660 setVolume(37)',
+      '+660 setVolume(80)',
       '+660 unMute()',
       '+780 phase armed',
-      '+780 send youtube-zero-start-armed prepared=780 warm=0 pos=0 state=2 muted=false volume=37',
+      '+780 send youtube-zero-start-armed prepared=780 warm=0 pos=0 state=2 muted=false volume=80',
     ]);
   });
   it('iframe replaced between the pause and the seek: player-replaced instead of the seek', async () => {
@@ -1298,7 +1298,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1316,7 +1316,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1334,7 +1334,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1353,7 +1353,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1372,7 +1372,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1393,7 +1393,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1403,7 +1403,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+260 debug prepare-failed {"reason":"warm-pause-failed","error":"Error: scripted pauseVideo fault"}',
       '+260 pauseVideo() throws',
       '+260 phase error',
-      '+260 setVolume(37)',
+      '+260 setVolume(80)',
       '+260 unMute()',
       '+380 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -1413,7 +1413,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1507,7 +1507,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+10020 pauseVideo()',
       '+10020 state 2 consumed',
       '+10020 phase error',
-      '+10020 setVolume(37)',
+      '+10020 setVolume(80)',
       '+10020 unMute()',
       '+10140 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -1518,7 +1518,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
         '+0 PREPARE accepted',
         '+0 phase muting',
         '+0 mute()',
-        '+0 setVolume(37)',
+        '+0 setVolume(80)',
         '+0 mute()',
         '+0 phase warming',
         '+0 playVideo()',
@@ -1532,7 +1532,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
         '+10020 pauseVideo()',
         '+10020 state 2 consumed',
         '+10020 phase error',
-        '+10020 setVolume(37)',
+        '+10020 setVolume(80)',
         '+10020 unMute()',
         '+10140 debug audio-restore-complete {"runId":"run-1","attempts":1}',
       ],
@@ -1545,7 +1545,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 mute()',
       '+0 mute()',
       '+30 mute()',
-      '+60 setVolume(37)',
+      '+60 setVolume(80)',
       '+60 mute()',
       '+60 phase warming',
       '+60 playVideo()',
@@ -1559,7 +1559,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+10080 pauseVideo()',
       '+10080 state 2 consumed',
       '+10080 phase error',
-      '+10080 setVolume(37)',
+      '+10080 setVolume(80)',
       '+10080 unMute()',
       '+10200 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -1571,7 +1571,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1638,16 +1638,16 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+9460 state 2 consumed',
       '+9540 seekTo(0,true)',
       '+10020 phase restoring-audio',
-      '+10020 setVolume(37)',
+      '+10020 setVolume(80)',
       '+10020 unMute()',
       '+10140 phase armed',
-      '+10140 send youtube-zero-start-armed prepared=10140 warm=0 pos=0 state=2 muted=false volume=37',
+      '+10140 send youtube-zero-start-armed prepared=10140 warm=0 pos=0 state=2 muted=false volume=80',
       '+10141 error commit-wait-timeout',
       '+10141 debug prepare-failed {"reason":"commit-wait-timeout"}',
       '+10141 pauseVideo()',
       '+10141 state 2 consumed',
       '+10141 phase error',
-      '+10141 setVolume(37)',
+      '+10141 setVolume(80)',
       '+10141 unMute()',
       '+10261 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
@@ -1659,7 +1659,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+0 PREPARE accepted',
       '+0 phase muting',
       '+0 mute()',
-      '+0 setVolume(37)',
+      '+0 setVolume(80)',
       '+0 mute()',
       '+0 phase warming',
       '+0 playVideo()',
@@ -1672,10 +1672,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+820 state 2 consumed',
       '+900 seekTo(2,true)',
       '+980 phase restoring-audio',
-      '+980 setVolume(37)',
+      '+980 setVolume(80)',
       '+980 unMute()',
       '+1100 phase armed',
-      '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=2 state=2 muted=false volume=37',
+      '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=2 state=2 muted=false volume=80',
     ]);
   });
   it('a local target that moves between a re-seek pause and its seek: that seek goes to the new target', async () => {
@@ -1684,7 +1684,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
         '+0 PREPARE accepted',
         '+0 phase muting',
         '+0 mute()',
-        '+0 setVolume(37)',
+        '+0 setVolume(80)',
         '+0 mute()',
         '+0 phase warming',
         '+0 playVideo()',
@@ -1697,10 +1697,10 @@ describe('Standard zero-start run (a guest prepare)', () => {
         '+820 state 2 consumed',
         '+900 seekTo(2,true)',
         '+980 phase restoring-audio',
-        '+980 setVolume(37)',
+        '+980 setVolume(80)',
         '+980 unMute()',
         '+1100 phase armed',
-        '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=2 state=2 muted=false volume=37',
+        '+1100 send youtube-zero-start-armed prepared=1100 warm=0 pos=2 state=2 muted=false volume=80',
       ],
     );
   });

@@ -89,6 +89,7 @@ const cs: Record<I18nKey, string> = {
   'common.previous': 'Předchozí',
   'common.next_desc': 'Další',
   'common.volume_percent': 'Hlasitost: {{val}} %',
+  'common.youtube_device_volume': 'Hlasitost YouTube upravte tlačítky hlasitosti na zařízení',
   'common.muted': 'Ztlumeno',
   'common.original': 'Originál',
   'common.left': 'Levý',

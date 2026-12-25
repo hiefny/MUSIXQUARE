@@ -89,6 +89,7 @@ const ur: Record<I18nKey, string> = {
   'common.previous': 'پچھلا',
   'common.next_desc': 'اگلا',
   'common.volume_percent': 'آواز: {{val}}%',
+  'common.youtube_device_volume': 'YouTube کی آواز آلے کے والیوم بٹنوں سے ایڈجسٹ کریں',
   'common.muted': 'خاموش',
   'common.original': 'اصل',
   'common.left': 'بائیں',

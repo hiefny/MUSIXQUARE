@@ -280,6 +280,21 @@ describe('Developer API public documentation', () => {
     expect(spec).toContain('items: { type: number, minimum: -12, maximum: 12 }');
     expect(spec).toContain('strengthPercent: { type: number, minimum: 0, maximum: 100 }');
     expect(spec).toContain('widthPercent: { type: number, minimum: 0, maximum: 200 }');
+    // The seek bound the Workers, the App and the control tool also hold.
+    expect(spec).toContain('positionSeconds: { type: number, minimum: 0, maximum: 315360000 }');
+    expect(html).toContain('between 0 and 315360000.');
+    for (const path of [
+      WORKER_PATH,
+      PRO_ROOM_WORKER_PATH,
+      'cloudflare/developer-api-facade-worker.ts',
+      'src/pro-room/api.ts',
+    ]) {
+      expect(await readFile(path, 'utf8')).toContain(
+        'const PLAYBACK_MAX_POSITION_SECONDS = 10 * 365 * 24 * 60 * 60;',
+      );
+    }
+    expect(await readFile('src/ui/control-runtime.ts', 'utf8')).toContain('> 315_360_000');
+    expect(await readFile('scripts/mx/tools.mts', 'utf8')).toContain('maximum: 315360000 ');
 
     const numberedHeadings = [...html.matchAll(/<h2>(\d+)\./g)].map((match) => Number(match[1]));
     expect(numberedHeadings).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);

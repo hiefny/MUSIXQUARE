@@ -88,6 +88,7 @@ const ar: Record<I18nKey, string> = {
   'common.previous': 'السابق',
   'common.next_desc': 'التالي',
   'common.volume_percent': 'مستوى الصوت: {{val}}%',
+  'common.youtube_device_volume': 'استخدم أزرار مستوى الصوت في الجهاز لضبط صوت YouTube',
   'common.muted': 'مكتوم',
   'common.original': 'أصلي',
   'common.left': 'يسار',

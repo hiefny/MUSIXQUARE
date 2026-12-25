@@ -13,10 +13,11 @@ import { clearManagedTimer } from '../core/timers.ts';
 import { safeSend } from '../network/peer.ts';
 import { verifyOperator } from '../network/protocol.ts';
 import { getYouTubePlayer, setLocalYouTubePaused, setYouTubeSubIndex } from './_state.ts';
-import { YOUTUBE_FRESH_START_MAX_SEC } from './constants.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from './iframe.ts';
+import { isFreshYouTubeStart } from './live-start.ts';
 import { toCanonicalYouTubeTime } from './local-offset.ts';
 import { isStandardHostManualOffsetTransactionPending } from './standard-host-manual-offset-gate.ts';
+import { rejoinHostYouTube } from './sync.ts';
 import { cancelIncomingFileTransfer } from '../storage/transfer-receive.ts';
 import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
@@ -40,6 +41,8 @@ export interface YouTubeAutoSyncOverrides {
   skipSeek?: boolean;
   rendezvousDelayMs?: number;
   state?: number;
+  /** A start from the top: a live broadcast starts at its current point instead. */
+  freshStart?: boolean;
 }
 
 interface YouTubeHandlerRuntimeHooks {
@@ -191,6 +194,23 @@ export function handleYouTubePlay(data: Record<string, unknown>, conn?: DataConn
 }
 
 /**
+ * Load the room's YouTube track again on a guest whose load failed, as if the
+ * host had just started it. True when a load began: the guest plays nothing,
+ * its current track is a YouTube one and the host still plays it.
+ */
+export function retryGuestYouTubeLoad(): boolean {
+  const hostConn = getState('network.hostConn');
+  const item = getQueueItemById(getCurrentQueueItemId());
+  if (!hostConn?.open || getState('playback.mode') || item?.type !== 'youtube') return false;
+  return rejoinHostYouTube((videoId, subIndex) =>
+    handleYouTubePlay(
+      { videoId, playlistId: item.playlistId, queueItemId: item.queueItemId, subIndex },
+      hostConn,
+    ),
+  );
+}
+
+/**
  * Common guard for host-side request handlers: the host must be acting as host
  * (not a guest), and the incoming request must be from the designated operator.
  * Returns `true` if the handler should proceed, `false` otherwise (caller must
@@ -227,13 +247,14 @@ export function handleRequestYouTubePlay(
       player.getDuration?.() || 0,
     );
     const videoId = player.getVideoData?.()?.video_id || '';
+    const freshStart = isFreshYouTubeStart(player, currentTime);
     if (
-      currentTime <= YOUTUBE_FRESH_START_MAX_SEC &&
+      freshStart &&
       tryBeginYouTubeZeroStart(videoId, getState('youtube.currentSubIndex') ?? null)
     ) {
       return;
     }
-    scheduleYtAutoSync(currentTime);
+    scheduleYtAutoSync(currentTime, { freshStart });
   }
 }
 
@@ -276,13 +297,14 @@ export function handleRequestYouTubeToggle(
         player.getDuration?.() || 0,
       );
       const videoId = player.getVideoData?.()?.video_id || '';
+      const freshStart = isFreshYouTubeStart(player, currentTime);
       if (
-        currentTime <= YOUTUBE_FRESH_START_MAX_SEC &&
+        freshStart &&
         tryBeginYouTubeZeroStart(videoId, getState('youtube.currentSubIndex') ?? null)
       ) {
         return;
       }
-      scheduleYtAutoSync(currentTime);
+      scheduleYtAutoSync(currentTime, { freshStart });
     }
   } catch (e) {
     log.error('[YouTube] Toggle error:', e);

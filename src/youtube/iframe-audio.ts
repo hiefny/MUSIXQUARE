@@ -63,6 +63,7 @@
  * (cleanupExactPlayer) and both arms' warm pairs (the #warm of zero-start.ts
  * and authority-arm.ts) write through writeYouTubeAudio too, without a check.
  */
+import { IS_IOS } from '../core/platform.ts';
 import { getState } from '../core/state.ts';
 import type { YouTubePlayerInstance } from './_state.ts';
 import {
@@ -203,14 +204,25 @@ export function writeYouTubeAudio(player: YouTubeAudioPlayer, target: YouTubeAud
 }
 
 /**
- * Whether the iframe reports the target: the same mute state, then a volume
- * within 1 of it. A NaN volume read never matches.
+ * Whether a volume read is within 1 of the target. An iPhone keeps the volume
+ * to its own buttons and may go on reporting another one, so on iOS the volume
+ * proves nothing and never holds a start back.
+ */
+export function isYouTubeVolumeRestored(actual: number, target: number): boolean {
+  return IS_IOS || Math.abs(actual - target) <= 1;
+}
+
+/**
+ * Whether the iframe reports the target: the same mute state, then the volume.
+ * A NaN volume read matches on iOS alone.
  */
 export function isYouTubeAudioRestored(
   player: YouTubeAudioPlayer,
   target: YouTubeAudioTarget,
 ): boolean {
-  return player.isMuted() === target.muted && Math.abs(player.getVolume() - target.volume) <= 1;
+  return (
+    player.isMuted() === target.muted && isYouTubeVolumeRestored(player.getVolume(), target.volume)
+  );
 }
 
 /**

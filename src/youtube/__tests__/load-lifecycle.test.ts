@@ -5,8 +5,9 @@ import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
 import { showToast } from '../../ui/toast.ts';
 import { broadcast } from '../../network/peer.ts';
+import { registerHandlers } from '../../network/protocol.ts';
 import { setPlaybackFilePlaying, setPlaybackTrackMeta } from '../../player/ownership.ts';
-import type { TrackMeta } from '../../types/index.ts';
+import type { DataConnection, TrackMeta } from '../../types/index.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 
 const QUEUE_ITEM_ID = '88888888-8888-4888-8888-888888888888';
@@ -216,16 +217,23 @@ function installYtNamespace(player: YouTubePlayerInstance): YtTestHandle {
 }
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import {
+  RENDEZVOUS_SNAPSHOT_MAX_AGE_MS,
   SCRIPT_LOAD_TIMEOUT_MS,
   UI_LOOP_INTERVAL_MS,
   VIDEO_DATA_POLL_EVERY_NTH_TICK,
 } from '../constants.ts';
-import { initYouTube, setPendingAutoSyncOnReady } from '../player.ts';
+import {
+  getPendingAutoSyncOnReadyForTests,
+  initYouTube,
+  setPendingAutoSyncOnReady,
+} from '../player.ts';
 import {
   handoffSameVideoOccurrenceRestart,
   loadYouTubeVideo,
+  preloadYouTubeApi,
   updateYouTubeUIForTests,
 } from '../iframe.ts';
+import { retryGuestYouTubeLoad } from '../handlers.ts';
 import { initPlayback } from '../../player/playback.ts';
 import { stopAllMedia } from '../../player/transport.ts';
 import * as ytState from '../_state.ts';
@@ -269,14 +277,217 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
-  document
-    .querySelectorAll('script[src*="youtube.com/iframe_api"]')
-    .forEach((script) => script.remove());
+  document.querySelectorAll('script[src*="youtube.com/"]').forEach((script) => script.remove());
   delete window.YT;
   delete window.onYouTubeIframeAPIReady;
 });
 
 import { initYouTubeSync } from '../sync.ts';
+
+describe('YouTube API in two files', () => {
+  const apiScript = () =>
+    document.querySelector<HTMLScriptElement>('script[src*="youtube.com/iframe_api"]');
+  const widgetScripts = () =>
+    document.querySelectorAll<HTMLScriptElement>('script[src*="/www-widgetapi"]');
+
+  /** The first file as it runs: it asks for the second one only when nothing marks it as loading. */
+  function runFirstFile(): void {
+    const api = apiScript()!;
+    const global = window as unknown as { YT?: { loading?: number } };
+    global.YT ??= { loading: 0 };
+    if (!global.YT.loading) {
+      global.YT.loading = 1;
+      const widget = document.createElement('script');
+      widget.id = 'www-widgetapi-script';
+      widget.src = 'https://www.youtube.com/s/player/test/www-widgetapi.vflset/www-widgetapi.js';
+      document.head.appendChild(widget);
+    }
+    api.dispatchEvent(new Event('load'));
+  }
+  /** The second file as it runs: the namespace, then the global callback. */
+  function runSecondFile(player: YouTubePlayerInstance): YtTestHandle {
+    const handle = installYtNamespace(player);
+    window.onYouTubeIframeAPIReady?.();
+    return handle;
+  }
+
+  it.each(['fails', 'never arrives'] as const)(
+    'asks for both files again after the second one %s',
+    (outcome) => {
+      registeredLoad();
+      runFirstFile();
+      expect(widgetScripts()).toHaveLength(1);
+      if (outcome === 'fails') {
+        widgetScripts()[0]!.dispatchEvent(new Event('error'));
+        expect(showToast).toHaveBeenCalledWith('youtube.load_fail');
+      } else {
+        vi.advanceTimersByTime(SCRIPT_LOAD_TIMEOUT_MS + 1);
+        expect(showToast).toHaveBeenCalledWith('youtube.load_timeout');
+      }
+      expect(getState('playback.mode')).toBeNull();
+      const lost = widgetScripts()[0]!;
+
+      registeredLoad();
+      runFirstFile();
+
+      expect(widgetScripts()).toHaveLength(1);
+      expect(widgetScripts()[0]).not.toBe(lost);
+      const player = createMockYtPlayer();
+      const handle = runSecondFile(player);
+      expect(ytState.getYouTubePlayer()).toBe(player);
+      handle.fireReady();
+      expect(ytState.isYtPlayerReady()).toBe(true);
+    },
+  );
+
+  it('uses a second file that arrives after its attempt timed out', () => {
+    registeredLoad();
+    runFirstFile();
+    vi.advanceTimersByTime(SCRIPT_LOAD_TIMEOUT_MS + 1);
+    const player = createMockYtPlayer();
+    runSecondFile(player);
+
+    registeredLoad();
+
+    expect(ytState.getYouTubePlayer()).toBe(player);
+  });
+
+  it('preloads both files without a player, and the video then uses them', () => {
+    preloadYouTubeApi();
+    preloadYouTubeApi();
+    expect(document.querySelectorAll('script[src*="youtube.com/iframe_api"]')).toHaveLength(1);
+    runFirstFile();
+    const player = createMockYtPlayer();
+    runSecondFile(player);
+    expect(ytState.getYouTubePlayer()).toBeNull();
+    registeredLoad();
+    expect(ytState.getYouTubePlayer()).toBe(player);
+  });
+
+  it('says nothing about a failed preload and loads the video from the start', () => {
+    preloadYouTubeApi();
+    runFirstFile();
+    widgetScripts()[0]!.dispatchEvent(new Event('error'));
+    expect(showToast).not.toHaveBeenCalled();
+    expect(ytState.isYtScriptLoading()).toBe(false);
+
+    registeredLoad();
+    runFirstFile();
+    expect(widgetScripts()).toHaveLength(1);
+    const player = createMockYtPlayer();
+    runSecondFile(player);
+    expect(ytState.getYouTubePlayer()).toBe(player);
+  });
+
+  it('gives a video that joins a slow preload the whole time limit', () => {
+    preloadYouTubeApi();
+    vi.advanceTimersByTime(SCRIPT_LOAD_TIMEOUT_MS - 1_000);
+    registeredLoad();
+    vi.advanceTimersByTime(SCRIPT_LOAD_TIMEOUT_MS - 1_000);
+    expect(getState('playback.mode')).toBe('youtube');
+    runFirstFile();
+    const player = createMockYtPlayer();
+    runSecondFile(player);
+    expect(ytState.getYouTubePlayer()).toBe(player);
+  });
+});
+
+describe('a guest whose YouTube load failed', () => {
+  const hostConn = { open: true, peer: 'host-1' } as unknown as DataConnection;
+  type Handler = (data: Record<string, unknown>, conn?: DataConnection) => void;
+  const handle = (type: string, data: Record<string, unknown>) => {
+    const maps = vi
+      .mocked(registerHandlers)
+      .mock.calls.map(([map]) => map as unknown as Record<string, Handler | undefined>);
+    const handler = maps.map((map) => map[type]).find(Boolean)!;
+    handler({ queueItemId: QUEUE_ITEM_ID, ...data }, hostConn);
+  };
+  const heartbeat = () =>
+    handle(MSG.YOUTUBE_SYNC, {
+      time: 42,
+      state: 1,
+      subIndex: 0,
+      videoId: 'vidB000000B',
+      hostClock: Date.now(),
+    });
+  const apiScript = () =>
+    document.querySelector<HTMLScriptElement>('script[src*="youtube.com/iframe_api"]');
+
+  beforeEach(() => {
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', hostConn);
+    choose(QUEUE_ITEM_ID, 'vidA000000A');
+    handle(MSG.YOUTUBE_PLAY, { videoId: 'vidA000000A', playlistId: null, subIndex: 0 });
+    apiScript()!.dispatchEvent(new Event('error'));
+    expect(getState('playback.mode')).toBeNull();
+  });
+
+  it('loads what the host plays now and joins its position', () => {
+    heartbeat();
+    expect(getState('playback.mode')).toBeNull();
+
+    expect(retryGuestYouTubeLoad()).toBe(true);
+
+    expect(getState('playback.mode')).toBe('youtube');
+    const player = createMockYtPlayer();
+    vi.mocked(player.getVideoData).mockReturnValue({ video_id: 'vidB000000B' });
+    vi.mocked(player.getDuration).mockReturnValue(300);
+    const ready = installYtNamespace(player);
+    apiScript()!.dispatchEvent(new Event('load'));
+    expect(window.YT!.Player).toHaveBeenCalledWith(
+      'youtube-player',
+      expect.objectContaining({ videoId: 'vidB000000B' }),
+    );
+    ready.fireReady();
+    const target = vi.mocked(player.seekTo!).mock.calls.at(-1)![0];
+    expect(target).toBeGreaterThan(42);
+    expect(target).toBeLessThan(50);
+    // A second press while the track plays is the ordinary Sync press.
+    expect(retryGuestYouTubeLoad()).toBe(false);
+  });
+
+  it('waits for the host when its last heartbeat is missing or old', () => {
+    expect(retryGuestYouTubeLoad()).toBe(false);
+    heartbeat();
+    vi.advanceTimersByTime(RENDEZVOUS_SNAPSHOT_MAX_AGE_MS + 1);
+    expect(retryGuestYouTubeLoad()).toBe(false);
+    expect(getState('playback.mode')).toBeNull();
+  });
+
+  it('does not load a track that the host has stopped or left', () => {
+    heartbeat();
+    handle(MSG.YOUTUBE_STOP, {});
+    expect(retryGuestYouTubeLoad()).toBe(false);
+
+    heartbeat();
+    setState('playlist.currentQueueItemId', null);
+    expect(retryGuestYouTubeLoad()).toBe(false);
+    expect(getState('playback.mode')).toBeNull();
+  });
+});
+
+describe('a start waiting for a slow load', () => {
+  it.each([9_000, 14_000])('still starts when the player gets ready after %i ms', (readyAfter) => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getVideoData).mockReturnValue({ video_id: 'vidA000000A' });
+    const handle = installYtNamespace(player);
+    const autoPlay = vi.fn();
+    registeredLoad();
+    setPendingAutoSyncOnReady(true, { targetTime: 42, videoId: 'vidA000000A' });
+    bus.on('youtube:auto-play', autoPlay);
+    vi.advanceTimersByTime(readyAfter);
+    handle.fireReady();
+    expect(autoPlay).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ targetTime: 42 }));
+  });
+
+  it('ends with the load that times out', () => {
+    installYtNamespace(createMockYtPlayer());
+    registeredLoad();
+    setPendingAutoSyncOnReady(true, { targetTime: 42 });
+    vi.advanceTimersByTime(SCRIPT_LOAD_TIMEOUT_MS + 1);
+    expect(getPendingAutoSyncOnReadyForTests()).toBe(false);
+  });
+});
 
 describe('QA3 R17 actual registered lifecycle probes', () => {
   it('script error tears down the actual registered load and retry ignores predecessor events', () => {

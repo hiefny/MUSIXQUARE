@@ -40,6 +40,12 @@ export type ProPlaybackUserIntent =
       queueItemId: QueueItemId;
       youtubeSubIndex: number | null;
       youtubeVideoId: string | null;
+      /**
+       * Only on a selection the app makes itself, to answer one start: the
+       * revision that start allows it to replace (ProPlaybackRoomStart).
+       * Anything newer in the room drops it.
+       */
+      basePlaybackRevision?: number;
     })
   | (ProPlaybackIntentBase & { kind: 'play' | 'pause' | 'stop' | 'seek' })
   | (ProPlaybackIntentBase & { kind: 'next' | 'previous' })
@@ -238,7 +244,12 @@ export function routeProPlaybackCommand(
     uiProjection && (intent.kind === 'play' || intent.kind === 'pause' || intent.kind === 'seek')
       ? beginUiControl(intent as RoutedUiIntent, uiProjection)
       : null;
-  const selectionCommand = intent.kind === 'select' ? ++selectionCommandSequence : null;
+  // A selection the app makes itself keeps the row on screen, so a person's
+  // Pause still counts while it is on its way.
+  const selectionCommand =
+    intent.kind === 'select' && intent.basePlaybackRevision === undefined
+      ? ++selectionCommandSequence
+      : null;
   if (selectionCommand !== null) pendingSelectionCommands.add(selectionCommand);
 
   const command = {
@@ -329,6 +340,14 @@ export function getProPlaybackAuthorityKey(authority: ProPlaybackAuthorityToken)
   ]);
 }
 
+/** A start of playing media whose position a new command can still replace. */
+export interface ProPlaybackRoomStart {
+  /** From the top of its media ('fresh'), or at a position such as a seek or resume. */
+  kind: 'fresh' | 'continue';
+  /** The room's committed revision that such a command has to build on. */
+  basePlaybackRevision: number;
+}
+
 export interface ProPlaybackPrepareRequest {
   authority: ProPlaybackAuthorityToken;
   queueItemId: QueueItemId;
@@ -344,6 +363,8 @@ export interface ProPlaybackPrepareRequest {
    * call, and the file endpoint does not read it.
    */
   prepareBudgetMs?: number;
+  /** Only on a server PREPARE of playing media and on its missedReady catch-up. */
+  roomStart?: ProPlaybackRoomStart | undefined;
   /**
    * True only for the COMMIT catch-up that follows this device's own failed
    * preparation of the same server transition (its READY was missed), whether

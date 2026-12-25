@@ -37,7 +37,8 @@ export interface YouTubePlayerInstance {
   getDuration(): number;
   getPlayerState(): number;
   getPlaylistIndex(): number;
-  getVideoData(): { video_id?: string; title?: string; author?: string };
+  /** `isLive` is not in YouTube's reference; the iframe reports it for a running broadcast. */
+  getVideoData(): { video_id?: string; title?: string; author?: string; isLive?: boolean };
   getPlaylist(): string[];
   setVolume(volume: number): void;
   mute?(): void;

@@ -90,6 +90,7 @@ const ta: Record<I18nKey, string> = {
   'common.previous': 'முந்தையது',
   'common.next_desc': 'அடுத்தது',
   'common.volume_percent': 'ஒலியளவு: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ஒலியளவைச் சாதனத்தின் ஒலியளவு பொத்தான்களால் சரிசெய்யுங்கள்',
   'common.muted': 'ஒலி முடக்கப்பட்டது',
   'common.original': 'அசல்',
   'common.left': 'இடது',

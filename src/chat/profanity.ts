@@ -34,11 +34,14 @@ export function filterProfanity(text: string): string {
   }
   if (_compiledRegex.english) {
     _compiledRegex.english.lastIndex = 0;
-    result = result.replace(_compiledRegex.english, (match, offset: number, source: string) =>
-      LATIN_LETTER_RE.test(source.charAt(offset - 1)) ||
-      LATIN_LETTER_RE.test(source.charAt(offset + match.length))
-        ? match
-        : '*'.repeat(match.length),
+    result = result.replace(
+      _compiledRegex.english,
+      (match, ordinary: string | undefined, offset: number, source: string) =>
+        ordinary !== undefined ||
+        LATIN_LETTER_RE.test(source.charAt(offset - 1)) ||
+        LATIN_LETTER_RE.test(source.charAt(offset + match.length))
+          ? match
+          : '*'.repeat(match.length),
     );
   }
 

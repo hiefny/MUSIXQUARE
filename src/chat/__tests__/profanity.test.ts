@@ -69,6 +69,20 @@ describe('profanity', () => {
     'Die Musik ist gut, ho capito',
     'Paki-play ulit, el este pregătit, version retardée',
     '한 박자 뒤질 수 있어요',
+    '동시발매 즉시발송 임시발행 출시발표',
+    '동시발생 했어요',
+    '두개같은데요, 3개같은데',
+    '스피커 두개소리',
+    '허리띠 졸라매고',
+    '고양이가 새끼 낳았대',
+    '재즈 섹스텟 연주, 섹스테트',
+    '그만 보지 빨리 와요',
+    'ㅇㅈ같은데 ㅇㅈ까지',
+    '나쁜 년도 말고 이년아니고 삼년',
+    'Il y a du retard sur le son, des retards',
+    'Det sker tit',
+    'Låten är slut',
+    'Det sidste medieelement er slut',
   ])('leaves everyday talk alone: %s', (text) => {
     expect(filterProfanity(text)).toBe(text);
   });
@@ -90,6 +104,16 @@ describe('profanity', () => {
     ['꺼져!', '**!'],
     ['김치녀', '***'],
     ['fuck야', '****야'],
+    ['자지 빨아줘', '*****줘'],
+    ['보지 빨아', '*****'],
+    ['ㅈ같네 ㅈ같은', '**네 ***'],
+    ['ㅈ까 ㅈ됐다', '** **다'],
+    ['썅년 나쁜년', '** ***'],
+    ['이년아', '***'],
+    ['미친 년 미친 놈', '**** ****'],
+    ['한 개소리', '한 ***'],
+    ['졸라매워', '**매워'],
+    ['you slut, tits, retarded', 'you ****, ****, ********'],
   ])('still masks swearing: %s', (text, masked) => {
     expect(filterProfanity(text)).toBe(masked);
   });

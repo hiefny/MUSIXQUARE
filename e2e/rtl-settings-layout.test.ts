@@ -1,21 +1,29 @@
 import { expect, test } from '@playwright/test';
-import { transformSync } from 'esbuild';
+import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const APP_STYLES = readFileSync(resolve('css/style.css'), 'utf8');
 const RTL_STYLES = readFileSync(resolve('css/rtl.css'), 'utf8');
-const RANGE_DRAG_RUNTIME = transformSync(
-  `${readFileSync(resolve('src/ui/range-drag.ts'), 'utf8')}\ninstallRangeDragGuard();`,
-  { loader: 'ts', format: 'iife', target: 'es2020' },
-).code;
+// Bundled, because the guard imports the app's timers.
+const RANGE_DRAG_RUNTIME = buildSync({
+  stdin: {
+    contents: "import { installRangeDragGuard } from './range-drag.ts';\ninstallRangeDragGuard();",
+    loader: 'ts',
+    resolveDir: resolve('src/ui'),
+  },
+  bundle: true,
+  write: false,
+  format: 'iife',
+  target: 'es2020',
+}).outputFiles[0]!.text;
 
 function effectSlider(id: string, label: string): string {
   return `
     <div class="slider-wrap">
       <div class="slider-header">
         <span>${label} <span class="role-hint-label">القيمة الافتراضية الدقيقة</span></span>
-        <span class="val-disp">20.0kHz</span>
+        <span class="val-disp" dir="auto">20.0kHz</span>
       </div>
       <input type="range" id="${id}" min="0" max="100" value="50" />
     </div>

@@ -781,7 +781,7 @@
     const bottom = zoomed ? 0 : Math.max(0, Math.round(window.innerHeight - viewport.height) - top);
     nicknameDialog.style.setProperty('--view-top', `${top}px`);
     nicknameDialog.style.setProperty('--view-bottom', `${bottom}px`);
-    nicknameDialog.classList.toggle('is-keyboard-open', bottom > 0);
+    nicknameDialog.classList.toggle('is-keyboard-open', top + bottom > 0);
     if (nicknameDialog.scrollHeight > nicknameDialog.clientHeight + 1) {
       nicknameInput.scrollIntoView({ block: 'nearest' });
     }

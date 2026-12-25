@@ -417,4 +417,32 @@ describe('demo runtime loader', () => {
     expect(showFailure).toHaveBeenCalledTimes(1);
     expect(toast.showLoader).toHaveBeenLastCalledWith(false, undefined, 'demo-runtime');
   });
+
+  it("opens the host's demo from the tour button after the runtime failed to load", async () => {
+    vi.useFakeTimers();
+    demoRuntime.init.mockImplementation(() => {
+      throw new Error('persistent runtime failure');
+    });
+    const { bus, conn, send } = await guestLoader();
+    const enter = enterMessage(1);
+    await send(enter);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.dynamicImportSettled();
+    }
+    demoRuntime.init.mockReset();
+
+    bus.emit('demo:enter');
+    await vi.dynamicImportSettled();
+    expect(demoRuntime.handleProtocolMessage.mock.calls).toEqual([[enter, conn]]);
+  });
+
+  it("keeps the host's demo when a guest presses the tour button while it loads", async () => {
+    const { bus, conn, send } = await guestLoader();
+    const enter = enterMessage(1);
+    const entry = send(enter);
+    bus.emit('demo:enter');
+    await entry;
+    expect(demoRuntime.handleProtocolMessage.mock.calls).toEqual([[enter, conn]]);
+  });
 });

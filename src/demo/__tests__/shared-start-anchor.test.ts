@@ -133,6 +133,7 @@ vi.mock('../../ui/dialog.ts', () => ({ showDialog: vi.fn() }));
 vi.mock('../../ui/setup-shared.ts', () => ({ hideSetupOverlay: vi.fn() }));
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
   animateTransition: vi.fn((fn: () => void) => fn()),
 }));

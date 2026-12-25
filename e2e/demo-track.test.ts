@@ -488,8 +488,10 @@ test.describe('Linelight demo mode', () => {
         'aria-expanded',
         'true',
       );
-      await expect(pair.guestPage.locator('[data-demo-play]')).toBeDisabled();
-      await expect(pair.guestPage.locator('#btn-demo-next-track')).toBeDisabled();
+      for (const id of ['[data-demo-play]', '#btn-demo-next-track']) {
+        await expect(pair.guestPage.locator(id)).toHaveAttribute('aria-disabled', 'true');
+        await expect(pair.guestPage.locator(id)).not.toHaveAttribute('disabled');
+      }
       await pair.guestPage.locator('#btn-demo-sync').click();
       await expect(pair.guestPage.locator('#manual-sync-overlay')).toHaveClass(/show/);
       await expect(pair.guestPage.locator('.sync-nudge-row')).toBeVisible();

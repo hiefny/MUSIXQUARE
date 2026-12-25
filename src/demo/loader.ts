@@ -129,7 +129,12 @@ function processPending(): Promise<void> {
           retryDelay,
         );
       } else {
-        cancelPending();
+        // The host's demo goes on: keep it, so this guest can press the tour
+        // button to try again.
+        if (work.intent.kind === 'remote') {
+          work.failures = 0;
+          showLoader(false, undefined, RUNTIME_LOADER_ID);
+        } else cancelPending();
         bus.emit('ui:show-toast', t('transfer.demo_load_fail'));
       }
     },
@@ -231,13 +236,15 @@ export function initDemoModeLoader(): void {
   });
   scope.on('demo:enter', () => {
     if (runtime) {
-      cancelPending();
+      if (pending?.intent.kind === 'remote') drainPending(runtime);
+      else cancelPending();
       return;
     }
     if (!pending || !isCurrent(pending)) {
       pending = { isCurrentRoom: captureRoom(), failures: 0, intent: { kind: 'local' } };
     }
-    pending.intent = { kind: 'local' };
+    // A guest's press waits for the demo its host already shows.
+    if (pending.intent.kind !== 'remote') pending.intent = { kind: 'local' };
     return processPending();
   });
   scope.on('demo:request-exit', cancelPending);

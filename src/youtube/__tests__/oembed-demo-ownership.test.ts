@@ -81,6 +81,7 @@ vi.mock('../../ui/setup-shared.ts', () => ({ hideSetupOverlay: vi.fn() }));
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
   animateTransition: (callback: () => void) => callback(),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
 }));
 vi.mock('../../ui/theme-chrome.ts', () => ({

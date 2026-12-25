@@ -121,6 +121,7 @@ vi.mock('../../ui/toast.ts', () => ({
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
   isAnyOverlayShown: vi.fn(() => false),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
 }));
 
@@ -2015,6 +2016,200 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(mocks.play).toHaveBeenCalledTimes(failsAgain ? 0 : 1);
     },
   );
+
+  it('moves to the player tab only once the curtain covers the page', async () => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    document.body.innerHTML = `
+      <div id="demo-overlay" aria-hidden="true"></div>
+      <div id="demo-curtain" style="opacity: 0"></div>
+    `;
+    const cover = { cancel: vi.fn(), onfinish: null } as unknown as Animation;
+    Object.defineProperty(document.getElementById('demo-curtain')!, 'animate', {
+      configurable: true,
+      value: vi.fn(() => cover),
+    });
+    const switchTab = vi.fn();
+    bus.on('ui:switch-tab', switchTab);
+
+    bus.emit('demo:enter');
+    await flush();
+    expect(switchTab).not.toHaveBeenCalled();
+
+    cover.onfinish?.call(cover, new Event('finish') as AnimationPlaybackEvent);
+    expect(switchTab.mock.calls).toEqual([['play']]);
+    expect(document.getElementById('demo-overlay')!.classList.contains('active')).toBe(true);
+  });
+
+  describe("a guest in the host's demo", () => {
+    let hostConn: DataConnection;
+    let play: HTMLButtonElement;
+
+    beforeEach(() => {
+      play = document.createElement('button');
+      play.setAttribute('data-demo-play', '');
+      play.addEventListener('click', () => bus.emit('demo:toggle-play'));
+      document.body.append(play);
+      hostConn = { open: true, peer: 'host-1' } as DataConnection;
+      setState('network.hostConn', hostConn);
+      setState('network.appRole', 'guest');
+      markQueueAuthorityReady(hostConn);
+    });
+
+    const receive = async (message: Record<string, unknown>): Promise<void> => {
+      await handleData(message, hostConn);
+      await flush();
+    };
+    const enter = (index: number) =>
+      receive({
+        type: MSG.DEMO_ENTER,
+        index,
+        reverbOn: false,
+        bassBoostOn: false,
+        trebleBoostOn: false,
+        surroundOn: false,
+      });
+    const hostPlay = (index: number) =>
+      receive({ type: MSG.DEMO_PLAY, index, time: 0, hostStartAt: 10_000 });
+    const requestsFor = (index: number) =>
+      FakeXHR.pending.filter((xhr) => xhr.url === DEMO_TRACKS[index]!.url);
+    /** Fail the running request and its one automatic retry. */
+    const failLoad = async (index: number): Promise<void> => {
+      requestsFor(index).at(-1)!.failNetwork();
+      await flush(50);
+      requestsFor(index).at(-1)!.failNetwork();
+      await flush(50);
+    };
+    const load = async (index: number): Promise<void> => {
+      requestsFor(index).at(-1)!.resolveOk();
+      await flush(50);
+    };
+    const failureToasts = () =>
+      mocks.showToast.mock.calls.filter(([text]) => text === t('transfer.demo_load_fail'));
+
+    it("hears that play and next are the host's, instead of nothing", async () => {
+      await enter(0);
+      expect(play.disabled).toBe(true);
+      await load(0);
+      mocks.showToast.mockClear();
+      expect(play.disabled).toBe(false);
+      expect(play.getAttribute('aria-disabled')).toBe('true');
+
+      play.click();
+      bus.emit('demo:next-track');
+
+      expect(mocks.showToast.mock.calls).toEqual([
+        [t('demo.host_only_exit')],
+        [t('demo.host_only_exit')],
+      ]);
+      expect(getState('demo.currentTrackIndex')).toBe(0);
+      // The end of the track is not a press.
+      bus.emit('player:ended');
+      expect(mocks.showToast).toHaveBeenCalledTimes(2);
+    });
+
+    it('is told once when a later track does not load, and its play button tries again', async () => {
+      await enter(0);
+      await load(0);
+      await enter(1);
+      await failLoad(1);
+      expect(failureToasts()).toHaveLength(1);
+      expect(getState('demo.active')).toBe(true);
+
+      // The host starts the track: the load is tried again, without a second toast.
+      await hostPlay(1);
+      await failLoad(1);
+      expect(failureToasts()).toHaveLength(1);
+      expect(play.disabled).toBe(false);
+      expect(play.getAttribute('aria-disabled')).toBe('false');
+
+      play.click();
+      await flush();
+      await failLoad(1);
+      expect(failureToasts()).toHaveLength(2);
+
+      expect(mocks.play).not.toHaveBeenCalled();
+      play.click();
+      await flush();
+      await load(1);
+      expect(mocks.play).toHaveBeenCalledOnce();
+      expect(play.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it.each(['playing', 'paused'] as const)(
+      'goes back into a %s demo with the tour button after its own load failed',
+      async (state) => {
+        await enter(0);
+        await hostPlay(0);
+        await failLoad(0);
+        expect(getState('demo.active')).toBe(false);
+        if (state === 'paused') await receive({ type: MSG.DEMO_PAUSE, time: 70 });
+        expect(getState('demo.active')).toBe(false);
+        mocks.showToast.mockClear();
+
+        bus.emit('demo:enter');
+        await flush();
+        expect(getState('demo.active')).toBe(true);
+        await load(0);
+
+        expect(mocks.showToast).not.toHaveBeenCalledWith(t('demo.host_only_exit'));
+        expect(mocks.play).toHaveBeenCalledTimes(state === 'playing' ? 1 : 0);
+        if (state === 'paused') expect(getState('player.pausedAt')).toBe(70);
+      },
+    );
+
+    it.each(['exit', 'connection'] as const)(
+      'stays out of a demo that is over (%s)',
+      async (end) => {
+        await enter(0);
+        await failLoad(0);
+        if (end === 'exit') await receive({ type: MSG.DEMO_EXIT });
+        else setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+        mocks.showToast.mockClear();
+
+        bus.emit('demo:enter');
+        await flush();
+
+        expect(getState('demo.active')).toBe(false);
+        expect(mocks.showToast.mock.calls).toEqual([[t('demo.host_only_exit')]]);
+      },
+    );
+
+    it('is told when the host ends the demo, not when the connection is lost', async () => {
+      await enter(0);
+      await load(0);
+      mocks.showToast.mockClear();
+      await receive({ type: MSG.DEMO_EXIT });
+      expect(mocks.showToast.mock.calls).toEqual([[t('demo.host_ended')]]);
+      // No demo is open here any more.
+      await receive({ type: MSG.DEMO_EXIT });
+      expect(mocks.showToast).toHaveBeenCalledTimes(1);
+
+      await enter(0);
+      await load(0);
+      setState('network.hostConn', null);
+      await flush();
+      expect(getState('demo.active')).toBe(false);
+      expect(mocks.showToast).not.toHaveBeenCalledWith(t('demo.host_only_exit'));
+      expect(
+        mocks.showToast.mock.calls.filter(([text]) => text === t('demo.host_ended')),
+      ).toHaveLength(1);
+    });
+
+    it('keeps the answer to its own request when the demo ends', async () => {
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
+      await enter(0);
+      await load(0);
+      mocks.showToast.mockClear();
+
+      bus.emit('demo:request-exit');
+      await receive({ type: MSG.DEMO_EXIT });
+
+      expect(getState('demo.active')).toBe(false);
+      expect(mocks.showToast.mock.calls).toEqual([[t('demo.try_later_toast')]]);
+    });
+  });
 
   it('does not retry an aborted guest fetch after exit', async () => {
     const hostConn = { open: true, peer: 'host-1' } as DataConnection;

@@ -8,8 +8,7 @@
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
-import { MAX_SYSTEM_AUDIO_DEVICES, MSG, PLAYBACK_STATE } from '../core/constants.ts';
-import { safeSend } from '../network/peer.ts';
+import { MAX_SYSTEM_AUDIO_DEVICES, PLAYBACK_STATE } from '../core/constants.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
 import { IS_ANDROID, IS_IOS, canCaptureSystemAudio } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -1139,13 +1138,14 @@ function handleDemoSyncBtn(): void {
 }
 
 function syncDemoTransportControls(): void {
-  const disabled =
-    !getState('demo.active') || !!getState('network.hostConn') || getState('demo.loading');
+  const disabled = !getState('demo.active') || getState('demo.loading');
+  // A guest's press still says that the button is the host's.
+  const unavailable = disabled || !!getState('network.hostConn');
   for (const id of ['btn-demo-next-track']) {
     const button = getUiElement<HTMLButtonElement>(id);
     if (!button) continue;
     button.disabled = disabled;
-    button.setAttribute('aria-disabled', String(disabled));
+    button.setAttribute('aria-disabled', String(unavailable));
   }
   const syncButton = getUiElement<HTMLButtonElement>('btn-demo-sync');
   if (syncButton) syncButton.disabled = isPlaybackModeSystemAudio();
@@ -1635,18 +1635,10 @@ export function initPlayerControls(): void {
   }
   $on('btn-close-media-popup', 'click', () => closeMediaSourcePopup());
 
-  // Demo button (Help tab — desktop + mobile)
+  // Demo button (Help tab — desktop + mobile). The demo decides what a guest's
+  // press does: it knows whether the host's demo is still running.
   function handleDemoMediaClick(): void {
-    if (isCoordinator()) {
-      bus.emit('demo:enter');
-      return;
-    }
-    const hostConn = getState('network.hostConn');
-    if (hasRoomCapability('room.configure') && hostConn?.open) {
-      safeSend(hostConn, { type: MSG.REQUEST_DEMO_ENTER });
-      return;
-    }
-    showToast(t('demo.host_only_exit'));
+    bus.emit('demo:enter');
   }
   $on('btn-demo-media', 'click', handleDemoMediaClick);
   $on('btn-demo-media-mobile', 'click', handleDemoMediaClick);

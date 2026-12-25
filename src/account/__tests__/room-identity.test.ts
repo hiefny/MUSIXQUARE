@@ -318,6 +318,25 @@ describe('account identity room projection', () => {
     expect(readSession).toHaveBeenCalledTimes(2);
   });
 
+  it('reads the account again when another device sets the same nickname a second time', async () => {
+    authenticate('OldName');
+    const readSession = vi
+      .spyOn(accountApi, 'getAccountSession')
+      .mockResolvedValue(sessionResponse('NewName'));
+    initAccountRoomIdentity();
+    setState('network.myDeviceLabel', 'OldName');
+    setState('network.myMemberAuthenticated', true);
+    setState('network.myDeviceLabel', 'NewName');
+    await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('NewName'));
+
+    // Changed back on this device, then set again on the other one.
+    authenticate('OldName');
+    setState('network.myDeviceLabel', 'OldName');
+    setState('network.myDeviceLabel', 'NewName');
+    await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('NewName'));
+    expect(readSession).toHaveBeenCalledTimes(2);
+  });
+
   it('sends the self-bound deletion signal only for an active standard room', () => {
     authenticate();
     setState('setup.sessionStarted', true);

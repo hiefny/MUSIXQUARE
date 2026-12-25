@@ -27,7 +27,7 @@ let _unsubscribeAccount: (() => void) | null = null;
 let _lastAccountProjectionKey: string | null = null;
 let _refreshQueued = false;
 let _refreshScheduleGeneration = 0;
-/** The room name and account name already compared by a read, so one difference costs one read. */
+/** The names compared by the last read, so one difference costs one read until the account changes. */
 let _recheckedNickname: string | null = null;
 const _assertionsInFlight = new Map<string, Promise<StandardRoomIdentityAssertions | undefined>>();
 
@@ -164,6 +164,7 @@ function handleAccountProjection(snapshot: Readonly<AccountSnapshot>): void {
   // lease expires, while the transport's 5-second retry remains armed.
   if (key === null || key === _lastAccountProjectionKey) return;
   _lastAccountProjectionKey = key;
+  _recheckedNickname = null;
   const peerId = getState('network.myId');
   if (peerId) {
     beginStandardRoomAccountAuthorityCheck(

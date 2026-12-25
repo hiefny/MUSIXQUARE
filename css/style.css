@@ -5831,14 +5831,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       bottom 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  /* On a phone a toast keeps clear of the playlist's selection bar. The bar
+  /* A toast keeps clear of the playlist's selection bar. The bar
      floats above the nav when the list is long, but follows the last track
      when it is short, so while it is up its owner (src/ui/playlist-removal.ts)
      writes --toast-clear-bottom on the toast: the usual place while the bar
      stays 16px clear of it, or 16px above the bar's top when the bar comes
-     closer. Until then a toast keeps 16px above the floating bar, which rests
+     closer. Until then a toast stays at its usual place beside the compact
+     sidebar, and on a phone keeps 16px above the floating bar, which rests
      14px above the nav and is 70px tall (56px actions, 6px padding, 1px
-     border): 14 + 70 + 16 = 100px. Change this with the bar's size. */
+     border): 14 + 70 + 16 = 100px. Change this with the bar's size. The wide
+     desktop, which scales the body, places its toast in css/desktop.css. */
+  body:has(#tab-playlist.active .playlist-selection-bar:not([hidden]):not([data-state='leaving']))
+    .toast {
+    bottom: var(--toast-clear-bottom, var(--toast-rest-bottom));
+  }
+
   @media (max-width: 719.98px) {
     body:has(#tab-playlist.active .playlist-selection-bar:not([hidden]):not([data-state='leaving']))
       .toast {

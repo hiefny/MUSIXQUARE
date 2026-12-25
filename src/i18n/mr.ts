@@ -115,7 +115,7 @@ const mr: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'कोणतेही मीडिया प्ले होत नाही',
   'player.select_file_hint': 'फाइल निवडा किंवा प्लेलिस्ट तपासा',
-  'player.wait_for_media_hint': 'मीडिया जोडल्यावर ते येथे सिंकमध्ये प्ले होईल',
+  'player.wait_for_media_hint': 'प्लेबॅक सुरू झाल्यावर मीडिया येथे सिंकमध्ये प्ले होईल',
   'player.visualizer': 'ऑडिओ दृश्यरूप',
   'player.seek': 'प्लेबॅकचे स्थान',
   'player.seek_unavailable_system_audio': 'सिस्टम ऑडिओ शेअर होत असताना स्थान बदलता येत नाही',

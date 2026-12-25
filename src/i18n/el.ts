@@ -115,7 +115,7 @@ const el: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Δεν αναπαράγονται πολυμέσα',
   'player.select_file_hint': 'Επιλέξτε αρχείο ή ελέγξτε τη λίστα αναπαραγωγής',
-  'player.wait_for_media_hint': 'Όσα προστεθούν θα παίζουν συγχρονισμένα',
+  'player.wait_for_media_hint': 'Ό,τι ξεκινήσει θα παίζει συγχρονισμένα',
   'player.visualizer': 'Απεικόνιση ήχου',
   'player.seek': 'Θέση αναπαραγωγής',
   'player.seek_unavailable_system_audio':

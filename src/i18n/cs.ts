@@ -114,7 +114,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nepřehrávají se žádná média',
   'player.select_file_hint': 'Vyberte soubor nebo zkontrolujte seznam skladeb',
-  'player.wait_for_media_hint': 'Přidaná média se přehrají synchronně',
+  'player.wait_for_media_hint': 'Spuštěná média se přehrají synchronně',
   'player.visualizer': 'Vizualizér zvuku',
   'player.seek': 'Pozice přehrávání',
   'player.seek_unavailable_system_audio':

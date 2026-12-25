@@ -205,7 +205,7 @@ const fr: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Aucun média en cours de lecture',
   'player.select_file_hint': 'Sélectionnez un fichier ou consultez la playlist',
-  'player.wait_for_media_hint': 'Tout média ajouté sera lu de façon synchronisée',
+  'player.wait_for_media_hint': 'Tout média lancé sera lu de façon synchronisée',
   'player.visualizer': 'Visualiseur audio',
   'player.seek': 'Position de lecture',
   'player.seek_unavailable_system_audio':

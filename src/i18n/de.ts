@@ -206,7 +206,7 @@ const de: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Keine Medienwiedergabe',
   'player.select_file_hint': 'Wähle eine Datei oder prüfe die Playlist',
-  'player.wait_for_media_hint': 'Hinzugefügte Medien laufen hier synchron',
+  'player.wait_for_media_hint': 'Gestartete Medien laufen hier synchron',
   'player.visualizer': 'Audio-Visualisierung',
   'player.seek': 'Wiedergabeposition',
   'player.seek_unavailable_system_audio':

@@ -207,7 +207,7 @@ const ptBr: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Nenhuma mídia sendo reproduzida',
   'player.select_file_hint': 'Selecione um arquivo ou confira a playlist',
-  'player.wait_for_media_hint': 'A mídia adicionada tocará em sincronia',
+  'player.wait_for_media_hint': 'A mídia iniciada tocará em sincronia',
   'player.visualizer': 'Visualizador de áudio',
   'player.seek': 'Posição da reprodução',
   'player.seek_unavailable_system_audio':

@@ -114,7 +114,7 @@ const bg: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Няма възпроизвеждана медия',
   'player.select_file_hint': 'Избери файл или провери плейлиста',
-  'player.wait_for_media_hint': 'Добавената медия ще звучи синхронно',
+  'player.wait_for_media_hint': 'Пуснатата медия ще звучи синхронно',
   'player.visualizer': 'Визуализация на звука',
   'player.seek': 'Позиция на възпроизвеждане',
   'player.seek_unavailable_system_audio': 'Не можеш да превърташ, докато се споделя системен звук',

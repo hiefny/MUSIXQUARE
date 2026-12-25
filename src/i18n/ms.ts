@@ -116,7 +116,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Pemain ──────────────────────────────────────────────────────
   'player.no_media': 'Tiada media sedang dimainkan',
   'player.select_file_hint': 'Pilih fail atau semak senarai main',
-  'player.wait_for_media_hint': 'Media yang ditambah dimainkan secara segerak',
+  'player.wait_for_media_hint': 'Media yang dimulakan dimainkan secara segerak',
   'player.visualizer': 'Pemapar audio',
   'player.seek': 'Kedudukan main balik',
   'player.seek_unavailable_system_audio':

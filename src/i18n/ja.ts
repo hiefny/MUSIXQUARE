@@ -206,7 +206,7 @@ const ja: Record<I18nKey, string> = {
   // Player
   'player.no_media': '再生中のメディアはありません',
   'player.select_file_hint': 'ファイルを選択するかプレイリストを確認してください',
-  'player.wait_for_media_hint': 'メディアが追加されると一緒に再生されます',
+  'player.wait_for_media_hint': '再生が始まると、ここでも一緒に再生されます',
   'player.visualizer': 'オーディオビジュアライザー',
   'player.seek': '再生位置',
   'player.seek_unavailable_system_audio': 'システムオーディオの共有中は再生位置を移動できません',

@@ -116,7 +116,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Walang media na nagpe-play',
   'player.select_file_hint': 'Pumili ng file o tingnan ang playlist',
-  'player.wait_for_media_hint': 'Sabay-sabay magpe-play ang idaragdag na media',
+  'player.wait_for_media_hint': 'Sabay-sabay magpe-play ang sisimulang media',
   'player.visualizer': 'Visualizer ng audio',
   'player.seek': 'Posisyon ng playback',
   'player.seek_unavailable_system_audio':

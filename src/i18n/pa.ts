@@ -115,7 +115,7 @@ const pa: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ਕੋਈ ਮੀਡੀਆ ਨਹੀਂ ਚੱਲ ਰਿਹਾ',
   'player.select_file_hint': 'ਫ਼ਾਈਲ ਚੁਣੋ ਜਾਂ ਪਲੇਲਿਸਟ ਵੇਖੋ',
-  'player.wait_for_media_hint': 'ਮੀਡੀਆ ਜੋੜੇ ਜਾਣ ਤੇ ਉਹ ਇੱਥੇ ਸਿੰਕ ਵਿੱਚ ਚੱਲੇਗਾ',
+  'player.wait_for_media_hint': 'ਪਲੇਬੈਕ ਸ਼ੁਰੂ ਹੋਣ ਤੇ ਮੀਡੀਆ ਇੱਥੇ ਸਿੰਕ ਵਿੱਚ ਚੱਲੇਗਾ',
   'player.visualizer': 'ਆਡੀਓ ਵਿਜ਼ੁਅਲਾਈਜ਼ਰ',
   'player.seek': 'ਪਲੇਬੈਕ ਦੀ ਥਾਂ',
   'player.seek_unavailable_system_audio': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਹੋਣ ਦੌਰਾਨ ਪਲੇਬੈਕ ਦੀ ਥਾਂ ਨਹੀਂ ਬਦਲੀ ਜਾ ਸਕਦੀ',

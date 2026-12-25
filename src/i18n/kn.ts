@@ -115,7 +115,7 @@ const kn: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ಯಾವುದೇ ಮೀಡಿಯಾ ಪ್ಲೇ ಆಗುತ್ತಿಲ್ಲ',
   'player.select_file_hint': 'ಫೈಲ್ ಆರಿಸಿ ಅಥವಾ ಪ್ಲೇಲಿಸ್ಟ್ ಪರಿಶೀಲಿಸಿ',
-  'player.wait_for_media_hint': 'ಮೀಡಿಯಾ ಸೇರಿಸಿದಾಗ ಸಿಂಕ್‌ನಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ',
+  'player.wait_for_media_hint': 'ಮೀಡಿಯಾ ಪ್ರಾರಂಭವಾದಾಗ ಸಿಂಕ್‌ನಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ',
   'player.visualizer': 'ಆಡಿಯೊ ದೃಶ್ಯೀಕರಣ',
   'player.seek': 'ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ',
   'player.seek_unavailable_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿರುವಾಗ ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ',

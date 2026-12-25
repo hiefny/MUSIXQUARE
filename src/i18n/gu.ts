@@ -115,7 +115,7 @@ const gu: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'કોઈ મીડિયા ચાલી રહ્યું નથી',
   'player.select_file_hint': 'ફાઇલ પસંદ કરો અથવા પ્લેલિસ્ટ તપાસો',
-  'player.wait_for_media_hint': 'મીડિયા ઉમેરાય ત્યારે તે અહીં સિંકમાં ચાલશે',
+  'player.wait_for_media_hint': 'પ્લેબૅક શરૂ થાય ત્યારે મીડિયા અહીં સિંકમાં ચાલશે',
   'player.visualizer': 'ઑડિયો વિઝ્યુઅલાઇઝર',
   'player.seek': 'પ્લેબૅકનું સ્થાન',
   'player.seek_unavailable_system_audio': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે પ્લેબૅકનું સ્થાન બદલી શકાતું નથી',

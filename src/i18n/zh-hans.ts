@@ -197,7 +197,7 @@ const zhHans: Record<I18nKey, string> = {
   // Player
   'player.no_media': '暂无播放中的媒体',
   'player.select_file_hint': '请选择文件或检查播放列表',
-  'player.wait_for_media_hint': '添加媒体后会在这里同步播放',
+  'player.wait_for_media_hint': '开始播放后会在这里同步播放',
   'player.visualizer': '音频可视化',
   'player.seek': '播放位置',
   'player.seek_unavailable_system_audio': '共享系统音频时无法调整播放位置',

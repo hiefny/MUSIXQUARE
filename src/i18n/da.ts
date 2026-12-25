@@ -115,7 +115,7 @@ const da: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Der afspilles ikke noget medie',
   'player.select_file_hint': 'Vælg en fil, eller tjek afspilningslisten',
-  'player.wait_for_media_hint': 'Tilføjede medier afspilles synkroniseret',
+  'player.wait_for_media_hint': 'Medier, der startes, afspilles synkroniseret',
   'player.visualizer': 'Lydvisualisering',
   'player.seek': 'Afspilningsposition',
   'player.seek_unavailable_system_audio': 'Du kan ikke spole, mens systemlyd bliver delt',

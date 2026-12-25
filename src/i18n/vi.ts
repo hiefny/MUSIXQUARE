@@ -203,7 +203,7 @@ const vi: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Không có nội dung đang phát',
   'player.select_file_hint': 'Chọn tệp hoặc kiểm tra danh sách phát',
-  'player.wait_for_media_hint': 'Nội dung được thêm sẽ phát đồng bộ',
+  'player.wait_for_media_hint': 'Nội dung đang phát sẽ đồng bộ tại đây',
   'player.visualizer': 'Hiển thị âm thanh',
   'player.seek': 'Vị trí phát',
   'player.seek_unavailable_system_audio': 'Không thể tua khi đang chia sẻ âm thanh hệ thống',

@@ -113,7 +113,7 @@ const it: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nessuna riproduzione in corso',
   'player.select_file_hint': 'Seleziona un file o controlla la playlist',
-  'player.wait_for_media_hint': 'I contenuti aggiunti partiranno in sincronia',
+  'player.wait_for_media_hint': 'I contenuti avviati suoneranno in sincronia',
   'player.visualizer': 'Visualizzatore audio',
   'player.seek': 'Posizione di riproduzione',
   'player.seek_unavailable_system_audio':

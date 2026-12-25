@@ -207,7 +207,7 @@ const id: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Tidak ada media yang sedang diputar',
   'player.select_file_hint': 'Pilih file atau periksa daftar putar',
-  'player.wait_for_media_hint': 'Media yang ditambahkan diputar secara sinkron',
+  'player.wait_for_media_hint': 'Media yang mulai diputar akan sinkron di sini',
   'player.visualizer': 'Visualisasi audio',
   'player.seek': 'Posisi pemutaran',
   'player.seek_unavailable_system_audio':

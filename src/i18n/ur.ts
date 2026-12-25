@@ -114,7 +114,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'کوئی میڈیا نہیں چل رہا',
   'player.select_file_hint': 'فائل منتخب کریں یا پلے لسٹ دیکھیں',
-  'player.wait_for_media_hint': 'میڈیا شامل ہونے پر وہ یہاں ایک ساتھ چلے گا',
+  'player.wait_for_media_hint': 'پلے بیک شروع ہونے پر میڈیا یہاں ایک ساتھ چلے گا',
   'player.visualizer': 'آڈیو ویژولائزر',
   'player.seek': 'پلے بیک کی پوزیشن',
   'player.seek_unavailable_system_audio': 'سسٹم آڈیو شیئر ہوتے وقت آگے پیچھے نہیں جا سکتے',

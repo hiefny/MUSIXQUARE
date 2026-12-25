@@ -113,7 +113,7 @@ const ko = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': '재생 중인 미디어 없음',
   'player.select_file_hint': '파일을 선택하거나 재생목록을 확인하세요',
-  'player.wait_for_media_hint': '미디어가 추가되면 함께 재생돼요',
+  'player.wait_for_media_hint': '재생이 시작되면 여기서도 함께 재생돼요',
   'player.visualizer': '오디오 비주얼라이저',
   'player.seek': '재생 위치',
   'player.seek_unavailable_system_audio': '시스템 오디오 공유 중에는 재생 위치를 이동할 수 없어요',

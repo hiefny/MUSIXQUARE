@@ -115,7 +115,7 @@ const te: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ఏ మీడియా ప్లే కావడం లేదు',
   'player.select_file_hint': 'ఫైల్‌ను ఎంచుకోండి లేదా ప్లేలిస్ట్‌ను చూడండి',
-  'player.wait_for_media_hint': 'మీడియా జోడించాక సింక్‌లో ప్లే అవుతుంది',
+  'player.wait_for_media_hint': 'మీడియా మొదలయ్యాక సింక్‌లో ప్లే అవుతుంది',
   'player.visualizer': 'ఆడియో విజువలైజర్',
   'player.seek': 'ప్లేబ్యాక్ స్థానం',
   'player.seek_unavailable_system_audio': 'సిస్టమ్ ఆడియో షేర్ చేస్తున్నప్పుడు ప్లేబ్యాక్ స్థానాన్ని మార్చలేరు',

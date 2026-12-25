@@ -111,7 +111,7 @@ const th: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ไม่มีสื่อที่กำลังเล่น',
   'player.select_file_hint': 'เลือกไฟล์หรือดูเพลย์ลิสต์',
-  'player.wait_for_media_hint': 'เมื่อมีการเพิ่มสื่อ สื่อจะเล่นที่นี่แบบซิงก์กัน',
+  'player.wait_for_media_hint': 'เมื่อเริ่มเล่นสื่อ สื่อจะเล่นที่นี่แบบซิงก์กัน',
   'player.visualizer': 'ภาพแสดงเสียง',
   'player.seek': 'ตำแหน่งการเล่น',
   'player.seek_unavailable_system_audio': 'เลื่อนตำแหน่งการเล่นไม่ได้ขณะแชร์เสียงระบบ',

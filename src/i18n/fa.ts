@@ -113,7 +113,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'رسانه‌ای در حال پخش نیست',
   'player.select_file_hint': 'یک فایل انتخاب کنید یا فهرست پخش را ببینید',
-  'player.wait_for_media_hint': 'وقتی رسانه‌ای اضافه شود، اینجا همگام پخش می‌شود',
+  'player.wait_for_media_hint': 'با شروع پخش، رسانه اینجا همگام پخش می‌شود',
   'player.visualizer': 'نمایشگر صوتی',
   'player.seek': 'موقعیت پخش',
   'player.seek_unavailable_system_audio':

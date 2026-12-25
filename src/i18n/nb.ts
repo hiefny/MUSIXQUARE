@@ -116,7 +116,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Ingen medier spilles av',
   'player.select_file_hint': 'Velg en fil, eller sjekk spillelisten',
-  'player.wait_for_media_hint': 'Medier som legges til, spilles av synkront',
+  'player.wait_for_media_hint': 'Medier som startes, spilles av synkront',
   'player.visualizer': 'Lydvisualisering',
   'player.seek': 'Avspillingsposisjon',
   'player.seek_unavailable_system_audio': 'Du kan ikke spole mens systemlyd deles',

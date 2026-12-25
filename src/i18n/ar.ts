@@ -113,7 +113,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'لا توجد وسائط قيد التشغيل',
   'player.select_file_hint': 'اختر ملفًا أو راجع قائمة التشغيل',
-  'player.wait_for_media_hint': 'عند إضافة وسائط، ستعمل هنا بالتزامن',
+  'player.wait_for_media_hint': 'عند بدء التشغيل، ستعمل الوسائط هنا بالتزامن',
   'player.visualizer': 'العرض المرئي للصوت',
   'player.seek': 'موضع التشغيل',
   'player.seek_unavailable_system_audio': 'لا يمكنك الانتقال داخل المقطع أثناء مشاركة صوت النظام',

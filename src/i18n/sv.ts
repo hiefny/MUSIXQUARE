@@ -116,7 +116,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Inget spelas upp',
   'player.select_file_hint': 'Välj en fil eller kontrollera spellistan',
-  'player.wait_for_media_hint': 'Media som läggs till spelas upp synkroniserat',
+  'player.wait_for_media_hint': 'Media som startas spelas upp synkroniserat',
   'player.visualizer': 'Ljudvisualisering',
   'player.seek': 'Uppspelningsposition',
   'player.seek_unavailable_system_audio': 'Du kan inte spola medan systemljud delas',

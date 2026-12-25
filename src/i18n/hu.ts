@@ -114,7 +114,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nem szól semmi',
   'player.select_file_hint': 'Válassz fájlt, vagy ellenőrizd a lejátszási listát',
-  'player.wait_for_media_hint': 'A hozzáadott média szinkronban szól majd',
+  'player.wait_for_media_hint': 'Az elindított média szinkronban szól majd',
   'player.visualizer': 'Hangmegjelenítő',
   'player.seek': 'Lejátszási pozíció',
   'player.seek_unavailable_system_audio':

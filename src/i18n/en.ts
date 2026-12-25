@@ -115,7 +115,7 @@ const en: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'No media playing',
   'player.select_file_hint': 'Select a file or check the playlist',
-  'player.wait_for_media_hint': 'Media plays in sync once added',
+  'player.wait_for_media_hint': 'Media plays here in sync once started',
   'player.visualizer': 'Audio visualizer',
   'player.seek': 'Playback position',
   'player.seek_unavailable_system_audio': "You can't seek while system audio is being shared",

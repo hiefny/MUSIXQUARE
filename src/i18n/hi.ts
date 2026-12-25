@@ -115,7 +115,7 @@ const hi: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'कोई मीडिया नहीं चल रहा',
   'player.select_file_hint': 'कोई फ़ाइल चुनें या प्लेलिस्ट देखें',
-  'player.wait_for_media_hint': 'मीडिया जोड़े जाने पर वह यहाँ सिंक में चलेगा',
+  'player.wait_for_media_hint': 'प्लेबैक शुरू होने पर मीडिया यहाँ सिंक में चलेगा',
   'player.visualizer': 'ऑडियो विज़ुअलाइज़र',
   'player.seek': 'प्लेबैक स्थिति',
   'player.seek_unavailable_system_audio': 'सिस्टम ऑडियो साझा करते समय प्लेबैक स्थिति नहीं बदली जा सकती',

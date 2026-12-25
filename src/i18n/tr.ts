@@ -112,7 +112,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Oynatılan medya yok',
   'player.select_file_hint': 'Bir dosya seç veya çalma listesine göz at',
-  'player.wait_for_media_hint': 'Medya eklendiğinde senkronize oynatılır',
+  'player.wait_for_media_hint': 'Medya başlatıldığında senkronize oynatılır',
   'player.visualizer': 'Ses görselleştiricisi',
   'player.seek': 'Oynatma konumu',
   'player.seek_unavailable_system_audio': 'Sistem sesi paylaşılırken oynatma konumu değiştirilemez',

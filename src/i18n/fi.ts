@@ -115,7 +115,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Mitään mediaa ei toisteta',
   'player.select_file_hint': 'Valitse tiedosto tai tarkista soittolista',
-  'player.wait_for_media_hint': 'Lisätty media toistetaan synkronoidusti',
+  'player.wait_for_media_hint': 'Käynnistetty media toistetaan synkronoidusti',
   'player.visualizer': 'Äänen visualisointi',
   'player.seek': 'Toistokohta',
   'player.seek_unavailable_system_audio':

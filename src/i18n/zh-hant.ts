@@ -196,7 +196,7 @@ const zhHant: Record<I18nKey, string> = {
   // Player
   'player.no_media': '目前沒有播放中的媒體',
   'player.select_file_hint': '請選擇檔案或檢查播放清單',
-  'player.wait_for_media_hint': '新增媒體後會在這裡同步播放',
+  'player.wait_for_media_hint': '開始播放後會在這裡同步播放',
   'player.visualizer': '音訊視覺化',
   'player.seek': '播放位置',
   'player.seek_unavailable_system_audio': '分享系統音訊時無法調整播放位置',

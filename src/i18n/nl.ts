@@ -115,7 +115,7 @@ const nl: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Er wordt niets afgespeeld',
   'player.select_file_hint': 'Kies een bestand of bekijk de afspeellijst',
-  'player.wait_for_media_hint': 'Toegevoegde media speelt hier synchroon af',
+  'player.wait_for_media_hint': 'Gestarte media speelt hier synchroon af',
   'player.visualizer': 'Audiovisualisatie',
   'player.seek': 'Afspeelpositie',
   'player.seek_unavailable_system_audio': 'Je kunt niet spoelen terwijl systeemaudio wordt gedeeld',

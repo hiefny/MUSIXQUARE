@@ -85,7 +85,7 @@ describe('pinned notice ownership and full-text dialog', () => {
     setState('network.filterEnabled', true);
     renderer.addNoticeChatMessage('HOST', '야 시발 뭐야');
     expect(bannerText()).toBe('야 ** 뭐야');
-    expect(rendered).toHaveBeenLastCalledWith('HOST', '야 ** 뭐야', false);
+    expect(rendered).toHaveBeenLastCalledWith('HOST', '야 ** 뭐야', false, true);
     renderer.showPinnedNotice();
     expect(dialogMessage().textContent).toBe('야 ** 뭐야');
 

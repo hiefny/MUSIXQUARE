@@ -297,7 +297,7 @@ const nl: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Inbegrepen',
   'connect.kick_member_message': 'Alle apparaten verwijderen die als {{name}} zijn verbonden?',
   'connect.device_toggle': 'Verbonden apparaten van {{name}}',
-  'connect.device_label': '{{platform}}-apparaat ({{code}})',
+  'connect.device_label': 'Apparaat ({{platform}}, {{code}})',
   'connect.platform_other': 'Overig',
   'connect.current_device': 'Dit apparaat',
   'connect.no_session': 'Maak eerst een kamer',

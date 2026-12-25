@@ -52,7 +52,7 @@ const hu: Record<I18nKey, string> = {
 
   // ─── Account ─────────────────────────────────────────────────────
   'account.login_title': 'Bejelentkezés',
-  'account.login_cancelled': 'A bejelentkezés megszakadt',
+  'account.login_cancelled': 'Bejelentkezés megszakítva',
   'account.login_failed': 'Nem sikerült bejelentkezni\nPróbáld újra',
   'account.welcome_back': 'Üdv újra,\n{{name}}',
   'account.login_message':
@@ -62,7 +62,7 @@ const hu: Record<I18nKey, string> = {
   'account.privacy': 'Adatvédelem',
   'account.unavailable': 'A bejelentkezés átmenetileg nem érhető el. Nélküle is folytathatod.',
   'account.account_title': 'Fiók',
-  'account.stats_sessions_label': 'Munkamenetek, amelyekhez csatlakoztál',
+  'account.stats_sessions_label': 'Meglátogatott szobák',
   'account.stats_listening_label': 'Hallgatási idő',
   'account.stats_tracks_label': 'Lejátszott média',
   'account.stats_count_value': '{{count}}',
@@ -194,7 +194,7 @@ const hu: Record<I18nKey, string> = {
   'settings.ui_sounds': 'Felületi hangok',
   'settings.sync_settings': 'Beállítások szinkronizálása',
   'settings.sync_settings_desc':
-    'Az ezt bekapcsoló eszközök szinkronizálják a hangerőt és a hangeffektusokat.',
+    'Azokon az eszközökön, amelyeken ez be van kapcsolva, a hangerő és a hangeffektusok szinkronban maradnak.',
   'settings.audio_locked_desc': 'A hangbeállításokat csak a szoba adminisztrátorai módosíthatják.',
   'settings.audio_lock_checking_desc': 'Adminisztrátori jogosultság ellenőrzése folyamatban.',
   'settings.virtual_effects_title': 'Virtuális effektusok',
@@ -264,7 +264,7 @@ const hu: Record<I18nKey, string> = {
   'settings.default_20hz': 'Alapérték: 20 Hz',
   'settings.default_5s': 'Alapérték: 5,0 mp',
   'settings.invite_code': 'Meghívókód',
-  'settings.leave_session': 'Munkamenet elhagyása',
+  'settings.leave_session': 'Kilépés a szobából',
   'connect.rename_reserved': 'Ez a becenév foglalt',
   'connect.rename_profanity': 'Nem megfelelő szavakat észleltünk',
   'settings.invite_share': 'Meghívás és megosztás',
@@ -298,15 +298,15 @@ const hu: Record<I18nKey, string> = {
   'connect.device_label': '{{platform}} eszköz ({{code}})',
   'connect.platform_other': 'Egyéb',
   'connect.current_device': 'Ez az eszköz',
-  'connect.no_session': 'Előbb indíts munkamenetet',
+  'connect.no_session': 'Előbb hozz létre egy szobát',
   'connect.generating_qr': 'QR-kód létrehozása...',
   'connect.qr_load_failed': 'Nem sikerült betölteni a QR-kódot',
   'connect.kick_title': 'Eszköz eltávolítása',
-  'connect.kick_message': 'Eltávolítod ezt a résztvevőt a munkamenetből: {{name}}?',
+  'connect.kick_message': 'Eltávolítod ezt az eszközt a szobából: {{name}}?',
   'connect.kick_yes': 'Eltávolítás',
   'connect.kick_no': 'Nem',
   'connect.kicked_title': 'Eltávolítva',
-  'connect.kicked_message': 'A házigazda eltávolított a munkamenetből.',
+  'connect.kicked_message': 'A házigazda eltávolított a szobából.',
   'connect.copy_invite_link': 'Meghívó másolása',
   'connect.link_copied': 'Meghívóhivatkozás kimásolva',
   'connect.room_password_title': 'Szobajelszó',
@@ -323,7 +323,7 @@ const hu: Record<I18nKey, string> = {
   'connect.signaling_healthy': 'A szobakiszolgáló elérhető',
   'connect.signaling_expired': 'A szobakapcsolat véget ért',
   'connect.signaling_expired_detail':
-    'Lejárt a szobához való újracsatlakozás ideje.\nA jelenlegi lejátszás folytatódik. Ha újra csatlakozol, a jelenlegi munkamenet kapcsolata megszakad, és a lejátszás leáll.',
+    'Lejárt a szobához való újracsatlakozás ideje.\nA jelenlegi lejátszás folytatódik. Ha újra csatlakozol, megszakad a kapcsolat a jelenlegi szobával, és a lejátszás leáll.',
   'connect.signaling_rejoin': 'Csatlakozás újra',
   'connect.signaling_recovering': 'Újracsatlakozás…',
   'connect.signaling_failed': 'Nem sikerült csatlakozni a kiszolgálóhoz',
@@ -336,7 +336,7 @@ const hu: Record<I18nKey, string> = {
   'connect.signaling_exhausted_pro':
     'A szobakiszolgáló nem válaszol. Az új csatlakozások és az élő frissítések korlátozottak.',
   'connect.signaling_retry': 'Újra',
-  'connect.signaling_restart': 'Munkamenet újraindítása',
+  'connect.signaling_restart': 'Szoba újraindítása',
   'connect.signaling_new_room': 'Új szoba indítása',
 
   // ─── Setup ───────────────────────────────────────────────────────
@@ -383,7 +383,7 @@ const hu: Record<I18nKey, string> = {
   'setup.what_sound': 'Mit játsszon le ez az eszköz?',
   'setup.change_later': 'Ezt bármikor módosíthatod a Beállításokban.',
   'setup.welcome_title': 'Üdvözlünk',
-  'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a munkamenethez: {{code}}.',
+  'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a szobához: {{code}}.',
   'setup.select_role': 'Válassz szerepet',
   'setup.select_role_alt': 'Válassz szerepet',
   'setup.greeting': 'Szia!',
@@ -412,7 +412,7 @@ const hu: Record<I18nKey, string> = {
   'help.load_local': 'Helyi fájl betöltése',
   'help.youtube_compat': 'YouTube',
   'help.youtube_no_effects':
-    'YouTube módban a szerepbeállítások és a hangeffektusok nem érhetők el.',
+    'YouTube-módban a szerepbeállítások és a hangeffektusok nem érhetők el.',
   'help.media_synced_detail':
     'A kiválasztott média egyszerre indul el minden csatlakoztatott eszközön.',
   'help.wifi_hotspot': 'Egy hotspot is ugyanarra a hálózatra kapcsolhat mindenkit',
@@ -482,7 +482,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* Az [eszköz] egyedi szám (például #1)',
   'chat.cmd_unknown': 'Ismeretlen parancs: /{{cmd}}',
   'chat.cmd_usage': 'Használat: {{usage}}',
-  'chat.cmd_users_title': 'Csatlakoztatott felhasználók',
+  'chat.cmd_users_title': 'Csatlakozott felhasználók',
 
   'chat.cmd_users_me': 'én',
 
@@ -505,7 +505,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [eszköz]',
   'chat.cmd_u_unmute': '/unmute [eszköz]',
   'chat.cmd_d_help': 'Parancslista',
-  'chat.cmd_d_users': 'Csatlakoztatott felhasználók megtekintése',
+  'chat.cmd_d_users': 'Csatlakozott felhasználók megtekintése',
   'chat.cmd_d_bot': 'A lejátszási lista kezelése AI segítségével',
   'chat.cmd_d_clear': 'Csevegési előzmények törlése',
   'chat.cmd_d_screensaver': 'Képernyőkímélő megnyitása',
@@ -562,7 +562,7 @@ const hu: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Leválasztva',
-  'network.cant_join': 'A munkamenet nem található.\nEllenőrizd a hálózatot.',
+  'network.cant_join': 'A szoba nem található.\nEllenőrizd a hálózatot.',
   'network.session_full': 'A szoba megtelt',
   'network.session_full_detail':
     'A szobához már a maximális 100 eszköz csatlakozik, a házigazdával együtt.',
@@ -707,24 +707,24 @@ const hu: Record<I18nKey, string> = {
   'error.audio_memory': 'Hang betöltése a memóriába...',
   'error.all_tracks_failed': 'Nincs lejátszható szám a lejátszási listán',
   'error.audio_engine_prepare': 'Nem sikerült előkészíteni a hangmotort',
-  'error.session_create_fail': 'Nem sikerült létrehozni a munkamenetet',
+  'error.session_create_fail': 'Nem sikerült létrehozni a szobát',
   'error.network_generic': 'Hálózati hiba történt',
 
   'error.session_handshake_failed':
-    'Nem sikerült befejezni a kapcsolódást a munkamenethez. Frissítsd mindkét eszközt, majd próbáld újra.',
-  'error.host_unreachable': 'Úgy tűnik, a házigazda kilépett a munkamenetből',
+    'Nem sikerült befejezni a kapcsolódást a szobához. Frissítsd mindkét eszközt, majd próbáld újra.',
+  'error.host_unreachable': 'Úgy tűnik, a házigazda kilépett a szobából',
   'error.host_disconnected': 'Megszakadt a kapcsolat a házigazdával',
   'error.host_conn_error': 'Hiba történt a házigazdához való csatlakozáskor',
   'error.connect_failed': 'A csatlakozás sikertelen',
   'error.peer_not_ready': 'Az eszközök közötti kapcsolat még nem áll készen',
   'error.network_init_failed': 'A hálózat inicializálása sikertelen',
   'error.no_host_id': 'Nem található házigazda-azonosító',
-  'error.peer_unavailable': 'A munkamenet nem található\nEllenőrizd újra a kódot',
-  'error.host_left': 'Úgy tűnik, a házigazda kilépett a munkamenetből',
+  'error.peer_unavailable': 'A szoba nem található\nEllenőrizd újra a kódot',
+  'error.host_left': 'Úgy tűnik, a házigazda kilépett a szobából',
   'error.network_issue': 'Hálózati probléma van\nEllenőrizd az internetkapcsolatot',
   'error.signal_server_fail': 'A jelzéskiszolgáló nem érhető el\nPróbáld újra hamarosan',
   'error.server_disconnected': 'Megszakadt a kapcsolat a kiszolgálóval',
-  'error.session_id_unavailable': 'A munkamenet-azonosító nem érhető el\nPróbáld újra',
+  'error.session_id_unavailable': 'A szobaazonosító nem érhető el\nPróbáld újra',
   'error.webrtc_failed': 'A WebRTC-kapcsolat sikertelen\nEllenőrizd a böngésző beállításait',
   'error.browser_unsupported':
     'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome-ot vagy a Safarit',
@@ -737,10 +737,10 @@ const hu: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Helyi fájlok hozzáadása',
   'dialog.file_drop.message': 'Hozzáadsz {{count}} fájlt?',
   'dialog.file_drop.unsupported_notice': '{{count}} nem támogatott fájl nem lesz hozzáadva.',
-  'dialog.return_home_title': 'Kilépés a munkamenetből',
+  'dialog.return_home_title': 'Kilépés a szobából',
   'dialog.return_home_msg': 'Visszatérsz a kezdőképernyőre?',
-  'dialog.return_home_detail': 'A jelenlegi munkamenet kapcsolata megszakad.',
-  'dialog.leaving_session': 'Kilépés a munkamenetből...',
+  'dialog.return_home_detail': 'Megszakad a kapcsolat a jelenlegi szobával.',
+  'dialog.leaving_session': 'Kilépés a szobából...',
   'dialog.refreshing_session': 'Munkamenet frissítése...',
   'dialog.background_resume_title': 'Az alkalmazás rövid időre háttérbe került',
   'dialog.audio_recovery_title': 'A hang váratlanul leállt',
@@ -756,7 +756,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.leave_session': 'Kilépés',
   'dialog.host_unresponsive_title': 'Nincs válasz a házigazda eszközétől',
   'dialog.host_unresponsive_message':
-    'Ellenőrizd, hogy a házigazda eszközén nyitva van-e a MUSIXQUARE.\nVárhatsz tovább, vagy kiléphetsz a munkamenetből.',
+    'Ellenőrizd, hogy a házigazda eszközén nyitva van-e a MUSIXQUARE.\nVárhatsz tovább, vagy kiléphetsz a szobából.',
   'dialog.keep_waiting': 'Tovább várok',
   'dialog.keep_open_title': 'Tartsd nyitva az alkalmazást',
   'dialog.keep_open_message':
@@ -766,7 +766,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.sw_update_title': 'Frissítés',
   'dialog.sw_update_msg': 'Új verzió érhető el\nA frissítéshez töltsd újra az oldalt',
   'dialog.sw_update_apply': 'Alkalmaz',
-  'dialog.sw_update_apply_msg': 'Új verzió érhető el.\nAz alkalmazás újratölti az oldalt.',
+  'dialog.sw_update_apply_msg': 'Új verzió érhető el.\nHa alkalmazod, az oldal újratöltődik.',
   'dialog.sw_update_room_host_msg':
     'Új verzió érhető el.\nAz alkalmazásához újra meg kell nyitnod a szobát.',
   'dialog.sw_update_room_guest_msg':
@@ -790,9 +790,9 @@ const hu: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Túl sokszor adtál meg hibás jelszót\nPróbáld újra egy kicsit később',
   'dialog.session_lost_msg':
-    'Az alkalmazás alvó állapotba került vagy elvesztette a kapcsolatot, ezért a többi eszköz már levált. Új munkamenet indításához indítsd újra.',
+    'Az alkalmazás alvó állapotba került vagy elvesztette a kapcsolatot, ezért ez az eszköz levált a többiről. Új szoba létrehozásához indítsd újra az alkalmazást.',
   'dialog.session_lost_guest_msg':
-    'Az alkalmazás alvó állapotba került vagy elvesztette a kapcsolatot, ezért a többi eszköz már levált. Indítsd újra, hogy ismét csatlakozz ehhez a szobához.',
+    'Az alkalmazás alvó állapotba került vagy elvesztette a kapcsolatot, ezért ez az eszköz levált a többiről. Indítsd újra az alkalmazást, hogy ismét csatlakozz ehhez a szobához.',
   'dialog.session_lost_btn': 'Újraindítás',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -950,7 +950,7 @@ const hu: Record<I18nKey, string> = {
     'A rendszerhang megosztásához frissítsd a szobát kezelő eszközt',
   'system_audio.connection_unstable':
     '{{name}} rendszerhang-kapcsolata instabil\nÚjracsatlakozás folyamatban',
-  'system_audio.capture_denied': 'A hangmegosztás megszakadt',
+  'system_audio.capture_denied': 'Hangmegosztás megszakítva',
   'system_audio.no_audio_track': 'A „Hang megosztása” nem volt bekapcsolva\nPróbáld újra',
   'system_audio.stop': 'Megosztás leállítása',
   'system_audio.stop_compact': 'Leállítás',
@@ -976,7 +976,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Szolgáltatási tudnivalók',
   'legal.content_html':
-    '<strong>Adatvédelmi szabályzat</strong><br><span data-legal-standard-storage>Azonos hálózaton a munkamenet tartalmának nagy része közvetlenül az eszközök között halad. A jelzéskiszolgáló csak rövid ideig dolgozza fel a szoba működéséhez, a hitelesítéshez és az újracsatlakozáshoz szükséges adatokat; egyes távoli vagy nagy munkamenetek adatai a Cloudflare-en keresztül haladnak. A távoli fájlok legfeljebb 24 óráig maradnak a Cloudflare privát tárhelyén; ideiglenes letöltési hozzáférést csak a szoba résztvevői kapnak. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span><span data-legal-pro-storage>A PRO-szobák a működéshez szükséges munkamenet-, résztvevő-, lejátszásilista-, lejátszási és feltöltési állapotot a Cloudflare-en tárolják. A lejátszási lista eredeti fájljai a Cloudflare privát tárhelyén maradnak; csak a szoba résztvevői tölthetik le őket rövid élettartamú URL-címeken keresztül. A fájlok törlődnek, amikor egy szobaadminisztrátor eltávolítja őket a lejátszási listáról, vagy az üzemeltető törli a szoba adatait. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Szerzői jogi közlemény</strong><br>A MUSIXQUARE-en keresztül megosztott tartalom az adott jogtulajdonosok tulajdona. A rendszerhang és a fájlok megosztása személyes használatra szolgál. A szerzői joggal védett tartalom jogosulatlan terjesztéséért vagy nyilvános közvetítéséért a felhasználó felel. A YouTube-megosztás a hivatalos lejátszási módot használja, a megtekintések és a jogkezelés pedig a szolgáltatás szabályzatait és a jogtulajdonosok beállításait követi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Felelősségkizárás</strong><br>A MUSIXQUARE ingyenesen használható. Egyes funkciók külső szolgáltatásokra, például a YouTube-ra vagy a Cloudflare-re támaszkodnak, ezért azok módosulása vagy kiesése átmeneti korlátozásokat okozhat. A valós idejű hangszinkronizálás és a távoli megosztás minősége jelentősen változhat a hálózattól, a böngésző szabályaitól és az eszköz teljesítményétől függően. Wi-Fi nélkül mobiladat-forgalmi díjak merülhetnek fel. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Névjegy</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Előzmények</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dizájn</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Fordítás</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Adatvédelmi szabályzat</strong><br><span data-legal-standard-storage>Azonos hálózaton a munkamenet tartalmának nagy része közvetlenül az eszközök között halad. A jelzéskiszolgáló csak rövid ideig dolgozza fel a szoba működéséhez, a hitelesítéshez és az újracsatlakozáshoz szükséges adatokat; egyes távoli vagy nagy munkamenetek adatai a Cloudflare-en keresztül haladnak. A távoli fájlok legfeljebb 24 óráig maradnak a Cloudflare privát tárhelyén; ideiglenes letöltési hozzáférést csak a szoba résztvevői kapnak. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span><span data-legal-pro-storage>A PRO-szobák a működéshez szükséges munkamenet-, résztvevő-, lejátszásilista-, lejátszási és feltöltési állapotot a Cloudflare-en tárolják. A lejátszási lista eredeti fájljai a Cloudflare privát tárhelyén maradnak; csak a szoba résztvevői tölthetik le őket rövid élettartamú URL-címeken keresztül. A fájlok törlődnek, amikor egy szobaadminisztrátor eltávolítja őket a lejátszási listáról, vagy az üzemeltető törli a szoba adatait. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Szerzői jogi közlemény</strong><br>A MUSIXQUARE-en keresztül megosztott tartalom az adott jogtulajdonosok tulajdona. A rendszerhang és a fájlok megosztása személyes használatra szolgál. A szerzői joggal védett tartalom jogosulatlan terjesztéséért vagy nyilvános közvetítéséért a felhasználó felel. A YouTube-megosztás a hivatalos lejátszási módot használja, a megtekintések és a jogkezelés pedig a szolgáltatás szabályzatait és a jogtulajdonosok beállításait követi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Felelősségkizárás</strong><br>A MUSIXQUARE ingyenesen használható. Egyes funkciók külső szolgáltatásokra, például a YouTube-ra vagy a Cloudflare-re támaszkodnak, ezért azok módosulása vagy kiesése átmeneti korlátozásokat okozhat. A valós idejű hangszinkronizálás és a távoli megosztás minősége jelentősen változhat a hálózattól, a böngésző szabályaitól és az eszköz teljesítményétől függően. Wi-Fi nélkül mobiladat-forgalmi díjak merülhetnek fel. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Névjegy</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Történet</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dizájn</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Fordítás</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default hu;

@@ -141,7 +141,7 @@ const it: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Riproduci contenuto',
   'player.add_media': 'Aggiungi contenuto',
-  'player.play_start': 'Aggiungi alla coda',
+  'player.play_start': 'Aggiungi alla playlist',
   'player.select_media': 'Scegli cosa riprodurre',
   'player.play_together': 'Riproduci in sincronia',
   'player.play_speakers': 'Usa come altoparlante',
@@ -259,7 +259,7 @@ const it: Record<I18nKey, string> = {
   'settings.bass_title': 'Bassi virtuali',
   'settings.exciter_title': 'Alti virtuali',
   'settings.subwoofer_adjust': 'Taglio del subwoofer',
-  'settings.subwoofer_cutoff': 'Frequenza di taglio',
+  'settings.subwoofer_cutoff': 'Frequenza di taglio del subwoofer',
   'settings.default_0pct': 'Predefinito 0%',
   'settings.default_01s': 'Predefinito 0,1 s',
   'settings.default_20khz': 'Predefinito 20,0 kHz',
@@ -352,9 +352,9 @@ const it: Record<I18nKey, string> = {
   'demo.prompt_cta': 'Inizia il tour',
   'demo.prompt_later': 'Più tardi',
   'demo.try_later_toast': 'Puoi avviare il tour in qualsiasi momento dalla scheda Aiuto',
-  'demo.track_info': 'Informazioni brano',
+  'demo.track_info': 'Info traccia',
   'demo.exit': 'Termina il tour',
-  'demo.credit': 'Brano demo',
+  'demo.credit': 'Traccia demo',
   'demo.role_title': 'Imposta il ruolo di questo dispositivo',
   'demo.effects_title': 'Prova gli effetti audio',
   'demo.reverb': 'Riverbero',
@@ -369,7 +369,7 @@ const it: Record<I18nKey, string> = {
   'demo.step_effects': '3. Effetti',
   'demo.step_finish': '4. Termina',
   'demo.session_title': 'La tua stanza: {{code}}',
-  'demo.session_subtitle': 'Puoi invitare altri dispositivi in qualsiasi momento',
+  'demo.session_subtitle': 'Puoi invitare altri dispositivi in qualsiasi momento.',
   'demo.session_body_connected':
     'Attualmente ci sono {{count}} dispositivi connessi.\nAssegna un ruolo a ciascun dispositivo.',
   'demo.session_body_alone':
@@ -379,7 +379,7 @@ const it: Record<I18nKey, string> = {
     'Puoi perfezionare queste impostazioni audio avanzate in qualsiasi momento dalle Impostazioni.',
   'demo.finish_step_title': 'È tutto pronto!',
   'demo.finish_step_subtitle': 'Entra subito e inizia a riprodurre in sincronia!',
-  'demo.track_list_label': 'Elenco brani demo',
+  'demo.track_list_label': 'Elenco tracce demo',
   'demo.host_only_exit': 'Solo l’host può farlo',
   'demo.external_playback_stopped':
     'La demo ha interrotto la riproduzione di YouTube o dell’audio di sistema',
@@ -388,7 +388,7 @@ const it: Record<I18nKey, string> = {
   'setup.what_sound': 'Cosa deve riprodurre questo dispositivo?',
   'setup.change_later': 'Potrai modificarlo in qualsiasi momento dalle Impostazioni.',
   'setup.welcome_title': 'Ti diamo il benvenuto',
-  'setup.join_session_subtitle': 'Stai per accedere alla stanza {{code}}',
+  'setup.join_session_subtitle': 'Stai per accedere alla stanza {{code}}.',
   'setup.select_role': 'Seleziona un ruolo',
   'setup.select_role_alt': 'Seleziona un ruolo',
   'setup.greeting': 'Ciao!',
@@ -448,9 +448,9 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_notice_prefix': 'Avviso',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
-  'chat.bot_processing': 'BOT sta elaborando la richiesta...',
+  'chat.bot_processing': 'Il BOT sta elaborando la richiesta...',
   'chat.bot_completed': 'Richiesta BOT completata',
-  'chat.bot_failed': 'BOT non ha potuto completare la richiesta',
+  'chat.bot_failed': 'Il BOT non ha potuto completare la richiesta',
   'chat.bot_added_tracks': 'Tracce aggiunte dal BOT: {{count}}',
   'chat.bot_added_and_playing': 'Tracce aggiunte dal BOT: {{count}}. Riproduzione avviata',
   'chat.bot_rate_limited': 'Limite di richieste BOT raggiunto. Riprova tra {{duration}}',
@@ -463,9 +463,9 @@ const it: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Questo dispositivo non riesce a riprodurre la traccia corrente.',
   'chat.system_audio_started_system_message':
-    'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra il dispositivo dell’host e quelli dei partecipanti è normale. Per evitare l’eco, consigliamo all’host di abbassare il volume del proprio dispositivo.',
+    'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra il dispositivo dell’host e quelli dei partecipanti è normale. Per evitare l’eco, consigliamo all’host di abbassare il più possibile il volume del proprio dispositivo.',
   'chat.system_audio_stopped_system_message':
-    'La condivisione dell’audio di sistema è terminata. Host, puoi rialzare il volume affinché il tuo dispositivo torni a funzionare come altoparlante.',
+    'La condivisione dell’audio di sistema è terminata. Host, rialza il volume affinché il tuo dispositivo torni a funzionare come altoparlante.',
   'chat.remote_upload_limited_system_message':
     'Limite di caricamento raggiunto\nI partecipanti remoti possono riprovare più tardi',
   'chat.remote_storage_quota_system_message':
@@ -480,7 +480,7 @@ const it: Record<I18nKey, string> = {
   'chat.pinned_close': 'Chiudi avviso',
   'chat.cmd_whisper_from': 'Messaggio privato da {{name}}',
   'chat.cmd_whisper_to': 'Messaggio privato per {{name}}',
-  'chat.cmd_target_not_found': 'Destinatario non trovato: {{target}}',
+  'chat.cmd_target_not_found': 'Dispositivo non trovato: {{target}}',
   'chat.cmd_no_permission': 'Non hai i permessi necessari per usare questo comando',
   'chat.cmd_nick_changed': 'Nickname cambiato in {{name}}',
   'chat.cmd_already_op': '{{name}} è già un amministratore',
@@ -563,7 +563,7 @@ const it: Record<I18nKey, string> = {
   'youtube.searching': 'Ricerca su YouTube...',
   'youtube.search_no_results': 'Nessun risultato trovato',
   'youtube.search_failed': 'La ricerca su YouTube non è disponibile',
-  'youtube.search_selected': 'Puoi aggiungere il video selezionato alla coda',
+  'youtube.search_selected': 'Puoi aggiungere il video selezionato alla playlist',
   'youtube.search_results': 'Risultati di ricerca su YouTube',
   'youtube.live_sync_warning': 'Le dirette sono difficili da sincronizzare con precisione',
 
@@ -671,10 +671,10 @@ const it: Record<I18nKey, string> = {
     'I dati della stanza non corrispondono\nIl trasferimento del file verrà ritentato',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Caricamento brano demo dal server...',
-  'transfer.demo_loaded': 'Brano demo pronto',
-  'transfer.demo_load_fail': 'Impossibile caricare il brano demo:',
-  'transfer.demo_loading_short': 'Caricamento brano demo...',
+  'transfer.demo_loading': 'Caricamento traccia demo dal server...',
+  'transfer.demo_loaded': 'Traccia demo pronta',
+  'transfer.demo_load_fail': 'Impossibile caricare la traccia demo:',
+  'transfer.demo_loading_short': 'Caricamento traccia demo...',
   'transfer.file_requesting': 'Richiesta file in corso...',
   'transfer.file_sending': 'Invio file in corso…',
   'transfer.file_wait': 'In attesa del file...\nAttendi qualche istante',
@@ -927,7 +927,7 @@ const it: Record<I18nKey, string> = {
   'player.play_media_action_html':
     'L’host ha 3 opzioni per la riproduzione.<ul class="help-list"><li><strong>Carica file locale:</strong> scegli brani dal tuo dispositivo. Supporta la sincronizzazione di precisione</li><li><strong>YouTube insieme:</strong> supporta video e playlist. Non supporta la separazione dei canali né gli effetti audio</li><li><strong>Condivisione audio di sistema:</strong> disponibile quando l’host usa un computer con un browser basato su Chromium (Chrome, Edge, ecc.)</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Ho inserito il codice ma non si connette:</strong> Verifica il codice e riprova tra qualche istante. Le reti aziendali, scolastiche o VPN potrebbero bloccare la connessione.</li><li><strong>Connessione instabile:</strong> I partecipanti locali dovrebbero avvicinarsi al router Wi-Fi, quelli remoti usare una connessione internet stabile.</li><li><strong>Altri problemi:</strong> Verifica lo stato della rete e riavvia l’app su tutti i dispositivi. Per altre domande, consulta le <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o contattaci all’indirizzo email in fondo alla pagina.</li></ul>',
+    '<ul class="help-list"><li><strong>Ho inserito il codice ma non si connette:</strong> verifica il codice e riprova tra qualche istante. Le reti aziendali, scolastiche o VPN potrebbero bloccare la connessione.</li><li><strong>Connessione instabile:</strong> i partecipanti locali dovrebbero avvicinarsi al router Wi-Fi, quelli remoti usare una connessione internet stabile.</li><li><strong>Altri problemi:</strong> verifica lo stato della rete e riavvia l’app su tutti i dispositivi. Per altre domande, consulta le <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o contattaci all’indirizzo email in fondo alla pagina.</li></ul>',
   'chat.peer_connected': '{{name}} è entrato nella stanza',
   'chat.tracks_added': '{{name}} ha aggiunto {{count}} tracce',
   'chat.track_added_named': '{{name}} ha aggiunto 1 traccia: {{title}}',

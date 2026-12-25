@@ -298,7 +298,7 @@ function acquireCameraStream(constraints: MediaStreamConstraints): Promise<Camer
       permission = status;
       status.addEventListener('change', onPermissionAnswer);
       allow(CAMERA_PERMISSION_TIMEOUT_MS);
-    });
+    }, cancel);
 
     void request.then(
       (stream) => {

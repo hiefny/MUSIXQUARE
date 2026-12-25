@@ -1061,16 +1061,20 @@ describe('strict TypeScript classic browser runtimes', () => {
       await vi.waitFor(() => expect(dialog.open).toBe(true));
       const hidden = () =>
         ['--view-top', '--view-bottom'].map((name) => dialog.style.getPropertyValue(name));
+      const tight = () => dialog.classList.contains('is-keyboard-open');
       expect(hidden()).toEqual(['0px', '0px']);
+      expect(tight()).toBe(false);
 
       Object.assign(viewport, { height: 420, offsetTop: 40 });
       viewport.dispatchEvent(new dom.window.Event('resize'));
       expect(hidden()).toEqual(['40px', '308px']);
+      expect(tight()).toBe(true);
 
       // Zoomed in by hand, the dialog keeps the page's centre.
       Object.assign(viewport, { scale: 2 });
       viewport.dispatchEvent(new dom.window.Event('scroll'));
       expect(hidden()).toEqual(['0px', '0px']);
+      expect(tight()).toBe(false);
     } finally {
       dom.window.close();
     }

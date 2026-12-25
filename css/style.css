@@ -6726,7 +6726,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* The signed-in view gives up empty space so that all three statistics
-       show on a phone held sideways. Its actions keep their size. */
+       show on a phone held sideways. The usual two rows of actions keep their
+       size: they share the height of two 56px pills. Where a long language
+       stacks all three, they take the shared dialogs' 48px. */
     html:not(.keyboard-open)
       .dialog.account-dialog[data-account-view='account']
       .account-dialog-header {
@@ -6742,7 +6744,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     html:not(.keyboard-open) .account-dialog-actions {
+      min-height: 146px;
       padding-bottom: 22px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-actions > button {
+      min-height: 48px;
     }
   }
 
@@ -6776,6 +6783,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     html:not(.keyboard-open) .account-dialog-actions {
       padding: 0 24px 12px;
       gap: 6px;
+      min-height: 0;
     }
 
     html:not(.keyboard-open) .account-dialog-login-actions {
@@ -14098,9 +14106,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-inline: 0;
     }
   }
-  /* The shortest phones also draw the slides' picture smaller and closer, so
-     the text and the dots stay above the actions. */
-  @media (max-width: 719.98px) and (max-height: 620px) and (orientation: portrait) {
+  /* Shorter phones also draw the slides' picture smaller and closer, so the
+     text and the dots stay above the actions. */
+  @media (max-width: 719.98px) and (max-height: 660px) and (orientation: portrait) {
     #setup-welcome-area .ob-slide .ob-icon-circle {
       width: 56px;
       height: 56px;
@@ -14120,12 +14128,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-top: 17.5px;
     }
   }
-  /* There the welcome step's 56px sides are halved too: in most languages the
-     subtitle and the slides then take a line or two less. A window under 481px
-     high has no room for the slides either way and keeps the 56px. */
+  /* On the shortest ones the slides also reach 28px into both 56px sides: in
+     most languages their text then takes a line or two less. The greeting
+     starts where the next steps' titles start and only its line ends reach out.
+     The 24px under it join the spacer, whose smaller shrink factor keeps both
+     spacers even until the lower one is used up; so a subtitle that needs one
+     line more pushes no dots behind the actions. A window under 481px high has
+     no room for the slides either way and keeps the 56px. */
   @media (max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
-    #setup-overlay .setup-mobile-view > .setup-welcome-wrap:not(.ob-actions):not(.cscroll-track) {
-      padding-inline: 28px;
+    #setup-welcome-area > .setup-header-text {
+      width: auto;
+      margin-inline-end: -28px;
+      margin-bottom: 0;
+    }
+
+    #setup-welcome-area::before {
+      flex: 0 0.5714 56px;
+    }
+
+    #setup-welcome-area > .ob-slider-block {
+      width: auto;
+      margin-inline: -28px;
     }
   }
   /* A small phone held sideways keeps the one-column screens but has no height
@@ -14144,6 +14167,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #youtube-url-overlay .setup-header-text {
       margin-top: 0;
       margin-bottom: 12px;
+    }
+  }
+  /* There is no room for the welcome slides between the greeting and the
+     actions: only a cut picture would show, so they stay away. */
+  @media (max-width: 719.98px) and (max-height: 480px) and (orientation: landscape) {
+    #setup-welcome-area > .ob-slider-block {
+      display: none;
     }
   }
   /* There the invite QR, or the QR scanner, stands beside the code instead of
@@ -14168,8 +14198,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin: 0;
     }
 
+    /* The code's own margin is 8% of its square: its first module, not the
+       square, starts where the title does. */
     #setup-code-area > .setup-host-invite-stage {
       width: auto;
+      margin-inline-start: calc(-0.08 * min(272px, max(96px, calc(100vh - 190px))));
+      margin-inline-start: calc(-0.08 * min(272px, max(96px, calc(100dvh - 190px))));
     }
 
     #setup-code-area .setup-host-qr,

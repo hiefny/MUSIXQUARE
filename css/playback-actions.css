@@ -102,6 +102,15 @@
     z-index: 2;
   }
 
+  /* From 720px the Play panel's scroller ends at the window's edge, so the
+     hint that scrolls to Media would stop with the button on that edge and
+     its shadow cut. It keeps the 24px that a phone's scroll padding keeps. */
+  @media (min-width: 720px) {
+    .play-action-buttons #btn-media-source {
+      scroll-margin-bottom: 24px;
+    }
+  }
+
   .play-action-buttons :is(#btn-sync, #btn-media-source) > span {
     grid-area: 1 / 1;
     width: var(--play-action-slot-width, 100%);

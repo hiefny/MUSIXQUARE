@@ -113,7 +113,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Ничего не воспроизводится',
   'player.select_file_hint': 'Выберите файл или откройте плейлист',
-  'player.wait_for_media_hint': 'Запущенные медиа будут играть синхронно',
+  'player.wait_for_media_hint': 'Запущенные медиа играют синхронно',
   'player.visualizer': 'Аудиовизуализатор',
   'player.seek': 'Позиция воспроизведения',
   'player.seek_unavailable_system_audio':

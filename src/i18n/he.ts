@@ -115,7 +115,7 @@ const he: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'לא מתנגנת מדיה',
   'player.select_file_hint': 'בחרו קובץ או עברו לרשימת ההשמעה',
-  'player.wait_for_media_hint': 'כשההפעלה תתחיל, המדיה תתנגן כאן יחד עם כולם',
+  'player.wait_for_media_hint': 'מדיה שתופעל תתנגן כאן יחד עם כולם',
   'player.visualizer': 'תצוגה חזותית של השמע',
   'player.seek': 'מיקום ההפעלה',
   'player.seek_unavailable_system_audio': 'אי אפשר לשנות מיקום בזמן שיתוף שמע המערכת',

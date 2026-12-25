@@ -788,6 +788,29 @@ html[data-theme='light'] .google-button {
     margin-top: 4px;
   }
 
+  /* With the keyboard open there, as in the app's dialogs, the space around
+     the field goes first. event.ts scrolls the field into view, and the 90px
+     under it are its message and the buttons. */
+  .nickname-dialog.is-keyboard-open {
+    max-height: calc(100% - 24px - var(--view-top, 0px) - var(--view-bottom, 0px));
+  }
+
+  .nickname-dialog.is-keyboard-open .nickname-form {
+    padding-block: 18px 12px;
+  }
+
+  .nickname-dialog.is-keyboard-open .nickname-input {
+    scroll-margin-bottom: 90px;
+  }
+
+  .nickname-dialog.is-keyboard-open .dialog-actions {
+    margin-top: 8px;
+  }
+
+  .nickname-dialog.is-keyboard-open .dialog-actions button {
+    min-height: 48px;
+  }
+
   .toast {
     top: calc(var(--safe-top) + 32px);
     right: calc(50% - min(50vw, 260px) + var(--safe-right) + 28px);

@@ -87,7 +87,62 @@ describe('phone portrait setup centering', () => {
   });
 });
 
+describe('short phone held upright', () => {
+  const block = async (query: string) =>
+    (await stylesheetLayer('responsive')).split(`@media ${query} {\n`)[1]?.split('\n  }\n')[0] ??
+    '';
+
+  it('starts the greeting where the next titles start and widens only the slides', async () => {
+    const css = await block(
+      '(max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait)',
+    );
+    // Only the line ends of the greeting reach into the side.
+    expect(css).toMatch(
+      /#setup-welcome-area > \.setup-header-text \{\s*width: auto;\s*margin-inline-end: -28px;\s*margin-bottom: 0;\s*\}/,
+    );
+    expect(css).toMatch(
+      /#setup-welcome-area > \.ob-slider-block \{\s*width: auto;\s*margin-inline: -28px;\s*\}/,
+    );
+    expect(css).not.toContain('padding-inline');
+  });
+
+  it('gives up the space under the greeting last, before the dots', async () => {
+    const css = await block(
+      '(max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait)',
+    );
+    const [, shrink, basis] =
+      css.match(/#setup-welcome-area::before \{\s*flex: 0 ([\d.]+) (\d+)px;/) ?? [];
+    // The 24px margin and the shared 32px spacer, shrinking as fast as the
+    // 32px spacer below the slides.
+    expect(Number(basis)).toBe(24 + 32);
+    expect(Number(shrink) * Number(basis)).toBeCloseTo(32, 1);
+  });
+
+  it('draws the smaller picture from 660px down, below the 664px of a larger phone', async () => {
+    const css = await block(
+      '(max-width: 719.98px) and (max-height: 660px) and (orientation: portrait)',
+    );
+    expect(css).toMatch(/#setup-welcome-area \.ob-slide \.ob-icon-circle \{\s*width: 56px;/);
+  });
+});
+
 describe('small phone held sideways', () => {
+  it('shows no welcome slides where only a cut picture would fit', async () => {
+    const responsive = await stylesheetLayer('responsive');
+    expect(responsive).toMatch(
+      /@media \(max-width: 719\.98px\) and \(max-height: 480px\) and \(orientation: landscape\) \{\s*#setup-welcome-area > \.ob-slider-block \{\s*display: none;/,
+    );
+  });
+
+  it('starts the drawn QR code, not its square, where the title starts', async () => {
+    const responsive = await stylesheetLayer('responsive');
+    const width = (unit: string) => `min(272px, max(96px, calc(100${unit} - 190px)))`;
+    for (const unit of ['vh', 'dvh']) {
+      expect(responsive).toContain(`      width: ${width(unit)};`);
+      expect(responsive).toContain(`      margin-inline-start: calc(-0.08 * ${width(unit)});`);
+    }
+  });
+
   it('puts the invite code and the join code beside the QR square', async () => {
     const responsive = await stylesheetLayer('responsive');
     const block = responsive.match(

@@ -438,6 +438,7 @@ describe('Chat Module', () => {
       });
       vi.mocked(showToast).mockImplementation((message) => {
         if (message === 'chat.msg_truncated') order.push('truncate');
+        return 0;
       });
       try {
         sendChatMessage();

@@ -2047,8 +2047,8 @@ function maybeShowFirstRunPrompt(): void {
       if (result.action === 'ok') {
         bus.emit('demo:enter');
       } else {
-        showToast(t('demo.try_later_toast'));
-        setManagedTimer(MEDIA_HINT_AFTER_PROMPT_TIMER, hintMediaAfterPrompt, 2200);
+        const toastGoneMs = showToast(t('demo.try_later_toast'));
+        setManagedTimer(MEDIA_HINT_AFTER_PROMPT_TIMER, hintMediaAfterPrompt, toastGoneMs);
       }
     })
     .catch((error) => log.warn('[Demo] Prompt failed:', error))

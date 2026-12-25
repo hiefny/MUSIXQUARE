@@ -2965,6 +2965,19 @@ describe('optional account UI', () => {
     ).not.toBeNull();
   });
 
+  it('gives stacked actions 48px on short screens and keeps two rows at 56px', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const start = stylesheet.indexOf(
+      '@media (max-height: 480px) {\n    .account-dialog-overlay,\n    .administrator-permissions-overlay {',
+    );
+    const block = stylesheet.slice(start, stylesheet.indexOf('\n  }\n', start));
+    // Two 56px rows, the 12px between them and the 22px under them.
+    expect(block).toMatch(
+      new RegExp(`\\.account-dialog-actions \\{\\s*min-height: ${56 * 2 + 12 + 22}px;`),
+    );
+    expect(block).toMatch(/\.account-dialog-actions > button \{\s*min-height: 48px;/);
+  });
+
   it('keeps the account and administrator windows centered on short screens', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const markup = await readFile('index.html', 'utf8');

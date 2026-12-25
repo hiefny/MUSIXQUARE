@@ -81,6 +81,13 @@ const SHORT_SCREEN_COMPRESSIONS: ReadonlyArray<{
   },
   {
     condition: '@media (max-height: 480px)',
+    element: '#account-dialog-actions > button',
+    declaration: 'min-height: 48px',
+    reason:
+      "Account dialog: three stacked pills take the shared dialogs' height; two rows stay 56px.",
+  },
+  {
+    condition: '@media (max-height: 480px)',
     element: ':is(#dialog-overlay, #signaling-recovery-overlay) .dialog-actions > button',
     declaration: 'min-height: 48px',
     reason: 'Shared dialogs: copy and actions, or both choices, usually fit without scrolling.',

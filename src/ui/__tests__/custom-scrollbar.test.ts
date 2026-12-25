@@ -467,6 +467,17 @@ describe('custom-scrollbar ownership', () => {
     expect(isHeld(box.container)).toBe(false);
   });
 
+  it('leaves focus where the person types when the empty part of the bar is pressed', () => {
+    const box = createScrollbox('focus-owner');
+    initCustomScrollbar(box.container);
+    box.track().getBoundingClientRect = () => makeRect(200);
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
+    box.track().dispatchEvent(press);
+    window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+    // A cancelled mousedown moves no focus, as on the thumb.
+    expect(press.defaultPrevented).toBe(true);
+  });
+
   it('keeps the custom track on coarse mobile surfaces and hides native bars globally', async () => {
     _mqlMatches.set('(pointer: coarse)', true);
     _mqlMatches.set('(any-pointer: coarse)', true);

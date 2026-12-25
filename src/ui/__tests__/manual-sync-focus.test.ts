@@ -169,6 +169,12 @@ describe('manual sync initial editor selection', () => {
     },
   );
 
+  it('refuses text styles in the offset field', () => {
+    openDemoSyncRuntime();
+    const bold = new InputEvent('beforeinput', { inputType: 'formatBold', cancelable: true });
+    expect(editor().dispatchEvent(bold)).toBe(false);
+  });
+
   it('takes no native undo or redo, so a redrawn value is never merged with a removed one', () => {
     setState('sync.localOffset', 0.12);
     openDemoSyncRuntime();

@@ -25,6 +25,7 @@ import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import {
   normalizeEmptyContentEditable,
+  refuseTextFormatting,
   onWindowBack,
   syncOverlayState,
   trackClosingCssTransition,
@@ -226,6 +227,7 @@ function bindEditor(editor: HTMLElement): void {
     isComposing = false;
     normalizeDraft(editor);
   });
+  refuseTextFormatting(editor);
   editor.addEventListener('beforeinput', (event) => {
     // No undo or redo in this short number field. It rewrites its own text
     // directly (renderEditorValue on blur, normalizeDraft on input), so native

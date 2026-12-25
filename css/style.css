@@ -9880,6 +9880,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     fill: currentColor;
   }
 
+  /* On the round button's own edge, not the Play tab icon's offset. */
+  .chat-scroll-down-btn .chat-preview-badge {
+    top: -4px;
+    right: -4px;
+  }
+
   /* Playlist uses the exact chat locator surface, lifted above mobile nav. */
   .playlist-current-jump-btn {
     bottom: calc(var(--nav-height) + var(--safe-bottom) + var(--safe-nav-bottom, 0px) + 16px);

@@ -1399,7 +1399,8 @@ interface BaseEventMap {
    * update the preview text and unread badge, keeping drawer state decoupled
    * from render primitives. Unread increments iff !isMine.
    */
-  'chat:message-rendered': [sender: string, text: string, isMine: boolean];
+  /** `pinnedOnly`: a notice, shown in the banner and not as a row in the list. */
+  'chat:message-rendered': [sender: string, text: string, isMine: boolean, pinnedOnly?: boolean];
 
   // ── YouTube ───────────────────────────────────────────────────────
   /**

@@ -12,6 +12,7 @@ import { t } from '../i18n/index.ts';
 import {
   finishOverlayExit,
   normalizeEmptyContentEditable,
+  refuseTextFormatting,
   onWindowBack,
   startOverlayExit,
   syncOverlayState,
@@ -546,6 +547,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       input.dir = 'auto';
       input.setAttribute('role', 'textbox');
       input.setAttribute('aria-label', placeholder || title);
+      input.setAttribute('enterkeyhint', 'done');
       if (placeholder) input.setAttribute('data-placeholder', placeholder);
       if (inputCfg.inputMode) input.setAttribute('inputmode', inputCfg.inputMode);
       if (inputCfg.pattern) input.setAttribute('pattern', inputCfg.pattern);
@@ -562,6 +564,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         normalizeEmptyContentEditable(input, e);
         applyUserTextFontFallback(input, input.textContent || '');
       });
+      refuseTextFormatting(input);
       if (maxLen) {
         input.addEventListener('beforeinput', (e) => {
           if (e.inputType === 'insertCompositionText') return; // Don't break IME

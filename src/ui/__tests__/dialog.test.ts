@@ -450,6 +450,9 @@ describe('Dialog System', () => {
       expect(input.getAttribute('aria-invalid')).toBe('false');
       expect(hint.getAttribute('aria-live')).toBe('polite');
       expect(hint.getAttribute('aria-atomic')).toBe('true');
+      expect(input.getAttribute('enterkeyhint')).toBe('done');
+      const bold = new InputEvent('beforeinput', { inputType: 'formatBold', cancelable: true });
+      expect(input.dispatchEvent(bold)).toBe(false);
 
       input.textContent = 'Taken';
       document.getElementById('btn-dialog-ok')?.click();

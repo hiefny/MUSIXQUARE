@@ -353,7 +353,12 @@ function copyWithHiddenTextarea(text: string): boolean {
   } finally {
     textarea.remove();
     if (active?.isConnected) active.focus({ preventScroll: true });
-    if (range && selection) {
+    // A range put back into an editor that did not have focus would take it.
+    const node = range?.startContainer;
+    const editor = (node instanceof Element ? node : node?.parentElement)?.closest(
+      '[contenteditable]:not([contenteditable="false"])',
+    );
+    if (range && selection && (!editor || editor === active)) {
       selection.removeAllRanges();
       selection.addRange(range);
     }

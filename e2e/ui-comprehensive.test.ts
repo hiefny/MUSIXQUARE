@@ -217,7 +217,11 @@ test.describe('Comprehensive UI', () => {
     expect(geometry.headerHeight).toBeCloseTo(36, 0);
     expect(geometry.topStartIsHandle).toBe(true);
 
-    // The first Tab in the sheet reaches the handle, and Enter on it closes.
+    // A mouse open puts the caret in the composer. From there Tab passes Send
+    // and reaches the handle, and Enter on it closes.
+    await expect(drawer.locator('#chat-input')).toBeFocused();
+    await pair.hostPage.keyboard.press('Tab');
+    await expect(drawer.locator('#btn-chat-send')).toBeFocused();
     await pair.hostPage.keyboard.press('Tab');
     await expect(handle).toBeFocused();
     await pair.hostPage.keyboard.press('Enter');

@@ -285,6 +285,12 @@ describe('YouTube search keyboard and result activation', () => {
     return event;
   }
 
+  it('refuses text styles in the address field', () => {
+    const { input } = setup();
+    const bold = new InputEvent('beforeinput', { inputType: 'formatBold', cancelable: true });
+    expect(input.dispatchEvent(bold)).toBe(false);
+  });
+
   it('searches on the first Enter and adds the default first result on the next Enter', async () => {
     let resolve!: (response: Response) => void;
     const { input, pending, search, submit } = setup(

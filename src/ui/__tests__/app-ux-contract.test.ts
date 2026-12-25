@@ -789,6 +789,12 @@ describe('app UX markup contract', () => {
     expect(appStylesheet).toMatch(/\.sync-manual-input\s*\{[\s\S]*?padding-block:\s*8px;/u);
   });
 
+  it('names what Enter does on the phone keyboard', () => {
+    const hint = (id: string) => appDocument.getElementById(id)?.getAttribute('enterkeyhint');
+    expect(hint('chat-input')).toBe('send');
+    expect(hint('youtube-url-input')).toBe('search');
+  });
+
   it('keeps the intentional contenteditable URL field and fixed-scale app surface', () => {
     const youtubeField = appDocument.getElementById('youtube-url-input');
     const youtubeSearch = appDocument.getElementById('youtube-search-btn');

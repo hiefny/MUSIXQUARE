@@ -57,6 +57,7 @@ import {
   getUiElement,
   normalizeEmptyContentEditable,
   onWindowBack,
+  refuseTextFormatting,
 } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -79,6 +80,16 @@ import { initChatCopyGestures } from './chat-copy.ts';
 const CHAT_LIMIT_FLASH_TIMER = 'chat-limit-flash';
 
 let _unreadCount = 0;
+/**
+ * Whether the person is at the newest message. Only scrolling up ends it. The
+ * list also loses height on its own (a pinned notice, a growing composer, a
+ * shorter window), and that alone is no wish to read older messages.
+ */
+let _chatFollowsNewest = true;
+/** Messages from others that arrived below while the person reads older ones. */
+let _missedBelowCount = 0;
+/** Re-reads where the message list stands, wired by initChat. */
+let _refreshChatFollow: (() => void) | null = null;
 let _chatDrawerState: 'closed' | ChatDrawerDetent = 'closed';
 let _chatDrawerReturnFocus: HTMLElement | null = null;
 
@@ -141,6 +152,16 @@ function resetUnread(): void {
     badge.textContent = '0';
     badge.classList.remove('show');
   }
+}
+
+/** The red number on the scroll-down button, apart from the Play tab's. */
+function setMissedBelow(count: number): void {
+  if (count === _missedBelowCount) return;
+  _missedBelowCount = count;
+  const badge = getUiElement('chat-scroll-down-badge');
+  if (!badge) return;
+  badge.textContent = count > 9 ? '9+' : String(count);
+  badge.classList.toggle('show', count > 0);
 }
 
 // ─── Chat Drawer ─────────────────────────────────────────────────
@@ -359,10 +380,26 @@ function updateChatDrawerHandleAccessibility(drawer: HTMLElement): void {
   header.tabIndex = 0;
 }
 
+type ChatDrawerOpenFocus = 'handle' | 'dialog' | 'composer';
+
+/** False while muted: a read-only composer takes no caret. */
+function focusChatComposer(): boolean {
+  const input = getUiElement('chat-input');
+  if (!input || getState('network.chatMuted')) return false;
+  input.focus({ preventScroll: true });
+  // Focus from a script puts the caret before a draft left from last time.
+  const selection = window.getSelection();
+  if (selection && input.textContent) {
+    selection.selectAllChildren(input);
+    selection.collapseToEnd();
+  }
+  return true;
+}
+
 function syncChatDrawerModalAccessibility(
   drawer: HTMLElement,
   opening: boolean,
-  focusTarget: 'handle' | 'dialog' | null = null,
+  focusTarget: ChatDrawerOpenFocus | null = null,
 ): void {
   const mobile = isMobileChatDrawer();
   drawer.setAttribute('aria-label', t('chat.title'));
@@ -374,6 +411,7 @@ function syncChatDrawerModalAccessibility(
   updateChatDrawerHandleAccessibility(drawer);
 
   if (mobile && opening && focusTarget) {
+    if (focusTarget === 'composer' && focusChatComposer()) return;
     const target =
       focusTarget === 'handle' ? drawer.querySelector<HTMLElement>('.chat-drawer-header') : drawer;
     target?.focus({ preventScroll: true });
@@ -570,7 +608,7 @@ function blurChatDrawerInput(drawer: HTMLElement): void {
 }
 
 export function toggleChatDrawer(
-  openFocus: 'handle' | 'dialog' = 'handle',
+  openFocus: ChatDrawerOpenFocus = 'handle',
   preserveLiveGeometryOnClose = false,
 ): void {
   const drawer = getUiElement('chat-drawer');
@@ -618,7 +656,8 @@ export function toggleChatDrawer(
     resetUnread();
     const messages = getUiElement('chat-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
-    // Do not auto-focus: that would open the keyboard immediately.
+    _refreshChatFollow?.();
+    // No composer focus for a touch open: that would raise the keyboard.
   } else {
     const returnFocus = _chatDrawerReturnFocus;
     _chatDrawerReturnFocus = null;
@@ -758,6 +797,8 @@ function initChatSwipeToDismiss(): void {
 
   let startY = 0;
   let rawDeltaY = 0;
+  // The farthest the press went, so a drag brought back to its start stays a
+  // drag and the click that follows does not close the sheet.
   let dragDistanceY = 0;
   let startDetent: ChatDrawerDetent = 'half';
   let halfHeight = 0;
@@ -818,7 +859,7 @@ function initChatSwipeToDismiss(): void {
   const moveDrag = (y: number) => {
     if (!isDragging) return;
     rawDeltaY = y - startY;
-    dragDistanceY = Math.abs(rawDeltaY);
+    dragDistanceY = Math.max(dragDistanceY, Math.abs(rawDeltaY));
 
     if (rawDeltaY < 0) {
       const upwardDistance = -rawDeltaY;
@@ -1159,6 +1200,43 @@ let _chatSheetVisibility: ((visible: boolean) => void) | null = null;
  */
 let _clearComposerAsEdit: (input: HTMLElement) => boolean = () => false;
 
+/**
+ * The composer's text as a send reads it. Dictation and writing extensions can
+ * insert lines as elements without an event that could be stopped. A break
+ * between two of them reads as one space, as a pasted line break does.
+ */
+function readComposerText(input: HTMLElement): string {
+  if (!input.firstElementChild) return input.textContent || '';
+  let text = '';
+  let lineBreak = false;
+  const read = (parent: Node): void => {
+    for (const node of parent.childNodes) {
+      if (node instanceof Text) {
+        if (!node.data) continue;
+        if (lineBreak && text && !/\s$/.test(text) && !/^\s/.test(node.data)) text += ' ';
+        lineBreak = false;
+        text += node.data;
+        continue;
+      }
+      const startsLine = /^(?:BR|DIV|P|LI)$/.test(node.nodeName);
+      if (startsLine) lineBreak = true;
+      read(node);
+      if (startsLine) lineBreak = true;
+    }
+  };
+  read(input);
+  return text;
+}
+
+/**
+ * Goes back to the newest message, as an own message does, before a row that
+ * answers what this person just did. Rows about others leave a reader alone.
+ */
+function showNewestChatMessages(): void {
+  const messages = getUiElement('chat-messages');
+  if (messages) scrollChatMessagesToBottom(messages);
+}
+
 function boundChatSubmission(text: string): string {
   if (text.length > MAX_MSG_LENGTH || _takeUnspokenLimitCut()) {
     // The composer's cut: whole characters only, so the sender's own copy
@@ -1189,7 +1267,7 @@ function resetChatEditable(input: HTMLDivElement, asEdit = true): void {
 export function sendChatMessage(): void {
   const input = getUiElement('chat-input') as HTMLDivElement | null;
   if (!input) return;
-  let text = (input.textContent || '').trim();
+  let text = readComposerText(input).trim();
   if (!text) return;
   const submissionText = text;
 
@@ -1216,6 +1294,7 @@ export function sendChatMessage(): void {
     text = boundChatSubmission(text);
     const command = parseCommand(text) ?? initialCommand;
     const needsTransportAdmission = getRoomContext().kind === 'pro' || isWhisperCommand(command);
+    showNewestChatMessages();
     if (needsTransportAdmission) {
       input.focus();
       if (executeCommand(command) === false) return;
@@ -1246,6 +1325,7 @@ export function sendChatMessage(): void {
     ? ownProParticipant?.role === 'owner' || ownProParticipant?.role === 'controller'
     : getState('network.isOperator') || false;
   if (chatFrozen && !isHost && !isOp) {
+    showNewestChatMessages();
     addSystemChatMessage(t('chat.cmd_frozen_blocked'));
     return;
   }
@@ -1257,6 +1337,7 @@ export function sendChatMessage(): void {
   if (slowmode > 0 && (isProRoom || (!isHost && !isOp))) {
     const elapsed = (Date.now() - _lastSentTime) / 1000;
     if (elapsed < slowmode) {
+      showNewestChatMessages();
       addSystemChatMessage(t('chat.cmd_slowmode_wait', { sec: Math.ceil(slowmode - elapsed) }));
       return;
     }
@@ -1285,6 +1366,7 @@ export function sendChatMessage(): void {
       ...(botRequestId ? { botRequestId } : {}),
     })
   ) {
+    showNewestChatMessages();
     addSystemChatMessage(t('pro.connect_failed'));
     return;
   }
@@ -1329,6 +1411,7 @@ export function sendChatMessage(): void {
     // A host that cannot answer gets a toast; the draft stays for a retry.
     if (refuseHostCommand(hostConn, chatMsg)) return;
     if (sendToHost(chatMsg) === false) {
+      showNewestChatMessages();
       addSystemChatMessage(t('error.connect_failed'));
       return;
     }
@@ -1372,6 +1455,25 @@ export function sendChatMessage(): void {
     input.focus();
   }
   input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Kana, Han and Bopomofo, with the punctuation and full-width forms typed among them. */
+const CONVERSION_TEXT_RE = /[\u3000-\u30ff\uff01-\uff9f\p{Script=Han}\p{Script=Bopomofo}]/u;
+
+/**
+ * Whether an Enter that ended a composition chose its characters, as in
+ * Japanese and Chinese, so that sending waits for the next Enter. In Korean
+ * and other scripts Enter converts nothing, and one press sends.
+ */
+function isConversionEnter(event: KeyboardEvent, committed: string): boolean {
+  if (CONVERSION_TEXT_RE.test(committed)) return true;
+  // Pinyin and romaji committed as typed. Android composes plain Latin words
+  // too, but there Enter is a key of its own, not one the input method took.
+  return (
+    event.keyCode === 229 &&
+    /^[\x20-\x7e]+$/.test(committed) &&
+    navigator.languages.some((language) => /^(?:ja|zh)\b/i.test(language))
+  );
 }
 
 // ─── Event Delegation ────────────────────────────────────────────
@@ -1516,8 +1618,14 @@ export function initChat(): void {
   const scrollDownBtn = getUiElement('btn-chat-scroll-down');
 
   if (chatMessages && scrollDownBtn) {
-    const refreshScrollDownButton = (): void => {
+    _chatFollowsNewest = isContainerAtBottom(chatMessages);
+    let lastScrollTop = chatMessages.scrollTop;
+    const refreshChatFollow = (): void => {
       const show = !isContainerAtBottom(chatMessages);
+      if (!show) _chatFollowsNewest = true;
+      else if (chatMessages.scrollTop < lastScrollTop) _chatFollowsNewest = false;
+      lastScrollTop = chatMessages.scrollTop;
+      if (!show) setMissedBelow(0);
       scrollDownBtn.classList.toggle('show', show);
       scrollDownBtn.setAttribute('aria-hidden', show ? 'false' : 'true');
       scrollDownBtn.tabIndex = show ? 0 : -1;
@@ -1529,10 +1637,25 @@ export function initChat(): void {
     // `passive: true` is the modern default for scroll listeners but we
     // mark it explicitly — Safari ≤ 11 still required the hint, and the
     // browsers that don't need it ignore the option harmlessly.
-    chatMessages.addEventListener('scroll', refreshScrollDownButton, {
+    chatMessages.addEventListener('scroll', refreshChatFollow, {
       passive: true,
       signal: uiSignal,
     });
+
+    // A list that changes height fires no scroll event. Someone at the newest
+    // message stays there, and the button follows. While the sheet is dragged
+    // or snaps, its own anchor owns the position (setDragGeometry and
+    // maintainChatDrawerBottomAnchor).
+    if (typeof ResizeObserver === 'function') {
+      const listResize = new ResizeObserver(() => {
+        const sheetOwnsScroll =
+          _chatDrawerBottomAnchorAC !== null || chatDrawer?.classList.contains('is-dragging');
+        if (_chatFollowsNewest && !sheetOwnsScroll) scrollChatMessagesToBottom(chatMessages);
+        refreshChatFollow();
+      });
+      listResize.observe(chatMessages);
+      uiSignal.addEventListener('abort', () => listResize.disconnect(), { once: true });
+    }
 
     scrollDownBtn.addEventListener(
       'click',
@@ -1541,7 +1664,15 @@ export function initChat(): void {
       },
       { signal: uiSignal },
     );
-    refreshScrollDownButton();
+    refreshChatFollow();
+    _refreshChatFollow = refreshChatFollow;
+    uiSignal.addEventListener(
+      'abort',
+      () => {
+        if (_refreshChatFollow === refreshChatFollow) _refreshChatFollow = null;
+      },
+      { once: true },
+    );
   }
 
   // Wire up UI buttons
@@ -1568,13 +1699,26 @@ export function initChat(): void {
 
   const previewBtn = getUiElement('chat-preview-btn');
   if (previewBtn) {
+    // The click itself names no pointer type in every browser.
+    let pressPointerType = '';
+    previewBtn.addEventListener(
+      'pointerdown',
+      (event) => {
+        pressPointerType = event.pointerType;
+      },
+      { signal: uiSignal },
+    );
     previewBtn.addEventListener(
       'click',
       (event) => {
         // Pointer/touch users should not see the full-width drag handle rendered
         // as a selected control. Keyboard and AT activation keep the visible,
-        // actionable handle focus.
-        const openFocus = event instanceof MouseEvent && event.detail > 0 ? 'dialog' : 'handle';
+        // actionable handle focus. A mouse raises no on-screen keyboard, so
+        // its open goes straight to the composer.
+        const byPointer = event instanceof MouseEvent && event.detail > 0;
+        const byMouse = byPointer && pressPointerType === 'mouse';
+        const openFocus = byMouse ? 'composer' : byPointer ? 'dialog' : 'handle';
+        pressPointerType = '';
         toggleChatDrawer(openFocus);
       },
       { signal: uiSignal },
@@ -1814,6 +1958,27 @@ export function initChat(): void {
     _clearComposerAsEdit = clearAsEdit;
 
     /**
+     * Shows the caret after an insertion that replaced a cancelled native one:
+     * an editing command run from a script does not scroll the composer to it.
+     * Only the composer scrolls, never the page or the message list.
+     */
+    function revealCaret(): void {
+      const caret = getSelectionSpan();
+      if (!caret) return;
+      if (caret.end >= getInputValue().length) {
+        chatInput!.scrollTop = chatInput!.scrollHeight;
+        return;
+      }
+      const line = window.getSelection()?.getRangeAt(0).getClientRects?.()[0];
+      if (!line) return;
+      const box = chatInput!.getBoundingClientRect();
+      // Client rects are scaled with the page; scrollTop is not.
+      const scale = box.height / chatInput!.offsetHeight || 1;
+      if (line.bottom > box.bottom) chatInput!.scrollTop += (line.bottom - box.bottom) / scale;
+      else if (line.top < box.top) chatInput!.scrollTop -= (box.top - line.top) / scale;
+    }
+
+    /**
      * Inserts `raw` over `span` (the selection when null), cut to the room the
      * limit leaves, as one undoable edit. The send trims the message, so when
      * the text does not fit, spaces that would start the message (with
@@ -1836,6 +2001,7 @@ export function initChat(): void {
           selectSpan(target);
         }
         runEditingCommand('insertText', fitted);
+        revealCaret();
       }
       if (fitted.length === text.length) return false;
       return text.slice(fitted.length).trim() !== '' || value.slice(target.end).trim() !== '';
@@ -2216,6 +2382,8 @@ export function initChat(): void {
       'insertFromPasteAsQuotation',
     ]);
 
+    refuseTextFormatting(chatInput, uiSignal);
+
     // Prevent line breaks and keep insertions within MAX_MSG_LENGTH
     chatInput.addEventListener(
       'beforeinput',
@@ -2249,12 +2417,14 @@ export function initChat(): void {
         const incoming = e.data ?? e.dataTransfer?.getData('text/plain') ?? null;
         if (incoming === null || !e.cancelable || !LIMITED_INPUT_TYPES.has(e.inputType)) return;
         const replaced = target ? target.end - target.start : 0;
-        if (getInputValue().length - replaced + incoming.length <= MAX_MSG_LENGTH) return;
+        const fits = getInputValue().length - replaced + incoming.length <= MAX_MSG_LENGTH;
+        // Dictated text can carry line breaks; they become spaces, as in a paste.
+        if (fits && !/[\r\n]/.test(incoming)) return;
         e.preventDefault();
         _pendingInsertStart = null;
         _sawBeforeInput = false;
         const cut = insertWithinLimit(incoming, target);
-        triggerLimitHit(_lastKeyRepeat, cut);
+        if (!fits) triggerLimitHit(_lastKeyRepeat, cut);
       },
       { signal: uiSignal },
     );
@@ -2348,6 +2518,8 @@ export function initChat(): void {
       'keydown',
       (e) => {
         _lastKeyRepeat = e.repeat;
+        const justCommitted = _justCommittedText;
+        _justCommittedText = '';
 
         // Autocomplete navigation
         if (_suggestItems.length && !suggest.hidden) {
@@ -2384,11 +2556,15 @@ export function initChat(): void {
         if (e.key === 'Enter' && !e.shiftKey) {
           // On macOS/iOS, defer Enter while IME composition is active and send as
           // soon as composition finishes. This preserves one-press send without
-          // duplicating the committed character.
+          // duplicating the committed character. compositionend leaves the
+          // message for the next Enter when this one chose the characters.
           if (e.isComposing) {
-            _isConfirmingIME = true;
+            _composingEnter = e;
             return;
           }
+          // Safari ends the composition first and reports the Enter that ended
+          // it afterwards, marked 229 as a key the input method took.
+          if (e.keyCode === 229 && isConversionEnter(e, justCommitted)) return;
 
           e.preventDefault();
           sendChatMessage();
@@ -2414,11 +2590,14 @@ export function initChat(): void {
       { signal: uiSignal },
     );
 
-    let _isConfirmingIME = false;
+    let _composingEnter: KeyboardEvent | null = null;
+    // The text a composition just committed, until the next key press.
+    let _justCommittedText = '';
     chatInput.addEventListener(
       'compositionend',
       (e) => {
         _isComposing = false;
+        _justCommittedText = e.data || '';
         // Chromium and WebKit (Editor::setComposition) insert the commit
         // before compositionend. Like maxlength, keep only the part of the
         // committed text that fits, as one edit. When the commit is not in
@@ -2435,8 +2614,9 @@ export function initChat(): void {
           updateLimitGauge();
         }
         // If Enter was pressed during composition, trigger send now that it's finished.
-        if (_isConfirmingIME) {
-          _isConfirmingIME = false;
+        const composingEnter = _composingEnter;
+        _composingEnter = null;
+        if (composingEnter && !isConversionEnter(composingEnter, committed)) {
           // Zero-delay timeout is more stable for IME-to-DOM sync on Safari/Mac than rAF.
           setManagedTimer(
             'chat-ime-send',
@@ -2490,9 +2670,12 @@ export function initChat(): void {
   // Render primitives emit this when a chat, whisper, or banner-only notice
   // reaches the UI.
   // Keeps drawer/unread state out of chat-render.ts (single-direction dep).
-  _busScope.on('chat:message-rendered', (sender: string, text: string, isMine: boolean) => {
+  _busScope.on('chat:message-rendered', (sender, text, isMine, pinnedOnly) => {
     updateChatPreview(sender, text);
-    if (!isMine) incrementUnread();
+    if (isMine) return;
+    incrementUnread();
+    // A pinned notice shows above the list, so it is not missed below it.
+    if (!pinnedOnly && !_chatFollowsNewest) setMissedBelow(_missedBelowCount + 1);
   });
 
   // Close chat drawer (used by YouTube load-from-chat)
@@ -2589,6 +2772,8 @@ export function initChat(): void {
       const heldFocus = focused !== container && container.contains(focused);
       container.replaceChildren();
       addSystemChatMessage(t('chat.cmd_clear'));
+      // Emptying the list at its very top moves nothing, so no scroll event.
+      _refreshChatFollow?.();
       if (heldFocus) keepFocusInChatDrawer();
     }
     resetUnread();

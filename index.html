@@ -3023,6 +3023,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z" />
           </svg>
+          <span class="chat-preview-badge" id="chat-scroll-down-badge" aria-hidden="true"></span>
         </button>
       </div>
       <div class="chat-drawer-input">
@@ -3065,6 +3066,7 @@
             autocapitalize="off"
             spellcheck="false"
             inputmode="text"
+            enterkeyhint="send"
           ></div>
           <!-- The number left in the last 100 of the 500 a message can send.
                It counts UTF-16 units, the unit the app sends (an emoji takes 2
@@ -4729,6 +4731,7 @@
               role="textbox"
               aria-label="YouTube link or search term"
               aria-describedby="youtube-preview-status"
+              enterkeyhint="search"
               data-i18n-aria-label="youtube.enter_source"
               data-placeholder="https://youtube.com/…"
               data-i18n-data-placeholder="youtube.enter_source_placeholder"

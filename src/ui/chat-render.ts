@@ -27,6 +27,9 @@ import { fetchOEmbedTitle } from '../youtube/oembed.ts';
 // MAX_SENDER_LABEL_LENGTH) live in core/constants.ts — protocol code must
 // not import them from a render module.
 const MAX_CHAT_MESSAGES = 200;
+// Someone reading older messages keeps the rows they read until they are back
+// at the bottom, up to this firm limit.
+const MAX_CHAT_MESSAGES_WHILE_READING = 400;
 
 // Translate the complete label in the active locale, but keep the untrusted
 // peer name in its own bidi isolation boundary. A plain dir="auto" on the
@@ -186,8 +189,12 @@ async function updateYouTubeChatTitle(elementId: string, url: string): Promise<v
     if (title) {
       const el = document.getElementById(elementId);
       if (el) {
+        const messages = el.closest<HTMLElement>('#chat-messages');
+        const isAtBottom = messages !== null && isContainerAtBottom(messages);
         el.textContent = title;
         applyUserTextFontFallback(el, title);
+        // The title can take a line more than the link it replaces.
+        if (isAtBottom) messages.scrollTop = messages.scrollHeight;
       }
     }
   } catch {
@@ -209,8 +216,9 @@ export function keepFocusInChatDrawer(): void {
   if (isAvailableFocusTarget(drawer)) drawer.focus({ preventScroll: true });
 }
 
-function pruneOldMessages(container: HTMLElement): void {
-  const overflow = container.querySelectorAll('.chat-row').length - MAX_CHAT_MESSAGES;
+function pruneOldMessages(container: HTMLElement, isAtBottom: boolean): void {
+  const cap = isAtBottom ? MAX_CHAT_MESSAGES : MAX_CHAT_MESSAGES_WHILE_READING;
+  const overflow = container.querySelectorAll('.chat-row').length - cap;
   if (overflow <= 0) return;
 
   const focused = document.activeElement;
@@ -389,7 +397,7 @@ export function addChatMessage(
       }
     }
 
-    pruneOldMessages(container);
+    pruneOldMessages(container, isAtBottom || isMine);
     if (isAtBottom || isMine) container.scrollTop = container.scrollHeight;
   }
 
@@ -453,7 +461,7 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   row.appendChild(timeNode);
   group.appendChild(row);
   container.appendChild(group);
-  pruneOldMessages(container);
+  pruneOldMessages(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;
 }
 
@@ -569,7 +577,7 @@ export function upsertBotChatMessage(
     }
   }
 
-  pruneOldMessages(container);
+  pruneOldMessages(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;
 }
 
@@ -602,7 +610,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
 
   appendUserChatRows(group, text, isSent, timeStr, false, true);
   container.appendChild(group);
-  pruneOldMessages(container);
+  pruneOldMessages(container, isAtBottom || isSent);
   if (isAtBottom || isSent) container.scrollTop = container.scrollHeight;
 
   // isMine=isSent so chat.ts's handler skips incrementUnread for outgoing
@@ -631,7 +639,7 @@ export function addNoticeChatMessage(
 
   // Notices live only in the pinned banner. Keep preview/unread behavior
   // so users still notice a room-wide announcement while the drawer is closed.
-  bus.emit('chat:message-rendered', sender || t('chat.cmd_notice_prefix'), text, false);
+  bus.emit('chat:message-rendered', sender || t('chat.cmd_notice_prefix'), text, false, true);
 }
 
 // ─── Pinned Notice Banner ────────────────────────────────────────

@@ -1123,6 +1123,7 @@
 }
 
 .sub-track-item:hover,
+.sub-track-item:active,
 .sub-track-item:focus-visible {
   background: var(--surface-2);
   color: var(--text-main);
@@ -3094,10 +3095,6 @@ html[data-contrast='more'] .chat-input-wrapper {
   background: transparent;
 }
 
-.device-row-sample:active {
-  background: var(--surface-2);
-}
-
 .device-row-sample.is-current-member :is(.d-order, .d-name) {
   color: var(--primary);
   font-weight: var(--font-weight-selected);
@@ -3248,11 +3245,6 @@ html[data-contrast='more'] .chat-input-wrapper {
   background: transparent;
   color: var(--text-sub);
   font-size: 13px;
-}
-
-.device-subrow-sample:hover {
-  background: var(--surface-2);
-  color: var(--text-main);
 }
 
 .device-sub-index {

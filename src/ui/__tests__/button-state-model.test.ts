@@ -1102,6 +1102,137 @@ describe('standalone controls use the shared press scale', () => {
   });
 });
 
+describe('rows and quiet buttons', () => {
+  /** The value a property takes at rest, under a mouse, a mouse press and a finger. */
+  const states = (markup: string, property: string): Quad => {
+    document.body.innerHTML = markup;
+    const target = document.querySelector('[data-target]')!;
+    return STATES.map((state) => {
+      applyState(target, 'light', state);
+      return cascade(target, null, property, PHONE)?.declared.value ?? 'none';
+    }) as unknown as Quad;
+  };
+
+  it('tints a video row of an open YouTube playlist under a press, as a track row', () => {
+    expect(
+      states('<li class="sub-track-item" data-sub-index="0" data-target></li>', 'background'),
+    ).toEqual(['none', SURFACE_2, SURFACE_2, SURFACE_2]);
+  });
+
+  it.each([
+    ['member device row', '<li class="device-row" data-target></li>'],
+    ['administrator row', '<li class="device-row administrator-row" data-target></li>'],
+    ['row of one of several devices', '<li class="device-subrow" data-target></li>'],
+    ['uploading row', '<div class="track-item pro-upload-row" data-target></div>'],
+    ['loading row of a playlist', '<li class="sub-track-item loading" data-target></li>'],
+    ['failed row of a playlist', '<li class="sub-track-item error" data-target></li>'],
+  ])('leaves the %s as it is, since it does nothing', (_name, markup) => {
+    for (const property of ['background', 'color']) {
+      expect(new Set(states(markup, property)).size, property).toBe(1);
+    }
+    expect(states(markup, 'cursor')[1]).not.toBe('pointer');
+  });
+
+  it('shows a mouse press on Select all and on the settings sync mark', () => {
+    expect(
+      states('<button class="playlist-selection-toggle" data-target></button>', 'opacity'),
+    ).toEqual(['none', '0.8', '0.6', '0.6']);
+    expect(
+      states('<button class="settings-sync-indicator" data-target></button>', 'transform'),
+    ).toEqual([
+      'translateY(-50%)',
+      'translateY(-50%)',
+      'translateY(-50%) scale(var(--press-scale))',
+      'translateY(-50%) scale(var(--press-scale))',
+    ]);
+  });
+});
+
+describe('controls that cannot be used', () => {
+  it.each([
+    ['room password switch', '<button class="room-password-toggle" aria-disabled="true"'],
+    ['room password code', '<button class="room-password-refresh" disabled'],
+    ['inherited permission', '<button class="administrator-permission-row" disabled'],
+    ['QR scan tile', '<button class="setup-qr-scan-button" disabled'],
+    ['System audio option', '<button class="file-select-btn unsupported"'],
+    [
+      'main button of the YouTube window',
+      '<button class="btn-ob-primary yt-play-btn-flex15" disabled',
+    ],
+  ])('show the not-allowed cursor (%s)', (_name, opening) => {
+    document.body.innerHTML = `${opening} data-target></button>`;
+    const target = document.querySelector('[data-target]')!;
+    for (const viewport of [PHONE, COMPACT]) {
+      applyState(target, 'dark', 'hover');
+      expect(cascade(target, null, 'cursor', viewport)?.declared.value).toBe('not-allowed');
+    }
+  });
+
+  it.each(['media-source-overlay', 'youtube-url-overlay'])(
+    'dims the side menu and the account button that %s makes inert',
+    (overlay) => {
+      document.body.innerHTML = `
+        <header id="main-header">
+          <div class="header-right header-default-content">
+            <button class="role-badge" id="role-badge">LOGIN</button>
+          </div>
+        </header>
+        <nav class="bottom-nav"></nav>
+        <div id="${overlay}"></div>`;
+      const controls = ['.bottom-nav', '#role-badge'].map((s) => document.querySelector(s)!);
+      const opacities = () =>
+        controls.map((el) => cascade(el, null, 'opacity', COMPACT)?.declared.value ?? '1');
+
+      expect(opacities()).toEqual(['1', '1']);
+      document.getElementById(overlay)!.classList.add('active');
+      expect(opacities()).toEqual(['0.4', '0.4']);
+    },
+  );
+});
+
+describe('chat text', () => {
+  const bubble = (classes: string) =>
+    `<div class="chat-group mine"><div class="chat-row"><div class="chat-bubble ${classes}"><div class="chat-text">Listen at <span class="chat-timestamp" data-seek="83" data-target>1:23</span></div></div></div></div>`;
+  const colour = (classes: string) => {
+    document.body.innerHTML = bubble(classes);
+    const target = document.querySelector('[data-target]')!;
+    return PALETTES.map((palette) => {
+      applyState(target, palette, 'rest');
+      return cascade(target, null, 'color', PHONE)?.declared.value;
+    });
+  };
+
+  it("draws a time in a sent whisper in the whisper's own text colour", () => {
+    expect(new Set(colour('mine whisper'))).toEqual(new Set(['inherit']));
+    expect(new Set(colour('mine'))).toEqual(new Set(['white']));
+  });
+
+  it('can be selected with a mouse and not with a finger, as the title and window text can', () => {
+    document.body.innerHTML = `${bubble('mine')}
+      <div class="track-title">Track</div>
+      <div class="dialog-message">Message</div>
+      <p class="account-dialog-message">Message</p>
+      <div class="playlist-entry"><div class="track-item"><span class="track-name">Track</span></div></div>`;
+    const selection = (selector: string, state: PointerState) => {
+      const target = document.querySelector(selector)!;
+      applyState(target, 'dark', state);
+      return cascade(target, null, 'user-select', PHONE)?.declared.value;
+    };
+    for (const selector of [
+      '.chat-text',
+      '.chat-timestamp',
+      '.track-title',
+      '.dialog-message',
+      '.account-dialog-message',
+    ]) {
+      expect(selection(selector, 'rest'), selector).toBe('text');
+      expect(selection(selector, 'touch'), selector).toBe('none');
+    }
+    // Holding a track moves or selects its row.
+    expect(selection('.track-name', 'rest')).toBe('none');
+  });
+});
+
 describe('every press shrink', () => {
   /** A selector without its layout-neutral guards and its press state. */
   const control = (selector: string) =>
@@ -1122,7 +1253,7 @@ describe('every press shrink', () => {
       );
     const literal = presses.filter(
       ({ value }) =>
-        !/^(?:var\(--press-scale\)|(?:translate\(-50%, 0\) )?scale\(var\(--press-scale\)\))$/u.test(
+        !/^(?:var\(--press-scale\)|(?:translate\(-50%, 0\) |translateY\(-50%\) )?scale\(var\(--press-scale\)\))$/u.test(
           value,
         ),
     );
@@ -1168,6 +1299,7 @@ describe('every press shrink', () => {
         '.playlist-selection-action',
         '.playlist-switch-button',
         '.room-password-refresh',
+        '.settings-sync-indicator',
         '.setup-language-button',
         '.setup-qr-scan-button',
         '.sync-done-btn',

@@ -3361,8 +3361,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* An uploading row plays nothing yet, so a press leaves it as it is. */
   .pro-upload-row {
     cursor: default;
+  }
+
+  .pro-upload-row:active {
+    background: transparent;
   }
 
   .pro-upload-track {
@@ -3484,7 +3489,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: all 0.2s;
   }
 
-  :where(html[data-hover-pointer]) .sub-track-item:hover {
+  /* The loading, hint and error rows play nothing, so only a video row answers
+     the pointer. A press paints the hover's fill for a finger too, as on a
+     track row. */
+  .sub-track-item:not([data-sub-index]) {
+    cursor: default;
+  }
+
+  .sub-track-item[data-sub-index]:active {
+    background: var(--surface-2);
+  }
+
+  :where(html[data-hover-pointer]) .sub-track-item:where([data-sub-index]):hover {
     background: var(--surface-2);
     color: var(--text-main);
   }
@@ -4056,10 +4072,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: opacity 0.15s ease;
   }
 
-  .playlist-selection-toggle:active {
-    opacity: 0.6;
-  }
-
   :where(html:not([data-keyboard-navigation='off'])) .playlist-selection-toggle:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
@@ -4067,6 +4079,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html[data-hover-pointer]) .playlist-selection-toggle:hover {
     opacity: 0.8;
+  }
+
+  /* After the hover, which has the same weight, so a mouse press shows too. */
+  .playlist-selection-toggle:active {
+    opacity: 0.6;
   }
 
   /* Entering or leaving the mode crossfades the header: frozen copies of the
@@ -4333,7 +4350,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .room-password-refresh:disabled,
   .room-password-refresh[aria-disabled='true'] {
     opacity: 0.45;
-    cursor: default;
+    cursor: not-allowed;
   }
 
   :where(html[data-hover-pointer])
@@ -4519,7 +4536,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-appearance: none;
     transition:
       color 0.2s ease,
-      background-color 0.2s ease;
+      background-color 0.2s ease,
+      transform 0.12s ease;
     border-radius: var(--radius-pill);
   }
 
@@ -4536,6 +4554,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer]) .settings-sync-indicator:hover {
     background: var(--surface-2);
     color: var(--text-main);
+  }
+
+  /* The scale keeps the translate that centres the button on its title. */
+  .settings-sync-indicator:active {
+    background: var(--surface-2);
+    transform: translateY(-50%) scale(var(--press-scale));
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .settings-sync-indicator:focus-visible {
@@ -4968,10 +4992,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-bottom: 1px solid transparent;
   }
 
-  .device-row:active {
-    background: var(--surface-2);
-  }
-
   .device-row.is-current-member {
     background: transparent;
   }
@@ -5060,11 +5080,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     gap: 10px;
     min-width: 0;
     transition: all 0.2s;
-  }
-
-  :where(html[data-hover-pointer]) .device-subrow:hover {
-    background: var(--surface-2);
-    color: var(--text-main);
   }
 
   .device-subrow.is-current-device,
@@ -6149,7 +6164,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .administrator-permission-row:disabled {
-    cursor: default;
+    cursor: not-allowed;
   }
 
   :where(html[data-hover-pointer]) .administrator-permission-row:disabled:hover,
@@ -6799,6 +6814,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow-wrap: anywhere;
     word-break: normal;
     text-align: start;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* A mouse can drag over a dialog's text, a chat message or the current
+     track's title to copy part of it (a click on a message still copies all of
+     it, src/ui/chat-copy.ts). A touch turns the gate off before a long press
+     could select, so a phone keeps the shared no-selection rule. */
+  :where(html[data-hover-pointer]) .dialog-message,
+  :where(html[data-hover-pointer]) .account-dialog-message,
+  :where(html[data-hover-pointer]) .track-title,
+  :where(html[data-hover-pointer]) .chat-bubble:not(.has-youtube),
+  :where(html[data-hover-pointer]) .chat-bubble:not(.has-youtube) * {
     user-select: text;
     -webkit-user-select: text;
   }
@@ -8447,7 +8475,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .setup-qr-scan-button:disabled {
     opacity: 0.42;
-    cursor: default;
+    cursor: not-allowed;
     transform: none;
   }
 
@@ -10146,6 +10174,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: white;
   }
 
+  /* A sent whisper is pale with dark text, so its time follows that text. */
+  .chat-bubble.whisper.mine .chat-timestamp {
+    color: inherit;
+  }
+
   .chat-timestamp:active {
     opacity: 0.7;
   }
@@ -10781,7 +10814,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-inline-controls button:disabled {
     opacity: 0.45;
-    cursor: default;
+    cursor: not-allowed;
+  }
+
+  .demo-inline-controls button[aria-busy='true'] {
+    cursor: progress;
   }
 
   .demo-inline-controls .ctrl-btn:active {
@@ -11812,6 +11849,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .file-select-btn.unsupported {
     opacity: 0.5;
+    cursor: not-allowed;
   }
 
   /* An option this device cannot use (System audio outside desktop
@@ -13049,6 +13087,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .yt-play-btn-flex15:disabled {
     opacity: 0.5;
+    cursor: not-allowed;
   }
 
   /* ─── Debug Memory Overlay ─────────────────────────────────────
@@ -14778,9 +14817,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     body:has(#youtube-url-overlay.active) header {
       z-index: 2501;
     }
+    /* These two windows cover only the content area and make the rail inert.
+       Dim its menu and account button like the blocked side panels of the
+       wide layout (css/desktop.css). */
+    body:has(#media-source-overlay.active) .header-right > button,
+    body:has(#youtube-url-overlay.active) .header-right > button {
+      opacity: 0.4;
+    }
     body:has(#media-source-overlay.active) .bottom-nav,
     body:has(#youtube-url-overlay.active) .bottom-nav {
-      opacity: 1;
+      opacity: 0.4;
       pointer-events: auto;
       z-index: 2502;
       transform: translateY(-50%);

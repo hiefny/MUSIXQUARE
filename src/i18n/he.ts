@@ -540,6 +540,7 @@ const he: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'פריטי רשימת ההשמעה מנותחים...',
   'youtube.search_button': 'חיפוש',
   'youtube.search_prompt': 'לחצו על Enter או על חיפוש כדי למצוא סרטונים',
+  'youtube.search_prompt_long': 'לחצו על Enter או על חיפוש כדי לחפש לפי 120 התווים הראשונים',
   'youtube.searching': 'מתבצע חיפוש ב-YouTube...',
   'youtube.search_no_results': 'לא נמצאו סרטונים',
   'youtube.search_failed': 'החיפוש ב-YouTube נכשל\nכדאי לנסות שוב בעוד רגע',

@@ -562,6 +562,8 @@ const pl: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analiza playlisty w toku…',
   'youtube.search_button': 'Szukaj',
   'youtube.search_prompt': 'Naciśnij Enter lub Szukaj, aby znaleźć wideo',
+  'youtube.search_prompt_long':
+    'Naciśnij Enter lub Szukaj, aby wyszukać według pierwszych 120 znaków',
   'youtube.searching': 'Wyszukiwanie w YouTube…',
   'youtube.search_no_results': 'Brak wyników wyszukiwania',
   'youtube.search_failed': 'Nie udało się wyszukać w YouTube\nSpróbuj ponownie za chwilę',

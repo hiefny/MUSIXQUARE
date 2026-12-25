@@ -537,6 +537,7 @@ const ar: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'جارٍ تحليل عناصر قائمة التشغيل...',
   'youtube.search_button': 'بحث',
   'youtube.search_prompt': 'اضغط Enter أو «بحث» للعثور على فيديوهات',
+  'youtube.search_prompt_long': 'اضغط Enter أو «بحث» للبحث بأول 120 حرفًا',
   'youtube.searching': 'جارٍ البحث في YouTube...',
   'youtube.search_no_results': 'لم يُعثر على فيديوهات',
   'youtube.search_failed': 'تعذّر البحث في YouTube\nحاول مجددًا بعد قليل',

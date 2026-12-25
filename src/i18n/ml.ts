@@ -542,6 +542,7 @@ const ml: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'പ്ലേലിസ്റ്റ് ഇനങ്ങൾ വിശകലനം ചെയ്യുന്നു...',
   'youtube.search_button': 'തിരയുക',
   'youtube.search_prompt': 'വീഡിയോകൾ കണ്ടെത്താൻ Enter അമർത്തുക അല്ലെങ്കിൽ തിരയുക',
+  'youtube.search_prompt_long': 'ആദ്യത്തെ 120 അക്ഷരങ്ങൾ ഉപയോഗിച്ച് തിരയാൻ Enter അമർത്തുക അല്ലെങ്കിൽ തിരയുക',
   'youtube.searching': 'YouTube-ൽ തിരയുന്നു...',
   'youtube.search_no_results': 'വീഡിയോകളൊന്നും കണ്ടെത്തിയില്ല',
   'youtube.search_failed': 'YouTube-ൽ തിരയാനായില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',

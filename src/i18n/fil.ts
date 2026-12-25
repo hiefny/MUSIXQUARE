@@ -573,6 +573,8 @@ const fil: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Sinusuri ang mga item sa playlist...',
   'youtube.search_button': 'Maghanap',
   'youtube.search_prompt': 'Pindutin ang Enter o Maghanap para makakita ng mga video',
+  'youtube.search_prompt_long':
+    'Pindutin ang Enter o Maghanap para maghanap gamit ang unang 120 character',
   'youtube.searching': 'Naghahanap sa YouTube...',
   'youtube.search_no_results': 'Walang nakitang video',
   'youtube.search_failed': 'Hindi makapaghanap sa YouTube\nSubukan muli maya-maya',

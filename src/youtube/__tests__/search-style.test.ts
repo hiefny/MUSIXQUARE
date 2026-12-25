@@ -33,11 +33,47 @@ describe('YouTube search and link preview styling', () => {
     expect(shortScreen).toMatch(/\.setup-card\.full-screen \{[^}]*overflow-y: auto;/);
     expect(shortScreen).toMatch(/\.setup-join-area \{[^}]*overflow: visible;/);
     expect(shortScreen).toMatch(/\.ob-actions \{[^}]*position: sticky;/);
-    expect(shortScreen).toMatch(
-      /\.yt-search-results \{[^}]*max-height: none;[^}]*overflow: visible;/,
-    );
+    expect(shortScreen).toMatch(/\.yt-search-results \{[^}]*overflow: visible;/);
     // The fade classes from the upright list can outlive a turn of the phone.
     expect(shortScreen).toMatch(/\.yt-search-results \{[^}]*\n\s+mask-image: none;/);
+  });
+
+  it('lets the results fill the sheet and never shrinks them below one clear row', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const listRule = css.match(/\.yt-search-results\s*\{([^}]+)\}/)?.[1] || '';
+
+    expect(listRule).not.toContain('max-height');
+    expect(listRule).toContain('min-height: calc(74px + var(--yt-search-fade-size));');
+    expect(listRule).toContain('overflow-y: auto;');
+  });
+
+  it('puts the title beside a small picture on a low screen', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const lowScreen =
+      css.match(/@media \(max-height: 600px\) \{\s*\.yt-preview-card[\s\S]*?\n {2}\}/)?.[0] || '';
+
+    expect(lowScreen).toMatch(/\.yt-preview-card \{[^}]*display: flex;/);
+    expect(lowScreen).toMatch(/\.yt-preview-thumb \{[^}]*width: 84px;/);
+  });
+
+  it('wraps a long title without spaces instead of cutting it', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    for (const name of ['yt-preview-title', 'yt-search-title']) {
+      const rule = css.match(new RegExp(`\\n {2}\\.${name}\\s*\\{([^}]+)\\}`))?.[1] || '';
+      expect(rule).toContain('overflow-wrap: anywhere;');
+      expect(rule).toContain('-webkit-line-clamp: 2;');
+    }
+  });
+
+  it('stops the box at six lines and keeps its example on one', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const box = '\\.yt-search-input-wrapper \\.yt-intro-text';
+    const rule = (selector: string) =>
+      css.match(new RegExp(`${selector}\\s*\\{([^}]+)\\}`))?.[1] || '';
+
+    expect(rule(box)).toContain('max-height: 142px;');
+    expect(rule(`${box}:not\\(:empty\\)`)).toContain('overflow-y: auto;');
+    expect(rule(`${box}:empty::before`)).toContain('white-space: nowrap;');
   });
 
   it('marks the keyboard row with an inner ring that no later rule turns off', async () => {

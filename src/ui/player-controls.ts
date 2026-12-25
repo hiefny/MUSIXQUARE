@@ -1807,14 +1807,18 @@ export function initPlayerControls(): void {
   // Prevent range drags from scrolling the containing tab on Android.
   installAndroidRangeScrollFix(domSignal);
 
-  // Volume sync
-  _busScope.on('youtube:search-results-shown', () => {
-    // A short screen starts the list below its edge. The Add button already
-    // acts on the first row, so bring that row into view.
+  // A short screen starts the list or the link's card below its edge. The Add
+  // button already acts on the first row or the card, so bring it into view.
+  const revealInYouTubeSheet = (selector: string): void => {
     const sheet = getUiElement('youtube-url-overlay');
-    const firstRow = sheet?.querySelector<HTMLElement>('.yt-search-result');
-    if (sheet && firstRow) revealWithin(firstRow, sheet);
-  });
+    const target = sheet?.querySelector<HTMLElement>(selector);
+    if (sheet && target) revealWithin(target, sheet);
+  };
+  _busScope.on('youtube:search-results-shown', () => revealInYouTubeSheet('.yt-search-result'));
+  _busScope.on('youtube:link-preview-ready', () => revealInYouTubeSheet('.yt-preview-card'));
+  _busScope.on('youtube:input-accepted', () => closeYouTubePopup());
+
+  // Volume sync
   _busScope.on('audio:volume-changed', () => {
     syncVolumeSlider();
   });

@@ -453,6 +453,8 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analisando itens da playlist...',
   'youtube.search_button': 'Buscar',
   'youtube.search_prompt': 'Pressione Enter ou “Buscar” para encontrar vídeos',
+  'youtube.search_prompt_long':
+    'Pressione Enter ou “Buscar” para buscar com os primeiros 120 caracteres',
   'youtube.searching': 'Buscando no YouTube...',
   'youtube.search_no_results': 'Nenhum vídeo encontrado',
   'youtube.search_failed': 'Não foi possível buscar no YouTube\nTente novamente em instantes',

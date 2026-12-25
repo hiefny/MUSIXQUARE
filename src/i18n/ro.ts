@@ -562,6 +562,8 @@ const ro: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Se analizează elementele listei de redare...',
   'youtube.search_button': 'Caută',
   'youtube.search_prompt': 'Apasă Enter sau Caută pentru a găsi videoclipuri',
+  'youtube.search_prompt_long':
+    'Apasă Enter sau Caută pentru a căuta după primele 120 de caractere',
   'youtube.searching': 'Se caută pe YouTube...',
   'youtube.search_no_results': 'Nu s-au găsit videoclipuri',
   'youtube.search_failed': 'Nu s-a putut căuta pe YouTube\nÎncearcă din nou peste câteva momente',

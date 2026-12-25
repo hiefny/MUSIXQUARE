@@ -538,6 +538,7 @@ const mr: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'प्लेलिस्टमधील घटकांचे विश्लेषण होत आहे...',
   'youtube.search_button': 'शोधा',
   'youtube.search_prompt': 'व्हिडिओ शोधण्यासाठी Enter दाबा किंवा शोधा निवडा',
+  'youtube.search_prompt_long': 'पहिल्या 120 अक्षरांनी शोधण्यासाठी Enter दाबा किंवा शोधा निवडा',
   'youtube.searching': 'YouTube वर शोधत आहे...',
   'youtube.search_no_results': 'कोणतेही व्हिडिओ सापडले नाहीत',
   'youtube.search_failed': 'YouTube वर शोधता आले नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',

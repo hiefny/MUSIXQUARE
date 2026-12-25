@@ -12611,6 +12611,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     margin: 0;
     line-height: 1.35;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -12702,6 +12703,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 12px 4px 10px;
     border-bottom: 0;
     align-self: stretch;
+    /* Six lines; a longer text scrolls inside, as in the chat composer. */
+    max-height: 142px;
+  }
+
+  /* An empty box does not clip: its example reaches past the text column. */
+  .yt-search-input-wrapper .yt-intro-text:not(:empty) {
+    overflow-y: auto;
+  }
+
+  /* The example stays on one line. On a 320px phone it is a few pixels wider
+     than the text column, so it may use the end padding and the search
+     button's blank edge. */
+  .yt-search-input-wrapper .yt-intro-text:empty::before {
+    display: block;
+    width: max-content;
+    max-width: calc(100% + 12px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .yt-search-input-wrapper .yt-intro-text:focus {
@@ -12778,13 +12798,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
+  /* On a low screen the full-width picture would push the title under the
+     buttons, so the card takes the shape of a search result: a small picture
+     beside the title. */
+  @media (max-height: 600px) {
+    .yt-preview-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .yt-preview-card .yt-preview-thumb {
+      flex: none;
+      width: 84px;
+    }
+
+    .yt-preview-card .setup-card-mt-8 {
+      flex: 1;
+    }
+  }
+
   .yt-search-results {
     --yt-search-fade-size: 34px;
     display: flex;
     flex-direction: column;
     gap: 0;
     width: 100%;
-    max-height: min(42vh, 360px);
+    /* As long as its rows, up to the space the sheet has left; then it
+       scrolls. Under a long query the sheet scrolls rather than squeeze the
+       list below its first row and the fade. */
+    min-height: calc(74px + var(--yt-search-fade-size));
     margin-top: 10px;
     overflow-y: auto;
     /* A row the keyboard reaches stops short of the faded edge. */
@@ -12930,6 +12973,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 13px;
     font-weight: var(--font-weight-unselected);
     line-height: 1.35;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -13703,7 +13747,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .yt-search-results {
-      max-height: none;
+      min-height: 0;
       overflow: visible;
       /* The list no longer scrolls, but a fade set while the phone was upright
          stays on it after a turn. */

@@ -115,6 +115,14 @@ function normalizeSearchQuery(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
 
+/** The search reads no more of a query (QUERY_MAX_LENGTH in
+ *  cloudflare/app-worker.ts; search.test.ts keeps the two equal). */
+const YOUTUBE_SEARCH_QUERY_MAX_LENGTH = 120;
+
+function isLongSearchQuery(query: string): boolean {
+  return query.length > YOUTUBE_SEARCH_QUERY_MAX_LENGTH;
+}
+
 export function getYouTubeInputIntent(value: string): YouTubeInputIntent {
   const raw = normalizeSearchQuery(value || '');
   if (!raw) {
@@ -211,7 +219,11 @@ export async function fetchYouTubeSearchResults(
   query: string,
   externalSignal?: AbortSignal,
 ): Promise<YouTubeSearchResult[]> {
-  const normalizedQuery = normalizeSearchQuery(query);
+  // A pasted text can be longer than an address may be, so send only what the
+  // search reads, without half of a character at the cut.
+  const normalizedQuery = normalizeSearchQuery(query)
+    .slice(0, YOUTUBE_SEARCH_QUERY_MAX_LENGTH)
+    .replace(/[\uD800-\uDBFF]$/u, '');
   if (!normalizedQuery) return [];
 
   const cached = searchCacheGet(normalizedQuery);
@@ -399,6 +411,11 @@ function bindSearchScrollMask(): void {
   if (!resultsEl || resultsEl.dataset.scrollMaskBound === '1') return;
   resultsEl.dataset.scrollMaskBound = '1';
   resultsEl.addEventListener('scroll', () => updateSearchScrollMask(), { passive: true });
+  // The list fills the sheet, so a resized window or a taller box changes
+  // whether it scrolls.
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => updateSearchScrollMask()).observe(resultsEl);
+  }
 }
 
 /**
@@ -690,7 +707,9 @@ export async function searchYouTubeFromInput(inputValue: string): Promise<void> 
     // still typed, so offer the search again without the red error line.
     if (isCapabilityChallengeCancelled(e)) {
       clearSearchResults();
-      setStatus('youtube.search_prompt');
+      setStatus(
+        isLongSearchQuery(intent.query) ? 'youtube.search_prompt_long' : 'youtube.search_prompt',
+      );
       setYouTubePrimaryButton('search');
       return;
     }
@@ -927,7 +946,9 @@ export function fetchYouTubePreview(url: string): void {
         ? 'youtube.searching'
         : selected
           ? 'youtube.search_selected'
-          : 'youtube.search_prompt',
+          : isLongSearchQuery(intent.query || '')
+            ? 'youtube.search_prompt_long'
+            : 'youtube.search_prompt',
     );
     // The same query drawn again while its search runs stays busy.
     setYouTubePrimaryButton(_searchAbort ? 'busy' : selected ? 'add' : 'search');
@@ -1036,6 +1057,7 @@ export function fetchYouTubePreview(url: string): void {
 
         setYouTubePrimaryButton('add');
         announcePreviewReady();
+        bus.emit('youtube:link-preview-ready');
       } catch (e) {
         if (!isCurrentPreview()) return;
         log.error('[YouTube Preview] Error:', e);

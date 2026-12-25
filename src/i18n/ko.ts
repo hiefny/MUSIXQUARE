@@ -542,6 +542,7 @@ const ko = {
   'youtube.indexing_playlist': '플레이리스트 목록 분석 중...',
   'youtube.search_button': '검색',
   'youtube.search_prompt': 'Enter 또는 검색을 눌러 영상을 찾아보세요',
+  'youtube.search_prompt_long': 'Enter 또는 검색을 누르면 앞의 120자로 찾아요',
   'youtube.searching': 'YouTube 검색 중...',
   'youtube.search_no_results': '검색 결과가 없어요',
   'youtube.search_failed': '검색하지 못했어요\n잠시 후 다시 시도해 주세요',

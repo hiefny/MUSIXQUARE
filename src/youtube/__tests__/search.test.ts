@@ -759,6 +759,61 @@ describe('YouTube primary button and status line states', () => {
     expectSheet({ button: 'search', line: 'youtube.search_prompt', magnifier: 'on' });
   });
 
+  it('says that only the start of a long query is searched, and sends only that', async () => {
+    const readLimit = (file: string, name: string): number =>
+      Number(readFileSync(resolve(file), 'utf8').match(new RegExp(`const ${name} = (\\d+);`))?.[1]);
+    const limit = readLimit('src/youtube/search.ts', 'YOUTUBE_SEARCH_QUERY_MAX_LENGTH');
+    expect(limit).toBeGreaterThan(0);
+    expect(readLimit('cloudflare/app-worker.ts', 'QUERY_MAX_LENGTH')).toBe(limit);
+    mount();
+    const start = query().padEnd(limit, 'x');
+    fetchYouTubePreview(start);
+    expectSheet({ button: 'search', line: 'youtube.search_prompt', magnifier: 'on' });
+    fetchYouTubePreview(`${start}y`);
+    expectSheet({ button: 'search', line: 'youtube.search_prompt_long', magnifier: 'on' });
+    expect(document.getElementById('youtube-preview-status')!.textContent).toContain(String(limit));
+
+    // The cut falls inside the emoji, which has no address form of its own.
+    const long = `${start.slice(0, -1)}\u{1F3B5} and more`;
+    const search = searchYouTubeFromInput(long);
+    await vi.waitFor(() => expect([...searches.keys()]).toEqual([start.slice(0, -1)]));
+    searches
+      .get(start.slice(0, -1))!
+      .resolve(Response.json({ results: [{ videoId: 'AAAAAAAAAAA', title: 'Found' }] }));
+    await search;
+    expect(getSelectedYouTubeSearchResult(long)?.videoId).toBe('AAAAAAAAAAA');
+  });
+
+  it('drops the list fade once a resized window shows every row', async () => {
+    const resized: Array<() => void> = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback);
+        }
+        observe(): void {}
+      },
+    );
+    mount();
+    const list = document.getElementById('youtube-search-results')!;
+    let height = 300;
+    vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(740);
+    vi.spyOn(list, 'clientHeight', 'get').mockImplementation(() => height);
+    const q = query();
+    const { search } = await startSearch(q);
+    searches
+      .get(q)!
+      .resolve(Response.json({ results: [{ videoId: 'AAAAAAAAAAA', title: 'Found' }] }));
+    await search;
+    flushAnimationFrame();
+    expect(list.classList.contains('can-scroll-down')).toBe(true);
+
+    height = 740;
+    for (const callback of resized) callback();
+    expect(list.classList.contains('can-scroll-down')).toBe(false);
+  });
+
   it('waits while a search runs, also when the same query is drawn again', async () => {
     mount();
     const q = query();
@@ -867,7 +922,12 @@ describe('YouTube primary button and status line states', () => {
     mount();
     fetchYouTubePreview('https://www.youtube.com/watch?v=AAAAAAAAAAA');
     expectSheet({ button: 'busy', line: 'youtube.fetching_info', magnifier: 'off' });
+    const cardsReady: boolean[] = [];
+    bus.on('youtube:link-preview-ready', () =>
+      cardsReady.push(!document.getElementById('youtube-preview')!.hidden),
+    );
     await vi.advanceTimersByTimeAsync(500);
+    expect(cardsReady).toEqual([true]);
     expect(sheet().button).toEqual(BUTTON.add);
     expect(document.getElementById('youtube-preview')!.hidden).toBe(false);
     expect(document.getElementById('youtube-preview-status')!.hidden).toBe(true);

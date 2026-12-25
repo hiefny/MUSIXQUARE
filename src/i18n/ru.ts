@@ -561,6 +561,7 @@ const ru: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Анализ плейлиста...',
   'youtube.search_button': 'Поиск',
   'youtube.search_prompt': 'Нажмите Enter или «Поиск», чтобы найти видео',
+  'youtube.search_prompt_long': 'Нажмите Enter или «Поиск», чтобы искать по первым 120 символам',
   'youtube.searching': 'Поиск на YouTube...',
   'youtube.search_no_results': 'Результаты поиска не найдены',
   'youtube.search_failed': 'Не удалось выполнить поиск на YouTube\nПопробуйте ещё раз через минуту',

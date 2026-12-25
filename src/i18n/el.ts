@@ -569,6 +569,8 @@ const el: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Ανάλυση στοιχείων λίστας αναπαραγωγής...',
   'youtube.search_button': 'Αναζήτηση',
   'youtube.search_prompt': 'Πατήστε Enter ή Αναζήτηση για να βρείτε βίντεο',
+  'youtube.search_prompt_long':
+    'Πατήστε Enter ή Αναζήτηση για αναζήτηση με τους πρώτους 120 χαρακτήρες',
   'youtube.searching': 'Αναζήτηση στο YouTube...',
   'youtube.search_no_results': 'Δεν βρέθηκαν βίντεο',
   'youtube.search_failed': 'Δεν ήταν δυνατή η αναζήτηση στο YouTube\nΔοκιμάστε ξανά σε λίγο',

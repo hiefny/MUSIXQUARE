@@ -559,6 +559,8 @@ const hu: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Lejátszásilista-elemek elemzése...',
   'youtube.search_button': 'Keresés',
   'youtube.search_prompt': 'Videók kereséséhez nyomd meg az Entert vagy a Keresés gombot',
+  'youtube.search_prompt_long':
+    'Az első 120 karakterrel való kereséshez nyomd meg az Entert vagy a Keresés gombot',
   'youtube.searching': 'Keresés a YouTube-on...',
   'youtube.search_no_results': 'Nem található videó',
   'youtube.search_failed': 'Nem sikerült keresni a YouTube-on\nPróbáld újra egy pillanat múlva',

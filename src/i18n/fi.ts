@@ -553,6 +553,7 @@ const fi: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analysoidaan soittolistan kohteita…',
   'youtube.search_button': 'Hae',
   'youtube.search_prompt': 'Etsi videoita painamalla Enter tai Hae',
+  'youtube.search_prompt_long': 'Hae 120 ensimmäisellä merkillä painamalla Enter tai Hae',
   'youtube.searching': 'Haetaan YouTubesta…',
   'youtube.search_no_results': 'Videoita ei löytynyt',
   'youtube.search_failed': 'YouTube-haku epäonnistui\nYritä hetken kuluttua uudelleen',

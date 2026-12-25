@@ -537,6 +537,7 @@ const te: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'ప్లేలిస్ట్ అంశాలు విశ్లేషించబడుతున్నాయి...',
   'youtube.search_button': 'సెర్చ్',
   'youtube.search_prompt': 'వీడియోల కోసం Enter లేదా సెర్చ్ నొక్కండి',
+  'youtube.search_prompt_long': 'మొదటి 120 అక్షరాలతో వెతకడానికి Enter లేదా సెర్చ్ నొక్కండి',
   'youtube.searching': 'YouTubeలో వెతుకుతోంది...',
   'youtube.search_no_results': 'వీడియోలు ఏవీ కనిపించలేదు',
   'youtube.search_failed': 'YouTubeలో సెర్చ్ చేయడం సాధ్యం కాలేదు\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',

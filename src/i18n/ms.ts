@@ -563,6 +563,7 @@ const ms: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Menganalisis item senarai main...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk mencari video',
+  'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 aksara pertama',
   'youtube.searching': 'Mencari di YouTube...',
   'youtube.search_no_results': 'Tiada video ditemui',
   'youtube.search_failed': 'Tidak dapat mencari di YouTube\nCuba lagi sebentar nanti',

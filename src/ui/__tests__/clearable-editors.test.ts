@@ -500,6 +500,21 @@ describe('clear button accessibility and layout', () => {
     );
     expect(editor.style.getPropertyValue('--clearable-editor-reserved-space')).toBe('48px');
   });
+
+  it.each([
+    [44, 30],
+    [122, 108],
+  ])('keeps the YouTube clear action on the last line of a %ipx tall field', (height, top) => {
+    document.body.innerHTML =
+      '<div id="youtube-url-input" contenteditable="true">https://youtu.be/AAAAAAAAAAA</div>';
+    const editor = document.getElementById('youtube-url-input') as HTMLDivElement;
+    renderRect(editor, { ...RECT, height, bottom: RECT.top + height } as DOMRect);
+
+    controller = initClearableEditors();
+
+    // The search button is 44px high and sits at the field's lower edge.
+    expect(clearButtonFor(editor.id)?.style.top).toBe(`${top}px`);
+  });
 });
 
 describe('clear affordance styling', () => {

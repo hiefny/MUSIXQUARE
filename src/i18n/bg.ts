@@ -560,6 +560,7 @@ const bg: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Анализиране на елементите в плейлиста...',
   'youtube.search_button': 'Търсене',
   'youtube.search_prompt': 'Натисни Enter или „Търсене“, за да намериш видеоклипове',
+  'youtube.search_prompt_long': 'Натисни Enter или „Търсене“, за да търсиш с първите 120 знака',
   'youtube.searching': 'Търсене в YouTube...',
   'youtube.search_no_results': 'Няма намерени видеоклипове',
   'youtube.search_failed': 'Търсенето в YouTube не бе успешно\nОпитай след малко',

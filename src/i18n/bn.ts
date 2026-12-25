@@ -543,6 +543,7 @@ const bn: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'প্লেলিস্টের আইটেম বিশ্লেষণ করা হচ্ছে...',
   'youtube.search_button': 'খুঁজুন',
   'youtube.search_prompt': 'ভিডিও খুঁজতে Enter বা “খুঁজুন” চাপুন',
+  'youtube.search_prompt_long': 'প্রথম 120টি অক্ষর দিয়ে খুঁজতে Enter বা “খুঁজুন” চাপুন',
   'youtube.searching': 'YouTube-এ খোঁজা হচ্ছে...',
   'youtube.search_no_results': 'কোনো ভিডিও পাওয়া যায়নি',
   'youtube.search_failed': 'YouTube-এ খোঁজা যায়নি\nএকটু পর আবার চেষ্টা করুন',

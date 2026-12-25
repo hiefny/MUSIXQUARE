@@ -456,6 +456,8 @@ const es: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analizando elementos de la lista de reproducción...',
   'youtube.search_button': 'Buscar',
   'youtube.search_prompt': 'Presiona Enter o Buscar para encontrar videos',
+  'youtube.search_prompt_long':
+    'Presiona Enter o Buscar para buscar con los primeros 120 caracteres',
   'youtube.searching': 'Buscando en YouTube...',
   'youtube.search_no_results': 'No se encontraron videos',
   'youtube.search_failed': 'No se pudo buscar en YouTube\nInténtalo de nuevo en un momento',

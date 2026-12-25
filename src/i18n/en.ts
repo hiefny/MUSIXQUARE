@@ -549,6 +549,7 @@ const en: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyzing playlist items...',
   'youtube.search_button': 'Search',
   'youtube.search_prompt': 'Press Enter or Search to find videos',
+  'youtube.search_prompt_long': 'Press Enter or Search to search with the first 120 characters',
   'youtube.searching': 'Searching YouTube...',
   'youtube.search_no_results': 'No videos found',
   'youtube.search_failed': "Couldn't search YouTube\nTry again in a moment",

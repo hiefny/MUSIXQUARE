@@ -548,6 +548,7 @@ const tr: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Çalma listesi analiz ediliyor...',
   'youtube.search_button': 'Ara',
   'youtube.search_prompt': "Video bulmak için Enter'a veya 'Ara'ya bas",
+  'youtube.search_prompt_long': "İlk 120 karakterle aramak için Enter'a veya 'Ara'ya bas",
   'youtube.searching': 'YouTube üzerinde aranıyor...',
   'youtube.search_no_results': 'Sonuç bulunamadı',
   'youtube.search_failed': "YouTube'da arama yapılamadı\nBirazdan tekrar dene",

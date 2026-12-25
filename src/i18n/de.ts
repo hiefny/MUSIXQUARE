@@ -453,6 +453,8 @@ const de: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Playlist-Einträge werden analysiert...',
   'youtube.search_button': 'Suchen',
   'youtube.search_prompt': 'Drücke die Eingabetaste oder „Suchen“, um Videos zu finden',
+  'youtube.search_prompt_long':
+    'Drücke die Eingabetaste oder „Suchen“, um mit den ersten 120 Zeichen zu suchen',
   'youtube.searching': 'YouTube wird durchsucht...',
   'youtube.search_no_results': 'Keine Videos gefunden',
   'youtube.search_failed': 'YouTube konnte nicht durchsucht werden\nVersuche es gleich erneut',

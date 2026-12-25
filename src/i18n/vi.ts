@@ -443,6 +443,7 @@ const vi: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Đang phân tích các mục trong danh sách phát...',
   'youtube.search_button': 'Tìm kiếm',
   'youtube.search_prompt': 'Nhấn Enter hoặc Tìm kiếm để tìm video',
+  'youtube.search_prompt_long': 'Nhấn Enter hoặc Tìm kiếm để tìm bằng 120 ký tự đầu tiên',
   'youtube.searching': 'Đang tìm trên YouTube...',
   'youtube.search_no_results': 'Không tìm thấy video',
   'youtube.search_failed': 'Không thể tìm kiếm trên YouTube\nHãy thử lại sau',

@@ -736,6 +736,7 @@ const YOUTUBE_STATUS_ROLES = {
   'error.network_issue': 'label',
   'youtube.enter_link_prompt': 'body',
   'youtube.search_prompt': 'body',
+  'youtube.search_prompt_long': 'body',
   'youtube.search_selected': 'body',
   'youtube.playlist_name_unknown': 'body',
   'youtube.playlist_refused_video_added': 'body',

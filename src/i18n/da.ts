@@ -558,6 +558,7 @@ const da: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyserer elementerne i afspilningslisten…',
   'youtube.search_button': 'Søg',
   'youtube.search_prompt': 'Tryk på Enter eller Søg for at finde videoer',
+  'youtube.search_prompt_long': 'Tryk på Enter eller Søg for at søge med de første 120 tegn',
   'youtube.searching': 'Søger på YouTube…',
   'youtube.search_no_results': 'Der blev ikke fundet nogen videoer',
   'youtube.search_failed': 'Kunne ikke søge på YouTube\nPrøv igen om lidt',

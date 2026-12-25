@@ -1489,7 +1489,9 @@ interface BaseEventMap {
   'youtube:preview': [url: string];
   'youtube:search-from-input': [];
   'youtube:search-results-shown': [];
+  'youtube:link-preview-ready': [];
   'youtube:load-from-input': [];
+  'youtube:input-accepted': [];
   'youtube:queue-video': [videoId: string];
   'youtube:load-from-chat': [url: string];
   // opts.silent: caller is mid-transition to another mode and will claim

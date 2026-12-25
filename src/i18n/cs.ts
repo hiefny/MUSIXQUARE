@@ -559,6 +559,8 @@ const cs: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyzují se položky seznamu videí...',
   'youtube.search_button': 'Hledat',
   'youtube.search_prompt': 'Videa vyhledáte stisknutím Enter nebo tlačítka Hledat',
+  'youtube.search_prompt_long':
+    'Stisknutím Enter nebo tlačítka Hledat vyhledáte podle prvních 120 znaků',
   'youtube.searching': 'Vyhledávání na YouTube...',
   'youtube.search_no_results': 'Nebyla nalezena žádná videa',
   'youtube.search_failed': 'Na YouTube se nepodařilo vyhledávat\nZkuste to za chvíli',

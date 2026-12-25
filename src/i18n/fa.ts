@@ -546,6 +546,7 @@ const fa: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'موارد فهرست پخش در حال تحلیل‌اند...',
   'youtube.search_button': 'جست‌وجو',
   'youtube.search_prompt': 'برای یافتن ویدیو، Enter یا جست‌وجو را بزنید',
+  'youtube.search_prompt_long': 'برای جست‌وجو با 120 نویسهٔ اول، Enter یا جست‌وجو را بزنید',
   'youtube.searching': 'در حال جست‌وجو در YouTube...',
   'youtube.search_no_results': 'ویدیویی پیدا نشد',
   'youtube.search_failed': 'جست‌وجو در YouTube انجام نشد\nکمی بعد دوباره تلاش کنید',

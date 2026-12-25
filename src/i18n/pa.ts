@@ -537,6 +537,7 @@ const pa: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'ਪਲੇਲਿਸਟ ਦੀਆਂ ਆਈਟਮਾਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਹੋ ਰਿਹਾ ਹੈ...',
   'youtube.search_button': 'ਖੋਜੋ',
   'youtube.search_prompt': 'ਵੀਡੀਓ ਲੱਭਣ ਲਈ Enter ਦਬਾਓ ਜਾਂ ਖੋਜੋ ਚੁਣੋ',
+  'youtube.search_prompt_long': 'ਪਹਿਲੇ 120 ਅੱਖਰਾਂ ਨਾਲ ਖੋਜਣ ਲਈ Enter ਦਬਾਓ ਜਾਂ ਖੋਜੋ ਚੁਣੋ',
   'youtube.searching': 'YouTube ਉੱਤੇ ਖੋਜ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.search_no_results': 'ਕੋਈ ਵੀਡੀਓ ਨਹੀਂ ਮਿਲੀ',
   'youtube.search_failed': "YouTube 'ਤੇ ਖੋਜਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",

@@ -537,6 +537,7 @@ const gu: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'પ્લેલિસ્ટના ઘટકોનું વિશ્લેષણ થઈ રહ્યું છે...',
   'youtube.search_button': 'શોધો',
   'youtube.search_prompt': 'વિડિયો શોધવા Enter દબાવો અથવા શોધો પસંદ કરો',
+  'youtube.search_prompt_long': 'પહેલા 120 અક્ષરોથી શોધવા Enter દબાવો અથવા શોધો પસંદ કરો',
   'youtube.searching': 'YouTube પર શોધી રહ્યા છીએ...',
   'youtube.search_no_results': 'કોઈ વિડિયો મળ્યો નથી',
   'youtube.search_failed': 'YouTube પર શોધી શકાયું નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',

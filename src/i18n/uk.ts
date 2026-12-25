@@ -558,6 +558,7 @@ const uk: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Аналіз елементів плейліста...',
   'youtube.search_button': 'Пошук',
   'youtube.search_prompt': 'Натисніть Enter або «Пошук», щоб знайти відео',
+  'youtube.search_prompt_long': 'Натисніть Enter або «Пошук», щоб шукати за першими 120 символами',
   'youtube.searching': 'Пошук на YouTube...',
   'youtube.search_no_results': 'Відео не знайдено',
   'youtube.search_failed': 'Не вдалося виконати пошук на YouTube\nСпробуйте трохи пізніше',

@@ -302,7 +302,6 @@ import {
   isPreviewedYouTubePlaylistRefused,
   searchYouTubeFromInput,
   resolveYouTubePlaylistManifest,
-  clearYouTubeInputState,
   fetchPlaylistSubTitles,
   cancelSubTitleFetch,
 } from './search.ts';
@@ -3915,13 +3914,6 @@ export function initYouTube(): void {
     return true;
   }
 
-  function _closeYouTubeInputOverlay(input?: HTMLElement | null): void {
-    const overlay = document.getElementById('youtube-url-overlay');
-    if (overlay) overlay.classList.remove('active');
-    if (input) input.textContent = '';
-    clearYouTubeInputState();
-  }
-
   // YouTube load from input field
   bus.on('youtube:search-from-input', () => {
     const roomContext = getRoomContext();
@@ -3996,9 +3988,9 @@ export function initYouTube(): void {
       showLiveStreamSyncWarning();
     }
 
-    // Read the cache before closing the overlay. clearYouTubeInputState()
-    // aborts in-flight preview work, while completed manifests intentionally
-    // remain available through this synchronous cache seam.
+    // Read the cache before closing the overlay. Closing aborts in-flight
+    // preview work, while completed manifests intentionally remain available
+    // through this synchronous cache seam.
     const prefetchedManifest = playlistId ? getPrefetchedYouTubePlaylistManifest(playlistId) : null;
 
     // Admission belongs before consuming the draft; the queue model's final
@@ -4012,7 +4004,10 @@ export function initYouTube(): void {
       return;
     }
 
-    _closeYouTubeInputOverlay(input);
+    // The sheet closes as Cancel closes it (ui/player-controls.ts), which
+    // empties the box now. The add goes on in this call stack: iOS starts
+    // playback only from inside the press.
+    bus.emit('youtube:input-accepted');
 
     if (requestStandardOperatorYouTubeAdd(sourceUrl, titleText)) return;
 

@@ -542,6 +542,7 @@ const hi: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'प्लेलिस्ट के आइटम जाँचे जा रहे हैं...',
   'youtube.search_button': 'खोजें',
   'youtube.search_prompt': 'वीडियो खोजने के लिए Enter दबाएँ या खोजें चुनें',
+  'youtube.search_prompt_long': 'पहले 120 अक्षरों से खोजने के लिए Enter दबाएँ या खोजें चुनें',
   'youtube.searching': 'YouTube पर खोजा जा रहा है...',
   'youtube.search_no_results': 'कोई वीडियो नहीं मिला',
   'youtube.search_failed': 'YouTube पर खोजा नहीं जा सका\nकुछ देर बाद फिर कोशिश करें',

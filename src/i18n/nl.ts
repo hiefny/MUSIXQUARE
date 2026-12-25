@@ -570,6 +570,7 @@ const nl: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Items in de afspeellijst analyseren...',
   'youtube.search_button': 'Zoeken',
   'youtube.search_prompt': "Druk op Enter of Zoeken om video's te vinden",
+  'youtube.search_prompt_long': 'Druk op Enter of Zoeken om met de eerste 120 tekens te zoeken',
   'youtube.searching': 'Zoeken op YouTube...',
   'youtube.search_no_results': "Geen video's gevonden",
   'youtube.search_failed': 'Zoeken op YouTube is mislukt\nProbeer het zo opnieuw',

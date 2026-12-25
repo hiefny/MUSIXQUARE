@@ -558,6 +558,7 @@ const sv: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyserar objekten i spellistan…',
   'youtube.search_button': 'Sök',
   'youtube.search_prompt': 'Tryck på Enter eller Sök för att hitta videor',
+  'youtube.search_prompt_long': 'Tryck på Enter eller Sök för att söka med de första 120 tecknen',
   'youtube.searching': 'Söker på YouTube…',
   'youtube.search_no_results': 'Inga videor hittades',
   'youtube.search_failed': 'Det gick inte att söka på YouTube\nFörsök igen om en stund',

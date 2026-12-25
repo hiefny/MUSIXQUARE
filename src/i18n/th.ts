@@ -529,6 +529,7 @@ const th: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'กำลังวิเคราะห์รายการในเพลย์ลิสต์...',
   'youtube.search_button': 'ค้นหา',
   'youtube.search_prompt': 'กด Enter หรือปุ่มค้นหาเพื่อหาวิดีโอ',
+  'youtube.search_prompt_long': 'กด Enter หรือปุ่มค้นหาเพื่อค้นหาด้วย 120 อักขระแรก',
   'youtube.searching': 'กำลังค้นหา YouTube...',
   'youtube.search_no_results': 'ไม่พบวิดีโอ',
   'youtube.search_failed': 'ค้นหาใน YouTube ไม่สำเร็จ\nลองอีกครั้งภายหลัง',

@@ -447,6 +447,7 @@ const ja: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'プレイリスト項目を解析中...',
   'youtube.search_button': '検索',
   'youtube.search_prompt': 'Enterまたは検索を押して動画を探してください',
+  'youtube.search_prompt_long': 'Enterまたは検索を押すと、最初の120文字で検索します',
   'youtube.searching': 'YouTubeを検索中...',
   'youtube.search_no_results': '動画が見つかりません',
   'youtube.search_failed': 'YouTubeを検索できませんでした\nしばらくしてからもう一度お試しください',

@@ -426,6 +426,7 @@ const zhHant: Record<I18nKey, string> = {
   'youtube.indexing_playlist': '正在分析播放清單項目…',
   'youtube.search_button': '搜尋',
   'youtube.search_prompt': '按下 Enter 或「搜尋」尋找影片',
+  'youtube.search_prompt_long': '按下 Enter 或「搜尋」，會用前 120 個字元搜尋',
   'youtube.searching': '正在搜尋 YouTube…',
   'youtube.search_no_results': '找不到影片',
   'youtube.search_failed': '無法搜尋 YouTube\n請稍後再試',

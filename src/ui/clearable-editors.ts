@@ -429,7 +429,12 @@ function createClearableEditorsController(
     const left =
       style.direction === 'rtl' ? rect.left - (BUTTON_SIZE - inside) : rect.right - inside;
     const viewportHeight = view.innerHeight || ownerDocument.documentElement.clientHeight;
-    const rawTop = rect.top + (rect.height - BUTTON_SIZE) / 2;
+    // The YouTube field grows with its text while the search button stays on
+    // its last line, so the clear button stays there beside it.
+    const rawTop =
+      editor.id === 'youtube-url-input'
+        ? rect.bottom - BUTTON_SIZE
+        : rect.top + (rect.height - BUTTON_SIZE) / 2;
     const top = Math.max(0, Math.min(Math.max(0, viewportHeight - BUTTON_SIZE), rawTop));
     setButtonViewportPosition(button, left, top, BUTTON_SIZE);
   }

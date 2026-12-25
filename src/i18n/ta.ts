@@ -547,6 +547,7 @@ const ta: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'பிளேலிஸ்ட் உருப்படிகள் பகுப்பாய்வு செய்யப்படுகின்றன...',
   'youtube.search_button': 'தேடு',
   'youtube.search_prompt': 'வீடியோக்களைக் கண்டறிய Enter அல்லது தேடு என்பதை அழுத்தவும்',
+  'youtube.search_prompt_long': 'முதல் 120 எழுத்துகளைக் கொண்டு தேட Enter அல்லது தேடு என்பதை அழுத்தவும்',
   'youtube.searching': 'YouTube-இல் தேடுகிறது...',
   'youtube.search_no_results': 'வீடியோக்கள் எதுவும் கிடைக்கவில்லை',
   'youtube.search_failed': 'YouTube-இல் தேட முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',

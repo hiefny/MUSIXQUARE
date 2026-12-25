@@ -547,6 +547,7 @@ const ur: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'پلے لسٹ کے آئٹمز کا تجزیہ ہو رہا ہے...',
   'youtube.search_button': 'تلاش',
   'youtube.search_prompt': 'ویڈیوز ڈھونڈنے کے لیے Enter یا تلاش دبائیں',
+  'youtube.search_prompt_long': 'پہلے 120 حروف سے تلاش کرنے کے لیے Enter یا تلاش دبائیں',
   'youtube.searching': 'YouTube پر تلاش ہو رہی ہے...',
   'youtube.search_no_results': 'کوئی ویڈیو نہیں ملی',
   'youtube.search_failed': 'YouTube پر تلاش نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',

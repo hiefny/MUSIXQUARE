@@ -540,6 +540,7 @@ const kn: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್ ಐಟಂಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...',
   'youtube.search_button': 'ಹುಡುಕಿ',
   'youtube.search_prompt': 'ವೀಡಿಯೊ ಹುಡುಕಲು Enter ಒತ್ತಿರಿ ಅಥವಾ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ',
+  'youtube.search_prompt_long': 'ಮೊದಲ 120 ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಲು Enter ಒತ್ತಿರಿ ಅಥವಾ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ',
   'youtube.searching': 'YouTube ನಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ...',
   'youtube.search_no_results': 'ಯಾವುದೇ ವೀಡಿಯೊ ಕಂಡುಬಂದಿಲ್ಲ',
   'youtube.search_failed': 'YouTube ನಲ್ಲಿ ಹುಡುಕಲಾಗಲಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',

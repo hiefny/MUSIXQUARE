@@ -259,7 +259,7 @@ describe('YouTube search keyboard and result activation', () => {
     });
     const submit = vi.fn(() => {
       const videoId = getSelectedYouTubeSearchResult(input.textContent || '')?.videoId;
-      // The real player closes and clears the popup synchronously on acceptance.
+      // On acceptance the popup is cleared at once and then closes.
       clearYouTubeInputState();
       input.textContent = '';
       document.getElementById('youtube-url-overlay')!.classList.remove('active');
@@ -302,6 +302,47 @@ describe('YouTube search keyboard and result activation', () => {
     } finally {
       rects.mockRestore();
     }
+  });
+
+  it('brings the card of a found link into view when a short screen starts it below its edge', () => {
+    setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    sheet.style.overflowY = 'auto';
+    const card = document.getElementById('youtube-preview')!;
+    card.className = 'yt-preview-card';
+    vi.spyOn(sheet, 'clientHeight', 'get').mockReturnValue(200);
+    vi.spyOn(card, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 180 - sheet.scrollTop, 300, 80),
+    );
+    bus.emit('youtube:link-preview-ready');
+    expect(sheet.scrollTop).toBe(60);
+  });
+
+  it('closes after an accepted add as Cancel does, with focus back on the opener', async () => {
+    const { input } = setup();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<button id="btn-media-source"></button>
+       <div id="media-source-overlay"></div>
+       <button id="btn-youtube-source"></button>`,
+    );
+    setActiveStandardHost();
+    initPlayerControls();
+    const overlay = document.getElementById('youtube-url-overlay')!;
+    overlay.classList.remove('active');
+    const opener = document.getElementById('btn-media-source')!;
+    opener.focus();
+    opener.click();
+    document.getElementById('btn-youtube-source')!.click();
+    await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(true));
+    input.focus();
+    input.textContent = 'https://youtu.be/AAAAAAAAAAA';
+
+    bus.emit('youtube:input-accepted');
+    // The add that follows in the same press must find an empty box.
+    expect(input.textContent).toBe('');
+    await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(false));
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it('searches on the first Enter and adds the default first result on the next Enter', async () => {

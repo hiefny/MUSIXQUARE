@@ -24,6 +24,7 @@ import { MSG } from '../../core/constants.ts';
 import { FakeNativeAudioContext } from '../../audio/__tests__/__helpers__/fake-audio-context.ts';
 import {
   QUEUE_A,
+  QUEUE_B,
   bind,
   loadOwners,
   recordBus,
@@ -948,14 +949,17 @@ describe('the background output inspection beside these owners (real owners)', (
     expect(bus.rejoins).toEqual([]);
   });
 
-  it('defers without a native call while a play-request restart owns the context', async () => {
-    const { fake, transport, health, bus, requests } = await openFile('playing');
+  it('defers without a native call while a dialog holds a play-request restart of the context', async () => {
+    const { o, fake, transport, health, bus, requests } = await openFile('playing');
     await returnToForeground();
     fake.freezeClock();
     const play = transport.play(3);
     await vi.advanceTimersByTimeAsync(1_000);
     await expect(play).resolves.toBe(false);
     expect(fake.state).toBe('suspended');
+    expect(o.context.claimPlayRequestAttemptForDialog(requests[0]!.playRequestAttemptToken!)).toBe(
+      true,
+    );
     const before = fake.ops.length;
 
     // It answers at once, without a clock sample.
@@ -974,11 +978,11 @@ describe('the background output inspection beside these owners (real owners)', (
     expect(bus.rejoins).toEqual([]);
 
     // Nor did it arm a playback-scope attempt of its own on that context:
-    // when the OS resumes it, no second owner parks it again or asks for a
-    // gesture (no dialog has taken this restart).
+    // when the OS resumes it, the restart alone parks it again, and no
+    // second owner asks for a gesture.
     fake.transition('running');
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(fake.ops.slice(before)).toEqual(['os:running', 'statechange:running']);
+    expect(fake.ops.slice(before)).toEqual(['os:running', 'statechange:running', ...ONE_SUSPEND]);
     expect(bus.needed).toEqual(['play:clock-stalled']);
     expect(bus.rejoins).toEqual([]);
   });
@@ -1079,6 +1083,75 @@ describe('the background output inspection beside these owners (real owners)', (
     expect(bus.rejoins).toEqual([]);
   });
 
+  /** A file that plays, back after ten seconds away, with its return's inspection half a sample in. */
+  async function returnInspectionUnderWay() {
+    const room = await openFile('paused');
+    enterStandardHost(room.o);
+    const started = room.transport.play(3);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(started).resolves.toBe(true);
+    await returnToForeground(10_000);
+    const inspection = track(room.health.inspectBackgroundFileOutput());
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
+    return { ...room, inspection };
+  }
+
+  it('leaves its incident to the next track that starts inside its sample, which then plays', async () => {
+    const { fake, o, transport, inspection, requests, sources } = await returnInspectionUnderWay();
+    stageFile(o, QUEUE_B);
+    const next = transport.startHostFileAndBroadcastPlay({
+      time: 0,
+      queueItemId: QUEUE_B,
+      context: 'next track after a return',
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(inspection.promise).resolves.toEqual(STALE);
+    await expect(next).resolves.toBe(true);
+    expect(sources()).toBe(2);
+    expect(playFrames()).toEqual([expect.objectContaining({ queueItemId: QUEUE_B })]);
+    expect(requests).toEqual([]);
+    expect(fake.ops).toEqual([]);
+
+    // That start's own healthy sample settled the incident.
+    expect(o.context.getPendingForegroundAudioContextClockHealthCheck()).toBeNull();
+  });
+
+  it('answers for a start of the same file inside its sample (a seek, the track again)', async () => {
+    const { fake, transport, inspection, requests, sources } = await returnInspectionUnderWay();
+    const seek = startHostFile(transport, 40, 'seek after a return');
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(inspection.promise).resolves.toMatchObject({ status: 'healthy' });
+    await expect(seek).resolves.toBe(true);
+    expect(sources()).toBe(2);
+    expect(playFrames()).toEqual([expect.objectContaining({ time: 40 })]);
+    expect(requests).toEqual([]);
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('leaves a frozen clock to the check of the next track that starts inside its sample', async () => {
+    const { fake, o, transport, inspection, bus, sources } = await returnInspectionUnderWay();
+    fake.freezeClock();
+    stageFile(o, QUEUE_B);
+    const next = transport.play(0);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(inspection.promise).resolves.toEqual(STALE);
+    await expect(next).resolves.toBe(false);
+    expect(sources()).toBe(1);
+    expect(fake.ops).toEqual(ONE_SUSPEND);
+    expect(bus.needed).toEqual(['play:clock-stalled']);
+  });
+
+  it('starts nothing on a page that was hidden after it proved the clock', async () => {
+    const { transport, inspection, sources } = await returnInspectionUnderWay();
+    const seek = transport.play(40);
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
+    await expect(inspection.promise).resolves.toMatchObject({ status: 'healthy' });
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(seek).resolves.toBe(false);
+    expect(sources()).toBe(1);
+  });
+
   it('drops its clock sample when a newer foreground incident replaces the one it checks', async () => {
     const { fake, transport, health, bus, sources } = await openFile('paused');
     const started = transport.play(3);
@@ -1109,5 +1182,111 @@ describe('the background output inspection beside these owners (real owners)', (
     expect(fake.ops).toEqual(ONE_SUSPEND);
     expect(bus.needed).toEqual(['play:clock-stalled']);
     expect(bus.rejoins).toEqual([]);
+  });
+});
+
+describe("a playback-scope attempt dropped before its return's clock check ends (real owners)", () => {
+  /** A file that plays, interrupted while hidden, back with the owner's own check under way. */
+  async function returnCheckUnderWay() {
+    const room = await openFile('paused');
+    enterStandardHost(room.o);
+    const started = room.transport.play(3);
+    await vi.advanceTimersByTimeAsync(0);
+    await expect(started).resolves.toBe(true);
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(1_000);
+    room.fake.transition('interrupted');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(room.fake.state).toBe('running');
+    setVisibility('visible');
+    // The attempt took the return's incident over.
+    expect(room.o.context.getPendingForegroundAudioContextClockHealthCheck()).toBeNull();
+    return room;
+  }
+
+  it('a pause inside the check leaves a frozen clock to the next PLAY', async () => {
+    const { fake, transport, requests, bus, sources } = await returnCheckUnderWay();
+    fake.freezeClock();
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
+    transport.pause(4, { showToast: false });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(requests).toEqual([]);
+
+    const again = transport.play(4);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(again).resolves.toBe(false);
+    expect(bus.needed).toEqual(['play:clock-stalled']);
+    expect(sources()).toBe(1);
+  });
+
+  it('a pause of the demo inside the check leaves a frozen clock to the next PLAY', async () => {
+    const { fake, o, transport, bus } = await openFile('playing');
+    o.setState('demo.active', true);
+    o.setState('demo.currentTrackIndex', 0);
+    o.setState('playlist.currentQueueItemId', null);
+    o.setState('files.current', null);
+    setVisibility('hidden');
+    fake.transition('interrupted');
+    await vi.advanceTimersByTimeAsync(1_000);
+    setVisibility('visible');
+    fake.freezeClock();
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
+    transport.pause(4, { showToast: false });
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    const again = transport.play(4);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(again).resolves.toBe(false);
+    expect(bus.needed).toEqual(['play:clock-stalled']);
+  });
+
+  it('a pause while the frozen clock is parked leaves it to the next PLAY', async () => {
+    const { fake, transport, bus, sources } = await returnCheckUnderWay();
+    fake.freezeClock();
+    fake.planSuspend({ latencyMs: 300 });
+    await vi.advanceTimersByTimeAsync(2 * AUDIO_CLOCK_SAMPLE_MS + 50);
+    expect(fake.ops.at(-1)).toBe('suspend()');
+    transport.pause(4, { showToast: false });
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(bus.needed).toEqual([]);
+
+    const again = transport.play(4);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(again).resolves.toBe(false);
+    expect(bus.needed).toEqual(['play:clock-stalled']);
+    expect(sources()).toBe(1);
+  });
+
+  it('another track inside the check has its own start check the frozen clock', async () => {
+    const { fake, o, transport, bus, sources } = await returnCheckUnderWay();
+    fake.freezeClock();
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
+    stageFile(o, QUEUE_B);
+    const next = transport.play(0);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(next).resolves.toBe(false);
+    expect(bus.needed).toEqual(['play:clock-stalled']);
+    expect(sources()).toBe(1);
+  });
+
+  it('costs the next PLAY one sample on a clock that runs', async () => {
+    const { transport, requests, sources } = await returnCheckUnderWay();
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
+    transport.pause(4, { showToast: false });
+    await vi.advanceTimersByTimeAsync(1_000);
+    const again = transport.play(4);
+    await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS);
+    await expect(again).resolves.toBe(true);
+    expect(sources()).toBe(2);
+    expect(requests).toEqual([]);
+  });
+
+  it('a pause after the check passed costs the next PLAY nothing', async () => {
+    const { o, transport, bus } = await returnCheckUnderWay();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(bus.rejoins).toEqual(['audio-context-recovered']);
+    transport.pause(4, { showToast: false });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(o.context.getPendingForegroundAudioContextClockHealthCheck()).toBeNull();
   });
 });

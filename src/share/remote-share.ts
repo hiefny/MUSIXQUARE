@@ -12,7 +12,8 @@
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { batchSetState, getState, setState } from '../core/state.ts';
-import { MSG, PLAYBACK_STATE } from '../core/constants.ts';
+import { MSG, PLAYBACK_STATE, REMOTE_SHARE_MAX_BYTES } from '../core/constants.ts';
+import { abortableDelay } from '../core/request-lifetime.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import { stripRecognizedAudioFileExtension } from '../media/audio-file.ts';
@@ -43,6 +44,7 @@ import {
   adoptExternalStoredFileAdmission,
   rebindResidentStoredFileAdmission,
 } from '../storage/storage.ts';
+import { showDialog } from '../ui/dialog.ts';
 import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
 import { uploadRemoteFile } from './remote-upload.ts';
 import { downloadRemoteFile } from './remote-download.ts';
@@ -64,15 +66,23 @@ import { isPeerConnectionCurrent } from '../storage/chunk-pump.ts';
 import { completeFileRequest } from '../network/file-request-authority.ts';
 import {
   getR2FileTargets,
+  isR2DeliveryRefused,
   markLateLocalPeerForR2,
   recordGuestFileDelivery,
   releaseFileDeliveryPeer,
   resetFileDeliveryPolicies,
+  setR2DeliveryRefused,
   shouldConnectionUseR2,
 } from './file-delivery-policy.ts';
 
 const REMOTE_WAIT_TIMER = 'remote-share-wait-timeout';
 const REMOTE_WAIT_MS = 5 * 60_000 + 15_000;
+/** How often an upload that moves forward renews the wait of its guests. */
+const REMOTE_WAIT_RENEW_MS = 60_000;
+const UPLOAD_RETRY_DELAYS_MS = [2_000, 5_000, 15_000] as const;
+const TRANSIENT_UPLOAD_ERROR_RE =
+  /^REMOTE_SHARE_(?:PROTOCOL_UNAVAILABLE|UPLOAD_(?:NETWORK|STALLED)|(?:SESSION|COMPLETE)_(?:NETWORK|TIMEOUT|HTTP_5(?!00)\d\d)|DIRECT_UPLOAD_HTTP_(?:412|5\d\d)|UPLOAD_ASSERTION_(?:UNAVAILABLE|TIMEOUT|SOCKET_CLOSED|SOCKET_REPLACED))$/u;
+const DOWNLOAD_RETRY_DELAYS_MS = [1_000, 3_000, 8_000] as const;
 const REMOTE_UPLOAD_LOADER = 'remote-share-upload';
 // Treat a descriptor as expired if it would expire within this window —
 // avoids handing out a 30-second-window URL to a guest who'd race the TTL.
@@ -94,6 +104,9 @@ interface UploadEntry {
   progress: number;
   foregroundUiOwner: ForegroundUploadUiOwner | null;
   failureNotifiedTargets: Set<DataConnection>;
+  /** Guests that wait for this upload, and when they last heard of it. */
+  waitingTargets: Set<DataConnection>;
+  announcedAt: number;
 }
 
 interface ForegroundUploadUiOwner {
@@ -198,6 +211,21 @@ function adoptRemoteContext(descriptor: RemoteFileSharePayload): void {
 }
 let _lastUploadFailureMessageAt = 0;
 let _lastStorageQuotaMessageAt = 0;
+/** Host: who was told that the current track is over the size limit. */
+let _oversizedNotice: {
+  sessionId: number;
+  queueItemId: QueueItemId;
+  told: Set<DataConnection>;
+} | null = null;
+/** Host: the retry dialog for the current track. A declined one stays here, so it is not shown again. */
+let _uploadRetryOffer: {
+  file: File;
+  sessionId: number;
+  queueItemId: QueueItemId;
+  abort: AbortController;
+} | null = null;
+/** Guest: the file its host can never share, until the host selects it again. */
+let _refusedRemoteFile: { queueItemId: QueueItemId; sessionId: number } | null = null;
 
 function rawRemoteShareError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -225,14 +253,14 @@ function toRemoteFileUnavailableMessage(
   file: File,
   sessionId: number,
   queueItemId: QueueItemId,
-  limited: boolean,
+  details: { limited: boolean; reason?: 'too-large' },
 ): AnyProtocolMsg {
   return {
     type: MSG.REMOTE_FILE_UNAVAILABLE,
     name: file.name,
     queueItemId,
     sessionId,
-    limited,
+    ...details,
     delivery: 'r2',
   } as AnyProtocolMsg;
 }
@@ -374,7 +402,11 @@ function friendlyErrorMessage(error: unknown): string {
     raw === 'REMOTE_SHARE_UPLOAD_STALLED' ||
     raw === 'REMOTE_SHARE_DOWNLOAD_STALLED' ||
     raw === 'REMOTE_SHARE_SESSION_NETWORK' ||
+    raw === 'REMOTE_SHARE_SESSION_TIMEOUT' ||
+    raw === 'REMOTE_SHARE_SESSION_CONFLICT' ||
     raw === 'REMOTE_SHARE_COMPLETE_NETWORK' ||
+    raw === 'REMOTE_SHARE_COMPLETE_TIMEOUT' ||
+    raw === 'REMOTE_SHARE_DIRECT_UPLOAD_HTTP_412' ||
     raw === 'REMOTE_SHARE_PROTOCOL_UNAVAILABLE' ||
     raw === 'REMOTE_SHARE_UPLOAD_ASSERTION_UNAVAILABLE' ||
     raw === 'REMOTE_SHARE_UPLOAD_ASSERTION_TIMEOUT' ||
@@ -382,7 +414,8 @@ function friendlyErrorMessage(error: unknown): string {
     raw === 'REMOTE_SHARE_UPLOAD_ASSERTION_SOCKET_REPLACED' ||
     raw === 'REMOTE_SHARE_UPLOAD_ASSERTION_DESTROYED' ||
     raw === 'REMOTE_SHARE_SESSION_HTTP_503' ||
-    raw === 'REMOTE_SHARE_COMPLETE_HTTP_503'
+    raw === 'REMOTE_SHARE_COMPLETE_HTTP_503' ||
+    /^REMOTE_SHARE_(?:DIRECT_UPLOAD|DOWNLOAD)_HTTP_5\d\d$/u.test(raw)
   ) {
     return t('share.remote.network_error');
   }
@@ -462,9 +495,10 @@ function maybeNotifyRemoteUploadFailure(
 
   const quotaReached = isStorageQuotaError(error);
   const limited = quotaReached || isUploadLimitError(error);
-  const unavailable = toRemoteFileUnavailableMessage(file, sessionId, queueItemId, limited);
+  const unavailable = toRemoteFileUnavailableMessage(file, sessionId, queueItemId, { limited });
   for (const conn of targets) {
     notifiedTargets.add(conn);
+    setR2DeliveryRefused(conn, sessionId, true);
     safeSend(conn, unavailable);
   }
 
@@ -482,6 +516,88 @@ function maybeNotifyRemoteUploadFailure(
   for (const conn of targets) {
     sendSystemMessage(conn, key);
   }
+}
+
+function retireUploadRetryOffer(sessionId?: number): void {
+  const offer = _uploadRetryOffer;
+  if (!offer || (sessionId !== undefined && offer.sessionId !== sessionId)) return;
+  _uploadRetryOffer = null;
+  offer.abort.abort();
+}
+
+/** Ask the host once per track whether to upload again. False when it was already asked. */
+function offerUploadRetry(file: File, sessionId: number, queueItemId: QueueItemId): boolean {
+  if (_uploadRetryOffer?.sessionId === sessionId && _uploadRetryOffer.queueItemId === queueItemId) {
+    return false;
+  }
+  retireUploadRetryOffer();
+  const offer = { file, sessionId, queueItemId, abort: new AbortController() };
+  _uploadRetryOffer = offer;
+  showDialog({
+    title: () => t('share.remote.network_error'),
+    message: () => t('share.remote.retry_message'),
+    buttonText: () => t('common.retry'),
+    secondaryText: () => t('common.close'),
+    defaultFocus: 'secondary',
+    signal: offer.abort.signal,
+  })
+    .then(async ({ action }) => {
+      if (action !== 'ok' || _uploadRetryOffer !== offer) return;
+      _uploadRetryOffer = null;
+      // Guests that already play this file did not lose anything and are left alone.
+      await Promise.all(
+        getR2FileTargets(sessionId)
+          .filter((conn) => isR2DeliveryRefused(conn, sessionId))
+          .map((conn) => shareRemoteFileIfNeeded(file, sessionId, conn, { queueItemId })),
+      );
+    })
+    .catch((error: unknown) => {
+      log.warn('[RemoteShare] Upload retry could not be offered:', error);
+    });
+  return true;
+}
+
+/**
+ * The size limit gives every try the same answer. Each guest hears it once for
+ * a track, and the host sees one notice, however often the track is replayed.
+ */
+function refuseOversizedRemoteFile(
+  file: File,
+  sessionId: number,
+  queueItemId: QueueItemId,
+  targets: readonly DataConnection[],
+): void {
+  if (!isHostActiveFile(file, queueItemId) || isExternalOwner()) return;
+  const firstNotice =
+    _oversizedNotice?.sessionId !== sessionId || _oversizedNotice.queueItemId !== queueItemId;
+  if (firstNotice) _oversizedNotice = { sessionId, queueItemId, told: new Set() };
+  const told = _oversizedNotice!.told;
+  const unavailable = toRemoteFileUnavailableMessage(file, sessionId, queueItemId, {
+    limited: false,
+    reason: 'too-large',
+  });
+  for (const conn of targets) {
+    setR2DeliveryRefused(conn, sessionId, true);
+    safeSend(conn, unavailable);
+    if (told.has(conn)) continue;
+    told.add(conn);
+    sendSystemMessage(conn, 'chat.remote_file_too_large_system_message');
+  }
+  if (!firstNotice) return;
+  const message = t('share.remote.too_large');
+  setState('share.remote', {
+    ...getState('share.remote'),
+    upload: { status: 'error', progress: 0, objectId: null, expiresAt: null, error: message },
+  });
+  showToast(t('share.remote.upload_failed', { msg: message }));
+}
+
+/** True when a connected guest was told that this track is over the size limit. */
+export function isTooLargeForSomeGuest(queueItemId: QueueItemId): boolean {
+  return (
+    _oversizedNotice?.queueItemId === queueItemId &&
+    [..._oversizedNotice.told].some((conn) => conn.open)
+  );
 }
 
 function isAbortError(error: unknown): boolean {
@@ -580,9 +696,65 @@ function isForegroundUploadUiPlaybackOwner(owner: ForegroundUploadUiOwner): bool
 }
 
 function revokeStaleForegroundUploadUi(): void {
+  const offer = _uploadRetryOffer;
+  if (offer && (!isHostActiveFile(offer.file, offer.queueItemId) || isExternalOwner())) {
+    retireUploadRetryOffer();
+  }
   const owner = _foregroundUploadUiOwner;
   if (!owner || isForegroundUploadUiPlaybackOwner(owner)) return;
   clearOwnedForegroundUploadUi(owner);
+}
+
+/**
+ * Repeat an upload that a passing network or server fault ended. Quota, rate,
+ * size, and authority refusals are final. A next-track upload stays silent and
+ * is tried again when its track becomes current.
+ */
+async function uploadRemoteFileWithRetries(
+  upload: () => Promise<RemoteFileSharePayload>,
+  isStillWanted: () => boolean,
+  signal: AbortSignal,
+): Promise<RemoteFileSharePayload> {
+  for (const retryDelayMs of UPLOAD_RETRY_DELAYS_MS) {
+    try {
+      return await upload();
+    } catch (error) {
+      if (!TRANSIENT_UPLOAD_ERROR_RE.test(rawRemoteShareError(error)) || !isStillWanted()) {
+        throw error;
+      }
+      log.warn('[RemoteShare] Transient upload failure. Retrying:', error);
+      await abortableDelay(retryDelayMs, signal).catch((cause: unknown) => {
+        throw new Error('REMOTE_SHARE_ABORTED', { cause });
+      });
+      if (!isStillWanted()) throw error;
+    }
+  }
+  return upload();
+}
+
+/**
+ * A large file on a slow uplink takes longer than a guest waits. Repeating
+ * FILE_PREPARE while the upload moves forward renews that wait, and starts it
+ * again for a guest that had given up; a stalled or vanished host sends none,
+ * so the wait still ends.
+ */
+function renewGuestWaits(entry: UploadEntry): void {
+  if (entry.preload || Date.now() - entry.announcedAt < REMOTE_WAIT_RENEW_MS) return;
+  if (!isHostActiveFile(entry.file, entry.queueItemId) || isExternalOwner()) return;
+  entry.announcedAt = Date.now();
+  for (const conn of entry.waitingTargets) {
+    if (!conn.open || !shouldConnectionUseR2(conn, entry.sessionId)) continue;
+    safeSend(conn, {
+      type: MSG.FILE_PREPARE,
+      name: entry.file.name,
+      queueItemId: entry.queueItemId,
+      sessionId: entry.sessionId,
+      mime: entry.file.type,
+      size: entry.file.size,
+      delivery: 'r2',
+      uploading: true,
+    });
+  }
 }
 
 function publishForegroundUploadProgress(entry: UploadEntry): void {
@@ -849,6 +1021,11 @@ export async function shareRemoteFileIfNeeded(
 
   const initialTargets = getR2MessageTargets(sessionId, targetConn);
   if (initialTargets.length === 0) return;
+  if (file.size > REMOTE_SHARE_MAX_BYTES) {
+    if (!isPreload) refuseOversizedRemoteFile(file, sessionId, queueItemId, initialTargets);
+    return;
+  }
+  for (const conn of initialTargets) setR2DeliveryRefused(conn, sessionId, false);
   const roomId = currentRemoteShareRoomId();
   const uploadKey = uploadRequestKey(file, sessionId, queueItemId);
   const cacheKey = descriptorCacheKey(file, roomId);
@@ -875,6 +1052,7 @@ export async function shareRemoteFileIfNeeded(
       if (inFlight) {
         failureNotifiedTargets = inFlight.failureNotifiedTargets;
         uploadAbort = inFlight.abort;
+        for (const conn of initialTargets) inFlight.waitingTargets.add(conn);
         // Another caller already uploading the same file — share the result.
         // Once active playback joins this promise, speculative cancellation may
         // no longer abort it; completion still serves the current-track owner.
@@ -892,19 +1070,31 @@ export async function shareRemoteFileIfNeeded(
         uploadAbort = abort;
         let currentProgress = 0;
         let entry: UploadEntry | null = null;
-        const promise = uploadRemoteFile(file, sessionId, queueItemId, {
-          signal: abort.signal,
-          // remote-upload has no queue/request owner context. Keep all shared
-          // state publication here, where callbacks can be fenced by the
-          // exact foreground UI token.
-          publishState: false,
-          onUploadProgress: (progress) => {
-            currentProgress = progress;
-            if (!entry) return;
-            entry.progress = progress;
-            if (!entry.preload) publishForegroundUploadProgress(entry);
-          },
-        });
+        const promise = uploadRemoteFileWithRetries(
+          () =>
+            uploadRemoteFile(file, sessionId, queueItemId, {
+              signal: abort.signal,
+              // remote-upload has no queue/request owner context. Keep all shared
+              // state publication here, where callbacks can be fenced by the
+              // exact foreground UI token.
+              publishState: false,
+              onUploadProgress: (progress) => {
+                currentProgress = progress;
+                if (!entry) return;
+                entry.progress = progress;
+                if (!entry.preload) publishForegroundUploadProgress(entry);
+                renewGuestWaits(entry);
+              },
+            }),
+          () =>
+            !!entry &&
+            !entry.preload &&
+            currentRemoteShareRoomId() === roomId &&
+            isHostActiveFile(file, queueItemId) &&
+            !isExternalOwner() &&
+            hasR2Targets(sessionId),
+          abort.signal,
+        );
 
         entry = {
           key: uploadKey,
@@ -917,6 +1107,8 @@ export async function shareRemoteFileIfNeeded(
           progress: currentProgress,
           foregroundUiOwner,
           failureNotifiedTargets,
+          waitingTargets: new Set(initialTargets),
+          announcedAt: Date.now(),
         };
         _activeUploads.set(uploadKey, entry);
 
@@ -989,6 +1181,9 @@ export async function shareRemoteFileIfNeeded(
     const targets = getR2MessageTargets(sessionId, targetConn);
     if (targets.length === 0) return;
     for (const conn of targets) safeSend(conn, msg);
+    if (!getR2FileTargets(sessionId).some((conn) => isR2DeliveryRefused(conn, sessionId))) {
+      retireUploadRetryOffer(sessionId);
+    }
     log.info(
       `[RemoteShare] Shared whole-object ${isPreload ? 'preload ' : ''}descriptor for ${outboundDescriptor.name}`,
     );
@@ -1038,6 +1233,12 @@ export async function shareRemoteFileIfNeeded(
       },
     });
     log.warn('[RemoteShare] Upload/share failed:', error);
+    if (
+      TRANSIENT_UPLOAD_ERROR_RE.test(rawRemoteShareError(error)) &&
+      offerUploadRetry(file, sessionId, queueItemId)
+    ) {
+      return;
+    }
     showToast(t('share.remote.upload_failed', { msg: message }));
   }
 }
@@ -1102,6 +1303,11 @@ function armRemoteWaitTimeout(
   );
 }
 
+/** True while the host's selected file is one it said it can never share. */
+export function isRemoteFileRefused(queueItemId: QueueItemId): boolean {
+  return _refusedRemoteFile?.queueItemId === queueItemId;
+}
+
 export function prepareRemoteShareWait(
   queueItemId: QueueItemId,
   name: string,
@@ -1117,6 +1323,11 @@ export function prepareRemoteShareWait(
   const indexHint = findQueueItemIndex(queueItemId);
   if (indexHint < 0) return;
 
+  if (_refusedRemoteFile?.queueItemId === queueItemId) {
+    if (!objectId && sessionId <= _refusedRemoteFile.sessionId) return;
+    _refusedRemoteFile = null;
+  }
+
   // FILE_PREPARE and REMOTE_FILE_SHARE may both establish the same wait.
   // Session is part of transfer ownership even when qid/object bytes match.
   const lifecycle = getState('playback.lifecycle');
@@ -1131,7 +1342,10 @@ export function prepareRemoteShareWait(
   const currentWaitSessionId = Number(currentWaitMeta?.sessionId) || 0;
 
   if (sameWaitBytes && currentWaitSessionId === sessionId) {
-    log.debug('[RemoteShare] Exact wait owner already established; skipping re-arm');
+    // The host announces a file again while its upload moves forward. A running
+    // download has its own stall watchdog and must not get this deadline back.
+    if (!_activeDownload) armRemoteWaitTimeout(queueItemId, name, sessionId, objectId);
+    log.debug('[RemoteShare] Exact wait owner already established');
     return;
   }
 
@@ -1411,6 +1625,44 @@ function clearOwnedRemotePreloadState(entry: DownloadEntry): void {
   });
 }
 
+/**
+ * Repeat a GET that a passing network or server fault ended. Policy, expiry,
+ * rate-limit, and supersession failures are terminal for this descriptor. A
+ * stall has already waited out the transport watchdog, so it gets one repeat.
+ */
+async function downloadRemoteFileWithRetries(
+  descriptor: RemoteFileSharePayload,
+  onProgress: (progress: number) => void,
+  signal: AbortSignal,
+): Promise<File> {
+  let stalled = false;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await downloadRemoteFile(descriptor, onProgress, signal);
+    } catch (error) {
+      const raw = rawRemoteShareError(error);
+      const stall = raw === 'REMOTE_SHARE_DOWNLOAD_STALLED';
+      const retryDelayMs = DOWNLOAD_RETRY_DELAYS_MS[attempt];
+      if (
+        retryDelayMs === undefined ||
+        !(stall ? !stalled : /^REMOTE_SHARE_DOWNLOAD_(?:NETWORK|HTTP_5\d\d)$/u.test(raw)) ||
+        signal.aborted ||
+        !isDescriptorFresh(descriptor)
+      ) {
+        throw error;
+      }
+      log.warn('[RemoteShare] Transient download failure. Retrying:', error);
+      if (stall) {
+        stalled = true;
+        continue;
+      }
+      await abortableDelay(retryDelayMs, signal).catch((cause: unknown) => {
+        throw new Error('REMOTE_SHARE_ABORTED', { cause });
+      });
+    }
+  }
+}
+
 async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
   const abort = entry.abort;
   // Object bytes and cryptographic material are immutable even if promotion
@@ -1461,27 +1713,11 @@ async function runRemoteDownload(entry: DownloadEntry): Promise<void> {
     };
 
     entry.downloadStarted = true;
-    let file: File;
-    for (let attempt = 1; ; attempt++) {
-      try {
-        file = await downloadRemoteFile(downloadDescriptor, onDownloadProgress, abort.signal);
-        break;
-      } catch (error) {
-        const raw = rawRemoteShareError(error);
-        const transient =
-          raw === 'REMOTE_SHARE_DOWNLOAD_NETWORK' || raw === 'REMOTE_SHARE_DOWNLOAD_STALLED';
-        if (
-          attempt >= 2 ||
-          !transient ||
-          isAbortError(error) ||
-          abort.signal.aborted ||
-          !isDescriptorFresh(downloadDescriptor)
-        ) {
-          throw error;
-        }
-        log.warn('[RemoteShare] Transient download failure - retrying once:', error);
-      }
-    }
+    const file = await downloadRemoteFileWithRetries(
+      downloadDescriptor,
+      onDownloadProgress,
+      abort.signal,
+    );
 
     if (abort.signal.aborted) return;
     const foreground = entry.intent === 'foreground' && _activeDownload === entry;
@@ -2019,30 +2255,8 @@ async function handleRemoteFileShare(
       });
     };
 
-    // Retry one transient network failure. Policy, expiry, rate-limit, and
-    // supersession failures are terminal for this descriptor.
     if (_activeDownload?.abort === abort) _activeDownload.downloadStarted = true;
-    let file: File;
-    for (let attempt = 1; ; attempt++) {
-      try {
-        file = await downloadRemoteFile(descriptor, onDownloadProgress, abort.signal);
-        break;
-      } catch (error) {
-        const raw = rawRemoteShareError(error);
-        const transient =
-          raw === 'REMOTE_SHARE_DOWNLOAD_NETWORK' || raw === 'REMOTE_SHARE_DOWNLOAD_STALLED';
-        if (
-          attempt >= 2 ||
-          !transient ||
-          isAbortError(error) ||
-          abort.signal.aborted ||
-          !isDescriptorFresh(descriptor)
-        ) {
-          throw error;
-        }
-        log.warn('[RemoteShare] Transient download failure. Retrying once:', error);
-      }
-    }
+    const file = await downloadRemoteFileWithRetries(descriptor, onDownloadProgress, abort.signal);
 
     if (abort.signal.aborted) {
       log.debug('[RemoteShare] Active download finished but was superseded; discarding');
@@ -2169,12 +2383,17 @@ function handleRemoteFileUnavailable(data: Record<string, unknown>, conn?: DataC
   const transferMeta = getState('transfer.meta');
   const activeSessionId = Number(transferMeta?.sessionId) || 0;
   const matchesPending = pendingTarget?.queueItemId === safeQueueItemId;
-  const matchesSession = activeSessionId === 0 || activeSessionId === safeSessionId;
+  // PLAY and PLAY_PRELOADED carry no session, so a wait they opened may still hold
+  // the previous track's older one. Only an older failure is stale.
+  const matchesSession = safeSessionId >= activeSessionId;
   const shouldAct =
     matchesPending &&
     matchesSession &&
     getState('playback.lifecycle') === PLAYBACK_STATE.AWAITING_PRELOAD;
   if (!shouldAct) return;
+  if (data.reason === 'too-large') {
+    _refusedRemoteFile = { queueItemId: safeQueueItemId, sessionId: safeSessionId };
+  }
   completeFileRequest(conn, safeQueueItemId, safeSessionId);
 
   const activeDownload = _activeDownload;
@@ -2183,9 +2402,13 @@ function handleRemoteFileUnavailable(data: Record<string, unknown>, conn?: DataC
     _activeDownload = null;
   }
 
-  const message = data.limited
-    ? t('chat.remote_upload_limited_system_message')
-    : t('chat.remote_upload_failed_system_message');
+  const message = t(
+    data.reason === 'too-large'
+      ? 'chat.remote_file_too_large_system_message'
+      : data.limited
+        ? 'chat.remote_upload_limited_system_message'
+        : 'chat.remote_upload_failed_system_message',
+  );
   clearManagedTimer(REMOTE_WAIT_TIMER);
   showLoader(false);
   showToast(message);
@@ -2215,6 +2438,9 @@ function resetRemoteShareAuthorityBoundary(): void {
   _fileIds = new WeakMap<File, number>();
   _lastUploadFailureMessageAt = 0;
   _lastStorageQuotaMessageAt = 0;
+  _oversizedNotice = null;
+  _refusedRemoteFile = null;
+  retireUploadRetryOffer();
 
   _activeDownload?.abort.abort();
   _activeDownload = null;

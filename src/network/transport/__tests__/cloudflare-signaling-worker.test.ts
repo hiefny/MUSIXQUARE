@@ -3066,6 +3066,78 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(carol.sent).toHaveLength(counts[2] + 1);
   });
 
+  it('gives the start being prepared to a member whose socket opens after it was sent', async () => {
+    const room = new workerModule.MusixquareRoom(new FakeDurableObjectState(), {
+      PRO_SIGNALING_SECRET,
+    });
+    const present = 'presence-incarnation-alice';
+    const entering = 'presence-incarnation-bob01';
+    const publish = (event: Record<string, unknown>, targets = [present, entering]) =>
+      room.fetch(
+        new Request('https://signaling.internal/internal/realtime/v1/broadcast', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-mxqr-pro-room-code': '000001',
+            'x-mxqr-pro-room-generation': '0',
+          },
+          body: JSON.stringify({
+            roomCode: '000001',
+            coordinatorEpoch: 1,
+            targets,
+            event,
+          }),
+        }),
+      );
+    const prepare = (deadlineAtMs: number) => ({
+      type: 'pro-playback-prepare',
+      transitionId: 'playback_transition_000001',
+      serverTimeMs: deadlineAtMs - 3_000,
+      deadlineAtMs,
+    });
+    let sequence = 0;
+    const sockets: FakeSocket[] = [];
+    const enter = async (incarnation: string) => {
+      sequence += 1;
+      const socket = await joinProMember(room, {
+        participantId: `member-${incarnation.slice(-5)}`,
+        presenceIncarnationId: incarnation,
+        ticketSequence: sequence,
+        jti: `unreached-prepare-ticket-${String(sequence).padStart(4, '0')}`,
+      });
+      sockets.push(socket);
+      return sent(socket).filter((frame) => frame.type === 'pro-server-event');
+    };
+    await enter(present);
+
+    const event = prepare(Date.now() + 2_500);
+    const response = await publish(event);
+    expect(JSON.parse(String(response.body))).toEqual({ broadcast: true, eligible: 1, sent: 1 });
+    expect(await enter('presence-incarnation-carol')).toEqual([]);
+    const [redelivered, ...more] = await enter(entering);
+    expect(more).toEqual([]);
+    expect(redelivered).toMatchObject({
+      roomCode: '000001',
+      coordinatorEpoch: 1,
+      event: { ...event, serverTimeMs: expect.any(Number) },
+    });
+    // Once is enough, and a device that had it gets no second copy.
+    expect(await enter(entering)).toEqual([]);
+    expect(await enter(present)).toEqual([]);
+
+    // Neither a start that is over nor one whose deadline has passed comes back.
+    const late = 'presence-incarnation-dave1';
+    for (const type of ['pro-playback-cancel', 'pro-playback-commit']) {
+      await publish(prepare(Date.now() + 2_500), [late]);
+      await publish({ type, transitionId: event.transitionId }, [late]);
+      expect(await enter(late)).toEqual([]);
+      sockets.at(-1)!.close();
+      await room.webSocketClose(sockets.at(-1)!);
+    }
+    await publish(prepare(Date.now() - 1), [late]);
+    expect(await enter(late)).toEqual([]);
+  });
+
   it('revokes an open PRO socket omitted from the authoritative presence snapshot', async () => {
     const state = new FakeDurableObjectState();
     const room = new workerModule.MusixquareRoom(state, { PRO_SIGNALING_SECRET });
@@ -10332,6 +10404,138 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(await state.storage.get('roomMeta')).toMatchObject({
       hostPeerId: 'replacement-after-crash',
       hostReleaseAt: 0,
+    });
+  });
+
+  describe('a room that wakes while a replaced socket has not finished closing', () => {
+    /** Cloudflare still lists a socket the room closed until its peer answers. */
+    function keepListedWhileClosing(
+      state: FakeDurableObjectState,
+      socket: FakeSocket,
+      position: 'first' | 'last',
+    ): void {
+      expect(socket.closed).toBe(true);
+      socket.closed = false;
+      socket.readyState = 2;
+      socket.sent.length = 0;
+      const others = state.sockets.filter((entry) => entry !== socket);
+      state.sockets = position === 'first' ? [socket, ...others] : [...others, socket];
+    }
+
+    function wake(state: FakeDurableObjectState): InstanceType<WorkerModule['MusixquareRoom']> {
+      return new workerModule.MusixquareRoom(state, {
+        MXQR_STANDARD_ROOM_PIN_PEPPER: STANDARD_ROOM_PIN_PEPPER,
+      });
+    }
+
+    const restartOffer = JSON.stringify({
+      type: 'signal-offer',
+      to: 'host',
+      negotiationId: NEGOTIATION_ID,
+      sdp: { type: 'offer', sdp: 'offer-after-wake' },
+    });
+
+    it.each(['first', 'last'] as const)(
+      'keeps the reconnected host when its predecessor is listed %s',
+      async (position) => {
+        const { room, state, host: predecessor } = await createHostRoom();
+        const guest = await joinGuest(room, 'guest-in-room');
+        const host = await authenticateHost(room, 'host-1', 'secret-a');
+        expect(predecessor.closeEvents.at(-1)?.reason).toBe('HOST_REPLACED');
+        keepListedWhileClosing(state, predecessor, position);
+        host.sent.length = 0;
+
+        const awake = wake(state);
+        await awake.webSocketMessage(guest, restartOffer);
+        await state.flushWaitUntil();
+        expect(host.closed).toBe(false);
+        expect(sent(host)).toContainEqual(
+          expect.objectContaining({ type: 'signal-offer', from: 'guest-in-room' }),
+        );
+        expect(sent(predecessor)).toEqual([]);
+
+        // The late end of the old socket releases neither the room nor its host.
+        predecessor.closed = true;
+        await awake.webSocketClose(predecessor);
+        expect(await state.storage.get('roomMeta')).toMatchObject({
+          hostPeerId: 'host-1',
+          hostReleaseAt: 0,
+        });
+        const newcomer = await joinGuest(awake, 'guest-after-wake');
+        expect(sent(newcomer)[0]).toMatchObject({ type: 'peer-open' });
+      },
+    );
+
+    it.each(['first', 'last'] as const)(
+      'keeps the reconnected guest when its predecessor is listed %s',
+      async (position) => {
+        const { room, state, host } = await createHostRoom();
+        const predecessor = await joinGuest(room, 'moving-guest');
+        const guest = await joinGuest(room, 'moving-guest');
+        expect(predecessor.closeEvents.at(-1)?.reason).toBe('GUEST_REPLACED');
+        keepListedWhileClosing(state, predecessor, position);
+        host.sent.length = 0;
+
+        const awake = wake(state);
+        await awake.webSocketMessage(guest, restartOffer);
+        expect(sent(host)).toContainEqual(
+          expect.objectContaining({ type: 'signal-offer', from: 'moving-guest' }),
+        );
+        predecessor.closed = true;
+        await awake.webSocketClose(predecessor);
+        expect(sent(host).some((message) => message.type === 'peer-left')).toBe(false);
+        await awake.webSocketMessage(guest, restartOffer);
+        expect(sent(host).filter((message) => message.type === 'signal-offer')).toHaveLength(2);
+
+        // The end of the guest's current socket is still a departure.
+        guest.closed = true;
+        await awake.webSocketClose(guest);
+        expect(sent(host)).toContainEqual({ type: 'peer-left', peerId: 'moving-guest' });
+      },
+    );
+
+    it.each(['first', 'last'] as const)(
+      'keeps the rejoined guest when a socket the room refused is listed %s',
+      async (position) => {
+        const { room, state, host } = await createHostRoom();
+        const refused = await joinGuest(room, 'refused-guest');
+        await room.webSocketMessage(refused, 'x'.repeat(4 * 1024 * 1024));
+        await state.flushWaitUntil();
+        const guest = await joinGuest(room, 'refused-guest');
+        expect(sent(guest)[0]).toMatchObject({ type: 'peer-open' });
+        keepListedWhileClosing(state, refused, position);
+        host.sent.length = 0;
+
+        await wake(state).webSocketMessage(guest, restartOffer);
+        expect(sent(host)).toContainEqual(
+          expect.objectContaining({ type: 'signal-offer', from: 'refused-guest' }),
+        );
+      },
+    );
+
+    it('does not hand the room back to the replaced host while its successor is still fenced', async () => {
+      const { room, state, host: predecessor } = await createHostRoom();
+      await room.fetch(wsRequest('123456', 'host', 'host-1'));
+      const fenced = lastServer();
+      await room.webSocketMessage(
+        fenced,
+        JSON.stringify({
+          type: 'host-auth',
+          secret: 'secret-a',
+          desiredRoomPassword: '',
+          pinMutationId: TEST_PIN_MUTATION_ID,
+        }),
+      );
+      expect(predecessor.closeEvents.at(-1)?.reason).toBe('HOST_REPLACED');
+      keepListedWhileClosing(state, predecessor, 'last');
+
+      const awake = wake(state);
+      expect(fenced.closeEvents.at(-1)?.reason).toBe('ROOM_PASSWORD_CONFIGURATION_RETRY_REQUIRED');
+      const early = await joinGuest(awake, 'early-guest');
+      expect(early.closeEvents.at(-1)?.reason).toBe('HOST_NOT_AVAILABLE');
+      const host = await authenticateHost(awake, 'host-1', 'secret-a');
+      expect(host.closed).toBe(false);
+      expect(sent(await joinGuest(awake, 'later-guest'))[0]).toMatchObject({ type: 'peer-open' });
     });
   });
 

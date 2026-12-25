@@ -115,10 +115,12 @@ One remote whole-file upload attempt roughly means:
   room Durable Object request with an authoritative room-prefix usage recheck.
   A racing excess object is deleted before publication.
 - `DELETE /object/...`: validates a room/object/expiry-bound cleanup HMAC before
-  R2 HEAD/delete, so unauthenticated requests cannot create Class B work. The
-  exact-byte reservation remains conservatively charged until its fixed expiry
-  as defense-in-depth, even though deleting the placeholder/object makes the
-  canonical `If-Match` PUT condition fail.
+  R2 HEAD/delete, so unauthenticated requests cannot create Class B work.
+  Deleting the placeholder/object makes the canonical `If-Match` PUT condition
+  fail, so the same request then releases the exact-byte reservation and its
+  session receipt with one room Durable Object request. A retry of that upload
+  reserves again under a fresh placeholder. If the release fails, the
+  reservation stays charged until its fixed expiry.
 - `GET /download/...`: one Worker request and one R2 read per remote guest.
 
 ## Current Guardrails
@@ -154,13 +156,13 @@ One remote whole-file upload attempt roughly means:
   Completion revalidates the R2 object and atomically marks the reservation
   completed. Any R2, Durable Object, state, bounded scan, or cleanup failure
   denies the operation rather than publishing an unaccounted object.
-- Authenticated cleanup and natural expiry retain exact-key tombstones through a
-  one-hour quiet interval as cleanup defense-in-depth. Quota correctness does
-  not depend on that interval or on a scan winning a race with an in-flight
-  upload: the signed placeholder `If-Match` condition is the write fence. Every
-  later quota admission still scans the room prefix, deletes expired objects,
-  and fails closed if reconciliation cannot complete. The bucket lifecycle rule
-  is the final cleanup backstop.
+- Natural expiry retains exact-key tombstones through a one-hour quiet interval
+  as cleanup defense-in-depth; authenticated cleanup releases its reservation at
+  once. Quota correctness does not depend on that interval or on a scan winning a
+  race with an in-flight upload: the signed placeholder `If-Match` condition is
+  the write fence. Every later quota admission still scans the room prefix,
+  deletes expired objects, and fails closed if reconciliation cannot complete.
+  The bucket lifecycle rule is the final cleanup backstop.
 - An abandoned or malicious session can hold its declared bytes until object
   expiry even when no PUT becomes visible. Capability, IP throttling, WAF, and
   account-wide R2 alerts remain necessary abuse and cost controls.

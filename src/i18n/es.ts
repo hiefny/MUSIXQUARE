@@ -82,11 +82,16 @@ const es: Record<I18nKey, string> = {
   'account.nickname_taken': 'Ese apodo ya está en uso',
   'account.nickname_saved': 'Apodo cambiado a {{name}}',
   'account.action_failed': 'No se pudo actualizar la cuenta\nInténtalo de nuevo',
+  'account.logout_failed': 'No se pudo cerrar sesión\nInténtalo de nuevo',
   'account.delete_confirm_title': '¿Eliminar tu cuenta?',
   'account.delete_confirm_message':
-    'Se eliminarán tu apodo, tus sesiones de inicio de sesión y los permisos de sala vinculados a tu cuenta. El contenido compartido en una sala seguirá la política de conservación de esa sala.',
+    'Se eliminarán tu apodo, tus sesiones de inicio de sesión, tus estadísticas de escucha y los permisos de sala vinculados a tu cuenta. Si eres propietario de una sala PRO, se cerrará de inmediato para todos y no podrás volver a abrirla por tu cuenta. El contenido compartido en una sala seguirá la política de conservación de esa sala.',
+  'account.deleting': 'Tu cuenta se está eliminando',
   'account.delete_pending':
     'Tu cuenta se está eliminando\nLos permisos PRO se están retirando de forma segura y la eliminación finalizará automáticamente',
+  'account.deleted': 'Tu cuenta se ha eliminado',
+  'account.delete_failed':
+    'No se pudo confirmar si tu cuenta se eliminó\nVuelve a abrir la ventana de la cuenta en un momento para comprobarlo',
   'common.previous': 'Anterior',
   'common.next_desc': 'Siguiente',
   'common.volume_percent': 'Volumen: {{val}}%',
@@ -486,6 +491,8 @@ const es: Record<I18nKey, string> = {
   'share.remote.waiting': 'Esperando archivo remoto...',
   'share.remote.downloading': 'Descargando archivo remoto...',
   'share.remote.upload_failed': 'Error al compartir archivo remoto: {{msg}}',
+  'share.remote.retry_message':
+    'Los participantes remotos no pueden escuchar esta pista. ¿Quieres intentarlo de nuevo?',
   'share.remote.download_failed': 'Error al descargar archivo remoto: {{msg}}',
   'share.remote.timeout': 'Tiempo agotado al compartir el archivo',
   'share.remote.too_large': 'Archivo demasiado grande (máximo 200 MB)',
@@ -551,6 +558,7 @@ const es: Record<I18nKey, string> = {
   'toast.screensaver_youtube':
     'El salvapantallas no está disponible durante la reproducción de YouTube',
   'toast.device_disconnected': '{{name}} se desconectó',
+  'toast.devices_disconnected': 'Se desconectaron {{count}} dispositivos',
   'toast.device_conn_error': 'Error de conexión de {{name}}',
   'toast.device_kicked': 'Se expulsó a {{name}}',
   'toast.remote_decode_device_wait':
@@ -615,6 +623,8 @@ const es: Record<I18nKey, string> = {
   'toast.stop_sent': 'Solicitud de detención enviada',
   'toast.hprecision_sync': 'Preparando el audio...',
   'toast.file_ready': '¡Tu archivo está listo!\nToca Reproducir',
+  'toast.file_ready_too_large_for_some':
+    '¡Tu archivo está listo!\nAlgunos participantes no pueden recibirlo porque supera los 200 MB',
   'toast.sync_not_in_system_audio':
     'La sincronización no está disponible en modo de audio del sistema',
   'toast.sync_not_ready': 'Aún no está listo\nInténtalo de nuevo en un momento',
@@ -688,7 +698,7 @@ const es: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'La app pasó brevemente a segundo plano',
   'dialog.audio_recovery_title': 'El audio se pausó inesperadamente',
   'dialog.audio_recovery_message':
-    'El audio de este dispositivo no se recuperó al volver del segundo plano. La sala seguirá conectada mientras MUSIXQUARE vuelve a sincronizar el sonido de este dispositivo.',
+    'Este dispositivo no emite sonido. Toca el botón de abajo para volver a activar el audio. La sala seguirá conectada.',
   'dialog.audio_recovery_action': 'Activar audio',
   'dialog.background_resume_message':
     'Si la sincronización falla o no hay audio, cierra la app por completo y ábrela de nuevo.',
@@ -896,7 +906,9 @@ const es: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Se alcanzó el límite de uso compartido remoto.\nAún puedes compartir archivos localmente.',
   'chat.remote_upload_failed_system_message':
-    'Falló la subida del archivo remoto\nLos participantes remotos deberían intentarlo dentro de poco',
+    'Falló la subida del archivo remoto\nLos participantes remotos podrán escuchar cuando el anfitrión lo reproduzca de nuevo',
+  'chat.remote_file_too_large_system_message':
+    'Este archivo supera los 200 MB, así que no se puede recibir',
   'chat.host_background_system_message':
     'El anfitrión está en segundo plano. La sala puede estar inestable',
   'chat.host_unresponsive_system_message':
@@ -957,10 +969,12 @@ const es: Record<I18nKey, string> = {
   'chat.copied': 'Mensaje de chat copiado',
   'chat.copy_hint': 'Presiona Enter para copiar este mensaje de chat',
   'chat.peer_connected': '{{name}} se unió',
+  'chat.peers_connected': 'Se unieron {{count}} personas',
   'chat.tracks_added': '{{name}} añadió {{count}} pistas',
   'chat.track_added_named': '{{name}} añadió 1 pista: {{title}}',
   'chat.tracks_added_named': '{{name}} añadió {{count}} pistas, incluida {{title}}',
   'chat.peer_disconnected': '{{name}} salió',
+  'chat.peers_disconnected': 'Salieron {{count}} personas',
   'chat.participant_connection_unstable_recovering':
     'La conexión de {{name}} es inestable. Intentando recuperarla.',
   'chat.empty_html': 'Aún no hay mensajes.<br>¡Envía el primero!',
@@ -973,7 +987,7 @@ const es: Record<I18nKey, string> = {
   'help.install_app_html':
     '¿Te gusta MUSIXQUARE? Puedes instalarlo como una app.<ul class="help-list"><li><strong>iOS:</strong> Compartir → Añadir a pantalla de inicio</li><li><strong>Android:</strong> Menú → Instalar app</li><li><strong>Windows:</strong> Icono de instalación en la barra de direcciones</li><li><strong>macOS:</strong> Compartir → Añadir al Dock</li></ul>',
   'help.local_recommended_html':
-    'Compartir audio es más estable en la misma red.<ul class="help-list"><li>Los participantes remotos pueden usar las mismas funciones.</li><li>Los participantes remotos usan rutas de Cloudflare, por lo que la latencia puede aumentar o la recepción puede fallar según la red.</li><li>Una VPN o red restringida puede volver inestable la conexión.</li></ul>',
+    'Compartir audio es más estable en la misma red.<ul class="help-list"><li>Los participantes remotos pueden usar las mismas funciones, pero cada archivo puede tener hasta 200 MB y el audio del sistema deja de compartirse automáticamente después de 2 horas.</li><li>Los participantes remotos se conectan a través de un servidor de internet, por lo que la latencia puede aumentar o la recepción puede fallar según la red.</li><li>Una VPN o red restringida puede volver inestable la conexión.</li></ul>',
   'setup.how_to_connect_html':
     'Ingresa el <strong>código de 6 dígitos</strong> del anfitrión para conectarte.<ul class="help-list"><li><strong>Anfitrión:</strong> “Crear sala” → revisar código</li><li><strong>Participante:</strong> “Unirse a una sala” → ingresar código</li><li>Se pueden conectar hasta <strong>100 dispositivos, incluido el anfitrión</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -1014,6 +1028,9 @@ export const pluralMessages = {
   'chat.tracks_added_named': {
     one: '{{name}} añadió {{count}} pista, incluida {{title}}',
   },
+  'chat.peers_connected': { one: 'Se unió {{count}} persona' },
+  'chat.peers_disconnected': { one: 'Salió {{count}} persona' },
+  'toast.devices_disconnected': { one: 'Se desconectó {{count}} dispositivo' },
   'toast.added_tracks': { one: '{{count}} pista añadida' },
   'toast.deleted_tracks': { one: '{{count}} pista eliminada' },
   'toast.copied_tracks': { one: '{{count}} pista copiada' },

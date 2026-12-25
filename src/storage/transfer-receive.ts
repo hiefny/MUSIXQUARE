@@ -640,82 +640,6 @@ function isHostBroadcast(conn: DataConnection | undefined): boolean {
   return !!hostConn && conn === hostConn;
 }
 
-const FILE_CHUNK_RATE_EXEMPT_KEYS: ReadonlySet<string> = new Set([
-  'type',
-  'chunk',
-  'chunkIndex',
-  'queueItemId',
-  'sessionId',
-  'total',
-  'name',
-  'size',
-  'mime',
-]);
-
-/**
- * High-rate FILE_CHUNK frames may bypass the generic peer bucket only after an
- * exact main receive tuple is active. The first surviving chunk can still
- * bootstrap a lost FILE_START through the normal 60-frame bucket; subsequent
- * chunks become exempt once applyFileChunk establishes this state.
- */
-export function isActiveHostFileChunkForRateLimit(
-  data: Readonly<Record<string, unknown>>,
-  conn: DataConnection,
-): boolean {
-  if (getState('network.appRole') !== 'guest' || conn.open !== true || !isHostBroadcast(conn)) {
-    return false;
-  }
-  if (getState('transfer.state') !== TRANSFER_STATE.RECEIVING) return false;
-
-  const keys = Object.keys(data);
-  if (
-    data.type !== MSG.FILE_CHUNK ||
-    keys.some((key) => !FILE_CHUNK_RATE_EXEMPT_KEYS.has(key)) ||
-    keys.length < 8 ||
-    keys.length > 9 ||
-    (Object.prototype.hasOwnProperty.call(data, 'mime') && typeof data.mime !== 'string')
-  ) {
-    return false;
-  }
-
-  const sessionId = data.sessionId;
-  const queueItemId = typeof data.queueItemId === 'string' ? data.queueItemId : null;
-  const chunkIndex = data.chunkIndex;
-  const chunk = data.chunk;
-  const meta = getState('transfer.meta');
-  const total = Number(meta?.total);
-  const size = Number(meta?.size);
-  const byteLength =
-    chunk instanceof Uint8Array || isArrayBuffer(chunk) ? chunk.byteLength : Number.NaN;
-  const expectedByteLength =
-    Number.isSafeInteger(chunkIndex) &&
-    Number.isSafeInteger(total) &&
-    Number.isSafeInteger(size) &&
-    (chunkIndex as number) === total - 1
-      ? size - CHUNK_SIZE * (total - 1)
-      : CHUNK_SIZE;
-  return (
-    Number.isSafeInteger(sessionId) &&
-    (sessionId as number) > 0 &&
-    sessionId === getState('transfer.localSessionId') &&
-    Number(meta?.sessionId) === sessionId &&
-    !!queueItemId &&
-    meta?.queueItemId === queueItemId &&
-    typeof data.name === 'string' &&
-    data.name.length > 0 &&
-    data.name === meta?.name &&
-    data.total === total &&
-    data.size === size &&
-    Number.isSafeInteger(chunkIndex) &&
-    (chunkIndex as number) >= 0 &&
-    Number.isSafeInteger(total) &&
-    total > 0 &&
-    (chunkIndex as number) < total &&
-    Number.isSafeInteger(byteLength) &&
-    byteLength === expectedByteLength
-  );
-}
-
 function retainLoadedSameFileForPrepare(data: Record<string, unknown>): boolean {
   const resident = getState('files.current');
   const requestedQueueItemId = incomingQueueItemId(data);
@@ -750,6 +674,21 @@ function retainLoadedSameFileForPrepare(data: Record<string, unknown>): boolean 
   // FILE_PREPARE establishes transport ownership only. PLAY is the sole
   // authority that may start or restart the resident buffer.
   return true;
+}
+
+/**
+ * The host repeats FILE_PREPARE for one session shortly after the first. When
+ * that session already failed here, no descriptor follows the repeat, so a new
+ * wait would only end with its timeout. The next PLAY asks the host again.
+ */
+function hasFailedRemoteTransfer(queueItemId: QueueItemId, sessionId: number): boolean {
+  const meta = getState('transfer.meta');
+  return (
+    getState('playback.lifecycle') === PLAYBACK_STATE.FAILED &&
+    getState('share.remote').download.status === 'error' &&
+    meta?.queueItemId === queueItemId &&
+    Number(meta.sessionId) === sessionId
+  );
 }
 
 function projectFilePrepareBeforeRouteCheck(
@@ -864,6 +803,11 @@ export async function handleFilePrepare(
   if (data.delivery === 'r2') {
     recordGuestFileDelivery(queueItemId, incomingSid, 'r2');
     completeAcceptedFileRequest(data, conn);
+    // `uploading` says that this session's descriptor still follows.
+    if (data.uploading !== true && hasFailedRemoteTransfer(queueItemId, incomingSid)) {
+      log.debug('[file-prepare] Ignoring repeated prepare for a failed remote transfer');
+      return;
+    }
     if (shouldWaitForRemoteShare()) {
       prepareRemoteShareWait(queueItemId, (data.name as string) || '', incomingSid);
       return;

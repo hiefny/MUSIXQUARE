@@ -351,6 +351,9 @@ describe('title tracking contract', () => {
     const dialogTitle = findRule(appRules, '.dialog-title');
     expect(values(title.rule, 'overflow-wrap')).toEqual(['anywhere']);
     expect(values(dialogTitle.rule, 'overflow-wrap')).toEqual(['anywhere']);
+    // A Korean dialog title keeps its words whole at the rule itself, like the
+    // message below it (실패했|어요 at 360 to 412px).
+    expect(values(dialogTitle.rule, 'word-break')).toEqual(['keep-all']);
     const korean = findRule(appRules, 'html:lang(ko) .setup-header-text h2');
     const japanese = findRule(
       appRules,

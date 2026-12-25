@@ -82,11 +82,16 @@ const id: Record<I18nKey, string> = {
   'account.nickname_taken': 'Nama panggilan tersebut sudah digunakan',
   'account.nickname_saved': 'Nama panggilan diubah menjadi {{name}}',
   'account.action_failed': 'Akun tidak dapat diperbarui\nCoba lagi nanti',
+  'account.logout_failed': 'Tidak dapat keluar\nCoba lagi nanti',
   'account.delete_confirm_title': 'Hapus akun Anda?',
   'account.delete_confirm_message':
-    'Nama panggilan, sesi masuk, dan izin ruang yang tertaut ke akun Anda akan dihapus. Konten yang dibagikan di ruang mengikuti kebijakan penyimpanan ruang tersebut.',
+    'Nama panggilan, sesi masuk, statistik mendengarkan, dan izin ruang yang tertaut ke akun Anda akan dihapus. Jika Anda memiliki ruang PRO, ruang itu akan langsung ditutup untuk semua orang dan Anda tidak dapat membukanya kembali sendiri. Konten yang dibagikan di ruang mengikuti kebijakan penyimpanan ruang tersebut.',
+  'account.deleting': 'Akun Anda sedang dihapus',
   'account.delete_pending':
     'Akun Anda sedang dihapus\nIzin PRO sedang dibersihkan dengan aman dan penghapusan akan selesai secara otomatis',
+  'account.deleted': 'Akun Anda telah dihapus',
+  'account.delete_failed':
+    'Tidak dapat memastikan apakah akun Anda sudah dihapus\nBuka lagi jendela akun sebentar lagi untuk memeriksanya',
   'common.previous': 'Sebelumnya',
   'common.next_desc': 'Berikutnya',
   'common.volume_percent': 'Volume: {{val}}%',
@@ -480,6 +485,7 @@ const id: Record<I18nKey, string> = {
   'share.remote.waiting': 'Menunggu file jarak jauh...',
   'share.remote.downloading': 'Mengunduh file jarak jauh...',
   'share.remote.upload_failed': 'Berbagi file jarak jauh gagal: {{msg}}',
+  'share.remote.retry_message': 'Peserta jarak jauh tidak dapat mendengar media ini. Coba lagi?',
   'share.remote.download_failed': 'Unduhan file jarak jauh gagal: {{msg}}',
   'share.remote.timeout': 'Berbagi file jarak jauh melewati batas waktu',
   'share.remote.too_large': 'File terlalu besar (maks. 200 MB)',
@@ -539,6 +545,7 @@ const id: Record<I18nKey, string> = {
   // Toast
   'toast.screensaver_youtube': 'Screensaver tidak tersedia saat memutar YouTube',
   'toast.device_disconnected': '{{name}} terputus',
+  'toast.devices_disconnected': '{{count}} perangkat terputus',
   'toast.device_conn_error': 'Kesalahan koneksi {{name}}',
   'toast.device_kicked': '{{name}} telah dikeluarkan',
   'toast.remote_decode_device_wait':
@@ -598,6 +605,8 @@ const id: Record<I18nKey, string> = {
   'toast.stop_sent': 'Permintaan menghentikan pemutaran dikirim',
   'toast.hprecision_sync': 'Menyiapkan audio…',
   'toast.file_ready': 'File Anda siap!\nTekan Putar',
+  'toast.file_ready_too_large_for_some':
+    'File Anda siap!\nBeberapa peserta tidak dapat menerimanya karena melebihi 200 MB',
   'toast.sync_not_in_system_audio': 'Sinkronisasi tidak tersedia dalam mode berbagi audio sistem',
   'toast.sync_not_ready': 'Belum siap\nCoba lagi sebentar lagi',
   'toast.sync_no_media':
@@ -669,7 +678,7 @@ const id: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Aplikasi sempat masuk ke latar belakang',
   'dialog.audio_recovery_title': 'Audio berhenti secara tak terduga',
   'dialog.audio_recovery_message':
-    'Audio perangkat ini tidak pulih setelah kembali dari latar belakang. Koneksi ruang akan tetap aktif sementara MUSIXQUARE menyelaraskan kembali suara perangkat ini.',
+    'Tidak ada suara dari perangkat ini. Tekan tombol di bawah untuk memulihkan audionya. Koneksi ruang akan tetap aktif.',
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
@@ -873,7 +882,9 @@ const id: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Batas berbagi jarak jauh tercapai.\nBerbagi file lokal tetap dapat digunakan.',
   'chat.remote_upload_failed_system_message':
-    'Unggahan file jarak jauh gagal\nPeserta jarak jauh sebaiknya mencoba lagi sebentar lagi',
+    'Unggahan file jarak jauh gagal\nPeserta jarak jauh dapat mendengarkan setelah host memutarnya lagi',
+  'chat.remote_file_too_large_system_message':
+    'File ini lebih dari 200 MB sehingga tidak dapat diterima',
   'chat.host_background_system_message':
     'Host sedang berada di latar belakang. Ruang mungkin tidak stabil',
   'chat.host_unresponsive_system_message':
@@ -933,10 +944,12 @@ const id: Record<I18nKey, string> = {
   'chat.copied': 'Pesan chat disalin',
   'chat.copy_hint': 'Tekan Enter untuk menyalin pesan chat ini',
   'chat.peer_connected': '{{name}} bergabung',
+  'chat.peers_connected': '{{count}} orang bergabung',
   'chat.tracks_added': '{{name}} menambahkan {{count}} media',
   'chat.track_added_named': '{{name}} menambahkan 1 media: {{title}}',
   'chat.tracks_added_named': '{{name}} menambahkan {{count}} media, termasuk {{title}}',
   'chat.peer_disconnected': '{{name}} keluar',
+  'chat.peers_disconnected': '{{count}} orang keluar',
   'chat.participant_connection_unstable_recovering':
     'Koneksi {{name}} tidak stabil. Mencoba memulihkannya.',
   'chat.empty_html': 'Belum ada pesan.<br>Kirim pesan pertama!',
@@ -947,7 +960,7 @@ const id: Record<I18nKey, string> = {
   'help.install_app_html':
     'Suka MUSIXQUARE? Anda bisa memasangnya sebagai aplikasi.<ul class="help-list"><li><strong>iOS:</strong> Bagikan → Tambah ke Layar Utama</li><li><strong>Android:</strong> Menu → Instal aplikasi</li><li><strong>Windows:</strong> Ikon instal di bilah alamat</li><li><strong>macOS:</strong> Bagikan → Tambah ke Dock</li></ul>',
   'help.local_recommended_html':
-    'Berbagi audio paling stabil di jaringan yang sama.<ul class="help-list"><li>Peserta jarak jauh dapat menggunakan fitur yang sama.</li><li>Peserta jarak jauh menggunakan jalur Cloudflare, sehingga latensi dapat meningkat atau penerimaan dapat gagal tergantung kondisi jaringan.</li><li>VPN atau jaringan terbatas dapat membuat koneksi tidak stabil.</li></ul>',
+    'Berbagi audio paling stabil di jaringan yang sama.<ul class="help-list"><li>Peserta jarak jauh dapat menggunakan fitur yang sama, tetapi setiap file maksimal 200 MB dan berbagi audio sistem berakhir otomatis setelah 2 jam.</li><li>Peserta jarak jauh terhubung melalui server internet, sehingga latensi dapat meningkat atau penerimaan dapat gagal tergantung kondisi jaringan.</li><li>VPN atau jaringan terbatas dapat membuat koneksi tidak stabil.</li></ul>',
   'setup.how_to_connect_html':
     'Masukkan <strong>kode 6 digit</strong> dari host untuk terhubung.<ul class="help-list"><li><strong>Host:</strong> “Buat ruang” → cek kode</li><li><strong>Peserta:</strong> “Gabung ke ruang” → masukkan kode</li><li>Hingga <strong>100 perangkat, termasuk host</strong>, dapat terhubung.</li></ul>',
   'player.play_speakers_html':

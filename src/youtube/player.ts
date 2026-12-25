@@ -37,6 +37,7 @@ import {
   setPlaybackTrackMeta,
   updatePlaybackTrackTitle,
 } from '../player/ownership.ts';
+import { getAdjacentPlaylistVideoIndex } from '../player/playlist-video-order.ts';
 import { schedulePreload } from '../storage/preload.ts';
 import { broadcast, safeSend, sendToHost } from '../network/peer.ts';
 import { getClockOffset, getHostNow, isClockCalibrated } from '../network/shared-clock.ts';
@@ -2044,21 +2045,23 @@ function navigateSubVideo(direction: 1 | -1, callback: (success: boolean) => voi
       return;
     }
 
-    const idx = getState('youtube.currentSubIndex') ?? -1;
-    const targetIdx = idx + direction;
-    const inBounds =
-      direction === 1
-        ? idx >= 0 && !!subData?.ids && idx < subData.ids.length - 1
-        : idx > 0 && !!subData?.ids;
+    const targetIdx = subData?.ids
+      ? getAdjacentPlaylistVideoIndex(
+          currentTrack.queueItemId,
+          subData.ids.length,
+          getState('youtube.currentSubIndex') ?? -1,
+          direction,
+        )
+      : null;
 
-    if (inBounds && subData?.ids) {
-      const targetVideoId = subData.ids[targetIdx];
-      if (!targetVideoId) {
+    if (targetIdx !== null) {
+      if (!subData?.ids[targetIdx]) {
         callback(false);
         return;
       }
       bus.emit('playlist:play-track', currentTrack.queueItemId, targetIdx, {
         navigateToPlay: false,
+        continuesVideoOrder: true,
       });
       callback(true);
       return;

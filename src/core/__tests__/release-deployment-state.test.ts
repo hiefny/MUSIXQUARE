@@ -312,7 +312,14 @@ describe('release deployment rollback state', () => {
     }
 
     const independentRecoveryJob = workflow.slice(workflow.indexOf('\n  recovery:'));
-    expect(independentRecoveryJob).toContain("needs.deploy.outputs.mutation_authorized == 'true'");
+    // A lost runner reports no outputs at all, so its recovery starts as well.
+    expect(independentRecoveryJob).toContain(
+      "(needs.deploy.outputs.mutation_authorized == 'true' ||\n       needs.deploy.outputs.reported_status == '')",
+    );
+    expect(independentRecoveryJob).toContain(
+      "mutation_authorized: ${{ needs.deploy.outputs.mutation_authorized || 'unknown' }}",
+    );
+    expect(workflow).toContain('reported_status: ${{ job.status }}');
 
     const recoveryWorkflow = readFileSync(
       resolve('.github/workflows/release-recovery.yml'),
@@ -324,10 +331,77 @@ describe('release deployment rollback state', () => {
       'Reconcile persisted R2 policy with recovered Workers',
     ]) {
       expect(workflowStepSource(recoveryWorkflow, name)).toContain(
-        "inputs.mutation_authorized == 'true'",
+        "steps.mutation_authorization.outputs.authorized == 'true'",
       );
     }
+    for (const name of [
+      'Checkout exact failed release',
+      'Download immutable pre-mutation recovery checkpoint',
+    ]) {
+      expect(workflowStepSource(recoveryWorkflow, name)).toContain(
+        "if: steps.mutation_authorization.outputs.authorized == 'true'",
+      );
+    }
+    expect(recoveryWorkflow.match(/inputs\.mutation_authorized/gu)).toHaveLength(1);
   });
+
+  it('judges a lost deploy runner by the same strict inventory as the commit marker', () => {
+    const workflow = readFileSync(resolve('.github/workflows/release-recovery.yml'), 'utf8');
+    const classifier = (name: string) =>
+      workflowStepSource(workflow, name).match(
+        /jq -er --arg name "\$artifact_name"\s+\\\s+'([\s\S]*?)'\s+\\/u,
+      )?.[1];
+    const marker = classifier('Classify coherent-production marker');
+    expect(marker).toBeDefined();
+    expect(classifier('Classify production mutation authorization')).toBe(
+      marker!.replace('then "absent"', 'then "false"').replace('then "committed"', 'then "true"'),
+    );
+  });
+
+  it.skipIf(!jqAvailable && !process.env.CI)(
+    'starts recovery after a lost runner only when its checkpoint was persisted',
+    () => {
+      const workflow = readFileSync(resolve('.github/workflows/release-recovery.yml'), 'utf8');
+      const step = workflowStepSource(workflow, 'Classify production mutation authorization');
+      const script = step
+        .slice(step.indexOf('        run: |\n') + '        run: |\n'.length)
+        .split('\n')
+        .filter((line) => line === '' || line.startsWith(' '.repeat(10)))
+        .join('\n');
+      const name = `production-recovery-checkpoint-${'a'.repeat(40)}-123-2`;
+      const persisted = JSON.stringify({ total_count: 1, artifacts: [{ name, expired: false }] });
+      const none = JSON.stringify({ total_count: 0, artifacts: [] });
+      for (const [reported, inventory, apiStatus, expected] of [
+        ['true', none, '1', 'true'],
+        ['unknown', persisted, '0', 'true'],
+        ['unknown', none, '0', 'false'],
+        ['unknown', none, '1', 'indeterminate'],
+        ['unknown', '{broken-json', '0', 'indeterminate'],
+      ] as const) {
+        const output = resolve(createDirectory(), 'output').replaceAll('\\', '/');
+        const stubs =
+          'gh() { printf "%s" "$GH_ANSWER"; return "$GH_STATUS"; }\njq() { command "$JQ" "$@"; }\n';
+        const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', stubs + script], {
+          encoding: 'utf8',
+          timeout: 10_000,
+          env: {
+            ...process.env,
+            GH_ANSWER: inventory,
+            GH_STATUS: apiStatus,
+            GITHUB_OUTPUT: output,
+            GITHUB_REPOSITORY: 'owner/repository',
+            GITHUB_RUN_ATTEMPT: '2',
+            GITHUB_RUN_ID: '123',
+            GITHUB_SHA: 'a'.repeat(40),
+            JQ: jqExecutable,
+            MUTATION_AUTHORIZED: reported,
+          },
+        });
+        expect(result.status, result.stderr).toBe(0);
+        expect(readFileSync(output, 'utf8').trim()).toBe(`authorized=${expected}`);
+      }
+    },
+  );
 
   it('keeps the cross-Worker release chain in dependency order', () => {
     const workflow = readFileSync(resolve('.github/workflows/release.yml'), 'utf8');
@@ -2885,6 +2959,71 @@ describe('release deployment rollback state', () => {
     expect(rollbackDependencyBlock('remote-share', [{ target: 'remote-share' }], [])).toBeNull();
   });
 
+  it('restores the Developer API pair only after an App of the same release is restored', () => {
+    for (const target of ['developer-api', 'developer-api-facade'] as const) {
+      const states = [{ target: 'app' }, { target }];
+      expect(rollbackDependencyBlock(target, states, [])).toEqual({
+        dependency: 'app',
+        dependencyStatus: 'not-processed',
+      });
+      for (const status of ['conflict', 'failed', 'skipped-compatibility-floor']) {
+        expect(rollbackDependencyBlock(target, states, [{ target: 'app', status }])).toEqual({
+          dependency: 'app',
+          dependencyStatus: status,
+        });
+      }
+      for (const status of ['already-restored', 'restored']) {
+        expect(rollbackDependencyBlock(target, states, [{ target: 'app', status }])).toBeNull();
+      }
+      // A release of the API pair alone never moved the App.
+      expect(
+        rollbackDependencyBlock(
+          target,
+          [{ target: 'developer-api' }, { target: 'developer-api-facade' }],
+          [],
+        ),
+      ).toBeNull();
+    }
+  });
+
+  it('keeps the deployed Developer API pair with an App that a floor retains', () => {
+    const directory = createDirectory();
+    for (const target of ['app', 'developer-api', 'developer-api-facade'] as const) {
+      writeFileSync(
+        resolve(directory, `${target}-state.json`),
+        JSON.stringify({
+          schemaVersion: 1,
+          target,
+          config: `cloudflare/wrangler.${target}.toml`,
+          attempted: true,
+          beforeVersionId: `${target}-baseline-version`,
+          releaseMessage: CANONICAL_RELEASE_MESSAGE,
+        }),
+      );
+    }
+    const queryCurrent = (target: string) => ({
+      deploymentId: `${target}-candidate-deployment`,
+      versionId: `${target}-candidate-version`,
+      message: CANONICAL_RELEASE_MESSAGE,
+    });
+    const runner = vi.fn();
+
+    expect(
+      rollback(directory, { skipTargets: new Set(['app']), queryCurrent, runner }),
+    ).toMatchObject({
+      status: 'forward-repair-required',
+      results: [
+        { target: 'app', status: 'skipped-compatibility-floor' },
+        { target: 'developer-api', status: 'skipped-dependent-worker-not-restored' },
+        { target: 'developer-api-facade', status: 'skipped-dependent-worker-not-restored' },
+      ],
+    });
+    expect(runner).not.toHaveBeenCalled();
+    expect(verifyRecoveryBoundary(directory, { queryCurrent })).toMatchObject({
+      status: 'verified',
+    });
+  });
+
   it('withholds legacy PRO when signaling was not safely restored first', () => {
     const states = [{ target: 'signaling' }, { target: 'pro-room' }];
 
@@ -3802,6 +3941,14 @@ describe('release deployment rollback state', () => {
       deployments.length,
     );
     expect(workflow.match(/^ {10}record_wait=wait$/gmu)).toHaveLength(deployments.length);
+    // The signaling domain record names the same deployment, so it waits as well,
+    // but only when the recorder has already seen it.
+    const signaling = workflowStepSource(workflow, 'Deploy and record signaling Worker');
+    expect(signaling).toContain('domain_record_wait="$record_wait"');
+    expect(signaling).toContain('if (( record_exit != 0 )); then domain_record_wait=once; fi');
+    expect(signaling).toMatch(
+      /record-attempt "\$RELEASE_TARGET" release-artifacts\/recovery-checkpoint \\\n\s+"\$domain_record_wait"/u,
+    );
     expect(
       workflowStepSource(workflow, 'Verify release still owns current production deployments'),
     ).toContain('run: node scripts/release-deployment-state.mts verify-current');
@@ -3911,7 +4058,7 @@ describe('release deployment rollback state', () => {
     const authStepEnd = workflow.indexOf('\n      - name:', authSmoke + 1);
     const authStep = workflow.slice(authSmoke, authStepEnd);
     expect(authStep).toContain("if: inputs.target == 'all' || inputs.target == 'app'");
-    expect(authStep).toContain('run: npm run smoke:live:app-public-boundary');
+    expect(authStep).toContain('run: npm run smoke:live:app-public-boundary -- --released');
 
     const proStepEnd = workflow.indexOf('\n      - name:', proSmoke + 1);
     const proStep = workflow.slice(proSmoke, proStepEnd);
@@ -4207,7 +4354,7 @@ describe('release deployment rollback state', () => {
     expect(recovery).toContain(
       'The downloaded immutable checkpoint is absent, nested at an unexpected path, or structurally incomplete.',
     );
-    expect(recovery).toContain('inputs.mutation_authorized');
+    expect(recovery).toContain('MUTATION_AUTHORIZED: ${{ inputs.mutation_authorized }}');
     expect(recovery).toContain("recovery_checkpoint_ready.outputs.available == 'true'");
     expect(recovery).toContain('assess release-artifacts/recovery-checkpoint');
     expect(recovery).toContain('rollback release-artifacts/recovery-checkpoint');

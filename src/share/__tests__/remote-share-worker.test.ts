@@ -2288,7 +2288,7 @@ describe('remote-share Worker capability gate', () => {
     expect(control.objectNames().join(' ')).not.toContain(CLIENT_IP);
   });
 
-  it('coalesces barrier-concurrent identical sessions into one rate consume and receipt', async () => {
+  it('counts barrier-concurrent identical sessions once and gives them one receipt', async () => {
     const token = await createCapabilityToken();
     const control = createAtomicRateControlBinding(2);
     const workerEnv = directUploadQuotaEnv({
@@ -2315,10 +2315,9 @@ describe('remote-share Worker capability gate', () => {
         workerEnv,
       );
 
-    const pending = Promise.all([createSession(), createSession()]);
-    await vi.waitFor(() => expect(control.rateFetchCount()).toBe(1));
-    control.releaseRateBarrier();
-    const responses = await pending;
+    // Both requests ask the limiter. It counts their shared operation once, so
+    // a limit of one admits them both.
+    const responses = await Promise.all([createSession(), createSession()]);
     const sessions = (await Promise.all(
       responses.map((response) => response.json()),
     )) as Array<SessionResponse>;
@@ -2330,7 +2329,51 @@ describe('remote-share Worker capability gate', () => {
       expiresAt: sessions[0]!.expiresAt,
       uploadHeaders: sessions[0]!.uploadHeaders,
     });
-    expect(control.rateFetchCount()).toBe(1);
+    expect(control.rateFetchCount()).toBe(2);
+  });
+
+  it('admits a retry while the limit check of a cancelled identical request never settles', async () => {
+    const token = await createCapabilityToken();
+    const control = createAtomicRateControlBinding();
+    let rateFetches = 0;
+    const workerEnv = directUploadQuotaEnv({
+      REMOTE_SHARE_BUCKET: createQuotaBucket(),
+      ROOM_STORAGE_QUOTA_BYTES: '64',
+      MUSIXQUARE_SERVICE_CONTROL: {
+        idFromName: control.binding.idFromName,
+        get: (id: string) => ({
+          fetch: (rateRequest: Request) => {
+            if (new URL(rateRequest.url).pathname === '/internal/abuse-rate/v2/consume') {
+              rateFetches += 1;
+              // The runtime drops the pending work of a disconnected request.
+              if (rateFetches === 1) return new Promise<Response>(() => {});
+            }
+            return control.binding.get(id).fetch(rateRequest);
+          },
+        }),
+      },
+    });
+    const body = sessionRequestBody({
+      requestId: `rs3_${'J'.repeat(43)}`,
+      actorId: `rsa_${'J'.repeat(43)}`,
+    });
+    const createSession = () =>
+      workerModule.default.fetch(
+        request('/session', {
+          method: 'POST',
+          headers: {
+            'cf-connecting-ip': CLIENT_IP,
+            'content-type': 'application/json',
+            'x-mxqr-capability': token,
+          },
+          body,
+        }),
+        workerEnv,
+      );
+
+    createSession().catch(() => {});
+    await vi.waitFor(() => expect(rateFetches).toBe(1));
+    expect((await createSession()).status).toBe(200);
   });
 
   it('does not touch proof, room quota, or R2 after the atomic rate limit denies a v3 proof', async () => {
@@ -3540,7 +3583,7 @@ describe('remote-share Worker capability gate', () => {
     errorLog.mockRestore();
   });
 
-  it('retains a reservation across cleanup and unexpected object reappearance until expiry', async () => {
+  it('returns the reserved bytes on cleanup and still counts an object that reappears', async () => {
     const token = await createCapabilityToken();
     const bucket = createQuotaBucket();
     const workerEnv = directUploadQuotaEnv({
@@ -3580,7 +3623,7 @@ describe('remote-share Worker capability gate', () => {
 
     // Model an unexpected provider/operator write after cleanup. The canonical
     // client cannot do this because its signed If-Match no longer matches, but
-    // the retained reservation remains a conservative second quota fence.
+    // the admission scan of the room prefix still counts the object.
     const uploadedKey = `room/123456/${first.objectId}`;
     const lateUpload = quotaObject(uploadedKey, 20, first.expiresAt);
     lateUpload.customMetadata.cleanupToken = first.cleanupToken;
@@ -3613,11 +3656,67 @@ describe('remote-share Worker capability gate', () => {
     expect(await cleanup.json()).toEqual({ ok: true });
     expect(bucket.objects.has(uploadedKey)).toBe(false);
 
-    // Keep the reservation charged even after physical deletion, and continue
-    // to account for any unexpected reappearance under the room prefix.
-    expect((await createSession(competingSessionBody)).status).toBe(409);
-    bucket.objects.set(uploadedKey, lateUpload);
-    expect((await createSession(competingSessionBody)).status).toBe(409);
+    expect((await createSession(competingSessionBody)).status).toBe(200);
+  });
+
+  it('gives a retry of a cleaned-up upload a fresh placeholder and one reservation', async () => {
+    const token = await createCapabilityToken();
+    const bucket = createQuotaBucket();
+    const workerEnv = directUploadQuotaEnv({
+      REMOTE_SHARE_BUCKET: bucket,
+      ROOM_STORAGE_QUOTA_BYTES: '32',
+    });
+    const body = sessionRequestBody();
+    const createSession = async (): Promise<SessionResponse> => {
+      const response = await workerModule.default.fetch(
+        request('/session', {
+          method: 'POST',
+          headers: {
+            'cf-connecting-ip': CLIENT_IP,
+            'content-type': 'application/json',
+            'x-mxqr-capability': token,
+          },
+          body,
+        }),
+        workerEnv,
+      );
+      expect(response.status).toBe(200);
+      return (await response.json()) as SessionResponse;
+    };
+    const cleanup = async (session: SessionResponse): Promise<void> => {
+      const response = await workerModule.default.fetch(
+        request(`/object/123456/${session.objectId}`, {
+          method: 'DELETE',
+          headers: { 'x-mxqr-cleanup-token': session.cleanupToken },
+        }),
+        workerEnv,
+      );
+      expect(response.status).toBe(200);
+    };
+    const put = (session: SessionResponse) =>
+      bucket.put(`room/123456/${session.objectId}`, new Uint8Array(20), {
+        onlyIf: { etagMatches: session.uploadHeaders['if-match'] },
+      });
+    const reservedObjects = (): string[] => {
+      const namespace = workerEnv.REMOTE_SHARE_QUOTA as FakeQuotaNamespace;
+      const state = namespace.instance('123456').storage.values.get('quota-state') as
+        { reservations: object } | undefined;
+      return Object.keys(state?.reservations ?? {});
+    };
+
+    const first = await createSession();
+    await cleanup(first);
+    const second = await createSession();
+
+    expect(second.objectId).not.toBe(first.objectId);
+    expect(await put(first)).toBeNull();
+    expect(await put(second)).not.toBeNull();
+    expect(reservedObjects()).toEqual([second.objectId]);
+
+    // An object that is already gone still gives its reservation back.
+    bucket.objects.delete(`room/123456/${second.objectId}`);
+    await cleanup(second);
+    expect(reservedObjects()).toEqual([]);
   });
 
   it('expires reservations and stale physical objects through the Durable Object alarm', async () => {
@@ -3786,7 +3885,7 @@ describe('remote-share Worker capability gate', () => {
     expect(namespace.instance('123456').storage.values.size).toBe(0);
   });
 
-  it('commits a validated object and retains its reservation after physical cleanup', async () => {
+  it('commits a validated object and returns its reservation after physical cleanup', async () => {
     const token = await createCapabilityToken();
     const bucket = createQuotaBucket();
     const workerEnv = directUploadQuotaEnv({
@@ -3863,7 +3962,7 @@ describe('remote-share Worker capability gate', () => {
     );
     expect(cleanup.status).toBe(200);
     expect(bucket.objects.has(uploadedKey)).toBe(false);
-    expect(namespace.instance('123456').storage.values.size).toBe(1);
+    expect(namespace.instance('123456').storage.values.size).toBe(0);
   });
 
   it('settles an issued atomic reservation after quota admission is disabled', async () => {
@@ -4690,12 +4789,8 @@ describe('remote-share Worker capability gate', () => {
       expect(bucket.objects.has(key)).toBe(false);
       expect(bucket.objects.has(`room/123456/${session.objectId}`)).toBe(false);
       const quotaNamespace = workerEnv.REMOTE_SHARE_QUOTA as FakeQuotaNamespace;
-      const stored = quotaNamespace.instance('123456').storage.values.get('quota-state') as {
-        reservations: Record<string, unknown>;
-      };
-      // The reservation remains charged until fixed expiry as a second fence,
-      // even though deleting the key invalidates the canonical If-Match PUT.
-      expect(stored.reservations).toHaveProperty(session.objectId);
+      // Deleting the key already invalidates the canonical If-Match PUT.
+      expect(quotaNamespace.instance('123456').storage.values.has('quota-state')).toBe(false);
     });
 
     it('counts every object under the canonical room prefix against one quota', async () => {

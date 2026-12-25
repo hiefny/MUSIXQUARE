@@ -136,6 +136,7 @@ import {
   isYouTubeStartRoomStateHeld,
 } from './start-ownership.ts';
 import { getHostNow } from '../network/shared-clock.ts';
+import { hiddenPageTimeouts } from '../network/sync-worker.ts';
 import {
   UI_LOOP_INTERVAL_MS,
   HEARTBEAT_INTERVAL_MS,
@@ -2125,6 +2126,8 @@ function getYouTubeAuthorityArmPlayer(): YouTubeAuthorityArmPlayer | null {
 const proAuthorityArm = new YouTubeAuthorityArmController({
   getPlayer: getYouTubeAuthorityArmPlayer,
   getPlatform: () => (IS_IOS ? 'ios' : IS_ANDROID ? 'android' : 'other'),
+  // The whole room waits for this device's start, also when its tab is hidden.
+  scheduler: hiddenPageTimeouts,
   isIdentityCurrent: ({ queueItemId, subIndex }) =>
     getState('room.context').kind === 'pro' &&
     getCurrentQueueItemId() === queueItemId &&

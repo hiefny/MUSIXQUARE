@@ -19,9 +19,13 @@ import { pluralMessagesForTests } from '../plural.ts';
  */
 const SHARED_TOAST_KEYS = [
   'account.action_failed',
+  'account.delete_failed',
   'account.delete_pending',
+  'account.deleted',
+  'account.deleting',
   'account.login_cancelled',
   'account.login_failed',
+  'account.logout_failed',
   'account.nickname_saved',
   'account.nickname_taken',
   'account.welcome_back',
@@ -29,6 +33,7 @@ const SHARED_TOAST_KEYS = [
   'chat.debug_copied',
   'chat.msg_truncated',
   'chat.muted_placeholder',
+  'chat.remote_file_too_large_system_message',
   'chat.remote_upload_failed_system_message',
   'chat.remote_upload_limited_system_message',
   'common.granted',

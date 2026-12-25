@@ -22,6 +22,7 @@ import { handleProBotRequest } from '../../../cloudflare/pro-bot.ts';
 import { normalizeStoredEffects } from '../../../cloudflare/pro-room-effects.ts';
 import * as fileDuration from '../../../cloudflare/pro-room-media-duration.ts';
 import { PRO_ROOM_MEDIA_COPY_TIMEOUT_MS } from '../../../cloudflare/pro-room-media-timing.ts';
+import { playlistVideoOrder } from '../../../cloudflare/pro-room-queue-mode.ts';
 import {
   PRO_ROOM_PLAYBACK_COMMAND_REQUEST_TIMEOUT_MS,
   PRO_ROOM_REQUEST_RECEIPT_TTL_MS,
@@ -446,12 +447,15 @@ describe('PRO room server-authoritative playback', () => {
     return responseJson(await context.worker.fetch(request('/snapshot', {}, context.ownerCookie)));
   }
 
-  async function commitCurrentTransition(context: Awaited<ReturnType<typeof activatedRoom>>) {
+  async function commitCurrentTransition(
+    context: Awaited<ReturnType<typeof activatedRoom>>,
+    timingMode = 'zero-start',
+  ) {
     const internal = context.worker as unknown as { room: Record<string, any> };
     const pending = internal.room.pendingPlaybackTransition;
     expect(pending).not.toBeNull();
     expect(pending.deadlineAtMs - pending.createdAtMs).toBe(3_000);
-    expect(pending.timingMode).toBe('zero-start');
+    expect(pending.timingMode).toBe(timingMode);
     const response = await context.worker.fetch(
       jsonRequest(
         `/playback/transitions/${pending.transitionId}/ready`,
@@ -463,6 +467,27 @@ describe('PRO room server-authoritative playback', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ status: 'committed' });
     return internal.room.playback as Record<string, any>;
+  }
+
+  let playbackCommandCount = 0;
+  /** One playback command at the room's current revision, unless it names another. */
+  async function sendPlaybackCommand(
+    context: Awaited<ReturnType<typeof activatedRoom>>,
+    command: Record<string, unknown>,
+    cookie = context.ownerCookie,
+  ) {
+    const internal = context.worker as unknown as { room: Record<string, any> };
+    playbackCommandCount += 1;
+    const response = await context.worker.fetch(
+      jsonRequest(
+        '/playback/commands',
+        'POST',
+        { baseRevision: internal.room.playback.revision, ...command },
+        cookie,
+        `pending-playback-command-${String(playbackCommandCount).padStart(4, '0')}`,
+      ),
+    );
+    return { status: response.status, body: await responseJson(response) };
   }
 
   it('keeps a registration duration in the receipt only and measures the stored object privately with conservative grace', async () => {
@@ -1593,21 +1618,23 @@ describe('PRO room server-authoritative playback', () => {
       key: 'manifest-boundary-select-0001',
     });
 
-    await context.worker.fetch(
-      jsonRequest(
-        '/playback/commands',
-        'POST',
-        { type: 'next', baseRevision: internal.room.playback.revision },
-        context.ownerCookie,
-        'manifest-boundary-internal-next-0002',
-      ),
-    );
-    expect(internal.room.pendingPlaybackTransition.target).toMatchObject({
-      queueItemId: firstQueueItemId,
-      youtubeVideoId: 'jNQXAC9IVRw',
-      youtubeSubIndex: 3,
-    });
-    await commitCurrentTransition(context);
+    // The three other videos of the row come first, in a shuffled order.
+    const followingVideos: number[] = [];
+    for (let step = 0; step < 3; step += 1) {
+      await context.worker.fetch(
+        jsonRequest(
+          '/playback/commands',
+          'POST',
+          { type: 'next', baseRevision: internal.room.playback.revision },
+          context.ownerCookie,
+          `manifest-boundary-internal-next-000${step}`,
+        ),
+      );
+      const playback = await commitCurrentTransition(context);
+      expect(playback.queueItemId).toBe(firstQueueItemId);
+      followingVideos.push(playback.youtubeSubIndex);
+    }
+    expect(followingVideos.sort()).toEqual([0, 1, 3]);
 
     await context.worker.fetch(
       jsonRequest(
@@ -1902,6 +1929,374 @@ describe('PRO room server-authoritative playback', () => {
       expect(realtime.messages).toHaveLength(eventCount);
     },
   );
+
+  it("keeps a person's choice when a late report about the outgoing track arrives", async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, playlistManifest, 'late-reports')).status).toBe(200);
+    await selectAndCommit(context, firstQueueItemId, {
+      youtubeVideoId: '9bZkp7q19f0',
+      youtubeSubIndex: 0,
+    });
+    const outgoing = {
+      queueItemId: firstQueueItemId,
+      mediaKind: 'youtube',
+      youtubeVideoId: '9bZkp7q19f0',
+      youtubeSubIndex: 0,
+    };
+    const ended = {
+      ...outgoing,
+      type: 'ended',
+      observedPositionSeconds: 0.1,
+      durationSeconds: 0.1,
+    };
+    const unavailable = {
+      ...outgoing,
+      type: 'unavailable',
+      observedPositionSeconds: 0,
+      durationSeconds: null,
+    };
+    const step = { type: 'next', automatic: true };
+    const choices = [
+      { type: 'select', queueItemId: secondQueueItemId },
+      { type: 'seek', positionSeconds: 40 },
+    ];
+    for (const choice of choices) {
+      const chosen = await sendPlaybackCommand(context, choice);
+      expect(chosen.status).toBe(202);
+      const { transitionId } = chosen.body.transition;
+      // A seek stays in the reported video, so its failure still skips it below.
+      const reports = choice.type === 'seek' ? [ended, step] : [ended, step, unavailable];
+      for (const report of reports) {
+        await expect(sendPlaybackCommand(context, report)).resolves.toEqual({
+          status: 409,
+          body: { error: 'PLAYBACK_OBSERVATION_STALE' },
+        });
+        expect(internal.room.pendingPlaybackTransition.transitionId).toBe(transitionId);
+      }
+    }
+    const skipped = await sendPlaybackCommand(context, unavailable);
+    expect(skipped.status).toBe(202);
+    expect(skipped.body.transition.target).toMatchObject({
+      queueItemId: firstQueueItemId,
+      youtubeSubIndex: 1,
+    });
+    // Every device reports the same end: the reports still share one step.
+    for (const report of [step, ended, unavailable]) {
+      const joined = await sendPlaybackCommand(context, report);
+      expect(joined.status).toBe(202);
+      expect(joined.body.transition.transitionId).toBe(skipped.body.transition.transitionId);
+    }
+  });
+
+  it('starts a waiting Play at the position it is moved to, and pauses where it was moved', async () => {
+    const context = await activatedRoom();
+    const { internal, messages } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, duplicateVideoPlaylist, 'moved-start')).status).toBe(
+      200,
+    );
+    await selectAndCommit(context, firstQueueItemId, { state: 'paused', positionSeconds: 12 });
+    const play = await sendPlaybackCommand(context, { type: 'play' });
+    expect(play.status).toBe(202);
+
+    const moved = await sendPlaybackCommand(context, { type: 'seek', positionSeconds: 90 });
+    expect(moved.status).toBe(202);
+    expect(moved.body.transition).toMatchObject({
+      timingMode: 'scheduled-control',
+      target: { queueItemId: firstQueueItemId, state: 'playing', positionSeconds: 90 },
+    });
+    expect(messages.map((message) => message.event)).toContainEqual(
+      expect.objectContaining({
+        type: 'pro-playback-cancel',
+        transitionId: play.body.transition.transitionId,
+      }),
+    );
+    // Another device still sees Play: it joins the start instead of rewinding it.
+    const again = await sendPlaybackCommand(context, { type: 'play' });
+    expect(again.body.transition.transitionId).toBe(moved.body.transition.transitionId);
+
+    const paused = await sendPlaybackCommand(context, { type: 'pause' });
+    expect(paused.body).toMatchObject({
+      status: 'committed',
+      playback: { queueItemId: firstQueueItemId, state: 'paused', positionSeconds: 90 },
+    });
+    expect(internal.room.pendingPlaybackTransition).toBeNull();
+  });
+
+  it('cancels the first start of an idle room when Pause arrives while it is prepared', async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, duplicateVideoPlaylist, 'first-pause')).status).toBe(
+      200,
+    );
+    await expect(sendPlaybackCommand(context, { type: 'pause' })).resolves.toMatchObject({
+      status: 409,
+      body: { error: 'NO_MEDIA' },
+    });
+    await sendPlaybackCommand(context, { type: 'select', queueItemId: secondQueueItemId });
+    await expect(sendPlaybackCommand(context, { type: 'pause' })).resolves.toMatchObject({
+      status: 200,
+      body: { status: 'committed', playback: { state: 'idle', queueItemId: null } },
+    });
+    expect(internal.room.pendingPlaybackTransition).toBeNull();
+  });
+
+  it('moves the pending track only when the seek names its transition', async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, duplicateVideoPlaylist, 'named-seek')).status).toBe(200);
+    await selectAndCommit(context, firstQueueItemId);
+    const chosen = await sendPlaybackCommand(context, {
+      type: 'select',
+      queueItemId: secondQueueItemId,
+    });
+    const pendingTransitionId = chosen.body.transition.transitionId;
+    const seek = { type: 'seek', positionSeconds: 30, pendingTransitionId };
+    const moved = await sendPlaybackCommand(context, seek);
+    expect(moved.body.transition.target).toMatchObject({
+      queueItemId: secondQueueItemId,
+      state: 'playing',
+      positionSeconds: 30,
+    });
+    // The named start was replaced, so the same name no longer moves anything.
+    await expect(sendPlaybackCommand(context, seek)).resolves.toEqual({
+      status: 409,
+      body: { error: 'PLAYBACK_REVISION_CONFLICT' },
+    });
+    for (const named of ['transition_short', null]) {
+      await expect(
+        sendPlaybackCommand(context, { ...seek, pendingTransitionId: named }),
+      ).resolves.toMatchObject({ status: 400 });
+    }
+    // A seek from a device that has not seen the choice moves its own track.
+    const unnamed = await sendPlaybackCommand(context, { type: 'seek', positionSeconds: 5 });
+    expect(unnamed.body.transition.target).toMatchObject({
+      queueItemId: firstQueueItemId,
+      positionSeconds: 5,
+    });
+    expect(internal.room.pendingPlaybackTransition.transitionId).toBe(
+      unnamed.body.transition.transitionId,
+    );
+  });
+
+  it('applies Developer API playback commands to the start that is being prepared', async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, duplicateVideoPlaylist, 'api-prepared')).status).toBe(
+      200,
+    );
+    await selectAndCommit(context, firstQueueItemId, { state: 'paused', positionSeconds: 12 });
+    const send = async (command: Record<string, unknown>, sequence: number) =>
+      responseJson(
+        await createInternalDeveloperCommand(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          `api-prepared-command-000${sequence}`,
+          command,
+        ),
+      );
+    const target = () => internal.room.pendingPlaybackTransition.target;
+    const chosen = await send({ type: 'play_item', queueItemId: secondQueueItemId }, 1);
+    expect(chosen.status).toBe('pending');
+    await expect(send({ type: 'play' }, 2)).resolves.toMatchObject({
+      status: 'applied',
+      resultCode: 'already_applied',
+    });
+    expect(target()).toMatchObject({ queueItemId: secondQueueItemId, positionSeconds: 0 });
+
+    const moved = await send({ type: 'seek', positionSeconds: 30 }, 3);
+    expect(target()).toMatchObject({
+      queueItemId: secondQueueItemId,
+      state: 'playing',
+      positionSeconds: 30,
+    });
+    const record = (body: Record<string, any>) =>
+      internal.room.developerCommands[body.commandId] as Record<string, any>;
+    // The chosen track is still starting, so its command was not refused.
+    expect(record(chosen)).toMatchObject({ status: 'applied', resultCode: 'applied' });
+
+    const movedAgain = await send({ type: 'seek', positionSeconds: 45 }, 4);
+    expect(record(moved)).toMatchObject({ status: 'rejected', resultCode: 'busy' });
+    await commitCurrentTransition(context, 'scheduled-control');
+    expect(record(movedAgain)).toMatchObject({ status: 'applied', resultCode: 'applied' });
+    expect(internal.room.playback).toMatchObject({
+      queueItemId: secondQueueItemId,
+      state: 'playing',
+      positionSeconds: 45,
+    });
+  });
+
+  it('completes a Developer API start of a live that the App moves to its live edge', async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, duplicateVideoPlaylist, 'api-live')).status).toBe(200);
+    await selectAndCommit(context, firstQueueItemId);
+    const chosen = await responseJson(
+      await createInternalDeveloperCommand(
+        context.worker,
+        DEVELOPER_KEY_ID,
+        'api-live-command-0001',
+        { type: 'play_item', queueItemId: secondQueueItemId },
+      ),
+    );
+    expect(chosen.status).toBe('pending');
+    const { youtubeVideoId, youtubeSubIndex } = internal.room.pendingPlaybackTransition.target;
+    const moved = await sendPlaybackCommand(context, {
+      type: 'select',
+      queueItemId: secondQueueItemId,
+      positionSeconds: 5_000,
+      youtubeVideoId,
+      youtubeSubIndex,
+    });
+    expect(moved.status).toBe(202);
+    await commitCurrentTransition(context);
+    expect(internal.room.playback).toMatchObject({
+      queueItemId: secondQueueItemId,
+      state: 'playing',
+      positionSeconds: 5_000,
+    });
+    expect(internal.room.developerCommands[chosen.commandId]).toMatchObject({
+      status: 'applied',
+      resultCode: 'applied',
+    });
+
+    // Another track chosen by a person still replaces the command.
+    const replaced = await responseJson(
+      await createInternalDeveloperCommand(
+        context.worker,
+        DEVELOPER_KEY_ID,
+        'api-live-command-0002',
+        { type: 'play_item', queueItemId: secondQueueItemId },
+      ),
+    );
+    await sendPlaybackCommand(context, { type: 'select', queueItemId: firstQueueItemId });
+    expect(internal.room.developerCommands[replaced.commandId]).toMatchObject({
+      status: 'rejected',
+      resultCode: 'busy',
+    });
+  });
+
+  it('moves by as many tracks as Next and Previous are pressed while a start is prepared', async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, playlistManifest, 'repeated-steps')).status).toBe(200);
+    await selectAndCommit(context, firstQueueItemId, {
+      youtubeVideoId: '9bZkp7q19f0',
+      youtubeSubIndex: 0,
+    });
+    const press = async (type: 'next' | 'previous') => {
+      const pendingTransitionId = internal.room.pendingPlaybackTransition?.transitionId;
+      const { status, body } = await sendPlaybackCommand(context, {
+        type,
+        ...(pendingTransitionId ? { pendingTransitionId } : {}),
+      });
+      expect(status).toBe(202);
+      const { queueItemId, youtubeSubIndex } = body.transition.target;
+      return [queueItemId, youtubeSubIndex];
+    };
+    await expect(press('next')).resolves.toEqual([firstQueueItemId, 1]);
+    const sharedView = internal.room.pendingPlaybackTransition.transitionId;
+    await expect(press('next')).resolves.toEqual([firstQueueItemId, 2]);
+    // A second person pressed Next on the same view: one step, not two.
+    await expect(
+      sendPlaybackCommand(context, { type: 'next', pendingTransitionId: sharedView }),
+    ).resolves.toEqual({ status: 409, body: { error: 'PLAYBACK_REVISION_CONFLICT' } });
+    await expect(press('next')).resolves.toEqual([firstQueueItemId, 3]);
+    await expect(press('next')).resolves.toEqual([secondQueueItemId, 0]);
+    await expect(press('previous')).resolves.toEqual([firstQueueItemId, 1]);
+    await expect(press('previous')).resolves.toEqual([firstQueueItemId, 0]);
+    await commitCurrentTransition(context);
+    expect(internal.room.playback).toMatchObject({
+      queueItemId: firstQueueItemId,
+      youtubeSubIndex: 0,
+    });
+    // Presses made without seeing a start, also by an older App, share one step.
+    const first = await sendPlaybackCommand(context, { type: 'next' });
+    const second = await sendPlaybackCommand(context, { type: 'next' });
+    expect(second.body.transition.transitionId).toBe(first.body.transition.transitionId);
+  });
+
+  it('goes on like a natural end when a YouTube video is moved past its end', async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, playlistManifest, 'past-the-end')).status).toBe(200);
+    const selected = { youtubeVideoId: '9bZkp7q19f0', youtubeSubIndex: 0 };
+    await selectAndCommit(context, firstQueueItemId, selected);
+    const seek = (positionSeconds: number) =>
+      sendPlaybackCommand(context, { type: 'seek', positionSeconds });
+    const measure = () =>
+      context.worker.storePlaybackDurationEvidence(
+        context.worker.playbackDurationIdentity()!,
+        600,
+        'server',
+      );
+
+    // An unknown length, and the rounding margin of a known one, stay a seek.
+    await expect(seek(900)).resolves.toMatchObject({
+      body: { transition: { target: { ...selected, positionSeconds: 900 } } },
+    });
+    measure();
+    await expect(seek(601.9)).resolves.toMatchObject({
+      body: { transition: { target: { ...selected, positionSeconds: 601.9 } } },
+    });
+
+    await expect(seek(602)).resolves.toMatchObject({
+      status: 202,
+      body: {
+        transition: {
+          timingMode: 'zero-start',
+          target: { queueItemId: firstQueueItemId, youtubeSubIndex: 1, positionSeconds: 0 },
+        },
+      },
+    });
+
+    // Repeat-one starts the same video again.
+    internal.room.queueMode.repeatMode = 2;
+    await expect(seek(1_170)).resolves.toMatchObject({
+      body: { transition: { target: { ...selected, positionSeconds: 0 } } },
+    });
+    internal.room.queueMode.repeatMode = 0;
+
+    // Paused, the position is only stored.
+    await sendPlaybackCommand(context, { type: 'pause' });
+    await expect(seek(1_170)).resolves.toMatchObject({
+      status: 200,
+      body: { playback: { ...selected, state: 'paused', positionSeconds: 1_170 } },
+    });
+
+    // The last track ends the queue.
+    await selectAndCommit(context, secondQueueItemId, { key: 'past-the-end-last-track-01' });
+    measure();
+    await expect(seek(700)).resolves.toMatchObject({
+      status: 200,
+      body: { playback: { state: 'idle', queueItemId: null } },
+    });
+  });
+
+  it('runs every Developer API next in order and ends the queue after its last track', async () => {
+    const context = await activatedRoom();
+    const { internal } = installRealtimeRecorder(context);
+    expect((await replacePlaylist(context, duplicateVideoPlaylist, 'api-steps')).status).toBe(200);
+    await selectAndCommit(context, firstQueueItemId);
+    const next = async (sequence: number) =>
+      responseJson(
+        await createInternalDeveloperCommand(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          `api-steps-command-000${sequence}`,
+          { type: 'next' },
+        ),
+      );
+    const first = await next(1);
+    expect(internal.room.pendingPlaybackTransition.target.queueItemId).toBe(secondQueueItemId);
+    await expect(next(2)).resolves.toMatchObject({ status: 'applied', resultCode: 'applied' });
+    expect(internal.room.developerCommands[first.commandId]).toMatchObject({
+      status: 'applied',
+      resultCode: 'applied',
+    });
+    expect(internal.room.pendingPlaybackTransition).toBeNull();
+    expect(internal.room.playback).toMatchObject({ state: 'idle', queueItemId: null });
+  });
 
   it('rendezvous-loads once, coalesces duplicate ended observations, and commits at the deadline', async () => {
     const context = await activatedRoom();
@@ -9121,8 +9516,8 @@ describe('PRO room private Developer API projections', () => {
       revision: 2,
       repeatMode: 1,
       shuffleEnabled: true,
-      shuffleOrder: [existingId, reserved.queueItemId],
     });
+    expect([...mode.shuffleOrder].sort()).toEqual([existingId, reserved.queueItemId].sort());
     const restarted = new MusixquareProRoom(state, worker.env);
     const reloaded = await responseJson(
       await restarted.fetch(request('/queue-mode', {}, ownerCookie)),
@@ -26964,6 +27359,726 @@ describe('persistent PRO room repeat and shuffle mode', () => {
     },
   ];
 
+  type RoomContext = Awaited<ReturnType<typeof activatedRoom>>;
+  const videoItems = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      queueItemId: `44444444-4444-4444-8444-${String(index).padStart(12, '0')}`,
+      name: `Video ${index}`,
+      source: { kind: 'youtube', videoId: `VIDEO_${String(index).padStart(5, '0')}` },
+    }));
+  const roomOf = (context: RoomContext) =>
+    (context.worker as unknown as { room: Record<string, any> }).room;
+
+  /** Send a playback command without waiting for the prepared transition. */
+  async function command(context: RoomContext, body: Record<string, unknown>, key: string) {
+    const response = await context.worker.fetch(
+      jsonRequest(
+        '/playback/commands',
+        'POST',
+        { baseRevision: roomOf(context).playback.revision, ...body },
+        context.ownerCookie,
+        key,
+      ),
+    );
+    expect(response.ok).toBe(true);
+    return roomOf(context).pendingPlaybackTransition;
+  }
+
+  /** The command as it is pressed on the start that is being prepared. */
+  const onPrepared = (context: RoomContext, body: Record<string, unknown>) => ({
+    ...body,
+    pendingTransitionId: roomOf(context).pendingPlaybackTransition.transitionId,
+  });
+
+  async function commitPrepared(context: RoomContext) {
+    const pending = roomOf(context).pendingPlaybackTransition;
+    const ready = await context.worker.fetch(
+      jsonRequest(
+        `/playback/transitions/${pending.transitionId}/ready`,
+        'POST',
+        { basePlaybackRevision: pending.basePlaybackRevision, status: 'ready' },
+        context.ownerCookie,
+      ),
+    );
+    expect(ready.status).toBe(200);
+    expect(roomOf(context).pendingPlaybackTransition).toBeNull();
+  }
+
+  /** Run a playback command to its commit and return the row it left current. */
+  async function play(context: RoomContext, body: Record<string, unknown>, key: string) {
+    if (await command(context, body, key)) await commitPrepared(context);
+    return roomOf(context).currentQueueItemId as string | null;
+  }
+
+  async function playToEnd(context: RoomContext, key: string) {
+    const heard: string[] = [];
+    let current = roomOf(context).currentQueueItemId as string | null;
+    while (current && heard.length < 20) {
+      heard.push(current);
+      current = await play(context, { type: 'next' }, `${key}-${heard.length}`);
+    }
+    return heard;
+  }
+
+  function enableShuffle(context: RoomContext, key: string) {
+    return updateInternalDeveloperQueueMode(context.worker, DEVELOPER_KEY_ID, key, {
+      baseRevision: roomOf(context).queueMode.revision,
+      repeatMode: 'off',
+      shuffleEnabled: true,
+    });
+  }
+
+  it('plays every track once from the current one, and again from Play after the end', async () => {
+    const context = await activatedRoom();
+    const videos = videoItems(6);
+    const ids = videos.map((item) => item.queueItemId);
+    expect((await replacePlaylist(context, videos, 'shuffle-full-pass')).status).toBe(200);
+    await play(context, { type: 'select', queueItemId: ids[2] }, 'shuffle-full-pass-select');
+    expect((await enableShuffle(context, 'shuffle-full-pass-mode')).status).toBe(200);
+
+    const heard = await playToEnd(context, 'shuffle-full-pass-first');
+    expect(heard[0]).toBe(ids[2]);
+    expect([...heard].sort()).toEqual(ids);
+
+    await play(context, { type: 'play' }, 'shuffle-full-pass-replay');
+    const again = await playToEnd(context, 'shuffle-full-pass-second');
+    expect([...again].sort()).toEqual(ids);
+  });
+
+  it('plays every track once when each Next is pressed on the start being prepared', async () => {
+    const context = await activatedRoom();
+    const videos = videoItems(6);
+    const ids = videos.map((item) => item.queueItemId);
+    expect((await replacePlaylist(context, videos, 'shuffle-ahead')).status).toBe(200);
+    await play(context, { type: 'select', queueItemId: ids[2] }, 'shuffle-ahead-select-1');
+    expect((await enableShuffle(context, 'shuffle-ahead-mode-01')).status).toBe(200);
+
+    const seen = [ids[2]];
+    let pending = await command(context, { type: 'next' }, 'shuffle-ahead-next-00');
+    while (pending && seen.length < 20) {
+      seen.push(pending.target.queueItemId);
+      pending = await command(
+        context,
+        onPrepared(context, { type: 'next' }),
+        `shuffle-ahead-next-${seen.length}-step`,
+      );
+    }
+    expect([...seen].sort()).toEqual(ids);
+    expect(roomOf(context).playback).toMatchObject({ state: 'idle', queueItemId: null });
+
+    // Play starts at the front of the same order, and Next goes on from there.
+    const front = await command(context, { type: 'play' }, 'shuffle-ahead-replay-1');
+    expect(front.target.queueItemId).toBe(seen[0]);
+    const second = await command(
+      context,
+      onPrepared(context, { type: 'next' }),
+      'shuffle-ahead-replay-2',
+    );
+    expect(second.target.queueItemId).toBe(seen[1]);
+  });
+
+  it('starts an order turned on by a participant at the current and the prepared row', async () => {
+    const context = await activatedRoom();
+    const videos = videoItems(5);
+    const ids = videos.map((item) => item.queueItemId);
+    expect((await replacePlaylist(context, videos, 'shuffle-race')).status).toBe(200);
+    await play(context, { type: 'select', queueItemId: ids[1] }, 'shuffle-race-select-01');
+    await command(context, { type: 'next' }, 'shuffle-race-next-0001');
+
+    const update = await context.worker.fetch(
+      jsonRequest(
+        '/queue-mode',
+        'PUT',
+        {
+          coordinatorEpoch: roomOf(context).presence.coordinatorEpoch,
+          baseRevision: 0,
+          playlistRevision: roomOf(context).playlistRevision,
+          repeatMode: 0,
+          shuffleEnabled: true,
+          shuffleOrder: [ids[4], ids[2], ids[0], ids[1], ids[3]],
+        },
+        context.ownerCookie,
+      ),
+    );
+    expect(update.status).toBe(200);
+    await expect(update.json()).resolves.toMatchObject({
+      shuffleOrder: [ids[1], ids[2], ids[4], ids[0], ids[3]],
+    });
+  });
+
+  it('adds rows at random behind the current and the prepared row', async () => {
+    const context = await activatedRoom();
+    const videos = videoItems(4);
+    const ids = videos.map((item) => item.queueItemId);
+    expect((await replacePlaylist(context, videos, 'shuffle-add')).status).toBe(200);
+    await play(context, { type: 'select', queueItemId: ids[0] }, 'shuffle-add-select-001');
+    expect((await enableShuffle(context, 'shuffle-add-mode-0001')).status).toBe(200);
+    await play(context, { type: 'next' }, 'shuffle-add-next-0001');
+    const prepared = await command(context, { type: 'next' }, 'shuffle-add-next-0002');
+    const before = [...roomOf(context).queueMode.shuffleOrder];
+    expect(prepared.target.queueItemId).toBe(before[2]);
+
+    const added = Array.from({ length: 12 }, (_, index) => ({
+      videoId: `ADDED_${String(index).padStart(5, '0')}`,
+      name: `Added ${index}`,
+    }));
+    expect(
+      (
+        await mutateInternalDeveloperQueue(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          'shuffle-add-batch-0001',
+          { type: 'add_youtube_batch', items: added },
+        )
+      ).status,
+    ).toBe(201);
+
+    const after: string[] = roomOf(context).queueMode.shuffleOrder;
+    const addedIds: string[] = roomOf(context)
+      .playlist.slice(4)
+      .map((item: { queueItemId: string }) => item.queueItemId);
+    expect(addedIds).toHaveLength(12);
+    expect(after.slice(0, 3)).toEqual(before.slice(0, 3));
+    expect(after.filter((queueItemId) => ids.includes(queueItemId))).toEqual(before);
+    expect(after.filter((queueItemId) => addedIds.includes(queueItemId))).not.toEqual(addedIds);
+  });
+
+  describe('inside a YouTube playlist row', () => {
+    const videoIds = Array.from({ length: 8 }, (_, index) => `INNER_0000${index}`);
+    const rows = [
+      {
+        queueItemId: firstQueueItemId,
+        name: 'Playlist',
+        source: {
+          kind: 'youtube',
+          videoId: videoIds[1],
+          playlistId: 'PL_SHUFFLED_ROW',
+          videoIds,
+        },
+      },
+      {
+        queueItemId: secondQueueItemId,
+        name: 'Outer video',
+        source: { kind: 'youtube', videoId: '9bZkp7q19f0' },
+      },
+    ];
+    const everyVideo = videoIds.map((_, index) => index);
+    const videoOf = (context: RoomContext) => roomOf(context).playback.youtubeSubIndex as number;
+    const selectVideo = (index: number) => ({
+      type: 'select',
+      queueItemId: firstQueueItemId,
+      state: 'playing',
+      positionSeconds: 0,
+      youtubeVideoId: videoIds[index],
+      youtubeSubIndex: index,
+    });
+
+    async function openRow(key: string, playlist: unknown[] = rows) {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, playlist, `${key}-rows`)).status).toBe(200);
+      await play(context, selectVideo(3), `${key}-select-0001`);
+      return context;
+    }
+
+    async function walkRow(context: RoomContext, key: string, limit = 20) {
+      const heard: number[] = [];
+      while (roomOf(context).currentQueueItemId === firstQueueItemId && heard.length < limit) {
+        heard.push(videoOf(context));
+        await play(context, { type: 'next' }, `${key}-next-${heard.length}-step`);
+      }
+      return heard;
+    }
+
+    /**
+     * An order that ends with the linked video and then the one that the tests
+     * start with, so that each pass through the row has another end.
+     */
+    const seed = Array.from({ length: 1_000 }, (_, value) => value).find((value) => {
+      const order = playlistVideoOrder(value, firstQueueItemId, videoIds.length, videoIds.length);
+      return order.at(-2) === 1 && order.at(-1) === 3;
+    });
+
+    /** Play three videos of the shuffled row and return them. */
+    async function openShuffledRow(key: string, playlist: unknown[] = rows) {
+      const context = await openRow(key, playlist);
+      expect((await enableShuffle(context, `${key}-mode-0001`)).status).toBe(200);
+      expect(seed).toBeDefined();
+      roomOf(context).playlistVideoShuffle.seed = seed;
+      const heard = [videoOf(context)];
+      for (const step of ['first', 'second']) {
+        await play(context, { type: 'next' }, `${key}-next-${step}`);
+        heard.push(videoOf(context));
+      }
+      return { context, heard };
+    }
+
+    const pressNext = {
+      'a person': (context: RoomContext, key: string) =>
+        command(context, onPrepared(context, { type: 'next' }), key),
+      'the Developer API': async (context: RoomContext, key: string) => {
+        const response = await createInternalDeveloperCommand(
+          context.worker,
+          DEVELOPER_KEY_ID,
+          key,
+          { type: 'next' },
+        );
+        await expect(response.json()).resolves.toMatchObject({ status: 'pending' });
+        return roomOf(context).pendingPlaybackTransition;
+      },
+    };
+    type Presser = keyof typeof pressNext;
+    const pressers = Object.keys(pressNext) as Presser[];
+
+    /** Press Next on each start being prepared, so that none of its videos plays. */
+    async function walkAhead(
+      context: RoomContext,
+      key: string,
+      presser: Presser = 'a person',
+      limit = 20,
+    ) {
+      const seen: number[] = [];
+      let { target } = roomOf(context).pendingPlaybackTransition;
+      while (target.queueItemId === firstQueueItemId && seen.length < limit) {
+        seen.push(target.youtubeSubIndex);
+        ({ target } = await pressNext[presser](context, `${key}-ahead-${seen.length}-step`));
+      }
+      return seen;
+    }
+
+    const reportOf = (context: RoomContext, body: Record<string, unknown>) => {
+      const { queueItemId, youtubeVideoId, youtubeSubIndex } = roomOf(context).playback;
+      return { ...body, queueItemId, mediaKind: 'youtube', youtubeVideoId, youtubeSubIndex };
+    };
+    const ended = { type: 'ended', observedPositionSeconds: 0.1, durationSeconds: 0.1 };
+    const unavailable = { type: 'unavailable', observedPositionSeconds: 0, durationSeconds: null };
+
+    it('plays every video once from the current one, then the next row', async () => {
+      const context = await openRow('inner-pass');
+      expect((await enableShuffle(context, 'inner-pass-mode-0001')).status).toBe(200);
+
+      const heard = await walkRow(context, 'inner-pass');
+      expect(heard[0]).toBe(3);
+      expect([...heard].sort()).toEqual(everyVideo);
+      expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+    });
+
+    it('starts at the current video when shuffle lands on a prepared Next', async () => {
+      const context = await openRow('inner-race');
+      await command(context, { type: 'next' }, 'inner-race-next-0001');
+      expect((await enableShuffle(context, 'inner-race-mode-0001')).status).toBe(200);
+      const { transitionId, basePlaybackRevision } = roomOf(context).pendingPlaybackTransition;
+      await context.worker.fetch(
+        jsonRequest(
+          `/playback/transitions/${transitionId}/ready`,
+          'POST',
+          { basePlaybackRevision, status: 'ready' },
+          context.ownerCookie,
+        ),
+      );
+
+      const heard = await walkRow(context, 'inner-race');
+      expect(heard[0]).toBe(4);
+      expect([...heard].sort()).toEqual(everyVideo);
+    });
+
+    it('keeps the order through a cancelled step, Previous, a pause and a restart', async () => {
+      const context = await openRow('inner-keep');
+      expect((await enableShuffle(context, 'inner-keep-mode-0001')).status).toBe(200);
+      const prepared = await command(context, { type: 'next' }, 'inner-keep-next-0001');
+      const second = prepared.target.youtubeSubIndex;
+      const again = await command(context, { type: 'next' }, 'inner-keep-next-0002');
+      expect(again.transitionId).toBe(prepared.transitionId);
+      await command(context, { type: 'pause' }, 'inner-keep-pause-001');
+      expect(videoOf(context)).toBe(3);
+
+      await play(context, { type: 'next' }, 'inner-keep-next-0003');
+      expect(videoOf(context)).toBe(second);
+      await play(context, { type: 'next' }, 'inner-keep-next-0004');
+      const third = videoOf(context);
+      await play(context, { type: 'previous' }, 'inner-keep-prev-0001');
+      expect(videoOf(context)).toBe(second);
+      await play(context, { type: 'previous' }, 'inner-keep-prev-0002');
+      expect(videoOf(context)).toBe(3);
+
+      const stored = roomOf(context).playlistVideoShuffle;
+      const restarted = new MusixquareProRoom(
+        context.state as never,
+        environment(context.bucket) as never,
+      );
+      expect((await restarted.fetch(request('/snapshot', {}, context.ownerCookie))).status).toBe(
+        200,
+      );
+      expect((restarted as unknown as { room: Record<string, any> }).room).toMatchObject({
+        playlistVideoShuffle: stored,
+        queueMode: { shuffleEnabled: true },
+      });
+      const heard = await walkRow({ ...context, worker: restarted } as RoomContext, 'inner-keep-2');
+      expect(heard.slice(0, 3)).toEqual([3, second, third]);
+      expect([...heard].sort()).toEqual(everyVideo);
+    });
+
+    it('starts a new pass at a video that is chosen by hand', async () => {
+      const context = await openRow('inner-select');
+      expect((await enableShuffle(context, 'inner-select-mode-01')).status).toBe(200);
+      await play(context, { type: 'next' }, 'inner-select-next-01');
+      await play(context, { type: 'next' }, 'inner-select-next-02');
+      const chosen = everyVideo.find((index) => index !== videoOf(context))!;
+      await play(context, selectVideo(chosen), 'inner-select-choose-1');
+
+      const heard = await walkRow(context, 'inner-select');
+      expect(heard[0]).toBe(chosen);
+      expect([...heard].sort()).toEqual(everyVideo);
+    });
+
+    it.each([
+      ['every video is a live', everyVideo, 'prepared'],
+      ['one video is a live', [5], 'prepared'],
+      ['every video is a live that is moved after it began', everyVideo, 'committed'],
+    ])('plays every video once when %s', async (_name, lives, moved) => {
+      const context = await openRow('inner-live');
+      expect((await enableShuffle(context, 'inner-live-mode-0001')).status).toBe(200);
+      // The App answers the start of a live with the same video at its live edge.
+      const moveToLiveEdge = (start: Record<string, any>, key: string) =>
+        command(context, { ...selectVideo(start.youtubeSubIndex), positionSeconds: 5_000 }, key);
+
+      const heard: number[] = [];
+      while (roomOf(context).currentQueueItemId === firstQueueItemId && heard.length < 20) {
+        heard.push(videoOf(context));
+        const key = `inner-live-${heard.length}-step`;
+        const { target } = await command(context, { type: 'next' }, `${key}-next`);
+        const live =
+          target.queueItemId === firstQueueItemId && lives.includes(target.youtubeSubIndex);
+        if (live && moved === 'prepared') await moveToLiveEdge(target, `${key}-live`);
+        await commitPrepared(context);
+        if (live && moved === 'committed') {
+          await moveToLiveEdge(roomOf(context).playback, `${key}-live`);
+          await commitPrepared(context);
+        }
+        if (live) expect(roomOf(context).playback.positionSeconds).toBe(5_000);
+      }
+      expect(heard[0]).toBe(3);
+      expect([...heard].sort()).toEqual(everyVideo);
+      expect(roomOf(context).currentQueueItemId).toBe(secondQueueItemId);
+    });
+
+    it.each([
+      ['the live has begun', false],
+      ['the live is still being prepared', true],
+    ])('keeps a Next that crosses the answer of the App when %s', async (_name, preparing) => {
+      const { context, heard } = await openShuffledRow('crossed-live');
+      if (preparing) await command(context, { type: 'next' }, 'crossed-live-start-0001');
+      const live = (roomOf(context).pendingPlaybackTransition?.target ?? roomOf(context).playback)
+        .youtubeSubIndex as number;
+      const next = preparing ? onPrepared(context, { type: 'next' }) : { type: 'next' };
+      await command(context, next, 'crossed-live-next-0001');
+      const chosen = structuredClone(roomOf(context).pendingPlaybackTransition);
+      const pass = structuredClone(roomOf(context).playlistVideoShuffle);
+
+      const answer = await context.worker.fetch(
+        jsonRequest(
+          '/playback/commands',
+          'POST',
+          {
+            baseRevision: roomOf(context).playback.revision,
+            ...selectVideo(live),
+            positionSeconds: 5_000,
+          },
+          context.ownerCookie,
+          'crossed-live-answer-0001',
+        ),
+      );
+      expect(answer.status).toBe(409);
+      await expect(answer.json()).resolves.toMatchObject({ error: 'PLAYBACK_OBSERVATION_STALE' });
+      expect(roomOf(context).pendingPlaybackTransition).toEqual(chosen);
+      expect(roomOf(context).playlistVideoShuffle).toEqual(pass);
+
+      await commitPrepared(context);
+      const passed = preparing ? [...heard, live] : heard;
+      const rest = await walkRow(context, 'crossed-live-rest');
+      expect([...passed, ...rest].sort()).toEqual(everyVideo);
+    });
+
+    it('repeats one order in every repeat-all round and drops it when shuffle is off', async () => {
+      const context = await openRow('inner-rounds', [rows[0]]);
+      const mode = (key: string, repeatMode: string, shuffleEnabled: boolean) =>
+        updateInternalDeveloperQueueMode(context.worker, DEVELOPER_KEY_ID, key, {
+          baseRevision: roomOf(context).queueMode.revision,
+          repeatMode,
+          shuffleEnabled,
+        });
+      expect((await mode('inner-rounds-mode-01', 'all', true)).status).toBe(200);
+      const heard = await walkRow(context, 'inner-rounds', 24);
+      const [first, second, third] = [heard.slice(0, 8), heard.slice(8, 16), heard.slice(16)];
+      expect([...first].sort()).toEqual(everyVideo);
+      expect(second[0]).toBe(1);
+      expect([...second].sort()).toEqual(everyVideo);
+      expect(third).toEqual(second);
+      expect(second.slice(1).filter((index) => index !== 3)).toEqual(
+        first.slice(1).filter((index) => index !== 1),
+      );
+
+      expect((await mode('inner-rounds-mode-02', 'all', false)).status).toBe(200);
+      expect(roomOf(context)).not.toHaveProperty('playlistVideoShuffle');
+      const current = videoOf(context);
+      await play(context, { type: 'next' }, 'inner-rounds-next-99');
+      expect(videoOf(context)).toBe(current === 7 ? 1 : current + 1);
+    });
+
+    it('gives a room stored without the order one on first use and ignores a broken one', async () => {
+      const context = await openRow('inner-legacy');
+      expect((await enableShuffle(context, 'inner-legacy-mode-01')).status).toBe(200);
+      const internal = context.worker as unknown as {
+        room: Record<string, any>;
+        normalizeLoadedQueueMode(): void;
+      };
+      internal.room.playlistVideoShuffle = { seed: -1 };
+      internal.normalizeLoadedQueueMode();
+      expect(internal.room).not.toHaveProperty('playlistVideoShuffle');
+
+      const heard = await walkRow(context, 'inner-legacy');
+      expect(heard[0]).toBe(3);
+      expect([...heard].sort()).toEqual(everyVideo);
+    });
+
+    it.each(pressers)(
+      'goes on from the video being prepared when %s presses Next',
+      async (presser) => {
+        const { context, heard } = await openShuffledRow('inner-ahead');
+        await command(context, { type: 'next' }, 'inner-ahead-next-0001');
+        const seen = await walkAhead(context, 'inner-ahead-first', presser);
+        expect([...heard, ...seen].sort()).toEqual(everyVideo);
+        expect(roomOf(context).pendingPlaybackTransition.target.queueItemId).toBe(
+          secondQueueItemId,
+        );
+
+        // Previous enters the playlist again at its linked video, in a new pass.
+        await command(context, onPrepared(context, { type: 'previous' }), 'inner-ahead-previous-1');
+        const again = await walkAhead(context, 'inner-ahead-second', presser);
+        expect(again[0]).toBe(1);
+        expect([...again].sort()).toEqual(everyVideo);
+        expect(videoOf(context)).toBe(heard.at(-1));
+      },
+    );
+
+    it('commits a start that was stepped to and plays only what is left of its pass', async () => {
+      const { context, heard } = await openShuffledRow('inner-carry');
+      await command(context, { type: 'next' }, 'inner-carry-next-0001');
+      const [passedOver] = await walkAhead(context, 'inner-carry', 'a person', 1);
+      const back = await command(
+        context,
+        onPrepared(context, { type: 'previous' }),
+        'inner-carry-previous-1',
+      );
+      expect(back.target.youtubeSubIndex).toBe(passedOver);
+      await command(context, onPrepared(context, { type: 'next' }), 'inner-carry-next-0002');
+      await commitPrepared(context);
+
+      const rest = await walkRow(context, 'inner-carry');
+      expect([...heard, passedOver, ...rest].sort()).toEqual(everyVideo);
+    });
+
+    it.each([
+      ['played before it is ready', { state: 'paused' }, []],
+      ['moved before it is ready', {}, [{ type: 'seek', positionSeconds: 30 }]],
+      ['moved while it waits paused', { state: 'paused' }, [{ type: 'seek', positionSeconds: 30 }]],
+    ])('keeps the new pass of a chosen video that is %s', async (_name, choice, presses) => {
+      const { context, heard } = await openShuffledRow('inner-chosen');
+      const chosen = heard[1];
+      await command(context, { ...selectVideo(chosen!), ...choice }, 'inner-chosen-select-1');
+      for (const press of presses) {
+        await command(context, onPrepared(context, press), 'inner-chosen-press-01');
+      }
+      await play(context, { type: 'play' }, 'inner-chosen-play-0001');
+
+      const pass = await walkRow(context, 'inner-chosen');
+      expect(pass[0]).toBe(chosen);
+      expect([...pass].sort()).toEqual(everyVideo);
+    });
+
+    it.each([{ type: 'seek', positionSeconds: 30 }, { type: 'pause' }, { type: 'stop' }])(
+      'keeps the new pass of the current video chosen again through a $type',
+      async (press) => {
+        const { context, heard } = await openShuffledRow('inner-again');
+        const current = heard.at(-1)!;
+        await command(context, selectVideo(current), 'inner-again-select-01');
+        await command(context, press, 'inner-again-press-001');
+        await play(context, { type: 'play' }, 'inner-again-play-0001');
+
+        const pass = await walkRow(context, 'inner-again');
+        expect(pass[0]).toBe(current);
+        expect([...pass].sort()).toEqual(everyVideo);
+      },
+    );
+
+    it.each([{ type: 'seek', positionSeconds: 30 }, { type: 'pause' }, { type: 'stop' }])(
+      'goes on in the old pass when a $type of the current video cancels a choice',
+      async (press) => {
+        const { context, heard } = await openShuffledRow('inner-cancel');
+        await command(context, selectVideo(heard[1]!), 'inner-cancel-select-1');
+        await command(context, press, 'inner-cancel-press-01');
+        await play(context, { type: 'play' }, 'inner-cancel-play-001');
+
+        const rest = await walkRow(context, 'inner-cancel');
+        expect([...heard.slice(0, -1), ...rest].sort()).toEqual(everyVideo);
+      },
+    );
+
+    it.each([
+      ['a Next that does not name it', { type: 'next' }],
+      ['an automatic Next', { type: 'next', automatic: true }],
+      ['the end of the current video', ended],
+      ['a failure of the current video', unavailable],
+    ])('leaves the pass of a chosen start alone when %s joins it', async (_name, body) => {
+      const { context } = await openShuffledRow('inner-join');
+      const report = body.type === 'next' ? body : reportOf(context, body);
+      const next = await command(context, { type: 'next' }, 'inner-join-next-00001');
+      const following = next.target.youtubeSubIndex;
+      // The choice starts a new pass and keeps the start that is already prepared.
+      const chosen = await command(context, selectVideo(following), 'inner-join-select-001');
+      expect(chosen.transitionId).toBe(next.transitionId);
+      const joined = await command(context, report, 'inner-join-report-001');
+      expect(joined.transitionId).toBe(next.transitionId);
+
+      // Moved back to its beginning, the start is one that a report cannot share.
+      await command(
+        context,
+        onPrepared(context, { type: 'seek', positionSeconds: 0 }),
+        'inner-join-seek-00001',
+      );
+      await command(context, report, 'inner-join-report-002');
+      await commitPrepared(context);
+
+      const pass = await walkRow(context, 'inner-join');
+      expect(pass[0]).toBe(following);
+      expect([...pass].sort()).toEqual(everyVideo);
+    });
+
+    it('skips a video that fails while it is started again within its new pass', async () => {
+      const { context, heard } = await openShuffledRow('inner-fail');
+      const current = heard.at(-1)!;
+      await command(context, selectVideo(current), 'inner-fail-select-001');
+      await play(context, reportOf(context, unavailable), 'inner-fail-report-001');
+
+      const rest = await walkRow(context, 'inner-fail');
+      expect([current, ...rest].sort()).toEqual(everyVideo);
+    });
+
+    it.each(['current', 'next', 'chosen'])(
+      'stays in the pass of the %s video when it is moved past its end',
+      async (which) => {
+        const { context, heard } = await openShuffledRow('inner-past');
+        if (which === 'next') {
+          await command(context, { type: 'next' }, 'inner-past-next-00001');
+        } else if (which === 'chosen') {
+          await command(context, selectVideo(heard[1]!), 'inner-past-select-001');
+        }
+        const moved = roomOf(context).pendingPlaybackTransition?.target ?? roomOf(context).playback;
+        context.worker.storePlaybackDurationEvidence(
+          context.worker.playbackDurationIdentity(moved)!,
+          600,
+          'server',
+        );
+        const seek = { type: 'seek', positionSeconds: 700 };
+        // Repeat-one starts the same video again.
+        roomOf(context).queueMode.repeatMode = 2;
+        const repeated = await command(
+          context,
+          which === 'current' ? seek : onPrepared(context, seek),
+          'inner-past-seek-00001',
+        );
+        expect(repeated.target).toMatchObject({
+          youtubeSubIndex: moved.youtubeSubIndex,
+          positionSeconds: 0,
+        });
+        roomOf(context).queueMode.repeatMode = 0;
+        await play(context, onPrepared(context, seek), 'inner-past-seek-00002');
+
+        const before = { current: heard.slice(0, -1), next: heard, chosen: [] }[which]!;
+        const rest = await walkRow(context, 'inner-past');
+        expect([...before, moved.youtubeSubIndex, ...rest].sort()).toEqual(everyVideo);
+      },
+    );
+
+    it.each(pressers)(
+      'goes on into the next round when %s presses Next on its last video',
+      async (presser) => {
+        // The linked video ends this round and starts the next one.
+        const { context, heard } = await openShuffledRow('inner-wrap', [rows[0]]);
+        roomOf(context).queueMode.repeatMode = 1;
+        await command(context, { type: 'next' }, 'inner-wrap-next-00001');
+
+        const seen = await walkAhead(context, 'inner-wrap', presser, 13);
+        expect([...heard, ...seen.slice(0, 5)].sort()).toEqual(everyVideo);
+        expect(seen.slice(4, 6)).toEqual([1, 1]);
+        expect([...seen.slice(5)].sort()).toEqual(everyVideo);
+      },
+    );
+
+    it('walks a start that was prepared before shuffle was turned on', async () => {
+      const context = await openRow('inner-before');
+      await command(context, { type: 'next' }, 'inner-before-next-0001');
+      expect((await enableShuffle(context, 'inner-before-mode-001')).status).toBe(200);
+
+      const seen = await walkAhead(context, 'inner-before');
+      expect(seen[0]).toBe(4);
+      expect([...seen].sort()).toEqual(everyVideo);
+    });
+
+    it('walks a start that was stored without the order of its videos', async () => {
+      const { context } = await openShuffledRow('inner-stored');
+      await command(context, selectVideo(5), 'inner-stored-select-1');
+      const stored = structuredClone(context.state.storage.data.get('pro-room:v2:core')) as {
+        core: Record<string, unknown>;
+      };
+      delete stored.core.playlistVideoShuffle;
+      context.state.storage.data.set('pro-room:v2:core', stored);
+      const worker = new MusixquareProRoom(
+        context.state as never,
+        environment(context.bucket) as never,
+      );
+      expect((await worker.fetch(request('/snapshot', {}, context.ownerCookie))).status).toBe(200);
+      const restarted = { ...context, worker } as RoomContext;
+      expect(roomOf(restarted)).not.toHaveProperty('playlistVideoShuffle');
+
+      const seen = await walkAhead(restarted, 'inner-stored');
+      expect(seen[0]).toBe(5);
+      expect([...seen].sort()).toEqual(everyVideo);
+    });
+
+    it('goes on in its pass after the room slept', async () => {
+      const { context, heard } = await openShuffledRow('inner-sleep');
+      const presence = (path: string, method: string) =>
+        context.worker.fetch(request(path, { method }, context.ownerCookie));
+      expect((await presence('/presence/current', 'DELETE')).status).toBe(200);
+      const entered = await presence('/presence/enter', 'POST');
+      expect(entered.status).toBe(200);
+      bindCookiePresence(context.ownerCookie, await responseJson(entered));
+      expect(roomOf(context).pendingPlaybackTransition).toMatchObject({ resumeFromSleep: true });
+
+      const seen = await walkAhead(context, 'inner-sleep');
+      expect(seen[0]).toBe(heard.at(-1));
+      expect([...heard.slice(0, -1), ...seen].sort()).toEqual(everyVideo);
+    });
+  });
+
+  it('shuffles a playlist that becomes active', async () => {
+    const context = await activatedRoom();
+    const videos = videoItems(12);
+    const ids = videos.map((item) => item.queueItemId);
+    expect((await replacePlaylist(context, videos, 'shuffle-switch')).status).toBe(200);
+    expect((await enableShuffle(context, 'shuffle-switch-mode-01')).status).toBe(200);
+    const worker = context.worker as unknown as {
+      applyPlaylistSwitch(slot: number, nowMs: number): unknown;
+    };
+    worker.applyPlaylistSwitch(1, Date.now());
+    expect(roomOf(context).queueMode.shuffleOrder).toEqual([]);
+    worker.applyPlaylistSwitch(0, Date.now());
+
+    const order: string[] = roomOf(context).queueMode.shuffleOrder;
+    expect([...order].sort()).toEqual(ids);
+    expect(order).not.toEqual(ids);
+  });
+
   it('persists the exact shuffle traversal outside strict snapshot v1', async () => {
     const context = await activatedRoom();
     expect((await replacePlaylist(context, items, 'queue-mode-seed')).status).toBe(200);
@@ -27084,7 +28199,7 @@ describe('persistent PRO room repeat and shuffle mode', () => {
     expect(persisted.playlistOrder).toHaveLength(items.length);
   });
 
-  it('preserves surviving order and appends new rows when the playlist changes', async () => {
+  it('preserves surviving order and includes new rows when the playlist changes', async () => {
     const context = await activatedRoom();
     expect((await replacePlaylist(context, items, 'queue-mode-reconcile-seed')).status).toBe(200);
     const current = await responseJson(
@@ -27127,11 +28242,12 @@ describe('persistent PRO room repeat and shuffle mode', () => {
     const afterAddition = await responseJson(
       await context.worker.fetch(request('/queue-mode', {}, context.ownerCookie)),
     );
-    expect(afterAddition.shuffleOrder).toEqual([
-      thirdQueueItemId,
-      firstQueueItemId,
-      secondQueueItemId,
-    ]);
+    // Nothing is selected, so the new row can take any place in the next pass.
+    expect(afterAddition.shuffleOrder).toHaveLength(3);
+    expect(afterAddition.shuffleOrder).toContain(secondQueueItemId);
+    expect(
+      afterAddition.shuffleOrder.filter((queueItemId: string) => queueItemId !== secondQueueItemId),
+    ).toEqual([thirdQueueItemId, firstQueueItemId]);
     expect(afterAddition.revision).toBeGreaterThan(afterRemoval.revision);
   });
 
@@ -29013,6 +30129,43 @@ describe('PRO room multiple playlists', () => {
       second,
     ]);
     expect(internal.room.playlist.map((item: any) => item.queueItemId)).toEqual([clone]);
+  });
+
+  it('lists every track to the BOT within its response limit', async () => {
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as Internal;
+    await seedYouTube(context, 'playlist-slots-bot-long-01', ['One']);
+    const [seed] = internal.room.playlist;
+    const longList = (slot: number) =>
+      Array.from({ length: 1_000 }, (_, index) => ({
+        ...structuredClone(seed),
+        queueItemId: `${slot}0000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+        name: '가'.repeat(200),
+        title: '나'.repeat(200),
+        artist: '다'.repeat(200),
+      }));
+    internal.room.playlist = longList(1);
+    internal.room.playlistSlots = { activeSlot: 0, inactive: [[], longList(2), longList(3)] };
+    internal.room.currentQueueItemId = internal.room.playlist[499].queueItemId;
+
+    const response = await internalBotRequest(
+      context.worker,
+      'context',
+      { roomCode: ROOM_CODE, requestId: 'bot-playlist-long-01', prompt: 'delete the last track' },
+      context.ownerCookie,
+    );
+    const text = await response.text();
+    expect(new TextEncoder().encode(text).byteLength).toBeLessThan(1024 * 1024);
+    const { room } = JSON.parse(text);
+    expect(room.playlist).toHaveLength(1_000);
+    expect(room.playlist[99]).toMatchObject({ kind: 'youtube', name: '가'.repeat(160) });
+    expect(room.playlist[499]).toMatchObject({ name: '가'.repeat(160) });
+    expect(room.playlist[999]).toEqual({ queueItemId: internal.room.playlist[999].queueItemId });
+    expect(room.playlists.map((entry: any) => [entry.itemCount, entry.items.length])).toEqual([
+      [1_000, 1_000],
+      [1_000, 1_000],
+      [1_000, 1_000],
+    ]);
   });
 
   function botStep(context: RoomContext, cookie = context.ownerCookie) {

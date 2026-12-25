@@ -7,10 +7,12 @@ import {
 import {
   APP_PUBLIC_BOUNDARY_TIMEOUT_MS,
   REJECTED_TOSS_ORIGINS,
+  RELEASED_APP_TIMEOUT_MS,
   verifyAnonymousAccountSessionBoundary,
   verifyLocalizedSeoBoundary,
   verifyProductionCapabilityBoundary,
   verifyProductionOriginBoundary,
+  verifyReleasedAppBoundary,
   verifyUnknownHtmlRouteBoundary,
 } from '../../../scripts/live-app-public-boundary-smoke.mts';
 import ja from '../../i18n/ja.ts';
@@ -483,6 +485,79 @@ describe('live App public boundary transport', () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(await result).toBeInstanceOf(Error);
     expect(String(await result)).not.toMatch(/private/i);
+  });
+});
+
+describe('the release run right after its App deploy', () => {
+  const RELEASE_BUILD = 785;
+  const boundary = (strict: boolean) => ({
+    appBuildFloorClientRead: {
+      clientFloorRead: strict ? ('verified' as const) : ('absent-on-older-app' as const),
+      strict,
+      effectiveMinAppBuild: strict ? 785 : null,
+    },
+  });
+  const run = (
+    builds: Array<number | null>,
+    results: boolean[],
+    fallbackBuild: number | null = RELEASE_BUILD,
+  ) => {
+    let time = 0;
+    const read = vi.fn(async () => (builds.length > 0 ? builds.shift()! : fallbackBuild));
+    const probe = vi.fn(async () => boundary(results.shift() ?? false));
+    const outcome = verifyReleasedAppBoundary({
+      probe,
+      readLiveAppBuild: read,
+      releaseBuild: () => RELEASE_BUILD,
+      log: () => undefined,
+      now: () => time,
+      wait: async (milliseconds) => {
+        time += milliseconds;
+      },
+    });
+    return { read, probe, outcome, elapsed: () => time };
+  };
+
+  it('probes only after the previous build stopped answering', async () => {
+    const { read, probe, outcome } = run([784, 785, null, 785, 784, 785, 785, 785], [true]);
+    await expect(outcome).resolves.toEqual(boundary(true));
+    expect(read).toHaveBeenCalledTimes(8);
+    expect(probe).toHaveBeenCalledTimes(1);
+  });
+
+  it('probes again when the previous build answered during the probes', async () => {
+    const { read, probe, outcome } = run([], [false, true]);
+    await expect(outcome).resolves.toEqual(boundary(true));
+    expect(read).toHaveBeenCalledTimes(6);
+    expect(probe).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails within its budget while the previous build keeps answering', async () => {
+    const stale = run([], [], 784);
+    await expect(stale.outcome).rejects.toThrow("did not settle on this release's build 785");
+    expect(stale.probe).not.toHaveBeenCalled();
+    expect(stale.elapsed()).toBe(RELEASED_APP_TIMEOUT_MS);
+
+    const alternating = run([], []);
+    await expect(alternating.outcome).rejects.toThrow('did not settle');
+    expect(alternating.elapsed()).toBe(RELEASED_APP_TIMEOUT_MS);
+  });
+
+  it('does not repeat a boundary that this release breaks', async () => {
+    const probe = vi.fn(async () => {
+      throw new Error('Anonymous account session boundary is not no-store');
+    });
+    await expect(
+      verifyReleasedAppBoundary({
+        probe,
+        readLiveAppBuild: async () => RELEASE_BUILD,
+        releaseBuild: () => RELEASE_BUILD,
+        log: () => undefined,
+        now: () => 0,
+        wait: async () => undefined,
+      }),
+    ).rejects.toThrow('is not no-store');
+    expect(probe).toHaveBeenCalledTimes(1);
   });
 });
 

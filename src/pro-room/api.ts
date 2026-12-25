@@ -191,8 +191,22 @@ export interface ProRoomPlaybackCancelEvent {
 }
 
 export type ProRoomPlaybackCommand =
-  | { type: 'play' | 'pause' | 'stop' | 'next' | 'previous'; baseRevision: number }
-  | { type: 'seek'; baseRevision: number; positionSeconds: number }
+  | { type: 'play' | 'pause' | 'stop'; baseRevision: number }
+  | {
+      type: 'next' | 'previous';
+      baseRevision: number;
+      /** The pending transition this press steps on from; without one, the committed track. */
+      pendingTransitionId?: string;
+      /** A YouTube playlist crossing into its next video by itself, not a person's Next. */
+      automatic?: true;
+    }
+  | {
+      type: 'seek';
+      baseRevision: number;
+      positionSeconds: number;
+      /** The pending transition whose media the person moved, when it is not the committed one. */
+      pendingTransitionId?: string;
+    }
   | {
       type: 'select';
       baseRevision: number;
@@ -1262,14 +1276,17 @@ function validatePlaybackCommand(command: ProRoomPlaybackCommand): ProRoomPlayba
   if (!isSafeNonNegativeInteger(command.baseRevision)) {
     throw new ProRoomApiError('INVALID_PLAYBACK_REVISION');
   }
-  if (
-    command.type === 'play' ||
-    command.type === 'pause' ||
-    command.type === 'stop' ||
-    command.type === 'next' ||
-    command.type === 'previous'
-  ) {
+  if (command.type === 'play' || command.type === 'pause' || command.type === 'stop') {
     return { type: command.type, baseRevision: command.baseRevision };
+  }
+  if (command.type === 'next' || command.type === 'previous' || command.type === 'seek') {
+    if (
+      command.pendingTransitionId !== undefined &&
+      !PLAYBACK_TRANSITION_ID_RE.test(command.pendingTransitionId)
+    ) {
+      throw new ProRoomApiError('INVALID_PLAYBACK_COMMAND');
+    }
+    if (command.type !== 'seek') return { ...command };
   }
   if (command.type === 'seek') {
     if (

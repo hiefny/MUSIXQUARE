@@ -241,12 +241,13 @@ RO-58 owner-in-place
   (`retireAudioContextRecoveryAttempt`; a play-request attempt's retire still restores a context it
   left parked, a playback-scope attempt's leaves it as it is). Since 7C-4 `context.ts` keeps the
   singleton (`getAudioContext`, `getExistingAudioContext`), `getCurrentTime`, `ensureRunning`, the
-  health probe and the gesture restart; the owner exports six of the restart's entries for
+  health probe and the gesture restart; the owner exports seven of the restart's entries for
   `app.ts`, `output-health.ts` and `transport.ts`: three queries
   (`getPendingForegroundAudioContextClockHealthCheck`, `isPlayRequestRestartOwned`,
-  `whenPlayRequestAttemptReprepared`) and three steps that change its state
+  `whenPlayRequestAttemptReprepared`) and four steps that change its state
   (`claimPlayRequestAttemptForDialog`, `confirmPlayRequestAttemptHealth`,
-  `consumeForegroundAudioContextClockHealthCheck`); since 7C-5 the retire by token above, which
+  `consumeForegroundAudioContextClockHealthCheck`, and the return's
+  `releaseUnclaimedPlayRequestRestart`); since 7C-5 the retire by token above, which
   `app.ts` uses for a play-request attempt and `output-health.ts` for a playback-scope one; and it
   keeps its other steps module-private. Since Phase 7 7B-4 both park the context through one
   suspend ledger (`requestAudioContextSuspend`, in `context.ts` until 7C-4: one lease and one
@@ -257,7 +258,9 @@ RO-58 owner-in-place
   recovery resumes' promotion (either owner's since 7B-5). The loading indicator's reader in
   `src/ui/file-start-loading.ts` stays outside it.
   Each owner still decides what its attempt does when its suspend is lost (the play-request attempt
-  retires; the playback scope's also arms the next PLAY's clock check), and a parked state inside
+  retires; the playback scope's also arms the next PLAY's clock check, as every file attempt does
+  that a pause or a track change retires before its clock was proved,
+  `retireUnprovedPlaybackScopeAttempt`), and a parked state inside
   the fence that no attempt waits for goes to the binding, which takes a YouTube room's as the
   interruption it would be outside the fence; since 7C-4 it leaves a local file's, or one with
   nothing playing, to the ledger, which undoes it (the binding made that same call before). Since
@@ -267,10 +270,13 @@ RO-58 owner-in-place
   re-suspends its own; a dialog tap that meets that re-park keeps the attempt
   (`whenPlayRequestAttemptReprepared`), and the dialog shows the same request again.
   That re-park, and the holding below, serve only an attempt a recovery dialog has taken: `app.ts`
-  takes it when it shows the attempt's request (`claimPlayRequestAttemptForDialog`).
+  takes it when it shows the attempt's request (`claimPlayRequestAttemptForDialog`), and opens no
+  dialog for a request whose attempt ended while it waited behind another dialog.
   An attempt whose one notice never became a dialog (a hidden page, a replaced PLAY, a pending
   forced update) is neither parked again nor holding, and the next PLAY's clock check retires it,
-  as before 7B-2: on a clock that runs it consumes the incident, and on a clock still frozen it
+  as before 7B-2 (under a file that plays there is no next PLAY: the visible return's inspection
+  gives the parked attempt up first, `releaseUnclaimedPlayRequestRestart`, and then runs as with
+  no restart, so the output realigns or its dialog opens): on a clock that runs it consumes the incident, and on a clock still frozen it
   replaces the woken attempt with a new one for the same incident, which that PLAY announces
   (F-2501; the check answered with no preparation there before, so that PLAY and every PLAY
   after it stopped with no notice).
@@ -319,13 +325,40 @@ RO-58 owner-in-place
   no notice, as a check does that a hidden moment interrupts. An ending of the dialog on a
   visible page leaves the restart to the PLAY or the dialog that follows.
   The ordinary branch carries no playback-scope attempt
-  (Phase 7 7C-K8; it was Known gap C1-I6): it cancels a pending one that accepts the gesture
-  before the resume, a failed PLAY's retry so the exact failed PLAY owns the gesture, and since
+  (Phase 7 7C-K8; it was Known gap C1-I6): it cancels a pending one before the resume (one still
+  parking the context too, whose late suspend the ledger undoes), a failed PLAY's retry so the exact failed PLAY owns the gesture, and since
   App 9.0.42 (the owner's decision of 2026-11-10) a restore too, which takes the branch only
   while no file attempt is pending, so an attempt for other playback can neither park the
   context again under the dialog's clock check nor wait on, and the restore realigns. `app.ts` keeps the primer, the slot
   flag, the follow-up queue, the claim, the dialog itself, RO-51, the retry and its own
   `audio-recovery-gesture` rejoin.
+  The open dialog stays one dialog until its tap: a newer request for the same output takes its
+  place inside it (`serveWithOpenAudioRecoveryDialog` in `app.ts`), which a Standard guest needs
+  because each ping reply starts the file again and fails while the browser refuses the audio.
+  The tap serves the newest request that is still current, a failed start before a restore;
+  when none is, or the request is a guest's start of a file that already plays, it restores the
+  output and starts nothing by itself (`resolveAudioRecoveryTap`). The dialog is withdrawn when
+  its output is gone, paused or replaced, and when the sound is back: the owner's
+  `audio-context-recovered` rejoin, or a newer start that played (`ui:loop-start`), with its
+  request no longer current, the context running and no attempt of either scope left. A hidden
+  page alone never withdraws it. A tap whose resume is refused, or gives no answer within the
+  dialog's 5 s limit, answers `not-running` from the ordinary and the playback-scope branch, and
+  the dialog shows the same request again, once per tap; a playback-scope resume that lands
+  within that limit is verified by the owner with no new dialog. The play-request branch still
+  retires its attempt at the limit. The owner may ask once more after each visible return for an
+  interruption whose automatic resume stays refused (`blockedResumeReported`), and a clock-stall
+  attempt whose parking landed on a hidden page keeps its one notice for that return
+  (`emitPreparedRecovery`).
+  A system-audio share this device receives plays through the same context, so the playback scope
+  serves it as it serves a queue file, under the mode `system-audio` (its own share plays outside
+  this context and has no attempt): a resume while hidden, the report of a refused one at the
+  resume's deadline, the clock check, the recovery dialog and its tap, and the holding. It differs
+  in three ways. The return inspection in `output-health.ts` reads a file's source, so for a share
+  the binding looks itself on each visible return (`recoverReceivedShare` for a parked context,
+  `checkReceivedShareClock` for a running one, one no-resume probe). A reception that starts on a
+  parked context is an interruption, and its end retires the attempt. The recovered rejoin only
+  withdraws the dialog: live audio has no room position, so `src/player/local-output-rejoin.ts`
+  ignores that mode.
   Since Phase 7 7C-3 a local-file PLAY's foreground clock check is the owner's too:
   `src/player/transport.ts` asks `checkForegroundClockBeforeFileStart` with its currency (the
   recovery intent, the play invocation and the output; the incident's own is read first), which
@@ -334,6 +367,10 @@ RO-58 owner-in-place
   park the context for a frozen one and answers with that preparation, and keeps it on an
   inconclusive sample. Transport keeps the notice, its generation and retry, and the one intent
   read after the preparation.
+  The return's inspection (`output-health.ts`) samples the same incident and consumes it only on
+  a healthy clock, marked as proved, which also answers a PLAY still sampling it (a track or a
+  seek that starts right after the return); an inspection that proved nothing, because the track
+  changed or paused under it, leaves the incident to that PLAY or the next one.
   Since App 9.0.850 (owner decision 2026-12-01) that check has a rule for a hidden page, which
   its probe cannot sample: a server-committed PRO start goes on when the context runs and its
   clock kept up with the wall clock over a recent window (`admitHiddenFileStart`), within
@@ -559,7 +596,12 @@ RO-58 owner-in-place
   - The recovery dialog's tap through the owner (Phase 7 7C-2):
     `src/audio/__tests__/audio-output-recovery-dialog.test.ts` (each branch's native resume
     inside the call, where the dialog's currency is read, the waits, the retirement and re-arm,
-    the one commit, and the `/debug sync` counts of each tap).
+    the one commit, the answer for a tap whose resume is refused or never lands, and the
+    `/debug sync` counts of each tap).
+  - What a visible return owes a playing file whose dialog never opened or stayed unanswered:
+    `src/audio/__tests__/audio-output-recovery-return.test.ts`, which also has the rows of a
+    received system-audio share (hidden resume, refused resume, frozen clock, a start on a parked
+    context, the share's end, this device's own share).
   - A restore's tap while a YouTube attempt waits after the room switched to a file (Phase 7
     7C-K8): `src/audio/__tests__/audio-output-recovery-restore-tap.test.ts` (the tap retires no
     attempt, the owner's identity check retires it once the context runs, and the tap's
@@ -647,7 +689,9 @@ RO-58 owner-in-place
     `e2e/audio-lab/output-recovery.lab.ts`, with the counts around each tap in
     `e2e/audio-lab/output-recovery-counts.lab.ts` (never in CI), and by the CI specs
     `e2e/back-navigation.test.ts` ('a required audio recovery dialog survives Back'),
-    `e2e/background-resume.test.ts` and `e2e/demo-output-recovery.test.ts`.
+    `e2e/background-resume.test.ts` and `e2e/demo-output-recovery.test.ts` (one dialog through a
+    guest's ping replies, its withdrawal when a reply brings the sound back, a room change while
+    hidden, a refused tap, and a received system-audio share).
 - **Status:** `owner-in-place` since Phase 7 7C-7 (2026-11-10), which records the end state of
   the third train: `src/audio/context-recovery.ts` is the one owner of the recovery protocol and
   no independent second machine is left. A context has one suspend lease and one late fence
@@ -1007,6 +1051,11 @@ RO-58 owner-in-place
   superseded for another iframe before each poll but not before its first seek, and gives up
   at its prepare deadline. The same 6C-4 step removed the PRO arm's unused load warm: it arms
   only an iframe that already holds the occurrence's video, the only kind `iframe.ts` asks for.
+
+  The PRO arm's scheduler is `hiddenPageTimeouts` (`src/network/sync-worker.ts`, wired in
+  `iframe.ts`): the whole room waits for this device's READY, and a silent hidden page's own
+  timers wake once a second or less. The timers, fences and deadlines stay the arm's; on a hidden
+  page the sync worker only wakes the same step in time. Zero-start keeps the native timers.
 
   Since Phase 6 6D-4 (C2-13) the PRO arm's start kind is the PRO playback union itself:
   `YouTubeAuthorityTimingMode` (`authority-arm.ts`) is a type-only alias of
@@ -2054,6 +2103,12 @@ RO-58 owner-in-place
     `commitParticipantSnapshot` (from `handleCompactSnapshotMutation`), `handlePlaylistSwitch` and
     `handlePlaylistTransfer`.
 
+  The signaling side keeps one PREPARE in memory for the targets that had no open socket
+  (`proUnreachedPrepare` in `cloudflare/signaling-worker.ts`) and sends it once when such a
+  member's socket opens. The next PREPARE replaces it, a CANCEL or COMMIT clears it, and its own
+  deadline ends it: no timer, no storage and no retry, so the outbox stays the only one that
+  retries.
+
 - **Target single owner:** reached by C7-4 (the section above). The no-retry lane stays best
   effort: its senders use the same request builder, keep their current execution mode and get no
   outbox record. Making it durable is a behaviour change and needs an owner decision.
@@ -2863,8 +2918,10 @@ RO-58 owner-in-place
 - **Allowed requesters:** `call()` and incoming media offers (system audio); the restart path.
 - **Lifecycle operations:** set and roll back local and remote descriptions, restart offer and
   answer.
-- **Deadline owner:** the restart attempt's answer wait; media negotiation rolls back on a
-  crossing offer.
+- **Deadline owner:** the restart attempt's answer wait, inside which the guest repeats the same
+  unanswered offer every `ICE_RESTART_OFFER_REPEAT_MS` (3 s; it is no second attempt and moves no
+  deadline, and a host that already answered it sends the same answer again); media negotiation
+  rolls back on a crossing offer. A restart answer the host abandons is rolled back in the lane.
 - **Timing-constant home:** `cloudflare-signaling.ts`.
 - **Anchor tests:**
   - Supersession: `cloudflare-signaling.test.ts` "rolls back a crossing guest restart, rejects its
@@ -3064,7 +3121,10 @@ RO-58 owner-in-place
   `src/storage/recovery.ts`), the FILE_PREPARE and preload waits in `transfer-receive.ts`, the
   preload admission watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   waiter (`preload-blob-watchdog` in `src/player/playback.ts`) and the R2 wait
-  (`remote-share-wait-timeout` in `src/share/remote-share.ts`).
+  (`remote-share-wait-timeout` in `src/share/remote-share.ts`). The host repeats FILE_PREPARE
+  with `uploading` while its R2 upload moves forward, at most once a minute
+  (`REMOTE_WAIT_RENEW_MS`), and each of these repeats arms the R2 wait again, also after it ended.
+  The plain repeat right after a selection does not bring back a wait that failed.
 - **Target single owner:** unchanged; `file-request-authority.ts` stays the request-slot owner.
   The deadlines move into one typed table; no watchdog merge.
 - **Allowed requesters:** the five waits above, through the request slot.
@@ -5997,7 +6057,10 @@ get a record only if a change adds a second machine:
   `cloudflare-signaling.ts`), partitioned by admission. The provider owns the current
   guest admission's explicit `ROOM_EXPIRED` reason; the existing outer loop reads
   that eligibility and cancels its retry on the provider notification. This is
-  not another retry machine. RTC liveness remains with RO-15, and explicit new
+  not another retry machine. After its five attempts the same loop, in the same
+  timer slot, goes on with one quiet attempt every 30 to 60 s for a Standard host
+  and for a guest with an open host connection
+  ([contract](signaling-liveness.md#decision)). RTC liveness remains with RO-15, and explicit new
   admission uses the existing page-navigation owner (Phase 3 batch, 2026-10-24;
   [contract](signaling-liveness.md#explicit-standard-room-expiry)). A refusal below
   the App build floor (`app-update-required`, forced update, train 9.0.14) is a

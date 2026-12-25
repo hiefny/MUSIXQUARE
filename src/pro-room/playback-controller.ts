@@ -39,6 +39,7 @@ import {
   createProPlaybackAuthorityToken,
   hasCancelledProPlaybackCheckpointRecovery,
   invalidateCommittedProPlaybackMedia,
+  isProPlaybackTrackSelectionPending,
   prepareCurrentProPlaybackRendezvousAuthority,
   prepareProPlaybackAuthority,
   reconcileCurrentProPlaybackAuthority,
@@ -328,6 +329,9 @@ function createImplementation(
   let localSharePressRevision: number | null = null;
   let commandAuthorityGeneration = 0;
   let commandMediaGeneration = 0;
+  // Whether the server accepted the last track chosen on this device. A
+  // selection the app makes itself says nothing about that choice.
+  let selectionAdmitted = false;
   let controlChannelGeneration = 0;
   let controlChannelRecovering = false;
   let commandPlayback: { roomId: string; playback: ProRoomPlaybackCheckpoint } | null = null;
@@ -734,6 +738,41 @@ function createImplementation(
       commandPlayback.playback.coordinatorEpoch === context.epoch
       ? commandPlayback.playback
       : null;
+  }
+
+  /** The start the server is preparing, from its PREPARE until its COMMIT. */
+  function getPendingServerTransition(): ProRoomPlaybackPrepareEvent | null {
+    const transition = state.activeTransition;
+    const event = transition && !transition.commitReceived ? transition.event : null;
+    const committedRevision = Math.max(
+      state.highestKnownRevision,
+      ports.getCanonicalSnapshot()?.playback.revision ?? 0,
+    );
+    return event?.basePlaybackRevision === committedRevision ? event : null;
+  }
+
+  /** The room's position in an item this device is still preparing; null once it has applied it. */
+  function readTargetPosition(queueItemId: QueueItemId): number | null {
+    const pending = getPendingServerTransition();
+    const playback = pending?.target ?? getCommandPlayback();
+    if (playback?.queueItemId !== queueItemId) return null;
+    if (pending) return playback.positionSeconds;
+    if (playback.revision <= state.lastAppliedRevision) return null;
+    if (playback.state !== 'playing') return playback.positionSeconds;
+    return (
+      playback.positionSeconds + Math.max(0, getProRoomServerNow() - playback.updatedAtMs) / 1_000
+    );
+  }
+
+  function samePlaybackMedia(
+    left: ProRoomPlaybackCheckpoint,
+    right: ProRoomPlaybackCheckpoint,
+  ): boolean {
+    return (
+      left.queueItemId === right.queueItemId &&
+      left.youtubeSubIndex === right.youtubeSubIndex &&
+      left.youtubeVideoId === right.youtubeVideoId
+    );
   }
   const canonicalPlaybackCommitOwner: PlaybackCommitOwner = () => true;
   const defaultPlaybackReconciliationIdentity = {};
@@ -2135,24 +2174,41 @@ function createImplementation(
   function commandForPlaybackIntent(
     intent: Readonly<ProPlaybackUserIntent>,
     baseRevision: number,
+    seekMedia: ProRoomPlaybackCheckpoint | null,
   ): ProRoomPlaybackCommand {
-    if (
-      intent.kind === 'play' ||
-      intent.kind === 'pause' ||
-      intent.kind === 'stop' ||
-      intent.kind === 'next' ||
-      intent.kind === 'previous'
-    ) {
+    if (intent.kind === 'play' || intent.kind === 'pause' || intent.kind === 'stop') {
       return { type: intent.kind, baseRevision };
     }
+    if (intent.kind === 'next' || intent.kind === 'previous') {
+      // A press while a start is being prepared steps on from that start.
+      const pending = getPendingServerTransition();
+      return {
+        type: intent.kind,
+        baseRevision,
+        ...(pending ? { pendingTransitionId: pending.transitionId } : {}),
+      };
+    }
     if (intent.kind === 'advance-sub-video') {
-      // The server already owns manifest traversal for `next`. The distinct
-      // client intent exists only to preserve the exact observation revision;
-      // it deliberately does not add another public Worker command shape.
-      return { type: 'next', baseRevision };
+      // The server already owns manifest traversal for `next`. The mark tells
+      // it that nobody pressed: like an ENDED report, this step joins an equal
+      // start and never replaces what a person chose meanwhile.
+      return { type: 'next', baseRevision, automatic: true };
     }
     if (intent.kind === 'seek') {
-      return { type: 'seek', baseRevision, positionSeconds: intent.positionSeconds };
+      const pending = getPendingServerTransition();
+      const committed = getCommandPlayback();
+      // The server moves a pending start of the committed media by itself.
+      const movesPendingMedia =
+        seekMedia !== null &&
+        pending !== null &&
+        samePlaybackMedia(pending.target, seekMedia) &&
+        !(committed && samePlaybackMedia(committed, seekMedia));
+      return {
+        type: 'seek',
+        baseRevision,
+        positionSeconds: intent.positionSeconds,
+        ...(movesPendingMedia ? { pendingTransitionId: pending.transitionId } : {}),
+      };
     }
     if (intent.kind === 'select') {
       const youtubeIdentity = {
@@ -2193,6 +2249,8 @@ function createImplementation(
     exactBasePlaybackRevision?: number,
     canSubmit: () => boolean = () => true,
     userCommand?: number,
+    seekMedia: ProRoomPlaybackCheckpoint | null = null,
+    resubmitted = false,
   ): Promise<void> {
     const context = getState('room.context');
     const snapshot = ports.getCanonicalSnapshot();
@@ -2255,11 +2313,16 @@ function createImplementation(
         currentSnapshot.presence.coordinatorEpoch === intent.roomEpoch
       );
     };
+    const command = commandForPlaybackIntent(intent, baseRevision, seekMedia);
+    const namedTransition =
+      'pendingTransitionId' in command && command.pendingTransitionId !== undefined
+        ? getPendingServerTransition()
+        : null;
     try {
       const result = await executePlaybackCommandWithRecovery(
         {
           code: intent.roomId,
-          command: commandForPlaybackIntent(intent, baseRevision),
+          command,
           idempotencyKey: createProRoomIdempotencyKey(),
         },
         canSubmit,
@@ -2279,6 +2342,7 @@ function createImplementation(
         settleLocalPlaybackUiControl(localUiControl, 'superseded');
         return;
       }
+      if (intent.kind === 'select' && userCommand !== undefined) selectionAdmitted = true;
       state.highestKnownRevision = Math.max(state.highestKnownRevision, result.playback.revision);
       if (result.status === 'preparing' && result.transition) {
         bindAdmittedLocalPlaybackUiControl(
@@ -2339,6 +2403,25 @@ function createImplementation(
       ) {
         await ports.runHeartbeat(true);
         if (!commandIsCurrent()) return;
+        const committed = getCommandPlayback();
+        const current = getPendingServerTransition()?.target ?? committed;
+        if (
+          namedTransition &&
+          !resubmitted &&
+          current &&
+          samePlaybackMedia(current, namedTransition.target) &&
+          [current, committed].some(
+            (playback) =>
+              playback?.revision === namedTransition.target.revision &&
+              samePlaybackMedia(playback, namedTransition.target),
+          )
+        ) {
+          // While the press was on its way, the start it names was committed or
+          // moved to another position, as the start of a live is, or both. The
+          // track is still the same, so the press means the same.
+          if (localUiControl) state.pendingLocalUiControls.delete(localUiControl.token);
+          return submitPlaybackIntent(intent, undefined, canSubmit, userCommand, seekMedia, true);
+        }
         settleLocalPlaybackUiControl(localUiControl, 'superseded');
         return;
       }
@@ -2453,8 +2536,15 @@ function createImplementation(
     const userCommand = exactBaseRevision === undefined ? ++state.userCommandSequence : undefined;
     const commandGeneration = state.commandGeneration;
     const authorityGeneration = commandAuthorityGeneration;
-    const seekSource = intent.kind === 'seek' ? getCommandPlayback() : null;
+    const committedSeekMedia = intent.kind === 'seek' ? getCommandPlayback() : null;
+    const pendingSeekMedia = intent.kind === 'seek' ? getPendingServerTransition()?.target : null;
+    // While a start is being prepared, its media is the one on the screen.
+    const seekMedia =
+      pendingSeekMedia?.queueItemId === intent.queueItemId ? pendingSeekMedia : committedSeekMedia;
     const seekMediaGeneration = commandMediaGeneration;
+    const stepsFromSelection =
+      (intent.kind === 'next' || intent.kind === 'previous') &&
+      isProPlaybackTrackSelectionPending();
     const startTransition = state.activeTransition;
     const canSubmit = (): boolean => {
       if (
@@ -2462,36 +2552,44 @@ function createImplementation(
         !getState('room.context').capabilities.includes('playback.control')
       )
         return false;
+      // The press was a step from the track just chosen. Without that track it
+      // must not move the one that still plays.
+      if (stepsFromSelection && !selectionAdmitted) return false;
       // An automatic selection answers one start. A PREPARE that replaced it
       // has the same base revision, so the revision fence alone lets it pass.
       if (intent.kind === 'select' && exactBaseRevision !== undefined)
         return state.activeTransition === startTransition;
       if (intent.kind !== 'seek') return true;
-      const playback = getCommandPlayback();
       // Seek is a position in the media the gesture targeted, not a position
       // in whichever row/sub-video happens to own the queue after an HTTP wait.
+      if (!seekMedia || seekMedia.queueItemId !== intent.queueItemId) return false;
+      const pending = getPendingServerTransition();
+      if (pending && samePlaybackMedia(pending.target, seekMedia)) return true;
+      const playback = getCommandPlayback();
       return Boolean(
-        seekSource &&
         playback &&
-        seekMediaGeneration === commandMediaGeneration &&
-        seekSource.queueItemId === intent.queueItemId &&
-        playback.queueItemId === intent.queueItemId &&
-        playback.youtubeSubIndex === seekSource.youtubeSubIndex &&
-        playback.youtubeVideoId === seekSource.youtubeVideoId,
+        samePlaybackMedia(playback, seekMedia) &&
+        (seekMedia === pendingSeekMedia || seekMediaGeneration === commandMediaGeneration),
       );
     };
     const submit = () => {
+      if (intent.kind === 'select' && userCommand !== undefined) selectionAdmitted = false;
       if (commandGeneration !== state.commandGeneration || !canSubmit()) {
         if (intent.clientUiControlToken) {
           settleProPlaybackUiControl(intent.clientUiControlToken, 'failed');
         }
         return Promise.resolve();
       }
-      return submitPlaybackIntent(intent, exactBaseRevision, canSubmit, userCommand);
+      return submitPlaybackIntent(intent, exactBaseRevision, canSubmit, userCommand, seekMedia);
     };
     const operation = state.commandTail.then(submit, submit);
     state.commandTail = operation.catch(() => undefined);
-    return operation;
+    if (intent.kind !== 'select') return operation;
+    // The chosen track is loading from the press on, not only from its PREPARE,
+    // which takes over before the command settles.
+    const selectionUiId = `selection_${userCommand}`;
+    beginPlaybackTransitionUi(selectionUiId);
+    return operation.finally(() => settlePlaybackTransitionUi(selectionUiId));
   }
 
   function restorePlaybackCheckpoint(
@@ -3329,8 +3427,9 @@ function createImplementation(
       },
     });
     state.unregisterCommandHandler?.();
-    state.unregisterCommandHandler = registerProPlaybackCommandHandler((intent) =>
-      enqueuePlaybackIntent(intent),
+    state.unregisterCommandHandler = registerProPlaybackCommandHandler(
+      (intent) => enqueuePlaybackIntent(intent),
+      readTargetPosition,
     );
   }
 

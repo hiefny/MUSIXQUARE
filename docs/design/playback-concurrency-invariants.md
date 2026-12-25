@@ -226,7 +226,10 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
     `recoverStalePlayLock('background-resume')` from `app.ts:642`); on every
     `stopAllMedia` (`transport.ts:974`); and in
     `invalidatePendingFilePlayIntent` (:462: `pause`, a paused seek or skip, a
-    paused operator seek, a PRO paused commit). So the router's refresh, a
+    paused operator seek, a PRO paused commit). A seek or skip while a PLAY is
+    still preparing takes the same step and then starts a newer PLAY from the
+    new position (`movePausedHostFile`), so the room does not stay paused; a
+    failed PLAY that only waits for its tap is not preparing. So the router's refresh, a
     guest's SYNC_PONG start and a PRO playing commit retire an outstanding
     retry, and with it the room PLAY of its continuation, once they reach :1164
     (a busy pipeline defers only after that increment, :1169). A `play()` that
@@ -243,8 +246,9 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
     `playRequestAttemptConfirmed` (`transport.ts:1356-1357`) are closure state
     of the failed invocation, not module state, so a second `retry()` of the
     same prompt returns false.
-  - The dialog adds its own order (`app.ts`): one dialog at a time, and a
-    different request replaces the open one (:379-390). A failed-PLAY tap
+  - The dialog adds its own order (`app.ts`): one dialog at a time. A newer
+    request for the same output takes the open one over without closing it,
+    and one for another output replaces it. A failed-PLAY tap
     claims a pending native AudioContext recovery so
     `audio/context-recovery.ts` does not also publish its
     `audio-context-recovered` rejoin: since Phase 7 7C-2 the owner's tap
@@ -252,8 +256,10 @@ a documented bug. Pin letters refer to `concurrency-invariants.test.ts`.
     `beginAudioOutputGestureRecovery` calls, cancels the attempt before the
     resume, for a retry and since App 9.0.42 a restore too, and carries no attempt to commit for
     either since 7C-K8), and that
-    dialog emits no rejoin after its retry. Only a `restore-playing-output` dialog
-    (source `background-resume`) emits one (:562-568). While any audio
+    dialog emits no rejoin after its retry. Only a tap that restores a playing
+    output emits one: a `background-resume` source, and a Standard guest's
+    failed start of a file that already plays, which the next ping reply would
+    supersede before a person can tap. While any audio
     recovery dialog is open, the background-return Sync leaves the file
     alone (:685-688, `background-return-sync.ts:209`).
   - Timer keys keep their names. `navigator-lock-watchdog` is M3's 15 s

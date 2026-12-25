@@ -12,7 +12,7 @@ import { t } from '../i18n/index.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
 import { MAX_GUEST_SLOTS, MSG } from '../core/constants.ts';
-import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
+import { setManagedTimer, clearManagedTimer, getManagedTimer } from '../core/timers.ts';
 import { normalizeDevicePlatform } from '../core/platform.ts';
 import type {
   ConnectedPeer,
@@ -35,6 +35,7 @@ import {
   releasePeerSlot,
   safeSend,
   broadcastDeviceList,
+  publishPeerInDeviceList,
 } from './peer-state.ts';
 import { showToast } from '../ui/toast.ts';
 import { getRoomContext } from '../rooms/authority.ts';
@@ -394,8 +395,51 @@ function updateStandardConnectionIdentity(
   if ((current.isOp && !projected.isOp) || lostStatefulStandardControl(current, projected)) {
     resyncDemotedStandardPeer(projected);
   }
+  // Signaling repeats an unchanged identity after every join and lease
+  // refresh, and a peer that is still connecting is not in the list yet.
+  if (current.status !== 'connected' || !changesDeviceListEntry(current, projected)) return;
   broadcastDeviceList();
   bus.emit('network:role-badge-update');
+}
+
+const DEPARTURE_TOAST_TIMER = 'device-departure-toast';
+/** Long enough to read the toast before a count replaces it. */
+const DEPARTURE_TOAST_GAP_MS = 2000;
+let departuresInToast = 0;
+
+/** Name the first device that leaves. The ones right after it share one counting toast. */
+function showDepartureToast(text: string): void {
+  if (getManagedTimer(DEPARTURE_TOAST_TIMER)) {
+    departuresInToast += 1;
+    return;
+  }
+  departuresInToast = 1;
+  showToast(text);
+  armDepartureToast(1);
+}
+
+function armDepartureToast(shown: number): void {
+  const roomPeerId = getState('network.myId');
+  setManagedTimer(
+    DEPARTURE_TOAST_TIMER,
+    () => {
+      if (departuresInToast === shown || getState('network.myId') !== roomPeerId) return;
+      showToast(t('toast.devices_disconnected', { count: departuresInToast }));
+      armDepartureToast(departuresInToast);
+    },
+    DEPARTURE_TOAST_GAP_MS,
+  );
+}
+
+function changesDeviceListEntry(before: ConnectedPeer, after: ConnectedPeer): boolean {
+  return (
+    before.label !== after.label ||
+    before.memberId !== after.memberId ||
+    before.memberDisplayNumber !== after.memberDisplayNumber ||
+    before.isAuthenticated !== after.isAuthenticated ||
+    before.isOp !== after.isOp ||
+    !sameCapabilities(before.roomCapabilities, after.roomCapabilities ?? [])
+  );
 }
 
 // ─── Host: Incoming Connection ──────────────────────────────────────
@@ -649,7 +693,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
       return;
     }
     if (isInitial && connectionTypePublished) return;
-    broadcastDeviceList();
+    publishPeerInDeviceList(conn);
     bus.emit('orchestrator:peer-type-detected', peerId, isInitial);
     connectionTypePublished = true;
   };
@@ -703,7 +747,8 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     }
     sendLatestPinnedNotice(conn);
     bus.emit('network:peer-connected', conn);
-    broadcastDeviceList();
+    // A known connection type publishes the peer right below.
+    if (!detectedConnectionType) publishPeerInDeviceList(conn);
     bus.emit('network:role-badge-update');
     publishDetectedConnectionType(true);
     log.info(`[Host] ${openedLabel} connection established (peer: ${peerId})`);
@@ -1033,7 +1078,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
 
     const sessionStarted = getState('setup.sessionStarted');
     if (sessionStarted && connectionEstablished) {
-      showToast(t('toast.device_disconnected', { name: currentLabel }));
+      showDepartureToast(t('toast.device_disconnected', { name: currentLabel }));
       if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
         broadcastSystemMessage('chat.peer_disconnected', {
           name: departedPeer.label ?? currentLabel,
@@ -1065,7 +1110,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
 
     const sessionStarted = getState('setup.sessionStarted');
     if (sessionStarted && connectionEstablished) {
-      showToast(t('toast.device_conn_error', { name: errLabel }));
+      showDepartureToast(t('toast.device_conn_error', { name: errLabel }));
       if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
         broadcastSystemMessage('chat.peer_disconnected', {
           name: departedPeer.label ?? errLabel,

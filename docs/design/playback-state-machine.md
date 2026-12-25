@@ -195,6 +195,7 @@ per Open Question #5 decision below.
 | native decode remains pending                             | DECODING                | wait without an arbitrary deadline; `decodeAudioData` cannot be cancelled safely                                                                      |
 | load-token mismatch after async decode                    | previous state restored | abort without state change                                                                                                                            |
 | `FILE_PREPARE` (different track)                          | supersede → DOWNLOADING | bump load token → running decode aborts on completion                                                                                                 |
+| `FILE_PREPARE` (bytes come later over R2 or a preload)    | supersede → AWAITING_PRELOAD | wait for the descriptor or the preload blob                                                                                                      |
 | `PLAY(time)`                                              | DECODING                | set pendingPlayTime                                                                                                                                   |
 | `PAUSE(time)`                                             | DECODING                | set pausedAt                                                                                                                                          |
 | `PAUSE(endOfPlaylist=true)`                               | IDLE                    | reset                                                                                                                                                 |
@@ -243,6 +244,7 @@ per Open Question #5 decision below.
 | Event                                                  | Next                                | Action                                         |
 | ------------------------------------------------------ | ----------------------------------- | ---------------------------------------------- |
 | `FILE_PREPARE` (new track from host auto-advance)      | DOWNLOADING                         | reset failure memory for this attempt          |
+| `FILE_PREPARE` (`uploading`: the R2 upload goes on)    | AWAITING_PRELOAD                    | wait again for the descriptor                  |
 | `PLAY_PRELOADED` (new track)                           | DECODING / AWAITING_PRELOAD         |                                                |
 | `PAUSE`                                                | IDLE                                | clean exit                                     |
 | host-driven advance (decode-fail-advance timer, 600ms) | IDLE → DOWNLOADING/AWAITING_PRELOAD | only when we ARE the host; guest stays passive |

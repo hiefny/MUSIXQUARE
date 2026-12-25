@@ -204,6 +204,50 @@ describe('signaling WebSocket liveness', () => {
     peer.destroy();
   });
 
+  it('notices a half-open host socket while the page is hidden', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const { peer, socket } = await admittedHost();
+    const disconnected = vi.fn();
+    peer.on('disconnected', disconnected);
+
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_INTERVAL_MS);
+    expect(socket.sent).toContain(SIGNALING_LIVENESS_PING);
+    socket.dispatch('message', SIGNALING_LIVENESS_PONG);
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_INTERVAL_MS);
+    expect(disconnected).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_TIMEOUT_MS);
+    expect(disconnected).toHaveBeenCalledTimes(1);
+    expect(peer.disconnected).toBe(true);
+    peer.destroy();
+  });
+
+  it('asks again instead of blaming the server for a callback that ran late', async () => {
+    vi.useFakeTimers();
+    const { peer, socket } = await admittedHost();
+    const disconnected = vi.fn();
+    peer.on('disconnected', disconnected);
+    const probes = () => socket.sent.filter((frame) => frame === SIGNALING_LIVENESS_PING).length;
+
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_INTERVAL_MS);
+    vi.setSystemTime(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_TIMEOUT_MS);
+    expect(probes()).toBe(2);
+    expect(disconnected).not.toHaveBeenCalled();
+    socket.dispatch('message', SIGNALING_LIVENESS_PONG);
+
+    // Late again after an answer: the first late callback of a new silence.
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_INTERVAL_MS);
+    vi.setSystemTime(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_TIMEOUT_MS);
+    expect(disconnected).not.toHaveBeenCalled();
+    // Two probes in a row without any answer end the socket, late or not.
+    vi.setSystemTime(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(SIGNALING_LIVENESS_TIMEOUT_MS);
+    expect(disconnected).toHaveBeenCalledTimes(1);
+    peer.destroy();
+  });
+
   it('retires the current socket immediately on an operating-system offline hint', async () => {
     vi.useFakeTimers();
     const { peer, socket } = await admittedHost();

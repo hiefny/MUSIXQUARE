@@ -113,7 +113,14 @@ export function stageYouTube(o: Owners, queueItemId: string = QUEUE_A): void {
   o.ownership.setPlaybackYouTubePlaying();
 }
 
-/** A started session with nothing playing (for example while receiving system audio). */
+/** A started session whose received system-audio share plays through this context. */
+export function stageReceivedShare(o: Owners): void {
+  o.setState('setup.sessionStarted', true);
+  o.ownership.setSystemAudioReceiving(true);
+  o.ownership.claimPlaybackOwner('system-audio');
+}
+
+/** A started session with nothing playing. */
 export function stageIdle(o: Owners): void {
   o.setState('setup.sessionStarted', true);
 }

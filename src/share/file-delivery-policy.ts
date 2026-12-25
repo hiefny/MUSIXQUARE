@@ -27,6 +27,8 @@ interface FrozenFileDelivery {
   mode: FileDeliveryMode;
   directPeerIds: Set<string>;
   r2PeerIds: Set<string>;
+  /** Connections that were told no R2 object will come, until a new try starts. */
+  refusedR2Conns: Set<DataConnection>;
 }
 
 const MAX_RETAINED_SESSIONS = 64;
@@ -94,6 +96,7 @@ export function freezeFileDeliveryMode(sessionId: number): FileDeliveryMode {
     mode,
     directPeerIds: mode === 'direct-local' ? localPeerIds : new Set<string>(),
     r2PeerIds: mode === 'r2-fanout' ? localPeerIds : new Set<string>(),
+    refusedR2Conns: new Set<DataConnection>(),
   });
   pruneHostPolicies();
   return mode;
@@ -150,7 +153,25 @@ export function releaseFileDeliveryPeer(peerId: string): void {
   for (const policy of hostPolicies.values()) {
     policy.directPeerIds.delete(peerId);
     policy.r2PeerIds.delete(peerId);
+    for (const conn of policy.refusedR2Conns) {
+      if (conn.peer === peerId) policy.refusedR2Conns.delete(conn);
+    }
   }
+}
+
+/** Remember whether this connection was last told that its R2 file will not come. */
+export function setR2DeliveryRefused(
+  conn: DataConnection,
+  sessionId: number,
+  refused: boolean,
+): void {
+  const refusedConns = hostPolicies.get(policyKey(sessionId))?.refusedR2Conns;
+  if (refused) refusedConns?.add(conn);
+  else refusedConns?.delete(conn);
+}
+
+export function isR2DeliveryRefused(conn: DataConnection, sessionId: number): boolean {
+  return hostPolicies.get(policyKey(sessionId))?.refusedR2Conns.has(conn) ?? false;
 }
 
 /** Remote guests use existing R2 support; local guests follow the frozen policy. */

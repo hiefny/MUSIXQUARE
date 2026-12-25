@@ -81,11 +81,16 @@ const he: Record<I18nKey, string> = {
   'account.nickname_taken': 'הכינוי הזה כבר בשימוש',
   'account.nickname_saved': 'הכינוי שונה ל-{{name}}',
   'account.action_failed': 'לא הצלחנו לעדכן את החשבון\nכדאי לנסות שוב',
+  'account.logout_failed': 'לא הצלחנו להתנתק\nכדאי לנסות שוב',
   'account.delete_confirm_title': 'למחוק את החשבון?',
   'account.delete_confirm_message':
-    'הכינוי, הפעלות ההתחברות והרשאות החדרים המקושרות לחשבון יימחקו. תוכן ששותף בחדר כפוף למדיניות השמירה של אותו חדר.',
+    'הכינוי, הפעלות ההתחברות, נתוני ההאזנה והרשאות החדרים המקושרות לחשבון יימחקו. אם יש בבעלותכם חדר PRO, הוא ייסגר מיד לכולם ולא תוכלו לפתוח אותו מחדש בעצמכם. תוכן ששותף בחדר כפוף למדיניות השמירה של אותו חדר.',
+  'account.deleting': 'החשבון בתהליך מחיקה',
   'account.delete_pending':
     'החשבון בתהליך מחיקה\nהרשאות PRO מוסרות באופן בטוח, והמחיקה תושלם אוטומטית',
+  'account.deleted': 'החשבון נמחק',
+  'account.delete_failed':
+    'לא הצלחנו לוודא אם החשבון נמחק\nכדאי לפתוח שוב את חלון החשבון בעוד רגע ולבדוק',
   'common.previous': 'הקודם',
   'common.next_desc': 'הבא',
   'common.volume_percent': 'עוצמת קול: {{val}}%',
@@ -453,7 +458,8 @@ const he: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'הגעתם למגבלת האחסון לשיתוף מרחוק.\nשיתוף קבצים מקומי עדיין זמין.',
   'chat.remote_upload_failed_system_message':
-    'העלאת הקובץ לשיתוף מרחוק נכשלה\nמשתתפים מרוחקים יוכלו לנסות שוב בעוד רגע',
+    'העלאת הקובץ לשיתוף מרחוק נכשלה\nמשתתפים מרוחקים יוכלו להאזין אחרי שהמארח יפעיל אותו שוב',
+  'chat.remote_file_too_large_system_message': 'הקובץ גדול מ-200 MB ולכן אי אפשר לקבל אותו',
   'chat.host_background_system_message': 'המארח נמצא ברקע. החדר עלול להיות לא יציב',
   'chat.host_unresponsive_system_message': 'מכשיר המארח אינו מגיב. החדר עלול להיות לא יציב',
   'chat.host_back_system_message': 'המארח חזר',
@@ -556,6 +562,7 @@ const he: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'שומר המסך אינו זמין בזמן ניגון YouTube',
   'toast.device_disconnected': 'ניתוק: {{name}}',
+  'toast.devices_disconnected': 'נותקו {{count}} מכשירים',
   'toast.device_conn_error': 'שגיאת חיבור אצל {{name}}',
   'toast.device_kicked': 'הסרה: {{name}}',
   'toast.remote_decode_device_wait':
@@ -617,6 +624,8 @@ const he: Record<I18nKey, string> = {
   'toast.stop_sent': 'בקשת העצירה נשלחה',
   'toast.hprecision_sync': 'מכינים את השמע…',
   'toast.file_ready': 'הקובץ מוכן!\nלחצו על הפעלה',
+  'toast.file_ready_too_large_for_some':
+    'הקובץ מוכן!\nחלק מהמשתתפים לא יכולים לקבל אותו כי הוא גדול מ-200 MB',
   'toast.sync_not_in_system_audio': 'סנכרון אינו זמין במצב שיתוף שמע המערכת',
   'toast.sync_not_ready': 'עדיין לא מוכן\nכדאי לנסות שוב בעוד רגע',
   'toast.sync_no_media': 'אין מדיה לסנכרון\nיש לבחור קודם משהו להפעלה',
@@ -649,6 +658,7 @@ const he: Record<I18nKey, string> = {
   'share.remote.waiting': 'ממתינים לקובץ המרוחק...',
   'share.remote.downloading': 'הקובץ המרוחק יורד...',
   'share.remote.upload_failed': 'העלאת הקובץ לשיתוף מרחוק נכשלה: {{msg}}',
+  'share.remote.retry_message': 'משתתפים מרוחקים לא שומעים את הרצועה הזו. לנסות שוב?',
   'share.remote.download_failed': 'הורדת הקובץ המרוחק נכשלה: {{msg}}',
   'share.remote.timeout': 'תם הזמן לשיתוף הקובץ מרחוק',
   'share.remote.too_large': 'הקובץ גדול מדי (עד 200 MB)',
@@ -716,7 +726,7 @@ const he: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'האפליקציה עברה לרקע לזמן קצר',
   'dialog.audio_recovery_title': 'השמע הושהה באופן בלתי צפוי',
   'dialog.audio_recovery_message':
-    'השמע במכשיר לא התאושש לאחר החזרה מהרקע. החדר יישאר מחובר בזמן ש-MUSIXQUARE מסנכרן מחדש את צליל המכשיר.',
+    'לא נשמע צליל מהמכשיר הזה. לחצו על הכפתור למטה כדי לשחזר את השמע. החדר יישאר מחובר.',
   'dialog.audio_recovery_action': 'שחזור השמע',
   'dialog.background_resume_message':
     'אם השמע אינו מסונכרן או שאינו מתנגן, יש לסגור את האפליקציה לגמרי ולפתוח אותה מחדש.',
@@ -870,7 +880,7 @@ const he: Record<I18nKey, string> = {
   'help.install_app_html':
     'את MUSIXQUARE אפשר גם להתקין כאפליקציה.<ul class="help-list"><li><strong>iOS:</strong> שיתוף ← הוספה למסך הבית</li><li><strong>Android:</strong> תפריט ← התקנת האפליקציה</li><li><strong>Windows:</strong> סמל ההתקנה בשורת הכתובת</li><li><strong>macOS:</strong> שיתוף ← הוספה ל-Dock</li></ul>',
   'help.local_recommended_html':
-    'שיתוף השמע יציב ביותר כשכולם מחוברים לאותה רשת.<ul class="help-list"><li>משתתפים מרוחקים יכולים להשתמש באותן תכונות.</li><li>משתתפים מרוחקים משתמשים בנתיבי Cloudflare, ולכן זמן ההשהיה עלול לגדול או שהקליטה עלולה להיכשל בהתאם לתנאי הרשת.</li><li>VPN או רשת מוגבלת עלולים להפוך את החיבור לבלתי יציב.</li></ul>',
+    'שיתוף השמע יציב ביותר כשכולם מחוברים לאותה רשת.<ul class="help-list"><li>משתתפים מרוחקים יכולים להשתמש באותן תכונות, אבל כל קובץ מוגבל ל-200 MB ושיתוף שמע המערכת מסתיים אוטומטית לאחר שעתיים.</li><li>משתתפים מרוחקים מתחברים דרך שרת באינטרנט, ולכן זמן ההשהיה עלול לגדול או שהקליטה עלולה להיכשל בהתאם לתנאי הרשת.</li><li>VPN או רשת מוגבלת עלולים להפוך את החיבור לבלתי יציב.</li></ul>',
   'setup.how_to_connect_html':
     'כדי להתחבר, יש להזין את <strong>הקוד בן 6 הספרות</strong> שמופיע אצל המארח.<ul class="help-list"><li><strong>מארח:</strong> „יצירת חדר” ← הצגת הקוד</li><li><strong>משתתף:</strong> „הצטרפות לחדר” ← הזנת הקוד</li><li>אפשר לחבר עד <strong>100 מכשירים, כולל המארח</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -880,10 +890,12 @@ const he: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>הקוד הוזן אך אין חיבור:</strong> יש לבדוק את הקוד ולנסות שוב בעוד רגע. רשתות של חברות, בתי ספר או VPN עלולות להגביל את החיבור.</li><li><strong>חיבור לא יציב:</strong> למשתתפים מקומיים מומלץ להתקרב לנתב, ולמשתתפים מרוחקים להשתמש בחיבור אינטרנט יציב.</li><li><strong>בעיות אחרות:</strong> יש לבדוק את מצב הרשת ולהפעיל מחדש את האפליקציה בכל המכשירים. לשאלות נוספות אפשר לעיין ב<a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">שאלות הנפוצות</a> או ליצור איתנו קשר בכתובת האימייל שמופיעה בתחתית.</li></ul>',
   'chat.peer_connected': 'הצטרפות: {{name}}',
+  'chat.peers_connected': 'הצטרפו {{count}} משתתפים',
   'chat.tracks_added': 'נוספו {{count}} רצועות על ידי {{name}}',
   'chat.track_added_named': 'נוספה רצועה אחת על ידי {{name}}: {{title}}',
   'chat.tracks_added_named': 'נוספו {{count}} רצועות על ידי {{name}}, כולל {{title}}',
   'chat.peer_disconnected': 'יציאה: {{name}}',
+  'chat.peers_disconnected': 'יצאו {{count}} משתתפים',
   'chat.participant_connection_unstable_recovering':
     'החיבור של {{name}} אינו יציב. מתבצע ניסיון שחזור.',
   'chat.empty_html': 'אין עדיין הודעות.<br>שלחו את ההודעה הראשונה!',

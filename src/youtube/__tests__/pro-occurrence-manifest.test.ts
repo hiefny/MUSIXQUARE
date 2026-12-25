@@ -225,7 +225,10 @@ it('navigates backward within the selected saved occurrence', async () => {
   const result = vi.fn();
   bus.emit('youtube:try-prev-internal', result);
   expect(result).toHaveBeenCalledWith(true);
-  expect(navigate).toHaveBeenCalledWith(SECOND, 0, { navigateToPlay: false });
+  expect(navigate).toHaveBeenCalledWith(SECOND, 0, {
+    navigateToPlay: false,
+    continuesVideoOrder: true,
+  });
   await selection;
   expect(handler).toHaveBeenCalledWith(
     expect.objectContaining({ kind: 'select', queueItemId: SECOND, youtubeVideoId: C }),

@@ -697,8 +697,11 @@ describe('queue mode changes during current preload activation', () => {
     async (mode) => {
       const { item, next, loading, resolveDecode } = await startPreloadActivation();
       if (mode === 'repeat') toggleRepeat();
-      else if (mode === 'shuffle') toggleShuffle();
-      else if (mode === 'repeat-one') {
+      else if (mode === 'shuffle') {
+        // The new order starts at the current row; this draw puts next behind it.
+        vi.mocked(Math.random).mockReturnValue(0);
+        toggleShuffle();
+      } else if (mode === 'repeat-one') {
         toggleRepeat();
         toggleShuffle();
         toggleRepeat();

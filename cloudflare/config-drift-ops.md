@@ -49,7 +49,7 @@ The checked-in source-to-live mapping is
 all three R2 CORS policies, the exact remote-share lifecycle, the PRO short-delete
 guard, all six Workers' exact secret-name inventories, non-secret bindings,
 custom domains (including their production environment), workers.dev/Preview
-URL exposure, and the effective `main` branch rules. Each Worker surface points
+URL exposure, cron schedules, and the effective `main` branch rules. Each Worker surface points
 to its production Wrangler TOML, which is the exact binding source. The binding
 audit reads the first deployment returned by Cloudflare, requires its active
 traffic split to contain one or two unique non-zero versions totaling 100%, and
@@ -59,6 +59,10 @@ In addition to the six service-filtered custom-domain reads, one unfiltered
 account inventory read covers the contracted `musixquare.com` hostname tree.
 It catches a project hostname attached to an uncontracted Worker without
 retaining the unexpected hostname or service name in the report.
+Each Worker's live cron schedules must equal `[triggers].crons` in its Wrangler
+TOML, so a lost six-hour cleanup shows up here although nothing else fails. When
+Cloudflare refuses only that read (403), its row is `MANUAL` instead of an error:
+compare the Worker's cron triggers in the dashboard with that file.
 It also reads the App build floor's public status (`/api/app-build-floor`, with
 no credential) and reports drift when the stored floor is above the live App
 build the App reports, or when a floor is on but the App's minute report is
@@ -79,7 +83,7 @@ edits a Worker secret, or edits a GitHub ruleset. The workflow runs only for
 `Workers R2 Storage Read` and `Workers Scripts Read` permissions for the
 production account. The latter is required by Cloudflare's
 `GET /accounts/{account_id}/workers/scripts/{script_name}/secrets` endpoint and
-also covers the read-only deployment, version-detail, subdomain, and
+also covers the read-only deployment, version-detail, subdomain, schedule, and
 custom-domain queries.
 A missing narrow credential fails closed; the audit workflow never receives or
 falls back to the production deployment token. GitHub follows the optional

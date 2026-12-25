@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccountStats } from '../api.ts';
 import * as accountApi from '../api.ts';
 import {
@@ -13,8 +13,10 @@ import {
   flushAccountActivityStatsForRead,
   initAccountActivityStats,
 } from '../activity-stats.ts';
+import * as audioContext from '../../audio/context.ts';
 import { bus } from '../../core/events.ts';
 import { resetState, setState } from '../../core/state.ts';
+import { setYouTubePlayer, type YouTubePlayerInstance } from '../../youtube/_state.ts';
 
 type AccountActivityStatsTracker = ReturnType<typeof createAccountActivityStatsTracker>;
 type AccountActivityStatsDependencies = Parameters<typeof createAccountActivityStatsTracker>[0];
@@ -90,7 +92,9 @@ interface Harness {
   patchRuntime(patch: Partial<AccountActivityRuntimeSnapshot>): void;
   setAuthenticated(authenticated: boolean): void;
   setStatsScope(statsScope: string): void;
+  /** Fire the armed leadership decision after its own delay. */
   settleLeadership(): void;
+  leadershipDelayMs(): number | null;
   advance(seconds: number): void;
   jump(milliseconds: number): void;
   sample(): void;
@@ -98,6 +102,8 @@ interface Harness {
   isSampling(): boolean;
   sampleIntervalMs(): number | null;
   setVisible(visible: boolean): void;
+  /** Stop or restart the sound of this device; its clock stands still meanwhile. */
+  setSounding(sounding: boolean): void;
   pageHide(): void;
   dispose(): Promise<void>;
 }
@@ -131,12 +137,18 @@ function createHarness(
         ? null
         : STATS_SCOPE_A;
   let visible = true;
+  let sounding = true;
+  let outputTimeMs = 0;
+  const passTime = (milliseconds: number): void => {
+    now += milliseconds;
+    if (sounding) outputTimeMs += milliseconds;
+  };
 
   const accountListeners = new Set<(snapshot: Readonly<AccountSnapshot>) => void>();
   const runtimeListeners = new Set<() => void>();
   const visibilityListeners = new Set<() => void>();
   const pageHideListeners = new Set<() => void>();
-  const scheduled = new Map<string, () => void>();
+  const scheduled = new Map<string, { callback: () => void; delayMs: number }>();
   let sampleCallback: (() => void) | null = null;
   let sampleInterval: number | null = null;
 
@@ -177,6 +189,7 @@ function createHarness(
       return () => pageHideListeners.delete(listener);
     },
     isVisible: () => visible,
+    readOutputClock: () => (sounding ? { timeMs: outputTimeMs, toleranceMs: 500 } : null),
     addStats,
     scheduler: {
       startSampling(callback, intervalMs) {
@@ -186,10 +199,11 @@ function createHarness(
           if (sampleCallback === callback) sampleCallback = null;
         };
       },
-      schedule(name, callback) {
-        scheduled.set(name, callback);
+      schedule(name, callback, delayMs) {
+        const entry = { callback, delayMs };
+        scheduled.set(name, entry);
         return () => {
-          if (scheduled.get(name) === callback) scheduled.delete(name);
+          if (scheduled.get(name) === entry) scheduled.delete(name);
         };
       },
     },
@@ -221,19 +235,22 @@ function createHarness(
       for (const listener of [...accountListeners]) listener(account);
     },
     settleLeadership() {
-      now += __accountActivityStatsForTests.LEADERSHIP_SETTLE_MS;
-      const callback = scheduled.get('leadership');
+      const entry = scheduled.get('leadership');
+      now += entry?.delayMs ?? __accountActivityStatsForTests.LEADERSHIP_SETTLE_MS;
       scheduled.delete('leadership');
-      callback?.();
+      entry?.callback();
+    },
+    leadershipDelayMs() {
+      return scheduled.get('leadership')?.delayMs ?? null;
     },
     advance(seconds) {
       for (let index = 0; index < seconds; index += 1) {
-        now += __accountActivityStatsForTests.SAMPLE_INTERVAL_MS;
+        passTime(__accountActivityStatsForTests.SAMPLE_INTERVAL_MS);
         (sampleCallback ?? (() => tracker.sample()))();
       }
     },
     jump(milliseconds) {
-      now += milliseconds;
+      passTime(milliseconds);
     },
     sample() {
       tracker.sample();
@@ -248,6 +265,9 @@ function createHarness(
       visible = nextVisible;
       for (const listener of [...visibilityListeners]) listener();
     },
+    setSounding(nextSounding) {
+      sounding = nextSounding;
+    },
     pageHide() {
       for (const listener of [...pageHideListeners]) listener();
     },
@@ -257,6 +277,20 @@ function createHarness(
     },
   };
   activeHarnesses.add(harness);
+  return harness;
+}
+
+/** A counting device in a room whose file plays. */
+function createPlayingFile(): Harness {
+  const harness = createHarness({
+    runtime: {
+      sessionStarted: true,
+      playbackMode: 'file',
+      playbackActivity: 'playing',
+      currentQueueItemId: 'queue-1',
+    },
+  });
+  harness.settleLeadership();
   return harness;
 }
 
@@ -379,6 +413,111 @@ describe('account activity session counting', () => {
     await harness.tracker.flush();
 
     expect(harness.addStats).not.toHaveBeenCalled();
+  });
+
+  describe('when the counting device of the account changes', () => {
+    const { LEADERSHIP_SETTLE_MS, LEADERSHIP_HANDOVER_MS, SESSION_COUNTED_STORAGE_KEY } =
+      __accountActivityStatsForTests;
+    const device = (id: string, joinOrder: number) => ({
+      id,
+      memberId: 'member-own',
+      joinOrder,
+      status: 'connected',
+      isAuthenticated: true,
+    });
+    const OWN = device('device-own', 2);
+    const EARLIER = device('device-earlier', 1);
+
+    function createPlaying(
+      connectedDevices: AccountActivityRuntimeSnapshot['connectedDevices'],
+    ): Harness {
+      const harness = createHarness({
+        runtime: {
+          sessionStarted: true,
+          myJoinOrder: 2,
+          connectedDevices,
+          playbackMode: 'file',
+          playbackActivity: 'playing',
+          currentQueueItemId: 'queue-1',
+        },
+      });
+      harness.settleLeadership();
+      return harness;
+    }
+
+    it('hands the count to the remaining device without adding the participation or the playing track again', async () => {
+      const harness = createPlaying([EARLIER, OWN]);
+      expect(harness.leadershipDelayMs()).toBeNull();
+
+      harness.patchRuntime({ connectedDevices: [OWN] });
+      expect(harness.leadershipDelayMs()).toBe(LEADERSHIP_HANDOVER_MS);
+      harness.settleLeadership();
+      expect(harness.isSampling()).toBe(true);
+      harness.advance(12);
+      await harness.tracker.flush();
+      expect(harness.addStats).toHaveBeenLastCalledWith(
+        { sessionCountDelta: 0, listeningSecondsDelta: 12, trackCountDelta: 0 },
+        STATS_SCOPE_A,
+      );
+      // A reload that reconnects belongs to the same participation.
+      expect(harness.storage.get(SESSION_COUNTED_STORAGE_KEY)).toBe('1');
+
+      harness.patchRuntime({ currentQueueItemId: 'queue-2' });
+      harness.advance(12);
+      await harness.tracker.flush();
+      expect(harness.addStats).toHaveBeenLastCalledWith(
+        { sessionCountDelta: 0, listeningSecondsDelta: 12, trackCountDelta: 1 },
+        STATS_SCOPE_A,
+      );
+    });
+
+    it('does not take over from a device that comes back within the handover delay', () => {
+      const harness = createPlaying([EARLIER, OWN]);
+      harness.patchRuntime({ connectedDevices: [OWN] });
+      // Repeated telemetry neither restarts nor shortens the delay.
+      harness.patchRuntime({ connectedDevices: [{ ...OWN }] });
+      expect(harness.leadershipDelayMs()).toBe(LEADERSHIP_HANDOVER_MS);
+
+      harness.patchRuntime({ connectedDevices: [EARLIER, OWN] });
+      expect(harness.leadershipDelayMs()).toBeNull();
+      expect(harness.isSampling()).toBe(false);
+    });
+
+    it.each([
+      ['without its own row', { connectedDevices: [] }],
+      ['without its verified identity', { connectedDevices: [OWN], myMemberAuthenticated: false }],
+    ])('does not take over from a directory %s', (_label, patch) => {
+      const harness = createPlaying([EARLIER, OWN]);
+      harness.patchRuntime(patch);
+      expect(harness.leadershipDelayMs()).toBeNull();
+    });
+
+    it('stops counting soon after an earlier device appears', async () => {
+      const harness = createPlaying([OWN]);
+      expect(harness.isSampling()).toBe(true);
+      harness.patchRuntime({ connectedDevices: [EARLIER, OWN] });
+      expect(harness.leadershipDelayMs()).toBe(LEADERSHIP_SETTLE_MS);
+      harness.settleLeadership();
+      expect(harness.isSampling()).toBe(false);
+      await harness.tracker.flush();
+      harness.addStats.mockClear();
+      harness.advance(12);
+      await harness.tracker.flush();
+      expect(harness.addStats).not.toHaveBeenCalled();
+    });
+
+    it('counts a new participation after leaving a room where another device counted', async () => {
+      const harness = createPlaying([EARLIER, OWN]);
+      harness.patchRuntime({ sessionStarted: false, connectedDevices: [] });
+      expect(harness.storage.has(SESSION_COUNTED_STORAGE_KEY)).toBe(false);
+      harness.patchRuntime({ sessionStarted: true });
+      harness.settleLeadership();
+      await harness.tracker.flush();
+      expect(harness.addStats).toHaveBeenCalledExactlyOnceWith(
+        { sessionCountDelta: 1, listeningSecondsDelta: 0, trackCountDelta: 0 },
+        STATS_SCOPE_A,
+      );
+    });
   });
 
   it('waits for a physical device id before freezing leadership', async () => {
@@ -776,34 +915,89 @@ describe('account activity playback counters', () => {
     );
   });
 
-  it('does not count time while hidden and flushes the last visible fraction on pagehide', async () => {
-    const harness = createHarness();
-    harness.patchRuntime({ sessionStarted: true });
-    harness.settleLeadership();
+  it('flushes the last fraction on pagehide', async () => {
+    const harness = createPlayingFile();
     await harness.tracker.flush();
     harness.addStats.mockClear();
-    harness.patchRuntime({
-      playbackMode: 'file',
-      playbackActivity: 'playing',
-      currentQueueItemId: 'queue-1',
-    });
 
     harness.advance(1);
-    harness.setVisible(false);
-    harness.advance(10);
-    harness.setVisible(true);
+    harness.jump(500);
+    harness.advance(1);
     harness.jump(500);
     harness.pageHide();
     await vi.waitFor(() => expect(harness.addStats).toHaveBeenCalledOnce());
 
     expect(harness.addStats).toHaveBeenCalledWith(
-      {
-        sessionCountDelta: 0,
-        listeningSecondsDelta: 1,
-        trackCountDelta: 0,
-      },
+      { sessionCountDelta: 0, listeningSecondsDelta: 3, trackCountDelta: 0 },
       STATS_SCOPE_A,
     );
+  });
+
+  describe('while the page is hidden', () => {
+    async function countedBy(harness: Harness, play: () => void): Promise<unknown> {
+      await harness.tracker.flush();
+      harness.addStats.mockClear();
+      play();
+      await harness.tracker.flush();
+      return harness.addStats.mock.calls[0]?.[0] ?? null;
+    }
+
+    it('counts the time and the track that this device plays', async () => {
+      const harness = createPlayingFile();
+      const counted = await countedBy(harness, () => {
+        harness.advance(1);
+        harness.setVisible(false);
+        expect(harness.isSampling()).toBe(true);
+        harness.advance(10);
+        harness.setVisible(true);
+        harness.advance(1);
+      });
+      expect(counted).toEqual({
+        sessionCountDelta: 0,
+        listeningSecondsDelta: 12,
+        trackCountDelta: 1,
+      });
+    });
+
+    it('counts an interval whose timer came late while the sound went on', async () => {
+      const harness = createPlayingFile();
+      harness.setVisible(false);
+      const counted = await countedBy(harness, () => {
+        harness.jump(6_000);
+        harness.sample();
+        harness.jump(60_000);
+        harness.sample();
+      });
+      expect(counted).toMatchObject({ listeningSecondsDelta: 66 });
+    });
+
+    it('does not count while the sound of this device is stopped', async () => {
+      const harness = createPlayingFile();
+      harness.setVisible(false);
+      const counted = await countedBy(harness, () => {
+        harness.setSounding(false);
+        harness.advance(10);
+        harness.setSounding(true);
+        harness.sample();
+        harness.advance(3);
+      });
+      expect(counted).toMatchObject({ listeningSecondsDelta: 3 });
+    });
+
+    it.each([
+      ['its clock stood still', 20_000],
+      ['longer than any timer delay', __accountActivityStatsForTests.MAX_HIDDEN_SAMPLE_GAP_MS + 1],
+    ])('does not count a gap: %s', async (label, gapMs) => {
+      const harness = createPlayingFile();
+      harness.setVisible(false);
+      const counted = await countedBy(harness, () => {
+        if (label === 'its clock stood still') harness.setSounding(false);
+        harness.jump(gapMs);
+        harness.setSounding(true);
+        harness.sample();
+      });
+      expect(counted).toBeNull();
+    });
   });
 
   it('samples only while an interval can count', () => {
@@ -827,11 +1021,6 @@ describe('account activity playback counters', () => {
     harness.patchRuntime({ playbackActivity: 'paused' });
     expect(harness.isSampling()).toBe(false);
     harness.patchRuntime({ playbackActivity: 'playing' });
-    expect(harness.isSampling()).toBe(true);
-
-    harness.setVisible(false);
-    expect(harness.isSampling()).toBe(false);
-    harness.setVisible(true);
     expect(harness.isSampling()).toBe(true);
 
     harness.setAuthenticated(false);
@@ -1194,6 +1383,114 @@ describe('account activity lifecycle', () => {
       await disposeAccountActivityStats(false);
       vi.useRealTimers();
     }
+  });
+
+  describe('in a hidden page', () => {
+    const context = { state: 'running', currentTime: 0 };
+    const player = { state: 1, currentTime: 0 };
+
+    async function secondsCountedInHiddenPage(
+      mode: 'file' | 'youtube' | 'system-audio',
+      positionAt: (second: number) => number,
+      syncsPerSecond = 1,
+    ): Promise<number> {
+      vi.useFakeTimers();
+      bus.clear();
+      resetState();
+      __resetAccountStateForTests();
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: AUTHENTICATED.account,
+        statsScope: STATS_SCOPE_A,
+      });
+      setState('network.myId', 'device-own');
+      setState('network.myMemberId', 'member-own');
+      setState('network.myMemberAuthenticated', true);
+      setState('setup.sessionStarted', true);
+      setState('playback.mode', mode);
+      setState('playback.activity', 'playing');
+      vi.stubGlobal('document', {
+        visibilityState: 'hidden',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      });
+      vi.spyOn(audioContext, 'getExistingAudioContext').mockReturnValue(
+        context as unknown as AudioContext,
+      );
+      setYouTubePlayer({
+        getPlayerState: () => player.state,
+        getCurrentTime: () => player.currentTime,
+      } as unknown as YouTubePlayerInstance);
+      const addStats = vi
+        .spyOn(accountApi, 'addAccountStats')
+        .mockResolvedValue(FIRST_UPDATED_STATS);
+      const clock = mode === 'youtube' ? player : context;
+      try {
+        initAccountActivityStats();
+        for (let second = 1; second <= 11; second += 1) {
+          clock.currentTime = positionAt(second);
+          for (let part = 0; part < syncsPerSecond; part += 1) {
+            await vi.advanceTimersByTimeAsync(1_000 / syncsPerSecond);
+            if (syncsPerSecond > 1) setState('network.lastKnownDeviceList', []);
+          }
+        }
+        await flushAccountActivityStatsForRead();
+        return addStats.mock.calls.reduce((sum, [delta]) => sum + delta.listeningSecondsDelta, 0);
+      } finally {
+        await disposeAccountActivityStats(false);
+        setYouTubePlayer(null);
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      }
+    }
+
+    const running = (second: number): number => second;
+    const standing = (): number => 0;
+
+    beforeEach(() => {
+      Object.assign(context, { state: 'running', currentTime: 0 });
+      Object.assign(player, { state: 1, currentTime: 0 });
+    });
+
+    it.each(['file', 'youtube', 'system-audio'] as const)('counts %s that plays', async (mode) => {
+      expect(await secondsCountedInHiddenPage(mode, running)).toBe(10);
+    });
+
+    it.each([
+      ['file', 'suspended'],
+      ['system-audio', 'interrupted'],
+    ] as const)('does not count %s on a context that is %s', async (mode, state) => {
+      context.state = state;
+      expect(await secondsCountedInHiddenPage(mode, running)).toBe(0);
+    });
+
+    it('does not count a file on a context whose clock stands still', async () => {
+      expect(await secondsCountedInHiddenPage('file', standing)).toBe(0);
+    });
+
+    it('does not count a standing clock in short pieces between state changes', async () => {
+      expect(await secondsCountedInHiddenPage('file', standing, 4)).toBe(0);
+    });
+
+    it('stops counting YouTube that says playing while its position stands still', async () => {
+      expect(await secondsCountedInHiddenPage('youtube', standing)).toBe(3);
+    });
+
+    it.each([2, 3])('counts YouTube whose position arrives every %i seconds', async (step) => {
+      const reported = (second: number): number => Math.floor(second / step) * step;
+      expect(await secondsCountedInHiddenPage('youtube', reported)).toBe(10);
+    });
+
+    it('counts YouTube again as soon as a standing position moves', async () => {
+      const resumed = (second: number): number => Math.max(0, second - 7);
+      expect(await secondsCountedInHiddenPage('youtube', resumed)).toBe(7);
+    });
+
+    it('does not count YouTube whose player is paused', async () => {
+      player.state = 2;
+      expect(await secondsCountedInHiddenPage('youtube', running)).toBe(0);
+    });
   });
 
   it('returns idle when a foreground read happens before tracker initialization', async () => {

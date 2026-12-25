@@ -16,6 +16,7 @@ import {
   getPendingForegroundAudioContextClockHealthCheck,
   getPendingPlaybackScopeAttemptForHealth,
   isPlayRequestRestartOwned,
+  releaseUnclaimedPlayRequestRestart,
   retireAudioContextRecoveryAttempt,
 } from './context-recovery.ts';
 import {
@@ -89,7 +90,8 @@ export async function inspectBackgroundFileOutput(): Promise<BackgroundFileOutpu
   // A generic foreground restart has exclusive ownership from suspend
   // preparation through post-gesture verification. In particular, do not let
   // this background inspector auto-resume a context intentionally parked for
-  // the next trusted PLAY gesture.
+  // the tap of an open dialog. One that no dialog has taken gets no tap.
+  releaseUnclaimedPlayRequestRestart(context);
   if (isPlayRequestRestartOwned(context)) {
     return { status: 'stale', reason: 'superseded', ...NO_REJOIN };
   }
@@ -114,9 +116,8 @@ export async function inspectBackgroundFileOutput(): Promise<BackgroundFileOutpu
     health.reason === 'superseded' ||
     health.reason === 'inconclusive'
   ) {
-    if (foregroundRequirement && health.reason !== 'inconclusive') {
-      consumeForegroundAudioContextClockHealthCheck(foregroundRequirement.token);
-    }
+    // Nothing was proved. The incident stays for the next PLAY's check, which
+    // may be sampling it already: a track that starts right after a return.
     return { status: 'stale', reason: health.reason, ...NO_REJOIN };
   }
   if (health.healthy && identityStillCurrent(identity)) {
@@ -139,7 +140,9 @@ export async function inspectBackgroundFileOutput(): Promise<BackgroundFileOutpu
       identity.playback.buffer,
     );
     if (foregroundRequirement) {
-      consumeForegroundAudioContextClockHealthCheck(foregroundRequirement.token);
+      consumeForegroundAudioContextClockHealthCheck(foregroundRequirement.token, {
+        clockProved: true,
+      });
     }
     return {
       status: 'healthy',
@@ -151,9 +154,6 @@ export async function inspectBackgroundFileOutput(): Promise<BackgroundFileOutpu
     };
   }
   if (!identityStillCurrent(identity)) {
-    if (foregroundRequirement) {
-      consumeForegroundAudioContextClockHealthCheck(foregroundRequirement.token);
-    }
     return { status: 'stale', reason: 'superseded', ...NO_REJOIN };
   }
 

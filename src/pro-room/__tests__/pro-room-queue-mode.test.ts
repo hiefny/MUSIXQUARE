@@ -6,8 +6,11 @@ import {
   normalizeStoredQueueMode,
   parseQueueModeValues,
   PLAYLIST_MAX_ITEMS,
+  playlistVideoOrder,
   publicQueueMode,
   shuffledQueueItemIds,
+  shuffleOrderStartingAt,
+  shuffleOrderWithAdded,
   type QueueModePlaylistItem,
   type RoomWithQueueMode,
   type StoredQueueMode,
@@ -263,5 +266,52 @@ describe('PRO queue shuffle', () => {
     // Fisher-Yates with every draw at zero: swap [2]<->[0], then [1]<->[0].
     expect(shuffledQueueItemIds(playlistOf(A, B, C))).toEqual([B, C, A]);
     expect(getRandomValues).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts an order at the selected rows and keeps the rest', () => {
+    expect(shuffleOrderStartingAt([A, B, C], [null, undefined])).toEqual([A, B, C]);
+    expect(shuffleOrderStartingAt([A, B, C], [C, undefined])).toEqual([C, A, B]);
+    expect(shuffleOrderStartingAt([A, B, C], [B, C])).toEqual([B, C, A]);
+    expect(shuffleOrderStartingAt([A, B, C], [B, B])).toEqual([B, A, C]);
+    expect(shuffleOrderStartingAt([A, B], [C])).toEqual([A, B]);
+  });
+
+  it.each([
+    [0, [A, C, B]],
+    [1, [A, B, C]],
+  ])('places an added row behind the selected one for draw %i', (draw, expected) => {
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(
+      <T extends ArrayBufferView | null>(array: T): T => {
+        if (array instanceof Uint32Array) array[0] = draw;
+        return array;
+      },
+    );
+    expect(shuffleOrderWithAdded([A, B], [C], [A, null])).toEqual(expected);
+    expect(shuffleOrderWithAdded([A, B], [C], [A, B])).toEqual([A, B, C]);
+    expect(shuffleOrderWithAdded([A, B], [], [A])).toEqual([A, B]);
+  });
+
+  it('computes one complete video order for each seed and row', () => {
+    const order = playlistVideoOrder(7, A, 5_000, 1_234);
+    expect(order[0]).toBe(1_234);
+    expect([...order].sort((a, b) => a - b)).toEqual(Array.from({ length: 5_000 }, (_, i) => i));
+    expect(playlistVideoOrder(7, A, 5_000, 1_234)).toEqual(order);
+    expect(playlistVideoOrder(8, A, 5_000, 1_234)).not.toEqual(order);
+    expect(playlistVideoOrder(7, B, 5_000, 1_234)).not.toEqual(order);
+    // Another start moves only that video to the front.
+    expect(playlistVideoOrder(7, A, 5_000, 0).filter((i) => i !== 0 && i !== 1_234)).toEqual(
+      order.filter((i) => i !== 0 && i !== 1_234),
+    );
+  });
+
+  it('puts every video in every place about equally often', () => {
+    const counts = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+    for (let seed = 0; seed < 4_000; seed += 1) {
+      playlistVideoOrder(seed, A, 4, 4).forEach((video, place) => (counts[video]![place]! += 1));
+    }
+    for (const count of counts.flat()) {
+      expect(count).toBeGreaterThan(850);
+      expect(count).toBeLessThan(1_150);
+    }
   });
 });

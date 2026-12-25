@@ -288,7 +288,6 @@ const DEFAULT_ALLOWED_ORIGINS = new Set([
   'http://localhost:4173',
   'http://127.0.0.1:4173',
 ]);
-const inFlightUploadSessionRateLimits = new Map<string, Promise<Response | null>>();
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
   'x-content-type-options': 'nosniff',
@@ -1723,16 +1722,25 @@ function rateLimited(
   });
 }
 
-async function consumeUploadSessionRateLimitsUncoalesced(
+// The limiter counts one operation ID once, so identical requests may each ask
+// it. A result shared between requests would die with the one that started it.
+async function consumeUploadSessionRateLimits(
   request: Request,
   env: RemoteShareEnvPort,
+  secret: string,
   roomId: string,
   operationId: string,
-  ipKey: string,
-  rateWindowSeconds: number,
-  ipUploadLimit: number,
-  roomUploadLimit: number,
 ): Promise<Response | null> {
+  const rateWindowSeconds = parseLimit(
+    env.RATE_LIMIT_WINDOW_SECONDS,
+    DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+  );
+  const ipUploadLimit = parseLimit(env.IP_UPLOADS_PER_WINDOW, DEFAULT_IP_UPLOADS_PER_WINDOW);
+  const roomUploadLimit = parseOptionalLimit(
+    env.ROOM_UPLOADS_PER_WINDOW,
+    DEFAULT_ROOM_UPLOADS_PER_WINDOW,
+  );
+  const ipKey = await rateLimitIpKey(secret, request);
   const ipRate = await consumeLimit(env, ipKey, ipUploadLimit, rateWindowSeconds, operationId);
   if (ipRate === 'unavailable') {
     return json(request, env, { error: 'rate limit unavailable' }, 503);
@@ -1756,57 +1764,6 @@ async function consumeUploadSessionRateLimitsUncoalesced(
     }
   }
   return null;
-}
-
-async function consumeUploadSessionRateLimits(
-  request: Request,
-  env: RemoteShareEnvPort,
-  secret: string,
-  roomId: string,
-  operationId: string,
-): Promise<Response | null> {
-  const rateWindowSeconds = parseLimit(
-    env.RATE_LIMIT_WINDOW_SECONDS,
-    DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-  );
-  const ipUploadLimit = parseLimit(env.IP_UPLOADS_PER_WINDOW, DEFAULT_IP_UPLOADS_PER_WINDOW);
-  const roomUploadLimit = parseOptionalLimit(
-    env.ROOM_UPLOADS_PER_WINDOW,
-    DEFAULT_ROOM_UPLOADS_PER_WINDOW,
-  );
-  const ipKey = await rateLimitIpKey(secret, request);
-  const coalesceKey = JSON.stringify([
-    operationId,
-    ipKey,
-    roomId,
-    rateWindowSeconds,
-    ipUploadLimit,
-    roomUploadLimit,
-  ]);
-  let pending = inFlightUploadSessionRateLimits.get(coalesceKey);
-  if (!pending) {
-    pending = consumeUploadSessionRateLimitsUncoalesced(
-      request,
-      env,
-      roomId,
-      operationId,
-      ipKey,
-      rateWindowSeconds,
-      ipUploadLimit,
-      roomUploadLimit,
-    );
-    if (inFlightUploadSessionRateLimits.size < 1024) {
-      inFlightUploadSessionRateLimits.set(coalesceKey, pending);
-      const cleanup = () => {
-        if (inFlightUploadSessionRateLimits.get(coalesceKey) === pending) {
-          inFlightUploadSessionRateLimits.delete(coalesceKey);
-        }
-      };
-      pending.then(cleanup, cleanup);
-    }
-  }
-  const result = await pending;
-  return result ? result.clone() : null;
 }
 
 function normalizeSessionReservation(
@@ -2645,7 +2602,10 @@ async function handleDelete(
   // Signed cleanup authority is verified before HEAD so random object IDs or
   // UUID-shaped header values cannot be amplified into public R2 Class B work.
   const object = await env.REMOTE_SHARE_BUCKET.head(key);
-  if (!object) return json(request, env, { ok: true });
+  if (!object) {
+    await releaseRoomStorageReservationBestEffort(env, roomId, objectId, supplied);
+    return json(request, env, { ok: true });
+  }
   if (!isR2Object(object)) return json(request, env, { error: 'forbidden' }, 403);
 
   const expected = String(
@@ -2657,8 +2617,10 @@ async function handleDelete(
   }
 
   await env.REMOTE_SHARE_BUCKET.delete(key);
-  // The exact-byte quota reservation remains until immutable expiry because a
-  // previously issued PUT can still be replayed.
+  // A PUT issued for this key can no longer commit: its signed If-Match names an
+  // ETag that is gone. Release the receipt too, so that a retry of the same
+  // upload gets a new placeholder instead of a replay of this one.
+  await releaseRoomStorageReservationBestEffort(env, roomId, objectId, supplied);
   return json(request, env, { ok: true });
 }
 

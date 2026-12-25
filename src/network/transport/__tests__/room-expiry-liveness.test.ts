@@ -289,7 +289,10 @@ describe('Standard guest restart gate', () => {
     expect(g.conn.open).toBe(true);
     await vi.advanceTimersByTimeAsync(1);
     expect(g.closed).toHaveBeenCalledOnce();
-    expect(g.offers()).toBe(2);
+    // The same unanswered offer again at 3, 6, 9 and 12 s, and none after the close.
+    expect(g.offers()).toBe(6);
+    await vi.advanceTimersByTimeAsync(GRACE_MS);
+    expect(g.offers()).toBe(6);
     g.peer.destroy();
   });
 

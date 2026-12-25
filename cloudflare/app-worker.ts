@@ -33,6 +33,7 @@ import {
   handleAdminTranslationCommunityRequest,
 } from './translation-community.ts';
 import {
+  cleanupDeletedAccountSessions,
   cleanupPendingAccountDeletions,
   cleanupExpiredAccountSessions,
   handleAccountAuthRequest,
@@ -17116,6 +17117,11 @@ export default {
     // an event without a numeric scheduledTime never dispatches.
     if (cron === '* * * * *' && isStatusDispatchMinute(event?.scheduledTime)) {
       ctx.waitUntil(dispatchStatusMonitor(statusDispatchDeps(env)));
+    }
+    // Digests of deleted account sessions go within their ten minutes, during
+    // maintenance too: the privacy page states no exception.
+    if ((cron === null || cron === '* * * * *') && env.MUSIXQUARE_AUTH_DB) {
+      ctx.waitUntil(cleanupDeletedAccountSessions(env));
     }
     const serviceStatus = await readServiceMaintenance(env, { context: ctx });
     // The /status server checks also run before the maintenance return: during

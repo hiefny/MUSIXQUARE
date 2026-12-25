@@ -7,18 +7,23 @@ import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
 import * as audioContext from '../../audio/context.ts';
 import * as audioEngine from '../../audio/engine.ts';
-import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
+import { MSG, PLAYBACK_STATE, REMOTE_SHARE_MAX_BYTES } from '../../core/constants.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
 import {
   consumePendingAutoSyncOnReady,
   getPendingAutoSyncOnReadyForTests as getPendingAutoSyncOnReady,
+  initYouTube,
   setPendingAutoSyncOnReady,
   stopYouTubeMode,
 } from '../../youtube/player.ts';
 import * as youtubeIframe from '../../youtube/iframe.ts';
 import { PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS } from '../../youtube/constants.ts';
-import { markYtPlayerReady, setYouTubePlayer } from '../../youtube/_state.ts';
+import {
+  markYtPlayerReady,
+  setYouTubePlayer,
+  type YouTubePlayerInstance,
+} from '../../youtube/_state.ts';
 import { setPlaybackTrackMeta, setPlaybackYouTubePlaying } from '../ownership.ts';
 import {
   applyPlaylistQueueModeState,
@@ -28,6 +33,7 @@ import {
   toggleRepeat,
   toggleShuffle,
   getShuffleNextPlayableQueueItemId,
+  getShuffleStartQueueItemId,
   advanceToShuffleNextQueueItemId,
   advanceToShufflePreviousQueueItemId,
   clearPreloadState,
@@ -46,6 +52,7 @@ import {
   setCurrentAudioBuffer,
 } from '../_state.ts';
 import { initDecodeHandlers } from '../decode.ts';
+import { shareRemoteFileIfNeeded } from '../../share/remote-share.ts';
 import type {
   ConnectedPeer,
   DataConnection,
@@ -54,7 +61,7 @@ import type {
   QueueItemId,
   ResidentFile,
 } from '../../types/index.ts';
-import { findQueueItemIndex } from '../queue-model.ts';
+import { findQueueItemIndex, selectQueueItemById } from '../queue-model.ts';
 import { t } from '../../i18n/index.ts';
 import * as transport from '../transport.ts';
 import { transition } from '../lifecycle.ts';
@@ -1636,15 +1643,27 @@ describe('PRO playlist mutation bridge', () => {
 });
 
 describe('shuffle row order helpers', () => {
+  /** Press Next from the current row until the pass ends or `limit` rows played. */
+  function walkShufflePass(limit = 100): QueueItemId[] {
+    const heard: QueueItemId[] = [];
+    let queueItemId = getState('playlist.currentQueueItemId');
+    while (queueItemId && heard.length < limit) {
+      selectQueueItemById(queueItemId);
+      heard.push(queueItemId);
+      if (heard.length < limit) queueItemId = advanceToShuffleNextQueueItemId();
+    }
+    return heard;
+  }
+
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
     setState('playlist.items', [fileItem('a.mp3'), fileItem('b.mp3'), fileItem('c.mp3')]);
   });
 
   it('finds the next playable row without falling back to a fresh random pick', () => {
-    selectIndex(1);
     setRepeatMode(0, false);
     setShuffle(true, false);
+    selectIndex(1);
 
     const itemC = getState('playlist.items')[2]!;
     expect(
@@ -1665,12 +1684,97 @@ describe('shuffle row order helpers', () => {
     expect(advanceToShufflePreviousQueueItemId()).toBe(getState('playlist.items')[2]?.queueItemId);
   });
 
-  it('advances next row and reshuffles at repeat-all pass end', () => {
-    selectIndex(2);
+  it('replays the same shuffle order on every repeat-all pass', () => {
+    vi.mocked(Math.random).mockRestore();
     setRepeatMode(1, false);
-    setShuffle(true, false);
+    for (let run = 0; run < 20; run++) {
+      selectIndex(1);
+      setShuffle(true, false);
+      const firstPass = walkShufflePass(3);
+      expect(new Set(firstPass).size).toBe(3);
+      selectQueueItemById(advanceToShuffleNextQueueItemId());
+      expect(walkShufflePass(3)).toEqual(firstPass);
+    }
+  });
 
-    expect(advanceToShuffleNextQueueItemId()).toBe(getState('playlist.items')[0]?.queueItemId);
+  it('plays every other track once after shuffle is turned on mid-list', () => {
+    vi.mocked(Math.random).mockRestore();
+    setState(
+      'playlist.items',
+      ['a', 'b', 'c', 'd', 'e'].map((name) => fileItem(name)),
+    );
+    setRepeatMode(0, false);
+    for (let run = 0; run < 40; run++) {
+      const current = selectIndex(run % 5);
+      setShuffle(true, false);
+      const heard = walkShufflePass();
+      expect(heard[0]).toBe(current);
+      expect([...heard].sort()).toEqual(
+        getState('playlist.items')
+          .map((item) => item.queueItemId)
+          .sort(),
+      );
+    }
+  });
+
+  it('places added tracks among the ones that have not played yet', () => {
+    vi.mocked(Math.random).mockRestore();
+    initPlaylist();
+    setRepeatMode(0, false);
+    const firstNewPositions = new Set<number>();
+    for (let run = 0; run < 40; run++) {
+      setState(
+        'playlist.items',
+        ['a', 'b', 'c', 'd', 'e'].map((name) => fileItem(name)),
+      );
+      selectIndex(0);
+      setShuffle(true, false);
+      const played = walkShufflePass(3);
+      const preloaded = getShuffleNextPlayableQueueItemId();
+      setState('preload.nextQueueItemId', run % 2 === 0 ? preloaded : null);
+
+      const added = [youtubeItem('f', 'VIDEO_FFFFF'), fileItem('g')];
+      setState('playlist.items', [...getState('playlist.items'), ...added]);
+      bus.emit(
+        'playlist:items-added',
+        added.map((item) => item.queueItemId),
+      );
+
+      const order = capturePlaylistQueueModeState().shuffleOrder;
+      expect(order.slice(0, 3)).toEqual(played);
+      if (run % 2 === 0) expect(order[3]).toBe(preloaded);
+      firstNewPositions.add(order.indexOf(added[0]!.queueItemId));
+      const rest = walkShufflePass();
+      expect([...played.slice(0, 2), ...rest]).toEqual(order);
+    }
+    expect(firstNewPositions.size).toBeGreaterThan(1);
+  });
+
+  it('starts a full pass at the new track when nothing was selected before the add', () => {
+    vi.mocked(Math.random).mockRestore();
+    initPlaylist();
+    setRepeatMode(0, false);
+    setShuffle(true, false);
+    const added = fileItem('d.mp3');
+    setState('playlist.items', [...getState('playlist.items'), added]);
+    selectQueueItemById(added.queueItemId);
+    bus.emit('playlist:items-added', [added.queueItemId]);
+
+    const heard = walkShufflePass();
+    expect(heard[0]).toBe(added.queueItemId);
+    expect(new Set(heard).size).toBe(4);
+  });
+
+  it('starts at the front of the order from every control when nothing is selected', () => {
+    setRepeatMode(0, false);
+    selectIndex(1);
+    setShuffle(true, false);
+    selectIndex(-1);
+    const front = getState('playlist.items')[1]!.queueItemId;
+
+    expect(getShuffleStartQueueItemId()).toBe(front);
+    expect(advanceToShuffleNextQueueItemId()).toBe(front);
+    expect(advanceToShufflePreviousQueueItemId()).toBe(front);
   });
 
   it('restores the exact persisted shuffle permutation and repeat mode', () => {
@@ -1760,8 +1864,19 @@ describe('playNext/playPrev mode-branch parity', () => {
     playNextTrack();
     const youtubeNext = currentIndex();
 
-    expect(localNext).toBe(2);
+    expect(localNext).toBe(0);
     expect(youtubeNext).toBe(localNext);
+  });
+
+  it('shuffle Next follows the order past an outdated preload choice', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+
+    // Order B, A, C.
+    setupModeBranch('file', 1);
+    setState('preload.nextQueueItemId', getState('playlist.items')[2]!.queueItemId);
+    playNextTrack();
+
+    expect(currentIndex()).toBe(0);
   });
 
   it('shuffle Prev wraps the same previous row in local and YouTube fallback branches', () => {
@@ -1777,6 +1892,182 @@ describe('playNext/playPrev mode-branch parity', () => {
 
     expect(localPrev).toBe(2);
     expect(youtubePrev).toBe(localPrev);
+  });
+});
+
+describe('the notice for the first loaded file', () => {
+  afterEach(() => localStorage.clear());
+
+  it.each([
+    ['a guest that can receive it', 0, true, 'toast.file_ready'],
+    ['a guest that cannot receive it', 1, true, 'toast.file_ready_too_large_for_some'],
+    ['only a guest that already left', 1, false, 'toast.file_ready'],
+  ] as const)('with %s', async (_label, extraBytes, open, expected) => {
+    localStorage.setItem('musixquare-remote-share-endpoint', 'https://share.example.test');
+    const message = mountToastMessage();
+    const file = new File(['audio'], 'long-mix.flac', { type: 'audio/flac' });
+    Object.defineProperty(file, 'size', { value: REMOTE_SHARE_MAX_BYTES + extraBytes });
+    const item = fileItem('long-mix.flac', file);
+    const conn = { peer: 'guest-1', open: true, send: vi.fn() } as unknown as DataConnection;
+    setState('network.connectedPeers', [
+      { ...makeConnectedPeer('guest-1', false), conn, connectionType: 'remote' },
+    ]);
+    setState('playlist.items', [item]);
+    decodeMocks.loadAndBroadcastFile.mockImplementation(
+      async (_file: File, queueItemId: QueueItemId, sessionId: number) => {
+        setState('files.current', { ...residentFor(item, file), sessionId });
+        if (extraBytes) {
+          await shareRemoteFileIfNeeded(file, sessionId, undefined, { queueItemId });
+        }
+        (conn as { open: boolean }).open = open;
+        return true;
+      },
+    );
+
+    await playTrack(item.queueItemId);
+
+    expect(message.innerText).toBe(t(expected));
+  });
+});
+
+describe('shuffle inside a YouTube playlist', () => {
+  const videoIds = Array.from({ length: 6 }, (_, index) => `listVideo0${index}`);
+  let list: PlaylistItem;
+  let single: PlaylistItem;
+
+  /** The host plays the third video of a six-video playlist, then a single video follows. */
+  function setupList(
+    items?: (rows: { list: PlaylistItem; single: PlaylistItem }) => PlaylistItem[],
+  ) {
+    vi.restoreAllMocks();
+    bus.clear();
+    setState('network.appRole', 'host');
+    setState('player.isFirstTrackLoad', false);
+    list = youtubeItem('List', videoIds[2], 'PL_SHUFFLE');
+    single = youtubeItem('Single', 'SINGLE_VIDEO');
+    setState('playlist.items', items ? items({ list, single }) : [list, single]);
+    setState('youtube.subItemsMap', {
+      PL_SHUFFLE: { ids: videoIds, titles: [], manifestComplete: true },
+    });
+    selectQueueItemById(list.queueItemId);
+    setPlaybackYouTubePlaying();
+    initPlaylist();
+    initYouTube();
+    bus.clear('youtube:load');
+    bus.on('youtube:load', (_videoId, _playlistId, _queueItemId, _autoplay, subIndex) => {
+      setState('youtube.currentSubIndex', subIndex ?? 0);
+    });
+    setRepeatMode(0, false);
+    setShuffle(false, false);
+    setState('youtube.currentSubIndex', 2);
+  }
+
+  const video = () => getState('youtube.currentSubIndex');
+  const inList = () => getState('playlist.currentQueueItemId') === list.queueItemId;
+  function walkList(): number[] {
+    const heard: number[] = [];
+    while (inList() && heard.length < 20) {
+      heard.push(video());
+      playNextTrack();
+    }
+    return heard;
+  }
+
+  it('plays every video once from the current one and then leaves the row', () => {
+    const orders = new Set<string>();
+    for (let run = 0; run < 8; run += 1) {
+      setupList();
+      setShuffle(true, false);
+      const heard = walkList();
+      expect(heard[0]).toBe(2);
+      expect([...heard].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+      expect(getState('playlist.currentQueueItemId')).toBe(single.queueItemId);
+      orders.add(heard.join());
+    }
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it('ends after one pass when the playlist is the only row', () => {
+    setupList(({ list }) => [list]);
+    setShuffle(true, false);
+    expect(walkList()).toHaveLength(6);
+    expect(getState('playlist.currentQueueItemId')).toBeNull();
+  });
+
+  it('repeats the same order in every repeat-all round', () => {
+    setupList(({ list }) => [list]);
+    setRepeatMode(1, false);
+    setShuffle(true, false);
+    const heard: number[] = [];
+    for (let step = 0; step < 18; step += 1) {
+      heard.push(video());
+      playNextTrack();
+    }
+    expect(new Set(heard.slice(0, 6)).size).toBe(6);
+    expect(heard.slice(6, 12)).toEqual(heard.slice(0, 6));
+    expect(heard.slice(12)).toEqual(heard.slice(0, 6));
+  });
+
+  it('starts a full round again when the linked video was the last of the round before', () => {
+    setupList(({ list }) => [list]);
+    setState('youtube.subItemsMap', {
+      PL_SHUFFLE: { ids: videoIds.slice(0, 3), titles: [], manifestComplete: true },
+    });
+    setRepeatMode(1, false);
+    for (let run = 0; run < 20; run += 1) {
+      setShuffle(false, false);
+      setState('youtube.currentSubIndex', 0);
+      setShuffle(true, false);
+      const heard: number[] = [];
+      for (let step = 0; step < 6; step += 1) {
+        heard.push(video());
+        playNextTrack();
+      }
+      expect(new Set(heard.slice(0, 3)).size).toBe(3);
+      expect(heard[3]).toBe(2);
+      expect(new Set(heard.slice(3)).size).toBe(3);
+    }
+  });
+
+  it('returns to the same videos with Previous and Next', () => {
+    setupList();
+    // Previous reads the time of the current video first.
+    setYouTubePlayer({ getCurrentTime: () => 0 } as YouTubePlayerInstance);
+    setShuffle(true, false);
+    const forward = [video()];
+    for (let step = 0; step < 3; step += 1) {
+      playNextTrack();
+      forward.push(video());
+    }
+    const back: number[] = [];
+    for (let step = 0; step < 3; step += 1) {
+      playPrevTrack();
+      back.push(video());
+    }
+    expect(back).toEqual(forward.slice(0, 3).reverse());
+    playNextTrack();
+    expect(video()).toBe(forward[1]);
+  });
+
+  it('plays every other video after a video is chosen by hand', () => {
+    setupList();
+    setShuffle(true, false);
+    playNextTrack();
+    playNextTrack();
+    bus.emit('youtube:sub-seek', list.queueItemId, 4, true);
+    expect(video()).toBe(4);
+    const heard = walkList();
+    expect(heard[0]).toBe(4);
+    expect([...heard].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('keeps the order of the playlist while shuffle is off', () => {
+    setupList();
+    setShuffle(true, false);
+    playNextTrack();
+    setShuffle(false, false);
+    setState('youtube.currentSubIndex', 1);
+    expect(walkList()).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
@@ -2651,8 +2942,8 @@ describe('atomic batch playlist removal', () => {
     const c = fileItem('c.mp3');
     const d = fileItem('d.mp3');
     setState('playlist.items', [a, b, c, d]);
-    setState('playlist.currentQueueItemId', b.queueItemId);
     setShuffle(true, false);
+    setState('playlist.currentQueueItemId', b.queueItemId);
     initPlaylist();
 
     bus.emit('playlist:remove-tracks', [b.queueItemId, c.queueItemId]);
@@ -3513,9 +3804,9 @@ describe('qid-stable removal and reorder regressions', () => {
     const c = fileItem('c.mp3');
     const d = fileItem('d.mp3');
     setState('playlist.items', [a, b, c, d]);
-    setState('playlist.currentQueueItemId', c.queueItemId);
     setRepeatMode(1, false);
     setShuffle(true, false);
+    setState('playlist.currentQueueItemId', c.queueItemId);
     initPlaylist();
 
     expect(advanceToShufflePreviousQueueItemId()).toBe(b.queueItemId);

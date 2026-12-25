@@ -33,7 +33,7 @@ export interface ReleaseState extends Record<string, unknown> {
   readonly target: string;
 }
 
-interface RetryOptions {
+export interface RetryOptions {
   readonly maxAttempts?: number;
   readonly baseDelayMs?: number;
   readonly maxDelayMs?: number;
@@ -2140,6 +2140,25 @@ function rollbackDependencyBlock(
     };
   }
 
+  // The App serves the API guide and OpenAPI document that describe these two
+  // Workers, and they deploy as one pair. When the release also carries the App,
+  // restore both only after the App, so a retained App never documents an API
+  // that production no longer answers.
+  if (
+    (target === 'developer-api' || target === 'developer-api-facade') &&
+    states.some((state) => state.target === 'app')
+  ) {
+    const appResult = results.find((result) => result.target === 'app');
+    const appStatus = stringOrNull(appResult?.status);
+    if (appStatus && ['restored', 'already-restored'].includes(appStatus)) {
+      return null;
+    }
+    return {
+      dependency: 'app',
+      dependencyStatus: stringOrNull(appResult?.status) || 'not-processed',
+    };
+  }
+
   // The current App requires the assertion-v1 Remote Share security contract.
   // If App rollback is withheld or cannot be verified, restoring an older
   // Remote Share Worker would make every retained client reject /session
@@ -2506,7 +2525,9 @@ export {
   changedRuntimePaths,
   changedAppRuntimeDependencies,
   deploymentMessage,
+  DeploymentNotYetVisibleError,
   EMERGENCY_EXTERNAL_STATE_PATHS,
+  mayBeStaleAnswer,
   npmInvocation,
   preflight,
   productionVersion,
@@ -2529,4 +2550,5 @@ export {
   verifyCurrentRelease,
   verifyRecoveryBoundary,
   verifyProductionVersion,
+  waitForVisibleDeployment,
 };

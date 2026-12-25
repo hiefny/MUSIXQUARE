@@ -277,6 +277,38 @@ describe('PRO queue projection during persistent media preparation', { concurren
     initPlaylist();
   });
 
+  it('joins a start that began while the room was still being entered', async () => {
+    vi.spyOn(ServerProRoomNetworkBridge.prototype, 'connect').mockImplementation(async () => {
+      deliver({
+        type: 'pro-playback-prepare',
+        transitionId: TRANSITION,
+        serverTimeMs: 10_000,
+        deadlineAtMs: 10_000 + BARRIER_MS,
+        basePlaybackRevision: 1,
+        target: { ...canonical.playback, revision: 2, queueItemId: B },
+      });
+    });
+    const playing = vi.fn();
+    const off = bus.on('state:playback.activity', playing);
+    try {
+      await joinProRoom({ code: ROOM, pin: '12345678' });
+      await vi.waitFor(() => expect(getState('playlist.currentQueueItemId')).toBe(B));
+      await vi.waitFor(() => expect(fetchMedia).toHaveBeenCalledOnce());
+      body.enqueue(new Uint8Array([3, 4]));
+      body.close();
+      await vi.waitFor(() =>
+        expect(reportReady).toHaveBeenCalledWith(
+          expect.objectContaining({ transitionId: TRANSITION, status: 'ready' }),
+        ),
+      );
+      // The outgoing track was not started in between.
+      expect(playing).not.toHaveBeenCalledWith('playing', expect.anything());
+      expect(getState('files.current')?.queueItemId).not.toBe(A);
+    } finally {
+      off();
+    }
+  });
+
   async function startPreparingB(idle = false): Promise<void> {
     if (idle) {
       canonical = {

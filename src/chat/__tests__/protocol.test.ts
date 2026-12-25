@@ -611,6 +611,27 @@ describe('automatic system-message channel', () => {
     );
   });
 
+  it.each([
+    ['chat.peer_connected', 'joined'],
+    ['chat.peer_disconnected', 'left'],
+  ] as const)('marks %s as a presence notice on the host and on a guest', async (key, kind) => {
+    const presence = { kind, name: 'Peer 2' };
+    const localMessages = vi.fn();
+    bus.on('chat:system-message', localMessages);
+    broadcastSystemMessage(key, { name: 'Peer 2' });
+    const text = t(key, { name: 'Peer 2' });
+    expect(localMessages).toHaveBeenCalledWith(text, expect.objectContaining({ presence }));
+
+    const conn = { peer: 'host', open: true, send: vi.fn() } as unknown as DataConnection;
+    registerChatProtocolHandlers();
+    setState('network.hostConn', conn);
+    await handleData(
+      { type: MSG.CHAT_SYSTEM, text, i18nKey: key, i18nParams: { name: 'Peer 2' } },
+      conn,
+    );
+    expect(addSystemChatMessage).toHaveBeenCalledWith(text, expect.objectContaining({ presence }));
+  });
+
   it('sends targeted automatic events as CHAT_SYSTEM rather than CHAT_NOTICE', () => {
     const send = vi.fn();
     sendSystemMessage(

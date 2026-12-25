@@ -76,7 +76,7 @@ const ACCOUNT_CSRF_HEADER = 'X-MXQR-Account-CSRF';
 const ACCOUNT_STATS_SCOPE_HEADER = 'X-MXQR-Account-Stats-Scope';
 const ACCOUNT_EXPECTED_SCOPE_HEADER = 'X-MXQR-Account-Expected-Scope';
 const ACCOUNT_STATS_SCOPE_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
-const ACCOUNT_REQUEST_TIMEOUT_MS = 15_000;
+export const ACCOUNT_REQUEST_TIMEOUT_MS = 15_000;
 // Session reads sit directly on the app's recovery path. A browser or service
 // worker can leave the first fetch pending after a forced close, so do not let
 // that optional read hold account recovery for the full mutation deadline.
@@ -308,6 +308,9 @@ export async function addAccountStats(
         [ACCOUNT_STATS_SCOPE_HEADER]: statsScope,
       },
       body: JSON.stringify(input),
+      // The last write of a visit is sent while the page goes away, and a
+      // batch is never sent twice, so the browser must finish it by itself.
+      keepalive: true,
     }),
   );
 }

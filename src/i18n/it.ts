@@ -80,11 +80,16 @@ const it: Record<I18nKey, string> = {
   'account.nickname_taken': 'Questo nickname è già in uso',
   'account.nickname_saved': 'Nickname cambiato in {{name}}',
   'account.action_failed': 'Impossibile aggiornare l’account\nRiprova più tardi',
+  'account.logout_failed': 'Uscita non riuscita\nRiprova più tardi',
   'account.delete_confirm_title': 'Vuoi eliminare il tuo account?',
   'account.delete_confirm_message':
-    'Il nickname, le sessioni di accesso e i permessi delle stanze collegati all’account verranno eliminati. I contenuti condivisi in una stanza seguono la politica di conservazione di quella stanza.',
+    'Il nickname, le sessioni di accesso, le statistiche di ascolto e i permessi delle stanze collegati all’account verranno eliminati. Se possiedi una stanza PRO, verrà chiusa subito per tutti e non potrai riaprirla in autonomia. I contenuti condivisi in una stanza seguono la politica di conservazione di quella stanza.',
+  'account.deleting': 'Il tuo account è in fase di eliminazione',
   'account.delete_pending':
     'Il tuo account è in fase di eliminazione\nI permessi PRO vengono rimossi in sicurezza e l’eliminazione terminerà automaticamente',
+  'account.deleted': 'Il tuo account è stato eliminato',
+  'account.delete_failed':
+    'Impossibile confermare se l’account è stato eliminato\nRiapri la finestra dell’account tra poco per controllare',
   'common.previous': 'Precedente',
   'common.next_desc': 'Successivo',
   'common.volume_percent': 'Volume: {{val}}%',
@@ -476,7 +481,9 @@ const it: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Limite di condivisione remota raggiunto.\nPuoi continuare a condividere file in locale.',
   'chat.remote_upload_failed_system_message':
-    'Impossibile caricare il file remoto\nI partecipanti remoti possono riprovare tra qualche istante',
+    'Impossibile caricare il file remoto\nI partecipanti remoti lo sentiranno quando l’host lo riprodurrà di nuovo',
+  'chat.remote_file_too_large_system_message':
+    'Questo file supera i 200 MB e non può essere ricevuto',
   'chat.host_background_system_message':
     'L’host è in background. La stanza potrebbe essere instabile',
   'chat.host_unresponsive_system_message':
@@ -585,6 +592,7 @@ const it: Record<I18nKey, string> = {
   'toast.screensaver_youtube':
     'Il salvaschermo non è disponibile durante la riproduzione di YouTube',
   'toast.device_disconnected': '{{name}} si è disconnesso',
+  'toast.devices_disconnected': '{{count}} dispositivi si sono disconnessi',
   'toast.device_conn_error': 'Errore di connessione con {{name}}',
   'toast.device_kicked': '{{name}} è stato rimosso',
   'toast.remote_decode_device_wait':
@@ -655,6 +663,8 @@ const it: Record<I18nKey, string> = {
   'toast.stop_sent': 'Richiesta di arresto inviata',
   'toast.hprecision_sync': 'Preparazione dell’audio…',
   'toast.file_ready': 'Il file è pronto!\nPremi il pulsante Riproduci',
+  'toast.file_ready_too_large_for_some':
+    'Il file è pronto!\nAlcuni partecipanti non possono riceverlo perché supera i 200 MB',
   'toast.sync_not_in_system_audio': 'Sincronizzazione non disponibile con l’audio di sistema',
   'toast.sync_not_ready': 'Non ancora pronto\nRiprova tra qualche istante',
   'toast.sync_no_media':
@@ -690,6 +700,7 @@ const it: Record<I18nKey, string> = {
   'share.remote.waiting': 'In attesa del file remoto...',
   'share.remote.downloading': 'Download del file remoto in corso...',
   'share.remote.upload_failed': 'Condivisione remota non riuscita: {{msg}}',
+  'share.remote.retry_message': 'I partecipanti remoti non sentono questa traccia. Vuoi riprovare?',
   'share.remote.download_failed': 'Download del file remoto non riuscito: {{msg}}',
   'share.remote.timeout': 'Tempo scaduto per la condivisione remota',
   'share.remote.too_large': 'Il file supera il limite consentito (max 200 MB)',
@@ -761,7 +772,7 @@ const it: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'L’app è passata brevemente in background',
   'dialog.audio_recovery_title': 'L’audio si è interrotto inaspettatamente',
   'dialog.audio_recovery_message':
-    'Dopo il ritorno dal background, l’audio di questo dispositivo non è stato ripristinato. La stanza resterà connessa mentre riallineiamo solo il suono di questo dispositivo.',
+    'Questo dispositivo non emette alcun suono. Premi il pulsante qui sotto per riattivare l’audio. La stanza resterà connessa.',
   'dialog.audio_recovery_action': 'Riattiva audio',
   'dialog.background_resume_message':
     'Se la sincronizzazione non è corretta o non senti l’audio, chiudi completamente l’app e riaprila.',
@@ -928,7 +939,7 @@ const it: Record<I18nKey, string> = {
   'help.install_app_html':
     'Ti piace MUSIXQUARE? Puoi installarlo come app.<ul class="help-list"><li><strong>iOS:</strong> Condividi → Aggiungi alla schermata Home</li><li><strong>Android:</strong> Menu → Installa app</li><li><strong>Windows:</strong> Icona Installa nella barra degli indirizzi</li><li><strong>macOS:</strong> Condividi → Aggiungi al Dock</li></ul>',
   'help.local_recommended_html':
-    'La condivisione audio è più stabile sulla stessa rete.<ul class="help-list"><li>Anche i partecipanti remoti possono utilizzare le stesse funzionalità.</li><li>I partecipanti remoti passano attraverso i nodi Cloudflare, quindi la latenza potrebbe aumentare o lo streaming potrebbe interrompersi a seconda della rete.</li><li>L’uso di una VPN o di una rete con restrizioni potrebbe rendere instabile la connessione.</li></ul>',
+    'La condivisione audio è più stabile sulla stessa rete.<ul class="help-list"><li>Anche i partecipanti remoti possono utilizzare le stesse funzionalità, ma ogni file può essere al massimo di 200 MB e la condivisione dell’audio di sistema termina automaticamente dopo 2 ore.</li><li>I partecipanti remoti si collegano tramite un server su Internet, quindi la latenza potrebbe aumentare o lo streaming potrebbe interrompersi a seconda della rete.</li><li>L’uso di una VPN o di una rete con restrizioni potrebbe rendere instabile la connessione.</li></ul>',
   'setup.how_to_connect_html':
     'Inserisci il <strong>codice a 6 cifre</strong> fornito dall’host per connetterti.<ul class="help-list"><li><strong>Host:</strong> “Crea una stanza” → controlla il codice</li><li><strong>Partecipante:</strong> “Entra in una stanza” → inserisci il codice</li><li>Possono connettersi fino a <strong>100 dispositivi, incluso quello dell’host</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -938,10 +949,12 @@ const it: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Ho inserito il codice ma non si connette:</strong> verifica il codice e riprova tra qualche istante. Le reti aziendali, scolastiche o VPN potrebbero bloccare la connessione.</li><li><strong>Connessione instabile:</strong> i partecipanti locali dovrebbero avvicinarsi al router Wi-Fi, quelli remoti usare una connessione internet stabile.</li><li><strong>Altri problemi:</strong> verifica lo stato della rete e riavvia l’app su tutti i dispositivi. Per altre domande, consulta le <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o contattaci all’indirizzo email in fondo alla pagina.</li></ul>',
   'chat.peer_connected': '{{name}} è entrato nella stanza',
+  'chat.peers_connected': '{{count}} persone sono entrate nella stanza',
   'chat.tracks_added': '{{name}} ha aggiunto {{count}} tracce',
   'chat.track_added_named': '{{name}} ha aggiunto 1 traccia: {{title}}',
   'chat.tracks_added_named': '{{name}} ha aggiunto {{count}} tracce, tra cui {{title}}',
   'chat.peer_disconnected': '{{name}} è uscito dalla stanza',
+  'chat.peers_disconnected': '{{count}} persone sono uscite dalla stanza',
   'chat.participant_connection_unstable_recovering':
     'La connessione di {{name}} è instabile. Tentativo di ripristino in corso.',
   'chat.empty_html': 'Nessun messaggio presente.<br>Scrivi il primo messaggio!',
@@ -1024,6 +1037,9 @@ export const pluralMessages = {
   'chat.tracks_added_named': {
     one: '{{name}} ha aggiunto {{count}} traccia: {{title}}',
   },
+  'chat.peers_connected': { one: '{{count}} persona è entrata nella stanza' },
+  'chat.peers_disconnected': { one: '{{count}} persona è uscita dalla stanza' },
+  'toast.devices_disconnected': { one: '{{count}} dispositivo si è disconnesso' },
   'toast.added_tracks': { one: '{{count}} traccia aggiunta' },
   'toast.deleted_tracks': { one: '{{count}} traccia eliminata' },
   'toast.copied_tracks': { one: '{{count}} traccia copiata' },

@@ -8,7 +8,12 @@ import {
   isRemoteShareActorId,
   isRemoteShareRequestId,
 } from '../../../cloudflare/remote-share-contract.ts';
-import { CHUNK_SIZE, MSG, RTC_INTERRUPTION_GRACE_MS } from '../../core/constants.ts';
+import {
+  CHUNK_SIZE,
+  MSG,
+  RTC_INTERRUPTION_GRACE_MS,
+  SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS,
+} from '../../core/constants.ts';
 import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
 import { withRequestDeadline } from '../../core/request-lifetime.ts';
 import { proSignalingWebSocketProtocols } from '../pro-signaling-websocket.ts';
@@ -487,7 +492,9 @@ const STANDARD_ROOM_ASSERTION_RENEWAL_WAIT_MS = 15_000;
 const STANDARD_ROOM_SETUP_ROUTE_RETRY_LIMIT = 2;
 const STANDARD_ROOM_SETUP_ADMISSION_TIMEOUT_MS = 3_000;
 const STANDARD_ROOM_HTTP_SETUP_ADMISSION_TIMEOUT_MS = 8_000;
-const SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS = 8_000;
+
+/** How often a guest repeats an unanswered ICE restart offer within the outage grace. */
+const ICE_RESTART_OFFER_REPEAT_MS = 3_000;
 const RTC_CREDENTIAL_REFRESH_SKEW_MS = 60_000;
 const RTC_CREDENTIAL_RETRY_MS = 30_000;
 const RTC_CREDENTIAL_REQUEST_TIMEOUT_MS = 8_000;
@@ -3263,6 +3270,11 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
         );
       }
     } catch (error) {
+      if (this.hostSignalingOpenedOnce) {
+        // One more failed attempt of the outer reconnect loop, not a room error.
+        log.warn('[Transport] Host signaling reconnect could not create a socket', error);
+        return;
+      }
       this.emit('error', error);
       return;
     }
@@ -3385,7 +3397,9 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
           label: 'Host',
           isCurrent: () =>
             this.hostSocket === socket && socketGeneration === this.hostSocketGeneration,
-          isEstablished: () => this.open,
+          // An admitted room stays established while its socket is replaced:
+          // the outer reconnect loop owns a failed attempt, not the room.
+          isEstablished: () => this.hostSignalingOpenedOnce,
           retryPreOpen: () =>
             this.scheduleHostSetupRouteRetry(socket, socketGeneration, { kind: 'error' }),
           retireEstablished: () => {
@@ -3463,6 +3477,11 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
         );
       }
     } catch (error) {
+      if (this.isDataConnectionAlive(conn)) {
+        // Only this reconnect attempt failed; the live channel to the host stays.
+        log.warn('[Transport] Guest signaling reconnect could not create a socket', error);
+        return;
+      }
       queueMicrotask(() => conn.emit('error', error));
       return;
     }
@@ -3962,7 +3981,11 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
         this.standardRoomIdentityRefreshAfterGuestAdmission.delete(socket);
       if (message.memberIdentity) this.applyStandardRoomIdentity(message.memberIdentity);
       this.sendPendingStandardRoomDeletion(roomId, 'guest', socket);
+      const readmitted = this.disconnected;
       this.disconnected = false;
+      // Like a host's readmission, so that the reconnect owner reports the
+      // recovery now instead of at its next check.
+      if (readmitted && !this.proSignalingAccess) this.emit('open', this.id);
       if (refreshAfterAdmission) {
         void this.refreshStandardRoomIdentity().catch((error) => conn.emit('error', error));
       }
@@ -4398,6 +4421,18 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       this.connections.get(roomId) === conn &&
       conn.open &&
       conn.peerConnection === pc;
+    const sendOffer = (socket: StandardSignalingSocket, negotiation: IceNegotiationOwner) => {
+      if (!pc.localDescription) throw createTransportError('webrtc', 'MISSING_LOCAL_DESCRIPTION');
+      this.send(socket, {
+        type: 'signal-offer',
+        to: 'host',
+        // Read at each send: a repeated offer carries the candidates gathered since.
+        sdp: pc.localDescription.toJSON(),
+        negotiationId: negotiation.negotiationId,
+        iceRestartVersion: 1,
+        restartOf: conn.iceRestartBinding!,
+      });
+    };
     // The guest is the sole restart offerer, including when the host changes
     // networks. Keep SDP operations on the shared media lane; neither side
     // recreates its SCTP channels, room identity, or active media tracks.
@@ -4416,21 +4451,12 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
           if (!isCurrent() || !this.isIceNegotiationCurrent(negotiation)) return;
           await pc.setLocalDescription(offer);
           if (!isCurrent() || !this.isIceNegotiationCurrent(negotiation)) return;
-          if (!pc.localDescription)
-            throw createTransportError('webrtc', 'MISSING_LOCAL_DESCRIPTION');
           const currentSocket =
             socket === this.roomSockets.get(roomId) && socket.readyState === WebSocket.OPEN
               ? socket
               : await this.waitForCurrentGuestSocketAdmission(roomId, controller.signal);
           if (!isCurrent() || !this.isIceNegotiationCurrent(negotiation)) return;
-          this.send(currentSocket, {
-            type: 'signal-offer',
-            to: 'host',
-            sdp: pc.localDescription.toJSON(),
-            negotiationId: negotiation.negotiationId,
-            iceRestartVersion: 1,
-            restartOf: conn.iceRestartBinding!,
-          });
+          sendOffer(currentSocket, negotiation);
           log.info('[Transport] Restarting established Standard-room ICE within disconnect grace');
         } catch (error) {
           await this.rollbackIceRestart(conn, negotiation, 'local');
@@ -4438,9 +4464,29 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
         }
       });
       if (isCurrent() && restart.negotiation) {
-        // Release the lane while awaiting the answer so a crossing host media
-        // offer can roll this exact offer back (the guest is the polite side).
-        await this.waitForStableSignaling(pc, controller.signal, RTC_INTERRUPTION_GRACE_MS);
+        const negotiation = restart.negotiation;
+        // The Worker drops a guest frame while the host is away from signaling,
+        // so the same offer is repeated until the host is back to answer it.
+        const repeatId = globalThis.setInterval(() => {
+          const current = this.roomSockets.get(roomId);
+          if (
+            !isCurrent() ||
+            !this.isIceNegotiationCurrent(negotiation) ||
+            pc.connectionState === 'connected' ||
+            pc.signalingState !== 'have-local-offer' ||
+            current?.readyState !== WebSocket.OPEN ||
+            !this.standardRoomIdentityAdmittedGuestSockets.has(current)
+          )
+            return;
+          sendOffer(current, negotiation);
+        }, ICE_RESTART_OFFER_REPEAT_MS);
+        try {
+          // Release the lane while awaiting the answer so a crossing host media
+          // offer can roll this exact offer back (the guest is the polite side).
+          await this.waitForStableSignaling(pc, controller.signal, RTC_INTERRUPTION_GRACE_MS);
+        } finally {
+          globalThis.clearInterval(repeatId);
+        }
       }
     };
     void perform()
@@ -4488,13 +4534,30 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       pc.signalingState !== 'stable' ||
       conn.iceRestartBinding !== restartOf ||
       negotiationId === restartOf ||
-      this.iceNegotiations.get(peerId)?.negotiationId === negotiationId ||
       sourceSocket !== this.hostSocket ||
       !sourceSocket ||
-      (this.peerDepartureSequences.get(peerId) ?? -1) >= sequence ||
-      !conn.beginIceRestart()
+      (this.peerDepartureSequences.get(peerId) ?? -1) >= sequence
     )
       return;
+    const latest = this.iceNegotiations.get(peerId);
+    if (latest?.negotiationId === negotiationId) {
+      // The guest repeats an offer it has no answer to. An answer already given
+      // was lost with a socket: send the same one, with no second negotiation.
+      if (
+        latest.settled &&
+        latest.pc === pc &&
+        pc.localDescription?.type === 'answer' &&
+        sourceSocket.readyState === WebSocket.OPEN
+      )
+        this.send(sourceSocket, {
+          type: 'signal-answer',
+          to: peerId,
+          sdp: pc.localDescription.toJSON(),
+          negotiationId,
+        });
+      return;
+    }
+    if (!conn.beginIceRestart()) return;
     const controller = new AbortController();
     const timeoutId = globalThis.setTimeout(
       () => controller.abort(),
@@ -4512,11 +4575,7 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
     try {
       if (this.options.rtcConfigurationProvider) await this.refreshRtcConfigurationIfDue();
       await this.runSerializedMediaNegotiation(pc, async () => {
-        if (!isCurrent()) return;
-        if (pc.signalingState !== 'stable') {
-          conn.finishIceRestart();
-          return;
-        }
+        if (!isCurrent() || pc.signalingState !== 'stable') return;
         const negotiation = this.beginIceNegotiation(peerId, pc, sdp, negotiationId);
         try {
           await pc.setRemoteDescription(sdp);
@@ -4537,16 +4596,18 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
             negotiationId,
           });
           negotiation.settled = true;
-          conn.finishIceRestart();
-        } catch (error) {
-          await this.rollbackIceRestart(conn, negotiation, 'remote');
-          throw error;
+        } finally {
+          // An answer abandoned on the way, by an error or by the guest leaving
+          // signaling, must not keep its offer applied: the next restart and
+          // the next media offer need a stable connection.
+          if (!negotiation.settled) await this.rollbackIceRestart(conn, negotiation, 'remote');
         }
       });
     } catch (error) {
       if (isCurrent())
         log.warn('[Transport] Standard-room ICE restart answer did not complete', error);
     } finally {
+      conn.finishIceRestart();
       globalThis.clearTimeout(timeoutId);
       conn.off('close', onClose);
     }
@@ -4832,6 +4893,18 @@ export class CloudflareSignalingPeer extends TinyEmitter implements TransportPee
       try {
         const signalingState = owner.pc.signalingState as RTCSignalingState;
         if (signalingState !== 'stable' && signalingState !== 'closed') {
+          const restart = this.guestIceRestarts.get(owner.pc)?.negotiation;
+          if (
+            owner.settled &&
+            signalingState === 'have-local-offer' &&
+            restart &&
+            this.isIceNegotiationCurrent(restart)
+          ) {
+            // The unanswered offer is this guest's own ICE restart, which began
+            // after the call had settled and still settles or rolls it back.
+            releaseOwner();
+            return;
+          }
           if (
             owner.settled ||
             !iceOwner ||

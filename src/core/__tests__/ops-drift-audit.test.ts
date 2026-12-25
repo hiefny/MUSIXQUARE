@@ -240,6 +240,21 @@ async function matchingLiveResponse(
       },
     });
   }
+  if (workerSurface !== undefined && url.endsWith('/schedules')) {
+    const crons = tomlTables(readFileSync(workerSurface.source, 'utf8'))
+      .get('triggers')?.[0]
+      ?.get('crons');
+    return jsonResponse({
+      success: true,
+      result: {
+        schedules: (JSON.parse(crons ?? '[]') as string[]).map((cron) => ({
+          cron,
+          created_on: '2026-07-01T00:00:00Z',
+          modified_on: '2026-07-01T00:00:00Z',
+        })),
+      },
+    });
+  }
   if (workerSurface !== undefined && url.includes('/workers/domains')) {
     return jsonResponse({
       success: true,
@@ -654,9 +669,9 @@ describe('operations drift audit', () => {
       report.checks.filter((check) => check.status === 'drift' || check.status === 'error'),
     ).toEqual([]);
     expect(report.status).toBe('automated-checks-passed');
-    expect(report.checks.filter((check) => check.status === 'pass')).toHaveLength(33);
+    expect(report.checks.filter((check) => check.status === 'pass')).toHaveLength(39);
     expect(report.checks.filter((check) => check.status === 'manual-only')).toHaveLength(4);
-    expect(fetcher).toHaveBeenCalledTimes(39);
+    expect(fetcher).toHaveBeenCalledTimes(45);
     expect(fetcher).toHaveBeenCalledWith(
       expect.stringContaining('/rules/branches/main?per_page=100'),
       expect.any(Object),
@@ -664,6 +679,63 @@ describe('operations drift audit', () => {
     expect(renderOpsDriftMarkdown(report)).toContain('MANUAL');
     expect(renderOpsDriftMarkdown(report)).toContain(
       'were not queried and are not implied to pass',
+    );
+  });
+
+  it('reports a lost or added Worker schedule and names it', async () => {
+    const contract = loadOpsDriftContract();
+    const audit = async (schedules: (url: string) => Response | null) => {
+      const report = await runOpsDriftAudit({
+        contract,
+        env: AUDIT_ENV,
+        fetcher: async (url: string) =>
+          (url.endsWith('/schedules') ? schedules(url) : null) ??
+          matchingLiveResponse(contract, url),
+      });
+      return {
+        status: report.status,
+        row: (worker: string) =>
+          report.checks.find((check) => check.id === `worker-schedules:${worker}`),
+      };
+    };
+    const live = (worker: string, crons: string[]) => (url: string) =>
+      url.includes(`/${worker}/`)
+        ? jsonResponse({ success: true, result: { schedules: crons.map((cron) => ({ cron })) } })
+        : null;
+
+    const lost = await audit(live('musixquare-app', ['* * * * *', '0,15,30,45 * * * *']));
+    expect(lost.status).toBe('attention-required');
+    expect(lost.row('musixquare-app')).toMatchObject({
+      status: 'drift',
+      detail: 'Missing schedules: 0 */6 * * *.',
+    });
+    expect(lost.row('musixquare-developer-api')).toMatchObject({ status: 'pass' });
+
+    const added = await audit(live('musixquare-signaling', ['*/5 * * * *']));
+    expect(added.row('musixquare-signaling')).toMatchObject({
+      status: 'drift',
+      detail: 'Unexpected schedules: */5 * * * *.',
+    });
+
+    const malformed = await audit((url) =>
+      url.includes('/musixquare-app/') ? jsonResponse({ success: true, result: [] }) : null,
+    );
+    expect(malformed.row('musixquare-app')).toMatchObject({ status: 'error' });
+  });
+
+  it('leaves the schedules to a person when only that read is refused', async () => {
+    const contract = loadOpsDriftContract();
+    const report = await runOpsDriftAudit({
+      contract,
+      env: AUDIT_ENV,
+      fetcher: async (url: string) =>
+        url.endsWith('/schedules')
+          ? jsonResponse({ success: false }, 403)
+          : matchingLiveResponse(contract, url),
+    });
+    expect(report.status).toBe('automated-checks-passed');
+    expect(report.checks.filter((check) => check.id.startsWith('worker-schedules:'))).toMatchObject(
+      Array.from({ length: 6 }, () => ({ status: 'manual-only' })),
     );
   });
 
@@ -1395,7 +1467,7 @@ service = "fixture-upstream"
 
     const noCredentials = await runOpsDriftAudit({ contract, fetcher, env: {} });
     expect(noCredentials.status).toBe('attention-required');
-    expect(noCredentials.checks.filter((check) => check.status === 'error')).toHaveLength(31);
+    expect(noCredentials.checks.filter((check) => check.status === 'error')).toHaveLength(37);
 
     const broadTokenOnly = await runOpsDriftAudit({
       contract,
@@ -1426,10 +1498,11 @@ service = "fixture-upstream"
         (check) =>
           (check.id.startsWith('worker-bindings:') ||
             check.id.startsWith('worker-subdomain:') ||
+            check.id.startsWith('worker-schedules:') ||
             check.id.startsWith('worker-domains:')) &&
           check.status === 'error',
       ),
-    ).toHaveLength(18);
+    ).toHaveLength(24);
     expect(
       broadTokenOnly.checks.find((check) => check.id === 'worker-domain-inventory'),
     ).toMatchObject({ status: 'error' });

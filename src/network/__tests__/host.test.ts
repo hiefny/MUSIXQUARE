@@ -3,6 +3,7 @@ import type { Mock } from 'vitest';
 import { MAX_GUEST_SLOTS, MAX_SYSTEM_AUDIO_DEVICES, MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
+import { t } from '../../i18n/index.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import type { StandardRoomMemberIdentity } from '../transport/types.ts';
@@ -188,6 +189,197 @@ function setAuthenticatedPhysicalHost(identity: StandardRoomMemberIdentity): voi
   setState('network.myMemberDisplayNumber', identity.memberDisplayNumber);
   setState('network.myMemberAuthenticated', true);
 }
+
+function sentDeviceLists(send: Mock<(data: unknown) => void>): string[][] {
+  return send.mock.calls
+    .map(([frame]) => frame as { type?: string; list?: Array<{ id: string }> })
+    .filter((frame) => frame.type === MSG.DEVICE_LIST_UPDATE)
+    .map((frame) => (frame.list ?? []).map((device) => device.id));
+}
+
+describe('departure toasts', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setState('setup.sessionStarted', true);
+    mocks.showToast.mockClear();
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  function joinMembers(count: number): FiringConn[] {
+    return Array.from({ length: count }, (_, index) => {
+      const conn = makeIncomingConn(`guest-${index}`);
+      handleHostIncomingConnection(conn);
+      completeStandardJoin(conn);
+      return conn;
+    });
+  }
+  const toasts = () => mocks.showToast.mock.calls.map(([text]) => text);
+
+  it('names one leaving device and says nothing more about it', () => {
+    const [conn] = joinMembers(1);
+    const label = getState('network.connectedPeers')[0]?.label;
+    conn.fire('close');
+    vi.advanceTimersByTime(10_000);
+    expect(toasts()).toEqual([t('toast.device_disconnected', { name: label ?? '' })]);
+  });
+
+  it('counts the devices that leave right after the first in one toast at a time', () => {
+    const conns = joinMembers(9);
+    mocks.showToast.mockClear();
+    conns[0].fire('close');
+    for (const conn of conns.slice(1, 5)) {
+      vi.advanceTimersByTime(250);
+      conn.fire('close');
+    }
+    conns[5].fire('error', new Error('transport lost'));
+    expect(toasts()).toHaveLength(1);
+    vi.advanceTimersByTime(1_000);
+    conns[6].fire('close');
+    conns[7].fire('close');
+    vi.advanceTimersByTime(10_000);
+    expect(toasts().slice(1)).toEqual([
+      t('toast.devices_disconnected', { count: 6 }),
+      t('toast.devices_disconnected', { count: 8 }),
+    ]);
+
+    // After a quiet moment a leaving device is named again.
+    const lastLabel = getState('network.connectedPeers')[0]?.label ?? '';
+    conns[8].fire('close');
+    vi.advanceTimersByTime(10_000);
+    expect(toasts().slice(3)).toEqual([t('toast.device_disconnected', { name: lastLabel })]);
+  });
+});
+
+describe('device list publication', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  function joinMember(peerId: string): FiringConn {
+    const conn = makeIncomingConn(peerId);
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn);
+    return conn;
+  }
+
+  it('tells the room once about several joins and each new device at once about itself', () => {
+    const member = joinMember('guest-member');
+    vi.advanceTimersByTime(1_000);
+    member.send.mockClear();
+    const hostLists = vi.fn();
+    const stop = bus.on('network:device-list', hostLists);
+    try {
+      const joined = ['guest-a', 'guest-b', 'guest-c'].map((peerId) => {
+        const conn = joinMember(peerId);
+        expect(sentDeviceLists(conn.send)).toHaveLength(1);
+        expect(sentDeviceLists(conn.send)[0]).toContain(peerId);
+        // Signaling repeats the identity it admitted the device with.
+        conn.fire('identity', null);
+        vi.advanceTimersByTime(50);
+        return conn;
+      });
+      expect(sentDeviceLists(member.send)).toEqual([]);
+
+      vi.advanceTimersByTime(50);
+      const everyone = ['host-1', 'guest-member', 'guest-a', 'guest-b', 'guest-c'];
+      expect(sentDeviceLists(member.send)).toEqual([everyone]);
+      for (const conn of joined) expect(sentDeviceLists(conn.send).at(-1)).toEqual(everyone);
+      expect(hostLists).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(1_000);
+      expect(sentDeviceLists(member.send)).toHaveLength(1);
+    } finally {
+      stop();
+    }
+  });
+
+  it('gives a device its connection type before file routing starts and tells the room later', async () => {
+    const member = joinMember('guest-member');
+    await vi.advanceTimersByTimeAsync(20_000);
+    member.send.mockClear();
+    const conn = makeIncomingConn('guest-typed');
+    conn.peerConnection = {
+      sctp: {
+        transport: {
+          iceTransport: {
+            getSelectedCandidatePair: () => ({
+              local: { type: 'host' },
+              remote: { type: 'host' },
+            }),
+          },
+        },
+      },
+    } as unknown as RTCPeerConnection;
+    const typesAtRouting: unknown[] = [];
+    const stop = bus.on('orchestrator:peer-type-detected', (peerId) => {
+      const last = conn.send.mock.calls
+        .map(([frame]) => frame as { type?: string; list?: Array<Record<string, unknown>> })
+        .filter((frame) => frame.type === MSG.DEVICE_LIST_UPDATE)
+        .at(-1);
+      typesAtRouting.push(last?.list?.find((device) => device.id === peerId)?.connectionType);
+    });
+    try {
+      handleHostIncomingConnection(conn);
+      completeStandardJoin(conn);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(typesAtRouting).toEqual(['local']);
+      expect(sentDeviceLists(member.send)).toEqual([]);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(sentDeviceLists(member.send)).toHaveLength(1);
+    } finally {
+      stop();
+    }
+  });
+
+  it('publishes a departure at once, together with a join that was still waiting', () => {
+    const member = joinMember('guest-member');
+    const leaving = joinMember('guest-leaving');
+    vi.advanceTimersByTime(1_000);
+    member.send.mockClear();
+
+    joinMember('guest-new');
+    leaving.fire('close');
+    expect(sentDeviceLists(member.send)).toEqual([['host-1', 'guest-member', 'guest-new']]);
+    vi.advanceTimersByTime(1_000);
+    expect(sentDeviceLists(member.send)).toHaveLength(1);
+  });
+
+  it('publishes a changed identity at once and stays quiet for an unchanged one', () => {
+    const member = joinMember('guest-member');
+    const signedIn = joinMember('guest-signed-in');
+    vi.advanceTimersByTime(1_000);
+    member.send.mockClear();
+
+    signedIn.fire('identity', verifiedIdentity());
+    expect(sentDeviceLists(member.send)).toHaveLength(1);
+    signedIn.fire('identity', verifiedIdentity());
+    expect(sentDeviceLists(member.send)).toHaveLength(1);
+    signedIn.fire('identity', null, 'expired');
+    expect(sentDeviceLists(member.send)).toHaveLength(2);
+  });
+
+  it('drops a waiting list when its room is gone', () => {
+    joinMember('guest-member');
+    const hostLists = vi.fn();
+    const stop = bus.on('network:device-list', hostLists);
+    try {
+      setState('network.myId', null);
+      vi.advanceTimersByTime(1_000);
+      expect(hostLists).not.toHaveBeenCalled();
+    } finally {
+      stop();
+    }
+  });
+});
 
 describe('duplicate guest connection handoff', () => {
   it('publishes a recovered selected ICE path in both local and remote directions', async () => {

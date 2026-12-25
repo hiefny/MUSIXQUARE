@@ -7,6 +7,10 @@ import {
   parseAppBuild,
 } from '../cloudflare/app-build-floor-contract.ts';
 import { LANGUAGE_OPTIONS } from '../src/i18n/locales.ts';
+import {
+  APP_GENERATION_POLL_MS,
+  REQUIRED_CONSECUTIVE_GENERATION_READS,
+} from './live-app-generation-smoke.mts';
 import { readServiceWorkerAppBuild } from './live-smoke-app-build.mts';
 import { readReleaseIdentity } from './release-identity.mts';
 
@@ -25,6 +29,8 @@ export const REJECTED_TOSS_ORIGINS = Object.freeze([
 ]);
 export const APP_PUBLIC_BOUNDARY_TIMEOUT_MS = 10_000;
 const APP_PUBLIC_BOUNDARY_RETRY_DELAY_MS = 2_000;
+// Leaves the five-minute release step room for one last set of probes.
+export const RELEASED_APP_TIMEOUT_MS = 180_000;
 const MUSIXQUARE_COOKIE_RE = /(?:^|[,\r\n]\s*)(?:__Host|__Secure)-mxqr_[^=;,]*=/;
 
 export interface AnonymousAccountSessionBoundaryRead {
@@ -418,8 +424,8 @@ function parseJsonBody(body: string): { value: unknown } | null {
 
 /**
  * The page's start and resume floor read (`APP_BUILD_FLOOR_CLIENT_PATH`).
- * Strict when the live App is this checkout's release, which is always so
- * right after the release's App deploy: then anything but exactly
+ * Strict when the live App is this checkout's release, which the release's own
+ * run requires (`verifyReleasedAppBoundary`): then anything but exactly
  * `{"effectiveMinAppBuild":N}` with `no-store` fails the release before its
  * commit marker, because a broken read silently disables the check. Against
  * an older App (a manual run after a rollback) a 404 or non-JSON answer is the
@@ -613,7 +619,58 @@ export async function verifyUnknownHtmlRouteBoundary({
   return { unknownHtmlRoutesRejected: true };
 }
 
-export async function main(): Promise<void> {
+interface AppPublicBoundaryResult {
+  appBuildFloorClientRead: AppBuildFloorClientReadBoundaryResult;
+}
+
+/**
+ * The release's own run, right after its App deploy. An edge can still answer
+ * with the previous build then, and the probes would judge that build instead.
+ * So the probes start only after several reads in a row show this release, and
+ * run again when the previous build answered during them. If this release does
+ * not show within the budget, the smoke fails.
+ */
+export async function verifyReleasedAppBoundary<Result extends AppPublicBoundaryResult>({
+  probe,
+  readLiveAppBuild = () => readServiceWorkerAppBuild(),
+  releaseBuild = () => readReleaseIdentity().serviceWorkerCacheEpoch,
+  log = console.log,
+  now = () => Date.now(),
+  wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+}: {
+  probe: () => Promise<Result>;
+  readLiveAppBuild?: () => Promise<number | null>;
+  releaseBuild?: () => number;
+  log?: (line: string) => void;
+  now?: () => number;
+  wait?: (milliseconds: number) => Promise<unknown>;
+}): Promise<Result> {
+  const expected = releaseBuild();
+  const deadline = now() + RELEASED_APP_TIMEOUT_MS;
+  let consecutive = 0;
+  for (;;) {
+    const liveAppBuild = await readLiveAppBuild();
+    consecutive = liveAppBuild === expected ? consecutive + 1 : 0;
+    if (consecutive >= REQUIRED_CONSECUTIVE_GENERATION_READS) {
+      const result = await probe();
+      if (result.appBuildFloorClientRead.strict) return result;
+      log('[app-public-boundary] another App build answered during the probes; probing again');
+      consecutive = 0;
+    } else if (consecutive === 0) {
+      log(
+        `[app-public-boundary] live App build ${liveAppBuild ?? 'unreadable'}, not yet ${expected}`,
+      );
+    }
+    if (now() >= deadline) {
+      throw new Error(
+        `The live App did not settle on this release's build ${expected}: last read ${liveAppBuild ?? 'unreadable'}`,
+      );
+    }
+    await wait(APP_GENERATION_POLL_MS);
+  }
+}
+
+async function probePublicBoundary() {
   const [
     accountBoundary,
     capabilityBoundary,
@@ -629,17 +686,22 @@ export async function main(): Promise<void> {
     verifyUnknownHtmlRouteBoundary(),
     verifyAppBuildFloorClientReadBoundary(),
   ]);
-  console.log(
-    JSON.stringify({
-      ok: true,
-      accountBoundary,
-      capabilityBoundary,
-      originBoundary,
-      localizedSeoBoundary,
-      unknownHtmlRouteBoundary,
-      appBuildFloorClientRead,
-    }),
-  );
+  return {
+    accountBoundary,
+    capabilityBoundary,
+    originBoundary,
+    localizedSeoBoundary,
+    unknownHtmlRouteBoundary,
+    appBuildFloorClientRead,
+  };
+}
+
+/** `--released`: the live App must be this checkout's release (the release workflow). */
+export async function main(args: readonly string[] = process.argv.slice(2)): Promise<void> {
+  const result = args.includes('--released')
+    ? await verifyReleasedAppBoundary({ probe: probePublicBoundary })
+    : await probePublicBoundary();
+  console.log(JSON.stringify({ ok: true, ...result }));
 }
 
 const entryPath = process.argv[1];

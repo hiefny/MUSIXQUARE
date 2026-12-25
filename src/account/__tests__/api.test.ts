@@ -264,6 +264,27 @@ describe('account API client', () => {
     );
   });
 
+  it('lets only the statistics write outlive the page that sent it', async () => {
+    vi.mocked(fetch).mockImplementation(async (path) =>
+      String(path) === '/api/auth/stats'
+        ? jsonResponse({ stats: { sessionCount: 1, listeningSeconds: 1, trackCount: 0 } })
+        : jsonResponse({ ok: true }),
+    );
+
+    await addAccountStats(
+      { sessionCountDelta: 1, listeningSecondsDelta: 1, trackCountDelta: 0 },
+      STATS_SCOPE,
+    );
+    await getAccountStats(STATS_SCOPE);
+    await deleteAccount(STATS_SCOPE);
+
+    expect(vi.mocked(fetch).mock.calls.map(([, init]) => init?.keepalive)).toEqual([
+      true,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('rejects malformed aggregate account stats', async () => {
     vi.mocked(fetch).mockResolvedValue(
       jsonResponse({

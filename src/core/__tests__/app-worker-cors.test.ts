@@ -2556,17 +2556,22 @@ describe('Cloudflare app worker scheduled maintenance', () => {
     expect(imagePut).not.toHaveBeenCalled();
   });
 
-  it('uses the minute trigger only to resume durable account deletion jobs', async () => {
+  it('uses the minute trigger only for account deletion: expired digests and durable jobs', async () => {
     const all = vi.fn(async () => ({ results: [] }));
-    const bind = vi.fn(() => ({ all }));
+    const run = vi.fn(async () => ({ success: true, meta: { changes: 0 } }));
+    const bind = vi.fn(() => ({ all, run }));
     const prepare = vi.fn(() => ({ bind }));
     const { ctx, pending } = await runScheduled(
       { MUSIXQUARE_AUTH_DB: { prepare } },
       { cron: '* * * * *' },
     );
 
-    expect(ctx.waitUntil).toHaveBeenCalledTimes(1);
+    expect(ctx.waitUntil).toHaveBeenCalledTimes(2);
     await Promise.all(pending);
+    expect(prepare).toHaveBeenCalledTimes(2);
+    expect(prepare).toHaveBeenCalledWith(
+      expect.stringContaining('DELETE FROM mxqr_account_deleted_sessions'),
+    );
     expect(prepare).toHaveBeenCalledWith(expect.stringContaining('FROM mxqr_account_deletions'));
   });
 
@@ -2600,9 +2605,12 @@ describe('Cloudflare app worker scheduled maintenance', () => {
       { cron: '* * * * *' },
     );
 
-    expect(ctx.waitUntil).toHaveBeenCalledTimes(2);
+    expect(ctx.waitUntil).toHaveBeenCalledTimes(3);
     await Promise.all(pending);
     expect(authRuns).toEqual([
+      expect.objectContaining({
+        sql: expect.stringContaining('DELETE FROM mxqr_account_deleted_sessions'),
+      }),
       {
         sql: expect.stringContaining('DELETE FROM mxqr_account_pro_room_generations'),
         values: ['000123', 7],

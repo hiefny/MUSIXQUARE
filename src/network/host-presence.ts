@@ -248,9 +248,13 @@ function startsOrMovesLocalFile(type: string, msg: Readonly<Record<string, unkno
   switch (type) {
     case MSG.REQUEST_PLAY:
     case MSG.REQUEST_TRACK_CHANGE:
+      return isLocalFileItem(msg.queueItemId);
     case MSG.REQUEST_NEXT_TRACK:
     case MSG.REQUEST_PREV_TRACK:
-      return isLocalFileItem(msg.queueItemId);
+      // With nothing selected, shuffle starts a row the request cannot name.
+      return msg.queueItemId === null && getState('playlist.isShuffle')
+        ? getState('playlist.items').some((item) => item.type === 'file')
+        : isLocalFileItem(msg.queueItemId);
     case MSG.REQUEST_SEEK:
     case MSG.REQUEST_SKIP_TIME:
       return getState('playback.mode') === 'file' && getState('playback.activity') === 'playing';

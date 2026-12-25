@@ -582,7 +582,7 @@ describe('RO-01 the playback-scope and ordinary branches after the dialog closed
     ['its running event first', {}],
     ['with no running event', { statechange: 'silent' as const }],
   ])(
-    "the playback scope's attempt whose resume lands after the 750 ms deadline (%s): the dialog stops at the deadline and is not shown again; the owner verifies the late resume with its one rejoin",
+    "the playback scope's attempt whose resume lands after the 750 ms deadline (%s): the dialog waits for it and is not shown again; the owner verifies the late resume with its one rejoin",
     async (_label, plan) => {
       const s = await scene();
       await expect(playbackScope.armStalled(s.o, s.fake)).resolves.toBe('prepared');
@@ -593,11 +593,13 @@ describe('RO-01 the playback-scope and ordinary branches after the dialog closed
 
       const outcome = settled(tap(s, dialogSelector('restore-playing-output'), side)!.finish());
       // The owner's resume deadline answers not running at 750 ms, so the
-      // dialog's 1 s wait ends there, before the resume lands at 1.2 s.
+      // dialog's 1 s wait ends there, before the resume lands at 1.2 s: the
+      // resume still in flight keeps the rest of the dialog's 5 s limit.
       await vi.advanceTimersByTimeAsync(800);
-      expect(outcome.value).toEqual({ kind: 'stopped' });
+      expect(outcome.value).toBe('waiting');
       expect(s.fake.state).toBe('suspended');
       await vi.advanceTimersByTimeAsync(10_000);
+      expect(outcome.value).toEqual({ kind: 'stopped' });
 
       // Phase 7 7B-5, kept by owner decision 2026-11-05: no notice asks for
       // another tap; the owner probes its own late running state (fix lane
@@ -610,13 +612,50 @@ describe('RO-01 the playback-scope and ordinary branches after the dialog closed
       expect(countChanges(s, before)).toEqual({
         RESUME_PLAY_GESTURE: 1,
         DEADLINE_GESTURE_RESUME: 1,
-        DEADLINES_WATCHED: 2,
+        DEADLINES_WATCHED: 3,
         CLOCK_WAITS: 1,
         CLOCK_CONFIRMED: 1,
         CONTEXT_RECOVERED_REJOINS: 1,
       });
     },
   );
+
+  it.each([
+    ['is refused', { outcome: 'reject' as const }, 100],
+    ['never settles', { outcome: 'never' as const }, 6_000],
+  ])(
+    "a file attempt whose tap's resume %s: the dialog is told the sound is still off, and the attempt takes the next tap",
+    async (_label, plan, untilMs) => {
+      const s = await fileAttemptWaits();
+      const attempt = playbackScope.current(s.o);
+      s.fake.planResume(plan);
+      const bus = recordBus(s.o);
+
+      const outcome = settled(tap(s, dialogSelector('restore-playing-output'))!.finish());
+      await vi.advanceTimersByTimeAsync(untilMs);
+      expect(outcome.value).toEqual({ kind: 'not-running' });
+      expect(playbackScope.current(s.o)).toBe(attempt);
+      expect(playbackScope.view(s.o)).toEqual({ attempt: 'file', gesture: true });
+      expect(bus.rejoins).toEqual([]);
+
+      const again = settled(tap(s, dialogSelector('restore-playing-output'))!.finish());
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(again.value).toEqual({ kind: 'recovered', rejoinEmitted: true });
+      expect(bus.rejoins).toEqual(['audio-context-recovered']);
+    },
+  );
+
+  it("a file attempt whose tap's resume never settles, the dialog aborted meanwhile: the wait ends at once and nothing is shown again", async () => {
+    const s = await fileAttemptWaits();
+    s.fake.planResume({ outcome: 'never' });
+    const side = dialog();
+    const outcome = settled(tap(s, dialogSelector('restore-playing-output'), side)!.finish());
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(outcome.value).toBe('waiting');
+    side.abort.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(outcome.value).toEqual({ kind: 'stopped' });
+  });
 
   it("the playback scope's attempt whose tap's resume is refused, the interruption ending by itself before the dialog closed: the dialog lets it go with no clock check of its own and no log; the owner verifies that running state with its one rejoin", async () => {
     const s = await fileAttemptWaits();
@@ -984,6 +1023,58 @@ describe('RO-01 the playback-scope and ordinary branches after the dialog closed
     expect(countChanges(s, before)).toEqual({ RESUME_DIALOG: 1, DEADLINES_WATCHED: 1 });
   });
 
+  it.each([
+    ['during its clock check', 200],
+    ['after its answer', 50],
+  ])(
+    "a failed PLAY's retry cancels an attempt still parking the context: its suspend lands %s, is undone once, and the sound stays on",
+    async (_when, tapAtMs) => {
+      const s = await scene();
+      s.fake.planSuspend({ latencyMs: 300 });
+      const armed = playbackScope.armStalled(s.o, s.fake);
+      await vi.advanceTimersByTimeAsync(tapAtMs);
+      expect(playbackScope.view(s.o)).toEqual({ attempt: 'file', gesture: false });
+      const bus = recordBus(s.o);
+      const ops = s.fake.ops.length;
+
+      const outcome = settled(tap(s, dialogSelector('retry-failed-play'))!.finish());
+      expect(playbackScope.view(s.o)).toEqual({ attempt: 'none', gesture: false });
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      await expect(armed).resolves.toBe('stale');
+      expect(outcome.value).toEqual({ kind: 'recovered', rejoinEmitted: false });
+      expect(s.fake.ops.slice(ops)).toEqual([
+        'resume()',
+        'resume:resolved',
+        'statechange:suspended',
+        'resume()',
+        'suspend:resolved',
+        'statechange:running',
+        'resume:resolved',
+      ]);
+      expect(s.fake.state).toBe('running');
+      expect(bus.needed).toEqual([]);
+      expect(bus.rejoins).toEqual([]);
+    },
+  );
+
+  it("a failed PLAY's retry on a clock that is still frozen takes over the suspend a cancelled attempt started, for one new tap", async () => {
+    const s = await scene();
+    s.fake.freezeClock();
+    s.fake.planSuspend({ latencyMs: 700 });
+    void playbackScope.armStalled(s.o, s.fake).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(50);
+    const outcome = settled(tap(s, dialogSelector('retry-failed-play'))!.finish());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(outcome.value).toMatchObject({ kind: 'clock-stalled' });
+    expect(s.fake.calls('suspend')).toBe(1);
+    expect(s.fake.state).toBe('suspended');
+    expect(ownerView(s.o)).toEqual({
+      request: 'owned',
+      scope: { attempt: 'none', gesture: false },
+    });
+  });
+
   it('a restore while a YouTube attempt waits after the room switched to a file: the ordinary branch carries no attempt, and its clock check answers recovered (Phase 7 7C-K8)', async () => {
     const fake = new FakeNativeAudioContext();
     const o = await loadOwners(fake);
@@ -1071,7 +1162,7 @@ describe("RO-01 the ordinary branch's resume after the dialog's 1 s wait (App 9.
     ['lands 7 s after the tap', { latencyMs: 7_000 }],
     ['never settles', { outcome: 'never' as const }],
   ])(
-    'a restore whose resume %s: the branch stops at its 5 s limit, as before',
+    'a restore whose resume %s: at its 5 s limit the branch tells the dialog the sound is still off',
     async (_label, plan) => {
       const s = await youtubeAttemptThenFile();
       s.fake.planResume(plan);
@@ -1084,7 +1175,7 @@ describe("RO-01 the ordinary branch's resume after the dialog's 1 s wait (App 9.
       expect(outcome.value).toBe('waiting');
       await vi.advanceTimersByTimeAsync(600);
 
-      expect(outcome.value).toEqual({ kind: 'stopped' });
+      expect(outcome.value).toEqual({ kind: 'not-running' });
       expect(side.unhealthy).toEqual(['not-running']);
       expect(bus.needed).toEqual([]);
       expect(bus.rejoins).toEqual([]);

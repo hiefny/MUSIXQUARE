@@ -26,6 +26,7 @@ import {
   resetProStartObservations,
 } from '../../diagnostics/pro-start-observations.ts';
 import { broadcast, safeSend, sendToHost } from '../../network/peer.ts';
+import { __resetSyncWorkerForTests, setSyncWorker } from '../../network/sync-worker.ts';
 import { initPlayback } from '../../player/playback.ts';
 import { initPlaylist } from '../../player/playlist.ts';
 import {
@@ -224,7 +225,7 @@ describe('visibility anchors (pinned 2026-10-30)', () => {
     expect(hidden.ops.at(-2)).toBe('+1422 playVideo()');
   });
 
-  it('RO-03: a PRO release whose lead samples fall while hidden records them as hidden and learns nothing', async () => {
+  async function proParticipant() {
     initPlayback();
     initYouTube();
     initPlaylist();
@@ -249,12 +250,78 @@ describe('visibility anchors (pinned 2026-10-30)', () => {
       },
     ]);
     const api = installScriptedIframeApi();
-    await loadResidentIframe(api, {
+    const iframe = await loadResidentIframe(api, {
       queueItemId: PRO.identity.queueItemId,
       videoId: PRO.identity.videoId,
       positionSeconds: 0,
     });
-    const participant = PRO.createParticipant();
+    return { iframe, participant: PRO.createParticipant() };
+  }
+
+  it.each(['visible', 'hidden'] as const)(
+    'RO-03: a silent %s page prepares and releases a PRO start in time',
+    async (visibility) => {
+      // What a browser does to a silent hidden page: its own timers wake once a
+      // second. The worker keeps its own time.
+      const nativeSetTimeout = globalThis.setTimeout;
+      vi.stubGlobal('setTimeout', (callback: () => void, delayMs = 0) =>
+        nativeSetTimeout(
+          callback,
+          document.visibilityState === 'hidden'
+            ? Math.ceil((Date.now() + delayMs) / 1_000) * 1_000 - Date.now()
+            : delayMs,
+        ),
+      );
+      const workerTimers = new Map<string, ReturnType<typeof setInterval>>();
+      const worker = {
+        onmessage: null as ((event: MessageEvent) => void) | null,
+        terminate: vi.fn(),
+        postMessage: ({ command, id, interval }: Record<string, unknown>) => {
+          clearInterval(workerTimers.get(String(id)));
+          workerTimers.delete(String(id));
+          if (command !== 'START_TIMER') return;
+          workerTimers.set(
+            String(id),
+            setInterval(
+              () => worker.onmessage?.({ data: { type: 'TICK', id } } as MessageEvent),
+              Number(interval),
+            ),
+          );
+        },
+      };
+      setSyncWorker(worker as unknown as Worker);
+      try {
+        const { iframe, participant } = await proParticipant();
+        setVisibility(visibility);
+        const from = iframe.__log.length;
+        const t0 = Date.now();
+        participant.controller.acceptPrepare(PRO.prepareEvent(1, 0, 'zero-start'));
+        await vi.advanceTimersByTimeAsync(1_000);
+        participant.controller.acceptCommit(PRO.commitEvent(2, 0, 'zero-start'));
+        await vi.advanceTimersByTimeAsync(3_000);
+        const ops = opTrace(iframe, t0, from);
+        expect(ops).toEqual([
+          '+0 mute()',
+          '+0 setVolume(100)',
+          '+0 mute()',
+          '+0 pauseVideo()',
+          '+0 seekTo(0,true)',
+          '+0 playVideo()',
+          '+260 pauseVideo()',
+          '+340 seekTo(0,true)',
+          '+500 setVolume(100)',
+          '+500 unMute()',
+          '+1700 playVideo()',
+        ]);
+        expect(workerTimers.size).toBe(0);
+      } finally {
+        __resetSyncWorkerForTests();
+      }
+    },
+  );
+
+  it('RO-03: a PRO release whose lead samples fall while hidden records them as hidden and learns nothing', async () => {
+    const { participant } = await proParticipant();
     participant.controller.acceptPrepare(PRO.prepareEvent(1, 0, 'zero-start'));
     await vi.advanceTimersByTimeAsync(1_000);
     participant.controller.acceptCommit(PRO.commitEvent(2, 0, 'zero-start'));

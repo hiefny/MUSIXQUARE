@@ -61,7 +61,14 @@ const NATURAL_LANGUAGE_NUMBER_KEYS = new Set([
   'setup.invite_share_desc_html',
   'system_audio.remote_receive_limit',
   'system_audio.duration_limit_stopped',
+  'help.local_recommended_html',
 ]);
+
+// One number of a sentence whose other numbers stay exact: Arabic and Hebrew write “2 hours” as one
+// word, next to the size limit of a file.
+const NATURAL_LANGUAGE_NUMBER: Readonly<Partial<Record<string, string>>> = {
+  'help.local_recommended_html': '2',
+};
 
 const DIGIT_ZERO_CODE_POINTS = [
   0x30, // ASCII
@@ -140,11 +147,24 @@ describe('expanded translation catalog integrity', () => {
         );
         expect(tags(value), `${language}.${key} functional markup`).toEqual(tags(englishValue));
         if (!NATURAL_LANGUAGE_NUMBER_KEYS.has(key)) {
-          expect(asciiDigits(value), `${language}.${key} numeric facts`).toEqual(
-            asciiDigits(englishValue),
+          const numbers = asciiDigits(value);
+          const maybeWord = NATURAL_LANGUAGE_NUMBER[key];
+          expect(numbers, `${language}.${key} numeric facts`).toEqual(
+            asciiDigits(englishValue).filter(
+              (number) => number !== maybeWord || numbers.includes(number),
+            ),
           );
         }
       }
+    }
+  });
+
+  it('keeps the file size limit exact in the help that may write its two hours as a word', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expect(
+        asciiDigits((dictionary as TranslationDictionary)['help.local_recommended_html']),
+        `${language} file size limit`,
+      ).toContain('200');
     }
   });
 

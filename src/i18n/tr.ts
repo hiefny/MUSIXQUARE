@@ -79,11 +79,16 @@ const tr: Record<I18nKey, string> = {
   'account.nickname_taken': 'Bu takma ad zaten kullanılıyor',
   'account.nickname_saved': 'Takma ad {{name}} olarak değiştirildi',
   'account.action_failed': 'Hesap güncellenemedi\nDaha sonra tekrar dene',
+  'account.logout_failed': 'Oturum kapatılamadı\nDaha sonra tekrar dene',
   'account.delete_confirm_title': 'Hesabın silinsin mi?',
   'account.delete_confirm_message':
-    'Takma adın, giriş oturumların ve hesaba bağlı oda izinlerin silinecek. Bir odada paylaşılan içerik o odanın saklama politikasına tabidir.',
+    'Takma adın, giriş oturumların, dinleme istatistiklerin ve hesaba bağlı oda izinlerin silinecek. PRO odan varsa herkes için hemen kapanır ve onu kendin yeniden açamazsın. Bir odada paylaşılan içerik o odanın saklama politikasına tabidir.',
+  'account.deleting': 'Hesabın siliniyor',
   'account.delete_pending':
     'Hesabın siliniyor\nPRO izinleri güvenli şekilde temizleniyor ve silme işlemi otomatik olarak tamamlanacak',
+  'account.deleted': 'Hesabın silindi',
+  'account.delete_failed':
+    'Hesabının silinip silinmediği doğrulanamadı\nBiraz sonra hesap penceresini yeniden açıp kontrol et',
   'common.previous': 'Önceki',
   'common.next_desc': 'Sonraki',
   'common.volume_percent': 'Ses düzeyi: %{{val}}',
@@ -459,7 +464,8 @@ const tr: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Uzaktan paylaşım sınırına ulaşıldı.\nYerel dosya paylaşımını kullanmaya devam edebilirsin.',
   'chat.remote_upload_failed_system_message':
-    'Dosya uzaktan yüklenemedi\nUzaktaki katılımcılar kısa süre sonra tekrar deneyebilir',
+    'Dosya uzaktan yüklenemedi\nOda sahibi tekrar oynatınca uzaktaki katılımcılar dinleyebilir',
+  'chat.remote_file_too_large_system_message': 'Bu dosya 200 MB’tan büyük olduğu için alınamıyor',
   'chat.host_background_system_message': 'Oda sahibi arka planda. Oda kararsız olabilir',
   'chat.host_unresponsive_system_message':
     'Oda sahibinin cihazı yanıt vermiyor. Oda kararsız olabilir',
@@ -564,6 +570,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube oynatılırken ekran koruyucu kullanılamaz',
   'toast.device_disconnected': '{{name}} bağlantısı koptu',
+  'toast.devices_disconnected': '{{count}} cihazın bağlantısı koptu',
   'toast.device_conn_error': '{{name}} bağlantı hatası',
   'toast.device_kicked': '{{name}} odadan çıkarıldı',
   'toast.remote_decode_device_wait':
@@ -626,6 +633,8 @@ const tr: Record<I18nKey, string> = {
   'toast.stop_sent': 'Durdurma isteği gönderildi',
   'toast.hprecision_sync': 'Ses hazırlanıyor…',
   'toast.file_ready': 'Dosyan hazır!\nOynat düğmesine bas',
+  'toast.file_ready_too_large_for_some':
+    'Dosyan hazır!\n200 MB’tan büyük olduğu için bazı katılımcılar alamıyor',
   'toast.sync_not_in_system_audio': 'Sistem sesi paylaşım modunda senkronizasyon kullanılamaz',
   'toast.sync_not_ready': 'Henüz hazır değil\nBirazdan tekrar dene',
   'toast.sync_no_media': 'Senkronize edilecek medya yok\nÖnce oynatılacak bir medya seç',
@@ -659,6 +668,7 @@ const tr: Record<I18nKey, string> = {
   'share.remote.waiting': 'Uzak dosya bekleniyor...',
   'share.remote.downloading': 'Uzak dosya indiriliyor...',
   'share.remote.upload_failed': 'Uzaktan paylaşım başarısız oldu: {{msg}}',
+  'share.remote.retry_message': 'Uzaktaki katılımcılar bu parçayı duyamıyor. Tekrar denensin mi?',
   'share.remote.download_failed': 'Uzak dosya indirilemedi: {{msg}}',
   'share.remote.timeout': 'Uzak dosya paylaşım süresi doldu',
   'share.remote.too_large': 'Dosya limiti aşıldı (en fazla 200 MB)',
@@ -729,7 +739,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Uygulama kısa süreliğine arka plana geçti',
   'dialog.audio_recovery_title': 'Ses kısa süreliğine durdu',
   'dialog.audio_recovery_message':
-    'Arka plandan döndükten sonra bu cihazın sesi geri yüklenemedi. Yalnızca bu cihazın sesini yeniden senkronize ederken oda bağlantısı açık kalacak.',
+    'Bu cihazdan ses gelmiyor. Sesi geri yüklemek için aşağıdaki düğmeye bas. Oda bağlantısı açık kalacak.',
   'dialog.audio_recovery_action': 'Sesi geri yükle',
   'dialog.background_resume_message':
     'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',
@@ -889,7 +899,7 @@ const tr: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE\'i beğendin mi? Uygulama olarak yükleyebilirsin.<ul class="help-list"><li><strong>iOS:</strong> Paylaş → Ana Ekrana Ekle</li><li><strong>Android:</strong> Menü → Uygulamayı Yükle</li><li><strong>Windows:</strong> Adres çubuğundaki simgeden yükle</li><li><strong>macOS:</strong> Paylaş → Dock\'a Ekle</li></ul>',
   'help.local_recommended_html':
-    'Ses paylaşımı aynı ağ üzerinde en kararlı şekilde çalışır.<ul class="help-list"><li>Uzaktaki katılımcılar da aynı özellikleri kullanabilir.</li><li>Uzaktaki katılımcılar Cloudflare altyapısını kullanır; bu nedenle ağ koşullarına bağlı olarak gecikme artabilir veya bağlantı kopabilir.</li><li>VPN veya kısıtlı şirket ağları bağlantıyı kararsız hâle getirebilir.</li></ul>',
+    'Ses paylaşımı aynı ağ üzerinde en kararlı şekilde çalışır.<ul class="help-list"><li>Uzaktaki katılımcılar da aynı özellikleri kullanabilir, ancak her dosya en fazla 200 MB olabilir ve sistem sesi paylaşımı 2 saat sonra otomatik olarak sona erer.</li><li>Uzaktaki katılımcılar internetteki bir sunucu üzerinden bağlanır; bu nedenle ağ koşullarına bağlı olarak gecikme artabilir veya bağlantı kopabilir.</li><li>VPN veya kısıtlı şirket ağları bağlantıyı kararsız hâle getirebilir.</li></ul>',
   'setup.how_to_connect_html':
     'Bağlanmak için oda sahibinden aldığın <strong>6 haneli kodu</strong> gir.<ul class="help-list"><li><strong>Oda sahibi:</strong> “Oda oluştur” → Kodu al</li><li><strong>Katılımcı:</strong> “Odaya katıl” → Kodu gir</li><li>Oda sahibi dâhil en fazla <strong>100 cihaz</strong> bağlanabilir.</li></ul>',
   'player.play_speakers_html':
@@ -899,10 +909,12 @@ const tr: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Kodu girdim ama bağlanamıyorum:</strong> Kodu doğrula ve kısa süre sonra tekrar dene. Şirket, okul veya VPN ağları bağlantıyı engelliyor olabilir.</li><li><strong>Kararsız bağlantı:</strong> Yerel katılımcıların Wi-Fi yönlendiricisine yakın durması, uzaktaki katılımcıların ise kararlı bir internet bağlantısı kullanması önerilir.</li><li><strong>Diğer sorunlar:</strong> Ağ durumunu kontrol et ve uygulamayı tüm cihazlarda yeniden başlat. Başka soruların için <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Sıkça Sorulan Sorular (SSS)</a> sayfasına bakabilir veya en alttaki e-posta adresinden bize ulaşabilirsin.</li></ul>',
   'chat.peer_connected': '{{name}} odaya katıldı',
+  'chat.peers_connected': '{{count}} kişi odaya katıldı',
   'chat.tracks_added': '{{name}} {{count}} medya öğesi ekledi',
   'chat.track_added_named': '{{name}} 1 medya öğesi ekledi: {{title}}',
   'chat.tracks_added_named': '{{name}} {{count}} medya öğesi ekledi; bunlardan biri {{title}}',
   'chat.peer_disconnected': '{{name}} odadan ayrıldı',
+  'chat.peers_disconnected': '{{count}} kişi odadan ayrıldı',
   'chat.participant_connection_unstable_recovering':
     '{{name}} adlı katılımcının bağlantısı kararsız. Kurtarılmaya çalışılıyor.',
   'chat.empty_html': 'Henüz mesaj yok.<br>İlk mesajı gönder!',

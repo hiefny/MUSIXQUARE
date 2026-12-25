@@ -100,10 +100,6 @@ const READ_ALLOWLIST = new Map<string, ReadAllowance>([
   ['src/rooms/authority.ts', { appRole: 4, isOperator: 1, reason: 'canonical-authority-adapter' }],
   ['src/share/remote-share.ts', { appRole: 2, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/storage/preload.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
-  [
-    'src/storage/transfer-receive.ts',
-    { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' },
-  ],
   ['src/sw-register.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/ui/announcement.ts', { appRole: 1, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/ui/chat.ts', { appRole: 0, isOperator: 1, reason: 'standard-fenced' }],
@@ -378,12 +374,6 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
     'src/storage/preload.ts',
     [
       "read:appRole @ function:isActiveHostPreloadChunkForRateLimit :: if (getState('network.appRole') !== 'guest' || conn.open !== true || !isHostBroadcast(conn) || data.type !== MSG.PRELOAD_CHUNK || Object.keys(data).length !== 5)",
-    ],
-  ],
-  [
-    'src/storage/transfer-receive.ts',
-    [
-      "read:appRole @ function:isActiveHostFileChunkForRateLimit :: if (getState('network.appRole') !== 'guest' || conn.open !== true || !isHostBroadcast(conn))",
     ],
   ],
   [

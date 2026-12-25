@@ -744,6 +744,9 @@ const ms: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Tinggalkan Sesi',
   'dialog.return_home_msg': 'Kembali ke skrin permulaan?',
   'dialog.return_home_detail': 'Sambungan anda dengan sesi semasa akan diputuskan.',
+  'dialog.return_home_host_detail':
+    'Jika anda keluar, bilik akan ditutup dan semua orang akan terputus.',
+  'dialog.return_home_uploads': 'Muat naik {{count}} trek akan dibatalkan.',
   'dialog.leaving_session': 'Meninggalkan sesi...',
   'dialog.refreshing_session': 'Memuat semula sesi...',
   'dialog.background_resume_title': 'Aplikasi beralih ke latar belakang seketika',
@@ -753,6 +756,8 @@ const ms: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika penyegerakan terganggu atau audio tidak dimainkan, tutup aplikasi sepenuhnya dan buka semula.',
+  'dialog.background_resume_host_message':
+    'Jika penyegerakan terganggu atau audio tidak dimainkan, jeda dan mainkan semula.\nJika anda menutup aplikasi, bilik akan ditutup dan semua orang akan terputus.',
   'dialog.background_resume_sync_fallback_message':
     'Jika penyegerakan terganggu atau audio tidak dimainkan, tutup aplikasi sepenuhnya dan buka semula.',
   'dialog.got_it': 'Faham',

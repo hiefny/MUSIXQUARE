@@ -733,6 +733,8 @@ const da: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Forlad sessionen',
   'dialog.return_home_msg': 'Vil du gå tilbage til startskærmen?',
   'dialog.return_home_detail': 'Forbindelsen til den aktuelle session bliver afbrudt.',
+  'dialog.return_home_host_detail': 'Hvis du går ud, lukkes rummet, og alle mister forbindelsen.',
+  'dialog.return_home_uploads': 'Upload af {{count}} numre bliver annulleret.',
   'dialog.leaving_session': 'Forlader sessionen…',
   'dialog.refreshing_session': 'Opdaterer sessionen…',
   'dialog.background_resume_title': 'Appen var kortvarigt i baggrunden',
@@ -742,6 +744,8 @@ const da: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Gendan lyd',
   'dialog.background_resume_message':
     'Luk appen helt, og åbn den igen, hvis synkroniseringen ikke virker, eller lyden ikke afspilles.',
+  'dialog.background_resume_host_message':
+    'Sæt på pause, og afspil igen, hvis synkroniseringen ikke virker, eller lyden ikke afspilles.\nHvis du lukker appen, lukkes rummet, og alle mister forbindelsen.',
   'dialog.background_resume_sync_fallback_message':
     'Luk appen helt, og åbn den igen, hvis synkroniseringen ikke virker, eller lyden ikke afspilles.',
   'dialog.got_it': 'Forstået',
@@ -1002,6 +1006,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} fil, der ikke understøttes, bliver ikke tilføjet.',
   },
+  'dialog.return_home_uploads': { one: 'Upload af {{count}} nummer bliver annulleret.' },
   'pro.join_rate_limited': {
     one: 'For mange forsøg på at deltage\nPrøv igen om {{count}} minut',
   },

@@ -735,6 +735,8 @@ const sv: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Lämna sessionen',
   'dialog.return_home_msg': 'Vill du återgå till startskärmen?',
   'dialog.return_home_detail': 'Du kopplas från den aktuella sessionen.',
+  'dialog.return_home_host_detail': 'Om du lämnar stängs rummet och alla kopplas från.',
+  'dialog.return_home_uploads': 'Uppladdningen av {{count}} spår avbryts.',
   'dialog.leaving_session': 'Lämnar sessionen…',
   'dialog.refreshing_session': 'Uppdaterar sessionen…',
   'dialog.background_resume_title': 'Appen låg en kort stund i bakgrunden',
@@ -744,6 +746,8 @@ const sv: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Återställ ljud',
   'dialog.background_resume_message':
     'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
+  'dialog.background_resume_host_message':
+    'Pausa och spela upp igen om synkroniseringen inte fungerar eller ljudet inte spelas.\nOm du stänger appen stängs rummet och alla kopplas från.',
   'dialog.background_resume_sync_fallback_message':
     'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
   'dialog.got_it': 'Jag förstår',

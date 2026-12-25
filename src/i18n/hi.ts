@@ -708,6 +708,8 @@ const hi: Record<I18nKey, string> = {
   'dialog.return_home_title': 'सेशन छोड़ें',
   'dialog.return_home_msg': 'शुरुआती स्क्रीन पर वापस जाना है?',
   'dialog.return_home_detail': 'मौजूदा सेशन से आपका कनेक्शन टूट जाएगा।',
+  'dialog.return_home_host_detail': 'आपके निकलने पर रूम बंद हो जाएगा और सभी का कनेक्शन टूट जाएगा।',
+  'dialog.return_home_uploads': 'अपलोड हो रहे {{count}} ट्रैक रद्द हो जाएँगे।',
   'dialog.leaving_session': 'सेशन छोड़ा जा रहा है...',
   'dialog.refreshing_session': 'सेशन रीफ़्रेश हो रहा है...',
   'dialog.background_resume_title': 'ऐप कुछ देर के लिए बैकग्राउंड में चला गया था',
@@ -717,6 +719,8 @@ const hi: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ऑडियो बहाल करें',
   'dialog.background_resume_message':
     'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो ऐप को पूरी तरह बंद करके फिर खोलें।',
+  'dialog.background_resume_host_message':
+    'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो पॉज़ करके फिर से चलाएँ।\nऐप बंद करने पर रूम बंद हो जाएगा और सभी का कनेक्शन टूट जाएगा।',
   'dialog.background_resume_sync_fallback_message':
     'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो ऐप को पूरी तरह बंद करके फिर खोलें।',
   'dialog.got_it': 'समझ आ गया',
@@ -969,4 +973,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} असमर्थित फ़ाइल नहीं जोड़ी जाएगी।',
   },
+  'dialog.return_home_uploads': { one: 'अपलोड हो रहा {{count}} ट्रैक रद्द हो जाएगा।' },
 } satisfies LocalePluralMessages;

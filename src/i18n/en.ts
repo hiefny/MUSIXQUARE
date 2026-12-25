@@ -723,6 +723,8 @@ const en: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Leave Session',
   'dialog.return_home_msg': 'Return to the start screen?',
   'dialog.return_home_detail': 'You will be disconnected from the current session.',
+  'dialog.return_home_host_detail': 'Leaving ends the room and disconnects everyone.',
+  'dialog.return_home_uploads': '{{count}} tracks still uploading will be cancelled.',
   'dialog.leaving_session': 'Leaving session...',
   'dialog.refreshing_session': 'Refreshing session...',
   'dialog.background_resume_title': 'The app briefly moved to the background',
@@ -732,6 +734,8 @@ const en: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Restore audio',
   'dialog.background_resume_message':
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
+  'dialog.background_resume_host_message':
+    'If playback is out of sync or audio does not play, pause it and play it again.\nClosing the app ends the room and disconnects everyone.',
   'dialog.background_resume_sync_fallback_message':
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
   'dialog.got_it': 'Got it',

@@ -706,6 +706,8 @@ const he: Record<I18nKey, string> = {
   'dialog.return_home_title': 'יציאה מהחדר',
   'dialog.return_home_msg': 'לחזור למסך הפתיחה?',
   'dialog.return_home_detail': 'החיבור לחדר הנוכחי ינותק.',
+  'dialog.return_home_host_detail': 'היציאה תסגור את החדר ותנתק את כולם.',
+  'dialog.return_home_uploads': 'ההעלאה של {{count}} רצועות תבוטל.',
   'dialog.leaving_session': 'מתבצעת יציאה מהחדר...',
   'dialog.refreshing_session': 'החדר מתרענן...',
   'dialog.background_resume_title': 'האפליקציה עברה לרקע לזמן קצר',
@@ -715,6 +717,8 @@ const he: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'שחזור השמע',
   'dialog.background_resume_message':
     'אם השמע אינו מסונכרן או שאינו מתנגן, יש לסגור את האפליקציה לגמרי ולפתוח אותה מחדש.',
+  'dialog.background_resume_host_message':
+    'אם השמע אינו מסונכרן או שאינו מתנגן, יש להשהות ולהפעיל שוב.\nסגירת האפליקציה תסגור את החדר ותנתק את כולם.',
   'dialog.background_resume_sync_fallback_message':
     'אם השמע אינו מסונכרן או שאינו מתנגן, יש לסגור את האפליקציה לגמרי ולפתוח אותה מחדש.',
   'dialog.got_it': 'הבנתי',
@@ -964,6 +968,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} קובץ שאינו נתמך לא יתווסף.',
   },
+  'dialog.return_home_uploads': { one: 'ההעלאה של {{count}} רצועה תבוטל.' },
   'pro.join_rate_limited': {
     one: 'יותר מדי ניסיונות הצטרפות\nאפשר לנסות שוב בעוד {{count}} דקה',
   },

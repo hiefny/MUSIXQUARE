@@ -20,6 +20,7 @@ export const PLURAL_PARAM_BY_KEY = {
   'toast.unsupported_files_excluded': 'count',
   'dialog.file_drop.message': 'count',
   'dialog.file_drop.unsupported_notice': 'count',
+  'dialog.return_home_uploads': 'count',
   'pro.join_rate_limited': 'count',
   'dialog.room_password_rate_limited': 'count',
 } as const satisfies Partial<Record<I18nKey, string>>;

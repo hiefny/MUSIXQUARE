@@ -701,6 +701,8 @@ const te: Record<I18nKey, string> = {
   'dialog.return_home_title': 'సెషన్ నుండి బయటకు వెళ్లు',
   'dialog.return_home_msg': 'ప్రారంభ స్క్రీన్‌కు తిరిగి వెళ్లాలా?',
   'dialog.return_home_detail': 'ప్రస్తుత సెషన్ నుండి మీరు డిస్‌కనెక్ట్ అవుతారు.',
+  'dialog.return_home_host_detail': 'మీరు నిష్క్రమిస్తే గది మూసివేయబడుతుంది, అందరూ డిస్‌కనెక్ట్ అవుతారు.',
+  'dialog.return_home_uploads': 'అప్‌లోడ్ అవుతున్న {{count}} ట్రాక్‌లు రద్దు చేయబడతాయి.',
   'dialog.leaving_session': 'సెషన్ నుండి వెళ్లిపోతోంది...',
   'dialog.refreshing_session': 'సెషన్ రిఫ్రెష్ అవుతోంది...',
   'dialog.background_resume_title': 'యాప్ కొద్దిసేపు బ్యాక్‌గ్రౌండ్‌కు వెళ్లింది',
@@ -709,6 +711,8 @@ const te: Record<I18nKey, string> = {
     'బ్యాక్‌గ్రౌండ్ నుండి తిరిగి వచ్చిన తర్వాత ఈ పరికరంలోని ఆడియో పునరుద్ధరించబడలేదు. MUSIXQUARE ఈ పరికరం సౌండ్‌ను మళ్లీ సింక్ చేస్తున్నప్పుడు మీ గది కనెక్ట్‌గానే ఉంటుంది.',
   'dialog.audio_recovery_action': 'ఆడియోను పునరుద్ధరించు',
   'dialog.background_resume_message': 'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే యాప్‌ను పూర్తిగా మూసి మళ్లీ తెరవండి.',
+  'dialog.background_resume_host_message':
+    'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే పాజ్ చేసి మళ్లీ ప్లే చేయండి.\nయాప్‌ను మూసివేస్తే గది మూసివేయబడుతుంది, అందరూ డిస్‌కనెక్ట్ అవుతారు.',
   'dialog.background_resume_sync_fallback_message':
     'సింక్ సరిగా లేకపోతే లేదా ఆడియో ప్లే కాకపోతే యాప్‌ను పూర్తిగా మూసి మళ్లీ తెరవండి.',
   'dialog.got_it': 'అర్థమైంది',
@@ -962,6 +966,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'మద్దతు లేని {{count}} ఫైల్ జోడించబడదు.',
   },
+  'dialog.return_home_uploads': { one: 'అప్‌లోడ్ అవుతున్న {{count}} ట్రాక్ రద్దు చేయబడుతుంది.' },
   'pro.join_rate_limited': {
     one: 'చేరడానికి చాలా ఎక్కువ ప్రయత్నాలు జరిగాయి\n{{count}} నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి',
   },

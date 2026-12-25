@@ -705,6 +705,8 @@ const pa: Record<I18nKey, string> = {
   'dialog.return_home_title': 'ਸੈਸ਼ਨ ਛੱਡੋ',
   'dialog.return_home_msg': 'ਸ਼ੁਰੂਆਤੀ ਸਕ੍ਰੀਨ ਉੱਤੇ ਵਾਪਸ ਜਾਣਾ ਹੈ?',
   'dialog.return_home_detail': 'ਮੌਜੂਦਾ ਸੈਸ਼ਨ ਨਾਲ ਤੁਹਾਡਾ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਜਾਵੇਗਾ।',
+  'dialog.return_home_host_detail': 'ਜੇ ਤੁਸੀਂ ਬਾਹਰ ਜਾਓਗੇ ਤਾਂ ਰੂਮ ਬੰਦ ਹੋ ਜਾਵੇਗਾ ਅਤੇ ਸਾਰਿਆਂ ਦਾ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਜਾਵੇਗਾ।',
+  'dialog.return_home_uploads': 'ਅੱਪਲੋਡ ਹੋ ਰਹੇ {{count}} ਟਰੈਕ ਰੱਦ ਹੋ ਜਾਣਗੇ।',
   'dialog.leaving_session': 'ਸੈਸ਼ਨ ਛੱਡਿਆ ਜਾ ਰਿਹਾ ਹੈ...',
   'dialog.refreshing_session': 'ਸੈਸ਼ਨ ਰਿਫ੍ਰੈਸ਼ ਹੋ ਰਿਹਾ ਹੈ...',
   'dialog.background_resume_title': 'ਐਪ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਚਲੀ ਗਈ ਸੀ',
@@ -713,6 +715,8 @@ const pa: Record<I18nKey, string> = {
     'ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚੋਂ ਵਾਪਸ ਆਉਣ ਤੋਂ ਬਾਅਦ ਇਸ ਡਿਵਾਈਸ ਦਾ ਆਡੀਓ ਬਹਾਲ ਨਹੀਂ ਹੋਇਆ। MUSIXQUARE ਜਦੋਂ ਇਸ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਮੁੜ ਮਿਲਾਏਗਾ, ਤੁਹਾਡਾ ਰੂਮ ਕਨੈਕਟ ਰਹੇਗਾ।',
   'dialog.audio_recovery_action': 'ਆਡੀਓ ਬਹਾਲ ਕਰੋ',
   'dialog.background_resume_message': 'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਐਪ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਮੁੜ ਖੋਲ੍ਹੋ।',
+  'dialog.background_resume_host_message':
+    'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਵਿਰਾਮ ਦੇ ਕੇ ਮੁੜ ਚਲਾਓ।\nਜੇ ਤੁਸੀਂ ਐਪ ਬੰਦ ਕਰੋਗੇ ਤਾਂ ਰੂਮ ਬੰਦ ਹੋ ਜਾਵੇਗਾ ਅਤੇ ਸਾਰਿਆਂ ਦਾ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਜਾਵੇਗਾ।',
   'dialog.background_resume_sync_fallback_message':
     'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਐਪ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਮੁੜ ਖੋਲ੍ਹੋ।',
   'dialog.got_it': 'ਸਮਝ ਆ ਗਈ',
@@ -964,4 +968,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} ਨਾ-ਚੱਲਣ ਵਾਲੀ ਫ਼ਾਈਲ ਨਹੀਂ ਜੋੜੀ ਜਾਵੇਗੀ।',
   },
+  'dialog.return_home_uploads': { one: 'ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ {{count}} ਟਰੈਕ ਰੱਦ ਹੋ ਜਾਵੇਗਾ।' },
 } satisfies LocalePluralMessages;

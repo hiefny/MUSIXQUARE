@@ -720,6 +720,8 @@ const tr: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Odadan Ayrıl',
   'dialog.return_home_msg': 'Başlangıç ekranına dönmek istiyor musun?',
   'dialog.return_home_detail': 'Bağlantın kesilecek.',
+  'dialog.return_home_host_detail': 'Çıkarsan oda kapanır ve herkesin bağlantısı kesilir.',
+  'dialog.return_home_uploads': 'Yüklenmekte olan {{count}} parça iptal edilecek.',
   'dialog.leaving_session': 'Odadan ayrılınıyor...',
   'dialog.refreshing_session': 'Oda yenileniyor...',
   'dialog.background_resume_title': 'Uygulama kısa süreliğine arka plana geçti',
@@ -729,6 +731,8 @@ const tr: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Sesi geri al',
   'dialog.background_resume_message':
     'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',
+  'dialog.background_resume_host_message':
+    'Senkronizasyon bozulursa veya ses gelmezse duraklatıp yeniden oynat.\nUygulamayı kapatırsan oda kapanır ve herkesin bağlantısı kesilir.',
   'dialog.background_resume_sync_fallback_message':
     'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',
   'dialog.got_it': 'Anladım',

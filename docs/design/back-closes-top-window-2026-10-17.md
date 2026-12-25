@@ -39,7 +39,9 @@ pops that entry, and then:
 3. Outside a room with no window, the Back belongs to the page. When the last
    window closed another way (its button, Escape, a backdrop tap), its guard
    entry stays behind; the next Back finds no window and continues to the
-   previous page with `history.back()`, so no Back is lost.
+   previous page with `history.back()`. When the app is the first entry of its
+   history (a newly opened installed app) there is no previous page: that Back
+   only removes the unused entry, and the next one leaves the app.
 
 While a reset is already navigating the document away, Back is not answered.
 A confirmed leave re-pushes the guard through its own recovery wiring, so its
@@ -59,6 +61,8 @@ settles too.
 The session check is `isGuardedSession`: a started session whose role is not
 `idle`, or whose room context still has a room ID. A PRO room re-entering
 presence therefore stays guarded, and its Back shows the leave confirmation.
+A standard host's code screen counts too once another device has joined, since
+leaving it ends the room for that device.
 
 ### Windows
 

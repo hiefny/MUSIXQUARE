@@ -741,6 +741,9 @@ const bg: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Напускане на сесията',
   'dialog.return_home_msg': 'Да се върнем ли към началния екран?',
   'dialog.return_home_detail': 'Връзката с текущата сесия ще бъде прекъсната.',
+  'dialog.return_home_host_detail':
+    'Ако излезеш, стаята ще се затвори и връзката на всички ще бъде прекъсната.',
+  'dialog.return_home_uploads': 'Качването на песни ще бъде отменено. Брой: {{count}}',
   'dialog.leaving_session': 'Напускане на сесията...',
   'dialog.refreshing_session': 'Опресняване на сесията...',
   'dialog.background_resume_title': 'Приложението за кратко премина във фонов режим',
@@ -750,6 +753,8 @@ const bg: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Включи звука',
   'dialog.background_resume_message':
     'Ако синхронът е нарушен или няма звук, затвори напълно приложението и го отвори отново.',
+  'dialog.background_resume_host_message':
+    'Ако синхронът е нарушен или няма звук, сложи на пауза и пусни отново.\nАко затвориш приложението, стаята ще се затвори и връзката на всички ще бъде прекъсната.',
   'dialog.background_resume_sync_fallback_message':
     'Ако синхронът е нарушен или няма звук, затвори напълно приложението и го отвори отново.',
   'dialog.got_it': 'Разбрах',

@@ -707,6 +707,8 @@ const mr: Record<I18nKey, string> = {
   'dialog.return_home_title': 'सत्रातून बाहेर पडा',
   'dialog.return_home_msg': 'सुरुवातीच्या स्क्रीनवर परत जायचे?',
   'dialog.return_home_detail': 'सध्याच्या सत्रापासून तुमचे कनेक्शन तुटेल.',
+  'dialog.return_home_host_detail': 'तुम्ही बाहेर पडल्यास रूम बंद होईल आणि सर्वांचे कनेक्शन तुटेल.',
+  'dialog.return_home_uploads': 'अपलोड होत असलेले {{count}} ट्रॅक रद्द होतील.',
   'dialog.leaving_session': 'सत्रातून बाहेर पडत आहे...',
   'dialog.refreshing_session': 'सत्र रीफ्रेश होत आहे...',
   'dialog.background_resume_title': 'अ‍ॅप काही क्षण पार्श्वभूमीत गेले होते',
@@ -716,6 +718,8 @@ const mr: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ऑडिओ पूर्ववत करा',
   'dialog.background_resume_message':
     'सिंक बिघडल्यास किंवा ऑडिओ प्ले होत नसल्यास अ‍ॅप पूर्णपणे बंद करून पुन्हा उघडा.',
+  'dialog.background_resume_host_message':
+    'सिंक बिघडल्यास किंवा ऑडिओ प्ले होत नसल्यास विराम देऊन पुन्हा प्ले करा.\nअ‍ॅप बंद केल्यास रूम बंद होईल आणि सर्वांचे कनेक्शन तुटेल.',
   'dialog.background_resume_sync_fallback_message':
     'सिंक बिघडल्यास किंवा ऑडिओ प्ले होत नसल्यास अ‍ॅप पूर्णपणे बंद करून पुन्हा उघडा.',
   'dialog.got_it': 'समजले',
@@ -971,6 +975,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} असमर्थित फाइल जोडली जाणार नाही.',
   },
+  'dialog.return_home_uploads': { one: 'अपलोड होत असलेला {{count}} ट्रॅक रद्द होईल.' },
   'pro.join_rate_limited': {
     one: 'सामील होण्याचे खूप जास्त प्रयत्न झाले आहेत\n{{count}} मिनिटाने पुन्हा प्रयत्न करा',
   },

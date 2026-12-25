@@ -658,6 +658,9 @@ const id: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Keluar ruang',
   'dialog.return_home_msg': 'Kembali ke layar awal?',
   'dialog.return_home_detail': 'Anda akan terputus dari ruang saat ini.',
+  'dialog.return_home_host_detail':
+    'Jika Anda keluar, ruang akan ditutup dan semua orang akan terputus.',
+  'dialog.return_home_uploads': 'Unggahan {{count}} media akan dibatalkan.',
   'dialog.leaving_session': 'Sedang keluar dari ruang...',
   'dialog.refreshing_session': 'Memuat ulang ruang...',
   'dialog.background_resume_title': 'Aplikasi sempat masuk ke latar belakang',
@@ -667,6 +670,8 @@ const id: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
+  'dialog.background_resume_host_message':
+    'Jika sinkronisasi meleset atau audio tidak berbunyi, jeda lalu putar lagi.\nJika Anda menutup aplikasi, ruang akan ditutup dan semua orang akan terputus.',
   'dialog.background_resume_sync_fallback_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
   'dialog.got_it': 'Mengerti',

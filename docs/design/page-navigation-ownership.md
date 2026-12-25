@@ -179,8 +179,10 @@ Back guard's resume whatever the init order:
 
 ## Unload exemption (owner decision 3)
 
-`beforeunload` asks to confirm while a session runs and no unload-exemption
-claim is live. `claimUnloadExemption(reason)` returns that claim's release;
+`beforeunload` asks to confirm while a room is open and no unload-exemption
+claim is live: a started session, or a standard host's code screen once it
+shows the code. The other setup screens hold a role but no room, so they close
+without a question. `claimUnloadExemption(reason)` returns that claim's release;
 claims are independent. The owner claims when an attempt's action starts and
 releases at settle; the same-tab Google login in `src/ui/account.ts` holds its
 own claim with a 10-minute bound. A reset that recovers therefore never ends a

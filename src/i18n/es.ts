@@ -675,6 +675,8 @@ const es: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Salir de la sala',
   'dialog.return_home_msg': '¿Volver a la pantalla inicial?',
   'dialog.return_home_detail': 'Te desconectarás de la sala actual.',
+  'dialog.return_home_host_detail': 'Si sales, la sala se cerrará y todos se desconectarán.',
+  'dialog.return_home_uploads': 'Se cancelará la subida de {{count}} pistas.',
   'dialog.leaving_session': 'Saliendo de la sala...',
   'dialog.refreshing_session': 'Actualizando la sala...',
   'dialog.background_resume_title': 'La app pasó brevemente a segundo plano',
@@ -684,6 +686,8 @@ const es: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Activar audio',
   'dialog.background_resume_message':
     'Si la sincronización falla o no hay audio, cierra la app por completo y ábrela de nuevo.',
+  'dialog.background_resume_host_message':
+    'Si la sincronización falla o no hay audio, pausa y vuelve a reproducir.\nSi cierras la app, la sala se cerrará y todos se desconectarán.',
   'dialog.background_resume_sync_fallback_message':
     'Si la sincronización falla o no hay audio, cierra la app por completo y ábrela de nuevo.',
   'dialog.got_it': 'De acuerdo',
@@ -1014,6 +1018,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'No se añadirá {{count}} archivo no compatible.',
   },
+  'dialog.return_home_uploads': { one: 'Se cancelará la subida de {{count}} pista.' },
   'pro.join_rate_limited': {
     one: 'Demasiados intentos de entrar\nVuelve a intentarlo en {{count}} minuto',
   },

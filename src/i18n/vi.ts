@@ -647,6 +647,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Rời phòng',
   'dialog.return_home_msg': 'Quay lại màn hình bắt đầu?',
   'dialog.return_home_detail': 'Bạn sẽ ngắt kết nối khỏi phòng hiện tại.',
+  'dialog.return_home_host_detail':
+    'Nếu bạn rời đi, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
+  'dialog.return_home_uploads': '{{count}} bản nhạc đang tải lên sẽ bị hủy.',
   'dialog.leaving_session': 'Đang rời phòng...',
   'dialog.refreshing_session': 'Đang làm mới phòng...',
   'dialog.background_resume_title': 'Ứng dụng vừa chuyển sang nền',
@@ -656,6 +659,8 @@ const vi: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Bật âm thanh',
   'dialog.background_resume_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
+  'dialog.background_resume_host_message':
+    'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy tạm dừng rồi phát lại.\nNếu bạn đóng ứng dụng, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
   'dialog.background_resume_sync_fallback_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
   'dialog.got_it': 'Đã hiểu',

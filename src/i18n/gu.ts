@@ -703,6 +703,8 @@ const gu: Record<I18nKey, string> = {
   'dialog.return_home_title': 'સત્રમાંથી બહાર નીકળો',
   'dialog.return_home_msg': 'શરૂઆતની સ્ક્રીન પર પાછા જવું છે?',
   'dialog.return_home_detail': 'હાલના સત્રમાંથી તમારું જોડાણ તૂટી જશે.',
+  'dialog.return_home_host_detail': 'તમે બહાર નીકળશો તો રૂમ બંધ થઈ જશે અને બધાનું જોડાણ તૂટી જશે.',
+  'dialog.return_home_uploads': 'અપલોડ થઈ રહેલા {{count}} ટ્રૅક રદ થશે.',
   'dialog.leaving_session': 'સત્રમાંથી બહાર નીકળી રહ્યા છીએ...',
   'dialog.refreshing_session': 'સત્ર રિફ્રેશ થઈ રહ્યું છે...',
   'dialog.background_resume_title': 'ઍપ થોડી વાર માટે પૃષ્ઠભૂમિમાં ગઈ હતી',
@@ -712,6 +714,8 @@ const gu: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ઑડિયો પુનઃસ્થાપિત કરો',
   'dialog.background_resume_message':
     'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો ઍપ સંપૂર્ણ બંધ કરી ફરી ખોલો.',
+  'dialog.background_resume_host_message':
+    'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો થોભાવીને ફરી ચલાવો.\nઍપ બંધ કરશો તો રૂમ બંધ થઈ જશે અને બધાનું જોડાણ તૂટી જશે.',
   'dialog.background_resume_sync_fallback_message':
     'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો ઍપ સંપૂર્ણ બંધ કરી ફરી ખોલો.',
   'dialog.got_it': 'સમજાયું',
@@ -962,4 +966,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'ઉમેરવામાં નહીં આવે એવી અસમર્થિત ફાઇલોની સંખ્યા: {{count}}.',
   },
+  'dialog.return_home_uploads': { one: 'અપલોડ થઈ રહેલો {{count}} ટ્રૅક રદ થશે.' },
 } satisfies LocalePluralMessages;

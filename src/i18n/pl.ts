@@ -745,6 +745,9 @@ const pl: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Wyjdź z pokoju',
   'dialog.return_home_msg': 'Czy chcesz powrócić do ekranu startowego?',
   'dialog.return_home_detail': 'Połączenie z obecnym pokojem zostanie przerwane.',
+  'dialog.return_home_host_detail':
+    'Jeśli wyjdziesz, pokój zostanie zamknięty, a wszyscy zostaną rozłączeni.',
+  'dialog.return_home_uploads': 'Przesyłanie utworów zostanie anulowane: {{count}}.',
   'dialog.leaving_session': 'Opuszczanie pokoju…',
   'dialog.refreshing_session': 'Odświeżanie pokoju…',
   'dialog.background_resume_title': 'Aplikacja na chwilę przeszła w tło',
@@ -754,6 +757,8 @@ const pl: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Włącz dźwięk',
   'dialog.background_resume_message':
     'Jeśli synchronizacja jest nieprawidłowa lub nie słychać dźwięku, całkowicie zamknij aplikację i otwórz ją ponownie.',
+  'dialog.background_resume_host_message':
+    'Jeśli synchronizacja jest nieprawidłowa lub nie słychać dźwięku, wstrzymaj odtwarzanie i uruchom je ponownie.\nJeśli zamkniesz aplikację, pokój zostanie zamknięty, a wszyscy zostaną rozłączeni.',
   'dialog.background_resume_sync_fallback_message':
     'Jeśli synchronizacja jest nieprawidłowa lub nie słychać dźwięku, całkowicie zamknij aplikację i otwórz ją ponownie.',
   'dialog.got_it': 'Rozumiem',
@@ -1071,6 +1076,11 @@ export const pluralMessages = {
     one: '{{count}} nieobsługiwany plik nie zostanie dodany.',
     few: '{{count}} nieobsługiwane pliki nie zostaną dodane.',
     many: '{{count}} nieobsługiwanych plików nie zostanie dodanych.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'Przesyłanie {{count}} utworu zostanie anulowane.',
+    few: 'Przesyłanie {{count}} utworów zostanie anulowane.',
+    many: 'Przesyłanie {{count}} utworów zostanie anulowane.',
   },
   'pro.join_rate_limited': {
     one: 'Zbyt wiele prób dołączenia\nSpróbuj ponownie za {{count}} minutę',

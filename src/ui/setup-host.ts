@@ -52,7 +52,8 @@ import {
   resetHostInviteVisual,
   revealHostInviteQr,
 } from './setup-host-invite.ts';
-import { isStandardRoomRole } from '../rooms/authority.ts';
+import { confirmLeaveSession } from './leave-session-confirmation.ts';
+import { hasGuestsInStandardRoomHere, isStandardRoomRole } from '../rooms/authority.ts';
 
 // ─── Host Flow ───────────────────────────────────────────────────
 
@@ -76,6 +77,20 @@ export function canRetryHostCreation(): boolean {
 
 export function setHostGoBack(fn: () => void): void {
   _goBack = fn;
+}
+
+/**
+ * Back from the code screen. Others can join as soon as the code shows, and
+ * going back ends the room for them, so it asks once somebody is in.
+ */
+async function leaveHostCodeScreen(): Promise<void> {
+  if (hasGuestsInStandardRoomHere()) {
+    const flowId = getHostCodeFlowId();
+    if (!(await confirmLeaveSession('start-screen'))) return;
+    // The room may have started or been replaced while the question was open.
+    if (!isActiveHostCodeFlow(flowId)) return;
+  }
+  _goBack();
 }
 
 function startHostCodeFlow(mode: number): void {
@@ -198,7 +213,11 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
           html: BACK_SVG,
           ariaLabel: t('dialog.go_back'),
           kind: 'icon-only',
-          onClick: () => _goBack(),
+          onClick: () => {
+            leaveHostCodeScreen().catch((error) => {
+              log.warn('[Setup] Leave-room dialog failed', error);
+            });
+          },
         },
         {
           id: 'btn-setup-confirm',

@@ -750,6 +750,8 @@ const it: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Esci dalla stanza',
   'dialog.return_home_msg': 'Vuoi tornare alla schermata iniziale?',
   'dialog.return_home_detail': 'La connessione con la stanza corrente verrà interrotta.',
+  'dialog.return_home_host_detail': 'Se esci, la stanza verrà chiusa e tutti verranno disconnessi.',
+  'dialog.return_home_uploads': 'Il caricamento di {{count}} tracce verrà annullato.',
   'dialog.leaving_session': 'Uscita in corso...',
   'dialog.refreshing_session': 'Aggiornamento della stanza...',
   'dialog.background_resume_title': 'L’app è passata brevemente in background',
@@ -759,6 +761,8 @@ const it: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Riattiva audio',
   'dialog.background_resume_message':
     'Se la sincronizzazione non è corretta o non senti l’audio, chiudi completamente l’app e riaprila.',
+  'dialog.background_resume_host_message':
+    'Se la sincronizzazione non è corretta o non senti l’audio, metti in pausa e riavvia la riproduzione.\nSe chiudi l’app, la stanza verrà chiusa e tutti verranno disconnessi.',
   'dialog.background_resume_sync_fallback_message':
     'Se la sincronizzazione non è corretta o non senti l’audio, chiudi completamente l’app e riaprila.',
   'dialog.got_it': 'Ho capito',
@@ -1024,6 +1028,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} file non supportato non verrà aggiunto.',
   },
+  'dialog.return_home_uploads': { one: 'Il caricamento di {{count}} traccia verrà annullato.' },
   'pro.join_rate_limited': {
     one: 'Troppi tentativi di accesso\nRiprova tra {{count}} minuto',
   },

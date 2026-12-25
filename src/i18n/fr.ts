@@ -669,6 +669,9 @@ const fr: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Quitter le salon',
   'dialog.return_home_msg': 'Revenir à l’écran de départ ?',
   'dialog.return_home_detail': 'Vous serez déconnecté du salon actuel.',
+  'dialog.return_home_host_detail':
+    'Si vous partez, le salon sera fermé et tout le monde sera déconnecté.',
+  'dialog.return_home_uploads': 'L’envoi de {{count}} pistes sera annulé.',
   'dialog.leaving_session': 'Sortie du salon…',
   'dialog.refreshing_session': 'Actualisation du salon…',
   'dialog.background_resume_title': 'L’application est brièvement passée en arrière-plan',
@@ -678,6 +681,8 @@ const fr: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Rétablir audio',
   'dialog.background_resume_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
+  'dialog.background_resume_host_message':
+    'Si la synchronisation est décalée ou si aucun son n’est diffusé, mettez en pause puis relancez la lecture.\nSi vous fermez l’application, le salon sera fermé et tout le monde sera déconnecté.',
   'dialog.background_resume_sync_fallback_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
   'dialog.got_it': 'Compris',
@@ -1004,6 +1009,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} fichier non pris en charge ne sera pas ajouté.',
   },
+  'dialog.return_home_uploads': { one: 'L’envoi de {{count}} piste sera annulé.' },
   'pro.join_rate_limited': {
     one: 'Trop de tentatives pour rejoindre le salon\nRéessayez dans {{count}} minute',
   },

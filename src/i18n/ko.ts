@@ -711,6 +711,8 @@ const ko = {
   'dialog.return_home_title': '세션 나가기',
   'dialog.return_home_msg': '초기 화면으로 돌아갈까요?',
   'dialog.return_home_detail': '현재 세션과 연결이 끊어져요.',
+  'dialog.return_home_host_detail': '나가면 방이 끝나고 모두 연결이 끊어져요.',
+  'dialog.return_home_uploads': '업로드 중인 트랙 {{count}}개는 취소돼요.',
   'dialog.leaving_session': '세션에서 나가고 있어요...',
   'dialog.refreshing_session': '세션을 새로고침하고 있어요...',
   'dialog.background_resume_title': '앱이 잠시 백그라운드로 넘어갔어요',
@@ -720,6 +722,8 @@ const ko = {
   'dialog.audio_recovery_action': '오디오 다시 켜기',
   'dialog.background_resume_message':
     '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어주세요.',
+  'dialog.background_resume_host_message':
+    '싱크가 맞지 않거나 소리가 나지 않으면 일시정지했다가 다시 재생해 보세요.\n앱을 종료하면 방이 끝나고 모두 연결이 끊어져요.',
   'dialog.background_resume_sync_fallback_message':
     '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어주세요.',
   'dialog.got_it': '알겠어요',

@@ -712,6 +712,9 @@ const ml: Record<I18nKey, string> = {
   'dialog.return_home_title': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുക',
   'dialog.return_home_msg': 'ആരംഭ സ്ക്രീനിലേക്ക് മടങ്ങണോ?',
   'dialog.return_home_detail': 'നിലവിലെ സെഷനുമായുള്ള നിങ്ങളുടെ ബന്ധം വിച്ഛേദിക്കും.',
+  'dialog.return_home_host_detail':
+    'നിങ്ങൾ പുറത്തുകടന്നാൽ റൂം അടയുകയും എല്ലാവരുടെയും ബന്ധം വിച്ഛേദിക്കപ്പെടുകയും ചെയ്യും.',
+  'dialog.return_home_uploads': 'അപ്‌ലോഡ് ചെയ്യുന്ന {{count}} ട്രാക്കുകൾ റദ്ദാക്കും.',
   'dialog.leaving_session': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുന്നു...',
   'dialog.refreshing_session': 'സെഷൻ പുതുക്കുന്നു...',
   'dialog.background_resume_title': 'ആപ്പ് കുറച്ചുനേരം പശ്ചാത്തലത്തിലേക്ക് മാറിയിരുന്നു',
@@ -721,6 +724,8 @@ const ml: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ഓഡിയോ വീണ്ടെടുക്കുക',
   'dialog.background_resume_message':
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
+  'dialog.background_resume_host_message':
+    'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ താൽക്കാലികമായി നിർത്തി വീണ്ടും പ്ലേ ചെയ്യുക.\nആപ്പ് അടച്ചാൽ റൂം അടയുകയും എല്ലാവരുടെയും ബന്ധം വിച്ഛേദിക്കപ്പെടുകയും ചെയ്യും.',
   'dialog.background_resume_sync_fallback_message':
     'സിങ്ക് തെറ്റിയിരിക്കുകയോ ഓഡിയോ പ്ലേ ചെയ്യാതിരിക്കുകയോ ചെയ്താൽ ആപ്പ് പൂർണ്ണമായി അടച്ച് വീണ്ടും തുറക്കുക.',
   'dialog.got_it': 'മനസ്സിലായി',
@@ -979,4 +984,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'പിന്തുണയ്ക്കാത്ത {{count}} ഫയൽ ചേർക്കില്ല.',
   },
+  'dialog.return_home_uploads': { one: 'അപ്‌ലോഡ് ചെയ്യുന്ന {{count}} ട്രാക്ക് റദ്ദാക്കും.' },
 } satisfies LocalePluralMessages;

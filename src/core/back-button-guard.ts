@@ -19,13 +19,20 @@ interface BackButtonGuardControllerDeps {
   onConfirmationError?: (error: unknown) => void;
 }
 
-/** PRO presence re-entry may briefly project idle while the room remains active. */
+/**
+ * PRO presence re-entry may briefly project idle while the room remains active.
+ * A host's code screen counts once another device has joined: leaving it ends
+ * the room for that device. With nobody in it, leaving stays unasked.
+ */
 export function isGuardedSession(state: {
   sessionStarted: boolean;
   role: string;
   roomId: string | null;
+  hostsGuests: boolean;
 }): boolean {
-  return state.sessionStarted && (state.role !== 'idle' || state.roomId !== null);
+  return (
+    state.hostsGuests || (state.sessionStarted && (state.role !== 'idle' || state.roomId !== null))
+  );
 }
 
 /**

@@ -730,6 +730,8 @@ const nb: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Forlat økten',
   'dialog.return_home_msg': 'Vil du gå tilbake til startskjermen?',
   'dialog.return_home_detail': 'Du blir koblet fra den gjeldende økten.',
+  'dialog.return_home_host_detail': 'Hvis du går ut, stenges rommet og alle blir koblet fra.',
+  'dialog.return_home_uploads': 'Opplastingen av {{count}} spor blir avbrutt.',
   'dialog.leaving_session': 'Forlater økten…',
   'dialog.refreshing_session': 'Oppdaterer økten…',
   'dialog.background_resume_title': 'Appen var en kort stund i bakgrunnen',
@@ -739,6 +741,8 @@ const nb: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Slå på lyd',
   'dialog.background_resume_message':
     'Lukk appen helt og åpne den igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
+  'dialog.background_resume_host_message':
+    'Sett på pause og spill av igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.\nHvis du lukker appen, stenges rommet og alle blir koblet fra.',
   'dialog.background_resume_sync_fallback_message':
     'Lukk appen helt og åpne den igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
   'dialog.got_it': 'Skjønner',

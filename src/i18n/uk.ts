@@ -733,6 +733,8 @@ const uk: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Вийти із сеансу',
   'dialog.return_home_msg': 'Повернутися на початковий екран?',
   'dialog.return_home_detail': 'Підключення до поточного сеансу буде розірвано.',
+  'dialog.return_home_host_detail': 'Якщо ви вийдете, кімната закриється й усіх буде від’єднано.',
+  'dialog.return_home_uploads': 'Надсилання треків буде скасовано: {{count}}.',
   'dialog.leaving_session': 'Вихід із сеансу...',
   'dialog.refreshing_session': 'Оновлення сеансу...',
   'dialog.background_resume_title': 'Застосунок ненадовго перейшов у фоновий режим',
@@ -742,6 +744,8 @@ const uk: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Відновити звук',
   'dialog.background_resume_message':
     'Якщо синхронізація порушена або звук не відтворюється, повністю закрийте застосунок і відкрийте його знову.',
+  'dialog.background_resume_host_message':
+    'Якщо синхронізація порушена або звук не відтворюється, призупиніть відтворення та запустіть його знову.\nЯкщо закрити застосунок, кімната закриється й усіх буде від’єднано.',
   'dialog.background_resume_sync_fallback_message':
     'Якщо синхронізація порушена або звук не відтворюється, повністю закрийте застосунок і відкрийте його знову.',
   'dialog.got_it': 'Зрозуміло',

@@ -710,6 +710,8 @@ const ar: Record<I18nKey, string> = {
   'dialog.return_home_title': 'مغادرة الجلسة',
   'dialog.return_home_msg': 'هل تريد العودة إلى شاشة البداية؟',
   'dialog.return_home_detail': 'سينقطع اتصالك بالجلسة الحالية.',
+  'dialog.return_home_host_detail': 'إذا غادرت، فستُغلق الغرفة وينقطع اتصال الجميع.',
+  'dialog.return_home_uploads': 'سيتم إلغاء رفع {{count}} من المقاطع.',
   'dialog.leaving_session': 'جارٍ مغادرة الجلسة...',
   'dialog.refreshing_session': 'جارٍ تحديث الجلسة...',
   'dialog.background_resume_title': 'انتقل التطبيق إلى الخلفية لفترة وجيزة',
@@ -719,6 +721,8 @@ const ar: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'استعادة الصوت',
   'dialog.background_resume_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
+  'dialog.background_resume_host_message':
+    'إذا اختلت المزامنة أو لم يعمل الصوت، فأوقف التشغيل مؤقتًا ثم شغّله مجددًا.\nإذا أغلقت التطبيق، فستُغلق الغرفة وينقطع اتصال الجميع.',
   'dialog.background_resume_sync_fallback_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
   'dialog.got_it': 'فهمت',
@@ -1014,6 +1018,12 @@ export const pluralMessages = {
     two: 'لن تتم إضافة {{count}} ملفين غير مدعومين.',
     few: 'لن تتم إضافة {{count}} ملفات غير مدعومة.',
     many: 'لن تتم إضافة {{count}} ملفًا غير مدعوم.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'سيتم إلغاء رفع {{count}} مقطع.',
+    two: 'سيتم إلغاء رفع {{count}} مقطعين.',
+    few: 'سيتم إلغاء رفع {{count}} مقاطع.',
+    many: 'سيتم إلغاء رفع {{count}} مقطعًا.',
   },
   'pro.join_rate_limited': {
     two: 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقيقتين',

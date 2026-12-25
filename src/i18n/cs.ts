@@ -738,6 +738,8 @@ const cs: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Opustit relaci',
   'dialog.return_home_msg': 'Vrátit se na úvodní obrazovku?',
   'dialog.return_home_detail': 'Budete odpojeni od aktuální relace.',
+  'dialog.return_home_host_detail': 'Pokud odejdete, místnost se zavře a všichni budou odpojeni.',
+  'dialog.return_home_uploads': 'Nahrávání skladeb bude zrušeno. Počet: {{count}}.',
   'dialog.leaving_session': 'Opouštění relace...',
   'dialog.refreshing_session': 'Obnovování relace...',
   'dialog.background_resume_title': 'Aplikace byla krátce na pozadí',
@@ -747,6 +749,8 @@ const cs: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Obnovit zvuk',
   'dialog.background_resume_message':
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
+  'dialog.background_resume_host_message':
+    'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, přehrávání pozastavte a znovu spusťte.\nPokud aplikaci zavřete, místnost se zavře a všichni budou odpojeni.',
   'dialog.background_resume_sync_fallback_message':
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
   'dialog.got_it': 'Rozumím',

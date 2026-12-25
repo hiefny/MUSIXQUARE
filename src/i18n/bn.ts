@@ -712,6 +712,8 @@ const bn: Record<I18nKey, string> = {
   'dialog.return_home_title': 'সেশন ছেড়ে যান',
   'dialog.return_home_msg': 'শুরুর স্ক্রিনে ফিরে যাবেন?',
   'dialog.return_home_detail': 'বর্তমান সেশন থেকে আপনার সংযোগ বিচ্ছিন্ন হবে।',
+  'dialog.return_home_host_detail': 'আপনি বেরিয়ে গেলে রুম বন্ধ হয়ে যাবে এবং সবার সংযোগ বিচ্ছিন্ন হবে।',
+  'dialog.return_home_uploads': 'আপলোড হতে থাকা {{count}}টি ট্র্যাক বাতিল হবে।',
   'dialog.leaving_session': 'সেশন ছেড়ে যাওয়া হচ্ছে...',
   'dialog.refreshing_session': 'সেশন রিফ্রেশ হচ্ছে...',
   'dialog.background_resume_title': 'অ্যাপটি অল্প সময়ের জন্য ব্যাকগ্রাউন্ডে চলে গিয়েছিল',
@@ -721,6 +723,8 @@ const bn: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'অডিও পুনরুদ্ধার করুন',
   'dialog.background_resume_message':
     'সিঙ্ক ঠিক না থাকলে বা অডিও না চললে অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন।',
+  'dialog.background_resume_host_message':
+    'সিঙ্ক ঠিক না থাকলে বা অডিও না চললে বিরতি দিয়ে আবার চালান।\nঅ্যাপ বন্ধ করলে রুম বন্ধ হয়ে যাবে এবং সবার সংযোগ বিচ্ছিন্ন হবে।',
   'dialog.background_resume_sync_fallback_message':
     'সিঙ্ক ঠিক না থাকলে বা অডিও না চললে অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন।',
   'dialog.got_it': 'বুঝেছি',

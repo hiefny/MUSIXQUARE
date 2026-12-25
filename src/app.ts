@@ -85,6 +85,8 @@ import { registerSystemCaptureListeners } from './audio/system-capture.ts';
 import { initStandardOperatorFileUplink } from './network/operator-file-uplink.ts';
 import {
   getRoomContext,
+  hasGuestsInStandardRoomHere,
+  isStandardRoomOpenHere,
   isStandardRoomRole,
   subscribeRoomAuthorityLifecycle,
 } from './rooms/authority.ts';
@@ -852,6 +854,16 @@ function initAudioOutputRecovery(): void {
   });
 }
 
+/** A room that Back, or closing the page, must not leave without asking. */
+function isRoomGuarded(): boolean {
+  return isGuardedSession({
+    sessionStarted: getState('setup.sessionStarted'),
+    role: getState('network.appRole'),
+    roomId: getRoomContext().roomId,
+    hostsGuests: hasGuestsInStandardRoomHere(),
+  });
+}
+
 function hasActiveBackgroundResumeSession(): boolean {
   return (
     getState('setup.sessionStarted') &&
@@ -906,12 +918,7 @@ function initBackButtonGuard(): void {
     onNavigationError: (error) => log.warn('[App] Back navigation failed:', error),
   });
   const controller = createBackButtonGuardController({
-    isSessionActive: () =>
-      isGuardedSession({
-        sessionStarted: getState('setup.sessionStarted'),
-        role: getState('network.appRole'),
-        roomId: getRoomContext().roomId,
-      }),
+    isSessionActive: isRoomGuarded,
     hasOpenWindow,
     closeTopWindow: offerBackToTopWindow,
     whenSurfaceSettled: whenBackSurfaceSettled,
@@ -950,10 +957,12 @@ function initBackButtonGuard(): void {
   });
 
   // Arm only after setup actually succeeds. Provisional host/guest roles are
-  // soft-cancellable and must not leave a duplicate landing history entry.
+  // soft-cancellable and must not leave a duplicate landing history entry. The
+  // exception is a host's code screen that another device has joined.
   bus.on('state:network.appRole', controller.handleStateChange);
   bus.on('state:setup.sessionStarted', controller.handleStateChange);
   bus.on('state:room.context', controller.handleStateChange);
+  bus.on('state:network.connectedPeers', controller.handleStateChange);
   bus.on('setup:app-entrance', controller.handleStateChange);
   onOverlayStackChange(controller.handleStateChange);
   // A Back absorbed while a navigation held the page re-arms once it settles
@@ -1314,6 +1323,9 @@ async function bootstrap(): Promise<void> {
     });
     const lifecycle = {
       getRole: () => getState('network.appRole'),
+      // The host's code works from the code screen on, also before anyone
+      // joins: a reload there would make an invite already sent useless.
+      isRoomOpen: () => isRoomGuarded() || isStandardRoomOpenHere(),
       // A confirmed pagehide may be the installed-PWA OAuth navigation. Keep
       // its short-lived route hint; direct/user-confirmed leaveSession calls
       // clear the hint at their explicit session-exit boundary.

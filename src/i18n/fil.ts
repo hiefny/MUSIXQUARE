@@ -750,6 +750,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Umalis sa Session',
   'dialog.return_home_msg': 'Bumalik sa panimulang screen?',
   'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang session.',
+  'dialog.return_home_host_detail':
+    'Kapag umalis ka, magsasara ang kuwarto at madidiskonekta ang lahat.',
+  'dialog.return_home_uploads': 'Makakansela ang pag-upload ng {{count}} track.',
   'dialog.leaving_session': 'Umaalis sa session...',
   'dialog.refreshing_session': 'Nire-refresh ang session...',
   'dialog.background_resume_title': 'Sandaling napunta sa background ang app',
@@ -759,6 +762,8 @@ const fil: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Ibalik audio',
   'dialog.background_resume_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
+  'dialog.background_resume_host_message':
+    'Kung hindi naka-sync o walang audio, i-pause at i-play muli.\nKapag isinara mo ang app, magsasara ang kuwarto at madidiskonekta ang lahat.',
   'dialog.background_resume_sync_fallback_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.got_it': 'Naintindihan ko',

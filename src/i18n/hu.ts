@@ -740,6 +740,9 @@ const hu: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Kilépés a munkamenetből',
   'dialog.return_home_msg': 'Visszatérsz a kezdőképernyőre?',
   'dialog.return_home_detail': 'A jelenlegi munkamenet kapcsolata megszakad.',
+  'dialog.return_home_host_detail':
+    'Ha kilépsz, a szoba bezárul, és mindenki kapcsolata megszakad.',
+  'dialog.return_home_uploads': '{{count}} szám feltöltése megszakad.',
   'dialog.leaving_session': 'Kilépés a munkamenetből...',
   'dialog.refreshing_session': 'Munkamenet frissítése...',
   'dialog.background_resume_title': 'Az alkalmazás rövid időre háttérbe került',
@@ -749,6 +752,8 @@ const hu: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Hang vissza',
   'dialog.background_resume_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
+  'dialog.background_resume_host_message':
+    'Ha a szinkronizálás pontatlan, vagy nincs hang, szüneteltesd a lejátszást, majd indítsd el újra.\nHa bezárod az alkalmazást, a szoba bezárul, és mindenki kapcsolata megszakad.',
   'dialog.background_resume_sync_fallback_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
   'dialog.got_it': 'Értem',

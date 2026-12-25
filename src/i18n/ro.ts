@@ -747,6 +747,8 @@ const ro: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Părăsește sesiunea',
   'dialog.return_home_msg': 'Revii la ecranul de pornire?',
   'dialog.return_home_detail': 'Vei fi deconectat de la sesiunea curentă.',
+  'dialog.return_home_host_detail': 'Dacă ieși, camera se va închide și toți vor fi deconectați.',
+  'dialog.return_home_uploads': 'Încărcarea pentru {{count}} piste va fi anulată.',
   'dialog.leaving_session': 'Se părăsește sesiunea...',
   'dialog.refreshing_session': 'Se reîncarcă sesiunea...',
   'dialog.background_resume_title': 'Aplicația a trecut pentru scurt timp în fundal',
@@ -756,6 +758,8 @@ const ro: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Reia sunetul',
   'dialog.background_resume_message':
     'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, închide complet aplicația și deschide-o din nou.',
+  'dialog.background_resume_host_message':
+    'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, pune pe pauză și redă din nou.\nDacă închizi aplicația, camera se va închide și toți vor fi deconectați.',
   'dialog.background_resume_sync_fallback_message':
     'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, închide complet aplicația și deschide-o din nou.',
   'dialog.got_it': 'Am înțeles',
@@ -1041,6 +1045,10 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} fișier neacceptat nu va fi adăugat.',
     other: '{{count}} de fișiere neacceptate nu vor fi adăugate.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'Încărcarea pentru {{count}} pistă va fi anulată.',
+    other: 'Încărcarea pentru {{count}} de piste va fi anulată.',
   },
   'pro.join_rate_limited': {
     one: 'Prea multe încercări de intrare\nReîncearcă peste {{count}} minut',

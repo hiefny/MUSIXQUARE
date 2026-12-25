@@ -717,6 +717,8 @@ const fa: Record<I18nKey, string> = {
   'dialog.return_home_title': 'خروج از جلسه',
   'dialog.return_home_msg': 'به صفحهٔ شروع برگردید؟',
   'dialog.return_home_detail': 'اتصال شما به جلسهٔ فعلی قطع می‌شود.',
+  'dialog.return_home_host_detail': 'اگر خارج شوید، اتاق بسته می‌شود و اتصال همه قطع می‌شود.',
+  'dialog.return_home_uploads': 'بارگذاری {{count}} قطعه لغو می‌شود.',
   'dialog.leaving_session': 'در حال خروج از جلسه...',
   'dialog.refreshing_session': 'جلسه در حال تازه‌سازی است...',
   'dialog.background_resume_title': 'برنامه برای لحظه‌ای به پس‌زمینه رفت',
@@ -726,6 +728,8 @@ const fa: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'بازیابی صدا',
   'dialog.background_resume_message':
     'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
+  'dialog.background_resume_host_message':
+    'اگر صدا همگام نیست یا پخش نمی‌شود، مکث کنید و دوباره پخش کنید.\nاگر برنامه را ببندید، اتاق بسته می‌شود و اتصال همه قطع می‌شود.',
   'dialog.background_resume_sync_fallback_message':
     'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
   'dialog.got_it': 'متوجه شدم',

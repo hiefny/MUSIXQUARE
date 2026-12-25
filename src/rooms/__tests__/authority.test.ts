@@ -4,11 +4,13 @@ import { resetState, setState } from '../../core/state.ts';
 import type { ConnectedPeer, DataConnection, RoomContext } from '../../types/index.ts';
 import {
   getAuthorityConnectionForTests as getAuthorityConnection,
+  hasGuestsInStandardRoomHere,
   hasRoomCapability,
   isActiveStandardRoomCoordinator,
   isAuthoritativeConnection,
   isCoordinator,
   isStandardRoomMember,
+  isStandardRoomOpenHere,
   isStandardRoomRole,
   isStandardRoomSessionActive,
   markStandardRoomAuthorityConfirmed,
@@ -252,6 +254,29 @@ describe('room authority compatibility layer', () => {
 
     setState('network.sessionCode', '12345');
     expect(isActiveStandardRoomCoordinator()).toBe(false);
+  });
+
+  it('counts a room as open here from the code screen on, and its guests once connected', () => {
+    // The create screen takes the role before it has a code.
+    setState('network.appRole', 'host');
+    expect(isStandardRoomOpenHere()).toBe(false);
+
+    setState('network.sessionCode', '654321');
+    expect(isStandardRoomOpenHere()).toBe(true);
+    expect(hasGuestsInStandardRoomHere()).toBe(false);
+    const conn = connection('guest-a');
+    setState('network.connectedPeers', [connectedPeer(conn, { status: 'connecting' })]);
+    expect(hasGuestsInStandardRoomHere()).toBe(false);
+    setState('network.connectedPeers', [connectedPeer(conn)]);
+    expect(hasGuestsInStandardRoomHere()).toBe(true);
+
+    // The code of a PRO room, and the code a guest joined with, open nothing here.
+    setState('network.sessionCode', '012345');
+    expect(isStandardRoomOpenHere()).toBe(false);
+    setState('network.sessionCode', '654321');
+    setState('network.appRole', 'guest');
+    expect(isStandardRoomOpenHere()).toBe(false);
+    expect(hasGuestsInStandardRoomHere()).toBe(false);
   });
 
   it('isStandardRoomSessionActive: a Standard host once its started session has a Standard code, a guest from its join until it leaves, never before, never in or after a PRO room (App 9.0.851)', () => {

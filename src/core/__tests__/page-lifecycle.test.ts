@@ -44,7 +44,11 @@ describe('unload-exemption claims (C6-7)', () => {
   let handle: PageLifecycleHandle;
 
   beforeEach(() => {
-    handle = initPageLifecycleHandlers({ getRole: () => 'host', leaveSession: vi.fn() });
+    handle = initPageLifecycleHandlers({
+      getRole: () => 'host',
+      isRoomOpen: () => true,
+      leaveSession: vi.fn(),
+    });
   });
 
   afterEach(() => {
@@ -85,13 +89,16 @@ describe('unload-exemption claims (C6-7)', () => {
 describe('initPageLifecycleHandlers — beforeunload', () => {
   let handle: PageLifecycleHandle;
   let role: string;
+  let roomOpen: boolean;
   let leaveSession: Mock<() => void>;
 
   beforeEach(() => {
     role = 'idle';
+    roomOpen = true;
     leaveSession = vi.fn<() => void>();
     handle = initPageLifecycleHandlers({
       getRole: () => role,
+      isRoomOpen: () => roomOpen && role !== 'idle',
       leaveSession,
     });
   });
@@ -121,6 +128,11 @@ describe('initPageLifecycleHandlers — beforeunload', () => {
     expect(e.defaultPrevented).toBe(false);
   });
 
+  it('does NOT ask on a setup screen that only took the role', () => {
+    roomOpen = false;
+    for (role of ['host', 'guest']) expect(unloadPrompts(), role).toBe(false);
+  });
+
   it('treats guest role the same as host', () => {
     role = 'guest';
     const e = new Event('beforeunload', { cancelable: true });
@@ -137,8 +149,11 @@ describe('initPageLifecycleHandlers — pagehide', () => {
   beforeEach(() => {
     role = 'host';
     leaveSession = vi.fn<() => void>();
+    // Tearing down follows the role: a setup screen that holds one may have
+    // opened a connection, even though leaving it asks nothing.
     handle = initPageLifecycleHandlers({
       getRole: () => role,
+      isRoomOpen: () => false,
       leaveSession,
     });
   });
@@ -178,6 +193,7 @@ describe('initPageLifecycleHandlers — dispose', () => {
     const leaveSession = vi.fn();
     const { dispose } = initPageLifecycleHandlers({
       getRole: () => 'host',
+      isRoomOpen: () => true,
       leaveSession,
     });
 
@@ -283,7 +299,11 @@ describe('page navigation owner — back-forward cache return (initPageNavigatio
   // Until C6-7 page-lifecycle pre-marked the exemption before the reload was
   // even scheduled; the reload's own claim now starts with its action.
   it('claims the unload exemption when the bfcache reload action starts (avoids double-prompt)', () => {
-    const lifecycle = initPageLifecycleHandlers({ getRole: () => role, leaveSession: vi.fn() });
+    const lifecycle = initPageLifecycleHandlers({
+      getRole: () => role,
+      isRoomOpen: () => role !== 'idle',
+      leaveSession: vi.fn(),
+    });
     try {
       window.dispatchEvent(pageTransition('pageshow', true));
       expect(unloadPrompts()).toBe(true);
@@ -300,7 +320,11 @@ describe('page navigation owner — back-forward cache return (initPageNavigatio
     sinks.reload.mockImplementationOnce(() => {
       throw new Error('reload rejected');
     });
-    const lifecycle = initPageLifecycleHandlers({ getRole: () => role, leaveSession: vi.fn() });
+    const lifecycle = initPageLifecycleHandlers({
+      getRole: () => role,
+      isRoomOpen: () => role !== 'idle',
+      leaveSession: vi.fn(),
+    });
 
     try {
       expect(() => window.dispatchEvent(pageTransition('pageshow', true))).not.toThrow();
@@ -315,7 +339,11 @@ describe('page navigation owner — back-forward cache return (initPageNavigatio
 
   it('restores the shell without entering another reload loop when the same bfcache document returns', () => {
     role = 'guest';
-    const lifecycle = initPageLifecycleHandlers({ getRole: () => role, leaveSession: vi.fn() });
+    const lifecycle = initPageLifecycleHandlers({
+      getRole: () => role,
+      isRoomOpen: () => role !== 'idle',
+      leaveSession: vi.fn(),
+    });
     window.dispatchEvent(pageTransition('pageshow', true));
     vi.advanceTimersByTime(120);
     expect(sinks.count('reload')).toBe(1);

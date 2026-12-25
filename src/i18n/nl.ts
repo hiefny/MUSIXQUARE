@@ -749,6 +749,9 @@ const nl: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Kamer verlaten',
   'dialog.return_home_msg': 'Terug naar het startscherm?',
   'dialog.return_home_detail': 'De verbinding met de huidige kamer wordt verbroken.',
+  'dialog.return_home_host_detail':
+    'Als je weggaat, wordt de kamer gesloten en wordt de verbinding van iedereen verbroken.',
+  'dialog.return_home_uploads': 'De upload van {{count}} tracks wordt geannuleerd.',
   'dialog.leaving_session': 'Kamer verlaten...',
   'dialog.refreshing_session': 'Kamer wordt vernieuwd...',
   'dialog.background_resume_title': 'De app ging kort naar de achtergrond',
@@ -758,6 +761,8 @@ const nl: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Herstel audio',
   'dialog.background_resume_message':
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
+  'dialog.background_resume_host_message':
+    'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, pauzeer je het afspelen en start je het opnieuw.\nAls je de app sluit, wordt de kamer gesloten en wordt de verbinding van iedereen verbroken.',
   'dialog.background_resume_sync_fallback_message':
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
   'dialog.got_it': 'Begrepen',
@@ -1008,6 +1013,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} niet-ondersteund bestand wordt niet toegevoegd.',
   },
+  'dialog.return_home_uploads': { one: 'De upload van {{count}} track wordt geannuleerd.' },
   'pro.join_rate_limited': {
     one: 'Te veel pogingen om deel te nemen\nProbeer het over {{count}} minuut opnieuw',
   },

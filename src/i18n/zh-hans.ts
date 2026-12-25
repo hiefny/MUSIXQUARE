@@ -613,6 +613,8 @@ const zhHans: Record<I18nKey, string> = {
   'dialog.return_home_title': '离开房间',
   'dialog.return_home_msg': '返回初始界面吗？',
   'dialog.return_home_detail': '你将与当前房间断开连接。',
+  'dialog.return_home_host_detail': '离开后房间将关闭，所有人都会断开连接。',
+  'dialog.return_home_uploads': '正在上传的 {{count}} 首曲目将被取消。',
   'dialog.leaving_session': '正在离开房间...',
   'dialog.refreshing_session': '正在重新加载房间...',
   'dialog.background_resume_title': '应用短暂进入了后台',
@@ -621,6 +623,8 @@ const zhHans: Record<I18nKey, string> = {
     '从后台返回后，此设备的音频未能恢复。房间连接会保持不变，MUSIXQUARE 将重新校准此设备的声音。',
   'dialog.audio_recovery_action': '恢复音频',
   'dialog.background_resume_message': '如果同步不准或没有声音，请完全关闭应用后重新打开。',
+  'dialog.background_resume_host_message':
+    '如果同步不准或没有声音，请先暂停，再重新播放试试。\n关闭应用后房间将关闭，所有人都会断开连接。',
   'dialog.background_resume_sync_fallback_message':
     '如果同步不准或没有声音，请完全关闭应用后重新打开。',
   'dialog.got_it': '知道了',

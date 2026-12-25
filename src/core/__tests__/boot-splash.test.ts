@@ -797,6 +797,26 @@ describe('boot splash', () => {
       return { code, attributes, ghost };
     };
     expect(await drawing('boot-splash-loop.ts')).toEqual(await drawing('wordmark-anim.ts'));
+    // Each stroke's shape and times sit in the markup, once per page.
+    const strokes = (html: string) =>
+      [
+        ...new JSDOM(html).window.document.querySelectorAll('[data-wordmark-strokes] [data-wt]'),
+      ].map((stroke) => [
+        stroke.localName,
+        Object.fromEntries(
+          [...stroke.attributes].map(({ name, value }) => [
+            name,
+            value.replace(/\s+/gu, ' ').trim(),
+          ]),
+        ),
+      ]);
+    const splash = strokes(INDEX);
+    expect(splash).toHaveLength(36);
+    for (const page of ['loading', 'index']) {
+      expect(strokes(readFileSync(`public/designsystem/${page}.html`, 'utf8')), page).toEqual(
+        splash,
+      );
+    }
   });
 
   it("styles the design system's preview as the splash", () => {

@@ -108,10 +108,12 @@ export interface PlaylistRemovalController {
   /** Rows the list must not render while their remote removal is confirmed. */
   isHidden(queueItemId: QueueItemId): boolean;
   toggle(queueItemId: QueueItemId): void;
+  /** Pick every row from the last picked one through this one. */
+  selectThrough(queueItemId: QueueItemId): void;
   afterRender(): void;
   /** The room turned down the deletion of exactly these tracks. */
   refuse(queueItemIds: readonly QueueItemId[]): void;
-  cancel(options?: { restoreFocus?: boolean }): void;
+  cancel(options?: { restoreFocus?: boolean; byKeyboard?: boolean }): void;
   notifyPlaylistHidden(focusTarget?: HTMLElement | null): void;
   destroy(): void;
 }
@@ -192,6 +194,35 @@ function createHeaderControls(container: Element | null): {
   toggleButton.hidden = true;
   (header.querySelector(':scope > .playlist-title-area') ?? header).appendChild(toggleButton);
   return { header, title, status, toggleButton };
+}
+
+/**
+ * Fill the count title so the number stays whole. Its words sit apart from the
+ * number, on whichever side the language has them, and give way first
+ * (css/style.css .playlist-selection-title).
+ */
+function renderCountTitle(title: HTMLElement, text: string, count: number): void {
+  if (title.textContent === text) return;
+  const number = String(count);
+  const at = text.indexOf(number);
+  const parts: Array<[className: string, text: string]> =
+    at < 0
+      ? [['playlist-selection-words', text]]
+      : [
+          ['playlist-selection-words', text.slice(0, at)],
+          ['playlist-selection-number', number],
+          ['playlist-selection-words', text.slice(at + number.length)],
+        ];
+  title.replaceChildren(
+    ...parts
+      .filter(([, part]) => part !== '')
+      .map(([className, part]) => {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = part;
+        return span;
+      }),
+  );
 }
 
 function queueItemIdFromButton(button: Element | null): QueueItemId | null {
@@ -314,19 +345,29 @@ export function createPlaylistRemovalController(
     return items.filter((item) => !isHidden(item.queueItemId));
   }
 
-  function focusRow(queueItemId: QueueItemId | null): void {
+  // The row that takes focus can be far from the view. A pointer's press keeps
+  // the view where it is; a keyboard user has to see where focus went.
+  function focusRow(queueItemId: QueueItemId | null, byKeyboard: boolean): void {
     if (!options.isPlaylistVisible()) return;
+    const focusOptions = { preventScroll: !byKeyboard };
     if (queueItemId) {
       const button = list.querySelector<HTMLButtonElement>(
         `${SELECT_BUTTON_SELECTOR}[data-queue-item-id="${queueItemId}"]`,
       );
       if (button) {
-        button.focus();
+        button.focus(focusOptions);
         return;
       }
     }
     list.tabIndex = -1;
-    list.focus();
+    list.focus(focusOptions);
+  }
+
+  /** Whether focus is on a selected row, which a deletion takes away. */
+  function focusIsOnSelectedRow(): boolean {
+    const entry = document.activeElement?.closest<HTMLElement>('.playlist-entry');
+    const queueItemId = entry && list.contains(entry) ? entry.dataset.queueItemId : undefined;
+    return !!queueItemId && selectedQueueItemIds.has(queueItemId);
   }
 
   /**
@@ -341,8 +382,8 @@ export function createPlaylistRemovalController(
   }
 
   /** Give focus taken from a pill to a row, but never into a hidden list. */
-  function releaseControlFocus(queueItemId: QueueItemId | null): void {
-    if (options.isPlaylistVisible()) focusRow(queueItemId);
+  function releaseControlFocus(queueItemId: QueueItemId | null, byKeyboard: boolean): void {
+    if (options.isPlaylistVisible()) focusRow(queueItemId, byKeyboard);
   }
 
   function stopBarAnimations(): void {
@@ -690,17 +731,26 @@ export function createPlaylistRemovalController(
     const count = active ? t('playlist.selected_count', { count: selectedCount }) : '';
     if (title) {
       title.hidden = !active;
-      if (title.textContent !== count) title.textContent = count;
+      renderCountTitle(title, count, selectedCount);
     }
     if (status && status.textContent !== count) status.textContent = count;
     if (toggleButton) {
       toggleButton.hidden = !active;
       // Select all shows how many tracks it would take; Deselect all needs no
       // count because the title beside it already shows the selection size.
-      const text = allSelected
-        ? t('playlist.deselect_all')
-        : `${t('playlist.select_all')} (${totalCount})`;
-      if (toggleButton.textContent !== text) toggleButton.textContent = text;
+      // Without room for the whole text the total goes first, then the end of
+      // the label, never the selected count beside it.
+      const label = allSelected ? t('playlist.deselect_all') : t('playlist.select_all');
+      const total = allSelected ? '' : ` (${totalCount})`;
+      if (toggleButton.textContent !== label + total) {
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'playlist-selection-toggle-label';
+        labelSpan.textContent = label;
+        const totalSpan = document.createElement('span');
+        totalSpan.className = 'playlist-selection-toggle-total';
+        totalSpan.textContent = total;
+        toggleButton.replaceChildren(labelSpan, ...(total ? [totalSpan] : []));
+      }
       toggleButton.dataset.selectionAction = allSelected ? 'deselect-all' : 'select-all';
     }
   }
@@ -840,13 +890,13 @@ export function createPlaylistRemovalController(
     );
   }
 
-  function cancel(cancelOptions: { restoreFocus?: boolean } = {}): void {
+  function cancel(cancelOptions: { restoreFocus?: boolean; byKeyboard?: boolean } = {}): void {
     // Cancel, Deselect all and an outside tap clear the blocks as they are.
     if (!captureMorph()) morph?.stop();
     const focusTarget = cancelOptions.restoreFocus ? lastTriggerQueueItemId : null;
     const hadSelection = selectedQueueItemIds.size > 0;
     if (cancelOptions.restoreFocus || (hadSelection && focusIsInsideControls())) {
-      focusRow(focusTarget);
+      focusRow(focusTarget, cancelOptions.byKeyboard === true);
     }
     selectedQueueItemIds.clear();
     syncDom();
@@ -881,13 +931,33 @@ export function createPlaylistRemovalController(
     syncDom();
   }
 
-  function toggleSelectAll(): void {
+  function selectThrough(queueItemId: QueueItemId): void {
+    if (!options.canRemove()) return;
+    const ids = visibleItems().map((item) => item.queueItemId);
+    const from =
+      lastTriggerQueueItemId && selectedQueueItemIds.has(lastTriggerQueueItemId)
+        ? ids.indexOf(lastTriggerQueueItemId)
+        : -1;
+    const to = ids.indexOf(queueItemId);
+    if (from < 0 || to < 0) {
+      toggle(queueItemId);
+      return;
+    }
+    captureMorph();
+    // The row the range starts from stays, so the next Shift press extends it.
+    for (const id of ids.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+      selectedQueueItemIds.add(id);
+    }
+    syncDom();
+  }
+
+  function toggleSelectAll(byKeyboard: boolean): void {
     if (!options.canRemove()) return;
     const items = visibleItems();
     if (items.length === 0) return;
     if (items.every((item) => selectedQueueItemIds.has(item.queueItemId))) {
       // Deselect all empties the selection, which ends deletion mode.
-      cancel({ restoreFocus: true });
+      cancel({ restoreFocus: true, byKeyboard });
       return;
     }
     captureMorph();
@@ -895,7 +965,7 @@ export function createPlaylistRemovalController(
     syncDom();
   }
 
-  function deleteSelected(): void {
+  function deleteSelected(byKeyboard: boolean): void {
     if (!options.canRemove() || selectedQueueItemIds.size === 0) return;
     options.onBeforeDelete?.();
     morph?.stop();
@@ -915,6 +985,7 @@ export function createPlaylistRemovalController(
       null;
     const rowsBefore = rowTops();
     const exitRows = captureExitRows(new Set(orderedQueueItemIds));
+    const focusLeavesWithRow = focusIsOnSelectedRow();
     const barTopBefore = canAnimateBarExit() ? bar.getBoundingClientRect().top : null;
     selectedQueueItemIds.clear();
     if (barTopBefore !== null) setBarState('leaving');
@@ -937,6 +1008,14 @@ export function createPlaylistRemovalController(
     const focusWasOnBar = takeControlFocus();
     options.onHiddenChange?.();
     if (!destroyed) syncDom();
+    // Before the rows glide: a keyboard's focus may scroll, and it must see
+    // the survivor's own place, not the one it glides from.
+    if (focusWasOnBar || (focusLeavesWithRow && document.activeElement === document.body)) {
+      releaseControlFocus(
+        deletion.refused ? (orderedQueueItemIds[0] ?? null) : survivorQueueItemId,
+        byKeyboard,
+      );
+    }
     // What follows the deletion (survivors closing up, an emptied list's
     // hint) waits until the leaving rows have faded.
     // A deletion refused on the spot leaves its rows where they are.
@@ -947,11 +1026,6 @@ export function createPlaylistRemovalController(
       // Not under the leaving rows: the room closes as the survivors move in.
       closeRoomAfterFade = true;
       animateBarExit(barTopBefore);
-    }
-    if (focusWasOnBar) {
-      releaseControlFocus(
-        deletion.refused ? (orderedQueueItemIds[0] ?? null) : survivorQueueItemId,
-      );
     }
   }
 
@@ -1189,19 +1263,21 @@ export function createPlaylistRemovalController(
     { capture: true, signal: abortController.signal },
   );
 
-  const handleAction = (event: Event) => {
+  const handleAction = (event: MouseEvent) => {
     // Pills on their way out no longer act.
     if (barState === 'leaving') return;
     const target = event.target instanceof Element ? event.target : null;
     const action = target?.closest<HTMLElement>('[data-selection-action]')?.dataset.selectionAction;
-    if (action === 'select-all' || action === 'deselect-all') toggleSelectAll();
-    else if (action === 'delete') deleteSelected();
+    // A key press on a button clicks it without a press count.
+    const byKeyboard = event.detail === 0;
+    if (action === 'select-all' || action === 'deselect-all') toggleSelectAll(byKeyboard);
+    else if (action === 'delete') deleteSelected(byKeyboard);
     else if (action === 'move') {
       const selected = visibleItems()
         .map((item) => item.queueItemId)
         .filter((queueItemId) => selectedQueueItemIds.has(queueItemId));
       if (selected.length > 0) options.onMove?.(selected);
-    } else if (action === 'cancel') cancel({ restoreFocus: true });
+    } else if (action === 'cancel') cancel({ restoreFocus: true, byKeyboard });
   };
   bar.addEventListener('click', handleAction, { signal: abortController.signal });
   toggleButton?.addEventListener('click', handleAction, { signal: abortController.signal });
@@ -1210,11 +1286,29 @@ export function createPlaylistRemovalController(
     if (event.key !== 'Escape' || selectedQueueItemIds.size === 0) return;
     event.preventDefault();
     event.stopPropagation();
-    cancel({ restoreFocus: true });
+    cancel({ restoreFocus: true, byKeyboard: true });
   };
   list.addEventListener('keydown', handleEscape, { signal: abortController.signal });
   bar.addEventListener('keydown', handleEscape, { signal: abortController.signal });
   toggleButton?.addEventListener('keydown', handleEscape, { signal: abortController.signal });
+
+  // The Delete key acts as the trash button. A press on a row does not focus
+  // it in every browser, so the key also counts with nothing focused, but
+  // never from a field, a dialog or another panel.
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Delete' || event.defaultPrevented || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (selectedQueueItemIds.size === 0 || !options.isPlaylistVisible()) return;
+      const active = document.activeElement;
+      const focusElsewhere = active && active !== document.body && !container?.contains(active);
+      if (focusElsewhere || active?.matches('input, textarea, select, [contenteditable]')) return;
+      event.preventDefault();
+      deleteSelected(true);
+    },
+    { signal: abortController.signal },
+  );
 
   // A tap selects on its click, after the press has ended. A long press or a
   // range drag selects while it is still down, and the room for that
@@ -1315,6 +1409,7 @@ export function createPlaylistRemovalController(
     isSelected: (queueItemId) => selectedQueueItemIds.has(queueItemId),
     isHidden,
     toggle,
+    selectThrough,
     afterRender: () => {
       syncDom();
       continueGlide();

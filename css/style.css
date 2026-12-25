@@ -3389,11 +3389,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Centre the original 17.13 × 12 artwork without shrinking it to a square.
-     The 12px gap to the title leaves over 11px beside the mark. */
+     The 12px gap to the title leaves over 11px beside the mark. The title
+     button takes its presses: a long press on an image opens Android's image
+     menu before the playlist's own hold. */
   .youtube-track-icon {
     grid-area: 1 / 1;
     width: auto;
     height: 12px;
+    pointer-events: none;
   }
 
   .playlist-current-leading:is(.is-current-loading, .is-current-playing, .is-current-paused)
@@ -3998,14 +4001,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The count title draws a plain title's line; the hidden title above sets
-     the row's height and baseline. */
+     the row's height and baseline. How many tracks are picked matters most
+     here (Delete is next), so the title keeps its width and the toggle beside
+     it gives way, down to 44px. A title longer than what is left then loses
+     its words, on either side of the number, but never the number. */
   .playlist-selection-title {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    max-width: calc(100% - 56px);
+    overflow: hidden;
+    white-space: pre;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .playlist-selection-words {
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+  }
+
+  .playlist-selection-number {
+    flex: none;
+  }
+
+  /* The toggle's 44px and its 16px margin; the title leaves room for them
+     less the area's own -4px end margin. */
+  .tab-header.is-removal-selecting .playlist-title-area {
+    min-width: 60px;
   }
 
   .playlist-selection-title[hidden],
@@ -4016,7 +4041,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-selection-toggle {
     appearance: none;
     -webkit-appearance: none;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 44px;
     /* A 44px touch box whose margin box is only 16px tall, so sitting on the
        title's baseline never makes the header row taller than outside the
        mode and entering the mode never moves the title or the list. */
@@ -4025,7 +4051,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-inline-start: 16px;
     padding: 0 4px;
     display: inline-flex;
+    /* The total does not shrink but wraps, below the box's only line, where
+       it is out of sight. */
+    flex-wrap: wrap;
     align-items: center;
+    align-content: flex-start;
+    justify-content: flex-end;
+    overflow: hidden;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -4037,6 +4069,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     cursor: pointer;
     transition: opacity 0.15s ease;
+  }
+
+  .playlist-selection-toggle-label,
+  .playlist-selection-toggle-total {
+    line-height: 44px;
+    white-space: pre;
+  }
+
+  .playlist-selection-toggle-label {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .playlist-selection-toggle:active {

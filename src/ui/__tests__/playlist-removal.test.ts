@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlaylistItem, QueueItemId } from '../../types/index.ts';
 import { setLanguageMode, t } from '../../i18n/index.ts';
@@ -312,6 +313,159 @@ describe('playlist removal controller', () => {
       },
     };
   }
+
+  /** Three rows of the list with a controller that deletes them at once. */
+  function threeLocalRows(canRemove: () => boolean = () => true) {
+    const C = '00000000-0000-4000-8000-000000000003';
+    let items = [item(A, 'Alpha'), item(B, 'Beta'), item(C, 'Gamma')];
+    const list = document.getElementById('playlist-ui')!;
+    list.innerHTML = row(A) + row(B) + row(C);
+    const onDelete = vi.fn((queueItemIds: QueueItemId[]) => {
+      items = items.filter((entry) => !queueItemIds.includes(entry.queueItemId));
+      list.innerHTML = items.map((entry) => row(entry.queueItemId)).join('');
+      controller?.afterRender();
+    });
+    controller = createPlaylistRemovalController({
+      list,
+      canRemove,
+      isPlaylistVisible: () => true,
+      getItems: () => items,
+      onDelete,
+      isRemovalLocal: () => true,
+    });
+    const select = (id: string) =>
+      list.querySelector<HTMLButtonElement>(`.btn-playlist-select[data-queue-item-id="${id}"]`)!;
+    const pressed = () =>
+      Array.from(
+        list.querySelectorAll<HTMLElement>('.btn-playlist-select[aria-pressed="true"]'),
+        (button) => button.dataset.queueItemId,
+      );
+    return { C, list, onDelete, select, pressed };
+  }
+
+  it.each(['cancel', 'delete'])(
+    'keeps the view where it is when %s is pressed with a pointer, and shows the focused row to a key',
+    (action) => {
+      const { select } = threeLocalRows();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      try {
+        const press = (detail: number) => {
+          const button = document.querySelector<HTMLButtonElement>(
+            `[data-selection-action="${action}"]`,
+          )!;
+          button.focus();
+          focus.mockClear();
+          button.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, cancelable: true, detail }),
+          );
+        };
+        controller!.toggle(A);
+        press(1);
+        expect(document.activeElement?.classList).toContain('btn-playlist-select');
+        expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+
+        controller!.toggle(B);
+        press(0);
+        expect(document.activeElement?.classList).toContain('btn-playlist-select');
+        expect(focus.mock.calls).toEqual([[{ preventScroll: false }]]);
+
+        controller!.toggle((document.activeElement as HTMLElement).dataset.queueItemId!);
+        focus.mockClear();
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        expect(focus.mock.calls.every(([options]) => options?.preventScroll === false)).toBe(true);
+        expect(select(A) === null).toBe(action === 'delete');
+      } finally {
+        focus.mockRestore();
+      }
+    },
+  );
+
+  it('deletes the picked tracks with the Delete key, only from the list', () => {
+    let canRemove = true;
+    const { C, onDelete, select } = threeLocalRows(() => canRemove);
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    const press = (target: Element, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Delete',
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    // Nothing picked, a field elsewhere, a modifier, a held key: not ours.
+    expect(press(document.body).defaultPrevented).toBe(false);
+    controller!.toggle(A);
+    field.focus();
+    expect(press(field).defaultPrevented).toBe(false);
+    field.blur();
+    press(document.body, { shiftKey: true });
+    press(document.body, { repeat: true });
+    canRemove = false;
+    press(document.body);
+    canRemove = true;
+    expect(onDelete).not.toHaveBeenCalled();
+
+    controller!.toggle(A);
+    if (!controller!.isActive) controller!.toggle(A);
+    select(A).focus();
+    expect(press(select(A)).defaultPrevented).toBe(true);
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith([A]);
+    // The focused row left; the next one takes the focus.
+    expect(document.activeElement).toBe(select(B));
+
+    controller!.toggle(C);
+    (document.activeElement as HTMLElement).blur();
+    press(document.body);
+    expect(onDelete).toHaveBeenLastCalledWith([C]);
+  });
+
+  it('picks every row from the last picked one through a Shift press', () => {
+    const { C, pressed } = threeLocalRows();
+    controller!.selectThrough(C);
+    expect(pressed()).toEqual([C]);
+    controller!.selectThrough(A);
+    expect(pressed()).toEqual([A, B, C]);
+    // The start of the range stays, and a row already picked is not dropped.
+    controller!.toggle(A);
+    controller!.toggle(A);
+    controller!.selectThrough(B);
+    expect(pressed()).toEqual([A, B, C]);
+  });
+
+  it('keeps the number of picked tracks whole and lets the words around it give way', async () => {
+    document
+      .getElementById('tab-playlist')!
+      .insertAdjacentHTML(
+        'afterbegin',
+        '<div class="tab-header"><span class="tab-title">Playlist</span><div class="playlist-title-area"></div></div>',
+      );
+    threeLocalRows();
+    controller!.toggle(A);
+    controller!.toggle(B);
+    const title = document.querySelector<HTMLElement>('.playlist-selection-title')!;
+    const toggle = document.querySelector<HTMLElement>('.playlist-selection-toggle')!;
+    expect(title.textContent).toBe(t('playlist.selected_count', { count: 2 }));
+    expect(
+      Array.from(title.querySelectorAll('.playlist-selection-number'), (part) => part.textContent),
+    ).toEqual(['2']);
+    // The total is a part of its own, so it leaves before the label is cut.
+    expect(toggle.textContent).toBe(`${t('playlist.select_all')} (3)`);
+    expect(toggle.querySelector('.playlist-selection-toggle-total')?.textContent).toBe(' (3)');
+
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const rule = (selector: string) =>
+      stylesheet.split(`\n  ${selector} {\n`).at(-1)!.split('\n  }')[0]!;
+    expect(rule('.playlist-selection-title')).toContain('flex: 1 0 auto;');
+    expect(rule('.playlist-selection-number')).toContain('flex: none;');
+    expect(rule('.playlist-selection-words')).toContain('text-overflow: ellipsis;');
+    expect(rule('.playlist-selection-toggle')).toContain('flex: 0 1 auto;');
+  });
 
   it('sends a deletion at once and hides remote rows until the snapshot drops them', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

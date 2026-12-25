@@ -6,6 +6,7 @@ import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 
 const mocks = vi.hoisted(() => ({
   broadcast: vi.fn(),
+  safeSend: vi.fn(),
   registerHandlers: vi.fn(),
   rememberPinnedNotice: vi.fn(),
   sendSystemMessage: vi.fn(),
@@ -15,7 +16,10 @@ const mocks = vi.hoisted(() => ({
   verifyPeerCapability: vi.fn(),
 }));
 
-vi.mock('../peer-state.ts', () => ({ broadcast: mocks.broadcast }));
+vi.mock('../peer-state.ts', () => ({
+  broadcast: mocks.broadcast,
+  safeSend: mocks.safeSend,
+}));
 vi.mock('../protocol.ts', () => ({ registerHandlers: mocks.registerHandlers }));
 vi.mock('../../chat/protocol.ts', () => ({
   rememberPinnedNotice: mocks.rememberPinnedNotice,
@@ -317,6 +321,33 @@ describe('room control plane', () => {
 
     expect(physicalKick).toHaveBeenCalledOnce();
     expect(resolveKickTarget).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers the administrator who removed someone, and nobody after a refusal', async () => {
+    const { initRoomControl } = await import('../room-control.ts');
+    const target = makePeer('target', makeConnection('target'), { label: 'Removed person' });
+    setState('network.connectedPeers', [target]);
+    // The removal can take the person off the list before the answer is sent.
+    bus.on('network:kick-device', () => setState('network.connectedPeers', []));
+    const resolveKickTarget = vi.fn((): string | null => 'target');
+    initRoomControl(resolveKickTarget);
+    const answer = {
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'toast.device_kicked',
+      i18nParams: { name: 'Removed person' },
+    };
+
+    handlers[MSG.REQUEST_KICK_PHYSICAL_DEVICE]?.({ targetPeerId: 'target' }, senderConn);
+    handlers[MSG.REQUEST_KICK_DEVICE]?.({ targetPeerId: 'target' }, senderConn);
+    expect(mocks.safeSend.mock.calls).toEqual([
+      [senderConn, answer],
+      [senderConn, answer],
+    ]);
+
+    mocks.safeSend.mockClear();
+    resolveKickTarget.mockReturnValue(null);
+    handlers[MSG.REQUEST_KICK_DEVICE]?.({ targetPeerId: 'target' }, senderConn);
+    expect(mocks.safeSend).not.toHaveBeenCalled();
   });
 
   it('uses the narrow standard-room capability for each chat command class', async () => {

@@ -6,6 +6,7 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import type { StandardRoomMemberIdentity } from '../transport/types.ts';
+import { t } from '../../i18n/index.ts';
 import { isCoordinator } from '../../rooms/authority.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../standard-room-authority.ts';
 import { JOIN_BOOTSTRAP_TIMEOUT_MS } from '../join-bootstrap.ts';
@@ -1756,6 +1757,104 @@ describe('standard-room account authority', () => {
     vi.advanceTimersByTime(300);
     expect(first.close).toHaveBeenCalled();
     expect(second.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('removal notices', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setState('setup.sessionStarted', true);
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  function joinGuest(peerId: string, bootstrapId = BOOTSTRAP_ID_A): FiringConn {
+    const conn = makeVerifiedIncomingConn(peerId);
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn, bootstrapId);
+    mocks.showToast.mockClear();
+    return conn;
+  }
+
+  it.each([
+    [
+      'a member',
+      () => {
+        bus.emit('network:request-kick-standard-room-member', {
+          memberId: verifiedIdentity().memberId,
+        });
+      },
+    ],
+    [
+      'one device',
+      () => {
+        bus.emit('network:request-kick-standard-room-device', { peerId: 'removed-device' });
+      },
+    ],
+  ])('tells the host once that it removed %s', (_label, remove) => {
+    const conn = joinGuest('removed-device');
+
+    remove();
+    vi.advanceTimersByTime(300);
+    conn.fire('close');
+
+    expect(mocks.showToast.mock.calls).toEqual([[t('toast.device_kicked', { name: 'Minsu' })]]);
+  });
+
+  it.each(['network:kick-device', 'network:kick-physical-device'] as const)(
+    'leaves the notice of an administrator’s removal to that administrator (%s)',
+    (event) => {
+      const conn = joinGuest('removed-device');
+
+      bus.emit(event, 'removed-device');
+      conn.fire('error', new Error('channel closed'));
+
+      expect(conn.send).toHaveBeenCalledWith({ type: MSG.KICK_DEVICE });
+      expect(mocks.showToast).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not call people disconnected when a new PIN sends them out', () => {
+    const conn = joinGuest('removed-device');
+
+    bus.emit('network:room-pin-revoke-present', 'room-pin-changed');
+    conn.fire('close');
+
+    expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it('still announces a removed person who comes back and then loses the connection', () => {
+    const removed = joinGuest('removed-device');
+    bus.emit('network:request-kick-standard-room-device', { peerId: 'removed-device' });
+    removed.fire('close');
+    const back = joinGuest('removed-device', BOOTSTRAP_ID_B);
+
+    back.fire('close');
+
+    expect(mocks.showToast.mock.calls).toEqual([
+      [t('toast.device_disconnected', { name: 'Minsu' })],
+    ]);
+  });
+});
+
+describe('a guest that carries the host id', () => {
+  it('is closed before it can enter the device list', () => {
+    const guest = makeIncomingConn('guest-honest');
+    handleHostIncomingConnection(guest);
+    const listUpdate = vi.fn();
+    const stop = bus.on('network:device-list', listUpdate);
+
+    const impostor = makeIncomingConn('host-1');
+    handleHostIncomingConnection(impostor);
+    completeStandardJoin(impostor);
+    stop();
+
+    expect(impostor.close).toHaveBeenCalledOnce();
+    expect(listUpdate).not.toHaveBeenCalled();
+    expect(getState('network.connectedPeers').map((peer) => peer.id)).toEqual(['guest-honest']);
   });
 });
 

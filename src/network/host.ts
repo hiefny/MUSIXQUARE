@@ -58,6 +58,13 @@ import {
 
 let _hostJoinBootstrapToken = 0;
 
+/**
+ * Connections this host is closing on purpose. The mark belongs to the exact
+ * connection, so a removed person who comes back is announced as usual when
+ * that new connection is lost.
+ */
+const _removedConnections = new WeakSet<DataConnection>();
+
 function describeJoinBootstrapFrame(value: unknown): string {
   try {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return typeof value;
@@ -314,6 +321,7 @@ function kickStandardRoomAuthorityKey(key: string): number {
   for (const target of targets) {
     const conn = target.conn as DataConnection | null;
     if (!conn?.open) continue;
+    _removedConnections.add(conn);
     safeSend(conn, { type: MSG.KICK_DEVICE });
     setManagedTimer(
       'kick-close-' + target.id,
@@ -415,6 +423,18 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     return;
   }
   const peerId = conn.peer;
+  // The device list names people by connection id, and guests refuse a list that
+  // holds one id twice. The App draws a random id, so only a changed client can
+  // carry this host's own; it would hide the list and its own row from everyone.
+  if (peerId === getState('network.myId')) {
+    log.warn('[Host] Refused a data connection that carries the host id');
+    try {
+      conn.close();
+    } catch {
+      /* noop */
+    }
+    return;
+  }
   let connectionEstablished = false;
   let dataChannelOpened = false;
   let preOpenBootstrapHello: ReturnType<typeof snapshotJoinBootstrapHello> = null;
@@ -1033,7 +1053,9 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
 
     const sessionStarted = getState('setup.sessionStarted');
     if (sessionStarted && connectionEstablished) {
-      showToast(t('toast.device_disconnected', { name: currentLabel }));
+      if (!_removedConnections.has(conn)) {
+        showToast(t('toast.device_disconnected', { name: currentLabel }));
+      }
       if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
         broadcastSystemMessage('chat.peer_disconnected', {
           name: departedPeer.label ?? currentLabel,
@@ -1065,7 +1087,9 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
 
     const sessionStarted = getState('setup.sessionStarted');
     if (sessionStarted && connectionEstablished) {
-      showToast(t('toast.device_conn_error', { name: errLabel }));
+      if (!_removedConnections.has(conn)) {
+        showToast(t('toast.device_conn_error', { name: errLabel }));
+      }
       if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
         broadcastSystemMessage('chat.peer_disconnected', {
           name: departedPeer.label ?? errLabel,
@@ -1104,12 +1128,18 @@ bus.on('network:standard-room-account-deleted', ({ memberId }) => {
 
 bus.on('network:request-kick-standard-room-member', ({ memberId }) => {
   if (!memberId || getState('network.hostConn')) return;
-  kickStandardRoomAuthorityKey(memberId);
+  const target = findStandardPeerByAuthorityKey(memberId);
+  if (kickStandardRoomAuthorityKey(memberId) > 0 && target) {
+    showToast(t('toast.device_kicked', { name: target.label || target.id }));
+  }
 });
 
 bus.on('network:request-kick-standard-room-device', ({ peerId }) => {
   if (!isStandardRoom() || !peerId || getState('network.hostConn')) return;
+  const target = getState('network.connectedPeers').find((peer) => peer.id === peerId);
+  if (target?.status !== 'connected' || !target.conn?.open) return;
   bus.emit('network:kick-physical-device', peerId);
+  showToast(t('toast.device_kicked', { name: target.label || peerId }));
 });
 
 // Signing the physical host in/out changes which verified account, if any,
@@ -1158,7 +1188,8 @@ bus.on('network:toggle-operator', (peerId) => {
   }
 });
 
-// Host: Kick a connected peer from the session
+// Host: Kick a connected peer from the session, as an administrator asked. The
+// notice goes to whoever pressed (room-control.ts answers the administrator).
 bus.on('network:kick-device', (peerId) => {
   if (!peerId) return;
 
@@ -1181,6 +1212,7 @@ bus.on('network:kick-device', (peerId) => {
   for (const kickedPeer of targets) {
     const conn = kickedPeer.conn as DataConnection | null;
     if (!conn?.open) continue;
+    _removedConnections.add(conn);
     safeSend(conn, { type: MSG.KICK_DEVICE });
     setManagedTimer(
       'kick-close-' + kickedPeer.id,
@@ -1196,7 +1228,6 @@ bus.on('network:kick-device', (peerId) => {
   }
 
   log.info(`[Host] Kicked ${targets.length} device(s) for ${target.label || peerId}`);
-  showToast(t('toast.device_kicked', { name: target.label || peerId }));
 });
 
 // Disconnect exactly one physical connection while preserving any account-
@@ -1207,6 +1238,7 @@ bus.on('network:kick-physical-device', (peerId) => {
   const conn = target?.conn as DataConnection | null | undefined;
   if (!target || target.status !== 'connected' || !conn?.open) return;
 
+  _removedConnections.add(conn);
   safeSend(conn, { type: MSG.KICK_DEVICE });
   setManagedTimer(
     'kick-physical-close-' + target.id,
@@ -1220,7 +1252,6 @@ bus.on('network:kick-physical-device', (peerId) => {
     300,
   );
   log.info(`[Host] Disconnected physical device ${target.id} for ${target.label || peerId}`);
-  showToast(t('toast.device_kicked', { name: target.label || peerId }));
 });
 
 // Host: the signaling Worker committed a Standard-room PIN change with
@@ -1234,6 +1265,7 @@ bus.on('network:room-pin-revoke-present', (reason) => {
   for (const peer of getState('network.connectedPeers')) {
     const conn = peer.conn as DataConnection | null;
     if (!conn?.open) continue;
+    _removedConnections.add(conn);
     safeSend(conn, { type: MSG.KICK_DEVICE, reason });
     removed += 1;
     setManagedTimer(

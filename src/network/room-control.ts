@@ -13,7 +13,7 @@ import { getState, setState } from '../core/state.ts';
 import { MSG, MAX_MSG_LENGTH, MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
 import type { DataConnection } from '../types/index.ts';
 import { registerHandlers } from './protocol.ts';
-import { broadcast } from './peer-state.ts';
+import { broadcast, safeSend } from './peer-state.ts';
 import { isNoticeOff, rememberPinnedNotice, sendSystemMessage } from '../chat/protocol.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { getRoomContext, isCoordinator, verifyPeerCapability } from '../rooms/authority.ts';
@@ -243,12 +243,28 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
   }
 }
 
+/** Tell the administrator who asked that the removal happened, as the host's own press does. */
+function confirmKick(conn: DataConnection, name: string): void {
+  safeSend(conn, {
+    type: MSG.OPERATOR_TOAST,
+    i18nKey: 'toast.device_kicked',
+    i18nParams: { name },
+  });
+}
+
+function kickTargetLabel(targetPeerId: string): string {
+  const target = getState('network.connectedPeers').find((peer) => peer.id === targetPeerId);
+  return target?.label || targetPeerId;
+}
+
 export function initRoomControl(resolveKickTarget: KickTargetResolver): void {
   function handleRequestKickDevice(data: Record<string, unknown>, conn: DataConnection): void {
     const targetPeerId = resolveKickTarget(data, conn, 'member');
     if (!targetPeerId) return;
 
+    const name = kickTargetLabel(targetPeerId);
     bus.emit('network:kick-device', targetPeerId);
+    confirmKick(conn, name);
   }
 
   function handleRequestKickPhysicalDevice(
@@ -261,7 +277,9 @@ export function initRoomControl(resolveKickTarget: KickTargetResolver): void {
     const targetPeerId = resolveKickTarget(data, conn, 'physical');
     if (!targetPeerId) return;
 
+    const name = kickTargetLabel(targetPeerId);
     bus.emit('network:kick-physical-device', targetPeerId);
+    confirmKick(conn, name);
   }
 
   registerHandlers({

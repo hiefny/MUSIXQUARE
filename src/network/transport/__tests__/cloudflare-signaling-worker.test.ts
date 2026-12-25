@@ -7286,6 +7286,14 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     expect(host.closed).toBe(false);
   });
 
+  it('refuses a guest that takes the room code, the id the host is known by', async () => {
+    const { room, host } = await createHostRoom();
+    const response = await room.fetch(wsRequest('123456', 'guest', '123456'));
+
+    expect(response.status).toBe(400);
+    expect(sent(host).some((message) => message.type === 'peer-joined')).toBe(false);
+  });
+
   it('accepts a guest with an active host', async () => {
     const { room, state } = await createHostRoom();
 

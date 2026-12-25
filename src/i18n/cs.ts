@@ -545,6 +545,11 @@ const cs: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Zadejte odkaz YouTube nebo hledaný výraz',
   'youtube.fetching_info': 'Načítají se informace o videu...',
   'youtube.fetch_failed': 'Informace o videu se nepodařilo načíst',
+  'youtube.link_refused':
+    'Tento odkaz nelze přidat\nMůže být soukromý, smazaný nebo nepovolený mimo YouTube',
+  'youtube.playlist_name_unknown': 'Název seznamu videí není k dispozici, ale lze ho přidat',
+  'youtube.playlist_refused_video_added':
+    'Seznam videí se nepodařilo načíst, přidá se jen toto video',
   'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
   'youtube.open_link': 'Otevřít odkaz YouTube',
   'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRÁT',
@@ -931,7 +936,7 @@ const cs: Record<I18nKey, string> = {
     'Nastavte roli každého zařízení.<br>Přehrávejte levý a pravý kanál samostatně<br>a vnímejte hluboké basy z wooferu.',
   'setup.advanced_audio_desc_html':
     'Sjednoťte celý systém podle nastavení hostitele:<br>dozvuk, ekvalizér, virtuální efekty<br>a další možnosti.',
-  'youtube.enter_link_desc_html': 'Přehrávat lze pouze veřejná videa nebo seznamy videí.',
+  'youtube.enter_link_desc_html': 'Soukromá videa a soukromé seznamy videí nelze přehrávat.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systémový zvuk',

@@ -557,6 +557,12 @@ const fil: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Maglagay ng link sa YouTube o ng hahanapin',
   'youtube.fetching_info': 'Nilo-load ang impormasyon ng video...',
   'youtube.fetch_failed': 'Hindi ma-load ang impormasyon ng video',
+  'youtube.link_refused':
+    'Hindi maidaragdag ang link na ito\nMaaaring pribado, binura, o hindi pinapayagan sa labas ng YouTube',
+  'youtube.playlist_name_unknown':
+    'Hindi makuha ang pangalan ng playlist, pero puwede itong idagdag',
+  'youtube.playlist_refused_video_added':
+    'Hindi ma-load ang playlist, ang video na ito lang ang idadagdag',
   'youtube.enter_link_toast': 'Maglagay ng link sa YouTube',
   'youtube.open_link': 'Buksan ang link sa YouTube',
   'youtube.tap_to_play': 'I-TAP PARA I-PLAY',
@@ -948,7 +954,7 @@ const fil: Record<I18nKey, string> = {
     'Magtakda ng gampanin para sa bawat device.<br>I-play nang magkahiwalay ang kaliwa at kanang audio<br>at damhin ang malalim na bass mula sa subwoofer.',
   'setup.advanced_audio_desc_html':
     'Ilapat sa buong system ang reverb, EQ,<br>mga virtual effect, at iba pa<br>ayon sa mga setting ng host.',
-  'youtube.enter_link_desc_html': 'Mga pampublikong video o playlist lang ang maaaring i-play.',
+  'youtube.enter_link_desc_html': 'Hindi mape-play ang mga pribadong video at playlist.',
 
   // ─── Pagbabahagi ng System Audio ─────────────────────────────────
   'system_audio.button': 'System Audio',

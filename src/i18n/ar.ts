@@ -524,6 +524,10 @@ const ar: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'أدخل رابط YouTube أو عبارة بحث',
   'youtube.fetching_info': 'جارٍ تحميل معلومات الفيديو...',
   'youtube.fetch_failed': 'تعذّر تحميل معلومات الفيديو',
+  'youtube.link_refused':
+    'لا يمكن إضافة هذا الرابط\nقد يكون خاصًا أو محذوفًا أو غير مسموح به خارج YouTube',
+  'youtube.playlist_name_unknown': 'تعذّر معرفة اسم قائمة التشغيل، لكن يمكن إضافتها',
+  'youtube.playlist_refused_video_added': 'تعذّر تحميل قائمة التشغيل، وستتم إضافة هذا الفيديو فقط',
   'youtube.enter_link_toast': 'يرجى إدخال رابط YouTube',
   'youtube.open_link': 'فتح رابط YouTube',
   'youtube.tap_to_play': 'اضغط للتشغيل',
@@ -898,7 +902,7 @@ const ar: Record<I18nKey, string> = {
     'عيّن دورًا لكل جهاز.<br>شغّل صوت اليسار واليمين كلًا على حدة<br>واشعر بالجهير العميق من مضخم الصوت.',
   'setup.advanced_audio_desc_html':
     'وفق إعدادات المضيف،<br>يُطبَّق الصدى ومعادل الصوت والمؤثرات الافتراضية<br>وغيرها على النظام بأكمله.',
-  'youtube.enter_link_desc_html': 'يمكن تشغيل الفيديوهات أو قوائم التشغيل العامة فقط.',
+  'youtube.enter_link_desc_html': 'لا يمكن تشغيل الفيديوهات وقوائم التشغيل الخاصة.',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'صوت النظام',

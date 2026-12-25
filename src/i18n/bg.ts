@@ -547,6 +547,10 @@ const bg: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Въведи връзка към YouTube или дума за търсене',
   'youtube.fetching_info': 'Зареждане на информацията за видеоклипа...',
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
+  'youtube.link_refused':
+    'Тази връзка не може да се добави\nМоже да е частна, изтрита или недостъпна извън YouTube',
+  'youtube.playlist_name_unknown': 'Името на плейлиста е неизвестно, но може да се добави',
+  'youtube.playlist_refused_video_added': 'Плейлистът не бе зареден, добавя се само този видеоклип',
   'youtube.enter_link_toast': 'Въведи връзка към YouTube',
   'youtube.open_link': 'Отваряне на връзката към YouTube',
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',
@@ -937,7 +941,7 @@ const bg: Record<I18nKey, string> = {
   'setup.advanced_audio_desc_html':
     'Синхронизирай настройките на хоста<br>за реверберация, еквалайзер, виртуални ефекти<br>и още параметри в цялата система.',
   'youtube.enter_link_desc_html':
-    'Могат да се възпроизвеждат само публични видеоклипове или плейлисти.',
+    'Частните видеоклипове и плейлисти не могат да се възпроизвеждат.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Системен звук',

@@ -549,6 +549,11 @@ const ms: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Masukkan pautan YouTube atau istilah carian',
   'youtube.fetching_info': 'Memuatkan maklumat video...',
   'youtube.fetch_failed': 'Tidak dapat memuatkan maklumat video',
+  'youtube.link_refused':
+    'Pautan ini tidak boleh ditambah\nIa mungkin peribadi, telah dipadam atau tidak dibenarkan di luar YouTube',
+  'youtube.playlist_name_unknown': 'Nama senarai main tidak tersedia, tetapi boleh ditambah',
+  'youtube.playlist_refused_video_added':
+    'Tidak dapat memuatkan senarai main, hanya video ini ditambah',
   'youtube.enter_link_toast': 'Sila masukkan pautan YouTube',
   'youtube.open_link': 'Buka pautan YouTube',
   'youtube.tap_to_play': 'KETIK UNTUK MAIN',
@@ -943,7 +948,7 @@ const ms: Record<I18nKey, string> = {
     'Tetapkan peranan bagi setiap peranti.<br>Mainkan audio kiri dan kanan secara berasingan<br>dan rasai bass yang mendalam daripada subwufer.',
   'setup.advanced_audio_desc_html':
     'Padankan tetapan hos<br>dengan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
-  'youtube.enter_link_desc_html': 'Hanya video atau senarai main awam boleh dimainkan.',
+  'youtube.enter_link_desc_html': 'Video dan senarai main peribadi tidak boleh dimainkan.',
 
   // ─── Perkongsian Audio Sistem ────────────────────────────────────
   'system_audio.button': 'Audio Sistem',

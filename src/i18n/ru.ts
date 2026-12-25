@@ -547,6 +547,11 @@ const ru: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Введите поисковый запрос или ссылку на YouTube',
   'youtube.fetching_info': 'Получение информации о видео...',
   'youtube.fetch_failed': 'Не удалось загрузить информацию о видео',
+  'youtube.link_refused':
+    'Эту ссылку нельзя добавить\nВозможно, доступ закрыт, видео удалено или запрещено вне YouTube',
+  'youtube.playlist_name_unknown': 'Название плейлиста неизвестно, но его можно добавить',
+  'youtube.playlist_refused_video_added':
+    'Не удалось загрузить плейлист, добавляется только это видео',
   'youtube.enter_link_toast': 'Вставьте ссылку на YouTube',
   'youtube.open_link': 'Открыть ссылку на YouTube',
   'youtube.tap_to_play': 'НАЖМИТЕ, ЧТОБЫ ВОСПРОИЗВЕСТИ',
@@ -936,7 +941,7 @@ const ru: Record<I18nKey, string> = {
     'Установите роль для каждого устройства.<br>Воспроизводите левый и правый каналы раздельно<br>и ощутите глубокий бас с сабвуфером.',
   'setup.advanced_audio_desc_html':
     'Примените настройки хоста ко всей системе:<br>реверберацию, эквалайзер, виртуальные эффекты<br>и многое другое.',
-  'youtube.enter_link_desc_html': 'Можно воспроизводить только публичные видео и плейлисты.',
+  'youtube.enter_link_desc_html': 'Закрытые видео и плейлисты воспроизвести нельзя.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Системный звук',

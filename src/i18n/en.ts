@@ -536,6 +536,10 @@ const en: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Enter a YouTube link or search term',
   'youtube.fetching_info': 'Loading video info...',
   'youtube.fetch_failed': 'Could not load video info',
+  'youtube.link_refused':
+    "This link can't be added\nIt may be private, deleted, or not allowed outside YouTube",
+  'youtube.playlist_name_unknown': 'Playlist name unavailable, but you can add it',
+  'youtube.playlist_refused_video_added': "Couldn't load the playlist, adding only this video",
   'youtube.enter_link_toast': 'Please enter a YouTube link',
   'youtube.open_link': 'Open YouTube link',
   'youtube.tap_to_play': 'TAP TO PLAY',
@@ -915,7 +919,7 @@ const en: Record<I18nKey, string> = {
     'Set the role for each device.<br>Play left and right audio separately<br>and feel deep bass from the woofer.',
   'setup.advanced_audio_desc_html':
     "Following the host's settings,<br>apply reverb, EQ, virtual effects<br>and more across the system.",
-  'youtube.enter_link_desc_html': 'Only public videos or playlists can be played.',
+  'youtube.enter_link_desc_html': "Private videos and playlists can't be played.",
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'System Audio',

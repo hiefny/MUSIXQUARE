@@ -524,6 +524,10 @@ const pa: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube ਲਿੰਕ ਜਾਂ ਖੋਜ ਸ਼ਬਦ ਦਾਖਲ ਕਰੋ',
   'youtube.fetching_info': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.fetch_failed': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ',
+  'youtube.link_refused':
+    'ਇਹ ਲਿੰਕ ਜੋੜਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ\nਇਹ ਨਿੱਜੀ, ਮਿਟਾਇਆ ਹੋਇਆ ਜਾਂ YouTube ਤੋਂ ਬਾਹਰ ਵਰਜਿਤ ਹੋ ਸਕਦਾ ਹੈ',
+  'youtube.playlist_name_unknown': 'ਪਲੇਲਿਸਟ ਦਾ ਨਾਮ ਉਪਲਬਧ ਨਹੀਂ, ਪਰ ਇਸਨੂੰ ਜੋੜਿਆ ਜਾ ਸਕਦਾ ਹੈ',
+  'youtube.playlist_refused_video_added': 'ਪਲੇਲਿਸਟ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ, ਸਿਰਫ਼ ਇਹ ਵੀਡੀਓ ਜੋੜੀ ਜਾ ਰਹੀ ਹੈ',
   'youtube.enter_link_toast': 'ਕਿਰਪਾ ਕਰਕੇ YouTube ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
   'youtube.open_link': 'YouTube ਲਿੰਕ ਖੋਲ੍ਹੋ',
   'youtube.tap_to_play': 'ਚਲਾਉਣ ਲਈ ਟੈਪ ਕਰੋ',
@@ -889,7 +893,7 @@ const pa: Record<I18nKey, string> = {
     'ਹਰ ਡਿਵਾਈਸ ਦੀ ਭੂਮਿਕਾ ਸੈੱਟ ਕਰੋ।<br>ਖੱਬੇ ਅਤੇ ਸੱਜੇ ਆਡੀਓ ਚੈਨਲ ਵੱਖ-ਵੱਖ ਚਲਾਓ<br>ਅਤੇ ਵੂਫ਼ਰ ਤੋਂ ਡੂੰਘਾ ਬੇਸ ਮਹਿਸੂਸ ਕਰੋ।',
   'setup.advanced_audio_desc_html':
     'ਰੀਵਰਬ, EQ, ਵਰਚੁਅਲ ਪ੍ਰਭਾਵਾਂ<br>ਅਤੇ ਹੋਰ ਚੋਣਾਂ ਨਾਲ ਪੂਰੇ ਸਿਸਟਮ ਦੀਆਂ<br>ਸੈਟਿੰਗਾਂ ਹੋਸਟ ਨਾਲ ਮਿਲਾਓ।',
-  'youtube.enter_link_desc_html': 'ਸਿਰਫ਼ ਜਨਤਕ ਵੀਡੀਓ ਜਾਂ ਪਲੇਲਿਸਟ ਚਲਾਈ ਜਾ ਸਕਦੀ ਹੈ।',
+  'youtube.enter_link_desc_html': 'ਨਿੱਜੀ ਵੀਡੀਓ ਅਤੇ ਪਲੇਲਿਸਟਾਂ ਨਹੀਂ ਚਲਾਈਆਂ ਜਾ ਸਕਦੀਆਂ।',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'ਸਿਸਟਮ ਆਡੀਓ',

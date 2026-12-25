@@ -549,6 +549,10 @@ const pl: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Wpisz hasło wyszukiwania lub link z YouTube',
   'youtube.fetching_info': 'Pobieranie informacji o wideo…',
   'youtube.fetch_failed': 'Nie udało się pobrać informacji o wideo',
+  'youtube.link_refused':
+    'Nie można dodać tego linku\nMoże być prywatny, usunięty lub niedozwolony poza YouTube',
+  'youtube.playlist_name_unknown': 'Nazwa playlisty jest niedostępna, ale można ją dodać',
+  'youtube.playlist_refused_video_added': 'Nie udało się pobrać playlisty, dodajemy tylko to wideo',
   'youtube.enter_link_toast': 'Wklej link z YouTube',
   'youtube.open_link': 'Otwórz link z YouTube',
   'youtube.tap_to_play': 'DOTKNIJ, ABY ODTWORZYĆ',
@@ -940,7 +944,7 @@ const pl: Record<I18nKey, string> = {
     'Ustaw rolę dla każdego urządzenia.<br>Odtwarzaj lewy i prawy dźwięk osobno<br>i poczuj głęboki bas dzięki subwooferowi.',
   'setup.advanced_audio_desc_html':
     'Synchronizuj ustawienia z hostem<br>i zastosuj w całym systemie pogłos, korektor,<br>efekty wirtualne i wiele więcej.',
-  'youtube.enter_link_desc_html': 'Można odtwarzać tylko publiczne wideo lub playlisty.',
+  'youtube.enter_link_desc_html': 'Prywatnych wideo i playlist nie można odtwarzać.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Dźwięk systemowy',

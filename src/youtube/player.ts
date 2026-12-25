@@ -306,6 +306,11 @@ import {
 } from './search.ts';
 import type { YouTubePlaylistManifest } from './search.ts';
 import { fetchOEmbedTitle } from './oembed.ts';
+import {
+  getAddablePlaylistId,
+  getYouTubeSourceUrl,
+  YouTubePlaylistRefusedError,
+} from './playlist-source.ts';
 import type {
   DataConnection,
   PlaylistItem,
@@ -2548,8 +2553,7 @@ export function initYouTube(): void {
     signal: AbortSignal,
   ): Promise<PreparedStandardOperatorYouTubeAdd> {
     const videoId = extractYouTubeVideoId(data.sourceUrl);
-    let playlistId = extractYouTubePlaylistId(data.sourceUrl);
-    if (videoId && playlistId?.startsWith('RD')) playlistId = null;
+    const playlistId = getAddablePlaylistId(videoId, extractYouTubePlaylistId(data.sourceUrl));
     if (!videoId && !playlistId) {
       log.warn('[YouTube] Rejected operator queue request with a non-YouTube source');
       return Promise.resolve({ ok: false, code: 'invalid-source' });
@@ -2567,6 +2571,9 @@ export function initYouTube(): void {
         .catch((error): PreparedStandardOperatorYouTubeAdd => {
           if (signal.aborted) return { ok: false, code: 'cancelled' };
           log.warn('[YouTube] Standard operator playlist resolution failed:', error);
+          if (videoId && error instanceof YouTubePlaylistRefusedError) {
+            return { ok: true, videoId, playlistId: null, title: data.title };
+          }
           return { ok: false, code: 'resolution-failed' };
         });
     }
@@ -3632,6 +3639,27 @@ export function initYouTube(): void {
     return queueItemId;
   }
 
+  /** A list YouTube refuses still leaves the link's own video to add. The
+   *  notice comes last: it says more than the plain "added" one. */
+  function addVideoOfRefusedPlaylist(
+    videoId: string,
+    title: string,
+    sourceUrl: string,
+    proMediaHookSession?: ProRoomMediaHookSession,
+  ): void {
+    const videoUrl = getYouTubeSourceUrl(videoId, null);
+    _addYouTubeToPlaylist(
+      videoId,
+      null,
+      title && title !== sourceUrl ? title : videoUrl,
+      videoUrl,
+      localQueueActorName(),
+      undefined,
+      proMediaHookSession,
+    );
+    showToast(t('youtube.playlist_refused_video_added'));
+  }
+
   const resolvingStandardPlaylists = new Map<string, SessionScope>();
   function resolveAndAddStandardPlaylist(
     playlistId: string,
@@ -3674,7 +3702,14 @@ export function initYouTube(): void {
       .catch((error) => {
         if (scope.aborted) return;
         log.warn('[YouTube] Standard playlist manifest resolution failed:', error);
-        showToast(t('youtube.fetch_failed'));
+        const refused = error instanceof YouTubePlaylistRefusedError;
+        if (refused && requestedVideoId) {
+          if (canAppendPlaylistItems()) {
+            addVideoOfRefusedPlaylist(requestedVideoId, title, sourceUrl);
+          } else showToast(t('playlist.queue_full'));
+          return;
+        }
+        showToast(t(refused ? 'youtube.link_refused' : 'youtube.fetch_failed'));
       })
       .finally(() => scope.dispose());
   }
@@ -3789,7 +3824,12 @@ export function initYouTube(): void {
       .catch((error) => {
         if (!attemptStillCurrent()) return;
         log.warn('[YouTube] PRO playlist entry resolution failed:', error);
-        showToast(t('youtube.fetch_failed'));
+        const refused = error instanceof YouTubePlaylistRefusedError;
+        if (refused && requestedVideoId) {
+          addVideoOfRefusedPlaylist(requestedVideoId, title, sourceUrl, session);
+          return;
+        }
+        showToast(t(refused ? 'youtube.link_refused' : 'youtube.fetch_failed'));
       })
       .finally(() => {
         settleAttempt();
@@ -3878,7 +3918,7 @@ export function initYouTube(): void {
     const intent = getYouTubeInputIntent(rawInput);
     let videoId = intent.videoId;
     let playlistId = intent.playlistId;
-    let sourceUrl = rawInput;
+    let sourceUrl: string;
     let titleText: string;
 
     if (intent.kind === 'search-query') {
@@ -3897,14 +3937,11 @@ export function initYouTube(): void {
       showToast(t('youtube.invalid_link'));
       return;
     } else {
+      playlistId = getAddablePlaylistId(videoId, playlistId);
+      // The field can hold words around the link; the row keeps the link.
+      sourceUrl = getYouTubeSourceUrl(videoId, playlistId);
       const previewTitle = document.getElementById('youtube-preview-title');
-      titleText = previewTitle?.textContent?.trim() || rawInput;
-    }
-
-    // Filter out Mix playlists (RD...) if a video ID is present to avoid
-    // unintentional addition of auto-generated lists (Single-track intent)
-    if (videoId && playlistId && playlistId.startsWith('RD')) {
-      playlistId = null;
+      titleText = previewTitle?.textContent?.trim() || sourceUrl;
     }
 
     if (!videoId && !playlistId) {
@@ -3912,7 +3949,7 @@ export function initYouTube(): void {
       return;
     }
 
-    if (isYouTubeLiveUrl(sourceUrl)) {
+    if (isYouTubeLiveUrl(rawInput)) {
       showLiveStreamSyncWarning();
     }
 
@@ -4144,12 +4181,7 @@ export function initYouTube(): void {
     }
 
     const videoId = extractYouTubeVideoId(url);
-    let playlistId = extractYouTubePlaylistId(url);
-
-    // Filter out Mix playlists (RD...) if a video ID is present
-    if (videoId && playlistId && playlistId.startsWith('RD')) {
-      playlistId = null;
-    }
+    const playlistId = getAddablePlaylistId(videoId, extractYouTubePlaylistId(url));
 
     if (!videoId && !playlistId) {
       showToast(t('youtube.invalid_link'));

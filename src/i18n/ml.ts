@@ -529,6 +529,10 @@ const ml: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube ലിങ്കോ തിരയൽ വാക്കോ നൽകുക',
   'youtube.fetching_info': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യുന്നു...',
   'youtube.fetch_failed': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യാനായില്ല',
+  'youtube.link_refused':
+    'ഈ ലിങ്ക് ചേർക്കാനാകില്ല\nഇത് സ്വകാര്യമോ ഇല്ലാതാക്കിയതോ YouTube-ന് പുറത്ത് അനുവദിക്കാത്തതോ ആകാം',
+  'youtube.playlist_name_unknown': 'പ്ലേലിസ്റ്റിന്റെ പേര് ലഭ്യമല്ല, പക്ഷേ ചേർക്കാം',
+  'youtube.playlist_refused_video_added': 'പ്ലേലിസ്റ്റ് ലോഡ് ചെയ്യാനായില്ല, ഈ വീഡിയോ മാത്രം ചേർക്കുന്നു',
   'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
   'youtube.open_link': 'YouTube ലിങ്ക് തുറക്കുക',
   'youtube.tap_to_play': 'പ്ലേ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക',
@@ -900,7 +904,7 @@ const ml: Record<I18nKey, string> = {
     'ഓരോ ഡിവൈസിന്റെയും റോൾ സജ്ജമാക്കുക.<br>ഇടത്, വലത് ഓഡിയോ പ്രത്യേകം പ്ലേ ചെയ്ത്<br>വൂഫറിൽ നിന്നുള്ള ആഴമുള്ള ബാസ് അനുഭവിക്കൂ.',
   'setup.advanced_audio_desc_html':
     'റീവർബ്, EQ, വിർച്വൽ ഇഫക്റ്റുകൾ<br>തുടങ്ങിയവ ഉപയോഗിച്ച് സിസ്റ്റത്തിലാകെ<br>ഹോസ്റ്റിന്റെ ക്രമീകരണങ്ങൾ പൊരുത്തപ്പെടുത്തുക.',
-  'youtube.enter_link_desc_html': 'പൊതുവായി ലഭ്യമായ വീഡിയോകളോ പ്ലേലിസ്റ്റുകളോ മാത്രമേ പ്ലേ ചെയ്യാനാകൂ.',
+  'youtube.enter_link_desc_html': 'സ്വകാര്യ വീഡിയോകളും പ്ലേലിസ്റ്റുകളും പ്ലേ ചെയ്യാനാകില്ല.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'സിസ്റ്റം ഓഡിയോ',

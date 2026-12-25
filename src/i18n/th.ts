@@ -517,6 +517,9 @@ const th: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'ใส่ลิงก์ YouTube หรือคำค้นหา',
   'youtube.fetching_info': 'กำลังโหลดข้อมูลวิดีโอ...',
   'youtube.fetch_failed': 'โหลดข้อมูลวิดีโอไม่ได้',
+  'youtube.link_refused': 'เพิ่มลิงก์นี้ไม่ได้\nอาจเป็นส่วนตัว ถูกลบ หรือไม่อนุญาตให้เล่นนอก YouTube',
+  'youtube.playlist_name_unknown': 'ไม่ทราบชื่อเพลย์ลิสต์ แต่เพิ่มได้',
+  'youtube.playlist_refused_video_added': 'โหลดเพลย์ลิสต์ไม่ได้ จึงเพิ่มเฉพาะวิดีโอนี้',
   'youtube.enter_link_toast': 'ใส่ลิงก์ YouTube',
   'youtube.open_link': 'เปิดลิงก์ YouTube',
   'youtube.tap_to_play': 'แตะเพื่อเล่น',
@@ -860,7 +863,7 @@ const th: Record<I18nKey, string> = {
     'กำหนดบทบาทให้แต่ละอุปกรณ์<br>เล่นเสียงซ้ายและขวาแยกกัน<br>และสัมผัสเบสลึกจากวูฟเฟอร์',
   'setup.advanced_audio_desc_html':
     'ใช้การตั้งค่าของเจ้าของห้องร่วมกัน<br>ทั้งเสียงก้อง EQ เอฟเฟกต์เสมือน<br>และอื่น ๆ ทั่วทั้งระบบ',
-  'youtube.enter_link_desc_html': 'เล่นได้เฉพาะวิดีโอหรือเพลย์ลิสต์สาธารณะเท่านั้น',
+  'youtube.enter_link_desc_html': 'เล่นวิดีโอและเพลย์ลิสต์ส่วนตัวไม่ได้',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'เสียงระบบ',

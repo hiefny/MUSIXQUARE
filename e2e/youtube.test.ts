@@ -144,7 +144,9 @@ test.describe('YouTube Integration', () => {
           const status = document.getElementById('youtube-preview-status');
           return (
             preview?.hidden === false ||
-            status?.getAttribute('data-i18n') === 'youtube.fetch_failed'
+            ['youtube.load_fail', 'youtube.link_refused'].includes(
+              status?.getAttribute('data-i18n') ?? '',
+            )
           );
         });
       })

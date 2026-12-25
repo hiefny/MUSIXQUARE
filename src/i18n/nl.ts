@@ -555,6 +555,11 @@ const nl: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Voer een YouTube-link of zoekterm in',
   'youtube.fetching_info': 'Video-info laden...',
   'youtube.fetch_failed': 'Video-info kon niet worden geladen',
+  'youtube.link_refused':
+    'Deze link kan niet worden toegevoegd\nMisschien is hij privé, verwijderd of niet toegestaan buiten YouTube',
+  'youtube.playlist_name_unknown': 'Naam van de afspeellijst onbekend, maar je kunt hem toevoegen',
+  'youtube.playlist_refused_video_added':
+    'Afspeellijst kon niet worden geladen, alleen deze video wordt toegevoegd',
   'youtube.enter_link_toast': 'Voer een YouTube-link in',
   'youtube.open_link': 'YouTube-link openen',
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
@@ -934,7 +939,7 @@ const nl: Record<I18nKey, string> = {
   'setup.advanced_audio_desc_html':
     'Neem de instellingen van de host over<br>met galm, EQ, virtuele effecten<br>en meer in het hele systeem.',
   'youtube.enter_link_desc_html':
-    "Alleen openbare video's of afspeellijsten kunnen worden afgespeeld.",
+    "Privévideo's en privéafspeellijsten kunnen niet worden afgespeeld.",
 
   // System audio sharing
   'system_audio.button': 'Systeemaudio',

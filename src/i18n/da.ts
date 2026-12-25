@@ -543,6 +543,11 @@ const da: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Indtast et YouTube-link eller et søgeord',
   'youtube.fetching_info': 'Indlæser videooplysninger…',
   'youtube.fetch_failed': 'Kunne ikke indlæse videooplysninger',
+  'youtube.link_refused':
+    'Dette link kan ikke tilføjes\nDet kan være privat, slettet eller ikke tilladt uden for YouTube',
+  'youtube.playlist_name_unknown': 'Afspilningslistens navn er ukendt, men den kan tilføjes',
+  'youtube.playlist_refused_video_added':
+    'Afspilningslisten kunne ikke indlæses, kun denne video tilføjes',
   'youtube.enter_link_toast': 'Indtast et YouTube-link',
   'youtube.open_link': 'Åbn YouTube-linket',
   'youtube.tap_to_play': 'TRYK FOR AT AFSPILLE',
@@ -926,8 +931,7 @@ const da: Record<I18nKey, string> = {
     'Angiv en rolle for hver enhed.<br>Afspil venstre og højre lyd separat,<br>og mærk den dybe bas fra subwooferen.',
   'setup.advanced_audio_desc_html':
     'Match værtens indstillinger<br>for efterklang, EQ, virtuelle effekter<br>og meget mere i hele systemet.',
-  'youtube.enter_link_desc_html':
-    'Kun offentligt tilgængelige videoer eller afspilningslister kan afspilles.',
+  'youtube.enter_link_desc_html': 'Private videoer og afspilningslister kan ikke afspilles.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemlyd',

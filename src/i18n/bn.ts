@@ -530,6 +530,10 @@ const bn: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube লিংক বা খোঁজার শব্দ লিখুন',
   'youtube.fetching_info': 'ভিডিওর তথ্য লোড হচ্ছে...',
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
+  'youtube.link_refused':
+    'এই লিংকটি যোগ করা যাবে না\nএটি ব্যক্তিগত, মুছে ফেলা বা YouTube-এর বাইরে অনুমোদিত নয় এমন হতে পারে',
+  'youtube.playlist_name_unknown': 'প্লেলিস্টের নাম জানা যায়নি, তবে যোগ করা যাবে',
+  'youtube.playlist_refused_video_added': 'প্লেলিস্ট লোড করা যায়নি, শুধু এই ভিডিওটি যোগ করা হচ্ছে',
   'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
   'youtube.open_link': 'YouTube লিংক খুলুন',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',
@@ -902,7 +906,7 @@ const bn: Record<I18nKey, string> = {
     'প্রতিটি ডিভাইসের ভূমিকা নির্ধারণ করুন।<br>বাম ও ডান অডিও আলাদাভাবে চালান<br>এবং উফার থেকে গভীর বেস অনুভব করুন।',
   'setup.advanced_audio_desc_html':
     'রিভার্ব, EQ, ভার্চুয়াল ইফেক্টসহ<br>আরও অনেক সেটিং পুরো সিস্টেমে<br>হোস্টের সেটিংসের সঙ্গে মিলিয়ে নিন।',
-  'youtube.enter_link_desc_html': 'শুধু সবার জন্য উন্মুক্ত ভিডিও বা প্লেলিস্ট চালানো যাবে।',
+  'youtube.enter_link_desc_html': 'ব্যক্তিগত ভিডিও ও প্লেলিস্ট চালানো যায় না।',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'সিস্টেম অডিও',

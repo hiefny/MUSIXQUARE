@@ -529,6 +529,10 @@ const hi: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube लिंक या खोजने के लिए शब्द दर्ज करें',
   'youtube.fetching_info': 'वीडियो की जानकारी लोड हो रही है...',
   'youtube.fetch_failed': 'वीडियो की जानकारी लोड नहीं हो सकी',
+  'youtube.link_refused':
+    'यह लिंक जोड़ा नहीं जा सकता\nयह निजी, हटाया गया या YouTube के बाहर वर्जित हो सकता है',
+  'youtube.playlist_name_unknown': 'प्लेलिस्ट का नाम उपलब्ध नहीं है, लेकिन इसे जोड़ा जा सकता है',
+  'youtube.playlist_refused_video_added': 'प्लेलिस्ट लोड नहीं हो सकी, सिर्फ़ यह वीडियो जोड़ा जा रहा है',
   'youtube.enter_link_toast': 'कृपया YouTube लिंक दर्ज करें',
   'youtube.open_link': 'YouTube लिंक खोलें',
   'youtube.tap_to_play': 'चलाने के लिए टैप करें',
@@ -897,7 +901,7 @@ const hi: Record<I18nKey, string> = {
     'हर डिवाइस की भूमिका सेट करें।<br>बाएँ और दाएँ ऑडियो को अलग-अलग चलाएँ<br>और वूफ़र से गहरे बास का अनुभव लें।',
   'setup.advanced_audio_desc_html':
     'रीवर्ब, EQ, वर्चुअल इफ़ेक्ट और<br>दूसरी सेटिंग्स को पूरे सिस्टम में<br>होस्ट की सेटिंग्स से मिलाएँ।',
-  'youtube.enter_link_desc_html': 'केवल सार्वजनिक वीडियो या प्लेलिस्ट चलाई जा सकती हैं।',
+  'youtube.enter_link_desc_html': 'निजी वीडियो और प्लेलिस्ट नहीं चलाई जा सकतीं।',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'सिस्टम ऑडियो',

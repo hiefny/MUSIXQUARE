@@ -3644,6 +3644,152 @@ describe('YouTube Player', () => {
       },
     );
 
+    it.each(['standard', 'pro', 'operator'] as const)(
+      'adds the one video of a link whose list cannot be read (%s)',
+      async (path) => {
+        const search = await import('../search.ts');
+        const { YouTubePlaylistRefusedError } = await import('../playlist-source.ts');
+        const { showToast } = await import('../../ui/toast.ts');
+        const sourceUrl = 'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_UNREADABLE';
+        vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_UNREADABLE');
+        vi.mocked(search.resolveYouTubePlaylistManifest).mockRejectedValue(
+          new YouTubePlaylistRefusedError('unreadable'),
+        );
+        const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+        const conn = {
+          peer: 'operator-one-video',
+          open: true,
+          send: vi.fn(),
+        } as unknown as DataConnection;
+        if (path === 'pro') {
+          registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
+          setState('room.context', {
+            kind: 'pro',
+            roomId: '000001',
+            role: 'member',
+            coordinatorId: null,
+            epoch: 1,
+            snapshotRevision: 1,
+            capabilities: ['media.add'],
+          });
+        } else if (path === 'operator') {
+          setState('network.appRole', 'host');
+          setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
+          setState('network.connectedPeers', [
+            {
+              id: conn.peer,
+              slot: 1,
+              label: 'Operator',
+              conn,
+              isOp: true,
+              preloadedQueueItemIds: new Set(),
+              status: 'connected',
+              isDataTarget: true,
+              joinOrder: 1,
+              connectionType: 'local',
+              lastHeartbeat: Date.now(),
+            },
+          ]);
+        }
+        const protocol = await import('../../network/protocol.ts');
+        const { initYouTube } = await import('../player.ts');
+        initYouTube();
+        if (path === 'operator') {
+          const handlers = vi.mocked(protocol.registerHandlers).mock.calls.at(-1)?.[0] as Record<
+            string,
+            ((data: Record<string, unknown>, conn: DataConnection) => void) | undefined
+          >;
+          handlers[MSG.REQUEST_PLAYLIST_ADD_YOUTUBE]!(
+            {
+              type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
+              requestId: '88888888-8888-4888-8888-888888888888',
+              baseRevision: 0,
+              sourceUrl,
+              title: 'Linked video',
+            },
+            conn,
+          );
+        } else bus.emit('youtube:load-from-chat', sourceUrl);
+
+        if (path === 'pro') {
+          await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledOnce());
+          expect(addYouTube.mock.calls[0]![0]).toMatchObject({
+            videoId: 'AAAAAAAAAAA',
+            playlistId: null,
+          });
+        } else {
+          await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(1));
+          expect(getState('playlist.items')[0]).toMatchObject({
+            videoId: 'AAAAAAAAAAA',
+            playlistId: null,
+          });
+        }
+        expect(showToast).not.toHaveBeenCalledWith('youtube.fetch_failed');
+        // The person who added it hears why it is one video; the host of an
+        // administrator's add did not ask for it.
+        if (path === 'operator')
+          expect(showToast).not.toHaveBeenCalledWith('youtube.playlist_refused_video_added');
+        else expect(showToast).toHaveBeenCalledWith('youtube.playlist_refused_video_added');
+      },
+    );
+
+    it('adds the video of a Watch later link without asking for the private list', async () => {
+      const search = await import('../search.ts');
+      vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('WL');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=WL');
+      expect(getState('playlist.items')).toEqual([
+        expect.objectContaining({ videoId: 'AAAAAAAAAAA', playlistId: null }),
+      ]);
+      expect(search.resolveYouTubePlaylistManifest).not.toHaveBeenCalled();
+    });
+
+    it('says why a list without a video cannot be added', async () => {
+      const search = await import('../search.ts');
+      const { YouTubePlaylistRefusedError } = await import('../playlist-source.ts');
+      vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_UNREADABLE');
+      vi.mocked(search.resolveYouTubePlaylistManifest).mockRejectedValueOnce(
+        new YouTubePlaylistRefusedError('unreadable'),
+      );
+      const { showToast } = await import('../../ui/toast.ts');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/playlist?list=PL_UNREADABLE');
+      await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith('youtube.link_refused'));
+      expect(getState('playlist.items')).toEqual([]);
+    });
+
+    it('sends the link found in shared text, not the text', async () => {
+      const send = vi.fn();
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', {
+        peer: 'host',
+        open: true,
+        send,
+      } as unknown as DataConnection);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['media.add']);
+      const input = document.createElement('div');
+      input.id = 'youtube-url-input';
+      input.textContent = 'Me at the zoo https://youtu.be/jNQXAC9IVRw';
+      document.body.appendChild(input);
+      const search = await import('../search.ts');
+      vi.mocked(search.getYouTubeInputIntent).mockReturnValueOnce({
+        kind: 'video-url',
+        raw: input.textContent,
+        videoId: 'jNQXAC9IVRw',
+        playlistId: null,
+        query: null,
+      });
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      bus.emit('youtube:load-from-input');
+      expect(send).toHaveBeenCalledWith(
+        expect.objectContaining({ sourceUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw' }),
+      );
+    });
+
     it('does not add a partial row on manifest failure and allows an explicit chat retry', async () => {
       const search = await import('../search.ts');
       vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_RETRY_ADD');

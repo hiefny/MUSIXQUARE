@@ -545,6 +545,11 @@ const hu: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Adj meg YouTube-hivatkozást vagy keresőkifejezést',
   'youtube.fetching_info': 'Videóadatok betöltése...',
   'youtube.fetch_failed': 'Nem sikerült betölteni a videó adatait',
+  'youtube.link_refused':
+    'Ez a hivatkozás nem adható hozzá\nLehet, hogy privát, törölték, vagy a YouTube-on kívül nem engedélyezett',
+  'youtube.playlist_name_unknown': 'A lejátszási lista neve nem elérhető, de hozzáadható',
+  'youtube.playlist_refused_video_added':
+    'Nem sikerült betölteni a lejátszási listát, csak ez a videó kerül be',
   'youtube.enter_link_toast': 'Adj meg egy YouTube-hivatkozást',
   'youtube.open_link': 'YouTube-hivatkozás megnyitása',
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
@@ -935,7 +940,7 @@ const hu: Record<I18nKey, string> = {
     'Állítsd be minden eszköz szerepét.<br>Játszd le külön a bal és jobb csatornát,<br>és érezd a mélynyomó erőteljes basszusát.',
   'setup.advanced_audio_desc_html':
     'A házigazda beállításai szerint<br>zengetés, hangszínszabályzó, virtuális effektusok<br>és még sok más érvényesül az egész rendszerben.',
-  'youtube.enter_link_desc_html': 'Csak nyilvános videók vagy lejátszási listák játszhatók le.',
+  'youtube.enter_link_desc_html': 'Privát videók és lejátszási listák nem játszhatók le.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Rendszerhang',

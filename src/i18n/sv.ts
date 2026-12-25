@@ -544,6 +544,11 @@ const sv: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Ange en YouTube-länk eller ett sökord',
   'youtube.fetching_info': 'Läser in videoinformation…',
   'youtube.fetch_failed': 'Det gick inte att läsa in videoinformation',
+  'youtube.link_refused':
+    'Länken kan inte läggas till\nDen kan vara privat, borttagen eller inte tillåten utanför YouTube',
+  'youtube.playlist_name_unknown': 'Spellistans namn är okänt, men den kan läggas till',
+  'youtube.playlist_refused_video_added':
+    'Spellistan kunde inte läsas in, bara den här videon läggs till',
   'youtube.enter_link_toast': 'Ange en YouTube-länk',
   'youtube.open_link': 'Öppna YouTube-länken',
   'youtube.tap_to_play': 'TRYCK FÖR ATT SPELA',
@@ -931,7 +936,7 @@ const sv: Record<I18nKey, string> = {
     'Ange en roll för varje enhet.<br>Spela vänster och höger ljud separat<br>och upplev djup bas från subwoofern.',
   'setup.advanced_audio_desc_html':
     'Matcha värdens inställningar<br>för efterklang, EQ, virtuella effekter<br>och annat i hela systemet.',
-  'youtube.enter_link_desc_html': 'Bara offentliga videor eller spellistor kan spelas.',
+  'youtube.enter_link_desc_html': 'Privata videor och spellistor kan inte spelas.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemljud',

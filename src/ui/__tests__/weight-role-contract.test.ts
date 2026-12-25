@@ -729,10 +729,12 @@ const YOUTUBE_STATUS_ROLES = {
   'youtube.search_no_results': 'label',
   'youtube.invalid_link': 'label',
   'youtube.search_failed': 'label',
-  'youtube.fetch_failed': 'label',
+  'youtube.load_fail': 'label',
+  'youtube.link_refused': 'label',
   'youtube.enter_link_prompt': 'body',
   'youtube.search_prompt': 'body',
   'youtube.search_selected': 'body',
+  'youtube.playlist_name_unknown': 'body',
 } as const satisfies Readonly<Record<string, WeightRole>>;
 
 // Named text whose role the generic checks cannot see: one element per

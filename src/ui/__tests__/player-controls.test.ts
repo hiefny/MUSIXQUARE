@@ -1776,6 +1776,134 @@ describe('PRO room media-source capabilities', () => {
     expect(load).toHaveBeenCalledOnce();
   });
 
+  describe('text brought into the YouTube field', () => {
+    let replaced: string[] = [];
+    /** jsdom has no editing commands: insertText replaces the whole field. */
+    function mountField(): { input: HTMLElement; search: ReturnType<typeof vi.fn> } {
+      document.body.innerHTML = `
+        <div id="youtube-url-input" contenteditable="true" tabindex="0"></div>
+        <button id="youtube-search-btn" disabled></button>
+        <button id="youtube-play-btn" disabled></button>
+      `;
+      const input = document.getElementById('youtube-url-input')!;
+      replaced = [];
+      document.execCommand = vi.fn((_command: string, _ui?: boolean, value?: string) => {
+        replaced.push(window.getSelection()!.toString());
+        input.textContent = value ?? '';
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+        return true;
+      });
+      const search = vi.fn();
+      bus.on('youtube:search-from-input', search);
+      initPlayerControls();
+      return { input, search };
+    }
+    function transfer(type: 'paste' | 'drop' | 'dragover', data: Record<string, string>): Event {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', {
+        value: {
+          getData: (format: string) => data[format] ?? '',
+          types: Object.keys(data),
+          dropEffect: 'none',
+        },
+      });
+      return event;
+    }
+    const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+
+    afterEach(() => {
+      delete (document as { execCommand?: unknown }).execCommand;
+    });
+
+    it.each([
+      ['Dynamite\r\nBTS\n', 'Dynamite BTS'],
+      [
+        'https://youtu.be/AAAAAAAAAAA\nListen to this one',
+        'https://youtu.be/AAAAAAAAAAA Listen to this one',
+      ],
+    ])('pastes lines apart (%j)', (pasted, expected) => {
+      const { input } = mountField();
+      input.dispatchEvent(transfer('paste', { 'text/plain': pasted }));
+      expect(input.textContent).toBe(expected);
+    });
+
+    it('takes the address of a dropped link, in place of what the field held', () => {
+      const { input } = mountField();
+      input.textContent = 'old words';
+      const link = 'https://www.youtube.com/watch?v=AAAAAAAAAAA';
+      const data = {
+        'text/uri-list': link,
+        'text/plain': 'A video title',
+        'text/html': '<a>A video title</a>',
+        Files: '',
+      };
+      const over = transfer('dragover', data);
+      input.dispatchEvent(over);
+      expect(over.defaultPrevented).toBe(true);
+      expect((over as DragEvent).dataTransfer!.dropEffect).toBe('copy');
+      const drop = transfer('drop', data);
+      input.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(true);
+      expect(input.textContent).toBe(link);
+      expect(replaced).toEqual(['old words']);
+    });
+
+    it('leaves a drag of its own text to the browser', () => {
+      const { input } = mountField();
+      input.textContent = 'city pop live';
+      input.dispatchEvent(new Event('dragstart', { bubbles: true }));
+      const drop = transfer('drop', { 'text/plain': 'city' });
+      input.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(false);
+      expect(input.textContent).toBe('city pop live');
+    });
+
+    it('takes Enter again after the clear button removed an open composition', () => {
+      const { input, search } = mountField();
+      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      input.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          inputType: 'insertCompositionText',
+          isComposing: true,
+        }),
+      );
+      input.textContent = 'city pop';
+      input.dispatchEvent(enter());
+      expect(search).not.toHaveBeenCalled();
+      // Chromium sends no compositionend for text removed with focus kept.
+      input.textContent = '';
+      input.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+      );
+      input.dispatchEvent(transfer('paste', { 'text/plain': 'city pop' }));
+      input.dispatchEvent(enter());
+      expect(search).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('looks the same link up again while the big button reads Retry', () => {
+    document.body.innerHTML = `
+      <div id="youtube-url-input" contenteditable="true">https://youtu.be/AAAAAAAAAAA</div>
+      <button id="youtube-search-btn" disabled></button>
+      <button id="youtube-play-btn" data-mode="retry"></button>
+    `;
+    const preview = vi.fn();
+    const load = vi.fn();
+    bus.on('youtube:preview', preview);
+    bus.on('youtube:load-from-input', load);
+    initPlayerControls();
+    document.getElementById('youtube-play-btn')!.click();
+    document
+      .getElementById('youtube-url-input')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(preview.mock.calls).toEqual([
+      ['https://youtu.be/AAAAAAAAAAA'],
+      ['https://youtu.be/AAAAAAAAAAA'],
+    ]);
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it('does not let Enter bypass a disabled YouTube preview submit gate', () => {
     document.body.innerHTML = `
       <div id="youtube-url-input" contenteditable="true"></div>

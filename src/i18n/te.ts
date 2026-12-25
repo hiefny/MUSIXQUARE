@@ -524,6 +524,10 @@ const te: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube లింక్ లేదా సెర్చ్ పదాన్ని నమోదు చేయండి',
   'youtube.fetching_info': 'వీడియో సమాచారం లోడ్ అవుతోంది...',
   'youtube.fetch_failed': 'వీడియో సమాచారం లోడ్ కాలేదు',
+  'youtube.link_refused':
+    'ఈ లింక్‌ను జోడించడం సాధ్యం కాదు\nఇది ప్రైవేట్, తొలగించబడినది లేదా YouTube వెలుపల అనుమతి లేనిది కావచ్చు',
+  'youtube.playlist_name_unknown': 'ప్లేలిస్ట్ పేరు అందుబాటులో లేదు, కానీ జోడించవచ్చు',
+  'youtube.playlist_refused_video_added': 'ప్లేలిస్ట్ లోడ్ కాలేదు, ఈ వీడియో మాత్రమే జోడించబడుతోంది',
   'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
   'youtube.open_link': 'YouTube లింక్‌ను తెరువు',
   'youtube.tap_to_play': 'ప్లే చేయడానికి ట్యాప్ చేయండి',
@@ -880,7 +884,7 @@ const te: Record<I18nKey, string> = {
     'ప్రతి పరికరానికి పాత్రను సెట్ చేయండి.<br>ఎడమ, కుడి ఆడియోను విడిగా ప్లే చేసి<br>వూఫర్ నుండి లోతైన బేస్‌ను అనుభవించండి.',
   'setup.advanced_audio_desc_html':
     'రీవర్బ్, EQ, వర్చువల్ ఎఫెక్ట్‌లు మరియు<br>ఇతర సెట్టింగ్‌లను మొత్తం సిస్టమ్‌లో<br>హోస్ట్ సెట్టింగ్‌లకు సరిపోయేలా చేయండి.',
-  'youtube.enter_link_desc_html': 'పబ్లిక్ వీడియోలు లేదా ప్లేలిస్ట్‌లను మాత్రమే ప్లే చేయవచ్చు.',
+  'youtube.enter_link_desc_html': 'ప్రైవేట్ వీడియోలు, ప్లేలిస్ట్‌లను ప్లే చేయలేరు.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'సిస్టమ్ ఆడియో',

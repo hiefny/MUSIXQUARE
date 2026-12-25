@@ -540,6 +540,10 @@ const fi: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Anna YouTube-linkki tai hakusana',
   'youtube.fetching_info': 'Ladataan videon tietoja…',
   'youtube.fetch_failed': 'Videon tietoja ei voitu ladata',
+  'youtube.link_refused':
+    'Tätä linkkiä ei voi lisätä\nSe voi olla yksityinen, poistettu tai estetty YouTuben ulkopuolella',
+  'youtube.playlist_name_unknown': 'Soittolistan nimeä ei saatu, mutta sen voi lisätä',
+  'youtube.playlist_refused_video_added': 'Soittolistaa ei voitu ladata, vain tämä video lisätään',
   'youtube.enter_link_toast': 'Anna YouTube-linkki',
   'youtube.open_link': 'Avaa YouTube-linkki',
   'youtube.tap_to_play': 'TOISTA NAPAUTTAMALLA',
@@ -928,7 +932,7 @@ const fi: Record<I18nKey, string> = {
     'Aseta jokaiselle laitteelle rooli.<br>Toista vasen ja oikea kanava erikseen<br>ja tunne bassokaiuttimen syvä basso.',
   'setup.advanced_audio_desc_html':
     'Yhtenäistä isännän asetukset<br>kaiun, taajuuskorjaimen, virtuaalitehosteiden<br>ja muiden asetusten osalta koko järjestelmässä.',
-  'youtube.enter_link_desc_html': 'Vain julkisia videoita tai soittolistoja voi toistaa.',
+  'youtube.enter_link_desc_html': 'Yksityisiä videoita ja soittolistoja ei voi toistaa.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Järjestelmän ääni',

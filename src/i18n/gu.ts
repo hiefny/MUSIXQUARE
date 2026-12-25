@@ -524,6 +524,10 @@ const gu: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube લિંક અથવા શોધ શબ્દ દાખલ કરો',
   'youtube.fetching_info': 'વિડિયોની માહિતી લોડ થઈ રહી છે...',
   'youtube.fetch_failed': 'વિડિયોની માહિતી લોડ થઈ શકી નથી',
+  'youtube.link_refused':
+    'આ લિંક ઉમેરી શકાતી નથી\nતે ખાનગી, કાઢી નાખેલી અથવા YouTubeની બહાર મંજૂરી વિનાની હોઈ શકે છે',
+  'youtube.playlist_name_unknown': 'પ્લેલિસ્ટનું નામ મળ્યું નથી, પણ તેને ઉમેરી શકાય છે',
+  'youtube.playlist_refused_video_added': 'પ્લેલિસ્ટ લોડ થઈ શક્યું નથી, ફક્ત આ વિડિયો ઉમેરાય છે',
   'youtube.enter_link_toast': 'કૃપા કરીને YouTube લિંક દાખલ કરો',
   'youtube.open_link': 'YouTube લિંક ખોલો',
   'youtube.tap_to_play': 'ચલાવવા ટૅપ કરો',
@@ -887,7 +891,7 @@ const gu: Record<I18nKey, string> = {
     'દરેક ડિવાઇસની ભૂમિકા નક્કી કરો.<br>ડાબી અને જમણી ઑડિયો ચૅનલ અલગ ચલાવો<br>અને વૂફરમાંથી ઊંડો બેસ અનુભવો.',
   'setup.advanced_audio_desc_html':
     'રિવર્બ, EQ, વર્ચ્યુઅલ ઇફેક્ટ<br>અને બીજા વિકલ્પોથી સમગ્ર સિસ્ટમની<br>સેટિંગ્સ હોસ્ટ સાથે મેળવો.',
-  'youtube.enter_link_desc_html': 'ફક્ત સાર્વજનિક વિડિયો અથવા પ્લેલિસ્ટ ચલાવી શકાય છે.',
+  'youtube.enter_link_desc_html': 'ખાનગી વિડિયો અને પ્લેલિસ્ટ ચલાવી શકાતા નથી.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'સિસ્ટમ ઑડિયો',

@@ -532,6 +532,10 @@ const fa: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'پیوند YouTube یا عبارت جست‌وجو را وارد کنید',
   'youtube.fetching_info': 'اطلاعات ویدیو در حال بارگیری است...',
   'youtube.fetch_failed': 'اطلاعات ویدیو بارگیری نشد',
+  'youtube.link_refused':
+    'این پیوند را نمی‌توان افزود\nشاید خصوصی یا حذف‌شده باشد یا خارج از YouTube مجاز نباشد',
+  'youtube.playlist_name_unknown': 'نام فهرست پخش در دسترس نیست، اما می‌توان آن را افزود',
+  'youtube.playlist_refused_video_added': 'فهرست پخش بارگیری نشد، فقط همین ویدیو افزوده می‌شود',
   'youtube.enter_link_toast': 'پیوند YouTube را وارد کنید',
   'youtube.open_link': 'باز کردن پیوند YouTube',
   'youtube.tap_to_play': 'برای پخش بزنید',
@@ -909,7 +913,7 @@ const fa: Record<I18nKey, string> = {
     'برای هر دستگاه یک نقش تعیین کنید.<br>صدای چپ و راست را جداگانه پخش کنید<br>و بیس عمیق ساب‌ووفر را حس کنید.',
   'setup.advanced_audio_desc_html':
     'تنظیمات میزبان را در کل سیستم<br>با ریورب، اکولایزر، جلوه‌های مجازی<br>و موارد دیگر هماهنگ کنید.',
-  'youtube.enter_link_desc_html': 'فقط ویدیوها یا فهرست‌های پخش عمومی قابل پخش‌اند.',
+  'youtube.enter_link_desc_html': 'ویدیوها و فهرست‌های پخش خصوصی قابل پخش نیستند.',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'صدای سیستم',

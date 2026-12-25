@@ -533,6 +533,10 @@ const ur: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube لنک یا تلاش درج کریں',
   'youtube.fetching_info': 'ویڈیو کی معلومات لوڈ ہو رہی ہیں...',
   'youtube.fetch_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں',
+  'youtube.link_refused':
+    'یہ لنک شامل نہیں کیا جا سکتا\nیہ نجی، حذف شدہ یا YouTube سے باہر ممنوع ہو سکتا ہے',
+  'youtube.playlist_name_unknown': 'پلے لسٹ کا نام دستیاب نہیں، لیکن اسے شامل کیا جا سکتا ہے',
+  'youtube.playlist_refused_video_added': 'پلے لسٹ لوڈ نہیں ہو سکی، صرف یہ ویڈیو شامل ہو رہی ہے',
   'youtube.enter_link_toast': 'YouTube لنک درج کریں',
   'youtube.open_link': 'YouTube لنک کھولیں',
   'youtube.tap_to_play': 'چلانے کے لیے دبائیں',
@@ -918,7 +922,7 @@ const ur: Record<I18nKey, string> = {
     'ہر آلے کا کردار مقرر کریں۔<br>بائیں اور دائیں آڈیو الگ الگ چلائیں<br>اور سب ووفر سے گہری بیس محسوس کریں۔',
   'setup.advanced_audio_desc_html':
     'پورے سسٹم پر میزبان کی ترتیبات ملائیں<br>جن میں ریورب، ایکولائزر، ورچوئل ایفیکٹس<br>اور بہت کچھ شامل ہے۔',
-  'youtube.enter_link_desc_html': 'صرف عوامی ویڈیوز یا پلے لسٹس چلائی جا سکتی ہیں۔',
+  'youtube.enter_link_desc_html': 'نجی ویڈیوز اور پلے لسٹس نہیں چلائی جا سکتیں۔',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'سسٹم آڈیو',

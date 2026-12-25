@@ -1773,13 +1773,18 @@ export function initPlayerControls(): void {
   $on('btn-yt-cancel', 'click', () => closeYouTubePopup());
   if (ytInput) {
     $on('youtube-search-btn', 'click', () => submitYouTubeSearch(ytInput));
-    // The big button searches while it reads Search (src/youtube/search.ts
-    // sets data-mode) and adds otherwise.
+    // The big button searches while it reads Search and looks the link up
+    // again while it reads Retry (src/youtube/search.ts sets data-mode). It
+    // adds otherwise.
     $on('youtube-play-btn', 'click', (event) => {
       const playButton = event.currentTarget as HTMLElement;
       if (playButton.dataset.mode === 'search') {
         youtubePrimaryRanSearch = true;
         submitYouTubeSearch(ytInput);
+        return;
+      }
+      if (playButton.dataset.mode === 'retry') {
+        bus.emit('youtube:preview', ytInput.textContent || '');
         return;
       }
       const repeat = youtubePrimaryRanSearch && (event as MouseEvent).detail >= 2;

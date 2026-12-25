@@ -547,6 +547,11 @@ const ro: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Introdu un link YouTube sau un termen de căutare',
   'youtube.fetching_info': 'Se încarcă informațiile videoclipului...',
   'youtube.fetch_failed': 'Nu s-au putut încărca informațiile video',
+  'youtube.link_refused':
+    'Acest link nu poate fi adăugat\nPoate fi privat, șters sau nepermis în afara YouTube',
+  'youtube.playlist_name_unknown': 'Numele listei de redare nu este disponibil, dar o poți adăuga',
+  'youtube.playlist_refused_video_added':
+    'Lista de redare nu a putut fi încărcată, se adaugă doar acest videoclip',
   'youtube.enter_link_toast': 'Introdu un link YouTube',
   'youtube.open_link': 'Deschide linkul YouTube',
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
@@ -943,7 +948,7 @@ const ro: Record<I18nKey, string> = {
     'Setează rolul fiecărui dispozitiv.<br>Redă separat sunetul din stânga și din dreapta<br>și simte basul profund al wooferului.',
   'setup.advanced_audio_desc_html':
     'Aplică setările gazdei în întregul sistem<br>cu reverberație, EQ, efecte virtuale<br>și multe altele.',
-  'youtube.enter_link_desc_html': 'Pot fi redate numai videoclipuri sau liste publice.',
+  'youtube.enter_link_desc_html': 'Videoclipurile și listele de redare private nu pot fi redate.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Sunetul sistemului',

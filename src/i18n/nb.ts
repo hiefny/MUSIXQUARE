@@ -542,6 +542,11 @@ const nb: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Skriv inn en YouTube-lenke eller et søkeord',
   'youtube.fetching_info': 'Laster inn videoinformasjon…',
   'youtube.fetch_failed': 'Kunne ikke laste inn videoinformasjon',
+  'youtube.link_refused':
+    'Denne lenken kan ikke legges til\nDen kan være privat, slettet eller ikke tillatt utenfor YouTube',
+  'youtube.playlist_name_unknown': 'Navnet på spillelisten er ukjent, men den kan legges til',
+  'youtube.playlist_refused_video_added':
+    'Kunne ikke laste inn spillelisten, bare denne videoen legges til',
   'youtube.enter_link_toast': 'Skriv inn en YouTube-lenke',
   'youtube.open_link': 'Åpne YouTube-lenken',
   'youtube.tap_to_play': 'TRYKK FOR Å SPILLE AV',
@@ -925,8 +930,7 @@ const nb: Record<I18nKey, string> = {
     'Angi en rolle for hver enhet.<br>Spill av venstre og høyre lyd separat,<br>og kjenn den dype bassen fra subwooferen.',
   'setup.advanced_audio_desc_html':
     'Samkjør med vertens innstillinger<br>for romklang, EQ, virtuelle effekter<br>og mye mer i hele systemet.',
-  'youtube.enter_link_desc_html':
-    'Bare offentlig tilgjengelige videoer eller spillelister kan spilles av.',
+  'youtube.enter_link_desc_html': 'Private videoer og spillelister kan ikke spilles av.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemlyd',

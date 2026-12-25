@@ -414,6 +414,9 @@ const zhHant: Record<I18nKey, string> = {
   'youtube.enter_source_toast': '請輸入 YouTube 連結或搜尋詞',
   'youtube.fetching_info': '正在載入影片資訊…',
   'youtube.fetch_failed': '無法載入影片資訊',
+  'youtube.link_refused': '無法加入此連結\n可能是私人、已刪除，或不允許在 YouTube 以外播放',
+  'youtube.playlist_name_unknown': '無法取得播放清單名稱，但可以加入',
+  'youtube.playlist_refused_video_added': '無法載入播放清單，只加入此影片',
   'youtube.enter_link_toast': '請輸入 YouTube 連結',
   'youtube.open_link': '開啟 YouTube 連結',
   'youtube.tap_to_play': '點按播放',
@@ -878,7 +881,7 @@ const zhHant: Record<I18nKey, string> = {
     '為每台裝置設定角色。<br>分別播放左右聲道，<br>並透過重低音喇叭感受渾厚低音。',
   'setup.advanced_audio_desc_html':
     '配合房主的設定，<br>將殘響、EQ、虛擬效果等<br>套用到整個系統。',
-  'youtube.enter_link_desc_html': '只能播放公開影片或播放清單。',
+  'youtube.enter_link_desc_html': '無法播放私人影片和私人播放清單。',
   'legal.title': '服務說明',
   'legal.content_html':
     '<strong>隱私權政策</strong><br><span data-legal-standard-storage>在同一網路內，大部分房間內容會由裝置間直接傳送。信令伺服器只會暫時處理房間運作、身分驗證和重新連線資料；部分遠端或大型房間資料會經由 Cloudflare 傳輸。遠端檔案會在 Cloudflare 的私有儲存空間中暫存最多 24 小時，只有房間參與者能在期限內下載。MUSIXQUARE 不會基於服務提供、營運及安全以外的目的存取、分析或保留資料。</span><span data-legal-pro-storage>PRO 房間運作所需的房間、成員、播放清單、播放及上傳狀態會儲存在 Cloudflare。播放清單的原始檔案會存放在 Cloudflare 的私有儲存空間，只有房間參與者能透過短效 URL 下載。房間管理員從播放清單移除檔案，或營運者刪除房間資料時，檔案就會被刪除。MUSIXQUARE 不會基於服務提供、營運及安全以外的目的存取、分析或保留資料。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>著作權注意事項</strong><br>透過 MUSIXQUARE 分享的內容，其權利歸各自的權利人所有。系統音訊分享和檔案分享僅供個人使用。使用者須對未經授權散布或公開傳輸受著作權保護的內容負責。YouTube 分享使用官方播放方式，觀看次數和權利處理皆依該服務的政策與權利人設定辦理。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>免責聲明</strong><br>MUSIXQUARE 免費提供。部分功能依賴 YouTube 或 Cloudflare 等外部服務，因此這些服務變更或中斷時，功能可能暫時受限。即時音訊同步和遠端分享品質可能會因網路、瀏覽器政策及裝置效能而有很大差異。未使用 Wi-Fi 時，可能會產生行動數據費用。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',

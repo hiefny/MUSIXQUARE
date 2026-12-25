@@ -347,6 +347,32 @@ describe('signing in on the event page', () => {
     expect(page.openWindow).toHaveBeenCalledOnce();
     expect(page.popup.location.replace).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['a finished sign-in', { accountAuth: 'success' }, () => session(), 'redeem'],
+    ['a sign-in that left no session', {}, () => session(signedOut), 'login'],
+  ])('starts no second sign-in while it checks %s', async (_, pulse, answer, view) => {
+    let finish: ((response: Response) => void) | undefined;
+    let signingIn = false;
+    const page = openEventPage(() =>
+      signingIn ? new Promise<Response>((done) => (finish = done)) : session(signedOut),
+    );
+    await vi.waitFor(() => expect(page.view()).toBe('login'));
+    const action = page.el<HTMLButtonElement>('account-action');
+    action.click();
+    signingIn = true;
+    page.pulse(pulse);
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+
+    action.click();
+    expect(page.openWindow).toHaveBeenCalledOnce();
+    expect(action.disabled).toBe(true);
+
+    finish?.(answer());
+    await vi.waitFor(() => expect(action.disabled).toBe(false));
+    expect(page.view()).toBe(view);
+    expect(page.text('account-action-label')).toBe('Google로 계속하기');
+  });
 });
 
 describe('focus of a new event step', () => {

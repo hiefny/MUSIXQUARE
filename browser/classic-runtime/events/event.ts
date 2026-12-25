@@ -610,6 +610,7 @@
       accountActionLabel.textContent = '로그인 창을 확인해 주세요';
       return;
     }
+    accountAction.disabled = false;
     accountActionLabel.textContent = needsProfile ? '닉네임 설정하기' : 'Google로 계속하기';
   }
 
@@ -674,6 +675,9 @@
           ? '로그인이 취소됐어요.'
           : '로그인하지 못했어요. 다시 시도해 주세요.';
     }
+    // The window is done: a press must not open another one before the session
+    // read below has answered and released the button.
+    if (authPopup) accountAction.disabled = true;
     authPopup = null;
     stopAuthPopupMonitor();
     refreshAfterAuthSignal().catch(reportUnexpectedAsyncFailure);

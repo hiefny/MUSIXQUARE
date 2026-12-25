@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { JSDOM } from 'jsdom';
+import { parse as parseCss, type AtRule, type Rule } from 'postcss';
+import ts from 'typescript';
 import { transformWithEsbuild } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -755,6 +757,97 @@ describe('boot splash', () => {
     const settledInk = "      .boot-splash[data-phase='settled'] .boot-splash-logo > .wg {";
     expect(declaration(SPLASH_CSS, settledInk, 'opacity')).toBe('1');
     expect(declaration(SPLASH_CSS, settledInk, 'animation')).toBe('none');
+  });
+
+  // The design system's preview is a classic script and a page of its own, so
+  // both carry copies of the splash.
+  it("draws the design system's preview with the splash's own drawing code", async () => {
+    const drawing = async (file: string) => {
+      const source = readFileSync(`browser/classic-runtime/${file}`, 'utf8');
+      const parts = new Map<string, string>();
+      const visit = (node: ts.Node): void => {
+        if (ts.isFunctionDeclaration(node) && node.name) {
+          parts.set(node.name.text, node.getText());
+        } else if (ts.isVariableStatement(node)) {
+          for (const { name } of node.declarationList.declarations) {
+            parts.set(name.getText(), node.getText());
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true));
+      const names = [
+        ...['SPLASH_MARK_DELAY', 'DRAW_BASE_DELAY', 'GHOST_START', 'GHOST_DURATION', 'END'],
+        ...['readStroke', 'cubic', 'ease', 'clip', 'outline'],
+      ];
+      for (const name of names) expect(parts.has(name), `${file} ${name}`).toBe(true);
+      const { code } = await transformWithEsbuild(
+        names.map((name) => parts.get(name)).join('\n'),
+        file,
+        { loader: 'ts', minifySyntax: true, minifyWhitespace: true },
+      );
+      const attributes = [
+        ...source.matchAll(
+          /\b(?:mask|ghost|reveal)\.setAttribute\(\s*'[^']+',\s*'[^']*'\s*,?\s*\)/gu,
+        ),
+      ].map(([call]) => call);
+      const ghost = /0\.15 \+ 0\.85 \* ease\([^;]*?, 1\)/u.exec(source)?.[0].replace(/\s+/gu, ' ');
+      expect(attributes).toHaveLength(18);
+      expect(ghost).toBeDefined();
+      return { code, attributes, ghost };
+    };
+    expect(await drawing('boot-splash-loop.ts')).toEqual(await drawing('wordmark-anim.ts'));
+  });
+
+  it("styles the design system's preview as the splash", () => {
+    const rules = (css: string) => {
+      const found = new Map<string, string>();
+      parseCss(css).walkRules((rule: Rule) => {
+        const parent = rule.parent?.type === 'atrule' ? (rule.parent as AtRule) : null;
+        const name = `${parent ? `@${parent.name} ${parent.params} ` : ''}${rule.selector}`;
+        if (!name.includes('boot-splash-')) return;
+        const plain = (text: string) =>
+          text
+            .replace(/\s+/gu, ' ')
+            .replace(/"/gu, "'")
+            .replace(/\( /gu, '(')
+            .replace(/ \)/gu, ')');
+        const body = rule.nodes.filter((node) => node.type === 'decl').map(String);
+        found.set(plain(name), body.map(plain).join('; '));
+      });
+      return found;
+    };
+    const splash = rules(SPLASH_CSS);
+    const page = readFileSync('public/designsystem/loading.html', 'utf8');
+    const preview = rules(page.match(/<style[^>]*>([\s\S]*?)<\/style>/u)?.[1] ?? '');
+    // The preview's own: its loop, and a script that always runs, so the
+    // wordmark needs no timed fallback and still motion no page state.
+    const ink = '.boot-splash-logo:not([data-wordmark-ready]) > .wg';
+    const own = [...preview.keys()].filter((name) => !splash.has(name));
+    for (const name of own) expect(name).toMatch(/boot-splash-(?:stage|loop-out)|reduced-motion/u);
+    const shared = [...preview.keys()].filter((name) => splash.has(name) && name !== ink);
+    for (const name of shared) expect(preview.get(name), name).toBe(splash.get(name));
+    // Every rule the splash uses without a page state is in the preview too.
+    const stateless = [...splash.keys()].filter(
+      (name) =>
+        /^(?:@supports .*\) )?\.boot-splash/u.test(name) ||
+        /^@keyframes boot-splash-(?:mark|spin|arc|tail|head)/u.test(name),
+    );
+    expect(stateless.length).toBeGreaterThan(20);
+    expect([...preview.keys()]).toEqual(expect.arrayContaining(stateless));
+    // The small one on the design system page names its copies after itself.
+    const demo = rules(
+      readFileSync('public/editorial-design.css', 'utf8')
+        .replace(/\.boot-splash-demo (?=\.boot-splash-(?:mark|logo))/gu, '')
+        .replace(/\bboot-splash-demo\b/gu, 'boot-splash'),
+    );
+    const motions = stateless.filter((name) =>
+      /-(?:mark|logo|mark-in|mark-rise|spinner-in) |-(?:mark|logo)$|\[data-phase=/u.test(name),
+    );
+    expect(motions.length).toBeGreaterThanOrEqual(10);
+    for (const name of motions.filter((shared) => shared !== ink)) {
+      expect(demo.get(name), name).toBe(splash.get(name));
+    }
   });
 
   it('keeps the timings the runtime copies equal to the splash sheet', () => {

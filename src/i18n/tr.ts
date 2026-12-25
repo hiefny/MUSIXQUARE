@@ -805,7 +805,7 @@ const tr: Record<I18nKey, string> = {
     'Bu oda başka bir hesaba bağlı. Değiştirmen gerekiyorsa yöneticiden sahipliği aktarmasını iste.',
   'pro.claim_account_capacity_title': 'Bu hesaba başka bir oda bağlanamıyor',
   'pro.claim_account_capacity_message':
-    'Bu hesap, bağlı PRO oda sınırına ulaştı. Hesaptan bağlı bir odayı kaldırıp yeni bir davet bağlantısı iste.',
+    'Bu hesap, bağlı oda sınırına ulaştı. Hesaptan bağlı bir odayı kaldırıp yeni bir PRO bağlantısı iste.',
   'pro.claim_failed_title': 'İstek tamamlanamadı',
   'pro.claim_failed_message':
     'Güvenlik için istek otomatik olarak tekrarlanmadı. Oda yöneticisinden yeni bir bağlantı iste.',

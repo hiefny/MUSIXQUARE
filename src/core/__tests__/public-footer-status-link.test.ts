@@ -58,6 +58,30 @@ describe('the Status link in public footers', () => {
     });
   });
 
+  it.each([...FOOTERS.map(([file]) => file), '.workshop/status/status.html'])(
+    '%s leads to the sitemap and the blog',
+    async (file) => {
+      await withDocument(file, (document) => {
+        expect(document.querySelector('a[href="/sitemap"]')).not.toBeNull();
+        if (file !== 'public/blog/index.html') {
+          expect(document.querySelector('a[href="/blog"]')).not.toBeNull();
+        }
+      });
+    },
+  );
+
+  it('writes the owner line alike on About and the editorial pages', async () => {
+    for (const [file, group] of FOOTERS) {
+      if (group === DOCUMENT_FOOTER) continue;
+      await withDocument(file, (document) => {
+        const mail = document.querySelector('footer a[href^="mailto:"]');
+        expect(mail?.parentElement?.textContent?.replace(/\s+/gu, ' ').trim(), file).toBe(
+          '© 2026 MUSIXQUARE · contact@musixquare.com',
+        );
+      });
+    }
+  });
+
   it('does not link the status page to itself', async () => {
     await withDocument('.workshop/status/status.html', (document) => {
       const footer = document.querySelector(DOCUMENT_FOOTER);

@@ -7,6 +7,19 @@
 
 ## Context
 
+### 2026-12-26: the start screen's fonts on a later visit
+
+On a page the service worker controls, the first script
+(`browser/classic-runtime/bootstrap.ts`, block 6) links the font sheets the
+last visit's start screen was drawn with and loads the faces its text used,
+before the application module arrives. It reads a list the font owner left in
+localStorage (`src/i18n/first-screen-fonts.ts`), so a first visit still
+requests no font before window load, and the initial HTML names no font sheet.
+The service worker answers these requests from its cache when it has them. The
+measured initial graph and every limit stay as they are. Both owners are
+recorded as RO-59 in the
+[resource ownership registry](resource-ownership-registry.md).
+
 ### 2026-10-31: the app font switch and eager font bytes
 
 The app now draws with self-hosted Inter and Noto. Its 16 font sheets load

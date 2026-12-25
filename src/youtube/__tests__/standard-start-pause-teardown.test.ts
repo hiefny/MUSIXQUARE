@@ -39,6 +39,7 @@ import {
   isStandardHostManualOffsetTransactionPending,
   prepareStandardHostManualOffsetRuntimeForTests,
 } from '../standard-host-manual-offset-gate.ts';
+import { instrumentYouTubeStableControls } from '../native-control-origin.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
 import { getYouTubeZeroStartPendingCanonicalPosition } from '../zero-start.ts';
@@ -340,6 +341,19 @@ describe('Standard host pausing while an earlier press still settles', () => {
     };
   }
 
+  /** The same below the App's own record of its commands, as in a real player. */
+  function makeRealPlaySlow(current: StandardRig, ms: number): void {
+    const fake = current.iframe();
+    fake.playVideo = () => {
+      if (fake.__state === 1) return;
+      fake.__setState(3);
+      setTimeout(() => {
+        if (fake.__state === 3) fake.__setState(1);
+      }, ms);
+    };
+    expect(instrumentYouTubeStableControls(fake)).toBe(true);
+  }
+
   /** The iframe's own PAUSED, BUFFERING, PLAYING of a seek; a pauseVideo() ends it paused. */
   async function reportSeek(current: StandardRig, position?: number): Promise<void> {
     const fake = current.iframe();
@@ -490,6 +504,31 @@ describe('Standard host pausing while an earlier press still settles', () => {
 
     current.iframe().__setState(2);
     await wait(current, 100);
+    expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it('pauses the room on a Pause inside the video after Play, Pause and Play in quick order', async () => {
+    const { current } = await playingHost();
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 6_000);
+    makeRealPlaySlow(current, 500);
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, 300);
+    // The room never read as playing, so this pause changes nothing it shows.
+    expect(current.iframe().__state).toBe(3);
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 300);
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, 1_700);
+    expect(current.iframe().__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+
+    const frameIndex = current.sent.length;
+    current.iframe().__setState(2);
+    await wait(current, 6_000);
+    expect(roomStates(current, frameIndex)[0]).toBe(`${MSG.YOUTUBE_STATE} 2`);
+    expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 1'))).toEqual([]);
+    expect(current.iframe().__state).toBe(2);
     expect(getState('playback.activity')).toBe('paused');
   });
 

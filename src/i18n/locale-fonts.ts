@@ -1,8 +1,10 @@
 /**
- * The app's font owner: the only code that loads the app's font sheets
- * (src/i18n/app-font-contract.ts) and asks the browser for their faces. The
- * pages outside the app link the same faces as /web-fonts/first.css, rest.css
- * and stacks.css (scripts/public-font-sheets.mts).
+ * The app's font owner: the code that loads the app's font sheets
+ * (src/i18n/app-font-contract.ts) and asks the browser for their faces. On a
+ * later visit the page's first script asks for the last start screen's faces
+ * before this module arrives (browser/classic-runtime/bootstrap.ts, block 6;
+ * RO-59). The pages outside the app link the same faces as
+ * /web-fonts/first.css, rest.css and stacks.css (scripts/public-font-sheets.mts).
  *
  * Importing a sheet only declares its @font-face rules; the browser fetches a
  * WOFF2 shard when text needs one of its glyphs. Every family is declared in

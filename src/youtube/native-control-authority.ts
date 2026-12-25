@@ -391,6 +391,11 @@ export function observeYouTubeNativeControlState(
   player: YouTubePlayerInstance,
   state: number,
 ): void {
+  // The app's own pause of a video that never got to play changes no activity,
+  // so nothing else would use its record up, and the next real pause would.
+  if (state === 2 && getState('playback.activity') === 'paused') {
+    classifyYouTubeStableStateOrigin(player, 'paused');
+  }
   seekFeedback = null;
   const programmatic = observeYouTubeProgrammaticSeekState(player, state);
   const nativePending = nativeSeek?.player === player && performance.now() <= nativeSeek.expiresAt;

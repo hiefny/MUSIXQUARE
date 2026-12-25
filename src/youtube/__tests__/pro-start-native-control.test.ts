@@ -349,7 +349,8 @@ describe("a PRO start's own pause stays off the room", () => {
       room.prepare(starts === 2 ? 4 : 0, starts === 2 ? 'scheduled-control' : 'zero-start');
       await vi.advanceTimersByTimeAsync(1_000);
       room.commit();
-      await vi.waitFor(() => expect(room.fake.__state).toBe(1));
+      // Fake time moves with real time here, and this start needs most of a second.
+      await vi.waitFor(() => expect(room.fake.__state).toBe(1), { timeout: 10_000 });
       await vi.advanceTimersByTimeAsync(delay + bufferingMs + 100);
 
       room.fake.__setState(2);

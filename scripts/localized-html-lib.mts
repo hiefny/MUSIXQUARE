@@ -211,9 +211,10 @@ export function splitLandingDictionaries(landingI18nJavaScript: string): {
   const dictionaries = new Map<LanguageCode, string>();
   const removed: { start: number; end: number }[] = [];
   const take = (code: string, value: ts.Expression, node: ts.Node): void => {
+    // Written after the ES2018 compile step, so no newer syntax such as ??= here.
     dictionaries.set(
       code as LanguageCode,
-      `(window.__landingDictionaries ??= {})[${JSON.stringify(code)}] = ${value.getText(source)};\n`,
+      `(window.__landingDictionaries = window.__landingDictionaries || {})[${JSON.stringify(code)}] = ${value.getText(source)};\n`,
     );
     removed.push({ start: node.getStart(source), end: node.end });
   };

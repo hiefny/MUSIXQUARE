@@ -4184,16 +4184,25 @@
     revealFirstSection();
   }
 
+  /** A localized address (/ja/about) is served with its own language already in it. */
+  function pageIsWrittenIn(lang: LocaleCode): boolean {
+    const pathLanguage = /^\/([^/]+)\/about(?:\.html)?\/*$/iu.exec(location.pathname)?.[1];
+    return normalizeLocale(pathLanguage) === lang;
+  }
+
   function loadDictionary(lang: LocaleCode): void {
+    const written = pageIsWrittenIn(lang);
     const script = document.createElement('script');
     script.src = '/landing-i18n/' + lang + '.js';
     // The page module reveals nothing while this is set, so no English shows.
-    document.documentElement.setAttribute('data-landing-copy-pending', '');
+    if (!written) document.documentElement.setAttribute('data-landing-copy-pending', '');
     const settle = (): void => {
       document.documentElement.removeAttribute('data-landing-copy-pending');
       takeLoadedDictionaries();
-      // The page module rewrites its own copy on the same event. English is
-      // already in the document when the language file cannot be loaded.
+      // Without the file a localized page keeps the copy it was served with.
+      if (written && !i18n[lang]) return;
+      // The page module rewrites its own copy on the same event. The shared
+      // page holds English, which stays when the language file cannot be loaded.
       landingWindow.dispatchEvent(
         new CustomEvent('mxqr:static-language-change', {
           detail: { lang: i18n[lang] ? lang : 'en' },

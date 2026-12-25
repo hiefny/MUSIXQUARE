@@ -2073,6 +2073,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     pointer-events: none;
     height: 0;
     overflow: visible;
+    /* Focus lands here only when the controls below it close under the person;
+       the box has no height, so a ring would strike through the words. */
+    outline: none;
   }
 
   .playback-mode-note:lang(ko),

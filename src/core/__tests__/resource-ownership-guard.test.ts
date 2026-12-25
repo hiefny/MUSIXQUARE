@@ -321,7 +321,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
           replaceIn(
             sources,
             'src/player/video.ts',
-            "wrapper.toggleAttribute('inert', parked);",
+            "element.toggleAttribute('inert', inert);",
             'void parked;',
           );
         }),

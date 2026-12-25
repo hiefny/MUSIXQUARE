@@ -178,7 +178,7 @@ html {
   margin: 0;
   color: var(--accent);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.025em;
 }
 .page-group h2 {
@@ -209,7 +209,7 @@ html {
 }
 .page-link strong {
   font-size: 16px;
-  font-weight: 550;
+  font-weight: 600;
 }
 .path {
   overflow-wrap: anywhere;
@@ -282,7 +282,7 @@ html {
 }
 .native-name {
   font-size: 16px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

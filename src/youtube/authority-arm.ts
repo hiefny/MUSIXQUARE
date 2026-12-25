@@ -13,7 +13,6 @@ import {
 import {
   PRO_YOUTUBE_BARRIERED_PREPARE_TIMEOUT_MS,
   YOUTUBE_ARM_RELEASE_ACK_TIMEOUT_MS,
-  YOUTUBE_FRESH_START_MAX_SEC,
   YOUTUBE_LIVE_HEAD_TOLERANCE_SEC,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS,
 } from './constants.ts';
@@ -627,7 +626,7 @@ export class YouTubeAuthorityArmController {
     if (!run.live || !run.roomStart) return null;
     const position = run.player.getCurrentTime();
     const start =
-      run.roomStart === 'fresh' && run.targetSeconds <= YOUTUBE_FRESH_START_MAX_SEC
+      run.roomStart.kind === 'fresh'
         ? (resolveYouTubeLiveStart(run.player, position) ?? position)
         : position;
     return Math.abs(start - run.targetSeconds) > YOUTUBE_LIVE_HEAD_TOLERANCE_SEC ? start : null;

@@ -2058,7 +2058,7 @@ interface YouTubeAuthorityPreparationRequest {
    * its handshake, so the caller can load the occurrence again.
    */
   keptLoadDeadlineAtMs?: number | undefined;
-  /** The server PREPARE's start, which a live may have to move (authority-arm.ts). */
+  /** The room's start, which a live may have to move (authority-arm.ts). */
   roomStart?: ProPlaybackRoomStart | undefined;
 }
 
@@ -2265,11 +2265,12 @@ export async function prepareYouTubeAuthorityOccurrence(
           if (generation !== proAuthorityPreparationGeneration) {
             return { ready: false, reason: 'superseded' };
           }
-          if (armed.status === 'failed' && armed.reason === 'live-start') {
+          if (armed.status === 'failed' && armed.reason === 'live-start' && request.roomStart) {
             // Every device's live head differs by some seconds, so the room
             // takes one device's: select the live again at that position. The
             // new PREPARE supersedes this one. Reporting this one failed first
-            // would let the server commit the old position.
+            // would let the server commit the old position. It replaces only the
+            // start it answers, never a newer command of a person.
             log.info('[PRO YouTube] Moving the room to the current point of a live');
             routeProPlaybackCommand({
               kind: 'select',
@@ -2277,6 +2278,7 @@ export async function prepareYouTubeAuthorityOccurrence(
               positionSeconds: armed.startSeconds,
               youtubeSubIndex: request.subIndex,
               youtubeVideoId: request.videoId,
+              basePlaybackRevision: request.roomStart.basePlaybackRevision,
             });
             while (
               generation === proAuthorityPreparationGeneration &&

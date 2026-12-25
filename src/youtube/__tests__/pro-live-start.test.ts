@@ -3,8 +3,9 @@
  *
  * Where a PRO room starts a live broadcast, at the real YouTube endpoint and
  * the real playback controller, on a scripted iframe that behaves like a live
- * (live-iframe.ts). The rows play the server: a routed `select` answers with
- * the next PREPARE, and a READY with its COMMIT.
+ * (live-iframe.ts). The rows play the server: a `select` answers with the next
+ * PREPARE, a `pause` with a direct COMMIT, both only on the current revision,
+ * and any readiness report with the COMMIT of the pending PREPARE.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
@@ -13,9 +14,15 @@ import { clearAllManagedTimers } from '../../core/timers.ts';
 import { initPlayback } from '../../player/playback.ts';
 import { initPlaylist } from '../../player/playlist.ts';
 import {
+  ProRoomApiError,
+  type ProRoomPlaybackCommand,
+  type ProRoomPlaybackPrepareEvent,
+} from '../../pro-room/api.ts';
+import {
   registerProPlaybackCommandHandler,
   registerProPlaybackMediaEndpoint,
   resetProPlaybackAuthorityHooks,
+  routeProPlaybackCommand,
   type ProPlaybackUserIntent,
 } from '../../pro-room/playback-authority-hooks.ts';
 import type { QueueItemId } from '../../types/index.ts';
@@ -74,6 +81,7 @@ vi.mock('../../pro-room/network-bridge.ts', async (importOriginal) => {
 });
 
 const HOUR = 3_600;
+const SERVER_ANSWER_MS = 300;
 const PRO = createProEndpointFixture({
   roomCode: '000001',
   roomEpoch: 700,
@@ -159,32 +167,54 @@ async function setUpProRoom(capabilities: 'playback.control'[]): Promise<ProLive
   const participant = PRO.createParticipant();
   const commands: ProPlaybackUserIntent[] = [];
   const committed: number[] = [];
-  let revision = 1;
+  let playback = PRO.checkpoint(1, 0, Date.now(), 'paused');
+  participant.setCanonicalSnapshot(PRO.snapshot(playback));
   let transition = 0;
-  let pending: { id: string; positionSeconds: number; timingMode: ProTimingMode } | null = null;
-  const prepare = (positionSeconds: number, timingMode: ProTimingMode): void => {
+  let pending: ProRoomPlaybackPrepareEvent | null = null;
+  const prepare = (
+    positionSeconds: number,
+    timingMode: ProTimingMode,
+  ): ProRoomPlaybackPrepareEvent => {
     transition += 1;
-    pending = {
-      id: `transition_${String(transition).padStart(22, 'l')}`,
-      positionSeconds,
-      timingMode,
-    };
-    participant.controller.acceptPrepare(
-      PRO.prepareEvent(revision, positionSeconds, timingMode, pending.id),
-    );
+    const id = `transition_${String(transition).padStart(22, 'l')}`;
+    pending = PRO.prepareEvent(playback.revision, positionSeconds, timingMode, id);
+    return pending;
   };
   registerProPlaybackCommandHandler((intent) => {
     commands.push(intent);
-    if (intent.kind === 'select')
-      setTimeout(() => prepare(intent.positionSeconds, 'zero-start'), 50);
+    return participant.controller.enqueueIntent(intent);
   });
+  participant.executeCommand.mockImplementation(
+    async ({ command }: { command: ProRoomPlaybackCommand }) => {
+      await new Promise((resolve) => setTimeout(resolve, SERVER_ANSWER_MS));
+      if (command.baseRevision !== playback.revision)
+        throw new ProRoomApiError('PLAYBACK_REVISION_CONFLICT');
+      if (command.type === 'select') prepare(command.positionSeconds ?? 0, 'zero-start');
+      else if (command.type === 'pause') {
+        pending = null;
+        playback = PRO.checkpoint(playback.revision + 1, 0, Date.now(), 'paused');
+      } else throw new Error(`Unexpected command ${command.type}`);
+      return {
+        status: pending ? 'preparing' : 'committed',
+        transition: pending,
+        playback,
+        serverTimeMs: Date.now(),
+      };
+    },
+  );
   participant.reportReady.mockImplementation(async (report: { transitionId: string }) => {
     const ready = pending;
-    if (!ready || report.transitionId !== ready.id) return 'waiting';
+    if (!ready || report.transitionId !== ready.transitionId) return 'waiting';
     pending = null;
-    revision += 1;
-    committed.push(ready.positionSeconds);
-    const commit = PRO.commitEvent(revision, ready.positionSeconds, ready.timingMode, ready.id);
+    const { positionSeconds } = ready.target;
+    committed.push(positionSeconds);
+    const commit = PRO.commitEvent(
+      ready.target.revision,
+      positionSeconds,
+      ready.timingMode ?? 'scheduled-control',
+      ready.transitionId,
+    );
+    playback = commit.playback;
     setTimeout(() => participant.controller.acceptCommit(commit), 0);
     return 'waiting';
   });
@@ -193,9 +223,21 @@ async function setUpProRoom(capabilities: 'playback.control'[]): Promise<ProLive
     commands,
     committed,
     play: async (positionSeconds, timingMode, ms) => {
-      prepare(positionSeconds, timingMode);
+      participant.controller.acceptPrepare(prepare(positionSeconds, timingMode));
       await vi.advanceTimersByTimeAsync(ms);
     },
+  };
+}
+
+/** The iframe only buffers for this long from now, as a phone's first load does. */
+function delayFirstPlaying(fake: FakeYtPlayer, ms: number): void {
+  const { playVideo } = fake;
+  const playingFrom = Date.now() + ms;
+  fake.playVideo = () => {
+    const waitMs = playingFrom - Date.now();
+    if (waitMs <= 0) return playVideo();
+    fake.__setState(3);
+    setTimeout(() => fake.__state === 3 && playVideo(), waitMs);
   };
 }
 
@@ -226,6 +268,90 @@ describe('a PRO room starts a live at one shared position', () => {
     expect(room.fake.__state).toBe(1);
     expect(room.fake.__muted).toBe(false);
     expectNow(room.fake.getCurrentTime(), live.head());
+  });
+
+  it.each([
+    ['one that no longer rewinds to 0:00', 30 * HOUR, 4 * HOUR],
+    ['one that still rewinds to 0:00', 40 * 60, 12 * HOUR],
+  ])('moves a start this device was too late for, for %s', async (_case, ageSec, rewindSec) => {
+    const room = await setUpProRoom(['playback.control']);
+    const live = makeIframeLive(room.fake, { ageSec, rewindSec });
+    delayFirstPlaying(room.fake, 2_500);
+
+    await room.play(0, 'zero-start', 12_000);
+
+    expect(room.commands.map((command) => command.kind)).toEqual(['select']);
+    // The barrier passed first, so the room committed the old 0:00 and then moved.
+    expect(room.committed).toEqual([0, room.commands[0]!.positionSeconds]);
+    expect(room.fake.__state).toBe(1);
+    expect(room.fake.__muted).toBe(false);
+    expectNow(room.fake.getCurrentTime(), live.head());
+  });
+
+  it('keeps a seek to the beginning that this device was too late for', async () => {
+    const room = await setUpProRoom(['playback.control']);
+    makeIframeLive(room.fake, { ageSec: 40 * 60, rewindSec: 12 * HOUR });
+    delayFirstPlaying(room.fake, 2_500);
+
+    await room.play(0, 'scheduled-control', 8_000);
+
+    expect(room.commands).toEqual([]);
+    expect(room.committed).toEqual([0]);
+    expect(room.fake.__state).toBe(1);
+    expect(room.fake.getCurrentTime()).toBeLessThan(15);
+  });
+
+  it('moves a fresh start on a device with a manual sync offset', async () => {
+    const room = await setUpProRoom(['playback.control']);
+    const live = makeIframeLive(room.fake, { ageSec: 40 * 60, rewindSec: 12 * HOUR });
+    setState('sync.youtubeLocalOffset', 0.5);
+
+    await room.play(0, 'zero-start', 8_000);
+
+    expect(room.commands).toHaveLength(1);
+    expectNow(room.fake.getCurrentTime(), live.head());
+  });
+
+  it.each(['before', 'during'])('keeps a Pause pressed %s the move', async (when) => {
+    const room = await setUpProRoom(['playback.control']);
+    makeIframeLive(room.fake, { ageSec: 40 * 60, rewindSec: 12 * HOUR });
+    delayFirstPlaying(room.fake, 200);
+    const pressPause = () =>
+      routeProPlaybackCommand({
+        kind: 'pause',
+        queueItemId: PRO.identity.queueItemId,
+        positionSeconds: 0,
+      });
+
+    await room.play(0, 'zero-start', 180);
+    if (when === 'before') pressPause();
+    await vi.waitFor(() => expect(room.commands.map(({ kind }) => kind)).toContain('select'));
+    if (when === 'during') pressPause();
+    await vi.advanceTimersByTimeAsync(8_000);
+
+    expect(room.commands).toHaveLength(2);
+    expect(room.committed).toEqual([]);
+    expect(room.fake.__state).toBe(2);
+  });
+
+  it('keeps what a person selects just before the move', async () => {
+    const room = await setUpProRoom(['playback.control']);
+    makeIframeLive(room.fake, { ageSec: 40 * 60, rewindSec: 12 * HOUR });
+    delayFirstPlaying(room.fake, 200);
+
+    await room.play(0, 'zero-start', 180);
+    routeProPlaybackCommand({
+      kind: 'select',
+      queueItemId: PRO.identity.queueItemId,
+      positionSeconds: 600,
+      youtubeSubIndex: 0,
+      youtubeVideoId: PRO.identity.videoId,
+    });
+    await vi.advanceTimersByTimeAsync(8_000);
+
+    expect(room.commands).toHaveLength(2);
+    expect(room.committed).toEqual([600]);
+    expect(room.fake.__state).toBe(1);
   });
 
   it('keeps a seek to the beginning of a live that still holds it', async () => {

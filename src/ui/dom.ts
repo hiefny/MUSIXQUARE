@@ -1233,7 +1233,8 @@ export function hasOpenWindow(): boolean {
 
 /**
  * Re-derive the stack after a lock outside it, such as an abandoned session
- * reset, releases the page. A window that opened under that lock could not
+ * reset, releases the page, or after the demo's curtain has covered the change
+ * to its window. A window that opened under that lock could not
  * take focus then, or only parked it on its own container, so move focus
  * into it unless a control inside already holds it.
  */

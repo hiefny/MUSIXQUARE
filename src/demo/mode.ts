@@ -48,7 +48,14 @@ import { registerHandlers } from '../network/protocol.ts';
 import { hideSetupOverlay } from '../ui/setup-shared.ts';
 import { showDialog } from '../ui/dialog.ts';
 import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
-import { beginBackSurfaceTransition, onWindowBack, updateOverlayOpenClass } from '../ui/dom.ts';
+import {
+  beginBackSurfaceTransition,
+  onWindowBack,
+  syncOverlayState,
+  syncOverlayStateAfterExternalLock,
+  updateOverlayOpenClass,
+} from '../ui/dom.ts';
+import { isAvailableFocusTarget, isFocusLost } from '../ui/focus-target.ts';
 import { syncExclusivePressedState } from '../core/aria-state.ts';
 import { syncAppThemeChrome, syncDemoThemeChrome } from '../ui/theme-chrome.ts';
 import type { FileMeta, QueueItemId, ResidentFile, TrackMeta } from '../types/index.ts';
@@ -162,6 +169,8 @@ function observeDemoOperation(operation: Promise<unknown>, source: string): void
 }
 
 let _snapshot: DemoSnapshot | null = null;
+/** What had keyboard focus when the demo opened. */
+let _demoOpener: HTMLElement | null = null;
 let _visualizerPlaceholder: Comment | null = null;
 let _promptInFlight = false;
 let _suppressFirstRunPrompt = false;
@@ -948,7 +957,25 @@ function applyDemoDomActive(overlay: HTMLElement | null): void {
   scheduleDemoLayoutRefresh();
 }
 
+/**
+ * Gives focus back to what opened the demo. The app returns to the Play tab, so
+ * where only one tab shows, the button in Help is off the screen: the open tab
+ * itself takes it. Focus that a dialog took meanwhile stays there.
+ */
+function restoreFocusAfterDemo(): void {
+  const opener = _demoOpener;
+  _demoOpener = null;
+  syncOverlayState();
+  if (!isFocusLost()) return;
+  const target =
+    isAvailableFocusTarget(opener) && opener.getClientRects().length > 0
+      ? opener
+      : document.querySelector<HTMLElement>('.tab-content.active');
+  target?.focus({ preventScroll: true });
+}
+
 function applyDemoDomInactive(overlay: HTMLElement | null): void {
+  const wasShown = !!overlay?.classList.contains('active');
   setDemoChromeHiding(false);
   document.body.classList.remove('mode-demo', 'demo-mobile');
   syncAppThemeChrome();
@@ -956,6 +983,7 @@ function applyDemoDomInactive(overlay: HTMLElement | null): void {
   restoreVisualizer();
   bus.emit('visualizer:refresh-presentation');
   updateOverlayOpenClass();
+  if (wasShown) restoreFocusAfterDemo();
 }
 
 function setDemoDomActive(active: boolean, options: { afterCovered?: () => void } = {}): void {
@@ -972,7 +1000,11 @@ function setDemoDomActive(active: boolean, options: { afterCovered?: () => void 
     } else {
       setDemoChromeHiding(true);
       transitionThroughDemoCurtain(
-        () => applyDemoDomActive(overlay),
+        () => {
+          applyDemoDomActive(overlay);
+          // Also when the host opened it for everyone: the page behind is covered.
+          syncOverlayStateAfterExternalLock();
+        },
         () => setDemoChromeHiding(false),
       );
     }
@@ -1588,6 +1620,8 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   applyDemoEffectState(initialEffectState);
   setState('demo.currentTrackIndex', _demoTrackIndex);
   publishDemoTrackMeta(getCurrentDemoTrack());
+  const focused = document.activeElement;
+  _demoOpener = focused instanceof HTMLElement && focused !== document.body ? focused : null;
   hideSetupOverlay();
   bus.emit('ui:switch-tab', 'play');
   setDemoDomActive(true);

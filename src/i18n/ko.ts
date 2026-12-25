@@ -149,7 +149,7 @@ const ko = {
   'player.play_media_action': '미디어 재생하기',
   'player.add_media': '미디어 추가',
   'player.play_start': '재생목록에 추가',
-  'player.select_media': '재생할 미디어를 선택해 주세요',
+  'player.select_media': '재생할 미디어를 선택해\u00a0주세요',
   'player.play_together': '동시에 재생',
   'player.play_speakers': '스피커로 재생하기',
   'player.auto_sync_label': '자동 싱크 (ms)',

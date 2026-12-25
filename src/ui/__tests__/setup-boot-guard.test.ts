@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { compileClassicRuntimeForBrowserTest } from '../../core/__tests__/classic-runtime-test-asset.ts';
 import en from '../../i18n/en.ts';
+import ja from '../../i18n/ja.ts';
 import { failOpenSetupBootGuard } from '../setup-boot-guard.ts';
 
 // Keep the setup orchestrator, its DOM updates, and the transition adapter real.
@@ -29,11 +30,14 @@ vi.mock('../../player/ownership.ts', () => ({
   isPlaybackModeYouTube: vi.fn(() => false),
 }));
 vi.mock('../../core/wake-lock.ts', () => ({ activateNoSleep: vi.fn() }));
+const language = vi.hoisted(() => ({
+  dictionary: undefined as Record<string, string> | undefined,
+}));
 vi.mock('../../i18n/index.ts', async () => {
   const { default: en } = await import('../../i18n/en.ts');
   return {
     t: (key: keyof typeof en, params?: Record<string, string | number>) =>
-      en[key]?.replace(/\{(\w+)\}/gu, (placeholder, name: string) =>
+      (language.dictionary ?? en)[key]?.replace(/\{\{(\w+)\}\}/gu, (placeholder, name: string) =>
         params?.[name] === undefined ? placeholder : String(params[name]),
       ),
     getResolvedLanguage: () => 'en',
@@ -219,6 +223,7 @@ describe('first setup paint with a deferred native View Transition', () => {
     } else {
       Reflect.deleteProperty(document, 'startViewTransition');
     }
+    language.dictionary = undefined;
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -273,6 +278,25 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(startViewTransition).not.toHaveBeenCalled();
     expect(document.getElementById('setup-overlay')?.getAttribute('aria-hidden')).toBe('false');
     expect(document.getElementById('main-header')?.hasAttribute('inert')).toBe(true);
+  });
+
+  it('rewrites the invite line in a language that arrives late, until the screen goes', () => {
+    window.history.replaceState({}, '', '/123456');
+    setup.initSetup();
+    vi.advanceTimersByTime(200);
+    const line = document.getElementById('setup-auto-join-subtitle')!;
+    const inLanguage = (dictionary: Record<string, string>) =>
+      dictionary['setup.join_session_subtitle']!.replace('{{code}}', '123456');
+    expect(line.textContent).toBe(inLanguage(en));
+
+    language.dictionary = ja;
+    events.bus.emit('i18n:changed');
+    expect(line.textContent).toBe(inLanguage(ja));
+
+    shared.hideSetupOverlay();
+    language.dictionary = undefined;
+    events.bus.emit('i18n:changed');
+    expect(line.textContent).toBe(inLanguage(ja));
   });
 
   it('retains native transitions when an existing onboarding flow returns to welcome', async () => {

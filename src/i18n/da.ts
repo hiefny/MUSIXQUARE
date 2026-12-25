@@ -23,7 +23,7 @@ const da: Record<I18nKey, string> = {
   'common.close': 'Luk',
   'common.skip_to_content': 'Fortsæt til indhold',
   'common.skip_to_chat': 'Fortsæt til chat',
-  'common.skip_to_settings': 'Fortsæt til indstillinger',
+  'common.skip_to_settings': 'Fortsæt til ”Valg”',
   'common.reset': 'Nulstil',
   'common.clear_input': 'Ryd indtastning',
   'common.refresh': 'Opdater',
@@ -634,7 +634,7 @@ const da: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mailadressen er kopieret!',
   'toast.settings_sync_enabled': 'Synkronisering af indstillinger er slået til',
   'toast.settings_sync_admin_required':
-    'Synkronisering af indstillinger er slået til\nKun på denne enhed: Slå det fra i Indstillinger',
+    'Synkronisering af indstillinger er slået til\nKun på denne enhed: Slå det fra under ”Valg”',
   'toast.language_load_failed': 'Kunne ikke indlæse sproget\nKontrollér din internetforbindelse',
   'toast.virtual_bass_on': 'Virtuel bas er slået til',
   'toast.virtual_bass_off': 'Virtuel bas er slået fra',

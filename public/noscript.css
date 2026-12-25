@@ -12,3 +12,8 @@ body {
 .boot-splash {
   display: none !important;
 }
+
+/* Korean breaks between any two syllables; keep its words whole. */
+.noscript-fallback:lang(ko) {
+  word-break: keep-all;
+}

@@ -6121,6 +6121,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     bottom: max(var(--toast-rest-bottom), calc(var(--chat-composer-height, 0px) + 16px));
   }
 
+  /* The language window can stay open with its answer in a toast: a language
+     that did not load. On a screen this low the toast's usual place is the
+     window's Done button, so the toast stands 8px above that button, over the
+     list. A lower screen shows no translate link under the button, and the
+     usual place is above it already. The window is up to 500px high in the
+     middle of the screen, and its button starts 116px above its bottom edge. */
+  @media (min-height: 420px) and (max-height: 799.98px) {
+    body:has(.language-dialog-overlay.show) #toast {
+      bottom: max(
+        var(--toast-rest-bottom),
+        calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 48px))) / 2 + 124px)
+      );
+    }
+  }
+
   /* ========================================
    App Dialog (replaces alert())
    ======================================== */
@@ -9216,6 +9231,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* What is brought into view stops short of the faded edge below. */
+    scroll-padding-top: 8px;
+  }
+
+  /* A long link pushes the sheet up until its card or its message shows. The
+     line leaving under the title fades instead of ending in the middle. */
+  #youtube-url-overlay .setup-join-area.can-scroll-up {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
   }
 
   #youtube-preview-thumb {
@@ -13435,6 +13459,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* An empty box does not clip: its example reaches past the text column. */
   .yt-search-input-wrapper .yt-intro-text:not(:empty) {
     overflow-y: auto;
+    /* A scrolled text runs on into both paddings. It ends with the last whole
+       line there instead of a cut one above the underline. */
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 9px,
+      #000 12px,
+      #000 calc(100% - 9px),
+      transparent calc(100% - 6px)
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 9px,
+      #000 12px,
+      #000 calc(100% - 9px),
+      transparent calc(100% - 6px)
+    );
   }
 
   /* The example stays on one line. On a 320px phone it is a few pixels wider
@@ -14703,6 +14743,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #youtube-url-overlay .setup-card.full-screen .setup-join-area {
       flex: 1 0 auto;
       overflow: visible;
+      -webkit-mask-image: none;
+      mask-image: none;
     }
 
     #youtube-url-overlay .ob-actions {
@@ -14724,6 +14766,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #youtube-url-overlay .setup-card.full-screen {
       scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
       border-bottom-width: 0;
+    }
+
+    /* On some screens the sheet ends between two dots, and the last one would
+       show the list under the buttons, so their row reaches 1px past it. */
+    #youtube-url-overlay .ob-actions {
+      bottom: -1px;
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */
@@ -15560,6 +15608,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .desktop-diagram-area .ob-slider-viewport {
       width: var(--setup-slider-w);
+      /* On a tall narrow window that is wider than the column, which cut long
+         lines at both ends. Without the area's 24px sides and the description's
+         16px ones the text has the whole column, so only cut lines wrap. */
+      max-width: calc(100% + 80px);
     }
 
     /* The phone's visible 28 / 20 / 36px under a 24px title, scaled: about
@@ -16158,6 +16210,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: 2px !important;
   }
 
+  /* The YouTube sheet clips a ring drawn outside its first row. */
+  .yt-search-input-wrapper .setup-join-input.yt-intro-text:focus {
+    outline-offset: -3px !important;
+  }
+
+  .yt-search-input-wrapper .yt-intro-text:not(:empty) {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
   /* A control's ring follows keyboard navigation, as everywhere else. */
   :where(html:not([data-keyboard-navigation='off']))
     :is(a, button, [role='button'], [role='switch'], [role='tab']):focus-visible {
@@ -16309,6 +16371,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     )
     svg {
     color: HighlightText !important;
+  }
+
+  /* The current track's own icon, while no play state stands in for it. */
+  .track-item.active .type-icon {
+    fill: currentColor;
   }
 
   /* While tracks are being picked, only picked rows are filled: the current
@@ -16625,7 +16692,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1 !important;
   }
 
-  /* The rows' own text, and the role picture beside its locked buttons. */
+  /* The rows' own text and icon, and the role picture beside its locked
+     buttons. */
+  body.mode-system-audio #tab-playlist .playlist-list {
+    --playlist-source-color: GrayText;
+  }
+
   body.mode-system-audio
     #tab-playlist
     .playlist-list

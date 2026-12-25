@@ -23,7 +23,7 @@ const sv: Record<I18nKey, string> = {
   'common.close': 'Stäng',
   'common.skip_to_content': 'Hoppa till innehåll',
   'common.skip_to_chat': 'Hoppa till chatten',
-  'common.skip_to_settings': 'Hoppa till inställningar',
+  'common.skip_to_settings': 'Hoppa till ”Val”',
   'common.reset': 'Återställ',
   'common.clear_input': 'Rensa inmatning',
   'common.refresh': 'Uppdatera',
@@ -632,7 +632,7 @@ const sv: Record<I18nKey, string> = {
   'toast.email_copied': 'E-postadressen har kopierats!',
   'toast.settings_sync_enabled': 'Synkronisering av inställningar är på',
   'toast.settings_sync_admin_required':
-    'Synkronisering av inställningar är på\nBara på den här enheten: stäng av i Inställningar',
+    'Synkronisering av inställningar är på\nBara på den här enheten: stäng av under ”Val”',
   'toast.language_load_failed':
     'Det gick inte att läsa in språket\nKontrollera internetanslutningen',
   'toast.virtual_bass_on': 'Virtuell bas är på',

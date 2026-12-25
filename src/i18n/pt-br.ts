@@ -24,7 +24,7 @@ const ptBr: Record<I18nKey, string> = {
   'common.close': 'Fechar',
   'common.skip_to_content': 'Pular para o conteúdo',
   'common.skip_to_chat': 'Pular para o chat',
-  'common.skip_to_settings': 'Pular para as configurações',
+  'common.skip_to_settings': 'Pular para os Ajustes',
   'common.reset': 'Redefinir',
   'common.clear_input': 'Limpar campo',
   'common.refresh': 'Atualizar',
@@ -604,7 +604,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.email_copied': 'Endereço de e-mail copiado!',
   'toast.settings_sync_enabled': 'A sincronização de configurações está ativada',
   'toast.settings_sync_admin_required':
-    'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Configurações',
+    'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Ajustes',
   'toast.language_load_failed': 'Falha ao carregar o idioma\nVerifique sua conexão com a internet',
   'toast.virtual_bass_on': 'Os graves virtuais estão ativados',
   'toast.virtual_bass_off': 'Os graves virtuais estão desativados',

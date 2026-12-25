@@ -1231,12 +1231,14 @@ describe('weight role contract', () => {
   });
 
   it('gives every line the YouTube add sheet writes under its input a role', () => {
-    // src/youtube/search.ts writes the line through setStatus and, for a
-    // failed lookup, directly; each write names its key in data-i18n, which
+    // src/youtube/search.ts writes the line through setStatus and
+    // showInputProblem and, for a failed lookup, directly; each write names its key in data-i18n, which
     // the label rule reads.
     const source = read('src/youtube/search.ts');
     const written = new Set<string>();
-    for (const call of source.matchAll(/(?<!function )setStatus\(([^;]*)\);/gu)) {
+    for (const call of source.matchAll(
+      /(?<!function )(?:setStatus|showInputProblem)\(([^;]*)\);/gu,
+    )) {
       for (const key of call[1]!.matchAll(/'((?:youtube|error)\.\w+)'/gu)) written.add(key[1]!);
     }
     for (const write of source.matchAll(/Status\.setAttribute\('data-i18n', '([\w.]+)'\)/gu)) {

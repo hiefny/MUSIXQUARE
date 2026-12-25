@@ -151,6 +151,18 @@ describe('visualizer layout contract', () => {
     );
   });
 
+  it('stands a toast above the Done button of the language window on a low screen', () => {
+    // 116px from the window's bottom edge to the button's top, and 8px clear of it.
+    const actions = 30 + 14 + 16 + 56;
+    expect(stylesheet).toMatch(
+      new RegExp(
+        String.raw`@media \(min-height: 420px\) and \(max-height: 799\.98px\)\s*\{\s*body:has\(\.language-dialog-overlay\.show\) #toast\s*\{\s*bottom:\s*max\(\s*var\(--toast-rest-bottom\),[\s\S]*?/ 2 \+ ${actions + 8}px\)`,
+        'u',
+      ),
+    );
+    expect(stylesheet).toMatch(/\.language-dialog\s*\{[^}]*max-height:\s*min\(500px,/u);
+  });
+
   it('keeps the shared stage at least 200px high in every layout', () => {
     // YouTube asks for an embedded player of at least 200 by 200 pixels.
     const stageRules = [stylesheet, desktopStylesheet].flatMap((css) =>

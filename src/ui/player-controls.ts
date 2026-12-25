@@ -19,6 +19,7 @@ import { bindDemoInlineControls } from './demo-inline-controls.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setControlUnavailable } from './control-hint.ts';
 import { switchTab } from './tabs.ts';
+import { trackScrollEdges } from './scroll-edges.ts';
 import { revealWithin } from './scroll-viewport.ts';
 import {
   cycleFocusWithin,
@@ -1936,8 +1937,10 @@ export function initPlayerControls(): void {
   // Keep vertical band drags from scrolling the containing tab on Android.
   installAndroidRangeScrollFix(domSignal);
 
-  // A short screen starts the list or the link's card below its edge. The Add
-  // button already acts on the first row or the card, so bring it into view.
+  // A short screen starts the list, the link's card or the line that says why
+  // nothing can be added below its edge. The Add button already acts on the
+  // first row or the card, and only the line explains why it is off, so bring
+  // each into view.
   const revealInYouTubeSheet = (selector: string): void => {
     const sheet = getUiElement('youtube-url-overlay');
     const target = sheet?.querySelector<HTMLElement>(selector);
@@ -1945,7 +1948,13 @@ export function initPlayerControls(): void {
   };
   _busScope.on('youtube:search-results-shown', () => revealInYouTubeSheet('.yt-search-result'));
   _busScope.on('youtube:link-preview-ready', () => revealInYouTubeSheet('.yt-preview-card'));
+  _busScope.on('youtube:input-problem-shown', () => revealInYouTubeSheet('.yt-preview-meta'));
   _busScope.on('youtube:input-accepted', () => closeYouTubePopup());
+  const sheetScroller =
+    getUiElement('youtube-url-overlay')?.querySelector<HTMLElement>('.setup-join-area');
+  if (sheetScroller) {
+    domSignal.addEventListener('abort', trackScrollEdges(sheetScroller), { once: true });
+  }
 
   // Volume sync
   _busScope.on('audio:volume-changed', () => {

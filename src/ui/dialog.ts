@@ -12,6 +12,7 @@ import { showToast } from './toast.ts';
 import { t } from '../i18n/index.ts';
 import {
   finishOverlayExit,
+  holdKeyboardPlacement,
   normalizeEmptyContentEditable,
   onWindowBack,
   startOverlayExit,
@@ -205,10 +206,14 @@ export function closeDialog(action = 'close'): void {
   // The dialog is closed from here: the page takes input, focus and Back at
   // once. Only its panel stays on screen while its exit plays.
   let exiting = false;
+  let releasePlacement: (() => void) | null = null;
   if (overlay) {
     exiting = startOverlayExit(overlay);
     // A dialog shown from here on waits for the exit in the queue.
-    if (exiting) _dialogExitPending = true;
+    if (exiting) {
+      _dialogExitPending = true;
+      releasePlacement = holdKeyboardPlacement(overlay);
+    }
     overlay.setAttribute('aria-hidden', 'true');
     syncOverlayState();
   }
@@ -256,6 +261,7 @@ export function closeDialog(action = 'close'): void {
   if (overlay && exiting) {
     trackOverlayExit(overlay, () => {
       _dialogExitPending = false;
+      releasePlacement?.();
       runDialogSteps(afterExit);
       setManagedTimer('dialog-drain', drainDialogQueue, 0);
     });

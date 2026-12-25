@@ -2384,6 +2384,31 @@ describe('exit', () => {
     expect(settled).toHaveBeenCalledOnce();
   });
 
+  it('stays where the open keyboard put it until its exit settles', async () => {
+    const { showDialog } = await import('../dialog.ts');
+    const root = document.documentElement;
+    exitStyle.textContent += `
+      .keyboard-open #dialog-overlay { padding-top: 12px; padding-bottom: 356px; }
+      .keyboard-open #dialog-overlay [role='dialog'] { height: 260px; }
+    `;
+    root.classList.add('keyboard-open');
+    const promise = showDialog({ title: 'PIN' });
+    vi.advanceTimersByTime(10);
+
+    ok().click();
+    await promise;
+    // Focus has left the field, so the keyboard's room is given back at once.
+    root.classList.remove('keyboard-open');
+
+    expect(closing()).toBe(true);
+    expect(getComputedStyle(overlay()).paddingTop).toBe('12px');
+    expect(getComputedStyle(overlay()).paddingBottom).toBe('356px');
+    expect(getComputedStyle(panel()).height).toBe('260px');
+    endExit();
+    expect(overlay().style.cssText).toBe('');
+    expect(panel().style.cssText).toBe('');
+  });
+
   it('closes at once, as before, when reduced motion leaves no exit to play', async () => {
     const { showDialog } = await import('../dialog.ts');
     exitStyle.textContent =

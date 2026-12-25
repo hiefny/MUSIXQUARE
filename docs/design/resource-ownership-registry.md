@@ -781,7 +781,8 @@ RO-58 owner-in-place
   mid-sync check, the late-join bootstrap deferral); `isYouTubeStartTimelineHeld` in `sync.ts`
   (the small-drift sample, the guest heartbeat and the auxiliary state); `isYouTubeStartArmBusy`
   in `src/ui/seekbar.ts` and `iframe.ts`'s UI loop; `isYouTubeStartRecoveryActive` in `iframe.ts`'s
-  state router; `isYouTubeStartRoomStateHeld` in `iframe.ts`'s auxiliary `YOUTUBE_STATE` hold;
+  state router; `isYouTubeStartRoomStateHeld` in `iframe.ts`'s auxiliary `YOUTUBE_STATE` hold
+  and its UI loop's late live check;
   and `isYouTubeStartHardMuteOwned` in the unMute guard of a `youtube:set-volume` write and of the
   PRO pause-gate settlement, which since Phase 6 6C-2 is the iframe audio owner's start hold
   (`src/youtube/iframe-audio.ts`, RO-12), asked there at the write. Since
@@ -793,7 +794,9 @@ RO-58 owner-in-place
   from its own `'yt-auto-sync'` timer, the timer the ledger's legacy claim reads for `iframe.ts`'s
   auxiliary `YOUTUBE_STATE` hold since 6B-2; `hasProtectedTransitionOwner` also asks the query
   `sync.ts` registers (`registerYouTubeNativeControlSyncOwnerQuery`), which `sync.ts` answers from
-  its own state-action and rendezvous-stage timers. Each owner reads its own timers today, so a
+  its own state-action and rendezvous-stage timers. A Standard host's own pause inside the video is
+  the one state change that Stage 2's wait lets through: it pauses the room, which retires the wait.
+  Each owner reads its own timers today, so a
   later timer merge changes only the owner's answer. The end of a system-audio share
   (`src/audio/system-capture.ts`) and the end of the demo (`src/demo/mode.ts`) both ask `player.ts`
   to put the room's video back at its position through `youtube:restore-room-playback`, the demo

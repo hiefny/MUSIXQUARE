@@ -48,16 +48,21 @@ export function resolveYouTubeLiveStart(
     : Math.max(0, head - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
 }
 
-/** The iframe whose last start was from the top, until it is known whether that is a live. */
+/** The iframe whose last start was from the top, until it names a live. */
 let unresolvedFreshStart: YouTubeLivePlayer | null = null;
 
 /**
  * Remember a start from the top that could not resolve a live yet, or forget
- * it with null once the room plays on or somebody chooses a position. A pause
- * keeps it: that iframe rests wherever its stream opened, which nobody chose.
+ * it with null once a live is resolved, somebody chooses a position or another
+ * video loads. A slow iframe names its live long after the start, so playing on
+ * keeps it, and so does a pause: the stream opened where nobody chose.
  */
 export function setUnresolvedFreshYouTubeStart(player: YouTubeLivePlayer | null): void {
   unresolvedFreshStart = player;
+}
+
+export function isUnresolvedFreshYouTubeStart(player: YouTubeLivePlayer): boolean {
+  return unresolvedFreshStart === player;
 }
 
 /**
@@ -66,6 +71,6 @@ export function setUnresolvedFreshYouTubeStart(player: YouTubeLivePlayer | null)
  */
 export function isFreshYouTubeStart(player: YouTubeLivePlayer, position: number): boolean {
   const live = isYouTubeLive(player);
-  if (live && unresolvedFreshStart === player) return true;
+  if (live && isUnresolvedFreshYouTubeStart(player)) return true;
   return position <= YOUTUBE_FRESH_START_MAX_SEC && !(live && player.getPlayerState?.() === PAUSED);
 }

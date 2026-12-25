@@ -18,6 +18,7 @@ interface YouTubePlayerRuntimeHooks {
   consumePendingAutoSyncOnReady(): PendingAutoSyncOptions | null;
   getPendingAutoSyncState(): 1 | 2 | null;
   isYouTubeAutoSyncPending(): boolean;
+  joinLateNamedLive(): void;
 }
 
 const unavailableHooks: YouTubePlayerRuntimeHooks = {
@@ -25,6 +26,7 @@ const unavailableHooks: YouTubePlayerRuntimeHooks = {
   consumePendingAutoSyncOnReady: () => null,
   getPendingAutoSyncState: () => null,
   isYouTubeAutoSyncPending: () => false,
+  joinLateNamedLive: () => undefined,
 };
 
 let runtimeHooks = unavailableHooks;
@@ -57,6 +59,11 @@ export function consumePendingAutoSyncOnReadyFromIframe(): PendingAutoSyncOption
  */
 export function isYouTubeAutoSyncPending(): boolean {
   return runtimeHooks.isYouTubeAutoSyncPending();
+}
+
+/** The playing iframe names a live only now, after its start from the top. */
+export function joinLateNamedYouTubeLive(): void {
+  runtimeHooks.joinLateNamedLive();
 }
 
 /** Whether the current video's load still owes the state stored for it. */

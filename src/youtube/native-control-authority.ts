@@ -49,6 +49,7 @@ import {
   canObserveYouTubeNativeSeek,
   getYouTubeControlRevision,
   isYouTubeProgrammaticSeekPending,
+  isYouTubeProgrammaticSeekUnsettled,
   observeYouTubeProgrammaticSeekState,
   type YouTubeStableActivity,
 } from './native-control-origin.ts';
@@ -282,7 +283,21 @@ export function registerYouTubeNativeControlSyncOwnerQuery(query: () => boolean)
   isSyncTransitionOwnerPending = query;
 }
 
-function hasProtectedTransitionOwner(): boolean {
+/**
+ * Whether this is the person's own pause of a Standard host's start, which only
+ * waits to align its guests. Every pause that start commands is expected, and
+ * its seek has settled, so nothing else pauses here. The room pause ends the wait.
+ */
+function endsOwnAlignmentWait(player: YouTubePlayerInstance, next: YouTubeStableActivity): boolean {
+  return (
+    next === 'paused' &&
+    getRoomContext().kind === 'standard' &&
+    !getState('network.hostConn') &&
+    !isYouTubeProgrammaticSeekUnsettled(player)
+  );
+}
+
+function hasProtectedTransitionOwner(alignmentWaitEnds = false): boolean {
   // A seek can emit stable callbacks without another playVideo/pauseVideo
   // command. While synchronization owns that seek, unmatched callbacks are
   // operation output, not fresh OS/headset input. Use the active owner rather
@@ -298,7 +313,7 @@ function hasProtectedTransitionOwner(): boolean {
     isStandardHostYouTubeLocalStartPending() ||
     isStandardHostManualOffsetTransactionPending() ||
     getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER) !== null ||
-    isYouTubeAutoSyncPending() ||
+    (!alignmentWaitEnds && isYouTubeAutoSyncPending()) ||
     isSyncTransitionOwnerPending()
   );
 }
@@ -661,7 +676,8 @@ function handlePlaybackActivity(nextActivity: unknown): void {
   }
   if (seekFeedback?.player === player && seekFeedback.state === (next === 'playing' ? 1 : 2))
     return;
-  if (origin === 'unsupported' || hasProtectedTransitionOwner()) return;
+  if (origin === 'unsupported' || hasProtectedTransitionOwner(endsOwnAlignmentWait(player, next)))
+    return;
   if (!playerMatchesCurrentOccurrence(player, queueItemId)) return;
 
   routeNativeAction(player, mediaAction(next), previous, queueItemId);

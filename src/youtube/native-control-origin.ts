@@ -261,6 +261,15 @@ export function isYouTubeProgrammaticSeekPending(player: YouTubePlayerInstance):
   return performance.now() <= owner.seek.expiresAt || owner.seek.buffering;
 }
 
+/**
+ * Whether the app's last seek has not reached a stable state at its target yet.
+ * Longer than its ownership: a slow provider can still pause late for it.
+ */
+export function isYouTubeProgrammaticSeekUnsettled(player: YouTubePlayerInstance): boolean {
+  const seek = instrumentationByPlayer.get(player)?.seek;
+  return !!seek && performance.now() <= seek.deadlineAt;
+}
+
 /** Called for every raw provider state, including PLAYING→PLAYING. Preserve
  * this callback's origin even when it completes and releases the operation. */
 export function observeYouTubeProgrammaticSeekState(

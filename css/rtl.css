@@ -76,6 +76,11 @@
     unicode-bidi: isolate;
   }
 
+  /* The member's number stays LTR, so the side of its name is its start here. */
+  html[dir='rtl'] .device-list[data-order-digits] .d-order {
+    text-align: start;
+  }
+
   html[dir='rtl'] #youtube-url-input {
     unicode-bidi: plaintext;
     text-align: start;

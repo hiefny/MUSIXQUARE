@@ -56,6 +56,20 @@ describe('connected-device list layout', () => {
     expect(nameRules).not.toMatch(/nowrap|ellipsis|overflow: hidden/);
   });
 
+  it('ends longer numbers on the side of the name in both reading directions', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const rtl = await readFile('css/rtl.css', 'utf8');
+    expect(stylesheet).toMatch(
+      /\.device-list\[data-order-digits\] \.d-order\s*\{\s*text-align: end;\s*\}/,
+    );
+    // The number itself always reads left to right, so in a right-to-left row,
+    // where the name is on its left, the same side is its start.
+    expect(rtl).toMatch(/\.d-order,[^{}]*\)\s*\{\s*direction: ltr;/);
+    expect(rtl).toMatch(
+      /html\[dir='rtl'\] \.device-list\[data-order-digits\] \.d-order\s*\{\s*text-align: start;\s*\}/,
+    );
+  });
+
   it('keeps authorized physical-device removal visible before hover', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const kickButtonRules =

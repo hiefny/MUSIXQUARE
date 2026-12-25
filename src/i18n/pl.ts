@@ -331,6 +331,7 @@ const pl: Record<I18nKey, string> = {
   'connect.kicked_message': 'Host wyrzucił to urządzenie z pokoju.',
   'connect.copy_invite_link': 'Kopiuj zaproszenie',
   'connect.link_copied': 'Link zaproszenia skopiowany',
+  'connect.code_copied': 'Kod zaproszenia skopiowany',
   'connect.room_password_title': 'Hasło pokoju',
   'connect.room_password_on': 'Hasło aktywne',
   'connect.room_password_show': 'Pokaż hasło',
@@ -616,7 +617,6 @@ const pl: Record<I18nKey, string> = {
   'toast.device_kicked': 'Wyrzucono z pokoju: {{name}}',
   'toast.remote_decode_device_wait':
     'Dekodowanie materiału nie powiodło się na jednym z urządzeń\nOdtwarzanie jest kontynuowane na pozostałych',
-  'toast.invite_code_info': 'Urządzenia: {{count}} | Kod: {{code}}',
   'toast.added_tracks': 'Dodane materiały: {{count}}',
   'toast.deleted_tracks': 'Usunięte materiały: {{count}}',
   'toast.copied_tracks': 'Skopiowane materiały: {{count}}',

@@ -327,6 +327,7 @@ const en: Record<I18nKey, string> = {
   'connect.kicked_message': 'You have been removed from the session by the host.',
   'connect.copy_invite_link': 'Copy invite link',
   'connect.link_copied': 'Invite link copied',
+  'connect.code_copied': 'Invite code copied',
   'connect.room_password_title': 'Room password',
   'connect.room_password_on': 'Password applied',
   'connect.room_password_show': 'Show password',
@@ -598,7 +599,6 @@ const en: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} has been kicked',
   'toast.remote_decode_device_wait':
     'A device failed to decode this track\nPlayback is continuing for everyone else',
-  'toast.invite_code_info': '{{count}} connected | Code {{code}}',
   'toast.added_tracks': '{{count}} tracks added',
   'toast.deleted_tracks': 'Deleted {{count}} tracks',
   'toast.copied_tracks': 'Copied {{count}} tracks',

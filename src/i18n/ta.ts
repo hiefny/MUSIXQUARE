@@ -326,6 +326,7 @@ const ta: Record<I18nKey, string> = {
   'connect.kicked_message': 'ஹோஸ்ட் உங்களை அமர்விலிருந்து நீக்கியுள்ளார்.',
   'connect.copy_invite_link': 'அழைப்பு இணைப்பை நகலெடு',
   'connect.link_copied': 'அழைப்பு இணைப்பு நகலெடுக்கப்பட்டது',
+  'connect.code_copied': 'அழைப்புக் குறியீடு நகலெடுக்கப்பட்டது',
   'connect.room_password_title': 'அறைக் கடவுச்சொல்',
   'connect.room_password_on': 'கடவுச்சொல் நடைமுறையில் உள்ளது',
   'connect.room_password_show': 'கடவுச்சொல்லைக் காட்டு',
@@ -593,7 +594,6 @@ const ta: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} நீக்கப்பட்டார்',
   'toast.remote_decode_device_wait':
     'ஒரு சாதனத்தால் இந்த டிராக்கை டிகோட் செய்ய முடியவில்லை\nமற்றவர்களுக்கு பிளேபேக் தொடர்கிறது',
-  'toast.invite_code_info': 'இணைந்த சாதனங்கள்: {{count}} | குறியீடு {{code}}',
   'toast.added_tracks': '{{count}} டிராக்குகள் சேர்க்கப்பட்டன',
   'toast.deleted_tracks': '{{count}} டிராக்குகள் நீக்கப்பட்டன',
   'toast.copied_tracks': '{{count}} டிராக்குகள் நகலெடுக்கப்பட்டன',

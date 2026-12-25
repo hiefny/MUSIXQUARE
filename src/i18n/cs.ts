@@ -329,6 +329,7 @@ const cs: Record<I18nKey, string> = {
   'connect.kicked_message': 'Hostitel vás odebral z místnosti.',
   'connect.copy_invite_link': 'Kopírovat zvací odkaz',
   'connect.link_copied': 'Zvací odkaz byl zkopírován',
+  'connect.code_copied': 'Zvací kód byl zkopírován',
   'connect.room_password_title': 'Heslo místnosti',
   'connect.room_password_on': 'Heslo je nastaveno',
   'connect.room_password_show': 'Zobrazit heslo',
@@ -610,7 +611,6 @@ const cs: Record<I18nKey, string> = {
   'toast.device_kicked': 'Odebráno: {{name}}',
   'toast.remote_decode_device_wait':
     'Jednomu zařízení se nepodařilo tuto skladbu dekódovat\nNa ostatních zařízeních přehrávání pokračuje',
-  'toast.invite_code_info': 'Připojeno: {{count}} | Kód {{code}}',
   'toast.added_tracks': 'Přidáno skladeb: {{count}}',
   'toast.deleted_tracks': 'Smazáno skladeb: {{count}}',
   'toast.copied_tracks': 'Zkopírováno skladeb: {{count}}',

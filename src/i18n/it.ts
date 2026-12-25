@@ -333,6 +333,7 @@ const it: Record<I18nKey, string> = {
   'connect.kicked_message': 'L’host ti ha rimosso dalla stanza.',
   'connect.copy_invite_link': 'Copia il link d’invito',
   'connect.link_copied': 'Link d’invito copiato',
+  'connect.code_copied': 'Codice d’invito copiato',
   'connect.room_password_title': 'Password della stanza',
   'connect.room_password_on': 'Password attiva',
   'connect.room_password_show': 'Mostra password',
@@ -623,7 +624,6 @@ const it: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} è stato rimosso',
   'toast.remote_decode_device_wait':
     'Un dispositivo non è riuscito a decodificare questa traccia\nLa riproduzione continua sugli altri',
-  'toast.invite_code_info': 'Dispositivi connessi: {{count}} | Codice {{code}}',
   'toast.added_tracks': '{{count}} tracce aggiunte',
   'toast.deleted_tracks': '{{count}} tracce eliminate',
   'toast.copied_tracks': '{{count}} tracce copiate',

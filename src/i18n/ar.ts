@@ -320,6 +320,7 @@ const ar: Record<I18nKey, string> = {
   'connect.kicked_message': 'أزالك المضيف من الجلسة.',
   'connect.copy_invite_link': 'نسخ رابط الدعوة',
   'connect.link_copied': 'تم نسخ رابط الدعوة',
+  'connect.code_copied': 'تم نسخ رمز الدعوة',
   'connect.room_password_title': 'كلمة مرور الغرفة',
   'connect.room_password_on': 'تم تطبيق كلمة المرور',
   'connect.room_password_show': 'إظهار كلمة المرور',
@@ -586,7 +587,6 @@ const ar: Record<I18nKey, string> = {
   'toast.device_kicked': 'تمت إزالة {{name}}',
   'toast.remote_decode_device_wait':
     'تعذّر على أحد الأجهزة فك ترميز هذا المقطع\nيستمر التشغيل على بقية الأجهزة',
-  'toast.invite_code_info': 'متصل: {{count}} | الرمز {{code}}',
   'toast.added_tracks': 'تمت إضافة {{count}} من المقاطع',
   'toast.deleted_tracks': 'تم حذف {{count}} من المقاطع',
   'toast.copied_tracks': 'تم نسخ {{count}} من المقاطع',

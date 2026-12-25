@@ -323,6 +323,7 @@ const ml: Record<I18nKey, string> = {
   'connect.kicked_message': 'ഹോസ്റ്റ് നിങ്ങളെ സെഷനിൽ നിന്ന് നീക്കി.',
   'connect.copy_invite_link': 'ക്ഷണ ലിങ്ക് പകർത്തുക',
   'connect.link_copied': 'ക്ഷണ ലിങ്ക് പകർത്തി',
+  'connect.code_copied': 'ക്ഷണ കോഡ് പകർത്തി',
   'connect.room_password_title': 'റൂം പാസ്‌വേഡ്',
   'connect.room_password_on': 'പാസ്‌വേഡ് പ്രയോഗിച്ചു',
   'connect.room_password_show': 'പാസ്‌വേഡ് കാണിക്കുക',
@@ -590,7 +591,6 @@ const ml: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}}-നെ പുറത്താക്കി',
   'toast.remote_decode_device_wait':
     'ഒരു ഡിവൈസിന് ഈ ട്രാക്ക് ഡീകോഡ് ചെയ്യാനായില്ല\nമറ്റെല്ലാവർക്കും പ്ലേബാക്ക് തുടരുന്നു',
-  'toast.invite_code_info': '{{count}} ബന്ധിപ്പിച്ചു | കോഡ് {{code}}',
   'toast.added_tracks': '{{count}} ട്രാക്കുകൾ ചേർത്തു',
   'toast.deleted_tracks': '{{count}} ട്രാക്കുകൾ ഇല്ലാതാക്കി',
   'toast.copied_tracks': '{{count}} ട്രാക്കുകൾ പകർത്തി',

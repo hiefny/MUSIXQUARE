@@ -334,6 +334,7 @@ const es: Record<I18nKey, string> = {
   'connect.kicked_message': 'El anfitrión te expulsó de la sala.',
   'connect.copy_invite_link': 'Copiar enlace',
   'connect.link_copied': 'Enlace de invitación copiado',
+  'connect.code_copied': 'Código de invitación copiado',
   'connect.room_password_title': 'Contraseña de la sala',
   'connect.room_password_on': 'Contraseña aplicada',
   'connect.room_password_show': 'Mostrar contraseña',
@@ -584,7 +585,6 @@ const es: Record<I18nKey, string> = {
   'toast.device_kicked': 'Se expulsó a {{name}}',
   'toast.remote_decode_device_wait':
     'Un dispositivo no pudo decodificar esta pista\nLa reproducción continúa para los demás',
-  'toast.invite_code_info': 'Dispositivos conectados: {{count}} | Código {{code}}',
   'toast.added_tracks': '{{count}} pistas añadidas',
   'toast.deleted_tracks': '{{count}} pistas eliminadas',
   'toast.copied_tracks': '{{count}} pistas copiadas',

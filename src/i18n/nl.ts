@@ -333,6 +333,7 @@ const nl: Record<I18nKey, string> = {
   'connect.kicked_message': 'De host heeft je uit de kamer verwijderd.',
   'connect.copy_invite_link': 'Uitnodiging kopiëren',
   'connect.link_copied': 'Uitnodigingslink gekopieerd',
+  'connect.code_copied': 'Uitnodigingscode gekopieerd',
   'connect.room_password_title': 'Kamerwachtwoord',
   'connect.room_password_on': 'Wachtwoord toegepast',
   'connect.room_password_show': 'Wachtwoord tonen',
@@ -626,7 +627,6 @@ const nl: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} is verwijderd',
   'toast.remote_decode_device_wait':
     'Een apparaat kon deze track niet decoderen\nAfspelen gaat door voor de anderen',
-  'toast.invite_code_info': '{{count}} verbonden | Code {{code}}',
   'toast.added_tracks': '{{count}} tracks toegevoegd',
   'toast.deleted_tracks': '{{count}} tracks verwijderd',
   'toast.copied_tracks': '{{count}} tracks gekopieerd',

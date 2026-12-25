@@ -331,6 +331,7 @@ const ru: Record<I18nKey, string> = {
   'connect.kicked_message': 'Хост исключил вас из комнаты.',
   'connect.copy_invite_link': 'Скопировать ссылку',
   'connect.link_copied': 'Ссылка для приглашения скопирована',
+  'connect.code_copied': 'Код приглашения скопирован',
   'connect.room_password_title': 'Пароль комнаты',
   'connect.room_password_on': 'Пароль установлен',
   'connect.room_password_show': 'Показать пароль',
@@ -614,7 +615,6 @@ const ru: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} исключён из комнаты',
   'toast.remote_decode_device_wait':
     'Не удалось декодировать материал на одном из устройств\nВоспроизведение на остальных продолжается',
-  'toast.invite_code_info': 'Устройств: {{count}} | Код: {{code}}',
   'toast.added_tracks': 'Добавлено материалов: {{count}}',
   'toast.deleted_tracks': 'Удалено материалов: {{count}}',
   'toast.copied_tracks': 'Скопировано материалов: {{count}}',

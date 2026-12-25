@@ -324,6 +324,7 @@ const ko = {
   'connect.kicked_message': '방장이 이 방에서 내보냈어요.',
   'connect.copy_invite_link': '초대 링크 복사하기',
   'connect.link_copied': '초대 링크가 복사됐어요',
+  'connect.code_copied': '초대 코드가 복사됐어요',
   'connect.room_password_title': '방 암호 설정',
   'connect.room_password_on': '암호 적용됨',
   'connect.room_password_show': '암호 보기',
@@ -591,7 +592,6 @@ const ko = {
   'toast.device_kicked': '{{name}} 님을 내보냈어요',
   'toast.remote_decode_device_wait':
     '현재 디코딩에 실패한 기기가 있어요\n해당 기기를 제외하고 재생 중이에요',
-  'toast.invite_code_info': '연결된 기기 {{count}}대 | 초대 코드 {{code}}',
   'toast.added_tracks': '트랙 {{count}}개를 추가했어요',
   'toast.deleted_tracks': '트랙 {{count}}개를 삭제했어요',
   'toast.copied_tracks': '트랙 {{count}}개를 복사했어요',

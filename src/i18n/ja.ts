@@ -330,6 +330,7 @@ const ja: Record<I18nKey, string> = {
   'connect.kicked_message': 'ホストによりルームから退出させられました。',
   'connect.copy_invite_link': '招待リンクをコピー',
   'connect.link_copied': '招待リンクをコピーしました',
+  'connect.code_copied': '招待コードをコピーしました',
   'connect.room_password_title': 'ルームパスワード',
   'connect.room_password_on': 'パスワードを適用しました',
   'connect.room_password_show': 'パスワードを表示',
@@ -562,7 +563,6 @@ const ja: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}}を退出させました',
   'toast.remote_decode_device_wait':
     'このトラックをデコードできないデバイスがあります\n他のデバイスでは再生を続けます',
-  'toast.invite_code_info': '{{count}}台接続中 | コード {{code}}',
   'toast.added_tracks': 'トラックを{{count}}件追加しました',
   'toast.deleted_tracks': 'トラックを{{count}}件削除しました',
   'toast.copied_tracks': 'トラックを{{count}}件コピーしました',

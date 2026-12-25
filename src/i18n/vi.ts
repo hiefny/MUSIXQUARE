@@ -325,6 +325,7 @@ const vi: Record<I18nKey, string> = {
   'connect.kicked_message': 'Bạn đã bị chủ phòng mời ra khỏi phòng.',
   'connect.copy_invite_link': 'Sao chép liên kết mời',
   'connect.link_copied': 'Đã sao chép liên kết mời',
+  'connect.code_copied': 'Đã sao chép mã mời',
   'connect.room_password_title': 'Mật khẩu phòng',
   'connect.room_password_on': 'Đã áp dụng mật khẩu',
   'connect.room_password_show': 'Hiện mật khẩu',
@@ -557,7 +558,6 @@ const vi: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} đã bị mời ra',
   'toast.remote_decode_device_wait':
     'Một thiết bị không thể giải mã mục này\nCác thiết bị khác vẫn tiếp tục phát',
-  'toast.invite_code_info': '{{count}} đã kết nối | Mã {{code}}',
   'toast.added_tracks': 'Đã thêm {{count}} mục',
   'toast.deleted_tracks': 'Đã xóa {{count}} mục',
   'toast.copied_tracks': 'Đã sao chép {{count}} mục',

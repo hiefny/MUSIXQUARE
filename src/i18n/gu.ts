@@ -323,6 +323,7 @@ const gu: Record<I18nKey, string> = {
   'connect.kicked_message': 'હોસ્ટે તમને સત્રમાંથી દૂર કર્યા છે.',
   'connect.copy_invite_link': 'આમંત્રણ લિંક કૉપિ કરો',
   'connect.link_copied': 'આમંત્રણ લિંક કૉપિ થઈ',
+  'connect.code_copied': 'આમંત્રણ કોડ કૉપિ થયો',
   'connect.room_password_title': 'રૂમનો પાસવર્ડ',
   'connect.room_password_on': 'પાસવર્ડ લાગુ કર્યો',
   'connect.room_password_show': 'પાસવર્ડ બતાવો',
@@ -585,7 +586,6 @@ const gu: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} ને દૂર કરવામાં આવ્યા',
   'toast.remote_decode_device_wait':
     'એક ડિવાઇસ આ ટ્રૅકને ડિકોડ કરી શક્યું નથી\nબાકીના બધા માટે પ્લેબૅક ચાલુ છે',
-  'toast.invite_code_info': 'જોડાયેલા ડિવાઇસ: {{count}} | કોડ {{code}}',
   'toast.added_tracks': '{{count}} ટ્રૅક ઉમેર્યા',
   'toast.deleted_tracks': '{{count}} ટ્રૅક કાઢી નાખ્યા',
   'toast.copied_tracks': '{{count}} ટ્રૅક કૉપિ કર્યા',

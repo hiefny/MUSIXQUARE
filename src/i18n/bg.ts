@@ -333,6 +333,7 @@ const bg: Record<I18nKey, string> = {
   'connect.kicked_message': 'Хостът те премахна от стаята.',
   'connect.copy_invite_link': 'Копирай поканата',
   'connect.link_copied': 'Връзката за покана е копирана',
+  'connect.code_copied': 'Кодът за покана е копиран',
   'connect.room_password_title': 'Парола за стаята',
   'connect.room_password_on': 'Паролата е приложена',
   'connect.room_password_show': 'Показване на паролата',
@@ -618,7 +619,6 @@ const bg: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} е премахнат',
   'toast.remote_decode_device_wait':
     'Едно устройство не успя да декодира песента\nВъзпроизвеждането продължава за останалите',
-  'toast.invite_code_info': 'Свързани: {{count}} | Код {{code}}',
   'toast.added_tracks': 'Добавени песни: {{count}}',
   'toast.deleted_tracks': 'Изтрити песни: {{count}}',
   'toast.copied_tracks': 'Копирани песни: {{count}}',

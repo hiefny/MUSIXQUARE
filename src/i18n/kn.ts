@@ -323,6 +323,7 @@ const kn: Record<I18nKey, string> = {
   'connect.kicked_message': 'ಹೋಸ್ಟ್ ನಿಮ್ಮನ್ನು ಸೆಷನ್‌ನಿಂದ ಹೊರಹಾಕಿದ್ದಾರೆ.',
   'connect.copy_invite_link': 'ಆಮಂತ್ರಣ ಲಿಂಕ್ ನಕಲಿಸಿ',
   'connect.link_copied': 'ಆಮಂತ್ರಣ ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ',
+  'connect.code_copied': 'ಆಮಂತ್ರಣ ಕೋಡ್ ನಕಲಿಸಲಾಗಿದೆ',
   'connect.room_password_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್',
   'connect.room_password_on': 'ಪಾಸ್‌ವರ್ಡ್ ಅನ್ವಯಿಸಲಾಗಿದೆ',
   'connect.room_password_show': 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ',
@@ -586,7 +587,6 @@ const kn: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} ಅವರನ್ನು ಹೊರಹಾಕಲಾಗಿದೆ',
   'toast.remote_decode_device_wait':
     'ಒಂದು ಸಾಧನವು ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಡಿಕೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ\nಉಳಿದ ಎಲ್ಲರಿಗೂ ಪ್ಲೇಬ್ಯಾಕ್ ಮುಂದುವರಿಯುತ್ತಿದೆ',
-  'toast.invite_code_info': 'ಸಂಪರ್ಕಗೊಂಡ ಸಾಧನಗಳು: {{count}} | ಕೋಡ್ {{code}}',
   'toast.added_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
   'toast.deleted_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ',
   'toast.copied_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ',

@@ -334,6 +334,7 @@ const el: Record<I18nKey, string> = {
   'connect.kicked_message': 'Ο οικοδεσπότης σάς αφαίρεσε από το δωμάτιο.',
   'connect.copy_invite_link': 'Αντιγραφή πρόσκλησης',
   'connect.link_copied': 'Ο σύνδεσμος πρόσκλησης αντιγράφηκε',
+  'connect.code_copied': 'Ο κωδικός πρόσκλησης αντιγράφηκε',
   'connect.room_password_title': 'Κωδικός πρόσβασης δωματίου',
   'connect.room_password_on': 'Ο κωδικός εφαρμόστηκε',
   'connect.room_password_show': 'Εμφάνιση κωδικού πρόσβασης',
@@ -627,7 +628,6 @@ const el: Record<I18nKey, string> = {
   'toast.device_kicked': 'Αφαιρέθηκε: {{name}}',
   'toast.remote_decode_device_wait':
     'Μια συσκευή δεν μπόρεσε να αποκωδικοποιήσει αυτό το κομμάτι\nΗ αναπαραγωγή συνεχίζεται στις υπόλοιπες',
-  'toast.invite_code_info': 'Συνδεδεμένες συσκευές: {{count}} | Κωδικός {{code}}',
   'toast.added_tracks': 'Κομμάτια που προστέθηκαν: {{count}}',
   'toast.deleted_tracks': 'Κομμάτια που διαγράφηκαν: {{count}}',
   'toast.copied_tracks': 'Κομμάτια που αντιγράφηκαν: {{count}}',

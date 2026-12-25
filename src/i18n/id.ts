@@ -333,6 +333,7 @@ const id: Record<I18nKey, string> = {
   'connect.kicked_message': 'Anda telah dikeluarkan dari ruang oleh host.',
   'connect.copy_invite_link': 'Salin tautan undangan',
   'connect.link_copied': 'Tautan undangan disalin',
+  'connect.code_copied': 'Kode undangan disalin',
   'connect.room_password_title': 'Sandi ruang',
   'connect.room_password_on': 'Sandi diterapkan',
   'connect.room_password_show': 'Tampilkan sandi',
@@ -569,7 +570,6 @@ const id: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} telah dikeluarkan',
   'toast.remote_decode_device_wait':
     'Sebuah perangkat gagal mendekode media ini\nPemutaran berlanjut untuk perangkat lain',
-  'toast.invite_code_info': '{{count}} perangkat tersambung | Kode {{code}}',
   'toast.added_tracks': '{{count}} media ditambahkan',
   'toast.deleted_tracks': '{{count}} media dihapus',
   'toast.copied_tracks': '{{count}} media disalin',

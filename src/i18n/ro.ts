@@ -335,6 +335,7 @@ const ro: Record<I18nKey, string> = {
   'connect.kicked_message': 'Gazda te-a eliminat din cameră.',
   'connect.copy_invite_link': 'Copiază invitația',
   'connect.link_copied': 'Linkul de invitație a fost copiat',
+  'connect.code_copied': 'Codul de invitație a fost copiat',
   'connect.room_password_title': 'Parola camerei',
   'connect.room_password_on': 'Parolă aplicată',
   'connect.room_password_show': 'Afișează parola',
@@ -619,7 +620,6 @@ const ro: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} a fost eliminat',
   'toast.remote_decode_device_wait':
     'Un dispozitiv nu a putut decoda această pistă\nRedarea continuă pe celelalte dispozitive',
-  'toast.invite_code_info': 'Dispozitive conectate: {{count}} | Cod {{code}}',
   'toast.added_tracks': '{{count}} piste adăugate',
   'toast.deleted_tracks': '{{count}} piste șterse',
   'toast.copied_tracks': '{{count}} piste copiate',

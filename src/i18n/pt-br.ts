@@ -334,6 +334,7 @@ const ptBr: Record<I18nKey, string> = {
   'connect.kicked_message': 'Você foi removido da sala pelo anfitrião.',
   'connect.copy_invite_link': 'Copiar link de convite',
   'connect.link_copied': 'Link de convite copiado',
+  'connect.code_copied': 'Código de convite copiado',
   'connect.room_password_title': 'Senha da sala',
   'connect.room_password_on': 'Senha aplicada',
   'connect.room_password_show': 'Mostrar senha',
@@ -580,7 +581,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} foi removido',
   'toast.remote_decode_device_wait':
     'Um dispositivo não conseguiu decodificar esta faixa\nA reprodução continua para os outros',
-  'toast.invite_code_info': 'Dispositivos conectados: {{count}} | Código {{code}}',
   'toast.added_tracks': '{{count}} faixas adicionadas',
   'toast.deleted_tracks': '{{count}} faixas excluídas',
   'toast.copied_tracks': '{{count}} faixas copiadas',

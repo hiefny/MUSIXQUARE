@@ -324,6 +324,7 @@ const hi: Record<I18nKey, string> = {
   'connect.kicked_message': 'होस्ट ने आपको सेशन से निकाल दिया है।',
   'connect.copy_invite_link': 'आमंत्रण लिंक कॉपी करें',
   'connect.link_copied': 'आमंत्रण लिंक कॉपी हो गया',
+  'connect.code_copied': 'आमंत्रण कोड कॉपी हो गया',
   'connect.room_password_title': 'रूम का पासवर्ड',
   'connect.room_password_on': 'पासवर्ड लागू है',
   'connect.room_password_show': 'पासवर्ड दिखाएँ',
@@ -589,7 +590,6 @@ const hi: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} को निकाल दिया गया है',
   'toast.remote_decode_device_wait':
     'एक डिवाइस इस ट्रैक को डिकोड नहीं कर सका\nबाकी सभी के लिए प्लेबैक जारी है',
-  'toast.invite_code_info': '{{count}} कनेक्टेड | कोड {{code}}',
   'toast.added_tracks': '{{count}} ट्रैक जोड़े गए',
   'toast.deleted_tracks': '{{count}} ट्रैक मिटाए गए',
   'toast.copied_tracks': '{{count}} ट्रैक कॉपी किए गए',

@@ -332,6 +332,7 @@ const fi: Record<I18nKey, string> = {
   'connect.kicked_message': 'Isäntä poisti sinut istunnosta.',
   'connect.copy_invite_link': 'Kopioi kutsulinkki',
   'connect.link_copied': 'Kutsulinkki kopioitu',
+  'connect.code_copied': 'Kutsukoodi kopioitu',
   'connect.room_password_title': 'Huoneen salasana',
   'connect.room_password_on': 'Salasana käytössä',
   'connect.room_password_show': 'Näytä salasana',
@@ -605,7 +606,6 @@ const fi: Record<I18nKey, string> = {
   'toast.device_kicked': 'Laite {{name}} poistettiin',
   'toast.remote_decode_device_wait':
     'Yksi laite ei pystynyt purkamaan kappaletta\nToisto jatkuu muilla laitteilla',
-  'toast.invite_code_info': 'Yhdistettyjä: {{count}} | Koodi {{code}}',
   'toast.added_tracks': 'Lisättiin {{count}} kappaletta',
   'toast.deleted_tracks': 'Poistettiin {{count}} kappaletta',
   'toast.copied_tracks': 'Kopioitiin {{count}} kappaletta',

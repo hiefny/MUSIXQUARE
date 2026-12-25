@@ -325,6 +325,7 @@ const tr: Record<I18nKey, string> = {
   'connect.kicked_message': 'Oda sahibi seni odadan çıkardı.',
   'connect.copy_invite_link': 'Daveti kopyala',
   'connect.link_copied': 'Davet bağlantısı kopyalandı',
+  'connect.code_copied': 'Davet kodu kopyalandı',
   'connect.room_password_title': 'Oda şifresi',
   'connect.room_password_on': 'Şifre aktif',
   'connect.room_password_show': 'Şifreyi göster',
@@ -595,7 +596,6 @@ const tr: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} odadan çıkarıldı',
   'toast.remote_decode_device_wait':
     'Bir cihaz medyayı çözemedi\nDiğer cihazlarda oynatma devam ediyor',
-  'toast.invite_code_info': '{{count}} cihaz | Kod: {{code}}',
   'toast.added_tracks': '{{count}} medya öğesi eklendi',
   'toast.deleted_tracks': '{{count}} medya öğesi silindi',
   'toast.copied_tracks': '{{count}} medya öğesi kopyalandı',

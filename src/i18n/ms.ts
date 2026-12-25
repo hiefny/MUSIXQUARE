@@ -334,6 +334,7 @@ const ms: Record<I18nKey, string> = {
   'connect.kicked_message': 'Anda telah dikeluarkan daripada sesi oleh hos.',
   'connect.copy_invite_link': 'Salin pautan jemputan',
   'connect.link_copied': 'Pautan jemputan disalin',
+  'connect.code_copied': 'Kod jemputan disalin',
   'connect.room_password_title': 'Kata laluan bilik',
   'connect.room_password_on': 'Kata laluan digunakan',
   'connect.room_password_show': 'Tunjukkan kata laluan',
@@ -616,7 +617,6 @@ const ms: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} telah dikeluarkan',
   'toast.remote_decode_device_wait':
     'Sebuah peranti gagal menyahkod trek ini\nMain balik diteruskan untuk peranti lain',
-  'toast.invite_code_info': '{{count}} disambungkan | Kod {{code}}',
   'toast.added_tracks': '{{count}} trek ditambah',
   'toast.deleted_tracks': '{{count}} trek dipadam',
   'toast.copied_tracks': '{{count}} trek disalin',

@@ -323,6 +323,7 @@ const fa: Record<I18nKey, string> = {
   'connect.kicked_message': 'میزبان شما را از جلسه حذف کرده است.',
   'connect.copy_invite_link': 'کپی پیوند دعوت',
   'connect.link_copied': 'پیوند دعوت کپی شد',
+  'connect.code_copied': 'کد دعوت کپی شد',
   'connect.room_password_title': 'گذرواژهٔ اتاق',
   'connect.room_password_on': 'گذرواژه اعمال شد',
   'connect.room_password_show': 'نمایش گذرواژه',
@@ -596,7 +597,6 @@ const fa: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} حذف شد',
   'toast.remote_decode_device_wait':
     'یکی از دستگاه‌ها نتوانست این قطعه را رمزگشایی کند\nپخش برای بقیه ادامه دارد',
-  'toast.invite_code_info': '{{count}} متصل | کد {{code}}',
   'toast.added_tracks': '{{count}} قطعه اضافه شد',
   'toast.deleted_tracks': '{{count}} قطعه حذف شد',
   'toast.copied_tracks': '{{count}} قطعه کپی شد',

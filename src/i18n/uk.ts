@@ -331,6 +331,7 @@ const uk: Record<I18nKey, string> = {
   'connect.kicked_message': 'Хост вилучив вас із кімнати.',
   'connect.copy_invite_link': 'Копіювати запрошення',
   'connect.link_copied': 'Посилання-запрошення скопійовано',
+  'connect.code_copied': 'Код запрошення скопійовано',
   'connect.room_password_title': 'Пароль кімнати',
   'connect.room_password_on': 'Пароль застосовано',
   'connect.room_password_show': 'Показати пароль',
@@ -610,7 +611,6 @@ const uk: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} вилучено',
   'toast.remote_decode_device_wait':
     'Один із пристроїв не зміг декодувати цей трек\nНа інших пристроях відтворення триває',
-  'toast.invite_code_info': 'Підключено: {{count}} | Код {{code}}',
   'toast.added_tracks': 'Додано треків: {{count}}',
   'toast.deleted_tracks': 'Видалено треків: {{count}}',
   'toast.copied_tracks': 'Скопійовано треків: {{count}}',

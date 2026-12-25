@@ -333,6 +333,7 @@ const nb: Record<I18nKey, string> = {
   'connect.kicked_message': 'Verten har fjernet deg fra økten.',
   'connect.copy_invite_link': 'Kopier invitasjon',
   'connect.link_copied': 'Invitasjonslenken er kopiert',
+  'connect.code_copied': 'Invitasjonskoden er kopiert',
   'connect.room_password_title': 'Rompassord',
   'connect.room_password_on': 'Passordet er tatt i bruk',
   'connect.room_password_show': 'Vis passord',
@@ -609,7 +610,6 @@ const nb: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} er fjernet',
   'toast.remote_decode_device_wait':
     'En enhet kunne ikke dekode dette sporet\nAvspillingen fortsetter for alle andre',
-  'toast.invite_code_info': '{{count}} tilkoblet | Kode {{code}}',
   'toast.added_tracks': '{{count}} spor ble lagt til',
   'toast.deleted_tracks': '{{count}} spor ble slettet',
   'toast.copied_tracks': '{{count}} spor ble kopiert',

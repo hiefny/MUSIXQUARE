@@ -334,6 +334,7 @@ const sv: Record<I18nKey, string> = {
   'connect.kicked_message': 'Värden har tagit bort dig från sessionen.',
   'connect.copy_invite_link': 'Kopiera inbjudan',
   'connect.link_copied': 'Inbjudningslänken har kopierats',
+  'connect.code_copied': 'Inbjudningskoden har kopierats',
   'connect.room_password_title': 'Rumslösenord',
   'connect.room_password_on': 'Lösenordet har aktiverats',
   'connect.room_password_show': 'Visa lösenord',
@@ -612,7 +613,6 @@ const sv: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} har tagits bort',
   'toast.remote_decode_device_wait':
     'En enhet kunde inte avkoda spåret\nUppspelningen fortsätter för alla andra',
-  'toast.invite_code_info': 'Anslutna enheter: {{count}} | Kod {{code}}',
   'toast.added_tracks': '{{count}} spår har lagts till',
   'toast.deleted_tracks': '{{count}} spår har raderats',
   'toast.copied_tracks': '{{count}} spår har kopierats',

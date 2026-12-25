@@ -331,6 +331,7 @@ const hu: Record<I18nKey, string> = {
   'connect.kicked_message': 'A házigazda eltávolított a szobából.',
   'connect.copy_invite_link': 'Meghívó másolása',
   'connect.link_copied': 'Meghívóhivatkozás kimásolva',
+  'connect.code_copied': 'Meghívókód kimásolva',
   'connect.room_password_title': 'Szobajelszó',
   'connect.room_password_on': 'Jelszó alkalmazva',
   'connect.room_password_show': 'Jelszó megjelenítése',
@@ -615,7 +616,6 @@ const hu: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} eltávolítva',
   'toast.remote_decode_device_wait':
     'Egy eszköz nem tudta dekódolni ezt a számot\nA többi eszközön folytatódik a lejátszás',
-  'toast.invite_code_info': '{{count}} csatlakoztatott eszköz | Kód: {{code}}',
   'toast.added_tracks': '{{count}} szám hozzáadva',
   'toast.deleted_tracks': '{{count}} szám törölve',
   'toast.copied_tracks': '{{count}} szám másolva',

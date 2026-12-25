@@ -333,6 +333,7 @@ const fr: Record<I18nKey, string> = {
   'connect.kicked_message': 'L’hôte a déconnecté cet appareil du salon.',
   'connect.copy_invite_link': 'Copier l’invitation',
   'connect.link_copied': 'Lien d’invitation copié',
+  'connect.code_copied': 'Code d’invitation copié',
   'connect.room_password_title': 'Mot de passe du salon',
   'connect.room_password_on': 'Mot de passe appliqué',
   'connect.room_password_show': 'Afficher le mot de passe',
@@ -577,7 +578,6 @@ const fr: Record<I18nKey, string> = {
   'toast.device_kicked': 'L’appareil {{name}} a été expulsé',
   'toast.remote_decode_device_wait':
     'Un appareil n’a pas pu décoder cette piste\nLa lecture continue pour les autres',
-  'toast.invite_code_info': 'Appareils connectés : {{count}} | Code {{code}}',
   'toast.added_tracks': '{{count}} pistes ajoutées',
   'toast.deleted_tracks': '{{count}} pistes supprimées',
   'toast.copied_tracks': '{{count}} pistes copiées',

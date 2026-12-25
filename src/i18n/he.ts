@@ -322,6 +322,7 @@ const he: Record<I18nKey, string> = {
   'connect.kicked_message': 'המארח הסיר אותך מהחדר.',
   'connect.copy_invite_link': 'העתקת קישור ההזמנה',
   'connect.link_copied': 'קישור ההזמנה הועתק',
+  'connect.code_copied': 'קוד ההזמנה הועתק',
   'connect.room_password_title': 'סיסמת החדר',
   'connect.room_password_on': 'הסיסמה הוחלה',
   'connect.room_password_show': 'הצגת הסיסמה',
@@ -587,7 +588,6 @@ const he: Record<I18nKey, string> = {
   'toast.device_kicked': 'הסרה: {{name}}',
   'toast.remote_decode_device_wait':
     'אחד המכשירים לא הצליח לפענח את הרצועה\nההפעלה נמשכת בשאר המכשירים',
-  'toast.invite_code_info': 'מחוברים: {{count}} | קוד {{code}}',
   'toast.added_tracks': 'נוספו {{count}} רצועות',
   'toast.deleted_tracks': 'נמחקו {{count}} רצועות',
   'toast.copied_tracks': 'הועתקו {{count}} רצועות',

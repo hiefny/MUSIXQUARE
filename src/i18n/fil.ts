@@ -338,6 +338,7 @@ const fil: Record<I18nKey, string> = {
   'connect.kicked_message': 'Inalis ka ng host sa session.',
   'connect.copy_invite_link': 'Kopyahin ang link',
   'connect.link_copied': 'Nakopya ang link ng imbitasyon',
+  'connect.code_copied': 'Nakopya ang code ng imbitasyon',
   'connect.room_password_title': 'Password ng kuwarto',
   'connect.room_password_on': 'Nailapat ang password',
   'connect.room_password_show': 'Ipakita ang password',
@@ -629,7 +630,6 @@ const fil: Record<I18nKey, string> = {
   'toast.device_kicked': 'Inalis si {{name}}',
   'toast.remote_decode_device_wait':
     'Hindi na-decode ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',
-  'toast.invite_code_info': '{{count}} nakakonekta | Code {{code}}',
   'toast.added_tracks': '{{count}} track ang idinagdag',
   'toast.deleted_tracks': '{{count}} track ang na-delete',
   'toast.copied_tracks': '{{count}} track ang nakopya',

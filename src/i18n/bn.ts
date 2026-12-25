@@ -325,6 +325,7 @@ const bn: Record<I18nKey, string> = {
   'connect.kicked_message': 'হোস্ট আপনাকে সেশন থেকে সরিয়ে দিয়েছেন।',
   'connect.copy_invite_link': 'আমন্ত্রণ লিংক কপি করুন',
   'connect.link_copied': 'আমন্ত্রণ লিংক কপি হয়েছে',
+  'connect.code_copied': 'আমন্ত্রণ কোড কপি হয়েছে',
   'connect.room_password_title': 'রুমের পাসওয়ার্ড',
   'connect.room_password_on': 'পাসওয়ার্ড প্রয়োগ করা হয়েছে',
   'connect.room_password_show': 'পাসওয়ার্ড দেখান',
@@ -592,7 +593,6 @@ const bn: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}}-কে সরিয়ে দেওয়া হয়েছে',
   'toast.remote_decode_device_wait':
     'একটি ডিভাইস এই ট্র্যাকটি ডিকোড করতে পারেনি\nঅন্য সবার জন্য প্লেব্যাক চলতে থাকবে',
-  'toast.invite_code_info': '{{count}}টি সংযুক্ত | কোড {{code}}',
   'toast.added_tracks': '{{count}}টি ট্র্যাক যোগ করা হয়েছে',
   'toast.deleted_tracks': '{{count}}টি ট্র্যাক মুছে ফেলা হয়েছে',
   'toast.copied_tracks': '{{count}}টি ট্র্যাক কপি করা হয়েছে',

@@ -39,6 +39,7 @@ const SHARED_TOAST_KEYS = [
   'common.unknown',
   'common.volume_percent',
   'common.youtube_device_volume',
+  'connect.code_copied',
   'connect.link_copied',
   'connect.room_password_apply_pending',
   'connect.room_password_disabled',

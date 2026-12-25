@@ -18,6 +18,8 @@ const ms: Record<I18nKey, string> = {
   'common.delete': 'Padam',
   'common.close': 'Tutup',
   'common.skip_to_content': 'Langkau ke kandungan',
+  'common.skip_to_chat': 'Langkau ke sembang',
+  'common.skip_to_settings': 'Langkau ke tetapan',
   'common.reset': 'Set semula',
   'common.clear_input': 'Kosongkan input',
   'common.refresh': 'Muat semula',

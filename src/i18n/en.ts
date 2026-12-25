@@ -19,6 +19,8 @@ const en: Record<I18nKey, string> = {
   'common.delete': 'Delete',
   'common.close': 'Close',
   'common.skip_to_content': 'Skip to content',
+  'common.skip_to_chat': 'Skip to chat',
+  'common.skip_to_settings': 'Skip to settings',
   'common.reset': 'Reset',
   'common.clear_input': 'Clear input',
   'common.refresh': 'Refresh',

@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { syncChatBubbleTabStop } from './chat-render.ts';
 import { copyTextToClipboardWithoutFocus } from './dom.ts';
 import { showToast } from './toast.ts';
 
@@ -49,6 +50,18 @@ function isNestedAction(target: EventTarget | null, bubble: HTMLElement): boolea
   return !!action && action !== bubble && bubble.contains(action);
 }
 
+function bubbleForKey(bubble: HTMLElement, key: string): HTMLElement | null {
+  const bubbles = Array.from(
+    bubble
+      .closest('#chat-messages')
+      ?.querySelectorAll<HTMLElement>('.chat-bubble[data-chat-copy-text]') ?? [],
+  );
+  if (key === 'Home') return bubbles[0] ?? null;
+  if (key === 'End') return bubbles.at(-1) ?? null;
+  if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
+  return bubbles[bubbles.indexOf(bubble) + (key === 'ArrowUp' ? -1 : 1)] ?? null;
+}
+
 /** Install delegated single-tap/click and keyboard chat-bubble copying. */
 export function initChatCopyGestures(): void {
   _events?.abort();
@@ -76,12 +89,30 @@ export function initChatCopyGestures(): void {
     'keydown',
     (event) => {
       const bubble = bubbleAt(event.target);
-      if (!bubble || event.target !== bubble || (event.key !== 'Enter' && event.key !== ' '))
-        return;
+      if (!bubble || event.target !== bubble) return;
+      if (!event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        // Past either end the key goes on to scroll the messages.
+        const next = bubbleForKey(bubble, event.key);
+        if (next && next !== bubble) {
+          event.preventDefault();
+          next.focus();
+          return;
+        }
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
       event.stopPropagation();
       copyBubble(bubble);
     },
     { signal, capture: true },
+  );
+
+  document.addEventListener(
+    'focusin',
+    (event) => {
+      const messages = bubbleAt(event.target)?.closest<HTMLElement>('#chat-messages');
+      if (messages) syncChatBubbleTabStop(messages);
+    },
+    { signal },
   );
 }

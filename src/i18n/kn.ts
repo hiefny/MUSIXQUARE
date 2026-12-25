@@ -19,6 +19,8 @@ const kn: Record<I18nKey, string> = {
   'common.delete': 'ಅಳಿಸು',
   'common.close': 'ಮುಚ್ಚಿ',
   'common.skip_to_content': 'ವಿಷಯಕ್ಕೆ ತೆರಳಿ',
+  'common.skip_to_chat': 'ಚಾಟ್‌ಗೆ ತೆರಳಿ',
+  'common.skip_to_settings': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳಿಗೆ ತೆರಳಿ',
   'common.reset': 'ಮರುಹೊಂದಿಸಿ',
   'common.clear_input': 'ನಮೂದನ್ನು ತೆರವುಗೊಳಿಸಿ',
   'common.refresh': 'ರಿಫ್ರೆಶ್ ಮಾಡಿ',

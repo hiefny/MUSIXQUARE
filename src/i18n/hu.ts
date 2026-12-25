@@ -18,6 +18,8 @@ const hu: Record<I18nKey, string> = {
   'common.delete': 'Törlés',
   'common.close': 'Bezárás',
   'common.skip_to_content': 'Ugrás a tartalomhoz',
+  'common.skip_to_chat': 'Ugrás a csevegéshez',
+  'common.skip_to_settings': 'Ugrás a beállításokhoz',
   'common.reset': 'Visszaállítás',
   'common.clear_input': 'Beírt szöveg törlése',
   'common.refresh': 'Frissítés',

@@ -19,6 +19,8 @@ const ro: Record<I18nKey, string> = {
   'common.delete': 'Șterge',
   'common.close': 'Închide',
   'common.skip_to_content': 'Sari la conținut',
+  'common.skip_to_chat': 'Sari la chat',
+  'common.skip_to_settings': 'Sari la setări',
   'common.reset': 'Resetează',
   'common.clear_input': 'Șterge textul introdus',
   'common.refresh': 'Reîncarcă',

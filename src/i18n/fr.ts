@@ -20,6 +20,8 @@ const fr: Record<I18nKey, string> = {
   'common.delete': 'Supprimer',
   'common.close': 'Fermer',
   'common.skip_to_content': 'Aller au contenu',
+  'common.skip_to_chat': 'Aller au chat',
+  'common.skip_to_settings': 'Aller aux réglages',
   'common.reset': 'Réinitialiser',
   'common.clear_input': 'Effacer le champ',
   'common.refresh': 'Actualiser',

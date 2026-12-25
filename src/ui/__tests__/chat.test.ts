@@ -3729,7 +3729,7 @@ describe('Chat Module', () => {
       const bubbles = document.querySelectorAll<HTMLElement>('.chat-bubble[data-chat-copy-text]');
 
       expect(bubbles).toHaveLength(2);
-      expect(bubbles[0]?.tabIndex).toBe(0);
+      expect(bubbles[1]?.tabIndex).toBe(0);
       expect(bubbles[0]?.getAttribute('role')).toBe('group');
       expect(bubbles[0]?.getAttribute('aria-describedby')).toBe('chat-copy-hint');
 
@@ -3746,6 +3746,46 @@ describe('Chat Module', () => {
       await Promise.resolve();
       expect(writeText).toHaveBeenNthCalledWith(2, 'their message');
       expect(showToast).toHaveBeenNthCalledWith(2, 'chat.copied');
+    });
+
+    it('takes Tab at one bubble, the newest or the one in use, and moves with the arrow keys', async () => {
+      renderCopyShell();
+      const writeText = installClipboard();
+      const { addChatMessage, addWhisperMessage } = await import('../chat-render.ts');
+      await initCopyChat();
+      addChatMessage('Me', 'one', true);
+      addWhisperMessage('Peer', 'two', false);
+      addChatMessage('Peer', 'three', false);
+      const bubbles = () => [
+        ...document.querySelectorAll<HTMLElement>('.chat-bubble[data-chat-copy-text]'),
+      ];
+      const stops = () =>
+        bubbles()
+          .filter((bubble) => bubble.tabIndex === 0)
+          .map((bubble) => bubble.dataset.chatCopyText);
+      const press = (key: string) => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        document.activeElement!.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(stops()).toEqual(['three']);
+
+      bubbles()[2]!.focus();
+      expect(press('ArrowDown')).toBe(false);
+      expect(press('ArrowUp')).toBe(true);
+      expect(document.activeElement).toBe(bubbles()[1]);
+      expect(stops()).toEqual(['two']);
+      press('Home');
+      expect(document.activeElement).toBe(bubbles()[0]);
+      press('Enter');
+      expect(writeText).toHaveBeenCalledWith('one');
+
+      // A message that arrives leaves the bubble in use alone.
+      addChatMessage('Peer', 'four', false);
+      expect(stops()).toEqual(['one']);
+      bubbles()[0]!.blur();
+      addChatMessage('Peer', 'five', false);
+      expect(stops()).toEqual(['five']);
     });
 
     it('copies a touch-compatible click immediately without moving focus through a DOM fallback', async () => {

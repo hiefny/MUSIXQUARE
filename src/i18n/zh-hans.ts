@@ -19,6 +19,8 @@ const zhHans: Record<I18nKey, string> = {
   'common.delete': '删除',
   'common.close': '关闭',
   'common.skip_to_content': '跳至内容',
+  'common.skip_to_chat': '跳至聊天',
+  'common.skip_to_settings': '跳至设置',
   'common.reset': '重置',
   'common.clear_input': '清除输入内容',
   'common.refresh': '刷新',

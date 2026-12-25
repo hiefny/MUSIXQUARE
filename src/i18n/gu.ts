@@ -19,6 +19,8 @@ const gu: Record<I18nKey, string> = {
   'common.delete': 'કાઢી નાખો',
   'common.close': 'બંધ કરો',
   'common.skip_to_content': 'કંટેન્ટ પર જાઓ',
+  'common.skip_to_chat': 'ચૅટ પર જાઓ',
+  'common.skip_to_settings': 'સેટિંગ્સ પર જાઓ',
   'common.reset': 'મૂળ સ્થિતિમાં લાવો',
   'common.clear_input': 'લખાણ સાફ કરો',
   'common.refresh': 'રિફ્રેશ કરો',

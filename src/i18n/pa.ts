@@ -19,6 +19,8 @@ const pa: Record<I18nKey, string> = {
   'common.delete': 'ਮਿਟਾਓ',
   'common.close': 'ਬੰਦ ਕਰੋ',
   'common.skip_to_content': "ਸਿੱਧਾ ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ",
+  'common.skip_to_chat': "ਸਿੱਧਾ ਚੈਟ 'ਤੇ ਜਾਓ",
+  'common.skip_to_settings': "ਸਿੱਧਾ ਸੈਟਿੰਗਾਂ 'ਤੇ ਜਾਓ",
   'common.reset': 'ਮੁੜ ਸੈੱਟ ਕਰੋ',
   'common.clear_input': 'ਲਿਖਤ ਸਾਫ਼ ਕਰੋ',
   'common.refresh': 'ਰਿਫ੍ਰੈਸ਼ ਕਰੋ',

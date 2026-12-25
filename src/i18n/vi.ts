@@ -19,6 +19,8 @@ const vi: Record<I18nKey, string> = {
   'common.delete': 'Xóa',
   'common.close': 'Đóng',
   'common.skip_to_content': 'Chuyển đến phần nội dung',
+  'common.skip_to_chat': 'Chuyển đến phần trò chuyện',
+  'common.skip_to_settings': 'Chuyển đến phần cài đặt',
   'common.reset': 'Đặt lại',
   'common.clear_input': 'Xóa nội dung nhập',
   'common.refresh': 'Làm mới',

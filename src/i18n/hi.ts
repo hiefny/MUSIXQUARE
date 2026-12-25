@@ -19,6 +19,8 @@ const hi: Record<I18nKey, string> = {
   'common.delete': 'मिटाएं',
   'common.close': 'बंद करें',
   'common.skip_to_content': 'सामग्री पर जाएं',
+  'common.skip_to_chat': 'चैट पर जाएं',
+  'common.skip_to_settings': 'सेटिंग्स पर जाएं',
   'common.reset': 'रीसेट करें',
   'common.clear_input': 'इनपुट साफ़ करें',
   'common.refresh': 'रीफ़्रेश करें',

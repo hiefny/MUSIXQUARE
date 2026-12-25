@@ -19,6 +19,8 @@ const id: Record<I18nKey, string> = {
   'common.delete': 'Hapus',
   'common.close': 'Tutup',
   'common.skip_to_content': 'Lewati ke konten',
+  'common.skip_to_chat': 'Lewati ke chat',
+  'common.skip_to_settings': 'Lewati ke pengaturan',
   'common.reset': 'Atur ulang',
   'common.clear_input': 'Hapus isi',
   'common.refresh': 'Muat ulang',

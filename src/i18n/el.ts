@@ -18,6 +18,8 @@ const el: Record<I18nKey, string> = {
   'common.delete': 'Διαγραφή',
   'common.close': 'Κλείσιμο',
   'common.skip_to_content': 'Μετάβαση σε περιεχόμενο',
+  'common.skip_to_chat': 'Μετάβαση στη συνομιλία',
+  'common.skip_to_settings': 'Μετάβαση στις ρυθμίσεις',
   'common.reset': 'Επαναφορά',
   'common.clear_input': 'Εκκαθάριση κειμένου',
   'common.refresh': 'Ανανέωση',

@@ -21,6 +21,8 @@ const nl: Record<I18nKey, string> = {
   'common.delete': 'Verwijderen',
   'common.close': 'Sluiten',
   'common.skip_to_content': 'Ga naar de inhoud',
+  'common.skip_to_chat': 'Ga naar de chat',
+  'common.skip_to_settings': 'Ga naar de instellingen',
   'common.reset': 'Resetten',
   'common.clear_input': 'Invoer wissen',
   'common.refresh': 'Vernieuwen',

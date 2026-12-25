@@ -18,6 +18,8 @@ const ru: Record<I18nKey, string> = {
   'common.delete': 'Удалить',
   'common.close': 'Закрыть',
   'common.skip_to_content': 'Перейти к содержимому',
+  'common.skip_to_chat': 'Перейти к чату',
+  'common.skip_to_settings': 'Перейти к настройкам',
   'common.reset': 'Сброс',
   'common.clear_input': 'Очистить поле',
   'common.refresh': 'Обновить',

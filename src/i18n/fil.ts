@@ -18,6 +18,8 @@ const fil: Record<I18nKey, string> = {
   'common.delete': 'Burahin',
   'common.close': 'Isara',
   'common.skip_to_content': 'Lumaktaw patungo sa content',
+  'common.skip_to_chat': 'Lumaktaw patungo sa chat',
+  'common.skip_to_settings': 'Lumaktaw patungo sa mga setting',
   'common.reset': 'I-reset',
   'common.clear_input': 'Burahin ang inilagay',
   'common.refresh': 'I-refresh',

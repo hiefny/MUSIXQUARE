@@ -20,6 +20,8 @@ const ja: Record<I18nKey, string> = {
   'common.delete': '削除',
   'common.close': '閉じる',
   'common.skip_to_content': 'コンテンツへスキップ',
+  'common.skip_to_chat': 'チャットへスキップ',
+  'common.skip_to_settings': '設定へスキップ',
   'common.reset': 'リセット',
   'common.clear_input': '入力内容を消去',
   'common.refresh': '再読み込み',

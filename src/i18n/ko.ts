@@ -17,6 +17,8 @@ const ko = {
   'common.delete': '삭제',
   'common.close': '닫기',
   'common.skip_to_content': '콘텐츠로 바로가기',
+  'common.skip_to_chat': '채팅으로 바로가기',
+  'common.skip_to_settings': '설정으로 바로가기',
   'common.reset': '초기화',
   'common.clear_input': '입력 내용 지우기',
   'common.refresh': '새로고침',

@@ -19,6 +19,8 @@ const sv: Record<I18nKey, string> = {
   'common.delete': 'Ta bort',
   'common.close': 'Stäng',
   'common.skip_to_content': 'Hoppa till innehåll',
+  'common.skip_to_chat': 'Hoppa till chatten',
+  'common.skip_to_settings': 'Hoppa till inställningar',
   'common.reset': 'Återställ',
   'common.clear_input': 'Rensa inmatning',
   'common.refresh': 'Uppdatera',

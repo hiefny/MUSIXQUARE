@@ -486,6 +486,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: 2px;
   }
 
+  /* Below the wide dashboard the tabs already lead to each panel. */
+  @media (max-width: 1279.98px), (max-height: 719.98px) {
+    .skip-link-column {
+      display: none;
+    }
+  }
+
   * {
     box-sizing: border-box;
     /* Shared double-tap policy, including inside nested native scrollers.

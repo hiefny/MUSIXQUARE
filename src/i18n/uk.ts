@@ -18,6 +18,8 @@ const uk: Record<I18nKey, string> = {
   'common.delete': 'Видалити',
   'common.close': 'Закрити',
   'common.skip_to_content': 'Перейти до вмісту',
+  'common.skip_to_chat': 'Перейти до чату',
+  'common.skip_to_settings': 'Перейти до налаштувань',
   'common.reset': 'Скинути',
   'common.clear_input': 'Очистити поле',
   'common.refresh': 'Оновити',

@@ -19,6 +19,8 @@ const zhHant: Record<I18nKey, string> = {
   'common.delete': '刪除',
   'common.close': '關閉',
   'common.skip_to_content': '跳至主要內容',
+  'common.skip_to_chat': '跳至聊天',
+  'common.skip_to_settings': '跳至設定',
   'common.reset': '重設',
   'common.clear_input': '清除輸入內容',
   'common.refresh': '重新整理',

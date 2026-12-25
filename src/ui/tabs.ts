@@ -5,8 +5,9 @@
  */
 
 import { log } from '../core/log.ts';
-import { DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
+import { DESKTOP_LAYOUT_QUERY, isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { bus } from '../core/events.ts';
+import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { isPlaybackModeYouTube } from '../player/ownership.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { animateTransition } from './dom.ts';
@@ -23,6 +24,19 @@ function isShownTab(tab: Element): boolean {
   return getComputedStyle(tab).display !== 'none';
 }
 
+/**
+ * YouTube mode keeps the Play panel rendered behind the other tabs so the video
+ * goes on (css/style.css), and there its fullscreen button and the player still
+ * took Tab. Inert only stops focus and assistive technology, not playback. The
+ * wide dashboard shows the panel beside every tab, so it stays reachable there.
+ */
+function syncPlayPanelReach(): void {
+  const panel = document.getElementById('tab-play');
+  if (!panel) return;
+  const hidden = !panel.classList.contains('active') && !isDesktopLayout();
+  setElementInertForOwner(panel, 'hidden-tab', hidden, { ariaHidden: false });
+}
+
 export function switchTab(tabId: string): void {
   animateTransition(
     () => {
@@ -34,6 +48,7 @@ export function switchTab(tabId: string): void {
       });
       const tabEl = document.getElementById(`tab-${tabId}`);
       if (tabEl) tabEl.classList.add('active');
+      syncPlayPanelReach();
       const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link');
       if (skipLink && tabEl) skipLink.href = `#${tabEl.id}`;
       // Select nav item by data-tab attribute instead of index to avoid
@@ -96,6 +111,8 @@ export function initTabs(): void {
     document.querySelectorAll<HTMLElement>('.bottom-nav .nav-item[data-tab]'),
   );
 
+  syncPlayPanelReach();
+
   const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link');
   if (skipLink && skipLink.dataset.skipLinkBound !== '1') {
     skipLink.dataset.skipLinkBound = '1';
@@ -110,6 +127,17 @@ export function initTabs(): void {
       target.focus();
     });
   }
+
+  // The wide dashboard's links past the playlist (css/style.css shows them
+  // only there). Each names the column's element that takes focus.
+  document.querySelectorAll<HTMLAnchorElement>('.skip-link-column').forEach((link) => {
+    if (link.dataset.skipLinkBound === '1') return;
+    link.dataset.skipLinkBound = '1';
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      document.querySelector<HTMLElement>(link.hash)?.focus();
+    });
+  });
 
   const activePanel = document.querySelector<HTMLElement>('.tab-content.active');
   if (skipLink && activePanel?.id) skipLink.href = `#${activePanel.id}`;
@@ -193,6 +221,7 @@ export function initTabs(): void {
   try {
     const desktopMql = window.matchMedia(DESKTOP_LAYOUT_QUERY);
     const refreshDesktopPanels = () => {
+      syncPlayPanelReach();
       if (!desktopMql.matches) return;
       setManagedTimer(
         'tabs-desktop-panel-refresh',

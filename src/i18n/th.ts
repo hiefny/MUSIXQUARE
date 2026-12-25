@@ -17,6 +17,8 @@ const th: Record<I18nKey, string> = {
   'common.delete': 'ลบ',
   'common.close': 'ปิด',
   'common.skip_to_content': 'ข้ามไปยังเนื้อหา',
+  'common.skip_to_chat': 'ข้ามไปยังแชต',
+  'common.skip_to_settings': 'ข้ามไปยังการตั้งค่า',
   'common.reset': 'รีเซ็ต',
   'common.clear_input': 'ล้างข้อความ',
   'common.refresh': 'รีเฟรช',

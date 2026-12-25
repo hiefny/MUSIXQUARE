@@ -17,6 +17,8 @@ const tr: Record<I18nKey, string> = {
   'common.delete': 'Sil',
   'common.close': 'Kapat',
   'common.skip_to_content': 'İçeriğe geç',
+  'common.skip_to_chat': 'Sohbete geç',
+  'common.skip_to_settings': 'Ayarlara geç',
   'common.reset': 'Sıfırla',
   'common.clear_input': 'Girişi temizle',
   'common.refresh': 'Yenile',

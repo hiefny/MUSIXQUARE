@@ -19,6 +19,8 @@ const te: Record<I18nKey, string> = {
   'common.delete': 'తొలగించు',
   'common.close': 'మూసివేయి',
   'common.skip_to_content': 'విషయానికి వెళ్ళండి',
+  'common.skip_to_chat': 'చాట్‌కు వెళ్ళండి',
+  'common.skip_to_settings': 'సెట్టింగ్‌లకు వెళ్ళండి',
   'common.reset': 'రీసెట్ చేయి',
   'common.clear_input': 'ఇన్‌పుట్‌ను క్లియర్ చేయి',
   'common.refresh': 'రిఫ్రెష్ చేయి',

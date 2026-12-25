@@ -20,6 +20,8 @@ const ptBr: Record<I18nKey, string> = {
   'common.delete': 'Excluir',
   'common.close': 'Fechar',
   'common.skip_to_content': 'Pular para o conteúdo',
+  'common.skip_to_chat': 'Pular para o chat',
+  'common.skip_to_settings': 'Pular para as configurações',
   'common.reset': 'Redefinir',
   'common.clear_input': 'Limpar campo',
   'common.refresh': 'Atualizar',

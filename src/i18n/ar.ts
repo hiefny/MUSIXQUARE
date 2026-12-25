@@ -18,6 +18,8 @@ const ar: Record<I18nKey, string> = {
   'common.delete': 'حذف',
   'common.close': 'إغلاق',
   'common.skip_to_content': 'التخطي إلى المحتوى',
+  'common.skip_to_chat': 'التخطي إلى الدردشة',
+  'common.skip_to_settings': 'التخطي إلى الإعدادات',
   'common.reset': 'إعادة الضبط',
   'common.clear_input': 'مسح الإدخال',
   'common.refresh': 'تحديث',

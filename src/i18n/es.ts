@@ -20,6 +20,8 @@ const es: Record<I18nKey, string> = {
   'common.delete': 'Borrar',
   'common.close': 'Cerrar',
   'common.skip_to_content': 'Saltar al contenido',
+  'common.skip_to_chat': 'Saltar al chat',
+  'common.skip_to_settings': 'Saltar a los ajustes',
   'common.reset': 'Restablecer',
   'common.clear_input': 'Borrar entrada',
   'common.refresh': 'Actualizar',

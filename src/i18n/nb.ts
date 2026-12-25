@@ -19,6 +19,8 @@ const nb: Record<I18nKey, string> = {
   'common.delete': 'Slett',
   'common.close': 'Lukk',
   'common.skip_to_content': 'Gå til innhold',
+  'common.skip_to_chat': 'Gå til chat',
+  'common.skip_to_settings': 'Gå til innstillinger',
   'common.reset': 'Tilbakestill',
   'common.clear_input': 'Tøm feltet',
   'common.refresh': 'Oppdater',

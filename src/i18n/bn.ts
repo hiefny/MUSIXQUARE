@@ -18,6 +18,8 @@ const bn: Record<I18nKey, string> = {
   'common.delete': 'মুছে ফেলুন',
   'common.close': 'বন্ধ করুন',
   'common.skip_to_content': 'এড়িয়ে কনটেন্টে যান',
+  'common.skip_to_chat': 'এড়িয়ে চ্যাটে যান',
+  'common.skip_to_settings': 'এড়িয়ে সেটিংসে যান',
   'common.reset': 'রিসেট করুন',
   'common.clear_input': 'ইনপুট মুছুন',
   'common.refresh': 'রিফ্রেশ করুন',

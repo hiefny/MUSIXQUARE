@@ -18,6 +18,8 @@ const bg: Record<I18nKey, string> = {
   'common.delete': 'Изтриване',
   'common.close': 'Затваряне',
   'common.skip_to_content': 'Напред към съдържанието',
+  'common.skip_to_chat': 'Напред към чата',
+  'common.skip_to_settings': 'Напред към настройките',
   'common.reset': 'Нулиране',
   'common.clear_input': 'Изчистване на полето',
   'common.refresh': 'Опресняване',

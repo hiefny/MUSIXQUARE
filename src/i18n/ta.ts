@@ -19,6 +19,8 @@ const ta: Record<I18nKey, string> = {
   'common.delete': 'நீக்கு',
   'common.close': 'மூடு',
   'common.skip_to_content': 'உள்ளடக்கத்திற்கு செல்க',
+  'common.skip_to_chat': 'அரட்டைக்கு செல்க',
+  'common.skip_to_settings': 'அமைப்புகளுக்கு செல்க',
   'common.reset': 'மீட்டமை',
   'common.clear_input': 'உள்ளீட்டை அழி',
   'common.refresh': 'புதுப்பி',

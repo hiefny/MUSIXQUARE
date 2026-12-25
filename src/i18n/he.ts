@@ -18,6 +18,8 @@ const he: Record<I18nKey, string> = {
   'common.delete': 'מחק',
   'common.close': 'סגירה',
   'common.skip_to_content': 'דילוג לתוכן',
+  'common.skip_to_chat': 'דילוג לצ׳אט',
+  'common.skip_to_settings': 'דילוג להגדרות',
   'common.reset': 'איפוס',
   'common.clear_input': 'ניקוי השדה',
   'common.refresh': 'רענון',

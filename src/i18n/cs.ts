@@ -18,6 +18,8 @@ const cs: Record<I18nKey, string> = {
   'common.delete': 'Odstranit',
   'common.close': 'Zavřít',
   'common.skip_to_content': 'Přejít k obsahu',
+  'common.skip_to_chat': 'Přejít na chat',
+  'common.skip_to_settings': 'Přejít na nastavení',
   'common.reset': 'Resetovat',
   'common.clear_input': 'Vymazat zadaný text',
   'common.refresh': 'Načíst znovu',

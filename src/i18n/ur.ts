@@ -18,6 +18,8 @@ const ur: Record<I18nKey, string> = {
   'common.delete': 'حذف کریں',
   'common.close': 'بند کریں',
   'common.skip_to_content': 'چھوڑیں مواد پر جائیں',
+  'common.skip_to_chat': 'چھوڑیں چیٹ پر جائیں',
+  'common.skip_to_settings': 'چھوڑیں ترتیبات پر جائیں',
   'common.reset': 'ری سیٹ کریں',
   'common.clear_input': 'اندراج صاف کریں',
   'common.refresh': 'ریفریش کریں',

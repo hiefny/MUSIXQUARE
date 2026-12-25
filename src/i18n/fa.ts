@@ -17,6 +17,8 @@ const fa: Record<I18nKey, string> = {
   'common.delete': 'حذف',
   'common.close': 'بستن',
   'common.skip_to_content': 'پرش به محتوا',
+  'common.skip_to_chat': 'پرش به گفت‌وگو',
+  'common.skip_to_settings': 'پرش به تنظیمات',
   'common.reset': 'بازنشانی',
   'common.clear_input': 'پاک کردن ورودی',
   'common.refresh': 'تازه‌سازی',

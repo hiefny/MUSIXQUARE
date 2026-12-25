@@ -19,6 +19,8 @@ const fi: Record<I18nKey, string> = {
   'common.delete': 'Poista',
   'common.close': 'Sulje',
   'common.skip_to_content': 'Siirry sisältöön',
+  'common.skip_to_chat': 'Siirry chattiin',
+  'common.skip_to_settings': 'Siirry asetuksiin',
   'common.reset': 'Palauta',
   'common.clear_input': 'Tyhjennä kenttä',
   'common.refresh': 'Päivitä',

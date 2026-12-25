@@ -19,6 +19,8 @@ const ml: Record<I18nKey, string> = {
   'common.delete': 'ഇല്ലാതാക്കുക',
   'common.close': 'അടയ്ക്കുക',
   'common.skip_to_content': 'ഉള്ളടക്കത്തിലേക്ക് നീങ്ങുക',
+  'common.skip_to_chat': 'ചാറ്റിലേക്ക് നീങ്ങുക',
+  'common.skip_to_settings': 'ക്രമീകരണങ്ങളിലേക്ക് നീങ്ങുക',
   'common.reset': 'പുനഃസജ്ജമാക്കുക',
   'common.clear_input': 'നൽകിയത് മായ്ക്കുക',
   'common.refresh': 'പുതുക്കുക',

@@ -19,6 +19,8 @@ const da: Record<I18nKey, string> = {
   'common.delete': 'Slet',
   'common.close': 'Luk',
   'common.skip_to_content': 'Fortsæt til indhold',
+  'common.skip_to_chat': 'Fortsæt til chat',
+  'common.skip_to_settings': 'Fortsæt til indstillinger',
   'common.reset': 'Nulstil',
   'common.clear_input': 'Ryd indtastning',
   'common.refresh': 'Opdater',

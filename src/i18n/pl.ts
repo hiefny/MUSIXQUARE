@@ -18,6 +18,8 @@ const pl: Record<I18nKey, string> = {
   'common.delete': 'Usuń',
   'common.close': 'Zamknij',
   'common.skip_to_content': 'Przejdź do treści',
+  'common.skip_to_chat': 'Przejdź do czatu',
+  'common.skip_to_settings': 'Przejdź do ustawień',
   'common.reset': 'Resetuj',
   'common.clear_input': 'Wyczyść pole',
   'common.refresh': 'Odśwież',

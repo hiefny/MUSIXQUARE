@@ -299,6 +299,45 @@ describe('playlist drag selection gestures', () => {
     expect(toggle).not.toHaveBeenCalled();
   });
 
+  it('hears the rest of a two-finger pan on rows a render took out of the page', () => {
+    viewportBottom = 300;
+    const targets = [button(1), button(2)] as const;
+    const fingers = (y: number): TestTouch[] => [
+      { identifier: 1, clientX: 100, clientY: y - 6, target: targets[0] },
+      { identifier: 2, clientX: 160, clientY: y + 6, target: targets[1] },
+    ];
+    dispatchTouch(targets[0], 'touchstart', fingers(rowCenter(1)));
+    dispatchTouch(targets[0], 'touchmove', fingers(rowCenter(1) + 12));
+    expect(selection()).toEqual(['r1']);
+
+    // A render replaces every row; the browser goes on sending the touches to
+    // the ones they started on.
+    list.querySelectorAll<HTMLElement>('.playlist-entry').forEach((entry) => {
+      const fresh = entry.cloneNode(true) as HTMLElement;
+      const place = () => entry.dataset.queueItemId!;
+      fresh.getBoundingClientRect = () =>
+        rect(ROW_TOP + IDS.indexOf(place()) * ROW_STEP - scroller.scrollTop, ROW_HEIGHT);
+      entry.replaceWith(fresh);
+    });
+    expect(targets[0].isConnected).toBe(false);
+
+    // Inside the bottom edge zone, where the list scrolls by itself.
+    const move = dispatchTouch(targets[1], 'touchmove', fingers(295));
+    expect(move.defaultPrevented).toBe(true);
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersToNextFrame();
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+    expect(selection()).toContain('r2');
+
+    dispatchTouch(targets[0], 'touchend', fingers(295).slice(1), fingers(295).slice(0, 1));
+    const settled = scroller.scrollTop;
+    for (let frame = 0; frame < 5; frame += 1) vi.advanceTimersToNextFrame();
+    expect(scroller.scrollTop).toBe(settled);
+    const picked = selection();
+    dispatchTouch(targets[1], 'touchmove', fingers(rowCenter(0)));
+    expect(selection()).toEqual(picked);
+  });
+
   it('stops listening once uninstalled', () => {
     uninstall?.();
     uninstall = null;

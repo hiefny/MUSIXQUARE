@@ -127,6 +127,8 @@ export interface PlaylistReorderController {
   readonly isSettling: boolean;
   cancel: () => void;
   destroy: () => void;
+  /** The owner is about to replace the rows; it never does while a drag or settle runs. */
+  beforeRender: () => void;
   afterRender: () => void;
   notifyItemsAdded: () => void;
   notifyPlaylistEntered: () => void;
@@ -342,7 +344,9 @@ export function createPlaylistReorderController(
     if (beforeEntry && beforeEntry !== sourceEntry) {
       list.insertBefore(sourceEntry, beforeEntry);
     } else if (!beforeId) {
-      list.appendChild(sourceEntry);
+      // After the last track, not the list's end: upload rows follow the tracks.
+      const all = entries();
+      all[all.length - 1]?.after(sourceEntry);
     }
     if (scrollContainer.scrollTop !== savedScrollTop) scrollContainer.scrollTop = savedScrollTop;
     syncPreviewPositions();
@@ -881,11 +885,17 @@ export function createPlaylistReorderController(
     handle.focus({ preventScroll: true });
   }
 
-  function cancel(): void {
+  // A touch belongs to the row it started on, so a render ends its probe. A
+  // mouse or pen hold keeps only its row's ID and goes on (armPointerHold).
+  function dropTouchProbe(): void {
     clearLongPressTimer();
-    clearPointerHold();
     clearTouchHint();
     touchProbe = null;
+  }
+
+  function cancel(): void {
+    dropTouchProbe();
+    clearPointerHold();
     if (drag) finishDrag(false);
     if (keyboard) finishKeyboard(false);
     else if (settling) finishSettling();
@@ -1059,6 +1069,12 @@ export function createPlaylistReorderController(
   }
 
   function onTouchMove(event: TouchEvent): void {
+    if (drag && drag.touchId === null) {
+      // A pen lifts a row through its pointer, but tablets send its touch
+      // events as well. Left alone, they scroll the list and cancel the drag.
+      if (event.cancelable) event.preventDefault();
+      return;
+    }
     if (drag?.touchId !== null && drag?.touchId !== undefined) {
       const touch = getTouchById(event.touches, drag.touchId);
       if (!touch) return;
@@ -1119,7 +1135,13 @@ export function createPlaylistReorderController(
   }
 
   function onDocumentTouchStart(event: TouchEvent): void {
-    if (event.touches.length <= 1) return;
+    if (event.touches.length <= 1) {
+      // A render can take the touched row out of the page, and its touchend
+      // then never gets here. The next first finger starts afresh.
+      touchSequenceBlocked = false;
+      if (heldSelection?.touchId !== undefined) heldSelection = null;
+      return;
+    }
     touchSequenceBlocked = true;
     clearTouchHint();
     if (touchProbe) {
@@ -1180,6 +1202,12 @@ export function createPlaylistReorderController(
     const entry = handle.closest<HTMLElement>(ENTRY_SELECTOR);
     if (!entry) return;
 
+    // A held key grabs or drops once.
+    if (event.repeat && (event.key === ' ' || event.key === 'Enter')) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (!keyboard) {
       if (event.key !== ' ' && event.key !== 'Enter') return;
       event.preventDefault();
@@ -1312,6 +1340,15 @@ export function createPlaylistReorderController(
     { capture: true, signal },
   );
   window.addEventListener('blur', cancelForFocusDeparture, { signal });
+  // A window made narrower can take the list off the screen without a tab
+  // change. Its rows then measure nothing, and a drop would land at the end.
+  window.addEventListener(
+    'resize',
+    () => {
+      if (!isVisible()) cancelForFocusDeparture();
+    },
+    { signal },
+  );
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -1341,6 +1378,7 @@ export function createPlaylistReorderController(
       abort.abort();
       liveRegion.remove();
     },
+    beforeRender: dropTouchProbe,
     afterRender() {
       syncPreviewPositions();
       focusPendingHandle();

@@ -717,6 +717,86 @@ describe('playlist reorder interaction controller', () => {
     expect(document.querySelector('.playlist-reorder-ghost')).toBeNull();
   });
 
+  it('previews the last place above the upload rows that follow the tracks', () => {
+    const { list } = create();
+    const upload = document.createElement('li');
+    upload.className = 'playlist-entry pro-upload-entry';
+    list.appendChild(upload);
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    dispatchPointer(handle, 'pointerdown', 20);
+    dispatchPointer(handle, 'pointermove', 190);
+    expect(
+      Array.from(list.children).map((entry) => (entry as HTMLElement).dataset.queueItemId),
+    ).toEqual([IDS.b, IDS.c, IDS.a, undefined]);
+    dispatchPointer(handle, 'pointercancel', 190);
+  });
+
+  it('drops nothing once a resize takes the list off the screen, and keeps a drag it leaves shown', () => {
+    const { commit, list, setVisible } = create();
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    dispatchPointer(handle, 'pointerdown', 20);
+    dispatchPointer(handle, 'pointermove', 80);
+    window.dispatchEvent(new Event('resize'));
+    expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+
+    setVisible(false);
+    window.dispatchEvent(new Event('resize'));
+    expect(document.querySelector('.playlist-reorder-ghost')).toBeNull();
+    dispatchPointer(handle, 'pointerup', 80);
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("keeps a pen's drag when the browser sends its touch moves as well", () => {
+    const { commit, rows } = create();
+    const title = rows[0]!.querySelector<HTMLElement>('.track-name')!;
+    dispatchPointer(title, 'pointerdown', 20, 5, { pointerType: 'pen' });
+    vi.advanceTimersByTime(PLAYLIST_LONG_PRESS_MS);
+    expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+    // Left to the browser, this move scrolls the list and cancels the pointer.
+    const move = dispatchTouch(title, 'touchmove', [{ identifier: 5, clientX: 20, clientY: 190 }]);
+    expect(move.defaultPrevented).toBe(true);
+    dispatchPointer(title, 'pointermove', 190, 5, { pointerType: 'pen' });
+    dispatchPointer(title, 'pointerup', 190, 5, { pointerType: 'pen' });
+    expect(commit).toHaveBeenCalledWith(IDS.a, null);
+  });
+
+  it('hears a new long press after a render took the last touched row away', () => {
+    const { controller, list, rows } = create();
+    const first = { identifier: 30, clientX: 140, clientY: 20 };
+    const second = { identifier: 31, clientX: 180, clientY: 20 };
+    dispatchTouch(rows[0]!, 'touchstart', [first]);
+    dispatchTouch(rows[0]!, 'touchstart', [first, second], [second]);
+    const entry = rows[0]!.closest('.playlist-entry')!;
+    controller.beforeRender();
+    const fresh = entry.cloneNode(true) as HTMLElement;
+    entry.replaceWith(fresh);
+    controller.afterRender();
+    // Both fingers lift on the row that is no longer in the page.
+    dispatchTouch(rows[0]!, 'touchend', [], [first, second]);
+
+    const title = list.querySelector<HTMLElement>('.track-name')!;
+    dispatchTouch(title, 'touchstart', [{ identifier: 32, clientX: 140, clientY: 20 }]);
+    vi.advanceTimersByTime(PLAYLIST_LONG_PRESS_MS);
+    expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+  });
+
+  it.each([' ', 'Enter'])('grabs once while %j is held down on the handle', (key) => {
+    const { commit, list } = create();
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    handle.focus();
+    const press = (repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      handle.dispatchEvent(event);
+      return event;
+    };
+    press(false);
+    expect(press(true).defaultPrevented).toBe(true);
+    press(true);
+    press(true);
+    expect(handle.getAttribute('aria-grabbed')).toBe('true');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('supports keyboard pickup, target movement, drop, and live position feedback', () => {
     const { commit, list } = create();
     const handles = list.querySelectorAll<HTMLElement>('.playlist-reorder-handle');

@@ -29,7 +29,7 @@ it opens on the browser language, matched exactly as the App matches it
 (`src/i18n/language-match.ts`, shared by both), and on English when none is
 supported. `?phrase=<surface>:<key>` selects that phrase when the catalog holds
 it, also after Retry when the first catalog load failed, and the list opens on the
-page that shows it; otherwise the first phrase (`about:hero.h1`) is selected.
+page that shows it, scrolled to its row; otherwise the first phrase (`about:hero.h1`) is selected.
 Query values are only compared with known language codes and catalog ids; they
 are never rendered.
 
@@ -63,11 +63,17 @@ language differs from the browser), a sign-in return, and a page opened from
   English is shown as the source for every language. Korean references remain in
   stored proposals for maintainer review and baseline validation.
 - Actual App/About strings: currently 803 App and 74 About keys per locale.
-  The generator validates source key sets dynamically.
+  The generator validates source key sets dynamically. It leaves out a string
+  whose separate count wording covers every whole number, because the App never
+  shows it (all count messages in Russian and Polish), and names the other
+  strings with separate count wording, which the editor notes.
 - Search, page filtering (All by default), reference comparison, optional explanation,
   and character count.
 - Automatic local drafts, restored drafts, My drafts only filtering, and Clear draft
-  in the editor. There is no separate draft list or browser export step.
+  in the editor. Clear draft turns into Undo until that phrase gets new text.
+  There is no separate draft list or browser export step.
+- A draft whose phrase left the App stays in My drafts only, marked "No longer
+  used". It can be read, copied, and cleared, but not submitted.
 - Exact placeholder counts and existing markup/attribute protection.
 - Explicit re-review of changed references and fresh catalog checks before submission.
 

@@ -94,7 +94,7 @@
           <div class="translation-results-meta">
             <p id="result-count" role="status">Loading…</p>
             <label class="translation-checkbox"
-              ><input id="drafts-only" type="checkbox" /> My drafts only</label
+              ><input id="drafts-only" type="checkbox" disabled /> My drafts only</label
             >
           </div>
           <p id="load-error" class="translation-alert" role="alert" hidden></p>
@@ -134,7 +134,7 @@
           </div>
 
           <div class="translation-reference">
-            <div class="translation-reference-label">Source(English)</div>
+            <div class="translation-reference-label">Source (English)</div>
             <p id="source-en" lang="en" dir="ltr"></p>
           </div>
           <div class="translation-reference translation-reference--current">
@@ -157,6 +157,9 @@
           </label>
           <p id="proposal-help" class="translation-note">
             Keep <code>{{variables}}</code> and HTML tags.
+            <span id="count-help" hidden
+              >Some counts use separate wording that isn’t listed here.</span
+            >
           </p>
           <ul id="proposal-issues" class="translation-issues" aria-live="polite" hidden></ul>
 

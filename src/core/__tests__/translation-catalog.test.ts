@@ -11,6 +11,7 @@ import {
 import { loadTranslationCatalog } from '../../../.workshop/translate/catalog-client.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 import ko from '../../i18n/ko.ts';
+import { pluralMessagesForTests } from '../../i18n/plural.ts';
 import { pageAliasTarget } from '../../../vite.config.ts';
 
 let catalogs: Map<string, Catalog>;
@@ -55,6 +56,29 @@ function requestCatalogMiddleware(middleware: Connect.NextHandleFunction, url: s
 }
 
 describe('translation catalog production packaging', () => {
+  // Russian and Polish have a form for every whole number, so the App never
+  // reads the default string there; other languages use it for some counts.
+  const neverShown = (code: string, key: string) =>
+    (code === 'ru' && key in pluralMessagesForTests.ru) ||
+    (code === 'pl' && key in pluralMessagesForTests.pl);
+
+  it('leaves out strings the App never shows and names those with separate count wording', () => {
+    const separate = (code: string) => catalogs.get(code)!.separateCountForms;
+    const ids = (code: string) => catalogs.get(code)!.entries.map(({ id }) => id);
+    expect(Object.keys(pluralMessagesForTests.ru).length).toBeGreaterThan(0);
+    for (const code of ['ru', 'pl']) {
+      expect(ids(code)).not.toContain('app:playlist.slot_tracks');
+      expect(ids(code)).toContain('app:common.close');
+      expect(separate(code)).toEqual([]);
+    }
+    for (const code of ['en', 'ar', 'fr']) {
+      expect(ids(code)).toContain('app:playlist.slot_tracks');
+      expect(separate(code)).toContain('app:playlist.slot_tracks');
+      expect(ids(code)).toEqual(expect.arrayContaining(separate(code)));
+    }
+    expect(separate('ko')).toEqual([]);
+  });
+
   it('extracts the complete current app/About references for every supported language', () => {
     expect([...catalogs.keys()]).toEqual(LANGUAGE_OPTIONS.map(({ code }) => code));
     const aboutKeys = catalogs
@@ -71,7 +95,7 @@ describe('translation catalog production packaging', () => {
       });
       expect(
         catalog.entries.filter(({ surface }) => surface === 'app').map(({ key }) => key),
-      ).toEqual(Object.keys(ko));
+      ).toEqual(Object.keys(ko).filter((key) => !neverShown(code, key)));
       expect(
         catalog.entries.filter(({ surface }) => surface === 'about').map(({ key }) => key),
       ).toEqual(aboutKeys);

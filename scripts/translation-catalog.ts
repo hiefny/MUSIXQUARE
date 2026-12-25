@@ -21,6 +21,8 @@ export interface Catalog {
   locale: CatalogLanguage;
   languages: CatalogLanguage[];
   entries: CatalogEntry[];
+  /** Entry ids whose wording for some counts is written outside this catalog. */
+  separateCountForms: string[];
 }
 
 type Dictionary = Record<string, string>;
@@ -165,6 +167,40 @@ async function readAppDictionary(
   return stringDictionary(expression, spreads);
 }
 
+/** The wording each count category has in this language, next to its default string. */
+async function readPluralMessages(
+  repoRoot: string,
+  code: string,
+): Promise<Record<string, Dictionary>> {
+  // English is the App's eager fallback, so its forms have their own small module.
+  const [file, name] =
+    code === 'en' ? ['plural-en', 'EN_PLURAL_MESSAGES'] : [code, 'pluralMessages'];
+  const source = await parseSource(repoRoot, `src/i18n/${file}.ts`);
+  const declaration = source.statements
+    .filter(ts.isVariableStatement)
+    .filter((statement) =>
+      statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword),
+    )
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .find((entry) => ts.isIdentifier(entry.name) && entry.name.text === name);
+  const messages: Record<string, Dictionary> = Object.create(null);
+  if (declaration?.initializer) {
+    for (const property of objectLiteral(declaration.initializer).properties) {
+      if (!ts.isPropertyAssignment(property)) throw new Error(`Unsupported plural entry: ${code}`);
+      messages[propertyName(property.name)] = stringDictionary(property.initializer);
+    }
+  }
+  return messages;
+}
+
+/** True when no whole number is left for the default string, so the App never shows it. */
+function coversEveryCount(forms: Dictionary, htmlLang: string): boolean {
+  const rules = new Intl.PluralRules(htmlLang);
+  return Array.from({ length: 1000 }, (_, count) => rules.select(count)).every((category) =>
+    Object.hasOwn(forms, category),
+  );
+}
+
 async function readAboutDictionaries(repoRoot: string): Promise<Map<string, Dictionary>> {
   const source = await parseSource(repoRoot, 'browser/classic-runtime/landing-i18n.ts');
   const entry = source.statements.find(ts.isExpressionStatement);
@@ -260,8 +296,13 @@ export async function loadCatalogs(repoRoot: string): Promise<Map<string, Catalo
     if (!currentAbout) throw new Error(`Missing About locale: ${locale.code}`);
     assertKeys(app, appKeys, `app:${locale.code}`);
     assertKeys(currentAbout, aboutKeys, `about:${locale.code}`);
+    const plurals = await readPluralMessages(repoRoot, locale.code);
+    // A new wording for a string the App never shows would change nothing.
+    const shownKeys = appKeys.filter(
+      (key) => !plurals[key] || !coversEveryCount(plurals[key], locale.htmlLang),
+    );
     const entries: CatalogEntry[] = [
-      ...appKeys.map((key): CatalogEntry => ({
+      ...shownKeys.map((key): CatalogEntry => ({
         id: `app:${key}`,
         surface: 'app',
         key,
@@ -278,7 +319,8 @@ export async function loadCatalogs(repoRoot: string): Promise<Map<string, Catalo
         current: currentAbout[key]!,
       })),
     ];
-    catalogs.set(locale.code, { locale, languages, entries });
+    const separateCountForms = shownKeys.filter((key) => plurals[key]).map((key) => `app:${key}`);
+    catalogs.set(locale.code, { locale, languages, entries, separateCountForms });
   }
   return catalogs;
 }
@@ -302,22 +344,7 @@ export async function loadAppLocaleRecoveryData(repoRoot: string): Promise<
     if (code === 'en' || code === 'ko') continue;
     const dictionary = await readAppDictionary(repoRoot, code, english);
     assertKeys(dictionary, Object.keys(english), `recovery:${code}`);
-    const source = await parseSource(repoRoot, `src/i18n/${code}.ts`);
-    const declaration = source.statements
-      .filter(ts.isVariableStatement)
-      .filter((statement) =>
-        statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword),
-      )
-      .flatMap((statement) => [...statement.declarationList.declarations])
-      .find((entry) => ts.isIdentifier(entry.name) && entry.name.text === 'pluralMessages');
-    const pluralMessages: Record<string, Dictionary> = Object.create(null);
-    if (declaration?.initializer) {
-      for (const property of objectLiteral(declaration.initializer).properties) {
-        if (!ts.isPropertyAssignment(property))
-          throw new Error(`Unsupported plural entry: ${code}`);
-        pluralMessages[propertyName(property.name)] = stringDictionary(property.initializer);
-      }
-    }
+    const pluralMessages = await readPluralMessages(repoRoot, code);
     modules.set(code, { version: 1 as const, locale: code, dictionary, pluralMessages });
   }
   return modules;

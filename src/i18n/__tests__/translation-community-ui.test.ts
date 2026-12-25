@@ -732,7 +732,7 @@ describe('translation editor submission integration', () => {
     ).toBeNull();
     expect(
       dom.window.document.querySelector('#source-en')?.previousElementSibling?.textContent,
-    ).toBe('Source(English)');
+    ).toBe('Source (English)');
     const pending = deferred<Suggestion>();
     api.submit.mockReturnValueOnce(pending.promise);
     const input = typeProposal('Vamos ouvir juntos.');
@@ -798,6 +798,161 @@ describe('translation editor submission integration', () => {
     expect(dom.window.document.querySelectorAll('#phrases button')).toHaveLength(1);
     typeProposal('');
     expect(dom.window.document.querySelectorAll('#phrases button')).toHaveLength(0);
+  });
+
+  function saveInBrowser(...saved: Draft[]) {
+    dom.window.localStorage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({ version: 1, drafts: saved }),
+    );
+  }
+  const stored = () =>
+    JSON.parse(dom.window.localStorage.getItem(DRAFT_STORAGE_KEY)!).drafts as Draft[];
+  const field = (id: string) => dom.window.document.getElementById(id) as HTMLTextAreaElement;
+  const issues = () => dom.window.document.getElementById('proposal-issues')?.textContent;
+
+  function showDraftsOnly() {
+    const filter = dom.window.document.getElementById('drafts-only') as HTMLInputElement;
+    filter.checked = true;
+    filter.dispatchEvent(new dom.window.Event('change'));
+    return Array.from(
+      dom.window.document.querySelectorAll<HTMLButtonElement>('#phrases button'),
+      (row) => row,
+    );
+  }
+
+  it('brings a cleared draft back once with Undo, on its own phrase only', async () => {
+    const other = { ...draft, id: 'about:hero.p', key: 'hero.p', current: 'Outra frase.' };
+    await startEditor();
+    api.catalog.mockResolvedValue({
+      locale: portuguese,
+      languages: [portuguese],
+      entries: [{ ...draft, current: 'Ouvir juntos.' }, other],
+    });
+    const language = dom.window.document.getElementById('language') as HTMLSelectElement;
+    language.dispatchEvent(new dom.window.Event('change'));
+    const row = (id: string) =>
+      dom.window.document.querySelector<HTMLButtonElement>(`[data-entry-id="${id}"]`);
+    await vi.waitFor(() => expect(row(other.id)).not.toBeNull());
+
+    typeProposal('Vamos ouvir juntos.');
+    field('reason').value = 'More natural';
+    field('reason').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    const clear = button('clear-draft');
+    expect(clear.textContent).toBe('Clear draft');
+    clear.click();
+    expect(field('proposal').value).toBe('');
+    expect(stored()).toEqual([]);
+    expect(clear.textContent).toBe('Undo');
+    expect(clear.disabled).toBe(false);
+
+    // The second click of a double-click must not bring the text straight back.
+    clear.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 2 }));
+    expect(field('proposal').value).toBe('');
+
+    row(other.id)!.click();
+    expect(clear.textContent?.trim()).toBe('Clear draft');
+    expect(clear.disabled).toBe(true);
+    row(draft.id)!.click();
+    clear.click();
+    expect(field('proposal').value).toBe('Vamos ouvir juntos.');
+    expect(field('reason').value).toBe('More natural');
+    expect(stored()).toMatchObject([
+      { id: draft.id, locale: 'pt-br', proposed: 'Vamos ouvir juntos.', reason: 'More natural' },
+    ]);
+    expect(clear.textContent).toBe('Clear draft');
+
+    clear.click();
+    typeProposal('Escutemos juntos.');
+    typeProposal('');
+    expect(clear.textContent).toBe('Clear draft');
+    expect(clear.disabled).toBe(true);
+  });
+
+  it('lists a draft of a phrase the app dropped, to read and clear but not to submit', async () => {
+    const orphan = {
+      ...draft,
+      locale: 'pt-br',
+      id: 'app:toast.retired',
+      surface: 'app' as const,
+      key: 'toast.retired',
+      current: 'Frase antiga.',
+      proposed: 'Frase melhor.',
+      reason: 'Shorter',
+    };
+    saveInBrowser(orphan, { ...orphan, locale: 'fr' });
+    await startEditor();
+    const rows = showDraftsOnly();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toContain('toast.retired');
+    expect(rows[0]!.textContent).toContain('No longer used');
+    rows[0]!.click();
+    expect(dom.window.document.getElementById('editor')?.hidden).toBe(false);
+    expect(field('proposal').value).toBe('Frase melhor.');
+    expect(field('reason').value).toBe('Shorter');
+    expect(field('proposal').readOnly).toBe(true);
+    expect(field('reason').readOnly).toBe(true);
+    expect(issues()).toBe('The app no longer uses this phrase. Copy your text or clear the draft.');
+    expect(button('submit-suggestion').disabled).toBe(true);
+
+    button('clear-draft').click();
+    expect(dom.window.document.querySelectorAll('#phrases button')).toHaveLength(0);
+    expect(stored()).toMatchObject([{ locale: 'fr' }]);
+    button('clear-draft').click();
+    expect(stored()).toHaveLength(2);
+    expect(field('proposal').value).toBe('Frase melhor.');
+  });
+
+  it('keeps the text in view when the phrase leaves the app before the submission', async () => {
+    await startEditor();
+    typeProposal('Vamos ouvir juntos.');
+    api.catalog.mockResolvedValue({
+      locale: portuguese,
+      languages: [portuguese],
+      entries: [{ ...draft, id: 'about:hero.p', key: 'hero.p' }],
+    });
+    button('submit-suggestion').click();
+    await vi.waitFor(() => expect(issues()).toContain('The app no longer uses this phrase.'));
+    expect(dom.window.document.getElementById('editor')?.hidden).toBe(false);
+    expect(field('proposal').value).toBe('Vamos ouvir juntos.');
+    await vi.waitFor(() =>
+      expect(dom.window.document.getElementById('submit-status')?.textContent).toBe(
+        'Review this draft before submitting.',
+      ),
+    );
+    expect(button('submit-suggestion').disabled).toBe(true);
+    expect(api.submit).not.toHaveBeenCalled();
+    expect(showDraftsOnly()).toHaveLength(1);
+  });
+
+  it('removes no node while a suggestion is typed, so Ctrl+Z takes back the whole text', async () => {
+    await startEditor();
+    typeProposal('V');
+    const observer = new dom.window.MutationObserver(() => undefined);
+    observer.observe(dom.window.document, { childList: true, subtree: true });
+    typeProposal('Va');
+    // The pending save writes the status line too.
+    dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pagehide'));
+    typeProposal('Vam');
+    expect(dom.window.document.getElementById('character-count')?.textContent).toBe('3 characters');
+    expect(dom.window.document.getElementById('save-status')?.textContent).toBe('Saving…');
+    const removed = observer.takeRecords().filter(({ removedNodes }) => removedNodes.length > 0);
+    expect(removed).toEqual([]);
+    observer.disconnect();
+  });
+
+  it('tells that a phrase has separate wording for some counts', async () => {
+    await startEditor();
+    const help = () => dom.window.document.getElementById('count-help')?.hidden;
+    expect(help()).toBe(true);
+    api.catalog.mockResolvedValue({
+      locale: portuguese,
+      languages: [portuguese],
+      entries: [{ ...draft, current: 'Ouvir juntos.' }],
+      separateCountForms: [draft.id],
+    });
+    dom.window.document.getElementById('language')!.dispatchEvent(new dom.window.Event('change'));
+    await vi.waitFor(() => expect(help()).toBe(false));
   });
 
   it('preserves another tab’s snapshot and keeps local edits available when saving is paused', async () => {
@@ -1023,6 +1178,55 @@ describe('translation page language and phrase address', () => {
       locale: 'ja',
       phrase: 'app:play',
     });
+  });
+
+  it('offers no draft filter and no waiting text while no catalog is loaded', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onTestFinished(() => consoleError.mockRestore());
+    const gates = [deferred<unknown>(), deferred<unknown>()];
+    let calls = 0;
+    await loadPage(
+      'https://musixquare.com/translate?locale=ja',
+      ['ko'],
+      () => gates[calls++]!.promise,
+    );
+    const drafts = () => dom.window.document.getElementById('drafts-only') as HTMLInputElement;
+    expect(drafts().disabled).toBe(true);
+    expect(languageSelect().textContent?.trim()).toBe('Loading…');
+    gates[0]!.reject(new Error('Catalog request failed: 503'));
+    await vi.waitFor(() => expect(button('retry').hidden).toBe(false));
+    expect(drafts().disabled).toBe(true);
+    expect(languageSelect().textContent?.trim()).toBe('Unavailable');
+
+    button('retry').click();
+    expect(languageSelect().textContent?.trim()).toBe('Loading…');
+    gates[1]!.resolve(catalogFor('ja'));
+    await editorShown();
+    expect(drafts().disabled).toBe(false);
+    expect(languageSelect().value).toBe('ja');
+  });
+
+  it('scrolls the list alone to the address phrase, and leaves it alone otherwise', async () => {
+    const rect = (top: number, height: number) => ({ top, height }) as DOMRect;
+    const open = async (search: string) => {
+      vi.unstubAllGlobals();
+      const page = loadPage(`https://musixquare.com/translate${search}`, ['ko'], (code) => {
+        // The page is in place by now: rows of 60px under a list that starts at 200.
+        dom.window.HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+          const rows = [...dom.window.document.querySelectorAll('#phrases button')];
+          const index = rows.indexOf(this);
+          return index < 0 ? rect(200, 100) : rect(200 + index * 60, 60);
+        };
+        return catalogFor(code);
+      });
+      await page;
+      await editorShown();
+      return dom.window.document.getElementById('phrases')!.scrollTop;
+    };
+    // The third row sits 120px down; the middle of a 100px list is 20px above it.
+    expect(await open('?phrase=app%3Aplay')).toBe(100);
+    expect(selectedKey()).toBe('play');
+    expect(await open('')).toBe(0);
   });
 
   it('opens the list on the page that holds the address phrase', async () => {

@@ -13,6 +13,7 @@ import {
 } from './community-client';
 import type { Draft, Entry } from './drafts';
 import { submissionRequestId } from './submission-request';
+import { setTextInPlace } from '../../src/ui/text-in-place';
 
 interface CommunityOptions {
   currentDraft(): Draft | undefined;
@@ -87,15 +88,18 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
       submitting ||
       session?.configured === false ||
       (!!session?.authenticated && !options.canSubmit());
-    submit.textContent = submitting
-      ? 'Submitting…'
-      : sessionLoading
-        ? 'Checking sign-in…'
-        : !session
-          ? 'Retry sign-in'
-          : !session.configured
-            ? 'Sign-in unavailable'
-            : 'Submit publicly';
+    setTextInPlace(
+      submit,
+      submitting
+        ? 'Submitting…'
+        : sessionLoading
+          ? 'Checking sign-in…'
+          : !session
+            ? 'Retry sign-in'
+            : !session.configured
+              ? 'Sign-in unavailable'
+              : 'Submit publicly',
+    );
   }
 
   async function refreshSession(): Promise<void> {
@@ -232,7 +236,7 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     comparison.className = 'translation-text-preview';
     comparison.append(text('summary', 'Compare'));
     for (const [label, value, lang] of [
-      ['Source(English)', suggestion.sourceEn, 'en'],
+      ['Source (English)', suggestion.sourceEn, 'en'],
       ['Current translation', suggestion.current, suggestion.locale],
     ]) {
       comparison.append(text('p', label!, 'translation-reference-label'));

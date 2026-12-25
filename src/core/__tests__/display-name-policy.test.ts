@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   hasDisplayNameWhitespaceOrFiller,
   hasVisibleDisplayNameContent,
+  hasVisibleTextContent,
   isSafeVisibleDisplayName,
   sanitizeDisplayNameForValidation,
 } from '../../../cloudflare/display-name-policy.ts';
@@ -96,5 +97,12 @@ describe('visible display-name policy', () => {
     expect(isSafeVisibleDisplayName('\uff9f')).toBe(false);
     expect(isSafeVisibleDisplayName('민수')).toBe(true);
     expect(isSafeVisibleDisplayName('🎵')).toBe(true);
+  });
+
+  it('finds the visible character of a chat text without changing the text', () => {
+    for (const text of ['', ' \n', '\u3164', '\u2800\u200b', '\u200d\u2060'])
+      expect(hasVisibleTextContent(text)).toBe(false);
+    for (const text of ['a', '\u3164a', '.', '!!', '민수', '❤️', '👨‍👩‍👧', '\u0661'])
+      expect(hasVisibleTextContent(text)).toBe(true);
   });
 });

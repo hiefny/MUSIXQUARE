@@ -628,6 +628,10 @@ const PRO_TICKET_USES_KEY = 'proSignalingTicketUses';
 const PRO_PARTICIPANT_HIGH_WATER_KEY = 'proSignalingParticipantHighWater';
 const PRO_PRESENCE_AUTHORITY_KEY = 'proSignalingPresenceAuthority';
 const PRO_CHAT_CONTROL_STATE_KEY = 'proChatControlState';
+// The sender waits out the slow mode before it sends, but the network can carry
+// two messages closer together than they were sent. The early one is dropped
+// without an answer, so the server allows for that difference.
+const PRO_CHAT_SLOWMODE_GRACE_MS = 900;
 const PRO_BOT_REQUEST_PROOFS_KEY = 'proBotRequestProofs';
 const PRO_DECOMMISSIONED_KEY = 'proRoomDecommissioned';
 const PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY = 'proOwnerAccountDeletionFence';
@@ -7773,7 +7777,8 @@ export class MusixquareRoom {
           const lastMessageAtMs = isFiniteNumber(actor.chatLastMessageAtMs)
             ? actor.chatLastMessageAtMs
             : 0;
-          if (nowMs - lastMessageAtMs < state.slowmodeSeconds * 1000) return;
+          const intervalMs = state.slowmodeSeconds * 1000 - PRO_CHAT_SLOWMODE_GRACE_MS;
+          if (nowMs - lastMessageAtMs < intervalMs) return;
           actor = { ...actor, chatLastMessageAtMs: nowMs };
           serializeSocketAttachment(ws, actor);
         }

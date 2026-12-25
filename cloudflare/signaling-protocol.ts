@@ -1,5 +1,6 @@
 // Pure signaling validation; storage and socket lifecycle stay in signaling-worker.ts.
 import { isOptionalAppBuild } from './app-build-floor-contract.ts';
+import { hasVisibleTextContent } from './display-name-policy.ts';
 import { isRemoteShareActorId, isRemoteShareRequestId } from './remote-share-contract.ts';
 import { validateStandardRoomPasswordSetFrame } from './standard-room-pin-membership.ts';
 export const WS_MESSAGE_MAX_BYTES = 64 * 1024;
@@ -374,7 +375,7 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
       typeof value.text !== 'string' ||
       value.text.length < 1 ||
       value.text.length > PRO_REALTIME_TEXT_MAX_LENGTH ||
-      !value.text.trim() ||
+      !hasVisibleTextContent(value.text) ||
       typeof value.clientTs !== 'number' ||
       !Number.isFinite(value.clientTs) ||
       value.clientTs < 0 ||
@@ -408,7 +409,7 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
   if (value.kind === 'notice') {
     return hasExactObjectKeys(value, ['kind', 'text']) &&
       typeof value.text === 'string' &&
-      value.text.trim().length > 0 &&
+      hasVisibleTextContent(value.text) &&
       value.text.length <= PRO_REALTIME_TEXT_MAX_LENGTH
       ? { kind: 'notice', text: value.text }
       : null;
@@ -441,7 +442,7 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
     return hasExactObjectKeys(value, ['kind', 'targetParticipantId', 'text']) &&
       isPeerId(value.targetParticipantId) &&
       typeof value.text === 'string' &&
-      value.text.trim().length > 0 &&
+      hasVisibleTextContent(value.text) &&
       value.text.length <= PRO_REALTIME_TEXT_MAX_LENGTH
       ? { kind: 'whisper', targetParticipantId: value.targetParticipantId, text: value.text }
       : null;

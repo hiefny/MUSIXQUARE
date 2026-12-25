@@ -4678,6 +4678,9 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         i18nKey: 'chat.joined',
         i18nParams: { count: Number.MAX_SAFE_INTEGER + 1 },
       },
+      { kind: 'message', text: '\u3164', clientTs: 1 },
+      { kind: 'notice', text: '\u2800\u200b' },
+      { kind: 'whisper', targetParticipantId: 'variant-recipient', text: '\u3164' },
       { kind: 'slowmode', seconds: 61 },
       { kind: 'mute', targetParticipantId: 'missing-member', on: true },
     ];
@@ -4863,7 +4866,8 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       clientTs: 4,
     });
     expect(late.sent).toHaveLength(beforeOwnerMessage + 1);
-    await vi.advanceTimersByTimeAsync(2_000);
+    // The app waits the whole interval; the network may bring the message early.
+    await vi.advanceTimersByTimeAsync(1_300);
     await sendChat(room, owner, 'chat-owner-message-0003', {
       kind: 'message',
       text: 'after slowmode',

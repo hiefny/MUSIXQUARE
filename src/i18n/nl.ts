@@ -352,7 +352,7 @@ const nl: Record<I18nKey, string> = {
   'demo.prompt_later': 'Later',
   'demo.try_later_toast': 'Je kunt dit altijd proberen via de Help-tab',
   'demo.track_info': 'Trackinfo',
-  'demo.exit': 'Demo afsluiten',
+  'demo.exit': 'Rondleiding stoppen',
   'demo.credit': 'Demotrack',
   'demo.role_title': 'Rol van dit apparaat instellen',
   'demo.effects_title': 'Effecten proberen',
@@ -362,7 +362,7 @@ const nl: Record<I18nKey, string> = {
   'demo.surround': 'Surroundgeluid',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Midden',
-  'demo.step_nav_label': 'Demostappen',
+  'demo.step_nav_label': 'Stappen van de rondleiding',
   'demo.step_connect': '1. Verbinden',
   'demo.step_role': '2. Rol kiezen',
   'demo.step_effects': '3. Effecten',
@@ -371,7 +371,8 @@ const nl: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Je kunt altijd nog een apparaat uitnodigen.',
   'demo.session_body_connected':
     'Er zijn nu {{count}} apparaten verbonden.\nStel voor elk apparaat een rol in.',
-  'demo.session_body_alone': 'Alleen dit apparaat speelt nu af.\nNodig nu een ander apparaat uit.',
+  'demo.session_body_alone':
+    'Alleen dit apparaat is nu verbonden.\nNodig nu een ander apparaat uit.',
   'demo.effects_step_title': 'Stel je ideale geluid samen.',
   'demo.effects_step_subtitle':
     'Je kunt deze geavanceerde audio-effecten later altijd verfijnen in Instellingen.',
@@ -379,8 +380,9 @@ const nl: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Ga terug naar de app en speel samen af.',
   'demo.track_list_label': 'Demotracklijst',
   'demo.host_only_exit': 'Alleen de host kan hierop drukken',
+  'demo.host_ended': 'De host heeft de rondleiding beëindigd',
   'demo.external_playback_stopped':
-    'De demo heeft de huidige YouTube- of systeemaudioweergave gestopt',
+    'De rondleiding heeft de huidige YouTube- of systeemaudioweergave gestopt',
   'setup.how_to_connect': 'Zo maak je verbinding',
   'setup.set_role': 'Rol van dit apparaat instellen',
   'setup.what_sound': 'Wat moet dit apparaat afspelen?',
@@ -600,7 +602,8 @@ const nl: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'De host heeft de verbinding beëindigd',
   'toast.host_background_blocked':
     'Het hostapparaat staat op de achtergrond\nDe bediening werkt weer zodra de host de app opent',
-  'toast.host_demo_blocked': 'De host geeft nu de demo\nProbeer het opnieuw als die is afgelopen',
+  'toast.host_demo_blocked':
+    'De host geeft nu de rondleiding\nProbeer het opnieuw als die is afgelopen',
   'toast.host_unresponsive_chat':
     'Bericht kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_unresponsive_blocked':
@@ -672,7 +675,7 @@ const nl: Record<I18nKey, string> = {
   // Transfer and remote sharing
   'transfer.demo_loading': 'Demotrack laden vanaf server...',
   'transfer.demo_loaded': 'Demotrack klaar',
-  'transfer.demo_load_fail': 'Demo laden mislukt\nProbeer het zo opnieuw',
+  'transfer.demo_load_fail': 'Rondleiding laden mislukt\nProbeer het zo opnieuw',
   'transfer.demo_loading_short': 'Demotrack laden...',
   'transfer.file_requesting': 'Bestand aanvragen...',
   'transfer.file_sending': 'Bestand versturen…',

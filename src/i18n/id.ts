@@ -362,7 +362,7 @@ const id: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Tengah',
-  'demo.step_nav_label': 'Langkah demo',
+  'demo.step_nav_label': 'Langkah tur',
   'demo.step_connect': '1. Hubungkan',
   'demo.step_role': '2. Atur peran',
   'demo.step_effects': '3. Efek audio',
@@ -372,7 +372,7 @@ const id: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} perangkat sedang tersambung.\nAtur peran untuk setiap perangkat.',
   'demo.session_body_alone':
-    'Saat ini hanya perangkat ini yang memutar audio.\nUndang perangkat lain sekarang.',
+    'Saat ini hanya perangkat ini yang tersambung.\nUndang perangkat lain sekarang.',
   'demo.effects_step_title': 'Buat pengalaman suara premium Anda sendiri.',
   'demo.effects_step_subtitle':
     'Akustik lanjutan ini dapat Anda sesuaikan kapan saja di Pengaturan.',
@@ -380,8 +380,8 @@ const id: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Langsung mulai dan putar bersama!',
   'demo.track_list_label': 'Daftar media demo',
   'demo.host_only_exit': 'Hanya host yang bisa menekan ini',
-  'demo.external_playback_stopped':
-    'Mode demo menghentikan pemutaran YouTube atau audio sistem saat ini',
+  'demo.host_ended': 'Host mengakhiri tur',
+  'demo.external_playback_stopped': 'Tur menghentikan pemutaran YouTube atau audio sistem saat ini',
   'setup.how_to_connect': 'Cara menghubungkan',
   'setup.set_role': 'Atur peran perangkat',
   'setup.what_sound': 'Suara apa yang akan diputar perangkat ini?',
@@ -464,7 +464,7 @@ const id: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Memuat media demo dari server...',
   'transfer.demo_loaded': 'Media demo siap',
-  'transfer.demo_load_fail': 'Gagal memuat demo\nCoba lagi sebentar lagi',
+  'transfer.demo_load_fail': 'Gagal memuat tur\nCoba lagi sebentar lagi',
   'transfer.demo_loading_short': 'Memuat media demo...',
   'transfer.file_requesting': 'Meminta file...',
   'transfer.file_sending': 'Mengirim file…',

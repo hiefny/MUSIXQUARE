@@ -354,7 +354,7 @@ const es: Record<I18nKey, string> = {
   'demo.prompt_later': 'Más tarde',
   'demo.try_later_toast': 'Haz el recorrido cuando quieras desde la pestaña Ayuda',
   'demo.track_info': 'Info de la pista',
-  'demo.exit': 'Salir de la demo',
+  'demo.exit': 'Salir del recorrido',
   'demo.credit': 'Pista demo',
   'demo.role_title': 'Configura el rol de este dispositivo',
   'demo.effects_title': 'Probar efectos',
@@ -364,7 +364,7 @@ const es: Record<I18nKey, string> = {
   'demo.surround': 'Envolvente',
   'demo.role_bass_short': 'Graves',
   'demo.role_center_short': 'Centro',
-  'demo.step_nav_label': 'Pasos de la demo',
+  'demo.step_nav_label': 'Pasos del recorrido',
   'demo.step_connect': '1. Conectar',
   'demo.step_role': '2. Elegir rol',
   'demo.step_effects': '3. Efectos',
@@ -374,7 +374,7 @@ const es: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} dispositivos están conectados ahora.\nConfigura un rol para cada dispositivo.',
   'demo.session_body_alone':
-    'Solo este dispositivo está reproduciendo contenido ahora.\nInvita otro dispositivo.',
+    'Solo este dispositivo está conectado ahora.\nInvita otro dispositivo.',
   'demo.effects_step_title': 'Crea tu propia experiencia de sonido premium.',
   'demo.effects_step_subtitle':
     'Puedes afinar estos efectos avanzados en cualquier momento en Ajustes.',
@@ -382,8 +382,9 @@ const es: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Ya puedes empezar a reproducir en sincronía.',
   'demo.track_list_label': 'Lista de pistas demo',
   'demo.host_only_exit': 'Solo el anfitrión puede tocar esto',
+  'demo.host_ended': 'El anfitrión terminó el recorrido',
   'demo.external_playback_stopped':
-    'El modo demo detuvo la reproducción actual de YouTube o audio del sistema',
+    'El recorrido detuvo la reproducción actual de YouTube o audio del sistema',
   'setup.how_to_connect': 'Cómo conectar',
   'setup.set_role': 'Rol del dispositivo',
   'setup.what_sound': '¿Qué debe sonar aquí?',
@@ -468,7 +469,7 @@ const es: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Cargando pista demo desde el servidor...',
   'transfer.demo_loaded': 'Pista demo lista',
-  'transfer.demo_load_fail': 'Error al cargar la demo\nInténtalo de nuevo en un momento',
+  'transfer.demo_load_fail': 'Error al cargar el recorrido\nInténtalo de nuevo en un momento',
   'transfer.demo_loading_short': 'Cargando pista demo...',
   'transfer.file_requesting': 'Solicitando archivo...',
   'transfer.file_sending': 'Enviando archivo...',
@@ -563,7 +564,7 @@ const es: Record<I18nKey, string> = {
   'toast.host_background_blocked':
     'El dispositivo del anfitrión está en segundo plano\nInténtalo de nuevo cuando el anfitrión vuelva a la app',
   'toast.host_demo_blocked':
-    'El anfitrión está mostrando la demo\nInténtalo de nuevo cuando termine',
+    'El anfitrión está mostrando el recorrido\nInténtalo de nuevo cuando termine',
   'toast.host_unresponsive_chat':
     'No se pudo enviar el mensaje\nEl dispositivo del anfitrión no responde',
   'toast.host_unresponsive_blocked':

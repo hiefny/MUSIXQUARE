@@ -361,7 +361,7 @@ const ru: Record<I18nKey, string> = {
   'demo.surround': 'Объёмный звук',
   'demo.role_bass_short': 'Басы',
   'demo.role_center_short': 'Центр',
-  'demo.step_nav_label': 'Шаги демонстрации',
+  'demo.step_nav_label': 'Шаги тура',
   'demo.step_connect': '1. Связь',
   'demo.step_role': '2. Роль',
   'demo.step_effects': '3. Эффекты',
@@ -371,15 +371,16 @@ const ru: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'Сейчас подключено устройств: {{count}}.\nНазначьте роль каждому устройству.',
   'demo.session_body_alone':
-    'Сейчас воспроизводит только это устройство.\nПригласите другое устройство.',
+    'Сейчас подключено только это устройство.\nПригласите другое устройство.',
   'demo.effects_step_title': 'Настройте звук по своему вкусу.',
   'demo.effects_step_subtitle': 'Вы можете настроить все детали позже в Настройках.',
   'demo.finish_step_title': 'Всё готово!',
   'demo.finish_step_subtitle': 'Возвращайтесь в приложение и слушайте вместе!',
   'demo.track_list_label': 'Список демо-треков',
   'demo.host_only_exit': 'Только хост комнаты может это сделать',
+  'demo.host_ended': 'Хост завершил тур',
   'demo.external_playback_stopped':
-    'Демо-тур остановил текущее воспроизведение YouTube или системного звука',
+    'Тур остановил текущее воспроизведение YouTube или системного звука',
   'setup.how_to_connect': 'Как подключиться',
   'setup.set_role': 'Установить роль этого устройства',
   'setup.what_sound': 'Что должно воспроизводить это устройство?',
@@ -665,7 +666,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Загрузка демо-трека с сервера...',
   'transfer.demo_loaded': 'Демо-трек готов',
-  'transfer.demo_load_fail': 'Не удалось загрузить демо-трек\nПопробуйте ещё раз через минуту',
+  'transfer.demo_load_fail': 'Не удалось загрузить тур\nПопробуйте ещё раз через минуту',
   'transfer.demo_loading_short': 'Загрузка демо-трека...',
   'transfer.file_requesting': 'Запрос файла...',
   'transfer.file_sending': 'Отправка файла…',

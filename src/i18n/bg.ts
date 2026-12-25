@@ -351,7 +351,7 @@ const bg: Record<I18nKey, string> = {
   'demo.prompt_later': 'По-късно',
   'demo.try_later_toast': 'Можеш да я стартираш по всяко време от раздела „Помощ“',
   'demo.track_info': 'Информация за песента',
-  'demo.exit': 'Изход от демото',
+  'demo.exit': 'Край на обиколката',
   'demo.credit': 'Демонстрационна песен',
   'demo.role_title': 'Задай роля на това устройство',
   'demo.effects_title': 'Изпробвай ефектите',
@@ -361,7 +361,7 @@ const bg: Record<I18nKey, string> = {
   'demo.surround': 'Съраунд',
   'demo.role_bass_short': 'Бас',
   'demo.role_center_short': 'Център',
-  'demo.step_nav_label': 'Стъпки на демонстрацията',
+  'demo.step_nav_label': 'Стъпки на обиколката',
   'demo.step_connect': '1. Свързване',
   'demo.step_role': '2. Роля',
   'demo.step_effects': '3. Ефекти',
@@ -371,7 +371,7 @@ const bg: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'Свързани устройства в момента: {{count}}.\nЗадай роля на всяко устройство.',
   'demo.session_body_alone':
-    'В момента възпроизвежда само това устройство.\nПокани друго устройство сега.',
+    'В момента е свързано само това устройство.\nПокани друго устройство сега.',
   'demo.effects_step_title': 'Създай своя първокласен звук.',
   'demo.effects_step_subtitle':
     'Можеш да настройваш прецизно тези разширени акустични параметри по всяко време от „Настройки“.',
@@ -379,8 +379,9 @@ const bg: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Започни веднага със съвместното възпроизвеждане.',
   'demo.track_list_label': 'Списък с демонстрационни песни',
   'demo.host_only_exit': 'Само хостът може да натисне това',
+  'demo.host_ended': 'Хостът приключи обиколката',
   'demo.external_playback_stopped':
-    'Демонстрационният режим спря текущото възпроизвеждане от YouTube или на системен звук',
+    'Обиколката спря текущото възпроизвеждане от YouTube или на системен звук',
   'setup.how_to_connect': 'Как се свързва',
   'setup.set_role': 'Задай роля на това устройство',
   'setup.what_sound': 'Какво да възпроизвежда това устройство?',
@@ -592,7 +593,7 @@ const bg: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хостът прекрати връзката',
   'toast.host_background_blocked':
     'Устройството на хоста е във фонов режим\nЩе можеш да управляваш, щом хостът отвори приложението',
-  'toast.host_demo_blocked': 'Хостът показва демото\nОпитай отново, след като приключи',
+  'toast.host_demo_blocked': 'Хостът показва обиколката\nОпитай отново, след като приключи',
   'toast.host_unresponsive_chat': 'Съобщението не бе изпратено\nУстройството на хоста не отговаря',
   'toast.host_unresponsive_blocked': 'Заявката не бе изпратена\nУстройството на хоста не отговаря',
   'toast.announcement_available': 'Ново известие\nПровери панела за чат',
@@ -666,7 +667,7 @@ const bg: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Зареждане на демонстрационната песен от сървъра...',
   'transfer.demo_loaded': 'Демонстрационната песен е готова',
-  'transfer.demo_load_fail': 'Демонстрацията не бе заредена\nОпитай след малко',
+  'transfer.demo_load_fail': 'Обиколката не бе заредена\nОпитай след малко',
   'transfer.demo_loading_short': 'Зареждане на демонстрационната песен...',
   'transfer.file_requesting': 'Заявяване на файла...',
   'transfer.file_sending': 'Изпращане на файла…',

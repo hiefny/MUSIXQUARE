@@ -364,7 +364,7 @@ const de: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Mitte',
-  'demo.step_nav_label': 'Demo-Schritte',
+  'demo.step_nav_label': 'Tour-Schritte',
   'demo.step_connect': '1. Verbinden',
   'demo.step_role': '2. Rolle',
   'demo.step_effects': '3. Effekte',
@@ -373,7 +373,8 @@ const de: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Du kannst jederzeit ein weiteres Gerät einladen.',
   'demo.session_body_connected':
     '{{count}} Geräte sind gerade verbunden.\nLege für jedes Gerät eine Rolle fest.',
-  'demo.session_body_alone': 'Gerade spielt nur dieses Gerät.\nLade jetzt ein weiteres Gerät ein.',
+  'demo.session_body_alone':
+    'Gerade ist nur dieses Gerät verbunden.\nLade jetzt ein weiteres Gerät ein.',
   'demo.effects_step_title': 'Gestalte dein eigenes Premium-Klangerlebnis.',
   'demo.effects_step_subtitle':
     'Du kannst diese erweiterten Klangeinstellungen jederzeit in den Einstellungen feinabstimmen.',
@@ -381,8 +382,9 @@ const de: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Leg direkt los und starte die gemeinsame Wiedergabe!',
   'demo.track_list_label': 'Demo-Titelliste',
   'demo.host_only_exit': 'Nur der Host kann dies drücken',
+  'demo.host_ended': 'Der Host hat die Tour beendet',
   'demo.external_playback_stopped':
-    'Der Demo-Modus hat die aktuelle YouTube- oder Systemaudio-Wiedergabe gestoppt',
+    'Die Tour hat die aktuelle YouTube- oder Systemaudio-Wiedergabe gestoppt',
   'setup.how_to_connect': 'So verbindest du dich',
   'setup.set_role': 'Geräterolle festlegen',
   'setup.what_sound': 'Was soll dieses Gerät wiedergeben?',
@@ -465,7 +467,7 @@ const de: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Demo-Titel wird vom Server geladen...',
   'transfer.demo_loaded': 'Demo-Titel bereit',
-  'transfer.demo_load_fail': 'Die Demo konnte nicht geladen werden\nVersuche es gleich erneut',
+  'transfer.demo_load_fail': 'Die Tour konnte nicht geladen werden\nVersuche es gleich erneut',
   'transfer.demo_loading_short': 'Demo-Titel wird geladen...',
   'transfer.file_requesting': 'Datei wird angefordert...',
   'transfer.file_sending': 'Datei wird gesendet…',

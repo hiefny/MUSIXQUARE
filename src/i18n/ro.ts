@@ -352,7 +352,7 @@ const ro: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mai târziu',
   'demo.try_later_toast': 'Poți încerca oricând din fila Ajutor',
   'demo.track_info': 'Info pistă',
-  'demo.exit': 'Ieși din demonstrație',
+  'demo.exit': 'Ieși din tur',
   'demo.credit': 'Pistă demonstrativă',
   'demo.role_title': 'Setează rolul acestui dispozitiv',
   'demo.effects_title': 'Încearcă efectele',
@@ -362,7 +362,7 @@ const ro: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Centru',
-  'demo.step_nav_label': 'Pașii demonstrației',
+  'demo.step_nav_label': 'Pașii turului',
   'demo.step_connect': '1. Conectare',
   'demo.step_role': '2. Alege rolul',
   'demo.step_effects': '3. Efecte',
@@ -371,7 +371,8 @@ const ro: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Poți invita oricând un alt dispozitiv.',
   'demo.session_body_connected':
     'În acest moment sunt conectate {{count}} dispozitive.\nSetează un rol pentru fiecare.',
-  'demo.session_body_alone': 'Momentan redă doar acest dispozitiv.\nInvită acum un alt dispozitiv.',
+  'demo.session_body_alone':
+    'Momentan este conectat doar acest dispozitiv.\nInvită acum un alt dispozitiv.',
   'demo.effects_step_title': 'Creează-ți sunetul premium.',
   'demo.effects_step_subtitle':
     'Poți regla oricând în detaliu aceste efecte acustice avansate din Setări.',
@@ -379,8 +380,9 @@ const ro: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Intră direct și începe să redai împreună cu ceilalți.',
   'demo.track_list_label': 'Lista pistelor demonstrative',
   'demo.host_only_exit': 'Doar gazda poate apăsa aici',
+  'demo.host_ended': 'Gazda a încheiat turul',
   'demo.external_playback_stopped':
-    'Modul demonstrativ a oprit redarea curentă de pe YouTube sau a sunetului sistemului',
+    'Turul a oprit redarea curentă de pe YouTube sau a sunetului sistemului',
   'setup.how_to_connect': 'Cum te conectezi',
   'setup.set_role': 'Setează rolul acestui dispozitiv',
   'setup.what_sound': 'Ce ar trebui să redea acest dispozitiv?',
@@ -591,7 +593,7 @@ const ro: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Gazda a încheiat conexiunea',
   'toast.host_background_blocked':
     'Dispozitivul gazdă este în fundal\nÎncearcă din nou după ce gazda redeschide aplicația',
-  'toast.host_demo_blocked': 'Gazda rulează demonstrația\nÎncearcă din nou după ce se termină',
+  'toast.host_demo_blocked': 'Gazda rulează turul\nÎncearcă din nou după ce se termină',
   'toast.host_unresponsive_chat': 'Mesajul nu a putut fi trimis\nDispozitivul gazdă nu răspunde',
   'toast.host_unresponsive_blocked':
     'Cererea nu a putut fi trimisă\nDispozitivul gazdă nu răspunde',
@@ -669,8 +671,7 @@ const ro: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Se încarcă pista demonstrativă de pe server...',
   'transfer.demo_loaded': 'Pista demonstrativă este gata',
-  'transfer.demo_load_fail':
-    'Încărcarea demonstrației a eșuat\nÎncearcă din nou peste câteva momente',
+  'transfer.demo_load_fail': 'Încărcarea turului a eșuat\nÎncearcă din nou peste câteva momente',
   'transfer.demo_loading_short': 'Se încarcă pista demonstrativă...',
   'transfer.file_requesting': 'Se solicită fișierul...',
   'transfer.file_sending': 'Se trimite fișierul…',

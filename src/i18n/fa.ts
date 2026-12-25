@@ -363,7 +363,7 @@ const fa: Record<I18nKey, string> = {
   'demo.session_subtitle': 'هر زمان خواستید می‌توانید دستگاه دیگری دعوت کنید.',
   'demo.session_body_connected':
     'اکنون {{count}} دستگاه متصل است.\nبرای هر دستگاه یک نقش تعیین کنید.',
-  'demo.session_body_alone': 'اکنون فقط همین دستگاه پخش می‌کند.\nیک دستگاه دیگر دعوت کنید.',
+  'demo.session_body_alone': 'اکنون فقط همین دستگاه متصل است.\nیک دستگاه دیگر دعوت کنید.',
   'demo.effects_step_title': 'صدای دلخواهتان را بسازید.',
   'demo.effects_step_subtitle':
     'هر زمان خواستید می‌توانید این جلوه‌های صوتی پیشرفته را در تنظیمات با دقت بیشتری تنظیم کنید.',
@@ -371,7 +371,8 @@ const fa: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'همین حالا شروع کنید و با هم پخش کنید.',
   'demo.track_list_label': 'فهرست قطعه‌های دمو',
   'demo.host_only_exit': 'فقط میزبان می‌تواند این دکمه را بزند',
-  'demo.external_playback_stopped': 'حالت دمو پخش فعلی YouTube یا صدای سیستم را متوقف کرد',
+  'demo.host_ended': 'میزبان دمو را پایان داد',
+  'demo.external_playback_stopped': 'دمو پخش فعلی YouTube یا صدای سیستم را متوقف کرد',
   'setup.how_to_connect': 'روش اتصال',
   'setup.set_role': 'تنظیم نقش این دستگاه',
   'setup.what_sound': 'این دستگاه چه چیزی پخش کند؟',

@@ -362,7 +362,7 @@ const ptBr: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Graves',
   'demo.role_center_short': 'Centro',
-  'demo.step_nav_label': 'Etapas da demo',
+  'demo.step_nav_label': 'Etapas do tour',
   'demo.step_connect': '1. Conectar',
   'demo.step_role': '2. Função',
   'demo.step_effects': '3. Efeitos',
@@ -372,7 +372,7 @@ const ptBr: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} dispositivos estão conectados agora.\nDefina uma função para cada dispositivo.',
   'demo.session_body_alone':
-    'Só este dispositivo está reproduzindo agora.\nConvide outro dispositivo.',
+    'Só este dispositivo está conectado agora.\nConvide outro dispositivo.',
   'demo.effects_step_title': 'Crie sua própria experiência de som premium.',
   'demo.effects_step_subtitle':
     'Você pode ajustar esses efeitos avançados quando quiser em Configurações.',
@@ -380,8 +380,9 @@ const ptBr: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Comece agora a reproduzir em sincronia!',
   'demo.track_list_label': 'Lista de faixas demo',
   'demo.host_only_exit': 'Só o anfitrião pode usar este botão',
+  'demo.host_ended': 'O anfitrião encerrou o tour',
   'demo.external_playback_stopped':
-    'O modo demo interrompeu a reprodução atual do YouTube ou do áudio do sistema',
+    'O tour interrompeu a reprodução atual do YouTube ou do áudio do sistema',
   'setup.how_to_connect': 'Como conectar',
   'setup.set_role': 'Função do dispositivo',
   'setup.what_sound': 'O que este dispositivo deve reproduzir?',
@@ -466,7 +467,7 @@ const ptBr: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Carregando faixa demo do servidor...',
   'transfer.demo_loaded': 'Faixa demo pronta',
-  'transfer.demo_load_fail': 'Falha ao carregar a demo\nTente novamente em instantes',
+  'transfer.demo_load_fail': 'Falha ao carregar o tour\nTente novamente em instantes',
   'transfer.demo_loading_short': 'Carregando faixa demo...',
   'transfer.file_requesting': 'Solicitando arquivo...',
   'transfer.file_sending': 'Enviando arquivo…',

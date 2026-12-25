@@ -361,7 +361,7 @@ const fr: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Graves',
   'demo.role_center_short': 'Centre',
-  'demo.step_nav_label': 'Étapes de la démo',
+  'demo.step_nav_label': 'Étapes de la visite',
   'demo.step_connect': '1. Connexion',
   'demo.step_role': '2. Rôle',
   'demo.step_effects': '3. Effets',
@@ -371,7 +371,7 @@ const fr: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} appareils sont actuellement connectés.\nDéfinissez un rôle pour chaque appareil.',
   'demo.session_body_alone':
-    'Pour l’instant, la lecture se fait uniquement sur cet appareil.\nInvitez-en un autre maintenant.',
+    'Pour l’instant, seul cet appareil est connecté.\nInvitez-en un autre maintenant.',
   'demo.effects_step_title': 'Créez votre expérience sonore haut de gamme.',
   'demo.effects_step_subtitle':
     'Vous pouvez affiner ces effets avancés à tout moment dans les Réglages.',
@@ -379,8 +379,9 @@ const fr: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Lancez-vous et démarrez une lecture synchronisée.',
   'demo.track_list_label': 'Liste des pistes de démo',
   'demo.host_only_exit': 'Seul l’hôte peut appuyer ici',
+  'demo.host_ended': 'L’hôte a terminé la visite',
   'demo.external_playback_stopped':
-    'Le mode démo a arrêté la lecture YouTube ou le partage de l’audio système en cours',
+    'La visite a arrêté la lecture YouTube ou le partage de l’audio système en cours',
   'setup.how_to_connect': 'Comment se connecter',
   'setup.set_role': 'Définir le rôle de cet appareil',
   'setup.what_sound': 'Quel son cet appareil doit-il diffuser ?',
@@ -464,7 +465,7 @@ const fr: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Chargement de la piste de démo depuis le serveur…',
   'transfer.demo_loaded': 'Piste de démo prête',
-  'transfer.demo_load_fail': 'Échec du chargement de la démo\nRéessayez dans un instant',
+  'transfer.demo_load_fail': 'Échec du chargement de la visite\nRéessayez dans un instant',
   'transfer.demo_loading_short': 'Chargement de la piste de démo…',
   'transfer.file_requesting': 'Demande du fichier…',
   'transfer.file_sending': 'Envoi du fichier…',

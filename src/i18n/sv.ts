@@ -352,7 +352,7 @@ const sv: Record<I18nKey, string> = {
   'demo.prompt_later': 'Senare',
   'demo.try_later_toast': 'Du kan prova när som helst på fliken Hjälp',
   'demo.track_info': 'Spårinfo',
-  'demo.exit': 'Avsluta demon',
+  'demo.exit': 'Avsluta rundturen',
   'demo.credit': 'Demospår',
   'demo.role_title': 'Ange enhetens roll',
   'demo.effects_title': 'Prova effekter',
@@ -362,7 +362,7 @@ const sv: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Center',
-  'demo.step_nav_label': 'Demosteg',
+  'demo.step_nav_label': 'Steg i rundturen',
   'demo.step_connect': '1. Anslut',
   'demo.step_role': '2. Ange roll',
   'demo.step_effects': '3. Effekter',
@@ -371,7 +371,7 @@ const sv: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Du kan bjuda in en annan enhet när som helst.',
   'demo.session_body_connected':
     '{{count}} enheter är anslutna just nu.\nAnge en roll för varje enhet.',
-  'demo.session_body_alone': 'Just nu spelar bara den här enheten.\nBjud in en annan enhet.',
+  'demo.session_body_alone': 'Just nu är bara den här enheten ansluten.\nBjud in en annan enhet.',
   'demo.effects_step_title': 'Forma ditt optimala ljud.',
   'demo.effects_step_subtitle':
     'Du kan finjustera de avancerade ljudinställningarna när som helst under Inställningar.',
@@ -379,8 +379,9 @@ const sv: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Sätt igång och börja spela tillsammans.',
   'demo.track_list_label': 'Lista över demospår',
   'demo.host_only_exit': 'Bara värden kan trycka här',
+  'demo.host_ended': 'Värden avslutade rundturen',
   'demo.external_playback_stopped':
-    'Demoläget stoppade den pågående uppspelningen från YouTube eller systemljud',
+    'Rundturen stoppade den pågående uppspelningen från YouTube eller systemljud',
   'setup.how_to_connect': 'Så ansluter du',
   'setup.set_role': 'Ange enhetens roll',
   'setup.what_sound': 'Vad ska den här enheten spela?',
@@ -588,7 +589,7 @@ const sv: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Värden har avslutat anslutningen',
   'toast.host_background_blocked':
     'Värdenheten är i bakgrunden\nNär värden öppnar appen igen kan du styra uppspelningen',
-  'toast.host_demo_blocked': 'Värden visar demon just nu\nFörsök igen när den är slut',
+  'toast.host_demo_blocked': 'Värden visar rundturen just nu\nFörsök igen när den är slut',
   'toast.host_unresponsive_chat': 'Det gick inte att skicka meddelandet\nVärdenheten svarar inte',
   'toast.host_unresponsive_blocked': 'Det gick inte att skicka begäran\nVärdenheten svarar inte',
   'toast.announcement_available': 'Nytt anslag\nKontrollera chattpanelen',
@@ -660,7 +661,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Läser in demospåret från servern…',
   'transfer.demo_loaded': 'Demospåret är klart',
-  'transfer.demo_load_fail': 'Det gick inte att läsa in demon\nFörsök igen om en stund',
+  'transfer.demo_load_fail': 'Det gick inte att läsa in rundturen\nFörsök igen om en stund',
   'transfer.demo_loading_short': 'Läser in demospår…',
   'transfer.file_requesting': 'Begär filen…',
   'transfer.file_sending': 'Skickar filen…',

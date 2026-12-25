@@ -363,7 +363,7 @@ const el: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Μπάσα',
   'demo.role_center_short': 'Κέντρο',
-  'demo.step_nav_label': 'Βήματα επίδειξης',
+  'demo.step_nav_label': 'Βήματα περιήγησης',
   'demo.step_connect': '1. Σύνδεση',
   'demo.step_role': '2. Ρόλος',
   'demo.step_effects': '3. Εφέ',
@@ -373,7 +373,7 @@ const el: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'Συνδεδεμένες συσκευές αυτή τη στιγμή: {{count}}.\nΟρίστε έναν ρόλο για καθεμία.',
   'demo.session_body_alone':
-    'Αυτή τη στιγμή αναπαράγει μόνο αυτή η συσκευή.\nΠροσκαλέστε τώρα άλλη συσκευή.',
+    'Αυτή τη στιγμή είναι συνδεδεμένη μόνο αυτή η συσκευή.\nΠροσκαλέστε τώρα άλλη συσκευή.',
   'demo.effects_step_title': 'Διαμορφώστε τον ιδανικό σας ήχο.',
   'demo.effects_step_subtitle':
     'Μπορείτε να ρυθμίσετε λεπτομερώς αυτές τις προηγμένες ακουστικές επιλογές ανά πάσα στιγμή στις Ρυθμίσεις.',
@@ -381,8 +381,9 @@ const el: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Ξεκινήστε αμέσως την κοινή αναπαραγωγή.',
   'demo.track_list_label': 'Λίστα δοκιμαστικών κομματιών',
   'demo.host_only_exit': 'Μόνο ο οικοδεσπότης μπορεί να το πατήσει',
+  'demo.host_ended': 'Ο οικοδεσπότης τερμάτισε την περιήγηση',
   'demo.external_playback_stopped':
-    'Η λειτουργία επίδειξης διέκοψε την τρέχουσα αναπαραγωγή από YouTube ή ήχο συστήματος',
+    'Η περιήγηση διέκοψε την τρέχουσα αναπαραγωγή από YouTube ή ήχο συστήματος',
   'setup.how_to_connect': 'Τρόπος σύνδεσης',
   'setup.set_role': 'Ορίστε τον ρόλο αυτής της συσκευής',
   'setup.what_sound': 'Τι πρέπει να αναπαράγει αυτή η συσκευή;',
@@ -676,7 +677,7 @@ const el: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Φόρτωση δοκιμαστικού κομματιού από τον διακομιστή...',
   'transfer.demo_loaded': 'Το δοκιμαστικό κομμάτι είναι έτοιμο',
-  'transfer.demo_load_fail': 'Η φόρτωση της επίδειξης απέτυχε\nΔοκιμάστε ξανά σε λίγο',
+  'transfer.demo_load_fail': 'Η φόρτωση της περιήγησης απέτυχε\nΔοκιμάστε ξανά σε λίγο',
   'transfer.demo_loading_short': 'Φόρτωση δοκιμαστικού κομματιού...',
   'transfer.file_requesting': 'Αίτημα αρχείου...',
   'transfer.file_sending': 'Αποστολή αρχείου…',

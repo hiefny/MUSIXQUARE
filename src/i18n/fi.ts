@@ -368,7 +368,7 @@ const fi: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Voit kutsua toisen laitteen milloin tahansa.',
   'demo.session_body_connected':
     'Yhdistettyjä laitteita on nyt {{count}}.\nAseta jokaiselle laitteelle rooli.',
-  'demo.session_body_alone': 'Vain tämä laite toistaa nyt.\nKutsu toinen laite mukaan.',
+  'demo.session_body_alone': 'Vain tämä laite on nyt yhdistetty.\nKutsu toinen laite mukaan.',
   'demo.effects_step_title': 'Viimeistele ensiluokkainen äänesi.',
   'demo.effects_step_subtitle':
     'Voit hienosäätää näitä akustiikan lisäasetuksia milloin tahansa Asetuksissa.',
@@ -376,8 +376,9 @@ const fi: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Aloita heti ja toista yhdessä.',
   'demo.track_list_label': 'Esittelyn kappalelista',
   'demo.host_only_exit': 'Vain isäntä voi painaa tätä',
+  'demo.host_ended': 'Isäntä lopetti esittelyn',
   'demo.external_playback_stopped':
-    'Esittelytila pysäytti nykyisen YouTube- tai järjestelmän äänentoiston',
+    'Esittely pysäytti nykyisen YouTube- tai järjestelmän äänentoiston',
   'setup.how_to_connect': 'Yhdistäminen',
   'setup.set_role': 'Aseta tämän laitteen rooli',
   'setup.what_sound': 'Mitä tämän laitteen pitäisi toistaa?',

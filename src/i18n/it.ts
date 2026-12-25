@@ -369,11 +369,11 @@ const it: Record<I18nKey, string> = {
   'demo.step_effects': '3. Effetti',
   'demo.step_finish': '4. Termina',
   'demo.session_title': 'La tua stanza: {{code}}',
-  'demo.session_subtitle': 'Puoi invitare altri dispositivi in qualsiasi momento',
+  'demo.session_subtitle': 'Puoi invitare altri dispositivi in qualsiasi momento.',
   'demo.session_body_connected':
     'Attualmente ci sono {{count}} dispositivi connessi.\nAssegna un ruolo a ciascun dispositivo.',
   'demo.session_body_alone':
-    'Al momento la riproduzione è attiva solo su questo dispositivo.\nInvita subito un altro dispositivo.',
+    'Al momento è connesso solo questo dispositivo.\nInvita subito un altro dispositivo.',
   'demo.effects_step_title': 'Crea la tua esperienza audio premium.',
   'demo.effects_step_subtitle':
     'Puoi perfezionare queste impostazioni audio avanzate in qualsiasi momento dalle Impostazioni.',
@@ -381,8 +381,9 @@ const it: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Entra subito e inizia a riprodurre in sincronia!',
   'demo.track_list_label': 'Elenco brani demo',
   'demo.host_only_exit': 'Solo l’host può farlo',
+  'demo.host_ended': 'L’host ha terminato il tour',
   'demo.external_playback_stopped':
-    'La demo ha interrotto la riproduzione di YouTube o dell’audio di sistema',
+    'Il tour ha interrotto la riproduzione di YouTube o dell’audio di sistema',
   'setup.how_to_connect': 'Come connettersi',
   'setup.set_role': 'Imposta il ruolo di questo dispositivo',
   'setup.what_sound': 'Cosa deve riprodurre questo dispositivo?',
@@ -674,7 +675,7 @@ const it: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Caricamento brano demo dal server...',
   'transfer.demo_loaded': 'Brano demo pronto',
-  'transfer.demo_load_fail': 'Impossibile caricare il brano demo\nRiprova tra qualche istante',
+  'transfer.demo_load_fail': 'Impossibile caricare il tour\nRiprova tra qualche istante',
   'transfer.demo_loading_short': 'Caricamento brano demo...',
   'transfer.file_requesting': 'Richiesta file in corso...',
   'transfer.file_sending': 'Invio file in corso…',

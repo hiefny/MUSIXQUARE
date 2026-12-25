@@ -368,7 +368,8 @@ const hu: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Bármikor meghívhatsz egy másik eszközt.',
   'demo.session_body_connected':
     'Jelenleg {{count}} eszköz csatlakozik.\nÁllíts be mindegyikhez egy szerepet.',
-  'demo.session_body_alone': 'Jelenleg csak ez az eszköz szól.\nHívj meg most egy másik eszközt.',
+  'demo.session_body_alone':
+    'Jelenleg csak ez az eszköz csatlakozik.\nHívj meg most egy másik eszközt.',
   'demo.effects_step_title': 'Alakítsd ki a prémium hangzást.',
   'demo.effects_step_subtitle':
     'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod a Beállításokban.',
@@ -376,8 +377,9 @@ const hu: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Vágj bele a közös lejátszásba.',
   'demo.track_list_label': 'Bemutatószámok listája',
   'demo.host_only_exit': 'Ezt csak a házigazda nyomhatja meg',
+  'demo.host_ended': 'A házigazda befejezte a bemutatót',
   'demo.external_playback_stopped':
-    'A bemutató mód leállította a YouTube vagy a rendszerhang aktuális lejátszását',
+    'A bemutató leállította a YouTube vagy a rendszerhang aktuális lejátszását',
   'setup.how_to_connect': 'Csatlakozás menete',
   'setup.set_role': 'Állítsd be az eszköz szerepét',
   'setup.what_sound': 'Mit játsszon le ez az eszköz?',

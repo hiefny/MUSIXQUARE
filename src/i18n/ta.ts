@@ -364,7 +364,7 @@ const ta: Record<I18nKey, string> = {
   'demo.session_subtitle': 'மற்றொரு சாதனத்தை எப்போது வேண்டுமானாலும் அழைக்கலாம்.',
   'demo.session_body_connected':
     'இப்போது {{count}} சாதனங்கள் இணைந்துள்ளன.\nஒவ்வொரு சாதனத்திற்கும் ஒரு பங்கை அமைக்கவும்.',
-  'demo.session_body_alone': 'இப்போது இந்தச் சாதனம் மட்டுமே இயங்குகிறது.\nமற்றொரு சாதனத்தை அழைக்கவும்.',
+  'demo.session_body_alone': 'இப்போது இந்தச் சாதனம் மட்டுமே இணைந்துள்ளது.\nமற்றொரு சாதனத்தை அழைக்கவும்.',
   'demo.effects_step_title': 'உங்கள் பிரீமியம் ஒலியை உருவாக்குங்கள்.',
   'demo.effects_step_subtitle':
     'இந்த மேம்பட்ட ஒலியியல் அமைப்புகளை எப்போது வேண்டுமானாலும் அமைப்புகளில் நுட்பமாகச் சரிசெய்யலாம்.',
@@ -372,8 +372,8 @@ const ta: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'இப்போதே தொடங்கி ஒன்றாக இயக்குங்கள்.',
   'demo.track_list_label': 'டெமோ டிராக் பட்டியல்',
   'demo.host_only_exit': 'ஹோஸ்ட் மட்டுமே இதை அழுத்த முடியும்',
-  'demo.external_playback_stopped':
-    'டெமோ பயன்முறை தற்போதைய YouTube அல்லது சிஸ்டம்-ஆடியோ பிளேபேக்கை நிறுத்தியது',
+  'demo.host_ended': 'ஹோஸ்ட் டெமோவை முடித்தார்',
+  'demo.external_playback_stopped': 'டெமோ தற்போதைய YouTube அல்லது சிஸ்டம்-ஆடியோ பிளேபேக்கை நிறுத்தியது',
   'setup.how_to_connect': 'இணைப்பது எப்படி',
   'setup.set_role': 'இந்தச் சாதனத்தின் பங்கை அமை',
   'setup.what_sound': 'இந்தச் சாதனம் எதை இயக்க வேண்டும்?',

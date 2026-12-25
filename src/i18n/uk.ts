@@ -350,7 +350,7 @@ const uk: Record<I18nKey, string> = {
   'demo.prompt_later': 'Пізніше',
   'demo.try_later_toast': 'Огляд завжди можна запустити на вкладці «Довідка»',
   'demo.track_info': 'Інформація про трек',
-  'demo.exit': 'Вийти з деморежиму',
+  'demo.exit': 'Вийти з огляду',
   'demo.credit': 'Демонстраційний трек',
   'demo.role_title': 'Задайте роль цього пристрою',
   'demo.effects_title': 'Спробуйте ефекти',
@@ -360,7 +360,7 @@ const uk: Record<I18nKey, string> = {
   'demo.surround': 'Об’ємний звук',
   'demo.role_bass_short': 'Бас',
   'demo.role_center_short': 'Центр',
-  'demo.step_nav_label': 'Кроки демонстрації',
+  'demo.step_nav_label': 'Кроки огляду',
   'demo.step_connect': '1. Зв’язок',
   'demo.step_role': '2. Вибір ролі',
   'demo.step_effects': '3. Ефекти',
@@ -369,7 +369,7 @@ const uk: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Інший пристрій можна запросити будь-коли.',
   'demo.session_body_connected':
     'Зараз підключено пристроїв: {{count}}.\nЗадайте роль для кожного пристрою.',
-  'demo.session_body_alone': 'Зараз звук відтворює лише цей пристрій.\nЗапросіть ще один пристрій.',
+  'demo.session_body_alone': 'Зараз підключено лише цей пристрій.\nЗапросіть ще один пристрій.',
   'demo.effects_step_title': 'Створіть своє преміальне звучання.',
   'demo.effects_step_subtitle':
     'Ці розширені акустичні параметри можна будь-коли точно налаштувати в розділі «Налаштування».',
@@ -377,8 +377,9 @@ const uk: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Починайте й відтворюйте разом.',
   'demo.track_list_label': 'Список демонстраційних треків',
   'demo.host_only_exit': 'Цю кнопку може натиснути лише хост',
+  'demo.host_ended': 'Хост завершив огляд',
   'demo.external_playback_stopped':
-    'Деморежим зупинив поточне відтворення YouTube або системного аудіо',
+    'Огляд зупинив поточне відтворення YouTube або системного аудіо',
   'setup.how_to_connect': 'Як підключитися',
   'setup.set_role': 'Задайте роль цього пристрою',
   'setup.what_sound': 'Що має відтворювати цей пристрій?',
@@ -588,7 +589,7 @@ const uk: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хост завершив підключення',
   'toast.host_background_blocked':
     'Пристрій хоста у фоновому режимі\nКерування запрацює, коли хост повернеться до застосунку',
-  'toast.host_demo_blocked': 'Хост зараз показує демо\nСпробуйте ще раз, коли воно закінчиться',
+  'toast.host_demo_blocked': 'Хост зараз показує огляд\nСпробуйте ще раз, коли він закінчиться',
   'toast.host_unresponsive_chat': 'Не вдалося надіслати повідомлення\nПристрій хоста не відповідає',
   'toast.host_unresponsive_blocked': 'Не вдалося надіслати запит\nПристрій хоста не відповідає',
   'toast.announcement_available': 'Нове оголошення\nПерегляньте панель чату',
@@ -659,7 +660,7 @@ const uk: Record<I18nKey, string> = {
   // ─── Передавання ─────────────────────────────────────────────────
   'transfer.demo_loading': 'Завантаження демонстраційного треку із сервера...',
   'transfer.demo_loaded': 'Демонстраційний трек готовий',
-  'transfer.demo_load_fail': 'Не вдалося завантажити демонстрацію\nСпробуйте трохи пізніше',
+  'transfer.demo_load_fail': 'Не вдалося завантажити огляд\nСпробуйте трохи пізніше',
   'transfer.demo_loading_short': 'Завантаження демонстраційного треку...',
   'transfer.file_requesting': 'Запит файла...',
   'transfer.file_sending': 'Надсилання файла…',

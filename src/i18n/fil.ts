@@ -357,7 +357,7 @@ const fil: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mamaya',
   'demo.try_later_toast': 'Maaari mo itong subukan anumang oras mula sa tab na Tulong',
   'demo.track_info': 'Impormasyon ng track',
-  'demo.exit': 'Lumabas sa Demo',
+  'demo.exit': 'Lumabas sa Gabay',
   'demo.credit': 'Track ng demo',
   'demo.role_title': 'Itakda ang gampanin ng device na ito',
   'demo.effects_title': 'Subukan ang mga effect',
@@ -367,7 +367,7 @@ const fil: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Gitna',
-  'demo.step_nav_label': 'Mga hakbang sa demo',
+  'demo.step_nav_label': 'Mga hakbang sa gabay',
   'demo.step_connect': '1. Kumonekta',
   'demo.step_role': '2. Gampanin',
   'demo.step_effects': '3. Mga effect',
@@ -377,7 +377,7 @@ const fil: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} device ang nakakonekta ngayon.\nMagtakda ng gampanin para sa bawat device.',
   'demo.session_body_alone':
-    'Ang device na ito lang ang nagpe-play ngayon.\nMag-imbita ng isa pang device.',
+    'Ang device na ito lang ang nakakonekta ngayon.\nMag-imbita ng isa pang device.',
   'demo.effects_step_title': 'Buuin ang premium mong tunog.',
   'demo.effects_step_subtitle':
     'Maaari mong ayusin nang detalyado ang mga advanced na acoustics na ito anumang oras sa Mga Setting.',
@@ -385,8 +385,9 @@ const fil: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Magsimula na at sabay-sabay na mag-play.',
   'demo.track_list_label': 'Listahan ng demo track',
   'demo.host_only_exit': 'Host lang ang maaaring pumindot nito',
+  'demo.host_ended': 'Tinapos ng host ang gabay',
   'demo.external_playback_stopped':
-    'Itinigil ng demo mode ang kasalukuyang pag-play ng YouTube o system audio',
+    'Itinigil ng gabay ang kasalukuyang pag-play ng YouTube o system audio',
   'setup.how_to_connect': 'Paano kumonekta',
   'setup.set_role': 'Itakda ang gampanin ng device na ito',
   'setup.what_sound': 'Ano ang dapat i-play ng device na ito?',
@@ -601,7 +602,7 @@ const fil: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Tinapos ng host ang koneksyon',
   'toast.host_background_blocked':
     'Nasa background ang host device\nGagana ulit ang kontrol kapag binuksan ng host ang app',
-  'toast.host_demo_blocked': 'Pinapatakbo ng host ang demo\nPakisubukan muli kapag tapos na ito',
+  'toast.host_demo_blocked': 'Pinapatakbo ng host ang gabay\nPakisubukan muli kapag tapos na ito',
   'toast.host_unresponsive_chat': 'Hindi maipadala ang mensahe\nHindi tumutugon ang host device',
   'toast.host_unresponsive_blocked': 'Hindi maipadala ang hiling\nHindi tumutugon ang host device',
   'toast.announcement_available': 'May bagong abiso\nTingnan ang chat panel',
@@ -675,7 +676,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Paglilipat ──────────────────────────────────────────────────
   'transfer.demo_loading': 'Nilo-load ang demo track mula sa server...',
   'transfer.demo_loaded': 'Handa na ang demo track',
-  'transfer.demo_load_fail': 'Hindi ma-load ang demo\nSubukan muli maya-maya',
+  'transfer.demo_load_fail': 'Hindi ma-load ang gabay\nSubukan muli maya-maya',
   'transfer.demo_loading_short': 'Nilo-load ang demo track...',
   'transfer.file_requesting': 'Hinihingi ang file...',
   'transfer.file_sending': 'Ipinapadala ang file…',

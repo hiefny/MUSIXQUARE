@@ -353,7 +353,7 @@ const ml: Record<I18nKey, string> = {
   'demo.surround': 'സറൗണ്ട്',
   'demo.role_bass_short': 'ബാസ്',
   'demo.role_center_short': 'മധ്യം',
-  'demo.step_nav_label': 'ഡെമോ ഘട്ടങ്ങൾ',
+  'demo.step_nav_label': 'പരിചയയാത്രയുടെ ഘട്ടങ്ങൾ',
   'demo.step_connect': '1. കണക്ഷൻ',
   'demo.step_role': '2. റോൾ',
   'demo.step_effects': '3. ഇഫക്റ്റ്',
@@ -362,7 +362,8 @@ const ml: Record<I18nKey, string> = {
   'demo.session_subtitle': 'എപ്പോൾ വേണമെങ്കിലും മറ്റൊരു ഡിവൈസിനെ ക്ഷണിക്കാം.',
   'demo.session_body_connected':
     'ഇപ്പോൾ {{count}} ഡിവൈസുകൾ ബന്ധിപ്പിച്ചിട്ടുണ്ട്.\nഓരോ ഡിവൈസിനും ഒരു റോൾ സജ്ജമാക്കുക.',
-  'demo.session_body_alone': 'ഇപ്പോൾ ഈ ഡിവൈസ് മാത്രമാണ് പ്ലേ ചെയ്യുന്നത്.\nമറ്റൊരു ഡിവൈസിനെ ഇപ്പോൾ ക്ഷണിക്കുക.',
+  'demo.session_body_alone':
+    'ഇപ്പോൾ ഈ ഡിവൈസ് മാത്രമാണ് ബന്ധിപ്പിച്ചിട്ടുള്ളത്.\nമറ്റൊരു ഡിവൈസിനെ ഇപ്പോൾ ക്ഷണിക്കുക.',
   'demo.effects_step_title': 'നിങ്ങളുടെ മികച്ച ശബ്ദം രൂപപ്പെടുത്തൂ.',
   'demo.effects_step_subtitle':
     'ക്രമീകരണങ്ങളിൽ എപ്പോൾ വേണമെങ്കിലും ഈ വിപുലമായ ശബ്ദക്രമങ്ങൾ സൂക്ഷ്മമായി ക്രമീകരിക്കാം.',
@@ -370,7 +371,9 @@ const ml: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'ഉടൻ തുടങ്ങുകയും ഒരുമിച്ച് പ്ലേ ചെയ്യുകയും ചെയ്യൂ.',
   'demo.track_list_label': 'ഡെമോ ട്രാക്ക് ലിസ്റ്റ്',
   'demo.host_only_exit': 'ഹോസ്റ്റിന് മാത്രമേ ഇത് അമർത്താനാകൂ',
-  'demo.external_playback_stopped': 'ഡെമോ മോഡ് നിലവിലെ YouTube അല്ലെങ്കിൽ സിസ്റ്റം ഓഡിയോ പ്ലേബാക്ക് നിർത്തി',
+  'demo.host_ended': 'ഹോസ്റ്റ് പരിചയയാത്ര അവസാനിപ്പിച്ചു',
+  'demo.external_playback_stopped':
+    'പരിചയയാത്ര നിലവിലെ YouTube അല്ലെങ്കിൽ സിസ്റ്റം ഓഡിയോ പ്ലേബാക്ക് നിർത്തി',
   'setup.how_to_connect': 'എങ്ങനെ ബന്ധിപ്പിക്കാം',
   'setup.set_role': 'ഈ ഡിവൈസിന്റെ റോൾ സജ്ജമാക്കുക',
   'setup.what_sound': 'ഈ ഡിവൈസ് എന്താണ് പ്ലേ ചെയ്യേണ്ടത്?',
@@ -571,7 +574,7 @@ const ml: Record<I18nKey, string> = {
   'toast.file_read_error': 'ഫയൽ വായിക്കുന്നതിൽ പിശക്: {{name}}',
   'toast.host_ended_connection': 'ഹോസ്റ്റ് ബന്ധം അവസാനിപ്പിച്ചു',
   'toast.host_background_blocked': 'ഹോസ്റ്റ് ഡിവൈസ് പശ്ചാത്തലത്തിലാണ്\nഹോസ്റ്റ് ആപ്പ് വീണ്ടും തുറന്നാൽ നിയന്ത്രിക്കാം',
-  'toast.host_demo_blocked': 'ഹോസ്റ്റ് ഇപ്പോൾ ഡെമോ നടത്തുകയാണ്\nഅത് കഴിഞ്ഞ ശേഷം വീണ്ടും ശ്രമിക്കുക',
+  'toast.host_demo_blocked': 'ഹോസ്റ്റ് ഇപ്പോൾ പരിചയയാത്ര നടത്തുകയാണ്\nഅത് കഴിഞ്ഞ ശേഷം വീണ്ടും ശ്രമിക്കുക',
   'toast.host_unresponsive_chat': 'സന്ദേശം അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
   'toast.host_unresponsive_blocked': 'അഭ്യർത്ഥന അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
   'toast.announcement_available': 'പുതിയ അറിയിപ്പ്\nചാറ്റ് പാനൽ പരിശോധിക്കുക',
@@ -641,7 +644,7 @@ const ml: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'സർവറിൽ നിന്ന് ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
   'transfer.demo_loaded': 'ഡെമോ ട്രാക്ക് തയ്യാറാണ്',
-  'transfer.demo_load_fail': 'ഡെമോ ലോഡ് പരാജയപ്പെട്ടു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'transfer.demo_load_fail': 'പരിചയയാത്ര ലോഡ് പരാജയപ്പെട്ടു\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
   'transfer.demo_loading_short': 'ഡെമോ ട്രാക്ക് ലോഡ് ചെയ്യുന്നു...',
   'transfer.file_requesting': 'ഫയൽ അഭ്യർത്ഥിക്കുന്നു...',
   'transfer.file_sending': 'ഫയൽ അയയ്ക്കുന്നു…',

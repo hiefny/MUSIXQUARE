@@ -350,7 +350,7 @@ const cs: Record<I18nKey, string> = {
   'demo.prompt_later': 'Později',
   'demo.try_later_toast': 'Prohlídku můžete kdykoli spustit na kartě Nápověda',
   'demo.track_info': 'Informace o skladbě',
-  'demo.exit': 'Ukončit ukázku',
+  'demo.exit': 'Ukončit prohlídku',
   'demo.credit': 'Ukázková skladba',
   'demo.role_title': 'Nastavte roli tohoto zařízení',
   'demo.effects_title': 'Vyzkoušejte efekty',
@@ -360,7 +360,7 @@ const cs: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Basy',
   'demo.role_center_short': 'Střed',
-  'demo.step_nav_label': 'Kroky ukázky',
+  'demo.step_nav_label': 'Kroky prohlídky',
   'demo.step_connect': '1. Připojení',
   'demo.step_role': '2. Výběr role',
   'demo.step_effects': '3. Efekty',
@@ -369,7 +369,7 @@ const cs: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Další zařízení můžete pozvat kdykoli.',
   'demo.session_body_connected':
     'Právě připojeno: {{count}} zařízení.\nNastavte roli každého zařízení.',
-  'demo.session_body_alone': 'Právě přehrává jen toto zařízení.\nPozvěte nyní další zařízení.',
+  'demo.session_body_alone': 'Právě je připojeno jen toto zařízení.\nPozvěte nyní další zařízení.',
   'demo.effects_step_title': 'Vylaďte si prvotřídní zvuk.',
   'demo.effects_step_subtitle':
     'Tyto pokročilé akustické vlastnosti můžete kdykoli doladit v Nastavení.',
@@ -377,8 +377,9 @@ const cs: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Pusťte se do toho a začněte přehrávat společně.',
   'demo.track_list_label': 'Seznam ukázkových skladeb',
   'demo.host_only_exit': 'Toto může stisknout pouze hostitel',
+  'demo.host_ended': 'Hostitel ukončil prohlídku',
   'demo.external_playback_stopped':
-    'Režim ukázky zastavil aktuální přehrávání z YouTube nebo systémového zvuku',
+    'Prohlídka zastavila aktuální přehrávání z YouTube nebo systémového zvuku',
   'setup.how_to_connect': 'Jak se připojit',
   'setup.set_role': 'Nastavte roli tohoto zařízení',
   'setup.what_sound': 'Co má toto zařízení přehrávat?',
@@ -589,7 +590,7 @@ const cs: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Hostitel ukončil připojení',
   'toast.host_background_blocked':
     'Zařízení hostitele je na pozadí\nOvládání se obnoví, až hostitel aplikaci znovu otevře',
-  'toast.host_demo_blocked': 'Hostitel má spuštěnou ukázku\nZkuste to znovu, až skončí',
+  'toast.host_demo_blocked': 'Hostitel má spuštěnou prohlídku\nZkuste to znovu, až skončí',
   'toast.host_unresponsive_chat': 'Zprávu se nepodařilo odeslat\nZařízení hostitele neodpovídá',
   'toast.host_unresponsive_blocked':
     'Požadavek se nepodařilo odeslat\nZařízení hostitele neodpovídá',
@@ -663,7 +664,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Načítá se ukázková skladba ze serveru...',
   'transfer.demo_loaded': 'Ukázková skladba je připravena',
-  'transfer.demo_load_fail': 'Načtení ukázky se nezdařilo\nZkuste to za chvíli',
+  'transfer.demo_load_fail': 'Načtení prohlídky se nezdařilo\nZkuste to za chvíli',
   'transfer.demo_loading_short': 'Načítá se ukázková skladba...',
   'transfer.file_requesting': 'Vyžaduje se soubor...',
   'transfer.file_sending': 'Odesílá se soubor…',

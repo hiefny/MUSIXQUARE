@@ -351,7 +351,7 @@ const nb: Record<I18nKey, string> = {
   'demo.prompt_later': 'Senere',
   'demo.try_later_toast': 'Du kan prøve den når som helst fra Hjelp-fanen',
   'demo.track_info': 'Sporinfo',
-  'demo.exit': 'Avslutt demo',
+  'demo.exit': 'Avslutt omvisning',
   'demo.credit': 'Demospor',
   'demo.role_title': 'Angi rollen til denne enheten',
   'demo.effects_title': 'Prøv effekter',
@@ -361,7 +361,7 @@ const nb: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Senter',
-  'demo.step_nav_label': 'Demotrinn',
+  'demo.step_nav_label': 'Trinn i omvisningen',
   'demo.step_connect': '1. Koble til',
   'demo.step_role': '2. Angi rolle',
   'demo.step_effects': '3. Lydeffekter',
@@ -370,7 +370,7 @@ const nb: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Du kan invitere en annen enhet når som helst.',
   'demo.session_body_connected':
     '{{count}} enheter er tilkoblet nå.\nAngi en rolle for hver enhet.',
-  'demo.session_body_alone': 'Bare denne enheten spiller av nå.\nInviter en annen enhet.',
+  'demo.session_body_alone': 'Bare denne enheten er tilkoblet nå.\nInviter en annen enhet.',
   'demo.effects_step_title': 'Skap den ideelle lyden din.',
   'demo.effects_step_subtitle':
     'Du kan når som helst finjustere disse avanserte lydinnstillingene under Innstillinger.',
@@ -378,8 +378,9 @@ const nb: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Kom i gang med en gang, og begynn å spille av sammen.',
   'demo.track_list_label': 'Liste over demospor',
   'demo.host_only_exit': 'Bare verten kan trykke her',
+  'demo.host_ended': 'Verten avsluttet omvisningen',
   'demo.external_playback_stopped':
-    'Demomodusen stoppet gjeldende avspilling fra YouTube eller systemlyd',
+    'Omvisningen stoppet gjeldende avspilling fra YouTube eller systemlyd',
   'setup.how_to_connect': 'Slik kobler du til',
   'setup.set_role': 'Angi rollen til denne enheten',
   'setup.what_sound': 'Hva skal denne enheten spille av?',
@@ -586,7 +587,7 @@ const nb: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Verten har avsluttet tilkoblingen',
   'toast.host_background_blocked':
     'Vertsenheten er i bakgrunnen\nNår verten åpner appen igjen, kan du styre avspillingen',
-  'toast.host_demo_blocked': 'Verten kjører demoen\nPrøv igjen når den er ferdig',
+  'toast.host_demo_blocked': 'Verten kjører omvisningen\nPrøv igjen når den er ferdig',
   'toast.host_unresponsive_chat': 'Kunne ikke sende meldingen\nVertsenheten svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende forespørselen\nVertsenheten svarer ikke',
   'toast.announcement_available': 'Nytt varsel\nSe chatpanelet',
@@ -657,7 +658,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Laster inn demosporet fra serveren…',
   'transfer.demo_loaded': 'Demosporet er klart',
-  'transfer.demo_load_fail': 'Kunne ikke laste inn demoen\nPrøv igjen om litt',
+  'transfer.demo_load_fail': 'Kunne ikke laste inn omvisningen\nPrøv igjen om litt',
   'transfer.demo_loading_short': 'Laster inn demospor…',
   'transfer.file_requesting': 'Ber om filen…',
   'transfer.file_sending': 'Sender filen…',

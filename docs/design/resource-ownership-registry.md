@@ -787,8 +787,9 @@ RO-58 owner-in-place
   PRO pause-gate settlement, which since Phase 6 6C-2 is the iframe audio owner's start hold
   (`src/youtube/iframe-audio.ts`, RO-12), asked there at the write. Since
   Phase 6 6A-1 other modules ask the start-timer owners rather than read the timers by name:
-  `sync.ts`'s heartbeat hold, `iframe.ts`'s sub-video advance check and
-  `src/youtube/native-control-authority.ts` (`hasProtectedTransitionOwner`) ask
+  `sync.ts`'s heartbeat hold, `iframe.ts`'s sub-video advance check,
+  `src/youtube/native-control-authority.ts` (`hasProtectedTransitionOwner`) and the Pause handler of
+  `src/player/media-session.ts` ask
   `isYouTubeAutoSyncPending` (`src/youtube/player-runtime-bridge.ts`, which since 6C-2 no longer
   carries the PRO pause gate), which `player.ts` answers
   from its own `'yt-auto-sync'` timer, the timer the ledger's legacy claim reads for `iframe.ts`'s
@@ -796,6 +797,8 @@ RO-58 owner-in-place
   `sync.ts` registers (`registerYouTubeNativeControlSyncOwnerQuery`), which `sync.ts` answers from
   its own state-action and rendezvous-stage timers. A Standard host's own pause inside the video is
   the one state change that Stage 2's wait lets through: it pauses the room, which retires the wait.
+  It passes only once the app's last seek has settled, and only where the video has played to, for a
+  seek inside the video pauses it by itself (`src/youtube/native-control-origin.ts` answers both).
   Each owner reads its own timers today, so a
   later timer merge changes only the owner's answer. The end of a system-audio share
   (`src/audio/system-capture.ts`) and the end of the demo (`src/demo/mode.ts`) both ask `player.ts`

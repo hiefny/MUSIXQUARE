@@ -48,8 +48,10 @@ import {
   instrumentYouTubeStableControls,
   canObserveYouTubeNativeSeek,
   getYouTubeControlRevision,
+  hasYouTubePlayedOn,
   isYouTubeProgrammaticSeekPending,
   isYouTubeProgrammaticSeekUnsettled,
+  NATIVE_JUMP_TOLERANCE_SEC,
   observeYouTubeProgrammaticSeekState,
   type YouTubeStableActivity,
 } from './native-control-origin.ts';
@@ -285,15 +287,17 @@ export function registerYouTubeNativeControlSyncOwnerQuery(query: () => boolean)
 
 /**
  * Whether this is the person's own pause of a Standard host's start, which only
- * waits to align its guests. Every pause that start commands is expected, and
- * its seek has settled, so nothing else pauses here. The room pause ends the wait.
+ * waits to align its guests. Every pause that start commands is expected, its
+ * seek has settled, and a seek inside the video pauses it away from where it
+ * played to. The room pause ends the wait.
  */
 function endsOwnAlignmentWait(player: YouTubePlayerInstance, next: YouTubeStableActivity): boolean {
   return (
     next === 'paused' &&
     getRoomContext().kind === 'standard' &&
     !getState('network.hostConn') &&
-    !isYouTubeProgrammaticSeekUnsettled(player)
+    !isYouTubeProgrammaticSeekUnsettled(player) &&
+    hasYouTubePlayedOn(player)
   );
 }
 
@@ -482,7 +486,7 @@ export function observeYouTubeNativeControlPosition(
     if (elapsed < 0 || elapsed > 1_500 || Math.abs(sample.wallAt - previous.wallAt - elapsed) > 50)
       return false;
     const expected = previous.position + (previous.state === 1 ? elapsed / 1000 : 0);
-    if (Math.abs(position - expected) <= 1.5) return false;
+    if (Math.abs(position - expected) <= NATIVE_JUMP_TOLERANCE_SEC) return false;
     if (!isYouTubeIframeFocused()) return false;
     // Keep this participant's manual/Android output lead out of room time.
     // Use the pre-jump stable sample, not a transient seek PAUSED callback.

@@ -650,6 +650,7 @@ async function handleSyncPong(data: Record<string, unknown>, conn?: DataConnecti
     playing: pongPlayingFile,
     hostTimeMs: hostTime,
     positionSeconds: position,
+    hostStartAtMs: getSyncPongFileStartAt(data),
     rttMs: result.rtt,
     offsetMs: result.offset,
   });

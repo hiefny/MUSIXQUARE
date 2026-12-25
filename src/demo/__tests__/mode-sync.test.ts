@@ -352,6 +352,23 @@ describe('demo playback sync bootstrap', () => {
     },
   );
 
+  it('tells the sync recorder each demo PLAY and PAUSE from the host', async () => {
+    const hostConn = { open: true, peer: 'host-1' } as DataConnection;
+    setState('network.hostConn', hostConn);
+    setState('network.appRole', 'guest');
+    markQueueAuthorityReady(hostConn);
+    setState('demo.active', true);
+    const commands: unknown[] = [];
+    const off = bus.on('sync:diagnostic-standard-command', (command) => commands.push(command));
+    await handleData({ type: MSG.DEMO_PLAY, index: 0, time: 20, hostStartAt: 10_000 }, hostConn);
+    await handleData({ type: MSG.DEMO_PAUSE, time: 21 }, hostConn);
+    off();
+    expect(commands).toEqual([
+      { trackKey: 'demo:0', playing: true, positionSeconds: 20, hostStartAtMs: 10_000 },
+      { trackKey: 'demo:0', playing: false, positionSeconds: 21 },
+    ]);
+  });
+
   it.each(['pause', 'play', 'connection', 'buffer', 'exit', 'local-pause'] as const)(
     'retires a waiting demo play after a newer %s owner',
     async (replacement) => {

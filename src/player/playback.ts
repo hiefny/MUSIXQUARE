@@ -392,6 +392,12 @@ async function handlePlayMsg(data: Record<string, unknown>, conn?: DataConnectio
   const queuePlayTimeline = (): void =>
     setPendingPlayTime(playTimeline.time, playTimeline.setAt, playTimeline.monotonicSetAt);
   if (playTimeline.needsClockSync) bus.emit('sync:request-immediate-ping');
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: incomingQueueItemId,
+    playing: true,
+    positionSeconds: time,
+    hostStartAtMs: data.hostStartAt as number | undefined,
+  });
 
   // A decoder failure on this device does not advance or interrupt the room.
   // Ignore repeat/seek/recovery commands for the same unsupported occurrence
@@ -691,6 +697,12 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
     );
     return;
   }
+
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: endOfPlaylist ? null : incomingQueueItemId,
+    playing: false,
+    positionSeconds: time,
+  });
 
   // A PAUSE ordered after a PLAY supersedes any copy of that PLAY currently
   // suspended on connection-route classification.

@@ -2158,6 +2158,12 @@ function handleDemoPlayMessage(data: Record<string, unknown>, conn?: DataConnect
     receivedAt: Date.now(),
   };
   _hostDemo = { index, room: _demoPlaybackIntent.room, playback: _demoPlaybackIntent };
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: `demo:${index}`,
+    playing: true,
+    positionSeconds: _demoPlaybackIntent.time,
+    hostStartAtMs: _demoPlaybackIntent.hostStartAt,
+  });
 
   if (!getState('demo.active') || _demoTrackIndex !== index || !getCurrentAudioBuffer()) {
     enterHostDemo(index, 'Guest demo play-enter');
@@ -2183,6 +2189,11 @@ function handleDemoPauseMessage(data: Record<string, unknown>, conn?: DataConnec
   if (hostDemo) _hostDemo = { ...hostDemo, playback: intent };
   if (!active) return;
   _demoPlaybackIntent = intent;
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: `demo:${intent.index}`,
+    playing: false,
+    positionSeconds: time,
+  });
   // Stop an already scheduled source immediately; decode completion reapplies
   // the same latest position after loadDemoFile's position reset.
   pause(time);

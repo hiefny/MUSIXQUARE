@@ -28,6 +28,7 @@ import {
   PRO_ROOM_CLOCK_WAIT_MAX_MS,
   acquireProRoomServerClock,
   captureProRoomServerClockSnapshot,
+  getProRoomServerClockDiagnostics,
   getProRoomServerNow,
   isProRoomClockSnapshotCurrent,
   isProRoomServerClockCalibrated,
@@ -456,7 +457,15 @@ function createImplementation(
       recordProStartObservation('playback-clock', {
         purpose: input.purpose,
         revision: input.revision,
-        outcome: valid ? 'selected' : linked.controller.signal.aborted ? 'aborted' : 'timeout',
+        outcome: valid
+          ? 'selected'
+          : linked.controller.signal.aborted
+            ? 'aborted'
+            : clock
+              ? 'stale'
+              : getProRoomServerClockDiagnostics().connected
+                ? 'timeout'
+                : 'disconnected',
         sampleId: clock?.sampleId ?? null,
         generation: clock?.generation ?? null,
         offsetMs: clock?.offsetMs ?? null,

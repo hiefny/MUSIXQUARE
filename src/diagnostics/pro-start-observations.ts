@@ -4,18 +4,13 @@
  * this ring; callers must use numeric local generations, never raw identities.
  */
 
-type ObservationValue = string | number | boolean | null;
-
-interface ProStartObservation {
-  at: string;
-  kind: string;
-  detail: Record<string, ObservationValue>;
-}
-
-const MAX_OBSERVATIONS = 512;
-const RETENTION_MS = 20 * 60 * 1_000;
-const MAX_DETAIL_FIELDS = 64;
-const MAX_STRING_LENGTH = 64;
+import {
+  copyStartObservations,
+  createObservationRing,
+  createStartObservation,
+  type ObservationValue,
+  type StartObservation,
+} from './observation-ring.ts';
 
 const KINDS = new Set([
   'clock-request',
@@ -25,7 +20,6 @@ const KINDS = new Set([
   'clock-round',
   'clock-wait',
   'playback-clock',
-  'playback-clock-unavailable',
   'playback-clock-retry',
   'youtube-release',
   'youtube-sample',
@@ -68,7 +62,6 @@ const METRIC_FIELDS = new Set([
   'bestCandidateAgeMs',
   'excessDistanceMs',
   'confirmed',
-  'readyCalibrationAgeMs',
   'candidateCount',
   'responseCount',
   'excessDelayToleranceMs',
@@ -135,9 +128,11 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
   platform: new Set(['ios', 'android', 'other']),
   path: new Set(['prepared', 'direct']),
   source: new Set(['connection', 'refresh', 'ready', 'ready-late']),
-  purpose: new Set(['prepare', 'commit', 'restore', 'reconcile', 'catch-up']),
+  purpose: new Set(['prepare', 'commit', 'restore', 'reconcile']),
   state: new Set(['playing', 'paused', 'idle']),
-  outcome: new Set(['selected', 'timeout', 'aborted', 'stale', 'retry']),
+  // Why no clock was used: 'stale' had one, but a newer command or clock came
+  // first; 'disconnected' had no connection to ask on.
+  outcome: new Set(['selected', 'timeout', 'aborted', 'stale', 'disconnected', 'retry']),
   // A clock discontinuity's move: since the dropped sample's receipt or its send.
   measuredFrom: new Set(['receipt', 'send']),
   // How a READY round that waited past a slow best came to decide. 'deadline'
@@ -154,8 +149,6 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
     'cancelled-pending',
     'scheduled-control-observation-only',
     'lead-clipped',
-    'direct-no-ack',
-    'missing-early-sample',
     'invalid-sample',
     'ineligible-sample',
     'unstable-samples',
@@ -170,7 +163,6 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
     'wall-monotonic-mismatch',
     'server-stamps-reversed',
     'server-hold-exceeds-round-trip',
-    'unmatched',
     'generation',
     'confirmed',
     'candidate',
@@ -182,67 +174,22 @@ const CATEGORIES: Readonly<Record<string, ReadonlySet<string>>> = {
 };
 const DETAIL_FIELDS = [...Object.keys(CATEGORIES), ...METRIC_FIELDS];
 
-const observations: Array<{ recordedAtMs: number; observation: ProStartObservation }> = [];
-
-function prune(nowMs: number): void {
-  // Monotonic retention is unaffected by wall-clock corrections being audited.
-  while (observations.length > 0 && nowMs - observations[0].recordedAtMs > RETENTION_MS) {
-    observations.shift();
-  }
-}
+const ring = createObservationRing<StartObservation>(512);
 
 export function recordProStartObservation(
   kind: string,
   detail: Record<string, ObservationValue>,
 ): void {
   if (!KINDS.has(kind) || !detail || typeof detail !== 'object') return;
-  const sanitized: Record<string, ObservationValue> = {};
-  let fields = 0;
-  for (const key of DETAIL_FIELDS) {
-    if (fields >= MAX_DETAIL_FIELDS) break;
-    // Read only own data properties. Getters and inherited values are not
-    // diagnostic samples, and must not execute while recording playback.
-    const descriptor = Object.getOwnPropertyDescriptor(detail, key);
-    if (!descriptor || !('value' in descriptor)) continue;
-    const value: unknown = descriptor.value;
-    const categories = CATEGORIES[key];
-    if (value === null) {
-      sanitized[key] = null;
-    } else if (categories) {
-      if (typeof value !== 'string' || value.length > MAX_STRING_LENGTH || !categories.has(value)) {
-        continue;
-      }
-      sanitized[key] = value;
-    } else if (typeof value === 'number') {
-      sanitized[key] = Number.isFinite(value) ? value : null;
-    } else if (typeof value === 'boolean') {
-      sanitized[key] = value;
-    } else {
-      continue;
-    }
-    fields += 1;
-  }
-  const nowMs = performance.now();
-  prune(nowMs);
-  observations.push({
-    recordedAtMs: nowMs,
-    observation: { at: new Date().toISOString(), kind, detail: sanitized },
-  });
-  if (observations.length > MAX_OBSERVATIONS) {
-    observations.splice(0, observations.length - MAX_OBSERVATIONS);
-  }
+  ring.push(createStartObservation(kind, detail, CATEGORIES, DETAIL_FIELDS));
 }
 
 /** Return detached primitive-only records; callers cannot mutate the ring. */
-export function getProStartObservations(): ProStartObservation[] {
-  prune(performance.now());
-  return observations.map(({ observation }) => ({
-    ...observation,
-    detail: { ...observation.detail },
-  }));
+export function getProStartObservations(): StartObservation[] {
+  return copyStartObservations(ring);
 }
 
 /** Clear at session boundaries or recorder disposal, never per sample. */
 export function resetProStartObservations(): void {
-  observations.length = 0;
+  ring.clear();
 }

@@ -156,6 +156,38 @@ describe('PLAY/PAUSE queue identity guards', () => {
     expect(getState('playlist.currentQueueItemId')).toBe(QID_B);
     expect(getState('player.pausedAt')).toBe(0);
   });
+
+  it('tells the sync recorder each host PLAY and PAUSE it takes, and no late PAUSE', async () => {
+    setState('network.hostConn', hostConn);
+    setState('playlist.items', [item(QID_A, 'a.mp3'), item(QID_B, 'b.mp3')]);
+    setState('playlist.currentQueueItemId', QID_B);
+    const commands: unknown[] = [];
+    bus.on('sync:diagnostic-standard-command', (command) => commands.push(command));
+    initPlayback();
+
+    await handleData(
+      { type: MSG.PLAY, time: 12, queueItemId: QID_B, name: 'b.mp3', hostStartAt: 9_000 },
+      hostConn,
+    );
+    await handleData({ type: MSG.PAUSE, time: 13, queueItemId: QID_B, reason: 'pause' }, hostConn);
+    await handleData({ type: MSG.PAUSE, time: 40, queueItemId: QID_A, reason: 'pause' }, hostConn);
+    await handleData(
+      {
+        type: MSG.PAUSE,
+        time: 0,
+        queueItemId: null,
+        endOfPlaylist: true,
+        reason: 'end-of-playlist',
+      },
+      hostConn,
+    );
+
+    expect(commands).toEqual([
+      { trackKey: QID_B, playing: true, positionSeconds: 12, hostStartAtMs: 9_000 },
+      { trackKey: QID_B, playing: false, positionSeconds: 13 },
+      { trackKey: null, playing: false, positionSeconds: 0 },
+    ]);
+  });
 });
 
 describe('operator request queue identity guards', () => {

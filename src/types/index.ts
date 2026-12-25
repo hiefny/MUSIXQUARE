@@ -1679,8 +1679,17 @@ interface BaseEventMap {
       playing: boolean;
       hostTimeMs: number;
       positionSeconds: number;
+      hostStartAtMs?: number;
       rttMs: number;
       offsetMs: number;
+    },
+  ];
+  'sync:diagnostic-standard-command': [
+    observation: {
+      trackKey: string | null;
+      playing: boolean;
+      positionSeconds: number;
+      hostStartAtMs?: number;
     },
   ];
   'sync:diagnostic-standard-decision': [

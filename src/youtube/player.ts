@@ -2432,13 +2432,18 @@ export function initYouTube(): void {
     }
     const normalizedTitle = (title.trim() || sourceUrl).slice(0, 512);
     const requestId = createQueueItemId();
-    sendStandardQueueMutationRequest({
-      type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
-      requestId,
-      baseRevision: getState('playlist.revision'),
-      sourceUrl,
-      title: normalizedTitle,
-    });
+    sendStandardQueueMutationRequest(
+      {
+        type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
+        requestId,
+        baseRevision: getState('playlist.revision'),
+        sourceUrl,
+        title: normalizedTitle,
+      },
+      (code) => {
+        if (code === 'playlist-refused') showToast(t('youtube.playlist_refused_video_added'));
+      },
+    );
     // The host reads a whole list before it answers. Its one video is added
     // at once and needs no waiting sign.
     if (
@@ -2495,6 +2500,7 @@ export function initYouTube(): void {
         playlistId: string | null;
         title: string;
         videoIds?: string[];
+        playlistRefused?: true;
       }
     | {
         ok: false;
@@ -2592,7 +2598,13 @@ export function initYouTube(): void {
             // The title that came with the request can name the list.
             const videoTitle = await fetchOEmbedTitle(getYouTubeSourceUrl(videoId, null));
             if (signal.aborted) return { ok: false, code: 'cancelled' };
-            return { ok: true, videoId, playlistId: null, title: videoTitle ?? data.title };
+            return {
+              ok: true,
+              videoId,
+              playlistId: null,
+              title: videoTitle ?? data.title,
+              playlistRefused: true,
+            };
           }
           return {
             ok: false,
@@ -2646,7 +2658,10 @@ export function initYouTube(): void {
         resolved.videoIds,
       );
       if (!isLiveStandardOperatorConnection(conn, roomCode)) return;
-      settleStandardQueueMutationRequest(conn, data.requestId, { outcome: 'applied' });
+      settleStandardQueueMutationRequest(conn, data.requestId, {
+        outcome: 'applied',
+        code: resolved.playlistRefused && 'playlist-refused',
+      });
     } catch (error) {
       log.warn('[YouTube] Standard operator queue commit failed:', error);
       sendStandardQueueRequestFailure(conn, roomCode, data.requestId, 'internal-error');

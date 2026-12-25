@@ -3743,9 +3743,20 @@ describe('YouTube Player', () => {
         expect(showToast).not.toHaveBeenCalledWith('youtube.fetch_failed');
         // The person who added it hears why it is one video; the host of an
         // administrator's add did not ask for it.
-        if (path === 'operator')
+        if (path === 'operator') {
           expect(showToast).not.toHaveBeenCalledWith('youtube.playlist_refused_video_added');
-        else expect(showToast).toHaveBeenCalledWith('youtube.playlist_refused_video_added');
+          const peer = await import('../../network/peer.ts');
+          expect([
+            ...vi.mocked(peer.safeSend).mock.calls.map(([, message]) => message),
+            ...sentTo(conn),
+          ]).toContainEqual(
+            expect.objectContaining({
+              phase: 'settled',
+              outcome: 'applied',
+              code: 'playlist-refused',
+            }),
+          );
+        } else expect(showToast).toHaveBeenCalledWith('youtube.playlist_refused_video_added');
       },
     );
 
@@ -3929,6 +3940,45 @@ describe('YouTube Player', () => {
         expect.objectContaining({ sourceUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw' }),
       );
     });
+
+    it.each([
+      ['playlist-refused', true],
+      [null, false],
+    ] as const)(
+      'tells an administrator when the host added only the video (%s)',
+      async (code, told) => {
+        const send = vi.fn();
+        const conn = { peer: 'host', open: true, send } as unknown as DataConnection;
+        setState('network.appRole', 'guest');
+        setState('network.hostConn', conn);
+        setState('network.isOperator', true);
+        setState('network.standardRoomCapabilities', ['media.add']);
+        const search = await import('../search.ts');
+        vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_UNREADABLE');
+        const { showToast } = await import('../../ui/toast.ts');
+        const protocol = await import('../../network/protocol.ts');
+        const { initStandardQueueMutationAuthority } =
+          await import('../../network/queue-mutation-authority.ts');
+        initStandardQueueMutationAuthority();
+        const answer = vi
+          .mocked(protocol.registerHandler)
+          .mock.calls.findLast(([type]) => type === MSG.OPERATOR_QUEUE_MUTATION_RESULT)![1] as (
+          data: Record<string, unknown>,
+          conn: DataConnection,
+        ) => void;
+        const { initYouTube } = await import('../player.ts');
+        initYouTube();
+        bus.emit(
+          'youtube:load-from-chat',
+          'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_UNREADABLE',
+        );
+        const { requestId } = send.mock.calls[0]![0] as { requestId: string };
+        answer({ requestId, phase: 'settled', outcome: 'applied', revision: 1, code }, conn);
+        const notice = expect(showToast);
+        if (told) notice.toHaveBeenCalledWith('youtube.playlist_refused_video_added');
+        else notice.not.toHaveBeenCalledWith('youtube.playlist_refused_video_added');
+      },
+    );
 
     it('does not add a partial row on manifest failure and allows an explicit chat retry', async () => {
       const search = await import('../search.ts');

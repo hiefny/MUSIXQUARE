@@ -31,6 +31,11 @@ const YOUTUBE_ADD_SETTLE_TIMEOUT_MS = YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS + ACC
 
 type QueueMutationResult = ProtocolMsg<typeof MSG.OPERATOR_QUEUE_MUTATION_RESULT>;
 export type StandardQueueMutationResultCode = NonNullable<QueueMutationResult['code']>;
+// An applied add says 'playlist-refused' when only the linked video went in.
+type StandardQueueMutationSettlement =
+  | { outcome: 'applied'; code?: 'playlist-refused' }
+  | { outcome: 'rejected'; code: StandardQueueMutationResultCode };
+type StandardQueueMutationApplied = (code: StandardQueueMutationResultCode | null) => void;
 type StandardQueueMutationRequest =
   | ProtocolMsg<typeof MSG.REQUEST_PLAYLIST_ADD_YOUTUBE>
   | ProtocolMsg<typeof MSG.REQUEST_PLAYLIST_REMOVE>
@@ -63,7 +68,7 @@ interface HostMutationSettlement {
 interface PendingGuestMutation {
   conn: DataConnection;
   accepted: boolean;
-  onApplied?: () => void;
+  onApplied?: StandardQueueMutationApplied;
 }
 
 const requestsByConnection = new WeakMap<DataConnection, Map<string, HostMutationRecord>>();
@@ -266,8 +271,7 @@ export function acceptStandardQueueMutationRequest(input: {
 function recordStandardQueueMutationSettlementInternal(
   conn: DataConnection,
   requestId: string,
-  settlement:
-    { outcome: 'applied' } | { outcome: 'rejected'; code: StandardQueueMutationResultCode },
+  settlement: StandardQueueMutationSettlement,
 ): HostMutationSettlement | null {
   const record = requestsByConnection.get(conn)?.get(requestId);
   if (!record) {
@@ -279,7 +283,7 @@ function recordStandardQueueMutationSettlementInternal(
     record.settled = {
       outcome: settlement.outcome,
       revision: getState('playlist.revision'),
-      code: settlement.outcome === 'applied' ? null : settlement.code,
+      code: settlement.code ?? null,
     };
   }
   return record.settled;
@@ -289,8 +293,7 @@ function recordStandardQueueMutationSettlementInternal(
 export function recordStandardQueueMutationSettlement(
   conn: DataConnection,
   requestId: string,
-  settlement:
-    { outcome: 'applied' } | { outcome: 'rejected'; code: StandardQueueMutationResultCode },
+  settlement: StandardQueueMutationSettlement,
 ): boolean {
   return recordStandardQueueMutationSettlementInternal(conn, requestId, settlement) !== null;
 }
@@ -298,8 +301,7 @@ export function recordStandardQueueMutationSettlement(
 export function settleStandardQueueMutationRequest(
   conn: DataConnection,
   requestId: string,
-  settlement:
-    { outcome: 'applied' } | { outcome: 'rejected'; code: StandardQueueMutationResultCode },
+  settlement: StandardQueueMutationSettlement,
 ): boolean {
   const recorded = recordStandardQueueMutationSettlementInternal(conn, requestId, settlement);
   if (!recorded) return false;
@@ -320,7 +322,7 @@ export function settleStandardQueueMutationRequest(
  */
 export function sendStandardQueueMutationRequest(
   message: StandardQueueMutationRequest,
-  onApplied?: () => void,
+  onApplied?: StandardQueueMutationApplied,
 ): boolean {
   const conn = getState('network.hostConn');
   if (
@@ -380,7 +382,7 @@ function handleQueueMutationResult(data: QueueMutationResult, conn: DataConnecti
     bus.emit('playlist:refresh-requested');
     bus.emit('standard-room:queue-mutation-failed', 'rejected', data.code);
   } else {
-    pending.onApplied?.();
+    pending.onApplied?.(data.code);
   }
 }
 

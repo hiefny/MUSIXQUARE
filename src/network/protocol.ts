@@ -875,7 +875,7 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     }
     if (d.phase === 'accepted') return d.outcome === null && d.code === null;
     if (d.phase !== 'settled') return false;
-    if (d.outcome === 'applied') return d.code === null;
+    if (d.outcome === 'applied') return d.code === null || d.code === 'playlist-refused';
     return (
       d.outcome === 'rejected' &&
       (d.code === 'conflict' ||

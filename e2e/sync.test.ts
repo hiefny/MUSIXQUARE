@@ -196,7 +196,10 @@ test.describe('Sync Controls', () => {
     await expect(editor).toHaveAttribute('contenteditable', 'true');
     await expect(editor).toHaveAttribute('role', 'textbox');
     await expect(editor).toHaveAttribute('inputmode', 'text');
-    await expect(editor).toHaveAttribute('aria-describedby', 'manual-sync-range-hint');
+    await expect(editor).toHaveAttribute(
+      'aria-describedby',
+      'manual-sync-range-hint manual-sync-direction-hint',
+    );
     await expect(pair.guestPage.locator('#manual-sync-range-hint')).toContainText(
       '-9999 … +9999 ms',
     );

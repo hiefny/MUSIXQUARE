@@ -9092,6 +9092,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .setup-code-area-bottom {
+    /* Holds the text for screen readers beside the code, which would scroll
+       the whole screen as well when the step itself scrolls. */
+    position: relative;
     margin-top: 40px;
     padding: 16px 0 32px;
     border-top: none;

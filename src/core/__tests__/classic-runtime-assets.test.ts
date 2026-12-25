@@ -1347,7 +1347,7 @@ describe('strict TypeScript classic browser runtimes', () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(navigation).toHaveBeenCalledTimes(scenario === 'current' ? 1 : 0);
         if (scenario === 'current')
-          expect(doc.getElementById('toast')?.textContent).toBe('000100을 복사했어요');
+          expect(doc.getElementById('toast')?.textContent).toBe('방 번호를 복사했어요');
         else expect(doc.getElementById('toast')?.textContent).toBe('');
         expect((doc.getElementById('open-room') as HTMLButtonElement).disabled).toBe(false);
       } finally {

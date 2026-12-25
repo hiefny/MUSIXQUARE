@@ -555,6 +555,49 @@ describe('PRO grant campaign administration', () => {
     });
   });
 
+  it.each(['draft', 'active', 'paused'])(
+    'reports a %s campaign past its end as ended and issues no more codes for it',
+    async (stored) => {
+      db = new D1();
+      const now = Date.now();
+      db.database.exec(`
+        INSERT INTO mxqr_pro_grant_campaigns VALUES
+          ('campaign_${'A'.repeat(22)}','past-0','Past','${stored}',${now - 2},${now - 1},1,${now},${now});
+      `);
+      const env = {
+        MUSIXQUARE_ADMIN_DB: db,
+        MUSIXQUARE_AUTH_DB: { prepare() {} },
+        MXQR_PRO_GRANT_VOUCHER_PEPPER: PEPPER,
+      };
+      const session = await handleProGrantPublicRequest(
+        request('/api/pro-grants/campaigns/past-0/session'),
+        env,
+        new URL('https://musixquare.com/api/pro-grants/campaigns/past-0/session'),
+        { resolveAccountSession: async () => null },
+      );
+      expect(await body(session!)).toMatchObject({ campaign: { status: 'ended' } });
+
+      const preflightVoucherRoom = vi.fn();
+      const vouchers = await handleProGrantAdminRequest(
+        request('/api/admin/pro-grants/campaigns/past-0/vouchers', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            requestId: `batch_${'C'.repeat(22)}`,
+            dryRun: false,
+            vouchers: [{ roomCode: '000100', code: '23456789ABCDEFGHJKMN' }],
+          }),
+        }),
+        env,
+        new URL('https://musixquare.com/api/admin/pro-grants/campaigns/past-0/vouchers'),
+        { preflightVoucherRoom },
+      );
+      expect(vouchers?.status).toBe(409);
+      expect(await body(vouchers!)).toEqual({ error: 'CAMPAIGN_NOT_MUTABLE' });
+      expect(preflightVoucherRoom).not.toHaveBeenCalled();
+    },
+  );
+
   it('replays an exact campaign creation with a null start time', async () => {
     db = new D1();
     const url = new URL('https://musixquare.com/api/admin/pro-grants/campaigns');
@@ -900,6 +943,59 @@ describe('generic PRO grant redemption', () => {
     expect(dependencies.isAccountActive).not.toHaveBeenCalled();
     expect(dependencies.inspectRoom).not.toHaveBeenCalled();
     expect(updates).toEqual([[invalidRow.grant_id, invalidRow.grant_updated_at, 1_000]]);
+  });
+
+  it('reads a misread O, I or L as 0 or 1 and tells a cancelled code from a used one', async () => {
+    db = new D1();
+    const now = Date.now();
+    await markProRoomOwnerEntitlementBackfillComplete({ MUSIXQUARE_ADMIN_DB: db }, now);
+    const digit = await voucherDigest('asamo-0', 'MXQ01011ABCDEFGHJKMN');
+    const cancelled = await voucherDigest('asamo-0', 'MXQ22222ABCDEFGHJKMN');
+    db.database.exec(`
+      INSERT INTO mxqr_pro_room_registry VALUES
+        ('000100','Digit','registered',NULL,'unactivated',0,${now},${now}),
+        ('000101','Cancelled','registered',NULL,'unactivated',0,${now},${now});
+      INSERT INTO mxqr_pro_grant_campaigns VALUES
+        ('campaign_${'A'.repeat(22)}','asamo-0','ASAMO','active',${now - 1},NULL,1,${now},${now});
+      INSERT INTO mxqr_pro_grant_voucher_batches VALUES
+        ('campaign_${'A'.repeat(22)}','batch_${'B'.repeat(22)}','${'C'.repeat(43)}','committed',2,${now},${now});
+      INSERT INTO mxqr_pro_grant_vouchers VALUES
+        ('voucher_${'D'.repeat(22)}','campaign_${'A'.repeat(22)}','batch_${'B'.repeat(22)}','${digit}','000100',0,'available',NULL,NULL,${now},${now}),
+        ('voucher_${'E'.repeat(22)}','campaign_${'A'.repeat(22)}','batch_${'B'.repeat(22)}','${cancelled}','000101',0,'revoked',NULL,NULL,${now},${now});
+    `);
+    const redeem = async (code: string) => {
+      const response = await handleProGrantPublicRequest(
+        request('/api/pro-grants/campaigns/asamo-0/redeem', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: 'https://musixquare.com' },
+          body: JSON.stringify({ code }),
+        }),
+        {
+          MUSIXQUARE_ADMIN_DB: db,
+          MUSIXQUARE_AUTH_DB: { prepare() {} },
+          MXQR_PRO_GRANT_VOUCHER_PEPPER: PEPPER,
+        },
+        new URL('https://musixquare.com/api/pro-grants/campaigns/asamo-0/redeem'),
+        {
+          resolveAccountSession: async () => ({
+            accountId: ACCOUNT_A,
+            statsScope: ACCOUNT_SCOPE,
+            nickname: 'Owner',
+            profileComplete: true,
+          }),
+        },
+      );
+      return { status: response!.status, body: await body(response!) };
+    };
+
+    expect(await redeem('MXQ-22222-ABCDE-FGHJK-MN')).toEqual({
+      status: 409,
+      body: { error: 'REDEEM_CODE_REVOKED' },
+    });
+    expect(await redeem('mxq-olOiL-abcde-fghjk-mn')).toMatchObject({
+      status: 201,
+      body: { outcome: 'redeemed', roomCode: '000100' },
+    });
   });
 
   it('atomically redeems a digest-only voucher and retries for the same account', async () => {

@@ -162,7 +162,7 @@
             <div class="step-scroll step-scroll-centered">
               <div class="stage-copy">
                 <h1 id="used-title" tabindex="-1">아쉽게도 이미 사용된 코드예요</h1>
-                <p>다른 리딤 코드가 있다면 다시 입력해 주세요.</p>
+                <p id="used-message">다른 리딤 코드가 있다면 다시 입력해 주세요.</p>
               </div>
             </div>
             <div class="step-actions">
@@ -193,12 +193,16 @@
                     <span>MUSIXQUARE에서 <strong>시작하기</strong>를 선택해요.</span>
                   </li>
                   <li>
-                    <span><strong>방 암호</strong>를 설정하고 사용을 시작해요.</span>
+                    <span>계정을 확인하고 <strong>등록</strong>을 누르면 바로 시작해요.</span>
                   </li>
                   <li>
                     <span
-                      >이후에는 <strong id="success-room-guide">000000</strong>으로 입장해요.</span
+                      >이후에는 <strong id="success-room-guide">000000</strong>번 방으로
+                      입장해요.</span
                     >
+                  </li>
+                  <li>
+                    <span>방 암호는 원하면 나중에 <strong>연결</strong> 탭에서 켤 수 있어요.</span>
                   </li>
                 </ol>
               </div>
@@ -221,7 +225,11 @@
                 <p id="notice-message">잠시 후 다시 시도해 주세요.</p>
               </div>
             </div>
-            <div class="step-actions" id="notice-actions">
+            <div class="step-actions adaptive-actions">
+              <button class="secondary-button" id="notice-sign-in" type="button" hidden>
+                이미 방을 받았다면 로그인하기
+              </button>
+              <a class="primary-button" id="notice-open-app" href="/" hidden>MUSIXQUARE로 이동</a>
               <button class="primary-button" id="notice-retry" type="button">다시 시도</button>
             </div>
           </section>

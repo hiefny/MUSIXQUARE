@@ -17,3 +17,15 @@
     // The dark HTML default remains usable when storage or matchMedia is unavailable.
   }
 })();
+
+(function applyInitialEventContrast() {
+  // The app's contrast choice (src/core/contrast.ts): more=forced on,
+  // normal=forced off, and no attribute=the OS preference, read by event.css.
+  try {
+    const preference = localStorage.getItem('musixquare-contrast');
+    if (preference === 'on') document.documentElement.setAttribute('data-contrast', 'more');
+    else if (preference === 'off') document.documentElement.setAttribute('data-contrast', 'normal');
+  } catch (_error) {
+    // Without storage the OS preference decides.
+  }
+})();

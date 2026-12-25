@@ -264,7 +264,7 @@ describe('an OAuth completion page', () => {
     ['cancelled', '로그인이 취소됐어요.'],
     ['error', '로그인하지 못했어요. 다시 시도해 주세요.'],
   ] as const)(
-    'shows the %s message only until its own refresh lands on the events page',
+    'keeps the %s message through its own refresh on the events page',
     async (outcome, message) => {
       harness.server.account = null;
       const b = await startedTab('app-b');
@@ -281,17 +281,17 @@ describe('an OAuth completion page', () => {
       harness.server.release();
       await harness.origin.deliverAll();
 
-      // Known gap (events page): the refresh this message triggers re-renders
-      // the signed-out view, and renderLogin() clears #login-message, so the
-      // text is visible only while the session read is in flight. No planned
-      // increment changes it (Train D's C8-I10 scope is the pulse transport).
-      expect(events.loginMessage()).toBe('');
+      // The refresh re-renders the signed-out view. The text stays for the
+      // person who comes back from the popup, until the next attempt.
+      expect(events.loginMessage()).toBe(message);
       expect(events.view()).toBe('login');
       // A non-success completion stays open for the user to read.
       expect(popup.closed).toBe(false);
       // Other tabs only reconcile; app-b reads once (same nonce on both copies).
       expect(reads(['app-b', 'events'], before)).toEqual({ 'app-b': 1, events: 2 });
       expect(b.state.getAccountSnapshot().status).toBe('anonymous');
+      events.clickAccountAction();
+      expect(events.loginMessage()).toBe('');
     },
   );
 

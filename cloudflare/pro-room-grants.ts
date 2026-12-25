@@ -210,6 +210,7 @@ async function keyedDigest(secret: unknown, domain: string, value: string): Prom
   );
 }
 
+// Codes never hold O, I or L, so those can only be a misread 0 or 1.
 function normalizeVoucherCode(value: unknown): string | null {
   const normalized =
     typeof value === 'string'
@@ -217,6 +218,8 @@ function normalizeVoucherCode(value: unknown): string | null {
           .trim()
           .toUpperCase()
           .replace(/[\s-]+/g, '')
+          .replace(/O/g, '0')
+          .replace(/[IL]/g, '1')
       : '';
   return VOUCHER_ALPHABET_RE.test(normalized) ? normalized : null;
 }
@@ -373,7 +376,8 @@ function campaignPublicState(row: JsonRecord | null, nowMs: number): CampaignPub
   ) {
     status = 'scheduled';
   }
-  if (status === 'active' && endsAt !== null && Number.isSafeInteger(endsAt) && endsAt <= nowMs) {
+  // No campaign can start or resume after its end, whatever its stored status.
+  if (status !== 'revoked' && endsAt !== null && Number.isSafeInteger(endsAt) && endsAt <= nowMs) {
     status = 'ended';
   }
   return {
@@ -2009,6 +2013,9 @@ async function redeemVoucher(
       .bind(campaign.campaign_id, codeDigest),
   );
   if (!voucher) return responseJson({ error: 'REDEEM_CODE_INVALID' }, 404);
+  if (voucher.status === 'revoked') {
+    return responseJson({ error: 'REDEEM_CODE_REVOKED' }, 409);
+  }
   if (voucher.status !== 'available') {
     return responseJson({ error: 'REDEEM_CODE_USED' }, 409);
   }
@@ -2208,6 +2215,9 @@ async function redeemVoucher(
     );
     if (currentVoucher?.status === 'redeemed') {
       return responseJson({ error: 'REDEEM_CODE_USED' }, 409);
+    }
+    if (currentVoucher?.status === 'revoked') {
+      return responseJson({ error: 'REDEEM_CODE_REVOKED' }, 409);
     }
     return responseJson({ error: 'PRO_GRANT_UNAVAILABLE' }, 503);
   }
@@ -2514,7 +2524,7 @@ async function adminVoucherBatch(
            SELECT ?1, ?2, ?3, 'committed', ?5, ?4, ?4
              FROM ${CAMPAIGN_TABLE}
             WHERE campaign_id = ?1 AND status IN ('draft', 'active', 'paused')
-              AND (status <> 'active' OR ends_at IS NULL OR ends_at > ?4)`,
+              AND (ends_at IS NULL OR ends_at > ?4)`,
         )
         .bind(campaign.campaign_id, requestId, requestDigest, nowMs, prepared.length),
       ...prepared.map((item) =>

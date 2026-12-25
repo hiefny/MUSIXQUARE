@@ -1757,7 +1757,7 @@ describe('public design-system page contract', () => {
     const event = readFileSync(resolve('public/events/event.css'), 'utf8');
     const script = readFileSync(resolve('browser/classic-runtime/events/theme.ts'), 'utf8');
     const background: string[] = [];
-    for (const selector of [':root', "html[data-theme='light']"]) {
+    for (const selector of PALETTE_SELECTORS) {
       const mirror = paletteBlock(event, selector);
       for (const token of [
         '--bg',
@@ -1774,6 +1774,18 @@ describe('public design-system page contract', () => {
         );
       }
       background.push(customPropertyValue(mirror, '--bg')!);
+      if (!selector.includes('data-contrast')) continue;
+      for (const token of ['--primary', '--primary-filled']) {
+        expect(customPropertyValue(mirror, token), `${selector} ${token}`).toBe(
+          customPropertyValue(paletteBlock(app, selector), token),
+        );
+      }
+      // The page writes its errors in --danger-filled; the app has a token of
+      // its own for text, which the dark more-contrast palette leaves alone.
+      expect(customPropertyValue(mirror, '--danger-filled'), selector).toBe(
+        customPropertyValue(paletteBlock(app, selector), '--danger-foreground') ??
+          customPropertyValue(paletteBlock(app, ':root'), '--danger-foreground'),
+      );
     }
     expect(script).toContain(`dark ? '${background[0]}' : '${background[1]}'`);
   });

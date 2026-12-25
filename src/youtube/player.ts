@@ -3384,12 +3384,14 @@ export function initYouTube(): void {
    * Titles that arrived in this PRO session, by the name their track was added
    * with, mostly its link. The room can only rename tracks of its active
    * playlist, so a track that was moved, copied or left behind by a switch
-   * gets its title when its playlist is the active one again.
+   * gets its title when its playlist is the active one again. A track whose
+   * add the room has not answered yet gets it when the track appears.
    */
   const arrivedProTitles = new Map<
     string,
     {
       session: ProRoomMediaHookSession;
+      queueItemId: QueueItemId;
       videoId: string | null;
       playlistId: string | null;
       metadata: Pick<PlaylistItem, 'name' | 'title' | 'artist'>;
@@ -3400,13 +3402,15 @@ export function initYouTube(): void {
 
   function writeArrivedProTitles(): void {
     if (arrivedProTitles.size === 0 || getRoomContext().kind !== 'pro') return;
-    if (!hasRoomCapability('media.add')) return;
+    // The room lets only its owner rename a listed track.
+    if (!hasRoomCapability('room.configure')) return;
     for (const item of getState('playlist.items')) {
       const arrived = item.type === 'youtube' ? arrivedProTitles.get(item.name) : undefined;
       if (
         !arrived ||
         arrived.written.has(item.queueItemId) ||
-        arrived.metadata.name === item.name ||
+        // The added track itself may still lack its channel name.
+        (arrived.metadata.name === item.name && arrived.queueItemId !== item.queueItemId) ||
         arrived.videoId !== item.videoId ||
         arrived.playlistId !== item.playlistId
       ) {
@@ -3431,7 +3435,6 @@ export function initYouTube(): void {
     proMediaHookSession?: ProRoomMediaHookSession,
   ): void {
     let fetchedAuthor = '';
-    const addedToSlot = getState('playlist.slots')?.activeSlot;
     fetchOEmbedTitle(url, (metadata) => {
       fetchedAuthor = metadata.authorName;
     })
@@ -3458,6 +3461,7 @@ export function initYouTube(): void {
           arrivedProTitles.delete(addedName);
           arrivedProTitles.set(addedName, {
             session: proMediaHookSession,
+            queueItemId,
             videoId: expectedVideoId,
             playlistId: expectedPlaylistId,
             metadata,
@@ -3466,12 +3470,10 @@ export function initYouTube(): void {
           if (arrivedProTitles.size > ARRIVED_PRO_TITLES_MAX) {
             arrivedProTitles.delete(arrivedProTitles.keys().next().value!);
           }
-          if (getState('playlist.slots')?.activeSlot !== addedToSlot) {
-            writeArrivedProTitles();
-            return;
-          }
-          written.add(queueItemId);
+          const isListed = getQueueItemById(queueItemId) !== null;
+          if (isListed) written.add(queueItemId);
           writeArrivedProTitles();
+          if (!isListed) return;
           const handled = handleProRoomTrackMetadataForSession(
             proMediaHookSession,
             queueItemId,

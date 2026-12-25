@@ -856,10 +856,13 @@ function persistResolvedProYouTubeTitle(
 
   const name = item.name.trim();
   const title = item.title?.trim();
-  if (
-    !isPlaceholderYouTubeName(name, item, videoId) ||
-    (title !== undefined && !isPlaceholderYouTubeName(title, item, videoId))
-  ) {
+  // The room lets only its owner rename a listed track, and links that
+  // administrators add can stay links: their devices leave those alone.
+  const isPlaceholder = (value: string): boolean =>
+    hasRoomCapability('room.configure')
+      ? isPlaceholderYouTubeName(value, item, videoId)
+      : value === videoId;
+  if (!isPlaceholder(name) || (title !== undefined && !isPlaceholder(title))) {
     persistedResolvedTitleByQueueItem.delete(queueItemId);
     return false;
   }

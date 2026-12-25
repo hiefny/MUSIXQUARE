@@ -79,6 +79,12 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+/* A new step moves the focus to its title so that screen readers announce it.
+   The title is not a control, so it shows no ring. */
+.stage-copy h1:focus {
+  outline: none;
+}
+
 /* Semantic visibility wins over each component's flex/grid display. */
 [hidden] {
   display: none !important;
@@ -233,6 +239,11 @@ a:focus-visible {
   word-break: keep-all;
 }
 
+.stage-copy a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 /* The line under the title while the page checks the event comes and goes
    with that check, so it reads at 600 like the app's label weight. */
 [data-step='loading'] .stage-copy > p {
@@ -309,11 +320,18 @@ a:focus-visible {
   opacity: 0.58;
 }
 
+/* The typed size keeps a whole 27-character code in view: such a code is up to
+   19.4em wide at this weight, and 98px are the step's side padding (56px), the
+   field's border (4px) and its padding beside the clear button (38px). */
 .redeem-input {
-  font-size: clamp(17px, 5.2vw, 21px);
+  font-size: clamp(
+    11px,
+    calc((min(100vw, 520px) - var(--safe-left) - var(--safe-right) - 98px) / 19.4),
+    21px
+  );
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.055em;
+  letter-spacing: 0;
   text-align: center;
   text-transform: uppercase;
 }
@@ -656,6 +674,26 @@ html[data-theme='light'] .google-button {
   }
 }
 
+/* A phone held sideways: the code field has to fit between the header and the
+   button without scrolling. */
+@media (max-height: 440px) {
+  .step-scroll {
+    padding-top: 8px;
+  }
+
+  .stage-copy {
+    margin-bottom: 12px;
+  }
+
+  .stage-copy h1 {
+    font-size: 22px;
+  }
+
+  .stage-copy > p {
+    margin-top: 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* User motion preferences take precedence over all component animations. */
   *,
@@ -666,6 +704,12 @@ html[data-theme='light'] .google-button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+
+  /* Even 0.01ms of transition leaves a new step hidden when the focus moves
+     into it, and a hidden field or title cannot take the focus. */
+  .step {
+    transition-property: none;
   }
 }
 
@@ -683,6 +727,12 @@ html[data-theme='light'] .google-button {
     var(--clearable-editor-base-padding-inline-start, 0px) +
       var(--clearable-editor-reserved-space, 48px)
   ) !important;
+}
+
+/* Both sides at the full reserve would hide half of a code. The text may run up
+   to the glyph of the clear button, not to its touch area. */
+.redeem-input.clearable-editor-active {
+  padding-inline: 8px 30px !important;
 }
 
 input.clearable-editor-active[type='search']::-webkit-search-cancel-button {

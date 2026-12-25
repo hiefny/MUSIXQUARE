@@ -26,6 +26,22 @@ describe('event redeem code field', () => {
     for (const property of ['font-size', 'font-weight', 'letter-spacing']) {
       expect(empty[property], property).toBe(hint[property]);
     }
-    expect(ruleDeclarations('.redeem-input')['font-size']).toBe('clamp(17px, 5.2vw, 21px)');
+  });
+
+  it('keeps a whole typed code in view beside the clear button', () => {
+    const typed = ruleDeclarations('.redeem-input');
+    const size = typed['font-size']!.replace(/\s+/gu, ' ');
+    const [, reserved, codeWidth] = size.match(
+      /^clamp\( 11px, calc\(\(min\(100vw, 520px\) - var\(--safe-left\) - var\(--safe-right\) - (\d+)px\) \/ ([\d.]+)\), 21px \)$/u,
+    )!;
+    // 27 characters of Inter Bold with tabular digits: 99 of 100 codes are at
+    // most 19.35em wide. Letter spacing would come on top of that.
+    expect(Number(codeWidth)).toBeGreaterThanOrEqual(19.35);
+    expect(typed['letter-spacing']).toBe('0');
+    const padding = ruleDeclarations('.redeem-input.clearable-editor-active')['padding-inline'];
+    const [start, end] = padding!.match(/\d+(?=px)/gu)!.map(Number);
+    const stepPadding = 2 * 28;
+    const border = 2 * 2;
+    expect(Number(reserved)).toBe(stepPadding + border + start! + end!);
   });
 });

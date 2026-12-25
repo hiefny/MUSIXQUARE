@@ -164,11 +164,11 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
-        ariaLabel: t('dialog.go_back'),
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: () => _goBack(),
       },
-      { id: 'btn-setup-confirm', text: t('common.wait'), kind: 'secondary', disabled: true },
+      { id: 'btn-setup-confirm', textKey: 'common.wait', kind: 'secondary', disabled: true },
     ],
     'horizontal-with-back',
   );
@@ -196,13 +196,13 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
         {
           id: 'btn-setup-back',
           html: BACK_SVG,
-          ariaLabel: t('dialog.go_back'),
+          ariaLabelKey: 'dialog.go_back',
           kind: 'icon-only',
           onClick: () => _goBack(),
         },
         {
           id: 'btn-setup-confirm',
-          text: t('common.start'),
+          textKey: 'common.start',
           kind: 'primary',
           onClick: () => startSessionFromHost(mode),
         },
@@ -244,13 +244,13 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
         {
           id: 'btn-setup-back',
           html: BACK_SVG,
-          ariaLabel: t('dialog.go_back'),
+          ariaLabelKey: 'dialog.go_back',
           kind: 'icon-only',
           onClick: () => _goBack(),
         },
         {
           id: 'btn-setup-confirm',
-          text: t(reloadRequired ? 'common.refresh' : 'common.retry'),
+          textKey: reloadRequired ? 'common.refresh' : 'common.retry',
           kind: 'primary',
           onClick: reloadRequired
             ? () => scheduleDocumentReload(t('dialog.refreshing_session'))

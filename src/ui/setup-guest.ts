@@ -79,7 +79,7 @@ function prepareGuestStartControls(): void {
   _youtubeGate = gateSetupYouTubeGesture({
     startButton: setupEl('btn-setup-confirm') as HTMLButtonElement | null,
     scanButton: setupEl('btn-setup-qr-scan') as HTMLButtonElement | null,
-    waitingLabel: t('common.wait'),
+    waitingKey: 'common.wait',
     signal: getSetupOverlayAbort()?.signal,
   });
 }
@@ -206,7 +206,7 @@ function _renderInviteLinkActions(retry = false, reloadRequired = false): void {
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
-        ariaLabel: t('dialog.go_back'),
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: () => {
           cancelGuestPreparation();
@@ -215,7 +215,7 @@ function _renderInviteLinkActions(retry = false, reloadRequired = false): void {
       },
       {
         id: 'btn-setup-confirm',
-        text: t(reloadRequired ? 'common.refresh' : retry ? 'common.retry' : 'common.start'),
+        textKey: reloadRequired ? 'common.refresh' : retry ? 'common.retry' : 'common.start',
         kind: 'primary',
         onClick: reloadRequired
           ? () => scheduleDocumentReload(t('dialog.refreshing_session'))
@@ -267,13 +267,14 @@ async function _handleInviteLinkJoin(mode: number): Promise<void> {
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: () => {
           navigateHome(t('dialog.leaving_session'), { history: 'push' });
         },
         disabled: true,
       },
-      { id: 'btn-setup-confirm', text: t('setup.joining'), kind: 'primary', disabled: true },
+      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
     ],
     'horizontal-with-back',
   );
@@ -342,13 +343,13 @@ function proceedToGuestCode(mode: number): void {
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
-        ariaLabel: t('dialog.go_back'),
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: goBackFromGuest,
       },
       {
         id: 'btn-setup-confirm',
-        text: t('common.start'),
+        textKey: 'common.start',
         kind: 'primary',
         onClick: () => startSetupJoinWithRole(getPendingGuestRoleMode()),
       },
@@ -519,12 +520,12 @@ export async function handleSetupJoinWithRole(
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
-        ariaLabel: t('dialog.go_back'),
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: () => _goBack(),
         disabled: true,
       },
-      { id: 'btn-setup-confirm', text: t('setup.joining'), kind: 'primary', disabled: true },
+      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
     ],
     'horizontal-with-back',
   );
@@ -558,13 +559,13 @@ function restoreJoinControlsAfterPasswordCancel(): void {
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
-        ariaLabel: t('dialog.go_back'),
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: goBackFromGuest,
       },
       {
         id: 'btn-setup-confirm',
-        text: t('common.start'),
+        textKey: 'common.start',
         kind: 'primary',
         onClick: () => startSetupJoinWithRole(getPendingGuestRoleMode() ?? null),
       },
@@ -602,13 +603,13 @@ export function restoreGuestJoinControlsAfterFailure(
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
-        ariaLabel: t('dialog.go_back'),
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: goBackFromGuest,
       },
       {
         id: 'btn-setup-confirm',
-        text: t(reloadRequired ? 'common.refresh' : retry ? 'common.retry' : 'common.start'),
+        textKey: reloadRequired ? 'common.refresh' : retry ? 'common.retry' : 'common.start',
         kind: 'primary',
         onClick: reloadRequired
           ? () => scheduleDocumentReload(t('dialog.refreshing_session'))
@@ -635,7 +636,7 @@ function renderPasswordRetryBusy(inviteLink: boolean): void {
       {
         id: 'btn-setup-back',
         html: BACK_SVG,
-        ariaLabel: t('dialog.go_back'),
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
         onClick: inviteLink
           ? () => {
@@ -644,7 +645,7 @@ function renderPasswordRetryBusy(inviteLink: boolean): void {
           : () => _goBack(),
         disabled: true,
       },
-      { id: 'btn-setup-confirm', text: t('setup.joining'), kind: 'primary', disabled: true },
+      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
     ],
     'horizontal-with-back',
   );

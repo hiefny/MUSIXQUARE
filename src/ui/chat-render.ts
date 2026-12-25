@@ -636,12 +636,28 @@ export function addNoticeChatMessage(
 
 // ─── Pinned Notice Banner ────────────────────────────────────────
 
+/** `sender` is empty for a notice without one; it takes the current language's name. */
 let pinnedNotice: { sender: string; text: string; serviceId?: string } | null = null;
 let noticeDialogController: AbortController | null = null;
 
 function cancelNoticeDialog(): void {
   noticeDialogController?.abort();
   noticeDialogController = null;
+}
+
+function noticeSenderName(sender: string): string {
+  // Keep an empty-sender fallback for older system-originated pinned notices.
+  // New automatic application events use gray CHAT_SYSTEM rows instead.
+  return sender || t('chat.system_sender');
+}
+
+/** Rewrites only the banner's label: a language change is not a new notice. */
+export function refreshPinnedNoticeLabel(): void {
+  const label = document.getElementById('chat-pinned-notice-label');
+  if (!label || !pinnedNotice) return;
+  const displayName = noticeSenderName(pinnedNotice.sender);
+  label.textContent = `${t('chat.cmd_notice_prefix')} · ${displayName}`;
+  applyUserTextFontFallback(label, label.textContent || displayName);
 }
 
 /** Reading a notice does not dismiss its pinned banner. */
@@ -652,7 +668,7 @@ export function showPinnedNotice(): void {
   const controller = new AbortController();
   noticeDialogController = controller;
   showDialog({
-    title: () => `${t('chat.cmd_notice_prefix')} · \u2068${notice.sender}\u2069`,
+    title: () => `${t('chat.cmd_notice_prefix')} · \u2068${noticeSenderName(notice.sender)}\u2069`,
     message: notice.text,
     buttonText: () => t('common.close'),
     contentLayout: 'reading',
@@ -689,17 +705,13 @@ function setPinnedNotice(
   const time = document.getElementById('chat-pinned-notice-time');
   const body = document.getElementById('chat-pinned-notice-text');
   if (!banner || !label || !body) return;
-  // Keep an empty-sender fallback for older system-originated pinned notices.
-  // New automatic application events use gray CHAT_SYSTEM rows instead.
-  const displayName = sender || t('chat.system_sender');
   cancelNoticeDialog();
   pinnedNotice = {
-    sender: displayName,
+    sender,
     text,
     ...(service?.source === 'service' ? { serviceId: service.id } : {}),
   };
-  label.textContent = `${t('chat.cmd_notice_prefix')} · ${displayName}`;
-  applyUserTextFontFallback(label, label.textContent || displayName);
+  refreshPinnedNoticeLabel();
   if (time) time.textContent = formatNoticeTime(timestamp);
   body.textContent = text;
   applyUserTextFontFallback(body, text);

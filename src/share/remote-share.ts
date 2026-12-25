@@ -355,7 +355,7 @@ function isHostPreloadFile(file: File, queueItemId: QueueItemId, sessionId: numb
   );
 }
 
-function showUploadProgress(message: string, progress = 0): void {
+function showUploadProgress(message: () => string, progress = 0): void {
   showLoader(true, message, REMOTE_UPLOAD_LOADER);
   updateLoader(Math.round(progress * 100), REMOTE_UPLOAD_LOADER);
 }
@@ -606,7 +606,7 @@ function publishForegroundUploadProgress(entry: UploadEntry): void {
       error: null,
     },
   });
-  showUploadProgress(t('share.remote.uploading'), entry.progress);
+  showUploadProgress(() => t('share.remote.uploading'), entry.progress);
 }
 
 function publishForegroundUploadDone(
@@ -1253,7 +1253,7 @@ export function prepareRemoteShareWait(
   }
 
   transition({ type: 'FILE_PREPARE', variant: 'preload-waiting', queueItemId, name });
-  showLoader(true, t('share.remote.waiting'));
+  showLoader(true, () => t('share.remote.waiting'));
   armRemoteWaitTimeout(queueItemId, name, sessionId, objectId);
 }
 
@@ -1386,7 +1386,7 @@ function enterForegroundRemoteDownload(entry: DownloadEntry, alreadyStarted = fa
     entry.descriptor.sessionId,
     entry.descriptor.objectId,
   );
-  showLoader(true, t('share.remote.downloading'));
+  showLoader(true, () => t('share.remote.downloading'));
   updateLoader(Math.round(entry.progress * 100));
   // The foreground wait timer protects descriptor/admission waiting. A
   // promoted speculative transfer is already making progress and owns its own
@@ -1961,7 +1961,7 @@ async function handleRemoteFileShare(
       descriptor.sessionId,
       descriptor.objectId,
     );
-    showLoader(true, t('share.remote.downloading'));
+    showLoader(true, () => t('share.remote.downloading'));
 
     // Whole-file XHR allocations happen before decode admission and can overlap
     // the retained source/response bytes. Reject an unsafe transport peak before

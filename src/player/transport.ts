@@ -1304,7 +1304,7 @@ async function prepareLargeFileStart(
   const ownerPoll = globalThis.setInterval(() => {
     if (!isCurrent()) abort.abort();
   }, 100);
-  showLoader(true, t('pro.downloading'), loader);
+  showLoader(true, () => t('pro.downloading'), loader);
   bus.emit('player:output-preparing');
   try {
     await resource.prepare(position, abort.signal);

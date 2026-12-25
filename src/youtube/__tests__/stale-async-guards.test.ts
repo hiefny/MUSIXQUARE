@@ -799,8 +799,11 @@ describe('autoplay-policy recovery', () => {
     expect(gate).toBeInstanceOf(HTMLButtonElement);
     expect((gate as HTMLButtonElement | null)?.type).toBe('button');
     expect(gate?.getAttribute('aria-label')).toBe('youtube.tap_to_play');
+    expect(gate?.getAttribute('data-i18n-aria-label')).toBe('youtube.tap_to_play');
     const pill = gate?.querySelector(':scope > span.dialog-primary');
     expect(pill?.textContent).toBe('youtube.tap_to_play');
+    // The key sits beside the icon: it replaces its own element's whole text.
+    expect(pill?.querySelector(':scope > [data-i18n="youtube.tap_to_play"]')).not.toBeNull();
     expect(pill?.hasAttribute('style')).toBe(false);
     const icon = pill?.querySelector('svg');
     expect(icon?.getAttribute('fill')).toBe('currentColor');

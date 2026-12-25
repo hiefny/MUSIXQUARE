@@ -50,6 +50,7 @@ import {
   setCurrentObSlide,
   setupHighlightJoinRole,
   setupRenderActions,
+  setupSetAutoJoinCode,
   setupSetGuestJoinBusy,
   setupSetGuestJoinError,
   setupShowWelcome,
@@ -882,7 +883,7 @@ describe('setup recovery accessibility', () => {
       {
         id: 'btn-setup-back',
         html: '<svg></svg>',
-        ariaLabel: 'Go back',
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
       },
     ]);
@@ -897,7 +898,9 @@ describe('setup recovery accessibility', () => {
     expect(input?.getAttribute('aria-describedby')).toBe('setup-guest-error');
     expect(error?.hidden).toBe(false);
     expect(error?.getAttribute('role')).toBe('alert');
-    expect(back?.getAttribute('aria-label')).toBe('Go back');
+    expect(back?.getAttribute('aria-label')).toBe('dialog.go_back');
+    // The declared key is what retranslates the label on a language change.
+    expect(back?.getAttribute('data-i18n-aria-label')).toBe('dialog.go_back');
 
     // A wrong code (the six-digit check, a code no room answers) marks it.
     setupSetGuestJoinError('Check the code.', false, true);
@@ -944,6 +947,29 @@ describe('setup recovery accessibility', () => {
     expect(inviteError?.hidden).toBe(false);
     expect(inviteError?.textContent).toBe('Could not reach the PRO room.');
     expect(inviteError?.getAttribute('role')).toBe('alert');
+  });
+
+  it('rewrites the invite line with its code when the language changes', () => {
+    document.body.innerHTML = '<p id="setup-auto-join-subtitle"></p>';
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      vi.mocked(t).mockImplementation((key: string) => key);
+    });
+    let language = 'en';
+    vi.mocked(t).mockImplementation(
+      (key: string, params?: Record<string, unknown>) =>
+        `${language} ${key} ${String(params?.['code'] ?? '')}`,
+    );
+    initObCarousel(controller.signal);
+    setupSetAutoJoinCode('123456');
+    const line = document.getElementById('setup-auto-join-subtitle');
+    expect(line?.textContent).toBe('en setup.join_session_subtitle 123456');
+
+    language = 'ja';
+    bus.emit('i18n:changed', 'ja');
+
+    expect(line?.textContent).toBe('ja setup.join_session_subtitle 123456');
   });
 
   it('centers the invite-link failure panel in the desktop setup layout', async () => {

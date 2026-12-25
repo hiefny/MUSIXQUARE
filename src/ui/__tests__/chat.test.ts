@@ -3906,6 +3906,38 @@ describe('Chat Module', () => {
       expect(rendered).toEqual([['HOST', 'playlist requests here', false]]);
     });
 
+    it('renames the pinned label and the drawer on a language change without a new notice', async () => {
+      renderNoticeShell();
+      const drawer = document.getElementById('chat-drawer')!;
+      drawer.innerHTML = '<div class="chat-drawer-header"></div>';
+      drawer.insertAdjacentHTML('afterend', '<div id="chat-input"></div>');
+      const { addNoticeChatMessage } = await import('../chat-render.ts');
+      const { initChat } = await import('../chat.ts');
+      const { t } = await import('../../i18n/index.ts');
+      initChat();
+      addNoticeChatMessage('', 'fresh notice');
+      // An open phone sheet makes its handle a button.
+      drawer.firstElementChild!.setAttribute('role', 'button');
+      const banner = document.getElementById('chat-pinned-notice')!;
+      banner.dispatchEvent(new Event('animationend'));
+
+      vi.mocked(t).mockImplementation((key: string) => `ja:${key}`);
+      try {
+        document.documentElement.lang = 'ja';
+        await Promise.resolve();
+
+        expect(document.getElementById('chat-pinned-notice-label')?.textContent).toBe(
+          'ja:chat.cmd_notice_prefix · ja:chat.system_sender',
+        );
+        expect(banner.classList.contains('notice-attention-hint')).toBe(false);
+        expect(drawer.getAttribute('aria-label')).toBe('ja:chat.title');
+        expect(drawer.firstElementChild?.getAttribute('aria-label')).toBe('ja:chat.title');
+      } finally {
+        vi.mocked(t).mockImplementation((key: string) => key);
+        document.documentElement.removeAttribute('lang');
+      }
+    });
+
     it('clears the notice attention hint after the animation ends', async () => {
       renderNoticeShell();
 

@@ -54,8 +54,11 @@ const HEADER_PROGRESS_ARIA = [
   'aria-valuenow',
 ] as const;
 
+/** A status that can outlast a language change passes a function, read again on each render. */
+type LoaderText = string | (() => string);
+
 interface LoaderHolder {
-  text: string;
+  text: LoaderText;
   percent: number;
   showPercent: boolean;
   /**
@@ -796,7 +799,8 @@ function renderLoader(holder: LoaderHolder, animateText = true): void {
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
   const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
   if (loadingTextContent) {
-    const text = holder.showPercent ? `${holder.text} ${Math.floor(holder.percent)}%` : holder.text;
+    const label = typeof holder.text === 'function' ? holder.text() : holder.text;
+    const text = holder.showPercent ? `${label} ${Math.floor(holder.percent)}%` : label;
     setStatusText(loadingText, loadingTextContent, text, animateText, holder.showPercent);
     watchStatusCount(loadingTextContent, text);
   }
@@ -842,7 +846,7 @@ export function updateLoader(percent: number, id?: string): void {
 
 export function showLoader(
   show: boolean,
-  txt?: string,
+  txt?: LoaderText,
   id?: string,
   options: LoaderOptions = {},
 ): void {
@@ -1144,7 +1148,7 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
   if (progress.phase === 'waiting') {
     if (_operatorUplinkTerminalIds.has(loaderId)) return;
     _operatorUplinkLoaderIds.add(loaderId);
-    showLoader(true, operatorUplinkLoaderText(progress), loaderId);
+    showLoader(true, () => operatorUplinkLoaderText(progress), loaderId);
     updateLoader(0, loaderId);
     return;
   }
@@ -1152,7 +1156,7 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
   if (progress.phase === 'uploading' || progress.phase === 'assembling') {
     if (_operatorUplinkTerminalIds.has(loaderId)) return;
     _operatorUplinkLoaderIds.add(loaderId);
-    showLoader(true, operatorUplinkLoaderText(progress), loaderId);
+    showLoader(true, () => operatorUplinkLoaderText(progress), loaderId);
     updateLoader(operatorUplinkPercent(progress.loaded, progress.total), loaderId);
     return;
   }
@@ -1189,6 +1193,10 @@ export function initToast(): void {
   _toastBusScope.dispose();
   for (const loaderId of _operatorUplinkLoaderIds) showLoader(false, undefined, loaderId);
   _operatorUplinkLoaderIds.clear();
+  _toastBusScope.on('i18n:changed', () => {
+    const foreground = foregroundLoader();
+    if (foreground) renderLoader(foreground[1]);
+  });
   _toastBusScope.on(
     'standard-room:operator-file-uplink-progress',
     handleOperatorFileUplinkProgress,

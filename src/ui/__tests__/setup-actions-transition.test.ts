@@ -41,12 +41,17 @@ const WELCOME = [
   { id: 'btn-setup-guest', textKey: 'setup.guest_button' as const, kind: 'secondary' as const },
 ];
 const waiting = [
-  { id: 'btn-setup-back', ariaLabel: 'back', kind: 'icon-only' as const },
-  { id: 'btn-setup-confirm', text: 'wait', kind: 'secondary' as const, disabled: true },
+  { id: 'btn-setup-back', ariaLabelKey: 'dialog.go_back' as const, kind: 'icon-only' as const },
+  {
+    id: 'btn-setup-confirm',
+    textKey: 'common.wait' as const,
+    kind: 'secondary' as const,
+    disabled: true,
+  },
 ];
 const ready = [
-  { id: 'btn-setup-back', ariaLabel: 'back', kind: 'icon-only' as const },
-  { id: 'btn-setup-confirm', text: 'start', kind: 'primary' as const },
+  { id: 'btn-setup-back', ariaLabelKey: 'dialog.go_back' as const, kind: 'icon-only' as const },
+  { id: 'btn-setup-confirm', textKey: 'common.start' as const, kind: 'primary' as const },
 ];
 
 /** The visible actions as `layout:id,id` (with each button's text). */
@@ -114,7 +119,9 @@ describe('setup actions inside the area transition', () => {
     updates.forEach((update) => update());
 
     expect(document.getElementById('setup-welcome-area')!.hidden).toBe(true);
-    expect(describeActions()).toBe('horizontal-with-back:btn-setup-back,btn-setup-confirm(start)');
+    expect(describeActions()).toBe(
+      'horizontal-with-back:btn-setup-back,btn-setup-confirm(common.start)',
+    );
     expect(onRendered).toHaveBeenCalledOnce();
   });
 
@@ -127,7 +134,9 @@ describe('setup actions inside the area transition', () => {
     await Promise.resolve();
     updates.forEach((update) => update());
 
-    expect(describeActions()).toBe('horizontal-with-back:btn-setup-back,btn-setup-confirm(start)');
+    expect(describeActions()).toBe(
+      'horizontal-with-back:btn-setup-back,btn-setup-confirm(common.start)',
+    );
     expect(onRendered).not.toHaveBeenCalled();
   });
 
@@ -137,7 +146,9 @@ describe('setup actions inside the area transition', () => {
 
     setupRenderActionsInTransition(ready, 'horizontal-with-back', onRendered);
 
-    expect(describeActions()).toBe('horizontal-with-back:btn-setup-back,btn-setup-confirm(start)');
+    expect(describeActions()).toBe(
+      'horizontal-with-back:btn-setup-back,btn-setup-confirm(common.start)',
+    );
     expect(onRendered).toHaveBeenCalledOnce();
   });
 });

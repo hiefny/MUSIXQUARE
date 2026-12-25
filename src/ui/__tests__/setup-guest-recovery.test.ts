@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => ({
       for (const spec of buttons) {
         const button = document.createElement('button');
         button.id = String(spec.id);
-        button.textContent = String(spec.text ?? '');
+        button.textContent = String(spec.textKey ?? '');
         button.disabled = !!spec.disabled;
         if (spec.onClick) button.addEventListener('click', spec.onClick as () => void);
         area.appendChild(button);
@@ -110,6 +110,8 @@ vi.mock('../../pro-room/setup-flow.ts', () => ({
   describeProRoomJoinFailure: mocks.describeProRoomJoinFailure,
   enterProRoomFromSetup: mocks.enterProRoomFromSetup,
 }));
+
+vi.mock('../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 vi.mock('../setup-shared.ts', () => ({
   t: (key: string) => key,
@@ -397,11 +399,11 @@ describe('guest setup recovery', () => {
     expect(input.hasAttribute('aria-invalid')).toBe(false);
     expect(mocks.actions[0]).toMatchObject({
       id: 'btn-setup-back',
-      ariaLabel: 'dialog.go_back',
+      ariaLabelKey: 'dialog.go_back',
     });
     expect(mocks.actions[1]).toMatchObject({
       id: 'btn-setup-confirm',
-      text: 'common.retry',
+      textKey: 'common.retry',
     });
 
     const retry = mocks.actions[1]?.onClick as (() => Promise<void>) | undefined;
@@ -420,7 +422,7 @@ describe('guest setup recovery', () => {
 
     expect(mocks.actions[1]).toMatchObject({
       id: 'btn-setup-confirm',
-      text: 'common.refresh',
+      textKey: 'common.refresh',
     });
     const refresh = mocks.actions[1]?.onClick as (() => void) | undefined;
     refresh?.();
@@ -459,7 +461,7 @@ describe('guest setup recovery', () => {
       true,
     );
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+    expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', textKey: 'common.retry' });
 
     restoreGuestJoinControlsAfterFailure('error.network_issue');
     expect(mocks.setupSetGuestJoinError).toHaveBeenLastCalledWith(
@@ -548,11 +550,11 @@ describe('guest setup recovery', () => {
 
     expect(mocks.actions[0]).toMatchObject({
       id: 'btn-setup-back',
-      ariaLabel: 'dialog.go_back',
+      ariaLabelKey: 'dialog.go_back',
     });
     expect(mocks.actions[1]).toMatchObject({
       id: 'btn-setup-confirm',
-      text: 'common.retry',
+      textKey: 'common.retry',
     });
 
     const retry = mocks.actions[1]?.onClick as (() => Promise<void>) | undefined;
@@ -602,7 +604,7 @@ describe('guest setup recovery', () => {
       const guestError = document.getElementById('setup-guest-error') as HTMLElement;
       expect(guestError.textContent).toBe(copy);
       expect(guestError.hidden).toBe(false);
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', textKey: 'common.retry' });
     },
   );
 
@@ -622,7 +624,7 @@ describe('guest setup recovery', () => {
 
     expect(mocks.actions[1]).toMatchObject({
       id: 'btn-setup-confirm',
-      text: 'common.refresh',
+      textKey: 'common.refresh',
     });
     expect(mocks.actions[1]?.disabled).toBeFalsy();
     expect(mocks.busEmit).not.toHaveBeenCalledWith('setup:guest-join-success');
@@ -633,7 +635,10 @@ describe('guest setup recovery', () => {
     expect(input.value).toBe('000001');
 
     const back = document.getElementById('btn-setup-back') as HTMLButtonElement;
-    expect(mocks.actions[0]).toMatchObject({ id: 'btn-setup-back', ariaLabel: 'dialog.go_back' });
+    expect(mocks.actions[0]).toMatchObject({
+      id: 'btn-setup-back',
+      ariaLabelKey: 'dialog.go_back',
+    });
     expect(back.disabled).toBe(false);
     back.click();
     expect(goBack).toHaveBeenCalledOnce();
@@ -661,7 +666,10 @@ describe('guest setup recovery', () => {
     expect(mocks.busEmit).not.toHaveBeenCalledWith('setup:guest-join-failure', expect.anything());
     expect(mocks.setupSetGuestJoinError).toHaveBeenLastCalledWith(null, true, false);
     const back = document.getElementById('btn-setup-back') as HTMLButtonElement;
-    expect(mocks.actions[0]).toMatchObject({ id: 'btn-setup-back', ariaLabel: 'dialog.go_back' });
+    expect(mocks.actions[0]).toMatchObject({
+      id: 'btn-setup-back',
+      ariaLabelKey: 'dialog.go_back',
+    });
     expect(back.disabled).toBe(false);
     back.click();
     // An invite link's Back leaves the link page for the app home.
@@ -756,7 +764,7 @@ describe('guest setup recovery', () => {
     (document.getElementById('setup-join-code') as HTMLInputElement).value = '000001';
     await handleSetupJoinWithRole(0);
     expect(mocks.state.get('network.appRole')).toBe('guest');
-    expect(mocks.actions[1]).toMatchObject({ text: 'common.start' });
+    expect(mocks.actions[1]).toMatchObject({ textKey: 'common.start' });
     mocks.enterProRoomFromSetup.mockResolvedValue(true);
     await handleSetupJoinWithRole(0);
     expect(mocks.enterProRoomFromSetup).toHaveBeenCalledTimes(2);

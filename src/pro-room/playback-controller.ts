@@ -6,6 +6,7 @@ import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { t } from '../i18n/index.ts';
 import { recordProStartObservation } from '../diagnostics/pro-start-observations.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS } from '../youtube/constants.ts';
@@ -209,6 +210,7 @@ interface ProRoomPlaybackControllerState {
   commandGeneration: number;
   highestKnownRevision: number;
   lastAppliedRevision: number;
+  lastAppliedQueueItemId: QueueItemId | null;
   activeTransition: ActiveServerPlaybackTransition | null;
   transitionUiIds: Set<string>;
   commitInFlight: Map<number, PlaybackCommitFlight>;
@@ -239,6 +241,7 @@ function createInitialState(): ProRoomPlaybackControllerState {
     commandGeneration: 0,
     highestKnownRevision: -1,
     lastAppliedRevision: -1,
+    lastAppliedQueueItemId: null,
     activeTransition: null,
     transitionUiIds: new Set(),
     commitInFlight: new Map(),
@@ -1355,6 +1358,7 @@ function createImplementation(
   }
 
   function recordAppliedPlaybackCheckpoint(playback: ProRoomPlaybackCheckpoint): void {
+    state.lastAppliedQueueItemId = playback.queueItemId;
     bus.emit('sync:diagnostic-pro-checkpoint', {
       trackKey: playback.queueItemId,
       state: playback.state,
@@ -1362,6 +1366,30 @@ function createImplementation(
       updatedAtMs: playback.updatedAtMs,
       revision: playback.revision,
     });
+  }
+
+  /**
+   * Tell why the sound stopped when the room ran out of tracks. The room also
+   * goes idle when the track that was on is removed, or its playlist cleared or
+   * switched, so this reads the first room snapshot after the stop: only when
+   * the list ended does it still hold that track. A repeating playlist has no
+   * end; it stops only when none of its videos can be played.
+   */
+  function announcePlaylistEnd(
+    playback: ProRoomPlaybackCheckpoint,
+    roomCode: string,
+    roomEpoch: number,
+    stoppedQueueItemId: QueueItemId,
+  ): void {
+    if (
+      canonicalCheckpointMatches(playback, roomCode, roomEpoch) &&
+      ports
+        .getCanonicalSnapshot()
+        ?.playlist.some((item) => item.queueItemId === stoppedQueueItemId) &&
+      getState('playlist.repeatMode') !== 1
+    ) {
+      bus.emit('ui:show-toast', t('toast.playlist_ended'));
+    }
   }
 
   function clearServerPlaybackTransition(
@@ -1808,6 +1836,8 @@ function createImplementation(
       failLocalPlaybackUiControlsForRevision(context.roomId, context.epoch, playback.revision);
       return;
     }
+    const { roomId, epoch } = context;
+    const stoppedQueueItemId = playback.state === 'idle' ? state.lastAppliedQueueItemId : null;
     state.lastAppliedRevision = playback.revision;
     state.lastAppliedUiCheckpoint = {
       roomCode: context.roomId,
@@ -1829,9 +1859,14 @@ function createImplementation(
       state.activeTransition.clockAbort.abort();
       state.activeTransition = null;
     }
-    ports.runHeartbeat(true).catch((error) => {
-      log.warn('[PRO Playback] Post-COMMIT heartbeat failed', error);
-    });
+    ports
+      .runHeartbeat(true)
+      .then(() => {
+        if (stoppedQueueItemId) announcePlaylistEnd(playback, roomId, epoch, stoppedQueueItemId);
+      })
+      .catch((error) => {
+        log.warn('[PRO Playback] Post-COMMIT heartbeat failed', error);
+      });
   }
 
   /**
@@ -3208,6 +3243,7 @@ function createImplementation(
     state.commandTail = Promise.resolve();
     state.highestKnownRevision = -1;
     state.lastAppliedRevision = -1;
+    state.lastAppliedQueueItemId = null;
     clearLocalPlaybackUiControls();
     resetProPlaybackAuthorityHooks();
   }

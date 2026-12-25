@@ -335,7 +335,8 @@
               <dd>
                 Those services are not integrated with MUSIXQUARE. If you host the room, or own the
                 PRO room, on a supported computer, consider System Audio Sharing (Beta) for sources
-                the browser lets you share.
+                the browser lets you share. Whether protected audio from these services can be heard
+                depends on the browser and the service, so we cannot promise that it works.
               </dd>
             </div>
           </dl>
@@ -360,10 +361,11 @@
               <dt>How many devices can share system audio, and for how long?</dt>
               <dd>
                 System audio can be shared with up to four connected devices, including the sharing
-                device. If a fifth device joins, sharing ends automatically. A share that reaches
-                another network or goes through Cloudflare also ends after two hours and can be
-                started again if the room is back within the device limit. A share sent directly
-                between devices on the same network can continue longer.
+                device. If a fifth device joins, sharing ends automatically. While any connected
+                device is on another network or receives the audio through Cloudflare, sharing is
+                limited to two hours. It then ends and can be started again if the room is within
+                the device limit. When every device is on the same network and receives the audio
+                directly, there is no time limit, in standard and PRO rooms.
               </dd>
             </div>
             <div>
@@ -408,15 +410,15 @@
             <div>
               <dt>What can AI BOT do?</dt>
               <dd>
-                It can answer questions, add up to three YouTube tracks per request, play a track in
-                the playlist, play, pause or skip to the next track, change repeat and shuffle, and
-                remove tracks or clear the playlist. The room owner can also ask it to turn virtual
-                treble on or off. An administrator also needs the permission for the requested
-                action, such as Manage media or Playback control. Gemini creates a one-shot plan,
-                and MUSIXQUARE executes only actions that pass its fixed server-side allowlist and
-                validation. This is an experimental feature, so a request may be misunderstood,
-                rejected, temporarily unavailable, or rate-limited. Review the result and try again
-                later when needed.
+                It can answer questions, add up to 3 YouTube tracks per request, play a track in
+                the playlist, play, pause or skip to the next track, change repeat and shuffle,
+                remove up to 20 tracks per request, and clear the playlist. The room owner can also
+                ask it to turn virtual treble on or off. An administrator also needs the permission
+                for the requested action, such as Manage media or Playback control. Gemini creates a
+                one-shot plan, and MUSIXQUARE executes only actions that pass its fixed server-side
+                allowlist and validation. This is an experimental feature, so a request may be
+                misunderstood, rejected, temporarily unavailable, or rate-limited. Review the result
+                and try again later when needed.
               </dd>
             </div>
           </dl>

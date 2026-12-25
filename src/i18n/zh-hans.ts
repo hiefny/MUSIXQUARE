@@ -638,7 +638,7 @@ const zhHans: Record<I18nKey, string> = {
   'dialog.return_home_msg': '返回初始界面吗？',
   'dialog.return_home_detail': '你将与当前房间断开连接。',
   'dialog.return_home_host_detail': '离开后房间将关闭，所有人都会断开连接。',
-  'dialog.return_home_uploads': '正在上传的 {{count}} 首曲目将被取消。',
+  'dialog.return_home_uploads': '正在上传的 {{count}} 个媒体项将被取消。',
   'dialog.leaving_session': '正在离开房间...',
   'dialog.refreshing_session': '正在重新加载房间...',
   'dialog.background_resume_title': '应用短暂进入了后台',

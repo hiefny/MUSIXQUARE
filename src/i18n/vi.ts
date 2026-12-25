@@ -676,7 +676,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.return_home_detail': 'Bạn sẽ ngắt kết nối khỏi phòng hiện tại.',
   'dialog.return_home_host_detail':
     'Nếu bạn rời đi, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
-  'dialog.return_home_uploads': '{{count}} bản nhạc đang tải lên sẽ bị hủy.',
+  'dialog.return_home_uploads': '{{count}} mục đang tải lên sẽ bị hủy.',
   'dialog.leaving_session': 'Đang rời phòng...',
   'dialog.refreshing_session': 'Đang làm mới phòng...',
   'dialog.background_resume_title': 'Ứng dụng vừa chuyển sang nền',

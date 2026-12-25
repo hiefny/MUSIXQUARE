@@ -783,7 +783,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.return_home_detail': 'Połączenie z obecnym pokojem zostanie przerwane.',
   'dialog.return_home_host_detail':
     'Jeśli wyjdziesz, pokój zostanie zamknięty, a wszyscy zostaną rozłączeni.',
-  'dialog.return_home_uploads': 'Przesyłanie utworów zostanie anulowane: {{count}}.',
+  'dialog.return_home_uploads': 'Przesyłanie materiałów zostanie anulowane: {{count}}.',
   'dialog.leaving_session': 'Opuszczanie pokoju…',
   'dialog.refreshing_session': 'Odświeżanie pokoju…',
   'dialog.background_resume_title': 'Aplikacja na chwilę przeszła w tło',
@@ -1117,9 +1117,9 @@ export const pluralMessages = {
     many: '{{count}} nieobsługiwanych plików nie zostanie dodanych.',
   },
   'dialog.return_home_uploads': {
-    one: 'Przesyłanie {{count}} utworu zostanie anulowane.',
-    few: 'Przesyłanie {{count}} utworów zostanie anulowane.',
-    many: 'Przesyłanie {{count}} utworów zostanie anulowane.',
+    one: 'Przesyłanie {{count}} materiału zostanie anulowane.',
+    few: 'Przesyłanie {{count}} materiałów zostanie anulowane.',
+    many: 'Przesyłanie {{count}} materiałów zostanie anulowane.',
   },
   'pro.join_rate_limited': {
     one: 'Zbyt wiele prób dołączenia\nSpróbuj ponownie za {{count}} minutę',

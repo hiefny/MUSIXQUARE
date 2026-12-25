@@ -915,7 +915,7 @@ const ro: Record<I18nKey, string> = {
     'Un alt dispozitiv conectat la contul tău a deconectat acest dispozitiv de la cameră.',
   'pro.owner_only': 'Numai proprietarul camerei poate face acest lucru',
   'pro.connect_failed': 'Conectarea la camera PRO a eșuat',
-  'pro.track_load_failed': 'Piesa nu a putut fi încărcată',
+  'pro.track_load_failed': 'Pista nu a putut fi încărcată',
   'pro.room_full': 'Această cameră PRO este plină',
   'pro.room_full_detail':
     'Poate avea cel mult 100 de dispozitive, inclusiv pe cel al proprietarului\nUn loc este mereu rezervat pentru proprietar',

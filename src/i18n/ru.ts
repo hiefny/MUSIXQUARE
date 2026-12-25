@@ -777,7 +777,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.return_home_msg': 'Вернуться на стартовый экран?',
   'dialog.return_home_detail': 'Соединение с текущей комнатой будет разорвано.',
   'dialog.return_home_host_detail': 'Если вы выйдете, комната закроется и все будут отключены.',
-  'dialog.return_home_uploads': 'Загрузка треков будет отменена: {{count}}.',
+  'dialog.return_home_uploads': 'Загрузка материалов будет отменена: {{count}}.',
   'dialog.leaving_session': 'Выход из комнаты...',
   'dialog.refreshing_session': 'Обновление комнаты...',
   'dialog.background_resume_title': 'Приложение перешло в фоновый режим',
@@ -1113,9 +1113,9 @@ export const pluralMessages = {
     many: '{{count}} неподдерживаемых файлов не будут добавлены.',
   },
   'dialog.return_home_uploads': {
-    one: 'Загрузка {{count}} трека будет отменена.',
-    few: 'Загрузка {{count}} треков будет отменена.',
-    many: 'Загрузка {{count}} треков будет отменена.',
+    one: 'Загрузка {{count}} материала будет отменена.',
+    few: 'Загрузка {{count}} материалов будет отменена.',
+    many: 'Загрузка {{count}} материалов будет отменена.',
   },
   'pro.join_rate_limited': {
     one: 'Слишком много попыток войти в комнату\nПовторите попытку через {{count}} минуту',

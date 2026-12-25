@@ -386,7 +386,7 @@ const pa: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'ਹੁਣੇ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਇਕੱਠੇ ਮੀਡੀਆ ਚਲਾਓ।',
   'demo.track_list_label': 'ਡੈਮੋ ਟਰੈਕਾਂ ਦੀ ਸੂਚੀ',
   'demo.host_only_exit': 'ਇਹ ਸਿਰਫ਼ ਹੋਸਟ ਦਬਾ ਸਕਦਾ ਹੈ',
-  'demo.host_ended': 'ਹੋਸਟ ਨੇ ਝਲਕ ਖਤਮ ਕਰ ਦਿੱਤੀ',
+  'demo.host_ended': 'ਹੋਸਟ ਨੇ ਝਲਕ ਖ਼ਤਮ ਕਰ ਦਿੱਤੀ',
   'demo.external_playback_stopped': 'ਝਲਕ ਨੇ ਮੌਜੂਦਾ YouTube ਜਾਂ ਸਿਸਟਮ-ਆਡੀਓ ਪਲੇਬੈਕ ਰੋਕ ਦਿੱਤਾ ਹੈ',
   'setup.how_to_connect': 'ਕਨੈਕਟ ਕਿਵੇਂ ਕਰੀਏ',
   'setup.set_role': 'ਇਸ ਡਿਵਾਈਸ ਦੀ ਭੂਮਿਕਾ ਸੈੱਟ ਕਰੋ',

@@ -104,7 +104,7 @@ function processPending(): Promise<void> {
   // retry budget. A missing chunk must not become a frame-driven retry loop.
   if (getManagedTimer(RETRY_TIMER)) return Promise.resolve();
   // The tour opens only once its code is here, and the retries take seconds.
-  showLoader(true, t('transfer.demo_loading_short'), RUNTIME_LOADER_ID);
+  showLoader(true, () => t('transfer.demo_loading_short'), RUNTIME_LOADER_ID);
   processing = loadRuntime(false).then(
     (loaded) => {
       processing = null;

@@ -89,11 +89,11 @@ describe('pinned notice ownership and full-text dialog', () => {
     setState('network.filterEnabled', true);
     renderer.addNoticeChatMessage('HOST', '야 시발 뭐야');
     expect(bannerText()).toBe('야 ** 뭐야');
-    expect(rendered).toHaveBeenLastCalledWith('HOST', '야 ** 뭐야', false, true);
+    expect(rendered).toHaveBeenLastCalledWith('HOST', '야 ** 뭐야', false, 'notice', undefined);
     renderer.showPinnedNotice();
     expect(dialogMessage().textContent).toBe('야 ** 뭐야');
 
-    renderer.addNoticeChatMessage('MUSIXQUARE', 'shit', 123, service('A'));
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'shit', Date.now() + 1, service('A'));
     expect(bannerText()).toBe('shit');
   });
 

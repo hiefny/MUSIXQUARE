@@ -12,7 +12,7 @@ import { getState, setState } from '../core/state.ts';
 import { MSG, PEER_NAME_PREFIX, BOT_RATE_LIMIT_MAX_RETRY_SECONDS } from '../core/constants.ts';
 import { sendToHost } from '../network/peer.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
-import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
+import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
 import { roomCapabilityFeedbackMessage } from '../rooms/permission-feedback.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
@@ -994,8 +994,7 @@ export function executeCommand(
     // An administrator's rights rest while the link to the host is closed. The
     // link is the reason then, and the draft stays for a retry.
     if (
-      isStandardRoom() &&
-      getState('network.appRole') === 'guest' &&
+      isStandardRoomMember() &&
       getState('network.isOperator') &&
       getState('network.hostConn')?.open !== true
     ) {

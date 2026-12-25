@@ -62,7 +62,7 @@ interface CallsiteAllowance {
 const READ_ALLOWLIST = new Map<string, ReadAllowance>([
   ['src/app.ts', { appRole: 4, isOperator: 0, reason: 'compatibility-consumer' }],
   ['src/audio/effects.ts', { appRole: 2, isOperator: 3, reason: 'standard-fenced' }],
-  ['src/chat/commands.ts', { appRole: 1, isOperator: 0, reason: 'standard-fenced' }],
+  ['src/chat/commands.ts', { appRole: 1, isOperator: 1, reason: 'standard-fenced' }],
   ['src/chat/debug-console.ts', { appRole: 0, isOperator: 1, reason: 'compatibility-consumer' }],
   ['src/demo/mode.ts', { appRole: 2, isOperator: 0, reason: 'standard-fenced' }],
   [
@@ -205,6 +205,7 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
     'src/chat/commands.ts',
     [
       "read:appRole @ function:isPhysicalStandardHost :: return (isStandardRoom() && getState('network.appRole') === 'host' && !getState('network.hostConn'))",
+      "read:isOperator @ function:executeCommand :: if (isStandardRoomMember() && getState('network.isOperator') && getState('network.hostConn')?.open !== true)",
     ],
   ],
   [

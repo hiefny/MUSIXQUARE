@@ -19,7 +19,7 @@ describe('protocol validation coverage', () => {
   it('classifies every declared message type', () => {
     const types = Object.values(MSG);
 
-    expect(types).toHaveLength(101);
+    expect(types).toHaveLength(102);
     expect(new Set(types).size).toBe(types.length);
   });
 

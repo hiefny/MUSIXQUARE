@@ -29,7 +29,7 @@ import {
 } from '../chat/commands.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
-import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
+import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
 import { filterProfanity } from '../chat/profanity.ts';
 import {
   CHAT_LIMIT_FLASH_HOLD_MS,
@@ -1406,9 +1406,7 @@ export function sendChatMessage(): void {
     // Only the Standard host runs every command itself. Anyone else may ask the
     // server or the host, and a whisper always leaves the device.
     const needsTransportAdmission =
-      getRoomContext().kind === 'pro' ||
-      getState('network.appRole') === 'guest' ||
-      isWhisperCommand(command);
+      getRoomContext().kind === 'pro' || isStandardRoomMember() || isWhisperCommand(command);
     showNewestChatMessages();
     if (needsTransportAdmission) {
       input.focus();

@@ -1070,6 +1070,12 @@ describe('strict TypeScript classic browser runtimes', () => {
       expect(hidden()).toEqual(['40px', '308px']);
       expect(tight()).toBe(true);
 
+      // Dragged up by the keyboard's full height, the page hides only its top.
+      Object.assign(viewport, { offsetTop: 348 });
+      viewport.dispatchEvent(new dom.window.Event('scroll'));
+      expect(hidden()).toEqual(['348px', '0px']);
+      expect(tight()).toBe(true);
+
       // Zoomed in by hand, the dialog keeps the page's centre.
       Object.assign(viewport, { scale: 2 });
       viewport.dispatchEvent(new dom.window.Event('scroll'));

@@ -4096,9 +4096,12 @@ RO-58 owner-in-place
   through `setSessionResetWindowLayer`. Element-local writers (`src/player/video.ts`, `src/ui/playlist-removal.ts`,
   `src/ui/setup-shared.ts` and others) lock their own subtrees and are out of scope. Since App
   9.0.852 `src/ui/reveal-panel.ts` is one of them: a closed downward reveal (a device or playlist
-  track list) makes only its own content inert.
+  track list) makes only its own content inert. `src/ui/tabs.ts` (`syncPlayPanelReach`, owner key
+  `hidden-tab`, inert only) claims through the ledger for the Play panel, which YouTube mode keeps
+  rendered behind another tab: the windows above may claim the same panel or its ancestors.
 - **Target single owner:** unchanged.
-- **Allowed requesters:** surfaces that cover the page, each with its own owner key.
+- **Allowed requesters:** surfaces that cover the page, and the tab switch for the covered Play
+  panel, each with its own owner key.
 - **Lifecycle operations:** claim, release.
 - **Deadline owner:** none; the reset's release handler re-derives the modal stack.
 - **Timing-constant home:** n/a.

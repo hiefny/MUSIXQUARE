@@ -281,6 +281,7 @@ const PAGE_LOCK_CLAIM_BASELINE: Baseline = new Map<string, Allowance>([
   ['src/core/session-reset.ts', { count: 2, reason: 'reset overlay claim and release' }],
   ['src/ui/chat.ts', { count: 1, reason: 'mobile chat drawer background' }],
   ['src/ui/dom.ts', { count: 3, reason: 'modal stack claim, release and test reset' }],
+  ['src/ui/tabs.ts', { count: 1, reason: 'the Play panel kept rendered behind another tab' }],
 ]);
 
 /** RO-24: `document.body.children` / `.childNodes` walks (the page lock). */

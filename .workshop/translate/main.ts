@@ -137,6 +137,20 @@ function writeAddress(search: string): void {
   if (search === window.location.search) return;
   const { pathname, hash } = window.location;
   window.history.replaceState(window.history.state, '', `${pathname}${search}${hash}`);
+  if (visitorActed) syncSharedAddress();
+}
+
+// Phone browsers share and bookmark the canonical link, not the address. It
+// follows the address once a visitor acts here; search engines, which never do,
+// keep the plain page.
+let visitorActed = false;
+function syncSharedAddress(): void {
+  visitorActed = true;
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical) canonical.href = canonical.href.split('?')[0] + window.location.search;
+}
+for (const type of ['pointerdown', 'keydown']) {
+  document.addEventListener(type, syncSharedAddress, { once: true });
 }
 
 function updateSignInReturn(phrase: string | null): void {

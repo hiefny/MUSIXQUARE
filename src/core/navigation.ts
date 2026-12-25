@@ -5,7 +5,7 @@
  * one sink each intent has.
  */
 
-import { RECONNECT_TARGET_KEY } from './navigation-contract.ts';
+import { JOINED_ROOM_KEY, RECONNECT_TARGET_KEY } from './navigation-contract.ts';
 import { scheduleSessionReset } from './session-reset.ts';
 
 interface LocationReplacer {
@@ -15,12 +15,43 @@ interface LocationReplacer {
 /** The only room-code shape a navigation may put into the path. */
 const ROOM_CODE_PATTERN = /^\d{6}$/;
 
+/** Keep the Standard room a guest joined, so a reload opens its Start screen. */
+export function rememberJoinedRoom(code: string): void {
+  if (!isRoomStartCode(code)) return;
+  try {
+    globalThis.sessionStorage?.setItem(JOINED_ROOM_KEY, code);
+  } catch {
+    // Refused storage: a reload shows the first screen.
+  }
+}
+
+/** The guest left on purpose or was removed, or the room is gone. */
+export function forgetJoinedRoom(): void {
+  try {
+    globalThis.sessionStorage?.removeItem(JOINED_ROOM_KEY);
+  } catch {
+    // Refused storage kept nothing to forget.
+  }
+}
+
+/** The room a reload of this tab returns to, or ''. */
+export function readJoinedRoom(): string {
+  try {
+    const code = globalThis.sessionStorage?.getItem(JOINED_ROOM_KEY);
+    return isRoomStartCode(code) ? code : '';
+  } catch {
+    return '';
+  }
+}
+
 /** Leave the current route without keeping an auto-join room URL in history. */
 export function navigateToAppHome(location: LocationReplacer = window.location): void {
+  forgetJoinedRoom();
   location.replace('/');
 }
 
 function pushAppHome(): void {
+  forgetJoinedRoom();
   window.location.href = '/';
 }
 
@@ -31,6 +62,18 @@ function pushAppHome(): void {
  */
 export function navigateHome(message: string, options: { history: 'replace' | 'push' }): void {
   scheduleSessionReset(message, options.history === 'replace' ? navigateToAppHome : pushAppHome);
+}
+
+/**
+ * The address the Back guard's entries carry. A PRO room keeps its own address
+ * while it is open, but Back can land on the entry from before that address was
+ * written (a PIN dialog arms the guard first): staying names the room again.
+ */
+export function currentRoomPageUrl(room: { kind: string; roomId: string | null }): string {
+  const { pathname, href } = window.location;
+  return room.kind === 'pro' && isRoomStartCode(room.roomId) && pathname.slice(1, 7) !== room.roomId
+    ? `/${room.roomId}`
+    : href;
 }
 
 interface RoomStartReturn {

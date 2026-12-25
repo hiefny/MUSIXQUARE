@@ -118,6 +118,20 @@ describe('guest connection type authority', () => {
       expect(getState('network.isIntentionalDisconnect')).toBe(true);
     });
 
+    it('takes no more frames from the host once it was kicked', async () => {
+      const { handleData } = await import('../protocol.ts');
+      const linkAtNotice = vi.fn(() => getState('network.hostConn'));
+      bus.on('network:kicked-explicitly', linkAtNotice);
+
+      await handleData({ type: MSG.KICK_DEVICE }, gatedHostConn);
+      expect(linkAtNotice).toHaveReturnedWith(null);
+
+      // The host keeps the channel open for a moment after the kick.
+      await handleData({ type: MSG.WELCOME, label: 'Late frame' }, gatedHostConn);
+      expect(getState('network.myDeviceLabel')).not.toBe('Late frame');
+      expect(gatedHostConn.close).not.toHaveBeenCalled();
+    });
+
     it('forwards only a known room-PIN kick reason, and only from the host', async () => {
       const { handleData } = await import('../protocol.ts');
       const kicked = vi.fn();
@@ -127,7 +141,9 @@ describe('guest connection type authority', () => {
       expect(kicked).not.toHaveBeenCalled();
 
       await handleData({ type: MSG.KICK_DEVICE, reason: 'room-pin-changed' }, gatedHostConn);
+      setState('network.hostConn', gatedHostConn);
       await handleData({ type: MSG.KICK_DEVICE, reason: 'room-pin-enabled' }, gatedHostConn);
+      setState('network.hostConn', gatedHostConn);
       // A reason this App does not know keeps the generic kick copy.
       await handleData({ type: MSG.KICK_DEVICE, reason: 'future-reason' }, gatedHostConn);
       expect(kicked.mock.calls).toEqual([['room-pin-changed'], ['room-pin-enabled'], []]);

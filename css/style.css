@@ -7540,6 +7540,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
+  /* A playlist a guest may not switch to, and Copy and Move until a playlist
+     is picked, look like the app's other controls that cannot be used yet. */
+  .playlist-slot-option[aria-disabled='true'],
+  .playlist-transfer-actions .dialog-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .playlist-slots-dialog .dialog-message {
     margin: 0;
     padding: 4px 32px 0;

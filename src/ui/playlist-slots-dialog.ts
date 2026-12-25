@@ -4,7 +4,8 @@
  * Both reuse the language picker's dialog, list and row components. The
  * switcher marks the active playlist with the picker's check and grey row;
  * confirming another playlist switches the whole room to it, and Cancel on
- * the left leaves without switching. The move dialog
+ * the left leaves without switching. A guest who may not switch sees the
+ * same list to read, with OK alone to close it. The move dialog
  * lists the other playlists with the playlist's minus/check multi-select and
  * copies or moves the selected tracks there. Loaded on first use.
  */
@@ -15,7 +16,14 @@ import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import { getResolvedLanguage, t } from '../i18n/index.ts';
 import { switchPlaylist, transferTracks } from '../player/playlist.ts';
+import { getQueueItemById } from '../player/queue-model.ts';
+import { hasRoomCapability } from '../rooms/authority.ts';
+import {
+  roomCapabilityFeedbackTip,
+  showRoomCapabilityRequired,
+} from '../rooms/permission-feedback.ts';
 import type { PlaylistSlotSummary, PlaylistTransferMode, QueueItemId } from '../types/index.ts';
+import { setControlUnavailable } from './control-hint.ts';
 import {
   finishOverlayExit,
   getUiElement,
@@ -26,11 +34,14 @@ import {
 } from './dom.ts';
 import { renderPlaylistSlotName } from './playlist-slot-names.ts';
 import { createSelectionCheckSvg, SELECTION_TOGGLE_PATHS } from './selection-mark.ts';
+import { showToast } from './toast.ts';
 
 const SLOTS_OVERLAY_ID = 'playlist-slots-overlay';
 const TRANSFER_OVERLAY_ID = 'playlist-transfer-overlay';
 
 let _pendingSlot = 0;
+/** The person picked a row; until then the choice follows the room. */
+let _slotPicked = false;
 let _transferIds: readonly QueueItemId[] = [];
 /** The playlist the tracks to move come from; another switch ends the dialog. */
 let _transferSource = 0;
@@ -74,7 +85,6 @@ function createSlotRow(slot: number, trailing: 'check' | 'select'): HTMLButtonEl
   renderPlaylistSlotName(name, slot);
   const detail = document.createElement('span');
   detail.className = 'language-option-english';
-  detail.textContent = slotDetail(getState('playlist.slots')?.slots[slot]);
   label.append(name, detail);
 
   const mark = document.createElement('span');
@@ -87,6 +97,33 @@ function createSlotRow(slot: number, trailing: 'check' | 'select'): HTMLButtonEl
   else mark.innerHTML = `<svg viewBox="0 0 24 24">${SELECTION_TOGGLE_PATHS}</svg>`;
   row.append(label, mark);
   return row;
+}
+
+/**
+ * Show `slots` as the rows of `list`. Rows of an open dialog stay and only
+ * their details change, so keyboard focus and a press on the way stay on them.
+ */
+function renderSlotRows(
+  list: HTMLElement,
+  slots: readonly number[],
+  trailing: 'check' | 'select',
+  onPress: (slot: number) => void,
+): HTMLButtonElement[] {
+  let rows = [...list.querySelectorAll<HTMLButtonElement>('.playlist-slot-option')];
+  if (rows.map((row) => row.dataset.slot).join() !== slots.join()) {
+    rows = slots.map((slot) => {
+      const row = createSlotRow(slot, trailing);
+      row.addEventListener('click', () => onPress(slot));
+      return row;
+    });
+    list.replaceChildren(...rows);
+  }
+  rows.forEach((row, index) => {
+    const detail = row.querySelector('.language-option-english');
+    const text = slotDetail(getState('playlist.slots')?.slots[slots[index]!]);
+    if (detail && detail.textContent !== text) detail.textContent = text;
+  });
+  return rows;
 }
 
 function openOverlay(id: string, focusTarget: HTMLElement | null): void {
@@ -118,21 +155,30 @@ function closeOverlay(id: string): void {
 
 // ─── Switcher ─────────────────────────────────────────────────────
 
+function pickSlot(slot: number): void {
+  if (!hasRoomCapability('queue.mutate')) {
+    if (slot !== _pendingSlot) showRoomCapabilityRequired('queue.mutate');
+    return;
+  }
+  _pendingSlot = slot;
+  _slotPicked = true;
+  renderSlots();
+}
+
 function renderSlots(): void {
   const list = getUiElement('playlist-slots-list');
   if (!list) return;
-  const rows = Array.from({ length: PLAYLIST_SLOT_COUNT }, (_, slot) => {
-    const row = createSlotRow(slot, 'check');
+  const canSwitch = hasRoomCapability('queue.mutate');
+  if (!canSwitch) _slotPicked = false;
+  if (!_slotPicked) _pendingSlot = getState('playlist.slots')?.activeSlot ?? 0;
+  const slots = Array.from({ length: PLAYLIST_SLOT_COUNT }, (_, slot) => slot);
+  const reason = canSwitch ? null : roomCapabilityFeedbackTip('queue.mutate');
+  renderSlotRows(list, slots, 'check', pickSlot).forEach((row, slot) => {
     setPressedState(row, slot === _pendingSlot);
-    row.addEventListener('click', () => {
-      _pendingSlot = slot;
-      list.querySelectorAll<HTMLElement>('.playlist-slot-option').forEach((option) => {
-        setPressedState(option, Number(option.dataset.slot) === _pendingSlot);
-      });
-    });
-    return row;
+    setControlUnavailable(row, slot === _pendingSlot ? null : reason);
   });
-  list.replaceChildren(...rows);
+  const cancel = getUiElement('btn-playlist-slots-cancel');
+  if (cancel) cancel.hidden = !canSwitch;
 
   const usage = getUiElement('playlist-storage-usage');
   const storage = getState('playlist.storageUsage');
@@ -147,12 +193,13 @@ function renderSlots(): void {
 function confirmSlots(): void {
   const active = getState('playlist.slots')?.activeSlot ?? 0;
   closeOverlay(SLOTS_OVERLAY_ID);
-  if (_pendingSlot !== active) switchPlaylist(_pendingSlot);
+  if (_slotPicked && _pendingSlot !== active) switchPlaylist(_pendingSlot);
 }
 
 export function openPlaylistSlotsDialog(): void {
   bindDialogs();
-  _pendingSlot = getState('playlist.slots')?.activeSlot ?? 0;
+  _slotPicked = false;
+  getUiElement('playlist-slots-list')?.replaceChildren();
   renderSlots();
   openOverlay(
     SLOTS_OVERLAY_ID,
@@ -177,32 +224,41 @@ function renderTransfer(): void {
   if (title) title.textContent = t('playlist.move_title', { count: _transferIds.length });
   const list = getUiElement('playlist-transfer-list');
   if (!list) return;
-  const active = getState('playlist.slots')?.activeSlot ?? 0;
-  const rows: HTMLButtonElement[] = [];
-  for (let slot = 0; slot < PLAYLIST_SLOT_COUNT; slot += 1) {
-    if (slot === active) continue;
-    const row = createSlotRow(slot, 'select');
-    setPressedState(row, _transferTargets.has(slot));
-    row.addEventListener('click', () => {
-      if (_transferTargets.has(slot)) _transferTargets.delete(slot);
-      else _transferTargets.add(slot);
-      setPressedState(row, _transferTargets.has(slot));
-      syncTransferActions();
-    });
-    rows.push(row);
-  }
-  list.replaceChildren(...rows);
+  const slots = Array.from({ length: PLAYLIST_SLOT_COUNT }, (_, slot) => slot).filter(
+    (slot) => slot !== _transferSource,
+  );
+  renderSlotRows(list, slots, 'select', (slot) => {
+    if (!_transferTargets.delete(slot)) _transferTargets.add(slot);
+    renderTransfer();
+  }).forEach((row, index) => setPressedState(row, _transferTargets.has(slots[index]!)));
   syncTransferActions();
+}
+
+/** The picked tracks are gone, so there is nothing left to copy or move. */
+function closeStaleTransfer(): void {
+  closeOverlay(TRANSFER_OVERLAY_ID);
+  // Leaving the room or losing edit authority ends it too, without a retry.
+  if (hasRoomCapability('queue.mutate')) showToast(t('playlist.mutation_retry'));
+}
+
+/** Another device can delete picked tracks while the dialog is open. */
+function dropDeletedTransferTracks(): void {
+  const remaining = _transferIds.filter((queueItemId) => getQueueItemById(queueItemId));
+  if (remaining.length === _transferIds.length) return;
+  _transferIds = remaining;
+  if (remaining.length === 0) closeStaleTransfer();
+  else renderTransfer();
 }
 
 function runTransfer(mode: PlaylistTransferMode): void {
   if (_transferTargets.size === 0) return;
   if ((getState('playlist.slots')?.activeSlot ?? 0) !== _transferSource) {
-    closeOverlay(TRANSFER_OVERLAY_ID);
+    closeStaleTransfer();
     return;
   }
-  const done = transferTracks(_transferIds, [..._transferTargets], mode);
+  // Closed first, so the tracks a move takes away do not read as deleted.
   closeOverlay(TRANSFER_OVERLAY_ID);
+  const done = transferTracks(_transferIds, [..._transferTargets], mode);
   if (done) _onTransferred?.();
 }
 
@@ -216,6 +272,7 @@ export function openPlaylistTransferDialog(
   _transferSource = getState('playlist.slots')?.activeSlot ?? 0;
   _transferTargets = new Set();
   _onTransferred = onTransferred;
+  getUiElement('playlist-transfer-list')?.replaceChildren();
   renderTransfer();
   openOverlay(
     TRANSFER_OVERLAY_ID,
@@ -260,8 +317,19 @@ function bindDialogs(): void {
     if (getUiElement(TRANSFER_OVERLAY_ID)?.classList.contains('show')) {
       // The selected tracks belong to the playlist that was active; once the
       // room switches away from it there is nothing left to move.
-      if (slots.activeSlot !== _transferSource) closeOverlay(TRANSFER_OVERLAY_ID);
+      if (slots.activeSlot !== _transferSource) closeStaleTransfer();
       else renderTransfer();
     }
   });
+  bus.on('state:playlist.items', () => {
+    if (getUiElement(TRANSFER_OVERLAY_ID)?.classList.contains('show')) dropDeletedTransferTracks();
+  });
+  // Storage use, and the right to switch, can change as well.
+  const refreshSlots = (): void => {
+    if (getUiElement(SLOTS_OVERLAY_ID)?.classList.contains('show')) renderSlots();
+  };
+  bus.on('state:playlist.storageUsage', refreshSlots);
+  bus.on('state:room.context', refreshSlots);
+  bus.on('state:network.isOperator', refreshSlots);
+  bus.on('state:network.standardRoomCapabilities', refreshSlots);
 }

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
   classifyYouTubeStableStateOrigin,
+  consumeYouTubeStartOwnedState,
   expectYouTubeStableActivity,
   instrumentYouTubeStableControls,
   observeYouTubeProgrammaticSeekState,
@@ -96,6 +97,22 @@ describe('YouTube stable-control origin tracking', () => {
     expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe('programmatic');
 
     player.state = 2;
+    expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('native');
+  });
+
+  it('keeps what a start publishes its own until a callback no start took arrives', () => {
+    const player = createPlayer(1);
+    expect(instrumentYouTubeStableControls(player)).toBe(true);
+
+    player.pauseVideo();
+    consumeYouTubeStartOwnedState(player, 2);
+    expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('programmatic');
+
+    // The start plays; the pause after it is a press, however soon it comes.
+    player.playVideo();
+    observeYouTubeProgrammaticSeekState(player, 1);
+    expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe('programmatic');
+    observeYouTubeProgrammaticSeekState(player, 2);
     expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('native');
   });
 

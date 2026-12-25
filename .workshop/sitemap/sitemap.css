@@ -121,7 +121,10 @@ html {
   width: 18px;
   height: 18px;
 }
-.clear-search:hover {
+:where(html[data-hover-pointer]) .clear-search:hover {
+  color: var(--text-main);
+}
+.clear-search:active {
   color: var(--text-main);
 }
 .sr-only {
@@ -225,8 +228,8 @@ html {
 .page-link--external > svg {
   transform: rotate(-45deg);
 }
-.page-link:hover strong,
-.page-link:hover > svg {
+:where(html[data-hover-pointer]) .page-link:hover strong,
+:where(html[data-hover-pointer]) .page-link:hover > svg {
   color: var(--accent);
 }
 .catalog-section {
@@ -255,7 +258,7 @@ html {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.sitemap-shell .section-link:hover {
+:where(html[data-hover-pointer]) .sitemap-shell .section-link:hover {
   color: var(--accent);
 }
 .language-grid {
@@ -307,7 +310,7 @@ html {
   display: flex;
   align-items: center;
 }
-.sitemap-shell .language-links a:hover {
+:where(html[data-hover-pointer]) .sitemap-shell .language-links a:hover {
   color: var(--accent);
   text-decoration-color: currentColor;
 }

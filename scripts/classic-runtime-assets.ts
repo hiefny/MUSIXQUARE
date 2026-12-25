@@ -82,6 +82,10 @@ export const CLASSIC_RUNTIME_ASSETS = [
     target: 'es2018',
   },
   {
+    sourcePath: 'browser/classic-runtime/hover-pointer.ts',
+    outputPath: 'hover-pointer.js',
+  },
+  {
     sourcePath: 'browser/classic-runtime/landing-bootstrap.ts',
     outputPath: 'landing-bootstrap.js',
   },

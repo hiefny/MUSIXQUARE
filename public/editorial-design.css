@@ -638,9 +638,10 @@
     background 0.2s var(--ease-out);
 }
 
-.btn:hover {
+:where(html[data-hover-pointer]) .btn:hover {
   background: var(--surface-3);
 }
+
 .btn.primary,
 .btn.ghost {
   background: var(--play-action-surface);
@@ -680,9 +681,10 @@
     background 0.2s var(--ease-out);
 }
 
-.fab:hover {
+:where(html[data-hover-pointer]) .fab:hover {
   background: var(--play-fab-bg-hover);
 }
+
 .fab:active {
   background: var(--play-fab-bg-active);
 }
@@ -990,7 +992,10 @@
   cursor: pointer;
 }
 
-.playlist-item:hover,
+:where(html[data-hover-pointer]) .playlist-item:hover {
+  background: var(--surface-2);
+}
+
 .playlist-item:active {
   background: var(--surface-2);
 }
@@ -1073,7 +1078,10 @@
   cursor: pointer;
 }
 
-.expand-toggle:hover,
+:where(html[data-hover-pointer]) .expand-toggle:hover {
+  color: var(--primary);
+}
+
 .expand-toggle:focus-visible {
   color: var(--primary);
 }
@@ -1122,7 +1130,11 @@
   cursor: pointer;
 }
 
-.sub-track-item:hover,
+:where(html[data-hover-pointer]) .sub-track-item:hover {
+  background: var(--surface-2);
+  color: var(--text-main);
+}
+
 .sub-track-item:focus-visible {
   background: var(--surface-2);
   color: var(--text-main);
@@ -1168,7 +1180,10 @@
   cursor: pointer;
 }
 
-.playlist-select:hover,
+:where(html[data-hover-pointer]) .playlist-select:hover {
+  color: var(--primary);
+}
+
 .playlist-select:focus-visible {
   color: var(--primary);
 }
@@ -2352,7 +2367,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   fill: currentColor;
 }
 
-.clearable-editor-button:hover {
+:where(html[data-hover-pointer]) .clearable-editor-button:hover {
   color: var(--danger-foreground);
 }
 
@@ -2875,7 +2890,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   transition: background-color 0.2s ease;
 }
 
-.boot-splash-demo:hover {
+:where(html[data-hover-pointer]) .boot-splash-demo:hover {
   background: var(--surface-2);
 }
 
@@ -3206,20 +3221,28 @@ html[data-contrast='more'] .chat-input-wrapper {
   outline-offset: -2px;
 }
 
-.device-expand-toggle:hover,
+:where(html[data-hover-pointer]) .device-expand-toggle:hover {
+  background: transparent;
+  color: var(--primary);
+}
+
 .device-expand-toggle:focus-visible {
   background: transparent;
   color: var(--primary);
 }
 
-.d-op-btn.administrator-state-button:hover,
+:where(html[data-hover-pointer]) .d-op-btn.administrator-state-button:hover {
+  background: transparent;
+  color: var(--primary);
+}
+
 .d-op-btn.administrator-state-button:focus-visible {
   background: transparent;
   color: var(--primary);
 }
 
-.btn-kick-device:hover,
-.btn-kick-physical-device:hover {
+:where(html[data-hover-pointer]) .btn-kick-device:hover,
+:where(html[data-hover-pointer]) .btn-kick-physical-device:hover {
   color: var(--danger-foreground);
 }
 
@@ -3250,7 +3273,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   font-size: 13px;
 }
 
-.device-subrow-sample:hover {
+:where(html[data-hover-pointer]) .device-subrow-sample:hover {
   background: var(--surface-2);
   color: var(--text-main);
 }
@@ -3530,7 +3553,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   transition: color 0.2s var(--ease-out);
 }
 
-.icon-sample:hover .ic {
+:where(html[data-hover-pointer]) .icon-sample:hover .ic {
   color: var(--primary);
 }
 

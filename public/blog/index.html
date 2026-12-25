@@ -145,7 +145,7 @@
       box-shadow: none;
     }
 
-    #soro-blog .soro-blog-card:hover {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-card:hover {
       background: rgba(59, 130, 246, 0.09);
       transform: translateY(-1px);
     }
@@ -211,7 +211,7 @@
       text-underline-offset: 4px;
     }
 
-    #soro-blog .soro-blog-back:hover {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-back:hover {
       color: var(--text-main);
     }
 
@@ -321,7 +321,12 @@
         opacity var(--dur-fast) var(--ease-out);
     }
 
-    #soro-blog .soro-blog-page-button:hover:not(:disabled) {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-page-button:hover:not(:disabled) {
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--text-main);
+    }
+
+    #soro-blog .soro-blog-page-button:active:not(:disabled) {
       background: rgba(59, 130, 246, 0.12);
       color: var(--text-main);
     }
@@ -364,10 +369,15 @@
       stroke-linejoin: round;
     }
 
-    #soro-blog .soro-blog-page-button--nav:hover:not(:disabled) {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-page-button--nav:hover:not(:disabled) {
       background: transparent;
       color: var(--text-main);
       transform: translateY(-1px);
+    }
+
+    #soro-blog .soro-blog-page-button--nav:active:not(:disabled) {
+      background: transparent;
+      color: var(--text-main);
     }
 
     #soro-blog .soro-blog-page-ellipsis {
@@ -434,6 +444,7 @@
       }
     }
   </style>
+  <script defer src="/hover-pointer.js"></script>
   <!-- Cloudflare Web Analytics -->
   <script defer src="/analytics-bootstrap.js"></script>
   <!-- End Cloudflare Web Analytics -->
@@ -459,6 +470,7 @@
   </div>
 </nav>
 
+<main>
 <section class="hero blog-hero is-visible" data-animate>
   <div class="editorial-hero__copy">
     <h1 class="lp-h1">Articles</h1>
@@ -470,7 +482,6 @@
       </a>
     </div>
   </div>
-<main>
   <div class="blog-hero-index" role="group" aria-label="MUSIXQUARE article guide">
     <div class="blog-hero-line">
       <strong>Setup notes</strong>
@@ -492,6 +503,7 @@
 
     <div id="soro-blog"></div>
   </section>
+</div>
 </main>
 
 <footer>
@@ -503,7 +515,6 @@
   <span>
     <a href="/sitemap">Sitemap</a>
     <a href="/status">Status</a>
-</div>
     <a href="/translate">Translate</a>
     <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer">Discord</a>

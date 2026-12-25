@@ -139,7 +139,7 @@ svg {
     transform 1s cubic-bezier(0.08, 0.82, 0.17, 1);
 }
 
-.lp-logo:hover {
+:where(html[data-hover-pointer]) .lp-logo:hover {
   opacity: 0.7;
 }
 
@@ -189,7 +189,7 @@ svg {
   transform: translateY(-150%);
 }
 
-.lp-try:hover {
+:where(html[data-hover-pointer]) .lp-try:hover {
   opacity: 0.86;
 }
 
@@ -267,7 +267,7 @@ svg {
   width: 78px;
 }
 
-.editorial-site-tab:hover {
+:where(html[data-hover-pointer]) .editorial-site-tab:hover {
   color: var(--text-main);
   background: rgba(255, 255, 255, 0.055);
 }
@@ -341,7 +341,7 @@ svg {
     border-color var(--dur-fast) var(--ease-out);
 }
 
-.lp-btn:hover {
+:where(html[data-hover-pointer]) .lp-btn:hover {
   opacity: 0.86;
 }
 
@@ -355,7 +355,7 @@ svg {
   border-color: var(--surface-3);
 }
 
-.lp-btn--ghost:hover {
+:where(html[data-hover-pointer]) .lp-btn--ghost:hover {
   opacity: 1;
   border-color: var(--text-main);
   background: rgba(255, 255, 255, 0.03);
@@ -378,11 +378,11 @@ svg {
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
-.lp-btn:hover .lp-btn__arrow--down {
+:where(html[data-hover-pointer]) .lp-btn:hover .lp-btn__arrow--down {
   transform: translateY(2px);
 }
 
-.lp-btn:hover .lp-btn__arrow--right {
+:where(html[data-hover-pointer]) .lp-btn:hover .lp-btn__arrow--right {
   transform: translateX(2px);
 }
 
@@ -618,7 +618,7 @@ code {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.editorial-page footer a:hover {
+:where(html[data-hover-pointer]) .editorial-page footer a:hover {
   color: var(--text-main);
 }
 
@@ -654,7 +654,7 @@ code {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.lp-footer__contact:hover {
+:where(html[data-hover-pointer]) .lp-footer__contact:hover {
   color: var(--text-main);
 }
 
@@ -670,7 +670,7 @@ code {
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.lp-footer__nav a:hover {
+:where(html[data-hover-pointer]) .lp-footer__nav a:hover {
   color: var(--text-main);
 }
 
@@ -917,7 +917,7 @@ code {
     background: rgba(255, 255, 255, 0.1);
   }
 
-  .editorial-site-tabs .editorial-site-tab:hover {
+  :where(html[data-hover-pointer]) .editorial-site-tabs .editorial-site-tab:hover {
     color: var(--text-main);
     background: transparent;
   }

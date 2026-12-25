@@ -322,7 +322,7 @@ main {
   fill: currentColor;
 }
 
-.lp-copy-link:hover {
+:where(html[data-hover-pointer]) .lp-copy-link:hover {
   background: var(--surface-3);
 }
 
@@ -331,6 +331,8 @@ main {
   transform: scale(var(--press-scale));
 }
 
+/* 12px above the menu (.editorial-site-tabs), whose top is 64px up in both its
+   layouts: a 50px pill 14px off the edge, and a 64px bar on a phone. */
 .lp-toast {
   position: fixed;
   bottom: calc(76px + var(--safe-bottom));
@@ -771,7 +773,7 @@ main {
   letter-spacing: 0;
 }
 
-.lp-chat-group:hover .lp-chat-bubble {
+:where(html[data-hover-pointer]) .lp-chat-group:hover .lp-chat-bubble {
   transform: rotateX(0) rotateY(0) translateY(-2px);
 }
 
@@ -941,7 +943,7 @@ main {
   box-shadow: none;
 }
 
-.lp-chat--flat .lp-chat-group:hover .lp-chat-bubble {
+:where(html[data-hover-pointer]) .lp-chat--flat .lp-chat-group:hover .lp-chat-bubble {
   transform: none;
 }
 

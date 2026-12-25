@@ -211,7 +211,10 @@
   border-inline-start: 3px solid transparent;
   color: var(--text-sub);
 }
-.translation-phrase:hover {
+:where(html[data-hover-pointer]) .translation-phrase:hover {
+  background: var(--surface);
+}
+.translation-phrase:active {
   background: var(--surface);
 }
 .translation-phrase[aria-current='true'] {
@@ -222,9 +225,6 @@
 .translation-phrase:focus-visible {
   outline-offset: -4px;
 }
-.translation-phrase-key {
-  display: flex;
-  justify-content: space-between;
 /* Forced colours draw the transparent edge of every row like the selected
    one's, so there only the selected row has an edge. */
 @media (forced-colors: active) {
@@ -236,6 +236,9 @@
     border-inline-start-color: Highlight;
   }
 }
+.translation-phrase-key {
+  display: flex;
+  justify-content: space-between;
   align-items: baseline;
   gap: 12px;
   color: var(--text-muted);
@@ -349,7 +352,10 @@
   background: var(--surface);
   color: var(--text-main);
 }
-.translation-button:hover:not(:disabled) {
+:where(html[data-hover-pointer]) .translation-button:hover:not(:disabled) {
+  border-color: var(--text-sub);
+}
+.translation-button:active:not(:disabled) {
   border-color: var(--text-sub);
 }
 .translation-button--quiet {
@@ -363,7 +369,11 @@
   border-color: var(--accent);
   color: #121212;
 }
-.translation-button--primary:hover:not(:disabled) {
+:where(html[data-hover-pointer]) .translation-button--primary:hover:not(:disabled) {
+  background: #ffe14c;
+  border-color: #ffe14c;
+}
+.translation-button--primary:active:not(:disabled) {
   background: #ffe14c;
   border-color: #ffe14c;
 }

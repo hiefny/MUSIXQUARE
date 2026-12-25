@@ -27,7 +27,13 @@
   cursor: pointer;
 }
 
-.static-lang-trigger:hover,
+:where(html[data-hover-pointer]) .static-lang-trigger:hover {
+  border-color: rgba(59, 130, 246, 0.58);
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--text-main, #fff);
+}
+
+.static-lang-trigger:active,
 .static-lang-picker.is-open .static-lang-trigger {
   border-color: rgba(59, 130, 246, 0.58);
   background: rgba(59, 130, 246, 0.12);
@@ -134,7 +140,11 @@ html[dir='rtl'] .static-lang-menu {
   cursor: pointer;
 }
 
-.static-lang-option:hover,
+:where(html[data-hover-pointer]) .static-lang-option:hover {
+  background: rgba(59, 130, 246, 0.14);
+  outline: none;
+}
+
 .static-lang-option:focus-visible,
 .static-lang-option.is-active {
   background: rgba(59, 130, 246, 0.14);

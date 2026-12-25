@@ -11656,6 +11656,7 @@ function isServiceMaintenanceAdminBypass(request: Request, url: URL) {
       pathname === PUBLIC_FONT_SHEET_URLS.stacks ||
       pathname === PUBLIC_FONT_SHEET_URLS.rest ||
       pathname === PUBLIC_HAN_ORDER_SCRIPT_URL ||
+      pathname === '/hover-pointer.js' ||
       // The public status page shows maintenance itself, so the page and its
       // stable assets stay up (its hashed stylesheet never reaches the Worker).
       pathname === '/status' ||
@@ -12761,6 +12762,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.first}">
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.stacks}">
   <link rel="stylesheet" href="/admin.css?v=${ADMIN_ASSET_VERSION}">
+  <script defer src="/hover-pointer.js"></script>
   <script src="/clearable-editors.js?v=${ADMIN_ASSET_VERSION}" defer></script>
   <script src="/admin.js?v=${ADMIN_ASSET_VERSION}" defer></script>
 </head>
@@ -16191,6 +16193,7 @@ function renderSoroArticleHtml(
   <link rel="stylesheet" href="${PUBLIC_FONT_SHEET_URLS.stacks}">
   <link rel="stylesheet" href="/designsystem/colors_and_type.css">
   <link rel="stylesheet" href="/editorial-base.css">
+  <script defer src="/hover-pointer.js"></script>
   <style>
     .soro-article-page { max-width: 880px; padding-top: 168px; }
     .soro-article-back { display: inline-flex; gap: 8px; margin-bottom: 34px; color: #c6cbd6; font-size: 14px; font-weight: 700; text-decoration: none; }
@@ -16660,9 +16663,6 @@ function legacyAboutLanguageRedirect(url: URL): URL | null {
   return target;
 }
 
-function redirectTarget(pathname: string) {
-  const lower = pathname.toLowerCase();
-  const legacyLocaleRedirect = legacyLocalePathRedirect(pathname);
 /**
  * The public pages: the one address of each and the file it serves. Every
  * other spelling of an address (capitals, a trailing slash, the file name)
@@ -16691,6 +16691,9 @@ function publicPagePath(pathname: string): string | null {
   return PUBLIC_PAGE_ASSETS.has(path) ? path : null;
 }
 
+function redirectTarget(pathname: string) {
+  const lower = pathname.toLowerCase();
+  const legacyLocaleRedirect = legacyLocalePathRedirect(pathname);
   if (legacyLocaleRedirect) return legacyLocaleRedirect;
   const localizedRoute = localizedStaticRoute(pathname);
   if (localizedRoute && pathname !== localizedRoute.canonicalPathname) {

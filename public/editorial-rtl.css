@@ -31,6 +31,6 @@ html[dir='rtl'] .lp-btn__arrow--right {
   transform: scaleX(-1);
 }
 
-html[dir='rtl'] .lp-btn:hover .lp-btn__arrow--right {
+:where(html[data-hover-pointer])[dir='rtl'] .lp-btn:hover .lp-btn__arrow--right {
   transform: translateX(-2px) scaleX(-1);
 }

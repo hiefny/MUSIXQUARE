@@ -82,7 +82,7 @@ a {
   transform: rotate(-45deg);
 }
 
-.policy-home:hover {
+:where(html[data-hover-pointer]) .policy-home:hover {
   color: var(--text-main);
 }
 
@@ -185,7 +185,10 @@ a {
     transform 160ms ease;
 }
 
-.policy-accordion__summary:hover::after,
+:where(html[data-hover-pointer]) .policy-accordion__summary:hover::after {
+  border-color: var(--text-main);
+}
+
 .policy-accordion__summary:focus-visible::after {
   border-color: var(--text-main);
 }
@@ -364,7 +367,7 @@ a {
   text-decoration: none;
 }
 
-.policy-footer a:hover {
+:where(html[data-hover-pointer]) .policy-footer a:hover {
   color: var(--text-main);
 }
 

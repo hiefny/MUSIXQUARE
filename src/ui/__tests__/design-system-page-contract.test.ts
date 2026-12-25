@@ -669,7 +669,7 @@ describe('public design-system page contract', () => {
     // The device row kick icons turn the destructive label red on hover and,
     // like the app, for keyboard focus, which keeps its ring.
     expect(designStylesheet).toMatch(
-      /\.btn-kick-device:hover,\s*\.btn-kick-physical-device:hover\s*\{\s*color:\s*var\(--danger-foreground\);/u,
+      /:where\(html\[data-hover-pointer\]\) \.btn-kick-device:hover,\s*:where\(html\[data-hover-pointer\]\) \.btn-kick-physical-device:hover\s*\{\s*color:\s*var\(--danger-foreground\);/u,
     );
     expect(designStylesheet).toMatch(
       /\.btn-kick-device:focus-visible,\s*\.btn-kick-physical-device:focus-visible\s*\{\s*color:\s*var\(--danger-foreground\);/u,
@@ -923,16 +923,16 @@ describe('public design-system page contract', () => {
     }
     // As in the app, both playlist row icons turn blue for keyboard focus.
     expect(designStylesheet).toMatch(
-      /\.expand-toggle:hover,\s*\.expand-toggle:focus-visible\s*\{\s*color:\s*var\(--primary\);/u,
+      /:where\(html\[data-hover-pointer\]\) \.expand-toggle:hover\s*\{\s*color:\s*var\(--primary\);\s*\}\s*\.expand-toggle:focus-visible\s*\{\s*color:\s*var\(--primary\);/u,
     );
     expect(designStylesheet).toMatch(
-      /\.playlist-select:hover,\s*\.playlist-select:focus-visible\s*\{\s*color:\s*var\(--primary\);/u,
+      /:where\(html\[data-hover-pointer\]\) \.playlist-select:hover\s*\{\s*color:\s*var\(--primary\);\s*\}\s*\.playlist-select:focus-visible\s*\{\s*color:\s*var\(--primary\);/u,
     );
     expect(designStylesheet).toMatch(
-      /\.device-expand-toggle:hover,\s*\.device-expand-toggle:focus-visible\s*\{\s*background:\s*transparent;\s*color:\s*var\(--primary\);/u,
+      /:where\(html\[data-hover-pointer\]\) \.device-expand-toggle:hover\s*\{\s*background:\s*transparent;\s*color:\s*var\(--primary\);\s*\}\s*\.device-expand-toggle:focus-visible\s*\{\s*background:\s*transparent;\s*color:\s*var\(--primary\);/u,
     );
     expect(designStylesheet).toMatch(
-      /\.d-op-btn\.administrator-state-button:hover,\s*\.d-op-btn\.administrator-state-button:focus-visible\s*\{\s*background:\s*transparent;\s*color:\s*var\(--primary\);/u,
+      /:where\(html\[data-hover-pointer\]\) \.d-op-btn\.administrator-state-button:hover\s*\{\s*background:\s*transparent;\s*color:\s*var\(--primary\);\s*\}\s*\.d-op-btn\.administrator-state-button:focus-visible\s*\{\s*background:\s*transparent;\s*color:\s*var\(--primary\);/u,
     );
     expect(designStylesheet).toMatch(
       /\.d-op-btn\.administrator-state-button\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px;[^}]*background:\s*transparent;[^}]*color:\s*var\(--text-muted\);/su,

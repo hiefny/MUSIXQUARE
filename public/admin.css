@@ -246,7 +246,12 @@ p {
     background 0.2s;
 }
 
-.header-actions button:hover {
+:where(html[data-hover-pointer]) .header-actions button:hover {
+  background: var(--surface-2);
+  color: var(--text-main);
+}
+
+.header-actions button:active {
   background: var(--surface-2);
   color: var(--text-main);
 }
@@ -296,7 +301,11 @@ p {
     background 0.2s;
 }
 
-.admin-tabs button:hover,
+:where(html[data-hover-pointer]) .admin-tabs button:hover {
+  background: var(--surface-2);
+  color: var(--text-main);
+}
+
 .admin-tabs button.is-active {
   background: var(--surface-2);
   color: var(--text-main);
@@ -326,10 +335,13 @@ p {
   box-sizing: content-box;
 }
 
+:where(html[data-hover-pointer]) [data-admin-tab='announcements']:hover::after,
+:where(html[data-hover-pointer]) [data-service-status-trigger]:hover [data-service-status-dot] {
+  border-color: var(--surface-2);
+}
+
 [data-admin-tab='announcements'].is-active.has-active-announcement::after,
-[data-service-status-trigger].is-active [data-service-status-dot],
-[data-admin-tab='announcements']:hover::after,
-[data-service-status-trigger]:hover [data-service-status-dot] {
+[data-service-status-trigger].is-active [data-service-status-dot] {
   border-color: var(--surface-2);
 }
 
@@ -653,7 +665,7 @@ p {
   white-space: normal;
 }
 
-.pro-grant-campaign-item:hover {
+:where(html[data-hover-pointer]) .pro-grant-campaign-item:hover {
   background: rgba(var(--primary-rgb), 0.04);
 }
 
@@ -1153,11 +1165,9 @@ p {
     color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@media (hover: hover) {
-  .pro-room-summary:hover .pro-room-chevron {
-    background: var(--surface-3);
-    color: var(--text-main);
-  }
+:where(html[data-hover-pointer]) .pro-room-summary:hover .pro-room-chevron {
+  background: var(--surface-3);
+  color: var(--text-main);
 }
 
 .pro-room-chevron svg {
@@ -2133,10 +2143,17 @@ p {
   font-weight: 700;
 }
 
-.service-status-actions button:hover,
-[data-service-status-preview]:hover,
-[data-service-history-refresh]:hover,
-[data-app-build-floor-refresh]:hover {
+:where(html[data-hover-pointer]) .service-status-actions button:hover,
+:where(html[data-hover-pointer]) [data-service-status-preview]:hover,
+:where(html[data-hover-pointer]) [data-service-history-refresh]:hover,
+:where(html[data-hover-pointer]) [data-app-build-floor-refresh]:hover {
+  filter: brightness(1.1);
+}
+
+.service-status-actions button:active,
+[data-service-status-preview]:active,
+[data-service-history-refresh]:active,
+[data-app-build-floor-refresh]:active {
   filter: brightness(1.1);
 }
 
@@ -3272,9 +3289,15 @@ p {
   color: var(--fail);
 }
 
-.translation-review-filters > button:hover:not(:disabled),
-.translation-review-actions button:hover:not(:disabled),
-[data-translation-more]:hover:not(:disabled) {
+:where(html[data-hover-pointer]) .translation-review-filters > button:hover:not(:disabled),
+:where(html[data-hover-pointer]) .translation-review-actions button:hover:not(:disabled),
+:where(html[data-hover-pointer]) [data-translation-more]:hover:not(:disabled) {
+  filter: brightness(1.16);
+}
+
+.translation-review-filters > button:active:not(:disabled),
+.translation-review-actions button:active:not(:disabled),
+[data-translation-more]:active:not(:disabled) {
   filter: brightness(1.16);
 }
 
@@ -3586,11 +3609,9 @@ input.clearable-editor-active[type='search']::-webkit-search-cancel-button {
   transform: scale(0.98);
 }
 
-@media (hover: hover) {
-  .clearable-editor-button:hover {
-    color: #ff4d4f;
-    opacity: 1;
-  }
+:where(html[data-hover-pointer]) .clearable-editor-button:hover {
+  color: #ff4d4f;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

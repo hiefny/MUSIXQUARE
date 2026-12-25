@@ -523,6 +523,7 @@ const da: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Fejlfindingsoplysningerne er kopieret\nSend dem til udvikleren, hvis du har fundet en fejl',
   'chat.seek_to': 'Spol til {{time}}',
+  'chat.seek_past_end': 'Nummeret er kortere end {{time}}',
   'chat.copied': 'Chatbesked kopieret',
   'chat.copy_hint': 'Tryk på Enter for at kopiere denne chatbesked',
 
@@ -544,7 +545,6 @@ const da: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Indlæser videooplysninger…',
   'youtube.fetch_failed': 'Kunne ikke indlæse videooplysninger',
   'youtube.enter_link_toast': 'Indtast et YouTube-link',
-  'youtube.open_link': 'Åbn YouTube-linket',
   'youtube.tap_to_play': 'TRYK FOR AT AFSPILLE',
   'youtube.added_to_playlist': 'Føjet til afspilningslisten',
   'youtube.loading_large_playlist': 'Indlæser en stor afspilningsliste…',

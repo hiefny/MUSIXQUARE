@@ -532,6 +532,7 @@ const el: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Οι πληροφορίες αποσφαλμάτωσης αντιγράφηκαν\nΑν εντοπίσατε σφάλμα, στείλτε τις στον προγραμματιστή',
   'chat.seek_to': 'Μετάβαση στο {{time}}',
+  'chat.seek_past_end': 'Το κομμάτι διαρκεί λιγότερο από {{time}}',
   'chat.copied': 'Η συνομιλία αντιγράφηκε',
   'chat.copy_hint': 'Πατήστε Enter για να αντιγράψετε αυτό το μήνυμα',
 
@@ -554,7 +555,6 @@ const el: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Φόρτωση πληροφοριών βίντεο...',
   'youtube.fetch_failed': 'Δεν ήταν δυνατή η φόρτωση των πληροφοριών βίντεο',
   'youtube.enter_link_toast': 'Εισαγάγετε σύνδεσμο YouTube',
-  'youtube.open_link': 'Άνοιγμα συνδέσμου YouTube',
   'youtube.tap_to_play': 'ΠΑΤΗΣΤΕ ΓΙΑ ΑΝΑΠΑΡΑΓΩΓΗ',
   'youtube.added_to_playlist': 'Προστέθηκε στη λίστα αναπαραγωγής',
   'youtube.loading_large_playlist': 'Φόρτωση μεγάλης λίστας αναπαραγωγής...',

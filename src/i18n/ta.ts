@@ -513,6 +513,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'சிஸ்டம் பிழைத்திருத்தத் தகவல்',
   'chat.debug_copied': 'பிழைத்திருத்தத் தகவல் நகலெடுக்கப்பட்டது\nபிழையைக் கண்டால் உருவாக்குநருக்கு அனுப்பவும்',
   'chat.seek_to': '{{time}}-க்குச் செல்',
+  'chat.seek_past_end': 'இந்த டிராக் {{time}}-ஐ விடக் குறுகியது',
   'chat.copied': 'அரட்டை நகலெடுக்கப்பட்டது',
   'chat.copy_hint': 'இந்த அரட்டை செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
 
@@ -534,7 +535,6 @@ const ta: Record<I18nKey, string> = {
   'youtube.fetching_info': 'வீடியோ தகவல் ஏற்றப்படுகிறது...',
   'youtube.fetch_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
   'youtube.enter_link_toast': 'YouTube இணைப்பை உள்ளிடவும்',
-  'youtube.open_link': 'YouTube இணைப்பைத் திற',
   'youtube.tap_to_play': 'இயக்கத் தட்டவும்',
   'youtube.added_to_playlist': 'பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது',
   'youtube.loading_large_playlist': 'பெரிய பிளேலிஸ்ட் ஏற்றப்படுகிறது...',

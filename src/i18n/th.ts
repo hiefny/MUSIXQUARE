@@ -497,6 +497,7 @@ const th: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'ข้อมูลดีบักระบบ',
   'chat.debug_copied': 'คัดลอกข้อมูลดีบักแล้ว\nส่งให้ผู้พัฒนาหากพบข้อผิดพลาด',
   'chat.seek_to': 'ไปที่ {{time}}',
+  'chat.seek_past_end': 'รายการนี้สั้นกว่า {{time}}',
   'chat.copied': 'คัดลอกข้อความแชตแล้ว',
   'chat.copy_hint': 'กด Enter เพื่อคัดลอกข้อความแชตนี้',
 
@@ -518,7 +519,6 @@ const th: Record<I18nKey, string> = {
   'youtube.fetching_info': 'กำลังโหลดข้อมูลวิดีโอ...',
   'youtube.fetch_failed': 'โหลดข้อมูลวิดีโอไม่ได้',
   'youtube.enter_link_toast': 'ใส่ลิงก์ YouTube',
-  'youtube.open_link': 'เปิดลิงก์ YouTube',
   'youtube.tap_to_play': 'แตะเพื่อเล่น',
   'youtube.added_to_playlist': 'เพิ่มลงเพลย์ลิสต์แล้ว',
   'youtube.loading_large_playlist': 'กำลังโหลดเพลย์ลิสต์ขนาดใหญ่...',

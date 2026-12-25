@@ -536,6 +536,7 @@ const fil: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Nakopya ang impormasyon sa pag-debug\nIpadala ito sa developer kung may nakita kang bug',
   'chat.seek_to': 'Pumunta sa {{time}}',
+  'chat.seek_past_end': 'Mas maikli sa {{time}} ang track na ito',
   'chat.copied': 'Nakopya ang chat',
   'chat.copy_hint': 'Pindutin ang Enter para kopyahin ang mensaheng ito',
 
@@ -558,7 +559,6 @@ const fil: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Nilo-load ang impormasyon ng video...',
   'youtube.fetch_failed': 'Hindi ma-load ang impormasyon ng video',
   'youtube.enter_link_toast': 'Maglagay ng link sa YouTube',
-  'youtube.open_link': 'Buksan ang link sa YouTube',
   'youtube.tap_to_play': 'I-TAP PARA I-PLAY',
   'youtube.added_to_playlist': 'Idinagdag sa playlist',
   'youtube.loading_large_playlist': 'Nilo-load ang malaking playlist...',

@@ -524,6 +524,7 @@ const uk: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Діагностичні дані скопійовано\nЯкщо ви виявили помилку, надішліть їх розробнику',
   'chat.seek_to': 'Перейти до {{time}}',
+  'chat.seek_past_end': 'Цей трек коротший за {{time}}',
   'chat.copied': 'Повідомлення скопійовано',
   'chat.copy_hint': 'Натисніть Enter, щоб скопіювати це повідомлення',
 
@@ -545,7 +546,6 @@ const uk: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Завантаження інформації про відео...',
   'youtube.fetch_failed': 'Не вдалося завантажити інформацію про відео',
   'youtube.enter_link_toast': 'Введіть посилання YouTube',
-  'youtube.open_link': 'Відкрити посилання YouTube',
   'youtube.tap_to_play': 'ТОРКНІТЬСЯ, ЩОБ ВІДТВОРИТИ',
   'youtube.added_to_playlist': 'Додано до плейліста',
   'youtube.loading_large_playlist': 'Завантаження великого плейліста...',

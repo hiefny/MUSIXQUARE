@@ -504,6 +504,7 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'معلومات تصحيح أخطاء النظام',
   'chat.debug_copied': 'تم نسخ معلومات تصحيح الأخطاء\nأرسلها إلى المطوّر إذا وجدت خللًا',
   'chat.seek_to': 'الانتقال إلى {{time}}',
+  'chat.seek_past_end': 'هذا المقطع أقصر من {{time}}',
   'chat.copied': 'تم نسخ الرسالة',
   'chat.copy_hint': 'اضغط Enter لنسخ رسالة الدردشة هذه',
 
@@ -525,7 +526,6 @@ const ar: Record<I18nKey, string> = {
   'youtube.fetching_info': 'جارٍ تحميل معلومات الفيديو...',
   'youtube.fetch_failed': 'تعذّر تحميل معلومات الفيديو',
   'youtube.enter_link_toast': 'يرجى إدخال رابط YouTube',
-  'youtube.open_link': 'فتح رابط YouTube',
   'youtube.tap_to_play': 'اضغط للتشغيل',
   'youtube.added_to_playlist': 'تمت الإضافة إلى قائمة التشغيل',
   'youtube.loading_large_playlist': 'جارٍ تحميل قائمة تشغيل كبيرة...',

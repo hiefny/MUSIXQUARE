@@ -526,6 +526,7 @@ const ro: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informațiile de depanare au fost copiate\nTrimite-le dezvoltatorului dacă ai găsit o eroare',
   'chat.seek_to': 'Mergi la {{time}}',
+  'chat.seek_past_end': 'Pista durează mai puțin de {{time}}',
   'chat.copied': 'Mesaj copiat',
   'chat.copy_hint': 'Apasă Enter pentru a copia acest mesaj din chat',
 
@@ -548,7 +549,6 @@ const ro: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Se încarcă informațiile videoclipului...',
   'youtube.fetch_failed': 'Nu s-au putut încărca informațiile video',
   'youtube.enter_link_toast': 'Introdu un link YouTube',
-  'youtube.open_link': 'Deschide linkul YouTube',
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
   'youtube.added_to_playlist': 'Adăugat în lista de redare',
   'youtube.loading_large_playlist': 'Se încarcă lista de redare mare...',

@@ -527,6 +527,7 @@ const bg: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Диагностичната информация е копирана\nАко откриеш грешка, изпрати я на разработчика',
   'chat.seek_to': 'Превъртане до {{time}}',
+  'chat.seek_past_end': 'Песента е по-кратка от {{time}}',
   'chat.copied': 'Чатът е копиран',
   'chat.copy_hint': 'Натисни Enter, за да копираш това съобщение',
 
@@ -548,7 +549,6 @@ const bg: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Зареждане на информацията за видеоклипа...',
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
   'youtube.enter_link_toast': 'Въведи връзка към YouTube',
-  'youtube.open_link': 'Отваряне на връзката към YouTube',
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',
   'youtube.added_to_playlist': 'Добавено към плейлиста',
   'youtube.loading_large_playlist': 'Зареждане на голям плейлист...',

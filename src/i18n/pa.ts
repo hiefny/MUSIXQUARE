@@ -504,6 +504,7 @@ const pa: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'ਸਿਸਟਮ ਡੀਬੱਗ ਜਾਣਕਾਰੀ',
   'chat.debug_copied': 'ਡੀਬੱਗ ਜਾਣਕਾਰੀ ਕਾਪੀ ਹੋ ਗਈ\nਜੇ ਕੋਈ ਬੱਗ ਮਿਲਿਆ ਹੈ ਤਾਂ ਇਸ ਨੂੰ ਡਿਵੈਲਪਰ ਕੋਲ ਭੇਜੋ',
   'chat.seek_to': '{{time}} ਉੱਤੇ ਜਾਓ',
+  'chat.seek_past_end': 'ਇਹ ਟਰੈਕ {{time}} ਤੋਂ ਛੋਟਾ ਹੈ',
   'chat.copied': 'ਚੈਟ ਕਾਪੀ ਹੋ ਗਈ',
   'chat.copy_hint': 'ਇਹ ਚੈਟ ਸੁਨੇਹਾ ਕਾਪੀ ਕਰਨ ਲਈ Enter ਦਬਾਓ',
 
@@ -525,7 +526,6 @@ const pa: Record<I18nKey, string> = {
   'youtube.fetching_info': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.fetch_failed': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ',
   'youtube.enter_link_toast': 'ਕਿਰਪਾ ਕਰਕੇ YouTube ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
-  'youtube.open_link': 'YouTube ਲਿੰਕ ਖੋਲ੍ਹੋ',
   'youtube.tap_to_play': 'ਚਲਾਉਣ ਲਈ ਟੈਪ ਕਰੋ',
   'youtube.added_to_playlist': 'ਪਲੇਲਿਸਟ ਵਿੱਚ ਜੋੜ ਦਿੱਤਾ',
   'youtube.loading_large_playlist': 'ਵੱਡੀ ਪਲੇਲਿਸਟ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',

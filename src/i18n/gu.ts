@@ -504,6 +504,7 @@ const gu: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'સિસ્ટમ ડિબગ માહિતી',
   'chat.debug_copied': 'ડિબગ માહિતી કૉપિ થઈ\nકોઈ ખામી મળી હોય તો વિકાસકર્તાને મોકલો',
   'chat.seek_to': '{{time}} પર જાઓ',
+  'chat.seek_past_end': 'આ ટ્રૅક {{time}} કરતાં ટૂંકો છે',
   'chat.copied': 'ચૅટ કૉપિ થઈ',
   'chat.copy_hint': 'આ ચૅટ સંદેશ કૉપિ કરવા Enter દબાવો',
 
@@ -525,7 +526,6 @@ const gu: Record<I18nKey, string> = {
   'youtube.fetching_info': 'વિડિયોની માહિતી લોડ થઈ રહી છે...',
   'youtube.fetch_failed': 'વિડિયોની માહિતી લોડ થઈ શકી નથી',
   'youtube.enter_link_toast': 'કૃપા કરીને YouTube લિંક દાખલ કરો',
-  'youtube.open_link': 'YouTube લિંક ખોલો',
   'youtube.tap_to_play': 'ચલાવવા ટૅપ કરો',
   'youtube.added_to_playlist': 'પ્લેલિસ્ટમાં ઉમેર્યું',
   'youtube.loading_large_playlist': 'મોટી પ્લેલિસ્ટ લોડ થઈ રહી છે...',

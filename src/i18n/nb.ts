@@ -522,6 +522,7 @@ const nb: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Feilsøkingsinformasjonen er kopiert\nSend den til utvikleren hvis du har funnet en feil',
   'chat.seek_to': 'Spol til {{time}}',
+  'chat.seek_past_end': 'Sporet er kortere enn {{time}}',
   'chat.copied': 'Chatmelding kopiert',
   'chat.copy_hint': 'Trykk på Enter for å kopiere denne chatmeldingen',
 
@@ -543,7 +544,6 @@ const nb: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Laster inn videoinformasjon…',
   'youtube.fetch_failed': 'Kunne ikke laste inn videoinformasjon',
   'youtube.enter_link_toast': 'Skriv inn en YouTube-lenke',
-  'youtube.open_link': 'Åpne YouTube-lenken',
   'youtube.tap_to_play': 'TRYKK FOR Å SPILLE AV',
   'youtube.added_to_playlist': 'Lagt til i spillelisten',
   'youtube.loading_large_playlist': 'Laster inn en stor spilleliste…',

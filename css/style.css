@@ -10050,6 +10050,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: url('/icons/youtube/white-14.svg') center / auto 100% no-repeat;
   }
 
+  /* A press adds the link to the playlist. The app's plus, cropped to its arms. */
+  .chat-yt-play-row::after {
+    content: '';
+    flex: 0 0 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background: currentColor;
+    -webkit-mask: var(--chat-yt-plus) center / 100% no-repeat;
+    mask: var(--chat-yt-plus) center / 100% no-repeat;
+    --chat-yt-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 5 14 14'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E");
+  }
+
   /* Whisper cards use the same Grey and White variants as the playlist. */
   html[data-theme='light'] .chat-bubble.whisper .chat-yt-play-row::before {
     background-image: url('/icons/youtube/grey-14.svg');
@@ -10058,6 +10070,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   @media (forced-colors: active) {
     .chat-yt-play-row::before {
       background-image: url('/icons/youtube/red-14.svg') !important;
+    }
+
+    .chat-yt-play-row::after {
+      background: ButtonText;
     }
   }
 

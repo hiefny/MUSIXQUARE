@@ -87,13 +87,21 @@ function isValidTimestamp(ts: string): boolean {
   return parts[minuteIndex] <= 59 && parts[minuteIndex + 1] <= 59;
 }
 
-// Non-global for .test() — avoids fragile lastIndex resets
-const _ytTestRegex =
-  /(https?:\/\/)?(www\.)?(youtube\.com\/playlist\?list=|youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)[a-zA-Z0-9_-]+(?:[?&#][a-zA-Z0-9_~%+&=.#?:/@!$*,;-]*)?/i;
-const _ytSource = _ytTestRegex.source;
+// Every address the link box adds (youtube/search.ts) becomes a card here.
+const _ytSource =
+  /(?:https?:\/\/)?(?:(?:(?:www|m|music)\.)?youtube\.com\/(?:(?:watch|playlist)\?(?:[\w~%+&=.:/@!$*,;-]*&)?(?:v|list)=|(?:shorts|live|embed)\/)|youtu\.be\/)[\w-]+(?:[?&#][\w~%+&=.#?:/@!$*,;-]*)?/
+    .source;
 const _tsSource = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/.source;
 // Global combined regex for exec() loop
 const _combinedRegex = new RegExp(`(${_ytSource})|(${_tsSource})`, 'gi');
+
+/**
+ * Without a scheme the host may not continue another word or address, so
+ * notyoutube.com stays text. Safari 15 cannot read this check as a lookbehind.
+ */
+function isWholeYouTubeAddress(text: string, index: number, address: string): boolean {
+  return /^https?:/i.test(address) || index === 0 || !/[\w.@/-]/.test(text[index - 1]);
+}
 
 function splitUserChatMessage(text: string): string[] {
   const parts: string[] = [];
@@ -102,6 +110,7 @@ function splitUserChatMessage(text: string): string[] {
   // text, while a video's query/hash belongs to its card. Each render owns its
   // regex cursor; title updates and other messages cannot disturb this scan.
   for (const match of text.matchAll(new RegExp(_ytSource, 'gi'))) {
+    if (!isWholeYouTubeAddress(text, match.index, match[0])) continue;
     const before = text.slice(lastIndex, match.index).trim();
     if (before) parts.push(before);
     parts.push(match[0]);
@@ -127,12 +136,12 @@ export function parseMessageContent(text: string): string {
 
     const matchedText = match[0];
 
-    if (_ytTestRegex.test(matchedText)) {
+    if (match[1] && isWholeYouTubeAddress(text, match.index, matchedText)) {
       const cleanUrl = /^https?:\/\//i.test(matchedText) ? matchedText : 'https://' + matchedText;
       const uniqueId = 'yt-' + Math.random().toString(36).substring(2, 11);
 
       result += `
-        <button type="button" class="chat-youtube-btn" data-youtube-url="${escapeAttr(cleanUrl)}" aria-label="${escapeAttr(t('youtube.open_link'))}" aria-describedby="${uniqueId}">
+        <button type="button" class="chat-youtube-btn" data-youtube-url="${escapeAttr(cleanUrl)}" aria-label="${escapeAttr(t('player.play_start'))}" aria-describedby="${uniqueId}">
           <div class="chat-yt-play-row">
             <span class="chat-yt-label">YouTube</span>
           </div>
@@ -145,7 +154,7 @@ export function parseMessageContent(text: string): string {
         () => updateYouTubeChatTitle(uniqueId, cleanUrl),
         100,
       );
-    } else if (isValidTimestamp(matchedText)) {
+    } else if (!match[1] && isValidTimestamp(matchedText)) {
       const seconds = parseTimestamp(matchedText);
       result += `<span class="chat-timestamp" role="button" tabindex="0" aria-label="${escapeAttr(t('chat.seek_to', { time: matchedText }))}" data-seek="${seconds}">${escapeHtml(matchedText)}</span>`;
     } else {
@@ -192,6 +201,8 @@ async function updateYouTubeChatTitle(elementId: string, url: string): Promise<v
         const messages = el.closest<HTMLElement>('#chat-messages');
         const isAtBottom = messages !== null && isContainerAtBottom(messages);
         el.textContent = title;
+        const card = el.closest<HTMLElement>('.chat-youtube-btn');
+        if (card) card.dataset.youtubeTitle = title;
         applyUserTextFontFallback(el, title);
         // The title can take a line more than the link it replaces.
         if (isAtBottom) messages.scrollTop = messages.scrollHeight;

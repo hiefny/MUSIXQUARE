@@ -526,6 +526,7 @@ const ru: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Отладочная информация скопирована\nЕсли нашли ошибку, отправьте её разработчику',
   'chat.seek_to': 'Перейти к {{time}}',
+  'chat.seek_past_end': 'Этот материал короче {{time}}',
   'chat.copied': 'Сообщение скопировано',
   'chat.copy_hint': 'Нажмите Enter, чтобы скопировать это сообщение',
 
@@ -548,7 +549,6 @@ const ru: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Получение информации о видео...',
   'youtube.fetch_failed': 'Не удалось загрузить информацию о видео',
   'youtube.enter_link_toast': 'Вставьте ссылку на YouTube',
-  'youtube.open_link': 'Открыть ссылку на YouTube',
   'youtube.tap_to_play': 'НАЖМИТЕ, ЧТОБЫ ВОСПРОИЗВЕСТИ',
   'youtube.added_to_playlist': 'Добавлено в плейлист',
   'youtube.loading_large_playlist': 'Загрузка большого плейлиста...',

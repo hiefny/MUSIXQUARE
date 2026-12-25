@@ -509,6 +509,7 @@ const ko = {
   'chat.cmd_d_debug': '시스템 디버그 정보',
   'chat.debug_copied': '환경 정보가 복사됐어요\n버그가 있다면 개발자에게 보내주세요',
   'chat.seek_to': '{{time}} 위치로 이동',
+  'chat.seek_past_end': '트랙이 {{time}}보다 짧아요',
   'chat.copied': '채팅을 복사했어요',
   'chat.copy_hint': 'Enter 키를 눌러 이 채팅을 복사',
 
@@ -530,7 +531,6 @@ const ko = {
   'youtube.fetching_info': '영상 정보 불러오는 중...',
   'youtube.fetch_failed': '영상 정보를 불러올 수 없어요',
   'youtube.enter_link_toast': 'YouTube 링크를 입력하세요',
-  'youtube.open_link': 'YouTube 링크 열기',
   'youtube.tap_to_play': '탭하여 재생',
   'youtube.added_to_playlist': '재생목록에 추가됐어요',
   'youtube.loading_large_playlist': '대형 플레이리스트를 불러오고 있어요',

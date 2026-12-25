@@ -441,7 +441,6 @@ const es: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Cargando información del video...',
   'youtube.fetch_failed': 'No se pudo cargar la información del video',
   'youtube.enter_link_toast': 'Ingresa un enlace de YouTube',
-  'youtube.open_link': 'Abrir enlace de YouTube',
   'youtube.tap_to_play': 'TOCA PARA REPRODUCIR',
   'youtube.added_to_playlist': 'Añadido a la lista de reproducción',
   'youtube.loading_large_playlist': 'Cargando una lista de reproducción grande...',
@@ -943,6 +942,7 @@ const es: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Información de depuración copiada\nEnvíala al desarrollador si has encontrado un error',
   'chat.seek_to': 'Ir a {{time}}',
+  'chat.seek_past_end': 'Esta pista dura menos de {{time}}',
   'chat.copied': 'Mensaje de chat copiado',
   'chat.copy_hint': 'Presiona Enter para copiar este mensaje de chat',
   'chat.peer_connected': '{{name}} se unió',

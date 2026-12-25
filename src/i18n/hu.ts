@@ -525,6 +525,7 @@ const hu: Record<I18nKey, string> = {
   'chat.debug_copied':
     'A hibakeresési adatok kimásolva\nHa hibát találtál, küldd el őket a fejlesztőnek',
   'chat.seek_to': 'Ugrás ide: {{time}}',
+  'chat.seek_past_end': 'Ez a szám rövidebb, mint {{time}}',
   'chat.copied': 'Üzenet kimásolva',
   'chat.copy_hint': 'Az üzenet másolásához nyomd meg az Entert',
 
@@ -546,7 +547,6 @@ const hu: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Videóadatok betöltése...',
   'youtube.fetch_failed': 'Nem sikerült betölteni a videó adatait',
   'youtube.enter_link_toast': 'Adj meg egy YouTube-hivatkozást',
-  'youtube.open_link': 'YouTube-hivatkozás megnyitása',
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
   'youtube.added_to_playlist': 'Hozzáadva a lejátszási listához',
   'youtube.loading_large_playlist': 'Nagy lejátszási lista betöltése...',

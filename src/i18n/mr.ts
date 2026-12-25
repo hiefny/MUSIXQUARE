@@ -505,6 +505,7 @@ const mr: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'सिस्टम डीबग माहिती',
   'chat.debug_copied': 'डीबग माहिती कॉपी केली\nबग आढळल्यास ती विकसकाला पाठवा',
   'chat.seek_to': '{{time}} वर जा',
+  'chat.seek_past_end': 'हा ट्रॅक {{time}} पेक्षा लहान आहे',
   'chat.copied': 'चॅट कॉपी केले',
   'chat.copy_hint': 'हा चॅट संदेश कॉपी करण्यासाठी Enter दाबा',
 
@@ -526,7 +527,6 @@ const mr: Record<I18nKey, string> = {
   'youtube.fetching_info': 'व्हिडिओची माहिती लोड होत आहे...',
   'youtube.fetch_failed': 'व्हिडिओची माहिती लोड करता आली नाही',
   'youtube.enter_link_toast': 'कृपया YouTube लिंक प्रविष्ट करा',
-  'youtube.open_link': 'YouTube लिंक उघडा',
   'youtube.tap_to_play': 'प्ले करण्यासाठी टॅप करा',
   'youtube.added_to_playlist': 'प्लेलिस्टमध्ये जोडले',
   'youtube.loading_large_playlist': 'मोठी प्लेलिस्ट लोड होत आहे...',

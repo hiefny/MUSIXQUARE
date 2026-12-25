@@ -48,7 +48,7 @@ import {
   isContainerAtBottom,
   keepFocusInChatDrawer,
 } from './chat-render.ts';
-import { seekTo } from '../player/transport.ts';
+import { seekFromTimeLink } from './seekbar.ts';
 import { showToast } from './toast.ts';
 import { beginScreensaverEntry } from './screensaver-entry.ts';
 import {
@@ -1481,6 +1481,22 @@ function isConversionEnter(event: KeyboardEvent, committed: string): boolean {
 let _chatDelegationAC: AbortController | null = null;
 let _langObserver: MutationObserver | null = null;
 
+// The card stays where it is after a press on the desktop layout, so a double
+// click or a held Enter would add the same link again.
+const YOUTUBE_CARD_REPEAT_MS = 500;
+let _lastYouTubeCardPress = { url: '', at: 0 };
+
+function isRepeatedYouTubeCardPress(url: string): boolean {
+  const previous = _lastYouTubeCardPress;
+  _lastYouTubeCardPress = { url, at: performance.now() };
+  return previous.url === url && _lastYouTubeCardPress.at - previous.at < YOUTUBE_CARD_REPEAT_MS;
+}
+
+function followTimeLink(link: Element): void {
+  const seconds = Number(link.getAttribute('data-seek'));
+  if (Number.isFinite(seconds)) seekFromTimeLink(seconds, link.textContent);
+}
+
 function initChatEventDelegation(): void {
   // Tear down previous listeners on re-init
   _chatDelegationAC?.abort();
@@ -1492,9 +1508,7 @@ function initChatEventDelegation(): void {
     'click',
     (e) => {
       const target = (e.target as HTMLElement)?.closest?.('.chat-timestamp[data-seek]');
-      if (!target) return;
-      const sec = Number(target.getAttribute('data-seek'));
-      if (Number.isFinite(sec)) seekTo(sec);
+      if (target) followTimeLink(target);
     },
     { signal },
   );
@@ -1507,8 +1521,7 @@ function initChatEventDelegation(): void {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       e.stopPropagation();
-      const sec = Number(target.getAttribute('data-seek'));
-      if (Number.isFinite(sec)) seekTo(sec);
+      followTimeLink(target);
     },
     { signal },
   );
@@ -1517,10 +1530,12 @@ function initChatEventDelegation(): void {
   document.addEventListener(
     'click',
     (e) => {
-      const btn = (e.target as HTMLElement)?.closest?.('.chat-youtube-btn[data-youtube-url]');
-      if (!btn) return;
-      const url = btn.getAttribute('data-youtube-url');
-      if (url) bus.emit('youtube:load-from-chat', url);
+      const btn = (e.target as HTMLElement)?.closest?.<HTMLElement>(
+        '.chat-youtube-btn[data-youtube-url]',
+      );
+      const url = btn?.dataset.youtubeUrl;
+      if (!url || isRepeatedYouTubeCardPress(url)) return;
+      bus.emit('youtube:load-from-chat', url, btn.dataset.youtubeTitle);
     },
     { signal },
   );

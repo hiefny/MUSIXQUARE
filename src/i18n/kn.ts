@@ -507,6 +507,7 @@ const kn: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'ಸಿಸ್ಟಮ್ ಡೀಬಗ್ ಮಾಹಿತಿ',
   'chat.debug_copied': 'ಡೀಬಗ್ ಮಾಹಿತಿ ನಕಲಿಸಲಾಗಿದೆ\nದೋಷ ಕಂಡುಬಂದರೆ ಅದನ್ನು ಡೆವಲಪರ್‌ಗೆ ಕಳುಹಿಸಿ',
   'chat.seek_to': '{{time}} ಗೆ ಹೋಗಿ',
+  'chat.seek_past_end': 'ಈ ಟ್ರ್ಯಾಕ್ {{time}} ಗಿಂತ ಚಿಕ್ಕದಾಗಿದೆ',
   'chat.copied': 'ಚಾಟ್ ನಕಲಿಸಲಾಗಿದೆ',
   'chat.copy_hint': 'ಈ ಚಾಟ್ ಸಂದೇಶವನ್ನು ನಕಲಿಸಲು Enter ಒತ್ತಿರಿ',
 
@@ -528,7 +529,6 @@ const kn: Record<I18nKey, string> = {
   'youtube.fetching_info': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'youtube.fetch_failed': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
   'youtube.enter_link_toast': 'ದಯವಿಟ್ಟು YouTube ಲಿಂಕ್ ನಮೂದಿಸಿ',
-  'youtube.open_link': 'YouTube ಲಿಂಕ್ ತೆರೆಯಿರಿ',
   'youtube.tap_to_play': 'ಪ್ಲೇ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'youtube.added_to_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ',
   'youtube.loading_large_playlist': 'ದೊಡ್ಡ ಪ್ಲೇಲಿಸ್ಟ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',

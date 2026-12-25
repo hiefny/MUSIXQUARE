@@ -525,6 +525,7 @@ const cs: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Ladicí informace byly zkopírovány\nPokud jste našli chybu, pošlete je vývojáři',
   'chat.seek_to': 'Přejít na {{time}}',
+  'chat.seek_past_end': 'Skladba je kratší než {{time}}',
   'chat.copied': 'Chat byl zkopírován',
   'chat.copy_hint': 'Stisknutím klávesy Enter zkopírujete tuto zprávu',
 
@@ -546,7 +547,6 @@ const cs: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Načítají se informace o videu...',
   'youtube.fetch_failed': 'Informace o videu se nepodařilo načíst',
   'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
-  'youtube.open_link': 'Otevřít odkaz YouTube',
   'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRÁT',
   'youtube.added_to_playlist': 'Přidáno do seznamu skladeb',
   'youtube.loading_large_playlist': 'Načítá se rozsáhlý seznam videí...',

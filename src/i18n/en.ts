@@ -516,6 +516,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'System debug info',
   'chat.debug_copied': 'Debug info copied\nSend it to the developer if you found a bug',
   'chat.seek_to': 'Seek to {{time}}',
+  'chat.seek_past_end': 'This track is shorter than {{time}}',
   'chat.copied': 'Chat copied',
   'chat.copy_hint': 'Press Enter to copy this chat message',
 
@@ -537,7 +538,6 @@ const en: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Loading video info...',
   'youtube.fetch_failed': 'Could not load video info',
   'youtube.enter_link_toast': 'Please enter a YouTube link',
-  'youtube.open_link': 'Open YouTube link',
   'youtube.tap_to_play': 'TAP TO PLAY',
   'youtube.added_to_playlist': 'Added to playlist',
   'youtube.loading_large_playlist': 'Loading large playlist...',

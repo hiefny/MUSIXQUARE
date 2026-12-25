@@ -431,7 +431,6 @@ const vi: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Đang tải thông tin video...',
   'youtube.fetch_failed': 'Không thể tải thông tin video',
   'youtube.enter_link_toast': 'Vui lòng nhập liên kết YouTube',
-  'youtube.open_link': 'Mở liên kết YouTube',
   'youtube.tap_to_play': 'CHẠM ĐỂ PHÁT',
   'youtube.added_to_playlist': 'Đã thêm vào danh sách phát',
   'youtube.loading_large_playlist': 'Đang tải danh sách phát lớn...',
@@ -907,6 +906,7 @@ const vi: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Thông tin gỡ lỗi đã được sao chép\nHãy gửi cho nhà phát triển nếu bạn tìm thấy lỗi',
   'chat.seek_to': 'Chuyển đến {{time}}',
+  'chat.seek_past_end': 'Mục này ngắn hơn {{time}}',
   'chat.copied': 'Đã sao chép tin nhắn',
   'chat.copy_hint': 'Nhấn Enter để sao chép tin nhắn này',
   'chat.peer_connected': '{{name}} đã tham gia',

@@ -13,6 +13,7 @@ import { getState, setState } from '../core/state.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import {
   fmtTime,
+  getCurrentTrackLength,
   getTrackPosition,
   isFilePipelineBusyForPlay,
   seekTo,
@@ -58,6 +59,39 @@ function getSeekUnavailableMessage(reason: SeekUnavailableReason): string {
   if (reason === 'system-audio') return t('player.seek_unavailable_system_audio');
   if (reason === 'not-ready') return t('toast.sync_not_ready');
   return t('player.no_media');
+}
+
+/**
+ * The bar is stricter than seekTo in two states, and a time link keeps working
+ * there. While a start is being prepared, seekTo moves a YouTube start and a
+ * PRO room replaces its own. An administrator's or a PRO member's request goes
+ * to the room, which can be playing before this device has its media.
+ */
+function getTimeLinkUnavailableReason(): SeekUnavailableReason | null {
+  const reason = getSeekUnavailableReason();
+  const roomDecides = getRoomContext().kind === 'pro' || getState('network.hostConn') !== null;
+  if (reason === 'no-media') return roomDecides && getCurrentQueueItemId() ? null : reason;
+  if (reason === 'not-ready') return !roomDecides && isFilePipelineBusyForPlay() ? reason : null;
+  // seekTo explains a missing permission itself.
+  return reason === 'permission' ? null : reason;
+}
+
+/**
+ * Follow a time written in chat. The link always looks the same, and a time
+ * people agreed to meet at looks like one too, so say why nothing moved.
+ */
+export function seekFromTimeLink(seconds: number, label: string): void {
+  const reason = getTimeLinkUnavailableReason();
+  if (reason) {
+    showToast(getSeekUnavailableMessage(reason));
+    return;
+  }
+  const length = getCurrentTrackLength();
+  if (length > 0 && seconds > length && getSeekUnavailableReason() !== 'permission') {
+    showToast(t('chat.seek_past_end', { time: label }));
+    return;
+  }
+  seekTo(seconds);
 }
 
 /**

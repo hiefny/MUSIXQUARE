@@ -32,6 +32,7 @@ const botProtocolMocks = vi.hoisted(() => ({
 }));
 const playerTransportMocks = vi.hoisted(() => ({
   seekTo: vi.fn(),
+  getCurrentTrackLength: vi.fn(() => 0),
 }));
 const screensaverMocks = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock('../screensaver.ts', () => ({ openScreensaver: screensaverMocks.open }));
@@ -88,6 +89,7 @@ vi.mock('../player-controls.ts', () => ({
 
 vi.mock('../../player/transport.ts', () => ({
   seekTo: playerTransportMocks.seekTo,
+  getCurrentTrackLength: playerTransportMocks.getCurrentTrackLength,
 }));
 
 // Chat title timers call the oEmbed leaf directly; isolate them from network
@@ -4395,6 +4397,8 @@ describe('Chat Module', () => {
     );
 
     it('seeks a valid timestamp by click, Enter, and Space while invalid times stay inert', async () => {
+      setState('playback.mode', 'youtube');
+      setState('playback.activity', 'playing');
       document.body.innerHTML = `
         <div id="chat-drawer">
           <div id="chat-messages"><div class="chat-empty"></div></div>
@@ -4434,20 +4438,100 @@ describe('Chat Module', () => {
       expect(playerTransportMocks.seekTo).toHaveBeenCalledTimes(3);
     });
 
+    it('answers a time past the end of the track instead of ending it', async () => {
+      setState('playback.mode', 'youtube');
+      setState('playback.activity', 'playing');
+      playerTransportMocks.getCurrentTrackLength.mockReturnValueOnce(180);
+      document.body.innerHTML = '<div id="chat-messages"></div>';
+      const [{ initChat }, { addChatMessage }, { showToast }] = await Promise.all([
+        import('../chat.ts'),
+        import('../chat-render.ts'),
+        import('../toast.ts'),
+      ]);
+      initChat();
+      vi.mocked(showToast).mockClear();
+      playerTransportMocks.seekTo.mockClear();
+      addChatMessage('Peer', 'See you at 19:30', false);
+
+      document.querySelector<HTMLElement>('.chat-timestamp')?.click();
+
+      expect(playerTransportMocks.seekTo).not.toHaveBeenCalled();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.seek_past_end');
+    });
+
     it.each([
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       'https://youtu.be/dQw4w9WgXcQ',
       'https://youtube.com/shorts/dQw4w9WgXcQ',
       'HTTPS://youtu.be/dQw4w9WgXcQ',
       'HtTpS://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://m.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=share',
+      'https://music.youtube.com/playlist?list=PL_example',
+      'https://www.youtube.com/live/dQw4w9WgXcQ?si=share',
+      'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      'https://www.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ&t=30s',
+      'https://www.youtube.com/watch?list=PL_example',
+      'https://www.youtube.com/playlist?app=desktop&list=PL_example',
     ])('renders a production YouTube action for %s', async (url) => {
+      const { parseMessageContent } = await import('../chat-render.ts');
+      const { getYouTubeInputIntent } = await import('../../youtube/search.ts');
+      const root = document.createElement('div');
+      root.innerHTML = parseMessageContent(`Check ${url} now`);
+
+      const card = root.querySelector<HTMLButtonElement>('.chat-youtube-btn');
+      expect(card?.dataset.youtubeUrl).toBe(url);
+      expect(card?.getAttribute('aria-label')).toBe('player.play_start');
+      card?.remove();
+      expect(root.textContent?.trim().split(/\s+/)).toEqual(['Check', 'now']);
+      // The link box adds the same address.
+      expect(getYouTubeInputIntent(url).kind).toMatch(/^(?:video|playlist)-url$/);
+    });
+
+    it.each([
+      'https://notyoutube.com/watch?v=dQw4w9WgXcQ',
+      'notyoutube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtube.com.example.com/watch?v=dQw4w9WgXcQ',
+      'https://example.com/youtu.be/dQw4w9WgXcQ',
+    ])('keeps the lookalike address %s as text', async (url) => {
       const { parseMessageContent } = await import('../chat-render.ts');
       const root = document.createElement('div');
       root.innerHTML = parseMessageContent(`Check ${url}`);
 
-      expect(root.querySelector<HTMLButtonElement>('.chat-youtube-btn')?.dataset.youtubeUrl).toBe(
-        url,
-      );
+      expect(root.querySelector('.chat-youtube-btn')).toBeNull();
+      expect(root.textContent).toBe(`Check ${url}`);
+    });
+
+    it('adds a card once for a double click and again for a later press', async () => {
+      vi.useFakeTimers();
+      try {
+        document.body.innerHTML = '<div id="chat-messages"></div>';
+        const [{ initChat }, { addChatMessage }] = await Promise.all([
+          import('../chat.ts'),
+          import('../chat-render.ts'),
+        ]);
+        initChat();
+        const added: Array<[string, string | undefined]> = [];
+        bus.on('youtube:load-from-chat', (url, title) => added.push([url, title]));
+        const url = 'https://youtu.be/doublePress';
+        addChatMessage('Peer', url, false);
+        const card = document.querySelector<HTMLButtonElement>('.chat-youtube-btn')!;
+
+        card.click();
+        await vi.advanceTimersByTimeAsync(200);
+        card.click();
+        expect(added).toEqual([[url, undefined]]);
+
+        // The first press came before the title; a later one names the track.
+        await vi.advanceTimersByTimeAsync(600);
+        card.click();
+        expect(added).toEqual([
+          [url, undefined],
+          [url, 'Mock Title'],
+        ]);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it.each([

@@ -515,6 +515,7 @@ const tr: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Tanılama bilgileri panoya kopyalandı\nBir hatayla karşılaştıysan geliştiriciye ilet',
   'chat.seek_to': '{{time}} konumuna git',
+  'chat.seek_past_end': 'Bu medya öğesi {{time}} süresinden kısa',
   'chat.copied': 'Sohbet mesajı kopyalandı',
   'chat.copy_hint': 'Bu sohbet mesajını kopyalamak için Enter tuşuna bas',
 
@@ -536,7 +537,6 @@ const tr: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Video bilgileri alınıyor...',
   'youtube.fetch_failed': 'Video bilgisi alınamadı',
   'youtube.enter_link_toast': 'YouTube bağlantısı gir',
-  'youtube.open_link': 'YouTube bağlantısını aç',
   'youtube.tap_to_play': 'OYNATMAK İÇİN DOKUN',
   'youtube.added_to_playlist': 'Çalma listesine eklendi',
   'youtube.loading_large_playlist': 'Büyük çalma listesi yükleniyor...',

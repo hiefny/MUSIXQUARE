@@ -440,7 +440,6 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Carregando informações do vídeo...',
   'youtube.fetch_failed': 'Não foi possível carregar as informações do vídeo',
   'youtube.enter_link_toast': 'Digite um link do YouTube',
-  'youtube.open_link': 'Abrir link do YouTube',
   'youtube.tap_to_play': 'TOQUE PARA REPRODUZIR',
   'youtube.added_to_playlist': 'Adicionado à playlist',
   'youtube.loading_large_playlist': 'Carregando playlist grande...',
@@ -939,6 +938,7 @@ const ptBr: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informações de diagnóstico copiadas\nEnvie ao desenvolvedor se você encontrou um erro',
   'chat.seek_to': 'Ir para {{time}}',
+  'chat.seek_past_end': 'Esta faixa dura menos de {{time}}',
   'chat.copied': 'Mensagem copiada',
   'chat.copy_hint': 'Pressione Enter para copiar esta mensagem',
   'chat.peer_connected': '{{name}} entrou',

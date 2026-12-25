@@ -531,6 +531,7 @@ const it: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informazioni di diagnostica copiate negli appunti\nSe riscontri un errore, inviale allo sviluppatore',
   'chat.seek_to': 'Passa a {{time}}',
+  'chat.seek_past_end': 'Questa traccia dura meno di {{time}}',
   'chat.copied': 'Messaggio copiato',
   'chat.copy_hint': 'Premi Invio per copiare questo messaggio',
 
@@ -553,7 +554,6 @@ const it: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Recupero informazioni video...',
   'youtube.fetch_failed': 'Impossibile recuperare le informazioni del video',
   'youtube.enter_link_toast': 'Inserisci un link di YouTube',
-  'youtube.open_link': 'Apri link di YouTube',
   'youtube.tap_to_play': 'TOCCA PER RIPRODURRE',
   'youtube.added_to_playlist': 'Aggiunto alla playlist',
   'youtube.loading_large_playlist': 'Caricamento di una playlist lunga...',

@@ -528,6 +528,7 @@ const pl: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Skopiowano informacje diagnostyczne\nJeśli wystąpił błąd, wyślij je deweloperowi',
   'chat.seek_to': 'Przejdź do {{time}}',
+  'chat.seek_past_end': 'Ten materiał jest krótszy niż {{time}}',
   'chat.copied': 'Wiadomość skopiowana',
   'chat.copy_hint': 'Naciśnij Enter, aby skopiować tę wiadomość',
 
@@ -550,7 +551,6 @@ const pl: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Pobieranie informacji o wideo…',
   'youtube.fetch_failed': 'Nie udało się pobrać informacji o wideo',
   'youtube.enter_link_toast': 'Wklej link z YouTube',
-  'youtube.open_link': 'Otwórz link z YouTube',
   'youtube.tap_to_play': 'DOTKNIJ, ABY ODTWORZYĆ',
   'youtube.added_to_playlist': 'Dodano do playlisty',
   'youtube.loading_large_playlist': 'Wczytywanie dużej playlisty…',

@@ -510,6 +510,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'সিস্টেম ডিবাগ তথ্য',
   'chat.debug_copied': 'ডিবাগ তথ্য কপি হয়েছে\nকোনো বাগ পেলে ডেভেলপারকে এটি পাঠান',
   'chat.seek_to': '{{time}}-এ যান',
+  'chat.seek_past_end': 'এই ট্র্যাকটি {{time}}-এর চেয়ে ছোট',
   'chat.copied': 'চ্যাট কপি হয়েছে',
   'chat.copy_hint': 'এই চ্যাট বার্তা কপি করতে Enter চাপুন',
 
@@ -531,7 +532,6 @@ const bn: Record<I18nKey, string> = {
   'youtube.fetching_info': 'ভিডিওর তথ্য লোড হচ্ছে...',
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
   'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
-  'youtube.open_link': 'YouTube লিংক খুলুন',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',
   'youtube.added_to_playlist': 'প্লেলিস্টে যোগ করা হয়েছে',
   'youtube.loading_large_playlist': 'বড় প্লেলিস্ট লোড হচ্ছে...',

@@ -507,6 +507,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'פרטי ניפוי הבאגים של המערכת',
   'chat.debug_copied': 'פרטי ניפוי הבאגים הועתקו\nאם מצאתם תקלה, שלחו אותם למפתח',
   'chat.seek_to': 'מעבר אל {{time}}',
+  'chat.seek_past_end': 'הרצועה קצרה מ-{{time}}',
   'chat.copied': 'ההודעה הועתקה',
   'chat.copy_hint': 'לחצו על Enter כדי להעתיק את הודעת הצ׳אט',
 
@@ -528,7 +529,6 @@ const he: Record<I18nKey, string> = {
   'youtube.fetching_info': 'פרטי הסרטון נטענים...',
   'youtube.fetch_failed': 'לא הצלחנו לטעון את פרטי הסרטון',
   'youtube.enter_link_toast': 'יש להזין קישור YouTube',
-  'youtube.open_link': 'פתיחת קישור YouTube',
   'youtube.tap_to_play': 'לחצו להפעלה',
   'youtube.added_to_playlist': 'נוסף לרשימת ההשמעה',
   'youtube.loading_large_playlist': 'רשימת השמעה גדולה נטענת...',

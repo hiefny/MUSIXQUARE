@@ -438,7 +438,6 @@ const fr: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Chargement des informations de la vidéo…',
   'youtube.fetch_failed': 'Impossible de charger les informations de la vidéo',
   'youtube.enter_link_toast': 'Veuillez saisir un lien YouTube',
-  'youtube.open_link': 'Ouvrir le lien YouTube',
   'youtube.tap_to_play': 'APPUYER POUR LANCER LA LECTURE',
   'youtube.added_to_playlist': 'Ajouté à la playlist',
   'youtube.loading_large_playlist': 'Chargement d’une playlist volumineuse…',
@@ -936,6 +935,7 @@ const fr: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informations de débogage copiées\nEnvoyez-les au développeur si vous avez rencontré un problème',
   'chat.seek_to': 'Aller à {{time}}',
+  'chat.seek_past_end': 'Cette piste dure moins de {{time}}',
   'chat.copied': 'Message copié',
   'chat.copy_hint': 'Appuyez sur Entrée pour copier ce message',
   'chat.peer_connected': '{{name}} a rejoint le salon',

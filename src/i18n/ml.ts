@@ -509,6 +509,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'സിസ്റ്റം ഡീബഗ് വിവരം',
   'chat.debug_copied': 'ഡീബഗ് വിവരം പകർത്തി\nഒരു ബഗ് കണ്ടെത്തിയെങ്കിൽ അത് ഡെവലപ്പർക്ക് അയയ്ക്കുക',
   'chat.seek_to': '{{time}}-ലേക്ക് പ്ലേബാക്ക് സ്ഥാനം മാറ്റുക',
+  'chat.seek_past_end': 'ഈ ട്രാക്കിന് {{time}}-നേക്കാൾ ദൈർഘ്യം കുറവാണ്',
   'chat.copied': 'ചാറ്റ് പകർത്തി',
   'chat.copy_hint': 'ഈ ചാറ്റ് സന്ദേശം പകർത്താൻ Enter അമർത്തുക',
 
@@ -530,7 +531,6 @@ const ml: Record<I18nKey, string> = {
   'youtube.fetching_info': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യുന്നു...',
   'youtube.fetch_failed': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യാനായില്ല',
   'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
-  'youtube.open_link': 'YouTube ലിങ്ക് തുറക്കുക',
   'youtube.tap_to_play': 'പ്ലേ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക',
   'youtube.added_to_playlist': 'പ്ലേലിസ്റ്റിൽ ചേർത്തു',
   'youtube.loading_large_playlist': 'വലിയ പ്ലേലിസ്റ്റ് ലോഡ് ചെയ്യുന്നു...',

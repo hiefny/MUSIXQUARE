@@ -529,6 +529,7 @@ const ms: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Maklumat nyahpepijat disalin\nHantarkannya kepada pembangun jika anda menemui pepijat',
   'chat.seek_to': 'Lompat ke {{time}}',
+  'chat.seek_past_end': 'Trek ini lebih pendek daripada {{time}}',
   'chat.copied': 'Sembang disalin',
   'chat.copy_hint': 'Tekan Enter untuk menyalin mesej sembang ini',
 
@@ -550,7 +551,6 @@ const ms: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Memuatkan maklumat video...',
   'youtube.fetch_failed': 'Tidak dapat memuatkan maklumat video',
   'youtube.enter_link_toast': 'Sila masukkan pautan YouTube',
-  'youtube.open_link': 'Buka pautan YouTube',
   'youtube.tap_to_play': 'KETIK UNTUK MAIN',
   'youtube.added_to_playlist': 'Ditambahkan pada senarai main',
   'youtube.loading_large_playlist': 'Memuatkan senarai main yang besar...',

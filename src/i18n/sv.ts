@@ -524,6 +524,7 @@ const sv: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Felsökningsinformationen har kopierats\nSkicka den till utvecklaren om du har hittat ett fel',
   'chat.seek_to': 'Spola till {{time}}',
+  'chat.seek_past_end': 'Spåret är kortare än {{time}}',
   'chat.copied': 'Chattmeddelande kopierat',
   'chat.copy_hint': 'Tryck på Enter för att kopiera chattmeddelandet',
 
@@ -545,7 +546,6 @@ const sv: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Läser in videoinformation…',
   'youtube.fetch_failed': 'Det gick inte att läsa in videoinformation',
   'youtube.enter_link_toast': 'Ange en YouTube-länk',
-  'youtube.open_link': 'Öppna YouTube-länken',
   'youtube.tap_to_play': 'TRYCK FÖR ATT SPELA',
   'youtube.added_to_playlist': 'Tillagd i spellistan',
   'youtube.loading_large_playlist': 'Läser in en stor spellista…',

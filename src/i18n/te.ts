@@ -504,6 +504,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'సిస్టమ్ డీబగ్ సమాచారం',
   'chat.debug_copied': 'డీబగ్ సమాచారం కాపీ అయింది\nబగ్ కనిపిస్తే డెవలపర్‌కు పంపండి',
   'chat.seek_to': '{{time}}కు వెళ్లు',
+  'chat.seek_past_end': 'ఈ ట్రాక్ {{time}} కంటే చిన్నది',
   'chat.copied': 'చాట్ కాపీ అయింది',
   'chat.copy_hint': 'ఈ చాట్ సందేశాన్ని కాపీ చేయడానికి Enter నొక్కండి',
 
@@ -525,7 +526,6 @@ const te: Record<I18nKey, string> = {
   'youtube.fetching_info': 'వీడియో సమాచారం లోడ్ అవుతోంది...',
   'youtube.fetch_failed': 'వీడియో సమాచారం లోడ్ కాలేదు',
   'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
-  'youtube.open_link': 'YouTube లింక్‌ను తెరువు',
   'youtube.tap_to_play': 'ప్లే చేయడానికి ట్యాప్ చేయండి',
   'youtube.added_to_playlist': 'ప్లేలిస్ట్‌కు జోడించబడింది',
   'youtube.loading_large_playlist': 'పెద్ద ప్లేలిస్ట్ లోడ్ అవుతోంది...',

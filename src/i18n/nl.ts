@@ -523,6 +523,7 @@ const nl: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Debug-info gekopieerd\nStuur dit naar de ontwikkelaar als je een fout hebt gevonden',
   'chat.seek_to': 'Spoel naar {{time}}',
+  'chat.seek_past_end': 'Deze track is korter dan {{time}}',
   'chat.copied': 'Chatbericht gekopieerd',
   'chat.copy_hint': 'Druk op Enter om dit chatbericht te kopiëren',
   'chat.peer_connected': '{{name}} neemt nu deel',
@@ -556,7 +557,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Video-info laden...',
   'youtube.fetch_failed': 'Video-info kon niet worden geladen',
   'youtube.enter_link_toast': 'Voer een YouTube-link in',
-  'youtube.open_link': 'YouTube-link openen',
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
   'youtube.added_to_playlist': 'Toegevoegd aan afspeellijst',
   'youtube.loading_large_playlist': 'Grote afspeellijst laden...',

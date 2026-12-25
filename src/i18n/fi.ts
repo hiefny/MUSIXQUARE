@@ -520,6 +520,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'Järjestelmän vianmääritystiedot',
   'chat.debug_copied': 'Vianmääritystiedot kopioitu\nLähetä ne kehittäjälle, jos löysit virheen',
   'chat.seek_to': 'Siirry kohtaan {{time}}',
+  'chat.seek_past_end': 'Kappale on lyhyempi kuin {{time}}',
   'chat.copied': 'Chat-viesti kopioitu',
   'chat.copy_hint': 'Kopioi tämä chat-viesti painamalla Enter',
 
@@ -541,7 +542,6 @@ const fi: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Ladataan videon tietoja…',
   'youtube.fetch_failed': 'Videon tietoja ei voitu ladata',
   'youtube.enter_link_toast': 'Anna YouTube-linkki',
-  'youtube.open_link': 'Avaa YouTube-linkki',
   'youtube.tap_to_play': 'TOISTA NAPAUTTAMALLA',
   'youtube.added_to_playlist': 'Lisätty soittolistalle',
   'youtube.loading_large_playlist': 'Ladataan suurta soittolistaa…',

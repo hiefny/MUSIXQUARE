@@ -512,6 +512,7 @@ const fa: Record<I18nKey, string> = {
   'chat.debug_copied':
     'اطلاعات اشکال‌زدایی کپی شد\nاگر اشکالی پیدا کردید آن را برای توسعه‌دهنده بفرستید',
   'chat.seek_to': 'رفتن به {{time}}',
+  'chat.seek_past_end': 'این قطعه کوتاه‌تر از {{time}} است',
   'chat.copied': 'گفت‌وگو کپی شد',
   'chat.copy_hint': 'برای کپی این پیام، Enter را بزنید',
 
@@ -533,7 +534,6 @@ const fa: Record<I18nKey, string> = {
   'youtube.fetching_info': 'اطلاعات ویدیو در حال بارگیری است...',
   'youtube.fetch_failed': 'اطلاعات ویدیو بارگیری نشد',
   'youtube.enter_link_toast': 'پیوند YouTube را وارد کنید',
-  'youtube.open_link': 'باز کردن پیوند YouTube',
   'youtube.tap_to_play': 'برای پخش بزنید',
   'youtube.added_to_playlist': 'به فهرست پخش اضافه شد',
   'youtube.loading_large_playlist': 'فهرست پخش بزرگ در حال بارگیری است...',

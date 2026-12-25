@@ -7864,11 +7864,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The app's own languages. Every name draws in its own script, so rows far
-     outside the view are skipped until they come near it. A skipped row keeps
-     the height of its two lines of text and the 2px between them. */
+     outside the view are skipped until they come near it. A set height, drawn
+     or skipped: rows that took their height from their text moved the list back
+     from its end the first time someone jumped there. */
   .language-option[data-lang] {
+    flex: none;
+    height: 52px;
     content-visibility: auto;
-    contain-intrinsic-block-size: auto calc((15px + 12px) * 1.25 + 2px);
   }
 
   :where(html[data-hover-pointer]) .language-option:hover {

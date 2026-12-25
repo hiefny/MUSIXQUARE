@@ -21,7 +21,7 @@ import { createLabelWidthHarness } from '../../i18n/__tests__/helpers/label-widt
 
 const SPARE = 4;
 const SELECTED_WEIGHT = 700;
-const TWO_COLUMNS = '@media (min-width: 720px)';
+const TWO_COLUMNS = '@media (min-width: 720px), (min-width: 640px) and (max-height: 480px)';
 const SMALL_PHONES = '@media (max-width: 420px)';
 
 /** The at-rule a rule sits in, cascade layers aside. */

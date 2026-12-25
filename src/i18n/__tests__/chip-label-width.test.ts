@@ -131,6 +131,13 @@ function demoRoleBoxes(iconHiddenUpTo: number): LabelBox[] {
       fontSize: demoRoleTwoColumns(720).fontSize,
       width: column(291.6) - 2 * 4,
     },
+    // The narrowest two columns, a phone held sideways: the 12px column gap
+    // and the panel's 2 × 11px padding leave (640 − 12) / 2 − 22 = 292px.
+    {
+      screen: '640×300',
+      fontSize: demoRoleTwoColumns(640).fontSize,
+      width: column(292) - 2 * 4,
+    },
     // The narrowest container that shows the icon, on a phone (13px)...
     {
       screen: `${iconHiddenUpTo}px container, phone`,
@@ -194,6 +201,8 @@ function chipGroups(css: string): readonly ChipGroup[] {
       boxes: [
         { screen: '320×568', fontSize: 13, width: 104 },
         { screen: '720×360', fontSize: 14, width: (291.6 - 8) / 2 - 2 * 12 - 2 * 2 },
+        // The narrowest two columns (demoRoleBoxes).
+        { screen: '640×300', fontSize: 14, width: (292 - 8) / 2 - 2 * 12 - 2 * 2 },
       ],
     },
     {
@@ -255,7 +264,9 @@ interface BoxSource {
 
 const PHONES = '@media (max-width: 420px)';
 const ONE_COLUMN = '@media (max-width: 719.98px)';
-const TWO_COLUMNS = '@media (min-width: 720px)';
+const TWO_COLUMNS = '@media (min-width: 720px), (min-width: 640px) and (max-height: 480px)';
+const NARROW_TWO_COLUMNS =
+  '@media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px)';
 const SIDE_RAIL =
   '@media (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px)';
 const DESKTOP = '@media (min-width: 1280px) and (min-height: 720px)';
@@ -291,7 +302,7 @@ const CHIP_SOURCES = [
   }),
 ];
 
-/** The demo panel at 320×568 (264px) and 720×360 (291.6px). */
+/** The demo panel at 320×568 (264px), 640×300 (292px) and 720×360 (291.6px). */
 const DEMO_PANEL_SOURCES = [
   source('css/style.css', '.demo-mobile-shell', null, { '--demo-panel-max': '520px' }),
   source('css/style.css', '.demo-mobile-shell', PHONES, {
@@ -323,6 +334,10 @@ const DEMO_PANEL_SOURCES = [
       'calc(var(--demo-shell-pad-block) + var(--safe-top) + var(--demo-control-pad-block)) calc(var(--demo-shell-pad-block) + var(--safe-bottom) + var(--demo-control-pad-block))',
     'padding-inline':
       'var(--demo-control-pad-inline) calc(var(--demo-control-pad-inline) + var(--safe-right))',
+  }),
+  source('css/style.css', '.demo-mobile-shell', NARROW_TWO_COLUMNS, {
+    '--demo-control-pad-inline': '11px',
+    '--demo-column-gap': '12px',
   }),
 ];
 

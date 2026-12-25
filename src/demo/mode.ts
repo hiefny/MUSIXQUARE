@@ -1346,8 +1346,14 @@ function readDemoEffectStateFromAudio(fallbackTreble = false): DemoEffectState {
   const eqIsBright = eqMatches(eqValues, BRIGHT_EQ);
   const eqIsVShape = eqMatches(eqValues, V_SHAPE_EQ);
   const exciterOn = !!getState('audio.exciter');
+  // The remembered equalizer is what both tone buttons off return to.
+  const eqIsBase = eqMatches(eqValues, _demoBaseEq);
   const trebleOn =
-    exciterOn || eqIsBright || eqIsVShape ? true : eqIsFlat || eqIsWarm ? false : fallbackTreble;
+    exciterOn || eqIsBright || eqIsVShape
+      ? true
+      : eqIsFlat || eqIsWarm || eqIsBase
+        ? false
+        : fallbackTreble;
 
   return {
     reverbOn: (getState('audio.reverbMix') || 0) > 0.001,

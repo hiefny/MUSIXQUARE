@@ -1241,6 +1241,36 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     expect(getState('audio.eqValues')).toEqual(off);
   });
 
+  it('shows treble as off when another device returns the room to its own equalizer', async () => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    setState('audio.eqValues', [8, -4, 0, 5, 0]);
+    const exciterUpdates: number[] = [];
+    bus.on('audio:update-effect', (type, _param, value) => {
+      if (type === 'exciter') exciterUpdates.push(value);
+    });
+    bus.emit('demo:enter');
+    await flush();
+    FakeXHR.pending[0]?.resolveOk();
+    await flush(50);
+
+    setState('audio.exciter', true);
+    setState('audio.eqValues', [0, -2, 0, 4, 6]);
+    await flush(50);
+    expect(getState('demo.trebleBoostOn')).toBe(true);
+
+    setState('audio.exciter', false);
+    setState('audio.eqValues', [8, -4, 0, 5, 0]);
+    await flush(50);
+    expect(getState('demo.trebleBoostOn')).toBe(false);
+
+    bus.emit('demo:toggle-bass');
+    expect(exciterUpdates).toEqual([0]);
+
+    bus.emit('demo:request-exit');
+    await flush(50);
+  });
+
   it('commits role and effect settings on a normal demo exit', async () => {
     setState('network.appRole', 'host');
     setState('setup.sessionStarted', true);

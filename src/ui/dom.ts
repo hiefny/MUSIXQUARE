@@ -1261,6 +1261,27 @@ export function restorePageFocus(opener: HTMLElement | null): void {
   target?.focus({ preventScroll: true });
 }
 
+const _focusedWhenDisabled = new WeakSet<HTMLButtonElement>();
+
+/**
+ * Disables a button while its press works, or enables it again. Browsers take
+ * the focus off a button they disable, so one that had it gets it back when it
+ * can be pressed again, unless something else took the focus meanwhile.
+ */
+export function setDisabledKeepingFocus(button: HTMLButtonElement, disabled: boolean): void {
+  if (disabled && !button.disabled && document.activeElement === button) {
+    _focusedWhenDisabled.add(button);
+    document.addEventListener('focusin', () => _focusedWhenDisabled.delete(button), {
+      capture: true,
+      once: true,
+    });
+  }
+  button.disabled = disabled;
+  if (disabled || !_focusedWhenDisabled.delete(button)) return;
+  const active = document.activeElement;
+  if (active === null || active === document.body) button.focus({ preventScroll: true });
+}
+
 /** Offer Back to `root`'s layers, the topmost first, then to `root` itself. */
 function dispatchWindowBack(root: HTMLElement): boolean {
   // Later layers in document order sit above earlier ones.

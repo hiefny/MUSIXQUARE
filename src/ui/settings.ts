@@ -72,6 +72,11 @@ const HOST_CTRL_DESCRIBED_GROUPS: ReadonlySet<string> = new Set([
   'grid-eq',
   'grid-virtual-effects',
 ]);
+/** The choices above each locked slider area, which stay reachable. */
+const SLIDER_AREA_CHOICES: Readonly<Record<string, string>> = {
+  'reverb-sliders-area': 'grid-reverb',
+  'eq-sliders-area': 'grid-eq',
+};
 
 type VirtualEffect = 'bass' | 'treble' | 'surround';
 
@@ -179,6 +184,14 @@ function _updateHostCtrlLockUI(): void {
       setControlUnavailable(el, reason, {
         describe: HOST_CTRL_DESCRIBED_GROUPS.has(id) ? description : false,
       });
+      // A slider about to be disabled hands the focus to the choice it belongs
+      // to, where a press explains the lock.
+      const active = document.activeElement;
+      if (locked && active instanceof HTMLInputElement && el.contains(active)) {
+        const choices = getUiElement(SLIDER_AREA_CHOICES[id] ?? '');
+        const choice = choices?.querySelector<HTMLElement>('[aria-pressed="true"]');
+        choice?.focus({ preventScroll: true });
+      }
       // Disable range inputs to prevent visual desync (slider moves but audio unchanged)
       el.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((input) => {
         if (locked) cancelRangeDrag(input);

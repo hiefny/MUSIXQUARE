@@ -81,6 +81,7 @@ vi.mock('../../ui/dom.ts', async (importOriginal) => {
   return {
     beginBackSurfaceTransition: vi.fn(() => mocks.finishBackSurface),
     restorePageFocus: vi.fn(),
+    setDisabledKeepingFocus: vi.fn(),
     syncOverlayStateAfterExternalLock: vi.fn(),
     updateOverlayOpenClass: vi.fn(),
     // The real registration also installs dom.ts's one Escape listener,

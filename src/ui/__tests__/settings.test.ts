@@ -1845,6 +1845,23 @@ describe('initSettings effect slider fill sync', () => {
     expect(Number(range.value)).toBeGreaterThan(6);
   });
 
+  it('moves the focus from an effect slider to its choices when the right to change it goes', () => {
+    installEffectSettingsDom();
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', { open: true } as DataConnection);
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['effects.control']);
+    initSettings();
+    const range = document.getElementById('reverb-decay-slider') as HTMLInputElement;
+    range.focus();
+
+    setState('network.standardRoomCapabilities', []);
+
+    expect(range.disabled).toBe(true);
+    expect(document.activeElement?.closest('#grid-reverb')).not.toBeNull();
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('honors an explicitly projected PRO effects capability', () => {
     installEffectSettingsDom();
     setState('room.context', {

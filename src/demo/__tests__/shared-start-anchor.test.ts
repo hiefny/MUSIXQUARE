@@ -134,6 +134,7 @@ vi.mock('../../ui/setup-shared.ts', () => ({ hideSetupOverlay: vi.fn() }));
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
   restorePageFocus: vi.fn(),
+  setDisabledKeepingFocus: vi.fn(),
   syncOverlayStateAfterExternalLock: vi.fn(),
   updateOverlayOpenClass: vi.fn(),
   animateTransition: vi.fn((fn: () => void) => fn()),

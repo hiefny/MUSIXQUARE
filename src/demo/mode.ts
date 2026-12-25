@@ -52,6 +52,7 @@ import {
   beginBackSurfaceTransition,
   onWindowBack,
   restorePageFocus,
+  setDisabledKeepingFocus,
   syncOverlayStateAfterExternalLock,
   updateOverlayOpenClass,
 } from '../ui/dom.ts';
@@ -1358,7 +1359,7 @@ function syncPlayButton(): void {
       button.setAttribute('aria-busy', loading ? 'true' : 'false');
       if (button.matches('[data-demo-play]')) {
         const disabled = loading || !!getState('network.hostConn');
-        button.disabled = disabled;
+        setDisabledKeepingFocus(button, disabled);
         button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
       } else {
         button.disabled = false;

@@ -477,6 +477,8 @@ describe('account completion theme', () => {
     expect(declarations(ruleWithSelectors(stylesheet, ['main'])).filter).toBe(
       'var(--shadow-dialog)',
     );
+    // --font-weight-label in css/style.css, which this page does not load.
+    expect(declarations(ruleWithSelectors(stylesheet, ['button']))['font-weight']).toBe('600');
   });
 });
 

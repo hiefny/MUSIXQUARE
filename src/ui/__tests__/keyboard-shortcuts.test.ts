@@ -3,8 +3,15 @@
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
+import { initChatCopyGestures } from '../chat-copy.ts';
+import { copyTextToClipboardWithoutFocus } from '../dom.ts';
 import { initHoverPointer } from '../hover-pointer.ts';
 import { initKeyboardShortcuts } from '../keyboard-shortcuts.ts';
+
+vi.mock('../dom.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../dom.ts')>()),
+  copyTextToClipboardWithoutFocus: vi.fn(async () => true),
+}));
 
 const toggle = vi.fn();
 
@@ -37,6 +44,7 @@ function keyup(key: string): KeyboardEvent {
 beforeAll(() => {
   initHoverPointer();
   initKeyboardShortcuts();
+  initChatCopyGestures();
 });
 
 beforeEach(() => {
@@ -48,11 +56,13 @@ beforeEach(() => {
     <input id="switch" type="checkbox" />
     <input id="field" type="text" />
     <select id="list"><option>1</option></select>
+    <div id="bubble" class="chat-bubble" role="group" tabindex="0" data-chat-copy-text="hi"></div>
     <div id="dialog-overlay"><button id="confirm"></button></div>
   `;
   keyup(' ');
   bus.clear();
   toggle.mockClear();
+  vi.mocked(copyTextToClipboardWithoutFocus).mockClear();
   bus.on('player:toggle-play', toggle);
 });
 
@@ -101,6 +111,20 @@ describe('Space plays or pauses', () => {
     next.focus();
     keydown(' ');
     expect(toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a click on a chat bubble, and copies the message only for a keyboard user', () => {
+    pointerPress(element('bubble'));
+    expect(keydown(' ').defaultPrevented).toBe(true);
+    keyup(' ');
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(copyTextToClipboardWithoutFocus).not.toHaveBeenCalled();
+
+    keydown('Tab');
+    element('bubble').focus();
+    keydown(' ');
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(copyTextToClipboardWithoutFocus).toHaveBeenCalledExactlyOnceWith('hi');
   });
 
   it('leaves the button to a person who reached it by keyboard or screen reader', () => {

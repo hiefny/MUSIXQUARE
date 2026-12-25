@@ -63,8 +63,10 @@ export function initKeyboardShortcuts(): void {
         return;
       }
       spaceTaken = false;
-      const control = controlOf(event);
-      if (control && isPointerFocused(control)) takeSpace(event);
+      // Not only a control: a chat bubble takes focus and copies on Space.
+      const focused = event.target === document.body ? null : event.target;
+      const target = controlOf(event) ?? focused;
+      if (target instanceof Element && isPointerFocused(target)) takeSpace(event);
     },
     { capture: true },
   );

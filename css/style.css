@@ -1670,9 +1670,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: translateY(100%);
     /* Start from below */
     opacity: 0;
+    /* Out of the accessibility tree while nothing loads. A visibility
+       transition shows the box for its whole length either way, so it hides
+       only once the fade has ended, whatever delay a layout adds. It shares
+       the fade's curve, so a swap that turns back shortens both alike. */
+    visibility: hidden;
     transition:
       transform 1s cubic-bezier(0.08, 0.82, 0.17, 1),
-      opacity 0.5s ease;
+      opacity 0.5s ease,
+      visibility 0.5s ease;
     z-index: 6;
     pointer-events: none;
   }
@@ -1777,6 +1783,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   header.loading .app-logo.header-default-content {
     transform: translateY(-150%);
     opacity: 0;
+  }
+
+  /* Gone from the Tab order and screen readers with it, once its fade has
+     ended. A logo that holds focus as loading starts stays until focus moves
+     on: hiding it would drop the focus to the top of the page. */
+  header.loading .app-logo.header-default-content:not(:focus) {
+    visibility: hidden;
+    transition:
+      transform 1s cubic-bezier(0.08, 0.82, 0.17, 1),
+      opacity 0.5s ease,
+      visibility 0.5s ease;
   }
 
   /* Header actions participate in the header's flex layout. */
@@ -14668,6 +14685,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   header.loading .header-loading-text {
     transform: translateY(0);
     opacity: 1;
+    visibility: inherit;
   }
   /* Entrance motion owns opacity/transform while the class is present. Sidebar layout supplies centering tokens; the boot guard explicitly excludes these deliberate entrance targets, and reduced motion disables them in safety. */
   .app-entrance {

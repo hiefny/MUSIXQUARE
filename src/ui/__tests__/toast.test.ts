@@ -1485,8 +1485,29 @@ describe('header loader layout contract', () => {
       return values;
     };
     const motion = 'transform 1s cubic-bezier(0.08, 0.82, 0.17, 1), opacity 0.5s ease';
-    expect(shorthand('.header-loading-text')).toEqual([motion]);
+    // Visibility only follows the fade, so the hidden side leaves the Tab
+    // order and the accessibility tree once it cannot be seen.
+    const hiding = `${motion}, visibility 0.5s ease`;
+    expect(shorthand('.header-loading-text')).toEqual([hiding]);
     expect(shorthand('.header-default-content')).toEqual([motion]);
+    expect(shorthand('header.loading .app-logo.header-default-content:not(:focus)')).toEqual([
+      hiding,
+    ]);
+  });
+
+  // Moved away and transparent, either side was still read by a screen
+  // reader, and the logo still took Tab and Enter.
+  it('hides the status while nothing loads and the logo while something does', async () => {
+    const visibility = new Map<string, string>();
+    parseCss(await readFile('css/style.css', 'utf8')).walkDecls('visibility', (decl) => {
+      visibility.set((decl.parent as Rule).selector, decl.value);
+    });
+    expect(visibility.get('.header-loading-text')).toBe('hidden');
+    expect(visibility.get('header.loading .header-loading-text')).toBe('inherit');
+    // Hiding a focused logo would drop the focus to the top of the page.
+    expect(visibility.get('header.loading .app-logo.header-default-content:not(:focus)')).toBe(
+      'hidden',
+    );
   });
 
   // The progress bar for assistive technology is an empty element next to

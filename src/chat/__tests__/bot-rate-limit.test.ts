@@ -31,4 +31,8 @@ describe('formatBotRetryDuration', () => {
   ])('uses units that need no case ending inside a %s sentence', (locale, seconds, expected) => {
     expect(formatBotRetryDuration(seconds, locale)).toBe(expected);
   });
+
+  it.each(['fa', 'bn', 'mr'])('writes the same digits as the rest of the app in %s', (locale) => {
+    expect(formatBotRetryDuration(61, locale).replace(/\D+/gu, ' ').trim()).toBe('1 1');
+  });
 });

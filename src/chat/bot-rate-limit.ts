@@ -19,6 +19,8 @@ function formatUnit(value: number, unit: 'hour' | 'minute' | 'second', locale: s
       unit,
       unitDisplay: SHORT_UNIT_LOCALES.has(locale.toLowerCase()) ? 'short' : 'long',
       useGrouping: false,
+      // The digits the app writes everywhere else, also in Persian, Bengali and Marathi.
+      numberingSystem: 'latn',
     }).format(value);
   } catch {
     const suffix = unit === 'hour' ? 'h' : unit === 'minute' ? 'm' : 's';

@@ -194,7 +194,8 @@ function formatAccountStatNumber(value: number): string {
   if (_accountStatsNumberFormatterLocale !== locale) {
     _accountStatsNumberFormatterLocale = locale;
     try {
-      _accountStatsNumberFormatter = new Intl.NumberFormat(locale);
+      // Persian, Bengali and Marathi have digits of their own; the app writes 1, 2, 3 everywhere.
+      _accountStatsNumberFormatter = new Intl.NumberFormat(locale, { numberingSystem: 'latn' });
     } catch {
       _accountStatsNumberFormatter = null;
     }

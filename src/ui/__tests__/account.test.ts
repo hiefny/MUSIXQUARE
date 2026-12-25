@@ -1777,68 +1777,81 @@ describe('optional account UI', () => {
     );
   });
 
-  it('loads and formats account statistics only when a completed account opens the dialog', async () => {
-    let resolveStats: ((response: Response) => void) | null = null;
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(
-        jsonResponse({
-          configured: true,
-          authenticated: true,
-          statsScope: STATS_SCOPE,
-          account: { nickname: 'Minsu', profileComplete: true },
-        }),
-      )
-      .mockImplementationOnce(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolveStats = resolve;
+  it.each([
+    ['de-DE', '12.345', '9.876'],
+    // The rest of the app writes 1, 2, 3 in Persian too.
+    ['fa', '12,345', '9,876'],
+  ])(
+    'loads and formats account statistics in %s only when a completed account opens the dialog',
+    async (documentLanguage, sessions, tracks) => {
+      let resolveStats: ((response: Response) => void) | null = null;
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          jsonResponse({
+            configured: true,
+            authenticated: true,
+            statsScope: STATS_SCOPE,
+            account: { nickname: 'Minsu', profileComplete: true },
           }),
-      );
-    initAccount();
-    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise<Response>((resolve) => {
+              resolveStats = resolve;
+            }),
+        );
+      initAccount();
+      await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
 
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(document.getElementById('account-dialog-stats')?.hidden).toBe(false);
-    expect(flushAccountActivityStatsForRead).not.toHaveBeenCalled();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(document.getElementById('account-dialog-stats')?.hidden).toBe(false);
+      expect(flushAccountActivityStatsForRead).not.toHaveBeenCalled();
 
-    document.documentElement.lang = 'de-DE';
-    openAccountDialog();
+      document.documentElement.lang = documentLanguage;
+      openAccountDialog();
 
-    expect(document.getElementById('account-dialog-stats')?.hidden).toBe(false);
-    expect(document.getElementById('account-dialog-stats')?.getAttribute('aria-busy')).toBe('true');
-    expect(document.getElementById('account-stats-session-count')?.textContent).toBe('-');
-    expect(document.getElementById('account-stats-listening-time')?.textContent).toBe('-');
-    expect(document.getElementById('account-stats-track-count')?.textContent).toBe('-');
-    await vi.waitFor(() => expect(flushAccountActivityStatsForRead).toHaveBeenCalledOnce());
-    await vi.waitFor(() => expect(resolveStats).not.toBeNull());
-
-    resolveStats!(
-      jsonResponse({
-        stats: {
-          sessionCount: 12_345,
-          listeningSeconds: 3_661,
-          trackCount: 9_876,
-        },
-      }),
-    );
-
-    await vi.waitFor(() =>
+      expect(document.getElementById('account-dialog-stats')?.hidden).toBe(false);
       expect(document.getElementById('account-dialog-stats')?.getAttribute('aria-busy')).toBe(
-        'false',
-      ),
-    );
-    expect(document.getElementById('account-stats-session-count')?.textContent).toBe('12.345');
-    expect(document.getElementById('account-stats-listening-time')?.textContent).toBe('1 hr 1 min');
-    expect(document.getElementById('account-stats-track-count')?.textContent).toBe('9.876');
-    expect(document.getElementById('account-stats-sessions-label')?.textContent).toBe(
-      'Sessions joined',
-    );
-    expect(document.getElementById('account-stats-listening-label')?.textContent).toBe(
-      'Listening time',
-    );
-    expect(document.getElementById('account-stats-tracks-label')?.textContent).toBe('Media played');
-    expect(document.getElementById('account-dialog-actions')?.hidden).toBe(false);
-  });
+        'true',
+      );
+      expect(document.getElementById('account-stats-session-count')?.textContent).toBe('-');
+      expect(document.getElementById('account-stats-listening-time')?.textContent).toBe('-');
+      expect(document.getElementById('account-stats-track-count')?.textContent).toBe('-');
+      await vi.waitFor(() => expect(flushAccountActivityStatsForRead).toHaveBeenCalledOnce());
+      await vi.waitFor(() => expect(resolveStats).not.toBeNull());
+
+      resolveStats!(
+        jsonResponse({
+          stats: {
+            sessionCount: 12_345,
+            listeningSeconds: 3_661,
+            trackCount: 9_876,
+          },
+        }),
+      );
+
+      await vi.waitFor(() =>
+        expect(document.getElementById('account-dialog-stats')?.getAttribute('aria-busy')).toBe(
+          'false',
+        ),
+      );
+      expect(document.getElementById('account-stats-session-count')?.textContent).toBe(sessions);
+      expect(document.getElementById('account-stats-listening-time')?.textContent).toBe(
+        '1 hr 1 min',
+      );
+      expect(document.getElementById('account-stats-track-count')?.textContent).toBe(tracks);
+      expect(document.getElementById('account-stats-sessions-label')?.textContent).toBe(
+        'Sessions joined',
+      );
+      expect(document.getElementById('account-stats-listening-label')?.textContent).toBe(
+        'Listening time',
+      );
+      expect(document.getElementById('account-stats-tracks-label')?.textContent).toBe(
+        'Media played',
+      );
+      expect(document.getElementById('account-dialog-actions')?.hidden).toBe(false);
+    },
+  );
 
   it('counts account statistics up smoothly before settling on the exact values', async () => {
     const pendingFrames = new Map<number, FrameRequestCallback>();

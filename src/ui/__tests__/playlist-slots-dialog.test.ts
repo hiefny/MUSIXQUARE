@@ -92,6 +92,19 @@ describe('playlist switcher exit', () => {
     expect(switchPlaylist).not.toHaveBeenCalled();
   });
 
+  it('writes the size in the digits of the track count beside it', async () => {
+    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+    const { setLanguageMode, t } = await import('../../i18n/index.ts');
+    try {
+      setLanguageMode('fa');
+      await vi.waitFor(() => expect(t('common.cancel')).toBe('لغو'));
+      openPlaylistSlotsDialog();
+      expect(rows()[0]!.textContent).toContain('4 قطعه · 1 KiB');
+    } finally {
+      setLanguageMode('en');
+    }
+  });
+
   it('still switches the room on OK after another playlist was chosen', async () => {
     const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
     openPlaylistSlotsDialog();

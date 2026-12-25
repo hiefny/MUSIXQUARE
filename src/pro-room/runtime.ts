@@ -3293,6 +3293,11 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     }
     return;
   }
+  // The room can no longer pause this device, and a notice below can stay open
+  // for long. Stop only now, after teardown, so the stop is this tab's own and
+  // not a playback change of the room.
+  bus.emit('system-audio:force-stop');
+  bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
   const endReason = error.sessionEndReason;
   if (typeof window !== 'undefined' && isProRoomRemovalReason(endReason)) {
     // Removed by the owner/an administrator or by a sibling device. Never

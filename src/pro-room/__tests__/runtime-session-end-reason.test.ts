@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAccountSession, setAccountAnonymous } from '../../account/state.ts';
+import { bus } from '../../core/events.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -272,6 +273,49 @@ describe('PRO runtime session-end reasons', { concurrent: false }, () => {
       expect(sessionReset.scheduleDocumentReload).not.toHaveBeenCalled();
     },
   );
+
+  it.each(['REMOVED', 'DEVICE_REMOVED', 'PIN_ENABLED', 'PIN_CHANGED'] as const)(
+    'silences all media after leaving the room and before the %s notice',
+    async (reason) => {
+      await join('member');
+      const order: string[] = [];
+      const offSystemAudio = bus.on('system-audio:force-stop', () => {
+        order.push('system-audio');
+      });
+      const offMedia = bus.on('player:stop-all-media', (options) => {
+        expect(options).toEqual({ cancelInFlight: true, clearBuffer: true });
+        order.push(`media in ${getState('room.context').kind}`);
+      });
+      mockedShowDialog.mockImplementationOnce(async () => {
+        order.push('dialog');
+        return { action: 'ok' };
+      });
+      try {
+        await endSession(sessionEnded(reason));
+      } finally {
+        offSystemAudio();
+        offMedia();
+      }
+      expect(order).toEqual(['system-audio', 'media in standard', 'dialog']);
+    },
+  );
+
+  it('keeps media playing while an expired presence re-enters by itself', async () => {
+    await join('member');
+    const mediaStop = vi.fn();
+    const offSystemAudio = bus.on('system-audio:force-stop', mediaStop);
+    const offMedia = bus.on('player:stop-all-media', mediaStop);
+    try {
+      await endSession(new ProRoomApiError('PRESENCE_EXPIRED', 409));
+    } finally {
+      offSystemAudio();
+      offMedia();
+    }
+    expect(ProRoomApiClient.prototype.enterPresence).toHaveBeenCalledOnce();
+    expect(getState('room.context').kind).toBe('pro');
+    expect(mediaStop).not.toHaveBeenCalled();
+    expect(mockedShowDialog).not.toHaveBeenCalled();
+  });
 
   it('explains a device disconnect to an owner device too', async () => {
     await join('owner');

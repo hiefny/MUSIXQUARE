@@ -751,6 +751,60 @@ describe('Standard-room PIN removal and wrong-PIN limit', () => {
     expect(scheduleSessionReset).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, 'room-pin-enabled', 'room-pin-changed'] as const)(
+    'silences all media before the removal notice opens (reason: %s)',
+    async (reason) => {
+      const order: string[] = [];
+      const mediaStop = vi.fn(() => {
+        order.push('media');
+      });
+      bus.on('system-audio:force-stop', () => {
+        order.push('system-audio');
+      });
+      bus.on('player:stop-all-media', mediaStop);
+      let close: (value: { action: string }) => void = () => undefined;
+      vi.mocked(showDialog).mockImplementationOnce(() => {
+        order.push('dialog');
+        return new Promise((resolve) => {
+          close = resolve;
+        });
+      });
+
+      bus.emit('network:kicked-explicitly', reason);
+
+      expect(mediaStop).toHaveBeenCalledExactlyOnceWith({
+        cancelInFlight: true,
+        clearBuffer: true,
+      });
+      expect(order).toEqual(['system-audio', 'media', 'dialog']);
+      close({ action: 'ok' });
+      await flush();
+    },
+  );
+
+  it('silences media again when the kick frame follows the closed signaling socket', async () => {
+    const mediaStop = vi.fn();
+    bus.on('player:stop-all-media', mediaStop);
+    let close: (value: { action: string }) => void = () => undefined;
+    vi.mocked(showDialog).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          close = resolve;
+        }),
+    );
+    bus.emit(
+      'network:error',
+      Object.assign(new Error('ROOM_PASSWORD_CHANGED'), { type: 'room-password-changed' }),
+    );
+    expect(mediaStop).toHaveBeenCalledTimes(1);
+    // The host link outlives the signaling socket and may have restarted media.
+    bus.emit('network:kicked-explicitly', 'room-pin-changed');
+    expect(mediaStop).toHaveBeenCalledTimes(2);
+    expect(showDialog).toHaveBeenCalledOnce();
+    close({ action: 'ok' });
+    await flush();
+  });
+
   it('shows one notice when the kick frame and the closed signaling socket both report it', async () => {
     let close: (value: { action: string }) => void = () => undefined;
     vi.mocked(showDialog).mockImplementationOnce(

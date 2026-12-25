@@ -980,6 +980,10 @@ function handleKickDeviceMsg(data: Record<string, unknown>, conn?: DataConnectio
   const hostConn = getState('network.hostConn');
   if (!hostConn || conn !== hostConn) return;
   setState('network.isIntentionalDisconnect', true);
+  // The host closes this link a moment later. Give it up now: a frame sent
+  // until then, such as the relay offer that answers a direct system-audio
+  // call ending here, must not restart sound behind the notice.
+  setState('network.hostConn', null);
   // Only a known reason changes the copy; anything else keeps the generic kick.
   if (isStandardRoomPinKickReason(data.reason)) bus.emit('network:kicked-explicitly', data.reason);
   else bus.emit('network:kicked-explicitly');

@@ -81,6 +81,16 @@ import { initOnboardingDiagnostics, openOnboardingDiagnostics } from './onboardi
 let _standardRoomPinRemovalNoticeOpen = false;
 
 /**
+ * This guest left its room for good and a dialog waits for an answer. Silence
+ * every source first, since the host can no longer pause it, and invalidate
+ * pending file loads so a late decode cannot restart it.
+ */
+function silenceMediaAfterRoomLoss(): void {
+  bus.emit('system-audio:force-stop');
+  bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
+}
+
+/**
  * A Standard-room host changed the PIN and chose "Everyone rejoins". The kick
  * frame and the Worker's socket close can both report it, so a second report
  * while the notice is open is dropped. `roomCode` is read when the removal
@@ -90,6 +100,9 @@ function showStandardRoomPinRemovalNotice(
   reason: StandardRoomPinKickReason,
   roomCode: string,
 ): void {
+  // Also for the second report: until the kick frame arrives, the host can
+  // still have started media after the socket close stopped it.
+  silenceMediaAfterRoomLoss();
   if (_standardRoomPinRemovalNoticeOpen) return;
   _standardRoomPinRemovalNoticeOpen = true;
   const enabled = reason === 'room-pin-enabled';
@@ -634,10 +647,8 @@ export function initSetup(): void {
       else bus.emit('setup:guest-join-failure', { error: err, userMessage: setupMsg, invalidCode });
     } else if (msg === 'HOST_DISCONNECTED' || msg === 'HOST_CONNECTION_ERROR') {
       // This is terminal connection loss, after recoverable PRO interruptions
-      // have returned above. Silence every source before showing the dialog,
-      // and invalidate pending file loads so a late decode cannot restart it.
-      bus.emit('system-audio:force-stop');
-      bus.emit('player:stop-all-media', { cancelInFlight: true, clearBuffer: true });
+      // have returned above.
+      silenceMediaAfterRoomLoss();
       // Post-connection disconnect: show dialog + re-enable join
       showDialog({
         title: t('network.disconnected'),
@@ -718,6 +729,7 @@ export function initSetup(): void {
       showStandardRoomPinRemovalNotice(reason, getState('network.lastJoinCode'));
       return;
     }
+    silenceMediaAfterRoomLoss();
     showDialog({
       title: t('connect.kicked_title'),
       message: t('connect.kicked_message'),

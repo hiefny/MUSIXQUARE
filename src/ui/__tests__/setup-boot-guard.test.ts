@@ -275,6 +275,19 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(document.getElementById('main-header')?.hasAttribute('inert')).toBe(true);
   });
 
+  it.each([
+    ['/123456', 1],
+    ['/000001', 0],
+  ])('prepares the Standard room connection on the Start screen of %s', async (path, times) => {
+    const { scheduleStandardRoomPrerequisiteWarmup } =
+      await import('../../network/standard-room-prerequisites.ts');
+    vi.mocked(scheduleStandardRoomPrerequisiteWarmup).mockClear();
+    window.history.replaceState({}, '', path);
+    setup.initSetup();
+    vi.advanceTimersByTime(200);
+    expect(scheduleStandardRoomPrerequisiteWarmup).toHaveBeenCalledTimes(times);
+  });
+
   it('retains native transitions when an existing onboarding flow returns to welcome', async () => {
     setup.initSetup();
     await Promise.resolve();

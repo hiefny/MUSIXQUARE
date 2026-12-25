@@ -10,8 +10,7 @@
 import { log } from '../core/log.ts';
 import { getState, setState } from '../core/state.ts';
 import { PEER_NAME_PREFIX } from '../core/constants.ts';
-import { clearManagedTimer } from '../core/timers.ts';
-import { joinSession } from '../network/peer.ts';
+import { cancelPendingSessionSetup, joinSession } from '../network/peer.ts';
 import {
   t,
   bus,
@@ -90,6 +89,38 @@ function goBackFromGuest(): void {
   _goBack();
 }
 
+/**
+ * Back while a join runs. A Standard join ends at its owner, so one that opens
+ * late cannot enter the room behind the next screen; _goBack does the same. A
+ * PRO entry has no cancel of its own, and leaving the page ends it.
+ */
+function goBackWhileJoining(code: string, inviteLink: boolean): void {
+  const pro = isProRoomCode(code);
+  if (!inviteLink && !pro) {
+    goBackFromGuest();
+    return;
+  }
+  cancelGuestPreparation();
+  if (!pro) cancelPendingSessionSetup();
+  navigateHome(t('dialog.leaving_session'), { history: 'push' });
+}
+
+function renderJoiningActions(code: string, inviteLink: boolean): void {
+  setupRenderActions(
+    [
+      {
+        id: 'btn-setup-back',
+        html: BACK_SVG,
+        ariaLabelKey: 'dialog.go_back',
+        kind: 'icon-only',
+        onClick: () => goBackWhileJoining(code, inviteLink),
+      },
+      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
+    ],
+    'horizontal-with-back',
+  );
+}
+
 async function finishGuestActivation(activation: Promise<boolean>): Promise<boolean> {
   const generation = ++_joinPreparationGeneration;
   const signal = getSetupOverlayAbort()?.signal;
@@ -131,22 +162,8 @@ export function startGuestFlow(): void {
   _roomPasswordPromptOpen = false;
   setupSetGuestJoinError(null);
 
-  // Cancel any in-flight join attempt (back button pressed during connecting)
-  if (getState('network.isConnecting')) {
-    clearManagedTimer('join-timeout');
-    clearManagedTimer('join-retry');
-    setState('network.isConnecting', false);
-    setState('network.isIntentionalDisconnect', true);
-    const hostConn = getState('network.hostConn');
-    if (hostConn) {
-      try {
-        hostConn.close();
-      } catch {
-        /* noop */
-      }
-      setState('network.hostConn', null);
-    }
-  }
+  // A join still running belongs to the screen this one replaces.
+  if (getState('network.isConnecting')) cancelPendingSessionSetup();
 
   restoreGuestSetupRole();
   setState('setup.sessionStarted', false);
@@ -265,22 +282,7 @@ async function _handleInviteLinkJoin(defaultMode: number): Promise<void> {
 
   setupSetGuestJoinBusy(true);
 
-  setupRenderActions(
-    [
-      {
-        id: 'btn-setup-back',
-        html: BACK_SVG,
-        ariaLabelKey: 'dialog.go_back',
-        kind: 'icon-only',
-        onClick: () => {
-          navigateHome(t('dialog.leaving_session'), { history: 'push' });
-        },
-        disabled: true,
-      },
-      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
-    ],
-    'horizontal-with-back',
-  );
+  renderJoiningActions(autoCode, true);
 
   _pendingPasswordJoin = { code: autoCode, mode, inviteLink: true };
   if (activation && !(await finishGuestActivation(activation))) return;
@@ -518,20 +520,7 @@ export async function handleSetupJoinWithRole(
   // (pre-setting would block joinSession's own guard)
   updateRoleBadge();
 
-  setupRenderActions(
-    [
-      {
-        id: 'btn-setup-back',
-        html: BACK_SVG,
-        ariaLabelKey: 'dialog.go_back',
-        kind: 'icon-only',
-        onClick: () => _goBack(),
-        disabled: true,
-      },
-      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
-    ],
-    'horizontal-with-back',
-  );
+  renderJoiningActions(code, false);
 
   _pendingPasswordJoin = { code, mode, inviteLink: false };
   if (activation && !(await finishGuestActivation(activation))) return;
@@ -631,27 +620,10 @@ export function restoreGuestJoinControlsAfterFailure(
   if (!reloadRequired) prepareGuestStartControls();
 }
 
-function renderPasswordRetryBusy(inviteLink: boolean): void {
+function renderPasswordRetryBusy(code: string, inviteLink: boolean): void {
   setupSetGuestJoinError(null);
   setupSetGuestJoinBusy(true);
-  setupRenderActions(
-    [
-      {
-        id: 'btn-setup-back',
-        html: BACK_SVG,
-        ariaLabelKey: 'dialog.go_back',
-        kind: 'icon-only',
-        onClick: inviteLink
-          ? () => {
-              navigateHome(t('dialog.leaving_session'), { history: 'push' });
-            }
-          : () => _goBack(),
-        disabled: true,
-      },
-      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
-    ],
-    'horizontal-with-back',
-  );
+  renderJoiningActions(code, inviteLink);
 }
 
 export async function promptForRoomPassword(
@@ -709,7 +681,7 @@ export async function promptForRoomPassword(
   setPendingGuestRoleMode(pending.mode);
   setState('network.lastJoinCode', pending.code);
   updateInviteCodeUI();
-  renderPasswordRetryBusy(pending.inviteLink);
+  renderPasswordRetryBusy(pending.code, pending.inviteLink);
   if (activation && !(await finishGuestActivation(activation))) return;
   joinSession(pending.code, password);
 }

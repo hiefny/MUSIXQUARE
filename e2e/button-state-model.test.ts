@@ -1659,8 +1659,11 @@ test.describe('the setup screen', () => {
     await expect(joining).toHaveClass(/\bbtn-ob-primary\b/u);
     await expectStill(page, joining, 'Joining...');
     const guestBack = page.locator('#btn-setup-back');
-    await expect(guestBack).toBeDisabled();
-    await expectStill(page, guestBack, 'Go back circle while joining');
+    await expect(guestBack).toBeEnabled();
+    await expectStep(page, guestBack, 'Go back circle while joining', {
+      hover: 'var(--surface-2-hover)',
+      shrink: PRESS_SCALE,
+    });
   });
 });
 

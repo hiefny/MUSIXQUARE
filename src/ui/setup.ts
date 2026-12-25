@@ -840,6 +840,8 @@ export function initSetup(): void {
         () => {
           runSetupEntry(() => {
             showSetupOverlay();
+            // As on the first screen; a PRO room uses none of it.
+            if (!isProRoomCode(startCode)) scheduleStandardRoomPrerequisiteWarmup();
             startGuestFlow();
           });
         },

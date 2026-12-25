@@ -44,6 +44,14 @@ beforeAll(() => {
   youtubeIframeSource = readFileSync(resolve('src/youtube/iframe.ts'), 'utf8');
 });
 
+describe('the hint that scrolls to Media', () => {
+  it('stops with room for the shadow under the button where the scroller ends at the window edge', () => {
+    expect(playbackActionsStylesheet).toMatch(
+      /@media \(min-width: 720px\) \{\s*\.play-action-buttons #btn-media-source \{\s*scroll-margin-bottom: 24px;/,
+    );
+  });
+});
+
 describe('control names and states in the app markup (hint and name copy rule)', () => {
   const byId = (id: string) => appDocument.getElementById(id);
 

@@ -89,8 +89,8 @@ const ur: Record<I18nKey, string> = {
     'آپ کا عرفی نام، سائن ان سیشنز، اور اکاؤنٹ سے منسلک کمرے کی اجازتیں حذف کر دی جائیں گی۔ کمرے میں شیئر کیا گیا مواد اس کمرے کی برقرار رکھنے کی پالیسی کے تابع ہوگا۔',
   'account.delete_pending':
     'آپ کا اکاؤنٹ حذف کیا جا رہا ہے\nPRO کی اجازتیں محفوظ طریقے سے ہٹائی جا رہی ہیں، اور حذف کرنے کا عمل خودکار طور پر مکمل ہو جائے گا',
-  'common.previous': 'پچھلا',
-  'common.next_desc': 'اگلا',
+  'common.previous': 'پچھلی سلائیڈ',
+  'common.next_desc': 'اگلی سلائیڈ',
   'common.volume_percent': 'آواز: {{val}}%',
   'common.muted': 'خاموش',
   'common.original': 'اصل',
@@ -450,7 +450,7 @@ const ur: Record<I18nKey, string> = {
     'اس ٹریک کی فائل بہت بڑی ہے اور شاید کچھ آلات پر نہ چلے۔',
   'chat.device_track_unavailable_system_message': 'یہ آلہ موجودہ ٹریک نہیں چلا سکتا۔',
   'chat.system_audio_started_system_message':
-    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور مہمان آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز کم رکھنے کا مشورہ ہے۔',
+    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور مہمان آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز جتنا ممکن ہو کم رکھنے کا مشورہ ہے۔',
   'chat.system_audio_stopped_system_message':
     'سسٹم آڈیو شیئر ہونا بند ہو گیا ہے۔ میزبان اپنے آلے کی آواز دوبارہ بڑھا سکتا ہے تاکہ وہ پھر اسپیکر بن سکے۔',
   'chat.remote_upload_limited_system_message':
@@ -527,7 +527,7 @@ const ur: Record<I18nKey, string> = {
   'youtube.watch_together': 'YouTube ساتھ دیکھیں',
   'youtube.ready': 'YouTube تیار ہے!\nچلانے کا بٹن دبائیں',
   'youtube.thumbnail': 'YouTube پیش منظر کی تصویر',
-  'youtube.load_fail': 'YouTube API لوڈ نہیں ہو سکی\nاپنا کنکشن چیک کریں!',
+  'youtube.load_fail': 'YouTube لوڈ نہیں ہو سکا\nاپنا انٹرنیٹ کنکشن چیک کریں',
   'youtube.video_unavailable': 'ویڈیو دستیاب نہیں، اگلا ٹریک چلایا جا رہا ہے',
   'youtube.load_timeout': 'YouTube لوڈ ہونے کا وقت ختم ہو گیا\nدوبارہ کوشش کریں',
   'youtube.invalid_link': 'YouTube لنک درست نہیں',
@@ -709,11 +709,12 @@ const ur: Record<I18nKey, string> = {
   'error.peer_unavailable': 'سیشن نہیں ملا\nکوڈ دوبارہ چیک کریں',
   'error.host_left': 'لگتا ہے میزبان سیشن چھوڑ چکا ہے',
   'error.network_issue': 'نیٹ ورک میں مسئلہ ہے\nاپنا انٹرنیٹ کنکشن چیک کریں',
-  'error.signal_server_fail': 'سگنلنگ سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
+  'error.signal_server_fail': 'کمرے کے سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
   'error.server_disconnected': 'سرور سے کنکشن منقطع ہو گیا',
   'error.session_id_unavailable': 'سیشن ID دستیاب نہیں\nدوبارہ کوشش کریں',
   'error.webrtc_failed': 'WebRTC کنکشن ناکام ہوا\nاپنے براؤزر کی ترتیبات چیک کریں',
-  'error.browser_unsupported': 'یہ براؤزر فوری کنکشن نہیں بنا سکتا\nChrome یا Safari آزمائیں',
+  'error.browser_unsupported':
+    'یہ براؤزر فوری کنکشن نہیں بنا سکتا\nChrome یا Safari کا نیا ورژن آزمائیں',
   'error.ssl_required': 'محفوظ کنکشن (HTTPS) درکار ہے',
   'error.room_password_required': 'اس کمرے کے لیے پاس ورڈ درکار ہے۔',
   'error.room_password_invalid': 'کمرے کا پاس ورڈ درست نہیں۔',
@@ -809,7 +810,7 @@ const ur: Record<I18nKey, string> = {
     'یہ کمرہ دوسرے اکاؤنٹ سے منسلک ہے۔ اگر اسے بدلنا ہو تو کسی منتظم سے ملکیت منتقل کرنے کو کہیں۔',
   'pro.claim_account_capacity_title': 'یہ اکاؤنٹ مزید کمرہ منسلک نہیں کر سکتا',
   'pro.claim_account_capacity_message':
-    'یہ اکاؤنٹ PRO کمروں کے لنکس کی حد تک پہنچ چکا ہے۔ موجودہ لنک ہٹا کر نیا لنک طلب کریں۔',
+    'یہ اکاؤنٹ منسلک PRO کمروں کی حد تک پہنچ چکا ہے۔ اس اکاؤنٹ سے ایک منسلک کمرہ ہٹا کر نیا لنک طلب کریں۔',
   'pro.claim_failed_title': 'یہ درخواست مکمل نہیں ہو سکی',
   'pro.claim_failed_message':
     'حفاظت کی خاطر اس لنک کو دوبارہ نہیں آزمایا گیا۔ کمرے کے منتظم سے نیا لنک مانگیں۔',
@@ -941,7 +942,8 @@ const ur: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '”آڈیو شیئر کریں“ فعال نہیں تھا\nدوبارہ کوشش کریں',
   'system_audio.stop': 'شیئرنگ روکیں',
   'system_audio.stop_compact': 'روکیں',
-  'system_audio.started': 'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nممکن ہو تو ماخذ کی آواز کم کریں',
+  'system_audio.started':
+    'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nاس آلے کی آواز جتنا ممکن ہو کم کریں',
   'system_audio.stopped': 'سسٹم آڈیو شیئرنگ ختم ہو گئی\nپلے لسٹ دوبارہ چل رہی ہے',
   'system_audio.host_channel_locked': 'سسٹم آڈیو شیئر ہوتے وقت کردار نہیں بدلے جا سکتے',
   'system_audio.effects_guest_only':

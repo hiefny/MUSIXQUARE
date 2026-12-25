@@ -89,8 +89,8 @@ const bn: Record<I18nKey, string> = {
     'আপনার ডাকনাম, সাইন-ইন সেশন ও অ্যাকাউন্টের সঙ্গে যুক্ত রুমের অনুমতিগুলো মুছে যাবে। রুমে শেয়ার করা কনটেন্ট সেই রুমের সংরক্ষণ নীতি অনুযায়ী রাখা হবে।',
   'account.delete_pending':
     'আপনার অ্যাকাউন্ট মুছে ফেলা হচ্ছে\nPRO অনুমতিগুলো নিরাপদভাবে সরানো হচ্ছে এবং প্রক্রিয়াটি স্বয়ংক্রিয়ভাবে শেষ হবে',
-  'common.previous': 'আগেরটি',
-  'common.next_desc': 'পরবর্তী',
+  'common.previous': 'আগের স্লাইড',
+  'common.next_desc': 'পরবর্তী স্লাইড',
   'common.volume_percent': 'ভলিউম: {{val}}%',
   'common.muted': 'মিউট করা',
   'common.original': 'আসল',
@@ -448,7 +448,7 @@ const bn: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'এই ট্র্যাকের ফাইল অনেক বড় এবং কিছু ডিভাইসে নাও চলতে পারে।',
   'chat.device_track_unavailable_system_message': 'এই ডিভাইসটি বর্তমান ট্র্যাক চালাতে পারছে না।',
   'chat.system_audio_started_system_message':
-    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অতিথি ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম কমিয়ে রাখুন।',
+    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অতিথি ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে রাখুন।',
   'chat.system_audio_stopped_system_message':
     'সিস্টেম অডিও শেয়ার করা শেষ হয়েছে। এই ডিভাইসটি আবার স্পিকার হিসেবে কাজ করতে হোস্ট এখন ভলিউম বাড়াতে পারেন।',
   'chat.remote_upload_limited_system_message':
@@ -524,7 +524,7 @@ const bn: Record<I18nKey, string> = {
   'youtube.watch_together': 'একসঙ্গে YouTube দেখুন',
   'youtube.ready': 'YouTube প্রস্তুত!\nচালানোর বোতাম চাপুন',
   'youtube.thumbnail': 'YouTube প্রিভিউ থাম্বনেইল',
-  'youtube.load_fail': 'YouTube API লোড করা যায়নি\nআপনার সংযোগ পরীক্ষা করুন!',
+  'youtube.load_fail': 'YouTube লোড করা যায়নি\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
   'youtube.video_unavailable': 'ভিডিওটি পাওয়া যাচ্ছে না, পরের ট্র্যাকে যাওয়া হচ্ছে',
   'youtube.load_timeout': 'YouTube লোড হওয়ার সময় শেষ হয়েছে\nআবার চেষ্টা করুন',
   'youtube.invalid_link': 'YouTube লিংকটি সঠিক নয়',
@@ -698,12 +698,12 @@ const bn: Record<I18nKey, string> = {
   'error.peer_unavailable': 'সেশনটি পাওয়া যায়নি\nকোডটি আবার পরীক্ষা করুন',
   'error.host_left': 'মনে হচ্ছে হোস্ট সেশন ছেড়ে গেছেন',
   'error.network_issue': 'নেটওয়ার্কে সমস্যা আছে\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
-  'error.signal_server_fail': 'সিগন্যালিং সার্ভারে পৌঁছানো যাচ্ছে না\nএকটু পর আবার চেষ্টা করুন',
+  'error.signal_server_fail': 'রুম সার্ভারে পৌঁছানো যাচ্ছে না\nএকটু পর আবার চেষ্টা করুন',
   'error.server_disconnected': 'সার্ভারের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.session_id_unavailable': 'সেশন ID পাওয়া যাচ্ছে না\nআবার চেষ্টা করুন',
   'error.webrtc_failed': 'WebRTC সংযোগ ব্যর্থ হয়েছে\nব্রাউজারের সেটিংস পরীক্ষা করুন',
   'error.browser_unsupported':
-    'এই ব্রাউজার রিয়েল-টাইম সংযোগ তৈরি করতে পারে না\nChrome বা Safari ব্যবহার করে দেখুন',
+    'এই ব্রাউজার রিয়েল-টাইম সংযোগ তৈরি করতে পারে না\nChrome বা Safari-র নতুন সংস্করণ ব্যবহার করুন',
   'error.ssl_required': 'নিরাপদ সংযোগ (HTTPS) প্রয়োজন',
   'error.room_password_required': 'এই রুমে পাসওয়ার্ড প্রয়োজন।',
   'error.room_password_invalid': 'রুমের পাসওয়ার্ড মিলছে না।',
@@ -797,7 +797,7 @@ const bn: Record<I18nKey, string> = {
     'এই রুম অন্য একটি অ্যাকাউন্টের সঙ্গে যুক্ত। পরিবর্তন করতে হলে কোনো অ্যাডমিনকে মালিকানা হস্তান্তর করতে বলুন।',
   'pro.claim_account_capacity_title': 'এই অ্যাকাউন্টে আর কোনো রুম যুক্ত করা যাবে না',
   'pro.claim_account_capacity_message':
-    'এই অ্যাকাউন্টে PRO রুম যুক্ত করার সর্বোচ্চ সীমা পূর্ণ হয়েছে। একটি বিদ্যমান লিংক সরিয়ে নতুন লিংকের অনুরোধ করুন।',
+    'এই অ্যাকাউন্টে PRO রুম যুক্ত করার সর্বোচ্চ সীমা পূর্ণ হয়েছে। এই অ্যাকাউন্ট থেকে একটি যুক্ত রুম সরিয়ে নতুন লিংকের অনুরোধ করুন।',
   'pro.claim_failed_title': 'এই অনুরোধটি সম্পন্ন করা যায়নি',
   'pro.claim_failed_message':
     'নিরাপত্তার জন্য এই লিংক দিয়ে আবার চেষ্টা করা হয়নি। রুম অ্যাডমিনের কাছে নতুন লিংক চান।',
@@ -925,7 +925,8 @@ const bn: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“অডিও শেয়ার করুন” চালু করা হয়নি\nআবার চেষ্টা করুন',
   'system_audio.stop': 'শেয়ার করা থামান',
   'system_audio.stop_compact': 'থামান',
-  'system_audio.started': 'সিস্টেম অডিওতে সামান্য বিলম্ব হতে পারে\nসম্ভব হলে উৎসের ভলিউম কমিয়ে দিন',
+  'system_audio.started':
+    'সিস্টেম অডিওতে সামান্য বিলম্ব হতে পারে\nএই ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে দিন',
   'system_audio.stopped': 'সিস্টেম অডিও শেয়ারিং শেষ হয়েছে\nপ্লেলিস্ট আবার চালু হচ্ছে',
   'system_audio.host_channel_locked': 'সিস্টেম অডিও শেয়ারিংয়ের সময় ভূমিকা পরিবর্তন করা যায় না',
   'system_audio.effects_guest_only': 'সিস্টেম অডিও চালু আছে\nঅডিও ইফেক্ট শুধু অতিথি ডিভাইসে প্রয়োগ হবে',

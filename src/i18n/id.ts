@@ -90,8 +90,8 @@ const id: Record<I18nKey, string> = {
     'Nama panggilan, sesi masuk, dan izin ruang yang tertaut ke akun Anda akan dihapus. Konten yang dibagikan di ruang mengikuti kebijakan penyimpanan ruang tersebut.',
   'account.delete_pending':
     'Akun Anda sedang dihapus\nIzin PRO sedang dibersihkan dengan aman dan penghapusan akan selesai secara otomatis',
-  'common.previous': 'Sebelumnya',
-  'common.next_desc': 'Berikutnya',
+  'common.previous': 'Slide sebelumnya',
+  'common.next_desc': 'Slide berikutnya',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.muted': 'Dibisukan',
   'common.original': 'Asli',
@@ -431,7 +431,7 @@ const id: Record<I18nKey, string> = {
   'youtube.watch_together': 'Tonton YouTube bersama',
   'youtube.ready': 'YouTube siap!\nTekan Putar',
   'youtube.thumbnail': 'Gambar mini pratinjau YouTube',
-  'youtube.load_fail': 'Gagal memuat API YouTube\nPeriksa koneksi Anda!',
+  'youtube.load_fail': 'Gagal memuat YouTube\nPeriksa koneksi internet Anda',
   'youtube.video_unavailable': 'Video tidak tersedia, beralih ke media berikutnya',
   'youtube.load_timeout': 'Memuat YouTube terlalu lama\nCoba lagi',
   'youtube.invalid_link': 'Tautan YouTube tidak valid',
@@ -518,7 +518,7 @@ const id: Record<I18nKey, string> = {
   'system_audio.stop': 'Hentikan berbagi',
   'system_audio.stop_compact': 'Hentikan',
   'system_audio.started':
-    'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume sumber jika memungkinkan',
+    'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume perangkat ini sebisa mungkin',
   'system_audio.stopped': 'Berbagi audio sistem berakhir\nMelanjutkan daftar putar',
   'system_audio.host_channel_locked': 'Tidak dapat mengubah peran saat berbagi audio sistem',
   'system_audio.effects_guest_only':
@@ -639,12 +639,12 @@ const id: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Ruang tidak ditemukan\nPeriksa kode lagi',
   'error.host_left': 'Host sepertinya telah meninggalkan ruang',
   'error.network_issue': 'Ada masalah jaringan\nPeriksa koneksi internet Anda',
-  'error.signal_server_fail': 'Tidak dapat menjangkau server pensinyalan\nCoba lagi sebentar lagi',
+  'error.signal_server_fail': 'Tidak dapat menjangkau server ruang\nCoba lagi sebentar lagi',
   'error.server_disconnected': 'Terputus dari server',
   'error.session_id_unavailable': 'ID ruang tidak tersedia\nCoba lagi',
   'error.webrtc_failed': 'Koneksi WebRTC gagal\nPeriksa pengaturan browser',
   'error.browser_unsupported':
-    'Browser ini tidak dapat membuat koneksi waktu nyata\nCoba Chrome atau Safari',
+    'Browser ini tidak dapat membuat koneksi waktu nyata\nCoba versi terbaru Chrome atau Safari',
   'error.ssl_required': 'Koneksi aman (HTTPS) diperlukan',
   'error.room_password_required': 'Ruang ini memerlukan sandi.',
   'error.room_password_invalid': 'Sandi ruang tidak cocok.',
@@ -744,7 +744,7 @@ const id: Record<I18nKey, string> = {
     'Ruang ini terhubung ke akun lain. Minta admin mentransfer kepemilikan jika Anda perlu mengubahnya.',
   'pro.claim_account_capacity_title': 'Akun ini tidak dapat menautkan ruang lain',
   'pro.claim_account_capacity_message':
-    'Akun ini telah mencapai batas ruang PRO tertaut. Hapus tautan yang ada, lalu minta tautan baru.',
+    'Akun ini telah mencapai batas ruang PRO yang terhubung. Lepaskan salah satu ruang dari akun ini, lalu minta tautan baru.',
   'pro.claim_failed_title': 'Permintaan tidak dapat diselesaikan',
   'pro.claim_failed_message':
     'Demi keamanan, tautan ini tidak dicoba ulang. Minta tautan baru kepada admin ruang.',

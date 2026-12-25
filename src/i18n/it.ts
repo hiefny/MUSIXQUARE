@@ -88,8 +88,8 @@ const it: Record<I18nKey, string> = {
     'Il nickname, le sessioni di accesso e i permessi delle stanze collegati all’account verranno eliminati. I contenuti condivisi in una stanza seguono la politica di conservazione di quella stanza.',
   'account.delete_pending':
     'Il tuo account è in fase di eliminazione\nI permessi PRO vengono rimossi in sicurezza e l’eliminazione terminerà automaticamente',
-  'common.previous': 'Precedente',
-  'common.next_desc': 'Successivo',
+  'common.previous': 'Slide precedente',
+  'common.next_desc': 'Slide successiva',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.muted': 'Silenziato',
   'common.original': 'Originale',
@@ -105,7 +105,7 @@ const it: Record<I18nKey, string> = {
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Home',
   'nav.playlist': 'Playlist',
-  'nav.settings': 'Impostazioni',
+  'nav.settings': 'Opzioni',
   'nav.help': 'Aiuto',
   'nav.connect': 'Connetti',
   'nav.playlist_compact': 'Playlist',
@@ -355,9 +355,9 @@ const it: Record<I18nKey, string> = {
   'demo.prompt_cta': 'Inizia il tour',
   'demo.prompt_later': 'Più tardi',
   'demo.try_later_toast': 'Puoi avviare il tour in qualsiasi momento dalla scheda Aiuto',
-  'demo.track_info': 'Informazioni brano',
+  'demo.track_info': 'Info traccia',
   'demo.exit': 'Termina il tour',
-  'demo.credit': 'Brano demo',
+  'demo.credit': 'Traccia demo',
   'demo.role_title': 'Imposta il ruolo di questo dispositivo',
   'demo.effects_title': 'Prova gli effetti audio',
   'demo.reverb': 'Riverbero',
@@ -379,17 +379,17 @@ const it: Record<I18nKey, string> = {
     'Al momento la riproduzione è attiva solo su questo dispositivo.\nInvita subito un altro dispositivo.',
   'demo.effects_step_title': 'Crea la tua esperienza audio premium.',
   'demo.effects_step_subtitle':
-    'Puoi perfezionare queste impostazioni audio avanzate in qualsiasi momento dalle Impostazioni.',
+    'Puoi perfezionare queste impostazioni audio avanzate in qualsiasi momento dalle Opzioni.',
   'demo.finish_step_title': 'È tutto pronto!',
   'demo.finish_step_subtitle': 'Entra subito e inizia a riprodurre in sincronia!',
-  'demo.track_list_label': 'Elenco brani demo',
+  'demo.track_list_label': 'Elenco tracce demo',
   'demo.host_only_exit': 'Solo l’host può farlo',
   'demo.external_playback_stopped':
     'La demo ha interrotto la riproduzione di YouTube o dell’audio di sistema',
   'setup.how_to_connect': 'Come connettersi',
   'setup.set_role': 'Imposta il ruolo di questo dispositivo',
   'setup.what_sound': 'Cosa deve riprodurre questo dispositivo?',
-  'setup.change_later': 'Potrai modificarlo in qualsiasi momento dalle Impostazioni.',
+  'setup.change_later': 'Potrai modificarlo in qualsiasi momento dalle Opzioni.',
   'setup.welcome_title': 'Ti diamo il benvenuto',
   'setup.join_session_subtitle': 'Stai per accedere alla stanza {{code}}',
   'setup.select_role': 'Seleziona un ruolo',
@@ -466,7 +466,7 @@ const it: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Questo dispositivo non riesce a riprodurre la traccia corrente.',
   'chat.system_audio_started_system_message':
-    'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra il dispositivo dell’host e quelli dei partecipanti è normale. Per evitare l’eco, consigliamo all’host di abbassare il volume del proprio dispositivo.',
+    'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra il dispositivo dell’host e quelli dei partecipanti è normale. Per evitare l’eco, consigliamo all’host di abbassare il più possibile il volume del proprio dispositivo.',
   'chat.system_audio_stopped_system_message':
     'La condivisione dell’audio di sistema è terminata. Host, puoi rialzare il volume affinché questo dispositivo torni a funzionare come altoparlante.',
   'chat.remote_upload_limited_system_message':
@@ -545,7 +545,7 @@ const it: Record<I18nKey, string> = {
   'youtube.watch_together': 'Guarda YouTube insieme',
   'youtube.ready': 'YouTube è pronto!\nPremi Riproduci per iniziare',
   'youtube.thumbnail': 'Anteprima del video di YouTube',
-  'youtube.load_fail': 'Impossibile caricare l’API di YouTube\nVerifica la connessione internet!',
+  'youtube.load_fail': 'Impossibile caricare YouTube\nVerifica la connessione internet',
   'youtube.video_unavailable': 'Video non disponibile, passaggio alla traccia successiva...',
   'youtube.load_timeout': 'Il caricamento di YouTube ha impiegato troppo tempo\nRiprova',
   'youtube.invalid_link': 'Link di YouTube non valido',
@@ -675,10 +675,10 @@ const it: Record<I18nKey, string> = {
     'I dati della stanza non corrispondono\nIl trasferimento del file verrà ritentato',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Caricamento brano demo dal server...',
-  'transfer.demo_loaded': 'Brano demo pronto',
-  'transfer.demo_load_fail': 'Impossibile caricare il brano demo:',
-  'transfer.demo_loading_short': 'Caricamento brano demo...',
+  'transfer.demo_loading': 'Caricamento traccia demo dal server...',
+  'transfer.demo_loaded': 'Traccia demo pronta',
+  'transfer.demo_load_fail': 'Impossibile caricare la traccia demo:',
+  'transfer.demo_loading_short': 'Caricamento traccia demo...',
   'transfer.file_requesting': 'Richiesta file in corso...',
   'transfer.file_sending': 'Invio file in corso…',
   'transfer.file_wait': 'In attesa del file...\nAttendi qualche istante',
@@ -736,7 +736,7 @@ const it: Record<I18nKey, string> = {
   'error.host_left': 'L’host sembra aver lasciato la stanza',
   'error.network_issue': 'Problema di rete rilevato\nVerifica la connessione internet',
   'error.signal_server_fail':
-    'Impossibile raggiungere il server di segnalazione\nRiprova tra qualche istante',
+    'Impossibile raggiungere il server della stanza\nRiprova tra qualche istante',
   'error.server_disconnected': 'Connessione al server interrotta',
   'error.session_id_unavailable': 'Identificativo della stanza non disponibile\nRiprova',
   'error.webrtc_failed': 'Connessione WebRTC non riuscita\nVerifica le impostazioni del browser',
@@ -927,9 +927,9 @@ const it: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'Inserisci il <strong>codice a 6 cifre</strong> fornito dall’host per connetterti.<ul class="help-list"><li><strong>Host:</strong> “Crea una stanza” → controlla il codice</li><li><strong>Partecipante:</strong> “Entra in una stanza” → inserisci il codice</li><li>Possono connettersi fino a <strong>100 dispositivi, incluso quello dell’host</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Ogni partecipante sceglie un <strong>ruolo (canale di uscita)</strong>.<ul class="help-list"><li><strong>Centro:</strong> uscita stereo (predefinita)</li><li><strong>Sinistra:</strong> uscita canale <bdi dir="ltr">L</bdi></li><li><strong>Destra:</strong> uscita canale <bdi dir="ltr">R</bdi></li><li><strong>Bassi:</strong> uscita mix a bassa frequenza</li></ul>Puoi cambiare ruolo in qualsiasi momento dalle <strong>Impostazioni</strong>.',
+    'Ogni partecipante sceglie un <strong>ruolo (canale di uscita)</strong>.<ul class="help-list"><li><strong>Centro:</strong> uscita stereo (predefinita)</li><li><strong>Sinistra:</strong> uscita canale <bdi dir="ltr">L</bdi></li><li><strong>Destra:</strong> uscita canale <bdi dir="ltr">R</bdi></li><li><strong>Bassi:</strong> uscita mix a bassa frequenza</li></ul>Puoi cambiare ruolo in qualsiasi momento dalle <strong>Opzioni</strong>.',
   'player.play_media_action_html':
-    'L’host ha 3 opzioni per la riproduzione.<ul class="help-list"><li><strong>Carica file locale:</strong> scegli brani dal tuo dispositivo. Supporta la sincronizzazione di precisione</li><li><strong>YouTube insieme:</strong> supporta video e playlist. Non supporta la separazione dei canali né gli effetti audio</li><li><strong>Condivisione audio di sistema:</strong> disponibile quando l’host usa un computer con un browser basato su Chromium (Chrome, Edge, ecc.)</li></ul>',
+    'L’host ha 3 opzioni per la riproduzione.<ul class="help-list"><li><strong>Carica file locale:</strong> scegli tracce dal tuo dispositivo. Supporta la sincronizzazione di precisione</li><li><strong>YouTube insieme:</strong> supporta video e playlist. Non supporta la separazione dei canali né gli effetti audio</li><li><strong>Condivisione audio di sistema:</strong> disponibile quando l’host usa un computer con un browser basato su Chromium (Chrome, Edge, ecc.)</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Ho inserito il codice ma non si connette:</strong> Verifica il codice e riprova tra qualche istante. Le reti aziendali, scolastiche o VPN potrebbero bloccare la connessione.</li><li><strong>Connessione instabile:</strong> I partecipanti locali dovrebbero avvicinarsi al router Wi-Fi, quelli remoti usare una connessione internet stabile.</li><li><strong>Altri problemi:</strong> Verifica lo stato della rete e riavvia l’app su tutti i dispositivi. Per altre domande, consulta le <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o contattaci all’indirizzo email in fondo alla pagina.</li></ul>',
   'chat.peer_connected': '{{name}} è entrato nella stanza',
@@ -972,7 +972,7 @@ const it: Record<I18nKey, string> = {
   'system_audio.stop': 'Interrompi condivisione',
   'system_audio.stop_compact': 'Ferma',
   'system_audio.started':
-    'L’audio di sistema potrebbe presentare una leggera latenza\nAbbassa il volume della sorgente, se possibile',
+    'L’audio di sistema potrebbe presentare una leggera latenza\nRiduci al minimo il volume di questo dispositivo',
   'system_audio.stopped':
     'La condivisione dell’audio di sistema è terminata\nRipresa della playlist',
   'system_audio.host_channel_locked':

@@ -189,13 +189,22 @@ describe('count-sensitive translations', () => {
 
     expect(t('dialog.file_drop.message', { count: 0 })).toBe('هل تريد إضافة 0 من الملفات؟');
     expect(t('dialog.file_drop.message', { count: 1 })).toBe('هل تريد إضافة 1 ملف؟');
-    expect(t('dialog.file_drop.message', { count: 2 })).toBe('هل تريد إضافة 2 ملفين؟');
+    expect(t('dialog.file_drop.message', { count: 2 })).toBe('هل تريد إضافة ملفين؟');
     expect(t('dialog.file_drop.message', { count: 3 })).toBe('هل تريد إضافة 3 ملفات؟');
     expect(t('dialog.file_drop.message', { count: 11 })).toBe('هل تريد إضافة 11 ملفًا؟');
     expect(t('dialog.file_drop.message', { count: 100 })).toBe('هل تريد إضافة 100 من الملفات؟');
     expect(t('chat.tracks_added_named', { name: 'ليلى', count: 2, title: 'الأولى' })).toBe(
-      'أضاف ليلى 2 مقطعين، منهما الأولى',
+      'أضاف ليلى مقطعين، منهما الأولى',
     );
+  });
+
+  it('writes one Gujarati or Punjabi track or file as a sentence, not as a count label', async () => {
+    const gu = await loadTranslator('gu-IN');
+    expect(gu('toast.added_tracks', { count: 1 })).toBe('1 ટ્રૅક ઉમેર્યો');
+    expect(gu('dialog.file_drop.message', { count: 1 })).toBe('1 ફાઇલ ઉમેરવી છે?');
+    const pa = await loadTranslator('pa-IN');
+    expect(pa('toast.added_tracks', { count: 1 })).toBe('1 ਟਰੈਕ ਜੋੜਿਆ ਗਿਆ');
+    expect(pa('dialog.file_drop.message', { count: 1 })).toBe('1 ਫ਼ਾਈਲ ਜੋੜਨੀ ਹੈ?');
   });
 
   it('uses singular copy in Urdu, Hebrew, and Nordic locales while retaining neutral fallbacks', async () => {
@@ -241,7 +250,7 @@ describe('count-sensitive translations', () => {
       ['ro-RO', 1, 'Prea multe încercări de intrare\nReîncearcă peste 1 minut'],
       ['ro-RO', 2, 'Prea multe încercări de intrare\nReîncearcă peste 2 minute'],
       ['ro-RO', 20, 'Prea multe încercări de intrare\nReîncearcă peste 20 de minute'],
-      ['ar-SA', 2, 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد 2 دقيقتين'],
+      ['ar-SA', 2, 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد دقيقتين'],
       ['ar-SA', 3, 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد 3 دقائق'],
       ['ar-SA', 11, 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد 11 دقيقة'],
       ['cs-CZ', 1, 'Příliš mnoho pokusů o připojení\nZkuste to znovu za 1 min'],
@@ -282,7 +291,7 @@ describe('count-sensitive translations', () => {
       ['ro-RO', 1, 'Ai introdus parola greșită de prea multe ori\nReîncearcă peste 1 minut'],
       ['ro-RO', 2, 'Ai introdus parola greșită de prea multe ori\nReîncearcă peste 2 minute'],
       ['ro-RO', 20, 'Ai introdus parola greșită de prea multe ori\nReîncearcă peste 20 de minute'],
-      ['ar-SA', 2, 'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد 2 دقيقتين'],
+      ['ar-SA', 2, 'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد دقيقتين'],
       ['ar-SA', 3, 'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد 3 دقائق'],
       ['ar-SA', 11, 'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد 11 دقيقة'],
       ['cs-CZ', 1, 'Příliš mnohokrát jste zadali nesprávné heslo\nZkuste to znovu za 1 min'],
@@ -413,10 +422,11 @@ describe('count-sensitive translations', () => {
         const parameter = PLURAL_PARAM_BY_KEY[key as keyof typeof PLURAL_PARAM_BY_KEY];
         for (const [form, value] of Object.entries(variants || {}) as Array<[string, string]>) {
           const placeholders = [...value.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]);
+          // The Arabic dual is one word for two of a thing, so it has no number.
           expect(
             placeholders.filter((placeholder) => placeholder === parameter),
             `${locale}.${key}.${form}`,
-          ).toEqual([parameter]);
+          ).toEqual(locale === 'ar' && form === 'two' ? [] : [parameter]);
           if (key === 'chat.tracks_added' || key === 'chat.tracks_added_named') {
             expect(placeholders, `${locale}.${key}.${form}`).toContain('name');
           }

@@ -90,8 +90,8 @@ const mr: Record<I18nKey, string> = {
     'तुमचे टोपणनाव, साइन-इन सत्रे आणि खात्याशी जोडलेल्या रूमच्या परवानग्या हटवल्या जातील. रूममध्ये शेअर केलेल्या सामग्रीवर त्या रूमचे साठवण धोरण लागू राहील.',
   'account.delete_pending':
     'तुमचे खाते हटवले जात आहे\nPRO परवानग्या सुरक्षितपणे काढल्या जात असून प्रक्रिया आपोआप पूर्ण होईल',
-  'common.previous': 'मागे',
-  'common.next_desc': 'पुढे',
+  'common.previous': 'मागील स्लाइड',
+  'common.next_desc': 'पुढील स्लाइड',
   'common.volume_percent': 'आवाज: {{val}}%',
   'common.muted': 'आवाज बंद',
   'common.original': 'मूळ',
@@ -109,7 +109,7 @@ const mr: Record<I18nKey, string> = {
   'nav.playlist': 'प्लेलिस्ट',
   'nav.settings': 'सेटिंग्ज',
   'nav.help': 'मदत',
-  'nav.connect': 'कनेक्ट करा',
+  'nav.connect': 'कनेक्ट',
   'nav.playlist_compact': 'प्लेलिस्ट',
   'nav.connect_compact': 'कनेक्ट',
   'nav.settings_compact': 'सेटिंग्ज',
@@ -445,7 +445,7 @@ const mr: Record<I18nKey, string> = {
     'या ट्रॅकची फाइल खूप मोठी आहे आणि काही डिव्हाइसवर तो कदाचित प्ले होणार नाही.',
   'chat.device_track_unavailable_system_message': 'हे डिव्हाइस सध्याचा ट्रॅक प्ले करू शकत नाही.',
   'chat.system_audio_started_system_message':
-    'सिस्टम ऑडिओ शेअरिंग सुरू झाले आहे. होस्ट आणि अतिथी डिव्हाइसदरम्यान थोडा विलंब होणे सामान्य आहे. प्रतिध्वनी टाळण्यासाठी होस्ट डिव्हाइसचा आवाज कमी ठेवण्याची शिफारस केली जाते.',
+    'सिस्टम ऑडिओ शेअरिंग सुरू झाले आहे. होस्ट आणि अतिथी डिव्हाइसदरम्यान थोडा विलंब होणे सामान्य आहे. प्रतिध्वनी टाळण्यासाठी होस्ट डिव्हाइसचा आवाज शक्य तितका कमी ठेवण्याची शिफारस केली जाते.',
   'chat.system_audio_stopped_system_message':
     'सिस्टम ऑडिओ शेअरिंग संपले आहे. हे डिव्हाइस पुन्हा स्पीकर म्हणून वापरता यावे यासाठी होस्ट आता आवाज वाढवू शकतो.',
   'chat.remote_upload_limited_system_message':
@@ -519,7 +519,7 @@ const mr: Record<I18nKey, string> = {
   'youtube.watch_together': 'YouTube एकत्र पाहा',
   'youtube.ready': 'YouTube तयार आहे!\nप्ले दाबा',
   'youtube.thumbnail': 'YouTube पूर्वदृश्य थंबनेल',
-  'youtube.load_fail': 'YouTube API लोड करता आला नाही\nतुमचे कनेक्शन तपासा!',
+  'youtube.load_fail': 'YouTube लोड करता आले नाही\nतुमचे इंटरनेट कनेक्शन तपासा',
   'youtube.video_unavailable': 'व्हिडिओ उपलब्ध नाही; पुढील ट्रॅकवर जात आहे',
   'youtube.load_timeout': 'YouTube लोड होण्याची वेळ संपली\nपुन्हा प्रयत्न करा',
   'youtube.invalid_link': 'अवैध YouTube लिंक',
@@ -693,12 +693,12 @@ const mr: Record<I18nKey, string> = {
   'error.peer_unavailable': 'सत्र सापडले नाही\nकोड पुन्हा तपासा',
   'error.host_left': 'होस्टने सत्र सोडले असावे',
   'error.network_issue': 'नेटवर्कमध्ये समस्या आहे\nतुमचे इंटरनेट कनेक्शन तपासा',
-  'error.signal_server_fail': 'सिग्नलिंग सर्व्हरशी संपर्क होऊ शकत नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',
+  'error.signal_server_fail': 'रूम सर्व्हरशी संपर्क होऊ शकत नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',
   'error.server_disconnected': 'सर्व्हरशी कनेक्शन तुटले',
   'error.session_id_unavailable': 'सत्र ID उपलब्ध नाही\nपुन्हा प्रयत्न करा',
   'error.webrtc_failed': 'WebRTC कनेक्शन अयशस्वी\nतुमच्या ब्राउझरची सेटिंग्ज तपासा',
   'error.browser_unsupported':
-    'हा ब्राउझर रिअल-टाइम कनेक्शन करू शकत नाही\nChrome किंवा Safari वापरून पाहा',
+    'हा ब्राउझर रिअल-टाइम कनेक्शन करू शकत नाही\nChrome किंवा Safari ची नवीन आवृत्ती वापरून पाहा',
   'error.ssl_required': 'सुरक्षित कनेक्शन (HTTPS) आवश्यक आहे',
   'error.room_password_required': 'या रूमसाठी पासवर्ड आवश्यक आहे.',
   'error.room_password_invalid': 'रूमचा पासवर्ड जुळत नाही.',
@@ -735,15 +735,15 @@ const mr: Record<I18nKey, string> = {
   'dialog.keep_open_message_pro':
     'दुसऱ्या अ‍ॅपवर गेल्यास किंवा स्क्रीन बंद झाल्यास YouTube ट्रॅक थांबू शकतात किंवा त्यांचे सिंक बिघडू शकते.',
   'dialog.sw_update_title': 'अद्ययावत करा',
-  'dialog.sw_update_msg': 'नवीन आवृत्ती तयार आहे\nअद्ययावत करण्यासाठी रीफ्रेश करा',
+  'dialog.sw_update_msg': 'नवीन आवृत्ती तयार आहे\nअद्ययावत करण्यासाठी पुन्हा लोड करा',
   'dialog.sw_update_apply': 'लागू करा',
   'dialog.sw_update_apply_msg': 'नवीन आवृत्ती तयार आहे.\nलागू केल्यावर पेज पुन्हा लोड होईल.',
   'dialog.sw_update_room_host_msg': 'नवीन आवृत्ती तयार आहे.\nलागू करण्यासाठी रूम पुन्हा उघडावी लागेल.',
   'dialog.sw_update_room_guest_msg':
     'नवीन आवृत्ती तयार आहे.\nलागू करण्यासाठी रूममध्ये पुन्हा सामील व्हावे लागेल.',
-  'dialog.feature_refresh_title': 'रीफ्रेश करणे आवश्यक आहे',
+  'dialog.feature_refresh_title': 'पुन्हा लोड करणे आवश्यक आहे',
   'dialog.feature_refresh_msg':
-    'MUSIXQUARE अद्ययावत झाले आहे.\nनेहमीप्रमाणे वापरणे सुरू ठेवण्यासाठी रीफ्रेश करा.',
+    'MUSIXQUARE अद्ययावत झाले आहे.\nनेहमीप्रमाणे वापरणे सुरू ठेवण्यासाठी पुन्हा लोड करा.',
   'dialog.reconnect_ask': 'पुन्हा कनेक्ट करायचे?',
   'dialog.reconnect': 'पुन्हा कनेक्ट करा',
   'dialog.go_back': 'मागे जा',
@@ -792,7 +792,7 @@ const mr: Record<I18nKey, string> = {
     'ही रूम दुसऱ्या खात्याशी जोडलेली आहे. ती बदलायची असल्यास मालकी हस्तांतरित करण्यासाठी प्रशासकाशी संपर्क साधा.',
   'pro.claim_account_capacity_title': 'हे खाते आणखी एक रूम जोडू शकत नाही',
   'pro.claim_account_capacity_message':
-    'या खात्याने PRO रूम लिंकची मर्यादा गाठली आहे. विद्यमान लिंक काढा आणि नंतर नवीन लिंकची विनंती करा.',
+    'या खात्याने जोडलेल्या PRO रूमची मर्यादा गाठली आहे. या खात्यातून जोडलेली एक रूम काढा आणि नंतर नवीन लिंकची विनंती करा.',
   'pro.claim_failed_title': 'ही विनंती पूर्ण करता आली नाही',
   'pro.claim_failed_message':
     'सुरक्षिततेसाठी या लिंकचा पुन्हा प्रयत्न केला नाही. रूमच्या प्रशासकाकडे नवीन लिंक मागा.',
@@ -919,7 +919,7 @@ const mr: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ऑडिओ शेअर करा” सुरू केले नव्हते\nपुन्हा प्रयत्न करा',
   'system_audio.stop': 'शेअरिंग थांबवा',
   'system_audio.stop_compact': 'थांबवा',
-  'system_audio.started': 'सिस्टम ऑडिओमध्ये थोडा विलंब होऊ शकतो\nशक्य असल्यास स्रोताचा आवाज कमी करा',
+  'system_audio.started': 'सिस्टम ऑडिओमध्ये थोडा विलंब होऊ शकतो\nया डिव्हाइसचा आवाज शक्य तितका कमी करा',
   'system_audio.stopped': 'सिस्टम ऑडिओ शेअरिंग संपले\nप्लेलिस्ट पुन्हा सुरू होत आहे',
   'system_audio.host_channel_locked': 'सिस्टम ऑडिओ शेअर होत असताना भूमिका बदलता येत नाहीत',
   'system_audio.effects_guest_only': 'सिस्टम ऑडिओ सक्रिय आहे\nध्वनी इफेक्ट फक्त अतिथी डिव्हाइसवर लागू होतात',

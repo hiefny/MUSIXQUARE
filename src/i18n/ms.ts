@@ -91,8 +91,8 @@ const ms: Record<I18nKey, string> = {
     'Nama panggilan, sesi log masuk dan kebenaran bilik yang dipautkan dengan akaun anda akan dipadamkan. Kandungan yang dikongsi dalam bilik tertakluk pada dasar penyimpanan bilik tersebut.',
   'account.delete_pending':
     'Akaun anda sedang dipadamkan\nKebenaran PRO sedang dibersihkan dengan selamat dan pemadaman akan selesai secara automatik',
-  'common.previous': 'Sebelumnya',
-  'common.next_desc': 'Seterusnya',
+  'common.previous': 'Slaid sebelumnya',
+  'common.next_desc': 'Slaid seterusnya',
   'common.volume_percent': 'Kelantangan: {{val}}%',
   'common.muted': 'Dibisukan',
   'common.original': 'Asal',
@@ -464,7 +464,7 @@ const ms: Record<I18nKey, string> = {
     'Saiz fail trek ini sangat besar dan mungkin tidak dapat dimainkan pada sesetengah peranti.',
   'chat.device_track_unavailable_system_message': 'Peranti ini tidak dapat memainkan trek semasa.',
   'chat.system_audio_started_system_message':
-    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan untuk mengelakkan gema.',
+    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan seboleh mungkin untuk mengelakkan gema.',
   'chat.system_audio_stopped_system_message':
     'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti ini boleh berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
@@ -543,7 +543,7 @@ const ms: Record<I18nKey, string> = {
   'youtube.watch_together': 'Tonton YouTube bersama',
   'youtube.ready': 'YouTube sudah sedia!\nTekan Main',
   'youtube.thumbnail': 'Imej kecil pratonton YouTube',
-  'youtube.load_fail': 'Gagal memuatkan API YouTube\nPeriksa sambungan anda!',
+  'youtube.load_fail': 'Gagal memuatkan YouTube\nSila periksa sambungan internet anda',
   'youtube.video_unavailable': 'Video tidak tersedia, melangkau ke trek seterusnya',
   'youtube.load_timeout': 'Masa memuatkan YouTube tamat\nSila cuba lagi',
   'youtube.invalid_link': 'Pautan YouTube tidak sah',
@@ -729,12 +729,12 @@ const ms: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Tidak dapat menemui sesi\nSila semak kod sekali lagi',
   'error.host_left': 'Hos nampaknya telah meninggalkan sesi',
   'error.network_issue': 'Terdapat masalah rangkaian\nSila periksa sambungan internet anda',
-  'error.signal_server_fail': 'Tidak dapat mencapai pelayan isyarat\nSila cuba lagi sebentar nanti',
+  'error.signal_server_fail': 'Tidak dapat mencapai pelayan bilik\nSila cuba lagi sebentar nanti',
   'error.server_disconnected': 'Terputus daripada pelayan',
   'error.session_id_unavailable': 'ID sesi tidak tersedia\nSila cuba lagi',
   'error.webrtc_failed': 'Sambungan WebRTC gagal\nPeriksa tetapan pelayar anda',
   'error.browser_unsupported':
-    'Pelayar ini tidak boleh membuat sambungan masa nyata\nCuba Chrome atau Safari',
+    'Pelayar ini tidak boleh membuat sambungan masa nyata\nCuba versi terkini Chrome atau Safari',
   'error.ssl_required': 'Sambungan selamat (HTTPS) diperlukan',
   'error.room_password_required': 'Bilik ini memerlukan kata laluan.',
   'error.room_password_invalid': 'Kata laluan bilik tidak sepadan.',
@@ -833,7 +833,7 @@ const ms: Record<I18nKey, string> = {
     'Bilik ini dipautkan kepada akaun lain. Minta pentadbir memindahkan pemilikan jika anda perlu mengubahnya.',
   'pro.claim_account_capacity_title': 'Akaun ini tidak boleh memautkan bilik lain',
   'pro.claim_account_capacity_message':
-    'Akaun ini telah mencapai had pautan bilik PRO. Alih keluar pautan sedia ada, kemudian minta pautan baharu.',
+    'Akaun ini telah mencapai had bilik PRO yang disambungkan. Alih keluar sambungan sebuah bilik daripada akaun ini, kemudian minta pautan baharu.',
   'pro.claim_failed_title': 'Permintaan ini tidak dapat diselesaikan',
   'pro.claim_failed_message':
     'Demi keselamatan, pautan ini tidak dicuba semula. Minta pautan baharu daripada pentadbir bilik.',
@@ -967,7 +967,7 @@ const ms: Record<I18nKey, string> = {
   'system_audio.stop': 'Hentikan Perkongsian',
   'system_audio.stop_compact': 'Henti',
   'system_audio.started':
-    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan sumber jika boleh',
+    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan peranti ini seboleh mungkin',
   'system_audio.stopped': 'Perkongsian audio sistem telah tamat\nMenyambung semula senarai main',
   'system_audio.host_channel_locked': 'Peranan tidak boleh ditukar semasa audio sistem dikongsi',
   'system_audio.effects_guest_only':

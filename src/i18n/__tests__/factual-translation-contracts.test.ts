@@ -478,6 +478,42 @@ describe('completed translation factual contracts', () => {
     }
   });
 
+  it('names the Connect and Settings tabs the way the bottom tabs show them', () => {
+    // The short tab label is the word people look for, so the page title and
+    // the guidance use it too. The sentences may inflect it, hence the stem.
+    const stem = (label: string): string => [...label.toLowerCase()].slice(0, 4).join('');
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const connect = dictionary['nav.connect_compact'];
+      const settings = stem(dictionary['nav.settings_compact']);
+      expectContains(dictionary['nav.connect'], connect, `${language} Connect title`);
+      expectContains(
+        dictionary['settings.subtab.connect'],
+        connect,
+        `${language} Connect settings tab`,
+      );
+      expectContains(
+        dictionary['toast.invite_code_settings'],
+        connect,
+        `${language} invite guidance`,
+      );
+      expectContains(dictionary['nav.settings'], settings, `${language} Settings title`);
+      for (const key of ['setup.change_later', 'player.play_speakers_html'] as const) {
+        expectContains(dictionary[key], settings, `${language}.${key}`);
+      }
+    }
+    expect(APP_DICTIONARIES.ja['nav.playlist']).toBe(APP_DICTIONARIES.ja['nav.playlist_compact']);
+  });
+
+  it('names the effects on the About page the way the app settings do', async () => {
+    for (const [language, landing] of Object.entries(await loadLandingDictionary())) {
+      expectContains(
+        landing['sync.effects_value'],
+        APP_DICTIONARIES[language as LanguageCode]['settings.virtual_effects_title'],
+        language,
+      );
+    }
+  });
+
   it('keeps supported-browser, synchronization, and system-audio claims factual', async () => {
     const dictionaries = await loadLandingDictionary();
     expect(Object.keys(dictionaries).sort()).toEqual(

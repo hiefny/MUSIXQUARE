@@ -91,8 +91,8 @@ const nb: Record<I18nKey, string> = {
     'Kallenavnet ditt, innloggingsøktene og romtillatelsene som er knyttet til kontoen, blir slettet. Innhold som er delt i et rom, følger rommets retningslinjer for oppbevaring.',
   'account.delete_pending':
     'Kontoen din blir slettet\nPRO-tillatelsene fjernes på en sikker måte, og slettingen fullføres automatisk',
-  'common.previous': 'Forrige',
-  'common.next_desc': 'Neste',
+  'common.previous': 'Forrige bilde',
+  'common.next_desc': 'Neste bilde',
   'common.volume_percent': 'Volum: {{val}} %',
   'common.muted': 'Dempet',
   'common.original': 'Original',
@@ -108,7 +108,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hjem',
   'nav.playlist': 'Spilleliste',
-  'nav.settings': 'Innstillinger',
+  'nav.settings': 'Valg',
   'nav.help': 'Hjelp',
   'nav.connect': 'Koble til',
   'nav.playlist_compact': 'Spilleliste',
@@ -376,7 +376,7 @@ const nb: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Bare denne enheten spiller av nå.\nInviter en annen enhet.',
   'demo.effects_step_title': 'Skap den ideelle lyden din.',
   'demo.effects_step_subtitle':
-    'Du kan når som helst finjustere disse avanserte lydinnstillingene under Innstillinger.',
+    'Du kan når som helst finjustere disse avanserte lydinnstillingene under «Valg».',
   'demo.finish_step_title': 'Alt er klart!',
   'demo.finish_step_subtitle': 'Kom i gang med en gang, og begynn å spille av sammen.',
   'demo.track_list_label': 'Liste over demospor',
@@ -386,7 +386,7 @@ const nb: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Slik kobler du til',
   'setup.set_role': 'Angi rollen til denne enheten',
   'setup.what_sound': 'Hva skal denne enheten spille av?',
-  'setup.change_later': 'Du kan endre dette når som helst under Innstillinger.',
+  'setup.change_later': 'Du kan endre dette når som helst under «Valg».',
   'setup.welcome_title': 'Velkommen',
   'setup.join_session_subtitle': 'Du er i ferd med å bli med i økten {{code}}.',
   'setup.select_role': 'Velg en rolle',
@@ -459,7 +459,7 @@ const nb: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Denne enheten kan ikke spille av gjeldende spor.',
   'chat.system_audio_started_system_message':
-    'Deling av systemlyd er startet. En liten forsinkelse mellom vertens og gjestenes enheter er normal. Vi anbefaler å senke volumet på vertsenheten for å unngå ekko.',
+    'Deling av systemlyd er startet. En liten forsinkelse mellom vertens og gjestenes enheter er normal. Vi anbefaler å senke volumet på vertsenheten så mye som mulig for å unngå ekko.',
   'chat.system_audio_stopped_system_message':
     'Deling av systemlyd er avsluttet. Verten kan skru opp volumet igjen, slik at vertsenheten kan fungere som høyttaler.',
   'chat.remote_upload_limited_system_message':
@@ -536,7 +536,7 @@ const nb: Record<I18nKey, string> = {
   'youtube.watch_together': 'Se YouTube sammen',
   'youtube.ready': 'YouTube er klar!\nTrykk på Spill av',
   'youtube.thumbnail': 'Forhåndsvisningsbilde fra YouTube',
-  'youtube.load_fail': 'Kunne ikke laste inn API-et til YouTube\nSjekk tilkoblingen!',
+  'youtube.load_fail': 'Kunne ikke laste inn YouTube\nSjekk internettilkoblingen',
   'youtube.video_unavailable': 'Videoen er utilgjengelig, går videre til neste spor',
   'youtube.load_timeout': 'Innlastingen av YouTube fikk tidsavbrudd\nPrøv igjen',
   'youtube.invalid_link': 'Ugyldig YouTube-lenke',
@@ -716,12 +716,12 @@ const nb: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Kunne ikke finne økten\nSjekk koden på nytt',
   'error.host_left': 'Verten ser ut til å ha forlatt økten',
   'error.network_issue': 'Det er et nettverksproblem\nSjekk internettilkoblingen',
-  'error.signal_server_fail': 'Kan ikke nå signaleringsserveren\nPrøv igjen om litt',
+  'error.signal_server_fail': 'Kan ikke nå romserveren\nPrøv igjen om litt',
   'error.server_disconnected': 'Tilkoblingen til serveren ble brutt',
   'error.session_id_unavailable': 'Økt-ID-en er utilgjengelig\nPrøv igjen',
   'error.webrtc_failed': 'WebRTC-tilkoblingen mislyktes\nSjekk nettleserinnstillingene',
   'error.browser_unsupported':
-    'Denne nettleseren kan ikke opprette sanntidstilkoblinger\nPrøv Chrome eller Safari',
+    'Denne nettleseren kan ikke opprette sanntidstilkoblinger\nPrøv den nyeste versjonen av Chrome eller Safari',
   'error.ssl_required': 'En sikker tilkobling (HTTPS) kreves',
   'error.room_password_required': 'Dette rommet krever et passord.',
   'error.room_password_invalid': 'Feil rompassord.',
@@ -904,7 +904,7 @@ const nb: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'Skriv inn vertens <strong>6-sifrede kode</strong> for å koble til.<ul class="help-list"><li><strong>Vert:</strong> «Opprett et rom» → se koden</li><li><strong>Deltaker:</strong> «Bli med i et rom» → skriv inn koden</li><li>Opptil <strong>100 enheter inkludert verten</strong> kan koble til.</li></ul>',
   'player.play_speakers_html':
-    'Hver deltaker velger en <strong>rolle (utgangskanal)</strong>.<ul class="help-list"><li><strong>Senter:</strong> Stereo (standardutgang)</li><li><strong>Venstre:</strong> <bdi dir="ltr">L</bdi>-kanalutgang</li><li><strong>Høyre:</strong> <bdi dir="ltr">R</bdi>-kanalutgang</li><li><strong>Bass:</strong> Miks av lave frekvenser</li></ul>Du kan når som helst endre roller under <strong>Innstillinger</strong>.',
+    'Hver deltaker velger en <strong>rolle (utgangskanal)</strong>.<ul class="help-list"><li><strong>Senter:</strong> Stereo (standardutgang)</li><li><strong>Venstre:</strong> <bdi dir="ltr">L</bdi>-kanalutgang</li><li><strong>Høyre:</strong> <bdi dir="ltr">R</bdi>-kanalutgang</li><li><strong>Bass:</strong> Miks av lave frekvenser</li></ul>Du kan når som helst endre roller under <strong>Valg</strong>.',
   'player.play_media_action_html':
     'Verten har 3 alternativer.<ul class="help-list"><li><strong>Last inn lokal fil:</strong> Velg musikk på enheten. Presis synkronisering støttes</li><li><strong>YouTube sammen:</strong> Videoer og spillelister støttes. Kanalseparasjon og lydeffekter støttes ikke</li><li><strong>Deling av systemlyd:</strong> Tilgjengelig når verten bruker en Chromium-basert nettleser på en datamaskin</li></ul>',
   'help.need_help_html':
@@ -950,7 +950,7 @@ const nb: Record<I18nKey, string> = {
   'system_audio.stop': 'Stopp deling',
   'system_audio.stop_compact': 'Stopp',
   'system_audio.started':
-    'Systemlyd kan ha en liten forsinkelse\nSenk kildevolumet hvis det er mulig',
+    'Systemlyd kan ha en liten forsinkelse\nSenk volumet på denne enheten så mye som mulig',
   'system_audio.stopped': 'Delingen av systemlyd er avsluttet\nGjenopptar spillelisten',
   'system_audio.host_channel_locked': 'Roller kan ikke endres mens systemlyd deles',
   'system_audio.effects_guest_only': 'Systemlyd er aktiv\nLydeffekter brukes bare på gjesteenheter',

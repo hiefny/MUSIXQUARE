@@ -91,8 +91,8 @@ const fil: Record<I18nKey, string> = {
     'Made-delete ang palayaw mo, mga session sa pag-sign in, at mga pahintulot sa kuwarto na naka-link sa account. Ang content na ibinahagi sa isang kuwarto ay sumusunod sa patakaran sa pagpapanatili ng kuwartong iyon.',
   'account.delete_pending':
     'Dine-delete na ang account mo\nLigtas na nililinis ang mga pahintulot sa PRO at awtomatikong matatapos ang pag-delete',
-  'common.previous': 'Nakaraan',
-  'common.next_desc': 'Susunod',
+  'common.previous': 'Nakaraang slide',
+  'common.next_desc': 'Susunod na slide',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.muted': 'Naka-mute',
   'common.original': 'Orihinal',
@@ -470,7 +470,7 @@ const fil: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Hindi ma-play ng device na ito ang kasalukuyang track.',
   'chat.system_audio_started_system_message':
-    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Inirerekomenda naming hinaan ang volume ng host device para maiwasan ang echo.',
+    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Inirerekomenda naming hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
   'chat.system_audio_stopped_system_message':
     'Natapos na ang pagbabahagi ng system audio. Host, maaari mo nang lakasan ulit ang volume para magamit muli ang device na ito bilang speaker.',
   'chat.remote_upload_limited_system_message':
@@ -550,7 +550,7 @@ const fil: Record<I18nKey, string> = {
   'youtube.watch_together': 'Sabay-sabay na manood sa YouTube',
   'youtube.ready': 'Handa na ang YouTube!\nPindutin ang I-play',
   'youtube.thumbnail': 'Thumbnail ng preview sa YouTube',
-  'youtube.load_fail': 'Hindi ma-load ang YouTube API\nSuriin ang koneksyon mo!',
+  'youtube.load_fail': 'Hindi ma-load ang YouTube\nSuriin ang koneksyon mo sa internet',
   'youtube.video_unavailable': 'Hindi available ang video, lilipat sa susunod na track',
   'youtube.load_timeout': 'Nag-timeout ang pag-load ng YouTube\nPakisubukan muli',
   'youtube.invalid_link': 'Hindi valid ang link sa YouTube',
@@ -735,12 +735,12 @@ const fil: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Hindi makita ang session\nPakisuri muli ang code',
   'error.host_left': 'Mukhang umalis na ang host sa session',
   'error.network_issue': 'May problema sa network\nSuriin ang koneksyon mo sa internet',
-  'error.signal_server_fail': 'Hindi maabot ang signaling server\nPakisubukan muli maya-maya',
+  'error.signal_server_fail': 'Hindi maabot ang server ng kuwarto\nPakisubukan muli maya-maya',
   'error.server_disconnected': 'Nadiskonekta sa server',
   'error.session_id_unavailable': 'Hindi available ang session ID\nPakisubukan muli',
   'error.webrtc_failed': 'Hindi makakonekta sa WebRTC\nSuriin ang mga setting ng browser',
   'error.browser_unsupported':
-    'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang Chrome o Safari',
+    'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang pinakabagong Chrome o Safari',
   'error.ssl_required': 'Kailangan ang ligtas na koneksyon (HTTPS)',
   'error.room_password_required': 'Kailangan ng password sa kuwartong ito.',
   'error.room_password_invalid': 'Hindi tugma ang password ng kuwarto.',
@@ -839,7 +839,7 @@ const fil: Record<I18nKey, string> = {
     'Naka-link ang kuwartong ito sa ibang account. Hilingin sa administrator na ilipat ang pagmamay-ari kung kailangan mo itong baguhin.',
   'pro.claim_account_capacity_title': 'Hindi na makakapag-link ng kuwarto ang account na ito',
   'pro.claim_account_capacity_message':
-    'Naabot na ng account na ito ang limitasyon sa pag-link ng PRO room. Alisin ang isang kasalukuyang link, saka humiling ng bago.',
+    'Naabot na ng account na ito ang limitasyon sa mga nakakonektang PRO room. Mag-alis ng nakakonektang kuwarto sa account na ito, saka humiling ng bagong link.',
   'pro.claim_failed_title': 'Hindi makumpleto ang hiling na ito',
   'pro.claim_failed_message':
     'Para sa kaligtasan, hindi sinubukan muli ang link na ito. Humingi ng bagong link sa administrator ng kuwarto.',
@@ -972,7 +972,7 @@ const fil: Record<I18nKey, string> = {
   'system_audio.stop': 'Ihinto ang Pagbabahagi',
   'system_audio.stop_compact': 'Ihinto',
   'system_audio.started':
-    'Maaaring magkaroon ng kaunting latency ang system audio\nHinaan ang source volume kung maaari',
+    'Maaaring magkaroon ng kaunting latency ang system audio\nHinaan hangga’t maaari ang volume ng device na ito',
   'system_audio.stopped': 'Natapos ang pagbabahagi ng system audio\nIpinagpapatuloy ang playlist',
   'system_audio.host_channel_locked':
     'Hindi mapapalitan ang mga gampanin habang ibinabahagi ang system audio',

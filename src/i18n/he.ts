@@ -89,8 +89,8 @@ const he: Record<I18nKey, string> = {
     'הכינוי, הפעלות ההתחברות והרשאות החדרים המקושרות לחשבון יימחקו. תוכן ששותף בחדר כפוף למדיניות השמירה של אותו חדר.',
   'account.delete_pending':
     'החשבון בתהליך מחיקה\nהרשאות PRO מוסרות באופן בטוח, והמחיקה תושלם אוטומטית',
-  'common.previous': 'הקודם',
-  'common.next_desc': 'הבא',
+  'common.previous': 'השקופית הקודמת',
+  'common.next_desc': 'השקופית הבאה',
   'common.volume_percent': 'עוצמת קול: {{val}}%',
   'common.muted': 'מושתק',
   'common.original': 'מקורי',
@@ -445,7 +445,7 @@ const he: Record<I18nKey, string> = {
     'הקובץ של הרצועה גדול מאוד וייתכן שלא יתנגן בחלק מהמכשירים.',
   'chat.device_track_unavailable_system_message': 'המכשיר הזה לא יכול לנגן את הרצועה הנוכחית.',
   'chat.system_audio_started_system_message':
-    'שיתוף שמע המערכת התחיל. עיכוב קל בין המארח למכשירי האורחים הוא תקין. מומלץ להנמיך את עוצמת הקול במכשיר המארח כדי למנוע הד.',
+    'שיתוף שמע המערכת התחיל. עיכוב קל בין המארח למכשירי האורחים הוא תקין. מומלץ להנמיך ככל האפשר את עוצמת הקול במכשיר המארח כדי למנוע הד.',
   'chat.system_audio_stopped_system_message':
     'שיתוף שמע המערכת הסתיים. אפשר להגביר שוב את עוצמת הקול במכשיר המארח כדי שישמש כרמקול.',
   'chat.remote_upload_limited_system_message':
@@ -521,7 +521,7 @@ const he: Record<I18nKey, string> = {
   'youtube.watch_together': 'צפייה משותפת ב-YouTube',
   'youtube.ready': 'YouTube מוכן!\nלחצו על הפעלה',
   'youtube.thumbnail': 'תמונה ממוזערת לתצוגה מקדימה של YouTube',
-  'youtube.load_fail': 'טעינת ה-API של YouTube נכשלה\nבדקו את החיבור!',
+  'youtube.load_fail': 'טעינת YouTube נכשלה\nיש לבדוק את החיבור לאינטרנט',
   'youtube.video_unavailable': 'הסרטון אינו זמין, עוברים לרצועה הבאה',
   'youtube.load_timeout': 'תם הזמן לטעינת YouTube\nכדאי לנסות שוב',
   'youtube.invalid_link': 'קישור YouTube אינו תקין',
@@ -693,11 +693,12 @@ const he: Record<I18nKey, string> = {
   'error.peer_unavailable': 'לא הצלחנו למצוא את החדר\nיש לבדוק שוב את הקוד',
   'error.host_left': 'נראה שהמארח יצא מהחדר',
   'error.network_issue': 'יש בעיה ברשת\nיש לבדוק את החיבור לאינטרנט',
-  'error.signal_server_fail': 'לא הצלחנו להגיע לשרת האיתות\nכדאי לנסות שוב בקרוב',
+  'error.signal_server_fail': 'לא הצלחנו להגיע לשרת החדר\nכדאי לנסות שוב בקרוב',
   'error.server_disconnected': 'החיבור לשרת נותק',
   'error.session_id_unavailable': 'מזהה החדר אינו זמין\nכדאי לנסות שוב',
   'error.webrtc_failed': 'חיבור WebRTC נכשל\nיש לבדוק את הגדרות הדפדפן',
-  'error.browser_unsupported': 'הדפדפן אינו תומך בחיבורים בזמן אמת\nמומלץ לנסות Chrome או Safari',
+  'error.browser_unsupported':
+    'הדפדפן אינו תומך בחיבורים בזמן אמת\nמומלץ לנסות את הגרסה העדכנית של Chrome או Safari',
   'error.ssl_required': 'נדרש חיבור מאובטח (HTTPS)',
   'error.room_password_required': 'נדרשת סיסמה לחדר הזה.',
   'error.room_password_invalid': 'סיסמת החדר אינה תואמת.',
@@ -788,7 +789,7 @@ const he: Record<I18nKey, string> = {
     'החדר מקושר לחשבון אחר. אם צריך לשנות זאת, יש לבקש ממנהל להעביר את הבעלות.',
   'pro.claim_account_capacity_title': 'החשבון הזה לא יכול לקשר חדר נוסף',
   'pro.claim_account_capacity_message':
-    'החשבון הגיע למגבלת הקישורים לחדרי PRO. יש להסיר קישור קיים ואז לבקש קישור חדש.',
+    'החשבון הגיע למגבלת חדרי ה-PRO המשויכים אליו. יש להסיר מהחשבון חדר משויך ואז לבקש קישור חדש.',
   'pro.claim_failed_title': 'לא הצלחנו להשלים את הבקשה',
   'pro.claim_failed_message': 'מטעמי אבטחה הקישור לא נוסה שוב. יש לבקש ממנהל החדר קישור חדש.',
   'pro.new_link_message':
@@ -914,7 +915,7 @@ const he: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'האפשרות „שיתוף שמע” לא הופעלה\nכדאי לנסות שוב',
   'system_audio.stop': 'הפסקת השיתוף',
   'system_audio.stop_compact': 'עצירה',
-  'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nמומלץ להנמיך את עוצמת המקור אם אפשר',
+  'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nמומלץ להנמיך ככל האפשר את עוצמת המכשיר הזה',
   'system_audio.stopped': 'שיתוף שמע המערכת הסתיים\nרשימת ההשמעה ממשיכה להתנגן',
   'system_audio.host_channel_locked': 'אי אפשר לשנות תפקידים בזמן שיתוף שמע המערכת',
   'system_audio.effects_guest_only': 'שמע המערכת פעיל\nאפקטי הצליל חלים רק על מכשירי אורחים',

@@ -88,8 +88,8 @@ const fa: Record<I18nKey, string> = {
     'نام مستعار، نشست‌های ورود و مجوزهای اتاق مرتبط با حساب حذف می‌شوند. محتوای به‌اشتراک‌گذاشته‌شده در هر اتاق تابع سیاست نگه‌داری همان اتاق است.',
   'account.delete_pending':
     'حساب شما در حال حذف است\nمجوزهای PRO به‌صورت ایمن پاک‌سازی می‌شوند و حذف به‌طور خودکار پایان می‌یابد',
-  'common.previous': 'قبلی',
-  'common.next_desc': 'بعدی',
+  'common.previous': 'اسلاید قبلی',
+  'common.next_desc': 'اسلاید بعدی',
   'common.volume_percent': 'صدا: {{val}}%',
   'common.muted': 'بی‌صدا',
   'common.original': 'اصلی',
@@ -449,7 +449,7 @@ const fa: Record<I18nKey, string> = {
     'حجم فایل این قطعه بسیار زیاد است و ممکن است در بعضی دستگاه‌ها پخش نشود.',
   'chat.device_track_unavailable_system_message': 'این دستگاه نمی‌تواند قطعهٔ فعلی را پخش کند.',
   'chat.system_audio_started_system_message':
-    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و مهمان‌ها طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را کم کنید.',
+    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و مهمان‌ها طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را تا حد ممکن کم کنید.',
   'chat.system_audio_stopped_system_message':
     'اشتراک‌گذاری صدای سیستم پایان یافت. میزبان می‌تواند صدا را دوباره زیاد کند تا این دستگاه نیز بلندگو باشد.',
   'chat.remote_upload_limited_system_message':
@@ -526,7 +526,7 @@ const fa: Record<I18nKey, string> = {
   'youtube.watch_together': 'تماشای گروهی YouTube',
   'youtube.ready': 'YouTube آماده است!\nپخش را بزنید',
   'youtube.thumbnail': 'تصویر بندانگشتی پیش‌نمایش YouTube',
-  'youtube.load_fail': 'YouTube API بارگیری نشد\nاتصال را بررسی کنید!',
+  'youtube.load_fail': 'YouTube بارگیری نشد\nاتصال اینترنت را بررسی کنید',
   'youtube.video_unavailable': 'ویدیو در دسترس نیست؛ قطعهٔ بعدی پخش می‌شود',
   'youtube.load_timeout': 'مهلت بارگیری YouTube تمام شد\nدوباره تلاش کنید',
   'youtube.invalid_link': 'پیوند YouTube معتبر نیست',
@@ -703,12 +703,12 @@ const fa: Record<I18nKey, string> = {
   'error.peer_unavailable': 'جلسه پیدا نشد\nکد را دوباره بررسی کنید',
   'error.host_left': 'به نظر می‌رسد میزبان از جلسه خارج شده است',
   'error.network_issue': 'مشکلی در شبکه وجود دارد\nاتصال اینترنت را بررسی کنید',
-  'error.signal_server_fail': 'دسترسی به سرور سیگنال ممکن نیست\nکمی بعد دوباره تلاش کنید',
+  'error.signal_server_fail': 'دسترسی به سرور اتاق ممکن نیست\nکمی بعد دوباره تلاش کنید',
   'error.server_disconnected': 'اتصال به سرور قطع شد',
   'error.session_id_unavailable': 'شناسهٔ جلسه در دسترس نیست\nدوباره تلاش کنید',
   'error.webrtc_failed': 'اتصال WebRTC انجام نشد\nتنظیمات مرورگر را بررسی کنید',
   'error.browser_unsupported':
-    'این مرورگر از اتصال بی‌درنگ پشتیبانی نمی‌کند\nChrome یا Safari را امتحان کنید',
+    'این مرورگر از اتصال بی‌درنگ پشتیبانی نمی‌کند\nآخرین نسخهٔ Chrome یا Safari را امتحان کنید',
   'error.ssl_required': 'اتصال امن (HTTPS) لازم است',
   'error.room_password_required': 'این اتاق به گذرواژه نیاز دارد.',
   'error.room_password_invalid': 'گذرواژهٔ اتاق درست نیست.',
@@ -908,7 +908,7 @@ const fa: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'چند دستگاه را بی‌سیم متصل کنید<br>و یک سیستم صوتی بزرگ بسازید.<br>برای اتصال از کد دعوت 6 رقمی استفاده کنید.',
   'setup.play_together_desc_html':
-    'وقتی میزبان رسانه‌ای را پخش می‌کند،<br>همهٔ دستگاه‌های متصل همگام با آن پخش می‌کنند.<br>برای هماهنگی، دکمهٔ همگام‌سازی را بزنید.',
+    'وقتی میزبان رسانه‌ای را پخش می‌کند،<br>همهٔ دستگاه‌های متصل همگام با آن پخش می‌کنند.<br>برای هماهنگی، دکمهٔ «سینک» را بزنید.',
   'setup.spatial_audio_desc_html':
     'برای هر دستگاه یک نقش تعیین کنید.<br>صدای چپ و راست را جداگانه پخش کنید<br>و بیس عمیق ساب‌ووفر را حس کنید.',
   'setup.advanced_audio_desc_html':
@@ -933,7 +933,7 @@ const fa: Record<I18nKey, string> = {
   'system_audio.stop': 'توقف اشتراک‌گذاری',
   'system_audio.stop_compact': 'توقف',
   'system_audio.started':
-    'ممکن است صدای سیستم کمی تأخیر داشته باشد\nدر صورت امکان صدای منبع را کم کنید',
+    'ممکن است صدای سیستم کمی تأخیر داشته باشد\nصدای این دستگاه را تا حد ممکن کم کنید',
   'system_audio.stopped': 'اشتراک‌گذاری صدای سیستم پایان یافت\nپخش فهرست ادامه می‌یابد',
   'system_audio.host_channel_locked': 'هنگام اشتراک‌گذاری صدای سیستم نمی‌توان نقش‌ها را تغییر داد',
   'system_audio.effects_guest_only':

@@ -89,8 +89,8 @@ const vi: Record<I18nKey, string> = {
     'Biệt danh, các phiên đăng nhập và quyền trong phòng liên kết với tài khoản của bạn sẽ bị xóa. Nội dung đã chia sẻ trong phòng tuân theo chính sách lưu giữ của phòng đó.',
   'account.delete_pending':
     'Tài khoản của bạn đang được xóa\nQuyền PRO đang được thu hồi an toàn và việc xóa sẽ tự động hoàn tất',
-  'common.previous': 'Trước',
-  'common.next_desc': 'Tiếp',
+  'common.previous': 'Trang chiếu trước',
+  'common.next_desc': 'Trang chiếu tiếp theo',
   'common.volume_percent': 'Âm lượng: {{val}}%',
   'common.muted': 'Đã tắt tiếng',
   'common.original': 'Gốc',
@@ -424,7 +424,7 @@ const vi: Record<I18nKey, string> = {
   'youtube.watch_together': 'Xem YouTube cùng nhau',
   'youtube.ready': 'YouTube đã sẵn sàng!\nNhấn Phát',
   'youtube.thumbnail': 'Ảnh xem trước YouTube',
-  'youtube.load_fail': 'Không tải được API YouTube\nKiểm tra kết nối!',
+  'youtube.load_fail': 'Không tải được YouTube\nVui lòng kiểm tra kết nối internet',
   'youtube.video_unavailable': 'Video không khả dụng, chuyển sang mục tiếp theo',
   'youtube.load_timeout': 'Đã hết thời gian chờ tải YouTube\nVui lòng thử lại',
   'youtube.invalid_link': 'Liên kết YouTube không hợp lệ',
@@ -511,7 +511,7 @@ const vi: Record<I18nKey, string> = {
   'system_audio.stop': 'Dừng chia sẻ',
   'system_audio.stop_compact': 'Dừng',
   'system_audio.started':
-    'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng nguồn nếu có thể',
+    'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng thiết bị này hết mức có thể',
   'system_audio.stopped': 'Chia sẻ âm thanh hệ thống đã kết thúc\nĐang tiếp tục danh sách phát',
   'system_audio.host_channel_locked': 'Không thể đổi vai trò khi chia sẻ âm thanh hệ thống',
   'system_audio.effects_guest_only':
@@ -628,13 +628,12 @@ const vi: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Không tìm thấy phòng\nVui lòng kiểm tra lại mã',
   'error.host_left': 'Có vẻ chủ phòng đã rời phòng',
   'error.network_issue': 'Có vấn đề mạng\nVui lòng kiểm tra kết nối internet',
-  'error.signal_server_fail':
-    'Không thể kết nối với máy chủ điều phối kết nối\nVui lòng thử lại sau',
+  'error.signal_server_fail': 'Không thể kết nối với máy chủ phòng\nVui lòng thử lại sau',
   'error.server_disconnected': 'Đã ngắt kết nối với máy chủ',
   'error.session_id_unavailable': 'ID phòng không khả dụng\nVui lòng thử lại',
   'error.webrtc_failed': 'Kết nối WebRTC thất bại\nKiểm tra cài đặt trình duyệt',
   'error.browser_unsupported':
-    'Trình duyệt này không hỗ trợ kết nối thời gian thực\nHãy thử Chrome hoặc Safari',
+    'Trình duyệt này không hỗ trợ kết nối thời gian thực\nHãy thử phiên bản mới nhất của Chrome hoặc Safari',
   'error.ssl_required': 'Cần kết nối an toàn (HTTPS)',
   'error.room_password_required': 'Phòng này yêu cầu mật khẩu.',
   'error.room_password_invalid': 'Mật khẩu phòng không khớp.',
@@ -732,7 +731,7 @@ const vi: Record<I18nKey, string> = {
     'Phòng này được liên kết với tài khoản khác. Nếu cần thay đổi, hãy yêu cầu quản trị viên chuyển quyền sở hữu.',
   'pro.claim_account_capacity_title': 'Tài khoản này không thể liên kết thêm phòng',
   'pro.claim_account_capacity_message':
-    'Tài khoản đã đạt giới hạn phòng PRO được liên kết. Hãy xóa một liên kết hiện có rồi yêu cầu liên kết mới.',
+    'Tài khoản này đã đạt giới hạn phòng PRO được kết nối. Hãy gỡ một phòng khỏi tài khoản này rồi yêu cầu liên kết mới.',
   'pro.claim_failed_title': 'Không thể hoàn tất yêu cầu',
   'pro.claim_failed_message':
     'Để đảm bảo an toàn, liên kết này không được thử lại. Hãy yêu cầu quản trị viên phòng cấp liên kết mới.',
@@ -846,7 +845,7 @@ const vi: Record<I18nKey, string> = {
     'Mục này có dung lượng rất lớn và có thể không phát được trên một số thiết bị.',
   'chat.device_track_unavailable_system_message': 'Thiết bị này không thể phát mục hiện tại.',
   'chat.system_audio_started_system_message':
-    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Nên giảm âm lượng thiết bị của chủ phòng để tránh tiếng vọng.',
+    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Nên giảm âm lượng thiết bị của chủ phòng hết mức có thể để tránh tiếng vọng.',
   'chat.system_audio_stopped_system_message':
     'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng có thể tăng lại âm lượng để thiết bị này tiếp tục làm loa.',
   'chat.remote_upload_limited_system_message':

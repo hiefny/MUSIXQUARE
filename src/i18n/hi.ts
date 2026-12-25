@@ -90,8 +90,8 @@ const hi: Record<I18nKey, string> = {
     'आपका निकनेम, साइन-इन सेशन और अकाउंट से जुड़ी रूम अनुमतियाँ मिटा दी जाएँगी। रूम में साझा किए गए कॉन्टेंट पर उस रूम की डेटा रखने की नीति लागू होगी।',
   'account.delete_pending':
     'आपका अकाउंट मिटाया जा रहा है\nPRO अनुमतियाँ सुरक्षित रूप से हटाई जा रही हैं और यह प्रक्रिया अपने-आप पूरी हो जाएगी',
-  'common.previous': 'पिछला',
-  'common.next_desc': 'अगला',
+  'common.previous': 'पिछली स्लाइड',
+  'common.next_desc': 'अगली स्लाइड',
   'common.volume_percent': 'वॉल्यूम: {{val}}%',
   'common.muted': 'म्यूट',
   'common.original': 'मूल',
@@ -126,7 +126,7 @@ const hi: Record<I18nKey, string> = {
   'player.fullscreen': 'फ़ुल स्क्रीन',
   'player.prev_track': 'पिछला ट्रैक',
   'player.next_track': 'अगला ट्रैक',
-  'player.play_aria': 'चलाएँ',
+  'player.play_aria': 'प्ले करें',
   'player.repeat_off_aria': 'दोहराना बंद',
   'player.repeat_all_aria': 'सभी ट्रैक दोहराना',
   'player.repeat_one_aria': 'मौजूदा ट्रैक दोहराना',
@@ -447,7 +447,7 @@ const hi: Record<I18nKey, string> = {
     'इस ट्रैक की फ़ाइल बहुत बड़ी है और हो सकता है कि यह कुछ डिवाइसों पर न चले।',
   'chat.device_track_unavailable_system_message': 'यह डिवाइस मौजूदा ट्रैक नहीं चला सकता।',
   'chat.system_audio_started_system_message':
-    'सिस्टम ऑडियो साझा होना शुरू हो गया है। होस्ट और अतिथि डिवाइसों के बीच थोड़ी देरी सामान्य है। गूँज से बचने के लिए होस्ट डिवाइस का वॉल्यूम कम रखने की सलाह दी जाती है।',
+    'सिस्टम ऑडियो साझा होना शुरू हो गया है। होस्ट और अतिथि डिवाइसों के बीच थोड़ी देरी सामान्य है। गूँज से बचने के लिए होस्ट डिवाइस का वॉल्यूम जितना हो सके उतना कम रखने की सलाह दी जाती है।',
   'chat.system_audio_stopped_system_message':
     'सिस्टम ऑडियो साझा होना बंद हो गया है। होस्ट अब वॉल्यूम फिर बढ़ा सकता है, ताकि यह डिवाइस दोबारा स्पीकर की तरह काम करे।',
   'chat.remote_upload_limited_system_message':
@@ -523,7 +523,7 @@ const hi: Record<I18nKey, string> = {
   'youtube.watch_together': 'साथ में YouTube देखें',
   'youtube.ready': 'YouTube तैयार है!\nप्ले बटन दबाएँ',
   'youtube.thumbnail': 'YouTube प्रीव्यू थंबनेल',
-  'youtube.load_fail': 'YouTube API लोड नहीं हो सका\nअपना कनेक्शन जाँचें!',
+  'youtube.load_fail': 'YouTube लोड नहीं हो सका\nकृपया अपना इंटरनेट कनेक्शन जाँचें',
   'youtube.video_unavailable': 'वीडियो उपलब्ध नहीं है, अगला ट्रैक चलाया जा रहा है',
   'youtube.load_timeout': 'YouTube लोड होने में बहुत समय लगा\nकृपया फिर कोशिश करें',
   'youtube.invalid_link': 'YouTube लिंक मान्य नहीं है',
@@ -695,11 +695,12 @@ const hi: Record<I18nKey, string> = {
   'error.peer_unavailable': 'सेशन नहीं मिला\nकृपया कोड फिर जाँचें',
   'error.host_left': 'लगता है होस्ट ने सेशन छोड़ दिया है',
   'error.network_issue': 'नेटवर्क में समस्या है\nकृपया अपना इंटरनेट कनेक्शन जाँचें',
-  'error.signal_server_fail': 'सिग्नलिंग सर्वर से संपर्क नहीं हो सका\nकुछ देर बाद फिर कोशिश करें',
+  'error.signal_server_fail': 'रूम सर्वर से संपर्क नहीं हो सका\nकुछ देर बाद फिर कोशिश करें',
   'error.server_disconnected': 'सर्वर से कनेक्शन टूट गया',
   'error.session_id_unavailable': 'सेशन ID उपलब्ध नहीं है\nकृपया फिर कोशिश करें',
   'error.webrtc_failed': 'WebRTC कनेक्शन विफल रहा\nअपने ब्राउज़र की सेटिंग्स जाँचें',
-  'error.browser_unsupported': 'यह ब्राउज़र रियल-टाइम कनेक्शन नहीं बना सकता\nChrome या Safari आज़माएँ',
+  'error.browser_unsupported':
+    'यह ब्राउज़र रियल-टाइम कनेक्शन नहीं बना सकता\nChrome या Safari का नया वर्ज़न आज़माएँ',
   'error.ssl_required': 'सुरक्षित कनेक्शन (HTTPS) ज़रूरी है',
   'error.room_password_required': 'इस रूम के लिए पासवर्ड ज़रूरी है।',
   'error.room_password_invalid': 'रूम का पासवर्ड मेल नहीं खाता।',
@@ -793,7 +794,7 @@ const hi: Record<I18nKey, string> = {
     'यह रूम किसी दूसरे अकाउंट से जुड़ा है। अगर इसे बदलना है, तो किसी एडमिन से मालिकाना हक ट्रांसफ़र करने को कहें।',
   'pro.claim_account_capacity_title': 'इस अकाउंट से कोई और रूम लिंक नहीं किया जा सकता',
   'pro.claim_account_capacity_message':
-    'यह अकाउंट PRO रूम लिंक करने की अधिकतम सीमा तक पहुँच गया है। कोई मौजूदा लिंक हटाकर नया लिंक माँगें।',
+    'यह अकाउंट PRO रूम जोड़ने की अधिकतम सीमा तक पहुँच गया है। इस अकाउंट से कोई जुड़ा हुआ रूम हटाकर नया लिंक माँगें।',
   'pro.claim_failed_title': 'यह अनुरोध पूरा नहीं हो सका',
   'pro.claim_failed_message':
     'सुरक्षा के लिए इस लिंक से दोबारा कोशिश नहीं की गई। रूम एडमिन से नया लिंक माँगें।',
@@ -920,7 +921,8 @@ const hi: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ऑडियो साझा करें” चालू नहीं किया गया था\nकृपया फिर कोशिश करें',
   'system_audio.stop': 'साझा करना रोकें',
   'system_audio.stop_compact': 'रोकें',
-  'system_audio.started': 'सिस्टम ऑडियो में थोड़ी देरी हो सकती है\nहो सके तो स्रोत का वॉल्यूम कम रखें',
+  'system_audio.started':
+    'सिस्टम ऑडियो में थोड़ी देरी हो सकती है\nइस डिवाइस का वॉल्यूम जितना हो सके उतना कम रखें',
   'system_audio.stopped': 'सिस्टम ऑडियो शेयरिंग समाप्त हो गई\nप्लेलिस्ट फिर शुरू हो रही है',
   'system_audio.host_channel_locked': 'सिस्टम ऑडियो शेयरिंग के दौरान भूमिकाएँ नहीं बदली जा सकतीं',
   'system_audio.effects_guest_only': 'सिस्टम ऑडियो चालू है\nसाउंड इफ़ेक्ट केवल अतिथि डिवाइसों पर लागू होते हैं',

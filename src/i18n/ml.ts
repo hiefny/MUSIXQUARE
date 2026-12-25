@@ -90,8 +90,8 @@ const ml: Record<I18nKey, string> = {
     'നിങ്ങളുടെ വിളിപ്പേര്, സൈൻ ഇൻ സെഷനുകൾ, അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ച റൂം അനുമതികൾ എന്നിവ ഇല്ലാതാക്കും. റൂമിൽ പങ്കിട്ട ഉള്ളടക്കത്തിന് ആ റൂമിന്റെ സൂക്ഷിക്കൽ നയമാണ് ബാധകം.',
   'account.delete_pending':
     'നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കുകയാണ്\nPRO അനുമതികൾ സുരക്ഷിതമായി നീക്കം ചെയ്യുന്നു; ഇല്ലാതാക്കൽ സ്വയം പൂർത്തിയാകും',
-  'common.previous': 'മുമ്പത്തേത്',
-  'common.next_desc': 'അടുത്തത്',
+  'common.previous': 'മുമ്പത്തെ സ്ലൈഡ്',
+  'common.next_desc': 'അടുത്ത സ്ലൈഡ്',
   'common.volume_percent': 'ശബ്ദനില: {{val}}%',
   'common.muted': 'നിശ്ശബ്ദമാക്കി',
   'common.original': 'യഥാർത്ഥം',
@@ -107,11 +107,11 @@ const ml: Record<I18nKey, string> = {
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ഹോം',
   'nav.playlist': 'പ്ലേലിസ്റ്റ്',
-  'nav.settings': 'ക്രമീകരണങ്ങൾ',
+  'nav.settings': 'സെറ്റിംഗ്',
   'nav.help': 'സഹായം',
-  'nav.connect': 'ബന്ധിപ്പിക്കുക',
+  'nav.connect': 'കണക്റ്റ്',
   'nav.playlist_compact': 'പ്ലേലിസ്റ്റ്',
-  'nav.connect_compact': 'ചേരുക',
+  'nav.connect_compact': 'കണക്റ്റ്',
   'nav.settings_compact': 'സെറ്റിംഗ്',
   'nav.go_home': 'ഹോമിലേക്ക് പോകുക',
 
@@ -270,7 +270,7 @@ const ml: Record<I18nKey, string> = {
   'settings.invite_share': 'ക്ഷണിക്കൂ, പങ്കിടൂ',
   'settings.subtab.general': 'ജനറൽ',
   'settings.subtab.audio': 'ഓഡിയോ',
-  'settings.subtab.connect': 'കണക്ഷൻ',
+  'settings.subtab.connect': 'കണക്റ്റ്',
   'settings.subtab.help': 'സഹായം',
 
   // ─── Connect ───────────────────────────────────────────────────
@@ -368,7 +368,7 @@ const ml: Record<I18nKey, string> = {
   'demo.session_body_alone': 'ഇപ്പോൾ ഈ ഡിവൈസ് മാത്രമാണ് പ്ലേ ചെയ്യുന്നത്.\nമറ്റൊരു ഡിവൈസിനെ ഇപ്പോൾ ക്ഷണിക്കുക.',
   'demo.effects_step_title': 'നിങ്ങളുടെ മികച്ച ശബ്ദം രൂപപ്പെടുത്തൂ.',
   'demo.effects_step_subtitle':
-    'ക്രമീകരണങ്ങളിൽ എപ്പോൾ വേണമെങ്കിലും ഈ വിപുലമായ ശബ്ദക്രമങ്ങൾ സൂക്ഷ്മമായി ക്രമീകരിക്കാം.',
+    'സെറ്റിംഗിൽ എപ്പോൾ വേണമെങ്കിലും ഈ വിപുലമായ ശബ്ദക്രമങ്ങൾ സൂക്ഷ്മമായി ക്രമീകരിക്കാം.',
   'demo.finish_step_title': 'എല്ലാം തയ്യാറായി!',
   'demo.finish_step_subtitle': 'ഉടൻ തുടങ്ങുകയും ഒരുമിച്ച് പ്ലേ ചെയ്യുകയും ചെയ്യൂ.',
   'demo.track_list_label': 'ഡെമോ ട്രാക്ക് ലിസ്റ്റ്',
@@ -377,7 +377,7 @@ const ml: Record<I18nKey, string> = {
   'setup.how_to_connect': 'എങ്ങനെ ബന്ധിപ്പിക്കാം',
   'setup.set_role': 'ഈ ഡിവൈസിന്റെ റോൾ സജ്ജമാക്കുക',
   'setup.what_sound': 'ഈ ഡിവൈസ് എന്താണ് പ്ലേ ചെയ്യേണ്ടത്?',
-  'setup.change_later': 'ക്രമീകരണങ്ങളിൽ എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.',
+  'setup.change_later': 'സെറ്റിംഗിൽ എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.',
   'setup.welcome_title': 'സ്വാഗതം',
   'setup.join_session_subtitle': 'നിങ്ങൾ {{code}} സെഷനിൽ ചേരാൻ പോകുന്നു.',
   'setup.select_role': 'ഒരു റോൾ തിരഞ്ഞെടുക്കുക',
@@ -447,7 +447,7 @@ const ml: Record<I18nKey, string> = {
     'ഈ ട്രാക്കിന്റെ ഫയൽ വലുപ്പം വളരെ കൂടുതലാണ്; ചില ഡിവൈസുകളിൽ ഇത് പ്ലേ ചെയ്തേക്കില്ല.',
   'chat.device_track_unavailable_system_message': 'ഈ ഡിവൈസിന് നിലവിലെ ട്രാക്ക് പ്ലേ ചെയ്യാനാകില്ല.',
   'chat.system_audio_started_system_message':
-    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ ആരംഭിച്ചു. ഹോസ്റ്റിന്റെയും അതിഥി ഡിവൈസുകളുടെയും ഇടയിൽ നേരിയ കാലതാമസം സാധാരണമാണ്. എക്കോ ഒഴിവാക്കാൻ ഹോസ്റ്റ് ഡിവൈസിന്റെ ശബ്ദനില കുറയ്ക്കാൻ ശുപാർശ ചെയ്യുന്നു.',
+    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ ആരംഭിച്ചു. ഹോസ്റ്റിന്റെയും അതിഥി ഡിവൈസുകളുടെയും ഇടയിൽ നേരിയ കാലതാമസം സാധാരണമാണ്. എക്കോ ഒഴിവാക്കാൻ ഹോസ്റ്റ് ഡിവൈസിന്റെ ശബ്ദനില കഴിയുന്നത്ര കുറയ്ക്കാൻ ശുപാർശ ചെയ്യുന്നു.',
   'chat.system_audio_stopped_system_message':
     'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു. ഈ ഡിവൈസിന് വീണ്ടും സ്പീക്കറായി പ്രവർത്തിക്കാൻ ഹോസ്റ്റിന് ഇപ്പോൾ അതിന്റെ ശബ്ദനില കൂട്ടാം.',
   'chat.remote_upload_limited_system_message':
@@ -523,7 +523,7 @@ const ml: Record<I18nKey, string> = {
   'youtube.watch_together': 'ഒരുമിച്ച് YouTube കാണുക',
   'youtube.ready': 'YouTube തയ്യാറാണ്!\nപ്ലേ അമർത്തുക',
   'youtube.thumbnail': 'YouTube പ്രിവ്യൂ ലഘുചിത്രം',
-  'youtube.load_fail': 'YouTube API ലോഡ് ചെയ്യാനായില്ല\nനിങ്ങളുടെ ഇന്റർനെറ്റ് ബന്ധം പരിശോധിക്കുക!',
+  'youtube.load_fail': 'YouTube ലോഡ് ചെയ്യാനായില്ല\nഇന്റർനെറ്റ് ബന്ധം പരിശോധിക്കുക',
   'youtube.video_unavailable': 'വീഡിയോ ലഭ്യമല്ല; അടുത്ത ട്രാക്കിലേക്ക് പോകുന്നു',
   'youtube.load_timeout': 'YouTube ലോഡ് ചെയ്യാനുള്ള സമയം കഴിഞ്ഞു\nവീണ്ടും ശ്രമിക്കുക',
   'youtube.invalid_link': 'YouTube ലിങ്ക് അസാധുവാണ്',
@@ -612,7 +612,7 @@ const ml: Record<I18nKey, string> = {
   'toast.no_tracks': 'പ്ലേ ചെയ്യാൻ ട്രാക്കുകളില്ല',
   'toast.add_media_to_play': 'മീഡിയ ചേർക്കുക',
   'toast.no_invite_code': 'ക്ഷണ കോഡ് ഇതുവരെ ലഭ്യമല്ല',
-  'toast.invite_code_settings': 'ബന്ധിപ്പിക്കുക ടാബിൽ നിന്ന് ക്ഷണ ലിങ്ക് പങ്കിടുക',
+  'toast.invite_code_settings': 'കണക്റ്റ് ടാബിൽ നിന്ന് ക്ഷണ ലിങ്ക് പങ്കിടുക',
   'toast.cant_select_file': 'ഫയൽ തിരഞ്ഞെടുക്കാനാകില്ല',
   'toast.unsupported_files_excluded': 'പിന്തുണയ്ക്കാത്ത ഫയലുകൾ ഒഴിവാക്കി: {{count}}',
   'toast.no_supported_audio_files': 'ചേർക്കാൻ പിന്തുണയ്ക്കുന്ന ഓഡിയോ ഫയലുകളില്ല',
@@ -698,12 +698,12 @@ const ml: Record<I18nKey, string> = {
   'error.peer_unavailable': 'സെഷൻ കണ്ടെത്താനായില്ല\nകോഡ് വീണ്ടും പരിശോധിക്കുക',
   'error.host_left': 'ഹോസ്റ്റ് സെഷനിൽ നിന്ന് പുറത്തുപോയതായി തോന്നുന്നു',
   'error.network_issue': 'നെറ്റ്‌വർക്കിൽ പ്രശ്നമുണ്ട്\nഇന്റർനെറ്റ് ബന്ധം പരിശോധിക്കുക',
-  'error.signal_server_fail': 'സിഗ്നലിംഗ് സർവറിലേക്ക് എത്താനാകുന്നില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'error.signal_server_fail': 'റൂം സർവറിലേക്ക് എത്താനാകുന്നില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
   'error.server_disconnected': 'സർവറുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
   'error.session_id_unavailable': 'സെഷൻ ID ലഭ്യമല്ല\nവീണ്ടും ശ്രമിക്കുക',
   'error.webrtc_failed': 'WebRTC ബന്ധം പരാജയപ്പെട്ടു\nബ്രൗസർ ക്രമീകരണങ്ങൾ പരിശോധിക്കുക',
   'error.browser_unsupported':
-    'ഈ ബ്രൗസറിന് തത്സമയ ബന്ധങ്ങൾ സൃഷ്ടിക്കാനാകില്ല\nChrome അല്ലെങ്കിൽ Safari പരീക്ഷിക്കുക',
+    'ഈ ബ്രൗസറിന് തത്സമയ ബന്ധങ്ങൾ സൃഷ്ടിക്കാനാകില്ല\nപുതിയ Chrome അല്ലെങ്കിൽ Safari പരീക്ഷിക്കുക',
   'error.ssl_required': 'സുരക്ഷിത ബന്ധം (HTTPS) ആവശ്യമാണ്',
   'error.room_password_required': 'ഈ റൂമിന് പാസ്‌വേഡ് ആവശ്യമാണ്.',
   'error.room_password_invalid': 'റൂം പാസ്‌വേഡ് പൊരുത്തപ്പെടുന്നില്ല.',
@@ -796,7 +796,7 @@ const ml: Record<I18nKey, string> = {
     'ഈ റൂം മറ്റൊരു അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. അത് മാറ്റണമെങ്കിൽ ഉടമസ്ഥത കൈമാറാൻ ഒരു അഡ്മിനോട് ആവശ്യപ്പെടുക.',
   'pro.claim_account_capacity_title': 'ഈ അക്കൗണ്ടിന് മറ്റൊരു റൂം ബന്ധിപ്പിക്കാനാകില്ല',
   'pro.claim_account_capacity_message':
-    'ഈ അക്കൗണ്ട് PRO റൂം ലിങ്ക് പരിധിയിലെത്തി. നിലവിലുള്ള ഒരു ലിങ്ക് നീക്കിയ ശേഷം പുതിയത് അഭ്യർത്ഥിക്കുക.',
+    'ഈ അക്കൗണ്ടിൽ ബന്ധിപ്പിക്കാവുന്ന PRO റൂമുകളുടെ പരിധിയിലെത്തി. ഈ അക്കൗണ്ടിൽ നിന്ന് ബന്ധിപ്പിച്ച ഒരു റൂം നീക്കിയ ശേഷം പുതിയ ലിങ്ക് അഭ്യർത്ഥിക്കുക.',
   'pro.claim_failed_title': 'ഈ അഭ്യർത്ഥന പൂർത്തിയാക്കാനായില്ല',
   'pro.claim_failed_message':
     'സുരക്ഷയ്ക്കായി ഈ ലിങ്ക് ഉപയോഗിച്ച് വീണ്ടും ശ്രമിച്ചില്ല. പുതിയ ലിങ്കിനായി റൂം അഡ്മിനോട് ആവശ്യപ്പെടുക.',
@@ -879,7 +879,7 @@ const ml: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'ബന്ധിപ്പിക്കാൻ ഹോസ്റ്റിൽ നിന്നുള്ള <strong>6 അക്ക കോഡ്</strong> നൽകുക.<ul class="help-list"><li><strong>ഹോസ്റ്റ്:</strong> “റൂം സൃഷ്ടിക്കുക” → കോഡ് പരിശോധിക്കുക</li><li><strong>പങ്കാളി:</strong> “റൂമിൽ ചേരുക” → കോഡ് നൽകുക</li><li><strong>ഹോസ്റ്റ് ഉൾപ്പെടെ പരമാവധി 100 ഡിവൈസുകൾക്ക്</strong> ബന്ധിപ്പിക്കാം.</li></ul>',
   'player.play_speakers_html':
-    'ഓരോ പങ്കാളിയും ഒരു <strong>റോൾ (ഔട്ട്‌പുട്ട് ചാനൽ)</strong> തിരഞ്ഞെടുക്കുന്നു.<ul class="help-list"><li><strong>മധ്യം:</strong> സ്റ്റീരിയോ (ഡിഫോൾട്ട്) ഔട്ട്‌പുട്ട്</li><li><strong>ഇടത്:</strong> <bdi dir="ltr">L</bdi> ചാനൽ ഔട്ട്‌പുട്ട്</li><li><strong>വലത്:</strong> <bdi dir="ltr">R</bdi> ചാനൽ ഔട്ട്‌പുട്ട്</li><li><strong>ബാസ്:</strong> താഴ്ന്ന ആവൃത്തി മിക്സ് ഔട്ട്‌പുട്ട്</li></ul><strong>ക്രമീകരണങ്ങളിൽ</strong> എപ്പോൾ വേണമെങ്കിലും റോളുകൾ മാറ്റാം.',
+    'ഓരോ പങ്കാളിയും ഒരു <strong>റോൾ (ഔട്ട്‌പുട്ട് ചാനൽ)</strong> തിരഞ്ഞെടുക്കുന്നു.<ul class="help-list"><li><strong>മധ്യം:</strong> സ്റ്റീരിയോ (ഡിഫോൾട്ട്) ഔട്ട്‌പുട്ട്</li><li><strong>ഇടത്:</strong> <bdi dir="ltr">L</bdi> ചാനൽ ഔട്ട്‌പുട്ട്</li><li><strong>വലത്:</strong> <bdi dir="ltr">R</bdi> ചാനൽ ഔട്ട്‌പുട്ട്</li><li><strong>ബാസ്:</strong> താഴ്ന്ന ആവൃത്തി മിക്സ് ഔട്ട്‌പുട്ട്</li></ul><strong>സെറ്റിംഗിൽ</strong> എപ്പോൾ വേണമെങ്കിലും റോളുകൾ മാറ്റാം.',
   'player.play_media_action_html':
     'ഹോസ്റ്റിന് 3 ഓപ്ഷനുകളുണ്ട്.<ul class="help-list"><li><strong>ലോക്കൽ ഫയൽ ലോഡ് ചെയ്യുക:</strong> നിങ്ങളുടെ ഡിവൈസിൽ നിന്ന് സംഗീതം തിരഞ്ഞെടുക്കുക. കൃത്യമായ സിങ്ക് പിന്തുണയ്ക്കുന്നു</li><li><strong>ഒരുമിച്ച് YouTube:</strong> വീഡിയോകളും പ്ലേലിസ്റ്റുകളും പിന്തുണയ്ക്കുന്നു. ചാനൽ വേർതിരിക്കലോ ഓഡിയോ ഇഫക്റ്റുകളോ ഇല്ല</li><li><strong>സിസ്റ്റം ഓഡിയോ പങ്കിടൽ:</strong> ഹോസ്റ്റ് കമ്പ്യൂട്ടറിൽ Chromium അടിസ്ഥാനമാക്കിയുള്ള ബ്രൗസർ ഉപയോഗിക്കുമ്പോൾ ലഭ്യമാണ്</li></ul>',
   'help.need_help_html':
@@ -923,7 +923,7 @@ const ml: Record<I18nKey, string> = {
   'system_audio.stop': 'പങ്കിടൽ നിർത്തുക',
   'system_audio.stop_compact': 'നിർത്തൂ',
   'system_audio.started':
-    'സിസ്റ്റം ഓഡിയോയിൽ നേരിയ കാലതാമസം ഉണ്ടാകാം\nകഴിയുമെങ്കിൽ ഉറവിടത്തിന്റെ ശബ്ദനില കുറയ്ക്കുക',
+    'സിസ്റ്റം ഓഡിയോയിൽ നേരിയ കാലതാമസം ഉണ്ടാകാം\nഈ ഡിവൈസിന്റെ ശബ്ദനില കഴിയുന്നത്ര കുറയ്ക്കുക',
   'system_audio.stopped': 'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു\nപ്ലേലിസ്റ്റ് തുടരുന്നു',
   'system_audio.host_channel_locked': 'സിസ്റ്റം ഓഡിയോ പങ്കിടുമ്പോൾ റോളുകൾ മാറ്റാനാകില്ല',
   'system_audio.effects_guest_only':

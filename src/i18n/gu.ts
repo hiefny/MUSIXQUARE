@@ -90,8 +90,8 @@ const gu: Record<I18nKey, string> = {
     'તમારું ઉપનામ, સાઇન-ઇન સત્રો અને ખાતા સાથે જોડાયેલી રૂમ પરવાનગીઓ કાઢી નાખવામાં આવશે. રૂમમાં શેર કરેલી સામગ્રી પર તે રૂમની સંગ્રહ નીતિ લાગુ રહેશે.',
   'account.delete_pending':
     'તમારું ખાતું કાઢી નાખવામાં આવી રહ્યું છે\nPRO પરવાનગીઓ સુરક્ષિત રીતે સાફ થઈ રહી છે અને પ્રક્રિયા આપમેળે પૂર્ણ થશે',
-  'common.previous': 'પાછળ',
-  'common.next_desc': 'આગળ',
+  'common.previous': 'પાછલી સ્લાઇડ',
+  'common.next_desc': 'આગલી સ્લાઇડ',
   'common.volume_percent': 'અવાજ: {{val}}%',
   'common.muted': 'અવાજ બંધ',
   'common.original': 'મૂળ',
@@ -111,7 +111,7 @@ const gu: Record<I18nKey, string> = {
   'nav.help': 'મદદ',
   'nav.connect': 'જોડાણ',
   'nav.playlist_compact': 'પ્લેલિસ્ટ',
-  'nav.connect_compact': 'જોડાવો',
+  'nav.connect_compact': 'જોડાણ',
   'nav.settings_compact': 'સેટિંગ્સ',
   'nav.go_home': 'મુખ્ય પાને જાઓ',
 
@@ -444,7 +444,7 @@ const gu: Record<I18nKey, string> = {
     'આ ટ્રૅકની ફાઇલ બહુ મોટી છે અને કેટલાક ડિવાઇસ પર કદાચ નહીં ચાલે.',
   'chat.device_track_unavailable_system_message': 'આ ડિવાઇસ હાલનો ટ્રૅક ચલાવી શકતું નથી.',
   'chat.system_audio_started_system_message':
-    'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. હોસ્ટ અને મહેમાન ડિવાઇસ વચ્ચે થોડો વિલંબ સામાન્ય છે. પડઘો ટાળવા હોસ્ટ ડિવાઇસનો અવાજ ઘટાડવાની ભલામણ છે.',
+    'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. હોસ્ટ અને મહેમાન ડિવાઇસ વચ્ચે થોડો વિલંબ સામાન્ય છે. પડઘો ટાળવા હોસ્ટ ડિવાઇસનો અવાજ શક્ય એટલો ઘટાડવાની ભલામણ છે.',
   'chat.system_audio_stopped_system_message':
     'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. આ ડિવાઇસ ફરી સ્પીકર બની શકે તે માટે હોસ્ટ હવે તેનો અવાજ વધારી શકે છે.',
   'chat.remote_upload_limited_system_message':
@@ -518,7 +518,7 @@ const gu: Record<I18nKey, string> = {
   'youtube.watch_together': 'સાથે YouTube જુઓ',
   'youtube.ready': 'YouTube તૈયાર છે!\nચલાવો બટન દબાવો',
   'youtube.thumbnail': 'YouTube પૂર્વદર્શન થંબનેલ',
-  'youtube.load_fail': 'YouTube API લોડ થઈ શક્યું નથી\nતમારું જોડાણ તપાસો!',
+  'youtube.load_fail': 'YouTube લોડ થઈ શક્યું નથી\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
   'youtube.video_unavailable': 'વિડિયો ઉપલબ્ધ નથી; આગળના ટ્રૅક પર જઈ રહ્યા છીએ',
   'youtube.load_timeout': 'YouTube લોડ થવાનો સમય પૂરો થયો\nફરી પ્રયાસ કરો',
   'youtube.invalid_link': 'અમાન્ય YouTube લિંક',
@@ -690,11 +690,12 @@ const gu: Record<I18nKey, string> = {
   'error.peer_unavailable': 'સત્ર મળ્યું નથી\nકોડ ફરી તપાસો',
   'error.host_left': 'લાગે છે કે હોસ્ટે સત્ર છોડી દીધું છે',
   'error.network_issue': 'નેટવર્કમાં સમસ્યા છે\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
-  'error.signal_server_fail': 'સિગ્નલિંગ સર્વર સુધી પહોંચી શકાતું નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
+  'error.signal_server_fail': 'રૂમ સર્વર સુધી પહોંચી શકાતું નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'error.server_disconnected': 'સર્વર સાથેનું જોડાણ તૂટ્યું',
   'error.session_id_unavailable': 'સત્ર ID ઉપલબ્ધ નથી\nફરી પ્રયાસ કરો',
   'error.webrtc_failed': 'WebRTC જોડાણ નિષ્ફળ\nતમારા બ્રાઉઝરની સેટિંગ્સ તપાસો',
-  'error.browser_unsupported': 'આ બ્રાઉઝર રિઅલ-ટાઇમ જોડાણ કરી શકતું નથી\nChrome અથવા Safari અજમાવો',
+  'error.browser_unsupported':
+    'આ બ્રાઉઝર રિઅલ-ટાઇમ જોડાણ કરી શકતું નથી\nChrome અથવા Safari ની નવી આવૃત્તિ અજમાવો',
   'error.ssl_required': 'સુરક્ષિત જોડાણ (HTTPS) જરૂરી છે',
   'error.room_password_required': 'આ રૂમ માટે પાસવર્ડ જરૂરી છે.',
   'error.room_password_invalid': 'રૂમનો પાસવર્ડ મેળ ખાતો નથી.',
@@ -785,7 +786,7 @@ const gu: Record<I18nKey, string> = {
     'આ રૂમ બીજા ખાતા સાથે જોડાયેલો છે. તેને બદલવો હોય તો માલિકી હસ્તાંતરિત કરવા સંચાલકને કહો.',
   'pro.claim_account_capacity_title': 'આ ખાતું બીજો રૂમ જોડી શકતું નથી',
   'pro.claim_account_capacity_message':
-    'આ ખાતું PRO રૂમ લિંકની મર્યાદા સુધી પહોંચી ગયું છે. હાલની એક લિંક દૂર કરો, પછી નવી લિંક માગો.',
+    'આ ખાતું જોડેલા PRO રૂમની મર્યાદા સુધી પહોંચી ગયું છે. આ ખાતામાંથી એક જોડેલો રૂમ દૂર કરો, પછી નવી લિંક માગો.',
   'pro.claim_failed_title': 'આ વિનંતી પૂર્ણ થઈ શકી નથી',
   'pro.claim_failed_message': 'સુરક્ષા માટે આ લિંકનો ફરી પ્રયાસ થયો નથી. રૂમના સંચાલક પાસેથી નવી લિંક માગો.',
   'pro.new_link_message':
@@ -909,7 +910,7 @@ const gu: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ઑડિયો શેર કરો” ચાલુ કર્યું ન હતું\nફરી પ્રયાસ કરો',
   'system_audio.stop': 'શેરિંગ બંધ કરો',
   'system_audio.stop_compact': 'રોકો',
-  'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nશક્ય હોય તો સ્રોતનો અવાજ ઘટાડો',
+  'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nઆ ડિવાઇસનો અવાજ શક્ય એટલો ઘટાડો',
   'system_audio.stopped': 'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું\nપ્લેલિસ્ટ ફરી શરૂ થઈ રહી છે',
   'system_audio.host_channel_locked': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે ભૂમિકાઓ બદલી શકાતી નથી',
   'system_audio.effects_guest_only': 'સિસ્ટમ ઑડિયો સક્રિય છે\nધ્વનિ ઇફેક્ટ ફક્ત મહેમાન ડિવાઇસ પર લાગુ થાય છે',
@@ -941,29 +942,15 @@ export const pluralMessages = {
   'demo.session_body_connected': {
     one: 'હમણાં જોડાયેલા ડિવાઇસની સંખ્યા: {{count}}.\nદરેક ડિવાઇસની ભૂમિકા નક્કી કરો.',
   },
-  'chat.tracks_added': {
-    one: '{{name}} એ ઉમેરેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
-  'chat.tracks_added_named': {
-    one: '{{name}} એ {{title}} સહિત ઉમેરેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
-  'toast.added_tracks': {
-    one: 'ઉમેરેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
-  'toast.deleted_tracks': {
-    one: 'કાઢી નાખેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
+  'chat.tracks_added': { one: '{{name}} એ {{count}} ટ્રૅક ઉમેર્યો' },
+  'chat.tracks_added_named': { one: '{{name}} એ {{title}} સહિત {{count}} ટ્રૅક ઉમેર્યો' },
+  'toast.added_tracks': { one: '{{count}} ટ્રૅક ઉમેર્યો' },
+  'toast.deleted_tracks': { one: '{{count}} ટ્રૅક કાઢી નાખ્યો' },
   'playlist.slot_tracks': { one: '{{count}} ટ્રૅક' },
   'playlist.move_title': { one: 'ટ્રૅક ખસેડો ({{count}})' },
-  'toast.copied_tracks': { one: 'કૉપિ કરેલા ટ્રૅકની સંખ્યા: {{count}}' },
-  'toast.moved_tracks': { one: 'ખસેડેલા ટ્રૅકની સંખ્યા: {{count}}' },
-  'toast.unsupported_files_excluded': {
-    one: 'છોડી દેવાયેલી અસમર્થિત ફાઇલોની સંખ્યા: {{count}}',
-  },
-  'dialog.file_drop.message': {
-    one: 'ઉમેરવાની ફાઇલોની સંખ્યા {{count}} છે. આગળ વધવું છે?',
-  },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'ઉમેરવામાં નહીં આવે એવી અસમર્થિત ફાઇલોની સંખ્યા: {{count}}.',
-  },
+  'toast.copied_tracks': { one: '{{count}} ટ્રૅક કૉપિ કર્યો' },
+  'toast.moved_tracks': { one: '{{count}} ટ્રૅક ખસેડ્યો' },
+  'toast.unsupported_files_excluded': { one: 'અસમર્થિત ફાઇલ છોડી: {{count}}' },
+  'dialog.file_drop.message': { one: '{{count}} ફાઇલ ઉમેરવી છે?' },
+  'dialog.file_drop.unsupported_notice': { one: '{{count}} અસમર્થિત ફાઇલ ઉમેરાશે નહીં.' },
 } satisfies LocalePluralMessages;

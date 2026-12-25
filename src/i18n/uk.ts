@@ -89,8 +89,8 @@ const uk: Record<I18nKey, string> = {
     'Ваш псевдонім, сеанси входу та пов’язані з обліковим записом дозволи кімнат буде видалено. До вмісту, наданого в кімнаті, застосовується політика зберігання цієї кімнати.',
   'account.delete_pending':
     'Обліковий запис видаляється\nДозволи PRO безпечно очищуються, а видалення завершиться автоматично',
-  'common.previous': 'Назад',
-  'common.next_desc': 'Далі',
+  'common.previous': 'Попередній слайд',
+  'common.next_desc': 'Наступний слайд',
   'common.volume_percent': 'Гучність: {{val}}%',
   'common.muted': 'Звук вимкнено',
   'common.original': 'Оригінал',
@@ -106,9 +106,9 @@ const uk: Record<I18nKey, string> = {
   // ─── Навігація ───────────────────────────────────────────────────
   'nav.home': 'Головна',
   'nav.playlist': 'Плейліст',
-  'nav.settings': 'Налаштування',
+  'nav.settings': 'Параметри',
   'nav.help': 'Довідка',
-  'nav.connect': 'Підключення',
+  'nav.connect': 'Зв’язок',
   'nav.playlist_compact': 'Плейліст',
   'nav.connect_compact': 'Зв’язок',
   'nav.settings_compact': 'Параметри',
@@ -375,7 +375,7 @@ const uk: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Зараз звук відтворює лише цей пристрій.\nЗапросіть ще один пристрій.',
   'demo.effects_step_title': 'Створіть своє преміальне звучання.',
   'demo.effects_step_subtitle':
-    'Ці розширені акустичні параметри можна будь-коли точно налаштувати в розділі «Налаштування».',
+    'Ці розширені налаштування звуку можна будь-коли уточнити в розділі «Параметри».',
   'demo.finish_step_title': 'Усе готово!',
   'demo.finish_step_subtitle': 'Починайте й відтворюйте разом.',
   'demo.track_list_label': 'Список демонстраційних треків',
@@ -385,7 +385,7 @@ const uk: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Як підключитися',
   'setup.set_role': 'Задайте роль цього пристрою',
   'setup.what_sound': 'Що має відтворювати цей пристрій?',
-  'setup.change_later': 'Це можна будь-коли змінити в налаштуваннях.',
+  'setup.change_later': 'Це можна будь-коли змінити в розділі «Параметри».',
   'setup.welcome_title': 'Вітаємо',
   'setup.join_session_subtitle': 'Ви приєднаєтеся до сеансу {{code}}.',
   'setup.select_role': 'Виберіть роль',
@@ -458,7 +458,7 @@ const uk: Record<I18nKey, string> = {
     'Цей файл дуже великий і може не відтворюватися на деяких пристроях.',
   'chat.device_track_unavailable_system_message': 'Цей пристрій не може відтворити поточний трек.',
   'chat.system_audio_started_system_message':
-    'Розпочато трансляцію системного аудіо. Невелика затримка між пристроями хоста й гостей є нормальною. Щоб уникнути відлуння, радимо зменшити гучність пристрою хоста.',
+    'Розпочато трансляцію системного аудіо. Невелика затримка між пристроями хоста й гостей є нормальною. Щоб уникнути відлуння, радимо якомога більше зменшити гучність пристрою хоста.',
   'chat.system_audio_stopped_system_message':
     'Трансляцію системного аудіо завершено. Хост може повернути гучність, щоб цей пристрій знову працював як динамік.',
   'chat.remote_upload_limited_system_message':
@@ -538,7 +538,7 @@ const uk: Record<I18nKey, string> = {
   'youtube.watch_together': 'Дивитися YouTube разом',
   'youtube.ready': 'YouTube готовий!\nНатисніть «Відтворити»',
   'youtube.thumbnail': 'Мініатюра попереднього перегляду YouTube',
-  'youtube.load_fail': 'Не вдалося завантажити API YouTube\nПеревірте підключення!',
+  'youtube.load_fail': 'Не вдалося завантажити YouTube\nПеревірте інтернет-з’єднання',
   'youtube.video_unavailable': 'Відео недоступне, перехід до наступного треку',
   'youtube.load_timeout': 'Час очікування YouTube минув\nСпробуйте ще раз',
   'youtube.invalid_link': 'Недійсне посилання YouTube',
@@ -630,7 +630,7 @@ const uk: Record<I18nKey, string> = {
   'toast.no_tracks': 'Немає треків для відтворення',
   'toast.add_media_to_play': 'Додайте медіа',
   'toast.no_invite_code': 'Коду запрошення ще немає',
-  'toast.invite_code_settings': 'Поділіться посиланням на вкладці «Підключення»',
+  'toast.invite_code_settings': 'Поділіться посиланням на вкладці «Зв’язок»',
   'toast.cant_select_file': 'Не вдалося вибрати файл',
   'toast.unsupported_files_excluded': 'Непідтримувані файли пропущено: {{count}}',
   'toast.no_supported_audio_files': 'Немає підтримуваних аудіофайлів для додавання',
@@ -719,12 +719,12 @@ const uk: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Не вдалося знайти сеанс\nПеревірте код ще раз',
   'error.host_left': 'Схоже, хост вийшов із сеансу',
   'error.network_issue': 'Виникла проблема з мережею\nПеревірте інтернет-з’єднання',
-  'error.signal_server_fail': 'Немає зв’язку із сервером сигналізації\nСпробуйте трохи пізніше',
+  'error.signal_server_fail': 'Немає зв’язку із сервером кімнати\nСпробуйте трохи пізніше',
   'error.server_disconnected': 'З’єднання із сервером втрачено',
   'error.session_id_unavailable': 'Ідентифікатор сеансу недоступний\nСпробуйте ще раз',
   'error.webrtc_failed': 'Не вдалося встановити з’єднання WebRTC\nПеревірте налаштування браузера',
   'error.browser_unsupported':
-    'Цей браузер не підтримує з’єднання в реальному часі\nСкористайтеся Chrome або Safari',
+    'Цей браузер не підтримує з’єднання в реальному часі\nСпробуйте найновішу версію Chrome або Safari',
   'error.ssl_required': 'Потрібне безпечне з’єднання (HTTPS)',
   'error.room_password_required': 'Для цієї кімнати потрібен пароль.',
   'error.room_password_invalid': 'Пароль кімнати не збігається.',
@@ -908,7 +908,7 @@ const uk: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'Щоб підключитися, введіть <strong>6-значний код</strong> хоста.<ul class="help-list"><li><strong>Хост:</strong> «Створити кімнату» → переглянути код</li><li><strong>Учасник:</strong> «Приєднатися до кімнати» → ввести код</li><li>Можна підключити до <strong>100 пристроїв разом із хостом</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Кожен учасник вибирає <strong>роль (вихідний канал)</strong>.<ul class="help-list"><li><strong>Центр:</strong> стереовихід (за замовчуванням)</li><li><strong>Лівий:</strong> вихід каналу <bdi dir="ltr">L</bdi></li><li><strong>Правий:</strong> вихід каналу <bdi dir="ltr">R</bdi></li><li><strong>Бас:</strong> вихід міксу низьких частот</li></ul>Роль можна будь-коли змінити в <strong>налаштуваннях</strong>.',
+    'Кожен учасник вибирає <strong>роль (вихідний канал)</strong>.<ul class="help-list"><li><strong>Центр:</strong> стереовихід (за замовчуванням)</li><li><strong>Лівий:</strong> вихід каналу <bdi dir="ltr">L</bdi></li><li><strong>Правий:</strong> вихід каналу <bdi dir="ltr">R</bdi></li><li><strong>Бас:</strong> вихід міксу низьких частот</li></ul>Роль можна будь-коли змінити в розділі <strong>«Параметри»</strong>.',
   'player.play_media_action_html':
     'Хост має 3 варіанти.<ul class="help-list"><li><strong>Завантажити локальний файл:</strong> вибрати музику на пристрої. Підтримується точна синхронізація</li><li><strong>YouTube разом:</strong> підтримуються відео й плейлісти. Без розділення каналів і звукових ефектів</li><li><strong>Трансляція системного аудіо:</strong> доступна, якщо хост використовує на комп’ютері браузер на основі Chromium</li></ul>',
   'help.need_help_html':
@@ -953,7 +953,7 @@ const uk: Record<I18nKey, string> = {
   'system_audio.stop': 'Зупинити трансляцію',
   'system_audio.stop_compact': 'Зупинити',
   'system_audio.started':
-    'Системне аудіо може мати невелику затримку\nЯкщо можливо, зменште гучність джерела',
+    'Системне аудіо може мати невелику затримку\nЯкомога більше зменште гучність цього пристрою',
   'system_audio.stopped':
     'Трансляцію системного аудіо завершено\nВідтворення плейліста продовжується',
   'system_audio.host_channel_locked': 'Під час трансляції системного аудіо ролі змінювати не можна',

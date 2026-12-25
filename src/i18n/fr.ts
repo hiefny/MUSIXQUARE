@@ -91,8 +91,8 @@ const fr: Record<I18nKey, string> = {
     'Votre pseudo, vos sessions de connexion et les droits de salon liés à votre compte seront supprimés. Le contenu partagé dans un salon suit la politique de conservation de ce salon.',
   'account.delete_pending':
     'Votre compte est en cours de suppression\nLes droits PRO sont retirés en toute sécurité et la suppression se terminera automatiquement',
-  'common.previous': 'Précédent',
-  'common.next_desc': 'Suivant',
+  'common.previous': 'Diapositive précédente',
+  'common.next_desc': 'Diapositive suivante',
   'common.volume_percent': 'Volume : {{val}} %',
   'common.muted': 'Muet',
   'common.original': 'Original',
@@ -431,7 +431,7 @@ const fr: Record<I18nKey, string> = {
   'youtube.watch_together': 'Regarder YouTube ensemble',
   'youtube.ready': 'YouTube est prêt !\nAppuyez sur Lecture',
   'youtube.thumbnail': 'Miniature d’aperçu YouTube',
-  'youtube.load_fail': 'Impossible de charger l’API YouTube\nVérifiez votre connexion !',
+  'youtube.load_fail': 'Impossible de charger YouTube\nVérifiez votre connexion Internet',
   'youtube.video_unavailable': 'Vidéo indisponible, passage à la piste suivante',
   'youtube.load_timeout': 'Le chargement de YouTube a pris trop de temps\nVeuillez réessayer',
   'youtube.invalid_link': 'Lien YouTube invalide',
@@ -650,12 +650,12 @@ const fr: Record<I18nKey, string> = {
   'error.host_left': 'L’hôte semble avoir quitté le salon',
   'error.network_issue': 'Il y a un problème réseau\nVérifiez votre connexion Internet',
   'error.signal_server_fail':
-    'Impossible de joindre le serveur de signalisation\nRéessayez dans un instant',
+    'Impossible de joindre le serveur du salon\nRéessayez dans un instant',
   'error.server_disconnected': 'Déconnecté du serveur',
   'error.session_id_unavailable': 'L’identifiant du salon est indisponible\nVeuillez réessayer',
   'error.webrtc_failed': 'Échec de la connexion WebRTC\nVérifiez les réglages du navigateur',
   'error.browser_unsupported':
-    'Ce navigateur ne prend pas en charge les connexions en temps réel\nEssayez Chrome ou Safari',
+    'Ce navigateur ne prend pas en charge les connexions en temps réel\nEssayez la dernière version de Chrome ou Safari',
   'error.ssl_required': 'Une connexion sécurisée (HTTPS) est requise',
   'error.room_password_required': 'Ce salon nécessite un mot de passe.',
   'error.room_password_invalid': 'Le mot de passe du salon ne correspond pas.',
@@ -876,7 +876,7 @@ const fr: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Cet appareil ne peut pas lire la piste en cours.',
   'chat.system_audio_started_system_message':
-    'Le partage de l’audio système a démarré. Une légère latence entre l’hôte et les participants est normale. Nous recommandons de baisser le volume de l’appareil de l’hôte pour éviter les échos.',
+    'Le partage de l’audio système a démarré. Une légère latence entre l’hôte et les participants est normale. Nous recommandons de baisser au maximum le volume de l’appareil de l’hôte pour éviter les échos.',
   'chat.system_audio_stopped_system_message':
     'Le partage de l’audio système est terminé. L’hôte peut remonter le volume de son appareil afin qu’il serve de nouveau d’enceinte.',
   'chat.remote_upload_limited_system_message':

@@ -89,8 +89,8 @@ const cs: Record<I18nKey, string> = {
     'Přezdívka, relace přihlášení a oprávnění k místnostem propojená s účtem budou smazána. Na obsah sdílený v místnosti se vztahují její pravidla uchovávání.',
   'account.delete_pending':
     'Účet se maže\nOprávnění PRO se bezpečně odebírají a odstranění se dokončí automaticky',
-  'common.previous': 'Předchozí',
-  'common.next_desc': 'Další',
+  'common.previous': 'Předchozí snímek',
+  'common.next_desc': 'Další snímek',
   'common.volume_percent': 'Hlasitost: {{val}} %',
   'common.muted': 'Ztlumeno',
   'common.original': 'Originál',
@@ -459,7 +459,7 @@ const cs: Record<I18nKey, string> = {
     'Soubor této skladby je velmi velký a na některých zařízeních se nemusí přehrát.',
   'chat.device_track_unavailable_system_message': 'Toto zařízení nemůže přehrát aktuální skladbu.',
   'chat.system_audio_started_system_message':
-    'Sdílení systémového zvuku bylo spuštěno. Mírné zpoždění mezi zařízením hostitele a zařízeními účastníků je běžné. Doporučujeme snížit hlasitost zařízení hostitele, aby nevznikala ozvěna.',
+    'Sdílení systémového zvuku bylo spuštěno. Mírné zpoždění mezi zařízením hostitele a zařízeními účastníků je běžné. Doporučujeme co nejvíce snížit hlasitost zařízení hostitele, aby nevznikala ozvěna.',
   'chat.system_audio_stopped_system_message':
     'Sdílení systémového zvuku skončilo. Hostitel může znovu zvýšit hlasitost svého zařízení, aby mohlo opět fungovat jako reproduktor.',
   'chat.remote_upload_limited_system_message':
@@ -539,7 +539,7 @@ const cs: Record<I18nKey, string> = {
   'youtube.watch_together': 'Sledovat YouTube společně',
   'youtube.ready': 'YouTube je připraven!\nStiskněte Přehrát',
   'youtube.thumbnail': 'Náhledový obrázek YouTube',
-  'youtube.load_fail': 'API YouTube se nepodařilo načíst\nZkontrolujte připojení!',
+  'youtube.load_fail': 'YouTube se nepodařilo načíst\nZkontrolujte připojení k internetu',
   'youtube.video_unavailable': 'Video není dostupné, přechází se na další skladbu',
   'youtube.load_timeout': 'Vypršel časový limit načítání YouTube\nZkuste to znovu',
   'youtube.invalid_link': 'Neplatný odkaz YouTube',
@@ -724,12 +724,12 @@ const cs: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Relaci se nepodařilo najít\nZnovu zkontrolujte kód',
   'error.host_left': 'Hostitel pravděpodobně opustil relaci',
   'error.network_issue': 'Došlo k problému se sítí\nZkontrolujte připojení k internetu',
-  'error.signal_server_fail': 'Signalizační server není dostupný\nZkuste to za chvíli znovu',
+  'error.signal_server_fail': 'Server místnosti není dostupný\nZkuste to za chvíli znovu',
   'error.server_disconnected': 'Připojení k serveru bylo přerušeno',
   'error.session_id_unavailable': 'ID relace není dostupné\nZkuste to znovu',
   'error.webrtc_failed': 'Připojení WebRTC se nezdařilo\nZkontrolujte nastavení prohlížeče',
   'error.browser_unsupported':
-    'Tento prohlížeč neumí vytvářet připojení v reálném čase\nZkuste Chrome nebo Safari',
+    'Tento prohlížeč neumí vytvářet připojení v reálném čase\nZkuste nejnovější verzi Chromu nebo Safari',
   'error.ssl_required': 'Je vyžadováno zabezpečené připojení (HTTPS)',
   'error.room_password_required': 'Tato místnost vyžaduje heslo.',
   'error.room_password_invalid': 'Heslo místnosti nesouhlasí.',
@@ -824,7 +824,7 @@ const cs: Record<I18nKey, string> = {
     'Tato místnost je propojena s jiným účtem. Pokud potřebujete účet změnit, požádejte správce o převod vlastnictví.',
   'pro.claim_account_capacity_title': 'Tento účet nemůže propojit další místnost',
   'pro.claim_account_capacity_message':
-    'Účet dosáhl limitu propojených místností PRO. Odeberte existující propojení a poté si vyžádejte nové.',
+    'Účet dosáhl limitu propojených místností PRO. Odeberte z účtu některou propojenou místnost a poté si vyžádejte nový odkaz.',
   'pro.claim_failed_title': 'Požadavek se nepodařilo dokončit',
   'pro.claim_failed_message':
     'Z bezpečnostních důvodů nebyl odkaz použit znovu. Požádejte správce místnosti o nový odkaz.',
@@ -930,7 +930,7 @@ const cs: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Bezdrátově propojte několik zařízení<br>a vytvořte působivý zvukový systém.<br>Připojte se pomocí šestimístného zvacího kódu.',
   'setup.play_together_desc_html':
-    'Když hostitel přehrává média,<br>všechna připojená zařízení je přehrávají synchronně.<br>Zarovnejte je tlačítkem synchronizace.',
+    'Když hostitel přehrává média,<br>všechna připojená zařízení je přehrávají synchronně.<br>Zarovnejte je tlačítkem „Sladit“.',
   'setup.spatial_audio_desc_html':
     'Nastavte roli každého zařízení.<br>Přehrávejte levý a pravý kanál samostatně<br>a vnímejte hluboké basy z wooferu.',
   'setup.advanced_audio_desc_html':
@@ -955,7 +955,7 @@ const cs: Record<I18nKey, string> = {
   'system_audio.stop': 'Ukončit sdílení',
   'system_audio.stop_compact': 'Zastavit',
   'system_audio.started':
-    'Systémový zvuk může mít mírné zpoždění\nPokud je to možné, snižte hlasitost zdroje',
+    'Systémový zvuk může mít mírné zpoždění\nCo nejvíce snižte hlasitost tohoto zařízení',
   'system_audio.stopped':
     'Sdílení systémového zvuku skončilo\nObnovuje se přehrávání seznamu skladeb',
   'system_audio.host_channel_locked': 'Během sdílení systémového zvuku nelze měnit role',

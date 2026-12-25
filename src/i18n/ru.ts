@@ -87,8 +87,8 @@ const ru: Record<I18nKey, string> = {
     'Псевдоним, сеансы входа и связанные с аккаунтом права в комнатах будут удалены. Для контента, опубликованного в комнате, действует политика хранения этой комнаты.',
   'account.delete_pending':
     'Аккаунт удаляется\nПрава PRO безопасно отзываются, а удаление завершится автоматически',
-  'common.previous': 'Назад',
-  'common.next_desc': 'Далее',
+  'common.previous': 'Предыдущий слайд',
+  'common.next_desc': 'Следующий слайд',
   'common.volume_percent': 'Громкость: {{val}}%',
   'common.muted': 'Без звука',
   'common.original': 'Оригинал',
@@ -106,7 +106,7 @@ const ru: Record<I18nKey, string> = {
   'nav.playlist': 'Плейлист',
   'nav.settings': 'Настройки',
   'nav.help': 'Помощь',
-  'nav.connect': 'Подключение',
+  'nav.connect': 'Связь',
   'nav.playlist_compact': 'Плейлист',
   'nav.connect_compact': 'Связь',
   'nav.settings_compact': 'Настройки',
@@ -124,7 +124,7 @@ const ru: Record<I18nKey, string> = {
   'player.fullscreen': 'Полноэкранный режим',
   'player.prev_track': 'Предыдущий трек',
   'player.next_track': 'Следующий трек',
-  'player.play_aria': 'Воспроизведение',
+  'player.play_aria': 'Воспроизвести',
   'player.repeat_off_aria': 'Повтор выключен',
   'player.repeat_all_aria': 'Повтор всех материалов',
   'player.repeat_one_aria': 'Повтор текущего материала',
@@ -461,7 +461,7 @@ const ru: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'На этом устройстве нельзя воспроизвести текущий материал.',
   'chat.system_audio_started_system_message':
-    'Трансляция системного звука запущена. Возможна небольшая задержка между хостом и участниками. Чтобы избежать эха, рекомендуем снизить громкость устройства хоста.',
+    'Трансляция системного звука запущена. Возможна небольшая задержка между хостом и участниками. Чтобы избежать эха, рекомендуем как можно сильнее снизить громкость устройства хоста.',
   'chat.system_audio_stopped_system_message':
     'Трансляция системного звука завершена. Хост может снова прибавить громкость, чтобы это устройство опять работало как динамик.',
   'chat.remote_upload_limited_system_message':
@@ -540,7 +540,7 @@ const ru: Record<I18nKey, string> = {
   'youtube.watch_together': 'Совместный просмотр YouTube',
   'youtube.ready': 'YouTube готов!\nНажмите «Воспроизвести», чтобы начать',
   'youtube.thumbnail': 'Превью-картинка видео на YouTube',
-  'youtube.load_fail': 'Не удалось загрузить API YouTube\nПроверьте подключение к интернету!',
+  'youtube.load_fail': 'Не удалось загрузить YouTube\nПроверьте подключение к интернету',
   'youtube.video_unavailable': 'Видео недоступно, переход к следующему материалу...',
   'youtube.load_timeout': 'Истекло время ожидания загрузки YouTube\nПопробуйте ещё раз',
   'youtube.invalid_link': 'Неверная ссылка на YouTube',
@@ -634,7 +634,7 @@ const ru: Record<I18nKey, string> = {
   'toast.no_tracks': 'Нет материалов для воспроизведения',
   'toast.add_media_to_play': 'Добавьте медиа для воспроизведения',
   'toast.no_invite_code': 'Код приглашения ещё не создан',
-  'toast.invite_code_settings': 'Поделитесь ссылкой-приглашением на вкладке «Подключение»',
+  'toast.invite_code_settings': 'Поделитесь ссылкой-приглашением на вкладке «Связь»',
   'toast.cant_select_file': 'Не удаётся выбрать файл',
   'toast.unsupported_files_excluded': 'Пропущено неподдерживаемых файлов: {{count}}',
   'toast.no_supported_audio_files': 'Нет поддерживаемых аудиофайлов для добавления',
@@ -726,7 +726,7 @@ const ru: Record<I18nKey, string> = {
   'error.host_left': 'Похоже, хост вышел из комнаты',
   'error.network_issue': 'Проблема с сетью\nПроверьте подключение к интернету',
   'error.signal_server_fail':
-    'Не удалось связаться с сервером сигналинга\nПопробуйте ещё раз через минуту',
+    'Не удалось связаться с сервером комнаты\nПопробуйте ещё раз через минуту',
   'error.server_disconnected': 'Соединение с сервером разорвано',
   'error.session_id_unavailable': 'Идентификатор комнаты недоступен\nПопробуйте ещё раз',
   'error.webrtc_failed': 'Соединение WebRTC не удалось\nПроверьте настройки браузера',
@@ -961,7 +961,7 @@ const ru: Record<I18nKey, string> = {
   'system_audio.stop': 'Остановить трансляцию',
   'system_audio.stop_compact': 'Стоп',
   'system_audio.started':
-    'Системный звук может воспроизводиться с небольшой задержкой\nПо возможности уменьшите громкость источника',
+    'Системный звук может воспроизводиться с небольшой задержкой\nУбавьте громкость этого устройства до минимума',
   'system_audio.stopped':
     'Трансляция системного звука завершена\nВоспроизведение плейлиста возобновлено',
   'system_audio.host_channel_locked':

@@ -90,8 +90,8 @@ const ro: Record<I18nKey, string> = {
     'Pseudonimul, sesiunile de conectare și permisiunile camerelor asociate contului vor fi șterse. Conținutul distribuit într-o cameră respectă politica de păstrare a camerei respective.',
   'account.delete_pending':
     'Contul este în curs de ștergere\nPermisiunile PRO sunt eliminate în siguranță, iar ștergerea se va încheia automat',
-  'common.previous': 'Înapoi',
-  'common.next_desc': 'Înainte',
+  'common.previous': 'Diapozitivul anterior',
+  'common.next_desc': 'Diapozitivul următor',
   'common.volume_percent': 'Volum: {{val}}%',
   'common.muted': 'Sunet dezactivat',
   'common.original': 'Original',
@@ -158,7 +158,7 @@ const ro: Record<I18nKey, string> = {
   'playlist.item_tracks_aria': 'Piste din {{title}}',
   'playlist.reorder_handle': 'Reordonează {{title}}, poziția {{position}}',
   'playlist.reorder_position': '{{title}}, poziția {{position}} din {{total}}',
-  'playlist.reorder_failed': 'Nu s-a putut muta piesa',
+  'playlist.reorder_failed': 'Nu s-a putut muta pista',
   'playlist.repeat_all': 'Repetarea tuturor pistelor este activată',
   'playlist.repeat_one': 'Repetarea pistei curente este activată',
   'playlist.repeat_off': 'Repetarea este dezactivată',
@@ -461,7 +461,7 @@ const ro: Record<I18nKey, string> = {
     'Fișierul acestei piste este foarte mare și este posibil să nu fie redat pe unele dispozitive.',
   'chat.device_track_unavailable_system_message': 'Acest dispozitiv nu poate reda pista curentă.',
   'chat.system_audio_started_system_message':
-    'Partajarea sunetului sistemului a început. O mică latență între dispozitivul gazdă și dispozitivele invitate este normală. Îți recomandăm să reduci volumul dispozitivului gazdă pentru a evita ecoul.',
+    'Partajarea sunetului sistemului a început. O mică latență între dispozitivul gazdă și dispozitivele invitate este normală. Îți recomandăm să reduci cât mai mult volumul dispozitivului gazdă pentru a evita ecoul.',
   'chat.system_audio_stopped_system_message':
     'Partajarea sunetului sistemului s-a încheiat. Gazdă, poți mări din nou volumul dispozitivului, pentru ca acesta să poată funcționa din nou ca difuzor.',
   'chat.remote_upload_limited_system_message':
@@ -540,7 +540,7 @@ const ro: Record<I18nKey, string> = {
   'youtube.watch_together': 'Urmărește YouTube împreună cu ceilalți',
   'youtube.ready': 'YouTube este gata!\nApasă Redare',
   'youtube.thumbnail': 'Miniatură de previzualizare YouTube',
-  'youtube.load_fail': 'API-ul YouTube nu a putut fi încărcat\nVerifică conexiunea!',
+  'youtube.load_fail': 'YouTube nu a putut fi încărcat\nVerifică conexiunea la internet',
   'youtube.video_unavailable': 'Videoclip indisponibil, se trece la pista următoare',
   'youtube.load_timeout': 'Încărcarea YouTube a expirat\nÎncearcă din nou',
   'youtube.invalid_link': 'Link YouTube nevalid',
@@ -731,13 +731,12 @@ const ro: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Sesiunea nu a fost găsită\nVerifică din nou codul',
   'error.host_left': 'Se pare că gazda a părăsit sesiunea',
   'error.network_issue': 'Există o problemă de rețea\nVerifică conexiunea la internet',
-  'error.signal_server_fail':
-    'Serverul de semnalizare nu poate fi contactat\nÎncearcă din nou în curând',
+  'error.signal_server_fail': 'Serverul camerei nu poate fi contactat\nÎncearcă din nou în curând',
   'error.server_disconnected': 'Conexiunea la server s-a întrerupt',
   'error.session_id_unavailable': 'ID-ul sesiunii nu este disponibil\nÎncearcă din nou',
   'error.webrtc_failed': 'Conexiunea WebRTC a eșuat\nVerifică setările browserului',
   'error.browser_unsupported':
-    'Acest browser nu poate realiza conexiuni în timp real\nÎncearcă Chrome sau Safari',
+    'Acest browser nu poate realiza conexiuni în timp real\nÎncearcă ultima versiune de Chrome sau Safari',
   'error.ssl_required': 'Este necesară o conexiune securizată (HTTPS)',
   'error.room_password_required': 'Această cameră necesită o parolă.',
   'error.room_password_invalid': 'Parola camerei nu corespunde.',
@@ -835,7 +834,7 @@ const ro: Record<I18nKey, string> = {
     'Această cameră este asociată altui cont. Dacă trebuie să schimbi contul, cere unui administrator să transfere dreptul de proprietate.',
   'pro.claim_account_capacity_title': 'Acest cont nu mai poate asocia o cameră',
   'pro.claim_account_capacity_message':
-    'Acest cont a atins limita de camere PRO asociate. Elimină o asociere existentă, apoi solicită una nouă.',
+    'Acest cont a atins limita de camere PRO asociate. Elimină o cameră asociată din acest cont, apoi solicită un link nou.',
   'pro.claim_failed_title': 'Solicitarea nu a putut fi finalizată',
   'pro.claim_failed_message':
     'Din motive de siguranță, acest link nu a fost reîncercat. Cere administratorului camerei un link nou.',
@@ -968,7 +967,7 @@ const ro: Record<I18nKey, string> = {
   'system_audio.stop': 'Oprește partajarea',
   'system_audio.stop_compact': 'Oprește',
   'system_audio.started':
-    'Sunetul sistemului poate avea o mică latență\nRedu volumul sursei, dacă este posibil',
+    'Sunetul sistemului poate avea o mică latență\nRedu cât mai mult volumul acestui dispozitiv',
   'system_audio.stopped': 'Partajarea sunetului sistemului s-a încheiat\nSe reia lista de redare',
   'system_audio.host_channel_locked':
     'Rolurile nu pot fi schimbate în timpul partajării sunetului sistemului',

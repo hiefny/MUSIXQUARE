@@ -89,8 +89,8 @@ const hu: Record<I18nKey, string> = {
     'A becenév, a bejelentkezési munkamenetek és a fiókhoz kapcsolódó szobajogosultságok törlődnek. A szobában megosztott tartalomra az adott szoba megőrzési szabályzata vonatkozik.',
   'account.delete_pending':
     'A fiók törlése folyamatban van\nA PRO-jogosultságokat biztonságosan eltávolítjuk, a törlés pedig automatikusan befejeződik',
-  'common.previous': 'Vissza',
-  'common.next_desc': 'Tovább',
+  'common.previous': 'Előző dia',
+  'common.next_desc': 'Következő dia',
   'common.volume_percent': 'Hangerő: {{val}}%',
   'common.muted': 'Némítva',
   'common.original': 'Eredeti',
@@ -106,9 +106,9 @@ const hu: Record<I18nKey, string> = {
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Kezdőlap',
   'nav.playlist': 'Lejátszási lista',
-  'nav.settings': 'Beállítások',
+  'nav.settings': 'Opciók',
   'nav.help': 'Súgó',
-  'nav.connect': 'Kapcsolódás',
+  'nav.connect': 'Kapcsolat',
   'nav.playlist_compact': 'Lista',
   'nav.connect_compact': 'Kapcsolat',
   'nav.settings_compact': 'Opciók',
@@ -374,7 +374,7 @@ const hu: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Jelenleg csak ez az eszköz szól.\nHívj meg most egy másik eszközt.',
   'demo.effects_step_title': 'Alakítsd ki a prémium hangzást.',
   'demo.effects_step_subtitle':
-    'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod a Beállításokban.',
+    'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod az Opciókban.',
   'demo.finish_step_title': 'Minden készen áll!',
   'demo.finish_step_subtitle': 'Vágj bele a közös lejátszásba.',
   'demo.track_list_label': 'Bemutatószámok listája',
@@ -384,7 +384,7 @@ const hu: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Csatlakozás menete',
   'setup.set_role': 'Állítsd be az eszköz szerepét',
   'setup.what_sound': 'Mit játsszon le ez az eszköz?',
-  'setup.change_later': 'Ezt bármikor módosíthatod a Beállításokban.',
+  'setup.change_later': 'Ezt bármikor módosíthatod az Opciókban.',
   'setup.welcome_title': 'Üdvözlünk',
   'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a munkamenethez: {{code}}.',
   'setup.select_role': 'Válassz szerepet',
@@ -460,7 +460,7 @@ const hu: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Ez az eszköz nem tudja lejátszani az aktuális számot.',
   'chat.system_audio_started_system_message':
-    'Elindult a rendszerhang megosztása. A házigazda és a résztvevők eszközei közötti kis késés normális. A visszhang elkerüléséhez csökkentsd a házigazda eszközének hangerejét.',
+    'Elindult a rendszerhang megosztása. A házigazda és a résztvevők eszközei közötti kis késés normális. A visszhang elkerüléséhez csökkentsd minél jobban a házigazda eszközének hangerejét.',
   'chat.system_audio_stopped_system_message':
     'A rendszerhang megosztása véget ért. A házigazda ismét felhangosíthatja az eszközét, hogy az újból hangszóróként működjön.',
   'chat.remote_upload_limited_system_message':
@@ -539,7 +539,7 @@ const hu: Record<I18nKey, string> = {
   'youtube.watch_together': 'Közös YouTube-nézés',
   'youtube.ready': 'A YouTube készen áll!\nNyomd meg a Lejátszás gombot',
   'youtube.thumbnail': 'YouTube előnézeti kép',
-  'youtube.load_fail': 'Nem sikerült betölteni a YouTube API-t\nEllenőrizd a kapcsolatot!',
+  'youtube.load_fail': 'Nem sikerült betölteni a YouTube-ot\nEllenőrizd az internetkapcsolatot',
   'youtube.video_unavailable': 'A videó nem érhető el, ugrás a következő számra',
   'youtube.load_timeout': 'A YouTube betöltése túllépte az időkorlátot\nPróbáld újra',
   'youtube.invalid_link': 'Érvénytelen YouTube-hivatkozás',
@@ -636,7 +636,7 @@ const hu: Record<I18nKey, string> = {
   'toast.no_tracks': 'Nincs lejátszható szám',
   'toast.add_media_to_play': 'Adj hozzá médiát',
   'toast.no_invite_code': 'Még nincs meghívókód',
-  'toast.invite_code_settings': 'Oszd meg a meghívóhivatkozást a Kapcsolódás lapon',
+  'toast.invite_code_settings': 'Oszd meg a meghívóhivatkozást a Kapcsolat lapon',
   'toast.cant_select_file': 'Nem választható ki fájl',
   'toast.unsupported_files_excluded': '{{count}} nem támogatott fájl kihagyva',
   'toast.no_supported_audio_files': 'Nincs hozzáadható támogatott hangfájl',
@@ -727,12 +727,12 @@ const hu: Record<I18nKey, string> = {
   'error.peer_unavailable': 'A munkamenet nem található\nEllenőrizd újra a kódot',
   'error.host_left': 'Úgy tűnik, a házigazda kilépett a munkamenetből',
   'error.network_issue': 'Hálózati probléma van\nEllenőrizd az internetkapcsolatot',
-  'error.signal_server_fail': 'A jelzéskiszolgáló nem érhető el\nPróbáld újra hamarosan',
+  'error.signal_server_fail': 'A szobakiszolgáló nem érhető el\nPróbáld újra hamarosan',
   'error.server_disconnected': 'Megszakadt a kapcsolat a kiszolgálóval',
   'error.session_id_unavailable': 'A munkamenet-azonosító nem érhető el\nPróbáld újra',
   'error.webrtc_failed': 'A WebRTC-kapcsolat sikertelen\nEllenőrizd a böngésző beállításait',
   'error.browser_unsupported':
-    'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome-ot vagy a Safarit',
+    'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome vagy a Safari legújabb verzióját',
   'error.ssl_required': 'Biztonságos kapcsolat (HTTPS) szükséges',
   'error.room_password_required': 'Ehhez a szobához jelszó szükséges.',
   'error.room_password_invalid': 'A szobajelszó nem egyezik.',
@@ -769,16 +769,16 @@ const hu: Record<I18nKey, string> = {
   'dialog.keep_open_message_pro':
     'Ha másik alkalmazásra váltasz, vagy kikapcsol a képernyő, a YouTube-számok leállhatnak, vagy elcsúszhat a szinkronizálásuk.',
   'dialog.sw_update_title': 'Frissítés',
-  'dialog.sw_update_msg': 'Új verzió érhető el\nA frissítéshez töltsd újra az oldalt',
+  'dialog.sw_update_msg': 'Új verzió érhető el\nA használatához frissítsd az oldalt',
   'dialog.sw_update_apply': 'Alkalmaz',
   'dialog.sw_update_apply_msg': 'Új verzió érhető el.\nAz alkalmazás újratölti az oldalt.',
   'dialog.sw_update_room_host_msg':
     'Új verzió érhető el.\nAz alkalmazásához újra meg kell nyitnod a szobát.',
   'dialog.sw_update_room_guest_msg':
     'Új verzió érhető el.\nAz alkalmazásához újra csatlakoznod kell a szobához.',
-  'dialog.feature_refresh_title': 'Újratöltés szükséges',
+  'dialog.feature_refresh_title': 'Frissítés szükséges',
   'dialog.feature_refresh_msg':
-    'A MUSIXQUARE frissült.\nA zavartalan használathoz töltsd újra az oldalt.',
+    'A MUSIXQUARE frissült.\nA zavartalan használathoz frissítsd az oldalt.',
   'dialog.reconnect_ask': 'Újracsatlakozol?',
   'dialog.reconnect': 'Újrakapcsolás',
   'dialog.go_back': 'Vissza',
@@ -915,7 +915,7 @@ const hu: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'A kapcsolódáshoz add meg a házigazdától kapott <strong>hatjegyű kódot</strong>.<ul class="help-list"><li><strong>Házigazda:</strong> „Szoba létrehozása” → kód megtekintése</li><li><strong>Résztvevő:</strong> „Csatlakozás szobához” → kód megadása</li><li>Legfeljebb <strong>100 eszköz csatlakozhat a házigazdával együtt</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Minden résztvevő kiválaszt egy <strong>szerepet (kimeneti csatornát)</strong>.<ul class="help-list"><li><strong>Közép:</strong> sztereó (alapértelmezett) kimenet</li><li><strong>Bal:</strong> <bdi dir="ltr">L</bdi> csatorna kimenete</li><li><strong>Jobb:</strong> <bdi dir="ltr">R</bdi> csatorna kimenete</li><li><strong>Mély:</strong> kevert mélyfrekvenciás kimenet</li></ul>A szerepek bármikor módosíthatók a <strong>Beállításokban</strong>.',
+    'Minden résztvevő kiválaszt egy <strong>szerepet (kimeneti csatornát)</strong>.<ul class="help-list"><li><strong>Közép:</strong> sztereó (alapértelmezett) kimenet</li><li><strong>Bal:</strong> <bdi dir="ltr">L</bdi> csatorna kimenete</li><li><strong>Jobb:</strong> <bdi dir="ltr">R</bdi> csatorna kimenete</li><li><strong>Mély:</strong> kevert mélyfrekvenciás kimenet</li></ul>A szerepek bármikor módosíthatók az <strong>Opciókban</strong>.',
   'player.play_media_action_html':
     'A házigazdának 3 lehetősége van.<ul class="help-list"><li><strong>Helyi fájl betöltése:</strong> zene kiválasztása az eszközről. Támogatja a pontos szinkronizálást</li><li><strong>Közös YouTube-nézés:</strong> videók és lejátszási listák támogatása. Nincs csatornaszétválasztás vagy hangeffektus</li><li><strong>Rendszerhang megosztása:</strong> akkor érhető el, ha a házigazda Chromium-alapú böngészőt használ számítógépen</li></ul>',
   'help.need_help_html':
@@ -960,7 +960,7 @@ const hu: Record<I18nKey, string> = {
   'system_audio.stop': 'Megosztás leállítása',
   'system_audio.stop_compact': 'Leállítás',
   'system_audio.started':
-    'A rendszerhang kis késéssel érkezhet\nHa lehet, csökkentsd a forrás hangerejét',
+    'A rendszerhang kis késéssel érkezhet\nVedd a lehető leghalkabbra ezt az eszközt',
   'system_audio.stopped': 'A rendszerhang megosztása véget ért\nA lejátszási lista folytatódik',
   'system_audio.host_channel_locked': 'Rendszerhang megosztása közben nem módosíthatók a szerepek',
   'system_audio.effects_guest_only':

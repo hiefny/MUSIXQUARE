@@ -87,8 +87,8 @@ const tr: Record<I18nKey, string> = {
     'Takma adın, giriş oturumların ve hesaba bağlı oda izinlerin silinecek. Bir odada paylaşılan içerik o odanın saklama politikasına tabidir.',
   'account.delete_pending':
     'Hesabın siliniyor\nPRO izinleri güvenli şekilde temizleniyor ve silme işlemi otomatik olarak tamamlanacak',
-  'common.previous': 'Önceki',
-  'common.next_desc': 'Sonraki',
+  'common.previous': 'Önceki slayt',
+  'common.next_desc': 'Sonraki slayt',
   'common.volume_percent': 'Ses düzeyi: %{{val}}',
   'common.muted': 'Sessiz',
   'common.original': 'Orijinal',
@@ -269,7 +269,7 @@ const tr: Record<I18nKey, string> = {
   'settings.invite_share': 'Davet ve Paylaşım',
   'settings.subtab.general': 'Genel',
   'settings.subtab.audio': 'Ses',
-  'settings.subtab.connect': 'Bağlantı',
+  'settings.subtab.connect': 'Bağlan',
   'settings.subtab.help': 'Yardım',
 
   // ─── Connect ───────────────────────────────────────────────────
@@ -347,9 +347,9 @@ const tr: Record<I18nKey, string> = {
   'demo.prompt_cta': 'Tura Başla',
   'demo.prompt_later': 'Daha Sonra',
   'demo.try_later_toast': 'Turu istediğin zaman Yardım sekmesinden başlatabilirsin',
-  'demo.track_info': 'Şarkı Bilgisi',
+  'demo.track_info': 'Medya Bilgisi',
   'demo.exit': 'Turu Sonlandır',
-  'demo.credit': 'Demo Şarkı',
+  'demo.credit': 'Demo Medyası',
   'demo.role_title': 'Bu Cihazın Rolünü Ayarla',
   'demo.effects_title': 'Ses Efektlerini Dene',
   'demo.reverb': 'Yankı',
@@ -373,7 +373,7 @@ const tr: Record<I18nKey, string> = {
     'Daha ayrıntılı ayarları istediğin zaman Ayarlar sekmesinden yapabilirsin.',
   'demo.finish_step_title': 'Her şey hazır!',
   'demo.finish_step_subtitle': 'Hemen başla ve birlikte oynat!',
-  'demo.track_list_label': 'Demo Şarkı Listesi',
+  'demo.track_list_label': 'Demo Medya Listesi',
   'demo.host_only_exit': 'Bunu yalnızca oda sahibi yapabilir',
   'demo.external_playback_stopped':
     'Demo turu, mevcut YouTube veya sistem sesi oynatımını durdurdu',
@@ -451,7 +451,7 @@ const tr: Record<I18nKey, string> = {
     'Bu medyanın boyutu çok büyük, bu yüzden bazı cihazlarda oynatılamayabilir.',
   'chat.device_track_unavailable_system_message': 'Bu cihaz mevcut medyayı oynatamıyor.',
   'chat.system_audio_started_system_message':
-    'Sistem sesi paylaşımı başladı. Oda sahibinin cihazıyla katılımcı cihazları arasında hafif gecikme olması normaldir. Yankıyı önlemek için oda sahibinin cihaz sesini kısması önerilir.',
+    'Sistem sesi paylaşımı başladı. Oda sahibinin cihazıyla katılımcı cihazları arasında hafif gecikme olması normaldir. Yankıyı önlemek için oda sahibinin cihaz sesini olabildiğince kısması önerilir.',
   'chat.system_audio_stopped_system_message':
     'Sistem sesi paylaşımı sona erdi. Oda sahibi, bu cihaz yeniden hoparlör olarak kullanılabilsin diye sesini tekrar açabilir.',
   'chat.remote_upload_limited_system_message':
@@ -529,7 +529,7 @@ const tr: Record<I18nKey, string> = {
   'youtube.watch_together': 'YouTube Birlikte İzleme',
   'youtube.ready': "YouTube hazır!\nOynat'a bas",
   'youtube.thumbnail': 'YouTube Önizleme Görseli',
-  'youtube.load_fail': "YouTube API'si yüklenemedi\nİnternet bağlantını kontrol et!",
+  'youtube.load_fail': 'YouTube yüklenemedi\nİnternet bağlantını kontrol et',
   'youtube.video_unavailable': 'Video kullanılamıyor, sonraki medyaya geçiliyor...',
   'youtube.load_timeout': 'YouTube yükleme işlemi zaman aşımına uğradı\nTekrar dene',
   'youtube.invalid_link': 'Geçersiz YouTube bağlantısı',
@@ -646,10 +646,10 @@ const tr: Record<I18nKey, string> = {
   'toast.session_mismatch': 'Oda verileri eşleşmiyor\nDosya aktarımı tekrar denenecek',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Demo şarkısı sunucudan yükleniyor...',
-  'transfer.demo_loaded': 'Demo şarkısı hazır',
+  'transfer.demo_loading': 'Demo medyası sunucudan yükleniyor...',
+  'transfer.demo_loaded': 'Demo medyası hazır',
   'transfer.demo_load_fail': 'Demo yüklenemedi:',
-  'transfer.demo_loading_short': 'Demo şarkısı yükleniyor...',
+  'transfer.demo_loading_short': 'Demo medyası yükleniyor...',
   'transfer.file_requesting': 'Dosya talep ediliyor...',
   'transfer.file_sending': 'Dosya gönderiliyor…',
   'transfer.file_wait': 'Dosya bekleniyor...\nBiraz bekle',
@@ -706,7 +706,7 @@ const tr: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Oda bulunamadı\nKodu tekrar kontrol et',
   'error.host_left': 'Oda sahibi odadan ayrılmış görünüyor',
   'error.network_issue': 'Ağ bağlantısı sorunu yaşanıyor\nİnternet bağlantını kontrol et',
-  'error.signal_server_fail': 'Sinyalleşme sunucusuna bağlanılamıyor\nKısa süre sonra tekrar dene',
+  'error.signal_server_fail': 'Oda sunucusuna bağlanılamıyor\nKısa süre sonra tekrar dene',
   'error.server_disconnected': 'Sunucuyla bağlantı koptu',
   'error.session_id_unavailable': 'Oda kimliği alınamadı\nTekrar dene',
   'error.webrtc_failed': 'WebRTC bağlantısı başarısız oldu\nTarayıcı ayarlarını kontrol et',
@@ -805,7 +805,7 @@ const tr: Record<I18nKey, string> = {
     'Bu oda başka bir hesaba bağlı. Değiştirmen gerekiyorsa yöneticiden sahipliği aktarmasını iste.',
   'pro.claim_account_capacity_title': 'Bu hesaba başka bir oda bağlanamıyor',
   'pro.claim_account_capacity_message':
-    'Bu hesap PRO oda bağlantı sınırına ulaştı. Mevcut bir bağlantıyı kaldırıp yeni bağlantı iste.',
+    'Bu hesap, bağlı PRO oda sınırına ulaştı. Hesaptan bağlı bir odayı kaldırıp yeni bir davet bağlantısı iste.',
   'pro.claim_failed_title': 'İstek tamamlanamadı',
   'pro.claim_failed_message':
     'Güvenlik için istek otomatik olarak tekrarlanmadı. Oda yöneticisinden yeni bir bağlantı iste.',
@@ -910,7 +910,7 @@ const tr: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Birden fazla cihazı kablosuz olarak bağlayıp<br>devasa bir ses sistemi oluştur.<br>Bağlanmak için 6 haneli davet kodunu kullan.',
   'setup.play_together_desc_html':
-    'Oda sahibi medyayı oynattığında<br>tüm bağlı cihazlar senkronize oynatır.<br>Eşitlemek için senkronizasyon düğmesine bas.',
+    'Oda sahibi medyayı oynattığında<br>tüm bağlı cihazlar senkronize oynatır.<br>Hizalamak için “Eşitle” düğmesine bas.',
   'setup.spatial_audio_desc_html':
     'Her cihaz için rol belirle.<br>Sol ve sağ sesleri ayrı cihazlarda oynat<br>ve subwoofer moduyla basları hisset.',
   'setup.advanced_audio_desc_html':
@@ -935,7 +935,8 @@ const tr: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '"Sesi paylaş" etkinleştirilmedi\nTekrar dene',
   'system_audio.stop': 'Paylaşımı Durdur',
   'system_audio.stop_compact': 'Durdur',
-  'system_audio.started': 'Sistem sesinde hafif gecikme yaşanabilir\nMümkünse kaynak sesini azalt',
+  'system_audio.started':
+    'Sistem sesinde hafif gecikme yaşanabilir\nBu cihazın sesini olabildiğince kıs',
   'system_audio.stopped': 'Sistem sesi paylaşımı sona erdi\nÇalma listesinden devam ediliyor',
   'system_audio.host_channel_locked': 'Sistem sesi paylaşımı sırasında roller değiştirilemez',
   'system_audio.effects_guest_only':

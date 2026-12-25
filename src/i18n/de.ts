@@ -91,8 +91,8 @@ const de: Record<I18nKey, string> = {
     'Dein Nickname, deine Anmeldesitzungen und deine kontoverknüpften Raumrechte werden gelöscht. Bereits in einem Raum geteilte Inhalte folgen dessen Aufbewahrungsregeln.',
   'account.delete_pending':
     'Dein Konto wird gelöscht\nDie PRO-Berechtigungen werden sicher bereinigt und die Löschung wird automatisch abgeschlossen',
-  'common.previous': 'Zurück',
-  'common.next_desc': 'Weiter',
+  'common.previous': 'Vorherige Folie',
+  'common.next_desc': 'Nächste Folie',
   'common.volume_percent': 'Lautstärke: {{val}}%',
   'common.muted': 'Stumm',
   'common.original': 'Original',
@@ -108,7 +108,7 @@ const de: Record<I18nKey, string> = {
   // Navigation
   'nav.home': 'Start',
   'nav.playlist': 'Playlist',
-  'nav.settings': 'Einstellungen',
+  'nav.settings': 'Optionen',
   'nav.help': 'Hilfe',
   'nav.connect': 'Verbinden',
   'nav.playlist_compact': 'Playlist',
@@ -379,7 +379,7 @@ const de: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Gerade spielt nur dieses Gerät.\nLade jetzt ein weiteres Gerät ein.',
   'demo.effects_step_title': 'Gestalte dein eigenes Premium-Klangerlebnis.',
   'demo.effects_step_subtitle':
-    'Du kannst diese erweiterten Klangeinstellungen jederzeit in den Einstellungen feinabstimmen.',
+    'Du kannst diese erweiterten Klangeinstellungen jederzeit in den Optionen feinabstimmen.',
   'demo.finish_step_title': 'Alles bereit!',
   'demo.finish_step_subtitle': 'Leg direkt los und starte die gemeinsame Wiedergabe!',
   'demo.track_list_label': 'Demo-Titelliste',
@@ -389,7 +389,7 @@ const de: Record<I18nKey, string> = {
   'setup.how_to_connect': 'So verbindest du dich',
   'setup.set_role': 'Geräterolle festlegen',
   'setup.what_sound': 'Was soll dieses Gerät wiedergeben?',
-  'setup.change_later': 'Du kannst es später in den Einstellungen ändern.',
+  'setup.change_later': 'Du kannst es später in den Optionen ändern.',
   'setup.welcome_title': 'Willkommen',
   'setup.join_session_subtitle': 'Du trittst gleich Raum {{code}} bei.',
   'setup.select_role': 'Bitte wähle eine Rolle',
@@ -432,7 +432,7 @@ const de: Record<I18nKey, string> = {
   'youtube.watch_together': 'YouTube gemeinsam ansehen',
   'youtube.ready': 'YouTube ist bereit!\nDrücke auf Wiedergabe',
   'youtube.thumbnail': 'YouTube-Vorschaubild',
-  'youtube.load_fail': 'YouTube-API konnte nicht geladen werden\nPrüfe deine Verbindung!',
+  'youtube.load_fail': 'YouTube konnte nicht geladen werden\nBitte prüfe deine Internetverbindung',
   'youtube.video_unavailable': 'Video nicht verfügbar, springe zum nächsten Titel',
   'youtube.load_timeout': 'Das Laden von YouTube hat zu lange gedauert\nBitte erneut versuchen',
   'youtube.invalid_link': 'Ungültiger YouTube-Link',
@@ -523,7 +523,7 @@ const de: Record<I18nKey, string> = {
   'system_audio.stop': 'Freigabe stoppen',
   'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
-    'Systemaudio kann eine leichte Verzögerung haben\nSenke die Lautstärke der Quelle nach Möglichkeit',
+    'Systemaudio kann eine leichte Verzögerung haben\nStelle dieses Gerät so leise wie möglich',
   'system_audio.stopped': 'Systemaudio-Freigabe beendet\nPlaylist wird fortgesetzt',
   'system_audio.host_channel_locked':
     'Rollen können während der Systemaudio-Freigabe nicht geändert werden',
@@ -656,12 +656,12 @@ const de: Record<I18nKey, string> = {
   'error.host_left': 'Der Host scheint den Raum verlassen zu haben',
   'error.network_issue': 'Es liegt ein Netzwerkproblem vor\nBitte prüfe deine Internetverbindung',
   'error.signal_server_fail':
-    'Der Signalisierungsserver ist nicht erreichbar\nBitte versuche es gleich noch einmal',
+    'Der Raumserver ist nicht erreichbar\nBitte versuche es gleich noch einmal',
   'error.server_disconnected': 'Vom Server getrennt',
   'error.session_id_unavailable': 'Raum-ID ist nicht verfügbar\nBitte erneut versuchen',
   'error.webrtc_failed': 'WebRTC-Verbindung fehlgeschlagen\nBrowser-Einstellungen prüfen',
   'error.browser_unsupported':
-    'Dieser Browser unterstützt keine Echtzeitverbindungen\nVersuche Chrome oder Safari',
+    'Dieser Browser unterstützt keine Echtzeitverbindungen\nVersuche es mit dem neuesten Chrome oder Safari',
   'error.ssl_required': 'Eine sichere Verbindung (HTTPS) ist erforderlich',
   'error.room_password_required': 'Für diesen Raum ist ein Passwort erforderlich.',
   'error.room_password_invalid': 'Raumpasswort stimmt nicht überein.',
@@ -704,7 +704,7 @@ const de: Record<I18nKey, string> = {
   'dialog.keep_open_message_pro':
     'YouTube-Titel können aussetzen oder aus dem Sync geraten, wenn du zu einer anderen App wechselst oder der Bildschirm ausgeht.',
   'dialog.sw_update_title': 'Update',
-  'dialog.sw_update_msg': 'Eine neue Version ist bereit\nLade die Seite neu, um sie anzuwenden',
+  'dialog.sw_update_msg': 'Eine neue Version ist bereit\nAktualisiere die Seite, um sie anzuwenden',
   'dialog.sw_update_apply': 'Anwenden',
   'dialog.sw_update_apply_msg':
     'Eine neue Version ist bereit.\nBeim Anwenden wird die Seite neu geladen.',
@@ -712,9 +712,9 @@ const de: Record<I18nKey, string> = {
     'Eine neue Version ist bereit.\nZum Anwenden musst du den Raum neu öffnen.',
   'dialog.sw_update_room_guest_msg':
     'Eine neue Version ist bereit.\nZum Anwenden musst du dem Raum erneut beitreten.',
-  'dialog.feature_refresh_title': 'Neu laden erforderlich',
+  'dialog.feature_refresh_title': 'Aktualisierung erforderlich',
   'dialog.feature_refresh_msg':
-    'MUSIXQUARE wurde aktualisiert.\nLade die Seite neu, um es wie gewohnt weiter zu nutzen.',
+    'MUSIXQUARE wurde aktualisiert.\nAktualisiere die Seite, um es wie gewohnt weiter zu nutzen.',
   'dialog.reconnect_ask': 'Möchtest du dich erneut verbinden?',
   'dialog.reconnect': 'Neu verbinden',
   'dialog.go_back': 'Zurück',
@@ -968,7 +968,7 @@ const de: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'Gib den <strong>6-stelligen Code</strong> des Hosts ein, um dich zu verbinden.<ul class="help-list"><li><strong>Host:</strong> „Raum erstellen“ → Code prüfen</li><li><strong>Teilnehmer:</strong> „Einem Raum beitreten“ → Code eingeben</li><li>Es können sich bis zu <strong>100 Geräte einschließlich des Hosts</strong> verbinden.</li></ul>',
   'player.play_speakers_html':
-    'Jeder Teilnehmer wählt eine <strong>Rolle (Ausgabekanal)</strong>.<ul class="help-list"><li><strong>Mitte:</strong> Stereoausgabe (Standard)</li><li><strong>Links:</strong> Ausgabe des <bdi dir="ltr">L</bdi>-Kanals</li><li><strong>Rechts:</strong> Ausgabe des <bdi dir="ltr">R</bdi>-Kanals</li><li><strong>Bass:</strong> Ausgabe des Tiefton-Mixes</li></ul>Rollen können jederzeit in den <strong>Einstellungen</strong> geändert werden.',
+    'Jeder Teilnehmer wählt eine <strong>Rolle (Ausgabekanal)</strong>.<ul class="help-list"><li><strong>Mitte:</strong> Stereoausgabe (Standard)</li><li><strong>Links:</strong> Ausgabe des <bdi dir="ltr">L</bdi>-Kanals</li><li><strong>Rechts:</strong> Ausgabe des <bdi dir="ltr">R</bdi>-Kanals</li><li><strong>Bass:</strong> Ausgabe des Tiefton-Mixes</li></ul>Rollen können jederzeit in den <strong>Optionen</strong> geändert werden.',
   'player.play_media_action_html':
     'Der Host hat 3 Optionen.<ul class="help-list"><li><strong>Lokale Datei laden:</strong> Musik vom Gerät auswählen. Präzise Synchronisierung wird unterstützt</li><li><strong>YouTube gemeinsam ansehen:</strong> Videos und Playlists werden unterstützt. Keine Kanaltrennung oder Audioeffekte</li><li><strong>Systemaudio-Freigabe:</strong> verfügbar, wenn der Host einen Computer mit einem Chromium-basierten Browser verwendet (Chrome, Edge usw.)</li></ul>',
   'help.need_help_html':

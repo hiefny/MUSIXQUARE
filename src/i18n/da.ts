@@ -90,8 +90,8 @@ const da: Record<I18nKey, string> = {
     'Dit kaldenavn, dine login-sessioner og de rumtilladelser, der er knyttet til kontoen, bliver slettet. Indhold, som er delt i et rum, følger rummets opbevaringspolitik.',
   'account.delete_pending':
     'Din konto er ved at blive slettet\nPRO-tilladelserne bliver fjernet på en sikker måde, og sletningen afsluttes automatisk',
-  'common.previous': 'Forrige',
-  'common.next_desc': 'Næste',
+  'common.previous': 'Forrige billede',
+  'common.next_desc': 'Næste billede',
   'common.volume_percent': 'Lydstyrke: {{val}} %',
   'common.muted': 'Lyd slået fra',
   'common.original': 'Original',
@@ -107,7 +107,7 @@ const da: Record<I18nKey, string> = {
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hjem',
   'nav.playlist': 'Afspilningsliste',
-  'nav.settings': 'Indstillinger',
+  'nav.settings': 'Valg',
   'nav.help': 'Hjælp',
   'nav.connect': 'Forbind',
   'nav.playlist_compact': 'Playliste',
@@ -376,7 +376,7 @@ const da: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Kun denne enhed afspiller lige nu.\nInviter en anden enhed nu.',
   'demo.effects_step_title': 'Skab din ideelle lyd.',
   'demo.effects_step_subtitle':
-    'Du kan når som helst finjustere disse avancerede lydindstillinger under Indstillinger.',
+    'Du kan når som helst finjustere disse avancerede lydindstillinger under ”Valg”.',
   'demo.finish_step_title': 'Alt er klart!',
   'demo.finish_step_subtitle': 'Gå i gang med det samme, og begynd at afspille sammen.',
   'demo.track_list_label': 'Liste over demonumre',
@@ -386,7 +386,7 @@ const da: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Sådan opretter du forbindelse',
   'setup.set_role': 'Angiv denne enheds rolle',
   'setup.what_sound': 'Hvad skal denne enhed afspille?',
-  'setup.change_later': 'Du kan når som helst ændre dette under Indstillinger.',
+  'setup.change_later': 'Du kan når som helst ændre dette under ”Valg”.',
   'setup.welcome_title': 'Velkommen',
   'setup.join_session_subtitle': 'Du er ved at deltage i session {{code}}.',
   'setup.select_role': 'Vælg en rolle',
@@ -460,7 +460,7 @@ const da: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Denne enhed kan ikke afspille det aktuelle nummer.',
   'chat.system_audio_started_system_message':
-    'Deling af systemlyd er startet. En lille forsinkelse mellem værtens og gæsternes enheder er normal. Vi anbefaler at sænke værtens lydstyrke for at undgå ekko.',
+    'Deling af systemlyd er startet. En lille forsinkelse mellem værtens og gæsternes enheder er normal. Vi anbefaler at sænke værtens lydstyrke så meget som muligt for at undgå ekko.',
   'chat.system_audio_stopped_system_message':
     'Deling af systemlyd er afsluttet. Værten kan skrue op igen, så denne enhed kan fungere som højttaler.',
   'chat.remote_upload_limited_system_message':
@@ -537,7 +537,7 @@ const da: Record<I18nKey, string> = {
   'youtube.watch_together': 'Se YouTube sammen',
   'youtube.ready': 'YouTube er klar!\nTryk på Afspil',
   'youtube.thumbnail': 'Forhåndsvisningsbillede fra YouTube',
-  'youtube.load_fail': 'Kunne ikke indlæse API’et til YouTube\nKontrollér forbindelsen!',
+  'youtube.load_fail': 'Kunne ikke indlæse YouTube\nKontrollér din internetforbindelse',
   'youtube.video_unavailable': 'Videoen er ikke tilgængelig, går videre til næste nummer',
   'youtube.load_timeout': 'Tidsgrænsen for YouTube udløb\nPrøv igen',
   'youtube.invalid_link': 'Ugyldigt YouTube-link',
@@ -718,12 +718,12 @@ const da: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Kunne ikke finde sessionen\nKontrollér koden igen',
   'error.host_left': 'Værten ser ud til at have forladt sessionen',
   'error.network_issue': 'Der er et netværksproblem\nKontrollér din internetforbindelse',
-  'error.signal_server_fail': 'Kan ikke kontakte signaleringsserveren\nPrøv igen om et øjeblik',
+  'error.signal_server_fail': 'Kan ikke kontakte rummets server\nPrøv igen om et øjeblik',
   'error.server_disconnected': 'Forbindelsen til serveren blev afbrudt',
   'error.session_id_unavailable': 'Sessions-id’et er ikke tilgængeligt\nPrøv igen',
   'error.webrtc_failed': 'WebRTC-forbindelsen mislykkedes\nKontrollér browserens indstillinger',
   'error.browser_unsupported':
-    'Denne browser kan ikke oprette realtidsforbindelser\nPrøv Chrome eller Safari',
+    'Denne browser kan ikke oprette realtidsforbindelser\nPrøv den nyeste version af Chrome eller Safari',
   'error.ssl_required': 'Der kræves en sikker forbindelse (HTTPS)',
   'error.room_password_required': 'Dette rum kræver en adgangskode.',
   'error.room_password_invalid': 'Adgangskoden til rummet stemmer ikke.',
@@ -819,7 +819,7 @@ const da: Record<I18nKey, string> = {
     'Dette rum er knyttet til en anden konto. Bed en administrator om at overføre ejerskabet, hvis det skal ændres.',
   'pro.claim_account_capacity_title': 'Denne konto kan ikke tilknytte flere rum',
   'pro.claim_account_capacity_message':
-    'Denne konto har nået grænsen for tilknyttede PRO-rum. Fjern et eksisterende link, og anmod derefter om et nyt.',
+    'Denne konto har nået grænsen for tilknyttede PRO-rum. Fjern et tilknyttet rum fra kontoen, og anmod derefter om et nyt link.',
   'pro.claim_failed_title': 'Anmodningen kunne ikke fuldføres',
   'pro.claim_failed_message':
     'Af sikkerhedsmæssige årsager blev linket ikke forsøgt igen. Bed rumadministratoren om et nyt link.',
@@ -905,7 +905,7 @@ const da: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'Indtast værtens <strong>6-cifrede kode</strong> for at oprette forbindelse.<ul class="help-list"><li><strong>Vært:</strong> ”Opret et rum” → se koden</li><li><strong>Deltager:</strong> ”Deltag i et rum” → indtast koden</li><li>Op til <strong>100 enheder inklusive værten</strong> kan oprette forbindelse.</li></ul>',
   'player.play_speakers_html':
-    'Hver deltager vælger en <strong>rolle (udgangskanal)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (standardudgang)</li><li><strong>Venstre:</strong> <bdi dir="ltr">L</bdi>-kanaludgang</li><li><strong>Højre:</strong> <bdi dir="ltr">R</bdi>-kanaludgang</li><li><strong>Bas:</strong> Mix af lave frekvenser</li></ul>Du kan når som helst ændre roller under <strong>Indstillinger</strong>.',
+    'Hver deltager vælger en <strong>rolle (udgangskanal)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (standardudgang)</li><li><strong>Venstre:</strong> <bdi dir="ltr">L</bdi>-kanaludgang</li><li><strong>Højre:</strong> <bdi dir="ltr">R</bdi>-kanaludgang</li><li><strong>Bas:</strong> Mix af lave frekvenser</li></ul>Du kan når som helst ændre roller under <strong>Valg</strong>.',
   'player.play_media_action_html':
     'Værten har 3 muligheder.<ul class="help-list"><li><strong>Indlæs lokal fil:</strong> Vælg musik på din enhed. Præcis synkronisering understøttes</li><li><strong>YouTube sammen:</strong> Videoer og afspilningslister understøttes. Kanaladskillelse og lydeffekter understøttes ikke</li><li><strong>Deling af systemlyd:</strong> Tilgængelig, når værten bruger en Chromium-baseret browser på en computer</li></ul>',
   'help.need_help_html':
@@ -951,7 +951,7 @@ const da: Record<I18nKey, string> = {
   'system_audio.stop': 'Stop deling',
   'system_audio.stop_compact': 'Stop',
   'system_audio.started':
-    'Systemlyd kan have en lille forsinkelse\nSænk kildens lydstyrke, hvis det er muligt',
+    'Systemlyd kan have en lille forsinkelse\nSænk denne enheds lydstyrke så meget som muligt',
   'system_audio.stopped': 'Delingen af systemlyd er afsluttet\nGenoptager afspilningslisten',
   'system_audio.host_channel_locked': 'Roller kan ikke ændres, mens systemlyd bliver delt',
   'system_audio.effects_guest_only': 'Systemlyd er aktiv\nLydeffekter anvendes kun på gæsteenheder',

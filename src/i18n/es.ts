@@ -90,8 +90,8 @@ const es: Record<I18nKey, string> = {
     'Se eliminarán tu apodo, tus sesiones de inicio de sesión y los permisos de sala vinculados a tu cuenta. El contenido compartido en una sala seguirá la política de conservación de esa sala.',
   'account.delete_pending':
     'Tu cuenta se está eliminando\nLos permisos PRO se están retirando de forma segura y la eliminación finalizará automáticamente',
-  'common.previous': 'Anterior',
-  'common.next_desc': 'Siguiente',
+  'common.previous': 'Diapositiva anterior',
+  'common.next_desc': 'Diapositiva siguiente',
   'common.volume_percent': 'Volumen: {{val}}%',
   'common.muted': 'Silenciado',
   'common.original': 'Original',
@@ -433,7 +433,7 @@ const es: Record<I18nKey, string> = {
   'youtube.watch_together': 'Ver YouTube juntos',
   'youtube.ready': '¡YouTube está listo!\nToca Reproducir',
   'youtube.thumbnail': 'Miniatura de vista previa de YouTube',
-  'youtube.load_fail': 'No se pudo cargar la API de YouTube\n¡Revisa tu conexión!',
+  'youtube.load_fail': 'No se pudo cargar YouTube\nRevisa tu conexión a internet',
   'youtube.video_unavailable': 'Vídeo no disponible, saltando a la siguiente pista',
   'youtube.load_timeout': 'Se agotó el tiempo de carga de YouTube\nInténtalo de nuevo',
   'youtube.invalid_link': 'Enlace de YouTube no válido',
@@ -524,7 +524,7 @@ const es: Record<I18nKey, string> = {
   'system_audio.stop': 'Dejar de compartir',
   'system_audio.stop_compact': 'Detener',
   'system_audio.started':
-    'El audio del sistema puede tener algo de latencia\nBaja el volumen de origen si es posible',
+    'El audio del sistema puede tener algo de latencia\nBaja al mínimo el volumen de este dispositivo',
   'system_audio.stopped':
     'Se dejó de compartir el audio del sistema\nReanudando la lista de reproducción',
   'system_audio.host_channel_locked':
@@ -657,12 +657,12 @@ const es: Record<I18nKey, string> = {
   'error.host_left': 'Parece que el anfitrión salió de la sala',
   'error.network_issue': 'Hay un problema de red\nRevisa tu conexión a internet',
   'error.signal_server_fail':
-    'No se puede acceder al servidor de señalización\nInténtalo de nuevo dentro de poco',
+    'No se puede acceder al servidor de la sala\nInténtalo de nuevo dentro de poco',
   'error.server_disconnected': 'Desconectado del servidor',
   'error.session_id_unavailable': 'El ID de sala no está disponible\nInténtalo de nuevo',
   'error.webrtc_failed': 'Falló la conexión WebRTC\nRevisa la configuración del navegador',
   'error.browser_unsupported':
-    'Este navegador no admite conexiones en tiempo real\nPrueba Chrome o Safari',
+    'Este navegador no admite conexiones en tiempo real\nPrueba la última versión de Chrome o Safari',
   'error.ssl_required': 'Se requiere una conexión segura (HTTPS)',
   'error.room_password_required': 'Esta sala requiere contraseña.',
   'error.room_password_invalid': 'La contraseña de la sala no coincide.',
@@ -763,7 +763,7 @@ const es: Record<I18nKey, string> = {
     'Esta sala está vinculada a otra cuenta. Si necesitas cambiarla, solicita al administrador una transferencia de propiedad.',
   'pro.claim_account_capacity_title': 'Esta cuenta no puede vincular otra sala',
   'pro.claim_account_capacity_message':
-    'Esta cuenta alcanzó el límite de salas PRO vinculadas. Elimina un vínculo existente y solicita uno nuevo.',
+    'Esta cuenta alcanzó el límite de salas PRO vinculadas. Desvincula una sala de esta cuenta y solicita un enlace nuevo.',
   'pro.claim_failed_title': 'No se pudo completar la solicitud',
   'pro.claim_failed_message':
     'Por seguridad, no se volvió a intentar este enlace. Solicita un enlace nuevo al administrador de la sala.',

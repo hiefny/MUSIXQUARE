@@ -87,8 +87,8 @@ const pl: Record<I18nKey, string> = {
     'Twój pseudonim, sesje logowania i powiązane z kontem uprawnienia w pokojach zostaną usunięte. Treści udostępnione w pokoju podlegają zasadom przechowywania tego pokoju.',
   'account.delete_pending':
     'Twoje konto jest usuwane\nUprawnienia PRO są bezpiecznie porządkowane, a cały proces zakończy się automatycznie',
-  'common.previous': 'Poprzedni',
-  'common.next_desc': 'Następny',
+  'common.previous': 'Poprzedni slajd',
+  'common.next_desc': 'Następny slajd',
   'common.volume_percent': 'Głośność: {{val}}%',
   'common.muted': 'Wyciszono',
   'common.original': 'Oryginał',
@@ -464,7 +464,7 @@ const pl: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'To urządzenie nie może odtworzyć bieżącego materiału.',
   'chat.system_audio_started_system_message':
-    'Rozpoczęto udostępnianie dźwięku systemowego. Niewielkie opóźnienie między urządzeniem hosta a urządzeniami uczestników jest normalne. Zalecamy zmniejszenie głośności urządzenia hosta, aby uniknąć echa.',
+    'Rozpoczęto udostępnianie dźwięku systemowego. Niewielkie opóźnienie między urządzeniem hosta a urządzeniami uczestników jest normalne. Zalecamy jak największe zmniejszenie głośności urządzenia hosta, aby uniknąć echa.',
   'chat.system_audio_stopped_system_message':
     'Udostępnianie dźwięku systemowego zostało zakończone. Host może ponownie zwiększyć głośność swojego urządzenia, aby znów pełniło rolę głośnika.',
   'chat.remote_upload_limited_system_message':
@@ -542,7 +542,7 @@ const pl: Record<I18nKey, string> = {
   'youtube.watch_together': 'Wspólne oglądanie YouTube',
   'youtube.ready': 'YouTube jest gotowy!\nNaciśnij Odtwórz, aby rozpocząć',
   'youtube.thumbnail': 'Miniatura podglądu wideo z YouTube',
-  'youtube.load_fail': 'Nie udało się załadować API YouTube\nSprawdź połączenie z internetem!',
+  'youtube.load_fail': 'Nie udało się załadować YouTube\nSprawdź połączenie internetowe',
   'youtube.video_unavailable': 'Wideo niedostępne, przejście do kolejnego materiału…',
   'youtube.load_timeout': 'Przekroczono limit czasu ładowania YouTube\nSpróbuj ponownie',
   'youtube.invalid_link': 'Niepoprawny link z YouTube',
@@ -731,12 +731,12 @@ const pl: Record<I18nKey, string> = {
   'error.host_left': 'Wygląda na to, że host opuścił pokój',
   'error.network_issue': 'Wykryto problem z siecią\nSprawdź połączenie internetowe',
   'error.signal_server_fail':
-    'Nie można połączyć się z serwerem sygnalizacyjnym\nSpróbuj ponownie za chwilę',
+    'Nie można połączyć się z serwerem pokoju\nSpróbuj ponownie za chwilę',
   'error.server_disconnected': 'Odłączono od serwera',
   'error.session_id_unavailable': 'Identyfikator pokoju jest niedostępny\nSpróbuj ponownie',
   'error.webrtc_failed': 'Połączenie WebRTC nie powiodło się\nSprawdź ustawienia przeglądarki',
   'error.browser_unsupported':
-    'Ta przeglądarka nie obsługuje połączeń w czasie rzeczywistym\nSpróbuj użyć Chrome lub Safari',
+    'Ta przeglądarka nie obsługuje połączeń w czasie rzeczywistym\nUżyj najnowszej wersji Chrome lub Safari',
   'error.ssl_required': 'Wymagane jest bezpieczne połączenie (HTTPS)',
   'error.room_password_required': 'Ten pokój wymaga hasła przy wejściu.',
   'error.room_password_invalid': 'Hasło do pokoju jest nieprawidłowe.',
@@ -964,7 +964,7 @@ const pl: Record<I18nKey, string> = {
   'system_audio.stop': 'Zatrzymaj udostępnianie',
   'system_audio.stop_compact': 'Stop',
   'system_audio.started':
-    'Dźwięk systemowy może mieć niewielkie opóźnienie\nW miarę możliwości zmniejsz głośność urządzenia źródłowego',
+    'Dźwięk systemowy może mieć niewielkie opóźnienie\nJak najbardziej ścisz to urządzenie',
   'system_audio.stopped': 'Udostępnianie dźwięku systemowego zakończone\nWznawianie playlisty',
   'system_audio.host_channel_locked':
     'Nie można zmienić ról głośników podczas udostępniania dźwięku systemowego',

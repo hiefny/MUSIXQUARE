@@ -90,8 +90,8 @@ const ptBr: Record<I18nKey, string> = {
     'Seu apelido, suas sessões de login e as permissões de sala vinculadas à conta serão excluídos. O conteúdo compartilhado em uma sala segue a política de retenção dessa sala.',
   'account.delete_pending':
     'Sua conta está sendo excluída\nAs permissões PRO estão sendo removidas com segurança e a exclusão será concluída automaticamente',
-  'common.previous': 'Anterior',
-  'common.next_desc': 'Próximo',
+  'common.previous': 'Slide anterior',
+  'common.next_desc': 'Próximo slide',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.muted': 'Silenciado',
   'common.original': 'Original',
@@ -107,7 +107,7 @@ const ptBr: Record<I18nKey, string> = {
   // Navigation
   'nav.home': 'Início',
   'nav.playlist': 'Playlist',
-  'nav.settings': 'Configurações',
+  'nav.settings': 'Ajustes',
   'nav.help': 'Ajuda',
   'nav.connect': 'Conectar',
   'nav.playlist_compact': 'Playlist',
@@ -378,7 +378,7 @@ const ptBr: Record<I18nKey, string> = {
     'Só este dispositivo está reproduzindo agora.\nConvide outro dispositivo.',
   'demo.effects_step_title': 'Crie sua própria experiência de som premium.',
   'demo.effects_step_subtitle':
-    'Você pode ajustar esses efeitos avançados quando quiser em Configurações.',
+    'Você pode ajustar esses efeitos avançados quando quiser em Ajustes.',
   'demo.finish_step_title': 'Tudo pronto!',
   'demo.finish_step_subtitle': 'Comece agora a reproduzir em sincronia!',
   'demo.track_list_label': 'Lista de faixas demo',
@@ -388,7 +388,7 @@ const ptBr: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Como conectar',
   'setup.set_role': 'Função do dispositivo',
   'setup.what_sound': 'O que este dispositivo deve reproduzir?',
-  'setup.change_later': 'Você pode mudar isso depois nas Configurações.',
+  'setup.change_later': 'Você pode mudar isso depois nos Ajustes.',
   'setup.welcome_title': 'Boas-vindas',
   'setup.join_session_subtitle': 'Você vai entrar na sala {{code}}.',
   'setup.select_role': 'Selecione uma função',
@@ -432,7 +432,7 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.watch_together': 'Assistir ao YouTube juntos',
   'youtube.ready': 'O YouTube está pronto!\nToque em Reproduzir',
   'youtube.thumbnail': 'Miniatura de prévia do YouTube',
-  'youtube.load_fail': 'Falha ao carregar a API do YouTube\nVerifique sua conexão!',
+  'youtube.load_fail': 'Falha ao carregar o YouTube\nVerifique sua conexão com a internet',
   'youtube.video_unavailable': 'Vídeo indisponível, pulando para a próxima faixa',
   'youtube.load_timeout': 'O carregamento do YouTube expirou\nTente novamente',
   'youtube.invalid_link': 'Link do YouTube inválido',
@@ -523,7 +523,7 @@ const ptBr: Record<I18nKey, string> = {
   'system_audio.stop': 'Parar compartilhamento',
   'system_audio.stop_compact': 'Parar',
   'system_audio.started':
-    'O áudio do sistema pode ter um pouco de latência\nReduza o volume da origem, se possível',
+    'O áudio do sistema pode ter um pouco de latência\nReduza ao máximo o volume deste dispositivo',
   'system_audio.stopped': 'Compartilhamento de áudio do sistema encerrado\nRetomando a playlist',
   'system_audio.host_channel_locked':
     'Funções bloqueadas durante o compartilhamento do áudio do sistema',
@@ -655,12 +655,12 @@ const ptBr: Record<I18nKey, string> = {
   'error.host_left': 'Parece que o anfitrião saiu da sala',
   'error.network_issue': 'Há um problema de rede\nVerifique sua conexão com a internet',
   'error.signal_server_fail':
-    'Não foi possível acessar o servidor de sinalização\nTente novamente em breve',
+    'Não foi possível acessar o servidor da sala\nTente novamente em breve',
   'error.server_disconnected': 'Desconectado do servidor',
   'error.session_id_unavailable': 'ID da sala indisponível\nTente novamente',
   'error.webrtc_failed': 'Falha na conexão WebRTC\nVerifique as configurações do navegador',
   'error.browser_unsupported':
-    'Este navegador não suporta conexões em tempo real\nTente Chrome ou Safari',
+    'Este navegador não suporta conexões em tempo real\nTente a versão mais recente do Chrome ou Safari',
   'error.ssl_required': 'Uma conexão segura (HTTPS) é necessária',
   'error.room_password_required': 'Esta sala exige senha.',
   'error.room_password_invalid': 'A senha da sala não confere.',
@@ -877,7 +877,7 @@ const ptBr: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Este dispositivo não consegue reproduzir a faixa atual.',
   'chat.system_audio_started_system_message':
-    'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos diminuir o volume do dispositivo do anfitrião.',
+    'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos diminuir ao máximo o volume do dispositivo do anfitrião.',
   'chat.system_audio_stopped_system_message':
     'Compartilhamento de áudio do sistema encerrado. Anfitrião, você pode aumentar o volume novamente para que este dispositivo volte a funcionar como alto-falante.',
   'chat.remote_upload_limited_system_message':
@@ -966,7 +966,7 @@ const ptBr: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'Digite o <strong>código de 6 dígitos</strong> do anfitrião para se conectar.<ul class="help-list"><li><strong>Anfitrião:</strong> “Criar sala” → conferir o código</li><li><strong>Participante:</strong> “Entrar em uma sala” → digitar o código</li><li>Até <strong>100 dispositivos, incluindo o anfitrião</strong>, podem se conectar.</li></ul>',
   'player.play_speakers_html':
-    'Cada participante seleciona uma <strong>função (canal de saída)</strong>.<ul class="help-list"><li><strong>Centro:</strong> saída estéreo padrão</li><li><strong>Esquerda:</strong> saída do canal <bdi dir="ltr">L</bdi></li><li><strong>Direita:</strong> saída do canal <bdi dir="ltr">R</bdi></li><li><strong>Graves:</strong> saída da mixagem de graves</li></ul>Você pode mudar as funções quando quiser em <strong>Configurações</strong>.',
+    'Cada participante seleciona uma <strong>função (canal de saída)</strong>.<ul class="help-list"><li><strong>Centro:</strong> saída estéreo padrão</li><li><strong>Esquerda:</strong> saída do canal <bdi dir="ltr">L</bdi></li><li><strong>Direita:</strong> saída do canal <bdi dir="ltr">R</bdi></li><li><strong>Graves:</strong> saída da mixagem de graves</li></ul>Você pode mudar as funções quando quiser em <strong>Ajustes</strong>.',
   'player.play_media_action_html':
     'O anfitrião tem 3 opções.<ul class="help-list"><li><strong>Carregar arquivo local:</strong> escolha músicas do dispositivo. Compatível com sincronização precisa</li><li><strong>YouTube juntos:</strong> compatível com vídeos e playlists. Sem divisão de canais nem efeitos de áudio</li><li><strong>Compartilhar áudio do sistema:</strong> disponível quando o anfitrião usa um computador com navegador baseado no Chromium (Chrome, Edge etc.)</li></ul>',
   'help.need_help_html':

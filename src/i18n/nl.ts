@@ -90,8 +90,8 @@ const nl: Record<I18nKey, string> = {
     'Je bijnaam, inlogsessies en aan je account gekoppelde kamerrechten worden verwijderd. In een kamer gedeelde inhoud volgt het bewaarbeleid van die kamer.',
   'account.delete_pending':
     'Je account wordt verwijderd\nPRO-rechten worden veilig opgeruimd en de verwijdering wordt automatisch afgerond',
-  'common.previous': 'Vorige',
-  'common.next_desc': 'Volgende',
+  'common.previous': 'Vorige dia',
+  'common.next_desc': 'Volgende dia',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.muted': 'Gedempt',
   'common.original': 'Origineel',
@@ -107,7 +107,7 @@ const nl: Record<I18nKey, string> = {
   // Navigation
   'nav.home': 'Home',
   'nav.playlist': 'Afspeellijst',
-  'nav.settings': 'Instellingen',
+  'nav.settings': 'Opties',
   'nav.help': 'Help',
   'nav.connect': 'Verbinden',
   'nav.playlist_compact': 'Lijst',
@@ -377,7 +377,7 @@ const nl: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Alleen dit apparaat speelt nu af.\nNodig nu een ander apparaat uit.',
   'demo.effects_step_title': 'Stel je ideale geluid samen.',
   'demo.effects_step_subtitle':
-    'Je kunt deze geavanceerde audio-effecten later altijd verfijnen in Instellingen.',
+    'Je kunt deze geavanceerde audio-effecten later altijd verfijnen in Opties.',
   'demo.finish_step_title': 'Je bent klaar!',
   'demo.finish_step_subtitle': 'Ga terug naar de app en speel samen af.',
   'demo.track_list_label': 'Demotracklijst',
@@ -387,7 +387,7 @@ const nl: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Zo maak je verbinding',
   'setup.set_role': 'Rol van dit apparaat instellen',
   'setup.what_sound': 'Wat moet dit apparaat afspelen?',
-  'setup.change_later': 'Je kunt dit later altijd aanpassen in Instellingen.',
+  'setup.change_later': 'Je kunt dit later altijd aanpassen in Opties.',
   'setup.welcome_title': 'Welkom',
   'setup.join_session_subtitle': 'Je gaat deelnemen aan kamer {{code}}.',
   'setup.select_role': 'Kies een rol',
@@ -549,7 +549,7 @@ const nl: Record<I18nKey, string> = {
   'youtube.watch_together': 'Samen YouTube kijken',
   'youtube.ready': 'YouTube is klaar!\nDruk op Afspelen',
   'youtube.thumbnail': 'YouTube-voorbeeldminiatuur',
-  'youtube.load_fail': 'YouTube-API laden mislukt\nControleer je verbinding!',
+  'youtube.load_fail': 'YouTube laden mislukt\nControleer je internetverbinding',
   'youtube.video_unavailable': 'Video niet beschikbaar, naar de volgende track',
   'youtube.load_timeout': 'YouTube laden duurde te lang\nProbeer opnieuw',
   'youtube.invalid_link': 'Ongeldige YouTube-link',
@@ -730,12 +730,12 @@ const nl: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Kamer niet gevonden\nControleer de code opnieuw',
   'error.host_left': 'De host lijkt de kamer te hebben verlaten',
   'error.network_issue': 'Er is een netwerkprobleem\nControleer je internetverbinding',
-  'error.signal_server_fail': 'De signaleringsserver is niet bereikbaar\nProbeer het zo opnieuw',
+  'error.signal_server_fail': 'De kamerserver is niet bereikbaar\nProbeer het zo opnieuw',
   'error.server_disconnected': 'Verbinding met server verbroken',
   'error.session_id_unavailable': 'Kamer-ID is niet beschikbaar\nProbeer het opnieuw',
   'error.webrtc_failed': 'WebRTC-verbinding mislukt\nControleer je browserinstellingen',
   'error.browser_unsupported':
-    'Deze browser ondersteunt geen realtime verbindingen\nProbeer Chrome of Safari',
+    'Deze browser ondersteunt geen realtime verbindingen\nProbeer de nieuwste versie van Chrome of Safari',
   'error.ssl_required': 'Een beveiligde verbinding (HTTPS) is vereist',
   'error.room_password_required': 'Deze kamer vereist een wachtwoord.',
   'error.room_password_invalid': 'Het kamerwachtwoord klopt niet.',
@@ -924,7 +924,7 @@ const nl: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'Voer de <strong>6-cijferige code</strong> van de host in om verbinding te maken.<ul class="help-list"><li><strong>Host:</strong> “Kamer maken” → code bekijken</li><li><strong>Deelnemer:</strong> “Deelnemen aan een kamer” → code invoeren</li><li>Er kunnen maximaal <strong>100 apparaten, inclusief de host</strong>, verbinding maken.</li></ul>',
   'player.play_speakers_html':
-    'Elke deelnemer kiest een <strong>rol (uitvoerkanaal)</strong>.<ul class="help-list"><li><strong>Midden:</strong> stereo-uitvoer (standaard)</li><li><strong>Links:</strong> uitvoer van het <bdi dir="ltr">L</bdi>-kanaal</li><li><strong>Rechts:</strong> uitvoer van het <bdi dir="ltr">R</bdi>-kanaal</li><li><strong>Bas:</strong> mix van lage frequenties</li></ul>Je kunt rollen altijd wijzigen in <strong>Instellingen</strong>.',
+    'Elke deelnemer kiest een <strong>rol (uitvoerkanaal)</strong>.<ul class="help-list"><li><strong>Midden:</strong> stereo-uitvoer (standaard)</li><li><strong>Links:</strong> uitvoer van het <bdi dir="ltr">L</bdi>-kanaal</li><li><strong>Rechts:</strong> uitvoer van het <bdi dir="ltr">R</bdi>-kanaal</li><li><strong>Bas:</strong> mix van lage frequenties</li></ul>Je kunt rollen altijd wijzigen in <strong>Opties</strong>.',
   'player.play_media_action_html':
     'De host heeft 3 opties.<ul class="help-list"><li><strong>Lokaal bestand laden:</strong> kies muziek op je apparaat. Nauwkeurige synchronisatie wordt ondersteund</li><li><strong>Samen YouTube kijken:</strong> video’s en afspeellijsten worden ondersteund. Geen kanaalsplitsing of audio-effecten</li><li><strong>Systeemaudio delen:</strong> beschikbaar wanneer de host een computer met een Chromium-browser gebruikt (Chrome, Edge enz.)</li></ul>',
   'help.need_help_html':
@@ -958,7 +958,7 @@ const nl: Record<I18nKey, string> = {
   'system_audio.stop': 'Delen stoppen',
   'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
-    'Systeemaudio kan een kleine vertraging hebben\nZet het bronvolume zo mogelijk lager',
+    'Systeemaudio kan een kleine vertraging hebben\nZet het volume van dit apparaat zo laag mogelijk',
   'system_audio.stopped': 'Het delen van systeemaudio is gestopt\nDe afspeellijst wordt hervat',
   'system_audio.host_channel_locked': 'Rollen wijzigen kan niet tijdens het delen van systeemaudio',
   'system_audio.effects_guest_only':

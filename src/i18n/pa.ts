@@ -90,8 +90,8 @@ const pa: Record<I18nKey, string> = {
     'ਤੁਹਾਡਾ ਉਪਨਾਮ, ਸਾਈਨ-ਇਨ ਸੈਸ਼ਨ ਅਤੇ ਖਾਤੇ ਨਾਲ ਜੁੜੀਆਂ ਰੂਮ ਇਜਾਜ਼ਤਾਂ ਮਿਟਾ ਦਿੱਤੀਆਂ ਜਾਣਗੀਆਂ। ਰੂਮ ਵਿੱਚ ਸਾਂਝੀ ਕੀਤੀ ਸਮੱਗਰੀ ਉੱਤੇ ਉਸ ਰੂਮ ਦੀ ਸੰਭਾਲ ਨੀਤੀ ਲਾਗੂ ਰਹੇਗੀ।',
   'account.delete_pending':
     'ਤੁਹਾਡਾ ਖਾਤਾ ਮਿਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ\nPRO ਇਜਾਜ਼ਤਾਂ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਹਟਾਈਆਂ ਜਾ ਰਹੀਆਂ ਹਨ ਅਤੇ ਮਿਟਾਉਣ ਦੀ ਪ੍ਰਕਿਰਿਆ ਆਪਣੇ ਆਪ ਪੂਰੀ ਹੋ ਜਾਵੇਗੀ',
-  'common.previous': 'ਪਿੱਛੇ',
-  'common.next_desc': 'ਅੱਗੇ',
+  'common.previous': 'ਪਿਛਲੀ ਸਲਾਈਡ',
+  'common.next_desc': 'ਅਗਲੀ ਸਲਾਈਡ',
   'common.volume_percent': 'ਆਵਾਜ਼: {{val}}%',
   'common.muted': 'ਆਵਾਜ਼ ਬੰਦ',
   'common.original': 'ਮੂਲ',
@@ -444,7 +444,7 @@ const pa: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'ਇਸ ਟਰੈਕ ਦੀ ਫ਼ਾਈਲ ਬਹੁਤ ਵੱਡੀ ਹੈ ਅਤੇ ਕੁਝ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਸ਼ਾਇਦ ਨਾ ਚੱਲੇ।',
   'chat.device_track_unavailable_system_message': 'ਇਹ ਡਿਵਾਈਸ ਮੌਜੂਦਾ ਟਰੈਕ ਨਹੀਂ ਚਲਾ ਸਕਦੀ।',
   'chat.system_audio_started_system_message':
-    'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਸ਼ੁਰੂ ਹੋ ਗਿਆ ਹੈ। ਹੋਸਟ ਅਤੇ ਮਹਿਮਾਨ ਡਿਵਾਈਸਾਂ ਵਿਚਕਾਰ ਥੋੜ੍ਹੀ ਦੇਰੀ ਆਮ ਗੱਲ ਹੈ। ਗੂੰਜ ਤੋਂ ਬਚਣ ਲਈ ਹੋਸਟ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਘਟਾਉਣ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।',
+    'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਸ਼ੁਰੂ ਹੋ ਗਿਆ ਹੈ। ਹੋਸਟ ਅਤੇ ਮਹਿਮਾਨ ਡਿਵਾਈਸਾਂ ਵਿਚਕਾਰ ਥੋੜ੍ਹੀ ਦੇਰੀ ਆਮ ਗੱਲ ਹੈ। ਗੂੰਜ ਤੋਂ ਬਚਣ ਲਈ ਹੋਸਟ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਜਿੰਨੀ ਹੋ ਸਕੇ ਘਟਾਉਣ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।',
   'chat.system_audio_stopped_system_message':
     'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਖ਼ਤਮ ਹੋ ਗਿਆ ਹੈ। ਹੋਸਟ ਹੁਣ ਆਪਣੀ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਮੁੜ ਵਧਾ ਸਕਦਾ ਹੈ, ਤਾਂ ਜੋ ਉਹ ਡਿਵਾਈਸ ਫਿਰ ਸਪੀਕਰ ਵਜੋਂ ਕੰਮ ਕਰੇ।',
   'chat.remote_upload_limited_system_message':
@@ -518,7 +518,7 @@ const pa: Record<I18nKey, string> = {
   'youtube.watch_together': 'ਇਕੱਠੇ YouTube ਵੇਖੋ',
   'youtube.ready': 'YouTube ਤਿਆਰ ਹੈ!\nਚਲਾਓ ਬਟਨ ਦਬਾਓ',
   'youtube.thumbnail': 'YouTube ਝਲਕ ਥੰਬਨੇਲ',
-  'youtube.load_fail': 'YouTube API ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ\nਆਪਣਾ ਕਨੈਕਸ਼ਨ ਵੇਖੋ!',
+  'youtube.load_fail': 'YouTube ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ',
   'youtube.video_unavailable': 'ਵੀਡੀਓ ਉਪਲਬਧ ਨਹੀਂ ਹੈ; ਅਗਲੇ ਟਰੈਕ ਉੱਤੇ ਜਾ ਰਹੇ ਹਾਂ',
   'youtube.load_timeout': 'YouTube ਲੋਡ ਹੋਣ ਦਾ ਸਮਾਂ ਮੁੱਕ ਗਿਆ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'youtube.invalid_link': 'ਅਵੈਧ YouTube ਲਿੰਕ',
@@ -692,11 +692,12 @@ const pa: Record<I18nKey, string> = {
   'error.peer_unavailable': 'ਸੈਸ਼ਨ ਨਹੀਂ ਮਿਲਿਆ\nਕੋਡ ਦੁਬਾਰਾ ਵੇਖੋ',
   'error.host_left': 'ਲੱਗਦਾ ਹੈ ਕਿ ਹੋਸਟ ਸੈਸ਼ਨ ਛੱਡ ਗਿਆ ਹੈ',
   'error.network_issue': 'ਨੈੱਟਵਰਕ ਵਿੱਚ ਸਮੱਸਿਆ ਹੈ\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ',
-  'error.signal_server_fail': 'ਸਿਗਨਲਿੰਗ ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਦਾ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+  'error.signal_server_fail': 'ਰੂਮ ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਦਾ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'error.server_disconnected': 'ਸਰਵਰ ਨਾਲ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ',
   'error.session_id_unavailable': 'ਸੈਸ਼ਨ ID ਉਪਲਬਧ ਨਹੀਂ ਹੈ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'error.webrtc_failed': 'WebRTC ਕਨੈਕਸ਼ਨ ਅਸਫਲ ਰਿਹਾ\nਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵੇਖੋ',
-  'error.browser_unsupported': 'ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਰੀਅਲ-ਟਾਈਮ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਬਣਾ ਸਕਦਾ\nChrome ਜਾਂ Safari ਅਜ਼ਮਾਓ',
+  'error.browser_unsupported':
+    'ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਰੀਅਲ-ਟਾਈਮ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਬਣਾ ਸਕਦਾ\nChrome ਜਾਂ Safari ਦਾ ਨਵਾਂ ਵਰਜਨ ਅਜ਼ਮਾਓ',
   'error.ssl_required': 'ਸੁਰੱਖਿਅਤ ਕਨੈਕਸ਼ਨ (HTTPS) ਲਾਜ਼ਮੀ ਹੈ',
   'error.room_password_required': 'ਇਸ ਰੂਮ ਲਈ ਪਾਸਵਰਡ ਲਾਜ਼ਮੀ ਹੈ।',
   'error.room_password_invalid': 'ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।',
@@ -787,7 +788,7 @@ const pa: Record<I18nKey, string> = {
     'ਇਹ ਰੂਮ ਕਿਸੇ ਹੋਰ ਖਾਤੇ ਨਾਲ ਜੁੜਿਆ ਹੈ। ਜੇ ਬਦਲਣਾ ਹੋਵੇ ਤਾਂ ਮਾਲਕੀ ਟ੍ਰਾਂਸਫਰ ਕਰਨ ਲਈ ਪ੍ਰਬੰਧਕ ਨੂੰ ਕਹੋ।',
   'pro.claim_account_capacity_title': 'ਇਸ ਖਾਤੇ ਨਾਲ ਕੋਈ ਹੋਰ ਰੂਮ ਨਹੀਂ ਜੋੜਿਆ ਜਾ ਸਕਦਾ',
   'pro.claim_account_capacity_message':
-    'ਇਸ ਖਾਤੇ ਦੀ PRO ਰੂਮ ਲਿੰਕ ਹੱਦ ਪੂਰੀ ਹੋ ਗਈ ਹੈ। ਮੌਜੂਦਾ ਲਿੰਕ ਹਟਾਓ, ਫਿਰ ਨਵੇਂ ਲਿੰਕ ਦੀ ਬੇਨਤੀ ਕਰੋ।',
+    'ਇਸ ਖਾਤੇ ਨਾਲ ਜੋੜੇ ਜਾ ਸਕਣ ਵਾਲੇ PRO ਰੂਮਾਂ ਦੀ ਹੱਦ ਪੂਰੀ ਹੋ ਗਈ ਹੈ। ਇਸ ਖਾਤੇ ਤੋਂ ਇੱਕ ਜੁੜਿਆ ਰੂਮ ਹਟਾਓ, ਫਿਰ ਨਵੇਂ ਲਿੰਕ ਦੀ ਬੇਨਤੀ ਕਰੋ।',
   'pro.claim_failed_title': 'ਇਹ ਬੇਨਤੀ ਪੂਰੀ ਨਹੀਂ ਹੋ ਸਕੀ',
   'pro.claim_failed_message': 'ਸੁਰੱਖਿਆ ਲਈ ਇਸ ਲਿੰਕ ਨੂੰ ਦੁਬਾਰਾ ਨਹੀਂ ਅਜ਼ਮਾਇਆ ਗਿਆ। ਰੂਮ ਪ੍ਰਬੰਧਕ ਤੋਂ ਨਵਾਂ ਲਿੰਕ ਮੰਗੋ।',
   'pro.new_link_message':
@@ -912,7 +913,7 @@ const pa: Record<I18nKey, string> = {
   'system_audio.no_audio_track': '“ਆਡੀਓ ਸਾਂਝਾ ਕਰੋ” ਚਾਲੂ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਸੀ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'system_audio.stop': 'ਸਾਂਝਾ ਕਰਨਾ ਰੋਕੋ',
   'system_audio.stop_compact': 'ਰੋਕੋ',
-  'system_audio.started': 'ਸਿਸਟਮ ਆਡੀਓ ਵਿੱਚ ਥੋੜ੍ਹੀ ਦੇਰੀ ਹੋ ਸਕਦੀ ਹੈ\nਜੇ ਹੋ ਸਕੇ ਤਾਂ ਸਰੋਤ ਦੀ ਆਵਾਜ਼ ਘਟਾਓ',
+  'system_audio.started': 'ਸਿਸਟਮ ਆਡੀਓ ਵਿੱਚ ਥੋੜ੍ਹੀ ਦੇਰੀ ਹੋ ਸਕਦੀ ਹੈ\nਇਸ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਜਿੰਨੀ ਹੋ ਸਕੇ ਘਟਾਓ',
   'system_audio.stopped': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਮੁੱਕ ਗਿਆ\nਪਲੇਲਿਸਟ ਮੁੜ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ',
   'system_audio.host_channel_locked': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਹੋਣ ਵੇਲੇ ਭੂਮਿਕਾਵਾਂ ਨਹੀਂ ਬਦਲੀਆਂ ਜਾ ਸਕਦੀਆਂ',
   'system_audio.effects_guest_only':
@@ -943,28 +944,16 @@ export const pluralMessages = {
   'demo.session_body_connected': {
     one: 'ਇਸ ਵੇਲੇ ਜੁੜੀਆਂ ਡਿਵਾਈਸਾਂ ਦੀ ਗਿਣਤੀ: {{count}}।\nਹਰ ਜੁੜੀ ਡਿਵਾਈਸ ਦੀ ਭੂਮਿਕਾ ਸੈੱਟ ਕਰੋ।',
   },
-  'chat.tracks_added': {
-    one: '{{name}} ਵੱਲੋਂ ਜੋੜੇ ਟਰੈਕਾਂ ਦੀ ਗਿਣਤੀ: {{count}}',
-  },
-  'chat.tracks_added_named': {
-    one: '{{name}} ਵੱਲੋਂ {{title}} ਸਮੇਤ ਜੋੜੇ ਟਰੈਕਾਂ ਦੀ ਗਿਣਤੀ: {{count}}',
-  },
-  'toast.added_tracks': {
-    one: 'ਜੋੜੇ ਗਏ ਟਰੈਕਾਂ ਦੀ ਗਿਣਤੀ: {{count}}',
-  },
-  'toast.deleted_tracks': {
-    one: 'ਮਿਟਾਏ ਗਏ ਟਰੈਕਾਂ ਦੀ ਗਿਣਤੀ: {{count}}',
-  },
+  'chat.tracks_added': { one: '{{name}} ਨੇ {{count}} ਟਰੈਕ ਜੋੜਿਆ' },
+  'chat.tracks_added_named': { one: '{{name}} ਨੇ {{title}} ਸਮੇਤ {{count}} ਟਰੈਕ ਜੋੜਿਆ' },
+  'toast.added_tracks': { one: '{{count}} ਟਰੈਕ ਜੋੜਿਆ ਗਿਆ' },
+  'toast.deleted_tracks': { one: '{{count}} ਟਰੈਕ ਮਿਟਾਇਆ ਗਿਆ' },
   'playlist.slot_tracks': { one: '{{count}} ਟਰੈਕ' },
   'playlist.move_title': { one: 'ਟਰੈਕ ਲਿਜਾਓ ({{count}})' },
-  'toast.copied_tracks': { one: 'ਕਾਪੀ ਕੀਤੇ ਗਏ ਟਰੈਕਾਂ ਦੀ ਗਿਣਤੀ: {{count}}' },
-  'toast.moved_tracks': { one: 'ਲਿਜਾਏ ਗਏ ਟਰੈਕਾਂ ਦੀ ਗਿਣਤੀ: {{count}}' },
-  'toast.unsupported_files_excluded': {
-    one: 'ਛੱਡੀਆਂ ਗਈਆਂ ਨਾ-ਚੱਲਣ ਵਾਲੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਗਿਣਤੀ: {{count}}',
-  },
-  'dialog.file_drop.message': {
-    one: 'ਜੋੜੀਆਂ ਜਾਣ ਵਾਲੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਗਿਣਤੀ {{count}} ਹੈ। ਅੱਗੇ ਵਧਣਾ ਹੈ?',
-  },
+  'toast.copied_tracks': { one: '{{count}} ਟਰੈਕ ਕਾਪੀ ਕੀਤਾ ਗਿਆ' },
+  'toast.moved_tracks': { one: '{{count}} ਟਰੈਕ ਲਿਜਾਇਆ ਗਿਆ' },
+  'toast.unsupported_files_excluded': { one: 'ਨਾ-ਚੱਲਣ ਵਾਲੀ ਫ਼ਾਈਲ ਛੱਡੀ ਗਈ: {{count}}' },
+  'dialog.file_drop.message': { one: '{{count}} ਫ਼ਾਈਲ ਜੋੜਨੀ ਹੈ?' },
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} ਨਾ-ਚੱਲਣ ਵਾਲੀ ਫ਼ਾਈਲ ਨਹੀਂ ਜੋੜੀ ਜਾਵੇਗੀ।',
   },

@@ -90,8 +90,8 @@ const fi: Record<I18nKey, string> = {
     'Nimimerkkisi, kirjautumisistuntosi ja tiliisi liitetyt huoneoikeudet poistetaan. Huoneessa jaettuun sisältöön sovelletaan huoneen säilytyskäytäntöä.',
   'account.delete_pending':
     'Tiliäsi poistetaan\nPRO-oikeuksia siivotaan turvallisesti, ja poisto valmistuu automaattisesti',
-  'common.previous': 'Edellinen',
-  'common.next_desc': 'Seuraava',
+  'common.previous': 'Edellinen dia',
+  'common.next_desc': 'Seuraava dia',
   'common.volume_percent': 'Äänenvoimakkuus: {{val}} %',
   'common.muted': 'Mykistetty',
   'common.original': 'Alkuperäinen',
@@ -111,7 +111,7 @@ const fi: Record<I18nKey, string> = {
   'nav.help': 'Ohje',
   'nav.connect': 'Yhteys',
   'nav.playlist_compact': 'Soittolista',
-  'nav.connect_compact': 'Yhdistä',
+  'nav.connect_compact': 'Yhteys',
   'nav.settings_compact': 'Asetukset',
   'nav.go_home': 'Siirry aloitukseen',
 
@@ -443,7 +443,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Odota {{sec}} sekuntia ennen lähettämistä',
   'chat.cmd_notice_prefix': 'Ilmoitus',
   'chat.system_sender': 'JÄRJESTELMÄ',
-  'chat.bot_unavailable': 'Botti on käytettävissä vain PRO-huoneissa',
+  'chat.bot_unavailable': 'BOT on käytettävissä vain PRO-huoneissa',
   'chat.bot_processing': 'BOT käsittelee pyyntöä…',
   'chat.bot_completed': 'BOT-pyyntö valmistui',
   'chat.bot_failed': 'BOT ei pystynyt suorittamaan pyyntöä',
@@ -458,7 +458,7 @@ const fi: Record<I18nKey, string> = {
     'Tiedosto on erittäin suuri, eikä kappale välttämättä toistu kaikilla laitteilla.',
   'chat.device_track_unavailable_system_message': 'Tämä laite ei voi toistaa nykyistä kappaletta.',
   'chat.system_audio_started_system_message':
-    'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntä- ja vieraslaitteiden välillä on normaalia. Kaikumisen välttämiseksi isäntälaitteen äänenvoimakkuutta kannattaa pienentää.',
+    'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntä- ja vieraslaitteiden välillä on normaalia. Kaikumisen välttämiseksi isäntälaitteen äänenvoimakkuus kannattaa säätää mahdollisimman pieneksi.',
   'chat.system_audio_stopped_system_message':
     'Järjestelmän äänen jakaminen päättyi. Isäntä voi taas lisätä äänenvoimakkuutta, jotta tämä laite voi toimia kaiuttimena.',
   'chat.remote_upload_limited_system_message':
@@ -534,7 +534,7 @@ const fi: Record<I18nKey, string> = {
   'youtube.watch_together': 'Katso YouTubea yhdessä',
   'youtube.ready': 'YouTube on valmis!\nPaina Toista',
   'youtube.thumbnail': 'YouTube-videon esikatselukuva',
-  'youtube.load_fail': 'YouTuben API-rajapinnan lataaminen epäonnistui\nTarkista yhteys!',
+  'youtube.load_fail': 'YouTuben lataaminen epäonnistui\nTarkista internetyhteys',
   'youtube.video_unavailable': 'Video ei ole käytettävissä, siirrytään seuraavaan kappaleeseen',
   'youtube.load_timeout': 'YouTuben lataaminen aikakatkaistiin\nYritä uudelleen',
   'youtube.invalid_link': 'Virheellinen YouTube-linkki',
@@ -717,12 +717,12 @@ const fi: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Istuntoa ei löytynyt\nTarkista koodi uudelleen',
   'error.host_left': 'Isäntä näyttää poistuneen istunnosta',
   'error.network_issue': 'Verkkoyhteydessä on ongelma\nTarkista internetyhteys',
-  'error.signal_server_fail': 'Signalointipalvelimeen ei saada yhteyttä\nYritä pian uudelleen',
+  'error.signal_server_fail': 'Huonepalvelimeen ei saada yhteyttä\nYritä pian uudelleen',
   'error.server_disconnected': 'Yhteys palvelimeen katkaistiin',
   'error.session_id_unavailable': 'Istuntotunnus ei ole käytettävissä\nYritä uudelleen',
   'error.webrtc_failed': 'WebRTC-yhteys epäonnistui\nTarkista selaimen asetukset',
   'error.browser_unsupported':
-    'Tämä selain ei voi muodostaa reaaliaikaisia yhteyksiä\nKokeile Chromea tai Safaria',
+    'Tämä selain ei voi muodostaa reaaliaikaisia yhteyksiä\nKokeile Chromen tai Safarin uusinta versiota',
   'error.ssl_required': 'Suojattu yhteys (HTTPS) vaaditaan',
   'error.room_password_required': 'Tämä huone vaatii salasanan.',
   'error.room_password_invalid': 'Huoneen salasana ei täsmää.',
@@ -819,7 +819,7 @@ const fi: Record<I18nKey, string> = {
     'Huone on linkitetty toiseen tiliin. Jos haluat vaihtaa tilin, pyydä ylläpitäjää siirtämään omistajuus.',
   'pro.claim_account_capacity_title': 'Tähän tiliin ei voi linkittää uutta huonetta',
   'pro.claim_account_capacity_message':
-    'Tilin PRO-huoneiden linkitysraja on täynnä. Poista olemassa oleva linkitys ja pyydä sitten uusi.',
+    'Tilin PRO-huoneiden linkitysraja on täynnä. Poista tililtä jokin linkitetty huone ja pyydä sitten uusi linkki.',
   'pro.claim_failed_title': 'Pyyntöä ei voitu suorittaa',
   'pro.claim_failed_message':
     'Turvallisuussyistä linkkiä ei yritetty uudelleen. Pyydä huoneen ylläpitäjältä uusi linkki.',
@@ -952,7 +952,7 @@ const fi: Record<I18nKey, string> = {
   'system_audio.stop': 'Lopeta jakaminen',
   'system_audio.stop_compact': 'Lopeta',
   'system_audio.started':
-    'Järjestelmän äänessä voi olla pieni viive\nPienennä lähdelaitteen äänenvoimakkuutta, jos mahdollista',
+    'Järjestelmän äänessä voi olla pieni viive\nSäädä tämä laite mahdollisimman hiljaiselle',
   'system_audio.stopped': 'Järjestelmän äänen jakaminen päättyi\nJatketaan soittolistaa',
   'system_audio.host_channel_locked': 'Rooleja ei voi vaihtaa järjestelmän äänen jakamisen aikana',
   'system_audio.effects_guest_only':

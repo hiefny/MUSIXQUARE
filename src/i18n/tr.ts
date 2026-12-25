@@ -750,7 +750,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.return_home_msg': 'Başlangıç ekranına dönmek istiyor musun?',
   'dialog.return_home_detail': 'Bağlantın kesilecek.',
   'dialog.return_home_host_detail': 'Çıkarsan oda kapanır ve herkesin bağlantısı kesilir.',
-  'dialog.return_home_uploads': 'Yüklenmekte olan {{count}} parça iptal edilecek.',
+  'dialog.return_home_uploads': 'Yüklenmekte olan {{count}} medya öğesi iptal edilecek.',
   'dialog.leaving_session': 'Odadan ayrılınıyor...',
   'dialog.refreshing_session': 'Oda yenileniyor...',
   'dialog.background_resume_title': 'Uygulama kısa süreliğine arka plana geçti',

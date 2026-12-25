@@ -387,7 +387,7 @@ const ko = {
   'demo.effects_step_subtitle': '나중에 설정에서 더 세세하게 조절할 수 있어요.',
   'demo.finish_step_title': '이제 다 준비됐어요!',
   'demo.finish_step_subtitle': '앱으로 돌아가서 함께 재생해 보세요.',
-  'demo.track_list_label': '체험 트랙 목록',
+  'demo.track_list_label': '데모 트랙 목록',
   'demo.host_only_exit': '방장만 누를 수 있어요',
   'demo.host_ended': '방장이 체험을 종료했어요',
   'demo.external_playback_stopped': '앱 체험을 시작해서 YouTube 또는 시스템 오디오 재생을 멈췄어요',
@@ -668,7 +668,7 @@ const ko = {
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': '서버에서 데모 트랙 로딩 중...',
-  'transfer.demo_loaded': '체험 트랙 준비 완료',
+  'transfer.demo_loaded': '데모 트랙 준비 완료',
   'transfer.demo_load_fail': '체험을 불러오지 못했어요\n잠시 후 다시 시도해 주세요',
   'transfer.demo_loading_short': '데모 트랙 로딩 중...',
   'transfer.file_requesting': '파일 요청 중...',

@@ -456,10 +456,9 @@ const ja: Record<I18nKey, string> = {
   'youtube.fetch_failed': '動画情報を読み込めませんでした',
   'youtube.link_refused':
     'このリンクは追加できません\n非公開、削除済み、またはYouTube以外では再生できない可能性があります',
-  'youtube.playlist_too_long': 'プレイリストが長すぎます\n追加できる動画は5,000本までです',
-  'youtube.playlist_name_unknown': 'プレイリスト名は取得できませんが、追加できます',
-  'youtube.playlist_refused_video_added':
-    'プレイリストを読み込めないため、この動画だけを追加します',
+  'youtube.playlist_too_long': '再生リストが長すぎます\n追加できる動画は5,000本までです',
+  'youtube.playlist_name_unknown': '再生リスト名は取得できませんが、追加できます',
+  'youtube.playlist_refused_video_added': '再生リストを読み込めないため、この動画だけを追加します',
   'youtube.enter_link_toast': 'YouTubeリンクを入力してください',
   'youtube.tap_to_play': 'タップして再生',
   'youtube.added_to_playlist': '再生リストに追加しました',
@@ -852,7 +851,7 @@ const ja: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}}のアップロードをキャンセル',
   'pro.upload.confirming_file': '{{name}}のアップロードを完了しています',
   'pro.downloading': 'ファイルを読み込み中...',
-  'pro.playlist_changing': 'プレイリストを更新中...',
+  'pro.playlist_changing': '再生リストを更新中...',
   'pro.quota_exceeded': 'このPROルームは1GBの保存上限に達しました',
   'pro.file_too_large': 'このファイルは1ファイルあたり200MBの上限を超えています',
   'pro.room_state_limit':

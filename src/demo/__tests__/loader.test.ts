@@ -390,10 +390,10 @@ describe('demo runtime loader', () => {
     const { send } = await guestLoader();
     expect(toast.showLoader).not.toHaveBeenCalled();
     const entry = send(enterMessage(0));
-    expect(toast.showLoader).toHaveBeenLastCalledWith(true, expect.any(String), 'demo-runtime');
+    expect(toast.showLoader).toHaveBeenLastCalledWith(true, expect.any(Function), 'demo-runtime');
     await entry;
     // Still there while the first retry waits.
-    expect(toast.showLoader).toHaveBeenLastCalledWith(true, expect.any(String), 'demo-runtime');
+    expect(toast.showLoader).toHaveBeenLastCalledWith(true, expect.any(Function), 'demo-runtime');
     await vi.advanceTimersByTimeAsync(500);
     await vi.dynamicImportSettled();
     expect(demoRuntime.handleProtocolMessage).toHaveBeenCalledOnce();

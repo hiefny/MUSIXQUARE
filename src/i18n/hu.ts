@@ -168,7 +168,7 @@ const hu: Record<I18nKey, string> = {
   'playlist.move_down': 'Mozgatás lefelé',
   'playlist.reorder_position': '{{title}}, {{position}}. hely, összesen {{total}}',
   'playlist.reorder_lifted':
-    'Felemelve. {{title}}, {{position}}. hely, összesen {{total}}. Mozgassa a nyílbillentyűkkel vagy a Mozgatás felfelé és a Mozgatás lefelé gombbal, majd a fogantyú újbóli megnyomásával tegye le.',
+    'Felemelve. {{title}}, {{position}}. hely, összesen {{total}}. Mozgasd a nyílbillentyűkkel vagy a Mozgatás felfelé és a Mozgatás lefelé gombbal, majd a fogantyú újbóli megnyomásával tedd le.',
   'playlist.reorder_dropped': 'Letéve. {{title}}, {{position}}. hely, összesen {{total}}',
   'playlist.reorder_cancelled':
     'Az átrendezés megszakítva. {{title}}, {{position}}. hely, összesen {{total}}',

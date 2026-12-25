@@ -237,10 +237,14 @@ describe('localized PWA install metadata', () => {
     expect(navigatorDeniedLink?.getAttribute('href')).toBe('/manifests/ko.webmanifest');
   });
 
-  it('precaches every localized manifest and no root fallback', () => {
-    expect(SERVICE_WORKER_SOURCE).not.toContain('./manifest.webmanifest');
-    for (const { code } of LANGUAGE_OPTIONS) {
-      expect(SERVICE_WORKER_SOURCE, code).toContain(`./manifests/${code}.webmanifest`);
-    }
+  it('installs no localized manifest while the worker still knows every app language', () => {
+    // One visitor needs one of them, and a failed one would cancel the install.
+    expect(SERVICE_WORKER_SOURCE).not.toMatch(
+      /['"]\.\/(?:manifests\/[^'"]*|manifest)\.webmanifest['"]/u,
+    );
+    const list = /APP_LANGUAGE_ENTRY_CODES = [^[]*\[([^\]]*)\]/u.exec(SERVICE_WORKER_SOURCE)?.[1];
+    expect(
+      [...(list ?? '').matchAll(/['"]([a-z-]+)['"]/gu)].map(([, code]) => code).sort(),
+    ).toEqual(LANGUAGE_OPTIONS.map(({ code }) => code).sort());
   });
 });

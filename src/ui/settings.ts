@@ -40,6 +40,7 @@ import {
 import { setControlUnavailable } from './control-hint.ts';
 import { syncAppThemeChrome, syncDemoThemeChrome } from './theme-chrome.ts';
 import { initCustomScrollbar } from './custom-scrollbar.ts';
+import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import {
   animateTransition,
   finishOverlayExit,
@@ -836,14 +837,7 @@ function renderLanguageOptions(): void {
 
 function updateLanguageScrollMask(): void {
   const list = getUiElement('language-list');
-  if (!list) return;
-
-  const maxScrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
-  const hasOverflow = maxScrollTop > 2;
-  const scrollTop = list.scrollTop;
-
-  list.classList.toggle('can-scroll-up', hasOverflow && scrollTop > 2);
-  list.classList.toggle('can-scroll-down', hasOverflow && scrollTop < maxScrollTop - 2);
+  if (list) updateScrollEdges(list);
 }
 
 function bindLanguageScrollMask(): void {
@@ -851,7 +845,7 @@ function bindLanguageScrollMask(): void {
   if (!list || list.dataset.scrollMaskBound === '1') return;
 
   list.dataset.scrollMaskBound = '1';
-  list.addEventListener('scroll', () => updateLanguageScrollMask(), { passive: true });
+  trackScrollEdges(list);
 }
 
 let _languagePickerFontsReady = false;

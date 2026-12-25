@@ -25,6 +25,7 @@ import {
   trackOverlayExit,
 } from './dom.ts';
 import { renderPlaylistSlotName } from './playlist-slot-names.ts';
+import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import { createSelectionCheckSvg, SELECTION_TOGGLE_PATHS } from './selection-mark.ts';
 
 const SLOTS_OVERLAY_ID = 'playlist-slots-overlay';
@@ -98,6 +99,13 @@ function openOverlay(id: string, focusTarget: HTMLElement | null): void {
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden', 'false');
   syncOverlayState(id as Parameters<typeof syncOverlayState>[0]);
+  // A short screen shows part of the list: start at its top, with the fades
+  // that say there is more.
+  const list = overlay.querySelector<HTMLElement>('.language-list');
+  if (list) {
+    list.scrollTop = 0;
+    updateScrollEdges(list);
+  }
   // A dialog closed before this runs keeps focus where its close put it.
   window.setTimeout(() => {
     if (overlay.classList.contains('show')) focusTarget?.focus();
@@ -241,6 +249,8 @@ function bindDialogs(): void {
   for (const id of [SLOTS_OVERLAY_ID, TRANSFER_OVERLAY_ID]) {
     const overlay = getUiElement(id);
     if (!overlay) continue;
+    const list = overlay.querySelector<HTMLElement>('.language-list');
+    if (list) trackScrollEdges(list);
     // Back and Escape close without switching or transferring.
     onWindowBack(overlay, () => {
       if (!overlay.classList.contains('show')) return false;

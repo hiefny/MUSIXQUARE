@@ -86,6 +86,24 @@ const SHORT_SCREEN_COMPRESSIONS: ReadonlyArray<{
     reason: 'Stepped dialog: both choices usually fit without scrolling (runtime class).',
   },
   {
+    condition: '@media (max-height: 480px)',
+    element: ':is(.playlist-slots-dialog, .playlist-transfer-dialog) .dialog-actions > button',
+    declaration: 'min-height: 48px',
+    reason: "Playlist windows: the stepped dialog's pills leave the list its rows.",
+  },
+  {
+    condition: SHORT_SCREEN,
+    element: ':is(.playlist-slots-dialog, .playlist-transfer-dialog) .dialog-actions',
+    declaration: 'gap: 6px',
+    reason: "Playlist windows: the account dialog's gap, for the same reason.",
+  },
+  {
+    condition: SHORT_SCREEN,
+    element: ':is(.playlist-slots-dialog, .playlist-transfer-dialog) .dialog-actions > button',
+    declaration: 'min-height: 44px',
+    reason: "Playlist windows: the account dialog's pills.",
+  },
+  {
     condition: SHORT_SCREEN,
     element: '#manual-sync-overlay .sync-bottom-row',
     declaration: 'gap: 6px',
@@ -469,7 +487,7 @@ describe('action pill rhythm contract', () => {
   it('lets only short screens compress dialog actions below the shared rhythm', () => {
     // Short landscape phones trade the rhythm for reachable actions, only in
     // the named SHORT_SCREEN_COMPRESSIONS (the account dialog, the stepped
-    // dialog and the manual sync pair). Any other viewport condition that
+    // dialog, the playlist windows and the manual sync pair). Any other viewport condition that
     // resizes an action row or pill, in any of the four app sheets and
     // through any selector shape (an ID, a container, a descendant rule),
     // would split the rhythm again.

@@ -7557,6 +7557,74 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
   }
 
+  /* Short landscape phones: the playlist windows take the short-height spacing
+     the account and stepped dialogs use, so the list keeps the room. */
+  @media (max-height: 480px) {
+    .playlist-slots-overlay,
+    .playlist-transfer-overlay {
+      --dialog-edge-gap: 12px;
+    }
+
+    .playlist-slots-dialog,
+    .playlist-transfer-dialog {
+      max-height: var(--dialog-available-height);
+      padding-bottom: 22px;
+    }
+
+    .playlist-slots-dialog .dialog-header,
+    .playlist-transfer-dialog .dialog-header {
+      padding-block-start: 22px;
+    }
+
+    .playlist-slots-dialog .language-list-frame,
+    .playlist-transfer-dialog .language-list-frame {
+      max-height: none;
+      margin-top: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-actions,
+    .playlist-transfer-dialog .dialog-actions {
+      margin-top: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-actions > button,
+    .playlist-transfer-dialog .dialog-actions > button {
+      min-height: 48px;
+    }
+  }
+
+  /* The switcher's explanation gives its lines to the list where its storage
+     line does; it still describes the window to a screen reader. */
+  @media not all and (min-height: 420px) {
+    .playlist-slots-dialog .dialog-message {
+      display: none;
+    }
+  }
+
+  /* At 350px or less they take the account dialog's short-screen pills (44px,
+     6px apart; see .account-dialog-actions above). */
+  @media (max-height: 350px) {
+    .playlist-slots-dialog,
+    .playlist-transfer-dialog {
+      padding-bottom: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-header,
+    .playlist-transfer-dialog .dialog-header {
+      padding-block-start: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-actions,
+    .playlist-transfer-dialog .dialog-actions {
+      gap: 6px;
+    }
+
+    .playlist-slots-dialog .dialog-actions > button,
+    .playlist-transfer-dialog .dialog-actions > button {
+      min-height: 44px;
+    }
+  }
+
   .dialog-secondary {
     /* Keep the existing stacking context for stable idle label rendering. */
     position: relative;

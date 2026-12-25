@@ -2473,8 +2473,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     will-change: transform;
   }
 
-  /* Set after the screensaver's fade-in and cleared before its fade-out, so
-     the title holds its place unseen and moves on from it. */
+  /* Set once the screensaver or a full-height chat sheet covers the page and
+     cleared before it starts to leave, so the title holds its place unseen and
+     moves on from it. */
   body[data-visualizer-covered] .track-title.marquee {
     animation-play-state: paused;
   }

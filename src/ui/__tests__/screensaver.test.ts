@@ -15,6 +15,7 @@ import {
 } from '../dom.ts';
 import { openScreensaver } from '../screensaver.ts';
 import { beginScreensaverEntry } from '../screensaver-entry.ts';
+import { setVisualizerCover } from '../visualizer-visibility.ts';
 import { FULLSCREEN_SETTLEMENT_MS, getFullscreenElement } from '../../core/fullscreen.ts';
 
 const mocks = vi.hoisted(() => ({
@@ -237,6 +238,23 @@ describe('screensaver host playback boundary', () => {
     expect(mocks.showToast).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['system-audio', 'sharing'],
+    ['system-audio-receiving', 'receiving'],
+  ] as const)('names a %s share as the play tab does, in the app language', (name, key) => {
+    setState('player.currentTrackMeta', { type: 'file', name, systemAudioMode: key });
+    const frame = openFrame();
+    const postMessage = vi.spyOn(frame.contentWindow!, 'postMessage');
+    ready(frame);
+    mocks.language = 'ar';
+    bus.emit('i18n:changed', 'ar');
+    expect(
+      postMessage.mock.calls.map(
+        ([data]) => (data as { payload: { title: string } }).payload.title,
+      ),
+    ).toEqual([`en:system_audio.${key}`, `ar:system_audio.${key}`]);
+  });
+
   it('keeps file and system-audio playback state intact while opening and closing', () => {
     const file = getState('player.currentTrackMeta');
     openScreensaver();
@@ -260,7 +278,7 @@ describe('screensaver host playback boundary', () => {
       {
         type: 'mxqr:screensaver:update',
         payload: expect.objectContaining({
-          title: 'Receiving system audio',
+          title: 'en:system_audio.receiving',
           subtitle: '≤256 kbps · BROWSER',
         }),
       },
@@ -286,7 +304,8 @@ describe('screensaver frame bridge', () => {
     // The clock-only child needs no location permission.
     expect(frame.allow).toBe("fullscreen 'self'");
     expect(isAnyOverlayShown()).toBe(true);
-    expect(document.body.classList.contains('overlay-open')).toBe(true);
+    // It fades over the whole page, so the tab bar under it stays in place.
+    expect(document.body.classList.contains('overlay-open')).toBe(false);
     expect(document.getElementById('app-shell')!.hasAttribute('inert')).toBe(true);
     expect(overlay()?.getAttribute('aria-modal')).toBe('true');
     expect(overlay()?.contains(document.activeElement)).toBe(true);
@@ -298,6 +317,7 @@ describe('screensaver frame bridge', () => {
       {
         type: 'mxqr:screensaver:update',
         payload: {
+          name: 'en:screensaver.name',
           backLabel: 'en:screensaver.back',
           title: 'Midnight',
           subtitle: 'MP3 · 320 kbps',
@@ -309,6 +329,37 @@ describe('screensaver frame bridge', () => {
     );
     expect(overlay()?.querySelector('button')?.hidden).toBe(true);
     expect(document.activeElement).toBe(frame);
+  });
+
+  it('closes with the load failure message when its page is not the display', () => {
+    const frame = openFrame();
+    frame.dispatchEvent(new Event('load'));
+    expect(overlay()).toBeNull();
+    expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith('en:error.load_failed');
+    expect(document.activeElement?.id).toBe('chat-input');
+  });
+
+  it.each(['started', 'ready'] as const)('stays open when its %s display has loaded', (state) => {
+    const frame = openFrame();
+    // Load can come before the ready message, which the display posts after marking its document.
+    if (state === 'started') {
+      const page = frame.contentDocument!;
+      const root = page.createElement('html');
+      root.dataset.screensaver = 'ready';
+      page.replaceChildren(root);
+    } else ready(frame);
+    frame.dispatchEvent(new Event('load'));
+    expect(overlay()).not.toBeNull();
+    expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it('gives its loading Back button one line and a dark page behind it', () => {
+    const frame = openFrame();
+    const back = overlay()!.querySelector('button')!;
+    expect(back.style.width).toBe('max-content');
+    expect(back.style.maxWidth).toBe('94vw');
+    // Otherwise the dark theme on a light device paints an opaque white frame.
+    expect(Reflect.get(frame.style, 'colorScheme')).toBe('normal');
   });
 
   it.each(['origin', 'source'] as const)('rejects messages with an untrusted %s', (invalid) => {
@@ -480,6 +531,18 @@ describe('screensaver lifecycle', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(document.body.dataset.visualizerCovered).toBeUndefined();
     expect(overlay()).toBeNull();
+  });
+
+  it('leaves a cover that the chat sheet holds when it closes', () => {
+    setVisualizerCover('chat', true);
+    openFrame();
+    escape();
+    expect(document.body.dataset.visualizerCovered).toBe('true');
+    openFrame();
+    setVisualizerCover('chat', false);
+    expect(document.body.dataset.visualizerCovered).toBe('true');
+    escape();
+    expect(document.body.dataset.visualizerCovered).toBeUndefined();
   });
 
   it('covers immediately with reduced motion and releases on forced teardown', () => {

@@ -72,6 +72,7 @@ import {
 } from './chat-drawer-detents.ts';
 import { scrollToWithPreferredMotion } from './scroll-motion.ts';
 import { initChatCopyGestures } from './chat-copy.ts';
+import { setVisualizerCover } from './visualizer-visibility.ts';
 
 // ─── Chat State ──────────────────────────────────────────────────
 
@@ -311,6 +312,23 @@ function isMobileChatDrawer(): boolean {
   return !_isDesktop.matches;
 }
 
+/**
+ * A full-height sheet at rest hides the whole play panel, so what moves behind it rests as it does
+ * under the screensaver. Call with `resting` false before the sheet starts to move, and true once
+ * it has settled. The desktop panel sits beside the player and never covers it.
+ */
+function syncChatDrawerCover(drawer: HTMLElement, resting: boolean): void {
+  setVisualizerCover(
+    'chat',
+    resting &&
+      isMobileChatDrawer() &&
+      _chatDrawerState === 'full' &&
+      drawer.classList.contains('open') &&
+      // A dragged or snapping sheet has a height of its own.
+      !drawer.style.getPropertyValue('--chat-live-height'),
+  );
+}
+
 function setChatDrawerBackgroundInert(makeInert: boolean): void {
   for (const element of document.querySelectorAll<HTMLElement>(CHAT_DRAWER_BACKGROUND_SELECTOR)) {
     setElementInertForOwner(element, 'chat-drawer', makeInert);
@@ -490,6 +508,7 @@ function setChatDrawerDetent(
         ? 0
         : null;
 
+  syncChatDrawerCover(drawer, false);
   clearPendingChatDrawerSnap();
   stopChatDrawerBottomAnchor();
 
@@ -542,6 +561,7 @@ function setChatDrawerDetent(
     if (messageBottomGap !== null && messages) {
       scrollChatMessagesToBottomGap(messages, messageBottomGap);
     }
+    if (!_pendingChatDrawerTransition) syncChatDrawerCover(drawer, true);
     if (isChatDrawerOpen() && drawer.classList.contains('open')) {
       bus.emit('ui:scrollbar-reveal', drawer);
     }
@@ -587,6 +607,7 @@ export function toggleChatDrawer(
     _chatDrawerLayoutMode = getChatDrawerLayoutMode(context);
     setChatDrawerDetent(drawer, detent, false);
   } else {
+    syncChatDrawerCover(drawer, false);
     _cancelActiveChatDrawerDrag?.(false);
     blurChatDrawerInput(drawer);
     if (preserveLiveGeometryOnClose) {
@@ -665,6 +686,7 @@ export function toggleChatDrawer(
     if (settled) return;
     settled = true;
     clearPendingChatDrawerTransition();
+    syncChatDrawerCover(drawerEl, true);
     settleDrawerScrollbar();
   };
   const onTransitionEnd = (e: TransitionEvent) => {
@@ -794,6 +816,7 @@ function initChatSwipeToDismiss(): void {
         : Math.max(0, messages.scrollHeight - messages.scrollTop - messages.clientHeight)
       : null;
     isDragging = true;
+    syncChatDrawerCover(drawer, false);
     clearPendingChatDrawerSnap();
     stopChatDrawerBottomAnchor();
     setChatDrawerLiveGeometry(
@@ -977,6 +1000,10 @@ function initChatDrawerViewportReconciliation(): void {
   const { signal } = _chatDrawerViewportAC;
 
   const scheduleReconciliation = () => {
+    // Widening into the desktop layout uncovers the player at once.
+    const openDrawer = isMobileChatDrawer() ? null : getUiElement('chat-drawer');
+    if (openDrawer) syncChatDrawerCover(openDrawer, false);
+
     if (document.documentElement.classList.contains('keyboard-open')) return;
 
     setManagedTimer(
@@ -1019,7 +1046,11 @@ function initChatDrawerViewportReconciliation(): void {
           canUseChatDrawerHalfDetent(context)
         ) {
           setChatDrawerDetent(drawer, 'half', true);
+          return;
         }
+
+        // An orientation change that kept the layout left the sheet uncovered.
+        syncChatDrawerCover(drawer, !_pendingChatDrawerSnap && !_pendingChatDrawerTransition);
       },
       550,
     );
@@ -2536,7 +2567,7 @@ export function initChat(): void {
     } catch (error) {
       entry.release();
       log.error('[Chat] Failed to load screensaver', error);
-      if (!uiSignal.aborted) showToast(t('error.load_failed', { msg: 'Screensaver' }));
+      if (!uiSignal.aborted) showToast(t('error.load_failed', { msg: t('screensaver.name') }));
     } finally {
       pendingScope.dispose();
       uiSignal.removeEventListener('abort', cancel);

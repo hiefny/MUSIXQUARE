@@ -275,8 +275,10 @@ function syncCanvasSize(
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     return logicalSize;
   } else {
-    // For spectrum mode, we use the full rectangular container
-    const logicalW = rawW > 10 ? rawW : 400;
+    // For spectrum mode, we use the full rectangle the canvas fills: the
+    // container without the side padding it has in the narrow layouts.
+    const contentW = wrapper ? canvas.clientWidth || rawW : 0;
+    const logicalW = contentW > 10 ? contentW : 400;
     const logicalH = rawH > 10 ? rawH : 240;
     const targetW = Math.max(1, Math.round(logicalW * pixelRatio));
     const targetH = Math.max(1, Math.round(logicalH * pixelRatio));

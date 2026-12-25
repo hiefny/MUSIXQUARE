@@ -52,6 +52,7 @@ interface FittedFont {
   secondsWidth: number;
   secondsGap: number;
   secondsDescent: number;
+  digitMetrics: string;
 }
 interface ClockMetrics {
   ready: boolean;
@@ -968,6 +969,7 @@ function drawCompatImage(
 }
 
 interface DisplayUpdate {
+  name: string;
   backLabel: string;
   title: string;
   subtitle: string;
@@ -986,7 +988,10 @@ let animationFrame = 0;
 let lifecycleGeneration = 0;
 let controlsTimer: ReturnType<typeof setTimeout> | null = null;
 let keyboardInteraction = false;
+/** The current touch or pen press began while the controls were hidden. */
+let pressRevealedControls = false;
 let displayState: DisplayUpdate = {
+  name: 'Screensaver',
   backLabel: 'Back to MUSIXQUARE',
   title: '',
   subtitle: '',
@@ -1007,6 +1012,8 @@ function postToHost(type: 'ready' | 'close') {
 function isDisplayUpdate(value: unknown): value is DisplayUpdate {
   return (
     isRecord(value) &&
+    typeof value.name === 'string' &&
+    value.name.length <= 500 &&
     typeof value.backLabel === 'string' &&
     value.backLabel.length <= 500 &&
     typeof value.title === 'string' &&
@@ -1019,16 +1026,28 @@ function isDisplayUpdate(value: unknown): value is DisplayUpdate {
   );
 }
 
+/** The button text beside the wordmark, spaced from it only where the translation is. */
+function setBackText(id: 'backBefore' | 'backAfter', text: string, spaced: boolean) {
+  const node = element(id, 'span');
+  node.textContent = text.trim();
+  node.hidden = !node.textContent;
+  node.classList.toggle('spaced', spaced);
+}
+
 function applyDisplayUpdate(update: DisplayUpdate) {
   displayState = { ...update, title: update.title.trim(), subtitle: update.subtitle.trim() };
+  // The clock sits outside the controls, so the document carries the language it is read in. The
+  // direction stays on the controls: it would move the clock.
+  document.documentElement.lang = update.lang;
+  element('mainStage', 'main').setAttribute('aria-label', update.name);
   displayChrome.lang = update.lang;
   displayChrome.dir = update.dir;
   backButton.setAttribute('aria-label', update.backLabel);
   const brandAt = update.backLabel.indexOf('MUSIXQUARE');
-  element('backBefore', 'span').textContent =
-    brandAt < 0 ? update.backLabel : update.backLabel.slice(0, brandAt).trim();
-  element('backAfter', 'span').textContent =
-    brandAt < 0 ? '' : update.backLabel.slice(brandAt + 'MUSIXQUARE'.length).trim();
+  const before = brandAt < 0 ? update.backLabel : update.backLabel.slice(0, brandAt);
+  const after = brandAt < 0 ? '' : update.backLabel.slice(brandAt + 'MUSIXQUARE'.length);
+  setBackText('backBefore', before, /\s$/u.test(before));
+  setBackText('backAfter', after, /^\s/u.test(after));
   musicTitle.textContent = displayState.title;
   musicSubtitle.textContent = displayState.subtitle;
   musicSubtitle.hidden = !displayState.subtitle;
@@ -1051,6 +1070,17 @@ function showControls() {
 
 function initializeDisplayControls() {
   applyDisplayUpdate(displayState);
+  // Inside the app the button waits for the first update, so it never shows in English first.
+  if (window.parent === window) backButton.hidden = false;
+  clockCanvas.setAttribute('aria-label', clockLabel(getFormattedTimeParts()));
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      pressRevealedControls =
+        event.pointerType !== 'mouse' && document.body.classList.contains('chrome-hidden');
+    },
+    { capture: true, passive: true },
+  );
   const pointerActivity = () => {
     keyboardInteraction = false;
     showControls();
@@ -1061,6 +1091,7 @@ function initializeDisplayControls() {
   window.addEventListener('focusin', showControls);
   window.addEventListener('keydown', (event) => {
     keyboardInteraction = true;
+    pressRevealedControls = false;
     showControls();
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -1090,8 +1121,17 @@ function initializeDisplayControls() {
       first.focus();
     }
   });
-  backButton.addEventListener('click', () => postToHost('close'));
+  backButton.addEventListener('click', () => {
+    // A tap is hit-tested again for its click, after its press has shown the button. That tap only
+    // reveals the controls, wherever it lands.
+    if (!pressRevealedControls) postToHost('close');
+  });
+  window.addEventListener('click', () => {
+    pressRevealedControls = false;
+  });
   showControls();
+  // The host reads this when the frame has loaded, to tell this display from an error page.
+  document.documentElement.dataset.screensaver = 'ready';
   postToHost('ready');
 }
 
@@ -1110,6 +1150,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   )
     return;
   applyDisplayUpdate(event.data.payload);
+  backButton.hidden = false;
 });
 
 window.addEventListener('pagehide', () => {
@@ -1986,6 +2027,10 @@ function getFormattedTimeParts() {
   };
 }
 
+function clockLabel({ hours, minutes, seconds }: ReturnType<typeof getFormattedTimeParts>) {
+  return `${hours}:${minutes}:${seconds}`;
+}
+
 function smoothProgress(value: number) {
   const t = Math.max(0, Math.min(1, value));
   return t * t * t * (t * (t * 6 - 15) + 10);
@@ -2008,6 +2053,23 @@ function useClockFont(ctx: CanvasContext, fontSpec: string) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   if ('fontKerning' in ctx) ctx.fontKerning = 'normal';
+}
+
+/** How the clock font measures its digits now; another face changes this. */
+function measureClockDigits() {
+  useClockFont(clockCtx, '700 100px "Google Sans", sans-serif');
+  return [...'0123456789']
+    .map((digit) => {
+      const metrics = clockCtx.measureText(digit);
+      return [
+        metrics.width,
+        metrics.actualBoundingBoxLeft,
+        metrics.actualBoundingBoxRight,
+        metrics.actualBoundingBoxAscent,
+        metrics.actualBoundingBoxDescent,
+      ].join(' ');
+    })
+    .join();
 }
 
 function buildClockLayout(hoursStr: string, minutesStr: string, w: number, h: number) {
@@ -2052,6 +2114,7 @@ function buildClockLayout(hoursStr: string, minutesStr: string, w: number, h: nu
       secondsWidth,
       secondsGap: fontSize * SECONDS_GAP_SCALE,
       secondsDescent: secondsReference.actualBoundingBoxDescent || secondsFontSize * 0.36,
+      digitMetrics: measureClockDigits(),
     };
   }
   const {
@@ -2998,8 +3061,12 @@ function updateClockMetrics(layout: ClockLayout, offsetX = 0, offsetY = 0) {
   if (clockMetrics.ready) {
     for (const particle of speckles) {
       const edge = particle.isBottomLeft ? 'bottomLeftEdge' : 'topRightEdge';
-      particle.x += next[`${edge}X`] - clockMetrics[`${edge}X`];
-      particle.y += next[`${edge}Y`] - clockMetrics[`${edge}Y`];
+      const dx = next[`${edge}X`] - clockMetrics[`${edge}X`];
+      const dy = next[`${edge}Y`] - clockMetrics[`${edge}Y`];
+      if (!dx && !dy) continue;
+      particle.x += dx;
+      particle.y += dy;
+      stillSpecklesDrawn = false;
     }
   }
   Object.assign(clockMetrics, next);
@@ -3171,7 +3238,8 @@ function renderFrame(now: number) {
   clockCtx.setTransform(1, 0, 0, 1, 0, 0);
   clockCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   compositor.begin(clockCtx, Math.round(rect.width * dpr), Math.round(rect.height * dpr));
-  const wave = 0.5 + 0.5 * Math.cos((now * Math.PI) / 1000);
+  // With reduced motion the colon and the glow hold their full brightness instead of breathing.
+  const wave = reducedMotion.matches ? 1 : 0.5 + 0.5 * Math.cos((now * Math.PI) / 1000);
   if (clockTransition) {
     const elapsed = now - clockTransition.start;
     if (elapsed < DIGIT_TRANSITION_MS) {
@@ -3190,7 +3258,7 @@ function renderFrame(now: number) {
     );
   }
   if (timeChanged || resized || seconds !== currentSecondStr)
-    clockCanvas.setAttribute('aria-label', `${hours}:${minutes}:${seconds}`);
+    clockCanvas.setAttribute('aria-label', clockLabel({ hours, minutes, seconds }));
   drawSeconds(seconds, currentClockScene.layout, lastDpr, now, resized || clockJump);
   if (!speckles.length) initSpeckles();
   compositor.end(clockCtx);
@@ -3202,6 +3270,8 @@ function renderFrame(now: number) {
 const speckleCanvas = element('speckleFieldCanvas', 'canvas');
 const sctx = context(speckleCanvas);
 let speckles: Speckle[] = [];
+/** The canvas already shows the held particles; whatever moves or clears them resets this. */
+let stillSpecklesDrawn = false;
 let sw = 0;
 let sh = 0;
 
@@ -3213,6 +3283,7 @@ function resizeSpeckleCanvas() {
   speckleCanvas.width = Math.round(sw * dpr);
   speckleCanvas.height = Math.round(sh * dpr);
   sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  stillSpecklesDrawn = false;
 }
 
 function spawnSpeckle() {
@@ -3258,6 +3329,7 @@ function initSpeckles() {
   for (let i = 0; i < count; i++) {
     speckles.push(spawnSpeckle());
   }
+  stillSpecklesDrawn = false;
 }
 
 const SPECKLE_FRAME_MS = 1000 / 60;
@@ -3277,6 +3349,12 @@ function speckleFill(tint: string, alpha: number) {
 }
 
 function updateAndDrawSpeckles(now: number) {
+  const last = speckleLastFrame;
+  speckleLastFrame = now;
+  // With reduced motion the particles hold still: no drift and no twinkle, so one drawing lasts.
+  const still = reducedMotion.matches;
+  if (still && stillSpecklesDrawn) return;
+  stillSpecklesDrawn = still;
   sctx.clearRect(0, 0, sw, sh);
 
   const topRightOriginX = clockMetrics.ready ? clockMetrics.topRightEdgeX : sw * 0.74;
@@ -3285,11 +3363,7 @@ function updateAndDrawSpeckles(now: number) {
   const bottomLeftOriginY = clockMetrics.ready ? clockMetrics.bottomLeftEdgeY : sh * 0.62;
   const spanH = clockMetrics.ready ? clockMetrics.glyphHeight : sh * 0.26;
 
-  const last = speckleLastFrame;
-  speckleLastFrame = now;
   const elapsed = last === null ? SPECKLE_FRAME_MS : Math.max(0, now - last);
-  // With reduced motion the particles hold still: no drift and no twinkle.
-  const still = reducedMotion.matches;
   // The twinkle adds up frame time, so it resumes where reduced motion stopped it.
   speckleTwinkleTime = last === null ? now : speckleTwinkleTime + (still ? 0 : elapsed);
   // Velocities are per 60 Hz frame, at that speed on any display; a long gap counts as 50 ms.
@@ -3639,7 +3713,7 @@ async function warmGoogleSansFonts() {
     ]);
     if (!faces.length)
       console.warn('Google Sans is unavailable; the clock will use a fallback font.');
-    if (!disposed) invalidateFontLayouts();
+    if (!disposed) refitClockFont();
   } catch (error) {
     console.warn('Google Sans could not load; the clock will use a fallback font.', error);
   }
@@ -3677,8 +3751,16 @@ function invalidateFontLayouts() {
   discardNextClockScene();
 }
 
+/**
+ * Refits the clock when a font that arrived is the one its digits use. Any other face, such as one
+ * for a track title, leaves the clock as it is: a rebuild stalls the whole display.
+ */
+function refitClockFont() {
+  if (fittedFont && fittedFont.digitMetrics !== measureClockDigits()) invalidateFontLayouts();
+}
+
 document.fonts?.addEventListener('loadingdone', () => {
-  if (!disposed) invalidateFontLayouts();
+  if (!disposed) refitClockFont();
 });
 
 document.addEventListener('visibilitychange', () => {

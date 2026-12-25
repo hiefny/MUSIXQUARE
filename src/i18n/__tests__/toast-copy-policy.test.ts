@@ -95,6 +95,7 @@ const SHARED_TOAST_KEYS = [
   'role.left_placement',
   'role.right_placement',
   'role.subwoofer_placement',
+  'screensaver.name',
   'setup.camera_not_found',
   'setup.camera_permission_denied',
   'setup.camera_stream_stalled',

@@ -386,6 +386,23 @@ describe('Visualizer', () => {
       expect(Math.max(...radii)).toBeLessThanOrEqual(49.5);
     });
 
+    it.each([
+      ['spectrum', 192],
+      ['circular', 240],
+    ] as const)(
+      'draws the %s style at the width it is shown at inside a padded wrapper',
+      async (mode, width) => {
+        const canvasWidth = vi
+          .spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get')
+          // The narrow layouts pad the wrapper by 24px a side around the spectrum only.
+          .mockReturnValue(192);
+        const { canvas } = await visibilityHarness(mode);
+        expect(canvas.width).toBe(width);
+        expect(canvas.height).toBe(240);
+        canvasWidth.mockRestore();
+      },
+    );
+
     it('resizes through both observed wrapper and visual viewport callbacks', async () => {
       vi.resetModules();
       const { setState } = await import('../../core/state.ts');

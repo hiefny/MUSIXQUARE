@@ -473,7 +473,7 @@ const sv: Record<I18nKey, string> = {
   'chat.pinned_close': 'Stäng anslaget',
   'chat.cmd_whisper_from': 'Viskning från {{name}}',
   'chat.cmd_whisper_to': 'Viskning till {{name}}',
-  'chat.cmd_target_not_found': 'Målet hittades inte: {{target}}',
+  'chat.cmd_target_not_found': 'Enheten hittades inte: {{target}}',
   'chat.cmd_no_permission': 'Du saknar behörighet',
   'chat.cmd_nick_changed': 'Namnet har ändrats till {{name}}',
   'chat.cmd_already_op': '{{name}} är redan administratör',

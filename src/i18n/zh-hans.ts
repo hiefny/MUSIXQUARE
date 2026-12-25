@@ -794,7 +794,7 @@ const zhHans: Record<I18nKey, string> = {
   'chat.pinned_close': '关闭公告',
   'chat.cmd_whisper_from': '来自 {{name}} 的私聊',
   'chat.cmd_whisper_to': '私聊 {{name}}',
-  'chat.cmd_target_not_found': '未找到目标：{{target}}',
+  'chat.cmd_target_not_found': '未找到设备：{{target}}',
   'chat.cmd_no_permission': '你没有权限',
   'chat.cmd_nick_changed': '昵称已改为 {{name}}',
   'chat.cmd_already_op': '{{name}} 已经是管理员',

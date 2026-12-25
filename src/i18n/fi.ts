@@ -468,7 +468,7 @@ const fi: Record<I18nKey, string> = {
   'chat.pinned_close': 'Sulje ilmoitus',
   'chat.cmd_whisper_from': 'Yksityisviesti käyttäjältä {{name}}',
   'chat.cmd_whisper_to': 'Yksityisviesti käyttäjälle {{name}}',
-  'chat.cmd_target_not_found': 'Kohdetta ei löytynyt: {{target}}',
+  'chat.cmd_target_not_found': 'Laitetta ei löytynyt: {{target}}',
   'chat.cmd_no_permission': 'Sinulla ei ole oikeutta tähän',
   'chat.cmd_nick_changed': 'Nimeksi vaihdettiin {{name}}',
   'chat.cmd_already_op': '{{name}} on jo ylläpitäjä',

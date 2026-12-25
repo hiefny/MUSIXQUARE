@@ -477,7 +477,7 @@ const ms: Record<I18nKey, string> = {
   'chat.pinned_close': 'Tutup notis',
   'chat.cmd_whisper_from': 'Bisikan daripada {{name}}',
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
-  'chat.cmd_target_not_found': 'Sasaran tidak ditemui: {{target}}',
+  'chat.cmd_target_not_found': 'Peranti tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
   'chat.cmd_nick_changed': 'Nama ditukar kepada {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi pentadbir',

@@ -476,7 +476,7 @@ const bg: Record<I18nKey, string> = {
   'chat.pinned_close': 'Скриване на известието',
   'chat.cmd_whisper_from': 'Лично съобщение от {{name}}',
   'chat.cmd_whisper_to': 'Лично съобщение до {{name}}',
-  'chat.cmd_target_not_found': 'Целта не е намерена: {{target}}',
+  'chat.cmd_target_not_found': 'Устройството не е намерено: {{target}}',
   'chat.cmd_no_permission': 'Нямаш необходимото разрешение',
   'chat.cmd_nick_changed': 'Името е променено на {{name}}',
   'chat.cmd_already_op': '{{name}} вече е администратор',

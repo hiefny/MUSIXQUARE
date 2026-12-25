@@ -456,7 +456,7 @@ const gu: Record<I18nKey, string> = {
   'chat.pinned_close': 'સૂચના બંધ કરો',
   'chat.cmd_whisper_from': '{{name}} તરફથી ખાનગી સંદેશ',
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
-  'chat.cmd_target_not_found': 'લક્ષ્ય મળ્યું નથી: {{target}}',
+  'chat.cmd_target_not_found': 'ડિવાઇસ મળ્યું નથી: {{target}}',
   'chat.cmd_no_permission': 'તમારી પાસે પરવાનગી નથી',
   'chat.cmd_nick_changed': 'નામ બદલીને {{name}} કર્યું',
   'chat.cmd_already_op': '{{name}} પહેલેથી સંચાલક છે',

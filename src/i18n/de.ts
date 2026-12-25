@@ -893,7 +893,7 @@ const de: Record<I18nKey, string> = {
   'chat.pinned_close': 'Ankündigung schließen',
   'chat.cmd_whisper_from': 'Private Nachricht von {{name}}',
   'chat.cmd_whisper_to': 'Private Nachricht an {{name}}',
-  'chat.cmd_target_not_found': 'Ziel nicht gefunden: {{target}}',
+  'chat.cmd_target_not_found': 'Gerät nicht gefunden: {{target}}',
   'chat.cmd_no_permission': 'Du hast keine Berechtigung',
   'chat.cmd_nick_changed': 'Nickname in {{name}} geändert',
   'chat.cmd_already_op': '{{name}} ist bereits Administrator',

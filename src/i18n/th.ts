@@ -447,7 +447,7 @@ const th: Record<I18nKey, string> = {
   'chat.pinned_close': 'ปิดประกาศ',
   'chat.cmd_whisper_from': 'กระซิบจาก {{name}}',
   'chat.cmd_whisper_to': 'กระซิบถึง {{name}}',
-  'chat.cmd_target_not_found': 'ไม่พบเป้าหมาย: {{target}}',
+  'chat.cmd_target_not_found': 'ไม่พบอุปกรณ์: {{target}}',
   'chat.cmd_no_permission': 'คุณไม่มีสิทธิ์',
   'chat.cmd_nick_changed': 'เปลี่ยนชื่อเป็น {{name}} แล้ว',
   'chat.cmd_already_op': '{{name}} เป็นผู้ดูแลอยู่แล้ว',

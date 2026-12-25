@@ -16,9 +16,9 @@ const hi: Record<I18nKey, string> = {
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ठीक है',
   'common.cancel': 'रद्द करें',
-  'common.delete': 'मिटाएं',
+  'common.delete': 'मिटाएँ',
   'common.close': 'बंद करें',
-  'common.skip_to_content': 'सामग्री पर जाएं',
+  'common.skip_to_content': 'सामग्री पर जाएँ',
   'common.reset': 'रीसेट करें',
   'common.clear_input': 'इनपुट साफ़ करें',
   'common.refresh': 'रीफ़्रेश करें',
@@ -167,7 +167,7 @@ const hi: Record<I18nKey, string> = {
   'playlist.select_mode_hint': 'यह ट्रैक चुनें और चयन मोड में जाएँ',
   'playlist.deselect_all': 'सभी का चयन हटाएँ',
   'playlist.select_all': 'सभी चुनें',
-  'playlist.selected_count': '{{count}} चयन किया गया',
+  'playlist.selected_count': '{{count}} चुने गए',
   'playlist.slots_title': 'कई प्लेलिस्ट',
   'playlist.slots_subtitle': 'कई प्लेलिस्ट इस्तेमाल करके आप ट्रैक के सेट तेज़ी से बदल सकते हैं।',
   'playlist.slot_tracks': '{{count}} ट्रैक',
@@ -308,8 +308,8 @@ const hi: Record<I18nKey, string> = {
   'connect.link_copied': 'आमंत्रण लिंक कॉपी हो गया',
   'connect.room_password_title': 'रूम का पासवर्ड',
   'connect.room_password_on': 'पासवर्ड लागू है',
-  'connect.room_password_show': 'पासवर्ड दिखाएं',
-  'connect.room_password_hide': 'पासवर्ड छिपाएं',
+  'connect.room_password_show': 'पासवर्ड दिखाएँ',
+  'connect.room_password_hide': 'पासवर्ड छिपाएँ',
   'connect.room_password_invalid': '8 अंक दर्ज करें',
   'connect.room_password_disabled': 'प्रतिभागियों को अब रूम का पासवर्ड नहीं देना होगा',
   'connect.room_password_apply_pending': 'कनेक्शन वापस आने पर नया पासवर्ड लागू हो जाएगा',
@@ -941,6 +941,9 @@ export default hi;
 
 export const pluralMessages = {
   'toast.unsupported_files_excluded': { one: 'असमर्थित फ़ाइल छोड़ दी गई: {{count}}' },
+  'playlist.selected_count': {
+    one: '{{count}} चुना गया',
+  },
   'connect.device_list': {
     one: 'कनेक्टेड डिवाइस की संख्या: {{count}}',
   },

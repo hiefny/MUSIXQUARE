@@ -472,7 +472,7 @@ const uk: Record<I18nKey, string> = {
   'chat.pinned_close': 'Закрити оголошення',
   'chat.cmd_whisper_from': 'Приватне повідомлення від {{name}}',
   'chat.cmd_whisper_to': 'Приватне повідомлення для {{name}}',
-  'chat.cmd_target_not_found': 'Ціль не знайдено: {{target}}',
+  'chat.cmd_target_not_found': 'Пристрій не знайдено: {{target}}',
   'chat.cmd_no_permission': 'У вас немає дозволу',
   'chat.cmd_nick_changed': 'Ім’я змінено на {{name}}',
   'chat.cmd_already_op': '{{name}} уже має права адміністратора',

@@ -887,7 +887,7 @@ const fr: Record<I18nKey, string> = {
   'chat.pinned_close': 'Masquer l’annonce',
   'chat.cmd_whisper_from': 'Message privé de {{name}}',
   'chat.cmd_whisper_to': 'Message privé envoyé à {{name}}',
-  'chat.cmd_target_not_found': 'Cible introuvable : {{target}}',
+  'chat.cmd_target_not_found': 'Appareil introuvable : {{target}}',
   'chat.cmd_no_permission': 'Vous n’avez pas les droits nécessaires',
   'chat.cmd_nick_changed': 'Pseudo remplacé par {{name}}',
   'chat.cmd_already_op': '{{name}} dispose déjà des droits d’administrateur',

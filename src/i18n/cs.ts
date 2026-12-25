@@ -472,7 +472,7 @@ const cs: Record<I18nKey, string> = {
   'chat.pinned_close': 'Zavřít oznámení',
   'chat.cmd_whisper_from': 'Soukromá zpráva od {{name}}',
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
-  'chat.cmd_target_not_found': 'Cíl nebyl nalezen: {{target}}',
+  'chat.cmd_target_not_found': 'Zařízení nebylo nalezeno: {{target}}',
   'chat.cmd_no_permission': 'Nemáte oprávnění',
   'chat.cmd_nick_changed': 'Jméno bylo změněno na {{name}}',
   'chat.cmd_already_op': '{{name}} už má oprávnění správce',

@@ -454,7 +454,7 @@ const ar: Record<I18nKey, string> = {
   'chat.pinned_close': 'إغلاق الإشعار',
   'chat.cmd_whisper_from': 'رسالة خاصة من {{name}}',
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
-  'chat.cmd_target_not_found': 'لم يُعثر على الهدف: {{target}}',
+  'chat.cmd_target_not_found': 'لم يُعثر على الجهاز: {{target}}',
   'chat.cmd_no_permission': 'ليست لديك الصلاحية',
   'chat.cmd_nick_changed': 'تغيّر الاسم إلى {{name}}',
   'chat.cmd_already_op': '{{name}} مسؤول بالفعل',

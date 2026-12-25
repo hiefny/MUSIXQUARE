@@ -3070,7 +3070,7 @@
     'cta.btn': 'A MUSIXQUARE indítása',
 
     'footer.app': 'Alkalmazás',
-    'footer.history': 'Előzmények',
+    'footer.history': 'Történet',
     'footer.designsystem': 'Dizájnrendszer',
   });
 

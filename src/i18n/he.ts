@@ -457,7 +457,7 @@ const he: Record<I18nKey, string> = {
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
-  'chat.cmd_target_not_found': 'היעד לא נמצא: {{target}}',
+  'chat.cmd_target_not_found': 'המכשיר לא נמצא: {{target}}',
   'chat.cmd_no_permission': 'אין לך הרשאה',
   'chat.cmd_nick_changed': 'השם שונה ל-{{name}}',
   'chat.cmd_already_op': 'ל-{{name}} כבר יש הרשאת מנהל',

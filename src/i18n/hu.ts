@@ -207,7 +207,7 @@ const hu: Record<I18nKey, string> = {
   'settings.theme_desc': 'Válassz világos vagy sötét témát.',
   'player.visualizer_mode_hint': 'Válaszd ki a hang megjelenítési módját.',
   'settings.ui_sounds_desc':
-    'Kapcsold be vagy ki az értesítések, csatlakozások, leválasztások és érintések hangját.',
+    'Kapcsold be vagy ki az értesítések, belépések, kilépések és érintések hangját.',
   'settings.reverb_desc': 'Állítsd be a hang zengetését és rezonanciáját.',
   'settings.eq_desc': 'Állítsd be a hangszínt a hangerővel együtt.',
   'settings.surround_desc': 'Növeli a csatornák elkülönítését a térhatásúbb hangzásért.',
@@ -473,7 +473,7 @@ const hu: Record<I18nKey, string> = {
   'chat.pinned_close': 'Közlemény bezárása',
   'chat.cmd_whisper_from': 'Privát üzenet tőle: {{name}}',
   'chat.cmd_whisper_to': 'Privát üzenet neki: {{name}}',
-  'chat.cmd_target_not_found': 'A cél nem található: {{target}}',
+  'chat.cmd_target_not_found': 'Az eszköz nem található: {{target}}',
   'chat.cmd_no_permission': 'Nincs jogosultságod',
   'chat.cmd_nick_changed': 'A név erre változott: {{name}}',
   'chat.cmd_already_op': '{{name}} már adminisztrátor',

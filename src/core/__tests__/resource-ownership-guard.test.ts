@@ -2482,8 +2482,8 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
             replaceIn(
               sources,
               player,
-              '    if (state === 1 || midSync) {\n',
-              '    if (state === 1 || midSync || (isYouTubeStartSyncOwned() && proYouTubeAuthorityOwnsHardMute())) {\n',
+              '    if (isYouTubeRoomPlaying(state) || midSync) {\n',
+              '    if (isYouTubeRoomPlaying(state) || midSync || (isYouTubeStartSyncOwned() && proYouTubeAuthorityOwnsHardMute())) {\n',
             ),
           ),
         );

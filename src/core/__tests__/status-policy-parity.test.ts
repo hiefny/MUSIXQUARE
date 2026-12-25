@@ -21,6 +21,7 @@ import {
   STATUS_PUBLIC_PATH,
   STATUS_RECENT_SLOTS,
   STATUS_REPORT_AUDIENCE,
+  STATUS_RESULT_RETENTION_MS,
   STATUS_ROOMS_CHECK_DEADLINE_MS,
   STATUS_ROOMS_POLL_WAIT_MS,
   STATUS_SCHEMA_VERSION,
@@ -260,6 +261,7 @@ describe('status policy parity (resource record RO-57)', () => {
       String(STATUS_SCHEMA_VERSION),
     );
     expect(numericConstant(page, 'SHOWN_SLOTS')).toBe(STATUS_RECENT_SLOTS);
+    expect(numericConstant(page, 'STATUS_RESULT_RETENTION_MS')).toBe(STATUS_RESULT_RETENTION_MS);
     expect(quotedStrings(constantText(page, 'COMPONENT_IDS'))).toEqual([...STATUS_COMPONENT_IDS]);
 
     // Every state and every mark the API sends is one the page accepts, and

@@ -664,11 +664,19 @@ describe('YouTube primary button and status line states', () => {
     // The stylesheet dims the button through its disabled state; the setter
     // writes no opacity of its own.
     const css = readFileSync(resolve('css/style.css'), 'utf8');
-    const button = css.match(/\n\s*\.yt-play-btn-flex15\s*\{([^}]*)\}/)?.[1] ?? '';
-    const disabled = css.match(/\n\s*\.yt-play-btn-flex15:disabled\s*\{([^}]*)\}/)?.[1] ?? '';
-    expect(button).toContain('flex: 1.5;');
+    const button = css.match(/\n\s*\.yt-play-btn-flex2\s*\{([^}]*)\}/)?.[1] ?? '';
+    const disabled = css.match(/\n\s*\.yt-play-btn-flex2:disabled\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(button).toContain('flex: 2;');
     expect(button).not.toContain('opacity');
     expect(disabled).toContain('opacity: 0.5;');
+  });
+
+  it('breaks a long label inside the pill, or gives each action its own row', () => {
+    const css = readFileSync(resolve('css/style.css'), 'utf8');
+    expect(css).toMatch(
+      /\.setup-card-mt-8-row > :is\(\.btn-ob-primary, \.btn-ob-secondary\)\s*\{[^}]*padding-inline: 10px;/u,
+    );
+    expect(css).toMatch(/\.setup-card-mt-8-row\s*\{[^}]*flex-wrap: wrap;/u);
   });
 
   it('is off with the resting prompt on an empty or cleared box', () => {

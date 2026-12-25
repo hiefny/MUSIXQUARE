@@ -251,6 +251,59 @@ describe('manual sync initial editor selection', () => {
     }
   });
 
+  /** Types one character at a time at the caret, as a browser does. */
+  function typeAtCaret(text: string, offset: number): void {
+    window.getSelection()!.collapse(editor().firstChild, offset);
+    for (const data of text) {
+      const init = { inputType: 'insertText', data, bubbles: true };
+      editor().dispatchEvent(new InputEvent('beforeinput', { ...init, cancelable: true }));
+      const range = window.getSelection()!.getRangeAt(0);
+      const before = range.startContainer === editor() && range.startOffset > 0;
+      const at = before ? editor().textContent!.length : range.startOffset;
+      const current = editor().textContent!;
+      editor().textContent = current.slice(0, at) + data + current.slice(at);
+      window.getSelection()!.collapse(editor().firstChild, at + data.length);
+      editor().dispatchEvent(new InputEvent('input', init));
+    }
+  }
+
+  it.each([
+    [0, 1, '-120', -120],
+    [0, 0, '-120', -120],
+    [0, 1, '35', 35],
+    [0, 0, '35', 35],
+    [0.237, 4, '-120', -120],
+    [0, 1, '\u06f1\u06f2\u06f0', 120],
+    [0, 1, '\u2212\u0967\u0968\u0966', -120],
+  ] as const)(
+    'applies what a tap beside the value %s at %s and typing %s wrote',
+    (offset, caret, typed, applied) => {
+      platform.android = true;
+      setState('sync.localOffset', offset);
+      openDemoSyncRuntime();
+      editor().focus();
+      const commits = vi.fn();
+      const unsubscribe = bus.on('sync:set-manual-offset', commits);
+      try {
+        typeAtCaret(typed, caret);
+        editor().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(commits).toHaveBeenCalledExactlyOnceWith(applied);
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
+
+  it('keeps a pasted number that ends in 0 over the selected 0', () => {
+    openDemoSyncRuntime();
+    editor().dispatchEvent(
+      new InputEvent('beforeinput', { inputType: 'insertText', data: '100', cancelable: true }),
+    );
+    editor().textContent = '100';
+    editor().dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+    expect(editor().textContent).toBe('100');
+  });
+
   it('rejects a draft for a different offset target even before the UI refreshes', () => {
     setState('playback.mode', 'file');
     setState('sync.youtubeLocalOffset', 0.75);

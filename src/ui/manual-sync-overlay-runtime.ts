@@ -32,6 +32,7 @@ import {
   syncOverlayState,
   trackClosingCssTransition,
 } from './dom.ts';
+import { toAsciiDigits } from './code-digits.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { t } from '../i18n/index.ts';
 import { showToast } from './toast.ts';
@@ -79,7 +80,12 @@ function sanitizeDraft(raw: string): string {
   } catch {
     // Old embedded engines may not implement every normalization form.
   }
-  normalized = normalized.replace(/\u2212/g, '-').replace(/\s+/g, '');
+  normalized = toAsciiDigits(normalized)
+    .replace(/\u2212/g, '-')
+    .replace(/\s+/g, '');
+  // A sign starts a number. Typed after the shown value, which only a desktop
+  // selects on open, it starts the new one instead of vanishing.
+  normalized = normalized.replace(/^.*\d(?=[+-])/u, '');
   const sign = normalized.startsWith('-') ? '-' : normalized.startsWith('+') ? '+' : '';
   const unsigned = sign ? normalized.slice(1) : normalized;
   // Preserve one overflow digit so commit clamps instead of silently turning
@@ -205,6 +211,27 @@ function bindEditor(editor: HTMLElement): void {
   boundEditors.add(editor);
   let isComposing = false;
   let skipNextBlurCommit = false;
+  let typedBesideZero: 'before' | 'after' | null = null;
+  // The shown 0 stands for no offset, so a number typed on either side of it
+  // replaces it: "-120" written to its left is not "-1200".
+  const noteTypingBesideZero = () => {
+    const caret = window.getSelection();
+    const beside = editor.textContent === '0' && caret?.isCollapsed;
+    typedBesideZero = !beside ? null : caret.anchorOffset === 0 ? 'before' : 'after';
+  };
+  const dropTypedOverZero = () => {
+    const side = typedBesideZero;
+    typedBesideZero = null;
+    const text = editor.textContent || '';
+    if (!side || text.length < 2) return;
+    if (side === 'before' ? !text.endsWith('0') : !text.startsWith('0')) return;
+    editor.textContent = side === 'before' ? text.slice(0, -1) : text.slice(1);
+    placeCaretAtEnd(editor);
+  };
+  const normalizeTyping = () => {
+    dropTypedOverZero();
+    normalizeDraft(editor);
+  };
   const completeEdit = () => {
     if (commitEditor(editor)) {
       skipNextBlurCommit = true;
@@ -224,10 +251,11 @@ function bindEditor(editor: HTMLElement): void {
   });
   editor.addEventListener('compositionstart', () => {
     isComposing = true;
+    noteTypingBesideZero();
   });
   editor.addEventListener('compositionend', () => {
     isComposing = false;
-    normalizeDraft(editor);
+    normalizeTyping();
   });
   refuseTextFormatting(editor);
   editor.addEventListener('beforeinput', (event) => {
@@ -241,6 +269,7 @@ function bindEditor(editor: HTMLElement): void {
       event.preventDefault();
       return;
     }
+    if (!isComposing) noteTypingBesideZero();
     if (event.inputType !== 'insertParagraph' && event.inputType !== 'insertLineBreak') return;
     event.preventDefault();
     if (!event.isComposing && !isComposing) completeEdit();
@@ -248,7 +277,7 @@ function bindEditor(editor: HTMLElement): void {
   editor.addEventListener('input', (event) => {
     if (isInputOutsideComposition(event)) isComposing = false;
     normalizeEmptyContentEditable(editor, event);
-    if (!isComposing) normalizeDraft(editor);
+    if (!isComposing) normalizeTyping();
   });
   editor.addEventListener('paste', (event) => {
     event.preventDefault();

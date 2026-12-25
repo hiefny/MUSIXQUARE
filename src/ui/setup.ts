@@ -44,7 +44,8 @@ import {
   clearPendingRoomPasswordJoin,
   restoreGuestJoinControlsAfterFailure,
 } from './setup-guest.ts';
-import { animateTransition, runWithoutViewTransitions } from './dom.ts';
+import { roomCodeFromText, partialRoomCodeFromText, toAsciiDigits } from './code-digits.ts';
+import { animateTransition, isInputOutsideComposition, runWithoutViewTransitions } from './dom.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import {
   forgetJoinedRoom,
@@ -433,11 +434,37 @@ export function initSetup(): void {
   // Setup join code input
   const joinInput = document.getElementById('setup-join-code') as HTMLInputElement | null;
   if (joinInput) {
-    joinInput.addEventListener('input', () => {
-      setupSetGuestJoinError(null);
+    const keepSixDigits = () => {
       const raw = joinInput.value || '';
-      const digits = raw.replace(/\D+/g, '').slice(0, 6);
+      const digits = toAsciiDigits(raw).replace(/\D+/g, '').slice(0, 6);
       if (raw !== digits) joinInput.value = digits;
+    };
+    joinInput.addEventListener('input', (e) => {
+      setupSetGuestJoinError(null);
+      // Rewriting text an IME still composes breaks it off; compositionend
+      // converts it.
+      if (isInputOutsideComposition(e)) keepSixDigits();
+    });
+    joinInput.addEventListener('compositionend', keepSixDigits);
+    // maxlength cuts a paste before any input event, so a link or a grouped
+    // code is read here first.
+    joinInput.addEventListener('paste', (e) => {
+      const text = e.clipboardData?.getData('text/plain') || '';
+      if (!text) return;
+      e.preventDefault();
+      const code = roomCodeFromText(text);
+      const partial = code ? null : partialRoomCodeFromText(text);
+      if (code) {
+        joinInput.value = code;
+      } else if (partial) {
+        const start = joinInput.selectionStart ?? joinInput.value.length;
+        const end = joinInput.selectionEnd ?? start;
+        joinInput.setRangeText(partial, start, end, 'end');
+      } else {
+        setupSetGuestJoinError(t('setup.six_digit_enter'), false, true);
+        return;
+      }
+      joinInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
     joinInput.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;

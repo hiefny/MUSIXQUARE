@@ -299,6 +299,81 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(true);
   });
 
+  function pasteCode(text: string): Event {
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: { getData: () => text } });
+    document.getElementById('setup-join-code')!.dispatchEvent(paste);
+    return paste;
+  }
+
+  it.each([
+    ['123456', '123456'],
+    ['123 456', '123456'],
+    [' 123456', '123456'],
+    ['123-456\n', '123456'],
+    ['\u2068123456\u2069', '123456'],
+    ['Room code: 123 456.', '123456'],
+    ['musixquare.com/123456', '123456'],
+    ['Join us at 7:30! https://musixquare.com/123456/ bye', '123456'],
+    ['https://www.musixquare.com/123456?from=chat', '123456'],
+    [`${window.location.origin}/123456`, '123456'],
+    ['\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6', '123456'],
+    ['\uff11\uff12\uff13\uff14\uff15\uff16', '123456'],
+  ])('takes the room code out of the pasted text %j', (text, code) => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    input.value = '99';
+    shared.setupSetGuestJoinError('old error');
+    const typed = vi.fn();
+    input.addEventListener('input', typed);
+
+    pasteCode(text);
+
+    expect(input.value).toBe(code);
+    expect(typed).toHaveBeenCalledOnce();
+    expect(document.getElementById('setup-guest-error')?.hidden).toBe(true);
+  });
+
+  it.each(['010-1234-5678', '1234567', 'https://example.com/123456', 'hello', '10:30 1225'])(
+    'says why the pasted text %j is no room code and keeps what was typed',
+    (text) => {
+      setup.initSetup();
+      const input = document.getElementById('setup-join-code') as HTMLInputElement;
+      input.value = '99';
+
+      expect(pasteCode(text).defaultPrevented).toBe(true);
+
+      expect(input.value).toBe('99');
+      expect(document.getElementById('setup-guest-error')?.textContent).toBe(
+        en['setup.six_digit_enter'],
+      );
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+    },
+  );
+
+  it('adds a pasted half of the code to the half already there', () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    input.value = '123';
+    input.setSelectionRange(3, 3);
+    pasteCode(' 456 ');
+    expect(input.value).toBe('123456');
+  });
+
+  it('reads the digits of any script once they are composed', () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    input.value = '\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6';
+    input.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+    expect(input.value).toBe('123456');
+
+    input.value = '\uff11\uff12';
+    input.dispatchEvent(new InputEvent('input', { isComposing: true, bubbles: true }));
+    expect(input.value).toBe('\uff11\uff12');
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    expect(input.value).toBe('12');
+  });
+
   it('does not replace an existing terminal failure with the first setup overlay', async () => {
     document.documentElement.className = 'setup-boot-failed';
     document.body.classList.add('fouc-loaded');

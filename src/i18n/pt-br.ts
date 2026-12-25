@@ -375,7 +375,7 @@ const ptBr: Record<I18nKey, string> = {
   'demo.try_later_toast': 'Você pode iniciar o tour quando quiser pela aba Ajuda',
   'demo.track_info': 'Informações da faixa',
   'demo.exit': 'Encerrar tour',
-  'demo.credit': 'Faixa de demonstração',
+  'demo.credit': 'Faixa demo',
   'demo.role_title': 'Função do dispositivo',
   'demo.effects_title': 'Experimentar efeitos',
   'demo.reverb': 'Reverberação',

@@ -170,7 +170,7 @@ const bg: Record<I18nKey, string> = {
   'playlist.move_down': 'Преместване надолу',
   'playlist.reorder_position': '{{title}}, позиция {{position}} от {{total}}',
   'playlist.reorder_lifted':
-    'Взето. {{title}}, позиция {{position}} от {{total}}. Преместете със стрелките или с бутоните „Преместване нагоре“ и „Преместване надолу“, после натиснете дръжката отново, за да оставите.',
+    'Взето. {{title}}, позиция {{position}} от {{total}}. Премести със стрелките или с бутоните „Преместване нагоре“ и „Преместване надолу“, после натисни дръжката отново, за да оставиш.',
   'playlist.reorder_dropped': 'Оставено. {{title}}, позиция {{position}} от {{total}}',
   'playlist.reorder_cancelled':
     'Преместването е отменено. {{title}}, позиция {{position}} от {{total}}',

@@ -637,7 +637,7 @@ const zhHant: Record<I18nKey, string> = {
   'dialog.return_home_msg': '要返回開始畫面嗎？',
   'dialog.return_home_detail': '你將與目前房間中斷連線。',
   'dialog.return_home_host_detail': '離開後房間會關閉，所有人都會中斷連線。',
-  'dialog.return_home_uploads': '正在上傳的 {{count}} 首曲目將會取消。',
+  'dialog.return_home_uploads': '正在上傳的 {{count}} 個項目將會取消。',
   'dialog.leaving_session': '正在離開房間…',
   'dialog.refreshing_session': '正在重新整理房間…',
   'dialog.background_resume_title': '應用程式短暫進入背景',

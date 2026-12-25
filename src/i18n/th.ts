@@ -353,7 +353,7 @@ const th: Record<I18nKey, string> = {
   'demo.try_later_toast': 'เริ่มทัวร์แนะนำได้ทุกเมื่อที่ "ลองใช้แอป" ในแท็บช่วยเหลือ',
   'demo.track_info': 'ข้อมูลสื่อ',
   'demo.exit': 'สิ้นสุดทัวร์แนะนำ',
-  'demo.credit': 'เพลงเดโม',
+  'demo.credit': 'สื่อเดโม',
   'demo.role_title': 'ตั้งค่าบทบาทอุปกรณ์เครื่องนี้',
   'demo.effects_title': 'ทดลองใช้เอฟเฟกต์เสียง',
   'demo.reverb': 'เสียงก้อง',

@@ -31,7 +31,7 @@ import { isYouTubeStartArmBusy } from '../youtube/start-ownership.ts';
 import { isProPlaybackTrackSelectionPending } from '../pro-room/playback-authority-hooks.ts';
 import type { ProPlaybackUiControlPendingEvent, QueueItemId } from '../types/index.ts';
 import { setControlUnavailable } from './control-hint.ts';
-import { syncRangeProgress } from './range-drag.ts';
+import { getRangeKeyboardStep, moveRangeValue, syncRangeProgress } from './range-drag.ts';
 import { showToast } from './toast.ts';
 
 type SeekUnavailableReason = 'no-media' | 'not-ready' | 'permission' | 'system-audio';
@@ -116,11 +116,13 @@ function isFileActivelyPlaying(): boolean {
 
 function setSeekSliderValue(slider: HTMLInputElement, value: string): void {
   slider.value = value;
+  _lastSeekValue = Number(slider.value);
   syncRangeProgress(slider);
 }
 
 function setSeekSliderMax(slider: HTMLInputElement, value: string): void {
   slider.max = value;
+  _lastSeekValue = Number(slider.value);
   syncRangeProgress(slider);
 }
 
@@ -133,6 +135,16 @@ function snapSeekValue(seconds: number, max: number): string {
 
 const SEEK_DRAFT_RELEASE_TIMER = 'seekbar-draft-release';
 const SEEK_DRAFT_RELEASE_FALLBACK_MS = 350;
+// Keys and a screen reader's adjustments move the draft at once, and seek once,
+// after the last of them: every seek restarts the sound in the whole room.
+const SEEK_KEY_COMMIT_TIMER = 'seekbar-key-commit';
+const SEEK_KEY_COMMIT_DELAY_MS = 350;
+/** Where the keys have moved the draft and nothing has seeked yet. */
+let _seekKeyTarget: number | null = null;
+let _seekKeyGesture = false;
+let _seekKeyHeld = false;
+/** The value the range showed before the next input event. */
+let _lastSeekValue = 0;
 let _seekDraftActive = false;
 let _seekDenialFeedbackActive = false;
 let _proPlaybackTransitionLoading = false;
@@ -149,7 +161,9 @@ function beginSeekGesture(): void {
 function cancelSeekGesture(): void {
   // Keep this tombstone after pointerup and the visual draft timeout: iOS can
   // deliver change later, and a remote revoke/regrant must not revive it.
-  if (_seekGestureStarted) _seekGestureCancelled = true;
+  // Keys that are up have delivered every change already.
+  if (_seekKeyGesture && !_seekKeyHeld) endSeekGesture();
+  else if (_seekGestureStarted) _seekGestureCancelled = true;
   finishSeekDraft();
 }
 
@@ -210,6 +224,7 @@ function syncSeekAvailability(
 
 function finishSeekDraft(slider?: HTMLInputElement): void {
   clearManagedTimer(SEEK_DRAFT_RELEASE_TIMER);
+  dropSeekKeyTarget();
   if (slider) anchorSeekDraft(slider);
   _seekDraftActive = false;
   setState('player.isSeeking', false);
@@ -228,15 +243,69 @@ function scheduleSeekDraftRelease(slider: HTMLInputElement): void {
   );
 }
 
+function commitSeek(slider: HTMLInputElement, seekTime: number): void {
+  try {
+    if (rejectSeekInteraction(slider)) return;
+    beginSeekDraft(slider);
+    // PRO command admission emits its pending token synchronously. Release
+    // the input draft only after that longer-lived projection can take over.
+    seekTo(seekTime);
+  } finally {
+    finishSeekDraft(slider);
+    endSeekGesture();
+  }
+}
+
+function endSeekGesture(): void {
+  // The change consumes the gesture, including a rejected late change.
+  // Accessibility sliders can send fresh input/change without a pointer
+  // or keydown; a completed gesture must not leave them cancelled.
+  _seekGestureStarted = false;
+  _seekGestureCancelled = false;
+  _seekKeyGesture = false;
+}
+
+function dropSeekKeyTarget(): void {
+  clearManagedTimer(SEEK_KEY_COMMIT_TIMER);
+  _seekKeyTarget = null;
+}
+
+function commitSeekKeys(slider: HTMLInputElement): void {
+  if (_seekKeyTarget !== null) commitSeek(slider, _seekKeyTarget);
+}
+
+function scheduleSeekKeyCommit(slider: HTMLInputElement): void {
+  setManagedTimer(SEEK_KEY_COMMIT_TIMER, () => commitSeekKeys(slider), SEEK_KEY_COMMIT_DELAY_MS);
+}
+
+/**
+ * A screen reader's own adjustment (VoiceOver's swipe) arrives as one input
+ * event a single `step` away, with no pointer and no key. That step is the
+ * pointer's precision, so move by the arrow keys' distance instead.
+ */
+function applyAssistiveSeekStep(slider: HTMLInputElement): void {
+  if (_seekGestureStarted) return;
+  const step = Number(slider.step);
+  const keyboardStep = getRangeKeyboardStep(slider);
+  const moved = Number(slider.value) - _lastSeekValue;
+  if (keyboardStep === null || !(step > 0) || Math.abs(Math.abs(moved) - step) > step / 2) return;
+  moveRangeValue(slider, _lastSeekValue, moved > 0 ? keyboardStep : -keyboardStep);
+  _seekKeyGesture = true;
+}
+
 // ─── Seek Bar Input Events ──────────────────────────────────────
 
 function initSeekBarInput(signal?: AbortSignal): void {
   const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
   if (!slider) return;
+  _lastSeekValue = Number(slider.value);
 
   let activePointerId: number | null = null;
   const beginPointerDraft = (event: Event) => {
+    // The pointer takes over a position that the keys have not seeked to yet.
+    dropSeekKeyTarget();
     beginSeekGesture();
+    _seekKeyGesture = false;
     _seekDenialFeedbackActive = false;
     if (rejectSeekInteraction(slider)) {
       event.preventDefault();
@@ -279,6 +348,8 @@ function initSeekBarInput(signal?: AbortSignal): void {
     'input',
     () => {
       if (rejectSeekInteraction(slider)) return;
+      applyAssistiveSeekStep(slider);
+      _lastSeekValue = Number(slider.value);
       // Keyboard seeks do not have a pointerdown/touchstart boundary.
       beginSeekDraft(slider);
       const formatted = fmtTime(parseFloat(slider.value));
@@ -292,21 +363,14 @@ function initSeekBarInput(signal?: AbortSignal): void {
   slider.addEventListener(
     'change',
     () => {
-      try {
-        if (rejectSeekInteraction(slider)) return;
-        beginSeekDraft(slider);
-        const seekTime = parseFloat(slider.value);
-        // PRO command admission emits its pending token synchronously. Release
-        // the input draft only after that longer-lived projection can take over.
-        seekTo(seekTime);
-      } finally {
-        finishSeekDraft(slider);
-        // This change consumes the gesture, including a rejected late change.
-        // Accessibility sliders can send fresh input/change without a pointer
-        // or keydown; a completed gesture must not leave them cancelled.
-        _seekGestureStarted = false;
-        _seekGestureCancelled = false;
+      const seekTime = parseFloat(slider.value);
+      if (!_seekKeyGesture || getSeekUnavailableReason() || _seekGestureCancelled) {
+        commitSeek(slider, seekTime);
+        return;
       }
+      beginSeekDraft(slider);
+      _seekKeyTarget = seekTime;
+      if (!_seekKeyHeld) scheduleSeekKeyCommit(slider);
     },
     { signal },
   );
@@ -337,34 +401,51 @@ function initSeekBarInput(signal?: AbortSignal): void {
     signal,
   });
   slider.addEventListener('contextmenu', () => finishSeekDraft(slider), { signal });
-  slider.addEventListener('blur', () => finishSeekDraft(slider), { signal });
+  slider.addEventListener(
+    'blur',
+    () => {
+      _seekKeyHeld = false;
+      if (_seekKeyTarget !== null) commitSeekKeys(slider);
+      else if (_seekKeyGesture) endSeekGesture();
+      finishSeekDraft(slider);
+    },
+    { signal },
+  );
+  const seekKeys = [
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'Home',
+    'End',
+    'PageUp',
+    'PageDown',
+  ];
   slider.addEventListener(
     'keydown',
     (event) => {
-      if (
-        ![
-          'ArrowLeft',
-          'ArrowRight',
-          'ArrowUp',
-          'ArrowDown',
-          'Home',
-          'End',
-          'PageUp',
-          'PageDown',
-        ].includes(event.key)
-      ) {
-        return;
+      if (!seekKeys.includes(event.key)) return;
+      // A held key stays one gesture: its repeats must not carry on into the
+      // next track, or past a permission that was taken away.
+      if (!event.repeat || !_seekGestureStarted) {
+        beginSeekGesture();
+        _seekDenialFeedbackActive = false;
       }
-      beginSeekGesture();
-      _seekDenialFeedbackActive = false;
+      _seekKeyGesture = true;
+      _seekKeyHeld = true;
+      clearManagedTimer(SEEK_KEY_COMMIT_TIMER);
       if (rejectSeekInteraction(slider)) event.preventDefault();
     },
     { signal },
   );
   slider.addEventListener(
     'keyup',
-    () => {
+    (event) => {
       _seekDenialFeedbackActive = false;
+      if (!_seekKeyHeld || !seekKeys.includes(event.key)) return;
+      _seekKeyHeld = false;
+      if (_seekKeyTarget !== null) scheduleSeekKeyCommit(slider);
+      else if (_seekKeyGesture) endSeekGesture();
     },
     { signal },
   );
@@ -551,16 +632,20 @@ const _busScope = createBusScope();
 function initSeekBarBusHandlers(): void {
   _busScope.dispose();
   finishSeekDraft();
-  _seekGestureStarted = false;
-  _seekGestureCancelled = false;
+  _seekKeyHeld = false;
+  endSeekGesture();
   clearPendingSeekProjections();
   _proPlaybackTransitionLoading = false;
 
   const refreshAvailability = () => {
+    const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
+    const droppedKeyTarget = _seekKeyTarget !== null && getSeekUnavailableReason() !== null;
     if (getSeekUnavailableReason()) cancelSeekGesture();
     syncSeekAvailability();
     const timelineReason = getTimelineUnavailableReason();
     if (timelineReason) renderUnavailableTimeline(timelineReason);
+    // No release follows a position that only waited for its seek.
+    else if (droppedKeyTarget && slider) renderCanonicalSeekPosition(slider);
   };
   _busScope.on('state:playback.mode', refreshAvailability);
   _busScope.on('state:playback.activity', refreshAvailability);
@@ -752,6 +837,8 @@ function initSeekBarBusHandlers(): void {
     if (event.kind !== 'seek' || _pendingProSeek?.token !== event.token) return;
     const projectedPosition = _pendingProSeek.targetSeconds;
     _pendingProSeek = null;
+    // The keys have moved on from the seek that settled.
+    if (_seekKeyTarget !== null) return;
     const remainingProjection = getPendingSeekProjection();
     if (remainingProjection) {
       _rafAnchorTime = remainingProjection.targetSeconds;

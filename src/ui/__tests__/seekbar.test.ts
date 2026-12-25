@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -795,6 +795,7 @@ describe('initSeekBar playback mode gates', () => {
   it.each(['ArrowRight', 'ArrowUp'])(
     'accepts a new %s keyboard seek after retiring the preceding pointer gesture',
     (key) => {
+      vi.useFakeTimers();
       setState('playback.mode', 'file');
       setState('playback.activity', 'playing');
       setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
@@ -817,11 +818,165 @@ describe('initSeekBar playback mode gates', () => {
       slider.dispatchEvent(new Event('input'));
       slider.dispatchEvent(new Event('change'));
       slider.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+      vi.advanceTimersByTime(350);
 
       expect(seekTo).toHaveBeenCalledExactlyOnceWith(42);
       expect(getState('player.isSeeking')).toBe(false);
+      vi.useRealTimers();
     },
   );
+
+  describe('keyboard and screen reader steps', () => {
+    function startSlider(): HTMLInputElement {
+      vi.useFakeTimers();
+      setState('playback.mode', 'file');
+      setState('playback.activity', 'playing');
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      const slider = document.getElementById('seek-slider') as HTMLInputElement;
+      slider.step = '0.1';
+      slider.dataset.keyboardStep = '5';
+      initSeekBar();
+      installRangeDragGuard();
+      bus.emit('ui:time-update', 'fmt:60', 'fmt:120', 60, 120);
+      return slider;
+    }
+
+    function press(slider: HTMLInputElement, key: string, repeat = false): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      slider.dispatchEvent(event);
+      return event;
+    }
+
+    function release(slider: HTMLInputElement, key: string): void {
+      slider.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+    }
+
+    function assistiveStep(slider: HTMLInputElement, distance: number): void {
+      slider.value = String(Number(slider.value) + distance);
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+    }
+
+    afterEach(() => {
+      clearAllManagedTimers();
+      vi.useRealTimers();
+    });
+
+    it('declares five seconds for one arrow press', () => {
+      const parsed = new DOMParser().parseFromString(
+        readFileSync('index.html', 'utf8'),
+        'text/html',
+      );
+      expect(parsed.getElementById('seek-slider')?.dataset.keyboardStep).toBe('5');
+    });
+
+    it('shows every press at once and seeks once, to the last position', () => {
+      const slider = startSlider();
+      for (let index = 1; index <= 3; index += 1) {
+        expect(press(slider, 'ArrowRight').defaultPrevented).toBe(true);
+        release(slider, 'ArrowRight');
+        expect(slider.value).toBe(String(60 + 5 * index));
+        expect(slider.getAttribute('aria-valuetext')).toBe(`fmt:${60 + 5 * index}`);
+        vi.advanceTimersByTime(200);
+      }
+      expect(seekTo).not.toHaveBeenCalled();
+      expect(getState('player.isSeeking')).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(75);
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('seeks once after a held key is released', () => {
+      const slider = startSlider();
+      press(slider, 'ArrowLeft');
+      vi.advanceTimersByTime(500);
+      press(slider, 'ArrowLeft', true);
+      press(slider, 'ArrowLeft', true);
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).not.toHaveBeenCalled();
+      release(slider, 'ArrowLeft');
+      vi.advanceTimersByTime(350);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(45);
+    });
+
+    it('stays inside the track and leaves a shortcut with a modifier alone', () => {
+      const slider = startSlider();
+      for (let index = 0; index < 20; index += 1) press(slider, 'ArrowUp', index > 0);
+      expect(slider.value).toBe('120');
+      const back = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      slider.dispatchEvent(back);
+      expect(back.defaultPrevented).toBe(false);
+      expect(slider.value).toBe('120');
+    });
+
+    it('seeks at once when focus leaves the bar', () => {
+      const slider = startSlider();
+      press(slider, 'ArrowRight');
+      slider.dispatchEvent(new FocusEvent('blur'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(65);
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([true, false])('drops the position when the track changes, key held: %s', (held) => {
+      const slider = startSlider();
+      press(slider, 'ArrowRight');
+      if (!held) release(slider, 'ArrowRight');
+      setState('playlist.currentQueueItemId', '20000000-0000-4000-8000-000000000002');
+      if (held) {
+        expect(press(slider, 'ArrowRight', true).defaultPrevented).toBe(true);
+        release(slider, 'ArrowRight');
+      }
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).not.toHaveBeenCalled();
+
+      slider.value = '42';
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(42);
+    });
+
+    it('returns to the real position when the seek is no longer allowed', () => {
+      const slider = startSlider();
+      vi.mocked(getTrackPosition).mockReturnValue(60);
+      setState('playback.activity', 'paused');
+      press(slider, 'ArrowRight');
+      release(slider, 'ArrowRight');
+      expect(slider.value).toBe('65');
+      vi.mocked(isFilePipelineBusyForPlay).mockReturnValue(true);
+      bus.emit('state:playback.lifecycle', getState('playback.lifecycle'), 'playback.lifecycle');
+      expect(slider.value).toBe('60');
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).not.toHaveBeenCalled();
+    });
+
+    it('moves a screen reader step by the same distance and seeks once', () => {
+      const slider = startSlider();
+      assistiveStep(slider, 0.1);
+      expect(slider.value).toBe('65');
+      assistiveStep(slider, 0.1);
+      expect(slider.value).toBe('70');
+      assistiveStep(slider, -0.1);
+      expect(slider.value).toBe('65');
+      expect(seekTo).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(350);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(65);
+    });
+
+    it('keeps the fine precision of a drag', () => {
+      const slider = startSlider();
+      slider.dispatchEvent(seekPointer('pointerdown', 1));
+      slider.value = '60.1';
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(60.1);
+    });
+  });
 
   it('accepts a fresh accessibility adjustment after a completed pointer seek and later queue change', () => {
     setState('playback.mode', 'file');

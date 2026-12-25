@@ -3551,6 +3551,39 @@ describe('YouTube Player', () => {
       expect(updateTrackMetadata).not.toHaveBeenCalled();
     });
 
+    it("keeps a PRO administrator's video for the playlist it was added to when the room switches meanwhile", async () => {
+      const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+      registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: 'coordinator-1',
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['media.add', 'queue.mutate'],
+      });
+      const slot = { count: 0, bytes: null };
+      setState('playlist.slots', { activeSlot: 0, slots: [slot, slot, slot] });
+      const oembed = await import('../oembed.ts');
+      let resolveTitle!: (title: string | null) => void;
+      vi.mocked(oembed.fetchOEmbedTitle).mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveTitle = resolve;
+        }),
+      );
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
+      setState('playlist.slots', { activeSlot: 1, slots: [slot, slot, slot] });
+      resolveTitle('Late title');
+
+      // The room refuses a video whose playlist is no longer the active one.
+      await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledOnce());
+      expect(addYouTube.mock.calls[0]!.at(4)).toBe(0);
+    });
+
     it("drops a PRO administrator's waiting track when the room session is replaced", async () => {
       const addA = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       const addB = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);

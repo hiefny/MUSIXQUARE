@@ -282,6 +282,110 @@ function authJson(body: unknown, status = 200, headers: HeadersInit = {}): Respo
   });
 }
 
+/** The two sign-in steps a person's browser opens as a page, not through fetch. */
+export function isAccountSignInPagePath(pathname: string): boolean {
+  return pathname === '/api/auth/google/start' || pathname === '/api/auth/google/callback';
+}
+
+/**
+ * A sign-in step that cannot go back to the app still answers a person, so it
+ * draws the completion window (public/account-complete.html) with the same
+ * sheet and script, which put the text in the app's language. The page is
+ * fixed: nothing of the request may appear in it, and its button leads to the
+ * app's first screen because no return address can be trusted here.
+ */
+export function accountSignInProblemPage(
+  problem: 'expired' | 'error',
+  status: number,
+  headers: HeadersInit = {},
+): Response {
+  const message =
+    problem === 'expired'
+      ? 'Sign-in took too long. Please try again.'
+      : "Couldn't sign in. Please try again.";
+  return new Response(
+    `<!doctype html>
+<html lang="en" data-account-problem="${problem}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>MUSIXQUARE</title>
+    <script src="/events/theme.js"></script>
+    <link rel="stylesheet" href="/account-complete.css" />
+    <script src="/account-complete.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <strong class="brand">MUSIXQUARE</strong>
+      <p id="account-complete-message" aria-live="polite">${message}</p>
+      <form action="/"><button id="account-complete-close">Back to MUSIXQUARE</button></form>
+    </main>
+  </body>
+</html>
+`,
+    {
+      status,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, max-age=0',
+        ...headers,
+      },
+    },
+  );
+}
+
+/** Every failure this file names while a person signs in, is read or saves a profile. */
+const ACCOUNT_FAILURE_NAMES: ReadonlySet<string> = new Set([
+  'ACCOUNT_SESSION_TIME_INVALID',
+  'ACCOUNT_UNAVAILABLE',
+  'ANSWER_CODE_INVALID',
+  'ANSWER_ISSUER_INVALID',
+  'ANSWER_PARAMETERS_INVALID',
+  'AUTH_COOKIE_AMBIGUOUS',
+  'AUTH_COOKIE_COUNT_EXCEEDED',
+  'AUTH_COOKIE_HEADER_TOO_LARGE',
+  'ID_TOKEN_AUDIENCE_INVALID',
+  'ID_TOKEN_EMAIL_INVALID',
+  'ID_TOKEN_FORMAT_INVALID',
+  'ID_TOKEN_ISSUER_INVALID',
+  'ID_TOKEN_KEY_UNKNOWN',
+  'ID_TOKEN_NONCE_INVALID',
+  'ID_TOKEN_SIGNATURE_INVALID',
+  'ID_TOKEN_SUBJECT_INVALID',
+  'ID_TOKEN_TIME_INVALID',
+  'JWKS_INVALID',
+  'JWKS_UNAVAILABLE',
+  'RESPONSE_TOO_LARGE',
+  'TOKEN_EXCHANGE_FAILED',
+]);
+
+/**
+ * Say which step failed and why, in fixed names only: a raw error or the
+ * callback address could carry a login code, a token or an account.
+ */
+function logAccountFailure(
+  step:
+    | 'sign-in flow check'
+    | 'sign-in answer check'
+    | 'sign-in token check'
+    | 'sign-in save'
+    | 'session read'
+    | 'profile save',
+  error: unknown,
+): void {
+  const name = error instanceof Error ? error.message : String(error);
+  console.warn(
+    `[AccountAuth] ${step} failed`,
+    ACCOUNT_FAILURE_NAMES.has(name)
+      ? name
+      : step === 'sign-in token check'
+        ? 'PROVIDER_UNREACHABLE'
+        : 'STORAGE_UNAVAILABLE',
+  );
+}
+
 function methodNotAllowed(allow: string): Response {
   return authJson({ error: 'METHOD_NOT_ALLOWED' }, 405, { Allow: allow });
 }
@@ -1036,22 +1140,23 @@ async function verifyGoogleIdToken(
   nowMs = Date.now(),
 ): Promise<{ sub: string }> {
   if (typeof idToken !== 'string' || idToken.length === 0 || idToken.length > JWT_MAX_LENGTH) {
-    throw new Error('ID_TOKEN_INVALID');
+    throw new Error('ID_TOKEN_FORMAT_INVALID');
   }
   const parts = idToken.split('.');
-  if (parts.length !== 3) throw new Error('ID_TOKEN_INVALID');
+  if (parts.length !== 3) throw new Error('ID_TOKEN_FORMAT_INVALID');
   const [headerSegment, claimsSegment, signatureSegment] = parts;
-  if (!headerSegment || !claimsSegment || !signatureSegment) throw new Error('ID_TOKEN_INVALID');
+  if (!headerSegment || !claimsSegment || !signatureSegment)
+    throw new Error('ID_TOKEN_FORMAT_INVALID');
   const header = decodeJwtJson(headerSegment, 4096);
   const claims = decodeJwtJson(claimsSegment, 12 * 1024);
   const signature = base64UrlToBytes(signatureSegment, 1024);
-  if (!header || !claims || !signature) throw new Error('ID_TOKEN_INVALID');
+  if (!header || !claims || !signature) throw new Error('ID_TOKEN_FORMAT_INVALID');
   if (
     header.alg !== 'RS256' ||
     typeof header.kid !== 'string' ||
     !/^[A-Za-z0-9._-]{1,128}$/.test(header.kid)
   ) {
-    throw new Error('ID_TOKEN_INVALID');
+    throw new Error('ID_TOKEN_FORMAT_INVALID');
   }
 
   let keys = await loadGoogleJwks(false);
@@ -1060,7 +1165,7 @@ async function verifyGoogleIdToken(
     keys = await loadGoogleJwks(true);
     jwk = keys.get(header.kid);
   }
-  if (!jwk) throw new Error('ID_TOKEN_INVALID');
+  if (!jwk) throw new Error('ID_TOKEN_KEY_UNKNOWN');
 
   let publicKey;
   try {
@@ -1072,7 +1177,7 @@ async function verifyGoogleIdToken(
       ['verify'],
     );
   } catch {
-    throw new Error('ID_TOKEN_INVALID');
+    throw new Error('ID_TOKEN_KEY_UNKNOWN');
   }
   const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
   const verified = await crypto.subtle.verify(
@@ -1081,7 +1186,7 @@ async function verifyGoogleIdToken(
     signature,
     signed,
   );
-  if (!verified) throw new Error('ID_TOKEN_INVALID');
+  if (!verified) throw new Error('ID_TOKEN_SIGNATURE_INVALID');
 
   const nowSeconds = Math.floor(nowMs / 1000);
   const issuerValid =
@@ -1094,26 +1199,32 @@ async function verifyGoogleIdToken(
       audience.includes(config.clientId) &&
       (audience.length === 1 || claims.azp === config.clientId));
   const authorizedPartyValid = claims.azp === undefined || claims.azp === config.clientId;
+  if (!issuerValid) throw new Error('ID_TOKEN_ISSUER_INVALID');
+  if (!audienceValid || !authorizedPartyValid) throw new Error('ID_TOKEN_AUDIENCE_INVALID');
   if (
-    !issuerValid ||
-    !audienceValid ||
-    !authorizedPartyValid ||
     !isSafeInteger(claims.exp) ||
     claims.exp <= nowSeconds - JWT_CLOCK_SKEW_SECONDS ||
     !isSafeInteger(claims.iat) ||
     claims.iat > nowSeconds + JWT_CLOCK_SKEW_SECONDS ||
     claims.iat < nowSeconds - JWT_MAX_AGE_SECONDS ||
     (claims.nbf !== undefined &&
-      (!isSafeInteger(claims.nbf) || claims.nbf > nowSeconds + JWT_CLOCK_SKEW_SECONDS)) ||
-    !constantTimeStringEqual(claims.nonce, expectedNonce) ||
-    typeof claims.sub !== 'string' ||
-    !GOOGLE_SUB_RE.test(claims.sub) ||
+      (!isSafeInteger(claims.nbf) || claims.nbf > nowSeconds + JWT_CLOCK_SKEW_SECONDS))
+  ) {
+    throw new Error('ID_TOKEN_TIME_INVALID');
+  }
+  if (!constantTimeStringEqual(claims.nonce, expectedNonce)) {
+    throw new Error('ID_TOKEN_NONCE_INVALID');
+  }
+  if (typeof claims.sub !== 'string' || !GOOGLE_SUB_RE.test(claims.sub)) {
+    throw new Error('ID_TOKEN_SUBJECT_INVALID');
+  }
+  if (
     typeof claims.email !== 'string' ||
     claims.email.length === 0 ||
     claims.email.length > 320 ||
     claims.email_verified !== true
   ) {
-    throw new Error('ID_TOKEN_INVALID');
+    throw new Error('ID_TOKEN_EMAIL_INVALID');
   }
   return { sub: claims.sub };
 }
@@ -1613,12 +1724,9 @@ async function handleGoogleStart(
   ]);
 }
 
-async function callbackError(
-  code: string,
-  status = 400,
-  { clearFlowCookieName = null }: { clearFlowCookieName?: string | null } = {},
-): Promise<Response> {
-  const response = authJson({ error: code }, status);
+/** A callback without a flow of its own: it ran out, was used, or never began here. */
+function callbackWithoutFlow(clearFlowCookieName: string | null = null): Response {
+  const response = accountSignInProblemPage('expired', 400);
   return clearFlowCookieName
     ? appendSetCookies(response, [clearCookie(clearFlowCookieName)])
     : response;
@@ -1671,16 +1779,16 @@ async function handleGoogleCallback(
   if (request.method !== 'GET') return methodNotAllowed('GET');
   const states = url.searchParams.getAll('state');
   if (states.length !== 1 || typeof states[0] !== 'string' || !OAUTH_STATE_RE.test(states[0])) {
-    return callbackError('AUTH_FLOW_INVALID');
+    return callbackWithoutFlow();
   }
   const returnedState = states[0];
   const cookieName = flowCookieName(returnedState);
-  if (!cookieName) return callbackError('AUTH_FLOW_INVALID');
+  if (!cookieName) return callbackWithoutFlow();
   const cookieValues = readCookieValues(request, cookieName);
-  if (cookieValues.length !== 1 || !cookieValues[0]) return callbackError('AUTH_FLOW_INVALID');
+  if (cookieValues.length !== 1 || !cookieValues[0]) return callbackWithoutFlow();
   const flow = await openFlow(cookieValues[0], config.stateSecret);
   if (!flow || !constantTimeStringEqual(returnedState, flow.state)) {
-    return callbackError('AUTH_FLOW_INVALID');
+    return callbackWithoutFlow();
   }
 
   // The provider must echo the exact one-time state on both success and
@@ -1724,13 +1832,22 @@ async function handleGoogleCallback(
 
   try {
     if (!(await consumeOAuthFlow(config, flow))) {
-      return callbackError('AUTH_FLOW_INVALID', 400, { clearFlowCookieName: cookieName });
+      return callbackWithoutFlow(cookieName);
     }
-  } catch {
+  } catch (error) {
+    logAccountFailure('sign-in flow check', error);
     return callbackOutcomeRedirect(config, flow, 'error', cookieName);
   }
 
   if (!providerDenied && !successfulResponse) {
+    logAccountFailure(
+      'sign-in answer check',
+      !hasValidIssuer
+        ? 'ANSWER_ISSUER_INVALID'
+        : errors.length + codes.length !== 1
+          ? 'ANSWER_CODE_INVALID'
+          : 'ANSWER_PARAMETERS_INVALID',
+    );
     return callbackOutcomeRedirect(config, flow, 'error', cookieName);
   }
   if (providerDenied) return callbackOutcomeRedirect(config, flow, 'cancelled', cookieName);
@@ -1743,16 +1860,7 @@ async function handleGoogleCallback(
     const idToken = await exchangeAuthorizationCode(code, flow.verifier, config);
     identity = await verifyGoogleIdToken(idToken, config, flow.nonce);
   } catch (error) {
-    const providerFailure =
-      error instanceof Error &&
-      (error.message === 'TOKEN_EXCHANGE_FAILED' ||
-        error.message === 'JWKS_UNAVAILABLE' ||
-        error.message === 'JWKS_INVALID' ||
-        error.name === 'AbortError');
-    console.warn(
-      '[AccountAuth] Google callback failed',
-      providerFailure ? 'provider-unavailable' : 'assertion-invalid',
-    );
+    logAccountFailure('sign-in token check', error);
     return callbackOutcomeRedirect(config, flow, 'error', cookieName);
   }
 
@@ -1777,7 +1885,8 @@ async function handleGoogleCallback(
       clearCookie(cookieName),
       await sessionCookie(config, token, sessionHash, createdAtMs),
     ]);
-  } catch {
+  } catch (error) {
+    logAccountFailure('sign-in save', error);
     return callbackOutcomeRedirect(config, flow, 'error', cookieName);
   }
 }
@@ -1810,7 +1919,8 @@ async function handleSession(
         : authJson(body);
     await settleBestEffortSessionTouch(config, session.sessionTouch, integrations);
     return response;
-  } catch {
+  } catch (error) {
+    logAccountFailure('session read', error);
     return authJson({ error: 'AUTH_TEMPORARILY_UNAVAILABLE' }, 503);
   }
 }
@@ -1865,7 +1975,8 @@ async function handleProfile(request: Request, config: ConfiguredAuthConfig): Pr
       },
       statsScope: await accountStatsScope(config, resolved.session.sessionHash),
     });
-  } catch {
+  } catch (error) {
+    logAccountFailure('profile save', error);
     return authJson({ error: 'AUTH_TEMPORARILY_UNAVAILABLE' }, 503);
   }
 }
@@ -2410,6 +2521,7 @@ export async function handleAccountAuthRequest(
         statsScope: null,
       });
     }
+    if (isAccountSignInPagePath(url.pathname)) return accountSignInProblemPage('error', 503);
     return authJson({ error: 'AUTH_NOT_CONFIGURED' }, 503);
   }
 

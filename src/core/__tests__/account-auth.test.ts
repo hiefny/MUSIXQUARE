@@ -101,6 +101,19 @@ class FakeStatement {
   }
 }
 
+/** A sign-in step a browser opened as a page answers with one: fixed text, a way back, no code. */
+async function expectSignInProblemPage(
+  response: Response | null | undefined,
+  problem: 'expired' | 'error',
+): Promise<void> {
+  expect(response?.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
+  expect(response?.headers.get('Cache-Control')).toContain('no-store');
+  const html = await response!.text();
+  expect(html).toContain(`data-account-problem="${problem}"`);
+  expect(html).toContain('id="account-complete-close"');
+  expect(html).not.toMatch(/AUTH_|authorization-code|state=/u);
+}
+
 class FakeAuthDb {
   readonly accounts = new Map<string, AccountRow>();
   readonly accountBySubject = new Map<string, string>();
@@ -969,7 +982,7 @@ describe('optional account authentication configuration', () => {
       {},
     );
     expect(start?.status).toBe(503);
-    await expect(start?.json()).resolves.toEqual({ error: 'AUTH_NOT_CONFIGURED' });
+    await expectSignInProblemPage(start, 'error');
   });
 
   it('never forwards the account cookie through the PRO room cookie facade', async () => {
@@ -1482,7 +1495,7 @@ describe('Google Authorization Code + PKCE account flow', () => {
       env,
     );
     expect(replay?.status).toBe(400);
-    await expect(replay?.json()).resolves.toEqual({ error: 'AUTH_FLOW_INVALID' });
+    await expectSignInProblemPage(replay, 'expired');
     expect(google.mock).toHaveBeenCalledTimes(callsAfterFirst);
   });
 
@@ -1510,7 +1523,7 @@ describe('Google Authorization Code + PKCE account flow', () => {
     for (const request of attempts) {
       const rejected = await handleAccountAuthRequest(request, env);
       expect(rejected?.status).toBe(400);
-      await expect(rejected?.json()).resolves.toEqual({ error: 'AUTH_FLOW_INVALID' });
+      await expectSignInProblemPage(rejected, 'expired');
       expect(rejected && setCookieValues(rejected)).toEqual([]);
     }
     expect(google.mock).not.toHaveBeenCalled();
@@ -1539,7 +1552,7 @@ describe('Google Authorization Code + PKCE account flow', () => {
         env,
       );
       expect(forged?.status).toBe(400);
-      await expect(forged?.json()).resolves.toEqual({ error: 'AUTH_FLOW_INVALID' });
+      await expectSignInProblemPage(forged, 'expired');
       expect(forged && setCookieValues(forged)).toEqual([]);
       expect(db.flows.size).toBe(0);
     }
@@ -1584,7 +1597,7 @@ describe('Google Authorization Code + PKCE account flow', () => {
       env,
     );
     expect(replay?.status).toBe(400);
-    await expect(replay?.json()).resolves.toEqual({ error: 'AUTH_FLOW_INVALID' });
+    await expectSignInProblemPage(replay, 'expired');
   });
 
   it('requires exactly the Google authorization issuer on successful callbacks', async () => {
@@ -1656,20 +1669,28 @@ describe('Google Authorization Code + PKCE account flow', () => {
   });
 
   it.each([
-    ['nonce', { nonceOverride: 'wrong-nonce' }],
-    ['issuer', { claimOverrides: { iss: 'https://evil.example' } }],
-    ['audience', { claimOverrides: { aud: 'another-client' } }],
-    ['authorized party', { claimOverrides: { azp: 'another-client' } }],
-    ['expiry', { claimOverrides: { exp: 1 } }],
-    ['verified email', { claimOverrides: { email_verified: false } }],
-    ['signature', { tamperSignature: true }],
-  ])('rejects an invalid Google %s assertion', async (_label, options) => {
+    ['nonce', { nonceOverride: 'wrong-nonce' }, 'ID_TOKEN_NONCE_INVALID'],
+    ['issuer', { claimOverrides: { iss: 'https://evil.example' } }, 'ID_TOKEN_ISSUER_INVALID'],
+    ['audience', { claimOverrides: { aud: 'another-client' } }, 'ID_TOKEN_AUDIENCE_INVALID'],
+    [
+      'authorized party',
+      { claimOverrides: { azp: 'another-client' } },
+      'ID_TOKEN_AUDIENCE_INVALID',
+    ],
+    ['expiry', { claimOverrides: { exp: 1 } }, 'ID_TOKEN_TIME_INVALID'],
+    ['verified email', { claimOverrides: { email_verified: false } }, 'ID_TOKEN_EMAIL_INVALID'],
+    ['signature', { tamperSignature: true }, 'ID_TOKEN_SIGNATURE_INVALID'],
+  ])('rejects and names an invalid Google %s assertion', async (_label, options, reason) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warn.mockClear();
     const result = await completeLogin(authEnv(), '/', options as GoogleFetchOptions);
     expect(result.callback.status).toBe(303);
     expect(result.callback.headers.get('Location')).toBe(
       'https://musixquare.com/?accountAuth=error',
     );
     expect(result.sessionCookie).toBeNull();
+    // The fixed name alone: no code, token, nonce or account.
+    expect(warn.mock.calls).toEqual([['[AccountAuth] sign-in token check failed', reason]]);
   });
 
   it('returns safely to the app when the provider or D1 is unavailable', async () => {
@@ -1803,6 +1824,7 @@ describe('account session read reliability', () => {
   it('keeps the authoritative session lookup fail-closed', async () => {
     const db = new FakeAuthDb();
     db.fail = true;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     const response = await handleAccountAuthRequest(
       new Request('https://musixquare.com/api/auth/session', {
@@ -1815,6 +1837,7 @@ describe('account session read reliability', () => {
     await expect(response?.json()).resolves.toEqual({
       error: 'AUTH_TEMPORARILY_UNAVAILABLE',
     });
+    expect(warn).toHaveBeenCalledWith('[AccountAuth] session read failed', 'STORAGE_UNAVAILABLE');
   });
 
   it('returns the App Worker response before its conditional last-seen touch settles', async () => {
@@ -2400,6 +2423,49 @@ describe('account session mutations', () => {
         roomCode: '000001',
       }),
     ).resolves.toMatchObject({ nickname: 'Minsu', roomCode: '000001' });
+  });
+
+  it('answers a lease renewal whose account read failed as temporary, not as a sign-out', async () => {
+    const db = new FakeAuthDb();
+    const env = authEnv(db);
+    const login = await completeLogin(env);
+    db.fail = true;
+    const upstream = vi.fn(async () =>
+      Response.json({ error: 'ACCOUNT_REQUIRED' }, { status: 401 }),
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const renew = (cookie: string) =>
+      appWorker.fetch(
+        new Request(
+          'https://musixquare.com/api/pro-room/v1/rooms/000001/sessions/current/account/lease',
+          {
+            method: 'POST',
+            headers: {
+              Origin: 'https://musixquare.com',
+              Cookie: `${cookie}__Secure-mxqr_pro_session_000001=room-session`,
+            },
+          },
+        ),
+        {
+          ...env,
+          MUSIXQUARE_ADMIN_DB: createProRoomRegistryDb(),
+          MXQR_PRO_ROOM_ACCOUNT_ASSERTION_SECRET: 'facade-assertion-secret-'.padEnd(48, 'a'),
+          PRO_ROOM_PUBLIC_API: { fetch: upstream },
+        },
+        createAppExecutionContextFixture(),
+      );
+
+    const failed = await renew(`${login.sessionCookie}; `);
+    expect(failed.status).toBe(503);
+    await expect(failed.json()).resolves.toEqual({
+      error: 'PRO_ROOM_ACCOUNT_ASSERTION_UNAVAILABLE',
+    });
+    expect(upstream).not.toHaveBeenCalled();
+
+    // Without an account cookie it is a sign-out, which the room answers.
+    expect((await renew('')).status).toBe(401);
+    expect(upstream).toHaveBeenCalledOnce();
   });
 
   it('does not grow account cleanup edges for unregistered rooms with invalid PINs', async () => {
@@ -3394,7 +3460,8 @@ describe('account endpoint abuse bounds', () => {
     );
     expect(limited.status).toBe(429);
     expect(limited.headers.get('Retry-After')).toBe('600');
-    await expect(limited.json()).resolves.toEqual({ error: 'AUTH_RATE_LIMITED' });
+    expect(limited.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    await expectSignInProblemPage(limited, 'error');
   });
 
   it('gives the OAuth callback the same 100-device venue burst budget', async () => {

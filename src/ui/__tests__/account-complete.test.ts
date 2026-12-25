@@ -10,6 +10,7 @@ import {
   PUBLIC_TEXT_FONT_FAMILY,
   publicFontCssProblems,
 } from '../../../scripts/lib/public-font-pages.mts';
+import { accountSignInProblemPage } from '../../../cloudflare/account-auth.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 import { restFontSheetInHead } from '../../i18n/public-font-contract.ts';
 import { PUBLIC_FONT_SHEET_URLS } from '../../i18n/public-font-urls.ts';
@@ -173,8 +174,9 @@ async function renderCompletion(
   language: string,
   marker = '',
   prepare: (dom: JSDOM) => void = () => undefined,
+  page: Promise<string> = readFile(COMPLETION_HTML, 'utf8'),
 ): Promise<CompletionDom> {
-  const [html, script] = await Promise.all([readFile(COMPLETION_HTML, 'utf8'), completionScript()]);
+  const [html, script] = await Promise.all([page, completionScript()]);
   const dom = new JSDOM(html, {
     runScripts: 'outside-only',
     url: `https://musixquare.com/account-complete.html${marker}`,
@@ -239,11 +241,29 @@ async function renderCompletion(
   });
 }
 
-/** Every copy the window can show in one language: the three outcomes and the button. */
+/** The same window as the App Worker draws it for a sign-in step that cannot return to the app. */
+function renderProblem(
+  language: string,
+  problem: 'expired' | 'error',
+  prepare?: (dom: JSDOM) => void,
+): Promise<CompletionDom> {
+  return renderCompletion(language, '', prepare, accountSignInProblemPage(problem, 400).text());
+}
+
+/** Every copy the window can show in one language: the outcomes, the problems and the buttons. */
 async function completionCopies(code: string): Promise<string[]> {
   const copies: string[] = [];
   for (const marker of ['', '?accountAuth=cancelled', '?accountAuth=error']) {
     const dom = await renderCompletion(code, marker);
+    const { document } = dom.window;
+    copies.push(
+      document.getElementById('account-complete-message')?.textContent ?? '',
+      document.getElementById('account-complete-close')?.textContent ?? '',
+    );
+    dom.window.close();
+  }
+  for (const problem of ['expired', 'error'] as const) {
+    const dom = await renderProblem(code, problem);
     const { document } = dom.window;
     copies.push(
       document.getElementById('account-complete-message')?.textContent ?? '',
@@ -398,12 +418,75 @@ describe('account completion localization', () => {
   });
 });
 
+describe('account sign-in problem page', () => {
+  it('shares the head and markup of the completion window', async () => {
+    const problem = new JSDOM(await accountSignInProblemPage('expired', 400).text()).window;
+    const completion = new JSDOM(await readFile(COMPLETION_HTML, 'utf8')).window;
+    const resources = (window: JSDOM['window']) =>
+      [...window.document.querySelectorAll('script, link')].map((element) => element.outerHTML);
+    expect(resources(problem)).toEqual(resources(completion));
+    expect(
+      problem.document.querySelectorAll('main > .brand, #account-complete-message'),
+    ).toHaveLength(2);
+  });
+
+  it.each([
+    ['expired', '로그인 시간이 지났어요. 다시 시도해 주세요.'],
+    ['error', '로그인하지 못했어요. 다시 시도해 주세요.'],
+  ] as const)('says what happened in the app language: %s', async (problem, message) => {
+    const dom = await renderProblem('ko', problem);
+    const { document } = dom.window;
+    expect(document.documentElement.lang).toBe('ko');
+    expect(document.getElementById('account-complete-message')?.textContent).toBe(message);
+    expect(document.getElementById('account-complete-close')?.textContent).toBe(
+      'MUSIXQUARE로 돌아가기',
+    );
+    // It finishes no login: no tab is told, and the page waits for its button.
+    expect(dom.openerMessages).toEqual([]);
+    expect(dom.broadcastMessages).toEqual([]);
+    expect(dom.window.localStorage.getItem('mxqr-account-refresh')).toBeNull();
+    expect(dom.scheduledTimeouts).toHaveLength(0);
+    dom.window.close();
+  });
+
+  it('closes its popup from the button', async () => {
+    let closes = 0;
+    const dom = await renderProblem('en', 'expired', (page) => {
+      Object.defineProperty(page.window, 'close', { configurable: true, value: () => closes++ });
+      Object.defineProperty(page.window, 'closed', { configurable: true, get: () => closes > 0 });
+    });
+    const click = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    dom.window.document.getElementById('account-complete-close')?.dispatchEvent(click);
+    expect(closes).toBe(1);
+    expect(click.defaultPrevented).toBe(true);
+  });
+});
+
+describe('account completion theme', () => {
+  it('follows the app theme before the first paint', async () => {
+    const stylesheet = await readFile(COMPLETION_CSS, 'utf8');
+    const dark = declarations(ruleWithSelectors(stylesheet, [':root']));
+    const light = declarations(ruleWithSelectors(stylesheet, [":root[data-theme='light']"]));
+    expect(dark['color-scheme']).toBe('dark');
+    expect(light).toMatchObject({
+      '--bg': '#fafafb',
+      '--surface-1': '#ffffff',
+      '--text-main': '#303540',
+      'color-scheme': 'light',
+    });
+    expect(declarations(ruleWithSelectors(stylesheet, ['main'])).filter).toBe(
+      'var(--shadow-dialog)',
+    );
+  });
+});
+
 describe('account completion fonts', () => {
   it('links nothing the parser would make its completion script wait for', async () => {
     // The deferred script tells the app the sign-in finished. A stylesheet
     // the parser meets anywhere in the page holds a deferred script back
     // until it loads, so the page links only its own small sheet, preloads
-    // nothing, and leaves the shared font sheets to the script.
+    // nothing, and leaves the shared font sheets to the script. The theme
+    // script is the one other file: it must run before the first paint.
     const html = await readFile(COMPLETION_HTML, 'utf8');
     const { document } = new JSDOM(html).window;
     expect(
@@ -416,7 +499,10 @@ describe('account completion fonts', () => {
         src: script.getAttribute('src'),
         defer: script.hasAttribute('defer'),
       })),
-    ).toEqual([{ src: '/account-complete.js', defer: true }]);
+    ).toEqual([
+      { src: '/events/theme.js', defer: false },
+      { src: '/account-complete.js', defer: true },
+    ]);
     expect(document.querySelector('link[rel~="preload"], link[rel~="modulepreload"]')).toBeNull();
     expect(html).not.toMatch(/\/web-fonts\/|\/han-order\.js|<style\b|\son[a-z]+=/iu);
   });
@@ -503,7 +589,7 @@ describe('account completion fonts', () => {
       [...dom.window.document.querySelectorAll('script')].map((script) =>
         script.getAttribute('src'),
       ),
-    ).toEqual(['/account-complete.js']);
+    ).toEqual(['/events/theme.js', '/account-complete.js']);
     expect(dom.window.document.documentElement.hasAttribute(FONTS_MARK)).toBe(false);
     expect(timeoutDelays(dom)).toEqual([SUCCESS_TEXT_BY_MS, SUCCESS_CLOSE_MS]);
     dom.window.close();

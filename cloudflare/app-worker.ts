@@ -33,10 +33,12 @@ import {
   handleAdminTranslationCommunityRequest,
 } from './translation-community.ts';
 import {
+  accountSignInProblemPage,
   cleanupPendingAccountDeletions,
   cleanupExpiredAccountSessions,
   handleAccountAuthRequest,
   isAccountAuthConfigured,
+  isAccountSignInPagePath,
   recordAccountProRoomLink,
   retireAccountProRoomLinkForAccount,
   retireAccountProRoomLinkBatch,
@@ -1212,7 +1214,10 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
       if (isProRoomGeneration(recordedRoomGeneration)) {
         await repairUnforwardedAccountProRoomLink(env, roomCode, recordedRoomGeneration);
       }
-      if (accountRequired) {
+      // A lease renewal forwarded without its assertion reads as a sign-out in
+      // the room. A failed read is not one: say so, and the App keeps the rest
+      // of its lease and asks again.
+      if (accountRequired || upstreamPath === accountLeaseAssertionPath) {
         return json({ error: 'PRO_ROOM_ACCOUNT_ASSERTION_UNAVAILABLE' }, 503);
       }
       // PIN sessions keep optional account linking. An identity-store outage
@@ -17156,7 +17161,10 @@ export default {
       if (maintenance.state?.enabled) {
         return withSecurityHeaders(
           serviceMaintenanceResponse(request, maintenance.state, {
-            format: url.pathname.startsWith('/api/') ? 'json' : 'html',
+            format:
+              url.pathname.startsWith('/api/') && !isAccountSignInPagePath(url.pathname)
+                ? 'json'
+                : 'html',
           }),
         );
       }
@@ -17200,6 +17208,11 @@ export default {
         rateLimit = 600;
       }
       if (!(await checkRateLimit(request, rateKey, rateLimit, rateWindowSeconds))) {
+        if (isAccountSignInPagePath(url.pathname)) {
+          return withSecurityHeaders(
+            accountSignInProblemPage('error', 429, { 'Retry-After': String(rateWindowSeconds) }),
+          );
+        }
         return json({ error: 'AUTH_RATE_LIMITED' }, 429, {
           'Retry-After': String(rateWindowSeconds),
         });

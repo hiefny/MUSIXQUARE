@@ -358,6 +358,14 @@ function open(fromDemo = false): boolean {
   return true;
 }
 
+/** Opens the panel after an automatic sync and says that one was just tried. */
+function openAfterAutomaticSync(): void {
+  if (!open()) return;
+  showToast(t('toast.yt_manual_sync_prompt'), {
+    clearOf: document.querySelector<HTMLElement>('#manual-sync-overlay [role="dialog"]'),
+  });
+}
+
 export function openDemoSyncRuntime(): void {
   manualSyncRequest += 1;
   open(true);
@@ -427,7 +435,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
           showToast(t('toast.sync_not_ready'));
           return;
         }
-        if (open()) showToast(t('toast.yt_manual_sync_prompt'));
+        openAfterAutomaticSync();
       })
       .catch((error) => {
         if (!isCurrentRequest()) return;
@@ -450,7 +458,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
     }
     const openAfterSync = (): void => {
       if (!isCurrentRequest()) return;
-      if (open()) showToast(t('toast.yt_manual_sync_prompt'));
+      openAfterAutomaticSync();
     };
     const result = guestRendezvousSync({
       suppressProgressToast: true,
@@ -485,7 +493,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
     return;
   }
   bus.emit('sync:force-resync');
-  if (open()) showToast(t('toast.yt_manual_sync_prompt'));
+  openAfterAutomaticSync();
 }
 
 export function closeManualSyncOverlayRuntime(cancelPending = true): void {

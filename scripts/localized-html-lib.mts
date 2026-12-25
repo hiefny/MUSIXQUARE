@@ -168,8 +168,9 @@ export function landingDictionaryPath(code: LanguageCode): string {
 /**
  * A localized copy already shows its own language, so its first section needs
  * no wait and only its own dictionary. The English copy also serves /about,
- * which follows the visitor: it stays hidden until its script knows the
- * language (browser/classic-runtime/landing-i18n.ts).
+ * which follows the visitor: it stays hidden until the page is in the
+ * visitor's language, which landing-bootstrap.ts knows before the first paint
+ * for English and landing-i18n.ts shows for the others.
  */
 function placeAboutDictionary(document: Document, code: LanguageCode): void {
   const firstSection = document.querySelector('[data-animate]');

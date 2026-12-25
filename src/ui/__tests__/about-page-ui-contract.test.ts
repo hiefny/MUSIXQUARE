@@ -100,6 +100,11 @@ describe('About page current UI contract', () => {
     const ctaDivider = cta?.previousElementSibling;
 
     expect(aboutStyles).toMatch(/\.lp-copy-link\s*\{[^}]*border-radius:\s*999px;/su);
+    // Long languages widen the button up to the column and keep off its round ends.
+    expect(aboutStyles).toMatch(
+      /\.lp-copy-link\s*\{[^}]*min-width:\s*100%;[^}]*max-width:\s*calc\(100vw - 2 \* var\(--pad-x\)\);[^}]*padding:\s*8px 20px;/su,
+    );
+    expect(aboutStyles).toMatch(/\.lp-copy-link svg\s*\{\s*flex:\s*0 0 auto;/su);
     expect(ctaDivider?.matches('hr.lp-divider.lp-divider--full')).toBe(true);
     expect(aboutDocument.querySelectorAll('.lp-divider--full')).toHaveLength(1);
     expect(aboutStyles).toMatch(

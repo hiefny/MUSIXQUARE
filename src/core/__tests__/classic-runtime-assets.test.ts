@@ -1573,6 +1573,38 @@ describe('strict TypeScript classic browser runtimes', () => {
     },
   );
 
+  it('shows the first section of the shared About page at once only in English', async () => {
+    const { code } = await compiledAsset('landing-bootstrap.js');
+    for (const [language, visible] of [
+      ['en', true],
+      ['ja', false],
+    ] as const) {
+      const dom = new JSDOM(
+        '<!doctype html><html data-landing-split><head></head><body></body></html>',
+        { runScripts: 'outside-only', url: `https://musixquare.com/about?lang=${language}` },
+      );
+      try {
+        dom.window.eval(code);
+        const doc = dom.window.document;
+        doc.body.innerHTML = '<header></header>';
+        await Promise.resolve();
+        doc.body.insertAdjacentHTML(
+          'beforeend',
+          '<section data-animate></section><section data-animate></section>',
+        );
+        await Promise.resolve();
+        const sections = [...doc.querySelectorAll('[data-animate]')];
+        expect(sections.map((section) => section.classList.contains('is-visible'))).toEqual([
+          visible,
+          false,
+        ]);
+        expect(doc.querySelectorAll('link[rel="preload"]')).toHaveLength(visible ? 0 : 1);
+      } finally {
+        dom.window.close();
+      }
+    }
+  });
+
   it('applies compiled landing locale payloads and preserves the global change-listener contract', async () => {
     const [{ code }, landingHtml] = await Promise.all([
       compiledAsset('landing-i18n.js'),

@@ -68,10 +68,17 @@ function formatPlaylistBytes(bytes: number): string {
   return `${number} ${units[unit]}`;
 }
 
+/** Figures with units read left to right in a right-to-left line too. */
+function leftToRight(figures: string): string {
+  return `\u2066${figures}\u2069`;
+}
+
 function slotDetail(summary: PlaylistSlotSummary | undefined): string {
   const count = summary?.count ?? 0;
   const tracks = t('playlist.slot_tracks', { count });
-  return summary?.bytes != null ? `${tracks} · ${formatPlaylistBytes(summary.bytes)}` : tracks;
+  return summary?.bytes != null
+    ? `${tracks} · ${leftToRight(formatPlaylistBytes(summary.bytes))}`
+    : tracks;
 }
 
 function createSlotRow(slot: number, trailing: 'check' | 'select'): HTMLButtonElement {
@@ -204,7 +211,9 @@ function renderSlots(): void {
   if (usage) {
     usage.hidden = !storage;
     usage.textContent = storage
-      ? `${formatPlaylistBytes(storage.usedBytes)} / ${formatPlaylistBytes(storage.limitBytes)}`
+      ? leftToRight(
+          `${formatPlaylistBytes(storage.usedBytes)} / ${formatPlaylistBytes(storage.limitBytes)}`,
+        )
       : '';
   }
 }

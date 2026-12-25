@@ -804,6 +804,32 @@ describe('toast under a window that holds the page inert', () => {
     __resetModalStackForTests();
   });
 
+  it('leaves a toast that would lie over its panel to the screen reader', () => {
+    const { picker, status } = mountPicker();
+    openPicker(picker);
+    const toast = document.getElementById('toast')!;
+    const panel = picker.querySelector('button')!;
+    const place = (element: HTMLElement, top: number, height: number): void => {
+      Object.defineProperty(element, 'offsetTop', { value: top, configurable: true });
+      Object.defineProperty(element, 'offsetHeight', { value: height, configurable: true });
+    };
+    place(panel, 100, 200);
+
+    place(toast, 304, 69);
+    showToast('Automatic sync was just attempted', { clearOf: panel });
+    expect(toast.classList.contains('show')).toBe(false);
+    vi.advanceTimersByTime(100);
+    expect(status.textContent).toBe('Automatic sync was just attempted');
+    vi.advanceTimersByTime(3000);
+    expect(status.textContent).toBe('');
+
+    place(toast, 312, 69);
+    showToast('Automatic sync was just attempted', { clearOf: panel });
+    expect(toast.classList.contains('show')).toBe(true);
+    vi.advanceTimersByTime(100);
+    expect(status.textContent).toBe('Automatic sync was just attempted');
+  });
+
   it('repeats the toast in the top window until the toast hides', () => {
     const { picker, status } = mountPicker();
     openPicker(picker);

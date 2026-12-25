@@ -5526,6 +5526,7 @@ describe('initPlayerControls sync button', () => {
     );
     expect(showToast).toHaveBeenCalledWith(
       'Automatic sync was just attempted\nIf it still feels delayed, adjust the value now',
+      { clearOf: document.querySelector('#manual-sync-overlay [role="dialog"]') },
     );
   });
 
@@ -5602,7 +5603,9 @@ describe('initPlayerControls sync button', () => {
 
     expect(resync).toHaveBeenCalledOnce();
     expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'));
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'), {
+      clearOf: document.querySelector('#manual-sync-overlay [role="dialog"]'),
+    });
   });
 
   it('discards an unfinished manual offset when its guest connection is retired', async () => {
@@ -6342,7 +6345,9 @@ describe('initPlayerControls sync button', () => {
       expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
     });
     expect(broadcastSpy).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'));
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'), {
+      clearOf: document.querySelector('#manual-sync-overlay [role="dialog"]'),
+    });
   });
 
   it('opens PRO file sync after reconciliation temporarily replaces the decoded resource', async () => {

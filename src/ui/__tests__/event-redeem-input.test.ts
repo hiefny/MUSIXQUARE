@@ -50,6 +50,19 @@ describe('event redeem code field', () => {
     }
   });
 
+  it('keeps the whole example code in view on a narrow phone', () => {
+    const size = ruleDeclarations('.redeem-input::placeholder')['font-size']!.replace(/\s+/gu, ' ');
+    const [, reserved, hintWidth] = size.match(
+      /^min\( 15px, calc\(\(min\(100vw, 520px\) - var\(--safe-left\) - var\(--safe-right\) - (\d+)px\) \/ ([\d.]+)\) \)$/u,
+    )!;
+    // The example is 19.26em of Inter Semibold wide at these sizes, spacing included.
+    expect(Number(hintWidth)).toBeGreaterThan(19.26);
+    const [, side] = ruleDeclarations('.text-input')['padding']!.split(' ').map(Number.parseFloat);
+    const stepPadding = 2 * 28;
+    const border = 2 * 2;
+    expect(Number(reserved)).toBe(stepPadding + border + 2 * side!);
+  });
+
   it('keeps a whole typed code in view beside the clear button', () => {
     const typed = ruleDeclarations('.redeem-input');
     const size = typed['font-size']!.replace(/\s+/gu, ' ');

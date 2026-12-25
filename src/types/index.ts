@@ -1484,7 +1484,7 @@ interface BaseEventMap {
   'youtube:player-ready': [];
   'youtube:zero-start-readiness-changed': [];
   'youtube:broadcast-sync': [];
-  'youtube:apply-manual-sync': [];
+  'youtube:apply-manual-sync': [options?: { suppressProgressToast?: boolean }];
   'youtube:set-coordinator-manual-offset': [
     requestedOffsetSeconds: number,
     inputMode?: 'debounced' | 'committed',

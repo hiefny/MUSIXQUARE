@@ -15,6 +15,8 @@ import {
   type ProRoomLocalPlaybackTimeline,
 } from '../pro-room/local-playback-timeline.ts';
 import { fmtTime } from '../player/transport.ts';
+import { t } from '../i18n/index.ts';
+import { showToast } from '../ui/toast.ts';
 import { isPlaybackModeYouTube } from '../player/ownership.ts';
 import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
 import { getYouTubePlayer, isLocalYouTubePaused, setYtAutoplayIntent } from './_state.ts';
@@ -62,7 +64,13 @@ interface StandardHostManualOffsetTransaction extends StandardHostManualOffsetId
   lease: StandardHostManualOffsetLease;
   phase: 'apply' | 'rollback';
   phaseStartedAt: number;
+  /** What the iframe is moved to: 0 near the end, whatever the setting. */
   requestedOffset: number;
+  /** What the setting shows and keeps once this transaction settles. */
+  settingOffset: number;
+  /** A failed edit is putting the earlier setting back, once. */
+  restoring: boolean;
+  failed: boolean;
   duration: number;
   playing: boolean;
   ownsPlayingPreparation: boolean;
@@ -194,7 +202,6 @@ function emitDisplay(canonicalTime: number, duration: number): void {
 
 function finish(
   active: StandardHostManualOffsetTransaction,
-  requestedOffset: number,
   appliedOffset: number,
   canonicalTime: number,
   duration: number,
@@ -202,14 +209,16 @@ function finish(
   if (transaction !== active || !active.lease.isCurrent()) return;
   clearTransactionRuntime();
   active.lease.commit(() => {
-    setState('sync.youtubeLocalOffset', requestedOffset);
+    setState('sync.youtubeLocalOffset', active.settingOffset);
     // Input limits constrain the requested nudge, not the measured seek
     // latency. Clamping this residual would move the room's canonical clock.
     setState('sync.youtubeCoordinatorAppliedOffset', appliedOffset);
     if (!active.proTimeline)
-      recordStandardHostYouTubeAutomaticOffset(appliedOffset - requestedOffset);
+      recordStandardHostYouTubeAutomaticOffset(appliedOffset - active.requestedOffset);
     emitDisplay(canonicalTime, duration);
   });
+  // The number the participant just chose went back; say why.
+  if (active.failed && active.lease.scheduled) showToast(t('toast.yt_rendezvous_timeout'));
 }
 
 function abortForIdentityChange(active: StandardHostManualOffsetTransaction): void {
@@ -217,12 +226,13 @@ function abortForIdentityChange(active: StandardHostManualOffsetTransaction): vo
   // A newer server seek/pause can retire this revision before its endpoint
   // runs. It inherits the participant's requested offset on the same media.
   const sameProMedia = active.proTimeline !== null && hasHardIdentityData(active);
+  // Other media of the same endpoint starts from this setting; another room or
+  // authority must not inherit it.
+  const sameEndpoint = getYouTubeManualOffsetEndpointIdentity() === active.endpointIdentity;
   clearTransactionRuntime();
   active.lease.commit(() => {
-    if (!sameProMedia) {
-      setState('sync.youtubeLocalOffset', 0);
-      setState('sync.youtubeCoordinatorAppliedOffset', 0);
-    }
+    if (!sameEndpoint) setState('sync.youtubeLocalOffset', 0);
+    if (!sameProMedia) setState('sync.youtubeCoordinatorAppliedOffset', 0);
     // Replacement media owns its own time UI; avoid a fabricated 0:00 flash.
     bus.emit('sync:display-update');
   });
@@ -282,10 +292,81 @@ function issueCommand(active: StandardHostManualOffsetTransaction, localTarget: 
   }
 }
 
+/** The edit's scheduled resume: pause, seek ahead of the room, play on time. */
+function createRendezvous(
+  active: StandardHostManualOffsetTransaction,
+  detachPlaylist: boolean,
+): HostLocalRendezvous {
+  return createHostLocalRendezvous({
+    player: active.player,
+    videoId: active.videoId,
+    duration: active.duration,
+    requestedOffset: active.requestedOffset,
+    detachPlaylist,
+    isCurrent: () => transaction === active && hasHardIdentity(active),
+    canonicalNow: () => toCanonicalYouTubeTime(0, active.duration),
+    onDetach: () => {
+      active.detachIssued = true;
+    },
+    onWake: () => verify(active),
+  });
+}
+
+/**
+ * Put the setting from before the failed edit back, once, the same way the
+ * edit was applied. Its own preparation and apply limits bound it; a second
+ * failure rolls back to 0.
+ */
+function restoreEarlierOffset(active: StandardHostManualOffsetTransaction, reason: string): void {
+  active.restoring = true;
+  active.phaseStartedAt = Date.now();
+  active.requestedOffset = active.lease.baselineRequestedOffset;
+  active.settingOffset = active.requestedOffset;
+  active.commandIssued = false;
+  active.seekObserved = false;
+  active.targetObservedSince = 0;
+  active.targetObservationCount = 0;
+  active.lastObservedResidual = null;
+  active.lease.publishRequestedOffset(active.settingOffset);
+  bus.emit('sync:display-update');
+  armGate(active);
+  log.debug(`[YouTube Sync] Standard-host manual offset restore (${reason})`);
+  if (active.playing && active.lease.scheduled) {
+    try {
+      active.rendezvous = createRendezvous(
+        active,
+        active.requiresPlaylistDetach && active.player.getPlaylistIndex?.() !== -1,
+      );
+      active.rendezvous.start();
+    } catch (error) {
+      log.debug('[YouTube Sync] Standard-host offset restore failed:', error);
+      beginRollback(active, 'restore-error');
+      return;
+    }
+  }
+  // Without a scheduled resume, verify() issues the plain seek.
+  verify(active);
+}
+
 function beginRollback(active: StandardHostManualOffsetTransaction, reason: string): void {
   if (transaction !== active || !active.lease.isCurrent()) return;
   active.rendezvous?.cancel();
   active.rendezvous = null;
+  // Near the end only the iframe goes to 0; the setting waits for the next track.
+  // An edit to 0 (Reset) is finished by this rollback, not undone by it.
+  const keepsSetting = reason === 'end-boundary' || active.requestedOffset === 0;
+  if (!keepsSetting) {
+    active.failed = true;
+    if (
+      !active.restoring &&
+      active.lease.baselineRequestedOffset !== 0 &&
+      hasHardIdentity(active)
+    ) {
+      restoreEarlierOffset(active, reason);
+      return;
+    }
+    active.settingOffset = 0;
+  }
   const shouldSupersedeDetachWithReload = active.requiresPlaylistDetach && active.detachIssued;
   active.phase = 'rollback';
   active.phaseStartedAt = Date.now();
@@ -297,7 +378,7 @@ function beginRollback(active: StandardHostManualOffsetTransaction, reason: stri
   active.targetObservationCount = 0;
   active.lastObservedResidual = null;
   active.seekObserved = false;
-  active.lease.publishRequestedOffset(0);
+  active.lease.publishRequestedOffset(active.settingOffset);
   bus.emit('sync:display-update');
   armGate(active);
 
@@ -357,8 +438,8 @@ function verify(active: StandardHostManualOffsetTransaction): void {
   try {
     if (active.rendezvous) {
       const result = active.rendezvous.poll();
-      if (result === 'failed') {
-        beginRollback(active, 'rendezvous-unready');
+      if (result === 'failed' || result === 'end-boundary') {
+        beginRollback(active, result === 'failed' ? 'rendezvous-unready' : result);
         return;
       }
       if (result === 'pending') {
@@ -453,13 +534,7 @@ function verify(active: StandardHostManualOffsetTransaction): void {
           active.targetObservationCount >= 2 &&
           Date.now() - active.targetObservedSince >= ROLLBACK_STABLE_MS
         ) {
-          finish(
-            active,
-            active.requestedOffset,
-            localTime - canonicalTime,
-            canonicalTime,
-            duration,
-          );
+          finish(active, localTime - canonicalTime, canonicalTime, duration);
           return;
         }
         if (elapsedMs >= APPLY_TIMEOUT_MS) {
@@ -519,7 +594,6 @@ function verify(active: StandardHostManualOffsetTransaction): void {
         // a post-timeout stable residual preserves the canonical wire.
         finish(
           active,
-          0,
           rollbackResidualIsZero ? rollbackTarget.effectiveOffset : residualOffset,
           canonicalTime,
           duration,
@@ -690,6 +764,9 @@ function begin(lease: StandardHostManualOffsetLease): void {
     phase: 'apply',
     phaseStartedAt: now,
     requestedOffset: target.requestedOffset,
+    settingOffset: lease.settingOffsetSeconds,
+    restoring: false,
+    failed: false,
     duration,
     playing,
     ownsPlayingPreparation:
@@ -722,7 +799,7 @@ function begin(lease: StandardHostManualOffsetLease): void {
     clearTransactionRuntime();
     return;
   }
-  lease.publishRequestedOffset(target.requestedOffset);
+  lease.publishRequestedOffset(next.settingOffset);
   bus.emit('sync:display-update');
   armGate(next);
 
@@ -732,19 +809,7 @@ function begin(lease: StandardHostManualOffsetLease): void {
     // or broadcast after this offset has been applied.
     if (awaitingLocalStart) cancelPendingYouTubeStartFromSync();
     if (lease.scheduled && playing && !inheritedPendingIdentity) {
-      next.rendezvous = createHostLocalRendezvous({
-        player,
-        videoId: next.videoId,
-        duration,
-        requestedOffset: target.requestedOffset,
-        detachPlaylist: next.requiresPlaylistDetach,
-        isCurrent: () => transaction === next && hasHardIdentity(next),
-        canonicalNow: () => toCanonicalYouTubeTime(0, duration),
-        onDetach: () => {
-          next.detachIssued = true;
-        },
-        onWake: () => verify(next),
-      });
+      next.rendezvous = createRendezvous(next, next.requiresPlaylistDetach);
       next.rendezvous.start();
     } else if (!canReusePendingDetach && !inheritedPendingIdentity) {
       issueCommand(next, target.localTime);

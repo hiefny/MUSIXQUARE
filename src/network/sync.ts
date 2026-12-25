@@ -254,7 +254,8 @@ export function handleAutoSync(): void {
 
   if (offsetPath === 'sync.youtubeLocalOffset') {
     if (hasManualSyncEndpoint() && isPlaybackModeYouTube()) {
-      bus.emit('youtube:apply-manual-sync');
+      // The rendezvous's own progress toasts would replace the reset toast.
+      bus.emit('youtube:apply-manual-sync', { suppressProgressToast: true });
     }
     return;
   }

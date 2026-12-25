@@ -4031,7 +4031,7 @@ function showYouTubeSyncOverlay(show: boolean): void {
         const hostConn = getState('network.hostConn');
         if (hostConn) {
           try {
-            guestRendezvousSync();
+            guestRendezvousSync({ playPrompt: true });
           } catch (err) {
             log.warn('[YouTube iOS gate] rendezvous failed, falling back to plain play:', err);
             try {

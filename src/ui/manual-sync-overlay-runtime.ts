@@ -361,6 +361,17 @@ export function openDemoSyncRuntime(): void {
   open(true);
 }
 
+/** The button shows its syncing state until the running guest rendezvous ends. */
+function showGuestRendezvousPending(bridge: ManualSyncControllerBridge): void {
+  const requestToken = bridge.beginRequest();
+  const stop = bus.on('youtube:sync-loading', (loading, owner) => {
+    // An ending without an owner is a teardown of all of them.
+    if (loading || (owner && owner !== 'rendezvous')) return;
+    stop();
+    bridge.finishRequest(requestToken);
+  });
+}
+
 /** Execute the full Sync-button branch only after its interaction chunk loads. */
 export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge): void {
   const unavailableReason = bridge.getUnavailableReason();
@@ -435,13 +446,23 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
       showToast(t('toast.sync_not_ready'));
       return;
     }
-    guestRendezvousSync({
+    const openAfterSync = (): void => {
+      if (!isCurrentRequest()) return;
+      if (open()) showToast(t('toast.yt_manual_sync_prompt'));
+    };
+    const result = guestRendezvousSync({
       suppressProgressToast: true,
-      onComplete: () => {
-        if (!isCurrentRequest()) return;
-        if (open()) showToast(t('toast.yt_manual_sync_prompt'));
-      },
+      releaseLocalPause: true,
+      onComplete: openAfterSync,
     });
+    if (result.status === 'started' || result.alignment === 'running') {
+      showGuestRendezvousPending(bridge);
+    } else if (result.alignment === 'recent') {
+      // Just aligned: the cooldown refuses another attempt, not the panel.
+      openAfterSync();
+    } else if (result.status === 'busy') {
+      showToast(t('toast.sync_not_ready'));
+    }
     return;
   }
 

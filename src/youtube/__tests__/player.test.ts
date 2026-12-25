@@ -133,6 +133,7 @@ vi.mock('../sync.ts', () => ({
 }));
 
 vi.mock('../standard-host-manual-offset-gate.ts', () => ({
+  adoptPendingManualOffsetInput: vi.fn(),
   afterStandardHostManualOffsetTransaction: vi.fn(() => true),
   cancelStandardHostManualOffsetTransaction: vi.fn(() => false),
   isStandardHostManualOffsetTransactionPending: vi.fn(() => false),
@@ -1428,8 +1429,10 @@ describe('YouTube Player', () => {
           generation: 1,
           player: player as unknown as YouTubePlayerInstance,
           requestedOffsetSeconds: 0,
+          settingOffsetSeconds: 0,
           priorRequestedOffset: -9.999,
           priorAppliedOffset: -9.749,
+          baselineRequestedOffset: -9.999,
           scheduled: true,
           isCurrent: () => current,
           publishRequestedOffset: (value) => setState('sync.youtubeLocalOffset', value),
@@ -2163,13 +2166,15 @@ describe('YouTube Player', () => {
   });
 
   describe('external zero-start fallback after a local delay', () => {
-    it.each(
-      ['late-timer', 'late-playing-ack', 'late-media-start'].flatMap((delay) =>
-        [-9.999, -0.4, 0, 0.4, 9.999].map((manual) => ({ delay, manual })),
+    it.each([
+      ...['late-timer', 'late-playing-ack', 'late-media-start'].flatMap((delay) =>
+        [-9.999, -0.4, 0, 0.4, 9.999].map((manual) => ({ delay, manual, duration: 300 })),
       ),
-    )(
-      'publishes the host speaker after a zero-start for $delay / manual $manual',
-      async ({ delay, manual }) => {
+      // Too short for the setting: this start leaves it out and keeps it.
+      { delay: 'late-media-start', manual: 9.999, duration: 11 },
+    ])(
+      'publishes the host speaker after a zero-start for $delay / manual $manual in a $duration s video',
+      async ({ delay, manual, duration }) => {
         playbackPlatform.android = true;
         const stateMod = await import('../_state.ts');
         const playerMod = await import('../player.ts');
@@ -2208,6 +2213,7 @@ describe('YouTube Player', () => {
         const player = makeFakeYtPlayer({
           __videoId: videoId,
           __state: 2,
+          __duration: duration,
           __advanceClock: true,
           __autoPlayOnLoad: true,
         });
@@ -2267,13 +2273,16 @@ describe('YouTube Player', () => {
           if (!commit || commit.type !== MSG.YOUTUBE_ZERO_START_COMMIT)
             throw new Error('Expected host COMMIT');
           if (delay === 'late-timer') vi.setSystemTime(Date.now() + 30);
-          await vi.advanceTimersByTimeAsync(12_000);
+          await vi.advanceTimersByTimeAsync(duration > 12 ? 12_000 : 3_000);
           // Only the deliberate advance is removed. A media start 30ms late
           // stays in the published position: it is where this speaker plays.
           const mediaLateSec = delay === 'late-playing-ack' ? 0 : 0.03;
           expect(player.getPlayerState()).toBe(1);
           expect(getState('sync.youtubeLocalOffset')).toBe(manual);
-          expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(manual + 0.25, 7);
+          expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(
+            (duration > 12 ? manual : 0) + 0.25,
+            7,
+          );
           expect(getStandardHostYouTubeAutomaticOffset()).toBeCloseTo(0.25, 7);
           expect(toCanonicalYouTubeTime(player.getCurrentTime(), player.getDuration())).toBeCloseTo(
             (Date.now() - commit.startAtHost) / 1000 - mediaLateSec,
@@ -2790,7 +2799,7 @@ describe('YouTube Player', () => {
         {
           queueItemId: QUEUE_ITEM_ID,
           type: 'youtube',
-          videoId: 'initialVideo',
+          videoId: 'liveVideo123',
           playlistId: null,
           name: 'Late Join Video',
           title: 'Late Join Video',

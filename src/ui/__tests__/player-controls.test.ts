@@ -114,7 +114,7 @@ const proSystemAudio = vi.hoisted(() => ({
 
 vi.mock('../../youtube/sync.ts', () => ({
   broadcastYouTubeSync: vi.fn(),
-  guestRendezvousSync: vi.fn(),
+  guestRendezvousSync: vi.fn(() => ({ status: 'completed' })),
 }));
 
 vi.mock('../../core/platform.ts', async (importOriginal) => ({
@@ -5140,6 +5140,54 @@ describe('initPlayerControls sync button', () => {
     expect(showToast).toHaveBeenCalledWith(
       'Automatic sync was just attempted\nIf it still feels delayed, adjust the value now',
     );
+  });
+
+  /** A guest in a YouTube room with the Sync button ready to press. */
+  function prepareGuestYouTubeSync(): HTMLElement {
+    renderSyncControls();
+    setState('network.hostConn', makeConnection('host-1'));
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'playing');
+    initPlayerControls();
+    return document.getElementById('btn-sync')!;
+  }
+
+  it('shows a guest YouTube sync in progress and opens its panel after impatient presses', async () => {
+    const button = prepareGuestYouTubeSync();
+    vi.mocked(guestRendezvousSync).mockReturnValueOnce({ status: 'started' });
+    button.click();
+    await settleManualSyncOverlayOpen();
+    expect(button.getAttribute('aria-busy')).toBe('true');
+
+    button.click();
+    await settleManualSyncOverlayOpen();
+    expect(guestRendezvousSync).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalled();
+
+    bus.emit('youtube:sync-loading', false, 'clock-action');
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    bus.emit('youtube:sync-loading', false, 'rendezvous');
+    vi.mocked(guestRendezvousSync).mock.calls[0]?.[0]?.onComplete?.();
+    expect(button.getAttribute('aria-busy')).toBe('false');
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
+  });
+
+  it('opens the guest YouTube panel at once right after an alignment', async () => {
+    const button = prepareGuestYouTubeSync();
+    vi.mocked(guestRendezvousSync).mockReturnValueOnce({ status: 'busy', alignment: 'recent' });
+    button.click();
+    await settleManualSyncOverlayOpen();
+    expect(button.getAttribute('aria-busy')).toBe('false');
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
+  });
+
+  it('answers a guest YouTube press that has to wait for the host', async () => {
+    const button = prepareGuestYouTubeSync();
+    vi.mocked(guestRendezvousSync).mockReturnValueOnce({ status: 'busy' });
+    button.click();
+    await settleManualSyncOverlayOpen();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('Not ready yet\nTry again in a moment');
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(false);
   });
 
   it('does not reopen a cancelled guest YouTube synchronization panel', async () => {

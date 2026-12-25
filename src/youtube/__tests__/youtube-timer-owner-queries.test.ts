@@ -516,6 +516,8 @@ describe("H3 owner queries: what a Standard host's stage-2 'yt-auto-sync' wait s
     await current.advanceTo(100);
     scheduleYtAutoSync(10);
     await current.advanceTo(600);
+    // A room that reads as playing takes this path without the wait.
+    setPlaybackYouTubePaused();
     current.iframe().__setState(3, false);
     const during = current.sent.length;
     bus.emit('youtube:seek-to', 30);
@@ -526,6 +528,7 @@ describe("H3 owner queries: what a Standard host's stage-2 'yt-auto-sync' wait s
       '600 youtube-state state 1',
     ]);
     await current.advanceTo(5_000);
+    setPlaybackYouTubePaused();
     current.iframe().__setState(3, false);
     const after = current.sent.length;
     bus.emit('youtube:seek-to', 40);

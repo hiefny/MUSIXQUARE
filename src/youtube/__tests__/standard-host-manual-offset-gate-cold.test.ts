@@ -51,7 +51,8 @@ describe('Standard-host manual-offset eager gate', () => {
 
     expect(cancelStandardHostManualOffsetTransaction()).toBe(true);
     expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
-    expect(getState('sync.youtubeLocalOffset')).toBe(0);
+    // The next media starts from the setting the participant chose.
+    expect(getState('sync.youtubeLocalOffset')).toBe(0.5);
 
     await prepareStandardHostManualOffsetRuntimeForTests();
     expect(runtime.begin).not.toHaveBeenCalled();

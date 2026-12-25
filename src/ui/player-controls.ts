@@ -1157,6 +1157,8 @@ function finishMainSyncRequest(token: number): void {
 }
 
 function handleMainSyncBtn(): void {
+  // The running press opens the panel itself; another press must not retire it.
+  if (_mainSyncPending) return;
   const unavailableReason = getMainSyncUnavailableReason();
   if (unavailableReason) {
     closeManualSyncOverlay();

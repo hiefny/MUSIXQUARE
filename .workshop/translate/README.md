@@ -61,8 +61,8 @@ language differs from the browser), a sign-in return, and a page opened from
 - All 42 languages, including English and Korean, accept wording suggestions.
   English is shown as the source for every language. Korean references remain in
   stored proposals for maintainer review and baseline validation.
-- Actual App/About strings: currently 803 App and 74 About keys per locale.
-  The generator validates source key sets dynamically.
+- Actual App/About strings, the same keys in every locale. The generator
+  validates source key sets dynamically.
 - Search, page filtering (All by default), reference comparison, optional explanation,
   and character count.
 - Automatic local drafts, restored drafts, My drafts only filtering, and Clear draft
@@ -139,11 +139,10 @@ reused; no separate translation login or database is required.
 - `scripts/apply-translation-suggestions.mts`: reviewed source-file application.
 - `scripts/translation-catalog.ts`: literal source extraction.
 - `scripts/translation-catalog-assets.ts`: build/dev asset generation.
-- `dev/`: isolated preview and legacy read-only preview endpoint.
+- `dev/`: isolated local preview.
 
 Existing workshop/tooling TypeScript and ESLint projects include these files.
 Vitest covers drafts, storage conflicts, catalog packaging, navigation, the
 opening language and phrase, the address and sign-in return, sign-in results,
 Worker routes, account/CSRF checks, recommendation and approval concurrency,
-deletion cascades, literal application, and service-worker behavior. Local
-community verification evidence is under `scratch/translation-community-2026-09-08/`.
+deletion cascades, literal application, and service-worker behavior.

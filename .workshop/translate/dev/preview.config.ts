@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 import { classicRuntimeAssets } from '../../../scripts/classic-runtime-assets.ts';
 import { publicFontSheets } from '../../../scripts/public-font-sheets.mts';
 import { translationCatalogAssets } from '../../../scripts/translation-catalog-assets.ts';
-import { handleCatalogRequest, isLocalPreviewRequest, loadCatalogs, sendJson } from './catalog.ts';
+import { isLocalPreviewRequest, sendJson } from './catalog.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../..', import.meta.url));
 const previewDirectory = path.join(repositoryRoot, 'scratch/translate-preview-2026-09-08');
@@ -36,16 +36,13 @@ export default defineConfig(({ command, isPreview }) => {
         // Before classicRuntimeAssets (also 'pre'), so its local-only check
         // covers every request.
         enforce: 'pre',
-        async configureServer(server) {
-          // Validate the full literal catalog once at startup. Restart after source copy changes.
-          const catalogs = await loadCatalogs(repositoryRoot);
+        configureServer(server) {
           server.middlewares.use((request, response, next) => {
             if (!isLocalPreviewRequest(request)) {
               sendJson(response, 403, { error: 'Local preview requests only.' });
               return;
             }
             response.setHeader('X-Robots-Tag', 'noindex, nofollow');
-            if (handleCatalogRequest(request, response, catalogs)) return;
             const rawUrl = request.url ?? '/';
             if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
               sendJson(response, 400, { error: 'Invalid local path.' });

@@ -295,6 +295,25 @@ describe('guest setup QR scanner', () => {
     expect(document.getElementById('setup-qr-camera')?.hidden).toBe(true);
   });
 
+  it('gives focus back to the scan button when the camera does not open', async () => {
+    getUserMedia.mockRejectedValue(cameraError('NotFoundError'));
+    const button = document.getElementById('btn-setup-qr-scan')!;
+    const input = document.getElementById('setup-join-code')!;
+    initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError: vi.fn() });
+
+    button.focus();
+    button.click();
+    expect(document.activeElement).toBe(document.body);
+    await flushScannerStart();
+    expect(document.activeElement).toBe(button);
+
+    // Someone who went on to the code field stays there.
+    button.click();
+    input.focus();
+    await flushScannerStart();
+    expect(document.activeElement).toBe(input);
+  });
+
   it('classifies a synchronous getUserMedia throw without leaking the camera UI', async () => {
     getUserMedia.mockImplementation(() => {
       throw cameraError('NotAllowedError');

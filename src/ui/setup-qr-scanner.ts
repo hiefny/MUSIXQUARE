@@ -3,6 +3,7 @@
 import { log } from '../core/log.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { setGuestQrScanBusy } from './setup-qr-spinner.ts';
+import { isFocusLost } from './focus-target.ts';
 
 const SCAN_BUTTON_ID = 'btn-setup-qr-scan';
 const CAMERA_ID = 'setup-qr-camera';
@@ -136,7 +137,11 @@ function reportScannerError(
   if (generation !== scannerGeneration) return;
   const shouldReport = document.visibilityState !== 'hidden' && currentCallbacks.isCurrent();
   stopGuestQrScanner();
-  if (shouldReport) currentCallbacks.onError(reason);
+  if (!shouldReport) return;
+  // The start took the focus off the scan button; closing the camera by hand
+  // gives it back too. Someone who moved on to the code field stays there.
+  if (isFocusLost()) scannerElements()?.button.focus({ preventScroll: true });
+  currentCallbacks.onError(reason);
 }
 
 function getDisplayMode(): string {

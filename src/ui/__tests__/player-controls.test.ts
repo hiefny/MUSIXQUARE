@@ -41,6 +41,7 @@ import {
 import { showToast } from '../toast.ts';
 import { __resetAccountStateForTests, applyAccountSession } from '../../account/state.ts';
 import { initSettings } from '../settings.ts';
+import { closeDialog, showDialog } from '../dialog.ts';
 import { __resetModalStackForTests } from '../dom.ts';
 import { destroyCustomScrollbarForTests, initCustomScrollbar } from '../custom-scrollbar.ts';
 import {
@@ -1517,6 +1518,37 @@ describe('YouTube popup initial focus', () => {
 
     pressTab(elements.cancel);
     expect(document.activeElement).toBe(elements.input);
+  });
+
+  it('gives focus back to the opener after a notice that an accepted add brought up', async () => {
+    const elements = setup();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div id="dialog-overlay" aria-hidden="true">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-message"></p>
+        <button id="btn-dialog-secondary"></button>
+        <button id="btn-dialog-ok"></button>
+      </div>`,
+    );
+    openFromKeyboard(elements);
+    const add = document.getElementById('youtube-play-btn') as HTMLButtonElement;
+    add.disabled = false;
+    add.focus();
+
+    // The add and the notice of the first YouTube track share one task.
+    bus.emit('youtube:input-accepted');
+    const notice = showDialog({ title: 'Keep the app open', buttonText: 'Got it' });
+    // The browser refuses focus to a control of the closed sheet.
+    vi.spyOn(add, 'focus').mockImplementation(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    expect(elements.overlay.classList.contains('active')).toBe(false);
+    expect(document.activeElement).toBe(document.getElementById('btn-dialog-ok'));
+
+    closeDialog('ok');
+    await notice;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.activeElement).toBe(elements.opener);
   });
 
   it.each(['body', 'overlay'] as const)(

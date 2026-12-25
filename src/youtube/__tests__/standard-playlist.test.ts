@@ -63,6 +63,8 @@ describe('complete Standard playlist selection', () => {
     const stop = vi.fn();
     bus.on('player:stop-all-media', stop);
     const selection = prepareStandardPlaylistSelection(TARGET);
+    // A function, so the waiting status follows a language change.
+    expect(showLoader).toHaveBeenLastCalledWith(true, expect.any(Function), expect.any(String));
     expect(getState('playlist.currentQueueItemId')).toBe(OLD);
     expect(getState('playback.activity')).toBe('playing');
     expect(stop).not.toHaveBeenCalled();

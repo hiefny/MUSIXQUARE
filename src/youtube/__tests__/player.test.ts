@@ -3522,7 +3522,8 @@ describe('YouTube Player', () => {
       expect(addYouTube).not.toHaveBeenCalled();
       expect(showLoader).toHaveBeenCalledWith(
         true,
-        'youtube.fetching_info',
+        // A function, so the waiting status follows a language change.
+        expect.any(Function),
         expect.stringContaining('youtube-track-details:'),
       );
 
@@ -4534,10 +4535,16 @@ describe('YouTube Player', () => {
           finish = resolve;
         }),
       );
+      const { showLoader } = await import('../../ui/toast.ts');
       const { initYouTube } = await import('../player.ts');
       initYouTube();
       const source = 'https://www.youtube.com/playlist?list=PL_CANCEL_ADD';
       bus.emit('youtube:load-from-chat', source);
+      expect(showLoader).toHaveBeenCalledExactlyOnceWith(
+        true,
+        expect.any(Function),
+        expect.stringContaining('youtube-standard-playlist:'),
+      );
       bus.emit('youtube:load-from-chat', source);
       expect(search.resolveYouTubePlaylistManifest).toHaveBeenCalledOnce();
       const signal = vi.mocked(search.resolveYouTubePlaylistManifest).mock.calls[0][1]!;
@@ -4943,6 +4950,7 @@ describe('YouTube Player', () => {
       expect(requests).toHaveLength(1);
       const loaderA = vi.mocked(showLoader).mock.calls.find(([show]) => show)?.[2];
       expect(loaderA).toMatch(/^youtube-playlist-entry:/);
+      expect(showLoader).toHaveBeenCalledWith(true, expect.any(Function), loaderA);
 
       setState('room.context', {
         kind: 'pro',
@@ -5150,7 +5158,8 @@ describe('YouTube Player', () => {
       bus.emit('youtube:load-from-chat', 'https://www.youtube.com/playlist?list=PL_WAIT');
       expect(showLoader).toHaveBeenCalledExactlyOnceWith(
         true,
-        'youtube.fetching_info',
+        // A function, so the waiting status follows a language change.
+        expect.any(Function),
         expect.any(String),
       );
       const loaderId = vi.mocked(showLoader).mock.calls[0]![2];

@@ -116,7 +116,7 @@ export async function prepareStandardPlaylistSelection(
     }),
   );
   const loaderId = `youtube-playlist-selection:${++selectionSequence}`;
-  showLoader(true, t('youtube.fetching_info'), loaderId);
+  showLoader(true, () => t('youtube.fetching_info'), loaderId);
   scope.own(() => showLoader(false, undefined, loaderId));
   let applyingSelection = false;
   try {

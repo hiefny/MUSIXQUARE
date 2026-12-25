@@ -1250,7 +1250,8 @@ describe('public design-system page contract', () => {
 
     // Fields with buttons: the YouTube sheet in five frames, then the message
     // composer. The big button reads Search while a term is typed, Please
-    // wait... while busy and Add to playlist once a result is ready.
+    // wait... while busy, Add to playlist once a result is ready and Retry
+    // when a link lookup got no answer.
     const strip = frames(buttons, '.input-strip');
     expect(titles(strip)).toEqual([
       'Empty',
@@ -1340,7 +1341,7 @@ describe('public design-system page contract', () => {
     // .dialog-actions on the page.
     expect(buttons?.querySelector('.dialog-actions')).toBeNull();
     expect(text(buttons?.querySelector(':scope > .input-note'))).toBe(
-      'The big button reads Search while a search term is typed and nothing is picked, Please wait... while busy, and Add to playlist once a result or a link preview is ready. The magnifier always searches. Enter searches until a result is picked or a link previews, then adds it.',
+      'The big button reads Search while a search term is typed and nothing is picked, Please wait... while busy, Add to playlist once a result or a link preview is ready, and Retry when a link lookup got no answer, which looks the same link up again. The magnifier always searches. Enter searches until a result is picked or a link previews, then adds it.',
     );
     const composers = frames(buttons).filter((frame) => !strip.includes(frame));
     expect(titles(composers)).toEqual([

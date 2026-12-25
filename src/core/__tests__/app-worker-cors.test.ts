@@ -5488,12 +5488,8 @@ describe('Cloudflare app worker admin dashboard', () => {
     );
 
     expect(hide.status).toBe(200);
-    const hidePayload = (await hide.json()) as {
-      cacheVersion?: string;
-      hidden?: boolean;
-    };
+    const hidePayload = (await hide.json()) as { hidden?: boolean };
     expect(hidePayload.hidden).toBe(true);
-    expect(hidePayload.cacheVersion).toMatch(/^[A-Za-z0-9._:-]+$/);
 
     const blog = await appWorker.fetch(new Request('https://musixquare.com/blog'), env);
     const blogHtml = await blog.text();
@@ -5514,11 +5510,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(blog.headers.get('Cloudflare-CDN-Cache-Control')).toBe('no-store');
     expect(blog.headers.get('Pragma')).toBe('no-cache');
     expect(blog.headers.get('Expires')).toBe('0');
-    expect(blog.headers.get('X-Soro-Blog-Cache-Version')).toBe(hidePayload.cacheVersion);
-    expect(blog.headers.get('ETag')).toBe(`W/"soro-blog-${hidePayload.cacheVersion}"`);
-    expect(blogHtml).toContain(
-      `name="soro-blog-cache-version" content="${hidePayload.cacheVersion}"`,
-    );
+    expect(blog.headers.get('ETag')).toBeNull();
     expect(blogHtml).toContain('Visible Article');
     expect(blogHtml).not.toContain('Hidden Article');
     expect(hiddenArticle.status).toBe(404);
@@ -5684,6 +5676,58 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(html).toMatch(/\/soro-images\/featured\/fast-article\.[A-Za-z0-9_-]{43}\.webp/);
     expect(env.SORO_IMAGE_BUCKET.head).not.toHaveBeenCalled();
     expect(waitUntil).toHaveBeenCalledTimes(1);
+  });
+
+  it('publishes a feed that names a character that does not exist', async () => {
+    const feed = createSoroRssWithImage().replace(
+      '<title>Fast Article</title>',
+      '<title>Fast &#99999999; &#x1F3B5; Article</title>',
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(feed, { headers: { 'Content-Type': 'application/rss+xml' } })),
+    );
+    const env = {
+      MUSIXQUARE_ADMIN_DB: createSoroVisibilityDatabase(),
+      SORO_RSS_BACKUP: createKvStore(),
+      ASSETS: {
+        fetch: async () =>
+          new Response('<html><head></head><body><div id="soro-blog"></div></body></html>', {
+            headers: { 'Content-Type': 'text/html' },
+          }),
+      },
+    };
+
+    const response = await appWorker.fetch(new Request('https://musixquare.com/blog'), env);
+
+    expect(response.headers.get('X-Soro-Index-Source')).toBe('live');
+    expect(await response.text()).toContain('Fast &amp;#99999999; \u{1F3B5} Article');
+  });
+
+  it('never asks the blog feed about the name of a public page', async () => {
+    const feedFetch = vi.fn(async () => new Response(createSoroRss()));
+    vi.stubGlobal('fetch', feedFetch);
+    const env = {
+      MUSIXQUARE_ADMIN_DB: createSoroVisibilityDatabase(),
+      SORO_RSS_BACKUP: createKvStore(),
+      ASSETS: { fetch: async () => new Response('Not found', { status: 404 }) },
+    };
+    const visit = (pathname: string) =>
+      appWorker.fetch(new Request(`https://musixquare.com${pathname}`), env);
+
+    for (const name of [
+      ...['about', 'privacy', 'terms', 'faq', 'translate', 'history', 'designsystem'],
+      ...['landing', 'changelog', 'roadmap', 'index', 'robots', 'sitemap', 'status'],
+    ]) {
+      await visit(`/${name}`);
+      await visit(`/${name}/`);
+      expect(feedFetch, name).not.toHaveBeenCalled();
+    }
+    // An article's old address without /blog does ask.
+    expect((await visit('/visible-article')).headers.get('Location')).toBe(
+      'https://musixquare.com/blog/visible-article',
+    );
+    expect(feedFetch).toHaveBeenCalled();
   });
 
   it.each(['blog shell', 'standalone fallback'])(

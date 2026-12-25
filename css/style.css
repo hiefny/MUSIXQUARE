@@ -1125,8 +1125,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: currentColor;
     -webkit-mask-image: var(--material-elastic-mask);
     mask-image: var(--material-elastic-mask);
-    -webkit-mask-size: var(--material-elastic-ring-size, 100%)
-      var(--material-elastic-ring-size, 100%);
+    -webkit-mask-size: var(--material-elastic-ring-size, 100%) var(--material-elastic-ring-size, 100%);
     mask-size: var(--material-elastic-ring-size, 100%) var(--material-elastic-ring-size, 100%);
     -webkit-mask-position: center;
     mask-position: center;
@@ -2911,9 +2910,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     cursor: pointer;
     padding: 8px;
     opacity: 0.8;
-    transition:
-      opacity 0.2s,
-      transform 0.12s ease;
+    transition: opacity 0.2s, transform 0.12s ease;
     border-radius: var(--radius-pill);
   }
 
@@ -3668,9 +3665,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition:
-      color 0.2s ease,
-      transform 0.12s ease;
+    transition: color 0.2s ease, transform 0.12s ease;
     color: var(--text-muted);
     background: transparent;
     border: none;
@@ -3748,17 +3743,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-entry.is-reorder-source.is-reorder-settling-source > .track-item,
-  .playlist-entry.is-reorder-source.is-reorder-settling-source
-    > .sub-playlist-reveal
-    > .sub-playlist {
+  .playlist-entry.is-reorder-source.is-reorder-settling-source > .sub-playlist-reveal > .sub-playlist {
     opacity: 0;
     transition: none;
   }
 
   .playlist-entry.is-reorder-source.is-reorder-settling-source.is-reorder-handoff > .track-item,
-  .playlist-entry.is-reorder-source.is-reorder-settling-source.is-reorder-handoff
-    > .sub-playlist-reveal
-    > .sub-playlist {
+  .playlist-entry.is-reorder-source.is-reorder-settling-source.is-reorder-handoff > .sub-playlist-reveal > .sub-playlist {
     opacity: 1;
     transition: opacity 0.09s ease-out 0.18s;
   }
@@ -3892,8 +3883,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--danger-foreground);
   }
 
-  :where(html:not([data-keyboard-navigation='off']))
-    .pro-upload-cancel:not(:disabled):focus-visible {
+  :where(html:not([data-keyboard-navigation='off'])) .pro-upload-cancel:not(:disabled):focus-visible {
     color: var(--danger-foreground);
   }
 
@@ -5471,9 +5461,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: none;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition:
-      color 0.15s,
-      transform 0.12s ease;
+    transition: color 0.15s, transform 0.12s ease;
     color: var(--text-muted);
     padding: 0;
   }
@@ -9175,7 +9163,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The field fills its parent. Leave six tabular digits, their tracking and
      room for the caret before sharing the remaining width between both ends. */
   #setup-join-code {
-    --clearable-editor-reserved-space: clamp(0px, calc(50% - 3ch - 3 * 0.12em - 2px), 48px);
+    --clearable-editor-reserved-space: clamp(
+      0px,
+      calc(50% - 3ch - 3 * 0.12em - 2px),
+      48px
+    );
   }
 
   .setup-join-input::placeholder {
@@ -10236,7 +10228,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       -webkit-user-select: none;
     }
 
-    /* Drag handle bar — mobile bottom sheet affordance */
+  /* Drag handle bar — mobile bottom sheet affordance */
     .chat-drawer-header::before {
       content: '';
       width: 36px;
@@ -12906,9 +12898,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition:
-      opacity 0.3s,
-      transform 0.12s ease;
+    transition: opacity 0.3s, transform 0.12s ease;
     opacity: 0;
     /* Hidden by default */
     z-index: 10;
@@ -14402,8 +14392,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       }
     }
 
-    @media (min-width: 720px) and (max-width: 1279.98px),
-      (min-width: 1280px) and (max-height: 719.98px) {
+    @media (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px) {
       /* The header becomes a side rail with transparent navigation. */
       html[data-theme='light']:not([data-contrast='more']) #main-header {
         box-shadow: var(--shadow-panel);
@@ -14457,7 +14446,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     html:not(.standalone) .bottom-nav {
       background: var(--surface-1);
     }
-    /* Phone setup: the step areas (the elements that scroll) and the actions
+  /* Phone setup: the step areas (the elements that scroll) and the actions
      bar span the screen, so a contained area's scrollbar, drawn at the right
      edge of .setup-mobile-view (src/ui/custom-scrollbar.ts), sits at the
      screen edge. The card's and the view's 28px insets move inside them:
@@ -14550,7 +14539,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     /* 56 + 5 + 8% inset - 16 - 17.5, less the 32px spacer */
     #setup-code-area > .setup-code-area-bottom {
-      padding-bottom: calc(0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px))) - 4.5px);
+      padding-bottom: calc(
+        0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px))) - 4.5px
+      );
       padding-bottom: calc(
         0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px))) - 4.5px
       );
@@ -14559,8 +14550,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* 56 + 5 + 8% inset - 16, less the 32px spacer; the code field's
        underline is its visible edge. */
     #setup-join-area > .setup-code-area-bottom {
-      padding-bottom: calc(13px + 0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px))));
-      padding-bottom: calc(13px + 0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px))));
+      padding-bottom: calc(
+        13px + 0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px)))
+      );
+      padding-bottom: calc(
+        13px + 0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px)))
+      );
     }
 
     /* 56 + 5 + 4 - 8 - 16, less the 32px spacer */
@@ -14740,8 +14735,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */
-  @media (min-width: 720px) and (max-width: 1279.98px),
-    (min-width: 1280px) and (max-height: 719.98px) {
+  @media (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px) {
     /* The role row sits as far above the screen's bottom edge as the wordmark
        sits below its top edge: 29px plus the top safe area, but never less
        than 8px above a bottom safe area such as the iPhone's home indicator
@@ -14896,8 +14890,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        where there is none. The icon row under 360px counts its own room. */
     html:not(.keyboard-open) .header-progress-bg::after {
       --nav-room-below-bar: calc(
-        (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) /
-          2 - 110px - (var(--safe-top) + 64px + 4px + 8px)
+        (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2 -
+          110px - (var(--safe-top) + 64px + 4px + 8px)
       );
       top: calc(var(--safe-top) + clamp(0px, var(--nav-room-below-bar) * 100000, 64px));
     }
@@ -15279,10 +15273,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         padding: 0 8px;
         padding-right: calc(8px + var(--safe-physical-right));
         width: calc(200px + var(--safe-physical-right));
-        top: calc(
-          (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) /
-            2
-        );
+        top: calc((var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2);
         gap: 0;
         left: auto;
         right: 0;
@@ -15312,8 +15303,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
          and the bar stays under the status rail down to a shorter window. */
       html:not(.keyboard-open) .header-progress-bg::after {
         --nav-room-below-bar: calc(
-          (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) /
-            2 - 22px - (var(--safe-top) + 64px + 4px + 8px)
+          (var(--safe-top) + 45px + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2 -
+            22px - (var(--safe-top) + 64px + 4px + 8px)
         );
       }
 
@@ -15381,19 +15372,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       }
 
       html:not(.keyboard-open) .bottom-nav {
-        top: calc(
-          (var(--safe-top) + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2
-        );
+        top: calc((var(--safe-top) + var(--app-height, 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2);
         /* JS publishes --app-height on the next animation frame after a
            resize. Modern dynamic viewport units cap that one-frame stale
            value immediately; older engines keep the compatible line above. */
-        top: calc(
-          (
-              var(--safe-top) + min(var(--app-height, 100vh), 100dvh) - var(--sidebar-bottom-gap) -
-                25px
-            ) /
-            2
-        );
+        top: calc((var(--safe-top) + min(var(--app-height, 100vh), 100dvh) - var(--sidebar-bottom-gap) - 25px) / 2);
       }
 
       /* The header status takes the wordmark's place, so where the wordmark
@@ -15636,7 +15619,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       align-self: center;
     }
 
-    /* The /debug text overlays' one COPY (src/chat/debug-console.ts) keeps the
+  /* The /debug text overlays' one COPY (src/chat/debug-console.ts) keeps the
      350px a 390px phone gives it, in the middle, instead of a pill across
      the screen (owner decision 2026-11-04): its row stops at 366px with its
      8px padding, and a tap beside the row lands on the overlay itself.
@@ -15825,9 +15808,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        matched by attribute: the layer lowering pads every selector by the
        most ids one selector names. */
     html[data-theme='light']:not([data-contrast='more'])
-      body:has(> [id='media-source-overlay'].active, > [id='youtube-url-overlay'].active):not(
-        :has(> [id='setup-overlay'].active)
-      )
+      body:has(> [id='media-source-overlay'].active, > [id='youtube-url-overlay'].active):not(:has(> [id='setup-overlay'].active))
       > #main-header {
       z-index: 5001;
     }
@@ -15916,8 +15897,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   body.mode-demo .bottom-nav {
     transform: translateY(20px);
   }
-  @media (min-width: 720px) and (max-width: 1279.98px),
-    (min-width: 1280px) and (max-height: 719.98px) {
+  @media (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px) {
     body:has(#setup-overlay.active) header {
       pointer-events: none;
       opacity: 0;
@@ -16303,10 +16283,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      instead of carrying aria-pressed, so its two repeat modes are listed (an
      attribute id keeps the class-level specificity of the other entries). */
   :is(button, [role='button'], [role='switch'], [role='tab']):where(:not(.track-name)):is(
-      [aria-pressed='true'],
-      [aria-selected='true'],
-      [aria-checked='true']
-    ),
+    [aria-pressed='true'],
+    [aria-selected='true'],
+    [aria-checked='true']
+  ),
   :is(
     [id='btn-repeat']:is(.active, .active-one),
     .track-item.active,
@@ -16523,11 +16503,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Red is not shown here, so a wrong value also thickens the edge. */
   :is(
-    input:not([type='range']):not([type='hidden']),
-    [contenteditable='true'],
-    [role='textbox'],
-    [role='combobox']
-  )[aria-invalid='true'] {
+      input:not([type='range']):not([type='hidden']),
+      [contenteditable='true'],
+      [role='textbox'],
+      [role='combobox']
+    )[aria-invalid='true'] {
     outline-width: 2px;
   }
 

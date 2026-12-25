@@ -354,7 +354,7 @@ const es: Record<I18nKey, string> = {
   'demo.prompt_later': 'Más tarde',
   'demo.try_later_toast': 'Haz el recorrido cuando quieras desde la pestaña Ayuda',
   'demo.track_info': 'Info de la pista',
-  'demo.exit': 'Salir de la demo',
+  'demo.exit': 'Salir del recorrido',
   'demo.credit': 'Pista demo',
   'demo.role_title': 'Configura el rol de este dispositivo',
   'demo.effects_title': 'Probar efectos',
@@ -431,7 +431,7 @@ const es: Record<I18nKey, string> = {
   'youtube.ready': '¡YouTube está listo!\nToca Reproducir',
   'youtube.thumbnail': 'Miniatura de vista previa de YouTube',
   'youtube.load_fail': 'No se pudo cargar la API de YouTube\n¡Revisa tu conexión!',
-  'youtube.video_unavailable': 'Vídeo no disponible, saltando a la siguiente pista',
+  'youtube.video_unavailable': 'Video no disponible, saltando a la siguiente pista',
   'youtube.load_timeout': 'Se agotó el tiempo de carga de YouTube\nInténtalo de nuevo',
   'youtube.invalid_link': 'Enlace de YouTube no válido',
   'youtube.effects_disabled':
@@ -454,7 +454,7 @@ const es: Record<I18nKey, string> = {
   'youtube.search_selected': 'El video seleccionado está listo para añadir',
   'youtube.search_results': 'Resultados de búsqueda de YouTube',
   'youtube.live_sync_warning':
-    'Las emisiones en directo son difíciles de sincronizar con precisión',
+    'Las transmisiones en vivo son difíciles de sincronizar con precisión',
 
   // Network
   'network.disconnected': 'Sin conexión',
@@ -628,7 +628,8 @@ const es: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Terminó la reproducción del último contenido',
   'toast.connection_closing': 'Conexión perdida, ajuste no sincronizado',
   'toast.host_changed_setting': 'Los ajustes cambiaron',
-  'toast.session_mismatch': 'La sesión no coincide\nSe reintentará la transferencia de archivo',
+  'toast.session_mismatch':
+    'Los datos de la sala no coinciden\nSe reintentará la transferencia de archivo',
 
   // Error
   'error.https_required': 'HTTPS requerido: solo funciona con una conexión segura',
@@ -726,9 +727,9 @@ const es: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Ingresaste una contraseña incorrecta demasiadas veces\nVuelve a intentarlo en un rato',
   'dialog.session_lost_msg':
-    'La app se suspendió o perdió conexión, así que los demás dispositivos ya se desconectaron. Reinicia para crear una sala nueva.',
+    'La app se suspendió o perdió conexión, así que este dispositivo se desconectó de los demás. Reinicia para crear una sala nueva.',
   'dialog.session_lost_guest_msg':
-    'La app se suspendió o perdió conexión, así que los demás dispositivos ya se desconectaron. Reinicia para volver a unirte a esta sala.',
+    'La app se suspendió o perdió conexión, así que este dispositivo se desconectó de los demás. Reinicia para volver a unirte a esta sala.',
   'dialog.session_lost_btn': 'Reiniciar',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -861,11 +862,11 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_notice_prefix': 'Aviso',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
-  'chat.bot_processing': 'BOT está procesando la solicitud...',
+  'chat.bot_processing': 'El BOT está procesando la solicitud...',
   'chat.bot_completed': 'Solicitud de BOT completada',
-  'chat.bot_failed': 'BOT no pudo completar la solicitud',
-  'chat.bot_added_tracks': 'Pistas añadidas por BOT: {{count}}',
-  'chat.bot_added_and_playing': 'Pistas añadidas por BOT: {{count}}. Reproducción iniciada',
+  'chat.bot_failed': 'El BOT no pudo completar la solicitud',
+  'chat.bot_added_tracks': 'Pistas añadidas por el BOT: {{count}}',
+  'chat.bot_added_and_playing': 'Pistas añadidas por el BOT: {{count}}. Reproducción iniciada',
   'chat.bot_rate_limited':
     'Se alcanzó el límite de solicitudes de BOT. Reinténtalo en {{duration}}',
   'chat.decode_skip_system_message':
@@ -879,7 +880,7 @@ const es: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Se empezó a compartir el audio del sistema. Es normal que haya una leve latencia entre el anfitrión y los participantes. Recomendamos bajar al mínimo el volumen del dispositivo del anfitrión para evitar ecos.',
   'chat.system_audio_stopped_system_message':
-    'Se dejó de compartir el audio del sistema. Anfitrión, vuelve a subir el volumen para que este dispositivo funcione de nuevo como altavoz.',
+    'Se dejó de compartir el audio del sistema. Anfitrión, vuelve a subir el volumen para que tu dispositivo funcione de nuevo como altavoz.',
   'chat.remote_upload_limited_system_message':
     'Se alcanzó el límite de subida de archivos\nLos participantes remotos deberían intentarlo más tarde',
   'chat.remote_storage_quota_system_message':
@@ -894,7 +895,7 @@ const es: Record<I18nKey, string> = {
   'chat.pinned_close': 'Descartar aviso',
   'chat.cmd_whisper_from': 'Mensaje privado de {{name}}',
   'chat.cmd_whisper_to': 'Mensaje privado para {{name}}',
-  'chat.cmd_target_not_found': 'No se encontró el destinatario: {{target}}',
+  'chat.cmd_target_not_found': 'No se encontró el dispositivo: {{target}}',
   'chat.cmd_no_permission': 'No tienes permiso',
   'chat.cmd_nick_changed': 'Nombre cambiado a {{name}}',
   'chat.cmd_already_op': '{{name}} ya es administrador',

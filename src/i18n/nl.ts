@@ -63,7 +63,7 @@ const nl: Record<I18nKey, string> = {
   'account.privacy': 'Privacy',
   'account.unavailable': 'Inloggen is tijdelijk niet beschikbaar. Je kunt zonder account doorgaan.',
   'account.account_title': 'Account',
-  'account.stats_sessions_label': 'Bijgewoonde sessies',
+  'account.stats_sessions_label': 'Bezochte kamers',
   'account.stats_listening_label': 'Luistertijd',
   'account.stats_tracks_label': 'Afgespeelde media',
   'account.stats_count_value': '{{count}}',
@@ -177,7 +177,7 @@ const nl: Record<I18nKey, string> = {
   'playlist.move_action': 'Verplaatsen',
   'playlist.video_fallback': 'Laden...',
   'playlist.track_fallback': 'Track {{idx}}',
-  'playlist.deferred_load_hint': 'Speel af om de volledige tracklijst te laden',
+  'playlist.deferred_load_hint': 'Start het afspelen om de volledige tracklijst te laden',
   'playlist.host_update_required': 'Werk het apparaat bij dat deze kamer beheert',
   'playlist.queue_full': 'De afspeellijst is vol',
   'playlist.mutation_retry': 'De afspeellijst is gewijzigd\nProbeer het opnieuw',
@@ -352,13 +352,13 @@ const nl: Record<I18nKey, string> = {
   'demo.prompt_later': 'Later',
   'demo.try_later_toast': 'Je kunt dit altijd proberen via de Help-tab',
   'demo.track_info': 'Trackinfo',
-  'demo.exit': 'Demo afsluiten',
+  'demo.exit': 'Rondleiding afsluiten',
   'demo.credit': 'Demotrack',
   'demo.role_title': 'Rol van dit apparaat instellen',
   'demo.effects_title': 'Effecten proberen',
   'demo.reverb': 'Galm',
   'demo.bass_boost': 'Bas versterken',
-  'demo.treble_boost': 'Treble boost',
+  'demo.treble_boost': 'Hoge tonen',
   'demo.surround': 'Surroundgeluid',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Midden',
@@ -371,12 +371,13 @@ const nl: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Je kunt altijd nog een apparaat uitnodigen.',
   'demo.session_body_connected':
     'Er zijn nu {{count}} apparaten verbonden.\nStel voor elk apparaat een rol in.',
-  'demo.session_body_alone': 'Alleen dit apparaat speelt nu af.\nNodig nu een ander apparaat uit.',
+  'demo.session_body_alone':
+    'Er wordt nu alleen op dit apparaat afgespeeld.\nNodig nu een ander apparaat uit.',
   'demo.effects_step_title': 'Stel je ideale geluid samen.',
   'demo.effects_step_subtitle':
     'Je kunt deze geavanceerde audio-effecten later altijd verfijnen in Instellingen.',
   'demo.finish_step_title': 'Je bent klaar!',
-  'demo.finish_step_subtitle': 'Ga terug naar de app en speel samen af.',
+  'demo.finish_step_subtitle': 'Ga terug naar de app en speel samen muziek af.',
   'demo.track_list_label': 'Demotracklijst',
   'demo.host_only_exit': 'Alleen de host kan hierop drukken',
   'demo.external_playback_stopped':
@@ -459,7 +460,7 @@ const nl: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Het delen van systeemaudio is gestart. Een kleine vertraging tussen de host en deelnemers is normaal. Zet het volume van het hostapparaat zo laag mogelijk om echo te voorkomen.',
   'chat.system_audio_stopped_system_message':
-    'Het delen van systeemaudio is gestopt. Host, zet het volume gerust weer hoger zodat dit apparaat opnieuw als luidspreker kan dienen.',
+    'Het delen van systeemaudio is gestopt. Host, zet het volume gerust weer hoger zodat je apparaat opnieuw als luidspreker kan dienen.',
   'chat.remote_upload_limited_system_message':
     'Uploadlimiet voor bestanden bereikt\nDeelnemers op afstand moeten het later opnieuw proberen',
   'chat.remote_storage_quota_system_message':
@@ -609,13 +610,13 @@ const nl: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mailadres gekopieerd!',
   'toast.settings_sync_enabled': 'Instellingensynchronisatie staat aan',
   'toast.settings_sync_admin_required':
-    'Instellingensynchronisatie staat aan\nAlleen kamerbeheerders kunnen dit wijzigen',
+    'Instellingensynchronisatie staat aan\nAlleen kamerbeheerders kunnen het geluid aanpassen',
   'toast.virtual_bass_on': 'Virtuele bas staat aan',
   'toast.virtual_bass_off': 'Virtuele bas staat uit',
   'toast.virtual_treble_on': 'Virtuele hoge tonen staan aan',
   'toast.virtual_treble_off': 'Virtuele hoge tonen staan uit',
-  'toast.virtual_surround_on': 'Virtuele surround staat aan',
-  'toast.virtual_surround_off': 'Virtuele surround staat uit',
+  'toast.virtual_surround_on': 'Virtueel surroundgeluid staat aan',
+  'toast.virtual_surround_off': 'Virtueel surroundgeluid staat uit',
   'toast.virtual_effects_off': 'Alle virtuele effecten staan uit',
   'toast.media_management_required': 'Toestemming voor mediabeheer vereist',
   'toast.playback_control_required': 'Toestemming voor afspeelbediening vereist',
@@ -693,7 +694,7 @@ const nl: Record<I18nKey, string> = {
     'Autorisatie voor delen op afstand mislukt\nControleer de Worker-instellingen',
   'share.remote.expired': 'De link naar het gedeelde bestand is verlopen\nDeel het opnieuw',
   'share.remote.unavailable': 'Delen op afstand mislukt\nProbeer het zo opnieuw',
-  'transfer.preload_fail': 'Vooraf geladen afspelen mislukt; opnieuw laden',
+  'transfer.preload_fail': 'Vooraf geladen bestand afspelen mislukt; opnieuw laden',
   'transfer.download_finishing': 'Download afronden...',
   'transfer.preparing_next': 'Volgende track voorbereiden...',
   'transfer.preparation_delayed': 'De voorbereiding duurt langer...\nHerstel aanvragen bij de host',
@@ -773,7 +774,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.keep_open_message_pro':
     'Als je naar een andere app overschakelt of het scherm uitgaat, kunnen YouTube-tracks stoppen of niet meer synchroon lopen.',
   'dialog.sw_update_title': 'Update',
-  'dialog.sw_update_msg': 'Er staat een nieuwe versie klaar\nVernieuw om deze bij te werken',
+  'dialog.sw_update_msg': 'Er staat een nieuwe versie klaar\nVernieuw om bij te werken',
   'dialog.sw_update_apply': 'Toepassen',
   'dialog.sw_update_apply_msg':
     'Er staat een nieuwe versie klaar.\nToepassen laadt de pagina opnieuw.',
@@ -799,9 +800,9 @@ const nl: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Je hebt te vaak een verkeerd wachtwoord ingevoerd\nProbeer het straks opnieuw',
   'dialog.session_lost_msg':
-    'De app ging in de slaapstand of verloor de verbinding, waardoor de andere apparaten al zijn losgekoppeld. Start opnieuw om een nieuwe kamer te maken.',
+    'De app ging in de slaapstand of verloor de verbinding, waardoor dit apparaat is losgekoppeld van de andere. Start opnieuw om een nieuwe kamer te maken.',
   'dialog.session_lost_guest_msg':
-    'De app ging in de slaapstand of verloor de verbinding, waardoor de andere apparaten al zijn losgekoppeld. Start opnieuw om weer aan deze kamer deel te nemen.',
+    'De app ging in de slaapstand of verloor de verbinding, waardoor dit apparaat is losgekoppeld van de andere. Start opnieuw om weer aan deze kamer deel te nemen.',
   'dialog.session_lost_btn': 'Herstarten',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -975,7 +976,7 @@ const nl: Record<I18nKey, string> = {
   // Legal
   'legal.title': 'Service-informatie',
   'legal.content_html':
-    '<strong>Privacybeleid</strong><br><span data-legal-standard-storage>Binnen hetzelfde netwerk gaat sessie-inhoud meestal direct tussen apparaten. De signaleringsserver verwerkt gegevens voor kamerbeheer, authenticatie en herverbinding slechts kort; bij sessies op afstand of grote sessies gaan sommige gegevens via Cloudflare. Bestanden die op afstand worden gedeeld, staan maximaal 24 uur in privéopslag van Cloudflare; alleen kamerdeelnemers mogen ze tijdelijk downloaden. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span><span data-legal-pro-storage>PRO-kamers bewaren op Cloudflare de voor beheer nodige sessie-, leden-, afspeellijst-, afspeel- en uploadstatus. Originele afspeellijstbestanden staan in privéopslag van Cloudflare; alleen kamerdeelnemers kunnen ze via kort geldige URL’s downloaden. Ze worden verwijderd als een kamerbeheerder ze uit de afspeellijst haalt of de exploitant de kamergegevens wist. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Auteursrecht</strong><br>Inhoud die via MUSIXQUARE wordt gedeeld, blijft eigendom van de betreffende rechthebbenden. Systeemaudio delen en bestanden delen zijn bedoeld voor persoonlijk gebruik. Gebruikers zijn verantwoordelijk voor ongeautoriseerde verspreiding of openbare doorgifte van auteursrechtelijk beschermde inhoud. YouTube-delen gebruikt de officiële afspeelmethode; weergaven en rechtenafhandeling volgen het beleid van die dienst en de instellingen van rechthebbenden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE wordt gratis aangeboden. Sommige functies zijn afhankelijk van externe diensten zoals YouTube of Cloudflare, dus tijdelijke beperkingen kunnen optreden als die diensten wijzigen of offline gaan. Realtime-audiosynchronisatie en de kwaliteit van delen op afstand kunnen sterk verschillen per netwerk, browserbeleid en apparaatprestaties. Buiten Wi-Fi kunnen kosten voor mobiele data gelden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>&copy; 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Over ons</a> &middot; <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Geschiedenis</a> &middot; <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Vertalen</a> &middot; <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> &middot; <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Privacybeleid</strong><br><span data-legal-standard-storage>Binnen hetzelfde netwerk gaat de inhoud van een kamer meestal direct tussen apparaten. De signaleringsserver verwerkt gegevens voor kamerbeheer, authenticatie en herverbinding slechts kort; bij deelnemers op afstand of in grote kamers gaan sommige gegevens via Cloudflare. Bestanden die op afstand worden gedeeld, staan maximaal 24 uur in privéopslag van Cloudflare; alleen kamerdeelnemers mogen ze tijdelijk downloaden. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span><span data-legal-pro-storage>PRO-kamers bewaren op Cloudflare de voor beheer nodige kamer-, leden-, afspeellijst-, afspeel- en uploadstatus. Originele afspeellijstbestanden staan in privéopslag van Cloudflare; alleen kamerdeelnemers kunnen ze via kort geldige URL’s downloaden. Ze worden verwijderd als een kamerbeheerder ze uit de afspeellijst haalt of de exploitant de kamergegevens wist. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Auteursrecht</strong><br>Inhoud die via MUSIXQUARE wordt gedeeld, blijft eigendom van de betreffende rechthebbenden. Systeemaudio delen en bestanden delen zijn bedoeld voor persoonlijk gebruik. Gebruikers zijn verantwoordelijk voor ongeautoriseerde verspreiding of openbare doorgifte van auteursrechtelijk beschermde inhoud. YouTube-delen gebruikt de officiële afspeelmethode; weergaven en rechtenafhandeling volgen het beleid van die dienst en de instellingen van rechthebbenden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE wordt gratis aangeboden. Sommige functies zijn afhankelijk van externe diensten zoals YouTube of Cloudflare, dus tijdelijke beperkingen kunnen optreden als die diensten wijzigen of offline gaan. Realtime-audiosynchronisatie en de kwaliteit van delen op afstand kunnen sterk verschillen per netwerk, browserbeleid en apparaatprestaties. Zonder wifi kunnen kosten voor mobiele data gelden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>&copy; 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Over ons</a> &middot; <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Geschiedenis</a> &middot; <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Vertalen</a> &middot; <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> &middot; <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default nl;

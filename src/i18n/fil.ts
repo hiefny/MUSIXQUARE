@@ -469,7 +469,7 @@ const fil: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Inirerekomenda naming hinaan ang volume ng host device para maiwasan ang echo.',
   'chat.system_audio_stopped_system_message':
-    'Natapos na ang pagbabahagi ng system audio. Host, maaari mo nang lakasan ulit ang volume para magamit muli ang device na ito bilang speaker.',
+    'Natapos na ang pagbabahagi ng system audio. Host, maaari mo nang lakasan ulit ang volume para magamit muli ang device mo bilang speaker.',
   'chat.remote_upload_limited_system_message':
     'Naabot ang limitasyon sa pag-upload ng file\nSubukan muli mamaya ng mga kalahok sa malayo',
   'chat.remote_storage_quota_system_message':

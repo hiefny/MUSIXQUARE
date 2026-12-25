@@ -465,7 +465,7 @@ const it: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra il dispositivo dell’host e quelli dei partecipanti è normale. Per evitare l’eco, consigliamo all’host di abbassare il volume del proprio dispositivo.',
   'chat.system_audio_stopped_system_message':
-    'La condivisione dell’audio di sistema è terminata. Host, puoi rialzare il volume affinché questo dispositivo torni a funzionare come altoparlante.',
+    'La condivisione dell’audio di sistema è terminata. Host, puoi rialzare il volume affinché il tuo dispositivo torni a funzionare come altoparlante.',
   'chat.remote_upload_limited_system_message':
     'Limite di caricamento raggiunto\nI partecipanti remoti possono riprovare più tardi',
   'chat.remote_storage_quota_system_message':

@@ -655,7 +655,8 @@ const pl: Record<I18nKey, string> = {
   'toast.yt_sync_start': 'Synchronizowanie…',
   'toast.yt_rendezvous_start': 'Synchronizacja z hostem…',
   'toast.yt_rendezvous_done': 'Synchronizacja zakończona',
-  'toast.yt_rendezvous_host_paused': 'Host wstrzymał odtwarzanie: wyrównano tylko aktualną pozycję',
+  'toast.yt_rendezvous_host_paused':
+    'Host wstrzymał odtwarzanie: zsynchronizowano tylko aktualną pozycję',
   'toast.yt_rendezvous_no_data': 'Brak danych odtwarzania od hosta\nSpróbuj ponownie za chwilę',
   'toast.yt_rendezvous_timeout': 'Synchronizacja nie powiodła się\nSpróbuj ponownie za chwilę',
   'toast.yt_manual_sync_prompt':
@@ -670,7 +671,7 @@ const pl: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Utwór demo gotowy',
   'transfer.demo_load_fail': 'Nie udało się wczytać utworu demo:',
   'transfer.demo_loading_short': 'Wczytywanie utworu demo…',
-  'transfer.file_requesting': 'Pobieranie pliku…',
+  'transfer.file_requesting': 'Wysyłanie prośby o plik…',
   'transfer.file_sending': 'Wysyłanie pliku…',
   'transfer.file_wait': 'Oczekiwanie na plik…\nPoczekaj chwilę',
   'transfer.preload_done': 'Użyto wstępnie wczytanego pliku!',
@@ -935,7 +936,7 @@ const pl: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Połącz bezprzewodowo wiele urządzeń,<br>aby stworzyć potężny system audio.<br>Użyj 6-cyfrowego kodu zaproszenia, aby się połączyć.',
   'setup.play_together_desc_html':
-    'Kiedy host odtwarza materiał,<br>wszystkie połączone urządzenia grają synchronicznie.<br>Naciśnij „Synchronizuj”, aby wyrównać dźwięk.',
+    'Kiedy host odtwarza materiał,<br>wszystkie połączone urządzenia grają synchronicznie.<br>Naciśnij „Sync”, aby zsynchronizować dźwięk.',
   'setup.spatial_audio_desc_html':
     'Ustaw rolę dla każdego urządzenia.<br>Odtwarzaj lewy i prawy dźwięk osobno<br>i poczuj głęboki bas dzięki subwooferowi.',
   'setup.advanced_audio_desc_html':

@@ -553,7 +553,7 @@ describe('Translation key integrity', () => {
       italian:
         'La sincronizzazione delle impostazioni è attiva\nSolo gli admin della stanza possono cambiarle',
       ja: '設定の同期がオンです\n音響設定を変更できるのはルーム管理者だけです',
-      nl: 'Instellingensynchronisatie staat aan\nAlleen kamerbeheerders kunnen dit wijzigen',
+      nl: 'Instellingensynchronisatie staat aan\nAlleen kamerbeheerders kunnen het geluid aanpassen',
       pl: 'Synchronizacja ustawień jest włączona\nTylko administratorzy pokoju mogą je zmieniać',
       ptBr: 'A sincronização de configurações está ativada\nSó administradores da sala podem alterar o áudio',
       ru: 'Синхронизация настроек включена\nТолько администраторы комнаты могут менять звук',

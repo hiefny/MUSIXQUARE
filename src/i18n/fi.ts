@@ -457,7 +457,7 @@ const fi: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntä- ja vieraslaitteiden välillä on normaalia. Kaikumisen välttämiseksi isäntälaitteen äänenvoimakkuutta kannattaa pienentää.',
   'chat.system_audio_stopped_system_message':
-    'Järjestelmän äänen jakaminen päättyi. Isäntä voi taas lisätä äänenvoimakkuutta, jotta tämä laite voi toimia kaiuttimena.',
+    'Järjestelmän äänen jakaminen päättyi. Isäntä voi taas lisätä äänenvoimakkuutta, jotta isännän laite voi toimia kaiuttimena.',
   'chat.remote_upload_limited_system_message':
     'Tiedostojen lähetysraja täyttyi\nEtäosallistujien kannattaa yrittää myöhemmin uudelleen',
   'chat.remote_storage_quota_system_message':

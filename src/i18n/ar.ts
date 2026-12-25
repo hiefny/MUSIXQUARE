@@ -441,7 +441,7 @@ const ar: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين أجهزة المضيف والضيوف. ننصح بخفض صوت جهاز المضيف لتجنب الصدى.',
   'chat.system_audio_stopped_system_message':
-    'انتهت مشاركة صوت النظام. يمكن للمضيف رفع مستوى الصوت مجددًا ليعمل هذا الجهاز كمكبر صوت.',
+    'انتهت مشاركة صوت النظام. يمكن للمضيف رفع مستوى الصوت مجددًا ليعود جهازه إلى العمل كمكبر صوت.',
   'chat.remote_upload_limited_system_message':
     'تم بلوغ حد رفع الملفات\nعلى المشاركين عن بُعد المحاولة لاحقًا',
   'chat.remote_storage_quota_system_message':

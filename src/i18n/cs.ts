@@ -62,7 +62,7 @@ const cs: Record<I18nKey, string> = {
   'account.privacy': 'Soukromí',
   'account.unavailable': 'Přihlášení je dočasně nedostupné. Můžete pokračovat bez něj.',
   'account.account_title': 'Účet',
-  'account.stats_sessions_label': 'Navštívené relace',
+  'account.stats_sessions_label': 'Navštívené místnosti',
   'account.stats_listening_label': 'Doba poslechu',
   'account.stats_tracks_label': 'Přehraná média',
   'account.stats_count_value': '{{count}}',
@@ -264,7 +264,7 @@ const cs: Record<I18nKey, string> = {
   'settings.default_20hz': 'Výchozí: 20 Hz',
   'settings.default_5s': 'Výchozí: 5,0 s',
   'settings.invite_code': 'Zvací kód',
-  'settings.leave_session': 'Opustit relaci',
+  'settings.leave_session': 'Opustit místnost',
   'connect.rename_reserved': 'Tato přezdívka je vyhrazena',
   'connect.rename_profanity': 'Byla zjištěna nevhodná slova',
   'settings.invite_share': 'Pozvat a sdílet',
@@ -298,15 +298,15 @@ const cs: Record<I18nKey, string> = {
   'connect.device_label': 'Zařízení {{platform}} ({{code}})',
   'connect.platform_other': 'Jiné',
   'connect.current_device': 'Toto zařízení',
-  'connect.no_session': 'Nejprve spusťte relaci',
+  'connect.no_session': 'Nejprve vytvořte místnost',
   'connect.generating_qr': 'Generuje se QR kód...',
   'connect.qr_load_failed': 'QR kód se nepodařilo načíst',
   'connect.kick_title': 'Odebrat zařízení',
-  'connect.kick_message': 'Odebrat {{name}} z relace?',
+  'connect.kick_message': 'Odebrat {{name}} z místnosti?',
   'connect.kick_yes': 'Odebrat',
   'connect.kick_no': 'Ne',
   'connect.kicked_title': 'Odebráno',
-  'connect.kicked_message': 'Hostitel vás odebral z relace.',
+  'connect.kicked_message': 'Hostitel vás odebral z místnosti.',
   'connect.copy_invite_link': 'Kopírovat zvací odkaz',
   'connect.link_copied': 'Zvací odkaz byl zkopírován',
   'connect.room_password_title': 'Heslo místnosti',
@@ -323,7 +323,7 @@ const cs: Record<I18nKey, string> = {
   'connect.signaling_healthy': 'Server místnosti je online',
   'connect.signaling_expired': 'Spojení s místností skončilo',
   'connect.signaling_expired_detail':
-    'Čas na opětovné připojení k této místnosti vypršel.\nPřehrávání pokračuje. Pokud se připojíte znovu, budete odpojeni od aktuální relace a přehrávání se zastaví.',
+    'Čas na opětovné připojení k této místnosti vypršel.\nPřehrávání pokračuje. Pokud se připojíte znovu, spojení se současnou místností se přeruší a přehrávání se zastaví.',
   'connect.signaling_rejoin': 'Připojit se znovu',
   'connect.signaling_recovering': 'Probíhá opětovné připojení…',
   'connect.signaling_failed': 'Připojení k serveru se nezdařilo',
@@ -337,7 +337,7 @@ const cs: Record<I18nKey, string> = {
   'connect.signaling_exhausted_pro':
     'Server místnosti neodpovídá. Nová připojení a živé aktualizace jsou omezené.',
   'connect.signaling_retry': 'Zkusit znovu',
-  'connect.signaling_restart': 'Restartovat relaci',
+  'connect.signaling_restart': 'Restartovat místnost',
   'connect.signaling_new_room': 'Vytvořit novou místnost',
 
   // ─── Setup ───────────────────────────────────────────────────────
@@ -350,7 +350,7 @@ const cs: Record<I18nKey, string> = {
   'demo.prompt_later': 'Později',
   'demo.try_later_toast': 'Prohlídku můžete kdykoli spustit na kartě Nápověda',
   'demo.track_info': 'Informace o skladbě',
-  'demo.exit': 'Ukončit ukázku',
+  'demo.exit': 'Ukončit prohlídku',
   'demo.credit': 'Ukázková skladba',
   'demo.role_title': 'Nastavte roli tohoto zařízení',
   'demo.effects_title': 'Vyzkoušejte efekty',
@@ -360,7 +360,7 @@ const cs: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Basy',
   'demo.role_center_short': 'Střed',
-  'demo.step_nav_label': 'Kroky ukázky',
+  'demo.step_nav_label': 'Kroky prohlídky',
   'demo.step_connect': '1. Připojení',
   'demo.step_role': '2. Výběr role',
   'demo.step_effects': '3. Efekty',
@@ -371,8 +371,7 @@ const cs: Record<I18nKey, string> = {
     'Právě připojeno: {{count}} zařízení.\nNastavte roli každého zařízení.',
   'demo.session_body_alone': 'Právě přehrává jen toto zařízení.\nPozvěte nyní další zařízení.',
   'demo.effects_step_title': 'Vylaďte si prvotřídní zvuk.',
-  'demo.effects_step_subtitle':
-    'Tyto pokročilé akustické vlastnosti můžete kdykoli doladit v Nastavení.',
+  'demo.effects_step_subtitle': 'Tyto efekty můžete kdykoli doladit v Nastavení.',
   'demo.finish_step_title': 'Všechno je připraveno!',
   'demo.finish_step_subtitle': 'Pusťte se do toho a začněte přehrávat společně.',
   'demo.track_list_label': 'Seznam ukázkových skladeb',
@@ -384,7 +383,7 @@ const cs: Record<I18nKey, string> = {
   'setup.what_sound': 'Co má toto zařízení přehrávat?',
   'setup.change_later': 'Můžete to kdykoli změnit v Nastavení.',
   'setup.welcome_title': 'Vítejte',
-  'setup.join_session_subtitle': 'Chystáte se připojit k relaci {{code}}.',
+  'setup.join_session_subtitle': 'Chystáte se připojit k místnosti {{code}}.',
   'setup.select_role': 'Vyberte roli',
   'setup.select_role_alt': 'Vyberte roli',
   'setup.greeting': 'Dobrý den!',
@@ -525,7 +524,7 @@ const cs: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Ladicí informace byly zkopírovány\nPokud jste našli chybu, pošlete je vývojáři',
   'chat.seek_to': 'Přejít na {{time}}',
-  'chat.copied': 'Chat byl zkopírován',
+  'chat.copied': 'Zpráva byla zkopírována',
   'chat.copy_hint': 'Stisknutím klávesy Enter zkopírujete tuto zprávu',
 
   // ─── YouTube ─────────────────────────────────────────────────────
@@ -547,7 +546,7 @@ const cs: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Informace o videu se nepodařilo načíst',
   'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
   'youtube.open_link': 'Otevřít odkaz YouTube',
-  'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRÁT',
+  'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRAJETE',
   'youtube.added_to_playlist': 'Přidáno do seznamu skladeb',
   'youtube.loading_large_playlist': 'Načítá se rozsáhlý seznam videí...',
   'youtube.indexing_playlist': 'Analyzují se položky seznamu videí...',
@@ -562,7 +561,7 @@ const cs: Record<I18nKey, string> = {
 
   // ─── Network ─────────────────────────────────────────────────────
   'network.disconnected': 'Odpojeno',
-  'network.cant_join': 'Relaci se nepodařilo najít.\nZkontrolujte síť.',
+  'network.cant_join': 'Místnost se nepodařilo najít.\nZkontrolujte síť.',
   'network.session_full': 'Místnost je plná',
   'network.session_full_detail':
     'V této místnosti už je připojen maximální počet 100 zařízení včetně hostitele.',
@@ -645,7 +644,7 @@ const cs: Record<I18nKey, string> = {
     'Nejsou k dispozici média k synchronizaci\nNejprve vyberte obsah k přehrání',
   'toast.host_ad': 'Hostitel pravděpodobně sleduje reklamu',
   'toast.yt_sync_start': 'Synchronizace...',
-  'toast.yt_rendezvous_start': 'Zarovnávání s hostitelem...',
+  'toast.yt_rendezvous_start': 'Synchronizace s hostitelem...',
   'toast.yt_rendezvous_done': 'Synchronizace dokončena',
   'toast.yt_rendezvous_host_paused':
     'Hostitel má přehrávání pozastavené, byla srovnána pouze pozice',
@@ -664,7 +663,7 @@ const cs: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Ukázková skladba je připravena',
   'transfer.demo_load_fail': 'Načtení ukázky se nezdařilo:',
   'transfer.demo_loading_short': 'Načítá se ukázková skladba...',
-  'transfer.file_requesting': 'Vyžaduje se soubor...',
+  'transfer.file_requesting': 'Odesílá se žádost o soubor...',
   'transfer.file_sending': 'Odesílá se soubor…',
   'transfer.file_wait': 'Čeká se na soubor...\nVydržte prosím',
   'transfer.preload_done': 'Používá se předem načtený soubor!',
@@ -705,24 +704,24 @@ const cs: Record<I18nKey, string> = {
   'error.audio_memory': 'Načítá se zvuk do paměti...',
   'error.all_tracks_failed': 'Seznam skladeb neobsahuje žádné přehratelné skladby',
   'error.audio_engine_prepare': 'Zvukový modul se nepodařilo připravit',
-  'error.session_create_fail': 'Relaci se nepodařilo vytvořit',
+  'error.session_create_fail': 'Místnost se nepodařilo vytvořit',
   'error.network_generic': 'Došlo k chybě sítě',
 
   'error.session_handshake_failed':
-    'Připojení k relaci se nepodařilo dokončit. Obnovte aplikaci na obou zařízeních a zkuste to znovu.',
-  'error.host_unreachable': 'Hostitel pravděpodobně opustil relaci',
+    'Připojení k místnosti se nepodařilo dokončit. Obnovte aplikaci na obou zařízeních a zkuste to znovu.',
+  'error.host_unreachable': 'Hostitel pravděpodobně opustil místnost',
   'error.host_disconnected': 'Spojení s hostitelem bylo přerušeno',
   'error.host_conn_error': 'Při připojování k hostiteli došlo k chybě',
   'error.connect_failed': 'Připojení se nezdařilo',
   'error.peer_not_ready': 'Připojení peer-to-peer zatím není připraveno',
   'error.network_init_failed': 'Inicializace sítě se nezdařila',
   'error.no_host_id': 'ID hostitele nebylo nalezeno',
-  'error.peer_unavailable': 'Relaci se nepodařilo najít\nZnovu zkontrolujte kód',
-  'error.host_left': 'Hostitel pravděpodobně opustil relaci',
+  'error.peer_unavailable': 'Místnost se nepodařilo najít\nZnovu zkontrolujte kód',
+  'error.host_left': 'Hostitel pravděpodobně opustil místnost',
   'error.network_issue': 'Došlo k problému se sítí\nZkontrolujte připojení k internetu',
   'error.signal_server_fail': 'Signalizační server není dostupný\nZkuste to za chvíli znovu',
   'error.server_disconnected': 'Připojení k serveru bylo přerušeno',
-  'error.session_id_unavailable': 'ID relace není dostupné\nZkuste to znovu',
+  'error.session_id_unavailable': 'ID místnosti není dostupné\nZkuste to znovu',
   'error.webrtc_failed': 'Připojení WebRTC se nezdařilo\nZkontrolujte nastavení prohlížeče',
   'error.browser_unsupported':
     'Tento prohlížeč neumí vytvářet připojení v reálném čase\nZkuste Chrome nebo Safari',
@@ -735,15 +734,15 @@ const cs: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Přidat místní soubory',
   'dialog.file_drop.message': 'Přidat soubory: {{count}}?',
   'dialog.file_drop.unsupported_notice': 'Nepodporované soubory nebudou přidány. Počet: {{count}}.',
-  'dialog.return_home_title': 'Opustit relaci',
+  'dialog.return_home_title': 'Opustit místnost',
   'dialog.return_home_msg': 'Vrátit se na úvodní obrazovku?',
-  'dialog.return_home_detail': 'Budete odpojeni od aktuální relace.',
-  'dialog.leaving_session': 'Opouštění relace...',
+  'dialog.return_home_detail': 'Budete odpojeni od aktuální místnosti.',
+  'dialog.leaving_session': 'Opouštění místnosti...',
   'dialog.refreshing_session': 'Obnovování relace...',
   'dialog.background_resume_title': 'Aplikace byla krátce na pozadí',
   'dialog.audio_recovery_title': 'Zvuk se neočekávaně pozastavil',
   'dialog.audio_recovery_message':
-    'Zvuk tohoto zařízení se po návratu z pozadí neobnovil. Místnost zůstane připojena, zatímco MUSIXQUARE znovu zarovná zvuk zařízení.',
+    'Zvuk tohoto zařízení se po návratu z pozadí neobnovil. Spojení s místností zůstane zachováno a MUSIXQUARE znovu sladí zvuk tohoto zařízení.',
   'dialog.audio_recovery_action': 'Obnovit zvuk',
   'dialog.background_resume_message':
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
@@ -754,7 +753,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.leave_session': 'Odejít',
   'dialog.host_unresponsive_title': 'Zařízení hostitele neodpovídá',
   'dialog.host_unresponsive_message':
-    'Zkontrolujte, zda je na zařízení hostitele otevřená aplikace MUSIXQUARE.\nMůžete čekat dál nebo relaci opustit.',
+    'Zkontrolujte, zda je na zařízení hostitele otevřená aplikace MUSIXQUARE.\nMůžete čekat dál nebo místnost opustit.',
   'dialog.keep_waiting': 'Čekat dál',
   'dialog.keep_open_title': 'Nechte aplikaci otevřenou',
   'dialog.keep_open_message':
@@ -787,9 +786,9 @@ const cs: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Příliš mnohokrát jste zadali nesprávné heslo\nZkuste to znovu za chvíli',
   'dialog.session_lost_msg':
-    'Aplikace přešla do režimu spánku nebo ztratila spojení, takže ostatní zařízení už byla odpojena. Restartováním zahájíte novou relaci.',
+    'Aplikace přešla do režimu spánku nebo ztratila spojení, takže toto zařízení bylo odpojeno od ostatních. Po restartování aplikace můžete vytvořit novou místnost.',
   'dialog.session_lost_guest_msg':
-    'Aplikace přešla do režimu spánku nebo ztratila spojení, takže ostatní zařízení už byla odpojena. Restartováním se k této místnosti znovu připojíte.',
+    'Aplikace přešla do režimu spánku nebo ztratila spojení, takže toto zařízení bylo odpojeno od ostatních. Restartováním se k této místnosti znovu připojíte.',
   'dialog.session_lost_btn': 'Restartovat',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -926,7 +925,7 @@ const cs: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Bezdrátově propojte několik zařízení<br>a vytvořte působivý zvukový systém.<br>Připojte se pomocí šestimístného zvacího kódu.',
   'setup.play_together_desc_html':
-    'Když hostitel přehrává média,<br>všechna připojená zařízení je přehrávají synchronně.<br>Zarovnejte je tlačítkem synchronizace.',
+    'Když hostitel přehrává média,<br>všechna připojená zařízení je přehrávají synchronně.<br>Zvuk sladíte tlačítkem „Sladit“.',
   'setup.spatial_audio_desc_html':
     'Nastavte roli každého zařízení.<br>Přehrávejte levý a pravý kanál samostatně<br>a vnímejte hluboké basy z wooferu.',
   'setup.advanced_audio_desc_html':

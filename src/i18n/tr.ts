@@ -450,7 +450,7 @@ const tr: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Sistem sesi paylaşımı başladı. Oda sahibinin cihazıyla katılımcı cihazları arasında hafif gecikme olması normaldir. Yankıyı önlemek için oda sahibinin cihaz sesini kısması önerilir.',
   'chat.system_audio_stopped_system_message':
-    'Sistem sesi paylaşımı sona erdi. Oda sahibi, bu cihaz yeniden hoparlör olarak kullanılabilsin diye sesini tekrar açabilir.',
+    'Sistem sesi paylaşımı sona erdi. Oda sahibi, kendi cihazı yeniden hoparlör olarak kullanılabilsin diye sesini tekrar açabilir.',
   'chat.remote_upload_limited_system_message':
     'Dosya yükleme sınırına ulaşıldı\nUzaktaki katılımcılar daha sonra tekrar deneyebilir',
   'chat.remote_storage_quota_system_message':
@@ -725,7 +725,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Uygulama kısa süreliğine arka plana geçti',
   'dialog.audio_recovery_title': 'Ses kısa süreliğine durdu',
   'dialog.audio_recovery_message':
-    'Arka plandan döndükten sonra bu cihazın sesi geri yüklenemedi. Yalnızca bu cihazın sesini yeniden hizalarken oda bağlantısı açık kalacak.',
+    'Arka plandan döndükten sonra bu cihazın sesi geri yüklenemedi. Yalnızca bu cihazın sesini yeniden senkronize ederken oda bağlantısı açık kalacak.',
   'dialog.audio_recovery_action': 'Sesi geri al',
   'dialog.background_resume_message':
     'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',

@@ -784,7 +784,7 @@ const zhHans: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     '系统音频共享已开始。房主设备与参与者设备之间出现轻微延迟属于正常现象。为避免回声，建议尽量调低房主设备的音量。',
   'chat.system_audio_stopped_system_message':
-    '系统音频共享已结束。房主可以调回设备音量，让此设备重新用作音箱。',
+    '系统音频共享已结束。房主可以调回设备音量，让自己的设备重新用作音箱。',
   'chat.remote_upload_limited_system_message': '文件上传已达到限制\n远程参与者请稍后再试',
   'chat.remote_storage_quota_system_message': '已达到远程共享限额。\n本地文件共享仍可继续使用。',
   'chat.remote_upload_failed_system_message': '远程文件上传失败\n远程参与者请稍后重试',

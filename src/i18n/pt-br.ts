@@ -875,7 +875,7 @@ const ptBr: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos diminuir o volume do dispositivo do anfitrião.',
   'chat.system_audio_stopped_system_message':
-    'Compartilhamento de áudio do sistema encerrado. Anfitrião, você pode aumentar o volume novamente para que este dispositivo volte a funcionar como alto-falante.',
+    'Compartilhamento de áudio do sistema encerrado. Anfitrião, você pode aumentar o volume novamente para que seu dispositivo volte a funcionar como alto-falante.',
   'chat.remote_upload_limited_system_message':
     'Limite de envio de arquivos atingido\nOs participantes remotos devem tentar novamente depois',
   'chat.remote_storage_quota_system_message':

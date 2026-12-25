@@ -644,7 +644,7 @@ const pl: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Brak obsługiwanych plików dźwiękowych do dodania',
   'dialog.large_room_file.title': 'Udostępnianie plików w dużym pokoju',
   'dialog.large_room_file.message':
-    'W tej samej sieci bezpośrednie przesyłanie plików działa stabilnie dla maksymalnie 8 urządzeń uczestników, nie licząc hosta. W większych pokojach lokalnych pliki mogą być rozsyłane przez Cloudflare R2.\n\nCzy chcesz kontynuować?',
+    'W tej samej sieci jest więcej niż 8 urządzeń uczestników, dlatego pliki są wysyłane przez serwer internetowy. Może to potrwać dłużej, a plików większych niż 200 MB nie można wysłać.\n\nCzy chcesz kontynuować?',
   'dialog.continue': 'Kontynuuj',
   'toast.sync_reset': 'Przesunięcie synchronizacji zostało wyzerowane',
   'toast.stop_sent': 'Wysłano polecenie zatrzymania odtwarzania',
@@ -666,7 +666,7 @@ const pl: Record<I18nKey, string> = {
     'Właśnie wykonano automatyczną synchronizację\nJeśli wciąż słyszysz opóźnienie, dostosuj wartość ręcznie',
   'toast.playlist_ended': 'Playlista dobiegła końca',
   'toast.connection_closing': 'Połączenie przerwane, ustawienie niezsynchronizowane',
-  'toast.host_changed_setting': 'Ustawienia zostały zmienione',
+  'toast.host_changed_setting': 'Zmieniono głośność lub efekty dźwiękowe pokoju',
   'toast.session_mismatch': 'Niezgodność pokoju\nPrzesyłanie pliku zostanie ponowione',
 
   // ─── Transfer ────────────────────────────────────────────────────

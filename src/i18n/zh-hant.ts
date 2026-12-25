@@ -571,7 +571,7 @@ const zhHant: Record<I18nKey, string> = {
   'toast.yt_manual_sync_prompt': '剛剛已嘗試自動同步\n如果仍覺得延遲，請現在調整數值',
   'toast.playlist_ended': '最後一項媒體已播放完畢',
   'toast.connection_closing': '連線中斷，設定未同步',
-  'toast.host_changed_setting': '設定已變更',
+  'toast.host_changed_setting': '房間音量或音效已變更',
   'toast.session_mismatch': '偵測到房間資料不一致\n將重新嘗試傳輸檔案',
 
   // Error
@@ -608,7 +608,7 @@ const zhHant: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': '大型房間中的檔案分享',
   'dialog.large_room_file.message':
-    '在同一網路下，直接傳輸檔案至最多 8 台參與者裝置（不含房主）時較為穩定。同一網路內更大型的房間可能會透過 Cloudflare R2 分發檔案。\n\n要繼續嗎？',
+    '同一網路下有超過 8 台參與者裝置，因此檔案會透過網際網路伺服器傳送。這可能需要更長時間，且無法傳送超過 200 MB 的檔案。\n\n要繼續嗎？',
   'dialog.continue': '繼續',
   'dialog.file_drop.title': '加入本機檔案',
   'dialog.file_drop.message': '要加入 {{count}} 個檔案嗎？',

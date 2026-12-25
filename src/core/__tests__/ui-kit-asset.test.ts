@@ -423,7 +423,7 @@ describe('strict TypeScript UI kit asset', () => {
 
       clickButtonByText(dom.window.document, 'Connect');
       expect(dom.window.document.body.textContent).toContain('492815');
-      expect(dom.window.document.body.textContent).toContain('4 Connected Devices');
+      expect(dom.window.document.body.textContent).toContain('4 connected devices');
 
       clickButtonByText(dom.window.document, 'Settings');
       clickButtonByText(dom.window.document, 'Light');

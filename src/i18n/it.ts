@@ -391,7 +391,7 @@ const it: Record<I18nKey, string> = {
   'setup.what_sound': 'Cosa deve riprodurre questo dispositivo?',
   'setup.change_later': 'Potrai modificarlo in qualsiasi momento dalle Opzioni.',
   'setup.welcome_title': 'Ti diamo il benvenuto',
-  'setup.join_session_subtitle': 'Stai per accedere alla stanza {{code}}',
+  'setup.join_session_subtitle': 'Stai per accedere alla stanza {{code}}.',
   'setup.select_role': 'Seleziona un ruolo',
   'setup.select_role_alt': 'Seleziona un ruolo',
   'setup.greeting': 'Ciao!',
@@ -649,7 +649,7 @@ const it: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Nessun file audio supportato da aggiungere',
   'dialog.large_room_file.title': 'Condivisione di file in una stanza grande',
   'dialog.large_room_file.message':
-    'Sulla stessa rete, il trasferimento diretto dei file è stabile fino a 8 dispositivi dei partecipanti, escluso quello dell’host. Nelle stanze locali più grandi, i file possono essere distribuiti tramite Cloudflare R2.\n\nVuoi continuare?',
+    'Sulla stessa rete ci sono più di 8 dispositivi dei partecipanti, quindi i file vengono inviati tramite un server Internet. Può richiedere più tempo e i file oltre 200 MB non possono essere inviati.\n\nVuoi continuare?',
   'dialog.continue': 'Continua',
   'toast.sync_reset': 'Offset di sincronizzazione azzerato',
   'toast.stop_sent': 'Richiesta di arresto inviata',
@@ -670,7 +670,7 @@ const it: Record<I18nKey, string> = {
     'È appena stata tentata la sincronizzazione automatica\nSe noti ancora latenza, regola il valore manualmente',
   'toast.playlist_ended': 'La riproduzione dell’ultimo contenuto è terminata',
   'toast.connection_closing': 'Connessione interrotta, impostazioni non sincronizzate',
-  'toast.host_changed_setting': 'Le impostazioni sono state modificate',
+  'toast.host_changed_setting': 'Il volume o gli effetti audio della stanza sono cambiati',
   'toast.session_mismatch':
     'I dati della stanza non corrispondono\nIl trasferimento del file verrà ritentato',
 

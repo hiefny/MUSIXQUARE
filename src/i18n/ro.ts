@@ -479,7 +479,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
   'chat.cmd_target_not_found': 'Ținta nu a fost găsită: {{target}}',
   'chat.cmd_no_permission': 'Nu ai permisiunea necesară',
-  'chat.cmd_nick_changed': 'Numele a fost schimbat în {{name}}',
+  'chat.cmd_nick_changed': 'Pseudonimul a fost schimbat în {{name}}',
   'chat.cmd_already_op': '{{name}} este deja administrator',
   'chat.cmd_not_op': '{{name}} nu este administrator',
   'chat.cmd_help_title': 'Comenzi disponibile',
@@ -642,7 +642,7 @@ const ro: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Nu există fișiere audio compatibile de adăugat',
   'dialog.large_room_file.title': 'Partajarea fișierelor într-o cameră mare',
   'dialog.large_room_file.message':
-    'În aceeași rețea, transferul direct de fișiere este stabil pentru cel mult 8 dispozitive ale participanților, fără a include gazda. În camerele locale mai mari, fișierele pot fi distribuite prin Cloudflare R2.\n\nContinui?',
+    'În aceeași rețea sunt mai mult de 8 dispozitive ale participanților, așa că fișierele se trimit printr-un server de pe internet. Poate dura mai mult, iar fișierele de peste 200 MB nu pot fi trimise.\n\nContinui?',
   'dialog.continue': 'Continuă',
   'toast.sync_reset': 'Decalajul de sincronizare a fost resetat',
   'toast.stop_sent': 'Cererea de oprire a fost trimisă',
@@ -666,7 +666,7 @@ const ro: Record<I18nKey, string> = {
     'Tocmai s-a încercat sincronizarea automată\nDacă întârzierea persistă, reglează acum valoarea',
   'toast.playlist_ended': 'Ultimul element media s-a încheiat',
   'toast.connection_closing': 'Conexiune pierdută; setarea nu a fost sincronizată',
-  'toast.host_changed_setting': 'Setările au fost modificate',
+  'toast.host_changed_setting': 'Volumul sau efectele audio ale camerei au fost modificate',
   'toast.session_mismatch': 'Sesiunile nu corespund\nTransferul fișierului va fi reluat',
 
   // ─── Transfer ────────────────────────────────────────────────────

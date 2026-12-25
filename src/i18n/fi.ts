@@ -475,7 +475,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Yksityisviesti käyttäjälle {{name}}',
   'chat.cmd_target_not_found': 'Kohdetta ei löytynyt: {{target}}',
   'chat.cmd_no_permission': 'Sinulla ei ole oikeutta tähän',
-  'chat.cmd_nick_changed': 'Nimeksi vaihdettiin {{name}}',
+  'chat.cmd_nick_changed': 'Nimimerkiksi vaihdettiin {{name}}',
   'chat.cmd_already_op': '{{name}} on jo ylläpitäjä',
   'chat.cmd_not_op': '{{name}} ei ole ylläpitäjä',
   'chat.cmd_help_title': 'Käytettävissä olevat komennot',
@@ -633,7 +633,7 @@ const fi: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Lisättäviä tuettuja äänitiedostoja ei ole',
   'dialog.large_room_file.title': 'Tiedostojen jakaminen suuressa huoneessa',
   'dialog.large_room_file.message':
-    'Samassa verkossa suora tiedostonsiirto toimii vakaasti enintään 8 osallistujan laitteella isäntää lukuun ottamatta. Tätä suuremmissa paikallisissa huoneissa tiedostoja voidaan jakaa Cloudflare R2:n kautta.\n\nJatketaanko?',
+    'Samassa verkossa on yli 8 osallistujan laitetta, joten tiedostot lähetetään internetpalvelimen kautta. Se voi kestää kauemmin, eikä yli 200 MB:n tiedostoja voi lähettää.\n\nJatketaanko?',
   'dialog.continue': 'Jatka',
   'toast.sync_reset': 'Synkronoinnin poikkeama nollattiin',
   'toast.stop_sent': 'Pysäytyspyyntö lähetettiin',
@@ -656,7 +656,7 @@ const fi: Record<I18nKey, string> = {
     'Automaattista synkronointia yritettiin juuri\nJos havaitset edelleen viivettä, säädä arvoa nyt',
   'toast.playlist_ended': 'Viimeinen mediakohde on toistettu loppuun',
   'toast.connection_closing': 'Yhteys katkesi, asetusta ei synkronoitu',
-  'toast.host_changed_setting': 'Asetuksia muutettiin',
+  'toast.host_changed_setting': 'Huoneen äänenvoimakkuutta tai äänitehosteita muutettiin',
   'toast.session_mismatch': 'Istunnot eivät täsmää\nTiedostonsiirtoa yritetään uudelleen',
 
   // ─── Transfer ────────────────────────────────────────────────────

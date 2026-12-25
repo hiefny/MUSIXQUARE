@@ -572,7 +572,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.yt_manual_sync_prompt': '刚刚尝试了自动同步\n如果仍然有延迟，请现在调整数值',
   'toast.playlist_ended': '最后一项媒体已播放完毕',
   'toast.connection_closing': '连接已断开，设置未能同步',
-  'toast.host_changed_setting': '设置已更改',
+  'toast.host_changed_setting': '房间音量或音效已更改',
   'toast.session_mismatch': '检测到会话不匹配\n文件传输将重试',
 
   // Error
@@ -609,7 +609,7 @@ const zhHans: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': '大型房间中的文件共享',
   'dialog.large_room_file.message':
-    '在同一网络下，最多 8 台参与者设备（不含房主）可以稳定地直接传输文件。更大的本地房间可能会通过 Cloudflare R2 分发文件。\n\n继续吗？',
+    '同一网络下有超过 8 台参与者设备，因此文件会通过互联网服务器发送。这可能需要更长时间，并且无法发送超过 200 MB 的文件。\n\n继续吗？',
   'dialog.continue': '继续',
   'dialog.file_drop.title': '添加本地文件',
   'dialog.file_drop.message': '要添加 {{count}} 个文件吗？',

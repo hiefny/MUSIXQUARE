@@ -382,7 +382,7 @@ const tr: Record<I18nKey, string> = {
   'setup.what_sound': 'Bu cihaz neyi oynatmalı?',
   'setup.change_later': "Bunu istediğin zaman Ayarlar'dan değiştirebilirsin.",
   'setup.welcome_title': 'Hoş geldin',
-  'setup.join_session_subtitle': '{{code}} numaralı odaya katılmak üzeresin',
+  'setup.join_session_subtitle': '{{code}} numaralı odaya katılmak üzeresin.',
   'setup.select_role': 'Bir rol seç',
   'setup.select_role_alt': 'Bir rol seç',
   'setup.greeting': 'Merhaba!',
@@ -622,7 +622,7 @@ const tr: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Eklenebilecek ses dosyası yok',
   'dialog.large_room_file.title': 'Kalabalık Odada Dosya Paylaşımı',
   'dialog.large_room_file.message':
-    'Aynı ağda doğrudan dosya aktarımı, oda sahibinin cihazı hariç en fazla 8 katılımcı cihazıyla kararlı çalışır. Daha büyük yerel odalarda dosyalar Cloudflare R2 üzerinden dağıtılabilir.\n\nDevam etmek istiyor musun?',
+    'Aynı ağda 8’den fazla katılımcı cihazı var, bu yüzden dosyalar bir internet sunucusu üzerinden gönderilir. Bu daha uzun sürebilir ve 200 MB’tan büyük dosyalar gönderilemez.\n\nDevam etmek istiyor musun?',
   'dialog.continue': 'Devam et',
   'toast.sync_reset': 'Senkronizasyon ofseti sıfırlandı',
   'toast.stop_sent': 'Durdurma isteği gönderildi',
@@ -642,7 +642,7 @@ const tr: Record<I18nKey, string> = {
     'Az önce otomatik senkronizasyon denendi\nGecikme devam ediyorsa değeri manuel olarak ayarla',
   'toast.playlist_ended': 'Çalma listesi sona erdi',
   'toast.connection_closing': 'Bağlantı koptu, ayarlar senkronize edilmedi',
-  'toast.host_changed_setting': 'Ayarlar değiştirildi',
+  'toast.host_changed_setting': 'Odanın ses düzeyi veya ses efektleri değiştirildi',
   'toast.session_mismatch': 'Oda verileri eşleşmiyor\nDosya aktarımı tekrar denenecek',
 
   // ─── Transfer ────────────────────────────────────────────────────

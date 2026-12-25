@@ -445,7 +445,7 @@ describe('toast copy policy', () => {
 
   it('pins representative copies', () => {
     expect(APP_DICTIONARIES.en['account.action_failed']).toBe(
-      'Could not update your account\nPlease try again',
+      "Couldn't update your account\nPlease try again",
     );
     expect(APP_DICTIONARIES.ko['account.action_failed']).toBe(
       '계정 정보를 변경하지 못했어요\n잠시 후 다시 시도해 주세요',

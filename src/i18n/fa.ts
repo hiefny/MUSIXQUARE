@@ -466,7 +466,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'پیام خصوصی به {{name}}',
   'chat.cmd_target_not_found': 'دستگاه موردنظر پیدا نشد: {{target}}',
   'chat.cmd_no_permission': 'مجوز لازم را ندارید',
-  'chat.cmd_nick_changed': 'نام به {{name}} تغییر کرد',
+  'chat.cmd_nick_changed': 'نام مستعار به {{name}} تغییر کرد',
   'chat.cmd_already_op': '{{name}} از قبل مدیر است',
   'chat.cmd_not_op': '{{name}} مدیر نیست',
   'chat.cmd_help_title': 'فرمان‌های موجود',
@@ -488,7 +488,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
   'chat.cmd_u_notice': '/notice [message]',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
@@ -621,7 +621,7 @@ const fa: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست',
   'dialog.large_room_file.title': 'اشتراک‌گذاری فایل در اتاق بزرگ',
   'dialog.large_room_file.message':
-    'در یک شبکه، انتقال مستقیم فایل تا 8 دستگاه شرکت‌کننده، بدون احتساب میزبان، پایدار است. در اتاق‌های محلی بزرگ‌تر ممکن است فایل‌ها از طریق Cloudflare R2 توزیع شوند.\n\nادامه می‌دهید؟',
+    'بیش از 8 دستگاه شرکت‌کننده در یک شبکه هستند، بنابراین فایل‌ها از طریق یک سرور اینترنتی ارسال می‌شوند. ممکن است بیشتر طول بکشد و فایل‌های بزرگ‌تر از 200 MB قابل ارسال نیستند.\n\nادامه می‌دهید؟',
   'dialog.continue': 'ادامه',
   'toast.sync_reset': 'اختلاف همگام‌سازی بازنشانی شد',
   'toast.stop_sent': 'درخواست توقف فرستاده شد',
@@ -641,7 +641,7 @@ const fa: Record<I18nKey, string> = {
     'همین حالا همگام‌سازی خودکار امتحان شد\nاگر هنوز تأخیر حس می‌کنید، مقدار را تنظیم کنید',
   'toast.playlist_ended': 'آخرین رسانه پایان یافت',
   'toast.connection_closing': 'اتصال از دست رفت؛ تنظیم همگام نشد',
-  'toast.host_changed_setting': 'تنظیمات تغییر کرد',
+  'toast.host_changed_setting': 'میزان صدا یا جلوه‌های صوتی اتاق تغییر کرد',
   'toast.session_mismatch': 'جلسه همخوانی ندارد\nانتقال فایل دوباره امتحان می‌شود',
 
   // ─── Transfer ────────────────────────────────────────────────────

@@ -146,7 +146,7 @@ for (const entry of ['invite', 'claim'] as const) {
     // refusal meets the loop guard: the ordinary failure, no second dialog.
     await page.locator('#btn-setup-confirm:not([disabled])').click();
     await expect(page.locator('#setup-auto-join-error')).toContainText(
-      'Could not connect to the PRO room',
+      "Couldn't connect to the PRO room",
     );
     await expect(page.locator('#dialog-overlay')).toBeHidden();
     expect(fixture.bootstrapBuilds).toEqual([String(build), String(build)]);

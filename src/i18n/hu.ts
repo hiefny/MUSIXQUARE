@@ -478,7 +478,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Privát üzenet neki: {{name}}',
   'chat.cmd_target_not_found': 'A cél nem található: {{target}}',
   'chat.cmd_no_permission': 'Nincs jogosultságod',
-  'chat.cmd_nick_changed': 'A név erre változott: {{name}}',
+  'chat.cmd_nick_changed': 'A becenév erre változott: {{name}}',
   'chat.cmd_already_op': '{{name}} már adminisztrátor',
   'chat.cmd_not_op': '{{name}} nem adminisztrátor',
   'chat.cmd_help_title': 'Elérhető parancsok',
@@ -642,7 +642,7 @@ const hu: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Nincs hozzáadható támogatott hangfájl',
   'dialog.large_room_file.title': 'Fájlmegosztás nagy szobában',
   'dialog.large_room_file.message':
-    'Azonos hálózaton a közvetlen fájlátvitel a házigazdán felül legfeljebb 8 résztvevői eszközig stabil. Nagyobb helyi szobákban a fájlok Cloudflare R2-n keresztül terjeszthetők.\n\nFolytatod?',
+    'Több mint 8 résztvevői eszköz van ugyanazon a hálózaton, ezért a fájlok internetes szerveren keresztül mennek. Ez tovább tarthat, és a 200 MB-nál nagyobb fájlok nem küldhetők el.\n\nFolytatod?',
   'dialog.continue': 'Folytatás',
   'toast.sync_reset': 'Szinkronizálási eltolás nullázva',
   'toast.stop_sent': 'Leállítási kérés elküldve',
@@ -664,7 +664,7 @@ const hu: Record<I18nKey, string> = {
     'Az automatikus szinkronizálás most futott le\nHa továbbra is késést észlelsz, állítsd be most az értéket',
   'toast.playlist_ended': 'A lejátszási lista utolsó médiaeleme véget ért',
   'toast.connection_closing': 'A kapcsolat megszakadt, a beállítás nem szinkronizálódott',
-  'toast.host_changed_setting': 'A beállítások módosultak',
+  'toast.host_changed_setting': 'A szoba hangereje vagy hangeffektusai megváltoztak',
   'toast.session_mismatch': 'A munkamenetek nem egyeznek\nA fájlátvitel újraindul',
 
   // ─── Transfer ────────────────────────────────────────────────────

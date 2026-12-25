@@ -478,7 +478,7 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
   'chat.cmd_target_not_found': 'Cíl nebyl nalezen: {{target}}',
   'chat.cmd_no_permission': 'Nemáte oprávnění',
-  'chat.cmd_nick_changed': 'Jméno bylo změněno na {{name}}',
+  'chat.cmd_nick_changed': 'Přezdívka byla změněna na {{name}}',
   'chat.cmd_already_op': '{{name}} už má oprávnění správce',
   'chat.cmd_not_op': '{{name}} nemá oprávnění správce',
   'chat.cmd_help_title': 'Dostupné příkazy',
@@ -637,7 +637,7 @@ const cs: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Žádné podporované zvukové soubory k přidání',
   'dialog.large_room_file.title': 'Sdílení souborů ve velké místnosti',
   'dialog.large_room_file.message':
-    'Ve stejné síti je přímý přenos souborů stabilní až pro 8 zařízení účastníků bez započtení hostitele. Ve větších místních místnostech mohou být soubory distribuovány přes Cloudflare R2.\n\nPokračovat?',
+    'Ve stejné síti je více než 8 zařízení účastníků, a proto se soubory posílají přes internetový server. Může to trvat déle a soubory větší než 200 MB nelze poslat.\n\nPokračovat?',
   'dialog.continue': 'Pokračovat',
   'toast.sync_reset': 'Posun synchronizace byl vynulován',
   'toast.stop_sent': 'Požadavek na zastavení byl odeslán',
@@ -660,7 +660,7 @@ const cs: Record<I18nKey, string> = {
     'Právě proběhl pokus o automatickou synchronizaci\nPokud stále vnímáte zpoždění, upravte nyní hodnotu',
   'toast.playlist_ended': 'Poslední položka médií skončila',
   'toast.connection_closing': 'Připojení bylo ztraceno, nastavení se nesynchronizovalo',
-  'toast.host_changed_setting': 'Nastavení bylo změněno',
+  'toast.host_changed_setting': 'Hlasitost nebo zvukové efekty místnosti se změnily',
   'toast.session_mismatch': 'Relace se neshodují\nPřenos souboru se zopakuje',
 
   // ─── Transfer ────────────────────────────────────────────────────

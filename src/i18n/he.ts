@@ -462,7 +462,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
   'chat.cmd_target_not_found': 'היעד לא נמצא: {{target}}',
   'chat.cmd_no_permission': 'אין לך הרשאה',
-  'chat.cmd_nick_changed': 'השם שונה ל-{{name}}',
+  'chat.cmd_nick_changed': 'הכינוי שונה ל-{{name}}',
   'chat.cmd_already_op': 'ל-{{name}} כבר יש הרשאת מנהל',
   'chat.cmd_not_op': 'ל-{{name}} אין הרשאת מנהל',
   'chat.cmd_help_title': 'פקודות זמינות',
@@ -484,7 +484,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
   'chat.cmd_u_notice': '/notice [message]',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
@@ -613,7 +613,7 @@ const he: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'אין קובצי שמע נתמכים להוספה',
   'dialog.large_room_file.title': 'שיתוף קבצים בחדר גדול',
   'dialog.large_room_file.message':
-    'באותה רשת, העברת קבצים ישירה יציבה עם עד 8 מכשירי משתתפים, לא כולל המארח. בחדרים מקומיים גדולים יותר ייתכן שהקבצים יופצו באמצעות Cloudflare R2.\n\nלהמשיך?',
+    'יש יותר מ-8 מכשירי משתתפים באותה רשת, ולכן הקבצים נשלחים דרך שרת אינטרנט. זה עשוי לקחת יותר זמן, ואי אפשר לשלוח קבצים גדולים מ-200 MB.\n\nלהמשיך?',
   'dialog.continue': 'המשך',
   'toast.sync_reset': 'היסט הסנכרון אופס',
   'toast.stop_sent': 'בקשת העצירה נשלחה',
@@ -633,7 +633,7 @@ const he: Record<I18nKey, string> = {
     'זה עתה בוצע ניסיון סנכרון אוטומטי\nאם עדיין מורגש עיכוב, אפשר לכוונן את הערך עכשיו',
   'toast.playlist_ended': 'פריט המדיה האחרון הסתיים',
   'toast.connection_closing': 'החיבור אבד, ההגדרה לא סונכרנה',
-  'toast.host_changed_setting': 'ההגדרות שונו',
+  'toast.host_changed_setting': 'עוצמת הקול או אפקטי השמע של החדר השתנו',
   'toast.session_mismatch': 'החדר אינו תואם\nהעברת הקובץ תתבצע שוב',
 
   // ─── Transfer ────────────────────────────────────────────────────

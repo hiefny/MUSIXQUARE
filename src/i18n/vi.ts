@@ -603,7 +603,7 @@ const vi: Record<I18nKey, string> = {
     'Vừa thử đồng bộ tự động\nNếu vẫn thấy trễ, hãy chỉnh giá trị ngay',
   'toast.playlist_ended': 'Nội dung cuối cùng đã kết thúc',
   'toast.connection_closing': 'Mất kết nối, cài đặt chưa được đồng bộ',
-  'toast.host_changed_setting': 'Cài đặt đã thay đổi',
+  'toast.host_changed_setting': 'Âm lượng hoặc hiệu ứng âm thanh của phòng đã thay đổi',
   'toast.session_mismatch': 'Phiên không khớp\nTruyền tệp sẽ thử lại',
 
   // Error
@@ -643,7 +643,7 @@ const vi: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Chia sẻ tệp trong phòng lớn',
   'dialog.large_room_file.message':
-    'Trên cùng một mạng, truyền tệp trực tiếp ổn định với tối đa 8 thiết bị của người tham gia, không tính thiết bị của chủ phòng. Trong phòng cùng mạng lớn hơn, tệp có thể được phân phối qua Cloudflare R2.\n\nTiếp tục?',
+    'Có hơn 8 thiết bị của người tham gia trên cùng một mạng, nên tệp được gửi qua một máy chủ trên Internet. Việc này có thể lâu hơn và không thể gửi tệp trên 200 MB.\n\nTiếp tục?',
   'dialog.continue': 'Tiếp tục',
   'dialog.file_drop.title': 'Thêm tệp trên thiết bị',
   'dialog.file_drop.message': 'Thêm {{count}} tệp?',
@@ -864,7 +864,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Tin riêng tới {{name}}',
   'chat.cmd_target_not_found': 'Không tìm thấy đối tượng: {{target}}',
   'chat.cmd_no_permission': 'Bạn không có quyền',
-  'chat.cmd_nick_changed': 'Tên đã đổi thành {{name}}',
+  'chat.cmd_nick_changed': 'Đã đổi biệt danh thành {{name}}',
   'chat.cmd_already_op': '{{name}} đã là quản trị viên',
   'chat.cmd_not_op': '{{name}} không phải quản trị viên',
   'chat.cmd_help_title': 'Lệnh khả dụng',

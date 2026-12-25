@@ -132,7 +132,7 @@ section of `index.html` shows the faces, the line box and the spacing.
   video, 'Generating QR code...'), the full-screen session message,
   progress and result lines such as 'Searching YouTube...' and 'No videos
   found', red error lines, and mode notes over a blurred panel such as
-  'Sharing System Audio'. Body 400 (`--font-weight-body`): text that is
+  'Sharing system audio'. Body 400 (`--font-weight-body`): text that is
   there whenever you open the screen and stays if left alone, such as
   descriptions, dialog body text (in dialogs that close themselves too),
   hints and resting prompts, empty-list hints such as 'No media yet', chat
@@ -150,7 +150,7 @@ section of `index.html` shows the faces, the line box and the spacing.
 - Button labels take one of three size roles, and labels in one role differ
   only by color (owner decision 2026-10-28). Every role shares normal letter
   spacing. CTA, every action button: 15px with line height 1.25 (dialogs,
-  setup, the play tab's chat preview text and Sync / Media / Stop Sharing,
+  setup, the play tab's chat preview text and Sync / Media / Stop sharing,
   the account dialog, the connect tab, the help tab pills, manual sync, the
   YouTube link dialog, the deletion-mode Select all and the media source
   options). Chip, the choice chips (`.ch-opt`): 14px. Tab, the desktop

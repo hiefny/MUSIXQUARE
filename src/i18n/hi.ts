@@ -464,7 +464,7 @@ const hi: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': '{{name}} को निजी संदेश',
   'chat.cmd_target_not_found': 'डिवाइस नहीं मिला: {{target}}',
   'chat.cmd_no_permission': 'आपके पास अनुमति नहीं है',
-  'chat.cmd_nick_changed': 'नाम बदलकर {{name}} कर दिया गया',
+  'chat.cmd_nick_changed': 'निकनेम बदलकर {{name}} कर दिया गया',
   'chat.cmd_already_op': '{{name}} पहले से एडमिन है',
   'chat.cmd_not_op': '{{name}} एडमिन नहीं है',
   'chat.cmd_help_title': 'उपलब्ध कमांड',
@@ -615,7 +615,7 @@ const hi: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'जोड़ने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं है',
   'dialog.large_room_file.title': 'बड़े रूम में फ़ाइल शेयरिंग',
   'dialog.large_room_file.message':
-    'एक ही नेटवर्क पर, होस्ट के अलावा प्रतिभागियों के अधिकतम 8 डिवाइसों तक सीधे फ़ाइल ट्रांसफ़र स्थिर रहता है। इससे बड़े लोकल रूम में फ़ाइलें Cloudflare R2 के ज़रिए बाँटी जा सकती हैं।\n\nजारी रखें?',
+    'एक ही नेटवर्क पर प्रतिभागियों के 8 से ज़्यादा डिवाइस हैं, इसलिए फ़ाइलें इंटरनेट सर्वर के ज़रिए भेजी जाती हैं। इसमें ज़्यादा समय लग सकता है और 200 MB से बड़ी फ़ाइलें नहीं भेजी जा सकतीं।\n\nजारी रखें?',
   'dialog.continue': 'जारी रखें',
   'toast.sync_reset': 'सिंक ऑफ़सेट रीसेट हो गया',
   'toast.stop_sent': 'रोकने का अनुरोध भेज दिया गया',
@@ -635,7 +635,7 @@ const hi: Record<I18nKey, string> = {
     'अभी ऑटोमैटिक सिंक की कोशिश की गई\nअगर अब भी देरी लगे, तो मान समायोजित करें',
   'toast.playlist_ended': 'आखिरी मीडिया आइटम समाप्त हो गया',
   'toast.connection_closing': 'कनेक्शन टूट गया, सेटिंग सिंक नहीं हुई',
-  'toast.host_changed_setting': 'सेटिंग्स बदल दी गईं',
+  'toast.host_changed_setting': 'रूम का वॉल्यूम या ऑडियो इफ़ेक्ट बदल दिया गया',
   'toast.session_mismatch': 'सेशन मेल नहीं खाता\nफ़ाइल ट्रांसफ़र फिर कोशिश करेगा',
 
   // ─── Transfer ────────────────────────────────────────────────────

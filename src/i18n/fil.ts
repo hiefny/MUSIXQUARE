@@ -489,7 +489,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
   'chat.cmd_target_not_found': 'Hindi nakita ang target: {{target}}',
   'chat.cmd_no_permission': 'Wala kang pahintulot',
-  'chat.cmd_nick_changed': 'Ang bagong pangalan ay {{name}}',
+  'chat.cmd_nick_changed': 'Ang bago mong palayaw ay {{name}}',
   'chat.cmd_already_op': 'Administrator na si {{name}}',
   'chat.cmd_not_op': 'Hindi administrator si {{name}}',
   'chat.cmd_help_title': 'Mga Available na Command',
@@ -651,7 +651,7 @@ const fil: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Walang sinusuportahang audio file na maidaragdag',
   'dialog.large_room_file.title': 'Pagbabahagi ng file sa malaking kuwarto',
   'dialog.large_room_file.message':
-    'Sa iisang network, maaasahan ang direktang paglilipat ng file para sa hanggang 8 device ng mga kalahok, hindi kasama ang host. Sa mas malalaking lokal na kuwarto, maaaring ipamahagi ang mga file sa pamamagitan ng Cloudflare R2.\n\nMagpatuloy?',
+    'Mahigit 8 device ng mga kalahok ang nasa iisang network, kaya dumadaan sa isang internet server ang mga file. Maaari itong magtagal, at hindi maipapadala ang mga file na lampas sa 200 MB.\n\nMagpatuloy?',
   'dialog.continue': 'Magpatuloy',
   'toast.sync_reset': 'Na-reset ang sync offset',
   'toast.stop_sent': 'Ipinadala ang hiling na huminto',
@@ -672,7 +672,7 @@ const fil: Record<I18nKey, string> = {
     'Kakasubok lang ng awtomatikong pag-sync\nKung may delay pa rin, ayusin ang value ngayon',
   'toast.playlist_ended': 'Natapos na ang huling media item',
   'toast.connection_closing': 'Nawala ang koneksyon, hindi na-sync ang setting',
-  'toast.host_changed_setting': 'Binago ang mga setting',
+  'toast.host_changed_setting': 'Binago ang volume o mga audio effect ng kuwarto',
   'toast.session_mismatch': 'Hindi tugma ang session\nSusubukan muli ang paglilipat ng file',
 
   // ─── Paglilipat ──────────────────────────────────────────────────

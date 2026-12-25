@@ -346,11 +346,11 @@ describe('completed translation factual contracts', () => {
     }
     expect(keys.map((key) => APP_DICTIONARIES.ko[key])).toEqual([
       '암호가 맞지 않아요',
-      '암호가 올바르지 않아요',
+      '암호가 맞지 않아요',
     ]);
     expect(keys.map((key) => APP_DICTIONARIES.en[key])).toEqual([
       'That password did not match',
-      'That password is not correct',
+      'That password did not match',
     ]);
     expect(keys.map((key) => APP_DICTIONARIES.th[key])).toEqual(['รหัสผ่านไม่ตรงกัน', 'รหัสผ่านไม่ถูกต้อง']);
     expect(keys.map((key) => APP_DICTIONARIES['zh-hans'][key])).toEqual([
@@ -405,9 +405,9 @@ describe('completed translation factual contracts', () => {
       ...messageKeys.map((key) => APP_DICTIONARIES.ko[key]),
     ]).toEqual([
       '적용하기',
-      '새 버전이 준비되었어요.\n적용하면 페이지를 새로고침해요.',
-      '새 버전이 준비되었어요.\n적용하려면 방을 다시 열어야 해요.',
-      '새 버전이 준비되었어요.\n적용하려면 방에 다시 입장해야 해요.',
+      '새 버전이 준비됐어요.\n적용하면 페이지를 새로고침해요.',
+      '새 버전이 준비됐어요.\n적용하려면 방을 다시 열어야 해요.',
+      '새 버전이 준비됐어요.\n적용하려면 방에 다시 입장해야 해요.',
     ]);
   });
 
@@ -458,7 +458,7 @@ describe('completed translation factual contracts', () => {
     // needs a refresh to keep working normally; it names no single feature.
     expect([APP_DICTIONARIES.ko[titleKey], APP_DICTIONARIES.ko[messageKey]]).toEqual([
       '새로고침이 필요해요',
-      'MUSIXQUARE가 업데이트되었어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
+      'MUSIXQUARE가 업데이트됐어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
     ]);
     expect([english[titleKey], english[messageKey]]).toEqual([
       'Refresh needed',
@@ -469,7 +469,7 @@ describe('completed translation factual contracts', () => {
     expect([
       APP_DICTIONARIES.ko['dialog.sw_update_title'],
       APP_DICTIONARIES.ko['dialog.sw_update_msg'],
-    ]).toEqual(['업데이트', '새 버전이 준비되었어요\n새로고침하면 업데이트가 적용돼요']);
+    ]).toEqual(['업데이트', '새 버전이 준비됐어요\n새로고침하면 업데이트가 적용돼요']);
     for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
       expect(
         dictionary['dialog.sw_update_msg'].split('\n'),

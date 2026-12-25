@@ -482,7 +482,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
   'chat.cmd_target_not_found': 'Sasaran tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
-  'chat.cmd_nick_changed': 'Nama ditukar kepada {{name}}',
+  'chat.cmd_nick_changed': 'Nama panggilan ditukar kepada {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi pentadbir',
   'chat.cmd_not_op': '{{name}} bukan pentadbir',
   'chat.cmd_help_title': 'Perintah yang Tersedia',
@@ -643,7 +643,7 @@ const ms: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',
   'dialog.large_room_file.title': 'Perkongsian fail dalam bilik besar',
   'dialog.large_room_file.message':
-    'Pada rangkaian yang sama, pemindahan fail terus stabil untuk sehingga 8 peranti peserta, tidak termasuk hos. Dalam bilik setempat yang lebih besar, fail mungkin diedarkan melalui Cloudflare R2.\n\nTeruskan?',
+    'Terdapat lebih daripada 8 peranti peserta pada rangkaian yang sama, jadi fail dihantar melalui pelayan internet. Ini mungkin mengambil masa lebih lama, dan fail melebihi 200 MB tidak dapat dihantar.\n\nTeruskan?',
   'dialog.continue': 'Teruskan',
   'toast.sync_reset': 'Ofset penyegerakan ditetapkan semula',
   'toast.stop_sent': 'Permintaan berhenti dihantar',
@@ -665,7 +665,7 @@ const ms: Record<I18nKey, string> = {
     'Penyegerakan automatik baru sahaja dicuba\nJika masih terasa lewat, laraskan nilainya sekarang',
   'toast.playlist_ended': 'Item media terakhir telah tamat',
   'toast.connection_closing': 'Sambungan terputus, tetapan tidak disegerakkan',
-  'toast.host_changed_setting': 'Tetapan telah diubah',
+  'toast.host_changed_setting': 'Kelantangan atau kesan audio bilik telah diubah',
   'toast.session_mismatch': 'Sesi tidak sepadan\nPemindahan fail akan dicuba semula',
 
   // ─── Pemindahan ──────────────────────────────────────────────────

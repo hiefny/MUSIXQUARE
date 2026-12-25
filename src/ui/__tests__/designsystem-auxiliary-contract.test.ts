@@ -171,8 +171,8 @@ describe('auxiliary design-system development samples', () => {
   it('keeps the General settings sample flat and removes retired control labels', () => {
     expect(settingsSource).not.toMatch(/HOST-CTRL|SELF-CTRL|Equalizer|Reverb/u);
     expect(settingsSource.indexOf('>Language<')).toBeLessThan(settingsSource.indexOf('>Theme<'));
-    expect(settingsSource.indexOf('>Theme<')).toBeLessThan(settingsSource.indexOf('>UI Sounds<'));
-    expect(settingsSource.indexOf('>UI Sounds<')).toBeLessThan(
+    expect(settingsSource.indexOf('>Theme<')).toBeLessThan(settingsSource.indexOf('>UI sounds<'));
+    expect(settingsSource.indexOf('>UI sounds<')).toBeLessThan(
       settingsSource.indexOf('>Settings Sync<'),
     );
     const sectionRule = appCss.match(/\.mq-setting-section\s*\{([^}]*)\}/u)?.[1];

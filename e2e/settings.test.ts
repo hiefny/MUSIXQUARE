@@ -282,7 +282,7 @@ test.describe('Settings Panel', () => {
     await pair.hostPage.waitForFunction(
       () =>
         document.querySelector('.section-title[data-i18n="settings.language"]')?.textContent ===
-        'Language Settings',
+        'Language settings',
       undefined,
       { timeout: 10_000 },
     );

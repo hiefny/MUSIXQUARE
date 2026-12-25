@@ -629,7 +629,7 @@ const ptBr: Record<I18nKey, string> = {
     'A sincronização automática acabou de ser tentada\nSe ainda houver atraso, ajuste o valor agora',
   'toast.playlist_ended': 'A reprodução da última mídia terminou',
   'toast.connection_closing': 'Conexão perdida; a configuração não foi sincronizada',
-  'toast.host_changed_setting': 'Configurações alteradas',
+  'toast.host_changed_setting': 'O volume ou os efeitos de áudio da sala foram alterados',
   'toast.session_mismatch': 'Sessão incompatível\nA transferência do arquivo será repetida',
 
   // Error
@@ -670,7 +670,7 @@ const ptBr: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Compartilhamento de arquivo em sala grande',
   'dialog.large_room_file.message':
-    'Na mesma rede, a transferência direta de arquivos é estável para até 8 dispositivos de participantes, sem contar o dispositivo do anfitrião. Em salas locais maiores, os arquivos podem ser distribuídos pelo Cloudflare R2.\n\nContinuar?',
+    'Há mais de 8 dispositivos de participantes na mesma rede, por isso os arquivos são enviados por um servidor na internet. Isso pode demorar mais, e arquivos com mais de 200 MB não podem ser enviados.\n\nContinuar?',
   'dialog.continue': 'Continuar',
   'dialog.file_drop.title': 'Adicionar arquivos locais',
   'dialog.file_drop.message': 'Adicionar {{count}} arquivos?',

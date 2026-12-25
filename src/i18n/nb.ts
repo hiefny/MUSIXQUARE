@@ -476,7 +476,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Privat melding til {{name}}',
   'chat.cmd_target_not_found': 'Fant ikke enheten: {{target}}',
   'chat.cmd_no_permission': 'Du har ikke tillatelse',
-  'chat.cmd_nick_changed': 'Navnet er endret til {{name}}',
+  'chat.cmd_nick_changed': 'Kallenavnet er endret til {{name}}',
   'chat.cmd_already_op': '{{name}} er allerede administrator',
   'chat.cmd_not_op': '{{name}} er ikke administrator',
   'chat.cmd_help_title': 'Tilgjengelige kommandoer',
@@ -632,7 +632,7 @@ const nb: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Det finnes ingen støttede lydfiler å legge til',
   'dialog.large_room_file.title': 'Fildeling i et stort rom',
   'dialog.large_room_file.message':
-    'På samme nettverk er direkte filoverføring stabil for opptil 8 deltakerenheter, utenom verten. I større lokale rom kan filer distribueres via Cloudflare R2.\n\nVil du fortsette?',
+    'Det er mer enn 8 deltakerenheter på samme nettverk, så filer sendes via en internettserver. Det kan ta lengre tid, og filer på over 200 MB kan ikke sendes.\n\nVil du fortsette?',
   'dialog.continue': 'Fortsett',
   'toast.sync_reset': 'Synkroniseringsforskyvningen er tilbakestilt',
   'toast.stop_sent': 'Forespørselen om å stoppe er sendt',
@@ -654,7 +654,7 @@ const nb: Record<I18nKey, string> = {
     'Automatisk synkronisering ble nettopp forsøkt\nHvis det fortsatt føles forsinket, kan du justere verdien nå',
   'toast.playlist_ended': 'Det siste medieelementet er ferdig avspilt',
   'toast.connection_closing': 'Tilkobling brutt, innstilling ikke synkronisert',
-  'toast.host_changed_setting': 'Innstillingene er endret',
+  'toast.host_changed_setting': 'Volumet eller lydeffektene i rommet er endret',
   'toast.session_mismatch': 'Økten samsvarer ikke\nFiloverføringen prøver på nytt',
 
   // ─── Transfer ────────────────────────────────────────────────────

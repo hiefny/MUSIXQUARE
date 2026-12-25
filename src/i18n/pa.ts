@@ -461,7 +461,7 @@ const pa: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': '{{name}} ਨੂੰ ਨਿੱਜੀ ਸੁਨੇਹਾ',
   'chat.cmd_target_not_found': 'ਡਿਵਾਈਸ ਨਹੀਂ ਮਿਲੀ: {{target}}',
   'chat.cmd_no_permission': 'ਤੁਹਾਡੇ ਕੋਲ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ',
-  'chat.cmd_nick_changed': 'ਨਾਮ ਬਦਲ ਕੇ {{name}} ਕਰ ਦਿੱਤਾ ਗਿਆ',
+  'chat.cmd_nick_changed': 'ਉਪਨਾਮ ਬਦਲ ਕੇ {{name}} ਕਰ ਦਿੱਤਾ ਗਿਆ',
   'chat.cmd_already_op': '{{name}} ਪਹਿਲਾਂ ਹੀ ਪ੍ਰਬੰਧਕ ਹੈ',
   'chat.cmd_not_op': '{{name}} ਪ੍ਰਬੰਧਕ ਨਹੀਂ ਹੈ',
   'chat.cmd_help_title': 'ਉਪਲਬਧ ਕਮਾਂਡਾਂ',
@@ -610,7 +610,7 @@ const pa: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'ਜੋੜਨ ਲਈ ਕੋਈ ਚੱਲਣ ਯੋਗ ਆਡੀਓ ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ',
   'dialog.large_room_file.title': 'ਵੱਡੇ ਰੂਮ ਵਿੱਚ ਫ਼ਾਈਲ ਸਾਂਝੀ ਕਰਨਾ',
   'dialog.large_room_file.message':
-    'ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ, ਹੋਸਟ ਤੋਂ ਇਲਾਵਾ ਭਾਗੀਦਾਰਾਂ ਦੀਆਂ ਵੱਧ ਤੋਂ ਵੱਧ 8 ਡਿਵਾਈਸਾਂ ਲਈ ਸਿੱਧੀ ਫ਼ਾਈਲ ਟ੍ਰਾਂਸਫਰ ਸਥਿਰ ਰਹਿੰਦੀ ਹੈ। ਵੱਡੇ ਸਥਾਨਕ ਰੂਮਾਂ ਵਿੱਚ ਫ਼ਾਈਲਾਂ Cloudflare R2 ਰਾਹੀਂ ਵੰਡੀਆਂ ਜਾ ਸਕਦੀਆਂ ਹਨ।\n\nਅੱਗੇ ਵਧਣਾ ਹੈ?',
+    'ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ ਭਾਗੀਦਾਰਾਂ ਦੀਆਂ 8 ਤੋਂ ਵੱਧ ਡਿਵਾਈਸਾਂ ਹਨ, ਇਸ ਲਈ ਫ਼ਾਈਲਾਂ ਇੰਟਰਨੈੱਟ ਸਰਵਰ ਰਾਹੀਂ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਇਸ ਵਿੱਚ ਵੱਧ ਸਮਾਂ ਲੱਗ ਸਕਦਾ ਹੈ ਅਤੇ 200 MB ਤੋਂ ਵੱਡੀਆਂ ਫ਼ਾਈਲਾਂ ਨਹੀਂ ਭੇਜੀਆਂ ਜਾ ਸਕਦੀਆਂ।\n\nਅੱਗੇ ਵਧਣਾ ਹੈ?',
   'dialog.continue': 'ਅੱਗੇ ਵਧੋ',
   'toast.sync_reset': 'ਸਿੰਕ ਆਫ਼ਸੈੱਟ ਮੁੜ ਸੈੱਟ ਹੋ ਗਿਆ',
   'toast.stop_sent': 'ਰੋਕਣ ਦੀ ਬੇਨਤੀ ਭੇਜੀ ਗਈ',
@@ -630,7 +630,7 @@ const pa: Record<I18nKey, string> = {
     'ਹੁਣੇ ਆਪਣੇ ਆਪ ਸਿੰਕ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ ਗਈ\nਜੇ ਹਾਲੇ ਵੀ ਦੇਰੀ ਮਹਿਸੂਸ ਹੋਵੇ ਤਾਂ ਹੁਣ ਮੁੱਲ ਬਦਲੋ',
   'toast.playlist_ended': 'ਪਲੇਲਿਸਟ ਦੀ ਆਖ਼ਰੀ ਮੀਡੀਆ ਆਈਟਮ ਮੁੱਕ ਗਈ',
   'toast.connection_closing': 'ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ; ਸੈਟਿੰਗ ਸਿੰਕ ਨਹੀਂ ਹੋਈ',
-  'toast.host_changed_setting': 'ਸੈਟਿੰਗਾਂ ਬਦਲੀਆਂ ਗਈਆਂ ਹਨ',
+  'toast.host_changed_setting': 'ਰੂਮ ਦੀ ਆਵਾਜ਼ ਦਾ ਪੱਧਰ ਜਾਂ ਆਡੀਓ ਪ੍ਰਭਾਵ ਬਦਲੇ ਗਏ ਹਨ',
   'toast.session_mismatch': 'ਸੈਸ਼ਨ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ\nਫ਼ਾਈਲ ਟ੍ਰਾਂਸਫਰ ਦੀ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਹੋਵੇਗੀ',
 
   // ─── Transfer ────────────────────────────────────────────────────

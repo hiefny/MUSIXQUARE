@@ -613,7 +613,7 @@ const ja: Record<I18nKey, string> = {
     '自動同期を試しました\nまだ遅れを感じる場合は、いま値を調整してください',
   'toast.playlist_ended': '最後のメディアが終了しました',
   'toast.connection_closing': '接続が失われたため、設定は同期されません',
-  'toast.host_changed_setting': '設定が変更されました',
+  'toast.host_changed_setting': 'ルームの音量またはオーディオ効果が変更されました',
   'toast.session_mismatch': 'セッションの不一致を検出しました\nファイル転送を再試行します',
 
   // Error
@@ -654,7 +654,7 @@ const ja: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': '大人数ルームでのファイル共有',
   'dialog.large_room_file.message':
-    '同じネットワークでは、ホストを除く参加者のデバイス8台まで直接ファイル転送が安定します。より大規模なローカルルームでは、ファイルがCloudflare R2経由で配信される場合があります。\n\n続行しますか？',
+    '同じネットワークに参加者のデバイスが8台を超えて接続されているため、ファイルはインターネット上のサーバーを経由して送信されます。時間がかかる場合があり、200MBを超えるファイルは送信できません。\n\n続行しますか？',
   'dialog.continue': '続行',
   'dialog.file_drop.title': 'ローカルファイルを追加',
   'dialog.file_drop.message': '{{count}}個のファイルを追加しますか？',
@@ -883,7 +883,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',
   'chat.cmd_target_not_found': '対象が見つかりません: {{target}}',
   'chat.cmd_no_permission': 'このコマンドを実行する権限がありません',
-  'chat.cmd_nick_changed': '名前を{{name}}に変更しました',
+  'chat.cmd_nick_changed': 'ニックネームを{{name}}に変更しました',
   'chat.cmd_already_op': '{{name}}はすでに管理者です',
   'chat.cmd_not_op': '{{name}}は管理者ではありません',
   'chat.cmd_help_title': '利用可能なコマンド',

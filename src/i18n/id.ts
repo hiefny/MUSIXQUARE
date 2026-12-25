@@ -614,7 +614,7 @@ const id: Record<I18nKey, string> = {
     'Sinkronisasi otomatis baru saja dicoba\nJika masih terasa terlambat, atur nilainya sekarang',
   'toast.playlist_ended': 'Media terakhir selesai diputar',
   'toast.connection_closing': 'Koneksi hilang, pengaturan tidak disinkronkan',
-  'toast.host_changed_setting': 'Pengaturan telah diubah',
+  'toast.host_changed_setting': 'Volume atau efek audio ruang telah diubah',
   'toast.session_mismatch': 'Sesi tidak cocok\nTransfer file akan dicoba ulang',
 
   // Error
@@ -653,7 +653,7 @@ const id: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Berbagi file di ruang besar',
   'dialog.large_room_file.message':
-    'Di jaringan yang sama, transfer file langsung stabil untuk hingga 8 perangkat peserta, tidak termasuk perangkat host. Di ruang lokal yang lebih besar, file dapat didistribusikan melalui Cloudflare R2.\n\nLanjutkan?',
+    'Ada lebih dari 8 perangkat peserta di jaringan yang sama, jadi file dikirim melalui server internet. Ini bisa memakan waktu lebih lama, dan file di atas 200 MB tidak dapat dikirim.\n\nLanjutkan?',
   'dialog.continue': 'Lanjutkan',
   'dialog.file_drop.title': 'Tambahkan file lokal',
   'dialog.file_drop.message': 'Tambahkan {{count}} file?',
@@ -879,7 +879,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Pesan pribadi kepada {{name}}',
   'chat.cmd_target_not_found': 'Perangkat tidak ditemukan: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak memiliki izin',
-  'chat.cmd_nick_changed': 'Nama diubah menjadi {{name}}',
+  'chat.cmd_nick_changed': 'Nama panggilan diubah menjadi {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi admin',
   'chat.cmd_not_op': '{{name}} bukan admin',
   'chat.cmd_help_title': 'Perintah yang tersedia',

@@ -79,7 +79,7 @@ function Settings({
 
       <div className="mq-setting-section">
         <div className="mq-setting-header">
-          <h3>UI Sounds</h3>
+          <h3>UI sounds</h3>
         </div>
         <div className="mq-setting-description">
           Turn announcement, entry/exit, and touch sounds on or off.

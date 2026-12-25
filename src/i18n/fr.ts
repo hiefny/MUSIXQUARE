@@ -624,7 +624,7 @@ const fr: Record<I18nKey, string> = {
     'La synchronisation automatique vient d’être tentée\nSi le décalage persiste, ajustez la valeur maintenant',
   'toast.playlist_ended': 'La lecture du dernier média est terminée',
   'toast.connection_closing': 'Connexion perdue : le réglage n’a pas été synchronisé',
-  'toast.host_changed_setting': 'Les réglages ont changé',
+  'toast.host_changed_setting': 'Le volume ou les effets audio du salon ont changé',
   'toast.session_mismatch': 'Le salon ne correspond pas\nLe transfert du fichier va être relancé',
 
   // Error
@@ -666,7 +666,7 @@ const fr: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Partage de fichiers dans un grand salon',
   'dialog.large_room_file.message':
-    'Sur le même réseau, le transfert direct de fichiers est stable jusqu’à 8 appareils de participants, sans compter celui de l’hôte. Dans les grands salons locaux, les fichiers peuvent être distribués via Cloudflare R2.\n\nContinuer ?',
+    'Plus de 8 appareils de participants sont sur le même réseau, donc les fichiers passent par un serveur Internet. L’envoi peut prendre plus de temps, et les fichiers de plus de 200 Mo ne peuvent pas être envoyés.\n\nContinuer ?',
   'dialog.continue': 'Continuer',
   'dialog.file_drop.title': 'Ajouter des fichiers locaux',
   'dialog.file_drop.message': 'Ajouter {{count}} fichiers ?',

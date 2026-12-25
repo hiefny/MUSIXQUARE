@@ -413,7 +413,7 @@ describe('optional account UI', () => {
       if (action === 'rename') expect(await requestAccountNicknameChange()).toBe('error');
       else document.getElementById('btn-account-delete')!.click();
       await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('Second'));
-      expect(showToast).toHaveBeenCalledWith('Could not update your account\nPlease try again');
+      expect(showToast).toHaveBeenCalledWith("Couldn't update your account\nPlease try again");
       expect(
         fetchMock.mock.calls.filter(([input]) => String(input) !== '/api/auth/session'),
       ).toHaveLength(1);
@@ -881,7 +881,7 @@ describe('optional account UI', () => {
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(sessionStorage.getItem('mxqr-account-welcome-intent-v1')).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
-    expect(showToast).toHaveBeenCalledWith('Could not sign in\nPlease try again');
+    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
   });
 
   it('keeps an active room in place when opening the login popup throws', async () => {
@@ -904,7 +904,7 @@ describe('optional account UI', () => {
     expect(isUnloadExempt()).toBe(false);
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
-    expect(showToast).toHaveBeenCalledWith('Could not sign in\nPlease try again');
+    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
   });
 
   it('closes a failed popup bootstrap without replacing an active room', async () => {
@@ -938,7 +938,7 @@ describe('optional account UI', () => {
     expect(isUnloadExempt()).toBe(false);
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
-    expect(showToast).toHaveBeenCalledWith('Could not sign in\nPlease try again');
+    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
   });
 
   it('preserves the PRO route in a PWA even before room context projection is ready', async () => {
@@ -1175,7 +1175,7 @@ describe('optional account UI', () => {
     window.dispatchEvent(new MessageEvent('message', { origin: window.location.origin, data }));
 
     expect(showToast).toHaveBeenCalledTimes(1);
-    expect(showToast).toHaveBeenCalledWith('Could not sign in\nPlease try again');
+    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
     expect(document.getElementById('account-dialog-overlay')?.classList.contains('show')).toBe(
       true,
     );

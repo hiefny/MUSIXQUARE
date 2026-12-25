@@ -2,11 +2,11 @@ import type { LocalePluralMessages } from './plural-contract.ts';
 
 /** English is eager because it is the immediate, no-network fallback locale. */
 export const EN_PLURAL_MESSAGES = {
-  'connect.administrator_list': { one: '{{count}} Administrator' },
+  'connect.administrator_list': { one: '{{count}} administrator' },
   'playlist.selected_count': { one: '{{count}} selected' },
   'playlist.slot_tracks': { one: '{{count}} track' },
   'playlist.move_title': { one: 'Move {{count}} track' },
-  'connect.device_list': { one: '{{count}} Connected Device' },
+  'connect.device_list': { one: '{{count}} connected device' },
   'demo.session_body_connected': {
     one: '{{count}} device is connected right now.\nSet a role for this device.',
   },

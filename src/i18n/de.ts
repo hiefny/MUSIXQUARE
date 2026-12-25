@@ -629,7 +629,7 @@ const de: Record<I18nKey, string> = {
     'Automatische Synchronisierung wurde gerade versucht\nWenn es noch verzögert wirkt, passe den Wert jetzt an',
   'toast.playlist_ended': 'Das letzte Medium ist zu Ende',
   'toast.connection_closing': 'Verbindung verloren, Einstellung nicht synchronisiert',
-  'toast.host_changed_setting': 'Einstellungen wurden geändert',
+  'toast.host_changed_setting': 'Lautstärke oder Audioeffekte des Raums wurden geändert',
   'toast.session_mismatch':
     'Die Raumdaten stimmen nicht überein\nDie Dateiübertragung wird erneut versucht',
 
@@ -672,7 +672,7 @@ const de: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Dateifreigabe in einem großen Raum',
   'dialog.large_room_file.message':
-    'Im selben Netzwerk ist die direkte Dateiübertragung für bis zu 8 Teilnehmergeräte stabil, den Host nicht mitgezählt. In größeren lokalen Räumen können Dateien über Cloudflare R2 verteilt werden.\n\nFortfahren?',
+    'Im selben Netzwerk sind mehr als 8 Teilnehmergeräte, deshalb werden Dateien über einen Internetserver gesendet. Das kann länger dauern, und Dateien über 200 MB können nicht gesendet werden.\n\nFortfahren?',
   'dialog.continue': 'Fortfahren',
   'dialog.file_drop.title': 'Lokale Dateien hinzufügen',
   'dialog.file_drop.message': '{{count}} Dateien hinzufügen?',

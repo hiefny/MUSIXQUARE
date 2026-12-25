@@ -67,7 +67,7 @@ describe('FOUC cleanup fallback', () => {
       // A room link and `/` are served in English; bootstrap.js sets the language.
       const { window } = new JSDOM(
         `<!doctype html><html lang="${htmlLang}" class="setup-boot-block"><body>
-          <div id="bootstrap-failure"><p>The app could not start.</p>
+          <div id="bootstrap-failure"><p>The app couldn't start.</p>
           <button id="bootstrap-retry">Retry</button></div></body></html>`,
         { runScripts: 'outside-only' },
       );

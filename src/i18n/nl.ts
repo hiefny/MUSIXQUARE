@@ -479,7 +479,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Privébericht aan {{name}}',
   'chat.cmd_target_not_found': 'Deelnemer niet gevonden: {{target}}',
   'chat.cmd_no_permission': 'Je hebt geen toestemming',
-  'chat.cmd_nick_changed': 'Naam gewijzigd in {{name}}',
+  'chat.cmd_nick_changed': 'Bijnaam gewijzigd in {{name}}',
   'chat.cmd_already_op': '{{name}} is al beheerder',
   'chat.cmd_not_op': '{{name}} is geen beheerder',
   'chat.cmd_help_title': 'Beschikbare opdrachten',
@@ -668,7 +668,7 @@ const nl: Record<I18nKey, string> = {
     'Automatische synchronisatie is zojuist geprobeerd\nPas de waarde nu aan als je nog vertraging merkt',
   'toast.playlist_ended': 'Het laatste item is afgelopen',
   'toast.connection_closing': 'Verbinding verloren, instelling niet gesynchroniseerd',
-  'toast.host_changed_setting': 'Instellingen zijn gewijzigd',
+  'toast.host_changed_setting': 'Het volume of de audio-effecten van de kamer zijn gewijzigd',
   'toast.session_mismatch':
     'De kamer komt niet overeen\nDe bestandsoverdracht wordt opnieuw geprobeerd',
 
@@ -745,7 +745,7 @@ const nl: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Bestanden delen in een grote kamer',
   'dialog.large_room_file.message':
-    'Op hetzelfde netwerk is directe bestandsoverdracht stabiel voor maximaal 8 deelnemersapparaten, exclusief de host. In grotere lokale kamers kunnen bestanden via Cloudflare R2 worden verdeeld.\n\nDoorgaan?',
+    'Er zijn meer dan 8 deelnemersapparaten op hetzelfde netwerk, dus bestanden worden via een internetserver verzonden. Dit kan langer duren en bestanden groter dan 200 MB kunnen niet worden verzonden.\n\nDoorgaan?',
   'dialog.continue': 'Doorgaan',
   'dialog.file_drop.title': 'Lokale bestanden toevoegen',
   'dialog.file_drop.message': '{{count}} bestanden toevoegen?',

@@ -321,7 +321,7 @@ test.describe('About language route intent', () => {
     await waitForBootstrapReady(page);
     await expect(page).toHaveURL((url) => url.pathname === '/en/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#btn-setup-host')).toHaveText('Create a Room');
+    await expect(page.locator('#btn-setup-host')).toHaveText('Create a room');
     expect(await page.evaluate(() => localStorage.getItem('musixquare-lang'))).toBe('ko');
   });
 

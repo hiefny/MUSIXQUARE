@@ -89,7 +89,7 @@ describe('locale recovery after a cached module failure', () => {
     release({ ok: true, json: async () => body() });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.documentElement.lang).toBe('en');
-    expect(t('setup.host_button')).toBe('Create a Room');
+    expect(t('setup.host_button')).toBe('Create a room');
     setLanguageMode('ja');
     await vi.waitFor(() => expect(document.documentElement.lang).toBe('ja'));
     expect(fetch).toHaveBeenCalledOnce();

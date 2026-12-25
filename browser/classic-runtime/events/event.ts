@@ -405,10 +405,10 @@
       return ['이벤트가 아직 시작되지 않았어요', '이벤트가 시작된 뒤 다시 방문해 주세요.', false];
     }
     if (status === 'ended' || status === 'closed' || status === 'revoked') {
-      return ['이 이벤트는 종료되었어요', '참여해 주셔서 감사합니다.', false];
+      return ['이 이벤트는 종료됐어요', '참여해 주셔서 감사합니다.', false];
     }
     if (status === 'exhausted' || status === 'sold_out') {
-      return ['준비된 PRO 방이 모두 지급되었어요', '다음 이벤트를 기다려 주세요.', false];
+      return ['준비된 PRO 방이 모두 지급됐어요', '다음 이벤트를 기다려 주세요.', false];
     }
     return ['이벤트를 잠시 이용할 수 없어요', '잠시 후 다시 시도해 주세요.', true];
   }
@@ -902,7 +902,7 @@
         loadSession().catch(reportUnexpectedAsyncFailure);
       } else if (apiError.code === 'PRO_GRANT_UNAVAILABLE') {
         resetRedeemForm();
-        showNotice('준비된 PRO 방이 모두 지급되었어요', '다음 이벤트를 기다려 주세요.', false);
+        showNotice('준비된 PRO 방이 모두 지급됐어요', '다음 이벤트를 기다려 주세요.', false);
       } else {
         showRedeemError('연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.');
       }

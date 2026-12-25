@@ -459,7 +459,7 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
   'chat.cmd_target_not_found': 'لم يُعثر على الهدف: {{target}}',
   'chat.cmd_no_permission': 'ليست لديك الصلاحية',
-  'chat.cmd_nick_changed': 'تغيّر الاسم إلى {{name}}',
+  'chat.cmd_nick_changed': 'تغيّر الاسم المستعار إلى {{name}}',
   'chat.cmd_already_op': '{{name}} مسؤول بالفعل',
   'chat.cmd_not_op': '{{name}} ليس مسؤولًا',
   'chat.cmd_help_title': 'الأوامر المتاحة',
@@ -481,7 +481,7 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
   'chat.cmd_u_notice': '/notice [message]',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
@@ -616,7 +616,7 @@ const ar: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
   'dialog.large_room_file.title': 'مشاركة الملفات في غرفة كبيرة',
   'dialog.large_room_file.message':
-    'يكون نقل الملفات المباشر على الشبكة نفسها مستقرًا مع ما يصل إلى 8 أجهزة للمشاركين، من دون احتساب المضيف. وفي الغرف المحلية الأكبر قد تُوزع الملفات عبر Cloudflare R2.\n\nهل تريد المتابعة؟',
+    'يوجد أكثر من 8 أجهزة للمشاركين على الشبكة نفسها، لذلك تُرسل الملفات عبر خادم على الإنترنت. قد يستغرق ذلك وقتًا أطول، ولا يمكن إرسال ملفات يتجاوز حجمها 200 MB.\n\nهل تريد المتابعة؟',
   'dialog.continue': 'متابعة',
   'toast.sync_reset': 'تمت إعادة ضبط إزاحة المزامنة',
   'toast.stop_sent': 'تم إرسال طلب الإيقاف',
@@ -636,7 +636,7 @@ const ar: Record<I18nKey, string> = {
     'جرت محاولة مزامنة تلقائية للتو\nإذا استمر التأخير، فاضبط القيمة الآن',
   'toast.playlist_ended': 'انتهى آخر عنصر وسائط',
   'toast.connection_closing': 'فُقد الاتصال؛ لم تتم مزامنة الإعداد',
-  'toast.host_changed_setting': 'تم تغيير الإعدادات',
+  'toast.host_changed_setting': 'تغيّر مستوى صوت الغرفة أو مؤثراتها الصوتية',
   'toast.session_mismatch': 'الجلسة غير متطابقة\nستتم إعادة محاولة نقل الملف',
 
   // ─── Transfer ────────────────────────────────────────────────────

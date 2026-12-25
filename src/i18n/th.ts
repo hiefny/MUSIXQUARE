@@ -452,7 +452,7 @@ const th: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'กระซิบถึง {{name}}',
   'chat.cmd_target_not_found': 'ไม่พบเป้าหมาย: {{target}}',
   'chat.cmd_no_permission': 'คุณไม่มีสิทธิ์',
-  'chat.cmd_nick_changed': 'เปลี่ยนชื่อเป็น {{name}} แล้ว',
+  'chat.cmd_nick_changed': 'เปลี่ยนชื่อเล่นเป็น {{name}} แล้ว',
   'chat.cmd_already_op': '{{name}} เป็นผู้ดูแลอยู่แล้ว',
   'chat.cmd_not_op': '{{name}} ไม่ใช่ผู้ดูแล',
   'chat.cmd_help_title': 'คำสั่งที่ใช้ได้',
@@ -600,7 +600,7 @@ const th: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'ไม่มีไฟล์เสียงที่เพิ่มได้',
   'dialog.large_room_file.title': 'แชร์ไฟล์ในห้องขนาดใหญ่',
   'dialog.large_room_file.message':
-    'บนเครือข่ายเดียวกัน การส่งไฟล์โดยตรงจะเสถียรสำหรับอุปกรณ์ผู้เข้าร่วมสูงสุด 8 เครื่อง โดยไม่นับอุปกรณ์ของเจ้าของห้อง ในห้องภายในเครือข่ายที่ใหญ่กว่านี้ ไฟล์อาจกระจายผ่าน Cloudflare R2\n\nดำเนินการต่อไหม?',
+    'มีอุปกรณ์ผู้เข้าร่วมมากกว่า 8 เครื่องบนเครือข่ายเดียวกัน จึงส่งไฟล์ผ่านเซิร์ฟเวอร์บนอินเทอร์เน็ต อาจใช้เวลานานขึ้น และส่งไฟล์ที่ใหญ่กว่า 200 MB ไม่ได้\n\nดำเนินการต่อไหม?',
   'dialog.continue': 'ดำเนินการต่อ',
   'toast.sync_reset': 'รีเซ็ตออฟเซ็ตซิงก์แล้ว',
   'toast.stop_sent': 'ส่งคำขอหยุดแล้ว',
@@ -619,7 +619,7 @@ const th: Record<I18nKey, string> = {
   'toast.yt_manual_sync_prompt': 'เพิ่งลองซิงก์อัตโนมัติ\nถ้ายังรู้สึกหน่วง ให้ปรับค่าตอนนี้',
   'toast.playlist_ended': 'สื่อสุดท้ายจบแล้ว',
   'toast.connection_closing': 'การเชื่อมต่อหลุด การตั้งค่าไม่ถูกซิงก์',
-  'toast.host_changed_setting': 'การตั้งค่าถูกเปลี่ยนแล้ว',
+  'toast.host_changed_setting': 'ระดับเสียงหรือเอฟเฟกต์เสียงของห้องเปลี่ยนแล้ว',
   'toast.session_mismatch': 'ข้อมูลห้องไม่ตรงกัน\nจะลองส่งไฟล์อีกครั้ง',
 
   // ─── Transfer ────────────────────────────────────────────────────

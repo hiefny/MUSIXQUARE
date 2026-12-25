@@ -37,10 +37,10 @@ describe('count-sensitive translations', () => {
     const t = await loadTranslator('en-US');
 
     const cases = [
-      ['connect.device_list', { count: 1 }, '1 Connected Device'],
-      ['connect.device_list', { count: 2 }, '2 Connected Devices'],
-      ['connect.administrator_list', { count: 1 }, '1 Administrator'],
-      ['connect.administrator_list', { count: 2 }, '2 Administrators'],
+      ['connect.device_list', { count: 1 }, '1 connected device'],
+      ['connect.device_list', { count: 2 }, '2 connected devices'],
+      ['connect.administrator_list', { count: 1 }, '1 administrator'],
+      ['connect.administrator_list', { count: 2 }, '2 administrators'],
       [
         'demo.session_body_connected',
         { count: 1 },

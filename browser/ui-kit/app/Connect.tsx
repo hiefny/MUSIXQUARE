@@ -25,7 +25,7 @@ function Connect({ code, devices, onCopy }: ConnectProps): JSX.Element {
 
       <div className="mq-card">
         <div className="mq-card-hdr">
-          <h3>{devices.length} Connected Devices</h3>
+          <h3>{devices.length} connected devices</h3>
           <span className="mq-badge">HOST</span>
         </div>
         {devices.map((device, index) => (

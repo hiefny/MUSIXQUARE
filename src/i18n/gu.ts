@@ -461,7 +461,7 @@ const gu: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
   'chat.cmd_target_not_found': 'લક્ષ્ય મળ્યું નથી: {{target}}',
   'chat.cmd_no_permission': 'તમારી પાસે પરવાનગી નથી',
-  'chat.cmd_nick_changed': 'નામ બદલીને {{name}} કર્યું',
+  'chat.cmd_nick_changed': 'ઉપનામ બદલીને {{name}} કર્યું',
   'chat.cmd_already_op': '{{name}} પહેલેથી સંચાલક છે',
   'chat.cmd_not_op': '{{name}} સંચાલક નથી',
   'chat.cmd_help_title': 'ઉપલબ્ધ કમાન્ડ',
@@ -610,7 +610,7 @@ const gu: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'ઉમેરવા માટે કોઈ સમર્થિત ઑડિયો ફાઇલ નથી',
   'dialog.large_room_file.title': 'મોટા રૂમમાં ફાઇલ શેરિંગ',
   'dialog.large_room_file.message':
-    'એક જ નેટવર્ક પર, હોસ્ટને છોડીને સહભાગીઓના વધુમાં વધુ 8 ડિવાઇસ માટે સીધી ફાઇલ ટ્રાન્સફર સ્થિર રહે છે. મોટા સ્થાનિક રૂમમાં ફાઇલો Cloudflare R2 દ્વારા વહેંચાઈ શકે છે.\n\nઆગળ વધવું છે?',
+    'એક જ નેટવર્ક પર સહભાગીઓના 8થી વધુ ડિવાઇસ છે, તેથી ફાઇલો ઇન્ટરનેટ સર્વર દ્વારા મોકલાય છે. આમાં વધુ સમય લાગી શકે છે અને 200 MBથી મોટી ફાઇલો મોકલી શકાતી નથી.\n\nઆગળ વધવું છે?',
   'dialog.continue': 'આગળ વધો',
   'toast.sync_reset': 'સિંક ઑફસેટ મૂળ સ્થિતિમાં લાવ્યો',
   'toast.stop_sent': 'રોકવાની વિનંતી મોકલી',
@@ -629,7 +629,7 @@ const gu: Record<I18nKey, string> = {
   'toast.yt_manual_sync_prompt': 'હમણાં આપમેળે સિંકનો પ્રયાસ થયો\nહજી પણ વિલંબ લાગે તો મૂલ્ય હવે ગોઠવો',
   'toast.playlist_ended': 'પ્લેલિસ્ટનો છેલ્લો મીડિયા ઘટક પૂરો થયો',
   'toast.connection_closing': 'જોડાણ તૂટ્યું; સેટિંગ સિંક થયું નથી',
-  'toast.host_changed_setting': 'સેટિંગ્સ બદલાઈ છે',
+  'toast.host_changed_setting': 'રૂમના અવાજનું સ્તર અથવા ઑડિયો ઇફેક્ટ બદલવામાં આવી છે',
   'toast.session_mismatch': 'સત્ર મેળ ખાતું નથી\nફાઇલ ટ્રાન્સફર ફરી પ્રયાસ કરશે',
 
   // ─── Transfer ────────────────────────────────────────────────────

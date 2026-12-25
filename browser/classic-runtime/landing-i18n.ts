@@ -133,7 +133,7 @@
       'code.aria_code': '예시 방 코드',
       'code.aria_qr': 'musixquare.com QR 코드',
       'code.copy_btn': '초대 링크 복사하기',
-      'code.toast_success': '초대 링크가 복사되었어요',
+      'code.toast_success': '초대 링크가 복사됐어요',
       'code.toast_fail': '복사에 실패했어요',
 
       'remote.h2': '같은 공간이 아니어도<br>괜찮아요',

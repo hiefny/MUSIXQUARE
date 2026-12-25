@@ -631,7 +631,7 @@ const es: Record<I18nKey, string> = {
     'Se acaba de intentar la sincronización automática\nSi aún notas retraso, ajusta el valor ahora',
   'toast.playlist_ended': 'Terminó la reproducción del último contenido',
   'toast.connection_closing': 'Conexión perdida, ajuste no sincronizado',
-  'toast.host_changed_setting': 'Los ajustes cambiaron',
+  'toast.host_changed_setting': 'El volumen o los efectos de audio de la sala cambiaron',
   'toast.session_mismatch': 'La sesión no coincide\nSe reintentará la transferencia de archivo',
 
   // Error
@@ -672,7 +672,7 @@ const es: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Compartir archivos en una sala grande',
   'dialog.large_room_file.message':
-    'En la misma red, la transferencia directa de archivos es estable con hasta 8 dispositivos de participantes, sin contar el del anfitrión. En salas locales más grandes, los archivos pueden distribuirse mediante Cloudflare R2.\n\n¿Continuar?',
+    'Hay más de 8 dispositivos de participantes en la misma red, por lo que los archivos se envían a través de un servidor de Internet. Puede tardar más y no se pueden enviar archivos de más de 200 MB.\n\n¿Continuar?',
   'dialog.continue': 'Continuar',
   'dialog.file_drop.title': 'Añadir archivos locales',
   'dialog.file_drop.message': '¿Añadir {{count}} archivos?',
@@ -901,7 +901,7 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Mensaje privado para {{name}}',
   'chat.cmd_target_not_found': 'No se encontró el destinatario: {{target}}',
   'chat.cmd_no_permission': 'No tienes permiso',
-  'chat.cmd_nick_changed': 'Nombre cambiado a {{name}}',
+  'chat.cmd_nick_changed': 'Apodo cambiado a {{name}}',
   'chat.cmd_already_op': '{{name}} ya es administrador',
   'chat.cmd_not_op': '{{name}} no es administrador',
   'chat.cmd_help_title': 'Comandos disponibles',

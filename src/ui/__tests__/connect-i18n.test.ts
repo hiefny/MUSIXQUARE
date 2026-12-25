@@ -304,7 +304,7 @@ describe('connect signaling health status', () => {
     const retry = document.getElementById('btn-signaling-recovery-retry')!;
     expect(overlay.classList.contains('show')).toBe(true);
     expect(dialog.dataset.state).toBe('failed');
-    expect(retry.textContent).toBe('재시도');
+    expect(retry.textContent).toBe('다시 시도');
 
     // Confirmed expiry arrives while the failure dialog is still open. Without
     // the in-place switch the dialog would close, or keep a Retry that can
@@ -747,7 +747,7 @@ describe('connect signaling health status', () => {
       '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
     );
     expect(document.getElementById('btn-signaling-recovery-confirm')?.textContent).toBe('확인');
-    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('재시도');
+    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('다시 시도');
 
     document.getElementById('btn-signaling-recovery-confirm')?.click();
     expect(overlay.classList.contains('show')).toBe(false);
@@ -2921,7 +2921,7 @@ describe('member-level connection and administrator UI', () => {
     expect(document.getElementById('administrator-permissions-member')).toBeNull();
 
     setLanguageMode('en');
-    await vi.waitFor(() => expect(title?.textContent).toBe('MUSIXQUARE’s permissions'));
+    await vi.waitFor(() => expect(title?.textContent).toBe("MUSIXQUARE's permissions"));
   });
 
   it('keeps administrator layout aligned and permission rows free of pill hover fills', async () => {
@@ -4645,7 +4645,7 @@ describe('connect account nickname authority', () => {
     const options = mockedShowDialog.mock.calls.at(-1)?.[0];
     if (!options || typeof options === 'string')
       throw new Error('expected nickname dialog options');
-    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 이름이에요');
+    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 닉네임이에요');
   });
 });
 

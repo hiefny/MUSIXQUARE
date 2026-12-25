@@ -1382,8 +1382,8 @@ describe('i18n functions', () => {
     });
 
     it.each([
-      ['ja', 1, '1 Connected Device', '1台の接続中デバイス'],
-      ['ru', 21, '21 Connected Devices', 'Подключено 21 устройство'],
+      ['ja', 1, '1 connected device', '1台の接続中デバイス'],
+      ['ru', 21, '21 connected devices', 'Подключено 21 устройство'],
     ] as const)(
       'uses English plural rules in the live device titles while %s is unavailable',
       async (language, count, fallbackTitle, restoredTitle) => {

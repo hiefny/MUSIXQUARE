@@ -468,7 +468,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
   'chat.cmd_target_not_found': 'ہدف نہیں ملا: {{target}}',
   'chat.cmd_no_permission': 'آپ کے پاس اجازت نہیں',
-  'chat.cmd_nick_changed': 'نام بدل کر {{name}} کر دیا گیا',
+  'chat.cmd_nick_changed': 'عرفی نام بدل کر {{name}} کر دیا گیا',
   'chat.cmd_already_op': '{{name}} پہلے ہی منتظم ہیں',
   'chat.cmd_not_op': '{{name}} منتظم نہیں ہیں',
   'chat.cmd_help_title': 'دستیاب کمانڈز',
@@ -490,7 +490,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
   'chat.cmd_u_notice': '/notice [message]',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
@@ -627,7 +627,7 @@ const ur: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی معاون آڈیو فائل نہیں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':
-    'ایک ہی نیٹ ورک پر براہ راست فائل منتقلی میزبان کے علاوہ شرکا کے زیادہ سے زیادہ 8 آلات تک مستحکم رہتی ہے۔ بڑے مقامی کمروں میں فائلیں Cloudflare R2 کے ذریعے تقسیم ہو سکتی ہیں۔\n\nجاری رکھیں؟',
+    'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں، اس لیے فائلیں انٹرنیٹ سرور کے ذریعے بھیجی جاتی ہیں۔ اس میں زیادہ وقت لگ سکتا ہے اور 200 MB سے بڑی فائلیں نہیں بھیجی جا سکتیں۔\n\nجاری رکھیں؟',
   'dialog.continue': 'جاری رکھیں',
   'toast.sync_reset': 'سنک آفسیٹ ری سیٹ ہو گیا',
   'toast.stop_sent': 'روکنے کی درخواست بھیج دی گئی',
@@ -647,7 +647,7 @@ const ur: Record<I18nKey, string> = {
     'ابھی خودکار سنک کی کوشش کی گئی\nاگر اب بھی تاخیر محسوس ہو تو قدر ایڈجسٹ کریں',
   'toast.playlist_ended': 'آخری میڈیا آئٹم ختم ہو گیا',
   'toast.connection_closing': 'کنکشن ختم ہو گیا، ترتیب سنک نہیں ہوئی',
-  'toast.host_changed_setting': 'ترتیبات بدل دی گئی ہیں',
+  'toast.host_changed_setting': 'کمرے کی آواز یا آڈیو ایفیکٹس بدل دیے گئے ہیں',
   'toast.session_mismatch': 'سیشن مختلف ہے\nفائل منتقلی دوبارہ آزمائی جائے گی',
 
   // ─── Transfer ────────────────────────────────────────────────────

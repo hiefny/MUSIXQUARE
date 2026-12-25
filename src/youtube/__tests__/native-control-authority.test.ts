@@ -41,7 +41,11 @@ import {
 import { bus } from '../../core/events.ts';
 import { resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
-import { setPlaybackYouTubePaused, setPlaybackYouTubePlaying } from '../../player/ownership.ts';
+import {
+  setPlaybackFilePlaying,
+  setPlaybackYouTubePaused,
+  setPlaybackYouTubePlaying,
+} from '../../player/ownership.ts';
 import type { PlaylistItem, QueueItemId } from '../../types/index.ts';
 import {
   isLocalYouTubePaused,
@@ -539,8 +543,34 @@ describe('iframe-native YouTube control authority', () => {
         expect(roomCommands()).toBe(0);
         // A PRO room re-applies its checkpoint on every return by itself.
         expect(mocks.runBackgroundStopSync).toHaveBeenCalledTimes(room === 'pro' ? 0 : 1);
+        expect(isLocalYouTubePaused()).toBe(false);
       },
     );
+
+    it('does not keep the stop of a hidden iframe past the video it stopped', () => {
+      platform.ios = true;
+      const player = installController('pro');
+
+      showPage('hidden');
+      iframeState(player, 2);
+      expect(isLocalYouTubePaused()).toBe(true);
+      setPlaybackFilePlaying();
+      showPage('visible');
+
+      expect(isLocalYouTubePaused()).toBe(false);
+    });
+
+    it('keeps the pause a PRO controller made while hidden after the browser stop', () => {
+      platform.ios = true;
+      const player = installController('pro');
+
+      showPage('hidden');
+      iframeState(player, 2);
+      bus.emit('youtube:set-local-paused', true);
+      showPage('visible');
+
+      expect(isLocalYouTubePaused()).toBe(true);
+    });
 
     it.each(['pro', 'standard'] as const)(
       'rejoins the %s room when the stop is processed just after the return',

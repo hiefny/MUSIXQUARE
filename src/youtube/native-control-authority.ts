@@ -177,7 +177,10 @@ function handleVisibilityChange(): void {
   }
   if (document.visibilityState !== 'visible' || !hiddenBrowserStop) return;
   hiddenBrowserStop = false;
-  handBrowserStopToReturn();
+  // A PRO room re-applies its checkpoint on every return by itself; only the
+  // bit is this route's to lower.
+  if (getRoomContext().kind === 'pro') setLocalYouTubePaused(false);
+  else handBrowserStopToReturn();
 }
 
 /** Just after the return the guard observed, before a touch on the iframe. */
@@ -207,8 +210,7 @@ function takeBrowserStop(roomKind: 'standard' | 'pro', controlsRoom: boolean): b
     // Until the page shows again the bit keeps heartbeats off the stopped iframe.
     setLocalYouTubePaused(true);
     browserStopTaken = true;
-    // A PRO room re-applies its checkpoint on every return by itself.
-    hiddenBrowserStop = roomKind === 'standard';
+    hiddenBrowserStop = true;
     return true;
   }
   if (returnStopHanded || !isUntouchedRecentReturn()) return false;
@@ -698,6 +700,8 @@ export function initYouTubeNativeControlAuthority(): void {
       clearYouTubeStableControlExpectations(player);
       pendingLocalRejoin = null;
       recentNativeAction = null;
+      // The stopped video is gone, so no return is left to lower its bit.
+      if (hiddenBrowserStop) setLocalYouTubePaused(false);
       forgetBrowserStop();
       clearManagedTimer(LOCAL_REJOIN_TIMER);
     } else {

@@ -1850,13 +1850,13 @@ RO-58 owner-in-place
   the whole room: a Standard operator and a PRO controller on iPhone, iPad and Android
   (`IS_ANDROID`; Chromium stops a hidden iframe and can play it again on the return). A Standard
   operator's stop goes to the return chain; a PRO room re-applies its checkpoint on every return,
-  and a stop processed after the return asks for that once more through
-  `playback:local-output-rejoin`. A controller's native PLAY just after an Android return with such
-  a stop rejoins locally. A PLAY while hidden still reaches the room and makes the next PAUSE the
-  participant's own. A Standard host's iframe is the room's timeline, so its unowned PAUSE stays a
-  room pause, and so does every other unowned PAUSE. Single-shot callers: `src/youtube/iframe.ts`,
-  `src/ui/manual-sync-overlay-runtime.ts` and the host- or user-commanded attempts inside
-  `youtube/sync.ts`.
+  where the route only puts the local pause bit back down, and a stop processed after the return
+  asks for that once more through `playback:local-output-rejoin`. A controller's native PLAY just
+  after an Android return with such a stop rejoins locally. A PLAY while hidden still reaches the
+  room and makes the next PAUSE the participant's own. A Standard host's iframe is the room's
+  timeline, so its unowned PAUSE stays a room pause, and so does every other unowned PAUSE.
+  Single-shot callers: `src/youtube/iframe.ts`, `src/ui/manual-sync-overlay-runtime.ts` and the
+  host- or user-commanded attempts inside `youtube/sync.ts`.
 - **Target single owner:** `local-output-rejoin.ts` as the re-align owner for participant-local
   automatic and OS-triggered attempts; `youtube/sync.ts` keeps the rendezvous primitive and
   host- or user-commanded attempts.

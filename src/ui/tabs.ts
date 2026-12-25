@@ -24,6 +24,19 @@ function isShownTab(tab: Element): boolean {
   return getComputedStyle(tab).display !== 'none';
 }
 
+/** Whether the layout stacks the tabs: the compact sidebar, except its icon row. */
+function isTabListVertical(tabList: Element): boolean {
+  return getComputedStyle(tabList).flexDirection === 'column';
+}
+
+/** The tab list is horizontal by default, so only the sidebar needs saying. */
+function syncTabListOrientation(): void {
+  const tabList = document.querySelector('.bottom-nav');
+  if (!tabList) return;
+  if (isTabListVertical(tabList)) tabList.setAttribute('aria-orientation', 'vertical');
+  else tabList.removeAttribute('aria-orientation');
+}
+
 /**
  * YouTube mode keeps the Play panel rendered behind the other tabs so the video
  * goes on (css/style.css), and there its fullscreen button and the player still
@@ -112,6 +125,8 @@ export function initTabs(): void {
   );
 
   syncPlayPanelReach();
+  syncTabListOrientation();
+  window.addEventListener('resize', syncTabListOrientation);
 
   const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link');
   if (skipLink && skipLink.dataset.skipLinkBound !== '1') {
@@ -174,7 +189,9 @@ export function initTabs(): void {
     });
 
     // Arrow key navigation following WAI-ARIA tabs pattern, over the tabs the
-    // layout shows.
+    // layout shows. An arrow goes to the tab on its side of the screen, so a
+    // right-to-left row runs the other way. Up and Down move only through the
+    // stacked tabs; beside a row they go on scrolling the page.
     el.addEventListener('keydown', (e: KeyboardEvent) => {
       const shown = navItems.filter(isShownTab);
       const idx = shown.indexOf(el);
@@ -184,10 +201,15 @@ export function initTabs(): void {
 
       switch (e.key) {
         case 'ArrowRight':
-          targetIdx = (idx + 1) % len;
+        case 'ArrowLeft': {
+          const forward = (e.key === 'ArrowRight') === (getComputedStyle(el).direction !== 'rtl');
+          targetIdx = (idx + (forward ? 1 : -1) + len) % len;
           break;
-        case 'ArrowLeft':
-          targetIdx = (idx - 1 + len) % len;
+        }
+        case 'ArrowDown':
+        case 'ArrowUp':
+          if (!el.parentElement || !isTabListVertical(el.parentElement)) return;
+          targetIdx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + len) % len;
           break;
         case 'Home':
           targetIdx = 0;

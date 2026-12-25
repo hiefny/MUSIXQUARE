@@ -278,6 +278,36 @@ describe('tabs the layout hides', () => {
     expect(document.activeElement).toBe(devices);
   });
 
+  it('goes to the tab on the side of the arrow, in a row and in a column', () => {
+    initTabs();
+    const nav = document.querySelector<HTMLElement>('.bottom-nav')!;
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(event);
+      return [(document.activeElement as HTMLElement).dataset.tab, event.defaultPrevented];
+    };
+    document.querySelector<HTMLElement>('[data-tab="play"]')!.focus();
+
+    // Beside a row of tabs, Up and Down go on scrolling the page.
+    expect(press('ArrowDown')).toEqual(['play', false]);
+    expect(press('ArrowUp')).toEqual(['play', false]);
+
+    nav.style.direction = 'rtl';
+    expect(press('ArrowLeft')).toEqual(['settings', true]);
+    expect(press('ArrowRight')).toEqual(['play', true]);
+    nav.style.direction = '';
+
+    nav.style.flexDirection = 'column';
+    window.dispatchEvent(new Event('resize'));
+    expect(nav.getAttribute('aria-orientation')).toBe('vertical');
+    expect(press('ArrowDown')).toEqual(['settings', true]);
+    expect(press('ArrowUp')).toEqual(['play', true]);
+
+    nav.style.flexDirection = '';
+    window.dispatchEvent(new Event('resize'));
+    expect(nav.hasAttribute('aria-orientation')).toBe(false);
+  });
+
   it('keeps a shown tab in the Tab order while the hidden Help tab is selected', () => {
     initTabs();
     switchTab('guide');

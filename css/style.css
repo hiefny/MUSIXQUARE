@@ -10224,6 +10224,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     justify-content: center;
+    /* The panel centres in what the keyboard leaves (src/core/platform.ts). */
+    padding-top: var(--keyboard-view-top, 0px);
+    padding-bottom: var(--keyboard-overlap, 0px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -10242,6 +10245,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .sync-glass-panel {
+    --sync-panel-edges: 48px;
     position: relative;
     width: var(--sync-panel-width);
     max-height: calc(100vh - 48px);
@@ -10473,6 +10477,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      while it is being edited. */
   @media (max-height: 360px) {
     .sync-glass-panel {
+      --sync-panel-edges: 24px;
       max-height: calc(100vh - 24px);
       max-height: calc(100dvh - 24px);
       padding-block: 12px;
@@ -14777,6 +14782,95 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 /* Active UI states own presentation while mounted: playback mode, entrance, overlay stacking, demo chrome and fullscreen. */
 
 @layer states {
+  /* The soft keyboard covers the lower part of the screen without shrinking
+     it. While it is open, a window with a text field centres in the part left:
+     src/core/platform.ts measures how much the keyboard covers at the bottom
+     and how much of the layout is scrolled out above. */
+  html.keyboard-open .dialog-overlay {
+    --dialog-edge-gap: 12px;
+    --dialog-available-height: 100%;
+    padding-top: calc(var(--keyboard-view-top, 0px) + max(var(--dialog-edge-gap), var(--safe-top)));
+    padding-bottom: max(
+      calc(var(--keyboard-overlap, 0px) + var(--dialog-edge-gap)),
+      var(--safe-bottom)
+    );
+  }
+
+  /* The manual sync overlay's padding leaves out what the keyboard covers.
+     Sideways the panel no longer fits there: its body keeps the label and the
+     field, and the panel scrolls. */
+  html.keyboard-open .sync-glass-panel {
+    max-height: calc(100% - var(--sync-panel-edges));
+    overflow-y: auto;
+  }
+
+  html.keyboard-open .sync-scroll-frame {
+    min-height: 92px;
+  }
+
+  /* The card fills its screen, so it ends above the keyboard. Both layouts
+     already keep the bottom safe area clear inside this screen. */
+  html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+    min-height: 0;
+    margin-top: var(--keyboard-view-top, 0px);
+    margin-bottom: max(0px, calc(var(--keyboard-overlap, 0px) - var(--safe-bottom)));
+  }
+
+  @media (max-width: 1279.98px), (max-height: 719.98px) {
+    html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+      padding-block: 8px 0;
+    }
+
+    html.keyboard-open #youtube-url-overlay .setup-header-text {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    html.keyboard-open #youtube-url-overlay .ob-actions {
+      margin-top: 0;
+      padding-top: 8px;
+    }
+  }
+
+  /* The smallest phones, upright or sideways: the space around the title and
+     the buttons goes first, then the title of the YouTube window, so the
+     field, the line under it and the buttons share what is left. */
+  @media (max-height: 600px) {
+    html.keyboard-open #dialog-overlay .dialog-header {
+      padding-top: 18px;
+    }
+
+    html.keyboard-open #dialog-overlay .dialog-message {
+      padding-bottom: 12px;
+    }
+
+    html.keyboard-open #dialog-overlay:not(.dialog-with-link) .dialog-actions {
+      padding-bottom: 18px;
+    }
+  }
+
+  @media (max-height: 480px) {
+    html.keyboard-open #youtube-url-overlay .setup-header-text {
+      display: none;
+    }
+
+    html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+      padding-top: 0;
+    }
+
+    html.keyboard-open #youtube-url-overlay .ob-actions {
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+  }
+
+  /* Below 720px the buttons, not the screen, clear the bottom safe area. */
+  @media (max-width: 719.98px) and (max-height: 480px) {
+    html.keyboard-open #youtube-url-overlay .ob-actions {
+      padding-bottom: calc(4px + var(--safe-bottom));
+    }
+  }
+
   /* Only standalone actions shrink here. Drag targets and switches retain
      their own gestures, and icon-only controls keep their existing targets. */
   :is(

@@ -1019,6 +1019,76 @@ describe('Dialog System', () => {
     });
   });
 
+  describe('soft keyboard', () => {
+    afterEach(async () => {
+      const { closeDialog } = await import('../dialog.ts');
+      closeDialog();
+      vi.advanceTimersByTime(20);
+      document.documentElement.classList.remove('keyboard-open');
+      vi.unstubAllGlobals();
+    });
+
+    it.each([
+      { keyboard: true, scrollTop: 88 },
+      { keyboard: false, scrollTop: 0 },
+    ])(
+      'scrolls a panel too short for its field to it only with the keyboard open ($keyboard)',
+      async ({ keyboard, scrollTop }) => {
+        const resized: Array<() => void> = [];
+        vi.stubGlobal(
+          'ResizeObserver',
+          class {
+            constructor(callback: () => void) {
+              resized.push(callback);
+            }
+            observe = vi.fn();
+            disconnect = vi.fn();
+          },
+        );
+        const { showDialog, closeDialog } = await import('../dialog.ts');
+        const overlay = document.getElementById('dialog-overlay')!;
+        const panel = document.createElement('div');
+        panel.setAttribute('role', 'dialog');
+        panel.append(...overlay.childNodes);
+        overlay.appendChild(panel);
+        Object.defineProperty(panel, 'scrollHeight', { value: 280 });
+        Object.defineProperty(panel, 'clientHeight', { value: 150 });
+        const result = showDialog({
+          message: 'PIN',
+          inputField: { inputMode: 'numeric', maxLength: 8, splitEvery: 4 },
+        });
+        const segment = panel.querySelector('input')!;
+        const field = segment.parentElement!;
+        panel.getBoundingClientRect = () => new DOMRect(0, 20, 300, 150);
+        field.getBoundingClientRect = () => new DOMRect(0, 120, 300, 48);
+        segment.focus();
+        document.documentElement.classList.toggle('keyboard-open', keyboard);
+
+        for (const callback of resized) callback();
+
+        expect(panel.scrollTop).toBe(scrollTop);
+        closeDialog();
+        await result;
+      },
+    );
+
+    it('centres dialogs, manual sync and the YouTube link field in what the keyboard leaves', () => {
+      const states = STYLE_SOURCE.slice(STYLE_SOURCE.indexOf('@layer states {'));
+      const rule = (source: string, selector: string) => {
+        const start = source.indexOf(`  ${selector} {`);
+        return start < 0 ? '' : source.slice(start, source.indexOf('}', start));
+      };
+      for (const [source, selector] of [
+        [states, 'html.keyboard-open .dialog-overlay'],
+        [states, 'html.keyboard-open #youtube-url-overlay .setup-card.full-screen'],
+        [STYLE_SOURCE, '.manual-sync-overlay'],
+      ] as const) {
+        expect(rule(source, selector), selector).toContain('var(--keyboard-view-top, 0px)');
+        expect(rule(source, selector), selector).toContain('var(--keyboard-overlap, 0px)');
+      }
+    });
+  });
+
   describe('Deferred focus ownership', () => {
     it.each(['abort', 'close'])('preserves restored focus after immediate %s', async (action) => {
       const { showDialog, closeDialog } = await import('../dialog.ts');

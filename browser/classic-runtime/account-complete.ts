@@ -33,7 +33,7 @@
       'Close',
       'en',
       'Sign-in was cancelled.',
-      'Could not sign in. Please try again.',
+      "Couldn't sign in. Please try again.",
     ],
     ko: [
       '로그인이 완료됐어요. 이 창을 닫아도 돼요.',

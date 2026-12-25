@@ -1646,7 +1646,8 @@ function initChatEventDelegation(): void {
       if (e.defaultPrevented || (e.key !== 'Enter' && e.key !== ' ')) return;
       e.preventDefault();
       e.stopPropagation();
-      followTimeLink(target);
+      // A held key seeks once.
+      if (!e.repeat) followTimeLink(target);
     },
     { signal },
   );

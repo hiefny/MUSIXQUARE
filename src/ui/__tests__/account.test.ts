@@ -2232,6 +2232,68 @@ describe('optional account UI', () => {
     expect(document.activeElement).toBe(close);
   });
 
+  it('keeps focus on the button in use when the account is read again', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Minsu', profileComplete: true },
+        statsScope: STATS_SCOPE,
+      }),
+    );
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+    openAccountDialog();
+    await Promise.resolve();
+    const edit = document.getElementById('btn-account-title-edit') as HTMLButtonElement;
+    const logout = document.getElementById('btn-account-logout') as HTMLButtonElement;
+    expect(document.activeElement).toBe(edit);
+    // jsdom has no layout; the dialog counts a button without an offsetParent as hidden.
+    for (const button of [edit, logout]) {
+      Object.defineProperty(button, 'offsetParent', { configurable: true, value: document.body });
+    }
+    const readAgain = () =>
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Minsu', profileComplete: true },
+        statsScope: STATS_SCOPE,
+      });
+
+    // jsdom keeps focus on a hidden element, where Chromium moves it to the page.
+    logout.focus();
+    readAgain();
+    logout.blur();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(logout);
+
+    // Someone who has moved on in between stays where they went.
+    readAgain();
+    edit.focus();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(edit);
+  });
+
+  it('returns focus to the first opener after the open dialog is opened again', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ configured: true, authenticated: false, account: null }),
+    );
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    const opener = document.getElementById('opener') as HTMLButtonElement;
+    opener.focus();
+    openAccountDialog();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(document.getElementById('btn-account-google'));
+
+    // What a cancelled Google sign-in does.
+    openAccountDialog();
+    await Promise.resolve();
+    document.getElementById('btn-account-login-close')!.click();
+
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('repairs focus when an externally signed-out account hides the active action', async () => {
     vi.mocked(flushAccountActivityStatsForRead).mockResolvedValueOnce({
       status: 'updated',

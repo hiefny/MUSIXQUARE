@@ -48,7 +48,14 @@ import { registerHandlers } from '../network/protocol.ts';
 import { hideSetupOverlay } from '../ui/setup-shared.ts';
 import { showDialog } from '../ui/dialog.ts';
 import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
-import { beginBackSurfaceTransition, onWindowBack, updateOverlayOpenClass } from '../ui/dom.ts';
+import {
+  beginBackSurfaceTransition,
+  onWindowBack,
+  restorePageFocus,
+  setDisabledKeepingFocus,
+  syncOverlayStateAfterExternalLock,
+  updateOverlayOpenClass,
+} from '../ui/dom.ts';
 import { syncExclusivePressedState } from '../core/aria-state.ts';
 import type { FileMeta, QueueItemId, ResidentFile, TrackMeta } from '../types/index.ts';
 import {
@@ -162,6 +169,8 @@ function observeDemoOperation(operation: Promise<unknown>, source: string): void
 }
 
 let _snapshot: DemoSnapshot | null = null;
+/** What had keyboard focus when the demo opened. */
+let _demoOpener: HTMLElement | null = null;
 let _visualizerPlaceholder: Comment | null = null;
 const MEDIA_HINT_AFTER_PROMPT_TIMER = 'demo-prompt-media-hint';
 let _promptInFlight = false;
@@ -948,12 +957,15 @@ function applyDemoDomActive(overlay: HTMLElement | null): void {
 }
 
 function applyDemoDomInactive(overlay: HTMLElement | null): void {
+  const wasShown = !!overlay?.classList.contains('active');
   setDemoChromeHiding(false);
   document.body.classList.remove('mode-demo', 'demo-mobile');
   overlay?.classList.remove('active', 'entering', 'exiting');
   restoreVisualizer();
   bus.emit('visualizer:refresh-presentation');
   updateOverlayOpenClass();
+  if (wasShown) restorePageFocus(_demoOpener);
+  _demoOpener = null;
 }
 
 function setDemoDomActive(active: boolean, options: { afterCovered?: () => void } = {}): void {
@@ -970,7 +982,11 @@ function setDemoDomActive(active: boolean, options: { afterCovered?: () => void 
     } else {
       setDemoChromeHiding(true);
       transitionThroughDemoCurtain(
-        () => applyDemoDomActive(overlay),
+        () => {
+          applyDemoDomActive(overlay);
+          // Also when the host opened it for everyone: the page behind is covered.
+          syncOverlayStateAfterExternalLock();
+        },
         () => setDemoChromeHiding(false),
       );
     }
@@ -1341,7 +1357,7 @@ function syncPlayButton(): void {
       button.setAttribute('aria-busy', loading ? 'true' : 'false');
       if (button.matches('[data-demo-play]')) {
         const disabled = loading || !!getState('network.hostConn');
-        button.disabled = disabled;
+        setDisabledKeepingFocus(button, disabled);
         button.setAttribute('aria-disabled', disabled ? 'true' : 'false');
       } else {
         button.disabled = false;
@@ -1586,6 +1602,8 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   applyDemoEffectState(initialEffectState);
   setState('demo.currentTrackIndex', _demoTrackIndex);
   publishDemoTrackMeta(getCurrentDemoTrack());
+  const focused = document.activeElement;
+  _demoOpener = focused instanceof HTMLElement && focused !== document.body ? focused : null;
   hideSetupOverlay();
   bus.emit('ui:switch-tab', 'play');
   setDemoDomActive(true);

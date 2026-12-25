@@ -84,7 +84,7 @@ test.describe('app entrance choreography', () => {
     await expect(page.locator('html')).not.toHaveClass(/\bsetup-boot-block\b/u);
     await expect(page.locator('#bootstrap-failure')).toBeVisible();
     await expect(page.locator('#bootstrap-retry')).toHaveAttribute('type', 'submit');
-    await expect(page.locator('.skip-link')).not.toBeVisible();
+    await expect(page.locator('.skip-link').first()).not.toBeVisible();
     await expect(page.locator('header')).not.toBeVisible();
     await expect(page.locator('.chat-drawer')).not.toBeVisible();
     await expect(page.locator('.bottom-nav')).not.toBeVisible();

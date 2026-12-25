@@ -205,6 +205,8 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'screensaver.name': { kinds: ['thing'] },
   'setup.carousel_dot_aria': { kinds: ['thing'] },
   'setup.carousel_pause': { kinds: ['description'] },
+  // The tour's window is named by the button that opens it.
+  'setup.demo_button': { kinds: ['visible'] },
   'setup.enter_code': { kinds: ['value'] },
   'setup.enter_code_connect': { kinds: ['visible'] },
   'setup.scan_qr': { kinds: ['action'] },

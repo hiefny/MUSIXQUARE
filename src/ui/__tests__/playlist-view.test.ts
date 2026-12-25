@@ -532,6 +532,45 @@ describe('PRO upload rows', () => {
     expect(stylesheet).not.toMatch(/\.pro-upload-cancel:focus-visible\s*\{/);
   });
 
+  it('replaces only the upload rows a step changes, never the tracks above them', async () => {
+    const UPLOAD_C = '00000000-0000-4000-8000-000000000003';
+    const UPLOAD_D = '00000000-0000-4000-8000-000000000004';
+    const progress: { report?: (fraction: number) => void } = {};
+    proRoomUploadQueue = new ProRoomUploadQueue({
+      createId: vi.fn().mockReturnValueOnce(UPLOAD_C).mockReturnValueOnce(UPLOAD_D),
+      run: async (_input, context) => {
+        progress.report ??= context.onProgress;
+        await new Promise<void>((_resolve, reject) => {
+          context.signal.addEventListener('abort', () => reject(context.signal.reason), {
+            once: true,
+          });
+        });
+      },
+    });
+    setState('playlist.items', [sampleItems()[0]!]);
+    setActiveProRoomUploadQueue(proRoomUploadQueue);
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    updatePlaylistUI();
+    const list = document.getElementById('playlist-ui')!;
+    const replaceChildren = vi.spyOn(list, 'replaceChildren');
+    const track = list.firstElementChild;
+
+    proRoomUploadQueue.enqueueFiles([new File(['a'], 'one.flac'), new File(['bb'], 'two.flac')]);
+    await nextAnimationFrame();
+    const waiting = list.children[2];
+    progress.report?.(1);
+    await nextAnimationFrame();
+    expect(list.children[1]?.classList).toContain('is-confirming');
+    expect(list.children[2]).toBe(waiting);
+
+    proRoomUploadQueue.cancel(UPLOAD_D);
+    await nextAnimationFrame();
+    expect(list.children).toHaveLength(2);
+    expect(list.firstElementChild).toBe(track);
+    expect(replaceChildren).not.toHaveBeenCalled();
+  });
+
   it('keeps the elastic head/tail phase continuous when an upload row is rebuilt', async () => {
     const performanceNow = vi.spyOn(performance, 'now');
     try {
@@ -1098,6 +1137,48 @@ describe('playlist queue identity rendering and actions', () => {
     expect(document.activeElement).toBe(replacement);
   });
 
+  it('moves the keyboard to the neighbor of a track another device removed', () => {
+    const YT_C = '00000000-0000-4000-8000-000000000003';
+    const items = [...sampleItems(), { ...sampleItems()[0]!, queueItemId: YT_C, title: 'C' }];
+    const control = (id: string, action: string) =>
+      document.querySelector<HTMLElement>(`[data-queue-item-id="${id}"][data-action="${action}"]`)!;
+    setState('playlist.items', items);
+    updatePlaylistUI();
+
+    // The next track takes the place, on its title where it has no such control.
+    control(YT_B, 'expand').focus();
+    setState('playlist.items', [items[0]!, items[2]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(control(YT_C, 'play'));
+
+    // The last track leaves: the one above it.
+    control(YT_C, 'select').focus();
+    setState('playlist.items', [items[0]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(control(FILE_A, 'select'));
+
+    // Another list altogether: its panel, not a row nobody chose.
+    setState('playlist.items', [items[1]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(document.getElementById('tab-playlist'));
+  });
+
+  it('leaves focus alone when a track without it goes or the list is hidden', () => {
+    const items = sampleItems();
+    setState('playlist.items', items);
+    updatePlaylistUI();
+    (document.activeElement as HTMLElement | null)?.blur();
+    setState('playlist.items', [items[0]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(document.body);
+
+    document.querySelector<HTMLElement>('.track-name')!.focus();
+    document.getElementById('tab-playlist')!.classList.remove('active');
+    setState('playlist.items', [items[1]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('sizes the file and playlist icons inside their cells without inline transforms', () => {
     setState('playlist.items', sampleItems());
     updatePlaylistUI();
@@ -1187,6 +1268,112 @@ describe('playlist queue identity rendering and actions', () => {
     setState('playback.mode', 'system-audio');
     await nextAnimationFrame();
     expect(replaceChildren).toHaveBeenCalledOnce();
+  });
+
+  it('marks a new current track in place, as a full render would draw it', async () => {
+    const FILE_C = '00000000-0000-4000-8000-000000000003';
+    setState('playlist.items', [
+      ...sampleItems(),
+      { ...sampleItems()[0]!, queueItemId: FILE_C, name: 'c.mp3', title: 'C' },
+    ]);
+    setState('youtube.subItemsMap', {
+      PL_TEST: { ids: ['video-a', 'video-b', 'video-c'], titles: ['One', 'Two', 'Three'] },
+    });
+    setState('playlist.currentQueueItemId', FILE_A);
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'playing');
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    await nextAnimationFrame();
+    const list = document.getElementById('playlist-ui')!;
+    const markup = () => list.innerHTML.replace(/\s+/gu, ' ').replace(/ (?=")/gu, '');
+    const select = (queueItemId: string, subIndex: number) => {
+      setState('playlist.currentQueueItemId', queueItemId);
+      setState('youtube.currentSubIndex', subIndex);
+    };
+    const steps: [string, number][] = [
+      [YT_B, 1],
+      [YT_B, 2],
+      [FILE_C, -1],
+    ];
+    const replaceChildren = vi.spyOn(list, 'replaceChildren');
+    const numbers = () =>
+      Array.from(list.querySelectorAll('.track-idx'), (number) => number.firstChild);
+    const renderedNumbers = numbers();
+    const title = list.querySelector<HTMLElement>(`.track-name[data-queue-item-id="${FILE_C}"]`)!;
+    title.focus();
+    playlistTitleMarqueeMocks.schedule.mockClear();
+
+    const inPlace: string[] = [];
+    for (const [queueItemId, subIndex] of steps) {
+      select(queueItemId, subIndex);
+      await nextAnimationFrame();
+      inPlace.push(markup());
+    }
+    expect(replaceChildren).not.toHaveBeenCalled();
+    // A number written again makes the browser work out its row again.
+    expect(renderedNumbers).toHaveLength(3);
+    numbers().forEach((number, index) => expect(number).toBe(renderedNumbers[index]));
+    expect(document.activeElement).toBe(title);
+    expect(title.getAttribute('aria-current')).toBe('true');
+    expect(title.querySelector('.playlist-current-leading.is-current-playing')).not.toBeNull();
+    // Only the titles whose weight changed are measured again.
+    await vi.waitFor(() => expect(playlistTitleMarqueeMocks.schedule).toHaveBeenCalled());
+    for (const [titles] of playlistTitleMarqueeMocks.schedule.mock.calls) {
+      expect(Array.isArray(titles)).toBe(true);
+    }
+
+    title.blur();
+    for (const [index, [queueItemId, subIndex]] of steps.entries()) {
+      select(queueItemId, subIndex);
+      updatePlaylistUI();
+      expect(inPlace[index]).toBe(markup());
+    }
+  });
+
+  it('keeps the rows when only the file behind a track arrives, and renders a new title', async () => {
+    const [file, youtube] = sampleItems() as [PlaylistItem, PlaylistItem];
+    setState('playlist.items', [file, youtube]);
+    setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['One'] } });
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    updatePlaylistUI();
+    const list = document.getElementById('playlist-ui')!;
+    const replaceChildren = vi.spyOn(list, 'replaceChildren');
+
+    setState('playlist.items', [{ ...file, file: new File(['a'], 'a.mp3') }, youtube]);
+    await nextAnimationFrame();
+    expect(replaceChildren).not.toHaveBeenCalled();
+
+    setState('playlist.items', [{ ...file, title: 'Renamed' }, youtube]);
+    await nextAnimationFrame();
+    expect(replaceChildren).toHaveBeenCalledOnce();
+    expect(list.querySelector('.track-name-text')?.textContent).toBe('Renamed');
+
+    // A change that needs a full render still gets one beside a track change.
+    setState('playlist.currentQueueItemId', FILE_A);
+    bus.emit('playlist:refresh-requested');
+    await nextAnimationFrame();
+    expect(replaceChildren).toHaveBeenCalledTimes(2);
+  });
+
+  it('marks the video in use in later batches when it changed while they were due', async () => {
+    const ids = Array.from({ length: 600 }, (_, index) => `video-${index}`);
+    setState('playlist.items', sampleItems());
+    setState('playlist.currentQueueItemId', YT_B);
+    setState('youtube.currentSubIndex', 500);
+    setState('youtube.subItemsMap', { PL_TEST: { ids, titles: [] } });
+    initPlaylistView();
+    updatePlaylistUI();
+    setState('youtube.currentSubIndex', 550);
+    for (let frame = 0; frame < 5; frame += 1) await nextAnimationFrame();
+    expect(document.querySelectorAll('.sub-track-item')).toHaveLength(600);
+    expect(
+      Array.from(
+        document.querySelectorAll<HTMLElement>('.sub-track-item.active'),
+        (row) => row.dataset.subIndex,
+      ),
+    ).toEqual(['550']);
   });
 
   it('mirrors the main play spinner and keeps loading above play/pause state', async () => {
@@ -1601,6 +1788,20 @@ describe('playlist queue identity rendering and actions', () => {
       expect(list?.querySelector('.loading')?.textContent).toBe(t('playlist.deferred_load_hint'));
     });
 
+    it('shows the play-to-load hint in the new language after a language change', () => {
+      setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['First'] } });
+      updatePlaylistUI();
+      const hint = () => revealOf(YT_B)?.querySelector('.loading')?.textContent;
+      const korean = t('playlist.deferred_load_hint');
+      expect(hint()).toBe(korean);
+
+      setLanguageMode('en');
+      updatePlaylistUI();
+      expect(t('playlist.deferred_load_hint')).not.toBe(korean);
+      expect(hint()).toBe(t('playlist.deferred_load_hint'));
+      expect(revealOf(YT_B)?.querySelectorAll('.loading')).toHaveLength(1);
+    });
+
     it('removes the hint in place when the first video turns out to be the entire list', async () => {
       setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['First'] } });
       initPlaylistView();
@@ -1805,6 +2006,15 @@ describe('playlist queue identity rendering and actions', () => {
     });
   });
 
+  it('leaves a press on the YouTube mark to the title behind it', async () => {
+    // On Android a long press on an image opens the browser's image menu,
+    // sooner than the playlist's own hold.
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    expect(stylesheet.match(/\n {2}\.youtube-track-icon \{([^}]*)\}/)?.[1]).toContain(
+      'pointer-events: none;',
+    );
+  });
+
   it('uses a blue glyph-only hover for playlist disclosure while preserving its state', async () => {
     setState('playlist.items', sampleItems());
     initPlaylistView();
@@ -1878,6 +2088,44 @@ describe('playlist queue identity rendering and actions', () => {
     expect(document.querySelector('.sub-playlist')?.hasAttribute('aria-busy')).toBe(false);
   });
 
+  it('takes Tab at one video of an open playlist and moves between them with the arrow keys', () => {
+    setState('playlist.items', sampleItems());
+    setState('youtube.subItemsMap', {
+      PL_TEST: { ids: ['video-a', 'video-b', 'video-c'], titles: ['A', 'B', 'C'] },
+    });
+    setState('playlist.currentQueueItemId', YT_B);
+    setState('youtube.currentSubIndex', 1);
+    setState('playback.mode', 'youtube');
+    initPlaylistView();
+    const rows = () => [...document.querySelectorAll<HTMLElement>('.sub-track-item')];
+    const stops = () =>
+      rows()
+        .filter((row) => row.tabIndex === 0)
+        .map((row) => row.dataset.subIndex);
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(stops()).toEqual(['1']);
+
+    rows()[1]!.focus();
+    expect(press('ArrowDown')).toBe(true);
+    expect(document.activeElement).toBe(rows()[2]);
+    expect(stops()).toEqual(['2']);
+    // Past the end the key is left to the page.
+    expect(press('ArrowDown')).toBe(false);
+    press('Home');
+    expect(document.activeElement).toBe(rows()[0]);
+
+    // The row in use stays the stop through a render; then the playing one is.
+    updatePlaylistUI();
+    expect(stops()).toEqual(['0']);
+    rows()[0]!.blur();
+    updatePlaylistUI();
+    expect(stops()).toEqual(['1']);
+  });
+
   it.each(['restore', 'focus', 'pointer', 'hidden', 'rerender', 'consecutive', 'reorder'])(
     'owns progressive sub-row focus through %s',
     async (intent) => {
@@ -1893,11 +2141,16 @@ describe('playlist queue identity rendering and actions', () => {
         const handle = document.querySelector<HTMLElement>('.playlist-reorder-handle')!;
         handle.focus();
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-        expect(handle.getAttribute('aria-grabbed')).toBe('true');
+        expect(document.querySelector('.playlist-ul, #playlist-ui')!.classList).toContain(
+          'is-keyboard-reordering',
+        );
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
       document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="900"]')!.focus();
+      // Other videos in the list: its rows are built again, a batch a frame.
+      const reloadedIds = ids.map((id) => `new-${id}`);
+      setState('youtube.subItemsMap', { PL_TEST: { ids: reloadedIds, titles: [] } });
       updatePlaylistUI();
       expect(document.querySelectorAll('.sub-track-item[data-sub-index]')).toHaveLength(240);
       const otherControl = document.createElement('button');
@@ -1927,6 +2180,43 @@ describe('playlist queue identity rendering and actions', () => {
       }
     },
   );
+
+  it('keeps the rows of an open track list through a full render', async () => {
+    const ids = Array.from(
+      { length: 1_000 },
+      (_, index) => `video-${String(index).padStart(4, '0')}`,
+    );
+    setState('playlist.items', sampleItems());
+    setState('playlist.currentQueueItemId', YT_B);
+    setState('youtube.currentSubIndex', 3);
+    setState('youtube.subItemsMap', { PL_TEST: { ids, titles: [] } });
+    updatePlaylistUI();
+    const rows = () => [...document.querySelectorAll<HTMLElement>('.sub-track-item')];
+    for (let frame = 0; frame < 5; frame += 1) await nextAnimationFrame();
+    expect(rows()).toHaveLength(1_000);
+    const before = rows();
+
+    // At once, not a batch a frame: the list never shrinks under the reader.
+    setState('youtube.currentSubIndex', 700);
+    setState('youtube.subItemsMap', { PL_TEST: { ids, titles: ['Opening'] } });
+    updatePlaylistUI();
+    expect(rows()).toHaveLength(1_000);
+    expect(rows()[900]).toBe(before[900]);
+    expect(rows()[0]!.querySelector('.sub-name')?.textContent).toBe('Opening');
+    expect(
+      rows().flatMap((row, index) => (row.classList.contains('active') ? [index] : [])),
+    ).toEqual([700]);
+    expect(document.querySelectorAll('.sub-playlist')).toHaveLength(1);
+
+    // Videos added at the end go on from the last row.
+    const longer = [...ids, ...Array.from({ length: 300 }, (_, index) => `more-${index}`)];
+    setState('youtube.subItemsMap', { PL_TEST: { ids: longer, titles: [] } });
+    updatePlaylistUI();
+    expect(rows()[900]).toBe(before[900]);
+    for (let frame = 0; frame < 5; frame += 1) await nextAnimationFrame();
+    expect(rows().map((row) => row.dataset.videoId)).toEqual(longer);
+    expect(document.querySelector('.sub-playlist')?.hasAttribute('aria-busy')).toBe(false);
+  });
 
   it('measures only the newly appended titles in each progressive batch', async () => {
     const frameCallbacks: FrameRequestCallback[] = [];
@@ -2438,6 +2728,25 @@ describe('playlist queue identity rendering and actions', () => {
     expect(list.querySelectorAll('.sub-playlist')).toHaveLength(1);
   });
 
+  it('lets the browser skip far rows without moving the list or clipping the selection', async () => {
+    const root = parseCss(await readFile('css/style.css', 'utf8'));
+    const declared = (selector: string, prop: string): string[] => {
+      const values: string[] = [];
+      root.walkRules((rule) => {
+        if (rule.selector !== selector) return;
+        rule.walkDecls(prop, (declaration) => void values.push(declaration.value));
+      });
+      return values;
+    };
+    expect(declared('.track-item', 'content-visibility')).toEqual(['auto']);
+    // The row's 44px controls give 8px back above and below: 28px of content.
+    expect(declared('.playlist-reorder-handle', 'height')).toEqual(['44px']);
+    expect(declared('.playlist-reorder-handle', 'margin')).toEqual(['-8px -10px']);
+    expect(declared('.track-item', 'contain-intrinsic-block-size')).toEqual(['auto 28px']);
+    // The entry paints the fill that joins selected rows across the gap.
+    expect(declared('.playlist-entry', 'content-visibility')).toEqual([]);
+  });
+
   it('uses the row check circles as stable multi-selection toggles', async () => {
     setState('playlist.items', sampleItems());
     initPlaylistView();
@@ -2902,6 +3211,19 @@ describe('playlist queue identity rendering and actions', () => {
     }
   });
 
+  it('shows the rows again as soon as the room refuses their deletion', async () => {
+    joinProRoomAsMediaManager();
+    setState('playlist.items', sampleItems());
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    clickSelect(FILE_A);
+    document.querySelector<HTMLButtonElement>('[data-selection-action="delete"]')!.click();
+    expect(renderedQueueIds()).toEqual([YT_B]);
+    bus.emit('playlist:removal-refused', [FILE_A]);
+    updatePlaylistUI();
+    expect(renderedQueueIds()).toEqual([FILE_A, YT_B]);
+  });
+
   it('does not report a remote deletion settled after the room is gone', async () => {
     joinProRoomAsMediaManager();
     setState('playlist.items', sampleItems());
@@ -3363,6 +3685,153 @@ describe('playlist queue identity rendering and actions', () => {
 
     expect(scroller.scrollTop).toBe(123);
   });
+
+  describe('the track in view across a render', () => {
+    const ROW = 50;
+    const id = (index: number) =>
+      `00000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`;
+    const file = (index: number): PlaylistItem => ({
+      queueItemId: id(index),
+      type: 'file',
+      name: `${index}.mp3`,
+      title: `Track ${index}`,
+      videoId: null,
+      playlistId: null,
+    });
+    const files = (...indexes: number[]) => indexes.map(file);
+    const scroller = () => document.querySelector<HTMLElement>('.tab-body')!;
+    const render = (items: PlaylistItem[]) => {
+      setState('playlist.items', items);
+      updatePlaylistUI();
+    };
+
+    beforeEach(() => {
+      // Every track row and video row is 50px tall, one under the other.
+      const rows = (root: Element) => [
+        ...root.querySelectorAll<HTMLElement>('.track-item, .sub-track-item'),
+      ];
+      const isRow = (element: HTMLElement) =>
+        element.matches('.track-item, .sub-track-item') && element.isConnected;
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return isRow(this) ? ROW : rows(this).length * ROW;
+      });
+      vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return isRow(this) ? this.closest('.playlist-entry') : this.closest('.tab-body');
+      });
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        if (isRow(this)) return rows(this.closest('.playlist-entry')!).indexOf(this) * ROW;
+        const entries = [...document.querySelectorAll('#playlist-ui > .playlist-entry')];
+        return entries
+          .slice(0, entries.indexOf(this))
+          .reduce((height, entry) => height + rows(entry).length * ROW, 0);
+      });
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('stays where it is when tracks above it are removed or added', () => {
+      render(files(1, 2, 3, 4, 5, 6, 7, 8));
+      scroller().scrollTop = 4 * ROW + 20;
+      render(files(1, 3, 5, 6, 7, 8));
+      expect(scroller().scrollTop).toBe(2 * ROW + 20);
+      render(files(9, 1, 3, 5, 6, 7, 8));
+      expect(scroller().scrollTop).toBe(3 * ROW + 20);
+      // Tracks removed below change nothing.
+      render(files(9, 1, 3, 5, 6));
+      expect(scroller().scrollTop).toBe(3 * ROW + 20);
+    });
+
+    it('closes up from below when the track itself is removed', () => {
+      render(files(1, 2, 3, 4, 5, 6, 7, 8));
+      scroller().scrollTop = 4 * ROW + 20;
+      render(files(1, 3, 4, 6, 7, 8));
+      expect(scroller().scrollTop).toBe(3 * ROW + 20);
+    });
+
+    it('does not follow a track that is moved, nor hold on at the top of the list', () => {
+      render(files(1, 2, 3, 4, 5, 6, 7, 8));
+      scroller().scrollTop = 4 * ROW + 20;
+      render(files(5, 1, 2, 3, 4, 6, 7, 8));
+      expect(scroller().scrollTop).toBe(4 * ROW + 20);
+      scroller().scrollTop = 0;
+      render(files(9, 5, 1, 2, 3, 4, 6, 7, 8));
+      expect(scroller().scrollTop).toBe(0);
+    });
+
+    it('holds on to a video inside an open track list', () => {
+      const ids = Array.from({ length: 12 }, (_, index) => `video-${index}`);
+      setState('youtube.subItemsMap', { PL_TEST: { ids, titles: [] } });
+      const list = sampleItems()[1]!;
+      render([...files(1, 2), list]);
+      scroller().scrollTop = 9 * ROW;
+      render([...files(2), list]);
+      expect(scroller().scrollTop).toBe(8 * ROW);
+    });
+  });
+
+  it('acts once while Enter is held on a row or one of its videos', () => {
+    setState('playlist.items', sampleItems());
+    setState('youtube.subItemsMap', { PL_TEST: { ids: ['v0', 'v1'], titles: [] } });
+    initPlaylistView();
+    const seek = vi.fn();
+    bus.on('youtube:sub-seek', seek);
+    const keydown = (target: Element, key: string, repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const video = document.querySelector('.sub-track-item[data-sub-index="1"]')!;
+    const title = document.querySelector('.track-name')!;
+    expect(keydown(video, ' ', true).defaultPrevented).toBe(true);
+    expect(keydown(video, 'Enter', true).defaultPrevented).toBe(true);
+    // A button clicks again on every repeat unless the repeat is stopped.
+    expect(keydown(title, 'Enter', true).defaultPrevented).toBe(true);
+    expect(keydown(title, 'Enter', false).defaultPrevented).toBe(false);
+    expect(seek).not.toHaveBeenCalled();
+    keydown(video, ' ', false);
+    expect(seek).toHaveBeenCalledOnce();
+  });
+
+  it('picks a row pressed with Shift, Ctrl or Command and plays nothing', async () => {
+    setState('playlist.items', sampleItems());
+    setState('youtube.subItemsMap', { PL_TEST: { ids: ['v0', 'v1'], titles: [] } });
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    await vi.dynamicImportSettled();
+    const play = vi.fn();
+    bus.on('playlist:play-track', play);
+    const press = (selector: string, init: MouseEventInit) =>
+      document
+        .querySelector(selector)!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init }));
+    const pressed = () =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>('.btn-playlist-select[aria-pressed="true"]'),
+        (button) => button.dataset.queueItemId,
+      );
+    const title = (queueItemId: string) =>
+      `.track-item[data-queue-item-id="${queueItemId}"] .track-name`;
+
+    press('.sub-track-item[data-sub-index="1"]', { ctrlKey: true });
+    expect(pressed()).toEqual([]);
+    press(title(FILE_A), { shiftKey: true });
+    expect(pressed()).toEqual([FILE_A]);
+    press(title(YT_B), { shiftKey: true });
+    expect(pressed()).toEqual([FILE_A, YT_B]);
+    press(title(YT_B), { ctrlKey: true });
+    expect(pressed()).toEqual([FILE_A]);
+    press(title(FILE_A), { metaKey: true });
+    expect(pressed()).toEqual([]);
+    expect(play).not.toHaveBeenCalled();
+    press(title(FILE_A), {});
+    expect(play).toHaveBeenCalledOnce();
+  });
 });
 
 describe('playlist interaction gate (RO-27)', () => {
@@ -3579,6 +4048,20 @@ describe('playlist interaction gate (RO-27)', () => {
     pointer(lifted, 'pointerup', 10);
     expect(reorder).toHaveBeenCalledWith(FILE_C, FILE_A, 0);
     expect(pressedIds()).toEqual([FILE_A]);
+  });
+
+  it('goes on with a mouse hold when the list renders under it', async () => {
+    await mount();
+    const title = document.querySelector<HTMLElement>(
+      `.track-item[data-queue-item-id="${FILE_B}"] .track-name`,
+    )!;
+    pointer(title, 'pointerdown', 76);
+    vi.advanceTimersByTime(LONG_PRESS_MS / 2);
+    updatePlaylistUI();
+    layoutRows();
+    expect(title.isConnected).toBe(false);
+    vi.advanceTimersByTime(LONG_PRESS_MS / 2);
+    expect(pressedIds()).toEqual([FILE_B]);
   });
 
   it('defers renders while an edit-mode drag runs instead of dropping it', async () => {

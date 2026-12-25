@@ -21,6 +21,8 @@ const nl: Record<I18nKey, string> = {
   'common.delete': 'Verwijderen',
   'common.close': 'Sluiten',
   'common.skip_to_content': 'Ga naar de inhoud',
+  'common.skip_to_chat': 'Ga naar de chat',
+  'common.skip_to_settings': 'Ga naar de instellingen',
   'common.reset': 'Resetten',
   'common.clear_input': 'Invoer wissen',
   'common.refresh': 'Vernieuwen',
@@ -158,7 +160,14 @@ const nl: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Naar de track die nu speelt',
   'playlist.item_tracks_aria': 'Tracks in {{title}}',
   'playlist.reorder_handle': '{{title}} verplaatsen, positie {{position}}',
+  'playlist.move_up': 'Omhoog verplaatsen',
+  'playlist.move_down': 'Omlaag verplaatsen',
   'playlist.reorder_position': '{{title}}, positie {{position}} van {{total}}',
+  'playlist.reorder_lifted':
+    'Opgepakt. {{title}}, positie {{position}} van {{total}}. Verplaats met de pijltoetsen of de knoppen Omhoog verplaatsen en Omlaag verplaatsen en druk nogmaals op de greep om neer te zetten.',
+  'playlist.reorder_dropped': 'Neergezet. {{title}}, positie {{position}} van {{total}}',
+  'playlist.reorder_cancelled':
+    'Het verplaatsen is geannuleerd. {{title}}, positie {{position}} van {{total}}',
   'playlist.reorder_failed': 'Track verplaatsen mislukt',
   'playlist.repeat_all': 'Alle tracks herhalen aan',
   'playlist.repeat_one': 'Huidige track herhalen aan',

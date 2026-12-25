@@ -18,6 +18,8 @@ const hu: Record<I18nKey, string> = {
   'common.delete': 'Törlés',
   'common.close': 'Bezárás',
   'common.skip_to_content': 'Ugrás a tartalomhoz',
+  'common.skip_to_chat': 'Ugrás a csevegéshez',
+  'common.skip_to_settings': 'Ugrás a beállításokhoz',
   'common.reset': 'Visszaállítás',
   'common.clear_input': 'Beírt szöveg törlése',
   'common.refresh': 'Frissítés',
@@ -157,7 +159,14 @@ const hu: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Ugrás az aktuális számhoz',
   'playlist.item_tracks_aria': '{{title}} számai',
   'playlist.reorder_handle': '{{title}} átrendezése, {{position}}. hely',
+  'playlist.move_up': 'Mozgatás felfelé',
+  'playlist.move_down': 'Mozgatás lefelé',
   'playlist.reorder_position': '{{title}}, {{position}}. hely, összesen {{total}}',
+  'playlist.reorder_lifted':
+    'Felemelve. {{title}}, {{position}}. hely, összesen {{total}}. Mozgassa a nyílbillentyűkkel vagy a Mozgatás felfelé és a Mozgatás lefelé gombbal, majd a fogantyú újbóli megnyomásával tegye le.',
+  'playlist.reorder_dropped': 'Letéve. {{title}}, {{position}}. hely, összesen {{total}}',
+  'playlist.reorder_cancelled':
+    'Az átrendezés megszakítva. {{title}}, {{position}}. hely, összesen {{total}}',
   'playlist.reorder_failed': 'Nem sikerült áthelyezni a számot',
   'playlist.repeat_all': 'Az összes szám ismétlése bekapcsolva',
   'playlist.repeat_one': 'Az aktuális szám ismétlése bekapcsolva',

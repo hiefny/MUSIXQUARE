@@ -1104,6 +1104,16 @@ function playlistErrorCode(error: unknown): unknown {
   return error && typeof error === 'object' ? (error as { code?: unknown }).code : null;
 }
 
+/**
+ * Whether the server, or a check before the request, turned the change down.
+ * Without a usable answer the change may still have been applied.
+ */
+function isDefinitePlaylistRefusal(error: unknown): boolean {
+  if (typeof playlistErrorCode(error) !== 'string') return false;
+  const { status } = error as { status?: unknown };
+  return typeof status !== 'number' || status >= 400;
+}
+
 function reportPlaylistError(error: unknown): void {
   log.warn('[PRO] Persistent playlist operation failed', error);
   const code = playlistErrorCode(error);
@@ -1120,7 +1130,9 @@ function reportPlaylistError(error: unknown): void {
               code === 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' ||
               code === 'REQUEST_TOO_LARGE'
             ? t('playlist.queue_full')
-            : t('pro.connect_failed');
+            : code === 'PRO_ROOM_PLAYLIST_SWITCHED' || code === 'PRO_ROOM_PLAYLIST_TRANSFER_STALE'
+              ? t('playlist.mutation_retry')
+              : t('pro.connect_failed');
   bus.emit('ui:show-toast', message);
 }
 
@@ -1660,7 +1672,7 @@ function installMediaHooks(
       uploadQueue.enqueueFiles(files);
       return true;
     },
-    addYouTube(item, _sourceUrl, completeVideoIds, onAdded) {
+    addYouTube(item, _sourceUrl, completeVideoIds, onAdded, targetSlot) {
       const signal = captureMutationSignal();
       if (!signal) return true;
       if (item.type !== 'youtube' || !item.videoId) return false;
@@ -1684,6 +1696,7 @@ function installMediaHooks(
           ...(item.title === undefined ? {} : { title: item.title }),
           ...(item.artist === undefined ? {} : { artist: item.artist }),
           ...(item.thumbnail === undefined ? {} : { thumbnail: item.thumbnail }),
+          ...(targetSlot === undefined ? {} : { targetSlot }),
           signal,
         })
         .then(() => {
@@ -1716,7 +1729,11 @@ function installMediaHooks(
     removeTracks(queueItemIds) {
       const signal = captureMutationSignal();
       if (!signal) return true;
-      void manager.removeMany(queueItemIds, { signal }).catch(reportCurrentPlaylistError(signal));
+      const report = reportCurrentPlaylistError(signal);
+      void manager.removeMany(queueItemIds, { signal }).catch((error: unknown) => {
+        report(error);
+        if (isDefinitePlaylistRefusal(error)) bus.emit('playlist:removal-refused', queueItemIds);
+      });
       return true;
     },
     switchPlaylist(slot) {
@@ -1742,8 +1759,8 @@ function installMediaHooks(
       void showPlaylistChangeWait(
         manager.transferTracks(queueItemIds, targetSlots, mode, { signal }),
       )
-        .then(() => {
-          if (!signal.aborted) onDone?.();
+        .then(({ count }) => {
+          if (!signal.aborted) onDone?.(count);
         })
         .catch(reportCurrentPlaylistError(signal));
       return true;

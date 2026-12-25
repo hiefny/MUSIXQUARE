@@ -18,6 +18,8 @@ const bn: Record<I18nKey, string> = {
   'common.delete': 'মুছে ফেলুন',
   'common.close': 'বন্ধ করুন',
   'common.skip_to_content': 'এড়িয়ে কনটেন্টে যান',
+  'common.skip_to_chat': 'এড়িয়ে চ্যাটে যান',
+  'common.skip_to_settings': 'এড়িয়ে সেটিংসে যান',
   'common.reset': 'রিসেট করুন',
   'common.clear_input': 'ইনপুট মুছুন',
   'common.refresh': 'রিফ্রেশ করুন',
@@ -156,7 +158,14 @@ const bn: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'এখন যে ট্র্যাকটি চলছে সেখানে যান',
   'playlist.item_tracks_aria': '{{title}}-এর ট্র্যাকগুলো',
   'playlist.reorder_handle': '{{title}}-এর ক্রম বদলান, অবস্থান {{position}}',
+  'playlist.move_up': 'উপরে সরান',
+  'playlist.move_down': 'নিচে সরান',
   'playlist.reorder_position': '{{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
+  'playlist.reorder_lifted':
+    'তোলা হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}। তীর কী অথবা উপরে সরান ও নিচে সরান বোতাম দিয়ে সরান, তারপর নামাতে হ্যান্ডেলটি আবার চাপুন।',
+  'playlist.reorder_dropped': 'নামানো হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
+  'playlist.reorder_cancelled':
+    'ক্রম বদলানো বাতিল করা হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
   'playlist.reorder_failed': 'ট্র্যাকটি সরানো যায়নি',
   'playlist.repeat_all': 'সব ট্র্যাক পুনরাবৃত্তি চালু আছে',
   'playlist.repeat_one': 'বর্তমান ট্র্যাক পুনরাবৃত্তি চালু আছে',

@@ -17,6 +17,8 @@ const tr: Record<I18nKey, string> = {
   'common.delete': 'Sil',
   'common.close': 'Kapat',
   'common.skip_to_content': 'İçeriğe geç',
+  'common.skip_to_chat': 'Sohbete geç',
+  'common.skip_to_settings': 'Ayarlara geç',
   'common.reset': 'Sıfırla',
   'common.clear_input': 'Girişi temizle',
   'common.refresh': 'Yenile',
@@ -153,7 +155,14 @@ const tr: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Oynatılan medyaya git',
   'playlist.item_tracks_aria': '{{title}} içindeki medya öğeleri',
   'playlist.reorder_handle': '{{title}} sırasını değiştir, konum {{position}}',
+  'playlist.move_up': 'Yukarı taşı',
+  'playlist.move_down': 'Aşağı taşı',
   'playlist.reorder_position': '{{title}}, {{total}} öğe içinde {{position}}. sırada',
+  'playlist.reorder_lifted':
+    'Alındı. {{title}}, {{total}} öğe içinde {{position}}. sırada. Ok tuşlarıyla veya Yukarı taşı ve Aşağı taşı düğmeleriyle taşı, bırakmak için tutamaca yeniden bas.',
+  'playlist.reorder_dropped': 'Bırakıldı. {{title}}, {{total}} öğe içinde {{position}}. sırada',
+  'playlist.reorder_cancelled':
+    'Sıralama değişikliği iptal edildi. {{title}}, {{total}} öğe içinde {{position}}. sırada',
   'playlist.reorder_failed': 'Medya taşınamadı',
   'playlist.repeat_all': 'Tümünü tekrarlama açık',
   'playlist.repeat_one': 'Mevcut medyayı tekrarlama açık',

@@ -486,6 +486,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: 2px;
   }
 
+  /* Below the wide dashboard the tabs already lead to each panel. */
+  @media (max-width: 1279.98px), (max-height: 719.98px) {
+    .skip-link-column {
+      display: none;
+    }
+  }
+
   * {
     box-sizing: border-box;
     /* Shared double-tap policy, including inside nested native scrollers.
@@ -3060,6 +3067,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+    /* Edit mode restyles every row at once, so the browser may skip the ones
+       far outside the view. A skipped row keeps the 28px its content takes
+       (44px controls, 8px of margin back on each side), so nothing below it
+       moves. Not on the entry, which would clip the selection fill that
+       reaches into the gap above it. */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 28px;
   }
 
   .track-item:active {
@@ -3201,7 +3215,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-reorder-handle:active,
-  .playlist-reorder-handle[aria-grabbed='true'] {
+  .playlist-entry.is-reorder-source:not(.is-reorder-settling-source) .playlist-reorder-handle {
     cursor: grabbing;
   }
 
@@ -3484,11 +3498,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Centre the original 17.13 × 12 artwork without shrinking it to a square.
-     The 12px gap to the title leaves over 11px beside the mark. */
+     The 12px gap to the title leaves over 11px beside the mark. The title
+     button takes its presses: a long press on an image opens Android's image
+     menu before the playlist's own hold. */
   .youtube-track-icon {
     grid-area: 1 / 1;
     width: auto;
     height: 12px;
+    pointer-events: none;
   }
 
   .playlist-current-leading:is(.is-current-loading, .is-current-playing, .is-current-paused)
@@ -3708,6 +3725,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-entry.is-reorder-source > .track-item,
   .playlist-entry.is-reorder-source > .sub-playlist-reveal > .sub-playlist {
     opacity: 0.28;
+  }
+
+  /* The keyboard has no ghost to carry: its row itself moves, on the ghost's
+     surface instead of dimmed. */
+  .playlist-ul.is-keyboard-reordering .playlist-entry.is-reorder-source > .track-item {
+    opacity: 1;
+    background: var(--surface-2);
+  }
+
+  .playlist-ul.is-keyboard-reordering
+    .playlist-entry.is-reorder-source
+    > .sub-playlist-reveal
+    > .sub-playlist {
+    opacity: 1;
   }
 
   .playlist-entry.is-reorder-source.is-reorder-settling-source > .track-item,
@@ -4114,15 +4145,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The count title draws a plain title's line; the hidden title above sets
-     the row's height and baseline. */
+     the row's height and baseline. How many tracks are picked matters most
+     here (Delete is next): a title wider than the whole row loses its words,
+     on either side of the number, but never the number. */
   .playlist-selection-title {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: baseline;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: pre;
     font-variant-numeric: tabular-nums;
+  }
+
+  .playlist-selection-words {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .playlist-selection-number {
+    flex: none;
   }
 
   .playlist-selection-title[hidden],
@@ -4133,7 +4178,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-selection-toggle {
     appearance: none;
     -webkit-appearance: none;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 44px;
     /* A 44px touch box whose margin box has no height, so neither sitting on
        the title's baseline nor standing above the title makes the header
        taller than outside the mode, and entering the mode never moves the
@@ -4144,7 +4190,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-inline-start: 16px;
     padding: 0 4px;
     display: inline-flex;
+    /* On a row too narrow even for the toggle alone, the total does not shrink
+       but wraps, below the box's only line, where it is out of sight. */
+    flex-wrap: wrap;
     align-items: center;
+    align-content: flex-start;
+    justify-content: flex-end;
+    overflow: hidden;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -4172,6 +4224,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .playlist-selection-toggle:is(:lang(ta), :lang(ml)) {
       font-size: var(--button-label-tab-size);
     }
+  }
+
+  .playlist-selection-toggle-label,
+  .playlist-selection-toggle-total {
+    line-height: 44px;
+    white-space: pre;
+  }
+
+  .playlist-selection-toggle-label {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .playlist-selection-toggle:focus-visible {
@@ -7772,6 +7837,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.12s ease;
   }
 
+  /* The app's own languages. Every name draws in its own script, so rows far
+     outside the view are skipped until they come near it. A skipped row keeps
+     the height of its two lines of text and the 2px between them. */
+  .language-option[data-lang] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc((15px + 12px) * 1.25 + 2px);
+  }
+
   :where(html[data-hover-pointer]) .language-option:hover {
     background: rgba(255, 255, 255, 0.035);
   }
@@ -7917,6 +7990,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .language-option.active .playlist-slot-select-mark .playlist-select-mark {
     opacity: 1;
+  }
+
+  /* A playlist a guest may not switch to, and Copy and Move until a playlist
+     is picked, look like the app's other controls that cannot be used yet. */
+  .playlist-slot-option[aria-disabled='true'],
+  .playlist-transfer-actions .dialog-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .playlist-slots-dialog .dialog-message {
@@ -16284,6 +16365,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-reorder-ghost,
   .playlist-reorder-settle {
     border-bottom: 1px solid transparent;
+  }
+
+  /* So is the row the keyboard lifts, which moves itself and has no copy. */
+  .playlist-ul.is-keyboard-reordering .playlist-entry.is-reorder-source > .track-item {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 
   :is(button, [role='button'], [role='switch'], [role='tab']):is(:disabled, [aria-disabled='true']),

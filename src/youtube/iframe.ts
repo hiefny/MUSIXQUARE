@@ -17,7 +17,11 @@ import { broadcastSystemMessage } from '../chat/protocol.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
 import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
-import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
+import {
+  commitPlaylistItems,
+  getCurrentQueueItemId,
+  getQueueItemById,
+} from '../player/queue-model.ts';
 import {
   claimTrackLoadFailureNotice,
   forgetTrackLoadFailureNotice,
@@ -158,7 +162,7 @@ import {
   PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS,
 } from './constants.ts';
 
-import type { QueueItemId } from '../types/index.ts';
+import type { PlaylistItem, QueueItemId } from '../types/index.ts';
 import type {
   YouTubePlayerInstance,
   YTNamespace,
@@ -833,6 +837,13 @@ function rememberPersistedTitleAttempt(
   }
 }
 
+/** Whether a track is still named by its video ID or the link it was added from. */
+function isPlaceholderYouTubeName(name: string, item: PlaylistItem, videoId: string): boolean {
+  if (name === videoId) return true;
+  // The title of one video is not the title of a playlist link.
+  return !item.playlistId && name.includes('/') && name.includes(videoId) && !/\s/u.test(name);
+}
+
 function persistResolvedProYouTubeTitle(
   queueItemId: QueueItemId | null,
   videoId: string,
@@ -852,13 +863,14 @@ function persistResolvedProYouTubeTitle(
 
   const name = item.name.trim();
   const title = item.title?.trim();
-  if (name !== videoId || (title !== undefined && title !== videoId)) {
+  const isPlaceholder = (value: string): boolean => isPlaceholderYouTubeName(value, item, videoId);
+  if (!isPlaceholder(name) || (title !== undefined && !isPlaceholder(title))) {
     persistedResolvedTitleByQueueItem.delete(queueItemId);
     return false;
   }
 
   const nextTitle = resolvedTitle.trim();
-  if (!nextTitle || nextTitle === videoId) return false;
+  if (!nextTitle || nextTitle === videoId || nextTitle === name) return false;
   const authorityIdentity = `${roomContext.roomId ?? ''}\n${roomContext.epoch}\n${roomContext.coordinatorId ?? ''}`;
   const writeIdentity = `${videoId}\n${nextTitle}`;
   const nowMs = Date.now();
@@ -892,6 +904,37 @@ function persistResolvedProYouTubeTitle(
 }
 
 export const persistResolvedProYouTubeTitleForTests = persistResolvedProYouTubeTitle;
+
+/** Name a track whose title lookup never answered by the title it plays with. */
+function persistResolvedYouTubeTitle(
+  queueItemId: QueueItemId | null,
+  videoId: string,
+  resolvedTitle: string,
+): void {
+  if (getRoomContext().kind === 'pro') {
+    persistResolvedProYouTubeTitle(queueItemId, videoId, resolvedTitle);
+    return;
+  }
+  const title = resolvedTitle.trim();
+  const item = getQueueItemById(queueItemId);
+  if (
+    !title ||
+    title === videoId ||
+    title === item?.name ||
+    item?.type !== 'youtube' ||
+    item.videoId !== videoId ||
+    !isPlaceholderYouTubeName(item.name.trim(), item, videoId)
+  ) {
+    return;
+  }
+  const snapshot = commitPlaylistItems(
+    getState('playlist.items').map((candidate) =>
+      candidate.queueItemId === queueItemId ? { ...candidate, name: title, title } : candidate,
+    ),
+  );
+  broadcast({ type: MSG.PLAYLIST_UPDATE, ...snapshot });
+}
+export const persistResolvedYouTubeTitleForTests = persistResolvedYouTubeTitle;
 
 function resetYouTubePlayerHost(container: HTMLElement): void {
   const playerHost = document.createElement('div');
@@ -3713,7 +3756,7 @@ function updateYouTubeUI(): void {
           title: vTitle,
           ...(typeof videoData.author === 'string' ? { artist: videoData.author } : {}),
         });
-        persistResolvedProYouTubeTitle(getCurrentQueueItemId(), videoData?.video_id || '', vTitle);
+        persistResolvedYouTubeTitle(getCurrentQueueItemId(), videoData?.video_id || '', vTitle);
       } else if (vTitle) {
         // loadVideoById can briefly report the outgoing video's metadata.
         // Retry on the next UI tick instead of publishing a stale channel.
@@ -3905,11 +3948,7 @@ function updateYouTubeUI(): void {
             ...(typeof vData.author === 'string' ? { artist: vData.author } : {}),
           });
           if (titleChanged) {
-            persistResolvedProYouTubeTitle(
-              getCurrentQueueItemId(),
-              vData.video_id || '',
-              vData.title,
-            );
+            persistResolvedYouTubeTitle(getCurrentQueueItemId(), vData.video_id || '', vData.title);
           }
         } else if (typeof vData.author === 'string') {
           updatePlaybackTrackDetails({

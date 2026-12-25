@@ -26,10 +26,14 @@ const NARROW_DIALOG_PADDING = 'padding-inline: 24px';
 
 // Role=dialog surfaces in index.html whose actions deliberately stay outside
 // the shared rhythm, with the reason. The scan below fails on any other
-// surface without a checked action row, and on a stale entry here. None stays
-// outside: the manual sync panel's Reset / Done pair joined the rhythm with
-// the adaptive action recipe (2026-10-27).
-const OUTSIDE_RHYTHM: Readonly<Record<string, string>> = {};
+// surface without a checked action row, and on a stale entry here. The manual
+// sync panel's Reset / Done pair joined the rhythm with the adaptive action
+// recipe (2026-10-27).
+const OUTSIDE_RHYTHM: Readonly<Record<string, string>> = {
+  'demo-overlay':
+    'The tour fills the page and is a dialog only to assistive technology; ' +
+    'its step buttons are part of its own player layout.',
+};
 
 // Viewport conditions that may size an action row or pill away from the
 // shared values, other than short-screen compression, with the reason.

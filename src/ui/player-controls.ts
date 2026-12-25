@@ -37,6 +37,7 @@ import {
   onFullscreenSurfaceHostChange,
   beginBackSurfaceTransition,
   isVideoFillingScreen,
+  setDisabledKeepingFocus,
 } from './dom.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
 import { isFilePipelineBusyForPlay, togglePlay } from '../player/transport.ts';
@@ -1220,7 +1221,7 @@ function syncDemoTransportControls(): void {
   for (const id of ['btn-demo-next-track']) {
     const button = getUiElement<HTMLButtonElement>(id);
     if (!button) continue;
-    button.disabled = disabled;
+    setDisabledKeepingFocus(button, disabled);
     button.setAttribute('aria-disabled', String(disabled));
   }
   const syncButton = getUiElement<HTMLButtonElement>('btn-demo-sync');
@@ -1323,11 +1324,20 @@ function syncVolumeSlider(): void {
 
 function syncVolumeAuthorityUI(): void {
   const locked = isSynchronizedVolumeLocked();
+  const focusUnlocked: HTMLElement[] = [];
   for (const id of ['volume-control-group', 'demo-volume-control-group']) {
     const group = getUiElement(id);
     if (!group) continue;
-    if (locked) group.tabIndex = 0;
-    else group.removeAttribute('tabindex');
+    // The lock and its end each take away the element the focus is on: the
+    // group and its slider hand it to each other.
+    const active = document.activeElement;
+    if (locked) {
+      group.tabIndex = 0;
+      if (active !== group && group.contains(active)) group.focus({ preventScroll: true });
+    } else {
+      group.removeAttribute('tabindex');
+      if (active === group) focusUnlocked.push(group);
+    }
     group.setAttribute('aria-label', t('player.volume'));
     // The disabled slider and mute button cannot take a pointer or focus, so
     // the group that receives the attempt carries the reason. A hint is not
@@ -1341,6 +1351,9 @@ function syncVolumeAuthorityUI(): void {
     if (!control) continue;
     control.disabled = locked;
     control.setAttribute('aria-disabled', String(locked));
+  }
+  for (const group of focusUnlocked) {
+    group.querySelector<HTMLElement>('input[type="range"]')?.focus({ preventScroll: true });
   }
 }
 

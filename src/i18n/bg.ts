@@ -18,6 +18,8 @@ const bg: Record<I18nKey, string> = {
   'common.delete': 'Изтриване',
   'common.close': 'Затваряне',
   'common.skip_to_content': 'Напред към съдържанието',
+  'common.skip_to_chat': 'Напред към чата',
+  'common.skip_to_settings': 'Напред към настройките',
   'common.reset': 'Нулиране',
   'common.clear_input': 'Изчистване на полето',
   'common.refresh': 'Опресняване',
@@ -159,7 +161,14 @@ const bg: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Към текущата песен',
   'playlist.item_tracks_aria': 'Песни в {{title}}',
   'playlist.reorder_handle': 'Преместване на {{title}}, позиция {{position}}',
+  'playlist.move_up': 'Преместване нагоре',
+  'playlist.move_down': 'Преместване надолу',
   'playlist.reorder_position': '{{title}}, позиция {{position}} от {{total}}',
+  'playlist.reorder_lifted':
+    'Взето. {{title}}, позиция {{position}} от {{total}}. Преместете със стрелките или с бутоните „Преместване нагоре“ и „Преместване надолу“, после натиснете дръжката отново, за да оставите.',
+  'playlist.reorder_dropped': 'Оставено. {{title}}, позиция {{position}} от {{total}}',
+  'playlist.reorder_cancelled':
+    'Преместването е отменено. {{title}}, позиция {{position}} от {{total}}',
   'playlist.reorder_failed': 'Преместването на песента е неуспешно',
   'playlist.repeat_all': 'Повторението на всички песни е включено',
   'playlist.repeat_one': 'Повторението на текущата песен е включено',

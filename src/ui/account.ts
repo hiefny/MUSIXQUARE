@@ -1127,8 +1127,12 @@ export function openAccountDialog(): void {
   _finishAccountDialogClose?.();
   _finishAccountDialogClose = null;
   const openingNewEpoch = !overlay.classList.contains('show');
-  if (openingNewEpoch) _accountStatsDialogEpoch += 1;
-  _previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  if (openingNewEpoch) {
+    _accountStatsDialogEpoch += 1;
+    // A cancelled Google sign-in opens the dialog that is already open. Focus is
+    // on its own button then, and Close goes back to the first opener.
+    _previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   renderAccountDialog(snapshot);
   const content = byId<HTMLElement>('account-dialog-content');
   if (content) content.scrollTop = 0;
@@ -1425,11 +1429,13 @@ function handleAccountState(snapshot: Readonly<AccountSnapshot>): void {
   renderAccountDialog(snapshot);
   if (activeDialogElement) {
     queueMicrotask(() => {
-      if (
-        overlay?.classList.contains('show') &&
-        !getFocusableElements().includes(activeDialogElement)
-      ) {
+      if (!overlay?.classList.contains('show')) return;
+      if (!getFocusableElements().includes(activeDialogElement)) {
         focusWithoutScroll(getPreferredAccountDialogFocus(snapshot));
+      } else if (document.activeElement === document.body) {
+        // The render hides every button and shows its own again, and Chromium
+        // drops focus at the hide. Someone who moved on is not on the body.
+        focusWithoutScroll(activeDialogElement);
       }
     });
   }

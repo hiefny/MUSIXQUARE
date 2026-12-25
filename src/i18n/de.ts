@@ -20,6 +20,8 @@ const de: Record<I18nKey, string> = {
   'common.delete': 'Löschen',
   'common.close': 'Schließen',
   'common.skip_to_content': 'Zum Inhalt springen',
+  'common.skip_to_chat': 'Zum Chat springen',
+  'common.skip_to_settings': 'Zu den Einstellungen springen',
   'common.reset': 'Zurücksetzen',
   'common.clear_input': 'Eingabe löschen',
   'common.refresh': 'Aktualisieren',
@@ -251,7 +253,14 @@ const de: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Zum aktuell gespielten Titel springen',
   'playlist.item_tracks_aria': 'Titel in {{title}}',
   'playlist.reorder_handle': '{{title}} neu anordnen, Position {{position}}',
+  'playlist.move_up': 'Nach oben verschieben',
+  'playlist.move_down': 'Nach unten verschieben',
   'playlist.reorder_position': '{{title}}, Position {{position}} von {{total}}',
+  'playlist.reorder_lifted':
+    'Angehoben. {{title}}, Position {{position}} von {{total}}. Mit den Pfeiltasten oder den Schaltflächen „Nach oben verschieben“ und „Nach unten verschieben“ bewegen, zum Ablegen den Griff erneut drücken.',
+  'playlist.reorder_dropped': 'Abgelegt. {{title}}, Position {{position}} von {{total}}',
+  'playlist.reorder_cancelled':
+    'Neuanordnung abgebrochen. {{title}}, Position {{position}} von {{total}}',
   'playlist.reorder_failed': 'Verschieben des Titels fehlgeschlagen',
   'playlist.repeat_all': 'Wiederholung aller Titel aktiviert',
   'playlist.repeat_one': 'Wiederholung des aktuellen Titels aktiviert',

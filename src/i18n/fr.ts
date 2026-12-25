@@ -20,6 +20,8 @@ const fr: Record<I18nKey, string> = {
   'common.delete': 'Supprimer',
   'common.close': 'Fermer',
   'common.skip_to_content': 'Aller au contenu',
+  'common.skip_to_chat': 'Aller au chat',
+  'common.skip_to_settings': 'Aller aux réglages',
   'common.reset': 'Réinitialiser',
   'common.clear_input': 'Effacer le champ',
   'common.refresh': 'Actualiser',
@@ -251,7 +253,14 @@ const fr: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Aller à la piste en cours de lecture',
   'playlist.item_tracks_aria': 'Pistes de {{title}}',
   'playlist.reorder_handle': 'Réorganiser {{title}}, position {{position}}',
+  'playlist.move_up': 'Déplacer vers le haut',
+  'playlist.move_down': 'Déplacer vers le bas',
   'playlist.reorder_position': '{{title}}, position {{position}} sur {{total}}',
+  'playlist.reorder_lifted':
+    'Piste saisie. {{title}}, position {{position}} sur {{total}}. Déplacez-la avec les flèches ou les boutons Déplacer vers le haut et Déplacer vers le bas, puis appuyez de nouveau sur la poignée pour la déposer.',
+  'playlist.reorder_dropped': 'Piste déposée. {{title}}, position {{position}} sur {{total}}',
+  'playlist.reorder_cancelled':
+    'La réorganisation a été annulée. {{title}}, position {{position}} sur {{total}}',
   'playlist.reorder_failed': 'Impossible de déplacer la piste',
   'playlist.repeat_all': 'Répétition de toutes les pistes activée',
   'playlist.repeat_one': 'Répétition de la piste actuelle activée',

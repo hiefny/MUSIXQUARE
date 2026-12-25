@@ -32,6 +32,9 @@ vi.mock('../../ui/toast.ts', () => ({
 }));
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
+  restorePageFocus: vi.fn(),
+  setDisabledKeepingFocus: vi.fn(),
+  syncOverlayStateAfterExternalLock: vi.fn(),
   updateOverlayOpenClass: vi.fn(),
 }));
 class PendingXHR {

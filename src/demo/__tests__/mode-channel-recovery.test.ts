@@ -257,4 +257,47 @@ describe('demo physical channel recovery', () => {
       mocks.getToneMerge.mockReturnValue(null);
     }
   });
+
+  describe('keyboard focus around the demo', () => {
+    const rendered = (element: HTMLElement, isRendered: boolean) => {
+      element.getClientRects = () => (isRendered ? [{}] : []) as unknown as DOMRectList;
+    };
+
+    async function runDemo(isOpenerRendered: boolean) {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<main>
+          <div id="tab-play" class="tab-content active" tabindex="-1"></div>
+          <button id="opener"></button>
+        </main>
+        <div id="demo-overlay" aria-hidden="true"><button id="in-demo"></button></div>`,
+      );
+      const opener = document.getElementById('opener')!;
+      rendered(opener, isOpenerRendered);
+      opener.focus();
+      bus.emit('demo:enter');
+      await flush();
+      FakeXHR.pending[0]!.resolveOk();
+      await flush(50);
+      expect(getState('demo.active')).toBe(true);
+      expect(document.activeElement).toBe(document.getElementById('in-demo'));
+
+      bus.emit('demo:request-exit');
+      await flush(1000);
+      expect(getState('demo.active')).toBe(false);
+      return opener;
+    }
+
+    it('moves into the demo and back to the button that opened it', async () => {
+      setState('network.appRole', 'host');
+      const opener = await runDemo(true);
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it('goes to the open tab when that button is off the screen', async () => {
+      setState('network.appRole', 'host');
+      await runDemo(false);
+      expect(document.activeElement).toBe(document.getElementById('tab-play'));
+    });
+  });
 });

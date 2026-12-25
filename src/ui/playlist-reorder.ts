@@ -1,5 +1,9 @@
 import { DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
-import { getBodyRenderedScale, viewportLengthToBodyCssPixels } from '../core/platform.ts';
+import {
+  IS_ANDROID,
+  getBodyRenderedScale,
+  viewportLengthToBodyCssPixels,
+} from '../core/platform.ts';
 import {
   PLAYLIST_MOVE_TOLERANCE_PX,
   PLAYLIST_ROW_EASING,
@@ -10,6 +14,7 @@ import {
 const ENTRY_SELECTOR = '.playlist-entry[data-queue-item-id]';
 const ROW_SELECTOR = '.track-item';
 const HANDLE_SELECTOR = '.playlist-reorder-handle';
+const MOVE_SELECTOR = '.playlist-reorder-move';
 const INTERACTIVE_SELECTOR =
   'button, a, input, select, textarea, [contenteditable="true"], .sub-track-item';
 const LONG_PRESS_PLAY_SURFACE_SELECTOR = '.track-name[data-action="play"]';
@@ -36,6 +41,8 @@ const REORDER_HANDLE_RETURN_MS = 140;
 const REORDER_MOTION_SAFETY_MS = 32;
 
 type DragInput = 'handle' | 'long-press';
+/** What an announcement tells: the row was picked up, moved, put down or put back. */
+export type PlaylistReorderStep = 'lifted' | 'moved' | 'dropped' | 'cancelled';
 
 interface DragState {
   sourceId: string;
@@ -60,6 +67,8 @@ interface KeyboardState {
   sourceEntry: HTMLElement;
   originalBeforeId: string | null;
   beforeId: string | null;
+  /** Moves the row up and down for a screen reader, which may have no arrow keys. */
+  moveButtons: HTMLButtonElement[];
 }
 
 interface TouchProbeState {
@@ -116,8 +125,14 @@ interface PlaylistReorderOptions {
   /** True when onLongPress can take a hold, even on a list too short to reorder. */
   canTakeLongPress?: () => boolean;
   onCommit: (queueItemId: string, beforeQueueItemId: string | null) => void;
-  getAnnouncement: (queueItemId: string, position: number, total: number) => string;
+  getAnnouncement: (
+    step: PlaylistReorderStep,
+    queueItemId: string,
+    position: number,
+    total: number,
+  ) => string;
   getHandleLabel?: (queueItemId: string, position: number) => string;
+  getMoveLabel?: (direction: 'up' | 'down') => string;
   onInteractionEnd?: (didRequestCommit: boolean) => void;
   isPlaylistVisible?: () => boolean;
 }
@@ -127,6 +142,8 @@ export interface PlaylistReorderController {
   readonly isSettling: boolean;
   cancel: () => void;
   destroy: () => void;
+  /** The owner is about to replace the rows; it never does while a drag or settle runs. */
+  beforeRender: () => void;
   afterRender: () => void;
   notifyItemsAdded: () => void;
   notifyPlaylistEntered: () => void;
@@ -149,6 +166,24 @@ function getTouchById(list: TouchList, touchId: number): Touch | null {
     if (touch?.identifier === touchId) return touch;
   }
   return null;
+}
+
+/**
+ * A press a screen reader makes for its user: Android's has a mouse pointer
+ * without pressure, the others have no size. It never moves, so the handle
+ * takes the click that follows it instead of starting a drag. Older Safari
+ * gives a real mouse no pressure either, but counts its press in `detail`.
+ */
+function isScreenReaderPress(event: PointerEvent): boolean {
+  if (
+    event.pointerType === 'mouse' &&
+    event.pressure === 0 &&
+    event.width === 1 &&
+    event.detail === 0
+  ) {
+    return true;
+  }
+  return !IS_ANDROID && event.width === 0 && event.height === 0;
 }
 
 function defaultIsPlaylistVisible(list: HTMLElement): boolean {
@@ -188,6 +223,8 @@ export function createPlaylistReorderController(
   let autoScrollFrame: number | null = null;
   let lastScrollAt = Number.NEGATIVE_INFINITY;
   let suppressClicksUntil = 0;
+  /** A mouse, pen or finger pressed a handle that did not lift; its click does nothing. */
+  let handlePressRefused = false;
   let scopedClickSuppression: ScopedClickSuppression | null = null;
   let heldSelection: { pointerId?: number; touchId?: number; sourceId: string } | null = null;
   let touchSequenceBlocked = false;
@@ -226,12 +263,14 @@ export function createPlaylistReorderController(
     all.forEach((entry, index) => {
       const position = index + 1;
       entry.dataset.playlistIndex = String(index);
-      entry.querySelector<HTMLElement>('.track-idx')?.replaceChildren(String(position));
+      // Writing the same number again would lay out every row of a long list.
+      const number = entry.querySelector<HTMLElement>('.track-idx');
+      if (number && number.textContent !== String(position)) {
+        number.replaceChildren(String(position));
+      }
       const handle = entry.querySelector<HTMLElement>(HANDLE_SELECTOR);
       const queueItemId = getEntryId(entry);
       if (!handle || !queueItemId) return;
-      handle.setAttribute('aria-posinset', String(position));
-      handle.setAttribute('aria-setsize', String(all.length));
       const label = options.getHandleLabel?.(queueItemId, position);
       if (label) handle.setAttribute('aria-label', label);
     });
@@ -342,7 +381,9 @@ export function createPlaylistReorderController(
     if (beforeEntry && beforeEntry !== sourceEntry) {
       list.insertBefore(sourceEntry, beforeEntry);
     } else if (!beforeId) {
-      list.appendChild(sourceEntry);
+      // After the last track, not the list's end: upload rows follow the tracks.
+      const all = entries();
+      all[all.length - 1]?.after(sourceEntry);
     }
     if (scrollContainer.scrollTop !== savedScrollTop) scrollContainer.scrollTop = savedScrollTop;
     syncPreviewPositions();
@@ -448,7 +489,7 @@ export function createPlaylistReorderController(
     }, PLAYLIST_REORDER_HINT_MS);
   }
 
-  function announce(queueItemId: string, beforeId: string | null): void {
+  function announce(step: PlaylistReorderStep, queueItemId: string, beforeId: string | null): void {
     const remaining = entries().filter((entry) => getEntryId(entry) !== queueItemId);
     const beforeIndex = beforeId
       ? remaining.findIndex((entry) => getEntryId(entry) === beforeId)
@@ -462,6 +503,7 @@ export function createPlaylistReorderController(
     window.requestAnimationFrame(() => {
       if (!destroyed) {
         liveRegion.textContent = options.getAnnouncement(
+          step,
           queueItemId,
           position,
           remaining.length + 1,
@@ -478,7 +520,6 @@ export function createPlaylistReorderController(
 
   function markSource(sourceEntry: HTMLElement): void {
     sourceEntry.classList.add('is-reorder-source');
-    sourceEntry.querySelector<HTMLElement>(HANDLE_SELECTOR)?.setAttribute('aria-grabbed', 'true');
   }
 
   function beforeIdAtY(sourceId: string, clientY: number): string | null {
@@ -631,7 +672,6 @@ export function createPlaylistReorderController(
       'is-reorder-settling-source',
       'is-reorder-handoff',
     );
-    sourceEntry?.querySelector<HTMLElement>(HANDLE_SELECTOR)?.setAttribute('aria-grabbed', 'false');
   }
 
   function finishSettling(notify = true): void {
@@ -736,13 +776,7 @@ export function createPlaylistReorderController(
     const ghost = drag.ghost;
     if (!preserveGhost) ghost.remove();
     drag = null;
-    if (preserveGhost) {
-      sourceEntry
-        .querySelector<HTMLElement>(HANDLE_SELECTOR)
-        ?.setAttribute('aria-grabbed', 'false');
-    } else {
-      clearSourceState(sourceEntry);
-    }
+    if (!preserveGhost) clearSourceState(sourceEntry);
     stopAutoScroll();
     list.classList.remove('is-reordering');
     scrollContainer.classList.remove('is-playlist-reordering');
@@ -772,7 +806,7 @@ export function createPlaylistReorderController(
     if (shouldCommit) {
       requestHandleFocus(sourceId);
       options.onCommit(sourceId, beforeId);
-      announce(sourceId, beforeId);
+      announce('dropped', sourceId, beforeId);
     }
   }
 
@@ -789,6 +823,23 @@ export function createPlaylistReorderController(
     return index >= 0 ? index : remaining.length;
   }
 
+  function insertMoveButtons(sourceEntry: HTMLElement): HTMLButtonElement[] {
+    const { getMoveLabel } = options;
+    if (!getMoveLabel) return [];
+    const buttons = (['up', 'down'] as const).map((direction) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'playlist-reorder-move sr-only';
+      button.dataset.direction = direction;
+      // Out of the Tab order: a keyboard has the arrow keys.
+      button.tabIndex = -1;
+      button.textContent = getMoveLabel(direction);
+      return button;
+    });
+    sourceEntry.querySelector(HANDLE_SELECTOR)?.after(...buttons);
+    return buttons;
+  }
+
   function startKeyboard(sourceEntry: HTMLElement): void {
     if (!reorderable() || !handleUsable() || drag || keyboard) return;
     const sourceId = getEntryId(sourceEntry);
@@ -799,14 +850,15 @@ export function createPlaylistReorderController(
       sourceEntry,
       originalBeforeId: originalBeforeId(sourceEntry),
       beforeId: originalBeforeId(sourceEntry),
+      moveButtons: insertMoveButtons(sourceEntry),
     };
     list.classList.add('is-keyboard-reordering');
     scrollContainer.classList.add('is-playlist-reordering');
     markSource(sourceEntry);
-    announce(sourceId, keyboard.beforeId);
+    announce('lifted', sourceId, keyboard.beforeId);
   }
 
-  function moveKeyboard(delta: number | 'home' | 'end'): void {
+  function moveKeyboard(delta: number | 'home' | 'end', pressed?: HTMLElement): void {
     if (!keyboard) return;
     const remaining = keyboardRemainingIds(keyboard.sourceId);
     const currentPosition = keyboardPosition(keyboard);
@@ -820,17 +872,18 @@ export function createPlaylistReorderController(
     moveSourcePreview(keyboard.sourceEntry, keyboard.beforeId);
     // Reparenting a focused node may blur it in WebKit. Keep subsequent
     // arrow/drop keys owned by the same handle after every preview move.
-    keyboard.sourceEntry
-      .querySelector<HTMLElement>(HANDLE_SELECTOR)
-      ?.focus({ preventScroll: true });
-    announce(keyboard.sourceId, keyboard.beforeId);
+    (pressed ?? keyboard.sourceEntry.querySelector<HTMLElement>(HANDLE_SELECTOR))?.focus({
+      preventScroll: true,
+    });
+    announce('moved', keyboard.sourceId, keyboard.beforeId);
     keyboard.sourceEntry.scrollIntoView({ block: 'nearest' });
   }
 
   function cleanupKeyboard(): void {
     if (!keyboard) return;
-    const sourceEntry = keyboard.sourceEntry;
+    const { sourceEntry, moveButtons } = keyboard;
     keyboard = null;
+    moveButtons.forEach((button) => button.remove());
     clearSourceState(sourceEntry);
     list.classList.remove('is-keyboard-reordering');
     scrollContainer.classList.remove('is-playlist-reordering');
@@ -844,17 +897,27 @@ export function createPlaylistReorderController(
     const changed = beforeId !== state.originalBeforeId;
     const shouldCommit = commit && changed && options.canReorder();
     const announcedBeforeId = shouldCommit ? beforeId : state.originalBeforeId;
+    const focused = document.activeElement;
+    const hadFocus =
+      focused === state.sourceEntry.querySelector(HANDLE_SELECTOR) ||
+      state.moveButtons.some((button) => button === focused);
     if (!shouldCommit && changed) {
       moveSourcePreview(state.sourceEntry, state.originalBeforeId);
       state.beforeId = state.originalBeforeId;
     }
     settleEntriesToLayout(state.sourceEntry);
+    // Putting the row back in the page takes focus off its handle, and a cancel
+    // renders nothing that would give it back; the move buttons go away.
+    if (hadFocus && isVisible()) {
+      state.sourceEntry.querySelector<HTMLElement>(HANDLE_SELECTOR)?.focus({ preventScroll: true });
+    }
     requestHandleFocus(sourceId);
     cleanupKeyboard();
     suppressClicksUntil = performance.now() + CLICK_SUPPRESSION_MS;
     beginSettling(null, null, shouldCommit);
     if (shouldCommit) options.onCommit(sourceId, beforeId);
-    announce(sourceId, announcedBeforeId);
+    const isDropped = shouldCommit || (commit && !changed);
+    announce(isDropped ? 'dropped' : 'cancelled', sourceId, announcedBeforeId);
   }
 
   function clearPendingFocus(): void {
@@ -881,11 +944,17 @@ export function createPlaylistReorderController(
     handle.focus({ preventScroll: true });
   }
 
-  function cancel(): void {
+  // A touch belongs to the row it started on, so a render ends its probe. A
+  // mouse or pen hold keeps only its row's ID and goes on (armPointerHold).
+  function dropTouchProbe(): void {
     clearLongPressTimer();
-    clearPointerHold();
     clearTouchHint();
     touchProbe = null;
+  }
+
+  function cancel(): void {
+    dropTouchProbe();
+    clearPointerHold();
     if (drag) finishDrag(false);
     if (keyboard) finishKeyboard(false);
     else if (settling) finishSettling();
@@ -966,6 +1035,7 @@ export function createPlaylistReorderController(
 
   function onPointerDown(event: PointerEvent): void {
     clearPointerHold();
+    handlePressRefused = false;
     if (event.button !== 0 || !event.isPrimary) return;
     const target = asElement(event.target);
     const handle = target?.closest<HTMLElement>(HANDLE_SELECTOR);
@@ -973,6 +1043,8 @@ export function createPlaylistReorderController(
       armPointerHold(event, target);
       return;
     }
+    if (isScreenReaderPress(event)) return;
+    handlePressRefused = true;
     const entry = handle.closest<HTMLElement>(ENTRY_SELECTOR);
     if (!entry || !reorderable() || !handleUsable()) return;
     event.preventDefault();
@@ -988,6 +1060,7 @@ export function createPlaylistReorderController(
       /* Pointer capture is a reliability boost, not a hard dependency. */
     }
     startDrag(entry, event.clientX, event.clientY, 'handle', event.pointerId, null);
+    handlePressRefused = !drag;
   }
 
   function onPointerMove(event: PointerEvent): void {
@@ -1059,6 +1132,12 @@ export function createPlaylistReorderController(
   }
 
   function onTouchMove(event: TouchEvent): void {
+    if (drag && drag.touchId === null) {
+      // A pen lifts a row through its pointer, but tablets send its touch
+      // events as well. Left alone, they scroll the list and cancel the drag.
+      if (event.cancelable) event.preventDefault();
+      return;
+    }
     if (drag?.touchId !== null && drag?.touchId !== undefined) {
       const touch = getTouchById(event.touches, drag.touchId);
       if (!touch) return;
@@ -1119,7 +1198,13 @@ export function createPlaylistReorderController(
   }
 
   function onDocumentTouchStart(event: TouchEvent): void {
-    if (event.touches.length <= 1) return;
+    if (event.touches.length <= 1) {
+      // A render can take the touched row out of the page, and its touchend
+      // then never gets here. The next first finger starts afresh.
+      touchSequenceBlocked = false;
+      if (heldSelection?.touchId !== undefined) heldSelection = null;
+      return;
+    }
     touchSequenceBlocked = true;
     clearTouchHint();
     if (touchProbe) {
@@ -1176,11 +1261,19 @@ export function createPlaylistReorderController(
   function onKeyDown(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
     const target = asElement(event.target);
-    const handle = target?.closest<HTMLElement>(HANDLE_SELECTOR);
+    const handle = target?.closest<HTMLElement>(`${HANDLE_SELECTOR}, ${MOVE_SELECTOR}`);
     if (!handle || !list.contains(handle)) return;
     const entry = handle.closest<HTMLElement>(ENTRY_SELECTOR);
     if (!entry) return;
+    // Enter and Space press the move button itself (onClickCapture).
+    if (handle.matches(MOVE_SELECTOR) && (event.key === ' ' || event.key === 'Enter')) return;
 
+    // A held key grabs or drops once.
+    if (event.repeat && (event.key === ' ' || event.key === 'Enter')) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (!keyboard) {
       if (event.key !== ' ' && event.key !== 'Enter') return;
       event.preventDefault();
@@ -1226,6 +1319,14 @@ export function createPlaylistReorderController(
     }
   }
 
+  function onKeyUp(event: KeyboardEvent): void {
+    // Firefox clicks a button when Space comes up, even after its keydown was
+    // handled. That click would drop the row the key just lifted.
+    if (event.key === ' ' && asElement(event.target)?.closest(HANDLE_SELECTOR)) {
+      event.preventDefault();
+    }
+  }
+
   function onDocumentKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Escape') clearPointerHold();
     if (event.key !== 'Escape' || (!drag && !keyboard)) return;
@@ -1247,14 +1348,42 @@ export function createPlaylistReorderController(
         }
       }
     }
-    if (
-      target?.closest(HANDLE_SELECTOR) ||
-      performance.now() < suppressClicksUntil ||
-      shouldSuppressScopedClick
-    ) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+    const handle = target?.closest<HTMLElement>(`${HANDLE_SELECTOR}, ${MOVE_SELECTOR}`);
+    const isSuppressed = performance.now() < suppressClicksUntil || shouldSuppressScopedClick;
+    if (!handle && !isSuppressed) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (handle && !isSuppressed) pressHandle(handle);
+  }
+
+  /**
+   * A click on the handle that no drag made: a screen reader presses it that
+   * way. It lifts the row and drops it as Space does.
+   */
+  function pressHandle(handle: HTMLElement): void {
+    const isRefused = handlePressRefused;
+    handlePressRefused = false;
+    const entry = handle.closest<HTMLElement>(ENTRY_SELECTOR);
+    if (isRefused || !entry) return;
+    if (!keyboard) {
+      startKeyboard(entry);
+      if (keyboard) handle.focus({ preventScroll: true });
+    } else if (keyboard.sourceEntry === entry) {
+      if (handle.dataset.direction) {
+        moveKeyboard(handle.dataset.direction === 'up' ? -1 : 1, handle);
+      } else finishKeyboard(true);
     }
+  }
+
+  /** A press anywhere else puts the lifted row back, as leaving it by Tab does. */
+  function onDocumentClick(event: MouseEvent): void {
+    if (!keyboard) return;
+    const pressed = asElement(event.target)?.closest(`${HANDLE_SELECTOR}, ${MOVE_SELECTOR}`);
+    if (pressed && keyboard.sourceEntry.contains(pressed)) return;
+    finishKeyboard(false);
+    clearPendingFocus();
+    // The press is not the click a drop releases; it goes on to its own control.
+    suppressClicksUntil = 0;
   }
 
   list.addEventListener('pointerdown', onPointerDown, { signal });
@@ -1274,6 +1403,7 @@ export function createPlaylistReorderController(
   list.addEventListener('touchend', (event) => finishTouch(true, event), { signal });
   list.addEventListener('touchcancel', (event) => finishTouch(false, event), { signal });
   list.addEventListener('keydown', onKeyDown, { signal });
+  list.addEventListener('keyup', onKeyUp, { signal });
   list.addEventListener('click', onClickCapture, { capture: true, signal });
   scrollContainer.addEventListener('scroll', onScroll, { passive: true, signal });
   document.addEventListener('touchstart', onDocumentTouchStart, {
@@ -1303,6 +1433,7 @@ export function createPlaylistReorderController(
     { capture: true, signal },
   );
   document.addEventListener('keydown', onDocumentKeyDown, { signal });
+  document.addEventListener('click', onDocumentClick, { capture: true, signal });
   document.addEventListener('pointerdown', clearPendingFocus, { capture: true, signal });
   document.addEventListener('keydown', clearPendingFocus, { capture: true, signal });
   document.addEventListener(
@@ -1313,6 +1444,15 @@ export function createPlaylistReorderController(
     { capture: true, signal },
   );
   window.addEventListener('blur', cancelForFocusDeparture, { signal });
+  // A window made narrower can take the list off the screen without a tab
+  // change. Its rows then measure nothing, and a drop would land at the end.
+  window.addEventListener(
+    'resize',
+    () => {
+      if (!isVisible()) cancelForFocusDeparture();
+    },
+    { signal },
+  );
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -1342,6 +1482,7 @@ export function createPlaylistReorderController(
       abort.abort();
       liveRegion.remove();
     },
+    beforeRender: dropTouchProbe,
     afterRender() {
       syncPreviewPositions();
       focusPendingHandle();

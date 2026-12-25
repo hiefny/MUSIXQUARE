@@ -39,7 +39,7 @@ function setupList(): { list: HTMLElement; scroller: HTMLElement; rows: HTMLElem
           .map(
             (id, index) => `<li class="playlist-entry" data-queue-item-id="${id}">
               <div class="track-item" data-queue-item-id="${id}">
-                <button class="playlist-reorder-handle" data-queue-item-id="${id}" aria-grabbed="false"><span class="track-idx">${index + 1}</span></button>
+                <button class="playlist-reorder-handle" data-queue-item-id="${id}"><span class="track-idx">${index + 1}</span></button>
                 <button class="track-name" data-action="play" data-queue-item-id="${id}"><span class="track-name-text">${id.slice(-1)}</span></button>
               </div>
             </li>`,
@@ -162,8 +162,9 @@ describe('playlist reorder interaction controller', () => {
       isPlaylistVisible: () => visible,
       onCommit: commit,
       onInteractionEnd: interactionEnd,
-      getAnnouncement: (id, position, total) => `${id}:${position}/${total}`,
+      getAnnouncement: (step, id, position, total) => `${step} ${id}:${position}/${total}`,
       getHandleLabel: (id, position) => `${id}:position-${position}`,
+      getMoveLabel: (direction) => `move ${direction}`,
     });
     controllers.push(controller);
     return {
@@ -239,6 +240,26 @@ describe('playlist reorder interaction controller', () => {
     },
   );
 
+  it.each(['handle', 'move button'])(
+    'keeps focus on the handle when Escape cancels from the %s',
+    (from) => {
+      // A cancel renders nothing, so no later step gives the focus back.
+      const { list } = create();
+      const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+      handle.focus();
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      if (from === 'move button') {
+        list.querySelector<HTMLElement>('.playlist-reorder-move')!.focus();
+      }
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      expect(document.activeElement).toBe(handle);
+      expect(list.querySelector('.playlist-entry')?.contains(handle)).toBe(true);
+    },
+  );
+
   it('commits a direct handle drag once using source and before IDs', () => {
     const { commit, controller, list } = create();
     const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
@@ -255,12 +276,12 @@ describe('playlist reorder interaction controller', () => {
       Array.from(list.querySelectorAll<HTMLElement>('.playlist-entry')).map((entry) => ({
         index: entry.dataset.playlistIndex,
         number: entry.querySelector('.track-idx')?.textContent,
-        position: entry.querySelector('.playlist-reorder-handle')?.getAttribute('aria-posinset'),
+        name: entry.querySelector('.playlist-reorder-handle')?.getAttribute('aria-label'),
       })),
     ).toEqual([
-      { index: '0', number: '1', position: '1' },
-      { index: '1', number: '2', position: '2' },
-      { index: '2', number: '3', position: '3' },
+      { index: '0', number: '1', name: `${IDS.b}:position-1` },
+      { index: '1', number: '2', name: `${IDS.c}:position-2` },
+      { index: '2', number: '3', name: `${IDS.a}:position-3` },
     ]);
     dispatchPointer(handle, 'pointerup', 190);
 
@@ -298,7 +319,6 @@ describe('playlist reorder interaction controller', () => {
     expect(sourceEntry.classList.contains('is-reorder-source')).toBe(true);
     expect(sourceEntry.classList.contains('is-reorder-settling-source')).toBe(true);
     expect(sourceEntry.classList.contains('is-reorder-handoff')).toBe(false);
-    expect(handle.getAttribute('aria-grabbed')).toBe('false');
     expect(interactionEnd).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(16);
@@ -717,6 +737,86 @@ describe('playlist reorder interaction controller', () => {
     expect(document.querySelector('.playlist-reorder-ghost')).toBeNull();
   });
 
+  it('previews the last place above the upload rows that follow the tracks', () => {
+    const { list } = create();
+    const upload = document.createElement('li');
+    upload.className = 'playlist-entry pro-upload-entry';
+    list.appendChild(upload);
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    dispatchPointer(handle, 'pointerdown', 20);
+    dispatchPointer(handle, 'pointermove', 190);
+    expect(
+      Array.from(list.children).map((entry) => (entry as HTMLElement).dataset.queueItemId),
+    ).toEqual([IDS.b, IDS.c, IDS.a, undefined]);
+    dispatchPointer(handle, 'pointercancel', 190);
+  });
+
+  it('drops nothing once a resize takes the list off the screen, and keeps a drag it leaves shown', () => {
+    const { commit, list, setVisible } = create();
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    dispatchPointer(handle, 'pointerdown', 20);
+    dispatchPointer(handle, 'pointermove', 80);
+    window.dispatchEvent(new Event('resize'));
+    expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+
+    setVisible(false);
+    window.dispatchEvent(new Event('resize'));
+    expect(document.querySelector('.playlist-reorder-ghost')).toBeNull();
+    dispatchPointer(handle, 'pointerup', 80);
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("keeps a pen's drag when the browser sends its touch moves as well", () => {
+    const { commit, rows } = create();
+    const title = rows[0]!.querySelector<HTMLElement>('.track-name')!;
+    dispatchPointer(title, 'pointerdown', 20, 5, { pointerType: 'pen' });
+    vi.advanceTimersByTime(PLAYLIST_LONG_PRESS_MS);
+    expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+    // Left to the browser, this move scrolls the list and cancels the pointer.
+    const move = dispatchTouch(title, 'touchmove', [{ identifier: 5, clientX: 20, clientY: 190 }]);
+    expect(move.defaultPrevented).toBe(true);
+    dispatchPointer(title, 'pointermove', 190, 5, { pointerType: 'pen' });
+    dispatchPointer(title, 'pointerup', 190, 5, { pointerType: 'pen' });
+    expect(commit).toHaveBeenCalledWith(IDS.a, null);
+  });
+
+  it('hears a new long press after a render took the last touched row away', () => {
+    const { controller, list, rows } = create();
+    const first = { identifier: 30, clientX: 140, clientY: 20 };
+    const second = { identifier: 31, clientX: 180, clientY: 20 };
+    dispatchTouch(rows[0]!, 'touchstart', [first]);
+    dispatchTouch(rows[0]!, 'touchstart', [first, second], [second]);
+    const entry = rows[0]!.closest('.playlist-entry')!;
+    controller.beforeRender();
+    const fresh = entry.cloneNode(true) as HTMLElement;
+    entry.replaceWith(fresh);
+    controller.afterRender();
+    // Both fingers lift on the row that is no longer in the page.
+    dispatchTouch(rows[0]!, 'touchend', [], [first, second]);
+
+    const title = list.querySelector<HTMLElement>('.track-name')!;
+    dispatchTouch(title, 'touchstart', [{ identifier: 32, clientX: 140, clientY: 20 }]);
+    vi.advanceTimersByTime(PLAYLIST_LONG_PRESS_MS);
+    expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+  });
+
+  it.each([' ', 'Enter'])('grabs once while %j is held down on the handle', (key) => {
+    const { commit, list } = create();
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    handle.focus();
+    const press = (repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      handle.dispatchEvent(event);
+      return event;
+    };
+    press(false);
+    expect(press(true).defaultPrevented).toBe(true);
+    press(true);
+    press(true);
+    expect(list.classList.contains('is-keyboard-reordering')).toBe(true);
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('supports keyboard pickup, target movement, drop, and live position feedback', () => {
     const { commit, list } = create();
     const handles = list.querySelectorAll<HTMLElement>('.playlist-reorder-handle');
@@ -737,6 +837,148 @@ describe('playlist reorder interaction controller', () => {
     expect(commit).toHaveBeenCalledWith(IDS.b, IDS.a);
     vi.advanceTimersByTime(16);
     expect(document.querySelector('.playlist-reorder-live')?.textContent).toContain('1/3');
+  });
+
+  it('tells picking up, moving, dropping and cancelling apart', () => {
+    const { list } = create();
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    const said = (key: string) => {
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      vi.advanceTimersByTime(16);
+      return document.querySelector('.playlist-reorder-live')?.textContent;
+    };
+    handle.focus();
+    expect(said('Enter')).toBe(`lifted ${IDS.a}:1/3`);
+    expect(said('ArrowDown')).toBe(`moved ${IDS.a}:2/3`);
+    expect(said('Escape')).toBe(`cancelled ${IDS.a}:1/3`);
+    vi.advanceTimersByTime(500);
+    expect(said('Enter')).toBe(`lifted ${IDS.a}:1/3`);
+    // Put down where it was: still a drop, not a cancel.
+    expect(said('Enter')).toBe(`dropped ${IDS.a}:1/3`);
+    vi.advanceTimersByTime(500);
+    said('Enter');
+    said('ArrowDown');
+    expect(said('Enter')).toBe(`dropped ${IDS.a}:2/3`);
+  });
+
+  describe('pressed by a screen reader, with a click and no key', () => {
+    const press = (element: Element) => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      element.dispatchEvent(event);
+      return event;
+    };
+    const handleOf = (list: HTMLElement, id: string) =>
+      list.querySelector<HTMLElement>(`[data-queue-item-id="${id}"] .playlist-reorder-handle`)!;
+    const moveButton = (list: HTMLElement, direction: 'up' | 'down') =>
+      list.querySelector<HTMLElement>(`.playlist-reorder-move[data-direction="${direction}"]`)!;
+
+    it('lifts the row, moves it with the up and down buttons and drops it', () => {
+      const { commit, list } = create();
+      const handle = handleOf(list, IDS.b);
+
+      press(handle);
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(true);
+      expect(document.activeElement).toBe(handle);
+      expect(moveButton(list, 'up').textContent).toBe('move up');
+      expect(moveButton(list, 'down').textContent).toBe('move down');
+
+      press(moveButton(list, 'up'));
+      expect(document.activeElement).toBe(moveButton(list, 'up'));
+      vi.advanceTimersByTime(16);
+      expect(document.querySelector('.playlist-reorder-live')?.textContent).toContain('1/3');
+      press(moveButton(list, 'down'));
+      press(moveButton(list, 'down'));
+      expect(commit).not.toHaveBeenCalled();
+
+      press(handle);
+      expect(commit).toHaveBeenCalledExactlyOnceWith(IDS.b, null);
+      expect(list.querySelector('.playlist-reorder-move')).toBeNull();
+      expect(document.activeElement).toBe(handle);
+    });
+
+    it('takes the click after the pointer press some phone readers send first', () => {
+      const { commit, list } = create();
+      const handle = handleOf(list, IDS.a);
+      const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+      Object.defineProperties(down, {
+        pointerId: { value: 1 },
+        isPrimary: { value: true },
+        pointerType: { value: 'touch' },
+        width: { value: 0 },
+        height: { value: 0 },
+      });
+
+      handle.dispatchEvent(down);
+      expect(document.querySelector('.playlist-reorder-ghost')).toBeNull();
+      dispatchPointer(handle, 'pointerup', 20);
+      press(handle);
+      press(moveButton(list, 'down'));
+      press(handle);
+
+      expect(commit).toHaveBeenCalledExactlyOnceWith(IDS.a, IDS.c);
+    });
+
+    it.each([
+      { name: 'waits for the click of an Android reader press', detail: 0, drags: false },
+      { name: 'drags with a mouse in a Safari that reports no pressure', detail: 1, drags: true },
+    ])('$name', ({ detail, drags }) => {
+      const { list } = create();
+      const handle = handleOf(list, IDS.a);
+      const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, detail });
+      Object.defineProperties(down, {
+        pointerId: { value: 1 },
+        isPrimary: { value: true },
+        pointerType: { value: 'mouse' },
+        pressure: { value: 0 },
+        width: { value: 1 },
+        height: { value: 1 },
+      });
+
+      handle.dispatchEvent(down);
+
+      expect(document.querySelector('.playlist-reorder-ghost') !== null).toBe(drags);
+      dispatchPointer(list, 'pointerup', 20);
+      press(handle);
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(!drags);
+    });
+
+    it('does not lift the row again with the click that ends a drag', () => {
+      const { list } = create();
+      const handle = handleOf(list, IDS.a);
+      dispatchPointer(handle, 'pointerdown', 20);
+      dispatchPointer(list, 'pointerup', 20);
+
+      press(handle);
+
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(false);
+    });
+
+    it('puts the row back when something else is pressed, which still works', () => {
+      const { commit, list } = create();
+      const played = vi.fn();
+      list.addEventListener('click', played);
+      press(handleOf(list, IDS.a));
+      press(moveButton(list, 'down'));
+
+      press(list.querySelector(`.track-name[data-queue-item-id="${IDS.c}"]`)!);
+
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(false);
+      expect(commit).not.toHaveBeenCalled();
+      expect(played).toHaveBeenCalledOnce();
+      expect(list.querySelector('.playlist-entry')?.getAttribute('data-queue-item-id')).toBe(IDS.a);
+    });
+
+    it('keeps the row lifted when Space comes up again', () => {
+      const { list } = create();
+      const handle = handleOf(list, IDS.a);
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+
+      const up = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+      handle.dispatchEvent(up);
+
+      // Firefox clicks the button unless its keyup is handled as well.
+      expect(up.defaultPrevented).toBe(true);
+    });
   });
 
   it('activates row-body reorder only after a stationary 700 ms touch', () => {

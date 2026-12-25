@@ -20,6 +20,8 @@ const ja: Record<I18nKey, string> = {
   'common.delete': '削除',
   'common.close': '閉じる',
   'common.skip_to_content': 'コンテンツへスキップ',
+  'common.skip_to_chat': 'チャットへスキップ',
+  'common.skip_to_settings': '設定へスキップ',
   'common.reset': 'リセット',
   'common.clear_input': '入力内容を消去',
   'common.refresh': '再読み込み',
@@ -248,7 +250,14 @@ const ja: Record<I18nKey, string> = {
   'playlist.jump_to_current': '再生中のトラックへ移動',
   'playlist.item_tracks_aria': '{{title}}のトラック',
   'playlist.reorder_handle': '{{title}}の順序を変更、現在{{position}}番目',
+  'playlist.move_up': '上へ移動',
+  'playlist.move_down': '下へ移動',
   'playlist.reorder_position': '{{title}}、全{{total}}件中{{position}}番目',
+  'playlist.reorder_lifted':
+    '持ち上げました。{{title}}、全{{total}}件中{{position}}番目。矢印キーか「上へ移動」「下へ移動」ボタンで動かし、ハンドルをもう一度押すと置けます。',
+  'playlist.reorder_dropped': '置きました。{{title}}、全{{total}}件中{{position}}番目',
+  'playlist.reorder_cancelled':
+    '順序の変更をキャンセルしました。{{title}}、全{{total}}件中{{position}}番目',
   'playlist.reorder_failed': 'トラックを移動できませんでした',
   'playlist.repeat_all': '全トラックのリピートが有効です',
   'playlist.repeat_one': '現在のトラックのリピートが有効です',

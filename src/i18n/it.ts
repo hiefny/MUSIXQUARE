@@ -18,6 +18,8 @@ const it: Record<I18nKey, string> = {
   'common.delete': 'Elimina',
   'common.close': 'Chiudi',
   'common.skip_to_content': 'Salta al contenuto',
+  'common.skip_to_chat': 'Salta alla chat',
+  'common.skip_to_settings': 'Salta alle impostazioni',
   'common.reset': 'Ripristina',
   'common.clear_input': 'Cancella il testo inserito',
   'common.refresh': 'Aggiorna',
@@ -157,7 +159,14 @@ const it: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Vai alla traccia in riproduzione',
   'playlist.item_tracks_aria': 'Tracce di {{title}}',
   'playlist.reorder_handle': 'Riordina {{title}}, posizione {{position}}',
+  'playlist.move_up': 'Sposta su',
+  'playlist.move_down': 'Sposta giù',
   'playlist.reorder_position': '{{title}}, posizione {{position}} di {{total}}',
+  'playlist.reorder_lifted':
+    'Traccia sollevata. {{title}}, posizione {{position}} di {{total}}. Spostala con i tasti freccia o con i pulsanti Sposta su e Sposta giù, poi premi di nuovo la maniglia per rilasciarla.',
+  'playlist.reorder_dropped': 'Traccia rilasciata. {{title}}, posizione {{position}} di {{total}}',
+  'playlist.reorder_cancelled':
+    'Riordino annullato. {{title}}, posizione {{position}} di {{total}}',
   'playlist.reorder_failed': 'Spostamento della traccia non riuscito',
   'playlist.repeat_all': 'Ripetizione di tutte le tracce attivata',
   'playlist.repeat_one': 'Ripetizione della traccia corrente attivata',

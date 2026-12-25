@@ -11,7 +11,7 @@
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import type { PlaylistItem, PlaylistSlotSummary, PlaylistSlotsSummary } from '../types/index.ts';
-import { MAX_QUEUE_ITEMS, createQueueItemId } from './queue-model.ts';
+import { MAX_QUEUE_ITEMS, canAppendPlaylistItems, createQueueItemId } from './queue-model.ts';
 
 let _activeSlot = 0;
 let _inactive: PlaylistItem[][] = emptySlots();
@@ -70,6 +70,12 @@ export function swapActivePlaylist(
   return incoming;
 }
 
+/** Whether `slot`, active or not, has room for `count` more tracks. */
+export function canAppendToPlaylistSlot(slot: number, count = 1): boolean {
+  if (slot === _activeSlot) return canAppendPlaylistItems(count);
+  return isPlaylistSlot(slot) && _inactive[slot].length + count <= MAX_QUEUE_ITEMS;
+}
+
 /**
  * Append copies of `items` (fresh queue item IDs) to each target playlist.
  * Refuses the whole transfer when any target is not an inactive playlist or
@@ -87,7 +93,7 @@ export function appendToInactivePlaylists(
       (slot) =>
         !isPlaylistSlot(slot) ||
         slot === _activeSlot ||
-        _inactive[slot].length + items.length > MAX_QUEUE_ITEMS,
+        !canAppendToPlaylistSlot(slot, items.length),
     )
   ) {
     return false;
@@ -103,4 +109,9 @@ export function appendToInactivePlaylists(
     ];
   }
   return true;
+}
+
+/** Rewrite inactive tracks in place; `update` returns the same item to keep it. */
+export function updateInactivePlaylistItems(update: (item: PlaylistItem) => PlaylistItem): void {
+  _inactive = _inactive.map((items) => items.map(update));
 }

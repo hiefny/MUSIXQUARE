@@ -20,6 +20,8 @@ const es: Record<I18nKey, string> = {
   'common.delete': 'Borrar',
   'common.close': 'Cerrar',
   'common.skip_to_content': 'Saltar al contenido',
+  'common.skip_to_chat': 'Saltar al chat',
+  'common.skip_to_settings': 'Saltar a los ajustes',
   'common.reset': 'Restablecer',
   'common.clear_input': 'Borrar entrada',
   'common.refresh': 'Actualizar',
@@ -252,7 +254,14 @@ const es: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Ir a la pista en reproducción',
   'playlist.item_tracks_aria': 'Pistas de {{title}}',
   'playlist.reorder_handle': 'Reordenar {{title}}, posición {{position}}',
+  'playlist.move_up': 'Mover hacia arriba',
+  'playlist.move_down': 'Mover hacia abajo',
   'playlist.reorder_position': '{{title}}, posición {{position}} de {{total}}',
+  'playlist.reorder_lifted':
+    'Pista levantada. {{title}}, posición {{position}} de {{total}}. Muévela con las flechas o con los botones Mover hacia arriba y Mover hacia abajo, y pulsa el control otra vez para soltarla.',
+  'playlist.reorder_dropped': 'Pista soltada. {{title}}, posición {{position}} de {{total}}',
+  'playlist.reorder_cancelled':
+    'Se canceló el cambio de orden. {{title}}, posición {{position}} de {{total}}',
   'playlist.reorder_failed': 'No se pudo mover la pista',
   'playlist.repeat_all': 'Repetición de todas las pistas activada',
   'playlist.repeat_one': 'Repetición de la pista actual activada',

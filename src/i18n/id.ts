@@ -19,6 +19,8 @@ const id: Record<I18nKey, string> = {
   'common.delete': 'Hapus',
   'common.close': 'Tutup',
   'common.skip_to_content': 'Lewati ke konten',
+  'common.skip_to_chat': 'Lewati ke chat',
+  'common.skip_to_settings': 'Lewati ke pengaturan',
   'common.reset': 'Atur ulang',
   'common.clear_input': 'Hapus isi',
   'common.refresh': 'Muat ulang',
@@ -251,7 +253,14 @@ const id: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Lompat ke media yang sedang diputar',
   'playlist.item_tracks_aria': 'Media di {{title}}',
   'playlist.reorder_handle': 'Urutkan ulang {{title}}, posisi {{position}}',
+  'playlist.move_up': 'Pindahkan ke atas',
+  'playlist.move_down': 'Pindahkan ke bawah',
   'playlist.reorder_position': '{{title}}, posisi {{position}} dari {{total}}',
+  'playlist.reorder_lifted':
+    'Diangkat. {{title}}, posisi {{position}} dari {{total}}. Pindahkan dengan tombol panah atau tombol Pindahkan ke atas dan Pindahkan ke bawah, lalu tekan gagangnya lagi untuk meletakkan.',
+  'playlist.reorder_dropped': 'Diletakkan. {{title}}, posisi {{position}} dari {{total}}',
+  'playlist.reorder_cancelled':
+    'Pengurutan ulang dibatalkan. {{title}}, posisi {{position}} dari {{total}}',
   'playlist.reorder_failed': 'Tidak dapat memindahkan media',
   'playlist.repeat_all': 'Pengulangan semua media diaktifkan',
   'playlist.repeat_one': 'Pengulangan media saat ini diaktifkan',

@@ -18,6 +18,8 @@ const uk: Record<I18nKey, string> = {
   'common.delete': 'Видалити',
   'common.close': 'Закрити',
   'common.skip_to_content': 'Перейти до вмісту',
+  'common.skip_to_chat': 'Перейти до чату',
+  'common.skip_to_settings': 'Перейти до налаштувань',
   'common.reset': 'Скинути',
   'common.clear_input': 'Очистити поле',
   'common.refresh': 'Оновити',
@@ -156,7 +158,14 @@ const uk: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Перейти до поточного треку',
   'playlist.item_tracks_aria': 'Треки плейліста {{title}}',
   'playlist.reorder_handle': 'Перемістити {{title}}, позиція {{position}}',
+  'playlist.move_up': 'Перемістити вгору',
+  'playlist.move_down': 'Перемістити вниз',
   'playlist.reorder_position': '{{title}}, позиція {{position}} з {{total}}',
+  'playlist.reorder_lifted':
+    'Піднято. {{title}}, позиція {{position}} з {{total}}. Переміщуйте стрілками або кнопками «Перемістити вгору» та «Перемістити вниз», а потім натисніть маркер ще раз, щоб відпустити.',
+  'playlist.reorder_dropped': 'Відпущено. {{title}}, позиція {{position}} з {{total}}',
+  'playlist.reorder_cancelled':
+    'Зміну порядку скасовано. {{title}}, позиція {{position}} з {{total}}',
   'playlist.reorder_failed': 'Не вдалося перемістити трек',
   'playlist.repeat_all': 'Повтор усіх треків увімкнено',
   'playlist.repeat_one': 'Повтор поточного треку увімкнено',

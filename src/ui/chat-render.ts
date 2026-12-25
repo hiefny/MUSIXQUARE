@@ -192,9 +192,27 @@ function renderParsedChatContent(target: HTMLElement, text: string): void {
  */
 function makeUserChatBubbleCopyable(bubble: HTMLElement, text: string): void {
   bubble.dataset.chatCopyText = text;
-  bubble.tabIndex = 0;
+  // One bubble of the log takes Tab (syncChatBubbleTabStop).
+  bubble.tabIndex = -1;
+  bubble.setAttribute('aria-keyshortcuts', 'Enter ArrowUp ArrowDown Home End');
   bubble.setAttribute('role', 'group');
   bubble.setAttribute('aria-describedby', 'chat-copy-hint');
+}
+
+/**
+ * Tab stops at one message bubble, so the way to the chat field stays short:
+ * the bubble in use, or the newest. The arrow keys move between them
+ * (chat-copy.ts).
+ */
+export function syncChatBubbleTabStop(container: HTMLElement): void {
+  const bubbles = container.querySelectorAll<HTMLElement>('.chat-bubble[data-chat-copy-text]');
+  const focused = document.activeElement?.closest<HTMLElement>('.chat-bubble');
+  const stop =
+    Array.from(bubbles).find((bubble) => bubble === focused) ?? bubbles.item(bubbles.length - 1);
+  bubbles.forEach((bubble) => {
+    const tabIndex = bubble === stop ? 0 : -1;
+    if (bubble.tabIndex !== tabIndex) bubble.tabIndex = tabIndex;
+  });
 }
 
 async function updateYouTubeChatTitle(elementId: string, url: string): Promise<void> {
@@ -230,6 +248,12 @@ async function updateYouTubeChatTitle(elementId: string, url: string): Promise<v
 export function keepFocusInChatDrawer(): void {
   const drawer = document.getElementById('chat-drawer');
   if (isAvailableFocusTarget(drawer)) drawer.focus({ preventScroll: true });
+}
+
+/** After every new message: keep the row cap, and Tab on the newest bubble. */
+function settleChatRows(container: HTMLElement, isAtBottom: boolean): void {
+  pruneOldMessages(container, isAtBottom);
+  syncChatBubbleTabStop(container);
 }
 
 function pruneOldMessages(container: HTMLElement, isAtBottom: boolean): void {
@@ -456,7 +480,7 @@ export function addChatMessage(
       }
     }
 
-    pruneOldMessages(container, isAtBottom || isMine);
+    settleChatRows(container, isAtBottom || isMine);
     if (isAtBottom || isMine) container.scrollTop = container.scrollHeight;
   }
 
@@ -538,7 +562,7 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   group.appendChild(row);
   appendDateWhenDayChanged(container);
   container.appendChild(group);
-  pruneOldMessages(container, isAtBottom);
+  settleChatRows(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;
 }
 
@@ -665,7 +689,7 @@ export function upsertBotChatMessage(
     }
   }
 
-  pruneOldMessages(container, isAtBottom);
+  settleChatRows(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;
 }
 
@@ -700,7 +724,7 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
   appendUserChatRows(group, text, isSent, timeStr, false, true);
   appendDateWhenDayChanged(container);
   container.appendChild(group);
-  pruneOldMessages(container, isAtBottom || isSent);
+  settleChatRows(container, isAtBottom || isSent);
   if (isAtBottom || isSent) container.scrollTop = container.scrollHeight;
 
   // isMine=isSent so chat.ts's handler skips incrementUnread for outgoing

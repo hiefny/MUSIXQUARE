@@ -4656,6 +4656,27 @@ describe('initPlayerControls volume icon', () => {
     expect(slider.disabled).toBe(false);
   });
 
+  it('hands the focus between the volume slider and its group as the lock comes and goes', () => {
+    renderVolumeControls();
+    const slider = document.getElementById('volume-slider') as HTMLInputElement;
+    const group = document.getElementById('volume-control-group')!;
+    setState('setup.sessionStarted', true);
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host'));
+    setState('audio.settingsSyncEnabled', false);
+    initPlayerControls();
+    slider.focus();
+
+    setState('audio.settingsSyncEnabled', true);
+    bus.emit('settings-sync:changed', true);
+    expect(slider.disabled).toBe(true);
+    expect(document.activeElement).toBe(group);
+
+    setState('audio.settingsSyncEnabled', false);
+    bus.emit('settings-sync:changed', false);
+    expect(document.activeElement).toBe(slider);
+  });
+
   it.each(['standard guest', 'standard restricted admin', 'pro member'] as const)(
     'explains locked volume without changing or publishing settings for a %s',
     (role) => {
@@ -4833,6 +4854,40 @@ describe('initPlayerControls sync button', () => {
     await vi.dynamicImportSettled();
     await Promise.resolve();
   }
+
+  it('gives the next demo track button its focus back once the track loaded', () => {
+    renderSyncControls();
+    setState('demo.active', true);
+    initPlayerControls();
+    document.getElementById('btn-demo-settings')!.click();
+    const next = document.getElementById('btn-demo-next-track') as HTMLButtonElement;
+    const load = (meanwhile: () => void) => {
+      next.focus();
+      setState('demo.loading', true);
+      expect(next.disabled).toBe(true);
+      // Browsers blur a button that is disabled; jsdom blurs only an enabled one.
+      next.disabled = false;
+      next.blur();
+      next.disabled = true;
+      expect(document.activeElement).toBe(document.body);
+      meanwhile();
+      setState('demo.loading', false);
+      expect(next.disabled).toBe(false);
+    };
+
+    load(() => {});
+    expect(document.activeElement).toBe(next);
+
+    // Someone who moved on is not pulled back, even from an empty place.
+    const sync = document.getElementById('btn-demo-sync')!;
+    load(() => sync.focus());
+    expect(document.activeElement).toBe(sync);
+    load(() => {
+      sync.focus();
+      sync.blur();
+    });
+    expect(document.activeElement).toBe(document.body);
+  });
 
   it('expands inline demo controls while loading and opens sync with the existing device offset', async () => {
     renderSyncControls();

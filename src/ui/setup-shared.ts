@@ -15,7 +15,8 @@ import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { isCompactLandscape, viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
-import { animateTransition, updateOverlayOpenClass } from './dom.ts';
+import { animateTransition, syncOverlayState, updateOverlayOpenClass } from './dom.ts';
+import { isFocusLost } from './focus-target.ts';
 import { hasHoverPointer, isHovered } from './hover-pointer.ts';
 import { showToast } from './toast.ts';
 import {
@@ -103,6 +104,8 @@ export function setOnInviteLinkRoleSelected(fn: (() => void) | null): void {
 let _desktopSyncedDiagram: HTMLElement | null = null;
 let _desktopSyncedDiagramParent: HTMLElement | null = null;
 let _desktopSyncedDiagramNextSibling: Node | null = null;
+/** What the panel's header was last copied from. */
+let _desktopHeaderHtml = '';
 
 function isDesktopLayout(): boolean {
   return window.matchMedia(DESKTOP_LAYOUT_QUERY).matches || isCompactLandscape();
@@ -126,6 +129,7 @@ function _restoreDesktopDiagram(): void {
   const dc = document.getElementById('desktop-diagram-area');
   if (hc) hc.replaceChildren();
   if (dc) dc.replaceChildren();
+  _desktopHeaderHtml = '';
 }
 
 export function syncDesktopLeftPanel(): void {
@@ -191,13 +195,13 @@ export function syncDesktopLeftPanel(): void {
     }
     diagramContainer.replaceChildren();
   }
-  headerContainer.replaceChildren();
-  if (!visibleArea || !areaEl) return;
-
-  const headerSrc = areaEl.querySelector('.setup-header-text');
-  if (headerSrc) {
-    headerContainer.innerHTML = headerSrc.innerHTML;
+  // An unchanged header stays, with the keyboard focus its title may hold.
+  const headerHtml = areaEl?.querySelector('.setup-header-text')?.innerHTML ?? '';
+  if (headerHtml !== _desktopHeaderHtml || !headerContainer.firstChild) {
+    _desktopHeaderHtml = headerHtml;
+    headerContainer.innerHTML = headerHtml;
   }
+  if (!visibleArea || !areaEl) return;
 
   if (keepDiagram) return;
   const diagramEl = visibleArea.diagram(areaEl);
@@ -293,8 +297,15 @@ export function hideSetupOverlay(): void {
   }
 
   const overlay = setupEl('setup-overlay');
+  const heldFocus = !!overlay?.contains(document.activeElement);
   if (overlay) overlay.classList.remove('active');
   updateOverlayOpenClass();
+  if (heldFocus) {
+    // The start button goes with the overlay. The app's open tab takes its
+    // focus, once the page behind is reachable again.
+    syncOverlayState();
+    document.querySelector<HTMLElement>('.tab-content.active')?.focus({ preventScroll: true });
+  }
   try {
     document.documentElement.classList.remove('setup-boot-block');
   } catch {
@@ -337,6 +348,14 @@ export function setupSetCode(code: string): void {
   if (el) {
     if (el.tagName === 'INPUT') (el as HTMLInputElement).value = code || '------';
     else el.textContent = code || '------';
+  }
+  // The code comes seconds after the step was read out. Digit by digit, or
+  // screen readers say one six-digit number.
+  const status = setupEl('setup-host-code-status');
+  if (status) {
+    status.textContent = code
+      ? `${t('setup.enter_code_connect')} ${Array.from(code).join(' ')}`
+      : '';
   }
   setupShowCodeArea(!!code);
 }
@@ -507,9 +526,57 @@ export function setupRenderActionsInTransition(
   });
 }
 
+const SETUP_AREA_IDS = [
+  'setup-welcome-area',
+  'setup-role-area',
+  'setup-join-area',
+  'setup-auto-join-area',
+  'setup-code-area',
+];
+
+/** The title of the step on screen: wide layouts show a copy in the left panel. */
+function visibleSetupHeading(): HTMLElement | null {
+  const copy = document.querySelector<HTMLElement>('#desktop-step-header h2');
+  if (copy) return copy;
+  const area = SETUP_AREA_IDS.map(setupEl).find(
+    (el) => el && el.style.display !== 'none' && (!el.hidden || el.style.display !== ''),
+  );
+  return area?.querySelector<HTMLElement>('h2') ?? null;
+}
+
+let _actionsHeadingText = '';
+
+/**
+ * New actions replace the button that was just pressed, and keyboard focus
+ * goes with it. The same button takes it back when it is still there and
+ * usable. Otherwise the new step's title does, which reads the step out and
+ * opens no phone keyboard. A step that did not change moves nobody.
+ */
+function keepSetupFocus(area: HTMLElement, pressedId: string | null): void {
+  const heading = visibleSetupHeading();
+  const headingText = heading?.textContent?.trim() ?? '';
+  const isNewStep = _actionsHeadingText !== '' && headingText !== _actionsHeadingText;
+  _actionsHeadingText = headingText;
+  // Safari does not focus a button that is tapped or clicked.
+  if (pressedId === null && !(isNewStep && isFocusLost())) return;
+
+  const same = Array.from(area.querySelectorAll('button')).find(
+    (button) => button.id === pressedId && !button.disabled,
+  );
+  if (same) {
+    same.focus({ preventScroll: true });
+    return;
+  }
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
 function renderSetupActions(buttons: SetupButton[], layout: SetupActionsLayout): void {
   const area = setupEl('setup-actions');
   if (!area) return;
+  const pressed = document.activeElement;
+  const pressedId = pressed && area.contains(pressed) ? pressed.id : null;
   area.replaceChildren();
 
   area.classList.remove('vertical', 'horizontal-with-back');
@@ -536,6 +603,7 @@ function renderSetupActions(buttons: SetupButton[], layout: SetupActionsLayout):
     if (btn.onClick) b.addEventListener('click', btn.onClick);
     area.appendChild(b);
   });
+  keepSetupFocus(area, pressedId);
 }
 
 // ─── Onboarding Slider ──────────────────────────────────────────

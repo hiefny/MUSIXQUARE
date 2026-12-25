@@ -7,12 +7,16 @@ import type {
 
 export interface ProRoomMediaHooks {
   addFiles(files: readonly File[], rejectedCount: number): boolean;
-  /** `onAdded` runs once the server has accepted the entry. */
+  /**
+   * `onAdded` runs once the server has accepted the entry. `targetSlot` refuses
+   * the add once another playlist became active.
+   */
   addYouTube(
     item: PlaylistItem,
     sourceUrl: string,
     videoIds?: readonly string[],
     onAdded?: () => void,
+    targetSlot?: number,
   ): boolean;
   updateTrackMetadata(
     queueItemId: QueueItemId,
@@ -23,13 +27,13 @@ export interface ProRoomMediaHooks {
   switchPlaylist?(slot: number): boolean;
   /**
    * Copy or move active-playlist tracks to the end of other playlists.
-   * `onDone` runs once the room accepted the transfer.
+   * `onDone` runs with the number of tracks once the room accepted the transfer.
    */
   transferTracks?(
     queueItemIds: readonly QueueItemId[],
     targetSlots: readonly number[],
     mode: PlaylistTransferMode,
-    onDone?: () => void,
+    onDone?: (count: number) => void,
   ): boolean;
   reorderTrack(
     queueItemId: QueueItemId,
@@ -185,6 +189,7 @@ export function handleProRoomYouTubeForSession(
   sourceUrl: string,
   videoIds?: readonly string[],
   onAdded?: () => void,
+  targetSlot?: number,
 ): boolean {
   if (!isProRoomMediaHookSessionCurrent(session)) return false;
   return (session as ActiveProRoomMediaHookSession).hooks.addYouTube(
@@ -192,6 +197,7 @@ export function handleProRoomYouTubeForSession(
     sourceUrl,
     videoIds,
     onAdded,
+    ...(targetSlot === undefined ? [] : [targetSlot]),
   );
 }
 
@@ -227,7 +233,7 @@ export function handleProRoomTrackTransfer(
   queueItemIds: readonly QueueItemId[],
   targetSlots: readonly number[],
   mode: PlaylistTransferMode,
-  onDone?: () => void,
+  onDone?: (count: number) => void,
 ): boolean {
   return (
     activeMediaHookSession?.hooks.transferTracks?.(queueItemIds, targetSlots, mode, onDone) ?? false

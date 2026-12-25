@@ -2121,7 +2121,34 @@ describe('PRO room playlist slots', () => {
       targetSlots: [2],
       mode: 'move',
     });
-    expect(accepted.playlist.map((item) => item.queueItemId)).toEqual([C]);
+    expect(accepted.snapshot.playlist.map((item) => item.queueItemId)).toEqual([C]);
+    // Only B went, so only B is counted.
+    expect(accepted.count).toBe(1);
+  });
+
+  it('does not report a transfer whose tracks are all gone', async () => {
+    const initial = slotted(0, [youtube(A), youtube(B)], [2, 0, 0]);
+    const api = slotApi(initial);
+    const { manager } = await managerFor(initial, api);
+    // Another participant removed A while the move dialog was open.
+    api.setServer(slotted(0, [youtube(B)], [1, 0, 0], { revision: 5 }));
+
+    await expect(manager.transferTracks([A], [1], 'move')).rejects.toMatchObject({
+      code: 'PRO_ROOM_PLAYLIST_TRANSFER_STALE',
+    });
+    expect(api.transferPlaylistTracks).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a YouTube add whose playlist is no longer the active one', async () => {
+    const initial = slotted(0, [youtube(A)], [1, 0, 0]);
+    const api = slotApi(initial);
+    const { manager } = await managerFor(initial, api);
+    api.setServer(slotted(1, [], [1, 0, 0], { revision: 4 }));
+    await manager.acceptSnapshot(slotted(1, [], [1, 0, 0], { revision: 4 }));
+
+    await expect(
+      manager.addYouTube({ name: 'Video', videoId: 'dQw4w9WgXcQ', targetSlot: 0 }),
+    ).rejects.toMatchObject({ code: 'PRO_ROOM_PLAYLIST_SWITCHED' });
   });
 
   it('fails closed without the playlist API or with invalid arguments', async () => {

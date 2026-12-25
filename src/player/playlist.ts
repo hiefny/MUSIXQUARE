@@ -97,6 +97,7 @@ import type {
 } from '../types/index.ts';
 import {
   appendToInactivePlaylists,
+  canAppendToPlaylistSlot,
   createPlaylistSlotsSummary,
   getActivePlaylistSlot,
   isPlaylistSlot,
@@ -147,7 +148,6 @@ import {
 } from '../pro-room/playback-authority-hooks.ts';
 import {
   applyPlaylistSnapshot,
-  canAppendPlaylistItems,
   commitPlaylistItems,
   createPlaylistSnapshot,
   createQueueItemId,
@@ -1997,32 +1997,42 @@ function switchActivePlaylistAsHost(slot: number): boolean {
   commitPlaylistItems(incoming, { currentQueueItemId: null });
   resetShuffleOrder();
   if (getState('playlist.isShuffle')) generateShuffleOrder();
-  broadcastPlaylistSnapshot();
+  // Guests hear of the switch before the new tracks, so a deletion they wait
+  // for never takes the replaced list as its confirmation.
   publishPlaylistSlots();
+  broadcastPlaylistSnapshot();
   return true;
 }
 
 /**
+ * Why a transfer did nothing: a target is full, the current track cannot leave
+ * while its manual sync is being applied, or the playlist is not the one the
+ * tracks were picked from any more.
+ */
+type TrackTransferRefusal = 'full' | 'held' | 'changed';
+
+/**
  * Standard host: copy or move active-playlist tracks to the end of other
  * playlists, keeping the active order. Move removes them from the active
- * playlist exactly like a deletion.
+ * playlist exactly like a deletion. Returns how many tracks went.
  */
 function transferTracksAsHost(
   queueItemIds: readonly QueueItemId[],
   targetSlots: readonly number[],
   mode: PlaylistTransferMode,
-): boolean {
-  if (!isStandardRoomHost() || getState('playback.mode') === 'system-audio') return false;
+): number | TrackTransferRefusal {
+  if (!isStandardRoomHost() || getState('playback.mode') === 'system-audio') return 'changed';
   const requested = new Set(queueItemIds);
   const selected = (getState('playlist.items') || []).filter((item) =>
     requested.has(item.queueItemId),
   );
-  if (selected.length === 0) return false;
-  if (mode === 'move' && isCurrentRemovalBlockedByManualOffset(queueItemIds)) return false;
-  if (!appendToInactivePlaylists(selected, targetSlots)) return false;
+  if (selected.length === 0) return 'changed';
+  if (mode === 'move' && isCurrentRemovalBlockedByManualOffset(queueItemIds)) return 'held';
+  if (!targetSlots.every((slot) => canAppendToPlaylistSlot(slot, selected.length))) return 'full';
+  if (!appendToInactivePlaylists(selected, targetSlots)) return 'changed';
   if (mode === 'move') removeQueueItems(selected.map((item) => item.queueItemId));
   publishPlaylistSlots();
-  return true;
+  return selected.length;
 }
 
 function showTransferDone(mode: PlaylistTransferMode, count: number): void {
@@ -2033,6 +2043,11 @@ function canMutateRoomQueue(): boolean {
   if (hasRoomCapability('queue.mutate')) return true;
   showRoomCapabilityRequired('queue.mutate');
   return false;
+}
+
+/** The host's own press meets a manual sync still being applied: say so. */
+function showHeldByManualOffset(): void {
+  showToast(t('toast.sync_not_ready'));
 }
 
 /** Make another playlist the room's active one. Playback stops. */
@@ -2051,6 +2066,15 @@ export function switchPlaylist(slot: number): boolean {
       })
     );
   }
+  const currentQueueItemId = getCurrentQueueItemId();
+  if (
+    slot !== getActivePlaylistSlot() &&
+    currentQueueItemId &&
+    isCurrentRemovalBlockedByManualOffset([currentQueueItemId])
+  ) {
+    showHeldByManualOffset();
+    return false;
+  }
   return switchActivePlaylistAsHost(slot);
 }
 
@@ -2060,37 +2084,41 @@ export function transferTracks(
   targetSlots: readonly number[],
   mode: PlaylistTransferMode,
 ): boolean {
-  const ids = [...new Set(queueItemIds)];
-  const targets = [...new Set(targetSlots)];
-  if (ids.length === 0 || targets.length === 0) return false;
-  if (getRoomContext().kind === 'pro') {
-    return (
-      canMutateRoomQueue() &&
-      handleProRoomTrackTransfer(ids, targets, mode, () => showTransferDone(mode, ids.length))
-    );
-  }
-  if (getState('network.hostConn')) {
-    return (
-      canMutateRoomQueue() &&
-      sendStandardQueueMutationRequest(
-        {
-          type: MSG.REQUEST_PLAYLIST_TRANSFER,
-          requestId: createQueueItemId(),
-          baseRevision: getState('playlist.revision'),
-          queueItemIds: ids,
-          targetSlots: targets,
-          mode,
-        },
-        () => showTransferDone(mode, ids.length),
-      )
-    );
-  }
-  if (!transferTracksAsHost(ids, targets, mode)) {
-    showToast(t('playlist.queue_full'));
+  if (queueItemIds.length === 0 || targetSlots.length === 0) return false;
+  if ((getRoomContext().kind === 'pro' || getState('network.hostConn')) && !canMutateRoomQueue()) {
     return false;
   }
-  showTransferDone(mode, ids.length);
-  return true;
+  // Another device may have deleted some of the picked tracks meanwhile.
+  const ids = [...new Set(queueItemIds)].filter((queueItemId) => getQueueItemById(queueItemId));
+  const targets = [...new Set(targetSlots)];
+  if (ids.length === 0) {
+    showToast(t('playlist.mutation_retry'));
+    return false;
+  }
+  if (getRoomContext().kind === 'pro') {
+    return handleProRoomTrackTransfer(ids, targets, mode, (count) => showTransferDone(mode, count));
+  }
+  if (getState('network.hostConn')) {
+    return sendStandardQueueMutationRequest(
+      {
+        type: MSG.REQUEST_PLAYLIST_TRANSFER,
+        requestId: createQueueItemId(),
+        baseRevision: getState('playlist.revision'),
+        queueItemIds: ids,
+        targetSlots: targets,
+        mode,
+      },
+      { onApplied: () => showTransferDone(mode, ids.length) },
+    );
+  }
+  const moved = transferTracksAsHost(ids, targets, mode);
+  if (typeof moved === 'number') {
+    showTransferDone(mode, moved);
+    return true;
+  }
+  if (moved === 'held') showHeldByManualOffset();
+  else showToast(t(moved === 'full' ? 'playlist.queue_full' : 'playlist.mutation_retry'));
+  return false;
 }
 
 function handleRequestPlaylistSwitch(
@@ -2137,12 +2165,13 @@ function handleRequestPlaylistTransfer(
     ]),
   });
   if (outcome !== 'accepted') return;
-  let applied = false;
+  let moved: number | TrackTransferRefusal = 'changed';
   try {
-    applied = transferTracksAsHost(data.queueItemIds, data.targetSlots, data.mode);
+    moved = transferTracksAsHost(data.queueItemIds, data.targetSlots, data.mode);
   } catch (error) {
     log.warn('[Playlist] Standard operator transfer failed:', error);
   }
+  const applied = typeof moved === 'number';
   if (!applied) {
     safeSend(conn, { type: MSG.PLAYLIST_UPDATE, ...createPlaylistSnapshot(), refresh: true });
     sendPlaylistSlots(conn);
@@ -2150,7 +2179,9 @@ function handleRequestPlaylistTransfer(
   settleStandardQueueMutationRequest(
     conn,
     data.requestId,
-    applied ? { outcome: 'applied' } : { outcome: 'rejected', code: 'conflict' },
+    applied
+      ? { outcome: 'applied' }
+      : { outcome: 'rejected', code: moved === 'full' ? 'queue-full' : 'conflict' },
   );
 }
 
@@ -2159,6 +2190,7 @@ function appendStandardHostFiles(
   rejectedCount = 0,
   actorName = localQueueActorName(),
   announceAddition = true,
+  targetSlot = getActivePlaylistSlot(),
 ): boolean {
   if (
     files.length === 0 ||
@@ -2169,27 +2201,41 @@ function appendStandardHostFiles(
     return false;
   }
 
-  if (!canAppendPlaylistItems(files.length)) {
+  if (!canAppendToPlaylistSlot(targetSlot, files.length)) {
     showToast(t('playlist.queue_full'));
     return false;
   }
 
-  const playlist = [...(getState('playlist.items') || [])];
-  const addedQueueItemIds: QueueItemId[] = [];
-  for (const file of files) {
-    const queueItemId = createQueueItemId();
-    playlist.push({
-      queueItemId,
-      type: 'file',
-      file,
-      name: file.name,
-      title: stripRecognizedAudioFileExtension(file.name),
-      videoId: null,
-      playlistId: null,
-    });
-    addedQueueItemIds.push(queueItemId);
+  const addedItems = files.map((file): PlaylistItem => ({
+    queueItemId: createQueueItemId(),
+    type: 'file',
+    file,
+    name: file.name,
+    title: stripRecognizedAudioFileExtension(file.name),
+    videoId: null,
+    playlistId: null,
+  }));
+  const announce = (): void => {
+    if (announceAddition) broadcastTracksAdded(actorName, addedItems.length, addedItems[0]?.title);
+    const addedMessage = t('toast.added_tracks', { count: addedItems.length });
+    showToast(
+      rejectedCount > 0
+        ? `${addedMessage}\n${t('toast.unsupported_files_excluded', { count: rejectedCount })}`
+        : addedMessage,
+    );
+  };
+
+  // The room switched playlists after these files were chosen. They still go
+  // where they were meant to, and nothing starts playing from there.
+  if (targetSlot !== getActivePlaylistSlot()) {
+    if (!appendToInactivePlaylists(addedItems, [targetSlot])) return false;
+    publishPlaylistSlots();
+    announce();
+    return true;
   }
 
+  const playlist = [...(getState('playlist.items') || []), ...addedItems];
+  const addedQueueItemIds = addedItems.map((item) => item.queueItemId);
   const firstAddedQueueItemId = addedQueueItemIds[0] ?? null;
   const previousCurrentQueueItemId = getCurrentQueueItemId();
   const shouldAutoPlay =
@@ -2201,19 +2247,7 @@ function appendStandardHostFiles(
   if (getState('playlist.isShuffle')) generateShuffleOrder();
   broadcastPlaylistSnapshot();
   bus.emit('playlist:items-added', addedQueueItemIds);
-  if (announceAddition) {
-    const firstAddedTitle = playlist.find(
-      (item) => item.queueItemId === firstAddedQueueItemId,
-    )?.title;
-    broadcastTracksAdded(actorName, addedQueueItemIds.length, firstAddedTitle);
-  }
-
-  const addedMessage = t('toast.added_tracks', { count: addedQueueItemIds.length });
-  showToast(
-    rejectedCount > 0
-      ? `${addedMessage}\n${t('toast.unsupported_files_excluded', { count: rejectedCount })}`
-      : addedMessage,
-  );
+  announce();
 
   if (shouldAutoPlay && firstAddedQueueItemId) {
     observePlayTrack(playTrack(firstAddedQueueItemId), 'autoplay the first added track');
@@ -2262,6 +2296,7 @@ async function handleFilesSelected(files: FileList | readonly File[] | null): Pr
     return;
   }
 
+  let targetSlot = getActivePlaylistSlot();
   // The bounded direct-file budget counts LAN guests only. Remote guests
   // already use R2 from the first recipient, so they must not make an
   // otherwise-small local fanout look like a nine-device local room.
@@ -2273,6 +2308,7 @@ async function handleFilesSelected(files: FileList | readonly File[] | null): Pr
     connectedLocalGuestCount >= WARN_WHEN_CONNECTED_LOCAL_GUESTS_AT_LEAST &&
     !hasFileShareWarned()
   ) {
+    const sessionCode = getState('network.sessionCode');
     const res = await showDialog({
       title: t('dialog.large_room_file.title'),
       message: t('dialog.large_room_file.message'),
@@ -2281,9 +2317,12 @@ async function handleFilesSelected(files: FileList | readonly File[] | null): Pr
     });
     if (res.action !== 'ok') return;
     markFileShareWarned();
+    // The question can stay open across a switch, or across a new session,
+    // which has playlists of its own.
+    if (getState('network.sessionCode') !== sessionCode) targetSlot = getActivePlaylistSlot();
   }
 
-  appendStandardHostFiles(accepted, rejected.length);
+  appendStandardHostFiles(accepted, rejected.length, localQueueActorName(), true, targetSlot);
 }
 
 // ─── Init ──────────────────────────────────────────────────────────
@@ -2456,22 +2495,35 @@ function handleRequestPlaylistReorder(
 }
 
 function removeQueueItems(queueItemIds: readonly QueueItemId[]): void {
+  // The playlist view hides the rows of a deletion it sent until the room
+  // answers; a refusal brings exactly those rows back.
+  const refuse = (): void => {
+    bus.emit('playlist:removal-refused', queueItemIds);
+  };
   if (getRoomContext().kind === 'pro') {
     if (!hasRoomCapability('queue.mutate')) {
       showRoomCapabilityRequired('queue.mutate');
+      refuse();
       return;
     }
-    if (!handleProRoomTrackRemoval(queueItemIds)) showToast(t('error.network_generic'));
+    if (!handleProRoomTrackRemoval(queueItemIds)) {
+      showToast(t('error.network_generic'));
+      refuse();
+    }
     return;
   }
   if (getState('network.hostConn')) {
     if (getRoomContext().kind === 'standard' && hasRoomCapability('queue.mutate')) {
-      sendStandardQueueMutationRequest({
-        type: MSG.REQUEST_PLAYLIST_REMOVE,
-        requestId: createQueueItemId(),
-        baseRevision: getState('playlist.revision'),
-        queueItemIds: [...new Set(queueItemIds)],
-      });
+      const sent = sendStandardQueueMutationRequest(
+        {
+          type: MSG.REQUEST_PLAYLIST_REMOVE,
+          requestId: createQueueItemId(),
+          baseRevision: getState('playlist.revision'),
+          queueItemIds: [...new Set(queueItemIds)],
+        },
+        { onRejected: refuse },
+      );
+      if (!sent) refuse();
     }
     return;
   }
@@ -2481,7 +2533,11 @@ function removeQueueItems(queueItemIds: readonly QueueItemId[]): void {
   if (requestedIds.size === 0) return;
 
   const currentQueueItemId = getCurrentQueueItemId();
-  if (isCurrentRemovalBlockedByManualOffset(queueItemIds)) return;
+  if (isCurrentRemovalBlockedByManualOffset(queueItemIds)) {
+    showHeldByManualOffset();
+    refuse();
+    return;
+  }
 
   const removedQueueItemIds = new Set<QueueItemId>();
   for (const item of previousItems) {
@@ -2997,6 +3053,7 @@ export function initPlaylist(): void {
       publishPlaylistSlots();
     });
   });
+  bus.on('playlist:inactive-items-added', publishPlaylistSlots);
   bus.on('state:network.sessionCode', syncPlaylistSlotsOwner);
   bus.on('state:network.hostConn', (conn) => {
     // A new host connection announces its own playlists, if it has any.
@@ -3069,19 +3126,22 @@ export function initPlaylist(): void {
   // The operator uplink emits only after the host has received and verified
   // the complete File. Re-run the shared media candidate filter, then append
   // directly without a second large-room confirmation dialog.
-  bus.on('standard-room:operator-file-received', (file, acknowledge, sourceConnection) => {
+  bus.on('standard-room:operator-file-received', (file, acknowledge, sourceConnection, slot) => {
     let outcome: true | false | 'queue-full' = false;
     try {
       const { accepted } = partitionAudioFileCandidates([file]);
+      const targetSlot = slot ?? getActivePlaylistSlot();
       if (accepted.length !== 1) {
         outcome = false;
-      } else if (!canAppendPlaylistItems(1)) {
+      } else if (!canAppendToPlaylistSlot(targetSlot)) {
         outcome = 'queue-full';
       } else {
         const actorName = sourceConnection
           ? queueActorNameForConnection(sourceConnection)
           : localQueueActorName();
-        outcome = actorName ? appendStandardHostFiles(accepted, 0, actorName, false) : false;
+        outcome = actorName
+          ? appendStandardHostFiles(accepted, 0, actorName, false, targetSlot)
+          : false;
       }
     } finally {
       acknowledge(outcome);

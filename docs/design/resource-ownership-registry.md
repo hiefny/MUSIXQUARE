@@ -4116,9 +4116,12 @@ RO-58 owner-in-place
   through `setSessionResetWindowLayer`. Element-local writers (`src/player/video.ts`, `src/ui/playlist-removal.ts`,
   `src/ui/setup-shared.ts` and others) lock their own subtrees and are out of scope. Since App
   9.0.852 `src/ui/reveal-panel.ts` is one of them: a closed downward reveal (a device or playlist
-  track list) makes only its own content inert.
+  track list) makes only its own content inert. `src/ui/tabs.ts` (`syncPlayPanelReach`, owner key
+  `hidden-tab`, inert only) claims through the ledger for the Play panel, which YouTube mode keeps
+  rendered behind another tab: the windows above may claim the same panel or its ancestors.
 - **Target single owner:** unchanged.
-- **Allowed requesters:** surfaces that cover the page, each with its own owner key.
+- **Allowed requesters:** surfaces that cover the page, and the tab switch for the covered Play
+  panel, each with its own owner key.
 - **Lifecycle operations:** claim, release.
 - **Deadline owner:** none; the reset's release handler re-derives the modal stack.
 - **Timing-constant home:** n/a.
@@ -4260,9 +4263,12 @@ RO-58 owner-in-place
   auto-scroll (`src/ui/playlist-selection-gestures.ts`); follow and current-jump; the custom
   scrollbar drag and the jump from a press on the bar's empty part, which hold the scroller still
   from the press until it ends (RO-56), and the wheel its shown bar hands to the scroller while no
-  press holds it (`src/ui/custom-scrollbar.ts`); the render's scroll restore. The three lazy
-  controllers share `src/ui/playlist-motion.ts` (lazy; listed with the build's deferred modules)
-  for the edge auto-scroll, the row easing and the reduced-motion check. `src/ui/playlist-view.ts`
+  press holds it (`src/ui/custom-scrollbar.ts`); the render's scroll restore, which puts the
+  first track in sight back where it was (`src/ui/playlist-scroll-anchor.ts`) and stands back
+  while a follow scroll runs. A render keeps the rows of an open track list and tells the reorder
+  first (`beforeRender`): a touch probe ends with its row, a mouse or pen hold goes on by its
+  row's ID. The three lazy controllers share `src/ui/playlist-motion.ts` (lazy; listed with the
+  build's deferred modules) for the edge auto-scroll, the row easing and the reduced-motion check. `src/ui/playlist-view.ts`
   holds the interaction gate: `playlistInteraction()` derives one state from both controllers (the
   reorder is idle, in a gesture or settling a drop, and separately the selection is on or off,
   because an edit-mode long press drags while the selection stays), `interactionPolicy()` answers
@@ -4315,9 +4321,14 @@ RO-58 owner-in-place
     once they are gone" (follow).
   - Teardown: `playlist-view.test.ts` "cancels a PRO deletion task on authority loss or
     room-incarnation replacement" and "cancels the drag and the selection together on ...".
+  - Render: `playlist-view.test.ts` "stays where it is when tracks above it are removed or
+    added", "keeps the rows of an open track list through a full render" and "goes on with a mouse
+    hold when the list renders under it"; `playlist-selection-gestures.test.ts` "hears the rest of
+    a two-finger pan on rows a render took out of the page".
   - Visibility: `playlist-reorder.test.ts` "preserves focus after hidden retires keyboard
-    reorder" and `playlist-removal.test.ts` "does not resume playlist follow when the view hides
-    before the release microtask".
+    reorder" and "drops nothing once a resize takes the list off the screen, and keeps a drag it
+    leaves shown", and `playlist-removal.test.ts` "does not resume playlist follow when the view
+    hides before the release microtask".
   - System audio (O5): `playlist-view.test.ts` "cancels the drag and the selection together on a
     switch to system audio" and "cancels a handle drag outside edit mode on a switch to system
     audio".

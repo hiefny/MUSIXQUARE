@@ -65,10 +65,15 @@ interface HostMutationSettlement {
   code: StandardQueueMutationResultCode | null;
 }
 
-interface PendingGuestMutation {
+interface GuestMutationOutcome {
+  onApplied?: StandardQueueMutationApplied;
+  /** The host refused it. A request that is only lost or late never says so. */
+  onRejected?: () => void;
+}
+
+interface PendingGuestMutation extends GuestMutationOutcome {
   conn: DataConnection;
   accepted: boolean;
-  onApplied?: StandardQueueMutationApplied;
 }
 
 const requestsByConnection = new WeakMap<DataConnection, Map<string, HostMutationRecord>>();
@@ -322,7 +327,7 @@ export function settleStandardQueueMutationRequest(
  */
 export function sendStandardQueueMutationRequest(
   message: StandardQueueMutationRequest,
-  onApplied?: StandardQueueMutationApplied,
+  outcome: GuestMutationOutcome = {},
 ): boolean {
   const conn = getState('network.hostConn');
   if (
@@ -346,7 +351,7 @@ export function sendStandardQueueMutationRequest(
     return false;
   }
 
-  pendingGuestMutations.set(message.requestId, { conn, accepted: false, onApplied });
+  pendingGuestMutations.set(message.requestId, { ...outcome, conn, accepted: false });
   const scope = ensureGuestMutationScope();
   scope.timer(
     acceptTimerKey(message.requestId),
@@ -381,6 +386,7 @@ function handleQueueMutationResult(data: QueueMutationResult, conn: DataConnecti
   if (data.outcome === 'rejected') {
     bus.emit('playlist:refresh-requested');
     bus.emit('standard-room:queue-mutation-failed', 'rejected', data.code);
+    pending.onRejected?.();
   } else {
     pending.onApplied?.(data.code);
   }

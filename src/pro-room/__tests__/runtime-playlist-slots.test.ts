@@ -2,8 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyAccountSession, setAccountAnonymous } from '../../account/state.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
+import { bus } from '../../core/events.ts';
 import { getState, resetState } from '../../core/state.ts';
 import type { PlaylistSlotsSummary, QueueItemId } from '../../types/index.ts';
+import { ProRoomApiError } from '../api-error.ts';
 import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
 import {
   capabilitiesForProRoomRole,
@@ -16,6 +18,7 @@ import { requestProRoomLeave } from '../lifecycle-hook.ts';
 import {
   captureProRoomMediaHookSession,
   handleProRoomPlaylistSwitch,
+  handleProRoomTrackRemoval,
   handleProRoomTrackTransfer,
 } from '../media-hooks.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
@@ -224,6 +227,23 @@ describe('PRO room playlist summaries', () => {
     await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
     expect(getState('playlist.slots')).toBeNull();
     expect(getState('playlist.storageUsage')).toBeNull();
+  });
+
+  it('reports a refused deletion at once and leaves a lost one waiting', async () => {
+    await join(snapshot(SLOTS));
+    const refused = vi.fn();
+    const off = bus.on('playlist:removal-refused', refused);
+    const remove = vi.spyOn(ProRoomApiClient.prototype, 'updateCompactSnapshot');
+    remove.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR', 0));
+    expect(handleProRoomTrackRemoval([ITEM])).toBe(true);
+    await vi.waitFor(() => expect(remove).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(refused).not.toHaveBeenCalled();
+
+    remove.mockRejectedValueOnce(new ProRoomApiError('FORBIDDEN', 403));
+    expect(handleProRoomTrackRemoval([ITEM])).toBe(true);
+    await vi.waitFor(() => expect(refused).toHaveBeenCalledExactlyOnceWith([ITEM]));
+    off();
   });
 
   it('refuses a Worker snapshot that announces no playlists', async () => {

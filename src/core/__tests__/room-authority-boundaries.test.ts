@@ -16,7 +16,7 @@ describe('room-authority static boundary', { timeout: 30_000 }, () => {
   it('freezes every production legacy access and keeps PRO reads at zero', () => {
     expect(assertRoomAuthorityBoundaries(sources())).toMatchObject({
       directReads: 80,
-      stateEvents: 22,
+      stateEvents: 23,
       writes: 13,
       proDirectReads: 0,
       snapshotLegacyReads: 0,

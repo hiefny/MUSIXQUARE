@@ -19,6 +19,8 @@ const en: Record<I18nKey, string> = {
   'common.delete': 'Delete',
   'common.close': 'Close',
   'common.skip_to_content': 'Skip to content',
+  'common.skip_to_chat': 'Skip to chat',
+  'common.skip_to_settings': 'Skip to settings',
   'common.reset': 'Reset',
   'common.clear_input': 'Clear input',
   'common.refresh': 'Refresh',
@@ -156,7 +158,14 @@ const en: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Jump to currently playing track',
   'playlist.item_tracks_aria': 'Tracks in {{title}}',
   'playlist.reorder_handle': 'Reorder {{title}}, position {{position}}',
+  'playlist.move_up': 'Move up',
+  'playlist.move_down': 'Move down',
   'playlist.reorder_position': '{{title}}, position {{position}} of {{total}}',
+  'playlist.reorder_lifted':
+    'Picked up. {{title}}, position {{position}} of {{total}}. Move it with the arrow keys or the Move up and Move down buttons, then press the handle again to drop it.',
+  'playlist.reorder_dropped': 'Dropped. {{title}}, position {{position}} of {{total}}',
+  'playlist.reorder_cancelled':
+    'Reordering cancelled. {{title}}, position {{position}} of {{total}}',
   'playlist.reorder_failed': "Couldn't move the track",
   'playlist.repeat_all': 'Repeat all tracks enabled',
   'playlist.repeat_one': 'Repeat current track enabled',

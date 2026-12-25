@@ -512,8 +512,8 @@ test.describe('Playlist edit mode (mouse)', () => {
   test('Delete tapped while a dropped row settles deletes at once', async ({ page }) => {
     test.setTimeout(90_000);
     await openFiveTrackPlaylist(page, false);
-    // A playlist render during the hold (the first track still preparing)
-    // would cancel it, so wait until the header loader is gone.
+    // Wait until the first track is ready (the header loader is gone), so no
+    // playlist render lands in the hold.
     await expect(page.locator('#main-header.loading')).toHaveCount(0, { timeout: 30_000 });
     const before = (await readQueueSnapshot(page)).items.map((item) => item.queueItemId);
     const checks = page.locator('#playlist-ui .btn-playlist-select');

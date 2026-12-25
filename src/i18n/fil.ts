@@ -18,6 +18,8 @@ const fil: Record<I18nKey, string> = {
   'common.delete': 'Burahin',
   'common.close': 'Isara',
   'common.skip_to_content': 'Lumaktaw patungo sa content',
+  'common.skip_to_chat': 'Lumaktaw patungo sa chat',
+  'common.skip_to_settings': 'Lumaktaw patungo sa mga setting',
   'common.reset': 'I-reset',
   'common.clear_input': 'Burahin ang inilagay',
   'common.refresh': 'I-refresh',
@@ -160,7 +162,14 @@ const fil: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Pumunta sa track na kasalukuyang nagpe-play',
   'playlist.item_tracks_aria': 'Mga track sa {{title}}',
   'playlist.reorder_handle': 'Ilipat ang {{title}}, posisyon {{position}}',
+  'playlist.move_up': 'Ilipat pataas',
+  'playlist.move_down': 'Ilipat pababa',
   'playlist.reorder_position': '{{title}}, posisyon {{position}} sa {{total}}',
+  'playlist.reorder_lifted':
+    'Nakuha. {{title}}, posisyon {{position}} sa {{total}}. Ilipat gamit ang mga arrow key o ang mga button na Ilipat pataas at Ilipat pababa, saka pindutin ulit ang hawakan para ibaba.',
+  'playlist.reorder_dropped': 'Naibaba. {{title}}, posisyon {{position}} sa {{total}}',
+  'playlist.reorder_cancelled':
+    'Kinansela ang pag-aayos muli. {{title}}, posisyon {{position}} sa {{total}}',
   'playlist.reorder_failed': 'Hindi mailipat ang track',
   'playlist.repeat_all': 'Naka-on ang pag-repeat sa lahat ng track',
   'playlist.repeat_one': 'Naka-on ang pag-repeat sa kasalukuyang track',

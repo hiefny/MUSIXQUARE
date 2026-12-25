@@ -10,6 +10,7 @@ import { bus } from '../core/events.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { FULLSCREEN_CHANGE_EVENTS, getFullscreenElement } from '../core/fullscreen.ts';
+import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
 import { revealWithin } from './scroll-viewport.ts';
 
 /** Look up replaceable UI elements when each operation runs; never cache nodes. */
@@ -1284,7 +1285,8 @@ export function hasOpenWindow(): boolean {
 
 /**
  * Re-derive the stack after a lock outside it, such as an abandoned session
- * reset, releases the page. A window that opened under that lock could not
+ * reset, releases the page, or after the demo's curtain has covered the change
+ * to its window. A window that opened under that lock could not
  * take focus then, or only parked it on its own container, so move focus
  * into it unless a control inside already holds it.
  */
@@ -1293,6 +1295,42 @@ export function syncOverlayStateAfterExternalLock(): void {
   const top = _topModalId && _topModalId !== BASE_SCREEN_ID ? topModalElement() : null;
   const active = document.activeElement;
   if (top && (active === top || !top.contains(active))) focusTopModal();
+}
+
+/**
+ * After a surface that covered the whole page closed, give focus back to what
+ * opened it. The app can be on another tab by then, where the opener is off the
+ * screen: the open tab itself takes focus. Focus a dialog took stays there.
+ */
+export function restorePageFocus(opener: HTMLElement | null): void {
+  syncOverlayState();
+  if (!isFocusLost()) return;
+  const target =
+    isAvailableFocusTarget(opener) && opener.getClientRects().length > 0
+      ? opener
+      : document.querySelector<HTMLElement>('.tab-content.active');
+  target?.focus({ preventScroll: true });
+}
+
+const _focusedWhenDisabled = new WeakSet<HTMLButtonElement>();
+
+/**
+ * Disables a button while its press works, or enables it again. Browsers take
+ * the focus off a button they disable, so one that had it gets it back when it
+ * can be pressed again, unless something else took the focus meanwhile.
+ */
+export function setDisabledKeepingFocus(button: HTMLButtonElement, disabled: boolean): void {
+  if (disabled && !button.disabled && document.activeElement === button) {
+    _focusedWhenDisabled.add(button);
+    document.addEventListener('focusin', () => _focusedWhenDisabled.delete(button), {
+      capture: true,
+      once: true,
+    });
+  }
+  button.disabled = disabled;
+  if (disabled || !_focusedWhenDisabled.delete(button)) return;
+  const active = document.activeElement;
+  if (active === null || active === document.body) button.focus({ preventScroll: true });
 }
 
 /** Offer Back to `root`'s layers, the topmost first, then to `root` itself. */

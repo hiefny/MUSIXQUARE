@@ -18,6 +18,8 @@ const cs: Record<I18nKey, string> = {
   'common.delete': 'Odstranit',
   'common.close': 'Zavřít',
   'common.skip_to_content': 'Přejít k obsahu',
+  'common.skip_to_chat': 'Přejít na chat',
+  'common.skip_to_settings': 'Přejít na nastavení',
   'common.reset': 'Resetovat',
   'common.clear_input': 'Vymazat zadaný text',
   'common.refresh': 'Načíst znovu',
@@ -156,7 +158,14 @@ const cs: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Přejít na právě přehrávanou skladbu',
   'playlist.item_tracks_aria': 'Skladby v {{title}}',
   'playlist.reorder_handle': 'Změnit pořadí {{title}}, pozice {{position}}',
+  'playlist.move_up': 'Posunout nahoru',
+  'playlist.move_down': 'Posunout dolů',
   'playlist.reorder_position': '{{title}}, pozice {{position}} z {{total}}',
+  'playlist.reorder_lifted':
+    'Zvednuto. {{title}}, pozice {{position}} z {{total}}. Posouvejte šipkami nebo tlačítky Posunout nahoru a Posunout dolů, dalším stisknutím úchytu skladbu položíte.',
+  'playlist.reorder_dropped': 'Položeno. {{title}}, pozice {{position}} z {{total}}',
+  'playlist.reorder_cancelled':
+    'Změna pořadí byla zrušena. {{title}}, pozice {{position}} z {{total}}',
   'playlist.reorder_failed': 'Přesunutí skladby se nezdařilo',
   'playlist.repeat_all': 'Opakování všech skladeb je zapnuto',
   'playlist.repeat_one': 'Opakování aktuální skladby je zapnuto',

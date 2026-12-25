@@ -51,6 +51,7 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
   // cookie as the first session read, so that session answer needs no second list.
   let listScope: string | null | undefined;
   let submitting = false;
+  let submitHadFocus = false;
   let active: AbortController | undefined;
   let cursor: string | null = null;
   let suggestions: Suggestion[] = [];
@@ -78,7 +79,16 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     return communityErrorMessage(new CommunityApiError(code, 0));
   }
 
+  /** Gives back the focus a button lost while it was busy, unless something else took it. */
+  function returnFocus(busyButton: HTMLElement, target: HTMLElement | null | undefined): void {
+    const focused = root.activeElement;
+    if (focused && focused !== root.body && focused !== busyButton) return;
+    target?.focus({ preventScroll: true });
+  }
+
   function updateSubmit(): void {
+    const isBusy = sessionLoading || submitting;
+    if (isBusy && !submit.disabled) submitHadFocus = root.activeElement === submit;
     const signedOut = !!session?.configured && !session.authenticated;
     signIn.hidden = !signedOut;
     voteSignIn.hidden = !signedOut;
@@ -100,6 +110,19 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
               ? 'Sign-in unavailable'
               : 'Submit publicly',
     );
+    if (isBusy || !submitHadFocus) return;
+    submitHadFocus = false;
+    // With nothing left to submit, the next step: checking the references that
+    // changed, or another phrase.
+    const review = element('review-source');
+    const next = signedOut
+      ? signIn
+      : !submit.disabled
+        ? submit
+        : !review.hidden
+          ? review
+          : root.querySelector<HTMLElement>('#editor .translation-draft-link');
+    returnFocus(submit, next);
   }
 
   async function refreshSession(): Promise<void> {
@@ -153,6 +176,8 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     active?.abort();
     const request = new AbortController();
     active = request;
+    const pressed = [more, retry].find((button) => button === root.activeElement);
+    const shown = append ? suggestions.length : 0;
     queryKey = JSON.stringify(nextQuery);
     changed.clear();
     if (!append) {
@@ -192,6 +217,11 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
         list.setAttribute('aria-busy', 'false');
         more.hidden = !cursor;
         more.disabled = false;
+        if (pressed) {
+          // A pressed button with no more to load is gone: on to what it brought.
+          const item = list.children[shown] ?? list.lastElementChild;
+          returnFocus(pressed, pressed.hidden ? (item?.querySelector('summary') ?? sort) : pressed);
+        }
       }
     }
   }

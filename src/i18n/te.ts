@@ -19,6 +19,8 @@ const te: Record<I18nKey, string> = {
   'common.delete': 'తొలగించు',
   'common.close': 'మూసివేయి',
   'common.skip_to_content': 'కంటెంట్‌కు వెళ్లు',
+  'common.skip_to_chat': 'చాట్‌కు వెళ్ళండి',
+  'common.skip_to_settings': 'సెట్టింగ్‌లకు వెళ్ళండి',
   'common.reset': 'రీసెట్ చేయి',
   'common.clear_input': 'ఇన్‌పుట్‌ను క్లియర్ చేయి',
   'common.refresh': 'రిఫ్రెష్ చేయి',
@@ -156,7 +158,14 @@ const te: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'ప్రస్తుతం ప్లే అవుతున్న ట్రాక్‌కు వెళ్లు',
   'playlist.item_tracks_aria': '{{title}}లోని ట్రాక్‌లు',
   'playlist.reorder_handle': '{{title}} క్రమాన్ని మార్చు, స్థానం {{position}}',
+  'playlist.move_up': 'పైకి తరలించండి',
+  'playlist.move_down': 'కిందికి తరలించండి',
   'playlist.reorder_position': '{{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
+  'playlist.reorder_lifted':
+    'ఎత్తబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}. బాణం కీలతో లేదా పైకి తరలించండి, కిందికి తరలించండి బటన్‌లతో తరలించి, ఉంచడానికి హ్యాండిల్‌ను మళ్లీ నొక్కండి.',
+  'playlist.reorder_dropped': 'ఉంచబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
+  'playlist.reorder_cancelled':
+    'క్రమం మార్చడం రద్దు చేయబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
   'playlist.reorder_failed': 'ట్రాక్‌ను తరలించడం సాధ్యపడలేదు',
   'playlist.repeat_all': 'అన్ని ట్రాక్‌ల రిపీట్ ఆన్‌లో ఉంది',
   'playlist.repeat_one': 'ప్రస్తుత ట్రాక్ రిపీట్ ఆన్‌లో ఉంది',

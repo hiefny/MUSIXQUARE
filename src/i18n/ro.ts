@@ -19,6 +19,8 @@ const ro: Record<I18nKey, string> = {
   'common.delete': 'Șterge',
   'common.close': 'Închide',
   'common.skip_to_content': 'Sari la conținut',
+  'common.skip_to_chat': 'Sari la chat',
+  'common.skip_to_settings': 'Sari la setări',
   'common.reset': 'Resetează',
   'common.clear_input': 'Șterge textul introdus',
   'common.refresh': 'Reîncarcă',
@@ -159,7 +161,14 @@ const ro: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Mergi la pista redată acum',
   'playlist.item_tracks_aria': 'Piste din {{title}}',
   'playlist.reorder_handle': 'Reordonează {{title}}, poziția {{position}}',
+  'playlist.move_up': 'Mută în sus',
+  'playlist.move_down': 'Mută în jos',
   'playlist.reorder_position': '{{title}}, poziția {{position}} din {{total}}',
+  'playlist.reorder_lifted':
+    'Ridicată. {{title}}, poziția {{position}} din {{total}}. Mut-o cu tastele săgeți sau cu butoanele Mută în sus și Mută în jos, apoi apasă din nou pe mâner ca să o lași.',
+  'playlist.reorder_dropped': 'Lăsată. {{title}}, poziția {{position}} din {{total}}',
+  'playlist.reorder_cancelled':
+    'Reordonarea a fost anulată. {{title}}, poziția {{position}} din {{total}}',
   'playlist.reorder_failed': 'Nu s-a putut muta pista',
   'playlist.repeat_all': 'Repetarea tuturor pistelor este activată',
   'playlist.repeat_one': 'Repetarea pistei curente este activată',

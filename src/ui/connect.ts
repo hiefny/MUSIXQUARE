@@ -39,6 +39,7 @@ import { restartProRoomTransportRecovery } from '../pro-room/transport-recovery.
 import { requestAccountNicknameChange } from './account.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from './material-elastic-spinner.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
+import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
 import { createRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
 import { groupConnectedRoomMembers, type ConnectedRoomMember } from '../rooms/member-directory.ts';
 import type {
@@ -799,6 +800,29 @@ function syncRoomPasswordControls(): void {
   });
 }
 
+/**
+ * Locks the toggle and pencil for one PIN change and returns the unlock.
+ * Disabling the pressed control drops keyboard focus, so the dialog opened next
+ * has nowhere to return it. The unlock does, unless it has moved on.
+ */
+function lockRoomPasswordControls(): () => void {
+  const pressed = document.activeElement;
+  _roomPinChangeInFlight = true;
+  syncRoomPasswordControls();
+  return () => {
+    _roomPinChangeInFlight = false;
+    syncRoomPasswordControls();
+    if (
+      pressed instanceof HTMLElement &&
+      [...ROOM_PASSWORD_TOGGLE_IDS, ...ROOM_PASSWORD_EDIT_IDS].includes(pressed.id) &&
+      isFocusLost() &&
+      isAvailableFocusTarget(pressed)
+    ) {
+      pressed.focus({ preventScroll: true });
+    }
+  };
+}
+
 function syncHostOwnedConnectSections(): void {
   const isProRoom = _isProRoom();
   const passwordVisible = isProRoom
@@ -915,8 +939,7 @@ async function changeProRoomPin(disable = false): Promise<void> {
   };
   const offRoom = bus.on('state:room.context', invalidate);
   const offDevice = bus.on('state:network.myId', invalidate);
-  _roomPinChangeInFlight = true;
-  syncRoomPasswordControls();
+  const unlockControls = lockRoomPasswordControls();
   try {
     let pin: string | null = null;
     let keepPresent = false;
@@ -954,8 +977,7 @@ async function changeProRoomPin(disable = false): Promise<void> {
   } finally {
     offRoom();
     offDevice();
-    _roomPinChangeInFlight = false;
-    syncRoomPasswordControls();
+    unlockControls();
   }
 }
 
@@ -999,8 +1021,7 @@ async function changeStandardRoomPinFromConnect(disable = false): Promise<void> 
   };
   const offAuthority = subscribeRoomAuthorityLifecycle(invalidate);
   const offDevice = bus.on('state:network.myId', invalidate);
-  _roomPinChangeInFlight = true;
-  syncRoomPasswordControls();
+  const unlockControls = lockRoomPasswordControls();
   try {
     const choice = await _askRoomPin(enabling, _hasOtherConnectedDevices(), abort.signal);
     if (!choice || !isCurrent()) return;
@@ -1034,8 +1055,7 @@ async function changeStandardRoomPinFromConnect(disable = false): Promise<void> 
   } finally {
     offAuthority();
     offDevice();
-    _roomPinChangeInFlight = false;
-    syncRoomPasswordControls();
+    unlockControls();
   }
 }
 
@@ -1292,6 +1312,8 @@ function syncMemberActionButtons(): void {
 
 async function runMemberAction(action: string, run: () => Promise<void>): Promise<void> {
   if (_pendingMemberActions.has(action)) return;
+  // Locking the pressed button takes keyboard focus off it.
+  const pressedPlace = captureMemberListFocus();
   _pendingMemberActions.add(action);
   syncMemberActionButtons();
   try {
@@ -1299,7 +1321,121 @@ async function runMemberAction(action: string, run: () => Promise<void>): Promis
   } finally {
     _pendingMemberActions.delete(action);
     syncMemberActionButtons();
+    restoreMemberListFocus(pressedPlace);
   }
+}
+
+// ─── Member lists: redraws and keyboard place ────────────────────
+// Every device-list message asks for a redraw, and most carry nothing new. A
+// list that already shows the same content stays as it is, so a press or a
+// keyboard place on it survives. A list that does change gives focus back.
+
+/** What each list on the page was last drawn from. */
+let _drawnMemberLists = new WeakMap<HTMLElement, string>();
+
+const MEMBER_LIST_SELECTOR =
+  '#connect-administrator-list, #desktop-administrator-list, #connect-device-list, #desktop-device-list';
+const MEMBER_LIST_ROW_SELECTOR = '.administrator-row, .device-entry, .device-subrow';
+const MEMBER_LIST_BUTTON_CLASSES = [
+  'settings',
+  'revoke',
+  'administrator-state-button',
+  'device-expand-toggle',
+  'btn-kick-device',
+  'btn-kick-physical-device',
+];
+
+interface MemberListFocus {
+  readonly listId: string;
+  readonly rowKey: string;
+  readonly rowIndex: number;
+  readonly buttonClass: string | undefined;
+}
+
+function memberListRowKey(row: HTMLElement): string {
+  return row.dataset.deviceId ?? row.dataset.memberKey ?? row.dataset.memberId ?? '';
+}
+
+function memberListRows(list: HTMLElement): HTMLElement[] {
+  return Array.from(list.querySelectorAll<HTMLElement>(MEMBER_LIST_ROW_SELECTOR));
+}
+
+function captureMemberListFocus(): MemberListFocus | null {
+  const active = document.activeElement;
+  const list = active?.closest<HTMLElement>(MEMBER_LIST_SELECTOR);
+  const row = active?.closest<HTMLElement>(MEMBER_LIST_ROW_SELECTOR);
+  if (!active || !list || !row) return null;
+  return {
+    listId: list.id,
+    rowKey: memberListRowKey(row),
+    rowIndex: memberListRows(list).indexOf(row),
+    buttonClass: MEMBER_LIST_BUTTON_CLASSES.find((name) => active.classList.contains(name)),
+  };
+}
+
+/**
+ * Focus the button a redraw or a closed dialog took focus from: the same one,
+ * another on its row, or one on the nearest row; with no button left, the
+ * list's title. Focus that is anywhere on the page stays there.
+ */
+function restoreMemberListFocus(place: MemberListFocus | null): void {
+  if (!place || !isFocusLost()) return;
+  const list = getUiElement(place.listId);
+  if (!list) return;
+  const rows = memberListRows(list);
+  const sameRow = rows.findIndex((row) => memberListRowKey(row) === place.rowKey);
+  const from = sameRow < 0 ? place.rowIndex : sameRow;
+  const nearestFirst = rows
+    .map((row, index) => ({ row, distance: Math.abs(index - from) }))
+    .sort((left, right) => left.distance - right.distance);
+  for (const { row } of nearestFirst) {
+    // A person's row also holds the rows of that person's devices.
+    const buttons = Array.from(row.querySelectorAll<HTMLElement>('button')).filter(
+      (button) =>
+        button.closest(MEMBER_LIST_ROW_SELECTOR) === row && isAvailableFocusTarget(button),
+    );
+    const target =
+      buttons.find((button) => place.buttonClass && button.classList.contains(place.buttonClass)) ??
+      buttons[0];
+    if (target) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+  }
+  const title = getUiElement(place.listId.replace(/-list$/, '-title'));
+  if (!isAvailableFocusTarget(title)) return;
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+}
+
+/**
+ * A button clicks again on every repeat of a held Enter. Focus can move to
+ * another button while the key is down, so the repeats could remove someone.
+ */
+function ignoreHeldEnter(event: KeyboardEvent): void {
+  if (event.repeat && event.key === 'Enter') event.preventDefault();
+}
+
+/** Everything the rows of both lists are drawn from, except the language. */
+function memberListContent(
+  devices: readonly DeviceInfo[],
+  administrators: readonly AdministratorView[],
+): string {
+  return JSON.stringify([
+    devices,
+    administrators,
+    getState('network.myId') || '',
+    deviceExpansionRoomBoundary(),
+    _canManageAdministrators(),
+    hasRoomCapability('members.manage'),
+  ]);
+}
+
+/** Whether `list` has to be drawn again for `content`; it counts as drawn from here. */
+function claimMemberListRedraw(list: HTMLElement, content: string): boolean {
+  if (_drawnMemberLists.get(list) === content) return false;
+  _drawnMemberLists.set(list, content);
+  return true;
 }
 
 function _administratorActionButton(
@@ -1322,8 +1458,10 @@ function _administratorActionButton(
   return button;
 }
 
-function renderAdministratorLists(members: readonly ConnectedRoomMember[]): void {
-  const administrators = _administratorsForMembers(members);
+function renderAdministratorLists(
+  administrators: readonly AdministratorView[],
+  content: string,
+): void {
   const canManage = _canManageAdministrators();
   reconcileAdministratorPermissionsDialog(administrators);
   const sectionIds = ['connect-administrator-section', 'desktop-administrator-section'];
@@ -1344,7 +1482,7 @@ function renderAdministratorLists(members: readonly ConnectedRoomMember[]): void
 
   containerIds.forEach((id) => {
     const container = getUiElement(id);
-    if (!container) return;
+    if (!container || !claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
     container.replaceChildren();
 
@@ -1449,12 +1587,15 @@ async function revokeAdministrator(memberId: string): Promise<void> {
 
 async function confirmRevokeAdministrator(administrator: AdministratorView): Promise<void> {
   if (!_canManageAdministrators()) return;
+  const pressedPlace = captureMemberListFocus();
   const result = await showDialog({
     title: t('connect.administrator_revoke_title'),
     message: t('connect.administrator_revoke_message', { name: administrator.displayName }),
     buttonText: t('common.revoke'),
     secondaryText: t('common.cancel'),
   });
+  // The dialog gave focus back already, unless the list was drawn again under it.
+  restoreMemberListFocus(pressedPlace);
   if (result.action !== 'ok' || !_canManageAdministrators()) return;
   try {
     await runMemberAction(`revoke:${administrator.memberId}`, () =>
@@ -1874,7 +2015,9 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       .filter((administrator) => administrator.isOwner)
       .map((administrator) => administrator.memberId),
   );
-  renderAdministratorLists(members);
+  const content = memberListContent(devices, administrators);
+  const focusedPlace = captureMemberListFocus();
+  renderAdministratorLists(administrators, content);
 
   const containers = [
     getUiElement('connect-device-list'),
@@ -1882,6 +2025,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
   ].filter(Boolean) as HTMLElement[];
 
   containers.forEach((container) => {
+    if (!claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
     container.replaceChildren();
 
@@ -2002,12 +2146,14 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
             playUiTouchSoundForPress(event);
             const confirmAndKickMember = async (): Promise<void> => {
               if (deviceExpansionRoomBoundary() !== renderBoundary) return;
+              const pressedPlace = captureMemberListFocus();
               const result = await showDialog({
                 title: t('connect.kick_title'),
                 message: t('connect.kick_member_message', { name: member.label }),
                 buttonText: t('connect.kick_yes'),
                 secondaryText: t('common.cancel'),
               });
+              restoreMemberListFocus(pressedPlace);
               if (result.action !== 'ok' || deviceExpansionRoomBoundary() !== renderBoundary) {
                 return;
               }
@@ -2102,12 +2248,14 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               playUiTouchSoundForPress(event);
               const confirmAndKickPhysicalDevice = async (): Promise<void> => {
                 if (deviceExpansionRoomBoundary() !== renderBoundary) return;
+                const pressedPlace = captureMemberListFocus();
                 const result = await showDialog({
                   title: t('connect.kick_title'),
                   message: t('connect.kick_message', { name: displayName }),
                   buttonText: t('connect.kick_yes'),
                   secondaryText: t('common.cancel'),
                 });
+                restoreMemberListFocus(pressedPlace);
                 if (
                   result.action !== 'ok' ||
                   !hasRoomCapability('members.manage') ||
@@ -2201,6 +2349,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       container.appendChild(entry);
     });
   });
+  restoreMemberListFocus(focusedPlace);
 }
 
 // ─── Lifecycle ──────────────────────────────────────────────────────
@@ -2250,6 +2399,7 @@ export function initConnect(): void {
   _busScope.on('i18n:changed', () => {
     _updateDeviceTitles();
     syncRoomPasswordControls();
+    _drawnMemberLists = new WeakMap();
     renderConnectDeviceList(_lastDeviceList);
     renderSignalingRecoveryControls();
     syncSignalingRecoveryDialogCopy();
@@ -2370,6 +2520,10 @@ export function initConnect(): void {
   document
     .getElementById('desktop-btn-change-nickname')
     ?.addEventListener('click', nicknameChangeHandler);
+
+  for (const list of document.querySelectorAll<HTMLElement>(MEMBER_LIST_SELECTOR)) {
+    list.addEventListener('keydown', ignoreHeldEnter);
+  }
 
   // Initial render
   refreshAllQR();

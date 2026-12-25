@@ -19,6 +19,8 @@ const hi: Record<I18nKey, string> = {
   'common.delete': 'मिटाएँ',
   'common.close': 'बंद करें',
   'common.skip_to_content': 'सामग्री पर जाएँ',
+  'common.skip_to_chat': 'चैट पर जाएं',
+  'common.skip_to_settings': 'सेटिंग्स पर जाएं',
   'common.reset': 'रीसेट करें',
   'common.clear_input': 'इनपुट साफ़ करें',
   'common.refresh': 'रीफ़्रेश करें',
@@ -156,7 +158,14 @@ const hi: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'अभी चल रहे ट्रैक पर जाएँ',
   'playlist.item_tracks_aria': '{{title}} के ट्रैक',
   'playlist.reorder_handle': '{{title}} का क्रम बदलें, स्थान {{position}}',
+  'playlist.move_up': 'ऊपर ले जाएं',
+  'playlist.move_down': 'नीचे ले जाएं',
   'playlist.reorder_position': '{{title}}, {{total}} में से स्थान {{position}}',
+  'playlist.reorder_lifted':
+    'उठाया गया। {{title}}, {{total}} में से स्थान {{position}}। ऐरो कुंजियों या ऊपर ले जाएं और नीचे ले जाएं बटन से खिसकाएं, फिर रखने के लिए हैंडल दोबारा दबाएं।',
+  'playlist.reorder_dropped': 'रख दिया गया। {{title}}, {{total}} में से स्थान {{position}}',
+  'playlist.reorder_cancelled':
+    'क्रम बदलना रद्द कर दिया गया। {{title}}, {{total}} में से स्थान {{position}}',
   'playlist.reorder_failed': 'ट्रैक की जगह नहीं बदली जा सकी',
   'playlist.repeat_all': 'सभी ट्रैक दोहराना चालू है',
   'playlist.repeat_one': 'मौजूदा ट्रैक दोहराना चालू है',

@@ -20,6 +20,8 @@ const ptBr: Record<I18nKey, string> = {
   'common.delete': 'Excluir',
   'common.close': 'Fechar',
   'common.skip_to_content': 'Pular para o conteúdo',
+  'common.skip_to_chat': 'Pular para o chat',
+  'common.skip_to_settings': 'Pular para as configurações',
   'common.reset': 'Redefinir',
   'common.clear_input': 'Limpar campo',
   'common.refresh': 'Atualizar',
@@ -252,7 +254,14 @@ const ptBr: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Ir para a faixa em reprodução',
   'playlist.item_tracks_aria': 'Faixas de {{title}}',
   'playlist.reorder_handle': 'Reordenar {{title}}, posição {{position}}',
+  'playlist.move_up': 'Mover para cima',
+  'playlist.move_down': 'Mover para baixo',
   'playlist.reorder_position': '{{title}}, posição {{position}} de {{total}}',
+  'playlist.reorder_lifted':
+    'Faixa levantada. {{title}}, posição {{position}} de {{total}}. Mova com as setas ou com os botões Mover para cima e Mover para baixo e pressione a alça de novo para soltar.',
+  'playlist.reorder_dropped': 'Faixa solta. {{title}}, posição {{position}} de {{total}}',
+  'playlist.reorder_cancelled':
+    'A reordenação foi cancelada. {{title}}, posição {{position}} de {{total}}',
   'playlist.reorder_failed': 'Não foi possível mover a faixa',
   'playlist.repeat_all': 'Repetição de todas as faixas ativada',
   'playlist.repeat_one': 'Repetição da faixa atual ativada',

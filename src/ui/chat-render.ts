@@ -9,6 +9,7 @@
  */
 
 import { bus } from '../core/events.ts';
+import { getState } from '../core/state.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { PEER_NAME_PREFIX } from '../core/constants.ts';
 import { escapeHtml, escapeAttr } from './dom.ts';
@@ -22,6 +23,7 @@ import { log } from '../core/log.ts';
 // module pulls in the network/peer facade (broadcast) and would re-create
 // the ui/network/chat/youtube import cycle.
 import { fetchOEmbedTitle } from '../youtube/oembed.ts';
+import { filterProfanity } from '../chat/profanity.ts';
 
 // Render-owned DOM prune cap. The chat WIRE caps (MAX_MSG_LENGTH,
 // MAX_SENDER_LABEL_LENGTH) live in core/constants.ts — protocol code must
@@ -457,6 +459,15 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   if (isAtBottom) container.scrollTop = container.scrollHeight;
 }
 
+/**
+ * Whispers, room notices and BOT replies reach every render path unfiltered, so
+ * the room's filter applies here, before the bubble, banner, dialog and home
+ * preview read the text. Ordinary messages are masked when sent or received.
+ */
+function applyRoomFilter(text: string): string {
+  return getState('network.filterEnabled') ? filterProfanity(text) : text;
+}
+
 // ─── Render: BOT Message ─────────────────────────────────────────
 
 type BotChatMessageState = 'typing' | 'complete' | 'expired';
@@ -540,6 +551,7 @@ export function upsertBotChatMessage(
 ): void {
   const normalizedRequestId = requestId.trim();
   if (!normalizedRequestId) return;
+  text = applyRoomFilter(text);
 
   const container = document.getElementById('chat-messages');
   if (!container) return;
@@ -578,6 +590,7 @@ export function upsertBotChatMessage(
 export function addWhisperMessage(peerLabel: string, text: string, isSent: boolean): void {
   const container = document.getElementById('chat-messages');
   if (!container) return;
+  text = applyRoomFilter(text);
   const isAtBottom = prepareChatMessageContainer(container);
 
   const now = new Date();
@@ -627,6 +640,8 @@ export function addNoticeChatMessage(
   timestamp?: number,
   service?: EventMap['chat:notice-message'][3],
 ): void {
+  // A service announcement is not room chat.
+  if (service?.source !== 'service') text = applyRoomFilter(text);
   setPinnedNotice(sender, text, timestamp, service);
 
   // Notices live only in the pinned banner. Keep preview/unread behavior

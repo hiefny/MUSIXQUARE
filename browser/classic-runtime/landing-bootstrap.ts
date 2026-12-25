@@ -98,10 +98,7 @@ interface LandingRuntimeWindow extends Window {
       let resolved = pathLanguage || normalizeFallback(qLang);
       if (!resolved) {
         try {
-          const fromStaticStore = /^\/about(?:\.html)?$/u.test(pathname)
-            ? null
-            : normalizeFallback(localStorage.getItem('mxqr-landing-lang'));
-          resolved = fromStaticStore || normalizeFallback(localStorage.getItem('musixquare-lang'));
+          resolved = normalizeFallback(localStorage.getItem('musixquare-lang'));
         } catch {
           /* Storage may be unavailable in private or restricted contexts. */
         }

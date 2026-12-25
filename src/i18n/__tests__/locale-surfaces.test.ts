@@ -10,6 +10,7 @@ import {
 import { readFontStacks } from '../../../scripts/fonts/font-stacks.mts';
 import { APP_FONT_SHEETS, SCRIPT_FONT_SHEET_BY_LANGUAGE } from '../app-font-contract.ts';
 import { LANGUAGE_OPTIONS } from '../index.ts';
+import { matchLanguage } from '../language-match.ts';
 import { languageDirection } from '../locales.ts';
 
 async function classicRuntime(outputPath: string): Promise<string> {
@@ -192,6 +193,51 @@ describe('locale surface parity', () => {
     );
     for (const { locale } of optionRows) expect(locale).toMatch(/^[a-z]{2,3}_[A-Z]{2}$/);
     expect(new Set(optionRows.map(({ locale }) => locale)).size).toBe(optionRows.length);
+  });
+
+  // These scripts set the language before the first paint or without the app's
+  // modules, so each carries its own copy of the app's matching rules.
+  it.each([
+    ['bootstrap.ts', 'matchLanguage'],
+    ['static-language.ts', 'normalize'],
+    ['landing-bootstrap.ts', 'normalizeFallback'],
+    ['landing-i18n.ts', 'normalizeLocale'],
+    ['editorial-pages.ts', 'normalizeEditorialLanguage'],
+    ['account-complete.ts', 'matchLanguage'],
+  ])('matches a language tag in %s as the app does', async (file, name) => {
+    const source = await readFile(`browser/classic-runtime/${file}`, 'utf8');
+    const copy = new RegExp(
+      `^( *)(?:function ${name}\\(|const ${name} = )[\\s\\S]*?\\n\\1\\};?$`,
+      'mu',
+    ).exec(source)?.[0];
+    expect(copy).toBeDefined();
+    const codes = new Set<unknown>(LANGUAGE_OPTIONS.map(({ code }) => code));
+    const byCode = Object.fromEntries(LANGUAGE_OPTIONS.map(({ code }) => [code, code]));
+    // What the copies read around them: the page's list of languages.
+    const surroundings = {
+      isAppLanguageCode: (code: unknown) => codes.has(code),
+      optionByCode: byCode,
+      fallbackHtmlLang: byCode,
+      landingWindow: {},
+      isLocaleCode: (code: unknown) => codes.has(code),
+      EDITORIAL_LANGUAGE_CODES: codes,
+      translations: byCode,
+    };
+    const { outputText } = ts.transpileModule(copy!, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    });
+    const match = Function(
+      ...Object.keys(surroundings),
+      `${outputText}\nreturn ${name};`,
+    )(...Object.values(surroundings)) as (value: unknown) => string | null;
+    for (const tag of [
+      ...LANGUAGE_OPTIONS.flatMap(({ code, htmlLang }) => [code, htmlLang, `${code}-XX`]),
+      ...['zh', 'zh-CN', 'zh-TW', 'zh_HK', 'zh-MO', 'zh-Hans-TW', 'zh-Hant-CN', 'zh-Latn'],
+      ...['pt', 'pt-PT', 'pt_BR', 'ptx', 'in', 'in-ID', 'iw', 'iw-IL', 'no', 'no-NO', 'tl-PH'],
+      ...[' KO-kr ', 'tlh', 'xx', 'xx-KR', 'system', '', null, undefined],
+    ]) {
+      expect(match(tag), String(tag)).toBe(matchLanguage(tag));
+    }
   });
 
   it('applies every locale through the actual compiled bootstrap public DOM contract', async () => {

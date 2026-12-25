@@ -41,10 +41,10 @@ indexing, ranking, or a particular crawler language.
 
 The shared `/about` entry follows the same app preference as `/`: a supported
 `musixquare-lang` value wins, while `system`, a missing value, or an unsupported
-value falls back to the browser language and then English. A stale
-`mxqr-landing-lang` value does not override the app preference on this shared
-entry. Loading the page does not write or migrate stored preferences. Other
-static pages retain their existing preference rules.
+value falls back to the browser language and then English. Loading the page does
+not write stored preferences. The links of the Blog, History, and Design System
+pages follow the same preference, and the footer language picker writes only
+`musixquare-lang`.
 
 The visible About copy and `html[lang]` adapt while the URL, canonical, Open
 Graph URL, and English search metadata stay on `/about`. The static asset is

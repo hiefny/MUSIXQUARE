@@ -33,7 +33,6 @@
     update(code: unknown): void;
   }
 
-  const STATIC_STORE_KEY = 'mxqr-landing-lang';
   const APP_STORE_KEY = 'musixquare-lang';
   const MOBILE_PICKER_QUERY = '(max-width: 640px)';
   let pageScrollLock: PageScrollLock | null = null;
@@ -292,7 +291,7 @@
       }
       return 'zh-hans';
     }
-    if (raw.indexOf('pt') === 0) return 'pt-br';
+    if (raw === 'pt' || raw.indexOf('pt-') === 0) return 'pt-br';
     if (raw === 'in' || raw.indexOf('in-') === 0) return 'id';
     if (raw === 'iw' || raw.indexOf('iw-') === 0) return 'he';
     if (raw === 'no' || raw.indexOf('no-') === 0) return 'nb';
@@ -361,11 +360,6 @@
     if (fromQuery) return fromQuery;
 
     // The shared About entry follows the same saved mode as the shared app.
-    // A stale static-page choice must not override the app's system preference.
-    if (!/^\/about(?:\.html)?\/*$/iu.test(location.pathname)) {
-      const fromStaticStore = normalize(readStore(STATIC_STORE_KEY));
-      if (fromStaticStore) return fromStaticStore;
-    }
     const fromAppStore = normalize(readStore(APP_STORE_KEY));
     if (fromAppStore) return fromAppStore;
 
@@ -406,7 +400,6 @@
 
   function persist(code: unknown): string {
     const normalized = normalize(code) || 'en';
-    writeStore(STATIC_STORE_KEY, normalized);
     writeStore(APP_STORE_KEY, normalized);
     return normalized;
   }

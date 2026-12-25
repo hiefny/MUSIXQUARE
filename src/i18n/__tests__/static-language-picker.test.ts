@@ -290,11 +290,11 @@ describe('static page language picker', () => {
     },
   );
 
-  it('retains legacy static-page precedence outside the shared About entry', async () => {
+  it('follows the app language on every other page', async () => {
     const { dom } = await createPickerHarness(false, 'https://musixquare.com/history');
     dom.window.localStorage.setItem('mxqr-landing-lang', 'ja');
     dom.window.localStorage.setItem('musixquare-lang', 'ko');
-    expect(languageApi(dom).resolve('en')).toBe('ja');
+    expect(languageApi(dom).resolve('en')).toBe('ko');
     dom.window.close();
   });
 
@@ -336,7 +336,7 @@ describe('static page language picker', () => {
 
     languageApi(dom).persist('ko');
 
-    expect(dom.window.localStorage.getItem('mxqr-landing-lang')).toBe('ko');
+    expect(Object.keys(dom.window.localStorage)).toEqual(['musixquare-lang']);
     expect(dom.window.localStorage.getItem('musixquare-lang')).toBe('ko');
     expect(replaceState).not.toHaveBeenCalled();
     expect(softChange).not.toHaveBeenCalled();

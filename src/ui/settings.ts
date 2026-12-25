@@ -218,12 +218,32 @@ function syncUiSoundsControls(enabled = isUiSoundsEnabled()): void {
  */
 const THEME_SWITCHING_CLASS = 'theme-switching';
 
+const DEVICE_THEME_QUERY = '(prefers-color-scheme: dark)';
+
+/** The mode last applied, before 'system' was resolved to the device's theme. */
+let _themeMode: string | null = null;
+
 /** The theme a stored or pressed mode applies: 'system' follows the device. */
 function resolveThemeMode(mode: string): string {
   // Migrate legacy 'system' to the device's current theme. Any other stored
   // value passes through unchanged.
   if (mode !== 'system') return mode;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return window.matchMedia(DEVICE_THEME_QUERY).matches ? 'dark' : 'light';
+}
+
+/** A device that changes theme while the app is open takes the app along, unless a theme was chosen. */
+function followDeviceTheme(): void {
+  if (_themeMode === 'system') setTheme('system', false);
+}
+
+function watchDeviceTheme(): void {
+  const media = window.matchMedia(DEVICE_THEME_QUERY);
+  // Older WebKit exposes only the legacy MediaQueryList listener API.
+  if (typeof media.addEventListener === 'function') {
+    media.addEventListener('change', followDeviceTheme);
+  } else {
+    media.addListener(followDeviceTheme);
+  }
 }
 
 /**
@@ -234,6 +254,7 @@ function resolveThemeMode(mode: string): string {
 export function setTheme(mode: string, save = true): void {
   const originalMode = mode;
   mode = resolveThemeMode(mode);
+  _themeMode = originalMode;
 
   const root = document.documentElement;
   // Only a real palette swap is held. Pressing the active chip again, and the
@@ -1239,6 +1260,7 @@ export function initSettings(): void {
   } catch {
     setTheme('system', false);
   }
+  watchDeviceTheme();
 
   // ─── Desktop Settings Sub-Tab Navigation ──────────────────────
   initSettingsSubtabs();

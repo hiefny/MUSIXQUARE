@@ -373,6 +373,61 @@ describe('setTheme', () => {
   });
 });
 
+describe('a device that changes theme while the app is open', () => {
+  /** Lets a test switch the device between light and dark. */
+  function stubDeviceTheme(): (dark: boolean) => void {
+    let dark = false;
+    const listeners = new Set<() => void>();
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => {
+      const deviceTheme = query === '(prefers-color-scheme: dark)';
+      return {
+        get matches() {
+          return deviceTheme && dark;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => {
+          if (deviceTheme) listeners.add(listener);
+        },
+        removeEventListener: vi.fn(),
+      } as unknown as MediaQueryList;
+    });
+    return (next) => {
+      dark = next;
+      for (const listener of listeners) listener();
+    };
+  }
+
+  const theme = () => document.documentElement.getAttribute('data-theme');
+
+  it('takes the app along while no theme was chosen, and stores nothing', () => {
+    const setDeviceDark = stubDeviceTheme();
+    initSettings();
+    expect(theme()).toBe('light');
+
+    setDeviceDark(true);
+    expect(theme()).toBe('dark');
+    expect(document.getElementById('theme-dark')!.classList.contains('active')).toBe(true);
+    expect(localStorage.getItem('musixquare-theme')).toBeNull();
+
+    setDeviceDark(false);
+    expect(theme()).toBe('light');
+  });
+
+  it('leaves a stored theme and a theme picked in Settings alone', () => {
+    localStorage.setItem('musixquare-theme', 'light');
+    const setDeviceDark = stubDeviceTheme();
+    initSettings();
+    setDeviceDark(true);
+    expect(theme()).toBe('light');
+
+    setTheme('system');
+    expect(theme()).toBe('dark');
+    document.getElementById('theme-dark')!.click();
+    setDeviceDark(false);
+    expect(theme()).toBe('dark');
+  });
+});
+
 // Owner report: right after a theme switch, a surface with a colour
 // transition (the pressed chip, the header) showed the previous theme's colour
 // for a moment. setTheme() holds a class on <html> that style.css turns every

@@ -153,6 +153,8 @@ describe('strict TypeScript classic browser runtimes', () => {
         outputPath: 'fouc-cleanup.js',
         minify: true,
         target: 'es2018',
+        // The start-failure copy: fouc-cleanup.test.ts reads it back.
+        define: { __MXQR_START_FAILURE_COPY__: expect.any(String) },
       },
       {
         sourcePath: 'browser/classic-runtime/han-order.ts',

@@ -54,6 +54,7 @@ import {
   formatChatDisplayName,
   isContainerAtBottom,
   keepFocusInChatDrawer,
+  refreshPinnedNoticeLabel,
 } from './chat-render.ts';
 import { seekFromTimeLink } from './seekbar.ts';
 import { showToast } from './toast.ts';
@@ -463,6 +464,13 @@ function setChatDrawerBackgroundInert(makeInert: boolean): void {
   for (const element of document.querySelectorAll<HTMLElement>(CHAT_DRAWER_BACKGROUND_SELECTOR)) {
     setElementInertForOwner(element, 'chat-drawer', makeInert);
   }
+}
+
+/** The drawer's name, and its handle's while the handle is a control. */
+function syncChatDrawerLabels(drawer: HTMLElement): void {
+  drawer.setAttribute('aria-label', t('chat.title'));
+  const header = drawer.querySelector<HTMLElement>('.chat-drawer-header');
+  if (header?.hasAttribute('role')) header.setAttribute('aria-label', t('chat.title'));
 }
 
 function updateChatDrawerHandleAccessibility(drawer: HTMLElement): void {
@@ -2818,13 +2826,16 @@ export function initChat(): void {
 
     updateLimitGauge();
 
-    // Re-render ghost text on language change. Store the observer ref so
-    // re-init (HMR, future re-wiring) disconnects the prior one instead of
-    // stacking. Matches the connect.ts _langObserver pattern.
+    // Re-render ghost text and the other composed names on language change.
+    // Store the observer ref so re-init (HMR, future re-wiring) disconnects
+    // the prior one instead of stacking. Matches the connect.ts _langObserver pattern.
     if (_langObserver) _langObserver.disconnect();
     _langObserver = new MutationObserver(() => {
       updateGhost();
       updateLimitGauge();
+      refreshPinnedNoticeLabel();
+      const drawer = getUiElement('chat-drawer');
+      if (drawer) syncChatDrawerLabels(drawer);
     });
     _langObserver.observe(document.documentElement, {
       attributes: true,

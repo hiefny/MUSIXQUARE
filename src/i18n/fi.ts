@@ -12,6 +12,9 @@ const fi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Muuta puhelimet, tabletit ja tietokoneet yhdeksi synkronoiduksi langattomaksi äänentoistojärjestelmäksi. Toista musiikkia, YouTube-sisältöä ja järjestelmän ääntä yhdessä suoraan selaimessa – ilman asennusta.',
+  'app.start_failed': 'Sovellusta ei voitu käynnistää.',
+  'app.javascript_required':
+    'MUSIXQUARE vaatii JavaScriptin. Ota JavaScript käyttöön selaimen asetuksissa ja yritä uudelleen.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -89,8 +92,8 @@ const fi: Record<I18nKey, string> = {
     'Nimimerkkisi, kirjautumisistuntosi ja tiliisi liitetyt huoneoikeudet poistetaan. Huoneessa jaettuun sisältöön sovelletaan huoneen säilytyskäytäntöä.',
   'account.delete_pending':
     'Tiliäsi poistetaan\nPRO-oikeuksia siivotaan turvallisesti, ja poisto valmistuu automaattisesti',
-  'common.previous': 'Edellinen',
-  'common.next_desc': 'Seuraava',
+  'common.previous': 'Edellinen dia',
+  'common.next_desc': 'Seuraava dia',
   'common.volume_percent': 'Äänenvoimakkuus: {{val}} %',
   'common.youtube_device_volume':
     'Säädä YouTuben äänenvoimakkuutta laitteen äänenvoimakkuuspainikkeilla',
@@ -113,7 +116,7 @@ const fi: Record<I18nKey, string> = {
   'nav.help': 'Ohje',
   'nav.connect': 'Yhteys',
   'nav.playlist_compact': 'Soittolista',
-  'nav.connect_compact': 'Yhdistä',
+  'nav.connect_compact': 'Yhteys',
   'nav.settings_compact': 'Asetukset',
   'nav.go_home': 'Siirry aloitukseen',
 
@@ -156,6 +159,8 @@ const fi: Record<I18nKey, string> = {
   'player.play_speakers': 'Käytä kaiuttimena',
   'player.auto_sync_label': 'Automaattinen (ms)',
   'player.manual_sync_label': 'Manuaalinen synkronointi (ms)',
+  'player.manual_sync_hint':
+    'Paina +, jos tämän laitteen ääni on jäljessä, tai -, jos se on edellä',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Siirry parhaillaan toistettavaan kappaleeseen',
@@ -314,7 +319,7 @@ const fi: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Poistetaanko kaikki nimellä {{name}} yhdistetyt laitteet?',
   'connect.device_toggle': 'Käyttäjän {{name}} yhdistetyt laitteet',
   'connect.device_label': 'Laite ({{platform}}, {{code}})',
-  'connect.platform_other': 'Muu',
+  'connect.device_label_other': 'Muu laite ({{code}})',
   'connect.current_device': 'Tämä laite',
   'connect.no_session': 'Aloita ensin istunto',
   'connect.generating_qr': 'Luodaan QR-koodia…',
@@ -473,7 +478,7 @@ const fi: Record<I18nKey, string> = {
     'Tiedosto on erittäin suuri, eikä kappale välttämättä toistu kaikilla laitteilla.',
   'chat.device_track_unavailable_system_message': 'Tämä laite ei voi toistaa nykyistä kappaletta.',
   'chat.system_audio_started_system_message':
-    'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntä- ja vieraslaitteiden välillä on normaalia. Säädä isäntälaitteen äänenvoimakkuus mahdollisimman pieneksi, jotta ääni ei kaiu.',
+    'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntälaitteen ja osallistujien laitteiden välillä on normaalia. Kaikumisen välttämiseksi isäntälaitteen äänenvoimakkuus kannattaa säätää mahdollisimman pieneksi.',
   'chat.system_audio_stopped_system_message':
     'Järjestelmän äänen jakaminen päättyi. Isäntä voi taas lisätä äänenvoimakkuutta, jotta isäntälaite voi toimia kaiuttimena.',
   'chat.remote_upload_limited_system_message':
@@ -491,14 +496,14 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Yksityisviesti käyttäjälle {{name}}',
   'chat.cmd_target_not_found': 'Laitetta ei löytynyt: {{target}}',
   'chat.cmd_no_permission': 'Sinulla ei ole oikeutta tähän',
-  'chat.cmd_nick_changed': 'Nimeksi vaihdettiin {{name}}',
+  'chat.cmd_nick_changed': 'Nimimerkiksi vaihdettiin {{name}}',
   'chat.cmd_already_op': '{{name}} on jo ylläpitäjä',
   'chat.cmd_not_op': '{{name}} ei ole ylläpitäjä',
   'chat.cmd_help_title': 'Käytettävissä olevat komennot',
   'chat.cmd_help_target_hint': '* [laite] on yksilöllinen numero (esim. #1)',
   'chat.cmd_unknown': 'Tuntematon komento: /{{cmd}}',
   'chat.cmd_usage': 'Käyttö: {{usage}}',
-  'chat.cmd_users_title': 'Yhdistetyt käyttäjät',
+  'chat.cmd_users_title': 'Yhdistetyt osallistujat',
   'chat.cmd_users_me': 'minä',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -520,7 +525,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [laite]',
   'chat.cmd_u_unmute': '/unmute [laite]',
   'chat.cmd_d_help': 'Komentoluettelo',
-  'chat.cmd_d_users': 'Näytä yhdistetyt käyttäjät',
+  'chat.cmd_d_users': 'Näytä yhdistetyt osallistujat',
   'chat.cmd_d_bot': 'Pyydä tekoälyä hallitsemaan soittolistaa',
   'chat.cmd_d_clear': 'Tyhjennä chat-historia',
   'chat.cmd_d_screensaver': 'Avaa näytönsäästäjä',
@@ -623,6 +628,7 @@ const fi: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Asetusten synkronointi on käytössä',
   'toast.settings_sync_admin_required':
     'Asetusten synkronointi on käytössä\nVain tässä laitteessa: poista käytöstä asetuksissa',
+  'toast.language_load_failed': 'Kielen lataaminen epäonnistui\nTarkista internetyhteys',
   'toast.virtual_bass_on': 'Virtuaalinen basso on käytössä',
   'toast.virtual_bass_off': 'Virtuaalinen basso on pois käytöstä',
   'toast.virtual_treble_on': 'Virtuaalinen diskantti on käytössä',
@@ -657,7 +663,7 @@ const fi: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Lisättäviä tuettuja äänitiedostoja ei ole',
   'dialog.large_room_file.title': 'Tiedostojen jakaminen suuressa huoneessa',
   'dialog.large_room_file.message':
-    'Samassa verkossa suora tiedostonsiirto toimii vakaasti enintään 8 vieraslaitteella isäntää lukuun ottamatta. Tätä suuremmissa paikallisissa huoneissa tiedostoja voidaan jakaa Cloudflare R2:n kautta.\n\nJatketaanko?',
+    'Samassa verkossa on yli 8 osallistujan laitetta, joten tiedostot lähetetään internetpalvelimen kautta. Se voi kestää kauemmin, eikä yli 200 MB:n tiedostoja voi lähettää.\n\nJatketaanko?',
   'dialog.continue': 'Jatka',
   'toast.sync_reset': 'Synkronoinnin poikkeama nollattiin',
   'toast.stop_sent': 'Pysäytyspyyntö lähetettiin',
@@ -680,7 +686,7 @@ const fi: Record<I18nKey, string> = {
     'Automaattista synkronointia yritettiin juuri\nJos havaitset edelleen viivettä, säädä arvoa nyt',
   'toast.playlist_ended': 'Viimeinen mediakohde on toistettu loppuun',
   'toast.connection_closing': 'Yhteys katkesi, asetusta ei synkronoitu',
-  'toast.host_changed_setting': 'Asetuksia muutettiin',
+  'toast.host_changed_setting': 'Huoneen äänenvoimakkuutta tai äänitehosteita muutettiin',
   'toast.session_mismatch': 'Istunnot eivät täsmää\nTiedostonsiirtoa yritetään uudelleen',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -735,7 +741,7 @@ const fi: Record<I18nKey, string> = {
   'error.host_disconnected': 'Yhteys isäntään katkaistiin',
   'error.host_conn_error': 'Isäntään yhdistettäessä tapahtui virhe',
   'error.connect_failed': 'Yhteyden muodostaminen epäonnistui',
-  'error.peer_not_ready': 'Vertaisyhteys ei ole vielä valmis',
+  'error.peer_not_ready': 'Laitteiden välinen yhteys ei ole vielä valmis',
   'error.network_init_failed': 'Verkon alustaminen epäonnistui',
   'error.no_host_id': 'Isännän tunnusta ei löytynyt',
   'error.peer_unavailable': 'Istuntoa ei löytynyt\nTarkista koodi uudelleen',
@@ -744,7 +750,7 @@ const fi: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Huonepalvelimeen ei saada yhteyttä\nYritä pian uudelleen',
   'error.server_disconnected': 'Yhteys palvelimeen katkaistiin',
   'error.session_id_unavailable': 'Istuntotunnus ei ole käytettävissä\nYritä uudelleen',
-  'error.webrtc_failed': 'WebRTC-yhteys epäonnistui\nTarkista selaimen asetukset',
+  'error.webrtc_failed': 'Laitteita ei voitu yhdistää\nKokeile toista verkkoa tai selainta',
   'error.browser_unsupported':
     'Tämä selain ei voi muodostaa reaaliaikaisia yhteyksiä\nKokeile Chromen tai Safarin uusinta versiota',
   'error.ssl_required': 'Suojattu yhteys (HTTPS) vaaditaan',
@@ -931,17 +937,17 @@ const fi: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Pidätkö MUSIXQUAREsta? Voit asentaa sen sovellukseksi.<ul class="help-list"><li><strong>iOS:</strong> Jaa → Lisää Koti-valikkoon</li><li><strong>Android:</strong> Valikko → Asenna sovellus</li><li><strong>Windows:</strong> Osoiterivin asennuskuvake</li><li><strong>macOS:</strong> Jaa → Lisää Dockiin</li></ul>',
+    'Pidätkö MUSIXQUAREsta? Voit asentaa sen sovellukseksi.<ul class="help-list"><li><strong>iOS:</strong> Jaa → Lisää Koti-valikkoon</li><li><strong>Android:</strong> Valikko → Asenna sovellus</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Osoiterivin asennuskuvake</li><li><strong>macOS (Safari):</strong> Jaa → Lisää Dockiin</li></ul>',
   'help.local_recommended_html':
-    'Äänen jakaminen on vakainta samassa verkossa.<ul class="help-list"><li>Etäosallistujat voivat käyttää samoja ominaisuuksia.</li><li>Etäosallistujien yhteys kulkee Cloudflare-reittejä pitkin, joten viive voi kasvaa tai vastaanotto voi epäonnistua verkkoyhteydestä riippuen.</li><li>VPN tai rajoitettu verkko voi tehdä yhteydestä epävakaan.</li></ul>',
+    'Äänen jakaminen on vakainta samassa verkossa.<ul class="help-list"><li>Etäosallistujat voivat käyttää samoja ominaisuuksia.</li><li>Etäosallistujat ovat yhteydessä internetin kautta, joten ääni voi tulla myöhässä tai jäädä kuulumatta verkkoyhteydestä riippuen.</li><li>VPN tai rajoitettu verkko voi tehdä yhteydestä epävakaan.</li></ul>',
   'setup.how_to_connect_html':
     'Muodosta yhteys antamalla isännältä saamasi <strong>6-numeroinen koodi</strong>.<ul class="help-list"><li><strong>Isäntä:</strong> ”Luo huone” → tarkista koodi</li><li><strong>Osallistuja:</strong> ”Liity huoneeseen” → anna koodi</li><li>Yhteyden voi muodostaa enintään <strong>100 laitetta isäntä mukaan lukien</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Jokainen osallistuja valitsee <strong>roolin (lähtökanavan)</strong>.<ul class="help-list"><li><strong>Keski:</strong> Stereoääni (oletus)</li><li><strong>Vasen:</strong> <bdi dir="ltr">L</bdi>-kanavan ääni</li><li><strong>Oikea:</strong> <bdi dir="ltr">R</bdi>-kanavan ääni</li><li><strong>Basso:</strong> Matalien taajuuksien miksaus</li></ul>Rooleja voi vaihtaa milloin tahansa <strong>Asetuksissa</strong>.',
+    'Jokainen osallistuja valitsee <strong>roolin</strong>.<ul class="help-list"><li><strong>Keski:</strong> Vasen ja oikea ääni yhdessä (oletus)</li><li><strong>Vasen:</strong> Vain vasen ääni</li><li><strong>Oikea:</strong> Vain oikea ääni</li><li><strong>Basso:</strong> Vain matalat äänet</li></ul>Rooleja voi vaihtaa milloin tahansa <strong>Asetuksissa</strong>.',
   'player.play_media_action_html':
-    'Isännällä on kolme vaihtoehtoa.<ul class="help-list"><li><strong>Lataa paikallinen tiedosto:</strong> Valitse musiikkia laitteeltasi. Tarkka synkronointi on tuettu</li><li><strong>YouTube yhdessä:</strong> Tukee videoita ja soittolistoja. Ei kanavajakoa tai äänitehosteita</li><li><strong>Järjestelmän äänen jakaminen:</strong> Käytettävissä, kun isäntä käyttää tietokoneella Chromium-pohjaista selainta</li></ul>',
+    'Isäntä tai huoneen omistaja sekä ylläpitäjät, joilla on oikeus ”Hallitse mediaa”, voivat valita mediaa.<ul class="help-list"><li><strong>Paikallinen tiedosto:</strong> Valitse musiikkitiedostoja laitteeltasi. Ne synkronoituvat tarkasti.</li><li><strong>YouTube:</strong> Valitse video tai soittolista. Vasemman ja oikean äänen erottelu ja äänitehosteet eivät ole käytettävissä.</li><li><strong>Järjestelmän ääni:</strong> Vain isännälle tai huoneen omistajalle tietokoneen Chromium-pohjaisessa selaimessa. Yhteydessä voi olla enintään 4 laitetta jakava laite mukaan lukien.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Annoit koodin, mutta yhteyttä ei muodostu:</strong> Tarkista koodi ja yritä pian uudelleen. Yritys-, koulu- tai VPN-verkko voi rajoittaa yhteyttä.</li><li><strong>Yhteys on epävakaa:</strong> Paikallisten osallistujien kannattaa pysyä lähempänä reititintä, ja etäosallistujien kannattaa käyttää vakaata internetyhteyttä.</li><li><strong>Muut ongelmat:</strong> Tarkista verkon tila ja käynnistä sovellus uudelleen kaikilla laitteilla. Jos sinulla on kysyttävää, tutustu <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ-sivuun</a> tai ota yhteyttä aivan alhaalla näkyvään sähköpostiosoitteeseen.</li></ul>',
+    '<ul class="help-list"><li><strong>Annoit koodin, mutta yhteyttä ei muodostu:</strong> Tarkista koodi ja yritä pian uudelleen. Yritys-, koulu- tai VPN-verkko voi rajoittaa yhteyttä.</li><li><strong>Yhteys on epävakaa:</strong> Paikallisten osallistujien kannattaa pysyä lähempänä reititintä, ja etäosallistujien kannattaa käyttää vakaata internetyhteyttä.</li><li><strong>Ääntä ei kuulu:</strong> Lisää äänenvoimakkuutta laitteessa ja sovelluksessa. Poista iPhonessa myös äänetön tila käytöstä.</li><li><strong>Laitteet eivät soi samaan aikaan:</strong> Paina ”Synkronoi”. Jos jokin laite on yhä jäljessä tai edellä, säädä sen arvoa avautuvassa ikkunassa.</li><li><strong>Muut ongelmat:</strong> Tarkista verkon tila ja käynnistä sovellus uudelleen kaikilla laitteilla. Näet <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">tilasivulta</a>, toimiiko palvelu. Jos sinulla on kysyttävää, tutustu <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ-sivuun</a> tai ota yhteyttä aivan alhaalla näkyvään sähköpostiosoitteeseen.</li></ul>',
   'chat.peer_connected': '{{name}} liittyi',
   'chat.tracks_added': '{{name}} lisäsi {{count}} kappaletta',
   'chat.track_added_named': '{{name}} lisäsi yhden kappaleen: {{title}}',
@@ -978,15 +984,16 @@ const fi: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Käyttäjän {{name}} yhteys järjestelmän äänen jakamiseen on epävakaa\nYhdistetään uudelleen',
   'system_audio.capture_denied': 'Äänen jakaminen peruutettiin',
-  'system_audio.no_audio_track': '”Jaa ääni” ei ollut käytössä\nYritä uudelleen',
+  'system_audio.no_audio_track':
+    'Ääni ei ollut käytössä jakoikkunassa\nOta se käyttöön ja yritä uudelleen',
   'system_audio.stop': 'Lopeta jakaminen',
   'system_audio.stop_compact': 'Lopeta',
   'system_audio.started':
-    'Järjestelmän äänessä voi olla pieni viive\nSäädä lähdelaitteen äänenvoimakkuus mahdollisimman pieneksi',
+    'Järjestelmän äänessä voi olla pieni viive\nSäädä tämä laite mahdollisimman hiljaiselle',
   'system_audio.stopped': 'Järjestelmän äänen jakaminen päättyi\nJatketaan soittolistaa',
   'system_audio.host_channel_locked': 'Rooleja ei voi vaihtaa järjestelmän äänen jakamisen aikana',
   'system_audio.effects_guest_only':
-    'Järjestelmän ääni on käytössä\nÄänitehosteet vaikuttavat vain vieraslaitteisiin',
+    'Järjestelmän ääni on käytössä\nÄänitehosteet vaikuttavat vain osallistujien laitteisiin',
   'system_audio.desktop_only':
     'Käytettävissä vain tietokoneilla, joissa on Chromium-pohjainen selain (Chrome, Edge jne.)',
   'system_audio.receive_failed':
@@ -1003,7 +1010,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Palvelua koskevat tiedot',
   'legal.content_html':
-    '<strong>Tietosuojakäytäntö</strong><br><span data-legal-standard-storage>Samassa verkossa suurin osa istunnon sisällöstä siirtyy suoraan laitteiden välillä. Signalointipalvelin käsittelee lyhyesti vain huoneen toimintaan, todentamiseen ja uudelleenyhdistämiseen tarvittavia tietoja. Osa etäyhteyksien ja suurten istuntojen tiedoista kulkee Cloudflaren kautta. Etätiedostoja säilytetään enintään 24 tuntia Cloudflaren yksityisessä tallennustilassa, ja vain huoneen osallistujat saavat väliaikaisen latausoikeuden. MUSIXQUARE käyttää, analysoi tai säilyttää tietoja vain palvelun tarjoamiseen, ylläpitämiseen ja suojaamiseen.</span><span data-legal-pro-storage>PRO-huoneiden toimintaan tarvittavat istunnon, jäsenten, soittolistan, toiston ja tiedostolatausten tilat tallennetaan Cloudflareen. Soittolistan alkuperäiset tiedostot säilyvät Cloudflaren yksityisessä tallennustilassa, ja vain huoneen osallistujat voivat ladata niitä lyhytkestoisilla URL-osoitteilla. Tiedostot poistetaan, kun huoneen ylläpitäjä poistaa ne soittolistalta tai palvelun ylläpitäjä poistaa huoneen tiedot. MUSIXQUARE käyttää, analysoi tai säilyttää tietoja vain palvelun tarjoamiseen, ylläpitämiseen ja suojaamiseen.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lue lisää</a><br><br><strong>Tekijänoikeusilmoitus</strong><br>MUSIXQUAREn kautta jaettu sisältö kuuluu asianomaisille oikeudenhaltijoille. Järjestelmän äänen ja tiedostojen jakaminen on tarkoitettu henkilökohtaiseen käyttöön. Käyttäjä vastaa tekijänoikeudella suojatun sisällön luvattomasta jakelusta tai julkisesta välittämisestä. YouTube-sisällön jakaminen käyttää virallista toistotapaa, ja katselukertojen laskenta sekä oikeuksien käsittely noudattavat palvelun käytäntöjä ja oikeudenhaltijoiden asetuksia. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lue lisää</a><br><br><strong>Vastuuvapauslauseke</strong><br>MUSIXQUARE tarjotaan maksutta. Jotkin ominaisuudet käyttävät ulkoisia palveluita, kuten YouTubea tai Cloudflarea, joten niiden muutokset tai käyttökatkot voivat aiheuttaa tilapäisiä rajoituksia. Reaaliaikaisen äänen synkronoinnin ja etäjaon laatu voi vaihdella huomattavasti verkon, selaimen käytäntöjen ja laitteen suorituskyvyn mukaan. Mobiilidatan käytöstä voi aiheutua maksuja, kun Wi-Fi ei ole käytössä. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lue lisää</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tietoja</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historia</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Suunnittelu</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Käännä</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Tietosuojakäytäntö</strong><br><span data-legal-standard-storage>Samassa verkossa suurin osa istunnon sisällöstä siirtyy suoraan laitteiden välillä. Signalointipalvelin käsittelee lyhyesti vain huoneen toimintaan, todentamiseen ja uudelleenyhdistämiseen tarvittavia tietoja. Osa etäyhteyksien ja suurten istuntojen tiedoista kulkee Cloudflaren kautta. Etätiedostoja säilytetään enintään 24 tuntia Cloudflaren yksityisessä tallennustilassa, ja vain huoneen osallistujat saavat väliaikaisen latausoikeuden. MUSIXQUARE käyttää, analysoi tai säilyttää tietoja vain palvelun tarjoamiseen, ylläpitämiseen ja suojaamiseen.</span><span data-legal-pro-storage>PRO-huoneiden toimintaan tarvittavat istunnon, jäsenten, soittolistan, toiston ja tiedostolatausten tilat tallennetaan Cloudflareen. Soittolistan alkuperäiset tiedostot säilyvät Cloudflaren yksityisessä tallennustilassa, ja vain huoneen osallistujat voivat ladata niitä lyhytkestoisilla URL-osoitteilla. Tiedostot poistetaan, kun huoneen ylläpitäjä poistaa ne soittolistalta tai palvelun ylläpitäjä poistaa huoneen tiedot. MUSIXQUARE käyttää, analysoi tai säilyttää tietoja vain palvelun tarjoamiseen, ylläpitämiseen ja suojaamiseen.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lue lisää</a><br><br><strong>Tekijänoikeusilmoitus</strong><br>MUSIXQUAREn kautta jaettu sisältö kuuluu asianomaisille oikeudenhaltijoille. Järjestelmän äänen ja tiedostojen jakaminen on tarkoitettu henkilökohtaiseen käyttöön. Käyttäjä vastaa tekijänoikeudella suojatun sisällön luvattomasta jakelusta tai julkisesta välittämisestä. YouTube-sisällön jakaminen käyttää virallista toistotapaa, ja katselukertojen laskenta sekä oikeuksien käsittely noudattavat palvelun käytäntöjä ja oikeudenhaltijoiden asetuksia. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lue lisää</a><br><br><strong>Vastuuvapauslauseke</strong><br>MUSIXQUARE tarjotaan maksutta. Jotkin ominaisuudet käyttävät ulkoisia palveluita, kuten YouTubea tai Cloudflarea, joten niiden muutokset tai käyttökatkot voivat aiheuttaa tilapäisiä rajoituksia. Reaaliaikaisen äänen synkronoinnin ja etäjaon laatu voi vaihdella huomattavasti verkon, selaimen käytäntöjen ja laitteen suorituskyvyn mukaan. Mobiilidatan käytöstä voi aiheutua maksuja, kun Wi-Fi ei ole käytössä. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lue lisää</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tietoja</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tila</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historia</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Suunnittelu</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Käännä</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default fi;

@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   currentAppPathMatchesLanguage,
+  restoreLocalizedAppPath,
   updateLocalizedAppPath,
 } from '../localized-app-document.ts';
 import { LANGUAGE_OPTIONS, localizedAppEntryPath } from '../locales.ts';
@@ -57,6 +58,21 @@ describe('localized app document URL ownership', () => {
       window.history.replaceState(null, '', rootPath);
       expect(currentAppPathMatchesLanguage('en'), rootPath).toBe(true);
       expect(currentAppPathMatchesLanguage('ko'), rootPath).toBe(false);
+    }
+  });
+
+  it('moves an old history entry to the current language and keeps its state', () => {
+    window.history.replaceState({ guard: 1 }, '', '/ja/?source=nav#queue');
+    restoreLocalizedAppPath('ko');
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(
+      '/ko/?source=nav#queue',
+    );
+    expect(window.history.state).toEqual({ guard: 1 });
+
+    for (const path of ['/', '/123456', '/about']) {
+      window.history.replaceState(null, '', path);
+      restoreLocalizedAppPath('ko');
+      expect(window.location.pathname).toBe(path);
     }
   });
 

@@ -54,7 +54,7 @@ test.describe('Linelight demo mode', () => {
     await expect(page.locator('#dialog-overlay.show')).toContainText(
       'Welcome! Ready for a quick tour of our features?',
     );
-    await expect(page.locator('#btn-dialog-ok')).toHaveText('Start Tour');
+    await expect(page.locator('#btn-dialog-ok')).toHaveText('Start tour');
     await page.locator('#btn-dialog-ok').click();
 
     await expect(page.locator('#demo-overlay')).toHaveClass(/active/, { timeout: 15_000 });
@@ -161,8 +161,8 @@ test.describe('Linelight demo mode', () => {
     await page.locator('[data-demo-step="3"]').click();
     await expect(page.locator('.demo-support-copy')).toHaveCount(0);
     await expect(page.locator('[data-demo-effect="bass"]')).toBeVisible();
-    await expect(page.locator('[data-demo-effect="bass"]')).toContainText('Bass Boost');
-    await expect(page.locator('[data-demo-effect="treble"]')).toContainText('Treble Boost');
+    await expect(page.locator('[data-demo-effect="bass"]')).toContainText('Bass boost');
+    await expect(page.locator('[data-demo-effect="treble"]')).toContainText('Treble boost');
     await expect(page.locator('[data-demo-effect="reverb"]')).toContainText('Reverb');
     await expect(page.locator('[data-demo-effect="surround"]')).toContainText('Surround');
     const effectLayout = await page.evaluate(() => {

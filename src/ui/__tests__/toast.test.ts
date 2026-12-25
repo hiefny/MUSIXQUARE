@@ -1057,6 +1057,17 @@ describe('showLoader', () => {
     expect(headerLoaderText()).toBe('Uploading 1/3');
   });
 
+  it('rewrites a waiting status when the language changes', () => {
+    let word = 'Downloading';
+    showLoader(true, () => word);
+    expect(headerLoaderText()).toBe('Downloading');
+
+    word = 'ダウンロード中';
+    bus.emit('i18n:changed', 'ja');
+
+    expect(headerLoaderText()).toBe('ダウンロード中');
+  });
+
   it('adds loading class when show=true', () => {
     showLoader(true, 'Loading...');
     const header = document.getElementById('main-header')!;

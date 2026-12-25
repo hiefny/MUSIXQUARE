@@ -2,7 +2,7 @@ import { createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
-import { getResolvedLanguage, t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import { languageDirection } from '../i18n/locales.ts';
 import { getTrackDisplayTitle } from '../player/track-display.ts';
 import { beginBackSurfaceTransition, getUiElement, onWindowBack, syncOverlayState } from './dom.ts';
@@ -130,7 +130,7 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
   };
   const sendUpdate = (force = false): void => {
     if (disposed || closing || !ready) return;
-    const lang = getResolvedLanguage();
+    const lang = getDisplayedLanguage();
     const payload = {
       name: t('screensaver.name'),
       backLabel: t('screensaver.back'),

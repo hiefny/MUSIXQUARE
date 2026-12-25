@@ -181,6 +181,18 @@ describe('app UX markup contract', () => {
     expect(links.map((link) => link.dataset.i18n)).toEqual(['account.privacy', 'account.terms']);
   });
 
+  it('leaves the install steps out of Help in the installed app only', () => {
+    const installTitles = [...appDocument.querySelectorAll('[data-i18n="help.install_app"]')];
+    expect(installTitles).toHaveLength(2);
+    for (const title of installTitles) {
+      expect(title.closest('.help-block')?.classList.contains('help-install-block')).toBe(true);
+    }
+    expect(appDocument.querySelectorAll('.help-install-block')).toHaveLength(2);
+    expect(appStylesheet).toMatch(
+      /html\.standalone \.help-install-block\s*\{\s*display:\s*none;\s*\}/u,
+    );
+  });
+
   it('uses stable cutout question icons on help titles without changing navigation icons', () => {
     const icons = [...appDocument.querySelectorAll<SVGElement>('.help-question-icon')];
     const compactNavPath = appDocument.querySelector('#btn-help-compact path')?.getAttribute('d');
@@ -830,7 +842,19 @@ describe('app UX markup contract', () => {
     expect(editor?.getAttribute('role')).toBe('textbox');
     expect(editor?.getAttribute('inputmode')).toBe('text');
     expect(editor?.getAttribute('enterkeyhint')).toBe('done');
-    expect(editor?.getAttribute('aria-describedby')).toBe('manual-sync-range-hint');
+    expect(editor?.getAttribute('aria-describedby')).toBe(
+      'manual-sync-range-hint manual-sync-direction-hint',
+    );
+    // The panel says which way + and - move the sound, in view and on each nudge.
+    const directionHint = appDocument.getElementById('manual-sync-direction-hint');
+    expect(directionHint?.getAttribute('data-i18n')).toBe('player.manual_sync_hint');
+    expect(directionHint?.classList.contains('sr-only')).toBe(false);
+    expect(appStylesheet).toMatch(
+      /@media \(max-height: 420px\) \{[^@]*\.sync-direction-hint\s*\{\s*display:\s*none;\s*\}/u,
+    );
+    for (const nudge of overlay?.querySelectorAll('.sync-nudge-btn') ?? []) {
+      expect(nudge.getAttribute('aria-describedby')).toBe('manual-sync-direction-hint');
+    }
     expect(appDocument.getElementById('manual-sync-range-hint')?.textContent).toContain(
       '-9999 … +9999 ms',
     );

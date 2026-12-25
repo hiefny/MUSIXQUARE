@@ -11,6 +11,9 @@ const el: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Μετατρέψτε τηλέφωνα, tablet και υπολογιστές σε ένα ενιαίο συγχρονισμένο ασύρματο ηχοσύστημα. Αναπαράγετε μαζί μουσική, περιεχόμενο από το YouTube και ήχο συστήματος απευθείας στον φυλλομετρητή. Δεν απαιτείται εγκατάσταση.',
+  'app.start_failed': 'Δεν ήταν δυνατή η εκκίνηση της εφαρμογής.',
+  'app.javascript_required':
+    'Το MUSIXQUARE απαιτεί JavaScript. Ενεργοποιήστε τη JavaScript στις ρυθμίσεις του φυλλομετρητή σας και δοκιμάστε ξανά.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -89,8 +92,8 @@ const el: Record<I18nKey, string> = {
     'Θα διαγραφούν το ψευδώνυμο, οι συνεδρίες σύνδεσης και τα δικαιώματα δωματίων που συνδέονται με τον λογαριασμό. Το περιεχόμενο που κοινοποιήθηκε σε δωμάτιο ακολουθεί την πολιτική διατήρησης του αντίστοιχου δωματίου.',
   'account.delete_pending':
     'Ο λογαριασμός διαγράφεται\nΤα δικαιώματα PRO αφαιρούνται με ασφάλεια και η διαγραφή θα ολοκληρωθεί αυτόματα',
-  'common.previous': 'Προηγούμενο',
-  'common.next_desc': 'Επόμενο',
+  'common.previous': 'Προηγούμενη διαφάνεια',
+  'common.next_desc': 'Επόμενη διαφάνεια',
   'common.volume_percent': 'Ένταση: {{val}}%',
   'common.youtube_device_volume':
     'Ρυθμίστε την ένταση του YouTube με τα κουμπιά έντασης της συσκευής',
@@ -156,6 +159,7 @@ const el: Record<I18nKey, string> = {
   'player.play_speakers': 'Χρήση ως ηχείο',
   'player.auto_sync_label': 'Αυτόματα (ms)',
   'player.manual_sync_label': 'Χειροκίνητος συγχρονισμός (ms)',
+  'player.manual_sync_hint': 'Πατήστε + αν ο ήχος αυτής της συσκευής καθυστερεί ή - αν προηγείται',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Μετάβαση στο κομμάτι που αναπαράγεται',
@@ -242,7 +246,7 @@ const el: Record<I18nKey, string> = {
   'settings.light': 'Φωτεινό',
   'player.visualizer_circular': 'Κυκλική',
   'player.visualizer_spectrum': 'Φάσμα',
-  'settings.language': 'Γλώσσα',
+  'settings.language': 'Γλώσσα · Language',
   'settings.language_select': 'Επιλογή',
   'settings.language_system': 'Σύστημα',
   'settings.language_dialog_title': 'Επιλέξτε γλώσσα',
@@ -317,13 +321,13 @@ const el: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Να αφαιρεθούν όλες οι συσκευές που συνδέονται ως {{name}};',
   'connect.device_toggle': 'Συνδεδεμένες συσκευές για {{name}}',
   'connect.device_label': 'Συσκευή {{platform}} ({{code}})',
-  'connect.platform_other': 'Άλλη',
+  'connect.device_label_other': 'Άλλη συσκευή ({{code}})',
   'connect.current_device': 'Τρέχουσα συσκευή',
   'connect.no_session': 'Δημιουργήστε πρώτα ένα δωμάτιο',
   'connect.generating_qr': 'Δημιουργία κωδικού QR...',
   'connect.qr_load_failed': 'Δεν ήταν δυνατή η φόρτωση του κωδικού QR',
   'connect.kick_title': 'Αφαίρεση συσκευής',
-  'connect.kick_message': 'Να αφαιρεθεί η {{name}} από το δωμάτιο;',
+  'connect.kick_message': 'Να αφαιρεθεί από το δωμάτιο: {{name}};',
   'connect.kick_yes': 'Αφαίρεση',
   'connect.kick_no': 'Όχι',
   'connect.kicked_title': 'Η συσκευή αφαιρέθηκε',
@@ -483,7 +487,7 @@ const el: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Αυτή η συσκευή δεν μπορεί να αναπαραγάγει το τρέχον κομμάτι.',
   'chat.system_audio_started_system_message':
-    'Η κοινοποίηση ήχου συστήματος ξεκίνησε. Μια μικρή καθυστέρηση μεταξύ της συσκευής του οικοδεσπότη και των συσκευών των μελών είναι φυσιολογική. Συνιστάται να μειώσετε όσο γίνεται την ένταση της συσκευής του οικοδεσπότη για να αποφύγετε την ηχώ.',
+    'Η κοινοποίηση ήχου συστήματος ξεκίνησε. Μια μικρή καθυστέρηση μεταξύ της συσκευής του οικοδεσπότη και των συσκευών των μελών είναι φυσιολογική. Συνιστάται να μειώσετε όσο γίνεται περισσότερο την ένταση της συσκευής του οικοδεσπότη για να αποφύγετε την ηχώ.',
   'chat.system_audio_stopped_system_message':
     'Η κοινοποίηση ήχου συστήματος ολοκληρώθηκε. Ο οικοδεσπότης μπορεί να αυξήσει ξανά την ένταση της συσκευής ώστε να λειτουργεί πάλι ως ηχείο.',
   'chat.remote_upload_limited_system_message':
@@ -504,14 +508,14 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Ιδιωτικό μήνυμα προς {{name}}',
   'chat.cmd_target_not_found': 'Δεν βρέθηκε η συσκευή: {{target}}',
   'chat.cmd_no_permission': 'Δεν διαθέτετε το απαιτούμενο δικαίωμα',
-  'chat.cmd_nick_changed': 'Το όνομα άλλαξε σε {{name}}',
+  'chat.cmd_nick_changed': 'Το ψευδώνυμο άλλαξε σε {{name}}',
   'chat.cmd_already_op': 'Υπάρχουν ήδη δικαιώματα διαχειριστή για {{name}}',
   'chat.cmd_not_op': 'Δεν υπάρχουν δικαιώματα διαχειριστή για {{name}}',
   'chat.cmd_help_title': 'Διαθέσιμες εντολές',
   'chat.cmd_help_target_hint': '* Ως [συσκευή] εισαγάγετε τον μοναδικό αριθμό της (π.χ. #1)',
   'chat.cmd_unknown': 'Άγνωστη εντολή: /{{cmd}}',
   'chat.cmd_usage': 'Χρήση: {{usage}}',
-  'chat.cmd_users_title': 'Συνδεδεμένοι χρήστες',
+  'chat.cmd_users_title': 'Συνδεδεμένα μέλη',
 
   'chat.cmd_users_me': 'εγώ',
 
@@ -534,7 +538,7 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [συσκευή]',
   'chat.cmd_u_unmute': '/unmute [συσκευή]',
   'chat.cmd_d_help': 'Λίστα εντολών',
-  'chat.cmd_d_users': 'Προβολή συνδεδεμένων χρηστών',
+  'chat.cmd_d_users': 'Προβολή συνδεδεμένων μελών',
   'chat.cmd_d_bot': 'Αίτημα στην AI για διαχείριση της λίστας αναπαραγωγής',
   'chat.cmd_d_clear': 'Εκκαθάριση ιστορικού συνομιλίας',
   'chat.cmd_d_screensaver': 'Άνοιγμα προφύλαξης οθόνης',
@@ -566,7 +570,8 @@ const el: Record<I18nKey, string> = {
   'youtube.watch_together': 'Παρακολούθηση YouTube μαζί',
   'youtube.ready': 'Το YouTube είναι έτοιμο!\nΠατήστε Αναπαραγωγή',
   'youtube.thumbnail': 'Μικρογραφία προεπισκόπησης YouTube',
-  'youtube.load_fail': 'Δεν ήταν δυνατή η φόρτωση του API YouTube\nΕλέγξτε τη σύνδεσή σας!',
+  'youtube.load_fail':
+    'Δεν ήταν δυνατή η φόρτωση του YouTube\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'youtube.video_unavailable': 'Το βίντεο δεν είναι διαθέσιμο, μετάβαση στο επόμενο κομμάτι',
   'youtube.load_timeout': 'Λήξη χρονικού ορίου φόρτωσης του YouTube\nΔοκιμάστε ξανά',
   'youtube.invalid_link': 'Μη έγκυρος σύνδεσμος YouTube',
@@ -645,6 +650,8 @@ const el: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Ο συγχρονισμός ρυθμίσεων είναι ενεργός',
   'toast.settings_sync_admin_required':
     'Ο συγχρονισμός ρυθμίσεων είναι ενεργός\nΓια αυτή τη συσκευή, κλείστε τον στις Ρυθμίσεις',
+  'toast.language_load_failed':
+    'Δεν ήταν δυνατή η φόρτωση της γλώσσας\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'toast.virtual_bass_on': 'Τα εικονικά μπάσα είναι ενεργά',
   'toast.virtual_bass_off': 'Τα εικονικά μπάσα είναι ανενεργά',
   'toast.virtual_treble_on': 'Τα εικονικά πρίμα είναι ενεργά',
@@ -679,7 +686,7 @@ const el: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Δεν υπάρχουν υποστηριζόμενα αρχεία ήχου για προσθήκη',
   'dialog.large_room_file.title': 'Κοινοποίηση αρχείων σε μεγάλο δωμάτιο',
   'dialog.large_room_file.message':
-    'Στο ίδιο δίκτυο, η απευθείας μεταφορά αρχείων είναι σταθερή για έως 8 συσκευές μελών, χωρίς τον οικοδεσπότη. Σε μεγαλύτερα τοπικά δωμάτια, τα αρχεία ενδέχεται να διανέμονται μέσω Cloudflare R2.\n\nΣυνέχεια;',
+    'Στο ίδιο δίκτυο υπάρχουν περισσότερες από 8 συσκευές μελών, γι’ αυτό τα αρχεία στέλνονται μέσω διακομιστή στο διαδίκτυο. Αυτό μπορεί να διαρκέσει περισσότερο και αρχεία πάνω από 200 MB δεν μπορούν να σταλούν.\n\nΣυνέχεια;',
   'dialog.continue': 'Συνέχεια',
   'toast.sync_reset': 'Η απόκλιση συγχρονισμού μηδενίστηκε',
   'toast.stop_sent': 'Το αίτημα διακοπής στάλθηκε',
@@ -703,7 +710,7 @@ const el: Record<I18nKey, string> = {
     'Μόλις έγινε προσπάθεια αυτόματου συγχρονισμού\nΑν εξακολουθεί να υπάρχει καθυστέρηση, ρυθμίστε τώρα την τιμή',
   'toast.playlist_ended': 'Το τελευταίο στοιχείο πολυμέσων ολοκληρώθηκε',
   'toast.connection_closing': 'Η σύνδεση χάθηκε και η ρύθμιση δεν συγχρονίστηκε',
-  'toast.host_changed_setting': 'Οι ρυθμίσεις άλλαξαν',
+  'toast.host_changed_setting': 'Η ένταση ή τα ηχητικά εφέ του δωματίου άλλαξαν',
   'toast.session_mismatch': 'Οι συνεδρίες δεν αντιστοιχούν\nΗ μεταφορά αρχείου θα επαναληφθεί',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -772,9 +779,10 @@ const el: Record<I18nKey, string> = {
     'Δεν υπάρχει σύνδεση με τον διακομιστή δωματίου\nΔοκιμάστε ξανά σε λίγο',
   'error.server_disconnected': 'Η σύνδεση με τον διακομιστή διακόπηκε',
   'error.session_id_unavailable': 'Το ID δωματίου δεν είναι διαθέσιμο\nΔοκιμάστε ξανά',
-  'error.webrtc_failed': 'Η σύνδεση WebRTC απέτυχε\nΕλέγξτε τις ρυθμίσεις του φυλλομετρητή',
+  'error.webrtc_failed':
+    'Δεν ήταν δυνατή η σύνδεση των συσκευών\nΔοκιμάστε άλλο δίκτυο ή φυλλομετρητή',
   'error.browser_unsupported':
-    'Αυτός ο φυλλομετρητής δεν υποστηρίζει συνδέσεις σε πραγματικό χρόνο\nΔοκιμάστε Chrome ή Safari',
+    'Αυτός ο φυλλομετρητής δεν υποστηρίζει συνδέσεις σε πραγματικό χρόνο\nΔοκιμάστε την τελευταία έκδοση Chrome ή Safari',
   'error.ssl_required': 'Απαιτείται ασφαλής σύνδεση (HTTPS)',
   'error.room_password_required': 'Αυτό το δωμάτιο απαιτεί κωδικό πρόσβασης.',
   'error.room_password_invalid': 'Ο κωδικός πρόσβασης δωματίου δεν ταιριάζει.',
@@ -962,17 +970,17 @@ const el: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Σας αρέσει το MUSIXQUARE; Μπορείτε να το εγκαταστήσετε ως εφαρμογή.<ul class="help-list"><li><strong>iOS:</strong> Κοινοποίηση → Προσθήκη στην οθόνη Αφετηρίας</li><li><strong>Android:</strong> Μενού → Εγκατάσταση εφαρμογής</li><li><strong>Windows:</strong> Εικονίδιο εγκατάστασης στη γραμμή διευθύνσεων</li><li><strong>macOS:</strong> Κοινοποίηση → Προσθήκη στο Dock</li></ul>',
+    'Σας αρέσει το MUSIXQUARE; Μπορείτε να το εγκαταστήσετε ως εφαρμογή.<ul class="help-list"><li><strong>iOS:</strong> Κοινοποίηση → Προσθήκη στην οθόνη Αφετηρίας</li><li><strong>Android:</strong> Μενού → Εγκατάσταση εφαρμογής</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Εικονίδιο εγκατάστασης στη γραμμή διευθύνσεων</li><li><strong>macOS (Safari):</strong> Κοινοποίηση → Προσθήκη στο Dock</li></ul>',
   'help.local_recommended_html':
-    'Η κοινοποίηση ήχου είναι πιο σταθερή στο ίδιο δίκτυο.<ul class="help-list"><li>Τα απομακρυσμένα μέλη μπορούν να χρησιμοποιούν τις ίδιες λειτουργίες.</li><li>Τα απομακρυσμένα μέλη χρησιμοποιούν διαδρομές Cloudflare, επομένως η καθυστέρηση μπορεί να αυξηθεί ή η λήψη να αποτύχει ανάλογα με τις συνθήκες δικτύου.</li><li>Ένα VPN ή περιορισμένο δίκτυο μπορεί να προκαλέσει αστάθεια στη σύνδεση.</li></ul>',
+    'Η κοινοποίηση ήχου είναι πιο σταθερή στο ίδιο δίκτυο.<ul class="help-list"><li>Τα απομακρυσμένα μέλη μπορούν να χρησιμοποιούν τις ίδιες λειτουργίες.</li><li>Τα απομακρυσμένα μέλη συνδέονται μέσω διαδικτύου, επομένως ο ήχος μπορεί να καθυστερεί ή να μη φτάνει, ανάλογα με τις συνθήκες δικτύου.</li><li>Ένα VPN ή περιορισμένο δίκτυο μπορεί να προκαλέσει αστάθεια στη σύνδεση.</li></ul>',
   'setup.how_to_connect_html':
     'Για σύνδεση, εισαγάγετε τον <strong>εξαψήφιο κωδικό</strong> του οικοδεσπότη.<ul class="help-list"><li><strong>Οικοδεσπότης:</strong> «Δημιουργία δωματίου» → προβολή κωδικού</li><li><strong>Μέλος:</strong> «Συμμετοχή σε δωμάτιο» → εισαγωγή κωδικού</li><li>Μπορούν να συνδεθούν έως <strong>100 συσκευές μαζί με τον οικοδεσπότη</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Κάθε μέλος επιλέγει έναν <strong>ρόλο (κανάλι εξόδου)</strong>.<ul class="help-list"><li><strong>Κέντρο:</strong> στερεοφωνική έξοδος (προεπιλογή)</li><li><strong>Αριστερό:</strong> έξοδος καναλιού <bdi dir="ltr">L</bdi></li><li><strong>Δεξί:</strong> έξοδος καναλιού <bdi dir="ltr">R</bdi></li><li><strong>Μπάσα:</strong> μικτή έξοδος χαμηλών συχνοτήτων</li></ul>Μπορείτε να αλλάξετε ρόλους οποιαδήποτε στιγμή στις <strong>Ρυθμίσεις</strong>.',
+    'Κάθε μέλος επιλέγει έναν <strong>ρόλο</strong>.<ul class="help-list"><li><strong>Κέντρο:</strong> αριστερός και δεξιός ήχος μαζί (προεπιλογή)</li><li><strong>Αριστερό:</strong> μόνο ο αριστερός ήχος</li><li><strong>Δεξί:</strong> μόνο ο δεξιός ήχος</li><li><strong>Μπάσα:</strong> μόνο οι χαμηλοί ήχοι</li></ul>Μπορείτε να αλλάξετε ρόλους οποιαδήποτε στιγμή στις <strong>Ρυθμίσεις</strong>.',
   'player.play_media_action_html':
-    'Ο οικοδεσπότης έχει 3 επιλογές.<ul class="help-list"><li><strong>Φόρτωση τοπικού αρχείου:</strong> επιλέξτε μουσική από τη συσκευή. Υποστηρίζεται ακριβής συγχρονισμός</li><li><strong>YouTube μαζί:</strong> υποστηρίζονται βίντεο και λίστες αναπαραγωγής. Χωρίς διαχωρισμό καναλιών ή ηχητικά εφέ</li><li><strong>Κοινοποίηση ήχου συστήματος:</strong> διαθέσιμη όταν ο οικοδεσπότης χρησιμοποιεί φυλλομετρητή βασισμένο στο Chromium σε υπολογιστή</li></ul>',
+    'Ο οικοδεσπότης ή ο κάτοχος του δωματίου και οι διαχειριστές με το δικαίωμα «Διαχείριση πολυμέσων» μπορούν να επιλέξουν πολυμέσα.<ul class="help-list"><li><strong>Τοπικό αρχείο:</strong> επιλέξτε αρχεία μουσικής από τη συσκευή. Συγχρονίζονται με ακρίβεια.</li><li><strong>YouTube:</strong> επιλέξτε βίντεο ή λίστα αναπαραγωγής. Ο διαχωρισμός αριστερού και δεξιού ήχου και τα ηχητικά εφέ δεν είναι διαθέσιμα.</li><li><strong>Ήχος συστήματος:</strong> μόνο για τον οικοδεσπότη ή τον κάτοχο του δωματίου, σε φυλλομετρητή βασισμένο στο Chromium σε υπολογιστή. Μπορούν να συνδεθούν έως 4 συσκευές, μαζί με αυτήν που κοινοποιεί.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Εισαγάγατε τον κωδικό αλλά δεν μπορείτε να συνδεθείτε:</strong> ελέγξτε τον κωδικό και δοκιμάστε ξανά σε λίγο. Εταιρικά, σχολικά δίκτυα ή VPN ενδέχεται να περιορίζουν τη σύνδεση.</li><li><strong>Ασταθής σύνδεση:</strong> τα τοπικά μέλη μπορούν να πλησιάσουν τον δρομολογητή, ενώ τα απομακρυσμένα μέλη πρέπει να χρησιμοποιούν σταθερή σύνδεση στο διαδίκτυο.</li><li><strong>Άλλα προβλήματα:</strong> ελέγξτε την κατάσταση δικτύου και επανεκκινήστε την εφαρμογή σε όλες τις συσκευές. Για ερωτήσεις, ανατρέξτε στις <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Συχνές ερωτήσεις</a> ή επικοινωνήστε μαζί μας μέσω του email στο κάτω μέρος.</li></ul>',
+    '<ul class="help-list"><li><strong>Εισαγάγατε τον κωδικό αλλά δεν μπορείτε να συνδεθείτε:</strong> ελέγξτε τον κωδικό και δοκιμάστε ξανά σε λίγο. Εταιρικά, σχολικά δίκτυα ή VPN ενδέχεται να περιορίζουν τη σύνδεση.</li><li><strong>Ασταθής σύνδεση:</strong> τα τοπικά μέλη μπορούν να πλησιάσουν τον δρομολογητή, ενώ τα απομακρυσμένα μέλη πρέπει να χρησιμοποιούν σταθερή σύνδεση στο διαδίκτυο.</li><li><strong>Δεν ακούγεται ήχος:</strong> αυξήστε την ένταση στη συσκευή και στην εφαρμογή. Σε iPhone, απενεργοποιήστε και την αθόρυβη λειτουργία.</li><li><strong>Οι συσκευές δεν είναι συγχρονισμένες:</strong> πατήστε «Συγχρ.». Αν μια συσκευή εξακολουθεί να καθυστερεί ή να προηγείται, προσαρμόστε την τιμή της στο παράθυρο που ανοίγει.</li><li><strong>Άλλα προβλήματα:</strong> ελέγξτε την κατάσταση δικτύου και επανεκκινήστε την εφαρμογή σε όλες τις συσκευές. Δείτε στη <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">σελίδα κατάστασης</a> αν λειτουργεί η υπηρεσία. Για ερωτήσεις, ανατρέξτε στις <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Συχνές ερωτήσεις</a> ή επικοινωνήστε μαζί μας μέσω του email στο κάτω μέρος.</li></ul>',
   'chat.peer_connected': 'Συνδέθηκε: {{name}}',
   'chat.tracks_added': 'Κομμάτια που προστέθηκαν από {{name}}: {{count}}',
   'chat.track_added_named': 'Κομμάτι που προστέθηκε από {{name}}: {{title}}',
@@ -1011,11 +1019,12 @@ const el: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Η σύνδεση ήχου συστήματος για {{name}} είναι ασταθής\nΓίνεται επανασύνδεση',
   'system_audio.capture_denied': 'Η κοινοποίηση ήχου ακυρώθηκε',
-  'system_audio.no_audio_track': 'Η επιλογή «Κοινοποίηση ήχου» δεν ενεργοποιήθηκε\nΔοκιμάστε ξανά',
+  'system_audio.no_audio_track':
+    'Ο ήχος δεν ήταν ενεργός στο παράθυρο κοινοποίησης\nΕνεργοποιήστε τον και δοκιμάστε ξανά',
   'system_audio.stop': 'Διακοπή κοινοποίησης',
   'system_audio.stop_compact': 'Διακοπή',
   'system_audio.started':
-    'Ο ήχος συστήματος ενδέχεται να έχει μικρή καθυστέρηση\nΜειώστε την ένταση της πηγής, αν είναι δυνατό',
+    'Ο ήχος συστήματος ενδέχεται να έχει μικρή καθυστέρηση\nΧαμηλώστε τον ήχο αυτής της συσκευής όσο γίνεται',
   'system_audio.stopped':
     'Η κοινοποίηση ήχου συστήματος ολοκληρώθηκε\nΗ αναπαραγωγή της λίστας συνεχίζεται',
   'system_audio.host_channel_locked':
@@ -1038,7 +1047,7 @@ const el: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Πληροφορίες υπηρεσίας',
   'legal.content_html':
-    '<strong>Πολιτική απορρήτου</strong><br><span data-legal-standard-storage>Στο ίδιο δίκτυο, το μεγαλύτερο μέρος του περιεχομένου της συνεδρίας μεταδίδεται απευθείας μεταξύ των συσκευών. Ο διακομιστής σηματοδοσίας επεξεργάζεται προσωρινά μόνο δεδομένα λειτουργίας του δωματίου, ελέγχου ταυτότητας και επανασύνδεσης· ορισμένα δεδομένα απομακρυσμένων ή μεγάλων συνεδριών μεταδίδονται μέσω Cloudflare. Τα απομακρυσμένα αρχεία διατηρούνται έως 24 ώρες σε ιδιωτικό χώρο αποθήκευσης Cloudflare· μόνο τα μέλη του δωματίου αποκτούν προσωρινή πρόσβαση λήψης. Το MUSIXQUARE αποκτά πρόσβαση, αναλύει ή διατηρεί δεδομένα μόνο για την παροχή, λειτουργία και προστασία της υπηρεσίας.</span><span data-legal-pro-storage>Τα δωμάτια PRO αποθηκεύουν στο Cloudflare την κατάσταση συνεδρίας, μελών, λίστας αναπαραγωγής, αναπαραγωγής και αποστολών που απαιτείται για τη λειτουργία. Τα αρχικά αρχεία της λίστας παραμένουν σε ιδιωτικό χώρο αποθήκευσης Cloudflare· μόνο τα μέλη του δωματίου μπορούν να τα κατεβάσουν μέσω URL μικρής διάρκειας. Τα αρχεία διαγράφονται όταν ένας διαχειριστής τα αφαιρέσει από τη λίστα ή όταν ο υπεύθυνος λειτουργίας διαγράψει τα δεδομένα του δωματίου. Το MUSIXQUARE αποκτά πρόσβαση, αναλύει ή διατηρεί δεδομένα μόνο για την παροχή, λειτουργία και προστασία της υπηρεσίας.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μάθετε περισσότερα</a><br><br><strong>Ειδοποίηση πνευματικών δικαιωμάτων</strong><br>Το περιεχόμενο που κοινοποιείται μέσω MUSIXQUARE ανήκει στους αντίστοιχους κατόχους δικαιωμάτων. Η κοινοποίηση ήχου συστήματος και αρχείων προορίζεται για προσωπική χρήση. Οι χρήστες είναι υπεύθυνοι για μη εξουσιοδοτημένη διανομή ή δημόσια μετάδοση περιεχομένου που προστατεύεται από πνευματικά δικαιώματα. Η κοινοποίηση YouTube χρησιμοποιεί την επίσημη μέθοδο αναπαραγωγής, ενώ οι προβολές και η διαχείριση δικαιωμάτων ακολουθούν τις πολιτικές της υπηρεσίας και τις ρυθμίσεις των κατόχων δικαιωμάτων. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μάθετε περισσότερα</a><br><br><strong>Αποποίηση ευθύνης</strong><br>Το MUSIXQUARE παρέχεται δωρεάν. Ορισμένες λειτουργίες βασίζονται σε εξωτερικές υπηρεσίες όπως το YouTube ή το Cloudflare, επομένως ενδέχεται να υπάρξουν προσωρινοί περιορισμοί αν αυτές αλλάξουν ή τεθούν εκτός λειτουργίας. Η ποιότητα συγχρονισμού ήχου σε πραγματικό χρόνο και απομακρυσμένης κοινοποίησης μπορεί να διαφέρει σημαντικά ανάλογα με το δίκτυο, την πολιτική του φυλλομετρητή και την απόδοση της συσκευής. Ενδέχεται να ισχύουν χρεώσεις δεδομένων κινητής όταν δεν χρησιμοποιείται Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μάθετε περισσότερα</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Σχετικά</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ιστορικό</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Σχεδίαση</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μετάφραση</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Πολιτική απορρήτου</strong><br><span data-legal-standard-storage>Στο ίδιο δίκτυο, το μεγαλύτερο μέρος του περιεχομένου της συνεδρίας μεταδίδεται απευθείας μεταξύ των συσκευών. Ο διακομιστής σηματοδοσίας επεξεργάζεται προσωρινά μόνο δεδομένα λειτουργίας του δωματίου, ελέγχου ταυτότητας και επανασύνδεσης· ορισμένα δεδομένα απομακρυσμένων ή μεγάλων συνεδριών μεταδίδονται μέσω Cloudflare. Τα απομακρυσμένα αρχεία διατηρούνται έως 24 ώρες σε ιδιωτικό χώρο αποθήκευσης Cloudflare· μόνο τα μέλη του δωματίου αποκτούν προσωρινή πρόσβαση λήψης. Το MUSIXQUARE αποκτά πρόσβαση, αναλύει ή διατηρεί δεδομένα μόνο για την παροχή, λειτουργία και προστασία της υπηρεσίας.</span><span data-legal-pro-storage>Τα δωμάτια PRO αποθηκεύουν στο Cloudflare την κατάσταση συνεδρίας, μελών, λίστας αναπαραγωγής, αναπαραγωγής και αποστολών που απαιτείται για τη λειτουργία. Τα αρχικά αρχεία της λίστας παραμένουν σε ιδιωτικό χώρο αποθήκευσης Cloudflare· μόνο τα μέλη του δωματίου μπορούν να τα κατεβάσουν μέσω URL μικρής διάρκειας. Τα αρχεία διαγράφονται όταν ένας διαχειριστής τα αφαιρέσει από τη λίστα ή όταν ο υπεύθυνος λειτουργίας διαγράψει τα δεδομένα του δωματίου. Το MUSIXQUARE αποκτά πρόσβαση, αναλύει ή διατηρεί δεδομένα μόνο για την παροχή, λειτουργία και προστασία της υπηρεσίας.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μάθετε περισσότερα</a><br><br><strong>Ειδοποίηση πνευματικών δικαιωμάτων</strong><br>Το περιεχόμενο που κοινοποιείται μέσω MUSIXQUARE ανήκει στους αντίστοιχους κατόχους δικαιωμάτων. Η κοινοποίηση ήχου συστήματος και αρχείων προορίζεται για προσωπική χρήση. Οι χρήστες είναι υπεύθυνοι για μη εξουσιοδοτημένη διανομή ή δημόσια μετάδοση περιεχομένου που προστατεύεται από πνευματικά δικαιώματα. Η κοινοποίηση YouTube χρησιμοποιεί την επίσημη μέθοδο αναπαραγωγής, ενώ οι προβολές και η διαχείριση δικαιωμάτων ακολουθούν τις πολιτικές της υπηρεσίας και τις ρυθμίσεις των κατόχων δικαιωμάτων. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μάθετε περισσότερα</a><br><br><strong>Αποποίηση ευθύνης</strong><br>Το MUSIXQUARE παρέχεται δωρεάν. Ορισμένες λειτουργίες βασίζονται σε εξωτερικές υπηρεσίες όπως το YouTube ή το Cloudflare, επομένως ενδέχεται να υπάρξουν προσωρινοί περιορισμοί αν αυτές αλλάξουν ή τεθούν εκτός λειτουργίας. Η ποιότητα συγχρονισμού ήχου σε πραγματικό χρόνο και απομακρυσμένης κοινοποίησης μπορεί να διαφέρει σημαντικά ανάλογα με το δίκτυο, την πολιτική του φυλλομετρητή και την απόδοση της συσκευής. Ενδέχεται να ισχύουν χρεώσεις δεδομένων κινητής όταν δεν χρησιμοποιείται Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μάθετε περισσότερα</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Σχετικά</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Κατάσταση</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ιστορικό</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Σχεδίαση</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Μετάφραση</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default el;

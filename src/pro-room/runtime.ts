@@ -489,7 +489,7 @@ const activeTransferLoaderIds = new Set<string>();
 let youtubeManifestUpgradeTail: Promise<void> = Promise.resolve();
 const attemptedYouTubeManifestUpgrades = new Set<QueueItemId>();
 
-function openTransferLoader(kind: 'upload' | 'download', text: string): string {
+function openTransferLoader(kind: 'upload' | 'download', text: () => string): string {
   const id = `pro-room-${kind}-${++transferLoaderSequence}`;
   activeTransferLoaderIds.add(id);
   showLoader(true, text, id);
@@ -545,7 +545,7 @@ let entryConnectingLoader: EntryConnectingLoader | null = null;
 function openEntryConnectingLoader(): EntryConnectingLoader {
   const loader: EntryConnectingLoader = { awaitingDownload: false };
   entryConnectingLoader = loader;
-  showLoader(true, t('pro.connecting_server'), ENTRY_CONNECTING_LOADER_ID);
+  showLoader(true, () => t('pro.connecting_server'), ENTRY_CONNECTING_LOADER_ID);
   return loader;
 }
 
@@ -1152,7 +1152,7 @@ function showPlaylistChangeWait<T>(change: Promise<T>): Promise<T> {
     id,
     () => {
       shown = true;
-      showLoader(true, t('pro.playlist_changing'), id);
+      showLoader(true, () => t('pro.playlist_changing'), id);
     },
     PLAYLIST_CHANGE_WAIT_DELAY_MS,
   );
@@ -1164,7 +1164,7 @@ function showPlaylistChangeWait<T>(change: Promise<T>): Promise<T> {
 
 function ensureForegroundDownloadLoader(owner: PendingFileDownload): void {
   if (owner.loaderId !== null) return;
-  owner.loaderId = openTransferLoader('download', t('pro.downloading'));
+  owner.loaderId = openTransferLoader('download', () => t('pro.downloading'));
   reportTransferProgress(owner.loaderId, owner.progress);
   // The track's download takes over from an entry's connecting loader. It is
   // already in front, so the bar never empties and the two never alternate.
@@ -1514,10 +1514,8 @@ function installMediaHooks(
       signal,
       run: async ({ id, file, retryState }, context) => {
         if (signal.aborted || !isPlaylistLeaseCurrent(lease)) return;
-        const progressText = t('pro.upload.batch_progress', {
-          current: context.current,
-          total: context.total,
-        });
+        const progressText = () =>
+          t('pro.upload.batch_progress', { current: context.current, total: context.total });
         let loaderId = uploadBatchLoaderIds.get(context.batchId);
         if (!loaderId) {
           loaderId = openTransferLoader('upload', progressText);
@@ -1540,10 +1538,11 @@ function installMediaHooks(
                 confirming = true;
                 showLoader(
                   true,
-                  t('pro.upload.confirming', {
-                    current: context.current,
-                    total: context.total,
-                  }),
+                  () =>
+                    t('pro.upload.confirming', {
+                      current: context.current,
+                      total: context.total,
+                    }),
                   loaderId,
                 );
               }

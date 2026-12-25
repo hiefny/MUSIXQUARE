@@ -11,6 +11,9 @@ const ar: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'حوّل الهواتف والأجهزة اللوحية والحواسيب إلى نظام صوتي لاسلكي واحد متزامن. شغّل الموسيقى وYouTube وصوت النظام معًا مباشرةً في المتصفح، من دون الحاجة إلى تثبيت أي شيء.',
+  'app.start_failed': 'تعذّر بدء التطبيق.',
+  'app.javascript_required':
+    'يتطلب MUSIXQUARE تفعيل JavaScript. فعّل JavaScript من إعدادات المتصفح ثم حاول مرة أخرى.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'حسنًا',
@@ -87,8 +90,8 @@ const ar: Record<I18nKey, string> = {
   'account.delete_confirm_message':
     'سيُحذف اسمك المستعار وجلسات تسجيل الدخول وأذونات الغرف المرتبطة بالحساب. ويخضع المحتوى الذي شاركته في غرفة لسياسة الاحتفاظ الخاصة بها.',
   'account.delete_pending': 'جارٍ حذف حسابك\nتُزال أذونات PRO بأمان، وستكتمل عملية الحذف تلقائيًا',
-  'common.previous': 'السابق',
-  'common.next_desc': 'التالي',
+  'common.previous': 'الشريحة السابقة',
+  'common.next_desc': 'الشريحة التالية',
   'common.volume_percent': 'مستوى الصوت: {{val}}%',
   'common.youtube_device_volume': 'استخدم أزرار مستوى الصوت في الجهاز لضبط صوت YouTube',
   'common.muted': 'مكتوم',
@@ -151,6 +154,7 @@ const ar: Record<I18nKey, string> = {
   'player.play_speakers': 'استخدام الجهاز كمكبر صوت',
   'player.auto_sync_label': 'تلقائي (ms)',
   'player.manual_sync_label': 'مزامنة يدوية (ms)',
+  'player.manual_sync_hint': 'اضغط + إذا كان صوت هذا الجهاز متأخرًا، أو - إذا كان متقدمًا',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'الانتقال إلى المقطع قيد التشغيل',
@@ -229,7 +233,7 @@ const ar: Record<I18nKey, string> = {
   'settings.light': 'فاتح',
   'player.visualizer_circular': 'دائري',
   'player.visualizer_spectrum': 'طيفي',
-  'settings.language': 'إعدادات اللغة',
+  'settings.language': 'اللغة · Language',
   'settings.language_select': 'اختيار',
   'settings.language_system': 'النظام',
   'settings.language_dialog_title': 'اختيار اللغة',
@@ -303,7 +307,7 @@ const ar: Record<I18nKey, string> = {
   'connect.kick_member_message': 'هل تريد إزالة كل جهاز متصل باسم {{name}}؟',
   'connect.device_toggle': 'الأجهزة المتصلة باسم {{name}}',
   'connect.device_label': 'جهاز {{platform}} ‏({{code}})',
-  'connect.platform_other': 'آخر',
+  'connect.device_label_other': 'جهاز آخر ‏({{code}})',
   'connect.current_device': 'الجهاز الحالي',
   'connect.no_session': 'ابدأ جلسة أولًا',
   'connect.generating_qr': 'جارٍ إنشاء رمز QR...',
@@ -355,7 +359,7 @@ const ar: Record<I18nKey, string> = {
   'demo.try_later_toast': 'يمكنك تجربتها في أي وقت من تبويب المساعدة',
   'demo.track_info': 'معلومات المقطع',
   'demo.exit': 'إنهاء الجولة',
-  'demo.credit': 'مقطع العرض',
+  'demo.credit': 'المقطع التجريبي',
   'demo.role_title': 'تعيين دور هذا الجهاز',
   'demo.effects_title': 'جرّب المؤثرات',
   'demo.reverb': 'الصدى',
@@ -377,7 +381,7 @@ const ar: Record<I18nKey, string> = {
   'demo.effects_step_subtitle': 'يمكنك ضبط هذه الخصائص الصوتية المتقدمة بدقة في الإعدادات متى شئت.',
   'demo.finish_step_title': 'أصبحت جاهزًا!',
   'demo.finish_step_subtitle': 'ابدأ الآن واستمتع بالتشغيل مع الآخرين.',
-  'demo.track_list_label': 'قائمة مقاطع العرض',
+  'demo.track_list_label': 'قائمة المقاطع التجريبية',
   'demo.host_only_exit': 'المضيف وحده يمكنه الضغط على هذا',
   'demo.host_ended': 'أنهى المضيف الجولة',
   'demo.external_playback_stopped': 'أوقفت الجولة التجريبية YouTube أو صوت النظام',
@@ -455,7 +459,7 @@ const ar: Record<I18nKey, string> = {
     'حجم هذا المقطع كبير جدًا وقد يتعذّر تشغيله على بعض الأجهزة.',
   'chat.device_track_unavailable_system_message': 'لا يستطيع هذا الجهاز تشغيل المقطع الحالي.',
   'chat.system_audio_started_system_message':
-    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين أجهزة المضيف والضيوف. اخفض صوت جهاز المضيف قدر الإمكان لتجنب الصدى.',
+    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين جهاز المضيف وأجهزة المشاركين. ننصح بخفض صوت جهاز المضيف قدر الإمكان لتجنب الصدى.',
   'chat.system_audio_stopped_system_message':
     'انتهت مشاركة صوت النظام. على المضيف رفع مستوى الصوت مجددًا ليعود جهازه إلى العمل كمكبر صوت.',
   'chat.remote_upload_limited_system_message':
@@ -473,14 +477,14 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
   'chat.cmd_target_not_found': 'لم يُعثر على الجهاز: {{target}}',
   'chat.cmd_no_permission': 'ليست لديك الصلاحية',
-  'chat.cmd_nick_changed': 'تغيّر الاسم إلى {{name}}',
+  'chat.cmd_nick_changed': 'تغيّر الاسم المستعار إلى {{name}}',
   'chat.cmd_already_op': '{{name}} مسؤول بالفعل',
   'chat.cmd_not_op': '{{name}} ليس مسؤولًا',
   'chat.cmd_help_title': 'الأوامر المتاحة',
   'chat.cmd_help_target_hint': '* [device] رقم فريد للجهاز (مثل #1)',
   'chat.cmd_unknown': 'أمر غير معروف: ‎/{{cmd}}',
   'chat.cmd_usage': 'طريقة الاستخدام: ‎{{usage}}',
-  'chat.cmd_users_title': 'المستخدمون المتصلون',
+  'chat.cmd_users_title': 'المشاركون المتصلون',
   'chat.cmd_users_me': 'أنا',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -495,14 +499,14 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
   'chat.cmd_u_notice': '/notice [message]|off',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'قائمة الأوامر',
-  'chat.cmd_d_users': 'عرض المستخدمين المتصلين',
+  'chat.cmd_d_users': 'عرض المشاركين المتصلين',
   'chat.cmd_d_bot': 'اطلب من الذكاء الاصطناعي إدارة قائمة التشغيل',
   'chat.cmd_d_clear': 'مسح سجل الدردشة',
   'chat.cmd_d_screensaver': 'فتح شاشة التوقف',
@@ -603,6 +607,7 @@ const ar: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'مزامنة الإعدادات مفعّلة',
   'toast.settings_sync_admin_required':
     'مزامنة الإعدادات مفعّلة\nلتغيير هذا الجهاز فقط، أوقفها من الإعدادات',
+  'toast.language_load_failed': 'تعذّر تحميل اللغة\nيرجى التحقق من اتصالك بالإنترنت',
   'toast.virtual_bass_on': 'الجهير الافتراضي مفعّل',
   'toast.virtual_bass_off': 'الجهير الافتراضي متوقف',
   'toast.virtual_treble_on': 'الحدة الافتراضية مفعّلة',
@@ -636,7 +641,7 @@ const ar: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
   'dialog.large_room_file.title': 'مشاركة الملفات في غرفة كبيرة',
   'dialog.large_room_file.message':
-    'يكون نقل الملفات المباشر على الشبكة نفسها مستقرًا مع ما يصل إلى 8 أجهزة ضيوف، من دون احتساب المضيف. وفي الغرف المحلية الأكبر قد تُوزع الملفات عبر Cloudflare R2.\n\nهل تريد المتابعة؟',
+    'يوجد أكثر من 8 أجهزة للمشاركين على الشبكة نفسها، لذلك تُرسل الملفات عبر خادم على الإنترنت. قد يستغرق ذلك وقتًا أطول، ولا يمكن إرسال ملفات يتجاوز حجمها 200 MB.\n\nهل تريد المتابعة؟',
   'dialog.continue': 'متابعة',
   'toast.sync_reset': 'تمت إعادة ضبط إزاحة المزامنة',
   'toast.stop_sent': 'تم إرسال طلب الإيقاف',
@@ -656,14 +661,14 @@ const ar: Record<I18nKey, string> = {
     'جرت محاولة مزامنة تلقائية للتو\nإذا استمر التأخير، فاضبط القيمة الآن',
   'toast.playlist_ended': 'انتهى آخر عنصر وسائط',
   'toast.connection_closing': 'فُقد الاتصال؛ لم تتم مزامنة الإعداد',
-  'toast.host_changed_setting': 'تم تغيير الإعدادات',
+  'toast.host_changed_setting': 'تغيّر مستوى صوت الغرفة أو مؤثراتها الصوتية',
   'toast.session_mismatch': 'الجلسة غير متطابقة\nستتم إعادة محاولة نقل الملف',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'جارٍ تحميل مقطع العرض من الخادم...',
-  'transfer.demo_loaded': 'مقطع العرض جاهز',
+  'transfer.demo_loading': 'جارٍ تحميل المقطع التجريبي من الخادم...',
+  'transfer.demo_loaded': 'المقطع التجريبي جاهز',
   'transfer.demo_load_fail': 'فشل تحميل الجولة\nحاول مجددًا بعد قليل',
-  'transfer.demo_loading_short': 'جارٍ تحميل مقطع العرض...',
+  'transfer.demo_loading_short': 'جارٍ تحميل المقطع التجريبي...',
   'transfer.file_requesting': 'جارٍ طلب الملف...',
   'transfer.file_sending': 'جارٍ إرسال الملف…',
   'transfer.file_wait': 'جارٍ انتظار الملف...\nيرجى الانتظار',
@@ -711,7 +716,7 @@ const ar: Record<I18nKey, string> = {
   'error.host_disconnected': 'انقطع الاتصال بالمضيف',
   'error.host_conn_error': 'حدث خطأ أثناء الاتصال بالمضيف',
   'error.connect_failed': 'فشل الاتصال',
-  'error.peer_not_ready': 'اتصال النظير غير جاهز بعد',
+  'error.peer_not_ready': 'الأجهزة غير جاهزة للاتصال بعد',
   'error.network_init_failed': 'فشلت تهيئة الشبكة',
   'error.no_host_id': 'لم يُعثر على معرّف المضيف',
   'error.peer_unavailable': 'تعذّر العثور على الجلسة\nيرجى التحقق من الرمز مجددًا',
@@ -720,7 +725,7 @@ const ar: Record<I18nKey, string> = {
   'error.signal_server_fail': 'تعذّر الوصول إلى خادم الغرفة\nيرجى المحاولة مجددًا بعد قليل',
   'error.server_disconnected': 'انقطع الاتصال بالخادم',
   'error.session_id_unavailable': 'معرّف الجلسة غير متاح\nيرجى المحاولة مرة أخرى',
-  'error.webrtc_failed': 'فشل اتصال WebRTC\nتحقق من إعدادات المتصفح',
+  'error.webrtc_failed': 'تعذر توصيل الأجهزة ببعضها\nجرّب شبكة أو متصفحًا آخر',
   'error.browser_unsupported':
     'لا يدعم هذا المتصفح الاتصالات الفورية\nجرّب أحدث إصدار من Chrome أو Safari',
   'error.ssl_required': 'يلزم اتصال آمن (HTTPS)',
@@ -898,17 +903,17 @@ const ar: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ─────────────────────
   'help.install_app_html':
-    'هل أعجبك MUSIXQUARE؟ يمكنك تثبيته كتطبيق.<ul class="help-list"><li><strong>iOS:</strong> مشاركة ← إضافة إلى الشاشة الرئيسية</li><li><strong>Android:</strong> القائمة ← تثبيت التطبيق</li><li><strong>Windows:</strong> أيقونة التثبيت في شريط العنوان</li><li><strong>macOS:</strong> مشاركة ← إضافة إلى Dock</li></ul>',
+    'هل أعجبك MUSIXQUARE؟ يمكنك تثبيته كتطبيق.<ul class="help-list"><li><strong>iOS:</strong> مشاركة ← إضافة إلى الشاشة الرئيسية</li><li><strong>Android:</strong> القائمة ← تثبيت التطبيق</li><li><strong>Windows / macOS (Chrome, Edge):</strong> أيقونة التثبيت في شريط العنوان</li><li><strong>macOS (Safari):</strong> مشاركة ← إضافة إلى Dock</li></ul>',
   'help.local_recommended_html':
-    'تكون مشاركة الصوت أكثر استقرارًا على الشبكة نفسها.<ul class="help-list"><li>يمكن للمشاركين عن بُعد استخدام الميزات نفسها.</li><li>يستخدم المشاركون عن بُعد مسارات Cloudflare، لذلك قد يزداد زمن الاستجابة أو يفشل الاستقبال بحسب ظروف الشبكة.</li><li>قد تجعل شبكة VPN أو الشبكة المقيّدة الاتصال غير مستقر.</li></ul>',
+    'تكون مشاركة الصوت أكثر استقرارًا على الشبكة نفسها.<ul class="help-list"><li>يمكن للمشاركين عن بُعد استخدام الميزات نفسها.</li><li>يتصل المشاركون عن بُعد عبر الإنترنت، لذلك قد يصل الصوت متأخرًا أو لا يصل بحسب ظروف الشبكة.</li><li>قد تجعل شبكة VPN أو الشبكة المقيّدة الاتصال غير مستقر.</li></ul>',
   'setup.how_to_connect_html':
     'أدخل <strong>الرمز المؤلف من 6 أرقام</strong> الذي يظهر لدى المضيف للاتصال.<ul class="help-list"><li><strong>المضيف:</strong> «إنشاء غرفة» ← راجع الرمز</li><li><strong>المشارك:</strong> «الانضمام إلى غرفة» ← أدخل الرمز</li><li>يمكن اتصال ما يصل إلى <strong>100 جهاز، بما فيها جهاز المضيف</strong>.</li></ul>',
   'player.play_speakers_html':
-    'يختار كل مشارك <strong>دورًا (قناة إخراج)</strong>.<ul class="help-list"><li><strong>وسط:</strong> خرج ستيريو (افتراضي)</li><li><strong>يسار:</strong> خرج قناة <bdi dir="ltr">L</bdi></li><li><strong>يمين:</strong> خرج قناة <bdi dir="ltr">R</bdi></li><li><strong>جهير:</strong> خرج مزيج الترددات المنخفضة</li></ul>يمكنك تغيير الأدوار في أي وقت من <strong>الإعدادات</strong>.',
+    'يختار كل مشارك <strong>دورًا</strong>.<ul class="help-list"><li><strong>وسط:</strong> الصوت الأيسر والأيمن معًا (افتراضي)</li><li><strong>يسار:</strong> الصوت الأيسر فقط</li><li><strong>يمين:</strong> الصوت الأيمن فقط</li><li><strong>جهير:</strong> الأصوات المنخفضة فقط</li></ul>يمكنك تغيير الأدوار في أي وقت من <strong>الإعدادات</strong>.',
   'player.play_media_action_html':
-    'لدى المضيف 3 خيارات.<ul class="help-list"><li><strong>تحميل ملف محلي:</strong> اختر موسيقى من جهازك. يدعم المزامنة الدقيقة</li><li><strong>مشاهدة YouTube معًا:</strong> يدعم الفيديوهات وقوائم التشغيل. لا يدعم فصل القنوات أو المؤثرات الصوتية</li><li><strong>مشاركة صوت النظام:</strong> متاحة عندما يستخدم المضيف متصفحًا مبنيًا على Chromium على جهاز كمبيوتر</li></ul>',
+    'يمكن للمضيف أو مالك الغرفة، وللمسؤولين الذين لديهم إذن «إدارة الوسائط»، اختيار الوسائط.<ul class="help-list"><li><strong>تحميل ملف محلي:</strong> اختر ملفات موسيقى من جهازك. تتم مزامنتها بدقة.</li><li><strong>YouTube:</strong> اختر فيديو أو قائمة تشغيل. لا يمكن فصل الصوت الأيسر عن الأيمن ولا استخدام المؤثرات الصوتية.</li><li><strong>صوت النظام:</strong> للمضيف أو مالك الغرفة فقط، في متصفح مبني على Chromium على جهاز كمبيوتر. يمكن اتصال ما يصل إلى 4 أجهزة، بما فيها الجهاز الذي يشارك الصوت.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>أدخلت الرمز لكن تعذّر الاتصال:</strong> تحقق من الرمز وحاول مجددًا بعد قليل. قد تقيّد شبكات الشركات أو المدارس أو شبكات VPN الاتصال.</li><li><strong>الاتصال غير مستقر:</strong> على المشاركين المحليين الاقتراب من جهاز التوجيه، وعلى المشاركين عن بُعد استخدام اتصال إنترنت مستقر.</li><li><strong>مشكلات أخرى:</strong> تحقق من حالة الشبكة وأعد تشغيل التطبيق على جميع الأجهزة. إذا كانت لديك أسئلة، فراجع <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">الأسئلة الشائعة</a> أو تواصل معنا عبر البريد الإلكتروني في أسفل الصفحة.</li></ul>',
+    '<ul class="help-list"><li><strong>أدخلت الرمز لكن تعذّر الاتصال:</strong> تحقق من الرمز وحاول مجددًا بعد قليل. قد تقيّد شبكات الشركات أو المدارس أو شبكات VPN الاتصال.</li><li><strong>الاتصال غير مستقر:</strong> على المشاركين المحليين الاقتراب من جهاز التوجيه، وعلى المشاركين عن بُعد استخدام اتصال إنترنت مستقر.</li><li><strong>لا يوجد صوت:</strong> ارفع مستوى الصوت في الجهاز وفي التطبيق. على iPhone، أوقف الوضع الصامت أيضًا.</li><li><strong>الأجهزة غير متزامنة:</strong> اضغط «مزامنة». إذا ظل أحد الأجهزة متأخرًا أو متقدمًا، فاضبط قيمته في النافذة التي تُفتح.</li><li><strong>مشكلات أخرى:</strong> تحقق من حالة الشبكة وأعد تشغيل التطبيق على جميع الأجهزة. راجع <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">صفحة الحالة</a> لمعرفة ما إذا كانت الخدمة تعمل. إذا كانت لديك أسئلة، فراجع <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">الأسئلة الشائعة</a> أو تواصل معنا عبر البريد الإلكتروني في أسفل الصفحة.</li></ul>',
   'chat.peer_connected': 'انضم {{name}}',
   'chat.tracks_added': 'أضاف {{name}} {{count}} من المقاطع',
   'chat.track_added_named': 'أضاف {{name}} مقطعًا واحدًا: {{title}}',
@@ -944,14 +949,14 @@ const ar: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'اتصال صوت النظام لدى {{name}} غير مستقر\nجارٍ محاولة إعادة الاتصال',
   'system_audio.capture_denied': 'أُلغيت مشاركة الصوت',
-  'system_audio.no_audio_track': 'لم يتم تفعيل «مشاركة الصوت»\nيرجى المحاولة مجددًا',
+  'system_audio.no_audio_track': 'لم يكن الصوت مفعّلًا في نافذة المشاركة\nفعّله وحاول مجددًا',
   'system_audio.stop': 'إيقاف المشاركة',
   'system_audio.stop_compact': 'إيقاف',
-  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت المصدر قدر الإمكان',
+  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت هذا الجهاز قدر الإمكان',
   'system_audio.stopped': 'انتهت مشاركة صوت النظام\nجارٍ استئناف قائمة التشغيل',
   'system_audio.host_channel_locked': 'لا يمكن تغيير الأدوار أثناء مشاركة صوت النظام',
   'system_audio.effects_guest_only':
-    'صوت النظام قيد التشغيل\nتُطبّق المؤثرات الصوتية على أجهزة الضيوف فقط',
+    'صوت النظام قيد التشغيل\nتُطبّق المؤثرات الصوتية على أجهزة المشاركين فقط',
   'system_audio.desktop_only':
     'متاحة فقط على أجهزة الكمبيوتر التي تستخدم متصفحًا مبنيًا على Chromium ‏(Chrome وEdge وغيرهما)',
   'system_audio.receive_failed': 'تعذّر استقبال صوت النظام\nاطلب من المضيف بدء المشاركة مجددًا',
@@ -966,7 +971,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'ملاحظات الخدمة',
   'legal.content_html':
-    '<strong>سياسة الخصوصية</strong><br><span data-legal-standard-storage>على الشبكة نفسها، ينتقل معظم محتوى الجلسة مباشرة بين الأجهزة. لا يعالج خادم الإشارات إلا لفترة وجيزة بيانات تشغيل الغرفة والمصادقة وإعادة الاتصال؛ وتمر بعض بيانات الجلسات البعيدة أو الكبيرة عبر Cloudflare. تُحفظ الملفات البعيدة لمدة تصل إلى 24 ساعة في مساحة تخزين Cloudflare خاصة، ولا يحصل على وصول مؤقت لتنزيلها إلا المشاركون في الغرفة. لا يصل MUSIXQUARE إلى البيانات أو يحللها أو يحتفظ بها إلا بالقدر اللازم لتقديم الخدمة وتشغيلها وتأمينها.</span><span data-legal-pro-storage>تخزّن غرف PRO على Cloudflare حالة الجلسة والأعضاء وقائمة التشغيل والتشغيل والرفع اللازمة للعمل. تبقى ملفات قائمة التشغيل الأصلية في مساحة تخزين Cloudflare خاصة، ولا يستطيع تنزيلها إلا المشاركون في الغرفة عبر روابط قصيرة الأجل. تُحذف الملفات عندما يزيلها مسؤول الغرفة من قائمة التشغيل أو عندما يحذف مشغّل الخدمة بيانات الغرفة. لا يصل MUSIXQUARE إلى البيانات أو يحللها أو يحتفظ بها إلا بالقدر اللازم لتقديم الخدمة وتشغيلها وتأمينها.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">معرفة المزيد</a><br><br><strong>إشعار حقوق النشر</strong><br>يعود المحتوى الذي تتم مشاركته عبر MUSIXQUARE إلى أصحاب الحقوق المعنيين. مشاركة صوت النظام والملفات مخصصة للاستخدام الشخصي. يتحمل المستخدمون مسؤولية أي توزيع غير مصرّح به أو بث عام لمحتوى محمي بحقوق النشر. تستخدم مشاركة YouTube طريقة التشغيل الرسمية، وتخضع المشاهدات ومعالجة الحقوق لسياسات تلك الخدمة وإعدادات أصحاب الحقوق. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">معرفة المزيد</a><br><br><strong>إخلاء المسؤولية</strong><br>يُقدّم MUSIXQUARE مجانًا. تعتمد بعض الميزات على خدمات خارجية مثل YouTube أو Cloudflare، وقد تطرأ قيود مؤقتة إذا تغيّرت تلك الخدمات أو توقفت. قد تختلف جودة مزامنة الصوت الفورية والمشاركة عن بُعد اختلافًا كبيرًا بحسب الشبكة وسياسات المتصفح وأداء الجهاز. وقد تُطبق رسوم بيانات الجوال عند عدم استخدام Wi‑Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">معرفة المزيد</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">حول</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">السجل</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">التصميم</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ترجمة</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>سياسة الخصوصية</strong><br><span data-legal-standard-storage>على الشبكة نفسها، ينتقل معظم محتوى الجلسة مباشرة بين الأجهزة. لا يعالج خادم الإشارات إلا لفترة وجيزة بيانات تشغيل الغرفة والمصادقة وإعادة الاتصال؛ وتمر بعض بيانات الجلسات البعيدة أو الكبيرة عبر Cloudflare. تُحفظ الملفات البعيدة لمدة تصل إلى 24 ساعة في مساحة تخزين Cloudflare خاصة، ولا يحصل على وصول مؤقت لتنزيلها إلا المشاركون في الغرفة. لا يصل MUSIXQUARE إلى البيانات أو يحللها أو يحتفظ بها إلا بالقدر اللازم لتقديم الخدمة وتشغيلها وتأمينها.</span><span data-legal-pro-storage>تخزّن غرف PRO على Cloudflare حالة الجلسة والأعضاء وقائمة التشغيل والتشغيل والرفع اللازمة للعمل. تبقى ملفات قائمة التشغيل الأصلية في مساحة تخزين Cloudflare خاصة، ولا يستطيع تنزيلها إلا المشاركون في الغرفة عبر روابط قصيرة الأجل. تُحذف الملفات عندما يزيلها مسؤول الغرفة من قائمة التشغيل أو عندما يحذف مشغّل الخدمة بيانات الغرفة. لا يصل MUSIXQUARE إلى البيانات أو يحللها أو يحتفظ بها إلا بالقدر اللازم لتقديم الخدمة وتشغيلها وتأمينها.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">معرفة المزيد</a><br><br><strong>إشعار حقوق النشر</strong><br>يعود المحتوى الذي تتم مشاركته عبر MUSIXQUARE إلى أصحاب الحقوق المعنيين. مشاركة صوت النظام والملفات مخصصة للاستخدام الشخصي. يتحمل المستخدمون مسؤولية أي توزيع غير مصرّح به أو بث عام لمحتوى محمي بحقوق النشر. تستخدم مشاركة YouTube طريقة التشغيل الرسمية، وتخضع المشاهدات ومعالجة الحقوق لسياسات تلك الخدمة وإعدادات أصحاب الحقوق. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">معرفة المزيد</a><br><br><strong>إخلاء المسؤولية</strong><br>يُقدّم MUSIXQUARE مجانًا. تعتمد بعض الميزات على خدمات خارجية مثل YouTube أو Cloudflare، وقد تطرأ قيود مؤقتة إذا تغيّرت تلك الخدمات أو توقفت. قد تختلف جودة مزامنة الصوت الفورية والمشاركة عن بُعد اختلافًا كبيرًا بحسب الشبكة وسياسات المتصفح وأداء الجهاز. وقد تُطبق رسوم بيانات الجوال عند عدم استخدام Wi‑Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">معرفة المزيد</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">حول</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">الحالة</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">السجل</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">التصميم</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ترجمة</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ar;
@@ -974,90 +979,90 @@ export default ar;
 export const pluralMessages = {
   'demo.session_body_connected': {
     one: 'هناك {{count}} جهاز متصل الآن.\nعيّن دورًا لهذا الجهاز.',
-    two: 'هناك {{count}} جهازان متصلان الآن.\nعيّن دورًا لكلا الجهازين.',
+    two: 'هناك جهازان متصلان الآن.\nعيّن دورًا لكلا الجهازين.',
     few: 'هناك {{count}} أجهزة متصلة الآن.\nعيّن دورًا لكل جهاز.',
     many: 'هناك {{count}} جهازًا متصلًا الآن.\nعيّن دورًا لكل جهاز.',
   },
   'chat.cmd_slowmode_on': {
-    two: 'الوضع البطيء: {{sec}} ثانيتان بين الرسائل',
+    two: 'الوضع البطيء: ثانيتان بين الرسائل',
     few: 'الوضع البطيء: {{sec}} ثوانٍ بين الرسائل',
   },
   'chat.cmd_slowmode_wait': {
-    two: 'انتظر {{sec}} ثانيتين قبل الإرسال',
+    two: 'انتظر ثانيتين قبل الإرسال',
     few: 'انتظر {{sec}} ثوانٍ قبل الإرسال',
   },
   'chat.tracks_added': {
     one: 'أضاف {{name}} {{count}} مقطعًا',
-    two: 'أضاف {{name}} {{count}} مقطعين',
+    two: 'أضاف {{name}} مقطعين',
     few: 'أضاف {{name}} {{count}} مقاطع',
     many: 'أضاف {{name}} {{count}} مقطعًا',
   },
   'chat.tracks_added_named': {
     one: 'أضاف {{name}} {{count}} مقطعًا، وهو {{title}}',
-    two: 'أضاف {{name}} {{count}} مقطعين، منهما {{title}}',
+    two: 'أضاف {{name}} مقطعين، منهما {{title}}',
     few: 'أضاف {{name}} {{count}} مقاطع، منها {{title}}',
     many: 'أضاف {{name}} {{count}} مقطعًا، منها {{title}}',
   },
   'toast.added_tracks': {
     one: 'تمت إضافة {{count}} مقطع',
-    two: 'تمت إضافة {{count}} مقطعين',
+    two: 'تمت إضافة مقطعين',
     few: 'تمت إضافة {{count}} مقاطع',
     many: 'تمت إضافة {{count}} مقطعًا',
   },
   'toast.deleted_tracks': {
     one: 'تم حذف {{count}} مقطع',
-    two: 'تم حذف {{count}} مقطعين',
+    two: 'تم حذف مقطعين',
     few: 'تم حذف {{count}} مقاطع',
     many: 'تم حذف {{count}} مقطعًا',
   },
   'playlist.slot_tracks': {
     one: '{{count}} مقطع',
-    two: '{{count}} مقطعان',
+    two: 'مقطعان',
     few: '{{count}} مقاطع',
     many: '{{count}} مقطعًا',
   },
   'playlist.move_title': {
     one: 'نقل {{count}} مقطع',
-    two: 'نقل {{count}} مقطعين',
+    two: 'نقل مقطعين',
     few: 'نقل {{count}} مقاطع',
     many: 'نقل {{count}} مقطعًا',
   },
   'toast.copied_tracks': {
     one: 'تم نسخ {{count}} مقطع',
-    two: 'تم نسخ {{count}} مقطعين',
+    two: 'تم نسخ مقطعين',
     few: 'تم نسخ {{count}} مقاطع',
     many: 'تم نسخ {{count}} مقطعًا',
   },
   'toast.moved_tracks': {
     one: 'تم نقل {{count}} مقطع',
-    two: 'تم نقل {{count}} مقطعين',
+    two: 'تم نقل مقطعين',
     few: 'تم نقل {{count}} مقاطع',
     many: 'تم نقل {{count}} مقطعًا',
   },
   'dialog.file_drop.message': {
     one: 'هل تريد إضافة {{count}} ملف؟',
-    two: 'هل تريد إضافة {{count}} ملفين؟',
+    two: 'هل تريد إضافة ملفين؟',
     few: 'هل تريد إضافة {{count}} ملفات؟',
     many: 'هل تريد إضافة {{count}} ملفًا؟',
   },
   'dialog.file_drop.unsupported_notice': {
     one: 'لن تتم إضافة {{count}} ملف غير مدعوم.',
-    two: 'لن تتم إضافة {{count}} ملفين غير مدعومين.',
+    two: 'لن تتم إضافة ملفين غير مدعومين.',
     few: 'لن تتم إضافة {{count}} ملفات غير مدعومة.',
     many: 'لن تتم إضافة {{count}} ملفًا غير مدعوم.',
   },
   'dialog.return_home_uploads': {
     one: 'سيتم إلغاء رفع {{count}} مقطع.',
-    two: 'سيتم إلغاء رفع {{count}} مقطعين.',
+    two: 'سيتم إلغاء رفع مقطعين.',
     few: 'سيتم إلغاء رفع {{count}} مقاطع.',
     many: 'سيتم إلغاء رفع {{count}} مقطعًا.',
   },
   'pro.join_rate_limited': {
-    two: 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقيقتين',
+    two: 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد دقيقتين',
     few: 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقائق',
   },
   'dialog.room_password_rate_limited': {
-    two: 'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقيقتين',
+    two: 'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد دقيقتين',
     few: 'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقائق',
   },
 } satisfies LocalePluralMessages;

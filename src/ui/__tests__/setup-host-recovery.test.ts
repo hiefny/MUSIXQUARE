@@ -235,7 +235,7 @@ describe('host setup recovery', () => {
     expect(mocks.createSession).toHaveBeenCalledOnce();
     expect(mocks.actions[1]).toMatchObject({
       id: 'btn-setup-confirm',
-      text: 'common.wait',
+      textKey: 'common.wait',
       disabled: true,
     });
 
@@ -370,11 +370,11 @@ describe('host setup recovery', () => {
     expect(mocks.actions).toHaveLength(2);
     expect(mocks.actions[0]).toMatchObject({
       id: 'btn-setup-back',
-      ariaLabel: 'dialog.go_back',
+      ariaLabelKey: 'dialog.go_back',
     });
     expect(mocks.actions[1]).toMatchObject({
       id: 'btn-setup-confirm',
-      text: 'common.retry',
+      textKey: 'common.retry',
     });
 
     const retry = mocks.actions[1]?.onClick as (() => void) | undefined;
@@ -411,7 +411,10 @@ describe('host setup recovery', () => {
       startHostFlow();
 
       await vi.waitFor(() => {
-        expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+        expect(mocks.actions[1]).toMatchObject({
+          id: 'btn-setup-confirm',
+          textKey: 'common.retry',
+        });
       });
       expect(mocks.setupSetHostError).toHaveBeenLastCalledWith(null);
       expect(canRetryHostCreation()).toBe(false);
@@ -425,7 +428,10 @@ describe('host setup recovery', () => {
       startHostFlow();
 
       await vi.waitFor(() => {
-        expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+        expect(mocks.actions[1]).toMatchObject({
+          id: 'btn-setup-confirm',
+          textKey: 'common.retry',
+        });
       });
       expect(mocks.setupSetHostError).not.toHaveBeenCalledWith('error.session_create_fail');
     });
@@ -453,7 +459,10 @@ describe('host setup recovery', () => {
         startHostFlow();
 
         await vi.waitFor(() => {
-          expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+          expect(mocks.actions[1]).toMatchObject({
+            id: 'btn-setup-confirm',
+            textKey: 'common.retry',
+          });
         });
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith(null);
         expect(mocks.setupSetHostError).not.toHaveBeenCalledWith('error.network_issue');
@@ -466,7 +475,10 @@ describe('host setup recovery', () => {
         startHostFlow();
 
         await vi.waitFor(() => {
-          expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+          expect(mocks.actions[1]).toMatchObject({
+            id: 'btn-setup-confirm',
+            textKey: 'common.retry',
+          });
         });
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith(null);
         expect(mocks.setupSetHostError).not.toHaveBeenCalledWith('error.network_issue');
@@ -496,7 +508,7 @@ describe('host setup recovery', () => {
     });
     expect(mocks.actions[1]).toMatchObject({
       id: 'btn-setup-confirm',
-      text: 'common.refresh',
+      textKey: 'common.refresh',
     });
     expect(canRetryHostCreation()).toBe(false);
 
@@ -525,7 +537,7 @@ describe('host setup recovery', () => {
       await vi.waitFor(() => {
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('error.network_issue');
       });
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', textKey: 'common.retry' });
 
       const retry = mocks.actions[1]?.onClick as (() => void) | undefined;
       retry?.();
@@ -550,7 +562,7 @@ describe('host setup recovery', () => {
       await vi.waitFor(() => {
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('error.network_issue');
       });
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', textKey: 'common.retry' });
     });
 
     it('says network, not update, for a room chunk that failed offline, and keeps Refresh', async () => {
@@ -563,7 +575,10 @@ describe('host setup recovery', () => {
       await vi.waitFor(() => {
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('error.network_issue');
       });
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.refresh' });
+      expect(mocks.actions[1]).toMatchObject({
+        id: 'btn-setup-confirm',
+        textKey: 'common.refresh',
+      });
 
       const refresh = mocks.actions[1]?.onClick as (() => void) | undefined;
       refresh?.();
@@ -582,7 +597,10 @@ describe('host setup recovery', () => {
       await vi.waitFor(() => {
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('error.network_issue');
       });
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.refresh' });
+      expect(mocks.actions[1]).toMatchObject({
+        id: 'btn-setup-confirm',
+        textKey: 'common.refresh',
+      });
     });
 
     it('keeps the creation error for a server answer', async () => {
@@ -595,7 +613,7 @@ describe('host setup recovery', () => {
       await vi.waitFor(() => {
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('error.session_create_fail');
       });
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', textKey: 'common.retry' });
     });
 
     it('keeps the update line for a room chunk that failed while the browser reported a network', async () => {
@@ -609,7 +627,10 @@ describe('host setup recovery', () => {
       await vi.waitFor(() => {
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('dialog.sw_update_msg');
       });
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.refresh' });
+      expect(mocks.actions[1]).toMatchObject({
+        id: 'btn-setup-confirm',
+        textKey: 'common.refresh',
+      });
     });
 
     it('keeps the creation error for the same failure while the browser reports a network', async () => {
@@ -621,7 +642,7 @@ describe('host setup recovery', () => {
       await vi.waitFor(() => {
         expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('error.session_create_fail');
       });
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.retry' });
+      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', textKey: 'common.retry' });
     });
 
     it('checks nothing before the attempt: a room created offline shows its code and no line', async () => {
@@ -634,7 +655,7 @@ describe('host setup recovery', () => {
       });
       expect(mocks.createSession).toHaveBeenCalledOnce();
       expect(mocks.setupSetHostError.mock.calls.every(([text]) => text === null)).toBe(true);
-      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', text: 'common.start' });
+      expect(mocks.actions[1]).toMatchObject({ id: 'btn-setup-confirm', textKey: 'common.start' });
     });
   });
 });

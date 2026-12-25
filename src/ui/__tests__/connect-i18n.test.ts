@@ -317,7 +317,7 @@ describe('connect signaling health status', () => {
     const retry = document.getElementById('btn-signaling-recovery-retry')!;
     expect(overlay.classList.contains('show')).toBe(true);
     expect(dialog.dataset.state).toBe('failed');
-    expect(retry.textContent).toBe('재시도');
+    expect(retry.textContent).toBe('다시 시도');
 
     // Confirmed expiry arrives while the failure dialog is still open. Without
     // the in-place switch the dialog would close, or keep a Retry that can
@@ -760,7 +760,7 @@ describe('connect signaling health status', () => {
       '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
     );
     expect(document.getElementById('btn-signaling-recovery-confirm')?.textContent).toBe('확인');
-    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('재시도');
+    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('다시 시도');
 
     document.getElementById('btn-signaling-recovery-confirm')?.click();
     expect(overlay.classList.contains('show')).toBe(false);
@@ -894,7 +894,8 @@ describe('connect signaling health status', () => {
       healthOf('reconnecting');
       expect(notices()).toEqual([]);
       vi.advanceTimersByTime(1_000);
-      expect(notices()).toEqual([[true, '다시 연결 중...', 'pro-room-reconnecting']]);
+      expect(notices()).toEqual([[true, expect.any(Function), 'pro-room-reconnecting']]);
+      expect((notices()[0]![1] as () => string)()).toBe('다시 연결 중...');
 
       healthOf('exhausted');
       expect(notices().at(-1)?.[0]).toBe(true);
@@ -1859,6 +1860,46 @@ describe('member-level connection and administrator UI', () => {
       ).find((element) => element.textContent === '這本書');
       expect(traditionalName?.classList, listId).toContain('user-text-font-zh-hant');
     }
+  });
+
+  it('names a device of an unknown kind with a phrase of its own', async () => {
+    setLanguageMode('sv');
+    await vi.waitFor(() => expect(t('connect.kick_yes')).toBe('Ta bort'));
+    setState('network.appRole', 'guest');
+    setState('network.myId', 'viewer-device');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000077',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: [],
+    });
+    initConnect();
+    bus.emit(
+      'network:device-list-update',
+      [
+        ['device-0002', 'ios'],
+        ['device-0003', 'other'],
+      ].map(([id, devicePlatform], joinOrder) => ({
+        id,
+        label: 'Friend',
+        joinOrder,
+        status: 'connected',
+        isHost: false,
+        isOp: false,
+        memberId: 'friend-member',
+        memberDisplayNumber: 2,
+        isAuthenticated: true,
+        devicePlatform,
+      })),
+    );
+    const names = [...document.querySelectorAll('#connect-device-list .device-sub-name')];
+    expect(names.map((name) => name.textContent)).toEqual([
+      'iOS-enhet (0002)',
+      'Annan enhet (0003)',
+    ]);
   });
 
   it('keeps the current member blue without a display-row background', async () => {
@@ -3156,7 +3197,7 @@ describe('member-level connection and administrator UI', () => {
     expect(document.getElementById('administrator-permissions-member')).toBeNull();
 
     setLanguageMode('en');
-    await vi.waitFor(() => expect(title?.textContent).toBe('MUSIXQUARE’s permissions'));
+    await vi.waitFor(() => expect(title?.textContent).toBe("MUSIXQUARE's permissions"));
   });
 
   it('keeps administrator layout aligned and permission rows free of pill hover fills', async () => {
@@ -4900,7 +4941,7 @@ describe('connect account nickname authority', () => {
     const options = mockedShowDialog.mock.calls.at(-1)?.[0];
     if (!options || typeof options === 'string')
       throw new Error('expected nickname dialog options');
-    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 이름이에요');
+    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 닉네임이에요');
   });
 });
 

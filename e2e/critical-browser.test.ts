@@ -664,9 +664,7 @@ test.describe('Critical browser release gate', () => {
         await sendChat(page, scenario.draft);
         await expect(page.locator('#chat-input')).toHaveText(scenario.draft);
         await expect(page.locator('.chat-bubble.mine')).toHaveCount(1);
-        await expect(page.locator('#chat-messages')).toContainText(
-          /Could not connect|연결하지 못/u,
-        );
+        await expect(page.locator('#chat-messages')).toContainText(/Couldn't connect|연결하지 못/u);
         await waitForState(page, 'network.chatFrozen', false);
         expect(frames).toHaveLength(1);
       } finally {

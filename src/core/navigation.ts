@@ -7,6 +7,7 @@
 
 import { JOINED_ROOM_KEY, RECONNECT_TARGET_KEY } from './navigation-contract.ts';
 import { scheduleSessionReset } from './session-reset.ts';
+import { carryVisitLanguage } from '../i18n/visit-language.ts';
 
 interface LocationReplacer {
   replace(url: string): void;
@@ -47,11 +48,13 @@ export function readJoinedRoom(): string {
 /** Leave the current route without keeping an auto-join room URL in history. */
 export function navigateToAppHome(location: LocationReplacer = window.location): void {
   forgetJoinedRoom();
+  carryVisitLanguage();
   location.replace('/');
 }
 
 function pushAppHome(): void {
   forgetJoinedRoom();
+  carryVisitLanguage();
   window.location.href = '/';
 }
 
@@ -117,6 +120,7 @@ export function returnToRoomStart(code: unknown, options: RoomStartReturn): bool
     }
   }
   const handle = scheduleSessionReset(options.message, () => {
+    carryVisitLanguage();
     window.location.href = `/${code}`;
   });
   const { onRecovered } = options;

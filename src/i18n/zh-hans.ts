@@ -13,6 +13,9 @@ const zhHans: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     '将手机、平板电脑和电脑连接成一套同步的无线音响系统。无需安装，即可在浏览器中一起播放音乐、YouTube 和系统音频。',
+  'app.start_failed': '无法启动应用。',
+  'app.javascript_required':
+    'MUSIXQUARE 需要 JavaScript。请在浏览器设置中启用 JavaScript，然后重试。',
   // Common
   'common.ok': '确定',
   'common.cancel': '取消',
@@ -86,8 +89,8 @@ const zhHans: Record<I18nKey, string> = {
   'account.delete_confirm_message':
     '你的昵称、登录会话以及与账号关联的房间权限将被删除。已在房间中共享的内容仍遵循该房间的保留政策。',
   'account.delete_pending': '正在删除你的账号\n系统正安全清理 PRO 权限，删除将自动完成',
-  'common.previous': '上一个',
-  'common.next_desc': '下一个',
+  'common.previous': '上一张幻灯片',
+  'common.next_desc': '下一张幻灯片',
   'common.volume_percent': '音量：{{val}}%',
   'common.youtube_device_volume': '请使用设备的音量键调节 YouTube 音量',
   'common.muted': '已静音',
@@ -237,6 +240,7 @@ const zhHans: Record<I18nKey, string> = {
   'player.play_speakers': '用作音箱',
   'player.auto_sync_label': '自动（ms）',
   'player.manual_sync_label': '手动同步（ms）',
+  'player.manual_sync_hint': '如果此设备的声音偏慢，请按 +；如果偏快，请按 -',
 
   // Playlist
   'playlist.jump_to_current': '跳转到当前播放项',
@@ -264,7 +268,7 @@ const zhHans: Record<I18nKey, string> = {
   'playlist.select_all': '全选',
   'playlist.selected_count': '已选择 {{count}} 项',
   'playlist.slots_title': '多个播放列表',
-  'playlist.slots_subtitle': '使用多个播放列表，就能快速切换不同的曲目组合。',
+  'playlist.slots_subtitle': '使用多个播放列表，就能快速切换不同的媒体项组合。',
   'playlist.slot_tracks': '{{count}} 个媒体项',
   'playlist.move_title': '移动 {{count}} 个媒体项',
   'playlist.copy_action': '复制',
@@ -300,7 +304,7 @@ const zhHans: Record<I18nKey, string> = {
   'connect.kick_member_message': '要移出以 {{name}} 身份连接的所有设备吗？',
   'connect.device_toggle': '{{name}} 的连接设备',
   'connect.device_label': '{{platform}} 设备（{{code}}）',
-  'connect.platform_other': '其他',
+  'connect.device_label_other': '其他设备（{{code}}）',
   'connect.current_device': '当前设备',
   'connect.no_session': '请先创建房间',
   'connect.generating_qr': '正在生成二维码...',
@@ -348,9 +352,9 @@ const zhHans: Record<I18nKey, string> = {
   'demo.prompt_cta': '立即开始',
   'demo.prompt_later': '稍后',
   'demo.try_later_toast': '你随时可以从“帮助”标签页开始体验',
-  'demo.track_info': '曲目信息',
+  'demo.track_info': '媒体信息',
   'demo.exit': '结束体验',
-  'demo.credit': '演示曲目',
+  'demo.credit': '演示媒体',
   'demo.role_title': '设置此设备的角色',
   'demo.effects_title': '试用效果',
   'demo.reverb': '混响',
@@ -372,7 +376,7 @@ const zhHans: Record<I18nKey, string> = {
   'demo.effects_step_subtitle': '你随时可以在“设置”中微调这些高级音频效果。',
   'demo.finish_step_title': '你已全部准备就绪！',
   'demo.finish_step_subtitle': '返回应用，一起同步播放吧。',
-  'demo.track_list_label': '演示曲目列表',
+  'demo.track_list_label': '演示媒体列表',
   'demo.host_only_exit': '只有房主可以按此按钮',
   'demo.host_ended': '房主结束了体验',
   'demo.external_playback_stopped': '体验已停止当前的 YouTube 或系统音频播放',
@@ -420,7 +424,7 @@ const zhHans: Record<I18nKey, string> = {
   'youtube.watch_together': '一起看 YouTube',
   'youtube.ready': 'YouTube 已准备好！\n请点击播放',
   'youtube.thumbnail': 'YouTube 预览缩略图',
-  'youtube.load_fail': '无法加载 YouTube API\n请检查连接！',
+  'youtube.load_fail': '无法加载 YouTube\n请检查互联网连接',
   'youtube.video_unavailable': '视频不可用，跳到下一项',
   'youtube.load_timeout': 'YouTube 加载超时\n请重试',
   'youtube.invalid_link': '无效的 YouTube 链接',
@@ -458,10 +462,10 @@ const zhHans: Record<I18nKey, string> = {
   'network.op_revoked': '已撤销管理员权限',
 
   // Transfer
-  'transfer.demo_loading': '正在从服务器加载演示曲目...',
-  'transfer.demo_loaded': '演示曲目已准备好',
+  'transfer.demo_loading': '正在从服务器加载演示媒体...',
+  'transfer.demo_loaded': '演示媒体已准备好',
   'transfer.demo_load_fail': '体验加载失败\n请稍后再试',
-  'transfer.demo_loading_short': '正在加载演示曲目...',
+  'transfer.demo_loading_short': '正在加载演示媒体...',
   'transfer.file_requesting': '正在请求文件...',
   'transfer.file_sending': '正在发送文件...',
   'transfer.file_wait': '正在等待文件...\n请稍候',
@@ -504,7 +508,7 @@ const zhHans: Record<I18nKey, string> = {
   'system_audio.coordinator_update_required': '请更新正在管理此房间的设备，才能共享系统音频',
   'system_audio.connection_unstable': '{{name}} 的系统音频连接不稳定\n正在尝试重新连接',
   'system_audio.capture_denied': '音频共享已取消',
-  'system_audio.no_audio_track': '未启用“共享音频”\n请重试',
+  'system_audio.no_audio_track': '共享窗口中未开启音频\n请开启后重试',
   'system_audio.stop': '停止共享',
   'system_audio.stop_compact': '停止',
   'system_audio.started': '系统音频可能有轻微延迟\n请尽量降低源设备音量',
@@ -544,6 +548,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.email_copied': '邮箱地址已复制！',
   'toast.settings_sync_enabled': '设置同步已开启',
   'toast.settings_sync_admin_required': '设置同步已开启\n只想更改此设备，请在设置中关闭',
+  'toast.language_load_failed': '无法加载语言\n请检查互联网连接',
   'toast.virtual_bass_on': '虚拟低音已开启',
   'toast.virtual_bass_off': '虚拟低音已关闭',
   'toast.virtual_treble_on': '虚拟高音已开启',
@@ -587,7 +592,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.yt_manual_sync_prompt': '刚刚尝试了自动同步\n如果仍然有延迟，请现在调整数值',
   'toast.playlist_ended': '最后一项媒体已播放完毕',
   'toast.connection_closing': '连接已断开，设置未能同步',
-  'toast.host_changed_setting': '设置已更改',
+  'toast.host_changed_setting': '房间音量或音效已更改',
   'toast.session_mismatch': '检测到房间信息不一致\n文件传输将重试',
 
   // Error
@@ -605,7 +610,7 @@ const zhHans: Record<I18nKey, string> = {
   'error.host_disconnected': '已与房主断开连接',
   'error.host_conn_error': '连接房主时发生错误',
   'error.connect_failed': '连接失败',
-  'error.peer_not_ready': 'P2P 连接尚未准备好',
+  'error.peer_not_ready': '设备之间的连接尚未准备好',
   'error.network_init_failed': '网络初始化失败',
   'error.no_host_id': '未找到房主 ID',
   'error.peer_unavailable': '找不到房间\n请再次检查邀请码',
@@ -614,8 +619,8 @@ const zhHans: Record<I18nKey, string> = {
   'error.signal_server_fail': '无法连接到房间服务器\n请稍后再试',
   'error.server_disconnected': '已与服务器断开连接',
   'error.session_id_unavailable': '房间 ID 不可用\n请重试',
-  'error.webrtc_failed': 'WebRTC 连接失败\n请检查浏览器设置',
-  'error.browser_unsupported': '此浏览器不支持实时连接\n请尝试 Chrome 或 Safari',
+  'error.webrtc_failed': '设备之间无法连接\n请尝试其他网络或浏览器',
+  'error.browser_unsupported': '此浏览器不支持实时连接\n请尝试最新版 Chrome 或 Safari',
   'error.ssl_required': '需要安全连接（HTTPS）',
   'error.room_password_required': '此房间需要密码。',
   'error.room_password_invalid': '房间密码不正确。',
@@ -624,7 +629,7 @@ const zhHans: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': '大型房间中的文件共享',
   'dialog.large_room_file.message':
-    '在同一网络下，最多 8 台参与者设备（不含房主）可以稳定地直接传输文件。更大的本地房间可能会通过 Cloudflare R2 分发文件。\n\n继续吗？',
+    '同一网络下有超过 8 台参与者设备，因此文件会通过互联网服务器发送。这可能需要更长时间，并且无法发送超过 200 MB 的文件。\n\n继续吗？',
   'dialog.continue': '继续',
   'dialog.file_drop.title': '添加本地文件',
   'dialog.file_drop.message': '要添加 {{count}} 个文件吗？',
@@ -757,16 +762,16 @@ const zhHans: Record<I18nKey, string> = {
   'pro.upload.file_too_large': '此文件超过单个文件 200 MB 的上限。',
   'pro.upload.quota_exceeded': '此 PRO 房间的 1 GB 存储空间已用完。',
   'pro.upload.playlist_full': '播放列表已满。',
-  'pro.upload.room_capacity': '此 PRO 房间无法再容纳更多曲目。',
+  'pro.upload.room_capacity': '此 PRO 房间无法再容纳更多媒体项。',
   'pro.upload.room_state_limit': '此 PRO 房间暂时无法接受更多更改。请稍后重新选择文件。',
   'pro.upload.pending_limit': '此 PRO 房间中未完成的上传过多。请稍后重试。',
-  'pro.upload.playlist_switched': '在添加此曲目之前，已切换到其他播放列表。请重新选择文件。',
+  'pro.upload.playlist_switched': '在添加此媒体项之前，已切换到其他播放列表。请重新选择文件。',
   'pro.upload.permission_required': '需要媒体管理权限。',
   'pro.upload.failed_file': '{{name}}：{{reason}}',
   'pro.upload.confirming': '正在完成上传 {{current}}/{{total}}',
-  'pro.upload.batch_progress': '正在上传曲目 {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': '部分曲目无法上传',
-  'pro.upload.batch_failed_message': '请求的 {{total}} 首曲目中有 {{failed}} 首无法上传。',
+  'pro.upload.batch_progress': '正在上传媒体项 {{current}}/{{total}}',
+  'pro.upload.batch_failed_title': '部分媒体项无法上传',
+  'pro.upload.batch_failed_message': '请求的 {{total}} 个媒体项中有 {{failed}} 个无法上传。',
   'pro.upload.cancel_file': '取消上传 {{name}}',
   'pro.upload.confirming_file': '正在完成上传 {{name}}',
   'pro.downloading': '正在加载文件...',
@@ -831,7 +836,7 @@ const zhHans: Record<I18nKey, string> = {
   'chat.cmd_help_target_hint': '* [设备] 是唯一编号（例如 #1）',
   'chat.cmd_unknown': '未知命令：/{{cmd}}',
   'chat.cmd_usage': '用法：{{usage}}',
-  'chat.cmd_users_title': '已连接成员',
+  'chat.cmd_users_title': '已连接的参与者',
   'chat.cmd_users_me': '我',
   'chat.cmd_u_help': '/help',
   'chat.cmd_u_users': '/users',
@@ -851,7 +856,7 @@ const zhHans: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [设备]',
   'chat.cmd_u_unmute': '/unmute [设备]',
   'chat.cmd_d_help': '命令列表',
-  'chat.cmd_d_users': '查看已连接成员',
+  'chat.cmd_d_users': '查看已连接的参与者',
   'chat.cmd_d_bot': '让 AI 管理播放列表',
   'chat.cmd_d_clear': '清空聊天记录',
   'chat.cmd_d_screensaver': '打开屏幕保护程序',
@@ -887,17 +892,17 @@ const zhHans: Record<I18nKey, string> = {
 
   // Final help and legal blocks
   'help.install_app_html':
-    '喜欢 MUSIXQUARE 吗？你可以将它安装为应用。<ul class="help-list"><li><strong>iOS：</strong>共享 → 添加到主屏幕</li><li><strong>Android：</strong>菜单 → 安装应用</li><li><strong>Windows：</strong>地址栏中的安装图标</li><li><strong>macOS：</strong>共享 → 添加到程序坞</li></ul>',
+    '喜欢 MUSIXQUARE 吗？你可以将它安装为应用。<ul class="help-list"><li><strong>iOS：</strong>共享 → 添加到主屏幕</li><li><strong>Android：</strong>菜单 → 安装应用</li><li><strong>Windows / macOS (Chrome, Edge)：</strong>地址栏中的安装图标</li><li><strong>macOS (Safari)：</strong>共享 → 添加到程序坞</li></ul>',
   'help.local_recommended_html':
-    '音频共享在同一网络上最稳定。<ul class="help-list"><li>远程参与者也可以使用相同功能。</li><li>远程参与者会使用 Cloudflare 路径，因此延迟可能增加，或因网络状况导致接收失败。</li><li>VPN 或受限网络可能导致连接不稳定。</li></ul>',
+    '音频共享在同一网络上最稳定。<ul class="help-list"><li>远程参与者也可以使用相同功能。</li><li>远程参与者通过互联网连接，因此声音可能延迟，或因网络状况而收不到。</li><li>VPN 或受限网络可能导致连接不稳定。</li></ul>',
   'setup.how_to_connect_html':
     '输入房主提供的<strong>6 位邀请码</strong>即可连接。<ul class="help-list"><li><strong>房主：</strong>“创建房间” → 查看邀请码</li><li><strong>参与者：</strong>“加入房间” → 输入邀请码</li><li>包括房主设备在内，最多可连接 <strong>100 台设备</strong>。</li></ul>',
   'player.play_speakers_html':
-    '每位参与者选择一个<strong>角色（输出声道）</strong>。<ul class="help-list"><li><strong>中置：</strong>立体声（默认）输出</li><li><strong>左：</strong><bdi dir="ltr">L</bdi> 声道输出</li><li><strong>右：</strong><bdi dir="ltr">R</bdi> 声道输出</li><li><strong>低音：</strong>低频混合输出</li></ul>你可以随时在<strong>设置</strong>中更改角色。',
+    '每位参与者选择一个<strong>角色</strong>。<ul class="help-list"><li><strong>中置：</strong>左右声音一起播放（默认）</li><li><strong>左：</strong>仅左侧声音</li><li><strong>右：</strong>仅右侧声音</li><li><strong>低音：</strong>仅低沉的声音</li></ul>你可以随时在<strong>设置</strong>中更改角色。',
   'player.play_media_action_html':
-    '房主有 3 个选项。<ul class="help-list"><li><strong>加载本地文件：</strong>从设备中选择音乐。支持精确同步</li><li><strong>一起看 YouTube：</strong>支持视频和播放列表。不支持声道分离和音频效果</li><li><strong>系统音频共享：</strong>房主使用电脑上的 Chromium 内核浏览器（Chrome、Edge 等）时可用</li></ul>',
+    '房主和拥有“管理媒体”权限的管理员可以选择媒体。<ul class="help-list"><li><strong>加载本地文件：</strong>从设备中选择音乐文件。可以精确同步。</li><li><strong>YouTube：</strong>选择视频或播放列表。无法分开左右声音，也不能使用音频效果。</li><li><strong>系统音频：</strong>仅房主可以在电脑上的 Chromium 内核浏览器（Chrome、Edge 等）中使用。包括共享设备在内，最多可连接 4 台设备。</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>输入邀请码但无法连接：</strong>请检查邀请码，稍后重试。公司、学校或 VPN 网络可能限制连接。</li><li><strong>连接不稳定：</strong>本地参与者请靠近路由器，远程参与者请使用稳定的网络连接。</li><li><strong>其他问题：</strong>请检查网络状态，并在所有设备上重启应用。如有疑问，请查看 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>，或通过页面底部的邮箱联系我们。</li></ul>',
+    '<ul class="help-list"><li><strong>输入邀请码但无法连接：</strong>请检查邀请码，稍后重试。公司、学校或 VPN 网络可能限制连接。</li><li><strong>连接不稳定：</strong>本地参与者请靠近路由器，远程参与者请使用稳定的网络连接。</li><li><strong>没有声音：</strong>请调高设备和应用的音量。使用 iPhone 时，也请关闭静音模式。</li><li><strong>声音不同步：</strong>请点击“同步”。如果仍有设备偏慢或偏快，请在打开的窗口中调整该设备的数值。</li><li><strong>其他问题：</strong>请检查网络状态，并在所有设备上重启应用。可在<a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">状态页面</a>查看服务是否正常。如有疑问，请查看 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>，或通过页面底部的邮箱联系我们。</li></ul>',
   'setup.invite_share_desc_html':
     '无线连接多台设备<br>打造强大的音频系统。<br>使用 6 位邀请码即可连接。',
   'setup.play_together_desc_html':
@@ -909,7 +914,7 @@ const zhHans: Record<I18nKey, string> = {
   'youtube.enter_link_desc_html': '无法播放私享视频和私享播放列表。',
   'legal.title': '服务说明',
   'legal.content_html':
-    '<strong>隐私政策</strong><br><span data-legal-standard-storage>同一网络内，大部分房间内容会在设备之间直接传输。信令服务器只会短暂处理房间运行、身份验证和重连数据；部分远程或大型房间数据会经由 Cloudflare 传输。远程文件会在 Cloudflare 私有存储中保留最多 24 小时，只有房间参与者可以通过临时链接下载。MUSIXQUARE 仅会在提供、运行和保护服务安全所需的范围内访问、分析或保留数据。</span><span data-legal-pro-storage>PRO 房间运行所需的房间、成员、播放列表、播放和上传状态会存储在 Cloudflare 中。播放列表中的原始文件会保存在 Cloudflare 私有存储中，只有房间参与者可以通过短期有效的链接下载。房间管理员从播放列表中移除文件，或服务运营方删除房间数据时，文件会被删除。MUSIXQUARE 仅会在提供、运行和保护服务安全所需的范围内访问、分析或保留数据。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>版权提示</strong><br>通过 MUSIXQUARE 共享的内容归相应权利人所有。系统音频共享和文件共享仅供个人使用。用户需对未经授权分发或公开传播受版权保护内容的行为负责。YouTube 共享使用官方播放方式，观看次数和版权处理遵循该服务的政策及权利人设置。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>免责声明</strong><br>MUSIXQUARE 免费提供。部分功能依赖 YouTube 或 Cloudflare 等外部服务，因此这些服务发生变更或中断时，部分功能可能暂时受限。实时音频同步和远程共享质量会因网络、浏览器政策和设备性能而有很大差异。未连接 Wi-Fi 时使用可能产生移动数据费用。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>隐私政策</strong><br><span data-legal-standard-storage>同一网络内，大部分房间内容会在设备之间直接传输。信令服务器只会短暂处理房间运行、身份验证和重连数据；部分远程或大型房间数据会经由 Cloudflare 传输。远程文件会在 Cloudflare 私有存储中保留最多 24 小时，只有房间参与者可以通过临时链接下载。MUSIXQUARE 仅会在提供、运行和保护服务安全所需的范围内访问、分析或保留数据。</span><span data-legal-pro-storage>PRO 房间运行所需的房间、成员、播放列表、播放和上传状态会存储在 Cloudflare 中。播放列表中的原始文件会保存在 Cloudflare 私有存储中，只有房间参与者可以通过短期有效的链接下载。房间管理员从播放列表中移除文件，或服务运营方删除房间数据时，文件会被删除。MUSIXQUARE 仅会在提供、运行和保护服务安全所需的范围内访问、分析或保留数据。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>版权提示</strong><br>通过 MUSIXQUARE 共享的内容归相应权利人所有。系统音频共享和文件共享仅供个人使用。用户需对未经授权分发或公开传播受版权保护内容的行为负责。YouTube 共享使用官方播放方式，观看次数和版权处理遵循该服务的政策及权利人设置。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>免责声明</strong><br>MUSIXQUARE 免费提供。部分功能依赖 YouTube 或 Cloudflare 等外部服务，因此这些服务发生变更或中断时，部分功能可能暂时受限。实时音频同步和远程共享质量会因网络、浏览器政策和设备性能而有很大差异。未连接 Wi-Fi 时使用可能产生移动数据费用。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">了解更多</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default zhHans;

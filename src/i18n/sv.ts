@@ -12,6 +12,9 @@ const sv: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Förvandla telefoner, surfplattor och datorer till ett synkroniserat trådlöst ljudsystem. Spela upp musik, YouTube-innehåll och systemljud tillsammans direkt i webbläsaren – utan installation.',
+  'app.start_failed': 'Det gick inte att starta appen.',
+  'app.javascript_required':
+    'MUSIXQUARE kräver JavaScript. Aktivera JavaScript i webbläsarens inställningar och försök igen.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -90,8 +93,8 @@ const sv: Record<I18nKey, string> = {
     'Ditt smeknamn, dina inloggningssessioner och rumsbehörigheter som är kopplade till kontot raderas. Innehåll som delas i ett rum följer rummets lagringspolicy.',
   'account.delete_pending':
     'Ditt konto håller på att raderas\nPRO-behörigheter rensas på ett säkert sätt och raderingen slutförs automatiskt',
-  'common.previous': 'Föregående',
-  'common.next_desc': 'Nästa',
+  'common.previous': 'Föregående bild',
+  'common.next_desc': 'Nästa bild',
   'common.volume_percent': 'Volym: {{val}} %',
   'common.youtube_device_volume': 'Använd enhetens volymknappar för att justera volymen på YouTube',
   'common.muted': 'Ljud av',
@@ -109,7 +112,7 @@ const sv: Record<I18nKey, string> = {
   'nav.home': 'Hem',
   'nav.home_new_chat': 'Hem, nya chattmeddelanden',
   'nav.playlist': 'Spellista',
-  'nav.settings': 'Inställningar',
+  'nav.settings': 'Val',
   'nav.help': 'Hjälp',
   'nav.connect': 'Anslut',
   'nav.playlist_compact': 'Spellista',
@@ -155,6 +158,8 @@ const sv: Record<I18nKey, string> = {
   'player.play_speakers': 'Använd som högtalare',
   'player.auto_sync_label': 'Automatisk (ms)',
   'player.manual_sync_label': 'Manuell synkning (ms)',
+  'player.manual_sync_hint':
+    'Tryck på + om den här enheten låter sent, eller på - om den låter tidigt',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Gå till spåret som spelas',
@@ -241,7 +246,7 @@ const sv: Record<I18nKey, string> = {
   'settings.light': 'Ljust',
   'player.visualizer_circular': 'Cirkulär',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Språkinställningar',
+  'settings.language': 'Språk · Language',
   'settings.language_select': 'Välj',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Välj språk',
@@ -315,8 +320,8 @@ const sv: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Ingår',
   'connect.kick_member_message': 'Ta bort alla enheter som är anslutna som {{name}}?',
   'connect.device_toggle': 'Anslutna enheter för {{name}}',
-  'connect.device_label': 'Enhet ({{platform}}, {{code}})',
-  'connect.platform_other': 'Annan',
+  'connect.device_label': '{{platform}}-enhet ({{code}})',
+  'connect.device_label_other': 'Annan enhet ({{code}})',
   'connect.current_device': 'Den här enheten',
   'connect.no_session': 'Starta en session först',
   'connect.generating_qr': 'Skapar QR-kod…',
@@ -390,7 +395,7 @@ const sv: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Just nu är bara den här enheten ansluten.\nBjud in en annan enhet.',
   'demo.effects_step_title': 'Forma ditt optimala ljud.',
   'demo.effects_step_subtitle':
-    'Du kan finjustera de avancerade ljudinställningarna när som helst under Inställningar.',
+    'Du kan finjustera de avancerade ljudinställningarna när som helst under ”Val”.',
   'demo.finish_step_title': 'Allt är klart!',
   'demo.finish_step_subtitle': 'Sätt igång och börja spela tillsammans.',
   'demo.track_list_label': 'Lista över demospår',
@@ -401,7 +406,7 @@ const sv: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Så ansluter du',
   'setup.set_role': 'Ange enhetens roll',
   'setup.what_sound': 'Vad ska den här enheten spela?',
-  'setup.change_later': 'Du kan ändra detta när som helst under Inställningar.',
+  'setup.change_later': 'Du kan ändra detta när som helst under ”Val”.',
   'setup.welcome_title': 'Välkommen',
   'setup.join_session_subtitle': 'Du håller på att ansluta till rum {{code}}.',
   'setup.select_role': 'Välj en roll',
@@ -476,7 +481,7 @@ const sv: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Den här enheten kan inte spela det aktuella spåret.',
   'chat.system_audio_started_system_message':
-    'Delning av systemljud har startat. En liten fördröjning mellan värd- och gästenheter är normal. Sänk värdenhetens volym så mycket som möjligt för att undvika eko.',
+    'Delning av systemljud har startat. En liten fördröjning mellan värdens och deltagarnas enheter är normal. Vi rekommenderar att du sänker värdenhetens volym så mycket som möjligt för att undvika eko.',
   'chat.system_audio_stopped_system_message':
     'Delningen av systemljud har avslutats. Värden kan höja volymen igen så att enheten kan användas som högtalare.',
   'chat.remote_upload_limited_system_message':
@@ -495,14 +500,14 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Viskning till {{name}}',
   'chat.cmd_target_not_found': 'Enheten hittades inte: {{target}}',
   'chat.cmd_no_permission': 'Du saknar behörighet',
-  'chat.cmd_nick_changed': 'Namnet har ändrats till {{name}}',
+  'chat.cmd_nick_changed': 'Smeknamnet har ändrats till {{name}}',
   'chat.cmd_already_op': '{{name}} är redan administratör',
   'chat.cmd_not_op': '{{name}} är inte administratör',
   'chat.cmd_help_title': 'Tillgängliga kommandon',
   'chat.cmd_help_target_hint': '* [enhet] är ett unikt nummer (t.ex. #1)',
   'chat.cmd_unknown': 'Okänt kommando: /{{cmd}}',
   'chat.cmd_usage': 'Användning: {{usage}}',
-  'chat.cmd_users_title': 'Anslutna användare',
+  'chat.cmd_users_title': 'Anslutna deltagare',
   'chat.cmd_users_me': 'jag',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -524,7 +529,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [enhet]',
   'chat.cmd_u_unmute': '/unmute [enhet]',
   'chat.cmd_d_help': 'Kommandolista',
-  'chat.cmd_d_users': 'Visa anslutna användare',
+  'chat.cmd_d_users': 'Visa anslutna deltagare',
   'chat.cmd_d_bot': 'Be AI att hantera spellistan',
   'chat.cmd_d_clear': 'Rensa chatthistoriken',
   'chat.cmd_d_screensaver': 'Öppna skärmsläckaren',
@@ -604,7 +609,7 @@ const sv: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} har tagits bort',
   'toast.remote_decode_device_wait':
     'En enhet kunde inte avkoda spåret\nUppspelningen fortsätter för alla andra',
-  'toast.invite_code_info': 'Anslutna: {{count}} | Kod {{code}}',
+  'toast.invite_code_info': 'Anslutna enheter: {{count}} | Kod {{code}}',
   'toast.added_tracks': '{{count}} spår har lagts till',
   'toast.deleted_tracks': '{{count}} spår har raderats',
   'toast.copied_tracks': '{{count}} spår har kopierats',
@@ -628,6 +633,8 @@ const sv: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Synkronisering av inställningar är på',
   'toast.settings_sync_admin_required':
     'Synkronisering av inställningar är på\nBara på den här enheten: stäng av i Inställningar',
+  'toast.language_load_failed':
+    'Det gick inte att läsa in språket\nKontrollera internetanslutningen',
   'toast.virtual_bass_on': 'Virtuell bas är på',
   'toast.virtual_bass_off': 'Virtuell bas är av',
   'toast.virtual_treble_on': 'Virtuell diskant är på',
@@ -661,7 +668,7 @@ const sv: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Det finns inga ljudfiler som stöds att lägga till',
   'dialog.large_room_file.title': 'Fildelning i ett stort rum',
   'dialog.large_room_file.message':
-    'I samma nätverk är direkt filöverföring stabil för upp till 8 gästenheter, värden ej inräknad. I större lokala rum kan filer distribueras via Cloudflare R2.\n\nVill du fortsätta?',
+    'Det finns fler än 8 deltagarenheter i samma nätverk, så filer skickas via en internetserver. Det kan ta längre tid, och filer över 200 MB kan inte skickas.\n\nVill du fortsätta?',
   'dialog.continue': 'Fortsätt',
   'toast.sync_reset': 'Synkroniseringsförskjutningen har återställts',
   'toast.stop_sent': 'Begäran om att stoppa har skickats',
@@ -682,7 +689,7 @@ const sv: Record<I18nKey, string> = {
     'Ett försök till automatisk synkronisering har precis gjorts\nOm det fortfarande känns fördröjt kan du justera värdet nu',
   'toast.playlist_ended': 'Det sista medieobjektet har spelats klart',
   'toast.connection_closing': 'Anslutningen bröts, inställningen synkroniserades inte',
-  'toast.host_changed_setting': 'Inställningarna har ändrats',
+  'toast.host_changed_setting': 'Rummets volym eller ljudeffekter har ändrats',
   'toast.session_mismatch': 'Sessionen stämmer inte\nFilöverföringen försöker igen',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -747,7 +754,8 @@ const sv: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Det går inte att nå rumsservern\nFörsök igen om en liten stund',
   'error.server_disconnected': 'Anslutningen till servern bröts',
   'error.session_id_unavailable': 'Sessions-ID:t är inte tillgängligt\nFörsök igen',
-  'error.webrtc_failed': 'WebRTC-anslutningen misslyckades\nKontrollera webbläsarens inställningar',
+  'error.webrtc_failed':
+    'Det gick inte att ansluta enheterna till varandra\nProva ett annat nätverk eller en annan webbläsare',
   'error.browser_unsupported':
     'Den här webbläsaren kan inte upprätta realtidsanslutningar\nProva den senaste versionen av Chrome eller Safari',
   'error.ssl_required': 'En säker anslutning (HTTPS) krävs',
@@ -934,17 +942,17 @@ const sv: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Gillar du MUSIXQUARE? Du kan installera tjänsten som en app.<ul class="help-list"><li><strong>iOS:</strong> Dela → Lägg till på hemskärmen</li><li><strong>Android:</strong> Meny → Installera app</li><li><strong>Windows:</strong> Installationsikonen i adressfältet</li><li><strong>macOS:</strong> Dela → Lägg till i Dock</li></ul>',
+    'Gillar du MUSIXQUARE? Du kan installera tjänsten som en app.<ul class="help-list"><li><strong>iOS:</strong> Dela → Lägg till på hemskärmen</li><li><strong>Android:</strong> Meny → Installera app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Installationsikonen i adressfältet</li><li><strong>macOS (Safari):</strong> Dela → Lägg till i Dock</li></ul>',
   'help.local_recommended_html':
-    'Ljuddelning är mest stabil inom samma nätverk.<ul class="help-list"><li>Fjärrdeltagare kan använda samma funktioner.</li><li>Fjärrdeltagare använder anslutningsvägar via Cloudflare, så fördröjningen kan öka eller mottagningen misslyckas beroende på nätverksförhållandena.</li><li>En VPN-anslutning eller ett begränsat nätverk kan göra anslutningen instabil.</li></ul>',
+    'Ljuddelning är mest stabil inom samma nätverk.<ul class="help-list"><li>Fjärrdeltagare kan använda samma funktioner.</li><li>Fjärrdeltagare ansluter via internet, så ljudet kan komma sent eller inte alls beroende på nätverksförhållandena.</li><li>En VPN-anslutning eller ett begränsat nätverk kan göra anslutningen instabil.</li></ul>',
   'setup.how_to_connect_html':
     'Ange värdens <strong>6-siffriga kod</strong> för att ansluta.<ul class="help-list"><li><strong>Värd:</strong> ”Skapa ett rum” → kontrollera koden</li><li><strong>Deltagare:</strong> ”Anslut till ett rum” → ange koden</li><li>Upp till <strong>100 enheter inklusive värden</strong> kan ansluta.</li></ul>',
   'player.play_speakers_html':
-    'Varje deltagare väljer en <strong>roll (utgångskanal)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (standard)</li><li><strong>Vänster:</strong> <bdi dir="ltr">L</bdi>-kanal</li><li><strong>Höger:</strong> <bdi dir="ltr">R</bdi>-kanal</li><li><strong>Bas:</strong> Mix av låga frekvenser</li></ul>Du kan när som helst ändra roller under <strong>Inställningar</strong>.',
+    'Varje deltagare väljer en <strong>roll</strong>.<ul class="help-list"><li><strong>Center:</strong> Vänster och höger ljud tillsammans (standard)</li><li><strong>Vänster:</strong> Bara vänster ljud</li><li><strong>Höger:</strong> Bara höger ljud</li><li><strong>Bas:</strong> Bara de låga tonerna</li></ul>Du kan när som helst ändra roller under <strong>Val</strong>.',
   'player.play_media_action_html':
-    'Värden har 3 alternativ.<ul class="help-list"><li><strong>Läs in lokal fil:</strong> Välj musik på enheten. Noggrann synkronisering stöds</li><li><strong>YouTube tillsammans:</strong> Videor och spellistor stöds. Kanalseparering och ljudeffekter stöds inte</li><li><strong>Dela systemljud:</strong> Tillgängligt när värden använder en Chromium-baserad webbläsare på en dator</li></ul>',
+    'Värden eller rumsägaren och administratörer med behörigheten ”Hantera media” kan välja media.<ul class="help-list"><li><strong>Läs in lokal fil:</strong> Välj musikfiler på enheten. De synkroniseras noggrant.</li><li><strong>YouTube:</strong> Välj en video eller spellista. Det går inte att dela upp vänster och höger ljud eller använda ljudeffekter.</li><li><strong>Systemljud:</strong> Bara för värden eller rumsägaren, i en Chromium-baserad webbläsare på en dator. Upp till 4 enheter kan vara anslutna, inklusive den som delar.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Du angav koden men kan inte ansluta:</strong> Kontrollera koden och försök igen om en stund. Företags-, skol- eller VPN-nätverk kan begränsa anslutningen.</li><li><strong>Instabil anslutning:</strong> Lokala deltagare bör försöka stanna närmare routern och fjärrdeltagare bör använda en stabil internetanslutning.</li><li><strong>Andra problem:</strong> Kontrollera nätverksstatusen och starta om appen på alla enheter. Om du har frågor kan du läsa vår <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> eller kontakta oss via e-postadressen längst ner.</li></ul>',
+    '<ul class="help-list"><li><strong>Du angav koden men kan inte ansluta:</strong> Kontrollera koden och försök igen om en stund. Företags-, skol- eller VPN-nätverk kan begränsa anslutningen.</li><li><strong>Instabil anslutning:</strong> Lokala deltagare bör försöka stanna närmare routern och fjärrdeltagare bör använda en stabil internetanslutning.</li><li><strong>Inget ljud:</strong> Höj volymen på enheten och i appen. Stäng även av ljudlöst läge på en iPhone.</li><li><strong>Enheterna spelar inte i takt:</strong> Tryck på ”Synka”. Om en enhet fortfarande är sen eller tidig kan du justera dess värde i fönstret som öppnas.</li><li><strong>Andra problem:</strong> Kontrollera nätverksstatusen och starta om appen på alla enheter. På <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">statussidan</a> kan du se om tjänsten fungerar. Om du har frågor kan du läsa vår <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> eller kontakta oss via e-postadressen längst ner.</li></ul>',
   'chat.peer_connected': '{{name}} anslöt',
   'chat.tracks_added': '{{name}} lade till {{count}} spår',
   'chat.track_added_named': '{{name}} lade till 1 spår: {{title}}',
@@ -981,15 +989,16 @@ const sv: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Systemljudsanslutningen för {{name}} är instabil\nFörsöker ansluta igen',
   'system_audio.capture_denied': 'Ljuddelningen avbröts',
-  'system_audio.no_audio_track': '”Dela ljud” var inte aktiverat\nFörsök igen',
+  'system_audio.no_audio_track':
+    'Ljudet var inte på i delningsfönstret\nSlå på det och försök igen',
   'system_audio.stop': 'Sluta dela',
   'system_audio.stop_compact': 'Stoppa',
   'system_audio.started':
-    'Systemljudet kan ha en liten fördröjning\nSänk källans volym så mycket som möjligt',
+    'Systemljudet kan ha en liten fördröjning\nSänk den här enhetens volym så mycket som möjligt',
   'system_audio.stopped': 'Delningen av systemljud avslutades\nÅterupptar spellistan',
   'system_audio.host_channel_locked': 'Roller kan inte ändras medan systemljud delas',
   'system_audio.effects_guest_only':
-    'Systemljud är aktivt\nLjudeffekter används bara på gästenheter',
+    'Systemljud är aktivt\nLjudeffekter används bara på deltagarnas enheter',
   'system_audio.desktop_only':
     'Endast tillgängligt på datorer med en Chromium-baserad webbläsare (Chrome, Edge osv.)',
   'system_audio.receive_failed':
@@ -1005,7 +1014,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Information om tjänsten',
   'legal.content_html':
-    '<strong>Integritetspolicy</strong><br><span data-legal-standard-storage>Inom samma nätverk överförs merparten av sessionsinnehållet direkt mellan enheterna. Signaleringsservern behandlar bara kortvarigt uppgifter om rummets drift, autentisering och återanslutning. Vissa uppgifter från fjärrdeltagare eller stora sessioner överförs via Cloudflare. Fjärrfiler lagras i upp till 24 timmar i privat lagring hos Cloudflare. Bara deltagare i rummet får tillfällig åtkomst för nedladdning. MUSIXQUARE får endast åtkomst till, analyserar eller lagrar uppgifter i den utsträckning som krävs för att tillhandahålla, driva och skydda tjänsten.</span><span data-legal-pro-storage>PRO-rum lagrar den information om session, medlemmar, spellista, uppspelning och uppladdning som behövs för driften hos Cloudflare. Spellistans originalfiler ligger kvar i privat lagring hos Cloudflare. Bara deltagare i rummet kan ladda ner dem via kortlivade webbadresser. Filer raderas när en rumsadministratör tar bort dem från spellistan eller när tjänsteoperatören raderar rummets uppgifter. MUSIXQUARE får endast åtkomst till, analyserar eller lagrar uppgifter i den utsträckning som krävs för att tillhandahålla, driva och skydda tjänsten.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Läs mer</a><br><br><strong>Upphovsrättsmeddelande</strong><br>Innehåll som delas via MUSIXQUARE tillhör respektive rättighetsinnehavare. Delning av systemljud och filer är avsedd för personligt bruk. Användarna ansvarar för obehörig distribution eller offentlig överföring av upphovsrättsskyddat innehåll. Delning från YouTube använder den officiella uppspelningsmetoden. Hur visningar räknas och rättigheter hanteras följer tjänstens policyer och rättighetsinnehavarnas inställningar. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Läs mer</a><br><br><strong>Ansvarsfriskrivning</strong><br>MUSIXQUARE tillhandahålls utan kostnad. Vissa funktioner är beroende av externa tjänster som YouTube eller Cloudflare, så tillfälliga begränsningar kan uppstå om dessa tjänster ändras eller blir otillgängliga. Kvaliteten på ljudsynkronisering i realtid och fjärrdelning kan variera kraftigt beroende på nätverket, webbläsarens policy och enhetens prestanda. Avgifter för mobildata kan tillkomma när Wi-Fi inte används. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Läs mer</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Om</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historik</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Översätt</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Integritetspolicy</strong><br><span data-legal-standard-storage>Inom samma nätverk överförs merparten av sessionsinnehållet direkt mellan enheterna. Signaleringsservern behandlar bara kortvarigt uppgifter om rummets drift, autentisering och återanslutning. Vissa uppgifter från fjärrdeltagare eller stora sessioner överförs via Cloudflare. Fjärrfiler lagras i upp till 24 timmar i privat lagring hos Cloudflare. Bara deltagare i rummet får tillfällig åtkomst för nedladdning. MUSIXQUARE får endast åtkomst till, analyserar eller lagrar uppgifter i den utsträckning som krävs för att tillhandahålla, driva och skydda tjänsten.</span><span data-legal-pro-storage>PRO-rum lagrar den information om session, medlemmar, spellista, uppspelning och uppladdning som behövs för driften hos Cloudflare. Spellistans originalfiler ligger kvar i privat lagring hos Cloudflare. Bara deltagare i rummet kan ladda ner dem via kortlivade webbadresser. Filer raderas när en rumsadministratör tar bort dem från spellistan eller när tjänsteoperatören raderar rummets uppgifter. MUSIXQUARE får endast åtkomst till, analyserar eller lagrar uppgifter i den utsträckning som krävs för att tillhandahålla, driva och skydda tjänsten.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Läs mer</a><br><br><strong>Upphovsrättsmeddelande</strong><br>Innehåll som delas via MUSIXQUARE tillhör respektive rättighetsinnehavare. Delning av systemljud och filer är avsedd för personligt bruk. Användarna ansvarar för obehörig distribution eller offentlig överföring av upphovsrättsskyddat innehåll. Delning från YouTube använder den officiella uppspelningsmetoden. Hur visningar räknas och rättigheter hanteras följer tjänstens policyer och rättighetsinnehavarnas inställningar. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Läs mer</a><br><br><strong>Ansvarsfriskrivning</strong><br>MUSIXQUARE tillhandahålls utan kostnad. Vissa funktioner är beroende av externa tjänster som YouTube eller Cloudflare, så tillfälliga begränsningar kan uppstå om dessa tjänster ändras eller blir otillgängliga. Kvaliteten på ljudsynkronisering i realtid och fjärrdelning kan variera kraftigt beroende på nätverket, webbläsarens policy och enhetens prestanda. Avgifter för mobildata kan tillkomma när Wi-Fi inte används. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Läs mer</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Om</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historik</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Översätt</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default sv;

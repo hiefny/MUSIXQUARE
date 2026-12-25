@@ -581,7 +581,7 @@ describe('YouTube input i18n state', () => {
 describe('YouTube primary button and status line states', () => {
   // Owner decision (2026-11-03, the input system): the sheet's big button
   // reads Search while a query is typed and nothing is picked, Please wait...
-  // while a search or a link lookup runs, and Add to Playlist once a result is
+  // while a search or a link lookup runs, and Add to playlist once a result is
   // chosen or a link previews; it is off on an empty box. Enter and the
   // magnifier keep searching. One setter in src/youtube/search.ts writes the
   // button: disabled (the stylesheet dims a disabled button), label, data-mode
@@ -594,7 +594,7 @@ describe('YouTube primary button and status line states', () => {
       mode: 'off',
       disabled: true,
       i18n: 'player.play_start',
-      text: 'Add to Playlist',
+      text: 'Add to playlist',
       busy: null,
     },
     search: {
@@ -615,7 +615,7 @@ describe('YouTube primary button and status line states', () => {
       mode: 'add',
       disabled: false,
       i18n: 'player.play_start',
-      text: 'Add to Playlist',
+      text: 'Add to playlist',
       busy: null,
     },
     retry: {
@@ -835,7 +835,7 @@ describe('YouTube primary button and status line states', () => {
     const q = query();
     const { search } = await startSearch(q);
     expectSheet({ button: 'busy', line: 'youtube.searching', magnifier: 'busy' });
-    // Today the redraw set a disabled Add to Playlist.
+    // Today the redraw set a disabled Add to playlist.
     fetchYouTubePreview(q);
     expectSheet({ button: 'busy', line: 'youtube.searching', magnifier: 'busy' });
     searches.get(q)!.resolve(Response.json({ results: [] }));

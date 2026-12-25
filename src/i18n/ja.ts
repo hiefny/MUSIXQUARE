@@ -14,6 +14,9 @@ const ja: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE ミュージックスクエア',
   'app.search_description':
     'スマートフォン、タブレット、パソコンをつないで、同期再生する1つのワイヤレスオーディオシステムに。音楽、YouTube、システムオーディオを、インストール不要でブラウザから一緒に再生できます。',
+  'app.start_failed': 'アプリを起動できませんでした。',
+  'app.javascript_required':
+    'MUSIXQUAREを使うにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にして、もう一度お試しください。',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'キャンセル',
@@ -89,8 +92,8 @@ const ja: Record<I18nKey, string> = {
     'ニックネーム、ログインセッション、アカウントに紐づくルーム権限が削除されます。ルームで共有したコンテンツには、そのルームの保存方針が適用されます。',
   'account.delete_pending':
     'アカウントを削除しています\nPRO権限を安全に整理しており、削除は自動的に完了します',
-  'common.previous': '前へ',
-  'common.next_desc': '次へ',
+  'common.previous': '前のスライド',
+  'common.next_desc': '次のスライド',
   'common.volume_percent': '音量：{{val}}%',
   'common.youtube_device_volume': 'YouTubeの音量はデバイスの音量ボタンで調整してください',
   'common.muted': 'ミュート中',
@@ -107,7 +110,7 @@ const ja: Record<I18nKey, string> = {
   // Navigation
   'nav.home': 'ホーム',
   'nav.home_new_chat': 'ホーム、新しいチャットメッセージあり',
-  'nav.playlist': 'プレイリスト',
+  'nav.playlist': '再生リスト',
   'nav.settings': '設定',
   'nav.help': 'ヘルプ',
   'nav.connect': '接続',
@@ -202,8 +205,8 @@ const ja: Record<I18nKey, string> = {
   'settings.default_5s': '初期値 5.0秒',
   'settings.invite_code': '招待コード',
   'settings.leave_session': 'ルームを退出',
-  'connect.rename_reserved': 'この名前は使用できません',
-  'connect.rename_profanity': 'この名前には不適切な表現が含まれています',
+  'connect.rename_reserved': 'このニックネームは使用できません',
+  'connect.rename_profanity': 'このニックネームには不適切な表現が含まれています',
   'settings.invite_share': '招待と共有',
   'settings.subtab.general': '一般',
   'settings.subtab.audio': 'オーディオ',
@@ -212,7 +215,7 @@ const ja: Record<I18nKey, string> = {
 
   // Player
   'player.no_media': '再生中のメディアはありません',
-  'player.select_file_hint': 'ファイルを選択するかプレイリストを確認してください',
+  'player.select_file_hint': 'ファイルを選択するか再生リストを確認してください',
   'player.wait_for_media_hint': '再生が始まると、ここでも一緒に再生されます',
   'player.visualizer': 'オーディオビジュアライザー',
   'player.seek': '再生位置',
@@ -247,6 +250,7 @@ const ja: Record<I18nKey, string> = {
   'player.play_speakers': 'スピーカーとして使う',
   'player.auto_sync_label': '自動（ms）',
   'player.manual_sync_label': '手動同期（ms）',
+  'player.manual_sync_hint': 'このデバイスの音が遅いときは+、早いときは-を押してください',
 
   // Playlist
   'playlist.jump_to_current': '再生中のトラックへ移動',
@@ -274,9 +278,9 @@ const ja: Record<I18nKey, string> = {
   'playlist.deselect_all': 'すべて選択解除',
   'playlist.select_all': 'すべて選択',
   'playlist.selected_count': '{{count}}個を選択中',
-  'playlist.slots_title': '複数のプレイリスト',
+  'playlist.slots_title': '複数の再生リスト',
   'playlist.slots_subtitle':
-    '複数のプレイリストを使って、トラックのセットをすばやく切り替えられます。',
+    '複数の再生リストを使って、トラックのセットをすばやく切り替えられます。',
   'playlist.slot_tracks': 'トラック{{count}}件',
   'playlist.move_title': 'トラック{{count}}件を移動',
   'playlist.copy_action': 'コピー',
@@ -285,8 +289,8 @@ const ja: Record<I18nKey, string> = {
   'playlist.track_fallback': 'トラック{{idx}}',
   'playlist.deferred_load_hint': '再生すると全トラック情報を読み込みます',
   'playlist.host_update_required': 'このルームを管理しているデバイスを更新してください',
-  'playlist.queue_full': 'プレイリストがいっぱいです',
-  'playlist.mutation_retry': 'プレイリストが変更されました\nもう一度お試しください',
+  'playlist.queue_full': '再生リストがいっぱいです',
+  'playlist.mutation_retry': '再生リストが変更されました\nもう一度お試しください',
   'transfer.host_busy':
     'ホストが別のファイルを処理しています\nしばらくしてからもう一度お試しください',
 
@@ -313,7 +317,7 @@ const ja: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}}として接続中のすべてのデバイスを退出させますか？',
   'connect.device_toggle': '{{name}}の接続デバイス',
   'connect.device_label': '{{platform}}デバイス（{{code}}）',
-  'connect.platform_other': 'その他',
+  'connect.device_label_other': 'その他のデバイス（{{code}}）',
   'connect.current_device': 'このデバイス',
   'connect.no_session': '先にルームを作成してください',
   'connect.generating_qr': 'QRコードを生成中...',
@@ -441,12 +445,12 @@ const ja: Record<I18nKey, string> = {
   'youtube.watch_together': 'YouTubeを一緒に見る',
   'youtube.ready': 'YouTubeの準備ができました！\n再生ボタンを押してください',
   'youtube.thumbnail': 'YouTubeプレビューサムネイル',
-  'youtube.load_fail': 'YouTube APIを読み込めませんでした\n接続を確認してください！',
+  'youtube.load_fail': 'YouTubeを読み込めませんでした\nインターネット接続を確認してください',
   'youtube.video_unavailable': '再生できない動画のため、次のトラックへ進みます',
   'youtube.load_timeout': 'YouTubeの読み込みがタイムアウトしました\nもう一度お試しください',
   'youtube.invalid_link': '無効なYouTubeリンクです',
   'youtube.effects_disabled': 'YouTubeを一緒に視聴します\n高度なオーディオ効果は無効です',
-  'youtube.enter_link_placeholder': '動画またはプレイリストのリンクを入力',
+  'youtube.enter_link_placeholder': '動画または再生リストのリンクを入力',
   'youtube.enter_source_toast': 'YouTubeリンクまたは検索語を入力してください',
   'youtube.fetching_info': '動画情報を読み込み中...',
   'youtube.fetch_failed': '動画情報を読み込めませんでした',
@@ -458,9 +462,9 @@ const ja: Record<I18nKey, string> = {
     'プレイリストを読み込めないため、この動画だけを追加します',
   'youtube.enter_link_toast': 'YouTubeリンクを入力してください',
   'youtube.tap_to_play': 'タップして再生',
-  'youtube.added_to_playlist': 'プレイリストに追加しました',
-  'youtube.loading_large_playlist': '大きなプレイリストを読み込み中...',
-  'youtube.indexing_playlist': 'プレイリスト項目を解析中...',
+  'youtube.added_to_playlist': '再生リストに追加しました',
+  'youtube.loading_large_playlist': '大きな再生リストを読み込み中...',
+  'youtube.indexing_playlist': '再生リスト項目を解析中...',
   'youtube.search_button': '検索',
   'youtube.search_prompt': 'Enterまたは検索を押して動画を探してください',
   'youtube.search_prompt_long': 'Enterまたは検索を押すと、最初の120文字で検索します',
@@ -531,12 +535,13 @@ const ja: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}}のシステムオーディオ接続が不安定です\n復旧を試みています',
   'system_audio.capture_denied': 'オーディオ共有がキャンセルされました',
-  'system_audio.no_audio_track': '「音声を共有」が有効ではありません\nもう一度お試しください',
+  'system_audio.no_audio_track':
+    '共有画面で音声がオンになっていませんでした\nオンにしてもう一度お試しください',
   'system_audio.stop': '共有を停止',
   'system_audio.stop_compact': '停止',
   'system_audio.started':
     'システムオーディオには少し遅延が出る場合があります\n共有元の音量をできるだけ下げてください',
-  'system_audio.stopped': 'システムオーディオ共有を終了しました\nプレイリストを再開します',
+  'system_audio.stopped': 'システムオーディオ共有を終了しました\n再生リストを再開します',
   'system_audio.host_channel_locked': 'システムオーディオ共有中は役割を変更できません',
   'system_audio.effects_guest_only':
     'システムオーディオ共有中です\nオーディオ効果は参加者側にのみ適用されます',
@@ -582,6 +587,7 @@ const ja: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': '設定の同期がオンです',
   'toast.settings_sync_admin_required':
     '設定の同期がオンです\nこのデバイスだけ変更するには、設定でオフにしてください',
+  'toast.language_load_failed': '言語を読み込めませんでした\nインターネット接続を確認してください',
   'toast.virtual_bass_on': 'バーチャルベースがオンになりました',
   'toast.virtual_bass_off': 'バーチャルベースがオフになりました',
   'toast.virtual_treble_on': 'バーチャルトレブルがオンになりました',
@@ -633,7 +639,7 @@ const ja: Record<I18nKey, string> = {
     '自動同期を試しました\nまだ遅れを感じる場合は、いま値を調整してください',
   'toast.playlist_ended': '最後のメディアが終了しました',
   'toast.connection_closing': '接続が失われたため、設定は同期されません',
-  'toast.host_changed_setting': '設定が変更されました',
+  'toast.host_changed_setting': 'ルームの音量またはオーディオ効果が変更されました',
   'toast.session_mismatch': 'セッションの不一致を検出しました\nファイル転送を再試行します',
 
   // Error
@@ -642,7 +648,7 @@ const ja: Record<I18nKey, string> = {
   'error.load_failed': '読み込みに失敗しました：{{msg}}',
   'error.audio_decode_fail': 'オーディオのデコードに失敗しました！',
   'error.audio_memory': 'オーディオをメモリに読み込み中...',
-  'error.all_tracks_failed': 'プレイリストに再生可能なトラックがありません',
+  'error.all_tracks_failed': '再生リストに再生可能なトラックがありません',
   'error.audio_engine_prepare': 'オーディオエンジンを準備できませんでした',
   'error.session_create_fail': 'ルームを作成できませんでした',
   'error.network_generic': 'ネットワークエラーが発生しました',
@@ -652,19 +658,20 @@ const ja: Record<I18nKey, string> = {
   'error.host_disconnected': 'ホストとの接続が切れました',
   'error.host_conn_error': 'ホストへの接続中にエラーが発生しました',
   'error.connect_failed': '接続に失敗しました',
-  'error.peer_not_ready': 'ピア接続はまだ準備できていません',
+  'error.peer_not_ready': 'デバイス同士の接続はまだ準備できていません',
   'error.network_init_failed': 'ネットワークの初期化に失敗しました',
   'error.no_host_id': 'ホストIDが見つかりません',
   'error.peer_unavailable': 'ルームが見つかりませんでした\nコードをもう一度確認してください',
   'error.host_left': 'ホストがルームを退出したようです',
   'error.network_issue': 'ネットワークに問題があります\nインターネット接続を確認してください',
   'error.signal_server_fail':
-    'シグナリングサーバーに接続できません\nしばらくしてからもう一度お試しください',
+    'ルームサーバーに接続できません\nしばらくしてからもう一度お試しください',
   'error.server_disconnected': 'サーバーとの接続が切れました',
   'error.session_id_unavailable': 'ルームIDを利用できません\nもう一度お試しください',
-  'error.webrtc_failed': 'WebRTC接続に失敗しました\nブラウザ設定を確認してください',
+  'error.webrtc_failed':
+    'デバイス同士を接続できませんでした\n別のネットワークかブラウザでお試しください',
   'error.browser_unsupported':
-    'このブラウザはリアルタイム接続に対応していません\nChromeまたはSafariをお試しください',
+    'このブラウザはリアルタイム接続に対応していません\n最新のChromeまたはSafariをお試しください',
   'error.ssl_required': '安全な接続（HTTPS）が必要です',
   'error.room_password_required': 'このルームにはパスワードが必要です。',
   'error.room_password_invalid': 'ルームパスワードが一致しません。',
@@ -673,7 +680,7 @@ const ja: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': '大人数ルームでのファイル共有',
   'dialog.large_room_file.message':
-    '同じネットワークでは、ホストを除く参加者のデバイス8台まで直接ファイル転送が安定します。より大規模なローカルルームでは、ファイルがCloudflare R2経由で配信される場合があります。\n\n続行しますか？',
+    '同じネットワークに参加者のデバイスが8台を超えて接続されているため、ファイルはインターネット上のサーバーを経由して送信されます。時間がかかる場合があり、200MBを超えるファイルは送信できません。\n\n続行しますか？',
   'dialog.continue': '続行',
   'dialog.file_drop.title': 'ローカルファイルを追加',
   'dialog.file_drop.message': '{{count}}個のファイルを追加しますか？',
@@ -827,14 +834,14 @@ const ja: Record<I18nKey, string> = {
   'pro.upload.empty_file': '空のファイルはアップロードできません。',
   'pro.upload.file_too_large': 'このファイルは1ファイルあたり200MBの上限を超えています。',
   'pro.upload.quota_exceeded': 'このPROルームは1GBの保存上限に達しました。',
-  'pro.upload.playlist_full': 'プレイリストがいっぱいです。',
+  'pro.upload.playlist_full': '再生リストがいっぱいです。',
   'pro.upload.room_capacity': 'このPROルームにはこれ以上トラックを追加できません。',
   'pro.upload.room_state_limit':
     'このPROルームは現在これ以上の変更を受け付けられません。しばらくしてからファイルをもう一度選択してください。',
   'pro.upload.pending_limit':
     'このPROルームには完了していないアップロードが多すぎます。しばらくしてからもう一度お試しください。',
   'pro.upload.playlist_switched':
-    'このトラックを追加する前に、別のプレイリストに切り替えられました。ファイルをもう一度選択してください。',
+    'このトラックを追加する前に、別の再生リストに切り替えられました。ファイルをもう一度選択してください。',
   'pro.upload.permission_required': 'メディア管理権限が必要です。',
   'pro.upload.failed_file': '{{name}}：{{reason}}',
   'pro.upload.confirming': 'アップロードを完了しています：{{current}}/{{total}}',
@@ -910,14 +917,14 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',
   'chat.cmd_target_not_found': '対象が見つかりません: {{target}}',
   'chat.cmd_no_permission': 'このコマンドを実行する権限がありません',
-  'chat.cmd_nick_changed': '名前を{{name}}に変更しました',
+  'chat.cmd_nick_changed': 'ニックネームを{{name}}に変更しました',
   'chat.cmd_already_op': '{{name}}はすでに管理者です',
   'chat.cmd_not_op': '{{name}}は管理者ではありません',
   'chat.cmd_help_title': '利用可能なコマンド',
   'chat.cmd_help_target_hint': '* [デバイス] は固有番号です（例: #1）',
   'chat.cmd_unknown': '不明なコマンド: /{{cmd}}',
   'chat.cmd_usage': '使い方: {{usage}}',
-  'chat.cmd_users_title': '接続中のユーザー',
+  'chat.cmd_users_title': '接続中の参加者',
   'chat.cmd_users_me': '自分',
   'chat.cmd_u_help': '/help',
   'chat.cmd_u_users': '/users',
@@ -937,8 +944,8 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [デバイス]',
   'chat.cmd_u_unmute': '/unmute [デバイス]',
   'chat.cmd_d_help': 'コマンド一覧',
-  'chat.cmd_d_users': '接続中ユーザーを表示',
-  'chat.cmd_d_bot': 'AIにプレイリスト操作を依頼',
+  'chat.cmd_d_users': '接続中の参加者を表示',
+  'chat.cmd_d_bot': 'AIに再生リスト操作を依頼',
   'chat.cmd_d_clear': 'チャット履歴を消去',
   'chat.cmd_d_screensaver': 'スクリーンセーバーを開く',
   'chat.cmd_d_filter': '不適切表現フィルター',
@@ -974,17 +981,17 @@ const ja: Record<I18nKey, string> = {
 
   // Final help and legal blocks
   'help.install_app_html':
-    'MUSIXQUAREが気に入りましたか？アプリとしてインストールできます。<ul class="help-list"><li><strong>iOS:</strong> 共有 → ホーム画面に追加</li><li><strong>Android:</strong> メニュー → アプリをインストール</li><li><strong>Windows:</strong> アドレスバーのインストールアイコン</li><li><strong>macOS:</strong> 共有 → Dockに追加</li></ul>',
+    'MUSIXQUAREが気に入りましたか？アプリとしてインストールできます。<ul class="help-list"><li><strong>iOS:</strong> 共有 → ホーム画面に追加</li><li><strong>Android:</strong> メニュー → アプリをインストール</li><li><strong>Windows / macOS (Chrome, Edge):</strong> アドレスバーのインストールアイコン</li><li><strong>macOS (Safari):</strong> 共有 → Dockに追加</li></ul>',
   'help.local_recommended_html':
-    'オーディオ共有は同じネットワーク上で最も安定します。<ul class="help-list"><li>リモート参加者も同じ機能を利用できます。</li><li>リモート参加者はCloudflare経路を使用するため、ネットワーク状況によって遅延や受信失敗が発生する場合があります。</li><li>VPNや制限されたネットワークでは接続が不安定になることがあります。</li></ul>',
+    'オーディオ共有は同じネットワーク上で最も安定します。<ul class="help-list"><li>リモート参加者も同じ機能を利用できます。</li><li>リモート参加者はインターネット経由で接続するため、ネットワーク状況によって音が遅れたり届かなかったりする場合があります。</li><li>VPNや制限されたネットワークでは接続が不安定になることがあります。</li></ul>',
   'setup.how_to_connect_html':
     'ホストの<strong>6桁コード</strong>を入力して接続します。<ul class="help-list"><li><strong>ホスト:</strong> 「ルームを作成」→ コードを確認</li><li><strong>参加者:</strong> 「ルームに参加」→ コードを入力</li><li>ホストを含む<strong>最大100台</strong>まで接続できます。</li></ul>',
   'player.play_speakers_html':
-    '各参加者が<strong>役割（出力チャンネル）</strong>を選択します。<ul class="help-list"><li><strong>中央:</strong> ステレオ（標準）出力</li><li><strong>左:</strong> <bdi dir="ltr">L</bdi>チャンネル出力</li><li><strong>右:</strong> <bdi dir="ltr">R</bdi>チャンネル出力</li><li><strong>低音:</strong> 低域ミックス出力</li></ul>役割はいつでも<strong>設定</strong>で変更できます。',
+    '各参加者が<strong>役割</strong>を選択します。<ul class="help-list"><li><strong>中央:</strong> 左右両方の音（標準）</li><li><strong>左:</strong> 左の音だけ</li><li><strong>右:</strong> 右の音だけ</li><li><strong>低音:</strong> 低い音だけ</li></ul>役割はいつでも<strong>設定</strong>で変更できます。',
   'player.play_media_action_html':
-    'ホストには3つの選択肢があります。<ul class="help-list"><li><strong>ローカルファイルを読み込む:</strong> デバイス内の音楽を選択。高精度同期に対応</li><li><strong>YouTubeを一緒に見る:</strong> 動画とプレイリストに対応。チャンネル分離とオーディオ効果は無効</li><li><strong>システムオーディオ共有:</strong> ホストがパソコン上のChromium系ブラウザ（Chrome、Edgeなど）を使っている場合に利用可能</li></ul>',
+    'ホストまたはルームオーナーと、「メディアを管理」の権限を持つ管理者がメディアを選べます。<ul class="help-list"><li><strong>ローカルファイルを読み込む:</strong> デバイス内の音楽ファイルを選びます。高い精度で同期できます。</li><li><strong>YouTube:</strong> 動画または再生リストを選びます。左右の音を分けることと、オーディオ効果は利用できません。</li><li><strong>システムオーディオ:</strong> ホストまたはルームオーナーだけが、パソコン上のChromium系ブラウザ（Chrome、Edgeなど）で利用できます。共有するデバイスを含めて最大4台まで接続できます。</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>コードを入力しても接続できない:</strong> コードを確認して、しばらくしてからもう一度お試しください。会社、学校、VPNのネットワークでは接続が制限される場合があります。</li><li><strong>接続が不安定:</strong> ローカル参加者はルーターの近くに移動し、リモート参加者は安定したインターネット接続を使用してください。</li><li><strong>その他の問題:</strong> ネットワーク状態を確認し、すべてのデバイスでアプリを再起動してください。質問がある場合は<a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>を確認するか、最下部のメールアドレスからお問い合わせください。</li></ul>',
+    '<ul class="help-list"><li><strong>コードを入力しても接続できない:</strong> コードを確認して、しばらくしてからもう一度お試しください。会社、学校、VPNのネットワークでは接続が制限される場合があります。</li><li><strong>接続が不安定:</strong> ローカル参加者はルーターの近くに移動し、リモート参加者は安定したインターネット接続を使用してください。</li><li><strong>音が出ない:</strong> デバイスとアプリの音量を上げてください。iPhoneでは消音モードもオフにしてください。</li><li><strong>音がずれる:</strong> 「同期」を押してください。まだ遅れている、または早いデバイスがあれば、開いた画面でそのデバイスの値を調整してください。</li><li><strong>その他の問題:</strong> ネットワーク状態を確認し、すべてのデバイスでアプリを再起動してください。サービスが動いているかどうかは<a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ステータスページ</a>で確認できます。質問がある場合は<a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>を確認するか、最下部のメールアドレスからお問い合わせください。</li></ul>',
   'setup.invite_share_desc_html':
     '複数のデバイスをワイヤレスで接続し<br>パワフルなオーディオシステムを作れます。<br>6桁の招待コードで接続します。',
   'setup.play_together_desc_html':
@@ -993,10 +1000,10 @@ const ja: Record<I18nKey, string> = {
     '各デバイスに役割を設定します。<br>左右の音を分けて再生し、<br>ウーファーで深い低音を感じられます。',
   'setup.advanced_audio_desc_html':
     'ホストの設定に合わせて<br>リバーブ、EQ、バーチャルエフェクトなどを<br>システム全体に適用できます。',
-  'youtube.enter_link_desc_html': '非公開の動画とプレイリストは再生できません。',
+  'youtube.enter_link_desc_html': '非公開の動画と再生リストは再生できません。',
   'legal.title': 'サービス利用に関する注意',
   'legal.content_html':
-    '<strong>プライバシーポリシー</strong><br><span data-legal-standard-storage>同じネットワークでは、セッション内容の大半がデバイス間で直接送信されます。シグナリングサーバーはルーム運営・認証・再接続情報だけを一時処理し、リモート／大規模セッションの一部データはCloudflareを経由します。リモートファイルはCloudflareの非公開ストレージに最長24時間一時保管され、ルーム参加者だけが期限付きでダウンロードできます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span><span data-legal-pro-storage>PROルームの運営に必要なセッション・メンバー・プレイリスト・再生・アップロード状態はCloudflareに保存されます。プレイリストの元ファイルはCloudflareの非公開ストレージに保管され、ルーム参加者だけが有効期間の短いURLでダウンロードできます。ルーム管理者がプレイリストから削除するか、運営者がルームデータを削除すると消去されます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>著作権に関する注意</strong><br>MUSIXQUAREを通じて共有されるコンテンツの権利は、それぞれの権利者に帰属します。システムオーディオ共有とファイル共有は個人的な利用を目的としています。著作権のあるコンテンツの無断配布や公衆送信に関する責任はユーザーにあります。YouTube共有は公式の再生方式を使用し、視聴回数や権利処理は同サービスの方針と権利者設定に従います。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>免責事項</strong><br>MUSIXQUAREは無料で提供されます。一部の機能はYouTubeやCloudflareなど外部サービスに依存するため、それらの変更や停止により一時的な制限が発生する場合があります。リアルタイムのオーディオ同期とリモート共有品質は、ネットワーク、ブラウザポリシー、デバイス性能によって大きく変わることがあります。Wi-Fi以外で利用する場合、モバイルデータ通信料が発生する場合があります。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>プライバシーポリシー</strong><br><span data-legal-standard-storage>同じネットワークでは、セッション内容の大半がデバイス間で直接送信されます。シグナリングサーバーはルーム運営・認証・再接続情報だけを一時処理し、リモート／大規模セッションの一部データはCloudflareを経由します。リモートファイルはCloudflareの非公開ストレージに最長24時間一時保管され、ルーム参加者だけが期限付きでダウンロードできます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span><span data-legal-pro-storage>PROルームの運営に必要なセッション・メンバー・再生リスト・再生・アップロード状態はCloudflareに保存されます。再生リストの元ファイルはCloudflareの非公開ストレージに保管され、ルーム参加者だけが有効期間の短いURLでダウンロードできます。ルーム管理者が再生リストから削除するか、運営者がルームデータを削除すると消去されます。MUSIXQUAREはサービス提供・運営・安全確保以外の目的でデータを閲覧・分析・保持しません。</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>著作権に関する注意</strong><br>MUSIXQUAREを通じて共有されるコンテンツの権利は、それぞれの権利者に帰属します。システムオーディオ共有とファイル共有は個人的な利用を目的としています。著作権のあるコンテンツの無断配布や公衆送信に関する責任はユーザーにあります。YouTube共有は公式の再生方式を使用し、視聴回数や権利処理は同サービスの方針と権利者設定に従います。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>免責事項</strong><br>MUSIXQUAREは無料で提供されます。一部の機能はYouTubeやCloudflareなど外部サービスに依存するため、それらの変更や停止により一時的な制限が発生する場合があります。リアルタイムのオーディオ同期とリモート共有品質は、ネットワーク、ブラウザポリシー、デバイス性能によって大きく変わることがあります。Wi-Fi以外で利用する場合、モバイルデータ通信料が発生する場合があります。 <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">詳しく見る</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ja;

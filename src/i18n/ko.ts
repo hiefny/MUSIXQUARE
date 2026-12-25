@@ -10,6 +10,9 @@ const ko = {
   'app.search_title': 'MUSIXQUARE 뮤직스퀘어',
   'app.search_description':
     '스마트폰, 태블릿, PC를 연결해 하나의 동기화된 무선 오디오 시스템을 만들어 보세요. 음악·YouTube·시스템 오디오를 설치 없이 브라우저에서 함께 재생할 수 있습니다.',
+  'app.start_failed': '앱을 시작하지 못했어요.',
+  'app.javascript_required':
+    'MUSIXQUARE를 쓰려면 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜고 다시 시도해 주세요.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': '확인',
@@ -74,7 +77,7 @@ const ko = {
   'account.logout': '로그아웃',
   'account.delete_account': '계정 삭제',
   'account.nickname_title': '닉네임 설정',
-  'account.nickname_message': 'MUSIXQUARE에서 사용할 닉네임을 정해주세요.',
+  'account.nickname_message': 'MUSIXQUARE에서 사용할 닉네임을 정해 주세요.',
   'account.nickname_placeholder': '닉네임',
   'account.nickname_hint': '12자 이내로 입력해 주세요',
   'account.nickname_required': '닉네임을 입력해 주세요',
@@ -146,11 +149,12 @@ const ko = {
   'player.play_media_action': '미디어 재생하기',
   'player.add_media': '미디어 추가',
   'player.play_start': '재생목록에 추가',
-  'player.select_media': '재생할 미디어를 선택해주세요',
+  'player.select_media': '재생할 미디어를 선택해 주세요',
   'player.play_together': '동시에 재생',
   'player.play_speakers': '스피커로 재생하기',
   'player.auto_sync_label': '자동 싱크 (ms)',
   'player.manual_sync_label': '수동 싱크 (ms)',
+  'player.manual_sync_hint': '소리가 늦게 들리면 +, 빨리 들리면 -를 눌러 주세요',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': '현재 재생 중인 트랙으로 이동',
@@ -189,14 +193,14 @@ const ko = {
   'playlist.deferred_load_hint': '재생하면 전체 트랙 정보를 불러올게요',
   'playlist.host_update_required': '방을 관리 중인 기기를 업데이트해 주세요',
   'playlist.queue_full': '재생목록이 가득 찼어요',
-  'playlist.mutation_retry': '재생목록이 변경됐어요\n다시 시도해주세요',
-  'transfer.host_busy': '방장이 다른 파일을 처리 중이에요\n잠시 후 다시 시도해주세요',
+  'playlist.mutation_retry': '재생목록이 변경됐어요\n다시 시도해 주세요',
+  'transfer.host_busy': '방장이 다른 파일을 처리 중이에요\n잠시 후 다시 시도해 주세요',
 
   // ─── Role ────────────────────────────────────────────────────────
-  'role.center_placement': '기기를 중앙에 놓아주세요',
-  'role.left_placement': '기기를 왼쪽에 놓아주세요',
-  'role.right_placement': '기기를 오른쪽에 놓아주세요',
-  'role.subwoofer_placement': '저음이 잘 퍼지는 곳에 놓아주세요',
+  'role.center_placement': '기기를 중앙에 놓아 주세요',
+  'role.left_placement': '기기를 왼쪽에 놓아 주세요',
+  'role.right_placement': '기기를 오른쪽에 놓아 주세요',
+  'role.subwoofer_placement': '저음이 잘 퍼지는 곳에 놓아 주세요',
 
   // ─── Settings ────────────────────────────────────────────────────
   'settings.theme': '테마',
@@ -222,12 +226,13 @@ const ko = {
   'settings.bass_desc': '저음을 합성하여 타격감을 증가시켜요.',
   'settings.exciter_desc': '초고역을 생성하여 청량함을 증가시켜요.',
   'settings.role_center_desc':
-    '이 기기가 중앙 스피커 역할을 하고 있어요.\n기기를 중앙에 놓아주세요.',
-  'settings.role_left_desc': '이 기기가 왼쪽 스피커 역할을 하고 있어요.\n기기를 왼쪽에 놓아주세요.',
+    '이 기기가 중앙 스피커 역할을 하고 있어요.\n기기를 중앙에 놓아 주세요.',
+  'settings.role_left_desc':
+    '이 기기가 왼쪽 스피커 역할을 하고 있어요.\n기기를 왼쪽에 놓아 주세요.',
   'settings.role_right_desc':
-    '이 기기가 오른쪽 스피커 역할을 하고 있어요.\n기기를 오른쪽에 놓아주세요.',
+    '이 기기가 오른쪽 스피커 역할을 하고 있어요.\n기기를 오른쪽에 놓아 주세요.',
   'settings.role_subwoofer_desc':
-    '이 기기가 서브우퍼 역할을 하고 있어요.\n저음이 잘 퍼지는 곳에 놓아주세요.',
+    '이 기기가 서브우퍼 역할을 하고 있어요.\n저음이 잘 퍼지는 곳에 놓아 주세요.',
   'settings.dark': '다크',
   'settings.light': '라이트',
   'player.visualizer_circular': '원형',
@@ -275,8 +280,8 @@ const ko = {
   'settings.default_5s': '기본값 5.0s',
   'settings.invite_code': '초대 코드',
   'settings.leave_session': '이 세션 나가기',
-  'connect.rename_reserved': '사용할 수 없는 이름이에요',
-  'connect.rename_profanity': '부적절한 표현이 포함된 이름이에요',
+  'connect.rename_reserved': '사용할 수 없는 닉네임이에요',
+  'connect.rename_profanity': '부적절한 표현이 포함된 닉네임이에요',
   'settings.invite_share': '초대와 공유',
   'settings.subtab.general': '일반',
   'settings.subtab.audio': '오디오',
@@ -306,7 +311,7 @@ const ko = {
   'connect.kick_member_message': '{{name}} 님과 연결된 모든 기기를 내보낼까요?',
   'connect.device_toggle': '{{name}} 님의 연결 기기',
   'connect.device_label': '{{platform}} 기기 ({{code}})',
-  'connect.platform_other': '기타',
+  'connect.device_label_other': '기타 기기 ({{code}})',
   'connect.current_device': '현재 기기',
   'connect.no_session': '세션을 먼저 시작하세요',
   'connect.generating_qr': 'QR 코드 생성 중...',
@@ -318,7 +323,7 @@ const ko = {
   'connect.kicked_title': '방에서 내보내졌어요',
   'connect.kicked_message': '방장이 이 방에서 내보냈어요.',
   'connect.copy_invite_link': '초대 링크 복사하기',
-  'connect.link_copied': '초대 링크가 복사되었어요',
+  'connect.link_copied': '초대 링크가 복사됐어요',
   'connect.room_password_title': '방 암호 설정',
   'connect.room_password_on': '암호 적용됨',
   'connect.room_password_show': '암호 보기',
@@ -344,7 +349,7 @@ const ko = {
   'connect.signaling_exhausted': '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
   'connect.signaling_exhausted_pro':
     '연결 서버가 응답하지 않아 새 참여와 실시간 업데이트가 제한돼요.',
-  'connect.signaling_retry': '재시도',
+  'connect.signaling_retry': '다시 시도',
   'connect.signaling_restart': '세션 다시 시작',
   'connect.signaling_new_room': '새 방 시작',
 
@@ -353,10 +358,10 @@ const ko = {
   'setup.guest_button': '방 참여하기',
   'setup.demo_button': '앱 체험하기',
   'demo.prompt_title': 'MUSIXQUARE 체험하기',
-  'demo.prompt_message': '새로 오신 것 같네요. 간단하게 기능들을 체험해보시겠어요?',
+  'demo.prompt_message': '새로 오신 것 같네요. 간단하게 기능들을 체험해 보시겠어요?',
   'demo.prompt_cta': '체험하기',
   'demo.prompt_later': '나중에',
-  'demo.try_later_toast': '체험은 도움말 탭에서 언제든 시도해보실 수 있어요',
+  'demo.try_later_toast': '체험은 도움말 탭에서 언제든 시도해 보실 수 있어요',
   'demo.track_info': '트랙 정보',
   'demo.exit': '체험 종료',
   'demo.credit': '데모 트랙',
@@ -376,12 +381,12 @@ const ko = {
   'demo.session_title': '여기는 {{code}}번 방이에요.',
   'demo.session_subtitle': '새 기기를 언제든지 초대할 수 있어요.',
   'demo.session_body_connected':
-    '현재 {{count}}대의 기기가 연결되어 있어요.\n각 기기별로 역할을 지정해보세요.',
-  'demo.session_body_alone': '지금은 이 기기만 연결되어 있어요.\n새로운 기기를 지금 초대해보세요.',
-  'demo.effects_step_title': '고급 음향을 만들어보세요.',
-  'demo.effects_step_subtitle': '나중에 더 세세한 설정을 할 수 있어요.',
+    '현재 {{count}}대의 기기가 연결되어 있어요.\n각 기기별로 역할을 지정해 보세요.',
+  'demo.session_body_alone': '지금은 이 기기만 연결되어 있어요.\n새로운 기기를 지금 초대해 보세요.',
+  'demo.effects_step_title': '고급 음향을 만들어 보세요.',
+  'demo.effects_step_subtitle': '나중에 설정에서 더 세세하게 조절할 수 있어요.',
   'demo.finish_step_title': '이제 다 준비됐어요!',
-  'demo.finish_step_subtitle': '앱으로 돌아가서 함께 재생해보세요.',
+  'demo.finish_step_subtitle': '앱으로 돌아가서 함께 재생해 보세요.',
   'demo.track_list_label': '체험 트랙 목록',
   'demo.host_only_exit': '방장만 누를 수 있어요',
   'demo.host_ended': '방장이 체험을 종료했어요',
@@ -391,23 +396,23 @@ const ko = {
   'setup.what_sound': '이 기기로 어떤 소리를 낼까요?',
   'setup.change_later': '나중에 설정에서 바꿀 수 있어요.',
   'setup.welcome_title': '환영합니다',
-  'setup.join_session_subtitle': '{{code}}번 방에 입장하려고 해요',
-  'setup.select_role': '역할을 선택해주세요',
+  'setup.join_session_subtitle': '{{code}}번 방에 입장하려고 해요.',
+  'setup.select_role': '역할을 선택해 주세요',
   'setup.select_role_alt': '역할을 선택해 주세요',
   'setup.greeting': '안녕하세요!',
   'setup.hello_select_role': '방을 만들거나 참여해 주세요.',
   'setup.enter_code': '6자리 초대 코드 입력',
   'setup.enter_host_code': '초대 코드 입력',
-  'setup.enter_host_code_alt': 'QR을 스캔하거나 코드를 입력해 주세요',
+  'setup.enter_host_code_alt': 'QR을 스캔하거나 코드를 입력해 주세요.',
   'setup.scan_qr': 'QR 코드 스캔',
   'setup.camera_permission_denied': '카메라 권한이 없어요',
   'setup.camera_not_found': '사용 가능한 카메라가 없어요',
   'setup.camera_unavailable': '카메라를 시작할 수 없어요',
   'setup.camera_stream_stalled':
     '카메라 화면을 불러오지 못했어요\n브라우저에서 열거나 코드를 입력해 주세요',
-  'setup.connect_devices': '이제 다른 기기들과 연결해주세요.',
+  'setup.connect_devices': '이제 다른 기기들과 연결해 주세요.',
   'setup.enter_code_connect': '초대 코드',
-  'setup.last_step': '시작해볼까요?',
+  'setup.last_step': '시작해 볼까요?',
   'setup.joining': '참여하는 중...',
   'setup.six_digit_enter': '6자리 숫자를 입력해 주세요',
 
@@ -429,20 +434,20 @@ const ko = {
   'chat.placeholder': '메시지 또는 / 명령어',
   'chat.input_label': '채팅 메시지',
   'chat.send': '메시지 보내기',
-  'chat.start': '채팅을 시작해보세요!',
+  'chat.start': '채팅을 시작해 보세요!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
-  'chat.muted_placeholder': '채팅이 제한되었어요',
-  'chat.cmd_frozen': '채팅이 동결되었어요',
-  'chat.cmd_unfrozen': '채팅 동결이 해제되었어요',
+  'chat.muted_placeholder': '채팅이 금지됐어요',
+  'chat.cmd_frozen': '채팅이 동결됐어요',
+  'chat.cmd_unfrozen': '채팅 동결이 해제됐어요',
   'chat.cmd_frozen_blocked': '현재 채팅이 동결 상태예요',
-  'chat.cmd_muted': '{{name}} 님이 채팅 금지되었어요',
-  'chat.cmd_unmuted': '{{name}} 님의 채팅 금지가 해제되었어요',
-  'chat.cmd_clear': '채팅이 초기화되었어요',
-  'chat.cmd_filter_on': '비속어 필터가 활성화되었어요',
-  'chat.cmd_filter_off': '비속어 필터가 비활성화되었어요',
+  'chat.cmd_muted': '{{name}} 님의 채팅이 금지됐어요',
+  'chat.cmd_unmuted': '{{name}} 님의 채팅 금지가 해제됐어요',
+  'chat.cmd_clear': '채팅이 초기화됐어요',
+  'chat.cmd_filter_on': '비속어 필터가 활성화됐어요',
+  'chat.cmd_filter_off': '비속어 필터가 비활성화됐어요',
   'chat.cmd_slowmode_on': '슬로우 모드: {{sec}}초 간격으로 메시지 전송 가능',
-  'chat.cmd_slowmode_off': '슬로우 모드가 해제되었어요',
+  'chat.cmd_slowmode_off': '슬로우 모드가 해제됐어요',
   'chat.cmd_slowmode_wait': '{{sec}}초 후에 메시지를 보낼 수 있어요',
   'chat.cmd_notice_prefix': '공지',
   'chat.cmd_notice_off': '모두의 화면에서 공지를 내렸어요',
@@ -461,15 +466,15 @@ const ko = {
     '현재 트랙의 용량이 매우 커 일부 기기에서는 재생되지 않을 수 있어요.',
   'chat.device_track_unavailable_system_message': '이 기기에서는 현재 트랙을 재생할 수 없어요.',
   'chat.system_audio_started_system_message':
-    '시스템 오디오 공유가 시작됐어요. 방장과 참여자 사이 지연은 필연적으로 발생하기 때문에 방장 기기의 볼륨은 최대한 낮춰주세요.',
+    '시스템 오디오 공유가 시작됐어요. 방장과 참여자 사이 지연은 필연적으로 발생하기 때문에 소리가 겹쳐 울리지 않도록 방장 기기의 볼륨은 최대한 낮춰 주세요.',
   'chat.system_audio_stopped_system_message':
-    '시스템 오디오 공유가 종료됐어요. 방장은 다시 소리를 키워서 스피커 역할을 해주세요.',
+    '시스템 오디오 공유가 종료됐어요. 방장은 다시 소리를 키워서 스피커 역할을 해 주세요.',
   'chat.remote_upload_limited_system_message':
-    '파일 업로드 제한에 걸렸어요\n원격 참여자는 나중에 다시 시도해주세요',
+    '파일 업로드 제한에 걸렸어요\n원격 참여자는 나중에 다시 시도해 주세요',
   'chat.remote_storage_quota_system_message':
     '원격 공유 한도에 도달했어요.\n로컬 파일 공유는 계속 사용할 수 있어요.',
   'chat.remote_upload_failed_system_message':
-    '원격 파일 업로드에 실패했어요\n원격 참여자는 잠시 후 다시 시도해주세요',
+    '원격 파일 업로드에 실패했어요\n원격 참여자는 잠시 후 다시 시도해 주세요',
   'chat.host_background_system_message': '방장이 백그라운드에 있어요. 방이 불안정할 수 있어요',
   'chat.host_unresponsive_system_message': '방장 기기가 응답하지 않아요. 방이 불안정할 수 있어요',
   'chat.host_back_system_message': '방장이 다시 돌아왔어요',
@@ -479,14 +484,14 @@ const ko = {
   'chat.cmd_whisper_to': '{{name}} 님에게 귓속말',
   'chat.cmd_target_not_found': '대상을 찾을 수 없어요: {{target}}',
   'chat.cmd_no_permission': '이 명령어를 사용할 권한이 없어요',
-  'chat.cmd_nick_changed': '이름이 {{name}}(으)로 변경됐어요',
+  'chat.cmd_nick_changed': '{{name}} 님으로 바꿨어요',
   'chat.cmd_already_op': '{{name}} 님은 이미 관리자예요',
   'chat.cmd_not_op': '{{name}} 님은 관리자가 아니에요',
   'chat.cmd_help_title': '사용 가능한 명령어',
   'chat.cmd_help_target_hint': '* [기기]는 고유 번호로 입력해요 (예: #1)',
   'chat.cmd_unknown': '알 수 없는 명령어: /{{cmd}}',
   'chat.cmd_usage': '사용법: {{usage}}',
-  'chat.cmd_users_title': '접속자 목록',
+  'chat.cmd_users_title': '참여자 목록',
   'chat.cmd_users_me': '나',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -501,14 +506,14 @@ const ko = {
   'chat.cmd_u_w': '/w [기기] [내용]',
   'chat.cmd_u_whisper': '/whisper [기기] [내용]',
   'chat.cmd_u_notice': '/notice [메시지]|off',
-  'chat.cmd_u_nick': '/nick [새 이름]',
+  'chat.cmd_u_nick': '/nick [새 닉네임]',
   'chat.cmd_u_kick': '/kick [기기]',
   'chat.cmd_u_op': '/op [기기]',
   'chat.cmd_u_deop': '/deop [기기]',
   'chat.cmd_u_mute': '/mute [기기]',
   'chat.cmd_u_unmute': '/unmute [기기]',
   'chat.cmd_d_help': '명령어 목록',
-  'chat.cmd_d_users': '접속자 목록 보기',
+  'chat.cmd_d_users': '참여자 목록 보기',
   'chat.cmd_d_bot': 'AI에게 재생목록 요청',
   'chat.cmd_d_clear': '채팅 내역 삭제',
   'chat.cmd_d_screensaver': '화면 보호기 열기',
@@ -519,13 +524,13 @@ const ko = {
   'chat.cmd_d_notice': '공지 메시지',
   'chat.cmd_d_nick': '닉네임 바꾸기',
   'chat.cmd_d_kick': '기기 내보내기',
-  'chat.cmd_d_op': '관리자 부여',
-  'chat.cmd_d_deop': '관리자 해제',
+  'chat.cmd_d_op': '관리자 권한 부여',
+  'chat.cmd_d_deop': '관리자 권한 해제',
   'chat.cmd_d_mute': '채팅 금지',
   'chat.cmd_d_unmute': '채팅 금지 해제',
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': '시스템 디버그 정보',
-  'chat.debug_copied': '환경 정보가 복사됐어요\n버그가 있다면 개발자에게 보내주세요',
+  'chat.debug_copied': '디버그 정보가 복사됐어요\n버그가 있다면 개발자에게 보내 주세요',
   'chat.seek_to': '{{time}} 위치로 이동',
   'chat.seek_past_end': '트랙이 {{time}}보다 짧아요',
   'chat.copied': '채팅을 복사했어요',
@@ -536,14 +541,14 @@ const ko = {
   'youtube.enter_source': 'YouTube 링크 또는 검색어',
   'youtube.enter_link_prompt': 'YouTube 링크 또는 검색어를 입력하세요',
   'youtube.enter_source_placeholder': 'https://youtube.com/…',
-  'youtube.watch_together': 'YouTube 함께보기',
+  'youtube.watch_together': 'YouTube 함께 보기',
   'youtube.ready': 'YouTube가 준비됐어요!\n재생 버튼을 눌러 보세요',
   'youtube.thumbnail': 'YouTube 미리보기 썸네일',
   'youtube.load_fail': 'YouTube를 불러오지 못했어요\n인터넷 연결을 확인해 주세요',
   'youtube.video_unavailable': '영상을 재생할 수 없어 다음 트랙으로 넘어가요',
-  'youtube.load_timeout': 'YouTube 로드 시간 초과\n다시 시도해주세요',
+  'youtube.load_timeout': 'YouTube 로드 시간 초과\n다시 시도해 주세요',
   'youtube.invalid_link': '유효하지 않은 YouTube 링크',
-  'youtube.effects_disabled': 'YouTube 함께보기\n고급 음향 효과가 비활성화돼요',
+  'youtube.effects_disabled': 'YouTube 함께 보기\n고급 음향 효과가 비활성화돼요',
   'youtube.enter_link_placeholder': '동영상 또는 플레이리스트 링크를 입력하세요',
   'youtube.enter_source_toast': 'YouTube 링크 또는 검색어를 입력하세요',
   'youtube.fetching_info': '영상 정보 불러오는 중...',
@@ -574,14 +579,14 @@ const ko = {
   'network.cant_join': '세션을 찾을 수 없어요.\n네트워크를 확인해 주세요.',
   'network.session_full': '방이 가득 찼어요',
   'network.session_full_detail': '이 방에는 이미 방장 포함 최대 100대가 연결되어 있어요.',
-  'network.op_granted': '관리자 권한이 부여되었어요',
-  'network.op_revoked': '관리자 권한이 해제되었어요',
+  'network.op_granted': '관리자 권한이 부여됐어요',
+  'network.op_revoked': '관리자 권한이 해제됐어요',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': '유튜브 재생 중에는 화면 보호기를 사용할 수 없어요',
-  'toast.device_disconnected': '{{name}} 연결이 끊겼어요',
+  'toast.device_disconnected': '{{name}} 연결이 끊어졌어요',
   'toast.device_conn_error': '{{name}} 연결 오류',
-  'toast.device_kicked': '{{name}}을(를) 내보냈어요',
+  'toast.device_kicked': '{{name}} 님을 내보냈어요',
   'toast.remote_decode_device_wait':
     '현재 디코딩에 실패한 기기가 있어요\n해당 기기를 제외하고 재생 중이에요',
   'toast.invite_code_info': '연결된 기기 {{count}}대 | 초대 코드 {{code}}',
@@ -598,9 +603,9 @@ const ko = {
   'toast.host_background_blocked':
     '방장 기기가 백그라운드에 있어요\n방장이 앱을 다시 열면 조작할 수 있어요',
   'toast.host_demo_blocked': '방장이 앱 체험을 진행하고 있어요\n체험이 끝난 뒤 다시 시도해 주세요',
-  'toast.host_unresponsive_chat': '메시지를 보낼 수 없었어요\n방장 기기가 응답하지 않아요',
-  'toast.host_unresponsive_blocked': '요청을 보낼 수 없었어요\n방장 기기가 응답하지 않아요',
-  'toast.announcement_available': '새로운 공지가 있어요\n채팅창을 확인해주세요',
+  'toast.host_unresponsive_chat': '메시지를 보내지 못했어요\n방장 기기가 응답하지 않아요',
+  'toast.host_unresponsive_blocked': '요청을 보내지 못했어요\n방장 기기가 응답하지 않아요',
+  'toast.announcement_available': '새로운 공지가 있어요\n채팅창을 확인해 주세요',
 
   // ─── Toast (static) ─────────────────────────────────────────────
   'toast.copy_failed': '복사하지 못했어요',
@@ -608,6 +613,7 @@ const ko = {
   'toast.settings_sync_enabled': '설정 동기화가 켜져 있어요',
   'toast.settings_sync_admin_required':
     '설정 동기화가 켜져 있어요\n내 기기만 바꾸려면 설정에서 꺼 주세요',
+  'toast.language_load_failed': '언어를 불러오지 못했어요\n인터넷 연결을 확인해 주세요',
   'toast.virtual_bass_on': '가상 베이스가 켜졌어요',
   'toast.virtual_bass_off': '가상 베이스가 꺼졌어요',
   'toast.virtual_treble_on': '가상 트레블이 켜졌어요',
@@ -637,37 +643,37 @@ const ko = {
   'toast.no_supported_audio_files': '추가할 수 있는 오디오 파일이 없어요',
   'dialog.large_room_file.title': '대규모 모임에서 파일 공유',
   'dialog.large_room_file.message':
-    '같은 네트워크에서는 방장을 제외한 참여자 기기 8대까지 직접 전송이 안정적이에요. 더 큰 로컬 방에서는 Cloudflare R2로 분산될 수 있어요.\n\n계속 진행할까요?',
+    '같은 네트워크에 참여자 기기가 8대보다 많아서 파일을 인터넷 서버를 거쳐 보내요. 시간이 더 걸릴 수 있고, 200MB가 넘는 파일은 보낼 수 없어요.\n\n계속할까요?',
   'dialog.continue': '계속하기',
   'toast.sync_reset': '싱크 오프셋 초기화 완료',
   'toast.stop_sent': '정지 요청을 보냈어요',
   'toast.hprecision_sync': '오디오를 준비하고 있어요...',
   'toast.file_ready': '파일이 준비됐어요!\n재생 버튼을 눌러 보세요',
-  'toast.sync_not_in_system_audio': '시스템 오디오 공유 모드는 동기화를 사용할 수 없어요',
-  'toast.sync_not_ready': '아직 준비 중이에요\n잠시 후 다시 시도해주세요',
-  'toast.sync_no_media': '동기화할 미디어가 없어요\n먼저 재생할 미디어를 선택해주세요',
+  'toast.sync_not_in_system_audio': '시스템 오디오 공유 중에는 동기화를 사용할 수 없어요',
+  'toast.sync_not_ready': '아직 준비 중이에요\n잠시 후 다시 시도해 주세요',
+  'toast.sync_no_media': '동기화할 미디어가 없어요\n먼저 재생할 미디어를 선택해 주세요',
   'toast.host_ad': '방장이 광고를 보고 있는 것 같아요',
   'toast.yt_sync_start': '동기화 중...',
   'toast.yt_rendezvous_start': '방장에 맞춰 동기화 중...',
   'toast.yt_rendezvous_done': '동기화 완료',
   'toast.yt_rendezvous_host_paused': '방장이 일시정지 상태라 위치만 맞췄어요',
-  'toast.yt_rendezvous_no_data': '방장의 재생 정보가 없어요\n잠시 후 다시 시도해주세요',
-  'toast.yt_rendezvous_timeout': '동기화에 실패했어요\n잠시 후 다시 시도해주세요',
+  'toast.yt_rendezvous_no_data': '방장의 재생 정보가 없어요\n잠시 후 다시 시도해 주세요',
+  'toast.yt_rendezvous_timeout': '동기화에 실패했어요\n잠시 후 다시 시도해 주세요',
   'toast.yt_manual_sync_prompt':
-    '방금 자동 동기화를 시도했어요\n여전히 지연이 있으면 지금 값을 수정해주세요',
+    '방금 자동 동기화를 시도했어요\n여전히 지연이 있으면 여기서 값을 조절해 주세요',
   'toast.playlist_ended': '마지막 미디어가 끝났어요',
   'toast.connection_closing': '연결 끊김, 설정이 동기화되지 않았어요',
-  'toast.host_changed_setting': '설정이 변경되었어요',
+  'toast.host_changed_setting': '방의 볼륨이나 음향 효과가 바뀌었어요',
   'toast.session_mismatch': '세션 불일치 감지, 파일 전송을 다시 시도할게요',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': '서버에서 데모 음원 로딩 중...',
+  'transfer.demo_loading': '서버에서 데모 트랙 로딩 중...',
   'transfer.demo_loaded': '체험 트랙 준비 완료',
   'transfer.demo_load_fail': '체험을 불러오지 못했어요\n잠시 후 다시 시도해 주세요',
-  'transfer.demo_loading_short': '체험 트랙 로딩 중...',
+  'transfer.demo_loading_short': '데모 트랙 로딩 중...',
   'transfer.file_requesting': '파일 요청 중...',
   'transfer.file_sending': '파일을 보내고 있어요...',
-  'transfer.file_wait': '파일 대기 중...\n잠시만 기다려주세요',
+  'transfer.file_wait': '파일 대기 중...\n잠시만 기다려 주세요',
   'transfer.preload_done': '프리로드된 파일 사용!',
   'transfer.preload_waiting': '프리로드 완료 대기 중...',
   // Remote file sharing (R2-backed transfer)
@@ -680,11 +686,11 @@ const ko = {
   'share.remote.timeout': '원격 파일 대기 시간이 초과됐어요',
   'share.remote.too_large': '파일이 너무 커요 (200MB 이하만 가능)',
   'share.remote.network_error': '네트워크 오류로 원격 공유에 실패했어요',
-  'share.remote.rate_limited': '원격 공유 요청이 잠시 많아요\n잠깐 뒤 다시 시도해주세요',
+  'share.remote.rate_limited': '원격 공유 업로드가 너무 많아요\n잠시 후 다시 시도해 주세요',
   'share.remote.quota_reached': '원격 공유 저장 공간 한도에 도달했어요',
-  'share.remote.auth_failed': '원격 공유 인증에 실패했어요\nWorker 설정을 확인해주세요',
-  'share.remote.expired': '원격 파일 링크가 만료됐어요\n다시 공유해주세요',
-  'share.remote.unavailable': '원격 공유에 실패했어요\n잠시 후 다시 시도해주세요',
+  'share.remote.auth_failed': '원격 공유 인증에 실패했어요\nWorker 설정을 확인해 주세요',
+  'share.remote.expired': '원격 파일 링크가 만료됐어요\n다시 공유해 주세요',
+  'share.remote.unavailable': '원격 공유에 실패했어요\n잠시 후 다시 시도해 주세요',
   'transfer.preload_fail': '프리로드 재생 실패 - 다시 로드할게요',
   'transfer.download_finishing': '다운로드 마무리 중...',
   'transfer.preparing_next': '다음 트랙 준비 중...',
@@ -694,7 +700,7 @@ const ko = {
   'transfer.preload_pending': '프리로드 완료 대기 중: {{name}}',
   'transfer.waiting_recovery': '복구 대기 중: {{name}}',
   'transfer.preparing_name': '준비 중: {{name}}',
-  'transfer.recovery_failed': '파일 복구 실패\n다시 시도해주세요',
+  'transfer.recovery_failed': '파일 복구 실패\n다시 시도해 주세요',
 
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS 필수: 보안 연결에서만 작동해요',
@@ -712,7 +718,7 @@ const ko = {
   'error.host_disconnected': '방장과 연결이 끊어졌어요',
   'error.host_conn_error': '방장과 연결 중 오류가 발생했어요',
   'error.connect_failed': '연결에 실패했어요',
-  'error.peer_not_ready': '피어 연결이 아직 준비되지 않았어요',
+  'error.peer_not_ready': '아직 연결할 준비가 되지 않았어요',
   'error.network_init_failed': '네트워크 초기화에 실패했어요',
   'error.no_host_id': '방장 ID가 없어요',
   'error.peer_unavailable': '세션을 찾을 수 없어요\n코드를 다시 확인해 주세요',
@@ -721,7 +727,8 @@ const ko = {
   'error.signal_server_fail': '연결 서버에 접속할 수 없어요\n잠시 후 다시 시도해 주세요',
   'error.server_disconnected': '서버와의 연결이 끊어졌어요',
   'error.session_id_unavailable': '세션 ID를 사용할 수 없어요\n다시 시도해 주세요',
-  'error.webrtc_failed': 'WebRTC 연결에 실패했어요\n브라우저 설정을 확인해 주세요',
+  'error.webrtc_failed':
+    '기기끼리 연결하지 못했어요\n다른 네트워크나 브라우저에서 다시 시도해 주세요',
   'error.browser_unsupported':
     '실시간 연결을 지원하지 않는 브라우저예요\n최신 Chrome이나 Safari로 시도해 주세요',
   'error.ssl_required': 'HTTPS 보안 연결이 필요해요',
@@ -746,11 +753,11 @@ const ko = {
     '백그라운드에서 돌아온 뒤 이 기기의 오디오를 복구하지 못했어요. 방 연결은 유지한 채 이 기기의 소리만 다시 맞출게요.',
   'dialog.audio_recovery_action': '오디오 다시 켜기',
   'dialog.background_resume_message':
-    '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어주세요.',
+    '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어 주세요.',
   'dialog.background_resume_host_message':
     '싱크가 맞지 않거나 소리가 나지 않으면 일시정지했다가 다시 재생해 보세요.\n앱을 종료하면 방이 끝나고 모두 연결이 끊어져요.',
   'dialog.background_resume_sync_fallback_message':
-    '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어주세요.',
+    '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어 주세요.',
   'dialog.got_it': '알겠어요',
   'dialog.continue_using': '계속 사용',
   'dialog.leave_session': '세션 나가기',
@@ -764,14 +771,14 @@ const ko = {
   'dialog.keep_open_message_pro':
     '유튜브 트랙은 다른 앱으로 넘어가거나 화면이 꺼지면 멈추거나 싱크가 어긋날 수 있어요.',
   'dialog.sw_update_title': '업데이트',
-  'dialog.sw_update_msg': '새 버전이 준비되었어요\n새로고침하면 업데이트가 적용돼요',
+  'dialog.sw_update_msg': '새 버전이 준비됐어요\n새로고침하면 업데이트가 적용돼요',
   'dialog.sw_update_apply': '적용하기',
-  'dialog.sw_update_apply_msg': '새 버전이 준비되었어요.\n적용하면 페이지를 새로고침해요.',
-  'dialog.sw_update_room_host_msg': '새 버전이 준비되었어요.\n적용하려면 방을 다시 열어야 해요.',
-  'dialog.sw_update_room_guest_msg': '새 버전이 준비되었어요.\n적용하려면 방에 다시 입장해야 해요.',
+  'dialog.sw_update_apply_msg': '새 버전이 준비됐어요.\n적용하면 페이지를 새로고침해요.',
+  'dialog.sw_update_room_host_msg': '새 버전이 준비됐어요.\n적용하려면 방을 다시 열어야 해요.',
+  'dialog.sw_update_room_guest_msg': '새 버전이 준비됐어요.\n적용하려면 방에 다시 입장해야 해요.',
   'dialog.feature_refresh_title': '새로고침이 필요해요',
   'dialog.feature_refresh_msg':
-    'MUSIXQUARE가 업데이트되었어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
+    'MUSIXQUARE가 업데이트됐어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
   'dialog.reconnect_ask': '다시 연결할까요?',
   'dialog.last_message_unconfirmed': '마지막에 쓴 메시지가 전달되지 않았을 수 있어요',
   'dialog.reconnect': '다시 연결',
@@ -824,7 +831,7 @@ const ko = {
   'pro.claim_failed_message':
     '안전을 위해 이 링크를 다시 시도하지 않았어요. 방 관리자에게 새 링크를 요청해 주세요.',
   'pro.new_link_message':
-    '링크가 만료되었거나 이미 사용되었어요. 필요하면 관리자에게 새 링크를 요청해 주세요.',
+    '링크가 만료됐거나 이미 사용됐어요. 필요하면 관리자에게 새 링크를 요청해 주세요.',
   'pro.not_ready_title': '아직 준비 중인 PRO 방이에요',
   'pro.not_ready_message': '방 소유자가 먼저 활성화해야 해요.',
   'pro.suspended_title': '현재 이용할 수 없는 PRO 방이에요',
@@ -834,7 +841,7 @@ const ko = {
   'pro.connecting_server': '서버와 연결 중...',
   'pro.pin_title': '방 암호 입력',
   'pro.pin_message': '이 PRO 방의 8자리 암호를 입력해 주세요.',
-  'pro.pin_retry_message': '암호가 올바르지 않아요',
+  'pro.pin_retry_message': '암호가 맞지 않아요',
   'pro.pin_change_title': '방 암호 변경',
   'pro.pin_change_message': '새 8자리 암호를 설정해 주세요.',
   'pro.pin_changed': '방 암호를 변경했어요',
@@ -898,17 +905,17 @@ const ko = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'MUSIXQUARE가 마음에 든다면 앱처럼 설치할 수 있어요.<ul class="help-list"><li><strong>iOS:</strong> 공유 → 홈 화면에 추가</li><li><strong>Android:</strong> 메뉴 → 앱 설치</li><li><strong>Windows:</strong> 주소창 설치 아이콘</li><li><strong>macOS:</strong> 공유 → Dock에 추가</li></ul>',
+    'MUSIXQUARE가 마음에 든다면 앱처럼 설치할 수 있어요.<ul class="help-list"><li><strong>iOS:</strong> 공유 → 홈 화면에 추가</li><li><strong>Android:</strong> 메뉴 → 앱 설치</li><li><strong>Windows / macOS (Chrome, Edge):</strong> 주소창 설치 아이콘</li><li><strong>macOS (Safari):</strong> 공유 → Dock에 추가</li></ul>',
   'help.local_recommended_html':
-    '같은 네트워크에서 오디오 공유가 가장 안정적이에요.<ul class="help-list"><li>원격 참여자도 모든 기능을 동일하게 이용할 수 있어요.</li><li>원격 참여자는 Cloudflare 경로를 사용하며 네트워크 상태에 따라 지연이 늘어나거나 수신이 안 될 수 있어요.</li><li>VPN/보안망이 켜져 있으면 연결이 불안정할 수 있어요.</li></ul>',
+    '같은 네트워크에서 오디오 공유가 가장 안정적이에요.<ul class="help-list"><li>원격 참여자도 모든 기능을 동일하게 이용할 수 있어요.</li><li>원격 참여자는 인터넷을 거쳐 연결돼요. 네트워크 상태에 따라 소리가 늦거나 안 나올 수 있어요.</li><li>VPN을 켰거나 회사, 학교처럼 제한된 네트워크에서는 연결이 불안정할 수 있어요.</li></ul>',
   'setup.how_to_connect_html':
-    '방장이 알려주는 <strong>6자리 코드</strong>를 입력해 연결해요.<ul class="help-list"><li><strong>방장:</strong> “방 만들기” → 코드 확인</li><li><strong>참여자:</strong> “방 참여하기” → 코드 입력</li><li>연결할 수 있는 기기 수는 <strong>최대 100대</strong>예요.</li></ul>',
+    '방장이 알려주는 <strong>6자리 코드</strong>를 입력해 연결해요.<ul class="help-list"><li><strong>방장:</strong> “방 만들기” → 코드 확인</li><li><strong>참여자:</strong> “방 참여하기” → 코드 입력</li><li>연결할 수 있는 기기 수는 <strong>방장 포함 최대 100대</strong>예요.</li></ul>',
   'player.play_speakers_html':
-    '참여자가 <strong>역할(출력 채널)</strong>을 선택해요.<ul class="help-list"><li><strong>중앙:</strong> 스테레오(기본) 출력</li><li><strong>왼쪽:</strong> <bdi dir="ltr">L</bdi> 채널 출력</li><li><strong>오른쪽:</strong> <bdi dir="ltr">R</bdi> 채널 출력</li><li><strong>저음:</strong> 저역 믹스 출력</li></ul>필요하면 <strong>설정</strong>에서 역할을 언제든 바꿀 수 있어요.',
+    '참여자가 <strong>역할</strong>을 선택해요.<ul class="help-list"><li><strong>중앙:</strong> 양쪽 소리 모두(기본)</li><li><strong>왼쪽:</strong> 왼쪽 소리만</li><li><strong>오른쪽:</strong> 오른쪽 소리만</li><li><strong>저음:</strong> 낮은 소리만</li></ul>필요하면 <strong>설정</strong>에서 역할을 언제든 바꿀 수 있어요.',
   'player.play_media_action_html':
-    '방장에게는 3가지 선택지가 나와요.<ul class="help-list"><li><strong>로컬 파일 불러오기:</strong> 기기에서 직접 음악 파일을 선택. 정밀 동기화 가능</li><li><strong>YouTube 함께보기:</strong> 영상 또는 플레이리스트 지원. 채널 분리와 음향 효과 사용 불가</li><li><strong>시스템 오디오 공유:</strong> 방장이 컴퓨터에서 Chrome 계열 브라우저를 사용하는 경우 이용 가능</li></ul>',
+    '방장과 방 소유자, 그리고 “미디어 관리” 권한이 있는 관리자가 미디어를 고를 수 있어요.<ul class="help-list"><li><strong>로컬 파일 불러오기:</strong> 내 기기에 있는 음악 파일을 골라요. 싱크를 정밀하게 맞출 수 있어요.</li><li><strong>YouTube:</strong> 영상이나 플레이리스트를 골라요. 왼쪽, 오른쪽 소리를 나누거나 음향 효과를 쓸 수는 없어요.</li><li><strong>시스템 오디오 공유:</strong> 방장이나 방 소유자만 컴퓨터의 Chrome 계열 브라우저에서 쓸 수 있어요. 공유하는 기기를 포함해 최대 4대까지 연결할 수 있어요.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>코드를 입력했는데 연결이 안 돼요:</strong> 코드를 다시 확인하고 잠시 후 다시 시도해주세요. 회사/학교망이나 VPN에서는 연결이 제한될 수 있어요.</li><li><strong>연결이 불안정해요:</strong> 로컬 참여자는 공유기 가까이에서, 원격 참여자는 안정적인 인터넷 환경에서 시도해주세요.</li><li><strong>기타 문제:</strong> 네트워크 상태를 확인하고 모든 기기의 앱을 다시 시작해주세요. 문의사항이 있으시다면 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>를 참고해주시거나 맨 하단의 이메일로 연락해주세요.</li></ul>',
+    '<ul class="help-list"><li><strong>코드를 입력했는데 연결이 안 돼요:</strong> 코드를 다시 확인하고 잠시 후 다시 시도해 주세요. 회사/학교망이나 VPN에서는 연결이 제한될 수 있어요.</li><li><strong>연결이 불안정해요:</strong> 로컬 참여자는 공유기 가까이에서, 원격 참여자는 안정적인 인터넷 환경에서 시도해 주세요.</li><li><strong>소리가 안 나요:</strong> 기기와 앱의 볼륨을 높여 주세요. iPhone은 무음 모드도 꺼 주세요.</li><li><strong>싱크가 어긋나요:</strong> “동기화”를 눌러 주세요. 그래도 어긋나면 이어서 열리는 창에서 이 기기의 값을 조절해 주세요.</li><li><strong>기타 문제:</strong> 네트워크 상태를 확인하고 모든 기기의 앱을 다시 시작해 주세요. 서비스에 문제가 없는지는 <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">상태 페이지</a>에서 볼 수 있어요. 문의사항이 있으시다면 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>를 참고해 주시거나 맨 하단의 이메일로 연락해 주세요.</li></ul>',
   'chat.peer_connected': '{{name}}님이 입장했어요',
   'chat.tracks_added': '{{name}} 님이 트랙 {{count}}개를 추가했어요',
   'chat.track_added_named': '{{name}} 님이 트랙 1개를 추가했어요: {{title}}',
@@ -924,9 +931,9 @@ const ko = {
   'setup.invite_share_desc_html':
     '여러 기기를 무선으로 연결해<br>거대한 오디오 시스템을 만들어 보세요.<br>6자리 초대 코드로 연결할 수 있어요.',
   'setup.play_together_desc_html':
-    '방장이 미디어를 재생하면<br>연결된 모든 기기에서 동시에 재생돼요.<br>동기화 버튼을 눌러서 싱크를 맞춰보세요.',
+    '방장이 미디어를 재생하면<br>연결된 모든 기기에서 동시에 재생돼요.<br>동기화 버튼을 눌러서 싱크를 맞춰 보세요.',
   'setup.spatial_audio_desc_html':
-    '각 기기의 역할을 설정해 보세요.<br>왼쪽, 오른쪽 소리를 따로 재생하고<br>우퍼 모드로 웅장한 저음을 느껴보세요.',
+    '각 기기의 역할을 설정해 보세요.<br>왼쪽, 오른쪽 소리를 따로 재생하고<br>저음 역할로 웅장한 저음을 느껴 보세요.',
   'setup.advanced_audio_desc_html':
     '방장의 설정에 맞추어<br>리버브, 이퀄라이저, 가상 효과 등<br>고급 효과를 시스템에 적용할 수 있어요.',
   'youtube.enter_link_desc_html': '비공개 영상과 비공개 플레이리스트는 재생할 수 없어요',
@@ -944,12 +951,13 @@ const ko = {
     '시스템 오디오를 공유하려면 방을 관리 중인 기기를 업데이트해 주세요',
   'system_audio.connection_unstable':
     '{{name}} 님의 시스템 오디오 연결이 불안정해요\n복구를 시도 중이에요',
-  'system_audio.capture_denied': '오디오 공유가 취소되었어요',
-  'system_audio.no_audio_track': '"오디오 공유" 토글이 켜지지 않았어요\n다시 시도해주세요',
+  'system_audio.capture_denied': '오디오 공유가 취소됐어요',
+  'system_audio.no_audio_track':
+    '공유 창에서 오디오가 켜지지 않았어요\n오디오를 켜고 다시 시도해 주세요',
   'system_audio.stop': '공유 중지',
   'system_audio.stop_compact': '중지',
   'system_audio.started':
-    '시스템 오디오 공유는 약간 지연될 수 있어요\n방장은 원본 기기 볼륨을 최대한 낮춰주세요',
+    '시스템 오디오 공유는 약간 지연될 수 있어요\n방장은 원본 기기 볼륨을 최대한 낮춰 주세요',
   'system_audio.stopped': '시스템 오디오 공유가 중단됐어요\n재생목록 항목이 재생돼요',
   'system_audio.host_channel_locked': '시스템 오디오 공유 중에는 역할을 변경할 수 없어요',
   'system_audio.effects_guest_only': '시스템 오디오 공유 중\n음향 효과는 참여자에게만 적용돼요',
@@ -958,16 +966,16 @@ const ko = {
   'system_audio.receive_failed':
     '시스템 오디오를 수신하지 못했어요\n방장에게 공유를 다시 시작해 달라고 요청해 주세요',
   'system_audio.remote_receive_limit':
-    '시스템 오디오 수신이 2시간 후 자동 종료되었어요\n계속 들으려면 방에 다시 입장해주세요',
+    '시스템 오디오 수신이 2시간 후 자동 종료됐어요\n계속 들으려면 방에 다시 입장해 주세요',
   'system_audio.device_limit': '시스템 오디오는 방장 포함 최대 {{count}}대까지\n공유할 수 있어요',
   'system_audio.device_limit_stopped':
     '연결된 기기가 {{count}}대를 초과해\n시스템 오디오 공유를 종료했어요',
-  'system_audio.duration_limit_stopped': '시스템 오디오 공유가 2시간 후\n자동 종료되었어요',
+  'system_audio.duration_limit_stopped': '시스템 오디오 공유가 2시간 후\n자동 종료됐어요',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': '서비스 이용 안내',
   'legal.content_html':
-    '<strong>개인정보 처리방침</strong><br><span data-legal-standard-storage>같은 네트워크에서는 세션 콘텐츠 대부분이 기기끼리 직접 전송돼요. 시그널링 서버는 방 운영·인증·재연결 정보만 잠시 처리하고, 원격·대규모 세션 일부 데이터는 Cloudflare를 거쳐요. 원격 파일은 Cloudflare 비공개 저장소에 최대 24시간 임시 보관되어 방 참여자에게만 한시적 다운로드가 허용돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span><span data-legal-pro-storage>PRO 방 운영에 필요한 세션·멤버·재생목록·재생·업로드 상태는 Cloudflare에 저장돼요. 재생목록 원본 파일은 Cloudflare 비공개 저장소에 보관되며, 방 참여자만 짧게 유효한 주소로 내려받을 수 있어요. 파일은 방 관리자가 재생목록에서 삭제하거나 운영자가 방 데이터를 삭제하면 말소돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>저작권 관련 유의사항</strong><br>MUSIXQUARE를 통해 공유되는 음악, 영상 등의 콘텐츠에 대한 저작권은 해당 권리자에게 있어요. 시스템 오디오 공유 및 파일 공유 기능은 개인적인 이용을 위한 것이며, 저작권이 있는 콘텐츠의 무단 배포 및 공개 송신에 대한 책임은 사용자에게 있어요. YouTube 공유는 공식 재생 방식을 사용하며, 조회 및 권리 처리는 해당 서비스의 정책과 권리자 설정을 따르게 되어있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>면책 조항</strong><br>MUSIXQUARE는 무료로 제공되고 있어요. 다만 일부 기능이 YouTube나 Cloudflare 등 외부 서비스에 의존하며, 해당 서비스의 변경이나 중단으로 인한 일시적인 기능 제한이 발생할 수 있어요. 실시간 오디오 동기화와 원격 공유 품질은 네트워크 환경, 브라우저 정책, 기기 성능에 따라 크게 달라질 수 있어요. 또한 모바일 데이터 환경에서 사용 시 데이터 요금이 발생할 수 있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>개인정보 처리방침</strong><br><span data-legal-standard-storage>같은 네트워크에서는 세션 콘텐츠 대부분이 기기끼리 직접 전송돼요. 시그널링 서버는 방 운영·인증·재연결 정보만 잠시 처리하고, 원격·대규모 세션 일부 데이터는 Cloudflare를 거쳐요. 원격 파일은 Cloudflare 비공개 저장소에 최대 24시간 임시 보관되어 방 참여자에게만 한시적 다운로드가 허용돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span><span data-legal-pro-storage>PRO 방 운영에 필요한 세션·멤버·재생목록·재생·업로드 상태는 Cloudflare에 저장돼요. 재생목록 원본 파일은 Cloudflare 비공개 저장소에 보관되며, 방 참여자만 짧게 유효한 주소로 내려받을 수 있어요. 파일은 방 관리자가 재생목록에서 삭제하거나 운영자가 방 데이터를 삭제하면 말소돼요. MUSIXQUARE는 서비스 제공·운영·보안 외 목적으로 데이터를 열람·분석·보관하지 않아요.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>저작권 관련 유의사항</strong><br>MUSIXQUARE를 통해 공유되는 음악, 영상 등의 콘텐츠에 대한 저작권은 해당 권리자에게 있어요. 시스템 오디오 공유 및 파일 공유 기능은 개인적인 이용을 위한 것이며, 저작권이 있는 콘텐츠의 무단 배포 및 공개 송신에 대한 책임은 사용자에게 있어요. YouTube 공유는 공식 재생 방식을 사용하며, 조회 및 권리 처리는 해당 서비스의 정책과 권리자 설정을 따르게 되어있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>면책 조항</strong><br>MUSIXQUARE는 무료로 제공되고 있어요. 다만 일부 기능이 YouTube나 Cloudflare 등 외부 서비스에 의존하며, 해당 서비스의 변경이나 중단으로 인한 일시적인 기능 제한이 발생할 수 있어요. 실시간 오디오 동기화와 원격 공유 품질은 네트워크 환경, 브라우저 정책, 기기 성능에 따라 크게 달라질 수 있어요. 또한 모바일 데이터 환경에서 사용 시 데이터 요금이 발생할 수 있어요. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">자세히 보기</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 } as const;
 
 export default ko;

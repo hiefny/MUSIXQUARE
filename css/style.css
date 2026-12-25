@@ -5817,6 +5817,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin: 0 44px;
   }
 
+  /* The installed app has nothing left to install, and no address bar or share
+     button to follow the steps with. */
+  html.standalone .help-install-block {
+    display: none;
+  }
+
   .help-title {
     font-size: 17px;
     font-weight: var(--font-weight-title);
@@ -10904,6 +10910,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: normal;
   }
 
+  /* Which way + and - move the sound: help text under the field. */
+  .sync-direction-hint {
+    font-size: 13px;
+    font-weight: var(--font-weight-body);
+    line-height: 1.45;
+    color: var(--text-sub);
+    text-align: center;
+  }
+
   .sync-nudge-row[hidden] {
     display: none;
   }
@@ -11000,6 +11015,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
     opacity: 1;
     background: var(--primary-filled-press);
+  }
+
+  /* At 420px or less a wrapped pair and a two-line direction hint no longer
+     fit together without scrolling the nudges away. The hidden hint still
+     describes the field and the nudges. */
+  @media (max-height: 420px) {
+    .sync-direction-hint {
+      display: none;
+    }
   }
 
   /* Short landscape phones keep the manual sync body and its pair in view.

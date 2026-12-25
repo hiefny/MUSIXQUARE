@@ -231,7 +231,7 @@ test('a refused PIN shows as the line under the boxes, not in place of the promp
   await expect(hint).toHaveClass(/\berror\b/);
   // Only the refusal, on one line and without a full stop: the empty boxes
   // already ask for a retry.
-  await expect(hint).toHaveText('That password is not correct');
+  await expect(hint).toHaveText('That password did not match');
   await expect(page.locator('.dialog-input-split')).toHaveClass(/\binvalid\b/);
   await expect(segments.first()).toHaveAttribute('aria-invalid', 'true');
   await expect(segments.last()).toHaveAttribute('aria-invalid', 'true');

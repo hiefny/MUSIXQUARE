@@ -563,6 +563,15 @@
       /* continue with the browser language */
     }
     let resolvedLang = appPathLanguage();
+    // A visit in an address's language that the app itself moved here keeps it
+    // once; the app reads and removes the mark (src/i18n/visit-language.ts).
+    if (!resolvedLang) {
+      try {
+        resolvedLang = matchLanguage(sessionStorage.getItem('mxqr-visit-language'));
+      } catch {
+        /* continue with the saved language */
+      }
+    }
     if (!resolvedLang) resolvedLang = savedLang === 'system' ? null : matchLanguage(savedLang);
 
     if (!resolvedLang) {

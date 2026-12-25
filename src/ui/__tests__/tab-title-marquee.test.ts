@@ -53,6 +53,23 @@ describe('tab title marquee', () => {
     expect(document.title).toBe('MUSIXQUARE — About');
   });
 
+  it('does not name the tab after the English card of the room link it was opened with', () => {
+    dispose?.();
+    window.history.replaceState(null, '', '/123456');
+    const card = document.createElement('meta');
+    card.setAttribute('property', 'og:title');
+    card.content = 'MUSIXQUARE · Session 123456';
+    document.head.appendChild(card);
+    dispose = initTabTitleMarquee();
+    expect(document.title).toBe('MUSIXQUARE');
+
+    // The app then takes the code out of the address; the head keeps the card.
+    window.history.replaceState(null, '', '/');
+    setTabTitleTrack('Playing track');
+    setTabTitleTrack('');
+    expect(document.title).toBe('MUSIXQUARE');
+  });
+
   it('derives frames from elapsed time and never splits an emoji surrogate pair', () => {
     setTabTitleTrack('🎵A');
     setTabTitlePlaying(true);

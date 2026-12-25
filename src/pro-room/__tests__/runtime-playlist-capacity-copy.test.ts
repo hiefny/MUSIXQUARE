@@ -336,8 +336,9 @@ describe('PRO playlist feedback when the room receipt ledger is full', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 100));
     expect(waits()).toEqual([]);
     await vi.waitFor(() =>
-      expect(waits()).toEqual([[true, t('pro.playlist_changing'), expect.any(String)]]),
+      expect(waits()).toEqual([[true, expect.any(Function), expect.any(String)]]),
     );
+    expect((waits()[0]![1] as () => string)()).toBe(t('pro.playlist_changing'));
     answer(new ProRoomApiError('NETWORK_ERROR'));
     await vi.waitFor(() => expect(waits()).toHaveLength(2));
     expect(waits()[1]).toEqual([false, undefined, waits()[0]![2]]);

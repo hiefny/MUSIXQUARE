@@ -62,9 +62,8 @@ const KO = {
   networkGeneric: '네트워크 오류가 발생했어요',
   proConnectFailed: 'PRO 방에 연결하지 못했어요',
   featureRefreshTitle: '새로고침이 필요해요',
-  featureRefreshMessage:
-    'MUSIXQUARE가 업데이트되었어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
-  updateLine: '새 버전이 준비되었어요\n새로고침하면 업데이트가 적용돼요',
+  featureRefreshMessage: 'MUSIXQUARE가 업데이트됐어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
+  updateLine: '새 버전이 준비됐어요\n새로고침하면 업데이트가 적용돼요',
   cameraUnavailable: '카메라를 시작할 수 없어요',
   retry: '다시 시도',
   refresh: '새로고침',

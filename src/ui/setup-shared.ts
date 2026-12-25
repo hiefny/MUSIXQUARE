@@ -376,9 +376,19 @@ export function setupShowAutoJoinArea(show: boolean): void {
   if (becameVisible) scheduleSetupScrollbarReveal();
 }
 
+let _autoJoinCode = '';
+
 export function setupSetAutoJoinCode(code: string): void {
+  _autoJoinCode = code;
+  refreshAutoJoinSubtitle();
+}
+
+// The line carries the code, which a data-i18n key cannot.
+function refreshAutoJoinSubtitle(): void {
   const el = setupEl('setup-auto-join-subtitle');
-  if (el) el.textContent = t('setup.join_session_subtitle', { code });
+  if (el && _autoJoinCode) {
+    el.textContent = t('setup.join_session_subtitle', { code: _autoJoinCode });
+  }
 }
 
 export function setupShowRoleArea(show: boolean): void {
@@ -484,10 +494,10 @@ export function setupHighlightJoinRole(mode: number | null): void {
 
 interface SetupButton {
   id: string;
-  text?: string;
+  /** Labels are keys, so a language that arrives while the step shows reaches them. */
   textKey?: I18nKey;
   html?: string;
-  ariaLabel?: string;
+  ariaLabelKey?: I18nKey;
   kind?: 'primary' | 'secondary' | 'icon-only';
   disabled?: boolean;
   onClick?: (() => void) | null;
@@ -596,8 +606,11 @@ function renderSetupActions(buttons: SetupButton[], layout: SetupActionsLayout):
     else if (btn.textKey) {
       b.dataset.i18n = btn.textKey;
       b.textContent = t(btn.textKey);
-    } else if (btn.text) b.textContent = btn.text;
-    if (btn.ariaLabel) b.setAttribute('aria-label', btn.ariaLabel);
+    }
+    if (btn.ariaLabelKey) {
+      b.setAttribute('data-i18n-aria-label', btn.ariaLabelKey);
+      b.setAttribute('aria-label', t(btn.ariaLabelKey));
+    }
 
     if (btn.disabled) b.disabled = true;
     if (btn.onClick) b.addEventListener('click', btn.onClick);
@@ -821,9 +834,9 @@ export function initObCarousel(signal: AbortSignal): void {
     { signal },
   );
 
-  // The document's direction changes before the new language's strings
-  // arrive. Re-place the track at once and without motion, so the slide in
-  // view stays and the track does not sweep across the others.
+  // The slide's offset is mirrored in the other direction. Re-place the track
+  // at once and without motion, so the slide in view stays and the track does
+  // not sweep across the others.
   const directionObserver =
     typeof MutationObserver === 'function'
       ? new MutationObserver(() => placeObSliderWithoutMotion())
@@ -836,8 +849,10 @@ export function initObCarousel(signal: AbortSignal): void {
   const unsubscribeLanguageChange = bus.on('i18n:changed', () => {
     // A language in the other writing direction moves the track the other
     // way; the current slide stays in view.
-    updateObSlider();
+    placeObSliderWithoutMotion();
     updateObCarouselA11y();
+    // The same screen's invite line, which lives as long as this listener.
+    refreshAutoJoinSubtitle();
   });
 
   const dispose = () => {

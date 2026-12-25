@@ -64,7 +64,7 @@ function loaderTexts(): string[] {
   return vi
     .mocked(showLoader)
     .mock.calls.filter(([show]) => show)
-    .map(([, text]) => text ?? '');
+    .map(([, text]) => (typeof text === 'function' ? text() : (text ?? '')));
 }
 
 beforeEach(() => {

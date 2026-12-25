@@ -10,6 +10,9 @@ const th: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'เปลี่ยนโทรศัพท์ แท็บเล็ต และคอมพิวเตอร์ให้เป็นระบบเสียงไร้สายหนึ่งเดียวที่ซิงก์กัน เล่นเพลง YouTube และเสียงระบบร่วมกันได้ในเบราว์เซอร์โดยไม่ต้องติดตั้ง',
+  'app.start_failed': 'เริ่มแอปไม่ได้',
+  'app.javascript_required':
+    'MUSIXQUARE ต้องใช้ JavaScript โปรดเปิดใช้ JavaScript ในการตั้งค่าเบราว์เซอร์แล้วลองอีกครั้ง',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ตกลง',
@@ -85,8 +88,8 @@ const th: Record<I18nKey, string> = {
     'ชื่อเล่น เซสชันการเข้าสู่ระบบ และสิทธิ์ในห้องที่ผูกกับบัญชีของคุณจะถูกลบ เนื้อหาที่แชร์ในห้องจะเป็นไปตามนโยบายการเก็บรักษาของห้องนั้น',
   'account.delete_pending':
     'กำลังลบบัญชีของคุณ\nระบบกำลังจัดการสิทธิ์ PRO อย่างปลอดภัยและการลบจะเสร็จสิ้นโดยอัตโนมัติ',
-  'common.previous': 'ก่อนหน้า',
-  'common.next_desc': 'ถัดไป',
+  'common.previous': 'สไลด์ก่อนหน้า',
+  'common.next_desc': 'สไลด์ถัดไป',
   'common.volume_percent': 'ระดับเสียง: {{val}}%',
   'common.youtube_device_volume': 'ใช้ปุ่มปรับระดับเสียงของอุปกรณ์เพื่อปรับระดับเสียง YouTube',
   'common.muted': 'ปิดเสียง',
@@ -149,6 +152,7 @@ const th: Record<I18nKey, string> = {
   'player.play_speakers': 'ใช้เป็นลำโพง',
   'player.auto_sync_label': 'ซิงก์อัตโนมัติ (ms)',
   'player.manual_sync_label': 'ซิงก์แบบกำหนดเอง (ms)',
+  'player.manual_sync_hint': 'หากเสียงของเครื่องนี้มาช้า ให้กด + หากมาเร็ว ให้กด -',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'ไปยังรายการที่กำลังเล่น',
@@ -176,7 +180,7 @@ const th: Record<I18nKey, string> = {
   'playlist.select_all': 'เลือกทั้งหมด',
   'playlist.selected_count': '{{count}} รายการที่เลือก',
   'playlist.slots_title': 'หลายเพลย์ลิสต์',
-  'playlist.slots_subtitle': 'คุณสามารถใช้หลายเพลย์ลิสต์เพื่อสลับชุดแทร็กได้อย่างรวดเร็ว',
+  'playlist.slots_subtitle': 'คุณสามารถใช้หลายเพลย์ลิสต์เพื่อสลับชุดรายการได้อย่างรวดเร็ว',
   'playlist.slot_tracks': '{{count}} รายการ',
   'playlist.move_title': 'ย้าย {{count}} รายการ',
   'playlist.copy_action': 'คัดลอก',
@@ -225,7 +229,7 @@ const th: Record<I18nKey, string> = {
   'settings.light': 'สว่าง',
   'player.visualizer_circular': 'วงกลม',
   'player.visualizer_spectrum': 'สเปกตรัม',
-  'settings.language': 'การตั้งค่าภาษา',
+  'settings.language': 'ภาษา · Language',
   'settings.language_select': 'เลือก',
   'settings.language_system': 'ระบบ',
   'settings.language_dialog_title': 'เลือกภาษา',
@@ -299,7 +303,7 @@ const th: Record<I18nKey, string> = {
   'connect.kick_member_message': 'นำอุปกรณ์ทั้งหมดที่เชื่อมต่อในชื่อ {{name}} ออกหรือไม่?',
   'connect.device_toggle': 'อุปกรณ์ที่เชื่อมต่อของ {{name}}',
   'connect.device_label': 'อุปกรณ์ {{platform}} ({{code}})',
-  'connect.platform_other': 'อื่นๆ',
+  'connect.device_label_other': 'อุปกรณ์อื่น ({{code}})',
   'connect.current_device': 'อุปกรณ์นี้',
   'connect.no_session': 'สร้างห้องก่อน',
   'connect.generating_qr': 'กำลังสร้างโค้ด QR...',
@@ -447,7 +451,7 @@ const th: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'รายการนี้มีไฟล์ขนาดใหญ่มาก จึงอาจเล่นไม่ได้บนอุปกรณ์บางเครื่อง',
   'chat.device_track_unavailable_system_message': 'อุปกรณ์นี้เล่นรายการปัจจุบันไม่ได้',
   'chat.system_audio_started_system_message':
-    'เริ่มแชร์เสียงระบบแล้ว ความหน่วงเล็กน้อยระหว่างอุปกรณ์ของเจ้าของห้องกับผู้เข้าร่วมเป็นเรื่องปกติ ควรลดระดับเสียงของอุปกรณ์เจ้าของห้องให้ต่ำที่สุดเท่าที่ทำได้เพื่อเลี่ยงเสียงสะท้อน',
+    'เริ่มแชร์เสียงระบบแล้ว ความหน่วงเล็กน้อยระหว่างอุปกรณ์ของเจ้าของห้องกับผู้เข้าร่วมเป็นเรื่องปกติ แนะนำให้ลดระดับเสียงของอุปกรณ์เจ้าของห้องให้เบาที่สุดเพื่อเลี่ยงเสียงสะท้อน',
   'chat.system_audio_stopped_system_message':
     'สิ้นสุดการแชร์เสียงระบบแล้ว เจ้าของห้องโปรดเพิ่มระดับเสียงกลับขึ้นมา เพื่อให้อุปกรณ์ของเจ้าของห้องทำหน้าที่เป็นลำโพงอีกครั้ง',
   'chat.remote_upload_limited_system_message':
@@ -465,7 +469,7 @@ const th: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'กระซิบถึง {{name}}',
   'chat.cmd_target_not_found': 'ไม่พบอุปกรณ์: {{target}}',
   'chat.cmd_no_permission': 'คุณไม่มีสิทธิ์',
-  'chat.cmd_nick_changed': 'เปลี่ยนชื่อเป็น {{name}} แล้ว',
+  'chat.cmd_nick_changed': 'เปลี่ยนชื่อเล่นเป็น {{name}} แล้ว',
   'chat.cmd_already_op': '{{name}} เป็นผู้ดูแลอยู่แล้ว',
   'chat.cmd_not_op': '{{name}} ไม่ใช่ผู้ดูแล',
   'chat.cmd_help_title': 'คำสั่งที่ใช้ได้',
@@ -525,7 +529,7 @@ const th: Record<I18nKey, string> = {
   'youtube.watch_together': 'ดู YouTube ด้วยกัน',
   'youtube.ready': 'YouTube พร้อมแล้ว!\nกดเล่น',
   'youtube.thumbnail': 'ภาพตัวอย่าง YouTube',
-  'youtube.load_fail': 'โหลด YouTube API ไม่สำเร็จ\nตรวจสอบการเชื่อมต่อ!',
+  'youtube.load_fail': 'โหลด YouTube ไม่สำเร็จ\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
   'youtube.video_unavailable': 'วิดีโอไม่พร้อมใช้งาน กำลังข้ามไปรายการถัดไป',
   'youtube.load_timeout': 'โหลด YouTube หมดเวลา\nลองอีกครั้ง',
   'youtube.invalid_link': 'ลิงก์ YouTube ไม่ถูกต้อง',
@@ -590,6 +594,7 @@ const th: Record<I18nKey, string> = {
   'toast.email_copied': 'คัดลอกที่อยู่อีเมลแล้ว!',
   'toast.settings_sync_enabled': 'เปิดการซิงก์การตั้งค่าอยู่',
   'toast.settings_sync_admin_required': 'เปิดการซิงก์การตั้งค่าอยู่\nเปลี่ยนเฉพาะอุปกรณ์นี้ได้โดยปิดในการตั้งค่า',
+  'toast.language_load_failed': 'โหลดภาษาไม่สำเร็จ\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
   'toast.virtual_bass_on': 'เปิดเบสเสมือนแล้ว',
   'toast.virtual_bass_off': 'ปิดเบสเสมือนแล้ว',
   'toast.virtual_treble_on': 'เปิดเสียงแหลมเสมือนแล้ว',
@@ -618,7 +623,7 @@ const th: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'ไม่มีไฟล์เสียงที่เพิ่มได้',
   'dialog.large_room_file.title': 'แชร์ไฟล์ในห้องขนาดใหญ่',
   'dialog.large_room_file.message':
-    'บนเครือข่ายเดียวกัน การส่งไฟล์โดยตรงจะเสถียรสำหรับอุปกรณ์ผู้เข้าร่วมสูงสุด 8 เครื่อง โดยไม่นับอุปกรณ์ของเจ้าของห้อง ในห้องภายในเครือข่ายที่ใหญ่กว่านี้ ไฟล์อาจกระจายผ่าน Cloudflare R2\n\nดำเนินการต่อไหม?',
+    'มีอุปกรณ์ผู้เข้าร่วมมากกว่า 8 เครื่องบนเครือข่ายเดียวกัน จึงส่งไฟล์ผ่านเซิร์ฟเวอร์บนอินเทอร์เน็ต อาจใช้เวลานานขึ้น และส่งไฟล์ที่ใหญ่กว่า 200 MB ไม่ได้\n\nดำเนินการต่อไหม?',
   'dialog.continue': 'ดำเนินการต่อ',
   'toast.sync_reset': 'รีเซ็ตออฟเซ็ตซิงก์แล้ว',
   'toast.stop_sent': 'ส่งคำขอหยุดแล้ว',
@@ -637,7 +642,7 @@ const th: Record<I18nKey, string> = {
   'toast.yt_manual_sync_prompt': 'เพิ่งลองซิงก์อัตโนมัติ\nถ้ายังรู้สึกหน่วง ให้ปรับค่าตอนนี้',
   'toast.playlist_ended': 'สื่อสุดท้ายจบแล้ว',
   'toast.connection_closing': 'การเชื่อมต่อหลุด การตั้งค่าไม่ถูกซิงก์',
-  'toast.host_changed_setting': 'การตั้งค่าถูกเปลี่ยนแล้ว',
+  'toast.host_changed_setting': 'ระดับเสียงหรือเอฟเฟกต์เสียงของห้องเปลี่ยนแล้ว',
   'toast.session_mismatch': 'ข้อมูลการส่งไฟล์ไม่ตรงกัน\nจะลองส่งไฟล์อีกครั้ง',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -691,17 +696,18 @@ const th: Record<I18nKey, string> = {
   'error.host_disconnected': 'ตัดการเชื่อมต่อจากเจ้าของห้องแล้ว',
   'error.host_conn_error': 'เกิดข้อผิดพลาดขณะเชื่อมต่อกับเจ้าของห้อง',
   'error.connect_failed': 'เชื่อมต่อไม่สำเร็จ',
-  'error.peer_not_ready': 'การเชื่อมต่อ P2P ยังไม่พร้อม',
+  'error.peer_not_ready': 'การเชื่อมต่อระหว่างอุปกรณ์ยังไม่พร้อม',
   'error.network_init_failed': 'เริ่มต้นเครือข่ายไม่สำเร็จ',
   'error.no_host_id': 'ไม่พบ ID เจ้าของห้อง',
   'error.peer_unavailable': 'ไม่พบห้อง\nตรวจสอบรหัสอีกครั้ง',
   'error.host_left': 'ดูเหมือนเจ้าของห้องออกจากห้องแล้ว',
   'error.network_issue': 'มีปัญหาเครือข่าย\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
-  'error.signal_server_fail': 'ติดต่อเซิร์ฟเวอร์ส่งสัญญาณไม่ได้\nลองอีกครั้งในอีกสักครู่',
+  'error.signal_server_fail': 'ติดต่อเซิร์ฟเวอร์ห้องไม่ได้\nลองอีกครั้งในอีกสักครู่',
   'error.server_disconnected': 'ตัดการเชื่อมต่อจากเซิร์ฟเวอร์แล้ว',
   'error.session_id_unavailable': 'ใช้ ID ห้องไม่ได้\nลองอีกครั้ง',
-  'error.webrtc_failed': 'เชื่อมต่อ WebRTC ไม่สำเร็จ\nตรวจสอบการตั้งค่าเบราว์เซอร์',
-  'error.browser_unsupported': 'เบราว์เซอร์นี้ไม่รองรับการเชื่อมต่อแบบเรียลไทม์\nลองใช้ Chrome หรือ Safari',
+  'error.webrtc_failed': 'เชื่อมต่ออุปกรณ์เข้าด้วยกันไม่ได้\nลองใช้เครือข่ายหรือเบราว์เซอร์อื่น',
+  'error.browser_unsupported':
+    'เบราว์เซอร์นี้ไม่รองรับการเชื่อมต่อแบบเรียลไทม์\nลองใช้ Chrome หรือ Safari เวอร์ชันล่าสุด',
   'error.ssl_required': 'ต้องใช้การเชื่อมต่อที่ปลอดภัย (HTTPS)',
   'error.room_password_required': 'ห้องนี้ต้องใช้รหัสผ่าน',
   'error.room_password_invalid': 'รหัสผ่านห้องไม่ตรงกัน',
@@ -739,7 +745,7 @@ const th: Record<I18nKey, string> = {
     'รายการจาก YouTube อาจหยุดหรือซิงก์ไม่ตรงเมื่อสลับไปใช้แอปอื่นหรือปิดหน้าจอ\nถ้าอุปกรณ์ของเจ้าของห้องไปอยู่เบื้องหลัง ทั้งห้องอาจหยุดทำงาน',
   'dialog.keep_open_message_pro': 'รายการจาก YouTube อาจหยุดหรือซิงก์ไม่ตรงเมื่อสลับไปใช้แอปอื่นหรือปิดหน้าจอ',
   'dialog.sw_update_title': 'อัปเดต',
-  'dialog.sw_update_msg': 'มีเวอร์ชันใหม่พร้อมแล้ว\nโหลดหน้าใหม่เพื่ออัปเดต',
+  'dialog.sw_update_msg': 'มีเวอร์ชันใหม่พร้อมแล้ว\nรีเฟรชเพื่ออัปเดต',
   'dialog.sw_update_apply': 'ใช้',
   'dialog.sw_update_apply_msg': 'มีเวอร์ชันใหม่พร้อมแล้ว\nเมื่อใช้แล้ว หน้าจะโหลดใหม่',
   'dialog.sw_update_room_host_msg': 'มีเวอร์ชันใหม่พร้อมแล้ว\nหากต้องการใช้ ต้องเปิดห้องใหม่อีกครั้ง',
@@ -859,17 +865,17 @@ const th: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'ชอบ MUSIXQUARE ใช่ไหม? คุณสามารถติดตั้งเป็นแอปได้<ul class="help-list"><li><strong>iOS:</strong> แชร์ → เพิ่มไปยังหน้าจอโฮม</li><li><strong>Android:</strong> เมนู → ติดตั้งแอป</li><li><strong>Windows:</strong> ไอคอนติดตั้งในแถบที่อยู่</li><li><strong>macOS:</strong> แชร์ → เพิ่มไปยัง Dock</li></ul>',
+    'ชอบ MUSIXQUARE ใช่ไหม? คุณสามารถติดตั้งเป็นแอปได้<ul class="help-list"><li><strong>iOS:</strong> แชร์ → เพิ่มไปยังหน้าจอโฮม</li><li><strong>Android:</strong> เมนู → ติดตั้งแอป</li><li><strong>Windows / macOS (Chrome, Edge):</strong> ไอคอนติดตั้งในแถบที่อยู่</li><li><strong>macOS (Safari):</strong> แชร์ → เพิ่มไปยัง Dock</li></ul>',
   'help.local_recommended_html':
-    'การแชร์เสียงจะเสถียรที่สุดเมื่ออยู่บนเครือข่ายเดียวกัน<ul class="help-list"><li>ผู้เข้าร่วมระยะไกลสามารถใช้ฟีเจอร์เดียวกันได้</li><li>ผู้เข้าร่วมระยะไกลใช้เส้นทาง Cloudflare จึงอาจมีความหน่วงเพิ่มขึ้นหรือรับข้อมูลไม่สำเร็จตามสภาพเครือข่าย</li><li>VPN หรือเครือข่ายที่จำกัดอาจทำให้การเชื่อมต่อไม่เสถียร</li></ul>',
+    'การแชร์เสียงจะเสถียรที่สุดเมื่ออยู่บนเครือข่ายเดียวกัน<ul class="help-list"><li>ผู้เข้าร่วมระยะไกลสามารถใช้ฟีเจอร์เดียวกันได้</li><li>ผู้เข้าร่วมระยะไกลเชื่อมต่อผ่านอินเทอร์เน็ต เสียงจึงอาจมาช้าหรือไม่มาตามสภาพเครือข่าย</li><li>VPN หรือเครือข่ายที่จำกัดอาจทำให้การเชื่อมต่อไม่เสถียร</li></ul>',
   'setup.how_to_connect_html':
     'ใส่ <strong>รหัส 6 หลัก</strong> จากเจ้าของห้องเพื่อเชื่อมต่อ<ul class="help-list"><li><strong>เจ้าของห้อง:</strong> “สร้างห้อง” → ดูรหัส</li><li><strong>ผู้เข้าร่วม:</strong> “เข้าร่วมห้อง” → ใส่รหัส</li><li>เชื่อมต่อได้สูงสุด <strong>100 เครื่อง รวมเจ้าของห้อง</strong></li></ul>',
   'player.play_speakers_html':
-    'ผู้เข้าร่วมแต่ละคนเลือก <strong>บทบาท (ช่องสัญญาณเอาต์พุต)</strong><ul class="help-list"><li><strong>กลาง:</strong> เอาต์พุตสเตอริโอ (ค่าเริ่มต้น)</li><li><strong>ซ้าย:</strong> เอาต์พุตช่อง <bdi dir="ltr">L</bdi></li><li><strong>ขวา:</strong> เอาต์พุตช่อง <bdi dir="ltr">R</bdi></li><li><strong>เบส:</strong> เอาต์พุตผสมย่านความถี่ต่ำ</li></ul>เปลี่ยนบทบาทได้ทุกเมื่อใน <strong>การตั้งค่า</strong>',
+    'ผู้เข้าร่วมแต่ละคนเลือก <strong>บทบาท</strong><ul class="help-list"><li><strong>กลาง:</strong> เสียงซ้ายและขวาพร้อมกัน (ค่าเริ่มต้น)</li><li><strong>ซ้าย:</strong> เฉพาะเสียงซ้าย</li><li><strong>ขวา:</strong> เฉพาะเสียงขวา</li><li><strong>เบส:</strong> เฉพาะเสียงต่ำ</li></ul>เปลี่ยนบทบาทได้ทุกเมื่อใน <strong>การตั้งค่า</strong>',
   'player.play_media_action_html':
-    'เจ้าของห้องมี 3 ตัวเลือก<ul class="help-list"><li><strong>โหลดไฟล์ในเครื่อง:</strong> เลือกเพลงจากอุปกรณ์ รองรับการซิงก์ที่แม่นยำ</li><li><strong>ดู YouTube ด้วยกัน:</strong> รองรับวิดีโอและเพลย์ลิสต์ แต่ไม่รองรับการแยกช่องสัญญาณหรือเอฟเฟกต์เสียง</li><li><strong>แชร์เสียงระบบ:</strong> ใช้ได้เมื่อเจ้าของห้องใช้เบราว์เซอร์ที่ใช้ Chromium บนคอมพิวเตอร์ เช่น Chrome หรือ Edge</li></ul>',
+    'เจ้าของห้องและผู้ดูแลที่มีสิทธิ์ “จัดการสื่อ” เลือกสื่อได้<ul class="help-list"><li><strong>โหลดไฟล์ในเครื่อง:</strong> เลือกไฟล์เพลงจากอุปกรณ์ของคุณ ซิงก์ได้อย่างแม่นยำ</li><li><strong>YouTube:</strong> เลือกวิดีโอหรือเพลย์ลิสต์ แต่แยกเสียงซ้ายขวาหรือใช้เอฟเฟกต์เสียงไม่ได้</li><li><strong>เสียงระบบ:</strong> ใช้ได้เฉพาะเจ้าของห้อง ในเบราว์เซอร์ที่ใช้ Chromium บนคอมพิวเตอร์ เช่น Chrome หรือ Edge เชื่อมต่อได้สูงสุด 4 เครื่อง รวมเครื่องที่แชร์</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>ใส่รหัสแล้วแต่เชื่อมต่อไม่ได้:</strong> ตรวจสอบรหัสแล้วลองอีกครั้งในอีกสักครู่ เครือข่ายบริษัท โรงเรียน หรือ VPN อาจจำกัดการเชื่อมต่อ</li><li><strong>การเชื่อมต่อไม่เสถียร:</strong> ผู้เข้าร่วมในเครือข่ายเดียวกันควรอยู่ใกล้เราเตอร์มากขึ้น และผู้เข้าร่วมระยะไกลควรใช้การเชื่อมต่ออินเทอร์เน็ตที่เสถียร</li><li><strong>ปัญหาอื่น ๆ:</strong> ตรวจสอบสถานะเครือข่ายและรีสตาร์ตแอปบนทุกอุปกรณ์ หากมีคำถาม โปรดดู <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> หรือติดต่อเราผ่านอีเมลด้านล่างสุด</li></ul>',
+    '<ul class="help-list"><li><strong>ใส่รหัสแล้วแต่เชื่อมต่อไม่ได้:</strong> ตรวจสอบรหัสแล้วลองอีกครั้งในอีกสักครู่ เครือข่ายบริษัท โรงเรียน หรือ VPN อาจจำกัดการเชื่อมต่อ</li><li><strong>การเชื่อมต่อไม่เสถียร:</strong> ผู้เข้าร่วมในเครือข่ายเดียวกันควรอยู่ใกล้เราเตอร์มากขึ้น และผู้เข้าร่วมระยะไกลควรใช้การเชื่อมต่ออินเทอร์เน็ตที่เสถียร</li><li><strong>ไม่มีเสียง:</strong> เพิ่มระดับเสียงทั้งในอุปกรณ์และในแอป หากใช้ iPhone ให้ปิดโหมดเงียบด้วย</li><li><strong>เสียงไม่ตรงกัน:</strong> กด “ซิงก์” หากยังมีอุปกรณ์ที่เสียงช้าหรือเร็วไป ให้ปรับค่าของอุปกรณ์นั้นในหน้าต่างที่เปิดขึ้น</li><li><strong>ปัญหาอื่น ๆ:</strong> ตรวจสอบสถานะเครือข่ายและรีสตาร์ตแอปบนทุกอุปกรณ์ ดูได้ที่ <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">หน้าสถานะ</a> ว่าบริการทำงานอยู่หรือไม่ หากมีคำถาม โปรดดู <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> หรือติดต่อเราผ่านอีเมลด้านล่างสุด</li></ul>',
   'chat.peer_connected': '{{name}} เข้าร่วมแล้ว',
   'chat.tracks_added': '{{name}} เพิ่ม {{count}} รายการ',
   'chat.track_added_named': '{{name}} เพิ่ม 1 รายการ: {{title}}',
@@ -903,10 +909,10 @@ const th: Record<I18nKey, string> = {
   'system_audio.coordinator_update_required': 'อัปเดตอุปกรณ์ที่จัดการห้องนี้เพื่อแชร์เสียงระบบ',
   'system_audio.connection_unstable': 'การเชื่อมต่อเสียงระบบของ {{name}} ไม่เสถียร\nกำลังพยายามเชื่อมต่อใหม่',
   'system_audio.capture_denied': 'การแชร์เสียงถูกยกเลิก',
-  'system_audio.no_audio_track': 'ไม่ได้เปิด "แชร์เสียง"\nลองอีกครั้ง',
+  'system_audio.no_audio_track': 'ไม่ได้เปิดเสียงในหน้าต่างแชร์\nเปิดเสียงแล้วลองอีกครั้ง',
   'system_audio.stop': 'หยุดแชร์',
   'system_audio.stop_compact': 'หยุด',
-  'system_audio.started': 'เสียงระบบอาจมีความหน่วงเล็กน้อย\nลดระดับเสียงต้นทางถ้าทำได้',
+  'system_audio.started': 'เสียงระบบอาจมีความหน่วงเล็กน้อย\nลดเสียงของอุปกรณ์นี้ให้เบาที่สุดเท่าที่ทำได้',
   'system_audio.stopped': 'สิ้นสุดการแชร์เสียงระบบแล้ว\nกำลังเล่นเพลย์ลิสต์ต่อ',
   'system_audio.host_channel_locked': 'เปลี่ยนบทบาทไม่ได้ระหว่างแชร์เสียงระบบ',
   'system_audio.effects_guest_only': 'กำลังแชร์เสียงระบบ\nเอฟเฟกต์ใช้กับอุปกรณ์ผู้เข้าร่วมเท่านั้น',
@@ -920,7 +926,7 @@ const th: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'หมายเหตุการใช้บริการ',
   'legal.content_html':
-    '<strong>นโยบายความเป็นส่วนตัว</strong><br><span data-legal-standard-storage>ในเครือข่ายเดียวกัน เนื้อหาเซสชันส่วนใหญ่ส่งตรงระหว่างอุปกรณ์ เซิร์ฟเวอร์ส่งสัญญาณประมวลผลชั่วคราวเฉพาะข้อมูลการจัดการห้อง การยืนยันตัวตน และการเชื่อมต่อใหม่ ข้อมูลบางส่วนของเซสชันระยะไกล/ใหญ่ผ่าน Cloudflare ไฟล์ระยะไกลเก็บในคลังส่วนตัวของ Cloudflare ไม่เกิน 24 ชั่วโมง เฉพาะผู้เข้าร่วมห้องเท่านั้นที่ได้รับสิทธิ์ดาวน์โหลดแบบจำกัดเวลา MUSIXQUARE เข้าถึง วิเคราะห์ หรือเก็บข้อมูลเฉพาะเพื่อให้บริการ ดำเนินงาน และรักษาความปลอดภัย</span><span data-legal-pro-storage>Cloudflare เก็บสถานะเซสชัน สมาชิก เพลย์ลิสต์ การเล่น และการอัปโหลดที่จำเป็นต่อการทำงานของห้อง PRO ไฟล์ต้นฉบับในเพลย์ลิสต์อยู่ในคลังส่วนตัวของ Cloudflare และให้เฉพาะผู้เข้าร่วมห้องดาวน์โหลดผ่าน URL ที่มีอายุการใช้งานสั้น ไฟล์จะถูกลบเมื่อผู้ดูแลห้องนำออกจากเพลย์ลิสต์ หรือผู้ดำเนินการลบข้อมูลห้อง MUSIXQUARE เข้าถึง วิเคราะห์ หรือเก็บข้อมูลเฉพาะเพื่อให้บริการ ดำเนินงาน และรักษาความปลอดภัย</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดูเพิ่มเติม</a><br><br><strong>ประกาศลิขสิทธิ์</strong><br>เนื้อหาที่แชร์ผ่าน MUSIXQUARE เป็นของผู้ถือสิทธิ์ที่เกี่ยวข้อง การแชร์เสียงระบบและการแชร์ไฟล์มีไว้สำหรับการใช้งานส่วนตัว ผู้ใช้ต้องรับผิดชอบต่อการเผยแพร่โดยไม่ได้รับอนุญาตหรือการส่งต่อสาธารณะของเนื้อหาที่มีลิขสิทธิ์ การแชร์ YouTube ใช้วิธีการเล่นอย่างเป็นทางการ และยอดรับชมกับการจัดการสิทธิ์เป็นไปตามนโยบายของบริการนั้นและการตั้งค่าของผู้ถือสิทธิ์ <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดูเพิ่มเติม</a><br><br><strong>ข้อจำกัดความรับผิด</strong><br>MUSIXQUARE ให้บริการฟรี ฟีเจอร์บางอย่างพึ่งพาบริการภายนอก เช่น YouTube หรือ Cloudflare จึงอาจมีข้อจำกัดชั่วคราวหากบริการเหล่านั้นเปลี่ยนแปลงหรือออฟไลน์ การซิงก์เสียงแบบเรียลไทม์และคุณภาพการแชร์ระยะไกลอาจแตกต่างมากตามเครือข่าย นโยบายเบราว์เซอร์ และประสิทธิภาพของอุปกรณ์ อาจมีค่าบริการข้อมูลมือถือเมื่อไม่ได้ใช้ Wi-Fi <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดูเพิ่มเติม</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">เกี่ยวกับ</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ประวัติ</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดีไซน์</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">แปล</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>นโยบายความเป็นส่วนตัว</strong><br><span data-legal-standard-storage>ในเครือข่ายเดียวกัน เนื้อหาเซสชันส่วนใหญ่ส่งตรงระหว่างอุปกรณ์ เซิร์ฟเวอร์ส่งสัญญาณประมวลผลชั่วคราวเฉพาะข้อมูลการจัดการห้อง การยืนยันตัวตน และการเชื่อมต่อใหม่ ข้อมูลบางส่วนของเซสชันระยะไกล/ใหญ่ผ่าน Cloudflare ไฟล์ระยะไกลเก็บในคลังส่วนตัวของ Cloudflare ไม่เกิน 24 ชั่วโมง เฉพาะผู้เข้าร่วมห้องเท่านั้นที่ได้รับสิทธิ์ดาวน์โหลดแบบจำกัดเวลา MUSIXQUARE เข้าถึง วิเคราะห์ หรือเก็บข้อมูลเฉพาะเพื่อให้บริการ ดำเนินงาน และรักษาความปลอดภัย</span><span data-legal-pro-storage>Cloudflare เก็บสถานะเซสชัน สมาชิก เพลย์ลิสต์ การเล่น และการอัปโหลดที่จำเป็นต่อการทำงานของห้อง PRO ไฟล์ต้นฉบับในเพลย์ลิสต์อยู่ในคลังส่วนตัวของ Cloudflare และให้เฉพาะผู้เข้าร่วมห้องดาวน์โหลดผ่าน URL ที่มีอายุการใช้งานสั้น ไฟล์จะถูกลบเมื่อผู้ดูแลห้องนำออกจากเพลย์ลิสต์ หรือผู้ดำเนินการลบข้อมูลห้อง MUSIXQUARE เข้าถึง วิเคราะห์ หรือเก็บข้อมูลเฉพาะเพื่อให้บริการ ดำเนินงาน และรักษาความปลอดภัย</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดูเพิ่มเติม</a><br><br><strong>ประกาศลิขสิทธิ์</strong><br>เนื้อหาที่แชร์ผ่าน MUSIXQUARE เป็นของผู้ถือสิทธิ์ที่เกี่ยวข้อง การแชร์เสียงระบบและการแชร์ไฟล์มีไว้สำหรับการใช้งานส่วนตัว ผู้ใช้ต้องรับผิดชอบต่อการเผยแพร่โดยไม่ได้รับอนุญาตหรือการส่งต่อสาธารณะของเนื้อหาที่มีลิขสิทธิ์ การแชร์ YouTube ใช้วิธีการเล่นอย่างเป็นทางการ และยอดรับชมกับการจัดการสิทธิ์เป็นไปตามนโยบายของบริการนั้นและการตั้งค่าของผู้ถือสิทธิ์ <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดูเพิ่มเติม</a><br><br><strong>ข้อจำกัดความรับผิด</strong><br>MUSIXQUARE ให้บริการฟรี ฟีเจอร์บางอย่างพึ่งพาบริการภายนอก เช่น YouTube หรือ Cloudflare จึงอาจมีข้อจำกัดชั่วคราวหากบริการเหล่านั้นเปลี่ยนแปลงหรือออฟไลน์ การซิงก์เสียงแบบเรียลไทม์และคุณภาพการแชร์ระยะไกลอาจแตกต่างมากตามเครือข่าย นโยบายเบราว์เซอร์ และประสิทธิภาพของอุปกรณ์ อาจมีค่าบริการข้อมูลมือถือเมื่อไม่ได้ใช้ Wi-Fi <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดูเพิ่มเติม</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">เกี่ยวกับ</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">สถานะ</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ประวัติ</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ดีไซน์</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">แปล</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default th;

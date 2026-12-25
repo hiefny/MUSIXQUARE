@@ -32,11 +32,20 @@ interface TabTitleSnapshot {
 
 type TabTitleSnapshotReader = () => TabTitleSnapshot;
 
+/**
+ * The og:title a room link was served with. It is the English card a messenger
+ * shows for the link, not a name for the page, and it stays in the head after
+ * the room's code leaves the address.
+ */
+let _roomCardTitle = '';
+
+function pageTitle(): string {
+  return document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content.trim() ?? '';
+}
+
 function defaultTabTitle(): string {
-  return (
-    document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content.trim() ||
-    DEFAULT_TAB_TITLE
-  );
+  const title = pageTitle();
+  return title && title !== _roomCardTitle ? title : DEFAULT_TAB_TITLE;
 }
 
 function staticTitle(track: string): string {
@@ -126,6 +135,7 @@ export function initTabTitleMarquee(readSnapshot?: TabTitleSnapshotReader): () =
   _track = '';
   _playing = false;
   _cycleStartedAt = Date.now();
+  _roomCardTitle = /^\/\d{6}\/?$/.test(window.location.pathname) ? pageTitle() : '';
   document.title = defaultTabTitle();
 
   // Hydrate from the central player state immediately when a reader is

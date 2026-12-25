@@ -44,7 +44,8 @@ more than 150 milliseconds after its deadline must not play the obsolete
 target. After missing readiness or late execution, the runtime puts the offset
 from before the edit back once, within the same limits, and tells the host. If
 that also fails, or there was no earlier offset, the existing verified rollback
-ends at zero. A media-end conflict rolls back only the iframe. Media replacement or authority loss cancels
+ends at zero. A Reset that fails this way is finished by that rollback instead of
+being undone. A media-end conflict rolls back only the iframe. Media replacement or authority loss cancels
 the plan and its timer without issuing a command to replacement media.
 
 ## PRO participant offsets and Reset

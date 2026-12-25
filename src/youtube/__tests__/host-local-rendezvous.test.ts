@@ -524,6 +524,28 @@ describe.each([0, 250])('Standard-host local scheduled rendezvous (output %ims)'
     expect(showToast).toHaveBeenCalledExactlyOnceWith('toast.yt_rendezvous_timeout');
   });
 
+  it('finishes a Reset that was released too late at zero instead of undoing it', async () => {
+    const fixture = makePlayer();
+    await installPlayer(fixture);
+    bus.emit('youtube:set-coordinator-manual-offset', 0.3, 'committed');
+    vi.advanceTimersByTime(3_000);
+    expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(0.3 + output / 1000, 5);
+
+    bus.emit('youtube:set-coordinator-manual-offset', 0, 'committed');
+    vi.advanceTimersByTime(500);
+    expect(getManagedTimer(PLAY_TIMER)).not.toBeNull();
+    vi.setSystemTime(Date.now() + 2_500);
+    vi.advanceTimersByTime(8_000);
+
+    expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
+    expect(getState('sync.youtubeLocalOffset')).toBe(0);
+    // The plain rollback seek has no play lead, so this iframe's 200 ms start
+    // delay stays and is recorded as it is.
+    expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(output / 1000 - 0.2, 5);
+    expect(fixture.player.getPlayerState()).toBe(1);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it('gives a waiting edit to a room start instead of running it inside that start', async () => {
     const fixture = makePlayer();
     await installPlayer(fixture);

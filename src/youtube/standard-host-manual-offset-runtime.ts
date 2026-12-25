@@ -353,8 +353,8 @@ function beginRollback(active: StandardHostManualOffsetTransaction, reason: stri
   active.rendezvous?.cancel();
   active.rendezvous = null;
   // Near the end only the iframe goes to 0; the setting waits for the next track.
-  const keepsSetting =
-    reason === 'end-boundary' || (active.requestedOffset === 0 && active.settingOffset !== 0);
+  // An edit to 0 (Reset) is finished by this rollback, not undone by it.
+  const keepsSetting = reason === 'end-boundary' || active.requestedOffset === 0;
   if (!keepsSetting) {
     active.failed = true;
     if (

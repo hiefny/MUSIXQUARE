@@ -372,7 +372,7 @@ const ar: Record<I18nKey, string> = {
   'setup.what_sound': 'ما الذي ينبغي لهذا الجهاز تشغيله؟',
   'setup.change_later': 'يمكنك تعديل هذا في أي وقت من الإعدادات.',
   'setup.welcome_title': 'مرحبًا',
-  'setup.join_session_subtitle': 'أنت على وشك الانضمام إلى الجلسة {{code}}.',
+  'setup.join_session_subtitle': 'أنت على وشك الانضمام إلى الغرفة {{code}}.',
   'setup.select_role': 'يرجى اختيار دور',
   'setup.select_role_alt': 'يرجى اختيار دور',
   'setup.greeting': 'مرحبًا!',
@@ -388,7 +388,7 @@ const ar: Record<I18nKey, string> = {
   'setup.connect_devices': 'صِل أجهزتك الأخرى للبدء.',
   'setup.enter_code_connect': 'رمز الدعوة',
   'setup.last_step': 'لنبدأ!',
-  'setup.joining': 'الانضمام...',
+  'setup.joining': 'جارٍ الانضمام...',
   'setup.six_digit_enter': 'أدخل الرقم المؤلف من 6 خانات',
 
   // ─── Help ────────────────────────────────────────────────────────
@@ -440,9 +440,9 @@ const ar: Record<I18nKey, string> = {
     'حجم هذا المقطع كبير جدًا وقد يتعذّر تشغيله على بعض الأجهزة.',
   'chat.device_track_unavailable_system_message': 'لا يستطيع هذا الجهاز تشغيل المقطع الحالي.',
   'chat.system_audio_started_system_message':
-    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين أجهزة المضيف والضيوف. ننصح بخفض صوت جهاز المضيف لتجنب الصدى.',
+    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين أجهزة المضيف والضيوف. اخفض صوت جهاز المضيف قدر الإمكان لتجنب الصدى.',
   'chat.system_audio_stopped_system_message':
-    'انتهت مشاركة صوت النظام. يمكن للمضيف رفع مستوى الصوت مجددًا ليعود جهازه إلى العمل كمكبر صوت.',
+    'انتهت مشاركة صوت النظام. على المضيف رفع مستوى الصوت مجددًا ليعود جهازه إلى العمل كمكبر صوت.',
   'chat.remote_upload_limited_system_message':
     'تم بلوغ حد رفع الملفات\nعلى المشاركين عن بُعد المحاولة لاحقًا',
   'chat.remote_storage_quota_system_message':
@@ -516,7 +516,7 @@ const ar: Record<I18nKey, string> = {
   'youtube.watch_together': 'مشاهدة YouTube معًا',
   'youtube.ready': 'YouTube جاهز!\nاضغط تشغيل',
   'youtube.thumbnail': 'صورة معاينة YouTube',
-  'youtube.load_fail': 'فشل تحميل واجهة YouTube API\nتحقق من اتصالك!',
+  'youtube.load_fail': 'تعذّر تحميل YouTube\nيرجى التحقق من اتصالك بالإنترنت',
   'youtube.video_unavailable': 'الفيديو غير متاح، جارٍ تخطيه إلى المقطع التالي',
   'youtube.load_timeout': 'انتهت مهلة تحميل YouTube\nيرجى المحاولة مرة أخرى',
   'youtube.invalid_link': 'رابط YouTube غير صالح',
@@ -581,8 +581,8 @@ const ar: Record<I18nKey, string> = {
     'مزامنة الإعدادات مفعّلة\nلتغيير هذا الجهاز فقط، أوقفها من الإعدادات',
   'toast.virtual_bass_on': 'الجهير الافتراضي مفعّل',
   'toast.virtual_bass_off': 'الجهير الافتراضي متوقف',
-  'toast.virtual_treble_on': 'الترددات العالية الافتراضية مفعّلة',
-  'toast.virtual_treble_off': 'الترددات العالية الافتراضية متوقفة',
+  'toast.virtual_treble_on': 'الحدة الافتراضية مفعّلة',
+  'toast.virtual_treble_off': 'الحدة الافتراضية متوقفة',
   'toast.virtual_surround_on': 'الصوت المحيطي الافتراضي مفعّل',
   'toast.virtual_surround_off': 'الصوت المحيطي الافتراضي متوقف',
   'toast.virtual_effects_off': 'جميع المؤثرات الافتراضية متوقفة',
@@ -694,11 +694,12 @@ const ar: Record<I18nKey, string> = {
   'error.peer_unavailable': 'تعذّر العثور على الجلسة\nيرجى التحقق من الرمز مجددًا',
   'error.host_left': 'يبدو أن المضيف غادر الجلسة',
   'error.network_issue': 'هناك مشكلة في الشبكة\nيرجى التحقق من اتصالك بالإنترنت',
-  'error.signal_server_fail': 'تعذّر الوصول إلى خادم الإشارات\nيرجى المحاولة مجددًا بعد قليل',
+  'error.signal_server_fail': 'تعذّر الوصول إلى خادم الغرفة\nيرجى المحاولة مجددًا بعد قليل',
   'error.server_disconnected': 'انقطع الاتصال بالخادم',
   'error.session_id_unavailable': 'معرّف الجلسة غير متاح\nيرجى المحاولة مرة أخرى',
   'error.webrtc_failed': 'فشل اتصال WebRTC\nتحقق من إعدادات المتصفح',
-  'error.browser_unsupported': 'لا يدعم هذا المتصفح الاتصالات الفورية\nجرّب Chrome أو Safari',
+  'error.browser_unsupported':
+    'لا يدعم هذا المتصفح الاتصالات الفورية\nجرّب أحدث إصدار من Chrome أو Safari',
   'error.ssl_required': 'يلزم اتصال آمن (HTTPS)',
   'error.room_password_required': 'تتطلب هذه الغرفة كلمة مرور.',
   'error.room_password_invalid': 'كلمة مرور الغرفة غير مطابقة.',
@@ -758,9 +759,9 @@ const ar: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'أدخلت كلمة مرور خاطئة مرات كثيرة جدًا\nحاول مرة أخرى بعد قليل',
   'dialog.session_lost_msg':
-    'دخل التطبيق في وضع السكون أو فقد الاتصال، لذلك انقطعت الأجهزة الأخرى بالفعل. أعد التشغيل لبدء جلسة جديدة.',
+    'دخل التطبيق في وضع السكون أو فقد الاتصال، فانقطع اتصال هذا الجهاز بالأجهزة الأخرى. أعد التشغيل لبدء جلسة جديدة.',
   'dialog.session_lost_guest_msg':
-    'دخل التطبيق في وضع السكون أو فقد الاتصال، لذلك انقطعت الأجهزة الأخرى بالفعل. أعد التشغيل للانضمام إلى هذه الغرفة مرة أخرى.',
+    'دخل التطبيق في وضع السكون أو فقد الاتصال، فانقطع اتصال هذا الجهاز بالأجهزة الأخرى. أعد التشغيل للانضمام إلى هذه الغرفة مرة أخرى.',
   'dialog.session_lost_btn': 'إعادة التشغيل',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────
@@ -787,7 +788,7 @@ const ar: Record<I18nKey, string> = {
   'pro.claim_choose_account_button': 'اختيار حساب آخر',
   'pro.claim_account_conflict_title': 'لا يستطيع هذا الحساب استخدام الغرفة',
   'pro.claim_account_conflict_message':
-    'هذه الغرفة مرتبطة بحساب آخر. إذا أردت تغييره، فاطلب من مسؤول نقل الملكية.',
+    'هذه الغرفة مرتبطة بحساب آخر. إذا أردت تغييره، فاطلب من أحد المسؤولين نقل الملكية.',
   'pro.claim_account_capacity_title': 'لا يستطيع هذا الحساب ربط غرفة أخرى',
   'pro.claim_account_capacity_message':
     'بلغ هذا الحساب الحد الأقصى لعدد غرف PRO المرتبطة به. ألغِ ربط إحدى الغرف ثم اطلب رابطًا جديدًا.',
@@ -877,7 +878,7 @@ const ar: Record<I18nKey, string> = {
   'player.play_speakers_html':
     'يختار كل مشارك <strong>دورًا (قناة إخراج)</strong>.<ul class="help-list"><li><strong>وسط:</strong> خرج ستيريو (افتراضي)</li><li><strong>يسار:</strong> خرج قناة <bdi dir="ltr">L</bdi></li><li><strong>يمين:</strong> خرج قناة <bdi dir="ltr">R</bdi></li><li><strong>جهير:</strong> خرج مزيج الترددات المنخفضة</li></ul>يمكنك تغيير الأدوار في أي وقت من <strong>الإعدادات</strong>.',
   'player.play_media_action_html':
-    'لدى المضيف 3 خيارات.<ul class="help-list"><li><strong>تحميل ملف محلي:</strong> اختر موسيقى من جهازك. يدعم المزامنة الدقيقة</li><li><strong>YouTube معًا:</strong> يدعم الفيديوهات وقوائم التشغيل. لا يدعم فصل القنوات أو المؤثرات الصوتية</li><li><strong>مشاركة صوت النظام:</strong> متاحة عندما يستخدم المضيف متصفحًا مبنيًا على Chromium على جهاز كمبيوتر</li></ul>',
+    'لدى المضيف 3 خيارات.<ul class="help-list"><li><strong>تحميل ملف محلي:</strong> اختر موسيقى من جهازك. يدعم المزامنة الدقيقة</li><li><strong>مشاهدة YouTube معًا:</strong> يدعم الفيديوهات وقوائم التشغيل. لا يدعم فصل القنوات أو المؤثرات الصوتية</li><li><strong>مشاركة صوت النظام:</strong> متاحة عندما يستخدم المضيف متصفحًا مبنيًا على Chromium على جهاز كمبيوتر</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>أدخلت الرمز لكن تعذّر الاتصال:</strong> تحقق من الرمز وحاول مجددًا بعد قليل. قد تقيّد شبكات الشركات أو المدارس أو شبكات VPN الاتصال.</li><li><strong>الاتصال غير مستقر:</strong> على المشاركين المحليين الاقتراب من جهاز التوجيه، وعلى المشاركين عن بُعد استخدام اتصال إنترنت مستقر.</li><li><strong>مشكلات أخرى:</strong> تحقق من حالة الشبكة وأعد تشغيل التطبيق على جميع الأجهزة. إذا كانت لديك أسئلة، فراجع <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">الأسئلة الشائعة</a> أو تواصل معنا عبر البريد الإلكتروني في أسفل الصفحة.</li></ul>',
   'chat.peer_connected': 'انضم {{name}}',
@@ -918,7 +919,7 @@ const ar: Record<I18nKey, string> = {
   'system_audio.no_audio_track': 'لم يتم تفعيل «مشاركة الصوت»\nيرجى المحاولة مجددًا',
   'system_audio.stop': 'إيقاف المشاركة',
   'system_audio.stop_compact': 'إيقاف',
-  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت المصدر إن أمكن',
+  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت المصدر قدر الإمكان',
   'system_audio.stopped': 'انتهت مشاركة صوت النظام\nجارٍ استئناف قائمة التشغيل',
   'system_audio.host_channel_locked': 'لا يمكن تغيير الأدوار أثناء مشاركة صوت النظام',
   'system_audio.effects_guest_only':

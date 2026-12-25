@@ -212,7 +212,12 @@ describe('Translation key integrity', () => {
         expect(dict[key], `${locale}.${key}`).toMatch(invitationTerm);
       }
       for (const key of compactCodeKeys) {
-        expect(dict[key], `${locale}.${key}`).not.toMatch(invitationTerm);
+        // Chinese has no short word for this code: 代码 reads as program code.
+        if (locale === 'zhHans' || locale === 'zhHant') {
+          expect(dict[key], `${locale}.${key}`).toMatch(invitationTerm);
+        } else {
+          expect(dict[key], `${locale}.${key}`).not.toMatch(invitationTerm);
+        }
         expect(dict[key], `${locale}.${key}`).not.toContain('6');
       }
       for (const key of numericKeys) {

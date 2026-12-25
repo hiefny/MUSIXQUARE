@@ -360,7 +360,7 @@ const fil: Record<I18nKey, string> = {
   'demo.prompt_later': 'Mamaya',
   'demo.try_later_toast': 'Maaari mo itong subukan anumang oras mula sa tab na Tulong',
   'demo.track_info': 'Impormasyon ng track',
-  'demo.exit': 'Lumabas sa Demo',
+  'demo.exit': 'Lumabas sa Gabay',
   'demo.credit': 'Track ng demo',
   'demo.role_title': 'Itakda ang gampanin ng device na ito',
   'demo.effects_title': 'Subukan ang mga effect',
@@ -383,7 +383,7 @@ const fil: Record<I18nKey, string> = {
     'Ang device na ito lang ang nagpe-play ngayon.\nMag-imbita ng isa pang device.',
   'demo.effects_step_title': 'Buuin ang premium mong tunog.',
   'demo.effects_step_subtitle':
-    'Maaari mong ayusin nang detalyado ang mga advanced na acoustics na ito anumang oras sa Mga Setting.',
+    'Maaari mong ayusin nang detalyado ang mga effect na ito anumang oras sa Mga Setting.',
   'demo.finish_step_title': 'Handa na ang lahat!',
   'demo.finish_step_subtitle': 'Magsimula na at sabay-sabay na mag-play.',
   'demo.track_list_label': 'Listahan ng demo track',
@@ -395,7 +395,7 @@ const fil: Record<I18nKey, string> = {
   'setup.what_sound': 'Ano ang dapat i-play ng device na ito?',
   'setup.change_later': 'Maaari mo itong ayusin anumang oras sa Mga Setting.',
   'setup.welcome_title': 'Maligayang Pagdating',
-  'setup.join_session_subtitle': 'Sasali ka sa session na {{code}}.',
+  'setup.join_session_subtitle': 'Sasali ka sa kuwarto {{code}}.',
   'setup.select_role': 'Pumili ng gampanin',
   'setup.select_role_alt': 'Pumili ng gampanin',
   'setup.greeting': 'Kumusta!',
@@ -470,9 +470,9 @@ const fil: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Hindi ma-play ng device na ito ang kasalukuyang track.',
   'chat.system_audio_started_system_message':
-    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Inirerekomenda naming hinaan ang volume ng host device para maiwasan ang echo.',
+    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
   'chat.system_audio_stopped_system_message':
-    'Natapos na ang pagbabahagi ng system audio. Host, maaari mo nang lakasan ulit ang volume para magamit muli ang device mo bilang speaker.',
+    'Natapos na ang pagbabahagi ng system audio. Host, pakilakasan ulit ang volume para magamit muli ang device mo bilang speaker.',
   'chat.remote_upload_limited_system_message':
     'Naabot ang limitasyon sa pag-upload ng file\nSubukan muli mamaya ng mga kalahok sa malayo',
   'chat.remote_storage_quota_system_message':
@@ -759,7 +759,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.audio_recovery_title': 'Hindi inaasahang na-pause ang audio',
   'dialog.audio_recovery_message':
     'Hindi bumalik ang audio ng device na ito matapos bumalik mula sa background. Mananatiling nakakonekta ang kuwarto mo habang muling inaayos ng MUSIXQUARE ang tunog ng device na ito.',
-  'dialog.audio_recovery_action': 'Ibalik audio',
+  'dialog.audio_recovery_action': 'Ibalik ang audio',
   'dialog.background_resume_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.background_resume_sync_fallback_message':

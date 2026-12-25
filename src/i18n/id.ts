@@ -189,7 +189,7 @@ const id: Record<I18nKey, string> = {
   'settings.bass_title': 'Bass virtual',
   'settings.exciter_title': 'Treble virtual',
   'settings.subwoofer_adjust': 'Batas frekuensi subwoofer',
-  'settings.subwoofer_cutoff': 'Frekuensi batas',
+  'settings.subwoofer_cutoff': 'Frekuensi batas subwoofer',
   'settings.default_0pct': 'Bawaan 0%',
   'settings.default_01s': 'Bawaan 0,1 dtk',
   'settings.default_20khz': 'Bawaan 20,0 kHz',
@@ -957,7 +957,7 @@ const id: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'Tetapkan peran untuk setiap perangkat.<br>Putar audio kiri dan kanan secara terpisah<br>dan rasakan bass yang dalam dari woofer.',
   'setup.advanced_audio_desc_html':
-    'Samakan pengaturan host<br>dengan gema, EQ, efek virtual,<br>dan lainnya di seluruh sistem.',
+    'Terapkan gema, EQ, efek virtual,<br>dan lainnya di seluruh sistem<br>sesuai pengaturan host.',
   'youtube.enter_link_desc_html': 'Hanya video atau daftar putar publik yang dapat diputar.',
   'legal.title': 'Catatan layanan',
   'legal.content_html':

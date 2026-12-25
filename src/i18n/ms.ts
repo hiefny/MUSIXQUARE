@@ -356,13 +356,13 @@ const ms: Record<I18nKey, string> = {
   'demo.prompt_later': 'Nanti',
   'demo.try_later_toast': 'Anda boleh mencubanya pada bila-bila masa melalui tab Bantuan',
   'demo.track_info': 'Maklumat trek',
-  'demo.exit': 'Keluar daripada Demo',
+  'demo.exit': 'Tamatkan Jelajah',
   'demo.credit': 'Trek demo',
   'demo.role_title': 'Tetapkan peranan peranti ini',
   'demo.effects_title': 'Cuba kesan audio',
   'demo.reverb': 'Gema',
-  'demo.bass_boost': 'Penguatan Bass',
-  'demo.treble_boost': 'Tingkat trebel',
+  'demo.bass_boost': 'Kuatkan Bass',
+  'demo.treble_boost': 'Kuatkan Trebel',
   'demo.surround': 'Keliling',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Tengah',
@@ -391,7 +391,7 @@ const ms: Record<I18nKey, string> = {
   'setup.what_sound': 'Apakah yang patut dimainkan oleh peranti ini?',
   'setup.change_later': 'Anda boleh melaraskannya pada bila-bila masa dalam Tetapan.',
   'setup.welcome_title': 'Selamat Datang',
-  'setup.join_session_subtitle': 'Anda akan menyertai sesi {{code}}.',
+  'setup.join_session_subtitle': 'Anda akan menyertai bilik {{code}}.',
   'setup.select_role': 'Sila pilih peranan',
   'setup.select_role_alt': 'Sila pilih peranan',
   'setup.greeting': 'Helo!',
@@ -462,9 +462,9 @@ const ms: Record<I18nKey, string> = {
     'Saiz fail trek ini sangat besar dan mungkin tidak dapat dimainkan pada sesetengah peranti.',
   'chat.device_track_unavailable_system_message': 'Peranti ini tidak dapat memainkan trek semasa.',
   'chat.system_audio_started_system_message':
-    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan untuk mengelakkan gema.',
+    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos direndahkan serendah mungkin untuk mengelakkan gema.',
   'chat.system_audio_stopped_system_message':
-    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti hos boleh berfungsi sebagai pembesar suara semula.',
+    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti hos berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
     'Had muat naik fail dicapai\nPeserta jarak jauh perlu cuba lagi kemudian',
   'chat.remote_storage_quota_system_message':
@@ -796,9 +796,9 @@ const ms: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Anda telah memasukkan kata laluan yang salah terlalu banyak kali\nCuba lagi sebentar nanti',
   'dialog.session_lost_msg':
-    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi peranti lain sudah terputus. Mulakan semula untuk membuka sesi baharu.',
+    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi sambungan peranti ini dengan peranti lain telah terputus. Mulakan semula untuk membuka sesi baharu.',
   'dialog.session_lost_guest_msg':
-    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi peranti lain sudah terputus. Mulakan semula untuk menyertai bilik ini sekali lagi.',
+    'Aplikasi memasuki mod tidur atau kehilangan sambungan, jadi sambungan peranti ini dengan peranti lain telah terputus. Mulakan semula untuk menyertai bilik ini sekali lagi.',
   'dialog.session_lost_btn': 'Mulakan semula',
 
   // ─── Bilik PRO ───────────────────────────────────────────────────
@@ -944,17 +944,17 @@ const ms: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'Tetapkan peranan bagi setiap peranti.<br>Mainkan audio kiri dan kanan secara berasingan<br>dan rasai bass yang mendalam daripada subwufer.',
   'setup.advanced_audio_desc_html':
-    'Padankan tetapan hos<br>dengan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
+    'Mengikut tetapan hos,<br>gunakan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
   'youtube.enter_link_desc_html': 'Hanya video atau senarai main awam boleh dimainkan.',
 
   // ─── Perkongsian Audio Sistem ────────────────────────────────────
   'system_audio.button': 'Audio Sistem',
-  'system_audio.button_preparing': 'Bersedia untuk berkongsi...',
+  'system_audio.button_preparing': 'Menyediakan perkongsian...',
   'system_audio.sharing': 'Berkongsi Audio Sistem',
   'system_audio.receiving': 'Menerima Audio Sistem',
   'system_audio.owner_active': '{{name}} sedang berkongsi audio sistem',
-  'system_audio.owner_preparing': '{{name}} sedang bersedia untuk berkongsi audio sistem',
-  'system_audio.pro_preparing': 'Bersedia untuk berkongsi audio sistem',
+  'system_audio.owner_preparing': '{{name}} sedang menyediakan perkongsian audio sistem',
+  'system_audio.pro_preparing': 'Menyediakan perkongsian audio sistem',
   'system_audio.pro_publish_failed': 'Tidak dapat memulakan perkongsian audio sistem',
   'system_audio.coordinator_update_required':
     'Kemas kini peranti yang menguruskan bilik ini untuk berkongsi audio sistem',

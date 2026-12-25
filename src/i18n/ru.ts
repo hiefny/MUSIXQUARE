@@ -512,7 +512,7 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_d_users': 'Показывает список подключённых пользователей',
   'chat.cmd_d_bot': 'Поручает ИИ управление плейлистом',
   'chat.cmd_d_clear': 'Очищает историю чата',
-  'chat.cmd_d_screensaver': 'Открыть заставку',
+  'chat.cmd_d_screensaver': 'Открывает заставку',
   'chat.cmd_d_filter': 'Включает/выключает фильтр ненормативной лексики',
   'chat.cmd_d_freeze': 'Блокирует или разблокирует чат',
   'chat.cmd_d_slowmode': 'Устанавливает интервал между сообщениями',

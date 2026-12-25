@@ -18,6 +18,7 @@ import {
 import { isOfflineSignalingSetupFailure } from '../network/setup-offline-failure.ts';
 import { isHandledByForcedAppUpdate } from '../core/app-build.ts';
 import { synchronizeCurrentLocalizedAppHead, t } from '../i18n/index.ts';
+import { updateRoomUrlMetadata } from '../i18n/localized-app-document.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
 import { cancelCapabilityChallenge } from '../core/capability.ts';
@@ -465,13 +466,20 @@ export function initSetup(): void {
 
     updateRoleBadge();
     hideSetupOverlay();
-    // Clear pending join code & clean URL — connection succeeded
+    // Clear pending join code & clean URL — connection succeeded. A PRO room
+    // stays, so its address names it however it was entered: a reload or a
+    // bookmark then opens it again.
     setPendingAutoJoinCode(null);
     try {
-      if (!isProRoom && /^\/\d{6}\/?$/.test(window.location.pathname)) {
-        window.history.replaceState(window.history.state, '', '/' + window.location.hash);
-        synchronizeCurrentLocalizedAppHead();
+      if (/^\/\d{6}\/?$/.test(window.location.pathname) !== isProRoom) {
+        window.history.replaceState(
+          window.history.state,
+          '',
+          isProRoom ? `/${joinCode}` : '/' + window.location.hash,
+        );
+        if (!isProRoom) synchronizeCurrentLocalizedAppHead();
       }
+      if (isProRoom) updateRoomUrlMetadata(joinCode);
     } catch {
       /* noop */
     }

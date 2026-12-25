@@ -29,7 +29,9 @@ retained; this change does not consolidate the language URLs.
 Room and login-return routes take priority over ordinary language selection.
 After a successful Standard-room invite join, cleaning a numeric room path
 returns to `/` while preserving the visible UI language and restoring root
-metadata. Persistent PRO-room paths remain intact.
+metadata. A PRO room keeps its numeric path while it is open, and a room entered
+with a typed code gets that path after the join; its canonical and Open Graph
+URLs name the room, and leaving returns to `/`.
 
 Regression checks cover root startup and selection, URL query/hash/history
 continuity, explicit locale ownership, metadata recovery, PWA language

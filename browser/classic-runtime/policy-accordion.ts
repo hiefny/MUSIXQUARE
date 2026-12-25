@@ -36,6 +36,12 @@
     else scroll();
   };
 
+  // Phone browsers share and bookmark the canonical link, not the address.
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const syncCanonicalHash = (): void => {
+    if (canonical) canonical.href = canonical.href.split('#')[0] + window.location.hash;
+  };
+
   for (const accordion of accordions) {
     accordion.addEventListener('toggle', () => {
       const id = accordion.id;
@@ -47,6 +53,7 @@
           '',
           `${window.location.pathname}${window.location.search}#${id}`,
         );
+        syncCanonicalHash();
         return;
       }
 
@@ -56,6 +63,7 @@
           '',
           `${window.location.pathname}${window.location.search}`,
         );
+        syncCanonicalHash();
       }
     });
   }

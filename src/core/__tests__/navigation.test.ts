@@ -1,7 +1,12 @@
 /** @vitest-environment jsdom */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { navigateHome, navigateToAppHome, returnToRoomStart } from '../navigation.ts';
+import {
+  currentRoomPageUrl,
+  navigateHome,
+  navigateToAppHome,
+  returnToRoomStart,
+} from '../navigation.ts';
 import { NAVIGATION_COMMIT_TIMEOUT_MS, RECONNECT_TARGET_KEY } from '../navigation-contract.ts';
 import { isSessionResetPending, scheduleSessionReset } from '../session-reset.ts';
 import {
@@ -15,6 +20,24 @@ import {
 
 /** A synthetic six-digit room code. */
 const ROOM_CODE = '123456';
+
+describe('the address the Back guard carries', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('names an open PRO room again after Back left its address', () => {
+    window.history.replaceState(null, '', '/');
+    expect(currentRoomPageUrl({ kind: 'pro', roomId: '000001' })).toBe('/000001');
+  });
+
+  it.each([
+    ['/000001?panel=connect#queue', { kind: 'pro', roomId: '000001' }],
+    ['/', { kind: 'pro', roomId: null }],
+    ['/', { kind: 'standard', roomId: '123456' }],
+  ])('keeps the current address %s for %o', (path, room) => {
+    window.history.replaceState(null, '', path);
+    expect(currentRoomPageUrl(room)).toBe(window.location.href);
+  });
+});
 
 describe('app home navigation', () => {
   it('replaces the active room route with the app home path', () => {

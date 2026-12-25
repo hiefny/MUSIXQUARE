@@ -33,6 +33,18 @@ export function navigateHome(message: string, options: { history: 'replace' | 'p
   scheduleSessionReset(message, options.history === 'replace' ? navigateToAppHome : pushAppHome);
 }
 
+/**
+ * The address the Back guard's entries carry. A PRO room keeps its own address
+ * while it is open, but Back can land on the entry from before that address was
+ * written (a PIN dialog arms the guard first): staying names the room again.
+ */
+export function currentRoomPageUrl(room: { kind: string; roomId: string | null }): string {
+  const { pathname, href } = window.location;
+  return room.kind === 'pro' && isRoomStartCode(room.roomId) && pathname.slice(1, 7) !== room.roomId
+    ? `/${room.roomId}`
+    : href;
+}
+
 interface RoomStartReturn {
   /** Shown on the reset screen. */
   readonly message: string;

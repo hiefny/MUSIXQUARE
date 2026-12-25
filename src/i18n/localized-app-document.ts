@@ -16,7 +16,19 @@ export function currentAppPathLanguage(): LanguageCode | null {
 }
 
 export function updateKnownLocalizedAppUrlMetadata(code: LanguageCode): void {
-  const url = `https://musixquare.com${localizedAppPath(code)}`;
+  updateAppUrlMetadata(localizedAppPath(code));
+}
+
+/**
+ * A PRO room keeps its own address while it is open, and phone browsers share
+ * and bookmark the canonical link instead of the address bar.
+ */
+export function updateRoomUrlMetadata(roomCode: string): void {
+  updateAppUrlMetadata(`/${roomCode}`);
+}
+
+function updateAppUrlMetadata(path: string): void {
+  const url = `https://musixquare.com${path}`;
   document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', url);
   document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute('content', url);
 }

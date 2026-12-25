@@ -434,6 +434,30 @@ describe('setup network error messages', () => {
     expect(synchronizeCurrentLocalizedAppHead).not.toHaveBeenCalled();
   });
 
+  it.each(['/', '/ko/', '/?source=invite'])(
+    'gives a PRO room entered with a typed code its own address from %s',
+    (path) => {
+      const historyState = { guard: 'pin-dialog' };
+      window.history.replaceState(historyState, '', path);
+      document.head.innerHTML = `
+        <link rel="canonical" href="https://musixquare.com/">
+        <meta property="og:url" content="https://musixquare.com/">
+      `;
+      setState('network.lastJoinCode', '000001');
+
+      bus.emit('setup:guest-join-success');
+
+      expect(window.location.pathname + window.location.search).toBe('/000001');
+      expect(window.history.state).toEqual(historyState);
+      expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href).toBe(
+        'https://musixquare.com/000001',
+      );
+      expect(document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.content).toBe(
+        'https://musixquare.com/000001',
+      );
+    },
+  );
+
   it('refuses to downgrade an active session through a setup back callback', () => {
     const goBack = vi.mocked(setHostGoBack).mock.calls.at(-1)?.[0];
     expect(goBack).toBeTypeOf('function');

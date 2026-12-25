@@ -448,11 +448,15 @@ describe('policy-page accordions', () => {
     authentication.open = true;
     authentication.dispatchEvent(new dom.window.Event('toggle'));
     expect(dom.window.location.hash).toBe('#authentication');
+    // Phone browsers share and bookmark the canonical link, not the address.
+    const canonical = dom.window.document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    expect(canonical?.href).toBe('https://musixquare.com/developers#authentication');
     expect(errors.open).toBe(true);
 
     authentication.open = false;
     authentication.dispatchEvent(new dom.window.Event('toggle'));
     expect(dom.window.location.hash).toBe('');
+    expect(canonical?.href).toBe('https://musixquare.com/developers');
   });
 
   it('keeps sticky, focus, reduced-motion, and print behavior scoped to accordions', async () => {

@@ -104,6 +104,8 @@ describe('app.ts wiring copied by the page navigation harness', () => {
         'function initBackButtonGuard(): void {',
         'const backHistory = createBackButtonHistory({',
         'navigateHome: () => navigateToAppHome(),',
+        // The harness's fake history carries its own addresses.
+        'getCurrentUrl: () => currentRoomPageUrl(getRoomContext()),',
         "onNavigationError: (error) => log.warn('[App] Back navigation failed:', error), });",
         'const controller = createBackButtonGuardController({',
         'isSessionActive: () => isGuardedSession({',

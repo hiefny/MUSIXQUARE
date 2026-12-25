@@ -14581,6 +14581,13 @@ function replaceMetaName(html: string, name: string, content: string) {
   );
 }
 
+function replaceCanonicalLink(html: string, href: string) {
+  return html.replace(
+    /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/i,
+    `<link rel="canonical" href="${esc(href)}" />`,
+  );
+}
+
 function rewriteInviteMeta(html: string, code: string, origin: string) {
   const imageUrl = `${origin}/og-invite.png`;
   const pageUrl = `${origin}/${code}`;
@@ -14589,6 +14596,8 @@ function rewriteInviteMeta(html: string, code: string, origin: string) {
   const alt = `MUSIXQUARE · Session ${code}`;
 
   let rewritten = html;
+  // Phone browsers share and bookmark the canonical link, not the address.
+  rewritten = replaceCanonicalLink(rewritten, pageUrl);
   rewritten = replaceMetaProperty(rewritten, 'og:url', pageUrl);
   rewritten = replaceMetaProperty(rewritten, 'og:title', title);
   rewritten = replaceMetaProperty(rewritten, 'og:description', description);

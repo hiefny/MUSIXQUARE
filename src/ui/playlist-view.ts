@@ -529,7 +529,7 @@ function subTrackForKey(subItem: HTMLElement, key: string): HTMLElement | null {
     subItem.parentElement?.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]') ?? [],
   );
   if (key === 'Home') return rows[0] ?? null;
-  if (key === 'End') return rows.at(-1) ?? null;
+  if (key === 'End') return rows[rows.length - 1] ?? null;
   if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
   return rows[rows.indexOf(subItem) + (key === 'ArrowUp' ? -1 : 1)] ?? null;
 }

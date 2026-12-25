@@ -57,7 +57,7 @@ function bubbleForKey(bubble: HTMLElement, key: string): HTMLElement | null {
       ?.querySelectorAll<HTMLElement>('.chat-bubble[data-chat-copy-text]') ?? [],
   );
   if (key === 'Home') return bubbles[0] ?? null;
-  if (key === 'End') return bubbles.at(-1) ?? null;
+  if (key === 'End') return bubbles[bubbles.length - 1] ?? null;
   if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
   return bubbles[bubbles.indexOf(bubble) + (key === 'ArrowUp' ? -1 : 1)] ?? null;
 }

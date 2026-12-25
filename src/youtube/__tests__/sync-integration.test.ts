@@ -34,7 +34,11 @@ import {
   getStandardStartObservations,
   resetStandardStartObservations,
 } from '../../diagnostics/standard-start-observations.ts';
-import { setPlaybackIdle, setPlaybackYouTubePlaying } from '../../player/ownership.ts';
+import {
+  setPlaybackIdle,
+  setPlaybackYouTubePaused,
+  setPlaybackYouTubePlaying,
+} from '../../player/ownership.ts';
 import type { DataConnection } from '../../types/index.ts';
 import { makeFakeYtPlayer, type FakeYtPlayer, mutationOps } from './__helpers__/fake-yt-player.ts';
 import { MANUAL_RENDEZVOUS_RETRY_MS } from '../constants.ts';
@@ -1321,7 +1325,48 @@ describe('YouTube Sync — Regression Integration', () => {
       ).toBe(false);
     });
 
+    it.each([
+      { room: 'playing', state: 1 },
+      { room: 'paused', state: 2 },
+    ])(
+      'reads a buffering host as its $room room for a seek and for a newcomer',
+      async ({ room, state }) => {
+        installPlayer({ __state: 3, __currentTime: 30, __videoId: 'FAKE_VIDEO_ID' });
+        const { initYouTube } = await importPlayer();
+        const { broadcast, safeSend } = await import('../../network/peer.ts');
+        if (room === 'paused') setPlaybackYouTubePaused();
+        initYouTube();
+        vi.mocked(safeSend).mockClear();
+        const newcomer = dataConnection('buffering-newcomer');
+        bus.emit('network:peer-connected', newcomer);
+        expect(safeSend).toHaveBeenCalledWith(
+          newcomer,
+          expect.objectContaining({ type: MSG.YOUTUBE_PLAY, autoplay: room === 'playing' }),
+        );
+        expect(getManagedTimer(`yt-late-join-rendezvous-${newcomer.peer}`) !== null).toBe(
+          room === 'playing',
+        );
+
+        vi.mocked(broadcast).mockClear();
+        bus.emit('youtube:seek-to', 90);
+        expect(broadcast).toHaveBeenCalledTimes(1);
+        expect(broadcast).toHaveBeenCalledWith(
+          expect.objectContaining({ type: MSG.YOUTUBE_STATE, state, time: 90 }),
+        );
+        expect(getManagedTimer('yt-auto-sync') !== null).toBe(room === 'playing');
+      },
+    );
+
     it('defers a late join bootstrap through host legacy recovery', async () => {
+      setState('playlist.items', [
+        {
+          queueItemId: QUEUE_ITEM_ID,
+          type: 'youtube',
+          name: 'Fake Video',
+          videoId: ZERO_START_VIDEO_ID,
+          playlistId: null,
+        },
+      ]);
       const first = installPlayer({ __state: 2, __currentTime: 0, __videoId: ZERO_START_VIDEO_ID });
       const conn = installLiveZeroStartGuest();
       const { initYouTube } = await importPlayer();
@@ -1495,6 +1540,15 @@ describe('YouTube Sync — Regression Integration', () => {
     });
 
     it('defers a late-join bootstrap during warm PLAYING and retries after zero-start ends', async () => {
+      setState('playlist.items', [
+        {
+          queueItemId: QUEUE_ITEM_ID,
+          type: 'youtube',
+          name: 'Fake Video',
+          videoId: ZERO_START_VIDEO_ID,
+          playlistId: null,
+        },
+      ]);
       const player = installPlayer({
         __state: 1,
         __currentTime: 0,

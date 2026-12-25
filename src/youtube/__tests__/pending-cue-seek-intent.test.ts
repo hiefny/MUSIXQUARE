@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
-import { broadcast } from '../../network/peer.ts';
+import { broadcast, safeSend } from '../../network/peer.ts';
 import type { DataConnection } from '../../types/index.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -572,6 +572,53 @@ it('keeps the last absolute/relative seek and the canonical target with a host o
   await vi.advanceTimersByTimeAsync(4500);
   expect(h.player.getCurrentTime()).toBeGreaterThan(89);
   expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
+});
+
+describe('a newcomer during a video switch', () => {
+  const newcomer = {
+    peer: 'peer-newcomer',
+    open: true,
+    send: vi.fn(),
+    close: vi.fn(),
+    on: vi.fn(),
+  };
+  const framesTo = (type: string) =>
+    vi
+      .mocked(safeSend)
+      .mock.calls.filter(([target]) => target === newcomer)
+      .map(([, frame]) => frame as Record<string, unknown>)
+      .filter((frame) => frame.type === type);
+
+  it('gets only the selected video, once the iframe has left the outgoing one', async () => {
+    const h = await fixture();
+    await h.playTrack(B, 0, { explicitPlaybackIntent: true });
+    setState('network.activeHostConnByPeerId', new Map([[newcomer.peer, newcomer]]));
+    h.player.__setState(1, false);
+    bus.emit('network:peer-connected', newcomer);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(vi.mocked(safeSend).mock.calls.filter(([target]) => target === newcomer)).toEqual([]);
+
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject([
+      { queueItemId: B, videoId: VID_B, autoplay: true },
+    ]);
+    expect(framesTo(MSG.YOUTUBE_STATE)).toMatchObject([{ videoId: VID_B, state: 1 }]);
+  });
+
+  it('gets the selected video from its beginning when the switch never settles', async () => {
+    const h = await fixture();
+    await h.playTrack(B, 0, { explicitPlaybackIntent: true });
+    setState('network.activeHostConnByPeerId', new Map([[newcomer.peer, newcomer]]));
+    h.player.__setState(1, false);
+    bus.emit('network:peer-connected', newcomer);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
+    expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject([
+      { queueItemId: B, videoId: VID_B, autoplay: false },
+    ]);
+    expect(framesTo(MSG.YOUTUBE_SYNC)).toMatchObject([{ videoId: VID_B, state: 2, time: 0 }]);
+  });
 });
 
 it.each([false, true])(

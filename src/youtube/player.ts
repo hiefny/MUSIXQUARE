@@ -148,6 +148,19 @@ function retargetPendingAutoSync(targetTime: number): boolean {
   return true;
 }
 
+/** The selected video's start is still owed and the iframe reports its predecessor. */
+function isPendingAutoSyncBehindSelection(): boolean {
+  if (!_pendingAutoSyncOnReady || !pendingAutoSyncMatchesCurrentOwner()) return false;
+  const expectedVideoId = _pendingAutoSyncOptions?.videoId;
+  if (!expectedVideoId) return false;
+  try {
+    const liveVideoId = getYouTubePlayer()?.getVideoData?.()?.video_id || '';
+    return !!liveVideoId && liveVideoId !== expectedVideoId;
+  } catch {
+    return false;
+  }
+}
+
 function pollPendingAutoSyncReady(generation: number, attempt = 0): void {
   setManagedTimer(
     'yt-pending-auto-sync-ready',
@@ -1908,6 +1921,14 @@ function populateSubItemsForQueueItem(queueItemId: QueueItemId): void {
 
 type YouTubeFallbackAudioIntent = { muted: boolean; volume: number };
 
+/**
+ * A buffering iframe can still represent a playing room. A paused one also
+ * buffers for a moment after a seek, so the room's own state decides.
+ */
+function isYouTubeRoomPlaying(playerState: number): boolean {
+  return playerState === 1 || (playerState === 3 && isPlaybackPlayingYouTube());
+}
+
 function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): void {
   const hostConn = getState('network.hostConn');
   if (!hostConn) {
@@ -1928,7 +1949,7 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): voi
       isStandardHostYouTubeEndHoldActive() ||
       !!getManagedTimer('yt-auto-sync') ||
       isStandardHostManualOffsetTransactionPending();
-    if (state === 1 || midSync) {
+    if (isYouTubeRoomPlaying(state) || midSync) {
       // A bare seek would leave the old Stage-2 PLAY rendezvous armed.
       // Rescheduling clears it before setting up the new rendezvous.
       scheduleYtAutoSync(seconds);
@@ -2978,13 +2999,11 @@ export function initYouTube(): void {
         isCanonicalYouTubeManualOffsetEndpoint() &&
         !!getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER) &&
         isPlaybackPlayingYouTube();
-      // A buffering iframe can still represent a playing room. Only an explicit
-      // target should consult that intent. Keep the screen's toggle semantics.
+      // Only an explicit target should consult a buffering room's intent. Keep
+      // the screen's toggle semantics.
       const playing =
         state === YT.PlayerState.PLAYING ||
-        (desiredPlaying !== undefined &&
-          state === YT.PlayerState.BUFFERING &&
-          isPlaybackPlayingYouTube()) ||
+        (desiredPlaying !== undefined && isYouTubeRoomPlaying(state)) ||
         settlingCoordinatorStillPlaying ||
         virtualHostPlaying;
       if (desiredPlaying === playing) return;
@@ -4188,8 +4207,11 @@ export function initYouTube(): void {
     // The iframe can report transient PLAYING while zero-start is warming it
     // under a hard mute. A late joiner is outside the frozen cohort, so defer
     // its ordinary canonical bootstrap until the short protocol/calibration
-    // window ends instead of exposing that transient state.
-    if (isYouTubeStartSyncOwned()) {
+    // window ends instead of exposing that transient state. A switch whose
+    // iframe still reports the outgoing video waits the same way: its id, its
+    // position and its state all belong to that video. The pending start ends
+    // both waits, by starting or at its own watchdog.
+    if (isYouTubeStartSyncOwned() || isPendingAutoSyncBehindSelection()) {
       const peerId = conn.peer || 'unknown';
       setManagedTimer(
         `yt-zero-start-deferred-bootstrap-${peerId}`,
@@ -4236,7 +4258,6 @@ export function initYouTube(): void {
         log.debug('[YouTube] late-join state read:', e);
       }
 
-      const autoplay = ytState === 1;
       const currentSubIndex = getState('youtube.currentSubIndex') ?? -1;
       const subIdx = currentSubIndex >= 0 ? currentSubIndex : 0;
 
@@ -4249,9 +4270,17 @@ export function initYouTube(): void {
       // populate the guest's subItemsMap for navigation.
       const subMap = getState('youtube.subItemsMap') || {};
       const hostIds = subMap[item.playlistId as string]?.ids;
-      const resolvedVideoId =
-        (hostIds && hostIds[subIdx]) || player?.getVideoData?.()?.video_id || item.videoId || null;
+      const selectedVideoId = item.playlistId ? hostIds?.[subIdx] : item.videoId;
+      const liveVideoId = player?.getVideoData?.()?.video_id;
+      const resolvedVideoId = selectedVideoId || liveVideoId || item.videoId || null;
       const currentVideoId = resolvedVideoId || '';
+      if (selectedVideoId && liveVideoId && liveVideoId !== selectedVideoId) {
+        // Nothing is owed a start, yet the iframe still reports another video.
+        // Its position and state say nothing about the selected one.
+        ytTime = 0;
+        ytState = 2;
+      }
+      const autoplay = isYouTubeRoomPlaying(ytState);
 
       safeSend(conn, {
         type: MSG.YOUTUBE_PLAY,

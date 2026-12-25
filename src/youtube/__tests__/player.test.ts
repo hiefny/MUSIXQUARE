@@ -2800,7 +2800,7 @@ describe('YouTube Player', () => {
         {
           queueItemId: QUEUE_ITEM_ID,
           type: 'youtube',
-          videoId: 'initialVideo',
+          videoId: 'liveVideo123',
           playlistId: null,
           name: 'Late Join Video',
           title: 'Late Join Video',

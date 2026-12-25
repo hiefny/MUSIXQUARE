@@ -117,6 +117,8 @@
   const loginDescription = requiredElement('login-description');
   const loginMessage = requiredElement('login-message');
   const redeemCode = requiredInput('redeem-code');
+  const viewport = document.querySelector('meta[name="viewport"]');
+  const viewportContent = viewport?.getAttribute('content') ?? '';
   const redeemMessage = requiredElement('redeem-message');
   const redeemSubmit = requiredButton('redeem-submit');
   const usedTitle = requiredElement('used-title');
@@ -875,6 +877,17 @@
     redeemCode.setSelectionRange(start, end);
   }
 
+  /**
+   * iOS zooms the page into a focused field whose text is smaller than 16px and
+   * stays zoomed. The code needs smaller text to fit a phone, so the zoom is
+   * held only for this field: browsers inside other apps obey the limit for
+   * pinch zoom too. Only iOS engines know this property.
+   */
+  function holdFieldZoom(held: boolean): void {
+    if (typeof CSS === 'undefined' || !CSS.supports('-webkit-touch-callout', 'none')) return;
+    viewport?.setAttribute('content', viewportContent + (held ? ', maximum-scale=1' : ''));
+  }
+
   function releaseRedeemForm(): void {
     redeemIntent = null;
     redeemCode.disabled = false;
@@ -929,6 +942,8 @@
       document.documentElement.dataset.view === 'redeem';
     redeemCode.value = code;
     redeemCode.disabled = true;
+    // A disabled field can lose the focus without a blur event.
+    holdFieldZoom(false);
     setBusy(redeemSubmit, true, '확인하는 중', '확인하기');
     redeemCode.setAttribute('aria-invalid', 'false');
     redeemMessage.textContent = '';
@@ -1079,6 +1094,19 @@
     redeemMessage.textContent = '';
   });
   redeemCode.addEventListener('compositionend', normalizeRedeemInput);
+  // iOS may read the limit before the focus event, so a touch sets it already.
+  redeemCode.addEventListener('pointerdown', function () {
+    if (!redeemCode.disabled) holdFieldZoom(true);
+  });
+  redeemCode.addEventListener('pointercancel', function () {
+    if (document.activeElement !== redeemCode) holdFieldZoom(false);
+  });
+  redeemCode.addEventListener('focus', function () {
+    holdFieldZoom(true);
+  });
+  redeemCode.addEventListener('blur', function () {
+    holdFieldZoom(false);
+  });
   addAsyncEventListener(redeemSubmit, 'click', submitRedeem);
   redeemCode.addEventListener('keydown', function (event) {
     // Safari sends the Enter that confirms composed text after the composition

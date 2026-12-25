@@ -34,7 +34,7 @@ const noProfile = {
 const failure = (error: string, status: number) => Response.json({ error }, { status });
 
 /** The real page with the compiled runtime; `answer` stands in for the server. */
-function openEventPage(answer: (path: string) => Answer) {
+function openEventPage(answer: (path: string) => Answer, isIos = false) {
   const navigation = vi.fn();
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (error) => {
@@ -61,6 +61,7 @@ function openEventPage(answer: (path: string) => Answer) {
   };
   const openWindow = vi.fn(() => popup);
   Object.assign(dom.window, { fetch: fetchMock, open: openWindow });
+  Object.assign(dom.window, { CSS: { supports: () => isIos } });
   // Like a browser and unlike jsdom, a disabled control never takes the focus.
   const focus = dom.window.HTMLElement.prototype.focus;
   dom.window.HTMLElement.prototype.focus = function (options) {
@@ -519,15 +520,73 @@ describe('signing in on the event page', () => {
   });
 });
 
+describe('the zoom of iOS into the code field', () => {
+  const OPEN = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  const HELD = OPEN + ', maximum-scale=1';
+  const viewport = (doc: Document) =>
+    doc.querySelector('meta[name="viewport"]')!.getAttribute('content');
+
+  async function openRedeem(isIos: boolean, answer: () => Answer = () => session()) {
+    const page = openEventPage((path) => (path.endsWith('/session') ? session() : answer()), isIos);
+    expect(viewport(page.doc)).toBe(OPEN);
+    const input = page.el<HTMLInputElement>('redeem-code');
+    await vi.waitFor(() => expect(page.doc.activeElement).toBe(input));
+    const pointer = (type: string) => input.dispatchEvent(new page.dom.window.Event(type));
+    return { ...page, input, pointer };
+  }
+
+  it('is held off only while the field has the focus, so the page keeps its pinch zoom', async () => {
+    const { doc, input, pointer } = await openRedeem(true);
+    expect(viewport(doc)).toBe(HELD);
+    input.blur();
+    expect(viewport(doc)).toBe(OPEN);
+
+    pointer('pointerdown');
+    expect(viewport(doc)).toBe(HELD);
+    // A scroll that starts on the field cancels the tap.
+    pointer('pointercancel');
+    expect(viewport(doc)).toBe(OPEN);
+
+    input.focus();
+    pointer('pointercancel');
+    expect(viewport(doc)).toBe(HELD);
+  });
+
+  it('is free again while a sent code is checked and held after a refusal', async () => {
+    let refuse: ((response: Response) => void) | undefined;
+    const { doc, dom, input, pointer } = await openRedeem(
+      true,
+      () => new Promise<Response>((done) => (refuse = done)),
+    );
+    input.value = CODE;
+    input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter' }));
+    await vi.waitFor(() => expect(refuse).toBeTypeOf('function'));
+    expect(viewport(doc)).toBe(OPEN);
+    pointer('pointerdown');
+    expect(viewport(doc)).toBe(OPEN);
+
+    refuse?.(failure('REDEEM_CODE_INVALID', 404));
+    await vi.waitFor(() => expect(input.disabled).toBe(false));
+    input.blur();
+    input.focus();
+    expect(viewport(doc)).toBe(HELD);
+  });
+
+  it('changes nothing in other browsers', async () => {
+    const { doc, pointer } = await openRedeem(false);
+    pointer('pointerdown');
+    expect(viewport(doc)).toBe(OPEN);
+  });
+});
+
 describe('the event page before its first paint', () => {
-  function openTheme(stored: Record<string, string>, supports?: () => boolean) {
+  function openTheme(stored: Record<string, string>) {
     const dom = new JSDOM(eventHtml, {
       runScripts: 'outside-only',
       url: 'https://musixquare.com/events/example-2026',
     });
     openWindows.push(dom);
     for (const [key, value] of Object.entries(stored)) dom.window.localStorage.setItem(key, value);
-    if (supports) Object.assign(dom.window, { CSS: { supports } });
     dom.window.eval(themeScript);
     return dom.window.document;
   }
@@ -539,16 +598,6 @@ describe('the event page before its first paint', () => {
   ])('follows the contrast choice %s of the app', (stored, applied) => {
     const doc = openTheme(stored === null ? {} : { 'musixquare-contrast': stored });
     expect(doc.documentElement.getAttribute('data-contrast')).toBe(applied);
-  });
-
-  it('keeps iOS from zooming into the code field and leaves other browsers their zoom', () => {
-    const viewport = (doc: Document) =>
-      doc.querySelector('meta[name="viewport"]')!.getAttribute('content');
-    expect(viewport(openTheme({}, () => true))).toBe(
-      'width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1',
-    );
-    expect(viewport(openTheme({}, () => false))).not.toContain('maximum-scale');
-    expect(viewport(openTheme({}))).not.toContain('maximum-scale');
   });
 });
 

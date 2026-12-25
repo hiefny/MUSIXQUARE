@@ -29,12 +29,3 @@
     // Without storage the OS preference decides.
   }
 })();
-
-(function keepIosFieldZoomOut() {
-  // iOS zooms the page into a focused field whose text is smaller than 16px and
-  // stays zoomed. The redeem code needs smaller text to fit a phone. Only iOS
-  // Safari knows this property, and there the limit does not stop pinch zoom.
-  if (typeof CSS === 'undefined' || !CSS.supports('-webkit-touch-callout', 'none')) return;
-  const viewport = document.querySelector('meta[name="viewport"]');
-  viewport?.setAttribute('content', viewport.getAttribute('content') + ', maximum-scale=1');
-})();

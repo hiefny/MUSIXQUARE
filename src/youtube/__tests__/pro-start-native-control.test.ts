@@ -172,7 +172,6 @@ async function joinPlayingRoom(
   const commands: ProPlaybackUserIntent[] = [];
   registerProPlaybackCommandHandler((intent) => {
     commands.push(intent);
-    return true;
   });
   let revision = 1;
   let transition = 0;
@@ -292,7 +291,7 @@ describe("a PRO start's own pause stays off the room", () => {
     ['lining up again, on a player that buffers first', 25, 2, 1, 200],
   ] as const)(
     'pauses the room on a press in the video just after %s',
-    async (_when, delay, starts, times, bufferingMs = 0) => {
+    async (_when, delay, starts, times, bufferingMs?: number) => {
       const room = await joinPlayingRoom(['playback.control'], { __stateNotifyDelayMs: delay });
       if (bufferingMs) bufferBeforePlaying(room.fake, bufferingMs);
       if (starts === 2) await room.start(0, 'zero-start', 3_000);

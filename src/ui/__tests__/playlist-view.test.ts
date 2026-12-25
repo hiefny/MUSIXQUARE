@@ -2712,6 +2712,25 @@ describe('playlist queue identity rendering and actions', () => {
     expect(list.querySelectorAll('.sub-playlist')).toHaveLength(1);
   });
 
+  it('lets the browser skip far rows without moving the list or clipping the selection', async () => {
+    const root = parseCss(await readFile('css/style.css', 'utf8'));
+    const declared = (selector: string, prop: string): string[] => {
+      const values: string[] = [];
+      root.walkRules((rule) => {
+        if (rule.selector !== selector) return;
+        rule.walkDecls(prop, (declaration) => void values.push(declaration.value));
+      });
+      return values;
+    };
+    expect(declared('.track-item', 'content-visibility')).toEqual(['auto']);
+    // The row's 44px controls give 8px back above and below: 28px of content.
+    expect(declared('.playlist-reorder-handle', 'height')).toEqual(['44px']);
+    expect(declared('.playlist-reorder-handle', 'margin')).toEqual(['-8px -10px']);
+    expect(declared('.track-item', 'contain-intrinsic-block-size')).toEqual(['auto 28px']);
+    // The entry paints the fill that joins selected rows across the gap.
+    expect(declared('.playlist-entry', 'content-visibility')).toEqual([]);
+  });
+
   it('uses the row check circles as stable multi-selection toggles', async () => {
     setState('playlist.items', sampleItems());
     initPlaylistView();

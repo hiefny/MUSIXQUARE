@@ -2977,6 +2977,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
+    /* Edit mode restyles every row at once, so the browser may skip the ones
+       far outside the view. A skipped row keeps the 28px its content takes
+       (44px controls, 8px of margin back on each side), so nothing below it
+       moves. Not on the entry, which would clip the selection fill that
+       reaches into the gap above it. */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 28px;
   }
 
   .track-item:active {
@@ -7462,6 +7469,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background-color 0.18s ease,
       color 0.18s ease,
       transform 0.12s ease;
+  }
+
+  /* The app's own languages. Every name draws in its own script, so rows far
+     outside the view are skipped until they come near it. A skipped row keeps
+     the height of its two lines of text and the 2px between them. */
+  .language-option[data-lang] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc((15px + 12px) * 1.25 + 2px);
   }
 
   :where(html[data-hover-pointer]) .language-option:hover {

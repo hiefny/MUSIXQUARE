@@ -5524,6 +5524,14 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(hiddenArticle.status).toBe(404);
     expect(visibleArticle.status).toBe(200);
     expect(visibleArticleHtml).toContain('<title>Visible Article · MUSIXQUARE</title>');
+    const legacyLink = await appWorker.fetch(
+      new Request('https://musixquare.com/blog?utm=mail&post=visible-article'),
+      env,
+    );
+    expect(legacyLink.status).toBe(301);
+    expect(legacyLink.headers.get('Location')).toBe(
+      'https://musixquare.com/blog/visible-article?utm=mail',
+    );
     expect(visibleArticleHtml).toContain(
       '<body id="top" class="editorial-page editorial-blog" data-soro-source="backup" data-soro-view="article">',
     );
@@ -13925,6 +13933,14 @@ describe('Cloudflare app worker invite route', () => {
     ['/developers/', '/developers'],
     ['/status/', '/status'],
     ['/designsystem/', '/designsystem'],
+    ['/blog/index.html', '/blog'],
+    ['/history/index.html', '/history'],
+    ['/designsystem/index.html', '/designsystem'],
+    ['/designsystem/loading.html', '/designsystem/loading'],
+    ['/privacy.html', '/privacy'],
+    ['/terms.html', '/terms'],
+    ['/FAQ.html/', '/faq'],
+    ['/developers.html', '/developers'],
     ['/in/', '/id/'],
     ['/iw/', '/he/'],
     ['/no/', '/nb/'],
@@ -13948,6 +13964,11 @@ describe('Cloudflare app worker invite route', () => {
     ['/EN/About/', '/en/about'],
     ['/TL//', '/fil/'],
     ['/HISTORY/', '/history'],
+    ['/faq.html', '/faq'],
+    ['/landing', '/about'],
+    ['/changelog/', '/history'],
+    ['/roadmap', '/history'],
+    ['/blog/visible-article/', '/blog/visible-article'],
   ])(
     'preserves query and fragment state while canonicalizing locale alias %s',
     async (sourcePath, canonicalPath) => {

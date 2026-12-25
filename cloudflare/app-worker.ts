@@ -16663,38 +16663,43 @@ function legacyAboutLanguageRedirect(url: URL): URL | null {
 function redirectTarget(pathname: string) {
   const lower = pathname.toLowerCase();
   const legacyLocaleRedirect = legacyLocalePathRedirect(pathname);
+/**
+ * The public pages: the one address of each and the file it serves. Every
+ * other spelling of an address (capitals, a trailing slash, the file name)
+ * redirects to it.
+ */
+const PUBLIC_PAGE_ASSETS: ReadonlyMap<string, string> = new Map([
+  ['/about', '/about.html'],
+  ['/blog', '/blog/index.html'],
+  ['/privacy', '/privacy.html'],
+  ['/terms', '/terms.html'],
+  ['/faq', '/faq.html'],
+  ['/developers', '/developers.html'],
+  ['/translate', '/translate.html'],
+  ['/sitemap', '/sitemap.html'],
+  ['/status', '/status.html'],
+  ['/history', '/history/index.html'],
+  ['/designsystem', '/designsystem/index.html'],
+  ['/designsystem/loading', '/designsystem/loading.html'],
+]);
+
+function publicPagePath(pathname: string): string | null {
+  const path = pathname
+    .toLowerCase()
+    .replace(/\/+$/, '')
+    .replace(/(?:\/index)?\.html$/, '');
+  return PUBLIC_PAGE_ASSETS.has(path) ? path : null;
+}
+
   if (legacyLocaleRedirect) return legacyLocaleRedirect;
   const localizedRoute = localizedStaticRoute(pathname);
   if (localizedRoute && pathname !== localizedRoute.canonicalPathname) {
     return localizedRoute.canonicalPathname;
   }
-  if (/^\/about(?:\.html)?\/*$/.test(lower) && pathname !== '/about') {
-    return '/about';
-  }
+  const pagePath = publicPagePath(pathname);
+  if (pagePath) return pathname === pagePath ? null : pagePath;
   if (['/landing', '/landing/'].includes(lower)) return '/about';
-  if (/^\/translate(?:\.html)?\/*$/.test(lower) && pathname !== '/translate') return '/translate';
-  if (/^\/sitemap(?:\.html)?\/*$/.test(lower) && pathname !== '/sitemap') return '/sitemap';
-  if (/^\/status(?:\.html)?\/*$/.test(lower) && pathname !== '/status') return '/status';
-  if (
-    /^\/designsystem\/loading(?:\.html)?\/*$/.test(lower) &&
-    pathname !== '/designsystem/loading'
-  ) {
-    return '/designsystem/loading';
-  }
   if (['/changelog', '/changelog/', '/roadmap', '/roadmap/'].includes(lower)) return '/history';
-  const canonical = new Map([
-    ['/about', '/about'],
-    ['/blog', '/blog'],
-    ['/privacy', '/privacy'],
-    ['/terms', '/terms'],
-    ['/faq', '/faq'],
-    ['/developers', '/developers'],
-    ['/translate', '/translate'],
-    ['/sitemap', '/sitemap'],
-    ['/status', '/status'],
-    ['/history', '/history'],
-    ['/designsystem', '/designsystem'],
-  ]);
   const eventSlug = eventCampaignSlugFromPath(lower);
   if (eventSlug) {
     const canonicalEventPath = eventPublicPathFromSlug(eventSlug);
@@ -16702,8 +16707,6 @@ function redirectTarget(pathname: string) {
       return canonicalEventPath;
     }
   }
-  const canonicalStaticPath = canonical.get(lower.replace(/\/$/, ''));
-  if (canonicalStaticPath && pathname !== canonicalStaticPath) return canonicalStaticPath;
   return null;
 }
 
@@ -16738,20 +16741,8 @@ function routeStaticPath(pathname: string) {
   const path = pathname.toLowerCase();
   const localizedRoute = localizedStaticRoute(pathname);
   if (localizedRoute) return localizedRoute.assetPathname;
-  if (path === '/about' || path === '/about/') return '/about.html';
-  if (path === '/blog' || path === '/blog/') return '/blog/index.html';
-  if (path === '/privacy' || path === '/privacy/') return '/privacy.html';
-  if (path === '/terms' || path === '/terms/') return '/terms.html';
-  if (path === '/faq' || path === '/faq/') return '/faq.html';
-  if (path === '/developers' || path === '/developers/') return '/developers.html';
-  if (path === '/translate' || path === '/translate/') return '/translate.html';
-  if (path === '/sitemap' || path === '/sitemap/') return '/sitemap.html';
-  if (path === '/status' || path === '/status/') return '/status.html';
-  if (path === '/history' || path === '/history/') return '/history/index.html';
-  if (path === '/designsystem' || path === '/designsystem/') return '/designsystem/index.html';
-  if (path === '/designsystem/loading' || path === '/designsystem/loading/') {
-    return '/designsystem/loading.html';
-  }
+  const pageAsset = PUBLIC_PAGE_ASSETS.get(publicPagePath(path) ?? '');
+  if (pageAsset) return pageAsset;
   if (eventCampaignSlugFromPath(path)) return EVENT_PAGE_ASSET_PATH;
   return null;
 }
@@ -16798,22 +16789,7 @@ function cacheHeadersForPath(pathname: string, assetPathname = pathname): Record
   ) {
     return { 'Cache-Control': 'public, max-age=31536000, immutable' };
   }
-  if (
-    localizedStaticRoute(pathname)?.kind === 'about' ||
-    [
-      '/about',
-      '/blog',
-      '/privacy',
-      '/terms',
-      '/faq',
-      '/developers',
-      '/translate',
-      '/sitemap',
-      '/status',
-      '/history',
-      '/designsystem',
-    ].includes(pathname.toLowerCase().replace(/\/$/, ''))
-  ) {
+  if (localizedStaticRoute(pathname)?.kind === 'about' || publicPagePath(pathname)) {
     return { 'Cache-Control': PUBLIC_PAGE_CACHE_CONTROL };
   }
   return {};
@@ -16900,14 +16876,9 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
   const assetPathname = routeStaticPath(url.pathname);
   const redirect = redirectTarget(url.pathname);
   if (redirect) {
-    const preserveUrlState =
-      localizedRoute !== null ||
-      legacyLocalePathRedirect(url.pathname) !== null ||
-      /^\/(?:about(?:\.html)?|translate(?:\.html)?|sitemap(?:\.html)?|status(?:\.html)?|blog|privacy|terms|faq|developers|history|designsystem(?:\/loading(?:\.html)?)?)\/*$/iu.test(
-        url.pathname,
-      );
     const target = new URL(redirect, url);
-    if (preserveUrlState) {
+    // An event alias leads to a bare campaign address; every page keeps its query.
+    if (!redirect.startsWith('/events/')) {
       target.search = url.search;
       target.hash = url.hash;
     }
@@ -17030,8 +17001,11 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
       const post = url.searchParams.get('post') || '';
       if (isValidSoroSlug(post)) {
         const hiddenSlugs = await readSoroHiddenSlugs(env);
-        if (!hiddenSlugs.has(post))
-          return Response.redirect(new URL(soroArticlePath(post), url).href, 301);
+        if (!hiddenSlugs.has(post)) {
+          url.searchParams.delete('post');
+          url.pathname = soroArticlePath(post);
+          return Response.redirect(url.href, 301);
+        }
       }
       return serveSoroBlogIndex(request, env, ctx);
     }
@@ -17039,8 +17013,10 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
     const soroBlogSlug = isPotentialSoroBlogArticlePath(url.pathname);
     if (soroBlogSlug) {
       const canonicalPath = soroArticlePath(soroBlogSlug);
-      if (url.pathname !== canonicalPath)
-        return Response.redirect(new URL(canonicalPath, url).href, 301);
+      if (url.pathname !== canonicalPath) {
+        url.pathname = canonicalPath;
+        return Response.redirect(url.href, 301);
+      }
       const articleResponse = await serveSoroArticlePage(request, env, soroBlogSlug, ctx);
       if (articleResponse) return articleResponse;
       const missingArticle = new Response('Not found', { status: 404 });
@@ -17067,7 +17043,8 @@ async function serveStatic(request: Request, env: AppEnv, ctx: AppExecutionConte
     const soroSlug = isPotentialSoroArticlePath(url.pathname);
     if (soroSlug) {
       if (await hasSoroArticlePublic(env, ctx, soroSlug)) {
-        return Response.redirect(new URL(soroArticlePath(soroSlug), url).href, 301);
+        url.pathname = soroArticlePath(soroSlug);
+        return Response.redirect(url.href, 301);
       }
     }
   }

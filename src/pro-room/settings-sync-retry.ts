@@ -15,7 +15,7 @@ export interface SettingsSyncCheckpointToken {
 /** Retry only failures that may succeed without changing room authority. */
 export function isTransientSettingsSyncFailure(error: unknown): boolean {
   if (!(error instanceof ProRoomApiError)) return false;
-  if (error.code === 'NETWORK_ERROR' || error.code === 'PRO_ROOM_REQUEST_TIMEOUT') return true;
+  if (error.code === 'NETWORK_ERROR') return true;
   if (error.code === 'INVALID_RESPONSE' && error.status >= 200 && error.status < 300) return true;
   return error.status === 408 || error.status === 429 || error.status >= 500;
 }

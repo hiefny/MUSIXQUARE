@@ -149,6 +149,7 @@ each record also states the step in words.
 | RO-56 | Custom-scroll container user scrolling                | UI             | accepted-exception | None (by design)               |
 | RO-57 | Public status check ledger                            | Workers        | owner-in-place     | None                           |
 | RO-58 | Service maintenance state, isolate view               | Workers        | owner-in-place     | None                           |
+| RO-59 | App font sheets and the start screen's faces          | UI             | accepted-exception | None (by design)               |
 
 ## Machine-readable ID list
 
@@ -219,6 +220,7 @@ RO-55 accepted-exception
 RO-56 accepted-exception
 RO-57 owner-in-place
 RO-58 owner-in-place
+RO-59 accepted-exception
 ```
 
 ## Resource records
@@ -6001,6 +6003,56 @@ entry needs the owner's acceptance and is not implied by this registry.
   beside the blocking read and the App's cached gate. In the same train the shared read got its
   bound, the PRO room's in-queue re-checks stopped waiting for a read, and the edge's PRO gate moved
   into its PRO branch with its own reporter.
+
+### RO-59 App font sheets and the start screen's faces
+
+- **Resource:** the app's font sheets (`src/i18n/app-font-contract.ts`), each declared by one link,
+  and the faces the start screen's text is drawn with.
+- **Current owners/flows:** two, kept on purpose:
+  - the font owner `src/i18n/locale-fonts.ts`, with one loader per sheet
+    (`src/i18n/retryable-stylesheet.ts`): it declares every sheet, bounds, retries and abandons
+    each attempt, and declares a sheet again when a face failed;
+  - the page's first script (`browser/classic-runtime/bootstrap.ts`, block 6): on a page the
+    service worker controls it links the sheets the last visit's start screen was drawn with and
+    loads the faces its text used, before the app module arrives. The owner leaves it that list
+    (`src/i18n/first-screen-fonts.ts`, `localStorage['musixquare-first-screen-fonts']`), which
+    counts for one app build, page language and set of browser languages and is written once for
+    each.
+- **Target single owner:** `locale-fonts.ts`. The first script is its early hand: it adds a link and
+  asks once. It has no timer, retry or state, and removes a link whose request fails. The worker's
+  cache need not hold the sheets (a first visit's load before it takes control), so a link can be
+  slow or stall. It is a print sheet until it has loaded: WebKit runs no later script of the page
+  while a sheet that applies is pending, and the owner, whose deadline bounds the link, would never
+  arrive.
+- **Allowed requesters:** the owner's phases, retries and explicit requests, as its header lists
+  them; the first script once per page.
+- **Lifecycle operations:** a loader's first attempt follows a link it finds in the page instead of
+  importing the sheet, because Vite's preloader takes any link it finds for a loaded one. When that
+  link fails, the same attempt imports the sheet. `abandon()` removes the followed link, and the
+  next attempt imports. `redeclare()` clones it like any other.
+- **Deadline owner:** the font owner. An early link counts against the deadline of the loader's
+  first attempt from the moment the loader follows it.
+- **Timing-constant home:** `src/i18n/font-loading-policy.ts`. The first script has none.
+- **Anchor tests:**
+  - Hand-over: `retryable-stylesheet.test.ts` "follows a link the first script added instead of
+    importing the sheet", "imports the sheet in the same attempt when the first script's link
+    fails", "abandons a stalled link of the first script, and its late failure starts nothing".
+  - No held-back page: `first-screen-fonts-bootstrap.test.ts` "holds nothing back while a sheet is on
+    its way, and applies it once it is there"; in the browsers, `e2e/font-second-visit.test.ts`
+    "starts the app while the early sheets stall".
+  - The list: `first-screen-fonts-bootstrap.test.ts` runs the shipped script on a list the app's own
+    code wrote, which pins the script's copy of the key and of what the list counts for;
+    `first-screen-fonts.test.ts` "stays as it is for its build and languages, whatever a later visit
+    shows"; `locale-fonts.test.ts` "waits for the faces that only the layout after the last sheet
+    asks for", "leaves the start screen's sheets and faces for the next visit once it
+    ends and they have loaded" and "leaves nothing when it ends only after the idle prefetch has
+    begun".
+  - User pause/stop, teardown and visibility: n/a for the first script; the owner's are in
+    `locale-fonts.test.ts`.
+  - With the real sheets: `e2e/font-second-visit.test.ts` (default suite and WebKit lane).
+- **Status:** `accepted-exception`, by design. Added with the first script's block: the owner arrives
+  after the start screen has drawn, so without it the text showed in device fonts and moved twice on
+  every visit.
 
 ## Checked side flows without a record
 

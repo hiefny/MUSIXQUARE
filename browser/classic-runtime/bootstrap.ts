@@ -22,6 +22,9 @@
  *      wordmark and loader where the reset screen showed them (the <head>
  *      preflight already shows them there from the first frame; this settles
  *      the splash for the runtime and removes the stamp).
+ *   6. First-screen fonts: declare the font sheets the last visit's start
+ *      screen used and load its faces, so its text is there in its own fonts
+ *      from the start.
  *
  * Loaded as the first script, at the top of <body> right after the boot
  * splash (which paints from the document alone) and before the app
@@ -749,5 +752,72 @@
       });
   } catch {
     /* A document without the splash's styles: leave the splash as it is. */
+  }
+})();
+
+(function () {
+  // 6. First-screen fonts. The app's font owner left a list of the sheets the
+  // last visit's start screen was drawn with and of the faces its text used
+  // (src/i18n/first-screen-fonts.ts; first-screen-fonts-bootstrap.test.ts pins
+  // this copy of the key and the context; registry RO-59). Declare and load
+  // them now: the owner waits for the app module, and by then the start screen
+  // has been drawn in device fonts, so its text moved when the sheets came and
+  // again when the files did. Only a page the service worker controls does
+  // this, and only while the list is of this build and these languages. That
+  // worker need not hold the files: a first visit's fonts load before it takes
+  // control, so they can still come from the network, slowly or never. The
+  // owner follows the links added here and bounds them. A link whose request
+  // fails goes away, so the owner asks for the sheet itself: nothing here waits
+  // or tries again.
+  const recordKey = 'musixquare-first-screen-fonts';
+
+  // A face loads here just as text would load it. A preload link for its file
+  // did not serve the face in WebKit, which fetched the file twice.
+  function loadFaces(family: unknown, places: unknown): void {
+    if (!Array.isArray(places)) return;
+    const faces = Array.from(document.fonts).filter(function (face) {
+      return face.family.replace(/["']/g, '') === family;
+    });
+    places.forEach(function (place: number) {
+      const face = faces[place];
+      if (face) {
+        face.load().catch(function () {
+          /* The owner recovers faces that failed (recoverFailedFaces). */
+        });
+      }
+    });
+  }
+
+  try {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+    const script = document.currentScript as HTMLScriptElement | null;
+    const record = JSON.parse(localStorage.getItem(recordKey) || 'null');
+    if (!script || !record) return;
+    const build = new URL(script.src).searchParams.get('cache');
+    const context = [build, document.documentElement.lang, String(navigator.languages)].join('|');
+    if (!build || record.context !== context) return;
+    record.sheets.forEach(function (sheet: { path: string; family: unknown; faces: unknown }) {
+      // Nothing but a built sheet of this site.
+      if (!/^\/assets\/[\w.-]+\.css$/.test(sheet.path)) return;
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.crossOrigin = '';
+      link.href = sheet.path;
+      // WebKit runs no later script of the page while a sheet that applies is
+      // pending, so a slow one would hold back the app and the owner that bounds
+      // it. A print sheet holds back nothing; it applies once it is here. (WebKit
+      // may then report the load again, with new faces: hence no `once`.)
+      link.media = 'print';
+      link.addEventListener('load', function () {
+        link.media = 'all';
+        loadFaces(sheet.family, sheet.faces);
+      });
+      link.addEventListener('error', function () {
+        link.remove();
+      });
+      document.head.appendChild(link);
+    });
+  } catch {
+    /* Without a usable list the app declares its fonts itself, as on a first visit. */
   }
 })();

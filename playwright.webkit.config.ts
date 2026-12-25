@@ -37,6 +37,8 @@ export default defineConfig({
     'button-state-model.test.ts',
     'auxiliary-component-cascade.test.ts',
     'account-complete-fonts.test.ts',
+    // WebKit fetched a font file twice when a preload link had asked for it.
+    'font-second-visit.test.ts',
     'safe-area-layout.test.ts',
     'keyboard-focus-ring-key-turn.test.ts',
     'keyboard-focus-ring-youtube-prompt.test.ts',

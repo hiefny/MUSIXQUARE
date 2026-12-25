@@ -200,6 +200,103 @@ describe('native locale stylesheet retry', () => {
     expect(document.querySelector('link')).toBeNull();
   });
 
+  /** The link the page's first script leaves (bootstrap.ts, block 6). */
+  function earlyLink(loaded = false): HTMLLinkElement {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/assets/noto-arabic-12345678.css';
+    link.crossOrigin = '';
+    if (loaded) Object.defineProperty(link, 'sheet', { value: {} });
+    document.head.appendChild(link);
+    return link;
+  }
+
+  it('follows a link the first script added instead of importing the sheet', async () => {
+    const early = earlyLink();
+    const original = vi.fn(loadedViteImport);
+    const load = createRetryableStylesheet('noto-arabic', original);
+    let resolved = false;
+    const first = load().then(() => {
+      resolved = true;
+    });
+    await Promise.resolve();
+    // Vite's preloader would have taken the link for a loaded sheet by now.
+    expect(resolved).toBe(false);
+    expect(load.link()).toBeNull();
+
+    early.dispatchEvent(new Event('load'));
+    await first;
+    await load();
+
+    expect(original).not.toHaveBeenCalled();
+    expect([...document.querySelectorAll('link')]).toEqual([early]);
+    expect(load.link()).toBe(early);
+  });
+
+  it('takes a link of the first script that has already loaded as it is', async () => {
+    const early = earlyLink(true);
+    const original = vi.fn(loadedViteImport);
+    const load = createRetryableStylesheet('noto-arabic', original);
+
+    await load();
+
+    expect(original).not.toHaveBeenCalled();
+    expect(load.link()).toBe(early);
+    expect(load.redeclare()).toBe(true);
+    const fresh = document.querySelectorAll<HTMLLinkElement>('link')[1]!;
+    fresh.dispatchEvent(new Event('load'));
+    expect([...document.querySelectorAll('link')]).toEqual([fresh]);
+    expect(load.link()).toBe(fresh);
+  });
+
+  it("imports the sheet in the same attempt when the first script's link fails", async () => {
+    const early = earlyLink();
+    const original = vi.fn(loadedViteImport);
+    const load = createRetryableStylesheet('noto-arabic', original);
+    const first = load();
+
+    early.dispatchEvent(new Event('error'));
+    await first;
+
+    expect(original).toHaveBeenCalledOnce();
+    expect(early.isConnected).toBe(false);
+    expect(document.querySelectorAll('link')).toHaveLength(1);
+    expect(load.link()).toBe(document.querySelector('link'));
+  });
+
+  it("rejects when both the first script's link and the import fail, then retries natively", async () => {
+    const early = earlyLink();
+    const original = vi.fn(failedViteImport);
+    const load = createRetryableStylesheet('noto-arabic', original);
+    const failure = expect(load()).rejects.toThrow('Unable to preload CSS');
+
+    early.dispatchEvent(new Event('error'));
+    await failure;
+    expect(document.querySelector('link')).toBeNull();
+
+    const retry = load();
+    document.querySelector('link')!.dispatchEvent(new Event('load'));
+    await retry;
+    expect(original).toHaveBeenCalledOnce();
+  });
+
+  it('abandons a stalled link of the first script, and its late failure starts nothing', async () => {
+    const early = earlyLink();
+    const original = vi.fn(loadedViteImport);
+    const load = createRetryableStylesheet('noto-arabic', original);
+    const failure = expect(load()).rejects.toThrow('abandoned');
+
+    load.abandon();
+    await failure;
+    expect(early.isConnected).toBe(false);
+    early.dispatchEvent(new Event('error'));
+    expect(original).not.toHaveBeenCalled();
+
+    await load();
+    expect(original).toHaveBeenCalledOnce();
+    expect(document.querySelectorAll('link')).toHaveLength(1);
+  });
+
   it('does not remove or reuse an unrelated stylesheet after an import failure', async () => {
     const other = document.createElement('link');
     other.rel = 'stylesheet';

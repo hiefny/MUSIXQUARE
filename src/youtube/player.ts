@@ -455,6 +455,7 @@ import {
   type ProYouTubeLeadPlatform,
   type ProYouTubeLeadSample,
 } from './pro-lead-learner.ts';
+import { isFreshYouTubeStart, isYouTubeLive, resolveYouTubeLiveStart } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 
 import type { YTNamespace, YouTubePlayerInstance } from './_state.ts';
@@ -814,7 +815,15 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
   const targetState = overrides?.state ?? 1; // Default to PLAYING
   const subIndex = overrides?.subIndex ?? getState('youtube.currentSubIndex') ?? -1;
   const videoId = (overrides?.videoId ?? player.getVideoData?.()?.video_id) || '';
-  const resolvedTarget = resolveCoordinatorLocalTarget(player, targetTime, targetState === 1);
+  const isFreshStart = overrides?.freshStart === true && targetState === 1;
+  const iframeTime = isFreshStart ? (player.getCurrentTime?.() ?? 0) : 0;
+  const liveStart = isFreshStart ? resolveYouTubeLiveStart(player, iframeTime, videoId) : null;
+  const skipSeek = liveStart === null ? overrides?.skipSeek : liveStart === iframeTime;
+  const resolvedTarget = resolveCoordinatorLocalTarget(
+    player,
+    liveStart ?? targetTime,
+    targetState === 1,
+  );
   const canonicalTargetTime = resolvedTarget.canonicalTime;
   const localTargetTime = resolvedTarget.localTime;
   const localStartDelayMs = targetState === 1 ? (resolvedTarget.localStartDelayMs ?? 0) : 0;
@@ -833,10 +842,7 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
   const localOffsetRequiresSeek =
     isCanonicalYouTubeManualOffsetEndpoint() &&
     Math.abs(localTargetTime - canonicalTargetTime) > Number.EPSILON;
-  if (
-    (!overrides?.skipSeek || localOffsetRequiresSeek || localStartDelayMs > 0) &&
-    canonicalTargetTime >= 0
-  ) {
+  if ((!skipSeek || localOffsetRequiresSeek || localStartDelayMs > 0) && canonicalTargetTime >= 0) {
     player.seekTo(localTargetTime, true);
     if (!isCurrent()) return;
   }
@@ -890,6 +896,21 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
       // A repeat/seek can reuse every media identity. Only the newest action
       // may send the precision stage, even if an older callback was queued.
       if (!isCurrent()) return;
+
+      // A start sent before the iframe knew its video was a live plays from
+      // wherever the stream began. Send the room to the current point instead.
+      const playedTo = isFreshStart && liveStart === null ? player.getCurrentTime() : null;
+      const lateLiveStart =
+        playedTo === null ? null : resolveYouTubeLiveStart(player, playedTo, videoId);
+      if (lateLiveStart !== null && lateLiveStart !== playedTo) {
+        scheduleYtAutoSync(lateLiveStart, {
+          ...overrides,
+          videoId,
+          skipSeek: false,
+          freshStart: false,
+        });
+        return;
+      }
 
       markYtStateBroadcast();
       // Pass targetState as the intent state. Even after the 2s wait, the
@@ -1384,7 +1405,11 @@ export async function applyProPlaybackYouTubeCommit(
         preparationGeneration: getProYouTubeAuthorityPreparationGeneration(),
         localOffsetSeconds: getState('sync.youtubeLocalOffset') || 0,
         timingMode: request.timingMode,
-        learningEnabled: request.timingMode === 'zero-start' && positiveLeadWasFullyScheduled,
+        // A live settles where its broadcast lets it, so its drift teaches no lead.
+        learningEnabled:
+          request.timingMode === 'zero-start' &&
+          positiveLeadWasFullyScheduled &&
+          !isYouTubeLive(player),
         path: 'prepared',
         uncorrectedCallbackLatenessMs,
         automaticOffsetSeconds:
@@ -2043,6 +2068,7 @@ export function initYouTube(): void {
         videoId: target.videoId,
         subIndex: target.subIndex ?? undefined,
         skipSeek: true,
+        freshStart: true,
         rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
       }),
   );
@@ -3024,13 +3050,14 @@ export function initYouTube(): void {
         // as a track transition. Resume/seek remains on the mature legacy
         // rendezvous path.
         const videoId = player.getVideoData?.()?.video_id || '';
+        const freshStart = isFreshYouTubeStart(player, currentTime);
         if (
-          currentTime <= YOUTUBE_FRESH_START_MAX_SEC &&
+          freshStart &&
           tryBeginYouTubeZeroStart(videoId, getState('youtube.currentSubIndex') ?? null)
         ) {
           return;
         }
-        scheduleYtAutoSync(currentTime);
+        scheduleYtAutoSync(currentTime, { freshStart });
       }
     } catch (e) {
       log.error('[YouTube] Toggle play error:', e);
@@ -3078,12 +3105,15 @@ export function initYouTube(): void {
     const isTrackTransition = options.isTrackTransition === true;
     const zeroStartTarget = options.targetTime ?? 0;
     const zeroStartVideoId = options.videoId || player.getVideoData?.()?.video_id || '';
+    const freshStart =
+      options.zeroStart !== false &&
+      (options.state ?? 1) === 1 &&
+      zeroStartTarget >= 0 &&
+      zeroStartTarget <= YOUTUBE_FRESH_START_MAX_SEC;
 
     if (
       options.zeroStart === true &&
-      (options.state ?? 1) === 1 &&
-      zeroStartTarget >= 0 &&
-      zeroStartTarget <= YOUTUBE_FRESH_START_MAX_SEC &&
+      freshStart &&
       tryBeginYouTubeZeroStart(
         zeroStartVideoId,
         options.subIndex ?? getState('youtube.currentSubIndex') ?? null,
@@ -3113,6 +3143,7 @@ export function initYouTube(): void {
         videoId: options.videoId,
         skipSeek: options.skipSeek ?? true,
         rendezvousDelayMs: options.rendezvousDelayMs ?? TRACK_TRANSITION_RENDEZVOUS_MS,
+        freshStart,
       });
       return;
     }
@@ -3139,6 +3170,7 @@ export function initYouTube(): void {
       skipSeek: options.skipSeek ?? true,
       rendezvousDelayMs: options.rendezvousDelayMs ?? STAGE2_RENDEZVOUS_BROADCAST_MS,
       state: targetState,
+      freshStart,
     });
   });
 
@@ -3229,6 +3261,7 @@ export function initYouTube(): void {
         subIndex: nextIdx,
         videoId: nextVideoId,
         rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
+        freshStart: true,
       });
       return;
     }
@@ -3243,6 +3276,7 @@ export function initYouTube(): void {
       videoId: nextVideoId,
       skipSeek: true,
       rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
+      freshStart: true,
     });
   });
 
@@ -3345,7 +3379,7 @@ export function initYouTube(): void {
     // restarts the current track instead of jumping to the previous sub-video.
     try {
       if (readCanonicalYouTubeTime(player) > PREV_TRACK_RESTART_THRESHOLD_SEC) {
-        scheduleYtAutoSync(0);
+        scheduleYtAutoSync(0, { freshStart: true });
         callback(true);
         return;
       }

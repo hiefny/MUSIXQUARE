@@ -318,6 +318,9 @@ export function getProPlaybackAuthorityKey(authority: ProPlaybackAuthorityToken)
   ]);
 }
 
+/** A server PREPARE's start: from the top of its media ('fresh'), or a seek or resume. */
+export type ProPlaybackRoomStart = 'fresh' | 'continue';
+
 export interface ProPlaybackPrepareRequest {
   authority: ProPlaybackAuthorityToken;
   queueItemId: QueueItemId;
@@ -333,6 +336,8 @@ export interface ProPlaybackPrepareRequest {
    * call, and the file endpoint does not read it.
    */
   prepareBudgetMs?: number;
+  /** Only on a server PREPARE of playing media, whose position a new command can still replace. */
+  roomStart?: ProPlaybackRoomStart | undefined;
   /**
    * True only for the COMMIT catch-up that follows this device's own failed
    * preparation of the same server transition (its READY was missed), whether

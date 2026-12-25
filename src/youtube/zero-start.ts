@@ -31,6 +31,7 @@ import {
   restoreYouTubeAudioVerified,
   writeYouTubeAudio,
 } from './iframe-audio.ts';
+import { isYouTubeLive } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 import type {
   ProtocolMsg,
@@ -1358,6 +1359,12 @@ class YouTubeZeroStartController {
         }
         try {
           player.pauseVideo();
+          if (this.#deps.getRole() === 'host' && isYouTubeLive(player, run.videoId)) {
+            // A live has no common 0:00 to settle at. The host's recovery hands
+            // the room one start at the broadcast's current point.
+            this.#failLocalPrepare(run, 'live-stream');
+            return;
+          }
           run.phase = 'settling';
           this.#emitState();
           this.#settle(run, player);

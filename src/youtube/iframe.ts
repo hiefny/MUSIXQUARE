@@ -20,7 +20,10 @@ import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
 import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
 import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
 import { handleProRoomTrackMetadata } from '../pro-room/media-hooks.ts';
-import { routeProPlaybackCommand } from '../pro-room/playback-authority-hooks.ts';
+import {
+  routeProPlaybackCommand,
+  type ProPlaybackRoomStart,
+} from '../pro-room/playback-authority-hooks.ts';
 import { captureProRoomLocalPlaybackTimeline } from '../pro-room/local-playback-timeline.ts';
 import {
   isPlaybackModeYouTube,
@@ -114,6 +117,7 @@ import {
   preserveNativeControllerPlayBeforeAutoplayGuard,
 } from './native-control-authority.ts';
 import { applyYouTubeCaptionPolicy } from './caption-policy.ts';
+import { isYouTubeLive } from './live-start.ts';
 import {
   RetainedYouTubePlayerController,
   type RetainedPlayerHandoffRequest,
@@ -542,10 +546,14 @@ function routeCurrentProYouTubeObservation(kind: 'ended' | 'unavailable'): boole
   try {
     positionSeconds = Math.max(0, player?.getCurrentTime?.() || 0);
     const observedDuration = player?.getDuration?.();
+    // A live's length is only how long it has run, and its room follows a few
+    // seconds behind it: the server judges its end without one.
     durationSeconds =
       typeof observedDuration === 'number' &&
       Number.isFinite(observedDuration) &&
-      observedDuration > 0
+      observedDuration > 0 &&
+      !_ifr.liveStreamToastShown &&
+      !(player && isYouTubeLive(player))
         ? observedDuration
         : null;
     youtubeVideoId = player?.getVideoData?.()?.video_id || null;
@@ -2050,6 +2058,8 @@ interface YouTubeAuthorityPreparationRequest {
    * its handshake, so the caller can load the occurrence again.
    */
   keptLoadDeadlineAtMs?: number | undefined;
+  /** The server PREPARE's start, which a live may have to move (authority-arm.ts). */
+  roomStart?: ProPlaybackRoomStart | undefined;
 }
 
 type YouTubeAuthorityPreparationResult =
@@ -2250,9 +2260,34 @@ export async function prepareYouTubeAuthorityOccurrence(
             timeoutMs: remainingMs,
             desiredMuted: appAudio.muted || isYouTubePauseGateHeld(),
             desiredVolume: appAudio.volume,
+            roomStart: hasRoomCapability('playback.control') ? request.roomStart : undefined,
           });
           if (generation !== proAuthorityPreparationGeneration) {
             return { ready: false, reason: 'superseded' };
+          }
+          if (armed.status === 'failed' && armed.reason === 'live-start') {
+            // Every device's live head differs by some seconds, so the room
+            // takes one device's: select the live again at that position. The
+            // new PREPARE supersedes this one. Reporting this one failed first
+            // would let the server commit the old position.
+            log.info('[PRO YouTube] Moving the room to the current point of a live');
+            routeProPlaybackCommand({
+              kind: 'select',
+              queueItemId: request.queueItemId,
+              positionSeconds: armed.startSeconds,
+              youtubeSubIndex: request.subIndex,
+              youtubeVideoId: request.videoId,
+            });
+            while (
+              generation === proAuthorityPreparationGeneration &&
+              Date.now() - startedAt <= timeoutMs
+            ) {
+              await delay(40);
+            }
+            return {
+              ready: false,
+              reason: generation === proAuthorityPreparationGeneration ? 'timeout' : 'superseded',
+            };
           }
           if (armed.status !== 'ready') {
             if (armed.reason === 'superseded') return { ready: false, reason: 'superseded' };

@@ -1081,6 +1081,12 @@ function createImplementation(
             0,
             event.deadlineAtMs - serverNowForFrame(event.serverTimeMs, receivedAtMs),
           ),
+          roomStart:
+            request.state === 'paused'
+              ? undefined
+              : event.timingMode === 'zero-start'
+                ? 'fresh'
+                : 'continue',
         },
         isCurrent,
       );

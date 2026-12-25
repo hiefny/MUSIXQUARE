@@ -260,14 +260,14 @@ describe('YouTube operator handler zero-start dispatch', () => {
     handleRequestYouTubePlay(request, operatorConnection);
 
     expect(tryBeginYouTubeZeroStart).not.toHaveBeenCalled();
-    expect(scheduleYtAutoSync).toHaveBeenCalledWith(12);
+    expect(scheduleYtAutoSync).toHaveBeenCalledWith(12, { freshStart: false });
   });
 
   it('falls back atomically to legacy when zero-second capability negotiation declines', () => {
     handleRequestYouTubeToggle(request, operatorConnection);
 
     expect(tryBeginYouTubeZeroStart).toHaveBeenCalledWith(VIDEO_ID, 0);
-    expect(scheduleYtAutoSync).toHaveBeenCalledWith(0);
+    expect(scheduleYtAutoSync).toHaveBeenCalledWith(0, { freshStart: true });
   });
 
   it('never sends an ordinary pause through zero-start', () => {

@@ -788,7 +788,6 @@ const te: Record<I18nKey, string> = {
   'pro.loading': 'PRO గది లోడ్ అవుతోంది...',
   'pro.reconnecting': 'మళ్లీ కనెక్ట్ అవుతోంది...',
   'pro.connecting_server': 'సర్వర్‌కు కనెక్ట్ అవుతోంది...',
-  'pro.resume_tap': 'ప్లేబ్యాక్‌ను కొనసాగించడానికి ట్యాప్ చేయండి',
   'pro.pin_title': 'గది పాస్‌వర్డ్‌ను నమోదు చేయి',
   'pro.pin_message': 'ఈ PRO గది 8 అంకెల పాస్‌వర్డ్‌ను నమోదు చేయండి.',
   'pro.pin_retry_message': 'ఆ పాస్‌వర్డ్ సరైనది కాదు',
@@ -813,6 +812,7 @@ const te: Record<I18nKey, string> = {
   'pro.device_removed_message': 'మీ ఖాతాకు సైన్ ఇన్ అయిన మరో పరికరం ఈ పరికరాన్ని గది నుండి డిస్‌కనెక్ట్ చేసింది.',
   'pro.owner_only': 'గది యజమాని మాత్రమే దీన్ని చేయగలరు',
   'pro.connect_failed': 'PRO గదికి కనెక్ట్ కాలేకపోయాం',
+  'pro.track_load_failed': 'ట్రాక్ లోడ్ కాలేదు',
   'pro.room_full': 'ఈ PRO గది నిండిపోయింది',
   'pro.room_full_detail':
     'యజమానితో కలిపి గరిష్ఠంగా 100 పరికరాలు ఉండవచ్చు\nయజమాని కోసం ఎల్లప్పుడూ ఒక స్థానం ప్రత్యేకంగా ఉంచబడుతుంది',
@@ -843,6 +843,7 @@ const te: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} అప్‌లోడ్‌ను రద్దు చేయి',
   'pro.upload.confirming_file': '{{name}} అప్‌లోడ్ పూర్తవుతోంది',
   'pro.downloading': 'ఫైల్ లోడ్ అవుతోంది...',
+  'pro.playlist_changing': 'ప్లేలిస్ట్ అప్‌డేట్ అవుతోంది...',
   'pro.quota_exceeded': 'ఈ PRO గది 1 GB స్టోరేజ్ పరిమితిని చేరుకుంది',
   'pro.file_too_large': 'ఈ ఫైల్ ఒక్కో ఫైల్‌కు ఉన్న 200 MB పరిమితి కంటే పెద్దది',
   'pro.room_state_limit': 'ఈ PRO గదిలో ప్రస్తుతం మరిన్ని మార్పులు చేయలేము\nకొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి',

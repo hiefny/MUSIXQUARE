@@ -842,7 +842,6 @@ const ms: Record<I18nKey, string> = {
   'pro.loading': 'Memuatkan bilik PRO...',
   'pro.reconnecting': 'Menyambung semula...',
   'pro.connecting_server': 'Menyambung ke pelayan...',
-  'pro.resume_tap': 'Ketik untuk menyambung main balik',
   'pro.pin_title': 'Masukkan kata laluan bilik',
   'pro.pin_message': 'Masukkan kata laluan 8 digit untuk bilik PRO ini.',
   'pro.pin_retry_message': 'Kata laluan itu tidak betul',
@@ -870,6 +869,7 @@ const ms: Record<I18nKey, string> = {
     'Peranti lain yang log masuk ke akaun anda telah memutuskan sambungan peranti ini daripada bilik.',
   'pro.owner_only': 'Hanya pemilik bilik boleh melakukan tindakan itu',
   'pro.connect_failed': 'Tidak dapat menyambung ke bilik PRO',
+  'pro.track_load_failed': 'Tidak dapat memuatkan trek',
   'pro.room_full': 'Bilik PRO ini sudah penuh',
   'pro.room_full_detail':
     'Boleh memuatkan sehingga 100 peranti, termasuk peranti pemilik\nSatu tempat sentiasa dikhaskan untuk pemilik bilik',
@@ -905,6 +905,7 @@ const ms: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Batalkan muat naik {{name}}',
   'pro.upload.confirming_file': 'Menyelesaikan muat naik {{name}}',
   'pro.downloading': 'Memuatkan fail...',
+  'pro.playlist_changing': 'Mengemas kini senarai main...',
   'pro.quota_exceeded': 'Bilik PRO ini telah mencapai had storan 1 GB',
   'pro.file_too_large': 'Fail ini melebihi had 200 MB bagi setiap fail',
   'pro.room_state_limit':

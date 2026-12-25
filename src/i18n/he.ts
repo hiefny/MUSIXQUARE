@@ -796,7 +796,6 @@ const he: Record<I18nKey, string> = {
   'pro.loading': 'חדר ה-PRO נטען...',
   'pro.reconnecting': 'מתבצע חיבור מחדש...',
   'pro.connecting_server': 'מתבצע חיבור לשרת...',
-  'pro.resume_tap': 'לחצו כדי להמשיך את ההפעלה',
   'pro.pin_title': 'הזנת סיסמת החדר',
   'pro.pin_message': 'יש להזין את הסיסמה בת 8 הספרות של חדר ה-PRO.',
   'pro.pin_retry_message': 'הסיסמה אינה נכונה',
@@ -822,6 +821,7 @@ const he: Record<I18nKey, string> = {
   'pro.device_removed_message': 'מכשיר אחר שמחובר לחשבון שלך ניתק את המכשיר הזה מהחדר.',
   'pro.owner_only': 'רק בעל החדר יכול לבצע את הפעולה',
   'pro.connect_failed': 'לא הצלחנו להתחבר לחדר ה-PRO',
+  'pro.track_load_failed': 'לא הצלחנו לטעון את הרצועה',
   'pro.room_full': 'חדר ה-PRO מלא',
   'pro.room_full_detail':
     'הוא מכיל עד 100 מכשירים, כולל המכשיר של בעל החדר\nמקום אחד תמיד שמור לבעל החדר',
@@ -853,6 +853,7 @@ const he: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'ביטול ההעלאה של {{name}}',
   'pro.upload.confirming_file': 'ההעלאה של {{name}} מסתיימת',
   'pro.downloading': 'הקובץ נטען...',
+  'pro.playlist_changing': 'רשימת ההשמעה מתעדכנת...',
   'pro.quota_exceeded': 'חדר ה-PRO הגיע למגבלת האחסון של 1 GB',
   'pro.file_too_large': 'הקובץ גדול ממגבלת 200 MB לקובץ',
   'pro.room_state_limit':

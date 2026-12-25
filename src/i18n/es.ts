@@ -772,7 +772,6 @@ const es: Record<I18nKey, string> = {
   'pro.loading': 'Cargando sala PRO...',
   'pro.reconnecting': 'Reconectando...',
   'pro.connecting_server': 'Conectando con el servidor...',
-  'pro.resume_tap': 'Toca para reanudar la reproducción',
   'pro.pin_title': 'Contraseña de la sala',
   'pro.pin_message': 'Ingresa la contraseña de 8 dígitos de esta sala PRO.',
   'pro.pin_retry_message': 'La contraseña no es correcta',
@@ -800,6 +799,7 @@ const es: Record<I18nKey, string> = {
     'Otro dispositivo con tu cuenta iniciada desconectó este dispositivo de la sala.',
   'pro.owner_only': 'Solo el propietario puede hacer eso',
   'pro.connect_failed': 'No se pudo conectar con la sala PRO',
+  'pro.track_load_failed': 'No se pudo cargar la pista',
   'pro.room_full': 'Esta sala PRO está llena',
   'pro.room_full_detail':
     'Admite hasta 100 dispositivos, incluido el del propietario\nSiempre se reserva un lugar para el propietario',
@@ -834,6 +834,7 @@ const es: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Cancelar la subida de {{name}}',
   'pro.upload.confirming_file': 'Finalizando la subida de {{name}}',
   'pro.downloading': 'Cargando archivo...',
+  'pro.playlist_changing': 'Actualizando la lista de reproducción...',
   'pro.quota_exceeded': 'Esta sala PRO alcanzó su límite de almacenamiento de 1 GB',
   'pro.file_too_large': 'Este archivo supera el límite de 200 MB por archivo',
   'pro.room_state_limit':

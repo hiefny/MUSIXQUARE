@@ -826,7 +826,6 @@ const nb: Record<I18nKey, string> = {
   'pro.loading': 'Laster inn PRO-rommet…',
   'pro.reconnecting': 'Kobler til på nytt…',
   'pro.connecting_server': 'Kobler til serveren…',
-  'pro.resume_tap': 'Trykk for å gjenoppta avspillingen',
   'pro.pin_title': 'Skriv inn rompassordet',
   'pro.pin_message': 'Skriv inn det 8-sifrede passordet for dette PRO-rommet.',
   'pro.pin_retry_message': 'Passordet er ikke riktig',
@@ -854,6 +853,7 @@ const nb: Record<I18nKey, string> = {
     'En annen enhet som er logget på kontoen din, har koblet denne enheten fra rommet.',
   'pro.owner_only': 'Bare rommets eier kan gjøre dette',
   'pro.connect_failed': 'Kunne ikke koble til PRO-rommet',
+  'pro.track_load_failed': 'Kunne ikke laste inn sporet',
   'pro.room_full': 'Dette PRO-rommet er fullt',
   'pro.room_full_detail':
     'Det har plass til opptil 100 enheter, inkludert eierens\nÉn plass er alltid holdt av til eieren',
@@ -887,6 +887,7 @@ const nb: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Avbryt opplasting av {{name}}',
   'pro.upload.confirming_file': 'Fullfører opplasting av {{name}}',
   'pro.downloading': 'Laster inn filen…',
+  'pro.playlist_changing': 'Oppdaterer spillelisten…',
   'pro.quota_exceeded': 'Dette PRO-rommet har nådd lagringsgrensen på 1 GB',
   'pro.file_too_large': 'Denne filen er større enn grensen på 200 MB per fil',
   'pro.room_state_limit':

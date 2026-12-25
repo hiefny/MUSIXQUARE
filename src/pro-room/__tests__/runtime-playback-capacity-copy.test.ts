@@ -428,7 +428,6 @@ describe('PRO playback feedback when the room receipt ledger is full', () => {
   });
 
   it.each([
-    ['NETWORK_ERROR', 0, 'failed'],
     ['RATE_LIMITED', 429, 'failed'],
     ['PLAYBACK_REVISION_CONFLICT', 409, 'superseded'],
   ] as const)('keeps a play refused with %s silent', async (code, status, settlement) => {
@@ -441,6 +440,56 @@ describe('PRO playback feedback when the room receipt ledger is full', () => {
 
     expect(toasts).toEqual([]);
   });
+
+  // No answer at all, and the App giving up on the room's Worker for it.
+  const UNREACHABLE = [
+    ['no answer', new ProRoomApiError('NETWORK_ERROR')],
+    ['the App giving up on the room', new ProRoomApiError('PRO_ROOM_API_UNAVAILABLE', 502)],
+  ] as const;
+
+  it.each(UNREACHABLE)(
+    'sends a pressed control again once and then says the room was not reached after %s',
+    async (_name, failure) => {
+      await join(snapshot(), failure);
+      const { toasts, settled } = observeFeedback();
+
+      expect(routeProPlaybackCommand(PLAY.command, PLAY.ui)).toBe(true);
+      await vi.waitFor(() => expect(settled).toEqual(['failed']));
+      await nextTask();
+
+      const calls = vi.mocked(ProRoomApiClient.prototype.executePlaybackCommand).mock.calls;
+      expect(calls).toHaveLength(2);
+      expect(calls[1]![0].idempotencyKey).toBe(calls[0]![0].idempotencyKey);
+      expect(toasts).toEqual([t('pro.connect_failed')]);
+    },
+  );
+
+  it('says the room was not reached only for the newest of two gestures', async () => {
+    await join(snapshot(), new ProRoomApiError('NETWORK_ERROR'));
+    const { toasts } = observeFeedback();
+
+    expect(routeProPlaybackCommand(NEXT)).toBe(true);
+    expect(routeProPlaybackCommand(NEXT)).toBe(true);
+    await vi.waitFor(() => expect(sentCommands()).toHaveLength(4));
+    await vi.waitFor(() => expect(toasts).not.toEqual([]));
+    await nextTask();
+
+    expect(toasts).toEqual([t('pro.connect_failed')]);
+  });
+
+  it.each(APP_OBSERVATIONS)(
+    'stays silent when the app sending $kind does not reach the room',
+    async ({ command }) => {
+      await join(snapshot(), new ProRoomApiError('NETWORK_ERROR'));
+      const { toasts } = observeFeedback();
+
+      expect(routeProPlaybackCommand(command)).toBe(true);
+      await vi.waitFor(() => expect(sentCommands()).toHaveLength(2));
+      await nextTask();
+
+      expect(toasts).toEqual([]);
+    },
+  );
 
   it('stays silent when a refusal arrives after leaving and rejoining the room', async () => {
     await join(snapshot(), FULL_LEDGER);

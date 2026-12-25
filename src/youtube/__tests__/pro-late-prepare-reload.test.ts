@@ -841,7 +841,8 @@ describe('PRO late YouTube cohort join on the device (pinned 2026-10-30)', () =>
     const resync = controller.restorePersistedPlayback(snapshot(checkpoint(1, 0, executeAt)));
     await vi.advanceTimersByTimeAsync(0);
     expect(loadedAt).toEqual([preparedAt, syncedAt]);
-    expect(effectsToasts()).toBe(2);
+    // The room's own retry of a track that failed here says nothing again.
+    expect(effectsToasts()).toBe(1);
     expect(Player).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(500);
     iframes[1]!.ready();

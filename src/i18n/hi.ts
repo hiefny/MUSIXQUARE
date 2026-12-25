@@ -802,7 +802,6 @@ const hi: Record<I18nKey, string> = {
   'pro.loading': 'PRO रूम लोड हो रहा है...',
   'pro.reconnecting': 'फिर से कनेक्ट हो रहा है...',
   'pro.connecting_server': 'सर्वर से कनेक्ट हो रहा है...',
-  'pro.resume_tap': 'प्लेबैक फिर शुरू करने के लिए टैप करें',
   'pro.pin_title': 'रूम का पासवर्ड दर्ज करें',
   'pro.pin_message': 'इस PRO रूम का 8 अंकों वाला पासवर्ड दर्ज करें।',
   'pro.pin_retry_message': 'यह पासवर्ड सही नहीं है',
@@ -830,6 +829,7 @@ const hi: Record<I18nKey, string> = {
     'आपके अकाउंट से साइन इन किए गए किसी दूसरे डिवाइस ने इस डिवाइस को रूम से डिस्कनेक्ट कर दिया है।',
   'pro.owner_only': 'यह केवल रूम का मालिक कर सकता है',
   'pro.connect_failed': 'PRO रूम से कनेक्ट नहीं हो सका',
+  'pro.track_load_failed': 'ट्रैक लोड नहीं हो सका',
   'pro.room_full': 'यह PRO रूम भर चुका है',
   'pro.room_full_detail':
     'मालिक समेत अधिकतम 100 डिवाइस जुड़ सकते हैं\nमालिक के लिए हमेशा एक जगह खाली रखी जाती है',
@@ -860,6 +860,7 @@ const hi: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} का अपलोड रद्द करें',
   'pro.upload.confirming_file': '{{name}} का अपलोड पूरा किया जा रहा है',
   'pro.downloading': 'फ़ाइल लोड हो रही है...',
+  'pro.playlist_changing': 'प्लेलिस्ट अपडेट हो रही है...',
   'pro.quota_exceeded': 'इस PRO रूम की 1 GB स्टोरेज सीमा पूरी हो गई है',
   'pro.file_too_large': 'यह फ़ाइल हर फ़ाइल के लिए तय 200 MB की सीमा से बड़ी है',
   'pro.room_state_limit': 'इस PRO रूम में अभी और बदलाव नहीं किए जा सकते\nथोड़ी देर बाद फिर कोशिश करें',

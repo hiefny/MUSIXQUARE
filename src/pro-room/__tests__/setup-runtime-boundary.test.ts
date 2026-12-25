@@ -20,7 +20,9 @@ describe('PRO setup runtime import boundary', () => {
   });
 
   it('reads the API error from its leaf so the API client stays in the lazy runtime', () => {
-    expect(setupSource).toContain("import { ProRoomApiError } from './api-error.ts';");
+    expect(setupSource).toContain(
+      "import { isProRoomUnreachable, ProRoomApiError } from './api-error.ts';",
+    );
     expect(setupSource).not.toMatch(/from '\.\/api\.ts'/u);
   });
 });

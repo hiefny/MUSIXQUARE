@@ -11,7 +11,7 @@ import { navigateHome } from '../core/navigation.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { t } from '../i18n/index.ts';
 import { showDialog } from '../ui/dialog.ts';
-import { ProRoomApiError } from './api-error.ts';
+import { isProRoomUnreachable, ProRoomApiError } from './api-error.ts';
 import { takeProRoomClaimsFromFragment } from './claim-fragment.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
@@ -246,18 +246,15 @@ export function clearPendingSessionRequestIdsForTests(): void {
 }
 
 /**
- * An entry failure that the network or a server may clear in a moment: no
- * answer (api.ts raises NETWORK_ERROR with status 0 for a failed fetch and for
- * its own request deadline), the App giving up on the PRO room Worker, or a
- * PRO room Worker that could not read the maintenance state or the room
- * owner's account in time. Every answer about this entry itself (a PIN or
+ * An entry failure that the network or a server may clear in a moment: a room
+ * that could not be reached, or a PRO room Worker that could not read the
+ * maintenance state or the room owner's account in time. Every answer about this entry itself (a PIN or
  * password, a full room, another open tab, an update requirement, a throttle,
  * a maintenance window) is final for this attempt.
  */
 function isTransientEntryFailure(error: unknown): boolean {
   if (!(error instanceof ProRoomApiError)) return false;
-  if (error.code === 'NETWORK_ERROR') return error.status === 0;
-  if (error.code === 'PRO_ROOM_API_UNAVAILABLE') return error.status === 502;
+  if (isProRoomUnreachable(error)) return true;
   return (
     error.status === 503 &&
     (error.code === 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE' ||

@@ -848,7 +848,6 @@ const it: Record<I18nKey, string> = {
   'pro.loading': 'Caricamento stanza PRO...',
   'pro.reconnecting': 'Riconnessione...',
   'pro.connecting_server': 'Connessione al server...',
-  'pro.resume_tap': 'Tocca per riprendere la riproduzione',
   'pro.pin_title': 'Password della stanza',
   'pro.pin_message': 'Inserisci la password di 8 cifre di questa stanza PRO.',
   'pro.pin_retry_message': 'La password non è corretta',
@@ -877,6 +876,7 @@ const it: Record<I18nKey, string> = {
     'Un altro dispositivo che ha effettuato l’accesso con il tuo account ha disconnesso questo dispositivo dalla stanza.',
   'pro.owner_only': 'Solo il proprietario della stanza può farlo',
   'pro.connect_failed': 'Impossibile connettersi alla stanza PRO',
+  'pro.track_load_failed': 'Impossibile caricare la traccia',
   'pro.room_full': 'Questa stanza PRO è piena',
   'pro.room_full_detail':
     'Accoglie fino a 100 dispositivi, incluso quello del proprietario\nUn posto resta sempre riservato al proprietario',
@@ -910,6 +910,7 @@ const it: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Annulla il caricamento di {{name}}',
   'pro.upload.confirming_file': 'Completamento del caricamento di {{name}}',
   'pro.downloading': 'Caricamento del file...',
+  'pro.playlist_changing': 'Aggiornamento della playlist...',
   'pro.quota_exceeded': 'Questa stanza PRO ha raggiunto il limite di archiviazione di 1 GB',
   'pro.file_too_large': 'Questo file supera il limite di 200 MB per file',
   'pro.room_state_limit':

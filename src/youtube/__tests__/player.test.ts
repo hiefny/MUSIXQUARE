@@ -3371,7 +3371,7 @@ describe('YouTube Player', () => {
       });
     });
 
-    it('delegates a stable queue occurrence and title patch for a PRO member', async () => {
+    it('delegates a stable queue occurrence and title patch for a PRO room owner', async () => {
       const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       const updateTrackMetadata = vi.fn(() => true);
       registerProRoomMediaHooks(proMediaHooks({ addYouTube, updateTrackMetadata }));
@@ -3382,7 +3382,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       setState('network.hostConn', null);
       const { initYouTube } = await import('../player.ts');
@@ -3410,6 +3410,111 @@ describe('YouTube Player', () => {
       });
     });
 
+    it("adds a PRO administrator's track with its title and channel, in the order chosen", async () => {
+      const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+      const updateTrackMetadata = vi.fn(() => true);
+      registerProRoomMediaHooks(proMediaHooks({ addYouTube, updateTrackMetadata }));
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: 'coordinator-1',
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['media.add', 'queue.mutate'],
+      });
+      const oembed = await import('../oembed.ts');
+      let resolveFirst!: () => void;
+      vi.mocked(oembed.fetchOEmbedTitle)
+        .mockImplementationOnce(
+          (_url, onMetadata) =>
+            new Promise((resolve) => {
+              resolveFirst = () => {
+                onMetadata?.({ title: 'First title', authorName: 'First channel' });
+                resolve('First title');
+              };
+            }),
+        )
+        .mockResolvedValueOnce(null);
+      const { showLoader } = await import('../../ui/toast.ts');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+
+      const firstUrl = 'https://www.youtube.com/watch?v=VIDEO_ID_01';
+      const secondUrl = 'https://www.youtube.com/watch?v=VIDEO_ID_02';
+      bus.emit('youtube:load-from-chat', firstUrl);
+      bus.emit('youtube:load-from-chat', secondUrl);
+      await Promise.resolve();
+      expect(addYouTube).not.toHaveBeenCalled();
+      expect(showLoader).toHaveBeenCalledWith(
+        true,
+        'youtube.fetching_info',
+        expect.stringContaining('youtube-track-details:'),
+      );
+
+      resolveFirst();
+      await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledTimes(2));
+      expect(addYouTube.mock.calls[0]).toEqual([
+        expect.objectContaining({
+          videoId: 'VIDEO_ID_01',
+          name: 'First title',
+          title: 'First title',
+          artist: 'First channel',
+        }),
+        firstUrl,
+        undefined,
+      ]);
+      // A video without details still goes in under its link.
+      expect(addYouTube.mock.calls[1]![0]).toMatchObject({
+        videoId: 'VIDEO_ID_02',
+        name: secondUrl,
+      });
+      const loaders = vi.mocked(showLoader).mock.calls;
+      for (const [, , id] of loaders.filter(([show]) => show)) {
+        expect(loaders).toContainEqual([false, undefined, id]);
+      }
+      expect(updateTrackMetadata).not.toHaveBeenCalled();
+    });
+
+    it("drops a PRO administrator's waiting track when the room session is replaced", async () => {
+      const addA = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+      const addB = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+      registerProRoomMediaHooks(proMediaHooks({ addYouTube: addA }));
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: 'coordinator-1',
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['media.add', 'queue.mutate'],
+      });
+      const oembed = await import('../oembed.ts');
+      let resolveTitle!: (title: string | null) => void;
+      const lookup = new Promise<string | null>((resolve) => {
+        resolveTitle = resolve;
+      });
+      vi.mocked(oembed.fetchOEmbedTitle).mockReturnValueOnce(lookup);
+      const { showLoader } = await import('../../ui/toast.ts');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
+      registerProRoomMediaHooks(proMediaHooks({ addYouTube: addB }));
+      expect(showLoader).toHaveBeenLastCalledWith(
+        false,
+        undefined,
+        expect.stringContaining('youtube-track-details:'),
+      );
+      resolveTitle('Late title');
+      await lookup;
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(addA).not.toHaveBeenCalled();
+      expect(addB).not.toHaveBeenCalled();
+    });
+
     it('does not transfer a stale PRO title lookup to a replacement hook session', async () => {
       const addA = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       const updateA = vi.fn<ProRoomMediaHooks['updateTrackMetadata']>(() => true);
@@ -3423,7 +3528,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       const oembed = await import('../oembed.ts');
       let resolveTitle!: (title: string | null) => void;
@@ -3470,7 +3575,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       setState('network.hostConn', null);
       const { initYouTube } = await import('../player.ts');
@@ -3765,7 +3870,7 @@ describe('YouTube Player', () => {
         coordinatorId: null,
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['media.add'],
+        capabilities: ['media.add', 'room.configure'],
       });
       const sourceUrl = 'https://www.youtube.com/watch?v=BBBBBBBBBBB&list=PL_GESTURE_SELECTED';
       const input = document.createElement('div');
@@ -4877,7 +4982,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['queue.mutate'],
+        capabilities: ['queue.mutate', 'room.configure'],
       });
       setState('playlist.items', [
         {
@@ -4950,7 +5055,7 @@ describe('YouTube Player', () => {
       expect(updateTrackMetadata).toHaveBeenCalledTimes(5);
     });
 
-    it('protects explicit titles and mismatched sources while allowing capable PRO members', async () => {
+    it('protects explicit titles and mismatched sources and leaves listed tracks to the PRO room owner', async () => {
       const updateTrackMetadata = vi.fn(() => true);
       registerProRoomMediaHooks(proMediaHooks({ updateTrackMetadata }));
       const { persistResolvedProYouTubeTitleForTests } = await import('../iframe.ts');
@@ -4961,7 +5066,7 @@ describe('YouTube Player', () => {
         coordinatorId: 'coordinator-1',
         epoch: 1,
         snapshotRevision: 1,
-        capabilities: ['queue.mutate'],
+        capabilities: ['queue.mutate', 'room.configure'],
       });
       setState('playlist.items', [
         {
@@ -5003,7 +5108,7 @@ describe('YouTube Player', () => {
 
       setState('room.context', {
         ...getState('room.context'),
-        capabilities: [],
+        capabilities: ['media.add', 'queue.mutate'],
       });
       expect(
         persistResolvedProYouTubeTitleForTests(SECOND_QUEUE_ITEM_ID, 'VIDEO_ID_02', 'New title'),

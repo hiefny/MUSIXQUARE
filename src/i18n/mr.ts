@@ -801,7 +801,6 @@ const mr: Record<I18nKey, string> = {
   'pro.loading': 'PRO रूम लोड होत आहे...',
   'pro.reconnecting': 'पुन्हा कनेक्ट होत आहे...',
   'pro.connecting_server': 'सर्व्हरशी कनेक्ट होत आहे...',
-  'pro.resume_tap': 'प्लेबॅक पुन्हा सुरू करण्यासाठी टॅप करा',
   'pro.pin_title': 'रूमचा पासवर्ड प्रविष्ट करा',
   'pro.pin_message': 'या PRO रूमचा 8-अंकी पासवर्ड प्रविष्ट करा.',
   'pro.pin_retry_message': 'तो पासवर्ड चुकीचा आहे',
@@ -829,6 +828,7 @@ const mr: Record<I18nKey, string> = {
     'तुमच्या खात्यात साइन इन केलेल्या दुसऱ्या डिव्हाइसने या डिव्हाइसचे रूमशी असलेले कनेक्शन तोडले आहे.',
   'pro.owner_only': 'हे फक्त रूमचा मालक करू शकतो',
   'pro.connect_failed': 'PRO रूमशी कनेक्ट करता आले नाही',
+  'pro.track_load_failed': 'ट्रॅक लोड करता आला नाही',
   'pro.room_full': 'ही PRO रूम भरली आहे',
   'pro.room_full_detail':
     'मालकासह कमाल 100 डिव्हाइस कनेक्ट होऊ शकतात\nमालकासाठी नेहमी एक जागा राखीव ठेवली जाते',
@@ -859,6 +859,7 @@ const mr: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} चे अपलोड रद्द करा',
   'pro.upload.confirming_file': '{{name}} चे अपलोड पूर्ण करत आहे',
   'pro.downloading': 'फाइल लोड होत आहे...',
+  'pro.playlist_changing': 'प्लेलिस्ट अपडेट होत आहे...',
   'pro.quota_exceeded': 'या PRO रूमने संचयनाची 1 GB मर्यादा गाठली आहे',
   'pro.file_too_large': 'ही फाइल प्रत्येक फाइलसाठी असलेल्या 200 MB मर्यादेपेक्षा मोठी आहे',
   'pro.room_state_limit': 'या PRO रूममध्ये आत्ता आणखी बदल करता येणार नाहीत\nथोड्या वेळाने पुन्हा प्रयत्न करा',

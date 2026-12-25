@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, setState } from '../../core/state.ts';
+import { t } from '../../i18n/index.ts';
 import { setPlaybackTrackMeta } from '../../player/ownership.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
@@ -20,6 +21,10 @@ import {
   resolveProRoomPlaylistFile,
 } from '../media-hooks.ts';
 import { ProRoomMediaTransfer } from '../media-transfer.ts';
+import {
+  registerProPlaybackCommandHandler,
+  routeProPlaybackCommand,
+} from '../playback-authority-hooks.ts';
 import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
 import { requestProRoomLeave } from '../lifecycle-hook.ts';
 import { joinProRoom } from '../runtime.ts';
@@ -241,6 +246,42 @@ describe('PRO room runtime preload adoption', { concurrent: false }, () => {
           input.source.assetId === PROMOTE_SOURCE.assetId,
       ),
     ).toHaveLength(1);
+  });
+
+  it('says once per track that it could not be loaded while the room retries it', async () => {
+    const toasts: string[] = [];
+    const stopListening = bus.on('ui:show-toast', (message) => {
+      toasts.push(String(message));
+    });
+    const attempt = async (queueItemId: QueueItemId): Promise<void> => {
+      setState('playlist.currentQueueItemId', queueItemId);
+      await resolveProRoomPlaylistFile(queueItemId)?.catch(() => undefined);
+    };
+    download.mockRejectedValue(new Error('PRO_ROOM_MEDIA_DOWNLOAD_NETWORK'));
+    try {
+      await attempt(CACHE_QUEUE_ITEM_ID);
+      await attempt(CACHE_QUEUE_ITEM_ID);
+      expect(download).toHaveBeenCalledTimes(2);
+      expect(toasts).toEqual([t('pro.track_load_failed')]);
+
+      // Another track, and coming back to this one, are told again.
+      await attempt(PROMOTE_QUEUE_ITEM_ID);
+      await attempt(CACHE_QUEUE_ITEM_ID);
+      expect(toasts).toHaveLength(3);
+
+      // A person pressing a playback control asked again.
+      const release = registerProPlaybackCommandHandler(() => undefined);
+      routeProPlaybackCommand({
+        kind: 'play',
+        queueItemId: CACHE_QUEUE_ITEM_ID,
+        positionSeconds: 0,
+      });
+      release();
+      await attempt(CACHE_QUEUE_ITEM_ID);
+      expect(toasts).toHaveLength(4);
+    } finally {
+      stopListening();
+    }
   });
 
   it('refreshes the authoritative snapshot from an exact server invalidation hint', async () => {

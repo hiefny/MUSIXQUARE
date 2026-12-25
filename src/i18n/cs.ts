@@ -833,7 +833,6 @@ const cs: Record<I18nKey, string> = {
   'pro.loading': 'Načítá se místnost PRO...',
   'pro.reconnecting': 'Opětovné připojování...',
   'pro.connecting_server': 'Připojování k serveru...',
-  'pro.resume_tap': 'Klepnutím obnovíte přehrávání',
   'pro.pin_title': 'Zadejte heslo místnosti',
   'pro.pin_message': 'Zadejte osmimístné heslo této místnosti PRO.',
   'pro.pin_retry_message': 'Heslo není správné',
@@ -861,6 +860,7 @@ const cs: Record<I18nKey, string> = {
     'Jiné zařízení přihlášené k vašemu účtu odpojilo toto zařízení od místnosti.',
   'pro.owner_only': 'Tuto akci může provést pouze vlastník místnosti',
   'pro.connect_failed': 'K místnosti PRO se nepodařilo připojit',
+  'pro.track_load_failed': 'Skladbu se nepodařilo načíst',
   'pro.room_full': 'Tato místnost PRO je plná',
   'pro.room_full_detail':
     'Pojme až 100 zařízení včetně zařízení vlastníka\nJedno místo je vždy vyhrazeno pro vlastníka',
@@ -893,6 +893,7 @@ const cs: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Zrušit nahrávání souboru {{name}}',
   'pro.upload.confirming_file': 'Dokončuje se nahrávání souboru {{name}}',
   'pro.downloading': 'Načítá se soubor...',
+  'pro.playlist_changing': 'Aktualizuje se seznam skladeb...',
   'pro.quota_exceeded': 'Tato místnost PRO dosáhla limitu úložiště 1 GB',
   'pro.file_too_large': 'Tento soubor překračuje limit 200 MB na soubor',
   'pro.room_state_limit':

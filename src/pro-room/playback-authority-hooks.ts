@@ -3,6 +3,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { forgetTrackLoadFailureNotice } from '../player/track-load-notice.ts';
 import { resetStandardHostManualOffsetTransaction } from '../youtube/standard-host-manual-offset-gate.ts';
 import type {
   ProPlaybackUiControlKind,
@@ -221,6 +222,16 @@ export function routeProPlaybackCommand(
   if (intent.kind !== 'select' && isProPlaybackTrackSelectionPending()) {
     log.debug('[PRO Playback] Ignored control while a track selection is awaiting admission');
     return true;
+  }
+
+  // A person asked for playback again, so a track that still cannot be loaded
+  // here is told again.
+  if (
+    intent.kind !== 'ended' &&
+    intent.kind !== 'unavailable' &&
+    intent.kind !== 'advance-sub-video'
+  ) {
+    forgetTrackLoadFailureNotice();
   }
 
   const uiControl =
@@ -1188,6 +1199,7 @@ export function resetProPlaybackAuthorityHooks(): void {
   latestApplied = null;
   highestCommittedPlaybackRevision = 0;
   pendingSelectionCommands.clear();
+  forgetTrackLoadFailureNotice();
   const pendingUiControl = activeUiControl;
   if (pendingUiControl) {
     activeUiControl = null;

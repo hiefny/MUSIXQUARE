@@ -772,7 +772,6 @@ const de: Record<I18nKey, string> = {
   'pro.loading': 'PRO-Raum wird geladen...',
   'pro.reconnecting': 'Verbindung wird wiederhergestellt...',
   'pro.connecting_server': 'Verbindung zum Server wird hergestellt...',
-  'pro.resume_tap': 'Tippe, um die Wiedergabe fortzusetzen',
   'pro.pin_title': 'Raumpasswort eingeben',
   'pro.pin_message': 'Gib das 8-stellige Passwort für diesen PRO-Raum ein.',
   'pro.pin_retry_message': 'Das Passwort ist falsch',
@@ -801,6 +800,7 @@ const de: Record<I18nKey, string> = {
     'Ein anderes Gerät, das mit deinem Konto angemeldet ist, hat dieses Gerät vom Raum getrennt.',
   'pro.owner_only': 'Nur der Raumbesitzer kann das tun',
   'pro.connect_failed': 'Verbindung zum PRO-Raum fehlgeschlagen',
+  'pro.track_load_failed': 'Der Titel konnte nicht geladen werden',
   'pro.room_full': 'Dieser PRO-Raum ist voll',
   'pro.room_full_detail':
     'Er bietet Platz für bis zu 100 Geräte, einschließlich des Raumbesitzers\nEin Platz bleibt immer für den Raumbesitzer frei',
@@ -835,6 +835,7 @@ const de: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Upload von {{name}} abbrechen',
   'pro.upload.confirming_file': 'Upload von {{name}} wird abgeschlossen',
   'pro.downloading': 'Datei wird geladen...',
+  'pro.playlist_changing': 'Playlist wird aktualisiert...',
   'pro.quota_exceeded': 'Der PRO-Raum hat sein Speicherlimit von 1 GB erreicht',
   'pro.file_too_large': 'Diese Datei überschreitet das Limit von 200 MB pro Datei',
   'pro.room_state_limit':

@@ -18,6 +18,11 @@ import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
 import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
 import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
+import {
+  claimTrackLoadFailureNotice,
+  forgetTrackLoadFailureNotice,
+  isTrackLoadFailureNoticed,
+} from '../player/track-load-notice.ts';
 import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
 import { handleProRoomTrackMetadata } from '../pro-room/media-hooks.ts';
 import { routeProPlaybackCommand } from '../pro-room/playback-authority-hooks.ts';
@@ -835,7 +840,8 @@ function persistResolvedProYouTubeTitle(
   if (!queueItemId) return false;
 
   const roomContext = getState('room.context');
-  if (roomContext.kind !== 'pro' || !hasRoomCapability('queue.mutate')) return false;
+  // The room lets only its owner change a track that is already listed.
+  if (roomContext.kind !== 'pro' || !hasRoomCapability('room.configure')) return false;
 
   const item = getQueueItemById(queueItemId);
   if (!item || item.type !== 'youtube' || item.videoId !== videoId) {
@@ -1934,14 +1940,17 @@ export function loadYouTubeVideo(
         reusedCallbackSelection = null;
         setYtLoadInProgress(false);
         showLoader(false);
-        showToast(t('youtube.load_timeout'));
+        showTrackLoadFailure('youtube.load_timeout');
         bus.emit('youtube:stop-mode');
       },
       SCRIPT_LOAD_TIMEOUT_MS,
     );
   }
 
-  showToast(t('youtube.effects_disabled'));
+  // A PRO room's automatic retry of a track that already failed here is quiet.
+  if (!isTrackLoadFailureNoticed(getCurrentQueueItemId())) {
+    showToast(t('youtube.effects_disabled'));
+  }
 
   const container = ensureYouTubePlayerContainer();
   if (!container) {
@@ -1997,7 +2006,7 @@ export function loadYouTubeVideo(
         if (getCurrentSessionId() !== sessionId || scope.aborted) return;
         setYtLoadInProgress(false);
         clearManagedTimer('yt-load-timeout');
-        showToast(t(reason === 'timeout' ? 'youtube.load_timeout' : 'youtube.load_fail'));
+        showTrackLoadFailure(reason === 'timeout' ? 'youtube.load_timeout' : 'youtube.load_fail');
         bus.emit('youtube:stop-mode');
       },
     );
@@ -2276,6 +2285,13 @@ type CreateYouTubePlayerOptions = {
   prime?: boolean;
 };
 
+/** Say once per track that it could not be loaded, however often a PRO room retries it. */
+function showTrackLoadFailure(
+  message: 'youtube.load_timeout' | 'youtube.load_fail' | 'youtube.video_unavailable',
+): void {
+  if (claimTrackLoadFailureNotice(getCurrentQueueItemId())) showToast(t(message));
+}
+
 function abandonUnreadyYouTubeLoad(message: 'youtube.load_timeout' | 'youtube.load_fail'): void {
   clearManagedTimer('yt-load-timeout');
   const player = getYouTubePlayer();
@@ -2293,7 +2309,7 @@ function abandonUnreadyYouTubeLoad(message: 'youtube.load_timeout' | 'youtube.lo
   setYtLoadInProgress(false);
   setYtPriming(false);
   showLoader(false);
-  showToast(t(message));
+  showTrackLoadFailure(message);
   bus.emit('youtube:stop-mode');
 }
 
@@ -3020,11 +3036,14 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
       );
       return;
     }
-    showToast(t('youtube.video_unavailable'));
     // Add-flow failure (indexing an invalid/unavailable playlist): the error
     // belongs to the ADD attempt, not the room's current track — feedback
     // only, never advance the playing queue.
-    if (wasIndexing) return;
+    if (wasIndexing) {
+      showToast(t('youtube.video_unavailable'));
+      return;
+    }
+    showTrackLoadFailure('youtube.video_unavailable');
     if (routeCurrentProYouTubeObservation('unavailable')) return;
     const hostConn = getState('network.hostConn');
     if (!hostConn) {
@@ -3042,7 +3061,8 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
   // availability. A PRO controller's local failure must not skip a track that
   // other participants can still play; only the content-error branch above
   // can submit an unavailable observation.
-  showToast(t('youtube.load_fail'));
+  if (wasIndexing) showToast(t('youtube.load_fail'));
+  else showTrackLoadFailure('youtube.load_fail');
 }
 
 /**
@@ -3204,6 +3224,13 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
   // healthy CUED target longer than the load deadline while consuming events,
   // so the reused-feedback check runs first, before any start owner is asked.
   const staleReusedFeedback = isStaleReusedPlayerFeedback(player, state);
+  if (
+    state === YT.PlayerState.PLAYING &&
+    !staleReusedFeedback &&
+    isTrackLoadFailureNoticed(getCurrentQueueItemId())
+  ) {
+    forgetTrackLoadFailureNotice();
+  }
   if (routeYouTubeStartPlayerState(state)) return;
 
   if (!isPlaybackModeYouTube() && !indexing) return;

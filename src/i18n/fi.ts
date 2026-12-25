@@ -828,7 +828,6 @@ const fi: Record<I18nKey, string> = {
   'pro.loading': 'Ladataan PRO-huonetta…',
   'pro.reconnecting': 'Yhdistetään uudelleen…',
   'pro.connecting_server': 'Yhdistetään palvelimeen…',
-  'pro.resume_tap': 'Jatka toistoa napauttamalla',
   'pro.pin_title': 'Anna huoneen salasana',
   'pro.pin_message': 'Anna tämän PRO-huoneen 8-numeroinen salasana.',
   'pro.pin_retry_message': 'Salasana on väärä',
@@ -856,6 +855,7 @@ const fi: Record<I18nKey, string> = {
     'Toinen tilillesi kirjautunut laite katkaisi tämän laitteen yhteyden huoneeseen.',
   'pro.owner_only': 'Vain huoneen omistaja voi tehdä tämän',
   'pro.connect_failed': 'PRO-huoneeseen ei voitu muodostaa yhteyttä',
+  'pro.track_load_failed': 'Kappaletta ei voitu ladata',
   'pro.room_full': 'Tämä PRO-huone on täynnä',
   'pro.room_full_detail':
     'Siihen mahtuu enintään 100 laitetta omistaja mukaan lukien\nYksi paikka on aina varattu omistajalle',
@@ -890,6 +890,7 @@ const fi: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Peru tiedoston {{name}} lähetys',
   'pro.upload.confirming_file': 'Viimeistellään tiedoston {{name}} lähetystä',
   'pro.downloading': 'Ladataan tiedostoa…',
+  'pro.playlist_changing': 'Päivitetään soittolistaa…',
   'pro.quota_exceeded': 'Tämän PRO-huoneen 1 GB:n tallennustila on täynnä',
   'pro.file_too_large': 'Tiedosto ylittää tiedostokohtaisen 200 MB:n rajan',
   'pro.room_state_limit':

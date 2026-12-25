@@ -17,6 +17,7 @@ import {
   type ProRoomPlaybackCommitEvent,
   type ProRoomPlaybackPrepareEvent,
 } from './api.ts';
+import { isProRoomUnreachable } from './api-error.ts';
 import type { ProRoomPlaybackCheckpoint, ProRoomSnapshot } from './contracts.ts';
 import { createProRoomIdempotencyKey } from './idempotency.ts';
 import {
@@ -120,6 +121,7 @@ interface ProRoomPlaybackControllerPorts {
   ): ReturnType<ProRoomApiClient['executePlaybackCommand']>;
   recoverTerminalSession(error: ProRoomApiError): Promise<void>;
   reportPlaybackCommandLimit?(): void;
+  reportPlaybackCommandUnreachable?(): void;
   /**
    * RO-21's hold for this device's own system-audio share (runtime.ts): while
    * it holds, no recovery of the applied checkpoint starts, and no catch-up of
@@ -929,17 +931,18 @@ function createImplementation(
       try {
         return await ports.executePlaybackCommand(input, linked.controller.signal);
       } catch (error) {
-        lastError = error;
-        const retryable =
-          error instanceof ProRoomApiError &&
-          (error.code === 'NETWORK_ERROR' || (error.code === 'ABORTED' && timedOut));
+        // This attempt's own timeout is a request without an answer too.
+        lastError =
+          timedOut && error instanceof ProRoomApiError && error.code === 'ABORTED'
+            ? new ProRoomApiError('NETWORK_ERROR')
+            : error;
         if (
-          !retryable ||
+          !isProRoomUnreachable(lastError) ||
           attempt + 1 >= PRO_ROOM_PLAYBACK_COMMAND_ATTEMPTS ||
           roomSignal?.aborted ||
           !canRetry()
         ) {
-          throw error;
+          throw lastError;
         }
       } finally {
         clearManagedTimer(timeoutTimer);
@@ -2329,6 +2332,9 @@ function createImplementation(
         // Usually the room's receipt ledger is full (RO-53): nothing changed,
         // and receipts expire within minutes. Only the newest gesture says so.
         ports.reportPlaybackCommandLimit?.();
+      } else if (userCommand === state.userCommandSequence && isProRoomUnreachable(error)) {
+        // Neither attempt reached the room, so the pressed control did nothing.
+        ports.reportPlaybackCommandUnreachable?.();
       }
       // Both attempts used the same idempotency key, so a lost first response was
       // already recovered without executing twice. Reconcile any canonical room
@@ -2416,7 +2422,7 @@ function createImplementation(
         ? intent.observedPlaybackRevision
         : undefined;
     // A person's command is numbered when queued, so only the newest gesture
-    // reports a full receipt ledger. The revision-fenced media observations
+    // reports a full receipt ledger or an unreachable room. The revision-fenced media observations
     // and the first-append selection take no number and stay silent.
     const userCommand = exactBaseRevision === undefined ? ++state.userCommandSequence : undefined;
     const commandGeneration = state.commandGeneration;

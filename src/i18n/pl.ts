@@ -841,7 +841,6 @@ const pl: Record<I18nKey, string> = {
   'pro.loading': 'Ładowanie pokoju PRO…',
   'pro.reconnecting': 'Ponowne łączenie…',
   'pro.connecting_server': 'Łączenie z serwerem…',
-  'pro.resume_tap': 'Naciśnij, aby wznowić odtwarzanie',
   'pro.pin_title': 'Hasło pokoju',
   'pro.pin_message': 'Wpisz 8-cyfrowe hasło do tego pokoju PRO.',
   'pro.pin_retry_message': 'Hasło jest nieprawidłowe',
@@ -869,6 +868,7 @@ const pl: Record<I18nKey, string> = {
     'Inne urządzenie zalogowane na Twoje konto odłączyło to urządzenie od pokoju.',
   'pro.owner_only': 'Tylko właściciel pokoju może to zrobić',
   'pro.connect_failed': 'Nie udało się połączyć z pokojem PRO',
+  'pro.track_load_failed': 'Nie udało się załadować materiału',
   'pro.room_full': 'Ten pokój PRO jest pełny',
   'pro.room_full_detail':
     'Mieści do 100 urządzeń, wliczając urządzenie właściciela\nJedno miejsce jest zawsze zarezerwowane dla właściciela',
@@ -902,6 +902,7 @@ const pl: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Anuluj przesyłanie {{name}}',
   'pro.upload.confirming_file': 'Kończenie przesyłania {{name}}',
   'pro.downloading': 'Ładowanie pliku…',
+  'pro.playlist_changing': 'Aktualizowanie playlisty…',
   'pro.quota_exceeded': 'Ten pokój PRO osiągnął limit 1 GB miejsca',
   'pro.file_too_large': 'Ten plik przekracza limit 200 MB na plik',
   'pro.room_state_limit':

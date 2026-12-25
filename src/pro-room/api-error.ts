@@ -37,3 +37,17 @@ export class ProRoomApiError extends Error {
     this.minAppBuild = minAppBuild;
   }
 }
+
+/**
+ * The one test for "the room could not be reached": the request got no answer
+ * (api.ts raises NETWORK_ERROR with status 0 for a failed fetch and for its own
+ * deadline), or the App gave up on the PRO room Worker and answered 502 for it.
+ * Every other error is the room's own answer, so the connection works.
+ */
+export function isProRoomUnreachable(error: unknown): boolean {
+  if (!(error instanceof ProRoomApiError)) return false;
+  return (
+    (error.code === 'NETWORK_ERROR' && error.status === 0) ||
+    (error.code === 'PRO_ROOM_API_UNAVAILABLE' && error.status === 502)
+  );
+}

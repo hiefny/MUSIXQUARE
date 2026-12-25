@@ -793,7 +793,6 @@ const gu: Record<I18nKey, string> = {
   'pro.loading': 'PRO રૂમ લોડ થઈ રહ્યો છે...',
   'pro.reconnecting': 'ફરી જોડાઈ રહ્યું છે...',
   'pro.connecting_server': 'સર્વર સાથે જોડાઈ રહ્યું છે...',
-  'pro.resume_tap': 'પ્લેબૅક ફરી શરૂ કરવા ટૅપ કરો',
   'pro.pin_title': 'રૂમનો પાસવર્ડ દાખલ કરો',
   'pro.pin_message': 'આ PRO રૂમનો 8-અંકનો પાસવર્ડ દાખલ કરો.',
   'pro.pin_retry_message': 'એ પાસવર્ડ ખોટો છે',
@@ -821,6 +820,7 @@ const gu: Record<I18nKey, string> = {
     'તમારા ખાતામાં સાઇન ઇન કરેલા બીજા ડિવાઇસે આ ડિવાઇસનું રૂમ સાથેનું જોડાણ બંધ કર્યું છે.',
   'pro.owner_only': 'આ ફક્ત રૂમનો માલિક કરી શકે છે',
   'pro.connect_failed': 'PRO રૂમ સાથે જોડાઈ શકાયું નથી',
+  'pro.track_load_failed': 'ટ્રૅક લોડ થઈ શક્યો નથી',
   'pro.room_full': 'આ PRO રૂમ ભરાઈ ગયો છે',
   'pro.room_full_detail':
     'માલિક સહિત વધુમાં વધુ 100 ડિવાઇસ જોડાઈ શકે છે\nમાલિક માટે હંમેશા એક જગ્યા અનામત રહે છે',
@@ -850,6 +850,7 @@ const gu: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} નું અપલોડ રદ કરો',
   'pro.upload.confirming_file': '{{name}} નું અપલોડ પૂરું થઈ રહ્યું છે',
   'pro.downloading': 'ફાઇલ લોડ થઈ રહી છે...',
+  'pro.playlist_changing': 'પ્લેલિસ્ટ અપડેટ થઈ રહી છે...',
   'pro.quota_exceeded': 'આ PRO રૂમમાં સંગ્રહની 1 GB મર્યાદા પૂરી થઈ છે',
   'pro.file_too_large': 'આ ફાઇલ દરેક ફાઇલ માટેની 200 MB મર્યાદાથી મોટી છે',
   'pro.room_state_limit': 'આ PRO રૂમમાં હમણાં વધુ ફેરફારો કરી શકાશે નહીં\nથોડી વાર પછી ફરી પ્રયાસ કરો',

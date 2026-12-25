@@ -741,7 +741,6 @@ const vi: Record<I18nKey, string> = {
   'pro.loading': 'Đang tải phòng PRO...',
   'pro.reconnecting': 'Đang kết nối lại...',
   'pro.connecting_server': 'Đang kết nối với máy chủ...',
-  'pro.resume_tap': 'Chạm để tiếp tục phát',
   'pro.pin_title': 'Nhập mật khẩu phòng',
   'pro.pin_message': 'Nhập mật khẩu 8 chữ số của phòng PRO này.',
   'pro.pin_retry_message': 'Mật khẩu không đúng',
@@ -769,6 +768,7 @@ const vi: Record<I18nKey, string> = {
     'Một thiết bị khác đang đăng nhập bằng tài khoản của bạn đã ngắt kết nối thiết bị này khỏi phòng.',
   'pro.owner_only': 'Chỉ chủ phòng mới có thể thực hiện',
   'pro.connect_failed': 'Không thể kết nối với phòng PRO',
+  'pro.track_load_failed': 'Không thể tải mục',
   'pro.room_full': 'Phòng PRO này đã đầy',
   'pro.room_full_detail':
     'Phòng chứa tối đa 100 thiết bị, bao gồm cả thiết bị của chủ phòng\nLuôn có một chỗ được giữ sẵn cho chủ phòng',
@@ -801,6 +801,7 @@ const vi: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Hủy tải lên {{name}}',
   'pro.upload.confirming_file': 'Đang hoàn tất tải lên {{name}}',
   'pro.downloading': 'Đang tải tệp...',
+  'pro.playlist_changing': 'Đang cập nhật danh sách phát...',
   'pro.quota_exceeded': 'Phòng PRO này đã dùng hết giới hạn lưu trữ 1 GB',
   'pro.file_too_large': 'Tệp này vượt quá giới hạn 200 MB cho mỗi tệp',
   'pro.room_state_limit':

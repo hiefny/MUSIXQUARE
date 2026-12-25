@@ -848,7 +848,6 @@ const fil: Record<I18nKey, string> = {
   'pro.loading': 'Nilo-load ang PRO room...',
   'pro.reconnecting': 'Muling kumokonekta...',
   'pro.connecting_server': 'Kumokonekta sa server...',
-  'pro.resume_tap': 'I-tap para ipagpatuloy ang pag-play',
   'pro.pin_title': 'Ilagay ang password ng kuwarto',
   'pro.pin_message': 'Ilagay ang 8-digit na password para sa PRO room na ito.',
   'pro.pin_retry_message': 'Hindi tama ang password',
@@ -877,6 +876,7 @@ const fil: Record<I18nKey, string> = {
     'Diniskonekta ng isa pang device na naka-sign in sa account mo ang device na ito mula sa kuwarto.',
   'pro.owner_only': 'May-ari lang ng kuwarto ang makakagawa nito',
   'pro.connect_failed': 'Hindi makakonekta sa PRO room',
+  'pro.track_load_failed': 'Hindi ma-load ang track',
   'pro.room_full': 'Puno na ang PRO room na ito',
   'pro.room_full_detail':
     'Hanggang 100 device ang kasya, kasama ang sa may-ari\nLaging may isang puwestong nakalaan para sa may-ari',
@@ -910,6 +910,7 @@ const fil: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Kanselahin ang pag-upload ng {{name}}',
   'pro.upload.confirming_file': 'Tinatapos ang pag-upload ng {{name}}',
   'pro.downloading': 'Nilo-load ang file...',
+  'pro.playlist_changing': 'Ina-update ang playlist...',
   'pro.quota_exceeded': 'Naabot na ng PRO room na ito ang 1 GB na limitasyon sa storage',
   'pro.file_too_large': 'Lumampas ang file na ito sa 200 MB na limitasyon bawat file',
   'pro.room_state_limit':

@@ -845,7 +845,6 @@ const nl: Record<I18nKey, string> = {
   'pro.loading': 'PRO-kamer laden...',
   'pro.reconnecting': 'Opnieuw verbinden...',
   'pro.connecting_server': 'Verbinden met de server...',
-  'pro.resume_tap': 'Tik om het afspelen te hervatten',
   'pro.pin_title': 'Kamerwachtwoord invoeren',
   'pro.pin_message': 'Voer het 8-cijferige wachtwoord van deze PRO-kamer in.',
   'pro.pin_retry_message': 'Het wachtwoord klopt niet',
@@ -873,6 +872,7 @@ const nl: Record<I18nKey, string> = {
     'Een ander apparaat dat met je account is ingelogd, heeft dit apparaat losgekoppeld van de kamer.',
   'pro.owner_only': 'Alleen de kamereigenaar kan dit doen',
   'pro.connect_failed': 'Kan geen verbinding maken met de PRO-kamer',
+  'pro.track_load_failed': 'De track kon niet worden geladen',
   'pro.room_full': 'Deze PRO-kamer is vol',
   'pro.room_full_detail':
     'Er is plaats voor maximaal 100 apparaten, inclusief dat van de kamereigenaar\nEr is altijd één plek gereserveerd voor de kamereigenaar',
@@ -907,6 +907,7 @@ const nl: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Upload van {{name}} annuleren',
   'pro.upload.confirming_file': 'Upload van {{name}} afronden',
   'pro.downloading': 'Bestand laden...',
+  'pro.playlist_changing': 'Afspeellijst bijwerken...',
   'pro.quota_exceeded': 'Deze PRO-kamer heeft de opslaglimiet van 1 GB bereikt',
   'pro.file_too_large': 'Dit bestand overschrijdt de limiet van 200 MB per bestand',
   'pro.room_state_limit':

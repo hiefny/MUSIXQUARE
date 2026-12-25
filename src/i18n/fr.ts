@@ -765,7 +765,6 @@ const fr: Record<I18nKey, string> = {
   'pro.loading': 'Chargement du salon PRO…',
   'pro.reconnecting': 'Reconnexion…',
   'pro.connecting_server': 'Connexion au serveur…',
-  'pro.resume_tap': 'Appuyez pour reprendre la lecture',
   'pro.pin_title': 'Mot de passe du salon',
   'pro.pin_message': 'Saisissez le mot de passe à 8 chiffres de ce salon PRO.',
   'pro.pin_retry_message': 'Mot de passe incorrect',
@@ -794,6 +793,7 @@ const fr: Record<I18nKey, string> = {
     'Un autre appareil connecté à votre compte a déconnecté cet appareil du salon.',
   'pro.owner_only': 'Seul le propriétaire du salon peut le faire',
   'pro.connect_failed': 'Connexion au salon PRO impossible',
+  'pro.track_load_failed': 'Impossible de charger la piste',
   'pro.room_full': 'Ce salon PRO est complet',
   'pro.room_full_detail':
     'Il accueille jusqu’à 100 appareils, propriétaire compris\nUne place est toujours réservée au propriétaire',
@@ -829,6 +829,7 @@ const fr: Record<I18nKey, string> = {
   'pro.upload.cancel_file': 'Annuler l’envoi de {{name}}',
   'pro.upload.confirming_file': 'Finalisation de l’envoi de {{name}}',
   'pro.downloading': 'Chargement du fichier…',
+  'pro.playlist_changing': 'Mise à jour de la playlist…',
   'pro.quota_exceeded': 'Ce salon PRO a atteint sa limite de stockage de 1 Go',
   'pro.file_too_large': 'Ce fichier dépasse la limite de 200 Mo par fichier',
   'pro.room_state_limit':

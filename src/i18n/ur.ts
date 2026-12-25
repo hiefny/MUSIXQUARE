@@ -818,7 +818,6 @@ const ur: Record<I18nKey, string> = {
   'pro.loading': 'PRO کمرہ لوڈ ہو رہا ہے...',
   'pro.reconnecting': 'دوبارہ منسلک ہو رہا ہے...',
   'pro.connecting_server': 'سرور سے منسلک ہو رہا ہے...',
-  'pro.resume_tap': 'پلے بیک دوبارہ شروع کرنے کے لیے دبائیں',
   'pro.pin_title': 'کمرے کا پاس ورڈ درج کریں',
   'pro.pin_message': 'اس PRO کمرے کا 8 ہندسوں کا پاس ورڈ درج کریں۔',
   'pro.pin_retry_message': 'پاس ورڈ درست نہیں',
@@ -846,6 +845,7 @@ const ur: Record<I18nKey, string> = {
     'آپ کے اکاؤنٹ میں سائن ان کسی دوسرے آلے نے اس آلے کو کمرے سے منقطع کر دیا ہے۔',
   'pro.owner_only': 'صرف کمرے کا مالک یہ کر سکتا ہے',
   'pro.connect_failed': 'PRO کمرے سے منسلک نہیں ہو سکا',
+  'pro.track_load_failed': 'ٹریک لوڈ نہیں ہو سکا',
   'pro.room_full': 'یہ PRO کمرہ بھر گیا ہے',
   'pro.room_full_detail':
     'مالک سمیت زیادہ سے زیادہ 100 آلات منسلک ہو سکتے ہیں\nمالک کے لیے ہمیشہ ایک جگہ مخصوص رہتی ہے',
@@ -880,6 +880,7 @@ const ur: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} کا اپ لوڈ منسوخ کریں',
   'pro.upload.confirming_file': '{{name}} کا اپ لوڈ مکمل ہو رہا ہے',
   'pro.downloading': 'فائل لوڈ ہو رہی ہے...',
+  'pro.playlist_changing': 'پلے لسٹ اپ ڈیٹ ہو رہی ہے...',
   'pro.quota_exceeded': 'اس PRO کمرے کی 1 GB اسٹوریج حد پوری ہو گئی ہے',
   'pro.file_too_large': 'یہ فائل فی فائل 200 MB کی حد سے بڑی ہے',
   'pro.room_state_limit':

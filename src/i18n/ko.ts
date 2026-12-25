@@ -802,7 +802,6 @@ const ko = {
   'pro.loading': 'PRO 방을 불러오는 중...',
   'pro.reconnecting': '다시 연결 중...',
   'pro.connecting_server': '서버와 연결 중...',
-  'pro.resume_tap': '재생을 계속하려면 눌러 주세요',
   'pro.pin_title': '방 암호 입력',
   'pro.pin_message': '이 PRO 방의 8자리 암호를 입력해 주세요.',
   'pro.pin_retry_message': '암호가 올바르지 않아요',
@@ -828,6 +827,7 @@ const ko = {
   'pro.device_removed_message': '내 계정으로 로그인한 다른 기기에서 이 기기의 연결을 끊었어요.',
   'pro.owner_only': '방 소유자만 할 수 있어요',
   'pro.connect_failed': 'PRO 방에 연결하지 못했어요',
+  'pro.track_load_failed': '트랙을 불러오지 못했어요',
   'pro.room_full': 'PRO 방이 가득 찼어요',
   'pro.room_full_detail':
     '방 소유자를 포함해 100대까지 연결돼요\n한 자리는 항상 방 소유자를 위해 비워 둬요',
@@ -860,6 +860,7 @@ const ko = {
   'pro.upload.cancel_file': '{{name}} 업로드 취소',
   'pro.upload.confirming_file': '{{name}} 업로드 마무리 중',
   'pro.downloading': '파일 불러오는 중...',
+  'pro.playlist_changing': '재생목록 변경 중...',
   'pro.quota_exceeded': 'PRO 방의 1GB 저장 공간을 모두 사용했어요',
   'pro.file_too_large': '이 파일은 파일당 200MB 제한을 넘어요',
   'pro.room_state_limit':

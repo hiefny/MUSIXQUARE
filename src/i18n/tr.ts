@@ -814,7 +814,6 @@ const tr: Record<I18nKey, string> = {
   'pro.loading': 'PRO odası yükleniyor...',
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
   'pro.connecting_server': 'Sunucuya bağlanılıyor...',
-  'pro.resume_tap': 'Oynatmayı sürdürmek için dokun',
   'pro.pin_title': 'Oda parolası',
   'pro.pin_message': 'Bu PRO odasının 8 haneli parolasını gir.',
   'pro.pin_retry_message': 'Parola yanlış',
@@ -842,6 +841,7 @@ const tr: Record<I18nKey, string> = {
     'Hesabınla oturum açmış başka bir cihaz, bu cihazın odayla bağlantısını kesti.',
   'pro.owner_only': 'Bunu yalnızca oda sahibi yapabilir',
   'pro.connect_failed': 'PRO odasına bağlanılamadı',
+  'pro.track_load_failed': 'Medya yüklenemedi',
   'pro.room_full': 'Bu PRO odası dolu',
   'pro.room_full_detail':
     'Oda sahibi dâhil en fazla 100 cihaz bağlanabilir\nBir yer her zaman oda sahibine ayrılır',
@@ -873,6 +873,7 @@ const tr: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} yüklemesini iptal et',
   'pro.upload.confirming_file': '{{name}} yüklemesi tamamlanıyor',
   'pro.downloading': 'Dosya yükleniyor...',
+  'pro.playlist_changing': 'Çalma listesi güncelleniyor...',
   'pro.quota_exceeded': 'Bu PRO odasının 1 GB depolama sınırı doldu',
   'pro.file_too_large': 'Bu dosya, dosya başına 200 MB sınırını aşıyor',
   'pro.room_state_limit':

@@ -12244,6 +12244,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     fill: currentColor;
   }
 
+  /* aria-pressed says whether the video fills the screen, natively or with the
+     iOS shell (src/ui/player-controls.ts); the corners then point inward. */
+  .fullscreen-btn .fullscreen-exit-shape,
+  .fullscreen-btn[aria-pressed='true'] .fullscreen-enter-shape {
+    display: none;
+  }
+
+  .fullscreen-btn[aria-pressed='true'] .fullscreen-exit-shape {
+    display: inline;
+  }
+
   .video-wrapper:fullscreen .fullscreen-btn,
   .video-wrapper:-webkit-full-screen .fullscreen-btn {
     bottom: calc(12px + var(--safe-bottom));
@@ -14767,7 +14778,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 0;
     margin: 0;
     transform: none;
-    z-index: 99999;
+    /* Over the whole page, but just under the windows (.dialog-overlay, 6000)
+       and toasts: a window that opens now locks the page, so behind the video
+       it would leave a screen that answers no tap. */
+    z-index: 5950;
     /* Disable touch scroll container which creates buggy containing blocks on iOS */
     -webkit-overflow-scrolling: auto;
   }

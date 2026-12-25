@@ -3263,7 +3263,7 @@ describe('YouTube Player', () => {
 
   describe('Explicit browser commands', () => {
     it.each([3, 5, -1, 0, 2])(
-      'only pauses active buffering during an explicit pause in iframe state %i',
+      'pauses a buffering or never started video during an explicit pause in iframe state %i',
       async (state) => {
         const { initYouTube } = await import('../player.ts');
         const { markYtPlayerReady, setYouTubePlayer, setYtLoadInProgress } =
@@ -3287,10 +3287,9 @@ describe('YouTube Player', () => {
         try {
           initYouTube();
           bus.emit('youtube:toggle-play', false);
-          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(
-            state === 3 ? 1 : 0,
-          );
-          if (state === 3) {
+          const pauses = [3, 5, -1].includes(state);
+          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(pauses ? 1 : 0);
+          if (pauses) {
             expect(broadcast).toHaveBeenCalledWith(
               expect.objectContaining({
                 type: MSG.YOUTUBE_STATE,

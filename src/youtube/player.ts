@@ -194,6 +194,16 @@ function isStandardHostRoomPlaying(): boolean {
   );
 }
 
+/**
+ * The room is shown as playing, but the browser refused to start this video. It
+ * is still cued or unstarted, so it never reports PAUSED for a pause.
+ */
+function isShownPlayingYouTubeUnstarted(player: YouTubePlayerInstance): boolean {
+  if (!isPlaybackPlayingYouTube()) return false;
+  const state = player.getPlayerState?.();
+  return state === -1 || state === 5;
+}
+
 function retargetPendingAutoSync(targetTime: number): boolean {
   if (!_pendingAutoSyncOnReady || !pendingAutoSyncMatchesCurrentOwner()) return false;
   // Keep the original readiness/identity fence. A new seek can be accepted
@@ -905,6 +915,12 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
     else player.playVideo?.();
   } else if (targetState === 2) {
     player.pauseVideo?.();
+    if (isShownPlayingYouTubeUnstarted(player)) {
+      setYtAutoplayIntent(false);
+      hideYouTubeTapToPlayGate();
+      setPlaybackYouTubePaused();
+      bus.emit('ui:update-play-state', false);
+    }
   }
   if (!isCurrent()) return;
 
@@ -3075,7 +3091,12 @@ export function initYouTube(): void {
         isYouTubeStartTimelineHeld() ||
         isStandardHostYouTubeLocalStartPending() ||
         isStandardHostYouTubeEndHoldActive();
-      if (targetPlaying === playing) return;
+      if (targetPlaying === playing) {
+        if (!targetPlaying && isShownPlayingYouTubeUnstarted(player)) {
+          scheduleYtAutoSync(currentTime, { state: 2, skipSeek: true });
+        }
+        return;
+      }
       if (playing) {
         if (virtualHostPlaying) {
           // Its iframe rests before the start or has already reached ENDED.

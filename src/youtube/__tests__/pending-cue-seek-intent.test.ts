@@ -786,6 +786,72 @@ it('healthy control: new seek after completed CUED/start remains at the latest t
   expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
 });
 
+describe.each([5, -1])('a next video the browser refused to start, left in state %i', (state) => {
+  async function refusedNextVideo() {
+    const native = await import('../native-control-authority.ts');
+    const h = await fixture();
+    // The listener does not watch a player that carries mocked methods.
+    Object.assign(h.player, { loadPlaylist: () => {}, cuePlaylist: () => {} });
+    const { playVideo, pauseVideo } = h.player;
+    let refused = true;
+    h.player.playVideo = () => {
+      if (!refused) playVideo();
+    };
+    // A pause changes nothing before the video has started.
+    h.player.pauseVideo = () => {
+      if ([1, 2, 3].includes(h.player.__state)) pauseVideo();
+    };
+    h.player.loadVideoById = (id) => {
+      h.player.__videoId = id;
+      h.player.__currentTime = 0;
+      h.player.__setState(5);
+    };
+    h.player.cueVideoById = h.player.loadVideoById;
+    native.initYouTubeNativeControlAuthority();
+    await h.playTrack(B, 0, { explicitPlaybackIntent: true });
+    await vi.advanceTimersByTimeAsync(6_000);
+    h.player.__state = state;
+    expect(h.player.getVideoData().video_id).toBe(VID_B);
+    expect(getState('playback.activity')).toBe('playing');
+    broadcastMock.mockClear();
+    return { ...h, allowPlay: () => (refused = false) };
+  }
+
+  it('shows Play after a press on Pause, and starts with the next press', async () => {
+    const { togglePlay } = await import('../../player/transport.ts');
+    const h = await refusedNextVideo();
+    const shown = vi.fn();
+    bus.on('ui:update-play-state', shown);
+    const skipped = vi.fn();
+    bus.on('youtube:try-next-internal', skipped);
+
+    togglePlay({ displayedPlaying: true });
+    expect(getState('playback.activity')).toBe('paused');
+    expect(shown).toHaveBeenLastCalledWith(false);
+    const pauses = broadcastMock.mock.calls.filter(
+      ([message]) => message.type === MSG.YOUTUBE_STATE,
+    );
+    expect(pauses).toEqual([[expect.objectContaining({ queueItemId: B, state: 2 })]]);
+    // A video that was paused on purpose is not taken for an unavailable one.
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(skipped).not.toHaveBeenCalled();
+    expect(getState('playback.activity')).toBe('paused');
+
+    h.allowPlay();
+    togglePlay({ displayedPlaying: false });
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(h.player.getPlayerState()).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+  });
+
+  it('shows Play after an operator paused the room', async () => {
+    await refusedNextVideo();
+    const operator = { peer: 'operator-peer', open: true } as DataConnection;
+    await registered.get(MSG.REQUEST_YOUTUBE_PAUSE)!({ queueItemId: B }, operator);
+    expect(getState('playback.activity')).toBe('paused');
+  });
+});
+
 describe('a paused room restoration', () => {
   const restoreAt = (positionSeconds: number, autoplay = false) =>
     bus.emit('youtube:restore-room-playback', {

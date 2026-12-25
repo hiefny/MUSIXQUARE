@@ -207,6 +207,7 @@ const fr: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Aucun média en cours de lecture',
   'player.select_file_hint': 'Sélectionnez un fichier ou consultez la playlist',
+  'player.wait_for_media_hint': 'Tout média lancé sera lu de façon synchronisée',
   'player.visualizer': 'Visualiseur audio',
   'player.seek': 'Position de lecture',
   'player.seek_unavailable_system_audio':
@@ -598,7 +599,6 @@ const fr: Record<I18nKey, string> = {
   'toast.no_tracks': 'Aucune piste à lire',
   'toast.add_media_to_play': 'Veuillez ajouter des médias',
   'toast.no_invite_code': 'Aucun code d’invitation pour l’instant',
-  'toast.invite_code_settings': 'Partagez le lien d’invitation depuis l’onglet Connexion',
   'toast.cant_select_file': 'Impossible de sélectionner un fichier',
   'toast.unsupported_files_excluded': 'Fichiers non pris en charge ignorés : {{count}}',
   'toast.no_supported_audio_files': 'Aucun fichier audio compatible à ajouter',
@@ -672,6 +672,9 @@ const fr: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Quitter le salon',
   'dialog.return_home_msg': 'Revenir à l’écran de départ ?',
   'dialog.return_home_detail': 'Vous serez déconnecté du salon actuel.',
+  'dialog.return_home_host_detail':
+    'Si vous partez, le salon sera fermé et tout le monde sera déconnecté.',
+  'dialog.return_home_uploads': 'L’envoi de {{count}} pistes sera annulé.',
   'dialog.leaving_session': 'Sortie du salon…',
   'dialog.refreshing_session': 'Actualisation du salon…',
   'dialog.background_resume_title': 'L’application est brièvement passée en arrière-plan',
@@ -681,6 +684,8 @@ const fr: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Activer le son',
   'dialog.background_resume_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
+  'dialog.background_resume_host_message':
+    'Si la synchronisation est décalée ou si aucun son n’est diffusé, mettez en pause puis relancez la lecture.\nSi vous fermez l’application, le salon sera fermé et tout le monde sera déconnecté.',
   'dialog.background_resume_sync_fallback_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
   'dialog.got_it': 'Compris',
@@ -1008,6 +1013,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} fichier non pris en charge ne sera pas ajouté.',
   },
+  'dialog.return_home_uploads': { one: 'L’envoi de {{count}} piste sera annulé.' },
   'pro.join_rate_limited': {
     one: 'Trop de tentatives pour rejoindre le salon\nRéessayez dans {{count}} minute',
   },

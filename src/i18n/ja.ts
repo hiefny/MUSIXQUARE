@@ -207,6 +207,7 @@ const ja: Record<I18nKey, string> = {
   // Player
   'player.no_media': '再生中のメディアはありません',
   'player.select_file_hint': 'ファイルを選択するかプレイリストを確認してください',
+  'player.wait_for_media_hint': '再生が始まると、ここでも一緒に再生されます',
   'player.visualizer': 'オーディオビジュアライザー',
   'player.seek': '再生位置',
   'player.seek_unavailable_system_audio': 'システムオーディオの共有中は再生位置を移動できません',
@@ -587,7 +588,6 @@ const ja: Record<I18nKey, string> = {
   'toast.no_tracks': '再生するトラックがありません',
   'toast.add_media_to_play': 'メディアを追加してください',
   'toast.no_invite_code': '招待コードはまだありません',
-  'toast.invite_code_settings': '「接続」タブから招待リンクを共有できます',
   'toast.cant_select_file': 'ファイルを選択できません',
   'toast.unsupported_files_excluded': '未対応のファイル{{count}}個は除外されます',
   'toast.no_supported_audio_files': '追加できるオーディオファイルがありません',
@@ -658,6 +658,8 @@ const ja: Record<I18nKey, string> = {
   'dialog.return_home_title': 'ルームから退出',
   'dialog.return_home_msg': '開始画面に戻りますか？',
   'dialog.return_home_detail': '現在のルームから切断されます。',
+  'dialog.return_home_host_detail': '退出するとルームが終了し、全員の接続が切れます。',
+  'dialog.return_home_uploads': 'アップロード中のトラック{{count}}件はキャンセルされます。',
   'dialog.leaving_session': 'ルームを退出中...',
   'dialog.refreshing_session': 'セッションを再読み込みしています...',
   'dialog.background_resume_title': 'アプリが一時的にバックグラウンドへ移動しました',
@@ -667,6 +669,8 @@ const ja: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'オーディオを復旧',
   'dialog.background_resume_message':
     '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
+  'dialog.background_resume_host_message':
+    '同期がずれたり音が出ない場合は、一時停止してからもう一度再生してみてください。\nアプリを閉じるとルームが終了し、全員の接続が切れます。',
   'dialog.background_resume_sync_fallback_message':
     '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
   'dialog.got_it': 'わかりました',

@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../dialog.ts', () => ({ showDialog: mocks.showDialog }));
 vi.mock('../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
+import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
+import { resetState, setState } from '../../core/state.ts';
 import { createLongBackgroundWarning } from '../long-background-warning.ts';
 
 interface OpenDialog {
@@ -39,6 +41,7 @@ describe('long-background warning', () => {
 
   beforeEach(() => {
     mocks.showDialog.mockReset();
+    resetState();
     audioRecoveryPrompt = false;
     forcedUpdatePending = false;
   });
@@ -66,6 +69,35 @@ describe('long-background warning', () => {
 
     open[0]!.answer();
     await expect(shown).resolves.toBeUndefined();
+  });
+
+  it('tells a standard host that quitting ends the room, after something that keeps it', async () => {
+    const open = holdDialogs();
+    setState('network.appRole', 'host');
+    setState('network.sessionCode', '654321');
+    setState('setup.sessionStarted', true);
+
+    const shown = create().warn();
+
+    expect(mocks.showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'dialog.background_resume_host_message' }),
+    );
+    open[0]!.answer();
+    await shown;
+  });
+
+  it('skips the warning on the device that shares system audio, only while it shares', async () => {
+    const open = holdDialogs();
+    const warning = create();
+    const stopSharing = configureSystemAudioCaptureActivityProbe(() => true);
+    await warning.warn();
+    expect(mocks.showDialog).not.toHaveBeenCalled();
+
+    stopSharing();
+    const shown = warning.warn();
+    expect(mocks.showDialog).toHaveBeenCalledOnce();
+    open[0]!.answer();
+    await shown;
   });
 
   it('skips the warning once audio recovery owns this return', async () => {

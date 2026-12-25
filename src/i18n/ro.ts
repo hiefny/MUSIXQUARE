@@ -115,6 +115,7 @@ const ro: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nu se redă niciun conținut media',
   'player.select_file_hint': 'Selectează un fișier sau verifică lista de redare',
+  'player.wait_for_media_hint': 'Conținutul pornit se va reda sincronizat',
   'player.visualizer': 'Vizualizator audio',
   'player.seek': 'Poziția redării',
   'player.seek_unavailable_system_audio':
@@ -635,7 +636,6 @@ const ro: Record<I18nKey, string> = {
   'toast.no_tracks': 'Nu există piste de redat',
   'toast.add_media_to_play': 'Adaugă conținut media',
   'toast.no_invite_code': 'Nu există încă un cod de invitație',
-  'toast.invite_code_settings': 'Distribuie linkul de invitație din fila Conectare',
   'toast.cant_select_file': 'Fișierul nu poate fi selectat',
   'toast.unsupported_files_excluded': 'Fișiere neacceptate omise: {{count}}',
   'toast.no_supported_audio_files': 'Nu există fișiere audio compatibile de adăugat',
@@ -750,6 +750,8 @@ const ro: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Părăsește camera',
   'dialog.return_home_msg': 'Revii la ecranul de pornire?',
   'dialog.return_home_detail': 'Vei fi deconectat de la camera curentă.',
+  'dialog.return_home_host_detail': 'Dacă ieși, camera se va închide și toți vor fi deconectați.',
+  'dialog.return_home_uploads': 'Încărcarea pentru {{count}} piste va fi anulată.',
   'dialog.leaving_session': 'Se părăsește camera...',
   'dialog.refreshing_session': 'Se actualizează camera...',
   'dialog.background_resume_title': 'Aplicația a trecut pentru scurt timp în fundal',
@@ -759,6 +761,8 @@ const ro: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Reia sunetul',
   'dialog.background_resume_message':
     'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, închide complet aplicația și deschide-o din nou.',
+  'dialog.background_resume_host_message':
+    'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, pune pe pauză și redă din nou.\nDacă închizi aplicația, camera se va închide și toți vor fi deconectați.',
   'dialog.background_resume_sync_fallback_message':
     'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, închide complet aplicația și deschide-o din nou.',
   'dialog.got_it': 'Am înțeles',
@@ -1045,6 +1049,10 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} fișier neacceptat nu va fi adăugat.',
     other: '{{count}} de fișiere neacceptate nu vor fi adăugate.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'Încărcarea pentru {{count}} pistă va fi anulată.',
+    other: 'Încărcarea pentru {{count}} de piste va fi anulată.',
   },
   'pro.join_rate_limited': {
     one: 'Prea multe încercări de intrare\nReîncearcă peste {{count}} minut',

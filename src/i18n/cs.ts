@@ -114,6 +114,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nepřehrávají se žádná média',
   'player.select_file_hint': 'Vyberte soubor nebo zkontrolujte seznam skladeb',
+  'player.wait_for_media_hint': 'Spuštěná média se přehrají synchronně',
   'player.visualizer': 'Vizualizér zvuku',
   'player.seek': 'Pozice přehrávání',
   'player.seek_unavailable_system_audio':
@@ -627,7 +628,6 @@ const cs: Record<I18nKey, string> = {
   'toast.no_tracks': 'Nejsou k dispozici žádné skladby k přehrání',
   'toast.add_media_to_play': 'Přidejte média',
   'toast.no_invite_code': 'Zvací kód zatím není k dispozici',
-  'toast.invite_code_settings': 'Sdílejte zvací odkaz na kartě Připojení',
   'toast.cant_select_file': 'Soubor nelze vybrat',
   'toast.unsupported_files_excluded': 'Přeskočeno nepodporovaných souborů: {{count}}',
   'toast.no_supported_audio_files': 'Žádné podporované zvukové soubory k přidání',
@@ -738,6 +738,8 @@ const cs: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Opustit místnost',
   'dialog.return_home_msg': 'Vrátit se na úvodní obrazovku?',
   'dialog.return_home_detail': 'Budete odpojeni od aktuální místnosti.',
+  'dialog.return_home_host_detail': 'Pokud odejdete, místnost se zavře a všichni budou odpojeni.',
+  'dialog.return_home_uploads': 'Nahrávání skladeb bude zrušeno. Počet: {{count}}.',
   'dialog.leaving_session': 'Opouštění místnosti...',
   'dialog.refreshing_session': 'Obnovování relace...',
   'dialog.background_resume_title': 'Aplikace byla krátce na pozadí',
@@ -747,6 +749,8 @@ const cs: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Obnovit zvuk',
   'dialog.background_resume_message':
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
+  'dialog.background_resume_host_message':
+    'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, přehrávání pozastavte a znovu spusťte.\nPokud aplikaci zavřete, místnost se zavře a všichni budou odpojeni.',
   'dialog.background_resume_sync_fallback_message':
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
   'dialog.got_it': 'Rozumím',

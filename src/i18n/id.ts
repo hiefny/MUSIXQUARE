@@ -209,6 +209,7 @@ const id: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Tidak ada media yang sedang diputar',
   'player.select_file_hint': 'Pilih file atau periksa daftar putar',
+  'player.wait_for_media_hint': 'Media yang mulai diputar akan sinkron di sini',
   'player.visualizer': 'Visualisasi audio',
   'player.seek': 'Posisi pemutaran',
   'player.seek_unavailable_system_audio':
@@ -589,7 +590,6 @@ const id: Record<I18nKey, string> = {
   'toast.no_tracks': 'Tidak ada media untuk diputar',
   'toast.add_media_to_play': 'Silakan tambahkan media untuk diputar',
   'toast.no_invite_code': 'Belum ada kode undangan',
-  'toast.invite_code_settings': 'Bagikan tautan undangan dari tab Hubungkan',
   'toast.cant_select_file': 'Tidak dapat memilih file',
   'toast.unsupported_files_excluded': '{{count}} file yang tidak didukung dilewati',
   'toast.no_supported_audio_files': 'Tidak ada file audio yang dapat ditambahkan',
@@ -660,6 +660,9 @@ const id: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Keluar ruang',
   'dialog.return_home_msg': 'Kembali ke layar awal?',
   'dialog.return_home_detail': 'Anda akan terputus dari ruang saat ini.',
+  'dialog.return_home_host_detail':
+    'Jika Anda keluar, ruang akan ditutup dan semua orang akan terputus.',
+  'dialog.return_home_uploads': 'Unggahan {{count}} media akan dibatalkan.',
   'dialog.leaving_session': 'Sedang keluar dari ruang...',
   'dialog.refreshing_session': 'Memuat ulang ruang...',
   'dialog.background_resume_title': 'Aplikasi sempat masuk ke latar belakang',
@@ -669,6 +672,8 @@ const id: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
+  'dialog.background_resume_host_message':
+    'Jika sinkronisasi meleset atau audio tidak berbunyi, jeda lalu putar lagi.\nJika Anda menutup aplikasi, ruang akan ditutup dan semua orang akan terputus.',
   'dialog.background_resume_sync_fallback_message':
     'Jika sinkronisasi meleset atau audio tidak berbunyi, tutup aplikasi sepenuhnya lalu buka lagi.',
   'dialog.got_it': 'Mengerti',

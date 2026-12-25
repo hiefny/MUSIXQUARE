@@ -204,6 +204,7 @@ const vi: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Không có nội dung đang phát',
   'player.select_file_hint': 'Chọn tệp hoặc kiểm tra danh sách phát',
+  'player.wait_for_media_hint': 'Nội dung đang phát sẽ đồng bộ tại đây',
   'player.visualizer': 'Hiển thị âm thanh',
   'player.seek': 'Vị trí phát',
   'player.seek_unavailable_system_audio': 'Không thể tua khi đang chia sẻ âm thanh hệ thống',
@@ -578,7 +579,6 @@ const vi: Record<I18nKey, string> = {
   'toast.no_tracks': 'Không có mục nào để phát',
   'toast.add_media_to_play': 'Vui lòng thêm nội dung để phát',
   'toast.no_invite_code': 'Chưa có mã mời',
-  'toast.invite_code_settings': 'Chia sẻ liên kết mời từ thẻ Kết nối',
   'toast.cant_select_file': 'Không thể chọn tệp',
   'toast.unsupported_files_excluded': 'Đã bỏ qua {{count}} tệp không được hỗ trợ',
   'toast.no_supported_audio_files': 'Không có tệp âm thanh được hỗ trợ để thêm',
@@ -648,6 +648,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Rời phòng',
   'dialog.return_home_msg': 'Quay lại màn hình bắt đầu?',
   'dialog.return_home_detail': 'Bạn sẽ ngắt kết nối khỏi phòng hiện tại.',
+  'dialog.return_home_host_detail':
+    'Nếu bạn rời đi, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
+  'dialog.return_home_uploads': '{{count}} bản nhạc đang tải lên sẽ bị hủy.',
   'dialog.leaving_session': 'Đang rời phòng...',
   'dialog.refreshing_session': 'Đang làm mới phòng...',
   'dialog.background_resume_title': 'Ứng dụng vừa chuyển sang nền',
@@ -657,6 +660,8 @@ const vi: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Bật âm thanh',
   'dialog.background_resume_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
+  'dialog.background_resume_host_message':
+    'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy tạm dừng rồi phát lại.\nNếu bạn đóng ứng dụng, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
   'dialog.background_resume_sync_fallback_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
   'dialog.got_it': 'Đã hiểu',

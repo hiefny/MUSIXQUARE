@@ -115,6 +115,7 @@ const ta: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'எந்த மீடியாவும் இயங்கவில்லை',
   'player.select_file_hint': 'ஒரு கோப்பைத் தேர்வுசெய்யுங்கள் அல்லது பிளேலிஸ்ட்டைப் பாருங்கள்',
+  'player.wait_for_media_hint': 'மீடியா தொடங்கியதும் ஒத்திசைந்து இயங்கும்',
   'player.visualizer': 'ஆடியோ காட்சியாக்கி',
   'player.seek': 'இயக்க நேரம்',
   'player.seek_unavailable_system_audio': 'சிஸ்டம் ஆடியோ பகிரப்படும்போது இயக்க நேரத்தை மாற்ற முடியாது',
@@ -721,6 +722,8 @@ const ta: Record<I18nKey, string> = {
   'dialog.return_home_title': 'அமர்விலிருந்து வெளியேறு',
   'dialog.return_home_msg': 'தொடக்கத் திரைக்குத் திரும்பவா?',
   'dialog.return_home_detail': 'தற்போதைய அமர்விலிருந்து உங்கள் இணைப்பு துண்டிக்கப்படும்.',
+  'dialog.return_home_host_detail': 'நீங்கள் வெளியேறினால் அறை மூடப்படும், அனைவரின் இணைப்பும் துண்டிக்கப்படும்.',
+  'dialog.return_home_uploads': 'பதிவேற்றப்படும் {{count}} டிராக்குகள் ரத்துசெய்யப்படும்.',
   'dialog.leaving_session': 'அமர்விலிருந்து வெளியேறுகிறது...',
   'dialog.refreshing_session': 'அமர்வு புதுப்பிக்கப்படுகிறது...',
   'dialog.background_resume_title': 'பயன்பாடு சிறிது நேரம் பின்னணிக்குச் சென்றது',
@@ -730,6 +733,8 @@ const ta: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ஆடியோவை மீட்டெடு',
   'dialog.background_resume_message':
     'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் பயன்பாட்டை முழுமையாக மூடிவிட்டு மீண்டும் திறக்கவும்.',
+  'dialog.background_resume_host_message':
+    'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் இடைநிறுத்தி மீண்டும் இயக்கவும்.\nபயன்பாட்டை மூடினால் அறை மூடப்படும், அனைவரின் இணைப்பும் துண்டிக்கப்படும்.',
   'dialog.background_resume_sync_fallback_message':
     'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் பயன்பாட்டை முழுமையாக மூடிவிட்டு மீண்டும் திறக்கவும்.',
   'dialog.got_it': 'புரிந்தது',
@@ -1004,6 +1009,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'ஆதரிக்கப்படாத {{count}} கோப்பு சேர்க்கப்படாது.',
   },
+  'dialog.return_home_uploads': { one: 'பதிவேற்றப்படும் {{count}} டிராக் ரத்துசெய்யப்படும்.' },
   'pro.join_rate_limited': {
     one: 'சேருவதற்கான முயற்சிகள் அதிகமாகிவிட்டன\n{{count}} நிமிடத்தில் மீண்டும் முயலவும்',
   },

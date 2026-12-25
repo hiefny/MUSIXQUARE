@@ -115,6 +115,7 @@ const el: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Δεν αναπαράγονται πολυμέσα',
   'player.select_file_hint': 'Επιλέξτε αρχείο ή ελέγξτε τη λίστα αναπαραγωγής',
+  'player.wait_for_media_hint': 'Ό,τι ξεκινήσει θα παίζει συγχρονισμένα',
   'player.visualizer': 'Απεικόνιση ήχου',
   'player.seek': 'Θέση αναπαραγωγής',
   'player.seek_unavailable_system_audio':
@@ -642,7 +643,6 @@ const el: Record<I18nKey, string> = {
   'toast.no_tracks': 'Δεν υπάρχουν κομμάτια για αναπαραγωγή',
   'toast.add_media_to_play': 'Προσθέστε πολυμέσα',
   'toast.no_invite_code': 'Δεν υπάρχει ακόμα κωδικός πρόσκλησης',
-  'toast.invite_code_settings': 'Κοινοποιήστε τον σύνδεσμο πρόσκλησης από την καρτέλα Σύνδεση',
   'toast.cant_select_file': 'Δεν είναι δυνατή η επιλογή αρχείου',
   'toast.unsupported_files_excluded': 'Μη υποστηριζόμενα αρχεία που παραλείφθηκαν: {{count}}',
   'toast.no_supported_audio_files': 'Δεν υπάρχουν υποστηριζόμενα αρχεία ήχου για προσθήκη',
@@ -758,6 +758,9 @@ const el: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Αποχώρηση από το δωμάτιο',
   'dialog.return_home_msg': 'Επιστροφή στην οθόνη έναρξης;',
   'dialog.return_home_detail': 'Θα αποσυνδεθείτε από το τρέχον δωμάτιο.',
+  'dialog.return_home_host_detail':
+    'Αν αποχωρήσετε, το δωμάτιο θα κλείσει και όλοι θα αποσυνδεθούν.',
+  'dialog.return_home_uploads': 'Αποστολές κομματιών που θα ακυρωθούν: {{count}}.',
   'dialog.leaving_session': 'Αποχώρηση από το δωμάτιο...',
   'dialog.refreshing_session': 'Ανανέωση συνεδρίας...',
   'dialog.background_resume_title': 'Η εφαρμογή πέρασε για λίγο στο παρασκήνιο',
@@ -767,6 +770,8 @@ const el: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Επαναφορά ήχου',
   'dialog.background_resume_message':
     'Αν ο συγχρονισμός δεν είναι σωστός ή δεν αναπαράγεται ήχος, κλείστε εντελώς την εφαρμογή και ανοίξτε την ξανά.',
+  'dialog.background_resume_host_message':
+    'Αν ο συγχρονισμός δεν είναι σωστός ή δεν αναπαράγεται ήχος, κάντε παύση και ξεκινήστε ξανά την αναπαραγωγή.\nΑν κλείσετε την εφαρμογή, το δωμάτιο θα κλείσει και όλοι θα αποσυνδεθούν.',
   'dialog.background_resume_sync_fallback_message':
     'Αν ο συγχρονισμός δεν είναι σωστός ή δεν αναπαράγεται ήχος, κλείστε εντελώς την εφαρμογή και ανοίξτε την ξανά.',
   'dialog.got_it': 'Κατάλαβα',

@@ -112,6 +112,7 @@ const ru: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Ничего не воспроизводится',
   'player.select_file_hint': 'Выберите файл или откройте плейлист',
+  'player.wait_for_media_hint': 'Запущенные медиа будут играть синхронно',
   'player.visualizer': 'Аудиовизуализатор',
   'player.seek': 'Позиция воспроизведения',
   'player.seek_unavailable_system_audio':
@@ -633,7 +634,6 @@ const ru: Record<I18nKey, string> = {
   'toast.no_tracks': 'Нет материалов для воспроизведения',
   'toast.add_media_to_play': 'Добавьте медиа для воспроизведения',
   'toast.no_invite_code': 'Код приглашения ещё не создан',
-  'toast.invite_code_settings': 'Поделитесь ссылкой-приглашением на вкладке «Подключение»',
   'toast.cant_select_file': 'Не удаётся выбрать файл',
   'toast.unsupported_files_excluded': 'Пропущено неподдерживаемых файлов: {{count}}',
   'toast.no_supported_audio_files': 'Нет поддерживаемых аудиофайлов для добавления',
@@ -743,6 +743,8 @@ const ru: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Выйти из комнаты',
   'dialog.return_home_msg': 'Вернуться на стартовый экран?',
   'dialog.return_home_detail': 'Соединение с текущей комнатой будет разорвано.',
+  'dialog.return_home_host_detail': 'Если вы выйдете, комната закроется и все будут отключены.',
+  'dialog.return_home_uploads': 'Загрузка треков будет отменена: {{count}}.',
   'dialog.leaving_session': 'Выход из комнаты...',
   'dialog.refreshing_session': 'Обновление комнаты...',
   'dialog.background_resume_title': 'Приложение перешло в фоновый режим',
@@ -752,6 +754,8 @@ const ru: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Включить звук',
   'dialog.background_resume_message':
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
+  'dialog.background_resume_host_message':
+    'Если синхронизация сбилась или звук не воспроизводится, поставьте воспроизведение на паузу и запустите его снова.\nЕсли закрыть приложение, комната закроется и все будут отключены.',
   'dialog.background_resume_sync_fallback_message':
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
   'dialog.got_it': 'Понятно',
@@ -1073,6 +1077,11 @@ export const pluralMessages = {
     one: '{{count}} неподдерживаемый файл не будет добавлен.',
     few: '{{count}} неподдерживаемых файла не будут добавлены.',
     many: '{{count}} неподдерживаемых файлов не будут добавлены.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'Загрузка {{count}} трека будет отменена.',
+    few: 'Загрузка {{count}} треков будет отменена.',
+    many: 'Загрузка {{count}} треков будет отменена.',
   },
   'pro.join_rate_limited': {
     one: 'Слишком много попыток войти в комнату\nПовторите попытку через {{count}} минуту',

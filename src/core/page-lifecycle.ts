@@ -13,9 +13,9 @@
  *      claim (C6-7): a reset that recovers can no longer cancel a pending
  *      login's exemption.
  *
- *   2. `initPageLifecycleHandlers({ getRole, leaveSession })` — attaches the
- *      `beforeunload` and `pagehide` handlers with injected dependencies so the
- *      lifecycle contract remains testable.
+ *   2. `initPageLifecycleHandlers({ getRole, isRoomOpen, leaveSession })` —
+ *      attaches the `beforeunload` and `pagehide` handlers with injected
+ *      dependencies so the lifecycle contract remains testable.
  *
  *   3. `revealLiveShell()` — repairs the FOUC class when a pageshow proves this
  *      document is the live surface again.
@@ -74,6 +74,11 @@ export function revealLiveShell(): void {
 interface PageLifecycleDeps {
   /** Read the current session role ('idle' / 'host' / 'guest' / …). */
   getRole: () => string;
+  /**
+   * Whether closing the page would end or leave a room. The setup screens
+   * already hold a host or guest role, so the role cannot answer this.
+   */
+  isRoomOpen: () => boolean;
   /** Tear down peer, player, timers, blobs, etc. (idempotent). */
   leaveSession: () => void;
 }
@@ -96,7 +101,7 @@ export function initPageLifecycleHandlers(deps: PageLifecycleDeps): PageLifecycl
 
   // ── beforeunload ──
   // Show the native "Changes you made may not be saved" confirm when a
-  // session is active AND no unload-exemption claim is live (our own
+  // room is open AND no unload-exemption claim is live (our own
   // confirmed navigation or a same-tab login). Also forces bfcache off during active sessions so
   // a back-forward restore can't resurrect a stale UI (the navigation
   // owner's pageshow recovery covers the residual case where bfcache wins).
@@ -104,7 +109,7 @@ export function initPageLifecycleHandlers(deps: PageLifecycleDeps): PageLifecycl
     'beforeunload',
     (e) => {
       if (_unloadExemptions.size > 0) return;
-      if (deps.getRole() === 'idle') return;
+      if (!deps.isRoomOpen()) return;
       e.preventDefault();
       e.returnValue = '';
     },

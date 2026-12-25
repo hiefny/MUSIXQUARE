@@ -115,6 +115,7 @@ const hi: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'कोई मीडिया नहीं चल रहा',
   'player.select_file_hint': 'कोई फ़ाइल चुनें या प्लेलिस्ट देखें',
+  'player.wait_for_media_hint': 'प्लेबैक शुरू होने पर मीडिया यहाँ सिंक में चलेगा',
   'player.visualizer': 'ऑडियो विज़ुअलाइज़र',
   'player.seek': 'प्लेबैक स्थिति',
   'player.seek_unavailable_system_audio': 'सिस्टम ऑडियो साझा करते समय प्लेबैक स्थिति नहीं बदली जा सकती',
@@ -607,7 +608,6 @@ const hi: Record<I18nKey, string> = {
   'toast.no_tracks': 'चलाने के लिए कोई ट्रैक नहीं है',
   'toast.add_media_to_play': 'कृपया मीडिया जोड़ें',
   'toast.no_invite_code': 'अभी कोई आमंत्रण कोड नहीं है',
-  'toast.invite_code_settings': 'कनेक्ट टैब से आमंत्रण लिंक साझा करें',
   'toast.cant_select_file': 'फ़ाइल नहीं चुनी जा सकती',
   'toast.unsupported_files_excluded': 'असमर्थित फ़ाइलें छोड़ दी गईं: {{count}}',
   'toast.no_supported_audio_files': 'जोड़ने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं है',
@@ -710,6 +710,8 @@ const hi: Record<I18nKey, string> = {
   'dialog.return_home_title': 'सेशन छोड़ें',
   'dialog.return_home_msg': 'शुरुआती स्क्रीन पर वापस जाना है?',
   'dialog.return_home_detail': 'मौजूदा सेशन से आपका कनेक्शन टूट जाएगा।',
+  'dialog.return_home_host_detail': 'आपके निकलने पर रूम बंद हो जाएगा और सभी का कनेक्शन टूट जाएगा।',
+  'dialog.return_home_uploads': 'अपलोड हो रहे {{count}} ट्रैक रद्द हो जाएँगे।',
   'dialog.leaving_session': 'सेशन छोड़ा जा रहा है...',
   'dialog.refreshing_session': 'सेशन रीफ़्रेश हो रहा है...',
   'dialog.background_resume_title': 'ऐप कुछ देर के लिए बैकग्राउंड में चला गया था',
@@ -719,6 +721,8 @@ const hi: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ऑडियो बहाल करें',
   'dialog.background_resume_message':
     'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो ऐप को पूरी तरह बंद करके फिर खोलें।',
+  'dialog.background_resume_host_message':
+    'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो पॉज़ करके फिर से चलाएँ।\nऐप बंद करने पर रूम बंद हो जाएगा और सभी का कनेक्शन टूट जाएगा।',
   'dialog.background_resume_sync_fallback_message':
     'अगर सिंक बिगड़ जाए या ऑडियो न चले, तो ऐप को पूरी तरह बंद करके फिर खोलें।',
   'dialog.got_it': 'समझ आ गया',
@@ -975,4 +979,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} असमर्थित फ़ाइल नहीं जोड़ी जाएगी।',
   },
+  'dialog.return_home_uploads': { one: 'अपलोड हो रहा {{count}} ट्रैक रद्द हो जाएगा।' },
 } satisfies LocalePluralMessages;

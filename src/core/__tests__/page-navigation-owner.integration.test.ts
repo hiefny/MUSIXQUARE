@@ -98,6 +98,7 @@ import {
 import { onOverlayStackChange } from '../../ui/dom.ts';
 import { takeProRoomClaimsFromFragment } from '../../pro-room/claim-fragment.ts';
 import {
+  CODE_SCREEN_WITH_GUEST,
   IN_ROOM,
   MSG_LEAVING,
   MSG_REFRESHING,
@@ -1745,6 +1746,27 @@ describe('(g) a window that opens during a pending reset', () => {
     expect(s.element('main-header').inert).toBe(true);
     expect(document.activeElement).toBe(overlay());
     expect(isSessionResetPending()).toBe(true);
+  });
+});
+
+describe('(h) leaving the code screen of a room that was not started', () => {
+  it('asks on Back and on closing the page once a device has joined, and not before', async () => {
+    const s = boot({ app: { ...CODE_SCREEN_WITH_GUEST, hostsGuests: false }, leaveAnswer: false });
+    await advance(PAINT_MS);
+    expect(s.history.marker()).toBe('none');
+    expect(s.beforeunloadPrompts()).toBe(false);
+
+    s.setAppState({ hostsGuests: true });
+    await advance(PAINT_MS);
+    expect(s.history.marker()).toBe('guard');
+    expect(s.beforeunloadPrompts()).toBe(true);
+
+    s.history.pressBack();
+    await advance(PAINT_MS);
+    expect(s.leaveConfirmation.requests).toBe(1);
+    expect(s.leaveSession).not.toHaveBeenCalled();
+    expect(s.history.departures).toEqual([]);
+    expect(s.history.marker()).toBe('guard');
   });
 });
 

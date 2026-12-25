@@ -114,6 +114,7 @@ const uk: Record<I18nKey, string> = {
   // ─── Програвач ───────────────────────────────────────────────────
   'player.no_media': 'Медіа не відтворюється',
   'player.select_file_hint': 'Виберіть файл або перегляньте плейліст',
+  'player.wait_for_media_hint': 'Запущені медіа відтворюватимуться синхронно',
   'player.visualizer': 'Візуалізатор аудіо',
   'player.seek': 'Позиція відтворення',
   'player.seek_unavailable_system_audio':
@@ -628,7 +629,6 @@ const uk: Record<I18nKey, string> = {
   'toast.no_tracks': 'Немає треків для відтворення',
   'toast.add_media_to_play': 'Додайте медіа',
   'toast.no_invite_code': 'Коду запрошення ще немає',
-  'toast.invite_code_settings': 'Поділіться посиланням на вкладці «Підключення»',
   'toast.cant_select_file': 'Не вдалося вибрати файл',
   'toast.unsupported_files_excluded': 'Непідтримувані файли пропущено: {{count}}',
   'toast.no_supported_audio_files': 'Немає підтримуваних аудіофайлів для додавання',
@@ -736,6 +736,8 @@ const uk: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Вийти з кімнати',
   'dialog.return_home_msg': 'Повернутися на початковий екран?',
   'dialog.return_home_detail': 'Підключення до поточної кімнати буде розірвано.',
+  'dialog.return_home_host_detail': 'Якщо ви вийдете, кімната закриється й усіх буде від’єднано.',
+  'dialog.return_home_uploads': 'Надсилання треків буде скасовано: {{count}}.',
   'dialog.leaving_session': 'Вихід із кімнати...',
   'dialog.refreshing_session': 'Оновлення кімнати...',
   'dialog.background_resume_title': 'Застосунок ненадовго перейшов у фоновий режим',
@@ -745,6 +747,8 @@ const uk: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Відновити звук',
   'dialog.background_resume_message':
     'Якщо синхронізація порушена або звук не відтворюється, повністю закрийте застосунок і відкрийте його знову.',
+  'dialog.background_resume_host_message':
+    'Якщо синхронізація порушена або звук не відтворюється, призупиніть відтворення та запустіть його знову.\nЯкщо закрити застосунок, кімната закриється й усіх буде від’єднано.',
   'dialog.background_resume_sync_fallback_message':
     'Якщо синхронізація порушена або звук не відтворюється, повністю закрийте застосунок і відкрийте його знову.',
   'dialog.got_it': 'Зрозуміло',

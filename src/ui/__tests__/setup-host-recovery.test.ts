@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   actions: [] as Array<Record<string, unknown>>,
   animateTransition: vi.fn((apply: () => void) => apply()),
+  confirmLeave: vi.fn<(body: string) => Promise<boolean>>(),
   createSession: vi.fn(),
   flowId: 0,
   preloadQrEncoder: vi.fn(),
@@ -39,6 +40,10 @@ vi.mock('../../chat/protocol.ts', () => ({
 vi.mock('../../network/peer.ts', () => ({
   createHostSessionWithShortCode: mocks.createSession,
   broadcastDeviceList: vi.fn(),
+}));
+
+vi.mock('../leave-session-confirmation.ts', () => ({
+  confirmLeaveSession: mocks.confirmLeave,
 }));
 
 vi.mock('../../youtube/player.ts', () => ({
@@ -94,6 +99,9 @@ vi.mock('../setup-shared.ts', () => ({
 }));
 
 import { canRetryHostCreation, setHostGoBack, startHostFlow } from '../setup-host.ts';
+import { bus, showToast } from '../setup-shared.ts';
+import { setManagedTimer } from '../../core/timers.ts';
+import { markAppUsed } from '../../demo/storage.ts';
 import { requestForcedAppUpdateFor, setForcedAppUpdateHandler } from '../../core/app-build.ts';
 import { createLazyFeatureLoadError } from '../../core/lazy-feature-failure.ts';
 
@@ -128,7 +136,85 @@ beforeEach(() => {
   mocks.state.clear();
   mocks.state.set('network.appRole', 'idle');
   mocks.state.set('room.context', { kind: 'standard' });
+  mocks.state.set('network.connectedPeers', []);
   document.body.innerHTML = '<input id="setup-code"><div id="ob-slider-area"></div>';
+});
+
+describe('Back from the code screen', () => {
+  const goBack = vi.fn();
+
+  /** The code is on screen and `guests` devices are in the room. */
+  async function showCodeWithGuests(guests: number): Promise<() => void> {
+    mocks.createSession.mockResolvedValueOnce('654321');
+    setHostGoBack(goBack);
+    startHostFlow();
+    await vi.waitFor(() => expect(mocks.setupSetCode).toHaveBeenCalledWith('654321'));
+    mocks.state.set(
+      'network.connectedPeers',
+      Array.from({ length: guests }, () => ({ status: 'connected' })),
+    );
+    return mocks.actions[0]!.onClick as () => void;
+  }
+
+  it('goes back at once while nobody is in the room', async () => {
+    const back = await showCodeWithGuests(0);
+    back();
+    expect(goBack).toHaveBeenCalledOnce();
+    expect(mocks.confirmLeave).not.toHaveBeenCalled();
+  });
+
+  it('asks first once a device is in the room, and stays when the host stays', async () => {
+    const back = await showCodeWithGuests(1);
+    mocks.confirmLeave.mockResolvedValueOnce(false);
+    back();
+    expect(mocks.confirmLeave).toHaveBeenCalledExactlyOnceWith('start-screen');
+    await mocks.confirmLeave.mock.results[0]!.value;
+    await Promise.resolve();
+    expect(goBack).not.toHaveBeenCalled();
+
+    mocks.confirmLeave.mockResolvedValueOnce(true);
+    back();
+    await vi.waitFor(() => expect(goBack).toHaveBeenCalledOnce());
+  });
+
+  it('leaves a room alone that started while the question was open', async () => {
+    const back = await showCodeWithGuests(1);
+    let answer!: (leave: boolean) => void;
+    mocks.confirmLeave.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    back();
+    mocks.state.set('setup.sessionStarted', true);
+    answer(true);
+    await mocks.confirmLeave.mock.results[0]!.value;
+    await Promise.resolve();
+    expect(goBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('the hint after Start', () => {
+  async function startRoom(): Promise<void> {
+    mocks.createSession.mockResolvedValueOnce('654321');
+    startHostFlow();
+    await vi.waitFor(() => expect(mocks.setupSetCode).toHaveBeenCalledWith('654321'));
+    mocks.state.set('network.appRole', 'host');
+    (mocks.actions[1]!.onClick as () => void)();
+    expect(mocks.state.get('setup.sessionStarted')).toBe(true);
+    for (const [, callback] of vi.mocked(setManagedTimer).mock.calls) void callback();
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it('brings Media into view without taking focus, and shows no tip toast', async () => {
+    markAppUsed();
+    await startRoom();
+    expect(bus.emit).toHaveBeenCalledWith('ui:reveal-media-source', { focus: false });
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('leaves the hint to the demo prompt for a first-time host', async () => {
+    await startRoom();
+    expect(bus.emit).not.toHaveBeenCalledWith('ui:reveal-media-source', expect.anything());
+    expect(showToast).not.toHaveBeenCalled();
+  });
 });
 
 describe('host setup recovery', () => {

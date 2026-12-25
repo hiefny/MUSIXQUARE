@@ -116,6 +116,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Walang media na nagpe-play',
   'player.select_file_hint': 'Pumili ng file o tingnan ang playlist',
+  'player.wait_for_media_hint': 'Sabay-sabay magpe-play ang sisimulang media',
   'player.visualizer': 'Visualizer ng audio',
   'player.seek': 'Posisyon ng playback',
   'player.seek_unavailable_system_audio':
@@ -644,7 +645,6 @@ const fil: Record<I18nKey, string> = {
   'toast.no_tracks': 'Walang track na ipe-play',
   'toast.add_media_to_play': 'Magdagdag ng media',
   'toast.no_invite_code': 'Wala pang code ng imbitasyon',
-  'toast.invite_code_settings': 'Ibahagi ang link ng imbitasyon mula sa tab na Kumonekta',
   'toast.cant_select_file': 'Hindi makapili ng file',
   'toast.unsupported_files_excluded': 'Nilaktawan ang mga file na hindi sinusuportahan: {{count}}',
   'toast.no_supported_audio_files': 'Walang sinusuportahang audio file na maidaragdag',
@@ -753,6 +753,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Umalis sa Session',
   'dialog.return_home_msg': 'Bumalik sa panimulang screen?',
   'dialog.return_home_detail': 'Madidiskonekta ka sa kasalukuyang session.',
+  'dialog.return_home_host_detail':
+    'Kapag umalis ka, magsasara ang kuwarto at madidiskonekta ang lahat.',
+  'dialog.return_home_uploads': 'Makakansela ang pag-upload ng {{count}} track.',
   'dialog.leaving_session': 'Umaalis sa session...',
   'dialog.refreshing_session': 'Nire-refresh ang session...',
   'dialog.background_resume_title': 'Sandaling napunta sa background ang app',
@@ -762,6 +765,8 @@ const fil: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Ibalik ang audio',
   'dialog.background_resume_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
+  'dialog.background_resume_host_message':
+    'Kung hindi naka-sync o walang audio, i-pause at i-play muli.\nKapag isinara mo ang app, magsasara ang kuwarto at madidiskonekta ang lahat.',
   'dialog.background_resume_sync_fallback_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
   'dialog.got_it': 'Naintindihan ko',

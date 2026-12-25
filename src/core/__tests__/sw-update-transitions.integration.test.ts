@@ -152,6 +152,7 @@ vi.mock('../../ui/dialog.ts', () => ({
 vi.mock('../timers.ts', () => ({ setManagedTimer: vi.fn() }));
 vi.mock('../../rooms/authority.ts', () => ({
   getRoomContext: () => ({ kind: 'standard', roomId: mocks.app.roomId }),
+  isStandardRoomOpenHere: () => mocks.app.role === 'host',
   isStandardRoomRole: (role: string) => mocks.app.role === role,
   subscribeRoomAuthorityLifecycle: () => () => undefined,
 }));

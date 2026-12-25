@@ -269,6 +269,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'common.peer': { kinds: ['excluded'] },
   'common.unknown': { kinds: ['excluded'] },
   'player.select_file_hint': { kinds: ['excluded'] },
+  'player.wait_for_media_hint': { kinds: ['excluded'] },
   'playlist.video_fallback': { kinds: ['excluded'] },
 };
 

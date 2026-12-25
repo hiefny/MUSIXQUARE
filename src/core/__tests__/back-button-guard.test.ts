@@ -484,13 +484,25 @@ describe('deferred Back guard', () => {
 });
 
 describe('isGuardedSession', () => {
+  const guarded = (state: Partial<Parameters<typeof isGuardedSession>[0]>): boolean =>
+    isGuardedSession({
+      sessionStarted: false,
+      role: 'idle',
+      roomId: null,
+      hostsGuests: false,
+      ...state,
+    });
+
   it('guards started host/guest rooms including PRO presence re-entry', () => {
     for (const role of ['host', 'guest'])
-      expect(isGuardedSession({ sessionStarted: true, role, roomId: null })).toBe(true);
-    expect(isGuardedSession({ sessionStarted: true, role: 'idle', roomId: 'room' })).toBe(true);
+      expect(guarded({ sessionStarted: true, role })).toBe(true);
+    expect(guarded({ sessionStarted: true, role: 'idle', roomId: 'room' })).toBe(true);
   });
   it('does not guard provisional roles or a reset room', () => {
-    expect(isGuardedSession({ sessionStarted: false, role: 'host', roomId: null })).toBe(false);
-    expect(isGuardedSession({ sessionStarted: true, role: 'idle', roomId: null })).toBe(false);
+    expect(guarded({ sessionStarted: false, role: 'host' })).toBe(false);
+    expect(guarded({ sessionStarted: true, role: 'idle' })).toBe(false);
+  });
+  it("guards a host's code screen once another device is in the room", () => {
+    expect(guarded({ sessionStarted: false, role: 'host', hostsGuests: true })).toBe(true);
   });
 });

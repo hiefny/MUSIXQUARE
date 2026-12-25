@@ -1352,8 +1352,12 @@ interface BaseEventMap {
   'host-presence:changed': [next: HostPresence, previous: HostPresence, cause: 'host' | 'reset'];
   /** The host has been silent long enough to offer leaving the room. */
   'host-presence:long-unresponsive': [];
-  /** Reveal and emphasize the main player media-source action. */
-  'ui:reveal-media-source': [];
+  /**
+   * Reveal and emphasize the main player media-source action. It also takes
+   * focus unless `focus` is false, for a hint nobody asked for.
+   */
+  'ui:reveal-media-source': [options?: { focus?: boolean }];
+  /** Loaded media changed. Controls derive from room and player state, not from this value. */
   'ui:play-btn-state': [enabled: boolean];
   'ui:play-loading-state': [loading: boolean];
   'ui:update-play-state': [playing: boolean];

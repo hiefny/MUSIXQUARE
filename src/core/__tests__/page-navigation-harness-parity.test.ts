@@ -86,6 +86,7 @@ describe('app.ts wiring copied by the page navigation harness', () => {
         'onSurfaceHostChange: onFullscreenSurfaceHostChange, });',
         'const lifecycle = {',
         "getRole: () => getState('network.appRole'),",
+        'isRoomOpen: () => isRoomGuarded() || isStandardRoomOpenHere(),',
         'leaveSession: () => leaveSession({ preserveAccountLoginReturn: true }), };',
         'initPageLifecycleHandlers(lifecycle);',
         'takeAudioRecoveryFromPreviousPage();',
@@ -94,6 +95,19 @@ describe('app.ts wiring copied by the page navigation harness', () => {
         "bfcacheReloadMessage: () => t('dialog.refreshing_session'),",
         'onPageHide: keepAudioRecoveryForNextPage,',
         'log, }); }',
+      ].join(' '),
+    );
+  });
+
+  it('asks for the same guarded room on Back and on closing the page', () => {
+    expect(block(appSource, 'function isRoomGuarded(): boolean {')).toBe(
+      [
+        'function isRoomGuarded(): boolean {',
+        'return isGuardedSession({',
+        "sessionStarted: getState('setup.sessionStarted'),",
+        "role: getState('network.appRole'),",
+        'roomId: getRoomContext().roomId,',
+        'hostsGuests: hasGuestsInStandardRoomHere(), }); }',
       ].join(' '),
     );
   });
@@ -108,10 +122,7 @@ describe('app.ts wiring copied by the page navigation harness', () => {
         'getCurrentUrl: () => currentRoomPageUrl(getRoomContext()),',
         "onNavigationError: (error) => log.warn('[App] Back navigation failed:', error), });",
         'const controller = createBackButtonGuardController({',
-        'isSessionActive: () => isGuardedSession({',
-        "sessionStarted: getState('setup.sessionStarted'),",
-        "role: getState('network.appRole'),",
-        'roomId: getRoomContext().roomId, }),',
+        'isSessionActive: isRoomGuarded,',
         'hasOpenWindow, closeTopWindow: offerBackToTopWindow, whenSurfaceSettled: whenBackSurfaceSettled,',
         "isSurfaceReady: () => !getState('setup.sessionStarted') || !document.getElementById('setup-overlay')?.classList.contains('active'),",
         "isDocumentVisible: () => document.visibilityState === 'visible',",
@@ -134,6 +145,7 @@ describe('app.ts wiring copied by the page navigation harness', () => {
         "bus.on('state:network.appRole', controller.handleStateChange);",
         "bus.on('state:setup.sessionStarted', controller.handleStateChange);",
         "bus.on('state:room.context', controller.handleStateChange);",
+        "bus.on('state:network.connectedPeers', controller.handleStateChange);",
         "bus.on('setup:app-entrance', controller.handleStateChange);",
         'onOverlayStackChange(controller.handleStateChange);',
         'onNavigationPendingChange(controller.handleStateChange);',

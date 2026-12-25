@@ -208,6 +208,7 @@ const ptBr: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Nenhuma mídia sendo reproduzida',
   'player.select_file_hint': 'Selecione um arquivo ou confira a playlist',
+  'player.wait_for_media_hint': 'A mídia iniciada tocará em sincronia',
   'player.visualizer': 'Visualizador de áudio',
   'player.seek': 'Posição da reprodução',
   'player.seek_unavailable_system_audio':
@@ -601,7 +602,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.no_tracks': 'Não há faixas para reproduzir',
   'toast.add_media_to_play': 'Adicione mídia para reproduzir',
   'toast.no_invite_code': 'Ainda não há código de convite',
-  'toast.invite_code_settings': 'Compartilhe o link de convite pela aba Conectar',
   'toast.cant_select_file': 'Não é possível selecionar um arquivo',
   'toast.unsupported_files_excluded': '{{count}} arquivos não compatíveis ignorados',
   'toast.no_supported_audio_files': 'Não há arquivos de áudio compatíveis para adicionar',
@@ -677,6 +677,9 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Sair da sala',
   'dialog.return_home_msg': 'Voltar para a tela inicial?',
   'dialog.return_home_detail': 'Você será desconectado da sala atual.',
+  'dialog.return_home_host_detail':
+    'Se você sair, a sala será encerrada e todos serão desconectados.',
+  'dialog.return_home_uploads': 'O envio de {{count}} faixas será cancelado.',
   'dialog.leaving_session': 'Saindo da sala...',
   'dialog.refreshing_session': 'Atualizando a sala...',
   'dialog.background_resume_title': 'O app foi brevemente para segundo plano',
@@ -686,6 +689,8 @@ const ptBr: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Ativar áudio',
   'dialog.background_resume_message':
     'Se a sincronização falhar ou o áudio não tocar, feche o app completamente e abra de novo.',
+  'dialog.background_resume_host_message':
+    'Se a sincronização falhar ou o áudio não tocar, pause e reproduza de novo.\nSe você fechar o app, a sala será encerrada e todos serão desconectados.',
   'dialog.background_resume_sync_fallback_message':
     'Se a sincronização falhar ou o áudio não tocar, feche o app completamente e abra de novo.',
   'dialog.got_it': 'Entendi',
@@ -1013,6 +1018,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} arquivo não compatível não será adicionado.',
   },
+  'dialog.return_home_uploads': { one: 'O envio de {{count}} faixa será cancelado.' },
   'pro.join_rate_limited': {
     one: 'Muitas tentativas de entrar\nTente novamente em {{count}} minuto',
   },

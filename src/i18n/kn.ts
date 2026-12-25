@@ -115,6 +115,7 @@ const kn: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ಯಾವುದೇ ಮೀಡಿಯಾ ಪ್ಲೇ ಆಗುತ್ತಿಲ್ಲ',
   'player.select_file_hint': 'ಫೈಲ್ ಆರಿಸಿ ಅಥವಾ ಪ್ಲೇಲಿಸ್ಟ್ ಪರಿಶೀಲಿಸಿ',
+  'player.wait_for_media_hint': 'ಮೀಡಿಯಾ ಪ್ರಾರಂಭವಾದಾಗ ಸಿಂಕ್‌ನಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ',
   'player.visualizer': 'ಆಡಿಯೊ ದೃಶ್ಯೀಕರಣ',
   'player.seek': 'ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ',
   'player.seek_unavailable_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿರುವಾಗ ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ',
@@ -605,7 +606,6 @@ const kn: Record<I18nKey, string> = {
   'toast.no_tracks': 'ಪ್ಲೇ ಮಾಡಲು ಯಾವುದೇ ಟ್ರ್ಯಾಕ್‌ಗಳಿಲ್ಲ',
   'toast.add_media_to_play': 'ದಯವಿಟ್ಟು ಮೀಡಿಯಾ ಸೇರಿಸಿ',
   'toast.no_invite_code': 'ಇನ್ನೂ ಆಮಂತ್ರಣ ಕೋಡ್ ಇಲ್ಲ',
-  'toast.invite_code_settings': 'ಸಂಪರ್ಕ ಟ್ಯಾಬ್‌ನಿಂದ ಆಮಂತ್ರಣ ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ',
   'toast.cant_select_file': 'ಫೈಲ್ ಆರಿಸಲಾಗುವುದಿಲ್ಲ',
   'toast.unsupported_files_excluded': 'ಬೆಂಬಲಿಸದ ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {{count}}',
   'toast.no_supported_audio_files': 'ಸೇರಿಸಲು ಬೆಂಬಲಿತ ಆಡಿಯೊ ಫೈಲ್‌ಗಳಿಲ್ಲ',
@@ -710,6 +710,8 @@ const kn: Record<I18nKey, string> = {
   'dialog.return_home_title': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಿ',
   'dialog.return_home_msg': 'ಪ್ರಾರಂಭದ ಪರದೆಗೆ ಹಿಂತಿರುಗಬೇಕೆ?',
   'dialog.return_home_detail': 'ಪ್ರಸ್ತುತ ಸೆಷನ್‌ನಿಂದ ನಿಮ್ಮ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
+  'dialog.return_home_host_detail': 'ನೀವು ನಿರ್ಗಮಿಸಿದರೆ ರೂಮ್ ಮುಚ್ಚುತ್ತದೆ ಮತ್ತು ಎಲ್ಲರ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
+  'dialog.return_home_uploads': 'ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿರುವ {{count}} ಟ್ರ್ಯಾಕ್‌ಗಳು ರದ್ದಾಗುತ್ತವೆ.',
   'dialog.leaving_session': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಲಾಗುತ್ತಿದೆ...',
   'dialog.refreshing_session': 'ಸೆಷನ್ ರಿಫ್ರೆಶ್ ಆಗುತ್ತಿದೆ...',
   'dialog.background_resume_title': 'ಆ್ಯಪ್ ಸ್ವಲ್ಪ ಸಮಯ ಹಿನ್ನೆಲೆಗೆ ಹೋಗಿತ್ತು',
@@ -719,6 +721,8 @@ const kn: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'ಆಡಿಯೊ ಮರುಸ್ಥಾಪಿಸಿ',
   'dialog.background_resume_message':
     'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ಆ್ಯಪ್ ಅನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
+  'dialog.background_resume_host_message':
+    'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ವಿರಾಮಗೊಳಿಸಿ ಮತ್ತೆ ಪ್ಲೇ ಮಾಡಿ.\nಆ್ಯಪ್ ಮುಚ್ಚಿದರೆ ರೂಮ್ ಮುಚ್ಚುತ್ತದೆ ಮತ್ತು ಎಲ್ಲರ ಸಂಪರ್ಕ ಕಡಿತಗೊಳ್ಳುತ್ತದೆ.',
   'dialog.background_resume_sync_fallback_message':
     'ಸಿಂಕ್ ಸರಿಯಾಗಿರದಿದ್ದರೆ ಅಥವಾ ಆಡಿಯೊ ಪ್ಲೇ ಆಗದಿದ್ದರೆ ಆ್ಯಪ್ ಅನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
   'dialog.got_it': 'ಅರ್ಥವಾಯಿತು',
@@ -972,6 +976,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: 'ಬೆಂಬಲಿಸದ {{count}} ಫೈಲ್ ಅನ್ನು ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ.',
   },
+  'dialog.return_home_uploads': { one: 'ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿರುವ {{count}} ಟ್ರ್ಯಾಕ್ ರದ್ದಾಗುತ್ತದೆ.' },
   'pro.join_rate_limited': {
     one: 'ಸೇರುವ ಪ್ರಯತ್ನಗಳು ತುಂಬಾ ಹೆಚ್ಚಾಗಿವೆ\n{{count}} ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   },

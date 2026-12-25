@@ -116,6 +116,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Ingen medier spilles av',
   'player.select_file_hint': 'Velg en fil, eller sjekk spillelisten',
+  'player.wait_for_media_hint': 'Medier som startes, spilles av synkront',
   'player.visualizer': 'Lydvisualisering',
   'player.seek': 'Avspillingsposisjon',
   'player.seek_unavailable_system_audio': 'Du kan ikke spole mens systemlyd deles',
@@ -625,7 +626,6 @@ const nb: Record<I18nKey, string> = {
   'toast.no_tracks': 'Det finnes ingen spor å spille av',
   'toast.add_media_to_play': 'Legg til medier',
   'toast.no_invite_code': 'Det finnes ingen invitasjonskode ennå',
-  'toast.invite_code_settings': 'Del invitasjonslenken fra Koble til-fanen',
   'toast.cant_select_file': 'Kan ikke velge en fil',
   'toast.unsupported_files_excluded': 'Filer som ikke støttes, ble hoppet over: {{count}}',
   'toast.no_supported_audio_files': 'Det finnes ingen støttede lydfiler å legge til',
@@ -733,6 +733,8 @@ const nb: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Forlat økten',
   'dialog.return_home_msg': 'Vil du gå tilbake til startskjermen?',
   'dialog.return_home_detail': 'Du blir koblet fra den gjeldende økten.',
+  'dialog.return_home_host_detail': 'Hvis du går ut, stenges rommet og alle blir koblet fra.',
+  'dialog.return_home_uploads': 'Opplastingen av {{count}} spor blir avbrutt.',
   'dialog.leaving_session': 'Forlater økten…',
   'dialog.refreshing_session': 'Oppdaterer økten…',
   'dialog.background_resume_title': 'Appen var en kort stund i bakgrunnen',
@@ -742,6 +744,8 @@ const nb: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Slå på lyd',
   'dialog.background_resume_message':
     'Lukk appen helt og åpne den igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
+  'dialog.background_resume_host_message':
+    'Sett på pause og spill av igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.\nHvis du lukker appen, stenges rommet og alle blir koblet fra.',
   'dialog.background_resume_sync_fallback_message':
     'Lukk appen helt og åpne den igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
   'dialog.got_it': 'Skjønner',

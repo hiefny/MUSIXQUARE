@@ -208,6 +208,7 @@ const de: Record<I18nKey, string> = {
   // Player
   'player.no_media': 'Keine Medienwiedergabe',
   'player.select_file_hint': 'Wähle eine Datei oder sieh in der Playlist nach',
+  'player.wait_for_media_hint': 'Gestartete Medien laufen hier synchron',
   'player.visualizer': 'Audio-Visualisierung',
   'player.seek': 'Wiedergabeposition',
   'player.seek_unavailable_system_audio':
@@ -603,7 +604,6 @@ const de: Record<I18nKey, string> = {
   'toast.no_tracks': 'Keine Titel zum Abspielen',
   'toast.add_media_to_play': 'Bitte Medien hinzufügen',
   'toast.no_invite_code': 'Noch kein Einladungscode',
-  'toast.invite_code_settings': 'Teile den Einladungslink im Tab „Verbinden“',
   'toast.cant_select_file': 'Datei kann nicht ausgewählt werden',
   'toast.unsupported_files_excluded': 'Nicht unterstützte Dateien übersprungen: {{count}}',
   'toast.no_supported_audio_files': 'Keine unterstützten Audiodateien gefunden',
@@ -678,6 +678,9 @@ const de: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Raum verlassen',
   'dialog.return_home_msg': 'Zum Startbildschirm zurückkehren?',
   'dialog.return_home_detail': 'Du wirst vom aktuellen Raum getrennt.',
+  'dialog.return_home_host_detail':
+    'Wenn du gehst, wird der Raum geschlossen und alle werden getrennt.',
+  'dialog.return_home_uploads': 'Der Upload von {{count}} Titeln wird abgebrochen.',
   'dialog.leaving_session': 'Raum wird verlassen...',
   'dialog.refreshing_session': 'Raum wird aktualisiert...',
   'dialog.background_resume_title': 'Die App war kurz im Hintergrund',
@@ -687,6 +690,8 @@ const de: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Ton aktivieren',
   'dialog.background_resume_message':
     'Wenn die Wiedergabe nicht synchron läuft oder kein Ton zu hören ist, schließe die App vollständig und öffne sie erneut.',
+  'dialog.background_resume_host_message':
+    'Wenn Sync nicht stimmt oder kein Audio spielt, pausiere die Wiedergabe und starte sie erneut.\nWenn du die App schließt, wird der Raum geschlossen und alle werden getrennt.',
   'dialog.background_resume_sync_fallback_message':
     'Wenn die Wiedergabe nicht synchron läuft oder kein Ton zu hören ist, schließe die App vollständig und öffne sie erneut.',
   'dialog.got_it': 'Verstanden',
@@ -1014,6 +1019,7 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} nicht unterstützte Datei wird nicht hinzugefügt.',
   },
+  'dialog.return_home_uploads': { one: 'Der Upload von {{count}} Titel wird abgebrochen.' },
   'pro.join_rate_limited': {
     one: 'Zu viele Beitrittsversuche\nVersuche es in {{count}} Minute erneut',
   },

@@ -114,6 +114,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nem szól semmi',
   'player.select_file_hint': 'Válassz fájlt, vagy ellenőrizd a lejátszási listát',
+  'player.wait_for_media_hint': 'Az elindított média szinkronban szól majd',
   'player.visualizer': 'Hangmegjelenítő',
   'player.seek': 'Lejátszási pozíció',
   'player.seek_unavailable_system_audio':
@@ -634,7 +635,6 @@ const hu: Record<I18nKey, string> = {
   'toast.no_tracks': 'Nincs lejátszható szám',
   'toast.add_media_to_play': 'Adj hozzá médiát',
   'toast.no_invite_code': 'Még nincs meghívókód',
-  'toast.invite_code_settings': 'Oszd meg a meghívóhivatkozást a Kapcsolódás lapon',
   'toast.cant_select_file': 'Nem választható ki fájl',
   'toast.unsupported_files_excluded': '{{count}} nem támogatott fájl kihagyva',
   'toast.no_supported_audio_files': 'Nincs hozzáadható támogatott hangfájl',
@@ -743,6 +743,9 @@ const hu: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Kilépés a szobából',
   'dialog.return_home_msg': 'Visszatérsz a kezdőképernyőre?',
   'dialog.return_home_detail': 'Megszakad a kapcsolat a jelenlegi szobával.',
+  'dialog.return_home_host_detail':
+    'Ha kilépsz, a szoba bezárul, és mindenki kapcsolata megszakad.',
+  'dialog.return_home_uploads': '{{count}} szám feltöltése megszakad.',
   'dialog.leaving_session': 'Kilépés a szobából...',
   'dialog.refreshing_session': 'Munkamenet frissítése...',
   'dialog.background_resume_title': 'Az alkalmazás rövid időre háttérbe került',
@@ -752,6 +755,8 @@ const hu: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Hang vissza',
   'dialog.background_resume_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
+  'dialog.background_resume_host_message':
+    'Ha a szinkronizálás pontatlan, vagy nincs hang, szüneteltesd a lejátszást, majd indítsd el újra.\nHa bezárod az alkalmazást, a szoba bezárul, és mindenki kapcsolata megszakad.',
   'dialog.background_resume_sync_fallback_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
   'dialog.got_it': 'Értem',

@@ -113,6 +113,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'لا توجد وسائط قيد التشغيل',
   'player.select_file_hint': 'اختر ملفًا أو راجع قائمة التشغيل',
+  'player.wait_for_media_hint': 'عند بدء التشغيل، ستعمل الوسائط هنا بالتزامن',
   'player.visualizer': 'العرض المرئي للصوت',
   'player.seek': 'موضع التشغيل',
   'player.seek_unavailable_system_audio': 'لا يمكنك الانتقال داخل المقطع أثناء مشاركة صوت النظام',
@@ -607,7 +608,6 @@ const ar: Record<I18nKey, string> = {
   'toast.no_tracks': 'لا توجد مقاطع للتشغيل',
   'toast.add_media_to_play': 'يرجى إضافة وسائط',
   'toast.no_invite_code': 'لا يوجد رمز دعوة بعد',
-  'toast.invite_code_settings': 'شارك رابط الدعوة من تبويب الاتصال',
   'toast.cant_select_file': 'تعذّر اختيار ملف',
   'toast.unsupported_files_excluded': 'تم تخطي الملفات غير المدعومة: {{count}}',
   'toast.no_supported_audio_files': 'لا توجد ملفات صوتية مدعومة لإضافتها',
@@ -712,6 +712,8 @@ const ar: Record<I18nKey, string> = {
   'dialog.return_home_title': 'مغادرة الجلسة',
   'dialog.return_home_msg': 'هل تريد العودة إلى شاشة البداية؟',
   'dialog.return_home_detail': 'سينقطع اتصالك بالجلسة الحالية.',
+  'dialog.return_home_host_detail': 'إذا غادرت، فستُغلق الغرفة وينقطع اتصال الجميع.',
+  'dialog.return_home_uploads': 'سيتم إلغاء رفع {{count}} من المقاطع.',
   'dialog.leaving_session': 'جارٍ مغادرة الجلسة...',
   'dialog.refreshing_session': 'جارٍ تحديث الجلسة...',
   'dialog.background_resume_title': 'انتقل التطبيق إلى الخلفية لفترة وجيزة',
@@ -721,6 +723,8 @@ const ar: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'استعادة الصوت',
   'dialog.background_resume_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
+  'dialog.background_resume_host_message':
+    'إذا اختلت المزامنة أو لم يعمل الصوت، فأوقف التشغيل مؤقتًا ثم شغّله مجددًا.\nإذا أغلقت التطبيق، فستُغلق الغرفة وينقطع اتصال الجميع.',
   'dialog.background_resume_sync_fallback_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
   'dialog.got_it': 'فهمت',
@@ -1017,6 +1021,12 @@ export const pluralMessages = {
     two: 'لن تتم إضافة {{count}} ملفين غير مدعومين.',
     few: 'لن تتم إضافة {{count}} ملفات غير مدعومة.',
     many: 'لن تتم إضافة {{count}} ملفًا غير مدعوم.',
+  },
+  'dialog.return_home_uploads': {
+    one: 'سيتم إلغاء رفع {{count}} مقطع.',
+    two: 'سيتم إلغاء رفع {{count}} مقطعين.',
+    few: 'سيتم إلغاء رفع {{count}} مقاطع.',
+    many: 'سيتم إلغاء رفع {{count}} مقطعًا.',
   },
   'pro.join_rate_limited': {
     two: 'محاولات الانضمام كثيرة جدًا\nحاول مرة أخرى بعد {{count}} دقيقتين',

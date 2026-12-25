@@ -111,6 +111,7 @@ const th: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'ไม่มีสื่อที่กำลังเล่น',
   'player.select_file_hint': 'เลือกไฟล์หรือดูเพลย์ลิสต์',
+  'player.wait_for_media_hint': 'เมื่อเริ่มเล่นสื่อ สื่อจะเล่นที่นี่แบบซิงก์กัน',
   'player.visualizer': 'ภาพแสดงเสียง',
   'player.seek': 'ตำแหน่งการเล่น',
   'player.seek_unavailable_system_audio': 'เลื่อนตำแหน่งการเล่นไม่ได้ขณะแชร์เสียงระบบ',
@@ -591,7 +592,6 @@ const th: Record<I18nKey, string> = {
   'toast.no_tracks': 'ไม่มีรายการให้เล่น',
   'toast.add_media_to_play': 'โปรดเพิ่มสื่อเพื่อเล่น',
   'toast.no_invite_code': 'ยังไม่มีรหัสเชิญ',
-  'toast.invite_code_settings': 'แชร์ลิงก์เชิญได้จากแท็บ "เชื่อมต่อ"',
   'toast.cant_select_file': 'เลือกไฟล์ไม่ได้',
   'toast.unsupported_files_excluded': 'จะข้ามไฟล์ที่ไม่รองรับ {{count}} ไฟล์',
   'toast.no_supported_audio_files': 'ไม่มีไฟล์เสียงที่เพิ่มได้',
@@ -693,6 +693,8 @@ const th: Record<I18nKey, string> = {
   'dialog.return_home_title': 'ออกจากห้อง',
   'dialog.return_home_msg': 'กลับไปหน้าจอเริ่มต้นไหม?',
   'dialog.return_home_detail': 'คุณจะถูกตัดการเชื่อมต่อจากห้องปัจจุบัน',
+  'dialog.return_home_host_detail': 'ถ้าคุณออก ห้องจะปิดและทุกคนจะถูกตัดการเชื่อมต่อ',
+  'dialog.return_home_uploads': 'การอัปโหลด {{count}} รายการจะถูกยกเลิก',
   'dialog.leaving_session': 'กำลังออก...',
   'dialog.refreshing_session': 'กำลังรีเฟรชห้อง...',
   'dialog.background_resume_title': 'แอปเพิ่งไปอยู่เบื้องหลังชั่วครู่',
@@ -701,6 +703,8 @@ const th: Record<I18nKey, string> = {
     'หลังจากกลับมาจากเบื้องหลัง ระบบยังไม่สามารถกู้คืนเสียงบนอุปกรณ์นี้ได้ ห้องจะยังคงเชื่อมต่ออยู่ระหว่างที่เราปรับเสียงของอุปกรณ์นี้ให้ตรงกันอีกครั้ง',
   'dialog.audio_recovery_action': 'กู้คืนเสียง',
   'dialog.background_resume_message': 'ถ้าซิงก์ไม่ตรงหรือเสียงไม่เล่น ให้ปิดแอปให้สนิทแล้วเปิดใหม่',
+  'dialog.background_resume_host_message':
+    'ถ้าซิงก์ไม่ตรงหรือเสียงไม่เล่น ให้ลองหยุดชั่วคราวแล้วเล่นใหม่\nถ้าคุณปิดแอป ห้องจะปิดและทุกคนจะถูกตัดการเชื่อมต่อ',
   'dialog.background_resume_sync_fallback_message': 'ถ้าซิงก์ไม่ตรงหรือเสียงไม่เล่น ให้ปิดแอปให้สนิทแล้วเปิดใหม่',
   'dialog.got_it': 'เข้าใจแล้ว',
   'dialog.continue_using': 'ใช้ต่อ',

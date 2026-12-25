@@ -399,10 +399,24 @@ export interface AppStateModel {
   role: 'idle' | 'host' | 'guest';
   sessionStarted: boolean;
   roomId: string | null;
+  /** Another device is in the standard room this tab hosts, also before Start. */
+  hostsGuests?: boolean;
 }
 
 export const IN_ROOM: AppStateModel = { role: 'host', sessionStarted: true, roomId: '000001' };
-export const OUTSIDE_ROOM: AppStateModel = { role: 'idle', sessionStarted: false, roomId: null };
+export const OUTSIDE_ROOM: AppStateModel = {
+  role: 'idle',
+  sessionStarted: false,
+  roomId: null,
+  hostsGuests: false,
+};
+/** The code screen of a host another device has joined, before Start. */
+export const CODE_SCREEN_WITH_GUEST: AppStateModel = {
+  role: 'host',
+  sessionStarted: false,
+  roomId: null,
+  hostsGuests: true,
+};
 
 export interface LazyFeatureOutcomes {
   readonly events: string[];
@@ -498,6 +512,14 @@ export function bootPageNavigationShell(options: BootOptions = {}): PageNavigati
   const listeners = new AbortController();
   const disposers: Array<() => void> = [];
 
+  const isRoomGuarded = (): boolean =>
+    isGuardedSession({
+      sessionStarted: app.sessionStarted,
+      role: app.role,
+      roomId: app.roomId,
+      hostsGuests: app.hostsGuests ?? false,
+    });
+
   // app.ts:1131 'OverlayObservers'.
   initOverlayObservers();
 
@@ -508,7 +530,9 @@ export function bootPageNavigationShell(options: BootOptions = {}): PageNavigati
       surfaceHost: fullscreenSurfaceHost,
       onSurfaceHostChange: onFullscreenSurfaceHostChange,
     });
-    const lifecycle = { getRole: () => app.role, leaveSession };
+    // app.ts also counts a code screen nobody has joined, which no test here
+    // models.
+    const lifecycle = { getRole: () => app.role, isRoomOpen: isRoomGuarded, leaveSession };
     const handlers = initPageLifecycleHandlers(lifecycle);
     disposers.push(() => handlers.dispose());
     takeAudioRecoveryFromPreviousPage();
@@ -533,8 +557,7 @@ export function bootPageNavigationShell(options: BootOptions = {}): PageNavigati
   });
   disposers.push(() => backHistory.dispose());
   const controller = createBackButtonGuardController({
-    isSessionActive: () =>
-      isGuardedSession({ sessionStarted: app.sessionStarted, role: app.role, roomId: app.roomId }),
+    isSessionActive: isRoomGuarded,
     hasOpenWindow,
     closeTopWindow: offerBackToTopWindow,
     whenSurfaceSettled: whenBackSurfaceSettled,

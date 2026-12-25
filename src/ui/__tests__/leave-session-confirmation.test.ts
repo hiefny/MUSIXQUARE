@@ -9,7 +9,11 @@ const mocks = vi.hoisted(() => ({ showDialog: vi.fn() }));
 
 vi.mock('../dialog.ts', () => ({ showDialog: mocks.showDialog }));
 
+import { resetState, setState } from '../../core/state.ts';
 import { t } from '../../i18n/index.ts';
+import { setActiveProRoomUploadQueue } from '../../pro-room/active-upload-queue.ts';
+import type { ProRoomUploadQueue, ProRoomUploadRow } from '../../pro-room/upload-queue.ts';
+import { setRoomContext } from '../../rooms/authority.ts';
 import { confirmLeaveSession } from '../leave-session-confirmation.ts';
 
 // Owner decision (2026-10-29, items 9 and 12): one "Leave Session"
@@ -20,7 +24,13 @@ import { confirmLeaveSession } from '../leave-session-confirmation.ts';
 // its title and its body.
 const read = (path: string): string => readFileSync(resolve(path), 'utf8');
 
+/** The body the last dialog shows now. */
+const shownMessage = (): string =>
+  (mocks.showDialog.mock.lastCall![0] as { message: () => string }).message();
+
 beforeEach(() => {
+  resetState();
+  setActiveProRoomUploadQueue(null);
   mocks.showDialog.mockReset().mockResolvedValue({ action: 'secondary' });
 });
 
@@ -35,12 +45,71 @@ describe('the leave-session confirmation', () => {
 
     expect(mocks.showDialog).toHaveBeenCalledExactlyOnceWith({
       title: t('dialog.return_home_title'),
-      message: message(),
+      message: expect.any(Function),
+      refreshOn: expect.any(Function),
       buttonText: t('common.leave'),
       secondaryText: t('common.stay'),
       defaultFocus: 'secondary',
       tone: 'danger',
     });
+    expect(shownMessage()).toBe(message());
+  });
+
+  it('tells a standard host, also on the code screen, that leaving ends the room', async () => {
+    setState('network.appRole', 'host');
+    setState('network.sessionCode', '654321');
+
+    await confirmLeaveSession('start-screen');
+    expect(shownMessage()).toBe(
+      `${t('dialog.return_home_msg')}\n${t('dialog.return_home_host_detail')}`,
+    );
+    await confirmLeaveSession('history');
+    expect(shownMessage()).toBe(t('dialog.return_home_host_detail'));
+  });
+
+  it('counts the PRO uploads that leaving cancels, and keeps the count current', async () => {
+    setRoomContext({
+      kind: 'pro',
+      roomId: '000001',
+      role: 'coordinator',
+      coordinatorId: 'member-a',
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: [],
+    });
+    const row = (phase: ProRoomUploadRow['phase']): ProRoomUploadRow => ({
+      id: phase,
+      batchId: 'batch',
+      name: 'track.mp3',
+      size: 1,
+      phase,
+    });
+    let notify = (): void => undefined;
+    const queue = {
+      // Failed uploads are already lost and a confirming one may still be saved.
+      rows: (['waiting', 'uploading', 'confirming', 'completed', 'failed'] as const).map(row),
+      subscribe: (listener: () => void) => {
+        notify = listener;
+        return () => undefined;
+      },
+    };
+    setActiveProRoomUploadQueue(queue as unknown as ProRoomUploadQueue);
+
+    await confirmLeaveSession('history');
+    expect(shownMessage()).toBe(
+      `${t('dialog.return_home_detail')}\n${t('dialog.return_home_uploads', { count: 2 })}`,
+    );
+
+    const { refreshOn } = mocks.showDialog.mock.lastCall![0] as {
+      refreshOn: (refresh: () => void) => () => void;
+    };
+    const refresh = vi.fn();
+    const stop = refreshOn(refresh);
+    queue.rows = [row('completed')];
+    notify();
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(shownMessage()).toBe(t('dialog.return_home_detail'));
+    stop();
   });
 
   it.each([
@@ -56,7 +125,12 @@ describe('the leave-session confirmation', () => {
   });
 
   it('is the only Leave Session dialog, and every leave asks through it', () => {
-    const callers = ['src/ui/connect.ts', 'src/app.ts', 'src/ui/player-controls.ts'];
+    const callers = [
+      'src/ui/connect.ts',
+      'src/app.ts',
+      'src/ui/player-controls.ts',
+      'src/ui/setup-host.ts',
+    ];
     for (const path of callers) {
       expect(read(path), path).toMatch(
         /\bconfirmLeaveSession\(\s*'(?:start-screen|history)'\s*\)/u,

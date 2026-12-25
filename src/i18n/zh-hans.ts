@@ -198,6 +198,7 @@ const zhHans: Record<I18nKey, string> = {
   // Player
   'player.no_media': '暂无播放中的媒体',
   'player.select_file_hint': '请选择文件或检查播放列表',
+  'player.wait_for_media_hint': '开始播放后会在这里同步播放',
   'player.visualizer': '音频可视化',
   'player.seek': '播放位置',
   'player.seek_unavailable_system_audio': '共享系统音频时无法调整播放位置',
@@ -548,7 +549,6 @@ const zhHans: Record<I18nKey, string> = {
   'toast.no_tracks': '没有可播放的媒体',
   'toast.add_media_to_play': '请添加媒体',
   'toast.no_invite_code': '还没有邀请码',
-  'toast.invite_code_settings': '可在“连接”标签页分享邀请链接',
   'toast.cant_select_file': '无法选择文件',
   'toast.unsupported_files_excluded': '将跳过 {{count}} 个不支持的文件',
   'toast.no_supported_audio_files': '没有可添加的兼容音频文件',
@@ -614,6 +614,8 @@ const zhHans: Record<I18nKey, string> = {
   'dialog.return_home_title': '离开房间',
   'dialog.return_home_msg': '返回初始界面吗？',
   'dialog.return_home_detail': '你将与当前房间断开连接。',
+  'dialog.return_home_host_detail': '离开后房间将关闭，所有人都会断开连接。',
+  'dialog.return_home_uploads': '正在上传的 {{count}} 首曲目将被取消。',
   'dialog.leaving_session': '正在离开房间...',
   'dialog.refreshing_session': '正在重新加载房间...',
   'dialog.background_resume_title': '应用短暂进入了后台',
@@ -622,6 +624,8 @@ const zhHans: Record<I18nKey, string> = {
     '从后台返回后，此设备的音频未能恢复。房间连接会保持不变，MUSIXQUARE 将重新校准此设备的声音。',
   'dialog.audio_recovery_action': '恢复音频',
   'dialog.background_resume_message': '如果同步不准或没有声音，请完全关闭应用后重新打开。',
+  'dialog.background_resume_host_message':
+    '如果同步不准或没有声音，请先暂停，再重新播放试试。\n关闭应用后房间将关闭，所有人都会断开连接。',
   'dialog.background_resume_sync_fallback_message':
     '如果同步不准或没有声音，请完全关闭应用后重新打开。',
   'dialog.got_it': '知道了',

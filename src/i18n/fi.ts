@@ -115,6 +115,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Mitään mediaa ei toisteta',
   'player.select_file_hint': 'Valitse tiedosto tai tarkista soittolista',
+  'player.wait_for_media_hint': 'Käynnistetty media toistetaan synkronoidusti',
   'player.visualizer': 'Äänen visualisointi',
   'player.seek': 'Toistokohta',
   'player.seek_unavailable_system_audio':
@@ -624,7 +625,6 @@ const fi: Record<I18nKey, string> = {
   'toast.no_tracks': 'Ei toistettavia kappaleita',
   'toast.add_media_to_play': 'Lisää mediaa',
   'toast.no_invite_code': 'Kutsukoodia ei ole vielä',
-  'toast.invite_code_settings': 'Jaa kutsulinkki Yhteys-välilehdeltä',
   'toast.cant_select_file': 'Tiedostoa ei voi valita',
   'toast.unsupported_files_excluded': 'Ohitettiin tiedostoja, joita ei tueta: {{count}}',
   'toast.no_supported_audio_files': 'Lisättäviä tuettuja äänitiedostoja ei ole',
@@ -733,6 +733,8 @@ const fi: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Poistu istunnosta',
   'dialog.return_home_msg': 'Palataanko aloitusnäyttöön?',
   'dialog.return_home_detail': 'Yhteytesi nykyiseen istuntoon katkaistaan.',
+  'dialog.return_home_host_detail': 'Jos poistut, huone sulkeutuu ja kaikkien yhteys katkaistaan.',
+  'dialog.return_home_uploads': '{{count}} kappaleen lähetys perutaan.',
   'dialog.leaving_session': 'Poistutaan istunnosta…',
   'dialog.refreshing_session': 'Päivitetään istuntoa…',
   'dialog.background_resume_title': 'Sovellus siirtyi hetkeksi taustalle',
@@ -742,6 +744,8 @@ const fi: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Palauta ääni',
   'dialog.background_resume_message':
     'Jos synkronointi ei toimi tai ääntä ei kuulu, sulje sovellus kokonaan ja avaa se uudelleen.',
+  'dialog.background_resume_host_message':
+    'Jos synkronointi ei toimi tai ääntä ei kuulu, keskeytä toisto ja aloita se uudelleen.\nJos suljet sovelluksen, huone sulkeutuu ja kaikkien yhteys katkaistaan.',
   'dialog.background_resume_sync_fallback_message':
     'Jos synkronointi ei toimi tai ääntä ei kuulu, sulje sovellus kokonaan ja avaa se uudelleen.',
   'dialog.got_it': 'Selvä',

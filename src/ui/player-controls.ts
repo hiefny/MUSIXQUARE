@@ -46,6 +46,7 @@ import {
   type FullscreenTarget,
 } from '../core/fullscreen.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
+import { hasQueueAuthority } from '../network/queue-authority.ts';
 import { AUDIO_FILE_ACCEPT } from '../media/audio-file.ts';
 import {
   clearPreviewDebounce,
@@ -142,7 +143,6 @@ let _mediaSourcePreviousFocus: HTMLElement | null = null;
 // shows the fading picker's option back at System Audio.
 let _mediaSourceCloseQueued = false;
 let _youtubePopupPreviousFocus: HTMLElement | null = null;
-let _playButtonMediaEnabled = false;
 let _mainSyncPending = false;
 let _mainSyncRequestToken = 0;
 let _mediaSourceAttentionButton: HTMLElement | null = null;
@@ -158,7 +158,7 @@ function clearMediaSourceAttentionHint(): void {
   _mediaSourceAttentionEnd = null;
 }
 
-function revealMediaSourceButton(): void {
+function revealMediaSourceButton(options: { focus?: boolean } = {}): void {
   const button = getUiElement<HTMLButtonElement>('btn-media-source');
   if (!button) return;
 
@@ -168,14 +168,12 @@ function revealMediaSourceButton(): void {
     block: 'nearest',
     inline: 'nearest',
   });
-  button.focus({ preventScroll: true });
+  if (options.focus !== false) button.focus({ preventScroll: true });
 
   clearMediaSourceAttentionHint();
-  // Bootstrap may already be animating this button without going through
-  // this helper. Always remove the target class itself before forcing reflow.
   button.classList.remove('attention-hint');
-  // Restart the same three-pulse hint used after host bootstrap, even when
-  // Play is tapped repeatedly before the previous animation finishes.
+  // Restart the three-pulse hint from its first pulse, even when Play is
+  // tapped repeatedly before the previous animation finishes.
   void button.offsetWidth;
   button.classList.add('attention-hint');
   const onAnimationEnd = (event: AnimationEvent) => {
@@ -227,6 +225,20 @@ function syncPlayButtonLoadingClass(): void {
   }
 }
 
+/**
+ * Whether Play, Previous and Next have anything to act on: a listed track, or
+ * media already on the player. The playlist answers, so the buttons look the
+ * same to everyone in the room whatever was loaded last.
+ */
+function hasTransportMedia(): boolean {
+  return (
+    getState('playlist.items').length > 0 ||
+    getCurrentQueueItemId() !== null ||
+    isPlaybackModeFile() ||
+    isPlaybackModeYouTube()
+  );
+}
+
 /** A decoded first file can remain pending until the user asks to play. */
 export function isPlaybackControlReady(): boolean {
   // Standard toggles are ignored during an iframe load. PRO dispatches to the
@@ -235,7 +247,7 @@ export function isPlaybackControlReady(): boolean {
     return false;
   return (
     !isPlaybackModeSystemAudio() &&
-    _playButtonMediaEnabled &&
+    hasTransportMedia() &&
     !_proPlaybackControlLoading &&
     !_proPlaybackTransitionLoading &&
     !isProRoomTrackChangeIntentPending() &&
@@ -259,18 +271,29 @@ function syncPlayButtonAuthority(): void {
   const hasAuthority = !roomAuthorityApplies || hasRoomCapability('playback.control');
   const authorityTip = roomCapabilityFeedbackTip('playback.control');
   const systemAudioLocked = isPlaybackModeSystemAudio();
+  const nothingToPlay = !hasTransportMedia();
   for (const id of ['play-btn', 'btn-prev', 'btn-next']) {
     const transportButton = getUiElement(id);
     if (!transportButton) continue;
     // Sharing has no transport controls. Native disabled also blocks keyboard
     // activation; authority/readiness alone remain clickable for feedback.
     transportButton.toggleAttribute('disabled', systemAudioLocked);
-    const unavailable =
-      systemAudioLocked || !hasAuthority || (id === 'play-btn' && !_playButtonMediaEnabled);
+    const unavailable = systemAudioLocked || !hasAuthority || nothingToPlay;
     // Only a missing permission needs words: sharing and an empty queue show
     // themselves on the player.
     setControlUnavailable(transportButton, !hasAuthority ? authorityTip : unavailable ? '' : null);
   }
+}
+
+/** Previous or Next. With nothing to step through it guides to Media, as Play does. */
+function requestTrackStep(step: 'playlist:prev-track' | 'playlist:next-track'): void {
+  if (isPlaybackModeSystemAudio()) return;
+  if (hasRoomCapability('playback.control') && !hasTransportMedia()) {
+    showToast(t('toast.add_media_to_play'));
+    revealMediaSourceButton();
+    return;
+  }
+  bus.emit(step);
 }
 
 function refreshFilePlayButtonLoading(): void {
@@ -320,6 +343,12 @@ function updateVolumeIcon(): void {
     icon.classList.toggle('is-muted', muted);
     icon.setAttribute('aria-pressed', String(muted));
   }
+}
+
+/** Whether this person may add media. Only a room can withhold it, never from its host. */
+function canSelectRoomMedia(): boolean {
+  if (getRoomContext().kind !== 'pro' && !isStandardRoomRole('guest')) return true;
+  return hasRoomCapability('media.add') || hasRoomCapability('asset.upload');
 }
 
 function getFileExtensionLabel(name: string): string {
@@ -376,7 +405,11 @@ function renderTrackSubtitle(subtitle: string): void {
 }
 
 function updateTrackSubtitle(item: TrackMeta | null): void {
-  renderTrackSubtitle(item ? getTrackSubtitle(item) : t('player.select_file_hint'));
+  renderTrackSubtitle(
+    item
+      ? getTrackSubtitle(item)
+      : t(canSelectRoomMedia() ? 'player.select_file_hint' : 'player.wait_for_media_hint'),
+  );
 }
 
 /** Refresh the track title and its source metadata row. */
@@ -735,8 +768,6 @@ function syncMainMediaSourceButtonLabel(): void {
   button.classList.toggle('sys-audio-guest', isSystemAudio && !canStopSystemAudio);
   if (canStopSystemAudio) {
     clearMediaSourceAttentionHint();
-    // Bootstrap can own the initial hint independently of the helper above.
-    button.classList.remove('attention-hint');
   }
   _sharingActionControls?.update(canStopSystemAudio);
 }
@@ -744,6 +775,9 @@ function syncMainMediaSourceButtonLabel(): void {
 function syncMediaSourceButtonAuthority(): void {
   reconcileYouTubeGestureAuthority();
   syncMainMediaSourceButtonLabel();
+  // The empty player's hint follows the same permission as this button.
+  if (!getState('player.currentTrackMeta') && !getSystemAudioCapturedStartSurface())
+    updateTrackSubtitle(null);
   const canSelectMedia = hasRoomCapability('media.add') || hasRoomCapability('asset.upload');
   for (const id of ['btn-media-source', 'btn-add-media']) {
     const mediaBtn = getUiElement(id);
@@ -1034,7 +1068,17 @@ function getMainSyncUnavailableReason(): MainSyncUnavailableReason | null {
   const room = getRoomContext();
   const isProRoom = room.kind === 'pro';
   const hasMedia = isPlaybackModeFile() || isPlaybackModeYouTube();
-  if (!hasMedia) return hostConn ? 'not-ready' : 'no-media';
+  if (!hasMedia) {
+    // A guest without media waits only while the host's room state or a chosen
+    // track is still on its way. Otherwise the room has nothing playing.
+    const waitsForHost =
+      !!hostConn &&
+      (!hostConn.open ||
+        !hasQueueAuthority(hostConn) ||
+        getCurrentQueueItemId() !== null ||
+        isFilePipelineBusyForPlay());
+    return waitsForHost ? 'not-ready' : 'no-media';
+  }
   if (hostConn && !hostConn.open) return 'not-ready';
   if (!hostConn && !isProRoom && !isActiveStandardRoomCoordinator()) return 'not-ready';
 
@@ -1050,7 +1094,9 @@ function getMainSyncUnavailableReason(): MainSyncUnavailableReason | null {
 
 function getMainSyncUnavailableMessage(reason: MainSyncUnavailableReason): string {
   if (reason === 'system-audio') return t('toast.sync_not_in_system_audio');
-  if (reason === 'no-media') return t('toast.sync_no_media');
+  // The full sentence asks to choose media, which not everyone may do.
+  if (reason === 'no-media')
+    return t(canSelectRoomMedia() ? 'toast.sync_no_media' : 'player.no_media');
   return t('toast.sync_not_ready');
 }
 
@@ -1319,7 +1365,6 @@ export function initPlayerControls(): void {
   _proPlaybackControlToken = null;
   _proPlaybackControlKind = null;
   _playIconShowsPlaying = false;
-  _playButtonMediaEnabled = getUiElement('play-btn')?.getAttribute('aria-disabled') === 'false';
   // Re-initialization must never inherit an interaction shield owned by a
   // disposed subscription scope.
   syncPlayButtonLoadingClass();
@@ -1484,15 +1529,11 @@ export function initPlayerControls(): void {
   }
 
   // Player buttons
-  $on('btn-prev', 'click', () => {
-    if (!isPlaybackModeSystemAudio()) bus.emit('playlist:prev-track');
-  });
+  $on('btn-prev', 'click', () => requestTrackStep('playlist:prev-track'));
   $on('play-btn', 'click', (event) => {
     if (!isPlaybackModeSystemAudio()) bus.emit('player:toggle-play', event.isTrusted);
   });
-  $on('btn-next', 'click', () => {
-    if (!isPlaybackModeSystemAudio()) bus.emit('playlist:next-track');
-  });
+  $on('btn-next', 'click', () => requestTrackStep('playlist:next-track'));
   // Disabled native controls cannot deliver clicks. Their wrapper receives
   // pointer attempts via CSS and stays keyboard reachable to explain the lock.
   getUiElement('volume-control-group')?.addEventListener('click', explainLockedVolume, {
@@ -1839,6 +1880,9 @@ export function initPlayerControls(): void {
     syncMediaSourceButtonAuthority();
     syncQueueModeButtonAuthority();
     syncPlayButtonAuthority();
+    // The same answer follows the host's first playlist, so an empty room is
+    // known to be empty from here on.
+    syncMainSyncButtonState();
   });
   // The badge shows only the account nickname or HOST/PEER/LOGIN, so sync
   // latency samples never change it. Clock correction stays off the panel.
@@ -1991,17 +2035,12 @@ export function initPlayerControls(): void {
   });
   _busScope.on('ui:reveal-media-source', revealMediaSourceButton);
 
-  // Play button state (enabled/disabled)
+  // Transport button state (enabled/disabled)
   // aria-disabled instead of HTML `disabled` so the click handler still
-  // fires when there's no media — _internalPlay surfaces a toast hint
-  // (the empty-playlist hint) that real `disabled` would silence.
-  _busScope.on('ui:play-btn-state', (enabled) => {
-    // Media readiness and room authority change independently. Preserve the
-    // former across an administrator grant/revoke, then project both into the
-    // actual affordance so a room.context update cannot leave stale UI.
-    _playButtonMediaEnabled = enabled;
-    syncPlayButtonAuthority();
-  });
+  // fires when there's no media and shows the empty-playlist hint that real
+  // `disabled` would silence. Room media and room authority change
+  // independently, so both are projected whenever either may have changed.
+  _busScope.on('ui:play-btn-state', () => syncPlayButtonAuthority());
 
   // Play/Pause visual state — derived from playback activity + YouTube play event
   function updatePlayIcon(playing: boolean): void {
@@ -2188,7 +2227,13 @@ export function initPlayerControls(): void {
     if (!_mediaSourceCloseQueued) syncSystemAudioSourceButton();
     refreshTrackTitle();
   });
+  _busScope.on('state:playlist.currentQueueItemId', () => {
+    syncPlayButtonAuthority();
+    syncMainSyncButtonState();
+  });
   _busScope.on('state:playlist.items', () => {
+    syncPlayButtonAuthority();
+    syncMainSyncButtonState();
     const pendingQueueItemId = getState('network.pendingTrackChangeQueueItemId');
     if (
       pendingQueueItemId &&

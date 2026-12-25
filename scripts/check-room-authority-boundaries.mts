@@ -180,7 +180,7 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
       'event:appRole @ function:initBackButtonGuard :: bus.on("state:network.appRole", controller.handleStateChange)',
       "read:appRole @ callback-call:safeInit(\"Connect\")#1 :: variable role = getState('network.appRole') => consumers [role -> if (role === 'host' || role === 'guest')]",
       "read:appRole @ callback-property:getRole :: concise-return getState('network.appRole')",
-      "read:appRole @ callback-property:isSessionActive :: property role = getState('network.appRole')",
+      "read:appRole @ function:isRoomGuarded :: property role = getState('network.appRole')",
       "read:appRole @ function:hasActiveBackgroundResumeSession :: return (getState('setup.sessionStarted') && getState('network.appRole') !== 'idle' && getState('network.sessionCode').trim().length > 0)",
     ],
   ],

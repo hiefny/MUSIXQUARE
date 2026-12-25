@@ -125,7 +125,11 @@ function pressBackdrop(overlay: HTMLElement): void {
  * beforeunload in a room is not cancelled (page-lifecycle's own handler).
  */
 function isUnloadExempt(): boolean {
-  const lifecycle = initPageLifecycleHandlers({ getRole: () => 'host', leaveSession: vi.fn() });
+  const lifecycle = initPageLifecycleHandlers({
+    getRole: () => 'host',
+    isRoomOpen: () => true,
+    leaveSession: vi.fn(),
+  });
   try {
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);

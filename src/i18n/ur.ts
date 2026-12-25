@@ -114,6 +114,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'کوئی میڈیا نہیں چل رہا',
   'player.select_file_hint': 'فائل منتخب کریں یا پلے لسٹ دیکھیں',
+  'player.wait_for_media_hint': 'پلے بیک شروع ہونے پر میڈیا یہاں ایک ساتھ چلے گا',
   'player.visualizer': 'آڈیو ویژولائزر',
   'player.seek': 'پلے بیک کی پوزیشن',
   'player.seek_unavailable_system_audio': 'سسٹم آڈیو شیئر ہوتے وقت آگے پیچھے نہیں جا سکتے',
@@ -619,7 +620,6 @@ const ur: Record<I18nKey, string> = {
   'toast.no_tracks': 'چلانے کے لیے کوئی ٹریک نہیں',
   'toast.add_media_to_play': 'میڈیا شامل کریں',
   'toast.no_invite_code': 'ابھی دعوتی کوڈ نہیں',
-  'toast.invite_code_settings': 'کنیکٹ ٹیب سے دعوتی لنک شیئر کریں',
   'toast.cant_select_file': 'فائل منتخب نہیں ہو سکتی',
   'toast.unsupported_files_excluded': 'غیر تعاون یافتہ فائلیں چھوڑ دی گئیں: {{count}}',
   'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں',
@@ -725,6 +725,9 @@ const ur: Record<I18nKey, string> = {
   'dialog.return_home_title': 'سیشن چھوڑیں',
   'dialog.return_home_msg': 'ابتدائی اسکرین پر واپس جائیں؟',
   'dialog.return_home_detail': 'موجودہ سیشن سے آپ کا کنکشن منقطع ہو جائے گا۔',
+  'dialog.return_home_host_detail':
+    'آپ کے نکلنے پر کمرہ بند ہو جائے گا اور سب کا کنکشن منقطع ہو جائے گا۔',
+  'dialog.return_home_uploads': 'اپ لوڈ ہونے والے {{count}} ٹریک منسوخ ہو جائیں گے۔',
   'dialog.leaving_session': 'سیشن چھوڑا جا رہا ہے...',
   'dialog.refreshing_session': 'سیشن ریفریش ہو رہا ہے...',
   'dialog.background_resume_title': 'ایپ کچھ دیر کے لیے پس منظر میں چلی گئی تھی',
@@ -734,6 +737,8 @@ const ur: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'آڈیو بحال کریں',
   'dialog.background_resume_message':
     'اگر سنک درست نہ ہو یا آڈیو نہ چلے تو ایپ مکمل بند کر کے دوبارہ کھولیں۔',
+  'dialog.background_resume_host_message':
+    'اگر سنک درست نہ ہو یا آڈیو نہ چلے تو روک کر دوبارہ چلائیں۔\nایپ بند کرنے پر کمرہ بند ہو جائے گا اور سب کا کنکشن منقطع ہو جائے گا۔',
   'dialog.background_resume_sync_fallback_message':
     'اگر سنک درست نہ ہو یا آڈیو نہ چلے تو ایپ مکمل بند کر کے دوبارہ کھولیں۔',
   'dialog.got_it': 'سمجھ آ گئی',
@@ -992,4 +997,5 @@ export const pluralMessages = {
   'dialog.file_drop.unsupported_notice': {
     one: '{{count}} غیر تعاون یافتہ فائل شامل نہیں کی جائے گی۔',
   },
+  'dialog.return_home_uploads': { one: 'اپ لوڈ ہونے والا {{count}} ٹریک منسوخ ہو جائے گا۔' },
 } satisfies LocalePluralMessages;

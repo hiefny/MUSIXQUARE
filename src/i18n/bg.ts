@@ -114,6 +114,7 @@ const bg: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Няма възпроизвеждана медия',
   'player.select_file_hint': 'Избери файл или провери плейлиста',
+  'player.wait_for_media_hint': 'Пуснатата медия ще звучи синхронно',
   'player.visualizer': 'Визуализация на звука',
   'player.seek': 'Позиция на възпроизвеждане',
   'player.seek_unavailable_system_audio': 'Не можеш да превърташ, докато се споделя системен звук',
@@ -636,7 +637,6 @@ const bg: Record<I18nKey, string> = {
   'toast.no_tracks': 'Няма песни за възпроизвеждане',
   'toast.add_media_to_play': 'Добави медия',
   'toast.no_invite_code': 'Все още няма код за покана',
-  'toast.invite_code_settings': 'Сподели връзката за покана от раздела „Свързване“',
   'toast.cant_select_file': 'Файлът не може да бъде избран',
   'toast.unsupported_files_excluded': 'Пропуснати неподдържани файлове: {{count}}',
   'toast.no_supported_audio_files': 'Няма поддържани аудиофайлове за добавяне',
@@ -745,6 +745,9 @@ const bg: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Напускане на стаята',
   'dialog.return_home_msg': 'Да се върнем ли към началния екран?',
   'dialog.return_home_detail': 'Връзката с текущата стая ще бъде прекъсната.',
+  'dialog.return_home_host_detail':
+    'Ако излезеш, стаята ще се затвори и връзката на всички ще бъде прекъсната.',
+  'dialog.return_home_uploads': 'Качването на песни ще бъде отменено. Брой: {{count}}',
   'dialog.leaving_session': 'Напускане на стаята...',
   'dialog.refreshing_session': 'Опресняване на стаята...',
   'dialog.background_resume_title': 'Приложението за кратко премина във фонов режим',
@@ -754,6 +757,8 @@ const bg: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Включи звука',
   'dialog.background_resume_message':
     'Ако синхронът е нарушен или няма звук, затвори напълно приложението и го отвори отново.',
+  'dialog.background_resume_host_message':
+    'Ако синхронът е нарушен или няма звук, сложи на пауза и пусни отново.\nАко затвориш приложението, стаята ще се затвори и връзката на всички ще бъде прекъсната.',
   'dialog.background_resume_sync_fallback_message':
     'Ако синхронът е нарушен или няма звук, затвори напълно приложението и го отвори отново.',
   'dialog.got_it': 'Разбрах',

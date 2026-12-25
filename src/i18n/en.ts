@@ -115,6 +115,7 @@ const en: Record<I18nKey, string> = {
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'No media playing',
   'player.select_file_hint': 'Select a file or check the playlist',
+  'player.wait_for_media_hint': 'Media plays here in sync once started',
   'player.visualizer': 'Audio visualizer',
   'player.seek': 'Playback position',
   'player.seek_unavailable_system_audio': "You can't seek while system audio is being shared",
@@ -619,7 +620,6 @@ const en: Record<I18nKey, string> = {
   'toast.no_tracks': 'No tracks to play',
   'toast.add_media_to_play': 'Please add media',
   'toast.no_invite_code': 'No invite code yet',
-  'toast.invite_code_settings': 'Share the invite link from the Connect tab',
   'toast.cant_select_file': "Can't select a file",
   'toast.unsupported_files_excluded': 'Unsupported files skipped: {{count}}',
   'toast.no_supported_audio_files': 'No supported audio files to add',
@@ -724,6 +724,8 @@ const en: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Leave Session',
   'dialog.return_home_msg': 'Return to the start screen?',
   'dialog.return_home_detail': 'You will be disconnected from the current session.',
+  'dialog.return_home_host_detail': 'Leaving ends the room and disconnects everyone.',
+  'dialog.return_home_uploads': '{{count}} tracks still uploading will be cancelled.',
   'dialog.leaving_session': 'Leaving session...',
   'dialog.refreshing_session': 'Refreshing session...',
   'dialog.background_resume_title': 'The app briefly moved to the background',
@@ -733,6 +735,8 @@ const en: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Restore audio',
   'dialog.background_resume_message':
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
+  'dialog.background_resume_host_message':
+    'If playback is out of sync or audio does not play, pause it and play it again.\nClosing the app ends the room and disconnects everyone.',
   'dialog.background_resume_sync_fallback_message':
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
   'dialog.got_it': 'Got it',

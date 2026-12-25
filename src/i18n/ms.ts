@@ -116,6 +116,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Pemain ──────────────────────────────────────────────────────
   'player.no_media': 'Tiada media sedang dimainkan',
   'player.select_file_hint': 'Pilih fail atau semak senarai main',
+  'player.wait_for_media_hint': 'Media yang dimulakan dimainkan secara segerak',
   'player.visualizer': 'Pemapar audio',
   'player.seek': 'Kedudukan main balik',
   'player.seek_unavailable_system_audio':
@@ -634,7 +635,6 @@ const ms: Record<I18nKey, string> = {
   'toast.no_tracks': 'Tiada trek untuk dimainkan',
   'toast.add_media_to_play': 'Sila tambah media',
   'toast.no_invite_code': 'Belum ada kod jemputan',
-  'toast.invite_code_settings': 'Kongsi pautan jemputan melalui tab Sambung',
   'toast.cant_select_file': 'Tidak dapat memilih fail',
   'toast.unsupported_files_excluded': 'Fail yang tidak disokong dilangkau: {{count}}',
   'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',
@@ -745,6 +745,9 @@ const ms: Record<I18nKey, string> = {
   'dialog.return_home_title': 'Tinggalkan Sesi',
   'dialog.return_home_msg': 'Kembali ke skrin permulaan?',
   'dialog.return_home_detail': 'Sambungan anda dengan sesi semasa akan diputuskan.',
+  'dialog.return_home_host_detail':
+    'Jika anda keluar, bilik akan ditutup dan semua orang akan terputus.',
+  'dialog.return_home_uploads': 'Muat naik {{count}} trek akan dibatalkan.',
   'dialog.leaving_session': 'Meninggalkan sesi...',
   'dialog.refreshing_session': 'Memuat semula sesi...',
   'dialog.background_resume_title': 'Aplikasi beralih ke latar belakang seketika',
@@ -754,6 +757,8 @@ const ms: Record<I18nKey, string> = {
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika penyegerakan terganggu atau audio tidak dimainkan, tutup aplikasi sepenuhnya dan buka semula.',
+  'dialog.background_resume_host_message':
+    'Jika penyegerakan terganggu atau audio tidak dimainkan, jeda dan mainkan semula.\nJika anda menutup aplikasi, bilik akan ditutup dan semua orang akan terputus.',
   'dialog.background_resume_sync_fallback_message':
     'Jika penyegerakan terganggu atau audio tidak dimainkan, tutup aplikasi sepenuhnya dan buka semula.',
   'dialog.got_it': 'Faham',

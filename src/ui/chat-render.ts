@@ -87,9 +87,9 @@ function isValidTimestamp(ts: string): boolean {
   return parts[minuteIndex] <= 59 && parts[minuteIndex + 1] <= 59;
 }
 
-// Every address the link box adds (youtube/search.ts) becomes a card here.
+// The link forms YouTube gives out, which the link box adds too (youtube/search.ts).
 const _ytSource =
-  /(?:https?:\/\/)?(?:(?:(?:www|m|music)\.)?youtube\.com\/(?:(?:watch|playlist)\?(?:[\w~%+&=.:/@!$*,;-]*&)?(?:v|list)=|(?:shorts|live|embed)\/)|youtu\.be\/)[\w-]+(?:[?&#][\w~%+&=.#?:/@!$*,;-]*)?/
+  /(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:(?:watch|playlist)\?(?:[\w~%+&=.:/@!$*,;-]*&)?(?:v|list)=|(?:shorts|live|embed)\/)|youtu\.be\/)[\w-]+(?:[?&#][\w~%+&=.#?:/@!$*,;-]*)?/
     .source;
 const _tsSource = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/.source;
 // Global combined regex for exec() loop
@@ -97,10 +97,13 @@ const _combinedRegex = new RegExp(`(${_ytSource})|(${_tsSource})`, 'gi');
 
 /**
  * Without a scheme the host may not continue another word or address, so
- * notyoutube.com stays text. Safari 15 cannot read this check as a lookbehind.
+ * notyoutube.com stays text. A dot or a hyphen continues an address only after a
+ * Latin letter or a digit; elsewhere it ends the sentence before the link.
+ * Safari 15 cannot read this check as a lookbehind.
  */
 function isWholeYouTubeAddress(text: string, index: number, address: string): boolean {
-  return /^https?:/i.test(address) || index === 0 || !/[\w.@/-]/.test(text[index - 1]);
+  if (/^https?:/i.test(address)) return true;
+  return !/(?:[\w@/]|[a-z\d][.-])$/i.test(text.slice(Math.max(0, index - 2), index));
 }
 
 function splitUserChatMessage(text: string): string[] {

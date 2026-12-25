@@ -4465,6 +4465,7 @@ describe('Chat Module', () => {
       'https://youtube.com/shorts/dQw4w9WgXcQ',
       'HTTPS://youtu.be/dQw4w9WgXcQ',
       'HtTpS://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://www.youtu.be/dQw4w9WgXcQ',
       'https://m.youtube.com/watch?v=dQw4w9WgXcQ',
       'https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=share',
       'https://music.youtube.com/playlist?list=PL_example',
@@ -4489,8 +4490,25 @@ describe('Chat Module', () => {
     });
 
     it.each([
+      ['들어봐요...', 'youtu.be/dQw4w9WgXcQ'],
+      ['Listen...', 'www.youtu.be/dQw4w9WgXcQ'],
+      ['링크-', 'youtube.com/watch?v=dQw4w9WgXcQ'],
+    ])('makes a card of a link without a scheme right after %s', async (before, url) => {
+      const { parseMessageContent } = await import('../chat-render.ts');
+      const root = document.createElement('div');
+      root.innerHTML = parseMessageContent(`${before}${url}`);
+
+      const card = root.querySelector<HTMLButtonElement>('.chat-youtube-btn');
+      expect(card?.dataset.youtubeUrl).toBe(`https://${url}`);
+      card?.remove();
+      expect(root.textContent?.trim()).toBe(before);
+    });
+
+    it.each([
       'https://notyoutube.com/watch?v=dQw4w9WgXcQ',
       'notyoutube.com/watch?v=dQw4w9WgXcQ',
+      'not-youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://not.youtu.be/dQw4w9WgXcQ',
       'https://youtube.com.example.com/watch?v=dQw4w9WgXcQ',
       'https://example.com/youtu.be/dQw4w9WgXcQ',
     ])('keeps the lookalike address %s as text', async (url) => {

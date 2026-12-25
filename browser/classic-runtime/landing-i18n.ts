@@ -375,7 +375,7 @@
     'array.aria': '由左侧手机、中间的笔记本电脑和右侧手机组成的环绕系统。',
     'code.h2': '只要六位数字<br>就能加入',
     'code.lead': '创建房间，分享六位数字。使用受支持浏览器的任何人都能在几秒内加入。',
-    'code.aria_code': '房间代码示例',
+    'code.aria_code': '房间邀请码示例',
     'code.aria_qr': 'musixquare.com 的二维码',
     'code.copy_btn': '复制邀请链接',
     'code.toast_success': '邀请链接已复制',
@@ -455,7 +455,7 @@
       '每台裝置各自扮演一種角色：左喇叭、右喇叭、重低音喇叭或完整立體聲。整個房間就是一套音響系統。',
     'array.aria': '左側手機、中央筆電、右側手機。由三台裝置組成的環繞音效配置。',
     'code.h2': '只要六位數字<br>就能加入',
-    'code.lead': '建立房間並分享六位數邀請碼。使用支援瀏覽器的裝置都能在幾秒內加入。',
+    'code.lead': '建立房間並分享六位數邀請碼。只要使用支援的瀏覽器，任何人都能在幾秒內加入。',
     'code.aria_code': '房間邀請碼範例',
     'code.aria_qr': 'musixquare.com 的 QR 碼',
     'code.copy_btn': '複製邀請連結',
@@ -1229,7 +1229,7 @@
     'header.logo_aria': 'Başa dön',
     'header.try': 'Hemen dene',
     'header.try_aria': 'MUSIXQUARE’i hemen dene',
-    'hero.h1': 'Her cihaz<br>tek sistem',
+    'hero.h1': 'Tüm cihazlar,<br>tek sistem',
     'hero.lead':
       'MUSIXQUARE birden fazla telefonu, tableti ve dizüstü bilgisayarı tek bir ses sisteminde birleştirir. Kurulum yok; tek bir kod paylaşman yeterli.',
     'hero.btn_ghost': 'Nasıl çalışır',
@@ -1469,7 +1469,7 @@
     'standin.platform_label': 'Nền tảng',
     'standin.platform_value': 'Trình duyệt nền Chromium trên máy tính',
     'standin.caveat':
-      'Beta: chỉ Chromium trên máy tính, tối đa 4 thiết bị kể cả thiết bị phát. Chia sẻ trực tiếp trong cùng mạng không giới hạn thời gian; chia sẻ từ xa hoặc qua trung gian sẽ tự động kết thúc sau 2 giờ. Âm thanh trực tiếp có độ trễ không tránh khỏi; hãy giảm âm lượng thiết bị phát.',
+      'Beta: chỉ Chromium trên máy tính, tối đa 4 thiết bị kể cả thiết bị đang chia sẻ. Chia sẻ trực tiếp trong cùng mạng không giới hạn thời gian; chia sẻ từ xa hoặc qua trung gian sẽ tự động kết thúc sau 2 giờ. Âm thanh trực tiếp có độ trễ không tránh khỏi; hãy giảm âm lượng của thiết bị đang chia sẻ.',
     'cta.h2': 'Mở một phòng.',
     'cta.btn': 'Mở MUSIXQUARE',
     'footer.app': 'Ứng dụng',
@@ -1587,7 +1587,7 @@
 
     'code.h2': 'Enam digit.<br>Itu sahaja.',
     'code.lead':
-      'Mulakan sesi dan kongsikan kod enam digit. Sesiapa yang menggunakan pelayar yang disokong boleh menyertai dalam beberapa saat.',
+      'Buka bilik dan kongsikan kod enam digit. Sesiapa yang menggunakan pelayar yang disokong boleh menyertai dalam beberapa saat.',
     'code.aria_code': 'Contoh kod bilik',
     'code.aria_qr': 'Kod QR untuk musixquare.com',
     'code.copy_btn': 'Salin pautan jemputan',
@@ -2355,7 +2355,7 @@
 
     'code.h2': 'چھ ہندسے۔<br>بس اتنا ہی۔',
     'code.lead':
-      'ایک سیشن شروع کریں اور چھ ہندسوں کا کوڈ شیئر کریں۔ مطابقت رکھنے والا براؤزر استعمال کرنے والا کوئی بھی شخص چند سیکنڈ میں شامل ہو سکتا ہے۔',
+      'ایک کمرہ کھولیں اور چھ ہندسوں کا کوڈ شیئر کریں۔ مطابقت رکھنے والا براؤزر استعمال کرنے والا کوئی بھی شخص چند سیکنڈ میں شامل ہو سکتا ہے۔',
     'code.aria_code': 'کمرے کے کوڈ کی مثال',
     'code.aria_qr': 'musixquare.com کے لیے QR کوڈ',
     'code.copy_btn': 'دعوتی لنک کاپی کریں',
@@ -2363,7 +2363,7 @@
     'code.toast_fail': 'کاپی نہیں ہو سکی',
 
     'remote.h2': 'ایک ہی جگہ پر نہیں؟<br>کوئی مسئلہ نہیں۔',
-    'remote.lead': 'شہر کے دوسرے حصے سے بھی چیٹ کریں، موسیقی سنیں یا مل کر YouTube دیکھیں۔',
+    'remote.lead': 'ایک دوسرے سے دور ہو کر بھی چیٹ کریں، موسیقی سنیں یا مل کر YouTube دیکھیں۔',
     'remote.chat_label': 'چیٹ',
     'remote.chat_value': 'ریئل ٹائم چیٹ',
     'remote.whisper_label': 'نجی پیغام',
@@ -2879,7 +2879,7 @@
     'standin.caveat':
       'Beta: கணினியில் Chromium மட்டும்; ஒலியைப் பகிரும் சாதனம் உட்பட அதிகபட்சம் 4 சாதனங்கள். ஒரே நெட்வொர்க்கில் நேரடியாகப் பகிர்வதற்கு நேர வரம்பு இல்லை; தொலைவிலிருந்து அல்லது இடைநிலைச் சேவையகம் வழியாகப் பகிர்வது 2 மணிநேரத்திற்குப் பிறகு தானாக முடியும். நேரலை ஒலியில் தாமதத்தைத் தவிர்க்க முடியாது, எனவே ஒலியைப் பகிரும் சாதனத்தின் ஒலியளவைக் குறைக்கவும்.',
 
-    'cta.h2': 'ஆரம்பி.',
+    'cta.h2': 'இப்போதே தொடங்குங்கள்.',
     'cta.btn': 'MUSIXQUARE-ஐத் தொடங்கு',
 
     'footer.app': 'பயன்பாடு',

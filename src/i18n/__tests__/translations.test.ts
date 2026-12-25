@@ -212,7 +212,12 @@ describe('Translation key integrity', () => {
         expect(dict[key], `${locale}.${key}`).toMatch(invitationTerm);
       }
       for (const key of compactCodeKeys) {
-        expect(dict[key], `${locale}.${key}`).not.toMatch(invitationTerm);
+        // Chinese has no short word for this code: 代码 reads as program code.
+        if (locale === 'zhHans' || locale === 'zhHant') {
+          expect(dict[key], `${locale}.${key}`).toMatch(invitationTerm);
+        } else {
+          expect(dict[key], `${locale}.${key}`).not.toMatch(invitationTerm);
+        }
         expect(dict[key], `${locale}.${key}`).not.toContain('6');
       }
       for (const key of numericKeys) {
@@ -558,7 +563,7 @@ describe('Translation key integrity', () => {
       ptBr: 'A sincronização de configurações está ativada\nSó administradores da sala podem alterar o áudio',
       ru: 'Синхронизация настроек включена\nТолько администраторы комнаты могут менять звук',
       th: 'เปิดการซิงก์การตั้งค่าอยู่\nผู้ดูแลห้องเท่านั้นที่เปลี่ยนการตั้งค่าเสียงได้',
-      tr: 'Ayar senkronizasyonu açık\nYalnızca oda yöneticileri değiştirebilir',
+      tr: 'Ayar senkronizasyonu açık\nSesi yalnızca oda yöneticileri ayarlayabilir',
       vi: 'Đồng bộ cài đặt đang bật\nChỉ quản trị viên phòng được đổi cài đặt âm thanh',
       zhHans: '设置同步已开启\n只有房间管理员可以更改音频设置',
       zhHant: '設定同步已開啟\n只有房間管理員可以變更音訊設定',

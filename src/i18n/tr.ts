@@ -45,7 +45,7 @@ const tr: Record<I18nKey, string> = {
   'common.on': 'Açık',
   'common.off': 'Kapalı',
 
-  'screensaver.back': 'MUSIXQUARE’a dön',
+  'screensaver.back': 'MUSIXQUARE’e dön',
   'screensaver.turn_on': 'Ekran koruyucuyu aç',
   'screensaver.name': 'Ekran koruyucu',
   'account.login_title': 'Oturum aç',
@@ -320,7 +320,7 @@ const tr: Record<I18nKey, string> = {
   'connect.signaling_healthy': 'Oda sunucusu çevrimiçi',
   'connect.signaling_expired': 'Oda bağlantısı sona erdi',
   'connect.signaling_expired_detail':
-    'Bu odaya yeniden bağlanma süresi doldu.\nMevcut oynatma devam eder. Yeniden katılırsan bağlantın kesilecek ve oynatma duracak.',
+    'Bu odaya yeniden bağlanma süresi doldu.\nMevcut oynatma devam eder. Yeniden katılırsan mevcut odayla bağlantın kesilir ve oynatma durur.',
   'connect.signaling_rejoin': 'Yeniden katıl',
   'connect.signaling_recovering': 'Yeniden bağlanılıyor…',
   'connect.signaling_failed': 'Sunucu bağlantısı başarısız',
@@ -441,16 +441,16 @@ const tr: Record<I18nKey, string> = {
   'chat.bot_added_and_playing': 'BOT {{count}} medya öğesi ekledi. Oynatma başladı',
   'chat.bot_rate_limited': 'BOT istek sınırına ulaşıldı. {{duration}} sonra tekrar dene',
   'chat.decode_skip_system_message':
-    'Bazı cihazlar medyayı çözemediğinden sonraki medyaya geçiliyor',
+    'Bazı cihazlar medyayı oynatamadığından sonraki medyaya geçiliyor.',
   'chat.large_track_playback_system_message':
     'Bu medya çok büyük olduğundan kullanım sırasında gecikmeler yaşanabilir.',
   'chat.large_local_track_system_message':
     'Bu medyanın boyutu çok büyük, bu yüzden bazı cihazlarda oynatılamayabilir.',
   'chat.device_track_unavailable_system_message': 'Bu cihaz mevcut medyayı oynatamıyor.',
   'chat.system_audio_started_system_message':
-    'Sistem sesi paylaşımı başladı. Oda sahibinin cihazıyla katılımcı cihazları arasında hafif gecikme olması normaldir. Yankıyı önlemek için oda sahibinin cihaz sesini kısması önerilir.',
+    'Sistem sesi paylaşımı başladı. Oda sahibinin cihazıyla katılımcı cihazları arasında hafif gecikme olması normaldir. Yankıyı önlemek için oda sahibinin cihaz sesini olabildiğince kısması önerilir.',
   'chat.system_audio_stopped_system_message':
-    'Sistem sesi paylaşımı sona erdi. Oda sahibi, bu cihaz yeniden hoparlör olarak kullanılabilsin diye sesini tekrar açabilir.',
+    'Sistem sesi paylaşımı sona erdi. Oda sahibi, cihazının yeniden hoparlör görevi görmesi için sesini tekrar açabilir.',
   'chat.remote_upload_limited_system_message':
     'Dosya yükleme sınırına ulaşıldı\nUzaktaki katılımcılar daha sonra tekrar deneyebilir',
   'chat.remote_storage_quota_system_message':
@@ -554,7 +554,7 @@ const tr: Record<I18nKey, string> = {
   'network.disconnected': 'Bağlantı koptu',
   'network.cant_join': 'Oda bulunamadı.\nAğ bağlantını kontrol et.',
   'network.session_full': 'Oda Dolu',
-  'network.session_full_detail': 'Bu odada oda sahibi dâhil en fazla 100 cihaz zaten bağlı.',
+  'network.session_full_detail': 'Bu odada oda sahibi dâhil 100 cihaz sınırına ulaşıldı.',
   'network.op_granted': 'Yönetici yetkisi verildi',
   'network.op_revoked': 'Yönetici yetkisi geri alındı',
 
@@ -587,7 +587,7 @@ const tr: Record<I18nKey, string> = {
   'toast.email_copied': 'E-posta adresi panoya kopyalandı!',
   'toast.settings_sync_enabled': 'Ayar senkronizasyonu açık',
   'toast.settings_sync_admin_required':
-    'Ayar senkronizasyonu açık\nYalnızca oda yöneticileri değiştirebilir',
+    'Ayar senkronizasyonu açık\nSesi yalnızca oda yöneticileri ayarlayabilir',
   'toast.virtual_bass_on': 'Sanal bas açık',
   'toast.virtual_bass_off': 'Sanal bas kapalı',
   'toast.virtual_treble_on': 'Sanal tiz açık',
@@ -726,7 +726,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.audio_recovery_title': 'Ses kısa süreliğine durdu',
   'dialog.audio_recovery_message':
     'Arka plandan döndükten sonra bu cihazın sesi geri yüklenemedi. Yalnızca bu cihazın sesini yeniden hizalarken oda bağlantısı açık kalacak.',
-  'dialog.audio_recovery_action': 'Sesi geri al',
+  'dialog.audio_recovery_action': 'Sesi geri yükle',
   'dialog.background_resume_message':
     'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',
   'dialog.background_resume_sync_fallback_message':
@@ -815,27 +815,27 @@ const tr: Record<I18nKey, string> = {
   'pro.reconnecting': 'Yeniden bağlanılıyor...',
   'pro.connecting_server': 'Sunucuya bağlanılıyor...',
   'pro.resume_tap': 'Oynatmayı sürdürmek için dokun',
-  'pro.pin_title': 'Oda parolası',
-  'pro.pin_message': 'Bu PRO odasının 8 haneli parolasını gir.',
-  'pro.pin_retry_message': 'Parola yanlış',
-  'pro.pin_change_title': 'Oda parolasını değiştir',
-  'pro.pin_change_message': '8 haneli yeni bir parola belirle.',
-  'pro.pin_changed': 'Oda parolası değiştirildi',
-  'pro.pin_enable_title': 'Oda parolası belirle',
-  'pro.pin_enabled': 'Oda parolası belirlendi',
+  'pro.pin_title': 'Oda şifresi',
+  'pro.pin_message': 'Bu PRO odasının 8 haneli şifresini gir.',
+  'pro.pin_retry_message': 'Şifre yanlış',
+  'pro.pin_change_title': 'Oda şifresini değiştir',
+  'pro.pin_change_message': '8 haneli yeni bir şifre belirle.',
+  'pro.pin_changed': 'Oda şifresi değiştirildi',
+  'pro.pin_enable_title': 'Oda şifresi belirle',
+  'pro.pin_enabled': 'Oda şifresi belirlendi',
   'pro.pin_members_title': 'Mevcut katılımcılar için ne yapılsın?',
   'pro.pin_members_keep': 'Herkes kalsın',
   'pro.pin_members_keep_detail':
-    'Yalnızca yeniden katılan veya ilk kez katılan cihazların parolayı girmesi gerekir.',
+    'Yalnızca yeniden katılan veya ilk kez katılan cihazların şifreyi girmesi gerekir.',
   'pro.pin_members_reenter': 'Herkes yeniden katılsın',
   'pro.pin_members_reenter_detail':
     'Herkesin yeniden katılması gerekir. Tanımadığın kişileri tek seferde çıkarmak için önerilir.',
-  'pro.pin_enabled_removed_title': 'Odaya parola belirlendi',
+  'pro.pin_enabled_removed_title': 'Odaya şifre belirlendi',
   'pro.pin_enabled_removed_message':
-    'Oda sahibi bu oda için bir parola belirledi. Yeniden katılmak için parolayı gir.',
-  'pro.pin_changed_removed_title': 'Oda parolası değişti',
+    'Oda sahibi bu oda için bir şifre belirledi. Yeniden katılmak için şifreyi gir.',
+  'pro.pin_changed_removed_title': 'Oda şifresi değişti',
   'pro.pin_changed_removed_message':
-    'Oda sahibi oda parolasını değiştirdi. Yeniden katılmak için yeni parolayı gir.',
+    'Oda sahibi oda şifresini değiştirdi. Yeniden katılmak için yeni şifreyi gir.',
   'pro.removed_title': 'Odadan çıkarıldın',
   'pro.removed_message': 'Oda sahibi veya bir yönetici seni bu odadan çıkardı.',
   'pro.device_removed_message':

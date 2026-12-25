@@ -343,11 +343,11 @@ const vi: Record<I18nKey, string> = {
   'setup.demo_button': 'Trải nghiệm ứng dụng',
   'demo.prompt_title': 'Trải nghiệm MUSIXQUARE',
   'demo.prompt_message': 'Chào mừng bạn! Bạn đã sẵn sàng xem nhanh các tính năng chưa?',
-  'demo.prompt_cta': 'Bắt đầu hướng dẫn',
+  'demo.prompt_cta': 'Bắt đầu trải nghiệm',
   'demo.prompt_later': 'Để sau',
-  'demo.try_later_toast': 'Bạn có thể xem phần hướng dẫn bất cứ lúc nào từ thẻ Trợ giúp',
+  'demo.try_later_toast': 'Bạn có thể trải nghiệm ứng dụng bất cứ lúc nào từ thẻ Trợ giúp',
   'demo.track_info': 'Thông tin bản nhạc',
-  'demo.exit': 'Thoát bản demo',
+  'demo.exit': 'Thoát trải nghiệm',
   'demo.credit': 'Bản nhạc demo',
   'demo.role_title': 'Đặt vai trò cho thiết bị này',
   'demo.effects_title': 'Thử hiệu ứng',
@@ -361,7 +361,7 @@ const vi: Record<I18nKey, string> = {
   'demo.step_connect': '1. Kết nối',
   'demo.step_role': '2. Đặt vai trò',
   'demo.step_effects': '3. Hiệu ứng',
-  'demo.step_finish': '4. Thoát demo',
+  'demo.step_finish': '4. Kết thúc',
   'demo.session_title': 'Phòng của bạn: {{code}}',
   'demo.session_subtitle': 'Bạn có thể mời thiết bị khác bất cứ lúc nào.',
   'demo.session_body_connected':
@@ -695,9 +695,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Bạn đã nhập sai mật khẩu quá nhiều lần\nHãy thử lại sau một lát',
   'dialog.session_lost_msg':
-    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên các thiết bị khác đã ngắt kết nối. Hãy khởi động lại để tạo phòng mới.',
+    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên thiết bị này đã mất kết nối với các thiết bị khác. Hãy khởi động lại để tạo phòng mới.',
   'dialog.session_lost_guest_msg':
-    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên các thiết bị khác đã ngắt kết nối. Hãy khởi động lại để vào lại phòng này.',
+    'Ứng dụng đã chuyển sang chế độ ngủ hoặc mất kết nối, nên thiết bị này đã mất kết nối với các thiết bị khác. Hãy khởi động lại để vào lại phòng này.',
   'dialog.session_lost_btn': 'Khởi động lại',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -842,9 +842,9 @@ const vi: Record<I18nKey, string> = {
     'Mục này có dung lượng rất lớn và có thể không phát được trên một số thiết bị.',
   'chat.device_track_unavailable_system_message': 'Thiết bị này không thể phát mục hiện tại.',
   'chat.system_audio_started_system_message':
-    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Nên giảm âm lượng thiết bị của chủ phòng để tránh tiếng vọng.',
+    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Hãy giảm âm lượng thiết bị của chủ phòng xuống mức thấp nhất có thể để tránh tiếng vọng.',
   'chat.system_audio_stopped_system_message':
-    'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng có thể tăng lại âm lượng để thiết bị này tiếp tục làm loa.',
+    'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng hãy tăng lại âm lượng để thiết bị của mình tiếp tục làm loa.',
   'chat.remote_upload_limited_system_message':
     'Đã đạt giới hạn tải tệp lên\nNgười tham gia từ xa nên thử lại sau',
   'chat.remote_storage_quota_system_message':
@@ -912,7 +912,7 @@ const vi: Record<I18nKey, string> = {
   'chat.peer_connected': '{{name}} đã tham gia',
   'chat.tracks_added': '{{name}} đã thêm {{count}} mục',
   'chat.track_added_named': '{{name}} đã thêm 1 mục: {{title}}',
-  'chat.tracks_added_named': '{{name}} đã thêm {{count}} mục, gồm {{title}}',
+  'chat.tracks_added_named': '{{name}} đã thêm {{count}} mục, trong đó có {{title}}',
   'chat.peer_disconnected': '{{name}} đã rời phòng',
   'chat.participant_connection_unstable_recovering':
     'Kết nối của {{name}} không ổn định. Đang thử khôi phục.',

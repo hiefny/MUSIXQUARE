@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 interface VisualViewportStub {
   width: number;
   height: number;
+  offsetTop: number;
   addEventListener: ReturnType<typeof vi.fn>;
   removeEventListener: ReturnType<typeof vi.fn>;
   dispatch(type: 'resize' | 'scroll'): void;
@@ -21,6 +22,7 @@ function installIOSStandaloneViewport(options: {
   visualWidth?: number;
   visualHeight?: number;
   mediaLandscape?: boolean;
+  screenWidth?: number;
   screenHeight?: number;
 }): VisualViewportStub {
   Object.defineProperty(navigator, 'userAgent', {
@@ -38,6 +40,10 @@ function installIOSStandaloneViewport(options: {
     value: options.innerHeight,
     configurable: true,
   });
+  Object.defineProperty(window.screen, 'width', {
+    value: options.screenWidth ?? Math.min(options.innerWidth, options.innerHeight),
+    configurable: true,
+  });
   Object.defineProperty(window.screen, 'height', {
     value: options.screenHeight ?? Math.max(options.innerWidth, options.innerHeight),
     configurable: true,
@@ -48,6 +54,7 @@ function installIOSStandaloneViewport(options: {
   const visualViewport: VisualViewportStub = {
     width: options.visualWidth ?? options.innerWidth,
     height: options.visualHeight ?? options.innerHeight,
+    offsetTop: 0,
     addEventListener: vi.fn((type: string, listener: EventListenerOrEventListenerObject) => {
       const listeners = viewportListeners.get(type) ?? [];
       listeners.push(listener);
@@ -569,6 +576,114 @@ describe('Platform Detection', () => {
       offsetWidth.mockRestore();
       offsetHeight.mockRestore();
       platformViewportForTests.reset();
+    });
+
+    it.each([
+      {
+        window: 'a first screen short by the home indicator strip',
+        innerWidth: 390,
+        innerHeight: 810,
+        screenWidth: 390,
+        screenHeight: 844,
+        height: 844,
+      },
+      {
+        window: 'half of an iPad held sideways',
+        innerWidth: 590,
+        innerHeight: 820,
+        screenWidth: 820,
+        screenHeight: 1180,
+        height: 820,
+      },
+      {
+        window: 'a tall small window on an iPad',
+        innerWidth: 500,
+        innerHeight: 900,
+        screenWidth: 820,
+        screenHeight: 1180,
+        height: 900,
+      },
+      {
+        window: 'a window as wide as the screen and much shorter',
+        innerWidth: 820,
+        innerHeight: 1000,
+        screenWidth: 820,
+        screenHeight: 1180,
+        height: 1000,
+      },
+    ])('gives $window its own height', async ({ height, ...options }) => {
+      installIOSStandaloneViewport({ ...options });
+
+      const { platformViewportForTests } = await import('../platform.ts');
+      platformViewportForTests.updateNow();
+
+      expect(document.documentElement.style.getPropertyValue('--app-height')).toBe(`${height}px`);
+      expect(document.documentElement.style.height).toBe(`${height}px`);
+    });
+
+    it.each(['range', 'checkbox', 'button', 'readonly'])(
+      'takes a smaller window for a keyboard only from a text field, not a focused %s input',
+      async (kind) => {
+        const visualViewport = installIOSStandaloneViewport({
+          innerWidth: 590,
+          innerHeight: 820,
+          screenWidth: 820,
+          screenHeight: 1180,
+        });
+        const control = document.createElement('input');
+        if (kind === 'readonly') control.readOnly = true;
+        else control.type = kind;
+        const field = document.createElement('input');
+        document.body.append(control, field);
+
+        const { platformViewportForTests } = await import('../platform.ts');
+        platformViewportForTests.updateNow();
+        control.focus();
+        Object.defineProperty(window, 'innerHeight', { value: 600, configurable: true });
+        visualViewport.height = 600;
+        platformViewportForTests.updateNow();
+        expect(document.documentElement.classList.contains('keyboard-open')).toBe(false);
+        expect(document.documentElement.style.getPropertyValue('--app-height')).toBe('600px');
+
+        field.focus();
+        visualViewport.height = 300;
+        platformViewportForTests.updateNow();
+        expect(document.documentElement.classList.contains('keyboard-open')).toBe(true);
+      },
+    );
+
+    it('publishes the part of the fixed layout a keyboard leaves visible', async () => {
+      const visualViewport = installIOSStandaloneViewport({ innerWidth: 390, innerHeight: 844 });
+      const field = document.createElement('input');
+      document.body.append(field);
+      const style = document.documentElement.style;
+
+      const { platformViewportForTests } = await import('../platform.ts');
+      platformViewportForTests.updateNow();
+      field.focus();
+      visualViewport.height = 500;
+      platformViewportForTests.updateNow();
+      expect(style.getPropertyValue('--keyboard-view-top')).toBe('0px');
+      expect(style.getPropertyValue('--keyboard-overlap')).toBe('344px');
+
+      // iOS scrolls the view down to a field the keyboard would cover.
+      visualViewport.offsetTop = 120;
+      platformViewportForTests.updateNow();
+      expect(style.getPropertyValue('--keyboard-view-top')).toBe('120px');
+      expect(style.getPropertyValue('--keyboard-overlap')).toBe('224px');
+
+      // A browser that shrinks the page for the keyboard covers nothing.
+      visualViewport.offsetTop = 0;
+      Object.defineProperty(window, 'innerHeight', { value: 500, configurable: true });
+      platformViewportForTests.updateNow();
+      expect(document.documentElement.classList.contains('keyboard-open')).toBe(true);
+      expect(style.getPropertyValue('--keyboard-overlap')).toBe('0px');
+
+      visualViewport.height = 844;
+      Object.defineProperty(window, 'innerHeight', { value: 844, configurable: true });
+      platformViewportForTests.updateNow();
+      expect(style.getPropertyValue('--keyboard-view-top')).toBe('0px');
+      expect(style.getPropertyValue('--keyboard-overlap')).toBe('0px');
     });
 
     // Owner decision 2026-11-16: over an installed app's first screen that iOS

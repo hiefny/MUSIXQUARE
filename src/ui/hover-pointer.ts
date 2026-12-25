@@ -92,6 +92,11 @@ export function hasHoverPointer(): boolean {
   return document.documentElement.hasAttribute('data-hover-pointer');
 }
 
+/** Whether the person is moving through the page by keyboard, so rings show. */
+export function isKeyboardNavigation(): boolean {
+  return document.documentElement.getAttribute('data-keyboard-navigation') === 'on';
+}
+
 /** Whether a hover pointer, not a latched touch press, is over the element. */
 export function isHovered(element: Element): boolean {
   return hasHoverPointer() && element.matches(':hover');

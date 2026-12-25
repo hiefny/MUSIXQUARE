@@ -3741,7 +3741,12 @@
         <div class="dialog-header">
           <span class="dialog-title" id="dialog-title" data-i18n="common.info">Info</span>
         </div>
-        <div class="dialog-message" id="dialog-message"></div>
+        <div
+          class="dialog-message"
+          id="dialog-message"
+          data-custom-scroll
+          data-custom-scroll-contained
+        ></div>
         <div class="dialog-actions adaptive-action-group">
           <button
             type="button"
@@ -3778,7 +3783,12 @@
         <div class="dialog-header">
           <span class="dialog-title" id="signaling-recovery-title"></span>
         </div>
-        <div class="dialog-message" id="signaling-recovery-message"></div>
+        <div
+          class="dialog-message"
+          id="signaling-recovery-message"
+          data-custom-scroll
+          data-custom-scroll-contained
+        ></div>
         <div class="dialog-actions adaptive-action-group" id="signaling-recovery-actions">
           <button
             type="button"
@@ -3893,6 +3903,8 @@
           id="account-dialog-stats"
           aria-live="polite"
           aria-busy="false"
+          data-custom-scroll
+          data-custom-scroll-contained
           hidden
         >
           <div class="account-dialog-stat-row">
@@ -4110,7 +4122,11 @@
             id="playlist-slots-list"
             role="group"
             aria-labelledby="playlist-slots-title"
+            data-custom-scroll
+            data-custom-scroll-contained
           ></div>
+          <span class="language-list-edge language-list-edge-top" aria-hidden="true"></span>
+          <span class="language-list-edge language-list-edge-bottom" aria-hidden="true"></span>
         </div>
         <div class="dialog-actions adaptive-action-group">
           <button
@@ -4154,7 +4170,11 @@
             id="playlist-transfer-list"
             role="group"
             aria-labelledby="playlist-transfer-title"
+            data-custom-scroll
+            data-custom-scroll-contained
           ></div>
+          <span class="language-list-edge language-list-edge-top" aria-hidden="true"></span>
+          <span class="language-list-edge language-list-edge-bottom" aria-hidden="true"></span>
         </div>
         <div class="dialog-actions adaptive-action-group playlist-transfer-actions">
           <button

@@ -757,6 +757,25 @@
     } catch (_error) {
       nicknameDialog.setAttribute('open', '');
     }
+    fitNicknameDialog();
+  }
+
+  /**
+   * Centre the open dialog in the part of the page the soft keyboard leaves,
+   * so its buttons stay in reach while the nickname is typed. A page the
+   * visitor has zoomed keeps the plain centre.
+   */
+  function fitNicknameDialog(): void {
+    const viewport = window.visualViewport;
+    if (!viewport || !nicknameDialog.open) return;
+    const zoomed = viewport.scale > 1.01;
+    const top = zoomed ? 0 : Math.max(0, Math.round(viewport.offsetTop));
+    const bottom = zoomed ? 0 : Math.max(0, Math.round(window.innerHeight - viewport.height) - top);
+    nicknameDialog.style.setProperty('--view-top', `${top}px`);
+    nicknameDialog.style.setProperty('--view-bottom', `${bottom}px`);
+    if (nicknameDialog.scrollHeight > nicknameDialog.clientHeight + 1) {
+      nicknameInput.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   function openNicknameDialog(): void {
@@ -1146,6 +1165,8 @@
     if (nicknameIntent && nicknameIntent.pending) showNicknameDialog();
     else closeNicknameDialog();
   });
+  window.visualViewport?.addEventListener('resize', fitNicknameDialog);
+  window.visualViewport?.addEventListener('scroll', fitNicknameDialog);
   nicknameInput.addEventListener('input', function () {
     nicknameInput.setAttribute('aria-invalid', 'false');
     nicknameMessage.textContent = '12자 이내로 입력해 주세요.';

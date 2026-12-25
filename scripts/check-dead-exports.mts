@@ -156,7 +156,8 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 // 2026-10-11: sw-register reads isStandaloneDisplayMode for the in-room update
 // notice, so that platform export is no longer self-only.
 // 2026-10-13: reading dialogs call destroyCustomScrollbar on close, so that
-// lifecycle export is no longer test-only.
+// lifecycle export is no longer test-only. Since 2026-12-25 dialog messages keep
+// their bar, and the teardown is the test seam destroyCustomScrollbarForTests.
 // 2026-10-17: the in-room update notice is gone and isStandaloneDisplayMode is
 // module-private again; its tests observe the root standalone classes. The
 // update dialog helper types its result with DialogResult, so that dialog type

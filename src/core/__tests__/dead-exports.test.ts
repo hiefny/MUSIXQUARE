@@ -36,8 +36,8 @@ describe('Dead-export ratchet', () => {
       const summary = output.split(/\r?\n/u).find((line) => line.includes('fully-dead:'));
       expect(summary).toBeDefined();
       expect(summary).toContain('fully-dead: 0 ');
-      // Reading dialogs now use destroyCustomScrollbar in production, reducing
-      // the test-only baseline by one without adding a dead binding.
+      // Taking a custom scrollbar down is a declared test seam
+      // (destroyCustomScrollbarForTests), so it is not part of this count.
       expect(summary).toContain('test-only: 20 ');
       // Typed namespace destructuring now resolves actual imports through
       // async wrappers and Promise callbacks; private decoder error branding

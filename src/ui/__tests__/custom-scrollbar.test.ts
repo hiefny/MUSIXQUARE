@@ -149,7 +149,7 @@ Object.defineProperty(globalThis, 'ResizeObserver', {
   value: ResizeObserverStub,
 });
 
-import { initCustomScrollbar, destroyCustomScrollbar } from '../custom-scrollbar.ts';
+import { initCustomScrollbar, destroyCustomScrollbarForTests } from '../custom-scrollbar.ts';
 
 /** Fire the recorded 'change' listeners for a media query (page-global event). */
 function fireMqlChange(query: string): void {
@@ -319,7 +319,7 @@ function endPress(end: PressEnd, box: Scrollbox, target: HTMLElement, finger: To
   } else if (end === 'blur') {
     window.dispatchEvent(new Event('blur'));
   } else if (end === 'destroy') {
-    destroyCustomScrollbar(box.container);
+    destroyCustomScrollbarForTests(box.container);
   } else if (end === 'touchcancel without touches') {
     target.dispatchEvent(new Event('touchcancel', { bubbles: true }));
   } else {
@@ -336,7 +336,7 @@ beforeEach(() => {
 afterEach(() => {
   // Deregister from the module's live instance map — relayoutAll iterates it,
   // so leaking instances across tests would pollute later run counts.
-  for (const box of _boxes) destroyCustomScrollbar(box.container);
+  for (const box of _boxes) destroyCustomScrollbarForTests(box.container);
   _boxes.length = 0;
   _rafCallbacks.clear();
   _resizeObservations.clear();
@@ -1157,7 +1157,7 @@ describe('custom-scrollbar settled re-layout (orientation/breakpoint)', () => {
     // Realistic case: dialog teardown during the 350/700ms window. The
     // relayout must iterate the live registry at fire time — a snapshot
     // captured at debounce registration would touch A's removed track.
-    destroyCustomScrollbar(a.container);
+    destroyCustomScrollbarForTests(a.container);
     vi.advanceTimersByTime(700);
 
     expect(a.rectSpy).not.toHaveBeenCalled();
@@ -1282,7 +1282,7 @@ describe('custom-scrollbar compositor hot path', () => {
       expect(track.dataset.scrollDriver).toBe('timeline');
       expect(animate).toHaveBeenCalledTimes(3);
 
-      destroyCustomScrollbar(box.container);
+      destroyCustomScrollbarForTests(box.container);
       expect(animations[2].cancel).toHaveBeenCalledOnce();
     } finally {
       if (originalTimeline) Object.defineProperty(globalThis, 'ScrollTimeline', originalTimeline);
@@ -1701,7 +1701,7 @@ describe('custom-scrollbar optional overflow gutter', () => {
     bus.emit('ui:scrollbar-relayout');
     flushAnimationFrame();
     expect(box.container.classList.contains('has-scroll-overflow')).toBe(true);
-    destroyCustomScrollbar(box.container);
+    destroyCustomScrollbarForTests(box.container);
     expect(box.container.classList.contains('has-scroll-overflow')).toBe(false);
   });
 
@@ -1742,7 +1742,7 @@ describe('custom-scrollbar optional overflow gutter', () => {
       bus.emit('ui:scrollbar-relayout');
       flushAnimationFrame();
       expect(box.container.classList.contains('has-scroll-overflow')).toBe(initialClass);
-      destroyCustomScrollbar(box.container);
+      destroyCustomScrollbarForTests(box.container);
       expect(box.container.classList.contains('has-scroll-overflow')).toBe(initialClass);
     },
   );
@@ -1814,7 +1814,7 @@ describe('custom-scrollbar relayout isolation', () => {
     expect(vi.getTimerCount()).toBe(1);
 
     box.rectSpy.mockClear();
-    destroyCustomScrollbar(box.container);
+    destroyCustomScrollbarForTests(box.container);
     flushAnimationFrame();
     vi.advanceTimersByTime(1200);
 
@@ -2105,12 +2105,11 @@ describe('custom-scrollbar content that changes size inside its container', () =
     const atInit = watchedNames();
     // A child added in the teardown's own task, before its records arrive.
     box.container.appendChild(late);
-    destroyCustomScrollbar(box.container);
+    destroyCustomScrollbarForTests(box.container);
     await flushMutationObservers();
     const afterDestroy = { container: watchedBoxes(box.container), children: watchedNames() };
 
-    // The same container gets a bar again, as a reused reading dialog's
-    // message does, with new content.
+    // The same container gets a bar again, with new content.
     box.container.replaceChildren(second);
     initCustomScrollbar(box.container);
     await flushMutationObservers();
@@ -2631,7 +2630,7 @@ describe('custom-scrollbar content that changes size inside its container', () =
       initCustomScrollbar(box.container);
       resizeFrame(box, panel, 1250);
       const during = { ...readBar(box, timeline), frames: _rafCallbacks.size };
-      destroyCustomScrollbar(box.container);
+      destroyCustomScrollbarForTests(box.container);
       const framesAfterDestroy = _rafCallbacks.size;
       flushAnimationFrame();
       flushAnimationFrame();
@@ -3766,7 +3765,7 @@ describe('custom-scrollbar pointer hover reveal and drag visuals', () => {
     );
     expect(added[1].length).toBeGreaterThan(0);
 
-    destroyCustomScrollbar(box.container);
+    destroyCustomScrollbarForTests(box.container);
     spies.forEach(({ remove }, index) => {
       const removed = remove.mock.calls.map(([type, listener]) => [type, listener]);
       for (const listener of added[index]) expect(removed).toContainEqual(listener);

@@ -38,6 +38,17 @@ export function cycleFocusWithin(
   focusable[nextIndex]?.focus({ preventScroll: true });
 }
 
+/**
+ * Text that scrolls takes a Tab stop while it overflows, so a person without
+ * a pointer can scroll it with the arrow keys. Returns whether it has one.
+ */
+export function syncScrollTabStop(text: HTMLElement): boolean {
+  const scrolls = text.scrollHeight > text.clientHeight + 1;
+  if (scrolls) text.tabIndex = 0;
+  else text.removeAttribute('tabindex');
+  return scrolls;
+}
+
 // ─── Batch View Transition ───────────────────────────────────────
 // animateTransition() is the app's only caller of startViewTransition(), and
 // it runs one native view transition at a time. Calls made in one task share
@@ -225,8 +236,32 @@ function trackClosingCss(
   return settle;
 }
 
+/**
+ * Keep a closing window where the open keyboard put it. A close moves focus out
+ * of the field, so the keyboard's room goes back (src/core/platform.ts) before
+ * the exit has played, and the panel would drop to the middle of the whole
+ * screen while it fades. Returns the release, to call once the exit settles.
+ */
+export function holdKeyboardPlacement(overlay: HTMLElement): () => void {
+  if (!document.documentElement.classList.contains('keyboard-open')) return () => {};
+  const { paddingTop, paddingBottom } = getComputedStyle(overlay);
+  overlay.style.paddingTop = paddingTop;
+  overlay.style.paddingBottom = paddingBottom;
+  // A panel cut to the room left keeps that height too.
+  const panel = overlay.querySelector<HTMLElement>('[role="dialog"]');
+  if (panel) panel.style.height = getComputedStyle(panel).height;
+  return () => {
+    overlay.style.removeProperty('padding-top');
+    overlay.style.removeProperty('padding-bottom');
+    panel?.style.removeProperty('height');
+  };
+}
+
 /** Track one closing surface after its visible class has been removed. */
-export function trackClosingCssTransition(element: HTMLElement): () => void {
+export function trackClosingCssTransition(
+  element: HTMLElement,
+  onSettled?: () => void,
+): () => void {
   const style = getComputedStyle(element);
   const durations = cssTimeList(style.transitionDuration);
   const delays = cssTimeList(style.transitionDelay);
@@ -240,7 +275,7 @@ export function trackClosingCssTransition(element: HTMLElement): () => void {
           : 0,
     };
   });
-  return trackClosingCss(element, 'transitionend', ends);
+  return trackClosingCss(element, 'transitionend', ends, onSettled);
 }
 
 /**

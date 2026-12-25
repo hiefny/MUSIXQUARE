@@ -21,6 +21,7 @@ import {
   onWindowBack,
   startOverlayExit,
   syncOverlayState,
+  syncScrollTabStop,
   trackClosingCssTransition,
   trackOverlayExit,
 } from './dom.ts';
@@ -444,6 +445,7 @@ function setSignalingRecoveryDialogState(
 
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden', 'false');
+  if (!wasOpen) message.scrollTop = 0;
   syncOverlayState(SIGNALING_RECOVERY_OVERLAY_ID);
 
   try {
@@ -481,8 +483,12 @@ function initSignalingRecoveryDialog(): void {
   });
   overlay.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusables = [confirm, retry].filter((button) => !button.hidden && !button.disabled);
+    const focusables: HTMLElement[] = [confirm, retry].filter(
+      (button) => !button.hidden && !button.disabled,
+    );
     if (focusables.length === 0) return;
+    const message = getUiElement('signaling-recovery-message');
+    if (message && syncScrollTabStop(message)) focusables.unshift(message);
     const first = focusables[0]!;
     const last = focusables[focusables.length - 1]!;
     if (event.shiftKey && document.activeElement === first) {

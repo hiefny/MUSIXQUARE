@@ -24,6 +24,7 @@ import { getRoomContext, isActiveStandardRoomCoordinator } from '../rooms/author
 import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import {
+  holdKeyboardPlacement,
   normalizeEmptyContentEditable,
   refuseTextFormatting,
   onWindowBack,
@@ -153,7 +154,7 @@ function close(cancelPending = true): void {
   overlay.classList.remove('show');
   if (wasShown) {
     finishOverlayClose?.();
-    finishOverlayClose = trackClosingCssTransition(overlay);
+    finishOverlayClose = trackClosingCssTransition(overlay, holdKeyboardPlacement(overlay));
   }
   overlay.setAttribute('aria-hidden', 'true');
   syncOverlayState();

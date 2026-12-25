@@ -6392,12 +6392,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overscroll-behavior: contain;
   }
 
+  /* The name takes the room its value leaves and wraps between words. Where
+     even its longest word has no room beside the value, the value moves to
+     the line below. */
   .account-dialog-stat-row {
     min-height: 52px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 4px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 20px;
+    align-content: center;
+    gap: 2px 20px;
     border-bottom: 1px solid var(--divider);
   }
 
@@ -6412,14 +6417,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .account-dialog-stat-row dt {
+    width: min-content;
+    flex: 1 1 auto;
     color: var(--text-sub);
     font-size: 14px;
     font-weight: var(--font-weight-label);
     line-height: 1.35;
-    overflow-wrap: anywhere;
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   .account-dialog-stat-row dd {
+    margin-inline-start: auto;
     color: var(--text-main);
     font-size: 15px;
     font-weight: var(--font-weight-body);
@@ -6535,6 +6544,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
+  /* The text above leaves 10px for the Google pill, which adds its own margin.
+     The pair adds the rest of the 24px every other dialog leaves there. */
+  .account-dialog-login-actions.adaptive-action-group {
+    padding-top: 14px;
+  }
+
   .account-legal-links,
   .language-translate-link {
     margin-top: 16px;
@@ -6593,10 +6608,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   @media (prefers-reduced-motion: reduce) {
     .account-dialog-overlay,
-    .dialog.account-dialog,
+    .account-dialog-overlay *,
     .administrator-permissions-overlay,
-    .dialog.administrator-permissions-dialog {
-      transition: none;
+    .administrator-permissions-overlay * {
+      /* Opening focus needs visible content, without a visibility transition. */
+      transition: none !important;
     }
 
     /* A closing dialog hides at once, as it did before it had an exit. */
@@ -6619,6 +6635,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .dialog.administrator-permissions-dialog {
       max-height: var(--dialog-available-height);
     }
+
+    /* The signed-in view gives up empty space so that all three statistics
+       show on a phone held sideways. Its actions keep their size. */
+    html:not(.keyboard-open)
+      .dialog.account-dialog[data-account-view='account']
+      .account-dialog-header {
+      padding-top: 12px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-stats:not([hidden]) {
+      margin-block: 8px 10px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-stat-row {
+      min-height: 40px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-actions {
+      padding-bottom: 22px;
+    }
   }
 
   /* Very short screens are the one place the account actions leave the shared
@@ -6628,6 +6664,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   @media (max-height: 350px) {
     html:not(.keyboard-open) .dialog.account-dialog .account-dialog-header {
       padding: 12px 12px 0;
+    }
+
+    /* The text starts where the title and the actions do, and the scrollbar
+       keeps its place outside the text. */
+    html:not(.keyboard-open) .account-dialog-content {
+      padding-inline: 24px;
+    }
+
+    html:not(.keyboard-open) .account-dialog > .cscroll-track {
+      right: 16px;
     }
 
     html:not(.keyboard-open) .account-dialog-stats:not([hidden]) {
@@ -6796,6 +6842,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: keep-all;
   }
 
+  /* A dialog without a field keeps its title and actions in view: where the
+     screen is too short for all of it, only the copy gives up height, and the
+     custom scrollbar beside it shows that there is more. Its margins are the
+     shared message padding, so nothing moves where the dialog fits. */
+  #dialog-overlay.dialog-copy-scroll .dialog-message,
+  #signaling-recovery-overlay .dialog-message {
+    flex-shrink: 1;
+    min-height: 1.58em;
+    margin: 8px 24px 24px;
+    padding: 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+
   /* Full notices use the normal dialog surface/motion, with copy scrolling
      inside the straight edges so its scrollbar never meets the rounded corners. */
   #dialog-overlay.dialog-reading .dialog-message {
@@ -6817,6 +6878,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   html:lang(ja) .dialog-message,
   html:lang(zh-Hans) .dialog-message,
   html:lang(zh-Hant) .dialog-message,
+  html:lang(ja) .account-dialog-message,
+  html:lang(zh-Hans) .account-dialog-message,
+  html:lang(zh-Hant) .account-dialog-message,
   html:lang(ja) .dialog-choice-text,
   html:lang(zh-Hans) .dialog-choice-text,
   html:lang(zh-Hant) .dialog-choice-text,
@@ -7150,11 +7214,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: block;
   }
 
-  /* Short landscape phones: a stepped dialog takes the short-height spacing
-     the account dialog uses, so both choices usually fit without scrolling.
-     Both pages share it, so the title keeps its offset inside the panel. */
+  /* Short landscape phones: the shared dialogs take the short-height spacing
+     the account dialog uses, so their copy and actions, or both choices of a
+     stepped dialog, usually fit without scrolling. Both pages of a stepped
+     dialog share it, so the title keeps its offset inside the panel. */
   @media (max-height: 480px) {
-    #dialog-overlay.dialog-stepped {
+    #dialog-overlay,
+    #signaling-recovery-overlay {
       --dialog-edge-gap: 12px;
     }
 
@@ -7162,12 +7228,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       max-height: var(--dialog-available-height);
     }
 
-    #dialog-overlay.dialog-stepped .dialog-header {
+    #dialog-overlay .dialog-header,
+    #signaling-recovery-overlay .dialog-header {
       padding-block-start: 22px;
     }
 
-    #dialog-overlay.dialog-stepped .dialog-message {
+    #dialog-overlay .dialog-message {
       padding-block-end: 16px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-message,
+    #signaling-recovery-overlay .dialog-message {
+      margin-block-end: 16px;
+      padding-block-end: 0;
     }
 
     #dialog-overlay.dialog-stepped .dialog-choice-frame {
@@ -7178,12 +7251,47 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-block: 11px;
     }
 
-    #dialog-overlay.dialog-stepped .dialog-actions {
+    #dialog-overlay .dialog-actions,
+    #signaling-recovery-overlay .dialog-actions {
       padding-block-end: 22px;
     }
 
-    #dialog-overlay.dialog-stepped .dialog-actions > button {
+    #dialog-overlay .dialog-actions > button,
+    #signaling-recovery-overlay .dialog-actions > button {
       min-height: 48px;
+    }
+
+    #dialog-overlay .dialog-link-action {
+      margin-block-end: 16px;
+    }
+  }
+
+  /* At 350px or less a dialog without a field takes the account dialog's
+     short-screen pills (44px, 6px apart; see .account-dialog-actions above). */
+  @media (max-height: 350px) {
+    #dialog-overlay.dialog-copy-scroll .dialog-header,
+    #signaling-recovery-overlay .dialog-header {
+      padding-block-start: 12px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-message,
+    #signaling-recovery-overlay .dialog-message {
+      margin-block-end: 12px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-actions,
+    #signaling-recovery-overlay .dialog-actions {
+      padding-block-end: 12px;
+      gap: 6px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-actions > button,
+    #signaling-recovery-overlay .dialog-actions > button {
+      min-height: 44px;
+    }
+
+    #dialog-overlay.dialog-copy-scroll .dialog-link-action {
+      margin-block: 4px 6px;
     }
   }
 
@@ -7198,6 +7306,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .dialog-choice-surface {
+      transition: none;
+    }
+
+    /* dialog.ts reads the panel's place right after it moves the panel. The
+       app-wide 0.01ms transition would still answer with the old place. */
+    #dialog-overlay.dialog-stepped .dialog {
       transition: none;
     }
   }
@@ -7386,9 +7500,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-decoration: underline;
   }
 
-  /* Strictly below 420px, including fractional viewport heights. */
+  /* Strictly below 420px, including fractional viewport heights. The playlist
+     switcher's storage line shares the class for its look only and stays. */
   @media not all and (min-height: 420px) {
-    .language-translate-link {
+    .language-translate-link:not(.playlist-storage-usage) {
       display: none;
     }
   }
@@ -7587,6 +7702,74 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .playlist-storage-usage[hidden] {
     display: none;
+  }
+
+  /* Short landscape phones: the playlist windows take the short-height spacing
+     the account and stepped dialogs use, so the list keeps the room. */
+  @media (max-height: 480px) {
+    .playlist-slots-overlay,
+    .playlist-transfer-overlay {
+      --dialog-edge-gap: 12px;
+    }
+
+    .playlist-slots-dialog,
+    .playlist-transfer-dialog {
+      max-height: var(--dialog-available-height);
+      padding-bottom: 22px;
+    }
+
+    .playlist-slots-dialog .dialog-header,
+    .playlist-transfer-dialog .dialog-header {
+      padding-block-start: 22px;
+    }
+
+    .playlist-slots-dialog .language-list-frame,
+    .playlist-transfer-dialog .language-list-frame {
+      max-height: none;
+      margin-top: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-actions,
+    .playlist-transfer-dialog .dialog-actions {
+      margin-top: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-actions > button,
+    .playlist-transfer-dialog .dialog-actions > button {
+      min-height: 48px;
+    }
+  }
+
+  /* The switcher's explanation gives its lines to the list on low screens; it
+     still describes the window to a screen reader. */
+  @media not all and (min-height: 420px) {
+    .playlist-slots-dialog .dialog-message {
+      display: none;
+    }
+  }
+
+  /* At 350px or less they take the account dialog's short-screen pills (44px,
+     6px apart; see .account-dialog-actions above). */
+  @media (max-height: 350px) {
+    .playlist-slots-dialog,
+    .playlist-transfer-dialog {
+      padding-bottom: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-header,
+    .playlist-transfer-dialog .dialog-header {
+      padding-block-start: 12px;
+    }
+
+    .playlist-slots-dialog .dialog-actions,
+    .playlist-transfer-dialog .dialog-actions {
+      gap: 6px;
+    }
+
+    .playlist-slots-dialog .dialog-actions > button,
+    .playlist-transfer-dialog .dialog-actions > button {
+      min-height: 44px;
+    }
   }
 
   .dialog-secondary {
@@ -8028,7 +8211,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     background: var(--surface-3);
     cursor: pointer;
+    position: relative;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* A mouse has only the dots where the arrows are hidden, so each one takes
+     presses around it: halfway to its neighbours, and no further down than
+     the row's own margin. */
+  .ob-dot::before {
+    content: '';
+    position: absolute;
+    inset: -12px -4px -8px;
   }
 
   .ob-dot.active {
@@ -10198,6 +10391,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     justify-content: center;
+    /* The panel centres in what the keyboard leaves (src/core/platform.ts). */
+    padding-top: var(--keyboard-view-top, 0px);
+    padding-bottom: var(--keyboard-overlap, 0px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -10216,6 +10412,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .sync-glass-panel {
+    --sync-panel-edges: 48px;
     position: relative;
     width: var(--sync-panel-width);
     max-height: calc(100vh - 48px);
@@ -10447,6 +10644,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      while it is being edited. */
   @media (max-height: 360px) {
     .sync-glass-panel {
+      --sync-panel-edges: 24px;
       max-height: calc(100vh - 24px);
       max-height: calc(100dvh - 24px);
       padding-block: 12px;
@@ -13714,9 +13912,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      line spacing under its last text line, and the 8% inset of the QR or
      scanner square (or the carousel viewport's 4px margin). Below it: the
      actions' 16px top padding, the carousel nav row's 8px margin, and on
-     방 만들기 about 17.5px under the code digits. A screen too short for the
-     content still scrolls as before. */
+     방 만들기 about 17.5px under the code digits.
+     A screen too short for the content first gives up the same space on both
+     sides: 32px of each gap is a spacer that shrinks to nothing, which leaves
+     24px under the header. Next the QR gets smaller, down to 112px, so the
+     code under it stays on the screen (380px is everything around the QR).
+     Only a screen shorter than that still scrolls. */
   @media (max-width: 719.98px) and (orientation: portrait) {
+    #setup-welcome-area > .setup-header-text,
+    #setup-code-area > .setup-header-text,
+    #setup-join-area > .setup-header-text {
+      order: -1;
+      margin-bottom: 24px;
+    }
+
+    #setup-welcome-area::before,
+    #setup-welcome-area::after,
+    #setup-code-area::before,
+    #setup-code-area::after,
+    #setup-join-area::before,
+    #setup-join-area::after {
+      content: '';
+      flex: 0 1 32px;
+    }
+
+    #setup-code-area .setup-host-qr,
+    #setup-join-area > .setup-guest-qr-stage {
+      width: min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px)));
+      width: min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px)));
+    }
+
     #setup-code-area > .setup-host-invite-stage,
     #setup-join-area > .setup-guest-qr-stage {
       margin-top: auto;
@@ -13727,23 +13952,127 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: auto;
     }
 
-    /* 56 + 5 + 8% inset - 16 - 17.5 */
+    /* 56 + 5 + 8% inset - 16 - 17.5, less the 32px spacer */
     #setup-code-area > .setup-code-area-bottom {
-      padding-bottom: calc(27.5px + 0.08 * min(272px, 56vw, 36vh));
-      padding-bottom: calc(27.5px + 0.08 * min(272px, 56vw, 36dvh));
+      padding-bottom: calc(
+        0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px))) - 4.5px
+      );
+      padding-bottom: calc(
+        0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px))) - 4.5px
+      );
     }
 
-    /* 56 + 5 + 8% inset - 16; the code field's underline is its visible edge. */
+    /* 56 + 5 + 8% inset - 16, less the 32px spacer; the code field's
+       underline is its visible edge. */
     #setup-join-area > .setup-code-area-bottom {
-      padding-bottom: calc(45px + 0.08 * min(272px, 56vw, 36vh));
-      padding-bottom: calc(45px + 0.08 * min(272px, 56vw, 36dvh));
+      padding-bottom: calc(
+        13px + 0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px)))
+      );
+      padding-bottom: calc(
+        13px + 0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px)))
+      );
     }
 
-    /* 56 + 5 + 4 - 8 - 16 */
+    /* 56 + 5 + 4 - 8 - 16, less the 32px spacer */
     #setup-welcome-area > .ob-slider-block {
       flex: none;
       margin-block: auto;
-      padding-bottom: 41px;
+      padding-bottom: 9px;
+    }
+  }
+  /* A phone browser with its toolbars open: the slides' text takes the whole
+     width of the step, so long translations need fewer lines. */
+  @media (max-width: 719.98px) and (max-height: 700px) and (orientation: portrait) {
+    #setup-welcome-area .ob-slide .ob-desc {
+      padding-inline: 0;
+    }
+  }
+  /* The shortest phones also draw the slides' picture smaller and closer, so
+     the text and the dots stay above the actions. */
+  @media (max-width: 719.98px) and (max-height: 620px) and (orientation: portrait) {
+    #setup-welcome-area .ob-slide .ob-icon-circle {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 14.5px;
+    }
+
+    #setup-welcome-area .ob-icon-circle svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    #setup-welcome-area .ob-slide .ob-title {
+      margin-bottom: 7.5px;
+    }
+
+    #setup-welcome-area .ob-nav-row {
+      margin-top: 17.5px;
+    }
+  }
+  /* There the welcome step's 56px sides are halved too: in most languages the
+     subtitle and the slides then take a line or two less. A window under 481px
+     high has no room for the slides either way and keeps the 56px. */
+  @media (max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
+    #setup-overlay .setup-mobile-view > .setup-welcome-wrap:not(.ob-actions):not(.cscroll-track) {
+      padding-inline: 28px;
+    }
+  }
+  /* A small phone held sideways keeps the one-column screens but has no height
+     to spare: they give their empty margins to what the person came for. */
+  @media (max-width: 719.98px) and (max-height: 480px) {
+    .onboarding-overlay .setup-card.full-screen {
+      padding-block: 16px 0;
+    }
+
+    .onboarding-overlay .setup-card.full-screen .ob-actions {
+      padding-top: 8px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #media-source-overlay .setup-header-text,
+    #youtube-url-overlay .setup-header-text {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+  }
+  /* There the invite QR, or the QR scanner, stands beside the code instead of
+     above it. 190px is everything above and below that row. */
+  @media (min-width: 480px) and (max-width: 719.98px) and (max-height: 480px) {
+    #setup-code-area,
+    #setup-join-area {
+      flex-flow: row wrap;
+      align-content: flex-start;
+      align-items: center;
+      column-gap: 24px;
+    }
+
+    #setup-code-area > .setup-header-text,
+    #setup-join-area > .setup-header-text {
+      margin-bottom: 12px;
+    }
+
+    #setup-code-area > .setup-host-invite-stage,
+    #setup-join-area > .setup-guest-qr-stage {
+      flex: none;
+      margin: 0;
+    }
+
+    #setup-code-area > .setup-host-invite-stage {
+      width: auto;
+    }
+
+    #setup-code-area .setup-host-qr,
+    #setup-join-area > .setup-guest-qr-stage {
+      width: min(272px, max(96px, calc(100vh - 190px)));
+      width: min(272px, max(96px, calc(100dvh - 190px)));
+    }
+
+    #setup-code-area > .setup-code-area-bottom,
+    #setup-join-area > .setup-code-area-bottom {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */
@@ -14662,6 +14991,95 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 /* Active UI states own presentation while mounted: playback mode, entrance, overlay stacking, demo chrome and fullscreen. */
 
 @layer states {
+  /* The soft keyboard covers the lower part of the screen without shrinking
+     it. While it is open, a window with a text field centres in the part left:
+     src/core/platform.ts measures how much the keyboard covers at the bottom
+     and how much of the layout is scrolled out above. */
+  html.keyboard-open .dialog-overlay {
+    --dialog-edge-gap: 12px;
+    --dialog-available-height: 100%;
+    padding-top: calc(var(--keyboard-view-top, 0px) + max(var(--dialog-edge-gap), var(--safe-top)));
+    padding-bottom: max(
+      calc(var(--keyboard-overlap, 0px) + var(--dialog-edge-gap)),
+      var(--safe-bottom)
+    );
+  }
+
+  /* The manual sync overlay's padding leaves out what the keyboard covers.
+     Sideways the panel no longer fits there: its body keeps the label and the
+     field, and the panel scrolls. */
+  html.keyboard-open .sync-glass-panel {
+    max-height: calc(100% - var(--sync-panel-edges));
+    overflow-y: auto;
+  }
+
+  html.keyboard-open .sync-scroll-frame {
+    min-height: 92px;
+  }
+
+  /* The card fills its screen, so it ends above the keyboard. Both layouts
+     already keep the bottom safe area clear inside this screen. */
+  html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+    min-height: 0;
+    margin-top: var(--keyboard-view-top, 0px);
+    margin-bottom: max(0px, calc(var(--keyboard-overlap, 0px) - var(--safe-bottom)));
+  }
+
+  @media (max-width: 1279.98px), (max-height: 719.98px) {
+    html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+      padding-block: 8px 0;
+    }
+
+    html.keyboard-open #youtube-url-overlay .setup-header-text {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    html.keyboard-open #youtube-url-overlay .ob-actions {
+      margin-top: 0;
+      padding-top: 8px;
+    }
+  }
+
+  /* The smallest phones, upright or sideways: the space around the title and
+     the buttons goes first, then the title of the YouTube window, so the
+     field, the line under it and the buttons share what is left. */
+  @media (max-height: 600px) {
+    html.keyboard-open #dialog-overlay .dialog-header {
+      padding-top: 18px;
+    }
+
+    html.keyboard-open #dialog-overlay:not(.dialog-copy-scroll) .dialog-message {
+      padding-bottom: 12px;
+    }
+
+    html.keyboard-open #dialog-overlay:not(.dialog-with-link) .dialog-actions {
+      padding-bottom: 18px;
+    }
+  }
+
+  @media (max-height: 480px) {
+    html.keyboard-open #youtube-url-overlay .setup-header-text {
+      display: none;
+    }
+
+    html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+      padding-top: 0;
+    }
+
+    html.keyboard-open #youtube-url-overlay .ob-actions {
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+  }
+
+  /* Below 720px the buttons, not the screen, clear the bottom safe area. */
+  @media (max-width: 719.98px) and (max-height: 480px) {
+    html.keyboard-open #youtube-url-overlay .ob-actions {
+      padding-bottom: calc(4px + var(--safe-bottom));
+    }
+  }
+
   /* Only standalone actions shrink here. Drag targets and switches retain
      their own gestures, and icon-only controls keep their existing targets. */
   :is(

@@ -1050,7 +1050,7 @@ describe('settings synchronization preference', () => {
       );
     }
     expect(describedText(groups[0]!)).toBe(
-      "Only room admins can change audio settings. Adjust the sound's reverb and resonance.",
+      "Turn off settings sync to change only this device. Adjust the sound's reverb and resonance.",
     );
     // The slider areas take no description.
     for (const id of ['reverb-sliders-area', 'eq-sliders-area']) {
@@ -1064,10 +1064,10 @@ describe('settings synchronization preference', () => {
       expect(group.title).toBe(roomCapabilityFeedbackTip('effects.control'));
     }
     // A one-phrase hint, not the toast's two sentences.
-    expect(groups[0]!.title).toBe('음향 설정은 방 관리자만 변경 가능');
+    expect(groups[0]!.title).toBe('설정 동기화를 끄면 내 기기만 변경 가능');
     // The description follows the language too, as the owner's sentence.
     expect(document.getElementById('grid-eq-reason')?.textContent).toBe(
-      '방 관리자만 음향 설정을 변경할 수 있어요.',
+      '내 기기만 바꾸려면 설정 동기화를 꺼 주세요.',
     );
 
     document.querySelector<HTMLElement>('[data-settings-sync="off"]')?.click();
@@ -1759,7 +1759,7 @@ describe('initSettings effect slider fill sync', () => {
     document.querySelector<HTMLElement>('#grid-reverb .ch-opt[data-rvb-type="arena"]')?.click();
 
     expect(showToast).toHaveBeenCalledWith(
-      'Settings sync is on\nOnly room admins can change audio settings',
+      'Settings sync is on\nFor this device only, turn it off in Settings',
     );
     expect(
       document
@@ -1791,7 +1791,7 @@ describe('initSettings effect slider fill sync', () => {
     document.querySelector<HTMLElement>('#grid-reverb .ch-opt[data-rvb-type="arena"]')?.click();
 
     expect(showToast).toHaveBeenCalledWith(
-      'Settings sync is on\nOnly room admins can change audio settings',
+      'Settings sync is on\nFor this device only, turn it off in Settings',
     );
     expect(document.getElementById('grid-reverb')?.classList.contains('host-ctrl-locked')).toBe(
       true,

@@ -132,7 +132,8 @@ const nb: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Tillatelse til å styre avspillingen kreves',
   'player.media_management_required_tip': 'Tillatelse til å administrere medier kreves',
   'player.not_ready_tip': 'Ikke klar ennå',
-  'player.volume_locked_tip': 'Bare romadministratorer kan endre lydinnstillingene',
+  'player.volume_locked_tip':
+    'Slå av synkronisering av innstillinger for å endre bare denne enheten',
   'player.playback_control_checking_tip': 'Sjekker tillatelse til å styre avspillingen',
   'player.media_management_checking_tip': 'Sjekker tillatelse til å administrere medier',
   'player.admin_permission_checking_tip': 'Sjekker administratorrettigheter',
@@ -196,7 +197,8 @@ const nb: Record<I18nKey, string> = {
   'settings.sync_settings': 'Synkronisering av innstillinger',
   'settings.sync_settings_desc':
     'Enheter som har denne innstillingen slått på, synkroniserer volum og lydeffekter.',
-  'settings.audio_locked_desc': 'Bare romadministratorer kan endre lydinnstillingene.',
+  'settings.audio_locked_desc':
+    'Slå av synkronisering av innstillinger for å endre bare denne enheten.',
   'settings.audio_lock_checking_desc': 'Sjekker administratorrettigheter.',
   'settings.virtual_effects_title': 'Virtuelle effekter',
   'settings.virtual_effects_desc':
@@ -595,7 +597,7 @@ const nb: Record<I18nKey, string> = {
   'toast.email_copied': 'E-postadressen er kopiert!',
   'toast.settings_sync_enabled': 'Synkronisering av innstillinger er slått på',
   'toast.settings_sync_admin_required':
-    'Synkronisering av innstillinger er slått på\nBare romadministratorer kan endre lydinnstillingene',
+    'Synkronisering av innstillinger er slått på\nBare på denne enheten: Slå av i Innstillinger',
   'toast.virtual_bass_on': 'Virtuell bass er slått på',
   'toast.virtual_bass_off': 'Virtuell bass er slått av',
   'toast.virtual_treble_on': 'Virtuell diskant er slått på',

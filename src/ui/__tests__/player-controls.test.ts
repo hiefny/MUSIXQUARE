@@ -4284,7 +4284,7 @@ describe('initPlayerControls volume icon', () => {
       expect(group.getAttribute('aria-label')).toBe(t('player.volume'));
       expect(group.getAttribute('aria-disabled')).toBe('true');
       expect(group.title).toBe(roomCapabilityFeedbackTip('effects.control'));
-      expect(group.title).toBe('Only room admins can change audio settings');
+      expect(group.title).toBe('Turn off settings sync to change only this device');
       // A hint is not read everywhere, so the reason is also the description.
       const reason = document.getElementById('volume-control-group-reason');
       expect(group.getAttribute('aria-describedby')).toBe('volume-control-group-reason');

@@ -129,7 +129,7 @@ const pl: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Wymagane uprawnienie do sterowania odtwarzaniem',
   'player.media_management_required_tip': 'Wymagane uprawnienie do zarządzania multimediami',
   'player.not_ready_tip': 'Jeszcze nie jest gotowe',
-  'player.volume_locked_tip': 'Tylko administratorzy pokoju mogą zmieniać ustawienia dźwięku',
+  'player.volume_locked_tip': 'Wyłącz synchronizację ustawień, aby zmienić tylko to urządzenie',
   'player.playback_control_checking_tip': 'Sprawdzanie uprawnienia do sterowania odtwarzaniem',
   'player.media_management_checking_tip': 'Sprawdzanie uprawnienia do zarządzania multimediami',
   'player.admin_permission_checking_tip': 'Sprawdzanie uprawnień administratora',
@@ -194,7 +194,7 @@ const pl: Record<I18nKey, string> = {
   'settings.sync_settings': 'Synchronizacja ustawień',
   'settings.sync_settings_desc':
     'Urządzenia, na których to ustawienie jest włączone, synchronizują głośność i efekty dźwiękowe.',
-  'settings.audio_locked_desc': 'Tylko administratorzy pokoju mogą zmieniać ustawienia dźwięku.',
+  'settings.audio_locked_desc': 'Wyłącz synchronizację ustawień, aby zmienić tylko to urządzenie.',
   'settings.audio_lock_checking_desc': 'Sprawdzamy uprawnienia administratora.',
   'settings.virtual_effects_title': 'Efekty wirtualne',
   'settings.virtual_effects_desc':
@@ -603,7 +603,7 @@ const pl: Record<I18nKey, string> = {
   'toast.email_copied': 'Adres e-mail skopiowany do schowka!',
   'toast.settings_sync_enabled': 'Synchronizacja ustawień jest włączona',
   'toast.settings_sync_admin_required':
-    'Synchronizacja ustawień jest włączona\nTylko administratorzy pokoju mogą je zmieniać',
+    'Synchronizacja ustawień jest włączona\nTylko na tym urządzeniu: wyłącz ją w Ustawieniach',
   'toast.virtual_bass_on': 'Wirtualny bas jest włączony',
   'toast.virtual_bass_off': 'Wirtualny bas jest wyłączony',
   'toast.virtual_treble_on': 'Wirtualne wysokie tony są włączone',

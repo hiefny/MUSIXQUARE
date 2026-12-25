@@ -123,7 +123,7 @@ const vi: Record<I18nKey, string> = {
   'settings.sync_settings': 'Đồng bộ cài đặt',
   'settings.sync_settings_desc':
     'Các thiết bị bật cài đặt này sẽ đồng bộ âm lượng và hiệu ứng âm thanh.',
-  'settings.audio_locked_desc': 'Chỉ quản trị viên phòng được đổi cài đặt âm thanh.',
+  'settings.audio_locked_desc': 'Tắt đồng bộ cài đặt để chỉ đổi thiết bị này.',
   'settings.audio_lock_checking_desc': 'Đang kiểm tra quyền quản trị.',
   'settings.virtual_effects_title': 'Hiệu ứng ảo',
   'settings.virtual_effects_desc':
@@ -219,7 +219,7 @@ const vi: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Cần quyền điều khiển phát',
   'player.media_management_required_tip': 'Cần quyền quản lý nội dung',
   'player.not_ready_tip': 'Chưa sẵn sàng',
-  'player.volume_locked_tip': 'Chỉ quản trị viên phòng được đổi cài đặt âm thanh',
+  'player.volume_locked_tip': 'Tắt đồng bộ cài đặt để chỉ đổi thiết bị này',
   'player.playback_control_checking_tip': 'Đang kiểm tra quyền điều khiển phát',
   'player.media_management_checking_tip': 'Đang kiểm tra quyền quản lý nội dung',
   'player.admin_permission_checking_tip': 'Đang kiểm tra quyền quản trị',
@@ -552,7 +552,7 @@ const vi: Record<I18nKey, string> = {
   'toast.email_copied': 'Đã sao chép địa chỉ email!',
   'toast.settings_sync_enabled': 'Đồng bộ cài đặt đang bật',
   'toast.settings_sync_admin_required':
-    'Đồng bộ cài đặt đang bật\nChỉ quản trị viên phòng được đổi cài đặt âm thanh',
+    'Đồng bộ cài đặt đang bật\nĐể chỉ đổi thiết bị này, hãy tắt trong Cài đặt',
   'toast.virtual_bass_on': 'Âm trầm ảo đang bật',
   'toast.virtual_bass_off': 'Âm trầm ảo đang tắt',
   'toast.virtual_treble_on': 'Âm cao ảo đang bật',

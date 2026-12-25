@@ -131,7 +131,7 @@ const kn: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣದ ಅನುಮತಿ ಅಗತ್ಯ',
   'player.media_management_required_tip': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿ ಅಗತ್ಯ',
   'player.not_ready_tip': 'ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ',
-  'player.volume_locked_tip': 'ರೂಮ್ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದು',
+  'player.volume_locked_tip': 'ಈ ಸಾಧನವನ್ನು ಮಾತ್ರ ಬದಲಿಸಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆಫ್ ಮಾಡಿ',
   'player.playback_control_checking_tip': 'ಪ್ಲೇಬ್ಯಾಕ್ ನಿಯಂತ್ರಣದ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
   'player.media_management_checking_tip': 'ಮೀಡಿಯಾ ನಿರ್ವಹಣೆಯ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
   'player.admin_permission_checking_tip': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
@@ -194,7 +194,7 @@ const kn: Record<I18nKey, string> = {
   'settings.sync_settings': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್',
   'settings.sync_settings_desc':
     'ಈ ಸೆಟ್ಟಿಂಗ್ ಆನ್ ಇರುವ ಸಾಧನಗಳು ತಮ್ಮ ಧ್ವನಿಮಟ್ಟ ಮತ್ತು ಆಡಿಯೊ ಪರಿಣಾಮಗಳನ್ನು ಸಿಂಕ್ ಮಾಡುತ್ತವೆ.',
-  'settings.audio_locked_desc': 'ರೂಮ್ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದು.',
+  'settings.audio_locked_desc': 'ಈ ಸಾಧನವನ್ನು ಮಾತ್ರ ಬದಲಿಸಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆಫ್ ಮಾಡಿ.',
   'settings.audio_lock_checking_desc': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ.',
   'settings.virtual_effects_title': 'ವರ್ಚುವಲ್ ಪರಿಣಾಮಗಳು',
   'settings.virtual_effects_desc':
@@ -576,7 +576,7 @@ const kn: Record<I18nKey, string> = {
   'toast.email_copied': 'ಇಮೇಲ್ ವಿಳಾಸ ನಕಲಿಸಲಾಗಿದೆ!',
   'toast.settings_sync_enabled': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ',
   'toast.settings_sync_admin_required':
-    'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ\nರೂಮ್ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದು',
+    'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ\nಈ ಸಾಧನಕ್ಕೆ ಮಾತ್ರ ಇದನ್ನು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆಫ್ ಮಾಡಿ',
   'toast.virtual_bass_on': 'ವರ್ಚುವಲ್ ಬೇಸ್ ಆನ್ ಆಗಿದೆ',
   'toast.virtual_bass_off': 'ವರ್ಚುವಲ್ ಬೇಸ್ ಆಫ್ ಆಗಿದೆ',
   'toast.virtual_treble_on': 'ವರ್ಚುವಲ್ ಟ್ರೆಬಲ್ ಆನ್ ಆಗಿದೆ',

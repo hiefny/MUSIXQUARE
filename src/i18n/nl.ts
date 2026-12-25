@@ -131,7 +131,8 @@ const nl: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Toestemming voor afspeelbediening vereist',
   'player.media_management_required_tip': 'Toestemming voor mediabeheer vereist',
   'player.not_ready_tip': 'Nog niet klaar',
-  'player.volume_locked_tip': 'Alleen kamerbeheerders kunnen audio-instellingen wijzigen',
+  'player.volume_locked_tip':
+    'Zet instellingensynchronisatie uit om alleen dit apparaat te wijzigen',
   'player.playback_control_checking_tip': 'Toestemming voor afspeelbediening wordt gecontroleerd',
   'player.media_management_checking_tip': 'Toestemming voor mediabeheer wordt gecontroleerd',
   'player.admin_permission_checking_tip': 'Beheerdersrechten worden gecontroleerd',
@@ -195,7 +196,8 @@ const nl: Record<I18nKey, string> = {
   'settings.sync_settings': 'Instellingen synchroniseren',
   'settings.sync_settings_desc':
     'Apparaten waarop deze instelling aanstaat, synchroniseren volume en audio-effecten.',
-  'settings.audio_locked_desc': 'Alleen kamerbeheerders kunnen audio-instellingen wijzigen.',
+  'settings.audio_locked_desc':
+    'Zet instellingensynchronisatie uit om alleen dit apparaat te wijzigen.',
   'settings.audio_lock_checking_desc': 'Beheerdersrechten worden gecontroleerd.',
   'settings.virtual_effects_title': 'Virtuele effecten',
   'settings.virtual_effects_desc':
@@ -609,7 +611,7 @@ const nl: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mailadres gekopieerd!',
   'toast.settings_sync_enabled': 'Instellingensynchronisatie staat aan',
   'toast.settings_sync_admin_required':
-    'Instellingensynchronisatie staat aan\nAlleen kamerbeheerders kunnen dit wijzigen',
+    'Instellingensynchronisatie staat aan\nZet uit in Instellingen voor alleen dit apparaat',
   'toast.virtual_bass_on': 'Virtuele bas staat aan',
   'toast.virtual_bass_off': 'Virtuele bas staat uit',
   'toast.virtual_treble_on': 'Virtuele hoge tonen staan aan',

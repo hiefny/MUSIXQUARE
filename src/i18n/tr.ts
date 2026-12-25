@@ -128,7 +128,7 @@ const tr: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Oynatma kontrolü izni gerekli',
   'player.media_management_required_tip': 'Medya yönetimi izni gerekli',
   'player.not_ready_tip': 'Henüz hazır değil',
-  'player.volume_locked_tip': 'Ses ayarlarını yalnızca oda yöneticileri değiştirebilir',
+  'player.volume_locked_tip': 'Yalnızca bu cihazı değiştirmek için ayar senkronizasyonunu kapat',
   'player.playback_control_checking_tip': 'Oynatma kontrolü izni kontrol ediliyor',
   'player.media_management_checking_tip': 'Medya yönetimi izni kontrol ediliyor',
   'player.admin_permission_checking_tip': 'Yönetici yetkisi kontrol ediliyor',
@@ -192,7 +192,7 @@ const tr: Record<I18nKey, string> = {
   'settings.sync_settings': 'Ayar senkronizasyonu',
   'settings.sync_settings_desc':
     'Bu ayarın açık olduğu cihazlar ses düzeyini ve ses efektlerini senkronize eder.',
-  'settings.audio_locked_desc': 'Ses ayarlarını yalnızca oda yöneticileri değiştirebilir.',
+  'settings.audio_locked_desc': 'Yalnızca bu cihazı değiştirmek için ayar senkronizasyonunu kapat.',
   'settings.audio_lock_checking_desc': 'Yönetici yetkisi kontrol ediliyor.',
   'settings.virtual_effects_title': 'Sanal efektler',
   'settings.virtual_effects_desc':
@@ -587,7 +587,7 @@ const tr: Record<I18nKey, string> = {
   'toast.email_copied': 'E-posta adresi panoya kopyalandı!',
   'toast.settings_sync_enabled': 'Ayar senkronizasyonu açık',
   'toast.settings_sync_admin_required':
-    'Ayar senkronizasyonu açık\nYalnızca oda yöneticileri değiştirebilir',
+    'Ayar senkronizasyonu açık\nYalnızca bu cihaz için Ayarlar bölümünden kapat',
   'toast.virtual_bass_on': 'Sanal bas açık',
   'toast.virtual_bass_off': 'Sanal bas kapalı',
   'toast.virtual_treble_on': 'Sanal tiz açık',

@@ -125,7 +125,8 @@ const fr: Record<I18nKey, string> = {
   'settings.sync_settings': 'Synchronisation des réglages',
   'settings.sync_settings_desc':
     'Les appareils avec ce réglage activé synchronisent leur volume et leurs effets audio.',
-  'settings.audio_locked_desc': 'Seuls les admins du salon peuvent modifier les réglages audio.',
+  'settings.audio_locked_desc':
+    'Désactivez la synchronisation des réglages pour ne modifier que cet appareil.',
   'settings.audio_lock_checking_desc': 'Vérification des droits d’administrateur.',
   'settings.virtual_effects_title': 'Effets virtuels',
   'settings.virtual_effects_desc':
@@ -222,7 +223,8 @@ const fr: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Autorisation de contrôler la lecture requise',
   'player.media_management_required_tip': 'Autorisation de gérer les médias requise',
   'player.not_ready_tip': 'Pas encore prêt',
-  'player.volume_locked_tip': 'Seuls les admins du salon peuvent modifier les réglages audio',
+  'player.volume_locked_tip':
+    'Désactivez la synchronisation des réglages pour ne modifier que cet appareil',
   'player.playback_control_checking_tip': 'Vérification de l’autorisation de contrôler la lecture',
   'player.media_management_checking_tip': 'Vérification de l’autorisation de gérer les médias',
   'player.admin_permission_checking_tip': 'Vérification des droits d’administrateur',
@@ -564,7 +566,7 @@ const fr: Record<I18nKey, string> = {
   'toast.email_copied': 'Adresse e-mail copiée !',
   'toast.settings_sync_enabled': 'La synchronisation des réglages est activée',
   'toast.settings_sync_admin_required':
-    'La synchronisation des réglages est activée\nSeuls les admins du salon peuvent les modifier',
+    'La synchronisation des réglages est activée\nSur cet appareil : désactivez-la dans Réglages',
   'toast.virtual_bass_on': 'Les graves virtuels sont activés',
   'toast.virtual_bass_off': 'Les graves virtuels sont désactivés',
   'toast.virtual_treble_on': 'Les aigus virtuels sont activés',

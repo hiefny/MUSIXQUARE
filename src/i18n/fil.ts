@@ -133,7 +133,8 @@ const fil: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Kailangan ang pahintulot na kontrolin ang pag-play',
   'player.media_management_required_tip': 'Kailangan ang pahintulot na mamahala ng media',
   'player.not_ready_tip': 'Hindi pa handa',
-  'player.volume_locked_tip': 'Mga admin lang ng kuwarto ang makakapagbago ng audio',
+  'player.volume_locked_tip':
+    'I-off ang pag-sync ng mga setting para ang device na ito lang ang mabago',
   'player.playback_control_checking_tip': 'Sinusuri ang pahintulot na kontrolin ang pag-play',
   'player.media_management_checking_tip': 'Sinusuri ang pahintulot na mamahala ng media',
   'player.admin_permission_checking_tip': 'Sinusuri ang pahintulot ng administrator',
@@ -197,7 +198,8 @@ const fil: Record<I18nKey, string> = {
   'settings.sync_settings': 'Pag-sync ng mga setting',
   'settings.sync_settings_desc':
     'Sini-sync ng mga device na naka-on ito ang kanilang volume at mga audio effect.',
-  'settings.audio_locked_desc': 'Mga admin lang ng kuwarto ang makakapagbago ng audio.',
+  'settings.audio_locked_desc':
+    'I-off ang pag-sync ng mga setting para ang device na ito lang ang mabago.',
   'settings.audio_lock_checking_desc': 'Sinusuri ang pahintulot ng administrator.',
   'settings.virtual_effects_title': 'Mga virtual na effect',
   'settings.virtual_effects_desc':
@@ -610,7 +612,7 @@ const fil: Record<I18nKey, string> = {
   'toast.email_copied': 'Nakopya ang email address!',
   'toast.settings_sync_enabled': 'Naka-on ang pag-sync ng mga setting',
   'toast.settings_sync_admin_required':
-    'Naka-on ang pag-sync ng mga setting\nMga admin lang ng kuwarto ang makakapagbago ng audio',
+    'Naka-on ang pag-sync ng mga setting\nSa device na ito lang: i-off sa Mga Setting',
   'toast.virtual_bass_on': 'Naka-on ang virtual bass',
   'toast.virtual_bass_off': 'Naka-off ang virtual bass',
   'toast.virtual_treble_on': 'Naka-on ang virtual treble',

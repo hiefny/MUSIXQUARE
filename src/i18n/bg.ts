@@ -131,7 +131,8 @@ const bg: Record<I18nKey, string> = {
     'Необходимо разрешение за управление на възпроизвеждането',
   'player.media_management_required_tip': 'Необходимо разрешение за управление на медията',
   'player.not_ready_tip': 'Все още не е готово',
-  'player.volume_locked_tip': 'Само администратори на стаята могат да променят звука',
+  'player.volume_locked_tip':
+    'Изключи синхронизирането на настройките, за да промениш само това устройство',
   'player.playback_control_checking_tip':
     'Проверка на разрешението за управление на възпроизвеждането',
   'player.media_management_checking_tip': 'Проверка на разрешението за управление на медията',
@@ -196,7 +197,8 @@ const bg: Record<I18nKey, string> = {
   'settings.sync_settings': 'Синхронизиране на настройките',
   'settings.sync_settings_desc':
     'Устройствата с включена опция синхронизират силата на звука и звуковите ефекти.',
-  'settings.audio_locked_desc': 'Само администратори на стаята могат да променят звука.',
+  'settings.audio_locked_desc':
+    'Изключи синхронизирането на настройките, за да промениш само това устройство.',
   'settings.audio_lock_checking_desc': 'Проверяваме администраторските права.',
   'settings.virtual_effects_title': 'Виртуални ефекти',
   'settings.virtual_effects_desc':
@@ -601,7 +603,7 @@ const bg: Record<I18nKey, string> = {
   'toast.email_copied': 'Имейл адресът е копиран!',
   'toast.settings_sync_enabled': 'Синхронизирането на настройките е включено',
   'toast.settings_sync_admin_required':
-    'Синхронизирането на настройките е включено\nСамо администратори на стаята могат да променят звука',
+    'Синхронизирането на настройките е включено\nСамо за това устройство: изключи го в Настройки',
   'toast.virtual_bass_on': 'Виртуалният бас е включен',
   'toast.virtual_bass_off': 'Виртуалният бас е изключен',
   'toast.virtual_treble_on': 'Виртуалните високи честоти са включени',

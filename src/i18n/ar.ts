@@ -129,7 +129,7 @@ const ar: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'يلزم إذن التحكم في التشغيل',
   'player.media_management_required_tip': 'يلزم إذن إدارة الوسائط',
   'player.not_ready_tip': 'غير جاهز بعد',
-  'player.volume_locked_tip': 'لا يمكن تغيير إعدادات الصوت إلا لمسؤولي الغرفة',
+  'player.volume_locked_tip': 'أوقف مزامنة الإعدادات لتغيير هذا الجهاز فقط',
   'player.playback_control_checking_tip': 'جارٍ التحقق من إذن التحكم في التشغيل',
   'player.media_management_checking_tip': 'جارٍ التحقق من إذن إدارة الوسائط',
   'player.admin_permission_checking_tip': 'جارٍ التحقق من صلاحية المسؤول',
@@ -192,7 +192,7 @@ const ar: Record<I18nKey, string> = {
   'settings.sync_settings': 'مزامنة الإعدادات',
   'settings.sync_settings_desc':
     'تُزامن الأجهزة التي فعّلت هذا الخيار مستوى الصوت والمؤثرات الصوتية بينها.',
-  'settings.audio_locked_desc': 'لا يمكن تغيير إعدادات الصوت إلا لمسؤولي الغرفة.',
+  'settings.audio_locked_desc': 'أوقف مزامنة الإعدادات لتغيير هذا الجهاز فقط.',
   'settings.audio_lock_checking_desc': 'جارٍ التحقق من صلاحية المسؤول.',
   'settings.virtual_effects_title': 'المؤثرات الافتراضية',
   'settings.virtual_effects_desc': 'تطبيق مؤثرات مُولّدة على الصوت. قد يؤدي ذلك إلى تشوّه شديد.',
@@ -577,7 +577,7 @@ const ar: Record<I18nKey, string> = {
   'toast.email_copied': 'تم نسخ عنوان البريد الإلكتروني!',
   'toast.settings_sync_enabled': 'مزامنة الإعدادات مفعّلة',
   'toast.settings_sync_admin_required':
-    'مزامنة الإعدادات مفعّلة\nلا يمكن تغيير إعدادات الصوت إلا لمسؤولي الغرفة',
+    'مزامنة الإعدادات مفعّلة\nلتغيير هذا الجهاز فقط، أوقفها من الإعدادات',
   'toast.virtual_bass_on': 'الجهير الافتراضي مفعّل',
   'toast.virtual_bass_off': 'الجهير الافتراضي متوقف',
   'toast.virtual_treble_on': 'الترددات العالية الافتراضية مفعّلة',

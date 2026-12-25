@@ -131,7 +131,7 @@ const hi: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'प्लेबैक नियंत्रण की अनुमति चाहिए',
   'player.media_management_required_tip': 'मीडिया प्रबंधन की अनुमति चाहिए',
   'player.not_ready_tip': 'अभी तैयार नहीं',
-  'player.volume_locked_tip': 'ऑडियो सेटिंग्स केवल रूम एडमिन बदल सकते हैं',
+  'player.volume_locked_tip': 'सिर्फ़ इस डिवाइस को बदलने के लिए सेटिंग्स सिंक बंद करें',
   'player.playback_control_checking_tip': 'प्लेबैक नियंत्रण की अनुमति जाँची जा रही है',
   'player.media_management_checking_tip': 'मीडिया प्रबंधन की अनुमति जाँची जा रही है',
   'player.admin_permission_checking_tip': 'एडमिन अनुमति जाँची जा रही है',
@@ -194,7 +194,7 @@ const hi: Record<I18nKey, string> = {
   'settings.sync_settings': 'सेटिंग्स सिंक',
   'settings.sync_settings_desc':
     'जिन डिवाइसों पर यह सेटिंग चालू है, उनका वॉल्यूम और ऑडियो इफ़ेक्ट सिंक होते हैं।',
-  'settings.audio_locked_desc': 'ऑडियो सेटिंग्स केवल रूम एडमिन बदल सकते हैं।',
+  'settings.audio_locked_desc': 'सिर्फ़ इस डिवाइस को बदलने के लिए सेटिंग्स सिंक बंद करें।',
   'settings.audio_lock_checking_desc': 'एडमिन अनुमति जाँची जा रही है।',
   'settings.virtual_effects_title': 'वर्चुअल इफ़ेक्ट',
   'settings.virtual_effects_desc':
@@ -580,7 +580,7 @@ const hi: Record<I18nKey, string> = {
   'toast.copy_failed': 'कॉपी नहीं हो सका',
   'toast.email_copied': 'ईमेल पता कॉपी हो गया!',
   'toast.settings_sync_enabled': 'सेटिंग्स सिंक चालू है',
-  'toast.settings_sync_admin_required': 'सेटिंग्स सिंक चालू है\nऑडियो सेटिंग्स केवल रूम एडमिन बदल सकते हैं',
+  'toast.settings_sync_admin_required': 'सेटिंग्स सिंक चालू है\nसिर्फ़ इस डिवाइस के लिए इसे सेटिंग्स में बंद करें',
   'toast.virtual_bass_on': 'वर्चुअल बास चालू है',
   'toast.virtual_bass_off': 'वर्चुअल बास बंद है',
   'toast.virtual_treble_on': 'वर्चुअल ट्रेबल चालू है',

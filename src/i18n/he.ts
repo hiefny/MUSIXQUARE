@@ -130,7 +130,7 @@ const he: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'נדרשת הרשאה לשליטה בהפעלה',
   'player.media_management_required_tip': 'נדרשת הרשאה לניהול מדיה',
   'player.not_ready_tip': 'עדיין לא מוכן',
-  'player.volume_locked_tip': 'רק מנהלי החדר יכולים לשנות את הגדרות השמע',
+  'player.volume_locked_tip': 'כיבוי סנכרון ההגדרות מאפשר לשנות רק את המכשיר הזה',
   'player.playback_control_checking_tip': 'בודקים את ההרשאה לשליטה בהפעלה',
   'player.media_management_checking_tip': 'בודקים את ההרשאה לניהול מדיה',
   'player.admin_permission_checking_tip': 'בודקים את הרשאת המנהל',
@@ -193,7 +193,7 @@ const he: Record<I18nKey, string> = {
   'settings.sync_settings': 'סנכרון הגדרות',
   'settings.sync_settings_desc':
     'מכשירים שהאפשרות מופעלת בהם מסנכרנים ביניהם את עוצמת הקול ואפקטי השמע.',
-  'settings.audio_locked_desc': 'רק מנהלי החדר יכולים לשנות את הגדרות השמע.',
+  'settings.audio_locked_desc': 'כיבוי סנכרון ההגדרות מאפשר לשנות רק את המכשיר הזה.',
   'settings.audio_lock_checking_desc': 'בודקים את הרשאת המנהל.',
   'settings.virtual_effects_title': 'אפקטים וירטואליים',
   'settings.virtual_effects_desc':
@@ -579,7 +579,7 @@ const he: Record<I18nKey, string> = {
   'toast.email_copied': 'כתובת האימייל הועתקה!',
   'toast.settings_sync_enabled': 'סנכרון ההגדרות מופעל',
   'toast.settings_sync_admin_required':
-    'סנכרון ההגדרות מופעל\nרק מנהלי החדר יכולים לשנות את הגדרות השמע',
+    'סנכרון ההגדרות מופעל\nלשינוי במכשיר הזה בלבד, אפשר לכבות אותו בהגדרות',
   'toast.virtual_bass_on': 'הבס הווירטואלי מופעל',
   'toast.virtual_bass_off': 'הבס הווירטואלי כבוי',
   'toast.virtual_treble_on': 'הטרבל הווירטואלי מופעל',

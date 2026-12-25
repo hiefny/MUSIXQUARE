@@ -133,7 +133,7 @@ const ms: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Kebenaran mengawal main balik diperlukan',
   'player.media_management_required_tip': 'Kebenaran mengurus media diperlukan',
   'player.not_ready_tip': 'Belum sedia',
-  'player.volume_locked_tip': 'Hanya pentadbir bilik boleh menukar tetapan audio',
+  'player.volume_locked_tip': 'Matikan penyegerakan tetapan untuk menukar peranti ini sahaja',
   'player.playback_control_checking_tip': 'Menyemak kebenaran mengawal main balik',
   'player.media_management_checking_tip': 'Menyemak kebenaran mengurus media',
   'player.admin_permission_checking_tip': 'Menyemak kebenaran pentadbir',
@@ -197,7 +197,7 @@ const ms: Record<I18nKey, string> = {
   'settings.sync_settings': 'Penyegerakan tetapan',
   'settings.sync_settings_desc':
     'Peranti yang menghidupkan tetapan ini akan menyegerakkan kelantangan dan kesan audio.',
-  'settings.audio_locked_desc': 'Hanya pentadbir bilik boleh menukar tetapan audio.',
+  'settings.audio_locked_desc': 'Matikan penyegerakan tetapan untuk menukar peranti ini sahaja.',
   'settings.audio_lock_checking_desc': 'Menyemak kebenaran pentadbir.',
   'settings.virtual_effects_title': 'Kesan maya',
   'settings.virtual_effects_desc':
@@ -604,7 +604,7 @@ const ms: Record<I18nKey, string> = {
   'toast.email_copied': 'Alamat e-mel disalin!',
   'toast.settings_sync_enabled': 'Penyegerakan tetapan dihidupkan',
   'toast.settings_sync_admin_required':
-    'Penyegerakan tetapan dihidupkan\nHanya pentadbir bilik boleh menukar tetapan audio',
+    'Penyegerakan tetapan dihidupkan\nUntuk peranti ini sahaja, matikan dalam Tetapan',
   'toast.virtual_bass_on': 'Bass maya dihidupkan',
   'toast.virtual_bass_off': 'Bass maya dimatikan',
   'toast.virtual_treble_on': 'Trebel maya dihidupkan',

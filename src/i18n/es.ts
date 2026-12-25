@@ -124,7 +124,8 @@ const es: Record<I18nKey, string> = {
   'settings.sync_settings': 'Sincronización de ajustes',
   'settings.sync_settings_desc':
     'Los dispositivos con este ajuste activado sincronizan el volumen y los efectos de audio.',
-  'settings.audio_locked_desc': 'Solo los admins de la sala pueden cambiar los ajustes de audio.',
+  'settings.audio_locked_desc':
+    'Desactiva la sincronización de ajustes para cambiar solo este dispositivo.',
   'settings.audio_lock_checking_desc': 'Comprobando el permiso de administrador.',
   'settings.virtual_effects_title': 'Efectos virtuales',
   'settings.virtual_effects_desc':
@@ -223,7 +224,8 @@ const es: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Permiso necesario para controlar la reproducción',
   'player.media_management_required_tip': 'Permiso necesario para gestionar contenido',
   'player.not_ready_tip': 'Aún no está listo',
-  'player.volume_locked_tip': 'Solo los admins de la sala pueden cambiar los ajustes de audio',
+  'player.volume_locked_tip':
+    'Desactiva la sincronización de ajustes para cambiar solo este dispositivo',
   'player.playback_control_checking_tip': 'Comprobando el permiso para controlar la reproducción',
   'player.media_management_checking_tip': 'Comprobando el permiso para gestionar contenido',
   'player.admin_permission_checking_tip': 'Comprobando el permiso de administrador',
@@ -571,7 +573,7 @@ const es: Record<I18nKey, string> = {
   'toast.email_copied': '¡Dirección de correo copiada!',
   'toast.settings_sync_enabled': 'La sincronización de ajustes está activada',
   'toast.settings_sync_admin_required':
-    'La sincronización de ajustes está activada\nSolo admins de la sala pueden cambiarlos',
+    'La sincronización de ajustes está activada\nSolo en este dispositivo: desactívala en Ajustes',
   'toast.virtual_bass_on': 'Los graves virtuales están activados',
   'toast.virtual_bass_off': 'Los graves virtuales están desactivados',
   'toast.virtual_treble_on': 'Los agudos virtuales están activados',

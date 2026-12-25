@@ -130,7 +130,7 @@ const ur: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'پلے بیک کنٹرول کی اجازت درکار',
   'player.media_management_required_tip': 'میڈیا کے انتظام کی اجازت درکار',
   'player.not_ready_tip': 'ابھی تیار نہیں',
-  'player.volume_locked_tip': 'صرف کمرے کے منتظم آڈیو ترتیبات بدل سکتے ہیں',
+  'player.volume_locked_tip': 'صرف اس آلے کو بدلنے کے لیے ترتیبات کا سنک آف کریں',
   'player.playback_control_checking_tip': 'پلے بیک کنٹرول کی اجازت کی جانچ ہو رہی ہے',
   'player.media_management_checking_tip': 'میڈیا کے انتظام کی اجازت کی جانچ ہو رہی ہے',
   'player.admin_permission_checking_tip': 'منتظم کی اجازت کی جانچ ہو رہی ہے',
@@ -193,7 +193,7 @@ const ur: Record<I18nKey, string> = {
   'settings.sync_settings': 'ترتیبات سنک کریں',
   'settings.sync_settings_desc':
     'جن آلات پر یہ ترتیب آن ہو، ان کی آواز اور آڈیو ایفیکٹس آپس میں سنک ہوتے ہیں۔',
-  'settings.audio_locked_desc': 'صرف کمرے کے منتظم آڈیو ترتیبات بدل سکتے ہیں۔',
+  'settings.audio_locked_desc': 'صرف اس آلے کو بدلنے کے لیے ترتیبات کا سنک آف کریں۔',
   'settings.audio_lock_checking_desc': 'منتظم کی اجازت کی جانچ ہو رہی ہے۔',
   'settings.virtual_effects_title': 'ورچوئل ایفیکٹس',
   'settings.virtual_effects_desc':
@@ -586,7 +586,7 @@ const ur: Record<I18nKey, string> = {
   'toast.email_copied': 'ای میل پتہ کاپی ہو گیا!',
   'toast.settings_sync_enabled': 'ترتیبات کا سنک آن ہے',
   'toast.settings_sync_admin_required':
-    'ترتیبات کا سنک آن ہے\nصرف کمرے کے منتظم آڈیو ترتیبات بدل سکتے ہیں',
+    'ترتیبات کا سنک آن ہے\nصرف اس آلے کے لیے اسے ترتیبات میں آف کریں',
   'toast.virtual_bass_on': 'ورچوئل بیس آن ہے',
   'toast.virtual_bass_off': 'ورچوئل بیس آف ہے',
   'toast.virtual_treble_on': 'ورچوئل ٹریبل آن ہے',

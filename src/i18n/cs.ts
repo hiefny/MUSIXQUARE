@@ -131,7 +131,7 @@ const cs: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Vyžadováno oprávnění k ovládání přehrávání',
   'player.media_management_required_tip': 'Vyžadováno oprávnění ke správě médií',
   'player.not_ready_tip': 'Ještě není připraveno',
-  'player.volume_locked_tip': 'Zvukové nastavení mohou měnit jen správci místnosti',
+  'player.volume_locked_tip': 'Pro změnu jen na tomto zařízení vypněte synchronizaci nastavení',
   'player.playback_control_checking_tip': 'Ověřování oprávnění k ovládání přehrávání',
   'player.media_management_checking_tip': 'Ověřování oprávnění ke správě médií',
   'player.admin_permission_checking_tip': 'Ověřování oprávnění správce',
@@ -195,7 +195,7 @@ const cs: Record<I18nKey, string> = {
   'settings.sync_settings': 'Synchronizace nastavení',
   'settings.sync_settings_desc':
     'Zařízení, která mají tuto volbu zapnutou, si navzájem synchronizují hlasitost a zvukové efekty.',
-  'settings.audio_locked_desc': 'Zvukové nastavení mohou měnit jen správci místnosti.',
+  'settings.audio_locked_desc': 'Pro změnu jen na tomto zařízení vypněte synchronizaci nastavení.',
   'settings.audio_lock_checking_desc': 'Ověřujeme oprávnění správce.',
   'settings.virtual_effects_title': 'Virtuální efekty',
   'settings.virtual_effects_desc':
@@ -599,7 +599,7 @@ const cs: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mailová adresa byla zkopírována!',
   'toast.settings_sync_enabled': 'Synchronizace nastavení je zapnutá',
   'toast.settings_sync_admin_required':
-    'Synchronizace nastavení je zapnutá\nZvukové nastavení mohou měnit jen správci místnosti',
+    'Synchronizace nastavení je zapnutá\nJen pro toto zařízení ji vypněte v Nastavení',
   'toast.virtual_bass_on': 'Virtuální basy jsou zapnuté',
   'toast.virtual_bass_off': 'Virtuální basy jsou vypnuté',
   'toast.virtual_treble_on': 'Virtuální výšky jsou zapnuté',

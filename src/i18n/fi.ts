@@ -132,7 +132,8 @@ const fi: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Toiston hallintaoikeus vaaditaan',
   'player.media_management_required_tip': 'Median hallintaoikeus vaaditaan',
   'player.not_ready_tip': 'Ei vielä valmis',
-  'player.volume_locked_tip': 'Vain huoneen ylläpitäjät voivat muuttaa ääniasetuksia',
+  'player.volume_locked_tip':
+    'Poista asetusten synkronointi käytöstä, jos haluat muuttaa vain tätä laitetta',
   'player.playback_control_checking_tip': 'Tarkistetaan toiston hallintaoikeutta',
   'player.media_management_checking_tip': 'Tarkistetaan median hallintaoikeutta',
   'player.admin_permission_checking_tip': 'Tarkistetaan ylläpitäjäoikeuksia',
@@ -196,7 +197,8 @@ const fi: Record<I18nKey, string> = {
   'settings.sync_settings': 'Asetusten synkronointi',
   'settings.sync_settings_desc':
     'Laitteet, joissa tämä asetus on käytössä, synkronoivat äänenvoimakkuuden ja äänitehosteet.',
-  'settings.audio_locked_desc': 'Vain huoneen ylläpitäjät voivat muuttaa ääniasetuksia.',
+  'settings.audio_locked_desc':
+    'Poista asetusten synkronointi käytöstä, jos haluat muuttaa vain tätä laitetta.',
   'settings.audio_lock_checking_desc': 'Tarkistetaan ylläpitäjäoikeuksia.',
   'settings.virtual_effects_title': 'Virtuaalitehosteet',
   'settings.virtual_effects_desc':
@@ -593,7 +595,7 @@ const fi: Record<I18nKey, string> = {
   'toast.email_copied': 'Sähköpostiosoite kopioitu!',
   'toast.settings_sync_enabled': 'Asetusten synkronointi on käytössä',
   'toast.settings_sync_admin_required':
-    'Asetusten synkronointi on käytössä\nVain huoneen ylläpitäjät voivat muuttaa ääniasetuksia',
+    'Asetusten synkronointi on käytössä\nVain tässä laitteessa: poista käytöstä asetuksissa',
   'toast.virtual_bass_on': 'Virtuaalinen basso on käytössä',
   'toast.virtual_bass_off': 'Virtuaalinen basso on pois käytöstä',
   'toast.virtual_treble_on': 'Virtuaalinen diskantti on käytössä',

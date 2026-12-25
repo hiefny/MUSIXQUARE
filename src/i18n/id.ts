@@ -124,7 +124,8 @@ const id: Record<I18nKey, string> = {
   'settings.sync_settings': 'Sinkronisasi pengaturan',
   'settings.sync_settings_desc':
     'Perangkat yang mengaktifkan pengaturan ini menyinkronkan volume dan efek audionya.',
-  'settings.audio_locked_desc': 'Hanya admin ruang dapat mengubah pengaturan audio.',
+  'settings.audio_locked_desc':
+    'Matikan sinkronisasi pengaturan untuk mengubah perangkat ini saja.',
   'settings.audio_lock_checking_desc': 'Memeriksa izin admin.',
   'settings.virtual_effects_title': 'Efek virtual',
   'settings.virtual_effects_desc':
@@ -224,7 +225,7 @@ const id: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Izin kontrol pemutaran diperlukan',
   'player.media_management_required_tip': 'Izin untuk mengelola media diperlukan',
   'player.not_ready_tip': 'Belum siap',
-  'player.volume_locked_tip': 'Hanya admin ruang dapat mengubah pengaturan audio',
+  'player.volume_locked_tip': 'Matikan sinkronisasi pengaturan untuk mengubah perangkat ini saja',
   'player.playback_control_checking_tip': 'Memeriksa izin kontrol pemutaran',
   'player.media_management_checking_tip': 'Memeriksa izin untuk mengelola media',
   'player.admin_permission_checking_tip': 'Memeriksa izin admin',
@@ -560,7 +561,7 @@ const id: Record<I18nKey, string> = {
   'toast.email_copied': 'Alamat email disalin!',
   'toast.settings_sync_enabled': 'Sinkronisasi pengaturan aktif',
   'toast.settings_sync_admin_required':
-    'Sinkronisasi pengaturan aktif\nHanya admin ruang dapat mengubah pengaturan audio',
+    'Sinkronisasi pengaturan aktif\nKhusus perangkat ini, matikan di Pengaturan',
   'toast.virtual_bass_on': 'Bass virtual aktif',
   'toast.virtual_bass_off': 'Bass virtual nonaktif',
   'toast.virtual_treble_on': 'Treble virtual aktif',

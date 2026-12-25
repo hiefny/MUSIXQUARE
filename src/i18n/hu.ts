@@ -131,7 +131,8 @@ const hu: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Lejátszásvezérlési jogosultság szükséges',
   'player.media_management_required_tip': 'Médiakezelési jogosultság szükséges',
   'player.not_ready_tip': 'Még nincs kész',
-  'player.volume_locked_tip': 'A hangbeállításokat csak a szoba adminisztrátorai módosíthatják',
+  'player.volume_locked_tip':
+    'Kapcsold ki a beállítások szinkronizálását, ha csak ezt az eszközt módosítanád',
   'player.playback_control_checking_tip': 'Lejátszásvezérlési jogosultság ellenőrzése folyamatban',
   'player.media_management_checking_tip': 'Médiakezelési jogosultság ellenőrzése folyamatban',
   'player.admin_permission_checking_tip': 'Adminisztrátori jogosultság ellenőrzése folyamatban',
@@ -195,7 +196,8 @@ const hu: Record<I18nKey, string> = {
   'settings.sync_settings': 'Beállítások szinkronizálása',
   'settings.sync_settings_desc':
     'Az ezt bekapcsoló eszközök szinkronizálják a hangerőt és a hangeffektusokat.',
-  'settings.audio_locked_desc': 'A hangbeállításokat csak a szoba adminisztrátorai módosíthatják.',
+  'settings.audio_locked_desc':
+    'Kapcsold ki a beállítások szinkronizálását, ha csak ezt az eszközt módosítanád.',
   'settings.audio_lock_checking_desc': 'Adminisztrátori jogosultság ellenőrzése folyamatban.',
   'settings.virtual_effects_title': 'Virtuális effektusok',
   'settings.virtual_effects_desc':
@@ -600,7 +602,7 @@ const hu: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mail-cím kimásolva!',
   'toast.settings_sync_enabled': 'Beállításszinkronizálás bekapcsolva',
   'toast.settings_sync_admin_required':
-    'Beállításszinkronizálás bekapcsolva\nA hangbeállításokat csak a szoba adminisztrátorai módosíthatják',
+    'Beállításszinkronizálás bekapcsolva\nEhhez az eszközhöz kapcsold ki a Beállításokban',
   'toast.virtual_bass_on': 'Virtuális mélyhang bekapcsolva',
   'toast.virtual_bass_off': 'Virtuális mélyhang kikapcsolva',
   'toast.virtual_treble_on': 'Virtuális magashang bekapcsolva',

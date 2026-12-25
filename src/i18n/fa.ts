@@ -130,7 +130,7 @@ const fa: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'نیاز به مجوز کنترل پخش',
   'player.media_management_required_tip': 'نیاز به مجوز مدیریت رسانه',
   'player.not_ready_tip': 'هنوز آماده نیست',
-  'player.volume_locked_tip': 'فقط مدیران اتاق می‌توانند تنظیمات صدا را تغییر دهند',
+  'player.volume_locked_tip': 'برای تغییر فقط این دستگاه، همگام‌سازی تنظیمات را خاموش کنید',
   'player.playback_control_checking_tip': 'در حال بررسی مجوز کنترل پخش',
   'player.media_management_checking_tip': 'در حال بررسی مجوز مدیریت رسانه',
   'player.admin_permission_checking_tip': 'در حال بررسی مجوز مدیریت',
@@ -193,7 +193,7 @@ const fa: Record<I18nKey, string> = {
   'settings.sync_settings': 'همگام‌سازی تنظیمات',
   'settings.sync_settings_desc':
     'دستگاه‌هایی که این گزینه در آن‌ها روشن است، میزان صدا و جلوه‌های صوتی را با هم همگام می‌کنند.',
-  'settings.audio_locked_desc': 'فقط مدیران اتاق می‌توانند تنظیمات صدا را تغییر دهند.',
+  'settings.audio_locked_desc': 'برای تغییر فقط این دستگاه، همگام‌سازی تنظیمات را خاموش کنید.',
   'settings.audio_lock_checking_desc': 'در حال بررسی مجوز مدیریت.',
   'settings.virtual_effects_title': 'جلوه‌های مجازی',
   'settings.virtual_effects_desc':
@@ -585,7 +585,7 @@ const fa: Record<I18nKey, string> = {
   'toast.email_copied': 'نشانی ایمیل کپی شد!',
   'toast.settings_sync_enabled': 'همگام‌سازی تنظیمات روشن است',
   'toast.settings_sync_admin_required':
-    'همگام‌سازی تنظیمات روشن است\nفقط مدیران اتاق می‌توانند تنظیمات صدا را تغییر دهند',
+    'همگام‌سازی تنظیمات روشن است\nفقط برای این دستگاه، آن را در تنظیمات خاموش کنید',
   'toast.virtual_bass_on': 'بیس مجازی روشن است',
   'toast.virtual_bass_off': 'بیس مجازی خاموش است',
   'toast.virtual_treble_on': 'تریبل مجازی روشن است',

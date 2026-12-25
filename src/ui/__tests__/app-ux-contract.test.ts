@@ -662,6 +662,17 @@ describe('app UX markup contract', () => {
     expect(appDocument.getElementById('chat-pinned-notice-text')?.getAttribute('dir')).toBe('auto');
   });
 
+  it('keeps the command list inside a short chat sheet', () => {
+    const list = appStylesheet.match(/\.chat-cmd-suggest\s*\{([^}]*)\}/u)?.[1] ?? '';
+    // Handle row 36px (16px above and below its 4px bar), composer 58px
+    // (10px, a 40px line, 6px and the 2px underline), 4px between them.
+    expect(list.replace(/\s+/gu, ' ')).toContain(
+      'max-height: min( 240px, calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) ) );',
+    );
+    expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/u);
+    expect(list).toMatch(/overflow-y:\s*auto;/u);
+  });
+
   it('uses content-sized wrappers for every collapsible audio control panel', () => {
     for (const id of ['woofer-cutoff-control', 'reverb-sliders-area', 'eq-sliders-area']) {
       const panel = appDocument.getElementById(id);

@@ -5203,9 +5203,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     height: 28px;
   }
 
+  /* The same X as the device list's below. */
   .administrator-action-button.revoke svg {
     width: 16px;
     height: 16px;
+    stroke: currentColor;
+    stroke-width: 0.5;
+    stroke-linejoin: round;
   }
 
   .administrator-action-button:active {
@@ -7081,6 +7085,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: rgba(255, 255, 255, 0.035);
   }
 
+  /* White over a white dialog shows nothing, so light tints with its text. */
+  :where(html[data-hover-pointer])[data-theme='light']
+    .dialog-choice-option:hover
+    .dialog-choice-radio:not(:checked)
+    + .dialog-choice-surface {
+    background: rgba(48, 53, 64, 0.035);
+  }
+
   .dialog-choice-radio:checked + .dialog-choice-surface {
     background: var(--surface-2);
     color: var(--primary);
@@ -7454,6 +7466,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html[data-hover-pointer]) .language-option:hover {
     background: rgba(255, 255, 255, 0.035);
+  }
+
+  /* White over a white dialog shows nothing, so light tints with its text. */
+  :where(html[data-hover-pointer])[data-theme='light'] .language-option:not(.active):hover {
+    background: rgba(48, 53, 64, 0.035);
   }
 
   .language-option.active {
@@ -8116,7 +8133,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     transition:
       color 0.2s,
-      background 0.15s;
+      background 0.15s,
+      transform 0.12s ease;
   }
 
   .ob-nav-arrow svg {
@@ -8143,6 +8161,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .ob-slide .ob-title,
     .ob-slide .ob-desc,
     .ob-slide .ob-icon-circle,
+    .ob-nav-arrow,
     .ob-dot {
       transition: none !important;
     }
@@ -9285,7 +9304,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     box-shadow: none;
     overflow: hidden;
     z-index: 10;
-    max-height: 240px;
+    /* 98px is the sheet's handle row (36px), the one-line composer (58px) and
+       the gap above it (4px): on a short phone the list ends below the handle
+       and scrolls. */
+    max-height: min(
+      240px,
+      calc(
+        var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) -
+          var(--safe-nav-bottom, 0px)
+      )
+    );
     overflow-y: auto;
   }
 
@@ -13429,6 +13457,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--warning-foreground);
   }
 
+  /* The tabs that are not picked, the veil behind the demo track's title and
+     the light BETA badge paint literals too. The greys take the palette's own,
+     and the veil takes its page colour, or it shows as a square on the page.
+     The OS path repeats these rules. */
+  html[data-contrast='more'] .nav-item:not(.active),
+  html[data-contrast='more'] .nav-item:not(.active) span {
+    color: var(--text-muted);
+  }
+
+  html[data-contrast='more'] .demo-visual-stage::before {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.52), rgba(0, 0, 0, 0));
+  }
+
+  html[data-theme='light'][data-contrast='more'] .demo-visual-stage::before {
+    background: linear-gradient(to bottom, rgba(242, 242, 242, 0.58), rgba(242, 242, 242, 0));
+  }
+
+  html[data-theme='light'][data-contrast='more'] .feature-badge {
+    color: var(--text-sub);
+  }
+
   /* More contrast darkens the filled palette for text on fills (#6b4100),
      which would sink the chat limit gauge, a thin bar, on the near-black
      composer of dark more contrast (2.24:1). With more contrast the gauge
@@ -13593,6 +13642,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     html[data-theme='light']:not([data-contrast='normal'])
       :is(.chat-pinned-notice-label, .chat-pinned-notice-time, .chat-pinned-notice-close) {
       color: var(--warning-foreground);
+    }
+
+    html:not([data-contrast='normal']) .nav-item:not(.active),
+    html:not([data-contrast='normal']) .nav-item:not(.active) span {
+      color: var(--text-muted);
+    }
+
+    html:not([data-contrast='normal']) .demo-visual-stage::before {
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.52), rgba(0, 0, 0, 0));
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .demo-visual-stage::before {
+      background: linear-gradient(to bottom, rgba(242, 242, 242, 0.58), rgba(242, 242, 242, 0));
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .feature-badge {
+      color: var(--text-sub);
     }
 
     html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper {
@@ -14435,7 +14501,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       justify-content: flex-start;
       align-items: flex-start;
       text-align: start;
-      padding-inline-start: var(--safe-left);
+      padding-inline: var(--safe-left) 0;
       padding-block: var(--safe-top) var(--safe-bottom);
       color: var(--text-main);
       position: relative;
@@ -15306,6 +15372,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-input:empty::before {
     color: GrayText;
     opacity: 1;
+  }
+
+  /* The arrow's empty-composer grey is --surface-3, the button's own
+     background here, and an icon has no backplate to stand on. */
+  .chat-input:empty ~ .chat-send-btn {
+    color: GrayText;
+  }
+
+  /* The system colours own the page, so no veil matches it. */
+  .demo-visual-stage::before {
+    background: none;
   }
 
   /* Keep vendor pseudo-elements in separate rules. An unknown pseudo-element

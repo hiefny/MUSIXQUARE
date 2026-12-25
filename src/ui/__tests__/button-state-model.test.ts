@@ -1148,6 +1148,47 @@ describe('rows and quiet buttons', () => {
   });
 });
 
+describe('rows of a window that lists choices', () => {
+  const channels = (color: string): number[] =>
+    [...color.matchAll(/[\d.]+/gu)].map((match) => Number(match[0]));
+  const HOVERS = {
+    '.language-option': {
+      dark: ':where(html[data-hover-pointer]) .language-option:hover',
+      light:
+        ":where(html[data-hover-pointer])[data-theme='light'] .language-option:not(.active):hover",
+    },
+    '.dialog-choice-surface': {
+      dark: ':where(html[data-hover-pointer]) .dialog-choice-option:hover .dialog-choice-radio:not(:checked) + .dialog-choice-surface',
+      light:
+        ":where(html[data-hover-pointer])[data-theme='light'] .dialog-choice-option:hover .dialog-choice-radio:not(:checked) + .dialog-choice-surface",
+    },
+  };
+
+  it.each(Object.entries(HOVERS))(
+    'lifts %s on the dark window and tints it on the white one',
+    (_row, hovers) => {
+      const backgroundOf = (wanted: string): string => {
+        let found = '';
+        parseCss(readFileSync(resolve('css/style.css'), 'utf8')).walkRules((rule) => {
+          if (rule.selector.replace(/\s+/gu, ' ') !== wanted) return;
+          rule.walkDecls('background', (declaration) => {
+            found = declaration.value;
+          });
+        });
+        return found;
+      };
+      expect(backgroundOf(hovers.dark)).toBe('rgba(255, 255, 255, 0.035)');
+      // Over white it stays between the resting row and the picked one (#f0f0f2).
+      const [red, green, blue, alpha] = channels(backgroundOf(hovers.light));
+      for (const channel of [red!, green!, blue!]) {
+        const painted = 255 + (channel - 255) * alpha!;
+        expect(painted).toBeLessThan(250);
+        expect(painted).toBeGreaterThan(242);
+      }
+    },
+  );
+});
+
 describe('controls that cannot be used', () => {
   it.each([
     ['room password switch', '<button class="room-password-toggle" aria-disabled="true"'],

@@ -383,6 +383,28 @@ describe('OS contrast accessibility styles', () => {
     });
   });
 
+  it.each([
+    ["html[data-contrast='more']", "html[data-theme='light'][data-contrast='more']"],
+    [
+      "html:not([data-contrast='normal'])",
+      "html[data-theme='light']:not([data-contrast='normal'])",
+    ],
+  ])('takes the literal greys and the demo veil along under %s', async (root, lightRoot) => {
+    const css = await readFile('css/style.css', 'utf8');
+    for (const tab of ['.nav-item:not(.active)', '.nav-item:not(.active) span']) {
+      expect(firstRuleDeclarations(css, `${root} ${tab}`).color).toBe('var(--text-muted)');
+    }
+    expect(firstRuleDeclarations(css, `${lightRoot} .feature-badge`).color).toBe('var(--text-sub)');
+    // The veil fades the page behind the track title, so it is the page's own colour.
+    for (const owner of [root, lightRoot]) {
+      const page = firstRuleDeclarations(css, owner, '--bg')['--bg']!;
+      const channels = page.slice(1).match(/.{2}/gu)!;
+      const rgb = channels.map((channel) => Number.parseInt(channel, 16)).join(', ');
+      const veil = firstRuleDeclarations(css, `${owner} .demo-visual-stage::before`).background;
+      expect(veil!.match(/rgba\(\d+, \d+, \d+/gu)).toEqual([`rgba(${rgb}`, `rgba(${rgb}`]);
+    }
+  });
+
   it('keeps authored palette contrasts above their required ratios', () => {
     expect(contrastRatio('#8ab4ff', '#1f1f1f')).toBeGreaterThanOrEqual(4.5);
     expect('#8ab4ff').not.toBe('#0047a8');
@@ -629,6 +651,20 @@ describe('OS contrast accessibility styles', () => {
     expect(forcedCss).toMatch(
       /:is\(\.nav-item, \.ch-opt\):is\(\[aria-pressed='true'\], \[aria-selected='true'\], \[aria-checked='true'\]\)\s*svg\s*\{\s*fill:\s*currentColor;\s*\}/u,
     );
+  });
+
+  it('shows the send arrow of an empty chat box as disabled text, not as its background', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+
+    expect(forcedCss).toMatch(/--surface-3:\s*ButtonFace !important;/u);
+    expect(firstRuleDeclarations(css, '.chat-send-btn', 'color').color).toBe('var(--surface-3)');
+    // Only the empty box: with text the arrow keeps LinkText (--primary).
+    expect(
+      styleRules(forcedCss)
+        .filter((rule) => rule.selectors.some((selector) => selector.includes('.chat-send-btn')))
+        .map((rule) => [rule.selectors, rule.body.trim()]),
+    ).toEqual([[['.chat-input:empty ~ .chat-send-btn'], 'color: GrayText;']]);
   });
 
   it('gives the tap-to-play icon the icon color on its Highlight pill', async () => {

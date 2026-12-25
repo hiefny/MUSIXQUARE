@@ -354,10 +354,10 @@
   background: var(--surface);
   color: var(--text-main);
 }
-:where(html[data-hover-pointer]) .translation-button:hover:not(:disabled) {
+:where(html[data-hover-pointer]) .translation-button:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--text-sub);
 }
-.translation-button:active:not(:disabled) {
+.translation-button:active:not(:disabled, [aria-disabled='true']) {
   border-color: var(--text-sub);
 }
 .translation-button--quiet {
@@ -371,11 +371,11 @@
   border-color: var(--accent);
   color: #121212;
 }
-:where(html[data-hover-pointer]) .translation-button--primary:hover:not(:disabled) {
+:where(html[data-hover-pointer]) .translation-button--primary:hover:not(:disabled, [aria-disabled='true']) {
   background: #ffe14c;
   border-color: #ffe14c;
 }
-.translation-button--primary:active:not(:disabled) {
+.translation-button--primary:active:not(:disabled, [aria-disabled='true']) {
   background: #ffe14c;
   border-color: #ffe14c;
 }

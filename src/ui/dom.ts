@@ -10,6 +10,7 @@ import { bus } from '../core/events.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { FULLSCREEN_CHANGE_EVENTS, getFullscreenElement } from '../core/fullscreen.ts';
+import { revealWithin } from './scroll-viewport.ts';
 
 /** Look up replaceable UI elements when each operation runs; never cache nodes. */
 export function getUiElement<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -35,7 +36,11 @@ export function cycleFocusWithin(
       ? 0
       : currentIndex + 1;
   event.preventDefault();
-  focusable[nextIndex]?.focus({ preventScroll: true });
+  const next = focusable[nextIndex];
+  if (!next) return;
+  // The browser's own focus scroll could also move the page behind the window.
+  next.focus({ preventScroll: true });
+  revealWithin(next, fallback);
 }
 
 // ─── Batch View Transition ───────────────────────────────────────

@@ -12755,6 +12755,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Hidden preview card container that JS toggles to flex */
   .yt-preview-card {
     position: relative;
+    /* A box that clips has no minimum height, so the sheet's column would
+       squeeze it and cut the title off. The sheet scrolls instead. */
+    flex-shrink: 0;
     width: 100%;
     display: grid;
     grid-template-columns: 1fr;
@@ -12784,6 +12787,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     max-height: min(42vh, 360px);
     margin-top: 10px;
     overflow-y: auto;
+    /* A row the keyboard reaches stops short of the faded edge. */
+    scroll-padding-block: var(--yt-search-fade-size);
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -12878,14 +12883,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-top: 1px solid var(--divider);
   }
 
+  /* The list clips its rows, so the ring sits inside the row. */
   :where(html:not([data-keyboard-navigation='off'])) .yt-search-result:focus-visible {
-    background: var(--surface-3);
-    outline: none;
+    background: var(--surface-2);
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
   }
 
   :where(html[data-hover-pointer]) .yt-search-result:hover {
-    background: var(--surface-3);
-    outline: none;
+    background: var(--surface-2);
   }
 
   .yt-search-result.selected {
@@ -13669,6 +13675,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       flex: none;
       margin-block: auto;
       padding-bottom: 41px;
+    }
+  }
+  /* On a short screen, such as a phone held sideways, the YouTube sheet's
+     title, field and buttons leave its results less than a row. There the whole
+     sheet scrolls in one piece over the buttons, which stay at the bottom, and
+     the list is as long as its rows, so no scroller sits inside another. */
+  @media (max-height: 480px) {
+    #youtube-url-overlay .setup-card.full-screen {
+      overflow-y: auto;
+      /* The buttons row: its padding and 56px pills. */
+      scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      /* The card's end inset, outside the scrollport: as padding, rows would
+         pass under the buttons there. */
+      padding-bottom: 0;
+      border-bottom: 24px solid transparent;
+    }
+
+    #youtube-url-overlay .setup-card.full-screen .setup-join-area {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+
+    #youtube-url-overlay .ob-actions {
+      position: sticky;
+      bottom: 0;
+    }
+
+    .yt-search-results {
+      max-height: none;
+      overflow: visible;
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */
@@ -14990,13 +15026,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html:not([data-keyboard-navigation='off']))
     .language-dialog
-    .language-option:focus-visible {
+    .language-option:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    .yt-search-results
+    .yt-search-result:focus-visible {
     outline-offset: -3px !important;
   }
 
   :where(html:not([data-keyboard-navigation='off']))
     .language-dialog
-    .language-option.active:focus-visible {
+    .language-option.active:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    .yt-search-results
+    .yt-search-result.selected:focus-visible {
     outline-color: HighlightText !important;
   }
 

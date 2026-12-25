@@ -426,6 +426,31 @@ function setStatus(key: I18nKey, tone: 'rest' | 'error' = 'rest'): void {
   else input?.removeAttribute('aria-invalid');
 }
 
+/**
+ * Says once that the previewed link can be added. The card takes the place of
+ * the line, so the line stays hidden: its new text is only the box's
+ * description, and a separate region speaks, starting with the card's title.
+ */
+function announcePreviewReady(): void {
+  const status = getStatusText();
+  if (status?.hidden) {
+    setStatus('youtube.search_selected');
+    status.hidden = true;
+  }
+  const announcement = document.getElementById('youtube-preview-announcement');
+  if (!announcement) return;
+  const names = ['youtube-preview-title', 'youtube-preview-channel'].map(
+    (id) => document.getElementById(id)?.innerText,
+  );
+  // A line that shows speaks for itself.
+  const ready = status?.hidden ? t('youtube.search_selected') : '';
+  announcement.textContent = [...names, ready].filter(Boolean).join('\n');
+}
+
+function clearPreviewAnnouncement(): void {
+  document.getElementById('youtube-preview-announcement')?.replaceChildren();
+}
+
 type YouTubePrimaryMode = 'off' | 'search' | 'busy' | 'add' | 'retry';
 
 const YOUTUBE_PRIMARY_LABELS: Record<YouTubePrimaryMode, I18nKey> = {
@@ -622,6 +647,7 @@ function renderSearchResults(query: string, results: YouTubeSearchResult[]): voi
   if (results.length > 0) {
     selectSearchResult(results[0], query);
     resultsEl.scrollTop = 0;
+    bus.emit('youtube:search-results-shown');
     scheduleSearchScrollbarRelayout();
   } else {
     clearSearchResults();
@@ -692,6 +718,7 @@ export async function searchYouTubeFromInput(inputValue: string): Promise<void> 
 export function clearYouTubeInputState(): void {
   _previewRefusedPlaylistId = null;
   clearPreviewDebounce();
+  clearPreviewAnnouncement();
   abortSearch();
   clearSearchResults();
   _latestSearchQuery = '';
@@ -874,6 +901,7 @@ export function fetchYouTubePreview(url: string): void {
   clearManagedTimer('yt-preview-debounce');
   abortPreviewRequest();
   _previewRefusedPlaylistId = null;
+  clearPreviewAnnouncement();
   const intent = getYouTubeInputIntent(url);
 
   if (intent.kind === 'empty') {
@@ -1007,6 +1035,7 @@ export function fetchYouTubePreview(url: string): void {
         }
 
         setYouTubePrimaryButton('add');
+        announcePreviewReady();
       } catch (e) {
         if (!isCurrentPreview()) return;
         log.error('[YouTube Preview] Error:', e);

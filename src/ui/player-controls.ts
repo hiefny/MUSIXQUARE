@@ -20,6 +20,7 @@ import { bindDemoInlineControls } from './demo-inline-controls.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setControlUnavailable } from './control-hint.ts';
 import { switchTab } from './tabs.ts';
+import { revealWithin } from './scroll-viewport.ts';
 import {
   cycleFocusWithin,
   getUiElement,
@@ -1807,6 +1808,13 @@ export function initPlayerControls(): void {
   installAndroidRangeScrollFix(domSignal);
 
   // Volume sync
+  _busScope.on('youtube:search-results-shown', () => {
+    // A short screen starts the list below its edge. The Add button already
+    // acts on the first row, so bring that row into view.
+    const sheet = getUiElement('youtube-url-overlay');
+    const firstRow = sheet?.querySelector<HTMLElement>('.yt-search-result');
+    if (sheet && firstRow) revealWithin(firstRow, sheet);
+  });
   _busScope.on('audio:volume-changed', () => {
     syncVolumeSlider();
   });

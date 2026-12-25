@@ -4710,7 +4710,11 @@
       aria-labelledby="youtube-url-dialog-title"
       tabindex="-1"
     >
-      <div class="onboarding-card setup-card full-screen">
+      <div
+        class="onboarding-card setup-card full-screen"
+        data-custom-scroll
+        data-custom-scroll-contained
+      >
         <div class="setup-header-text">
           <h2 id="youtube-url-dialog-title" data-i18n="youtube.watch_together">
             Watch YouTube together
@@ -4764,6 +4768,13 @@
           >
             Enter a YouTube link or search term
           </p>
+          <p
+            id="youtube-preview-announcement"
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
 
           <div id="youtube-preview" class="yt-preview-card" hidden>
             <img

@@ -1488,6 +1488,7 @@ interface BaseEventMap {
   ];
   'youtube:preview': [url: string];
   'youtube:search-from-input': [];
+  'youtube:search-results-shown': [];
   'youtube:load-from-input': [];
   'youtube:queue-video': [videoId: string];
   'youtube:load-from-chat': [url: string];

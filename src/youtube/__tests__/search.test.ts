@@ -873,6 +873,31 @@ describe('YouTube primary button and status line states', () => {
     expect(document.getElementById('youtube-preview-status')!.hidden).toBe(true);
   });
 
+  it('tells a screen reader once that a previewed link can be added', async () => {
+    useSearchFakeTimers();
+    mount();
+    const announcement = document.createElement('p');
+    announcement.id = 'youtube-preview-announcement';
+    document.body.append(announcement);
+    const line = document.getElementById('youtube-preview-status')!;
+
+    fetchYouTubePreview('https://www.youtube.com/watch?v=AAAAAAAAAAA');
+    expect(announcement.textContent).toBe('');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(announcement.textContent).toBe('Linked video\nChannel\nSelected video ready to add');
+    // The box is described by the hidden line.
+    expect(line.hidden).toBe(true);
+    expect(line.textContent).toBe('Selected video ready to add');
+
+    fetchYouTubePreview('https://www.youtube.com/watch?v=BBBBBBBBBBB');
+    expect(announcement.textContent).toBe('');
+    expect(line.textContent).toBe('Loading video info...');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(announcement.textContent).not.toBe('');
+    clearYouTubeInputState();
+    expect(announcement.textContent).toBe('');
+  });
+
   it('stays off for an invalid link; the line and the field turn red until the next edit', () => {
     mount();
     fetchYouTubePreview('https://example.com/watch?v=AAAAAAAAAAA');

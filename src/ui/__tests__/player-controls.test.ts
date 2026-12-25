@@ -285,6 +285,25 @@ describe('YouTube search keyboard and result activation', () => {
     return event;
   }
 
+  it('brings the picked first row into view when a short screen starts the list below its edge', async () => {
+    const { input, pending } = setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    sheet.style.overflowY = 'auto';
+    vi.spyOn(sheet, 'clientHeight', 'get').mockReturnValue(200);
+    const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    rects.mockImplementation(function (this: HTMLElement) {
+      const top = this.classList.contains('yt-search-result') ? 250 - sheet.scrollTop : 0;
+      return new DOMRect(0, top, 300, 74);
+    });
+    try {
+      enter(input);
+      await Promise.all(pending);
+      expect(sheet.scrollTop).toBe(124);
+    } finally {
+      rects.mockRestore();
+    }
+  });
+
   it('searches on the first Enter and adds the default first result on the next Enter', async () => {
     let resolve!: (response: Response) => void;
     const { input, pending, search, submit } = setup(

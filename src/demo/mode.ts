@@ -997,6 +997,9 @@ function animateDemoCurtain(
     if (_demoCurtainAnimation !== animation) return;
     _demoCurtainAnimation = null;
     curtain.style.opacity = to;
+    // The kept end value would outrank every opacity set later, so that a
+    // covered page whose reveal never starts could not be uncovered.
+    animation.cancel();
     onFinish?.();
   };
   animation.oncancel = () => {
@@ -1063,7 +1066,9 @@ function applyDemoDomInactive(overlay: HTMLElement | null): void {
 }
 
 function setDemoDomActive(active: boolean, options: { afterCovered?: () => void } = {}): void {
-  cancelDemoEnterReveal();
+  // A shown demo that is only refreshed keeps its reveal: nothing would
+  // schedule another one, and the curtain would stay over the page.
+  if (!active) cancelDemoEnterReveal();
   clearManagedTimer(DEMO_OVERLAY_EXIT_TIMER);
   _finishDemoBackSurface?.();
   _finishDemoBackSurface = null;

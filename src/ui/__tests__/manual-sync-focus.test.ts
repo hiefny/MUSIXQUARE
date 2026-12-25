@@ -40,6 +40,8 @@ beforeEach(() => {
     <div id="manual-sync-overlay" aria-hidden="true">
       <div role="dialog">
         <div id="manual-sync-value" contenteditable="true" tabindex="0"></div>
+        <button class="sync-nudge-btn">+10</button>
+        <span id="manual-sync-status" role="status"></span>
         <button id="btn-sync-done">Done</button>
       </div>
     </div>
@@ -352,4 +354,32 @@ describe('manual sync editor on Escape', () => {
       }
     },
   );
+});
+
+describe('manual sync step buttons for a screen reader', () => {
+  const status = () => document.getElementById('manual-sync-status')!.textContent;
+  const press = (offset: number) => {
+    setState('sync.localOffset', offset);
+    document.querySelector<HTMLElement>('.sync-nudge-btn')!.click();
+  };
+
+  it('reads the new value once, after quick presses', () => {
+    openDemoSyncRuntime();
+    expect(status()).toBe('');
+    press(0.01);
+    vi.advanceTimersByTime(200);
+    press(0.02);
+    vi.advanceTimersByTime(200);
+    expect(status()).toBe('');
+    vi.advanceTimersByTime(400);
+    expect(status()).toBe('+20 ms');
+  });
+
+  it('says nothing once the panel is closed', () => {
+    openDemoSyncRuntime();
+    press(0.01);
+    closeManualSyncOverlayRuntime();
+    vi.advanceTimersByTime(1_000);
+    expect(status()).toBe('');
+  });
 });

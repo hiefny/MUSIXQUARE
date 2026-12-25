@@ -111,6 +111,7 @@ const pl: Record<I18nKey, string> = {
   'nav.settings': 'Ustawienia',
   'nav.help': 'Pomoc',
   'nav.connect': 'Połączenie',
+  'nav.main_menu': 'Menu główne',
   'nav.playlist_compact': 'Playlista',
   'nav.connect_compact': 'Połączenie',
   'nav.settings_compact': 'Ustawienia',
@@ -446,6 +447,7 @@ const pl: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Czat',
   'chat.open': 'Otwórz czat',
+  'chat.open_unread': 'Otwórz czat, nieprzeczytane wiadomości: {{count}}',
   'chat.placeholder': 'Wiadomość lub /, aby wyświetlić polecenia…',
   'chat.input_label': 'Wiadomość na czacie',
   'chat.send': 'Wyślij',
@@ -972,7 +974,7 @@ const pl: Record<I18nKey, string> = {
     'Połączenie użytkownika {{name}} jest niestabilne. Trwa próba przywrócenia.',
   'chat.empty_html': 'Brak wiadomości.<br>Napisz pierwszą wiadomość!',
   'chat.msg_truncated': 'Wiadomość została skrócona do {{max}} znaków',
-  'chat.limit_remaining': 'Pozostało: {{count}}',
+  'chat.limit_remaining': 'Pozostałe znaki: {{count}}',
   'chat.limit_reached': 'Osiągnięto maksymalną długość wiadomości',
   'chat.scroll_to_bottom': 'Przewiń na dół',
   'setup.invite_share_desc_html':

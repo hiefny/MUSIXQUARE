@@ -175,6 +175,35 @@ function chatPreviewLabel({ sender, kind }: ChatPreview): string {
   return sender ? `${prefix} · ${name}` : prefix;
 }
 
+function chatPreviewLine(preview: ChatPreview): string {
+  return `${chatPreviewLabel(preview)}: \u2068${preview.text}\u2069`;
+}
+
+const NOTICE_STATUS_TIMER = 'chat-notice-status';
+// Long enough for a screen reader to take the text. It is gone after that, so
+// that it is not met again in the page and the same words can be read again.
+const NOTICE_STATUS_HOLD_MS = 5000;
+
+/**
+ * Notices are not rows of the message log, which screen readers follow, so a
+ * new one is spoken once from a hidden status. The one in the drawer is not
+ * heard while the phone sheet is closed; the one beside it is not while the
+ * sheet is open, which is modal.
+ */
+function announceNotice(preview: ChatPreview): void {
+  const inside = getUiElement('chat-notice-status');
+  const outside = getUiElement('chat-notice-status-closed');
+  const status = isChatDrawerOpen() || _isDesktop.matches ? inside : outside;
+  const clear = () => {
+    if (inside) inside.textContent = '';
+    if (outside) outside.textContent = '';
+  };
+  clear();
+  if (!status) return;
+  status.textContent = chatPreviewLine(preview);
+  setManagedTimer(NOTICE_STATUS_TIMER, clear, NOTICE_STATUS_HOLD_MS);
+}
+
 function renderChatPreview(): void {
   const previewText = getUiElement('chat-preview-btn')?.querySelector('.chat-preview-text');
   if (!(previewText instanceof HTMLElement)) return;
@@ -188,7 +217,7 @@ function renderChatPreview(): void {
     return;
   }
   previewText.removeAttribute('data-i18n');
-  previewText.textContent = `${chatPreviewLabel(preview)}: \u2068${preview.text}\u2069`;
+  previewText.textContent = chatPreviewLine(preview);
   applyUserTextFontFallback(previewText, `${preview.sender}: ${preview.text}`);
 }
 
@@ -204,19 +233,29 @@ function renderUnread(): void {
     badge.textContent = _unreadCount > 9 ? '9+' : String(_unreadCount);
     badge.classList.toggle('show', _unreadCount > 0);
   }
+  renderChatButtonName();
 
   const tabButton = getUiElement('nav-play');
   if (!tabButton) return;
   const hasDot = _unreadOffMainTab > 0;
   if (tabButton.classList.contains('has-unread') === hasDot) return;
   tabButton.classList.toggle('has-unread', hasDot);
-  if (hasDot) {
-    tabButton.setAttribute('data-i18n-aria-label', 'nav.home_new_chat');
-    tabButton.setAttribute('aria-label', t('nav.home_new_chat'));
+  const nameKey = hasDot ? 'nav.home_new_chat' : 'nav.home';
+  tabButton.setAttribute('data-i18n-aria-label', nameKey);
+  tabButton.setAttribute('aria-label', t(nameKey));
+}
+
+/** The button's name replaces the badge inside it, so it carries the count. */
+function renderChatButtonName(): void {
+  const button = getUiElement('chat-preview-btn');
+  if (!button) return;
+  if (_unreadCount > 0) {
+    // The translation key would put back the name without the count.
+    button.removeAttribute('data-i18n-aria-label');
+    button.setAttribute('aria-label', t('chat.open_unread', { count: _unreadCount }));
   } else {
-    // The visible label names the tab again.
-    tabButton.removeAttribute('data-i18n-aria-label');
-    tabButton.removeAttribute('aria-label');
+    button.setAttribute('data-i18n-aria-label', 'chat.open');
+    button.setAttribute('aria-label', t('chat.open'));
   }
 }
 
@@ -2894,11 +2933,13 @@ export function initChat(): void {
       };
     }
     renderChatPreview();
+    if (kind === 'notice') announceNotice(preview);
     // A pinned notice shows above the list, so it is not missed below it.
     if (!isMine && kind !== 'notice' && !_chatFollowsNewest) setMissedBelow(_missedBelowCount + 1);
   });
   // The label of a whisper or notice follows the language.
   _busScope.on('i18n:changed', renderChatPreview);
+  _busScope.on('i18n:changed', renderChatButtonName);
 
   _busScope.on('ui:tab-changed', () => {
     if (isMainTabOpen()) markUnreadSeenOnMainTab();

@@ -115,6 +115,7 @@ const el: Record<I18nKey, string> = {
   'nav.settings': 'Ρυθμίσεις',
   'nav.help': 'Βοήθεια',
   'nav.connect': 'Σύνδεση',
+  'nav.main_menu': 'Κύριο μενού',
   'nav.playlist_compact': 'Λίστα',
   'nav.connect_compact': 'Σύνδεση',
   'nav.settings_compact': 'Ρυθμίσεις',
@@ -264,8 +265,8 @@ const el: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Μίξη αντήχησης',
   'settings.reverb_decay': 'Χρόνος εξασθένησης αντήχησης',
   'settings.reverb_predelay': 'Προκαθυστέρηση αντήχησης',
-  'settings.reverb_lowcut': 'Αποκοπή χαμηλών αντήχησης',
-  'settings.reverb_highcut': 'Αποκοπή υψηλών αντήχησης',
+  'settings.reverb_lowcut': 'Υψιπερατό φίλτρο αντήχησης',
+  'settings.reverb_highcut': 'Χαμηλοπερατό φίλτρο αντήχησης',
   'settings.decay_time': 'Χρόνος εξασθένησης',
   'settings.predelay': 'Προκαθυστέρηση',
 
@@ -448,6 +449,7 @@ const el: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Συνομιλία',
   'chat.open': 'Άνοιγμα συνομιλίας',
+  'chat.open_unread': 'Άνοιγμα συνομιλίας, μη αναγνωσμένα μηνύματα: {{count}}',
   'chat.placeholder': "Μήνυμα ή '/' για εντολές...",
   'chat.input_label': 'Μήνυμα συνομιλίας',
   'chat.send': 'Αποστολή μηνύματος',
@@ -991,7 +993,7 @@ const el: Record<I18nKey, string> = {
     'Η σύνδεση για {{name}} είναι ασταθής. Γίνεται προσπάθεια αποκατάστασης.',
   'chat.empty_html': 'Δεν υπάρχουν ακόμα μηνύματα.<br>Στείλτε το πρώτο μήνυμα!',
   'chat.msg_truncated': 'Το μήνυμα περιορίστηκε σε {{max}} χαρακτήρες',
-  'chat.limit_remaining': 'Υπόλοιπο: {{count}}',
+  'chat.limit_remaining': 'Χαρακτήρες που απομένουν: {{count}}',
   'chat.limit_reached': 'Το μήνυμα έφτασε το μέγιστο μήκος',
   'chat.scroll_to_bottom': 'Κύλιση στο τέλος',
   'setup.invite_share_desc_html':

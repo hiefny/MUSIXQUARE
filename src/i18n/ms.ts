@@ -116,6 +116,7 @@ const ms: Record<I18nKey, string> = {
   'nav.settings': 'Tetapan',
   'nav.help': 'Bantuan',
   'nav.connect': 'Sambung',
+  'nav.main_menu': 'Menu utama',
   'nav.playlist_compact': 'Senarai',
   'nav.connect_compact': 'Sambung',
   'nav.settings_compact': 'Tetapan',
@@ -264,8 +265,8 @@ const ms: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Campuran gema',
   'settings.reverb_decay': 'Susutan gema',
   'settings.reverb_predelay': 'Pratunda gema',
-  'settings.reverb_lowcut': 'Potongan rendah gema',
-  'settings.reverb_highcut': 'Potongan tinggi gema',
+  'settings.reverb_lowcut': 'Laluan tinggi gema',
+  'settings.reverb_highcut': 'Laluan rendah gema',
   'settings.decay_time': 'Masa susutan',
   'settings.predelay': 'Pratunda',
 
@@ -447,6 +448,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Sembang ─────────────────────────────────────────────────────
   'chat.title': 'Sembang',
   'chat.open': 'Buka sembang',
+  'chat.open_unread': 'Buka sembang, mesej belum dibaca: {{count}}',
   'chat.placeholder': "Mesej atau '/' untuk perintah...",
   'chat.input_label': 'Mesej sembang',
   'chat.send': 'Hantar mesej',
@@ -973,7 +975,7 @@ const ms: Record<I18nKey, string> = {
     'Sambungan {{name}} tidak stabil. Sedang cuba memulihkannya.',
   'chat.empty_html': 'Belum ada mesej.<br>Hantar mesej pertama!',
   'chat.msg_truncated': 'Mesej dipendekkan kepada {{max}} aksara',
-  'chat.limit_remaining': 'Baki {{count}}',
+  'chat.limit_remaining': 'Baki aksara: {{count}}',
   'chat.limit_reached': 'Had panjang mesej dicapai',
   'chat.scroll_to_bottom': 'Tatal ke bawah',
   'setup.invite_share_desc_html':

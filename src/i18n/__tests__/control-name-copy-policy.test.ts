@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { APP_DICTIONARIES } from '../catalogs.ts';
+import type { I18nKey } from '../ko.ts';
 
 /**
  * Hint and accessible-name copy policy (owner direction 2026-10-27, UI audit
@@ -87,7 +88,9 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'dialog.go_back': { kinds: ['action'] },
   'nav.connect': { kinds: ['thing'] },
   'nav.go_home': { kinds: ['action'] },
+  'nav.home': { kinds: ['thing', 'visible'] },
   'nav.home_new_chat': { kinds: ['status'], allowsValueSuffix: true },
+  'nav.main_menu': { kinds: ['thing'] },
   'nav.playlist': { kinds: ['thing'] },
   'nav.settings': { kinds: ['thing', 'disclosure'] },
 
@@ -151,10 +154,12 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'chat.bot_processing': { kinds: ['excluded'] },
   'chat.input_label': { kinds: ['value'] },
   'chat.open': { kinds: ['action'] },
+  'chat.open_unread': { kinds: ['action'], allowsValueSuffix: true },
   'chat.pinned_close': { kinds: ['action'] },
   'chat.scroll_to_bottom': { kinds: ['action'] },
   'chat.seek_to': { kinds: ['action'] },
   'chat.send': { kinds: ['action'] },
+  'chat.start': { kinds: ['visible', 'description'] },
   'chat.title': { kinds: ['thing'] },
   'chat.copy_hint': { kinds: ['description'] },
 
@@ -594,6 +599,31 @@ describe('hint and accessible-name copy policy', () => {
         true,
       );
     }
+  });
+
+  it('names each reverb slider with the words written over it', () => {
+    // Voice control takes the words on the screen, and a listener and a viewer
+    // talking about a slider need one name for it.
+    const written = {
+      'settings.reverb_predelay': 'settings.predelay',
+      'settings.reverb_lowcut': 'settings.highpass',
+      'settings.reverb_highcut': 'settings.lowpass',
+    } as const;
+    const problems: string[] = [];
+    for (const [locale, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      for (const [name, label] of Object.entries(written) as [I18nKey, I18nKey][]) {
+        const spoken = dictionary[name].toLocaleLowerCase(locale);
+        const visible = dictionary[label].toLocaleLowerCase(locale);
+        // The name also says that it is the reverb's.
+        if (!spoken.includes(visible) || spoken.length <= visible.length) {
+          problems.push(`${locale}.${name}: '${dictionary[name]}' for '${dictionary[label]}'`);
+        }
+      }
+    }
+    // The Thai label says already what it comes before: the reverb.
+    expect(problems).toEqual([
+      "th.settings.reverb_predelay: 'การหน่วงก่อนเสียงก้อง' for 'การหน่วงก่อนเสียงก้อง'",
+    ]);
   });
 
   it('keeps toast copy out of names and hints', () => {

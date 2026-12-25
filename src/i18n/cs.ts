@@ -113,6 +113,7 @@ const cs: Record<I18nKey, string> = {
   'nav.settings': 'Nastavení',
   'nav.help': 'Nápověda',
   'nav.connect': 'Připojení',
+  'nav.main_menu': 'Hlavní nabídka',
   'nav.playlist_compact': 'Skladby',
   'nav.connect_compact': 'Připojení',
   'nav.settings_compact': 'Nastavení',
@@ -259,8 +260,8 @@ const cs: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Poměr dozvuku',
   'settings.reverb_decay': 'Doba dozvuku',
   'settings.reverb_predelay': 'Předzpoždění dozvuku',
-  'settings.reverb_lowcut': 'Ořez nízkých frekvencí dozvuku',
-  'settings.reverb_highcut': 'Ořez vysokých frekvencí dozvuku',
+  'settings.reverb_lowcut': 'Horní propust dozvuku',
+  'settings.reverb_highcut': 'Dolní propust dozvuku',
   'settings.decay_time': 'Doba dozvuku',
   'settings.predelay': 'Předzpoždění',
 
@@ -440,6 +441,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Otevřít chat',
+  'chat.open_unread': 'Otevřít chat, nepřečtené zprávy: {{count}}',
   'chat.placeholder': "Zpráva nebo '/' pro příkazy...",
   'chat.input_label': 'Zpráva do chatu',
   'chat.send': 'Odeslat zprávu',
@@ -958,7 +960,7 @@ const cs: Record<I18nKey, string> = {
     'Připojení účastníka {{name}} je nestabilní. Probíhá pokus o obnovení.',
   'chat.empty_html': 'Zatím tu nejsou žádné zprávy.<br>Pošlete první zprávu!',
   'chat.msg_truncated': 'Zpráva byla zkrácena na {{max}} znaků',
-  'chat.limit_remaining': 'Zbývá: {{count}}',
+  'chat.limit_remaining': 'Zbývající znaky: {{count}}',
   'chat.limit_reached': 'Zpráva dosáhla maximální délky',
   'chat.scroll_to_bottom': 'Posunout dolů',
   'setup.invite_share_desc_html':

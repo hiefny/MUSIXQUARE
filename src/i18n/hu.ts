@@ -113,6 +113,7 @@ const hu: Record<I18nKey, string> = {
   'nav.settings': 'Opciók',
   'nav.help': 'Súgó',
   'nav.connect': 'Kapcsolat',
+  'nav.main_menu': 'Főmenü',
   'nav.playlist_compact': 'Lista',
   'nav.connect_compact': 'Kapcsolat',
   'nav.settings_compact': 'Opciók',
@@ -261,8 +262,8 @@ const hu: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Zengetés keverése',
   'settings.reverb_decay': 'Zengetés lecsengése',
   'settings.reverb_predelay': 'Zengetés előkésleltetése',
-  'settings.reverb_lowcut': 'Zengetés mélyvágása',
-  'settings.reverb_highcut': 'Zengetés magasvágása',
+  'settings.reverb_lowcut': 'Zengetés felüláteresztő szűrője',
+  'settings.reverb_highcut': 'Zengetés aluláteresztő szűrője',
   'settings.decay_time': 'Lecsengési idő',
   'settings.predelay': 'Előkésleltetés',
 
@@ -444,6 +445,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Csevegés',
   'chat.open': 'Csevegés megnyitása',
+  'chat.open_unread': 'Csevegés megnyitása, olvasatlan üzenetek: {{count}}',
   'chat.placeholder': "Üzenet vagy '/' a parancsokhoz...",
   'chat.input_label': 'Csevegőüzenet',
   'chat.send': 'Üzenet küldése',
@@ -971,7 +973,7 @@ const hu: Record<I18nKey, string> = {
     '{{name}} kapcsolata instabil. Helyreállítás folyamatban.',
   'chat.empty_html': 'Még nincs üzenet.<br>Küldd el az elsőt!',
   'chat.msg_truncated': 'Az üzenet {{max}} karakterre lett rövidítve',
-  'chat.limit_remaining': 'Hátralévő: {{count}}',
+  'chat.limit_remaining': 'Hátralévő karakterek: {{count}}',
   'chat.limit_reached': 'Az üzenet elérte a maximális hosszt',
   'chat.scroll_to_bottom': 'Görgetés alulra',
   'setup.invite_share_desc_html':

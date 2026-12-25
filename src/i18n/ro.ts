@@ -115,6 +115,7 @@ const ro: Record<I18nKey, string> = {
   'nav.settings': 'Setări',
   'nav.help': 'Ajutor',
   'nav.connect': 'Conectare',
+  'nav.main_menu': 'Meniu principal',
   'nav.playlist_compact': 'Listă',
   'nav.connect_compact': 'Conectare',
   'nav.settings_compact': 'Setări',
@@ -265,8 +266,8 @@ const ro: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Mixaj reverberație',
   'settings.reverb_decay': 'Atenuare reverberație',
   'settings.reverb_predelay': 'Preîntârziere reverberație',
-  'settings.reverb_lowcut': 'Tăiere frecvențe joase (reverberație)',
-  'settings.reverb_highcut': 'Tăiere frecvențe înalte (reverberație)',
+  'settings.reverb_lowcut': 'Filtru trece-sus reverberație',
+  'settings.reverb_highcut': 'Filtru trece-jos reverberație',
   'settings.decay_time': 'Durata atenuării',
   'settings.predelay': 'Preîntârziere',
 
@@ -448,6 +449,7 @@ const ro: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Deschide chatul',
+  'chat.open_unread': 'Deschide chatul, mesaje necitite: {{count}}',
   'chat.placeholder': "Mesaj sau '/' pentru comenzi...",
   'chat.input_label': 'Mesaj de chat',
   'chat.send': 'Trimite mesajul',
@@ -976,7 +978,7 @@ const ro: Record<I18nKey, string> = {
     'Conexiunea lui {{name}} este instabilă. Se încearcă restabilirea.',
   'chat.empty_html': 'Nu există încă mesaje.<br>Trimite primul mesaj!',
   'chat.msg_truncated': 'Mesaj limitat la {{max}} de caractere',
-  'chat.limit_remaining': 'Rămase: {{count}}',
+  'chat.limit_remaining': 'Caractere rămase: {{count}}',
   'chat.limit_reached': 'Mesajul a atins lungimea maximă',
   'chat.scroll_to_bottom': 'Derulează până jos',
   'setup.invite_share_desc_html':

@@ -2864,6 +2864,69 @@ describe('Chat Module', () => {
         }
       });
 
+      it('says how many messages are unread in the name of the chat button', () => {
+        const button = document.getElementById('chat-preview-btn')!;
+        vi.mocked(t).mockImplementation(((key: string, params?: { count?: number }) =>
+          params?.count ? `${key}(${params.count})` : key) as typeof t);
+        try {
+          receive();
+          receive();
+          expect(button.getAttribute('aria-label')).toBe('chat.open_unread(2)');
+          // A language change rewrites every element that carries the key.
+          expect(button.hasAttribute('data-i18n-aria-label')).toBe(false);
+          button.setAttribute('aria-label', 'the old language');
+          bus.emit('i18n:changed', 'ko');
+          expect(button.getAttribute('aria-label')).toBe('chat.open_unread(2)');
+
+          bus.emit('chat:clear-all');
+          expect(button.getAttribute('aria-label')).toBe('chat.open');
+          expect(button.getAttribute('data-i18n-aria-label')).toBe('chat.open');
+        } finally {
+          vi.mocked(t).mockImplementation(((key: string) => key) as typeof t);
+        }
+      });
+
+      it('reads a new notice once, where the chat can be heard', async () => {
+        vi.useFakeTimers();
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          '<span id="chat-notice-status-closed"></span>',
+        );
+        document
+          .getElementById('chat-drawer')!
+          .insertAdjacentHTML('beforeend', '<span id="chat-notice-status"></span>');
+        const spoken = () =>
+          ['chat-notice-status-closed', 'chat-notice-status'].map(
+            (id) => document.getElementById(id)!.textContent,
+          );
+        const line = (text: string) =>
+          `chat.cmd_notice_prefix · \u2068HOST\u2069: \u2068${text}\u2069`;
+        const { toggleChatDrawer } = await import('../chat.ts');
+        const { restoreRoomNotice } = await import('../chat-render.ts');
+        try {
+          receive('an ordinary message');
+          expect(spoken()).toEqual(['', '']);
+
+          bus.emit('chat:notice-message', 'HOST', 'come to the stage', 123);
+          expect(spoken()).toEqual([line('come to the stage'), '']);
+          vi.advanceTimersByTime(5_000);
+          expect(spoken()).toEqual(['', '']);
+
+          // Back in the room, the notice this device has already is no news.
+          restoreRoomNotice('HOST', 'come to the stage', 123);
+          bus.emit('i18n:changed', 'ko');
+          expect(spoken()).toEqual(['', '']);
+
+          toggleChatDrawer();
+          bus.emit('chat:notice-message', 'HOST', 'break at nine', 124);
+          expect(spoken()).toEqual(['', line('break at nine')]);
+        } finally {
+          if (document.getElementById('chat-drawer')!.classList.contains('open'))
+            toggleChatDrawer();
+          vi.useRealTimers();
+        }
+      });
+
       it('goes back to the starter text when the chat is cleared', () => {
         receive('to be cleared');
         // A language change rewrites every element that carries the key.
@@ -2922,8 +2985,8 @@ describe('Chat Module', () => {
         expect(navButton().classList).toContain('has-unread');
         openTab('play');
         expect(navButton().classList).not.toContain('has-unread');
-        expect(navButton().hasAttribute('aria-label')).toBe(false);
-        expect(navButton().hasAttribute('data-i18n-aria-label')).toBe(false);
+        expect(navButton().getAttribute('aria-label')).toBe('nav.home');
+        expect(navButton().getAttribute('data-i18n-aria-label')).toBe('nav.home');
         expect(badge().textContent).toBe('2');
 
         openTab('playlist');

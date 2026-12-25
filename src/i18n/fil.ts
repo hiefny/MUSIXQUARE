@@ -116,6 +116,7 @@ const fil: Record<I18nKey, string> = {
   'nav.settings': 'Mga Setting',
   'nav.help': 'Tulong',
   'nav.connect': 'Kumonekta',
+  'nav.main_menu': 'Pangunahing menu',
   'nav.playlist_compact': 'Playlist',
   'nav.connect_compact': 'Kumonekta',
   'nav.settings_compact': 'Setting',
@@ -266,8 +267,8 @@ const fil: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Mix ng reverb',
   'settings.reverb_decay': 'Decay ng reverb',
   'settings.reverb_predelay': 'Pre-delay ng reverb',
-  'settings.reverb_lowcut': 'Low-cut ng reverb',
-  'settings.reverb_highcut': 'High-cut ng reverb',
+  'settings.reverb_lowcut': 'High-pass ng reverb',
+  'settings.reverb_highcut': 'Low-pass ng reverb',
   'settings.decay_time': 'Tagal ng decay',
   'settings.predelay': 'Pre-delay',
 
@@ -452,6 +453,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Buksan ang chat',
+  'chat.open_unread': 'Buksan ang chat, hindi pa nababasang mensahe: {{count}}',
   'chat.placeholder': "Mensahe o '/' para sa mga command...",
   'chat.input_label': 'Mensahe sa chat',
   'chat.send': 'Ipadala ang mensahe',
@@ -983,7 +985,7 @@ const fil: Record<I18nKey, string> = {
     'Hindi stable ang koneksyon ni {{name}}. Sinusubukang ibalik ito.',
   'chat.empty_html': 'Wala pang mensahe.<br>Ipadala ang unang mensahe!',
   'chat.msg_truncated': 'Pinaikli ang mensahe sa {{max}} character',
-  'chat.limit_remaining': 'Natitira: {{count}}',
+  'chat.limit_remaining': 'Natitirang character: {{count}}',
   'chat.limit_reached': 'Naabot na ang maximum na haba ng mensahe',
   'chat.scroll_to_bottom': 'Mag-scroll sa ibaba',
   'setup.invite_share_desc_html':

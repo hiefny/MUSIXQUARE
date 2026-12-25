@@ -420,9 +420,19 @@ const REVERB_SLIDER_IDS: Readonly<Record<string, string>> = {
   highcut: 'reverb-highcut-slider',
 };
 
-function _setDisp(id: string, text: string): void {
+/**
+ * Writes the value beside a slider, and the same text as the slider's spoken
+ * value: its own number has no unit, and for the two reverb filters it is a
+ * position from 0 to 100, not the frequency.
+ */
+function _setDisp(id: string, text: string, sliderId: string): void {
   const el = getUiElement(id);
   if (el) el.innerText = text;
+  getUiElement(sliderId)?.setAttribute('aria-valuetext', text);
+}
+
+function showEqValue(band: number, value: number): void {
+  _setDisp(`eq-val-${band}`, value > 0 ? `+${value}` : String(value), `eq-slider-${band}`);
 }
 
 function setRangeValue(slider: HTMLInputElement, value: number | string): void {
@@ -458,29 +468,40 @@ function formatFrequency(hz: number): string {
     : formatLikeDefault('settings.default_20hz', String(Math.round(hz)));
 }
 
+function showCutoff(hz: number): void {
+  _setDisp('val-cutoff', formatFrequency(hz), 'cutoff-slider');
+}
+
 function formatReverbValDisp(param: string, v: number): void {
+  const sliderId = REVERB_SLIDER_IDS[param];
+  if (!sliderId) return;
   switch (param) {
     case 'mix':
       // The room keeps the mix as a fraction, so it comes back as 28.000000000000004.
-      _setDisp('val-reverb', formatLikeDefault('settings.default_0pct', String(Math.round(v))));
+      _setDisp(
+        'val-reverb',
+        formatLikeDefault('settings.default_0pct', String(Math.round(v))),
+        sliderId,
+      );
       break;
     case 'decay':
-      _setDisp('val-rvb-decay', formatLikeDefault('settings.default_5s', v.toFixed(1)));
+      _setDisp('val-rvb-decay', formatLikeDefault('settings.default_5s', v.toFixed(1)), sliderId);
       break;
     case 'predelay':
       _setDisp(
         'val-rvb-predelay',
         formatLikeDefault('settings.default_01s', String(parseFloat(v.toFixed(2)))),
+        sliderId,
       );
       break;
     case 'lowcut': {
       const lFreq = REVERB_LOWCUT_BASE * Math.pow(REVERB_LOWCUT_FACTOR, v / 100);
-      _setDisp('val-rvb-lowcut', formatFrequency(lFreq));
+      _setDisp('val-rvb-lowcut', formatFrequency(lFreq), sliderId);
       break;
     }
     case 'highcut': {
       const hFreq = REVERB_HIGHCUT_BASE * Math.pow(REVERB_HIGHCUT_FACTOR, v / 100);
-      _setDisp('val-rvb-highcut', formatFrequency(hFreq));
+      _setDisp('val-rvb-highcut', formatFrequency(hFreq), sliderId);
       break;
     }
   }
@@ -493,7 +514,7 @@ function refreshValueDisplays(): void {
     if (slider) formatReverbValDisp(param, Number(slider.value));
   }
   const cutoff = getUiElement('cutoff-slider') as HTMLInputElement | null;
-  if (cutoff) _setDisp('val-cutoff', formatFrequency(Number(cutoff.value)));
+  if (cutoff) showCutoff(Number(cutoff.value));
 }
 
 // ─── Audio Effects Helpers ────────────────────────────────────────
@@ -535,14 +556,14 @@ function showVirtualEffectActionToast(actionMessage: string): void {
 
 function updateAudioEffect(type: string, param: string, value: number, isPreview = false): void {
   if (type === 'reverb') formatReverbValDisp(param, value);
-  else if (type === 'cutoff') _setDisp('val-cutoff', formatFrequency(value));
+  else if (type === 'cutoff') showCutoff(value);
 
   bus.emit('audio:update-effect', type, param, value, isPreview);
   if (!isPreview && type !== 'cutoff') _notifyGuestOnlyEffects();
 }
 
 function setEQ(band: number, value: number, isPreview = false): void {
-  _setDisp(`eq-val-${band}`, value > 0 ? `+${value}` : String(value));
+  showEqValue(band, value);
   bus.emit('audio:set-eq', band, value, isPreview);
   if (!isPreview) _notifyGuestOnlyEffects();
 }
@@ -718,7 +739,7 @@ function resetEQ(): void {
   bus.emit('audio:reset-eq');
   for (let i = 0; i < 5; i++) {
     setRangeValueById(`eq-slider-${i}`, 0);
-    _setDisp(`eq-val-${i}`, '0');
+    showEqValue(i, 0);
   }
   clearEqChipActive();
   selectEqChip('off');
@@ -760,7 +781,7 @@ function syncEqSlidersToPreset(type: string): void {
     selectEqChip('off');
     for (let i = 0; i < 5; i++) {
       setRangeValueById(`eq-slider-${i}`, 0);
-      _setDisp(`eq-val-${i}`, '0');
+      showEqValue(i, 0);
     }
     setEqSlidersVisible(false);
     return;
@@ -777,8 +798,7 @@ function syncEqSlidersToPreset(type: string): void {
 
   for (let i = 0; i < 5; i++) {
     setRangeValueById(`eq-slider-${i}`, preset[i]);
-    const v = preset[i];
-    _setDisp(`eq-val-${i}`, v > 0 ? `+${v}` : String(v));
+    showEqValue(i, preset[i]);
   }
 
   selectEqChip(type);
@@ -1146,7 +1166,7 @@ export function initSettings(): void {
   _busScope.on('state:audio.subFreq', () => {
     const hz = getState('audio.subFreq');
     setRangeValueById('cutoff-slider', hz);
-    _setDisp('val-cutoff', formatFrequency(hz));
+    showCutoff(hz);
   });
 
   // Reverb preset grid
@@ -1299,7 +1319,7 @@ export function initSettings(): void {
 
   // EQ band slider/label sync (from audio module via bus, avoids audio→DOM coupling)
   _busScope.on('ui:sync-eq-band', (bandIdx: number, value: number) => {
-    _setDisp(`eq-val-${bandIdx}`, value > 0 ? `+${value}` : String(value));
+    showEqValue(bandIdx, value);
     if (setRangeValueById(`eq-slider-${bandIdx}`, value) && yieldsToRoom('eq-sliders-area')) {
       _eqAdvancedOpened = false;
     }

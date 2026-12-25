@@ -113,6 +113,7 @@ const uk: Record<I18nKey, string> = {
   'nav.settings': 'Параметри',
   'nav.help': 'Довідка',
   'nav.connect': 'Зв’язок',
+  'nav.main_menu': 'Головне меню',
   'nav.playlist_compact': 'Плейліст',
   'nav.connect_compact': 'Зв’язок',
   'nav.settings_compact': 'Параметри',
@@ -261,8 +262,8 @@ const uk: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Мікс реверберації',
   'settings.reverb_decay': 'Згасання реверберації',
   'settings.reverb_predelay': 'Попередня затримка реверберації',
-  'settings.reverb_lowcut': 'Нижня частота зрізу реверберації',
-  'settings.reverb_highcut': 'Верхня частота зрізу реверберації',
+  'settings.reverb_lowcut': 'Фільтр високих частот реверберації',
+  'settings.reverb_highcut': 'Фільтр низьких частот реверберації',
   'settings.decay_time': 'Час згасання',
   'settings.predelay': 'Попередня затримка',
 
@@ -442,6 +443,7 @@ const uk: Record<I18nKey, string> = {
   // ─── Чат ─────────────────────────────────────────────────────────
   'chat.title': 'Чат',
   'chat.open': 'Відкрити чат',
+  'chat.open_unread': 'Відкрити чат, непрочитані повідомлення: {{count}}',
   'chat.placeholder': 'Повідомлення або «/» для команд...',
   'chat.input_label': 'Повідомлення в чаті',
   'chat.send': 'Надіслати повідомлення',
@@ -959,7 +961,7 @@ const uk: Record<I18nKey, string> = {
     'З’єднання користувача {{name}} нестабільне. Триває спроба відновлення.',
   'chat.empty_html': 'Повідомлень ще немає.<br>Надішліть перше!',
   'chat.msg_truncated': 'Повідомлення скорочено до {{max}} символів',
-  'chat.limit_remaining': 'Залишилося: {{count}}',
+  'chat.limit_remaining': 'Залишилося символів: {{count}}',
   'chat.limit_reached': 'Досягнуто максимальної довжини повідомлення',
   'chat.scroll_to_bottom': 'Прокрутити вниз',
   'setup.invite_share_desc_html':

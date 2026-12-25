@@ -14,6 +14,7 @@
  */
 
 import { bus } from '../core/events.ts';
+import { getBodyRenderedScale } from '../core/platform.ts';
 import { t } from '../i18n/index.ts';
 
 const EDITOR_SELECTOR = 'input, textarea, [contenteditable]';
@@ -430,10 +431,11 @@ function createClearableEditorsController(
       style.direction === 'rtl' ? rect.left - (BUTTON_SIZE - inside) : rect.right - inside;
     const viewportHeight = view.innerHeight || ownerDocument.documentElement.clientHeight;
     // The YouTube field grows with its text while the search button stays on
-    // its last line, so the clear button stays there beside it.
+    // its last line, so the clear button stays there beside it. That button
+    // grows with the page on a big desktop window, so their middles are lined up.
     const rawTop =
       editor.id === 'youtube-url-input'
-        ? rect.bottom - BUTTON_SIZE
+        ? rect.bottom - (BUTTON_SIZE * getBodyRenderedScale() + BUTTON_SIZE) / 2
         : rect.top + (rect.height - BUTTON_SIZE) / 2;
     const top = Math.max(0, Math.min(Math.max(0, viewportHeight - BUTTON_SIZE), rawTop));
     setButtonViewportPosition(button, left, top, BUTTON_SIZE);

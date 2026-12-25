@@ -515,6 +515,30 @@ describe('clear button accessibility and layout', () => {
     // The search button is 44px high and sits at the field's lower edge.
     expect(clearButtonFor(editor.id)?.style.top).toBe(`${top}px`);
   });
+
+  // A 44px line is 66px high on a page scaled up for a big desktop window.
+  it.each([
+    ['1.5', 66, 41],
+    ['1.5', 183, 158],
+  ])(
+    'keeps the YouTube clear action level with the search button at scale %s in a %ipx tall field',
+    (scale, height, top) => {
+      document.body.style.setProperty('--desktop-ui-scale', scale);
+      document.body.innerHTML =
+        '<div id="youtube-url-input" contenteditable="true">https://youtu.be/AAAAAAAAAAA</div>';
+      const editor = document.getElementById('youtube-url-input') as HTMLDivElement;
+      renderRect(editor, { ...RECT, height, bottom: RECT.top + height } as DOMRect);
+
+      try {
+        controller = initClearableEditors();
+
+        // The search button is 66px high here, so its middle is 33px above the edge.
+        expect(clearButtonFor(editor.id)?.style.top).toBe(`${top}px`);
+      } finally {
+        document.body.style.removeProperty('--desktop-ui-scale');
+      }
+    },
+  );
 });
 
 describe('clear affordance styling', () => {

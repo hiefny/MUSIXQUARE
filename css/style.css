@@ -3068,11 +3068,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
-    /* Edit mode restyles every row at once, so the browser may skip the ones
-       far outside the view. A skipped row keeps the 28px its content takes
-       (44px controls, 8px of margin back on each side), so nothing below it
-       moves. Not on the entry, which would clip the selection fill that
-       reaches into the gap above it. */
+  }
+
+  /* Edit mode restyles every row at once, so the browser may skip the ones
+     far outside the view. A skipped row keeps the 28px its content takes
+     (44px controls, 8px of margin back on each side), so nothing below it
+     moves. Not on the entry, which would clip the selection fill that
+     reaches into the gap above it. Only while tracks are selected: a skipped
+     row is drawn a moment after a far jump (End, Home) reaches it. */
+  .playlist-ul:is(.has-removal-selection, .has-removal-exit) .track-item {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 28px;
   }
@@ -8073,9 +8077,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The switcher's explanation gives its lines to the list on low screens; it
-     still describes the window to a screen reader. */
+     still describes the window to a screen reader. The reason a person may not
+     switch stays: nothing else on the screen says it. */
   @media not all and (min-height: 420px) {
-    .playlist-slots-dialog .dialog-message {
+    .playlist-slots-dialog .dialog-message:not(.is-reason) {
       display: none;
     }
   }
@@ -8784,6 +8789,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   html:lang(zh-Hans) .dialog-title,
   html:lang(zh-Hant) .dialog-title {
     word-break: keep-all;
+  }
+
+  /* A step's title takes focus when the step opens: its ring fits the words. */
+  :where(html:not([data-keyboard-navigation='off'])) .setup-header-text h2:focus-visible,
+  :where(html:not([data-keyboard-navigation='off'])) .desktop-step-header h2:focus-visible {
+    width: fit-content;
+    border-radius: var(--radius-s);
   }
 
   .setup-header-text p {

@@ -4852,7 +4852,9 @@ entry needs the owner's acceptance and is not implied by this registry.
 - **Allowed requesters:** the files above, pinned per file by the resource-ownership guard (CHECK
   8). Anything that can overlap the foreground load shows its own named holder: PRO transfers
   and a PRO room entry's wait for the server (`src/pro-room/runtime.ts`, `src/player/transport.ts`;
-  since App 9.0.852 the entry's holder closes once the track download's holder is up), a
+  since App 9.0.852 the entry's holder closes once the track download's holder is up), the rest of
+  the shortest time of a slow decode's notice (`src/player/decode.ts`: the load itself has ended by
+  then; another decode, another track or a failure ends it at once), a
   background preload receive (`src/storage/preload.ts`; the receive a PLAY waits for writes
   `_default`), remote uploads (`src/share/remote-share.ts`), YouTube info fetches
   (`src/youtube/player.ts`, `src/youtube/standard-playlist.ts`), the route check

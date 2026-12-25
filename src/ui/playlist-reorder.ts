@@ -10,6 +10,7 @@ import {
   edgeAutoScrollVelocity,
   prefersReducedMotion,
 } from './playlist-motion.ts';
+import { revealWithin } from './scroll-viewport.ts';
 
 const ENTRY_SELECTOR = '.playlist-entry[data-queue-item-id]';
 const ROW_SELECTOR = '.track-item';
@@ -372,7 +373,27 @@ export function createPlaylistReorderController(
     }
   }
 
-  function moveSourcePreview(sourceEntry: HTMLElement, beforeId: string | null): void {
+  /**
+   * Scroll the lifted row into view at its new place, before any row starts to
+   * glide there: a rect read later is still the old place. The other rows move
+   * with the scroll; the lifted one glides from where the person last saw it.
+   */
+  function revealSource(sourceEntry: HTMLElement, firstRects: Map<HTMLElement, EntryRect>): void {
+    const before = sourceEntry.getBoundingClientRect().top;
+    const row = sourceEntry.querySelector<HTMLElement>(ROW_SELECTOR) ?? sourceEntry;
+    revealWithin(row, scrollContainer);
+    const scrolled = sourceEntry.getBoundingClientRect().top - before;
+    if (scrolled === 0) return;
+    for (const [entry, first] of firstRects) {
+      if (entry !== sourceEntry) first.top += scrolled;
+    }
+  }
+
+  function moveSourcePreview(
+    sourceEntry: HTMLElement,
+    beforeId: string | null,
+    reveal = false,
+  ): void {
     if (currentBeforeId(sourceEntry) === beforeId) return;
     const firstRects = captureEntryRects();
     clearAllEntryMotion();
@@ -387,6 +408,7 @@ export function createPlaylistReorderController(
     }
     if (scrollContainer.scrollTop !== savedScrollTop) scrollContainer.scrollTop = savedScrollTop;
     syncPreviewPositions();
+    if (reveal) revealSource(sourceEntry, firstRects);
     animateEntriesFromCleanLayout(firstRects);
   }
 
@@ -869,14 +891,13 @@ export function createPlaylistReorderController(
           ? remaining.length
           : clamp(currentPosition + delta, 0, remaining.length);
     keyboard.beforeId = remaining[nextPosition] ?? null;
-    moveSourcePreview(keyboard.sourceEntry, keyboard.beforeId);
+    moveSourcePreview(keyboard.sourceEntry, keyboard.beforeId, true);
     // Reparenting a focused node may blur it in WebKit. Keep subsequent
     // arrow/drop keys owned by the same handle after every preview move.
     (pressed ?? keyboard.sourceEntry.querySelector<HTMLElement>(HANDLE_SELECTOR))?.focus({
       preventScroll: true,
     });
     announce('moved', keyboard.sourceId, keyboard.beforeId);
-    keyboard.sourceEntry.scrollIntoView({ block: 'nearest' });
   }
 
   function cleanupKeyboard(): void {

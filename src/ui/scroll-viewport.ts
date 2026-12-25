@@ -47,6 +47,31 @@ export function getEffectiveScrollViewport(scrollContainer: HTMLElement): Effect
   };
 }
 
+/** The pane's visible bounds, above a bottom navigation that overlaps it. */
+export function visibleScrollBounds(scrollContainer: HTMLElement): {
+  top: number;
+  bottom: number;
+} {
+  const rect = scrollContainer.getBoundingClientRect();
+  let bottom = rect.bottom;
+  const bottomNav = document.querySelector<HTMLElement>('.bottom-nav');
+  if (bottomNav) {
+    const style = window.getComputedStyle(bottomNav);
+    const navRect = bottomNav.getBoundingClientRect();
+    const overlapsHorizontally = navRect.right > rect.left && navRect.left < rect.right;
+    const overlapsVertically = navRect.bottom > rect.top && navRect.top < rect.bottom;
+    if (
+      style.display !== 'none' &&
+      navRect.height > 0 &&
+      overlapsHorizontally &&
+      overlapsVertically
+    ) {
+      bottom = Math.min(bottom, navRect.top);
+    }
+  }
+  return { top: rect.top, bottom };
+}
+
 /**
  * Scroll the scrollers that hold `element`, up to and including `root`, by the
  * least that shows it whole; one taller than its scroller shows its start.

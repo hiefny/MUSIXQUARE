@@ -1062,6 +1062,69 @@ describe('audio-preparing toast', () => {
     },
   );
 
+  it.each(['direct', 'preload'] as const)(
+    'keeps a toast that has only just come up for a moment after a %s decode',
+    async (path) => {
+      const { loading, finish } = await startDecode(path);
+      await vi.advanceTimersByTimeAsync(550);
+      const { signal } = mocks.showToast.mock.calls[0]![1] as { signal: AbortSignal };
+      finish();
+      // The track does not wait for the notice.
+      expect(await loading).toBe(true);
+      expect(signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(640);
+      expect(signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(signal.aborted).toBe(true);
+    },
+  );
+
+  it('takes the kept notice away at once when another track or decode begins', async () => {
+    const { file, item, loading, finish } = await startDecode('direct');
+    finish();
+    expect(await loading).toBe(true);
+    const { loadAndBroadcastFile } = await import('../decode.ts');
+    /** Prepare the same file again, as a PRO seek does, with a decode of 550 ms. */
+    const seek = async (session: number) => {
+      mocks.showToast.mockClear();
+      mocks.showLoader.mockClear();
+      mocks.decodeAudioData.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            globalThis.setTimeout(() => resolve({ duration: 120 }), 550);
+          }),
+      );
+      const again = loadAndBroadcastFile(file, item.queueItemId, session);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(await again).toBe(true);
+      const held = 'preparing-notice';
+      expect(mocks.showLoader.mock.calls).toEqual([
+        [true, 'Preparing: direct.mp3'],
+        [true, 'Preparing: direct.mp3', held],
+        [false],
+      ]);
+      const { signal } = mocks.showToast.mock.calls[0]![1] as { signal: AbortSignal };
+      expect(signal.aborted).toBe(false);
+      return {
+        gone: () =>
+          signal.aborted &&
+          mocks.showLoader.mock.calls.some(([show, , id]) => show === false && id === held),
+      };
+    };
+
+    const first = await seek(2);
+    setState('playlist.currentQueueItemId', null);
+    expect(first.gone()).toBe(true);
+
+    setCurrentIndex(0);
+    const second = await seek(3);
+    expect(second.gone()).toBe(false);
+    const next = loadAndBroadcastFile(file, item.queueItemId, 4);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(second.gone()).toBe(true);
+    expect(await next).toBe(true);
+  });
+
   // A PRO room prepares the resident file again on every resume and seek.
   it('names a track again in the header only when preparing it again is slow', async () => {
     const { file, item, loading, finish } = await startDecode('direct');
@@ -1077,7 +1140,7 @@ describe('audio-preparing toast', () => {
     mocks.decodeAudioData.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          globalThis.setTimeout(() => resolve({ duration: 120 }), 900);
+          globalThis.setTimeout(() => resolve({ duration: 120 }), 1300);
         }),
     );
     const again = loadAndBroadcastFile(file, item.queueItemId, 3);

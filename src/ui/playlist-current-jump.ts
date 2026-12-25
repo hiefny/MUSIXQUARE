@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import type { QueueItemId } from '../types/index.ts';
-import { getEffectiveScrollViewport } from './scroll-viewport.ts';
+import { getEffectiveScrollViewport, visibleScrollBounds } from './scroll-viewport.ts';
 import { isInsideCollapsedReveal } from './reveal-panel.ts';
 
 /** The row counts as gone once more than this share of it is out of view. */
@@ -164,8 +164,13 @@ export function createPlaylistCurrentJumpController(
 
     // A share, not a length: a sub-track row is shorter than a track row. Less
     // than half cut, the row still shows its title, which the button would cover.
+    // On phones the scroll padding also holds free space above the bottom
+    // navigation, where a row still shows, so there its real edge counts.
+    const pane = options.scrollContainer.getBoundingClientRect();
+    const { bottom: uncovered } = visibleScrollBounds(options.scrollContainer);
+    const bottom = uncovered < pane.bottom ? uncovered : viewport.bottom;
     const hiddenAbove = Math.max(0, viewport.top - targetRect.top);
-    const hiddenBelow = Math.max(0, targetRect.bottom - viewport.bottom);
+    const hiddenBelow = Math.max(0, targetRect.bottom - bottom);
     if (hiddenAbove + hiddenBelow <= targetRect.height * HIDDEN_SHARE_LIMIT) {
       hideButton();
       return;

@@ -230,9 +230,18 @@ describe('an open playlist switcher', () => {
       'true',
       'true',
     ]);
+    // The window itself says why, to a screen reader on each locked row too.
+    const message = document.getElementById('playlist-slots-message')!;
+    expect(message.textContent).toBe(t('toast.media_management_required'));
+    expect(message.classList.contains('is-reason')).toBe(true);
+    expect(rows().map((row) => row.getAttribute('aria-describedby'))).toEqual([
+      null,
+      message.id,
+      message.id,
+    ]);
     rows()[1]!.click();
     expect(pressed()).toEqual([true, false, false]);
-    expect(showToast).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalled();
     document.getElementById('btn-playlist-slots-done')!.click();
     expect(overlay().classList.contains('show')).toBe(false);
     expect(switchPlaylist).not.toHaveBeenCalled();
@@ -241,6 +250,9 @@ describe('an open playlist switcher', () => {
     openPlaylistSlotsDialog();
     expect(cancel.hidden).toBe(false);
     expect(rows().some((row) => row.getAttribute('aria-disabled') === 'true')).toBe(false);
+    expect(rows().some((row) => row.hasAttribute('aria-describedby'))).toBe(false);
+    expect(message.textContent).toBe(t('playlist.slots_subtitle'));
+    expect(message.classList.contains('is-reason')).toBe(false);
   });
 });
 

@@ -170,6 +170,41 @@ describe('playlist current-track jump affordance', () => {
     }
   });
 
+  it('counts a row above the bottom navigation as seen, inside the free space too', () => {
+    const { panel, scroller, list, selection, onActivate } = setup();
+    // The pane ends at 300, the bar starts at 236, and the clearance is 88px.
+    scroller.style.scrollPaddingBottom = '88px';
+    const nav = document.createElement('nav');
+    nav.className = 'bottom-nav';
+    nav.getBoundingClientRect = () => domRect(236, 64);
+    document.body.appendChild(nav);
+    const controller = createPlaylistCurrentJumpController({
+      panel,
+      list,
+      scrollContainer: scroller,
+      getSelection: () => selection,
+      isVisible: () => true,
+      onActivate,
+    });
+    const button = document.getElementById('btn-playlist-current-track')!;
+    const showsWithHidden = (px: number) => {
+      // The row's 40px end at 660 in the list.
+      scroller.scrollTop = 660 - 136 - px;
+      scroller.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(16);
+      return button.classList.contains('show');
+    };
+    try {
+      expect(showsWithHidden(0)).toBe(false);
+      expect(showsWithHidden(10)).toBe(false);
+      expect(showsWithHidden(20)).toBe(false);
+      expect(showsWithHidden(21)).toBe(true);
+    } finally {
+      controller.destroy();
+      nav.remove();
+    }
+  });
+
   it('stays away while at least half of the current row is in view', () => {
     const { panel, scroller, list, selection, onActivate } = setup();
     // The row is 40px tall and starts at 620; the view is 200px.

@@ -2745,11 +2745,14 @@ describe('playlist queue identity rendering and actions', () => {
       });
       return values;
     };
-    expect(declared('.track-item', 'content-visibility')).toEqual(['auto']);
+    const selecting = '.playlist-ul:is(.has-removal-selection, .has-removal-exit) .track-item';
+    expect(declared(selecting, 'content-visibility')).toEqual(['auto']);
+    // Outside the mode a far jump (End, Home) would land on rows not drawn yet.
+    expect(declared('.track-item', 'content-visibility')).toEqual([]);
     // The row's 44px controls give 8px back above and below: 28px of content.
     expect(declared('.playlist-reorder-handle', 'height')).toEqual(['44px']);
     expect(declared('.playlist-reorder-handle', 'margin')).toEqual(['-8px -10px']);
-    expect(declared('.track-item', 'contain-intrinsic-block-size')).toEqual(['auto 28px']);
+    expect(declared(selecting, 'contain-intrinsic-block-size')).toEqual(['auto 28px']);
     // The entry paints the fill that joins selected rows across the gap.
     expect(declared('.playlist-entry', 'content-visibility')).toEqual([]);
   });

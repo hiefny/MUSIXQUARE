@@ -1307,16 +1307,19 @@ export function syncOverlayStateAfterExternalLock(): void {
 /**
  * After a surface that covered the whole page closed, give focus back to what
  * opened it. The app can be on another tab by then, where the opener is off the
- * screen: the open tab itself takes focus. Focus a dialog took stays there.
+ * screen: the open tab's button in the bottom navigation takes focus, or, where
+ * a layout has no such button, the open tab itself. Focus a dialog took stays
+ * there.
  */
 export function restorePageFocus(opener: HTMLElement | null): void {
   syncOverlayState();
   if (!isFocusLost()) return;
-  const target =
-    isAvailableFocusTarget(opener) && opener.getClientRects().length > 0
-      ? opener
-      : document.querySelector<HTMLElement>('.tab-content.active');
-  target?.focus({ preventScroll: true });
+  const target = [opener, document.querySelector<HTMLElement>('.bottom-nav .nav-item.active')].find(
+    (control) => isAvailableFocusTarget(control) && control.getClientRects().length > 0,
+  );
+  (target ?? document.querySelector<HTMLElement>('.tab-content.active'))?.focus({
+    preventScroll: true,
+  });
 }
 
 const _focusedWhenDisabled = new WeakSet<HTMLButtonElement>();

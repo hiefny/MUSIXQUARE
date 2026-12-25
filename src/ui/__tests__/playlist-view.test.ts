@@ -2115,6 +2115,13 @@ describe('playlist queue identity rendering and actions', () => {
       return event.defaultPrevented;
     };
     expect(stops()).toEqual(['1']);
+    // Each video is a button inside its own item of the list.
+    const list = document.querySelector('.sub-playlist')!;
+    expect(list.getAttribute('role')).toBe('list');
+    expect(rows().map((row) => row.getAttribute('role'))).toEqual(Array(3).fill('button'));
+    expect(
+      rows().every((row) => row.parentElement!.matches('.sub-playlist > li:not([role])')),
+    ).toBe(true);
 
     rows()[1]!.focus();
     expect(press('ArrowDown')).toBe(true);

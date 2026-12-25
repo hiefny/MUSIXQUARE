@@ -240,6 +240,7 @@ const ja: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': '管理者権限を確認中',
   'player.shuffle_mode': 'シャッフル',
   'player.sync_compact': '同期',
+  'player.sync_aria': '同期',
   'player.syncing_compact': '同期中…',
   'player.play_media': 'メディア再生',
   'player.play_media_compact': 'メディア',
@@ -302,6 +303,7 @@ const ja: Record<I18nKey, string> = {
   'connect.administrator_list': '管理者：{{count}}人',
   'connect.room_owner_role': 'ルームオーナー',
   'connect.administrator_role': '管理者',
+  'connect.administrator_offline': 'オフライン',
   'connect.administrator_settings_aria': '{{name}}の管理者権限を設定',
   'connect.administrator_revoke_aria': '{{name}}の管理者権限を解除',
   'connect.administrator_grant_aria': '{{name}}に管理者権限を付与',
@@ -547,6 +549,7 @@ const ja: Record<I18nKey, string> = {
     'システムオーディオ共有中です\nオーディオ効果は参加者側にのみ適用されます',
   'system_audio.desktop_only':
     'パソコン上のChromium系ブラウザ（Chrome、Edgeなど）でのみ利用できます',
+  'system_audio.desktop_only_tip': 'パソコン上のChromium系ブラウザ専用',
   'system_audio.receive_failed':
     'システムオーディオを受信できませんでした\nホストに共有の再開を依頼してください',
   'system_audio.remote_receive_limit':
@@ -945,6 +948,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [デバイス]',
   'chat.cmd_u_unmute': '/unmute [デバイス]',
   'chat.cmd_d_help': 'コマンド一覧',
+  'chat.cmd_list_aria': 'コマンド一覧',
   'chat.cmd_d_users': '接続中の参加者を表示',
   'chat.cmd_d_bot': 'AIに再生リスト操作を依頼',
   'chat.cmd_d_clear': 'チャット履歴を消去',

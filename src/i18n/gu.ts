@@ -146,6 +146,7 @@ const gu: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'સંચાલક પરવાનગી તપાસી રહ્યાં છીએ',
   'player.shuffle_mode': 'શફલ',
   'player.sync_compact': 'સિંક',
+  'player.sync_aria': 'સિંક કરો',
   'player.syncing_compact': 'સિંક…',
   'player.play_media': 'મીડિયા ચલાવો',
   'player.play_media_compact': 'મીડિયા',
@@ -295,6 +296,7 @@ const gu: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} સંચાલકો',
   'connect.room_owner_role': 'રૂમનો માલિક',
   'connect.administrator_role': 'સંચાલક',
+  'connect.administrator_offline': 'ઑફલાઇન',
   'connect.administrator_settings_aria': '{{name}} ની સંચાલક પરવાનગીઓમાં ફેરફાર કરો',
   'connect.administrator_revoke_aria': '{{name}} ની સંચાલક પરવાનગીઓ પાછી લો',
   'connect.administrator_grant_aria': '{{name}} ને સંચાલક પરવાનગીઓ આપો',
@@ -508,6 +510,7 @@ const gu: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ડિવાઇસ]',
   'chat.cmd_u_unmute': '/unmute [ડિવાઇસ]',
   'chat.cmd_d_help': 'કમાન્ડની યાદી',
+  'chat.cmd_list_aria': 'કમાન્ડની યાદી',
   'chat.cmd_d_users': 'જોડાયેલા સહભાગીઓ જુઓ',
   'chat.cmd_d_bot': 'પ્લેલિસ્ટ સંભાળવા AI ને કહો',
   'chat.cmd_d_clear': 'ચૅટનો ઇતિહાસ સાફ કરો',
@@ -950,6 +953,7 @@ const gu: Record<I18nKey, string> = {
     'સિસ્ટમ ઑડિયો સક્રિય છે\nઑડિયો ઇફેક્ટ ફક્ત સહભાગીઓના ડિવાઇસ પર લાગુ થાય છે',
   'system_audio.desktop_only':
     'ફક્ત Chromium-આધારિત બ્રાઉઝર (Chrome, Edge વગેરે) વાપરતા કમ્પ્યુટર પર ઉપલબ્ધ',
+  'system_audio.desktop_only_tip': 'ફક્ત Chromium-આધારિત બ્રાઉઝર વાપરતા કમ્પ્યુટર પર ઉપલબ્ધ',
   'system_audio.receive_failed': 'સિસ્ટમ ઑડિયો મળી શક્યો નથી\nહોસ્ટને ફરી શેરિંગ શરૂ કરવા કહો',
   'system_audio.remote_receive_limit':
     'સિસ્ટમ ઑડિયોનો પ્રવાહ 2 કલાક પછી બંધ થયો\nસાંભળવાનું ચાલુ રાખવા રૂમમાં ફરી જોડાઓ',

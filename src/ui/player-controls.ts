@@ -757,8 +757,14 @@ function syncSystemAudioSourceButton(): void {
   if (!button) return;
   const pending = isSystemAudioCaptureStartPending();
   button.setAttribute('aria-busy', String(pending));
-  if (pending) button.setAttribute('aria-disabled', 'true');
-  else button.removeAttribute('aria-disabled');
+  // Preparing shows itself. Where nothing can be captured, the dimmed option
+  // says so and why; its press still answers with the toast.
+  const blocked = pending
+    ? ''
+    : canCaptureSystemAudio()
+      ? null
+      : t('system_audio.desktop_only_tip');
+  setControlUnavailable(button, blocked);
   const label = button.querySelector<HTMLElement>('.media-source-label-text');
   if (!label) return;
   const key: I18nKey = pending ? 'system_audio.button_preparing' : 'system_audio.button';
@@ -1161,8 +1167,9 @@ function syncMainSyncButtonState(): void {
   const label = button.querySelector<HTMLElement>('.play-action-label, [data-i18n]');
   if (!label) return;
   const visibleKey: I18nKey = _mainSyncPending ? 'player.syncing_compact' : 'player.sync_compact';
-  // The full name of the shortened visible label, without the ellipsis.
-  const accessibleKey: I18nKey = _mainSyncPending ? 'player.syncing_aria' : 'common.sync';
+  // The full name of the shortened visible label, without the ellipsis. It
+  // keeps the label's own word, so a voice command that says it still works.
+  const accessibleKey: I18nKey = _mainSyncPending ? 'player.syncing_aria' : 'player.sync_aria';
   label.textContent = t(visibleKey);
   label.setAttribute('data-i18n', visibleKey);
   button.setAttribute('aria-label', t(accessibleKey));

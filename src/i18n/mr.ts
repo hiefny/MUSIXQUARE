@@ -146,6 +146,7 @@ const mr: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'प्रशासकीय परवानगी तपासत आहोत',
   'player.shuffle_mode': 'यादृच्छिक क्रम',
   'player.sync_compact': 'सिंक',
+  'player.sync_aria': 'सिंक करा',
   'player.syncing_compact': 'सिंक…',
   'player.play_media': 'मीडिया प्ले करा',
   'player.play_media_compact': 'मीडिया',
@@ -294,6 +295,7 @@ const mr: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} प्रशासक',
   'connect.room_owner_role': 'रूमचा मालक',
   'connect.administrator_role': 'प्रशासक',
+  'connect.administrator_offline': 'ऑफलाइन',
   'connect.administrator_settings_aria': '{{name}} यांच्या प्रशासकीय परवानग्या संपादित करा',
   'connect.administrator_revoke_aria': '{{name}} यांच्या प्रशासकीय परवानग्या काढून घ्या',
   'connect.administrator_grant_aria': '{{name}} यांना प्रशासकीय परवानग्या द्या',
@@ -508,6 +510,7 @@ const mr: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [डिव्हाइस]',
   'chat.cmd_u_unmute': '/unmute [डिव्हाइस]',
   'chat.cmd_d_help': 'कमांडची यादी',
+  'chat.cmd_list_aria': 'कमांडची यादी',
   'chat.cmd_d_users': 'कनेक्ट केलेले सहभागी पाहा',
   'chat.cmd_d_bot': 'प्लेलिस्ट व्यवस्थापित करण्यास AI ला सांगा',
   'chat.cmd_d_clear': 'चॅटचा इतिहास साफ करा',
@@ -958,6 +961,7 @@ const mr: Record<I18nKey, string> = {
     'सिस्टम ऑडिओ सक्रिय आहे\nऑडिओ इफेक्ट फक्त सहभागींच्या डिव्हाइसवर लागू होतात',
   'system_audio.desktop_only':
     'फक्त Chromium-आधारित ब्राउझर (Chrome, Edge इ.) वापरणाऱ्या संगणकांवर उपलब्ध',
+  'system_audio.desktop_only_tip': 'फक्त Chromium-आधारित ब्राउझर वापरणाऱ्या संगणकांवर उपलब्ध',
   'system_audio.receive_failed': 'सिस्टम ऑडिओ प्राप्त करता आला नाही\nहोस्टला पुन्हा शेअरिंग सुरू करण्यास सांगा',
   'system_audio.remote_receive_limit':
     'सिस्टम ऑडिओचा प्रवाह 2 तासांनंतर थांबला\nऐकणे सुरू ठेवण्यासाठी रूममध्ये पुन्हा सामील व्हा',

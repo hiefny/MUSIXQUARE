@@ -146,6 +146,7 @@ const pa: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ',
   'player.shuffle_mode': 'ਬੇਤਰਤੀਬ ਕ੍ਰਮ',
   'player.sync_compact': 'ਸਿੰਕ',
+  'player.sync_aria': 'ਸਿੰਕ ਕਰੋ',
   'player.syncing_compact': 'ਸਿੰਕ…',
   'player.play_media': 'ਮੀਡੀਆ ਚਲਾਓ',
   'player.play_media_compact': 'ਮੀਡੀਆ',
@@ -294,6 +295,7 @@ const pa: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} ਪ੍ਰਬੰਧਕ',
   'connect.room_owner_role': 'ਰੂਮ ਦਾ ਮਾਲਕ',
   'connect.administrator_role': 'ਪ੍ਰਬੰਧਕ',
+  'connect.administrator_offline': 'ਔਫ਼ਲਾਈਨ',
   'connect.administrator_settings_aria': '{{name}} ਦੀਆਂ ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤਾਂ ਸੋਧੋ',
   'connect.administrator_revoke_aria': '{{name}} ਦੀਆਂ ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤਾਂ ਵਾਪਸ ਲਓ',
   'connect.administrator_grant_aria': '{{name}} ਨੂੰ ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤਾਂ ਦਿਓ',
@@ -507,6 +509,7 @@ const pa: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ਡਿਵਾਈਸ]',
   'chat.cmd_u_unmute': '/unmute [ਡਿਵਾਈਸ]',
   'chat.cmd_d_help': 'ਕਮਾਂਡਾਂ ਦੀ ਸੂਚੀ',
+  'chat.cmd_list_aria': 'ਕਮਾਂਡਾਂ ਦੀ ਸੂਚੀ',
   'chat.cmd_d_users': 'ਜੁੜੇ ਭਾਗੀਦਾਰ ਵੇਖੋ',
   'chat.cmd_d_bot': 'ਪਲੇਲਿਸਟ ਸੰਭਾਲਣ ਲਈ AI ਨੂੰ ਕਹੋ',
   'chat.cmd_d_clear': 'ਚੈਟ ਦਾ ਇਤਿਹਾਸ ਸਾਫ਼ ਕਰੋ',
@@ -952,6 +955,7 @@ const pa: Record<I18nKey, string> = {
     'ਸਿਸਟਮ ਆਡੀਓ ਚਾਲੂ ਹੈ\nਆਡੀਓ ਪ੍ਰਭਾਵ ਸਿਰਫ਼ ਭਾਗੀਦਾਰਾਂ ਦੀਆਂ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਲਾਗੂ ਹੁੰਦੇ ਹਨ',
   'system_audio.desktop_only':
     'ਸਿਰਫ਼ Chromium-ਆਧਾਰਿਤ ਬ੍ਰਾਊਜ਼ਰ (Chrome, Edge ਆਦਿ) ਵਰਤਣ ਵਾਲੇ ਕੰਪਿਊਟਰਾਂ ਉੱਤੇ ਉਪਲਬਧ',
+  'system_audio.desktop_only_tip': 'ਸਿਰਫ਼ Chromium-ਆਧਾਰਿਤ ਬ੍ਰਾਊਜ਼ਰ ਵਰਤਣ ਵਾਲੇ ਕੰਪਿਊਟਰਾਂ ਉੱਤੇ ਉਪਲਬਧ',
   'system_audio.receive_failed': 'ਸਿਸਟਮ ਆਡੀਓ ਨਹੀਂ ਮਿਲ ਸਕਿਆ\nਹੋਸਟ ਨੂੰ ਸਾਂਝਾ ਕਰਨਾ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਕਹੋ',
   'system_audio.remote_receive_limit':
     '2 ਘੰਟਿਆਂ ਬਾਅਦ ਸਿਸਟਮ ਆਡੀਓ ਮਿਲਣਾ ਬੰਦ ਹੋ ਗਿਆ\nਸੁਣਨਾ ਜਾਰੀ ਰੱਖਣ ਲਈ ਰੂਮ ਵਿੱਚ ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਵੋ',

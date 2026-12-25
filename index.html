@@ -1439,7 +1439,7 @@
               step="0.1"
               data-keyboard-step="5"
               aria-disabled="true"
-              aria-valuetext="No media playing"
+              aria-valuetext="0:00"
               aria-label="Playback position"
               data-i18n-aria-label="player.seek"
             />
@@ -1567,7 +1567,7 @@
               class="file-select-btn file-select-btn-large flex-1"
               id="btn-sync"
               aria-label="Sync"
-              data-i18n-aria-label="common.sync"
+              data-i18n-aria-label="player.sync_aria"
             >
               <span class="play-action-sync-content" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -3324,13 +3324,15 @@
                     <button
                       type="button"
                       class="setup-language-button"
+                      id="setup-language-button"
                       data-setup-language-trigger
                       aria-haspopup="dialog"
                       aria-controls="language-dialog-overlay"
                       data-i18n-aria-label="settings.language_select_aria"
                       aria-label="Open language list"
+                      aria-labelledby="setup-greeting-text setup-language-button"
                     >
-                      <span class="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>
+                      <span class="setup-greeting-text" id="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"></circle>
                         <path

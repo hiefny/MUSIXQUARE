@@ -136,7 +136,7 @@ const ta: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'மீளியக்கம் முடக்கம்',
   'player.repeat_all_aria': 'அனைத்து டிராக்குகளின் மீளியக்கம்',
   'player.repeat_one_aria': 'தற்போதைய டிராக்கின் மீளியக்கம்',
-  'player.syncing_aria': 'ஒத்திசைக்கிறது',
+  'player.syncing_aria': 'சின்க் ஆகிறது',
   'player.playback_control_required_tip': 'பிளேபேக் கட்டுப்பாட்டு அனுமதி தேவை',
   'player.media_management_required_tip': 'மீடியா நிர்வாக அனுமதி தேவை',
   'player.not_ready_tip': 'இன்னும் தயாராகவில்லை',
@@ -146,6 +146,7 @@ const ta: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'நிர்வாகி அனுமதி சரிபார்க்கப்படுகிறது',
   'player.shuffle_mode': 'ஷஃபிள்',
   'player.sync_compact': 'சின்க்',
+  'player.sync_aria': 'சின்க்',
   'player.syncing_compact': 'சின்க்…',
   'player.play_media': 'மீடியாவை இயக்கு',
   'player.play_media_compact': 'மீடியா',
@@ -298,6 +299,7 @@ const ta: Record<I18nKey, string> = {
   'connect.administrator_list': 'நிர்வாகிகள்: {{count}}',
   'connect.room_owner_role': 'அறை உரிமையாளர்',
   'connect.administrator_role': 'நிர்வாகி',
+  'connect.administrator_offline': 'ஆஃப்லைன்',
   'connect.administrator_settings_aria': '{{name}}-இன் நிர்வாகி அனுமதிகளைத் திருத்து',
   'connect.administrator_revoke_aria': '{{name}}-இன் நிர்வாகி அனுமதிகளைத் திரும்பப் பெறு',
   'connect.administrator_grant_aria': '{{name}}-க்கு நிர்வாகி அனுமதிகளை வழங்கு',
@@ -516,6 +518,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [சாதனம்]',
   'chat.cmd_u_unmute': '/unmute [சாதனம்]',
   'chat.cmd_d_help': 'கட்டளைப் பட்டியல்',
+  'chat.cmd_list_aria': 'கட்டளைப் பட்டியல்',
   'chat.cmd_d_users': 'இணைக்கப்பட்ட பங்கேற்பாளர்களைப் பார்',
   'chat.cmd_d_bot': 'பிளேலிஸ்ட்டை நிர்வகிக்க AI-யிடம் கேள்',
   'chat.cmd_d_clear': 'அரட்டை வரலாற்றை அழி',
@@ -980,6 +983,7 @@ const ta: Record<I18nKey, string> = {
     'சிஸ்டம் ஆடியோ இயங்குகிறது\nஆடியோ விளைவுகள் பங்கேற்பாளர் சாதனங்களுக்கு மட்டுமே பயன்படுத்தப்படும்',
   'system_audio.desktop_only':
     'Chromium சார்ந்த உலாவியை (Chrome, Edge போன்றவை) பயன்படுத்தும் கணினிகளில் மட்டுமே கிடைக்கும்',
+  'system_audio.desktop_only_tip': 'Chromium சார்ந்த உலாவியை பயன்படுத்தும் கணினிகளில் மட்டுமே கிடைக்கும்',
   'system_audio.receive_failed':
     'சிஸ்டம் ஆடியோவைப் பெற முடியவில்லை\nபகிர்வை மீண்டும் தொடங்குமாறு ஹோஸ்டிடம் கேட்கவும்',
   'system_audio.remote_receive_limit':

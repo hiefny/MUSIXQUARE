@@ -146,6 +146,7 @@ const ml: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു',
   'player.shuffle_mode': 'ഷഫിൾ',
   'player.sync_compact': 'സിങ്ക്',
+  'player.sync_aria': 'സിങ്ക്',
   'player.syncing_compact': 'സിങ്ക്…',
   'player.play_media': 'മീഡിയ പ്ലേ ചെയ്യുക',
   'player.play_media_compact': 'ഉറവിടം',
@@ -295,6 +296,7 @@ const ml: Record<I18nKey, string> = {
   'connect.administrator_list': 'അഡ്മിനുകൾ: {{count}}',
   'connect.room_owner_role': 'റൂം ഉടമ',
   'connect.administrator_role': 'അഡ്മിൻ',
+  'connect.administrator_offline': 'ഓഫ്‌ലൈൻ',
   'connect.administrator_settings_aria': '{{name}}-ന്റെ അഡ്മിൻ അനുമതികൾ തിരുത്തുക',
   'connect.administrator_revoke_aria': '{{name}}-ന്റെ അഡ്മിൻ അനുമതികൾ പിൻവലിക്കുക',
   'connect.administrator_grant_aria': '{{name}}-ന് അഡ്മിൻ അനുമതികൾ നൽകുക',
@@ -514,6 +516,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ഡിവൈസ്]',
   'chat.cmd_u_unmute': '/unmute [ഡിവൈസ്]',
   'chat.cmd_d_help': 'കമാൻഡ് ലിസ്റ്റ്',
+  'chat.cmd_list_aria': 'കമാൻഡ് ലിസ്റ്റ്',
   'chat.cmd_d_users': 'ബന്ധിപ്പിച്ച പങ്കാളികളെ കാണുക',
   'chat.cmd_d_bot': 'പ്ലേലിസ്റ്റ് നിയന്ത്രിക്കാൻ AI-യോട് ആവശ്യപ്പെടുക',
   'chat.cmd_d_clear': 'ചാറ്റ് ചരിത്രം മായ്ക്കുക',
@@ -966,6 +969,8 @@ const ml: Record<I18nKey, string> = {
     'സിസ്റ്റം ഓഡിയോ സജീവമാണ്\nഓഡിയോ ഇഫക്റ്റുകൾ പങ്കാളികളുടെ ഡിവൈസുകളിൽ മാത്രം ബാധകമാണ്',
   'system_audio.desktop_only':
     'Chromium അടിസ്ഥാനമാക്കിയുള്ള ബ്രൗസർ (Chrome, Edge മുതലായവ) ഉപയോഗിക്കുന്ന കമ്പ്യൂട്ടറുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
+  'system_audio.desktop_only_tip':
+    'Chromium അടിസ്ഥാനമാക്കിയുള്ള ബ്രൗസർ ഉപയോഗിക്കുന്ന കമ്പ്യൂട്ടറുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'system_audio.receive_failed':
     'സിസ്റ്റം ഓഡിയോ സ്വീകരിക്കാനായില്ല\nപങ്കിടൽ വീണ്ടും ആരംഭിക്കാൻ ഹോസ്റ്റിനോട് ആവശ്യപ്പെടുക',
   'system_audio.remote_receive_limit':

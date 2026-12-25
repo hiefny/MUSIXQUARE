@@ -149,6 +149,7 @@ const bg: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Проверка на администраторските права',
   'player.shuffle_mode': 'Разбъркване',
   'player.sync_compact': 'Синхрон.',
+  'player.sync_aria': 'Синхронизиране',
   'player.syncing_compact': 'Синхр…',
   'player.play_media': 'Пускане на медия',
   'player.play_media_compact': 'Медия',
@@ -304,6 +305,7 @@ const bg: Record<I18nKey, string> = {
   'connect.administrator_list': 'Администратори: {{count}}',
   'connect.room_owner_role': 'Собственик на стаята',
   'connect.administrator_role': 'Администратор',
+  'connect.administrator_offline': 'Офлайн',
   'connect.administrator_settings_aria': 'Редактиране на администраторските права на {{name}}',
   'connect.administrator_revoke_aria': 'Отнемане на администраторските права на {{name}}',
   'connect.administrator_grant_aria': 'Предоставяне на администраторски права на {{name}}',
@@ -536,6 +538,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [устройство]',
   'chat.cmd_u_unmute': '/unmute [устройство]',
   'chat.cmd_d_help': 'Списък с команди',
+  'chat.cmd_list_aria': 'Списък с команди',
   'chat.cmd_d_users': 'Преглед на свързаните участници',
   'chat.cmd_d_bot': 'Заявка към AI за управление на плейлиста',
   'chat.cmd_d_clear': 'Изчистване на историята на чата',
@@ -1012,6 +1015,7 @@ const bg: Record<I18nKey, string> = {
     'Системният звук е активен\nЗвуковите ефекти се прилагат само към устройствата на участниците',
   'system_audio.desktop_only':
     'Достъпно е само на компютри с браузър, базиран на Chromium (Chrome, Edge и др.)',
+  'system_audio.desktop_only_tip': 'Достъпно само на компютри с браузър, базиран на Chromium',
   'system_audio.receive_failed':
     'Системният звук не може да бъде получен\nПомоли хоста да стартира споделянето отново',
   'system_audio.remote_receive_limit':

@@ -145,6 +145,7 @@ const ru: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Проверка прав администратора',
   'player.shuffle_mode': 'Перемешивание',
   'player.sync_compact': 'Синхр.',
+  'player.sync_aria': 'Синхронизация',
   'player.syncing_compact': 'Синхр.…',
   'player.play_media': 'Воспроизвести материал',
   'player.play_media_compact': 'Медиа',
@@ -303,6 +304,7 @@ const ru: Record<I18nKey, string> = {
   'connect.administrator_list': 'Администраторы: {{count}}',
   'connect.room_owner_role': 'Владелец комнаты',
   'connect.administrator_role': 'Администратор',
+  'connect.administrator_offline': 'Не в сети',
   'connect.administrator_settings_aria': 'Настроить права администратора для {{name}}',
   'connect.administrator_revoke_aria': 'Отозвать права администратора у {{name}}',
   'connect.administrator_grant_aria': 'Предоставить права администратора пользователю {{name}}',
@@ -533,6 +535,7 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [устройство]',
   'chat.cmd_u_unmute': '/unmute [устройство]',
   'chat.cmd_d_help': 'Показывает список доступных команд',
+  'chat.cmd_list_aria': 'Список команд',
   'chat.cmd_d_users': 'Показывает список подключённых участников',
   'chat.cmd_d_bot': 'Поручает ИИ управление плейлистом',
   'chat.cmd_d_clear': 'Очищает историю чата',
@@ -1010,6 +1013,7 @@ const ru: Record<I18nKey, string> = {
     'Трансляция системного звука активна\nЗвуковые эффекты применяются только к устройствам участников',
   'system_audio.desktop_only':
     'Доступно только на компьютере в браузере на базе Chromium (Chrome, Edge и др.)',
+  'system_audio.desktop_only_tip': 'Доступно только на компьютере в браузере на базе Chromium',
   'system_audio.receive_failed':
     'Не удалось принять системный звук\nПопросите хоста перезапустить трансляцию',
   'system_audio.remote_receive_limit':

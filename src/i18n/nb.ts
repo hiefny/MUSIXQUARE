@@ -148,6 +148,7 @@ const nb: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Sjekker administratorrettigheter',
   'player.shuffle_mode': 'Tilfeldig rekkefølge',
   'player.sync_compact': 'Synk',
+  'player.sync_aria': 'Synkroniser',
   'player.syncing_compact': 'Synk…',
   'player.play_media': 'Spill av medier',
   'player.play_media_compact': 'Medier',
@@ -304,6 +305,7 @@ const nb: Record<I18nKey, string> = {
   'connect.administrator_list': 'Administratorer: {{count}}',
   'connect.room_owner_role': 'Romeier',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Frakoblet',
   'connect.administrator_settings_aria': 'Rediger administratorrettighetene for {{name}}',
   'connect.administrator_revoke_aria': 'Trekk tilbake administratorrettighetene for {{name}}',
   'connect.administrator_grant_aria': 'Gi {{name}} administratorrettigheter',
@@ -529,6 +531,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [enhet]',
   'chat.cmd_u_unmute': '/unmute [enhet]',
   'chat.cmd_d_help': 'Kommandoliste',
+  'chat.cmd_list_aria': 'Kommandoliste',
   'chat.cmd_d_users': 'Vis tilkoblede deltakere',
   'chat.cmd_d_bot': 'Be AI om å administrere spillelisten',
   'chat.cmd_d_clear': 'Tøm chatloggen',
@@ -997,6 +1000,8 @@ const nb: Record<I18nKey, string> = {
     'Systemlyd er aktiv\nLydeffekter brukes bare på deltakernes enheter',
   'system_audio.desktop_only':
     'Bare tilgjengelig på datamaskiner med en Chromium-basert nettleser (Chrome, Edge osv.)',
+  'system_audio.desktop_only_tip':
+    'Bare tilgjengelig på datamaskiner med en Chromium-basert nettleser',
   'system_audio.receive_failed':
     'Kunne ikke motta systemlyd\nBe verten om å starte delingen på nytt',
   'system_audio.remote_receive_limit':

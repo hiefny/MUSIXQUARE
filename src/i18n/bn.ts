@@ -146,6 +146,7 @@ const bn: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'অ্যাডমিন অনুমতি যাচাই করা হচ্ছে',
   'player.shuffle_mode': 'শাফল',
   'player.sync_compact': 'সিঙ্ক',
+  'player.sync_aria': 'সিঙ্ক',
   'player.syncing_compact': 'সিঙ্ক…',
   'player.play_media': 'মিডিয়া চালান',
   'player.play_media_compact': 'মিডিয়া',
@@ -297,6 +298,7 @@ const bn: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} জন অ্যাডমিন',
   'connect.room_owner_role': 'রুমের মালিক',
   'connect.administrator_role': 'অ্যাডমিন',
+  'connect.administrator_offline': 'অফলাইন',
   'connect.administrator_settings_aria': '{{name}}-এর অ্যাডমিন অনুমতি সম্পাদনা করুন',
   'connect.administrator_revoke_aria': '{{name}}-এর অ্যাডমিন অনুমতি প্রত্যাহার করুন',
   'connect.administrator_grant_aria': '{{name}}-কে অ্যাডমিন অনুমতি দিন',
@@ -515,6 +517,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ডিভাইস]',
   'chat.cmd_u_unmute': '/unmute [ডিভাইস]',
   'chat.cmd_d_help': 'কমান্ডের তালিকা',
+  'chat.cmd_list_aria': 'কমান্ডের তালিকা',
   'chat.cmd_d_users': 'সংযুক্ত অংশগ্রহণকারীদের দেখুন',
   'chat.cmd_d_bot': 'AI-কে প্লেলিস্ট পরিচালনা করতে বলুন',
   'chat.cmd_d_clear': 'চ্যাটের ইতিহাস মুছুন',
@@ -967,6 +970,7 @@ const bn: Record<I18nKey, string> = {
     'সিস্টেম অডিও চালু আছে\nঅডিও ইফেক্ট শুধু অংশগ্রহণকারীদের ডিভাইসে প্রয়োগ হবে',
   'system_audio.desktop_only':
     'শুধু Chromium-ভিত্তিক ব্রাউজার (Chrome, Edge ইত্যাদি) চালানো কম্পিউটারে পাওয়া যায়',
+  'system_audio.desktop_only_tip': 'শুধু Chromium-ভিত্তিক ব্রাউজার চালানো কম্পিউটারে পাওয়া যায়',
   'system_audio.receive_failed': 'সিস্টেম অডিও পাওয়া যায়নি\nহোস্টকে আবার শেয়ার করা শুরু করতে বলুন',
   'system_audio.remote_receive_limit':
     '2 ঘণ্টা পর সিস্টেম অডিও পাওয়া বন্ধ হয়েছে\nশোনা চালিয়ে যেতে রুমে আবার যোগ দিন',

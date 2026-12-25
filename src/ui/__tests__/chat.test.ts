@@ -2404,6 +2404,12 @@ describe('Chat Module', () => {
       expect(document.querySelector('.chat-badge-op .chat-crown path')?.getAttribute('d')).toBe(
         expectedCrownPath,
       );
+      // Named like the crowns of that list, for a screen reader.
+      const named = [...document.querySelectorAll('.chat-sender [role="img"]')];
+      expect(named.map((crown) => crown.getAttribute('aria-label'))).toEqual([
+        t('connect.room_owner_role'),
+        t('connect.administrator_role'),
+      ]);
     });
 
     it('gives every standalone regular, system, and whisper group an entry motion hook', async () => {
@@ -2750,6 +2756,7 @@ describe('Chat Module', () => {
       expect(input.getAttribute('aria-controls')).toBe(list.id);
       expect(input.getAttribute('aria-expanded')).toBe('true');
       expect(list.getAttribute('role')).toBe('listbox');
+      expect(list.getAttribute('aria-label')).toBe(t('chat.cmd_list_aria'));
       expect(options.length).toBeGreaterThan(1);
       expect(options[0]?.getAttribute('aria-selected')).toBe('true');
       expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id);

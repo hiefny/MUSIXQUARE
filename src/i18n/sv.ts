@@ -148,6 +148,7 @@ const sv: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Kontrollerar administratörsbehörighet',
   'player.shuffle_mode': 'Slumpvis uppspelning',
   'player.sync_compact': 'Synka',
+  'player.sync_aria': 'Synka',
   'player.syncing_compact': 'Synkar…',
   'player.play_media': 'Spela upp media',
   'player.play_media_compact': 'Media',
@@ -305,6 +306,7 @@ const sv: Record<I18nKey, string> = {
   'connect.administrator_list': 'Administratörer: {{count}}',
   'connect.room_owner_role': 'Rumsägare',
   'connect.administrator_role': 'Administratör',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Redigera administratörsbehörigheter för {{name}}',
   'connect.administrator_revoke_aria': 'Återkalla administratörsbehörigheter för {{name}}',
   'connect.administrator_grant_aria': 'Bevilja {{name}} administratörsbehörigheter',
@@ -531,6 +533,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [enhet]',
   'chat.cmd_u_unmute': '/unmute [enhet]',
   'chat.cmd_d_help': 'Kommandolista',
+  'chat.cmd_list_aria': 'Kommandolista',
   'chat.cmd_d_users': 'Visa anslutna deltagare',
   'chat.cmd_d_bot': 'Be AI att hantera spellistan',
   'chat.cmd_d_clear': 'Rensa chatthistoriken',
@@ -1003,6 +1006,8 @@ const sv: Record<I18nKey, string> = {
     'Systemljud är aktivt\nLjudeffekter används bara på deltagarnas enheter',
   'system_audio.desktop_only':
     'Endast tillgängligt på datorer med en Chromium-baserad webbläsare (Chrome, Edge osv.)',
+  'system_audio.desktop_only_tip':
+    'Endast tillgängligt på datorer med en Chromium-baserad webbläsare',
   'system_audio.receive_failed':
     'Det gick inte att ta emot systemljud\nBe värden att börja dela igen',
   'system_audio.remote_receive_limit':

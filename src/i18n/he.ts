@@ -145,6 +145,7 @@ const he: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'בודקים את הרשאת המנהל',
   'player.shuffle_mode': 'ערבוב',
   'player.sync_compact': 'סנכרון',
+  'player.sync_aria': 'סנכרון',
   'player.syncing_compact': 'סנכרון…',
   'player.play_media': 'הפעלת מדיה',
   'player.play_media_compact': 'מדיה',
@@ -294,6 +295,7 @@ const he: Record<I18nKey, string> = {
   'connect.administrator_list': 'מנהלים: {{count}}',
   'connect.room_owner_role': 'בעל החדר',
   'connect.administrator_role': 'מנהל',
+  'connect.administrator_offline': 'לא מחובר',
   'connect.administrator_settings_aria': 'עריכת ההרשאות של {{name}} כמנהל',
   'connect.administrator_revoke_aria': 'שלילת הרשאות הניהול של {{name}}',
   'connect.administrator_grant_aria': 'הענקת הרשאות ניהול ל-{{name}}',
@@ -511,6 +513,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'רשימת הפקודות',
+  'chat.cmd_list_aria': 'רשימת הפקודות',
   'chat.cmd_d_users': 'הצגת המשתתפים המחוברים',
   'chat.cmd_d_bot': 'בקשה מהבינה המלאכותית לנהל את רשימת ההשמעה',
   'chat.cmd_d_clear': 'ניקוי היסטוריית הצ׳אט',
@@ -953,6 +956,7 @@ const he: Record<I18nKey, string> = {
   'system_audio.host_channel_locked': 'אי אפשר לשנות תפקידים בזמן שיתוף שמע המערכת',
   'system_audio.effects_guest_only': 'שמע המערכת פעיל\nאפקטי השמע חלים רק על מכשירי המשתתפים',
   'system_audio.desktop_only': 'זמין רק במחשבים עם דפדפן המבוסס על Chromium ‏(Chrome, Edge וכדומה)',
+  'system_audio.desktop_only_tip': 'זמין רק במחשבים עם דפדפן המבוסס על Chromium',
   'system_audio.receive_failed':
     'לא הצלחנו לקבל את שמע המערכת\nיש לבקש מהמארח להתחיל שוב את השיתוף',
   'system_audio.remote_receive_limit':

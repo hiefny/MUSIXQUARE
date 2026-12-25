@@ -233,7 +233,7 @@ const id: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Pengulangan nonaktif',
   'player.repeat_all_aria': 'Pengulangan semua media',
   'player.repeat_one_aria': 'Pengulangan media saat ini',
-  'player.syncing_aria': 'Menyinkronkan',
+  'player.syncing_aria': 'Sedang disinkronkan',
   'player.playback_control_required_tip': 'Izin kontrol pemutaran diperlukan',
   'player.media_management_required_tip': 'Izin untuk mengelola media diperlukan',
   'player.not_ready_tip': 'Belum siap',
@@ -243,6 +243,7 @@ const id: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Memeriksa izin admin',
   'player.shuffle_mode': 'Acak',
   'player.sync_compact': 'Sinkron',
+  'player.sync_aria': 'Sinkron',
   'player.syncing_compact': 'Sinkron…',
   'player.play_media': 'Putar media',
   'player.play_media_compact': 'Media',
@@ -305,6 +306,7 @@ const id: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} admin',
   'connect.room_owner_role': 'Pemilik ruang',
   'connect.administrator_role': 'Admin',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Edit izin admin {{name}}',
   'connect.administrator_revoke_aria': 'Cabut izin admin dari {{name}}',
   'connect.administrator_grant_aria': 'Berikan izin admin kepada {{name}}',
@@ -553,6 +555,7 @@ const id: Record<I18nKey, string> = {
     'Sedang berbagi audio sistem\nEfek audio hanya berlaku pada perangkat peserta',
   'system_audio.desktop_only':
     'Hanya tersedia di komputer dengan browser berbasis Chromium (Chrome, Edge, dll.)',
+  'system_audio.desktop_only_tip': 'Hanya tersedia di komputer dengan browser berbasis Chromium',
   'system_audio.receive_failed':
     'Tidak dapat menerima audio sistem\nMinta host memulai berbagi lagi',
   'system_audio.remote_receive_limit':
@@ -945,6 +948,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [perangkat]',
   'chat.cmd_u_unmute': '/unmute [perangkat]',
   'chat.cmd_d_help': 'Daftar perintah',
+  'chat.cmd_list_aria': 'Daftar perintah',
   'chat.cmd_d_users': 'Lihat peserta yang tersambung',
   'chat.cmd_d_bot': 'Minta AI mengelola daftar putar',
   'chat.cmd_d_clear': 'Bersihkan riwayat chat',

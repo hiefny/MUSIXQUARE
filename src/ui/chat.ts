@@ -1959,6 +1959,8 @@ export function initChat(): void {
     suggest.id = 'chat-command-suggestions';
     suggest.className = 'chat-cmd-suggest';
     suggest.setAttribute('role', 'listbox');
+    suggest.setAttribute('aria-label', t('chat.cmd_list_aria'));
+    suggest.setAttribute('data-i18n-aria-label', 'chat.cmd_list_aria');
     suggest.hidden = true;
     if (wrapper) wrapper.appendChild(suggest);
 

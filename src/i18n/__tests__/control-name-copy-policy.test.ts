@@ -110,7 +110,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.media_management_required_tip': { kinds: ['tip'] },
   'player.next_track': { kinds: ['action'] },
   'player.no_media': {
-    kinds: ['visible', 'tip', 'value'],
+    kinds: ['visible', 'tip'],
     exempt: { enSentenceCase: 'also the visible player title' },
   },
   'player.not_ready_tip': { kinds: ['tip'] },
@@ -128,6 +128,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.repeat_one_aria': { kinds: ['cycle'] },
   'player.seek': { kinds: ['value'] },
   'player.shuffle_mode': { kinds: ['toggle'] },
+  'player.sync_aria': { kinds: ['action'] },
   'player.syncing_aria': { kinds: ['status'] },
   'player.toggle_mute': { kinds: ['toggle'] },
   'player.visualizer': { kinds: ['thing', 'cycle'] },
@@ -137,6 +138,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.volume': { kinds: ['value'] },
   'player.volume_locked_tip': { kinds: ['tip'] },
   'system_audio.sharing': { kinds: ['visible', 'tip'] },
+  'system_audio.desktop_only_tip': { kinds: ['tip'] },
   'system_audio.stop': { kinds: ['visible', 'action'] },
 
   // Playlist.
@@ -159,6 +161,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'chat.scroll_to_bottom': { kinds: ['action'] },
   'chat.seek_to': { kinds: ['action'] },
   'chat.send': { kinds: ['action'] },
+  'chat.cmd_list_aria': { kinds: ['thing'] },
   'chat.start': { kinds: ['visible', 'description'] },
   'chat.title': { kinds: ['thing'] },
   'chat.copy_hint': { kinds: ['description'] },
@@ -202,6 +205,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   // The tour's window is named by the button that opens it.
   'setup.demo_button': { kinds: ['visible'] },
   'setup.enter_code': { kinds: ['value'] },
+  'setup.greeting': { kinds: ['visible'] },
   'setup.enter_code_connect': { kinds: ['visible'] },
   'setup.scan_qr': { kinds: ['action'] },
   'setup.what_sound': { kinds: ['visible'] },
@@ -287,7 +291,17 @@ const NAME_KINDS: ReadonlySet<Kind> = new Set([
   'tip',
 ]);
 
-const PROPER_NOUNS = new Set(['MUSIXQUARE', 'YouTube', 'QR', 'Google', 'PRO', 'Hz', 'kHz', 'BOT']);
+const PROPER_NOUNS = new Set([
+  'MUSIXQUARE',
+  'YouTube',
+  'QR',
+  'Google',
+  'PRO',
+  'Hz',
+  'kHz',
+  'BOT',
+  'Chromium-based',
+]);
 
 const en = APP_DICTIONARIES.en as Readonly<Record<string, string>>;
 const ko = APP_DICTIONARIES.ko as Readonly<Record<string, string>>;
@@ -666,6 +680,22 @@ describe('hint and accessible-name copy policy', () => {
       enViolations(key, REGISTRY[key] as Entry, en[key] ?? ''),
     );
     expect(problems).toEqual([]);
+  });
+
+  it('names the sync button with the word written on it in every language', () => {
+    // Voice control presses a button by what it shows, so its name has that word.
+    const letters = (text = '') => text.toLowerCase().replace(/[^\p{L}\p{M}]/gu, '');
+    for (const [locale, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const copy = dictionary as Readonly<Record<string, string>>;
+      expect(letters(copy['player.sync_aria']), locale).toContain(
+        letters(copy['player.sync_compact']),
+      );
+      // Vietnamese shortens inside the word while it syncs; the name spells it out.
+      if (locale === 'vi') continue;
+      expect(letters(copy['player.syncing_aria']), locale).toContain(
+        letters(copy['player.syncing_compact']),
+      );
+    }
   });
 
   it('finds the forms it forbids', () => {

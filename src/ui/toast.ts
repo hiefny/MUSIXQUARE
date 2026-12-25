@@ -1046,6 +1046,11 @@ interface ToastOptions {
    * work that comes with every track: from across the room it reads as a fault.
    */
   skipOverScreensaver?: boolean;
+  /**
+   * Shows the toast without having it read aloud: for a change that another
+   * live region on the page already reads out in the same words.
+   */
+  silent?: boolean;
 }
 
 interface ToastRequest {
@@ -1144,6 +1149,9 @@ export function showToast(msg: unknown, options: ToastOptions = {}): number {
       { once: true },
     );
 
+    // Before the text: a live region leaves out what is hidden from readers.
+    if (options.silent) msgEl.setAttribute('aria-hidden', 'true');
+    else msgEl.removeAttribute('aria-hidden');
     writeToastText(msgEl, displayText, displayText === text ? '' : text);
     applyUserTextFontFallback(msgEl, displayText);
     // If `.show` is already on (back-to-back toasts), briefly remove it and

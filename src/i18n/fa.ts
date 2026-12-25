@@ -135,7 +135,7 @@ const fa: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'تکرار خاموش',
   'player.repeat_all_aria': 'تکرار همهٔ قطعه‌ها',
   'player.repeat_one_aria': 'تکرار قطعهٔ فعلی',
-  'player.syncing_aria': 'در حال همگام‌سازی',
+  'player.syncing_aria': 'در حال سینک',
   'player.playback_control_required_tip': 'نیاز به مجوز کنترل پخش',
   'player.media_management_required_tip': 'نیاز به مجوز مدیریت رسانه',
   'player.not_ready_tip': 'هنوز آماده نیست',
@@ -145,6 +145,7 @@ const fa: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'در حال بررسی مجوز مدیریت',
   'player.shuffle_mode': 'پخش تصادفی',
   'player.sync_compact': 'سینک',
+  'player.sync_aria': 'سینک',
   'player.syncing_compact': 'سینک…',
   'player.play_media': 'پخش رسانه',
   'player.play_media_compact': 'رسانه',
@@ -295,6 +296,7 @@ const fa: Record<I18nKey, string> = {
   'connect.administrator_list': 'مدیران: {{count}}',
   'connect.room_owner_role': 'مالک اتاق',
   'connect.administrator_role': 'مدیر',
+  'connect.administrator_offline': 'آفلاین',
   'connect.administrator_settings_aria': 'ویرایش مجوزهای مدیریت {{name}}',
   'connect.administrator_revoke_aria': 'پس گرفتن مجوزهای مدیریت {{name}}',
   'connect.administrator_grant_aria': 'اعطای مجوزهای مدیریت به {{name}}',
@@ -516,6 +518,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'فهرست فرمان‌ها',
+  'chat.cmd_list_aria': 'فهرست فرمان‌ها',
   'chat.cmd_d_users': 'نمایش شرکت‌کنندگان متصل',
   'chat.cmd_d_bot': 'درخواست مدیریت فهرست پخش از هوش مصنوعی',
   'chat.cmd_d_clear': 'پاک کردن سابقهٔ گفت‌وگو',
@@ -977,6 +980,7 @@ const fa: Record<I18nKey, string> = {
     'صدای سیستم فعال است\nجلوه‌های صوتی فقط روی دستگاه‌های شرکت‌کنندگان اعمال می‌شوند',
   'system_audio.desktop_only':
     'فقط در رایانه‌هایی با مرورگر مبتنی بر Chromium ‏(Chrome، Edge و موارد مشابه) در دسترس است',
+  'system_audio.desktop_only_tip': 'فقط در رایانه‌هایی با مرورگر مبتنی بر Chromium',
   'system_audio.receive_failed':
     'صدای سیستم دریافت نشد\nاز میزبان بخواهید اشتراک‌گذاری را دوباره آغاز کند',
   'system_audio.remote_receive_limit':

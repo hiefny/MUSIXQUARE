@@ -150,6 +150,7 @@ const fil: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Sinusuri ang pahintulot ng administrator',
   'player.shuffle_mode': 'Shuffle',
   'player.sync_compact': 'I-sync',
+  'player.sync_aria': 'I-sync',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Mag-play ng media',
   'player.play_media_compact': 'Media',
@@ -308,6 +309,7 @@ const fil: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} Administrator',
   'connect.room_owner_role': 'May-ari ng kuwarto',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria':
     'I-edit ang mga pahintulot ng administrator para kay {{name}}',
   'connect.administrator_revoke_aria': 'Bawiin ang mga pahintulot ng administrator kay {{name}}',
@@ -544,6 +546,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'Listahan ng command',
+  'chat.cmd_list_aria': 'Listahan ng command',
   'chat.cmd_d_users': 'Tingnan ang mga nakakonektang kalahok',
   'chat.cmd_d_bot': 'Hilingin sa AI na pamahalaan ang playlist',
   'chat.cmd_d_clear': 'Burahin ang history ng chat',
@@ -1025,6 +1028,8 @@ const fil: Record<I18nKey, string> = {
     'Aktibo ang system audio\nSa mga device ng kalahok lang nalalapat ang mga audio effect',
   'system_audio.desktop_only':
     'Available lang sa mga computer na gumagamit ng Chromium-based na browser (Chrome, Edge, atbp.)',
+  'system_audio.desktop_only_tip':
+    'Available lang sa mga computer na gumagamit ng Chromium-based na browser',
   'system_audio.receive_failed':
     'Hindi matanggap ang system audio\nHilingin sa host na magsimulang magbahagi muli',
   'system_audio.remote_receive_limit':

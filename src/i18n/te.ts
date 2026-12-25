@@ -146,6 +146,7 @@ const te: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'అడ్మిన్ అనుమతిని తనిఖీ చేస్తున్నాం',
   'player.shuffle_mode': 'షఫుల్',
   'player.sync_compact': 'సింక్',
+  'player.sync_aria': 'సింక్',
   'player.syncing_compact': 'సింక్…',
   'player.play_media': 'మీడియాను ప్లే చేయి',
   'player.play_media_compact': 'మీడియా',
@@ -294,6 +295,7 @@ const te: Record<I18nKey, string> = {
   'connect.administrator_list': 'అడ్మిన్‌లు: {{count}}',
   'connect.room_owner_role': 'గది యజమాని',
   'connect.administrator_role': 'అడ్మిన్',
+  'connect.administrator_offline': 'ఆఫ్‌లైన్',
   'connect.administrator_settings_aria': '{{name}} అడ్మిన్ అనుమతులను సవరించు',
   'connect.administrator_revoke_aria': '{{name}} అడ్మిన్ అనుమతులను ఉపసంహరించు',
   'connect.administrator_grant_aria': '{{name}}కు అడ్మిన్ అనుమతులను మంజూరు చేయి',
@@ -508,6 +510,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [పరికరం]',
   'chat.cmd_u_unmute': '/unmute [పరికరం]',
   'chat.cmd_d_help': 'కమాండ్‌ల జాబితా',
+  'chat.cmd_list_aria': 'కమాండ్‌ల జాబితా',
   'chat.cmd_d_users': 'కనెక్ట్ అయిన పాల్గొనేవారిని చూడు',
   'chat.cmd_d_bot': 'ప్లేలిస్ట్‌ను నిర్వహించమని AIని అడుగు',
   'chat.cmd_d_clear': 'చాట్ చరిత్రను క్లియర్ చేయి',
@@ -942,6 +945,7 @@ const te: Record<I18nKey, string> = {
   'system_audio.effects_guest_only': 'సిస్టమ్ ఆడియో యాక్టివ్‌గా ఉంది\nఆడియో ఎఫెక్ట్‌లు పాల్గొనేవారి పరికరాలకు మాత్రమే వర్తిస్తాయి',
   'system_audio.desktop_only':
     'Chromium ఆధారిత బ్రౌజర్‌ను (Chrome, Edge మొదలైనవి) ఉపయోగించే కంప్యూటర్లలో మాత్రమే అందుబాటులో ఉంటుంది',
+  'system_audio.desktop_only_tip': 'Chromium ఆధారిత బ్రౌజర్‌ను ఉపయోగించే కంప్యూటర్లలో మాత్రమే అందుబాటులో ఉంటుంది',
   'system_audio.receive_failed': 'సిస్టమ్ ఆడియోను స్వీకరించలేకపోయాం\nషేరింగ్‌ను మళ్లీ ప్రారంభించమని హోస్ట్‌ను అడగండి',
   'system_audio.remote_receive_limit':
     '2 గంటల తర్వాత సిస్టమ్ ఆడియో స్వీకరణ ముగిసింది\nవినడం కొనసాగించడానికి గదిలో మళ్లీ చేరండి',

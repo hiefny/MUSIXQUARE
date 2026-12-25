@@ -396,12 +396,15 @@ function syncStandardChannelFromAudio(): void {
   selectStandardChannelButton(isSystemAudioCaptureActive() ? 0 : getState('audio.channelMode'));
 }
 
-export function setChannel(mode: number): void {
+/** `fromSettings`: the press came from the role controls beside the description. */
+export function setChannel(mode: number, fromSettings = false): void {
   selectStandardChannelButton(mode);
   bus.emit('audio:set-channel-mode', mode);
 
   const preset = getStandardRolePreset(mode);
-  showToast(t(preset.placementToastKey));
+  // The description there is a live region that ends with this same sentence. A
+  // browser command can come from any tab, where only the toast is read.
+  showToast(t(preset.placementToastKey), { silent: fromSettings });
 }
 
 function blockLocalSystemAudioRoleChange(): boolean {
@@ -1136,7 +1139,7 @@ export function initSettings(): void {
   document.querySelectorAll<HTMLElement>('#grid-standard .ch-opt[data-ch]').forEach((el) => {
     el.addEventListener('click', () => {
       if (blockLocalSystemAudioRoleChange()) return;
-      setChannel(parseInt(el.dataset.ch!, 10));
+      setChannel(parseInt(el.dataset.ch!, 10), true);
     });
   });
 
@@ -1148,7 +1151,7 @@ export function initSettings(): void {
       el.addEventListener('click', () => {
         if (blockLocalSystemAudioRoleChange()) return;
         const mode = Number(el.dataset.roleMode);
-        if (Number.isFinite(mode)) setChannel(mode);
+        if (Number.isFinite(mode)) setChannel(mode, true);
       });
     });
 

@@ -149,6 +149,7 @@ const ro: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Se verifică drepturile de administrator',
   'player.shuffle_mode': 'Redare aleatorie',
   'player.sync_compact': 'Sincron',
+  'player.sync_aria': 'Sincronizează',
   'player.syncing_compact': 'Sincron…',
   'player.play_media': 'Redă conținut media',
   'player.play_media_compact': 'Media',
@@ -307,6 +308,7 @@ const ro: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} administratori',
   'connect.room_owner_role': 'Proprietarul camerei',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Editează permisiunile de administrator pentru {{name}}',
   'connect.administrator_revoke_aria': 'Retrage drepturile de administrator de la {{name}}',
   'connect.administrator_grant_aria': 'Acordă drepturi de administrator pentru {{name}}',
@@ -535,6 +537,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [dispozitiv]',
   'chat.cmd_u_unmute': '/unmute [dispozitiv]',
   'chat.cmd_d_help': 'Lista comenzilor',
+  'chat.cmd_list_aria': 'Lista comenzilor',
   'chat.cmd_d_users': 'Vezi participanții conectați',
   'chat.cmd_d_bot': 'Cere AI-ului să gestioneze lista de redare',
   'chat.cmd_d_clear': 'Șterge istoricul chatului',
@@ -1018,6 +1021,8 @@ const ro: Record<I18nKey, string> = {
     'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor participanților',
   'system_audio.desktop_only':
     'Disponibil numai pe computere care folosesc un browser bazat pe Chromium (Chrome, Edge etc.)',
+  'system_audio.desktop_only_tip':
+    'Disponibil numai pe computere care folosesc un browser bazat pe Chromium',
   'system_audio.receive_failed':
     'Sunetul sistemului nu a putut fi primit\nCere gazdei să pornească din nou partajarea',
   'system_audio.remote_receive_limit':

@@ -133,7 +133,7 @@ const tr: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Tekrarlama kapalı',
   'player.repeat_all_aria': 'Tümü tekrarlanıyor',
   'player.repeat_one_aria': 'Mevcut medya tekrarlanıyor',
-  'player.syncing_aria': 'Senkronize ediliyor',
+  'player.syncing_aria': 'Eşitliyor',
   'player.playback_control_required_tip': 'Oynatma kontrolü izni gerekli',
   'player.media_management_required_tip': 'Medya yönetimi izni gerekli',
   'player.not_ready_tip': 'Henüz hazır değil',
@@ -143,6 +143,7 @@ const tr: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Yönetici yetkisi kontrol ediliyor',
   'player.shuffle_mode': 'Karışık çalma',
   'player.sync_compact': 'Eşitle',
+  'player.sync_aria': 'Eşitle',
   'player.syncing_compact': 'Eşitliyor…',
   'player.play_media': 'Medyayı oynat',
   'player.play_media_compact': 'Medya',
@@ -296,6 +297,7 @@ const tr: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} yönetici',
   'connect.room_owner_role': 'Oda sahibi',
   'connect.administrator_role': 'Yönetici',
+  'connect.administrator_offline': 'Çevrimdışı',
   'connect.administrator_settings_aria': '{{name}} için yönetici izinlerini düzenle',
   'connect.administrator_revoke_aria': '{{name}} adlı katılımcının yöneticiliğini kaldır',
   'connect.administrator_grant_aria': '{{name}} adlı katılımcıya yönetici izinleri ver',
@@ -517,6 +519,7 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [cihaz]',
   'chat.cmd_u_unmute': '/unmute [cihaz]',
   'chat.cmd_d_help': 'Komut listesini göster',
+  'chat.cmd_list_aria': 'Komut listesi',
   'chat.cmd_d_users': 'Bağlı katılımcıları göster',
   'chat.cmd_d_bot': 'Yapay zekâdan çalma listesini yönetmesini iste',
   'chat.cmd_d_clear': 'Sohbet geçmişini temizle',
@@ -976,6 +979,8 @@ const tr: Record<I18nKey, string> = {
     'Sistem sesi paylaşımı aktif\nSes efektleri yalnızca katılımcı cihazlarına uygulanır',
   'system_audio.desktop_only':
     'Yalnızca Chromium tabanlı bir tarayıcı kullanan bilgisayarlarda kullanılabilir (Chrome, Edge vb.)',
+  'system_audio.desktop_only_tip':
+    'Yalnızca Chromium tabanlı bir tarayıcı kullanan bilgisayarlarda kullanılabilir',
   'system_audio.receive_failed':
     'Sistem sesi alınamadı\nOda sahibinden paylaşıma yeniden başlamasını iste',
   'system_audio.remote_receive_limit':

@@ -147,6 +147,7 @@ const hu: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Adminisztrátori jogosultság ellenőrzése folyamatban',
   'player.shuffle_mode': 'Véletlenszerű lejátszás',
   'player.sync_compact': 'Szinkron',
+  'player.sync_aria': 'Szinkronizálás',
   'player.syncing_compact': 'Szink…',
   'player.play_media': 'Média lejátszása',
   'player.play_media_compact': 'Média',
@@ -303,6 +304,7 @@ const hu: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} adminisztrátor',
   'connect.room_owner_role': 'Szobatulajdonos',
   'connect.administrator_role': 'Adminisztrátor',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': '{{name}} adminisztrátori jogainak szerkesztése',
   'connect.administrator_revoke_aria': '{{name}} adminisztrátori jogainak visszavonása',
   'connect.administrator_grant_aria': 'Adminisztrátori jogok megadása {{name}} számára',
@@ -534,6 +536,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [eszköz]',
   'chat.cmd_u_unmute': '/unmute [eszköz]',
   'chat.cmd_d_help': 'Parancslista',
+  'chat.cmd_list_aria': 'Parancslista',
   'chat.cmd_d_users': 'Csatlakozott résztvevők megtekintése',
   'chat.cmd_d_bot': 'A lejátszási lista kezelése AI segítségével',
   'chat.cmd_d_clear': 'Csevegési előzmények törlése',
@@ -1012,6 +1015,7 @@ const hu: Record<I18nKey, string> = {
     'A rendszerhang aktív\nA hangeffektusok csak a résztvevők eszközeire érvényesek',
   'system_audio.desktop_only':
     'Csak Chromium-alapú böngészőt (Chrome, Edge stb.) futtató számítógépeken érhető el',
+  'system_audio.desktop_only_tip': 'Csak Chromium-alapú böngészőt futtató számítógépeken érhető el',
   'system_audio.receive_failed':
     'Nem sikerült fogadni a rendszerhangot\nKérd meg a házigazdát, hogy indítsa újra a megosztást',
   'system_audio.remote_receive_limit':

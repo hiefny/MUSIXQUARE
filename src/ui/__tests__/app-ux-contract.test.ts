@@ -372,7 +372,7 @@ describe('app UX markup contract', () => {
     expect(mainSync?.querySelector('.play-action-label')?.getAttribute('data-i18n')).toBe(
       'player.sync_compact',
     );
-    expect(mainSync?.getAttribute('data-i18n-aria-label')).toBe('common.sync');
+    expect(mainSync?.getAttribute('data-i18n-aria-label')).toBe('player.sync_aria');
     expect(
       mainMedia
         ?.querySelector('.play-action-media-content .play-action-label')

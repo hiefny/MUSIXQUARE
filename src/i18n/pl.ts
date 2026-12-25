@@ -144,6 +144,7 @@ const pl: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Sprawdzanie uprawnień administratora',
   'player.shuffle_mode': 'Odtwarzanie losowe',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Synchronizuj',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Odtwórz materiał',
   'player.play_media_compact': 'Media',
@@ -302,6 +303,7 @@ const pl: Record<I18nKey, string> = {
   'connect.administrator_list': 'Administratorzy: {{count}}',
   'connect.room_owner_role': 'Właściciel pokoju',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Edytuj uprawnienia administratora {{name}}',
   'connect.administrator_revoke_aria': 'Odbierz uprawnienia administratora {{name}}',
   'connect.administrator_grant_aria': 'Nadaj uprawnienia administratora użytkownikowi {{name}}',
@@ -535,6 +537,7 @@ const pl: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [urządzenie]',
   'chat.cmd_u_unmute': '/unmute [urządzenie]',
   'chat.cmd_d_help': 'Wyświetl listę dostępnych poleceń',
+  'chat.cmd_list_aria': 'Lista poleceń',
   'chat.cmd_d_users': 'Wyświetl połączonych uczestników',
   'chat.cmd_d_bot': 'Poproś sztuczną inteligencję o zarządzanie playlistą',
   'chat.cmd_d_clear': 'Wyczyść historię czatu',
@@ -1014,6 +1017,8 @@ const pl: Record<I18nKey, string> = {
     'Dźwięk systemowy aktywny\nEfekty działają tylko na urządzeniach uczestników',
   'system_audio.desktop_only':
     'Dostępne tylko na komputerze w przeglądarce opartej na Chromium (Chrome, Edge itp.)',
+  'system_audio.desktop_only_tip':
+    'Dostępne tylko na komputerze w przeglądarce opartej na Chromium',
   'system_audio.receive_failed':
     'Nie udało się odebrać dźwięku systemowego\nPoproś hosta o ponowne uruchomienie udostępniania',
   'system_audio.remote_receive_limit':

@@ -16,6 +16,7 @@ import { escapeHtml, escapeAttr } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { t } from '../i18n/index.ts';
+import type { I18nKey } from '../i18n/ko.ts';
 import type { EventMap } from '../types/index.ts';
 import { showDialog } from './dialog.ts';
 import { log } from '../core/log.ts';
@@ -450,6 +451,11 @@ export function addChatMessage(
       if (badge) {
         const crown = document.createElement('span');
         crown.className = `chat-badge-${badge}`;
+        const roleKey: I18nKey =
+          badge === 'host' ? 'connect.room_owner_role' : 'connect.administrator_role';
+        crown.setAttribute('role', 'img');
+        crown.setAttribute('aria-label', t(roleKey));
+        crown.setAttribute('data-i18n-aria-label', roleKey);
         crown.innerHTML = CROWN_SVG;
         senderNode.appendChild(crown);
       }

@@ -148,6 +148,7 @@ const nl: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Beheerdersrechten worden gecontroleerd',
   'player.shuffle_mode': 'Willekeurige volgorde',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Synchroniseren',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Media afspelen',
   'player.play_media_compact': 'Media',
@@ -305,6 +306,7 @@ const nl: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} beheerders',
   'connect.room_owner_role': 'Kamereigenaar',
   'connect.administrator_role': 'Beheerder',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Beheerdersrechten van {{name}} bewerken',
   'connect.administrator_revoke_aria': 'Beheerdersrechten van {{name}} intrekken',
   'connect.administrator_grant_aria': 'Beheerdersrechten toekennen aan {{name}}',
@@ -532,6 +534,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [apparaat]',
   'chat.cmd_u_unmute': '/unmute [apparaat]',
   'chat.cmd_d_help': 'Opdrachtenlijst',
+  'chat.cmd_list_aria': 'Opdrachtenlijst',
   'chat.cmd_d_users': 'Verbonden deelnemers bekijken',
   'chat.cmd_d_bot': 'AI vragen de afspeellijst te beheren',
   'chat.cmd_d_clear': 'Chatgeschiedenis wissen',
@@ -1011,6 +1014,7 @@ const nl: Record<I18nKey, string> = {
     'Systeemaudio is actief\nAudio-effecten gelden alleen voor deelnemersapparaten',
   'system_audio.desktop_only':
     'Alleen beschikbaar op computers met een Chromium-browser (Chrome, Edge enz.)',
+  'system_audio.desktop_only_tip': 'Alleen beschikbaar op computers met een Chromium-browser',
   'system_audio.receive_failed':
     'Systeemaudio kon niet worden ontvangen\nVraag de host om opnieuw te delen',
   'system_audio.remote_receive_limit':

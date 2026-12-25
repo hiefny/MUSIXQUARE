@@ -146,6 +146,7 @@ const kn: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ',
   'player.shuffle_mode': 'ಷಫಲ್',
   'player.sync_compact': 'ಸಿಂಕ್',
+  'player.sync_aria': 'ಸಿಂಕ್ ಮಾಡಿ',
   'player.syncing_compact': 'ಸಿಂಕ್…',
   'player.play_media': 'ಮೀಡಿಯಾ ಪ್ಲೇ ಮಾಡಿ',
   'player.play_media_compact': 'ಮಾಧ್ಯಮ',
@@ -295,6 +296,7 @@ const kn: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} ನಿರ್ವಾಹಕರು',
   'connect.room_owner_role': 'ರೂಮ್ ಮಾಲೀಕ',
   'connect.administrator_role': 'ನಿರ್ವಾಹಕ',
+  'connect.administrator_offline': 'ಆಫ್‌ಲೈನ್',
   'connect.administrator_settings_aria': '{{name}} ಅವರ ನಿರ್ವಾಹಕ ಅನುಮತಿಗಳನ್ನು ಸಂಪಾದಿಸಿ',
   'connect.administrator_revoke_aria': '{{name}} ಅವರ ನಿರ್ವಾಹಕ ಅನುಮತಿಗಳನ್ನು ಹಿಂಪಡೆಯಿರಿ',
   'connect.administrator_grant_aria': '{{name}} ಅವರಿಗೆ ನಿರ್ವಾಹಕ ಅನುಮತಿಗಳನ್ನು ನೀಡಿ',
@@ -510,6 +512,7 @@ const kn: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ಸಾಧನ]',
   'chat.cmd_u_unmute': '/unmute [ಸಾಧನ]',
   'chat.cmd_d_help': 'ಕಮಾಂಡ್ ಪಟ್ಟಿ',
+  'chat.cmd_list_aria': 'ಕಮಾಂಡ್ ಪಟ್ಟಿ',
   'chat.cmd_d_users': 'ಸಂಪರ್ಕಗೊಂಡ ಭಾಗವಹಿಸುವವರನ್ನು ನೋಡಿ',
   'chat.cmd_d_bot': 'ಪ್ಲೇಲಿಸ್ಟ್ ನಿರ್ವಹಿಸಲು AI ಅನ್ನು ಕೇಳಿ',
   'chat.cmd_d_clear': 'ಚಾಟ್ ಇತಿಹಾಸ ತೆರವುಗೊಳಿಸಿ',
@@ -955,6 +958,7 @@ const kn: Record<I18nKey, string> = {
     'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸಕ್ರಿಯವಾಗಿದೆ\nಆಡಿಯೊ ಪರಿಣಾಮಗಳು ಭಾಗವಹಿಸುವವರ ಸಾಧನಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತವೆ',
   'system_audio.desktop_only':
     'Chromium-ಆಧಾರಿತ ಬ್ರೌಸರ್ (Chrome, Edge ಮುಂತಾದವು) ಬಳಸುವ ಕಂಪ್ಯೂಟರ್‌ಗಳಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯವಿದೆ',
+  'system_audio.desktop_only_tip': 'Chromium-ಆಧಾರಿತ ಬ್ರೌಸರ್ ಬಳಸುವ ಕಂಪ್ಯೂಟರ್‌ಗಳಲ್ಲಿ ಮಾತ್ರ ಲಭ್ಯವಿದೆ',
   'system_audio.receive_failed': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ\nಮತ್ತೆ ಹಂಚಿಕೆ ಪ್ರಾರಂಭಿಸಲು ಹೋಸ್ಟ್‌ಗೆ ತಿಳಿಸಿ',
   'system_audio.remote_receive_limit':
     '2 ಗಂಟೆಗಳ ನಂತರ ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಸ್ವೀಕಾರ ಮುಗಿದಿದೆ\nಆಲಿಸುವುದನ್ನು ಮುಂದುವರಿಸಲು ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಿ',

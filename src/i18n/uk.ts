@@ -146,6 +146,7 @@ const uk: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Перевірка прав адміністратора',
   'player.shuffle_mode': 'Перемішування',
   'player.sync_compact': 'Синхр.',
+  'player.sync_aria': 'Синхронізація',
   'player.syncing_compact': 'Синхр…',
   'player.play_media': 'Відтворити медіа',
   'player.play_media_compact': 'Медіа',
@@ -303,6 +304,7 @@ const uk: Record<I18nKey, string> = {
   'connect.administrator_list': 'Адміністратори: {{count}}',
   'connect.room_owner_role': 'Власник кімнати',
   'connect.administrator_role': 'Адміністратор',
+  'connect.administrator_offline': 'Не в мережі',
   'connect.administrator_settings_aria': 'Змінити дозволи адміністратора для {{name}}',
   'connect.administrator_revoke_aria': 'Відкликати права адміністратора в користувача {{name}}',
   'connect.administrator_grant_aria': 'Надати права адміністратора користувачу {{name}}',
@@ -531,6 +533,7 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [пристрій]',
   'chat.cmd_u_unmute': '/unmute [пристрій]',
   'chat.cmd_d_help': 'Список команд',
+  'chat.cmd_list_aria': 'Список команд',
   'chat.cmd_d_users': 'Переглянути підключених учасників',
   'chat.cmd_d_bot': 'Попросити ШІ керувати плейлістом',
   'chat.cmd_d_clear': 'Очистити історію чату',
@@ -1001,6 +1004,7 @@ const uk: Record<I18nKey, string> = {
     'Системне аудіо активне\nЗвукові ефекти застосовуються лише на пристроях учасників',
   'system_audio.desktop_only':
     'Доступно лише на комп’ютерах із браузером на основі Chromium (Chrome, Edge тощо)',
+  'system_audio.desktop_only_tip': 'Доступно лише на комп’ютерах із браузером на основі Chromium',
   'system_audio.receive_failed':
     'Не вдалося отримати системне аудіо\nПопросіть хоста почати трансляцію ще раз',
   'system_audio.remote_receive_limit':

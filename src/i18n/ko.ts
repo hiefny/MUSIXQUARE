@@ -144,6 +144,7 @@ const ko = {
   'player.admin_permission_checking_tip': '관리자 권한 확인 중',
   'player.shuffle_mode': '셔플',
   'player.sync_compact': '동기화',
+  'player.sync_aria': '동기화',
   'player.syncing_compact': '동기화…',
   'player.play_media': '미디어 재생',
   'player.play_media_compact': '미디어',
@@ -296,6 +297,7 @@ const ko = {
   'connect.administrator_list': '관리자 {{count}}명',
   'connect.room_owner_role': '방 소유자',
   'connect.administrator_role': '관리자',
+  'connect.administrator_offline': '오프라인',
   'connect.administrator_settings_aria': '{{name}} 님의 관리자 권한 설정',
   'connect.administrator_revoke_aria': '{{name}} 님의 관리자 권한 해제',
   'connect.administrator_grant_aria': '{{name}} 님에게 관리자 권한 부여',
@@ -515,6 +517,7 @@ const ko = {
   'chat.cmd_u_mute': '/mute [기기]',
   'chat.cmd_u_unmute': '/unmute [기기]',
   'chat.cmd_d_help': '명령어 목록',
+  'chat.cmd_list_aria': '명령어 목록',
   'chat.cmd_d_users': '참여자 목록 보기',
   'chat.cmd_d_bot': 'AI에게 재생목록 요청',
   'chat.cmd_d_clear': '채팅 내역 삭제',
@@ -965,6 +968,7 @@ const ko = {
   'system_audio.effects_guest_only': '시스템 오디오 공유 중\n음향 효과는 참여자에게만 적용돼요',
   'system_audio.desktop_only':
     '컴퓨터의 Chrome 계열 브라우저(Chrome, Edge 등)에서만 사용할 수 있어요',
+  'system_audio.desktop_only_tip': '컴퓨터의 Chrome 계열 브라우저 전용',
   'system_audio.receive_failed':
     '시스템 오디오를 수신하지 못했어요\n방장에게 공유를 다시 시작해 달라고 요청해 주세요',
   'system_audio.remote_receive_limit':

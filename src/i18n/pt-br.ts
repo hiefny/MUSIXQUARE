@@ -244,6 +244,7 @@ const ptBr: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Verificando a permissão de administrador',
   'player.shuffle_mode': 'Ordem aleatória',
   'player.sync_compact': 'Sinc.',
+  'player.sync_aria': 'Sincronizar',
   'player.syncing_compact': 'Sinc.…',
   'player.play_media': 'Reproduzir mídia',
   'player.play_media_compact': 'Mídia',
@@ -306,6 +307,7 @@ const ptBr: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} administradores',
   'connect.room_owner_role': 'Proprietário da sala',
   'connect.administrator_role': 'Administrador',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Editar permissões de administrador de {{name}}',
   'connect.administrator_revoke_aria': 'Revogar permissões de administrador de {{name}}',
   'connect.administrator_grant_aria': 'Conceder permissões de administrador a {{name}}',
@@ -562,6 +564,8 @@ const ptBr: Record<I18nKey, string> = {
     'Áudio do sistema ativo\nOs efeitos valem só para os participantes',
   'system_audio.desktop_only':
     'Disponível apenas em computadores com navegador baseado no Chromium (Chrome, Edge etc.)',
+  'system_audio.desktop_only_tip':
+    'Disponível apenas em computadores com navegador baseado no Chromium',
   'system_audio.receive_failed':
     'Não foi possível receber o áudio do sistema\nPeça ao anfitrião para compartilhar novamente',
   'system_audio.remote_receive_limit':
@@ -968,6 +972,7 @@ const ptBr: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [dispositivo]',
   'chat.cmd_u_unmute': '/unmute [dispositivo]',
   'chat.cmd_d_help': 'Lista de comandos',
+  'chat.cmd_list_aria': 'Lista de comandos',
   'chat.cmd_d_users': 'Ver participantes conectados',
   'chat.cmd_d_bot': 'Pedir à IA para gerenciar a playlist',
   'chat.cmd_d_clear': 'Limpar histórico do chat',

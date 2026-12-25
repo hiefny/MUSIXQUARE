@@ -237,6 +237,7 @@ const vi: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Đang kiểm tra quyền quản trị',
   'player.shuffle_mode': 'Phát ngẫu nhiên',
   'player.sync_compact': 'Đồng bộ',
+  'player.sync_aria': 'Đồng bộ',
   'player.syncing_compact': 'Đ.bộ…',
   'player.play_media': 'Phát nội dung',
   'player.play_media_compact': 'Nội dung',
@@ -297,6 +298,7 @@ const vi: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} quản trị viên',
   'connect.room_owner_role': 'Chủ phòng',
   'connect.administrator_role': 'Quản trị viên',
+  'connect.administrator_offline': 'Ngoại tuyến',
   'connect.administrator_settings_aria': 'Chỉnh quyền quản trị của {{name}}',
   'connect.administrator_revoke_aria': 'Thu hồi quyền quản trị của {{name}}',
   'connect.administrator_grant_aria': 'Cấp quyền quản trị cho {{name}}',
@@ -541,6 +543,7 @@ const vi: Record<I18nKey, string> = {
     'Đang chia sẻ âm thanh hệ thống\nHiệu ứng âm thanh chỉ áp dụng cho thiết bị của người tham gia',
   'system_audio.desktop_only':
     'Chỉ dùng được trên máy tính với trình duyệt dựa trên Chromium (Chrome, Edge, v.v.)',
+  'system_audio.desktop_only_tip': 'Chỉ dùng được trên máy tính với trình duyệt dựa trên Chromium',
   'system_audio.receive_failed':
     'Không nhận được âm thanh hệ thống\nHãy nhờ chủ phòng bắt đầu chia sẻ lại',
   'system_audio.remote_receive_limit':
@@ -926,6 +929,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [thiết bị]',
   'chat.cmd_u_unmute': '/unmute [thiết bị]',
   'chat.cmd_d_help': 'Danh sách lệnh',
+  'chat.cmd_list_aria': 'Danh sách lệnh',
   'chat.cmd_d_users': 'Xem người tham gia đang kết nối',
   'chat.cmd_d_bot': 'Yêu cầu AI quản lý danh sách phát',
   'chat.cmd_d_clear': 'Xóa lịch sử trò chuyện',

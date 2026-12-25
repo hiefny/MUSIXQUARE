@@ -136,7 +136,7 @@ const it: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Ripetizione disattivata',
   'player.repeat_all_aria': 'Ripetizione di tutte le tracce',
   'player.repeat_one_aria': 'Ripetizione della traccia corrente',
-  'player.syncing_aria': 'Sincronizzazione',
+  'player.syncing_aria': 'Sync in corso',
   'player.playback_control_required_tip': 'Permesso richiesto per controllare la riproduzione',
   'player.media_management_required_tip': 'Permesso richiesto per gestire i contenuti',
   'player.not_ready_tip': 'Non ancora pronto',
@@ -147,6 +147,7 @@ const it: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Verifica dei permessi di amministratore',
   'player.shuffle_mode': 'Riproduzione casuale',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Sync',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Riproduci contenuto',
   'player.play_media_compact': 'Media',
@@ -305,6 +306,7 @@ const it: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} amministratori',
   'connect.room_owner_role': 'Proprietario della stanza',
   'connect.administrator_role': 'Amministratore',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Modifica i permessi di amministratore di {{name}}',
   'connect.administrator_revoke_aria': 'Revoca a {{name}} i permessi di amministratore',
   'connect.administrator_grant_aria': 'Concedi a {{name}} i permessi di amministratore',
@@ -539,6 +541,7 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [dispositivo]',
   'chat.cmd_u_unmute': '/unmute [dispositivo]',
   'chat.cmd_d_help': 'Elenco dei comandi',
+  'chat.cmd_list_aria': 'Elenco dei comandi',
   'chat.cmd_d_users': 'Visualizza i partecipanti connessi',
   'chat.cmd_d_bot': 'Chiedi all’IA di gestire la playlist',
   'chat.cmd_d_clear': 'Svuota la cronologia della chat',
@@ -1024,6 +1027,7 @@ const it: Record<I18nKey, string> = {
     'Audio di sistema attivo\nGli effetti valgono solo per i partecipanti',
   'system_audio.desktop_only':
     'Disponibile solo su computer con browser basati su Chromium (Chrome, Edge, ecc.)',
+  'system_audio.desktop_only_tip': 'Disponibile solo su computer con browser basati su Chromium',
   'system_audio.receive_failed':
     'Impossibile ricevere l’audio di sistema\nChiedi all’host di riavviare la condivisione',
   'system_audio.remote_receive_limit':

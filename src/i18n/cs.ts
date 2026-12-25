@@ -136,7 +136,7 @@ const cs: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Opakování vypnuto',
   'player.repeat_all_aria': 'Opakování všech skladeb',
   'player.repeat_one_aria': 'Opakování aktuální skladby',
-  'player.syncing_aria': 'Synchronizace',
+  'player.syncing_aria': 'Sladění',
   'player.playback_control_required_tip': 'Vyžadováno oprávnění k ovládání přehrávání',
   'player.media_management_required_tip': 'Vyžadováno oprávnění ke správě médií',
   'player.not_ready_tip': 'Ještě není připraveno',
@@ -146,6 +146,7 @@ const cs: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Ověřování oprávnění správce',
   'player.shuffle_mode': 'Náhodné přehrávání',
   'player.sync_compact': 'Sladit',
+  'player.sync_aria': 'Sladit',
   'player.syncing_compact': 'Sladění…',
   'player.play_media': 'Přehrát média',
   'player.play_media_compact': 'Média',
@@ -301,6 +302,7 @@ const cs: Record<I18nKey, string> = {
   'connect.administrator_list': 'Správci: {{count}}',
   'connect.room_owner_role': 'Vlastník místnosti',
   'connect.administrator_role': 'Správce',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Upravit oprávnění správce pro {{name}}',
   'connect.administrator_revoke_aria': 'Odebrat oprávnění správce pro {{name}}',
   'connect.administrator_grant_aria': 'Udělit oprávnění správce pro {{name}}',
@@ -529,6 +531,7 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [zařízení]',
   'chat.cmd_u_unmute': '/unmute [zařízení]',
   'chat.cmd_d_help': 'Seznam příkazů',
+  'chat.cmd_list_aria': 'Seznam příkazů',
   'chat.cmd_d_users': 'Zobrazit připojené účastníky',
   'chat.cmd_d_bot': 'Požádat AI o správu seznamu skladeb',
   'chat.cmd_d_clear': 'Vymazat historii chatu',
@@ -999,6 +1002,8 @@ const cs: Record<I18nKey, string> = {
     'Systémový zvuk je aktivní\nZvukové efekty se projeví pouze na zařízeních účastníků',
   'system_audio.desktop_only':
     'Dostupné pouze na počítačích s prohlížečem založeným na platformě Chromium (Chrome, Edge apod.)',
+  'system_audio.desktop_only_tip':
+    'Dostupné pouze na počítačích s prohlížečem založeným na platformě Chromium',
   'system_audio.receive_failed':
     'Systémový zvuk se nepodařilo přijmout\nPožádejte hostitele, aby sdílení spustil znovu',
   'system_audio.remote_receive_limit':

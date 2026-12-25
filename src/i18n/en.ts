@@ -146,6 +146,7 @@ const en: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Checking administrator permissions',
   'player.shuffle_mode': 'Shuffle',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Sync',
   'player.syncing_compact': 'Syncing…',
   'player.play_media': 'Play media',
   'player.play_media_compact': 'Media',
@@ -299,6 +300,7 @@ const en: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} administrators',
   'connect.room_owner_role': 'Room owner',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Edit administrator permissions for {{name}}',
   'connect.administrator_revoke_aria': 'Revoke administrator permissions from {{name}}',
   'connect.administrator_grant_aria': 'Grant administrator permissions to {{name}}',
@@ -520,6 +522,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'Command list',
+  'chat.cmd_list_aria': 'Command list',
   'chat.cmd_d_users': 'View connected participants',
   'chat.cmd_d_bot': 'Ask AI to manage the playlist',
   'chat.cmd_d_clear': 'Clear chat history',
@@ -979,6 +982,7 @@ const en: Record<I18nKey, string> = {
     'System audio active\nAudio effects apply to participant devices only',
   'system_audio.desktop_only':
     'Only available on computers using a Chromium-based browser (Chrome, Edge, etc.)',
+  'system_audio.desktop_only_tip': 'Only available on computers using a Chromium-based browser',
   'system_audio.receive_failed':
     "Couldn't receive system audio\nAsk the host to start sharing again",
   'system_audio.remote_receive_limit':

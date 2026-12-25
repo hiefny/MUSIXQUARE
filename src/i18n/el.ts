@@ -149,6 +149,7 @@ const el: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Ελέγχονται τα δικαιώματα διαχειριστή',
   'player.shuffle_mode': 'Τυχαία αναπαραγωγή',
   'player.sync_compact': 'Συγχρ.',
+  'player.sync_aria': 'Συγχρονισμός',
   'player.syncing_compact': 'Συγχρ…',
   'player.play_media': 'Αναπαραγωγή πολυμέσων',
   'player.play_media_compact': 'Μέσα',
@@ -306,6 +307,7 @@ const el: Record<I18nKey, string> = {
   'connect.administrator_list': 'Διαχειριστές: {{count}}',
   'connect.room_owner_role': 'Κάτοχος δωματίου',
   'connect.administrator_role': 'Διαχειριστής',
+  'connect.administrator_offline': 'Εκτός σύνδεσης',
   'connect.administrator_settings_aria': 'Επεξεργασία δικαιωμάτων διαχειριστή για {{name}}',
   'connect.administrator_revoke_aria': 'Ανάκληση δικαιωμάτων διαχειριστή για {{name}}',
   'connect.administrator_grant_aria': 'Παραχώρηση δικαιωμάτων διαχειριστή σε {{name}}',
@@ -540,6 +542,7 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [συσκευή]',
   'chat.cmd_u_unmute': '/unmute [συσκευή]',
   'chat.cmd_d_help': 'Λίστα εντολών',
+  'chat.cmd_list_aria': 'Λίστα εντολών',
   'chat.cmd_d_users': 'Προβολή συνδεδεμένων μελών',
   'chat.cmd_d_bot': 'Αίτημα στην AI για διαχείριση της λίστας αναπαραγωγής',
   'chat.cmd_d_clear': 'Εκκαθάριση ιστορικού συνομιλίας',
@@ -1035,6 +1038,8 @@ const el: Record<I18nKey, string> = {
     'Ο ήχος συστήματος είναι ενεργός\nΤα ηχητικά εφέ εφαρμόζονται μόνο στις συσκευές των μελών',
   'system_audio.desktop_only':
     'Διατίθεται μόνο σε υπολογιστές με φυλλομετρητή βασισμένο στο Chromium (Chrome, Edge κ.λπ.)',
+  'system_audio.desktop_only_tip':
+    'Διατίθεται μόνο σε υπολογιστές με φυλλομετρητή βασισμένο στο Chromium',
   'system_audio.receive_failed':
     'Δεν ήταν δυνατή η λήψη ήχου συστήματος\nΖητήστε από τον οικοδεσπότη να ξεκινήσει ξανά την κοινοποίηση',
   'system_audio.remote_receive_limit':

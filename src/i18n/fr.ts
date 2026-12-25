@@ -243,6 +243,7 @@ const fr: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Vérification des droits d’administrateur',
   'player.shuffle_mode': 'Lecture aléatoire',
   'player.sync_compact': 'Synchro',
+  'player.sync_aria': 'Synchroniser',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Lire le média',
   'player.play_media_compact': 'Média',
@@ -305,6 +306,7 @@ const fr: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} administrateurs',
   'connect.room_owner_role': 'Propriétaire du salon',
   'connect.administrator_role': 'Administrateur',
+  'connect.administrator_offline': 'Hors ligne',
   'connect.administrator_settings_aria': 'Modifier les droits d’administrateur de {{name}}',
   'connect.administrator_revoke_aria': 'Retirer les droits d’administrateur de {{name}}',
   'connect.administrator_grant_aria': 'Accorder les droits d’administrateur à {{name}}',
@@ -560,6 +562,8 @@ const fr: Record<I18nKey, string> = {
     'Audio système actif\nLes effets s’appliquent uniquement aux appareils des participants',
   'system_audio.desktop_only':
     'Disponible uniquement sur ordinateur avec un navigateur basé sur Chromium (Chrome, Edge, etc.)',
+  'system_audio.desktop_only_tip':
+    'Disponible uniquement sur ordinateur avec un navigateur basé sur Chromium',
   'system_audio.receive_failed':
     'Impossible de recevoir l’audio système\nDemandez à l’hôte de relancer le partage',
   'system_audio.remote_receive_limit':
@@ -966,6 +970,7 @@ const fr: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [appareil]',
   'chat.cmd_u_unmute': '/unmute [appareil]',
   'chat.cmd_d_help': 'Liste des commandes',
+  'chat.cmd_list_aria': 'Liste des commandes',
   'chat.cmd_d_users': 'Voir les participants connectés',
   'chat.cmd_d_bot': 'Demander à l’IA de gérer la playlist',
   'chat.cmd_d_clear': 'Effacer l’historique du chat',

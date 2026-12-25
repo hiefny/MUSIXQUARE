@@ -158,6 +158,7 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
     if (codeEl.tagName === 'INPUT') (codeEl as HTMLInputElement).value = '------';
     else codeEl.textContent = '------';
   }
+  setupEl('setup-host-code-status')?.replaceChildren();
 
   setupRenderActionsInTransition(
     [

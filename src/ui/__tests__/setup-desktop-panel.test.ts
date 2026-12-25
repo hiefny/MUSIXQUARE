@@ -122,6 +122,22 @@ describe('desktop setup left panel', () => {
     expect(el('desktop-step-header').textContent).toContain('Start');
   });
 
+  it('keeps the title, which may hold keyboard focus, while the code arrives and says the code', () => {
+    el('setup-code-area').insertAdjacentHTML(
+      'beforeend',
+      '<p id="setup-host-code-status" role="status"></p>',
+    );
+    setupShowCodeArea(true);
+    const title = el('desktop-step-header').querySelector('h2')!;
+    title.tabIndex = -1;
+    title.focus();
+
+    setupSetCode('654321');
+
+    expect(document.activeElement).toBe(title);
+    expect(el('setup-host-code-status').textContent).toBe('setup.enter_code_connect 6 5 4 3 2 1');
+  });
+
   it('returns the QR stage to its own place when another area takes the panel', () => {
     setupShowCodeArea(true);
     setupShowCodeArea(false);

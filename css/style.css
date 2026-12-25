@@ -8481,6 +8481,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .setup-qr-scan-button[aria-busy='true'] {
     opacity: 1;
+    cursor: progress;
   }
 
   .setup-qr-scan-symbol {
@@ -12790,7 +12791,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: 0;
     background: transparent;
     color: var(--surface-3);
-    cursor: default;
+    cursor: not-allowed;
     opacity: 1;
     box-shadow: none;
     transition:
@@ -12803,6 +12804,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .yt-search-submit-btn:not(:disabled) {
     color: var(--primary);
     cursor: pointer;
+  }
+
+  .yt-search-submit-btn[aria-busy='true'] {
+    cursor: progress;
   }
 
   .yt-search-submit-btn:not(:disabled):active {
@@ -13088,6 +13093,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .yt-play-btn-flex15:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  .yt-play-btn-flex15[aria-busy='true'] {
+    cursor: progress;
   }
 
   /* ─── Debug Memory Overlay ─────────────────────────────────────

@@ -1153,18 +1153,35 @@ describe('controls that cannot be used', () => {
     ['room password switch', '<button class="room-password-toggle" aria-disabled="true"'],
     ['room password code', '<button class="room-password-refresh" disabled'],
     ['inherited permission', '<button class="administrator-permission-row" disabled'],
-    ['QR scan tile', '<button class="setup-qr-scan-button" disabled'],
     ['System audio option', '<button class="file-select-btn unsupported"'],
     [
       'main button of the YouTube window',
       '<button class="btn-ob-primary yt-play-btn-flex15" disabled',
     ],
+    ['search button of the YouTube window', '<button class="yt-search-submit-btn" disabled'],
   ])('show the not-allowed cursor (%s)', (_name, opening) => {
     document.body.innerHTML = `${opening} data-target></button>`;
     const target = document.querySelector('[data-target]')!;
     for (const viewport of [PHONE, COMPACT]) {
       applyState(target, 'dark', 'hover');
       expect(cascade(target, null, 'cursor', viewport)?.declared.value).toBe('not-allowed');
+    }
+  });
+
+  // Each of these is disabled while its own work runs, so it asks to wait.
+  it.each([
+    ['QR scan tile', '<button class="setup-qr-scan-button" disabled'],
+    [
+      'main button of the YouTube window',
+      '<button class="btn-ob-primary yt-play-btn-flex15" disabled',
+    ],
+    ['search button of the YouTube window', '<button class="yt-search-submit-btn" disabled'],
+  ])('show the progress cursor while they work (%s)', (_name, opening) => {
+    document.body.innerHTML = `${opening} aria-busy="true" data-target></button>`;
+    const target = document.querySelector('[data-target]')!;
+    for (const viewport of [PHONE, COMPACT]) {
+      applyState(target, 'dark', 'hover');
+      expect(cascade(target, null, 'cursor', viewport)?.declared.value).toBe('progress');
     }
   });
 

@@ -1356,7 +1356,7 @@ describe('connect i18n refresh', () => {
 
     expect(kickButtons[0]?.getAttribute('aria-label')).toBe('Friend 님 내보내기');
     expect(mockedShowDialog).toHaveBeenCalledWith({
-      title: '기기 내보내기',
+      title: '참여자 내보내기',
       message: 'Friend 님의 기기를 모두 내보낼까요?',
       buttonText: '내보내기',
       secondaryText: '취소',
@@ -1790,6 +1790,154 @@ describe('keyboard place in the member lists', () => {
     // Browsers click the focused button on every repeat that is not prevented.
     expect(keyDown('Enter', true).defaultPrevented).toBe(true);
     expect(keyDown('Tab', true).defaultPrevented).toBe(false);
+  });
+});
+
+describe('a member change confirmed after its reason is gone', () => {
+  const row = (id: string, joinOrder: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    label: joinOrder === 0 ? 'Host' : `Peer ${joinOrder}`,
+    joinOrder,
+    status: 'connected',
+    isHost: joinOrder === 0,
+    isOp: joinOrder === 0,
+    ...extra,
+  });
+  const show = (...rows: ReturnType<typeof row>[]) =>
+    bus.emit('network:device-list-update', [row('host-device', 0), ...rows]);
+  const press = (selector: string) => {
+    let confirm!: () => void;
+    mockedShowDialog.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          confirm = () => resolve({ action: 'ok' });
+        }),
+    );
+    document.querySelector<HTMLButtonElement>(selector)!.click();
+    return confirm;
+  };
+  const expectToast = (text: string) =>
+    vi.waitFor(() => expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(text));
+  const KICK = '#connect-device-list .btn-kick-device';
+  const REVOKE = '#connect-administrator-list .administrator-action-button.revoke';
+
+  function enterProRoom(): void {
+    setState('network.appRole', 'guest');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['members.manage', 'room.configure'],
+    });
+  }
+
+  beforeEach(() => {
+    setState('network.appRole', 'host');
+    setState('network.myId', 'host-device');
+    initConnect();
+  });
+
+  it('says that the person left, and leaves whoever has the same number now alone', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    show(row('first-visit', 1));
+    const confirm = press(KICK);
+    show(row('second-visit', 1));
+    confirm();
+
+    await expectToast(t('toast.already_left_room'));
+    expect(requestKick).not.toHaveBeenCalled();
+  });
+
+  it('still removes a person who signed in on the same connection meanwhile', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    show(row('one-visit', 1));
+    const confirm = press(KICK);
+    show(row('one-visit', 1, { memberId: 'signed-in-member', isAuthenticated: true }));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'signed-in-member' }),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it('says that the right to remove people is gone', async () => {
+    enterProRoom();
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+    const confirm = press(KICK);
+    setState('room.context', { ...getState('room.context'), capabilities: [] });
+    confirm();
+
+    await expectToast(t('toast.member_management_required'));
+    expect(mockedKickActiveProRoomMember).not.toHaveBeenCalled();
+  });
+
+  it('says that a Standard-room administrator was revoked already', async () => {
+    const requestRevoke = vi.fn();
+    bus.on('network:revoke-standard-room-administrator', requestRevoke);
+    show(row('admin-device', 1, { isOp: true }));
+    const confirm = press(REVOKE);
+    confirm();
+
+    await expectToast(t('toast.administrator_already_revoked'));
+    expect(requestRevoke).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['PARTICIPANT_NOT_FOUND', 404, 'toast.already_left_room'],
+    ['PERSISTENCE_UNAVAILABLE', 503, 'error.network_generic'],
+  ] as const)('explains the refused removal %s', async (code, status, key) => {
+    enterProRoom();
+    mockedKickActiveProRoomMember.mockRejectedValueOnce(new ProRoomApiError(code, status));
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+    press(KICK)();
+
+    await expectToast(t(key));
+  });
+
+  it('explains a PRO grant for a person who just left and a revoke that was already done', async () => {
+    enterProRoom();
+    const permissions = {
+      'media.add': true,
+      'playback.control': true,
+      'members.kick': true,
+      'chat.notice': true,
+    };
+    // The room's directory is read again when the room context changes.
+    await vi.waitFor(() => expect(mockedGetActiveProRoomAdministrators).toHaveBeenCalled());
+    bus.emit('pro-room:administrators-updated', [
+      {
+        memberId: 'admin-member',
+        memberDisplayNumber: 2,
+        isAuthenticated: true,
+        displayName: 'Admin',
+        role: 'administrator',
+        permissions,
+        inheritedPermissions: [],
+        onlineDeviceCount: 1,
+      } as unknown as ProRoomAdministrator,
+    ]);
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+
+    mockedUpdateActiveProRoomAdministrator.mockRejectedValueOnce(
+      new ProRoomApiError('MEMBER_NOT_FOUND', 404),
+    );
+    document
+      .querySelector<HTMLButtonElement>('#connect-device-list .administrator-state-button.grant')!
+      .click();
+    await expectToast(t('toast.already_left_room'));
+
+    vi.mocked(showToast).mockClear();
+    mockedRevokeActiveProRoomAdministrator.mockRejectedValueOnce(
+      new ProRoomApiError('ADMINISTRATOR_NOT_FOUND', 404),
+    );
+    press(REVOKE)();
+    await expectToast(t('toast.administrator_already_revoked'));
   });
 });
 
@@ -2574,7 +2722,9 @@ describe('member-level connection and administrator UI', () => {
       ),
     );
     resolveOfflineDialog({ action: 'ok' });
-    await Promise.resolve();
+    await vi.waitFor(() =>
+      expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(t('toast.already_left_room')),
+    );
     expect(requestExactKick).toHaveBeenCalledTimes(1);
 
     bus.emit('network:device-list-update', devices);

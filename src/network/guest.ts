@@ -17,7 +17,7 @@ import { MSG } from '../core/constants.ts';
 import { isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { isLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { getDevicePlatform } from '../core/platform.ts';
+import { getDevicePlatform, normalizeDevicePlatform } from '../core/platform.ts';
 import { isStandardRoomPinKickReason, registerHandlers } from './protocol.ts';
 import type { DataConnection, DeviceInfo, RoomCapability } from '../types/index.ts';
 
@@ -38,6 +38,7 @@ import {
   acceptStandardRoomHostIdentityProjection,
   resetStandardRoomAccountAuthorityCheck,
 } from '../rooms/authority.ts';
+import { deviceDisplayName } from '../rooms/device-name.ts';
 import {
   markProRoomTransportRecovered,
   requestProRoomTransportRecovery,
@@ -1001,7 +1002,18 @@ function handleOperatorToast(data: Record<string, unknown>, conn?: DataConnectio
   // miss, and such a notice shows nothing rather than that key. The host's
   // own-language `text`, sent up to 9.0.21, is not read.
   const key = data.i18nKey as I18nKey;
-  const translated = t(key, params);
+  // The host sends what a device's name is made of, not the name in the host's language.
+  const translated = t(
+    key,
+    typeof params?.deviceId === 'string'
+      ? {
+          name: deviceDisplayName({
+            id: params.deviceId,
+            devicePlatform: normalizeDevicePlatform(params.devicePlatform),
+          }),
+        }
+      : params,
+  );
   if (translated !== key) showToast(translated);
 }
 

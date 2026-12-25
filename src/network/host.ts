@@ -38,6 +38,7 @@ import {
 } from './peer-state.ts';
 import { showToast } from '../ui/toast.ts';
 import { getRoomContext } from '../rooms/authority.ts';
+import { deviceDisplayName } from '../rooms/device-name.ts';
 import {
   STANDARD_ROOM_FULL_PERMISSIONS,
   STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES,
@@ -48,7 +49,7 @@ import {
   standardRoomCapabilities,
   updateStandardRoomAdministratorPermissions,
 } from './standard-room-authority.ts';
-import { detachHostPeerConnection } from './host-peer-departure.ts';
+import { detachHostPeerConnection, type HostPeerDeparture } from './host-peer-departure.ts';
 import {
   JOIN_BOOTSTRAP_TIMEOUT_MS,
   isJoinBootstrapPayloadFrame,
@@ -283,6 +284,26 @@ function hasRemainingStandardMemberDevice(
   );
 }
 
+/**
+ * Tell the room that an established connection ended: the host in a toast and
+ * everyone in the chat. A person who still has another device here did not
+ * leave, so the toast names only the device that is gone.
+ */
+function announceHostPeerDeparture(
+  departure: HostPeerDeparture,
+  toastKey: 'toast.device_disconnected' | 'toast.device_conn_error',
+): void {
+  if (!getState('setup.sessionStarted')) return;
+  const { peer, remainingPeers, connection, label } = departure;
+  const personRemains = hasRemainingStandardMemberDevice(peer, remainingPeers);
+  if (!connection || !_removedConnections.has(connection)) {
+    showToast(t(toastKey, { name: personRemains ? deviceDisplayName(peer) : label }));
+  }
+  if (!personRemains) {
+    broadcastSystemMessage('chat.peer_disconnected', { name: peer.label ?? label });
+  }
+}
+
 function grantStandardRoomAuthority(key: string, permissions: StandardRoomPermissionSet): boolean {
   if (!isStandardRoom() || getState('network.hostConn')) return false;
   const target = findStandardPeerByAuthorityKey(key);
@@ -293,11 +314,11 @@ function grantStandardRoomAuthority(key: string, permissions: StandardRoomPermis
   return true;
 }
 
-function revokeStandardRoomAuthority(key: string): boolean {
+function revokeStandardRoomAuthority(key: string, silent = false): boolean {
   if (!isStandardRoom() || getState('network.hostConn')) return false;
   const existed = getStandardRoomAdministratorByKey(key) !== null;
   revokeStandardRoomAdministratorByKey(key);
-  reprojectStandardAuthorityForKey(key);
+  reprojectStandardAuthorityForKey(key, silent);
   broadcastDeviceList();
   return existed;
 }
@@ -314,7 +335,9 @@ function updateStandardRoomAuthority(key: string, permissions: StandardRoomPermi
 
 function kickStandardRoomAuthorityKey(key: string): number {
   if (!isStandardRoom() || getState('network.hostConn')) return 0;
-  revokeStandardRoomAuthority(key);
+  // The removal window says what happened; a second notice about the permission
+  // would only read as another event.
+  revokeStandardRoomAuthority(key, true);
   const targets = getState('network.connectedPeers').filter(
     (peer) => standardRoomAuthorityKey(peer) === key,
   );
@@ -1046,23 +1069,12 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
 
     const departure = detachHostPeerConnection(peerId, conn);
     if (!departure) return;
-    const { peer: departedPeer, remainingPeers, label: currentLabel } = departure;
 
     bus.emit('network:peer-disconnected', peerId);
     broadcastDeviceList();
 
-    const sessionStarted = getState('setup.sessionStarted');
-    if (sessionStarted && connectionEstablished) {
-      if (!_removedConnections.has(conn)) {
-        showToast(t('toast.device_disconnected', { name: currentLabel }));
-      }
-      if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
-        broadcastSystemMessage('chat.peer_disconnected', {
-          name: departedPeer.label ?? currentLabel,
-        });
-      }
-    }
-    log.info(`[Host] ${currentLabel} disconnected`);
+    if (connectionEstablished) announceHostPeerDeparture(departure, 'toast.device_disconnected');
+    log.info(`[Host] ${departure.label} disconnected`);
   });
 
   conn.on('error', (err: unknown) => {
@@ -1080,22 +1092,11 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
 
     const departure = detachHostPeerConnection(peerId, conn);
     if (!departure) return;
-    const { peer: departedPeer, remainingPeers, label: errLabel } = departure;
 
     bus.emit('network:peer-disconnected', peerId);
     broadcastDeviceList();
 
-    const sessionStarted = getState('setup.sessionStarted');
-    if (sessionStarted && connectionEstablished) {
-      if (!_removedConnections.has(conn)) {
-        showToast(t('toast.device_conn_error', { name: errLabel }));
-      }
-      if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
-        broadcastSystemMessage('chat.peer_disconnected', {
-          name: departedPeer.label ?? errLabel,
-        });
-      }
-    }
+    if (connectionEstablished) announceHostPeerDeparture(departure, 'toast.device_conn_error');
     try {
       conn.close('transport-error');
     } catch {
@@ -1105,6 +1106,12 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
 }
 
 // ─── Host Bus Event Handlers ────────────────────────────────────────
+
+// The heartbeat monitor detached an established guest whose App stopped
+// answering. Its own close event no longer speaks for it.
+bus.on('network:peer-heartbeat-lost', (departure) => {
+  announceHostPeerDeparture(departure, 'toast.device_disconnected');
+});
 
 bus.on('network:grant-standard-room-administrator', ({ memberId, permissions }) => {
   if (!memberId) return;
@@ -1139,7 +1146,7 @@ bus.on('network:request-kick-standard-room-device', ({ peerId }) => {
   const target = getState('network.connectedPeers').find((peer) => peer.id === peerId);
   if (target?.status !== 'connected' || !target.conn?.open) return;
   bus.emit('network:kick-physical-device', peerId);
-  showToast(t('toast.device_kicked', { name: target.label || peerId }));
+  showToast(t('toast.physical_device_kicked', { name: deviceDisplayName(target) }));
 });
 
 // Signing the physical host in/out changes which verified account, if any,

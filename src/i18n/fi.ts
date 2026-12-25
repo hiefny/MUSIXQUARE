@@ -330,11 +330,12 @@ const fi: Record<I18nKey, string> = {
   'connect.generating_qr': 'Luodaan QR-koodia…',
   'connect.qr_load_failed': 'QR-koodia ei voitu ladata',
   'connect.kick_title': 'Poista laite',
+  'connect.kick_member_title': 'Poista osallistuja',
   'connect.kick_message': 'Poistetaanko {{name}} istunnosta?',
   'connect.kick_yes': 'Poista',
   'connect.kick_no': 'Ei',
   'connect.kicked_title': 'Poistettu',
-  'connect.kicked_message': 'Isäntä poisti sinut istunnosta.',
+  'connect.kicked_message': 'Isäntä tai ylläpitäjä poisti sinut tästä huoneesta.',
   'connect.copy_invite_link': 'Kopioi kutsulinkki',
   'connect.link_copied': 'Kutsulinkki kopioitu',
   'connect.room_password_title': 'Huoneen salasana',
@@ -603,9 +604,12 @@ const fi: Record<I18nKey, string> = {
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Näytönsäästäjä ei ole käytettävissä YouTuben toiston aikana',
-  'toast.device_disconnected': 'Laitteen {{name}} yhteys katkesi',
-  'toast.device_conn_error': 'Laitteen {{name}} yhteysvirhe',
+  'toast.device_disconnected': '{{name}}: yhteys katkesi',
+  'toast.device_conn_error': '{{name}}: yhteysvirhe',
   'toast.device_kicked': 'Laite {{name}} poistettiin',
+  'toast.physical_device_kicked': '{{name}} poistettiin',
+  'toast.already_left_room': 'On jo poistunut huoneesta',
+  'toast.administrator_already_revoked': 'Ylläpitäjäoikeudet on jo peruttu',
   'toast.remote_decode_device_wait':
     'Yksi laite ei pystynyt purkamaan kappaletta\nToisto jatkuu muilla laitteilla',
   'toast.invite_code_info': 'Yhdistettyjä: {{count}} | Koodi {{code}}',

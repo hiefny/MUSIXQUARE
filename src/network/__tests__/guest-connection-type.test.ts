@@ -500,6 +500,29 @@ describe('guest connection type authority', () => {
     expect(mocks.showToast).not.toHaveBeenCalled();
   });
 
+  it('names a removed device in the language of the administrator who removed it', async () => {
+    const { initGuestProtocolHandlers } = await import('../guest.ts');
+    const { handleData } = await import('../protocol.ts');
+    const { t } = await import('../../i18n/index.ts');
+
+    initGuestProtocolHandlers();
+    setState('network.isOperator', true);
+
+    await handleData(
+      {
+        type: MSG.OPERATOR_TOAST,
+        i18nKey: 'toast.physical_device_kicked',
+        i18nParams: { deviceId: 'laptop-ab12', devicePlatform: 'windows' },
+      },
+      conn,
+    );
+    expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(
+      t('toast.physical_device_kicked', {
+        name: t('connect.device_label', { platform: 'Windows', code: 'AB12' }),
+      }),
+    );
+  });
+
   // The host's own-language text is not read: hosts up to 9.0.21 sent it
   // beside the key, and no host ever sent it alone.
   it('ignores an operator toast that carries only text', async () => {

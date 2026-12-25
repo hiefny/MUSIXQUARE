@@ -4,7 +4,7 @@ import type { ConnectedPeer, DataConnection } from '../types/index.ts';
 import { releasePeerSlot } from './peer-state.ts';
 import { removeDepartedAnonymousAdministrator } from './standard-room-authority.ts';
 
-interface HostPeerDeparture {
+export interface HostPeerDeparture {
   peer: ConnectedPeer;
   remainingPeers: ConnectedPeer[];
   connection: DataConnection | null;

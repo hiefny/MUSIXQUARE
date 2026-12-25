@@ -784,7 +784,7 @@ describe('hint and accessible-name copy policy', () => {
     // Like the PRO removal dialog: the title says what happened, the message
     // says who did it.
     expect(ko['connect.kicked_title']).toBe(ko['pro.removed_title']);
-    expect(ko['connect.kicked_message']).toBe('방장이 이 방에서 내보냈어요.');
+    expect(ko['connect.kicked_message']).toBe('방장이나 관리자가 이 방에서 내보냈어요.');
     expect(ko['connect.kicked_message']).not.toContain(ko['connect.kicked_title']!);
   });
 

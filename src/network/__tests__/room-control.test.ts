@@ -325,7 +325,10 @@ describe('room control plane', () => {
 
   it('answers the administrator who removed someone, and nobody after a refusal', async () => {
     const { initRoomControl } = await import('../room-control.ts');
-    const target = makePeer('target', makeConnection('target'), { label: 'Removed person' });
+    const target = makePeer('target', makeConnection('target'), {
+      label: 'Removed person',
+      devicePlatform: 'windows',
+    });
     setState('network.connectedPeers', [target]);
     // The removal can take the person off the list before the answer is sent.
     bus.on('network:kick-device', () => setState('network.connectedPeers', []));
@@ -340,7 +343,15 @@ describe('room control plane', () => {
     handlers[MSG.REQUEST_KICK_PHYSICAL_DEVICE]?.({ targetPeerId: 'target' }, senderConn);
     handlers[MSG.REQUEST_KICK_DEVICE]?.({ targetPeerId: 'target' }, senderConn);
     expect(mocks.safeSend.mock.calls).toEqual([
-      [senderConn, answer],
+      // One device: its name is written by the administrator's own App.
+      [
+        senderConn,
+        {
+          type: MSG.OPERATOR_TOAST,
+          i18nKey: 'toast.physical_device_kicked',
+          i18nParams: { deviceId: 'target', devicePlatform: 'windows' },
+        },
+      ],
       [senderConn, answer],
     ]);
 

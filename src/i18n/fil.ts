@@ -334,11 +334,12 @@ const fil: Record<I18nKey, string> = {
   'connect.generating_qr': 'Ginagawa ang QR code...',
   'connect.qr_load_failed': 'Hindi ma-load ang QR code',
   'connect.kick_title': 'Alisin ang device',
+  'connect.kick_member_title': 'Alisin ang kalahok',
   'connect.kick_message': 'Alisin ang {{name}} sa session?',
   'connect.kick_yes': 'Alisin',
   'connect.kick_no': 'Hindi',
   'connect.kicked_title': 'Inalis',
-  'connect.kicked_message': 'Inalis ka ng host sa session.',
+  'connect.kicked_message': 'Inalis ka sa kuwartong ito ng host o ng isang administrator.',
   'connect.copy_invite_link': 'Kopyahin ang link',
   'connect.link_copied': 'Nakopya ang link ng imbitasyon',
   'connect.room_password_title': 'Password ng kuwarto',
@@ -624,9 +625,12 @@ const fil: Record<I18nKey, string> = {
 
   // ─── Dynamic na notification ─────────────────────────────────────
   'toast.screensaver_youtube': 'Hindi magagamit ang screensaver habang nagpe-play ang YouTube',
-  'toast.device_disconnected': 'Nadiskonekta si {{name}}',
-  'toast.device_conn_error': 'May error sa koneksyon ni {{name}}',
+  'toast.device_disconnected': 'Nadiskonekta: {{name}}',
+  'toast.device_conn_error': 'May error sa koneksyon: {{name}}',
   'toast.device_kicked': 'Inalis si {{name}}',
+  'toast.physical_device_kicked': 'Inalis ang {{name}}',
+  'toast.already_left_room': 'Nakaalis na sa kuwarto',
+  'toast.administrator_already_revoked': 'Nabawi na ang pahintulot ng administrator',
   'toast.remote_decode_device_wait':
     'Hindi na-decode ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',
   'toast.invite_code_info': '{{count}} nakakonekta | Code {{code}}',

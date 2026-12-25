@@ -846,7 +846,7 @@ const vi: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Nên giảm âm lượng thiết bị của chủ phòng để tránh tiếng vọng.',
   'chat.system_audio_stopped_system_message':
-    'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng có thể tăng lại âm lượng để thiết bị này tiếp tục làm loa.',
+    'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng có thể tăng lại âm lượng để thiết bị của mình tiếp tục làm loa.',
   'chat.remote_upload_limited_system_message':
     'Đã đạt giới hạn tải tệp lên\nNgười tham gia từ xa nên thử lại sau',
   'chat.remote_storage_quota_system_message':

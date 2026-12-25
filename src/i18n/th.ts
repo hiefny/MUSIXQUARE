@@ -435,7 +435,7 @@ const th: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'เริ่มแชร์เสียงระบบแล้ว ความหน่วงเล็กน้อยระหว่างอุปกรณ์ของเจ้าของห้องกับผู้เข้าร่วมเป็นเรื่องปกติ แนะนำให้ลดระดับเสียงของอุปกรณ์เจ้าของห้องเพื่อเลี่ยงเสียงสะท้อน',
   'chat.system_audio_stopped_system_message':
-    'สิ้นสุดการแชร์เสียงระบบแล้ว เจ้าของห้องเพิ่มระดับเสียงกลับได้แล้ว เพื่อให้อุปกรณ์นี้ทำหน้าที่เป็นลำโพงอีกครั้ง',
+    'สิ้นสุดการแชร์เสียงระบบแล้ว เจ้าของห้องเพิ่มระดับเสียงกลับได้แล้ว เพื่อให้อุปกรณ์ของเจ้าของห้องทำหน้าที่เป็นลำโพงอีกครั้ง',
   'chat.remote_upload_limited_system_message':
     'ถึงขีดจำกัดการอัปโหลดไฟล์แล้ว\nผู้เข้าร่วมระยะไกลควรลองใหม่ภายหลัง',
   'chat.remote_storage_quota_system_message':
@@ -448,7 +448,7 @@ const th: Record<I18nKey, string> = {
   'chat.pinned_close': 'ปิดประกาศ',
   'chat.cmd_whisper_from': 'กระซิบจาก {{name}}',
   'chat.cmd_whisper_to': 'กระซิบถึง {{name}}',
-  'chat.cmd_target_not_found': 'ไม่พบเป้าหมาย: {{target}}',
+  'chat.cmd_target_not_found': 'ไม่พบอุปกรณ์: {{target}}',
   'chat.cmd_no_permission': 'คุณไม่มีสิทธิ์',
   'chat.cmd_nick_changed': 'เปลี่ยนชื่อเป็น {{name}} แล้ว',
   'chat.cmd_already_op': '{{name}} เป็นผู้ดูแลอยู่แล้ว',

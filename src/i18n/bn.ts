@@ -448,7 +448,7 @@ const bn: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অতিথি ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম কমিয়ে রাখুন।',
   'chat.system_audio_stopped_system_message':
-    'সিস্টেম অডিও শেয়ার করা শেষ হয়েছে। এই ডিভাইসটি আবার স্পিকার হিসেবে কাজ করতে হোস্ট এখন ভলিউম বাড়াতে পারেন।',
+    'সিস্টেম অডিও শেয়ার করা শেষ হয়েছে। হোস্ট এখন ভলিউম বাড়াতে পারেন, যাতে তাঁর ডিভাইসটি আবার স্পিকার হিসেবে কাজ করে।',
   'chat.remote_upload_limited_system_message':
     'ফাইল আপলোডের সীমা শেষ হয়েছে\nদূর থেকে যুক্ত অংশগ্রহণকারীরা পরে আবার চেষ্টা করুন',
   'chat.remote_storage_quota_system_message':
@@ -461,7 +461,7 @@ const bn: Record<I18nKey, string> = {
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
-  'chat.cmd_target_not_found': 'লক্ষ্য পাওয়া যায়নি: {{target}}',
+  'chat.cmd_target_not_found': 'ডিভাইস পাওয়া যায়নি: {{target}}',
   'chat.cmd_no_permission': 'আপনার অনুমতি নেই',
   'chat.cmd_nick_changed': 'নাম পরিবর্তন করে {{name}} করা হয়েছে',
   'chat.cmd_already_op': '{{name}} ইতিমধ্যে অ্যাডমিন',

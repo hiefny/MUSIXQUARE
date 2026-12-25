@@ -464,7 +464,7 @@ const ur: Record<I18nKey, string> = {
   'chat.pinned_close': 'اطلاع ہٹائیں',
   'chat.cmd_whisper_from': '{{name}} کی جانب سے نجی پیغام',
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
-  'chat.cmd_target_not_found': 'ہدف نہیں ملا: {{target}}',
+  'chat.cmd_target_not_found': 'آلہ نہیں ملا: {{target}}',
   'chat.cmd_no_permission': 'آپ کے پاس اجازت نہیں',
   'chat.cmd_nick_changed': 'نام بدل کر {{name}} کر دیا گیا',
   'chat.cmd_already_op': '{{name}} پہلے ہی منتظم ہیں',

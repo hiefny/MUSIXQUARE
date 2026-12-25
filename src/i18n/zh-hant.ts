@@ -797,7 +797,7 @@ const zhHant: Record<I18nKey, string> = {
   'chat.pinned_close': '關閉公告',
   'chat.cmd_whisper_from': '來自 {{name}} 的私訊',
   'chat.cmd_whisper_to': '傳給 {{name}} 的私訊',
-  'chat.cmd_target_not_found': '找不到目標：{{target}}',
+  'chat.cmd_target_not_found': '找不到裝置：{{target}}',
   'chat.cmd_no_permission': '你沒有執行此指令的權限',
   'chat.cmd_nick_changed': '暱稱已改為 {{name}}',
   'chat.cmd_already_op': '{{name}} 已經是管理員',

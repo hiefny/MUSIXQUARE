@@ -871,11 +871,11 @@ const pa: Record<I18nKey, string> = {
     'ਹੋਸਟ ਕੋਲ 3 ਚੋਣਾਂ ਹਨ।<ul class="help-list"><li><strong>ਸਥਾਨਕ ਫ਼ਾਈਲ ਲੋਡ ਕਰੋ:</strong> ਆਪਣੀ ਡਿਵਾਈਸ ਵਿੱਚੋਂ ਸੰਗੀਤ ਚੁਣੋ। ਸਟੀਕ ਸਿੰਕ ਉਪਲਬਧ ਹੈ</li><li><strong>ਇਕੱਠੇ YouTube:</strong> ਵੀਡੀਓ ਅਤੇ ਪਲੇਲਿਸਟ ਚੱਲਦੀਆਂ ਹਨ। ਚੈਨਲ ਵੰਡ ਜਾਂ ਆਡੀਓ ਪ੍ਰਭਾਵ ਨਹੀਂ</li><li><strong>ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ:</strong> ਜਦੋਂ ਹੋਸਟ ਕੰਪਿਊਟਰ ਉੱਤੇ Chromium-ਆਧਾਰਿਤ ਬ੍ਰਾਊਜ਼ਰ ਵਰਤਦਾ ਹੈ ਤਾਂ ਉਪਲਬਧ</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>ਕੋਡ ਦਾਖਲ ਕੀਤਾ ਪਰ ਕਨੈਕਟ ਨਹੀਂ ਹੁੰਦਾ:</strong> ਕੋਡ ਵੇਖੋ ਅਤੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਕੰਪਨੀ, ਸਕੂਲ ਜਾਂ VPN ਨੈੱਟਵਰਕ ਕਨੈਕਸ਼ਨ ਉੱਤੇ ਪਾਬੰਦੀ ਲਾ ਸਕਦੇ ਹਨ।</li><li><strong>ਅਸਥਿਰ ਕਨੈਕਸ਼ਨ:</strong> ਸਥਾਨਕ ਭਾਗੀਦਾਰ ਰਾਊਟਰ ਦੇ ਨੇੜੇ ਰਹਿਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਅਤੇ ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਸਥਿਰ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵਰਤਣ।</li><li><strong>ਹੋਰ ਸਮੱਸਿਆਵਾਂ:</strong> ਨੈੱਟਵਰਕ ਦੀ ਸਥਿਤੀ ਵੇਖੋ ਅਤੇ ਸਾਰੀਆਂ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਐਪ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ। ਕੋਈ ਸਵਾਲ ਹੋਵੇ ਤਾਂ <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> ਵੇਖੋ ਜਾਂ ਸਭ ਤੋਂ ਹੇਠਾਂ ਦਿੱਤੀ ਈਮੇਲ ਰਾਹੀਂ ਸਾਡੇ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।</li></ul>',
-  'chat.peer_connected': '{{name}} ਸ਼ਾਮਲ ਹੋ ਗਿਆ',
+  'chat.peer_connected': '{{name}} ਸ਼ਾਮਲ ਹੋਏ',
   'chat.tracks_added': '{{name}} ਨੇ {{count}} ਟਰੈਕ ਜੋੜੇ',
   'chat.track_added_named': '{{name}} ਨੇ 1 ਟਰੈਕ ਜੋੜਿਆ: {{title}}',
   'chat.tracks_added_named': '{{name}} ਨੇ {{title}} ਸਮੇਤ {{count}} ਟਰੈਕ ਜੋੜੇ',
-  'chat.peer_disconnected': '{{name}} ਬਾਹਰ ਚਲਾ ਗਿਆ',
+  'chat.peer_disconnected': '{{name}} ਬਾਹਰ ਚਲੇ ਗਏ',
   'chat.participant_connection_unstable_recovering':
     '{{name}} ਦਾ ਕਨੈਕਸ਼ਨ ਅਸਥਿਰ ਹੈ। ਇਸ ਨੂੰ ਬਹਾਲ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਹੋ ਰਹੀ ਹੈ।',
   'chat.empty_html': 'ਹਾਲੇ ਕੋਈ ਸੁਨੇਹਾ ਨਹੀਂ ਹੈ।<br>ਪਹਿਲਾ ਸੁਨੇਹਾ ਭੇਜੋ!',

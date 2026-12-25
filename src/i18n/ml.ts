@@ -167,7 +167,7 @@ const ml: Record<I18nKey, string> = {
   'playlist.select_mode_hint': 'ഈ ട്രാക്ക് തിരഞ്ഞെടുത്ത് തിരഞ്ഞെടുക്കൽ മോഡിലേക്ക് പോകുക',
   'playlist.deselect_all': 'എല്ലാം തിരഞ്ഞെടുപ്പിൽ നിന്ന് മാറ്റുക',
   'playlist.select_all': 'എല്ലാം തിരഞ്ഞെടുക്കുക',
-  'playlist.selected_count': '{{count}} തെരഞ്ഞെടുത്തു',
+  'playlist.selected_count': '{{count}} തിരഞ്ഞെടുത്തു',
   'playlist.slots_title': 'ഒന്നിലധികം പ്ലേലിസ്റ്റുകൾ',
   'playlist.slots_subtitle': 'ഒന്നിലധികം പ്ലേലിസ്റ്റുകൾ ഉപയോഗിച്ച് ട്രാക്കുകളുടെ സെറ്റുകൾ വേഗത്തിൽ മാറ്റാം.',
   'playlist.slot_tracks': '{{count}} ട്രാക്കുകൾ',
@@ -447,7 +447,7 @@ const ml: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ ആരംഭിച്ചു. ഹോസ്റ്റിന്റെയും അതിഥി ഡിവൈസുകളുടെയും ഇടയിൽ നേരിയ കാലതാമസം സാധാരണമാണ്. എക്കോ ഒഴിവാക്കാൻ ഹോസ്റ്റ് ഡിവൈസിന്റെ ശബ്ദനില കുറയ്ക്കാൻ ശുപാർശ ചെയ്യുന്നു.',
   'chat.system_audio_stopped_system_message':
-    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു. ഈ ഡിവൈസിന് വീണ്ടും സ്പീക്കറായി പ്രവർത്തിക്കാൻ ഹോസ്റ്റിന് ഇപ്പോൾ അതിന്റെ ശബ്ദനില കൂട്ടാം.',
+    'സിസ്റ്റം ഓഡിയോ പങ്കിടൽ അവസാനിച്ചു. ഹോസ്റ്റിന്റെ ഡിവൈസിന് വീണ്ടും സ്പീക്കറായി പ്രവർത്തിക്കാൻ ഹോസ്റ്റിന് ഇപ്പോൾ അതിന്റെ ശബ്ദനില കൂട്ടാം.',
   'chat.remote_upload_limited_system_message':
     'ഫയൽ അപ്‌ലോഡ് പരിധിയിലെത്തി\nറിമോട്ട് പങ്കാളികൾ പിന്നീട് വീണ്ടും ശ്രമിക്കുക',
   'chat.remote_storage_quota_system_message':
@@ -460,7 +460,7 @@ const ml: Record<I18nKey, string> = {
   'chat.pinned_close': 'അറിയിപ്പ് ഒഴിവാക്കുക',
   'chat.cmd_whisper_from': '{{name}}-ൽ നിന്നുള്ള സ്വകാര്യ സന്ദേശം',
   'chat.cmd_whisper_to': '{{name}}-നുള്ള സ്വകാര്യ സന്ദേശം',
-  'chat.cmd_target_not_found': 'ലക്ഷ്യം കണ്ടെത്തിയില്ല: {{target}}',
+  'chat.cmd_target_not_found': 'ഡിവൈസ് കണ്ടെത്തിയില്ല: {{target}}',
   'chat.cmd_no_permission': 'നിങ്ങൾക്ക് അനുമതിയില്ല',
   'chat.cmd_nick_changed': 'പേര് {{name}} എന്നാക്കി മാറ്റി',
   'chat.cmd_already_op': '{{name}} ഇതിനകം അഡ്മിനാണ്',
@@ -555,8 +555,8 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube പ്ലേ ചെയ്യുമ്പോൾ സ്ക്രീൻസേവർ ഉപയോഗിക്കാനാകില്ല',
-  'toast.device_disconnected': '{{name}}-ന്റെ ബന്ധം വിച്ഛേദിച്ചു',
-  'toast.device_conn_error': '{{name}}-ന്റെ ബന്ധത്തിൽ പിശക്',
+  'toast.device_disconnected': '{{name}}-ന്റെ കണക്ഷൻ വിച്ഛേദിച്ചു',
+  'toast.device_conn_error': '{{name}}-ന്റെ കണക്ഷനിൽ പിശക്',
   'toast.device_kicked': '{{name}}-നെ പുറത്താക്കി',
   'toast.remote_decode_device_wait':
     'ഒരു ഡിവൈസിന് ഈ ട്രാക്ക് ഡീകോഡ് ചെയ്യാനായില്ല\nമറ്റെല്ലാവർക്കും പ്ലേബാക്ക് തുടരുന്നു',
@@ -570,7 +570,7 @@ const ml: Record<I18nKey, string> = {
   'toast.preparing_next': 'അടുത്ത ട്രാക്ക് തയ്യാറാക്കുന്നു... ({{name}})',
   'toast.op_status': '{{label}} അനുമതി {{status}}',
   'toast.file_read_error': 'ഫയൽ വായിക്കുന്നതിൽ പിശക്: {{name}}',
-  'toast.host_ended_connection': 'ഹോസ്റ്റ് ബന്ധം അവസാനിപ്പിച്ചു',
+  'toast.host_ended_connection': 'ഹോസ്റ്റ് കണക്ഷൻ അവസാനിപ്പിച്ചു',
   'toast.host_background_blocked': 'ഹോസ്റ്റ് ഡിവൈസ് പശ്ചാത്തലത്തിലാണ്\nഹോസ്റ്റ് ആപ്പ് വീണ്ടും തുറന്നാൽ നിയന്ത്രിക്കാം',
   'toast.host_unresponsive_chat': 'സന്ദേശം അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
   'toast.host_unresponsive_blocked': 'അഭ്യർത്ഥന അയയ്ക്കാനായില്ല\nഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല',
@@ -686,7 +686,7 @@ const ml: Record<I18nKey, string> = {
   'error.network_generic': 'ഒരു നെറ്റ്‌വർക്ക് പിശക് സംഭവിച്ചു',
   'error.session_handshake_failed': 'സെഷൻ ബന്ധം പൂർത്തിയാക്കാനായില്ല. രണ്ട് ഡിവൈസുകളും പുതുക്കി വീണ്ടും ശ്രമിക്കുക.',
   'error.host_unreachable': 'ഹോസ്റ്റ് സെഷനിൽ നിന്ന് പുറത്തുപോയതായി തോന്നുന്നു',
-  'error.host_disconnected': 'ഹോസ്റ്റുമായുള്ള ബന്ധം വിച്ഛേദിച്ചു',
+  'error.host_disconnected': 'ഹോസ്റ്റുമായുള്ള കണക്ഷൻ വിച്ഛേദിച്ചു',
   'error.host_conn_error': 'ഹോസ്റ്റുമായി ബന്ധിപ്പിക്കുന്നതിനിടെ പിശക് സംഭവിച്ചു',
   'error.connect_failed': 'ബന്ധം പരാജയപ്പെട്ടു',
   'error.peer_not_ready': 'പിയർ ബന്ധം ഇതുവരെ തയ്യാറായിട്ടില്ല',
@@ -888,7 +888,7 @@ const ml: Record<I18nKey, string> = {
   'chat.tracks_added_named': '{{name}} {{count}} ട്രാക്കുകൾ ചേർത്തു: {{title}} ഉൾപ്പെടെ',
   'chat.peer_disconnected': '{{name}} പുറത്തുപോയി',
   'chat.participant_connection_unstable_recovering':
-    '{{name}}-ന്റെ ബന്ധം അസ്ഥിരമാണ്. വീണ്ടെടുക്കാൻ ശ്രമിക്കുന്നു.',
+    '{{name}}-ന്റെ കണക്ഷൻ അസ്ഥിരമാണ്. വീണ്ടെടുക്കാൻ ശ്രമിക്കുന്നു.',
   'chat.empty_html': 'ഇതുവരെ സന്ദേശങ്ങളില്ല.<br>ആദ്യ സന്ദേശം അയയ്ക്കൂ!',
   'chat.msg_truncated': 'സന്ദേശം {{max}} അക്ഷരങ്ങളായി ചുരുക്കി',
   'chat.limit_remaining': 'ശേഷിക്കുന്നത്: {{count}}',

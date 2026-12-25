@@ -861,7 +861,7 @@ const id: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Berbagi audio sistem dimulai. Sedikit jeda antara host dan peserta adalah wajar, jadi sebaiknya turunkan volume perangkat host sebisa mungkin agar tidak bergema.',
   'chat.system_audio_stopped_system_message':
-    'Berbagi audio sistem berakhir. Host, silakan naikkan kembali volume perangkat Anda agar perangkat ini dapat menjadi speaker lagi.',
+    'Berbagi audio sistem berakhir. Host, silakan naikkan kembali volume perangkat Anda agar dapat menjadi speaker lagi.',
   'chat.remote_upload_limited_system_message':
     'Batas unggahan file tercapai\nPeserta jarak jauh sebaiknya mencoba lagi nanti',
   'chat.remote_storage_quota_system_message':

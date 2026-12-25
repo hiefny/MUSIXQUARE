@@ -425,8 +425,8 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_frozen': 'அரட்டை உறையவைக்கப்பட்டது',
   'chat.cmd_unfrozen': 'அரட்டை மீண்டும் இயக்கப்பட்டது',
   'chat.cmd_frozen_blocked': 'அரட்டை தற்போது உறையவைக்கப்பட்டுள்ளது',
-  'chat.cmd_muted': '{{name}} இனி அரட்டை செய்திகளை அனுப்ப முடியாது',
-  'chat.cmd_unmuted': '{{name}} மீண்டும் அரட்டை செய்திகளை அனுப்பலாம்',
+  'chat.cmd_muted': '{{name}} இனி அரட்டைச் செய்திகளை அனுப்ப முடியாது',
+  'chat.cmd_unmuted': '{{name}} மீண்டும் அரட்டைச் செய்திகளை அனுப்பலாம்',
   'chat.cmd_clear': 'அரட்டை அழிக்கப்பட்டது',
   'chat.cmd_filter_on': 'தகாத சொல் வடிகட்டி இயக்கப்பட்டது',
   'chat.cmd_filter_off': 'தகாத சொல் வடிகட்டி முடக்கப்பட்டது',
@@ -451,7 +451,7 @@ const ta: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'சிஸ்டம் ஆடியோ பகிர்வு தொடங்கியது. ஹோஸ்ட் மற்றும் விருந்தினர் சாதனங்களுக்கு இடையிலான சிறிய தாமதம் இயல்பானது. எதிரொலியைத் தவிர்க்க ஹோஸ்ட் சாதனத்தின் ஒலியளவைக் குறைக்கப் பரிந்துரைக்கிறோம்.',
   'chat.system_audio_stopped_system_message':
-    'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது. இந்தச் சாதனம் மீண்டும் ஸ்பீக்கராகச் செயல்பட ஹோஸ்ட் இப்போது ஒலியளவை அதிகரிக்கலாம்.',
+    'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது. ஹோஸ்டின் சாதனம் மீண்டும் ஸ்பீக்கராகச் செயல்பட ஹோஸ்ட் இப்போது ஒலியளவை அதிகரிக்கலாம்.',
   'chat.remote_upload_limited_system_message':
     'கோப்பு பதிவேற்ற வரம்பை எட்டிவிட்டது\nதொலைநிலைப் பங்கேற்பாளர்கள் பின்னர் மீண்டும் முயலவும்',
   'chat.remote_storage_quota_system_message':
@@ -464,7 +464,7 @@ const ta: Record<I18nKey, string> = {
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
   'chat.cmd_whisper_to': '{{name}}-க்குத் தனிச் செய்தி',
-  'chat.cmd_target_not_found': 'இலக்கு கிடைக்கவில்லை: {{target}}',
+  'chat.cmd_target_not_found': 'சாதனம் கிடைக்கவில்லை: {{target}}',
   'chat.cmd_no_permission': 'உங்களுக்கு அனுமதி இல்லை',
   'chat.cmd_nick_changed': 'பெயர் {{name}} என மாற்றப்பட்டது',
   'chat.cmd_already_op': '{{name}} ஏற்கனவே நிர்வாகியாக உள்ளார்',
@@ -515,7 +515,7 @@ const ta: Record<I18nKey, string> = {
   'chat.debug_copied': 'பிழைத்திருத்தத் தகவல் நகலெடுக்கப்பட்டது\nபிழையைக் கண்டால் உருவாக்குநருக்கு அனுப்பவும்',
   'chat.seek_to': '{{time}}-க்குச் செல்',
   'chat.copied': 'அரட்டை நகலெடுக்கப்பட்டது',
-  'chat.copy_hint': 'இந்த அரட்டை செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
+  'chat.copy_hint': 'இந்த அரட்டைச் செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
 
   // ─── YouTube ─────────────────────────────────────────────────────
   'youtube.enter_link': 'YouTube இணைப்பை உள்ளிடு',

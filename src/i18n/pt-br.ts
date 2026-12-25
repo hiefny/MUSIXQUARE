@@ -188,7 +188,7 @@ const ptBr: Record<I18nKey, string> = {
   'settings.bass_title': 'Graves virtuais',
   'settings.exciter_title': 'Agudos virtuais',
   'settings.subwoofer_adjust': 'Corte do subwoofer',
-  'settings.subwoofer_cutoff': 'Frequência de corte',
+  'settings.subwoofer_cutoff': 'Frequência de corte do subwoofer',
   'settings.default_0pct': 'Padrão 0%',
   'settings.default_01s': 'Padrão 0,1 s',
   'settings.default_20khz': 'Padrão 20,0 kHz',
@@ -628,7 +628,8 @@ const ptBr: Record<I18nKey, string> = {
   'toast.playlist_ended': 'A reprodução da última mídia terminou',
   'toast.connection_closing': 'Conexão perdida; a configuração não foi sincronizada',
   'toast.host_changed_setting': 'Configurações alteradas',
-  'toast.session_mismatch': 'Sessão incompatível\nA transferência do arquivo será repetida',
+  'toast.session_mismatch':
+    'Os dados da sala não coincidem\nA transferência do arquivo será repetida',
 
   // Error
   'error.https_required': 'HTTPS obrigatório: funciona apenas em conexão segura',
@@ -819,7 +820,7 @@ const ptBr: Record<I18nKey, string> = {
   'pro.upload.room_state_limit':
     'Esta sala PRO não aceita mais alterações no momento. Selecione o arquivo novamente daqui a pouco.',
   'pro.upload.pending_limit':
-    'Há envios não concluídos demais nesta sala PRO. Tente novamente daqui a pouco.',
+    'Há muitos envios não concluídos nesta sala PRO. Tente novamente daqui a pouco.',
   'pro.upload.playlist_switched':
     'Outra playlist ficou ativa antes de esta faixa ser adicionada. Selecione o arquivo novamente.',
   'pro.upload.permission_required': 'É necessária permissão para gerenciar mídia.',
@@ -876,9 +877,9 @@ const ptBr: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Este dispositivo não consegue reproduzir a faixa atual.',
   'chat.system_audio_started_system_message':
-    'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos diminuir o volume do dispositivo do anfitrião.',
+    'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos deixar o volume do dispositivo do anfitrião o mais baixo possível.',
   'chat.system_audio_stopped_system_message':
-    'Compartilhamento de áudio do sistema encerrado. Anfitrião, você pode aumentar o volume novamente para que este dispositivo volte a funcionar como alto-falante.',
+    'Compartilhamento de áudio do sistema encerrado. Anfitrião, aumente o volume novamente para que seu dispositivo volte a funcionar como alto-falante.',
   'chat.remote_upload_limited_system_message':
     'Limite de envio de arquivos atingido\nOs participantes remotos devem tentar novamente depois',
   'chat.remote_storage_quota_system_message':
@@ -893,7 +894,7 @@ const ptBr: Record<I18nKey, string> = {
   'chat.pinned_close': 'Dispensar aviso',
   'chat.cmd_whisper_from': 'Mensagem privada de {{name}}',
   'chat.cmd_whisper_to': 'Mensagem privada para {{name}}',
-  'chat.cmd_target_not_found': 'Destinatário não encontrado: {{target}}',
+  'chat.cmd_target_not_found': 'Dispositivo não encontrado: {{target}}',
   'chat.cmd_no_permission': 'Você não tem permissão',
   'chat.cmd_nick_changed': 'Apelido alterado para {{name}}',
   'chat.cmd_already_op': '{{name}} já é administrador',

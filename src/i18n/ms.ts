@@ -464,7 +464,7 @@ const ms: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan untuk mengelakkan gema.',
   'chat.system_audio_stopped_system_message':
-    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti ini boleh berfungsi sebagai pembesar suara semula.',
+    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti hos boleh berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
     'Had muat naik fail dicapai\nPeserta jarak jauh perlu cuba lagi kemudian',
   'chat.remote_storage_quota_system_message':
@@ -478,7 +478,7 @@ const ms: Record<I18nKey, string> = {
   'chat.pinned_close': 'Tutup notis',
   'chat.cmd_whisper_from': 'Bisikan daripada {{name}}',
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
-  'chat.cmd_target_not_found': 'Sasaran tidak ditemui: {{target}}',
+  'chat.cmd_target_not_found': 'Peranti tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
   'chat.cmd_nick_changed': 'Nama ditukar kepada {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi pentadbir',

@@ -444,7 +444,7 @@ const gu: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. હોસ્ટ અને મહેમાન ડિવાઇસ વચ્ચે થોડો વિલંબ સામાન્ય છે. પડઘો ટાળવા હોસ્ટ ડિવાઇસનો અવાજ ઘટાડવાની ભલામણ છે.',
   'chat.system_audio_stopped_system_message':
-    'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. આ ડિવાઇસ ફરી સ્પીકર બની શકે તે માટે હોસ્ટ હવે તેનો અવાજ વધારી શકે છે.',
+    'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. હોસ્ટનું ડિવાઇસ ફરી સ્પીકર બની શકે તે માટે હોસ્ટ હવે તેનો અવાજ વધારી શકે છે.',
   'chat.remote_upload_limited_system_message':
     'ફાઇલ અપલોડની મર્યાદા આવી ગઈ છે\nદૂરસ્થ સહભાગીઓએ પછી ફરી પ્રયાસ કરવો',
   'chat.remote_storage_quota_system_message':
@@ -457,7 +457,7 @@ const gu: Record<I18nKey, string> = {
   'chat.pinned_close': 'સૂચના બંધ કરો',
   'chat.cmd_whisper_from': '{{name}} તરફથી ખાનગી સંદેશ',
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
-  'chat.cmd_target_not_found': 'લક્ષ્ય મળ્યું નથી: {{target}}',
+  'chat.cmd_target_not_found': 'ડિવાઇસ મળ્યું નથી: {{target}}',
   'chat.cmd_no_permission': 'તમારી પાસે પરવાનગી નથી',
   'chat.cmd_nick_changed': 'નામ બદલીને {{name}} કર્યું',
   'chat.cmd_already_op': '{{name}} પહેલેથી સંચાલક છે',

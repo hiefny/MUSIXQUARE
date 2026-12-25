@@ -254,9 +254,9 @@ const pl: Record<I18nKey, string> = {
   'settings.eq_off': 'Wył.',
   'settings.lowpass': 'Filtr dolnoprzepustowy',
   'settings.highpass': 'Filtr górnoprzepustowy',
-  'settings.surround_title': 'Wirtualny dźwięk przestrzenny',
+  'settings.surround_title': 'Wirtualny surround',
   'settings.bass_title': 'Wirtualny bas',
-  'settings.exciter_title': 'Wirtualne wysokie tony',
+  'settings.exciter_title': 'Wirtualne soprany',
   'settings.subwoofer_adjust': 'Odcięcie subwoofera',
   'settings.subwoofer_cutoff': 'Częstotliwość odcięcia subwoofera',
   'settings.default_0pct': 'Domyślnie: 0%',
@@ -607,10 +607,10 @@ const pl: Record<I18nKey, string> = {
     'Synchronizacja ustawień jest włączona\nTylko na tym urządzeniu: wyłącz ją w Ustawieniach',
   'toast.virtual_bass_on': 'Wirtualny bas jest włączony',
   'toast.virtual_bass_off': 'Wirtualny bas jest wyłączony',
-  'toast.virtual_treble_on': 'Wirtualne wysokie tony są włączone',
-  'toast.virtual_treble_off': 'Wirtualne wysokie tony są wyłączone',
-  'toast.virtual_surround_on': 'Wirtualny dźwięk przestrzenny jest włączony',
-  'toast.virtual_surround_off': 'Wirtualny dźwięk przestrzenny jest wyłączony',
+  'toast.virtual_treble_on': 'Wirtualne soprany są włączone',
+  'toast.virtual_treble_off': 'Wirtualne soprany są wyłączone',
+  'toast.virtual_surround_on': 'Wirtualny surround jest włączony',
+  'toast.virtual_surround_off': 'Wirtualny surround jest wyłączony',
   'toast.virtual_effects_off': 'Wszystkie efekty wirtualne są wyłączone',
   'toast.media_management_required': 'Wymagane jest uprawnienie do zarządzania multimediami',
   'toast.playback_control_required': 'Wymagane jest uprawnienie do sterowania odtwarzaniem',
@@ -656,7 +656,8 @@ const pl: Record<I18nKey, string> = {
   'toast.yt_sync_start': 'Synchronizowanie…',
   'toast.yt_rendezvous_start': 'Synchronizacja z hostem…',
   'toast.yt_rendezvous_done': 'Synchronizacja zakończona',
-  'toast.yt_rendezvous_host_paused': 'Host wstrzymał odtwarzanie: wyrównano tylko aktualną pozycję',
+  'toast.yt_rendezvous_host_paused':
+    'Host wstrzymał odtwarzanie: zsynchronizowano tylko aktualną pozycję',
   'toast.yt_rendezvous_no_data': 'Brak danych odtwarzania od hosta\nSpróbuj ponownie za chwilę',
   'toast.yt_rendezvous_timeout': 'Synchronizacja nie powiodła się\nSpróbuj ponownie za chwilę',
   'toast.yt_manual_sync_prompt':
@@ -664,14 +665,14 @@ const pl: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Playlista dobiegła końca',
   'toast.connection_closing': 'Połączenie przerwane, ustawienie niezsynchronizowane',
   'toast.host_changed_setting': 'Ustawienia zostały zmienione',
-  'toast.session_mismatch': 'Niezgodność pokoju\nPrzesyłanie pliku zostanie ponowione',
+  'toast.session_mismatch': 'Niezgodność sesji przesyłania pliku\nPrzesyłanie zostanie ponowione',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Wczytywanie utworu demo z serwera…',
   'transfer.demo_loaded': 'Utwór demo gotowy',
   'transfer.demo_load_fail': 'Nie udało się wczytać utworu demo:',
   'transfer.demo_loading_short': 'Wczytywanie utworu demo…',
-  'transfer.file_requesting': 'Pobieranie pliku…',
+  'transfer.file_requesting': 'Wysyłanie prośby o plik…',
   'transfer.file_sending': 'Wysyłanie pliku…',
   'transfer.file_wait': 'Oczekiwanie na plik…\nPoczekaj chwilę',
   'transfer.preload_done': 'Użyto wstępnie wczytanego pliku!',
@@ -937,7 +938,7 @@ const pl: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Połącz bezprzewodowo wiele urządzeń,<br>aby stworzyć potężny system audio.<br>Użyj 6-cyfrowego kodu zaproszenia, aby się połączyć.',
   'setup.play_together_desc_html':
-    'Kiedy host odtwarza materiał,<br>wszystkie połączone urządzenia grają synchronicznie.<br>Naciśnij „Synchronizuj”, aby wyrównać dźwięk.',
+    'Kiedy host odtwarza materiał,<br>wszystkie połączone urządzenia grają synchronicznie.<br>Naciśnij „Sync”, aby zsynchronizować dźwięk.',
   'setup.spatial_audio_desc_html':
     'Ustaw rolę dla każdego urządzenia.<br>Odtwarzaj lewy i prawy dźwięk osobno<br>i poczuj głęboki bas dzięki subwooferowi.',
   'setup.advanced_audio_desc_html':
@@ -983,7 +984,7 @@ const pl: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Informacje o usłudze',
   'legal.content_html':
-    '<strong>Polityka prywatności</strong><br><span data-legal-standard-storage>W tej samej sieci większość treści pokoju jest przesyłana bezpośrednio między urządzeniami. Serwer sygnalizacyjny tylko przez krótki czas przetwarza dane potrzebne do obsługi pokoju, uwierzytelniania i ponownego łączenia; część danych związanych z połączeniami zdalnymi lub dużymi pokojami przechodzi przez Cloudflare. Pliki udostępniane zdalnie są przechowywane maksymalnie przez 24 godziny w prywatnej przestrzeni Cloudflare; tylko uczestnicy pokoju otrzymują tymczasowy dostęp do pobierania. MUSIXQUARE uzyskuje dostęp do danych, analizuje je lub przechowuje wyłącznie w celu świadczenia, obsługi i zabezpieczania usługi.</span><span data-legal-pro-storage>Pokoje PRO przechowują w Cloudflare stan pokoju, uczestników, playlisty, odtwarzania i przesyłanych plików potrzebny do działania. Oryginalne pliki z playlisty pozostają w prywatnej przestrzeni Cloudflare; tylko uczestnicy pokoju mogą je pobierać za pomocą adresów URL o krótkim okresie ważności. Pliki są usuwane, gdy administrator pokoju usuwa je z playlisty albo operator usuwa dane pokoju. MUSIXQUARE uzyskuje dostęp do danych, analizuje je lub przechowuje wyłącznie w celu świadczenia, obsługi i zabezpieczania usługi.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dowiedz się więcej</a><br><br><strong>Informacja o prawach autorskich</strong><br>Treści udostępniane za pośrednictwem MUSIXQUARE należą do odpowiednich podmiotów praw. Udostępnianie dźwięku systemowego i plików jest przeznaczone do użytku osobistego. Użytkownicy odpowiadają za nieuprawnione rozpowszechnianie lub publiczne przesyłanie treści chronionych prawem autorskim. Udostępnianie treści z YouTube korzysta z oficjalnego sposobu odtwarzania, a liczba wyświetleń i obsługa praw podlegają zasadom tej usługi oraz ustawieniom podmiotów praw. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dowiedz się więcej</a><br><br><strong>Wyłączenie odpowiedzialności</strong><br>MUSIXQUARE jest udostępniany bezpłatnie. Niektóre funkcje korzystają z usług zewnętrznych, takich jak YouTube lub Cloudflare, dlatego ich zmiana lub niedostępność może spowodować tymczasowe ograniczenia. Jakość synchronizacji dźwięku w czasie rzeczywistym i zdalnego udostępniania może znacznie się różnić zależnie od sieci, zasad przeglądarki i wydajności urządzenia. Poza siecią Wi-Fi mogą obowiązywać opłaty za transmisję danych komórkowych. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dowiedz się więcej</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">O nas</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historia</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Projekt</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tłumaczenie</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Polityka prywatności</strong><br><span data-legal-standard-storage>W tej samej sieci większość treści pokoju jest przesyłana bezpośrednio między urządzeniami. Serwer sygnalizacyjny tylko przez krótki czas przetwarza dane potrzebne do obsługi pokoju, uwierzytelniania i ponownego łączenia; część danych związanych z połączeniami zdalnymi lub dużymi pokojami przechodzi przez Cloudflare. Pliki udostępniane zdalnie są przechowywane maksymalnie przez 24 godziny w prywatnej przestrzeni Cloudflare; tylko uczestnicy pokoju otrzymują tymczasowy dostęp do pobierania. MUSIXQUARE uzyskuje dostęp do danych, analizuje je lub przechowuje wyłącznie w celu świadczenia, obsługi i zabezpieczania usługi.</span><span data-legal-pro-storage>Pokoje PRO przechowują w Cloudflare stan pokoju, uczestników, playlisty, odtwarzania i przesyłanych plików potrzebny do działania. Oryginalne pliki z playlisty pozostają w prywatnej przestrzeni Cloudflare; tylko uczestnicy pokoju mogą je pobierać za pomocą adresów URL o krótkim okresie ważności. Pliki są usuwane, gdy administrator pokoju usuwa je z playlisty albo operator usuwa dane pokoju. MUSIXQUARE uzyskuje dostęp do danych, analizuje je lub przechowuje wyłącznie w celu świadczenia, obsługi i zabezpieczania usługi.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dowiedz się więcej</a><br><br><strong>Informacja o prawach autorskich</strong><br>Treści udostępniane za pośrednictwem MUSIXQUARE należą do odpowiednich podmiotów praw. Udostępnianie dźwięku systemowego i plików jest przeznaczone do użytku osobistego. Użytkownicy odpowiadają za nieuprawnione rozpowszechnianie lub publiczne przesyłanie treści chronionych prawem autorskim. Udostępnianie treści z YouTube korzysta z oficjalnego sposobu odtwarzania, a liczba wyświetleń i obsługa praw podlegają zasadom tej usługi oraz ustawieniom podmiotów praw. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dowiedz się więcej</a><br><br><strong>Wyłączenie odpowiedzialności</strong><br>MUSIXQUARE jest udostępniany bezpłatnie. Niektóre funkcje korzystają z usług zewnętrznych, takich jak YouTube lub Cloudflare, dlatego ich zmiana lub niedostępność może spowodować tymczasowe ograniczenia. Jakość synchronizacji dźwięku w czasie rzeczywistym i zdalnego udostępniania może znacznie się różnić zależnie od sieci, zasad przeglądarki i wydajności urządzenia. Poza siecią Wi-Fi mogą obowiązywać opłaty za transmisję danych komórkowych. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dowiedz się więcej</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">O nas</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historia</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tłumaczenie</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default pl;

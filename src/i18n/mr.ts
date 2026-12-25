@@ -445,7 +445,7 @@ const mr: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'सिस्टम ऑडिओ शेअरिंग सुरू झाले आहे. होस्ट आणि अतिथी डिव्हाइसदरम्यान थोडा विलंब होणे सामान्य आहे. प्रतिध्वनी टाळण्यासाठी होस्ट डिव्हाइसचा आवाज कमी ठेवण्याची शिफारस केली जाते.',
   'chat.system_audio_stopped_system_message':
-    'सिस्टम ऑडिओ शेअरिंग संपले आहे. हे डिव्हाइस पुन्हा स्पीकर म्हणून वापरता यावे यासाठी होस्ट आता आवाज वाढवू शकतो.',
+    'सिस्टम ऑडिओ शेअरिंग संपले आहे. होस्टचे डिव्हाइस पुन्हा स्पीकर म्हणून वापरता यावे यासाठी होस्ट आता आवाज वाढवू शकतो.',
   'chat.remote_upload_limited_system_message':
     'फाइल अपलोडची मर्यादा गाठली आहे\nदूरस्थ सहभागींनी नंतर पुन्हा प्रयत्न करावा',
   'chat.remote_storage_quota_system_message':
@@ -458,7 +458,7 @@ const mr: Record<I18nKey, string> = {
   'chat.pinned_close': 'सूचना बंद करा',
   'chat.cmd_whisper_from': '{{name}} यांच्याकडून खासगी संदेश',
   'chat.cmd_whisper_to': '{{name}} यांना खासगी संदेश',
-  'chat.cmd_target_not_found': 'लक्ष्य सापडले नाही: {{target}}',
+  'chat.cmd_target_not_found': 'डिव्हाइस सापडले नाही: {{target}}',
   'chat.cmd_no_permission': 'तुमच्याकडे परवानगी नाही',
   'chat.cmd_nick_changed': 'नाव बदलून {{name}} केले',
   'chat.cmd_already_op': '{{name}} आधीपासून प्रशासक आहे',

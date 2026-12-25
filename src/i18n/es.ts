@@ -357,7 +357,7 @@ const es: Record<I18nKey, string> = {
   'demo.prompt_later': 'Más tarde',
   'demo.try_later_toast': 'Haz el recorrido cuando quieras desde la pestaña Ayuda',
   'demo.track_info': 'Info de la pista',
-  'demo.exit': 'Salir de la demo',
+  'demo.exit': 'Salir del recorrido',
   'demo.credit': 'Pista demo',
   'demo.role_title': 'Configura el rol de este dispositivo',
   'demo.effects_title': 'Probar efectos',
@@ -405,7 +405,7 @@ const es: Record<I18nKey, string> = {
   'setup.camera_not_found': 'No se encontró una cámara disponible',
   'setup.camera_unavailable': 'No se pudo iniciar la cámara',
   'setup.camera_stream_stalled':
-    'La vista de la cámara no se inició\nAbre la app en el navegador o introduce el código',
+    'La vista de la cámara no se inició\nAbre la app en el navegador o ingresa el código',
   'setup.connect_devices': 'Conecta tus otros dispositivos para comenzar.',
   'setup.enter_code_connect': 'Código de invitación',
   'setup.last_step': '¡Empecemos!',
@@ -434,7 +434,7 @@ const es: Record<I18nKey, string> = {
   'youtube.ready': '¡YouTube está listo!\nToca Reproducir',
   'youtube.thumbnail': 'Miniatura de vista previa de YouTube',
   'youtube.load_fail': 'No se pudo cargar la API de YouTube\n¡Revisa tu conexión!',
-  'youtube.video_unavailable': 'Vídeo no disponible, saltando a la siguiente pista',
+  'youtube.video_unavailable': 'Video no disponible, saltando a la siguiente pista',
   'youtube.load_timeout': 'Se agotó el tiempo de carga de YouTube\nInténtalo de nuevo',
   'youtube.invalid_link': 'Enlace de YouTube no válido',
   'youtube.effects_disabled':
@@ -457,7 +457,7 @@ const es: Record<I18nKey, string> = {
   'youtube.search_selected': 'El video seleccionado está listo para añadir',
   'youtube.search_results': 'Resultados de búsqueda de YouTube',
   'youtube.live_sync_warning':
-    'Las emisiones en directo son difíciles de sincronizar con precisión',
+    'Las transmisiones en vivo son difíciles de sincronizar con precisión',
 
   // Network
   'network.disconnected': 'Sin conexión',
@@ -631,7 +631,8 @@ const es: Record<I18nKey, string> = {
   'toast.playlist_ended': 'Terminó la reproducción del último contenido',
   'toast.connection_closing': 'Conexión perdida, ajuste no sincronizado',
   'toast.host_changed_setting': 'Los ajustes cambiaron',
-  'toast.session_mismatch': 'La sesión no coincide\nSe reintentará la transferencia de archivo',
+  'toast.session_mismatch':
+    'Los datos de la sala no coinciden\nSe reintentará la transferencia de archivo',
 
   // Error
   'error.https_required': 'HTTPS requerido: solo funciona con una conexión segura',
@@ -665,7 +666,7 @@ const es: Record<I18nKey, string> = {
   'error.ssl_required': 'Se requiere una conexión segura (HTTPS)',
   'error.room_password_required': 'Esta sala requiere contraseña.',
   'error.room_password_invalid': 'La contraseña de la sala no coincide.',
-  'error.room_password_auth_timeout': 'La red es inestable\nVuelve a introducir la contraseña',
+  'error.room_password_auth_timeout': 'La red es inestable\nVuelve a ingresar la contraseña',
 
   // Dialog
   'dialog.large_room_file.title': 'Compartir archivos en una sala grande',
@@ -729,9 +730,9 @@ const es: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Ingresaste una contraseña incorrecta demasiadas veces\nVuelve a intentarlo en un rato',
   'dialog.session_lost_msg':
-    'La app se suspendió o perdió conexión, así que los demás dispositivos ya se desconectaron. Reinicia para crear una sala nueva.',
+    'La app se suspendió o perdió conexión, así que este dispositivo se desconectó de los demás. Reinicia para crear una sala nueva.',
   'dialog.session_lost_guest_msg':
-    'La app se suspendió o perdió conexión, así que los demás dispositivos ya se desconectaron. Reinicia para volver a unirte a esta sala.',
+    'La app se suspendió o perdió conexión, así que este dispositivo se desconectó de los demás. Reinicia para volver a unirte a esta sala.',
   'dialog.session_lost_btn': 'Reiniciar',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -786,7 +787,7 @@ const es: Record<I18nKey, string> = {
   'pro.pin_members_title': '¿Qué quieres hacer con los participantes actuales?',
   'pro.pin_members_keep': 'Mantener a todos',
   'pro.pin_members_keep_detail':
-    'Solo los dispositivos que vuelvan a entrar o entren por primera vez tendrán que introducir la contraseña.',
+    'Solo los dispositivos que vuelvan a entrar o entren por primera vez tendrán que ingresar la contraseña.',
   'pro.pin_members_reenter': 'Todos vuelven a entrar',
   'pro.pin_members_reenter_detail':
     'Todos tendrán que volver a entrar. Recomendado para sacar de una vez a las personas que no conoces.',
@@ -795,7 +796,7 @@ const es: Record<I18nKey, string> = {
     'El propietario de la sala definió una contraseña para esta sala. Introdúcela para volver a entrar.',
   'pro.pin_changed_removed_title': 'Se cambió la contraseña',
   'pro.pin_changed_removed_message':
-    'El propietario de la sala cambió la contraseña. Introduce la nueva contraseña para volver a entrar.',
+    'El propietario de la sala cambió la contraseña. Ingresa la nueva contraseña para volver a entrar.',
   'pro.removed_title': 'Ya no estás en esta sala',
   'pro.removed_message': 'El propietario de la sala o un administrador te expulsó de esta sala.',
   'pro.device_removed_message':
@@ -865,11 +866,11 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_notice_prefix': 'Aviso',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
-  'chat.bot_processing': 'BOT está procesando la solicitud...',
+  'chat.bot_processing': 'El BOT está procesando la solicitud...',
   'chat.bot_completed': 'Solicitud de BOT completada',
-  'chat.bot_failed': 'BOT no pudo completar la solicitud',
-  'chat.bot_added_tracks': 'Pistas añadidas por BOT: {{count}}',
-  'chat.bot_added_and_playing': 'Pistas añadidas por BOT: {{count}}. Reproducción iniciada',
+  'chat.bot_failed': 'El BOT no pudo completar la solicitud',
+  'chat.bot_added_tracks': 'Pistas añadidas por el BOT: {{count}}',
+  'chat.bot_added_and_playing': 'Pistas añadidas por el BOT: {{count}}. Reproducción iniciada',
   'chat.bot_rate_limited':
     'Se alcanzó el límite de solicitudes de BOT. Reinténtalo en {{duration}}',
   'chat.decode_skip_system_message':
@@ -883,7 +884,7 @@ const es: Record<I18nKey, string> = {
   'chat.system_audio_started_system_message':
     'Se empezó a compartir el audio del sistema. Es normal que haya una leve latencia entre el anfitrión y los participantes. Recomendamos bajar al mínimo el volumen del dispositivo del anfitrión para evitar ecos.',
   'chat.system_audio_stopped_system_message':
-    'Se dejó de compartir el audio del sistema. Anfitrión, vuelve a subir el volumen para que este dispositivo funcione de nuevo como altavoz.',
+    'Se dejó de compartir el audio del sistema. Anfitrión, vuelve a subir el volumen para que tu dispositivo funcione de nuevo como altavoz.',
   'chat.remote_upload_limited_system_message':
     'Se alcanzó el límite de subida de archivos\nLos participantes remotos deberían intentarlo más tarde',
   'chat.remote_storage_quota_system_message':
@@ -898,7 +899,7 @@ const es: Record<I18nKey, string> = {
   'chat.pinned_close': 'Descartar aviso',
   'chat.cmd_whisper_from': 'Mensaje privado de {{name}}',
   'chat.cmd_whisper_to': 'Mensaje privado para {{name}}',
-  'chat.cmd_target_not_found': 'No se encontró el destinatario: {{target}}',
+  'chat.cmd_target_not_found': 'No se encontró el dispositivo: {{target}}',
   'chat.cmd_no_permission': 'No tienes permiso',
   'chat.cmd_nick_changed': 'Nombre cambiado a {{name}}',
   'chat.cmd_already_op': '{{name}} ya es administrador',
@@ -945,7 +946,7 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_u_debug': '/debug',
   'chat.cmd_d_debug': 'Información de depuración del sistema',
   'chat.debug_copied':
-    'Información de depuración copiada\nEnvíala al desarrollador si has encontrado un error',
+    'Información de depuración copiada\nEnvíala al desarrollador si encontraste un error',
   'chat.seek_to': 'Ir a {{time}}',
   'chat.copied': 'Mensaje de chat copiado',
   'chat.copy_hint': 'Presiona Enter para copiar este mensaje de chat',
@@ -968,13 +969,13 @@ const es: Record<I18nKey, string> = {
   'help.local_recommended_html':
     'Compartir audio es más estable en la misma red.<ul class="help-list"><li>Los participantes remotos pueden usar las mismas funciones.</li><li>Los participantes remotos usan rutas de Cloudflare, por lo que la latencia puede aumentar o la recepción puede fallar según la red.</li><li>Una VPN o red restringida puede volver inestable la conexión.</li></ul>',
   'setup.how_to_connect_html':
-    'Introduce el <strong>código de 6 dígitos</strong> del anfitrión para conectarte.<ul class="help-list"><li><strong>Anfitrión:</strong> “Crear sala” → revisar código</li><li><strong>Participante:</strong> “Unirse a una sala” → introducir código</li><li>Se pueden conectar hasta <strong>100 dispositivos, incluido el anfitrión</strong>.</li></ul>',
+    'Ingresa el <strong>código de 6 dígitos</strong> del anfitrión para conectarte.<ul class="help-list"><li><strong>Anfitrión:</strong> “Crear sala” → revisar código</li><li><strong>Participante:</strong> “Unirse a una sala” → ingresar código</li><li>Se pueden conectar hasta <strong>100 dispositivos, incluido el anfitrión</strong>.</li></ul>',
   'player.play_speakers_html':
     'Cada participante selecciona un <strong>rol (canal de salida)</strong>.<ul class="help-list"><li><strong>Centro:</strong> salida estéreo predeterminada</li><li><strong>Izquierda:</strong> salida del canal <bdi dir="ltr">L</bdi></li><li><strong>Derecha:</strong> salida del canal <bdi dir="ltr">R</bdi></li><li><strong>Graves:</strong> salida de mezcla de bajas frecuencias</li></ul>Puedes cambiar roles cuando quieras en <strong>Ajustes</strong>.',
   'player.play_media_action_html':
     'El anfitrión tiene 3 opciones.<ul class="help-list"><li><strong>Cargar archivo local:</strong> elige música del dispositivo. Admite sincronización precisa</li><li><strong>YouTube juntos:</strong> videos y listas de reproducción compatibles. Sin separación de canales ni efectos de audio</li><li><strong>Compartir audio del sistema:</strong> disponible cuando el anfitrión usa una computadora con un navegador basado en Chromium (Chrome, Edge, etc.)</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Has introducido el código, pero no se conecta:</strong> revisa el código e inténtalo de nuevo en un momento. Las redes de empresas, centros educativos o VPN pueden restringir la conexión.</li><li><strong>Conexión inestable:</strong> los participantes locales deberían acercarse al router y los remotos usar una conexión estable.</li><li><strong>Otros problemas:</strong> revisa el estado de la red y reinicia la aplicación en todos los dispositivos. Si tienes preguntas, consulta las <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o contáctanos mediante el correo al final de la página.</li></ul>',
+    '<ul class="help-list"><li><strong>Ingresaste el código, pero no se conecta:</strong> revisa el código e inténtalo de nuevo en un momento. Las redes de empresas, centros educativos o VPN pueden restringir la conexión.</li><li><strong>Conexión inestable:</strong> los participantes locales deberían acercarse al router y los remotos usar una conexión estable.</li><li><strong>Otros problemas:</strong> revisa el estado de la red y reinicia la aplicación en todos los dispositivos. Si tienes preguntas, consulta las <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o contáctanos mediante el correo al final de la página.</li></ul>',
   'setup.invite_share_desc_html':
     'Conecta varios dispositivos de forma inalámbrica<br>para crear un gran sistema de audio.<br>Usa un código de invitación de 6 dígitos para conectarte.',
   'setup.play_together_desc_html':
@@ -1022,6 +1023,6 @@ export const pluralMessages = {
     one: 'Demasiados intentos de entrar\nVuelve a intentarlo en {{count}} minuto',
   },
   'dialog.room_password_rate_limited': {
-    one: 'Has introducido una contraseña incorrecta demasiadas veces\nVuelve a intentarlo en {{count}} minuto',
+    one: 'Ingresaste una contraseña incorrecta demasiadas veces\nVuelve a intentarlo en {{count}} minuto',
   },
 } satisfies LocalePluralMessages;

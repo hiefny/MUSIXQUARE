@@ -104,6 +104,7 @@ const fil: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Home',
+  'nav.home_new_chat': 'Home, may bagong mensahe sa chat',
   'nav.playlist': 'Playlist',
   'nav.settings': 'Mga Setting',
   'nav.help': 'Tulong',
@@ -481,6 +482,8 @@ const fil: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Hindi tumutugon ang host device. Maaaring hindi maging stable ang kuwarto',
   'chat.host_back_system_message': 'Bumalik na ang host',
+  'chat.missed_while_disconnected':
+    'Hindi maipapakita ang mga mensaheng ipinadala habang nakadiskonekta ka',
   'chat.pinned_close': 'Isara ang abiso',
   'chat.cmd_whisper_from': 'Pribadong mensahe mula kay {{name}}',
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
@@ -786,6 +789,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Na-update ang MUSIXQUARE.\nI-refresh para patuloy itong magamit nang maayos.',
   'dialog.reconnect_ask': 'Gusto mo bang kumonekta muli?',
+  'dialog.last_message_unconfirmed': 'Maaaring hindi naihatid ang huli mong mensahe',
   'dialog.reconnect': 'Kumonekta muli',
   'dialog.go_back': 'Bumalik',
   'dialog.step_next': 'Susunod',

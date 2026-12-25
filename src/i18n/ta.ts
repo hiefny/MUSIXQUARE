@@ -103,6 +103,7 @@ const ta: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'முகப்பு',
+  'nav.home_new_chat': 'முகப்பு, அரட்டையில் புதிய செய்திகள்',
   'nav.playlist': 'பிளேலிஸ்ட்',
   'nav.settings': 'அமைப்புகள்',
   'nav.help': 'உதவி',
@@ -460,6 +461,7 @@ const ta: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ஹோஸ்ட் பின்னணியில் உள்ளார். அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_unresponsive_system_message': 'ஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை. அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_back_system_message': 'ஹோஸ்ட் மீண்டும் வந்துவிட்டார்',
+  'chat.missed_while_disconnected': 'இணைப்பு துண்டிக்கப்பட்டிருந்தபோது அனுப்பப்பட்ட செய்திகளைக் காட்ட முடியாது',
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
   'chat.cmd_whisper_to': '{{name}}-க்குத் தனிச் செய்தி',
@@ -756,6 +758,7 @@ const ta: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE புதுப்பிக்கப்பட்டுள்ளது.\nவழக்கம்போல் தொடர்ந்து பயன்படுத்தப் பக்கத்தை மீண்டும் ஏற்றவும்.',
   'dialog.reconnect_ask': 'மீண்டும் இணைக்க விரும்புகிறீர்களா?',
+  'dialog.last_message_unconfirmed': 'உங்கள் கடைசி செய்தி சென்றடையாமல் இருக்கலாம்',
   'dialog.reconnect': 'மீண்டும் இணை',
   'dialog.go_back': 'திரும்பிச் செல்',
   'dialog.step_next': 'அடுத்து',

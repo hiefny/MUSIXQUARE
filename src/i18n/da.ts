@@ -103,6 +103,7 @@ const da: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hjem',
+  'nav.home_new_chat': 'Hjem, nye chatbeskeder',
   'nav.playlist': 'Afspilningsliste',
   'nav.settings': 'Indstillinger',
   'nav.help': 'Hjælp',
@@ -469,6 +470,8 @@ const da: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Værten er i baggrunden. Rummet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Værtens enhed svarer ikke. Rummet kan være ustabilt',
   'chat.host_back_system_message': 'Værten er tilbage',
+  'chat.missed_while_disconnected':
+    'Beskeder, der blev sendt, mens forbindelsen var afbrudt, kan ikke vises',
   'chat.pinned_close': 'Luk meddelelsen',
   'chat.cmd_whisper_from': 'Privat besked fra {{name}}',
   'chat.cmd_whisper_to': 'Privat besked til {{name}}',
@@ -768,6 +771,7 @@ const da: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er blevet opdateret.\nOpdater siden for at fortsætte med at bruge det som normalt.',
   'dialog.reconnect_ask': 'Vil du oprette forbindelse igen?',
+  'dialog.last_message_unconfirmed': 'Din sidste besked blev måske ikke leveret',
   'dialog.reconnect': 'Forbind igen',
   'dialog.go_back': 'Gå tilbage',
   'dialog.step_next': 'Næste',

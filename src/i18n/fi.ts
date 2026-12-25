@@ -103,6 +103,7 @@ const fi: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Aloitus',
+  'nav.home_new_chat': 'Aloitus, uusia chat-viestejä',
   'nav.playlist': 'Soittolista',
   'nav.settings': 'Asetukset',
   'nav.help': 'Ohje',
@@ -467,6 +468,7 @@ const fi: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Isäntä on taustalla. Huone voi toimia epävakaasti',
   'chat.host_unresponsive_system_message': 'Isäntälaite ei vastaa. Huone voi toimia epävakaasti',
   'chat.host_back_system_message': 'Isäntä palasi',
+  'chat.missed_while_disconnected': 'Yhteyskatkon aikana lähetettyjä viestejä ei voi näyttää',
   'chat.pinned_close': 'Sulje ilmoitus',
   'chat.cmd_whisper_from': 'Yksityisviesti käyttäjältä {{name}}',
   'chat.cmd_whisper_to': 'Yksityisviesti käyttäjälle {{name}}',
@@ -767,6 +769,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE on päivittynyt.\nPäivitä sivu, jotta voit jatkaa sen käyttöä normaalisti.',
   'dialog.reconnect_ask': 'Haluatko muodostaa yhteyden uudelleen?',
+  'dialog.last_message_unconfirmed': 'Viimeisin viestisi ei ehkä mennyt perille',
   'dialog.reconnect': 'Yhdistä taas',
   'dialog.go_back': 'Palaa takaisin',
   'dialog.step_next': 'Seuraava',

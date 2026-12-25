@@ -99,6 +99,7 @@ const zhHant: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': '首頁',
+  'nav.home_new_chat': '首頁，有新聊天訊息',
   'nav.playlist': '播放清單',
   'nav.settings': '設定',
   'nav.help': '說明',
@@ -642,6 +643,7 @@ const zhHant: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': '需要重新整理',
   'dialog.feature_refresh_msg': 'MUSIXQUARE 已更新。\n請重新整理頁面以繼續正常使用。',
   'dialog.reconnect_ask': '要重新連線嗎？',
+  'dialog.last_message_unconfirmed': '你最後傳送的訊息可能未送達',
   'dialog.reconnect': '重新連線',
   'dialog.go_back': '返回',
   'dialog.step_next': '下一步',
@@ -791,6 +793,7 @@ const zhHant: Record<I18nKey, string> = {
   'chat.host_background_system_message': '房主已進入背景，房間可能會不穩定',
   'chat.host_unresponsive_system_message': '房主裝置沒有回應，房間可能會不穩定',
   'chat.host_back_system_message': '房主回來了',
+  'chat.missed_while_disconnected': '無法顯示中斷連線期間收到的訊息',
   'chat.pinned_close': '關閉公告',
   'chat.cmd_whisper_from': '來自 {{name}} 的私訊',
   'chat.cmd_whisper_to': '傳給 {{name}} 的私訊',

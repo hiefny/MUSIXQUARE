@@ -1398,9 +1398,17 @@ interface BaseEventMap {
    * the DOM, or when a notice reaches its pinned banner. ui/chat.ts listens to
    * update the preview text and unread badge, keeping drawer state decoupled
    * from render primitives. Unread increments iff !isMine.
+   * `kind` names anything but an ordinary message: a whisper by its direction,
+   * or a notice, shown in the banner and not as a row in the list.
+   * `serviceNoticeId` is set for a MUSIXQUARE service notice only.
    */
-  /** `pinnedOnly`: a notice, shown in the banner and not as a row in the list. */
-  'chat:message-rendered': [sender: string, text: string, isMine: boolean, pinnedOnly?: boolean];
+  'chat:message-rendered': [
+    sender: string,
+    text: string,
+    isMine: boolean,
+    kind?: 'whisper-to' | 'whisper-from' | 'notice',
+    serviceNoticeId?: string,
+  ];
 
   // ── YouTube ───────────────────────────────────────────────────────
   /**

@@ -114,7 +114,12 @@ describe('ordered chat text and YouTube bubbles', () => {
     expect(label?.querySelector('bdi')?.textContent).toBe('Peer <name>');
     expect(label?.querySelector('bdi')?.dir).toBe('auto');
     expect(document.querySelectorAll('.chat-group.whisper')).toHaveLength(1);
-    expect(rendered).toHaveBeenCalledExactlyOnceWith('Peer <name>', text, isSent);
+    expect(rendered).toHaveBeenCalledExactlyOnceWith(
+      'Peer <name>',
+      text,
+      isSent,
+      isSent ? 'whisper-to' : 'whisper-from',
+    );
   });
 
   it('renders adjacent cards without empty whitespace bubbles', () => {

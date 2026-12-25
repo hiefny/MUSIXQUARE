@@ -102,6 +102,7 @@ const bn: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'হোম',
+  'nav.home_new_chat': 'হোম, চ্যাটে নতুন বার্তা',
   'nav.playlist': 'প্লেলিস্ট',
   'nav.settings': 'সেটিংস',
   'nav.help': 'সহায়তা',
@@ -457,6 +458,7 @@ const bn: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'হোস্ট ব্যাকগ্রাউন্ডে আছেন। রুম অস্থিতিশীল হতে পারে',
   'chat.host_unresponsive_system_message': 'হোস্ট ডিভাইস সাড়া দিচ্ছে না। রুম অস্থিতিশীল হতে পারে',
   'chat.host_back_system_message': 'হোস্ট আবার ফিরে এসেছেন',
+  'chat.missed_while_disconnected': 'সংযোগ বিচ্ছিন্ন থাকার সময় পাঠানো বার্তাগুলো দেখানো যাবে না',
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
@@ -745,6 +747,7 @@ const bn: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE আপডেট হয়েছে।\nস্বাভাবিকভাবে ব্যবহার চালিয়ে যেতে রিফ্রেশ করুন।',
   'dialog.reconnect_ask': 'আবার সংযোগ করতে চান?',
+  'dialog.last_message_unconfirmed': 'আপনার শেষ বার্তাটি হয়তো পৌঁছায়নি',
   'dialog.reconnect': 'আবার সংযোগ করুন',
   'dialog.go_back': 'ফিরে যান',
   'dialog.step_next': 'পরবর্তী',

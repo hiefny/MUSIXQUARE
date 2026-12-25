@@ -93,6 +93,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'dialog.go_back': { kinds: ['action'] },
   'nav.connect': { kinds: ['thing'] },
   'nav.go_home': { kinds: ['action'] },
+  'nav.home_new_chat': { kinds: ['status'], allowsValueSuffix: true },
   'nav.playlist': { kinds: ['thing'] },
   'nav.settings': { kinds: ['thing', 'disclosure'] },
 

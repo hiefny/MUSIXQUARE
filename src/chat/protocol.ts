@@ -450,7 +450,16 @@ function proRoomChatBadge(participant: DeviceInfo | undefined): 'host' | 'op' | 
 
 const CHAT_RATE_BURST = 10;
 const CHAT_RATE_REFILL_MS = 1000; // ~1 msg/sec sustained after burst
-const _rateBuckets = new Map<string, { tokens: number; lastRefill: number }>();
+type ChatRateBucket = { tokens: number; lastRefill: number };
+const _rateBuckets = new Map<string, ChatRateBucket>();
+
+function refillChatBucket(bucket: ChatRateBucket, burst: number, now: number): void {
+  const refill = Math.floor((now - bucket.lastRefill) / CHAT_RATE_REFILL_MS);
+  if (refill <= 0) return;
+  bucket.tokens = Math.min(burst, bucket.tokens + refill);
+  // The rest of a started second counts toward the next message.
+  bucket.lastRefill += refill * CHAT_RATE_REFILL_MS;
+}
 
 function allowChatFromPeer(peerId: string): boolean {
   if (!peerId) return true; // can't rate-limit without an id; fail open
@@ -460,17 +469,30 @@ function allowChatFromPeer(peerId: string): boolean {
     bucket = { tokens: CHAT_RATE_BURST, lastRefill: now };
     _rateBuckets.set(peerId, bucket);
   }
-  const elapsed = now - bucket.lastRefill;
-  if (elapsed > 0) {
-    const refill = Math.floor(elapsed / CHAT_RATE_REFILL_MS);
-    if (refill > 0) {
-      bucket.tokens = Math.min(CHAT_RATE_BURST, bucket.tokens + refill);
-      bucket.lastRefill = now;
-    }
-  }
+  refillChatBucket(bucket, CHAT_RATE_BURST, now);
   if (bucket.tokens <= 0) return false;
   bucket.tokens -= 1;
   return true;
+}
+
+// A guest keeps the same count for its own messages and whispers and holds the
+// one the host would drop. The host counts on arrival, where a slow link can
+// bunch several seconds of messages, so the guest's burst stays below the host's.
+const CHAT_SEND_BURST = CHAT_RATE_BURST - 2;
+const _ownChatBucket: ChatRateBucket = { tokens: CHAT_SEND_BURST, lastRefill: 0 };
+
+/** Seconds until the host takes another message from this guest; 0 means now. */
+export function chatSendWaitSeconds(): number {
+  const now = Date.now();
+  refillChatBucket(_ownChatBucket, CHAT_SEND_BURST, now);
+  if (_ownChatBucket.tokens > 0) return 0;
+  const waitMs = _ownChatBucket.lastRefill + CHAT_RATE_REFILL_MS - now;
+  return Math.max(1, Math.ceil(waitMs / 1000));
+}
+
+/** Counts a message or whisper this guest handed to its host connection. */
+export function noteChatSentToHost(): void {
+  _ownChatBucket.tokens -= 1;
 }
 
 /**

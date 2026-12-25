@@ -103,6 +103,7 @@ const en: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Home',
+  'nav.home_new_chat': 'Home, new chat messages',
   'nav.playlist': 'Playlist',
   'nav.settings': 'Settings',
   'nav.help': 'Help',
@@ -463,6 +464,7 @@ const en: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     "The host device isn't responding. The room may be unstable",
   'chat.host_back_system_message': 'The host is back',
+  'chat.missed_while_disconnected': "Messages sent while you were disconnected can't be shown",
   'chat.pinned_close': 'Close notice',
   'chat.cmd_whisper_from': 'Whisper from {{name}}',
   'chat.cmd_whisper_to': 'Whisper to {{name}}',
@@ -757,6 +759,7 @@ const en: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Refresh needed',
   'dialog.feature_refresh_msg': 'MUSIXQUARE has been updated.\nRefresh to keep using it normally.',
   'dialog.reconnect_ask': 'Would you like to reconnect?',
+  'dialog.last_message_unconfirmed': 'Your last message may not have been delivered',
   'dialog.reconnect': 'Reconnect',
   'dialog.go_back': 'Go back',
   'dialog.step_next': 'Next',

@@ -100,6 +100,7 @@ const pl: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Główna',
+  'nav.home_new_chat': 'Główna, nowe wiadomości na czacie',
   'nav.playlist': 'Playlista',
   'nav.settings': 'Ustawienia',
   'nav.help': 'Pomoc',
@@ -474,6 +475,8 @@ const pl: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Urządzenie hosta nie odpowiada. Pokój może działać niestabilnie',
   'chat.host_back_system_message': 'Host jest z powrotem',
+  'chat.missed_while_disconnected':
+    'Nie można pokazać wiadomości wysłanych, gdy połączenie było przerwane',
   'chat.pinned_close': 'Ukryj ogłoszenie',
   'chat.cmd_whisper_from': 'Wiadomość prywatna od {{name}}',
   'chat.cmd_whisper_to': 'Wiadomość prywatna do {{name}}',
@@ -780,6 +783,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE został zaktualizowany.\nOdśwież stronę, aby dalej normalnie z niego korzystać.',
   'dialog.reconnect_ask': 'Czy chcesz spróbować połączyć się ponownie?',
+  'dialog.last_message_unconfirmed': 'Twoja ostatnia wiadomość mogła nie zostać dostarczona',
   'dialog.reconnect': 'Połącz znów',
   'dialog.go_back': 'Wróć',
   'dialog.step_next': 'Dalej',

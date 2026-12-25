@@ -102,6 +102,7 @@ const uk: Record<I18nKey, string> = {
 
   // ─── Навігація ───────────────────────────────────────────────────
   'nav.home': 'Головна',
+  'nav.home_new_chat': 'Головна, нові повідомлення в чаті',
   'nav.playlist': 'Плейліст',
   'nav.settings': 'Налаштування',
   'nav.help': 'Довідка',
@@ -469,6 +470,8 @@ const uk: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Пристрій хоста не відповідає. Кімната може працювати нестабільно',
   'chat.host_back_system_message': 'Хост повернувся',
+  'chat.missed_while_disconnected':
+    'Повідомлення, надіслані під час розриву з’єднання, показати не можна',
   'chat.pinned_close': 'Закрити оголошення',
   'chat.cmd_whisper_from': 'Приватне повідомлення від {{name}}',
   'chat.cmd_whisper_to': 'Приватне повідомлення для {{name}}',
@@ -769,6 +772,7 @@ const uk: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE оновлено.\nЩоб і далі нормально ним користуватися, оновіть сторінку.',
   'dialog.reconnect_ask': 'Підключитися знову?',
+  'dialog.last_message_unconfirmed': 'Можливо, ваше останнє повідомлення не доставлено',
   'dialog.reconnect': 'Перепідключити',
   'dialog.go_back': 'Назад',
   'dialog.step_next': 'Далі',

@@ -103,6 +103,7 @@ const mr: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'मुख्यपृष्ठ',
+  'nav.home_new_chat': 'मुख्यपृष्ठ, चॅटमध्ये नवीन संदेश',
   'nav.playlist': 'प्लेलिस्ट',
   'nav.settings': 'सेटिंग्ज',
   'nav.help': 'मदत',
@@ -454,6 +455,7 @@ const mr: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'होस्ट पार्श्वभूमीत आहेत. रूम अस्थिर असू शकते',
   'chat.host_unresponsive_system_message': 'होस्ट डिव्हाइस प्रतिसाद देत नाही. रूम अस्थिर असू शकते',
   'chat.host_back_system_message': 'होस्ट परत आले',
+  'chat.missed_while_disconnected': 'कनेक्शन तुटलेले असताना पाठवलेले संदेश दाखवता येत नाहीत',
   'chat.pinned_close': 'सूचना बंद करा',
   'chat.cmd_whisper_from': '{{name}} यांच्याकडून खासगी संदेश',
   'chat.cmd_whisper_to': '{{name}} यांना खासगी संदेश',
@@ -741,6 +743,7 @@ const mr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE अद्ययावत झाले आहे.\nनेहमीप्रमाणे वापरणे सुरू ठेवण्यासाठी रीफ्रेश करा.',
   'dialog.reconnect_ask': 'पुन्हा कनेक्ट करायचे?',
+  'dialog.last_message_unconfirmed': 'तुमचा शेवटचा संदेश कदाचित पोहोचला नसेल',
   'dialog.reconnect': 'पुन्हा कनेक्ट करा',
   'dialog.go_back': 'मागे जा',
   'dialog.step_next': 'पुढे',

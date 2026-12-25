@@ -103,6 +103,7 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ഹോം',
+  'nav.home_new_chat': 'ഹോം, ചാറ്റിൽ പുതിയ സന്ദേശങ്ങൾ',
   'nav.playlist': 'പ്ലേലിസ്റ്റ്',
   'nav.settings': 'ക്രമീകരണങ്ങൾ',
   'nav.help': 'സഹായം',
@@ -456,6 +457,7 @@ const ml: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ഹോസ്റ്റ് പശ്ചാത്തലത്തിലാണ്. റൂം അസ്ഥിരമായേക്കാം',
   'chat.host_unresponsive_system_message': 'ഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല. റൂം അസ്ഥിരമായേക്കാം',
   'chat.host_back_system_message': 'ഹോസ്റ്റ് തിരിച്ചെത്തി',
+  'chat.missed_while_disconnected': 'ബന്ധം വിച്ഛേദിക്കപ്പെട്ടിരുന്നപ്പോൾ അയച്ച സന്ദേശങ്ങൾ കാണിക്കാനാകില്ല',
   'chat.pinned_close': 'അറിയിപ്പ് ഒഴിവാക്കുക',
   'chat.cmd_whisper_from': '{{name}}-ൽ നിന്നുള്ള സ്വകാര്യ സന്ദേശം',
   'chat.cmd_whisper_to': '{{name}}-നുള്ള സ്വകാര്യ സന്ദേശം',
@@ -745,6 +747,7 @@ const ml: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE അപ്‌ഡേറ്റ് ചെയ്തിട്ടുണ്ട്.\nസാധാരണ പോലെ ഉപയോഗിക്കുന്നത് തുടരാൻ പേജ് പുതുക്കുക.',
   'dialog.reconnect_ask': 'വീണ്ടും ബന്ധിപ്പിക്കണോ?',
+  'dialog.last_message_unconfirmed': 'നിങ്ങളുടെ അവസാന സന്ദേശം എത്തിയിട്ടുണ്ടാകില്ല',
   'dialog.reconnect': 'വീണ്ടും ബന്ധിപ്പിക്കുക',
   'dialog.go_back': 'തിരികെ പോകുക',
   'dialog.step_next': 'അടുത്തത്',

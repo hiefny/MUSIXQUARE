@@ -103,6 +103,7 @@ const gu: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'મુખ્ય પાનું',
+  'nav.home_new_chat': 'મુખ્ય પાનું, ચૅટમાં નવા સંદેશ',
   'nav.playlist': 'પ્લેલિસ્ટ',
   'nav.settings': 'સેટિંગ્સ',
   'nav.help': 'મદદ',
@@ -453,6 +454,7 @@ const gu: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'હોસ્ટ પૃષ્ઠભૂમિમાં છે. રૂમ અસ્થિર હોઈ શકે છે',
   'chat.host_unresponsive_system_message': 'હોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી. રૂમ અસ્થિર હોઈ શકે છે',
   'chat.host_back_system_message': 'હોસ્ટ પાછા આવી ગયા છે',
+  'chat.missed_while_disconnected': 'જોડાણ તૂટેલું હતું ત્યારે મોકલાયેલા સંદેશ બતાવી શકાતા નથી',
   'chat.pinned_close': 'સૂચના બંધ કરો',
   'chat.cmd_whisper_from': '{{name}} તરફથી ખાનગી સંદેશ',
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
@@ -735,6 +737,7 @@ const gu: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'રિફ્રેશ કરવું જરૂરી છે',
   'dialog.feature_refresh_msg': 'MUSIXQUARE અપડેટ થયું છે.\nસામાન્ય રીતે વાપરવાનું ચાલુ રાખવા રિફ્રેશ કરો.',
   'dialog.reconnect_ask': 'ફરી જોડાવું છે?',
+  'dialog.last_message_unconfirmed': 'તમારો છેલ્લો સંદેશ કદાચ પહોંચ્યો ન હોય',
   'dialog.reconnect': 'ફરી જોડાઓ',
   'dialog.go_back': 'પાછા જાઓ',
   'dialog.step_next': 'આગળ',

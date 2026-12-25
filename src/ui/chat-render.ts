@@ -425,11 +425,27 @@ export function addChatMessage(
 interface SystemChatMessageOptions {
   /** The first line heads command output (/help, /users, /debug). */
   heading?: boolean;
+  /**
+   * Names a row that says nothing new when it repeats: it is left out while
+   * only system rows follow the last one with this name.
+   */
+  repeatKey?: string;
+}
+
+/** Whether the rows after the newest message already hold this system row. */
+function endsWithSystemRow(container: HTMLElement, repeatKey: string): boolean {
+  let group = container.lastElementChild;
+  while (group instanceof HTMLElement && group.classList.contains('system')) {
+    if (group.dataset.repeatKey === repeatKey) return true;
+    group = group.previousElementSibling;
+  }
+  return false;
 }
 
 export function addSystemChatMessage(text: string, options: SystemChatMessageOptions = {}): void {
   const container = document.getElementById('chat-messages');
   if (!container) return;
+  if (options.repeatKey && endsWithSystemRow(container, options.repeatKey)) return;
 
   const isAtBottom = prepareChatMessageContainer(container);
 
@@ -438,6 +454,7 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
 
   const group = document.createElement('div');
   group.className = 'chat-group chat-enter others system';
+  if (options.repeatKey) group.dataset.repeatKey = options.repeatKey;
 
   const senderNode = document.createElement('div');
   senderNode.className = 'chat-sender';
@@ -629,7 +646,13 @@ export function addWhisperMessage(peerLabel: string, text: string, isSent: boole
 
   // isMine=isSent so chat.ts's handler skips incrementUnread for outgoing
   // whispers but still updates preview for both directions.
-  bus.emit('chat:message-rendered', peerLabel, text, isSent);
+  bus.emit(
+    'chat:message-rendered',
+    peerLabel,
+    text,
+    isSent,
+    isSent ? 'whisper-to' : 'whisper-from',
+  );
 }
 
 // ─── Render: Notice Message ──────────────────────────────────────
@@ -653,7 +676,7 @@ export function addNoticeChatMessage(
 
   // Notices live only in the pinned banner. Keep preview/unread behavior
   // so users still notice a room-wide announcement while the drawer is closed.
-  bus.emit('chat:message-rendered', sender || t('chat.cmd_notice_prefix'), text, false, true);
+  bus.emit('chat:message-rendered', sender, text, false, 'notice', service?.id);
 }
 
 // ─── Pinned Notice Banner ────────────────────────────────────────

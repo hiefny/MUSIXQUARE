@@ -104,6 +104,7 @@ const ms: Record<I18nKey, string> = {
 
   // ─── Navigasi ────────────────────────────────────────────────────
   'nav.home': 'Utama',
+  'nav.home_new_chat': 'Utama, mesej sembang baharu',
   'nav.playlist': 'Senarai Main',
   'nav.settings': 'Tetapan',
   'nav.help': 'Bantuan',
@@ -474,6 +475,8 @@ const ms: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Peranti hos tidak memberikan respons. Bilik mungkin tidak stabil',
   'chat.host_back_system_message': 'Hos telah kembali',
+  'chat.missed_while_disconnected':
+    'Mesej yang dihantar semasa sambungan anda terputus tidak dapat ditunjukkan',
   'chat.pinned_close': 'Tutup notis',
   'chat.cmd_whisper_from': 'Bisikan daripada {{name}}',
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
@@ -780,6 +783,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah dikemas kini.\nMuat semula untuk terus menggunakannya seperti biasa.',
   'dialog.reconnect_ask': 'Adakah anda mahu menyambung semula?',
+  'dialog.last_message_unconfirmed': 'Mesej terakhir anda mungkin tidak sampai',
   'dialog.reconnect': 'Sambung semula',
   'dialog.go_back': 'Kembali',
   'dialog.step_next': 'Seterusnya',

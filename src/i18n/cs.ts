@@ -102,6 +102,7 @@ const cs: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Domů',
+  'nav.home_new_chat': 'Domů, nové zprávy v chatu',
   'nav.playlist': 'Seznam skladeb',
   'nav.settings': 'Nastavení',
   'nav.help': 'Nápověda',
@@ -470,6 +471,7 @@ const cs: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Zařízení hostitele neodpovídá. Místnost může být nestabilní',
   'chat.host_back_system_message': 'Hostitel je zpět',
+  'chat.missed_while_disconnected': 'Zprávy odeslané během výpadku připojení nelze zobrazit',
   'chat.pinned_close': 'Zavřít oznámení',
   'chat.cmd_whisper_from': 'Soukromá zpráva od {{name}}',
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
@@ -773,6 +775,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE byl aktualizován.\nChcete-li ho dál normálně používat, načtěte stránku znovu.',
   'dialog.reconnect_ask': 'Chcete se znovu připojit?',
+  'dialog.last_message_unconfirmed': 'Vaše poslední zpráva možná nebyla doručena',
   'dialog.reconnect': 'Připojit znovu',
   'dialog.go_back': 'Zpět',
   'dialog.step_next': 'Další',

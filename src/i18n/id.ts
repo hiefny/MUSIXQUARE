@@ -103,6 +103,7 @@ const id: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Beranda',
+  'nav.home_new_chat': 'Beranda, pesan chat baru',
   'nav.playlist': 'Daftar putar',
   'nav.settings': 'Pengaturan',
   'nav.help': 'Bantuan',
@@ -692,6 +693,7 @@ const id: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah diperbarui.\nMuat ulang agar tetap bisa digunakan dengan normal.',
   'dialog.reconnect_ask': 'Ingin menyambung ulang?',
+  'dialog.last_message_unconfirmed': 'Pesan terakhir Anda mungkin tidak terkirim',
   'dialog.reconnect': 'Sambung ulang',
   'dialog.go_back': 'Kembali',
   'dialog.step_next': 'Berikutnya',
@@ -869,6 +871,8 @@ const id: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Perangkat host tidak merespons. Ruang mungkin tidak stabil',
   'chat.host_back_system_message': 'Host sudah kembali',
+  'chat.missed_while_disconnected':
+    'Pesan yang dikirim saat koneksi Anda terputus tidak dapat ditampilkan',
   'chat.pinned_close': 'Tutup pengumuman',
   'chat.cmd_whisper_from': 'Pesan pribadi dari {{name}}',
   'chat.cmd_whisper_to': 'Pesan pribadi kepada {{name}}',

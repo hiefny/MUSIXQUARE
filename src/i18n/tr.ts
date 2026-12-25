@@ -100,6 +100,7 @@ const tr: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Ana sayfa',
+  'nav.home_new_chat': 'Ana sayfa, sohbette yeni mesajlar',
   'nav.playlist': 'Çalma listesi',
   'nav.settings': 'Ayarlar',
   'nav.help': 'Yardım',
@@ -461,6 +462,7 @@ const tr: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Oda sahibinin cihazı yanıt vermiyor. Oda kararsız olabilir',
   'chat.host_back_system_message': 'Oda sahibi geri döndü',
+  'chat.missed_while_disconnected': 'Bağlantın kopukken gönderilen mesajlar gösterilemiyor',
   'chat.pinned_close': 'Duyuruyu Kapat',
   'chat.cmd_whisper_from': '{{name}} adlı katılımcıdan özel mesaj',
   'chat.cmd_whisper_to': '{{name}} adlı katılımcıya özel mesaj',
@@ -755,6 +757,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE güncellendi.\nNormal şekilde kullanmaya devam etmek için sayfayı yenile.',
   'dialog.reconnect_ask': 'Yeniden bağlanmayı denemek istiyor musun?',
+  'dialog.last_message_unconfirmed': 'Son mesajın iletilmemiş olabilir',
   'dialog.reconnect': 'Yeniden Bağlan',
   'dialog.go_back': 'Geri',
   'dialog.step_next': 'İleri',

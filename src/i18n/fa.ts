@@ -101,6 +101,7 @@ const fa: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'خانه',
+  'nav.home_new_chat': 'خانه، پیام‌های تازه در گفت‌وگو',
   'nav.playlist': 'فهرست پخش',
   'nav.settings': 'تنظیمات',
   'nav.help': 'راهنما',
@@ -458,6 +459,8 @@ const fa: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'میزبان در پس‌زمینه است. ممکن است اتاق پایدار نباشد',
   'chat.host_unresponsive_system_message': 'دستگاه میزبان پاسخ نمی‌دهد. ممکن است اتاق پایدار نباشد',
   'chat.host_back_system_message': 'میزبان برگشت',
+  'chat.missed_while_disconnected':
+    'پیام‌هایی که هنگام قطع اتصال شما فرستاده شدند نمایش داده نمی‌شوند',
   'chat.pinned_close': 'بستن اعلان',
   'chat.cmd_whisper_from': 'پیام خصوصی از {{name}}',
   'chat.cmd_whisper_to': 'پیام خصوصی به {{name}}',
@@ -752,6 +755,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'برنامهٔ MUSIXQUARE به‌روزرسانی شده است.\nبرای ادامهٔ استفادهٔ عادی از آن، صفحه را تازه‌سازی کنید.',
   'dialog.reconnect_ask': 'دوباره متصل می‌شوید؟',
+  'dialog.last_message_unconfirmed': 'شاید آخرین پیام شما نرسیده باشد',
   'dialog.reconnect': 'اتصال دوباره',
   'dialog.go_back': 'بازگشت',
   'dialog.step_next': 'بعدی',

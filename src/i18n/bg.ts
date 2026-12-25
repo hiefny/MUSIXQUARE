@@ -102,6 +102,7 @@ const bg: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Начало',
+  'nav.home_new_chat': 'Начало, нови съобщения в чата',
   'nav.playlist': 'Плейлист',
   'nav.settings': 'Настройки',
   'nav.help': 'Помощ',
@@ -473,6 +474,8 @@ const bg: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройството на хоста не отговаря. Стаята може да е нестабилна',
   'chat.host_back_system_message': 'Хостът се върна',
+  'chat.missed_while_disconnected':
+    'Съобщенията, изпратени докато връзката ти беше прекъсната, не могат да се покажат',
   'chat.pinned_close': 'Скриване на известието',
   'chat.cmd_whisper_from': 'Лично съобщение от {{name}}',
   'chat.cmd_whisper_to': 'Лично съобщение до {{name}}',
@@ -776,6 +779,7 @@ const bg: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE се обнови.\nОпресни страницата, за да продължиш да го използваш нормално.',
   'dialog.reconnect_ask': 'Искаш ли да се свържеш отново?',
+  'dialog.last_message_unconfirmed': 'Последното ти съобщение може да не е доставено',
   'dialog.reconnect': 'Свържи отново',
   'dialog.go_back': 'Назад',
   'dialog.step_next': 'Напред',

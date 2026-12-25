@@ -100,6 +100,7 @@ const zhHans: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': '首页',
+  'nav.home_new_chat': '首页，有新聊天消息',
   'nav.playlist': '播放列表',
   'nav.settings': '设置',
   'nav.help': '帮助',
@@ -642,6 +643,7 @@ const zhHans: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': '需要刷新',
   'dialog.feature_refresh_msg': 'MUSIXQUARE 已更新。\n请刷新页面以继续正常使用。',
   'dialog.reconnect_ask': '要重新连接吗？',
+  'dialog.last_message_unconfirmed': '你最后发送的消息可能未送达',
   'dialog.reconnect': '重新连接',
   'dialog.go_back': '返回',
   'dialog.step_next': '下一步',
@@ -790,6 +792,7 @@ const zhHans: Record<I18nKey, string> = {
   'chat.host_background_system_message': '房主已进入后台，房间可能不稳定',
   'chat.host_unresponsive_system_message': '房主设备无响应，房间可能不稳定',
   'chat.host_back_system_message': '房主回来了',
+  'chat.missed_while_disconnected': '无法显示断开连接期间收到的消息',
   'chat.pinned_close': '关闭公告',
   'chat.cmd_whisper_from': '来自 {{name}} 的私聊',
   'chat.cmd_whisper_to': '私聊 {{name}}',

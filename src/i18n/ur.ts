@@ -102,6 +102,7 @@ const ur: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ہوم',
+  'nav.home_new_chat': 'ہوم، چیٹ میں نئے پیغامات',
   'nav.playlist': 'پلے لسٹ',
   'nav.settings': 'ترتیبات',
   'nav.help': 'مدد',
@@ -460,6 +461,8 @@ const ur: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'میزبان کا آلہ جواب نہیں دے رہا۔ کمرہ غیر مستحکم ہو سکتا ہے',
   'chat.host_back_system_message': 'میزبان واپس آ گئے',
+  'chat.missed_while_disconnected':
+    'کنکشن منقطع ہونے کے دوران بھیجے گئے پیغامات نہیں دکھائے جا سکتے',
   'chat.pinned_close': 'اطلاع ہٹائیں',
   'chat.cmd_whisper_from': '{{name}} کی جانب سے نجی پیغام',
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
@@ -756,6 +759,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'اب MUSIXQUARE اپ ڈیٹ ہو چکا ہے۔\nمعمول کے مطابق استعمال جاری رکھنے کے لیے ریفریش کریں۔',
   'dialog.reconnect_ask': 'دوبارہ منسلک ہونا چاہتے ہیں؟',
+  'dialog.last_message_unconfirmed': 'ممکن ہے آپ کا آخری پیغام نہ پہنچا ہو',
   'dialog.reconnect': 'دوبارہ جوڑیں',
   'dialog.go_back': 'واپس جائیں',
   'dialog.step_next': 'اگلا',

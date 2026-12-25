@@ -103,6 +103,7 @@ const pa: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ਮੁੱਖ ਪੰਨਾ',
+  'nav.home_new_chat': 'ਮੁੱਖ ਪੰਨਾ, ਚੈਟ ਵਿੱਚ ਨਵੇਂ ਸੁਨੇਹੇ',
   'nav.playlist': 'ਪਲੇਲਿਸਟ',
   'nav.settings': 'ਸੈਟਿੰਗਾਂ',
   'nav.help': 'ਮਦਦ',
@@ -453,6 +454,7 @@ const pa: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ਹੋਸਟ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਹਨ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
   'chat.host_unresponsive_system_message': 'ਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
   'chat.host_back_system_message': 'ਹੋਸਟ ਵਾਪਸ ਆ ਗਏ ਹਨ',
+  'chat.missed_while_disconnected': 'ਕਨੈਕਸ਼ਨ ਟੁੱਟੇ ਹੋਣ ਦੌਰਾਨ ਭੇਜੇ ਗਏ ਸੁਨੇਹੇ ਨਹੀਂ ਦਿਖਾਏ ਜਾ ਸਕਦੇ',
   'chat.pinned_close': 'ਸੂਚਨਾ ਬੰਦ ਕਰੋ',
   'chat.cmd_whisper_from': '{{name}} ਵੱਲੋਂ ਨਿੱਜੀ ਸੁਨੇਹਾ',
   'chat.cmd_whisper_to': '{{name}} ਨੂੰ ਨਿੱਜੀ ਸੁਨੇਹਾ',
@@ -736,6 +738,7 @@ const pa: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'ਰਿਫ੍ਰੈਸ਼ ਕਰਨਾ ਜ਼ਰੂਰੀ ਹੈ',
   'dialog.feature_refresh_msg': 'MUSIXQUARE ਅੱਪਡੇਟ ਹੋ ਗਿਆ ਹੈ।\nਇਸਨੂੰ ਆਮ ਵਾਂਗ ਵਰਤਦੇ ਰਹਿਣ ਲਈ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ।',
   'dialog.reconnect_ask': 'ਮੁੜ ਕਨੈਕਟ ਕਰਨਾ ਹੈ?',
+  'dialog.last_message_unconfirmed': 'ਹੋ ਸਕਦਾ ਹੈ ਤੁਹਾਡਾ ਆਖਰੀ ਸੁਨੇਹਾ ਨਾ ਪਹੁੰਚਿਆ ਹੋਵੇ',
   'dialog.reconnect': 'ਮੁੜ ਕਨੈਕਟ ਕਰੋ',
   'dialog.go_back': 'ਪਿੱਛੇ ਜਾਓ',
   'dialog.step_next': 'ਅੱਗੇ',

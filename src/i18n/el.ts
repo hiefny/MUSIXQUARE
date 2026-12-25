@@ -103,6 +103,7 @@ const el: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Αρχική',
+  'nav.home_new_chat': 'Αρχική, νέα μηνύματα στη συνομιλία',
   'nav.playlist': 'Λίστα αναπαραγωγής',
   'nav.settings': 'Ρυθμίσεις',
   'nav.help': 'Βοήθεια',
@@ -477,6 +478,8 @@ const el: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Η συσκευή του οικοδεσπότη δεν αποκρίνεται. Το δωμάτιο μπορεί να είναι ασταθές',
   'chat.host_back_system_message': 'Ο οικοδεσπότης επέστρεψε',
+  'chat.missed_while_disconnected':
+    'Τα μηνύματα που στάλθηκαν όσο ήσασταν εκτός σύνδεσης δεν μπορούν να εμφανιστούν',
   'chat.pinned_close': 'Κλείσιμο ανακοίνωσης',
   'chat.cmd_whisper_from': 'Ιδιωτικό μήνυμα από {{name}}',
   'chat.cmd_whisper_to': 'Ιδιωτικό μήνυμα προς {{name}}',
@@ -790,6 +793,7 @@ const el: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Το MUSIXQUARE ενημερώθηκε.\nΑνανεώστε τη σελίδα για να συνεχίσετε να το χρησιμοποιείτε κανονικά.',
   'dialog.reconnect_ask': 'Θέλετε να συνδεθείτε ξανά;',
+  'dialog.last_message_unconfirmed': 'Το τελευταίο σας μήνυμα ίσως δεν παραδόθηκε',
   'dialog.reconnect': 'Επανασύνδεση',
   'dialog.go_back': 'Επιστροφή',
   'dialog.step_next': 'Επόμενο',

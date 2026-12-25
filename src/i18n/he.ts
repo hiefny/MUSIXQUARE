@@ -102,6 +102,7 @@ const he: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'בית',
+  'nav.home_new_chat': 'בית, הודעות חדשות בצ׳אט',
   'nav.playlist': 'רשימת השמעה',
   'nav.settings': 'הגדרות',
   'nav.help': 'עזרה',
@@ -454,6 +455,7 @@ const he: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'המארח נמצא ברקע. החדר עלול להיות לא יציב',
   'chat.host_unresponsive_system_message': 'מכשיר המארח אינו מגיב. החדר עלול להיות לא יציב',
   'chat.host_back_system_message': 'המארח חזר',
+  'chat.missed_while_disconnected': 'אי אפשר להציג הודעות שנשלחו בזמן שהחיבור היה מנותק',
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
@@ -739,6 +741,7 @@ const he: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'בוצע עדכון ל-MUSIXQUARE.\nכדי להמשיך להשתמש בו כרגיל, יש לרענן את הדף.',
   'dialog.reconnect_ask': 'להתחבר מחדש?',
+  'dialog.last_message_unconfirmed': 'ייתכן שההודעה האחרונה שלך לא נמסרה',
   'dialog.reconnect': 'חיבור מחדש',
   'dialog.go_back': 'חזרה',
   'dialog.step_next': 'הבא',

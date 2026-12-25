@@ -103,6 +103,7 @@ const ro: Record<I18nKey, string> = {
 
   // ─── Navigare ────────────────────────────────────────────────────
   'nav.home': 'Acasă',
+  'nav.home_new_chat': 'Acasă, mesaje noi în chat',
   'nav.playlist': 'Listă de redare',
   'nav.settings': 'Setări',
   'nav.help': 'Ajutor',
@@ -471,6 +472,7 @@ const ro: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Dispozitivul gazdă nu răspunde. Camera poate fi instabilă',
   'chat.host_back_system_message': 'Gazda a revenit',
+  'chat.missed_while_disconnected': 'Mesajele trimise cât timp erai deconectat nu pot fi afișate',
   'chat.pinned_close': 'Închide anunțul',
   'chat.cmd_whisper_from': 'Șoaptă de la {{name}}',
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
@@ -782,6 +784,7 @@ const ro: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE a fost actualizat.\nReîncarcă pagina pentru a-l folosi în continuare normal.',
   'dialog.reconnect_ask': 'Vrei să te reconectezi?',
+  'dialog.last_message_unconfirmed': 'Este posibil ca ultimul tău mesaj să nu fi fost livrat',
   'dialog.reconnect': 'Reconectează',
   'dialog.go_back': 'Înapoi',
   'dialog.step_next': 'Înainte',

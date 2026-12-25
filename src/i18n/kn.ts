@@ -103,6 +103,7 @@ const kn: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ಮುಖಪುಟ',
+  'nav.home_new_chat': 'ಮುಖಪುಟ, ಚಾಟ್‌ನಲ್ಲಿ ಹೊಸ ಸಂದೇಶಗಳು',
   'nav.playlist': 'ಪ್ಲೇಲಿಸ್ಟ್',
   'nav.settings': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
   'nav.help': 'ಸಹಾಯ',
@@ -456,6 +457,7 @@ const kn: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ಹೋಸ್ಟ್ ಹಿನ್ನೆಲೆಯಲ್ಲಿದ್ದಾರೆ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
   'chat.host_unresponsive_system_message': 'ಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
   'chat.host_back_system_message': 'ಹೋಸ್ಟ್ ಮರಳಿ ಬಂದಿದ್ದಾರೆ',
+  'chat.missed_while_disconnected': 'ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದ್ದಾಗ ಕಳುಹಿಸಿದ ಸಂದೇಶಗಳನ್ನು ತೋರಿಸಲಾಗುವುದಿಲ್ಲ',
   'chat.pinned_close': 'ಸೂಚನೆಯನ್ನು ಮುಚ್ಚಿ',
   'chat.cmd_whisper_from': '{{name}} ಅವರಿಂದ ಖಾಸಗಿ ಸಂದೇಶ',
   'chat.cmd_whisper_to': '{{name}} ಅವರಿಗೆ ಖಾಸಗಿ ಸಂದೇಶ',
@@ -740,6 +742,7 @@ const kn: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'ರಿಫ್ರೆಶ್ ಮಾಡಬೇಕಾಗಿದೆ',
   'dialog.feature_refresh_msg': 'MUSIXQUARE ನವೀಕರಿಸಲಾಗಿದೆ.\nಎಂದಿನಂತೆ ಬಳಸುವುದನ್ನು ಮುಂದುವರಿಸಲು ರಿಫ್ರೆಶ್ ಮಾಡಿ.',
   'dialog.reconnect_ask': 'ಮರುಸಂಪರ್ಕಿಸಬೇಕೆ?',
+  'dialog.last_message_unconfirmed': 'ನಿಮ್ಮ ಕೊನೆಯ ಸಂದೇಶ ತಲುಪದೇ ಇರಬಹುದು',
   'dialog.reconnect': 'ಮರುಸಂಪರ್ಕಿಸಿ',
   'dialog.go_back': 'ಹಿಂದೆ ಹೋಗಿ',
   'dialog.step_next': 'ಮುಂದೆ',

@@ -101,6 +101,7 @@ const ko = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': '메인',
+  'nav.home_new_chat': '메인, 새 채팅 있음',
   'nav.playlist': '재생목록',
   'nav.settings': '설정',
   'nav.help': '도움말',
@@ -456,6 +457,7 @@ const ko = {
   'chat.host_background_system_message': '방장이 백그라운드에 있어요. 방이 불안정할 수 있어요',
   'chat.host_unresponsive_system_message': '방장 기기가 응답하지 않아요. 방이 불안정할 수 있어요',
   'chat.host_back_system_message': '방장이 다시 돌아왔어요',
+  'chat.missed_while_disconnected': '연결이 끊긴 동안 온 메시지는 볼 수 없어요',
   'chat.pinned_close': '공지 닫기',
   'chat.cmd_whisper_from': '{{name}} 님의 귓속말',
   'chat.cmd_whisper_to': '{{name}} 님에게 귓속말',
@@ -744,6 +746,7 @@ const ko = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE가 업데이트되었어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
   'dialog.reconnect_ask': '다시 연결할까요?',
+  'dialog.last_message_unconfirmed': '마지막에 쓴 메시지가 전달되지 않았을 수 있어요',
   'dialog.reconnect': '다시 연결',
   'dialog.go_back': '돌아가기',
   'dialog.step_next': '다음',

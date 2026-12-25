@@ -101,6 +101,7 @@ const ar: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'الرئيسية',
+  'nav.home_new_chat': 'الرئيسية، رسائل دردشة جديدة',
   'nav.playlist': 'قائمة التشغيل',
   'nav.settings': 'الإعدادات',
   'nav.help': 'المساعدة',
@@ -451,6 +452,7 @@ const ar: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'المضيف في الخلفية. قد تكون الغرفة غير مستقرة',
   'chat.host_unresponsive_system_message': 'جهاز المضيف لا يستجيب. قد تكون الغرفة غير مستقرة',
   'chat.host_back_system_message': 'عاد المضيف',
+  'chat.missed_while_disconnected': 'لا يمكن عرض الرسائل التي أُرسلت أثناء انقطاع اتصالك',
   'chat.pinned_close': 'إغلاق الإشعار',
   'chat.cmd_whisper_from': 'رسالة خاصة من {{name}}',
   'chat.cmd_whisper_to': 'رسالة خاصة إلى {{name}}',
@@ -743,6 +745,7 @@ const ar: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'يلزم تحديث الصفحة',
   'dialog.feature_refresh_msg': 'تم تحديث MUSIXQUARE.\nحدّث الصفحة لمواصلة استخدامه بشكل طبيعي.',
   'dialog.reconnect_ask': 'هل تريد إعادة الاتصال؟',
+  'dialog.last_message_unconfirmed': 'ربما لم تصل رسالتك الأخيرة',
   'dialog.reconnect': 'إعادة الاتصال',
   'dialog.go_back': 'رجوع',
   'dialog.step_next': 'التالي',

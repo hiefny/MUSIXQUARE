@@ -102,6 +102,7 @@ const vi: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Trang chủ',
+  'nav.home_new_chat': 'Trang chủ, có tin nhắn trò chuyện mới',
   'nav.playlist': 'Danh sách phát',
   'nav.settings': 'Cài đặt',
   'nav.help': 'Trợ giúp',
@@ -680,6 +681,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE đã được cập nhật.\nLàm mới để tiếp tục sử dụng bình thường.',
   'dialog.reconnect_ask': 'Bạn muốn kết nối lại?',
+  'dialog.last_message_unconfirmed': 'Tin nhắn cuối của bạn có thể chưa được gửi đến',
   'dialog.reconnect': 'Kết nối lại',
   'dialog.go_back': 'Quay lại',
   'dialog.step_next': 'Tiếp theo',
@@ -854,6 +856,8 @@ const vi: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Thiết bị của chủ phòng không phản hồi. Phòng có thể không ổn định',
   'chat.host_back_system_message': 'Chủ phòng đã quay lại',
+  'chat.missed_while_disconnected':
+    'Không thể hiển thị tin nhắn được gửi trong lúc bạn mất kết nối',
   'chat.pinned_close': 'Ẩn thông báo',
   'chat.cmd_whisper_from': 'Tin riêng từ {{name}}',
   'chat.cmd_whisper_to': 'Tin riêng tới {{name}}',

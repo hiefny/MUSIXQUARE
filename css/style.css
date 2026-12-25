@@ -5760,6 +5760,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
+  /* New chat while another tab is open: a 6px dot beside the note, 2px right of
+     the 24px icon box and 1px below its top. It is drawn in the icon's own
+     units, outside the box, so it follows the icon in every layout and
+     language and leaves the note whole. */
+  .nav-item.has-unread svg {
+    overflow: visible;
+  }
+
+  .nav-unread-dot {
+    display: none;
+    fill: var(--danger-filled);
+  }
+
+  .nav-item.has-unread .nav-unread-dot {
+    display: inline;
+  }
+
   /* Dark mode adaptive colors */
   [data-theme='dark'] .nav-item span {
     color: #8b95a1;
@@ -8851,6 +8868,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1.4;
     overflow-wrap: anywhere;
     word-break: break-word;
+    /* Marks stacked on one letter stay in their own bubble instead of covering
+       the messages above. The padding leaves room for tall tone marks and for
+       the focus ring of a link in the text. */
+    overflow: hidden;
     /* When a new same-sender bubble arrives, the former last bubble changes
        from an outer round corner to a connected inner corner. Interpolate
        that regrouping instead of snapping between the two shapes. */
@@ -8980,6 +9001,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-bubble:has(.chat-youtube-btn),
   .chat-bubble.has-youtube {
     background: transparent;
+    /* The card's focus ring is drawn outside it. */
+    overflow: visible;
     padding: 0;
     display: block;
     line-height: 0;
@@ -13905,6 +13928,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .bottom-nav button svg {
       width: 18px;
       height: 18px;
+    }
+
+    /* The same 6px dot and gaps on the smaller icon (18px for 24 units). */
+    .nav-unread-dot {
+      cx: 30.7px;
+      cy: 5.3px;
+      r: 4px;
     }
 
     .bottom-nav button span {

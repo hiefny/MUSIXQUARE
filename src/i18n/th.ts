@@ -99,6 +99,7 @@ const th: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'หน้าแรก',
+  'nav.home_new_chat': 'หน้าแรก มีข้อความแชตใหม่',
   'nav.playlist': 'เพลย์ลิสต์',
   'nav.settings': 'การตั้งค่า',
   'nav.help': 'ช่วยเหลือ',
@@ -444,6 +445,7 @@ const th: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'อุปกรณ์ของเจ้าของห้องไปอยู่เบื้องหลัง ห้องอาจไม่เสถียร',
   'chat.host_unresponsive_system_message': 'อุปกรณ์ของเจ้าของห้องไม่ตอบสนอง ห้องอาจไม่เสถียร',
   'chat.host_back_system_message': 'เจ้าของห้องกลับมาแล้ว',
+  'chat.missed_while_disconnected': 'ไม่สามารถแสดงข้อความที่ส่งมาระหว่างที่คุณขาดการเชื่อมต่อ',
   'chat.pinned_close': 'ปิดประกาศ',
   'chat.cmd_whisper_from': 'กระซิบจาก {{name}}',
   'chat.cmd_whisper_to': 'กระซิบถึง {{name}}',
@@ -721,6 +723,7 @@ const th: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'จำเป็นต้องรีเฟรช',
   'dialog.feature_refresh_msg': 'MUSIXQUARE อัปเดตแล้ว\nรีเฟรชเพื่อใช้งานต่อได้ตามปกติ',
   'dialog.reconnect_ask': 'ต้องการเชื่อมต่อใหม่ไหม?',
+  'dialog.last_message_unconfirmed': 'ข้อความล่าสุดของคุณอาจส่งไม่ถึง',
   'dialog.reconnect': 'เชื่อมต่อใหม่',
   'dialog.go_back': 'ย้อนกลับ',
   'dialog.step_next': 'ถัดไป',

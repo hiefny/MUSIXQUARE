@@ -65,7 +65,9 @@ vi.mock('../../chat/protocol.ts', () => ({
   beginLocalBotChatRequest: botProtocolMocks.beginLocalBotChatRequest,
   publishBotChatResult: botProtocolMocks.publishBotChatResult,
   rememberPinnedNotice: botProtocolMocks.rememberPinnedNotice,
+  chatSendWaitSeconds: () => 0,
   clearLatestPinnedNotice: vi.fn(),
+  noteChatSentToHost: vi.fn(),
   registerChatProtocolHandlers: vi.fn(),
 }));
 
@@ -2739,6 +2741,223 @@ describe('Chat Module', () => {
       expect(badge.classList.contains('show')).toBe(false);
     });
 
+    describe('main screen preview and unread marks', () => {
+      const mainTab = () => document.getElementById('tab-play')!;
+      const navButton = () => document.getElementById('nav-play')!;
+      const badge = () => document.getElementById('chat-preview-badge')!;
+      const preview = () => document.querySelector<HTMLElement>('.chat-preview-text')!;
+      const receive = (text = 'hello') => bus.emit('chat:message-rendered', 'Minsu', text, false);
+      const openTab = (tab: string) => {
+        mainTab().classList.toggle('active', tab === 'play');
+        bus.emit('ui:tab-changed', tab);
+      };
+      const serviceNotice = (id: string, text: string) =>
+        bus.emit('chat:notice-message', 'MUSIXQUARE', text, 123, { source: 'service', id });
+
+      beforeEach(async () => {
+        renderChatShell();
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          '<div id="tab-play" class="active"></div><button id="nav-play"><span>Home</span></button>',
+        );
+        preview().setAttribute('data-i18n', 'chat.start');
+        const { initChat } = await import('../chat.ts');
+        initChat();
+      });
+
+      it('says whether a line is a whisper or a notice, and in which direction', async () => {
+        const { addNoticeChatMessage, addWhisperMessage } = await import('../chat-render.ts');
+        vi.mocked(t).mockImplementation(((key: string, params?: { name?: string }) =>
+          params?.name ? `${key}(${params.name})` : key) as typeof t);
+        try {
+          addWhisperMessage('Minsu', 'psst', false);
+          expect(preview().textContent).toBe(
+            'chat.cmd_whisper_from(\u2068Minsu\u2069): \u2068psst\u2069',
+          );
+          addWhisperMessage('Minsu', 'me too', true);
+          expect(preview().textContent).toBe(
+            'chat.cmd_whisper_to(\u2068Minsu\u2069): \u2068me too\u2069',
+          );
+          expect(badge().textContent).toBe('1');
+          addNoticeChatMessage('Minsu', 'break at nine');
+          expect(preview().textContent).toBe(
+            'chat.cmd_notice_prefix · \u2068Minsu\u2069: \u2068break at nine\u2069',
+          );
+        } finally {
+          vi.mocked(t).mockImplementation(((key: string) => key) as typeof t);
+        }
+      });
+
+      it('goes back to the starter text when the chat is cleared', () => {
+        receive('to be cleared');
+        // A language change rewrites every element that carries the key.
+        expect(preview().hasAttribute('data-i18n')).toBe(false);
+        bus.emit('chat:clear-all');
+        expect(preview().textContent).toBe('chat.start');
+        expect(preview().getAttribute('data-i18n')).toBe('chat.start');
+      });
+
+      it('takes a withdrawn service notice out of the preview and the count', () => {
+        receive('still here');
+        serviceNotice('A', 'maintenance tonight');
+        expect(badge().textContent).toBe('2');
+        expect(preview().textContent).toContain('maintenance tonight');
+
+        bus.emit('chat:service-notice-withdrawn', 'A');
+        expect(badge().textContent).toBe('1');
+        expect(preview().textContent).toContain('still here');
+      });
+
+      it('keeps newer messages and read counts when a service notice is withdrawn', () => {
+        serviceNotice('A', 'maintenance tonight');
+        document.getElementById('chat-preview-btn')!.click();
+        document.getElementById('chat-preview-btn')!.click();
+        bus.emit('ui:close-chat-drawer');
+        expect(badge().classList).not.toContain('show');
+        receive('newer');
+        bus.emit('chat:service-notice-withdrawn', 'A');
+        expect(badge().textContent).toBe('1');
+        expect(preview().textContent).toContain('newer');
+      });
+
+      it('marks the main tab only for chat that arrives while another tab is open', () => {
+        receive();
+        openTab('playlist');
+        expect(navButton().classList).not.toContain('has-unread');
+
+        receive();
+        expect(navButton().classList).toContain('has-unread');
+        expect(navButton().getAttribute('aria-label')).toBe('nav.home_new_chat');
+        expect(navButton().getAttribute('data-i18n-aria-label')).toBe('nav.home_new_chat');
+
+        openTab('settings');
+        expect(navButton().classList).toContain('has-unread');
+        openTab('play');
+        expect(navButton().classList).not.toContain('has-unread');
+        expect(navButton().hasAttribute('aria-label')).toBe(false);
+        expect(navButton().hasAttribute('data-i18n-aria-label')).toBe(false);
+        expect(badge().textContent).toBe('2');
+
+        openTab('playlist');
+        expect(navButton().classList).not.toContain('has-unread');
+        bus.emit('chat:message-rendered', 'Me', 'mine', true);
+        expect(navButton().classList).not.toContain('has-unread');
+        serviceNotice('A', 'maintenance tonight');
+        expect(navButton().classList).toContain('has-unread');
+        bus.emit('chat:service-notice-withdrawn', 'A');
+        expect(navButton().classList).not.toContain('has-unread');
+        expect(badge().textContent).toBe('2');
+      });
+    });
+
+    it('draws the new-chat dot beside the note only while the tab is marked', () => {
+      const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+      expect(page.querySelectorAll('.nav-unread-dot')).toHaveLength(1);
+      expect(page.querySelector('#nav-play svg > circle.nav-unread-dot')).not.toBeNull();
+      const css = readFileSync('css/style.css', 'utf8');
+      expect(css).toMatch(/\n {2}\.nav-unread-dot \{\s*display: none;/u);
+      expect(css).toMatch(/\.nav-item\.has-unread \.nav-unread-dot \{\s*display: inline;/u);
+    });
+
+    it('keeps marks stacked on a letter inside their own bubble', () => {
+      const css = readFileSync('css/style.css', 'utf8');
+      expect(css).toMatch(/\n {2}\.chat-bubble \{[^}]*overflow: hidden;/u);
+      expect(css).toMatch(/\.chat-bubble\.has-youtube \{[^}]*overflow: visible;/u);
+    });
+
+    it('counts nothing as unread while the wide layout shows the chat', async () => {
+      renderChatShell();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      // chat.ts keeps this one query object from its first import.
+      const setWide = (matches: boolean) => {
+        Object.assign(defaultMediaQueryList, { matches });
+        for (const [type, listener] of vi.mocked(defaultMediaQueryList.addEventListener).mock.calls)
+          if (type === 'change') (listener as () => void)();
+      };
+      const badge = document.getElementById('chat-preview-badge')!;
+      const receive = () => bus.emit('chat:message-rendered', 'Peer', 'hello', false);
+      try {
+        receive();
+        expect(badge.textContent).toBe('1');
+        setWide(true);
+        expect(badge.classList).not.toContain('show');
+
+        receive();
+        setWide(false);
+        expect(badge.classList).not.toContain('show');
+        receive();
+        expect(badge.textContent).toBe('1');
+      } finally {
+        Object.assign(defaultMediaQueryList, { matches: false });
+      }
+    });
+
+    describe('a gap in the PRO channel', () => {
+      const health = (status: 'reconnecting' | 'exhausted' | 'recovered' | 'healthy') =>
+        setState('network.signalingHealth', { status, attempt: 0, maxAttempts: 5 });
+      const gapRows = () =>
+        [...document.querySelectorAll('.chat-group.system .chat-text')].filter(
+          (row) => row.textContent === 'chat.missed_while_disconnected',
+        );
+      const enterRoom = async (kind: 'pro' | 'standard', others: number) => {
+        renderChatShell();
+        setState('room.context', {
+          kind,
+          roomId: '000001',
+          role: 'member',
+          coordinatorId: null,
+          epoch: 1,
+          snapshotRevision: 1,
+          capabilities: [],
+        });
+        setState('network.myId', 'me');
+        setState(
+          'network.lastKnownDeviceList',
+          ['me', 'other'].slice(0, others + 1).map((id) => ({
+            id,
+            label: id,
+            isHost: false,
+            isOp: false,
+            status: 'connected',
+          })),
+        );
+        const { initChat } = await import('../chat.ts');
+        initChat();
+      };
+
+      it('says once that messages from the gap are missing until a new one arrives', async () => {
+        await enterRoom('pro', 1);
+        const { addChatMessage, addSystemChatMessage } = await import('../chat-render.ts');
+        health('reconnecting');
+        expect(gapRows()).toHaveLength(0);
+        health('recovered');
+        expect(gapRows()).toHaveLength(1);
+
+        addSystemChatMessage('someone left');
+        health('healthy');
+        health('reconnecting');
+        health('exhausted');
+        health('recovered');
+        expect(gapRows()).toHaveLength(1);
+
+        addChatMessage('other', 'back again', false);
+        health('reconnecting');
+        health('recovered');
+        expect(gapRows()).toHaveLength(2);
+      });
+
+      it.each([
+        ['nobody else is in the PRO room', 'pro', 0],
+        ['the room is a Standard room', 'standard', 1],
+      ] as const)('says nothing when %s', async (_label, kind, others) => {
+        await enterRoom(kind, others);
+        health('reconnecting');
+        health('recovered');
+        expect(gapRows()).toHaveLength(0);
+      });
+    });
+
     describe('history Back surface settlement', () => {
       beforeEach(() => {
         vi.useFakeTimers();
@@ -5037,6 +5256,43 @@ describe('Chat Module', () => {
       expect(sendToHost).toHaveBeenLastCalledWith(
         expect.objectContaining({ text: 'slowmode retry 7242' }),
       );
+    });
+
+    it.each(['\u3164', '\u2800\u200B', '/notice \u3164', '/w #1 \u3164'])(
+      'sends nothing that shows no character: %j',
+      async (text) => {
+        renderSendShell(text);
+        setState('network.appRole', 'host');
+        setState('network.lastKnownDeviceList', [
+          {
+            id: 'guest-1',
+            label: 'Guest',
+            isHost: false,
+            isOp: false,
+            joinOrder: 1,
+            status: 'connected',
+          },
+        ]);
+        const broadcast = vi.fn();
+        const rendered = vi.fn();
+        bus.on('network:broadcast', broadcast);
+        bus.on('chat:message-rendered', rendered);
+        const { sendChatMessage } = await import('../chat.ts');
+        sendChatMessage();
+        expect(broadcast).not.toHaveBeenCalled();
+        expect(rendered).not.toHaveBeenCalled();
+      },
+    );
+
+    it('sends joined emoji exactly as written', async () => {
+      const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+      renderSendShell(family);
+      setState('network.appRole', 'host');
+      const broadcast = vi.fn();
+      bus.on('network:broadcast', broadcast);
+      const { sendChatMessage } = await import('../chat.ts');
+      sendChatMessage();
+      expect(broadcast).toHaveBeenCalledWith(expect.objectContaining({ text: family }));
     });
 
     it('still suppresses a genuine accepted double-fire within 500ms', async () => {

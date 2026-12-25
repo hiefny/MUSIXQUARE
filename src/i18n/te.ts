@@ -103,6 +103,7 @@ const te: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'హోమ్',
+  'nav.home_new_chat': 'హోమ్, చాట్‌లో కొత్త సందేశాలు',
   'nav.playlist': 'ప్లేలిస్ట్',
   'nav.settings': 'సెట్టింగ్‌లు',
   'nav.help': 'సహాయం',
@@ -451,6 +452,7 @@ const te: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'హోస్ట్ బ్యాక్‌గ్రౌండ్‌లో ఉన్నారు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_unresponsive_system_message': 'హోస్ట్ పరికరం స్పందించడం లేదు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_back_system_message': 'హోస్ట్ తిరిగి వచ్చారు',
+  'chat.missed_while_disconnected': 'మీరు డిస్‌కనెక్ట్ అయి ఉన్నప్పుడు పంపిన సందేశాలను చూపించడం సాధ్యం కాదు',
   'chat.pinned_close': 'నోటీస్‌ను తీసివేయి',
   'chat.cmd_whisper_from': '{{name}} నుండి ప్రైవేట్ సందేశం',
   'chat.cmd_whisper_to': '{{name}}కు ప్రైవేట్ సందేశం',
@@ -732,6 +734,7 @@ const te: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'రిఫ్రెష్ చేయాలి',
   'dialog.feature_refresh_msg': 'MUSIXQUARE అప్‌డేట్ అయింది.\nఎప్పటిలాగే ఉపయోగించడం కొనసాగించడానికి రిఫ్రెష్ చేయండి.',
   'dialog.reconnect_ask': 'మళ్లీ కనెక్ట్ కావాలా?',
+  'dialog.last_message_unconfirmed': 'మీ చివరి సందేశం చేరి ఉండకపోవచ్చు',
   'dialog.reconnect': 'మళ్లీ కనెక్ట్ చేయి',
   'dialog.go_back': 'వెనక్కి వెళ్లు',
   'dialog.step_next': 'తదుపరి',

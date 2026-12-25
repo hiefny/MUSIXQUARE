@@ -340,6 +340,23 @@ describe('host chat fan-out truncation (CHAT-1)', () => {
     expect((relayed[0].text as string).length).toBe(500);
   });
 
+  it('counts every part of a second toward the next message after a burst', async () => {
+    vi.useFakeTimers({ now: Date.now() + 60_000 });
+    try {
+      for (let index = 0; index < 10; index += 1) await sendChat('burst');
+      vi.mocked(addChatMessage).mockClear();
+      for (let index = 0; index < 14; index += 1) {
+        vi.advanceTimersByTime(700);
+        await sendChat('steady');
+      }
+      // 9.8 s at one message a second.
+      expect(addChatMessage).toHaveBeenCalledTimes(9);
+    } finally {
+      bus.emit('network:peer-disconnected', guestConn.peer);
+      vi.useRealTimers();
+    }
+  });
+
   it('never renders or relays a raw sender label before the peer list is authoritative', async () => {
     const relayed = await sendChat('hello');
 

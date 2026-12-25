@@ -103,6 +103,7 @@ const ja: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'ホーム',
+  'nav.home_new_chat': 'ホーム、新しいチャットメッセージあり',
   'nav.playlist': 'プレイリスト',
   'nav.settings': '設定',
   'nav.help': 'ヘルプ',
@@ -693,6 +694,7 @@ const ja: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUAREがアップデートされました。\n引き続き正常に利用するには、ページを再読み込みしてください。',
   'dialog.reconnect_ask': '再接続しますか？',
+  'dialog.last_message_unconfirmed': '最後に送ったメッセージは届いていない可能性があります',
   'dialog.reconnect': '再接続',
   'dialog.go_back': '戻る',
   'dialog.step_next': '次へ',
@@ -872,6 +874,7 @@ const ja: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'ホストデバイスが応答していません。ルームが不安定になることがあります',
   'chat.host_back_system_message': 'ホストが戻ってきました',
+  'chat.missed_while_disconnected': '接続が切れている間に届いたメッセージは表示できません',
   'chat.pinned_close': 'お知らせを閉じる',
   'chat.cmd_whisper_from': '{{name}}からの個別メッセージ',
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',

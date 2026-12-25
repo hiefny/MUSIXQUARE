@@ -102,6 +102,7 @@ const hu: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Kezdőlap',
+  'nav.home_new_chat': 'Kezdőlap, új üzenetek a csevegésben',
   'nav.playlist': 'Lejátszási lista',
   'nav.settings': 'Beállítások',
   'nav.help': 'Súgó',
@@ -470,6 +471,8 @@ const hu: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'A házigazda eszköze nem válaszol. A szoba instabil lehet',
   'chat.host_back_system_message': 'A házigazda visszatért',
+  'chat.missed_while_disconnected':
+    'A kapcsolat megszakadása alatt küldött üzenetek nem jeleníthetők meg',
   'chat.pinned_close': 'Közlemény bezárása',
   'chat.cmd_whisper_from': 'Privát üzenet tőle: {{name}}',
   'chat.cmd_whisper_to': 'Privát üzenet neki: {{name}}',
@@ -775,6 +778,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'A MUSIXQUARE frissült.\nA zavartalan használathoz töltsd újra az oldalt.',
   'dialog.reconnect_ask': 'Újracsatlakozol?',
+  'dialog.last_message_unconfirmed': 'Lehet, hogy az utolsó üzeneted nem érkezett meg',
   'dialog.reconnect': 'Újrakapcsolás',
   'dialog.go_back': 'Vissza',
   'dialog.step_next': 'Tovább',

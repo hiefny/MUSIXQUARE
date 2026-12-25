@@ -104,6 +104,7 @@ const sv: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hem',
+  'nav.home_new_chat': 'Hem, nya chattmeddelanden',
   'nav.playlist': 'Spellista',
   'nav.settings': 'Inställningar',
   'nav.help': 'Hjälp',
@@ -470,6 +471,8 @@ const sv: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Värden är i bakgrunden. Rummet kan vara instabilt',
   'chat.host_unresponsive_system_message': 'Värdenheten svarar inte. Rummet kan vara instabilt',
   'chat.host_back_system_message': 'Värden är tillbaka',
+  'chat.missed_while_disconnected':
+    'Meddelanden som skickades medan du var frånkopplad kan inte visas',
   'chat.pinned_close': 'Stäng anslaget',
   'chat.cmd_whisper_from': 'Viskning från {{name}}',
   'chat.cmd_whisper_to': 'Viskning till {{name}}',
@@ -770,6 +773,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE har uppdaterats.\nUppdatera sidan för att fortsätta använda det som vanligt.',
   'dialog.reconnect_ask': 'Vill du ansluta igen?',
+  'dialog.last_message_unconfirmed': 'Ditt senaste meddelande kanske inte har levererats',
   'dialog.reconnect': 'Anslut igen',
   'dialog.go_back': 'Gå tillbaka',
   'dialog.step_next': 'Nästa',

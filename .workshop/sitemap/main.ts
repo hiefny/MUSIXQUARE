@@ -18,6 +18,14 @@ const normalize = (value: string): string =>
     .toLowerCase();
 const index = new Map(items.map((item) => [item, normalize(item.dataset.search ?? '')]));
 
+// Chromium ends the typing step of the search box when a node is removed, and
+// Ctrl+Z would then take back one letter at a time. Keep the text node.
+function setText(target: Element, value: string): void {
+  const text = target.firstChild;
+  if (text instanceof Text && !text.nextSibling) text.data = value;
+  else if (target.textContent !== value) target.textContent = value;
+}
+
 function update(): void {
   const query = normalize(input.value.trim());
   const words = query.split(/\s+/u).filter(Boolean);
@@ -37,11 +45,11 @@ function update(): void {
     ).length;
     section.hidden = count === 0;
     const counter = section.querySelector('[data-count]');
-    if (counter) counter.textContent = String(count);
+    if (counter) setText(counter, String(count));
   }
   clear.hidden = !input.value;
   empty.hidden = matches > 0;
-  status.textContent = query ? `${matches} ${matches === 1 ? 'result' : 'results'}` : '';
+  setText(status, query ? `${matches} ${matches === 1 ? 'result' : 'results'}` : '');
 }
 
 input.addEventListener('input', update);

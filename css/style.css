@@ -9243,6 +9243,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: background 0.1s;
   }
 
+  .chat-cmd-item[hidden] {
+    display: none;
+  }
+
   .chat-cmd-item.active {
     background: var(--surface-2);
   }

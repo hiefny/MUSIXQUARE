@@ -60,6 +60,7 @@ import {
 } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
+import { setTextInPlace } from './text-in-place.ts';
 import {
   canCollapseChatDrawerFullToHalf,
   canExpandChatDrawer,
@@ -1608,6 +1609,12 @@ export function initChat(): void {
     // Ghost text overlay for argument hints
     const ghost = document.createElement('div');
     ghost.className = 'chat-cmd-ghost';
+    const ghostTyped = document.createElement('span');
+    ghostTyped.className = 'chat-cmd-ghost-typed';
+    const ghostHint = document.createElement('span');
+    ghostHint.className = 'chat-cmd-ghost-hint';
+    ghost.append(ghostTyped, ghostHint);
+    ghost.hidden = true;
     if (wrapper) wrapper.appendChild(ghost);
 
     // The 500-unit cap works like a browser's maxlength: every edit goes
@@ -2086,13 +2093,8 @@ export function initChat(): void {
           // Remove already-filled arg hints
           const remaining = hintParts.slice(typedArgs.length);
           if (remaining.length > 0) {
-            const typed = document.createElement('span');
-            typed.className = 'chat-cmd-ghost-typed';
-            typed.textContent = val;
-            const hintNode = document.createElement('span');
-            hintNode.className = 'chat-cmd-ghost-hint';
-            hintNode.textContent = remaining.join(' ');
-            ghost.replaceChildren(typed, hintNode);
+            setTextInPlace(ghostTyped, val);
+            setTextInPlace(ghostHint, remaining.join(' '));
             ghost.hidden = false;
             return;
           }
@@ -2105,7 +2107,9 @@ export function initChat(): void {
     let _suggestItems: { name: string; usage: string; description: string }[] = [];
 
     function syncSuggestSelection(scroll = false): void {
-      const options = Array.from(suggest.querySelectorAll<HTMLElement>('.chat-cmd-item'));
+      const options = Array.from(
+        suggest.querySelectorAll<HTMLElement>('.chat-cmd-item:not([hidden])'),
+      );
       options.forEach((element, index) => {
         const active = index === _suggestIdx;
         element.classList.toggle('active', active);
@@ -2121,6 +2125,23 @@ export function initChat(): void {
       }
     }
 
+    function createSuggestRow(index: number): HTMLElement {
+      const item = document.createElement('div');
+      item.id = `chat-command-option-${index}`;
+      item.className = 'chat-cmd-item';
+      item.dataset.idx = String(index);
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', 'false');
+
+      const usage = document.createElement('span');
+      usage.className = 'chat-cmd-usage';
+      const desc = document.createElement('span');
+      desc.className = 'chat-cmd-desc';
+
+      item.append(usage, document.createTextNode(' '), desc);
+      return item;
+    }
+
     function showSuggest(items: { name: string; usage: string; description: string }[]): void {
       _suggestItems = items;
       _suggestIdx = 0;
@@ -2128,27 +2149,14 @@ export function initChat(): void {
         hideSuggest();
         return;
       }
-      suggest.replaceChildren(
-        ...items.map((it, i) => {
-          const item = document.createElement('div');
-          item.id = `chat-command-option-${i}`;
-          item.className = 'chat-cmd-item';
-          item.dataset.idx = String(i);
-          item.setAttribute('role', 'option');
-          item.setAttribute('aria-selected', 'false');
-
-          const usage = document.createElement('span');
-          usage.className = 'chat-cmd-usage';
-          usage.textContent = it.usage;
-
-          const desc = document.createElement('span');
-          desc.className = 'chat-cmd-desc';
-          desc.textContent = it.description;
-
-          item.append(usage, document.createTextNode(' '), desc);
-          return item;
-        }),
-      );
+      // The rows stay in place and the ones left over hide: removing a node
+      // while the person types would split Ctrl+Z into single letters.
+      items.forEach((it, i) => {
+        const row = suggest.children[i] ?? suggest.appendChild(createSuggestRow(i));
+        setTextInPlace(row.querySelector('.chat-cmd-usage')!, it.usage);
+        setTextInPlace(row.querySelector('.chat-cmd-desc')!, it.description);
+      });
+      Array.from(suggest.children, (row, i) => row.toggleAttribute('hidden', i >= items.length));
       suggest.hidden = false;
       chatInput!.setAttribute('aria-expanded', 'true');
       syncSuggestSelection();

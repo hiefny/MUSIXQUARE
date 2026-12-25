@@ -2641,7 +2641,13 @@ describe('admin PRO room operations dashboard', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
     setValue('title', '출시 기념 이벤트');
+    setValue('slug', 'launch-1');
+    const slugPreview = createForm.querySelector('[data-pro-grant-slug-preview]')!;
+    const slugText = slugPreview.firstChild;
     setValue('slug', 'launch-2');
+    expect(slugPreview.textContent).toBe('launch/2/');
+    // Ctrl+Z takes back single letters when typing removes a node.
+    expect(slugPreview.firstChild).toBe(slugText);
     setValue('roomStartCode', '000200');
     setValue('roomCount', '3');
     setValue('startsAt', '2026-08-10T10:00');

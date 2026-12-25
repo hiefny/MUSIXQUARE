@@ -32,6 +32,7 @@ import { isProPlaybackTrackSelectionPending } from '../pro-room/playback-authori
 import type { ProPlaybackUiControlPendingEvent, QueueItemId } from '../types/index.ts';
 import { setControlUnavailable } from './control-hint.ts';
 import { syncRangeProgress } from './range-drag.ts';
+import { setTextInPlace } from './text-in-place.ts';
 import { showToast } from './toast.ts';
 
 type SeekUnavailableReason = 'no-media' | 'not-ready' | 'permission' | 'system-audio';
@@ -96,8 +97,8 @@ function renderUnavailableTimeline(
     setControlUnavailable(slider, getSeekUnavailableTip(getSeekUnavailableReason() ?? reason));
     slider.setAttribute('aria-valuetext', getSeekUnavailableTip(reason));
   }
-  if (current) current.innerText = UNAVAILABLE_TIME_TEXT;
-  if (total) total.innerText = UNAVAILABLE_TIME_TEXT;
+  if (current) setTextInPlace(current, UNAVAILABLE_TIME_TEXT);
+  if (total) setTextInPlace(total, UNAVAILABLE_TIME_TEXT);
 }
 
 function isSystemAudioMode(): boolean {
@@ -283,7 +284,7 @@ function initSeekBarInput(signal?: AbortSignal): void {
       beginSeekDraft(slider);
       const formatted = fmtTime(parseFloat(slider.value));
       const tc = document.getElementById('time-curr');
-      if (tc) tc.innerText = formatted;
+      if (tc) setTextInPlace(tc, formatted);
       slider.setAttribute('aria-valuetext', formatted);
     },
     { signal },
@@ -424,7 +425,7 @@ function renderSeekPosition(positionSeconds: number): void {
     setSeekSliderValue(slider, String(safePosition));
     slider.setAttribute('aria-valuetext', formatted);
   }
-  if (current) current.innerText = formatted;
+  if (current) setTextInPlace(current, formatted);
   _rafLastFmtSec = Math.floor(safePosition);
 }
 
@@ -477,7 +478,7 @@ function _seekRafLoop(now: number): void {
         _rafLastFmtSec = sec;
         const fmt = fmtTime(interpolated);
         slider.setAttribute('aria-valuetext', fmt);
-        if (tc) tc.innerText = fmt;
+        if (tc) setTextInPlace(tc, fmt);
       }
     }
   }
@@ -634,7 +635,7 @@ function initSeekBarBusHandlers(): void {
     if (slider) {
       setSeekSliderMax(slider, String(duration));
     }
-    if (tTotal) tTotal.innerText = fmtTime(duration);
+    if (tTotal) setTextInPlace(tTotal, fmtTime(duration));
     // A late join may receive PAUSE before its buffer and duration. Restore
     // that same authoritative position after the zero-length rail expands.
     renderPausedFilePosition();
@@ -662,7 +663,7 @@ function initSeekBarBusHandlers(): void {
     if (slider) {
       setSeekSliderValue(slider, '0');
     }
-    if (tc) tc.innerText = '0:00';
+    if (tc) setTextInPlace(tc, '0:00');
   });
 
   let _endedCheckCounter = 0;
@@ -798,7 +799,7 @@ function initSeekBarBusHandlers(): void {
       const buf = getCurrentAudioBuffer();
       if (buf && Number.isFinite(buf.duration) && buf.duration > 0) {
         if (slider) setSeekSliderMax(slider, String(buf.duration));
-        if (tDur) tDur.innerText = fmtTime(buf.duration);
+        if (tDur) setTextInPlace(tDur, fmtTime(buf.duration));
       }
       const exactPosition = getTrackPosition();
       const pausedAt = getState('player.pausedAt');
@@ -837,9 +838,8 @@ function initSeekBarBusHandlers(): void {
     }
     // Always update time text — even during duration=0 (new video loading),
     // so the user sees "0:03" ticking instead of a frozen display.
-    // textContent reads without the layout flush that innerText needs.
-    if (tc && !projected && tc.textContent !== currentFormatted) tc.innerText = currentFormatted;
-    if (tt && duration > 0 && tt.textContent !== totalFormatted) tt.innerText = totalFormatted;
+    if (tc && !projected) setTextInPlace(tc, currentFormatted);
+    if (tt && duration > 0) setTextInPlace(tt, totalFormatted);
   });
 }
 

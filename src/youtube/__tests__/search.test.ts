@@ -779,6 +779,25 @@ describe('YouTube primary button and status line states', () => {
     expectSheet({ button: 'search', line: 'youtube.search_prompt', magnifier: 'on' });
   });
 
+  it('keeps its text nodes while a query is typed but renews a repeated error', () => {
+    mount();
+    fetchYouTubePreview(query());
+    const line = document.getElementById('youtube-preview-status')!;
+    const label = document.getElementById('youtube-play-btn')!.firstChild;
+    const prompt = line.firstChild;
+    // Ctrl+Z takes back single letters when typing removes a node.
+    fetchYouTubePreview(`${query()} live`);
+    expect(line.firstChild).toBe(prompt);
+    expect(document.getElementById('youtube-play-btn')!.firstChild).toBe(label);
+
+    fetchYouTubePreview('https://example.com/watch?v=AAAAAAAAAAA');
+    const error = line.firstChild;
+    fetchYouTubePreview('https://example.com/watch?v=BBBBBBBBBBB');
+    // The live region speaks the same error again only for a new node.
+    expect(line.dataset.i18n).toBe('youtube.invalid_link');
+    expect(line.firstChild).not.toBe(error);
+  });
+
   it('stays off when the link lookup fails; only the line turns red', async () => {
     useSearchFakeTimers();
     mount();

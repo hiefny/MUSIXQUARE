@@ -4872,6 +4872,30 @@ describe('YouTube Sync — Regression Integration', () => {
       ]);
     });
 
+    it('lets a speaker whose manual offset ended it first wait for the host', () => {
+      const player = installPlayer({ __state: 0, __currentTime: 100, __duration: 100 });
+      setState('network.hostConn', mockHostConn);
+      setState('sync.youtubeLocalOffset', 1);
+      const handler = capturedHandlers[MSG.YOUTUBE_SYNC];
+      handler({ state: 1, time: 99.4, videoId: 'FAKE_VIDEO' }, mockHostConn);
+      vi.advanceTimersByTime(200);
+      expect(opLog(player)).toEqual([]);
+      // The host restarts the same video (repeat one): this speaker follows.
+      handler({ state: 1, time: 0.5, videoId: 'FAKE_VIDEO' }, mockHostConn);
+      expect(opLog(player)).toEqual(['+200 seekTo(1.5,true)', '+200 playVideo()']);
+    });
+
+    it('does not hold an ended speaker that a negative manual offset keeps behind', () => {
+      const player = installPlayer({ __state: 0, __currentTime: 100, __duration: 100 });
+      setState('network.hostConn', mockHostConn);
+      setState('sync.youtubeLocalOffset', -1);
+      capturedHandlers[MSG.YOUTUBE_SYNC](
+        { state: 1, time: 99.4, videoId: 'FAKE_VIDEO' },
+        mockHostConn,
+      );
+      expect(player.__log.filter((entry) => entry.op === 'playVideo')).toHaveLength(1);
+    });
+
     it.each([
       { android: true, manual: 0, target: 50.25 },
       { android: false, manual: 0, target: 50 },

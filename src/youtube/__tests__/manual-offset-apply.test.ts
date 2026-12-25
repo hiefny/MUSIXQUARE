@@ -163,6 +163,17 @@ describe('accepted guest manual offsets waiting for a host snapshot', () => {
     expect(showToast).not.toHaveBeenCalledWith('toast.yt_rendezvous_no_data');
   });
 
+  it.each([
+    [undefined, ['toast.yt_rendezvous_start', 'toast.yt_rendezvous_done']],
+    [{ suppressProgressToast: true }, []],
+  ])('reports its progress unless the caller keeps its own toast up: %o', (options, toasts) => {
+    heartbeat();
+    bus.emit('youtube:apply-manual-sync', options);
+    vi.advanceTimersByTime(2000);
+    expect(player.__log.filter((call) => call.op === 'playVideo')).toHaveLength(1);
+    expect(vi.mocked(showToast).mock.calls.map(([message]) => message)).toEqual(toasts);
+  });
+
   it('retains only the newest input while waiting, including Reset', () => {
     commitOffset(0.5);
     vi.advanceTimersByTime(500);

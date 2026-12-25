@@ -267,6 +267,9 @@ export function setLocalYouTubePaused(paused: boolean): void {
 
 export function setYtAutoplayIntent(autoplay: boolean): void {
   _ytAutoplayIntent = autoplay;
+  // The iOS watchdog times one wanted start. A start that is no longer wanted
+  // must not leave its elapsed time to the next one.
+  if (!autoplay) _ytIOSWatchdog = null;
 }
 
 export function setCachedYtDuration(duration: number): void {

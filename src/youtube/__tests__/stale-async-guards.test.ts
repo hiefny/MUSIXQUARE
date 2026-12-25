@@ -859,6 +859,76 @@ describe('autoplay-policy recovery', () => {
     expect(nextTrack).not.toHaveBeenCalled();
   });
 
+  it('times each wanted start afresh, without forgetting a stuck one that buffers', async () => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getPlayerState!).mockReturnValue(-1);
+    vi.mocked(player.getVideoData!).mockReturnValue({ video_id: 'firstVideo1' });
+    const handle = installYtNamespace(player);
+    const { loadYouTubeVideo } = await import('../iframe.ts');
+    const { setYtAutoplayIntent } = await import('../_state.ts');
+
+    setPlaybackYouTubePlaying();
+    wireStopAllMediaChain();
+    setState('network.hostConn', { peer: 'gate-host', open: true } as DataConnection);
+    setState('playlist.items', [
+      { queueItemId: QUEUE_ITEM_ID, type: 'youtube', name: 'Video', videoId: 'firstVideo1' },
+    ] as unknown as PlaylistItem[]);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(10_000);
+    loadYouTubeVideo('firstVideo1', null, false, 0);
+    handle.fireReady();
+    const uiTick = lastTimerCallback('youtubeUILoop');
+    const gate = () => document.getElementById('youtube-ios-sync-overlay');
+
+    setYtAutoplayIntent(true);
+    uiTick?.();
+    // The host pauses before this video ever started, then plays it again.
+    setYtAutoplayIntent(false);
+    now.mockReturnValue(10_000 + IOS_WATCHDOG_MS + 1);
+    setYtAutoplayIntent(true);
+    uiTick?.();
+    expect(gate()).toBeNull();
+
+    // A buffering flicker inside this start does not restart its clock.
+    vi.mocked(player.getPlayerState!).mockReturnValue(3);
+    now.mockReturnValue(10_000 + IOS_WATCHDOG_MS * 1.5);
+    uiTick?.();
+    vi.mocked(player.getPlayerState!).mockReturnValue(-1);
+    now.mockReturnValue(10_000 + IOS_WATCHDOG_MS * 2 + 2);
+    uiTick?.();
+    expect(gate()).not.toBeNull();
+  });
+
+  it("aligns a guest's gate tap as a play prompt and shows the gate again if play stays blocked", async () => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getPlayerState!).mockReturnValue(-1);
+    vi.mocked(player.getVideoData!).mockReturnValue({ video_id: 'firstVideo1' });
+    const handle = installYtNamespace(player);
+    const { loadYouTubeVideo } = await import('../iframe.ts');
+    const { setYtAutoplayIntent } = await import('../_state.ts');
+    const { guestRendezvousSync } = await import('../sync.ts');
+
+    setPlaybackYouTubePlaying();
+    wireStopAllMediaChain();
+    setState('network.hostConn', { peer: 'gate-host', open: true } as DataConnection);
+    setState('playlist.items', [
+      { queueItemId: QUEUE_ITEM_ID, type: 'youtube', name: 'Video', videoId: 'firstVideo1' },
+    ] as unknown as PlaylistItem[]);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    loadYouTubeVideo('firstVideo1', null, false, 0);
+    setYtAutoplayIntent(true);
+    handle.fireAutoplayBlocked();
+    vi.mocked(guestRendezvousSync).mockClear();
+
+    document.getElementById('youtube-ios-sync-overlay')?.click();
+    expect(document.getElementById('youtube-ios-sync-overlay')).toBeNull();
+    expect(guestRendezvousSync).toHaveBeenCalledExactlyOnceWith({ playPrompt: true });
+
+    handle.fireAutoplayBlocked();
+    expect(document.getElementById('youtube-ios-sync-overlay')).not.toBeNull();
+  });
+
   it('uses a PRO gate tap only to unlock the iframe before rejoining the server timeline', async () => {
     const player = createMockYtPlayer();
     vi.mocked(player.getPlayerState!).mockReturnValue(5);

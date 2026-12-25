@@ -2395,6 +2395,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --material-elastic-size: 28px;
   }
 
+  /* The play gate's pill takes the same centre, so the shield keeps only its
+     dimming while the gate asks for a tap. */
+  .video-wrapper:has(> #youtube-ios-sync-overlay) > .youtube-sync-loading-overlay > * {
+    visibility: hidden;
+  }
+
   /* Level 1's narrow, bottom-navigation UI uses a full-bleed square-cornered
      YouTube frame. Level 2's sidebar UI and desktop keep the rounded,
      constrained presentation regardless of the viewport's orientation. */

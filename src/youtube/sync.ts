@@ -685,6 +685,8 @@ interface PendingManualOffsetApply extends GuestRendezvousAttempt {
   locallyPaused: boolean;
   /** This edit released the participant's own pause; put it back if nothing starts. */
   releasedLocalPause: boolean;
+  /** The caller's own toast stays up instead of the rendezvous's progress. */
+  suppressProgressToast: boolean;
   waitingForSnapshot: boolean;
 }
 
@@ -1076,7 +1078,10 @@ function queueManualOffsetApplyRetry(): void {
   );
 }
 
-function requestManualOffsetApplyRendezvous(): void {
+function requestManualOffsetApplyRendezvous(
+  options: { suppressProgressToast?: boolean } = {},
+): void {
+  const suppressProgressToast = options.suppressProgressToast === true;
   const releasedLocalPause =
     isLocalYouTubePaused() || _pendingManualOffsetApply?.releasedLocalPause === true;
   clearPendingManualOffsetApply();
@@ -1084,14 +1089,14 @@ function requestManualOffsetApplyRendezvous(): void {
   const hostConn = getState('network.hostConn');
   const queueItemId = getCurrentQueueItemId();
   if (!player || !hostConn?.open || !queueItemId || !isPlaybackModeYouTube()) {
-    guestRendezvousSync();
+    guestRendezvousSync({ suppressProgressToast });
     return;
   }
   let videoId: string;
   try {
     videoId = player.getVideoData?.()?.video_id || '';
   } catch {
-    guestRendezvousSync();
+    guestRendezvousSync({ suppressProgressToast });
     return;
   }
   // Applying the edit plays the video again, so the own pause ends with it.
@@ -1106,6 +1111,7 @@ function requestManualOffsetApplyRendezvous(): void {
     requestedOffset: getYouTubeManualOffsetSec(),
     locallyPaused: false,
     releasedLocalPause,
+    suppressProgressToast,
     // A negatively offset host may still be in its bounded zero-start hold
     // after this guest has started. Its first ordinary heartbeat can arrive
     // later than the usual readiness/cooldown allowance.
@@ -1137,7 +1143,10 @@ function runManualOffsetApplyRendezvous(): void {
   // not seed one. Preserve an already accepted edit until the next ordinary
   // heartbeat, without repeating the no-data toast every 250ms. UI preflight
   // still reports no-data immediately; only this owned, bounded intent waits.
-  const result = guestRendezvousSync({ deferMissingHostSnapshot: true });
+  const result = guestRendezvousSync({
+    deferMissingHostSnapshot: true,
+    suppressProgressToast: pending.suppressProgressToast,
+  });
   // An iframe command may synchronously cancel this run or accept a new edit.
   if (_pendingManualOffsetApply !== pending) return;
   if (result.status === 'busy' || result.status === 'awaiting-snapshot') {
@@ -1649,12 +1658,13 @@ function handleYouTubeSync(data: Record<string, unknown>, conn?: DataConnection)
     if (
       hostState === 1 &&
       player.getPlayerState?.() === 0 &&
-      guestAudibleLeadMs() > 0 &&
+      (guestAudibleLeadMs() > 0 || getYouTubeManualOffsetSec() > 0) &&
       duration > 0 &&
       rawManualTime + guestAudibleLeadMs() / 1000 >= duration
     ) {
-      // An ahead-of-video speaker can naturally end a fraction before the
-      // host. Wait for its next occurrence instead of replaying the tail.
+      // A speaker running ahead, by its output lead or its manual offset, can
+      // naturally end before the host. Wait for its next occurrence instead of
+      // playing an ended iframe, which restarts the video from its beginning.
       // Keep holding when a delayed PLAYING snapshot projects to/past the end;
       // the elapsed time does not authorize restarting the completed occurrence.
       return;
@@ -1744,6 +1754,12 @@ interface GuestRendezvousOptions {
   /** A bounded manual-apply owner may wait for the next ordinary heartbeat. */
   deferMissingHostSnapshot?: boolean;
   /**
+   * The participant tapped the play prompt, which is gone now. Where a running
+   * start or the next heartbeat will play this iframe, report progress instead
+   * of asking for another try.
+   */
+  playPrompt?: true;
+  /**
    * Marks a re-alignment this module started on its own. Such an attempt never
    * owes a follow-up after a buffer-gate fallback, so each chain stays bounded.
    */
@@ -1803,7 +1819,8 @@ function startGuestRendezvous(opts: GuestRendezvousOptions): GuestRendezvousResu
     if (!opts.suppressProgressToast) notify(message);
   };
   if (isYouTubeStartSyncOwned()) {
-    notify(t('toast.sync_not_ready'));
+    if (opts.playPrompt) notifyProgress(t('toast.yt_rendezvous_start'));
+    else notify(t('toast.sync_not_ready'));
     return { status: 'not-ready' };
   }
   const player = getYouTubePlayer();
@@ -1846,7 +1863,8 @@ function startGuestRendezvous(opts: GuestRendezvousOptions): GuestRendezvousResu
     !_rt.lastHostSnapshot ||
     getHostNow() - _rt.lastHostSnapshot.hostClockAt > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS
   ) {
-    if (opts.deferMissingHostSnapshot) return { status: 'awaiting-snapshot' };
+    if (opts.playPrompt) notifyProgress(t('toast.yt_rendezvous_start'));
+    if (opts.playPrompt || opts.deferMissingHostSnapshot) return { status: 'awaiting-snapshot' };
     notify(t('toast.yt_rendezvous_no_data'));
     return { status: 'no-data' };
   }

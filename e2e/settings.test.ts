@@ -218,8 +218,9 @@ test.describe('Settings Panel', () => {
     await expect.poll(focusedOutline).toBe('solid');
 
     const list = pair.hostPage.locator('#language-list');
-    const topEdge = pair.hostPage.locator('.language-list-edge-top');
-    const bottomEdge = pair.hostPage.locator('.language-list-edge-bottom');
+    const overlay = pair.hostPage.locator('#language-dialog-overlay');
+    const topEdge = overlay.locator('.language-list-edge-top');
+    const bottomEdge = overlay.locator('.language-list-edge-bottom');
     await expect(list).toHaveClass(/can-scroll-down/);
     await expect
       .poll(() => bottomEdge.evaluate((edge) => getComputedStyle(edge).opacity))

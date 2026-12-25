@@ -1763,6 +1763,8 @@ function scheduleLateJoinRendezvousSync(
       if (!conn.open || getState('network.hostConn')) return;
       if (!isPlaybackModeYouTube()) return;
       if (queueItemId !== getCurrentQueueItemId()) return;
+      // The host has gone on to another video since, whose start includes this device.
+      if (getPendingAutoSyncState() !== null) return;
 
       // A still-settling local nudge changes the iframe position before that
       // position is reliably observable. Do not combine an old currentTime

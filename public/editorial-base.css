@@ -759,10 +759,60 @@ code {
     :lang(ur),
     :lang(he)
   )
-  :is(.lp-h1, .lp-h2) {
+  :is(.lp-h1, .lp-h2, .lp-cta .lp-h2) {
   letter-spacing: 0;
   line-height: 1.2;
   word-break: normal;
+}
+
+/* Tamil, Telugu and Kannada draw marks both above and below their letters,
+   so two lines still touch at 1.2. */
+:is(:lang(ta), :lang(te), :lang(kn)) :is(.lp-h1, .lp-h2, .lp-cta .lp-h2) {
+  line-height: 1.3;
+}
+
+/* Vietnamese and Thai stack marks above their letters: the hero's two lines
+   touch at its 0.98. */
+:is(:lang(vi), :lang(th)) .lp-h1 {
+  line-height: 1.15;
+}
+
+/* Titles stay inside their column. Tamil and Malayalam join several words
+   into one, up to twelve times as wide as the letters are high, so their
+   titles are smaller on every screen. */
+:lang(ta) .lp-h2 {
+  font-size: min(7vw, clamp(36px, calc(8vw - 46px), 52px));
+}
+
+:lang(ml) .lp-h2 {
+  font-size: min(7.6vw, clamp(36px, calc(8.9vw - 51px), 57px));
+}
+
+:lang(ta) .lp-cta .lp-h2 {
+  font-size: min(10vw, clamp(56px, 9vw, 128px));
+}
+
+:is(:lang(te), :lang(ml)) .lp-cta .lp-h2 {
+  font-size: min(16vw, clamp(56px, 9vw, 128px));
+}
+
+/* The longest single words of these languages need a little less than 36px
+   on the narrowest phones. */
+@media (max-width: 379px) {
+  :is(
+      :lang(da),
+      :lang(sv),
+      :lang(nb),
+      :lang(nl),
+      :lang(hu),
+      :lang(pl),
+      :lang(ru),
+      :lang(bg),
+      :lang(kn)
+    )
+    .lp-h2 {
+    font-size: 9.4vw;
+  }
 }
 
 @media (max-width: 1023px) {

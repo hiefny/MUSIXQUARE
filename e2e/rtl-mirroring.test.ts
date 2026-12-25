@@ -532,7 +532,8 @@ for (const { language, width, height } of [
 
     // Selecting a row starts selection mode. The select-all button's label
     // lines up with the header's end edge (its 4px padding hangs past it),
-    // 16px after the selected count.
+    // 16px after the selected count, or on its own line above a count that
+    // leaves it no room (Arabic on a phone).
     await page.locator('#playlist-ui .btn-playlist-select').first().click();
     await expect(page.locator('.playlist-selection-toggle')).toBeVisible();
     await page.waitForTimeout(400);
@@ -555,12 +556,15 @@ for (const { language, width, height } of [
           return {
             overhang:
               Math.round(fromRight ? contentLeft - toggle.left : toggle.right - contentRight) + 0,
-            gap: Math.round(fromRight ? title.left - toggle.right : toggle.left - title.right) + 0,
+            gap:
+              toggle.top + toggle.height / 2 < title.top
+                ? 'above'
+                : Math.round(fromRight ? title.left - toggle.right : toggle.left - title.right) + 0,
           };
         }, rtl),
         'the select-all button',
       )
-      .toEqual({ overhang: 4, gap: 16 });
+      .toEqual({ overhang: 4, gap: rtl && width < 720 ? 'above' : 16 });
   });
 }
 

@@ -271,6 +271,14 @@ const NARROW_OVERRIDES: ReadonlyArray<{
     reason: DEMO_EFFECT_CHOICES,
   },
   {
+    condition: '@media (max-width: 359.98px)',
+    selector: '.playlist-selection-toggle:is(:lang(ta), :lang(ml))',
+    declaration: `font-size: ${ROLE_SIZE_TOKENS.tab}`,
+    reason:
+      "The Tamil and Malayalam Deselect all are wider than a 320px phone's whole header " +
+      "row at the CTA role's 15px, even on the line of their own above the count title.",
+  },
+  {
     condition:
       '@media (min-width: 720px) and (max-width: 1279.98px), (min-width: 1280px) and (max-height: 719.98px)',
     selector: '#btn-close-media-popup',

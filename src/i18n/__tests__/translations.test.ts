@@ -549,10 +549,10 @@ describe('Translation key integrity', () => {
   it('explains synchronized audio authority explicitly in every locale without toast truncation', () => {
     const key = 'toast.settings_sync_admin_required' as const;
     const expected: Record<keyof typeof locales, string> = {
-      ko: '설정 동기화가 켜져 있어요\n내 기기만 바꾸려면 설정에서 설정 동기화를 꺼 주세요',
+      ko: '설정 동기화가 켜져 있어요\n내 기기만 바꾸려면 설정에서 꺼 주세요',
       en: 'Settings sync is on\nFor this device only, turn it off in Settings',
       de: 'Die Einstellungssynchronisierung ist aktiviert\nNur für dieses Gerät: in Einstellungen ausschalten',
-      es: 'La sincronización de ajustes está activada\nSolo en este dispositivo: desactívala en Ajustes',
+      es: 'La sincronización de ajustes está activada\nPara este dispositivo, apágala en Ajustes',
       fr: 'La synchronisation des réglages est activée\nSur cet appareil : désactivez-la dans Réglages',
       id: 'Sinkronisasi pengaturan aktif\nKhusus perangkat ini, matikan di Pengaturan',
       italian:
@@ -563,10 +563,10 @@ describe('Translation key integrity', () => {
       ptBr: 'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Configurações',
       ru: 'Синхронизация настроек включена\nДля этого устройства отключите её в Настройках',
       th: 'เปิดการซิงก์การตั้งค่าอยู่\nเปลี่ยนเฉพาะอุปกรณ์นี้ได้โดยปิดในการตั้งค่า',
-      tr: 'Ayar senkronizasyonu açık\nYalnızca bu cihaz için Ayarlar bölümünden kapat',
+      tr: "Ayar senkronizasyonu açık\nSadece bu cihaz için Ayarlar'dan kapat",
       vi: 'Đồng bộ cài đặt đang bật\nĐể chỉ đổi thiết bị này, hãy tắt trong Cài đặt',
-      zhHans: '设置同步已开启\n如只想更改此设备，请在设置中将其关闭',
-      zhHant: '設定同步已開啟\n如只想變更此裝置，請在設定中將其關閉',
+      zhHans: '设置同步已开启\n只想更改此设备，请在设置中关闭',
+      zhHant: '設定同步已開啟\n只想變更此裝置，請在設定中關閉',
     };
 
     for (const locale of Object.keys(locales) as Array<keyof typeof locales>) {

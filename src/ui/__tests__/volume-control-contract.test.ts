@@ -187,17 +187,18 @@ describe('a volume that settings sync locks', () => {
 describe('the player speaker on a touch screen', () => {
   it("has the demo speaker's touch target and stays off the start of the rail", () => {
     const icon = '.volume-icon-button .volume-icon';
-    const [block, inline] = ['inset-block', 'inset-inline'].map((side) =>
-      only('#vol-icon-btn::before', side)
-        .split(' ')
-        .map((value) => Math.abs(px(value))),
-    );
-    const [toTransport, toRail] = inline!;
-    expect(toRail).toBe(0);
-    expect(px(only(icon, 'width')) + toTransport!).toBe(px(only('#demo-vol-icon-btn', 'width')));
-    expect(px(only(icon, 'height')) + 2 * block![0]!).toBe(
+    const beyond = (selector: string, side: string) => Math.abs(px(only(selector, side)));
+    const target = '#vol-icon-btn::before';
+    const toTransport = beyond(target, 'left');
+    expect(beyond(target, 'right')).toBe(0);
+    expect(px(only(icon, 'width')) + toTransport).toBe(px(only('#demo-vol-icon-btn', 'width')));
+    expect(px(only(icon, 'height')) + beyond(target, 'top') + beyond(target, 'bottom')).toBe(
       px(only('#demo-vol-icon-btn', 'height')),
     );
+    // Right to left, the transport stands on the other side.
+    const mirrored = "[dir='rtl'] #vol-icon-btn::before";
+    expect(beyond(mirrored, 'right')).toBe(toTransport);
+    expect(beyond(mirrored, 'left')).toBe(0);
   });
 });
 

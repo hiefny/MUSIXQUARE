@@ -129,6 +129,20 @@ describe('visualizer layout contract', () => {
     expect(toastClearance).toBe(16);
   });
 
+  it('moves the select-all button above a long count title without a taller header', () => {
+    const toggle = /\n {2}\.playlist-selection-toggle\s*\{([^}]*)\}/u.exec(stylesheet)![1]!;
+    const [height, top, bottom] = [
+      /\bheight:\s*(\d+)px;/u,
+      /\bmargin:\s*(-\d+)px 0 -\d+px;/u,
+      /\bmargin:\s*-\d+px 0 (-\d+)px;/u,
+    ].map((pattern) => Number(pattern.exec(toggle)![1]));
+    // Its margin box has no height, so its own line adds none.
+    expect(height! + top! + bottom!).toBe(0);
+    expect(stylesheet).toMatch(
+      /\.tab-header\.is-removal-selecting\s*\{[^}]*flex-wrap:\s*wrap-reverse;/u,
+    );
+  });
+
   it('keeps the shared stage at least 200px high in every layout', () => {
     // YouTube asks for an embedded player of at least 200 by 200 pixels.
     const stageRules = [stylesheet, desktopStylesheet].flatMap((css) =>

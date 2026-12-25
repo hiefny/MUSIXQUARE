@@ -1387,11 +1387,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     position: relative;
   }
 
+  /* Physical sides: the build lowers inline offsets to :is() rules, which
+     the oldest TV engines cannot parse. */
   #vol-icon-btn::before {
     content: '';
     position: absolute;
-    inset-block: -13px;
-    inset-inline: -14px 0;
+    top: -13px;
+    right: 0;
+    bottom: -13px;
+    left: -14px;
+  }
+
+  [dir='rtl'] #vol-icon-btn::before {
+    right: -14px;
+    left: 0;
   }
 
   .volume-icon-button .volume-icon {
@@ -1969,6 +1978,30 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 28px;
     font-weight: var(--font-weight-title);
     color: var(--text-main);
+  }
+
+  /* Malayalam's "Settings" is one long word that ran into the invite code
+     beside it on phones under 390px. */
+  @media (max-width: 389px) {
+    .tab-header .tab-title:lang(ml) {
+      font-size: 24px;
+    }
+  }
+
+  /* On the narrowest phones a smaller title leaves room for what shares its
+     row: the playlist actions, or the invite code in Settings. */
+  @media (max-width: 359px) {
+    .tab-header .tab-title {
+      font-size: 24px;
+    }
+
+    .tab-header .tab-title:lang(ml) {
+      font-size: 20px;
+    }
+
+    .tab-header-spread {
+      gap: 8px;
+    }
   }
 
   /* With several playlists the title is one large button, like the first-run
@@ -4021,11 +4054,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: baseline;
   }
 
+  /* Where the two do not fit side by side, the toggle moves above the count
+     title, into the header's top padding, so the title is not shortened. */
+  .tab-header.is-removal-selecting {
+    flex-wrap: wrap-reverse;
+  }
+
+  .tab-header.is-removal-selecting .playlist-title-area {
+    margin-inline-start: auto;
+  }
+
   /* The count title draws a plain title's line; the hidden title above sets
      the row's height and baseline. */
   .playlist-selection-title {
     flex: 1 1 auto;
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -4041,11 +4085,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     appearance: none;
     -webkit-appearance: none;
     flex: 0 0 auto;
-    /* A 44px touch box whose margin box is only 16px tall, so sitting on the
-       title's baseline never makes the header row taller than outside the
-       mode and entering the mode never moves the title or the list. */
+    /* A 44px touch box whose margin box has no height, so neither sitting on
+       the title's baseline nor standing above the title makes the header
+       taller than outside the mode, and entering the mode never moves the
+       title or the list. Its lower 10px reach over the title's line, which
+       leaves the label just above the title there. */
     height: 44px;
-    margin: -14px 0;
+    margin: -34px 0 -10px;
     margin-inline-start: 16px;
     padding: 0 4px;
     display: inline-flex;
@@ -4061,6 +4107,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     cursor: pointer;
     transition: opacity 0.15s ease;
+  }
+
+  /* The longest count titles and toggle labels are wider than a narrow
+     phone's whole row. */
+  .playlist-selection-title:is(:lang(ar), :lang(ml)) {
+    font-size: min(28px, 7vw);
+  }
+
+  .playlist-selection-toggle:is(:lang(ta), :lang(ml)) {
+    margin-inline-start: 8px;
+  }
+
+  @media (max-width: 359.98px) {
+    .playlist-selection-toggle:is(:lang(ta), :lang(ml)) {
+      font-size: var(--button-label-tab-size);
+    }
   }
 
   .playlist-selection-toggle:active {
@@ -4948,6 +5010,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .slider-header {
     display: flex;
     justify-content: space-between;
+    gap: 8px;
     margin-bottom: 8px;
     font-size: 14px;
     font-weight: var(--font-weight-label);
@@ -4955,10 +5018,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Subdued label color to make the slider/value stand out */
   }
 
+  /* The space before a default belongs to the name, so a default that wraps
+     under the name starts at the name's edge. */
+  .slider-header > span:first-child > span:first-child {
+    margin-inline-end: 4px;
+  }
+
   /* A slider's value is a display value in every layout. */
   .val-disp {
     color: var(--primary);
     font-weight: var(--font-weight-title);
+  }
+
+  /* Only the name and the default give way in a narrow header: a number never
+     parts from its unit or from the header's edge. */
+  .slider-header > .val-disp {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   /* ── Device List Row (playlist-unified) ─────────────────────────── */
@@ -5842,6 +5918,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     max-width: min(calc(100vw - 48px), 560px);
     text-align: center;
     white-space: pre-line;
+  }
+
+  /* Korean words stay whole, as in the header's status; a word longer than
+     the line still wraps. */
+  html:lang(ko) .toast > span {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 
   .toast.show {
@@ -12150,6 +12233,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
   }
 
+  /* The preparing label is longer: where it does not fit beside the badge,
+     the badge moves under the words, so they break between words instead of
+     after every few letters. */
+  #btn-system-audio[aria-busy='true'] .media-source-label-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    margin-inline-end: -10px;
+    padding-block: 4px;
+    padding-inline-end: 0;
+  }
+
+  /* Beside the words the badge keeps its place in the resting option. */
+  #btn-system-audio[aria-busy='true'] .media-source-beta-badge {
+    margin-inline: 0 16px;
+  }
+
   html[data-theme='light'] .feature-badge {
     background: rgba(48, 53, 64, 0.08);
     color: #6b7280;
@@ -12725,7 +12824,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 10px;
     color: var(--text-sub);
     font-weight: var(--font-weight-body);
-    margin-inline-start: 4px;
   }
 
   /* A slider's default is a button that puts it back: the hint's look, with a
@@ -12874,9 +12972,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The YouTube link dialog's action row: .ob-actions owns its flex layout
-     and the shared pill gap, so this utility only sets the top margin. */
+     and the shared pill gap. Long labels break into two lines between the
+     side paddings; where even their longest words do not fit side by side,
+     each button takes a full row, as in the adaptive action groups. */
   .setup-card-mt-8-row {
     margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .setup-card-mt-8-row > :is(.btn-ob-primary, .btn-ob-secondary) {
+    padding-inline: 10px;
   }
 
   .setup-mt-0 {
@@ -13288,12 +13393,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
   }
 
-  /* "Watch together" button: 1.5x flex grow, dimmed while disabled */
-  .yt-play-btn-flex15 {
-    flex: 1.5;
+  /* "Watch together" button: 2x flex grow, dimmed while disabled */
+  .yt-play-btn-flex2 {
+    flex: 2;
   }
 
-  .yt-play-btn-flex15:disabled {
+  .yt-play-btn-flex2:disabled {
     opacity: 0.5;
   }
 

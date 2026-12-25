@@ -126,4 +126,28 @@ describe('About page current UI contract', () => {
     expect(landingI18n).toContain('송신 중인 기기를 포함해 최대 4대');
     expect(landingI18n).toContain('송신 중인 기기의 볼륨을 낮춰 주세요');
   });
+
+  it('gives the closing title of tall scripts its own line height and no tracking', () => {
+    // .lp-cta .lp-h2 in the later sheet sets 0.95, where their lines overlap.
+    expect(aboutStyles).toMatch(/\.lp-cta \.lp-h2\s*\{[^}]*line-height:\s*0\.95;/u);
+    expect(editorialBaseStyles).toMatch(
+      /:is\(\.lp-h1, \.lp-h2, \.lp-cta \.lp-h2\)\s*\{\s*letter-spacing:\s*0;\s*line-height:\s*1\.2;/u,
+    );
+  });
+
+  it('sizes the Tamil and Malayalam titles so their longest words fit at 320px', () => {
+    // Width of the longest title word in font sizes, as Chromium draws it.
+    const column = 320 - 2 * 24;
+    for (const [selector, longestWord] of [
+      [':lang(ta) .lp-h2', 11.88],
+      [':lang(ml) .lp-h2', 11.02],
+      [':lang(ta) .lp-cta .lp-h2', 8.42],
+      [':is(:lang(te), :lang(ml)) .lp-cta .lp-h2', 5.17],
+    ] as const) {
+      const start = editorialBaseStyles.indexOf(`\n${selector} {`);
+      expect(start, selector).toBeGreaterThan(0);
+      const vw = /font-size:\s*min\(([\d.]+)vw,/u.exec(editorialBaseStyles.slice(start))![1];
+      expect((Number(vw) / 100) * 320 * longestWord, selector).toBeLessThanOrEqual(column);
+    }
+  });
 });

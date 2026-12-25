@@ -293,9 +293,9 @@ describe('policy-page accordions', () => {
       ].map((path) => readFile(path, 'utf8')),
     );
 
-    expect(privacyText).toContain('Effective date: December 25, 2026');
-    expect(termsText).toContain('Effective date: December 25, 2026');
-    expect(faqText).toContain('Last updated: December 25, 2026');
+    expect(privacyText).toContain('Effective date: December 26, 2026');
+    expect(termsText).toContain('Effective date: December 26, 2026');
+    expect(faqText).toContain('Last updated: December 26, 2026');
     expect(faqText).toContain('New PRO rooms start without an entry password');
     expect(faqText).not.toContain('An active PRO room always requires');
     expect(termsText).toContain('A room without an entry password can be joined');
@@ -332,6 +332,7 @@ describe('policy-page accordions', () => {
     expect(privacyText).not.toContain('Open-Meteo');
     for (const phrase of [
       'information about the current track, such as its title and artist',
+      'On any device, opening the window for adding a YouTube video loads the YouTube player code',
       'On iPhone and iPad, the app loads the YouTube player in advance',
       'YouTube may use cookies or similar browser storage',
       'grant-audit, and ownership-transfer rows',

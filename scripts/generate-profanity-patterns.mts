@@ -121,6 +121,7 @@ const NOUN_ONLY_PATTERNS: readonly string[] = [
 const INSULT_PATTERNS: readonly string[] = [
   'ㅈ(?:같은|같|까(?!지)|[되된될됨됐됬])',
   '(?:나쁜|미친|썅)\\s?년(?!도)',
+  '(?:걸레|김치)년(?![도간])',
   '[이저그]\\s?년아(?!니)',
   '미친\\s놈',
 ];

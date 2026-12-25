@@ -208,6 +208,15 @@ describe('app UX markup contract', () => {
     expect(appStylesheet).not.toContain('.help-question-icon-mark');
   });
 
+  it('puts the Beta badge under the preparing label where both do not fit on one line', () => {
+    expect(appStylesheet).toMatch(
+      /#btn-system-audio\[aria-busy='true'\] \.media-source-label-row\s*\{[^}]*flex-wrap:\s*wrap;/u,
+    );
+    expect(appStylesheet).not.toMatch(
+      /\[aria-busy='true'\] \.media-source-beta-badge\s*\{[^}]*display:\s*none/u,
+    );
+  });
+
   it('expresses the intentional theme-specific play-action elevation through a semantic token', () => {
     expect(appStylesheet).toMatch(/:root\s*\{[^}]*--play-action-surface:\s*var\(--surface-2\);/u);
     expect(appStylesheet).toMatch(

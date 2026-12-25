@@ -386,11 +386,16 @@ describe('host presence chat notices', () => {
 describe('long host silence', () => {
   it('offers to leave and reloads into the home screen on request', async () => {
     const { bus, t } = await boot(false);
+    const { readJoinedRoom, rememberJoinedRoom } = await import('../../core/navigation.ts');
+    rememberJoinedRoom('123456');
+    // The room is forgotten before the reload starts: the next page reads it.
+    mocks.scheduleDocumentReload.mockImplementation(() => expect(readJoinedRoom()).toBe(''));
     mocks.showDialog.mockResolvedValue({ action: 'ok' });
     presence(bus, 'unresponsive');
 
     bus.emit('host-presence:long-unresponsive');
     await vi.waitFor(() => expect(mocks.scheduleDocumentReload).toHaveBeenCalled());
+    expect(readJoinedRoom()).toBe('');
 
     // Keep waiting is the exit, on the left; leaving is the action on the
     // right, in the danger tone of every leave confirmation (owner decision
@@ -413,6 +418,8 @@ describe('long host silence', () => {
     'keeps waiting when the offer closes as %s',
     async (action) => {
       const { bus } = await boot(false);
+      const { readJoinedRoom, rememberJoinedRoom } = await import('../../core/navigation.ts');
+      rememberJoinedRoom('123456');
       mocks.showDialog.mockResolvedValue({ action });
       presence(bus, 'unresponsive');
 
@@ -421,6 +428,7 @@ describe('long host silence', () => {
       await vi.advanceTimersByTimeAsync(0);
 
       expect(mocks.scheduleDocumentReload).not.toHaveBeenCalled();
+      expect(readJoinedRoom()).toBe('123456');
     },
   );
 

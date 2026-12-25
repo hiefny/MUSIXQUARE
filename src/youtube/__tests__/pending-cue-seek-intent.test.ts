@@ -616,18 +616,73 @@ describe('a newcomer during a video switch', () => {
     expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject(selected);
   });
 
+  it.each([
+    ['another track', false],
+    ['another video of the same playlist', true],
+  ])('hears of no outgoing video while the host switches to %s', async (_target, inPlaylist) => {
+    const h = await fixture();
+    const target = inPlaylist ? A : B;
+    if (inPlaylist) {
+      const playlistId = 'PLswitch0001';
+      setState('youtube.subItemsMap', {
+        [playlistId]: { ids: [VID_A, VID_B], titles: ['A', 'B'], manifestComplete: true },
+      });
+      setState(
+        'playlist.items',
+        getState('playlist.items').map((item) =>
+          item.queueItemId === A ? { ...item, playlistId } : item,
+        ),
+      );
+      setState('youtube.currentSubIndex', 0);
+    }
+    // It arrives while the outgoing video plays, so its second alignment is still owed.
+    h.player.__setState(1, false);
+    bus.emit('network:peer-connected', newcomer);
+    expect(framesTo(MSG.YOUTUBE_STATE)).toMatchObject([{ videoId: VID_A, state: 1 }]);
+    vi.mocked(safeSend).mockClear();
+
+    await h.playTrack(target, inPlaylist ? 1 : 0, { explicitPlaybackIntent: true });
+    h.player.__setState(1, false);
+    broadcastMock.mockClear();
+    await vi.advanceTimersByTimeAsync(7_000);
+    const named = () =>
+      [
+        ...broadcastMock.mock.calls.map(([frame]) => frame as Record<string, unknown>),
+        ...framesTo(MSG.YOUTUBE_SYNC),
+      ]
+        .filter((frame) => frame.type === MSG.YOUTUBE_SYNC || frame.type === MSG.YOUTUBE_STATE)
+        .map((frame) => frame.videoId);
+    expect(named()).toEqual([]);
+
+    // The switch ends, and with it the silence.
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(new Set(named())).toEqual(new Set([VID_B]));
+    expect(
+      broadcastMock.mock.calls.filter(([frame]) => frame.type === MSG.YOUTUBE_SYNC).length,
+    ).toBeGreaterThan(1);
+  });
+
   it('gets the selected video from its beginning when the switch never settles', async () => {
     const h = await fixture();
     await h.playTrack(B, 0, { explicitPlaybackIntent: true });
     setState('network.activeHostConnByPeerId', new Map([[newcomer.peer, newcomer]]));
     h.player.__setState(1, false);
     bus.emit('network:peer-connected', newcomer);
+    broadcastMock.mockClear();
     await vi.advanceTimersByTimeAsync(SCRIPT_LOAD_TIMEOUT_MS + 1_000);
     expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
     expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject([
       { queueItemId: B, videoId: VID_B, autoplay: false },
     ]);
     expect(framesTo(MSG.YOUTUBE_SYNC)).toMatchObject([{ videoId: VID_B, state: 2, time: 0 }]);
+    // The host gives the switch up at the same limit, so the room is not taken
+    // back to the outgoing video either.
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(getState('playback.mode')).not.toBe('youtube');
+    expect(
+      broadcastMock.mock.calls.filter(([frame]) => 'videoId' in frame && frame.videoId === VID_A),
+    ).toEqual([]);
   });
 });
 

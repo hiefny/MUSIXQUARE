@@ -198,6 +198,9 @@
   border-radius: 6px;
   scroll-padding: 6px;
 }
+.translation-phrases:empty {
+  display: none;
+}
 .translation-phrases li + li {
   border-top: 1px solid var(--divider);
 }
@@ -365,6 +368,15 @@
   cursor: default;
   opacity: 0.45;
 }
+/* The label dims as a whole, so its box is not dimmed a second time. */
+.translation-doc .translation-checkbox:has(:disabled) {
+  cursor: default;
+  opacity: 0.45;
+}
+.translation-doc .translation-checkbox input:disabled {
+  cursor: default;
+  opacity: 1;
+}
 .translation-doc .translation-alert {
   margin: 16px 0;
   padding: 14px 16px;
@@ -420,6 +432,9 @@
 }
 .translation-doc #submit-status {
   margin-top: 12px;
+}
+.translation-doc #suggestions-status {
+  margin-bottom: 12px;
 }
 .translation-community-list {
   list-style: none;
@@ -489,6 +504,9 @@
   .translation-filters {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+  .translation-keyline {
+    margin-top: 10px;
   }
   .translation-reference {
     padding: 15px;

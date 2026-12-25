@@ -56,6 +56,51 @@ for (const [label, viewport] of [
   });
 }
 
+// The count title and the select-all button do not fit side by side on the
+// narrowest phones: the button moves above the title, which stays whole.
+for (const language of ['ta', 'ml']) {
+  test.describe(`a long count title (${language})`, () => {
+    test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 568 } });
+
+    test('delete mode shows the whole title and keeps the playlist in place', async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.addInitScript((locale) => {
+        localStorage.setItem('musixquare-lang', locale);
+      }, language);
+      await injectPeerServer(page);
+      await setupHostAndStart(page);
+      await waitForAppFonts(page);
+      await uploadFixtures(page, ['test01', 'test02']);
+      await waitForPlaylistCount(page, 2);
+      await navigateToTab(page, 'playlist');
+      await page.waitForTimeout(1500);
+      const before = await playlistGeometry(page);
+
+      const selectionTitle = page.locator('.playlist-selection-title:not(.playlist-header-fade *)');
+      for (const action of ['select-all', 'deselect-all']) {
+        await page
+          .locator('.btn-playlist-select')
+          .nth(action === 'select-all' ? 0 : 1)
+          .click();
+        const toggle = page.locator(
+          `.playlist-selection-toggle[data-selection-action="${action}"]`,
+        );
+        await expect(toggle).toBeVisible();
+        const during = await playlistGeometry(page);
+        expect(Math.abs(during.header - before.header), action).toBeLessThan(0.5);
+        expect(Math.abs(during.list - before.list), action).toBeLessThan(0.5);
+        expect(
+          await selectionTitle.evaluate((title) => title.scrollWidth - title.clientWidth),
+          action,
+        ).toBe(0);
+        const box = (await toggle.boundingBox())!;
+        expect(box.x, action).toBeGreaterThanOrEqual(32);
+        expect(box.x + box.width, action).toBeLessThanOrEqual(292.5);
+      }
+    });
+  });
+}
+
 // A title line taller than the 36px row grows the header: Arabic and Thai,
 // and CJK drawn with taller font lines (as iOS Safari drew them before the
 // font files carried the shipped line box). The mode keeps that row and the

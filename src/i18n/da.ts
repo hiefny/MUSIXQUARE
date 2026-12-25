@@ -146,7 +146,7 @@ const da: Record<I18nKey, string> = {
   'player.play_media_compact': 'Medie',
   'player.play_media_action': 'Afspil medie',
   'player.add_media': 'Tilføj medie',
-  'player.play_start': 'Føj til afspilningslisten',
+  'player.play_start': 'Føj til listen',
   'player.select_media': 'Vælg et medie, der skal afspilles',
   'player.play_together': 'Afspil synkroniseret',
   'player.play_speakers': 'Brug som højttaler',
